@@ -416,7 +416,7 @@ void __parse_vs_data(s32 chan, WPADStatusEx** status, s32 dataFormat, u8* data, 
 void __a1_30_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((((u16)data[1] & 0xFF) | ((u16)data[2] << 8)) & HID_WPAD_BUTTON_MASK);
+    status->button = (u16)(data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK;
     status->dev = cb->devType;
 
     if (cb->dataFormat == WPAD_FMT_CORE_BTN) {
@@ -429,11 +429,10 @@ void __a1_30_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 }
 
 void __a1_31_data_type(u8 chan, u8* data, WPADStatusEx* status) {
-    u16 rptBtn = (u16)((data[2] << 8) | data[1]);
     WPADCB* cb = __rvl_p_wpadcb[chan];
     WPADCB* pCB;
 
-    status->button = (u16)(rptBtn & HID_WPAD_BUTTON_MASK);
+    status->button = (u16)(data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK;
     status->dev = cb->devType;
 
     if (cb->dataFormat <= WPAD_FMT_CORE_BTN_ACC) {
@@ -1225,7 +1224,7 @@ void __a1_20_status_report(u8 chan, u8* data, WPADStatusEx* status) {
     memcpy(status, __rvl_p_wpadcb[chan]->rxBufs[!__rvl_p_wpadcb[chan]->rxBufIndex], RX_BUFFER_SIZE);
 
     status->button =
-        (u16)(((((u16)(data[2] << 8) & 0xFF00) | data[1]) & HID_WPAD_BUTTON_MASK) |
+        (u16)(((data[1] | ((u16)(data[2] << 8) & 0xFF00)) & HID_WPAD_BUTTON_MASK) |
               (status->button & 0x6000));
 
     if (status->dev != cb->devType) {
@@ -1325,7 +1324,7 @@ void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
            RX_BUFFER_SIZE);
 
     status->button =
-        (u16)(((((u16)(data[2] << 8) & 0xFF00) | data[1]) & HID_WPAD_BUTTON_MASK) |
+        (u16)(((data[1] | ((u16)(data[2] << 8) & 0xFF00)) & HID_WPAD_BUTTON_MASK) |
               (status->button & 0x6000));
 
     if (status->dev != cb->devType) {
@@ -1354,7 +1353,7 @@ void __a1_22_ack(u8 chan, u8* data, WPADStatusEx* status) {
 
     // Button word: report bytes merged over the preserved bits of the old value
     status->button =
-        (u16)(((((u16)(data[2] << 8) & 0xFF00) | data[1]) & HID_WPAD_BUTTON_MASK) |
+        (u16)(((data[1] | ((u16)(data[2] << 8) & 0xFF00)) & HID_WPAD_BUTTON_MASK) |
               (status->button & 0x6000));
 
     if (status->dev != cb->devType) {
@@ -1433,7 +1432,7 @@ void __a1_32_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADStatusEx* st = status;
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK;
+    status->button = (u16)(data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK;
 
     if (cb->dataFormat == 0 || cb->dataFormat == 3 || cb->dataFormat == 6 ||
         cb->dataFormat == 0xA) {
@@ -1526,7 +1525,7 @@ void __a1_32_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 void __a1_33_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK;
+    status->button = (u16)(data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK;
     status->dev = cb->devType;
 
     if (cb->dataFormat <= WPAD_FMT_CORE_BTN_ACC_DPD) {
@@ -1557,7 +1556,7 @@ void __a1_33_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 void __a1_34_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK;
+    status->button = (u16)(data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK;
 
     if (cb->dataFormat == 0xC) {
         status->err = WPAD_ERR_OK;
@@ -1610,10 +1609,8 @@ void __a1_34_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 
 void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADStatusEx* st = status;
-    WPADCB* cb;
+    WPADCB* cb = __rvl_p_wpadcb[chan];
     WPADCB* pCB;
-
-    cb = __rvl_p_wpadcb[chan];
 
     st->button = (u16)((u16)data[1] | (u16)(data[2] << 8)) & HID_WPAD_BUTTON_MASK;
 

@@ -4814,11 +4814,11 @@ CriWare/src/adx/adxt/srcwii/adx_mwii.c:
 	.text       start:0x8039DD7C end:0x8039E5F4
 
 	.bss        start:0x805f3a50 end:0x805fdda0
-	.rodata        start:0x805196d0 end:0x80519744
+	.rodata        start:0x805196d0 end:0x80519748
 CriWare/src/adx/adxt/srcwii/adx_suwii.c:
 	.text       start:0x8039E5F4 end:0x8039E6C4
 
-	.rodata        start:0x80519744 end:0x80519750
+	.rodata        start:0x80519748 end:0x80519750
 CriWare/src/adx/adxt/srcwii/adx_rnawii.c:
 	.text       start:0x8039E6C4 end:0x8039E76C
 
@@ -4850,7 +4850,6 @@ CriWare/src/sofdec/mwply/mwsfdrsc.c:
 CriWare/src/sofdec/mwply/mwsfdsl.c:
 	.text       start:0x803A02D4 end:0x803A0F7C
 
-	.data        start:0x805660d0 end:0x80567298
 	.rodata        start:0x80519b90 end:0x80519ec8
 CriWare/src/sofdec/mwply/mwsfdsvm.c:
 	.text       start:0x803A0F7C end:0x803A122C
@@ -4869,10 +4868,12 @@ CriWare/src/sofdec/mwply/mwsfdsfx.c:
 CriWare/src/sofdec/mwply/mwsfdcre.c:
 	.text       start:0x803A20C0 end:0x803A41C0
 
+	.data        start:0x805660d0 end:0x805660d8
 	.rodata        start:0x8051a3c0 end:0x8051aaa8
 CriWare/src/sofdec/mwply/mwsfdlib.c:
 	.text       start:0x803A41C0 end:0x803A48DC
 
+	.data        start:0x805660d8 end:0x80567168
 	.bss        start:0x805ff2e0 end:0x80602a00
 	.rodata        start:0x8051aaa8 end:0x8051b190
 CriWare/src/sofdec/mwply/mwsfdply.c:
@@ -4897,6 +4898,7 @@ CriWare/src/sofdec/mwply/mwsfx_Y84C44.c:
 CriWare/src/sofdec/mwply/code_803A3AE4.c:
 	.text       start:0x803A71C4 end:0x803A7330
 
+	.data        start:0x80567168 end:0x80567298
 	.rodata        start:0x8051bf28 end:0x8051bfc0
 CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c:
 	.text       start:0x803A7330 end:0x803A7710

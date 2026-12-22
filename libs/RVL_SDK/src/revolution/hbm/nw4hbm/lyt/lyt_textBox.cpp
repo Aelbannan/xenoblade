@@ -71,8 +71,6 @@ inline int CalcLineStrNum(f32* pWidth, ut::TextWriterBase<T>* pWriter,
     return ret;
 }
 
-#pragma push
-
 template <typename T>
 int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
                      const T* pStr, int len, f32 width, bool* pHasNextLine) {
@@ -212,14 +210,6 @@ void CalcStringRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
         }
     } while (len > 0);
 }
-
-template int CalcLineRectImpl<wchar_t>(ut::Rect*, ut::TextWriterBase<wchar_t>*,
-                                        const wchar_t*, int, f32, bool*);
-template void CalcStringRectImpl<wchar_t>(ut::Rect*,
-                                           ut::TextWriterBase<wchar_t>*,
-                                           const wchar_t*, int, f32);
-
-#pragma pop
 
 } // namespace
 
@@ -383,32 +373,6 @@ inline ut::Rect TextBox::GetTextDrawRect(const DrawInfo& rInfo) const {
     return rect;
 }
 
-inline ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
-    ut::Rect rect;
-    rect.left = 0.0f;
-    rect.top = 0.0f;
-    rect.right = 0.0f;
-    rect.bottom = 0.0f;
-
-    pWriter->SetCursor(0.0f, 0.0f);
-
-    {
-        f32 textWidth2 = mSize.width;
-        int textLen = mTextLen;
-        const wchar_t* pText = mTextBuf;
-
-        ut::WideTextWriter rectWriter = *pWriter;
-        CalcStringRectImpl(&rect, &rectWriter, pText, textLen, textWidth2);
-    }
-
-    // Align rect within the pane using text position flags
-    math::VEC2 pos = GetVtxPos();
-    rect.MoveTo(pos.x + (mSize.width - rect.GetWidth()) * GetTextMagH(),
-                pos.y + (mSize.height - rect.GetHeight()) * GetTextMagV());
-
-    return rect;
-}
-
 void TextBox::DrawSelf(const DrawInfo& rInfo) {
     if (mTextBuf == NULL || mpFont == NULL || mpMaterial == NULL) {
         return;
@@ -556,6 +520,32 @@ inline void TextBox::SetFont(const ut::Font* pFont) {
     } else {
         SetFontSize(Size(0.0f, 0.0f));
     }
+}
+
+inline ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
+    ut::Rect rect;
+    rect.left = 0.0f;
+    rect.top = 0.0f;
+    rect.right = 0.0f;
+    rect.bottom = 0.0f;
+
+    pWriter->SetCursor(0.0f, 0.0f);
+
+    {
+        f32 textWidth2 = mSize.width;
+        int textLen = mTextLen;
+        const wchar_t* pText = mTextBuf;
+
+        ut::WideTextWriter rectWriter = *pWriter;
+        CalcStringRectImpl(&rect, &rectWriter, pText, textLen, textWidth2);
+    }
+
+    // Align rect within the pane using text position flags
+    math::VEC2 pos = GetVtxPos();
+    rect.MoveTo(pos.x + (mSize.width - rect.GetWidth()) * GetTextMagH(),
+                pos.y + (mSize.height - rect.GetHeight()) * GetTextMagV());
+
+    return rect;
 }
 
 inline f32 TextBox::GetTextMagH() const {

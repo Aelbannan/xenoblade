@@ -718,7 +718,7 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   object offset, so 12 functions whose code is byte-identical (objdiff 100%) show ◇ instead of ✓
   (allowed as `lost:`, with this reason). The old hand strings were globals and resolved by name,
   which hid the same misplacement. Regain: find the source/option that makes these locals sort
-  after weak objects.
+  after weak objects. SOLVED 2026-12-23: precompiled header.
 - CScnItemLight's `-ipa off` (a stand-in for its vtable order) makes MWCC emit every parsed
   inline `__FUNCTION__`, used or not (6 dead "ref" strings, .sdata allowance). Under `-ipa file`
   unused ones are dropped, as in retail.
@@ -6976,7 +6976,7 @@ land it on its own with a snapshot refresh.
 - `FixStr::copy`, the 3-argument constructor and `substr` take a non-const string, and `rfind` has one return. Units not used to derive it improved: `EvtSeqXorSeqBuffer` 74.85 to 99.76%,
   `LoadScript` 98.27 to 99.84%.
 - Open: `CDevice::isColdStartReady` (retail loads `*it` twice with one flag test, about 20 shapes ruled out). CMdlAnmUV and CScnEffectActNw4r: retail places the two g3d `__FUNCTION__`
-  strings after the weak RTTI. A precompiled header moves them but was rejected, because retail's `$N` ids differ per TU. CScnRootNw4r: `AttachQueued` or `AttachCamOne` is exact, not both.
+  strings after the weak RTTI. SOLVED 2026-12-23 with a precompiled header (see that section). CScnRootNw4r: `AttachQueued` or `AttachCamOne` is exact, not both.
 
 ## 2026-12-22 — B7-KYOSHIN (code_802B8A3C + code_802B8D4C, CVS_THREAD + code_802A3EF0, CfAward, CTaskGameEff, CCharEffect, CREvtModelPc, pluginCam, CMenuLandTelop, CMenuBattleMode promoted)
 - MWCC emits a TU's vtables last in `.data`, so data that follows a vtable belongs to the next TU. That gave both new splits.
@@ -7017,7 +7017,7 @@ land it on its own with a snapshot refresh.
 - `reinitSlots` (CVS_THREAD_BATTLE_BEGIN) was recorded as FULL_MATCH but is a stub (0x20 of 0x424 bytes); the registry now says so.
 - code_800A75FC: all code and extab match. Its `.sdata2` has one conversion constant nothing uses; check whether mwld drops an unreferenced `@N`, and if so teach the linked view.
 - monolib/scn `.sdata` order: retail puts the `__FUNCTION__` string "ref" after pointers and RTTI, ours first (CMdlAnmEye, CMdlMouth and most scn units). Compiling the headers as a
-  precompiled header gives retail's order; the per-TU `$N` ids in JP argue against one shared header.
+  precompiled header gives retail's order; SOLVED 2026-12-23, see that section (the `$N` ids are our own, not retail's).
 - CtrlMoveNpc: retail's string order suggests a stripped function that calls `isNpcRowUsable`; its name is not attested, so it was not added.
 - What was tried on the units left (CScnLightMan, CLibLayout, btm_inq, CfGimmickItem, lsc_svr, synctrl, sfx_set, AXFXChorusExp, l2c_link): `docs/handoff/lanes-2026-12-22/B9-NOTES.md`.
 
@@ -7069,3 +7069,13 @@ Full ruled-out lists: `docs/handoff/lanes-2026-12-22/B12-NOTES.md`.
 - CPartyStateWin: BuildRectQuad, PushRingRecord, StateEquipDisplay open. OpenWindow uses `dont_inline` (retail calls its small helpers out of line).
 - CfGameManager: retail's last 0x10 .data bytes are a base list for a class derived from IActParamEvent that our source lacks.
 - An `aligned(8)` on any object also turns the IR optimizer off. Other files still contain `aligned(`; check them on Wii/1.3 without it.
+
+## 2026-12-23 — precompiled nw4r g3d header
+- Retail built game units with a precompiled header. MWCC writes a `__FUNCTION__` string from a normally included header before the unit's own
+  data, but one from a `.mch` after its data and RTTI, next to the class-name string. All ten monolib units with these strings fit the second pattern.
+- The earlier objection was circular: the `__FUNCTION__$N` ids in symbols.txt were copied from our own objects (73d1e716c).
+- `include/nw4r_g3d.pch++` (name is ours) is included first by 13 units. Strings come out in reverse parse order, so retail parsed ResDic, ResNode,
+  ResMdl, ResTev, ResMat. The const-first `ref()` workaround in g3d_rescommon.h is gone.
+- A precompiled header may not define a non-inline static function, so the RVL_SDK header helpers are now `static inline`.
+- A scratch sweep of all 521 game units: 503 unchanged. Not included yet: CfSoundMan (its unnamed-namespace NonCopyable would be named after the
+  header), CMdlDynamics and CScn_80496B0C (hand-written "ref" data must become real accessor checks first), and units where it changes nothing.

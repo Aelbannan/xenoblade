@@ -3,6 +3,7 @@
 // NW4R g3d ResNode/ResMdl tree-walking helpers: world-space bounding-box
 // accumulation, node lookup, subtree counting, and node-id collection.
 
+#include "nw4r_g3d.mch"
 #include <nw4r/db/db_assert.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include "monolib/math/CMat34.hpp"

@@ -1,0 +1,12 @@
+// Precompiled NW4R G3D header for the game libraries.
+//
+// name-guess: the file name and exact contents are not recovered. That retail
+// used one is inferred from .sdata: every game unit that inlines a g3d ref()
+// check places the "ref" __FUNCTION__ strings after its own data and RTTI, each
+// next to its class-name string, and MWCC only does that for functions that
+// come from a precompiled header.
+//
+// Strings are emitted in reverse parse order. Retail has ResMat, ResTev,
+// ResMdl, ResNode, ResDic, so ResNode is parsed before ResMat.
+#include <nw4r/g3d/res/g3d_resnode.h>
+#include <nw4r/g3d.h>

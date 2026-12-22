@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnItemModelNw4r
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScnItemPool.hpp"

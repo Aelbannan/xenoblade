@@ -81,15 +81,12 @@
         NW4R_ASSERT(!((u32)p & ALIGN));                                        \
     }                                                                          \
                                                                                \
-    /* MWCC parses deferred inline bodies last-declared first, so declaring */ \
-    /* the const overload first puts the non-const __FUNCTION__ ("ref") */     \
-    /* ahead of the const one in .sdata, as in retail. */                      \
-    const TDATA& ref() const {                                                 \
+    TDATA& ref() {                                                             \
         NW4R_G3D_ASSERT_VALID_OBJ(TCLS);                                       \
         return *ptr();                                                         \
     }                                                                          \
                                                                                \
-    TDATA& ref() {                                                             \
+    const TDATA& ref() const {                                                 \
         NW4R_G3D_ASSERT_VALID_OBJ(TCLS);                                       \
         return *ptr();                                                         \
     }                                                                          \

@@ -2,6 +2,7 @@
 // Node / material name prefixes for CMdlAnmUV::RegisterPairs. Defined before
 // the nw4r headers so the .sdata pointers precede the __FUNCTION__
 // strings created by the ResNode/ResMat inline asserts (retail order).
+#include "nw4r_g3d.mch"
 const char* sJuViewName = "JUview";
 const char* sMtIrisMatName = "mtIris";
 

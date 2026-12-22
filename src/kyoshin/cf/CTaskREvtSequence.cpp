@@ -1,3 +1,4 @@
+#include "nw4r_g3d.mch"
 #define CTTASK_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvtSequence
 // Replace stubs with high-level C/C++ during decomp.

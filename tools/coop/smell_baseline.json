@@ -2405,7 +2405,6 @@
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 4,
    "goto_count": 1,
-   "pre_include_define": 1,
    "reinterpret_cast": 5,
    "void_ptr": 1
   },

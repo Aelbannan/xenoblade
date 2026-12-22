@@ -9,6 +9,7 @@
 //   MaruShadowStubTrue -- returns 1 (capability check / stub)
 //   sinit_8048EAA4 -- static initializer (empty, .ctors registration)
 
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include "monolib/lib/CLibStaticData.hpp"

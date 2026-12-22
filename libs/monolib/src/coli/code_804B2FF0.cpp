@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include <string.h>
 #include "monolib/coli/CTaskColiManager.hpp"

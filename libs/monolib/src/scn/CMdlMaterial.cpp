@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CMdlMaterial
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <string.h>

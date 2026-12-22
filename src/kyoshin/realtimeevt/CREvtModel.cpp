@@ -7,6 +7,7 @@
 // CScnMaruShadowNw4r / IScnPolyShadow (base list 0x80531670). vfunc_0C and
 // vfunc_24 are defined in CTaskREvtSequence.cpp (retail text order).
 
+#include "nw4r_g3d.mch"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"

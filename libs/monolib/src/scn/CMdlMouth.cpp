@@ -1,4 +1,5 @@
 // monolib/src/scn/CMdlMouth - mouth-animation helper object.
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include <string.h>

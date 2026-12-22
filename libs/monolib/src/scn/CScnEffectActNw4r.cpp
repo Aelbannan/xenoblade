@@ -6,6 +6,7 @@
 // manager's act chain). The .data vtable below binds these functions to the
 // retail slots.
 
+#include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <string.h>

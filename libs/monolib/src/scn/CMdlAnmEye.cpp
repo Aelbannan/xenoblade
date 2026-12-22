@@ -2,6 +2,7 @@
 // material pair (two eyes). EyeAnm_RegisterMats registers the eye materials by
 // name prefix; EyeAnm_TickBlink advances the blink state machine and pushes a
 // texture-SRT effect matrix per registered eye every frame.
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include <string.h>

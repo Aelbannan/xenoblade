@@ -419,6 +419,15 @@ Equivalent = config.non_matching  # Object should be linked when configured with
 # and README; tools/coop/code_only_check.py requires the source to only declare foreign data.
 
 
+# Precompiled headers, included as "<name>.mch" by the units that need them.
+config.precompiled_headers = [
+    {
+        "source": "nw4r_g3d.pch++",
+        "mw_version": "Wii/1.3",
+        "cflags": ["-lang=c++", *cflags_game],
+    },
+]
+
 config.warn_missing_config = True
 config.warn_missing_source = False
 config.libs = [
@@ -1989,7 +1998,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnCameraMan.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
+            Object(Matching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnFadeMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilter.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilterMan.cpp", extra_cflags=["-inline off"]),  # retail builds this TU with inlining off: every reslist member it uses is out of line, emitted right after its first caller
@@ -2047,9 +2056,9 @@ config.libs = [
             Object(NonMatching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/core/ScheduleList.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlMaterial.cpp"),
-            Object(NonMatching, "monolib/src/scn/CMdlMouth.cpp"),
-            Object(NonMatching, "monolib/src/scn/CMdlAnmUV.cpp"),
-            Object(NonMatching, "monolib/src/scn/CMdlAnmEye.cpp"),
+            Object(Matching, "monolib/src/scn/CMdlMouth.cpp"),
+            Object(Matching, "monolib/src/scn/CMdlAnmUV.cpp"),
+            Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
             Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", extra_cflags=["-ipa off"]),  # Wii/1.3 matches MdlDyn_AddVecAll (0xa8/0xa8) without hoisting/unrolling; -ipa off keeps .text within split budget
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here

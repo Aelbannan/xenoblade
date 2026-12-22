@@ -1,3 +1,4 @@
+#include "nw4r_g3d.mch"
 #include "monolib/core/CException.hpp"
 #include "monolib/core/CDesktop.hpp"
 #include "monolib/core/CView.hpp"

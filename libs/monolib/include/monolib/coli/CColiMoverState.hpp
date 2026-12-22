@@ -22,20 +22,13 @@
 // derived constructor body, and the derived dtor re-tests `this` for the
 // inlined base dtor.  The base's real name is unknown.
 
-// Record types the tables point at.  The coli units that walk a table define
-// its record type.
+// Record types the tables point at (forward-declared ones are defined by the
+// coli unit that walks them).
 struct ColiTri;
 struct ColiNode;
 struct Vec3;
-struct CColiMover;
-struct CColiLink;
-struct CColiEntry12;
-struct CColiQuery;
-struct CColiVolEntry;
-struct CColiInEntry;
 struct CColiMtx4;
 struct CColiEntry16;
-struct CColiOutEntry;
 // 48-byte 3x4 collision matrix.  A struct (not a bare Mtx array) so that a
 // whole-matrix copy assignment compiles to the retail 8-byte lwz/stw pair
 // schedule.
@@ -43,6 +36,74 @@ struct CColiMtx {
     f32 m[3][4];   // 0x00 - row-major 3x4
 };
 struct Vec;
+
+// 12-byte collision entry (indexed from CColiMoverState::field_0x38).
+struct CColiEntry12 {
+    u16 field_0x00;   // 0x00 - enable flag (bit 0x8000 gates registration)
+    u16 field_0x02;   // 0x02 - bit flags (word = >>5, bit = & 0x1F); triangle count for the debug render
+    u32 field_0x04;   // 0x04 - element index (ColiQuerySphere)
+    u32 field_0x08;   // 0x08 - byte offset of its CColiMover run in the IDDE file
+};
+
+
+// 0x3C-byte input record: 12 matrix floats plus an extrusion scalar.
+struct CColiInEntry {
+    u16 field_0x00;   // 0x00 - index into the CColiEntry12 table
+    u16 field_0x02;   // 0x02 - seen-bit index
+    f32 m[12];        // 0x04 - 12 matrix floats (3x4)
+    f32 field_0x34;   // 0x34
+    f32 field_0x38;   // 0x38 - half-extent (radius)
+};
+
+// Object linked from CColiMoverState::field_0x34 (element index at +0x04).
+struct CColiLink {
+    u32 field_0x00;
+    u32 field_0x04;   // 0x04 - element index for ColiQuerySphere
+};
+
+// 0x80-byte volume entry (indexed from CColiMoverState::field_0x40): 3x3
+// rotation with 0x10 row stride at +0x04, full 3x4 matrix at +0x34 and an
+// extrusion scale at +0x7C.
+struct CColiVolEntry {
+    u16 field_0x00;        // 0x00 - index into the CColiEntry12 table
+    u16 field_0x02;        // 0x02 - flags (bit 0x8000 selects the triangle-ray callback)
+    f32 m[3][4];           // 0x04 - 3x3 rotation (row stride 0x10)
+    Mtx field_0x34;        // 0x34 - 3x4 matrix
+    f32 field_0x64[3];     // 0x64 - segment start (ColiTestSegSlab family)
+    f32 field_0x70[3];     // 0x70 - segment end
+    f32 field_0x7C;        // 0x7C - scale
+};
+
+// 0xE0-byte mover-state entry (indexed from CColiMoverState::field_0x60).
+struct CColiOutEntry {
+    u32 field_0x00;        // 0x00 - flags (0 / 2)
+    f32 field_0x04;        // 0x04 - 0.0
+    CColiMtx mtx;          // 0x08 - current matrix
+    CColiMtx inv;          // 0x38 - current inverse
+    CColiMtx savedMtx;     // 0x68 - previous matrix
+    CColiMtx savedInv;     // 0x98 - previous inverse
+    ml::CVec3 aabbMax;     // 0xC8 - translation + radius
+    ml::CVec3 aabbMin;     // 0xD4 - translation - radius
+};
+
+// Query/mover object: scalar offset at +0x00, three u16 vertex indices into
+// the object's float vertex table at +0x04, a u16 index into the half-float
+// triple-3 table at +0x0A, half-float table index at +0x10.
+struct CColiMover {
+    f32 field_0x00;             // 0x00 - scalar (offset along ray)
+    u16 field_0x04[3];          // 0x04 - vertex indices (float vertex table)
+    u16 field_0x0A;             // 0x0A - index into the triple-3 table
+    u8 colorIdx[3];             // 0x0C - per-vertex palette index (chunk 0x10 table; debug render)
+    u8 field_0x0F;              // 0x0F
+    u16 field_0x10;             // 0x10 - index into the half-float triple table
+    u16 field_0x12;             // 0x12 - category id (index into the flag table)
+};
+
+// Registration query: guard flag at +0x00, entry-table index at +0x02.
+struct CColiQuery {
+    u16 field_0x00;  // 0x00
+    u16 field_0x02;  // 0x02
+};
 
 // Triangle tree (chunk 0xA via Coli_RebiasIndices) and BVH node tree
 // (installRayTables via setBvh): the leading 0x14 bytes of the mover state.

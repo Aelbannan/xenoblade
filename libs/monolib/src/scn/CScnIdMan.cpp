@@ -5,10 +5,8 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
+#include "libs/monolib/src/scn/CScnCameraMan.hpp"
 
-extern "C" {
-    extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
-}
 
 CScnIdMan::CScnIdMan(CScn* pScn) {
     mScn = pScn;
@@ -42,9 +40,9 @@ extern "C" int func_8049E51C(const CScnIdMan* idMan) {
 void CScnIdMan::cbRenderBefore(CScn*) {
     if (mFlag) {
         CScnItemCamera* camItem = mScn->findCamera(-1);
-        u8 stackbuf[0x38];
-        CamMan_BuildPerspective(stackbuf, camItem);
+        ml::CMat44 proj;
+        CamMan_BuildPerspective(proj.mtx, camItem);
         ml::CMat34* camMtx = mScn->getCameraMtx(-1);
-        getScnHandle()->render(camMtx, stackbuf);
+        getScnHandle()->render(camMtx, &proj);
     }
 }

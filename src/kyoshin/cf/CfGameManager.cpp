@@ -4296,7 +4296,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         for (s32 i = 1; i <= 13; ++i) {
             CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
         }
-        __dt__8023E448();
+        NandApplyPendingImage();
         CItem_rerankAllKinds();
         if (gCfNandRestoredEventFlag != 0) {
             // Retail materializes the resource-loaded test as a bool

@@ -8,6 +8,10 @@
 #include "monolib/core/CView.hpp"
 #include "monolib/work/CWorkThread.hpp"
 
+class CScnItemCamera;
+// Builds the camera item's perspective projection (C linkage: plain retail symbol).
+extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item);
+
 // Camera item in the scene pool's camera list (pool kind 4 via CScnItemPool_lookupSubPool).
 // Head layout mirrors CScnItemCamera: vtable at +0x00, mIndex (camera id) at +0x0C.
 struct CScnCameraItem {

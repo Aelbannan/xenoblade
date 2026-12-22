@@ -29,29 +29,18 @@ class CScn;
 #include "kyoshin/code_80135FDC_State.hpp"
 
 
-// Frame object returned by Scn_HasCamItem as consumed by drawLayout: the
-// view matrix lives at +0xCC (3x4) and the projection matrix at +0x194.
-// Struct assignment of the matrix member makes MWCC emit the retail lwz/stw
-// pair copy inline (a u32 loop would degrade to sequential loads/stores).
-
 // LayoutSetTextBoxText/SetLayoutSelfText dispatch through real classes (no local pads):
 // - tagProc slot 0x14 is CTagProcessorBase::Proc (kyoshin/CTagProcessorBase.hpp).
 // - the slot-0x7C string setter is nw4r::lyt::TextBox::SetString.
 
-struct CViewFrame37038 {
-    /* 0x000 */ u8 pad00[0xCC];
-    /* 0x0CC */ nw4r::math::MTX34 mtx;
-    /* 0x0FC */ u8 padFC[0x98];
-    /* 0x194 */ f32 projection[4][4];
-};
 
 // BDAT filename pointer tables copied to the stack by RevealMinimapArea. Retail
 // copies them with inline mtctr/lwzu/stwu 8-byte loops; struct assignment is
 // the only source shape that makes MWCC emit those loops (memcpy would emit
 // bl memcpy).
-struct XBMapTable1 { u32 w[35]; };   // 140 B -> 17x8 loop + tail word
-struct XBMapTable2 { u32 w[31]; };   // 124 B -> 15x8 loop + tail word
-struct XBMapTable3 { u32 w[34]; };   // 136 B -> 17x8 loop, no tail
+struct XBMapTable1 { const char* w[35]; };   // 140 B -> 17x8 loop + tail word
+struct XBMapTable2 { const char* w[31]; };   // 124 B -> 15x8 loop + tail word
+struct XBMapTable3 { const char* w[34]; };   // 136 B -> 17x8 loop, no tail
 
 // Pane colour / material dispatches (PaneSetVtxColorByName and siblings) go through
 // real nw4r virtuals: slot 0x28 is Pane::SetVtxColor, slot 0x3C is
@@ -77,8 +66,8 @@ extern u8 gMenuStateReady;
 extern u32 gMenuParamA;
 extern u32 gMenuParamB;
 extern u8 gMenuBlockedFlag;
-extern u32 gSysFileListBdat;
-extern u32 gSysIconListBdat;
+extern BdatHeader* gSysFileListBdat;
+extern BdatHeader* gSysIconListBdat;
 // 7-byte indexed buffer (GetCollectedFlagByte indexes &lbl[idx]).
 extern u8 gCollectedFlags[7];
 extern u8 gCollectedFlagCount;

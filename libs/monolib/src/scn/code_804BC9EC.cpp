@@ -17,54 +17,6 @@ namespace db { void Warning(const char*, int, const char*, ...); }
 void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
 u32* Coli_GetWorkBase_5A70(void);
 
-// Vertex: 12 bytes (3 floats: x, y, z)
-struct SceneVertex {
-    f32 x, y, z;
-};
-
-// Triangle element: 20 bytes (0x14)
-struct SceneTriElem {
-    u16 field_0x00;
-    u16 field_0x02;
-    u16 indexA;   // 0x04
-    u16 indexB;   // 0x06
-    u16 indexC;   // 0x08
-    u8 colorIdx;  // 0x0C
-    u8 field_0x0D;
-    u8 field_0x0E;
-    u8 field_0x0F;
-    u16 field_0x10;
-    u16 flags;    // 0x12: bit 17 = red?, bit 22 = green?, bit 18 = blue?
-};
-
-// Type 0x0B sub-element: 4 bytes
-struct SceneVisElem {
-    u16 field_0x00;
-    u16 field_0x02;  // visibility bitfield index
-};
-
-// Type 0x13 element: 0x3C bytes (bounding sphere + transform)
-struct SceneCullElem {
-    u16 index;       // 0x00: index into geometry data
-    u16 visIdx;      // 0x02: visibility bitfield index
-    u16 field_0x04;
-    u16 field_0x06;
-    u16 field_0x08;
-    u16 field_0x0A;
-    f32 sphereX;     // 0x0C
-    f32 sphereY;     // 0x10
-    f32 sphereZ;     // 0x14
-    f32 sphereR;     // 0x18
-    f32 field_0x1C;
-    f32 field_0x20;
-    f32 field_0x24;
-    f32 field_0x28;
-    f32 field_0x2C;
-    f32 field_0x30;
-    f32 field_0x34;
-    f32 field_0x38;
-};
-
 // Float constants from SDA2
 // extern const f32 0.33333334f;
 extern const f32 sScnCullMarginA;  // 50.0f (pass-A cull margin)
@@ -183,36 +135,25 @@ int CScnColiHandle::getMoverEntry(int idx) {
 // Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while
 // CScnColiHandle::parseChunks uses inline stmw/lmw - reproduce with a per-function pragma.
 #pragma use_lmw_stmw off
-void CScnColiHandle::render(ml::CMat34* viewMtx, u8* renderParams) {
-    // Retail structure (fully decoded from build/us/asm reference; see
-    // attempts.jsonl "Coli_RenderChunks ANALYZED", now CScnColiHandle::render):
-    //  - viewMtx (r4): view matrix, 12 f32 (cam pos at [3],[7],[11])
-    //  - renderParams (r5): Mtx44 projection, 16 f32
+void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
+    // Debug view of the collision data: every chunk-1 triangle near the camera,
+    // then the chunk-0xB/0xC volumes and the chunk-0x13 movers whose seen bit is
+    // clear, coloured by category flag or the chunk-0x10 palette.
     CColiMoverState* res = &sColiMoverState;
-    u8* base = res->field_0x14;
-    if (base == NULL) {
+    ScnIdFile* file = (ScnIdFile*)res->field_0x14;
+    if (file == NULL) {
         return;
     }
 
-    u32* projSrc = (u32*)renderParams;
-    u32* viewSrc = (u32*)viewMtx;
-    Mtx44 proj;
-    Mtx mv;
-    for (int i = 0; i < 16; i++) {
-        ((u32*)proj)[i] = projSrc[i];
-    }
-    for (int i = 0; i < 12; i++) {
-        ((u32*)mv)[i] = viewSrc[i];
-    }
-    f32* vf = (f32*)viewMtx;
-#define CAMX vf[3]
-#define CAMY vf[7]
-#define CAMZ vf[11]
+    u16 entryCount = file->numEntries;
+    ScnResEntry* entries = file->entries;
+    ml::CMat44 proj = *projMtx;
+    ml::CMat34 view = *viewMtx;
+    ml::CVec3* verts = res->field_0x18;
 
-    PSMTXInverse(mv, mv);
-    GXSetProjection(proj, GX_PERSPECTIVE);
-    GXLoadPosMtxImm(mv, GX_PNMTX0);
-
+    PSMTXInverse(view.m, view.m);
+    GXSetProjection(proj.mtx, GX_PERSPECTIVE);
+    GXLoadPosMtxImm(view.m, GX_PNMTX0);
     GXSetNumTexGens(0);
     GXSetNumTevStages(1);
     GXSetZMode(GX_TRUE, GX_LESS, GX_TRUE);
@@ -232,236 +173,186 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, u8* renderParams) {
     GXSetAlphaCompare(GX_ALWAYS, 0xFF, GX_AOP_AND, GX_GREATER, 0xFF);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 
-    u16 entryCount = *(u16*)(base + 6);
-    ScnResEntry* entries = (ScnResEntry*)(base + 8);
-    SceneVertex* vertBase = (SceneVertex*)res->field_0x18;
+    ml::CVec3 camPos(viewMtx->m[0][3], viewMtx->m[1][3], viewMtx->m[2][3]);
 
-    // Scan: type 0x10 -> color palette, type 8 -> per-triangle flag words.
-    u8* colorData = NULL;
-    u32* flagTable = NULL;
+    // Palette (chunk 0x10) and category flag table (chunk 8).
+    ml::CVec3* palette;
+    u32* flagTable;
     for (int i = 0; i < entryCount; i++) {
-        ScnResEntry* e = &entries[i];
-        if (e->type == 0x10) {
-            colorData = base + e->offset;
-        } else if (e->type == 8) {
-            flagTable = (u32*)(base + e->offset);
+        if (entries[i].type == 0x10) {
+            palette = (ml::CVec3*)((u8*)file + entries[i].offset);
+        } else if (entries[i].type == 8) {
+            flagTable = (u32*)((u8*)file + entries[i].offset);
         }
     }
 
-    // Pass A: type-1 entries - triangle soup with flag-word visibility and a
-    // (radius + 50) camera-distance cull.
+    // Chunk 1: static triangles within (radius + 50) of the camera, plus every
+    // triangle flagged 0x4000.
     for (int i = 0; i < entryCount; i++) {
-        ScnResEntry* e = &entries[i];
-        if (e->type != 1) continue;
+        ScnResEntry* entry = &entries[i];
+        if (entry->type != 1) {
+            continue;
+        }
 
-        u16 triCount = e->field_0x2;
-        SceneTriElem* tris = (SceneTriElem*)(base + e->offset + 0x20);
+        CColiMover* tris = (CColiMover*)((u8*)file + entry->offset + 0x20);
+        for (int j = 0; j < entry->field_0x2; j++) {
+            CColiMover* tri = &tris[j];
+            ml::CVec3* v0 = &verts[tri->field_0x04[0]];
+            ml::CVec3* v1 = &verts[tri->field_0x04[1]];
+            ml::CVec3* v2 = &verts[tri->field_0x04[2]];
 
-        for (int j = 0; j < triCount; j++) {
-            SceneTriElem* tri = &tris[j];
-            SceneVertex* va = &vertBase[tri->indexA];
-            SceneVertex* vb = &vertBase[tri->indexB];
-            SceneVertex* vc = &vertBase[tri->indexC];
+            ml::CVec3 center;
+            ml::CVec3 delta;
+            nw4r::math::VEC3Add(center, *v1, *v0);
+            nw4r::math::VEC3Add(center, center, *v2);
+            nw4r::math::VEC3Scale(center, center, 0.33333334f);
 
-            f32 vax = va->x, vay = va->y, vaz = va->z;
-            f32 vbx = vb->x, vby = vb->y, vbz = vb->z;
-            f32 vcx = vc->x, vcy = vc->y, vcz = vc->z;
-
-            Vec cen;
-            cen.x = (vax + vbx + vcx) * 0.33333334f;
-            cen.y = (vay + vby + vcy) * 0.33333334f;
-            cen.z = (vaz + vbz + vcz) * 0.33333334f;
-
-            f32 dx0 = cen.x - vax, dy0 = cen.y - vay, dz0 = cen.z - vaz;
-            f32 radiusSq = dx0 * dx0 + dy0 * dy0 + dz0 * dz0;
-
-            f32 dx1 = cen.x - vbx, dy1 = cen.y - vby, dz1 = cen.z - vbz;
-            f32 t2 = dx1 * dx1 + dy1 * dy1 + dz1 * dz1;
-            if (t2 > radiusSq) radiusSq = t2;
-
-            f32 dx2 = cen.x - vcx, dy2 = cen.y - vcy, dz2 = cen.z - vcz;
-            t2 = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
-            if (t2 > radiusSq) radiusSq = t2;
+            f32 radiusSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, *v0));
+            f32 lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, *v1));
+            if (radiusSq < lenSq) {
+                radiusSq = lenSq;
+            }
+            lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, *v2));
+            if (radiusSq < lenSq) {
+                radiusSq = lenSq;
+            }
 
             f32 radius = nw4r::math::FSqrt(radiusSq);
-
-            f32 dcamX = CAMX - cen.x, dcamY = CAMY - cen.y, dcamZ = CAMZ - cen.z;
-            f32 dist2 = dcamX * dcamX + dcamY * dcamY + dcamZ * dcamZ;
-            f32 thresh = radius + sScnCullMarginA;  // 50.0f pool constant
-            thresh = thresh * thresh;
-
-            u32 flags = flagTable[tri->flags];
-            if (dist2 > thresh && !(flags & 0x4000)) {
+            f32 cullDist = sScnCullMarginA + radius;
+            cullDist *= cullDist;
+            nw4r::math::VEC3Sub(center, camPos, center);
+            if (nw4r::math::VEC3Dot(center, center) > cullDist && (flagTable[tri->field_0x12] & 0x4000) == 0) {
                 continue;
             }
 
             GXBegin(GX_TRIANGLES, GX_VTXFMT0, 3);
             for (int k = 0; k < 3; k++) {
-                SceneVertex* v = (k == 0) ? va : ((k == 1) ? vb : vc);
-                f32* vf = &v->x;
-                GXPosition3f32(vf[0], vf[1], vf[2]);
+                ml::CVec3* v = &verts[tri->field_0x04[k]];
+                GXPosition3f32(v->x, v->y, v->z);
+                u32 flags = flagTable[tri->field_0x12];
                 if (flags & 0x4000) {
                     GXColor3u8(0xFF, 0, 0);
                 } else if (flags & 0x200) {
                     GXColor3u8(0, 0xFF, 0);
                 } else if (flags & 0x2000) {
                     GXColor3u8(0, 0, 0xFF);
-                } else if (colorData != NULL) {
-                    f32* colors = (f32*)(colorData + tri->colorIdx * 0xC);
-                    GXColor3u8((u8)(colors[0] * 255.0f), (u8)(colors[1] * 255.0f), (u8)(colors[2] * 255.0f));
+                } else {
+                    ml::CVec3* color = &palette[tri->colorIdx[k]];
+                    GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
                 }
             }
         }
     }
 
-    // Scan B: type 2 -> geometry entries, type 0x0B -> u16 selector list,
-    // type 0x0C -> 0x80-byte cull records.
-    u8* geomBase = NULL;
-    u16* visList = NULL;
-    u16 visCount = 0;
-    u8* cullBase = NULL;
+    // Entry runs (chunk 2), active-volume list (chunk 0xB) and volumes (chunk 0xC).
+    CColiEntry12* runs = NULL;
+    u16 queryCount = 0;
+    CColiQuery* queries = NULL;
+    CColiVolEntry* volumes = NULL;
     for (int i = 0; i < entryCount; i++) {
-        ScnResEntry* e = &entries[i];
-        if (e->type == 2) {
-            geomBase = base + e->offset;
-        } else if (e->type == 0x0B) {
-            visCount = e->field_0x2;
-            visList = (u16*)(base + e->offset);
-        } else if (e->type == 0x0C) {
-            cullBase = base + e->offset;
+        u16 type = entries[i].type;
+        if (type == 2) {
+            runs = (CColiEntry12*)((u8*)file + entries[i].offset);
+        }
+        if (type == 0xB) {
+            queryCount = entries[i].field_0x2;
+            queries = (CColiQuery*)((u8*)file + entries[i].offset);
+        }
+        if (type == 0xC) {
+            volumes = (CColiVolEntry*)((u8*)file + entries[i].offset);
         }
     }
 
-    // Pass B: per selected cull record - visibility-bit test, expanding
-    // (20 + |record vector|) camera-distance cull, per-record matrix concat,
-    // then triangle draw with flag-word colors.
-    for (int i = 0; i < visCount; i++) {
-        u8* rec = cullBase + visList[i] * 0x80;
-        u16 visHdr = *(u16*)(rec + 2);
-        u32* visBits = Coli_GetWorkBase_5A70();
-        if (visBits[(visHdr >> 3) & 0x1FFC] & (1 << (visHdr & 0x1F))) {
+    // Volumes: unseen ones within (20 + segment length) of the camera.
+    for (int i = 0; i < queryCount; i++) {
+        if (queries[i].field_0x00 != 0) {
+            continue;
+        }
+        CColiVolEntry* vol = &volumes[queries[i].field_0x02];
+        u16 seenIdx = vol->field_0x02;
+        if (Coli_GetWorkBase_5A70()[seenIdx >> 5] & (1 << (seenIdx & 0x1F))) {
             continue;
         }
 
-        f32 dx = CAMX - *(f32*)(rec + 0x10);
-        f32 dy = CAMY - *(f32*)(rec + 0x20);
-        f32 dz = CAMZ - *(f32*)(rec + 0x30);
-        f32 dist2 = dx * dx + dy * dy + dz * dz;
-        Vec magIn;
-        magIn.x = *(f32*)(rec + 0x64);
-        magIn.y = *(f32*)(rec + 0x68);
-        magIn.z = *(f32*)(rec + 0x6C);
-        f32 mag = PSVECMag(&magIn);
-        f32 thresh = sScnCullMarginB + mag;
-        thresh = thresh * thresh;
-        if (dist2 > thresh) {
+        ml::CVec3 segEnd(vol->field_0x70[0], vol->field_0x70[1], vol->field_0x70[2]);
+        ml::CVec3 segStart(vol->field_0x64[0], vol->field_0x64[1], vol->field_0x64[2]);
+        ml::CVec3 pos(vol->m[0][3], vol->m[1][3], vol->m[2][3]);
+        ml::CVec3 seg = segStart - segEnd;
+        nw4r::math::VEC3Sub(pos, camPos, pos);
+        f32 cullDist = sScnCullMarginB + PSVECMag(seg);
+        cullDist *= cullDist;
+        if (nw4r::math::VEC3Dot(pos, pos) > cullDist) {
             continue;
         }
 
-        Mtx recMtx;
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 4; c++) {
-                recMtx[r][c] = *(f32*)(rec + 4 + (r * 4 + c) * 4);
-            }
-        }
-        Mtx concatMtx;
-        PSMTXConcat(mv, recMtx, concatMtx);
-        GXLoadPosMtxImm(concatMtx, GX_PNMTX0);
-
-        u16 geomIdx = *(u16*)rec;
-        u8* geomEntry = geomBase + geomIdx * 0xC;
-        u16 triCount = *(u16*)(geomEntry + 2);
-        u8* geomTris = base + *(u32*)(geomEntry + 8);
-
-        GXBegin(GX_TRIANGLES, GX_VTXFMT0, triCount * 3);
-        for (int j = 0; j < triCount; j++) {
-            SceneTriElem* tri = (SceneTriElem*)(geomTris + j * 0x14);
+        Mtx world;
+        PSMTXConcat(view.m, vol->m, world);
+        GXLoadPosMtxImm(world, GX_PNMTX0);
+        CColiEntry12* run = &runs[vol->field_0x00];
+        CColiMover* tris = (CColiMover*)((u8*)file + run->field_0x08);
+        GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
+        for (int j = 0; j < run->field_0x02; j++) {
             for (int k = 0; k < 3; k++) {
-                SceneVertex* v = &vertBase[(k == 0) ? tri->indexA : ((k == 1) ? tri->indexB : tri->indexC)];
-                f32* vf = &v->x;
-                GXPosition3f32(vf[0], vf[1], vf[2]);
-                u32 flags = flagTable[tri->flags];
+                ml::CVec3* v = &verts[tris->field_0x04[k]];
+                GXPosition3f32(v->x, v->y, v->z);
+                u32 flags = flagTable[tris->field_0x12];
                 if (flags & 0x4000) {
                     GXColor3u8(0xFF, 0, 0);
                 } else if (flags & 0x200) {
                     GXColor3u8(0, 0xFF, 0);
                 } else if (flags & 0x2000) {
                     GXColor3u8(0, 0, 0xFF);
-                } else if (colorData != NULL) {
-                    f32* colors = (f32*)(colorData + tri->colorIdx * 0xC);
-                    GXColor3u8((u8)(colors[0] * 255.0f), (u8)(colors[1] * 255.0f), (u8)(colors[2] * 255.0f));
+                } else {
+                    ml::CVec3* color = &palette[tris->colorIdx[k]];
+                    GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
                 }
             }
+            tris++;
         }
     }
 
-    // Pass C: type-0x13 entries - 0x3C-byte sub-entries paired with 0xE0-byte
-    // transform records from res->field_0x60; same visibility-bit test and
-    // (20 + mag) cull; colors always from the palette.
+    // Movers (first chunk 0x13): unseen ones within (20 + AABB diagonal) of the
+    // camera, drawn at their current matrix in palette colours.
     for (int i = 0; i < entryCount; i++) {
-        ScnResEntry* e = &entries[i];
-        if (e->type != 0x13) continue;
-
-        u16 subCount = e->field_0x2;
-        u8* sub = base + e->offset;
-        u8* rec = (u8*)res->field_0x60;
-
-        for (int j = 0; j < subCount; j++) {
-            u16 visHdr = *(u16*)(sub + 2);
-            u32* visBits = Coli_GetWorkBase_5A70();
-            if (visBits[(visHdr >> 3) & 0x1FFC] & (1 << (visHdr & 0x1F))) {
-                sub += 0x3C;
-                rec += 0xE0;
-                continue;
-            }
-
-            f32 dx = CAMX - *(f32*)(rec + 0x14);
-            f32 dy = CAMY - *(f32*)(rec + 0x24);
-            f32 dz = CAMZ - *(f32*)(rec + 0x34);
-            f32 dist2 = dx * dx + dy * dy + dz * dz;
-            Vec magIn;
-            magIn.x = *(f32*)(rec + 0xC8);
-            magIn.y = *(f32*)(rec + 0xD0);
-            magIn.z = *(f32*)(rec + 0xDC);
-            f32 mag = PSVECMag(&magIn);
-            f32 thresh = sScnCullMarginB + mag;
-            thresh = thresh * thresh;
-            if (dist2 > thresh) {
-                sub += 0x3C;
-                rec += 0xE0;
-                continue;
-            }
-
-            Mtx recMtx;
-            for (int r = 0; r < 3; r++) {
-                for (int c = 0; c < 4; c++) {
-                    recMtx[r][c] = *(f32*)(rec + 8 + (r * 4 + c) * 4);
-                }
-            }
-            Mtx concatMtx;
-            PSMTXConcat(mv, recMtx, concatMtx);
-            GXLoadPosMtxImm(concatMtx, GX_PNMTX0);
-
-            u16 geomIdx = *(u16*)sub;
-            u8* geomEntry = geomBase + geomIdx * 0xC;
-            u16 triCount = *(u16*)(geomEntry + 2);
-            u8* geomTris = base + *(u32*)(geomEntry + 8);
-
-            GXBegin(GX_TRIANGLES, GX_VTXFMT0, triCount * 3);
-            for (int j = 0; j < triCount; j++) {
-                SceneTriElem* tri = (SceneTriElem*)(geomTris + j * 0x14);
-                for (int k = 0; k < 3; k++) {
-                    SceneVertex* v = &vertBase[(k == 0) ? tri->indexA : ((k == 1) ? tri->indexB : tri->indexC)];
-                    GXPosition3f32(v->x, v->y, v->z);
-                    if (colorData != NULL) {
-                        f32* colors = (f32*)(colorData + tri->colorIdx * 0xC);
-                        GXColor3u8((u8)(colors[0] * 255.0f), (u8)(colors[1] * 255.0f), (u8)(colors[2] * 255.0f));
-                    }
-                }
-            }
-            sub += 0x3C;
-            rec += 0xE0;
+        if (entries[i].type != 0x13) {
+            continue;
         }
+
+        u16 moverCount = entries[i].field_0x2;
+        CColiInEntry* in = (CColiInEntry*)((u8*)file + entries[i].offset);
+        CColiOutEntry* out = sColiMoverState.field_0x60;
+        for (int j = 0; j < moverCount; j++, in++, out++) {
+            u16 seenIdx = in->field_0x02;
+            if (Coli_GetWorkBase_5A70()[seenIdx >> 5] & (1 << (seenIdx & 0x1F))) {
+                continue;
+            }
+
+            ml::CVec3 pos(out->mtx.m[0][3], out->mtx.m[1][3], out->mtx.m[2][3]);
+            ml::CVec3 diag = out->aabbMax - out->aabbMin;
+            nw4r::math::VEC3Sub(pos, camPos, pos);
+            f32 cullDist = sScnCullMarginB + PSVECMag(diag);
+            cullDist *= cullDist;
+            if (nw4r::math::VEC3Dot(pos, pos) > cullDist) {
+                continue;
+            }
+
+            Mtx world;
+            PSMTXConcat(view.m, out->mtx.m, world);
+            GXLoadPosMtxImm(world, GX_PNMTX0);
+            CColiEntry12* run = &runs[in->field_0x00];
+            CColiMover* tris = (CColiMover*)((u8*)file + run->field_0x08);
+            GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
+            for (int k = 0; k < run->field_0x02; k++) {
+                for (int n = 0; n < 3; n++) {
+                    ml::CVec3* v = &verts[tris->field_0x04[n]];
+                    GXPosition3f32(v->x, v->y, v->z);
+                    ml::CVec3* color = &palette[tris->colorIdx[n]];
+                    GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
+                }
+                tris++;
+            }
+        }
+        break;
     }
 }
 

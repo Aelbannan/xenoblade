@@ -4,6 +4,7 @@
 #include "monolib/coli/code_804B59C8.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "monolib/math/CMat44.hpp"
 
 // Scene id/collision handle (sScnHandleObj): an 8-byte global whose members
 // forward to the shared CColiMoverState. Its ctor and dtor both clear the
@@ -29,7 +30,7 @@ public:
     CColiMtx* getOutMatrix(int idx);
     void clearOutFlag(int idx);
     int getMoverEntry(int idx);
-    void render(ml::CMat34* viewMtx, u8* renderParams);
+    void render(ml::CMat34* viewMtx, ml::CMat44* projMtx);
 
     u32 field_0x00;
     u32 field_0x04;

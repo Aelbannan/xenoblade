@@ -227,7 +227,7 @@ CScn* CfRes_getScene();
 // Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
 // NAND teardown in-progress flag (.sbss u16) set around NandApplySave in the
-// __dt__8023E448 teardown path (also polled by CSysWinScenarioLog).
+// NandApplyPendingImage teardown path (also polled by CSysWinScenarioLog).
 extern u16 gNandTeardownFlag;
 // Extra sbss words cleared by CfNandManager::~CfNandManager.
 extern u8  gNandTeardownByte;
@@ -596,5 +596,5 @@ int NandQueueReset(void (*cb)(u32, u32, u32, u32));
 int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
 int NandResetMode(int mode);
 int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char));
-// NAND save teardown under its retail flat name (CfNandManager.cpp).
-extern "C" int __dt__8023E448();
+// Apply and free the pending save image (CfNandManager.cpp).
+int NandApplyPendingImage();

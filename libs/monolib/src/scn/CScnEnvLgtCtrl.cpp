@@ -233,37 +233,33 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
     if (s->field_0x30 != 0 && s->field_0x28 != 0) {
         u32* bits = s->field_0x28;
         CScnEnvLgtCtrlCtorCtl* ctl = s->field_0x30;
-        u8* e = s->field_0x2C + ctl->mBaseA;
-        for (u32 k = 0; k < ctl->mCountA; k++) {
-            if (*(u32*)(e + 4) & 0x4000) {
-                u32 idx = *(u16*)e;
+        CScnEnvLgtCtrlLgtEntry30* e30 = (CScnEnvLgtCtrlLgtEntry30*)(s->field_0x2C + ctl->mBaseA);
+        for (u32 k = 0; k < ctl->mCountA; k++, e30++) {
+            if (e30->flags & 0x4000) {
+                u32 idx = e30->id;
                 bits[idx >> 5] |= 1u << (idx & 31);
             }
-            e += 0x30;
         }
-        e = s->field_0x2C + ctl->mBaseB;
-        for (u32 k = 0; k < ctl->mCountB; k++) {
-            if (*(u32*)(e + 4) & 0x4000) {
-                u32 idx = *(u16*)e;
+        CScnEnvLgtCtrlLgtEntry3C* e3C = (CScnEnvLgtCtrlLgtEntry3C*)(s->field_0x2C + ctl->mBaseB);
+        for (u32 k = 0; k < ctl->mCountB; k++, e3C++) {
+            if (e3C->flags & 0x4000) {
+                u32 idx = e3C->id;
                 bits[idx >> 5] |= 1u << (idx & 31);
             }
-            e += 0x3c;
         }
-        e = s->field_0x2C + ctl->mBaseC;
-        for (u32 k = 0; k < ctl->mCountC; k++) {
-            if (*(u32*)(e + 4) & 0x4000) {
-                u32 idx = *(u16*)e;
+        CScnEnvLgtCtrlLgtEntry50* e50 = (CScnEnvLgtCtrlLgtEntry50*)(s->field_0x2C + ctl->mBaseC);
+        for (u32 k = 0; k < ctl->mCountC; k++, e50++) {
+            if (e50->flags & 0x4000) {
+                u32 idx = e50->id;
                 bits[idx >> 5] |= 1u << (idx & 31);
             }
-            e += 0x50;
         }
-        e = s->field_0x2C + ctl->mBaseD;
-        for (u32 k = 0; k < ctl->mCountD; k++) {
-            if (*(u32*)(e + 4) & 0x4000) {
-                u32 idx = *(u16*)e;
+        CScnEnvLgtCtrlLgtEntry64* e64 = (CScnEnvLgtCtrlLgtEntry64*)(s->field_0x2C + ctl->mBaseD);
+        for (u32 k = 0; k < ctl->mCountD; k++, e64++) {
+            if (e64->flags & 0x4000) {
+                u32 idx = e64->id;
                 bits[idx >> 5] |= 1u << (idx & 31);
             }
-            e += 0x64;
         }
     }
     s->field_0x04 |= 0x80000000;
@@ -769,47 +765,47 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
         // with bit 16 set at +0x04 receives the refresh dispatch. The count
         // is re-read from this+0x30 every iteration (the dispatch call may
         // alias the control blob).
-        { u8* p; u32 i;
+        { CScnEnvLgtCtrlLgtEntry30* p; u32 i;
         for (i = 0,
-            p = this->field_0x2C +
-                this->field_0x30->mBaseA;
+            p = (CScnEnvLgtCtrlLgtEntry30*)(this->field_0x2C +
+                this->field_0x30->mBaseA);
              i < this->field_0x30->mCountA;
-             i++, p += 0x30) {
-            if (*(u32*)(p + 4) & 0x10000) {
-                scnLgtRefreshEntryFade((CScnEnvLgtCtrlLgtEntry*)p);
+             i++, p++) {
+            if (p->flags & 0x10000) {
+                scnLgtRefreshEntryFade(p);
             }
         }
         }
-        { u8* p; u32 i;
+        { CScnEnvLgtCtrlLgtEntry3C* p; u32 i;
         for (i = 0,
-            p = this->field_0x2C +
-                this->field_0x30->mBaseB;
+            p = (CScnEnvLgtCtrlLgtEntry3C*)(this->field_0x2C +
+                this->field_0x30->mBaseB);
              i < this->field_0x30->mCountB;
-             i++, p += 0x3c) {
-            if (*(u32*)(p + 4) & 0x10000) {
-                scnLgtRefreshEntryFade((CScnEnvLgtCtrlLgtEntry*)p);
+             i++, p++) {
+            if (p->flags & 0x10000) {
+                scnLgtRefreshEntryFade(p);
             }
         }
         }
-        { u8* p; u32 i;
+        { CScnEnvLgtCtrlLgtEntry50* p; u32 i;
         for (i = 0,
-            p = this->field_0x2C +
-                this->field_0x30->mBaseC;
+            p = (CScnEnvLgtCtrlLgtEntry50*)(this->field_0x2C +
+                this->field_0x30->mBaseC);
              i < this->field_0x30->mCountC;
-             i++, p += 0x50) {
-            if (*(u32*)(p + 4) & 0x10000) {
-                scnLgtRefreshEntryFade((CScnEnvLgtCtrlLgtEntry*)p);
+             i++, p++) {
+            if (p->flags & 0x10000) {
+                scnLgtRefreshEntryFade(p);
             }
         }
         }
-        { u8* p; u32 i;
+        { CScnEnvLgtCtrlLgtEntry64* p; u32 i;
         for (i = 0,
-            p = this->field_0x2C +
-                this->field_0x30->mBaseD;
+            p = (CScnEnvLgtCtrlLgtEntry64*)(this->field_0x2C +
+                this->field_0x30->mBaseD);
              i < this->field_0x30->mCountD;
-             i++, p += 0x64) {
-            if (*(u32*)(p + 4) & 0x10000) {
-                scnLgtRefreshEntryFade((CScnEnvLgtCtrlLgtEntry*)p);
+             i++, p++) {
+            if (p->flags & 0x10000) {
+                scnLgtRefreshEntryFade(p);
             }
         }
         }

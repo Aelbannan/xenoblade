@@ -692,23 +692,21 @@ int NandApplySave(CfNandSaveImage* img) {
 // Retail US 0x8024058C: apply the +0x5C save image (NandApplySave), then
 // operator-delete it. The in-progress flag at gNandTeardownFlag is armed
 // around the apply so CSysWinScenarioLog can poll the teardown.
-// The retail symbol name is an address-derived placeholder, not a destructor
-// mangling (this TU declares no class whose dtor it could be), so it stays a
-// flat function name.
-extern "C" int __dt__8023E448() {
+// Free function: the retail caller (CfGameManager::resetBattlePresentation)
+// passes nothing in r3. Formerly the dtk placeholder name __dt__8023E448.
+int NandApplyPendingImage() {
     u8* none = 0;
     u8* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : none;
     if (img == none) {
         return 0;
     }
-    u16 clear = 0;
     gNandTeardownFlag = 1;
     int result = NandApplySave((CfNandSaveImage*)img);
-    gNandTeardownFlag = clear;
+    gNandTeardownFlag = 0;
     u8* still = gpCfNandManager->mImageBuf;
     if (still != 0) {
         operator delete(still);
-        gpCfNandManager->mImageBuf = (u8*)(u32)clear;
+        gpCfNandManager->mImageBuf = 0;
     }
     return result;
 }
@@ -760,7 +758,7 @@ int NandQueueBusy() {
 u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
     snapshot->mCrcSeed = 0;
     if (cf::CBattleManager::getInstance() != 0) {
-        snapshot->mCrcSeed = *(u32*)((u8*)cf::CBattleManager::getInstance() + 0x194);
+        snapshot->mCrcSeed = cf::CBattleManager::getInstance()->unk194.gaugeValue;
     }
     CfNandPartyEntry* entry = snapshot->mEntry;
     for (int i = 0; i < 3; i++) {
@@ -1403,19 +1401,20 @@ void NandFlushEvts(cf::CfNandManager* manager) {
                 continue;
             }
             std::memset(buf, 0, 0x48F0);
-            *(u32*)buf = 0x55535244;
-            *(u32*)(buf + 4) = 0x48F2;
-            *(u32*)(buf + 8) = 16;
-            *(u32*)(buf + 0xC) = 0x70002;
-            *(u32*)(buf + 0x10) = 0x55535244;
+            CfNandSaveImage* image = (CfNandSaveImage*)buf;
+            image->magic = 0x55535244;
+            image->totalSize = 0x48F2;
+            image->headerSize = 16;
+            image->version = 0x70002;
+            image->slotTag.tag = 0x55535244;
             u32 crc = OSCalcCRC16(buf + 0x20, 0x9C80) & 0xFFFF;
             for (u32 i = 0; i < 25; i++) {
                 buf[0x83 + i] = 0xFF;
             }
-            *(u32*)(buf + 0x18) = 16;
-            *(u32*)(buf + 0x14) = 0xA000;
-            *(u32*)(buf + 0x1C) = crc;
-            *(u32*)(buf + 0x10) = 0x55535244;
+            image->slotTag.headerSize = 16;
+            image->slotTag.length = 0xA000;
+            image->slotTag.crc = crc;
+            image->slotTag.tag = 0x55535244;
         } else if (type == 14 || type == 5 || type == 11 || type == 12 ||
                    type == 38 || type == 13) {
             if (gpCfNandManager != 0) {

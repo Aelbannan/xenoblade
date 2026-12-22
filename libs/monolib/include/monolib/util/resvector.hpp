@@ -49,7 +49,16 @@ public:
         mSize = size;
     }
 
-    void push_back(T item){
+    // Adopts caller-provided storage; the handle stays invalid, so destroy()
+    // does not release it. Returns the storage size in bytes.
+    u32 attach(void* buffer, u32 size){
+        mArray = static_cast<T*>(buffer);
+        mCount = 0;
+        mSize = size;
+        return size * sizeof(T);
+    }
+
+    void push_back(const T& item){
         //NOTE: no bounds check
         mArray[mCount++] = item;
     }
@@ -63,6 +72,14 @@ public:
         mArray = nullptr;
         mSize = 0;
         mHandle = mtl::INVALID_HANDLE;
+    }
+
+    // Destroys every element, then releases the storage.
+    void clear(){
+        for(u32 i = 0; i < mCount; i++){
+            (&mArray[i])->~T();
+        }
+        destroy();
     }
 
     void clearList(){

@@ -17,7 +17,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | extern "C" declarations (non-lbl_*) | 89 |
 | extern "C" definitions (forced names) | 20 |
 | `self`/register-style params | 0 |
-| `void*` (params + locals) | 725 |
+| `void*` (params + locals) | 724 |
 | `(void*)` casts | 141 |
 | raw pointer offset arithmetic | 71 |
 | deref-through-cast arithmetic | 3 |
@@ -27,7 +27,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned) | 2 |
 | #pragma schedule once/twice | 0 |
 | assignment inside cast / init-list | 0 |
-| #pragma | 156 |
+| #pragma | 152 |
 
 ## void* context
 
@@ -39,7 +39,7 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 | os | 34 | 120 | 3 | 0 | 0 | 117 |
 | hbm | 41 | 83 | 22 | 0 | 0 | 61 |
 | mem | 5 | 44 | 0 | 0 | 0 | 44 |
-| gx | 15 | 35 | 3 | 0 | 0 | 32 |
+| gx | 15 | 34 | 3 | 0 | 0 | 31 |
 | usb | 1 | 33 | 0 | 0 | 0 | 33 |
 | ax | 10 | 32 | 0 | 0 | 0 | 32 |
 | ipc | 4 | 32 | 0 | 0 | 0 | 32 |
@@ -163,7 +163,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/fs/fs.c | 0 | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXAttr.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXDisplayList.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXFifo.c | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXFifo.c | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXFrameBuf.c | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXGeometry.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXInit.c | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -171,7 +171,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/gx/GXPerf.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXPixel.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXTev.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/gx/GXTexture.c | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/gx/GXTexture.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXTransform.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMAxSound.cpp | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 3 | 1 | 3 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
@@ -3248,7 +3248,7 @@ No files carry the `void* self` offset-deref pattern.
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_pun_deref": 4,
+  "ptr_pun_deref": 0,
   "ptr_to_int_cast": 2,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
@@ -3478,7 +3478,7 @@ No files carry the `void* self` offset-deref pattern.
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 6
+  "void_ptr": 5
  },
  "libs/RVL_SDK/src/revolution/gx/GXTransform.c": {
   "asm_code": 15,

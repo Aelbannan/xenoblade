@@ -57,36 +57,16 @@ extern volatile void* __cpReg;
 /* Retail extrwi rD,rS,14,2 on a pointer → (ptr >> 16) & 0x3FFF. */
 #define CP_PTR_HI(ptr) ((u16)(((u32)(ptr) >> 16) & 0x3FFF))
 
-static void __GXWriteFifoIntEnable(BOOL hi, BOOL lo) {
-    u32 reg = hi ? (gxdt->cpCtrlReg | 4) : (gxdt->cpCtrlReg & ~4);
-
-    if (lo) {
-        reg |= 8;
-    } else {
-        reg &= ~8;
-    }
-    gxdt->cpCtrlReg = reg;
-    GX_CP_REG_WRITE_U16(CP_ENABLE, (u16)reg);
+static void __GXWriteFifoIntEnable(GXBool hi, GXBool lo) {
+    gxdt->cpCtrlReg = GX_BITSET(gxdt->cpCtrlReg, 29, 1, hi);
+    gxdt->cpCtrlReg = GX_BITSET(gxdt->cpCtrlReg, 28, 1, lo);
+    GX_CP_REG_WRITE_U16(CP_ENABLE, gxdt->cpCtrlReg);
 }
 
-static void __GXWriteFifoIntReset(BOOL hi, BOOL lo) {
-    u32 reg;
-
-    if (hi) {
-        if (lo) {
-            reg = gxdt->cpClrReg | 3;
-        } else {
-            reg = (gxdt->cpClrReg | 1) & ~2;
-        }
-    } else {
-        if (lo) {
-            reg = gxdt->cpClrReg | 2;
-        } else {
-            reg = gxdt->cpClrReg;
-        }
-    }
-    gxdt->cpClrReg = reg;
-    GX_CP_REG_WRITE_U16(CP_CLR, (u16)reg);
+static void __GXWriteFifoIntReset(GXBool hi, GXBool lo) {
+    gxdt->cpClrReg = GX_BITSET(gxdt->cpClrReg, 31, 1, hi);
+    gxdt->cpClrReg = GX_BITSET(gxdt->cpClrReg, 30, 1, lo);
+    GX_CP_REG_WRITE_U16(CP_CLR, gxdt->cpClrReg);
 }
 
 static void __GXFifoReadEnable(void) {
@@ -99,12 +79,8 @@ static void __GXFifoReadDisable(void) {
     GX_CP_REG_WRITE_U16(CP_ENABLE, (u16)gxdt->cpCtrlReg);
 }
 
-static void __GXFifoLink(BOOL en) {
-    if (en) {
-        gxdt->cpCtrlReg |= 0x10;
-    } else {
-        gxdt->cpCtrlReg &= ~0x10;
-    }
+static void __GXFifoLink(GXBool en) {
+    gxdt->cpCtrlReg = GX_BITSET(gxdt->cpCtrlReg, 27, 1, en ? 1 : 0);
     GX_CP_REG_WRITE_U16(CP_ENABLE, (u16)gxdt->cpCtrlReg);
 }
 
@@ -219,53 +195,23 @@ GXBool CPGPLinkCheck(void) {
     return GX_FALSE;
 }
 
-void GXSetCPUFifo(GXFifoObj* fifo) {
-    GXFifoObjImpl* realFifo;
+void GXSetCPUFifo(const GXFifoObj* fifo) {
+    const GXFifoObjImpl* realFifo = (const GXFifoObjImpl*)fifo;
     BOOL en;
     u32 reg;
 
     en = OSDisableInterrupts();
 
     if (fifo == NULL) {
-        CPUFifoReady = 0;
-        CPGPLinked = 0;
+        CPUFifoReady = GX_FALSE;
+        CPGPLinked = GX_FALSE;
         CPUFifo.bind_cpu = CPUFifo.bind_gp = GX_FALSE;
         OSRestoreInterrupts(en);
         return;
     }
 
-    realFifo = (GXFifoObjImpl*)fifo;
-    {
-        GXFifoObjImpl* dst = &CPUFifo;
-        u32 count;
-        u8* writePtr;
-        u8* readPtr;
-        u8* loWatermark;
-        u8* hiWatermark;
-        u32 size;
-        u8* end;
-        u8* base;
-
-        *(u32*)&dst->wrap = *(u32*)&realFifo->wrap;
-        base = realFifo->base;
-        end = realFifo->end;
-        size = realFifo->size;
-        hiWatermark = realFifo->hiWatermark;
-        loWatermark = realFifo->loWatermark;
-        readPtr = realFifo->readPtr;
-        writePtr = realFifo->writePtr;
-        count = realFifo->count;
-
-        dst->base = base;
-        dst->end = end;
-        dst->size = size;
-        dst->hiWatermark = hiWatermark;
-        dst->loWatermark = loWatermark;
-        dst->readPtr = readPtr;
-        dst->writePtr = writePtr;
-        dst->count = count;
-        CPUFifoReady = 1;
-    }
+    CPUFifo = *realFifo;
+    CPUFifoReady = GX_TRUE;
     CPUFifo.bind_cpu = GX_TRUE;
 
     if (CPGPLinkCheck()) {
@@ -304,8 +250,8 @@ void GXSetCPUFifo(GXFifoObj* fifo) {
     OSRestoreInterrupts(en);
 }
 
-void GXSetGPFifo(GXFifoObj* fifo) {
-    GXFifoObjImpl* realFifo;
+void GXSetGPFifo(const GXFifoObj* fifo) {
+    const GXFifoObjImpl* realFifo = (const GXFifoObjImpl*)fifo;
     BOOL en;
 
     en = OSDisableInterrupts();
@@ -323,39 +269,9 @@ void GXSetGPFifo(GXFifoObj* fifo) {
         return;
     }
 
-    realFifo = (GXFifoObjImpl*)fifo;
-    {
-        GXFifoObjImpl* dst = &GPFifo;
-        u32 count;
-        u8* writePtr;
-        u8* readPtr;
-        u8* loWatermark;
-        u8* hiWatermark;
-        u32 size;
-        u8* end;
-        u8* base;
-
-        *(u32*)&dst->wrap = *(u32*)&realFifo->wrap;
-        end = realFifo->end;
-        size = realFifo->size;
-        hiWatermark = realFifo->hiWatermark;
-        loWatermark = realFifo->loWatermark;
-        readPtr = realFifo->readPtr;
-        writePtr = realFifo->writePtr;
-        count = realFifo->count;
-        base = realFifo->base;
-
-        dst->end = end;
-        dst->size = size;
-        dst->hiWatermark = hiWatermark;
-        dst->loWatermark = loWatermark;
-        dst->readPtr = readPtr;
-        dst->writePtr = writePtr;
-        dst->count = count;
-        GPFifoReady = 1;
-        GPFifo.bind_gp = GX_TRUE;
-        dst->base = base;
-    }
+    GPFifo = *realFifo;
+    GPFifoReady = GX_TRUE;
+    GPFifo.bind_gp = GX_TRUE;
     {
         void* base = GPFifo.base;
         GX_CP_REG_WRITE_U16(CP_FIFO_BASEL, (u16)(u32)base);
@@ -391,8 +307,8 @@ void GXSetGPFifo(GXFifoObj* fifo) {
     {
         u32 reg = gxdt->cpCtrlReg;
 
-        reg = DECOMP_PPC_RLWINM(reg, 0, 31, 29);
-        reg = DECOMP_PPC_RLWINM(reg, 0, 27, 25);
+        reg = GX_BITSET(reg, 30, 1, 0);
+        reg = GX_BITSET(reg, 26, 1, 0);
         GX_CP_REG_WRITE_U16(CP_ENABLE, (u16)reg);
         GX_CP_REG_WRITE_U16(CP_ENABLE, (u16)gxdt->cpCtrlReg);
     }

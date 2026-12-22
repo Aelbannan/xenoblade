@@ -29,7 +29,7 @@ void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt,
                      f32 min_lod, f32 max_lod, f32 lod_bias, GXBool bias_clamp,
                      GXBool do_edge_lod, GXAnisotropy max_aniso);
 
-void GXGetTexObjLODAll(GXTexObj* obj, GXTexFilter* min_filt,
+void GXGetTexObjLODAll(const GXTexObj* obj, GXTexFilter* min_filt,
                        GXTexFilter* mag_filt, f32* minLod, f32* maxLod,
                        f32* lodBias, GXBool* biasClampEnable,
                        GXBool* edgeLodEnable, GXAnisotropy* anisotropy);
@@ -65,7 +65,7 @@ void GXInitTexObjWrapMode(GXTexObj*, GXTexWrapMode, GXTexWrapMode);
 void GXInitTexObjFilter(GXTexObj*, GXTexFilter, GXTexFilter);
 void GXInitTexObjUserData(GXTexObj*, void*);
 void* GXGetTexObjUserData(GXTexObj*);
-void GXLoadTexObjPreLoaded(GXTexObj*, GXTexRegion*, GXTexMapID);
+void GXLoadTexObjPreLoaded(const GXTexObj*, const GXTexRegion*, GXTexMapID);
 
 void __GetImageTileCount(GXTexFmt, u16, u16, u32*, u32*, u32*);
 void __SetSURegs(u32, u32);

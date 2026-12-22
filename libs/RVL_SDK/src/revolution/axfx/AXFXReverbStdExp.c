@@ -16,9 +16,8 @@ static void __FreeDelayLine(AXFX_REVERBSTD_EXP* reverb);
 static void __BzeroDelayLines(AXFX_REVERBSTD_EXP* reverb);
 static BOOL __InitParams(AXFX_REVERBSTD_EXP* reverb);
 
-#pragma peephole off
-u32 AXFXReverbStdExpGetMemSize(const AXFX_REVERBSTD_EXP* reverb) {
-    u32 size = __EarlySizeTable[7] + (u32)(s32)(32000.0f * reverb->preDelayTimeMax);
+u32 AXFXReverbStdExpGetMemSize(AXFX_REVERBSTD_EXP* reverb) {
+    u32 size = __EarlySizeTable[7] + (s32)(32000.0f * reverb->preDelayTimeMax);
 
     size += __FilterSizeTable[6][0];
     size += __FilterSizeTable[6][1];
@@ -26,7 +25,6 @@ u32 AXFXReverbStdExpGetMemSize(const AXFX_REVERBSTD_EXP* reverb) {
     size += __FilterSizeTable[6][3];
     return size * sizeof(f32) * 3;
 }
-#pragma peephole on
 
 BOOL AXFXReverbStdExpInit(AXFX_REVERBSTD_EXP* reverb) {
     u32 i;
@@ -138,6 +136,7 @@ void AXFXReverbStdExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBSTD_EX
     f32 combOut0;
     f32 combOut1;
     f32 outTmp;
+    f32* allpass;
     f32 allpassIn;
     f32 lpfOut;
     f32 fusedOut;
@@ -213,17 +212,19 @@ void AXFXReverbStdExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBSTD_EX
             reverb->combLine[ch][1][combPos1] = preDelayOut + (combOut1 * combCoef1);
             filterOut = combOut0 + combOut1;
 
-            outTmp = reverb->allpassLine[ch][0][allpassPos0];
+            allpass = reverb->allpassLine[ch][0];
+            outTmp = allpass[allpassPos0];
             allpassIn = filterOut + outTmp * allpassCoef;
-            reverb->allpassLine[ch][0][allpassPos0] = allpassIn;
+            allpass[allpassPos0] = allpassIn;
             filterOut = outTmp - allpassIn * allpassCoef;
 
             lpfOut = lpfCoef1 * filterOut + lpfCoef2 * reverb->lastLpfOut[ch];
             reverb->lastLpfOut[ch] = lpfOut;
 
-            outTmp = reverb->allpassLine[ch][1][allpassPos1];
+            allpass = reverb->allpassLine[ch][1];
+            outTmp = allpass[allpassPos1];
             allpassIn = lpfOut + outTmp * allpassCoef;
-            reverb->allpassLine[ch][1][allpassPos1] = allpassIn;
+            allpass[allpassPos1] = allpassIn;
             fusedOut = outTmp - allpassIn * allpassCoef;
 
             output = earlySample * earlyGain + fusedOut * fusedGain;

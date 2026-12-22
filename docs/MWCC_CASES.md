@@ -3050,6 +3050,8 @@ Insert `u32` pad before `SoundParam@0x30` and before fade; flag block includes `
 
 ## GXFifo — CP/PI register ops + fifo struct copy (US)
 
+**SUPERSEDED 2026-12-22 (FULL_MATCH):** the cause was parameter constness, not the scheduler. See MWCC_PATTERNS "Constness of a pointer parameter".
+
 `GXSetCPUFifo` / `GXSetGPFifo` soft-cap drivers:
 
 - **`GX_BITSET` on `gxdt->cpCtrlReg` / `cpClrReg`**: MSB-indexed `GX_BITSET` emits
@@ -3110,6 +3112,7 @@ All five `RVL_SDK/src/revolution/gx/GXFrameBuf.c` targets (`GXAdjustForOverscan`
 `GXSetTexCopyDst`, `GXGetYScaleFactor`, `GXSetDispCopyYScale`, `GXSetCopyFilter`)
 now match on Wii/1.1 (`-O4,p -ipa file`, cflags_sdk). Reusable patterns:
 
+- **SUPERSEDED 2026-12-22 (FULL_MATCH):** the cause was parameter constness, not the scheduler. See MWCC_PATTERNS "Constness of a pointer parameter".
 - **`GXAdjustForOverscan` 60-byte struct copy**: retail does load-all-then-store-all
   through r22–r31 + r12–r8 with `_savegpr_22`. `*rmout = *rmin` emits interleaved
   2-reg pairs on every MWCC/flag combo. Use **15 block-local `u32` temps** loaded
@@ -3176,6 +3179,7 @@ now match on Wii/1.1 (`-O4,p -ipa file`, cflags_sdk). Reusable patterns:
   `(s32)(f32)` for `fctiwz`. Remaining gap is latency fill (`lfs 0` / `cntlzw` edge vs
   `lwz mode0` order) — `#pragma scheduling off` and extra `biased`/`lod0` locals
   regress. Soft-cap until a non-patch schedule appears.
+- **SUPERSEDED 2026-12-22 (FULL_MATCH):** the cause was parameter constness, not the scheduler. See MWCC_PATTERNS "Constness of a pointer parameter".
 - **`GXLoadTexObjPreLoaded` (~75.1%, size `0x164`)**: keep `volatile void* pipe =
   &WGPIPE` + `u8 cmd = 0x61` so MWCC emits `lis 0xCC01` / `li 0x61` and
   `stb`/`stw` `-0x8000(r29)`. Interleave BP writes with RID `rlwimi` and store
@@ -3183,6 +3187,7 @@ now match on Wii/1.1 (`-O4,p -ipa file`, cflags_sdk). Reusable patterns:
   drops to ~66%. Equivalence stays `inconclusive_unvalidated_callee` (indirect
   `tlutRegionCallback`). Soft-cap is mostly prologue reg color / table-`li`
   interleave vs retail.
+- **SUPERSEDED 2026-12-22 (FULL_MATCH):** the cause was parameter constness, not the scheduler. See MWCC_PATTERNS "Constness of a pointer parameter".
 - **`GXGetTexObjLODAll` (~49%)**: volatile `f64` i2f stacks still tend to emit
   `fsub`+`frsp` instead of retail `fsubs`; MWCC also saves an extra GPR (`r28`).
   `^ 0x80000000` forces `xoris` but has not beaten the ~49% baseline yet. Park

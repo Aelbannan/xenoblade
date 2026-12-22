@@ -27,57 +27,35 @@ static u32 GetNumXfbLines(u32 efbHeight, u32 stepLo) {
     return lines;
 }
 
-void GXAdjustForOverscan(GXRenderModeObj* rmin, GXRenderModeObj* rmout,
-                         u16 hor, u16 ver) {
-    u32 w14, w13, w12, w11, w10, w9, w8, w7;
-    u32 w6, w5, w4, w3, w2, w1, w0;
-    u16 h2 = (u16)(hor << 1);
-    u16 v2 = (u16)(ver << 1);
+void GXAdjustForOverscan(const GXRenderModeObj* rmin, GXRenderModeObj* rmout, u16 hor, u16 ver) {
+    u16 hor2 = (u16)(hor << 1);
+    u16 ver2 = (u16)(ver << 1);
+    u32 verf;
+    u32 tv;
 
     if (rmin != rmout) {
-        const u32* src = (const u32*)rmin;
-        volatile u32* dst = (volatile u32*)rmout;
-        w0 = *src++; w1 = *src++; w2 = *src++; w3 = *src++;
-        w4 = *src++; w5 = *src++; w6 = *src++; w7 = *src++;
-        w8 = *src++; w9 = *src++; w10 = *src++; w11 = *src++;
-        w12 = *src++; w13 = *src++; w14 = *src++;
-        dst[0] = w0; dst[1] = w1; dst[2] = w2; dst[3] = w3;
-        dst[4] = w4; dst[5] = w5; dst[6] = w6; dst[7] = w7;
-        dst[8] = w8; dst[9] = w9; dst[10] = w10; dst[11] = w11;
-        dst[12] = w12; dst[13] = w13; dst[14] = w14;
+        *rmout = *rmin;
     }
 
-    {
-        u32 efbH = rmin->efbHeight;
-        u32 fbW = rmin->fbWidth;
-        u32 xfbH = rmin->xfbHeight;
-        u32 xfbMode = rmin->xFBmode;
-        u32 tv = rmin->viTVmode & 3;
-
-        rmout->efbHeight = efbH - (((u32)v2 * efbH) / xfbH);
-        rmout->fbWidth = fbW - h2;
-
-        if (xfbMode == VI_XFBMODE_SF && tv == 0) {
-            rmout->xfbHeight = xfbH - (v2 >> 1);
-        } else {
-            rmout->xfbHeight = rmin->xfbHeight - v2;
-        }
-
-        rmout->viWidth = rmin->viWidth - h2;
-
-        if (tv == 1) {
-            rmout->viHeight = rmin->viHeight - (v2 << 1);
-        } else {
-            rmout->viHeight = rmin->viHeight - v2;
-        }
+    tv = rmin->viTVmode & 3;
+    rmout->fbWidth = (u16)(rmin->fbWidth - hor2);
+    verf = (u32)((ver2 * rmin->efbHeight) / (u32)rmin->xfbHeight);
+    rmout->efbHeight = (u16)(rmin->efbHeight - verf);
+    if ((rmin->xFBmode == VI_XFBMODE_SF) && (tv == 0)) {
+        rmout->xfbHeight = (u16)(rmin->xfbHeight - ver2 / 2);
+    } else {
+        rmout->xfbHeight = (u16)(rmin->xfbHeight - ver2);
     }
 
-    {
-        u32 viX = rmin->viXOrigin;
-        u32 viY = rmin->viYOrigin;
-        rmout->viXOrigin = viX + hor;
-        rmout->viYOrigin = viY + ver;
+    rmout->viWidth = (u16)(rmin->viWidth - hor2);
+    if (tv == 1) {
+        rmout->viHeight = (u16)(rmin->viHeight - ver2 * 2);
+    } else {
+        rmout->viHeight = (u16)(rmin->viHeight - ver2);
     }
+
+    rmout->viXOrigin = (u16)(rmin->viXOrigin + hor);
+    rmout->viYOrigin = (u16)(rmin->viYOrigin + ver);
 }
 
 void GXSetDispCopySrc(u16 x, u16 y, u16 w, u16 h) {

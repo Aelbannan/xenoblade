@@ -49,7 +49,7 @@ typedef struct AXFX_REVERBSTD_EXP_DPL2 {
     f32 sendGain;            // at 0x100
 } AXFX_REVERBSTD_EXP_DPL2;
 
-u32 AXFXReverbStdExpGetMemSizeDpl2(const AXFX_REVERBSTD_EXP_DPL2* fx);
+u32 AXFXReverbStdExpGetMemSizeDpl2(AXFX_REVERBSTD_EXP_DPL2* fx);
 BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* fx);
 BOOL AXFXReverbStdExpSettingsDpl2(AXFX_REVERBSTD_EXP_DPL2* fx);
 BOOL AXFXReverbStdExpSettingsUpdateDpl2(AXFX_REVERBSTD_EXP_DPL2* fx);

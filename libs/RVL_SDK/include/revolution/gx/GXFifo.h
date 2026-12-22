@@ -18,8 +18,8 @@ void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle,
 void GXGetFifoStatus(GXFifoObj* fifo, GXBool* overhi, GXBool* underlow, u32* fifoCount,
                      GXBool* cpu_write, GXBool* gp_read, GXBool* fifowrap);
 
-void GXSetCPUFifo(GXFifoObj*);
-void GXSetGPFifo(GXFifoObj*);
+void GXSetCPUFifo(const GXFifoObj*);
+void GXSetGPFifo(const GXFifoObj*);
 GXBool GXGetCPUFifo(GXFifoObj*);
 GXBool GXGetGPFifo(GXFifoObj*);
 void GXSaveCPUFifo(GXFifoObj*);

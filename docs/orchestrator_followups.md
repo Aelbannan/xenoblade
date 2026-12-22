@@ -6914,3 +6914,11 @@ land it on its own with a snapshot refresh.
 - pluginBtl: 0x805038C8..0x805039B8 is code_801862C0's string pool (US split corrected). Open: that TU still reads it through `lbl_eu_805038C8` instead of literals.
 - Allowed `.data` drops in CUICfManager (512) and CUIWindowManager (336) are a measurement effect: retail's bytes and relocations still match exactly; the objects
   gained a weak `IFlagEvent` vtable that the linker strips.
+
+## 2026-12-22 — B2-RVL (AXFXReverbStdExp, AXFXReverbStdExpDpl2, CXStreamingUncompression, GXFifo, GXFrameBuf, GXTexture promoted)
+- On Wii/1.1 a load through a pointer-to-const parameter is not killed by stores through other pointers. The GX prototypes became `const` on that codegen evidence;
+  reference headers disagree with each other. Older notes calling these functions scheduler or allocator walls are wrong.
+- `AXFXReverbStdExpGetMemSize*` takes a non-const pointer although the ss reference header says const: 24/24 instructions against 11/24. FQ-064 is resolved without the peephole pragma.
+- `CXReadUncompLH`: `offset += bit & 1u` was found by trying spellings; no reference source. `(u32)bit & 1` gives the same bytes. Kept as the plain-C form that matches.
+- Texture register tables are named after Petari's GXTexture.c.
+- Allowed `ban:byte_blob` +8 in GXTexture: the tables hold named register constants and are indexed by name. Retail has them in writable `.sdata`, so they cannot be `const`.

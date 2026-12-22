@@ -178,8 +178,8 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
                     goto exit;
                 }
                 {
-                    u32 offset = *nodep & 0x7F;
-                    offset = (offset + 1) * 2 + (bit & 1);
+                    u32 offset = ((*nodep & 0x7F) + 1) * 2;
+                    offset += bit & 1u;
                     if (*nodep & (0x100 >> (bit & 1))) {
                         length = ((u16*)((u32)nodep & ~3))[offset];
                         nodep = &context->huffTable12[1];
@@ -209,8 +209,8 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
                         goto exit;
                     }
                     {
-                        u32 offset = *nodep & 0x7;
-                        offset = (offset + 1) * 2 + (bit & 1);
+                        u32 offset = ((*nodep & 0x7) + 1) * 2;
+                        offset += bit & 1u;
                         if (*nodep & (0x10 >> (bit & 1))) {
                             nodep = (u16*)((u32)nodep & ~3);
                             context->offset_bits = (u8)nodep[offset];

@@ -153,9 +153,12 @@ namespace ml {
         }
         float lenSq() const { return nw4r::math::VEC3LenSq(*this); }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
+            Vec* out = (Vec*)&outVec;
             CVec3 temp;
             nw4r::math::VEC3Add(temp, lhs, rhs);
-            outVec.set(temp);
+            out->x = temp.x;
+            out->y = temp.y;
+            out->z = temp.z;
         }
 
         /* The result is copied through a Vec* local: retail keeps that pointer alive

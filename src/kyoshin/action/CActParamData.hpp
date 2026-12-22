@@ -245,8 +245,14 @@ struct ActParamStrRec : ActParamT1Rec {    // mType2 0x02: 0=end, 1=stop, 2=name
     char mName08[4];               // 0x08: NUL-terminated name (may run past 4)
     char mName0C[4];               // 0x0C: secondary name
     u8 _pad10[0x20 - 0x10];
-    u32 mField20;                  // 0x20: receives the index for type-6 records
-    u32 mField24;                  // 0x24: receives the index for type-0x29 records
+    union {                        // 0x20: type-6 records: index, or the
+        u32 mField20;              //       linked record once copied
+        ActParamStrRec* mLink20;
+    };
+    union {                        // 0x24: type-0x29 records: index, or the
+        u32 mField24;              //       linked record once copied
+        ActParamStrRec* mLink24;
+    };
 };
 int findParamWide(CActParamAnim* obj, u32 param, u32 index);
 bool hasParamByteVal(CActParamData* host, u8 value);

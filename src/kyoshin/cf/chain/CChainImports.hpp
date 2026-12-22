@@ -156,4 +156,4 @@ int CCharVoiceMan_AllocChainVoiceId();
 void requestAnimReset(CBattleChainMenuState* self);
 void requestArtsRef(CBattleChainMenuState* self);
 void fillChainStock();
-void CChain_DiscardVoiceId(void* self);
+void CChain_DiscardVoiceId();

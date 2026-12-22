@@ -30,8 +30,6 @@
 
 
 
-#define F175_CP(off, type) *(type*)((u8*)dst + (off)) = *(type*)((u8*)src + (off))
-#define F175_PAIR(lo, hi) { u32 tl = *(u32*)((u8*)src + (lo)); u32 th = *(u32*)((u8*)src + (hi)); *(u32*)((u8*)dst + (hi)) = th; *(u32*)((u8*)dst + (lo)) = tl; }
 
 // C-linkage imports (retail symbol names).
 // CfGameManager::getInstance() is declared in CfGameManager.hpp.
@@ -374,113 +372,58 @@ namespace cf {
         unk3354 = 0;
         unk337C = 0;
 
-        for(int i = 0; i < ARRAY_SIZE(unk1928); i++){
-            unk1928[i].init();
+        for(int i = 0; i < ARRAY_SIZE(unk1928.mEntries); i++){
+            unk1928.mEntries[i].init();
         }
     }
 }
 
-void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
+cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     const char* arg = src->CActorParam_getActorName();
     dst->unk15DC->CObjectParam_setObjectName(arg);
-    F175_CP(0x15E4, u32); F175_CP(0x15E8, f32); F175_CP(0x15EC, u32);
-    F175_CP(0x15F4, u8); F175_CP(0x15F8, f32); F175_CP(0x15FC, f32);
-    F175_CP(0x1600, u32); F175_CP(0x1604, u32); F175_CP(0x1608, u32);
-    F175_CP(0x160C, s16); F175_CP(0x160E, s16); F175_CP(0x1610, f32);
-    F175_CP(0x1614, s16); F175_CP(0x1616, s16); F175_CP(0x1618, f32);
-    F175_CP(0x161C, u32); F175_CP(0x1620, f32); F175_CP(0x1624, f32);
-    F175_CP(0x1628, u8); F175_CP(0x1629, u8); F175_CP(0x162A, u8);
-    F175_CP(0x162B, u8); F175_CP(0x162C, u8);
-    F175_CP(0x1648, u16); F175_CP(0x164A, u16); F175_CP(0x164C, u16);
-    F175_CP(0x1650, u32); F175_CP(0x1654, f32); F175_CP(0x1658, f32);
-    F175_CP(0x165C, f32); F175_CP(0x1660, f32); F175_CP(0x1664, f32);
-    F175_CP(0x1668, f32); F175_CP(0x166C, s16); F175_CP(0x166E, s16);
-    F175_CP(0x1670, s16); F175_CP(0x1674, f32); F175_CP(0x1678, f32);
-    F175_CP(0x167C, s16); F175_CP(0x167E, s16); F175_CP(0x1680, s16);
-    F175_CP(0x1682, s16); F175_CP(0x1684, s16); F175_CP(0x1686, s16);
-    F175_CP(0x1688, s16); F175_CP(0x168A, s16); F175_CP(0x168C, u8);
-    F175_CP(0x1690, f32); F175_CP(0x1694, f32); F175_CP(0x1698, f32);
-    F175_CP(0x169C, f32); F175_CP(0x16A0, f32);
-    F175_CP(0x16A4, u8); F175_CP(0x16A5, u8); F175_CP(0x16A6, u8);
-    F175_CP(0x16A7, u8); F175_CP(0x16A8, u8); F175_CP(0x16AC, f32);
-    F175_PAIR(0x16B0, 0x16B4);
-    F175_PAIR(0x16B8, 0x16BC);
-    F175_CP(0x16C0, u32); F175_CP(0x16C4, u32);
-    F175_CP(0x17E4, u32);
-    F175_CP(0x17E8, f32); F175_CP(0x17EC, f32); F175_CP(0x17F0, f32);
-    F175_CP(0x17F4, f32); F175_CP(0x17F8, f32); F175_CP(0x17FC, f32);
-    F175_CP(0x1800, s16); F175_CP(0x1802, s16); F175_CP(0x1804, s16);
-    F175_CP(0x1808, f32); F175_CP(0x180C, f32);
-    F175_CP(0x1810, s16); F175_CP(0x1812, s16); F175_CP(0x1814, s16);
-    F175_CP(0x1816, s16); F175_CP(0x1818, s16); F175_CP(0x181A, s16);
-    F175_CP(0x181C, s16); F175_CP(0x181E, s16); F175_CP(0x1820, u8);
-    F175_CP(0x1824, f32); F175_CP(0x1828, f32); F175_CP(0x182C, f32);
-    F175_CP(0x1830, f32); F175_CP(0x1834, f32);
-    F175_CP(0x1838, u8); F175_CP(0x1839, u8); F175_CP(0x183A, u8);
-    F175_CP(0x183B, u8); F175_CP(0x183C, u8); F175_CP(0x1840, f32);
-    F175_PAIR(0x1844, 0x1848);
-    F175_PAIR(0x184C, 0x1850);
-    F175_CP(0x1854, u32); F175_CP(0x1858, u32);
-    { int n = ARRAY_SIZE(dst->unk1928); for (int i = 0; i < n; i++) dst->unk1928[i] = src->unk1928[i];
-    }
+    dst->unk15E4 = src->unk15E4;
+    dst->unk15E8 = src->unk15E8;
+    dst->unk15EC = src->unk15EC;
+    dst->unk15F4[0] = src->unk15F4[0];
+    dst->unk15F8 = src->unk15F8;
+    dst->unk15FC = src->unk15FC;
+    dst->unk1600 = src->unk1600;
+    dst->unk1604 = src->unk1604;
+    dst->unk1608 = src->unk1608;
+    dst->unk160C = src->unk160C;
+    dst->unk160E = src->unk160E;
+    dst->unk1610 = src->unk1610;
+    dst->unk1614 = src->unk1614;
+    dst->unk1616 = src->unk1616;
+    dst->unk1618 = src->unk1618;
+    dst->unk161C = src->unk161C;
+    dst->unk1620 = src->unk1620;
+    dst->unk1624 = src->unk1624;
+    dst->unk1628 = src->unk1628;
+    dst->unk1629 = src->unk1629;
+    dst->unk162A = src->unk162A;
+    dst->unk162B = src->unk162B;
+    dst->unk162C = src->unk162C;
+    dst->unk1648 = src->unk1648;
+    dst->unk164A = src->unk164A;
+    dst->unk164C = src->unk164C;
+    dst->unk1650 = src->unk1650;
+    dst->unk17E4 = src->unk17E4;
+    dst->unk1928 = src->unk1928;
     dst->mArtsSet = src->mArtsSet;
     dst->mAttackSet = src->mAttackSet;
-    F175_CP(0x2A80, u32);
+    dst->unk2A80 = src->unk2A80;
+    dst->unk3298 = src->unk3298;
     std::memcpy(dst->unk2A84, src->unk2A84, sizeof(dst->unk2A84));
-    F175_CP(0x3298, u32); F175_CP(0x329C, u32);
-#define F175_CPD(lo, hi) { u32 tl = *(u32*)((u8*)src + (lo)); u32 th = *(u32*)((u8*)src + (hi)); *(u32*)((u8*)dst + (hi)) = th; *(u32*)((u8*)dst + (lo)) = tl; }
-    F175_CPD(0x32A0, 0x32A4); F175_CPD(0x32A8, 0x32AC); F175_CPD(0x32B0, 0x32B4);
-    F175_CPD(0x32B8, 0x32BC); F175_CPD(0x32C0, 0x32C4); F175_CPD(0x32C8, 0x32CC);
-    F175_CPD(0x32D0, 0x32D4); F175_CPD(0x32D8, 0x32DC);
-#undef F175_CPD
-    F175_CP(0x32E0, u32); F175_CP(0x32E4, u32); F175_CP(0x32E8, u32);
-    F175_CP(0x32EC, f32); F175_CP(0x32F0, f32); F175_CP(0x32F4, f32);
-    F175_CP(0x32F8, f32); F175_CP(0x32FC, f32); F175_CP(0x3300, f32);
-    F175_CP(0x3304, f32); F175_CP(0x3308, s16); F175_CP(0x330A, s16);
-    F175_CP(0x330C, u32); F175_CP(0x3310, u32);
-    F175_CP(0x3314, u32); F175_CP(0x3318, u16);
-    F175_PAIR(0x331C, 0x3320); F175_PAIR(0x3324, 0x3328); F175_PAIR(0x332C, 0x3330);
-    F175_PAIR(0x3334, 0x3338); F175_PAIR(0x333C, 0x3340); F175_PAIR(0x3344, 0x3348);
-    F175_CP(0x334C, u32); F175_CP(0x3350, u32);
-    // 31DC block
-    F175_CP(0x31DC, u32); F175_CP(0x31E0, u32);
-#define F175_PAIRb(lo, hi) { u32 tl = *(u32*)((u8*)src + (lo)); u32 th = *(u32*)((u8*)src + (hi)); *(u32*)((u8*)dst + (hi)) = th; *(u32*)((u8*)dst + (lo)) = tl; }
-    F175_PAIRb(0x31E4, 0x31E8); F175_PAIRb(0x31EC, 0x31F0); F175_PAIRb(0x31F4, 0x31F8);
-    F175_PAIRb(0x31FC, 0x3200); F175_PAIRb(0x3204, 0x3208); F175_PAIRb(0x320C, 0x3210);
-    F175_PAIRb(0x3214, 0x3218); F175_PAIRb(0x321C, 0x3220);
-#undef F175_PAIRb
-    F175_CP(0x3224, u32); F175_CP(0x3228, u32); F175_CP(0x322C, u32);
-    F175_CP(0x3230, f32); F175_CP(0x3234, f32); F175_CP(0x3238, f32);
-    F175_CP(0x323C, f32); F175_CP(0x3240, f32); F175_CP(0x3244, f32);
-    F175_CP(0x3248, f32); F175_CP(0x324C, s16); F175_CP(0x324E, s16);
-    F175_CP(0x3250, u32); F175_CP(0x3254, u32); F175_CP(0x3258, u32);
-    F175_CP(0x325C, u16);
-    F175_PAIR(0x3260, 0x3264); F175_PAIR(0x3268, 0x326C); F175_PAIR(0x3270, 0x3274);
-    F175_PAIR(0x3278, 0x327C); F175_PAIR(0x3280, 0x3284); F175_PAIR(0x3288, 0x328C);
-    F175_CP(0x3290, u32); F175_CP(0x3294, u32);
-    F175_CP(0x3354, u8); F175_CP(0x3358, s16); F175_CP(0x335A, s16);
-    { // bulk 676 x 8 from 0xC
-        cf::CBattleState* deState = static_cast<cf::CBattleState*>(dst);
-        const cf::CBattleState* seState = static_cast<const cf::CBattleState*>(src);
-        F175_CP(0x335C, u32); F175_CP(0x3360, u8);
-        F175_CP(0x3364, f32); F175_CP(0x3368, f32);
-        F175_CP(0x336C, u32); F175_CP(0x3374, u32);
-        F175_CP(0xC, u16); F175_CP(0xE, u16);
-        deState->CBattleState::CBattleState_copyStatusEntries(seState);
-    }
-    F175_CP(0x1530, u32);
-    { // 16 x 8 from 0x1530
-        std::memcpy(&dst->CBattleState::unk152C, &src->CBattleState::unk152C,
-                    sizeof(dst->CBattleState::unk152C));
-        std::memcpy(dst->CBattleState::unk15AC, src->CBattleState::unk15AC, 8);
-    }
-    F175_PAIR(0x15B4, 0x15B8);
-    F175_PAIR(0x15BC, 0x15C0);
-    F175_PAIR(0x15C4, 0x15C8);
-    F175_PAIR(0x15CC, 0x15D0);
-    F175_PAIR(0x15D4, 0x15D8);
-#undef F175_CP
-#undef F175_PAIR
+    dst->unk31DC = src->unk31DC;
+    dst->unk3354 = src->unk3354;
+    dst->mTension = src->mTension;
+    dst->unk336C = src->unk336C;
+    dst->unk3374 = src->unk3374;
+    // The CBattleState base is copied by its implicit operator= (retail:
+    // unk4/unk6, block loops for mStatus and unk152C, unk15AC as word pairs).
+    static_cast<cf::CBattleState&>(*dst) = static_cast<const cf::CBattleState&>(*src);
+    return dst;
 }
 
 // ==== CActorParam_updateStatusEntries (us-80177eec): battle action update ====
@@ -2105,7 +2048,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(cf::CtrlObjectParamEntry* arg) 
 void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 == 0) continue;
         cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)e->unk14));
         if (actor == NULL || actor->CActorParam_isBattleLocked() != 0 ||
@@ -2525,29 +2468,29 @@ void cf::CActorParam::CBattleState_notifyEntryUpdated(CBattleStateEntry* entry) 
 // 0x11 -> re-raise battle state 0x11 on the target actor (id from arg+0x10,
 // s16 gate at arg+0x14).
 void cf::CActorParam::CActorParam_addGauge(int delta) {
-    s16 cur = (s16)this->unk160C;
-    s16 max = (s16)this->unk160E;
+    s16 cur = this->unk160C;
+    s16 max = this->unk160E;
     // Explicit (s16) truncation of the int param -> retail's extsh r0, r4.
     int sum = cur + (s16)delta;
-    this->unk160C = (u16)sum;
+    this->unk160C = sum;
     if ((s16)sum < 0) {
         this->unk160C = 0;
     } else if ((s16)sum > max) {
-        this->unk160C = (u16)max;
+        this->unk160C = max;
     }
 }
 
 // Retail symbol is Fv; the real ABI passes (self, delta). Same gauge update
 // as CActorParam_addGauge but on 0x1614/[0, 0x1616].
 void cf::CActorParam::CActorParam_addSecondGauge(int delta) {
-    s16 cur = (s16)this->unk1614;
-    s16 max = (s16)this->unk1616;
+    s16 cur = this->unk1614;
+    s16 max = this->unk1616;
     int sum = cur + (s16)delta;
-    this->unk1614 = (u16)sum;
+    this->unk1614 = sum;
     if ((s16)sum < 0) {
         this->unk1614 = 0;
     } else if ((s16)sum > max) {
-        this->unk1614 = (u16)max;
+        this->unk1614 = max;
     }
 }
 
@@ -2784,7 +2727,7 @@ void cf::CActorParam::CActorParam_addHate(cf::CfObjectActor* arg, float f1, floa
         if (f3) f3 = 1.0f;
     }
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (firstFree == -1 && e->unk14 == 0) {
             firstFree = i;
         }
@@ -2827,7 +2770,7 @@ void cf::CActorParam::CActorParam_addHate(cf::CfObjectActor* arg, float f1, floa
         }
     }
     if (firstFree == -1) return;
-    cf::CActorParam_UnkStruct5* e = &this->unk1928[firstFree];
+    cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[firstFree];
     e->unk14 = actorId;
     e->unk0 = f2;
     e->unk4 = f3;
@@ -2869,7 +2812,7 @@ void cf::CActorParam::CActorParam_addHate(cf::CfObjectActor* arg, float f1, floa
 // Finally forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
 void cf::CActorParam::CActorParam_resetGaugeEntry(u32 id) {
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 == id) {
             e->reset();
             return;
@@ -2878,14 +2821,14 @@ void cf::CActorParam::CActorParam_resetGaugeEntry(u32 id) {
 }
 void cf::CActorParam::CActorParam_resetAllGaugeEntries() {
     for (int i = 0; i < 8; i++) {
-        this->unk1928[i].reset();
+        this->unk1928.mEntries[i].reset();
     }
 }
 // Retail symbol is Fv; the real ABI passes (self, id). Same scan as
 // CActorParam_resetGaugeEntry but zeroes the id and all vector fields.
 void cf::CActorParam::CActorParam_UnkVirtualFunc143(u32 id) {
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 == id) {
             e->unk14 = 0;
             float v = 0.0f;
@@ -2903,7 +2846,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc143(u32 id) {
 // unk14 matches id, or NULL. Retail is a fully unrolled scan.
 cf::CActorParam_UnkStruct5* cf::CActorParam::CActorParam_findGaugeEntry(unsigned int id) {
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 == id) {
             return e;
         }
@@ -2918,7 +2861,7 @@ u32 cf::CActorParam::CActorParam_findMaxGaugeEntry() {
     u32 best = 0;
     int bestVal = 0;
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 != 0) {
             int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
             if (bestVal < v) {
@@ -2938,7 +2881,7 @@ u32 cf::CActorParam::CActorParam_findMinGaugeEntry() {
     u32 best = 0;
     int bestVal = 30000;
     for (int i = 0; i < 8; i++) {
-        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        cf::CActorParam_UnkStruct5* e = &this->unk1928.mEntries[i];
         if (e->unk14 != 0) {
             int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
             if (bestVal >= v) {

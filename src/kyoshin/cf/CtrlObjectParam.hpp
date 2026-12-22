@@ -49,7 +49,6 @@ extern char lbl_eu_804FBCB0[0x2A8];  // bdat column-name string pool (.rodata)
 u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat.cpp
 
 
-void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);                              // CActorParam.cpp
 
 
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);  // code_800AA008.cpp (token formatter)

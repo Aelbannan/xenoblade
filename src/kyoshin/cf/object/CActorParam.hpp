@@ -325,6 +325,13 @@ namespace cf {
         u32 unk14;
     };
 
+    // 8-slot hate table (entries keyed by actor id, unk14).  A struct of its
+    // own: CActorParam_copyAll copies it with one block assignment (retail
+    // 0xC0-byte lwzu/stwu loop), not element by element.
+    struct CActorParamHateTable {
+        CActorParam_UnkStruct5 mEntries[8];
+    };
+
     // The declared layout below matches retail field for field (verified with
     // an offsetof probe against every retail displacement).
 
@@ -566,7 +573,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
         virtual CActorParam_UnkStruct5* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
         virtual void* CActorParam_UnkVirtualFunc145(unsigned long idx); //0x2D8
-        virtual void CActorParam_UnkVirtualFunc146(const CActorParam* src); //0x2DC
+        virtual void CActorParam_UnkVirtualFunc146(const CActorParamHateTable* table); //0x2DC: copy a whole hate table into unk1928
         virtual void* CActorParam_UnkVirtualFunc147(); //0x2E0
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
         virtual u32 CActorParam_findMaxGaugeEntry(); //0x2E8: actor id with the highest hate
@@ -695,11 +702,11 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         u32 unk1600;
         u32 unk1604;
         u32 unk1608;
-        u16 unk160C;
-        u16 unk160E;
+        s16 unk160C;
+        s16 unk160E;
         float unk1610;
-        u16 unk1614;
-        u16 unk1616;
+        s16 unk1614;
+        s16 unk1616;
         float unk1618;
         u32 unk161C;
         float unk1620;
@@ -727,7 +734,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         CActorParam_UnkStruct3 unk185C;
         CActorParam_UnkStruct4 unk18D4;
         u8 unk1926[2]; //filler?
-        CActorParam_UnkStruct5 unk1928[8];
+        CActorParamHateTable unk1928;
         CArtsSet mArtsSet; //0x19E8
         CAttackSet mAttackSet; //0x2740 (vptr at 0x274C)
         u32 unk2A80; // 0x2A80: real field (mAttackSet is 0x340, ends here)
@@ -758,5 +765,9 @@ inline float* cf::CActorParam::CActorParam_UnkVirtualFunc117() { return &unk1620
 inline float* cf::CActorParam::CActorParam_UnkVirtualFunc119() { return &unk1624; }
 inline cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSet() { return &mArtsSet; }
 }
+
+// Copies the persistent battle parameters of src into dst (member by
+// member, base CBattleState by its implicit operator=); returns dst.
+cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

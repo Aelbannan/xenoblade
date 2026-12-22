@@ -110,11 +110,11 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     // the reads/writes below are kept in the exact retail order.
     field_15E = ctorCol8(holder, "ct", row);
     field_161 = ctorCol8(holder, "visible", row);
-    field_13C = ctorCol16(holder, (const char*)gGimmickBdatColumns[15], row);
-    field_13E = ctorCol16(holder, (const char*)gGimmickBdatColumns[16], row);
-    field_6C = ctorCol16(holder, (const char*)gGimmickBdatColumns[13], row);
-    field_6E = ctorCol16(holder, (const char*)gGimmickBdatColumns[14], row);
-    field_140 = ctorCol16(holder, (const char*)gGimmickBdatColumns[11], row);
+    field_13C = ctorCol16(holder, gGimmickBdatColumns[15], row);
+    field_13E = ctorCol16(holder, gGimmickBdatColumns[16], row);
+    field_6C = ctorCol16(holder, gGimmickBdatColumns[13], row);
+    field_6E = ctorCol16(holder, gGimmickBdatColumns[14], row);
+    field_140 = ctorCol16(holder, gGimmickBdatColumns[11], row);
     field_142 = ctorCol16(holder, "named_FLG", row);
     field_15F = ctorCol8(holder, "popSTIME", row);
     field_160 = ctorCol8(holder, "popETIME", row);

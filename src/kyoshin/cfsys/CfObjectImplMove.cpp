@@ -1061,15 +1061,12 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
     CScnItemCamera* pose = gmScene->findCamera(-1);
 
-    // Position delta between the actor and the scene pose: VEC3Sub lowers to
-    // the inlined PS kernel; the components are then re-stored through a
+    // Position delta between the actor and the scene pose, re-stored through a
     // stack-slot pointer whose address feeds PSVECMag.
-    CfMoveVec3f magIn;
-    CfMoveVec3f diff;
-    Vec* pMag = (Vec*)&magIn;
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                        (nw4r::math::VEC3*)&src->mVec3A8,
-                        (nw4r::math::VEC3*)&pose->mTransform.mPrevPos);
+    ml::CVec3 magIn;
+    ml::CVec3 diff;
+    Vec* pMag = magIn;
+    nw4r::math::VEC3Sub(diff, src->mVec3A8, pose->mTransform.mPrevPos);
     pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
     f32 dist = PSVECMag(pMag);
 

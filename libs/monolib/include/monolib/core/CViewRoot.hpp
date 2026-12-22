@@ -52,8 +52,8 @@ public:
     static CView* getFullScreenView();
     static CView* getView(WORK_ID id);
     static CView* getRootView(CView* view);
-    void pushScissorRects(void* a, void* b, void* c);
-    void popScissorRects();
+    static void pushScissorRects(void* a, void* b, void* c);
+    static void popScissorRects();
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
@@ -65,6 +65,5 @@ public:
     CView* mCurrentView; //0x514
     CProc* mAttachedProc0; //0x518
     CProc* mAttachedProc1; //0x51C
-    void pushScissorRects(void* b, void* c);
 };
 

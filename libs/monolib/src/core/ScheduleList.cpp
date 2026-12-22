@@ -296,10 +296,10 @@ void* ScheduleList::ringHead() {
 }
 
 // ---------------------------------------------------------------------------
-// __ct__804E4B64: allocate a ScheduleList (0x24), construct it, and store it
+// SchedList_CreateList: allocate a ScheduleList (0x24), construct it, and store it
 // into the global list selected by arg (0 -> sMainScheduleList, else sAlternateScheduleList).
 // ---------------------------------------------------------------------------
-void __ct__804E4B64(int arg) {
+void SchedList_CreateList(int arg) {
     SLList* list;
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
         list = 0;
@@ -393,9 +393,9 @@ CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* s
 }
 
 // ---------------------------------------------------------------------------
-// __ct__804E4F9C: sinit that rebuilds both global schedule lists.
+// SchedList_ResetBoth: sinit that rebuilds both global schedule lists.
 // ---------------------------------------------------------------------------
-void __ct__804E4F9C() {
+void SchedList_ResetBoth() {
     SLList* list;
     SLList* old;
     if (sMainScheduleList != 0) {

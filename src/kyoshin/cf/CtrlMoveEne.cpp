@@ -1411,7 +1411,7 @@ void cf::CtrlMoveEne::ResetMoveState(cf::CfObjectEne* obj, int flag) {
 // 48-store block inline at each of the four call sites in CtrlMoveEne_CheckKeepMoving).
 static inline void D51CZeroSlots(cf::CfObjectEne* obj) {
     for (int i = 0; i < 8; i++) {
-        obj->unk1928[i].init();
+        obj->unk1928.mEntries[i].init();
     }
 }
 

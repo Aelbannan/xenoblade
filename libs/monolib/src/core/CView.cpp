@@ -12,13 +12,6 @@
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
-
-
-void pushScissorRects__9CViewRootFPvPv(void* viewRect, void* scissorRect, void* insetRect);
-void popScissorRects__9CViewRootFv();
-
-
-void render__10CViewFrameFv(CViewFrame* frame);
 // reslist<IWorkEvent*> / _reslist_base<IWorkEvent*> / CMsgParam<10> vtables are
 // emitted by MWCC itself from the FORCEKEEP construction below (their dtor
 // slots reference template-mangled symbols that cannot be spelled in C++);
@@ -924,7 +917,7 @@ void CView::renderView() {
             insetRect.mPos.y = mRectData.mScrollY;
             insetRect.mSize.x = mRectData.mBoundsSize.x;
             insetRect.mSize.y = mRectData.mBoundsSize.y;
-            pushScissorRects__9CViewRootFPvPv(&accumRect, &scissorOut, &insetRect);
+            CViewRoot::pushScissorRects(&accumRect, &scissorOut, &insetRect);
         }
 
         if (crossRootFlag == 0 && !isSplitView()) {
@@ -968,7 +961,7 @@ void CView::renderView() {
         (static_cast<CFontLayer*>(this))->replayQueue(1);
 
         if (crossRootFlag == 0) {
-            popScissorRects__9CViewRootFv();
+            CViewRoot::popScissorRects();
         }
     }
 
@@ -976,9 +969,7 @@ void CView::renderView() {
         return;
     }
 
-    frameParent = updateViewState();
-    // Keep frameParent live in r4 by passing as extra param to render
-    ((void(*)(CViewFrame*, CView*))render__10CViewFrameFv)(&mFrame, frameParent);
+    mFrame.render(updateViewState());
 }
 
 

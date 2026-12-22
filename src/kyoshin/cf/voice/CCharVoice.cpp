@@ -23,11 +23,6 @@ extern "C" {
 
     s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
     void  CfSoundMan_WriteSlotParam(u16, CVoicePos*);                    // update battle sound position
-
-    // cf::CfSoundMan::playActorSound(unsigned long, unsigned long,
-    //                               unsigned long, unsigned long, float)
-    u16 playActorSound__Q22cf10CfSoundManFUlUlUlUlf(
-        CVoiceBattleSndMgr*, u32, u32, u32, float);
 }
 
 // cf::CCharVoice::CCharVoice (0x802A3230)
@@ -209,8 +204,8 @@ extern "C" void stopVoiceA(cf::CCharVoice* voice)
     } else if (flags & 4) {
         u16 bh = voice->mBattleSndHandle;
         if (bh != 0xFFFF) {
-            CVoiceBattleSndMgr* obj = (CVoiceBattleSndMgr*)static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
-            CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
+            int slot = static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
+            CfSoundMan_ApplySlotStop(slot, bh, 0);
             voice->mVoiceId          = -1;
             voice->mBattleSndHandle  = 0xFFFF;
         }
@@ -244,8 +239,8 @@ extern "C" bool playGated(cf::CCharVoice* voice, float volume,
         } else if (flags & 4) {
             u16 bh = voice->mBattleSndHandle;
             if (bh != 0xFFFF) {
-                CVoiceBattleSndMgr* obj = (CVoiceBattleSndMgr*)static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
-                CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
+                int slot = static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
+                CfSoundMan_ApplySlotStop(slot, bh, 0);
                 voice->mVoiceId          = -1;
                 voice->mBattleSndHandle  = 0xFFFF;
             }
@@ -288,11 +283,10 @@ extern "C" bool playGated(cf::CCharVoice* voice, float volume,
         return false;
     }
     else if (flags2 & 4) {
-        CVoiceBattleSndMgr* man = (CVoiceBattleSndMgr*)static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
-        if ((s32)man < 0) return false;
+        int slot = static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
+        if (slot < 0) return false;
 
-        u16 h = playActorSound__Q22cf10CfSoundManFUlUlUlUlf(
-            man, voiceId, 0, 0, volume);
+        u16 h = cf::CfSoundMan::playActorSound(slot, voiceId, 0, 0, volume);
         voice->mBattleSndHandle = h;
 
         if (h != 0xFFFF) {
@@ -322,8 +316,8 @@ extern "C" void stopVoiceB(cf::CCharVoice* voice)
     } else if (flags & 4) {
         u16 bh = voice->mBattleSndHandle;
         if (bh != 0xFFFF) {
-            CVoiceBattleSndMgr* obj = (CVoiceBattleSndMgr*)static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
-            CfSoundMan_ApplySlotStop((s32)(uintptr_t)obj, bh, 0);
+            int slot = static_cast<cf::CfObjectMove*>(voice->mOwner)->relaySubB0Slot60();
+            CfSoundMan_ApplySlotStop(slot, bh, 0);
             voice->mVoiceId          = -1;
             voice->mBattleSndHandle  = 0xFFFF;
         }

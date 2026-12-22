@@ -787,29 +787,28 @@ const CTensionGauge* cf::CActorParam::CActorParam_getTensionGauge() const { retu
 // Fv form keeps the Unk linker name that hand-built tables / CREvtModel
 // reference; the renamed member decl serves call-site codegen.
 void cf::CActorParam::CActorParam_resetGaugeEntries() {
-    this->unk1928[0].init();
-    this->unk1928[1].init();
-    this->unk1928[2].init();
-    this->unk1928[3].init();
-    this->unk1928[4].init();
-    this->unk1928[5].init();
-    this->unk1928[6].init();
-    this->unk1928[7].init();
+    this->unk1928.mEntries[0].init();
+    this->unk1928.mEntries[1].init();
+    this->unk1928.mEntries[2].init();
+    this->unk1928.mEntries[3].init();
+    this->unk1928.mEntries[4].init();
+    this->unk1928.mEntries[5].init();
+    this->unk1928.mEntries[6].init();
+    this->unk1928.mEntries[7].init();
 }
 
 
 
-// us-800b059c: retail copies 0xC0 bytes (0x18 * 8) from src to the 8-entry
-// CActorParam UnkStruct5 array at offset 0x1928 (stride 0x18) with a
-// counted lwzu/stwu loop.
-void cf::CActorParam::CActorParam_UnkVirtualFunc146(const cf::CActorParam* src) {
-    *(cf::CActorParamUnk1928Block*)this->unk1928 = *(const cf::CActorParamUnk1928Block*)src;
+// us-800b059c: block-copies a whole 8-entry hate table into unk1928
+// (retail counted lwzu/stwu loop, 0xC0 bytes from table+0).
+void cf::CActorParam::CActorParam_UnkVirtualFunc146(const cf::CActorParamHateTable* table) {
+    this->unk1928 = *table;
 }
 
 
 
 void* cf::CActorParam::CActorParam_UnkVirtualFunc145(unsigned long idx) {
-    return &this->unk1928[idx];
+    return &this->unk1928.mEntries[idx];
 }
 
 
@@ -1015,11 +1014,11 @@ float cf::CActorParam::CActorParam_UnkVirtualFunc66() { return this->unk1610; }
 
 
 
-int cf::CActorParam::CActorParam_getSecondGaugeMax() { return *(s16*)&this->unk1616; }
+int cf::CActorParam::CActorParam_getSecondGaugeMax() { return this->unk1616; }
 
 
 
-int cf::CActorParam::CActorParam_getSecondGauge() { return *(s16*)&this->unk1614; }
+int cf::CActorParam::CActorParam_getSecondGauge() { return this->unk1614; }
 
 
 
@@ -1027,11 +1026,11 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc59(int val) { this->unk1614 = va
 
 
 
-int cf::CActorParam::CActorParam_getGaugeMax() { return *(s16*)&this->unk160E; }
+int cf::CActorParam::CActorParam_getGaugeMax() { return this->unk160E; }
 
 
 
-int cf::CActorParam::CActorParam_getGauge() { return *(s16*)&this->unk160C; }
+int cf::CActorParam::CActorParam_getGauge() { return this->unk160C; }
 
 
 

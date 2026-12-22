@@ -97,7 +97,7 @@ CfGimmickEne::CfGimmickEne(int row) {
     envSe.w = getBdatStringColumnValue(holder, "envSE", row);
     mEnvSe = envSe.h;
     BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mGimId = gimId.h;
 
     for (int i = 0; i < 3; i++) {

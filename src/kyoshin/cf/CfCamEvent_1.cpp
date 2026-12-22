@@ -1668,8 +1668,8 @@ void CfCamEventManager::dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d) {
         v2.z = c->v1.z;
         if (mFollowTarget != 0) {
             cf::CfObject* src34 = mFollowTarget;
-            nw4r::math::VEC3* pv1 = (nw4r::math::VEC3*)&v1;
-            nw4r::math::VEC3* pv2 = (nw4r::math::VEC3*)&v2;
+            nw4r::math::VEC3* pv1 = v1;
+            nw4r::math::VEC3* pv2 = v2;
             const nw4r::math::VEC3* pd =
                 (const nw4r::math::VEC3*)src34->CfObject_getPosVector();
             nw4r::math::VEC3Sub(pv1, pv1, pd);

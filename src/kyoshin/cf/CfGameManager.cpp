@@ -59,10 +59,8 @@
 // and its TU are owned elsewhere; nothing here is redeclared.
 #define CItem_getNameIdFromFam cbattleFunc_80158018
 
-#define __dt__Q22cf16CfObjectImplMoveFv
 #define getReslistBE8 cbattleFunc_800B6C34
 #include "kyoshin/cf/CBattleManager.hpp"
-#undef __dt__Q22cf16CfObjectImplMoveFv
 #undef getReslistBE8
 
 #undef CItem_getNameIdFromFam
@@ -250,8 +248,6 @@ BdatTextEntry gmBdatNameEntry;
 extern "C" {
 // symbols.txt: Fv, but callers leave the index in r4 (see getPlayer).
 cf::CfObjectMove** getPlayerSlotPtr(cf::CfObjectMove** slots, int index);
-
-void __ct__Q22cf13CfGameManagerFv(cf::CfGameManager* gmObj);
 
 void* __register_global_object(void* object, void* destructor, void* registration);
 }

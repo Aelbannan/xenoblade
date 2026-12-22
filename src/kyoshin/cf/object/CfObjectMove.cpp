@@ -120,38 +120,26 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
     this->CfObject_updateMoveRate();
     if (cf::CfGameManager::isSceneLoading() == 0) {
         this->refreshPosition();
-        // Pointer-induction release walk (retail steps the slot pointer by 4
-        // with a separate counter).
-        cf::CActParamAnimGame** slot;
-        int i = 0;
-        slot = &this->mTarget[1];
-        while (i < 2) {
-            if (*slot != 0) {
-                (*slot)->tickAnimFrame();
+        for (int i = 0; i < 2; i++) {
+            if (this->mTarget[i + 1] != 0) {
+                this->mTarget[i + 1]->tickAnimFrame();
             }
-            i++;
-            slot++;
         }
     }
     if (this->getFlag7A8() != 0) {
-        u32 b4 = (u32)this->field_B4;
-        if (b4 != 0) {
-            this->CfObjectModel_bindModelTo((cf::CfObject*)b4, this->field_B8);
+        cf::CfObjectModel* src = this->field_B4;
+        if (src != 0) {
+            this->CfObjectModel_bindModelTo(src, this->field_B8);
         }
     }
     int pointEnable = 0;
-    int cond = 0;
-    int effReady = 0;
-    int scaleHi = 0;
     if (this->mSubObj38 != 0) {
         // Global-mode gate: the two flag reads are kept separate (volatile
-        // casts; the extern itthis is non-volatile to match CSystemWindow.hpp
-        // and the CUICfManager.cpp definition) so MWCC emits the retail double
-        // lwz of gmGameFlags (r0 for the mode test, r5 for the +0x40000
-        // advance gate).
+        // casts) so MWCC emits the retail double lwz of gmGameFlags (r0 for
+        // the mode test, r5 for the +0x40000 advance gate).
         u32 g0 = *(volatile u32*)&gmGameFlags;
         u32 g1 = *(volatile u32*)&gmGameFlags;
-        cond = (g0 & 0x02040000) != 0;
+        int cond = (g0 & 0x02040000) != 0;
         if ((g0 & 0x10000000) != 0) {
             cond = 0;
         }
@@ -161,16 +149,18 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
             this->mSubObj38->updateState();
         }
         if ((this->unk64 & 0x2) != 0 || (this->unk64 & 0x4) != 0) {
+            int effReady = 0;
             if (this->mSubObj98 != 0) {
-                effReady = (this->mSubObj98->flags7A4 & 0x04000000) == 0;
+                effReady = !(this->mSubObj98->flags7A4 & 0x04000000);
             }
             if (static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect() != 0) {
+                int scaleHi = 0;
                 if (this->mSubObj98 != 0) {
                     if (this->mSubObj98->vfunc4C() > 0.9f) {
                         scaleHi = 1;
                     }
                 }
-if (cond == 0 && this->CfObject_checkSubReady() != 0 && effReady != 0 && scaleHi == 0) {
+                if (cond == 0 && this->CfObject_checkSubReady() != 0 && effReady != 0 && scaleHi == 0) {
                     pointEnable = 1;
                 }
                 cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
@@ -317,11 +307,11 @@ void cf::CfObjectMove::CfObjectMove_dropMoveRequest() {
 void cf::CfObjectMove::setMoveSpeedGated(float value) {
     // Busy flag (bit 28 of mFlags68) gates the speed set; otherwise clear
     // bit 0x800 and set bits 0x100000+0x400.
-    if ((mFlags68 & 0x10000000) != 0) {
+    if (isSpeedLocked()) {
         return;
     }
     mMoveSpeed = value;
-    mFlags68 = (*(volatile u32*)&mFlags68 & ~0x800u) | 0x100400u;
+    mFlags68 = (mFlags68 & ~0x800u) | 0x100400u;
 }
 
 

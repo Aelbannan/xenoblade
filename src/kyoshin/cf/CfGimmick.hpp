@@ -164,7 +164,7 @@ extern "C" f32 gGimmickDropOffset;
 
 
 // Bdat table data used by CfGimmick_LookupBdatGimmickName / CfGimmick_LoadBdatAreaPos columns.
-extern "C" const void* gGimmickBdatColumns[];
+extern "C" const char* gGimmickBdatColumns[];
 // Returned when CfGimmick_LookupBdatGimmickName cannot fetch a column row.
 extern "C" const void* gGimmickFallbackName[2];
 

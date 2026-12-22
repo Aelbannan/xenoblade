@@ -188,9 +188,8 @@ bool CDesktop::wkStandbyLogout(){
 }
 
 // Walk the current root view's attached-view list and return the first view
-// whose work thread is a CProc with a non-null pssGetRoot (this is unused in
-// the retail body, hence the free-function form).
-extern "C" CProc* getCurrentProc__8CDesktopFv(){
+// whose work thread is a CProc with a non-null pssGetRoot.
+CProc* CDesktop::getCurrentProc(){
     CView* view = CViewRoot::getCurrent();
     if(view == nullptr){
         return nullptr;
@@ -246,7 +245,7 @@ namespace{
 
 bool CDesktop::OnFileEvent(CEventFile* pFile){
     if(pFile->unk0 == 2){
-        CProc* proc = getCurrentProc__8CDesktopFv();
+        CProc* proc = getCurrentProc();
         if(proc != nullptr){
             return proc->OnFileEvent(pFile);
         }
@@ -257,7 +256,7 @@ bool CDesktop::OnFileEvent(CEventFile* pFile){
 bool CDesktop::WorkEvent3(void* pThing){
     CWorkEvent3Param* pParam = (CWorkEvent3Param*)pThing;
     if(pParam->field_0 == 0x15){
-        CProc* proc = getCurrentProc__8CDesktopFv();
+        CProc* proc = getCurrentProc();
         if(proc != nullptr){
             return proc->WorkEvent3(pThing);
         }

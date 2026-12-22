@@ -58,14 +58,6 @@ public:
     u16 testFlags45CA(u16 mask) const { return field_0x45ca & mask; }
 };
 
-// 0xC0-byte block copied by CActorParam_UnkVirtualFunc146: retail copies
-// [src+0x0, +0xC0) -> [this+0x1928, +0x19E8), i.e. the 8-entry
-// CActorParam_UnkStruct5 array (stride 0x18; 8 * 0x18 = 0xC0). The retail
-// `addi r5, r3, 0x1924` + 4/8 displacements are the off-4 canonical form.
-struct CActorParamUnk1928Block {
-    u8 data[0xC0];
-};
-
     // Addressable raw-column holder for initEnemyBdatParams: full-word store of the
     // getBdatStringColumnValue result, punned u16 read on reload (retail's
     // stw-then-lhz pair around the slot +0xF0 vcall).

@@ -54,7 +54,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     field_64 = row;
 
     BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
     BdatValue warpEF;
     warpEF.w = getBdatStringColumnValue(holder, "warpEF", row);
@@ -63,7 +63,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     warpSE.w = getBdatStringColumnValue(holder, "warpSE", row);
     mWarpSe = warpSE.h;
     BdatValue msgId;
-    msgId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
+    msgId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
 
     LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
@@ -90,16 +90,16 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     rotYB.w = getBdatStringColumnValue(holder, "B_roty", row);
     mRotYB = rotYB.s;
     BdatValue itemId;
-    itemId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[15], row);
+    itemId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[15], row);
     mItemId = itemId.h;
     BdatValue itemCount;
-    itemCount.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[16], row);
+    itemCount.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[16], row);
     mItemCount = itemCount.h;
     BdatValue countMin;
-    countMin.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[13], row);
+    countMin.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
     field_6C = countMin.h;
     BdatValue countMax;
-    countMax.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[14], row);
+    countMax.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
     field_6E = countMax.h;
 
     if ((field_66 & 8) == 0) {

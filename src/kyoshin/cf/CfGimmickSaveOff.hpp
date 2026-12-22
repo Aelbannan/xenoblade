@@ -24,7 +24,7 @@ void CfGimmick_SetGlobalFlag8();
 // plain names without `extern "C"`).
 // ---------------------------------------------------------------------------
 
-// gGimmickBdatColumns is declared in CfGimmick.hpp (const void*[]).
+// gGimmickBdatColumns is declared in CfGimmick.hpp (const char*[]).
 // Bdat file holder seed handed to the registration helpers (.sdata pointer).
 
 namespace cf {

@@ -129,8 +129,8 @@ inline f32 s32ToF_b0b0(u32 v) {
 // inherit this linkage so their symbols match the retail names).
 
 // ScheduleList.cpp (C++ linkage).
-void __ct__804E4B64(int arg);
-void __ct__804E4F9C();
+void SchedList_CreateList(int arg);
+void SchedList_ResetBoth();
 
 extern "C" {
 
@@ -382,7 +382,7 @@ void EffectRoot::EffSys_InitScene(CScn* scene, u32 noScene) {
         this->mFlags.mDirty = 1;
         this->mFlags.mNoScene = (noScene == 0);
         SchedRes_AllocElemTables(SchedFx_CountTotal());
-        __ct__804E4B64(0);
+        SchedList_CreateList(0);
         SchedRes_ReleaseEntries(0);
         Trail_SnapFog(scene);
         EffCtl_EmptyStub84(scene);
@@ -621,7 +621,7 @@ CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u3
     return SchedList_RouteAddReq(value, end, (u32)res, d, e, scene);
 }
 
-void EffectRoot::EffSys_Init4F9C() { __ct__804E4F9C(); }
+void EffectRoot::EffSys_Init4F9C() { SchedList_ResetBoth(); }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 

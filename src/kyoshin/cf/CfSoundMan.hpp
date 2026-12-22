@@ -233,7 +233,6 @@ extern u32 gmPauseFlags;
 u32 SysWinSaveIsCreated();
 u32 isSaveMenuActive();
 u32 ClearMenu_IsPresent();
-extern "C" bool isInitialized__10CMenuPauseFv();
 
 // Sound-id counter for freshly allocated slots (retail .sdata u16; read and
 // written by CfSoundMan_StartSlotSound when a new slot id is assigned).

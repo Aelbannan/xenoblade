@@ -34,7 +34,7 @@ void awardCollectCount(int val) {
     i = 0;
     while (i < 300) {
         if (isCollepediaId(i) != 0) {
-            if (((u32 (*)(u32))CtrlRemote_TouchBitByArg)(i + 0x1d44) != 0) {
+            if (CtrlRemote_TouchBitByArg(i + 0x1d44) != 0) {
                 count++;
             }
         }
@@ -160,7 +160,7 @@ s32 countCollepedia() {
     i = 0;
     while (i < 300) {
         if (isCollepediaId(i) != 0) {
-            if (((u32 (*)(u32))CtrlRemote_TouchBitByArg)(i + 0x1d44) != 0) {
+            if (CtrlRemote_TouchBitByArg(i + 0x1d44) != 0) {
                 count++;
             }
         }

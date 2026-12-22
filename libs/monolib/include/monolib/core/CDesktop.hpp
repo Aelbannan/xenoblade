@@ -40,6 +40,8 @@ public:
     static CDesktopException* getException();
     static void entryTable(DESKTOP_ICON_DEF* pIcon, bool state);
     static void setAppException(int enable);
+    // First attached view whose work thread is a CProc with a root (or null).
+    static CProc* getCurrentProc();
 
     //0x0-1EC: CProc
     //0x0: vtable

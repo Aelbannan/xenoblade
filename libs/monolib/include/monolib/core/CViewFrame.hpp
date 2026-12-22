@@ -17,7 +17,7 @@ struct CRect : public CRect16 {};
 // size: 0x5C
 class CViewFrame {
 public:
-    bool render();
+    bool render(CView* pParent);
     void detachRenderWork(CWorkThread* pThread);
     int CView_UnkVirtualFunc1(CWorkThread* pThread);
     int CView_UnkVirtualFunc8();

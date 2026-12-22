@@ -30,9 +30,6 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
 unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
 // address computation, so the value is the FIRST declared parameter.
-// NOTE: the real definition is CActorParam_copyAll(CActorParam* dst, CActorParam*
-// src) - the write target comes FIRST.
-void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // CActorParam.cpp
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

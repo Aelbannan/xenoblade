@@ -65,10 +65,6 @@ extern u32 sCTaskEnvironmentTable[9];
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
 
-// Raw CProcess base ctor (CProcess is abstract; the out-of-line ctor entry
-// point calls it directly).
-extern "C" void __ct__8CProcessFv(CProcess* self);
-
 // C-linkage imports used by the environment-light setup (retail symbols).
 extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self,
                                                void* parent);

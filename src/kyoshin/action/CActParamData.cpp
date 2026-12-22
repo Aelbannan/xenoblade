@@ -462,8 +462,8 @@ bool hasParamByteVal(CActParamData* host, u8 value) {
             ActParamStackNode* nd =                                            \
                 (selfP)->mNodes1F0[idx];                                       \
             hit = nd;                                                          \
-            if (!((u32)nd > (u32)(targetP)) &&                                 \
-                (u32)nd + nd->mSize04 > (u32)(targetP)) {                      \
+            if (!((const u8*)nd > (const u8*)(targetP)) &&                                 \
+                (const u8*)nd + nd->mSize04 > (const u8*)(targetP)) {                      \
                 break;                                                         \
             }                                                                  \
             idx++;                                                             \
@@ -531,7 +531,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         for (; idx < cnt; ++cur, ++idx) {
             nd = cur[0x7C];
             u32 sz = nd->mSize04;
-            if ((u32)nd < (u32)rec && (u32)nd + sz > (u32)rec) {
+            if ((const u8*)nd < (const u8*)rec && (const u8*)nd + sz > (const u8*)rec) {
                 res = data->mKeys1D0[idx];
                 goto foundB;
             }
@@ -566,7 +566,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
     for (; idx < cnt; ++cur, ++idx) {
         nd = cur[0x7C];
         u32 sz = nd->mSize04;
-        if ((u32)nd < (u32)rec && (u32)nd + sz > (u32)rec) {
+        if ((const u8*)nd < (const u8*)rec && (const u8*)nd + sz > (const u8*)rec) {
             res = data->mKeys1D0[idx];
             goto foundA;
         }
@@ -618,8 +618,8 @@ foundA:
             (selfP)->mNodes1F0;                                                \
         if (cnt > 0) {                                                         \
             ActParamStackNode* nd = nodes[0];                                  \
-            while (!((u32)nd > (u32)(targetP)) &&                              \
-                   !((u32)nd + nd->mSize04 > (u32)(targetP))) {                \
+            while (!((const u8*)nd > (const u8*)(targetP)) &&                              \
+                   !((const u8*)nd + nd->mSize04 > (const u8*)(targetP))) {                \
                 ++nodes;                                                       \
                 ++idx;                                                         \
                 if (--cnt == 0) {                                              \
@@ -1003,8 +1003,8 @@ check:
         for (idx = 0; idx < cnt; idx++) {                                      \
             ActParamStackNode* nd =                                            \
                 (selfP)->mNodes1F0[idx];                                       \
-            if (!((u32)nd > (u32)(targetP)) &&                                 \
-                (u32)nd + nd->mSize04 > (u32)(targetP)) {                      \
+            if (!((const u8*)nd > (const u8*)(targetP)) &&                                 \
+                (const u8*)nd + nd->mSize04 > (const u8*)(targetP)) {                      \
                 break;                                                         \
             }                                                                  \
         }                                                                      \
@@ -2393,8 +2393,8 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
             }
             // Stamp only when the slot is still empty.
             if (found != 0) {
-                if (src->mField24 == 0) {
-                    src->mField24 = reinterpret_cast<u32>(found);
+                if (src->mLink24 == 0) {
+                    src->mLink24 = found;
                 }
             } else {
                 count++;
@@ -2419,8 +2419,8 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
                 }
             }
             if (found != 0) {
-                if (src->mField20 == 0) {
-                    src->mField20 = reinterpret_cast<u32>(found);
+                if (src->mLink20 == 0) {
+                    src->mLink20 = found;
                 }
             } else {
                 count++;
@@ -2591,10 +2591,10 @@ void* initParamBlock(CActParamData* host, CActParamDataSub* dst, CActParamRec* s
     for (u32 i = 0; i < count; i++) {
         ActParamStackNode* p = host->mNodes1F0[i];
         u32 size = p->mSize04;
-        if (reinterpret_cast<u32>(p) >= reinterpret_cast<u32>(src)) {
+        if (reinterpret_cast<const u8*>(p) >= reinterpret_cast<const u8*>(src)) {
             continue;
         }
-        if (reinterpret_cast<u32>(p) + size <= reinterpret_cast<u32>(src)) {
+        if (reinterpret_cast<const u8*>(p) + size <= reinterpret_cast<const u8*>(src)) {
             continue;
         }
         found = host->mKeys1D0[i];

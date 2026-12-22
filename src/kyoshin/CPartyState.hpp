@@ -16,8 +16,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 /* Cursor widget embedded at +0x34 (loads layout "curs22"). Its constructor
-   and destructor are defined in the CCur unit (__ct__CCur22 / __dt__6CCur22Fv);
-   CPartyState's destructor calls __dt__6CCur22Fv explicitly. */
+   and destructor are defined in the CCur unit. */
 
 class CEventFile;
 
@@ -133,8 +132,6 @@ void scalePartySlotPane(CPartyState*, u32, const char*);
 
 // Cursor per-frame update (defined in the CCur unit).
 
-// Embedded cursor dtor (defined in the CCur unit).
-extern "C" CBaseCur* __dt__6CCur22Fv(CBaseCur*, int);
 
 // Internal helpers of this unit (unmangled retail symbols).
 void refreshPartyCursor(CPartyState*);

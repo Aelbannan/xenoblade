@@ -46,6 +46,9 @@ namespace cf {
         void orObj68bit6();
         void orObj68bits5_6();
         void orObj6Cmask(u32 mask);
+        // Speed-lock bit (mFlags68 bit 28). A const read: retail reloads +0x68
+        // for the later read-modify-write (setMoveSpeedGated).
+        bool isSpeedLocked() const { return (mFlags68 & 0x10000000) != 0; }
         // Inline ctor: retail inlines it into every direct subclass ctor
         // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
         // fills, then the slot-0x5C hook dispatched through the just-stored

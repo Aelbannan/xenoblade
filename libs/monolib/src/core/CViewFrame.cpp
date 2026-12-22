@@ -1,5 +1,6 @@
 #include "monolib/core/CViewFrame.hpp"
 #include "monolib/core/CView.hpp"
+#include "monolib/core/CViewRoot.hpp"
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/core/CViewRectData.hpp"
 
@@ -43,16 +44,6 @@ struct CFrameWorkPos {
 };
 
 extern "C" {
-// CView method imports (retail mangled names; definitions live in CView.o).
-void pushScissorRects__9CViewRootFPvPv(void* a, void* b, void* c);
-
-
-
-
-
-
-void popScissorRects__9CViewRootFv();
-
 // Retail sdata2 constants used by the frame drawing (imports; the definitions
 // live in the monolib shared data blob, not this TU).
 extern double lbl_eu_8066A300;
@@ -96,7 +87,7 @@ inline float convF32At(ConvBuf* u, s32 v) {
 // border expansion for menu/target frames), clip to parent, and draw
 // border quads via CDrawGX. Returns false if the frame has no owner or
 // the computed content rect is degenerate (zero width/height).
-bool CViewFrame::render() {
+bool CViewFrame::render(CView* pParent) {
     // Decl order first = higher addr. Target: col@0x30 view@0x28 frame@0x20
     // early rect@0x18 clip@0x10 scratch@0x08; CDrawGX nested late @0x40.
     ml::CCol4 col;
@@ -188,7 +179,7 @@ bool CViewFrame::render() {
     clipRect.mPos.y = 0;
     clipRect.mSize.x = viewRect.mSize.x;
     clipRect.mSize.y = viewRect.mSize.y;
-    pushScissorRects__9CViewRootFPvPv(&viewRect, &viewRect, &clipRect);
+    CViewRoot::pushScissorRects(&viewRect, &viewRect, &clipRect);
 
     {
         // Fresh owner local after bl; declaration order matches retail coloring
@@ -284,7 +275,7 @@ bool CViewFrame::render() {
                 drawFrameBorder(&draw, &frameRect);
             }
 
-            popScissorRects__9CViewRootFv();
+            CViewRoot::popScissorRects();
         }
     }
 

@@ -45,10 +45,10 @@ CfGimmickElv::CfGimmickElv(int row) {
     field_64 = row;
 
     BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
     BdatValue msgId;
-    msgId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
+    msgId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
 
     // The rectype column name starts with the area letter.

@@ -201,8 +201,7 @@ struct PoolPair { u32 w0; u32 w1; };
 // re-read through the freshly loaded instance so each used++ reads the
 // reloaded instance, matching retail. The first scissor rect arrives in r3,
 // i.e. the member's this pointer.
-void CViewRoot::pushScissorRects(void* b, void* c) {
-    void* a = this;
+void CViewRoot::pushScissorRects(void* a, void* b, void* c) {
     CViewRoot* root;
     s32 sum;
     s32 q;

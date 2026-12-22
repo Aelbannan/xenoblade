@@ -29,8 +29,8 @@
 extern u32 __ptmf_null[3];
 
 // Retail's ctor is a real cf::CTaskGameCf constructor: MWCC emits the base
-// CTTask ctor (vtable + null PTMFs) and the derived vtable/member stores, then
-// create() calls it directly (no placement-new null guard).
+// CTTask ctor (vtable + null PTMFs) and the derived vtable/member stores;
+// create() allocates it with the region operator new and calls it out of line.
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     : mFlags(0),
       pTaskGame(reinterpret_cast<CTaskGame*>(taskGame)),
@@ -269,17 +269,9 @@ void CTaskGameCf::finishExit() {
 
 } //namespace cf
 
-// Direct call to the real constructor: placement new would inline the ctor
-// under this TU's -inline auto, expanding create() from 0x6c to 0xf8.
-extern "C" cf::CTaskGameCf* __ct__Q22cf11CTaskGameCfFP8CProcessi(cf::CTaskGameCf* self, CProcess* taskGame, BOOL arg2);
-
 cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int arg2) {
     u32 handle = CWorkThreadSystem::getWorkMem();
-    cf::CTaskGameCf* task = (cf::CTaskGameCf*)::operator new(0x90, handle);
-
-    if (task != nullptr) {
-        task = __ct__Q22cf11CTaskGameCfFP8CProcessi(task, pParent, arg2);
-    }
+    cf::CTaskGameCf* task = new (handle) cf::CTaskGameCf(pParent, arg2);
 
     task->Regist(pParent, false);
     return task;

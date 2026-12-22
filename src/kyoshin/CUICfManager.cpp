@@ -37,10 +37,8 @@ CUICfManager* CUICfManager::spInstance;
 extern "C" {
 const char* sUICfArcPath;
 u32 __ptmf_null[3];
-void __ct__8CProcessFv(CProcess*);
 // CProcess's deleting destructor is declared by CProcess.hpp itself.
 // CProcess::Regist is declared by CProcess.hpp itself.
-void __ct__Q34nw4r2ut10PackedFontFv(void*);
 }
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"

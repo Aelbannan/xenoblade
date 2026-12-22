@@ -67,7 +67,8 @@ namespace cf {
         ((cf::CChainList*)&mChainMember)->Clear();
         mChainCombo.func1();
         trackChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
-        CChain_DiscardVoiceId(((void* (*)(CErrMesEntry*))func_802B48A0)((CErrMesEntry*)&unk1F0C[8]));
+        func_802B48A0((CErrMesEntry*)&unk1F0C[8]);
+        CChain_DiscardVoiceId();
     }
 
 
@@ -132,8 +133,8 @@ void cf::CChain::AccumGaugeDelta(cf::CChainFlag* flag, float f1) {
         }
     }
 }
-void CChain_DiscardVoiceId(void* unused);
-extern "C" void CChain_ForwardVoiceClear(void* arg) { CChain_DiscardVoiceId(arg); }
+void CChain_DiscardVoiceId();
+extern "C" void CChain_ForwardVoiceClear(void* arg) { CChain_DiscardVoiceId(); }
 
 // Reset the chain-voice manager and clear the global voice id back to the
 // -1 (not loaded) sentinel. noinline: retail CChain::TickChain emits a real bl.
@@ -264,7 +265,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
 #pragma auto_inline off
 // If a voice id is loaded, retire it and clear the global back to the -1
 // sentinel (auto_inline off keeps CChain_ForwardVoiceClear's call a real bl).
-void CChain_DiscardVoiceId(void* unused) {
+void CChain_DiscardVoiceId() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
@@ -289,7 +290,8 @@ void cf::CChain::CChain_ResetChainState() {
     ((cf::CChainList*)&mChainMember)->Clear();
     mChainCombo.func1();
     trackChainPlayer(reinterpret_cast<CBattleChainMenuState*>(&unk1F0C[0]));
-    CChain_DiscardVoiceId(((void* (*)(CErrMesEntry*))func_802B48A0)(reinterpret_cast<CErrMesEntry*>(&unk1F0C[8])));
+    func_802B48A0(reinterpret_cast<CErrMesEntry*>(&unk1F0C[8]));
+    CChain_DiscardVoiceId();
 }
 // Per-frame chain update: after the battle-manager / mode-flag gates, sweep
 // the actor list (dead-actor removal, member rebuild, run-linkage), then when
@@ -1191,7 +1193,7 @@ void cf::CChain::TickChain() {
         mHead.field_0 = 0;
         mHead.field_1 = -1;
         mChainActorList.MergeList((cf::CChainList*)&mChainMember);
-        CChain_DiscardVoiceId(this);
+        CChain_DiscardVoiceId();
         mHead.field_2 = cf::CHAIN_STATE_IDLE;
         break;
     }

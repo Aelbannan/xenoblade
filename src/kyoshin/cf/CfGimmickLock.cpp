@@ -65,17 +65,14 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
 
     // Bdat columns: min/max unlock bounds and the resource id (the cells are
     // string pointers; only the low 16 bits are used).
-    // Byte offsets into the pointer table (cast through char* -- the label is
-    // typed void*[], so bare +0x34 would scale by 4 -> lwz 0xD0).
-    u8* colTab = (u8*)gGimmickBdatColumns;
     BdatValue vMin;
-    vMin.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x34), row);
+    vMin.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
     field_6C = vMin.h;
     BdatValue vMax;
-    vMax.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x38), row);
+    vMax.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
     field_6E = vMax.h;
     BdatValue vRes;
-    vRes.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x30), row);
+    vRes.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = vRes.h;
 
     // Four lock-id columns; the shared column-name buffer is patched in place

@@ -39,7 +39,7 @@ struct CTensionGauge {
     /* 0x00 */ s16 mValue;
     /* 0x02 */ s16 mLevel;
     /* 0x04 */ u8 mThresholds[5];
-    /* 0x09 */ u8 pad_09[3];
+    // 0x09..0x0B: natural padding (struct copies skip it)
     /* 0x0C */ f32 mTimer;
     /* 0x10 */ f32 mScale;
 };

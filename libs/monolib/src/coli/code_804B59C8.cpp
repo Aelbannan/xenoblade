@@ -48,8 +48,6 @@ u32 sColiSeenBitTable[10];
 CColiMgr sColiQueryState;
 u16 sScnResourceCategoryList[0x10];
 
-extern u8 sScnResDtorReg[0xC];
-
 // 0x24-byte scene-resource entry (sColiHitList holds 32 of these).
 // Same layout as code_804BD8E8's view: a hit position, the hit normal, then
 // the manager-owned mover hook and counters.
@@ -119,9 +117,6 @@ struct CColiOutEntry {
     ml::CVec3 aabbMin;     // 0xD4 - translation - radius
 };
 
-// (memberized: initColiMover -> CColiMoverState::initColiMover; declaration moved into class CColiMoverState)
-extern "C" void* __register_global_object(void* object, void* destructor, void* registration);
-
 // Query/mover object: scalar offset at +0x00, three u16 vertex indices into
 // the object's float vertex table at +0x04, a u16 index into the half-float
 // triple-3 table at +0x0A, half-float table index at +0x10.
@@ -163,33 +158,11 @@ extern "C" u32* Coli_GetBitTable_5A68(void) {
 
 void* Coli_GetWorkBase_5A70(void){ return (void*)&sColiSeenBitTable; }
 
-// Scalar deleting-style destructor wrapper registered by the sibling sinit:
-// reset the mover state, then free the object when the delete flag is set.
-extern "C" CColiMoverState* __dt__804B5A7C(CColiMoverState* self, int flag) {
-    if (self != NULL) {
-        self->reset();
-        if (flag > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
-}
+// Base dtor: emitted out of line here and auto-inlined into the derived
+// dtor below (hence its second `this` test).
+CColiTriTree::~CColiTriTree() { reset(); }
 
-// Destructor for the static scene-resource object (sColiMoverState):
-// release its state, re-init the manager, free when flagged. The redundant
-// null re-check after initColiMover mirrors the retail shape.
-extern "C" CColiMoverState* __dt__804B5AD0(CColiMoverState* self, int flag) {
-    if (self != NULL) {
-        self->initColiMover();
-        if (self != NULL) {
-            self->reset();
-        }
-        if (flag > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
-}
+CColiMoverState::~CColiMoverState() { initColiMover(); }
 
 void CColiMoverState::Coli_Noop_5B34(CColiMover* tri) {}
 
@@ -2167,26 +2140,6 @@ u32 CColiMoverState::scanVertQuery(Vec* src, Vec* dst, f32* angle,
 
 u32 CColiMoverState::hasRayTable() { return this->field_0x5C != 0; }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Static initializer for the scene-resource object (sColiMoverState): reset
-// the collision mover state, clear the element-array pointer, re-run the
-// state init, and register the object for exit-time destruction.
-// Retail holds the object address in r31 across the calls the way an inlined
-// constructor holds `this` (reset / field clear / init read as a base ctor
-// plus the class ctor body); __dt__804B5AD0's doubled null test is likewise
-// the inlined base-dtor guard. Until the class gets that ctor/dtor pair the
-// address goes through the opaque local below: a plain `= &sColiMoverState`
-// lets MWCC rematerialize the constant address instead.
-extern "C" void sinit_804BADB4() {
-    CColiMoverState* obj = (CColiMoverState*)&sColiMoverState;
-    obj->reset();
-    obj->field_0x60 = NULL;
-    obj->initColiMover();
-    CColiMoverState* (*const dtor)(CColiMoverState*, int) = &__dt__804B5AD0;
-    u8* const reg = sScnResDtorReg;
-    __register_global_object(obj, dtor, reg);
-}
-
 // ===== Dissolved monolibdata2 (blob surgery): retail data owned by this TU =====
 
 // [.sdata] 0x80663AC8-0x80663AD8 (0x10 = 16B): seen-bit base pointer (points
@@ -2206,7 +2159,7 @@ extern "C" __declspec(align(8)) u32 lbl_sdata_804B59C8_b[2] = {
 // registration workspace (the 0x2000-byte table region + bit-table + manager
 // + index list live at the sub-symbol offsets above).  The typed object has
 // the retail 0x2180 size/alignment; the trailing dtor-registration block is a
-// separate global at +0x2180.
+// compiler's destructor-chain block for sColiMoverState at +0x2180.
 
-// (.bss 0x8065F320, 0xC bytes; consumed by __register_global_object).
-u8 sScnResDtorReg[0xC];
+// [.bss] 0x8065F32C-0x8065F3F0 (0xC4): the collision mover state.
+CColiMoverState sColiMoverState;

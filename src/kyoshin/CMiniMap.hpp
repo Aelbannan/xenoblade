@@ -26,11 +26,6 @@ class Pane;
 }
 }
 
-// IScnRender without a virtual destructor (CMiniMap.cpp defines
-// ISCN_RENDER_NO_DTOR): retail fills the dtor slot of the +0x5C sub-vtable
-// (composite block lbl_eu_8052C858+0xAC) with the manual adjuster
-// MiniMap2DtorThunk5C, and a virtual dtor would make MWCC emit an extra @88@
-// thunk that retail does not have.
 #include "monolib/scn/IScnRender.hpp"
 
 #include "monolib/scn/CScn.hpp"

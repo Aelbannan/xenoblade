@@ -53,7 +53,7 @@ struct ColiNode {
 // header): its triangle tree (tris / verts / indices) and BVH node tree
 // (tris2 / indices2) live in its first five words.
 
-void CColiMoverState::reset() { tris = NULL; }
+void CColiTriTree::reset() { tris = NULL; }
 
 // Clamp the query box (a = max corner, b = min corner) to the shared world
 // AABB origin per-axis, then test the squared distance of the clamped point
@@ -686,7 +686,7 @@ bool CColiMoverState::queryBoxBvh(const Vec* minSrc, const Vec* maxSrc) {
     return this->walkBvhSplit(&this->tris2[this->indices2[child->field_0x0 + 1]]);
 }
 
-u32 CColiMoverState::hasTriTree() { return this->tris != 0; }
+u32 CColiTriTree::hasTriTree() { return this->tris != 0; }
 
 void Coli_RebiasIndices(int *dest, int offset, int *src) {
     dest[0] = offset + src[1];
@@ -694,7 +694,7 @@ void Coli_RebiasIndices(int *dest, int offset, int *src) {
     dest[2] = offset + src[3];
 }
 
-void CColiMoverState::setBvh(ColiNode* nodes, u16* nodeIndices) {
+void CColiTriTree::setBvh(ColiNode* nodes, u16* nodeIndices) {
     tris2 = nodes;
     indices2 = nodeIndices;
 }

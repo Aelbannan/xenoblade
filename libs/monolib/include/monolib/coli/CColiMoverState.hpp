@@ -5,9 +5,10 @@
 #include "monolib/coli/code_804B59C8.hpp"
 
 // Collision mover state.  The single instance is the 0xC4-byte .bss global
-// sColiMoverState (defined in monolib/scn/code_804BC9EC.cpp, which fills its
-// table pointers from the map's 'IDDE' chunk file in Coli_ParseChunks; built
-// and torn down by sinit_804BADB4 / __dt__804B5AD0 in coli/code_804B59C8.cpp).
+// sColiMoverState, defined in coli/code_804B59C8.cpp (whose static
+// initializer constructs it and registers its destructor).  Coli_ParseChunks
+// in scn/code_804BC9EC.cpp fills its table pointers from the map's 'IDDE'
+// chunk file.
 //
 // The registration passes install per-stage callbacks into the five
 // member-function-pointer slots at 0x7C..0xB8 and the query walkers dispatch
@@ -15,8 +16,11 @@
 // two hit sinks (0x94 / 0xA0), a triangle-list registrar (0xAC) and a height
 // gate (0xB8).
 //
-// Plain data with no constructor: the hand-written sinit/dtor pair owns its
-// lifetime.
+// Retail evidence for the base class: the derived destructor's extab entry
+// is a DESTROYBASE action at offset 0 naming the separate out-of-line base
+// destructor, whose body is reset(); the sinit runs reset() before the
+// derived constructor body, and the derived dtor re-tests `this` for the
+// inlined base dtor.  The base's real name is unknown.
 
 // Record types the tables point at.  The coli units that walk a table define
 // its record type.
@@ -35,7 +39,25 @@ struct CColiOutEntry;
 struct CColiMtx;
 struct Vec;
 
-class CColiMoverState {
+// Triangle tree (chunk 0xA via Coli_RebiasIndices) and BVH node tree
+// (installRayTables via setBvh): the leading 0x14 bytes of the mover state.
+class CColiTriTree {
+public:
+    CColiTriTree() { reset(); }
+    ~CColiTriTree();
+
+    void reset();
+    u32 hasTriTree();
+    void setBvh(ColiNode* nodes, u16* nodeIndices);
+
+    ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
+    Vec3* verts;                   // 0x04 - vertex array (12-byte stride)
+    u16* indices;                  // 0x08 - tree index lists
+    ColiNode* tris2;               // 0x0C - BVH nodes (12-byte stride)
+    u16* indices2;                 // 0x10 - BVH index lists
+};
+
+class CColiMoverState : public CColiTriTree {
 public:
     typedef void (CColiMoverState::*TriCb)(CColiMover* tri);
     typedef void (CColiMoverState::*QueryCb)(CColiQuery* query);
@@ -43,13 +65,13 @@ public:
     typedef void (CColiMoverState::*ListCb)(u16* list, int count);
     typedef u32 (CColiMoverState::*GateCb)(f32 y);
 
-    // 0x00-0x10: triangle tree (chunk 0xA via Coli_RebiasIndices) and the
-    // BVH node tree (installRayTables via setBvh).
-    ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
-    Vec3* verts;                   // 0x04 - vertex array (12-byte stride)
-    u16* indices;                  // 0x08 - tree index lists
-    ColiNode* tris2;               // 0x0C - BVH nodes (12-byte stride)
-    u16* indices2;                 // 0x10 - BVH index lists
+    CColiMoverState() {
+        field_0x60 = NULL;
+        initColiMover();
+    }
+    ~CColiMoverState();
+
+    // 0x00-0x10: CColiTriTree.
     u8* field_0x14;                // 0x14 - the 'IDDE' chunk file itself
     ml::CVec3* field_0x18;         // 0x18 - float vertex table (chunk 5)
     s16 (*field_0x1C)[3];          // 0x1C - quantized s16 triples, 1/16384 scale (chunk 7)
@@ -91,9 +113,7 @@ public:
     void DispatchRegCb(u16* entry, u16 value);
     void setSeenBitLst(u16* list, int count);
     bool rayBoxHitTest(const u16* list, int count);
-    u32 hasTriTree();
     void installRayTables(u8* data);
-    void setBvh(ColiNode* nodes, u16* nodeIndices);
     u32 hasRayTable();
 
     void Coli_Noop_5B34(CColiMover* tri);
@@ -157,8 +177,9 @@ public:
     u32 scanVertQuery(Vec* src, Vec* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                       f32 yRange);
 
-    // Tree walkers and query entry points (code_804BAE10).
-    void reset();
+    // Tree walkers and query entry points (code_804BAE10).  They call the
+    // mover-state hooks (DispatchRegCb, setSeenBitLst, rayBoxHitTest), so
+    // they are members of the derived class, not of CColiTriTree.
     void walkSphereTree(ColiTri* tri);
     void walkSegTree(ColiTri* tri);
     void walkBoxTreeA(ColiTri* tri);

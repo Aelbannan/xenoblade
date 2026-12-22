@@ -6826,3 +6826,22 @@ land it on its own with a snapshot refresh.
 - FQ: CVec3/CQuat helper family (writeVec3f/scaleVec3f/addVec3f/copyVec3f/copyVec3Words/noopAnimVec3/noopAnimQuat) are the weak ml::CVec3/CQuat members. Their retail callers CActParamAnim/CfCam/CfGameManager/CMdlDynamics/CTaskEnvironment are non-inlining TUs (CfCam alone calls the empty CVec3() ctor 44x). A flag flip alone costs -65/-51/-45/-13/-8 ✓, so each unit needs a source conversion to real objects before the rename, CActParamAnim first (it holds the kept weak copies). copyCol4 has no member identity: CCol4::operator= costs 31 ✓ tree-wide because the other TUs copy colours inline (MONO-66b findings).
 - FQ: cfCam_nopCtorSlot is the out-of-line `nw4r::math::MTX34::MTX34()` copy (called by bl from CfCam, CMdlDynamics, code_804CC2B8 and passed to `__construct_array` by UnkClass_8046368C). It belongs to the same non-inlining-TU family as the CVec3 helpers. Rename it together with that conversion.
 - FQ: CScnItemModelNw4r pool carve. Retail allocPool (0x8048C998) and the inlined copy in scnImN4AllocFromBuf reload +0x860 after the free-space check, but vfuncD4/D8 share the check read and reload only for the carve. Plain members, volatile, a const accessor and an inline allocPool all fail one side, so the `CScnItemModelNw4rAlloc` volatile view stays for now (POOL-01 findings).
+
+## 2026-12-22 rulings (hub typing pass 16)
+
+- Resolved (2026-12-22, task 67): retail extab of `__dt__804B5AD0` is a DESTROYBASE action at offset 0 naming
+  `__dt__804B5A7C`, so the leading 0x14 bytes are a real base class. It is now `CColiTriTree` (name invented;
+  members tris/verts/indices/tris2/indices2, methods reset/hasTriTree/setBvh, inline ctor `reset()`, out-of-line
+  dtor `reset()`), and `CColiMoverState : CColiTriTree` has an inline ctor (`field_0x60 = NULL; initColiMover();`)
+  and an out-of-line dtor (`initColiMover();`). `CColiMoverState sColiMoverState;` is defined in
+  coli/code_804B59C8.cpp; MWCC generates the retail sinit, the 0xC chain block (`@3139`) and the object in retail
+  .bss order. The BAE10 walkers/queries stay on the derived class: they call `DispatchRegCb`, `setSeenBitLst` and
+  `rayBoxHitTest`, which read derived fields (0x3C..0xAC), so making them base members would need a downcast.
+  US .bss split: 59C8 now ends at 0x8065F3F0 (BC9EC starts there). EU splits carry no .bss for these units and
+  JP's 59C8 .bss range already spans the object, so neither changes.
+- ENVLGT-01..03: CScnEnvLgtCtrl light-entry overlays folded. LgtParamCtl -> CtorCtl (+0x30), CtorElem2 -> FogGate,
+  CtorElem5 -> LgtCtl; FadeEntry/LgtCmd/LgtParamEntry/LgtItem30/LgtRankRow/LgtRow50/64/WorkItem*/WorkEnt* -> one
+  0x28-byte CScnEnvLgtCtrlLgtEntry header (id/flags/color|colorBits/weight/start/count/handler/entry40/sel20/sel22/
+  rowBase) with derived LgtEntry30/3C (mDir) / LgtPosEntry (mPos, outer, inner) -> LgtEntry50 (attn) / LgtEntry64
+  (mDir, attn, spot), one per CtorCtl sub-array (ambient/directional/point/spot). Fixed a layout bug on the way:
+  FadeEntry put sel20 at +0x1C; retail reads +0x20 (scnLgtRefreshEntryFade residual is unrelated to this).

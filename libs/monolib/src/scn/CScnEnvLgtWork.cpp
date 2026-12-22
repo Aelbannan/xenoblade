@@ -553,71 +553,71 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
     // Retail stages loop-2/loop-4 vec3s through the blob's float slots at
     // +0x0C/+0x10/+0x14 before copying them into the destination rows.
     CScnEnvLgtCtrlWorkBlobF* wf = (CScnEnvLgtCtrlWorkBlobF*)blob;
-    CScnEnvLgtCtrlWorkItem30* pA =
-        (CScnEnvLgtCtrlWorkItem30*)((u8*)blob->field_0x00 + data->mBaseA);
+    CScnEnvLgtCtrlLgtEntry30* pA =
+        (CScnEnvLgtCtrlLgtEntry30*)((u8*)blob->field_0x00 + data->mBaseA);
     for (u32 i = 0; i < data->mCountA; i++, pA++) {
-        if (pA->field_0x04 & 0x8000) {
-            scnLgtSolveRowDirection(blob, (CScnEnvLgtCtrlWorkDst40*)(dst + pA->field_0x1E * 0x40),
-                          (const CScnEnvLgtCtrlWorkItemHead*)pA,
+        if (pA->flags & 0x8000) {
+            scnLgtSolveRowDirection(blob, (CScnEnvLgtCtrlWorkDst40*)(dst + pA->entry40 * 0x40),
+                          pA,
                           kLgtFadeOne);
         }
     }
-    CScnEnvLgtCtrlWorkItem3C* pB =
-        (CScnEnvLgtCtrlWorkItem3C*)((u8*)blob->field_0x00 + data->mBaseB);
+    CScnEnvLgtCtrlLgtEntry3C* pB =
+        (CScnEnvLgtCtrlLgtEntry3C*)((u8*)blob->field_0x00 + data->mBaseB);
     for (u32 i = 0; i < data->mCountB; i++, pB++) {
-        if (pB->field_0x04 & 0x8000) {
+        if (pB->flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pB->field_0x1E * 0x40);
+                (CScnEnvLgtCtrlWorkDst40*)(dst + pB->entry40 * 0x40);
             // Hoist the vec3 loads (retail order 0x38/0x34/0x30), stage them
             // through the blob's float slots, then copy word-wise into d.
-            f32 vz = pB->field_0x38;
-            f32 vy = pB->field_0x34;
-            f32 vx = pB->field_0x30;
+            f32 vz = pB->mDir.z;
+            f32 vy = pB->mDir.y;
+            f32 vx = pB->mDir.x;
             wf->field_0x10 = vy;
             wf->field_0x0C = vx;
             wf->field_0x14 = vz;
             d->mDir = wf->mDir;
-            scnLgtSolveRowDirection(blob, d, (const CScnEnvLgtCtrlWorkItemHead*)pB,
+            scnLgtSolveRowDirection(blob, d, pB,
                           kLgtFadeOne);
         }
     }
-    CScnEnvLgtCtrlWorkItem50* pC =
-        (CScnEnvLgtCtrlWorkItem50*)((u8*)blob->field_0x00 + data->mBaseC);
+    CScnEnvLgtCtrlLgtEntry50* pC =
+        (CScnEnvLgtCtrlLgtEntry50*)((u8*)blob->field_0x00 + data->mBaseC);
     for (u32 i = 0; i < data->mCountC; i++, pC++) {
-        if (pC->field_0x04 & 0x8000) {
+        if (pC->flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pC->field_0x1E * 0x40);
+                (CScnEnvLgtCtrlWorkDst40*)(dst + pC->entry40 * 0x40);
             d->mPos = pC->mPos;
-            d->field_0x28 = pC->field_0x48;
-            d->field_0x2C = pC->field_0x4C;
-            d->field_0x34 = pC->field_0x44;
-            scnLgtSolveRowDirection(blob, d, (const CScnEnvLgtCtrlWorkItemHead*)pC,
+            d->field_0x28 = pC->attnRef;
+            d->field_0x2C = pC->attnRefBright;
+            d->field_0x34 = pC->attnFn;
+            scnLgtSolveRowDirection(blob, d, pC,
                           kLgtFadeOne);
         }
     }
     // Loop 4 declares its cursor before the counter: retail allocates the
     // counter to r30 and the item pointer to r31 here (mirrored vs loops 1-3).
-    CScnEnvLgtCtrlWorkItem64* pD =
-        (CScnEnvLgtCtrlWorkItem64*)((u8*)blob->field_0x00 + data->mBaseD);
+    CScnEnvLgtCtrlLgtEntry64* pD =
+        (CScnEnvLgtCtrlLgtEntry64*)((u8*)blob->field_0x00 + data->mBaseD);
     u32 j = 0;
     while (j < data->mCountD) {
-        if (pD->field_0x04 & 0x8000) {
-            f32 vz = pD->field_0x4C;
-            f32 vy = pD->field_0x48;
-            f32 vx = pD->field_0x44;
+        if (pD->flags & 0x8000) {
+            f32 vz = pD->mDir.z;
+            f32 vy = pD->mDir.y;
+            f32 vx = pD->mDir.x;
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pD->field_0x1E * 0x40);
+                (CScnEnvLgtCtrlWorkDst40*)(dst + pD->entry40 * 0x40);
             wf->field_0x0C = vx;
             wf->field_0x10 = vy;
             wf->field_0x14 = vz;
             d->mPos = pD->mPos;
             d->mDir = wf->mDir;
-            d->field_0x28 = pD->field_0x54;
-            d->field_0x2C = pD->field_0x58;
-            d->field_0x30 = pD->field_0x60;
-            d->field_0x34 = pD->field_0x50;
-            d->field_0x38 = pD->field_0x5C;
-            scnLgtSolveRowDirection(blob, d, (const CScnEnvLgtCtrlWorkItemHead*)pD,
+            d->field_0x28 = pD->attnRef;
+            d->field_0x2C = pD->attnRefBright;
+            d->field_0x30 = pD->cutoff;
+            d->field_0x34 = pD->attnFn;
+            d->field_0x38 = pD->spotFn;
+            scnLgtSolveRowDirection(blob, d, pD,
                           kLgtNegOne);
         }
         j++;
@@ -643,16 +643,16 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
 #define kOne kLgtFadeOne
 void scnLgtSolveRowDirection(
     CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
-    const CScnEnvLgtCtrlWorkItemHead* item, float f) {
+    const CScnEnvLgtCtrlLgtEntry* item, float f) {
     // Word-copy the item's vec3 (+0x08..0x10) and weight (+0x14).
-    dst->field_0x18 = item->field_0x08;
-    dst->field_0x1C = item->field_0x0C;
-    dst->field_0x20 = item->field_0x10;
-    dst->field_0x24 = item->field_0x14;
+    dst->field_0x18 = item->colorBits[0];
+    dst->field_0x1C = item->colorBits[1];
+    dst->field_0x20 = item->colorBits[2];
+    dst->field_0x24 = item->weight;
 
     const CScnEnvLgtCtrlWorkTable* tbl =
         (const CScnEnvLgtCtrlWorkTable*)((u8*)blob->field_0x08 +
-                                         item->field_0x1C * 0xC);
+                                         item->handler * 0xC);
     int count = tbl->count;
     const CScnEnvLgtCtrlLgtTypeItem* cur =
         (const CScnEnvLgtCtrlLgtTypeItem*)(blob->field_0x00 + tbl->offset);
@@ -779,10 +779,10 @@ void scnLgtSolveRowDirection(
     }
 
     // Fade-weight row update (item flag bit 0x8000).
-    if (item->field_0x04 & 0x8000) {
+    if (item->flags & 0x8000) {
         const CScnEnvLgtCtrlScanRow* row =
             (const CScnEnvLgtCtrlScanRow*)((u8*)blob->field_0x18 +
-                                           item->field_0x20 * 0x14);
+                                           item->sel20 * 0x14);
         if (row->weight & 1) {
             dst->field_0x3C |= 1;
             return;
@@ -805,7 +805,7 @@ void scnLgtSolveRowDirection(
     v.z = u32tof32b(dst->field_0x20) * w;
     v.y = u32tof32b(dst->field_0x1C) * w;
     v.x = u32tof32b(dst->field_0x18) * w;
-    if (item->field_0x04 & 0x8) {
+    if (item->flags & 0x8) {
         // Clamp each component to the shared 1.0 ceiling.
         if (v.x > kOne) v.x = kOne;
         if (v.y > kOne) v.y = kOne;

@@ -97,11 +97,27 @@ struct ArrowResourceHeader {
     u32 dlCount;     // 0x14: number of display-list entries
 };
 
+// Layout holder at CArrow3D+0x70 (name-guess). Evidence: the retail extab of
+// ~CArrow3D destroys a member at +0x70 with the empty deleting dtor that
+// opens this TU (.text+0x0, 0x40 bytes); retail ~CArrow3D itself makes no
+// call for it (the out-of-line empty dtor is auto-inlined). The next function
+// (.text+0x40) takes &item->+0x70 in r3 and never reads it: a member function
+// of the same class that does not touch its object.
+class CSymbolMarkLayout {
+public:
+    CSymbolMarkLayout() : mLayout(0) {}
+    ~CSymbolMarkLayout();
+
+    int isNew();
+
+    nw4r::lyt::Layout* mLayout; // 0x0
+};
+
 class CArrow3D : public CTTask<CArrow3D>, public IScnRender {
 public:
     // Retail: the CTTask base ctor installs the move/draw ptmfs and both
     // interface vtables, then the layout/data words are cleared.
-    CArrow3D() : mLayout(0), mAlignedData(0) {}
+    CArrow3D() : mAlignedData(0) {}
     virtual void Init();
     virtual void Term();
     virtual void Move();
@@ -115,7 +131,7 @@ public:
     ml::CVec3 mPos; // 0x60 anchor position (struct-copied from the marked object)
     u8 mFlag6C; // 0x6C
     u8 _pad6D[3]; // 0x6D
-    nw4r::lyt::Layout* mLayout; // 0x70
+    CSymbolMarkLayout mMarkLayout; // 0x70
     u8 mVisible; // 0x74 marker panes shown (mirrors mFlag6C after the unlock test)
     u8 _pad75[3]; // 0x75
     u8* mAlignedData; // 0x78

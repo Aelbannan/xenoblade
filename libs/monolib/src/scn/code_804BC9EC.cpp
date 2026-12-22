@@ -482,14 +482,12 @@ void sinit_804BD8A0() {
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x8065F32C-0x8065F418 (0xEC, align 4): the scene-resource data
-// block and its two tail objects (retail spans 0xC4 / 0xC / 0x1C). The 0xC4
-// block is the collision mover state (monolib/coli/CColiMoverState.hpp).
+// [.bss] 0x8065F3F0-0x8065F418 (0x28, align 4): the collision query vector
+// and bounds (retail spans 0xC / 0x1C).
 // NOTE: retail .bss section align is 4 but MWCC emits 8 here even with
-// explicit align(4) on all three objects (probed 2026-10-03: still 2**3),
+// explicit align(4) on the objects (probed 2026-10-03: still 2**3),
 // so the align half of this section is currently unreachable from source;
 // cf. kyoshin/cf/CfCam.o, whose retail .bss is likewise align 4.
-CColiMoverState sColiMoverState;
 ColiQueryVec sColiQueryVec;
 ColiQueryBounds sColiQueryBounds;
 

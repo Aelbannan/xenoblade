@@ -3,10 +3,6 @@
 #include <types.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// IScnRender without a virtual destructor (CMenuQuestLog.cpp defines
-// ISCN_RENDER_NO_DTOR): odr-using the inline `virtual ~IScnRender(){}` from this
-// TU makes MWCC emit a standalone __dt__10IScnRenderFv strong copy (0x40) here
-// and blows the split budget (retail keeps that copy only in CTaskGame.o).
 #include "monolib/scn/IScnRender.hpp"
 
 #include "monolib/scn/CScn.hpp"

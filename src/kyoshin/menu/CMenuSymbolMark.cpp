@@ -53,13 +53,15 @@ extern char sNw4rAssertAlign32Msg[];
 // Zero-body stubs for matching
 // Each function will be filled in iteratively
 
-// ---------- SymMark_IsNew ----------
+// Empty out of line; auto-inlined into ~CArrow3D, which still names it in its
+// exception table for the +0x70 member.
+CSymbolMarkLayout::~CSymbolMarkLayout() {}
+
+// ---------- CSymbolMarkLayout::isNew ----------
 // Scans menu ids across ranks 1..26 (GetU16PairEntry bounds per rank) looking
 // for an entry whose kind byte is a real unlockable kind and whose table
-// lookup returns 1. regionBase is the render-item state block passed by the
-// SymMark_AddTouchMark tail (unused here).
-int SymMark_IsNew(u32 regionBase) {
-    (void)regionBase;
+// lookup returns 1.
+int CSymbolMarkLayout::isNew() {
     const char* str;
     BdatFileData** tbl;
     tbl = gQuestBdatTables;
@@ -96,15 +98,6 @@ extern const f32 sMarkTimerLimit;              // timer threshold
 extern const f32 sMarkStep;              // timer tick delta
 
 
-// Destructor of the member sub-object at +0x70 (trivial body; the retail
-// exception table of the constructor names it as that member's destructor).
-// TODO: becomes `~T() {}` once the +0x70 member class is recovered.
-extern "C" void* __dt__8011D2F8(void* self, int mode) {
-    if (self != 0 && mode > 0) {
-        operator delete(self);
-    }
-    return self;
-}
 
 // ---------- CMenuSymbolMark constructor ----------
 // The IUICf/IWorkEvent/IScnRender bases (vtables, null move/draw slots,
@@ -482,17 +475,17 @@ void CMenuSymbolMark::SymMark_Store(u32 id, ml::CVec3* pos, nw4r::math::MTX34* p
             setLayoutTextBoxNumber((nw4r::lyt::Layout*)entry->layout, (char*)S + 0x14,
                           frames);
             CArrow3D* item = this->mRenderItem;
-            if (item == 0 || item->mLayout == 0) {
+            if (item == 0 || item->mMarkLayout.mLayout == 0) {
                 return;
             }
             // State gate reads a separate global; the tracked layout pointer
-            // (item->mLayout) feeds both tail calls directly.
+            // (item->mMarkLayout.mLayout) feeds both tail calls directly.
             if (gCurFldMapRow == 0x1a) {
-                LayoutSetTextBoxFmtValue(item->mLayout, (char*)S + 0x14,
+                LayoutSetTextBoxFmtValue(item->mMarkLayout.mLayout, (char*)S + 0x14,
                               (char*)S + 0x1b, 0);
                 return;
             }
-            setLayoutTextBoxNumber(item->mLayout, (char*)S + 0x14,
+            setLayoutTextBoxNumber(item->mMarkLayout.mLayout, (char*)S + 0x14,
                           frames);
             return;
         }
@@ -774,8 +767,7 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
 
 // ---------- SymMark_AddTouchMark ----------
 // Shared post-add sequence: flag the render item live, snapshot the anchor
-// position into item+0x60, refresh the unlock state (SymMark_IsNew over
-// item+0x70) and toggle the two marker panes to the resulting bool.
+// position into item+0x60, refresh the unlock state (mMarkLayout.isNew) and toggle the two marker panes to the resulting bool.
 #define SYMBOL_ITEM_TAIL(selfP, srcExpr)                                       \
     do {                                                                       \
         CArrow3D* it = (selfP)->mRenderItem;                       \
@@ -788,11 +780,11 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
             tailDst[1] = tailSrc[1];                                           \
             tailDst[2] = tailSrc[2];                                           \
         }                                                                      \
-        u8 ok = (SymMark_IsNew((u32)&it->mLayout) == 0);                       \
+        u8 ok = (it->mMarkLayout.isNew() == 0);                       \
         it->mFlag6C = ok;                                                      \
         it->mVisible = ok;                                                      \
         const char* Sb = (const char*)&sSymbolMarkStrings[0];                     \
-        nw4r::lyt::Layout* lay2 = it->mLayout;             \
+        nw4r::lyt::Layout* lay2 = it->mMarkLayout.mLayout;             \
         lay2->GetRootPane()->FindPaneByName(Sb + 0x14, true)->SetVisible(ok);  \
         lay2->GetRootPane()->FindPaneByName(Sb + 0x1C, true)->SetVisible(ok);  \
     } while (0)
@@ -809,11 +801,11 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
     item->mFlag6C = 0;
     item->mVisible = 0;
     // Re-derive the layout/root pane at every use; nothing spans the calls.
-    item->mLayout
+    item->mMarkLayout.mLayout
         ->GetRootPane()
         ->FindPaneByName(S + 0x14, true)
         ->SetVisible(false);
-    item->mLayout
+    item->mMarkLayout.mLayout
         ->GetRootPane()
         ->FindPaneByName(S + 0x1C, true)
         ->SetVisible(false);
@@ -1131,20 +1123,20 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     // (and hide S+0x14) only while the unlock scan reports a live target.
     // Every FindPaneByName result is consumed immediately - no pane locals
     // survive the block (keeps MWCC's nonvolatile allocation aligned).
-    item->mLayout
+    item->mMarkLayout.mLayout
         ->GetRootPane()
         ->FindPaneByName(sHead + 0x26, true)
         ->SetVisible(false);
-    if (!item->mLayout
+    if (!item->mMarkLayout.mLayout
              ->GetRootPane()
              ->FindPaneByName(sHead + 0x14, true)
              ->IsVisible()) {
-        if (SymMark_IsNew((u32)&item->mLayout) != 0) {
-            item->mLayout
+        if (item->mMarkLayout.isNew() != 0) {
+            item->mMarkLayout.mLayout
                 ->GetRootPane()
                 ->FindPaneByName(sHead + 0x26, true)
                 ->SetVisible(true);
-            item->mLayout
+            item->mMarkLayout.mLayout
                 ->GetRootPane()
                 ->FindPaneByName(sHead + 0x14, true)
                 ->SetVisible(false);
@@ -1977,10 +1969,10 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
     }
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    if (mLayout != 0) {
+    if (mMarkLayout.mLayout != 0) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        drawLayout(mLayout,
+        drawLayout(mMarkLayout.mLayout,
                       &drawInfo, 0, 1);
     }
 }
@@ -1997,10 +1989,10 @@ void CArrow3D::Term() {
     // delete through the Layout type: the retail dispatches vtable slot 2
     // with the deleting flag 1 (polymorphic delete), and the delete's own
     // null-check is the dead second beq (resetEIBCur pattern).
-    nw4r::lyt::Layout* layout = mLayout;
+    nw4r::lyt::Layout* layout = mMarkLayout.mLayout;
     if (layout) {
         delete layout;
-        mLayout = 0;
+        mMarkLayout.mLayout = 0;
     }
     // The `if (this)` + reassign idiom splits the IScnRender subobject
     // address (this+0x54) into its own addi; the call is unconditional
@@ -2034,8 +2026,8 @@ void CArrow3D::Init() {
         }
         mAlignedData = aligned;
     }
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), S);
-    nw4r::lyt::Layout* lay = mLayout;
+    buildLayout(&mMarkLayout.mLayout, CUICfManager_getArcResourceAccessor(), S);
+    nw4r::lyt::Layout* lay = mMarkLayout.mLayout;
     ApplyFontToTxtPanes(lay->GetRootPane(), (const nw4r::ut::Font*)((u32)CUICfManager_getPackedFont9C()));
     LayoutSetTextBoxFmtValue(lay, (char*)S + 0x14, (char*)S + 0x1b, 0);
     lay->GetRootPane()->FindPaneByName(S + 0x14, true)->SetVisible(false);

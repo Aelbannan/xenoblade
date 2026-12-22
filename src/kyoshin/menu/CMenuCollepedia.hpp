@@ -72,8 +72,6 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
 
-// Widget ctor/dtor and Init helper calls (US retail strips these names).
-extern "C" void __ct__CCollepedia(CCollepedia* self);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 

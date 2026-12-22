@@ -5,9 +5,6 @@
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 
-// IScnRender keeps its default virtual dtor here (CMenuTutorial.cpp does not
-// define ISCN_RENDER_NO_DTOR): the IScnRender base cleanup is part of the
-// retail extab for the ctor/dtor.
 #include "monolib/scn/IScnRender.hpp"
 
 // Retail symbol is the plain C name MenuTutorialIsCreated (defined in

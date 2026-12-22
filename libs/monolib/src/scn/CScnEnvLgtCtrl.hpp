@@ -70,6 +70,10 @@ struct CScnEnvLgtCtrlFogGate {
     u16 mFogCount; // +0x02, returned by scnLgtGetFogCount // name-guess: only the +2 lhz in scnLgtGetFogCount names this word
     u32 mCount;    // +0x04
     u32 mOffset;   // +0x08
+    u8 _0C[0x04];  // +0x0C
+    u32 mOff44;    // +0x10 -> self+0x44 (ctor type-2 element)
+    u32 mCount10;  // +0x14 (0x1C-stride items at self+0x10)
+    u32 mCount1C;  // +0x18 (0x1C-stride items at self+0x1C, when mFlags bit 1)
 };
 
 // Two per-view fog parameter sets at +0xF0 (views 0 and 1), interleaved by
@@ -103,29 +107,83 @@ struct CScnEnvLgtCtrlLgtEntry40 {
     u32 field_0x3C;    // +0x3C enable bit tested by scnLgtRankGateLights
 };
 
-// Control blob handed to scnLgtApplyLightCmdScaled: u16 light index at +0x00 (tested
-// against the +0x28 bit array), flags at +0x04 (bit 15 selects the entry
-// path), the +0x1E entry index into the +0x20 array, a color vec3 at +0x30
-// and a direction pair at +0x44..+0x4C. Overlaps the front of
-// CScnEnvLgtCtrlLgtParamEntry (the same object; that struct only covers 0x24).
-struct CScnEnvLgtCtrlLgtCmd {
-    u16 field_0x00;    // +0x00 (retail loads with lhz)
+
+// 0x40-byte destination rows written by scnLgtPushControlRows (indexed by each
+// source item's u16 at +0x1E, scaled by 0x40).
+// Float view over the work blob's +0x0C/+0x10/+0x14 words: retail stages the
+// loop-2/loop-4 vec3s through these slots as floats before the byte-wise copy
+// into the destination rows.
+struct CScnLgtVec3 {
+    u8 data[12];
+};
+
+// Light entry rows of the resource blob (CScnEnvLgtCtrlCtorCtl sub-arrays A..D,
+// strides 0x30/0x3C/0x50/0x64 = ambient/directional/point/spot). Every row
+// starts with this 0x28-byte header: the light id (bit index into the +0x28
+// array), the flag word, the fallback colour triple (read as words by
+// scnLgtSolveRowDirection), the fallback weight, the +0x34 scan window, the
+// work-handler table index, and the row indices into the +0x20 0x40-stride
+// entries and the +0x0C/+0x18 0x14-stride item rows.
+struct CScnEnvLgtCtrlLgtEntry {
+    u16 id;            // +0x00 (retail loads with lhz)
     u16 _02;
-    u32 field_0x04;    // +0x04 (bit 15 = entry path)
-    u8 _08[0x16];      // +0x08 .. +0x1E
-    u16 field_0x1E;    // +0x1E
-    u8 _20[0x10];      // +0x20 .. +0x30
-    f32 field_0x30[3]; // +0x30
-    f32 field_0x3C;    // +0x3C outer radius (scnLgtRecomputeSlotField)
-    f32 field_0x40;    // +0x40 inner radius (scnLgtRecomputeSlotField)
-    u32 field_0x44;    // +0x44
-    f32 field_0x48;    // +0x48
-    f32 field_0x4C;    // +0x4C
-    u32 field_0x50;    // +0x50 (scnLgtApplyLightCmdEx)
-    f32 field_0x54;    // +0x54
-    f32 field_0x58;    // +0x58
-    u32 field_0x5C;    // +0x5C
-    f32 field_0x60;    // +0x60
+    u32 flags;         // +0x04
+    union {
+        f32 color[3];  // +0x08 fallback triple
+        u32 colorBits[3];
+    };
+    f32 weight;        // +0x14 fallback weight / default-path scale
+    u16 start;         // +0x18 first scan row index (self+0x34)
+    u16 count;         // +0x1A scan row count
+    u16 handler;       // +0x1C work-handler table index (* 0xC)
+    u16 entry40;       // +0x1E 0x40-stride entry index (self+0x20)
+    u16 sel20;         // +0x20 0x14-stride item index (self+0x0C)
+    u16 sel22;         // +0x22 0x14-stride item index (self+0x18 / phase-2 row)
+    u32 rowBase;       // +0x24 phase-2 table offset word
+};
+
+// Sub-array A (0x30 stride): ambient rows.
+struct CScnEnvLgtCtrlLgtEntry30 : CScnEnvLgtCtrlLgtEntry {
+    u8 _28[0x08];
+};
+
+// Sub-array B (0x3C stride): directional rows with a direction vec3 at +0x30.
+struct CScnEnvLgtCtrlLgtEntry3C : CScnEnvLgtCtrlLgtEntry {
+    u8 _28[0x08];
+    ml::CVec3 mDir;    // +0x30 direction
+};
+
+// Common front of the positional rows (sub-arrays C and D): position at +0x30
+// and the outer/inner radius pair driving the ranking distance test.
+struct CScnEnvLgtCtrlLgtPosEntry : CScnEnvLgtCtrlLgtEntry {
+    u8 _28[0x08];
+    union {
+        CScnLgtVec3 mPos;  // +0x30 (byte-wise copy into the work rows)
+        struct {
+            f32 px;        // +0x30
+            f32 py;        // +0x34
+            f32 pz;        // +0x38
+        };
+    };
+    f32 outer;         // +0x3C outer radius
+    f32 inner;         // +0x40 inner radius
+};
+
+// Sub-array C (0x50 stride): point lights.
+struct CScnEnvLgtCtrlLgtEntry50 : CScnEnvLgtCtrlLgtPosEntry {
+    u32 attnFn;        // +0x44 GXDistAttnFn
+    f32 attnRef;       // +0x48 ref distance
+    f32 attnRefBright; // +0x4C ref brightness
+};
+
+// Sub-array D (0x64 stride): spot lights.
+struct CScnEnvLgtCtrlLgtEntry64 : CScnEnvLgtCtrlLgtPosEntry {
+    ml::CVec3 mDir;    // +0x44 direction
+    u32 attnFn;        // +0x50 GXDistAttnFn
+    f32 attnRef;       // +0x54
+    f32 attnRefBright; // +0x58
+    u32 spotFn;        // +0x5C GXSpotFn
+    f32 cutoff;        // +0x60
 };
 
 // Source blob consumed by scnLgtBuildHeader: flags word at +0x00 (bits 0..4),
@@ -160,15 +218,12 @@ struct CScnEnvLgtCtrlLgtSrc {
 // a bit array (scnLgtSetSinkBit1 / scnLgtSetLightBit).
 struct CScnEnvLgtCtrlLgtTypeEntry;
 struct CScnEnvLgtCtrlLgtCtl;
-struct CScnEnvLgtCtrlLgtParamCtl;
 struct CScnEnvLgtCtrlLgtLimit;
 struct CScnEnvLgtCtrlCtorCtl;
 struct CScnEnvLgtCtrlGrad;
 struct CScnEnvLgtCtrlWorkDst40;
 struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
 struct CScnEnvLgtCtrlFogKey;
-struct CScnEnvLgtCtrlFadeEntry;
-struct CScnEnvLgtCtrlLgtParamEntry;
 struct CScnEnvLgtCtrlLgtGate;
 
 // Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
@@ -253,7 +308,7 @@ public:
     u32* field_0x28;                        // +0x28 light bit-array (>= 10 words) /* 0x28 */
     u8* field_0x2C;                         // +0x2C base of the light-param array (scnLgtToggleItemBit) /* 0x2C */
     union {
-        CScnEnvLgtCtrlLgtParamCtl* field_0x30;  // +0x30 light-param control blob (scnLgtToggleItemBit / null-check in scnLgtApplyAmbColor) /* 0x30 */
+        CScnEnvLgtCtrlCtorCtl* field_0x30;      // +0x30 light-param control blob (scnLgtToggleItemBit / null-check in scnLgtApplyAmbColor) /* 0x30 */
         void* field_0x30_chk;                   // untyped view (CSE breaker for scnLgtDispatchFadeEntries's null check) /* 0x30 */
     };
     union {
@@ -362,13 +417,13 @@ public:
     u8 field_0x160[8];                      // +0x160 recorded light row selectors /* 0x160 */
     void StepWorkBlob(float f);
     void scnLgtRebuildSlotColors(CLightEnv* env);
-    int scnLgtApplyLightCmd(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl);
-    int scnLgtApplyLightCmdScaled(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl, float intensity);
-    int scnLgtApplyLightCmdEx(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl, float intensity);
+    int scnLgtApplyLightCmd(CLight* view, CScnEnvLgtCtrlLgtEntry3C* ctl);
+    int scnLgtApplyLightCmdScaled(CLight* view, CScnEnvLgtCtrlLgtEntry50* ctl, float intensity);
+    int scnLgtApplyLightCmdEx(CLight* view, CScnEnvLgtCtrlLgtEntry64* ctl, float intensity);
     void scnLgtPushSlotLights(CLight* lights, int flag);
-    int scnLgtFillLightVec4(ml::CCol4* out, const CScnEnvLgtCtrlLgtParamEntry* ctl, float intensity);
+    int scnLgtFillLightVec4(ml::CCol4* out, const CScnEnvLgtCtrlLgtEntry* ctl, float intensity);
     void scnLgtDispatchFadeEntries(float f);
-    void scnLgtRefreshEntryFade(CScnEnvLgtCtrlFadeEntry* item);
+    void scnLgtRefreshEntryFade(CScnEnvLgtCtrlLgtEntry* item);
     void scnLgtWalkFogGateEntry(void* entry);
     void scnLgtBlendRow5(f32* out4, f32* out5, f32* out6, f32 prevWeight, f32 scale, u32 col, u32 rowIdx);
     void scnLgtRefreshLightRows();
@@ -401,8 +456,10 @@ struct CScnEnvLgtCtrlLightEnvView {
 // Count-control blob at CScnEnvLgtCtrl+0x48: entry count at +0x04, consulted
 // by scnLgtBindType1Entry / scnLgtBindType2Entry before walking the +0x14 entry array.
 struct CScnEnvLgtCtrlLgtCtl {
-    u32 field_0x00;   // +0x00 flags (bit 0x10 = dispatch active, scnLgtStepWorkBlob)
-    u32 mCount;       // +0x04
+    u32 field_0x00;   // +0x00 flags (bits 0/1/2 -> ctor self flags 1/2/4; bit 0x10 = dispatch active, scnLgtStepWorkBlob)
+    u32 mCount;       // +0x04 (0xD8-stride items at self+0x14)
+    u8 _08[0x08];     // +0x08
+    u8 mSrc[0];       // +0x10 (0x5C-stride source entries handed to scnLgtBuildHeader)
 };
 
 // +0x4C target object: the light-limit float at +0x08 consulted by
@@ -476,14 +533,6 @@ struct CScnEnvLgtCtrlWorkBlob {
     float scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* grad);
 };
 
-// 0x40-byte destination rows written by scnLgtPushControlRows (indexed by each
-// source item's u16 at +0x1E, scaled by 0x40).
-// Float view over the work blob's +0x0C/+0x10/+0x14 words: retail stages the
-// loop-2/loop-4 vec3s through these slots as floats before the byte-wise copy
-// into the destination rows.
-struct CScnLgtVec3 {
-    u8 data[12];
-};
 
 struct CScnEnvLgtCtrlWorkBlobF {
     u8 _00[0x0C];
@@ -554,71 +603,7 @@ struct CScnEnvLgtCtrlWorkDst40 {
     u32 field_0x3C;      // status flag bits
 };
 
-// Shared front half of the work items handed to scnLgtSolveRowDirection (the caller
-// strides 0x30/0x3C/0x50/0x64 all begin with this layout).
-struct CScnEnvLgtCtrlWorkItemHead {
-    u8 _00[4];
-    u32 field_0x04;      // bit 0x8000: weight row update; bit 0x8: clamp
-    u32 field_0x08;      // -> dst +0x18 / ptmf table 2 index
-    u32 field_0x0C;      // -> dst +0x1C / ptmf table 1 index
-    u32 field_0x10;      // -> dst +0x20
-    f32 field_0x14;      // -> dst +0x24 weight
-    u16 field_0x18;
-    u16 field_0x1A;
-    u16 field_0x1C;      // handler table index (* 0xC)
-    u16 field_0x1E;      // destination index (* 0x40)
-    u16 field_0x20;      // weight-row index (* 0x14)
-};
 
-// Source items walked by scnLgtPushControlRows (strides 0x30/0x3C/0x50/0x64).
-// Shared front half: flags word at +0x04 (bit 0x10000 gates the update) and
-// the u16 destination index at +0x1E.
-struct CScnEnvLgtCtrlWorkItem30 {
-    u8 _00[4];
-    u32 field_0x04;      // bit 0x10000
-    u8 _08[0x16];
-    u16 field_0x1E;      // destination index (* 0x40)
-    u8 _20[0x10];
-};
-struct CScnEnvLgtCtrlWorkItem3C {
-    u8 _00[4];
-    u32 field_0x04;
-    u8 _08[0x16];
-    u16 field_0x1E;
-    u8 _20[0x10];
-    f32 field_0x30;      // +0x30 vec3 copied into dst +0x0C..0x14
-    f32 field_0x34;
-    f32 field_0x38;
-};
-struct CScnEnvLgtCtrlWorkItem50 {
-    u8 _00[4];
-    u32 field_0x04;
-    u8 _08[0x16];
-    u16 field_0x1E;
-    u8 _20[0x10];
-    CScnLgtVec3 mPos;    // +0x30 pos -> dst +0x00..0x08
-    u8 _3C[8];
-    u32 field_0x44;      // -> dst +0x34
-    f32 field_0x48;      // -> dst +0x28
-    f32 field_0x4C;      // -> dst +0x2C
-};
-struct CScnEnvLgtCtrlWorkItem64 {
-    u8 _00[4];
-    u32 field_0x04;
-    u8 _08[0x16];
-    u16 field_0x1E;
-    u8 _20[0x10];
-    CScnLgtVec3 mPos;    // -> dst +0x00..0x08
-    u8 _3C[8];
-    f32 field_0x44;      // -> dst +0x0C
-    f32 field_0x48;      // -> dst +0x10
-    f32 field_0x4C;      // -> dst +0x14
-    u32 field_0x50;      // -> dst +0x34
-    f32 field_0x54;      // -> dst +0x28
-    f32 field_0x58;      // -> dst +0x2C
-    u32 field_0x5C;      // -> dst +0x38
-    f32 field_0x60;      // -> dst +0x30
-};
 
 // 0x20-byte scan row consumed by scnLgtRefreshEntryFade (array at self+0x34):
 // weight*60 is compared against the +0xA8 curve bound during the scan.
@@ -633,27 +618,13 @@ struct CScnEnvLgtCtrlScanRow {
     u8 _16[0x0A];
 };
 
-// Control entry handed to scnLgtRefreshEntryFade by scnLgtDispatchFadeEntries (caller strides
-// 0x30/0x3C/0x50/0x64 share this front half).
-struct CScnEnvLgtCtrlFadeEntry {
-    u32 _00;
-    u32 flags;      // +0x04 (0xF00000 selects the phase-2 row table)
-    f32 color[3];   // +0x08 fallback triple
-    f32 wPrev;      // +0x14 fallback weight
-    u16 start;      // +0x18 first scan row index
-    u16 count;      // +0x1A scan row count
-    u16 sel20;      // +0x20 destination row index (0x14-stride at self+0x0C)
-    u16 sel22;      // +0x22 phase-2 row index
-    u32 rowBase;    // +0x24 phase-2 table offset word
-    u8 _28[0x3C];   // pad to the widest caller stride (0x64)
-};
 
 // Same-TU work-blob walkers (stub bodies in the .cpp; separate targets).
 void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                               const CScnEnvLgtCtrlCtorCtl* data, u8* dst);
 void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
                               CScnEnvLgtCtrlWorkDst40* dst,
-                              const CScnEnvLgtCtrlWorkItemHead* item, float f);
+                              const CScnEnvLgtCtrlLgtEntry* item, float f);
 
 // Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
 extern const float kLgtCurveThird;
@@ -710,28 +681,6 @@ extern CScnEnvLgtCtrlWorkDispatchTable sLgtWorkBlobSetters;
 extern CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobStores[];
 extern CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobGradFuncs[];
 
-// Light-param control blob at CScnEnvLgtCtrl+0x30 (scnLgtToggleItemBit): element
-// count at +0x0C and the byte offset of the entry array within field_0x2C at
-// +0x10.
-struct CScnEnvLgtCtrlLgtParamCtl {
-    u8 _00[0x0C];
-    u32 mCount;    // +0x0C
-    u32 mOffset;   // +0x10
-};
-
-// 0x3C-byte parameter entries walked by scnLgtToggleItemBit: bit-15 flag at +0x04
-// gates the u16 item index at +0x20.
-struct CScnEnvLgtCtrlLgtParamEntry {
-    u8 _00[0x04];
-    u32 field_0x04;   // +0x04 flags (bit 15)
-    f32 field_0x08;   // +0x08 (scnLgtFillLightVec4 vec3 x)
-    f32 field_0x0C;   // +0x0C (y)
-    f32 field_0x10;   // +0x10 (z)
-    f32 field_0x14;   // +0x14 (scale factor)
-    u8 _18[0x08];     // +0x18 .. +0x20
-    u16 field_0x20;   // +0x20 item index
-    u8 _22[0x1A];     // +0x22 .. +0x3C pad to the retail 0x3C row stride
-};
 
 // 0x14-byte item rows indexed from CScnEnvLgtCtrl+0x0C by scnLgtToggleItemBit:
 // flags word at +0x10 toggled through bit 1.
@@ -829,22 +778,6 @@ struct CScnEnvLgtCtrlLgtEnv484 {
     u32 field_0x484;     // +0x484
 };
 
-// 0x30-byte light entries walked by scnLgtRebuildSlotColors (sub-array A of the
-// resource blob): a light id indexed into the +0x28 bit array, selection
-// flags, a default scale triple and two destination-row indices.
-struct CScnEnvLgtCtrlLgtItem30 {
-    u16 id;           // +0x00 (bit-array index)
-    u16 _02;
-    u32 flags;        // +0x04 (bit 15/14 select the entry path; low bits = layers)
-    f32 x;            // +0x08
-    f32 y;            // +0x0C
-    f32 z;            // +0x10
-    f32 f;            // +0x14 (default-path scale)
-    u8 _18[0x06];
-    u16 field_0x1E;   // +0x1E (0x40-stride row index at self+0x20)
-    u16 field_0x20;   // +0x20 (0x14-stride row index at self+0x0C)
-    u8 _24[0x0C];
-};
 
 // 4-float slot accumulator pushed to the CLightEnv by scnLgtRebuildSlotColors.
 struct CScnEnvLgtCtrlLgtSum {
@@ -869,21 +802,6 @@ struct CScnEnvLgtCtrlLgtAcc {
     };
 };
 
-// Front half shared by the ranking rows scanned by scnLgtRankGateLights: flags,
-// two row indices and a position + weight tail used by the distance test.
-struct CScnEnvLgtCtrlLgtRankRow {
-    u16 field_0x00;   // +0x00
-    u16 _02;
-    u32 field_0x04;   // +0x04 flags (bits 0x4000/0x8000 gate the enabled tests)
-    u8 _08[0x12];
-    u16 field_0x1E;   // +0x1E (0x14-row index, bit 0x8000 test)
-    u16 field_0x20;   // +0x20 (0x40-row index, bit 0x4000 test)
-    u8 _22[0x0E];
-    f32 px;           // +0x30
-    f32 py;           // +0x34
-    f32 pz;           // +0x38
-    f32 field_0x3C;   // +0x3C weight/radius term
-};
 
 // 4-byte ranked-light id pair walked by scnLgtRankGateLights phase 1: the u16
 // selector picks the control sub-table (nonzero -> mBaseD/0x64-stride,
@@ -922,18 +840,6 @@ struct CScnEnvLgtLightSlot {
 // Owner +0x78 is the real CScnFogMan (CScnFogMan.hpp); scnLgtUpdateSceneLights
 // stores its +0x24 timeout word.
 
-// Ranked-row arrays used by scnLgtRecomputeSlotField's second phase (bases from the
-// gate blob; the +0x3C/+0x40 pair drives the intensity normalization).
-struct CScnEnvLgtCtrlLgtRow64 {
-    u8 _00[0x3C];
-    f32 field_0x3C;
-    f32 field_0x40;
-};
-struct CScnEnvLgtCtrlLgtRow50 {
-    u8 _00[0x3C];
-    f32 field_0x3C;
-    f32 field_0x40;
-};
 
 // Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
@@ -1124,25 +1030,6 @@ struct CScnEnvLgtCtrlCtorCtl {
     u32 mCount20;   // +0x54 (0x40-stride items at self+0x20)
 };
 
-// Resource sub-blob referenced by the type-2 element (self+0x40).
-struct CScnEnvLgtCtrlCtorElem2 {
-    u16 mFlags;    // +0x00 (bit 1 selects the +0x18 count)
-    u8 _02[0x0E];  // +0x02
-    u32 mOff44;    // +0x10 -> self+0x44
-    u32 mCount10;  // +0x14 (0x1C-stride items at self+0x10)
-    u32 mCount1C;  // +0x18 (0x1C-stride items at self+0x1C)
-};
-
-// Resource sub-blob referenced by the type-5 element (self+0x48): flags at
-// +0x00, the 0xD8-stride item count at +0x04, and the 0x5C-stride source
-// entries at +0x10 handed to scnLgtBuildHeader.
-struct CScnEnvLgtCtrlCtorElem5 {
-    u32 mFlags;    // +0x00 (bits 0/1/2 -> self flags 1/2/4)
-    u32 mCount14;  // +0x04 (0xD8-stride items at self+0x14)
-    u8 _08[0x08];  // +0x08
-    u8 mSrc[0];    // +0x10 (0x5C-stride source entries)
-};
-
 // 0x1C-stride item rows installed at self+0x10 / self+0x1C by the ctor; the
 // u16 at +0x18 is zeroed per item.
 struct CScnEnvLgtCtrlCtorItem1C {
@@ -1150,22 +1037,7 @@ struct CScnEnvLgtCtrlCtorItem1C {
     u16 field_0x18;  // +0x18
 };
 
-// Front half shared by the four control sub-array entries walked by
-// scnLgtRefreshLightRows (copy pass): flags word at +0x04 (bits 0x3C00 gate) and the
-// u16 source/destination row indices at +0x20/+0x22.
-struct CScnEnvLgtCtrlWorkEntBase {
-    u32 _00;
-    u32 flags;     // +0x04
-    u8 _08[0x18];
-    u16 idxSrc;    // +0x20 (*0x14 -> self+0x0C)
-    u16 idxDst;    // +0x22 (*0x14 -> self+0x18)
-};
 
-// Padded variants matching the four caller strides (0x30/0x3C/0x50/0x64).
-struct CScnEnvLgtCtrlWorkEnt30 : CScnEnvLgtCtrlWorkEntBase { u8 _24[0x0C]; };
-struct CScnEnvLgtCtrlWorkEnt3C : CScnEnvLgtCtrlWorkEntBase { u8 _24[0x18]; };
-struct CScnEnvLgtCtrlWorkEnt50 : CScnEnvLgtCtrlWorkEntBase { u8 _24[0x2C]; };
-struct CScnEnvLgtCtrlWorkEnt64 : CScnEnvLgtCtrlWorkEntBase { u8 _24[0x40]; };
 
 // Fog-gate entry walked by scnLgtRefreshLightRows (+0x3C stride): flags at +0x04
 // (bits 27-30 gate the copy), u16 row indices at +0x10/+0x12 and a tail u16

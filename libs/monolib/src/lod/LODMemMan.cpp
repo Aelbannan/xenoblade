@@ -56,13 +56,6 @@ u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
 // name-guess: fixed 90.0 divisor used by the per-frame LOD scale update
 f32 sLodScaleDivisor = 90.0f;
 
-// .sbss 0x80665828..0x80665830: cached scale / flag byte (the persistent
-// buffer handle and the slots after it belong to the code_80471450 TU).
-f32 LodMemCachedScale;
-s8 LodMemScaleInitFlag;
-u8 gap_10_8066582D_sbss;
-u8 gap_10_8066582E_sbss;
-u8 gap_10_8066582F_sbss;
 
 
 
@@ -88,8 +81,6 @@ struct LODTexGroup {
 };
 
 
-// One-time-initialised global scale: the byte flag gates the division
-// 1.0f / sLodScaleDivisor, whose result is cached in LodMemCachedScale.
 
 
 // Recovered LODMemMan field layout.  The shared header only exposes opaque
@@ -2169,23 +2160,20 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
                 f32 v;
                 if (d48->field_0x44 & 2) {
                     // Byte parameter, scaled and folded into the element value.
-                    v = d48->field_0x46 * 0.1f * field_0x80 + out->field_0x40;
+                    v = out->field_0x40 + d48->field_0x46 * 0.1f * field_0x80;
                 } else {
-                    v = field_0x80 + out->field_0x40;
+                    v = out->field_0x40 + field_0x80;
                 }
                 if (desc->field_0x44 <= v) v -= desc->field_0x44;
                 out->field_0x40 = v;
-                if (LodMemScaleInitFlag == 0) {
-                    LodMemScaleInitFlag = 1;
-                    LodMemCachedScale = 1.0f / sLodScaleDivisor;
-                }
+                static f32 scale = 1.0f / sLodScaleDivisor;
                 s32 idx = 0xff;
                 LODElem20* elem = &field_0x4[*group];
                 if (out->field_0x40 >= desc->field_0x44 - sLodScaleDivisor) {
-                    idx = (s32)(LodMemCachedScale *
+                    idx = (s32)(scale *
                                 (255.0f * (desc->field_0x44 - out->field_0x40)));
                 } else if (out->field_0x40 <= sLodScaleDivisor) {
-                    idx = (s32)(LodMemCachedScale * (255.0f * out->field_0x40));
+                    idx = (s32)(scale * (255.0f * out->field_0x40));
                 }
                 elem->field_0xE = (s16)idx;
             }
@@ -2198,7 +2186,7 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
                                       f3 * out->field_0x40);
             }
             out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
-            out->field_0x44 = f2 * out->field_0x40 * 360.0f * out->field_0x3C;
+            out->field_0x44 = f2 * out->field_0x40 * out->field_0x3C * 360.0f;
         }
     }
 }

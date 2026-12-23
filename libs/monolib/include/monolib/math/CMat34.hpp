@@ -111,12 +111,17 @@ namespace ml {
         }
 
         //Unofficial
-        void setTranslation(const CVec3& vec){
+        void setTranslation(float x, float y, float z){
             set(
-                1, 0, 0, vec.x,
-                0, 1, 0, vec.y,
-                0, 0, 1, vec.z
+                1, 0, 0, x,
+                0, 1, 0, y,
+                0, 0, 1, z
             );
+        }
+
+        //Unofficial
+        void setTranslation(const CVec3& vec){
+            setTranslation(vec.x, vec.y, vec.z);
         }
 
         void setRotX(float x){

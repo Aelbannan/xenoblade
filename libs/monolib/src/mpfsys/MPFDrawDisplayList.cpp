@@ -17,7 +17,6 @@
 
 extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
 extern ml::CVec3 sColiProbeCoefVec; // view axis
-extern Mtx sBillboardViewMatrix;
 
 // The placement passes and the corner tables borrow the collision work area.
 extern "C" u32* Coli_GetBitTable_5A68(void);
@@ -1004,8 +1003,8 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
     if (item->flags & MPFDrawItem::FLAG_LAYERED) {
         corners[0].set(-item->halfWidth, 0.0f, 0.0f);
         corners[1].set(item->halfWidth, 0.0f, 0.0f);
-        PSMTXMultVec(sBillboardViewMatrix, corners[0], corners[0]);
-        PSMTXMultVec(sBillboardViewMatrix, corners[1], corners[1]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
 
         MpfsysLayerRec* layer = (MpfsysLayerRec*)sMpfsysDrawState->getLayerRecord(item->layerIndex);
         top = &corners[2];
@@ -1017,10 +1016,10 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
                         (i * (2.0f * item->heightSpread) * step + 1.0f - item->heightSpread);
                 left.set(-item->halfWidth, y, 0.0f);
                 right.set(item->halfWidth, y, 0.0f);
-                PSMTXMultVec(sBillboardViewMatrix, left, left);
-                PSMTXMultVec(sBillboardViewMatrix, right, right);
-                PSMTXMultVec(layer->mMtxA, left, top[0]);
-                PSMTXMultVec(layer->mMtxA, right, top[1]);
+                PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
+                PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
+                PSMTXMultVec(layer->mMtxA.mtx, left, top[0]);
+                PSMTXMultVec(layer->mMtxA.mtx, right, top[1]);
                 top += 2;
                 layer++;
             }
@@ -1036,12 +1035,12 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         } else {
             left.set(-item->halfWidth, item->height, 0.0f);
             right.set(item->halfWidth, item->height, 0.0f);
-            PSMTXMultVec(sBillboardViewMatrix, left, left);
-            PSMTXMultVec(sBillboardViewMatrix, right, right);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
             s32 count = MpfBillboardCount;
             for (s32 i = 0; i < count; i++) {
-                PSMTXMultVec(layer->mMtxA, left, top[0]);
-                PSMTXMultVec(layer->mMtxA, right, top[1]);
+                PSMTXMultVec(layer->mMtxA.mtx, left, top[0]);
+                PSMTXMultVec(layer->mMtxA.mtx, right, top[1]);
                 top += 2;
                 layer++;
             }
@@ -1059,15 +1058,15 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
     } else if (item->heightSpread) {
         corners[0].set(-item->halfWidth, 0.0f, 0.0f);
         corners[1].set(item->halfWidth, 0.0f, 0.0f);
-        PSMTXMultVec(sBillboardViewMatrix, corners[0], corners[0]);
-        PSMTXMultVec(sBillboardViewMatrix, corners[1], corners[1]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
         top = &corners[2];
         for (s32 i = 0; i < 10; i++) {
             f32 y = item->height * (0.1f * (i % 10 * (2.0f * item->heightSpread)) + 1.0f - item->heightSpread);
             left.set(-item->halfWidth, y, 0.0f);
             right.set(item->halfWidth, y, 0.0f);
-            PSMTXMultVec(sBillboardViewMatrix, left, top[0]);
-            PSMTXMultVec(sBillboardViewMatrix, right, top[1]);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, top[0]);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, top[1]);
             top += 2;
         }
         *countOut = 10;
@@ -1083,10 +1082,10 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         corners[1].set(item->halfWidth, 0.0f, 0.0f);
         corners[2].set(-item->halfWidth, item->height, 0.0f);
         corners[3].set(item->halfWidth, item->height, 0.0f);
-        PSMTXMultVec(sBillboardViewMatrix, corners[0], corners[0]);
-        PSMTXMultVec(sBillboardViewMatrix, corners[1], corners[1]);
-        PSMTXMultVec(sBillboardViewMatrix, corners[2], corners[2]);
-        PSMTXMultVec(sBillboardViewMatrix, corners[3], corners[3]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[2], corners[2]);
+        PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[3], corners[3]);
         if (item->flags & MPFDrawItem::FLAG_FLIP) {
             corners[0].y = -corners[0].y;
             corners[1].y = -corners[1].y;

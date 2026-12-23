@@ -89,7 +89,6 @@ extern int sLodDiffuseFnTable[3];           // per-light GXDiffuseFn
 extern ml::CMat34 sLodFogRamp;                 // fog/colour ramp (written by sinit)
 extern ml::CMat34 sLodFixedTexMtx;          // camera projection texture matrix
 extern ml::CMat34 LodFixedMatrixTable;       // fixed LOD matrix
-extern f32 sBillboardViewMatrix[3][4];
 // [.sbss]
 extern u8* LodCurrentObject;                // most recent object pointer
 extern u8* LodTexCoordArray;                // texcoord array (stride 8)

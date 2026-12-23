@@ -7,7 +7,7 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 struct UnkSceneDataObj;
-struct UnkDrawObj;
+
 class CScn;
 class CView;
 namespace ml { struct CMat34; }
@@ -41,10 +41,6 @@ public:
     // name-guess: (re)allocates the scratch buffer at field_0x14 (us-8047fc44).
     void allocMpfBuffer(u32 sizeA, u32 sizeB);
     static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
-    static UnkDrawObj* getMpfStatus();
-    static void mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr, u32 count);
-    static void mpfDrawLayerOpa(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf, nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale);
-    static void mpfDrawLayerXlu(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf, nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale);
 
     void setMpfFloatParam(float value);
     void forwardMpfCallA(int mode);

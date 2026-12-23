@@ -3,6 +3,7 @@
 
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CQuat.hpp"
@@ -37,12 +38,6 @@ extern const f32 MpfBillboardInvCount = 0.03125f;
 
 // Panic file-name / message strings (retail rodata).
 
-// Per-view render state shared by the layer draw path. MpfMapResFile holds
-// the active map ResFile handle table (indexed by texture slot),
-// sBillboardCornerTable the per-view display-list offset table (12-byte entries),
-// and sMpfProbeRefVec3 the scratch camera block used by pushLayerDraw.
-extern u8 sMpfProbeRefVec3[];
-
 // sdata2 constants used by the five functions below.
 // Random-scale float constants (defined at the bottom of this TU).
 extern f32 sMpfWobbleScale;
@@ -62,21 +57,6 @@ extern f32 sMpfJitterScale;
 
 
 
-
-// Map descriptor overlay: +0x10 is the display-list sub-count used both as the
-// gate and as the byte offset to the per-layer list array.
-struct MpfsysDescFCC {
-    u8 field_0x0[0x10];
-    u32 field_0x10;
-};
-
-// View frame returned by Scn_HasCamItem; +0x9C is handed to the layer draws,
-// +0x1E0 holds the layer scale (mirrors UnkViewFrame in code_8047BB54.cpp).
-struct MpfsysViewFrame {
-    u8 field_0x0[0x9C];
-    u8 field_0x9C[0x1E0 - 0x9C];
-    f32 field_0x1E0;
-};
 
 // ResFile/camera state tail of UnkClass_80471EC8 (offsets recovered from
 // func_80471FCC / func_80471EC8). The compiled class header has no fields.
@@ -159,25 +139,18 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
 
 void mpfsys::UnkClass_80471EC8::update(void) { updateLayers(); }
 
-void mpfsys::UnkClass_80471EC8::submitDraw(void* desc, void* slotChain, void* drawCfg, u32 paintMode) {
-    // Register this instance in the shared pointer slot, then, when the map
-    // descriptor carries display lists, resolve the current view frame and
-    // push the layer draws into the MPF display list. The retail leaves r3
-    // untouched at the end (the caller re-reads the view frame itself), so
-    // this returns void.
+// Draws the display-list part of a map, if it has one.
+void mpfsys::UnkClass_80471EC8::submitDraw(
+    UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
-    MpfsysResState* s = (MpfsysResState*)this;
-    MpfsysDescFCC* d = (MpfsysDescFCC*)desc;
-    if (d->field_0x10 != 0) {
-        MpfsysViewFrame* vf =
-            (MpfsysViewFrame*)s->field_0x2E08->findViewCamera(s->field_0x2E0C);
-        f32 scale = vf->field_0x1E0;
-        ((mpfsys::UnkClass_80471EC8*)desc)->pushLayerDraw(
-            vf->field_0x9C, slotChain, drawCfg, scale);
-        mpfsys::MPFDrawDisplayList* inst = mpfsys::MPFDrawDisplayList::getInstance();
-        inst->paintDrawNode((MPFDrawNode*)((u8*)desc + d->field_0x10), s->field_0x2E10, paintMode);
+    if (desc->field_0x10 != 0) {
+        CScnItemCamera* camera = mCamera->findViewCamera((CView*)mView);
+        f32 fovY = camera->mFovY;
+        pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
+        MPFDrawDisplayList::getInstance()->paintDrawNode(
+            (MPFDrawNode*)((u8*)desc + desc->field_0x10), mDirty, paintMode);
     }
-    s->field_0x2E10 = 0;
+    mDirty = 0;
 }
 
 // Map header / tail overlays used by the display-list builder.
@@ -215,104 +188,48 @@ void mpfsys::UnkClass_80471EC8::buildDisplayList(
         return;
     }
     MpfsysMapTail* tail = (MpfsysMapTail*)((u8*)src + cnt);
-    u8* blocks = (u8*)src + tail->blkOfs;
-
-    // The item count is re-read from the tail every iteration (the output
-    // buffer writes may alias it), so no local copy is kept.
+    const u8* blk = (u8*)src + tail->blkOfs;
+    u8* data = out->data;
     u32 size = tail->itemCount * 0xF00 + 0x20;
     out->field_10 = (u32)((u8*)out + size);
-    out->field_0C = (total - size) / 0xFF;
+    out->field_0C = (total - size) / 0x1980;
+    u32 ofs = 0;
 
-    u8* bufBase = (u8*)out + 0x20;
-    // Command header bytes; retail pins both in registers for the whole fn.
-    u8 cmd = 0x81;
-    u8 term = 0xFC;
-    u32 recOff = 0;
-    for (u32 item = 0; item < tail->itemCount; item++) {
-        const u8* blk = blocks;
-        u8* p = bufBase + recOff;
-        p[0] = cmd;
+    for (u32 item = 0; item < tail->itemCount; ofs += 0x300, item++, blk += 0x4C) {
+        u8* p = data + ofs;
+        p[0] = 0x81;
         p[1] = 0;
-        p[2] = term;
-        // Each 12-byte chunk carries monotonically increasing index bytes
-        // around the four fixed palette bytes read from the block header.
-        // One running offset drives the chunk writes and the tail fill.
-        // Palette bytes are cached in locals; MWCC sinks these loads into
-        // the first unrolled iteration and pins them in registers.
-        u8 c0 = blk[0xc];
-        u8 c1 = blk[0xd];
-        u8 c2 = blk[0xe];
-        u8 c3 = blk[0xf];
-        int b = 0;
-        int a = 0;
-        int off = 3;
-        for (int c = 0; c < 21; c++) {
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c0;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c1;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c2;
-            p[off++] = a++;
-            p[off++] = b;
-            b++;
-            p[off++] = c3;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c0;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c1;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c2;
-            p[off++] = a++;
-            p[off++] = b;
-            b++;
-            p[off++] = c3;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c0;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c1;
-            p[off++] = a++;
-            p[off++] = b;
-            p[off++] = c2;
-            p[off++] = a++;
-            p[off++] = b;
-            b++;
-            p[off++] = c3;
+        p[2] = 0xFC;
+        int index = 0;
+        int pos = 3;
+        u8 c0 = blk[12];
+        u8 c1 = blk[13];
+        u8 c2 = blk[14];
+        u8 c3 = blk[15];
+        for (int row = 0; row < 63; row++) {
+            // One quad: position/normal index, matrix row and the four palette bytes.
+            p[pos] = index++;
+            p[pos + 1] = row;
+            p[pos + 2] = c0;
+            p[pos + 3] = index++;
+            p[pos + 4] = row;
+            p[pos + 5] = c1;
+            p[pos + 6] = index++;
+            p[pos + 7] = row;
+            p[pos + 8] = c2;
+            p[pos + 9] = index++;
+            p[pos + 10] = row;
+            p[pos + 11] = c3;
+            pos += 12;
         }
-        // Zero-fill the record tail up to the 0x300 boundary; the same
-        // running offset drives this loop, matching retail's register flow.
-        for (; off < 0x300; off++) {
-            p[off] = 0;
+        // Clear the rest of the 0x300-byte list.
+        for (int i = pos; i < 0x300; i++) {
+            p[i] = 0;
         }
-        recOff += 0x300;
-        blocks += 0x4C;
     }
-    DCStoreRange(bufBase, tail->itemCount * 0x300);
+    DCStoreRange(data, tail->itemCount * 0x300);
 }
 
-// Self-referential offset table on UnkClass_80471EC8 used by
-// drawMapLayer: each field holds an offset to a u32 that itself holds an
-// offset from `this` (two-level pointer chase into the embedded state).
-struct MpfsysDlRefSrc {
-    u8 pad0[0xC];
-    u32 offC;
-    u8 pad1[0x1C - 0x10];
-    u32 off1C;
-    u8 pad2[0x24 - 0x20];
-    u32 off24;
-    u8 pad3[0x2C - 0x28];
-    u32 off2C;
-};
-
-// Scene object tail consumed by the env-light refresh in drawMapLayer.
 void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
     MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)this;
     f32 limit = 8.0f;
@@ -414,14 +331,14 @@ void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog)
 }
 
 void mpfsys::UnkClass_80471EC8::initLayerRecords() {
-    MpfsysLayerRec* rec = mLayers;
+    MpfsysLayerRec* rec = mLayers[0];
     for (int i = 0; i < 0x40; i++) {
         for (int j = 0; j < 3; j++) {
             rec->mPos[j].set(0.0f, j, 0.0f);
             rec->mVel[j] = ml::CVec3::zero;
         }
-        PSMTXIdentity(rec->mMtxA);
-        PSMTXIdentity(rec->mMtxB);
+        rec->mMtxA.setUnit();
+        rec->mMtxB.setUnit();
         rec->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
         if (rec->mDir.x || rec->mDir.y || rec->mDir.z) {
             rec->mDir.normalizeSub();
@@ -568,12 +485,12 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     nw4r::math::VEC3Sub(axis, rec->mPos[2], rec->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    PSMTXQuat(rec->mMtxA, quat);
+    rec->mMtxA.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, rec->mPos[1], rec->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    PSMTXQuat(rec->mMtxB, quat);
+    rec->mMtxB.setRotQuat(quat);
 
     rec->mPos[0].setZero();
     rec->mVel[0].setZero();
@@ -598,13 +515,13 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
 
     // Step all 64 layer records: the first half at unit rate, the second half
     // (base + 0x1680) at the scaled rate.
-    MpfsysLayerRec* rec = mLayers;
+    MpfsysLayerRec* rec = mLayers[0];
     for (int i = 0; i < 0x20; i++) {
         simulateLayer(
             rec, 1.0f);
         rec++;
     }
-    rec = &mLayers[32];
+    rec = mLayers[1];
     for (int i = 0x20; i < 0x40; i++) {
         simulateLayer(
             rec, 0.4f);
@@ -613,14 +530,8 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
 }
 #pragma pop
 
-// Half of the 64-record layer array: 32 records at the 0xB4 record stride
-// (32 * 0xB4 = 0x1680), the stride getLayerRecord indexes by.
-struct MpfsysLayerHalf {
-    MpfsysLayerRec mRec[32];
-};
-
-void* mpfsys::UnkClass_80471EC8::getLayerRecord(u8 layerIndex) {
-    return (u8*)((MpfsysLayerHalf*)this + layerIndex);
+MpfsysLayerRec* mpfsys::UnkClass_80471EC8::getLayerRecord(u8 layerIndex) {
+    return mLayers[layerIndex];
 }
 
 // [.sdata] 0x80663850-0x80663858. The word pair before it (0x80663848) is

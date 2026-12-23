@@ -1603,7 +1603,9 @@ int CheckViewAngle60(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c)
     dirC.normalizeSub();
 
     float dot = ml::CVec3::dot(dirB, dirC);
-    float prod = dirB.getLength() * dirC.getLength();
+    float lenB = dirB.getLength();
+    float lenC = dirC.getLength();
+    float prod = lenB * lenC;
     if (ml::math::abs(prod) < ml::epsilon) return 0;
 
     float t = dot / prod;

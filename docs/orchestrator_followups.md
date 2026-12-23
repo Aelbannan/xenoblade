@@ -7459,3 +7459,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   reader, without the IR optimizer, as it does for other functions that read an aligned member.
 - MemManager: `global_optimizer off` and an empty try/catch are gone. MEM1 starts at `mem1RegionMax`. drawScreenMarkerFan is built from four inline steps, since retail reads the screen size anew for each.
 - ml::CVec3 deriving from nw4r VEC3 was measured over 13 units: none improved, six lost functions. The simple form is refuted.
+
+## 2026-12-23: collision, map draw, LOD (w1 round 6) and light control data (w4)
+
+- nw4r FSqrt's warning is an expression, `(void)((exp) || (Warning(...), 0))`: retail still compares the unused 0 when the IR optimizer
+  is off. AsinRad/AcosRad test a bool in an `if`. Hence two macros; the name NW4R_DB_CHECK_WARN is ours.
+- code_8047BB54 is two retail files: the .sdata2 pool restarts at 0x8066A860 behind padding. The second one is code_8047C034.
+- Map draw: setMpfCamera (guessed name) fills the camera position, view direction, rotation and view matrices from one world matrix.
+- Behaviour fixed: billboard index lists start at word 1, the cross setup without the layer flag writes the corners untransformed,
+  buildDisplayList divides by 0x1980, ResolveContacts adds the running correction, mpfDrawLayerOpa draws the unflagged layers.
+- Open: drawBillIndexed and drawBillPaired (registers), setupBillDraw (retail reads the billboard count twice), mpfCullMarkLayers.
+- CScnEnvLgtCtrl: four symbol sizes included link padding that our sources used to declare. They are corrected in the maps. The report
+  still shows some of these data sections below 100 because of tail padding and one weak destructor; `data diff` agrees with retail.
+- code_80135FDC CheckViewAngle60 takes the two lengths in locals; with the FSqrt form above one product expression evaluates them in the
+  other order.

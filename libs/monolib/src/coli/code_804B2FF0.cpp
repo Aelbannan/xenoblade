@@ -308,15 +308,15 @@ void ColiUpdateMtxNode(CColiMtxNode* mtxNode, CScnItemModelNw4r* model, const u8
 
     // Copy the source matrix word-by-word into the node (retail keeps the
     // temp on the stack), then derive inverse world from the same source.
-    nw4r::math::MTX34 tmp;
-    PSMTXCopy(*src, tmp);
+    ml::CMat34 tmp;
+    PSMTXCopy(*src, tmp.mtx);
     mtxNode->mtxW = tmp;
-    PSMTXInverse(*src, mtxNode->invW);
+    PSMTXInverse(*src, mtxNode->invW.mtx);
 
     // Build a (radius, 0, 0) normal in world space and record its magnitude
     // as the node's scalar radius.
     nw4r::math::VEC3 n(other->radius, 0.0f, 0.0f);
-    nw4r::math::VEC3TransformNormal(&n, &mtxNode->mtxW, &n);
+    nw4r::math::VEC3TransformNormal(&n, mtxNode->mtxW, &n);
     mtxNode->radius = nw4r::math::VEC3Len(&n);
     mtxNode->flags |= 1;
     ColiExpandPoint(mtxNode);

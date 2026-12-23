@@ -131,6 +131,8 @@ struct CColiObject {
     // Recursive record-tree walks used by ResolveContacts / ProcessBoxTree.
     void TraverseRecordRadius(CColiRec16* rec);
     void TraverseRecordTree(CColiRec16* rec);
+    inline void VisitUnseenMembers(int count, const u16* ids);
+    inline void SweepUnseenTriangles(int count, const u16* ids);
     inline bool TestPointCone(const VEC3* p, f32 r);
     inline bool TestPointRadius(const VEC3* p, f32 r);
 

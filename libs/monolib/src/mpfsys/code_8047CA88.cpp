@@ -1,5 +1,5 @@
 #include "monolib/mpfsys/code_8047CA88.hpp"
-#include "monolib/mpfsys/code_8047BB54.hpp"
+#include "monolib/mpfsys/code_8047C034.hpp"
 #include <nw4r/math.h>
 #include <monolib/math/CVec3.hpp>
 
@@ -44,9 +44,8 @@ void UnkClass_8047CA88::mpfQueryRadiusNodes(UnkParam_8047CA88* node) {
                 mpfQueryRadiusNodes((UnkParam_8047CA88*)field_1C + idx[i]);
             }
         } else {
-            UnkClass_8047BB54::mpfCullMarkLayers(
-                UnkClass_8047BB54::getMpfStatus(),
-                (u8*)field_20 + node->index * 8, node->count);
+            UnkDrawObj::getInstance()->mpfCullMarkLayers(
+                field_20 + node->index, node->count);
         }
     }
 }
@@ -61,7 +60,7 @@ void UnkClass_8047CA88::mpfRunDescQuery(
     field_08 = *vec * scale;
     field_14 = 1.0f / ml::CVec3::dot(field_08, field_08);
 
-    field_20 = desc + *(u32*)(base + 4);
+    field_20 = (const UnkLayerRun*)(desc + *(u32*)(base + 4));
     field_24 = desc + *(u32*)(base + 8);
     field_18 = scale;
     field_1C = base + 0x20;

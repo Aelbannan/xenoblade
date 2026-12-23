@@ -3,6 +3,8 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 
+struct UnkLayerRun;
+
 // One 0x14-byte node of the map-part-file radius tree (laid out in the
 // draw description; children are reached through the u16 index list).
 struct UnkParam_8047CA88 {
@@ -31,6 +33,6 @@ public:
     /* 0x14 */ f32 field_14;      // scalar (inv length)
     /* 0x18 */ f32 field_18;      // scalar
     /* 0x1C */ void* field_1C;    // pointer (child data; written from void* target)
-    /* 0x20 */ void* field_20;    // pointer (written via (u8*) base arithmetic)
+    /* 0x20 */ const UnkLayerRun* field_20; // layer records
     /* 0x24 */ void* field_24;    // pointer (u16 index list base; written via (u8*) arithmetic)
 };

@@ -79,7 +79,7 @@ inline f32 FModf(f32 x, f32* pY) {
 
 inline f32 FSqrt(f32 x) {
 #line 627 "arithmetic.h"
-    NW4R_DB_ASSERT_WARN(x >= 0.0f, "FSqrt: Input is out of the domain.");
+    NW4R_DB_CHECK_WARN(x >= 0.0f, "FSqrt: Input is out of the domain.");
 
     return x <= 0.0f ? 0.0f : x * FrSqrt(x);
 }

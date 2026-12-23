@@ -264,9 +264,6 @@ LodD9B0Fn sLodBillboardPosFuncTable[4] = {
 
 // [.bss] 0x806583E0: inverse of the current matrix.
 ml::CMat34 LodFixedMatrixTable;
-ml::CVec3 sMpfProbeRefVec3; // (empty inline ctors -> empty TU static initializer)
-ml::CVec3 sColiProbeCoefVec;
-f32 sBillboardViewMatrix[3][4];
 
 // ===========================================================================
 // us-8046cbac  drawLodBillDual  (billboard record draw, dual normal + facing)

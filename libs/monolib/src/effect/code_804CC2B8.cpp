@@ -1529,23 +1529,10 @@ inline void EffectScene::EffFxUpdateLightColor(f32* out, Vec* p1) {
 // Rotation of a placement matrix: strip scale from a non-identity matrix by
 // normalizing each basis column, clamp the asin input of the decomposition into
 // [-1, 1] and read the XYZ euler angles.
-static inline void EffFxNormalizeColumns(ml::CMat34& m) {
-    for (s32 i = 0; i < 3; i++) {
-        nw4r::math::VEC3 col ALIGN(4)(m.m[0][i], m.m[1][i], m.m[2][i]);
-        f32 sq = nw4r::math::VEC3LenSq(&col);
-        if (sq) {
-            nw4r::math::VEC3Scale(&col, &col, 1.0f / nw4r::math::FSqrt(sq));
-            m.m[0][i] = col.x;
-            m.m[1][i] = col.y;
-            m.m[2][i] = col.z;
-        }
-    }
-}
-
 static inline void EffFxMtxToRot(const ml::CMat34* a, ml::CVec3& rot) {
     ml::CMat34 m = *a;
     if (!EffFxMtxIsIdentity(m.mtx)) {
-        EffFxNormalizeColumns(m);
+        m.normalizeAxes();
     }
     if (m.m[2][0] > 1.0f || m.m[2][0] < -1.0f) {
         m.m[2][0] = (1.0f - ml::epsilon) * (f32)(s32)m.m[2][0];

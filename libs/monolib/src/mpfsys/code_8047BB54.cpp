@@ -1,16 +1,9 @@
-// Auto-scaffolded catalog TU for monolib/src/mpfsys/code_8047BB54
-// Replace stubs with high-level C/C++ during decomp.
-
+// Owner of the map part files of one field map: loads them, keeps their draw buffer
+// and queues the draw callback.
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/mpfsys/code_8047C034.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/mpfsys/MPFDrawBillboard.hpp"
-#include "monolib/mpfsys/MPFDrawBillLayTex.hpp"
-#include "monolib/mpfsys/MPFDrawCross.hpp"
-#include "monolib/mpfsys/MPFDrawDisplayList.hpp"
-#include "monolib/mpfsys/MPFDrawMdlColor.hpp"
-#include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
-#include "monolib/mpfsys/code_8047CA88.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
 #include "monolib/scn/CScnMem.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -20,17 +13,9 @@
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
-#include <harness_catalog.h>
 #include "monolib/core/CView.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-
-// ---------------------------------------------------------------------------
-// Imports and TU-local views used by the map-layer owner.
-// ---------------------------------------------------------------------------
-
-// Scene object base (declared in monolib/scn/CScnMem.hpp).
-class CScn;
 
 // Opaque scene-data object held by the global singleton slot
 // (UnkClass_8047BB54::spInstance) and by field_0x14 of the class below. The singleton slot
@@ -41,192 +26,14 @@ struct UnkSceneDataObj {
     ~UnkSceneDataObj() {}
 };
 
-// Global singleton slot (retail .sbss 0x806658B8), now the class's real
-// static spInstance; no retail occupant was found for the second word.
-
-// Singleton draw-object table (retail .bss 0x806584E8, six pointers),
-// indexed by each layer entry's field_0x2; filled by the TU's __sinit.
-extern mpfsys::MPFDraw* sMpfDrawObjects[6];
-
-// Global scratch draw context returned by getMpfStatus (retail .bss
-// 0x80658500, 0x18 bytes). mpfDrawLayerOpa / mpfDrawLayerXlu fill it from the
-// map descriptor before issuing the per-layer draw calls.
-
-// One 0x34-byte entry in the layer array (obj->field_0x10). field_0x0 is the
-// sub-element count: the mark walk treats entry[0..field_0x0] of the same
-// array as this entry's sub-elements.
-struct UnkDrawEntry {
-    u16 field_0x0;        // +0x00 sub-element count (mark-loop bound)
-    u16 field_0x2;        // +0x02 index into the singleton draw table
-    f32 field_0x4;        // +0x04
-    f32 field_0x8;        // +0x08
-    f32 field_0xC;        // +0x0C
-    f32 field_0x10;       // +0x10
-    f32 field_0x14;       // +0x14
-    u32 field_0x18;       // +0x18 offset added to obj->field_0x0
-    u8 field_0x1C;        // +0x1C group id (bitmask table index)
-    u8 field_0x1D;        // +0x1D
-    u16 field_0x1E;       // +0x1E layer flag (bit 0)
-    u8 field_0x20[0x34 - 0x20];
-};
-
-struct UnkDrawObj {
-    u32 field_0x0;        // +0x00 map descriptor pointer
-    u32* field_0x4;       // +0x04 mark array ([0] = per-element stride)
-    u16 field_0x8;        // +0x08 element count (halfword)
-    u8 pad_0xA[2];
-    u8* field_0xC;        // +0x0C resolved relative pointer
-    UnkDrawEntry* field_0x10; // +0x10 per-layer entry array (0x34-byte stride)
-    u8* field_0x14;       // +0x14 resolved relative pointer
-};
-
-// Map descriptor (the object pointed to by field_0xC of UnkClass_8047BB54).
-// Several fields are relative offsets resolved against the descriptor base.
-struct UnkDesc8047BB54 {
-    u32 field_0x0;        // +0x00 magic / id
-    u32 field_0x4;        // +0x04
-    u32 field_0x8;        // +0x08 relative offset -> obj->field_0x10
-    u32 field_0xC;        // +0x0C element count
-    u32 field_0x10;       // +0x10 display-list sub-count
-    u32 field_0x14;       // +0x14
-    u32 field_0x18;       // +0x18
-    u32 field_0x1C;       // +0x1C relative offset -> obj->field_0x14
-    u32 field_0x20;       // +0x20
-    u32 field_0x24;       // +0x24 relative offset to a u32 slot
-    u32 field_0x28;       // +0x28 mark-loop gate count
-    u32 field_0x2C;       // +0x2C
-    u32 field_0x30;       // +0x30 flag (bit 0 = xlu layers)
-};
-
-// The u32 slot reached through desc->field_0x24 holds another relative offset
-// (-> obj->field_0xC) plus a float at +0x10 (used by mpfDrawLayerOpa).
-struct UnkDescSlot24 {
-    u32 field_0x0;        // +0x00 second-level relative offset
-    u8 pad_0x4[0x10 - 0x4];
-    f32 field_0x10;       // +0x10
-};
-
 // Buffer header written by allocMpfBuffer at field_0x14.
 struct UnkBuf8047BB54 {
     u32 field_0x0;        // +0x00 (a - headerSize)
 };
 
+// The singleton slot.
+UnkSceneDataObj* UnkClass_8047BB54::spInstance;
 
-
-class CView;
-
-
-
-// .sdata2 float for the layer-scale setup (func_8047230C).
-// Draw-description VEC3 buffers handed to mpfRunDescQuery (retail .bss).
-extern f32 sMpfProbeRefVec3[3];
-extern f32 sColiProbeCoefVec[3];
-
-
-// MWCC's operator-delete runtime symbol; C linkage keeps the unmangled name
-// (same pattern as CNBanner.cpp).
-
-void UnkClass_8047BB54::setMpfFloatParam(float value) {
-    mSub.field_0x2DF0 = value;
-}
-
-void UnkClass_8047BB54::forwardMpfCallA(int mode) {
-    mSub.setColorMode(mode);
-}
-
-void UnkClass_8047BB54::forwardMpfCallB(int index) {
-    mSub.clearFlag(index);
-}
-
-void UnkClass_8047BB54::forwardMpfCallC(int index) {
-    mSub.setFlag(index);
-}
-
-void UnkClass_8047BB54::resetMpfInstance(void) { clear(); }
-
-void UnkClass_8047BB54::flushMpfBuffer() {
-    mSub.markDirty();
-}
-
-// --- Target 2: us-8047ffcc ---------------------------------------------------
-// Global singleton cleanup: free the slot object and clear the pointer.
-void UnkClass_8047BB54::destroyMpfInstance() {
-    if (UnkClass_8047BB54::spInstance) {
-        delete UnkClass_8047BB54::spInstance;
-    }
-    UnkClass_8047BB54::spInstance = NULL;
-}
-
-// --- Target 3: us-8047ff78 ---------------------------------------------------
-// Global singleton re-init: free the old slot object, then allocate a fresh
-// 0xFA000-byte, 32-aligned block from the MEM1 region. The double null check
-// mirrors retail's delete-expansion shape (MWCC emits the freeing call under
-// two guards so the slot store stays inside the conditional).
-void UnkClass_8047BB54::createMpfInstance() {
-    if (spInstance) {
-        if (spInstance) {
-            operator delete(spInstance);
-            spInstance = NULL;
-        }
-    }
-    spInstance = (UnkSceneDataObj*)::operator new[](
-        0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
-}
-
-// --- Target 5: us-8047fd78 ---------------------------------------------------
-// Clear: reset the position, tear down the embedded ResFile
-// when its flag is set, free the scratch buffer unless the global scene is
-// present, then detach + destroy the G3D object held at +0x2E38.
-void UnkClass_8047BB54::clear() {
-    mPos = ml::CVec3::zero;
-    field_0xC = 0;
-    if (field_0x10 & 1) {
-        mResFile.Terminate();
-    }
-    field_0x10 = 0;
-    if (UnkClass_8047BB54::spInstance == NULL && field_0x14 != NULL) {
-        delete field_0x14;
-        field_0x14 = NULL;
-    }
-    field_0x14 = NULL;
-    if (field_0x2E38 != NULL) {
-        nw4r::g3d::ScnObj* scnObj = getScnGroupChild(mSub.mCamera, 8);
-        if (((nw4r::g3d::ScnGroup*)scnObj)->Size() != 0) {
-            ((nw4r::g3d::ScnGroup*)scnObj)->Remove(
-                (nw4r::g3d::ScnObj*)field_0x2E38);
-            field_0x2E38->Destroy();
-        }
-        field_0x2E38 = NULL;
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-// mpfCullMarkLayers helpers (retail keeps the Fv mangling but the function
-// actually receives view/count in r4/r5, so it is emitted with C linkage and
-// the exact mangled name - same pattern as the other Fv-with-hidden-params
-// functions in this TU).
-// ---------------------------------------------------------------------------
-
-// Layer-view descriptor: one 8-byte record per outer-loop iteration (retail
-// advances the pointer by 8 each iteration).
-struct UnkLayerView {
-    u16 field_0x0;   // +0x00 layer entry index into obj->field_0x10
-    u16 field_0x2;   // +0x02 element count (inner loop bound)
-    u32 field_0x4;   // +0x04 element base index (x 0xC into obj->field_0xC)
-};
-
-struct MpfCullMark {
-    u32 element;
-    f32 height;
-};
-
-
-// .sdata2 constants / bitmask-table pointer / warning strings used below.
-extern const f32 lbl_eu_8066A864;
-extern f32 sMpfCullHeightScale[2];  // defined in this TU (.sdata, dissolved monolibdata2)
-
-// --- Target 1: us-8047fb24 ---------------------------------------------------
 // Map-attach entry: tear down the previous state, ask the embedded
 // UnkClass_80471EC8 to (re)attach the descriptor + ResFile, and on success
 // allocate the draw buffer, create the ScnProc callback node and append it
@@ -254,120 +61,16 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
     return 0;
 }
 
-// --- Target 1: us-80480010 ---------------------------------------------------
-// Map-draw culling/marking pass. For each 8-byte layer-view record, resolve
-// the layer entry, cull its VEC3 elements against a cone test (paired-single
-// nw4r math), then walk the entry's sub-elements and append the surviving
-// (layer, element) pairs to the mark array. When a slot fills, the matching
-// draw-object virtual (slot 0 for the near branch, slot 1 otherwise) flushes
-// it. The object's first 0x14 bytes are the UnkDrawObj layout. Signature
-// matches the canonical declaration in monolib/mpfsys/code_8047CA88.hpp.
-void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
-                                          u32 count) {
-    UnkLayerView* view = (UnkLayerView*)viewPtr;
-    const mpfsys::UnkClass_80471EC8* subobj = sMpfsysDrawState;
-    f32 layerScale = subobj->mLayerScale;
-    f32 foldedScale = subobj->mFoldedLayerScale;
-    nw4r::math::VEC3 diff;
-    nw4r::math::VEC3 scratch;
-
-    for (int i = 0; i < (s32)count; i++) {
-        UnkDrawEntry* entry = &obj->field_0x10[view->field_0x0];
-        u8 group = entry->field_0x1C;
-        if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
-
-        const nw4r::math::VEC3* elems = (const nw4r::math::VEC3*)(
-            obj->field_0xC + view->field_0x4 * 0xC);
-        f32 radiusSq = entry->field_0xC * entry->field_0xC;
-        f32 farDist = entry->field_0x10;
-        f32 nearDist;
-        int n = entry->field_0x0;
-        int numElems = view->field_0x2;
-        if (layerScale > farDist) {
-            farDist = layerScale;
-            nearDist = foldedScale;
-        } else {
-            nearDist = entry->field_0x14;
-        }
-        f32 farDistSq = farDist * farDist;
-        f32 nearDistSq = nearDist * nearDist;
-        f32 invRange = 1.0 / (farDist - nearDist);
-
-        for (int j = 0; j < numElems; j++) {
-            nw4r::math::VEC3Sub(&diff, &elems[j],
-                                (const nw4r::math::VEC3*)sMpfProbeRefVec3);
-            f32 dist2 = nw4r::math::VEC3Dot(&diff, &diff);
-            if (dist2 > radiusSq) {
-                f32 dot = nw4r::math::VEC3Dot(
-                    &diff, (const nw4r::math::VEC3*)sColiProbeCoefVec);
-                if (dot < lbl_eu_8066A864) continue;
-                f32 t = dot * sBillboardProbeScaleA;
-                nw4r::math::VEC3Scale(
-                    &scratch, (const nw4r::math::VEC3*)sColiProbeCoefVec, t);
-                f32 delta = t * sBillboardProbeScaleB;
-                f32 radSq = (entry->field_0xC + delta) *
-                            (entry->field_0xC + delta);
-                nw4r::math::VEC3Sub(&scratch, &diff, &scratch);
-                if (nw4r::math::VEC3Dot(&scratch, &scratch) > radSq) {
-                    continue;
-                }
-            }
-
-            for (int k = 0; k <= n; k++) {
-                UnkDrawEntry* sub = &entry[k];
-                if (!(sub->field_0x8 > dist2)) continue;
-                if (dist2 < farDistSq) {
-                    if (!(dist2 > nearDistSq)) break;
-                    f32 distance = nw4r::math::FSqrt(dist2);
-                    u32* slot = &obj->field_0x4[obj->field_0x4[0] *
-                                                (obj->field_0x8 + k +
-                                                 view->field_0x0) + 1];
-                    MpfCullMark* mark = (MpfCullMark*)&slot[slot[0]];
-                    mark->element = view->field_0x4 + j;
-                    mark->height = invRange * (distance - nearDist);
-                    slot[0] += 2;
-                    if (slot[0] >= obj->field_0x4[0] - 2) {
-                        sMpfDrawObjects[sub->field_0x2]->drawPaired(
-                            (u8*)obj->field_0x0 + sub->field_0x18, slot);
-                        slot[0] = 1;
-                    }
-                } else {
-                    f32 d = sub->field_0x4 - 3.0;
-                    if (dist2 > d * d) {
-                        f32 distance = nw4r::math::FSqrt(dist2);
-                        u32* slot = &obj->field_0x4[obj->field_0x4[0] *
-                                                    (obj->field_0x8 + k +
-                                                     view->field_0x0) + 1];
-                        MpfCullMark* mark = (MpfCullMark*)&slot[slot[0]];
-                        mark->element = view->field_0x4 + j;
-                        mark->height = (sub->field_0x4 - distance) *
-                                       sMpfCullHeightScale[0];
-                        slot[0] += 2;
-                        if (slot[0] >= obj->field_0x4[0] - 2) {
-                            sMpfDrawObjects[sub->field_0x2]->drawPaired(
-                                (u8*)obj->field_0x0 + sub->field_0x18, slot);
-                            slot[0] = 1;
-                        }
-                    } else {
-                        u32* slot = &obj->field_0x4[obj->field_0x4[0] *
-                                                    (view->field_0x0 + k) + 1];
-                        slot[slot[0]] = view->field_0x4 + j;
-                        slot[0] += 1;
-                        if (slot[0] >= obj->field_0x4[0]) {
-                            sMpfDrawObjects[sub->field_0x2]->draw(
-                                (u8*)obj->field_0x0 + sub->field_0x18, slot);
-                            slot[0] = 1;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-        view++;
-    }
+// Gate on two flag bits; when both are set, forward into the embedded
+// subobject at +0x24 (tail call).
+// The view matrix is passed through untouched (update ignores it).
+void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
+    u32 flags = field_0x10;
+    if ((flags & 1) == 0) return;
+    if ((flags & 4) == 0) return;
+    mSub.update();
 }
 
-// --- Target 2: us-8047fc44 ---------------------------------------------------
 // Buffer (re)allocation for the map draw: reuse the global scene-data slot
 // when present, otherwise allocate a fresh sizeA+sizeB block and lay out the
 // header. A failed allocation falls back to the full destructor.
@@ -399,7 +102,58 @@ void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
     }
 }
 
-// --- Target 3: us-8047fe5c ---------------------------------------------------
+void UnkClass_8047BB54::setMpfFloatParam(float value) {
+    mSub.field_0x2DF0 = value;
+}
+
+void UnkClass_8047BB54::forwardMpfCallA(int mode) {
+    mSub.setColorMode(mode);
+}
+
+void UnkClass_8047BB54::forwardMpfCallB(int index) {
+    mSub.clearFlag(index);
+}
+
+void UnkClass_8047BB54::forwardMpfCallC(int index) {
+    mSub.setFlag(index);
+}
+
+void UnkClass_8047BB54::resetMpfInstance(void) { clear(); }
+
+void UnkClass_8047BB54::flushMpfBuffer() {
+    mSub.markDirty();
+}
+
+// Clear: reset the position, tear down the embedded ResFile
+// when its flag is set, free the scratch buffer unless the global scene is
+// present, then detach + destroy the G3D object held at +0x2E38.
+void UnkClass_8047BB54::clear() {
+    mPos = ml::CVec3::zero;
+    field_0xC = 0;
+    if (field_0x10 & 1) {
+        mResFile.Terminate();
+    }
+    field_0x10 = 0;
+    if (spInstance == NULL) {
+        if (field_0x14) {
+            if (field_0x14) {
+                operator delete(field_0x14);
+                field_0x14 = NULL;
+            }
+        }
+    }
+    field_0x14 = NULL;
+    if (field_0x2E38 != NULL) {
+        nw4r::g3d::ScnObj* scnObj = getScnGroupChild(mSub.mCamera, 8);
+        if (((nw4r::g3d::ScnGroup*)scnObj)->Size() != 0) {
+            ((nw4r::g3d::ScnGroup*)scnObj)->Remove(
+                (nw4r::g3d::ScnObj*)field_0x2E38);
+            field_0x2E38->Destroy();
+        }
+        field_0x2E38 = NULL;
+    }
+}
+
 // ScnProc draw callback: gate on the ResFile/active flag bits and the scene
 // gate byte, then forward into the per-layer draws (mpfDrawLayerOpa for opa,
 // mpfDrawLayerXlu for xlu).
@@ -420,132 +174,38 @@ void UnkClass_8047BB54::initMpfDrawBuffer(
             self->field_0xC,
             self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
         f32 f = cam->mFovY;
-        UnkDrawObj* obj = getMpfStatus();
-        UnkClass_8047BB54::mpfDrawLayerOpa(
-            obj, self->field_0xC, self->field_0x14,
+        UnkDrawObj::getInstance()->mpfDrawLayerOpa(
+            self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            cam->mTransform.mLocalMat.m, self->field_0x10 & 0x8, f);
+            cam->mTransform.mLocalMat, self->field_0x10 & 0x8, f);
     } else {
         f32 f = cam->mFovY;
-        UnkDrawObj* obj = getMpfStatus();
-        UnkClass_8047BB54::mpfDrawLayerXlu(
-            obj, self->field_0xC, self->field_0x14,
+        UnkDrawObj::getInstance()->mpfDrawLayerXlu(
+            self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            cam->mTransform.mLocalMat.m, self->field_0x10 & 0x8, f);
+            cam->mTransform.mLocalMat, self->field_0x10 & 0x8, f);
     }
 }
 
-extern UnkDrawObj sMpfDrawScratch;
-UnkDrawObj* UnkClass_8047BB54::getMpfStatus() { return &sMpfDrawScratch; }
-
-// --- Target 4: us-804808d4 ---------------------------------------------------
-// Layer dispatch for the xlu pass: resolve the descriptor pointers into the
-// scratch draw context, then walk the marked layers and invoke the draw
-// table's second virtual slot for each live entry.
-void UnkClass_8047BB54::mpfDrawLayerXlu(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf,
-    nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale) {
-    obj->field_0x0 = (u32)desc;
-    obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
-    obj->field_0xC = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x24);
-    obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
-    mpfsys::UnkClass_80471EC8::drawMapLayer(
-        desc, resFile, viewMtx, slotChain, drawCfg, swapMode, fovScale);
-    if (desc->field_0x28) {
-        for (int i = 0, count = desc->field_0xC; i < count; i++) {
-            u32* slot =
-                &obj->field_0x4[obj->field_0x4[0] * (i + count) + 1];
-            if (slot[0] > 1) {
-                UnkDrawEntry* e = &obj->field_0x10[i];
-                sMpfDrawObjects[e->field_0x2]->drawPaired(
-                    (u8*)obj->field_0x0 + e->field_0x18, slot);
-            }
+// Global singleton re-init: free the old slot object, then allocate a fresh
+// 0xFA000-byte, 32-aligned block from the MEM1 region. The double null check
+// mirrors retail's delete-expansion shape (MWCC emits the freeing call under
+// two guards so the slot store stays inside the conditional).
+void UnkClass_8047BB54::createMpfInstance() {
+    if (spInstance) {
+        if (spInstance) {
+            operator delete(spInstance);
+            spInstance = NULL;
         }
     }
-    u32 dlNode = desc->field_0x10;
-    if (dlNode) {
-        mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setColorDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + dlNode));
-    }
-    mpfsys::UnkClass_80471EC8::resetTevSwap();
+    spInstance = (UnkSceneDataObj*)::operator new[](
+        0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
 }
 
-// --- Target 5: us-80480558 ---------------------------------------------------
-// Layer dispatch for the opa pass: like mpfDrawLayerXlu but also marks the
-// per-element array, forwards the scale to the UnkClass_8047CA88 singleton,
-// and splits the layers by the entry flag bit.
-void UnkClass_8047BB54::mpfDrawLayerOpa(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf,
-    nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale) {
-    obj->field_0x0 = (u32)desc;
-    obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
-    UnkDescSlot24* slot = (UnkDescSlot24*)((u8*)desc + desc->field_0x24);
-    obj->field_0xC = (u8*)desc + slot->field_0x0;
-    obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
-    mpfsys::UnkClass_80471EC8::drawMapLayer(
-        desc, resFile, viewMtx, slotChain, drawCfg, swapMode, fovScale);
-    if (desc->field_0x28) {
-        obj->field_0x4 = (u32*)markBuf;
-        obj->field_0x8 = (u16)desc->field_0xC;
-        int count = (int)desc->field_0xC * 2;
-        for (int i = 0; i < count; i++) {
-            obj->field_0x4[obj->field_0x4[0] * i + 1] = 1;
-        }
+// Global singleton cleanup: free the slot object and clear the pointer.
+void UnkClass_8047BB54::destroyMpfInstance() {
+    if (UnkClass_8047BB54::spInstance) {
+        delete UnkClass_8047BB54::spInstance;
     }
-    UnkClass_8047CA88::getInstance()->mpfRunDescQuery(
-        (u8*)obj->field_0x0,
-        (ml::CVec3*)sMpfProbeRefVec3, (ml::CVec3*)sColiProbeCoefVec, slot->field_0x10);
-    if (desc->field_0x10) {
-        mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setPlainDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + desc->field_0x10));
-    }
-    if (desc->field_0x28 && (desc->field_0x30 & 1)) {
-        int count = (int)desc->field_0xC;
-        for (int i = 0; i < count; i++) {
-            u32* list = &obj->field_0x4[obj->field_0x4[0] * i + 1];
-            if (list[0] > 1) {
-                UnkDrawEntry* e = &obj->field_0x10[i];
-                if (e->field_0x1E & 1) {
-                    sMpfDrawObjects[e->field_0x2]->draw((u8*)obj->field_0x0 + e->field_0x18, list);
-                }
-            }
-        }
-    }
+    UnkClass_8047BB54::spInstance = NULL;
 }
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x806584E8-0x80658518 (0x30 = 48B): singleton draw-object table
-// (6 pointers) + scratch draw context (0x18).
-// name-guess: six singleton MPF draw objects indexed by each layer entry's
-// field_0x2.
-mpfsys::MPFDraw* sMpfDrawObjects[6] = {
-    mpfsys::MPFDrawBillboard::getInstance(),
-    mpfsys::MPFDrawCross::getInstance(),
-    mpfsys::MPFDrawDisplayList::getInstance(),
-    mpfsys::MPFDrawMdlNoColor::getInstance(),
-    mpfsys::MPFDrawMdlColor::getInstance(),
-    mpfsys::MPFDrawBillLayTex::getInstance(),
-};
-// name-guess: scratch draw context returned by getMpfStatus and filled from
-// the map descriptor before the per-layer draw calls.
-UnkDrawObj sMpfDrawScratch;
-
-// [.sdata] 0x806638A0-0x806638A8 (8B): 1/3.0f + zero pad (retail raw words).
-// name-guess: 1/3 scale applied to the culling height delta in mpfCullMarkLayers.
-extern "C" f32 sMpfCullHeightScale[2] = { 0.33333334f, 0.0f };
-
-// [.sbss] 0x806658B8-0x806658C0 (8B): singleton slot (4B used) + pad.
-UnkSceneDataObj* UnkClass_8047BB54::spInstance;
-u32 lbl_eu_806658B8pad;  // second word of the 8-byte retail slot; no identified owner
-
-// --- Target 1: us-8047fc24 ---------------------------------------------------
-// Gate on two flag bits; when both are set, forward into the embedded
-// subobject at +0x24 (tail call).
-// The view matrix is passed through untouched (update ignores it).
-void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
-    u32 flags = field_0x10;
-    if ((flags & 1) == 0) return;
-    if ((flags & 4) == 0) return;
-    mSub.update();
-}
-

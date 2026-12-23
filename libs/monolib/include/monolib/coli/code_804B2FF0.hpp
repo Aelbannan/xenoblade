@@ -5,6 +5,7 @@
 #include <nw4r/math/math_types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
 #include "monolib/coli/CColiProc.hpp" // CColiMtxOut
+#include <monolib/math/CMat34.hpp>
 #include <monolib/math/CVec3.hpp>
 
 class CColiManCall;
@@ -86,8 +87,8 @@ struct CColiXformShape : CColiHead {
 // Type 7: world matrix copied from the bone/root source, its inverse, and a
 // scalar radius at +0x64.
 struct CColiMtxNode : CColiHead {
-    nw4r::math::MTX34 mtxW;  //0x4
-    nw4r::math::MTX34 invW;  //0x34
+    ml::CMat34 mtxW;  //0x4
+    ml::CMat34 invW;  //0x34
     f32 radius;      //0x64
 };
 

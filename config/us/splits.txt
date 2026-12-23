@@ -6620,7 +6620,7 @@ monolib/src/lod/code_804645CC.cpp:
 	.sbss       start:0x806657D0 end:0x80665828
 
 monolib/src/lod/code_80468434.cpp:
-	.bss	start:0x806583E0 end:0x80658458
+	.bss	start:0x806583E0 end:0x80658410
 	.ctors	start:0x804FA148 end:0x804FA14C
 	.data	start:0x8056D980 end:0x8056D9C0
 	.text	start:0x8046C404 end:0x8046E500
@@ -6648,7 +6648,7 @@ monolib/src/mpfsys/UnkClass_80471EC8.cpp:
 	.sdata2     start:0x8066a728 end:0x8066a7a0
 
 monolib/src/mpfsys/code_804774D0.cpp:
-	.bss	start:0x80658458 end:0x80658488
+	.bss	start:0x80658410 end:0x80658488
 	.ctors	start:0x804FA14C end:0x804FA150
 	.sbss	start:0x80665838 end:0x80665888
 	.sdata      start:0x80663858 end:0x80663868
@@ -6685,12 +6685,15 @@ monolib/src/mpfsys/MPFDrawBillLayTex.cpp:
 	.text	start:0x8047DEFC end:0x8047FB24
 	.sdata2     start:0x8066a848 end:0x8066a858
 monolib/src/mpfsys/code_8047BB54.cpp:
+	.sbss	start:0x806658B8 end:0x806658C0
+	.text	start:0x8047FB24 end:0x80480004
+	.sdata2     start:0x8066a858 end:0x8066a860
+monolib/src/mpfsys/code_8047C034.cpp:
 	.bss	start:0x806584E8 end:0x80658518
 	.ctors	start:0x804FA150 end:0x804FA154
-	.sbss	start:0x806658B8 end:0x806658C0
 	.sdata	start:0x806638A0 end:0x806638A8
-	.text	start:0x8047FB24 end:0x80480A58
-	.sdata2     start:0x8066a858 end:0x8066a870
+	.text	start:0x80480004 end:0x80480A58
+	.sdata2     start:0x8066a860 end:0x8066a870
 monolib/src/mpfsys/code_8047CA88.cpp:
 	.bss	start:0x80658518 end:0x80658540
 	.sbss	start:0x806658C0 end:0x806658C8

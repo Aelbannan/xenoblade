@@ -4871,9 +4871,14 @@ monolib/src/mpfsys/MPFDrawBillLayTex.cpp:
 	.text       start:0x8047DEFC end:0x8047FB24
 
 monolib/src/mpfsys/code_8047BB54.cpp:
-	extab       start:0x8001E1DC end:0x8001E22C
-	extabindex  start:0x80036250 end:0x800362C8
-	.text       start:0x8047FB24 end:0x80480A58
+	extab       start:0x8001E1DC end:0x8001E20C
+	extabindex  start:0x80036250 end:0x80036298
+	.text       start:0x8047FB24 end:0x80480004
+
+monolib/src/mpfsys/code_8047C034.cpp:
+	extab       start:0x8001E20C end:0x8001E22C
+	extabindex  start:0x80036298 end:0x800362C8
+	.text       start:0x80480004 end:0x80480A58
 	.ctors      start:0x804FA150 end:0x804FA154
 
 monolib/src/mpfsys/code_8047CA88.cpp:

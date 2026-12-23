@@ -6706,6 +6706,7 @@ monolib/src/mpfsys/code_804774D0.cpp:
 	extabindex  start:0x80035D08 end:0x80035DF8
 	.text       start:0x80473500 end:0x80474F80
 	.ctors      start:0x804F5A88 end:0x804F5A8C
+	.bss        start:0x8065ACC8 end:0x8065AD40
 	.sdata      start:0x80666178 end:0x80666188
 	.sbss       start:0x80668110 end:0x80668160
 	.sdata2     start:0x8066CF60 end:0x8066CFA0
@@ -6750,13 +6751,19 @@ monolib/src/mpfsys/MPFDrawBillLayTex.cpp:
 	.sdata2     start:0x8066D008 end:0x8066D018
 
 monolib/src/mpfsys/code_8047BB54.cpp:
-	extab       start:0x8001E090 end:0x8001E0E0
-	extabindex  start:0x80035F54 end:0x80035FCC
-	.text       start:0x8047BB54 end:0x8047CA88
+	extab       start:0x8001E090 end:0x8001E0C0
+	extabindex  start:0x80035F54 end:0x80035F9C
+	.text       start:0x8047BB54 end:0x8047C034
+	.sbss       start:0x80668190 end:0x80668198
+	.sdata2     start:0x8066D018 end:0x8066D020
+
+monolib/src/mpfsys/code_8047C034.cpp:
+	extab       start:0x8001E0C0 end:0x8001E0E0
+	extabindex  start:0x80035F9C end:0x80035FCC
+	.text       start:0x8047C034 end:0x8047CA88
 	.ctors      start:0x804F5A8C end:0x804F5A90
 	.bss        start:0x8065ADA0 end:0x8065ADD0
-	.sbss       start:0x80668190 end:0x80668198
-	.sdata2     start:0x8066D018 end:0x8066D030
+	.sdata2     start:0x8066D020 end:0x8066D030
 
 monolib/src/mpfsys/code_8047CA88.cpp:
 	extab       start:0x8001E0E0 end:0x8001E0F0

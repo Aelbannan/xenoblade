@@ -27,52 +27,45 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // Ambient-color / key-color globals used by func_80474E24/E68/74DAC. The
 // effective compiled header (libs/monolib/include/...) does not declare
 // these, so they are declared here like the other lbl_* externs in this file.
+// Tables of the map descriptor; every offset is relative to the descriptor.
+struct MpfsysTevItem {
+    u16 id; // texture index
+    u16 field_0x2;
+};
+struct MpfsysTevEntry {
+    s32 count;
+    u32 ofs; // to `count` items
+};
+
 extern GXColor sMpfAmbientColor0;
 extern GXColor sMpfAmbientColor1;
 extern GXColor sMpfKeyColor;
-extern u32 MpfTevEntryTable;
+extern MpfsysTevEntry* MpfTevEntryTable;
 
 
-// Per-view render state shared by the layer draw path. MpfMapResFile holds
-// the active map ResFile handle table (indexed by texture slot),
-// sBillboardCornerTable the per-view display-list offset table (12-byte entries),
-// and sMpfProbeRefVec3 the scratch camera block used by pushLayerDraw.
 extern u32 sLastBillDrawData;
-extern u8 sMpfProbeRefVec3[];
-extern ml::CMat34 sMpfIdentityMatrix; // identity matrix (defined at the bottom of this TU)
 
-// sdata2 constants used by the five functions below.
-// Random-scale float constants (defined at the bottom of this TU).
+// Camera of the current draw, taken apart by setMpfCamera.
+ml::CVec3 sMpfProbeRefVec3;     // position
+ml::CVec3 sColiProbeCoefVec;    // unit view direction
+ml::CMat34 sMpfCameraRotMatrix; // world matrix without the translation (name-guess)
+ml::CMat34 sMpfViewMatrix;      // world to view (name-guess)
 
-// Retail-named imports. These resolve against retail symbols (Scn_HasCamItem is
-// defined in scn/CScn.cpp, func_80477F80 in MPFDrawDisplayList.cpp,
-// pushLayerDraw is still retail at 0x80474064); extern "C" keeps the call-site
-// relocs verbatim (MWCC would otherwise re-mangle the `__` names with the
-// parameter encoding).
-// Current-scene getter (scn TU) and its env-light controller push.
-// Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
-// on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
-
-
-
-
-
-
-// Scratch camera block layout used by pushLayerDraw/drawMapLayer (at
-// sMpfProbeRefVec3).
-struct MpfsysMtxWords {
-    union {
-        Mtx m;
-        u32 w[12];
-    };
-};
-struct MpfsysCamBlock {
-    ml::CVec3 trans;    // +0x00 translation extracted from the view matrix
-    ml::CVec3 axis;     // +0x0C billboard axis (transformed in place)
-    MpfsysMtxWords rot; // +0x18 rotation-only copy of the view matrix
-    MpfsysMtxWords inv; // +0x48 inverted view matrix
-};
-
+// name-guess
+static inline void setMpfCamera(const ml::CMat34& world) {
+    sMpfViewMatrix = world;
+    sMpfViewMatrix.invert(&sMpfViewMatrix);
+    sMpfCameraRotMatrix = world;
+    sMpfCameraRotMatrix.m[0][3] = 0.0f;
+    sMpfCameraRotMatrix.m[1][3] = 0.0f;
+    sMpfCameraRotMatrix.m[2][3] = 0.0f;
+    sMpfProbeRefVec3.x = world.m[0][3];
+    sMpfProbeRefVec3.y = world.m[1][3];
+    sMpfProbeRefVec3.z = world.m[2][3];
+    sColiProbeCoefVec.set(0.0f, 0.0f, -1.0f);
+    sMpfCameraRotMatrix.mul(sColiProbeCoefVec, sColiProbeCoefVec);
+    sColiProbeCoefVec.normalizeSub();
+}
 
 // Opaque white TEV K-color shared by drawMapLayer and loadTevKColor
 // ([.sdata2] 0x8066A7A0, this TU's first .sdata2 object).
@@ -149,31 +142,14 @@ void mpfsys::UnkClass_80471EC8::bindTexture(int texIndex, f32 texScale) {
 }
 // End bindTexture.
 
-// Display-list entry table shape: { count, offset } pairs indexed by the
-// caller; the offset is relative to the UnkClass_80471EC8 instance held in
-// sMpfDrawDataBase, and each item is a 4-byte record whose low s16 is a
-// texture index.
-struct MpfsysTevItem {
-    u16 id;
-    u16 field_0x2;
-};
-struct MpfsysTevEntry {
-    u32 count;
-    u32 ofs;
-};
-
 void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
     // Per-layer textured-draw setup: invalidate the cached texture index,
     // lazily install the fullscreen TEV/vertex-desc state for mode 6, then
     // feed every item of display-list entry `index` to setupMapTexture with
     // the given scale.
+    MpfsysTevItem* items = (MpfsysTevItem*)(sMpfDrawDataBase + MpfTevEntryTable[index].ofs);
     MpfBoundTextureIndex = -1;
-    // The cached-index store above may alias the entry table, so the count
-    // is re-read from the table rather than merged with the offset load.
-    MpfsysTevItem* items =
-        (MpfsysTevItem*)(sMpfDrawDataBase +
-                         ((MpfsysTevEntry*)&MpfTevEntryTable)[index].ofs);
-    u32 count = ((MpfsysTevEntry*)&MpfTevEntryTable)[index].count;
+    s32 count = MpfTevEntryTable[index].count;
     if (MpfTevSetupState != 1) {
         GXSetNumTevStages(1);
         MpfTevSetupState = 1;
@@ -182,7 +158,7 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
         GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xA, (GXTevColorArg)0x8, (GXTevColorArg)0xF);
         GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2, (GXBool)1, (GXTevRegID)0);
         GXSetTevAlphaIn((GXTevStageID)0, (GXTevAlphaArg)0x7, (GXTevAlphaArg)0x6, (GXTevAlphaArg)0x4, (GXTevAlphaArg)0x7);
-        GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
+        GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2, (GXBool)1, (GXTevRegID)0);
         GXClearVtxDesc();
         GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
         GXSetVtxDesc((GXAttr)0xB, (GXAttrType)0x1);
@@ -194,98 +170,33 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
             MpfTevZModeFlags &= ~0x10;
         }
     }
-    for (u32 i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         mpfsys::UnkClass_80471EC8::setupMapTexture(items[i].id, i, scale);
     }
 }
 
-// Camera setup + full GX state push for the map layer draw. The retail
-// symbol is Fv-annotated but actually receives (desc, texBase, srcMtx, slotChain,
-// drawCfg, swapMode, fovScale); literal mangled name kept (func_8047233C
-// precedent). Mirrors the prologue of pushLayerDraw, then configures the
-// fixed TEV/vertex/light pipeline and refreshes scene fog.
+// Camera setup and full GX state for one map layer pass: publishes the
+// descriptor's tables, configures the fixed TEV/vertex/light pipeline and
+// refreshes the scene fog.
 void mpfsys::UnkClass_80471EC8::drawMapLayer(
-    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* slotChain,
+    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, UnkSceneDataObj* slotChain,
     u8* drawCfg, u32 swapMode, f32 fovScale) {
-    MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
-    MpfsysMtxWords* src = (MpfsysMtxWords*)srcMtx;
-    // Sub-block pointers and leading source words are cached across the
-    // PSMTXInverse / PSMTXMultVec calls; keeping these live matches the
-    // retail callee-saved register allocation (r21-r25/r31).
-    ml::CVec3* trans = &cam->trans;
-    ml::CVec3* axis = &cam->axis;
-    MpfsysMtxWords* rot = &cam->rot;
-    // Leading source words cached across the PSMTXInverse call; retail keeps
-    // these four in callee-saved registers and replays them for the
-    // rotation-only copy below.
-    u32 w0 = src->w[0];
-    u32 w1 = src->w[1];
-    u32 w2 = src->w[2];
-    u32 w3 = src->w[3];
-
-    // Full copy of the source view matrix into cam->inv, inverted in place.
-    for (int i = 0; i < 12; i++) {
-        cam->inv.w[i] = src->w[i];
-    }
     MpfMapResFile = texBase;
-    PSMTXInverse(cam->inv.m, cam->inv.m);
-
-    // Rotation-only copy: the cached leading words are replayed, and the
-    // translation column is cleared with the shared zero constant.
-    rot->w[0] = w0;
-    rot->w[1] = w1;
-    rot->w[2] = w2;
-    rot->w[3] = w3;
-    for (int i = 4; i < 12; i++) {
-        rot->w[i] = src->w[i];
-    }
-    rot->m[0][3] = 0.0f;
-    rot->m[1][3] = 0.0f;
-    rot->m[2][3] = 0.0f;
-
-    // Translation column of the source matrix, then billboard axis (0,0,1)
-    // pushed through the rotation part.
-    const f32* pf = (const f32*)srcMtx;
-    trans->x = pf[3];
-    trans->y = pf[7];
-    trans->z = pf[11];
-    axis->x = 0.0f;
-    axis->y = 0.0f;
-    axis->z = (-1.0f);
-    PSMTXMultVec(cam->rot.m, (Vec*)axis, (Vec*)axis);
-
-    f32 lenSq = axis->z * axis->z +
-                (axis->x * axis->x + axis->y * axis->y);
-    if (lenSq == 0.0f) {
-        // Component-wise copy keeps the shared zero-vector loads inline
-        // (retail never calls the CVec3 assignment operator here).
-        const ml::CVec3& z = ml::CVec3::zero;
-        axis->x = z.x;
-        axis->y = z.y;
-        axis->z = z.z;
-    } else {
-        PSVECNormalize((Vec*)axis, (Vec*)axis);
-    }
+    setMpfCamera(camera);
 
     GXSetCurrentMtx(0);
-    GXLoadPosMtxImm(cam->inv.m, 0);
+    GXLoadPosMtxImm(sMpfViewMatrix.mtx, 0);
+
     sMpfDrawDataBase = (u8*)desc;
-
-    f32 lenSq2 = axis->x * axis->x + axis->y * axis->y +
-                 axis->z * axis->z;
-
-    // Refresh the display-list pointer table via the two-level offset chase.
-    u8* base = (u8*)desc;
-    sDispListPtrTableBase = base + *(u32*)(base + *(u32*)(base + 0x1C));
-    sBillboardCornerTable = (Vec*)(base + *(u32*)(base + *(u32*)(base + 0x24)));
-    sBillboardTexCoordTable = (u16*)(base + *(u32*)(base + *(u32*)(base + 0xC)));
-    MpfTevEntryTable = (u32)(base + *(u32*)(base + *(u32*)(base + 0x2C)));
-    sBillboardProbeScaleA = 1.0f / lenSq2;
-    // FOV: tan of the scaled half-angle; its scaled store lands right after
-    // the call, ahead of GXClearVtxDesc (retail schedule).
-    f32 halfFov = 0.5f * (fovScale * ml::deg2rad);
-    f32 t = (f32)tan(0.024543693f * (40.743664f * halfFov));
-    sBillboardProbeScaleB = 2.0f * t;
+    sDispListPtrTableBase = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
+    MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->field_0x24);
+    sBillboardCornerTable = (ml::CVec3*)((u8*)desc + tables->ofsCorners);
+    sBillboardTexCoordTable = (u16*)((u8*)desc + tables->ofsColors);
+    MpfTevEntryTable = (MpfsysTevEntry*)((u8*)desc + desc->field_0x2C);
+    sBillboardProbeScaleA = 1.0f / ml::CVec3::dot(sColiProbeCoefVec, sColiProbeCoefVec);
+    f32 halfFov = fovScale * ml::deg2rad;
+    halfFov = 0.5f * halfFov;
+    sBillboardProbeScaleB = 2.0f * nw4r::math::TanRad(halfFov);
 
     GXClearVtxDesc();
     GXSetVtxDesc((GXAttr)0x9, (GXAttrType)0x1);
@@ -315,26 +226,26 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     GXSetTevDirect(GX_TEVSTAGE0);
     GXSetTevDirect(GX_TEVSTAGE1);
     GXSetNumTevStages(1);
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_POS, 0x3c, GX_FALSE,
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x3c, GX_FALSE,
                       0x7d);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     GXSetTevColorIn(GX_TEVSTAGE0, (GXTevColorArg)0xF, (GXTevColorArg)0xA,
                     (GXTevColorArg)0x8, (GXTevColorArg)0xF);
     GXSetTevColorOp(GX_TEVSTAGE0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)2,
-                    GX_TRUE, GX_TEVREG0);
+                    GX_TRUE, GX_TEVPREV);
     GXSetTevAlphaIn(GX_TEVSTAGE0, (GXTevAlphaArg)0x7, (GXTevAlphaArg)0x6,
                     (GXTevAlphaArg)0x4, (GXTevAlphaArg)0x7);
     GXSetTevAlphaOp(GX_TEVSTAGE0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0,
-                    GX_TRUE, GX_TEVREG0);
+                    GX_TRUE, GX_TEVPREV);
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, (GXLightID)1,
-                  GX_DF_NONE, GX_AF_SPOT);
+                  GX_DF_NONE, GX_AF_NONE);
 
-    // Push light 1 with the shared key colour and refresh channel colours.
+    // Light 0 takes the shared key colour and refresh channel colours.
     GXColor keyColor = {0, 0, 0, 0xFF};
     GXLightObj lightObj;
     GXInitLightColor(&lightObj, keyColor);
-    GXLoadLightObjImm(&lightObj, GX_LIGHT1);
+    GXLoadLightObjImm(&lightObj, GX_LIGHT0);
 
     sMpfsysDrawState->getLayerColors(
         &sMpfAmbientColor0, &sMpfAmbientColor1);
@@ -349,7 +260,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     MpfGfxMode = 0;
     MpfTevZModeFlags = 0;
     sLastBillDrawData = 0;
-    MpfDrawWalkConfig = static_cast<u8*>(drawCfg);
+    MpfDrawWalkConfig = drawCfg;
     MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
     GXColor kColor = sMpfWhiteColor;
@@ -361,18 +272,17 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     GXSetTevKAlphaSel(GX_TEVSTAGE0, (GXTevKAlphaSel)0x1C);
     GXSetTevKAlphaSel(GX_TEVSTAGE1, (GXTevKAlphaSel)0x1D);
 
-    if (swapMode == 0) {
-        // Identity tables (mode 0 renders unswapped).
-        GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-    } else {
-        // R/R/R/A tables.
+    if (swapMode != 0) {
+        // Red in every channel.
         GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
+    } else {
+        GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+        GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+        GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+        GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     }
 
     // Refresh the scene env-light controller, then reload fog state 0x40.
@@ -382,141 +292,23 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
 }
 
 
-// Map-object overlay consumed by pushLayerDraw: +0x24 holds the offset to
-// the display-list header record.
-struct MpfsysDrawSrc {
-    u8 field_0x0[0x24];
-    u32 field_0x24; // offset from the object to the display-list header
-};
-// Display-list header record reached through field_0x24: base offset for the
-// view-slot table and an auxiliary offset for the palette/index table.
-struct MpfsysDlHead {
-    u32 field_0x0; // offset from the object to the display-list base
-    u8 field_0x4[0xC - 0x4];
-    u32 field_0xC; // offset from the object to the index table
-};
-// Plain matrix wrapper: whole-struct assignment compiles to inline word
-// copies (the union variant emitted an out-of-line operator= call).
-struct MpfsysMtxPair {
-    Mtx m;
-};
-// View overlay for the shared scratch camera block (same layout as
-// MpfsysCamBlock).
-struct MpfsysCamView {
-    ml::CVec3 trans; // +0x00 translation extracted from the view matrix
-    ml::CVec3 axis;  // +0x0C billboard axis (transformed in place)
-    MpfsysMtxPair rot; // +0x18 rotation-only copy of the view matrix
-    MpfsysMtxPair inv; // +0x48 inverted view matrix
-};
-
-// Layer-draw push, retail member of UnkClass_80471EC8: Fv-annotated but
-// actually receives (self, frame+0x9C, a5, a6, f1) from func_80471FCC.
-// Inverts a copy of the view-frame matrix, derives the billboard axis by
-// transforming the constant (0, 0, 1) vector through the rotation part,
-// then publishes the FOV scale factors and display-list pointers.
+// Publishes the camera and the descriptor's tables for the display-list pass.
 void mpfsys::UnkClass_80471EC8::pushLayerDraw(
-    void* viewMtx, void* slotChain, void* drawCfg,
-    f32 fovScale) {
-    MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
-    MpfsysMtxWords* src = (MpfsysMtxWords*)viewMtx;
-    MpfsysMtxWords* inv = &cam->inv;
-
-    // Cleared render-flags value published below; retail materializes it in
-    // a callee-saved register ahead of the matrix-word loads.
-    u32 flags = 0;
-
-    // Buffer the source matrix words: retail batches all twelve loads ahead
-    // of the render-global stores.
-    u32 w0 = src->w[0];
-    u32 w1 = src->w[1];
-    u32 w2 = src->w[2];
-    u32 w3 = src->w[3];
-    u32 w4 = src->w[4];
-    u32 w5 = src->w[5];
-    u32 w6 = src->w[6];
-    u32 w7 = src->w[7];
-    u32 w8 = src->w[8];
-    u32 w9 = src->w[9];
-    u32 w10 = src->w[10];
-    u32 w11 = src->w[11];
-
-    MpfTevZModeFlags = flags;
-    MpfDrawWalkConfig = static_cast<u8*>(drawCfg);
+    UnkDesc8047BB54* desc, const ml::CMat34& camera, UnkSceneDataObj* slotChain, u8* drawCfg, f32 fovScale) {
+    MpfTevZModeFlags = 0;
+    MpfDrawWalkConfig = drawCfg;
     MpfSlotChainHead = (MPFDrawSlot*)slotChain;
+    setMpfCamera(camera);
 
-    // Invert a copy of the source view matrix into cam->inv.
-    inv->w[0] = w0;
-    inv->w[1] = w1;
-    inv->w[2] = w2;
-    inv->w[3] = w3;
-    inv->w[4] = w4;
-    inv->w[5] = w5;
-    inv->w[6] = w6;
-    inv->w[7] = w7;
-    inv->w[8] = w8;
-    inv->w[9] = w9;
-    inv->w[10] = w10;
-    inv->w[11] = w11;
-    PSMTXInverse(inv->m, inv->m);
+    f32 lenSq = ml::CVec3::dot(sColiProbeCoefVec, sColiProbeCoefVec);
+    f32 halfFov = 0.5f * (fovScale * ml::deg2rad);
+    sBillboardProbeScaleA = 1.0f / lenSq;
+    sBillboardProbeScaleB = 2.0f * nw4r::math::TanRad(halfFov);
 
-    // Rotation-only copy (translation column zeroed).
-    cam->rot.w[0] = src->w[0];
-    cam->rot.w[1] = src->w[1];
-    cam->rot.w[2] = src->w[2];
-    cam->rot.w[3] = src->w[3];
-    cam->rot.w[4] = src->w[4];
-    cam->rot.w[5] = src->w[5];
-    cam->rot.w[6] = src->w[6];
-    cam->rot.w[7] = src->w[7];
-    cam->rot.w[8] = src->w[8];
-    cam->rot.w[9] = src->w[9];
-    cam->rot.w[10] = src->w[10];
-    cam->rot.w[11] = src->w[11];
-    cam->rot.m[0][3] = 0.0f;
-    cam->rot.m[1][3] = 0.0f;
-    cam->rot.m[2][3] = 0.0f;
-
-    // Translation column of the source matrix, then billboard axis (0,0,1)
-    // transformed in place through the rotation part.
-    cam->trans.x = src->m[0][3];
-    cam->trans.y = src->m[1][3];
-    cam->trans.z = src->m[2][3];
-    cam->axis.x = 0.0f;
-    cam->axis.y = 0.0f;
-    cam->axis.z = (-1.0f);
-    PSMTXMultVec(cam->rot.m, (Vec*)&cam->axis, (Vec*)&cam->axis);
-
-    f32 lenSq = cam->axis.z * cam->axis.z +
-                (cam->axis.x * cam->axis.x + cam->axis.y * cam->axis.y);
-    if (lenSq == 0.0f) {
-        // Component-wise copy keeps the shared zero-vector loads inline
-        // (retail never calls the CVec3 assignment operator here).
-        cam->axis.x = ml::CVec3::zero.x;
-        cam->axis.y = ml::CVec3::zero.y;
-        cam->axis.z = ml::CVec3::zero.z;
-    } else {
-        PSVECNormalize((Vec*)&cam->axis, (Vec*)&cam->axis);
-    }
-
-    // FOV: tan of the scaled half-angle, plus the inverse-square term.
-    f32 lenSq2 = cam->axis.x * cam->axis.x + cam->axis.y * cam->axis.y +
-                 cam->axis.z * cam->axis.z;
-    f32 tanArg = 0.024543693f *
-                 (40.743664f * (0.5f * (fovScale * ml::deg2rad)));
-    sBillboardProbeScaleA = 1.0f / lenSq2;
-    f32 t = (f32)tan(tanArg);
-
-    sMpfDrawDataBase = (u8*)this;
-    sBillboardProbeScaleB = 2.0f * t;
-
-    // Refresh the display-list pointer table via the two-level offset chase:
-    // field_0x24 points at a header whose entries are offsets from the object
-    // itself. Also publish the instance flag-array pointer.
-    u8* obj = (u8*)this;
-    MpfsysDlHead* head =
-        (MpfsysDlHead*)(obj + ((MpfsysDrawSrc*)obj)->field_0x24);
-    sBillboardCornerTable = (Vec*)(obj + head->field_0x0);
-    sBillboardTexCoordTable = (u16*)(obj + head->field_0xC);
+    sMpfDrawDataBase = (u8*)desc;
+    MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->field_0x24);
+    sBillboardCornerTable = (ml::CVec3*)((u8*)desc + tables->ofsCorners);
+    sBillboardTexCoordTable = (u16*)((u8*)desc + tables->ofsColors);
     sMpfDispListBitMaskTable = sMpfsysDrawState->mFlags;
 }
 
@@ -701,53 +493,41 @@ void mpfsys::UnkClass_80471EC8::disableAlphaBlend() {
 // and uploads it as position matrix 3. When layerIdx is non-zero, the layer's
 // animated matrices at +0x84 / +0x54 are concatenated with it and uploaded as
 // position matrices 6 and 9.
+// Place of a billboard in the wind cycle (name-guess).
+static inline u32 getCycleSlot(u32 slot) {
+    return slot & MpfBillboardIndexMask;
+}
+
 void mpfsys::UnkClass_80471EC8::loadLayerMatrix(int idx, s32 layerIdx,
                                                    f32 scale, u8 layerSel) {
-    ml::CVec3* ofs = (ml::CVec3*)&sBillboardCornerTable[idx];
-    Mtx m;
-    Mtx out;
-    f32 zero = 0.0f;
-    f32 diag;
-    if (scale == zero) {
-        diag = 1.0f;
+    const ml::CVec3& corner = sBillboardCornerTable[idx];
+    ml::CMat34 model;
+    if (scale) {
+        // The scale grows with the billboard's place in the wind cycle.
+        f32 step = MpfBillboardInvCount;
+        f32 phase = getCycleSlot(idx + layerIdx);
+        scale *= phase * step;
+        f32 size = 1.0f + scale;
+        model.setScale(size, size, size);
+        model.replaceTranslation(corner);
     } else {
-        // Scale factor grows with the masked index sum (converted through the
-        // shared unsigned int -> double helper constants).
-        u32 v = ((u32)idx + layerIdx) & MpfBillboardIndexMask;
-        diag = 1.0f + scale * ((f32)v * MpfBillboardInvCount);
+        model.setTranslation(corner.x, corner.y, corner.z);
     }
-    // Store order mirrors the retail schedule: off-diagonal zeros first,
-    // then the diagonal, then row 2.
-    m[0][1] = zero;
-    m[0][2] = zero;
-    m[0][3] = zero;
-    m[1][0] = zero;
-    m[1][2] = zero;
-    m[1][3] = zero;
-    m[0][0] = diag;
-    m[1][1] = diag;
-    m[2][0] = zero;
-    m[2][1] = zero;
-    m[2][2] = diag;
-    m[2][3] = zero;
-    m[0][3] = ofs->x;
-    m[1][3] = ofs->y;
-    m[2][3] = ofs->z;
 
-    PSMTXConcat(sMpfIdentityMatrix.m, m, out);
-    GXLoadPosMtxImm(out, 3);
+    ml::CMat34 out;
+    ml::CMat34::mul(out, model, sMpfViewMatrix);
+    GXLoadPosMtxImm(out.mtx, 3);
     if (layerIdx != 0) {
-        mpfsys::UnkClass_80471EC8* inst = sMpfsysDrawState;
-        u8* ent = (u8*)inst->getLayerRecord(layerSel);
-        ent += (((u32)idx + layerIdx) & MpfBillboardIndexMask) * 0xB4;
-        PSMTXConcat(m, *(Mtx*)(ent + 0x84), out);
-        PSMTXConcat(sMpfIdentityMatrix.m, out, out);
-        GXLoadPosMtxImm(out, 6);
-        PSMTXConcat(m, *(Mtx*)(ent + 0x54), out);
-        PSMTXConcat(sMpfIdentityMatrix.m, out, out);
-        GXLoadPosMtxImm(out, 9);
+        MpfsysLayerRec* rec = &sMpfsysDrawState->getLayerRecord(layerSel)[getCycleSlot(idx + layerIdx)];
+        ml::CMat34::mul(out, rec->mMtxB, model);
+        ml::CMat34::mul(out, out, sMpfViewMatrix);
+        GXLoadPosMtxImm(out.mtx, 6);
+        ml::CMat34::mul(out, rec->mMtxA, model);
+        ml::CMat34::mul(out, out, sMpfViewMatrix);
+        GXLoadPosMtxImm(out.mtx, 9);
     }
 }
+
 void mpfsys::UnkClass_80471EC8::loadTevKColor() {
     // Push the shared constant key color (RGBA latch) as TEV K-color 0.
     GXColor color = sMpfWhiteColor;
@@ -854,16 +634,13 @@ void mpfsys::UnkClass_80471EC8::enableZMode() {
 // [.sdata] 0x80663858-0x8066385C
 GXColor sMpfKeyColor = { 0xFF, 0xFF, 0xFF, 0xFF }; // name-guess: shared TEV key color whose alpha setKeyAlpha overwrites
 
-// [.bss]
-ml::CMat34 sMpfIdentityMatrix; // name-guess: (empty inline ctor -> empty TU static initializer) 0x30 matrix passed as the PSMTXConcat identity operand
-
 // [.sbss] 0x80665838-0x80665888
 mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
 u32 sMpfsysUnusedWord; // name-guess: retail reserves the word but nothing reads or writes it
 u8* sMpfDrawDataBase;
 u8* sDispListPtrTableBase;
 nw4r::g3d::ResFile* MpfMapResFile;
-Vec* sBillboardCornerTable;
+ml::CVec3* sBillboardCornerTable;
 u16* sBillboardTexCoordTable;
 s32 MpfTevSetupState;
 s16 MpfBoundTextureIndex;
@@ -871,7 +648,7 @@ s16 MpfGfxMode;
 s16 MpfFogIndex;
 u32 sLastBillDrawData;
 u32* sMpfDispListBitMaskTable;
-u32 MpfTevEntryTable;
+MpfsysTevEntry* MpfTevEntryTable;
 u32 MpfTevZModeFlags;
 MPFDrawSlot* MpfSlotChainHead;
 u8* MpfDrawWalkConfig;

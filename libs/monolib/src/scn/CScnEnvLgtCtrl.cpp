@@ -339,6 +339,29 @@ void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const ml::CVec3* src) {
     }
 }
 
+void CScnEnvLgtCtrl::scnLgtRebuildSlots(CLightEnv* env) {
+    if (this->mLgtCtl == 0)
+        return;
+    scnLgtRebuildSlotColors(env);
+}
+
+// scnLgtApplyAmbColor (us-804c7560): push the default light value to +0xEC (the
+// +0x30 pointer is only null-checked; the value itself is the .sdata2
+// constant 0.0f) and the 3-word color triple to +0xD0, then
+// refresh the four CLightEnv slot fields: each slot field is copied to +0xE4
+// and recomputed by scnLgtRecomputeSlotField. The loop walks a byte offset (off)
+// against the env base (p); both inductions stay independent so MWCC keeps
+// the five nonvolatile registers (savegpr/restgpr 27) like retail.
+void CScnEnvLgtCtrl::scnLgtApplyAmbColor(CLightEnv* env, const ml::CVec3* pos) {
+    if (this->mLgtCtl == 0) return;
+    this->field_0xEC = 0.0f;
+    this->mPos = *pos;
+    for (u32 i = 0; i < 4; i++) {
+        this->field_0xE4 = env->getSlotField(i);
+        env->setSlotField(scnLgtRecomputeSlotField(env->getSlotPtr(i), i, 0), i);
+    }
+}
+
 // scnLgtRebuildSlotColors (us-804c75fc): rebuild the four CLightEnv slot colors from
 // the resource sub-array A. Each layer (bit 1<<layer) accumulates the
 // entries whose id bit is clear and whose flags contain the layer bit;
@@ -380,29 +403,6 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlotColors(CLightEnv* env) {
             this->mAmb64 = sum;
         }
     }
-}
-
-// scnLgtApplyAmbColor (us-804c7560): push the default light value to +0xEC (the
-// +0x30 pointer is only null-checked; the value itself is the .sdata2
-// constant 0.0f) and the 3-word color triple to +0xD0, then
-// refresh the four CLightEnv slot fields: each slot field is copied to +0xE4
-// and recomputed by scnLgtRecomputeSlotField. The loop walks a byte offset (off)
-// against the env base (p); both inductions stay independent so MWCC keeps
-// the five nonvolatile registers (savegpr/restgpr 27) like retail.
-void CScnEnvLgtCtrl::scnLgtApplyAmbColor(CLightEnv* env, const ml::CVec3* pos) {
-    if (this->mLgtCtl == 0) return;
-    this->field_0xEC = 0.0f;
-    this->mPos = *pos;
-    for (u32 i = 0; i < 4; i++) {
-        this->field_0xE4 = env->getSlotField(i);
-        env->setSlotField(scnLgtRecomputeSlotField(env->getSlotPtr(i), i, 0), i);
-    }
-}
-
-void CScnEnvLgtCtrl::scnLgtRebuildSlots(CLightEnv* env) {
-    if (this->mLgtCtl == 0)
-        return;
-    scnLgtRebuildSlotColors(env);
 }
 
 // scnLgtApplyLightCmd (us-804c78d4): apply a light command with an implicit 1.0

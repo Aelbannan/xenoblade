@@ -423,8 +423,6 @@
   "main/monolib/src/lod/LODMemMan": 1,
   "main/monolib/src/lod/code_80468434": 4,
   "main/monolib/src/lod/code_80471450": 3,
-  "main/monolib/src/mpfsys/UnkClass_80471EC8": 1,
-  "main/monolib/src/mpfsys/code_8047BB54": 4,
   "main/monolib/src/scn/CMdlAnmEye": 3,
   "main/monolib/src/scn/CScnCameraMan": 3,
   "main/monolib/src/scn/CScnFilter": 1,

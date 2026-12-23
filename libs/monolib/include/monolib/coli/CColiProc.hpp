@@ -82,6 +82,9 @@ public:
     // with the hit object's +0x314 id once pos/normal/off are written.
     virtual void Update(u32 id); // slot 0 (empty default: retail ColiNoop)
 
+    // name-guess: the hit shape's name ("base" for the plain tests).
+    void SetName(u32 name) { field_0x8 = name; }
+
     u32 field_0x4;                 // +0x04 zeroed by the ctor
     u32 field_0x8;                 // +0x08
     ml::CVec3 pos;                 // +0x0C contact / mover position

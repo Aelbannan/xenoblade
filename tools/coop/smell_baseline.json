@@ -320,11 +320,12 @@
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {
-   "void_ptr": 5
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/code_8047C034.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNBanner.hpp": {
    "void_ptr": 1
@@ -862,10 +863,9 @@
   "libs/monolib/src/math/MathConstants.cpp": {},
   "libs/monolib/src/math/Random.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
-   "c_style_ptr_cast": 6,
+   "c_style_ptr_cast": 4,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
-   "reinterpret_cast": 2,
    "void_ptr": 6
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
@@ -874,7 +874,7 @@
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 17,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 3
+   "extern_cpp_decl": 2
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
    "c_style_ptr_cast": 8,
@@ -882,30 +882,33 @@
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 15,
-   "extern_cpp_decl": 6,
-   "ptr_arith": 1,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 12,
+   "extern_cpp_decl": 5,
    "ptr_pun_deref": 4,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
-   "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 17,
-   "extern_cpp_decl": 7,
-   "ptr_arith": 4,
-   "void_ptr": 3
+   "c_style_prim_ptr_cast": 14,
+   "c_style_ptr_cast": 6,
+   "deref_arith": 1,
+   "extern_cpp_decl": 5,
+   "void_ptr": 2
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
-   "c_style_prim_ptr_cast": 25,
-   "c_style_ptr_cast": 11,
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 5,
+   "ptr_to_int_cast": 1
+  },
+  "libs/monolib/src/mpfsys/code_8047C034.cpp": {
+   "c_style_prim_ptr_cast": 23,
+   "c_style_ptr_cast": 5,
    "deref_arith": 3,
-   "extern_cpp_decl": 6,
-   "ptr_to_int_cast": 3
+   "extern_cpp_decl": 2
   },
   "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 3,
    "ptr_arith": 3
   },
   "libs/monolib/src/nand/CNBanner.cpp": {
@@ -7108,6 +7111,22 @@
    "to": 4,
    "date": "2026-12-23",
    "reason": "the start address of a block is an integer while it is aligned"
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/code_804774D0.cpp",
+   "metric": "deref_arith",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "the map descriptor stores the offset of the word that locates the texcoord array, so one read goes through a descriptor-relative address"
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "field_20 is a typed run table now, formed from a file offset"
   }
  ]
 }

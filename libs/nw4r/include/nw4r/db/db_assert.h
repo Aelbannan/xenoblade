@@ -20,6 +20,7 @@ namespace nw4r
         #ifdef NDEBUG
         #define NW4R_DB_ASSERT(exp, ...) ((void)0)
         #define NW4R_DB_ASSERT_WARN(exp, ...) ((void)0)
+        #define NW4R_DB_CHECK_WARN(exp, ...) ((void)0)
         #else
         #define NW4R_DB_ASSERT(exp, ...) \
             if(!(exp))                \
@@ -28,6 +29,12 @@ namespace nw4r
         #define NW4R_DB_ASSERT_WARN(exp, ...) \
             if(!(exp))                \
             nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__)
+
+        // The same warning as an expression. FSqrt uses this form: without the IR
+        // optimizer retail still compares its unused 0 (CColiObject::ResolveContacts).
+        // AsinRad/AcosRad use the if form above (CMdlLook::aim).
+        #define NW4R_DB_CHECK_WARN(exp, ...) \
+            (void)((exp) || (nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__), 0))
         #endif
 
         // Release libraries (nw4r, SDK) are built with NDEBUG; game code is not.

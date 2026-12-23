@@ -419,9 +419,9 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
 
     out[mid] = seed;
     for (s32 half = 0; half < 2; half++) {
-        u16 best = limit[half];
-        s32 link = seed;
         u16 phase;
+        s32 link = seed;
+        u16 best = limit[half];
         s32 step;
         if (half == 0) {
             phase = 0x8000;
@@ -430,9 +430,9 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
             step = 1;
             phase = 0x4000;
         }
-        u16* dst = &out[mid + step];
         s32 count = len[half];
-        for (s32 i = 0; i < count; i++, dst += step) {
+        s32 pos = mid + step;
+        for (s32 i = 0; i < count; i++, pos += step) {
             const ScnRec10& rec = links[link];
             for (s32 axis = 0; axis < 2; axis++) {
                 const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
@@ -440,7 +440,7 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
                 u16 linkCount = edges[region.linkList];
                 const u16* p = &edges[region.linkList + 1];
                 for (s32 k = 0; k < linkCount; k++, p++) {
-                    u16 id = *p;
+                    const u16& id = *p;
                     if (id == link)
                         continue;
                     // the side of the neighbour facing this region
@@ -448,15 +448,15 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
                         continue;
                     if (!(bits[id >> 5] & (1 << (id & 31))))
                         continue;
-                    u16 d = dist[id];
-                    if (!(phase & d))
+                    u16 mark = dist[id];
+                    if (!(phase & mark))
                         continue;
-                    d &= 0x3FFF;
+                    u16 d = mark & 0x3FFF;
                     if (d < best) {
-                        *dst = id;
+                        out[pos] = id;
                         best = d;
                         axis = 10;
-                        link = *p;
+                        link = id;
                         break;
                     }
                 }
@@ -558,7 +558,9 @@ s32 UnkClass_8047E110::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
             CVec3(-1.0f, 0.0f, 0.0f),
             CVec3(1.0f, 0.0f, 0.0f),
         };
-        *out = sWalkDirs[sel];
+        CVec3& result = *out;
+        const CVec3& dir = sWalkDirs[sel];
+        result = dir;
         return 1;
     }
     return 0;
@@ -608,14 +610,13 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
                 u16 linkCount = edges[region.linkList];
                 const u16* p = &edges[region.linkList + 1];
                 for (s32 k = 0; k < linkCount; k++, p++) {
-                    u16 id = *p;
+                    const u16& id = *p;
                     const ScnRec10& link = links[id];
                     // the side of the neighbour facing this region
                     if (grp != link.grp[rec.coord[axis] != link.coord[0]])
                         continue;
-                    u32 bit = 1 << (id & 31);
-                    if (!(bits[id >> 5] & bit)) {
-                        bits[id >> 5] |= bit;
+                    if (!(bits[id >> 5] & (1 << (id & 31)))) {
+                        bits[id >> 5] |= 1 << (id & 31);
                         n++;
                         *dst++ = *p;
                         dist[*p] = dist[cur[j]] + 1;
@@ -866,7 +867,7 @@ s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limi
             if (d >= 10000) {
                 // backward front: meets nodes below 10000
                 for (s32 k = 0; k < edgeCount; k++, p++) {
-                    u16 id = *p;
+                    const u16& id = *p;
                     if (!(bits[id >> 5] & (1 << (id & 31)))) {
                         if (scanNeighbors(&nodes[id], cur[j], 1)) {
                             n++;
@@ -886,7 +887,7 @@ s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limi
             } else {
                 // forward front: meets nodes at or above 10000
                 for (s32 k = 0; k < edgeCount; k++, p++) {
-                    u16 id = *p;
+                    const u16& id = *p;
                     if (!(bits[id >> 5] & (1 << (id & 31)))) {
                         if (scanNeighbors(&nodes[id], cur[j], 0)) {
                             n++;

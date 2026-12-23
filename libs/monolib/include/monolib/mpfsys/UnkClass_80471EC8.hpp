@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CMat34.hpp"
 
 extern const s32 MpfBillboardCount;
 // Billboard slot index mask (MpfBillboardCount - 1) and per-slot depth step
@@ -13,7 +14,32 @@ extern const f32 MpfBillboardInvCount;
 struct MpfsysResFileHandle;
 struct MpfsysMapHead;
 struct MpfsysDlBuf;
-struct UnkDesc8047BB54;
+
+// Map descriptor. Most fields are offsets from the descriptor itself.
+struct UnkDesc8047BB54 {
+    u32 field_0x0;        // +0x00 magic / id
+    u32 field_0x4;        // +0x04
+    u32 field_0x8;        // +0x08 relative offset -> obj->field_0x10
+    u32 field_0xC;        // +0x0C element count
+    u32 field_0x10;       // +0x10 display-list sub-count
+    u32 field_0x14;       // +0x14
+    u32 field_0x18;       // +0x18
+    u32 field_0x1C;       // +0x1C relative offset of the word that locates the texcoord array
+    u32 field_0x20;       // +0x20
+    u32 field_0x24;       // +0x24 relative offset of MpfsysVtxTables
+    u32 field_0x28;       // +0x28 mark-loop gate count
+    u32 field_0x2C;       // +0x2C relative offset of the texture lists
+    u32 field_0x30;       // +0x30 flag (bit 0 = xlu layers)
+};
+
+// Table offsets found through UnkDesc8047BB54::field_0x24, also relative to the descriptor.
+struct MpfsysVtxTables {
+    u32 ofsCorners;       // +0x00 billboard corner offsets
+    u8 field_0x4[0x8];
+    u32 ofsColors;        // +0x0C RGB565 colours
+    f32 field_0x10;       // +0x10
+};
+
 struct UnkSceneDataObj;
 typedef struct _GXColor GXColor;
 class CScn;
@@ -24,14 +50,14 @@ struct MpfsysLayerRec {
     ml::CVec3 mPos[3];  // 0x00
     ml::CVec3 mVel[3];  // 0x24
     ml::CVec3 mDir;     // 0x48  random unit direction of the push
-    Mtx mMtxA;          // 0x54  orientation from point 0 to point 2
-    Mtx mMtxB;          // 0x84  orientation from point 0 to point 1
+    ml::CMat34 mMtxA;          // 0x54  orientation from point 0 to point 2
+    ml::CMat34 mMtxB;          // 0x84  orientation from point 0 to point 1
 };
 
-// Billboard corner offsets (12-byte Vec records) for the current map
+// Billboard corner offsets for the current map
 // resource; drawMapLayer / pushLayerDraw repoint it, loadLayerMatrix and the
 // billboard drawers index it.
-extern Vec* sBillboardCornerTable;
+extern ml::CVec3* sBillboardCornerTable;
 
 namespace mpfsys {
 
@@ -39,7 +65,7 @@ class UnkClass_80471EC8 {
 public:
     bool tryAttach(void* data, MpfsysResFileHandle* resHandle, void* scene, u32 view);
     void update();
-    void submitDraw(void* desc, void* slotChain, void* drawCfg, u32 paintMode);
+    void submitDraw(UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode);
     void buildDisplayList(MpfsysMapHead* src, MpfsysDlBuf* out, u32 total);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
@@ -50,10 +76,10 @@ public:
     void setColorMode(s32 mode);
     void simulateLayer(MpfsysLayerRec* rec, f32 dt);
     void updateLayers();
-    void* getLayerRecord(u8 layerIndex);
+    MpfsysLayerRec* getLayerRecord(u8 layerIndex);
     static void setupLayerDraw(s32 index, f32 scale);
-    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
-    void pushLayerDraw(void* viewMtx, void* slotChain, void* drawCfg, f32 fovScale);
+    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, UnkSceneDataObj* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
+    static void pushLayerDraw(UnkDesc8047BB54* desc, const ml::CMat34& camera, UnkSceneDataObj* slotChain, u8* drawCfg, f32 fovScale);
     static void setupGfxMode0();
     static void setupGfxMode1();
     static void setupGfxMode2();
@@ -74,8 +100,8 @@ public:
     static void disableZMode();
     static void enableZMode();
 
-    // 64 per-layer animation records (64 x 0xB4 = 0x2D00).
-    MpfsysLayerRec mLayers[64]; // +0x0000
+    // Two sets of 32 animation records (64 x 0xB4 = 0x2D00).
+    MpfsysLayerRec mLayers[2][32]; // +0x0000
 
     // 256-bit layer flag array (clearFlag / setFlag); pushLayerDraw publishes it as
     // sMpfDispListBitMaskTable.
@@ -120,6 +146,7 @@ extern u8* sMpfDrawDataBase;                       // draw-data arena base
 extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
 extern u16* sBillboardTexCoordTable;               // billboard texcoord table
+extern ml::CMat34 sMpfCameraRotMatrix;             // world matrix without the translation (code_804774D0)
 extern s32 MpfTevSetupState;
 extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;

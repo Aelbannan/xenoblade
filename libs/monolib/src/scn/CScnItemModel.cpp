@@ -223,7 +223,7 @@ void CScnItemModel::setFlag2OnTree(u32 param) {
 // Binds chr animation `index` to the last model of the 0x7C4 chain. Flag 0x200 records
 // that this gave a model its first animation.
 u32 CScnItemModel::bindChrAnim(CScnItemAnim* resFile,
-                             int index, u32 c, s32 f, u32 g, u32 h) {
+                             int index, u16 c, s32 f, bool g, u32 h) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
         return 0;
     }
@@ -241,7 +241,7 @@ u32 CScnItemModel::bindChrAnim(CScnItemAnim* resFile,
 
 // Crossfades the last model of the 0x7C4 chain to chr animation `index`.
 u32 CScnItemModel::bindChrAnimChain(CScnItemAnim* resFile,
-                             int index, u32 c, s32 f) {
+                             int index, u16 c, s32 f) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
     }

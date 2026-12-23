@@ -55,3 +55,81 @@ add_relocations:
   type: l
   target: zero__Q22ml5CVec3
   addend: 0 
+
+
+#nw4hbm lyt_textBox (the base register is clobbered by a call)
+- source: .text:0x80335ACC
+  type: l
+  target: lbl_80518AC8
+  addend: 0
+
+
+#OS: linker-generated arena and debugger stack symbols
+- source: .text:0x803550C8
+  type: ha
+  target: __ArenaLo
+  addend: 0
+
+- source: .text:0x803550CC
+  type: l
+  target: __ArenaLo
+  addend: 0
+
+- source: .text:0x80355118
+  type: ha
+  target: _db_stack_end
+  addend: 0
+
+- source: .text:0x8035511C
+  type: l
+  target: _db_stack_end
+  addend: 0
+
+- source: .text:0x80355170
+  type: ha
+  target: __ArenaLo
+  addend: 0
+
+- source: .text:0x80355174
+  type: l
+  target: __ArenaLo
+  addend: 0
+
+- source: .text:0x803551A4
+  type: ha
+  target: _db_stack_end
+  addend: 0
+
+- source: .text:0x803551A8
+  type: l
+  target: _db_stack_end
+  addend: 0
+
+
+#OSThread: linker-generated stack symbol
+- source: .text:0x8035E12C
+  type: ha
+  target: _stack_addr
+  addend: 0
+
+- source: .text:0x8035E134
+  type: l
+  target: _stack_addr
+  addend: 0
+
+
+#__start: linker-generated stack symbol
+- source: .init:0x800064F4
+  type: hi
+  target: _stack_addr
+  addend: 0
+
+- source: .init:0x800064F8
+  type: l
+  target: _stack_addr
+  addend: 0
+
+#OS: plain low-memory addresses (0x80000000, 0x80004000), not memcpy
+block_relocations:
+- source: .text:0x803550B8
+- source: .text:0x8035512C

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/util/CFlag.hpp"
 
 class CScnItemAnim;
 class IActParamEvent; // kyoshin/cf/IActParamEvent.hpp: receiver held at CActParamData+0x24
@@ -57,8 +58,8 @@ struct CActParamRec : ActParamT1Rec {
 
 // Parameter sub-object (0x80 bytes); CActParamData embeds two at +0x260 / +0x2E0.
 struct CActParamDataSub {
-    u32    mField00;           // 0x00
-    u32    mField04;           // 0x04
+    CFlag32 mField00;          // 0x00: action flags
+    CFlag32 mField04;          // 0x04: flags of the previous record
     u32    mField08;           // 0x08
     u32    mField0C;           // 0x0C
     u32    mField10;           // 0x10
@@ -175,6 +176,21 @@ public:
     // Flag-word bit tests on sub-object A (+0x260), called by CActParamAnim's
     // steerAnimHead / stepAnimFrame.
     int testAnimBit5();
+    // Takes a key and its stream out of the parallel arrays.
+    void removeKey(CScnItemAnim* key) {
+        for (int i = 0; i < mCount210; i++) {
+            if (mKeys1D0[i] == key) {
+                for (; i < mCount210 - 1; i++) {
+                    mKeys1D0[i] = mKeys1D0[i + 1];
+                    mNodes1F0[i] = mNodes1F0[i + 1];
+                }
+                mCount210--;
+                break;
+            }
+        }
+    }
+    // The animation the current record plays on.
+    CScnItemAnim* getAnim() const { return mSubA.mAnim34; }
     int testAnimBit13();
     int takeAnimBit18();
     int testAnimBit16();

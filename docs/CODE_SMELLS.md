@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN/fN-named locals | 23 |
 | goto | 338 |
 | member functions written as free `Owner_name(Owner*)` functions | 56 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 462 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 461 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 777 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 598 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 40 |
@@ -66,9 +66,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14497 | 3326540 |
-| **clean** | 6094 | 1419744 |
-| accepted but dirty | 1120 | 453372 |
+| accepted | 14506 | 3340588 |
+| **clean** | 6102 | 1432392 |
+| accepted but dirty | 1121 | 454772 |
 | accepted, body unlocated | 7283 | 1453424 |
 
 - Clean TUs (every target clean): **82** / 709
@@ -78,9 +78,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 444 |
-| c-ptr-cast | 220 |
+| c-ptr-cast | 221 |
 | c-prim-ptr | 176 |
-| reint-cast | 156 |
+| reint-cast | 155 |
 | extC-def | 101 |
 | ptr-to-int | 62 |
 | goto | 47 |
@@ -593,7 +593,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/KyoshinHeap.hpp | 0 | 0 | 0 | 0 | 30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/action/CActParamAnim.cpp | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/action/CActParamAnim.hpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/action/CActParamData.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 8 | 0 | 8 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/action/CActParamData.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 7 | 0 | 8 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CBattleManager.cpp | 0 | 0 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 60 | 0 | 0 | 0 | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -20458,7 +20458,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_to_int_cast": 1,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 8,
+  "reinterpret_cast": 7,
   "schedule_pragma": 0,
   "self_assign": 0
  },

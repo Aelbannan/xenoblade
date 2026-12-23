@@ -86,7 +86,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
 
     if (this->field4EC.test(0x40)) {
         this->field4EC.clear(0x40);
-    } else if (this->mData.mSubA.mField00 & 0x20) {
+    } else if (this->mData.mSubA.mField00.test(0x20)) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 start = this->mVec3A8 + ml::CVec3(0.0f, 2.0f, 0.0f);
         if (ScnRes_Notify5Ptr_E470(&start, &this->vec520, 0, 0, 0, -8.0f, 0.0f)) {
@@ -293,7 +293,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 this->field4EC.clear(0x800000);
             }
             if (ScnRes_EntryFlagThunk_E5A4(0x400, selIdx) && this->field0C.test(2) &&
-                (this->mData.mSubA.mField00 & 0x20) == 0) {
+                !this->mData.mSubA.mField00.test(0x20)) {
                 // Slippery ground: carry the speed over and drift down the slope.
                 ml::CVec3 normal;
                 ScnRes_CopyEntryMid(&normal, selIdx);
@@ -342,7 +342,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     } else {
         this->field0C.reset(0x200000);
     }
-    if (this->field530.test(0x400) && (this->mData.mSubA.mField00 & 0x20)) {
+    if (this->field530.test(0x400) && this->mData.mSubA.mField00.test(0x20)) {
         ml::CVec3 diff = this->mVec3A8 - this->mVec3B4;
         if (diff.lenSq() <= 64.0f) {
             if (isSegmentBlocked(this->mVec3A8, this->mVec3B4, 0, 0x4000)) {
@@ -640,7 +640,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                         pos.x = contact.x - 0.08f * nx;
                         pos.z = contact.z - 0.08f * nz;
                     }
-                    if (this->mData.mSubA.mField00 & 0x100) {
+                    if (this->mData.mSubA.mField00.test(0x100)) {
                         move *= 0.2f;
                         if (this->field4E8 != 0) {
                             ml::CVec3 resolved;
@@ -963,7 +963,7 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
 // (probeWallPair), raises the 0x100 flag, zeroes the move vec, resets the
 // move-vec accumulator, requests mode 2, then notifies the region.
 bool cf::CActParamAnimGame::dashStartGate(u32 type) {
-    if ((mData.mSubA.mField00 & 0x20) && probeWallPair()) {
+    if (mData.mSubA.mField00.test(0x20) && probeWallPair()) {
         field530.set(0x100);
         mAnimOffset = ml::CVec3::zero;
         setAnimPosVec(this, &ml::CVec3::zero);
@@ -1429,7 +1429,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         grounded = true;
         this->field4EC.clear(0x1000);
         setAnimPosVec(this, &ml::CVec3(0.0f, 0.0f, 0.0f));
-    } else if (this->mData.mSubA.mField00 & 0x20) {
+    } else if (this->mData.mSubA.mField00.test(0x20)) {
         // Airborne.
         f32 targetY = pos->y + step.y;
         f32 drop;
@@ -1645,9 +1645,5 @@ void cf::CActParamAnimGame::syncYawToLink() {
 }
 
 bool cf::CActParamAnimGame::pushYawToLink() {
-    int v0 = mData.mSubA.mField00;
-    bool f = false;
-    if (((v0 & 0x800000) != 0) || ((mData.mSubB.mField00 & 0x800000) != 0))
-        f = true;
-    return f;
+    return mData.mSubA.mField00.test(0x800000) || mData.mSubB.mField00.test(0x800000);
 }

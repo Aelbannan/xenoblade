@@ -202,8 +202,8 @@ public:
     bool refreshFadeDist2();
     void setValue7E8(u32 val);
     u32 attachModel(nw4r::g3d::ResFileData* data);
-    u32 bindChrAnim(CScnItemAnim* anim, int index, u32 c, s32 f, u32 g, u32 h);
-    u32 bindChrAnimChain(CScnItemAnim* anim, int index, u32 c, s32 f);
+    u32 bindChrAnim(CScnItemAnim* anim, int index, u16 c, s32 f, bool g, u32 h);
+    u32 bindChrAnimChain(CScnItemAnim* anim, int index, u16 c, s32 f);
     u32 coupleModel(nw4r::g3d::ResFileData* data);
     ml::CAttrTransform* getLeafActData();
     void setLeafAnimTag(CScnItemAnim* tag);

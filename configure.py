@@ -1459,7 +1459,7 @@ config.libs = [
         "wpad",
         [
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPAD.c", mw_version="Wii/1.0a"),
-            Object(NonMatching, "RVL_SDK/src/revolution/wpad/WPADHIDParser.c"),
+            Object(Matching, "RVL_SDK/src/revolution/wpad/WPADHIDParser.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADEncrypt.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADMem.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/debug_msg.c"),

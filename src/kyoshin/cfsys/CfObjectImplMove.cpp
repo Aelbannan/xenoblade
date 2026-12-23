@@ -1113,6 +1113,7 @@ void cf::CfObjectImplMove::matchIdSetRegion(CActParamAnim* src, u32 region) {
 // chainId==2 stats-entry presentation chain, executes the per-kind body, then
 // forwards the transition to the partner actor linked at mActionSrcHandle.
 void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u32 chainId, u32 extraParam) {
+    cf::CfObjectActor* other;
     if (src != mDriver->mTarget[0]) {
         return;
     }
@@ -1358,9 +1359,11 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     // the bound move objects through slot 0x110 and replay the transition on
     // the partner actor; otherwise clear the link.
     if (mActor->mActionSrcHandle != 0) {
-        cf::CfObjectActor* other = MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
+        other = MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
         if (other != nullptr && other->mTarget[0] != nullptr) {
-            other->CfObject_getCurrentTarget()->mField18 = mActor->CfObject_getCurrentTarget()->mField18;
+            u32 count = mActor->CfObject_getCurrentTarget()->mField18;
+            CActInput* input = other->CfObject_getCurrentTarget();
+            input->mField18 = count;
             other->CfObjectMove_setTargetC4Arg(mActor->CfObjectActor_getActionSrcId());
             other->mTarget[0]->setAnimCount(mActor->getMoveState());
             other->setAnimModeArgs(kind, 0, -1, 1);
@@ -1844,7 +1847,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         return;
     }
 
-    s32 attr = mDriver->mTarget[0]->field4AC;
+    s32 attr = mDriver->mTarget[0]->getGroundAttr();
     int effId = 0x2b;
     if (attr == 4) {
         effId = 0x29;

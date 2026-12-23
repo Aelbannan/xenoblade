@@ -181,6 +181,12 @@ namespace ml {
         }
 
         static void slerp(CQuat& outQuat, const CQuat& a, const CQuat& b, float t);
+        //Unofficial name. This rotation moved towards another one (t = 1 reaches it).
+        CQuat slerpTo(const CQuat& to, float t) const {
+            CQuat out;
+            slerp(out, *this, to, t);
+            return out;
+        }
         void setRotZXY(const CVec3* angle);
         void getRotZXY(CVec3* result) const;
 

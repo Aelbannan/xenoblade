@@ -2053,7 +2053,7 @@
    "c_style_prim_ptr_cast": 8,
    "goto_count": 10,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 8
+   "reinterpret_cast": 7
   },
   "src/kyoshin/action/CActParamData.hpp": {},
   "src/kyoshin/cf/CActParamAnimGame.cpp": {

@@ -8,9 +8,6 @@
 
 #include <string.h>
 
-// Last trace string; definition at file end keeps it last in .data.
-extern char l2c_nobuf_create_conn_str[0x27];
-
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
@@ -53,12 +50,6 @@ enum {
 
 /* Max ACL payload the echo responder will reflect. */
 #define L2CAP_ECHO_MAX_DATA_SIZE    0x294
-
-/* TRUE/FALSE trace strings - retail .sdata locals (lbl_80665948 / lbl_80665950).
-   Non-const fixed-size arrays so MWCC keeps them in .sdata (sda21-accessed),
-   matching the retail layout: TRUE at +0x0, FALSE at +0x8, 8 bytes each. */
-static char lbl_80665948[8] = "TRUE";
-static char lbl_80665950[6] = "FALSE";
 
 /*******************************************************************************
  * Internal types (normally in l2c_int.h). Field offsets match the retail
@@ -1152,7 +1143,7 @@ BOOLEAN l2cu_create_conn (tL2C_LCB *p_lcb)
 
         is_sco_active = btm_is_sco_active_by_bdaddr (p_lcb2->remote_bd_addr);
         L2CAP_TRACE_API1 ("l2cu_create_conn - btm_is_sco_active_by_bdaddr() is_sco_active = %s",
-                          (is_sco_active == TRUE) ? lbl_80665948 : lbl_80665950);
+                          (is_sco_active == TRUE) ? "TRUE" : "FALSE");
         if (is_sco_active == TRUE)
             continue;
 
@@ -1199,7 +1190,7 @@ BOOLEAN l2cu_create_conn_after_switch (tL2C_LCB *p_lcb)
     if (!btsnd_hcic_create_conn (p_lcb->remote_bd_addr, 0x18, page_scan_rep_mode,
                                  page_scan_mode, clock_offset, allow_switch))
     {
-        L2CAP_TRACE_ERROR0 (l2c_nobuf_create_conn_str);
+        L2CAP_TRACE_ERROR0 ("L2CAP - no buffer for l2cu_create_conn");
         l2cu_release_lcb (p_lcb);
         return (FALSE);
     }
@@ -1257,6 +1248,3 @@ BOOLEAN l2cu_lcb_disconnecting (void)
 
     return (status);
 }
-
-// Retail .data ends at 0xE7: raw MATCH sized array (no pad byte).
-char l2c_nobuf_create_conn_str[0x27] = "L2CAP - no buffer for l2cu_create_conn";

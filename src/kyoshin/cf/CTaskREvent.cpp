@@ -210,8 +210,7 @@ void evtFillCharEntry(u32 index) {
     // Rows and columns are numbered from 1 in the table; column 5 is the word.
     for (u32 row = 1; row < 8; row++) {
         for (int col = 0; col <= 4; col++) {
-            u8 value = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
-            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = value;
+            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
         }
         u32 word = cf::CfGameManager::getBdatEntryColumn(row, 5);
         CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
@@ -219,10 +218,8 @@ void evtFillCharEntry(u32 index) {
     u16 hi = 0xC;
     u16 lo = 0;
     cf::CfGameManager::getClockTime(&hi, &lo);
-    u16 time = (hi << 8) | lo;
-    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = time;
-    u8 flag = getReloadParam0();
-    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = flag;
+    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = (hi << 8) | lo;
+    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = getReloadParam0();
 }
 
 // Walks the 32-entry event-id table; for each entry strictly above `lower`
@@ -620,8 +617,9 @@ inline void cf::CTaskREvent::startClock() {
 // Once the clock reaches the current key, heads for the next one or stops after the last.
 inline void cf::CTaskREvent::updateClockSpeed() {
     const s32* keys = sEvtShuffleClockKeys[gEventShuffleOrder[field_0x1D8]];
-    if ((s32)field_0x1E4 >= keys[field_0x1EC * 2]) {
-        if (keys[(field_0x1EC + 1) * 2 + 1] > 0) {
+    s16 key = field_0x1EC;
+    if ((s32)field_0x1E4 >= keys[key * 2]) {
+        if (keys[(key + 1) * 2 + 1] > 0) {
             field_0x1EC++;
             field_0x1E8 = ((f32)keys[field_0x1EC * 2] - field_0x1E4) / (f32)keys[field_0x1EC * 2 + 1];
         } else {

@@ -17,7 +17,7 @@
 // name-guess: runtime-populated dispatch tables written by
 // CActParamData::initParamStatics.  Declaration order is the retail order:
 // sActParamTbl19 (0x805705F0, 0x198) then sActParamTbl1 (0x80570788, 0xA8);
-// their 101/21 entries are the function relocations in the retail initializer.
+// their 101/42 entries are the function relocations in the retail initializer.
 ActParamTbl19Fn sActParamTbl19[0x66];
 ActParamTbl1Fn sActParamTbl1[0x2A];
 
@@ -28,10 +28,6 @@ ActParamTbl1Fn sActParamTbl1[0x2A];
 // Constructor
 // ============================================================
 CActParamData::CActParamData() {
-    this->mSubA.mField00 = 0;
-    this->mSubA.mField04 = 0;
-    this->mSubB.mField00 = 0;
-    this->mSubB.mField04 = 0;
     this->_pad215 = 0;
     initActParamData(0, 0, 0, 0);
 }
@@ -329,7 +325,7 @@ CActParamHitEffect* CActParamData::getLiveParamPtr() {
 void CActParamData::flushParamPair(u32 sel) {
     CActParamData* paramData = this;
     // Word view of the selected 0x80-byte reset block (A at 0x260, B at 0x2E0).
-    u32* blk = sel != 0 ? &paramData->mSubB.mField00 : &paramData->mSubA.mField00;
+    u32* blk = sel != 0 ? (&paramData->mSubB.mField00.mFlags) : (&paramData->mSubA.mField00.mFlags);
     if ((blk[0] & 0x80000) != 0) {
         return;
     }
@@ -493,8 +489,8 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     unlinkParamRecs(anim, node);
 
     // Sub-object A defaults
-    this->mSubA.mField00 = 0;
-    this->mSubA.mField04 = 0;
+    this->mSubA.mField00.clear();
+    this->mSubA.mField04.clear();
     this->mSubA.mField08 = 0;
     this->mSubA.mField0C = 0;
     this->mSubA.mField10 = 0;
@@ -527,8 +523,8 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubA.mPtr78 = 0;
     this->mSubA.mShort7C = -1;
     // Sub-object B defaults
-    this->mSubB.mField00 = 0;
-    this->mSubB.mField04 = 0;
+    this->mSubB.mField00.clear();
+    this->mSubB.mField04.clear();
     this->mSubB.mField08 = 0;
     this->mSubB.mField0C = 0;
     this->mSubB.mField10 = 0;
@@ -596,7 +592,7 @@ u32 CActParamData::evalParamBySlot(int* out, u32 paramIdx, u8 initFlag, u32 gate
         mByte216 = initFlag;
     }
     // Sticky enable byte OR bit15 of sub-object A's mode word.
-    u32 modeWord = mSubA.mField00;
+    u32 modeWord = mSubA.mField00.mFlags;
     mByte216 = (mByte216 | ((modeWord >> 15) & 1)) != 0;
 
     if (mRecs08 == NULL || paramIdx == 0 || paramIdx >= 0x68) {
@@ -676,7 +672,7 @@ int CActParamData::evalParamChain(int* out, CActParamRec* rec, u8 initFlag, u32 
         mByte216 = initFlag;
     }
     // Sticky enable byte OR bit15 of sub-object A's mode word.
-    mByte216 = (mByte216 | ((mSubA.mField00 >> 15) & 1)) != 0;
+    mByte216 = (mByte216 | mSubA.mField00.bit(15)) != 0;
 
     if (rec == NULL || mRecs08 == NULL) {
         *out = -1;
@@ -733,7 +729,7 @@ int CActParamData::initParamBlock(CActParamDataSub* dst, CActParamRec* src) {
         dst->mField0C = src->mId08;
     }
     if (dst->mRec14 != NULL) {
-        dst->mField04 = dst->mRec14->mFlags0C;
+        dst->mField04.mFlags = dst->mRec14->mFlags0C;
     }
     u32 flags = src->mFlags0C;
     dst->mPrevRec18 = dst->mRec14;
@@ -742,7 +738,7 @@ int CActParamData::initParamBlock(CActParamDataSub* dst, CActParamRec* src) {
     dst->mFloat24 = 8.0f;
     dst->mField20 = 0;
     dst->mField4C = 9999;
-    dst->mField00 = flags;
+    dst->mField00.mFlags = flags;
     dst->mFloat2C = dst->mFloat28;
     dst->mByte31 = dst->mByte30;
     dst->mByte30 = 0;
@@ -792,7 +788,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
         this->mSubA.mField60 = this->mSubA.mField60 + 1;
     }
     u8 fireA;
-    if (this->mSubA.mField00 & 0x4000) {
+    if (this->mSubA.mField00.test(0x4000)) {
         fireA = (this->mSubA.mFloat54 < this->mSubA.mFloat50 && this->mSubA.mFloat68 > 1.0f)
                     ? 1
                     : 0;
@@ -823,7 +819,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
         this->mSubB.mField60 = this->mSubB.mField60 + 1;
     }
     u8 fireB;
-    if (this->mSubB.mField00 & 0x4000) {
+    if (this->mSubB.mField00.test(0x4000)) {
         fireB = (this->mSubB.mFloat54 < this->mSubB.mFloat50 &&
                  this->mSubB.mFloat68 > 1.0f)
                     ? 1
@@ -840,7 +836,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
     } else {
         this->mSubB.mField58 = 0;
     }
-    if (this->mSubA.mField00 & 0x1000000) {
+    if (this->mSubA.mField00.test(0x1000000)) {
         CActParamAnim::setAnimGate();
     }
 }
@@ -939,6 +935,20 @@ static inline bool actParamShouldFire(CActParamData* host, CActParamDataSub* val
     }
     return actParamInWindow(host, vals, t) || actParamFirstHit(host, vals, t);
 }
+// Sends a request event that is due. `leaving`: the record is being replaced, so
+// a request still ahead, or without a frame, goes out too.
+static inline void fireRequest(CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src, int leaving) {
+    float t = src->mShort08;
+    if (0.0f == t) {
+        t = host->mOwner->getAttachedAnimRate();
+    }
+    if (actParamShouldFire(host, vals, t) ||
+        ((src->mShort08 == 0 || vals->mFloat70 < src->mShort08) && leaving != 0)) {
+        if (host->mEvent != NULL) {
+            host->mEvent->dispatchRequest(host->mOwner, reinterpret_cast<CfMoveReqParam*>(src));
+        }
+    }
+}
 // `leaving`: the record is being replaced, so an event still ahead fires too.
 static inline bool actParamShouldFireEnd(CActParamData* host, CActParamDataSub* vals, float t, int leaving) {
     if (leaving == 0 && vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
@@ -971,17 +981,8 @@ body9:
         }
     }
     goto next;
-bodyF: {
-        float t = rec->mShort08;
-        if (0.0f == t) {
-            t = mOwner->getAttachedAnimRate();
-        }
-        if (actParamShouldFire(this, member, t) || rec->mShort08 == 0 || member->mFloat70 < rec->mShort08) {
-            if (mEvent != NULL) {
-                mEvent->dispatchRequest(mOwner, reinterpret_cast<CfMoveReqParam*>(rec));
-            }
-        }
-    }
+bodyF:
+    fireRequest(this, member, rec, 1);
     goto next;
 body14:
     evalParamTiming(member, rec, 1);
@@ -1181,17 +1182,7 @@ int CActParamData::lookupParamByKey(CScnItemAnim* key) {
                 }
                 cur->mPrev08 = NULL;
                 cur->mNext0C = NULL;
-                // Compact the key/node arrays over the removed slot.
-                for (int i = 0; i < mCount210; i++) {
-                    if (mKeys1D0[i] == key) {
-                        for (; i < mCount210 - 1; i++) {
-                            mKeys1D0[i] = mKeys1D0[i + 1];
-                            mNodes1F0[i] = mNodes1F0[i + 1];
-                        }
-                        mCount210--;
-                        break;
-                    }
-                }
+                removeKey(key);
                 break;
             }
             cur = cur->mNext0C;
@@ -1255,8 +1246,8 @@ float CActParamData::getParamFloat0C() {
 void CActParamData::resetParamSubB() {
     u32 tag = mSubB.mField0C;
     if (mSubB.mField08 == 2) tag = mSubB.mField08;
-    mSubB.mField00 = 0;
-    mSubB.mField04 = 0;
+    mSubB.mField00.clear();
+    mSubB.mField04.clear();
     mSubB.mField08 = 0;
     mSubB.mField0C = 0;
     mSubB.mRec14 = 0;
@@ -1413,16 +1404,7 @@ int evalParamCb18(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPar
     if ((flags & 8) == 0) {
         return 0;
     }
-    float t = src->mShort08;
-    if (0.0f == t) {
-        t = host->mOwner->getAttachedAnimRate();
-    }
-    if (!actParamShouldFire(host, vals, t)) {
-        return 0;
-    }
-    if (host->mEvent != 0) {
-        host->mEvent->dispatchRequest(host->mOwner, reinterpret_cast<CfMoveReqParam*>(src));
-    }
+    fireRequest(host, vals, src, 0);
     return 0;
 }
 
@@ -1445,9 +1427,9 @@ int applyParamMask(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPa
             u8 set = src->mByte0A;
             u32 mask = src->mWord0C;
             if (set != 0) {
-                vals->mField00 |= mask;
+                vals->mField00.set(mask);
             } else {
-                vals->mField00 &= ~mask;
+                vals->mField00.reset(mask);
             }
         }
     }
@@ -1591,6 +1573,8 @@ int evalParamBase(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPar
 int evalParamCb0C(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 int evalParamByte(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+u32 copyS16ToFlt(u32 flag, CActParamData* host, CActParamDataSub* dst, const CActParamDataRef* src);
+int evalParamTableOp(u32 flags, CActParamData* host, CActParamDataSub* b, ActParamT19ArgD* c);
 
 void CActParamData::initParamStatics() {
     sActParamTbl1[0] = actParamZero1;
@@ -1614,6 +1598,27 @@ void CActParamData::initParamStatics() {
     sActParamTbl1[18] = (ActParamTbl1Fn)setParamWord74;
     sActParamTbl1[19] = (ActParamTbl1Fn)evalParamCb14;
     sActParamTbl1[20] = (ActParamTbl1Fn)fireParamPhaseA;
+    sActParamTbl1[21] = (ActParamTbl1Fn)copyS16To7C;
+    sActParamTbl1[22] = (ActParamTbl1Fn)evalParamCb28;
+    sActParamTbl1[23] = (ActParamTbl1Fn)setParamWord78;
+    sActParamTbl1[24] = (ActParamTbl1Fn)evalParamFloat;
+    sActParamTbl1[25] = (ActParamTbl1Fn)appendParamByte;
+    sActParamTbl1[26] = (ActParamTbl1Fn)copyS16ToFlt;
+    sActParamTbl1[27] = (ActParamTbl1Fn)setParamWord48;
+    sActParamTbl1[28] = (ActParamTbl1Fn)setParamWord25C;
+    sActParamTbl1[29] = (ActParamTbl1Fn)evalParamTimed;
+    sActParamTbl1[30] = actParamZero3;
+    sActParamTbl1[31] = actParamZero3;
+    sActParamTbl1[32] = actParamZero3;
+    sActParamTbl1[33] = actParamZero3;
+    sActParamTbl1[34] = actParamZero3;
+    sActParamTbl1[35] = actParamZero3;
+    sActParamTbl1[36] = actParamZero3;
+    sActParamTbl1[37] = actParamZero3;
+    sActParamTbl1[38] = actParamZero3;
+    sActParamTbl1[39] = actParamZero3;
+    sActParamTbl1[40] = (ActParamTbl1Fn)evalParamTableOp;
+    sActParamTbl1[41] = (ActParamTbl1Fn)dispatchParamTable;
 
     sActParamTbl19[0] = actParamZero0;
     sActParamTbl19[1] = (ActParamTbl19Fn)actAnimVt38;

@@ -1839,16 +1839,14 @@ void cf::CTaskREvtSequence::RefreshEventLod() {
 // Sorts the sequence's model list by ascending priority (mField30).
 static inline void sortModels() {
     cf::CREvtModel* b;
-    cf::CREvtModel* a;
     bool swapped;
     s32 i;
     do {
         swapped = false;
         for (i = 0; i < spEvtSeqState->field_0x110 - 1; i++) {
-            b = spEvtSeqState->field_0x10C[i + 1];
-            a = spEvtSeqState->field_0x10C[i];
-            if (a->mPtr1C->mField30 > b->mPtr1C->mField30) {
-                spEvtSeqState->field_0x10C[i + 1] = a;
+            if (spEvtSeqState->field_0x10C[i]->mPtr1C->mField30 > spEvtSeqState->field_0x10C[i + 1]->mPtr1C->mField30) {
+                b = spEvtSeqState->field_0x10C[i + 1];
+                spEvtSeqState->field_0x10C[i + 1] = spEvtSeqState->field_0x10C[i];
                 spEvtSeqState->field_0x10C[i] = b;
                 swapped = true;
             }
@@ -1859,10 +1857,10 @@ static inline void sortModels() {
 // Adds this model to the sequence's sorted list. It takes the place of a model with the same
 // name and a higher priority word.
 void cf::CREvtModel::insertRtEvent() {
+    s32 count;
     CREvtModelParam* other;
     CREvtModelParam* self;
     cf::CTaskREvtSequence* seq;
-    s32 count;
     s32 i;
     seq = spEvtSeqState;
     count = seq->field_0x110;

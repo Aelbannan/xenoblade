@@ -1844,7 +1844,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
 // when the target is absent.
 int cf::CfObjectMove::CfObject_checkTargetState() {
     if (mTarget[0] != 0) {
-        return (mTarget[0]->mData.mSubA.mField00 >> 8) & 1;
+        return mTarget[0]->mData.mSubA.mField00.bit(8);
     }
     return 1;
 }

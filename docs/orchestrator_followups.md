@@ -7608,3 +7608,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - An argument read through a getter gets its own temporary, in another order than a direct member read.
 - A dead compare after an allocation is an inlined `bool create()` whose result the caller ignores (CETrail constructor).
 - The script VM's copyArg takes a const source: the compiler does not merge a const with a non-const load, which explains the reload. No volatile.
+
+## 2026-12-24: action parameters, OS and WUD leftovers (w10 round 4)
+
+- CActParamDataSub +0x00/+0x04 are CFlag32: the constructor does the zeroing, and bool tests are numbered as inlined calls.
+- CScnItemModel::bindChrAnim takes u16 frames and a bool; bindChrAnimChain takes u16 frames.
+- Behaviour fixed: 21 entries of sActParamTbl1 were missing; several conditions in switchSubAnim were wrong (blend refresh, 0x2000000 flag, step start, link sync, heading store).
+- us/config.yml names relocations that dtk does not find (arena and debugger stack symbols, the textBox destructor's vtable word). US only: the EU and JP DOLs are not here.
+- CREvtModel::insertRtEvent is exact with `count = (seq = spEvtSeqState)->field_0x110`. Not used: nobody writes that, and it only changes register numbers. Open.
+- CMat33::operator* returning its vector directly breaks filterInSweep and CScnItemCamera::turnAim, and fixes testFacingGap. Not settled.

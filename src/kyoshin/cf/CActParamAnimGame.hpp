@@ -40,7 +40,7 @@ public:
     bool hasFlag80() const { return field4EC.test(0x80); }
     int getField532() const { return static_cast<s16>(field532); }
     u32 getFlags4EC() const { return field4EC; }
-    bool isHeld() const { return (mData.mSubA.mField04 & 0x100000) != 0 && (mData.mSubA.mField00 & 0x200000) == 0; }
+    bool isHeld() const { return mData.mSubA.mField04.test(0x100000) && !mData.mSubA.mField00.test(0x200000); }
     void endClimb() {
         if ((field4EC & 0x10) && (field0C.test(2) || (field4EC & 2))) {
             field4EC.clear(0x10);

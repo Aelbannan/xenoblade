@@ -623,14 +623,10 @@ u8 __wudSyncVirginStandard(void) {
     return WUD_STATE_SYNC_STORED_LINK_KEY_TO_EEPROM;
 }
 
-#pragma push
-#pragma dont_inline on  // noinline-ok: single-call-site fold into __wudSyncHandler (70.3%->2.4%); -ipa off / -inline noauto lose 2 handlers
 u8 __wudSyncStoredDevInfoToNand(void) {
     WUDCB* p;
     WUDDevInfoList* pIt;
-    BOOL enabled;
     BOOL busy;
-    u8 num;
     u8 result;
     u8 count;
 
@@ -642,11 +638,7 @@ u8 __wudSyncStoredDevInfoToNand(void) {
     memset(&_scArray.regist, 0, sizeof(_scArray.regist));
 
     p = &_wcb;
-    enabled = OSDisableInterrupts();
-    num = p->devNums;
-    OSRestoreInterrupts(enabled);
-
-    _scArray.numRegist = num;
+    _scArray.numRegist = WUDiGetDevNumber();
 
     for (count = 0, pIt = p->stdListHead; pIt != NULL; pIt = pIt->next, count++) {
         WUD_BDCPY(_scArray.regist[count].addr, pIt->devInfo->devAddr);
@@ -668,7 +660,7 @@ u8 __wudSyncStoredDevInfoToNand(void) {
 
     return result;
 }
-#pragma pop
+
 void __wudOpenWiiFitCallback(s32 result) {
 
     if (_wcb.syncState != 0) {

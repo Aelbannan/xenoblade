@@ -669,7 +669,7 @@ void CTalkWindow::driveTalkIntro() {
                 // a local would shrink the body by two loads.
                 if (src->mTarget[0] != 0) {
                     // Talk-stop flag: leave the intro playing.
-                    if ((src->mTarget[0]->mData.mSubA.mField00 & 0x80) != 0) return;
+                    if (src->mTarget[0]->mData.mSubA.mField00.test(0x80)) return;
                     src->mSubObj98->vfunc58(1, 0);
                     int page = src->mTarget[0]->getAnimModelId();
                     if (page < 0x21 || 0x26 < page) {

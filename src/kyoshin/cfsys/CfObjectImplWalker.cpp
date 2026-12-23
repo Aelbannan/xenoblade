@@ -708,7 +708,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         mgr->CObjectParam_signalActionEnd(mActor->field_0x74);
         cf::CActParamAnimGame* sub = mgr->mTarget[0];
         if (sub != 0) {
-            if (!(sub->mData.mSubA.mField00 & 0x400000)) {
+            if (!sub->mData.mSubA.mField00.test(0x400000)) {
                 if (mgr->unk64 & 0x80000000) {
                     mgr->requestVoice(
                         0x1195, -1, 1.0f, 30.0f);

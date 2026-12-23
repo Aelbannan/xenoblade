@@ -1542,7 +1542,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                 switch (k) {
                 case 0: {
                     cf::CActParamAnimGame* anim = speaker->mTarget[0];
-                    if (anim->mData.mSubA.mField00 & 0x80) {
+                    if (anim->mData.mSubA.mField00.test(0x80)) {
                         tag->field_828 = ids[k];
                         tag->field_82c = 1;
                     } else {
@@ -1595,8 +1595,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     if (tag->field_82c != 0) {
         if (tag->field_804 != 0 && speaker != NULL) {
             cf::CActParamAnimGame* anim = speaker->mTarget[0];
-            u32 flags = anim->mData.mSubA.mField00;
-            if ((flags & 0x80) == 0 || (flags & 0x100) != 0) {
+            if (!anim->mData.mSubA.mField00.test(0x80) || anim->mData.mSubA.mField00.test(0x100)) {
                 startAnimSlot(anim, tag->field_828, 0, -1, 0);
                 tag->field_82c = 0;
             }

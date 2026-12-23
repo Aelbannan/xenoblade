@@ -50,6 +50,8 @@ public:
     virtual ~IActParamShift() {}
 };
 
+extern float sAnimGateThreshold; // (sbss anim gate, dynamic-init + stepAnimState)
+
 class CActParamAnim : public IActParamShift {
 public:
     CActParamAnim();
@@ -164,7 +166,6 @@ public:
     void startAnimModeA2();
     void startAnimModeB();
     void startAnimModeC();
-    float getScale();
     int checkRenderFlag();
     // Attached-model fade query (sel picks the second fade distance).
     int callAttachFn(u32 sel);
@@ -189,7 +190,7 @@ public:
     s32 field374;               // +0x374: anim counter (setAnimCounter)
     s32 field378;               // +0x378
     s32 field37C;               // +0x37C (guard counter, fireTwinCount)
-    f32 field380;               // +0x380
+    f32 field380;               // +0x380: gravity (9.8 in the constructor)
     f32 field384;               // +0x384 (anim blend, fireBlendCust)
     f32 field388;               // +0x388 (anim speed scale, tickAnimFrame)
     f32 field38C;               // +0x38C (updateLeafDist)
@@ -236,7 +237,7 @@ public:
     f32 field48C;               // +0x48C
     f32 field490;               // +0x490
     f32 field494;               // +0x494
-    u8 field498;                // +0x498 (+0x499..+0x49B alignment padding)
+    bool field498;              // +0x498 (+0x499..+0x49B alignment padding)
     f32 field49C;               // +0x49C (snap position, func_8004E9EC)
     f32 field4A0;               // +0x4A0
     f32 field4A4;               // +0x4A4 (fallback anim ratio)
@@ -306,6 +307,19 @@ public:
     // sphere's radius, start height and lift for ScnRes_ResolveGroundHeight.
     // getMoveSpeedScale: factor of the stick speed on a wall (runBattleMove).
     f32 getStartHeight() const { return field464; }
+    // name-guess: play-speed factors of the leaf anim (updateLeafDist, switchSubAnim).
+    f32 getAnimSpeedScale() const { return field388; }
+    f32 getLeafScale() const { return field38C; }
+    // name-guess: scale of the attached model, 1 when bit 0x10000 of field0C says to ignore it.
+    f32 getModelScale() const { return field0C.test(0x10000) ? 1.0f : mModel->mScale.x; }
+    // name-guess: movement of this frame at the current speed (field48C) and whether
+    // it stays below walking distance (field498).
+    void updateStepLength();
+    // name-guess: attribute word of the ground contact.
+    s32 getGroundAttr() const { return field4AC; }
+    // name-guess: factor of the sideways swing in shiftAnimPos-style moves (field398).
+    f32 getSwingScale() const { return field398; }
+    f32 getMoveKmh() const { return field43C; }
     f32 getMoveSpeedScale() const { return field394; }
     f32 getCollisionRadius() const { return field494; }
     f32 getCollisionHeight() const { return field490; }
@@ -318,11 +332,6 @@ public:
 // flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern u8 sAnimGateFlag;
-// sdata2 tuning constants passed by initAnimBlendVectors (kept as labels
-// until steerAnimHead's pool residual is fixed).
-extern float sAnimGateThreshold; // (sbss anim gate, dynamic-init + stepAnimState)
-extern float lbl_eu_80665F6C;
-extern float lbl_eu_80665F70;
 
 // Same-TU helpers called from stepAnimFrame.
 

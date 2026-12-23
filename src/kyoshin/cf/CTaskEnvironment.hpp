@@ -27,26 +27,11 @@ struct CTaskEnvGlobal {
     u32 field_0x7C;   // +0x7C
 };
 
-// C-linkage import (retail symbol): env-light-control enable (monolib scn).
-
-
-// sdata2 constants shared by the clock/rotation/light helpers.
-extern const float lbl_eu_80665FEC;
-
-// .data float constant used by Move's sun-angle computation.
-
 // Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
 class CVirtualLightObj2;
-extern "C" void* copyVec3Words(void* dst, const void* src);
-extern "C" void* writeVec3f(void* out, float x, float y, float z);
-extern "C" float cosAnimFIdx(float angle);
 void FogManSetNearFar(CScnFogMan* self, float a, float b);
 void FogManCopyFogWords(CScnFogMan* self, const void* src);
 
-// Light-preset colour table (.bss, constructed by the TU's __sinit): the
-// per-hour presets read by Move; rows 3/9 are the sun/ambient colours read
-// by BuildLights.
-extern ml::CCol4 sCTaskEnvLightPresets[10];
 
 // Retail CTaskEnvironment vtables (.data): interim CTask<CTaskEnvironment>
 // vtable written right after the raw CProcess base ctor, then the final one.
@@ -85,24 +70,26 @@ public:
     void Term();
     void Move();
     void Draw();
-    float DayFraction();
+    // Progress through the current hour, 0..1.
+    float getHourFraction() const {
+        return field_0x6C / 60.0f + field_0x70 / 60.0f / 60.0f;
+    }
+    int getHour() const { return field_0x68; }
     void SetClock(int hour, int minute, int second);
     void AdvanceClock(float delta);
     void BuildLights();
 
     /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 field_0x58;
-    /* 0x5C */ u32 field_0x5C;      // ctor: 2000
-    /* 0x60 */ u32 field_0x60;
-    /* 0x64 */ u32 field_0x64;
-    /* 0x68 */ u32 field_0x68;      // ctor: 0x10
-    /* 0x6C */ u32 field_0x6C;
+    /* 0x5C */ s32 field_0x5C;      // ctor: 2000
+    /* 0x60 */ s32 field_0x60;
+    /* 0x64 */ s32 field_0x64;
+    /* 0x68 */ s32 field_0x68;      // ctor: 0x10
+    /* 0x6C */ s32 field_0x6C;
     /* 0x70 */ f32 field_0x70;
     /* 0x74 */ f32 field_0x74;
     /* 0x78 */ f32 field_0x78;
-    /* 0x7C */ f32 field_0x7C;
-    /* 0x80 */ f32 field_0x80;
-    /* 0x84 */ f32 field_0x84;
+    /* 0x7C */ ml::CVec3 mSunDir;
     /* 0x88 */ f32 field_0x88;
     /* 0x8C */ f32 field_0x8C;
     /* 0x90 */ ml::CCol4 mFogColor; // fog colour (CScnFogMan +0x64 copy)
@@ -129,24 +116,8 @@ public:
     /* 0xEA */ u8 field_0xEA;
 };
 
-// Matrix * vector (row-major 3x3).
-extern "C" void Env_MtxMulVec(ml::CVec3* out, const ml::CMat33* m,
-                              const ml::CVec3* v);
 // Region code 0/1/2 for the current record column.
 u32 Env_RegionCode();
 // Allocate (0xEC bytes from the work-thread heap), construct and register a
 // CTaskEnvironment under 'parent'.
 CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg);
-// Build a Y-axis rotation matrix from 'angle' (scaled into fidx units);
-// returns the matrix pointer.
-extern "C" ml::CMat33* Env_BuildRotY(ml::CMat33* mtx, float angle);
-// Rotate the three row vectors of 'mtx' about the X axis by 'angle'
-// (fidx units scaled by the FEC constant), writing the product back.
-void Env_ApplyRotX(ml::CMat33* mtx, float angle);
-
-// Flat-name accessors shared with Move (retail unmangled symbols).
-CScnFogMan* getSubField78(CScn* self);
-ml::CCol4* Env_GetSub64(CScnFogMan* self);
-extern "C" f32 Env_GetFloat54(CScnFogMan* self);
-extern "C" f32 Env_GetFloat58(CScnFogMan* self);
-extern "C" void nopFunc(ml::CMat33* mtx); // = ml::CMat33::CMat33() (retail 0x80059C74), see CTaskEnvironment.cpp

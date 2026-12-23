@@ -193,15 +193,7 @@ u32 CScnRootNw4r::getGroupHandle() {
 // handle; the CScnRoot base dtor and deleting tail are compiler-emitted.
 CScnRootNw4r::~CScnRootNw4r() {
     while (mScnRoot->Size() != 0) {
-        nw4r::g3d::ScnObj* obj = mScnRoot->PopBack();
-        // Keep only ScnGroup-derived objs (inlined DynamicCast against the
-        // pooled ScnGroup type-name data).
-        bool isGroup =
-            obj != NULL &&
-            obj->IsDerivedFrom(nw4r::g3d::ScnGroup::GetTypeObjStatic());
-        nw4r::g3d::ScnGroup* group =
-            isGroup ? static_cast<nw4r::g3d::ScnGroup*>(obj) : NULL;
-        group->Destroy();
+        nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>(mScnRoot->PopBack())->Destroy();
     }
     mScnRoot->Destroy();
 
@@ -517,7 +509,7 @@ void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
 
     for (u32 i = 0; i < mPairCount; i++) {
         if (mArrB[i] == mFrame) {
-            mArrA[i]->cbRenderPair(mpScn);
+            mArrA[i]->cbRenderPair(mpScn, mFrame);
         }
     }
     mFrame = mFrame + 1;

@@ -3393,7 +3393,7 @@ void UI::CPassiveSkill::loadSkillData() {
         (mtl::ALLOC_HANDLE)mtl::MemManager::getHandleMEM2(), "menu/jp/PassiveSkill.arc",
         obj, 0, 0);
     obj->field_1C = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(), "common/jp/bdat_menu_psv.bin",
+        KyoshinHeap_GetField44(), "common/jp/bdat_menu_psv.bin",
         obj, 0, 0);
 
     obj->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);

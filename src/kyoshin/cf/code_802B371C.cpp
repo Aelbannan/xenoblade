@@ -43,7 +43,7 @@ void hikariResetQuadCountsAndPublishAnchor(const ml::CVec3* anchor) {
     sHikariAnchorPos = *anchor;
 }
 
-CfHikariItemRecord::CfHikariItemRecord(u16 type) {
+CfHikariItemRecord::CfHikariItemRecord(u32 type) {
     mPos.x = 0.0f;
     mPos.y = 0.0f;
     mPos.z = 0.0f;

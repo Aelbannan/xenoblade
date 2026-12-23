@@ -5,6 +5,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "kyoshin/cf/ReloadInfo.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp"
@@ -33,59 +34,17 @@ extern "C" long __ptmf_test(void* ptmf);
 
 // Single event slot of the CfNandManager event ring (0x10 bytes).
 struct CfNandEvent {
-    u32 mWord;    // 0x0: payload word
-    u32 mTag;     // 0x4: event tag
-    void* mPayload; // 0x8: data buffer (copied to CfNandPendingEvent::mPayload by NandFlushEvts)
-    u16 mType;    // 0xC (copied to CfNandPendingEvent::mType)
-    u8  mSubtype; // 0xE (copied to CfNandPendingEvent::mSubtype; save-slot index in the file name)
-    u8  mFlag;    // 0xF (copied to CfNandPendingEvent::mFlag)
+    u32 mCb;        // 0x0: completion callback (raw), 0 when none
+    s32 mTag;       // 0x4: byte size, or the retry count of a type-32 delay
+    void* mPayload; // 0x8: data buffer (save block / dir list)
+    u16 mType;    // 0xC
+    u8  mSubtype; // 0xE: save-slot index in the file name
+    u8  mFlag;    // 0xF
 
     // Retail ring initialization leaves mTag untouched (offset 4 is never
     // stored by the ctor or the array-construction loop).
-    CfNandEvent() : mWord(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
-
-    // Full-field ctor: lets a call argument materialize directly into the
-    // by-value parameter's invisible-reference slot.
-    CfNandEvent(u32 w, u32 tag, void* payload, u16 type, u8 subtype, u8 flag)
-        : mWord(w), mTag(tag), mPayload(payload), mType(type), mSubtype(subtype),
-          mFlag(flag) {}
+    CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
 };
-
-// Event queue embedded in CfNandManager at +0x60. Its destructor zeroes the head/tail counters (0x104/0x108 relative to
-// this struct) before freeing the block. Entries are pushed through mRingBase
-// at slot (mHead + mTail) % mSize (see NandQueueLoadCk / NandResetMode in
-// CfNandManager.cpp). Counters are signed in retail (divw modulo).
-struct CfNandEventQueue {
-    CfNandEvent mFirst;     // 0x00 (+0x60): slot 0, constructed inline by the
-                            // manager ctor
-    CfNandEvent mRest[15];  // 0x10 (+0x70): slots 1..15, built by the
-                            // array-construction loop
-    CfNandEvent* mRingBase; // 0x100: ring base pointer
-    s32 mHead;              // 0x104: head counter
-    s32 mTail;              // 0x108: tail counter
-    s32 mSize;              // 0x10C: ring size
-
-    // Zero the ring counters. Inline: CfNandManager::~CfNandManager gets the
-    // inlined null-checked shape (addic./beq) and the weak out-of-line copy is
-    // retail's __dt__16CfNandEventQueueFv.
-    ~CfNandEventQueue() {
-        mTail = 0;
-        mHead = 0;
-    }
-};
-
-// Pending-event scratch copied out of the ring by NandFlushEvts and consumed
-// by the pending-event result handler. Note that mPayload (offset 0x178)
-// aliases the save-block pointer read by NandCheckSave / NandVerifyBlk.
-struct CfNandPendingEvent {
-    u32 mCb;      // 0x170: raw callback dispatched when nonzero
-    u32 mTag;     // 0x174
-    void* mPayload; // 0x178: data buffer of the pending event (save block / dir list)
-    u16 mType;    // 0x17C (aliases CfNandManager::field_17C)
-    u8  mSubtype; // 0x17E (aliases field_17E)
-    u8  mFlag;    // 0x17F (aliases field_17F)
-};
-
 
 // Save block pointed to by CfNandManager+0x178 and validated by NandVerifyBlk:
 // magic 'DMMY' placeholder word, version tag at +0xC (0x70001/0x70002), stored
@@ -166,8 +125,8 @@ namespace cf{
         //0x054-0x058 IWorkEvent
         //0x058-0x05C IScnRender
         /* 0x5C */ u8* mImageBuf;          // heap save-image buffer (freed by Term)
-        /* 0x60 */ CfNandEventQueue mEventQueue; // event queue + ring metadata
-        /* 0x170 */ CfNandPendingEvent mPending;
+        /* 0x60 */ mtl::fixed_ring<CfNandEvent, 16> mEventQueue;
+        /* 0x170 */ CfNandEvent mPending; // request in flight
         // NOTE: there is no separate save-block member: mPending.mPayload
         // (0x178) doubles as the CfNandSaveBlock pointer checked by
         // NandVerifyBlk / NandCheckSave.
@@ -182,19 +141,41 @@ namespace cf{
         // flush the ring (installed into mMoveHook by the ctor).
         void NandFileEvent();
 
+        void clearPending() {
+            mPending.mType = 0;
+            mPending.mPayload = 0;
+            mPending.mFlag = 0;
+        }
+
+        u8* getImageBuf() const {
+            if (mImageBuf != 0) {
+                return mImageBuf;
+            }
+            return 0;
+        }
+
+        u8* allocImageBuf() {
+            if (mImageBuf == 0) {
+                mImageBuf = (u8*)::operator new(0x40000, mtl::MemManager::getHandleMEM2(), 0x40);
+            }
+            return getImageBuf();
+        }
+
+        // NANDCheck answer: no limit exceeded (also when there is no manager).
+        static bool isCheckOk();
+
         // Push one 0x10-byte request onto the manager's event ring.
         // Returns false when the manager has not been created yet.
         int queueEvent(u32 word, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
             if (this == 0) return 0;
-            CfNandEvent* slot = &mEventQueue.mRingBase[
-                (mEventQueue.mHead + mEventQueue.mTail) % mEventQueue.mSize];
-            slot->mWord = word;
-            slot->mTag = tag;
-            slot->mPayload = payload;
-            slot->mType = type;
-            slot->mSubtype = subtype;
-            slot->mFlag = flag;
-            mEventQueue.mTail++;
+            CfNandEvent event;
+            event.mCb = word;
+            event.mTag = tag;
+            event.mPayload = payload;
+            event.mType = type;
+            event.mSubtype = subtype;
+            event.mFlag = flag;
+            mEventQueue.push_back(event);
             return 1;
         }
 
@@ -299,32 +280,37 @@ struct CfNandRecord {
     u32 w[6];
 };
 
+// Party block of the save image, copied whole into the slot header.
+struct CfNandParty {
+    CfNandRecord mRecord[2];
+};
+
 // Source view over the large manager object NandSaveBuild reads party data
 // from (progress words near +0xB260 and two records at +0xD1FC).
 struct CfNandSaveSource {
     u8 _pad0[0xB260];
-    u16 mProgressLo; // 0xB260: low halfword of the source progress word; its low byte is OR-merged into CfNandSaveBuf::mProgressByte by NandSaveBuild
+    u16 mProgressLo; // 0xB260: low halfword of the source progress word; its low byte goes to CfNandSaveBuf::mProgressByte
     u16 mProgressHi; // 0xB262: high halfword of the source progress word; copied to CfNandSaveBuf::mProgressHi by NandSaveBuild
     u8 _pad4[0xD1FC - 0xB264];
-    CfNandRecord mRecord[2];
+    CfNandParty mParty; // 0xD1FC
 };
 
 // Save buffer laid out by NandSaveBuild (CRC16 covers the first 0x9C80 bytes).
 struct CfNandSaveBuf {
     s16 mScenarioCounter; // 0x00: scenario counter
-    u8 mDayOfMonth;       // 0x02: day of month
-    u8 mHour;             // 0x03: hour
-    u16 mDayOfYear;       // 0x04: day of year
-    u16 mWeekday;         // 0x06: weekday + 1
-    u8 mMonth;            // 0x08: month
-    u8 mYear;             // 0x09: year
-    u16 mFrameTimerLow;  // 0x0A: frame-timer bits 4..19 ((CfT_FrameTimerGet() >> 4) & 0xFFFF in NandSaveBuild)
-    u16 mFrameTimerHigh; // 0x0C: frame-timer bits 20..25 ((CfT_FrameTimerGet() >> 20) & 0x3F)
+    u8 mMinute;           // 0x02
+    u8 mSecond;           // 0x03
+    u16 mYear;            // 0x04
+    u16 mMonth;           // 0x06: 1..12
+    u8 mHour;             // 0x08
+    u8 mDayOfMonth;       // 0x09
+    u16 mPlayHours;       // 0x0A: play-clock bits 12 and up
+    u16 mPlayMinutes;     // 0x0C: play-clock bits 6..11
     u16 mProgressHi;     // 0x0E: high halfword of the source progress word (CfNandSaveSource::mProgressHi in NandSaveBuild)
-    u8 field10;
-    u8 mProgressByte;    // 0x11: OR-merged low byte of CfNandSaveSource::mProgressLo (NandSaveBuild)
+    u8 field10 : 8;
+    u8 mProgressByte : 8; // 0x11: low byte of CfNandSaveSource::mProgressLo
     u16 field12;
-    CfNandRecord mRecord[2]; // 0x14
+    CfNandParty mParty;      // 0x14
     char mName[0x20];        // 0x44: bdat string column
     u16 mCharId;             // 0x64: character id
     u8 mSlotId;              // 0x66: slot id

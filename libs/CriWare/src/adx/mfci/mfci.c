@@ -1,5 +1,6 @@
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/svm/svm.h"
 
 // Retail build banner of the library.
 const char mfci_version_string[] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
@@ -67,8 +68,6 @@ MfCiFile mfci_obj[0x28];
 
 extern void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
 extern void CRICRW_Strcpy(char* dst, int maxlen, const char* src);
-extern void SVM_Lock(void);
-extern void SVM_Unlock(void);
 extern unsigned long strlen(const char* s);
 extern unsigned long strtoul(const char* nptr, char** endptr, int base);
 

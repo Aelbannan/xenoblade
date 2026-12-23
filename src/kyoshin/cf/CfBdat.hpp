@@ -128,5 +128,5 @@ void bdatSetResRow(u32 a, u32 b);
 void bdatGetPosXYZ(Vec* out, int row);
 u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
 u32 bdatResByIndex(int row);
-u8 bdatMountValue(int row, int which);
+u16 bdatMountValue(int row, int which);
 u32 bdatBitFromCol(u32 row, const char* column, u32 flag);

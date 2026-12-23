@@ -7191,3 +7191,61 @@ Counts are from that day's source. Don't change these without new evidence.
   rebuildFromSharedBuffer goes 93.2% -> 91.3%, already unmatched.
 - Guessed names: CColiAabb::SetEmpty, clampComponents, setRotationBetween, CColiManCall::Start.
 - Open: ResolveMove (16 registers), LOD batches 0/1/2 (saved-register numbering), updateSubViewFrame (98.2%).
+
+## 2026-12-23: w2 round 4 (CPartsChange split, map managers, CItem)
+
+- The old CPartsChange range is three translation units: CPartsChange, CfSpawnPose, CPartsChangeMan. Float literals and `@stringBase0` are
+  duplicated and every data section has 8-aligned padding at the same two places.
+- CfMapEffectManager has a private IObjectInfo base: the destructor record destroys an IObjectInfo at +0 while the RTTI lists no base, and MWCC
+  leaves only non-public bases out of that list.
+- CPartsChangeMan keeps `-inline noauto` (53 instead of 59 matches without it). DispatchChangeRecord and ResolveActorEntry inline nothing in
+  retail; an exceeded inline budget is the next thing to test.
+- Kept because they match, not proven natural: CfMapItem::clear() and collectItems store order, the refreshSlots cursor walk, the
+  rampArtsLevel guard.
+
+## 2026-12-23: w6 round 5 (CriWare: svm, adx_mwii, ax_rna, cri_cvfs, mpv_bdec)
+
+- `-ipa file` is a per-unit choice in CriWare. Matched sofdec functions keep a `bl` to small functions defined later in the same file, which
+  the flag would inline, so it is not the library's setting. Units that need it: adx_tlk, lsc, mwsfdply, mwsfdsl, sfd_pl2, ax_rna.
+- Our own `aligned(N)`/`section(...)` attributes had switched the IR optimizer off in the functions using those objects. Removed in ax_rna,
+  adx_inis, adx_fs, adx_mwii, mpv_vlc and mpv_bdec. mwsfdset keeps one on its message struct: no retail cause found.
+- `volatile` on eleven adx_mwii/svm flags: threads share them and retail reloads them or keeps their stores in order.
+- mpv_hdec copied the default quantizer matrix from the address of the pointer table; fixed from retail.
+- `adxm_cur_prio` was our name for `adxm_main_thread_def_prio`; in JP it names another object. Never rename it with the global tool.
+- Guessed: AXRNA_GetPlaySw, AXRNA_GetTransSw, AXRNA_SetSrcType, AXRNA_SetAdjSfreqFlag, `axrna_mes`, axrna_sfreq, axrna_chunk_pool.
+- Open: AXRNA_SetPlaySw, criware_8039A8E0, cvFsOpen/cvFsGetFileSize/cvFsAddDev, MPVBDEC_Init (register order), mpv_vlc table builders.
+
+## 2026-12-23: w10 round 1 (game manager, action params, save, plugins)
+
+- CfGameManager uses real string literals instead of a pool label with offsets. Ten functions have retail's code with the pool 0x14 lower;
+  eight of them were full matches before (allowed in the gate). Cause: retail emits the RTTI names of cf::CfObjectImpl and IActParamEvent in
+  this unit, ours emits CScheduleChild's. Next round.
+- gmLandmarkMapId and gmNpcLandmark are link-dead in retail and rebuilt from their string-pool slots only; names and bodies are guesses.
+- Behaviour read off retail, not run in-game: save header dates and play time, NAND event queue ends and image sizes, several game and pause
+  flag masks, setEneBtlState, getUnitObject.
+- Kept because they match, not proven natural: the goto dispatch in walkParamType9/walkParamRecords, `const CActParamDataSub& sub`,
+  `f32 z` before `angle` and `Vec offset` in func_8008064C, `right`/`left` in fillPcSpawnRecord.
+
+## 2026-12-23: real vector members in the game code; item model recursion (batch B2)
+
+- The vector/quaternion/matrix helpers that kyoshin called through made-up free functions are the out-of-line copies
+  of `ml::CVec3`, `ml::CQuat`, `ml::CMat33`, `ml::CCol4` and `ml::math` members. Renamed in all regions. Evidence: same
+  body, and MWCC emits the weak copy at retail's place. Weaker (body and call sites only): `CVec3::operator+=`,
+  `operator*(float)`, the copy constructor, `ml::math::sqrt`.
+- Units where MWCC expands the member and retail calls it still call it by symbol name, declared once in
+  `monolib/math/MathCalls.hpp`. Open question: why retail kept those calls (probably the inline budget).
+- `CQuat::setFromTo` and `setAxisAngle` are one pair for both CActParamAnim and CMdlLook. Names ours.
+- `CScnItemModel`: about 20 members were recursion unrolled by hand and `-ipa off` hid it. Written as recursion, the
+  default flags expand them to retail's depth. Any unit with hand-unrolled chains and `-ipa off` is a candidate.
+- `l2c_link` builds with GC/3.0a3.4 like four other bte units.
+- `setRotY` loses its mark in CTaskEnvironment: the code is equal, the literal pool order of that unit is not retail's yet.
+- CTaskEnvironment: code complete, not promotable. A dropped function probably stood before BuildLights; not attested, so
+  not reconstructed.
+- **Debt made visible, not new:** the renames raise the `premangled` counters by 436 (362 in CfCam, 42 in CMdlDynamics).
+  The same calls were there before under invented names, which the counter does not see. Allowed on that ground. They are
+  still a workaround: the original used the members. Finding why retail kept them out of line removes all of them.
+- `sdata2-prefix` of CfMapItemManager may drop: the old constant order came from a hand-hoisted local (`kB8 = 3600.0f`)
+  in a function that does not match. Retail has 3600.0 before 100.0 there; open.
+- Checkpoint exception for this batch: `sdata2-prefix` reported three drops, accepted. CfGameManager and CScnVirtualLight are
+  false alarms: the extra constant is used only by weak copies the linker drops (the linked view excludes it), but the
+  ratchet reads the raw object. CfMapItemManager is the real swap described above. TODO: measure the ratchet on the linked view.

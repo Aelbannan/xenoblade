@@ -56,45 +56,37 @@ typedef struct {
     void *work;    // +0x04
 } CVFS_HNDL;
 
-// Global work.  `errarg` is the user argument of the error callback (the
-// callback pointer itself lives in cvfs_err_fn right before this object).
-typedef struct {
-    void *errarg;                     // +0x00
-    void *unk04;                      // +0x04
-    void *unk08;                      // +0x08
-    CVFS_HNDL hndl[CVFS_MAX_HNDL];    // +0x0C
-} CVFS_WORK;
-
-static CVFS_ERRFN cvfs_err_fn;
-static CVFS_WORK cvfs_work;
-static CVFS_DEV cvfs_dev[CVFS_MAX_DEV];
-static char cvfs_defdev[CVFS_DEVNAME_LEN];
-static char cvfs_path[CVFS_NAME_MAX];
+static CVFS_ERRFN cvfs_errfn = NULL;
+static void *cvfs_errobj = NULL;
+static s32 cvfs_init_cnt = 0; // the game links nothing that uses it
+static CVFS_HNDL cvfs_obj[CVFS_MAX_HNDL] = {{0}};
+static CVFS_DEV cvfs_tbl[CVFS_MAX_DEV] = {{0}};
+static char cvfs_defdev[CVFS_DEVNAME_LEN] = {0};
+static char add_dev_tmp[CVFS_NAME_MAX] = {0};
 
 #define CVFS_ERR(text)                                                       \
     do {                                                                     \
-        if (cvfs_err_fn != NULL)                                             \
-            cvfs_err_fn(cvfs_work.errarg, (text), 0);                         \
+        if (cvfs_errfn != NULL)                                             \
+            cvfs_errfn(cvfs_errobj, (text), 0);                         \
     } while (0)
 
 void getDevName(char *dev, char *name, const char *fname);
 
 // Upper-case a device name in place (a trailing terminator included).
 static inline void cvfs_upper(char *name) {
-    u32 i;
     u32 len = strlen(name) + 1;
+    u32 i;
     for (i = 0; i < len; i++) {
-        u8 c = name[i];
-        if ((u8)(c - 'a') <= 25) name[i] = c - 32;
+        if (name[i] >= 'a' && name[i] <= 'z') name[i] = name[i] - 0x20;
     }
 }
 
 // Look a device up by (already upper-cased) name.
 static inline CVFS_IF *cvfs_findDev(const char *name) {
-    u32 i;
     s32 len = strlen(name);
+    u32 i;
     for (i = 0; i < CVFS_MAX_DEV; i++) {
-        if (strncmp(name, cvfs_dev[i].name, len) == 0) return cvfs_dev[i].ifn;
+        if (strncmp(name, cvfs_tbl[i].name, len) == 0) return cvfs_tbl[i].ifn;
     }
     return NULL;
 }
@@ -103,7 +95,7 @@ static inline CVFS_IF *cvfs_findDev(const char *name) {
 static inline s32 cvfs_isDev(const char *name, s32 len) {
     s32 i;
     for (i = 0; i < CVFS_MAX_DEV; i++) {
-        if (strncmp(name, cvfs_dev[i].name, len) == 0) return 1;
+        if (strncmp(name, cvfs_tbl[i].name, len) == 0) return 1;
     }
     return 0;
 }
@@ -142,9 +134,9 @@ static inline CVFS_IF *cvfs_getIfn(char *dev, char *name, const char *fname) {
         ret = 0;
     }
     if (ret == 1) {
-        CRICRW_Strcpy(cvfs_path, CVFS_NAME_MAX, name);
+        CRICRW_Strcpy(add_dev_tmp, CVFS_NAME_MAX, name);
         CRICRW_Sprintf(name, CVFS_NAME_MAX, "%s:%s", devp,
-                       cvfs_path);
+                       add_dev_tmp);
     }
     ifn = cvfs_findDev(dev);
     if (ifn == NULL) {
@@ -157,8 +149,8 @@ static inline CVFS_IF *cvfs_getIfn(char *dev, char *name, const char *fname) {
 }
 
 void cvFsCallUsrErrFn(void) {
-    if (cvfs_err_fn == NULL) return;
-    ((void (*)(void *))cvfs_err_fn)(cvfs_work.errarg);
+    if (cvfs_errfn == NULL) return;
+    ((void (*)(void *))cvfs_errfn)(cvfs_errobj);
 }
 
 static CVFS_IF *cvfs_regDev(const char *name, CVFS_IF *ifn) {
@@ -167,13 +159,13 @@ static CVFS_IF *cvfs_regDev(const char *name, CVFS_IF *ifn) {
         return ifn;
     }
     for (i = 0; i < CVFS_MAX_DEV; i++) {
-        if (cvfs_dev[i].name[0] == 0) break;
+        if (cvfs_tbl[i].name[0] == 0) break;
     }
     if (i == CVFS_MAX_DEV) {
         return NULL;
     }
-    cvfs_dev[i].ifn = ifn;
-    memcpy(cvfs_dev[i].name, name, strlen(name) + 1);
+    cvfs_tbl[i].ifn = ifn;
+    memcpy(cvfs_tbl[i].name, name, strlen(name) + 1);
     return ifn;
 }
 
@@ -241,9 +233,9 @@ void *cvFsOpen(const char *fname, s32 size, s32 mode) {
         return NULL;
     }
     for (i = 0; i < CVFS_MAX_HNDL; i++) {
-        if (cvfs_work.hndl[i].work == NULL) break;
+        if (cvfs_obj[i].work == NULL) break;
     }
-    hndl = &cvfs_work.hndl[i];
+    hndl = &cvfs_obj[i];
     if (i == CVFS_MAX_HNDL) hndl = NULL;
     if (hndl == NULL) {
         CVFS_ERR("cvFsOpen #3:can not allocate handle");
@@ -402,9 +394,9 @@ void cvFsExecServer(void) {
     s32 i;
 
     for (i = 0; i < CVFS_MAX_DEV; i++) {
-        if (cvfs_dev[i].ifn != NULL) {
-            if (cvfs_dev[i].ifn->ExecServer != NULL)
-                cvfs_dev[i].ifn->ExecServer();
+        if (cvfs_tbl[i].ifn != NULL) {
+            if (cvfs_tbl[i].ifn->ExecServer != NULL)
+                cvfs_tbl[i].ifn->ExecServer();
         }
     }
 }
@@ -584,11 +576,11 @@ void cvFsReqClose(void *a0) {
 
 void cvFsEntryErrFunc(CVFS_ERRFN fn, void *arg) {
     if (fn == NULL) {
-        cvfs_err_fn = NULL;
-        cvfs_work.errarg = NULL;
+        cvfs_errfn = NULL;
+        cvfs_errobj = NULL;
     } else {
-        cvfs_err_fn = fn;
-        cvfs_work.errarg = arg;
+        cvfs_errfn = fn;
+        cvfs_errobj = arg;
     }
 }
 

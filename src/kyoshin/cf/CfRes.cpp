@@ -625,7 +625,7 @@ int cf::CfRes::delegateOp0(u32 packed, int kind) {
 }
 
 CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event) {
-    return CDeviceFile::readCommonArchiveFile(allocHandle, path, event, 0, 0);
+    return CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(allocHandle), path, event, 0, 0);
 }
 
 // Retail symbol is a resource-table accessor (see CfResPcImpl.hpp); the
@@ -1267,7 +1267,7 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, ml::FixStr<64>* path, ResInfo
         return 1;
     }
     CFileHandle* handle = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)b, path->c_str(), this, 0, 0);
+        b, path->c_str(), this, 0, 0);
     if (handle != 0) {
         if (f != 4) {
             CDeviceFile::tryUpdateJobPriority(handle, f);

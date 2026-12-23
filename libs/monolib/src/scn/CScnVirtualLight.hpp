@@ -23,17 +23,12 @@ extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by CScnVirtualLight:
 
 // Single-float math helpers used by scnVlDirFromVec's direction-vector to
 // dir-light-angle conversion (flat-name retail symbols; not yet decompiled).
-// atan2AnimFIdx takes two args (y, x) like the libc atan2f wrapper: the
+// ml::math::atan2Rad takes two args (y, x) like the libc atan2f wrapper: the
 // kyoshin sibling (CActParamAnim, FULL_MATCH us-8004D2D8) and the CfCam
-// cfCam_vecToAngles family (atan2AnimFIdx(tmp.y, r)) both pass two.
-extern "C" f32 atan2AnimFIdx(f32 y, f32 x);
+// cfCam_vecToAngles family (ml::math::atan2Rad(tmp.y, r)) both pass two.
 extern "C" f32 cfCam_mulSda2Const(f32 value);
-extern "C" f32 safeFSqrt(f32 value);
 
 
-// Same-TU vec4-add helper (defined in CScnVirtualLight.cpp), called out of line
-// by CScnVirtualLight::blendStep.
-void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b);
 
 class CScnCameraMan;
 
@@ -92,11 +87,8 @@ class LightObj;  // full definition below
 }
 }
 
-// Scene getter (CTaskEnvironment.cpp, flat name): the env-light list
-// (CScn::mLgtCtrl). The scene-root getter CScnItemPool_resolveScene is
+// The scene-root getter CScnItemPool_resolveScene is
 // declared in monolib/scn/CScnItemPool.hpp.
-extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene);
-extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 
 // Light-slot selection / env-state helpers used by CScnVirtualLight::pushFrame's per-frame
 // environment push (CVirtualLightObj.cpp / CScnEnvLgtCtrl.cpp flat-name
@@ -118,6 +110,4 @@ struct CScnEnvLgtCtrlResList;
 // whose kept retail copies live in kyoshin/action/CActParamAnim.cpp under these
 // flat names. initLights2 uses the real class: under -inline off its constructor
 // and operator* calls match retail exactly, apart from the callee names.
-extern "C" ml::CVec3* writeVec3f(Vec* out, f32 x, f32 y, f32 z);
-extern "C" void noopAnimVec3(void*);
 extern "C" f32 cfCam_vecLenSq(const Vec* v);

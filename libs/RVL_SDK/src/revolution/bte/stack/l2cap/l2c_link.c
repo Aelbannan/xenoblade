@@ -345,15 +345,15 @@ void l2c_link_sec_comp(BD_ADDR p_bd_addr, UINT16 handle, UINT8 status)
         return;
     }
 
-    /* Success sends SEC_COMP (7); failure SEC_COMP_NEG (8). */
-    if (status == 0)
-        event = L2CEVT_SEC_COMP;
-    else
-        event = L2CEVT_SEC_COMP_NEG;
-
     for (p_ccb = p_lcb->p_first_ccb; p_ccb != NULL; p_ccb = p_next_ccb)
     {
         p_next_ccb = p_ccb->p_next_ccb;
+
+        if (status == 0)
+            event = L2CEVT_SEC_COMP;
+        else
+            event = L2CEVT_SEC_COMP_NEG;
+
         l2c_csm_execute(p_ccb, event, &ci);
     }
 }

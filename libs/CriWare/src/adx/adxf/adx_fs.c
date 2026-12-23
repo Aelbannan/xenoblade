@@ -12,7 +12,7 @@
 
 char* CRICRW_Strncpy(char* dst, s32 size, const char* src, s32 len);
 
-__attribute__((aligned(8))) const ADXF_MES adxf_mes = {
+const ADXF_MES adxf_mes = {
     "E9040801:partition ID is range outside.(adxf_ChkPrmPt)",
     "E9040802:'ptinfo' is NULL.(adxf_ChkPrmPt)",
     "E20040917 : It is impossible to load AFS files in parallel.",

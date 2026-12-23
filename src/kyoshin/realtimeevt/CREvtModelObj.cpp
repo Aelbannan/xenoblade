@@ -403,7 +403,7 @@ void CREvtModelObj::stepLoad() {
                 }
 
                 if (buf != nullptr) {
-                    mFileHandle = CDeviceFile::readCommonArchiveFile((mtl::ALLOC_HANDLE)buf, path.c_str(), this, 0, 0);
+                    mFileHandle = CDeviceFile::readCommonArchiveFile(buf, path.c_str(), this, 0, 0);
                 } else {
                     mFileHandle = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
                     if (EvtSeqGetStateBit5()) {

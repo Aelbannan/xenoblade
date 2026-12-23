@@ -37,6 +37,8 @@ struct CScnItemModelRefs {
 struct CScnItemModel824Entry {
     u16 field_0;  // 0x00
     u16 flags;    // 0x02
+
+    bool checkFlag(u32 mask) const { return (flags & mask) != 0; }
 };
 
 struct CScnItemModel824 {
@@ -147,7 +149,7 @@ public:
 
     // Leaf / chain walkers (CScnItemModel.cpp): descend the 0x7C4 / 0x7C8
     // link chain to the leaf model and query or update it.
-    u32 QueryLeafAnim();
+    bool QueryLeafAnim() const;
     u32 GetLeafFlagBit9();
     int SyncBuf824Flags(u32 param);
     float GetLeafAnimDist3();
@@ -192,6 +194,7 @@ public:
     u32 field_85C;                 // 0x85C
     u32 field_860;                 // 0x860 bytes carved from pool
     u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
+    u32 getFlag2() const { return (flags7A4 >> 1) & 1; }
     void setFlag1Tree(u32 enable);
     // Set/clear flags7A8 bits 0 (a) and 1 (b).
     void setFlags7A8_12(u32 a, u32 b);

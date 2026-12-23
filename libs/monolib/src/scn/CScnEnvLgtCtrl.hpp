@@ -630,10 +630,6 @@ void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
 // Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
 extern const float kLgtCurveThird;
 
-// .sdata2 fade constants used by scnLgtEvalSlotFade: B060 anchors the per-slot
-// fade-scale pool (the 1.0 scalar shared with the keyframe helpers) and
-// B068 is the int->double conversion bias (0x4330000000000000).
-extern const f64 kFadeIntToF64Magic;
 
 // 0x30-byte fade-curve entry scanned by scnLgtEvalSlotFade: start/end frame
 // times (u16, scaled by 60) followed by the float row blended out of it.
@@ -660,8 +656,6 @@ extern const u32 kLgtColorAlphaSeed;   // color-template word (alpha seed, scnLg
 extern const float kLgtByteScale; // fog color clamp ceiling
 extern const float kLgtTwo;
 extern const f32 kLgtOneAndHalf[2];
-extern const float kLgtNegOne; // scnLgtSolveRowDirection weight (loop 4)
-extern const f32 kRadToSinFIdx[2]; // degrees -> SinFIdx units scale
 extern const float kLgtLumaR; // fog color blend weight (scnLgtRefreshFogList)
 extern const float kLgtLumaG; // fog color blend weight (scnLgtRefreshFogList)
 extern const float kLgtLumaB; // fog color blend weight (scnLgtRefreshFogList)
@@ -696,6 +690,8 @@ struct CScnEnvLgtCtrlLgtItem20 {
 // Five 0x20-byte float rows live at +0x38; the last row (+0xB8, the
 // interpolation target/dst row) doubles as the scnLgtDispatchEntryEvents sentinel fields.
 struct CScnEnvLgtCtrlLgtTypeEntry {
+    // Tests the control flags at +0x14.
+    bool checkFlag(u32 mask) const { return (field_0x14 & mask) != 0; }
     u16 field_0x00;      // +0x00
     u16 field_0x02;      // +0x02 type id
     union {
@@ -713,14 +709,9 @@ struct CScnEnvLgtCtrlLgtTypeEntry {
     };
     u16 field_0x14;      // +0x14 control flags (bit 0x8 gates scnLgtDispatchEntryEvents, bit 0 set by it; bit 0/0x6 gate the row interpolators)
     u16 field_0x16;      // +0x16 ptmf-table index (scnLgtDispatchEntryEvents)
-    u32 field_0x18[2];   // +0x18 per-light source counts (scnLgtBuildHeader)
-    u32 field_0x20[2];   // +0x20 per-light base pointers
-    // Interleaved 8-byte pairs: the per-light +0x28/+0x2C row offsets
-    // (entry 0 at +0x28/+0x2C, entry 1 at +0x30/+0x34).
-    struct {
-        u32 off28;   // +0x00
-        u32 off2C;   // +0x04
-    } field_0x28[2];
+    int field_0x18[2];   // +0x18 per-layer curve counts (scnLgtBuildHeader)
+    CScnEnvLgtCtrlFadeList* field_0x20[2];   // +0x20 per-layer curve lists
+    f32* field_0x28[2][2];   // +0x28 per layer: the rows used when fade slot 1 or 2 starts
     union {
         f32 field_0x38[5][8];  // +0x38 .. +0xD8 five 0x20-byte rows
         struct {
@@ -912,12 +903,7 @@ struct CScnEnvLgtCtrlGrad {
     u32 field_0x10;    // +0x10 array base offset (added to CScnEnvLgtCtrl+0x00)
 };
 
-// Shared .sdata2 float constant returned when no gradient entry matches.
-extern const float kLgtFadeZero;
 
-// .sdata2 row-interpolation blend factor used by the scnLgtFillTargetBack /
-// scnLgtFillTargetFront entry walkers (retail `lfs f1, kLgtFadeWeight@sda21`).
-extern const float kLgtFadeWeight;
 
 // Shared .sdata2 float constants used by scnLgtSetFlashSlot / scnLgtFillLightVec4
 // (the 1.0 color value stored to the +0xC0/+0xC4 pair and the output's
@@ -937,12 +923,6 @@ extern "C" u32 sLgtBlendRiseEnd;
 extern "C" u32 sLgtBlendFallStart;
 extern "C" u32 sLgtBlendFallEnd;
 
-// Cubic-Hermite basis coefficients used by scnLgtSampleGradHermite's keyframe
-// interpolation (2, 3, 1, -2 in retail .sdata2).
-extern const float kHermiteThree;   // 3.0  (t^3 coef in h00)
-extern const float kHermiteTwo;   // 2.0  (t^2 coef in h10)
-extern const float kLgtFadeOne;   // 1.0 (per-slot fade scales)
-extern const float kHermiteNegTwo;   // -2.0 (t^3 coef in h01)
 
 // 16-byte keyframe entry walked by scnLgtSampleGradHermite: time plus three sampled
 // values; the interpolator blends prev.a/prev.b (offsets 4/8) with
@@ -958,7 +938,7 @@ struct CScnEnvLgtCtrlGrad16Entry {
 // us-804cabcc): validates the magic word, allocates the 0x168-byte object
 // and runs the constructor. -inline noauto keeps the retail out-of-line
 // `bl scnLgtFactoryCreate` there (the factory body would otherwise be inlined).
-CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, s32 lightCap);
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, u32* data, s32 lightCap);
 
 // --- scnLgtSetBlendBloom / scnLgtRemoveLgtItem cross-TU imports (retail flat names) ---
 

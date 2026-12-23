@@ -2,51 +2,96 @@
 #define NW4R_UT_PACKED_FONT_H
 
 #include <nw4r/types_nw4r.h>
-#include <nw4r/ut/ut_Font.h>
+#include <nw4r/ut/ut_ArchiveFontBase.hpp>
 
 namespace nw4r {
 namespace ut {
 
-class PackedFont : public Font {
+class PackedFont : public detail::ArchiveFontBase {
 public:
     PackedFont();
-    virtual ~PackedFont(); // at 0x8
-
-    virtual int GetWidth() const;  // at 0xC
-    virtual int GetHeight() const; // at 0x10
-
-    virtual int GetAscent() const;      // at 0x14
-    virtual int GetDescent() const;     // at 0x18
-    virtual int GetBaselinePos() const; // at 0x1C
-
-    virtual int GetCellHeight() const;   // at 0x20
-    virtual int GetCellWidth() const;    // at 0x24
-    virtual int GetMaxCharWidth() const; // at 0x28
-
-    virtual Type GetType() const;              // at 0x2C
-    virtual GXTexFmt GetTextureFormat() const; // at 0x30
-    virtual int GetLineFeed() const;           // at 0x34
-
-    virtual CharWidths GetDefaultCharWidths() const;              // at 0x38
-    virtual void SetDefaultCharWidths(const CharWidths& rWidths); // at 0x3C
-
-    virtual bool SetAlternateChar(u16 ch); // at 0x40
-    virtual void SetLineFeed(int lf);      // at 0x44
-
-    virtual int GetCharWidth(u16 ch) const;             // at 0x48
-    virtual CharWidths GetCharWidths(u16 ch) const;     // at 0x4C
-    virtual void GetGlyph(Glyph* pGlyph, u16 ch) const; // at 0x50
-    virtual bool HasGlyph(u16 ch) const;                // at 0x54
-    virtual FontEncoding GetEncoding() const;           // at 0x58
+    virtual ~PackedFont();
 
     bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
                    const char* pName);
-    void* Destroy(); // returns the resource buffer for the caller to free
+    void* Destroy();
+    void MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const;
+    u8* AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum, u32 glyphNum,
+                     u32 imageSize);
+
+    int StreamingConstruct(detail::ArchiveFontBase::ConstructContext* pCtx,
+                           const void* pArchive, u32 size);
+    int ConstructOpAnalyzeGLGRPacked(
+        detail::ArchiveFontBase::ConstructContext* pCtx,
+        detail::ArchiveFontBase::CachedStreamReader* pReader);
+
     static u32 GetRequireBufferSize(const void* pResource, const char* pName,
                                     float scale);
+    static u32 CalcCopySize(
+        const detail::ArchiveFontBase::FontGlyphGroupsAcs& rGroups,
+        const char* pName, int* pResult);
+    virtual void GetGlyph(Glyph* pGlyph, u16 charCode) const;
+
+    static int ConstructOpPrepairCopyPackedSheet(
+        detail::ArchiveFontBase::ConstructContext* pCtx,
+        detail::ArchiveFontBase::CachedStreamReader* pReader);
 
 private:
-    u8 mPad[0x3C - sizeof(Font)];
+    struct SheetLink {
+        u16 next;
+        u16 prev;
+    };
+    struct SheetList {
+        SheetLink* mBuffer; // at 0x00
+        u16 mSheetCount;    // at 0x04
+        u16 field_0x6;      // at 0x06
+
+        u16 GetFront() const {
+            return mBuffer[mSheetCount].next;
+        }
+
+        const SheetLink& GetLink(int slot) const {
+            return mBuffer[slot];
+        }
+
+        bool IsLinked(int slot) const {
+            return GetLink(slot).next != 0xFFFF;
+        }
+
+        void Erase(SheetLink* pSlot) {
+            SheetLink* pBuf = mBuffer;
+            u16 prev = pSlot->prev;
+            pBuf[pSlot->next].prev = prev;
+            pBuf[prev].next = pSlot->next;
+        }
+
+        void PushBack(SheetLink* pSlot, int slot) {
+            SheetLink* pBuf = mBuffer;
+            SheetLink* pHead = &pBuf[mSheetCount];
+            u16 tail = pHead->prev;
+            pSlot->prev = tail;
+            pSlot->next = pBuf[tail].next;
+            pHead->prev = (u16)slot;
+            pBuf[tail].next = (u16)slot;
+        }
+
+        void MoveToTail(int slot) {
+            SheetLink* pSlot = &mBuffer[slot];
+            if (IsLinked(slot)) {
+                Erase(pSlot);
+                PushBack(pSlot, slot);
+            }
+        }
+    };
+    int LoadSheet(int sheet) const;
+
+    mutable SheetList mSheetList; // at 0x20
+    u16 field_0x28;     // at 0x28
+    u16 field_0x2A;     // at 0x2A
+    u16* field_0x2C;    // at 0x2C
+    u16* field_0x30;    // at 0x30
+    u8** field_0x34;    // at 0x34
+    u8* field_0x38;     // at 0x38
 };
 
 } // namespace ut

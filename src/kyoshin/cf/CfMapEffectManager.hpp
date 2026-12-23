@@ -1,31 +1,33 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/object/IObjectInfo.hpp"
+
+struct BdatHeader;
 
 namespace cf {
 
 class CfObject;
 class CfObjectEff; // effect object array elements
 
-// Map-effect manager (RTTI "cf::CfMapEffectManager", no bases). The game
-// manager owns the single instance (CfGameManager +0xA0); the static
-// accessors work on sInstance. Vtable: ~CfMapEffectManager, releaseObject.
-// The manager registers itself as the owner (CfObjectEff::mFieldB0) of the
-// effects it spawns; its two vtable slots line up with IObjectInfo's
-// (~dtor, releaseEffect), which is how the effect calls releaseObject back.
-// Retail RTTI lists no base class, so it is not declared as an IObjectInfo.
-class CfMapEffectManager {
+// Map-effect manager. The game manager owns the single instance
+// (CfGameManager +0xA0); the static accessors work on sInstance. It owns the
+// effects it spawns (CfObjectEff::mFieldB0), which call releaseEffect when they
+// go away. The base is private: retail's destructor record destroys an
+// IObjectInfo at +0 while the class's RTTI lists no base, and MWCC leaves only
+// non-public bases out of that list.
+class CfMapEffectManager : IObjectInfo {
 public:
     CfMapEffectManager();
     virtual ~CfMapEffectManager();
-    virtual void releaseObject(CfObject* target);
+    virtual void releaseEffect(CfObjectEff* target);
 
     void releaseHandle();
     void resetSlots();
     int checkRowRange(int index);
     void forwardReload();
     void updateSceneFx();
-    void updateRow(int index, u8* bdat);
+    void updateRow(int index, BdatHeader* bdat);
     void reloadFromBdat();
     int matchKind(int b, int c, int d);
     void setSlotFlag(int flag);

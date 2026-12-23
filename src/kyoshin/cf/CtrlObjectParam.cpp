@@ -1183,6 +1183,8 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
         }
     }
     u16 count = stats->field_00;
+    // Retail tests the level once before setting up the loop and again at its
+    // head; a lone loop emits only the second compare.
     if (count < val) {
         while (count < val) {
             raiseArtsLevelBy(1);

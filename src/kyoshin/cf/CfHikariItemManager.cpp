@@ -82,9 +82,9 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
 
 // Add a record at src; NULL when the table is full.
 extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
-                                               u16 value) {
+                                               u32 type) {
     if (manager->mRecordCount < 0x40) {
-        CfHikariItemRecord* record = new (CfRes_getAllocHandle()) CfHikariItemRecord(value);
+        CfHikariItemRecord* record = new (CfRes_getAllocHandle()) CfHikariItemRecord(type);
         record->mPos = *src;
         manager->records[manager->mRecordCount++] = record;
         return record;

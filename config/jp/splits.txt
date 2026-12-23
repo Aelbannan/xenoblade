@@ -1277,14 +1277,30 @@ kyoshin/menu/CMenuPTState.cpp:
 	.sdata2     start:0x8066A358 end:0x8066A370
 
 kyoshin/cf/CPartsChange.cpp:
-	extab       start:0x8000F308 end:0x8000F4CC
-	extabindex  start:0x8002A0C8 end:0x8002A350
-	.text       start:0x80192DE8 end:0x801993C4
-	.rodata     start:0x804FF410 end:0x804FF538
-	.data       start:0x80536260 end:0x80536318
-	.sdata      start:0x80664DE0 end:0x80664E38
+	extab       start:0x8000F308 end:0x8000F330
+	extabindex  start:0x8002A0C8 end:0x8002A104
+	.text       start:0x80192DE8 end:0x801931D0
+	.rodata     start:0x804FF410 end:0x804FF430
+	.data       start:0x80536260 end:0x80536270
+	.sdata      start:0x80664DE0 end:0x80664DF0
+	.sdata2     start:0x8066A370 end:0x8066A378
+
+kyoshin/cf/CPartsChangeMan.cpp:
+	extab       start:0x8000F330 end:0x8000F47C
+	extabindex  start:0x8002A104 end:0x8002A2D8
+	.text       start:0x801931D0 end:0x80198710
+	.rodata     start:0x804FF430 end:0x804FF538
+	.data       start:0x80536270 end:0x805362a8
+	.sdata      start:0x80664DF0 end:0x80664E38
 	.sbss       start:0x80666BF8 end:0x80666C08
-	.sdata2     start:0x8066A370 end:0x8066A420
+	.sdata2     start:0x8066A378 end:0x8066A3E8
+
+kyoshin/cf/CfSpawnPose.cpp:
+	extab       start:0x8000F47C end:0x8000F4CC
+	extabindex  start:0x8002A2D8 end:0x8002A350
+	.text       start:0x80198710 end:0x801993C4
+	.data       start:0x805362a8 end:0x80536318
+	.sdata2     start:0x8066A3E8 end:0x8066A420
 
 kyoshin/cf/CtrlMovePC.cpp:
 	extab       start:0x8000F4CC end:0x8000F55C

@@ -517,7 +517,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                (mtl::ALLOC_HANDLE)mData, mName.c_str(), (IWorkEvent*)this, 0, 0xC00);
+                mData, mName.c_str(), (IWorkEvent*)this, 0, 0xC00);
         }
     }
     flags = mFlags;
@@ -531,7 +531,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
             LODArchiveHdr* hdr = (LODArchiveHdr*)mData;
             if (hdr->mMagic == 0x4C4F4449u && hdr->mVersion >= 0x3ED) {
                 mFile = CDeviceFile::readCommonArchiveFile(
-                    (mtl::ALLOC_HANDLE)hdr->mPayload, mName.c_str(), (IWorkEvent*)this,
+                    hdr->mPayload, mName.c_str(), (IWorkEvent*)this,
                     0xC00, hdr->mSize - 0xC00);
             } else {
                 if (mFile) {
@@ -558,7 +558,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                (u32)mBlock, mName.c_str(), (IWorkEvent*)this, mBlockOffset, mBlockSize);
+                mBlock, mName.c_str(), (IWorkEvent*)this, mBlockOffset, mBlockSize);
         }
     }
 }

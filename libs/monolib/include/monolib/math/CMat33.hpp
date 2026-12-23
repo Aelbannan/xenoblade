@@ -78,7 +78,7 @@ namespace ml {
             mul(*this, *this, mat);
         }
 
-        void setRotY(float y){
+        CMat33& setRotY(float y){
             float sinY = math::sin(y);
             float cosY = math::cos(y);
 
@@ -87,6 +87,7 @@ namespace ml {
             0,     1, 0,
             -sinY, 0, cosY
             );
+            return *this;
         }
 
         CVec3 operator*(const CVec3& vec) const {

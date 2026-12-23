@@ -25,7 +25,7 @@ inline f32 hikariDistSq(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b) {
 
 // One item's glint: two pulsing quads and two rising sparkles.
 struct CfHikariItemRecord {
-    CfHikariItemRecord(u16 type);
+    CfHikariItemRecord(u32 type);
     ~CfHikariItemRecord();
 
     // Clear the drawn bits for a new frame; TRUE unless the record is hidden.

@@ -2,6 +2,7 @@
 // libs/CriWare/src/adx/adxt/adx_stmc.c
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_stmc.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
 /* cri_cvfs.c */
 void* cvFsOpen(const char* fname, void* dir, s32 mode);
@@ -15,7 +16,6 @@ s32 cvFsGetStat(void* fp);
 s32 cvFsGetFileSize(const char* fname);
 s32 cvFsIsAvailableRetry(void* fp);
 
-s32 SVM_TestAndSet(s32* flag);
 void ADXCRS_Lock(void);
 void ADXCRS_Unlock(void);
 void ADXCRS_Enter(void);

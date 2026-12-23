@@ -170,13 +170,13 @@ bool CNBanner::load() {
     this->mBusy = 1;
     this->mCountRef = 0;
     CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)((CNandBannerBlock*)this->mData)->bannerTexture,
+        ((CNandBannerBlock*)this->mData)->bannerTexture,
         this->mPath.c_str(), this, 0x40, 0x6000);
     this->mCountRef++;
 
     for (int j = 0; j < this->mCount; j++) {
         CDeviceFile::readCommonArchiveFile(
-            (mtl::ALLOC_HANDLE)((CNandBannerBlock*)this->mData)->iconTexture[j],
+            ((CNandBannerBlock*)this->mData)->iconTexture[j],
             this->mFiles[j].c_str(), this, 0x40, 0x1200);
         this->mCountRef++;
     }

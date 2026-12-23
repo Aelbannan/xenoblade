@@ -2232,8 +2232,7 @@ void CItemBoxGrid::LoadItemBoxFiles() {
     field_2C = CDeviceFile::readFile(allocHandle, "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
 
     if (field_543) {
-        allocHandle = (u32)KyoshinHeap_GetField44();
-        field_30 = CDeviceFile::readCommonArchiveFile(allocHandle, "common/jp/bdat_menu_item.bin", this, 0, 0);
+        field_30 = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
 
         allocHandle = mtl::MemManager::getHandleMEM2();
         field_34 = CDeviceFile::readFile(allocHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);

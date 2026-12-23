@@ -293,7 +293,6 @@ void loadPartyLayoutArc(CPartyState* self);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
 class CScnVirtualLight;
-extern "C" CScnVirtualLight* getField5C(CScn* scn);
 class CProcess;
 class CScnNw4r;
 

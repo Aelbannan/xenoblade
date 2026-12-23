@@ -581,7 +581,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfResObjImpl.cpp"),
             Object(Matching, "kyoshin/cf/CfResReloadImpl.cpp"),
             Object(Matching, "kyoshin/cf/code_8016F2E0.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfMapEffectManager.cpp"),
+            Object(Matching, "kyoshin/cf/CfMapEffectManager.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectActor.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtModel.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapItemManager.cpp"),
@@ -609,7 +609,9 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
-            Object(NonMatching, "kyoshin/cf/CPartsChange.cpp", extra_cflags=["-inline noauto"]),  # wave-i A/B after deleting the dummy twin definitions: default 45/84, -inline noauto 50/84 (5 accepted fns lost under default)
+            Object(Matching, "kyoshin/cf/CPartsChange.cpp"),
+            Object(NonMatching, "kyoshin/cf/CPartsChangeMan.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfSpawnPose.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMovePC.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveNpc.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleMode.cpp"),
@@ -1111,7 +1113,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # current retail relocs: -ipa off 16/16, default 4/16, -inline noauto 2/16. FLAG TEST a3.4
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq/l2c_csm); -ipa off reverses the TU string-pool emission order vs retail (pooled-string immediates in DataWrite/Register/ConnectReq/ConnectRsp shift), so the unit needs -ipa file (forward pool) — verified 0 regressions on all 12 matched functions; Wii/1.1 schedules mr-before-stb floats on the ConfigReq fcr_present store (MWCC_CASES 7c2/gap_conn)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_csm.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq/l2c_link); Wii/1.1 lowers dense event switches to signed cmpwi equality chains instead of the retail subi/cmplwi jump table and selects SDA21 addressing for l2cb (see MWCC_CASES bta_hh/bte units); wave-i forced A/B: -ipa off 11/11, default 0/11 (reloc drift on 11/11)
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family, packed (no 16-byte fn padding); default -func_align 16 blows the split; -ipa off reversed TU function/pool emission vs retail (pooled-string immediates in check_send_pkts/timeout shifted), so the unit needs default -ipa file (forward pool) — same fix as l2c_api.c/hidh_api.c (see MWCC_CASES §8 hidh_api)
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family, packed (no 16-byte fn padding); default -func_align 16 blows the split; -ipa off reversed TU function/pool emission vs retail (pooled-string immediates in check_send_pkts/timeout shifted), so the unit needs default -ipa file (forward pool) — same fix as l2c_api.c/hidh_api.c (see MWCC_CASES §8 hidh_api)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC/3.0a3.4 (same as sdp_main/sdp_api/sdp_db/btm_inq): 5/5 100% FULL_MATCH
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq); retail l2c_utils is 4-aligned (zero fn padding) — -func_align 16 inserts alignment ori nops (l2cu_allocate_lcb/l2cu_lcb_disconnecting) and 160B of padding, blowing the split once echo loops are inlined; Wii/1.1 merges the indexed pool load into lbzu (l2cu_find_ccb_by_cid) and inserts an mtctr-loop nop (l2cu_lcb_disconnecting)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_api.c"),
@@ -1519,14 +1521,14 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/sj/sj_utl.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/sj/sj_crs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/sj/sj_err.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/svm/svm.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/svm/svm.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_dcd3.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bsps.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bau.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/wiirna/rna_crs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/wiirna/rna_err.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/wiirna/ax_rna.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/srcwii/adx_mwii.c", mw_version = "Wii/1.1"),
+            Object(NonMatching, "CriWare/src/adx/wiirna/ax_rna.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # AXRNA_Create inlines AXRNA_SetOutPan and AXRNA_SetBitPerSmpl, which retail defines after it
+            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_mwii.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_suwii.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_rnawii.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/std/cri_crw_std.c", mw_version = "Wii/1.1"),
@@ -1912,7 +1914,7 @@ config.libs = [
                 ],
             }),
             Object(Matching, "monolib/src/device/CDeviceFile.cpp"),
-            Object(NonMatching, "monolib/src/device/CDeviceFileCri.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/device/CDeviceFileCri.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileDvd.cpp"),
             Object(NonMatching, "monolib/src/device/CFileHandle.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileJob.cpp"),  # vtable + __RTTI__14CDeviceFileJob emitted natively from the real virtual members
@@ -1976,7 +1978,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnItemId.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnItemModel.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B after twin removal: -ipa off 64/69, default 62/69
+            Object(Matching, "monolib/src/scn/CScnItemModel.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemModelNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemPool.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnLightMan.cpp"),

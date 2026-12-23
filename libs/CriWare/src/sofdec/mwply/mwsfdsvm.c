@@ -6,14 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
 /* svm.c */
-void SVM_Init(void);
-s32 SVM_SetCbSvrWithString(u32 svrId, void* fn, void* obj, const char* name);
-void SVM_SetCbSvrIdWithString(u32 svrId, u32 slot, void* fn, void* obj, const char* name);
-s32 SVM_TestAndSet(s32* flg);
-void SVM_GotoSvrBorder(s32 svrId);
-void SVM_CallErr1(const char* msg);
 
 /* Server slots this library has taken.  name-guess: no symbol survives. */
 s32 mwsfSvmCbSpare; /* only cleared */

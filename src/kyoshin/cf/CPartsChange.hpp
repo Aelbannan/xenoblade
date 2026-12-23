@@ -31,10 +31,10 @@ struct BdatHeader;
 // One spawn-point record of the parts-change manager (0x4C bytes): its
 // position, reload radius and flag words, filled from a BDAT row.
 struct CfPartsElem4C {
+    bool isFlag(u32 mask) const { return (field_1E & mask) != 0; }
     void SetFlag400(int enable);
     u32 TestFlag400();
     u32 TestFlag8();
-    void reseedTimer();
     void releaseMember(cf::CfObjectActor* actor, bool engaged);
 
     /* 0x00 */ ml::CVec3 mPos;
@@ -83,42 +83,6 @@ public:
     /* 0x2C */ u8 mField2C;
 };
 
-// Spawn-placement record (0x30, stack-local in its users) filled by InitRecord;
-// ComputeSpawnPose places one spawn around mPos. The name is ours.
-struct CfSpawnPose {
-    /* 0x00 */ ml::CVec3 mPos;
-    /* 0x0C */ s32 field_0C;
-    /* 0x10 */ u32 field_10;
-    /* 0x14 */ s32 field_14;
-    /* 0x18 */ f32 field_18;
-    /* 0x1C */ f32 field_1C;
-    /* 0x20 */ f32 field_20;
-    /* 0x24 */ f32 field_24;
-    /* 0x28 */ f32 field_28;
-    /* 0x2C */ u8 field_2C;
-    /* 0x2D */ u8 field_2D;
-    /* 0x2E */ u8 field_2E;
-
-    void SetField2D(u8 val);
-    void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
-
-    // Run the spawn-pose routine field_0C selects (member-pointer table).
-    int ComputeSpawnPose(ml::CVec3* out);
-
-    // Spawn-pose routines (picked by field_0C through a member-pointer table):
-    // each places `out` around mPos and then settles it on the ground.
-    int CopyHeaderAndLoad(ml::CVec3* out);
-    int ComputeSpawnPoseModulo(ml::CVec3* out);
-    int ComputeSpawnPoseA(ml::CVec3* out);
-    int ComputeSpawnPoseDirect(ml::CVec3* out);
-    int ComputeSpawnPoseB(ml::CVec3* out);
-    int ComputeSpawnPoseC(ml::CVec3* out);
-    int ComputeSpawnPoseD(ml::CVec3* out);
-    int ComputeSpawnPoseStaggered(ml::CVec3* out);
-    int ComputeSpawnPoseFull(ml::CVec3* out);
-    int ProbePartyCollisions(ml::CVec3* pos);
-};
-
 // One live enemy party (0xA4): up to 16 member object ids plus its serial
 // (+0x94) and state words. Named by the retail RTTI string of the manager's
 // list, "reslist<cf::CfPartyInfo *>", which holds pointers to these slots.
@@ -160,6 +124,7 @@ public:
     CfPartyInfo* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
     void DispatchChangeList();
     void FlushChangeList();
+    CfPartsElem4C* findElem(u16 key);
     void LoadBdatTables();
     void CheckPlayerReload(const ml::CVec3* pos, f32 radius);
     int FindActorForFileEvent();
@@ -178,13 +143,6 @@ public:
     CfPartsElem4C* findActorElem(CfObjectActor* actor);
     void RemoveBattleEntry(CfObjectActor* obj);
     void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
-
-    // Spawn-row gates read from the BDAT row (quest step and scenario window).
-    static bool isQuestStepOk(BdatHeader* bdat, u16 row);
-    static bool inScenarioWindow(BdatHeader* bdat, u16 row);
-    static bool isRowActive(BdatHeader* bdat, u16 row);
-    // Whether a drop box with this id is already out (TboxInfo list scan).
-    static bool isDropBoxSpawned(u32 id);
 
     /* 0x0000 */ CfPartsElem4C mElems[0x200];
     /* 0x9800 */ u32 mElemCount;
@@ -207,192 +165,6 @@ public:
 extern cf::CPartsChangeMan* spPartsActorTable;
 // Second registration of the live manager (read by CPartsChange_GetLandmarkTable).
 extern cf::CPartsChangeMan* spPartsLandmarkTable;
-
-namespace cf {
-
-// Vtable-slot view on the CPartsChange manager object. With -RTTI the two-word
-// header shifts declared slot index N to vtable offset (N+2)*4, so index 173
-// lands on 0x2bc -- the slot retail reads in CPartsChange_ResetBattleEntry.
-// Only pure virtuals, so no vtable is emitted by this unit.
-class CPartsChangeDevView {
-public:
-    virtual void v000() = 0;
-    virtual void v001() = 0;
-    virtual void v002() = 0;
-    virtual void v003() = 0;
-    virtual void v004() = 0;
-    virtual void v005() = 0;
-    virtual void v006() = 0;
-    virtual void v007() = 0;
-    virtual void v008() = 0;
-    virtual void v009() = 0;
-    virtual void v010() = 0;
-    virtual void v011() = 0;
-    virtual void v012() = 0;
-    virtual void v013() = 0;
-    virtual void v014() = 0;
-    virtual void v015() = 0;
-    virtual void v016() = 0;
-    virtual void v017() = 0;
-    virtual void v018() = 0;
-    virtual void v019() = 0;
-    virtual void v020() = 0;
-    virtual void v021() = 0;
-    virtual void v022() = 0;
-    virtual void v023() = 0;
-    virtual void v024() = 0;
-    virtual void v025() = 0;
-    virtual void v026() = 0;
-    virtual void v027() = 0;
-    virtual void v028() = 0;
-    virtual void v029() = 0;
-    virtual void v030() = 0;
-    virtual void v031() = 0;
-    virtual void v032() = 0;
-    virtual void v033() = 0;
-    virtual void v034() = 0;
-    virtual void v035() = 0;
-    virtual void v036() = 0;
-    virtual void mAt9C(f32* v) = 0;   // index 37 -> vtable 0x94
-    virtual void v038() = 0;
-    virtual void v039() = 0;
-    virtual void mAtA8(int arg) = 0;   // index 40 -> vtable 0xa8
-    virtual void* mAtAC() = 0;   // index 41 -> vtable 0xac
-    virtual void v042() = 0;
-    virtual void v043() = 0;
-    virtual void v044() = 0;
-    virtual void v045() = 0;
-    virtual void v046() = 0;
-    virtual void mAtC4(f32 v) = 0;   // index 47 -> vtable 0xBC
-    virtual void v048() = 0;
-    virtual void v049() = 0;
-    virtual void v050() = 0;
-    virtual void v051() = 0;
-    virtual void v052() = 0;
-    virtual void mAtDC(f32 v) = 0;   // index 53 -> vtable 0xD4
-    virtual f32 mAtE0() = 0;   // index 54 -> vtable 0xe0
-    virtual void v055() = 0;
-    virtual void v056() = 0;
-    virtual void v057() = 0;
-    virtual void v058() = 0;
-    virtual void v059() = 0;
-    virtual void v060() = 0;
-    virtual void v061() = 0;
-    virtual void v062() = 0;
-    virtual void v063() = 0;
-    virtual void v064() = 0;
-    virtual void v065() = 0;
-    virtual void v066() = 0;
-    virtual void v067() = 0;
-    virtual void v068() = 0;
-    virtual void v069() = 0;
-    virtual void v070() = 0;
-    virtual void v071() = 0;
-    virtual void v072() = 0;
-    virtual void v073() = 0;
-    virtual void v074() = 0;
-    virtual void v075() = 0;
-    virtual void v076() = 0;
-    virtual void v077() = 0;
-    virtual void v078() = 0;
-    virtual void v079() = 0;
-    virtual void v080() = 0;
-    virtual void v081() = 0;
-    virtual void v082() = 0;
-    virtual void v083() = 0;
-    virtual void v084() = 0;
-    virtual void v085() = 0;
-    virtual void v086() = 0;
-    virtual void v087() = 0;
-    virtual void v088() = 0;
-    virtual void v089() = 0;
-    virtual void v090() = 0;
-    virtual void v091() = 0;
-    virtual void v092() = 0;
-    virtual void v093() = 0;
-    virtual void v094() = 0;
-    virtual void v095() = 0;
-    virtual void v096() = 0;
-    virtual void v097() = 0;
-    virtual void v098() = 0;
-    virtual void v099() = 0;
-    virtual void v100() = 0;
-    virtual void v101() = 0;
-    virtual void v102() = 0;
-    virtual void v103() = 0;
-    virtual void v104() = 0;
-    virtual void v105() = 0;
-    virtual void v106() = 0;
-    virtual void v107() = 0;
-    virtual void v108() = 0;
-    virtual void v109() = 0;
-    virtual void v110() = 0;
-    virtual void v111() = 0;
-    virtual void v112() = 0;
-    virtual void v113() = 0;
-    virtual void v114() = 0;
-    virtual void v115() = 0;
-    virtual void v116() = 0;
-    virtual void v117() = 0;
-    virtual void v118() = 0;
-    virtual void v119() = 0;
-    virtual void v120() = 0;
-    virtual void v121() = 0;
-    virtual void v122() = 0;
-    virtual void v123() = 0;
-    virtual void v124() = 0;
-    virtual void v125() = 0;
-    virtual void v126() = 0;
-    virtual void v127() = 0;
-    virtual void v128() = 0;
-    virtual void v129() = 0;
-    virtual void v130() = 0;
-    virtual void v131() = 0;
-    virtual void v132() = 0;
-    virtual void v133() = 0;
-    virtual void v134() = 0;
-    virtual void v135() = 0;
-    virtual void v136() = 0;
-    virtual void v137() = 0;
-    virtual void v138() = 0;
-    virtual void v139() = 0;
-    virtual void v140() = 0;
-    virtual void v141() = 0;
-    virtual void v142() = 0;
-    virtual void v143() = 0;
-    virtual void v144() = 0;
-    virtual void v145() = 0;
-    virtual void v146() = 0;
-    virtual void v147() = 0;
-    virtual void v148() = 0;
-    virtual void v149() = 0;
-    virtual void v150() = 0;
-    virtual void v151() = 0;
-    virtual void v152() = 0;
-    virtual void v153() = 0;
-    virtual void v154() = 0;
-    virtual void v155() = 0;
-    virtual void v156() = 0;
-    virtual void v157() = 0;
-    virtual void v158() = 0;
-    virtual void v159() = 0;
-    virtual void v160() = 0;
-    virtual void v161() = 0;
-    virtual void v162() = 0;
-    virtual void v163() = 0;
-    virtual void v164() = 0;
-    virtual void v165() = 0;
-    virtual void v166() = 0;
-    virtual void v167() = 0;
-    virtual void v168() = 0;
-    virtual void v169() = 0;
-    virtual void v170() = 0;
-    virtual void v171() = 0;
-    virtual void v172() = 0;
-    virtual int mAt2BC() = 0;   // index 173 -> vtable 0x2bc
-};
-
-} // namespace cf
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 void CPartsChange_SetLoadFlag(int arg);

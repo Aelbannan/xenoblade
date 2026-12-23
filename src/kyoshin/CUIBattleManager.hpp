@@ -11,7 +11,6 @@
 #include <revolution/tpl/TPL.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 class CProcess;
 class CScn;

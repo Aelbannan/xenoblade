@@ -1265,7 +1265,7 @@ CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family) {
             // Pass 1: prefer a family-matching record with capacity.
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)((char*)list + i * stride);
-                if (family == (rec->field_00 >> 20) && rec->field_06 < 0x63) {
+                if (family == rec->mWord.mId && rec->field_06 < 0x63) {
                     if (rec->field_00 == 0) return 0;
                     *pOut = (s16)i;
                     return rec;
@@ -1669,12 +1669,11 @@ void CItem_rerankAllKinds() {
 // the slot through the row-table helpers.
 void CItemPartySlots::refreshSlots() {
     CItemPartySlots* party = this;
-    // Base pointer for the three parallel arrays: retail materialises
-    // party+0x10 (== &party->mSlots[0][2]) and walks it by 8 halfwords per
-    // character, addressing mArr1/2/3 at displacements 0x9c/0x16c/0x23c.
+    // p + 0x4E/0xB6/0x11E is mArr1/2/3[id]: the rows are 8 halfwords apart, so
+    // one cursor at +0x10 (row 1) serves all three arrays.
     CItemData* rec;
-    s16* p = &party->mSlots[0][2];
-    s16* slots = &party->mSlots[0][0];
+    s16* p = &party->mSlots[1][2];
+    s16* slots = &party->mSlots[1][0];
     // Declaration order fixes the retail register allocation order
     // (cursors are colored before the loop counters).
     s16* sc;
@@ -1686,9 +1685,9 @@ void CItemPartySlots::refreshSlots() {
         cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry((u16)id);
         // Clear the three parallel per-character u16 tables (8 entries each).
         for (s32 k = 0; k <= 7; k++) {
-            p[0x4E + k] = -1;    // mArr1[id-1][k]
-            p[0xB6 + k] = -1;    // mArr2[id-1][k]
-            p[0x11E + k] = -1;   // mArr3[id-1][k]
+            p[0x4E + k] = -1;    // mArr1[id][k]
+            p[0xB6 + k] = -1;    // mArr2[id][k]
+            p[0x11E + k] = -1;   // mArr3[id][k]
         }
         // Per-character working copies of the two cursors.
         sc = slots;
@@ -1781,7 +1780,7 @@ s32 CItem_rebuildBoxTables() {
     for (s32 id = 1; id <= 13; id++) {
         cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry((u16)id);
         for (s32 i = 0; i <= 5; i++) {
-            s16 id2 = slots.mSlots[id - 1][i];
+            s16 id2 = slots.mSlots[id][i];
             if (id2 == -1) continue;
             s16 slotVal = -1;
             // if-else-if chain: retail lowers this dispatch as bne-skip case
@@ -1802,11 +1801,11 @@ s32 CItem_rebuildBoxTables() {
             cd->writeEquipSlot(i, slotVal);
             CItemData* rec = cd->equip.getItem((u32)i);
             for (s32 j = 0; j < 8; j++) {
-                if (slots.mArr2[id - 1][j] == i) {
-                    s16 slot2 = slots.mArr1[id - 1][j];
+                if (slots.mArr2[id][j] == i) {
+                    s16 slot2 = slots.mArr1[id][j];
                     if (slot2 != -1) {
                         CItem_initItemImplInstances(rec)->setSlotGemId(
-                            rec, slots.mArr3[id - 1][j], buf[slot2]);
+                            rec, slots.mArr3[id][j], buf[slot2]);
                     }
                 }
             }
@@ -2540,9 +2539,8 @@ void CItemFour::rollWeighted4B(u32 item, u32 count) {
 void CItemFour::refreshFourRec() {
     CItemFour* block = this;
     for (u32 i = 0; i < block->mCount; i++) {
-        u32 kind = block->mItems[i].mWord.mKind;
-        CItemData* item = &block->mItems[i];
-        if (kind == 9 || CItem_isKindState(kind, &block->mItems[i], 9, 2)) {
+        CItemData* item = &getItem(i);
+        if (getItem(i).mWord.mKind == 9 || CItem_isKindState(getItem(i).mWord.mKind, item, 9, 2)) {
             for (int j = 0; j < 4; j++) {
                 CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             }

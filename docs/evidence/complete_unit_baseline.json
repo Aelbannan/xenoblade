@@ -1,9 +1,6 @@
 {
  "_comment": "Shrink-only. Units marked Matching that would not pass promotion today, with the reasons. See tools/coop/complete_unit_gate.py.",
  "units": {
-  "main/CriWare/src/adx/adxt/srcwii/adx_suwii": [
-   "fn:ADXWII_SetupDvdFs"
-  ],
   "main/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils": [
    "fn:l2cu_create_conn"
   ],

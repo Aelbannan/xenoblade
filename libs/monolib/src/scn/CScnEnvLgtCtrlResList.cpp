@@ -412,10 +412,10 @@ void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
 // dispatch v25(1) (vtable 0x6C). Then refresh via scnLgtResetLightState and, when
 // the ring holds exactly one item, push the teardown dispatch v37(1)
 // (vtable 0x9C) on it. Returns the created controller.
-IScnEnvCtl* CScnEnvLgtCtrlResList::scnLgtCreateEnvController(const void* data, s32 lightCap) {
+IScnEnvCtl* CScnEnvLgtCtrlResList::scnLgtCreateEnvController(void* data, s32 lightCap) {
     reslist<IScnEnvCtl*>* list = &this->base;
     IScnEnvCtl* obj = scnLgtFactoryCreate(
-        this->mOwner->getGroupHandle(), static_cast<const u32*>(data), lightCap);
+        this->mOwner->getGroupHandle(), static_cast<u32*>(data), lightCap);
     if (obj != NULL) {
         list->push_back(obj);
         this->flags |= 2;

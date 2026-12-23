@@ -20,7 +20,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 // the canonical headers declare these symbols with a different arity, which
 // would collide with the byte-exact decls further down. The class
 // definitions (CActParamAnim, CScnItemModel) come through intact.
-// writeVec3f: unified to `void*` (the call sites consume r3; decl now matches
+// the CVec3(x, y, z) ctor: unified to `void*` (the call sites consume r3; decl now matches
 // the definition in CActParamAnim.cpp) - no shield needed.
 // Scn_ReleaseItem: declared once in monolib/scn/CScn.hpp.
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -109,7 +109,6 @@ struct CModelDispFilterTbl {
 // addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
 
 // C-linkage imports (retail unmangled symbols).
-extern "C" void* writeVec3f(void*, f32, f32, f32);
 
 // Default camera eye / target, written by sinit_802019F8.
 extern ml::CVec3 equipScaleBaseA;

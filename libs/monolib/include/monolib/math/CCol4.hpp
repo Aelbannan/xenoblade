@@ -35,10 +35,10 @@ namespace ml {
             else if(a < min) a = min;
         }
 
-        // Colour scale (rgb * s, alpha kept) and component add. Out of line,
-        // defined in kyoshin/cf/CTaskEnvironment.cpp (retail text order).
-        CCol4 operator*(float s) const;
-        CCol4 operator+(const CCol4& o) const;
+        // Scales the colour and keeps alpha; the sum adds alpha too.
+        CCol4 operator*(float s) const { return CCol4(r * s, g * s, b * s, a); }
+        CCol4 operator+(const CCol4& o) const { return CCol4(r + o.r, g + o.g, b + o.b, a + o.a); }
+        void operator+=(const CCol4& o) { r += o.r; g += o.g; b += o.b; a += o.a; }
 
         u32 toU32() const {
             return COLOR_TO_U32(r, g, b, a);
@@ -78,8 +78,3 @@ namespace ml {
     };
 
 } //namespace ml
-
-// Out-of-line colour copy returning the destination. Emitted in
-// kyoshin/cf/CTaskEnvironment.cpp (retail text order); CScnVirtualLight
-// calls it too.
-ml::CCol4* copyCol4(ml::CCol4* dst, const ml::CCol4* src);

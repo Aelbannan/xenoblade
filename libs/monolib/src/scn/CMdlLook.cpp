@@ -1,290 +1,298 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CMdlLook
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
-#include <harness_catalog.h>
-#include <monolib/core/code_804E36DC.hpp> // CScn::getFrameDelta frame-delta query (C ABI)
-#include "libs/monolib/src/scn/CMdlAnmEye.hpp" // getLeafDist7B0 fade query
-#include <nw4r/math/math_types.h>
-#include <nw4r/math/math_triangular.h>
-#include <nw4r/db/db_assert.h>
-#include <revolution/MTX.h>
-#include <math.h>
+#include "monolib/math/CMat34.hpp"
+#include "monolib/math/CQuat.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CMdlLook.hpp"
 
-
-// sdata2 float pool constants used by the look controller
-extern const float lbl_eu_8066B37C; // 0.1f
-
-// Warning message strings (retail .rodata)
-
-// Stripped retail placeholder symbol: C linkage keeps the reloc name.
-
-
-// Model-look controller ctor: vtable + zeroed vectors, cleared slots.
 CMdlLook::CMdlLook() {
-    targetAngles.set(0.0f, 0.0f, 0.0f);
-    markFrameSlotId = (u32)-1;
-    aimSlotId = (u32)-1;
-    targetVec = ml::CVec3::zero;
-    eulerAngles = ml::CVec3::zero;
-    field_0x4c = ml::CVec3::zero;
+    mPitchLimit = 0.0f;
+    mYawLimit = 0.0f;
+    mBlendRate = 0.0f;
+    mSpineNodeId = -1;
+    mHeadNodeId = -1;
+    mTarget = ml::CVec3::zero;
+    mHeadAngles = ml::CVec3::zero;
+    mSpineAngles = ml::CVec3::zero;
 }
 
 CMdlLook::~CMdlLook() {}
 
-void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {}
+// Looks up the spine and head nodes and derives their facing and rotation axes from the
+// bind pose.
+void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {
+    mTarget.set(0.0f, 0.0f, 0.0f);
+    mHeadAngles.set(0.0f, 0.0f, 0.0f);
+    mSpineAngles.set(0.0f, 0.0f, 0.0f);
+    mPitchLimit = 25.0f * ml::deg2rad;
+    mYawLimit = 80.0f * ml::deg2rad;
+    mBlendRate = 0.1f;
 
-// If any component of the tracked vector differs from the input vector,
-// reset the z scale, then adopt the new vector.
+    nw4r::g3d::ResNode spine = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode("JUspA");
+    if (spine.IsValid()) {
+        mSpineNodeId = spine.GetID();
+        scnImN4AddFrameId(model, mSpineNodeId);
+
+        nw4r::g3d::ChrAnmResult result;
+        spine.CalcChrAnmResult(&result);
+        ml::CMat34 mtx;
+        result.GetMtx(mtx);
+
+        mSpineFacing.set(1.0f, 0.0f, 0.0f);
+        nw4r::math::VEC3TransformNormal(mSpineFacing, mtx, mSpineFacing);
+        mSpineFacing.normalizeSub();
+    }
+
+    nw4r::g3d::ResNode head = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode("JUhead");
+    if (head.IsValid()) {
+        mHeadNodeId = head.GetID();
+        scnImN4AddFrameId(model, mHeadNodeId);
+
+        // Collect the parents of the head up to the model's "move" node.
+        u32 parents[12];
+        int count = 0;
+        bool found = false;
+        nw4r::g3d::ResNode node = head.GetParentNode();
+        while (node.IsValid()) {
+            parents[count++] = node.GetID();
+            if (strcmp(node.GetName(), "move") == 0) {
+                found = true;
+                break;
+            }
+            node = node.GetParentNode();
+            if (count >= 12) {
+                break;
+            }
+        }
+
+        if (found) {
+            ml::CMat34 world;
+            ml::CMat34 local;
+            world.setUnit();
+            for (int i = count - 1; i >= 0; i--) {
+                nw4r::g3d::ResNode parent =
+                    nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(parents[i]);
+                ml::CVec3 rot(ml::math::degToRad(parent.GetRotate().x),
+                              ml::math::degToRad(parent.GetRotate().y),
+                              ml::math::degToRad(parent.GetRotate().z));
+                local.setRotXYZ(rot);
+                ml::CMat34::mul(world, local, world);
+            }
+
+            ml::CVec3 rot(ml::math::degToRad(head.GetRotate().x), ml::math::degToRad(head.GetRotate().y),
+                          ml::math::degToRad(head.GetRotate().z));
+            local.setRotXYZ(rot);
+            ml::CMat34::mul(world, local, world);
+
+            ml::CMat34 inv;
+            world.invert(&inv);
+            nw4r::math::VEC3TransformNormal(mHeadAxes[0], inv, ml::CVec3::unitY);
+            nw4r::math::VEC3TransformNormal(mHeadAxes[1], inv, ml::CVec3::unitX);
+            nw4r::math::VEC3TransformNormal(mHeadFacing, inv, ml::CVec3::unitZ);
+            mHeadAxes[0].normalizeSub();
+            mHeadAxes[1].normalizeSub();
+            mHeadFacing.normalizeSub();
+            mAxisAngles[0] = mAxisAngles[1] = 0.0f;
+        }
+    }
+}
+
+// A new target restarts the blend.
 void CMdlLook::setTarget(const ml::CVec3* vec) {
-    if (this->targetVec != *vec) {
-        this->targetAngles.z = lbl_eu_8066B37C;
+    if (mTarget != *vec) {
+        mBlendRate = 0.1f;
     }
-    this->targetVec = *vec;
+    mTarget = *vec;
 }
 
-void CMdlLook::setAngles(float a, float b) { this->targetAngles.x = a; this->targetAngles.y = b; }
+void CMdlLook::setAngles(f32 pitch, f32 yaw) {
+    mPitchLimit = pitch;
+    mYawLimit = yaw;
+}
 
-// Re-syncs the model-look slots: when either slot index matches the given
-// index, refresh that slot's transform/vector state.
 void CMdlLook::syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
-    if (this->markFrameSlotId == nodeId) {
-        this->markFrame(model, nodeId, manip);
+    if (mSpineNodeId == nodeId) {
+        markFrame(model, nodeId, manip);
     }
-    if (this->aimSlotId == nodeId) {
-        this->aim(model, nodeId, manip);
+    if (mHeadNodeId == nodeId) {
+        aim(model, nodeId, manip);
     }
 }
 
+// Turns the spine node halfway toward the target.
 void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
-    scnImN4AddFrameId(static_cast<CScnItemModelNw4r*>(model), nodeId);
-}
+    ml::CMat34 world;
+    manip->GetMtx(world);
 
-// Aims the model's facing axes toward a target direction: builds the
-// local-space aim vector, blends per-axis angles toward it while accumulating
-// quaternion deltas, converts back to euler angles, then writes
-// (rotation * base) into the output matrix.
-void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
-    Mtx* outMtx = *reinterpret_cast<Mtx**>(manip);
-    const f32 eps = ml::epsilon;
+    if (model->getLeafDist7B0() * model->mParent->getFrameDelta()) {
+        f32 delta = model->mParent->getFrameDelta();
+        if (delta > 1.0f) {
+            delta = 1.0f;
+        }
 
-    nw4r::math::MTX34 workMtx;    // composed base matrix
-    nw4r::math::MTX34 invMtx;
-    nw4r::math::MTX34 rotMtx;
-    nw4r::math::MTX34 tmpMtx;
-    ml::CVec3 dir;                // normalized local-space aim direction
-    Quaternion quat;              // accumulated axis rotation
-    ml::CVec3 diff;               // remaining aim error
-    Quaternion dq;                // per-axis delta quaternion
-    ml::CVec3 crossV;             // rotation axis
-    f32 rollAng;
-    f32 pitchAng;
-    f32 yawAng;
-    f32 angles[2];                // per-axis current angles
-
-    // Retail keeps an (always-true) address check around both matrix copies.
-    if (&workMtx != NULL) {
-        PSMTXCopy(*outMtx, workMtx.m);
-    }
-
-    f32 delta = model->mParent->getFrameDelta();
-    f32 fade = model->getLeafDist7B0() * delta;
-    if (fade == 0.0f) {
-        // Faded out: only guard against a fully-degenerate facing vector.
-        if (!(model->flags7A8 & 1)) {
-            if (__fabs(this->eulerAngles.x) > eps && __fabs(this->eulerAngles.y) > eps
-                && __fabs(this->eulerAngles.z) > eps) {
+        if (!(model->flags7A8 & 1) || !(model->flags7A8 & 2)) {
+            // Not looking: return to the animated pose.
+            if (mSpineAngles.isZero()) {
                 return;
             }
-        }
-    } else {
-        f32 s24 = model->mParent->getFrameDelta();
-        if (s24 > 1.0f) {
-            s24 = 1.0f;
-        }
-        if (!(model->flags7A8 & 1)) {
-            // World-space path: collapse the facing vector toward its z.
-            if (!(__fabs(this->eulerAngles.x) > eps && __fabs(this->eulerAngles.y) > eps
-                  && __fabs(this->eulerAngles.z) > eps)) {
-                f32 k1 = 0.9f * s24;
-                f32 k2 = 0.8f * s24;
-                this->eulerAngles.x *= k1;
-                this->eulerAngles.y *= k1;
-                this->eulerAngles.z *= k1;
-                this->axisAngles[0] -= this->axisAngles[0] * k2;
-                this->axisAngles[1] -= this->axisAngles[1] * k2;
-                if (this->targetAngles.z < 0.1f) {
-                    this->targetAngles.z -= 0.1f;
-                }
+            mSpineAngles *= 0.95f * delta;
+            if (mBlendRate >= 0.1f) {
+                mBlendRate -= 0.1f;
             }
         } else {
-            // Local-space path: transform the target into model space and
-            // swing the axes toward it via accumulated quaternions.
-            PSMTXInverse(workMtx.m, invMtx.m);
-            PSMTXMultVec(invMtx.m, this->targetVec, dir);
-            if (!(__fabs(dir.x) > eps && __fabs(dir.y) > eps && __fabs(dir.z) > eps)) {
-                f32 len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-                if (len2 == 0.0f) {
-                    dir = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(dir, dir);
-                }
-
-                angles[0] = this->targetAngles.y;
-                angles[1] = this->targetAngles.x;
-
-                int first = 0;
-                for (int k = 0; k < 2; k++) {
-                    ml::CVec3 axis = this->axes[k];
-                    f32 s = axis.x * dir.x + axis.y * dir.y + axis.z * dir.z;
-                    ml::CVec3 sv;
-                    sv.x = axis.x * s;
-                    sv.y = axis.y * s;
-                    ml::CVec3 ap;
-                    ap.x = sv.x;
-                    ap.y = sv.y;
-                    ml::CVec3 d2;
-                    d2.x = dir.x - ap.x;
-                    d2.y = dir.y - ap.y;
-                    sv.z = axis.z * s;
-                    ap.z = sv.z;
-                    d2.z = dir.z - ap.z;
-                    diff = d2;
-                    // Skip axes whose aim error is fully degenerate.
-                    if (!(__fabs(d2.x) > eps && __fabs(d2.y) > eps && __fabs(d2.z) > eps)) {
-                        f32 len2b = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-                        if (len2b == 0.0f) {
-                            diff = ml::CVec3::zero;
-                        } else {
-                            PSVECNormalize(diff, diff);
-                        }
-                        f32 dotAD = this->currentFacingVec.x * diff.x + this->currentFacingVec.y * diff.y
-                                  + this->currentFacingVec.z * diff.z;
-                        if (dotAD >= 0.99999f || dotAD < -0.999f) {
-                            // Nearly parallel/antiparallel: pull the angle home directly.
-                            this->axisAngles[k] -= this->axisAngles[k] * diff.x;
-                        } else {
-                            f32 cs = nw4r::math::CosFIdx(40.743664f * angles[k]);
-                            PSVECCrossProduct(this->currentFacingVec, diff, crossV);
-                            f32 ang;
-                            if (cs >= dotAD) {
-                                ang = angles[k];
-                            } else {
-                                if (dotAD < -1.0f) {
-                                    dotAD = -1.0f;
-                                }
-                                if (dotAD > 1.0f) {
-                                    dotAD = 1.0f;
-                                }
-                                ang = nw4r::math::AcosRad(dotAD);
-                            }
-                            // Flip the rotation sense when the axis opposes the error.
-                            f32 sd = crossV.x * axis.x + crossV.y * axis.y + crossV.z * axis.z;
-                            if (sd < 0.0f) {
-                                ang = -ang;
-                            }
-                            this->axisAngles[k] +=
-                                (ang - this->axisAngles[k]) * (diff.x * s24);
-                        }
-                        // Build the per-axis delta quaternion and accumulate it.
-                        f32 fidx = 0.5f * this->axisAngles[k];
-                        f32 svIdx = 40.743664f * fidx;
-                        f32 sn = nw4r::math::SinFIdx(svIdx);
-                        dq.x = axis.x * sn;
-                        dq.y = axis.y * sn;
-                        dq.z = axis.z * sn;
-                        dq.w = nw4r::math::CosFIdx(svIdx);
-                        if (first == 0) {
-                            quat = dq;
-                            first = 1;
-                        } else {
-                            PSQUATMultiply(&quat, &dq, &quat);
-                        }
-                    }
-                }
-
-                // Quaternion -> euler angles.
-                f32 yy = quat.y + quat.y;
-                f32 zz = quat.z + quat.z;
-                f32 xx = quat.x + quat.x;
-                f32 t = quat.w * yy - quat.x * zz;
-                if (t >= 1.0f) {
-                    if (t > -1.0f) {
-                        t = -1.0f;
-                    }
-                } else {
-                    t = 1.0f;
-                }
-                if (t < -1.0f) {
-                    t = -1.0f;
-                } else if (t > 1.0f) {
-                    t = 1.0f;
-                }
-                pitchAng = nw4r::math::AsinRad(t);
-                f32 cxx = quat.x * xx;
-                f32 cxy = quat.x * yy;
-                f32 cyy = quat.y * yy;
-                f32 czz = quat.z * zz;
-                f32 cwz = quat.w * zz;
-                if (pitchAng >= ml::halfpi) {
-                    yawAng = 0.024543693f
-                             * nw4r::math::Atan2FIdx(cxy - cwz,
-                                                     1.0f - (cxx + czz));
-                    rollAng = 0.0f;
-                } else if (pitchAng <= -ml::halfpi) {
-                    rollAng = -(0.024543693f
-                                * nw4r::math::Atan2FIdx(cxy - cwz,
-                                                        1.0f - (cxx + czz)));
-                    yawAng = 0.0f;
-                } else {
-                    f32 numY = quat.y * zz + quat.w * xx;
-                    nw4r::math::Atan2FIdx(numY, 1.0f - (cxx + cyy));
-                    yawAng = 0.024543693f * numY;
-                    rollAng = 0.024543693f
-                              * nw4r::math::Atan2FIdx(cxy + cwz,
-                                                      1.0f - (cyy + czz));
-                }
-
-                this->eulerAngles.x = rollAng;
-                this->eulerAngles.y = pitchAng;
-                this->eulerAngles.z = yawAng;
-                f32 nv = 0.01f * s24 + this->targetAngles.z;
-                this->targetAngles.z = nv;
-                if (nv > 0.9f) {
-                    this->targetAngles.z = 0.9f;
-                }
+            ml::CVec3 dir;
+            ml::CVec3 offset(1.0f, 1.0f, 1.0f);
+            nw4r::math::VEC3TransformNormal(offset, world, mSpineFacing);
+            ml::CMat34 mtx;
+            world.invert(&mtx);
+            dir = mtx * ml::CVec3(mTarget.x + offset.x, world.m[1][3] + offset.y,
+                                  mTarget.z + offset.z);
+            if (dir.isZero()) {
+                return;
             }
+            dir.normalizeSub();
+
+            ml::CVec3 angles;
+            ml::CQuat quat;
+            quat.setFromTo(mSpineFacing, dir);
+            mtx.setRotQuat(quat);
+            mtx.getRotZYX(angles);
+            angles *= 0.5f;
+
+            if (angles.x < -mYawLimit) {
+                angles.x = -mYawLimit;
+            } else if (angles.x > mYawLimit) {
+                angles.x = mYawLimit;
+            }
+            static f32 limit = 10.0f * ml::deg2rad;
+            if (angles.y < -limit) {
+                angles.y = -limit;
+            } else if (angles.y > limit) {
+                angles.y = limit;
+            }
+            if (angles.z < -limit) {
+                angles.z = -limit;
+            } else if (angles.z > limit) {
+                angles.z = limit;
+            }
+
+            mSpineAngles += (angles - mSpineAngles) * (mBlendRate * delta);
+            mBlendRate += 0.01f * delta;
+            if (mBlendRate > 0.9f) {
+                mBlendRate = 0.9f;
+            }
+        }
+    } else if (!(model->flags7A8 & 1) || !(model->flags7A8 & 2)) {
+        if (mSpineAngles.isZero()) {
+            return;
         }
     }
 
-    // Compose rotation * base and hand it back to the caller.
-    nw4r::math::MTX34RotXYZFIdx(&rotMtx, 40.743664f * this->eulerAngles.x,
-                                40.743664f * this->eulerAngles.y,
-                                40.743664f * this->eulerAngles.z);
-    PSMTXConcat(workMtx.m, rotMtx.m, tmpMtx.m);
-    workMtx = tmpMtx;
-    if (&workMtx != NULL) {
-        PSMTXCopy(workMtx.m, *outMtx);
-    } else {
-        PSMTXIdentity(*outMtx);
-    }
+    ml::CMat34 rot;
+    ml::CMat34 rotX;
+    ml::CMat34 rotY;
+    rot.setRotZ(mSpineAngles.z);
+    rotY.setRotY(mSpineAngles.y);
+    ml::CMat34::mul(rot, rot, rotY);
+    rotX.setRotX(mSpineAngles.x);
+    ml::CMat34::mul(rot, rot, rotX);
+    world = rot * world;
+    manip->SetMtx(world);
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// The vtable, its RTTI record and the "CMdlLook" type string are emitted by
-// the compiler for the virtual dtor above.
+// Turns the head node toward the target, one rotation axis at a time.
+void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+    ml::CMat34 world;
+    manip->GetMtx(world);
 
-// [.rodata] 0x8052481C-0x80524830 (after the type string)
-extern "C" __declspec(align(4)) const char lbl_eu_8052481C[0x14] = "JUspA\0JUhead\0move";
+    if (model->getLeafDist7B0() * model->mParent->getFrameDelta()) {
+        f32 delta = model->mParent->getFrameDelta();
+        if (delta > 1.0f) {
+            delta = 1.0f;
+        }
 
-// [.sdata] 0x80663CA8-0x80663CB0 (after the RTTI record)
-u32 sMdlLookRefWord[0x1] = { 0x72656600 };
-u32 sMdlLookRefStrB[0x1] = { 0x72656600 };
+        if (!(model->flags7A8 & 1)) {
+            // Not looking: return to the animated pose.
+            if (mHeadAngles.isZero()) {
+                return;
+            }
+            mHeadAngles *= 0.9f * delta;
+            mAxisAngles[0] += (0.8f * delta) * -mAxisAngles[0];
+            mAxisAngles[1] += (0.8f * delta) * -mAxisAngles[1];
+            if (mBlendRate >= 0.1f) {
+                mBlendRate -= 0.1f;
+            }
+        } else {
+            ml::CMat34 inv;
+            world.invert(&inv);
+            ml::CVec3 dir;
+            inv.mul(dir, mTarget);
+            if (dir.isZero()) {
+                return;
+            }
+            dir.normalizeSub();
 
+            ml::CQuat quat(0.0f, 0.0f, 0.0f, 0.0f);
+            f32 limits[2] = {mYawLimit, mPitchLimit};
+            bool rotated = false;
+            for (int i = 0; i < 2; i++) {
+                // Project the direction onto the plane the axis turns in.
+                ml::CVec3 flat =
+                    dir - mHeadAxes[i] * ml::CVec3::dot(mHeadAxes[i], dir);
+                if (flat.isZero()) {
+                    continue;
+                }
+                flat.normalizeSub();
 
+                ml::CQuat step;
+                f32 cosAngle = ml::CVec3::dot(mHeadFacing, flat);
+                if (cosAngle >= 0.99999f || cosAngle <= -0.999f) {
+                    f32& angle = mAxisAngles[i];
+                    angle += mBlendRate * -angle;
+                } else {
+                    f32 cosLimit = ml::math::cos(limits[i]);
+                    ml::CVec3 cross;
+                    nw4r::math::VEC3Cross(cross, mHeadFacing, flat);
+                    f32 angle;
+                    if (cosLimit >= cosAngle) {
+                        angle = limits[i];
+                    } else {
+                        angle = ml::math::acos(cosAngle);
+                    }
+                    if (cross.dot(mHeadAxes[i]) < 0.0f) {
+                        angle = -angle;
+                    }
+                    f32& current = mAxisAngles[i];
+                    current += (angle - current) * (mBlendRate * delta);
+                }
+
+                step.setAxisAngle(mHeadAxes[i], mAxisAngles[i]);
+                if (rotated) {
+                    quat *= step;
+                } else {
+                    quat = step;
+                }
+                rotated = true;
+            }
+
+            ml::CVec3 angles;
+            quat.getRotXYZ(&angles);
+            mHeadAngles = angles;
+            mBlendRate += 0.01f * delta;
+            if (mBlendRate > 0.9f) {
+                mBlendRate = 0.9f;
+            }
+        }
+    } else if (!(model->flags7A8 & 1)) {
+        if (mHeadAngles.isZero()) {
+            return;
+        }
+    }
+
+    ml::CMat34 rot;
+    rot.setRotXYZ(mHeadAngles);
+    world = rot * world;
+    manip->SetMtx(world);
+}

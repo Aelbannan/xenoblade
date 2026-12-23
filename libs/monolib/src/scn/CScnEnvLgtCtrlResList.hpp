@@ -50,12 +50,13 @@ struct CScnEnvLgtCtrlResList {
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)
     u32 field_0x3C;                    // +0x3C light bound word (scnLgtBindLightArg)
     u32 field_0x40;                    // +0x40 flash step counter (scnLgtUpdateSceneLights)
-    IScnEnvCtl* scnLgtCreateEnvController(const void* data, s32 lightCap);
+    IScnEnvCtl* scnLgtCreateEnvController(void* data, s32 lightCap);
     void scnLgtRemoveLgtItem(IScnEnvCtl* target);
     void scnLgtPushLgtValue(s32 flag, float f);
     void dispatchEnv(CLightEnv* env);
     void scnLgtSetBlendBloom(int init);
     void scnLgtSetSinkBit1(int flag);
+    bool isSinkBit1() const { return (flags & 2) != 0; }
     void scnLgtSetParamIdle(int flag);
     u32 scnLgtStepLightItems();
     void scnLgtGatherLights(CScnEnvLgtData* data, void* arg, float f);

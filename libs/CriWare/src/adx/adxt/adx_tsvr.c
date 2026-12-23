@@ -303,7 +303,7 @@ void adxt_stat_prep(ADXT* adxt) {
             if (adxt->pause == 0) {
                 ADXRNA_SetPlaySw(rna, 1);
                 adxt->svrTime = 0;
-                adxt->svrCnt = adxt_tlk_tick_count;
+                adxt->svrCnt = adxt_vsync_cnt;
             }
             adxt->stat = ADXT_STAT_PLAYING;
         }

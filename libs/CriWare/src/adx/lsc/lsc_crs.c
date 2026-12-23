@@ -3,10 +3,9 @@
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
 /* svm.c */
-void SVM_Lock(void);
-void SVM_Unlock(void);
 
 void LSC_Enter(void) {}
 

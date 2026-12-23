@@ -608,7 +608,7 @@ void CItemBoxLine::LoadFiles() {
     field28 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
     field2C = CDeviceFile::readCommonArchiveFile(
-        (u32)KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
+        KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
     field30 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
     mInfo2.LoadFiles();

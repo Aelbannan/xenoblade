@@ -69,7 +69,7 @@ void CPartyStateWin::OpenWindow() {
                               handle, &gauge);
     mScene->swapViewParam(mWork14, 0);
     registerEffScene(mScene);
-    getField5C(mScene)->initLights2();
+    mScene->getVirtualLight()->initLights2();
     mtl::MemManager::setOptimalAlloc(true);
 
     mTitleHelp = CTitleAHelp(BdatTouchStringCell("MNU_party", "name", 1), 0x10);

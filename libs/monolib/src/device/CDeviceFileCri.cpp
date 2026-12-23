@@ -4,40 +4,11 @@
 #include <revolution/os/OSCache.h>
 #include <string.h>
 
-// Retail singleton pointer (sda21 .sbss) - the decomp's static sInstance member
-// resolves to the same address; referencing this name directly keeps the reloc
-// byte-identical to retail. Defined in the blob section below.
-extern CDeviceFileCri* sInstance;
+// Name-guess: 0x806576C8, constructed by this unit and never read.
+static ml::FixStr<128> sFileCriState;
 
-// Layout view of CFileHandle exposing the u32 at 0x38 (which sits inside the
-// unk18 padding in CFileHandle.hpp) and the flags word at 0x58 - used to read
-// the current sector offset / pending-flag. Layout-identical to CFileHandle's
-// first 0x5C bytes.
-struct CFileHandleLayout {
-    u8 field_0x0[0x4];    //0x0
-    u8* mData;            //0x4
-    u8 field_0x8[0x8];    //0x8
-    int unk10;   //0x10 (plain field; retail keeps the loads in source order)
-                          //
-    u8 field_0x14[0x24];  //0x14
-    u32 field_0x38;       //0x38 current read offset
-    u32 mLength;          //0x3C
-    u8 field_0x40[0x18];  //0x40
-    u32 field_0x58;       //0x58 flags (bit 3 = allocation/read pending)
-    char nameShort[0x128]; //0x5C inline short-name buffer
-    char nameLong[0x20];   //0x184 long-name buffer
-    u32 unk1A4;            //0x1A4 name selector (0 -> use short name)
-};
-
-CDeviceFileCri* CDeviceFileCri::getInstance() { return sInstance; }
-
-void CDeviceFileCri::setCriFilePathA(const char* pData) { sCriFilePathA = pData; }
-void CDeviceFileCri::setCriFilePathB(const char* pData) { sCriFilePathB = pData; }
-void CDeviceFileCri::setCriFilePathC(const char* pData) { sCriFilePathC[0] = pData; }
-
-extern "C" void sinit_80450B2C() {
-    sFileCriState[0] = 0;
-    ((u32*)sFileCriState)[0x20] = 0;
+inline bool CWorkThread::isRunning() const {
+    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
 }
 
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
@@ -105,6 +76,8 @@ bool CDeviceFileCri::checkDriveStatus() {
     return true;
 }
 
+CDeviceFileCri* CDeviceFileCri::getInstance() { return sInstance; }
+
 void CDeviceFileCri::closeAdxfHandle() {
     // retail names the singleton pointer sInstance here (same storage as
     // the static member); reference the C-linkage label to avoid name drift.
@@ -116,240 +89,156 @@ void CDeviceFileCri::closeAdxfHandle() {
     sInstance->mADXFHandle = nullptr;
 }
 
-int CDeviceFileCri::getFileSize(const char* pPath, int substLang) {
-    // Frame-order note: retail allocates these locals descending from
-    // sp+0x1C8 down to sp+0x8 (fileInfo). pathLen's store is otherwise dead,
-    // so it rides in one aggregate with pathBuf (whose address escapes into
-    // strcpy, keeping the store alive); declaring the aggregate first places
-    // pathLen@0x1C8 above pathBuf@0xC8 exactly like retail.
-    struct PathEntry {
-        char pathBuf[0x100];
-        int pathLen;
-    } path;
-    // Same trick for the stripped name: one escaping aggregate keeps nameLen
-    // memory-resident (store per def) like retail; declared first among the
-    // remaining locals it lands at nameBuf@0x44 / nameLen@0xC4.
-    struct NameEntry {
-        char nameBuf[0x80];
-        int nameLen;
-        int find(const char* str, int pos) const {
-            int strLen;
-            int i = pos;
-            strLen = strlen(str);
-            for (; i < nameLen; i++) {
-                if (strncmp(nameBuf + i, str, strLen) == 0) {
-                    return i;
-                }
-            }
-            return -1;
-        }
-    } name;
-    DVDFileInfo fileInfo;
-
-    path.pathLen = strlen(pPath);
-    strcpy(path.pathBuf, pPath);
-
-    if (substLang != 0) {
-        DevFile_SubstLangPath(path.pathBuf);
-    }
-
-    // Strip a leading '/' from the name; nameLen is the strlen of the SOURCE
-    // (not of the copied buffer) in retail.
-    name.nameBuf[0] = '\0';
-    name.nameLen = 0;
-    if (pPath[0] == '/') {
-        name.nameLen = strlen(pPath + 1);
-        strcpy(name.nameBuf, pPath + 1);
-    } else {
-        name.nameLen = strlen(pPath);
-        strcpy(name.nameBuf, pPath);
-    }
-
-    int i = name.find("/", 0);
-    if (i != -1 && i < name.nameLen) {
-        name.nameBuf[i] = '\0';
-        name.nameLen = i;
-    }
-
-    int ret = findPackFileId(name.nameBuf, pPath);
-    if (ret > -1) return ret;
-
-    int entrynum = DVDConvertPathToEntrynum(path.pathBuf);
-    if (entrynum < 0) return ret;
-
-    if (!DVDFastOpen(entrynum, &fileInfo)) return ret;
-
-    int size = fileInfo.size;
-    int rem = size & 0x7FF;
+// Streams are read in whole sectors.
+static inline int roundUpToSector(int size) {
+    int rem = size % 0x800u;
     if (rem != 0) {
-        size = size + 0x800 - rem;
+        return size + 0x800 - rem;
     }
-
-    DVDClose(&fileInfo);
     return size;
 }
 
+int CDeviceFileCri::getFileSize(const char* pPath, int substLang) {
+    ml::FixStr<256> path(pPath);
+    if (substLang != 0) {
+        DevFile_SubstLangPath(path.mString);
+    }
+
+    // The pack archive is named by the first directory of the path.
+    ml::FixStr<128> name;
+    if (pPath[0] == '/') {
+        name = pPath + 1;
+    } else {
+        name = pPath;
+    }
+    int pos = name.find("/");
+    if (pos != -1) {
+        name.slice(pos);
+    }
+
+    int size = findPackFileId(name.c_str(), pPath);
+    if (size > -1) return size;
+
+    int entrynum = DVDConvertPathToEntrynum(path.c_str());
+    if (entrynum < 0) return size;
+
+    DVDFileInfo fileInfo;
+    if (!DVDFastOpen(entrynum, &fileInfo)) return size;
+
+    int length = roundUpToSector(fileInfo.size);
+
+    DVDClose(&fileInfo);
+    return length;
+}
+
+// The child as a DVD read job, or null if it is some other thread.
+static inline CDeviceFileJobReadDvd* toReadDvdJob(CWorkThread* child) {
+    if (child == nullptr) {
+        return nullptr;
+    }
+    if (child->mType != CWorkThread::THREAD_CDEVICEFILEJOBREADDVD) {
+        return nullptr;
+    }
+    return static_cast<CDeviceFileJobReadDvd*>(child);
+}
+
+inline CDeviceFileJobReadDvd* CDeviceFileCri::getFirstJob() {
+    return toReadDvdJob(mChildren.front());
+}
+
 void CDeviceFileCri::cancelJobsForPath(const char* pPath) {
-    // Cancel every DVD-read child job via vtable slot 0xA4
-    // (cancel(const char*)).
-    for (_reslist_node<CWorkThread*>* node = sInstance->mChildren.mStartNodePtr->mNext;
-         node != sInstance->mChildren.mStartNodePtr; node = node->mNext) {
-        CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)node->mItem;
-        // else-if chain (not ||): retail branches bne into the type check
-        // with li r3,0 in both failure arms.
-        if (job == nullptr) {
-            job = nullptr;
-        } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job = nullptr;
-        }
+    for (reslist<CWorkThread*>::iterator it = sInstance->mChildren.begin();
+         it != sInstance->mChildren.end(); it++) {
+        CDeviceFileJobReadDvd* job = toReadDvdJob(*it);
         if (job != nullptr) {
-            ((CDeviceFileJob*)job)->cancel(pPath);
+            job->cancel(pPath);
         }
     }
 }
 
 void CDeviceFileCri::cancel(CFileHandle* pHandle) {
-    // Cancel the first matching DVD-read child whose cancel succeeds
-    // (vtable slot 0xA8); stops at the first job that reports success.
-    // Retail walks raw nodes (re-reading the singleton's list head in the
-    // condition). Declaration placement mirrors cancelJobsForPath (100%): node
-    // inside the for-init, job inside the body.
-    //
-    // KNOWN RESIDUAL (wall-class): retail branches straight to the epilogue
-    // with the raw vcall result in r3 - the function effectively falls off
-    // the end without materializing a return value (returns garbage, like
-    // sjmem_PutChunk). Every reachable `return false` adds a dead 'li r3,0'
-    // (+4 bytes), and every missing-return spelling pins r3 as the implicit
-    // result VR from entry, shifting all temps (item lands in r4 behind an
-    // 'or r3,r4,r4' this-move). Best-known draft keeps the explicit return.
-    for (_reslist_node<CWorkThread*>* node =
-             sInstance->mChildren.mStartNodePtr->mNext;
-         node != sInstance->mChildren.mStartNodePtr;
-         node = node->mNext) {
-        CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)node->mItem;
-        if (job == nullptr) {
-            job = nullptr;
-        } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job = nullptr;
-        }
-        if (job != nullptr) {
-            if (((CDeviceFileJob*)job)->cancel(pHandle)) {
-                break;
-            }
+    for (reslist<CWorkThread*>::iterator it = sInstance->mChildren.begin();
+         it != sInstance->mChildren.end(); it++) {
+        CDeviceFileJobReadDvd* job = toReadDvdJob(*it);
+        if (job != nullptr && job->cancel(pHandle)) {
+            break;
         }
     }
 }
 
+// Drops the job being read and closes its stream.
 void CDeviceFileCri::abortRead() {
-    u32 count = sInstance->mChildren.size();
-    CDeviceFileCri* instance = sInstance;
-    if (count == 0) return;
-
-    // First child: seed job from the item unconditionally, then null it via
-    // two plain ifs (that's what yields retail's beq-over-li polarity).
-    CWorkThread* child = instance->mChildren.mStartNodePtr->mNext->mItem;
-    CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-    if (child == nullptr) {
-        job = nullptr;
-    } else if (child->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-        job = nullptr;
+    if (sInstance->mChildren.size() == 0) {
+        return;
     }
-
-    // Teardown re-reads the global between every call (the callee may mutate
-    // the singleton pointer, so MWCC cannot keep the cached copy live).
+    CDeviceFileJobReadDvd* job = sInstance->getFirstJob();
     if (sInstance->mADXFHandle != nullptr) {
         ADXF_Stop(sInstance->mADXFHandle);
         ADXF_GetNumReqSct(sInstance->mADXFHandle);
         ADXF_Close(sInstance->mADXFHandle);
         sInstance->mADXFHandle = nullptr;
     }
-
     CDeviceFile::removeFileJob(job);
     sInstance->mState = 0;
 }
 
-// Original cleanup shape: the singleton is cached once after the handle
-// cancel call, and the child-list count/extraction share that cached copy.
-// Declared in the class header and inlined at every abort site.
-inline void CDeviceFileCri::closeADXFAndCleanup() {
-    CDeviceFileCri* instance = sInstance;
-    u32 count = instance->mChildren.size();
-    if (count != 0) {
-        CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)instance->mChildren.front();
-        if (job2 == nullptr) {
-            job2 = nullptr;
-        } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job2 = nullptr;
-        }
-        if (instance->mADXFHandle != nullptr) {
-            ADXF_Stop(sInstance->mADXFHandle);
-            ADXF_GetNumReqSct(sInstance->mADXFHandle);
-            ADXF_Close(sInstance->mADXFHandle);
-            sInstance->mADXFHandle = nullptr;
-        }
-        CDeviceFile::removeFileJob(job2);
-        sInstance->mState = 0;
+// State 0: opens the stream of the first job once that job is running.
+inline bool CDeviceFileCri::openFile() {
+    if (mChildren.empty()) {
+        return false;
     }
+    if (!mChildren.front()->isRunning() || mChildren.front()->isNoEvent()) {
+        return false;
+    }
+
+    CDeviceFileJobReadDvd* job = getFirstJob();
+    job->unk210 = 1;
+    mADXFHandle = ADXF_OpenNw(job->mHandle->getReadPath(), 0);
+    mState = 1;
+    return true;
 }
 
+// State 1: waits for the stream to open, then allocates the read buffer.
 bool CDeviceFileCri::beginRead() {
-    // Inline getFirstCDeviceFileJobReadDvd (seed-then-null shape).
-    CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)mChildren.front();
-    if (job == nullptr) {
-        job = nullptr;
-    } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-        job = nullptr;
-    }
+    CDeviceFileJobReadDvd* job = getFirstJob();
     if (job == nullptr) return false;
 
-    int fileSize;
     CFileHandle* handle = job->mHandle;
-
     if (ADXF_IsOpened(mADXFHandle) == 0) {
         if (ADXF_GetNumReqSct(mADXFHandle) == 4) {
-            // Abort: cancel the handle, then tear down ADXF state + job
-            // (retail re-inlines this block per site).
             handle->call(CBM_3);
-            closeADXFAndCleanup();
+            abortRead();
         }
         return false;
     }
 
-    fileSize = ADXF_GetFsizeByte(mADXFHandle);
-    int rem = fileSize & 0x7FF;
-    if (rem != 0) {
-        fileSize = (fileSize + 0x800) - rem;
-    }
-
-    int readSize = fileSize;
+    int fileSize = roundUpToSector(ADXF_GetFsizeByte(mADXFHandle));
+    u32 length = fileSize;
     ADXF_GetFsizeSct(mADXFHandle);
-
     if (fileSize <= 0) {
         handle->call(CBM_3);
-        closeADXFAndCleanup();
+        abortRead();
         return false;
     }
 
-    // Clamp the read size to the file's remaining sector-aligned length.
-    CFileHandleLayout* layout = (CFileHandleLayout*)handle;
-    if (layout->mLength != 0) {
-        readSize = layout->mLength;
+    // Without a requested length read the whole file; never read past its end.
+    if (handle->mLength != 0) {
+        length = handle->mLength;
     }
-    if ((readSize + layout->field_0x38) > (u32)fileSize) {
-        readSize -= (readSize + layout->field_0x38) - fileSize;
+    u32 end = length + handle->mReadOffset;
+    if (end > (u32)fileSize) {
+        length -= end - fileSize;
     }
-
-    handle->destroy(readSize, 0x20, 0x800);
-
-    if (layout->field_0x58 & 0x8) {
-        // Allocation failed: cancel the handle and clean up the job.
+    handle->destroy(length, 0x20, 0x800);
+    if (handle->mFlags & 8) {
+        // The buffer could not be allocated.
         handle->call(CBM_3);
-        closeADXFAndCleanup();
+        abortRead();
         return false;
     }
 
     mTimeoutCounter = 0;
-    if (layout->field_0x38 != 0) {
+    if (handle->mReadOffset != 0) {
         mState = 2;
         return true;
     }
@@ -357,83 +246,92 @@ bool CDeviceFileCri::beginRead() {
     return false;
 }
 
+// State 2: seeks to the requested offset. An offset inside a sector goes
+// through the scratch buffer.
+inline bool CDeviceFileCri::seekToOffset() {
+    if (--mTimeoutCounter > 0) {
+        return false;
+    }
+
+    CFileHandle* handle = getFirstJob()->mHandle;
+    u32 sectors = handle->mReadOffset / 0x800;
+    if (sectors != 0) {
+        ADXF_Seek(mADXFHandle, sectors, 0);
+    }
+    if (handle->mReadOffset % 0x800 != 0) {
+        ADXF_ReadNw(mADXFHandle, 1, mBuffer);
+        mState = 3;
+    } else {
+        mState = 4;
+        return false;
+    }
+    return true;
+}
+
+// State 3: copies the first, partly wanted sector out of the scratch buffer.
 bool CDeviceFileCri::readChunk() {
-    // Seed-then-null shape (retail): extract straight into job.
-    CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)mChildren.front();
-    if (job == nullptr) {
-        job = nullptr;
-    } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-        job = nullptr;
-    }
+    CDeviceFileJobReadDvd* job = getFirstJob();
+    int status = ADXF_GetNumReqSct(mADXFHandle);
+    if (status == 1 || status == 2) return false;
 
-    int numReq = ADXF_GetNumReqSct(mADXFHandle);
-    if ((u32)(numReq - 1) <= 1) return false;
-
-    if (numReq == 3) {
-        // Abort path below is branched OVER (retail bne .LE6C).
-        CFileHandleLayout* handle = (CFileHandleLayout*)job->mHandle;
-        // Copy one 0x800-sector chunk into the handle's data (retail passes
-        // mData+unk10 as the memcpy DESTINATION; the flush covers it too).
-        u32 offset = handle->field_0x38 & 0x7FF;
-        u32 copySize = 0x800 - offset;
-        if (copySize > handle->mLength) copySize = handle->mLength;
-        // (retail: subfic 0x800-offset, ble-clamp against mLength)
-
-        memcpy(handle->mData + handle->unk10, (char*)mBuffer + offset, copySize);
-        DCFlushRangeNoSync(handle->mData + handle->unk10, copySize);
-
-        ((CFileHandle*)handle)->advanceReadProgress(copySize);
-
-        // Retail reads unk10 ONCE here (cached in r4) - no volatile re-read.
-        int pos = handle->unk10;
-        bool complete = (pos != 0 && pos == handle->mLength);
-        if (!complete) {
-            goto notComplete; // retail keeps this tail OUT OF LINE, emitted
-                              // after the whole abort block - mirror layout.
+    if (status == 3) {
+        CFileHandle* handle = job->mHandle;
+        u32 offset = handle->mReadOffset % 0x800;
+        u32 size = 0x800 - offset;
+        if (size > handle->mLength) {
+            size = handle->mLength;
         }
-        ADXF_Stop(mADXFHandle);
-        ADXF_Close(mADXFHandle);
-        mADXFHandle = nullptr;
-        mActiveWorkID = job->mWorkID;
-        mIdleCounter = 0;
-        mState = 8;
-        return true;
+        memcpy(handle->mData + handle->unk10, static_cast<u8*>(mBuffer) + offset, size);
+        DCFlushRangeNoSync(handle->mData + handle->unk10, size);
+        handle->advanceReadProgress(size);
+
+        if (handle->unkInline2()) {
+            ADXF_Stop(mADXFHandle);
+            ADXF_Close(mADXFHandle);
+            mADXFHandle = nullptr;
+            mActiveWorkID = job->mWorkID;
+            mIdleCounter = 0;
+            mState = 8;
+            return true;
+        }
+    } else {
+        job->mHandle->call(CBM_3);
+        abortRead();
+        return false;
     }
 
-    // Abort: cancel the read job, then the shared cleanup block.
-    job->mHandle->call(CBM_3);
-    closeADXFAndCleanup();
-    return false;
-
-notComplete:
     mState = 4;
     return true;
 }
 
-bool CDeviceFileCri::advanceSector() {
-    CWorkThread* child = mChildren.front();
-    // Seed-then-null shape (retail): keeps job's web identical to child's.
-    CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-    if (child == nullptr) {
-        job = nullptr;
-    } else if (child->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-        job = nullptr;
+// State 4: reads all whole sectors straight into the handle's buffer.
+inline void CDeviceFileCri::readSectors() {
+    if (--mTimeoutCounter > 0) {
+        return;
     }
 
-    int numReq = ADXF_GetNumReqSct(mADXFHandle);
-    if ((u32)(numReq - 1) <= 1) return false;
+    CFileHandle* handle = getFirstJob()->mHandle;
+    u32 remaining = handle->getRemaining();
+    if (remaining > 0x800) {
+        ADXF_ReadNw(mADXFHandle, remaining / 0x800, handle->mData + handle->unk10);
+        mState = 5;
+    } else {
+        mState = 7;
+    }
+}
 
-    if (numReq == 3) {
+// State 5: waits for the whole sectors.
+bool CDeviceFileCri::advanceSector() {
+    CDeviceFileJobReadDvd* job = getFirstJob();
+    int status = ADXF_GetNumReqSct(mADXFHandle);
+    if (status == 1 || status == 2) return false;
+
+    if (status == 3) {
         CFileHandle* handle = job->mHandle;
-        // Advance the read position to the next 0x800-sector boundary.
-        u32 remaining = handle->mLength - handle->unk10;
-        u32 aligned = remaining & ~0x7FFu;
+        u32 remaining = handle->getRemaining();
+        handle->advanceReadProgress(remaining / 0x800 * 0x800);
 
-        handle->advanceReadProgress(aligned);
-
-        // Materialized-then-tested completion flag (li r3,0/1 + cmpwi).
-        int complete = handle->unk10 != 0 && handle->unk10 == handle->mLength;
-        if (complete != 0) {
+        if (handle->unkInline2()) {
             ADXF_Stop(mADXFHandle);
             ADXF_Close(mADXFHandle);
             mADXFHandle = nullptr;
@@ -443,76 +341,47 @@ bool CDeviceFileCri::advanceSector() {
             return true;
         }
     } else {
-        // Abort: reset the handle position and cancel the read job.
         job->mHandle->unk10 = 0;
         job->mHandle->call(CBM_3);
-        closeADXFAndCleanup();
+        abortRead();
         return false;
     }
+
     mState = 7;
     return true;
 }
-bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job's web identical to child's.
-    CWorkThread* child = mChildren.front();
-    CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-    if (child == nullptr) {
-        job = nullptr;
-    } else if (child->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-        job = nullptr;
+
+// State 7: reads the last, partly wanted sector into the scratch buffer.
+inline void CDeviceFileCri::readTail() {
+    CFileHandle* handle = getFirstJob()->mHandle;
+    if (handle->getRemaining() != 0) {
+        ADXF_ReadNw(mADXFHandle, 1, mBuffer);
     }
+    mState = 6;
+}
 
-    int numReq = ADXF_GetNumReqSct(mADXFHandle);
-    if ((u32)(numReq - 1) <= 1) return false;
+// State 6: copies the last sector out of the scratch buffer.
+bool CDeviceFileCri::copyTail() {
+    CDeviceFileJobReadDvd* job = getFirstJob();
+    int status = ADXF_GetNumReqSct(mADXFHandle);
+    if (status == 1 || status == 2) return false;
 
-    if (numReq == 3) {
-        // Success: copy out the unread tail of the read.
-        // Layout view: unk10 is the current read position and is read
-        // alongside mLength and mData in retail order.
-        CFileHandleLayout* handle = (CFileHandleLayout*)job->mHandle;
-        // The subf./ble guard skips both the copy and the cache flush when
-        // the remainder is empty, but advanceReadProgress always runs.
-        int remaining = handle->mLength - handle->unk10;
+    if (status == 3) {
+        CFileHandle* handle = job->mHandle;
+        int remaining = handle->getRemaining();
         if (remaining > 0) {
             memcpy(handle->mData + handle->unk10, mBuffer, remaining);
             DCFlushRange(handle->mData + handle->unk10, remaining);
         }
-
-        ((CFileHandle*)handle)->advanceReadProgress(remaining);
+        handle->advanceReadProgress(remaining);
 
         ADXF_Stop(mADXFHandle);
         ADXF_Close(mADXFHandle);
         mADXFHandle = nullptr;
         mActiveWorkID = job->mWorkID;
     } else {
-        // Abort: cancel the job, then tear down the singleton's ADXF state.
         job->mHandle->call(CBM_3);
-        // Retail caches the singleton ONCE here (r6) for the size walk, the
-        // front() extraction and the first ADXF-handle null check, but
-        // re-reads the global between every call inside the teardown.
-        CDeviceFileCri* instance = sInstance;
-        const reslist<CWorkThread*>& children = instance->mChildren;
-        u32 count = children.size();
-        if (count != 0) {
-            // Retail reuses the outer job register for the second getFirst
-            // extraction (the old job died with the cancel call).
-            child = instance->mChildren.front();
-            job = (CDeviceFileJobReadDvd*)child;
-            if (child == nullptr) {
-                job = nullptr;
-            } else if (child->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                job = nullptr;
-            }
-
-            if (instance->mADXFHandle != nullptr) {
-                ADXF_Stop(sInstance->mADXFHandle);
-                ADXF_GetNumReqSct(sInstance->mADXFHandle);
-                ADXF_Close(sInstance->mADXFHandle);
-                sInstance->mADXFHandle = nullptr;
-            }
-
-            CDeviceFile::removeFileJob(job);
-            sInstance->mState = 0;
-        }
+        abortRead();
         return false;
     }
 
@@ -521,185 +390,54 @@ bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job
     return true;
 }
 
+// State 8: waits until the finished job is gone; reports a failure to a job
+// that stays for 30 frames.
+inline void CDeviceFileCri::waitForJobEnd() {
+    if (!mChildren.empty() && mActiveWorkID == mChildren.front()->mWorkID &&
+        !mChildren.front()->isNoEvent()) {
+        if (++mIdleCounter < 30) {
+            return;
+        }
+        getFirstJob()->callCBM3();
+        mIdleCounter = 0;
+    }
+    mState = 0;
+}
+
 void CDeviceFileCri::wkUpdate() {
-    // Retail dispatches through jumptable_eu_8056C330: a dense switch over
-    // mState with deliberate FALLTHROUGH 0 -> 1 -> 2 (each case funnels its
-    // failure paths through a result test before dropping into the next).
     if (!checkDriveStatus()) return;
 
     switch (mState) {
-    case 0: {
-        // Start an async ADX open for the first DVD-read child's file.
-        // Result flag is assigned per-path (not initialized up front) so
-        // each failure route materializes its own constant like retail.
-        int open;
-        if (mChildren.empty()) {
-            open = 0;
-        } else {
-            // NOTE: retail dereferences the first child directly here (no
-            // null/type guard); the guard only appears at the re-extraction.
-            CDeviceFileJobReadDvd* job =
-                (CDeviceFileJobReadDvd*)mChildren.front();
-
-            // Skip the job while an exception is pending (flag or queued
-            // EVT_EXCEPTION in the job's message queue) - except when it
-            // sits in a retryable state (2 or 3).
-            int ready;
-            if (job->mFlags & THREAD_FLAG_EXCEPTION) {
-                ready = 1;
-            } else {
-                ready = job->mMsgQueue.find(EVT_EXCEPTION) >= 0;
-            }
-            if (ready == 0) {
-                int jobState = job->mState;
-                if (jobState == 2 || jobState == 3) {
-                    ready = 1;
-                }
-            }
-
-            if (ready && !(job->mFlags & THREAD_FLAG_NO_EVENT)) {
-                // Retail RE-EXTRACTS the first child here instead of reusing
-                // the cached job pointer.
-                CWorkThread* child2 = mChildren.front();
-                CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)child2;
-                if (child2 == nullptr) {
-                    job2 = nullptr;
-                } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                    job2 = nullptr;
-                }
-                job2->unk210 = 1;
-
-                CFileHandleLayout* handle = (CFileHandleLayout*)job2->mHandle;
-                const char* pFilename =
-                    (handle->unk1A4 != 0) ? handle->nameLong : handle->nameShort;
-                mADXFHandle = ADXF_OpenNw(pFilename, 0);
-                mState = 1;
-                open = 1;
-            } else {
-                open = 0;
-            }
-        }
-        if (open == 0) break;
-        // fallthrough
-    }
-
-    case 1:
-        if (!beginRead()) break;
-
-        if (--mTimeoutCounter <= 0) {
-            CWorkThread* child = mChildren.front();
-            CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-            if (child == nullptr) {
-                job = nullptr;
-            } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                job = nullptr;
-            }
-            CFileHandleLayout* handle = (CFileHandleLayout*)job->mHandle;
-
-            u32 sectors = handle->field_0x38 >> 11;
-            if (sectors != 0) {
-                ADXF_Seek(mADXFHandle, sectors, 0);
-            }
-            if (handle->field_0x38 & 0x7FF) {
-                // Unaligned remainder: pull one sector into the scratch
-                // buffer and continue into the state-2 handling below.
-                ADXF_ReadNw(mADXFHandle, 1, mBuffer);
-                mState = 3;
-            } else {
-                mState = 4;
-                break;
-            }
-        } else {
+    case 0:
+        if (!openFile()) {
             break;
         }
-        // fallthrough
-
-    case 2:
-        if (!readChunk()) break;
-        if (--mTimeoutCounter > 0) break;
-
-        {
-            CWorkThread* child = mChildren.front();
-            CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-            if (child == nullptr) {
-                job = nullptr;
-            } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                job = nullptr;
-            }
-            CFileHandleLayout* handle = (CFileHandleLayout*)job->mHandle;
-            u32 remaining = handle->mLength - handle->unk10;
-
-            if (remaining > 0x800) {
-                ADXF_ReadNw(mADXFHandle, remaining >> 11,
-                            handle->mData + handle->unk10);
-                mState = 5;
-            } else {
-                mState = 7;
-            }
+    case 1:
+        if (!beginRead()) {
+            break;
         }
-        break;
-
+    case 2:
+        if (!seekToOffset()) {
+            break;
+        }
     case 3:
-        readChunk();
-        break;
-
+        if (!readChunk()) {
+            break;
+        }
     case 4:
-        copyTail();
+        readSectors();
         break;
-
     case 5:
         advanceSector();
         break;
-
-    case 6: {
-        // Idle watchdog: while the active child matches our work ID and has
-        // no event pending, count idle frames; after 30, fire its CBM3.
-        if (mChildren.empty()) {
-            mState = 0;
-            break;
-        }
-        CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)mChildren.front();
-        if (mActiveWorkID != job->mWorkID) {
-            mState = 0;
-            break;
-        }
-        if (job->mFlags & THREAD_FLAG_NO_EVENT) {
-            mState = 0;
-            break;
-        }
-        if (++mIdleCounter < 30) break;
-
-        CWorkThread* child = mChildren.front();
-        CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)child;
-        if (child == nullptr) {
-            job2 = nullptr;
-        } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job2 = nullptr;
-        }
-        job2->callCBM3();
-        mIdleCounter = 0;
-        mState = 0;
+    case 7:
+        readTail();
         break;
-    }
-
-    case 7: {
-        CWorkThread* child = mChildren.front();
-        CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
-        if (child == nullptr) {
-            job = nullptr;
-        } else if (job->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job = nullptr;
-        }
-        CFileHandleLayout* handle = (CFileHandleLayout*)job->mHandle;
-        if (handle->mLength != handle->unk10) {
-            ADXF_ReadNw(mADXFHandle, 1, mBuffer);
-        }
-        mState = 6;
-        break;
-    }
-
-    case 8:
+    case 6:
         copyTail();
+        break;
+    case 8:
+        waitForJobEnd();
         break;
     }
 }
@@ -758,21 +496,16 @@ void CDeviceFileCri::onException() {
     }
 }
 
-// ===== Data owned by this TU =====
-// [.sdata] 0x806636C8-0x806636D8: the fatal-message string pointers.
+void CDeviceFileCri::setCriFilePathA(const char* pData) { sCriFilePathA = pData; }
+void CDeviceFileCri::setCriFilePathB(const char* pData) { sCriFilePathB = pData; }
+void CDeviceFileCri::setCriFilePathC(const char* pData) { sCriFilePathC[0] = pData; }
+
+// The drive error messages; the game sets them.
 extern "C" const char* sCriFilePathA = "";
 extern "C" const char* sCriFilePathB = "";
 extern "C" const char* sCriFilePathC[2] = { "", NULL };
 
-// [.bss] 0x806576C8-0x80657B50 (0x488 = 1160B): file-cri state block.
-u8 sFileCriState[136];
+// Text buffer that CDeviceFont prints from. Its storage is in this unit.
 u8 sDeviceFontUtf16Buf[1024];
 
-// [.sbss] 0x80665668-0x80665670 (8B): singleton pointer + pad.
 CDeviceFileCri* CDeviceFileCri::sInstance;
-u32 sInstanceReserved;
-
-// Only the jumptable lacks a live reference (wkUpdate's retail jump-table
-// form isn't reproduced yet); every other blob symbol is anchored by real
-// code/data relocs (ctor/dtor vptr stores, vtable/typeinfo chains,
-// setCriFilePathA/B1C/B24) and must NOT get a stub (split budget).

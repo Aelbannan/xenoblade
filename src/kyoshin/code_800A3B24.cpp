@@ -43,7 +43,7 @@ extern float sVecMathBoxFaceOffsets[4];
 // Debug-draw setup: binds a CDrawGX to the scene + view (r5 = view, 0 = current).
 // Copy the 12-byte header / info block of scene-resource entry [index].
 
-void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {
+ml::CVec3 VecMath_RandomAngleOffset(int seed) {
     // Lazily fill the random-angle offset table (element 0 stays untouched).
     if (sRandomAngleTableInit == 0) {
         sRandomAngleOffsetTable[1] = ml::pi;
@@ -59,9 +59,11 @@ void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {
     sRandAngleTableIdx = (sRandAngleTableIdx + 1) & 3;
     // Radius scaled by the caller's seed; the point lies on the XZ plane.
     float radius = fseed * rnd;
-    out->x = radius * nw4r::math::CosFIdx(40.743664f * angle);
-    out->z = radius * nw4r::math::SinFIdx(40.743664f * angle);
-    out->y = 0.0f;
+    ml::CVec3 out;
+    out.x = radius * nw4r::math::CosRad(angle);
+    out.z = radius * nw4r::math::SinRad(angle);
+    out.y = 0.0f;
+    return out;
 }
 
 ml::CVec3* VecMath_NormalizeInPlace(ml::CVec3* v) {
@@ -161,47 +163,19 @@ extern "C" void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CV
 }
 
 extern "C" void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
-                  const ml::CVec3& p2, const ml::CVec3& p3, float t) {
-    // Catmull-Rom spline segment evaluation via the Hermite basis:
-    // out = p1*b00 + (p2-p0)*h*b10 + (p3-p1)*h*b11 + p2*b01.
-    // Each helper takes references, so every op materializes a kernel temp
-    // plus a set() copy - matching the retail copy traffic.
+                                   const ml::CVec3& p2, const ml::CVec3& p3, float t) {
+    // Hermite segment p1..p2 with the Catmull-Rom tangents (p[i+1] - p[i-1]) / 2.
     float t2 = t * t;
     float t3 = t2 * t;
-    float c = 3.0f * t2;                 // 3t^2
-    float h10 = t3 - 2.0f * t2;           // t^3 - 2t^2
-    float h00 = 2.0f * t3 - c;            // 2t^3 - 3t^2
-    float b01 = -2.0f * t3 + c;            // 3t^2 - 2t^3
-    float b11 = t3 - t2;                             // t^3 - t^2
-    float b10 = t + h10;                             // t^3 - 2t^2 + t
-    float b00 = 1.0f + h00;               // 2t^3 - 3t^2 + 1
-
-    ml::CVec3 d1;
-    ml::CVec3::sub(d1, p2, p0);
+    float b00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+    float b01 = -2.0f * t3 + 3.0f * t2;
+    float b10 = t3 - 2.0f * t2 + t;
+    float b11 = t3 - t2;
     ml::CVec3 m1;
-    ml::CVec3::scale(m1, d1, 0.5f);
-    ml::CVec3 m1b = m1;
-    ml::CVec3 d2;
-    ml::CVec3::sub(d2, p3, p1);
     ml::CVec3 m2;
-    ml::CVec3::scale(m2, d2, 0.5f);
-    ml::CVec3 m2b = m2;
-
-    ml::CVec3 s1;
-    ml::CVec3::scale(s1, p1, b00);
-    ml::CVec3 s2;
-    ml::CVec3::scale(s2, m1b, b10);
-    ml::CVec3 s3;
-    ml::CVec3::scale(s3, m2b, b11);
-    ml::CVec3 s4;
-    ml::CVec3::scale(s4, p2, b01);
-    ml::CVec3 sum12;
-    ml::CVec3::add(sum12, s1, s2);
-    ml::CVec3 sum123;
-    ml::CVec3::add(sum123, sum12, s3);
-    ml::CVec3 res;
-    ml::CVec3::add(res, sum123, s4);
-    *out = res;
+    m1 = (p2 - p0) * 0.5f;
+    m2 = (p3 - p1) * 0.5f;
+    *out = p1 * b00 + m1 * b10 + m2 * b11 + p2 * b01;
 }
 
 void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {
@@ -277,41 +251,24 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out) {
     // Closest point on segment ab to c: writes the point and its parameter,
     // returns the squared distance.
-    ml::CVec3 ab;
-    ml::CVec3 ac;
-    ml::CVec3 cb;
-    ml::CVec3 sum;
-    ml::CVec3 scaled;
-    ml::CVec3 tAb;
-    ml::CVec3 tAc;
-    ml::CVec3 tCb;
-    ml::CVec3 tScaled;
-    ml::CVec3 tSum;
-    nw4r::math::VEC3Sub(tAb, b, a);
-    ab.set(tAb);
-    nw4r::math::VEC3Sub(tAc, c, a);
-    ac.set(tAc);
-    nw4r::math::VEC3Sub(tCb, c, b);
-    cb.set(tCb);
-    float dot = nw4r::math::VEC3Dot(ac, ab);
+    ml::CVec3 ab = b - a;
+    ml::CVec3 ac = c - a;
+    ml::CVec3 bc = c - b;
+    float dot = ml::CVec3::dot(ac, ab);
     if (dot <= 0.0f) {
         *out = a;
         *outT = 0.0f;
-        return nw4r::math::VEC3Dot(ac, ac);
+        return ml::CVec3::dot(ac, ac);
     }
-    float lenAbSq = nw4r::math::VEC3Dot(ab, ab);
-    if (dot >= lenAbSq) {
+    float lenSq = ml::CVec3::dot(ab, ab);
+    if (dot >= lenSq) {
         *out = b;
         *outT = 1.0f;
-        return nw4r::math::VEC3Dot(cb, cb);
+        return ml::CVec3::dot(bc, bc);
     }
-    *outT = dot / lenAbSq;
-    nw4r::math::VEC3Scale(tScaled, ab, *outT);
-    scaled.set(tScaled);
-    nw4r::math::VEC3Add(tSum, scaled, a);
-    sum.set(tSum);
-    *out = sum;
-    return nw4r::math::VEC3Dot(ac, ac) - dot * *outT;
+    *outT = dot / lenSq;
+    *out = ab * *outT + a;
+    return ml::CVec3::dot(ac, ac) - dot * *outT;
 }
 
 bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
@@ -990,48 +947,37 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
         draw.end();
     }
 }
+
+static inline float distSq(const ml::CVec3& a, const ml::CVec3& b) {
+    ml::CVec3 d = a - b;
+    return d.lenSq();
+}
 int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
-    // Push b up along the +Y capsule axis until the segment probe against c
-    // misses, snapping to the probe object's height reference when it does.
+    // Raise the point by 1.5 and drop it onto the ground, or onto the collision
+    // object standing on it when that one is hit first.
     *b = *a;
     b->y += 1.5f;
-    ml::CVec3 tmp74;   // scratch for the resource-info probe (never read)
-    ml::CVec3 tmp68(0.0f, -1e+05f, 0.0f);
-    ml::CVec3 tmp5c;   // probe-object height reference vector
-    ml::CVec3 tmp50;   // b + tmp44
-    ml::CVec3 tmp44;   // downward offset (0, -f, 0)
-    ml::CVec3 tAdd;
-    ml::CVec3 d2;      // b - tmp5c
-    ml::CVec3 d2c;
-    ml::CVec3 d1;      // b - tmp68
-    ml::CVec3 d1c;
-    int result = ScnRes_VertRayForward_E398(b, filter, 0, 0, -f, g);
-    if (result != 0) {
-        ScnRes_CopyEntryHead(&tmp68, 0);
-        ScnRes_CopyEntryMid(&tmp74, 0);
+    ml::CVec3 normal;
+    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
+    int hit = ScnRes_VertRayForward_E398(b, filter, 0, 0, -f, g);
+    if (hit != 0) {
+        ScnRes_CopyEntryHead(&ground, 0);
+        ScnRes_CopyEntryMid(&normal, 0);
     }
     int ret = 1;
-    if (result != 0) {
-        tmp44.set(0.0f, -f, 0.0f);
-        nw4r::math::VEC3Add(tAdd, *b, tmp44);
-        tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, b, &tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->mHitPos.x, sEneColiProbe->mHitPos.y,
-                      sEneColiProbe->mHitPos.z);
-            nw4r::math::VEC3Sub(d1, *b, tmp68);
-            d1c.set(d1);
-            nw4r::math::VEC3Sub(d2, *b, tmp5c);
-            d2c.set(d2);
-            float lenObj = nw4r::math::VEC3LenSq(d2c);
-            float lenAxis = nw4r::math::VEC3LenSq(d1c);
-            if (lenObj < lenAxis) {
-                b->y = 0.2f + sEneColiProbe->mHitPos.y;
+    if (hit != 0) {
+        ml::CVec3 top;
+        ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
+        if (ColiQuerySegment(sEneColiProbe, b, &end, 1, 0) != 0) {
+            top.set(sEneColiProbe->mHitPos);
+            if (distSq(*b, top) < distSq(*b, ground)) {
+                b->y = 0.2f + top.y;
             } else {
-                b->y = tmp68.y;
+                b->y = ground.y;
             }
             ret = 0;
         } else {
-            b->y = tmp68.y;
+            b->y = ground.y;
         }
     } else {
         b->y = a->y;
@@ -1041,61 +987,42 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
 }
 
 int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
-    // Axis-aligned capsule/segment ground probe (X-axis variant of
-    // VecMath_GroundProbeDown): raise out, probe the scene twice, then pick the closer
-    // reference height and walk the segment against the probe object.
+    // Two-way variant of VecMath_GroundProbeDown: probe upward and downward and
+    // use the nearer ground height.
     *out = *pos;
     out->y += 1.5f;
-    ml::CVec3 tmp80;
-    ml::CVec3 tmp74(0.0f, 1e+05f, 0.0f);
-    ml::CVec3 tmp68(0.0f, -1e+05f, 0.0f);
-    ml::CVec3 tmp5c;
-    ml::CVec3 tmp50;
-    ml::CVec3 tmp44;
-    ml::CVec3 tAdd;
-    ml::CVec3 d2;
-    ml::CVec3 d2c;
-    ml::CVec3 d1;
-    ml::CVec3 d1c;
-    int result1 = ScnRes_VertRayForward_E398(out, flags, 0, 0, f1, f2);
-    if (result1 != 0) {
-        ScnRes_CopyEntryHead(&tmp74, 0);
-        ScnRes_CopyEntryMid(&tmp80, 0);
+    ml::CVec3 normal;
+    ml::CVec3 above(0.0f, 1e+05f, 0.0f);
+    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
+    int hitUp = ScnRes_VertRayForward_E398(out, flags, 0, 0, f1, f2);
+    if (hitUp != 0) {
+        ScnRes_CopyEntryHead(&above, 0);
+        ScnRes_CopyEntryMid(&normal, 0);
     }
-    int result2 = ScnRes_VertRayForward_E398(out, flags, 0, 0, -f1, f2);
-    if (result2 != 0) {
-        ScnRes_CopyEntryHead(&tmp68, 0);
-        ScnRes_CopyEntryMid(&tmp80, 0);
+    int hitDown = ScnRes_VertRayForward_E398(out, flags, 0, 0, -f1, f2);
+    if (hitDown != 0) {
+        ScnRes_CopyEntryHead(&ground, 0);
+        ScnRes_CopyEntryMid(&normal, 0);
     }
-    if (ml::math::abs(tmp74.y - pos->y) < ml::math::abs(tmp68.y - pos->y) && result1 != 0) {
-        tmp68 = tmp74;
+    float distDown = ml::math::abs(ground.y - pos->y);
+    float distUp = ml::math::abs(above.y - pos->y);
+    if (distUp < distDown && hitUp != 0) {
+        ground = above;
     }
-    // Single-exit form: retail materialises the default result (1) before
-    // testing the probe flags and writes 0 at each failing site.
     int ret = 1;
-    if (result2 != 0 || result1 != 0) {
-        tmp44.set(0.0f, -f1, 0.0f);
-        nw4r::math::VEC3Add(tAdd, *out, tmp44);
-        tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, out, &tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->mHitPos.x, sEneColiProbe->mHitPos.y,
-                      sEneColiProbe->mHitPos.z);
-            // Distance to the probe object first, then to the reference hit
-            // point; each paired-single result is copied out before the next.
-            nw4r::math::VEC3Sub(d2, *out, tmp5c);
-            d2c.set(d2);
-            nw4r::math::VEC3Sub(d1, *out, tmp68);
-            d1c.set(d1);
-            float lenObj = nw4r::math::VEC3LenSq(d2c);
-            float lenAxis = nw4r::math::VEC3LenSq(d1c);
-            if (lenObj < lenAxis) {
-                out->y = 0.2f + sEneColiProbe->mHitPos.y;
+    if (hitDown != 0 || hitUp != 0) {
+        ml::CVec3 top;
+        ml::CVec3 end = *out + ml::CVec3(0.0f, -f1, 0.0f);
+        if (ColiQuerySegment(sEneColiProbe, out, &end, 1, 0) != 0) {
+            top.set(sEneColiProbe->mHitPos);
+            if (distSq(*out, top) < distSq(*out, ground)) {
+                out->y = 0.2f + top.y;
             } else {
-                out->y = tmp68.y;
+                out->y = ground.y;
             }
             ret = 0;
         } else {
-            out->y = tmp68.y;
+            out->y = ground.y;
         }
     } else {
         out->y = pos->y;

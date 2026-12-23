@@ -12,7 +12,7 @@
 // (MPVVLC_Init references the small tables and their pointers first), which
 // is what interleaves each pointer word with its 8-aligned table.
 // .bss spans 0x80602FF8..0x80604668 (US).
-__attribute__((aligned(8))) u16 mpvvlt_cbp[0x200];
+u16 mpvvlt_cbp[0x200];
 void *mpvvlc_y_dcsiz;
 u8 mpvvlt_y_dcsiz[0x80];
 void *mpvvlc_c_dcsiz;

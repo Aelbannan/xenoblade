@@ -9,137 +9,11 @@
 #include <string.h>
 
 #include <nw4r/ut/ut_ArchiveFontBase.hpp>
-#include <nw4r/ut/ut_ResFontBase.h>
-#include <nw4r/ut/ut_algorithm.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
 
 namespace nw4r {
 namespace ut {
 namespace detail {
-
-class ArchiveFontBase : public ResFontBase {
-public:
-    class CachedStreamReader;
-    struct ConstructContext;
-
-public:
-    ArchiveFontBase();
-    virtual ~ArchiveFontBase(); // at 0x8
-
-    void SetResourceBuffer(void* pBuffer, FontInformation* pInfo, u16* pWidth);
-    void* RemoveResourceBuffer();
-
-    static bool IsValidResource(const void* pResource, u32 size);
-
-    // ------------------------------------------------------------------
-    // Streaming construct machinery
-    // ------------------------------------------------------------------
-    class CachedStreamReader {
-    public:
-        void Init();
-        void Attach(const void* pStream, u32 size);
-        u32 GetRemain() const;
-        u32 Skip(u32 size) {
-            size = ut::Min(size, GetRemain());
-            u32 buffered = mBufferEnd - mBufferPos;
-            if (buffered > size) {
-                mBufferPos += size;
-            } else {
-                mBufferPos = mBufferEnd;
-                mStreamPos += size - buffered;
-            }
-            return size;
-        }
-        void CopyTo(void* pDst, u32 size);
-        void CopyToMove(u8* pDst, u32 size) {
-            u32 buffered = mBufferEnd - mBufferPos;
-            if (buffered >= size) {
-                memmove(pDst, mBufferPos, size);
-                mBufferPos += size;
-            } else {
-                u32 rest = size - buffered;
-                memmove(pDst, mBufferPos, buffered);
-                memmove(pDst + buffered, mStreamPos, rest);
-                mBufferPos = mBufferEnd;
-                mStreamPos += rest;
-            }
-        }
-        int RequestData(ConstructContext* pCtx, u32 size);
-
-        u8* mStreamStart;  // at 0x00
-        u8* mStreamPos;    // at 0x04
-        u8* mStreamEnd;    // at 0x08
-        u8* mBufferStart;  // at 0x0C
-        u8* mBufferPos;    // at 0x10
-        u8* mBufferEnd;    // at 0x14
-        u32 mLastSize;     // at 0x18
-    };
-
-    struct ConstructContext {
-        u32 field_0x0;  // at 0x00
-        u32 field_0x4;  // at 0x04
-        u32 field_0x8;  // at 0x08
-        u32 field_0xC;  // at 0x0C
-        u32 field_0x10; // at 0x10
-        u32 field_0x14; // at 0x14
-        u32 field_0x18; // at 0x18
-        u32 field_0x1C; // at 0x1C
-        u32 field_0x20; // at 0x20
-        u32 field_0x24; // at 0x24
-        u32 field_0x28; // at 0x28
-        u32 field_0x2C; // at 0x2C
-        u32 field_0x30; // at 0x30
-        u32 field_0x34; // at 0x34
-        u32 field_0x38; // at 0x38
-        u32 field_0x3C; // at 0x3C
-        u32 field_0x40; // at 0x40
-        u32 field_0x44; // at 0x44
-        u32 field_0x48; // at 0x48
-        u32 field_0x4C; // at 0x4C
-        u32 field_0x50; // at 0x50
-        u32 field_0x54; // at 0x54
-        u32 field_0x58; // at 0x58
-        u32 field_0x5C; // at 0x5C
-        u16 field_0x60; // at 0x60
-        u16 field_0x62; // at 0x62
-    };
-
-    static bool IncludeName(const char* pList, const char* pName);
-
-    virtual bool HasGlyph(u16 ch) const; // at 0x54
-
-    virtual CharWidths GetCharWidths(u16 ch) const; // at 0x4C
-
-    u16 AdjustIndex(u16 index) const;
-
-    static int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader,
-                           u32 size);
-
-    static int ConstructOpCopy(ConstructContext* pCtx,
-                               CachedStreamReader* pReader);
-
-    static int ConstructOpSkip(ConstructContext* pCtx,
-                               CachedStreamReader* pReader);
-
-    static int ConstructOpAnalyzeFINF(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpFatalError(ConstructContext* pCtx,
-                                     CachedStreamReader* pReader);
-
-    static int ConstructOpDispatch(ConstructContext* pCtx,
-                                   CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
-                                            CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-
-private:
-    u16* mWidth; // at 0x1C
-};
 
 /******************************************************************************
  *
@@ -295,7 +169,7 @@ bool ArchiveFontBase::IsValidResource(const void* pResource, u32 size) {
 int ArchiveFontBase::RequestData(ConstructContext* pCtx,
                                  CachedStreamReader* pReader, u32 size) {
     // Accumulate the consumed-byte total before asking for more data.
-    pCtx->field_0x18 += (pReader->mStreamPos - pReader->mStreamStart) +
+    pCtx->mStreamOffset += (pReader->mStreamPos - pReader->mStreamStart) +
                         (pReader->mBufferPos - pReader->mBufferStart);
 
     int result = pReader->RequestData(pCtx, size);
@@ -308,7 +182,7 @@ int ArchiveFontBase::RequestData(ConstructContext* pCtx,
 
 int ArchiveFontBase::ConstructOpDispatch(ConstructContext* pCtx,
                                          CachedStreamReader* pReader) {
-    if (pCtx->field_0x5C >= pCtx->field_0x58) {
+    if (pCtx->mBlockIndex >= pCtx->mBlockCount) {
         return 1;
     }
 
@@ -320,7 +194,7 @@ int ArchiveFontBase::ConstructOpDispatch(ConstructContext* pCtx,
         0x8) {
         // Accumulate consumed bytes on the aliased font object, then pull in
         // one more chunk.
-        pCtx->field_0x18 = pCtx->field_0x18 +
+        pCtx->mStreamOffset = pCtx->mStreamOffset +
                            (pReader->mStreamPos - pReader->mStreamStart) +
                            (pReader->mBufferPos - pReader->mBufferStart);
         int result = pReader->RequestData(pCtx, 0x8);
@@ -340,7 +214,7 @@ int ArchiveFontBase::ConstructOpDispatch(ConstructContext* pCtx,
 
     u32 bufferedPos = *reinterpret_cast<volatile u32*>(&pReader->mBufferPos);
     avail = *reinterpret_cast<volatile u32*>(&pReader->mBufferEnd) - bufferedPos;
-    pDst = &pCtx->field_0x10;
+    pDst = &pCtx->mBlock.kind;
     if (avail >= 0x8) {
         memcpy(pDst, reinterpret_cast<u8*>(bufferedPos), 0x8);
         pReader->mBufferPos += 0x8;
@@ -355,31 +229,31 @@ int ArchiveFontBase::ConstructOpDispatch(ConstructContext* pCtx,
     }
 
     // Dispatch on the block kind to the per-block analyzer.
-    switch (pCtx->field_0x10) {
+    switch (pCtx->mBlock.kind) {
     case 0x474C4752: // 'GLGR'
-        pCtx->field_0xC = 2;
+        pCtx->mOp = CONSTRUCT_OP_ANALYZE_GLGR;
         break;
     case 0x46494E46: // 'FINF'
-        pCtx->field_0xC = 3;
+        pCtx->mOp = CONSTRUCT_OP_ANALYZE_FINF;
         break;
     case 0x434D4150: // 'CMAP'
-        pCtx->field_0xC = 4;
+        pCtx->mOp = CONSTRUCT_OP_ANALYZE_CMAP;
         break;
     // NOTE: retail's compare literal for this block kind is 0x43574448 (not
     // the ASCII 'CWHD' = 0x43574844); kept byte-identical to retail.
     case 0x43574448:
-        pCtx->field_0xC = 5;
+        pCtx->mOp = CONSTRUCT_OP_ANALYZE_CWDH;
         break;
     case 0x54474C50: // 'TGLP'
-        pCtx->field_0xC = 6;
+        pCtx->mOp = CONSTRUCT_OP_ANALYZE_TGLP;
         break;
     default:
-        pCtx->field_0xC = 0xC;
+        pCtx->mOp = CONSTRUCT_OP_FATAL_ERROR;
         return 2;
     }
 
-    pCtx->field_0x5C += 1;
-    pCtx->field_0x4C = (pCtx->field_0x4C + 3) & ~3;
+    pCtx->mBlockIndex += 1;
+    pCtx->mBufferPos = static_cast<u8*>(ut::RoundUp(pCtx->mBufferPos, 4));
     return 3;
 }
 
@@ -395,9 +269,9 @@ int ArchiveFontBase::ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
     if ((u32)(streamEnd - streamPos) + (u32)(bufferEnd - bufferPos) < 0x10) {
         // Accumulate the total consumed-byte count on the aliased font
         // object (both cursor offsets measured from their buffer starts).
-        u32 total = pCtx->field_0x18 +
+        u32 total = pCtx->mStreamOffset +
                     (u32)(streamPos - pReader->mStreamStart);
-        pCtx->field_0x18 =
+        pCtx->mStreamOffset =
             (u32)(bufferPos - pReader->mBufferStart) + total;
         int result = pReader->RequestData(pCtx, 0x10);
         int ret = 2;
@@ -407,7 +281,7 @@ int ArchiveFontBase::ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
         return ret;
     }
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < 0x10) {
+    if (pCtx->GetRemainBufferSize() < 0x10) {
         return 2;
     }
 
@@ -422,8 +296,7 @@ int ArchiveFontBase::ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
         *reinterpret_cast<volatile u32*>(&pReader->mBufferPos);
     avail = *reinterpret_cast<volatile u32*>(&pReader->mBufferEnd) -
             bufferedPos;
-    pDst = reinterpret_cast<void*>(
-        *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C));
+    pDst = pCtx->mBufferPos;
     if (avail >= 0x10) {
         memcpy(pDst, reinterpret_cast<u8*>(bufferedPos), 0x10);
         pReader->mBufferPos += 0x10;
@@ -437,63 +310,62 @@ int ArchiveFontBase::ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
         pReader->mStreamPos += remaining;
     }
 
-    pCtx->field_0xC = 0;
+    pCtx->mOp = CONSTRUCT_OP_DISPATCH;
     return 3;
 }
 
 int ArchiveFontBase::ConstructOpAnalyzeFINF(ConstructContext* pCtx,
                                             CachedStreamReader* pReader) {
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+    if (pCtx->GetRemainBufferSize() < pCtx->mBlock.size - 8) {
         return 2;
     }
 
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0x0 =
-        *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C);
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
+    pCtx->mOpSize = pCtx->mBlock.size - 8;
+    pCtx->mFontInfo = reinterpret_cast<FontInformation*>(pCtx->mBufferPos);
+    pCtx->mOp = CONSTRUCT_OP_COPY;
+    pCtx->mNextOp = CONSTRUCT_OP_DISPATCH;
     return 3;
 }
 
 int ArchiveFontBase::ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
                                             CachedStreamReader* pReader) {
     // Link the new code map after the previous one (or as the font's first).
-    FontCodeMap* pMap = reinterpret_cast<FontCodeMap*>(pCtx->field_0x4C);
-    if (pCtx->field_0x8 != 0) {
-        reinterpret_cast<FontCodeMap*>(pCtx->field_0x8)->pNext = pMap;
+    FontCodeMap* pMap = reinterpret_cast<FontCodeMap*>(pCtx->mBufferPos);
+    if (pCtx->mLastMap != NULL) {
+        pCtx->mLastMap->pNext = pMap;
     } else {
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pMap = pMap;
+        pCtx->mFontInfo->pMap = pMap;
     }
-    pCtx->field_0x8 = reinterpret_cast<u32>(pMap);
+    pCtx->mLastMap = pMap;
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+    if (pCtx->GetRemainBufferSize() < pCtx->mBlock.size - 8) {
         return 2;
     }
 
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
+    pCtx->mOpSize = pCtx->mBlock.size - 8;
+    pCtx->mOp = CONSTRUCT_OP_COPY;
+    pCtx->mNextOp = CONSTRUCT_OP_DISPATCH;
     return 3;
 }
 
 int ArchiveFontBase::ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
                                             CachedStreamReader* pReader) {
     // Link the new width block after the previous one (or as the font's first).
-    FontWidth* pWidth = reinterpret_cast<FontWidth*>(pCtx->field_0x4C);
-    if (pCtx->field_0x4 != 0) {
-        reinterpret_cast<FontWidth*>(pCtx->field_0x4)->pNext = pWidth;
+    FontWidth* pWidth = reinterpret_cast<FontWidth*>(pCtx->mBufferPos);
+    if (pCtx->mLastWidth != NULL) {
+        pCtx->mLastWidth->pNext = pWidth;
     } else {
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pWidth = pWidth;
+        pCtx->mFontInfo->pWidth = pWidth;
     }
-    pCtx->field_0x4 = reinterpret_cast<u32>(pWidth);
+    pCtx->mLastWidth = pWidth;
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+    if (pCtx->GetRemainBufferSize() < pCtx->mBlock.size - 8) {
         return 2;
     }
 
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
+    pCtx->mOpSize = pCtx->mBlock.size - 8;
+    pCtx->mOp = CONSTRUCT_OP_COPY;
+    pCtx->mNextOp = CONSTRUCT_OP_DISPATCH;
     return 3;
 }
 
@@ -506,7 +378,7 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
         0x18) {
         // Accumulate consumed bytes on the aliased font object, then pull in
         // one more chunk.
-        pCtx->field_0x18 = pCtx->field_0x18 +
+        pCtx->mStreamOffset = pCtx->mStreamOffset +
                            (pReader->mStreamPos - pReader->mStreamStart) +
                            (pReader->mBufferPos - pReader->mBufferStart);
         int result = pReader->RequestData(pCtx, 0x18);
@@ -517,19 +389,19 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
         return ret;
     }
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < 0x18) {
+    if (pCtx->GetRemainBufferSize() < 0x18) {
         return 2;
     }
 
     // The context's first word aliases the FontInformation of the font being
     // built: point its glyph sheet at the current write position.
     // Retail reloads the write position past the capacity check (no CSE).
-    u32 glyphPos = *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C);
-    reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph =
+    u8* glyphPos = pCtx->mBufferPos;
+    pCtx->mFontInfo->pGlyph =
         reinterpret_cast<FontTextureGlyph*>(glyphPos);
 
     u32 buffered = pReader->mBufferEnd - pReader->mBufferPos;
-    u8* dst = reinterpret_cast<u8*>(pCtx->field_0x4C);
+    u8* dst = pCtx->mBufferPos;
     if (buffered >= 0x18) {
         memcpy(dst, pReader->mBufferPos, 0x18);
         pReader->mBufferPos += 0x18;
@@ -541,43 +413,36 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
         pReader->mStreamPos += rest;
     }
 
-    pCtx->field_0x4C += 0x18;
-    u32 reverse = (reinterpret_cast<FontInformation*>(pCtx->field_0x0)
-                       ->pGlyph->sheetFormat >>
-                   15) &
-                  1;
-    reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph->sheetFormat &=
-        0x7FFF;
+    pCtx->mBufferPos += 0x18;
+    u32 reverse = (pCtx->mFontInfo->pGlyph->sheetFormat >> 15) & 1;
+    pCtx->mFontInfo->pGlyph->sheetFormat &= 0x7FFF;
 
     u16 count = 0;
-    for (int i = 0; i < pCtx->field_0x62; i++) {
-        if (reinterpret_cast<const u16*>(pCtx->field_0x40)[i] != 0xFFFF) {
+    for (int i = 0; i < pCtx->mSheetCount; i++) {
+        if (pCtx->mGlyphMap[i] != 0xFFFF) {
             count++;
         }
     }
-    reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph->sheetNum =
-        count;
+    pCtx->mFontInfo->pGlyph->sheetNum = count;
 
     // Align the write position to 0x20 and record the sheet image pointer.
-    u32 opNext = 7;
-    u32 image = reinterpret_cast<u32>(
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)
-            ->pGlyph->sheetImage);
-    pCtx->field_0x4C = (pCtx->field_0x4C + 0x1F) & ~0x1F;
-    reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph->sheetImage =
-        reinterpret_cast<u8*>(pCtx->field_0x4C);
+    u32 opNext = CONSTRUCT_OP_PREPARE_COPY_SHEET;
+    u32 image =
+        reinterpret_cast<u32>(pCtx->mFontInfo->pGlyph->sheetImage);
+    pCtx->mBufferPos = static_cast<u8*>(ut::RoundUp(pCtx->mBufferPos, 32));
+    pCtx->mFontInfo->pGlyph->sheetImage = pCtx->mBufferPos;
 
     if (reverse != 0) {
-        opNext = 8;
+        opNext = CONSTRUCT_OP_PREPARE_COPY_PACKED_SHEET;
     }
 
     u32 skipSize =
         image -
-        (pCtx->field_0x18 + (pReader->mStreamPos - pReader->mStreamStart) +
+        (pCtx->mStreamOffset + (pReader->mStreamPos - pReader->mStreamStart) +
          (pReader->mBufferPos - pReader->mBufferStart));
-    pCtx->field_0xC = 0xA;
-    pCtx->field_0x50 = opNext;
-    pCtx->field_0x54 = skipSize;
+    pCtx->mOp = CONSTRUCT_OP_SKIP;
+    pCtx->mNextOp = opNext;
+    pCtx->mOpSize = skipSize;
     return 3;
 }
 
@@ -587,27 +452,27 @@ int ArchiveFontBase::ConstructOpCopy(ConstructContext* pCtx,
     // byte count. The second clamp re-reads the remaining count like retail
     // (the compiler does not know the first clamp capped it).
     u32 amount = pReader->mStreamEnd - pReader->mStreamPos;
-    if (amount > pCtx->field_0x54) {
-        amount = pCtx->field_0x54;
+    if (amount > pCtx->mOpSize) {
+        amount = pCtx->mOpSize;
     }
 
-    memcpy((void*)pCtx->field_0x4C, pReader->mStreamPos, amount);
+    memcpy(pCtx->mBufferPos, pReader->mStreamPos, amount);
     pReader->mStreamPos += amount;
-    pCtx->field_0x4C += amount;
+    pCtx->mBufferPos += amount;
 
-    u32 remaining = *reinterpret_cast<volatile u32*>(&pCtx->field_0x54);
+    u32 remaining = pCtx->mOpSize;
     if (amount > remaining) {
         amount = remaining;
     }
-    pCtx->field_0x54 -= amount;
+    pCtx->mOpSize -= amount;
 
-    if (pCtx->field_0x54 == 0) {
-        pCtx->field_0xC = pCtx->field_0x50;
+    if (pCtx->mOpSize == 0) {
+        pCtx->mOp = pCtx->mNextOp;
     } else {
         // Still more to copy: account consumed bytes and pull in more data.
-        pCtx->field_0x18 += (pReader->mStreamPos - pReader->mStreamStart) +
+        pCtx->mStreamOffset += (pReader->mStreamPos - pReader->mStreamStart) +
                             (pReader->mBufferPos - pReader->mBufferStart);
-        int result = pReader->RequestData(pCtx, pCtx->field_0x54);
+        int result = pReader->RequestData(pCtx, pCtx->mOpSize);
         int ret = 2;
         if (result != 0) {
             ret = 0;
@@ -626,18 +491,18 @@ int ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
     // the parameter (both stay live), so it survives as its own register web.
     CachedStreamReader* pStream = pReader;
 
-    u32 amount = pReader->Skip(pCtx->field_0x54);
-    amount = ut::Min(amount, pCtx->field_0x54);
+    u32 amount = pReader->Skip(pCtx->mOpSize);
+    amount = ut::Min(amount, pCtx->mOpSize);
 
-    pCtx->field_0x54 -= amount;
+    pCtx->mOpSize -= amount;
 
-    if (pCtx->field_0x54 == 0) {
-        pCtx->field_0xC = pCtx->field_0x50;
+    if (pCtx->mOpSize == 0) {
+        pCtx->mOp = pCtx->mNextOp;
     } else {
         // Still more to skip: accumulate consumed bytes and pull in more data.
-        pCtx->field_0x18 += (pReader->mStreamPos - pReader->mStreamStart) +
+        pCtx->mStreamOffset += (pReader->mStreamPos - pReader->mStreamStart) +
                             (pReader->mBufferPos - pReader->mBufferStart);
-        int result = pStream->RequestData(pCtx, pCtx->field_0x54);
+        int result = pStream->RequestData(pCtx, pCtx->mOpSize);
         int ret = 2;
         if (result != 0) {
             ret = 0;
@@ -649,7 +514,7 @@ int ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
 
 int ArchiveFontBase::ConstructOpFatalError(ConstructContext* pCtx,
                                            CachedStreamReader* pReader) {
-    pCtx->field_0xC = 12;
+    pCtx->mOp = CONSTRUCT_OP_FATAL_ERROR;
     return 2;
 }
 
@@ -708,13 +573,11 @@ int ArchiveFontBase::CachedStreamReader::RequestData(ConstructContext* pCtx,
         mBufferEnd = 0;
         mLastSize = 0;
     } else {
-        if (pCtx->field_0x48 - pCtx->field_0x4C < size * 2) {
+        if (pCtx->GetRemainBufferSize() < size * 2) {
             return 0;
         }
 
-        u8* pDst = reinterpret_cast<u8*>(
-                       *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C)) +
-                   size;
+        u8* pDst = pCtx->mBufferPos + size;
 
         CopyToMove(pDst, remain);
 

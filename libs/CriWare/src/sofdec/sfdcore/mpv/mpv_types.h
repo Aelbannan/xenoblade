@@ -100,7 +100,7 @@ typedef struct MpvIntraBlock {
     u32 work;               /* +0x20 */
     u32 quant;              /* +0x24 */
     u32 src;                /* +0x28 */
-    u32 dst;                /* +0x2c */
+    void* dcSizTbl;         /* +0x2c DC size table (MPVABDEC_BLK::dctbl) */
     u32 flag;               /* +0x30 */
 } MpvIntraBlock;            /* 0x34 */
 
@@ -185,16 +185,18 @@ typedef struct MpvHn {
     u32 intraSrc[3];        /* 0xcf0..0xcf8 */
     // name-guess: MPV_DecodeFrmSj/MPV_RequestStop compare this with 2 (MPEG2 video).
     s32 codecMode;          /* 0xcfc codec selector */
-    u8  _pad0xd00[0xD0C - 0xd00];
+    s32 field_0xd00;        /* 0xd00 8 = block functions stay as they are */
+    u8  _pad0xd04[0xD0C - 0xd04];
     u8* plane[6];           /* 0xd0c reference plane pointers handed to MC */
     u8  _pad0xd24[0xD38 - 0xd24];
     u32 field_0xd38;        /* 0xd38 */
     // name-guess: intra/non-intra decode callbacks and their quantiser params.
     MpvIntraFn intraFn;     /* 0xd3c */
     MpvIntraFn nintraFn;    /* 0xd40 */
-    u8  _pad0xd44[8];       /* 0xd44..0xd4b */
-    u32 intraParamA;        /* 0xd4c */
-    u32 intraParamB;        /* 0xd50 */
+    u32 field_0xd44;        /* 0xd44 */
+    u8  _pad0xd48[4];       /* 0xd48 */
+    void* dcSizTblY;        /* 0xd4c DC size table of luminance blocks */
+    void* dcSizTblC;        /* 0xd50 DC size table of chrominance blocks */
     void* m2v;              /* 0xd54 motion-vector helper (MPVM2V_Create) */
     u8  _pad0xd58[0xDA8 - 0xd58];
     // name-guess: MPV_RequestStop sets this to 1 to request decoder shutdown.

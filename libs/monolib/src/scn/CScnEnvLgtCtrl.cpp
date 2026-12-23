@@ -353,30 +353,26 @@ void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const ml::CVec3* src) {
                 int changed = 0;
                 f32 f = 1.0f;
                 if (v0 > v1) {
-                    // The bound is re-read inside each branch (retail
-                    // keeps it off the pre-branch path).
-                    int bound = this->field_0xA8;
-                    if (v0 <= bound) {
-                        if (v2 != 0 && v0 + v2 > bound) {
-                            f = 1.0f - (f32)(v0 + v2 - bound) / (f32)v2;
+                    if (v0 <= this->field_0xA8) {
+                        if (v2 != 0 && v0 + v2 > this->field_0xA8) {
+                            f = 1.0f - (f32)(v0 + v2 - this->field_0xA8) / (f32)v2;
                         }
                         changed = 1;
                     } else {
-                        if (v1 >= bound) {
-                            if (v2 != 0 && v1 - v2 < bound) {
-                                f = (f32)(v1 - bound) / (f32)v2;
+                        if (v1 >= this->field_0xA8) {
+                            if (v2 != 0 && v1 - v2 < this->field_0xA8) {
+                                f = (f32)(v1 - this->field_0xA8) / (f32)v2;
                             }
                             changed = 1;
                         }
                     }
                 } else {
-                    int bound = this->field_0xA8;
-                    if (v0 <= bound && v1 >= bound) {
+                    if (v0 <= this->field_0xA8 && v1 >= this->field_0xA8) {
                         if (v2 != 0) {
-                            if (v0 + v2 > bound) {
-                                f = 1.0f - (f32)(v0 + v2 - bound) / (f32)v2;
-                            } else if (v1 - v2 < bound) {
-                                f = (f32)(v1 - bound) / (f32)v2;
+                            if (v0 + v2 > this->field_0xA8) {
+                                f = 1.0f - (f32)(v0 + v2 - this->field_0xA8) / (f32)v2;
+                            } else if (v1 - v2 < this->field_0xA8) {
+                                f = (f32)(v1 - this->field_0xA8) / (f32)v2;
                             }
                         }
                         changed = 1;
@@ -2052,7 +2048,7 @@ void CScnEnvLgtCtrl::scnLgtRankGateLights(CScnEnvLgtCtrlLgtGate* gate) {
 // reg_swap remain in the 8-instruction prologue window (schedule artifact).
 // -inline noauto keeps the retail out-of-line `bl scnLgtFactoryCreate` from
 // scnLgtCreateEnvController (the factory body would otherwise be inlined there).
-CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, s32 lightCap) {
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, u32* data, s32 lightCap) {
     CScnEnvLgtCtrl* obj;
     if (data[0] == 0x5354474C) {   // 'STGL'
         obj = new ((mtl::ALLOC_HANDLE)handle) CScnEnvLgtCtrl(data, lightCap);

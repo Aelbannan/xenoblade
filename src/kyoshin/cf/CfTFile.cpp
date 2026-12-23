@@ -109,7 +109,7 @@ int cf::CfTFile::loadEventArchive(u32 param) {
 
     memset(&mPad004, 0, sizeof(mPad004));
     mFile = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)(u32)mDataAligned, buf.mString,
+        mDataAligned, buf.mString,
         this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFile, 3);
     if (mFile == 0) {

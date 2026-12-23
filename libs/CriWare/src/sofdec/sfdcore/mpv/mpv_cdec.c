@@ -72,7 +72,7 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     blk->quant = dec->intraQuant;
     blk->work = (u32)dec->intraWorkB;
     blk->flag = 0;
-    blk->dst = dec->intraParamA;
+    blk->dcSizTbl = dec->dcSizTblY;
     blk->src = (u32)&dec->intraSrc[0];
 
     blk->ref = (u32)dec->plane[0];
@@ -87,7 +87,7 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     blk->ref = (u32)dec->plane[3];
     r4 = dec->intraFn(dec, blk);
 
-    blk->dst = dec->intraParamB;
+    blk->dcSizTbl = dec->dcSizTblC;
     blk->src = (u32)&dec->intraSrc[1];
     blk->ref = (u32)dec->plane[4];
     r5 = dec->intraFn(dec, blk);

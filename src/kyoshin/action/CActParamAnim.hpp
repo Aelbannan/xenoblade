@@ -25,10 +25,9 @@ class CScnItemModel;
 
 
 // C-linkage callees in sibling units (retail names, keep verbatim).
-// evalParamBySlot / getParamByteSel / saveParamShadow / clearParamTags /
+// evalParamBySlot / evalParamChain / getParamByteSel / saveParamShadow / clearParamTags /
 // resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
-u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
 bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setTurnScale(CActParamAnim* anim, f32 value);
@@ -315,26 +314,9 @@ extern float lbl_eu_80665F70;
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
 f32 getOwnerFloat(CActInput* obj);
-extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src);
-extern "C" void* copyVec3Words(void* dst, const void* src);
-extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);
-extern "C" void noopAnimQuat(void* q);
-extern "C" void noopAnimVec3(void* q);
-extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
-extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
-extern "C" f32 sinAnimFIdx(f32 angle);
-extern "C" f32 cosAnimFIdx(f32 angle);
-extern "C" void addVec3f(f32* dst, const f32* src);              // dst += src
-extern "C" void subVec3f(f32* out, const f32* a, const f32* b);    // out = a - b
 extern "C" u32 testAnimMoveBit(const CActParamAnim* anim);
 // Copies the vector's words into the anim's +0x3C0 triplet.
 extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);
-void storeObjVec3(ml::CAttrTransform* transform, const ml::CVec3* rot);
-Vec* crossVec3(const Vec* lhs, Vec* out, const Vec* rhs); // returns out = lhs x rhs
-extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
-void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
-Quaternion* mulQuatSelf(Quaternion* q, const Quaternion* param);
-void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
 
 // Extra sdata2/sdata float constants.
 

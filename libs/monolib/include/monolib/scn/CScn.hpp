@@ -96,6 +96,9 @@ public:
     ml::CMat34* getCameraMtx(s32 id);
     ml::CMat34* getCameraMtxInv(s32 id);
     f32 getFrameDelta();
+    CScnVirtualLight* getVirtualLight() { return mVirtualLight; }
+    CScnFogMan* getFogMan() { return mFogMan; }
+    CScnEnvLgtCtrlResList* getLgtCtrl() { return mLgtCtrl; }
     CScnItemCamera* findCamera(s32 id);
     CScnItemCamera* findViewCamera(CView* view);
     CScnItemCamera* getViewCamera(CView* view);

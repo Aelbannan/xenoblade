@@ -20,6 +20,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/plugin/pluginCfs.hpp"
+#include "kyoshin/plugin/pluginArgs.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80296898.hpp"
@@ -71,36 +72,11 @@ void UIBattleReleaseAll();
 // Batch 1: Plugin functions (pluginCfs.cpp)
 // ============================================================================
 
-// Optional trailing arguments: read the one at idx, or take the default when the script leaves it
-// out. idx steps past it either way.
-static inline int getOptInt(VMThread* pThread, int& idx, int def) {
-    int value;
-    if (vmArgOmitChk(pThread, idx)) {
-        value = def;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        value = vmArgIntGet(idx, arg);
-    }
-    return value;
-}
-
-static inline const char* getOptString(VMThread* pThread, int& idx, const char* def) {
-    const char* value;
-    if (vmArgOmitChk(pThread, idx)) {
-        value = def;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        value = vmArgStringGet(idx, arg);
-    }
-    return value;
-}
-
 // --- setMapJumpArea (us-8004785c) ---
 // Two ids, the box corners, the two return positions and a radius, then an optional fade
 // (default 0x168), name, enable flag and the two text ids queued when the jump triggers.
 int setMapJumpArea(VMThread* pThread) {
+    int idx = 16;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int minX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -117,12 +93,11 @@ int setMapJumpArea(VMThread* pThread) {
     int posBZ = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
     int radius = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
 
-    int idx = 16;
     int fade = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
     int flag = getOptInt(pThread, idx, 0);
     int textA = getOptInt(pThread, idx, 0);
-    int textB = getOptInt(pThread, idx, 0);
+    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     ml::CVec3 min;
     min.x = (float)minX / 4096.0f;
@@ -166,6 +141,7 @@ void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 // setMapJumpArea for a box: two ids, box position, return position and box size, then the same
 // optional arguments.
 int setMapJumpAreaBox(VMThread* pThread) {
+    int idx = 12;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int boxX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -178,7 +154,6 @@ int setMapJumpAreaBox(VMThread* pThread) {
     int sizeY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
     int sizeZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
 
-    int idx = 12;
     int fade;
     if (vmArgOmitChk(pThread, idx)) {
         fade = 0x168;
@@ -215,13 +190,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
         textA = vmArgIntGet(idx, arg);
     }
 
-    int textB;
-    if (vmArgOmitChk(pThread, idx)) {
-        textB = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        textB = vmArgIntGet(idx, arg);
-    }
+    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     ml::CVec3 box;
     box.x = (float)boxX / 4096.0f;
@@ -254,6 +223,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
 // mirrored corner pair, hands it to the manager, then stores the optional
 // fade timer and notifies through vtable slot 0x158.
 int setWarpArea(VMThread* pThread) {
+    int idx = 16;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int x = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -270,12 +240,11 @@ int setWarpArea(VMThread* pThread) {
     int resC = vmArgIntGet(15, vmArgPtrGet(pThread, 14));
     int resD = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
 
-    int idx = 16;
     int fade = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
     int flag = getOptInt(pThread, idx, 0);
     int textA = getOptInt(pThread, idx, 0);
-    int textB = getOptInt(pThread, idx, 0);
+    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     float h = (float)top / 4096.0f;
     float r = (float)radius / 4096.0f;
@@ -363,6 +332,7 @@ int setMapPreloadArea(VMThread* pThread) {
 
 // --- mapJump (us-80048a5c) ---
 int mapJump(VMThread* pThread) {
+    int idx = 7;
     int areaId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int subId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int fx = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -370,7 +340,6 @@ int mapJump(VMThread* pThread) {
     int fz = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
     int rot = vmArgIntGet(7, vmArgPtrGet(pThread, 6));
 
-    int idx = 7;
     const char* name;
     if (vmArgOmitChk(pThread, idx)) {
         name = NULL;
@@ -389,13 +358,7 @@ int mapJump(VMThread* pThread) {
         flag = vmArgIntGet(idx, arg);
     }
 
-    // The fade frames end up in the index itself, like makeGuestParty's last argument.
-    if (vmArgOmitChk(pThread, idx)) {
-        idx = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        idx = vmArgIntGet(idx, arg);
-    }
+    int frames = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     // Fixed-point -> float position (MWCC 0x4330/xoris conversion idiom);
     // separate assignments let each result die immediately (no FPR saves)
@@ -407,7 +370,7 @@ int mapJump(VMThread* pThread) {
     cf::CfGameManager::queueSceneEventA(areaId & 0xFFFF, subId & 0xFFFF,
                                            &pt, name,
                                            (float)rot);
-    cf::CfGameManager::func_8007C374(flag, idx, 4.0f, 1);
+    cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
     return 0;
 }
 
@@ -453,6 +416,7 @@ int setMapPreloadArea2(VMThread* pThread) {
 // y extents, hands it to the manager, tags it with two strings, then fires
 // the preload notifier (vtable slot 0x158) gated by an optional flag.
 int setEventArea(VMThread* pThread) {
+    int idx = 7;
     const char* tag;
     const char* eventName;
 
@@ -464,7 +428,6 @@ int setEventArea(VMThread* pThread) {
     int bottomFixed = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
 
     // Optional tag string (arg 7) and optional flag (arg 8).
-    int idx = 7;
     if (vmArgOmitChk(pThread, idx)) {
         tag = 0;
         idx++;
@@ -473,13 +436,7 @@ int setEventArea(VMThread* pThread) {
         tag = vmArgStringGet(idx, arg);
     }
 
-    int flag;
-    if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        flag = vmArgIntGet(idx, arg);
-    }
+    int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     // Fixed-point -> float conversions in retail store order; the three base
     // coordinates stay contiguous so the array can be passed by pointer.
@@ -805,23 +762,16 @@ int addParty(VMThread* pThread) {
 // 18-byte u16 party record, snapshots each player's position/scale, applies
 // the party, then restores positions/scales through the player vtable.
 int makeParty(VMThread* pThread) {
+    int idx = 2;
     int id0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    int idx = 2;
     int id1 = getOptInt(pThread, idx, 0);
     int id2 = getOptInt(pThread, idx, 0);
     int id3 = getOptInt(pThread, idx, 0);
     int id4 = getOptInt(pThread, idx, 0);
     int id5 = getOptInt(pThread, idx, 0);
     int id6 = getOptInt(pThread, idx, 0);
-    BOOL warpFlag;
-    if (vmArgOmitChk(pThread, idx)) {
-        warpFlag = TRUE;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        warpFlag = vmArgBoolGet(idx, arg);
-    }
+    BOOL warpFlag = vmArgOmitChk(pThread, idx) ? TRUE : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
 
     // 18-byte party record: seven u16 ids then zero tail
     u16 party[9];
@@ -972,14 +922,14 @@ int totalItem(VMThread* pThread) {
 // defaults -1), then for each equip slot 0..4 syncs the character record and
 // (for party characters 1-11) the inventory entry.
 int equipItem(VMThread* vmThread) {
+    int idx = 2;
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
 
-    int idx = 2;
     int id0 = getOptInt(vmThread, idx, -1);
     int id1 = getOptInt(vmThread, idx, -1);
     int id2 = getOptInt(vmThread, idx, -1);
     int id3 = getOptInt(vmThread, idx, -1);
-    int id4 = getOptInt(vmThread, idx, -1);
+    int id4 = vmArgOmitChk(vmThread, idx) ? -1 : vmArgIntGet(idx, vmArgPtrGet(vmThread, idx++));
 
     if (CtrlRemote_TouchBitByArg(0x3508)) {
         return 0;

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/math/MathCalls.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/scn/CScn.hpp"
 
@@ -920,8 +921,8 @@ void EffectScene::EffFxSceneTickDispatch() {
     s32 type = this->field_0x0c->GetType();
     Vec stackA;
     Vec stackB;
-    noopAnimVec3(&stackA);
-    noopAnimVec3(&stackB);
+    __ct__Q22ml5CVec3Fv(&stackA);
+    __ct__Q22ml5CVec3Fv(&stackB);
     this->flags.b9 = 0;
     this->EffFxTransformStoredDir(&stackB);
     this->EffFxUpdateSceneAim();
@@ -1215,7 +1216,7 @@ void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     ml::CMat34 stackA;
     Vec stackB;
     cfCam_nopCtorSlot(stackA);
-    noopAnimVec3(&stackB);
+    __ct__Q22ml5CVec3Fv(&stackB);
     this->EffFxSetupAxisRotation(&stackA, type, p3);
     this->EffFxComputeInheritDir(&stackB, type);
     this->EffFxUpdateLightColor(&this->field_0x1cc, p1);

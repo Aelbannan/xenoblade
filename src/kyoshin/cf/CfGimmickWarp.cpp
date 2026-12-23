@@ -13,6 +13,7 @@
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfSpawnPose.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 

@@ -79,7 +79,7 @@ struct CScn80496B0C {
     float GetChild2Float();
     f32 GetChild2V6();
     void RefreshBlendTag(CScnItemAnim* tag);
-    u32 HasChild1Node();
+    bool HasChild1Node() const;
     u32 ChildIdsDiffer();
     u32 IsComplete();
     u32 HasChild2Node();

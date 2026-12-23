@@ -1,139 +1,141 @@
+// MPEG video block decoder: default tables and per-frame setup.
+// libs/CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c
 #include <harness_catalog.h>
-__attribute__((aligned(8))) const u32 sMpvBdecRefTables[48] = { // name-guess: .rodata 8051BFC0 0xC0, only MPVBDEC_Init indexes it
-    0xFFFF7FFF,0x3FFF1FFF,0x0FFF07FF,0x03FF01FF,0x00FF007F,0x003F001F,0x000F0007,0x00030001,0x00010810,0x0902030A,0x11182019,0x120B0405,
-    0x0C131A21,0x28302922,0x1B140D06,0x070E151C,0x232A3138,0x39322B24,0x1D160F17,0x1E252C33,0x3A3B342D,0x261F272E,0x353C3D36,0x2F373E3F,
-    0x08101316,0x1A1B1D22,0x10101618,0x1B1D2225,0x13161A1B,0x1D222226,0x16161A1B,0x1D222528,0x161A1B1D,0x20232830,0x1A1B1D20,0x2328303A,
-    0x1A1B1D22,0x262E3845,0x1B1D2326,0x2E384553,0x05040303,0x02020202,0x01010101,0x01010101,0x00000000,0x00000000,0x00000000,0x00000000
-};
-
 #include <string.h>
 
-/* MPEG video bitstream decoder context (retail offsets).
-   The "vlc" handle passed to MPVBDEC_Init / MPVBDEC_StartFrame points
-   into this block (allocated by MPV_Init inside the Sofdec work area). */
-typedef struct MPVBDEC_CTX {
-    u8 field_0x0000[0x1100];  /* 0x0000 */
-    u32 dct_table[8];         /* 0x1100 reference DCT tables (32 bytes) */
-    u8 block_tbl[0x40];       /* 0x1120 permuted block-position table (64 bytes) */
-    u8 field_0x1160[0x80];    /* 0x1160 */
-    u8 clip_tbl[0x20];        /* 0x11E0 clip table (32 bytes) */
-    u32 vlc_param[12];        /* 0x1200 six (table ptr, size) pairs */
-} MPVBDEC_CTX;
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
 
-/* Sofdec work area laid out at mpvbdec_dfl_iqm_general. */
+#define DCTSIZE2 64
+
+/* A run/level table and the number of bits its codes are shifted down by */
+typedef struct MPVBDEC_RUNLEVEL {
+    u32 tbl;
+    u32 shift;
+} MPVBDEC_RUNLEVEL;
+
+/* VLC work area handed to MPVBDEC_Init (allocated by MPV_Init) */
 typedef struct MPVBDEC_WORK {
-    u8 field_0x00[0x48];
-    u32 p_block_tbl;          /* 0x48 -> ctx->block_tbl */
-    u8 field_0x4C[0xC];
-    u32 p_self;               /* 0x54 -> work area itself */
+    u8 field_0x0000[0x1100];
+    u16 bitmsk[16];              /* 0x1100 */
+    s8 zigzag[DCTSIZE2];         /* 0x1120 scan order in the order of the inverse DCT */
+    u8 field_0x1160[0x80];
+    u8 group_tbl[0x20];          /* 0x11E0 */
+    MPVBDEC_RUNLEVEL runlevel[6]; /* 0x1200 */
 } MPVBDEC_WORK;
 
-extern int UTY_MemcpyDword(u32 *, const u32 *, int);
+extern int UTY_MemcpyDword(u32* dst, const u32* src, u32 n);
 extern void MPVABDEC_Init(void);
 
-extern u32 mpvbdec_dfl_iqm_general[];  /* work area */
-extern u32 mpvvlc_run_level_4[];
-extern u32 mpvvlc_run_level_2[];
-extern u32 mpvvlc_run_level_1[];
-extern u32 mpvvlc_run_level_0a[];
-extern u32 mpvvlc_run_level_0b[];
-extern u32 mpvvlc_run_level_0c[];
+/* Tables in use (mpv_vlc.c) */
+extern u32 mpvvlc_run_level_4;
+extern u32 mpvvlc_run_level_2;
+extern u32 mpvvlc_run_level_1;
+extern u32 mpvvlc_run_level_0a;
+extern u32 mpvvlc_run_level_0b;
+extern u32 mpvvlc_run_level_0c;
+extern void* mpvvlc_y_dcsiz;
+extern void* mpvvlc_c_dcsiz;
+extern void* mpvvlc2_y_dcsiz;
+extern void* mpvvlc2_c_dcsiz;
 
-extern u32 mpvabdec_funcs_idct[];
-extern u32 mpvvlc_y_dcsiz[];
-extern u32 mpvvlc_c_dcsiz[];
-extern u32 mpvvlc2_y_dcsiz[];
-extern u32 mpvvlc2_c_dcsiz[];
+/* One entry per inverse DCT; only [2] is used */
+extern u32 mpvabdec_funcs_idct[3];
 
-/* Initialize MPEG video bitstream decoder.
-   Builds the 64-byte permuted block-position table at ctx+0x1120 and the
-   companion work table at 0x80602A10, then loads the static DCT/VLC
-   reference tables and decoder parameters. */
-void MPVBDEC_Init(MPVBDEC_CTX *ctx) {
-    u8 table[0x40];
-    u8 *tbl = (u8 *)sMpvBdecRefTables;     /* reference tables (live across calls) */
-    MPVBDEC_WORK *work = (MPVBDEC_WORK *)mpvbdec_dfl_iqm_general;
-    int i, j;
-    int k;   /* identity-fill cursor; dead after the fill loop */
-    u8 *pp;
-    u8 *vv;
-    u8 *tt;
+/* Default intra quantizer matrix in the order of the inverse DCT */
+u8 mpvbdec_dfl_iqm_general[DCTSIZE2] = {0};
 
-    /* Identity table consumed by the permutation loop below. */
-    for (k = 0; k < 0x40; k++)
-        table[k] = (u8)k;
+/* One entry per inverse DCT; only [2] is filled in */
+s8* mpvbdec_zigzag_idct[3] = {0};
+u8* mpvbdec_dfl_iqm[3] = {0};
 
-    /* Permute: block_tbl[k] = table[perm[k]]; work[table[k]] = val[k].
-       Table indices are signed bytes (retail sign-extends before lbzx/stbx). */
-    pp = tbl + 0x20;
-    vv = tbl + 0x60;
-    tt = &table[0];
+/* Mask of the bits that are left after n */
+const u16 mpvbdec_bitmsk[16] = {
+    0xFFFF, 0x7FFF, 0x3FFF, 0x1FFF, 0x0FFF, 0x07FF, 0x03FF, 0x01FF,
+    0x00FF, 0x007F, 0x003F, 0x001F, 0x000F, 0x0007, 0x0003, 0x0001,
+};
 
-    for (j = 0; j < 8; j++) {
-        for (i = 0; i < 8; i++) {
-            /* Lookup uses the FIXED table base with the raw perm byte;
-               tt only walks the table to read its own entries. */
-            ctx->block_tbl[j * 8 + i] = table[(s8)pp[i]];
-            work->field_0x00[(s8)tt[i]] = vv[i];
-        }
-        pp += 8;
-        vv += 8;
-        tt += 8;
+/* ISO 11172-2 scan order */
+const s8 zigzag2seq[DCTSIZE2] = {
+    0, 1, 8, 16, 9, 2, 3, 10,
+    17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34,
+    27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36,
+    29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46,
+    53, 60, 61, 54, 47, 55, 62, 63,
+};
+
+/* ISO 11172-2 default intra quantizer matrix, raster order */
+const u8 org_iqm[DCTSIZE2] = {
+    8, 16, 19, 22, 26, 27, 29, 34,
+    16, 16, 22, 24, 27, 29, 34, 37,
+    19, 22, 26, 27, 29, 34, 34, 38,
+    22, 22, 26, 27, 29, 34, 37, 40,
+    22, 26, 27, 29, 32, 35, 40, 48,
+    26, 27, 29, 32, 35, 40, 48, 58,
+    26, 27, 29, 34, 38, 46, 56, 69,
+    27, 29, 35, 38, 46, 56, 69, 83,
+};
+
+const u8 group_tbl[0x20] = {
+    5, 4, 3, 3, 2, 2, 2, 2,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+void MPVBDEC_Init(MPVBDEC_WORK* work) {
+    s8 seq2idct[DCTSIZE2];
+    s32 i;
+
+    for (i = 0; i < DCTSIZE2; i++) {
+        seq2idct[i] = i;
     }
-
-    /* Publish work-area back-pointers: (work+0x40)[2] = &block_tbl, (work+0x4C)[2] = work */
-    {
-        u32 *work2 = (u32 *)work + 0x10;     /* +0x40 */
-        u32 *work3 = (u32 *)work + 0x13;     /* +0x4C */
-        work2[2] = (u32)&ctx->block_tbl[0];
-        work3[2] = (u32)work;
+    for (i = 0; i < DCTSIZE2; i++) {
+        work->zigzag[i] = seq2idct[zigzag2seq[i]];
+        mpvbdec_dfl_iqm_general[seq2idct[i]] = org_iqm[i];
     }
+    mpvbdec_zigzag_idct[2] = work->zigzag;
+    mpvbdec_dfl_iqm[2] = mpvbdec_dfl_iqm_general;
 
-    /* Copy static reference tables into the context. */
-    UTY_MemcpyDword(ctx->dct_table, (u32 *)tbl, 8);
-    memcpy(ctx->clip_tbl, tbl + 0xa0, 0x20);
+    UTY_MemcpyDword((u32*)work->bitmsk, (const u32*)mpvbdec_bitmsk, sizeof(mpvbdec_bitmsk) / 4);
+    memcpy(work->group_tbl, group_tbl, sizeof(group_tbl));
 
-    /* Decoder parameter pairs: (table pointer loaded from data, table size). */
-    ctx->vlc_param[0] = mpvvlc_run_level_4[0] - 0x10;
-    ctx->vlc_param[1] = 0x15;
-    ctx->vlc_param[2] = mpvvlc_run_level_2[0] - 0x20;
-    ctx->vlc_param[3] = 0x13;
-    ctx->vlc_param[4] = mpvvlc_run_level_1[0] - 0x20;
-    ctx->vlc_param[5] = 0x12;
-    ctx->vlc_param[6] = mpvvlc_run_level_0a[0] - 0x20;
-    ctx->vlc_param[7] = 0x11;
-    ctx->vlc_param[8] = mpvvlc_run_level_0b[0] - 0x20;
-    ctx->vlc_param[9] = 0x10;
-    ctx->vlc_param[10] = mpvvlc_run_level_0c[0] - 0x20;
-    ctx->vlc_param[11] = 0x0f;
+    work->runlevel[0].tbl = mpvvlc_run_level_4 - 0x10;
+    work->runlevel[0].shift = 21;
+    work->runlevel[1].tbl = mpvvlc_run_level_2 - 0x20;
+    work->runlevel[1].shift = 19;
+    work->runlevel[2].tbl = mpvvlc_run_level_1 - 0x20;
+    work->runlevel[2].shift = 18;
+    work->runlevel[3].tbl = mpvvlc_run_level_0a - 0x20;
+    work->runlevel[3].shift = 17;
+    work->runlevel[4].tbl = mpvvlc_run_level_0b - 0x20;
+    work->runlevel[4].shift = 16;
+    work->runlevel[5].tbl = mpvvlc_run_level_0c - 0x20;
+    work->runlevel[5].shift = 15;
+
+    MPVABDEC_Init();
 }
 
-/* Start decoding a frame */
-void MPVBDEC_StartFrame(void *handle) {
-    u32 *p = (u32 *)handle;
-    s32 flag = (s32)p[0xD00 / 4];
-    u32 *tbl = (u32 *)mpvabdec_funcs_idct;
-    u32 *param_tbl = (u32 *)tbl[2];  /* tbl[2] = ptr to param array */
+/* Selects the block decoder and the DC size tables of the picture */
+void MPVBDEC_StartFrame(MpvHn* h) {
+    MpvIntraFn* funcs = (MpvIntraFn*)mpvabdec_funcs_idct[2];
 
-    if ((s32)flag == 8) {
-        /* progressive frame - skip field setup */
-    } else {
-        /* interlaced - select field parameters */
-        if (p[0xD38 / 4] == 0) {
-            p[0xD3C / 4] = param_tbl[0];
+    if (h->field_0xd00 != 8) {
+        if (h->field_0xd38 == 0) {
+            h->intraFn = funcs[0];
         } else {
-            p[0xD3C / 4] = param_tbl[1];
+            h->intraFn = funcs[1];
         }
-        p[0xD40 / 4] = param_tbl[2];
-        p[0xD44 / 4] = 0;
+        h->nintraFn = funcs[2];
+        h->field_0xd44 = 0;
     }
-
-    /* Set decode parameters */
-    if (p[0xD38 / 4] == 0) {
-        p[0xD4C / 4] = mpvvlc_y_dcsiz[0];
-        p[0xD50 / 4] = mpvvlc_c_dcsiz[0];
+    if (h->field_0xd38 == 0) {
+        h->dcSizTblY = mpvvlc_y_dcsiz;
+        h->dcSizTblC = mpvvlc_c_dcsiz;
     } else {
-        p[0xD4C / 4] = mpvvlc2_y_dcsiz[0];
-        p[0xD50 / 4] = mpvvlc2_c_dcsiz[0];
+        h->dcSizTblY = mpvvlc2_y_dcsiz;
+        h->dcSizTblC = mpvvlc2_c_dcsiz;
     }
 }

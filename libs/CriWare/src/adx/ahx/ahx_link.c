@@ -5,6 +5,7 @@
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
 #include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
+#include "libs/CriWare/src/adx/adxt/adxm.h"
 
 // AHX link callbacks registered by ADXT_AttachAhx.
 extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
@@ -12,8 +13,6 @@ extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
 extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
 extern void (*adxb_ahx_in_sj)(AHXSJD*, SJ); /* set input sj */
 
-void ADXM_Lock(void);
-void ADXM_Unlock(void);
 
 void AHXLINK_DetachAhx(ADXT* handle);
 void AHXLINK_ExecOneAhx(ADXB* handle);

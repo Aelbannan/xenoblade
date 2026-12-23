@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/math/MathCalls.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
@@ -811,7 +812,7 @@ extern u8 ScnResHistoryRecords[384];
 void sinit_804BF540() {
     __construct_array(sColiHitList, (ConstructorDestructor)ScnEnvLgt_noopF59C,
                       NULL, 0x24, 32);
-    __construct_array(ScnResHistoryRecords, (ConstructorDestructor)noopAnimVec3,
+    __construct_array(ScnResHistoryRecords, (ConstructorDestructor)__ct__Q22ml5CVec3Fv,
                       NULL, 12, 32);
 }
 

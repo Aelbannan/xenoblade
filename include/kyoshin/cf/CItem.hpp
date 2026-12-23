@@ -326,6 +326,8 @@ struct CItemFour {
     // form does not.
     CItemFour() : mCount(0) {}
 
+    CItemData& getItem(int i) { return mItems[i]; }
+
     // Appends a copy of the category-sized prefix of rec.
     void Append(const CItemData* rec) {
         CItemData* dst = &mItems[mCount++];
@@ -468,19 +470,17 @@ struct CItemNameBuf {
 // ---------------------------------------------------------------------------
 
 // Per-party inventory/equip-slot tables refreshed by CItemParty_refreshSlots: the 13
-// characters (ids 1..13) each own six equip slots (u16 at +0x0C, row stride
-// 0xC) and up to eight parallel (item id, slot, sub-index) tuples stored in
-// the three u16 arrays at +0xAC / +0x17C / +0x24C (row stride 0x10). The
+// characters (ids 1..13) each own six equip slots and up to eight parallel
+// (item id, slot, sub-index) tuples. Every array is indexed by the id itself,
+// so row 0 is unused and row 13 runs one row past the end, as in retail (its
+// CItem_rebuildBoxTables frame has room for 0x30C bytes and no more). The
 // entries are signed so the retail's `li r31, -1` clear value materialises
 // as a signed -1 (u16 fields would force a lis/subi 0xFFFF pair).
 struct CItemPartySlots {
-    u8 pad_00[0xC];
-    /* 0x0C */ s16 mSlots[13][6];
-    u8 pad_A8[4];
-    /* 0xAC */ s16 mArr1[13][8];
-    /* 0x17C */ s16 mArr2[13][8];
-    /* 0x24C */ s16 mArr3[12][8];
-    /* 0x30C */ u8 pad_30C[8];
+    /* 0x000 */ s16 mSlots[13][6];
+    /* 0x09C */ s16 mArr1[13][8];
+    /* 0x16C */ s16 mArr2[13][8];
+    /* 0x23C */ s16 mArr3[13][8];
 
     void refreshSlots();
 };

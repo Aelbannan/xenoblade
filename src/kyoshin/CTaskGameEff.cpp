@@ -87,7 +87,7 @@ void setEffectEnabled(u32 enable) {
     }
 }
 
-void CTaskGameEff::cbRenderPair(CScn*) {
+void CTaskGameEff::cbRenderPair(CScn*, u32) {
     gEffectSystem.EffSys_StepSchedules();
 }
 

@@ -29,7 +29,7 @@ public:
     CTimeLightGrp(CScn* parent);
     virtual ~CTimeLightGrp();
     // Out of line in kyoshin/cf/CTaskEnvironment.cpp (retail text order).
-    void setColor(const ml::CCol4& color);
+    void setColor(const ml::CCol4& color) { mColor = color; }
 
     CScn* mParent;                       // +0x04
     reslist<CVirtualLightObj*> mList;    // +0x08

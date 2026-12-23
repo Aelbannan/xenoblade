@@ -29,7 +29,7 @@
 
 #define ADXT_PAN_AUTO (-128)
 
-/* One ADXT player, 16 of them in adxt_handle_table */
+/* One ADXT player, 16 of them in adxt_obj */
 typedef struct ADXT {
     s8 used;               /* 0x00 */
     s8 stat;               /* 0x01 ADXT_STAT_* */
@@ -80,7 +80,7 @@ typedef struct ADXT {
     LSC* lsc;              /* 0x94 */
     s8 lnkSw;              /* 0x98 the next stream follows without a gap */
     s32 svrTime;           /* 0x9C time at svrCnt */
-    s32 svrCnt;            /* 0xA0 adxt_tlk_tick_count when playing started */
+    s32 svrCnt;            /* 0xA0 adxt_vsync_cnt when playing started */
     s32 lnkNumSmpl;        /* 0xA4 samples of the linked streams before this one */
     s8 stmReq;             /* 0xA8 start stm as soon as it has stopped */
     s8 defVolSw;           /* 0xA9 add volume and pan of the file */
@@ -93,9 +93,9 @@ typedef struct ADXT {
 } ADXT;                    /* 0xC4 */
 
 /* adx_inis.c */
-extern ADXT adxt_handle_table[ADXT_MAX_HN];
-extern s32 adxt_tlk_tick_count;        /* vsyncs */
-extern s32 adxt_default_pan_disabled;
+extern ADXT adxt_obj[ADXT_MAX_HN];
+extern s32 adxt_vsync_cnt;        /* vsyncs */
+extern s32 adxt_output_mono_flag;
 void ADXT_Init(void);
 void ADXT_Finish(void);
 

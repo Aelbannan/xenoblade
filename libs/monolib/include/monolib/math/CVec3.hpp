@@ -16,7 +16,9 @@ namespace ml {
         CVec3(){}
 
         CVec3(float x, float y, float z){
-            set(x, y, z);
+            this->x = x;
+            this->y = y;
+            this->z = z;
         }
 
         CVec3(const CVec3& vec){
@@ -84,7 +86,7 @@ namespace ml {
         }
 
         CVec3& operator+=(const CVec3& rhs) {
-            nw4r::math::VEC3Add(*this, *this, rhs);
+            *(nw4r::math::VEC3*)this += *(const nw4r::math::VEC3*)&rhs;
             return *this;
         }
         CVec3& operator-=(const CVec3& rhs) {
@@ -135,22 +137,23 @@ namespace ml {
         }
 
         bool isZero() const {
-            //TODO: this can't be it, right???
-            bool result = false;
-            bool temp = false;
-            if(math::abs(x) <= epsilon && math::abs(y) <= epsilon){
-                temp = true;
-            }
-            if(temp && math::abs(z) <= epsilon) result = true;
-            return result;
+            return math::abs(x) <= epsilon && math::abs(y) <= epsilon &&
+                   math::abs(z) <= epsilon;
         }
 
         bool isErr() const;
 
         //TODO: properly figure out these asm inlines
 
+        float dot(const CVec3& rhs) const {
+            return dot(*this, rhs);
+        }
         static float dot(const CVec3& lhs, const CVec3& rhs) {
             return nw4r::math::VEC3Dot(lhs, rhs);
+        }
+        CVec3& cross(CVec3& out, const CVec3& rhs) const {
+            PSVECCrossProduct(*this, rhs, out);
+            return out;
         }
         float lenSq() const { return nw4r::math::VEC3LenSq(*this); }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){

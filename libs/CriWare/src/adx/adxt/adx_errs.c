@@ -4,12 +4,12 @@
 
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/svm/svm.h"
 
 extern const char adxerr_default_message[];
 
 // Cross-TU imports (C linkage). No shared CriWare header declares these yet;
 // sibling units (svm.c, adx_fs.c, adx_tlk2.c) use the same local-extern style.
-extern void SVM_CallErr(const char* msg, ...);
 extern char* CRICRW_Strncpy(char* dst, void* ignored, const char* src, size_t n);
 extern char* CRICRW_Strncat(char* dst, void* ignored, const char* src, size_t n);
 

@@ -1286,15 +1286,31 @@ kyoshin/cf/code_80194310.cpp:
 	.sdata2     start:0x80667A98 end:0x80667AB0
 
 kyoshin/cf/CPartsChange.cpp:
-	extab       start:0x8000F3A0 end:0x8000F564
-	extabindex  start:0x8002A34C end:0x8002A5D4
-	.text       start:0x80194504 end:0x8019AAE0
+	extab       start:0x8000F3A0 end:0x8000F3C8
+	extabindex  start:0x8002A34C end:0x8002A388
+	.text       start:0x80194504 end:0x801948EC
+	.data       start:0x80532aa8 end:0x80532AB8
+	.rodata     start:0x80503be8 end:0x80503C08
+	.sdata      start:0x806624e8 end:0x806624F8
+	.sdata2     start:0x80667ab0 end:0x80667AB8
 
-	.data        start:0x80532aa8 end:0x80532b60
-	.rodata        start:0x80503be8 end:0x80503d10
-	.sbss        start:0x80664308 end:0x80664318
-	.sdata        start:0x806624e8 end:0x80662540
-	.sdata2        start:0x80667ab0 end:0x80667b60
+kyoshin/cf/CPartsChangeMan.cpp:
+	extab       start:0x8000F3C8 end:0x8000F514
+	extabindex  start:0x8002A388 end:0x8002A55C
+	.text       start:0x801948EC end:0x80199E2C
+	.data       start:0x80532AB8 end:0x80532af0
+	.rodata     start:0x80503C08 end:0x80503d10
+	.sbss       start:0x80664308 end:0x80664318
+	.sdata      start:0x806624F8 end:0x80662540
+	.sdata2     start:0x80667AB8 end:0x80667b28
+
+kyoshin/cf/CfSpawnPose.cpp:
+	extab       start:0x8000F514 end:0x8000F564
+	extabindex  start:0x8002A55C end:0x8002A5D4
+	.text       start:0x80199E2C end:0x8019AAE0
+	.data       start:0x80532af0 end:0x80532b60
+	.sdata2     start:0x80667b28 end:0x80667b60
+
 kyoshin/cf/CtrlMovePC.cpp:
 	extab       start:0x8000F564 end:0x8000F5F4
 	extabindex  start:0x8002A5D4 end:0x8002A6AC
@@ -4878,16 +4894,16 @@ CriWare/src/adx/wiirna/ax_rna.c:
 
 	.bss        start:0x805f2c00 end:0x805f3a50
 	.data        start:0x80566050 end:0x805660d0
-	.rodata        start:0x80519120 end:0x805196d0
+	.rodata        start:0x80519120 end:0x805196a0
 CriWare/src/adx/adxt/srcwii/adx_mwii.c:
 	.text       start:0x8039DD7C end:0x8039E5F4
 
 	.bss        start:0x805f3a50 end:0x805fdda0
-	.rodata        start:0x805196d0 end:0x80519748
+	.rodata        start:0x805196a0 end:0x80519708
 CriWare/src/adx/adxt/srcwii/adx_suwii.c:
 	.text       start:0x8039E5F4 end:0x8039E6C4
+	.rodata        start:0x80519708 end:0x80519750
 
-	.rodata        start:0x80519748 end:0x80519750
 CriWare/src/adx/adxt/srcwii/adx_rnawii.c:
 	.text       start:0x8039E6C4 end:0x8039E76C
 
@@ -7167,7 +7183,7 @@ monolib/src/core/CSchedule.cpp:
 monolib/src/core/ScheduleList.cpp:
 	.data	start:0x80570078 end:0x805700D8
 	.rodata	start:0x80524740 end:0x80524798
-	.sbss	start:0x80665A50 end:0x80665A60
+	.sbss	start:0x80665A50 end:0x80665A58
 	.sdata	start:0x80663C10 end:0x80663C30
 	.text	start:0x804E8790 end:0x804E98E0
 monolib/src/scn/CMdlMaterial.cpp:
@@ -7198,6 +7214,7 @@ monolib/src/scn/CMdlLook.cpp:
 	.data	start:0x805701E0 end:0x805701F0
 	.rodata	start:0x80524810 end:0x80524830
 	.sdata	start:0x80663CA0 end:0x80663CB0
+	.sbss	start:0x80665A58 end:0x80665A60
 	.text	start:0x804EBF1C end:0x804ED8E8
 	.sdata2     start:0x8066b370 end:0x8066b3b8
 monolib/src/scn/CMdlDynamics.cpp:

@@ -7,30 +7,23 @@
 #include "libs/CriWare/src/adx/adxf/adxf.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
-s32 adxini_ctx = 0;
-static s32 adxini_pad_04 = 0;
-static s32 adxini_main_thrd_id = 0;
-s32 adxt_default_pan_disabled = 0;
-static s32 adxini_fssvr_id = 0;
-s32 adxt_tlk_tick_count = 0;
-static const char* adxini_build_ptr = NULL;
-static s32 adxini_pad_1c = 0;
-ADXT adxt_handle_table[ADXT_MAX_HN] = {{0}};
+s32 adxt_init_cnt = 0;
+s32 adxt_svr_id = 0;
+s32 adxt_svr_main_id = 0;
+s32 adxt_output_mono_flag = 0;
+s32 adxt_svr_fs_id = 0;
+s32 adxt_vsync_cnt = 0;
+static const char* cri_verstr_ptr = NULL;
+ADXT adxt_obj[ADXT_MAX_HN] = {{0}};
 // JP map name adxt_build (.rodata, size 0x54, align 8) owns this pair of build stamps.
-__attribute__((aligned(8))) const struct { char build[0x30]; char append[0x24]; } adxt_build = {
+const struct { char build[0x30]; char append[0x24]; } adxt_build = {
     {"\nADXT/WII Ver.10.94 Build:Oct 28 2009 21:11:20\n"},
     {"Append: MW4302 WII30Jul2008Patch04\n"},
 };
 
 // Forward declarations for SVM functions
-s32 SVM_SetCbSvrIdWithString(s32 id, s32 arg, int (*cb)(void), s32 arg2,
-                             const char* str);
-s32 SVM_SetCbSvrWithString(s32 id, int (*cb)(void), s32 arg, const char* str);
-void SVM_DelCbSvr(s32 id, s32 arg);
-void SVM_CallErr1(const char* str);
-void SVM_Init(void);
-void SVM_Finish(void);
 
 void SJUNI_Init(void);
 void SJUNI_Finish(void);
@@ -46,17 +39,17 @@ void adxini_rnaerr_cbfn(void* obj, const char* msg) { ADXERR_CallErrFunc1_(msg);
 
 void adxini_lscerr_cbfn(void* obj, const char* msg) { ADXERR_CallErrFunc1_(msg); }
 
-int adxt_exec_main_thrd(void) {
+s32 adxt_exec_main_thrd(void* obj) {
     ADXT_ExecLscSvr();
     return 0;
 }
 
-int adxt_exec_tsvr(void) {
+s32 adxt_exec_tsvr(void* obj) {
     ADXT_ExecServer();
     return 0;
 }
 
-int adxt_exec_fssvr(void) {
+s32 adxt_exec_fssvr(void* obj) {
     ADXT_ExecFsSvr();
     return 0;
 }
@@ -64,9 +57,9 @@ int adxt_exec_fssvr(void) {
 // Registers the tsvr, fssvr and main thread servers with SVM.
 static void adxini_SetCbSvr(void) {
     SVM_SetCbSvrIdWithString(2, 1, adxt_exec_tsvr, 0, "adxt_exec_tsvr");
-    adxini_fssvr_id =
+    adxt_svr_fs_id =
         SVM_SetCbSvrWithString(4, adxt_exec_fssvr, 0, "adxt_exec_fssvr");
-    adxini_main_thrd_id =
+    adxt_svr_main_id =
         SVM_SetCbSvrWithString(5, adxt_exec_main_thrd, 0,
                                "adxt_exec_main_thrd");
 }
@@ -74,11 +67,11 @@ static void adxini_SetCbSvr(void) {
 // One-time initialization of all ADX subsystems.
 // Uses a refcount so repeated calls are no-ops until ADXT_Finish matches.
 void ADXT_Init(void) {
-    adxini_build_ptr = adxt_build.build;
+    cri_verstr_ptr = adxt_build.build;
     criCrw_GetVersion();
 
     // Only perform full init on the first call (refcount == 0).
-    if (adxini_ctx == 0) {
+    if (adxt_init_cnt == 0) {
     ADXCRS_Init();
     ADXCRS_Lock();
     SJUNI_Init();
@@ -97,17 +90,17 @@ void ADXT_Init(void) {
     LSC_EntryErrFunc(adxini_lscerr_cbfn, NULL);
 
     // Clear the handle array.
-    memset(adxt_handle_table, 0, sizeof(adxt_handle_table));
+    memset(adxt_obj, 0, sizeof(adxt_obj));
 
     adxini_SetCbSvr();
 
-    adxt_tlk_tick_count = 0;
-    adxt_default_pan_disabled = 0;
+    adxt_vsync_cnt = 0;
+    adxt_output_mono_flag = 0;
     ADXT_SetDefSvrFreq(60);
     ADXCRS_Unlock();
     }
 
-    adxini_ctx += 1;
+    adxt_init_cnt += 1;
 }
 
 // Tears down all ADX subsystems when refcount reaches zero.
@@ -116,13 +109,13 @@ void ADXT_Finish(void) {
     s32 i;
 
     // If refcount is already zero, report error and return.
-    if (adxini_ctx <= 0) {
+    if (adxt_init_cnt <= 0) {
         SVM_CallErr1("E2006100201: ADXT_Finish function has been executed before initialization.");
         return;
     }
 
     // Decrement refcount; only perform full teardown when it reaches zero.
-    if (--adxini_ctx != 0) {
+    if (--adxt_init_cnt != 0) {
         return;
     }
 
@@ -134,8 +127,8 @@ void ADXT_Finish(void) {
 
     ADXCRS_Lock();
     SVM_DelCbSvr(2, 1);
-    SVM_DelCbSvr(4, adxini_fssvr_id);
-    SVM_DelCbSvr(5, adxini_main_thrd_id);
+    SVM_DelCbSvr(4, adxt_svr_fs_id);
+    SVM_DelCbSvr(5, adxt_svr_main_id);
     SVM_Finish();
     ADXSJD_Finish();
     ADXERR_Finish();
@@ -146,7 +139,7 @@ void ADXT_Finish(void) {
     ADXCRS_Finish();
 
     // ADXT_DestroyAll() has emptied the table; whatever is left is a bug.
-    adxt = adxt_handle_table;
+    adxt = adxt_obj;
     for (i = 0; i < ADXT_MAX_HN; i++) {
         if (adxt->used != 0) {
             SVM_CallErr1("E2005041230: ADXT handle is still active.");

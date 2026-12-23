@@ -33,6 +33,9 @@ public:
     f32 field_0x5c;   // 0x5c
     f32 field_0x60;   // 0x60
     ml::CCol4 mBaseColor; // 0x64 fog colour from the scene fog (FogManCopyFogParams)
+    const ml::CCol4& getBaseColor() const { return mBaseColor; }
+    f32 getNear() const { return field_0x54; }
+    f32 getFar() const { return field_0x58; }
     bool ApplyFog();
     void setValue08(u32 val);
 };

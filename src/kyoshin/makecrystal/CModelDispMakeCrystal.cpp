@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "monolib/math/MathCalls.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -56,7 +57,6 @@
 // CModelDispEquip.hpp): hide the header copies so the class definitions
 // (CActParamAnim, CScnItemModel, CfObject, cf::IResInfo, CSysWin) come through
 // intact while this TU keeps its own prototypes.
-// writeVec3f: unified to `void*` (decl matches the CActParamAnim.cpp definition)
 
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -87,7 +87,6 @@ extern const CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of pe
 
 // --- external C-linkage helpers and global data for this TU ---
 extern "C" {
-void* writeVec3f(void*, f32, f32, f32);
 
 
 
@@ -112,7 +111,6 @@ int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 void CTaskGame_stopVision(void);
 void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
-float scaleByGlobal(float val);
 
 
 // ===== typified split1 retail data (wave6) =====
@@ -242,7 +240,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     field_2DD5 = zero2;
 
     // --- crystal-position groups (two VEC3 pairs) ---
-    writeVec3f(&group1[0], 0.063f, -0.15f, -1.659f);
+    __ct__Q22ml5CVec3Ffff(&group1[0], 0.063f, -0.15f, -1.659f);
     group1[1].x = 2.037f;
     group1[1].y = -0.15f;
     group1[1].z = -0.941f;
@@ -251,7 +249,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     group2[0].x = 0.0f;
     group2[0].y = g1y;
     group2[0].z = 0.0f;
-    writeVec3f(&group2[1], 0.0f, g2y, 0.0f);
+    __ct__Q22ml5CVec3Ffff(&group2[1], 0.0f, g2y, 0.0f);
 
     // --- per-slot init (2 slots, stride 0x5cc at +0x44) ---
     // Retail colors: gp1=r23, gp2=r24, one=r25, eight=r26, sb=r28,
@@ -2686,14 +2684,8 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 void CModelDispMakeCrystal::UnlinkFileSlot(u8 slotA, u8 slotB) {
     mItemBox.loadMCGetItemBoxFiles();
     // Same default camera as CModelDisp::initPoseSlots.
-    ml::CVec3 eye;
-    ml::CVec3 target;
-    ml::CVec3* pTarget;
     CScnItemCamera* camera = mScene->findCamera(-1);
-    ml::CVec3* pEye;
-    pTarget = static_cast<ml::CVec3*>(writeVec3f(&target, 0.0f, 1.0f, 0.0f));
-    pEye = static_cast<ml::CVec3*>(writeVec3f(&eye, 0.0f, 1.5f, 5.0f));
-    ScnCamPointAt(camera, pEye, pTarget, 0.0f);
+    ScnCamPointAt(camera, &ml::CVec3(0.0f, 1.5f, 5.0f), &ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     for (u8 j = 0; j < 2; j++) {
         CMCrystalDispSub* slot = &mSlots[j];
         for (u8 i = 0; i < 6; i++) {
@@ -2742,8 +2734,8 @@ void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
 
 void sinit_80221DDC() {
     initCrystalData(sCrystalProbState);
-    writeVec3f(sCrystalLeafVecA, 1.05f, -0.15f, -1.3f);
-    writeVec3f(sCrystalLeafVecB, 0.0f, scaleByGlobal(-20.0f), 0.0f);
+    __ct__Q22ml5CVec3Ffff(sCrystalLeafVecA, 1.05f, -0.15f, -1.3f);
+    __ct__Q22ml5CVec3Ffff(sCrystalLeafVecB, 0.0f, degToRad__Q22ml4mathFf(-20.0f), 0.0f);
 }
 
 

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "nw4r_g3d.mch"
+#include "monolib/math/MathCalls.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/flagword.hpp"
 #include <harness_catalog.h>
@@ -29,33 +30,19 @@
 // --- (MdlDyn_QuatToEuler); rodata strings addressed via lis/addi.
 
 // --- Cross-TU math/scene helpers invoked by MdlDyn_Update ---
-extern "C" void noopAnimVec3(nw4r::math::VEC3* p);
-extern "C" void noopAnimQuat(void* p);
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* p);
 extern "C" void cfCam_zeroVec3(void* p);
-extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void cfCam_multMtxVec(void* out, const Mtx m, const nw4r::math::VEC3* v);
-extern "C" void subVec3f(nw4r::math::VEC3* out, const nw4r::math::VEC3* a,
-                              const nw4r::math::VEC3* b);
-extern "C" nw4r::math::VEC3* scaleVec3f(nw4r::math::VEC3* out,
-                                           const nw4r::math::VEC3* in, f32 s);
-extern "C" void addVec3f(void* a, const void* b);
-extern "C" void* copyVec3f(void* out, const void* v);
-extern "C" void* writeVec3f(nw4r::math::VEC3* out, f32 a, f32 b, f32 c);
 extern "C" f32 cfCam_vecLength(const nw4r::math::VEC3* v);
 extern "C" void cfCam_psScaleVec(nw4r::math::VEC3* v, f32 s);
 extern "C" f32 cfCam_vecLenSq(const nw4r::math::VEC3* v);
-extern "C" f32 safeFSqrt(f32 x);
 extern "C" void cfCam_psAddVec3(nw4r::math::VEC3* out, const nw4r::math::VEC3* a,
                               const nw4r::math::VEC3* b);
-extern "C" void quatFromToVec(void* out, const void* a, const void* b);
 extern "C" void cfCam_extractTrans(void* out, const Mtx m);
 extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* out, const nw4r::math::MTX34* m);
 extern "C" s32 cfCam_isVecNear0(void* vecData);
-extern "C" void* normVec3(void* vecData);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
-float scaleByGlobal(float val);
 void ScnFilterMan_setFlags(u32* flagsPtr, u32 flags); // OR flag bits
 // Anchor-node tag names scanned by MdlDyn_BuildElem.
 static const char sAnchorTagBalance[6] = "DCbal";
@@ -499,8 +486,8 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x2);
             }
-            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
+            sx = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[2]);
+            sy = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[3]);
             elem.lim.minX = sx;
             elem.lim.maxX = sy;
             if (testFlagMask(&elem.field_0x8C, 0x1) != 0 &&
@@ -521,8 +508,8 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x8);
             }
-            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
+            sx = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[2]);
+            sy = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[3]);
             elem.lim.minY = sx;
             elem.lim.maxY = sy;
             if (testFlagMask(&elem.field_0x8C, 0x4) != 0 &&
@@ -543,8 +530,8 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x20);
             }
-            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
+            sx = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[2]);
+            sy = degToRad__Q22ml4mathFf((MdlDyn_GetEntryData(&entry))[3]);
             elem.lim.minZ = sx;
             elem.lim.maxZ = sy;
             if (testFlagMask(&elem.field_0x8C, 0x10) != 0 &&
@@ -920,45 +907,45 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                     if (dynOk != 0 && frame == 0) {
                         // Seed the element pose from the anchor translation.
                         MdlDyn_FetchVec3((u8*)mD->mtx, &e->field_0x68);
-                        nw4r::math::VEC3* p = (nw4r::math::VEC3*)copyVec3Words(&e->field_0x5C, &e->field_0x68);
-                        copyVec3Words(&e->field_0x80, p);
+                        nw4r::math::VEC3* p = (nw4r::math::VEC3*)__as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x5C, &e->field_0x68);
+                        __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x80, p);
                         cfCam_zeroVec3(&e->field_0x74);
                     }
                     if (e->field_0xC != zero) {
                         nw4r::math::VEC3 v130;
-                        noopAnimVec3(&v130);
+                        __ct__Q22ml5CVec3Fv(&v130);
                         nw4r::math::VEC3 vC8;
                         MdlDyn_CopyVec3(&vC8,
                                       (const nw4r::math::VEC3*)wrapNode.GetShapeOffset());
                         nw4r::math::VEC3 vD4;
                         cfCam_multMtxVec(&vD4, mD->mtx, &vC8);
-                        copyVec3Words(&v130, &vD4);
+                        __as__Q22ml5CVec3FRCQ22ml5CVec3(&v130, &vD4);
                         nw4r::math::VEC3 vB0;
-                        subVec3f(&vB0, &v130, &e->field_0x80);
+                        __mi__Q22ml5CVec3CFRCQ22ml5CVec3(&vB0, &v130, &e->field_0x80);
                         nw4r::math::VEC3 vBC;
-                        addVec3f(&e->field_0x74,
-                                      scaleVec3f(&vBC, &vB0, e->field_0xC));
+                        __apl__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x74,
+                                      __ml__Q22ml5CVec3CFf(&vBC, &vB0, e->field_0xC));
                         nw4r::math::VEC3 v124;
-                        subVec3f(&v124, &e->field_0x80, &v130);
+                        __mi__Q22ml5CVec3CFRCQ22ml5CVec3(&v124, &e->field_0x80, &v130);
                         nw4r::math::VEC3 v98;
-                        writeVec3f(&v98, e->field_0xC, mD->m[1][3],
+                        __ct__Q22ml5CVec3Ffff(&v98, e->field_0xC, mD->m[1][3],
                                       e->field_0xC);
                         nw4r::math::VEC3 vA4;
-                        subVec3f(&vA4, &v130, &v98);
+                        __mi__Q22ml5CVec3CFRCQ22ml5CVec3(&vA4, &v130, &v98);
                         f32 mag = cfCam_vecLength(&vA4);
                         f32 lenSq = cfCam_vecLenSq(&v124);
                         if (!(mag * mag >= lenSq)) {
                             if (lenSq != zero) {
                                 cfCam_psScaleVec(&v124,
-                                              one / safeFSqrt(lenSq));
+                                              one / sqrt__Q22ml4mathFf(lenSq));
                             } else {
                                 MdlDyn_SetVec3((u8*)&v124, zero, zero, one);
                             }
                             nw4r::math::VEC3 v80t;
-                            scaleVec3f(&v80t, &v124, mag);
+                            __ml__Q22ml5CVec3CFf(&v80t, &v124, mag);
                             nw4r::math::VEC3 v8Ct;
                             cfCam_psAddVec3(&v8Ct, &v80t, &v130);
-                            copyVec3Words(&e->field_0x80, &v8Ct);
+                            __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x80, &v8Ct);
                         }
                     }
                     // Common tail: gravity on vel.y, relaxed velocity blend.
@@ -966,20 +953,20 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                         e->field_0x74.y -= e->field_0x4;
                     }
                     nw4r::math::VEC3 v68t;
-                    subVec3f(&v68t, &e->field_0x68, &e->field_0x5C);
+                    __mi__Q22ml5CVec3CFRCQ22ml5CVec3(&v68t, &e->field_0x68, &e->field_0x5C);
                     nw4r::math::VEC3 v74t;
-                    addVec3f(&e->field_0x74,
-                                  scaleVec3f(&v74t, &v68t, e->field_0x8));
-                    copyVec3Words(&e->field_0x5C, &e->field_0x68);
+                    __apl__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x74,
+                                  __ml__Q22ml5CVec3CFf(&v74t, &v68t, e->field_0x8));
+                    __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x5C, &e->field_0x68);
                     nw4r::math::VEC3 v118;
-                    copyVec3f(&v118, &e->field_0x74);
+                    __ct__Q22ml5CVec3FRCQ22ml5CVec3(&v118, &e->field_0x74);
                     f32 lsq = cfCam_vecLenSq(&v118);
                     if (lsq < eps) {
                         cfCam_psScaleVec(&v118, one / sqrtf(lsq));
                         cfCam_psScaleVec(&v118, 0.6f);
                     }
-                    addVec3f(&e->field_0x68, &v118);
-                    addVec3f(&e->field_0x80, &v118);
+                    __apl__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x68, &v118);
+                    __apl__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x80, &v118);
                     cfCam_psScaleVec(&e->field_0x74, 0.4f);
                 }
 
@@ -987,31 +974,31 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                 nw4r::math::MTX34 v2F0;
                 cfCam_nopCtorSlot(&v2F0);
                 nw4r::math::VEC3 v10C;
-                noopAnimVec3(&v10C);
+                __ct__Q22ml5CVec3Fv(&v10C);
                 nw4r::math::VEC3 v100;
-                noopAnimVec3(&v100);
+                __ct__Q22ml5CVec3Fv(&v100);
                 MdlDyn_InvertMatrix(mD->mtx, v2F0.mtx);
                 nw4r::math::VEC3 v5Ct;
                 cfCam_multMtxVec(&v5Ct, v2F0.mtx, &e->field_0x68);
-                copyVec3Words(&v100, &v5Ct);
+                __as__Q22ml5CVec3FRCQ22ml5CVec3(&v100, &v5Ct);
                 if (cfCam_isVecNear0(&v100) != 0) {
                     MdlDyn_SetVec3((u8*)&v100, zero, zero, one);
                 }
-                normVec3(&v100);
+                normalizeSub__Q22ml5CVec3Fv(&v100);
                 nw4r::math::VEC3 v50;
                 MdlDyn_CopyVec3(&v50,
                               (const nw4r::math::VEC3*)wrapNode.GetShapeOffset());
-                copyVec3Words(&v10C, &v50);
-                normVec3(&v10C);
+                __as__Q22ml5CVec3FRCQ22ml5CVec3(&v10C, &v50);
+                normalizeSub__Q22ml5CVec3Fv(&v10C);
                 Quaternion vF0;
-                noopAnimQuat(&vF0);
+                __ct__Q22ml5CQuatFv(&vF0);
                 nw4r::math::MTX34 v2C0;
                 cfCam_nopCtorSlot(&v2C0);
                 nw4r::math::VEC3 vE0;
-                noopAnimVec3(&vE0);
+                __ct__Q22ml5CVec3Fv(&vE0);
 
                 if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
-                    quatFromToVec(&vF0, &v10C, &v100);
+                    setFromTo__Q22ml5CQuatFRCQ22ml5CVec3RCQ22ml5CVec3(&vF0, &v10C, &v100);
                     MdlDyn_QuatToMatrix(v2C0.mtx, &vF0);
                     nw4r::math::MTX34 v260;
                     MdlDyn_ConcatMatrix(&v260, mD, &v2C0);
@@ -1020,18 +1007,18 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                     cfCam_copyBlock48(&v2C0, &v290);
                     nw4r::math::MTX34 v44;
                     cfCam_extractTrans(&v44, v2C0.mtx);
-                    copyVec3Words(&e->field_0x68, &v44);
+                    __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x68, &v44);
                     this->solveElem(e, matrices);
                 }
 
                 nw4r::math::VEC3 v38;
                 cfCam_multMtxVec(&v38, v2F0.mtx, &e->field_0x68);
-                copyVec3Words(&v100, &v38);
+                __as__Q22ml5CVec3FRCQ22ml5CVec3(&v100, &v38);
                 if (cfCam_isVecNear0(&v100) != 0) {
                     MdlDyn_SetVec3((u8*)&v100, zero, zero, one);
                 }
-                normVec3(&v100);
-                quatFromToVec(&vF0, &v10C, &v100);
+                normalizeSub__Q22ml5CVec3Fv(&v100);
+                setFromTo__Q22ml5CQuatFRCQ22ml5CVec3RCQ22ml5CVec3(&vF0, &v10C, &v100);
                 MdlDyn_QuatToEuler(&vF0, &vE0);
                 this->clampToBounds(&vE0, e);
                 MdlDyn_SetRotXYZ(&v2C0, (const f32*)&vE0);
@@ -1060,8 +1047,8 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                 if (MdlDyn_IsPoseFrozen(this->field_0x4) == 0) {
                     nw4r::math::MTX34 v2Ct;
                     cfCam_extractTrans(&v2Ct, mN->mtx);
-                    nw4r::math::VEC3* q = (nw4r::math::VEC3*)copyVec3Words(&e->field_0x68, &v2Ct);
-                    copyVec3Words(&e->field_0x80, q);
+                    nw4r::math::VEC3* q = (nw4r::math::VEC3*)__as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x68, &v2Ct);
+                    __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x80, q);
                     clearFlagMask(&e->field_0x8C, 0x40);
                 }
 
@@ -1071,7 +1058,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                     if ((u32)(frame - 1) ==
                         (u32)MdlDyn_GetFrameCount(this->field_0x4)) {
                         cfCam_zeroVec3(&e->field_0x74);
-                        copyVec3Words(&e->field_0x5C, &e->field_0x68);
+                        __as__Q22ml5CVec3FRCQ22ml5CVec3(&e->field_0x5C, &e->field_0x68);
                     }
                 }
                 idx++;

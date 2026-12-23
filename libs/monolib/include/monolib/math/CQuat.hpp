@@ -56,6 +56,32 @@ namespace ml {
             this->w = w;
         }
 
+        //Shortest rotation that takes from onto to; half a turn around Y when they are opposite.
+        void setFromTo(const CVec3& from, const CVec3& to){
+            float d = CVec3::dot(from, to);
+            if(d < -0.9999f){
+                set(0, 1, 0, 0);
+            }else{
+                CVec3 axis;
+                from.cross(axis, to);
+                float root = math::sqrt(2.0f * (1.0f + d));
+                float inv = 1.0f / root;
+                x = axis.x * inv;
+                y = axis.y * inv;
+                z = axis.z * inv;
+                w = 0.5f * root;
+            }
+        }
+
+        void setAxisAngle(const CVec3& axis, float angle){
+            float half = 0.5f * angle;
+            float s = math::sin(half);
+            x = axis.x * s;
+            y = axis.y * s;
+            z = axis.z * s;
+            w = math::cos(half);
+        }
+
         inline void setIdentity(){
             set(0,0,0,1);
         }

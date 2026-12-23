@@ -91,7 +91,7 @@ public:
     int field_0x38;   // 0
     int field_0x3C;   // 0
     int field_0x40;   // 0 (BSS)
-    int field_0x44;   // 0 (BSS)
+    void* field_0x44; // buffer for the menu bdat files
     u8 _48[0x4C - 0x48];
     int field_0x4C;
     int field_0x50;   // 0
@@ -186,7 +186,7 @@ void KyoshinHeap::CreateRegions() {
 
     field_0x30 = zero;
     field_0x40 = (int)sHeapRegionBdat.alloc(0x20000, 0);
-    field_0x44 = (int)sHeapRegionBdat.alloc(0x28000, 0);
+    field_0x44 = sHeapRegionBdat.alloc(0x28000, 0);
 
     // base addresses derived from field_0x2C
     u32 base = field_0x2C;
@@ -585,7 +585,7 @@ void* KyoshinHeap_GetField40() {
     return (void*)KyoshinHeap::getInstance()->field_0x40;
 }
 
-u32 KyoshinHeap_GetField44() {
+void* KyoshinHeap_GetField44() {
     return KyoshinHeap::getInstance()->field_0x44;
 }
 

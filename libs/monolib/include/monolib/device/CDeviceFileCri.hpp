@@ -46,18 +46,22 @@ public:
     static void setCriFilePathC(const char*);
 
 private:
-    CDeviceFileJobReadDvd* getFirstCDeviceFileJobReadDvd();
-    void closeADXFAndCleanup();
+    CDeviceFileJobReadDvd* getFirstJob();
+    bool openFile();
+    bool seekToOffset();
+    void readSectors();
+    void readTail();
+    void waitForJobEnd();
 
     u32 mState;                         //0x1C8
     WORK_ID mActiveWorkID;              //0x1CC
     u32 unk1D0;                         //0x1D0
     void* mADXFHandle;                  //0x1D4 (opaque CRI ADXF handle)
     void* mBuffer;                      //0x1D8 (written from allocate_head void*)
-    u32 mIdleCounter;                   //0x1DC
+    s32 mIdleCounter;                   //0x1DC
     u32 mRetryCounter;                  //0x1E0
     u8 mExceptionPending;               //0x1E4
-    u32 mTimeoutCounter;                //0x1E8
+    s32 mTimeoutCounter;                //0x1E8
     u32 unk1EC;                         //0x1EC (class size is 0x1F0 from its operator new)
 
     static CDeviceFileCri* sInstance;
@@ -70,7 +74,6 @@ extern "C" {
     extern const char* sCriFilePathA;
     extern const char* sCriFilePathB;
     extern const char* sCriFilePathC[2];
-    extern u8 sFileCriState[];
 }
 
 // Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.

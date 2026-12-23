@@ -43,12 +43,10 @@ typedef _reslist_node<CSchedule*> SLNode;
 typedef ScheduleList SLList;
 
 // ============================================================================
-// .sbss (16B): zero-init globals owned by this unit.
+// .sbss (8B): zero-init globals owned by this unit.
 // ============================================================================
 extern "C" SLList* sMainScheduleList = 0;
 extern "C" SLList* sAlternateScheduleList = 0;
-void*   sScheduleListPending = 0;
-char    sScheduleListModeFlag = 0;
 
 ScheduleList::ScheduleList() {
     mRes.reserve(slAllocHandle(), 0x200);

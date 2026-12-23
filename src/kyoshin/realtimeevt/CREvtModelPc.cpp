@@ -307,7 +307,7 @@ void CREvtModelPc::loadFiles() {
                 }
 
                 if (mem != 0) {
-                    mFileReq[i] = CDeviceFile::readCommonArchiveFile(mem, path.c_str(), this, 0, 0);
+                    mFileReq[i] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
@@ -346,7 +346,7 @@ void CREvtModelPc::loadFiles() {
         }
 
         if (mem != 0) {
-            mFileReq[0] = CDeviceFile::readCommonArchiveFile(mem, path0.c_str(), this, 0, 0);
+            mFileReq[0] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path0.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
@@ -383,7 +383,7 @@ void CREvtModelPc::loadFiles() {
         }
 
         if (mem != 0) {
-            mFileReq[5] = CDeviceFile::readCommonArchiveFile(mem, path5.c_str(), this, 0, 0);
+            mFileReq[5] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path5.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();

@@ -28,9 +28,30 @@ struct CfMapItem {
     f32 field_10_f;                // 0x10 scale / respawn timer
     u16 field_14;                  // 0x14 kind (0 = timer-only slot)
     s16 field_16;                  // 0x16 respawn countdown
-    u32 field_18;                  // 0x18 state flags (row in top 12 bits)
+    u32 mRow : 12;                 // 0x18 bdat row the item came from
+    u32 mPick : 3;                 //      drawn lottery column
+    u32 mRespawn : 1;              //      waits for field_10_f, then is placed again
+    u32 mInRange : 1;              //      passed every row condition this frame
+    u32 mReady : 1;                //      shown long enough to be picked up
+    u32 mFloating : 1;             //      placed without a ground hit
+    u32 mStoryHidden : 1;          //      outside the row's story-flag window
+    u32 mQuestHidden : 1;          //      quest step differs from the row's
+    u32 mTimeHidden : 1;           //      wrong time slot or weather
+    u32 mFlagsLow : 10;
 
     CfMapItem() : field_10_f(0.0f), field_14(0) {}
+
+    // Empty the slot.
+    void clear() {
+        field_14 = 0;
+        mRow = 0;
+        mPick = 0;
+        mRespawn = 0;
+        handle = 0;
+        field_10_f = 0.0f;
+        field_16 = 0;
+        mFloating = 0;
+    }
 };
 
 namespace cf {
@@ -55,6 +76,11 @@ public:
     void setItemEnable(u32 enable);
     int updateMapItems(ml::CVec3* pos);
     void tryPickupMapItem();
+    // Release an item's glow record; expireItem lets it fade out first.
+    void removeItem(CfMapItem* item);
+    CfMapItem& getItem(int i) { return mItems[i]; }
+    void expireItem(CfMapItem* item);
+    void tickRespawn(CfMapItem* item);
 
     /* 0x0004 */ CfMapItem mItems[512];
     /* 0x3804 */ u16 mCount;        // 1-based

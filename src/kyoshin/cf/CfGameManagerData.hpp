@@ -28,6 +28,11 @@ inline bool gmTestGameFlags(u32 mask) {
 // CfGameManager mode-flag word (.sbss; sda21 access).
 extern u32 gmPauseFlags;
 
+inline bool gmTestPauseFlags(u32 mask) {
+    const u32& flags = gmPauseFlags;
+    return (flags & mask) != 0;
+}
+
 // Presentation flag word and aim-point vector owned by this module (.sbss/.bss).
 extern u32 gmPresentationFlag2C;
 extern ml::CVec3 gmAimPoint;

@@ -22,10 +22,9 @@ void* KyoshinHeap_GetField50();
 void* KyoshinHeap_GetField38();
 void* KyoshinHeap_GetField3C();
 void* KyoshinHeap_GetField40();
-// Allocation of the common-archive heap region (state field +0x44);
-// callers pass it straight to CDeviceFile::readCommonArchiveFile as the
-// allocation handle (mtl::ALLOC_HANDLE, a u32).
-u32 KyoshinHeap_GetField44();
+// Buffer for the menu bdat files (state field +0x44); callers read into it
+// with CDeviceFile::readCommonArchiveFile.
+void* KyoshinHeap_GetField44();
 void* KyoshinHeap_GetField4C(int index);
 
 // Per-stage block addresses inside the +0x2C allocation.

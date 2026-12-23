@@ -15,6 +15,7 @@
 #include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfSpawnPose.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
@@ -26,6 +27,20 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+
+inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
+    if (obj->mTarget[0] != 0 && obj->mSubObj98 != 0 && (obj->mSubObj98->flags7A4 & 0x10000) == 0) {
+        obj->setAnimModeArgs(3, 0, -1, 1);
+        obj->setStateBitFlag(4);
+        mStateFlags |= 1;
+    }
+}
+
+inline void cf::CtrlMoveEne::faceAngle(f32 angle) {
+    CfObjectMove* obj = mpDataPtr->mField28;
+    obj->CfObject_setMoveHeadAngle(angle);
+    startMoveAnim(obj);
+}
 
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
 // clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).
@@ -1201,14 +1216,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
                 mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
                 field_0x18A = 30;
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
-                cf::CfObjectMove* moveSub = mpDataPtr->mField28;
-                moveSub->CfObject_setMoveHeadAngle(ang);
-                if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                    (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                    moveSub->setAnimModeArgs(3, 0, -1, 1);
-                    moveSub->setStateBitFlag(4);
-                    mStateFlags |= 1;
-                }
+                faceAngle(ang);
                 *out = dir;
                 mVelocity = *out;
                 mpDataPtr->mField14 = 0.0f;
@@ -1253,14 +1261,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
     if (want < 0.0f) want += ml::tau;
     if (head < 0.0f) head += ml::tau;
     if (ml::math::abs(want - head) >= ml::quarterpi) {
-        cf::CfObjectMove* moveSub = mpDataPtr->mField28;
-        moveSub->CfObject_setMoveHeadAngle(want);
-        if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-            (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-            moveSub->setAnimModeArgs(3, 0, -1, 1);
-            moveSub->setStateBitFlag(4);
-            mStateFlags |= 1;
-        }
+        faceAngle(want);
     }
     } else {
         mStateFlags &= ~0x60000u;
@@ -1322,8 +1323,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         tgt.x = sub->CfObject_getPosVector()->x;
         tgt.y = 0.5f + sub->CfObject_getPosVector()->y;
         tgt.z = sub->CfObject_getPosVector()->z;
-        f32 ang = nw4r::math::Atan2FIdx(out->x, out->z);
-        f32 baseAngle = 0.02454369328916073f * ang;
+        f32 baseAngle = nw4r::math::Atan2Rad(out->x, out->z);
         f32 turnSign = (field_0x18A & 1) ? 1.0f : -1.0f;
         f32 r = (f32)((field_0x18A >> 1) & 0x7FFF);
         f32 probeAngle = ml::halfpi * ((1.0f + r) * turnSign) + baseAngle;
@@ -1958,17 +1958,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
         if (sinB * sinA + cosB * cosA <= 0.707099974155426f) {
             // Facing the target: turn toward +0x4C and engage the +0x98 state
             // unless its +0x8000 bit is set.
-            cf::CtrlBase* data = this->mpDataPtr;
-            f32 h4c = this->mHeading;
-            cf::CfObjectMove* sub =
-                static_cast<cf::CfObjectMove*>(data->mField28);
-            sub->CfObject_setMoveHeadAngle(h4c);
-            if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-                (sub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                sub->setAnimModeArgs(3, 0, -1, 1);
-                sub->setStateBitFlag(4);
-                this->mStateFlags |= 1;
-            }
+            faceAngle(mHeading);
         } else {
             // Not facing: with mode 2/3, raise the +0x10000 flag and issue the
             // matching battle-event / icon-dismiss sequence.
@@ -2032,10 +2022,7 @@ inline int cf::CtrlMoveEne::checkWaypointLatch() {
 // frames.
 void cf::CtrlMoveEne::UpdatePursuit() {
     cf::CfObjectMove* sub = this->mpDataPtr->mField28;
-    if (sub->mTarget[0] == 0) {
-        return;
-    }
-    if (sub->CfObject_checkTargetState() == 0) {
+    if (sub->mTarget[0] == 0 || !sub->CfObject_checkTargetState()) {
         return;
     }
     if ((this->mRateFlags & 4u) != 0) {
@@ -2069,21 +2056,10 @@ void cf::CtrlMoveEne::UpdatePursuit() {
                 // Face the approach point: commit the normalized direction.
                 dir = this->mPosition - *this->mpDataPtr->mField28->CfObject_getPosVector();
                 if (dir.x != 0.0f || dir.y != 0.0f || dir.z != 0.0f) {
-                    if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-                        dir = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(dir, dir);
-                    }
+                    dir.normalizeSub();
                 }
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
-                cf::CfObjectMove* moveSub = this->mpDataPtr->mField28;
-                moveSub->CfObject_setMoveHeadAngle(ang);
-                if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                    (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                    moveSub->setAnimModeArgs(3, 0, -1, 1);
-                    moveSub->setStateBitFlag(4);
-                    this->mStateFlags |= 1;
-                }
+                faceAngle(ang);
                 this->mVelocity = dir;
             } else {
                 // Route blocked: sidestep for 12 frames.
@@ -2100,14 +2076,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
         this->updateMove(&dir, &this->mPosition, 0, 0);
         if ((s32)this->mRateTimer-- <= 0) {
             f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
-            cf::CfObjectMove* moveSub = this->mpDataPtr->mField28;
-            moveSub->CfObject_setMoveHeadAngle(ang);
-            if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
-                (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                moveSub->setAnimModeArgs(3, 0, -1, 1);
-                moveSub->setStateBitFlag(4);
-                this->mStateFlags |= 1;
-            }
+            faceAngle(ang);
             this->mVelocity = dir;
             this->mStateFlags &= ~0x100000u;
         }
@@ -2333,23 +2302,11 @@ void cf::CtrlMoveEne::StepMoveList() {
                 ml::CVec3 d = view->mPosition - *sub->CfObject_getPosVector();
                 if (d.x != 0.0f || d.y != 0.0f ||
                     d.z != 0.0f) {
-                    if (d.x * d.x + d.y * d.y + d.z * d.z ==
-                        0.0f) {
-                        d = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(d, d);
-                    }
+                    d.normalizeSub();
                 }
                 view->mVelocity = d;
-                f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-                sub->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-                if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-                    (sub->mSubObj98->flags7A4 &
-                     0x10000u) == 0) {
-                    sub->setAnimModeArgs(3, 0, -1, 1);
-                    sub->setStateBitFlag(4);
-                    view->mStateFlags |= 1;
-                }
+                f32 ang = nw4r::math::Atan2Rad(d.x, d.z);
+                faceAngle(ang);
             } else if ((view->field_0x70 & 0x100u) != 0) {
                 view->field_0x70 |= 0x80;
                 view->field_0x74 = 0xA;
@@ -2362,23 +2319,11 @@ void cf::CtrlMoveEne::StepMoveList() {
                 ml::CVec3 d = view->mPosition - *sub->CfObject_getPosVector();
                 if (d.x != 0.0f || d.y != 0.0f ||
                     d.z != 0.0f) {
-                    if (d.x * d.x + d.y * d.y + d.z * d.z ==
-                        0.0f) {
-                        d = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(d, d);
-                    }
+                    d.normalizeSub();
                 }
                 view->mVelocity = d;
-                f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-                sub->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-                if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-                    (sub->mSubObj98->flags7A4 &
-                     0x10000u) == 0) {
-                    sub->setAnimModeArgs(3, 0, -1, 1);
-                    sub->setStateBitFlag(4);
-                    view->mStateFlags |= 1;
-                }
+                f32 ang = nw4r::math::Atan2Rad(d.x, d.z);
+                faceAngle(ang);
             }
             if ((view->field_0x70 & 0x80u) != 0) {
                 this->mpDataPtr->mField14 =
@@ -2398,15 +2343,8 @@ void cf::CtrlMoveEne::StepMoveList() {
             return;
         }
         sub = this->mpDataPtr->mField28;
-        f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
-        sub->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-        if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-            (sub->mSubObj98->flags7A4 &
-             0x10000u) == 0) {
-            sub->setAnimModeArgs(3, 0, -1, 1);
-            sub->setStateBitFlag(4);
-            view->mStateFlags |= 1;
-        }
+        f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
+        faceAngle(ang);
         view->mVelocity = dir;
         view->mStateFlags &= ~0x100000u;
         this->mpDataPtr->mField14 =
@@ -2439,11 +2377,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         ml::CVec3 d = view->mPosition - *sub->CfObject_getPosVector();
         if (d.x != 0.0f || d.y != 0.0f ||
             d.z != 0.0f) {
-            if (d.x * d.x + d.y * d.y + d.z * d.z == 0.0f) {
-                d = ml::CVec3::zero;
-            } else {
-                PSVECNormalize(d, d);
-            }
+            d.normalizeSub();
         }
         dir74 = d;
         this->lerpVelocity(&dir74);
@@ -2670,22 +2604,10 @@ void cf::CtrlMoveEne::StepMoveEntry() {
                 ml::CVec3 dir = view->mPosition - *sub2->CfObject_getPosVector();
                 if (dir.x != 0.0f || dir.y != 0.0f ||
                     dir.z != 0.0f) {
-                    if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z ==
-                        0.0f) {
-                        dir = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(dir, dir);
-                    }
+                    dir.normalizeSub();
                 }
-                f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
-                sub2->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-                if (sub2->mTarget[0] != 0 && sub2->mSubObj98 != 0 &&
-                    (sub2->mSubObj98->flags7A4 &
-                     0x10000u) == 0) {
-                    sub2->setAnimModeArgs(3, 0, -1, 1);
-                    sub2->setStateBitFlag(4);
-                    view->mStateFlags |= 1;
-                }
+                f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
+                faceAngle(ang);
                 view->mVelocity = dir;
             }
         }
@@ -2706,15 +2628,8 @@ void cf::CtrlMoveEne::StepMoveEntry() {
             view->mStepTimer = 0;
             cf::CfObjectMove* sub2 =
                 this->mpDataPtr->mField28;
-            f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
-            sub2->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-            if (sub2->mTarget[0] != 0 && sub2->mSubObj98 != 0 &&
-                (sub2->mSubObj98->flags7A4 &
-                 0x10000u) == 0) {
-                sub2->setAnimModeArgs(3, 0, -1, 1);
-                sub2->setStateBitFlag(4);
-                view->mStateFlags |= 1;
-            }
+            f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
+            faceAngle(ang);
             view->mVelocity = dir;
             view->mStateFlags &= ~0x100000u;
         }
@@ -3188,13 +3103,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         }
         cf::CfObjectMove* sub =
             this->mpDataPtr->mField28;
-        if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-            (sub->mSubObj98->flags7A4 & 0x10000) ==
-                0) {
-            sub->setAnimModeArgs(3, 0, -1, 1);
-            sub->setStateBitFlag(4);
-            this->mStateFlags |= 1;
-        }
+        startMoveAnim(sub);
         f32 ps = nw4r::math::SinRad(ph);
         f32 pc = nw4r::math::CosRad(ph);
         this->mVelocity.x = pc;
@@ -3333,16 +3242,8 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 this->mVelocity = dir;
                 cf::CfObjectMove* sub =
                     this->mpDataPtr->mField28;
-                f32 ang = nw4r::math::Atan2FIdx(dir.x, dir.z);
-                ((cf::CfObject*)sub)
-                    ->CfObject_setMoveHeadAngle(0.02454369328916073f * ang);
-                if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
-                    (sub->mSubObj98->flags7A4 &
-                     0x10000) == 0) {
-                    sub->setAnimModeArgs(3, 0, -1, 1);
-                    sub->setStateBitFlag(4);
-                    this->mStateFlags |= 1;
-                }
+                f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
+                faceAngle(ang);
                 this->mListFlags = (u16)(this->mListFlags & ~0x80u);
             } else if ((this->mListFlags & 0x80) == 0) {
                 this->mListFlags = (u16)(this->mListFlags | 0x80);

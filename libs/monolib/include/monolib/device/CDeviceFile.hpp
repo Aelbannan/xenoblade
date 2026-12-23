@@ -31,7 +31,7 @@ public:
     static void setHandleParam(CFileHandle* pHandle, unsigned long param);
     static int getFileSize(const char* pPath, int param);
     static CFileHandle* readFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
-    static CFileHandle* readCommonArchiveFile(u32 bufferAddress, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
+    static CFileHandle* readCommonArchiveFile(void* pBuffer, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
     static bool removeFileJob(CDeviceFileJob* pJob);
     static CDeviceFileJobReadDvd* createReadJob(const char* pPath);
     static void registerHandle(CFileHandle* pHandle);

@@ -2,6 +2,7 @@
 // High-level C/C++ reconstruction
 
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
+#include "monolib/math/MathCalls.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"
 
@@ -410,16 +411,10 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, reinterpret_cast<u32>(actor->CfObjectModel_getAnimState()));
                 holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(actor->field_0x94));
                 holder->actParam.field0C &= ~0x100;
-                struct EquipV3 {
-                    u32 w[3];
-                    EquipV3() {}
-                    EquipV3(f32 x, f32 y, f32 z) { writeVec3f(this, x, y, z); }
-                };
-                setAnimSubPos(&holder->actParam, (const ml::CVec3*)
-                    writeVec3f(&EquipV3().w, 0.2f, 0.0f, 0.0f));
+                setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
-                *(EquipV3*)&this->color = EquipV3(0.2f, 0.0f, 0.0f);
+                color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_0x6C & 0x1000) != 0) {
@@ -497,8 +492,6 @@ void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &this->actParamHolder;
     int outType;
     CPartyMemBudget budget;
-    f32 tmpA[3];
-    f32 tmpB[3];
     char buf1[0x20];
     char buf2[0x20];
     char buf3[0x20];
@@ -676,17 +669,10 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(mcaData));
     holder->actParam.field0C &= ~0x100;
-    setAnimSubPos(&holder->actParam, (const ml::CVec3*)
-                  (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
+    setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
     holder->actParam.field0C |= 0x160;
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
-    writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
-    // Word-copy gives retail's lwz/stw color schedule (float assigns would
-    // emit lfs/stfs). itemAnimData is interleaved mid-copy like retail.
-    struct V3 {
-        u32 w[3];
-    };
-    *(V3*)&this->color = *(const V3*)tmpA;
+    color = ml::CVec3(0.2f, 0.0f, 0.0f);
     this->colorA = 0.0f;
 
     u32 itemAnimData = (u32)this->fileSlots[8].data;
@@ -1188,17 +1174,12 @@ void CModelDispEquip::ScaleDepthUp() {
 // sinit-built globals and sync pose + scales (same tail as CModelDispEquip::SyncScalePose).
 void CModelDispEquip::ResetColorStep() {
     if (actParamHolder.mModel != 0) {
-        struct V3 {
-            u32 w[3];
-        };
-        u32 tmp[4];
-        writeVec3f(tmp, 0.2f, 0.0f, 0.0f);
-        *(V3*)&color = *(const V3*)tmp;
+        color = ml::CVec3(0.2f, 0.0f, 0.0f);
         colorA = 0.0f;
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
+        setAnimSubPos(&actParamHolder.actParam, &color);
         actParamHolder.actParam.field0C |= 0x100;
     }
     scale1 = equipScaleBaseA;
@@ -1213,17 +1194,12 @@ void CModelDispEquip::ResetColorStep() {
 // reset the display colors to neutral white.
 void CModelDispEquip::ResetColorWhite() {
     if (actParamHolder.mModel != 0) {
-        struct V3 {
-            u32 w[3];
-        };
-        u32 tmp[4];
-        writeVec3f(tmp, 0.0f, 0.0f, 0.0f);
-        *(V3*)&color = *(const V3*)tmp;
+        color = ml::CVec3(0.0f, 0.0f, 0.0f);
         colorA = 0.0f;
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
+        setAnimSubPos(&actParamHolder.actParam, &color);
         actParamHolder.actParam.field0C |= 0x100;
     }
     scale1 = equipScaleBaseA;
@@ -1235,8 +1211,8 @@ void CModelDispEquip::ResetColorWhite() {
 // us-802036f0 | sinit_802019F8
 // ============================================================
 extern "C" void sinit_802019F8() {
-    writeVec3f(&equipScaleBaseA, 0.0f, 1.5f, 5.0f);
-    writeVec3f(&equipScaleBaseB, 0.0f, 1.0f, 0.0f);
+    __ct__Q22ml5CVec3Ffff(&equipScaleBaseA, 0.0f, 1.5f, 5.0f);
+    __ct__Q22ml5CVec3Ffff(&equipScaleBaseB, 0.0f, 1.0f, 0.0f);
 }
 
 // ============================================================

@@ -408,8 +408,8 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
 
 // us-80142b58: a byte column of the current weapon table; `which` picks the
 // battle or default mount column.
-u8 bdatMountValue(int row, int which) {
-    u8 result = 0;
+u16 bdatMountValue(int row, int which) {
+    u16 result = 0;
     if (row != 0) {
         Bdat_GetTable_AA34();
         void* table = (void*)cf::CfGameManager::getGlobalWord640F4();

@@ -54,6 +54,11 @@ public:
         }
     }
 
+    // The file to open: the pack archive that holds the request, else the request itself.
+    inline const char* getReadPath() const {
+        return mPackPath.empty() ? mName.c_str() : mPackPath.c_str();
+    }
+
     // Selects the part of the file to read; 0, 0 is the whole file.
     inline void setRange(u32 offset, u32 length){
         mReadOffset = offset;
@@ -65,6 +70,10 @@ public:
 
     inline bool unkInline2() const {
         return unk10 != 0 && unk10 == mLength;
+    }
+
+    inline u32 getRemaining() const {
+        return mLength - unk10;
     }
 
     inline u32 getLength() const {

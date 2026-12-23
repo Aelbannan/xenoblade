@@ -705,7 +705,12 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         s32 unk15E4;
         float unk15E8;
         u32 unk15EC;
-        s32 unk15F0;          // 0x15F0 busy/state word (signed compares at every reader)
+        s32 unk15F0;          // 0x15F0 kind of named enemy ("named" column of the enemy table)
+        // Kind groups; which enemies have kinds 4 to 8 is not known.
+        bool isNamed4or5() const { return unk15F0 == 4 || unk15F0 == 5; }
+        bool isNamed4to6() const { return isNamed4or5() || unk15F0 == 6; }
+        bool isNamed4to7() const { return isNamed4to6() || unk15F0 == 7; }
+        bool isNamed4to8() const { return isNamed4to7() || unk15F0 == 8; }
         u8 unk15F4[4];        // 0x15F4
         float unk15F8;         // 0x15F8
         float unk15FC;

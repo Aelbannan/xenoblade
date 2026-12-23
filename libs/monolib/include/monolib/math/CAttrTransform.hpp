@@ -19,6 +19,12 @@ namespace ml{
         // the ctor body, so the inline ctor sets just the flags.
         CAttrTransform() : mFlags(0) {}
 
+        void setRot(const CVec3& rot) { mRot = rot; }
+        void setRotQuat(const CQuat& quat) {
+            unkA8 = quat;
+            mFlags |= FLAG_2;
+        }
+
         void clear();
         void update();
 

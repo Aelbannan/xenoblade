@@ -9,7 +9,7 @@
 #include <harness_catalog.h>
 #include <string.h>
 
-#include <nw4r/ut/ut_Font.h>
+#include <nw4r/ut/ut_PackedFont.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
 #include <nw4r/ut/ut_algorithm.h>
 
@@ -27,344 +27,6 @@ void CXUncompressHuffman(const u8* src, u8* dst);
 
 namespace nw4r {
 namespace ut {
-
-// Retail's SetResourceBuffer takes a top-level nw4r::ut::FontInformation
-// (same layout as ut_ResFontBase.h); defined here so call-site mangling
-// matches retail.
-namespace detail { struct FontTextureGlyph; }
-
-struct FontInformation {
-    u8 fontType;              // at 0x0
-    s8 linefeed;              // at 0x1
-    u16 alterCharIndex;       // at 0x2
-    CharWidths defaultWidth;  // at 0x4
-    u8 encoding;              // at 0x7
-    detail::FontTextureGlyph* pGlyph; // at 0x8
-    u32 pWidth;               // at 0xC
-    u32 pMap;                 // at 0x10
-    u8 height;                // at 0x14
-    u8 width;                 // at 0x15
-    u8 ascent;                // at 0x16
-};
-
-// The GLGR block itself (sits at resource + 0x10, i.e. FontGlyphGroupsAcs
-// field_0x4): header followed by per-glyph sheet-name indices.
-struct GlyphGroupsBlock {
-    u32 kind;           // at 0x00 ('GLGR')
-    u32 size;           // at 0x04
-    u32 imageSize;      // at 0x08
-    u16 field_0xC;      // at 0x0C: extra count (glyph-map skip step)
-    u16 glyphsPerGroup; // at 0x0E: glyphs per group (A)
-    u16 groupBCount;    // at 0x10: total glyphs (B)
-    u16 groupCCount;    // at 0x12: C-group count
-    u16 groupDCount;    // at 0x14: D-group count
-    u16 nameIndices[];  // at 0x16: per-glyph sheet-name indices
-};
-
-namespace detail {
-
-struct FontTextureGlyph {
-    u8 cellWidth;     // at 0x0
-    u8 cellHeight;    // at 0x1
-    s8 baselinePos;   // at 0x2
-    u8 maxCharWidth;  // at 0x3
-    u32 sheetSize;    // at 0x4
-    u16 sheetNum;     // at 0x8
-    u16 sheetFormat;  // at 0xA
-    u16 sheetRow;     // at 0xC
-    u16 sheetLine;    // at 0xE
-    u16 sheetWidth;   // at 0x10
-    u16 sheetHeight;  // at 0x12
-    u8* sheetImage;   // at 0x14
-};
-
-// Base font object: vtable at 0x0, CharStrmReader func at 0x4, then the
-// ResFontBase resource state (mResource/mFontInfo at 0x10/0x14).
-class ResFontBase : public Font {
-public:
-    virtual ~ResFontBase();
-    virtual int GetWidth() const;
-    virtual int GetHeight() const;
-    virtual int GetAscent() const;
-    virtual int GetDescent() const;
-    virtual int GetBaselinePos() const;
-    virtual int GetCellHeight() const;
-    virtual int GetCellWidth() const;
-    virtual int GetMaxCharWidth() const;
-    virtual Type GetType() const;
-    virtual GXTexFmt GetTextureFormat() const;
-    virtual int GetLineFeed() const;
-    virtual CharWidths GetDefaultCharWidths() const;
-    virtual void SetDefaultCharWidths(const CharWidths& rWidths);
-    virtual bool SetAlternateChar(u16 ch);
-    virtual void SetLineFeed(int lf);
-    virtual int GetCharWidth(u16 ch) const;
-    virtual CharWidths GetCharWidths(u16 ch) const;
-    virtual void GetGlyph(Glyph* pGlyph, u16 ch) const;
-    virtual bool HasGlyph(u16 ch) const;
-    virtual FontEncoding GetEncoding() const;
-
-    const CharWidths& GetCharWidthsFromIndex(u16 index) const;
-    u16 GetGlyphIndex(u16 ch) const;
-
-protected:
-    u32 mResource;               // at 0x10
-    FontInformation* mFontInfo;  // at 0x14
-    u16 mLastCharCode;           // at 0x18
-    u16 mLastGlyphIndex;         // at 0x1A
-};
-
-class ArchiveFontBase : public ResFontBase {
-public:
-    ArchiveFontBase();
-    virtual ~ArchiveFontBase();
-    virtual CharWidths GetCharWidths(u16 ch) const;
-    virtual bool HasGlyph(u16 ch) const;
-    class CachedStreamReader;
-    struct ConstructContext;
-    struct FontGlyphGroupsAcs;
-
-    static int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader,
-                           u32 size);
-    void* RemoveResourceBuffer();
-
-    u16 AdjustIndex(u16 index) const;
-    static bool IsValidResource(const void* pResource, u32 size);
-    void SetResourceBuffer(void* pBuffer, FontInformation* pInfo, u16* pWidth);
-    static bool IncludeName(const char* pName, const char* pSheet);
-
-    static int ConstructOpDispatch(ConstructContext* pCtx,
-                                   CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
-                                            CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeFINF(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-    static int ConstructOpCopy(ConstructContext* pCtx,
-                               CachedStreamReader* pReader);
-    static int ConstructOpSkip(ConstructContext* pCtx,
-                               CachedStreamReader* pReader);
-    static int ConstructOpFatalError(ConstructContext* pCtx,
-                                     CachedStreamReader* pReader);
-    static int ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
-                                      CachedStreamReader* pReader);
-
-protected:
-    u32 mWidth; // at 0x1C
-};
-
-class ArchiveFontBase::CachedStreamReader {
-public:
-    void Init();
-    void Attach(const void* pStream, u32 size);
-    u32 GetRemain() const;
-    void CopyTo(void* pDst, u32 size);
-
-    u8* mStreamStart;  // at 0x00
-    u8* mStreamPos;    // at 0x04
-    u8* mStreamEnd;    // at 0x08
-    u8* mBufferStart;  // at 0x0C
-    u8* mBufferPos;    // at 0x10
-    u8* mBufferEnd;    // at 0x14
-    u32 mLastSize;     // at 0x18
-};
-
-// The reader is embedded at +0x1C: Construct() keeps the context on the stack
-// with the CachedStreamReader sitting right after its first seven words, so
-// StreamingConstruct can recover the reader from the context.
-struct ArchiveFontBase::ConstructContext {
-    u32 field_0x0;              // at 0x00
-    u32 field_0x4;              // at 0x04
-    u32 field_0x8;              // at 0x08
-    u32 field_0xC;              // at 0x0C
-    u32 field_0x10;             // at 0x10
-    u32 field_0x14;             // at 0x14
-    u32 field_0x18;             // at 0x18
-    CachedStreamReader mReader; // at 0x1C
-    u32 field_0x38;             // at 0x38
-    const char* field_0x3C;     // at 0x3C
-    u32 field_0x40;             // at 0x40 (code map base, u16 entries)
-    u32 field_0x44;             // at 0x44
-    u32 field_0x48;             // at 0x48
-    u32 field_0x4C;             // at 0x4C
-    u32 field_0x50;             // at 0x50
-    u32 field_0x54;             // at 0x54
-    u32 field_0x58;             // at 0x58
-    u32 field_0x5C;             // at 0x5C
-    u16 field_0x60;             // at 0x60
-    u16 field_0x62;             // at 0x62
-    u16 field_0x64;             // at 0x64
-
-    u32 GetRemainBufferSize() const {
-        return field_0x48 - field_0x4C;
-    }
-};
-
-// Summary of the packed glyph-group tables laid out in the resource. The
-// pointer fields are resource-relative addresses, the stride fields are the
-// per-group sheet-mask strides in bytes (see GetRequireBufferSize).
-struct ArchiveFontBase::FontGlyphGroupsAcs {
-    const u8* field_0x0;   // at 0x00: resource base
-    const u8* field_0x4;   // at 0x04: resource + 0x10 (info/block data)
-    u32 field_0x8;         // at 0x08
-    const u32* field_0xC;  // at 0x0C: B-group glyph size table
-    const u32* field_0x10; // at 0x10: C-group glyph size table
-    const u32* field_0x14; // at 0x14: D-group glyph size table
-    const u8* field_0x18;  // at 0x18: B-group sheet mask table
-    const u8* field_0x1C;  // at 0x1C: C-group sheet mask table
-    const u8* field_0x20;  // at 0x20: D-group sheet mask table
-    u32 field_0x24;        // at 0x24: B mask stride
-    u32 field_0x28;        // at 0x28: C mask stride
-    u32 field_0x2C;        // at 0x2C: D mask stride
-
-    bool IsGlyphIncluded(int g, int b) const {
-        u32 bitPos = b + g * field_0x24 * 8;
-        u32 word = reinterpret_cast<const u32*>(field_0x18)[bitPos >> 5];
-        return ((word << (bitPos & 31)) & 0x80000000u) != 0;
-    }
-
-    const char* GetGroupName(int g) const {
-        return static_cast<const char*>(ut::AddOffsetToPtr(
-            field_0x0,
-            reinterpret_cast<const GlyphGroupsBlock*>(field_0x4)
-                ->nameIndices[g]));
-    }
-
-    FontGlyphGroupsAcs(const u8* p) {
-        const GlyphGroupsBlock* pBlock =
-            reinterpret_cast<const GlyphGroupsBlock*>(p + 0x10);
-        field_0x0 = p;
-        field_0x4 = p + 0x10;
-        field_0x24 = ((pBlock->groupBCount + 31) / 32) * 4;
-        field_0x28 = ((pBlock->groupCCount + 31) / 32) * 4;
-        field_0x2C = ((pBlock->groupDCount + 31) / 32) * 4;
-
-        u32 off1 = ut::RoundUp<u32>(0x10 + 0x16 + pBlock->glyphsPerGroup * 2, 4);
-        u32 off2 = ut::RoundUp<u32>(off1 + pBlock->groupBCount * 4, 4);
-        u32 off3 = ut::RoundUp<u32>(off2 + pBlock->groupCCount * 4, 4);
-        u32 off4 = ut::RoundUp<u32>(off3 + pBlock->groupDCount * 4, 4);
-        u32 off5 = ut::RoundUp<u32>(off4 + field_0x24 * pBlock->glyphsPerGroup, 4);
-        u32 off6 = ut::RoundUp<u32>(off5 + field_0x28 * pBlock->glyphsPerGroup, 4);
-
-        field_0xC = static_cast<const u32*>(ut::AddOffsetToPtr(p, off1));
-        field_0x10 = static_cast<const u32*>(ut::AddOffsetToPtr(p, off2));
-        field_0x14 = static_cast<const u32*>(ut::AddOffsetToPtr(p, off3));
-        field_0x18 = static_cast<const u8*>(ut::AddOffsetToPtr(p, off4));
-        field_0x1C = static_cast<const u8*>(ut::AddOffsetToPtr(p, off5));
-        field_0x20 = static_cast<const u8*>(ut::AddOffsetToPtr(p, off6));
-    }
-};
-
-} // namespace detail
-
-class PackedFont : public detail::ArchiveFontBase {
-public:
-    PackedFont();
-    virtual ~PackedFont();
-
-    bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
-                   const char* pName);
-    void* Destroy();
-    void MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const;
-    u8* AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum, u32 glyphNum,
-                     u32 imageSize);
-
-    int StreamingConstruct(detail::ArchiveFontBase::ConstructContext* pCtx,
-                           const void* pArchive, u32 size);
-    int ConstructOpAnalyzeGLGRPacked(
-        detail::ArchiveFontBase::ConstructContext* pCtx,
-        detail::ArchiveFontBase::CachedStreamReader* pReader);
-
-    static u32 GetRequireBufferSize(const void* pResource, const char* pName,
-                                    float scale);
-    static u32 CalcCopySize(
-        const detail::ArchiveFontBase::FontGlyphGroupsAcs& rGroups,
-        const char* pName, int* pResult);
-    virtual void GetGlyph(Glyph* pGlyph, u16 charCode) const;
-
-    static int ConstructOpPrepairCopyPackedSheet(
-        detail::ArchiveFontBase::ConstructContext* pCtx,
-        detail::ArchiveFontBase::CachedStreamReader* pReader);
-
-private:
-    struct SheetLink {
-        u16 next;
-        u16 prev;
-    };
-    struct SheetList {
-        SheetLink* mBuffer; // at 0x00
-        u16 mSheetCount;    // at 0x04
-        u16 field_0x6;      // at 0x06
-
-        u16 GetFront() const {
-            return mBuffer[mSheetCount].next;
-        }
-
-        const SheetLink& GetLink(int slot) const {
-            return mBuffer[slot];
-        }
-
-        bool IsLinked(int slot) const {
-            return GetLink(slot).next != 0xFFFF;
-        }
-
-        void Erase(SheetLink* pSlot) {
-            SheetLink* pBuf = mBuffer;
-            u16 prev = pSlot->prev;
-            pBuf[pSlot->next].prev = prev;
-            pBuf[prev].next = pSlot->next;
-        }
-
-        void PushBack(SheetLink* pSlot, int slot) {
-            SheetLink* pBuf = mBuffer;
-            SheetLink* pHead = &pBuf[mSheetCount];
-            u16 tail = pHead->prev;
-            pSlot->prev = tail;
-            pSlot->next = pBuf[tail].next;
-            pHead->prev = (u16)slot;
-            pBuf[tail].next = (u16)slot;
-        }
-
-        void MoveToTail(int slot) {
-            SheetLink* pSlot = &mBuffer[slot];
-            if (IsLinked(slot)) {
-                Erase(pSlot);
-                PushBack(pSlot, slot);
-            }
-        }
-    };
-    int LoadSheet(int sheet) const {
-        int slot = mSheetList.GetFront();
-        int oldSheet = field_0x30[slot];
-        u8* pImage = field_0x38 + slot * mFontInfo->pGlyph->sheetSize;
-        const u8* pCompressed = reinterpret_cast<const u8*>(field_0x34[sheet]);
-
-        if (oldSheet != 0xFFFF) {
-            GXDrawDone();
-            u16 oldSlot = field_0x2C[oldSheet];
-            field_0x2C[oldSheet] = 0xFFFF;
-            field_0x30[oldSlot] = 0xFFFF;
-        }
-
-        CXUncompressHuffman(pCompressed, pImage);
-        field_0x2C[sheet] = slot;
-        field_0x30[slot] = (u16)sheet;
-        GXInvalidateTexAll();
-        DCFlushRange(pImage, CXGetUncompressedSize(pCompressed));
-        return slot;
-    }
-
-    mutable SheetList mSheetList; // at 0x20
-    u16 field_0x28;     // at 0x28
-    u16 field_0x2A;     // at 0x2A
-    u16* field_0x2C;    // at 0x2C
-    u16* field_0x30;    // at 0x30
-    u32* field_0x34;    // at 0x34
-    u8* field_0x38;     // at 0x38
-};
 
 /******************************************************************************
  *
@@ -402,24 +64,24 @@ bool PackedFont::Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
     ConstructContext ctx;
     ctx.mReader.Init();
 
-    ctx.field_0x3C = pName;
-    ctx.field_0x40 = 0;
-    ctx.field_0x44 = (u32)pBuffer;
-    ctx.field_0x48 = (u32)pBuffer + bufferSize;
-    ctx.field_0x4C = (u32)pBuffer;
-    ctx.field_0x38 = (ctx.field_0x48 - 0x220) & ~3u;
-    ctx.field_0x50 = 0xE;
-    ctx.field_0x54 = 0;
-    ctx.field_0x58 = 1;
-    ctx.field_0x5C = 0;
-    ctx.field_0x60 = 0;
-    ctx.field_0x62 = 0;
+    ctx.mGlyphGroups = pName;
+    ctx.mGlyphMap = 0;
+    ctx.mBufferStart = static_cast<u8*>(pBuffer);
+    ctx.mBufferEnd = static_cast<u8*>(pBuffer) + bufferSize;
+    ctx.mBufferPos = static_cast<u8*>(pBuffer);
+    ctx.field_0x38 = ut::RoundDown<u32>(reinterpret_cast<u32>(ctx.mBufferEnd) - 0x220, 4);
+    ctx.mNextOp = 0xE;
+    ctx.mOpSize = 0;
+    ctx.mBlockCount = 1;
+    ctx.mBlockIndex = 0;
+    ctx.mSheetIndex = 0;
+    ctx.mSheetCount = 0;
     ctx.field_0x64 = 0;
-    ctx.field_0x18 = 0;
-    ctx.field_0x0 = 0;
-    ctx.field_0x4 = 0;
-    ctx.field_0x8 = 0;
-    ctx.field_0xC = 1;
+    ctx.mStreamOffset = 0;
+    ctx.mFontInfo = 0;
+    ctx.mLastWidth = 0;
+    ctx.mLastMap = 0;
+    ctx.mOp = CONSTRUCT_OP_ANALYZE_FILE_HEADER;
 
     // StreamingConstruct returns an op status code; success is exactly 1.
     return StreamingConstruct(&ctx, pArchive, fileSize) == 1;
@@ -470,7 +132,7 @@ u32 PackedFont::GetRequireBufferSize(const void* pResource, const char* pName,
     // the per-glyph tables. B and the sheet image size are re-read through
     // the groups struct (retail keeps only pName/groups live across call).
     const GlyphGroupsBlock* pBlock =
-        reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4);
+        groups.GetBlock();
     int glyphTotal = pBlock->groupBCount;
     u32 imageSize = pBlock->imageSize;
     int n = ut::Clamp<int>(static_cast<int>((f32)count * scale), 1, glyphTotal);
@@ -494,10 +156,10 @@ u32 PackedFont::GetRequireBufferSize(const void* pResource, const char* pName,
 // 2 = error, 3 = continue) or requests more data.
 int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
                                    u32 size) {
-    if (mFontInfo != 0) {
+    if (GetFontInfo() != 0) {
         // Already constructed: succeed if the stream was fully consumed.
         int result = 1;
-        if (pCtx->field_0x5C < pCtx->field_0x58) {
+        if (pCtx->mBlockIndex < pCtx->mBlockCount) {
             result = 2;
         }
         return result;
@@ -508,65 +170,65 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
     int status = 3;
     reader.Attach(pArchive, size);
     while (status == 3) {
-        switch (pCtx->field_0xC) {
-        case 0:
+        switch (pCtx->mOp) {
+        case CONSTRUCT_OP_DISPATCH:
             status = ConstructOpDispatch(pCtx, pReader);
             break;
-        case 1:
+        case CONSTRUCT_OP_ANALYZE_FILE_HEADER:
             status = ConstructOpAnalyzeFileHeader(pCtx, pReader);
             break;
-        case 2:
+        case CONSTRUCT_OP_ANALYZE_GLGR:
             status = ConstructOpAnalyzeGLGRPacked(pCtx, pReader);
             break;
-        case 3:
+        case CONSTRUCT_OP_ANALYZE_FINF:
             status = ConstructOpAnalyzeFINF(pCtx, pReader);
             break;
-        case 4:
+        case CONSTRUCT_OP_ANALYZE_CMAP:
             status = ConstructOpAnalyzeCMAP(pCtx, pReader);
             break;
-        case 5:
+        case CONSTRUCT_OP_ANALYZE_CWDH:
             status = ConstructOpAnalyzeCWDH(pCtx, pReader);
             break;
-        case 9:
+        case CONSTRUCT_OP_COPY:
             status = ConstructOpCopy(pCtx, pReader);
             break;
-        case 10:
+        case CONSTRUCT_OP_SKIP:
             status = ConstructOpSkip(pCtx, pReader);
             break;
-        case 12:
+        case CONSTRUCT_OP_FATAL_ERROR:
             status = ConstructOpFatalError(pCtx, pReader);
             break;
-        case 6:
+        case CONSTRUCT_OP_ANALYZE_TGLP:
             status = ConstructOpAnalyzeTGLP(pCtx, pReader);
             break;
-        case 8:
+        case CONSTRUCT_OP_PREPARE_COPY_PACKED_SHEET:
             status = ConstructOpPrepairCopyPackedSheet(pCtx, pReader);
             // Signed compare: retail emits cmpwi here (int-typed check).
-            if ((int)pCtx->field_0xC == 9) {
-                field_0x34[field_0x28] = pCtx->field_0x4C;
+            if ((int)pCtx->mOp == CONSTRUCT_OP_COPY) {
+                field_0x34[field_0x28] = pCtx->mBufferPos;
                 field_0x28++;
             }
             break;
-        case 7:
-            pCtx->field_0xC = 0xC;
+        case CONSTRUCT_OP_PREPARE_COPY_SHEET:
+            pCtx->mOp = CONSTRUCT_OP_FATAL_ERROR;
             return 2;
         default:
-            pCtx->field_0xC = 0xC;
+            pCtx->mOp = CONSTRUCT_OP_FATAL_ERROR;
             return 2;
         }
     }
 
     // Construction finished: flush the built font image, install the resource
     // buffer and reset the per-glyph index tables.
-    if (status == 1 && mFontInfo == 0) {
-        DCFlushRange(reinterpret_cast<void*>(pCtx->field_0x44),
-                     pCtx->field_0x48 - pCtx->field_0x44);
-        SetResourceBuffer(reinterpret_cast<void*>(pCtx->field_0x44),
-                          reinterpret_cast<FontInformation*>(pCtx->field_0x0),
-                          reinterpret_cast<u16*>(pCtx->field_0x40));
+    if (status == 1 && GetFontInfo() == 0) {
+        DCFlushRange(pCtx->mBufferStart,
+                     pCtx->mBufferEnd - pCtx->mBufferStart);
+        SetResourceBuffer(pCtx->mBufferStart,
+                          pCtx->mFontInfo,
+                          pCtx->mGlyphMap);
 
-        if (AdjustIndex(mFontInfo->alterCharIndex) == 0xFFFF) {
-            mFontInfo->alterCharIndex = 0;
+        if (AdjustIndex(GetFontInfo()->alterCharIndex) == 0xFFFF) {
+            GetFontInfo()->alterCharIndex = 0;
         }
 
         // Base pointers are NOT cached: retail reloads field_0x2C/0x30 every
@@ -583,6 +245,27 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
     return status;
 }
 
+inline int PackedFont::LoadSheet(int sheet) const {
+    int slot = mSheetList.GetFront();
+    int oldSheet = field_0x30[slot];
+    u8* pImage = field_0x38 + slot * GetFontInfo()->pGlyph->sheetSize;
+    const u8* pCompressed = field_0x34[sheet];
+
+    if (oldSheet != 0xFFFF) {
+        GXDrawDone();
+        u16 oldSlot = field_0x2C[oldSheet];
+        field_0x2C[oldSheet] = 0xFFFF;
+        field_0x30[oldSlot] = 0xFFFF;
+    }
+
+    CXUncompressHuffman(pCompressed, pImage);
+    field_0x2C[sheet] = slot;
+    field_0x30[slot] = (u16)sheet;
+    GXInvalidateTexAll();
+    DCFlushRange(pImage, CXGetUncompressedSize(pCompressed));
+    return slot;
+}
+
 /******************************************************************************
  *
  * GetGlyph
@@ -595,15 +278,15 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
     u16 index = GetGlyphIndex(charCode);
     u16 adjusted = AdjustIndex(index);
     if (adjusted == 0xFFFF) {
-        index = mFontInfo->alterCharIndex;
+        index = GetFontInfo()->alterCharIndex;
         adjusted = AdjustIndex(index);
     }
 
     int slot = field_0x2C[adjusted /
-        (mFontInfo->pGlyph->sheetRow * mFontInfo->pGlyph->sheetLine)];
+        (GetFontInfo()->pGlyph->sheetRow * GetFontInfo()->pGlyph->sheetLine)];
     if (slot == 0xFFFF) {
         slot = LoadSheet(adjusted /
-            (mFontInfo->pGlyph->sheetRow * mFontInfo->pGlyph->sheetLine));
+            (GetFontInfo()->pGlyph->sheetRow * GetFontInfo()->pGlyph->sheetLine));
     }
 
     // Rotate the consumed slot to the tail of the sheet list (round-robin).
@@ -620,96 +303,66 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
 
 u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
                              const char* pName, int* pResult) {
-    int g;
-    u32 size1 = 0;  // B-group sizes
-    u32 size2 = 0;  // C-group sizes
-    u32 size3 = 0;  // D-group sizes
-    u32 count = 0;  // included glyph count
-
-    // B groups: add the per-glyph size of every sheet that is included.
-    for (g = 0;
-         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                 ->groupBCount;
-         g += 32) {
-        u32 maskB = 0;
-        for (int i = 0;
-             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                     ->glyphsPerGroup;
-             i++) {
+    u32 size1 = 0;
+    u32 size2 = 0;
+    u32 size3 = 0;
+    u32 count = 0;
+    for (int word = 0; word * 32 < rGroups.GetBlock()->groupBCount; word++) {
+        int g = word * 32;
+        u32 mask = 0;
+        for (int i = 0; i < rGroups.GetBlock()->glyphsPerGroup; i++) {
             const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
-                maskB |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x18)[(i * rGroups.field_0x24 >> 2) +
-                                        (g >> 5)];
+                mask |= reinterpret_cast<const u32*>(rGroups.field_0x18)[(i * rGroups.field_0x24 >> 2) + word];
             }
         }
         for (int b = 0; b < 32; b++) {
-            if ((maskB << b) & 0x80000000u) {
+            if ((mask << b) & 0x80000000u) {
                 count++;
-                size1 += reinterpret_cast<const u32*>(rGroups.field_0xC)[g + b];
+                size1 += rGroups.field_0xC[g + b];
             }
         }
     }
 
-    // C groups: each included glyph shares its 8-byte header with the sheet.
-    for (g = 0;
-         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                 ->groupCCount;
-         g += 32) {
+    for (int word = 0; word * 32 < rGroups.GetBlock()->groupCCount; word++) {
+        int g = word * 32;
         u32 mask = 0;
-        for (int i = 0;
-             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                     ->glyphsPerGroup;
-             i++) {
+        for (int i = 0; i < rGroups.GetBlock()->glyphsPerGroup; i++) {
             const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
-                mask |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x1C)[(i * rGroups.field_0x28 >> 2) +
-                                        (g >> 5)];
+                mask |= reinterpret_cast<const u32*>(rGroups.field_0x1C)[(i * rGroups.field_0x28 >> 2) + word];
             }
         }
         for (int b = 0; b < 32; b++) {
             if ((mask << b) & 0x80000000u) {
-                size2 +=
-                    reinterpret_cast<const u32*>(rGroups.field_0x10)[g + b] - 8;
+                size2 += rGroups.field_0x10[g + b] - 8;
             }
         }
     }
 
-    // D groups: same header sharing as the C pass.
-    for (g = 0;
-         g < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                 ->groupDCount;
-         g += 32) {
+    for (int word = 0; word * 32 < rGroups.GetBlock()->groupDCount; word++) {
+        int g = word * 32;
         u32 mask = 0;
-        for (int i = 0;
-             i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                     ->glyphsPerGroup;
-             i++) {
+        for (int i = 0; i < rGroups.GetBlock()->glyphsPerGroup; i++) {
             const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
-                mask |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x20)[(i * rGroups.field_0x2C >> 2) +
-                                        (g >> 5)];
+                mask |= reinterpret_cast<const u32*>(rGroups.field_0x20)[(i * rGroups.field_0x2C >> 2) + word];
             }
         }
         for (int b = 0; b < 32; b++) {
             if ((mask << b) & 0x80000000u) {
-                size3 +=
-                    reinterpret_cast<const u32*>(rGroups.field_0x14)[g + b] - 8;
+                size3 += rGroups.field_0x14[g + b] - 8;
             }
         }
     }
+
     if (pResult != 0) {
         *pResult = (int)count;
     }
 
     u32 total = (size2 + size1);
     total = size3 + total + 0x40;
-    u32 min = (reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                   ->size +
-               0x10) *
-              2;
+    u32 min = (rGroups.GetBlock()->size + 0x10) * 2;
     return total < min ? min : total;
 }
 
@@ -770,7 +423,7 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
     field_0x2A = (u16)count;
     field_0x2C = reinterpret_cast<u16*>(pBuffer + offMap);
     field_0x30 = reinterpret_cast<u16*>(pBuffer + offGlyphTable);
-    field_0x34 = reinterpret_cast<u32*>(pBuffer + offGlyph);
+    field_0x34 = reinterpret_cast<u8**>(pBuffer + offGlyph);
     field_0x38 = pBuffer + offImage;
 
     return pBuffer + offList;
@@ -783,7 +436,7 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
  ******************************************************************************/
 
 void PackedFont::MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const {
-    const detail::FontTextureGlyph* pSheet = mFontInfo->pGlyph;
+    const FontTextureGlyph* pSheet = GetFontInfo()->pGlyph;
 
     u32 cellsInSheet = pSheet->sheetRow * pSheet->sheetLine;
     u32 cell = charCode % cellsInSheet;
@@ -817,12 +470,11 @@ void PackedFont::MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const {
 int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
                                              CachedStreamReader* pReader) {
     u32 blockEnd;
-    u32 blockSize = pCtx->field_0x14;
+    u32 blockSize = pCtx->mBlock.size;
     u32 need = blockSize - 8;
     u32 totalSize = blockSize + 0x10;
 
-    if (*reinterpret_cast<const u32*>(
-            reinterpret_cast<const void*>(pCtx->field_0x4C)) !=
+    if (*reinterpret_cast<const u32*>(pCtx->mBufferPos) !=
         0x52464E41 /* 'RFNA' */) {
         return 2;
     }
@@ -835,11 +487,11 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return 2;
     }
 
-    const u8* pCursor = reinterpret_cast<const u8*>(pCtx->field_0x4C);
+    const u8* pCursor = pCtx->mBufferPos;
     u8* pBlockRaw = const_cast<u8*>(pCursor + 0x10);
-    blockEnd = reinterpret_cast<u32>(pBlockRaw) + pCtx->field_0x14;
+    blockEnd = reinterpret_cast<u32>(pBlockRaw) + pCtx->mBlock.size;
 
-    memcpy(pBlockRaw, &pCtx->field_0x10, 8);
+    memcpy(pBlockRaw, &pCtx->mBlock.kind, 8);
     pReader->CopyTo(pBlockRaw + 8, need);
     if (!IsValidResource(pCursor, totalSize)) {
         return 2;
@@ -852,14 +504,14 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     FontGlyphGroupsAcs groups(pCursor);
     const GlyphGroupsBlock* pBlock =
-        reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4);
+        groups.GetBlock();
 
     // Room for the block plus the resident glyph map?
     u16 mapCount = pBlock->groupBCount;
     u16 extra = pBlock->field_0xC;
     u32 mapSkip = *reinterpret_cast<const u16*>(pCursor + 0xE);
     imageSize =
-        reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)->imageSize;
+        groups.GetBlock()->imageSize;
     u32 mapBytes = (mapCount * 2 + 3) & ~3u;
     u16* pGlyphMap = reinterpret_cast<u16*>((bufferEnd - mapBytes) & ~1u);
     if (avail < mapBytes + (blockEnd - reinterpret_cast<u32>(pCursor))) {
@@ -871,12 +523,11 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     // Mark every glyph whose sheet is included by name.
     for (int g = 0;
-         g < reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
-                 ->glyphsPerGroup;
+         g < groups.GetBlock()->glyphsPerGroup;
          g++) {
         const char* pSheet = groups.GetGroupName(g);
-        if (*reinterpret_cast<const char*>(pCtx->field_0x3C) != 0 &&
-            !IncludeName(reinterpret_cast<const char*>(pCtx->field_0x3C),
+        if (*pCtx->mGlyphGroups != 0 &&
+            !IncludeName(pCtx->mGlyphGroups,
                          pSheet)) {
             continue;
         }
@@ -896,14 +547,12 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
             count++;
         } else {
             pGlyphMap[i] = 0xFFFF;
-            nextIndex += reinterpret_cast<const GlyphGroupsBlock*>(
-                            groups.field_0x4)
-                            ->field_0xC;
+            nextIndex += groups.GetBlock()->field_0xC;
         }
     }
 
     u32 copySize = CalcCopySize(
-        groups, reinterpret_cast<const char*>(pCtx->field_0x3C), NULL);
+        groups, pCtx->mGlyphGroups, NULL);
     u32 remain = (avail - copySize) & ~3u;
     if (copySize >= avail) {
         return 2;
@@ -918,12 +567,12 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     memmove(pAssigned, pGlyphMap, (((s32)((u32)mapCount * 2)) / 2) * 2);
 
-    pCtx->field_0x40 = reinterpret_cast<u32>(pAssigned);
-    pCtx->field_0x62 = mapCount;
+    pCtx->mGlyphMap = reinterpret_cast<u16*>(pAssigned);
+    pCtx->mSheetCount = mapCount;
     pCtx->field_0x64 = extra;
-    pCtx->field_0x58 = mapSkip;
-    pCtx->field_0x4C += remain;
-    pCtx->field_0xC = 0;
+    pCtx->mBlockCount = mapSkip;
+    pCtx->mBufferPos += remain;
+    pCtx->mOp = CONSTRUCT_OP_DISPATCH;
     return 3;
 }
 
@@ -935,8 +584,8 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
 int PackedFont::ConstructOpPrepairCopyPackedSheet(
     ConstructContext* pCtx, CachedStreamReader* pReader) {
-    if (pCtx->field_0x60 >= pCtx->field_0x62) {
-        pCtx->field_0xC = 0;
+    if (pCtx->mSheetIndex >= pCtx->mSheetCount) {
+        pCtx->mOp = CONSTRUCT_OP_DISPATCH;
         return 3;
     }
 
@@ -954,20 +603,20 @@ int PackedFont::ConstructOpPrepairCopyPackedSheet(
 
     // The next sheet's code-map entry decides how its image data is stored:
     // 0xFFFF means "not copied" (the sheet data stays in the archive).
-    if (reinterpret_cast<const u16*>(pCtx->field_0x40)[pCtx->field_0x60] != 0xFFFF) {
-        if (pCtx->field_0x48 - pCtx->field_0x4C < needed) {
+    if (pCtx->mGlyphMap[pCtx->mSheetIndex] != 0xFFFF) {
+        if (pCtx->GetRemainBufferSize() < needed) {
             return 2;
         }
-        pCtx->field_0x54 = needed;
-        pCtx->field_0xC = 9;
-        pCtx->field_0x50 = 8;
+        pCtx->mOpSize = needed;
+        pCtx->mOp = CONSTRUCT_OP_COPY;
+        pCtx->mNextOp = CONSTRUCT_OP_PREPARE_COPY_PACKED_SHEET;
     } else {
-        pCtx->field_0x54 = needed;
-        pCtx->field_0xC = 10;
-        pCtx->field_0x50 = 8;
+        pCtx->mOpSize = needed;
+        pCtx->mOp = CONSTRUCT_OP_SKIP;
+        pCtx->mNextOp = CONSTRUCT_OP_PREPARE_COPY_PACKED_SHEET;
     }
 
-    pCtx->field_0x60++;
+    pCtx->mSheetIndex++;
     return 3;
 }
 

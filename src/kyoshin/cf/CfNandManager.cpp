@@ -203,15 +203,6 @@ cf::CfNandManager::CfNandManager(void* arg)
     : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
       mImageBuf(0) {
 
-    mEventQueue.mRingBase = &mEventQueue.mFirst;
-    mEventQueue.mHead = 0;
-    mEventQueue.mTail = 0;
-    mEventQueue.mSize = 0x10;
-    mPending.mCb = 0;
-    mPending.mPayload = 0;
-    mPending.mType = 0;
-    mPending.mSubtype = 0;
-    mPending.mFlag = 0;
     mCheckResult = 0;
     field_184 = 0;
     field_186 = 0;
@@ -222,14 +213,12 @@ cf::CfNandManager::CfNandManager(void* arg)
     gNandTeardownByte = 0;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
-    gCfNandRestoredEventFlag = 0;
     gpCfNandCaptureBuf = 0;
     gpCfNandCaptureBufTail = 0;
     gNandEventStatus = 0;
     mMoveHook = &CfNandManager::NandFileEvent;
-    mPending.mType = 0;
-    mPending.mPayload = 0;
-    mPending.mFlag = 0;
+    gCfNandRestoredEventFlag = 0;
+    clearPending();
 }
 
 #pragma inline_max_size(0x4000)
@@ -907,34 +896,32 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
 // LLM-HARNESS-BEGIN: us-8023e8f4
 // Assemble the 0x9C80-byte save slot from the live calendar, party records,
 // character table and the captured texture tile.
-u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 slot) {
+u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, bool slot) {
     std::memset(buf, 0, 0x9C80);
     OSCalendarTime time;
     buf->mScenarioCounter = (s16)cf::CfGameManager::getQueuedFileEventCount();
     OSTicksToCalendarTime(OSGetTime(), &time);
-    buf->mDayOfYear = (u16)time.yday;
-    buf->mWeekday = (u16)(time.wday + 1);
-    buf->mYear = (u8)time.year;
-    buf->mHour = (u8)time.hour;
-    buf->mDayOfMonth = (u8)time.mday;
-    buf->mMonth = (u8)time.month;
+    buf->mYear = time.year;
+    buf->mMonth = time.month + 1;
+    buf->mDayOfMonth = time.mday;
+    buf->mSecond = time.sec;
+    buf->mMinute = time.min;
+    buf->mHour = time.hour;
     buf->mMessageCount = (u8)CtrlRemote_TouchBitByArg(0x3508);
-    buf->field10 = (u8)(buf->field10 & ~0xFF);
+    buf->field10 = 0;
     u32 timer = CfT_FrameTimerGet();
-    buf->mFrameTimerLow = (u16)((timer >> 4) & 0xFFFF);
-    buf->mFrameTimerHigh = (u16)((timer >> 20) & 0x3F);
+    buf->mPlayHours = timer >> 12;
+    buf->mPlayMinutes = (timer >> 6) & 0x3F;
     buf->mProgressHi = source->mProgressHi;
-    buf->mProgressByte = (u8)((buf->mProgressByte & 0xFF00) | (u8)source->mProgressLo);
-    for (u32 i = 0; i < 2; i++) {
-        buf->mRecord[i] = source->mRecord[i];
-    }
-    cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry(buf->mRecord[0].w[0] >> 16);
+    buf->mProgressByte = source->mProgressLo;
+    buf->mParty = source->mParty;
+    cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry((u16)buf->mParty.mRecord[0].w[0]);
     buf->mCharId = (u16)charEntry->getArtsDataWord();
     buf->mSlotId = slot;
     const char* col = lbl_eu_8050B470 + 0x12;
-    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, col, buf->mRecord[0].w[0]);
+    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, col, buf->mParty.mRecord[0].w[0]);
     std::memcpy(buf->mName, name, 0x20);
-    NandTileDescr(&buf->tex, slot != 0);
+    NandTileDescr(&buf->tex, slot);
     return OSCalcCRC16((const u8*)buf, 0x9C80);
 }
 // LLM-HARNESS-END: us-8023e8f4
@@ -1029,10 +1016,8 @@ int NandImageMake(void* buf, bool flag) {
 // Handle the IWorkEvent file event delivered through the +0x54 vtable thunk.
 bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
     gCfNandFileEventPending = 0;
-    if (event->unk0 == 1) {
-        if (event->field_14 != 0) {
-            cf::CfGameManager::resetBattlePresentation();
-        }
+    if (event->unk0 == 1 && event->field_14 != 0) {
+        cf::CfGameManager::resetBattlePresentation();
     } else if (event->unk0 == 4) {
         if (gpCfNandManager->mImageBuf != 0) {
             operator delete(gpCfNandManager->mImageBuf);
@@ -1080,69 +1065,68 @@ void NandVerifyBlk(cf::CfNandManager* manager, u16 type, u8* ok, s32* result) {
 // are the two out-parameters handed to NandResolveOp and the completion
 // callback. The request type selects which bits of the manager state are
 // updated before the callback runs.
-void NandDispatchPendingEvent(cf::CfNandManager* manager) {
-    cf::CfNandManager* mgr = manager;
-    u16 type = mgr->mPending.mType;
-    u8 ok;
-    s32 result;
-    if (type != 0) {
-        u8 success = 0;
-        if (nand.mSuccess) {
-            cf::CfNandManager* inst = gpCfNandManager;
-            u32 flags = 0;
-            if (inst != 0) {
-                flags = inst->mCheckResult;
-            } else {
-                flags = 0;
-            }
-            if (flags == 0) {
-                success = 1;
-            }
-        }
-        ok = success;
+inline bool cf::CfNandManager::isCheckOk() {
+    u32 result;
+    if (gpCfNandManager != 0) {
+        result = gpCfNandManager->mCheckResult;
+    } else {
         result = 0;
-        if (mgr->mPending.mType == 3) {
+    }
+    return result == 0;
+}
+
+typedef void (*CfNandEventCallback)(u16 type, u8 slot, u8 ok, s32 result, void* payload);
+
+void NandDispatchPendingEvent(cf::CfNandManager* manager) {
+    u16 type = manager->mPending.mType;
+    if (type != 0) {
+        bool success = false;
+        if (nand.mSuccess && cf::CfNandManager::isCheckOk()) {
+            success = true;
+        }
+        u8 ok = success;
+        s32 result = 0;
+        if (manager->mPending.mType == 3) {
             NandVerifyBlk(manager, type, &ok, &result);
-        } else if (mgr->mPending.mType == 18) {
-            if (ok != 0) {
-                if (static_cast<CfNandSaveBlock*>(mgr->mPending.mPayload)->magic != 0x444D4D59) {
-                    mgr->field_184 = mgr->field_184 + 1;
+        } else if (manager->mPending.mType == 18) {
+            if (success) {
+                if (static_cast<CfNandSaveBlock*>(manager->mPending.mPayload)->magic != 'DMMY') {
+                    manager->field_184++;
                 }
             } else {
                 result = 5;
             }
         } else if (type == 2) {
-            if (ok != 0) {
-                mgr->mPending.mCb = 0;
+            if (success) {
+                manager->mPending.mCb = 0;
             } else {
-                mgr->mEventQueue.mTail = 0;
-                mgr->mEventQueue.mHead = 0;
+                manager->mEventQueue.clear();
             }
         } else if (type == 17) {
             gNandEventStatus = 0;
-            if (ok != 0) {
-                u8 sub = mgr->mPending.mSubtype;
-                u32 count = gNandDirEntryCount;
-                u8* list = static_cast<u8*>(mgr->mPending.mPayload);
+            if (success) {
+                // Look for the slot's file in the directory list (names one after the
+                // other, each with its terminator).
+                const char* list = static_cast<const char*>(manager->mPending.mPayload);
+                s32 count = gNandDirEntryCount;
                 ml::FixStr<32> name;
-                if (sub != 0) {
-                    name.format(kNandSaveNameFormat, sNandSaveFileStem, sub);
+                if (manager->mPending.mSubtype != 0) {
+                    name.format(kNandSaveNameFormat, sNandSaveFileStem, manager->mPending.mSubtype);
                 } else {
                     name = &kNandSaveNameFormat[7];
                 }
-                u32 i = 0;
-                u8 found = 0;
-                while (i < count) {
-                    if (std::strcmp(name.c_str(), (const char*)list) == 0) {
-                        found = 1;
+                ok = false;
+                for (s32 i = 0; i < count; i++) {
+                    if (std::strcmp(name.c_str(), list) == 0) {
+                        ok = true;
                         break;
                     }
-                    list += std::strlen((const char*)list) + 1;
-                    i++;
+                    list += std::strlen(list) + 1;
                 }
-                ok = found;
-                if (ok != 0) {
-                    gNandEventStatus = gNandEventStatus | (u16)(1 << mgr->mPending.mSubtype);
+                if (ok) {
+                    gNandEventStatus |= (u16)(1 << manager->mPending.mSubtype);
+                } else {
+                    result = 0;
                 }
             } else {
                 result = 5;
@@ -1150,86 +1134,72 @@ void NandDispatchPendingEvent(cf::CfNandManager* manager) {
         }
 
         if (type == 11) {
-            if (ok != 0) {
-                if (mgr->mPending.mSubtype == 3) {
-                    mgr->mPending.mCb = 0;
-                } else {
-                    mgr->mEventQueue.mTail = 0;
-                    mgr->mEventQueue.mHead = 0;
+            if (ok) {
+                if (manager->mPending.mSubtype != 3) {
+                    manager->mPending.mCb = 0;
                 }
-            }
-        }
-        if (type == 17 && ok != 0) {
-            s32 head = mgr->mEventQueue.mHead;
-            s32 size = mgr->mEventQueue.mSize;
-            s32 quotient = (head + 1) / size;
-            mgr->mCheckResult = 0;
-            mgr->mEventQueue.mTail = head - 1;
-            mgr->mEventQueue.mHead = (head + 1) - quotient * size;
-        }
-        if (type == 18) {
-            if (mgr->mPending.mSubtype == 3) {
-                ok = mgr->field_184 != 0;
             } else {
-                mgr->mPending.mCb = 0;
-                mgr->mCheckResult = 0;
+                manager->mEventQueue.clear();
+            }
+        } else if (type == 17) {
+            if (ok) {
+                manager->mEventQueue.pop_front();
+                manager->mCheckResult = 0;
+            }
+        } else if (type == 18) {
+            if (manager->mPending.mSubtype == 3) {
+                ok = manager->field_184 != 0;
+            } else {
+                manager->mPending.mCb = 0;
+                manager->mCheckResult = 0;
             }
         }
-        if (type == 10 && ok != 0) {
-            mgr->mEventQueue.mTail = mgr->mEventQueue.mHead - 3;
-            mgr->mEventQueue.mHead = (mgr->mEventQueue.mHead + 1) % mgr->mEventQueue.mSize;
-            mgr->mEventQueue.mHead = (mgr->mEventQueue.mHead + 1) % mgr->mEventQueue.mSize;
-            mgr->mEventQueue.mHead = (mgr->mEventQueue.mHead + 1) % mgr->mEventQueue.mSize;
+        if (type == 10 && ok) {
+            manager->mEventQueue.pop_front();
+            manager->mEventQueue.pop_front();
+            manager->mEventQueue.pop_front();
         }
 
-        if (mgr->mPending.mCb != 0) {
-            if (ok != 0) {
+        if (manager->mPending.mCb != 0) {
+            if (ok) {
                 if (type == 1 || type == 2) {
-                    if (NandCheckSave(mgr->mPending.mPayload) == 0) {
+                    if (NandCheckSave(manager->mPending.mPayload) == 0) {
                         ok = 0;
                         result = 3;
                     }
                 } else if (type == 8) {
-                    if (NandCheckSave(mgr->mPending.mPayload) == 0) {
+                    if (NandCheckSave(manager->mPending.mPayload) == 0) {
                         result = 3;
                         ok = 0;
-                        mgr->mEventQueue.mTail = 0;
-                        mgr->mEventQueue.mHead = 0;
+                        manager->mEventQueue.clear();
                     } else {
-                        gNandEventStatus = gNandEventStatus |
-                                          (u16)(1 << mgr->mPending.mSubtype);
-                        if (mgr->mPending.mSubtype != 3) {
-                            mgr->mPending.mCb = 0;
+                        gNandEventStatus |= (u16)(1 << manager->mPending.mSubtype);
+                        if (manager->mPending.mSubtype != 3) {
+                            manager->mPending.mCb = 0;
                         }
                     }
-                } else {
-                    NandResolveOp(mgr, type, &ok, &result);
                 }
             } else {
-                NandResolveOp(mgr, type, &ok, &result);
+                NandResolveOp(manager, type, &ok, &result);
+                if (type == 8 && manager->mPending.mSubtype != 3) {
+                    manager->mPending.mCb = 0;
+                }
             }
-            if (type == 8 && mgr->mPending.mSubtype != 3) {
-                mgr->mPending.mCb = 0;
+            if (manager->mPending.mCb != 0) {
+                ((CfNandEventCallback)manager->mPending.mCb)(
+                    manager->mPending.mType, manager->mPending.mSubtype, ok, result, manager->mPending.mPayload);
             }
-        }
-        if (mgr->mPending.mCb != 0) {
-            ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
-                mgr->mPending.mType, mgr->mPending.mSubtype, ok, result);
         }
 
         if (type == 8 || type == 9 || type == 4 || type == 5 ||
             type == 11 || type == 12 || type == 38) {
-            u8* image = gpCfNandManager->mImageBuf;
-            if (image != 0) {
-                operator delete(image);
+            if (gpCfNandManager->mImageBuf != 0) {
+                delete gpCfNandManager->mImageBuf;
                 gpCfNandManager->mImageBuf = 0;
             }
         }
     }
-dispatchDone:
-    mgr->mPending.mType = 0;
-    mgr->mPending.mPayload = 0;
-    mgr->mPending.mFlag = 0;
+    manager->clearPending();
 }
 
 // Result code for the request types NandDispatchPendingEvent has no branch
@@ -1275,174 +1245,138 @@ void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result) {
     }
 }
 
+// NAND file-system blocks (16 KiB) needed for a file of the given size.
+static inline u32 nandBlocks(u32 size) { return ((size + 0x3FFF) & ~0x3FFF) / 0x4000; }
+
 // Pump the manager's ring: each iteration pops one request into mPending,
 // builds the NAND file name and issues the operation selected by the request
 // type. The completion callback and the state reset are shared by all types.
 void NandFlushEvts(cf::CfNandManager* manager) {
-    cf::CfNandManager* mgr = manager;
-    ml::FixStr<32> fileName;
-    u8 ok = 0;
-    s32 result = 0;
-    bool armed = true;
-    while ((u32)mgr->mEventQueue.mTail >> 5 == 0) {
-        s32 head = mgr->mEventQueue.mHead;
-        s32 size = mgr->mEventQueue.mSize;
-        s32 quotient = (head + 1) / size;
-        s32 tail = mgr->mEventQueue.mTail;
-        mgr->mEventQueue.mTail = tail - 1;
-        CfNandEvent* slot = &mgr->mEventQueue.mRingBase[head];
-        mgr->mEventQueue.mHead = (head + 1) - quotient * size;
-        CfNandEvent ev;
-        ev.mWord = slot->mWord;
-        ev.mTag = slot->mTag;
-        ev.mPayload = slot->mPayload;
-        ev.mType = slot->mType;
-        ev.mSubtype = slot->mSubtype;
-        ev.mFlag = slot->mFlag;
-        mgr->mPending.mFlag = ev.mFlag;
-        mgr->mPending.mType = ev.mType;
-        mgr->mPending.mCb = ev.mWord;
-        mgr->mPending.mTag = ev.mTag;
-        mgr->mPending.mPayload = ev.mPayload;
-        mgr->mPending.mSubtype = ev.mSubtype;
-        if (ev.mSubtype == 0) {
-            fileName = &kNandSaveNameFormat[7];
+    bool canCheck = true;
+    while (!manager->mEventQueue.empty()) {
+        CfNandEvent event = manager->mEventQueue.pop_front();
+        manager->mPending = event;
+        ml::FixStr<32> fileName;
+        if (event.mSubtype != 0) {
+            fileName.format(kNandSaveNameFormat, sNandSaveFileStem, event.mSubtype);
         } else {
-            fileName.format(kNandSaveNameFormat, sNandSaveFileStem, ev.mSubtype);
+            fileName = &kNandSaveNameFormat[7];
         }
-        u16 type = ev.mType;
+        u16 type = event.mType;
         if (type == 1 || type == 8 || type == 2) {
-            if (gpCfNandManager->mImageBuf == 0) {
-                mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
-            }
-            u8* buf = gpCfNandManager->mImageBuf;
-            mgr->mPending.mPayload = buf;
-            nand.load(fileName.c_str(), buf, ev.mTag);
-        } else if (type == 9 || type == 10) {
-            if (gpCfNandManager->mImageBuf == 0) {
-                mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
-            }
-            u8* buf = gpCfNandManager->mImageBuf;
-            mgr->mPending.mPayload = buf;
-            nand.loadBanner(buf, ev.mTag);
-        } else if (type == 17) {
+            manager->mPending.mPayload = gpCfNandManager->allocImageBuf();
+            nand.load(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag);
+            return;
+        }
+        if (type == 9 || type == 10) {
+            manager->mPending.mPayload = gpCfNandManager->allocImageBuf();
+            nand.loadBanner(manager->mPending.mPayload, manager->mPending.mTag);
+            return;
+        }
+        if (type == 17) {
             gNandDirEntryCount = 0;
-            mgr->mPending.mPayload = sNandDirEntryBuffer;
+            manager->mPending.mPayload = sNandDirEntryBuffer;
             nand.readdir((char*)sNandDirEntryBuffer, 0x200, (u32*)&gNandDirEntryCount);
-        } else if (type == 3 || type == 18) {
-            nand.load(fileName.c_str(), mgr->mPending.mPayload, ev.mTag);
-        } else if (type == 32) {
-            if (ev.mTag != 0) {
-                ev.mTag = 0xFFFFFFFF;
-                mgr->mEventQueue.mHead = mgr->mEventQueue.mHead - 1;
-                if (mgr->mEventQueue.mHead < 0) {
-                    mgr->mEventQueue.mHead %= mgr->mEventQueue.mSize;
-                }
-                CfNandEvent* dst = &mgr->mEventQueue.mRingBase[mgr->mEventQueue.mHead];
-                dst->mWord = ev.mWord;
-                dst->mTag = ev.mTag;
-                dst->mPayload = ev.mPayload;
-                dst->mType = ev.mType;
-                dst->mSubtype = ev.mSubtype;
-                dst->mFlag = ev.mFlag;
-                mgr->mEventQueue.mTail = mgr->mEventQueue.mTail + 1;
-                mgr->mPending.mType = 0;
-                mgr->mPending.mPayload = 0;
-                mgr->mPending.mFlag = 0;
-                continue;
+            return;
+        }
+        if (type == 3) {
+            nand.load(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag);
+            return;
+        }
+        if (type == 18) {
+            nand.load(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag);
+            return;
+        }
+        if (type == 32) {
+            // Delay: put the request back until its count runs out.
+            if (manager->mPending.mTag > 0) {
+                manager->mPending.mTag--;
+                gpCfNandManager->mEventQueue.push_front(manager->mPending);
             }
-        } else if (type == 33) {
-            u32 blocks = (ev.mTag + 0x3FFF) & ~0x3FFF;
-            (void)blocks;
-            if (armed) {
-                mgr->mCheckResult = 0;
-                nand.check(0, 1, &mgr->mCheckResult);
+            manager->clearPending();
+            return;
+        }
+        if (type == 33) {
+            manager->mCheckResult = 0;
+            u32 blocks = nandBlocks(manager->mPending.mTag);
+            if (canCheck) {
+                nand.check(blocks, 1, &manager->mCheckResult);
             }
         } else if (type == 16) {
-            u32 aligned = (ev.mTag + 0x3FFF) & ~0x3FFF;
-            u32 needed = ((aligned >> 12) & 0x3FFF) - ((aligned >> 14) & 0xFFFF) +
-                         ((0x3FFFF0C8 & ~0x3FFF) >> 14 & 0xFFFF);
-            mgr->mCheckResult = 0;
-            nand.check(needed, nand.mShare != 0 ? 5 : 4, &mgr->mCheckResult);
+            u32 blocks = nandBlocks(manager->mPending.mTag);
+            blocks = blocks * 4 - blocks + nandBlocks(0xF0C8);
+            u32 files = nand.mShare ? 5 : 4;
+            manager->mCheckResult = 0;
+            nand.check(blocks, files, &manager->mCheckResult);
+            return;
         } else if (type == 34) {
-            if (gpCfNandManager->mImageBuf == 0) {
-                mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
-            }
-            u8* buf = gpCfNandManager->mImageBuf;
+            u8* buf = gpCfNandManager->allocImageBuf();
             if (gCfNandCaptureState == NAND_CAPTURE_COPIED) {
                 NandDownsample(manager);
             }
-            NandImageMake(buf, ev.mFlag != 0);
+            NandImageMake(buf, event.mFlag != 0);
+            return;
         } else if (type == 35) {
-            if (gpCfNandManager->mImageBuf == 0) {
-                mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
+            CfNandSaveImage* image = (CfNandSaveImage*)gpCfNandManager->allocImageBuf();
+            if (image == 0) {
+                return;
             }
-            u8* buf = gpCfNandManager->mImageBuf;
-            if (buf == 0) {
-                continue;
-            }
-            std::memset(buf, 0, 0x48F0);
-            CfNandSaveImage* image = (CfNandSaveImage*)buf;
-            image->magic = 0x55535244;
-            image->totalSize = 0x48F2;
+            memset(image, 0, 0x248F0);
+            image->magic = 'DMMY';
+            image->totalSize = 0x248F0;
             image->headerSize = 16;
             image->version = 0x70002;
-            image->slotTag.tag = 0x55535244;
-            u32 crc = OSCalcCRC16(buf + 0x20, 0x9C80) & 0xFFFF;
-            for (u32 i = 0; i < 25; i++) {
-                buf[0x83 + i] = 0xFF;
+            u32 crc = OSCalcCRC16((const u8*)&image->slot, 0x9C80);
+            NandSetTag(&image->slotTag, 'DMMY', 0xA010, crc);
+            return;
+        } else if (type == 37) {
+            CfNandSaveImage* image = (CfNandSaveImage*)gpCfNandManager->allocImageBuf();
+            if (image == 0) {
+                return;
             }
-            image->slotTag.headerSize = 16;
-            image->slotTag.length = 0xA000;
-            image->slotTag.crc = crc;
-            image->slotTag.tag = 0x55535244;
-        } else if (type == 14 || type == 5 || type == 11 || type == 12 ||
-                   type == 38 || type == 13) {
-            if (gpCfNandManager != 0) {
-                u32 status = gpCfNandManager->mCheckResult;
-                if ((status & 0x80000000) != 0) {
-                    if (type == 13) {
-                        nand.saveBanner(&CNandData::instance().mNandBanner);
-                    } else {
-                        u8* buf = gpCfNandManager->mImageBuf;
-                        mgr->mPending.mPayload = buf;
-                        if (type == 11) {
-                            nand.save(fileName.c_str(), buf, ev.mTag, 0, 0x34);
-                        } else if (type == 12 && (gmPauseFlags & 0x200000) == 0) {
-                            nand.save(fileName.c_str(), buf, ev.mTag, 0, 0x34);
-                        } else {
-                            nand.save(fileName.c_str(), buf, ev.mTag,
-                                      &CNandData::instance().mNandBanner, 0x34);
-                        }
-                    }
+            memset(image, 0, 0x248F0);
+            image->magic = 'USRD';
+            image->totalSize = 0x248F0;
+            image->headerSize = 16;
+            image->version = 0x70002;
+            u32 crc = OSCalcCRC16((const u8*)&image->slot, 0x9C80);
+            for (int i = 0; i < 125; i++) {
+                ((u8*)image)[0x83 + i] = 0xFF;
+            }
+            NandSetTag(&image->slotTag, 'USRD', 0xA010, crc);
+            return;
+        } else if (type == 4 || type == 5 || type == 11 || type == 12 || type == 38 || type == 13) {
+            if (cf::CfNandManager::isCheckOk()) {
+                if (type == 13) {
+                    nand.saveBanner(&CNandData::instance().mNandBanner);
+                    return;
                 }
+                manager->mPending.mPayload = gpCfNandManager->getImageBuf();
+                if (type == 11) {
+                    nand.save(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag, 0, 0x34);
+                } else if (type == 12 && gmTestPauseFlags(0x1000000)) {
+                    nand.save(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag, 0, 0x34);
+                } else {
+                    nand.save(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag,
+                              &CNandData::instance().mNandBanner, 0x34);
+                }
+                return;
             }
-        }
-
-        if (type == 7 || type == 6) {
+            u8 ok = 0;
+            s32 result = manager->mCheckResult;
+            NandResolveOp(manager, type, &ok, &result);
+            if (manager->mPending.mCb != 0) {
+                ((CfNandEventCallback)manager->mPending.mCb)(
+                    manager->mPending.mType, manager->mPending.mSubtype, ok, result, manager->mPending.mPayload);
+            }
+            manager->clearPending();
+            manager->mEventQueue.clear();
+            manager->mCheckResult = 0;
+            return;
+        } else if (type == 7 || type == 6) {
             nand.remove(fileName.c_str());
+            return;
         }
-        if (type != 14) {
-            goto resolve;
-        }
-    resolve:
-        ok = 0;
-        result = 0;
-        NandResolveOp(mgr, type, &ok, &result);
-        if (mgr->mPending.mCb != 0) {
-            ((void (*)(u16, u8, u8, s32))mgr->mPending.mCb)(
-                mgr->mPending.mType, mgr->mPending.mSubtype, ok, result);
-        }
-        mgr->mPending.mType = 0;
-        mgr->mPending.mPayload = 0;
-        mgr->mPending.mFlag = 0;
-        mgr->mEventQueue.mTail = 0;
-        mgr->mEventQueue.mHead = 0;
-        mgr->mCheckResult = 0;
     }
 }
 
@@ -1558,11 +1492,13 @@ int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     gpCfNandManager->field_184 = 0;
     gpCfNandManager->field_186 = 0;
     int result = 0;
-    for (u8 slot = 1; slot <= 3; slot++) {
+    for (int slot = 1; slot <= 3; slot++) {
         result = gpCfNandManager->queueEvent(
             (u32)cb, 0x80, sNandDirEntryBuffer + (slot - 1) * 0x80,
             0x12, slot, 0);
-
+        if (result == 0) {
+            break;
+        }
     }
     return result;
 }

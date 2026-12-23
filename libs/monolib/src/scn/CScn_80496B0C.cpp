@@ -115,7 +115,7 @@ void CScn80496B0C::RefreshBlendTag(CScnItemAnim* tag) {
     }
 }
 
-u32 CScn80496B0C::HasChild1Node() { return this->field_0x8->field_0x84[0] != 0; }
+bool CScn80496B0C::HasChild1Node() const { return this->field_0x8->field_0x84[0] != 0; }
 
 // Returns whether the two chains' nodes play different animations, or 0 when
 // either chain is missing.

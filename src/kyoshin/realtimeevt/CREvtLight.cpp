@@ -57,7 +57,7 @@ cf::CREvtLight::~CREvtLight() {
 // Releases old resource if present, loads new resource if name != null,
 // stores the bind entry at +0x1C.
 // ============================================================================
-void cf::CREvtLight::setResource(const char* resourceName, EvtSeqLightBind* bind) {
+void cf::CREvtLight::setResource(void* resource, EvtSeqLightBind* bind) {
     // Release old resource
     if (field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
@@ -73,9 +73,9 @@ void cf::CREvtLight::setResource(const char* resourceName, EvtSeqLightBind* bind
     }
 
     // Load new resource
-    if (resourceName != nullptr) {
+    if (resource != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        field_20 = mgr->scnLgtCreateEnvController(resourceName, 7);
+        field_20 = mgr->scnLgtCreateEnvController(resource, 7);
 
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
             if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {

@@ -82,15 +82,15 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtBuildHeader(const CScnEnvLgtCtrlLgtSrc* s
         if (src->field_0x00 & (1u << i)) {
             this->field_0x14 |= (u16)(2u << i);
             this->field_0x18[i] = src->field_0x04[i];
-            this->field_0x20[i] = base + src->field_0x0C[i];
+            this->field_0x20[i] = reinterpret_cast<CScnEnvLgtCtrlFadeList*>(base + src->field_0x0C[i]);
             if (src->field_0x00 & 0x8) {
                 this->field_0x14 |= 0x10;
-                this->field_0x28[i].off28 = off;
+                this->field_0x28[i][0] = reinterpret_cast<f32*>(off);
                 off += this->field_0x12w * (this->field_0x18[i] + 1) * 4;
             }
             if (src->field_0x00 & 0x10) {
                 this->field_0x14 |= 0x20;
-                this->field_0x28[i].off2C = off;
+                this->field_0x28[i][1] = reinterpret_cast<f32*>(off);
                 off += this->field_0x12w * (this->field_0x18[i] + 1) * 4;
             }
         }
@@ -142,7 +142,7 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetBack(CScnBlend* out, int row) {
     f32* dst = this->field_0xB8_row;
     if (this->field_0x14 & 0x6) {
         f32* src;
-        f32 f1 = kLgtFadeWeight;
+        f32 f1 = 0.1f;
         src = (f32*)((u8*)this + row * 0x20);
         int i = 0;
         while (i < this->field_0x12w) {
@@ -154,7 +154,7 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetBack(CScnBlend* out, int row) {
             dst[i] = d + f1 * (s - d);
             i++;
         }
-        if (dst[3] <= kLgtFadeZero) {
+        if (dst[3] <= 0.0f) {
             return 0;
         }
     }
@@ -205,7 +205,7 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetFront(CScnBloomBase* out, int ro
     out->mEnabled = (u8)this->field_0x0Ew;
     if (this->field_0x14 & 0x6) {
         f32* src;
-        f32 f1 = kLgtFadeWeight;
+        f32 f1 = 0.1f;
         src = (f32*)((u8*)this + row * 0x20);
         int i = 0;
         while (i < this->field_0x12w) {
@@ -217,7 +217,7 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetFront(CScnBloomBase* out, int ro
             dst[i] = d + f1 * (s - d);
             i++;
         }
-        if (dst[3] <= kLgtFadeZero) {
+        if (dst[3] <= 0.0f) {
             return 0;
         }
     }
@@ -242,103 +242,89 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetFront(CScnBloomBase* out, int ro
 // started a fade, and finally cross-blended with the mirror rows (+0x78)
 // while the active bit 0x8000 is set.
 void CScnEnvLgtCtrlLgtTypeEntry::scnLgtEvalSlotFade(u32 time, int idx, float val) {
-    // Per-layer cursors mirroring the retail walk: counts/lists advance by
-    // 4, destination rows by 0x20 and the color-row slot by 8 per layer.
-    u8* c6;
-    u8* c7;
-    u8* c8;
     int changed = 0;
     if (idx != 0) {
-        u16 flg = this->field_0x14;
-        if (flg & (0x10 << (idx - 1))) {
-            this->field_0x14 = flg | 0x8000;
+        if (field_0x14 & (0x10 << (idx - 1))) {
+            field_0x14 |= 0x8000;
             changed = 1;
         }
-    } else {
-        u16 flg = this->field_0x14;
-        if (flg & 0x8000) {
-            // Fade finished: the global value reached this slot's target.
-            if (kLgtFadeOne == val) {
-                this->field_0x14 = flg & ~0x8000;
-            }
-        }
+    } else if ((field_0x14 & 0x8000) && 1.0f == val) {
+        field_0x14 &= ~0x8000;
     }
-    f32 scale = kLgtFadeOne;
-    f64 bias = kFadeIntToF64Magic;
-    c6 = (u8*)this;
-    c7 = (u8*)this;
-    c8 = (u8*)this + idx * 4;
-    for (int layer = 0; layer < 2; layer++, c6 += 4, c7 += 0x20, c8 += 8) {
-        if (!(this->field_0x14 & (2 << layer))) continue;        CScnEnvLgtCtrlFadeList* list = *(CScnEnvLgtCtrlFadeList**)(c6 + 0x20);
-        // Scan for the last curve entry whose start time has passed.
-        CScnEnvLgtCtrlFadeCurve* cur = NULL;
-        CScnEnvLgtCtrlFadeCurve* prev = NULL;
-        int pos = 0;
-        CScnEnvLgtCtrlFadeCurve* ce = list->mEntries;
-        for (u32 k2 = *(u32*)(c6 + 0x18); k2 != 0; k2--) {
-            if ((s32)(ce->mStart * 60) > (s32)time) break;
-            prev = cur;
-            cur = ce;
-            pos++;
-            ce++;
+
+    for (int layer = 0; layer < 2; layer++) {
+        if (!(field_0x14 & (2 << layer))) {
+            continue;
         }
-        if (cur == NULL) {
-            // No curve running yet: copy the list's default row.
-            f32* dst = (f32*)(c7 + 0x38);
-            for (int j = 0; j < this->field_0x12w; j++) dst[j] = list->mDefaults[j];
-            if (changed) {
-                const f32* rt = *(f32**)(c8 + 0x24);
-                for (int j = 0; j < this->field_0x12w; j++) dst[j] = rt[j];
+        CScnEnvLgtCtrlFadeList* list = field_0x20[layer];
+        // The last curve entry whose start time has passed.
+        CScnEnvLgtCtrlFadeCurve* cur = nullptr;
+        CScnEnvLgtCtrlFadeCurve* prev = nullptr;
+        int pos = 0;
+        CScnEnvLgtCtrlFadeCurve* entry = list->mEntries;
+        for (int i = 0; i < field_0x18[layer]; i++) {
+            if (entry->mStart * 60 > (int)time) {
+                break;
             }
-        } else {
-            int end60 = cur->mEnd * 60;
-            int tot60 = (cur->mStart + cur->mEnd) * 60;
-            if (tot60 <= (s32)time) {
-                // Past the matched entry's end: copy it out verbatim.
-                f32* dst = (f32*)(c7 + 0x38);
-                for (int j = 0; j < this->field_0x12w; j++) dst[j] = cur->mVals[j];
+            prev = cur;
+            cur = entry;
+            pos++;
+            entry++;
+        }
+        if (cur != nullptr) {
+            if ((cur->mStart + cur->mEnd) * 60 > (int)time) {
+                // Inside the entry: blend from the previous row toward it.
+                f32 rest = (f32)((cur->mStart + cur->mEnd) * 60 - (int)time) / (f32)(cur->mEnd * 60);
+                f32 done = 1.0f - rest;
+                for (int i = 0; i < field_0x12w; i++) {
+                    field_0x38[layer][i] = done * cur->mVals[i];
+                }
+                if (prev != nullptr) {
+                    for (int i = 0; i < field_0x12w; i++) {
+                        field_0x38[layer][i] += rest * prev->mVals[i];
+                    }
+                } else {
+                    for (int i = 0; i < field_0x12w; i++) {
+                        field_0x38[layer][i] += rest * list->mDefaults[i];
+                    }
+                }
                 if (changed) {
-                    const f32* rt = *(f32**)(c8 + 0x24);
-                    for (int j = 0; j < this->field_0x12w; j++)
-                        dst[j] = rt[pos * this->field_0x12w + j];
+                    f32* prevRow = field_0x28[layer][idx - 1];
+                    f32* curRow = prevRow + pos * field_0x12w;
+                    if (prev != nullptr) {
+                        prevRow += (pos - 1) * field_0x12w;
+                    }
+                    for (int i = 0; i < field_0x12w; i++) {
+                        field_0x38[layer][i] = rest * prevRow[i] + done * curRow[i];
+                    }
                 }
             } else {
-                // Inside the entry: blend from the previous key toward the
-                // matched one (frac = remaining time fraction).
-                union { u32 w[2]; f64 d; } tn, td;
-                tn.w[0] = 0x43300000u;
-                td.w[0] = 0x43300000u;
-                tn.w[1] = (u32)(tot60 - (s32)time) ^ 0x80000000u;
-                td.w[1] = (u32)end60 ^ 0x80000000u;
-                f32 frac = (f32)((tn.d - bias) / (td.d - bias));
-                f32 om = scale - frac;
-                f32* dst = (f32*)(c7 + 0x38);
-                for (int j = 0; j < this->field_0x12w; j++) dst[j] = om * cur->mVals[j];
-                // Blend source: the previous key, or the list's default row
-                // when this is the first one (both keep floats at +0x08).
-                const CScnEnvLgtCtrlFadeCurve* src2 =
-                    prev ? prev : (const CScnEnvLgtCtrlFadeCurve*)(*
-                        (CScnEnvLgtCtrlFadeList**)(c6 + 0x20));
-                for (int j = 0; j < this->field_0x12w; j++)
-                    dst[j] = frac * src2->mVals[j] + dst[j];
+                for (int i = 0; i < field_0x12w; i++) {
+                    field_0x38[layer][i] = cur->mVals[i];
+                }
                 if (changed) {
-                    // This call started the fade: fold the color-row table
-                    // row (previous row when one exists) into the result.
-                    const f32* rt = *(f32**)(c8 + 0x24);
-                    const f32* rCur = rt + pos * this->field_0x12w;
-                    const f32* rPrv = rt + (prev ? pos - 1 : 0) * this->field_0x12w;
-                    for (int j = 0; j < this->field_0x12w; j++)
-                        dst[j] = frac * rPrv[j] + om * rCur[j];
+                    f32* row = field_0x28[layer][idx - 1] + pos * field_0x12w;
+                    for (int i = 0; i < field_0x12w; i++) {
+                        field_0x38[layer][i] = row[i];
+                    }
+                }
+            }
+        } else {
+            for (int i = 0; i < field_0x12w; i++) {
+                field_0x38[layer][i] = list->mDefaults[i];
+            }
+            if (changed) {
+                f32* row = field_0x28[layer][idx - 1];
+                for (int i = 0; i < field_0x12w; i++) {
+                    field_0x38[layer][i] = row[i];
                 }
             }
         }
-        if (this->field_0x14 & 0x8000) {
-            // Active fade: cross-blend the destination row with the mirror.
-            f32 kf = scale - val;
-            f32* dst = (f32*)(c7 + 0x38);
-            f32* mir = (f32*)(c7 + 0x78);
-            for (int j = 0; j < this->field_0x12w; j++)
-                dst[j] = val * dst[j] + kf * mir[j];
+        if (field_0x14 & 0x8000) {
+            // Active fade: cross-blend the row with the saved one.
+            for (int i = 0; i < field_0x12w; i++) {
+                field_0x38[layer][i] = val * field_0x38[layer][i] + (1.0f - val) * field_0x38[layer + 2][i];
+            }
         }
     }
 }
@@ -499,21 +485,19 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* 
         if (field_0x1C < p[0].time) {
             // denominator first: retail evaluates cur.time - prev.time
             // (f1) before the numerator, leaving the sample in f2
-            f32 k;
             f32 denom = p[0].time - p[-1].time;
             f32 t = (field_0x1C - p[-1].time) / denom;
             f32 t2 = t * t;
             f32 t3 = t * t2;
-            k = kHermiteThree * t2;
-            f32 h00 = kLgtFadeOne + (kHermiteTwo * t3 - k);
-            f32 h10 = t + (t3 - kHermiteTwo * t2);
-            f32 h01 = kHermiteNegTwo * t3 + k;
+            f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+            f32 h10 = t3 - 2.0f * t2 + t;
+            f32 h01 = -2.0f * t3 + 3.0f * t2;
             f32 h11 = t3 - t2;
             return p[-1].a * h00 + p[-1].b * h10 + p[0].a * h01 + p[0].c * h11;
         }
         p += 1;
     }
-    return kLgtFadeZero;
+    return 0.0f;
 }
 
 // scnLgtSampleGradColor (us-804cb9dc): sample self->field_0x1C against the gradient
@@ -539,7 +523,7 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* gr
             return p[-1].color;
         }
     }
-    return kLgtFadeZero;
+    return 0.0f;
 }
 // scnLgtPushControlRows (us-804cba6c): push the four light-control sub-arrays
 // (strides 0x30/0x3C/0x50/0x64, counts/bases in `data`) into the 0x40-byte
@@ -559,7 +543,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
         if (pA->flags & 0x8000) {
             scnLgtSolveRowDirection(blob, (CScnEnvLgtCtrlWorkDst40*)(dst + pA->entry40 * 0x40),
                           pA,
-                          kLgtFadeOne);
+                          1.0f);
         }
     }
     CScnEnvLgtCtrlLgtEntry3C* pB =
@@ -578,7 +562,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
             wf->field_0x14 = vz;
             d->mDir = wf->mDir;
             scnLgtSolveRowDirection(blob, d, pB,
-                          kLgtFadeOne);
+                          1.0f);
         }
     }
     CScnEnvLgtCtrlLgtEntry50* pC =
@@ -592,7 +576,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
             d->field_0x2C = pC->attnRefBright;
             d->field_0x34 = pC->attnFn;
             scnLgtSolveRowDirection(blob, d, pC,
-                          kLgtFadeOne);
+                          1.0f);
         }
     }
     // Loop 4 declares its cursor before the counter: retail allocates the
@@ -618,7 +602,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
             d->field_0x34 = pD->attnFn;
             d->field_0x38 = pD->spotFn;
             scnLgtSolveRowDirection(blob, d, pD,
-                          kLgtNegOne);
+                          -1.0f);
         }
         j++;
         pD++;
@@ -639,8 +623,6 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
 // weight (clamped to 1.0 when item bit 0x8 is set).
 // Direct .sdata2 references (MWCC reloads these around the Sin/Cos calls
 // like retail instead of caching them in nonvolatile FPRs).
-#define kZero kLgtFadeZero
-#define kOne kLgtFadeOne
 void scnLgtSolveRowDirection(
     CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
     const CScnEnvLgtCtrlLgtEntry* item, float f) {
@@ -669,90 +651,90 @@ void scnLgtSolveRowDirection(
 
     // X-axis rotation from dst+0x0C.
     f32 ang = u32tof32b(dst->field_0x0C);
-    if (ang != kZero) {
-        f32 s = nw4r::math::SinFIdx(kRadToSinFIdx[0] * ang);
-        f32 c = nw4r::math::CosFIdx(kRadToSinFIdx[0] * ang);
-        mtx._00 = kOne;
-        mtx._01 = kZero;
-        mtx._02 = kZero;
-        mtx._03 = kZero;
-        mtx._10 = kZero;
+    if (ang != 0.0f) {
+        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
+        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
+        mtx._00 = 1.0f;
+        mtx._01 = 0.0f;
+        mtx._02 = 0.0f;
+        mtx._03 = 0.0f;
+        mtx._10 = 0.0f;
         mtx._11 = c;
         mtx._12 = -s;
-        mtx._13 = kZero;
-        mtx._20 = kZero;
+        mtx._13 = 0.0f;
+        mtx._20 = 0.0f;
         mtx._21 = s;
         mtx._22 = c;
-        mtx._23 = kZero;
+        mtx._23 = 0.0f;
         applied = 1;
     }
     // Y-axis rotation from dst+0x10; concatenates onto any earlier rotation.
     ang = u32tof32b(dst->field_0x10);
-    if (ang != kZero) {
-        f32 s = nw4r::math::SinFIdx(kRadToSinFIdx[0] * ang);
-        f32 c = nw4r::math::CosFIdx(kRadToSinFIdx[0] * ang);
+    if (ang != 0.0f) {
+        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
+        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
         if (applied != 0) {
             rot._00 = c;
-            rot._01 = kZero;
+            rot._01 = 0.0f;
             rot._02 = s;
-            rot._03 = kZero;
-            rot._10 = kZero;
-            rot._11 = kOne;
-            rot._12 = kZero;
-            rot._13 = kZero;
+            rot._03 = 0.0f;
+            rot._10 = 0.0f;
+            rot._11 = 1.0f;
+            rot._12 = 0.0f;
+            rot._13 = 0.0f;
             rot._20 = -s;
-            rot._21 = kZero;
+            rot._21 = 0.0f;
             rot._22 = c;
-            rot._23 = kZero;
+            rot._23 = 0.0f;
             PSMTXConcat(rot, mtx, mtx);
         } else {
             mtx._00 = c;
-            mtx._01 = kZero;
+            mtx._01 = 0.0f;
             mtx._02 = s;
-            mtx._03 = kZero;
-            mtx._10 = kZero;
-            mtx._11 = kOne;
-            mtx._12 = kZero;
-            mtx._13 = kZero;
+            mtx._03 = 0.0f;
+            mtx._10 = 0.0f;
+            mtx._11 = 1.0f;
+            mtx._12 = 0.0f;
+            mtx._13 = 0.0f;
             mtx._20 = -s;
-            mtx._21 = kZero;
+            mtx._21 = 0.0f;
             mtx._22 = c;
-            mtx._23 = kZero;
+            mtx._23 = 0.0f;
             applied = 1;
         }
     }
     // Z-axis rotation from dst+0x14.
     ang = u32tof32b(dst->field_0x14);
-    if (ang != kZero) {
-        f32 s = nw4r::math::SinFIdx(kRadToSinFIdx[0] * ang);
-        f32 c = nw4r::math::CosFIdx(kRadToSinFIdx[0] * ang);
+    if (ang != 0.0f) {
+        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
+        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
         if (applied != 0) {
             rot._00 = c;
             rot._01 = -s;
-            rot._02 = kZero;
-            rot._03 = kZero;
+            rot._02 = 0.0f;
+            rot._03 = 0.0f;
             rot._10 = s;
             rot._11 = c;
-            rot._12 = kZero;
-            rot._13 = kZero;
-            rot._20 = kZero;
-            rot._21 = kZero;
-            rot._22 = kOne;
-            rot._23 = kZero;
+            rot._12 = 0.0f;
+            rot._13 = 0.0f;
+            rot._20 = 0.0f;
+            rot._21 = 0.0f;
+            rot._22 = 1.0f;
+            rot._23 = 0.0f;
             PSMTXConcat(rot, mtx, mtx);
         } else {
             mtx._00 = c;
             mtx._01 = -s;
-            mtx._02 = kZero;
-            mtx._03 = kZero;
+            mtx._02 = 0.0f;
+            mtx._03 = 0.0f;
             mtx._10 = s;
             mtx._11 = c;
-            mtx._12 = kZero;
-            mtx._13 = kZero;
-            mtx._20 = kZero;
-            mtx._21 = kZero;
-            mtx._22 = kOne;
-            mtx._23 = kZero;
+            mtx._12 = 0.0f;
+            mtx._13 = 0.0f;
+            mtx._20 = 0.0f;
+            mtx._21 = 0.0f;
+            mtx._22 = 1.0f;
+            mtx._23 = 0.0f;
             applied = 1;
         }
     }
@@ -763,12 +745,12 @@ void scnLgtSolveRowDirection(
     // Rotate the unit Z axis (the float argument) by the composed matrix and
     // normalize the result (falling back to the shared zero vector).
     nw4r::math::VEC3 vec;
-    vec.x = kZero;
-    vec.y = kZero;
+    vec.x = 0.0f;
+    vec.y = 0.0f;
     vec.z = f;
     nw4r::math::VEC3TransformNormal(&vec, &mtx, &vec);
     f32 lenSq = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
-    if (lenSq == kZero) {
+    if (lenSq == 0.0f) {
         vec = *(nw4r::math::VEC3*)&ml::CVec3::zero;
     } else {
         PSVECNormalize((Vec*)&vec, (Vec*)&vec);
@@ -793,7 +775,7 @@ void scnLgtSolveRowDirection(
     // Rescale the stored position vec3 by the accumulated weight; when all
     // three components are zero the destination is marked done instead.
     f32 w = dst->field_0x24;
-    if (w == kZero) {
+    if (w == 0.0f) {
         dst->field_0x3C |= 1;
         return;
     }
@@ -807,16 +789,14 @@ void scnLgtSolveRowDirection(
     v.x = u32tof32b(dst->field_0x18) * w;
     if (item->flags & 0x8) {
         // Clamp each component to the shared 1.0 ceiling.
-        if (v.x > kOne) v.x = kOne;
-        if (v.y > kOne) v.y = kOne;
-        if (v.z > kOne) v.z = kOne;
+        if (v.x > 1.0f) v.x = 1.0f;
+        if (v.y > 1.0f) v.y = 1.0f;
+        if (v.z > 1.0f) v.z = 1.0f;
     }
     dst->field_0x18 = f32bits_ref(v.x);
     dst->field_0x1C = f32bits_ref(v.y);
     dst->field_0x20 = f32bits_ref(v.z);
 }
-#undef kZero
-#undef kOne
 
 // scnLgtDispatchEntryEvents (us-804cc1b0): dispatch a light entry's event handlers.
 // Guarded by the +0x14 bit 0x8 flag (bit 0x8000 cleared afterwards): the
@@ -827,24 +807,21 @@ void scnLgtSolveRowDirection(
 // +0x0C / +0x08 u16s) with the blob as `this`. Finally the +0xB8..+0xC4
 // float quartet decides whether to set the +0x14 bit 0.
 void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTypeEntry* e) {
-    if (e->field_0x14 & 0x8) {
+    if (e->checkFlag(8)) {
         // Fresh read-modify-write: retail reloads +0x14 and clears bit 0
         // (rlwinm 16,30), keeping it independent from the gate test above.
-        e->field_0x14 = e->field_0x14 & ~1;
+        e->field_0x14 &= ~1;
         CScnEnvLgtCtrlWorkTable* tbl = (CScnEnvLgtCtrlWorkTable*)(
             (u8*)blob->field_0x08 + e->field_0x16 * 0xC);
-        u32 off = tbl->offset;
-        u16 count = tbl->count;
         CScnEnvLgtCtrlLgtTypeItem* item =
-            (CScnEnvLgtCtrlLgtTypeItem*)(blob->field_0x00 + off);
-        for (u16 i = 0; i < count; i++) {
+            (CScnEnvLgtCtrlLgtTypeItem*)(blob->field_0x00 + tbl->offset);
+        int count = tbl->count;
+        for (int i = 0; i < count; i++, item++) {
             (blob->*sLgtWorkBlobGradFuncs[item->field_0x0C])(item);
             (blob->*sLgtWorkBlobStores[item->field_0x08])(e);
-            item++;
         }
-        f32 v = kLgtFadeZero;
-        if ((e->field_0xB8 <= v && e->field_0xBC <= v && e->field_0xC0 <= v) ||
-            e->field_0xC4 <= v) {
+        if ((e->field_0xB8 <= 0.0f && e->field_0xBC <= 0.0f && e->field_0xC0 <= 0.0f) ||
+            e->field_0xC4 <= 0.0f) {
             e->field_0x14 |= 1;
         }
     }
@@ -912,16 +889,3 @@ const u32 sLgtTargetMaskTable[4] = { 4, 8, 16, 32 };
 // RTTI locators + gErrMesInitFlag.
 
 extern "C" u32 lbl_sd_12[2] = { 0x01000000, 0x00000000 };
-
-
-
-// [.sdata2] 0x8066B058-0x8066B088
-const float kLgtFadeWeight = 0.10000000149011612f;
-const float kLgtFadeZero = 0.0f;
-const float kLgtFadeOne = 1.0f;
-const f64 kFadeIntToF64Magic = 4503601774854144.0;
-const float kHermiteTwo = 2.0f;   // t^2 coef in h10
-const float kHermiteThree = 3.0f;   // t^3 coef in h00
-const float kHermiteNegTwo = -2.0f;   // t^3 coef in h01
-const float kLgtNegOne = -1.0f;
-const f32 kRadToSinFIdx[2] = {40.7436637878418f, 0.0f};

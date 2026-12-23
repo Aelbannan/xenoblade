@@ -1,7 +1,8 @@
 // ADX TSW Wii-side DVD filesystem setup (srcwii).
 #include <types.h>
 
-extern const char* const adxwiisdk_build;
+const char adxwiisdk_verstr[] = "\nADXWIISDK Ver.30Jul2008Patch04 Build:Oct 28 2009 21:11:25\n";
+const char* const volatile adxwiisdk_build = adxwiisdk_verstr; // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)
 
 typedef void (*CvFsErrFn)(void* arg, const char* msg, int level);
 
@@ -25,8 +26,7 @@ void adxwii_err_dvd(CvFsErrArg* arg, const char* msg) {
 }
 
 void ADXWII_SetupDvdFs(int media) {
-    // Dead read kept for retail parity (see note above).
-    (void)*(const char* volatile*)&adxwiisdk_build;
+    adxwiisdk_build;
 
     cvFsEntryErrFunc((CvFsErrFn)adxwii_err_dvd, 0);
     cvFsAddDev((void*)"MFS", mfCiGetInterface, 0);

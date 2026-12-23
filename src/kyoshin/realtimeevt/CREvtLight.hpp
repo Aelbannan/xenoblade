@@ -19,7 +19,7 @@ public:
     virtual ~CREvtLight();
     virtual void vfunc_04();  // empty override of the pure slot
     virtual void vfunc_1C();  // empty override
-    void setResource(const char* resourceName, EvtSeqLightBind* bind);
+    void setResource(void* resource, EvtSeqLightBind* bind);
 
     /* 0x14 */ u32 field_14;  // initialized to 0
     /* 0x18 */ CREvtRecord* field_18;  // the light's sequence record (constructor arg)

@@ -39,12 +39,6 @@ char sMapItemPerScratchKey[8] = "itm?Per";
 
 
 
-union BdatCell {
-    u32 raw;
-    u8 b;
-    s16 s;
-    u16 u;
-};
 
 extern "C" {
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
@@ -84,14 +78,44 @@ CfMapItemManager::~CfMapItemManager() {}
 // manager singleton), then reset the manager's bookkeeping and item array.
 void CfMapItemManager::clearMapItems() {
     for (u32 i = 1; i < mCount; i++) {
-        if (mItems[i].handle != 0) {
-            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), mItems[i].handle);
-            mItems[i].handle = 0;
+        if (getItem(i).handle != 0) {
+            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), getItem(i).handle);
+            getItem(i).handle = 0;
         }
     }
     mCount = 0;
     field_3806 = 0;
     memset(mItems, 0, sizeof(mItems));
+}
+
+inline void CfMapItemManager::removeItem(CfMapItem* item) {
+    if (item->handle != 0) {
+        hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), item->handle);
+        item->handle = 0;
+        if (field_3806 != 0) field_3806--;
+    }
+}
+
+inline void CfMapItemManager::expireItem(CfMapItem* item) {
+    if (item->handle != 0) {
+        hikariInitRecordTimers(item->handle);
+        item->handle = 0;
+        if (field_3806 != 0) field_3806--;
+    }
+}
+
+// Count an empty slot down and place an item again when its time is up; a
+// failed placement tries again after a minute.
+inline void CfMapItemManager::tickRespawn(CfMapItem* item) {
+    f32 delta = CfRes_getScene()->getFrameDelta();
+    if (item->field_10_f > 0.0f) {
+        item->field_10_f -= delta;
+    } else {
+        item->field_10_f = 0.0f;
+        if (CfMapItemManager::placeItem(item->mRow, item) == 0) {
+            item->field_10_f = 3600.0f;
+        }
+    }
 }
 
 // Column-name scratch keys and sdata2 constants used by placeMapItemPick.
@@ -101,49 +125,44 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 
     BdatHeader* table = this->getItemTable();
     // Build the "itm<pick>Per" weight-column key for this lottery slot.
-    char* key = sMapItemIdScratchKey;
-    key[3] = '1' + pick;
+    sMapItemIdScratchKey[3] = '1' + pick;
 
     // Spawn-offset columns (x/y/z) arrive as signed shorts converted to float.
     ml::CVec3 offs;
-    BdatCell cellX;
-    cellX.raw = getBdatStringColumnValue(table, "posX", row);
+    BdatValue cellX;
+    cellX.w = getBdatStringColumnValue(table, "posX", row);
     offs.x = cellX.s;
 
-    BdatCell cellY;
-    cellY.raw = getBdatStringColumnValue(table, "posY", row);
+    BdatValue cellY;
+    cellY.w = getBdatStringColumnValue(table, "posY", row);
     offs.y = cellY.s;
 
-    BdatCell cellZ;
-    cellZ.raw = getBdatStringColumnValue(table, "posZ", row);
+    BdatValue cellZ;
+    cellZ.w = getBdatStringColumnValue(table, "posZ", row);
     offs.z = cellZ.s;
 
-    BdatCell cellCount;
-    cellCount.raw = getBdatStringColumnValue(table, "Radius", row);
-    u32 count = cellCount.u;
+    BdatValue cellCount;
+    cellCount.w = getBdatStringColumnValue(table, "Radius", row);
+    u32 count = cellCount.h;
 
-    BdatCell cellFlag;
-    cellFlag.raw = getBdatStringColumnValue(table, "snap", row);
+    BdatValue cellFlag;
+    cellFlag.w = getBdatStringColumnValue(table, "snap", row);
     u8 flag = cellFlag.b;
 
-    BdatCell cellSel;
-    cellSel.raw = getBdatStringColumnValue(table, key, row);
-    u32 sel = cellSel.u;
+    BdatValue cellSel;
+    cellSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
+    u16 sel = cellSel.h;
 
-    // Clear the previous lottery-slot field, insert the new pick, and drop the
-    // "position resolved" bit.
-    u32 flags = buf->field_18;
-    flags = (flags & ~0x7000u) | ((pick << 17) & 0x7000u);
-    flags &= ~0x40000u;
-    buf->field_18 = flags;
+    buf->mPick = pick;
+    buf->mFloating = 0;
 
     if (sel == 0) {
         // No weight for this pick: fall back to the plain itm1Per column.
         sMapItemIdScratchKey[3] = '1';
-        cellSel.raw = getBdatStringColumnValue(table, key, row);
-        sel = cellSel.u;
+        cellSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
+        sel = cellSel.h;
         if (sel != 0) {
-            buf->field_18 &= ~0x7000u;
+            buf->mPick = 0;
         }
     }
 
@@ -151,56 +170,48 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
         // Try up to 16 randomized offsets around the spawn point until a
         // ground probe succeeds.
         int placed = 0;
-        ml::CVec3 rnd;      // raw random offset
-        ml::CVec3 scaled;   // random offset scaled by the spread factor
-        ml::CVec3 center;   // column offsets as a vector
-        ml::CVec3 pos;      // candidate position
+        ml::CVec3 probe;    // where the ground probe starts
         ml::CVec3 cur;      // accepted position
-        ml::CVec3 probe;    // probe segment endpoint
         for (int i = 0; i < 16; i++) {
-            VecMath_RandomAngleOffset(&rnd, count * 100);
-            scaled = rnd * 0.01f;
-            center.set(scaled);
-            pos = center + offs;
-            cur = pos;
-            probe = pos;
-            if (flag == 0) {
-                // No facing flag: accept whatever offset was drawn.
-                placed = 1;
-                continue;
-            }
-            float ang;
-            if (this->isEventActive()) {
-                ang = 0.0f;
+            probe = VecMath_RandomAngleOffset(count * 100) * 0.01f + offs;
+            cur = probe;
+            if (flag != 0) {
+                f32 ang;
+                if (isEventActive()) {
+                    ang = 0.0f;
+                } else {
+                    ang = nw4r::math::SinRad(ml::math::degToRad(45.0f));
+                }
+                probe.y -= 1.0f;
+                if (VecMath_GroundProbeDown(&probe, &cur, 0x4a05, 30.0f, ang)) {
+                    placed = 1;
+                    break;
+                }
             } else {
-                f32 angleScale = 45.0f;
-                ang = nw4r::math::SinFIdx(ml::deg2rad * angleScale * 40.743664f);
-            }
-            probe.y -= 1.0f;
-            if (VecMath_GroundProbeDown(&probe, &cur, 0x4a05, 30.0f, ang)) {
+                // Unsnapped rows take any offset drawn.
                 placed = 1;
-                break;
             }
-            // Shrink the random-offset table window between attempts.
-            count = ((count << 4) - count) >> 4;
+            // Try closer to the spawn point next.
+            count = count * 15 / 16;
         }
 
         // Snap to the ground height when the object supports it.
         if (this->isEventActive() && placed == 0) {
             placed = 1;
             cur = offs;
-            buf->field_18 |= 0x2000;
+            buf->mFloating = 1;
         }
 
         if (placed != 0) {
-            // Commit the resolved position: y is lifted by the ground offset,
-            // x/z are transferred as raw bit patterns.
+            // Lift the item off the ground.
             cur.y += 0.5f;
             buf->pos = cur;
-            buf->field_14 = (u16)sel;
+            buf->field_14 = sel;
             buf->handle = 0;
-            buf->field_18 =
-                (buf->field_18 | ((row >> 12) & 0xFFFu)) & ~0x38000u;
+            buf->mRow = row;
+            buf->mRespawn = 0;
+            buf->mInRange = 0;
+            buf->mReady = 0;
             buf->field_10_f = 0.0f;
             buf->field_16 = 0;
         } else {
@@ -209,7 +220,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
         }
     }
 
-    return (u16)sel;
+    return sel != 0;
 }
 
 // cf::CfMapItemManager +0x0C slot: no event active.
@@ -231,12 +242,7 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     BdatHeader* table;
     int i;
     int total;
-    // Column values are consumed as their low byte; keeping the raw return
-    // in a union reproduces retail's stw-then-lbz memory temp.
-    union {
-        u32 raw;
-        u8 b;
-    } col;
+    BdatValue col;
 
     total = 0;
     rnd = ml::math::mtRand(100);
@@ -244,7 +250,7 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     table = getItemTable();
     for (i = 0; i < 8; i++) {
         sMapItemPerScratchKey[3] = '1' + i;
-        col.raw = getBdatStringColumnValue(table, sMapItemPerScratchKey, row);
+        col.w = getBdatStringColumnValue(table, sMapItemPerScratchKey, row);
         int next = col.b + total;
         if (rnd >= total && rnd < next) {
             pick = i;
@@ -279,43 +285,34 @@ void CfMapItemManager::collectItems() {
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
     end = row + (s32)Bdat_GetMaxRow_B1EC(table);
     f32 scale = 0.0f;
-    if (gFixedMapItemFlag != 0) {
-        scale = 60.0f * (30.0f * (f32)gFixedMapItemFlag);
+    if (gFixedMapItemFlag) {
+        u8 minutes = 1;
+        scale = 60.0f * (30.0f * minutes);
     }
     this->mCount = 1;
-    const ml::CVec3* zeroPos = &ml::CVec3::zero;
 
     while (row < end) {
         // Column value consumed as its low byte.
-        u8 count = (u8)getBdatStringColumnValue(table, "popNum", row);
-        u16 i = 0;
+        u32 count = BdatValue::toU8(getBdatStringColumnValue(table, "popNum", row));
         CfMapItem buf;
-        while (i < count) {
-            if (gFixedMapItemFlag != 0) {
-                // Fixed-position path: synthesize flags from the row number
-                // (top 12 bits) plus the active bit, zero the position.
-                u32 fl = buf.field_18 & 0xFFFF;
-                fl &= ~0x40000u;
-                fl |= (row << 20) & 0xFFF00000u;
-                fl |= 0x10000u;
-                buf.pos = *zeroPos;
+        for (u16 i = 0; i < count; i++) {
+            if (gFixedMapItemFlag) {
+                // Every row gets one waiting slot; updateMapItems places it.
+                buf.pos = ml::CVec3::zero;
                 buf.field_16 = 0;
                 buf.field_14 = 0;
                 buf.handle = 0;
-                buf.field_18 = fl;
+                buf.mRow = 0;
+                buf.mPick = 0;
+                buf.mRespawn = 0;
+                buf.mFloating = 0;
+                buf.mRow = row;
+                buf.mRespawn = 1;
                 buf.field_10_f = scale;
-
-                u16 n2 = this->mCount;
-                CfMapItem* item = &this->mItems[n2];
-                this->mCount = n2 + 1;
-                *item = buf;
+                mItems[mCount++] = buf;
             } else if (placeItem(row, &buf)) {
-                u16 n2 = this->mCount;
-                CfMapItem* item = &this->mItems[n2];
-                this->mCount = n2 + 1;
-                *item = buf;
+                mItems[mCount++] = buf;
             }
-            i++;
         }
         row++;
     }
@@ -326,21 +323,20 @@ void CfMapItemManager::collectItems() {
 void CfValueItemManager::collectItems() {
     Bdat_GetTable_AA34();
     BdatHeader* table = getItemTable();
+    s32 end;
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
-    u32 cnt = Bdat_GetMaxRow_B1EC(table);
+    end = row + (s32)Bdat_GetMaxRow_B1EC(table);
     this->mCount = 1;
-    s32 end = row + (s32)cnt;
 
     while (row < end) {
-        u8 type = (u8)getBdatStringColumnValue(table, "mapID", row);
-        if (type == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
-            u8 count = (u8)getBdatStringColumnValue(table, "popNum", row);
+        int mapId = BdatValue::toU8(getBdatStringColumnValue(table, "mapID", row));
+        if (mapId == (int)gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
+            u32 count = BdatValue::toU8(getBdatStringColumnValue(table, "popNum", row));
             CfMapItem buf;
             for (u16 i = 0; i < count; i++) {
                 if (placeItem(row, &buf)) {
-                    CfMapItem* item = &this->mItems[this->mCount];
-                    *item = buf;
-                    this->mCount++;
+                    mItems[mCount] = buf;
+                    mCount++;
                 }
             }
         }
@@ -361,288 +357,179 @@ void CfMapItemManager::setItemEnable(u32 enable) {
 // the closest eligible item (or an exact proximity hit) as the return index.
 // Retail resolves callers to the unmangled symbol.
 //
-// Every BDAT column value is kept in a union local so MWCC spills it to a
-// stack cell and re-reads its low half/byte, as in retail.  The despawn
-// sequences are written out at each site (retail repeats them inline); each
-// hoists the scene-object handle into a local that stays live across the
-// singleton-getter call, matching retail's callee-saved handle register.
 int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     Bdat_GetTable_AA34();
-    BdatHeader* table = this->getItemTable();
-    u32 clock = getReloadParam0();
-    u16 curArea = cf::CfGameManager::getCurrentSlotIndex();
-    u16 curMap = cf::CfGameManager::getQueuedFileEventCount();
+    BdatHeader* table = getItemTable();
+    u16 weather = getReloadParam0();
+    u16 time = cf::CfGameManager::getCurrentSlotIndex();
+    u16 story = cf::CfGameManager::getQueuedFileEventCount();
+    f32 farthest = 100.0f;
+    int found = 0;
+    int farthestIndex = 0;
 
-    // Declaration order fixes the stack-cell layout (later locals get lower
-    // slots): then the seven column cells downward from sp+0x20.
-    BdatCell cArea;   // col +0x28 -> sp+0x20 (byte)
-    BdatCell cArea2;  // col +0x30 -> sp+0x1c (byte)
-    BdatCell cCond;   // col +0x38 -> sp+0x18 (half)
-    BdatCell cReq;    // col +0x40 -> sp+0x14 (byte)
-    BdatCell cStory;  // col +0x4c -> sp+0x10 (half)
-    BdatCell cSeLo;   // col +0x56 -> sp+0x0c (half)
-    BdatCell cSeHi;   // col +0x60 -> sp+0x08 (half)
-
-    // Declaration order follows the retail literal pool.
-    f32 kB8 = 3600.0f;
-    f32 bestDist = 100.0f;
-    f32 kC0 = 40000.0f;
-    f32 kC4 = 50.0f;
-    f32 kC8 = 22500.0f;
-    f32 kCC = 1.5f;
-    f32 kD0 = 2.25f;
-    f32 k80 = 0.0f;
-    f32 dyLimit = bestDist;
-    s32 resultIdx = 0;
-    s32 nearestIdx = 0;
-
-    u32 i;
-    for (i = 1; i < this->mCount; i++) {
-        CfMapItem* rec = &this->mItems[i];
-        u32* flagsW = &rec->field_18;
-        *flagsW &= ~0xC000u;
-        if (rec->field_14 == 0) {
-            // Timer-only slot: decay timer back toward the default scale.
-            if ((*flagsW & 0x10000) == 0) continue;
-            CfRes_getScene();
-            f32 dec = gmScene->getFrameDelta();
-            f32 t = rec->field_10_f;
-            if (t > k80) {
-                rec->field_10_f = t - dec;
-            } else {
-                rec->field_10_f = k80;
-                if (this->placeItem(*flagsW >> 20, rec) == 0) {
-                    rec->field_10_f = kB8;
-                }
+    for (u32 i = 1; i < mCount; i++) {
+        CfMapItem* item = &getItem(i);
+        item->mInRange = 0;
+        item->mReady = 0;
+        if (item->field_14 == 0) {
+            if (item->mRespawn) {
+                tickRespawn(item);
             }
             continue;
         }
 
-        u32 row = *flagsW >> 20;
+        u32 row = item->mRow;
         if (row == 0) continue;
-        *flagsW &= ~0x1C00u;
+        item->mStoryHidden = 0;
+        item->mQuestHidden = 0;
+        item->mTimeHidden = 0;
 
-        // Player-relative offset; xz magnitude gates the far despawn.
-        ml::CVec3 diff;
-        diff.x = rec->pos.x - pos->x;
-        diff.y = rec->pos.y - pos->y;
-        diff.z = rec->pos.z - pos->z;
-        f32 dyAbs = (f32)__fabs((f64)diff.y);
+        ml::CVec3 diff = item->pos - *pos;
+        f32 height = ml::math::abs(diff.y);
         f32 distSq = diff.x * diff.x + diff.z * diff.z;
-        if (distSq > kC0 || dyAbs > dyLimit) {
-            CfHikariItemRecord* h = rec->handle;
-            if (h != 0) {
-                hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), h);
-                rec->handle = 0;
-                if (this->field_3806 != 0) this->field_3806--;
-            }
+        if (distSq > 40000.0f || ml::math::abs(height) > 100.0f) {
+            removeItem(&getItem(i));
             continue;
         }
 
-        cArea.raw = getBdatStringColumnValue(table, "popTime", row);
-        cArea2.raw = getBdatStringColumnValue(table, "wtrType", row);
-        if (cArea.b != 0 && cArea.b != curArea) {
-            *flagsW |= 0x400;
-            CfHikariItemRecord* h = rec->handle;
-            if (h != 0) {
-                hikariInitRecordTimers(h);
-                rec->handle = 0;
-                if (this->field_3806 != 0) this->field_3806--;
-            }
+        BdatValue popTimeCell;
+        popTimeCell.w = getBdatStringColumnValue(table, "popTime", row);
+        u32 popTime = popTimeCell.b;
+        BdatValue wtrTypeCell;
+        wtrTypeCell.w = getBdatStringColumnValue(table, "wtrType", row);
+        u32 wtrType = wtrTypeCell.b;
+        if (popTime != 0 && popTime != time) {
+            getItem(i).mTimeHidden = 1;
+            expireItem(&getItem(i));
             continue;
         }
-        if (cArea2.b != 0 && cArea2.b != (u16)clock) {
-            *flagsW |= 0x400;
-            CfHikariItemRecord* h = rec->handle;
-            if (h != 0) {
-                hikariInitRecordTimers(h);
-                rec->handle = 0;
-                if (this->field_3806 != 0) this->field_3806--;
-            }
+        if (wtrType != 0 && wtrType != weather) {
+            getItem(i).mTimeHidden = 1;
+            expireItem(&getItem(i));
             continue;
         }
 
-        cCond.raw = getBdatStringColumnValue(table, "questID", row);
-        if (cCond.s != 0) {
-            cReq.raw = getBdatStringColumnValue(table, "quest_STFLG", row);
-            if (cReq.b != cf::CfGameManager::getResourceFromTable(cCond.s)) {
-                *flagsW |= 0x800;
-                CfHikariItemRecord* h = rec->handle;
-                if (h != 0) {
-                    hikariInitRecordTimers(h);
-                    rec->handle = 0;
-                    if (this->field_3806 != 0) this->field_3806--;
-                }
+        BdatValue questId;
+        questId.w = getBdatStringColumnValue(table, "questID", row);
+        if (questId.h != 0) {
+            BdatValue stepCell;
+            stepCell.w = getBdatStringColumnValue(table, "quest_STFLG", row);
+            u32 step = stepCell.b;
+            if (step != cf::CfGameManager::getResourceFromTable(questId.h)) {
+                getItem(i).mQuestHidden = 1;
+                expireItem(&getItem(i));
                 continue;
             }
         }
 
-        if (!this->isEventActive()) {
-            // Story-flag gate: item hidden until the flag engine reports it.
-            cStory.raw = getBdatStringColumnValue(table, "gimmickID", row);
-            if (cStory.s != 0 && CfGimmick_CheckStateFlag2CC8(cStory.s) == 0) {
-                CfHikariItemRecord* h = rec->handle;
-                if (h != 0) {
-                    hikariInitRecordTimers(h);
-                    rec->handle = 0;
-                    if (this->field_3806 != 0) this->field_3806--;
-                }
+        if (!isEventActive()) {
+            BdatValue gimmickId;
+            gimmickId.w = getBdatStringColumnValue(table, "gimmickID", row);
+            if (gimmickId.h != 0 && CfGimmick_CheckStateFlag2CC8(gimmickId.h) == 0) {
+                expireItem(&getItem(i));
                 continue;
             }
         }
 
-        cSeLo.raw = getBdatStringColumnValue(table, "S_FLG_MIN", row);
-        cSeHi.raw = getBdatStringColumnValue(table, "S_FLG_MAX", row);
-        if (curMap < cSeLo.s || curMap > cSeHi.s) {
-            *flagsW |= 0x1000;
-            CfHikariItemRecord* h = rec->handle;
-            if (h != 0) {
-                hikariInitRecordTimers(h);
-                rec->handle = 0;
-                if (this->field_3806 != 0) this->field_3806--;
+        BdatValue storyMin;
+        storyMin.w = getBdatStringColumnValue(table, "S_FLG_MIN", row);
+        BdatValue storyMax;
+        storyMax.w = getBdatStringColumnValue(table, "S_FLG_MAX", row);
+        if (story >= storyMin.h && story <= storyMax.h) {
+            getItem(i).mInRange = 1;
+            if (height > 50.0f || distSq > 22500.0f) {
+                removeItem(&getItem(i));
+                continue;
             }
-            continue;
-        }
 
-        *flagsW |= 0x8000;
-        if (dyAbs > kC4 || distSq > kC8) {
-            CfHikariItemRecord* h = rec->handle;
-            if (h != 0) {
-                hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), h);
-                rec->handle = 0;
-                if (this->field_3806 != 0) this->field_3806--;
+            // Show the item, then let it settle for a few frames.
+            if (getItem(i).handle == 0) {
+                getItem(i).handle = hikariAddRecord(ClearMenu_GetGlobal10(), &getItem(i).pos,
+                                               !isEventActive());
+                getItem(i).field_16 = 3;
+                field_3806++;
+            } else if (getItem(i).field_16 > 0) {
+                getItem(i).field_16--;
             }
-            continue;
-        }
 
-        // Spawn a fresh hikari item, or tick down an armed respawn counter.
-        if (rec->handle == 0) {
-            bool occupied = this->isEventActive() != 0;
-            rec->handle = hikariAddRecord(ClearMenu_GetGlobal10(), &rec->pos, !occupied);
-            rec->field_16 = 3;
-            this->field_3806++;
-        } else if (rec->field_16 > 0) {
-            rec->field_16--;
-        }
-
-        if (rec->field_16 > 0) continue;
-        *flagsW |= 0x4000;
-        if (dyAbs < kCC && distSq < kD0) {
-            resultIdx = i;
-            continue;
-        }
-        if (distSq > bestDist) {
-            bestDist = distSq;
-            nearestIdx = i;
+            if (getItem(i).field_16 <= 0) {
+                getItem(i).mReady = 1;
+                if (height < 1.5f && distSq < 2.25f) {
+                    found = i;
+                } else if (distSq > farthest) {
+                    farthest = distSq;
+                    farthestIndex = i;
+                }
+            }
+        } else {
+            getItem(i).mStoryHidden = 1;
+            expireItem(&getItem(i));
         }
     }
 
-    // Too many active items: drop the farthest candidate seen this frame.
-    if (this->field_3806 > 0x32 && nearestIdx != 0) {
-        CfMapItem* recN = &this->mItems[nearestIdx];
-        CfHikariItemRecord* h = recN->handle;
-        if (h != 0) {
-            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), h);
-            recN->handle = 0;
-            if (this->field_3806 != 0) this->field_3806--;
-        }
+    // Too many visible items: drop the farthest one.
+    if (field_3806 > 50 && farthestIndex != 0) {
+        removeItem(&getItem(farthestIndex));
     }
-    return resultIdx;
+    return found;
 }
 
-// tryPickupMapItem - pick-up handling: find the map item under the player,
-// gate it on battle/story state, then either clear the record or convert it
-// to a timed respawn entry from the bdat column at +0x6a.
+// Pick up the item under the player, then empty its slot or arm its respawn.
 void CfMapItemManager::tryPickupMapItem() {
-    // Declaration order drives callee-saved coloring; retail maps
-    // pv(player/gate)>r28, self>r29, idx/kind>r30, pick>r31, loader>r27.
-    u32 pv;                 // player pointer, later the battle-gate word
-    CfMapItem* pick;        // doubles as the final-ok flag (retail li r31,1)
-    int idx;
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    if (player == 0) return;
+    if ((gmGameFlags & 0x00400000) || cf::CfGameManager::isAnyFieldFlagSet() != 0 ||
+        (gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneActive() != 0 ||
+        cf::CfGameManager::isSceneReadyForInput() == 0) {
+        return;
+    }
 
-    pv = (u32)cf::CfGameManager::getPlayer(0);
-    if (pv == 0) return;
-    if (gmGameFlags & 0x00400000) return;          // bit 22: cutscene-ish gate
-    if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
-    if (gmGameFlags & 0xAFA40000) return;
-    if (cf::CfGameManager::isSceneActive() != 0) return;
-    if (cf::CfGameManager::isSceneReadyForInput() == 0) return;
-
-    // Player feet position + small Y offset, fed to the item lookup.
-    ml::CVec3* pp = ((cf::CfObject*)pv)->CfObject_getPosVector();
-    ml::CVec3 pos;
-    pos.x = pp->x;
-    pos.y = pp->y;
-    pos.z = pp->z;
+    ml::CVec3 pos = *player->CfObject_getPosVector();
     pos.y += 1.0f;
-    idx = this->updateMapItems(&pos);
-    if (idx == 0) return;
-    if (!cf::CfGameManager::func_80083118(0)) return;
-    cf::CfObjectActor* loader = MapFx_ResolveOwner((void*)pv);
-    if (loader == 0) return;
-    if (CMainMenu_CheckOpenState() != 0) return;
-    if (MapSelectSCIsCreated() != 0) return;
+    int index = updateMapItems(&pos);
+    if (index == 0) return;
+    if (cf::CfGameManager::func_80083118(0) == 0) return;
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    if (actor == 0) return;
+    if (CMainMenu_CheckOpenState() != 0 || MapSelectSCIsCreated()) return;
 
-    // Battle-state gate: any registered battle actor skips the category
-    // probes and aborts the pick-up.
-    cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm != 0) {
-        pv = bm->mActorList1.size() != 0;
+    // Not in battle, and in one of the statuses 3 / 4.
+    bool inBattle = false;
+    cf::CBattleManager* battle = cf::CBattleManager::getInstance();
+    if (battle != 0) {
+        inBattle = battle->mActorList1.size() != 0;
     }
-    pick = 0;
-    if (pv == 0) {
-        // Probe the loader object's flag words for categories 3 then 4; both
-        // must fail to abort the pick-up.
-        pv = 1;
-        u32 flagv = *loader->cf::CActorState::unk4->getStateData();
-        if (!testActorStatus(loader, &flagv, 3)) {
-            flagv = *loader->cf::CActorState::unk4->getStateData();
-            if (!testActorStatus(loader, &flagv, 4)) pv = 0;
-        }
-        if (pv != 0) pick = (CfMapItem*)1;
-    }
-    if (pick == 0) return;
+    bool canPickup = !inBattle && (actor->hasActorStatus(3) || actor->hasActorStatus(4));
+    if (!canPickup) return;
 
-    CfMapItem* rec = pick = &this->mItems[idx];
-    unsigned short kind = rec->field_14;
-    CItemData* helpRow = CItem_thunkAllocRecord(kind, 1);
-    if (helpRow == 0) return;
-    if (((*(u32*)helpRow >> 12) & 0xF) == 0xa) {
+    CfMapItem* item = &mItems[index];
+    u16 itemId = item->field_14;
+    CItemData* record = CItem_thunkAllocRecord(itemId, 1);
+    if (record == 0) return;
+    if (record->mWord.mKind == 10) {
         cf::CHelpManager::sInstance->mField14 = 1;
     }
-    if (rec->handle != 0) {
-        hikariInitRecordTimers(rec->handle);
-        rec->handle = 0;
-        if (this->field_3806 != 0) this->field_3806--;
-    }
+    expireItem(item);
     cf::CfSoundMan::playActorSound(0, 0x45, 0, 0, 0.6f);
-    if (this->isEventActive()) {
-        // No event: wipe the record and bump the flag-table reset counter.
-        CUICfManager_queueGetItemMenuNarrowed(kind);
-        CtrlRemote_SetSharedBit((rec->field_18 >> 20) + 0x2b9c, 1);
-        rec->field_14 = 0;
-        rec->handle = 0;
-        rec->field_10_f = 0.0f;
-        rec->field_16 = 0;
-        rec->field_18 = (rec->field_18 & 0xFFFF) & ~0x2000;
+    if (isEventActive()) {
+        // Value items are taken for good.
+        CUICfManager_queueGetItemMenuNarrowed(itemId);
+        CtrlRemote_SetSharedBit(item->mRow + 0x2b9c, 1);
+        item->clear();
     } else {
-        // Event-driven respawn: read the timer column and arm the record.
-        CUICfManager_queueGetItemMenuNarrowed(kind);
-        u8 secs = (u8)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
-        if (secs != 0) {
-            rec->field_14 = 0;
-            rec->handle = 0;
-            rec->field_18 |= 0x10000;
-            rec->field_10_f = 60.0f * (30.0f * (f32)secs);
+        CUICfManager_queueGetItemMenuNarrowed(itemId);
+        BdatValue minutes;
+        minutes.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
+        if (minutes.b != 0) {
+            item->field_14 = 0;
+            item->handle = 0;
+            item->mRespawn = 1;
+            item->field_10_f = 60.0f * (30.0f * minutes.b);
         } else {
-            rec->field_14 = 0;
-            rec->handle = 0;
-            rec->field_10_f = 0.0f;
-            rec->field_16 = 0;
-            rec->field_18 = (rec->field_18 & 0xFFFF) & ~0x2000;
+            item->clear();
         }
     }
-    UIWin_BuildFlagBufRec(2, kind, 0);
+    UIWin_BuildFlagBufRec(2, itemId, 0);
     cf::CfGameManager::setInputMaskByAmount(6.0f);
 }
 

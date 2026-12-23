@@ -42,4 +42,4 @@ void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
 void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
 // C-linkage entry points (retail symbols are unmangled).
 extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
-                                               u16 value);
+                                               u32 type);

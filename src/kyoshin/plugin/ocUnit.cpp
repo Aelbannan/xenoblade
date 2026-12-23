@@ -87,38 +87,31 @@ int isTalkBlocked(void* obj) {
 // OC-reference retval. Third parameter is stored raw into the retval.
 int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    int argIdx;
+    int argIdx = 2;
     int idx;
     if (vmArgOmitChk(pThread, 2)) {
         idx = 0;
         argIdx = 3;
     } else {
-        argIdx = 3;
-        idx = vmArgIntGet(argIdx, vmArgPtrGet(pThread, 2));
+        VMArg* ptr2 = vmArgPtrGet(pThread, argIdx++);
+        idx = vmArgIntGet(argIdx, ptr2);
     }
-    int extra;
-    if (vmArgOmitChk(pThread, argIdx)) {
-        extra = 0;
-    } else {
-        VMArg* ptr3 = vmArgPtrGet(pThread, argIdx);
-        ++argIdx;
-        extra = vmArgIntGet(argIdx, ptr3);
-    }
-    // Save the talk-lock bit and the incoming flag word before the update;
-    // the omitted-argument choice either lifts 0x2000 into 0x40000 or
-    // clears 0x2000 while preserving the other flag bits.
-    u32 talkBit = (gmGameFlags >> 13) & 1;
-    u32 flags = gmGameFlags;
-    gmGameFlags = (extra != 0) ? (flags | 0x40000u) : (flags & ~0x2000u);
+    int extra = vmArgOmitChk(pThread, argIdx) ? 0 : vmArgIntGet(argIdx, vmArgPtrGet(pThread, argIdx++));
     cf::CfObject* found = NULL;
+    // Set or clear the 0x40000 spawn flag around the lookup, as spawnParty does.
+    u32 savedFlag = gmTestGameFlags(0x40000);
+    if (extra != 0) {
+        gmGameFlags |= 0x40000;
+    } else {
+        gmGameFlags &= ~0x40000;
+    }
     if (strcmp(str, lbl_eu_804FA74C) == 0 || strcmp(str, lbl_eu_804FA74C + 0xC) == 0) {
         found = cf::CfGameManager::createItemObjectWrapper(lbl_eu_804FA74C, (u16)idx);
         if (found != NULL) {
             Bdat_GetTable_AA34();
-            getFP(lbl_eu_804FA74C); // init side effect only; result unused
-            u32 col = getBdatStringColumnValue((void*)lbl_eu_804FA74C, lbl_eu_804FA74C + 0x10, idx);
-            if (*(u8*)&col == 0) {
-                found->unk64 |= 0x1000;
+            BdatHeader* file = getFP(lbl_eu_804FA74C);
+            if (BdatValue::toU8(getBdatStringColumnValue(file, lbl_eu_804FA74C + 0x10, idx)) == 0) {
+                found->unk64 |= 0x10000000;
             }
         }
     } else if (strcmp(str, lbl_eu_804FA74C + 0x17) == 0 || strcmp(str, lbl_eu_804FA74C + 0x23) == 0) {
@@ -132,9 +125,11 @@ int getUnitObject(VMThread* pThread, int handle, u16 unk) {
         found = (cf::CfObject*)cf::CfGameManager::getPlayer(idx);
     }
 
-    // Same bit lift as above, keyed on the saved talk bit this time.
-    u32 flags2 = gmGameFlags;
-    gmGameFlags = (talkBit != 0) ? (flags2 | 0x40000u) : (flags2 & ~0x2000u);
+    if (savedFlag) {
+        gmGameFlags |= 0x40000;
+    } else {
+        gmGameFlags &= ~0x40000;
+    }
     if (found == NULL) {
         vmOCExceptionThrow(pThread);
         return 0;
@@ -145,7 +140,7 @@ int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     } else {
         oc = ArtsSelect_Insert(ArtsSelect_GetContainer(), found);
     }
-    found->mFlags68 |= 0x4000;
+    found->mFlags68 |= 0x40000000;
     VMArg retVal;
     retVal.type = 9;
     retVal.unk2 = unk;
@@ -605,45 +600,28 @@ int waitMove(VMThread* pThread, int handle) {
 // booleanized flag and angle go to vtable slot 0x1E4
 // (CfObjectMove_updateNpcTarget).
 int moveTo(VMThread* pThread, int handle) {
-    // Declaration order controls MWCC's callee-saved register assignment
-    // (same scheme as setNpcPath: angle first, no reused VMArg* local).
+    int frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int posX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    int posY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int posZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int idx = 5;
     int angle;
-    cf::CfObject* obj;
-    ml::CVec3 vec;
-    float step;
-    float spf;
-    int frames;
-    int posX;
-    int posY;
-    int posZ;
-    int flag;
-    int idx;
-
-    frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    posX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    posY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    posZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     if (vmArgOmitChk(pThread, 5)) {
-        angle = 0x168;
+        angle = 360;
         idx = 6;
     } else {
-        angle = vmArgIntGet(6, vmArgPtrGet(pThread, 5));
-        idx = 6;
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        angle = vmArgIntGet(idx, arg);
     }
-    if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
-    } else {
-        VMArg* array = vmArgPtrGet(pThread, idx);
-        idx++;
-        flag = vmArgBoolGet(idx, array);
-    }
-    obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
-    spf = CDeviceVI::getSecPerFrame();
-    vec.x = (float)(s32)posX / 4096.0f;
-    vec.y = (float)(s32)posY / 4096.0f;
-    vec.z = (float)(s32)posZ / 4096.0f;
-    step = (float)(s32)frames * spf;
-    ((cf::CfObjectMove*)obj)->CfObjectMove_updateNpcTarget(&vec, step, (int)((u32)(-flag | flag) >> 31), angle);
+    int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    cf::CfObjectMove* obj =
+        static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
+    float distance = frames * CDeviceVI::getSecPerFrame();
+    ml::CVec3 pos;
+    pos.x = posX / 4096.0f;
+    pos.y = posY / 4096.0f;
+    pos.z = posZ / 4096.0f;
+    obj->CfObjectMove_updateNpcTarget(&pos, distance, flag != 0, angle);
     return 0;
 }
 
@@ -899,55 +877,47 @@ static void lookAtBone(cf::CfObjectModel* model, cf::CfObject* actor, int snap, 
 int lookAt(VMThread* pThread, int handle) {
     // Running VM argument index, advanced as each optional argument is consumed.
     VMArg* targetOC;
-    int idx;
+    int idx = 1;
     int snap;
-    int rotate;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
         idx = 2;
     } else {
-        VMArg* ptr = vmArgPtrGet(pThread, 1);
-        idx = 2;
-        targetOC = (VMArg*)vmArgOCGet(2, ptr);
+        VMArg* ptr = vmArgPtrGet(pThread, idx++);
+        targetOC = (VMArg*)vmArgOCGet(idx, ptr);
     }
     if (vmArgOmitChk(pThread, idx)) {
         snap = 0;
         idx++;
     } else {
-        VMArg* ptr = vmArgPtrGet(pThread, idx);
-        idx++;
+        VMArg* ptr = vmArgPtrGet(pThread, idx++);
         snap = vmArgBoolGet(idx, ptr);
     }
-    if (vmArgOmitChk(pThread, idx)) {
-        rotate = 1;
-    } else {
-        VMArg* ptr = vmArgPtrGet(pThread, idx);
-        idx++;
-        rotate = vmArgBoolGet(idx, ptr);
-    }
+    int rotate = vmArgOmitChk(pThread, idx) ? 1 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     cf::CfObjectMove* mover =
         static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
     if (targetOC != 0) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), targetOC->value.uintVal);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
-        if (actor == NULL) {
-            // Target is not an actor: aim straight at its position vector.
-            ml::CVec3* pos = target->CfObject_getPosVector();
-            mover->CfObjectModel_aimAtPosition(pos);
-        } else if ((actor->unk64 & 0x2) || (actor->unk64 & 0x8)) {
-            // Talkable/event actor: only look when the looking object has a bone
-            // target set and the actor owns one of the known attach bones.
-            if (mover->mTarget[0] != NULL) {
-                if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
-                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x3C]);
-                } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
-                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x43]);
-                } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
-                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
+        if (actor != NULL) {
+            if ((actor->unk64 & 0x2) || (actor->unk64 & 0x8)) {
+                // Talkable/event actor: only look when the looking object has a bone
+                // target set and the actor owns one of the known attach bones.
+                if (mover->mTarget[0] != NULL) {
+                    if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
+                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x3C]);
+                    } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
+                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x43]);
+                    } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
+                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
+                    }
                 }
+            } else {
+                lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
             }
         } else {
-            lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
+            // Target is not an actor: aim straight at its position vector.
+            mover->CfObjectModel_aimAtPosition(target->CfObject_getPosVector());
         }
         mover->CfObjectModel_setBoneRotate(rotate != 0);
     } else {
@@ -1131,7 +1101,7 @@ int invin(VMThread* pThread, int handle) {
 int sendBattleEvent(VMThread* pThread, int handle) {
     // Sequential omittable-arg reader: idx is a running counter shared by
     // all blocks (each block advances it whether or not its arg was omitted).
-    int idx;
+    int idx = 2;
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int eventId = vmArgIntGet(2, ptr);
 
@@ -1140,9 +1110,8 @@ int sendBattleEvent(VMThread* pThread, int handle) {
         arg2 = 0;
         idx = 3;
     } else {
-        VMArg* p = vmArgPtrGet(pThread, 2);
-        arg2 = vmArgIntGet(3, p);
-        idx = 3;
+        VMArg* p = vmArgPtrGet(pThread, idx++);
+        arg2 = vmArgIntGet(idx, p);
     }
 
     int arg3;
@@ -1150,8 +1119,7 @@ int sendBattleEvent(VMThread* pThread, int handle) {
         arg3 = 0;
         idx++;
     } else {
-        VMArg* p = vmArgPtrGet(pThread, idx);
-        idx++;
+        VMArg* p = vmArgPtrGet(pThread, idx++);
         arg3 = vmArgIntGet(idx, p);
     }
 
@@ -1160,19 +1128,11 @@ int sendBattleEvent(VMThread* pThread, int handle) {
         arg4 = 0;
         idx++;
     } else {
-        VMArg* p = vmArgPtrGet(pThread, idx);
-        idx++;
+        VMArg* p = vmArgPtrGet(pThread, idx++);
         arg4 = vmArgIntGet(idx, p);
     }
 
-    int arg5;
-    if (vmArgOmitChk(pThread, idx)) {
-        arg5 = 0;
-    } else {
-        VMArg* p = vmArgPtrGet(pThread, idx);
-        idx++;
-        arg5 = vmArgIntGet(idx, p);
-    }
+    int arg5 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectActor* actor =
@@ -1182,7 +1142,8 @@ int sendBattleEvent(VMThread* pThread, int handle) {
         memset(&data, 0, sizeof(data));
         // Plain int->float converts: MWCC lowers these via its shared
         // sdata2 0x43300000-magic double (one lfd, two fsubs in retail).
-        data.unk00 = actor->field_0x74;
+        data.unk00 = actor->getTargetId();
+        data.unk04 = 0;
         data.unk0C = (u16)eventId;
         data.unk10 = arg3;
         data.unk14 = (u16)arg4;
@@ -1304,36 +1265,27 @@ int setGameFlag(VMThread* pThread, int handle) {
 // 0x40000 bit of the global flag word around the spawn, throws a VM exception
 // when the spawn fails, and returns the spawned context as a VM object.
 int spawnParty(VMThread* pThread, int handle, int retType) {
-    u32 ctx;
-    VMArg* ptr = vmArgPtrGet(pThread, 1);
-    int partyId = vmArgIntGet(2, ptr);
+    int idx = 2;
+    int partyId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int arg2;
-    int idx;
     if (vmArgOmitChk(pThread, 2)) {
         arg2 = 0;
         idx = 3;
     } else {
-        idx = 3;
-        VMArg* ptr2 = vmArgPtrGet(pThread, 2);
+        VMArg* ptr2 = vmArgPtrGet(pThread, idx++);
         arg2 = vmArgIntGet(idx, ptr2);
     }
-    int arg3;
-    if (vmArgOmitChk(pThread, idx)) {
-        arg3 = 0;
-    } else {
-        VMArg* ptr3 = vmArgPtrGet(pThread, idx++);
-        arg3 = vmArgIntGet(idx, ptr3);
-    }
+    int arg3 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
     // Save the 0x40000 spawn-flag bit, toggle it around the spawn, then
     // restore the saved state.
-    u32 savedFlag = (gmGameFlags >> 18) & 1;
+    u32 savedFlag = gmTestGameFlags(0x40000);
     if (arg3 != 0) {
         gmGameFlags |= 0x40000u;
     } else {
         gmGameFlags &= ~0x40000u;
     }
     cf::CfObject* obj = cf::CfGameManager::createPlayerEffectInstance((u16)partyId, (u16)arg2);
-    if (savedFlag != 0) {
+    if (savedFlag) {
         gmGameFlags |= 0x40000u;
     } else {
         gmGameFlags &= ~0x40000u;
@@ -1342,11 +1294,10 @@ int spawnParty(VMThread* pThread, int handle, int retType) {
         vmOCExceptionThrow(pThread);
         return 0;
     }
-    ctx = ArtsSelect_Insert(ArtsSelect_GetContainer(), obj);
+    u32 ctx = ArtsSelect_Insert(ArtsSelect_GetContainer(), obj);
     obj->mFlags68 |= 0x40000000;
-    u8 type = 9;
     VMArg retVal;
-    retVal.type = type;
+    retVal.type = 9;
     retVal.unk2 = (u16)retType;
     retVal.value.uintVal = ctx;
     vmRetValSet(pThread, &retVal);

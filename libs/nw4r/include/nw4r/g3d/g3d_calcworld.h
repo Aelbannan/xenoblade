@@ -61,6 +61,20 @@ public:
     WorldMtxManip(math::MTX34* pM, math::VEC3* pS, u32* pWMAttr)
         : mpM(pM), mpS(pS), mpWMAttr(pWMAttr) {}
 
+    void GetMtx(math::MTX34* pMtx) const {
+        if (pMtx != NULL) {
+            math::MTX34Copy(pMtx, mpM);
+        }
+    }
+
+    void SetMtx(const math::MTX34* pMtx) {
+        if (pMtx != NULL) {
+            math::MTX34Copy(mpM, pMtx);
+        } else {
+            math::MTX34Identity(mpM);
+        }
+    }
+
 private:
     math::MTX34* mpM; // at 0x0
     math::VEC3* mpS;  // at 0x4

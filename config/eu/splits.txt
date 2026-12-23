@@ -744,9 +744,19 @@ kyoshin/menu/CMenuPTState.cpp:
 	.text       start:0x801941D4 end:0x80194504
 
 kyoshin/cf/CPartsChange.cpp:
-	extab       start:0x8000F3A0 end:0x8000F564
-	extabindex  start:0x8002A34C end:0x8002A5D4
-	.text       start:0x80194504 end:0x8019AAE0
+	extab       start:0x8000F3A0 end:0x8000F3C8
+	extabindex  start:0x8002A34C end:0x8002A388
+	.text       start:0x80194504 end:0x801948EC
+
+kyoshin/cf/CPartsChangeMan.cpp:
+	extab       start:0x8000F3C8 end:0x8000F514
+	extabindex  start:0x8002A388 end:0x8002A55C
+	.text       start:0x801948EC end:0x80199E2C
+
+kyoshin/cf/CfSpawnPose.cpp:
+	extab       start:0x8000F514 end:0x8000F564
+	extabindex  start:0x8002A55C end:0x8002A5D4
+	.text       start:0x80199E2C end:0x8019AAE0
 
 kyoshin/cf/CtrlMovePC.cpp:
 	extab       start:0x8000F564 end:0x8000F5F4

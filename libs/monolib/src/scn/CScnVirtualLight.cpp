@@ -149,60 +149,33 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
 // Retail CScnVirtualLight::initLights: reset the manager (CScnVirtualLight::reset), then build the
 // light slots. Each slot is a pair of vector builders - a vec3 direction
-// (writeVec3f) and a vec4 color (ml::CCol4) - feeding
+// (the CVec3(x, y, z) ctor) and a vec4 color (ml::CCol4) - feeding
 // CScnVirtualLight::addAmb0C (ambient) / CScnVirtualLight::addDir0C (directional); the +0x4C/+0x2C/
 // +0x6C reslists share the sVlBlendVec vec4 (CScnVirtualLight::addAmb4C/DE0/DFC).
 // Ends by seeding the blend fields (+0x8C/+0x9C/+0xAC) with the AA14 vec4
 // and the +0xBC factor with AA24.
 void CScnVirtualLight::initLights() {
-    Vec v_b8;
-    Vec v_98;
-    Vec v_78;
-    Vec v_58;
-    Vec v_38;
-    Vec v_18;
-    // Direction-pointer group declared as plain locals (colors r30 in
-    // retail); the B60C result feeding CScnVirtualLight::addDir2C is a nested call temp,
-    // not a named local, so it takes its own callee-saved register (r31).
-    ml::CVec3* p_b8;
-    ml::CVec3* p_98;
-    ml::CVec3* p_78;
-    ml::CVec3* p_58;
-    ml::CVec3* p_38;
     reset(NULL);
     addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
-    p_b8 = writeVec3f(&v_b8, -4.0f, 4.0f,
-                         -4.0f);
     addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
-                  *p_b8, 1.0f);
-    p_98 = writeVec3f(&v_98, 4.0f, 4.0f,
-                         4.0f);
+                  ml::CVec3(-4.0f, 4.0f, -4.0f), 1.0f);
     addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
-                  *p_98, 1.0f);
-    p_78 = writeVec3f(&v_78, 4.0f, 4.0f,
-                         4.0f);
+                  ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
     addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
-                  *p_78, 1.0f);
-    p_58 = writeVec3f(&v_58, 4.0f, 4.0f,
-                         4.0f);
+                  ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
     addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
-                  *p_58, 1.0f);
-    p_38 = writeVec3f(&v_38, 4.0f, 4.0f,
-                         4.0f);
+                  ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
     addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
-                  *p_38, 1.0f);
+                  ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
     addAmb4C(sVlBlendVec, 1.0f);
     addAmb2C(sVlBlendVec, 1.0f);
     addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
                             0.29411765933036804f, 1.0f),
-                  *writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
+                  ml::CVec3(-3.0f, 5.0f, -3.0f),
                   1.0f);
     addAmb6C(sVlBlendVec, 1.0f);
-    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
-    d = copyCol4(&field_0x9C, d);
-    copyCol4(&field_0x8C, d);
+    field_0x8C = field_0x9C = field_0xAC = ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
     field_0xBC = 0.0f;
 }
 
@@ -268,9 +241,7 @@ void CScnVirtualLight::initLights2() {
                   1.0f);
     // Fresh address expression for the tail call keeps the label web short.
     addAmb6C(sVlBlendVec, 1.0f);
-    ml::CCol4* d = copyCol4(&field_0xAC, &static_cast<const ml::CCol4&>(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f)));
-    d = copyCol4(&field_0x9C, d);
-    copyCol4(&field_0x8C, d);
+    field_0x8C = field_0x9C = field_0xAC = ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
     field_0xBC = 0.0f;
 }
 
@@ -313,9 +284,9 @@ CVirtualLightDir* CScnVirtualLight::createDir(reslist<CVirtualLightObj*>* list, 
 // result like retail.
 extern "C" CVirtualLightDir* scnVlDirFromVec(CScnVirtualLight* lightMgr, reslist<CVirtualLightObj*>* list,
                                             const ml::CCol4& data, const ml::CVec3* val, f32 value) {
-    f32 t1 = cfCam_mulSda2Const(-atan2AnimFIdx(-val->x, val->z));
-    f32 len = safeFSqrt(val->x * val->x + val->z * val->z);
-    f32 t2 = cfCam_mulSda2Const(atan2AnimFIdx(-val->y, len));
+    f32 t1 = cfCam_mulSda2Const(-ml::math::atan2Rad(-val->x, val->z));
+    f32 len = ml::math::sqrt(val->x * val->x + val->z * val->z);
+    f32 t2 = cfCam_mulSda2Const(ml::math::atan2Rad(-val->y, len));
     return lightMgr->createDir(list, data, value, t1, t2);
 }
 
@@ -329,9 +300,8 @@ void CScnVirtualLight::applyDir4C(const ml::CCol4* src, f32 value) {
             (*it)->setIntensity(value);
         }
     }
-    ml::CCol4 v18 = *src * value;  // sp+0x18
-    copyCol4(&field_0x8C, &v18);
-    copyCol4(&field_0xAC, &field_0x8C);
+    field_0x8C = *src * value;
+    field_0xAC = field_0x8C;
 }
 
 // Apply `value` and the source vec4 `src` to every armed dir light in the
@@ -348,8 +318,7 @@ void CScnVirtualLight::applyDir6C(const ml::CCol4* src, f32 value) {
             (*it)->setIntensity(value);
         }
     }
-    ml::CCol4 v18 = *src * value;  // sp+0x18
-    copyCol4(&field_0x9C, &v18);
+    field_0x9C = *src * value;
 }
 
 // Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
@@ -364,12 +333,11 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
     u32 slotFields[4];   // env mSlotFields (sp+0x68)
     u32 slotCounts[4];   // env mSlotCounts (sp+0x58)
     CLight* slotPtrs[4]; // env mSlotPtrs (sp+0x48)
-    Vec v38;             // sp+0x38 (slot/camera delta)
     // AA74 is the 0.9f literal at its single use site
     f32 range;           // light range returned by scnVlGetRange
 
-    if (checkBitFlag(getSubField7C(mScene)) != 0) {
-        getSubField7C(mScene)->dispatchEnv(env);
+    if (mScene->getLgtCtrl()->isSinkBit1()) {
+        mScene->getLgtCtrl()->dispatchEnv(env);
     } else {
         env->selectSlot(0);
         for (reslist<CVirtualLightObj*>::iterator it = res_0C.begin(); it != res_0C.end(); ++it) {
@@ -422,13 +390,13 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
                         if ((s32)*p68 < (s32)*p58) {
                             if (scnVlTestFlags(mLightSlots[j],
                                               1u << i) != 0) {
-                                noopAnimVec3(&v38);
+                                ml::CVec3 v38;
                                 Vec* camPos =
                                     scnVlGetOff10C((void*)cam);
                                 scnVlVecSub((Vec*)scnVlGetPad04(
                                                   mLightSlots[j]),
                                               (Vec*)&v38, camPos);
-                                f32 dist2 = cfCam_vecLenSq(&v38);
+                                f32 dist2 = cfCam_vecLenSq((const Vec*)&v38);
                                 range = scnVlGetRange(mLightSlots[j]);
                                 if (range * range >= dist2) {
                                     (*p48)[*p68].copy(
@@ -436,7 +404,7 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
                                         (*p48)[*p68].scaleColor(
-                                            (range - safeFSqrt(dist2)) /
+                                            (range - ml::math::sqrt(dist2)) /
                                                 (range - scaled));
                                     } else {
                                         (*p48)[*p68].scaleColor(
@@ -528,8 +496,8 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
     u32 enabled = getEnabled();
     CLight* dst;
     data->updateShape(vec, mode, enabled, height + getFade());
-    if (checkBitFlag(getSubField7C(mScene)) != 0) {
-        getSubField7C(mScene)->scnLgtGatherLights(data, (void*)vec, height);
+    if (mScene->getLgtCtrl()->isSinkBit1()) {
+        mScene->getLgtCtrl()->scnLgtGatherLights(data, (void*)vec, height);
     } else {
         // Retail default-constructs an unused colour here (the ml::CCol4()
         // call at the head of this branch).
@@ -542,7 +510,6 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         }
     }
     if (mSlotCount != 0) {
-        Vec v8;
         // Declaration order drives callee-saved coloring (first -> highest):
         // retail colors dst>step>count>i>j descending.
         int step;
@@ -569,18 +536,18 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
                     scnVlTestFlags(mLightSlots[j],
                                   (u32)step) != 0 &&
                     count < 8) {
-                    noopAnimVec3(&v8);
+                    ml::CVec3 v8;
                     scnVlVecSub((Vec*)scnVlGetPad04(
                                       mLightSlots[j]),
                                   (Vec*)&v8, (const Vec*)vec);
-                    f32 dist2 = cfCam_vecLenSq(&v8);
+                    f32 dist2 = cfCam_vecLenSq((const Vec*)&v8);
                     f32 range = height + scnVlGetRange(
                                          mLightSlots[j]);
                     if (range * range >= dist2) {
                         dst->copy(mLightSlots[j]);
                         f32 scaled = f31v * range;
                         if (scaled * scaled < dist2) {
-                            dst->scaleColor((range - safeFSqrt(dist2)) /
+                            dst->scaleColor((range - ml::math::sqrt(dist2)) /
                                                    (range - scaled));
                         } else {
                             dst->scaleColor(1.0f);
@@ -753,20 +720,8 @@ void CScnVirtualLight::blendStep(int flag) {
             field_0xBC = lim;
         }
     }
-    ml::CCol4 v18 = field_0x9C * field_0xBC;
-    copyCol4(&field_0xAC, &v18);
-    ml::CCol4 v8 = field_0x8C * (1.0f - field_0xBC);
-    scnVlCol4Add(&field_0xAC, &v8);
-}
-
-// Retail scnVlCol4Add: colour += (a.c += b.c per component). The bl from
-// CScnVirtualLight::blendStep out-of-line (retail calls it; the trivial body would otherwise
-// be inlined, dropping the call-site reloc).
-void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b) {
-    a->r += b->r;
-    a->g += b->g;
-    a->b += b->b;
-    a->a += b->a;
+    field_0xAC = field_0x9C * field_0xBC;
+    field_0xAC += field_0x8C * (1.0f - field_0xBC);
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====

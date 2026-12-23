@@ -94,7 +94,7 @@ public:
     void updateHead(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
     void updateYaw(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
 
-    // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
+    // Vec3 block, laid out by the ctor (CVec3() or CVec3(0, 0, 0) per
     // slot, +0x10..+0x70 and +0x168..+0x1D4).
     ml::CVec3 mTarget; // 0x1C name-guess: point-at target fed to ScnCamPointAt
     ml::CVec3 mEye;    // 0x28 name-guess: camera (eye) position

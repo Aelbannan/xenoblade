@@ -58,6 +58,12 @@ namespace ml {
             return mat;
         }
 
+        CVec3 operator*(const CVec3& vec) const {
+            Vec out;
+            PSMTXMultVec(mtx, vec, &out);
+            return CVec3(out.x, out.y, out.z);
+        }
+
         void mul(CVec3& outVec, const CVec3& vec) const {
             PSMTXMultVec(mtx, vec, outVec);
         }

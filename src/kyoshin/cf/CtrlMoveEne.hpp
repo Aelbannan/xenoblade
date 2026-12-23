@@ -40,6 +40,11 @@ public:
     // Battle-move (re)initialisation (vtable slot 2; was CtrlMoveEne_InitBattleMove).
     virtual void initMove();
 
+    // Start the owner's move animation unless the model blocks it (flag 0x10000).
+    void startMoveAnim(CfObjectMove* obj);  // name-guess
+    // Turn the owner to `angle` (radians) and start its move animation.
+    void faceAngle(f32 angle);              // name-guess
+
     // 0x4C-0x5F: per-state storage. The heading state keeps an angle, the
     // pursuit/flee states a flag word, rate selector, timer, rate and probe
     // radius, and the move-list states a goal position plus list flags.

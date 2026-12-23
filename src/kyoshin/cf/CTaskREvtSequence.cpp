@@ -278,7 +278,7 @@ void cf::CTaskREvtSequence::LoadSeqFile() {
     this->field_0xC4 = reinterpret_cast<EvtSeqData*>(allocEvtMemAligned(size, 0x20, 0));
     IWorkEvent* evt = this;
     this->field_0xBC = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)this->field_0xC4, this->mPath.c_str(), evt, 0,
+        this->field_0xC4, this->mPath.c_str(), evt, 0,
         (int)size);
     CDeviceFile::tryUpdateJobPriority(
         this->field_0xBC, 3);
@@ -1139,7 +1139,7 @@ void cf::CTaskREvtSequence::AdvanceSequence(u32 idx) {
         u32 endAddr = (u32)(alloc + this->field_0x128 - aligned);
         IWorkEvent* evt = this;
         this->field_0xFC = CDeviceFile::readCommonArchiveFile(
-            endAddr, this->mPath.c_str(), evt, entry->field_0x14,
+            reinterpret_cast<void*>(endAddr), this->mPath.c_str(), evt, entry->field_0x14,
             entry->field_0x10);
         CDeviceFile::tryUpdateJobPriority(
             this->field_0xFC, 2);
@@ -1219,11 +1219,11 @@ void cf::CTaskREvtSequence::DispatchObjs() {
     if (this->field_0xEC != 0) {
         for (i = 0; i < this->field_0xC4->field_0x34; i++) {
             u32 dataIdx = this->field_0x248[i].mDataIdx;
-            const char* data;
+            void* data;
             if (dataIdx == 0xFFFFFFFF) {
                 data = NULL;
             } else {
-                data = walk->GetData<const char>(this->field_0x24C[dataIdx].field_0x0C);
+                data = walk->GetData<void>(this->field_0x24C[dataIdx].field_0x0C);
             }
             static_cast<CREvtLight*>(mEvtList[n++])->setResource(
                 data, &this->field_0x248[i]);

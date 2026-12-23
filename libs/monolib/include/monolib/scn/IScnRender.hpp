@@ -26,7 +26,7 @@ public:
 };
 
 // Frame-pair render callback (name-guess). CScn::addRenderPair registers it
-// with a frame id; CScnRootNw4r's CALC_WORLD callback calls cbRenderPair(scn)
+// with a frame id; CScnRootNw4r's CALC_WORLD callback calls cbRenderPair(scn, frame)
 // for every pair whose id matches the current frame. Same slot shape as
 // IScnRender but a distinct class: retail CTaskGameEff's dtor extab destroys
 // its +0x54 base with this class's dtor (0x80045150) and its +0x58 base with
@@ -34,5 +34,5 @@ public:
 class IScnRenderPair {
 public:
     virtual ~IScnRenderPair() {}
-    virtual void cbRenderPair(CScn* scene) = 0;
+    virtual void cbRenderPair(CScn* scene, u32 frame) = 0;
 };

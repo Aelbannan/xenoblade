@@ -77,13 +77,13 @@ ADXT* adxt_Create(s32 maxChan, void* work, s32 workSize) {
         return NULL;
     }
     for (i = 0; i < ADXT_MAX_HN; i++) {
-        if (adxt_handle_table[i].used == 0) break;
+        if (adxt_obj[i].used == 0) break;
     }
     if (i == ADXT_MAX_HN) {
         ADXERR_CallErrFunc1_("E03100801 adxt_Create: Too many handles.");
         return NULL;
     }
-    adxt = &adxt_handle_table[i];
+    adxt = &adxt_obj[i];
     memset(adxt, 0, sizeof(ADXT));
     adxt->maxChan = maxChan;
 
@@ -239,7 +239,7 @@ void ADXT_DestroyAll(void) {
     ADXT* adxt;
 
     ADXCRS_Enter();
-    adxt = adxt_handle_table;
+    adxt = adxt_obj;
     for (i = 0; i < ADXT_MAX_HN; i++, adxt++) {
         if (adxt->used == 1) adxt_Destroy(adxt);
     }
@@ -262,7 +262,7 @@ void adxt_start_sj(ADXT* adxt, SJ sj) {
     adxt->trapNumSmpl = -1;
     adxt->svrTime = 0;
     adxt->lnkNumSmpl = 0;
-    adxt->svrCnt = adxt_tlk_tick_count;
+    adxt->svrCnt = adxt_vsync_cnt;
     adxt->stopDtLen = 0;
     if (adxt->mode == ADXT_MODE_LSC) {
         ADXCRS_Enter();
@@ -404,7 +404,7 @@ void adxt_GetTime(ADXT* adxt, s32* time, s32* unit) {
     adxt_diff_av = 0.0f;
     if (adxt->stat == ADXT_STAT_PLAYING || adxt->stat == ADXT_STAT_DECEND) {
         if (adxt->pause == 0) {
-            *time = adxt->svrTime + (adxt_tlk_tick_count - adxt->svrCnt) * 100;
+            *time = adxt->svrTime + (adxt_vsync_cnt - adxt->svrCnt) * 100;
         } else {
             *time = adxt->svrTime;
         }
@@ -420,7 +420,7 @@ void adxt_GetTime(ADXT* adxt, s32* time, s32* unit) {
                 adxt_time_adjust_cnt++;
             }
             adxt->svrTime = (u32)((f32)adxt_time_unit * ((f32)smplTime / (f32)smplUnit));
-            adxt->svrCnt = adxt_tlk_tick_count;
+            adxt->svrCnt = adxt_vsync_cnt;
         }
     } else if (adxt->stat == ADXT_STAT_PLAYEND) {
         smplTime = ADXSJD_GetTotalNumSmpl(adxt->sjd);
@@ -549,7 +549,7 @@ void adxt_SetOutPan(ADXT* adxt, s32 ch, s32 pan) {
     } else {
         defPan = 0;
     }
-    if (adxt_default_pan_disabled == 0) {
+    if (adxt_output_mono_flag == 0) {
         if (pan == ADXT_PAN_AUTO) {
             if (ADXSJD_GetNumChan(adxt->sjd) == 2) {
                 outPan = (ch == 0) ? -15 : 15;
@@ -772,7 +772,7 @@ void adxt_ExecServer(void) {
     ADXSJD_ExecServer();
     adxt_tsvr_enter_cnt = 2;
     for (i = 0; i < ADXT_MAX_HN; i++) {
-        if (adxt_handle_table[i].used == 1) ADXT_ExecHndl(&adxt_handle_table[i]);
+        if (adxt_obj[i].used == 1) ADXT_ExecHndl(&adxt_obj[i]);
     }
     adxt_tsvr_enter_cnt = 3;
     if (adxrna_svr_start_cb != NULL) adxrna_svr_start_cb(adxrna_svr_start_cb_obj);
@@ -918,13 +918,13 @@ void adxt_Pause(ADXT* adxt, s32 sw) {
                     if (adxt->pause == 0) {
                         ADXRNA_SetPlaySw(rna, 1);
                         adxt->starved = 0;
-                        adxt->svrCnt = adxt_tlk_tick_count;
+                        adxt->svrCnt = adxt_vsync_cnt;
                     }
                 }
             }
         } else {
             ADXRNA_SetPlaySw(adxt->rna, 1);
-            adxt->svrCnt = adxt_tlk_tick_count;
+            adxt->svrCnt = adxt_vsync_cnt;
         }
         adxt_ResetSvrTime(adxt);
     }
@@ -1000,7 +1000,7 @@ s32 ADXT_DiscardSmpl(ADXT* adxt, s32 nsmpl) {
         adxt_GetTime(adxt, &time, &unit);
         adxt_time_mode = mode;
         adxt->svrTime = (u32)((f32)time / (f32)unit * (f32)adxt_time_unit);
-        adxt->svrCnt = adxt_tlk_tick_count;
+        adxt->svrCnt = adxt_vsync_cnt;
     }
     ADXCRS_Leave();
     return ret;

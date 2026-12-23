@@ -162,11 +162,11 @@ CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pP
     return handle;
 }
 
-CFileHandle* CDeviceFile::readCommonArchiveFile(u32 bufferAddress, const char* pPath,
+CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath,
                                                 IWorkEvent* pWorkEvent, int offset, int size) {
     ml::FixStr<256> path(pPath);
     DevFile_SubstLangPath(path.mString);
-    if (bufferAddress == 0) {
+    if (pBuffer == nullptr) {
         return nullptr;
     }
 
@@ -196,7 +196,7 @@ CFileHandle* CDeviceFile::readCommonArchiveFile(u32 bufferAddress, const char* p
 
     pPath = path.c_str();
     CFileHandle* handle = new (CWorkThreadSystem::getWorkMem())
-        CFileHandle(pPath, reinterpret_cast<void*>(bufferAddress), pWorkEvent);
+        CFileHandle(pPath, pBuffer, pWorkEvent);
     registerHandle(handle);
     handle->setRange(offset, size);
 

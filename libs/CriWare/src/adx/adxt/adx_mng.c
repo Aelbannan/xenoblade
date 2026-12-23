@@ -1,53 +1,43 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_mng
-// Replace stubs with high-level C/C++ during decomp.
+// How the application runs the servers of the library.
+// libs/CriWare/src/adx/adxt/adx_mng.c
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/adxt/adxm.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
-u32 adxm_framework = 0xFFFFFFFF;
+s32 adxm_framework = -1;
 
-void ADXMNG_SetFramework(u32 val) { adxm_framework = val; }
+void ADXMNG_SetFramework(s32 framework) { adxm_framework = framework; }
 
-extern int ADXM_IsSetupThrd(void);
-extern void SVM_ExecSvrVint(void);
-extern void SVM_ExecSvrUsrVsync(void);
-extern void SVM_ExecSvrVsync(void);
-extern void SVM_ExecSvrUhigh(void);
-extern void SVM_ExecSvrMain(void);
-extern void SVM_ExecSvrMwIdle(void);
-extern void SVM_ExecSvrUsrIdle(void);
-extern void SVM_ExecSvrFs(void);
+s32 ADXMNG_CallMainServerFunctions(void) {
+    s32 mode;
 
-int ADXMNG_CallMainServerFunctions(void) {
-    s32 state;
-    if ((s32)adxm_framework == -1) {
-        s32 r = ADXM_IsSetupThrd();
-        state = 1;
-        if (r == 1) {
-            state = 2;
-        }
+    if (adxm_framework == -1) {
+        s32 setup = ADXM_IsSetupThrd();
+        mode = 1;
+        if (setup == 1)
+            mode = 2;
     } else {
-        state = adxm_framework;
+        mode = adxm_framework;
     }
-    if (state == 1) goto case1;
-    if (state == 2) goto case2;
-    if (state == 3) goto case3;
-    goto out;
-case1:
-    SVM_ExecSvrVint();
-    SVM_ExecSvrUsrVsync();
-    SVM_ExecSvrVsync();
-    SVM_ExecSvrUhigh();
-    SVM_ExecSvrMain();
-    SVM_ExecSvrMwIdle();
-    SVM_ExecSvrUsrIdle();
-    SVM_ExecSvrFs();
-    goto out;
-case2:
-    SVM_ExecSvrMain();
-    goto out;
-case3:
-    SVM_ExecSvrMwIdle();
-    SVM_ExecSvrUsrIdle();
-out:
+    switch (mode) {
+    case 1:
+        SVM_ExecSvrVint();
+        SVM_ExecSvrUsrVsync();
+        SVM_ExecSvrVsync();
+        SVM_ExecSvrUhigh();
+        SVM_ExecSvrMain();
+        SVM_ExecSvrMwIdle();
+        SVM_ExecSvrUsrIdle();
+        SVM_ExecSvrFs();
+        break;
+    case 2:
+        SVM_ExecSvrMain();
+        break;
+    case 3:
+        SVM_ExecSvrMwIdle();
+        SVM_ExecSvrUsrIdle();
+        break;
+    }
     return 0;
 }

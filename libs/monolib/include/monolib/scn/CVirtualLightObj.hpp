@@ -17,8 +17,8 @@ public:
     virtual f32 getSentinel();
     // Out of line in kyoshin/cf/CTaskEnvironment.cpp (retail text order;
     // CScnVirtualLight calls them too).
-    void setColor(const ml::CCol4& color);
-    void setTint(const ml::CCol4& tint);
+    void setColor(const ml::CCol4& color) { mColor = color; }
+    void setTint(const ml::CCol4& tint) { if (mByte19 != 0) return; mTint = tint; }
     // Inline accessors; CScnVirtualLight (built with inlining off) emits them
     // out of line after their first caller there.
     void setIntensity(f32 intensity) { mIntensity = intensity; }

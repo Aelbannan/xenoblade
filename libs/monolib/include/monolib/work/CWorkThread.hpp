@@ -146,7 +146,7 @@ public:
     }
 
     bool isException() const {
-        return checkFlag(THREAD_FLAG_EXCEPTION) ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
+        return (mFlags & THREAD_FLAG_EXCEPTION) != 0 ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
     }
 
     // Logged in and not stopped by an exception.

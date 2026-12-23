@@ -1056,13 +1056,6 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
     }
 }
 
-// `vec` turned by `angle` around the Y axis.
-static inline ml::CVec3 rotateY(const ml::CVec3& vec, float angle) {
-    ml::CMat33 rot;
-    rot.setRotY(angle);
-    return rot * vec;
-}
-
 // Distance in the ground plane from `pos` to the segment a-b.
 static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a,
                                     const ml::CVec3& b) {
@@ -1104,8 +1097,8 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
 
     mObjList.mCount = 0;
 
-    ml::CVec3 pa = rotateY(ml::CVec3(0.0f, 0.0f, threshold), angle) + *spot;
-    ml::CVec3 pb = rotateY(ml::CVec3(0.0f, 0.0f, range), angle) + *spot;
+    ml::CVec3 pa = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, threshold) + *spot;
+    ml::CVec3 pb = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, range) + *spot;
 
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];

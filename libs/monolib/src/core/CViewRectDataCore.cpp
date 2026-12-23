@@ -16,8 +16,8 @@ CViewRectDataCore::CViewRectDataCore() {
     efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
     mBoundsSize.x = CDeviceVI::getRenderModeObj()->fbWidth;
     mBoundsSize.y = efbHeight;
-    mScrollX = zero;
-    mScrollY = zero;
+    mScroll.x = zero;
+    mScroll.y = zero;
     mInsetLeft = zero;
     mInsetTop = zero;
     mInsetRight = zero;
@@ -25,21 +25,11 @@ CViewRectDataCore::CViewRectDataCore() {
 }
 
 // Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScrollX and mScrollY so the visible area does not extend beyond
+// Clamps mScroll so the visible area does not extend beyond
 // mBoundsSize after subtracting the inset margins on each axis.
 // @param size New viewport dimensions (x=width, y=height).
 // Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScrollX and mScrollY so the visible area does not extend beyond
-// mBoundsSize after subtracting the inset margins on each axis.
-//
-// KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
-// reuses r7 here, and the y-basis loads (mInsetTop/y) land in lower regs; a
-// documented Chaitin allocation wall (see docs/evidence/decomp attempts.jsonl
-// :173) that resists every high-level ordering. Structural match is exact;
-// only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
-// @param size New viewport dimensions (x=width, y=height).
-// Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScrollX and mScrollY so the visible area does not extend beyond
+// Clamps mScroll so the visible area does not extend beyond
 // mBoundsSize after subtracting the inset margins on each axis.
 //
 // KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
@@ -49,7 +39,17 @@ CViewRectDataCore::CViewRectDataCore() {
 // only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
 // @param size New viewport dimensions (x=width, y=height).
 // Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScrollX and mScrollY so the visible area does not extend beyond
+// Clamps mScroll so the visible area does not extend beyond
+// mBoundsSize after subtracting the inset margins on each axis.
+//
+// KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
+// reuses r7 here, and the y-basis loads (mInsetTop/y) land in lower regs; a
+// documented Chaitin allocation wall (see docs/evidence/decomp attempts.jsonl
+// :173) that resists every high-level ordering. Structural match is exact;
+// only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
+// @param size New viewport dimensions (x=width, y=height).
+// Recalculates scroll offsets after the viewport |size| changes.
+// Clamps mScroll so the visible area does not extend beyond
 // mBoundsSize after subtracting the inset margins on each axis.
 //
 // KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
@@ -68,18 +68,18 @@ void CViewRectDataCore::updateScrollForSize(const ml::CPnt16& size) {
     maxHeight = (s16)(mViewSize.y - mInsetTop - mInsetBottom);
     maxWidth = (s16)(mViewSize.x - mInsetLeft - mInsetRight);
     widthRemain = mBoundsSize.x - maxWidth;
-    if (mScrollX > widthRemain) {
-        mScrollX = widthRemain;
+    if (mScroll.x > widthRemain) {
+        mScroll.x = widthRemain;
     }
     heightRemain = mBoundsSize.y - maxHeight;
-    if (mScrollY > heightRemain) {
-        mScrollY = heightRemain;
+    if (mScroll.y > heightRemain) {
+        mScroll.y = heightRemain;
     }
-    if (mScrollX < 0) {
-        mScrollX = 0;
+    if (mScroll.x < 0) {
+        mScroll.x = 0;
     }
-    if (mScrollY < 0) {
-        mScrollY = 0;
+    if (mScroll.y < 0) {
+        mScroll.y = 0;
     }
 }
 

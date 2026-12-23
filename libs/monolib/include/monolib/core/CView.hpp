@@ -145,6 +145,10 @@ public:
         return ml::CRect16(mFrame.getViewPos(), size);
     }
 
+    inline ml::CRect16 getScissorRect();
+    inline ml::CRect16 getPaneRect();
+    inline ml::CRect16 getSplitRect(const CView* view) const;
+
     void setClearColor(const ml::CCol4& color){
         mClearColor = color;
     }

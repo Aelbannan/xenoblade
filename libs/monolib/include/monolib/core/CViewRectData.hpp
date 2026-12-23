@@ -15,11 +15,10 @@ public:
         return mBoundsSize.x <= 0 && mBoundsSize.y <= 0;
     }
 
-    // Viewport rect data: first two pairs are CPnt16 structs for lwz/stw copies.
+    // Viewport rect data: first three pairs are CPnt16 structs for lwz/stw copies.
     ml::CPnt16 mViewSize;      // offset 0x00 - current viewport size (x=width, y=height)
     ml::CPnt16 mBoundsSize;    // offset 0x04 - maximum bounding size
-    s16 mScrollX;              // offset 0x08 - horizontal scroll/offset
-    s16 mScrollY;              // offset 0x0A - vertical scroll/offset
+    ml::CPnt16 mScroll;        // offset 0x08 - scroll offset
     s16 mInsetLeft;            // offset 0x0C - left inset
     s16 mInsetTop;             // offset 0x0E - top inset
     s16 mInsetRight;           // offset 0x10 - right inset

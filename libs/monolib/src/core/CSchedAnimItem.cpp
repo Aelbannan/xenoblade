@@ -318,12 +318,13 @@ void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 step,
             // Channel A: lerped toward the run-end element and scaled.
             f32 a = lerp(ret->mA, ret[mField06 - mField05].mA, rate);
             mSlot0E = __OSf32tou16(a * mRate14);
-            // Channel B: lerped, scaled and rounded to 0.1 steps. Retail keeps
-            // the quantized value in a stack slot it never reads back.
+            // Channel B: lerped, scaled and rounded to 0.1 steps.
             f32 v = lerp(ret->mB, ret[mField06 - mField05].mB, rate);
             v *= mRate10;
-            volatile u16 q;
-            mSlot0C = 0.1f * (q = __OSf32tou16(10.0f * (0.001f + v)));
+            f32 scaled = 10.0f * (0.001f + v);
+            u16 q;
+            OSf32tou16(&scaled, &q);
+            mSlot0C = 0.1f * q;
         }
     }
 }

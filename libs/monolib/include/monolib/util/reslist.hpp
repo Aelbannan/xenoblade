@@ -250,7 +250,8 @@ public:
     }
 
     const T& front() const {
-        return *begin();
+        const _reslist_node<T>* node = this->mStartNodePtr;
+        return node->mNext->mItem;
     }
     const T& back() const {
         return *--end();

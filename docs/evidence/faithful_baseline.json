@@ -401,7 +401,6 @@
   "main/monolib/src/coli/code_804A7878": 2,
   "main/monolib/src/coli/code_804B2FF0": 1,
   "main/monolib/src/core/CException": 1,
-  "main/monolib/src/core/CSchedAnimItem": 1,
   "main/monolib/src/core/CSchedule": 1,
   "main/monolib/src/device/CDeviceFont": 9,
   "main/monolib/src/device/CDeviceGX": 2,

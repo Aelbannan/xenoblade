@@ -332,6 +332,28 @@ bool CView::wkStandbyLogout() {
     return false;
 }
 
+// The side of this split view that shows the given pane.
+inline ml::CRect16 CView::getSplitRect(const CView* view) const {
+    if (getSplitView1() == view) {
+        return unk45C->getScissorRect1();
+    }
+    return unk45C->getScissorRect2();
+}
+
+// The view rect, or its side of the split line for a pane of a split view.
+inline ml::CRect16 CView::getPaneRect() {
+    CView* parent = getParentView();
+    if (parent == nullptr || !parent->isSplitView()) {
+        return getRect();
+    }
+    return parent->getSplitRect(this);
+}
+
+// The pane at the screen position of the view.
+inline ml::CRect16 CView::getScissorRect() {
+    return ml::CRect16(getScreenRect().mPos, getPaneRect().mSize);
+}
+
 void CView::renderView() {
     if ((unk278 & STATE_HIDDEN) != 0) {
         return;
@@ -345,21 +367,19 @@ void CView::renderView() {
     if ((fullScreenView->unk278 & STATE_1) == 0 && fullScreenView != this &&
         mWorkIDList.size() != 0 && fullScreenView->mWorkIDList.size() != 0) {
         CProc* fullScreenRoot = CProc::pssGetRoot(
-            CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->mWorkIDList.front())));
+            CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->getFirstWorkID())));
         CProc* root = CProc::pssGetRoot(
-            CProc::convertToProc(CWorkUtil::getWorkThread(mWorkIDList.front())));
-        if (fullScreenRoot != root && root != nullptr && unk460 >= 7) {
-            skip = true;
-        }
+            CProc::convertToProc(CWorkUtil::getWorkThread(getFirstWorkID())));
+        skip = fullScreenRoot != root && root != nullptr && unk460 >= 7;
     }
 
     if (fullScreenView == this) {
-        CDeviceGX::getCacheInstance()->updateCmd2Color(
-            ml::CCol4(mClearColor.r * mAlpha, mClearColor.g * mAlpha, mClearColor.b * mAlpha, mClearColor.a), 0);
+        ml::CCol4 color = mClearColor * getAlpha();
+        CDeviceGX::getCacheInstance()->updateCmd2Color(color, 0);
     }
 
     ml::CRect16 screenRect = getScreenRect();
-    ml::CRect16 rect = getRect();
+    const ml::CRect16& rect = getRect();
     if (!rect.isEmpty() && !screenRect.isEmpty() && !mRectData.isBoundsEmpty()) {
         if (!skip && !isSplitView() && (unk278 & STATE_FIT_PARENT) == 0) {
             bool depthOnly = (unk278 & STATE_NO_COLOR_CLEAR) != 0;
@@ -383,20 +403,9 @@ void CView::renderView() {
         }
 
         if (!skip) {
-            ml::CRect16 viewport = getScreenRect();
-            ml::CPnt16 pos = getScreenRect().mPos;
-            // A pane of a split view is clipped to its side of the split line.
-            ml::CRect16 pane;
-            CView* parent = getParentView();
-            if (parent == nullptr || !parent->isSplitView()) {
-                pane = getRect();
-            } else if (parent->getSplitView1() == this) {
-                pane = parent->unk45C->getScissorRect1();
-            } else {
-                pane = parent->unk45C->getScissorRect2();
-            }
-            ml::CRect16 scissor(pos, pane.mSize);
-            ml::CRect16 view(mRectData.mScrollX, mRectData.mScrollY, mRectData.mBoundsSize.x, mRectData.mBoundsSize.y);
+            const ml::CRect16& viewport = getScreenRect();
+            ml::CRect16 scissor = getScissorRect();
+            ml::CRect16 view(mRectData.mScroll, mRectData.mBoundsSize);
             CViewRoot::pushScissorRects(&viewport, &scissor, &view);
         }
 
@@ -668,11 +677,10 @@ ml::CPnt16 CView::getScreenFramePos() const {
 // defined early in the TU, so MWCC inlines it into the later parent walks
 // (renderView, the *RectToView family).
 CView* CView::getParentView() {
-    CWorkThread* parent = mParent;
-    if (CViewRoot::getInstance() == parent) {
+    if (CViewRoot::getInstance() == wkGetParent()) {
         return nullptr;
     }
-    return convertToView(mParent);
+    return convertToView(wkGetParent());
 }
 
 // us-80442278: standby login. Guards on CLib/CViewRoot init, enqueues a raw

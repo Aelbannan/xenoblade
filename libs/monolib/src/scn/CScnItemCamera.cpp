@@ -152,7 +152,7 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
 
     ml::CMat33 rot;
     rot.setRotZXY(mTransform.mRot);
-    mTarget = mTransform.mPrevPos - rot.rotate(ml::CVec3(0.0f, 0.0f, getDist()));
+    mTarget = mTransform.mPrevPos - rot * ml::CVec3(0.0f, 0.0f, getDist());
 
     rebuild();
 }

@@ -7617,3 +7617,16 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - us/config.yml names relocations that dtk does not find (arena and debugger stack symbols, the textBox destructor's vtable word). US only: the EU and JP DOLs are not here.
 - CREvtModel::insertRtEvent is exact with `count = (seq = spEvtSeqState)->field_0x110`. Not used: nobody writes that, and it only changes register numbers. Open.
 - CMat33::operator* returning its vector directly breaks filterInSweep and CScnItemCamera::turnAim, and fixes testFacingGap. Not settled.
+
+## 2026-12-24: CMat33::operator*, CView::renderView (w1 802, w6 908/909)
+
+- Settles the note above: `CMat33::operator*` returns `CVec3(...)` directly. The two functions that contradicted it went through helpers of ours
+  (CMat33::rotate, a file-local rotateY) that made up for the extra inline level of the old body. Both helpers are removed.
+- Rule: when a shared inline fits all callers but a few, look for a compensating helper in those few before doubting the shared body.
+- CVec3 exceptions kept on evidence: member add keeps the conversions, += and *= keep VEC3's operators, normalizeSub keeps its conversion to Vec*.
+- CView::renderView is down to 79 of 813 instructions. getScissorRect, getPaneRect and getSplitRect are guessed names; the nested calls follow from the
+  stack slots and the result pointer. `CViewRectData::mScroll` is a CPnt16.
+- yvm2: one opcode reader (`vmDataGet`) replaces three copies that differed only to fit registers; walks over tables are indexed. vmState is 0x490C bytes, what follows is
+  alignment padding. The SDK's `OSf32tou16` explains the stack slot in CSchedAnimItem, no volatile.
+- `tools/coop/iro_forced.py` (docs/iro_forced_compilers.md) says whether retail had the IR optimizer on for a function. Of 237 open functions, four disagree with our source
+  (retail off, ours on): CtrlMoveEne::initMove (exact with it forced off), CPartsChange_SubmitSpawnRequest, writeDispList, stepAnimState (weak). The switch is not found yet.

@@ -3,6 +3,8 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "monolib/util/reslist.hpp"
+#include "monolib/util/fixed_vector.hpp"
+#include <cstring>
 
 class CScnItemModel;
 namespace cf { class CfObjectActor; class CfObjectEne; class CPartsChangeMan; }
@@ -16,7 +18,7 @@ void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
 void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
 // The live manager (spPartsActorTable).
 cf::CPartsChangeMan* CPartsChange_GetActorTable();
-// Landmark lookups (CMenuSymbolMark, CFloorMap, CMiniMap) walk mElems[0..mElemCount).
+// Landmark lookups (CMenuSymbolMark, CFloorMap, CMiniMap) walk mElems.
 cf::CPartsChangeMan* CPartsChange_GetLandmarkTable();
 // Clear the "fired" state of the element with this id.
 void CPartsChange_FireIdEffect(u32 id);
@@ -31,6 +33,33 @@ struct BdatHeader;
 // One spawn-point record of the parts-change manager (0x4C bytes): its
 // position, reload radius and flag words, filled from a BDAT row.
 struct CfPartsElem4C {
+    // An empty record for a BDAT row (position and radius are left to the caller).
+    void init(u16 row, u16 flags) {
+        field_10 = 0.0f;
+        field_14 = 0.0f;
+        field_18 = 0.0f;
+        field_1C = row;
+        field_1E = flags;
+        field_22 = 0;
+        field_25 = 0;
+        field_26 = 0;
+        memset(field_27, 0, 9);
+        memset(field_30, 0, 9);
+        memset(field_39, 0, 9);
+        memset(field_42, 0, 9);
+        SetFlag400(0);
+    }
+    CfPartsElem4C& operator=(const CfPartsElem4C& other) {
+        memcpy(this, &other, sizeof(CfPartsElem4C));
+        return *this;
+    }
+    void set(const ml::CVec3& pos, f32 radius, u8 spawnFlags, u16 flags) {
+        mPos = pos;
+        mRadius = radius;
+        mFlags24 = spawnFlags;
+        field_20 = flags;
+        field_18 = 0.0f;
+    }
     bool isFlag(u32 mask) const { return (field_1E & mask) != 0; }
     void SetFlag400(int enable) {
         if (enable) {
@@ -39,6 +68,8 @@ struct CfPartsElem4C {
             field_1E &= ~0x400;
         }
     }
+    // Members of the group (1-8) still owed to the field.
+    int getPending(u32 group) const { return field_39[group]; }
     bool TestFlag400() { return (field_1E & 0x400) != 0; }
     bool TestFlag8() { return (field_1E & 0x8) != 0; }
     void releaseMember(cf::CfObjectActor* actor, bool engaged);
@@ -145,10 +176,8 @@ public:
     void RemoveBattleEntry(CfObjectActor* obj);
     void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
 
-    /* 0x0000 */ CfPartsElem4C mElems[0x200];
-    /* 0x9800 */ u32 mElemCount;
-    /* 0x9804 */ CfPartyInfoSortKey mNear[0x200];
-    /* 0xA804 */ u32 mNearCount;
+    /* 0x0000 */ mtl::fixed_vector<CfPartsElem4C, 0x200> mElems;
+    /* 0x9804 */ mtl::fixed_vector<CfPartyInfoSortKey, 0x200> mNear;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
     /* 0xA828 */ CfPartyInfo mWork[16];
     /* 0xB268 */ f32 mFieldB268;

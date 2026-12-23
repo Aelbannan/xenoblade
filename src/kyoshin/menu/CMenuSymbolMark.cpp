@@ -907,7 +907,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             return;
         }
         cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-        for (CfPartsElem4C* elem = table->mElems; elem != table->mElems + table->mElemCount; elem++) {
+        for (CfPartsElem4C* elem = table->mElems.begin(); elem != table->mElems.end(); elem++) {
             if (elem->field_1C != marker) {
                 continue;
             }
@@ -1089,7 +1089,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             break;
         case 3: {
             cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            for (CfPartsElem4C* elem = table->mElems; elem != table->mElems + table->mElemCount; elem++) {
+            for (CfPartsElem4C* elem = table->mElems.begin(); elem != table->mElems.end(); elem++) {
                 if (elem->field_1C != marker) {
                     continue;
                 }

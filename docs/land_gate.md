@@ -157,6 +157,18 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 
 Every allowance needs a reason after `--`.
 
+## Pointer slots (`run.py vtable-slot-gate`)
+
+A pointer in a data object is a relocation, and its bytes are zero in both objects. The byte comparisons therefore
+pass a vtable with swapped slots, a name list that points at the wrong strings, or a table of null pointers.
+`tools/coop/vtable_slot_gate.py` compares every slot's target with retail's (about two seconds, no build). A finished
+unit must have no difference and there is no baseline; other units are only reported (`--verbose` lists them).
+
+- Two swapped slots: the class declares its virtuals in another order than retail.
+- `ours (no pointer)` where retail has a function or an object: a table written as zeros. Define it with the real names.
+- `ours (no pointer)` in plain numbers (a gamma or cipher table): the splitter took a number for an address and blanked
+  it. Mark the symbol `noreloc` in `symbols.txt` and restore the number in the source.
+
 ## Review still matters
 
 The gate catches mechanical regressions; it cannot judge whether a shape is what the original

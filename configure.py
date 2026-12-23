@@ -727,12 +727,12 @@ config.libs = [
             Object(Matching, "kyoshin/cf/chain/CChain.cpp"),
             # Own TU: a second 0.0f and an 8-byte restart in .sdata2; the CChainActor
             # string, RTTI and vtable close CChain's old sections.
-            Object(NonMatching, "kyoshin/cf/chain/CChainActor.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChainActor.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainChance.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainTime.cpp"),
-            Object(NonMatching, "kyoshin/cf/chain/CChainTimer.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChainTimer.cpp"),
             Object(Matching, "kyoshin/CSysWinScenarioLog.cpp"),
             # Retail CSysWinScenarioLog .text ends after its @108@/@112@ MI
             # adjusting thunks at 0x8028130C; the SysWinLog_* polling/scan
@@ -1478,8 +1478,8 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/adx_lsc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_mng.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_sfa.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_sjd.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_stmc.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_sjd.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_stmc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_tlk2.c", mw_version = "Wii/1.1"),  # retail adx_tlk2 is Wii/1.1-built: adxt_StartAfs 96.8% soft-cap (3 structural, ~50 GC experiments incl all 9 GC compilers) -> 100% byte-identical on Wii/1.1 (MWCC_CASES 7d2-style store schedule); unit 3/3 FULL_MATCH, 0 regressions
             Object(Matching, "CriWare/src/adx/adxt/adx_tlk.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # adxt_Destroy inlines adxt_Stop, which retail defines after it
             Object(Matching, "CriWare/src/adx/adxt/adx_tsvr.c", mw_version = "Wii/1.1"),
@@ -2031,7 +2031,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/code_804BE62C.cpp"),
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(Matching, "monolib/src/scn/CLight.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={
                 # Retail __sinit_ is global; MWCC emits it local.

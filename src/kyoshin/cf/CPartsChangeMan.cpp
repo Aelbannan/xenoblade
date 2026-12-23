@@ -76,7 +76,7 @@ void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
 // wipe, the manager globals, then a freshly reserved 16-slot actor list.
 // The reslist<cf::CfPartyInfo*> / _reslist_base dtors referenced by its
 // vtables are emitted right after it as template instances.
-cf::CPartsChangeMan::CPartsChangeMan() : mElemCount(0), mNearCount(0) {
+cf::CPartsChangeMan::CPartsChangeMan() {
     mFieldB268 = 1.0f;
     mFieldB26C = 1.0f;
     mFieldB270 = 1;
@@ -123,7 +123,7 @@ static inline cf::CfObjectActor* PcActorOf(u32 id) {
 
 inline CfPartsElem4C* cf::CPartsChangeMan::findElem(u16 key) {
     if (key != 0) {
-        for (u32 i = 0; i < mElemCount; i++) {
+        for (u32 i = 0; i < mElems.size(); i++) {
             if (key == mElems[i].field_1C) {
                 return &mElems[i];
             }
@@ -176,8 +176,8 @@ void cf::CPartsChangeMan::FlushChangeList() {
     for (cf::CfObjectMove** obj = found.begin(); obj != found.end(); obj++) {
         gmFileObject(*obj);
     }
-    mElemCount = 0;
-    mNearCount = 0;
+    mElems.clear();
+    mNear.clear();
     mPartyList.clear();
     memset(mWork, 0, sizeof(mWork));
     mFieldB274 = 0;
@@ -193,29 +193,15 @@ void cf::CPartsChangeMan::FlushChangeList() {
 void cf::CPartsChangeMan::InitChangeRecord(u32 id) {
     Bdat_GetTable_AA34();
     if (id == 0) return;
-    CfPartsElem4C* p = mElems;
-    CfPartsElem4C* end = mElems + mElemCount;
+    CfPartsElem4C* p = mElems.begin();
+    CfPartsElem4C* end = mElems.end();
     while (p != end) {
         if (id == p->field_1C) return;
         p++;
     }
     CfPartsElem4C rec;
-    rec.field_10 = 0.0f;
-    rec.field_14 = 0.0f;
-    rec.field_18 = 0.0f;
-    rec.field_1C = (u16)id;
-    rec.field_1E = 1;
-    rec.field_22 = 0;
-    rec.field_25 = 0;
-    rec.field_26 = 0;
-    memset(rec.field_27, 0, 9);
-    memset(rec.field_30, 0, 9);
-    memset(rec.field_39, 0, 9);
-    memset(rec.field_42, 0, 9);
-    rec.SetFlag400(0);
-    u32 n = mElemCount;
-    mElemCount = n + 1;
-    memcpy(mElems + n, &rec, 0x4C);
+    rec.init(id, 1);
+    mElems.push_back(rec);
 }
 
 // Scan 16 actor slots at table+0xA828 (stride 0xA4); match word at +0xA8BC.
@@ -325,23 +311,12 @@ void cf::CPartsChangeMan::LoadBdatTables() {
         if (posScale == 1) {
             nw4r::math::VEC3Scale(pos, pos, 0.1f);
         } else if (posScale == 2) {
-            nw4r::math::VEC3Scale(pos, pos, 0.01f);
+            f32 centi = 0.01f;
+            nw4r::math::VEC3Scale(pos, pos, centi);
         }
         bool hasEnemies = false;
         CfPartsElem4C rec;
-        rec.field_10 = 0.0f;
-        rec.field_14 = 0.0f;
-        rec.field_18 = 0.0f;
-        rec.field_1C = row;
-        rec.field_1E = 0;
-        rec.field_22 = 0;
-        rec.field_25 = 0;
-        rec.field_26 = 0;
-        memset(rec.field_27, 0, 9);
-        memset(rec.field_30, 0, 9);
-        memset(rec.field_39, 0, 9);
-        memset(rec.field_42, 0, 9);
-        rec.SetFlag400(0);
+        rec.init(row, 0);
         files.clear();
         for (u32 j = 1; j <= 5; j++) {
             sIdCol[3] = '0' + j;
@@ -356,7 +331,7 @@ void cf::CPartsChangeMan::LoadBdatTables() {
                 continue;
             }
             hasEnemies = true;
-            u8 kind = getBdatStringColumnValue(curEneList, "named", (u16)id).b;
+            u16 kind = getBdatStringColumnValue(curEneList, "named", (u16)id).b;
             if (kind >= 4) {
                 rec.field_1E |= 0x200;
                 u32 file = Tok_ParseFile(getBdatStringColumnValue(eneList, "resource", (u16)id).str);
@@ -364,7 +339,8 @@ void cf::CPartsChangeMan::LoadBdatTables() {
                 if (file == 0) {
                     continue;
                 }
-                for (int k = 1; k < files.size(); k++) {
+                u32 fileCount = files.size();
+                for (int k = 1; k < fileCount; k++) {
                     if (file == files[k]) {
                         known = true;
                         break;
@@ -383,24 +359,20 @@ void cf::CPartsChangeMan::LoadBdatTables() {
                     rec.field_26 = blocks;
                 }
                 files.push_back(file);
-            } else if ((u16)(kind - 2) <= 1) {
+            } else if (kind == 2 || kind == 3) {
                 rec.field_1E |= 0x100;
             }
         }
         if (!hasEnemies) {
             continue;
         }
-        rec.mPos = pos;
-        rec.mRadius = radius;
-        rec.mFlags24 = spawnFlags;
-        rec.field_20 = recFlags;
-        rec.field_18 = 0.0f;
+        ml::CVec3 recPos;
+        recPos = pos;
+        rec.set(recPos, radius, spawnFlags, recFlags);
         if (recFlags & 1) {
             rec.field_1E |= 8;
         }
-        u32 n = mElemCount;
-        mElemCount = n + 1;
-        memcpy(mElems + n, &rec, 0x4C);
+        mElems.push_back(rec);
     }
 }
 
@@ -639,16 +611,16 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
         if (isRowActive(bdat, row)) {
             continue;
         }
-        if (!inScenarioWindow(bdat, group)) {
+        u16 windowRow = group;
+        if (!inScenarioWindow(bdat, windowRow)) {
             obj->mFlags68 |= 0x40;
         } else if ((obj->mFlags68 & 0x20) == 0) {
             cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
-            u32 state = *owner->CActorState::unk4->getStateData();
-            if (testActorStatus(owner, &state, 0x803) == 0 && !owner->CActorParam_isBattleLocked()) {
+            if (!owner->hasActorStatus(0x803) && !owner->CActorParam_isBattleLocked()) {
                 obj->mFlags68 |= 0x60;
-                changed = 1;
             }
         }
+        changed = 1;
     }
     return changed;
 }
@@ -668,8 +640,8 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     paused = (gmPauseFlags >> 4) & 1;
     f32 radiusSq = radius * radius;
     mFieldB272 = frame;
-    mNearCount = 0;
-    for (CfPartsElem4C* rec = mElems; rec != mElems + mElemCount; rec++) {
+    mNear.clear();
+    for (CfPartsElem4C* rec = mElems.begin(); rec != mElems.end(); rec++) {
         f32 range = radius;
         bool shown = true;
         if (rec->mFlags24 != 0) {
@@ -724,7 +696,7 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
                 rec->field_1E |= 1;
                 entry.mDistSq = dist * dist;
                 if (entry.mDistSq < radiusSq) {
-                    mNear[mNearCount++] = entry;
+                    mNear.push_back(entry);
                 }
             }
         }
@@ -740,7 +712,7 @@ CScn* CfRes_getScene();
 void cf::CPartsChangeMan::UpdateElemSpeeds() {
     CScn* scene = CfRes_getScene();
     f32 step = scene->getFrameDelta();
-    for (CfPartsElem4C* e = mElems; e != mElems + mElemCount; e++) {
+    for (CfPartsElem4C* e = mElems.begin(); e != mElems.end(); e++) {
         if (e->TestFlag400()) {
             e->field_14 = 1800.0f;
         } else if (e->field_14 > 0.0f) {
@@ -1124,10 +1096,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
         mFieldB278 = 1;
         return;
     }
-    if (CfGameManager::isFieldBlockedByFlag()) {
-        return;
-    }
-    if (gmGameFlags.test(0x02000400)) {
+    if (CfGameManager::isFieldBlockedByFlag() || gmGameFlags.test(0x02000400)) {
         return;
     }
     if (gmGameFlags.test(0x00400000) && !(gmPauseFlags & 0x30)) {
@@ -1141,7 +1110,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     }
     UpdateElemSpeeds();
     bool busy = (gmPauseFlags & 0x30) != 0;
-    int forced = gEventSequenceFlags.test(0x100);
+    bool forced = gEventSequenceFlags.test(0x100);
     int frame = CfT_DispatchFrameCounts();
     u32 eventFrame = gCfTEventFrameCounter;
     int scaledA = (gmPauseFlags >> 4) & 1;
@@ -1188,10 +1157,10 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     if (getReslistB48()->size() >= 0x20) {
         return;
     }
-    std::sort(mNear, mNear + mNearCount, CompareSortKey);
+    std::sort(mNear.begin(), mNear.end(), CompareSortKey);
     RebuildPartyTable(radius);
-    u32 count = mNearCount;
     int spawned = 0;
+    u32 count = mNear.size();
     int limit = 16;
     if (forced) {
         mFieldB274 = 0;
@@ -1240,9 +1209,10 @@ char sEneIdKey[] = "ene?ID";
 void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfT_DispatchFrameCounts();
-    u32 count = mNearCount;
+    u32 count = mNear.size();
     for (int i = 0; i < count && i < 16; i++) {
-        CfPartsElem4C* elem = mNear[i].mElem;
+        CfPartyInfoSortKey& key = mNear[i];
+        CfPartsElem4C* elem = key.mElem;
         CfPartyInfo* slot = 0;
         if (!(elem->field_1E & 1)) {
             continue;
@@ -1265,7 +1235,7 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
         }
         bool spawned = false;
         for (int j = 1; j <= 8; j++) {
-            int remaining = elem->field_39[j];
+            int remaining = elem->getPending(j);
             if (remaining <= 0) {
                 continue;
             }
@@ -1357,11 +1327,10 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
 
 CfPartsElem4C* cf::CPartsChangeMan::FindEntryById(u32 id) {
     if (id != 0) {
-        u32 n = mElemCount;
-        CfPartsElem4C* p = mElems;
-        for (u32 i = 0; i < n; i++) {
-            if (id == p->field_1C) return &mElems[i];
-            p++;
+        for (u32 i = 0; i < mElems.size(); i++) {
+            if (id == mElems[i].field_1C) {
+                return &mElems[i];
+            }
         }
     }
     return 0;
@@ -1374,9 +1343,9 @@ CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
         u16 raw = obj->mGroupId;
         u32 idx = (u32)((s32)raw >> 4);
         if (idx != 0) {
-            CfPartsElem4C* p = mElems;
+            CfPartsElem4C* p = mElems.begin();
             u32 id = (u32)(u16)idx;
-            for (u32 i = 0; i < mElemCount; i++) {
+            for (u32 i = 0; i < mElems.size(); i++) {
                 if (id == p->field_1C) {
                     return &mElems[i];
                 }

@@ -1500,11 +1500,12 @@ static inline void setSpawnParts(cf::CfObject* obj, const CfSpawnRecord* record)
 
 cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord* record,
                                                    cf::CfObjectImpl* impl) {
+    const char* name;
     cf::CfObject* obj = NULL;
     ResInfoTable* res = CfRes_getInstanceField();
     u16 kind = mask;
-    u32 resourceId = 0;
     u32 dataId = 0;
+    u32 resourceId = 0;
     if (record != NULL) {
         resourceId = record->w00;
         dataId = record->w04;
@@ -1521,6 +1522,12 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
         break;
 
     case 0x2: {
+        ResInfoEntry* entry12;
+        ResInfoEntry* entry19;
+        ResInfoEntry* entry20;
+        ResInfoEntry* entry21;
+        ResInfoEntry* entry22;
+        bool needSlot;
         if (res != NULL) {
             if (record->h24 != 0) {
                 obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
@@ -1529,12 +1536,11 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
             }
         }
         u32 pcId = (dataId >> 20) & 0x7f;
-        cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-        if (move == NULL) break;
+        if (obj == NULL) break;
 
         // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
         int slot = -1;
-        bool needSlot = true;
+        needSlot = true;
         if (pcId == 3 && cf::CfGameManager::getQueuedFileEventCount() >= 0x2a) {
             needSlot = false;
         } else if (pcId == 8 && cf::CfGameManager::getQueuedFileEventCount() < 0x2a) {
@@ -1561,6 +1567,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
         }
 
         if (slot >= 0) {
+            cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
             move->setSubB0FieldC(hash);
             move->setSubB0FieldA(slot);
             move->setSubB0FieldE(handle);
@@ -1571,11 +1578,11 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
             move->field_710[0] = record->h20;
             move->field_710[1] = record->h22;
             if (handle >= 0) {
-                ResInfoEntry* entry12 = CfRes_getArrayElem12Idx(slot);
-                ResInfoEntry* entry19 = CfRes_getArrayElem19Idx(slot);
-                ResInfoEntry* entry20 = CfRes_getArrayElem20Idx(slot);
-                ResInfoEntry* entry21 = CfRes_getArrayElem21Idx(slot);
-                ResInfoEntry* entry22 = CfRes_getArrayElem22Idx(slot);
+                entry12 = CfRes_getArrayElem12Idx(slot);
+                entry19 = CfRes_getArrayElem19Idx(slot);
+                entry20 = CfRes_getArrayElem20Idx(slot);
+                entry21 = CfRes_getArrayElem21Idx(slot);
+                entry22 = CfRes_getArrayElem22Idx(slot);
                 entry12->field_0x34 = handle;
                 entry19->field_0x34 = handle;
                 entry20->field_0x34 = handle;
@@ -1621,6 +1628,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
                 obj = NULL;
             }
         } else {
+            cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
             move->setSubB0FieldC(hash);
             move->setSubB0FieldA(slot);
             move->setSubB0FieldE(handle);
@@ -1683,7 +1691,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
             }
             cf::CfObjectEff* effect = static_cast<cf::CfObjectEff*>(obj);
             if (effect != NULL) {
-                const char* name = "";
+                name = "";
                 effect->mObjectNameLen = strlen(name);
                 strcpy(effect->mObjectName, name);
                 effect->unk8C_3 = resourceId & 0x3ff;

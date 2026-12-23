@@ -561,6 +561,9 @@ void CQuestWindow::closeQuestWindow() {
     }
 }
 
+// Rows of the MNU_quest text table (names are guesses).
+enum { QUEST_TEXT_REPORT = 0x2f, QUEST_TEXT_YES = 0x30 };
+
 // ---------------------------------------------------------------------------
 // refreshQuestContent (us-80123ca0): quest-window content refresh. Reads the quest
 // row (gQuestBdatTables) for the pane values, toggles pane visibility from the
@@ -798,7 +801,7 @@ void CQuestWindow::refreshQuestContent() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_yes", s, 0);
     s = BdatTouchStringCell("MNU_quest", "name", 0x31);
     LayoutSetTextBoxFmtValue(mLayout, "txt_no", s, 0);
-    s = BdatTouchStringCell("MNU_quest", "name", mReportOnly != 0 ? 0x2f : 0x30);
+    s = BdatTouchStringCell("MNU_quest", "name", mReportOnly != 0 ? QUEST_TEXT_REPORT : QUEST_TEXT_YES);
     LayoutSetTextBoxFmtValue(mLayout, "txt_yes2", s, 0);
     s = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close1", s, 0);

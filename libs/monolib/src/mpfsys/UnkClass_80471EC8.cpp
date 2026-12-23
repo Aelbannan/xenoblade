@@ -68,46 +68,43 @@ void mpfsys::UnkClass_80471EC8::submitDraw(
 // Prepares the display-list buffer: the header, then for every item a template list of
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
 void mpfsys::UnkClass_80471EC8::buildDisplayList(
-    UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 total) {
+    const UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 total) {
     u32 nodeOffset = desc->field_0x10;
     cfg->flags = 0;
     cfg->capacity = 0;
     if (nodeOffset == 0) {
         return;
     }
-    MPFDrawNode* node = (MPFDrawNode*)((u8*)desc + nodeOffset);
-    MPFDrawItem* item = (MPFDrawItem*)((u8*)desc + node->itemOffset);
+    const MPFDrawNode* node = (const MPFDrawNode*)((const u8*)desc + nodeOffset);
+    const MPFDrawItem* item = (const MPFDrawItem*)((const u8*)desc + node->itemOffset);
     u8* lists = cfg->displayLists;
     // The template and two double-buffered cut lists of each item.
     u32 size = node->itemCount * 0xF00 + 0x20;
     cfg->entries = (MPFDispEntry*)((u8*)cfg + size);
     cfg->capacity = (total - size) / (sizeof(MPFDispEntry) * 2);
 
-    u32 offset = 0;
-    for (u32 i = 0; i < node->itemCount; offset += 0x300, i++, item++) {
+    for (u32 i = 0; i < node->itemCount; i++, item++) {
+        int quad;
+        u32 offset = i * 0x300;
+        lists[offset] = 0x81; // GX_QUADS, vertex format 1
         u8* list = lists + offset;
-        list[0] = 0x81; // GX_QUADS, vertex format 1
+        int vertex = 0;
         list[1] = 0;
         list[2] = MPFDispEntry::VERTEX_MAX;
-        int vertex = 0;
         int pos = 3;
-        u8 c0 = item->texCoord[0];
-        u8 c1 = item->texCoord[1];
-        u8 c2 = item->texCoord[2];
-        u8 c3 = item->texCoord[3];
-        for (int quad = 0; quad < MPFDispEntry::VERTEX_MAX / 4; quad++) {
+        for (quad = 0; quad < MPFDispEntry::VERTEX_MAX / 4; quad++) {
             list[pos] = vertex++;
             list[pos + 1] = quad;
-            list[pos + 2] = c0;
+            list[pos + 2] = item->texCoord[0];
             list[pos + 3] = vertex++;
             list[pos + 4] = quad;
-            list[pos + 5] = c1;
+            list[pos + 5] = item->texCoord[1];
             list[pos + 6] = vertex++;
             list[pos + 7] = quad;
-            list[pos + 8] = c2;
+            list[pos + 8] = item->texCoord[2];
             list[pos + 9] = vertex++;
             list[pos + 10] = quad;
-            list[pos + 11] = c3;
+            list[pos + 11] = item->texCoord[3];
             pos += 12;
         }
         // Clear the rest of the list.

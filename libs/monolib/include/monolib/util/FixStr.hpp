@@ -215,6 +215,13 @@ namespace ml{
         clear();
     }
 
+    // Retail inlines this size everywhere, array members included; there is no
+    // out-of-line copy as there is for <32> and <64>.
+    template <>
+    inline FixStr<16>::FixStr(){
+        clear();
+    }
+
     // Also defined outside the class: retail emits the copies of these three at the end of the first
     // unit that uses each size, with the other deferred template members (CTaskGame, CfRes, CfScript).
     template <size_t N>

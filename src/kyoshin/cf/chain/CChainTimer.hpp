@@ -37,7 +37,7 @@ namespace cf {
         void Tmr_Advance();
         void Tmr_SetActive(int val);
         int Tmr_Start(CfObjectActor* p1, CfObjectActor* p2, u32 actorId);
-        int Tmr_GateArts(CfObjectActor* obj, int flag, int cnt);
+        int Tmr_GateArts(CfObjectActor* obj, int flag, int cnt) const;
         int Tmr_StartUsable(CfObjectActor* obj);
         int Tmr_IsUsable(CfObjectActor* obj);
         int Tmr_ScanUsable(CfObjectActor* obj, int flag);

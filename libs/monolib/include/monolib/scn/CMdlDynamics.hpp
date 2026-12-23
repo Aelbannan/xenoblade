@@ -35,9 +35,9 @@ public:
     void solveBall(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
     void solvePlane(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
     void solveCylinder(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
-    bool pushSphere(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
-    bool pushPlane(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
-    bool pushPole(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushSphere(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushPlane(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushPole(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices);
     void solvePair(CMdlDynElem* elem, CMdlDynElem* other, ml::CMat34* matrices);
     void solveBall(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
     void solvePlane(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);

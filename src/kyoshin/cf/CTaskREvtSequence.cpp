@@ -1860,20 +1860,19 @@ void cf::CREvtModel::insertRtEvent() {
     s32 count;
     CREvtModelParam* other;
     CREvtModelParam* self;
-    cf::CTaskREvtSequence* seq;
+    cf::CTaskREvtSequence& seq = *spEvtSeqState;
     s32 i;
-    seq = spEvtSeqState;
-    count = seq->field_0x110;
+    count = seq.field_0x110;
     for (i = 0; i < count; i++) {
         self = mPtr1C;
-        other = seq->getModel(i)->mPtr1C;
+        other = seq.getModel(i)->mPtr1C;
         if (strcmp(other->mName, self->mName) == 0 && other->mField30 > self->mField30) {
-            seq->getModels()[i] = this;
+            seq.getModels()[i] = this;
             sortModels();
             return;
         }
     }
-    spEvtSeqState->field_0x10C[seq->field_0x110++] = this;
+    spEvtSeqState->field_0x10C[seq.field_0x110++] = this;
     sortModels();
 }
 

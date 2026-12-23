@@ -455,7 +455,35 @@ void adxsjd_decexec_end(ADXSJD* self) {
     ADXB_Reset(adxb);
 }
 
-static inline void adxsjd_exec_hndl(ADXSJD* sjd) {
+/* Decodes the current chunk and books what came out of it */
+static inline void adxsjd_decode_exec(ADXSJD* sjd, ADXB* adxb) {
+    s16 fmt;
+    s32 dtLen;
+    s32 numSmpl;
+
+    if (ADXB_GetStat(adxb) == 0) {
+        adxsjd_decexec_start(sjd);
+    }
+    ADXB_ExecHndl(adxb);
+    if (ADXB_GetStat(adxb) == 3) {
+        adxsjd_decexec_end(sjd);
+    }
+
+    /* Formats 0x0A-0x0C, 0x0F and 0x14 decode without decexec_end:
+     * accumulate their block progress directly */
+    fmt = adxb->fmt;
+    if ((u16)(fmt - 0x0A) <= 2 || fmt == 0x14 || fmt == 0x0F) {
+        /* Re-read the handle: decexec_end may have rebound it */
+        adxb = sjd->adxb;
+        dtLen = ADXB_GetDecDtLen(adxb);
+        numSmpl = ADXB_GetDecNumSmpl(adxb);
+        sjd->totalSmpl += numSmpl;
+        sjd->totalDtLen += dtLen;
+        sjd->decPos += numSmpl;
+    }
+}
+
+void ADXSJD_ExecHndl(ADXSJD* sjd) {
     /* Insert proc: runs under the resource lock */
     if (sjd->insertCnt > 0) {
         ADXCRS_Lock();
@@ -465,30 +493,8 @@ static inline void adxsjd_exec_hndl(ADXSJD* sjd) {
 
     /* State machine */
     if (sjd->status == 2) {
-        u32 dtLen;
         ADXB* adxb = sjd->adxb;
-        if (ADXB_GetStat(adxb) == 0) {
-            adxsjd_decexec_start(sjd);
-        }
-        ADXB_ExecHndl(adxb);
-        if (ADXB_GetStat(adxb) == 3) {
-            adxsjd_decexec_end(sjd);
-        }
-        {
-            /* Formats 0x0A-0x0C, 0x0F and 0x14 decode without decexec_end:
-             * accumulate their block progress directly */
-            s16 fmt = adxb->fmt;
-            if ((u16)(fmt - 0x0A) <= 2 || fmt == 0x14 || fmt == 0x0F) {
-                /* Re-read the handle: decexec_end may have rebound it */
-                ADXB* adxb2 = sjd->adxb;
-                u32 numSmpl;
-                dtLen = ADXB_GetDecDtLen(adxb2);
-                numSmpl = ADXB_GetDecNumSmpl(adxb2);
-                sjd->totalSmpl += numSmpl;
-                sjd->totalDtLen += dtLen;
-                sjd->decPos += numSmpl;
-            }
-        }
+        adxsjd_decode_exec(sjd, adxb);
     } else if (sjd->status == 1) {
         adxsjd_decode_prep(sjd);
     }
@@ -499,10 +505,6 @@ static inline void adxsjd_exec_hndl(ADXSJD* sjd) {
         adxsjd_discard_proc(sjd);
         ADXCRS_Unlock();
     }
-}
-
-void ADXSJD_ExecHndl(ADXSJD* sjd) {
-    adxsjd_exec_hndl(sjd);
 }
 
 void adxsjd_insert_proc(ADXSJD* self) {
@@ -562,14 +564,17 @@ void adxsjd_discard_proc(ADXSJD* self) {
 
 void ADXSJD_ExecServer(void) {
     s32 i;
+    s32 no = 0;
+    ADXSJD* sjd;
 
     if (adxsjd_svr_start_cb != NULL) {
         adxsjd_svr_start_cb(adxsjd_svr_start_cb_obj);
     }
 
     for (i = 0; i < 16; i++) {
-        if (adxsjd_obj[i].inUse == 1) {
-            adxsjd_exec_hndl(&adxsjd_obj[i]);
+        sjd = &adxsjd_obj[no++];
+        if (sjd->inUse == 1) {
+            ADXSJD_ExecHndl(sjd);
         }
     }
 

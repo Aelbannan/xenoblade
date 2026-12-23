@@ -441,14 +441,12 @@ s32 sfbuf_RingGetSub(SfdHandle *self, s32 idx, SfdRingInf *inf, s32 id) {
 static void sfbuf_UpdateDlm(SfdRingBuf *ring) {
     SJCK ck;
     SJCK ck2;
-    u8 *pos;
 
     sfbuf_PeekChunk(ring->sup.sj, SJ_DATA, &ck, &ck2);
-    pos = ring->dlmPos;
-    if (pos >= ck.data && pos < ck.data + ck.len) {
+    if (ring->dlmPos >= ck.data && ring->dlmPos < ck.data + ck.len) {
         return;
     }
-    if (pos >= ck2.data && pos < ck2.data + ck2.len) {
+    if (ring->dlmPos >= ck2.data && ring->dlmPos < ck2.data + ck2.len) {
         return;
     }
     ring->dlmPos = NULL;

@@ -466,7 +466,6 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
 // count by the +0x1C4 rate * ml::rad2deg.
 void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
     Bdat_GetTable_AA34();
-    BdatHeader* levelTable;
     BdatHeader* bdat = getFP(this->mObjectName);
     BdatValue atk1 = getBdatStringColumnValue(bdat, "atk1", this->unk8C_3);
     CActorParam_getArtsSlotIds()->setArtsId(0, atk1.h);

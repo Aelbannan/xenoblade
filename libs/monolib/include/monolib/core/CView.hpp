@@ -74,7 +74,7 @@ public:
     s32 hasSplitViews() const;
     // Inline split-frame helpers (defined in CView.cpp): whether both panes
     // exist, and pane 1 / pane 2 when they do (else nullptr).
-    inline u32 isSplitView() const;
+    inline bool isSplitView() const;
     inline CView* getSplitView1() const;
     inline CView* getSplitView2() const;
     CView* getParentView();
@@ -126,6 +126,7 @@ public:
     ml::CRect16 getScreenFrameRect() const;
     ml::CPnt16 getScreenPos() const;
     ml::CRect16 getScreenRect() const;
+    inline void drawBackground();
 
     WORK_ID getFirstWorkID() const {
         return mWorkIDList.front();

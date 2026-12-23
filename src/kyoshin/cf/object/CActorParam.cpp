@@ -375,7 +375,8 @@ cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src)
     dst->unk164A = src->unk164A;
     dst->unk164C = src->unk164C;
     dst->unk1650 = src->unk1650;
-    dst->unk17E4 = src->unk17E4;
+    const cf::CActorParam_UnkStruct3& block = src->unk17E4;
+    dst->unk17E4 = block;
     dst->unk1928 = src->unk1928;
     dst->mArtsSet = src->mArtsSet;
     dst->mAttackSet = src->mAttackSet;

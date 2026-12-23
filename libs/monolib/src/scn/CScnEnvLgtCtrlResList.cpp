@@ -59,14 +59,11 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
 // ring item via delete, clears and destroys the node pool, releases the
 // blend/bloom pair when bit 3 is set, then lets MWCC destroy `base`.
 CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
-    CScnEnvLgtCtrlListNode* node = base.mStartNodePtr->mNext;
-    while (node != base.mStartNodePtr) {
-        IScnEnvCtl* item = node->mItem;
-        if (item != 0) {
-            delete item;
-            node->mItem = 0;
+    for (reslist<IScnEnvCtl*>::iterator it = base.begin(); it != base.end(); ++it) {
+        if (*it != 0) {
+            delete *it;
+            *it = 0;
         }
-        node = node->mNext;
     }
     base.clear();
     base.destroy();
@@ -520,28 +517,28 @@ void CScnEnvLgtCtrlResList::CallLightV27(void* a, void* b, float f) {
     }
 }
 
-// The four times between which scnLgtPushSlotBlend raises and lowers the blend.
-int sLgtBlendRiseStart = 0x4650;
-int sLgtBlendRiseEnd = 0x5460;
-int sLgtBlendFallStart = 0x10428;
-int sLgtBlendFallEnd = 0x10B30;
-
-// Raises and lowers the blend with the time of day (four bounds above), eases both
+// Raises and lowers the blend with the time of day, eases both
 // levels towards their targets and gives them to the blend filter: the sign of the
 // second one picks the blend mode.
 void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
+    // The blend rises between the first two times and falls between the last two.
+    static int riseStart = 0x4650;
+    static int riseEnd = 0x5460;
+    static int fallStart = 0x10428;
+    static int fallEnd = 0x10B30;
+
     f32 speed = 0.06f;
     f32 level = 0.5f;
     f32 tint;
-    if (sLgtBlendRiseStart >= this->field_0x3C || sLgtBlendFallEnd <= this->field_0x3C) {
+    if (riseStart >= this->field_0x3C || fallEnd <= this->field_0x3C) {
         tint = 0.15f;
     } else if (flag != 0) {
         tint = 0.15f;
-    } else if (sLgtBlendRiseStart < this->field_0x3C && this->field_0x3C < sLgtBlendRiseEnd) {
-        f32 t = (f32)(this->field_0x3C - sLgtBlendRiseStart) / (f32)(sLgtBlendRiseEnd - sLgtBlendRiseStart);
+    } else if (riseStart < this->field_0x3C && this->field_0x3C < riseEnd) {
+        f32 t = (f32)(this->field_0x3C - riseStart) / (f32)(riseEnd - riseStart);
         tint = 0.4f * t + 0.15f * (1.0f - t);
-    } else if (sLgtBlendFallStart < this->field_0x3C && this->field_0x3C < sLgtBlendFallEnd) {
-        f32 t = (f32)(this->field_0x3C - sLgtBlendFallStart) / (f32)(sLgtBlendFallEnd - sLgtBlendFallStart);
+    } else if (fallStart < this->field_0x3C && this->field_0x3C < fallEnd) {
+        f32 t = (f32)(this->field_0x3C - fallStart) / (f32)(fallEnd - fallStart);
         tint = 0.4f * (1.0f - t) + 0.15f * t;
     } else {
         tint = 0.4f;

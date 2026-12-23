@@ -200,10 +200,6 @@ int name(VMThread* pThread, int handle) {
     return 1;
 }
 
-// Retail linker name for slot 0x40 (hand-built tables in CfObjectModel /
-// CfCollSphereImpl). Virtual decl is CObjectParam_getParamPtr.
-void* cf::CObjectParam::CObjectParam_getParamPtr() { return mObjName; }
-
 int bdid(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
@@ -322,13 +318,6 @@ int setObjName(VMThread* pThread, int handle) {
     // OC property setter: dispatch vtable[0x3C] with the property getter value.
     ((cf::CObjectParam*)obj)->CObjectParam_setObjectName((const char*)prop->value.pointerVal);
     return 0;
-}
-
-// Retail linker name for slot 0x3C (hand-built tables). Virtual decl is
-// CObjectParam_setObjectName.
-void cf::CObjectParam::CObjectParam_setObjectName(const char* str) {
-    static_cast<cf::CObjectParam*>(this)->field_30 = strlen(str);
-    strcpy(static_cast<cf::CObjectParam*>(this)->mObjName, str);
 }
 
 bool isValid() { return false; }
@@ -1945,11 +1934,6 @@ void ocUnitRegist() {
     vmOCRegist(&area->d4);
 }
 
-// Trailing word of CObjectParam at +0x34 (signalActionEnd payload /
-// getSelfObjectId return); the class spells it as u8 unk34[4].
-void cf::CObjectParam::CObjectParam_signalActionEnd(int val) { unk34 = val; }
-
 void cf::CfObjectModel::CfObjectModel_setBoneRotate(int val) { static_cast<cf::CfObjectModel*>(this)->field_BD = val; }
 
-BOOL cf::CObjectParam::CObjectParam_getSelfObjectId() { return unk34; }
 

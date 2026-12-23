@@ -401,7 +401,7 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
 // Chain-target arts gate: with an active chain, when flag==0 scan arts slot
 // cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
 // otherwise only fail while the chain state is still in state 2.
-int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) {
+int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) const {
     if (field_0 != 0) {
         if (flag == 0) {
             if (isConeReverseArts(obj, cnt)) return 1;

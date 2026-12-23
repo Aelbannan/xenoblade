@@ -142,19 +142,19 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     GXSetNumTevStages(1);
     GXSetZMode(GX_TRUE, GX_LESS, GX_TRUE);
     GXSetNumChans(1);
-    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_NONE, GX_AF_SPOT);
+    GXSetChanCtrl(GX_COLOR0, GX_FALSE, GX_SRC_VTX, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
     GXSetCullMode(GX_CULL_NONE);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_KONST);
-    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ONE, GX_CC_RASC, GX_CC_ZERO);
-    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGB, GX_RGB8, 0);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    GXSetAlphaCompare(GX_ALWAYS, 0xFF, GX_AOP_AND, GX_GREATER, 0xFF);
+    GXSetAlphaCompare(GX_GEQUAL, 0xFF, GX_AOP_AND, GX_LEQUAL, 0xFF);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 
     ml::CVec3 camPos(viewMtx.m[0][3], viewMtx.m[1][3], viewMtx.m[2][3]);
@@ -199,23 +199,19 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
 
             f32 radius = nw4r::math::FSqrt(radiusSq);
             f32 cullDist = sScnCullMarginA + radius;
-            cullDist *= cullDist;
             nw4r::math::VEC3Sub(center, camPos, center);
-            if (nw4r::math::VEC3Dot(center, center) <= cullDist || (flagTable[tris[j].category] & 0x4000) != 0) {
+            if (center.dot(center) <= cullDist * cullDist || (flagTable[tris[j].category] & 0x4000) != 0) {
                 GXBegin(GX_TRIANGLES, GX_VTXFMT0, 3);
                 for (int k = 0; k < 3; k++) {
-                    ml::CVec3* v = &verts[tris[j].vertIdx[k]];
-                    GXPosition3f32(v->x, v->y, v->z);
-                    u32 flags = flagTable[tris[j].category];
-                    if (flags & 0x4000) {
+                    GXPosition3f32(verts[tris[j].vertIdx[k]].x, verts[tris[j].vertIdx[k]].y, verts[tris[j].vertIdx[k]].z);
+                    if (flagTable[tris[j].category] & 0x4000) {
                         GXColor3u8(0xFF, 0, 0);
-                    } else if (flags & 0x200) {
+                    } else if (flagTable[tris[j].category] & 0x200) {
                         GXColor3u8(0, 0xFF, 0);
-                    } else if (flags & 0x2000) {
+                    } else if (flagTable[tris[j].category] & 0x2000) {
                         GXColor3u8(0, 0, 0xFF);
                     } else {
-                        ml::CVec3* color = &palette[tris[j].colorIdx[k]];
-                        GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
+                        GXColor3u8(255.0f * palette[tris[j].colorIdx[k]].x, 255.0f * palette[tris[j].colorIdx[k]].y, 255.0f * palette[tris[j].colorIdx[k]].z);
                     }
                 }
             }
@@ -246,41 +242,36 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         if (queries[i].field_0x00 != 0) {
             continue;
         }
-        u16 seenIdx;
         CColiVolEntry* vol = &volumes[queries[i].field_0x02];
-        seenIdx = vol->field_0x02;
-        if (Coli_GetWorkBase_5A70()[seenIdx >> 5] & (1 << (seenIdx & 0x1F))) {
+        if (Coli_GetWorkBase_5A70()[vol->field_0x02 >> 5] & (1 << (vol->field_0x02 & 0x1F))) {
             continue;
         }
 
-        pos.set(vol->m[0][3], vol->m[1][3], vol->m[2][3]);
+        pos.x = vol->m[0][3];
+        pos.y = vol->m[1][3];
+        pos.z = vol->m[2][3];
         nw4r::math::VEC3Sub(pos, camPos, pos);
-        f32 length = (ml::CVec3(vol->field_0x64.x, vol->field_0x64.y, vol->field_0x64.z) -
-                      ml::CVec3(vol->field_0x70.x, vol->field_0x70.y, vol->field_0x70.z))
-                         .length();
+        ml::CVec3 seg = ml::CVec3(vol->field_0x64.x, vol->field_0x64.y, vol->field_0x64.z) - ml::CVec3(vol->field_0x70.x, vol->field_0x70.y, vol->field_0x70.z);
+        f32 length = seg.length();
         f32 cullDist = sScnCullMarginB + length;
-        cullDist *= cullDist;
-        if (nw4r::math::VEC3Dot(pos, pos) <= cullDist) {
+        if (pos.dot(pos) <= cullDist * cullDist) {
             Mtx world;
             PSMTXConcat(view.m, vol->m, world);
             GXLoadPosMtxImm(world, GX_PNMTX0);
             CColiEntry12* run = &runs[vol->field_0x00];
             CColiFace* tris = file->getData<CColiFace>(run->field_0x08);
             GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
-            for (int j = 0; j < run->field_0x02; j++) {
+            for (int j = 0; j < run->field_0x02; j++, tris++) {
                 for (int k = 0; k < 3; k++) {
-                    ml::CVec3* v = &verts[tris[j].vertIdx[k]];
-                    GXPosition3f32(v->x, v->y, v->z);
-                    u32 flags = flagTable[tris[j].category];
-                    if (flags & 0x4000) {
+                    GXPosition3f32(verts[tris->vertIdx[k]].x, verts[tris->vertIdx[k]].y, verts[tris->vertIdx[k]].z);
+                    if (flagTable[tris->category] & 0x4000) {
                         GXColor3u8(0xFF, 0, 0);
-                    } else if (flags & 0x200) {
+                    } else if (flagTable[tris->category] & 0x200) {
                         GXColor3u8(0, 0xFF, 0);
-                    } else if (flags & 0x2000) {
+                    } else if (flagTable[tris->category] & 0x2000) {
                         GXColor3u8(0, 0, 0xFF);
                     } else {
-                        ml::CVec3* color = &palette[tris[j].colorIdx[k]];
-                        GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
+                        GXColor3u8(255.0f * palette[tris->colorIdx[k]].x, 255.0f * palette[tris->colorIdx[k]].y, 255.0f * palette[tris->colorIdx[k]].z);
                     }
                 }
             }
@@ -294,33 +285,32 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
             continue;
         }
 
-        u16 moverCount = entries[i].count;
         CColiInEntry* in = file->getData<CColiInEntry>(entries[i].offset);
         CColiOutEntry* out = sColiMoverState.field_0x60;
+        u16 moverCount = entries[i].count;
         for (int j = 0; j < moverCount; j++, in++, out++) {
             u16 seenIdx = in->field_0x02;
             if (Coli_GetWorkBase_5A70()[seenIdx >> 5] & (1 << (seenIdx & 0x1F))) {
                 continue;
             }
 
-            pos.set(out->mtx.m[0][3], out->mtx.m[1][3], out->mtx.m[2][3]);
-            ml::CVec3 diag = out->aabbMax - out->aabbMin;
+            pos.x = out->mtx.m[0][3];
+            pos.y = out->mtx.m[1][3];
+            pos.z = out->mtx.m[2][3];
             nw4r::math::VEC3Sub(pos, camPos, pos);
+            ml::CVec3 diag = out->aabbMax - out->aabbMin;
             f32 cullDist = sScnCullMarginB + PSVECMag(diag);
-            cullDist *= cullDist;
-            if (nw4r::math::VEC3Dot(pos, pos) <= cullDist) {
+            if (pos.dot(pos) <= cullDist * cullDist) {
                 Mtx world;
                 PSMTXConcat(view.m, out->mtx.m, world);
                 GXLoadPosMtxImm(world, GX_PNMTX0);
                 CColiEntry12* run = &runs[in->field_0x00];
                 CColiFace* tris = file->getData<CColiFace>(run->field_0x08);
                 GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
-                for (int k = 0; k < run->field_0x02; k++) {
+                for (int k = 0; k < run->field_0x02; k++, tris++) {
                     for (int n = 0; n < 3; n++) {
-                        ml::CVec3* v = &verts[tris[k].vertIdx[n]];
-                        GXPosition3f32(v->x, v->y, v->z);
-                        ml::CVec3* color = &palette[tris[k].colorIdx[n]];
-                        GXColor3u8(255.0f * color->x, 255.0f * color->y, 255.0f * color->z);
+                        GXPosition3f32(verts[tris->vertIdx[n]].x, verts[tris->vertIdx[n]].y, verts[tris->vertIdx[n]].z);
+                        GXColor3u8(255.0f * palette[tris->colorIdx[n]].x, 255.0f * palette[tris->colorIdx[n]].y, 255.0f * palette[tris->colorIdx[n]].z);
                     }
                 }
             }

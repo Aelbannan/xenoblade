@@ -1538,9 +1538,9 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         case 3: {
             // Landmark table: scan the 0x4C-byte rows for the row id.
             cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            s32 cnt = (s32)table->mElemCount;
-            CfPartsElem4C* end = table->mElems + cnt;
-            for (CfPartsElem4C* e = table->mElems; e != end; e++) {
+            s32 cnt = table->mElems.size();
+            CfPartsElem4C* end = table->mElems.begin() + cnt;
+            for (CfPartsElem4C* e = table->mElems.begin(); e != end; e++) {
                 if (e->field_1C != rowId) continue;
                 foundPos.x = e->mPos.x;
                 foundPos.y = e->mPos.y;
@@ -1725,9 +1725,9 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         case 2: {
             // Landmark-table entry: scan the 0x4C-byte rows for the id.
             cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            s32 count = (s32)table->mElemCount;
-            CfPartsElem4C* end = table->mElems + count;
-            for (CfPartsElem4C* el = table->mElems; el != end; el++) {
+            s32 count = table->mElems.size();
+            CfPartsElem4C* end = table->mElems.begin() + count;
+            for (CfPartsElem4C* el = table->mElems.begin(); el != end; el++) {
                 if (el->field_1C != type) continue;
                 vec.x = el->mPos.x;
                 vec.y = el->mPos.y;

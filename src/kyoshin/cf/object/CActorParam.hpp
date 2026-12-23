@@ -308,8 +308,8 @@ namespace cf {
             field_00 += bonus.field_00;
             field_1C += bonus.field_1C;
             field_1E += bonus.field_1E;
-            field_20 += bonus.field_20;
             field_36 += bonus.field_36;
+            field_20 += bonus.field_20;
             field_34 += bonus.field_34;
             field_55 += bonus.field_55;
             field_56 += bonus.field_56;

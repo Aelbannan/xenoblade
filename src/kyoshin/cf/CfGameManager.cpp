@@ -273,10 +273,6 @@ template <>
 inline FixStr<64>::FixStr() {
     clear();
 }
-template <>
-inline FixStr<16>::FixStr() {
-    clear();
-}
 }
 
 
@@ -2341,12 +2337,6 @@ void cf::CfObject::CfObject_applyMoveYaw(float amount) {
 
 void cf::CfObject::CfObject_syncMoveHead(float deg) {
     mRot.y = deg * ml::deg2rad;
-}
-
-
-void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
-    // Slot +0x48 base: clear +0x34.
-    unk34 = 0;
 }
 
 

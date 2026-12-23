@@ -35,7 +35,7 @@ namespace cf {
         virtual int checkReady(int target);             // +0x20
         virtual int checkArtsUsable(int menu);          // +0x24
         virtual int checkFacing();                      // +0x28
-        virtual int checkVoice();                       // +0x2C
+        virtual int checkVoice() const;                 // +0x2C
         virtual void bindEffect(int link, CChainActor* next, int arg) {}  // +0x30
         virtual void makeEffect() {}                    // +0x34
         virtual void reloadVoice(int mode, CChainActor* other) {}  // +0x38

@@ -2645,7 +2645,7 @@
   },
   "src/kyoshin/cf/object/CDebugState.hpp": {},
   "src/kyoshin/cf/object/CObjectParam.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CObjectState.hpp": {
    "void_ptr": 1
@@ -3478,7 +3478,7 @@
    "c_style_ptr_cast": 14,
    "extern_cpp_decl": 5,
    "reinterpret_cast": 1,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/plugin/ocUnit.hpp": {
    "extern_c_nonlbl_decl": 1

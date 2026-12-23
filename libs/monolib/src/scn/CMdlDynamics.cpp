@@ -638,7 +638,7 @@ void CMdlDynamics::solveElem(CMdlDynElem* elem, ml::CMat34* matrices) {
 
 // The push helpers move pos to the surface when it is inside the shape and
 // return 0.7 times the movement in push.
-bool CMdlDynamics::pushSphere(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices) {
+bool CMdlDynamics::pushSphere(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices) {
     nw4r::g3d::ResNode node = mModel->getResMdl().GetResNode(shape->mNodeId);
     ml::CMat34* mtx = &matrices[node.GetMtxID()];
     ml::CVec3 center = mtx->getTranslation();
@@ -660,7 +660,7 @@ bool CMdlDynamics::pushSphere(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* sha
 }
 
 // The solid side of the plane is up, in the node's local space.
-inline bool CMdlDynamics::pushPlane(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices) {
+inline bool CMdlDynamics::pushPlane(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices) {
     ml::CVec3 local;
     local = shape->mInvParentMtx * pos;
     local = shape->mInvNodeMtx * local;
@@ -678,7 +678,7 @@ inline bool CMdlDynamics::pushPlane(ml::CVec3& pos, ml::CVec3& push, CMdlDynShap
 }
 
 // Unit cylinder with rounded ends, in the node's local space.
-bool CMdlDynamics::pushPole(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices) {
+bool CMdlDynamics::pushPole(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape* shape, ml::CMat34* matrices) {
     ml::CVec3 center(0.0f, 0.0f, 0.0f);
     ml::CVec3 local;
     f32 radius = 1.0f;

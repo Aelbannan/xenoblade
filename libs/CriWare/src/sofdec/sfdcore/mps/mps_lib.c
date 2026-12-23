@@ -165,9 +165,9 @@ MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
     hn->pack.flag = -1;
     hn->pack.rate = -1;
     mpslib_InitSysHd(&hn->sys);
-    for (i = 0; i < 3; i++) {
-        mpslib_InitSysHd(&hn->sys_save[i]);
-    }
+    mpslib_InitSysHd(&hn->sys_save[0]);
+    mpslib_InitSysHd(&hn->sys_save[1]);
+    mpslib_InitSysHd(&hn->sys_save[2]);
     hn->pket.pts = -1;
     hn->pket.dts = -1;
     hn->pket.stream_id = -1;

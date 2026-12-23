@@ -438,8 +438,8 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         }
         case 3: {
             cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
-            CfPartsElem4C* end = parts->mElems + parts->mElemCount;
-            for (CfPartsElem4C* pop = parts->mElems; pop != end; pop++) {
+            CfPartsElem4C* end = parts->mElems.end();
+            for (CfPartsElem4C* pop = parts->mElems.begin(); pop != end; pop++) {
                 if (pop->field_1C != id) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
@@ -1031,7 +1031,7 @@ void CMiniMap::UpdateMapIcons() {
                 switch (type) {
                 case 2: {
                     cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
-                    for (CfPartsElem4C* pop = parts->mElems; pop != parts->mElems + parts->mElemCount; pop++) {
+                    for (CfPartsElem4C* pop = parts->mElems.mArray; pop != parts->mElems.mArray + parts->mElems.mCount; pop++) {
                         if (pop->field_1C != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
                             diff = *obj->CfObject_getPosVector() - pop->mPos;

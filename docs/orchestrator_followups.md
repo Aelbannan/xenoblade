@@ -7646,3 +7646,19 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   units it finds.
 - Chosen for register numbers only, no evidence against: getTalentArtId's out parameter, one saved-level variable per branch in CtrlMovePC::updateWalk and
   CtrlAct::tickTargetAct, declarations at the top in a few functions.
+
+## 2026-12-24: chain units, parts change, ADX, vtable slot gate (w4 1101-1106, w5 WIP-901, w6 1001-1003, w7 501/502/504/505, w8 802, w10 501/502, w2 1201)
+
+- New `run.py vtable-slot-gate` compares the targets of pointer tables with retail's. It is not in the checkpoint yet: it finds 35 wrong slots in seven finds, all in units
+  marked Matching (main, CfGimmickItem, CMCEffStart, mwsfdlib, CfObjectPoint, WPADEncrypt and vi3in1, snd_SoundArchivePlayer). They are wrong in our source, two are real bugs.
+  Wire it in together with the fixes.
+- Enum rule (Wii/1.3): when retail branches to choose between two neighbouring constants and ours is branch-free, the constants were an enum. No integer type gives that code.
+  First use: CQuestWindow::refreshQuestContent. That unit has 30/30 functions and stays NonMatching: retail emits Pane::SetSize after setPaneVisible, ours before it.
+- CObjectParam's virtuals are all inline in the class: retail scatters their copies next to each first use and only CtrlObjectParam holds the vtable.
+- `FixStr<16>`'s constructor is inline (no out-of-line copy in retail); <32> and <64> have one.
+- CPartsChangeMan uses `mtl::fixed_vector` for both of its lists. FindActorForFileEvent reports a change for every object whose row is no longer active.
+- The blend times of scnLgtPushSlotBlend are function-local statics.
+- code_804BC9EC: several GX arguments were wrong and now have retail's values.
+- `CView::drawBackground` and `adxsjd_decode_exec` are guessed inline steps with one user each; the register order of the callers needs them nested.
+- Held back: writeDispList with a word-aligned GXColor written through a u32 cast (43 to 10 instructions, no match): try nw4r::ut::Color, whose word assignment is the real
+  idiom. NandSaveBuild with one index running over the three id arrays (matches): CtrlObjectParamPartyIds needs its real type first.

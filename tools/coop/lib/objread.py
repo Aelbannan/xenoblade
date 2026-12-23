@@ -16,12 +16,17 @@ gives a cheap guard before/after a batch of reads. The static counterpart is
 from __future__ import annotations
 
 import pathlib
+import struct
 import subprocess
 import tempfile
+from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OBJCOPY = ROOT / "build" / "binutils" / "powerpc-eabi-objcopy"
 OBJDUMP = ROOT / "build" / "binutils" / "powerpc-eabi-objdump"
+
+
+SHT_SYMTAB, SHT_RELA, SHT_NOBITS = 2, 4, 8
 
 
 class NotAnObjectError(RuntimeError):
@@ -82,3 +87,62 @@ def section_size(obj: str | pathlib.Path, section: str) -> int | None:
             except ValueError:
                 return None
     return None
+
+
+@dataclass(frozen=True)
+class Symbol:
+    name: str
+    value: int
+    size: int
+    type: int
+    bind: int
+    section: int  # index into ``Elf.sections``; 0 = undefined
+
+
+@dataclass(frozen=True)
+class Reloc:
+    offset: int
+    type: int
+    symbol: Symbol
+    addend: int
+
+
+@dataclass(frozen=True)
+class Elf:
+    """Symbols, section bytes and relocations of one object, read without binutils."""
+
+    sections: list[str]
+    bodies: list[bytes]
+    symbols: list[Symbol]
+    relocs: dict[int, list[Reloc]]  # index of the patched section -> relocations by offset
+
+
+def read_elf(obj: str | pathlib.Path) -> Elf:
+    """Parse a 32-bit big-endian ELF object in-process (one read, no subprocess)."""
+    data = pathlib.Path(obj).read_bytes()
+    if data[:6] != b"\x7fELF\x01\x02":
+        raise NotAnObjectError(f"{obj} is not a 32-bit big-endian ELF object")
+    shoff = struct.unpack_from(">I", data, 0x20)[0]
+    shentsize, shnum, shstrndx = struct.unpack_from(">HHH", data, 0x2E)
+    shdrs = [struct.unpack_from(">IIIIIIIIII", data, shoff + i * shentsize) for i in range(shnum)]
+
+    def cstr(base: int, off: int) -> str:
+        return data[base + off:data.index(b"\0", base + off)].decode(errors="replace")
+
+    sections = [cstr(shdrs[shstrndx][4], sh[0]) for sh in shdrs]
+    bodies = [b"" if sh[1] in (0, SHT_NOBITS) else data[sh[4]:sh[4] + sh[5]] for sh in shdrs]
+    symbols: list[Symbol] = []
+    for sh, body in zip(shdrs, bodies):
+        if sh[1] == SHT_SYMTAB:
+            strings = shdrs[sh[6]][4]
+            for name, value, size, info, _other, section in struct.iter_unpack(">IIIBBH", body):
+                symbols.append(Symbol(cstr(strings, name), value, size, info & 0xF, info >> 4, section))
+    relocs: dict[int, list[Reloc]] = {}
+    for sh, body in zip(shdrs, bodies):
+        if sh[1] == SHT_RELA:
+            relocs.setdefault(sh[7], []).extend(
+                Reloc(off, info & 0xFF, symbols[info >> 8], addend)
+                for off, info, addend in struct.iter_unpack(">IIi", body))
+    for entries in relocs.values():
+        entries.sort(key=lambda r: r.offset)
+    return Elf(sections, bodies, symbols, relocs)

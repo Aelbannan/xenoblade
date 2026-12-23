@@ -39,19 +39,8 @@
 // proven zero tail padding).
 CView* CView::sCurrentView;
 
-inline u32 CView::isSplitView() const {
-    u32 hasView1;
-    u32 hasView2;
-
-    hasView2 = 0;
-    hasView1 = 0;
-    if (unk45C != nullptr && unk45C->getView1() != nullptr) {
-        hasView1 = 1;
-    }
-    if (hasView1 != 0 && unk45C->getView2() != nullptr) {
-        hasView2 = 1;
-    }
-    return hasView2;
+inline bool CView::isSplitView() const {
+    return unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr;
 }
 
 inline CView* CView::getSplitView1() const {
@@ -354,6 +343,29 @@ inline ml::CRect16 CView::getScissorRect() {
     return ml::CRect16(getScreenRect().mPos, getPaneRect().mSize);
 }
 
+// Fills the view with its clear colour, or only its depth when the colour is to stay.
+inline void CView::drawBackground() {
+    bool depthOnly = (unk278 & STATE_NO_COLOR_CLEAR) != 0;
+
+    CDrawGX draw;
+    draw.setZCompare(0);
+    draw.setZWriteEnable(1);
+    if (depthOnly) {
+        GXSetColorUpdate(GX_FALSE);
+    } else {
+        ml::CCol4 clearColor = mClearColor;
+        clearColor.a *= mAlpha;
+        draw.setCol(clearColor);
+    }
+    draw.setGXCacheId(mGXCacheId);
+    draw.begin(PRIM_QUADS, 1);
+    draw.add(getRect());
+    draw.end();
+    if (depthOnly) {
+        GXSetColorUpdate(GX_TRUE);
+    }
+}
+
 void CView::renderView() {
     if ((unk278 & STATE_HIDDEN) != 0) {
         return;
@@ -379,34 +391,14 @@ void CView::renderView() {
     }
 
     ml::CRect16 screenRect = getScreenRect();
-    const ml::CRect16& rect = getRect();
-    if (!rect.isEmpty() && !screenRect.isEmpty() && !mRectData.isBoundsEmpty()) {
+    if (!getRect().isEmpty() && !screenRect.isEmpty() && !mRectData.isBoundsEmpty()) {
         if (!skip && !isSplitView() && (unk278 & STATE_FIT_PARENT) == 0) {
-            bool depthOnly = (unk278 & STATE_NO_COLOR_CLEAR) != 0;
-            CDrawGX draw;
-            draw.setZCompare(0);
-            draw.setZWriteEnable(1);
-            if (depthOnly) {
-                GXSetColorUpdate(GX_FALSE);
-            } else {
-                ml::CCol4 clearColor = mClearColor;
-                clearColor.a *= mAlpha;
-                draw.setCol(clearColor);
-            }
-            draw.setGXCacheId(mGXCacheId);
-            draw.begin(PRIM_QUADS, 1);
-            draw.add(getRect());
-            draw.end();
-            if (depthOnly) {
-                GXSetColorUpdate(GX_TRUE);
-            }
+            drawBackground();
         }
 
         if (!skip) {
-            const ml::CRect16& viewport = getScreenRect();
-            ml::CRect16 scissor = getScissorRect();
-            ml::CRect16 view(mRectData.mScroll, mRectData.mBoundsSize);
-            CViewRoot::pushScissorRects(&viewport, &scissor, &view);
+            CViewRoot::pushScissorRects(&getScreenRect(), &getScissorRect(),
+                                        &ml::CRect16(mRectData.mScroll, mRectData.mBoundsSize));
         }
 
         if (!skip && !isSplitView()) {
@@ -456,7 +448,6 @@ void CView::renderView() {
         mFrame.render(getParentView());
     }
 }
-
 
 void CView::setDisp(bool show, bool dropCurrent) {
     if (!show) {

@@ -703,10 +703,10 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
     f32 viewZ = z;
     f32 baseX = 0.5f * size + (f32)(x - (squares >> 1) * 10);
     f32 baseZ = 0.5f * size + (f32)(z - (squares >> 1) * 10);
-    f32 interval = size / density;
-    f32 offset = size - 0.5f * interval;
     s32 gridX = x / 10 + 10000;
     s32 gridZ = z / 10 + 10000;
+    f32 interval = size / density;
+    f32 offset = size - 0.5f * interval;
     gridX -= squares >> 1;
     gridZ -= squares >> 1;
     f32 excess = range - 30.0f;

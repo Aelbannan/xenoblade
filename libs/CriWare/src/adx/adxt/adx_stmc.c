@@ -85,13 +85,10 @@ ADXSTM* ADXSTM_Create(SJ sj, s32 prio) {
     ADXCRS_Enter();
     if (prio < 0x100) {
         s32 i;
-        s32 no;
-        s32 num;
-        num = adxstmf_rtim_num;
-        no = adxstmf_rtim_ofst;
+        s32 num = adxstmf_rtim_num;
         stm = NULL;
         for (i = 0; i < num; i++) {
-            stm = &adxstmf_obj[no++];
+            stm = &adxstmf_obj[adxstmf_rtim_ofst + i];
             if (stm->used == 0) break;
         }
         if (i == num) {
@@ -102,13 +99,10 @@ ADXSTM* ADXSTM_Create(SJ sj, s32 prio) {
         }
     } else {
         s32 i;
-        s32 no;
-        s32 num;
-        no = adxstmf_nrml_ofst;
-        num = adxstmf_nrml_num;
+        s32 num = adxstmf_nrml_num;
         stm = NULL;
         for (i = 0; i < num; i++) {
-            stm = &adxstmf_obj[no++];
+            stm = &adxstmf_obj[adxstmf_nrml_ofst + i];
             if (stm->used == 0) break;
         }
         if (i == num) {

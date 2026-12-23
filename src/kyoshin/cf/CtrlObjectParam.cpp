@@ -1240,6 +1240,8 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
 // scans the palette in fill order and
 // stamps the slot record via getArtsParamRC2 / setArtsSlotRC.
 int cf::CtrlObjectParamEntry::learnArtsSlots() {
+    cf::CtrlObjectParamArtsState* slotRow;
+    cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {   // retail cmpli
@@ -1250,10 +1252,10 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     syncParamFromActorEx(0);
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP("pc_arts");
-    u16 rowKey = field_02[5];
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
+    u16 rowKey = field_02[5];
     u8 rowIdx = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey).b;
-    cf::CtrlObjectParamArtsRow* row = &artsRows[rowIdx];
+    row = &artsRows[rowIdx];
     for (int gridRow = 0; gridRow < 3; gridRow++) {
         for (int gridCol = 0; gridCol < 8; gridCol++) {
             char col[8] = "arts??";
@@ -1262,7 +1264,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             int artsId = getBdatStringColumnValue(itemBdat, col, rowKey).b;
             if (artsId == 0) continue;
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
-            cf::CtrlObjectParamArtsState* slotRow = &row->arts[col2];
+            slotRow = &row->arts[col2];
             if (field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(field_02[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
@@ -1282,11 +1284,11 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             u32 reqLevel = getBdatStringColumnValue(fp, "get_lv", artsId).b;
             if (getType != 1) continue;
             if (mParam.CActorParam_getArtsLevel() < reqLevel) continue;
-            learnFlag = true;
+            slotRow->mLevel = 1;
             // Palette slots in the order they are filled: talent row, then the others.
             int slotB[8] = {3, 4, 2, 5, 1, 6, 0, 7};
             int slotA[8] = {0, 1, 2, 3, 4, 5, 6, 7};
-            slotRow->mLevel = 1;
+            learnFlag = true;
             for (int k = 0; k < 8; k++) {
                 int sel = 0;
                 if (gridRow == 2) sel = 2;
@@ -1908,8 +1910,4 @@ u32 CtrlObjectParam_FindCharByItemInst(CItemData* arg) {
         }
     }
     return 0;
-}
-
-int cf::CObjectParam::CObjectParam_hasObjectName() {
-    return this->field_30 != 0 ? 1 : 0;
 }

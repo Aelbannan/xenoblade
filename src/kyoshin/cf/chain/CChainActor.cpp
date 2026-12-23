@@ -240,10 +240,11 @@ int cf::CChainActor::checkFacing() {
 }
 
 // Whether the actor stands still and is free to act.
-int cf::CChainActor::checkVoice() {
+int cf::CChainActor::checkVoice() const {
     if (0.0f < unk0->CfObject_getCurrentTarget()->mField14) return 0;
     if (unk0->hasActorStatus(0x1000)) return 0;
-    if (unk0->mTarget[0] != 0 && unk0->mTarget[0]->getAnimModelId() == 0x31) return 0;
+    CfObjectActor* actor = unk0;
+    if (actor->mTarget[0] != 0 && actor->mTarget[0]->getAnimModelId() == 0x31) return 0;
     if (!unk0->hasActorStatus(6)) return 0;
     return 1;
 }

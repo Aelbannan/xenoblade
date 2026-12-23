@@ -2926,6 +2926,13 @@ def main() -> int:
     p_jump_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
     p_jump_gate.add_argument("--verbose", action="store_true", help="print retail and our case targets")
 
+    p_slot_gate = sub.add_parser(
+        "vtable-slot-gate",
+        help="Vtable and pointer-table slots of finished units against retail (no baseline)",
+    )
+    p_slot_gate.add_argument("--verbose", action="store_true",
+                             help="also list the slots of unfinished units and the tables without a partner")
+
     p_complete_gate = sub.add_parser(
         "complete-unit-gate",
         help="Shrink-only gate for units marked Matching that are not finished (docs/evidence/complete_unit_baseline.json)",
@@ -3186,6 +3193,11 @@ def main() -> int:
         from tools.coop import jump_table_gate
 
         return jump_table_gate.gate(args.ratchet, args.init, args.verbose)
+
+    if args.command == "vtable-slot-gate":
+        from tools.coop import vtable_slot_gate
+
+        return vtable_slot_gate.gate(args.verbose)
 
     if args.command == "complete-unit-gate":
         from tools.coop import complete_unit_gate

@@ -65,7 +65,7 @@ public:
     bool tryAttach(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
     void update();
     void submitDraw(UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode);
-    void buildDisplayList(UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 size);
+    void buildDisplayList(const UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 size);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
     void setFlag(int index);

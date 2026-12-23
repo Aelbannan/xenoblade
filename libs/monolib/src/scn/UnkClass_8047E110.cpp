@@ -312,8 +312,8 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     memset(bits, 0, ((region.nodeCount >> 5) + 1) * 4);
     frontier = out;
     frontier[0] = b;
-    bits[(b - region.nodeBase) >> 5] |= 1 << ((b - region.nodeBase) & 31);
     s32 frontierCount = 1;
+    bits[(b - region.nodeBase) >> 5] |= 1 << ((b - region.nodeBase) & 31);
     while (frontierCount != 0) {
         fr = frontier;
         dst = other;
@@ -599,7 +599,6 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
     depth = 1;
     while (n != 0) {
         s32 count = n;
-        u16* dst = next;
         s32 phases = 0;
         n = 0;
         for (s32 j = 0; j < count; j++) {
@@ -618,7 +617,7 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
                     if (!(bits[id >> 5] & (1 << (id & 31)))) {
                         bits[id >> 5] |= 1 << (id & 31);
                         n++;
-                        *dst++ = *p;
+                        next[n - 1] = *p;
                         dist[*p] = dist[cur[j]] + 1;
                         phases |= dist[*p];
                     } else if (dist[id] & 0x8000) {

@@ -187,7 +187,7 @@ struct CPad{
     inline void setAcceleration(CWpadStatus* pPadStatus);
     inline void setMiscValues(CWpadStatus* pPadStatus);
     void updateFlagValues(u32 buttonFlags);
-    int testHeld(u32 mask); // mHeldButtonFlags & mask (out of line in kyoshin CfCam.cpp)
+    int testHeld(u32 mask) { return (mHeldButtonFlags & mask) != 0; }
 
     //Button flagsets
     u32 mHeldButtonFlags; //0x0

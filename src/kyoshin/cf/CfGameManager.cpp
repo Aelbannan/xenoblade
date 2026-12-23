@@ -469,8 +469,6 @@ extern u8 gFixedMapItemFlag;
 
 // === NOT_STARTED function implementations ===
 
-// Owner: src/kyoshin/cf/CfCam.cpp (`int cfCam_getE24Bit6()`), no parameters; retail's
-// call site leaves r3 from the preceding call, so pass nothing.
 // Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
 // name-guess: retail keeps the branchy `li 2 / beq / li 1` select for
 // field_0x86 (MWCC only does that for enum-typed operands; plain literals are
@@ -2509,7 +2507,7 @@ cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
     if (id != 0 && reset == 0) {
         keepPos = true;
     }
-    if (cfCam_testGlobalE24() || CfRes_checkFlags_2000400()) {
+    if (cf::CfGameManager::testGlobalE24() || CfRes_checkFlags_2000400()) {
         return player;
     }
 
@@ -3028,8 +3026,7 @@ void cf::CfGameManager::notifyCameraManager() {
 
 void cf::CfGameManager::isEffectReady(u16 first, ml::CVec3* second, ml::CVec3* third,
                                       f32 value, int mode) {
-    cf::CfGameManager::getInstance()->unkB4->pushCamEntry(first, second, third,
-                         mode, 0, value);
+    cf::CfGameManager::getInstance()->unkB4->pushCamEntry(first, *second, *third, value, mode, 0);
 }
 
 
@@ -3700,7 +3697,7 @@ void cf::CfGameManager::func_8008372C(const char* first, const char* second, u32
             first = isControllerReady() ? first : second;
         }
 
-        if (cfCam_getE24Bit6() == 0) {
+        if (cf::CfGameManager::getE24Bit6() == 0) {
             gmGlobalFlag50 = value;
             cf::CfScript_LoadSlot1(first);
             cf::CfScript_FlagSlot1();

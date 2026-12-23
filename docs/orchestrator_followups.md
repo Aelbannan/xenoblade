@@ -7400,3 +7400,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Inferred: `MpfDrawWalkConfig` as `u8*` (three functions convert it where they read it), ALIGN(32) on the two GX arrays, and the
   unused `isSlope` in ScnRes_ValidateCrossing (pool order; ScnRes_RecordCrossing reads the same value at the same point).
 - UnkClass_80471EC8: 0x2D00 is 8 flag words followed by 16 view points. The weight table and the reset overlay did not exist.
+
+## 2026-12-23: cameras, spawn records and flag words (w5 round 6)
+
+- CPartsChangeMan has two `dont_inline` regions of one function each (DispatchChangeRecord, ResolveActorEntry), approved on this
+  evidence: the same ordinary helpers are expanded in their other callers and called only here, ResolveActorEntry has 34 instructions,
+  and six duplicate copies plus `-inline noauto` are gone. The pragma spelling is inferred. Drop a region if an ordinary cause turns up.
+- MathCalls.hpp is deleted: no by-name maths call is left in the tree.
+- Flag words: retail most likely has two types. `ml::CFlags<T>` has a clearing default constructor and an ordinary copy assignment (both out
+  of line in CfCam, after the CfCamHistory templates). w4's plain CFlag32 comes before the reslist templates in CScnFilterMan and
+  code_800B06A4. `field4A8` is a plain u32: its constructor stores nothing.
+- CfSpawnPose::InitRecord is the constructor. CTaskColiManager's "Aabb" getters return mHitPos and mHitNormal.
+- Event camera: slot flag 0x80000000 (was 0x8000), ray mask 0x44A05 (was 0x4044A05).
+- Not sure natural: CPlane::set calls nw4r's VEC3Dot directly, and CMenuArtsSelect::Move repeats the slot mask expression.
+- Open lead: retail may have empty case groups in CfCamEvent_1's classId.

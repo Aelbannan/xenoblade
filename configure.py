@@ -611,7 +611,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
             Object(Matching, "kyoshin/cf/CPartsChange.cpp"),
-            Object(NonMatching, "kyoshin/cf/CPartsChangeMan.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/cf/CPartsChangeMan.cpp"),
             Object(Matching, "kyoshin/cf/CfSpawnPose.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMovePC.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveNpc.cpp"),

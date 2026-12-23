@@ -40,6 +40,11 @@ namespace ml{
         return deg * deg2rad;
     }
 
+    // name-guess: the reverse of degToRad.
+    inline float radToDeg(float rad){
+        return rad * rad2deg;
+    }
+
     inline float sin(float x){
         return nw4r::math::SinRad(x);
     }

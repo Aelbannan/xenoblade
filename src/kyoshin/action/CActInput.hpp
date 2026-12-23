@@ -40,7 +40,7 @@ public:
     virtual int vfunc50() { return 0; } // 0x50
     virtual int vfunc54() { return 0; } // 0x54
 
-    f32 getField14(); // mField14 (out of line in CfCam.cpp)
+    f32 getField14() { return mField14; }
 
     u32 mField4;  // 0x04 input flag word (reset every updateInput)
     f32 mField8;  // 0x08

@@ -264,7 +264,6 @@ void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
 void CfObjectMove_setRegionAttached(void* data, int flag);
-// cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 
 // --- imports for fileObjIntoReslist (us-800b4a1c) ---
 void unlinkMatchingNode(reslist<cf::CfObject*>* list, cf::CfObject* obj);

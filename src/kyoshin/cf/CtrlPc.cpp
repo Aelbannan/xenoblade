@@ -91,7 +91,7 @@ void cf::CtrlPad::updateAim() {
         } else if (isLongHeld(getPadConfigEntry(0x12))) {
             lock = 1;
         }
-    } else if ((gmSub->field_0x04 & 0x10) != 0) {
+    } else if ((gmSub->mFlags.mBits & 0x10) != 0) {
         unlock = 1;
     }
     // Clear the lock-on request when its button is released.
@@ -100,7 +100,7 @@ void cf::CtrlPad::updateAim() {
     }
     if (unlock != 0) {
         player()->mSubObj38->toggleObjectMask8(0x2000, 1);
-        if ((gmSub->field_0x04 & 0x10) != 0) {
+        if ((gmSub->mFlags.mBits & 0x10) != 0) {
             gmSub->clearFlag(0x10);
             if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
@@ -108,14 +108,14 @@ void cf::CtrlPad::updateAim() {
         }
     }
     if (lock != 0) {
-        if ((gmSub->field_0x04 & 0x10) == 0) {
+        if ((gmSub->mFlags.mBits & 0x10) == 0) {
             if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                 gmSub->setFlag(0x10, 1);
                 aimOn = 1;
             }
         }
     }
-    if ((gmSub->field_0x04 & 0x10) != 0) {
+    if ((gmSub->mFlags.mBits & 0x10) != 0) {
         gmSub->setLookatSrc(vh->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {

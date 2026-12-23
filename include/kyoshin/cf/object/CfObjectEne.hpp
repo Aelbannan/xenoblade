@@ -40,9 +40,9 @@ public:
     u32 getEneBdatColumn(const char* column);
     u32 getEneBdatByIndex(const char* col, u32 index);
     u16 get_u16_45C0();
-    void SetField45C4(u16 val);
-    void SetField45C8(u16 val);
-    u16 GetField45C6();
+    void SetField45C4(u16 val) { field_0x45c4 = val; }
+    void SetField45C8(u16 val) { field_0x45c8 = val; }
+    u16 GetField45C6() { return field_0x45c6; }
 
     //0x0000-0x45C0: CfObjectActor
     u16 field_0x45c0;

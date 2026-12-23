@@ -31,6 +31,8 @@ public:
     virtual const char* getName() = 0;          // 0x18
     virtual void* getResData() { return NULL; } // 0x1C
 
+    CScn* getParent() const { return mParent; }
+
     CScn* mParent; // 0x04
     u16 mType;     // 0x08
 }; // 0x0C

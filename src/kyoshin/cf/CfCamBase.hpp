@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/math/CMat34.hpp>
+#include <monolib/util/flagword.hpp>
 
 // cf::CfCam - base camera object. Split out of CfCam.hpp so TUs that only
 // dispatch through the camera vtable (CfCamEvent_1, pluginCam, the map
@@ -18,14 +19,23 @@ namespace cf {
 class CfObject;
 class CfObjectMove;
 
-// Base camera object (+0x00..+0x10). Retail vtable __vt__Q22cf5CfCam
-// (emitted in CfCam.o: ~CfCam is the key function). Pure slots are zero
-// words in the retail table; the inline no-op setters are emitted weak in
-// pluginCam, their first caller.
+// Camera flag word. Retail calls the copy assignment out of line, so the word is a class of its own.
+struct CfCamFlags {
+    CfCamFlags() : mBits(0) {}
+    CfCamFlags& operator=(const CfCamFlags& other) {
+        mBits = other.mBits;
+        return *this;
+    }
+
+    u32 mBits;
+};
+
+// Base camera object. Its virtuals are inline or pure, so the vtable is weak; the linker keeps
+// CfCam.o's copy. The inline no-op setters are kept from pluginCam, their first caller.
 class CfCam {
 public:
-    CfCam(CScnItemCamera* camera);
-    virtual ~CfCam();                                            // 0x08
+    CfCam(CScnItemCamera* camera) { mCamera = camera; }
+    virtual ~CfCam() {}                                          // 0x08
     virtual void resetCamEntry(int arg) = 0;                     // 0x0C
     virtual ml::CVec3* getTargetPos() = 0;                       // 0x10
     virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
@@ -41,7 +51,7 @@ public:
     virtual ml::CVec3* getFollowPos() = 0;                       // 0x34
     virtual void initFollowState(const ml::CVec3* src) = 0;      // 0x38
     virtual void setFov(float fov) = 0;                          // 0x3C
-    virtual void setType(int type);                              // 0x40
+    virtual void setType(int type) { mType = type; }             // 0x40
     virtual bool isEventCam() { return false; }                  // 0x44
     virtual void copyCamState(CfCam* src) = 0;                   // 0x48
     virtual void setDir(const ml::CVec3* dir) {}                 // 0x4C
@@ -54,21 +64,22 @@ public:
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
-    // +0x04 flag-word accessors (out of line in CfCam.cpp).
-    int testFlag(int mask);
+    // Flag tests: retail keeps setFlag, clearFlag and the two fixed tests as real functions, called
+    // from other units, and inlines the rest.
     void setFlag(u32 mask, int on);
     void clearFlag(int mask);
+    bool testFlag(int mask) { return (mFlags.mBits & mask) != 0; }
     int testFlag100();
-    void nopVirtFloat(float f);
     bool isModeOff();
-    u32 getType();
-    int getFlagBit9();
-    int getFlagBit12();
-    int getFlagBit31();
-    void setFlagBit9();
-    void clearFlagBits1200();
+    void nopVirtFloat(float f);
+    u32 getType() { return mType; }
+    int getFlagBit9() { return (mFlags.mBits >> 9) & 1; }
+    int getFlagBit12() { return (mFlags.mBits >> 12) & 1; }
+    int getFlagBit31() { return (mFlags.mBits >> 31) & 1; }
+    void setFlagBit9() { mFlags.mBits |= 0x200; }
+    void clearFlagBits1200() { mFlags.mBits &= ~0x1200; }
 
-    u32 field_0x04;           // 0x04 flag word
+    CfCamFlags mFlags;        // 0x04
     u32 mType;                // 0x08 camera type id
     CScnItemCamera* mCamera;  // 0x0C scene camera (ctor arg)
     ml::CVec3 mLookatSrc;     // 0x10
@@ -95,8 +106,8 @@ class CfCamFollow : public CfCam {
 public:
     CfCamFollow(CfObject* target, CScnItemCamera* camera);
     static CfCamFollow* create(CfObject* target, CScnItemCamera* camera);
-    // +0x1D4 follow-state flag test (out of line in CfCam.cpp).
-    int testFollowFlag(int mask);
+    // +0x1D4 follow-state flag test.
+    bool testFollowFlag(int mask) { return (unk1D4.mBits & mask) != 0; }
     // Save the active follow camera's state into dst (the shared backup when
     // null) / restore it from src; both act on CfCamEventManager's active cam.
     static void copySavedState(CfCamSaveState* dst);
@@ -127,8 +138,8 @@ public:
     ml::CVec3 field_0x1B0;
     ml::CVec3 field_0x1BC;
     ml::CVec3 field_0x1C8;
-    u32 unk1D4; // 0x1D4
-    u16 unk1D8; // 0x1D8
+    ml::CFlags<u32> unk1D4; // 0x1D4
+    ml::CFlags<u16> unk1D8; // 0x1D8
     u8 unk1DA[0x1DC - 0x1DA];
     f32 unk1DC;
     f32 unk1E0;
@@ -195,21 +206,26 @@ public:
     int maintainFlg(float val);
     int selectCamTarget(ml::CVec3* arg, float* out1, float* out2);
     void advanceFollowCam(ml::CVec3* arg2);
-    void andcUnk1D4(u32 mask);
+    void andcUnk1D4(u32 mask) { unk1D4.mBits &= ~mask; }
     void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
     void decayCamHeading(const ml::CVec3* dir, float input);
     void nopC1C8();
     void rampFollowY(int flag);
     void selectDistance(float* outA, float* outB);
-    void setClear1D4(u32 mask, int flag);
+    void setClear1D4(u32 mask, int flag) {
+        if (flag != 0)
+            unk1D4.mBits |= mask;
+        else
+            unk1D4.mBits &= ~mask;
+    }
     void syncFollowSnapshot(ml::CVec3* arg, const ml::CVec3* srcPos);
     void syncSelFlags();
     void tuneZoomDist();
     void updateCamHeading(const ml::CVec3* arg, float input);
     void updateFollowCam(ml::CVec3* arg);
     void updateFrame();
-    void zero1D4Word();
-    void zeroUnk04();
+    void zero1D4Word() { unk1D4.mBits = 0; }
+    void zeroUnk04() { mFlags.mBits = 0; }
     void recomputeEyeTarget(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
     void syncCamFlags(CfObjectMove* arg);
     int aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3);
@@ -227,8 +243,6 @@ public:
 // +0x10 onward packed without the vtable, scene camera and target links.
 // Filled by CfCamFollow::copySavedState, replayed by pushStateToActive.
 struct CfCamSaveState {
-    CfCamSaveState() : mFlags(0), unk1D4(0), unk1D8(0) {}
-
     ml::CVec3  mLookatSrc; // 0x000
     ml::CVec3  mTarget; // 0x00C
     ml::CVec3  mEye; // 0x018
@@ -246,9 +260,9 @@ struct CfCamSaveState {
     ml::CVec3  field_0x1B0; // 0x15C
     ml::CVec3  field_0x1BC; // 0x168
     ml::CVec3  field_0x1C8; // 0x174
-    u32        mFlags; // 0x180
-    u32        unk1D4; // 0x184
-    u16        unk1D8; // 0x188
+    CfCamFlags mFlags; // 0x180
+    ml::CFlags<u32> unk1D4; // 0x184
+    ml::CFlags<u16> unk1D8; // 0x188
     u8         pad18A[2]; // 0x18A
     f32        unk1DC; // 0x18C
     f32        unk1E0; // 0x190

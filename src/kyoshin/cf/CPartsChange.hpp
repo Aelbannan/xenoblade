@@ -32,9 +32,15 @@ struct BdatHeader;
 // position, reload radius and flag words, filled from a BDAT row.
 struct CfPartsElem4C {
     bool isFlag(u32 mask) const { return (field_1E & mask) != 0; }
-    void SetFlag400(int enable);
-    u32 TestFlag400();
-    u32 TestFlag8();
+    void SetFlag400(int enable) {
+        if (enable) {
+            field_1E |= 0x400;
+        } else {
+            field_1E &= ~0x400;
+        }
+    }
+    bool TestFlag400() { return (field_1E & 0x400) != 0; }
+    bool TestFlag8() { return (field_1E & 0x8) != 0; }
     void releaseMember(cf::CfObjectActor* actor, bool engaged);
 
     /* 0x00 */ ml::CVec3 mPos;
@@ -87,11 +93,9 @@ public:
 // (+0x94) and state words. Named by the retail RTTI string of the manager's
 // list, "reslist<cf::CfPartyInfo *>", which holds pointers to these slots.
 struct CfPartyInfo {
-    u32 GetField94();
+    u32 GetField94() { return mField94; }
     u16 GetField9E();
-    void SetField8C(float val);
-    void reset();
-    bool hasActor();
+    void SetField8C(float val) { mField8C = val; }
     CfObjectActor* ResolveLinkedObj();
     CfObjectActor* GetEnemySlotAt(u32 idx);
     u32 GetSlotEntryAt(unsigned long idx);  // object id of slot idx
@@ -100,7 +104,7 @@ struct CfPartyInfo {
     int UnregisterEntry(CfObjectActor* obj);
     int HasAnyEntry();
     void ResolveSlotReplayIds();
-    void Init();  // out-of-line reset()
+    void Init();
 
     /* 0x00 */ u32 mSlots[16][2];
     /* 0x80 */ u8 mPad80[0xC];
@@ -131,16 +135,13 @@ public:
     void UpdateElemSpeeds();
     void UpdatePartyState(f32 radius);
     void RebuildPartyTable(f32 radius);
-    CfPartsElem4C* findElemById(u32 id);
-    CfPartsElem4C* FindEntryById(u32 id);  // out-of-line findElemById
+    CfPartsElem4C* FindEntryById(u32 id);
     void ResolveActorEntry(u32 id);
-    CfPartyInfo* findWorkSlot(u32 id);
     CfPartyInfo* FindActorById(u32 id);
     CfObjectActor* FindActorByObj(CfObjectEne* obj);
     CfPartsElem4C* FindPartsElem(CfObjectActor* obj);
     void InitChangeRecord(u32 id);
     CfObjectEne* SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem);
-    CfPartsElem4C* findActorElem(CfObjectActor* actor);
     void RemoveBattleEntry(CfObjectActor* obj);
     void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
 

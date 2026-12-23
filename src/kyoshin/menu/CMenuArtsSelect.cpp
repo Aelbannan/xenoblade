@@ -643,8 +643,7 @@ void CMenuArtsSelect::Move() {
             for (s32 i = 0; i < 9; i++) {
                 switch (unk2C0[i]) {
                 case 0xc: {
-                    u32 mask = (1 << i) | (1 << (i + 9));
-                    unk310 &= ~mask;
+                    unk310 &= ~((1 << i) | (1 << (i + 9)));
                     s32 nextIdx = (i == 8) ? 0 : i + 1;
                     if (unk200[nextIdx]->IsVisible()) {
                         if (checkSlotUsable(i) != 0) {
@@ -652,7 +651,7 @@ void CMenuArtsSelect::Move() {
                             unk104[i]->SetAnimationEnable(unk128[i], true);
                             unk128[i]->SetFrame(0.0f);
                             unk2C0[i] = 0xd;
-                            unk310 |= mask;
+                            unk310 |= (1 << i) | (1 << (i + 9));
                         }
                     }
                     break;

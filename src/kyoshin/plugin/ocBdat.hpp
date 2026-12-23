@@ -31,6 +31,11 @@ union BdatValue {
         v.w = word;
         return v.h;
     }
+    static s32 toS32(u32 word) {
+        BdatValue v;
+        v.w = word;
+        return v.w;
+    }
     static s16 toS16(u32 word) {
         BdatValue v;
         v.w = word;

@@ -17,14 +17,19 @@ namespace ml {
 // Bit-flag word with inline members; the three helpers above are its
 // out-of-line copies (test, clear, clear all). Global flag words are
 // constructed at run time (CfGameManager's static initialiser), and a test
-// followed by an update reads the word twice.
+// followed by an update reads the word twice. The default constructor clears the
+// word, and retail calls it and the copy assignment out of line in CfCam.
 // name-guess: the class and member names.
 template <typename T>
 struct CFlags {
     T mBits;
 
-    CFlags() {}
+    CFlags() : mBits(0) {}
     CFlags(T bits) : mBits(bits) {}
+    CFlags& operator=(const CFlags& other) {
+        mBits = other.mBits;
+        return *this;
+    }
 
     operator T() { return mBits; }
     operator T() const { return mBits; }

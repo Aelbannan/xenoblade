@@ -221,6 +221,11 @@ namespace ml {
             m[2][3] = m[2][0] * t.x + m[2][1] * t.y + m[2][2] * t.z;
         }
 
+        //Unofficial. The rotation part of a row.
+        const CVec3& getRow(int row) const {
+            return *reinterpret_cast<const CVec3*>(m[row]);
+        }
+
         CVec3 getTranslation() const {
             return CVec3(m[0][3], m[1][3], m[2][3]);
         }

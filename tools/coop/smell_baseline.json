@@ -271,7 +271,7 @@
   "libs/monolib/include/monolib/math/CFrustum.hpp": {},
   "libs/monolib/include/monolib/math/CMat33.hpp": {},
   "libs/monolib/include/monolib/math/CMat34.hpp": {
-   "reinterpret_cast": 2
+   "reinterpret_cast": 3
   },
   "libs/monolib/include/monolib/math/CMat44.hpp": {},
   "libs/monolib/include/monolib/math/CPlane.hpp": {
@@ -292,11 +292,6 @@
   },
   "libs/monolib/include/monolib/math/MTRand.hpp": {},
   "libs/monolib/include/monolib/math/Main.hpp": {},
-  "libs/monolib/include/monolib/math/MathCalls.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "self_params": 2,
-   "void_ptr": 2
-  },
   "libs/monolib/include/monolib/math/MathConstants.hpp": {},
   "libs/monolib/include/monolib/math/Random.hpp": {},
   "libs/monolib/include/monolib/math/Utility.hpp": {},
@@ -2255,25 +2250,18 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CfCam.hpp": {
-   "extern_c_nonlbl_decl": 12
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfCamBase.hpp": {},
   "src/kyoshin/cf/CfCamEvent.cpp": {},
-  "src/kyoshin/cf/CfCamEvent.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "src/kyoshin/cf/CfCamEvent.hpp": {},
   "src/kyoshin/cf/CfCamEventApi.hpp": {},
   "src/kyoshin/cf/CfCamEventManager.hpp": {},
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
-   "goto_count": 9,
-   "void_ptr": 3
+   "c_style_prim_ptr_cast": 2
   },
   "src/kyoshin/cf/CfCamEvent_1.hpp": {},
   "src/kyoshin/cf/CfCamSymbols.hpp": {},
@@ -7081,6 +7069,14 @@
    "to": 5,
    "date": "2026-12-23",
    "reason": "the MCA file address becomes a node pointer in one place, three casts in the callers are gone"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/math/CMat34.hpp",
+   "metric": "reinterpret_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "getRow returns the rotation part of a row as a CVec3 reference, a vector built from three floats loses the code"
   }
  ]
 }

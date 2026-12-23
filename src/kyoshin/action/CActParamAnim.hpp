@@ -52,8 +52,8 @@ public:
     CActParamAnim();
     virtual ~CActParamAnim();
     static void clrAnimGate();
-    ml::CVec3* getPos3D8(); // &mVec3D8 (out of line in CfCam.cpp)
-    int getBit19_0C();
+    ml::CVec3* getPos3D8() { return &mVec3D8; }
+    int getBit19_0C() { return (field0C >> 19) & 1; }
     int checkAnimDist(int param) const;
     u32 getAnimTick() const;
     static int getAnimGate();
@@ -237,7 +237,7 @@ public:
     f32 field49C;               // +0x49C (snap position, func_8004E9EC)
     f32 field4A0;               // +0x4A0
     f32 field4A4;               // +0x4A4 (fallback anim ratio)
-    ml::CFlags<u32> field4A8;   // +0x4A8 (collision filter)
+    u32 field4A8;               // +0x4A8 (collision filter)
     s32 field4AC;               // +0x4AC
     u32 field4B0;               // +0x4B0 (tickAnimFrame: cleared each frame)
     u32 field4B4;               // +0x4B4 (eff timer fallback when no owner)

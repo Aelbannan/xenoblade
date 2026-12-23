@@ -455,7 +455,7 @@ namespace cf {
         virtual u32 CActorParam_getActorType();  //0xE0
         virtual void CActorParam_setEnemyType(u32 val);  //0xE4 (was UnkVirtualFunc20)
         virtual void CActorParam_setScale(float val);  //0xE8
-        virtual int CActorParam_UnkVirtualFunc22();  //0xEC
+        virtual int CActorParam_UnkVirtualFunc22() { return unk15E4; }  //0xEC
         virtual float CActorParam_getScale();  //0xF0
         virtual void CActorParam_UnkVirtualFunc24(u32 val);  //0xF4
         virtual void CActorParam_UnkVirtualFunc25(u32 val);  //0xF8

@@ -41,19 +41,19 @@ public:
     int getField532() const { return static_cast<s16>(field532); }
     u32 getFlags4EC() const { return field4EC; }
     // Flag/float accessors emitted out of line in CfCam.cpp.
-    unsigned int getBit1_4EC() const;
-    int getBit13_4EC();
-    int getBit23_4EC();
-    int getBit24_4EC();
-    int getBit25_4EC();
-    int getBit26_4EC();
-    int testMask4EC(u32 mask);
-    f32 getFloat4F8();
-    f32 getFloat4FC();
-    f32 getFloat508();
-    int testBit0530();
-    int testBitsC530();
-    int testBits30530();
+    unsigned int getBit1_4EC() const { return (field4EC.mBits >> 1) & 1; }
+    int getBit13_4EC() { return (field4EC.mBits >> 13) & 1; }
+    int getBit23_4EC() { return (field4EC.mBits >> 23) & 1; }
+    int getBit24_4EC() { return (field4EC.mBits >> 24) & 1; }
+    int getBit25_4EC() { return (field4EC.mBits >> 25) & 1; }
+    int getBit26_4EC() { return (field4EC.mBits >> 26) & 1; }
+    int testMask4EC(u32 mask) { return (field4EC.mBits & mask) != 0; }
+    f32 getFloat4F8() { return field4F8; }
+    f32 getFloat4FC() { return field4FC; }
+    f32 getFloat508() { return field508; }
+    int testBit0530() { return field530.mBits & 1; }
+    int testBitsC530() { return (field530.mBits & 0xC) != 0; }
+    int testBits30530() { return (field530.mBits & 0x30) != 0; }
     bool tryGroundStep(u32 type, u32 state);
     bool dashStartGate(u32 type);
     bool scanActorList(u32 type);

@@ -285,9 +285,9 @@ CVirtualLightDir* CScnVirtualLight::createDir(reslist<CVirtualLightObj*>* list, 
 // result like retail.
 extern "C" CVirtualLightDir* scnVlDirFromVec(CScnVirtualLight* lightMgr, reslist<CVirtualLightObj*>* list,
                                             const ml::CCol4& data, const ml::CVec3* val, f32 value) {
-    f32 t1 = cfCam_mulSda2Const(-ml::math::atan2Rad(-val->x, val->z));
+    f32 t1 = ml::math::radToDeg(-ml::math::atan2Rad(-val->x, val->z));
     f32 len = ml::math::sqrt(val->x * val->x + val->z * val->z);
-    f32 t2 = cfCam_mulSda2Const(ml::math::atan2Rad(-val->y, len));
+    f32 t2 = ml::math::radToDeg(ml::math::atan2Rad(-val->y, len));
     return lightMgr->createDir(list, data, value, t1, t2);
 }
 

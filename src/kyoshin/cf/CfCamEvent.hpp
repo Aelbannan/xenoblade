@@ -9,7 +9,6 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <string.h>
 
-extern "C" float cfCam_vecToAngles(const ml::CVec3* from, const ml::CVec3* to, float* out);
 
 namespace cf {
 
@@ -98,9 +97,6 @@ public:
 };
 
 } // namespace cf
-
-// C-linkage imports (retail symbol names; bodies in CfCam.cpp).
-extern "C" float cfCam_vecToAngles(const ml::CVec3* from, const ml::CVec3* to, float* out);
 
 // Camera-event factory imports.
 u32 CfRes_getHeapHandle();

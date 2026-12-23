@@ -2227,7 +2227,7 @@ void UnkClass_805764CC::reloadMatchingItems(reslist<cf::CfObject*>* list) {
                 col.w = p->getEneBdatColumn("POP_TIME");
                 u8 matched = col.b;
                 if (matched != 0 && CPartsChange_CheckReloadGate(ctx, matched) == 0 &&
-                    p->queryVoxArts(0x802) != 0) {
+                    p->hasActorStatus(0x802) != 0) {
                     CfObjectMove_setRegionAttached(&static_cast<cf::CfObjectMove&>(*p), 0);
                     if (big != 0) {
                         p->orObj68bit6();

@@ -23,7 +23,7 @@ void CfCamEvent::resetCamConsts() {
     state->pos = field_0x34;
     state->lookat = mLookatSrc;
     state->fov = unk1E0;
-    state->distance = cfCam_vecToAngles(&field_0x34, &mLookatSrc, &state->dir.x);
+    state->distance = cfCam_vecToAngles(&field_0x34, &mLookatSrc, &state->dir);
     state->dir.z = 0.0f;
 }
 
@@ -32,7 +32,7 @@ void CfCamEvent::resetCamConsts() {
 void CfCamEvent::resetCamEntry(int arg) {
     resetCamConsts();
     unk238 = 0.0f;
-    unk1D4 = 0;
+    zero1D4Word();
 }
 
 // Select a cam type id, then refresh the direction vector.
@@ -64,7 +64,7 @@ CfCamIntf* CfCamEvent::getCamIntf() {
 // Recompute the direction from the base position to the lookat point.
 ml::CVec3* CfCamEvent::getDir() {
     CfCamEventState* state = &mState;
-    cfCam_vecToAngles(&state->pos, &state->lookat, &state->dir.x);
+    cfCam_vecToAngles(&state->pos, &state->lookat, &state->dir);
     return &state->dir;
 }
 
@@ -134,8 +134,8 @@ void CfCamEvent::frameDriver() {
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
     // the follow dispatch once and bail out.
-    if ((field_0x04 & 0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
-        if ((field_0x04 & 0x04000000) != 0) {
+    if (testFlag(0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
+        if (testFlag(0x04000000) != 0) {
             this->nopVirtFloat(getFov());
             return;
         }
@@ -273,7 +273,7 @@ void CfCamDirectionIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
 // Set the lookat target and derive the direction from the base position.
 void CfCamDirectionIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
     ml::CVec3 result;
-    cfCam_vecToAngles(&cam->mState.pos, &cam->mState.lookat, &result.x);
+    cfCam_vecToAngles(&cam->mState.pos, &cam->mState.lookat, &result);
     result.z = 0.0f;
     cam->mState.lookat = *lookat;
     cam->mState.dir = result;

@@ -7,8 +7,8 @@
 
 using cf::CfSpawnPose;
 
-void CfSpawnPose::InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3) {
-    mPos = *pos;
+CfSpawnPose::CfSpawnPose(const ml::CVec3& pos, f32 f1, int poseIdx, int count, f32 f2, f32 f3) {
+    mPos = pos;
     field_18 = f1;
     field_0C = poseIdx;
     field_14 = count;

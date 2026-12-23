@@ -27,7 +27,6 @@ extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by CScnVirtualLight:
 // ml::math::atan2Rad takes two args (y, x) like the libc atan2f wrapper: the
 // kyoshin sibling (CActParamAnim, FULL_MATCH us-8004D2D8) and the CfCam
 // cfCam_vecToAngles family (ml::math::atan2Rad(tmp.y, r)) both pass two.
-extern "C" f32 cfCam_mulSda2Const(f32 value);
 
 
 

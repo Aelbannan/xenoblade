@@ -889,8 +889,7 @@ void cf::CtrlMoveEne::CheckActorState(
                             spawnDist += obj->mColi.mExtent.x;
                         }
                         ml::CVec3 target;
-                        cf::CfSpawnPose info;
-                        info.InitRecord(&ml::CVec3(*player->CfObject_getPosVector()),
+                        cf::CfSpawnPose info(ml::CVec3(*player->CfObject_getPosVector()),
                                         player->CfObject_getMoveHeadAngle(), esc, seedOrCount, spawnDist,
                                         obj->mColi.mExtent.x + player->mColi.mExtent.x);
                         info.field_2D = 0;
@@ -1593,8 +1592,7 @@ void cf::CtrlMoveEne::initMove() {
                 ml::CVec3 tmp20 = *player->CfObject_getPosVector();
                 f32 playerHead = player->CfObject_getMoveHeadAngle();
                 f32 sum = obj->mColi.mExtent.x + player->mColi.mExtent.x;
-                cf::CfSpawnPose info;
-                info.InitRecord(&tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
+                cf::CfSpawnPose info(tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
                 if ((this->mMoveFlags & 1) != 0) info.field_2D = 0;
                 int r = info.ComputeSpawnPose(&this->mPosition);
                 if ((obj->unk3374 & 0x100u) != 0) {
@@ -2456,8 +2454,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                     radius += ene->mColi.mExtent.x;
                 }
 
-                cf::CfSpawnPose pose;
-                pose.InitRecord(&ml::CVec3(*leader->CfObject_getPosVector()),
+                cf::CfSpawnPose pose(ml::CVec3(*leader->CfObject_getPosVector()),
                                 leader->CfObject_getMoveHeadAngle(), formation, slot, radius,
                                 ene->mColi.mExtent.x + leader->mColi.mExtent.x);
                 if ((mMoveFlags & 1) != 0) {

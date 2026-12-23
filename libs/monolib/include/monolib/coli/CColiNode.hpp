@@ -91,6 +91,6 @@ public:
 
     // Address of the extent vector; retail accessor emitted in the kyoshin
     // CPartsChange unit.
-    ml::CVec3* GetExtent();
+    ml::CVec3* GetExtent() { return &mExtent; }
 };
 

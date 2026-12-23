@@ -5,7 +5,7 @@
 
 namespace cf {
 
-// Spawn-placement record (0x30, stack-local in its users) filled by InitRecord;
+// Spawn-placement record (0x30, stack-local in its users) filled by its constructor;
 // ComputeSpawnPose places one spawn around mPos. The name is ours.
 struct CfSpawnPose {
     /* 0x00 */ ml::CVec3 mPos;
@@ -21,8 +21,8 @@ struct CfSpawnPose {
     /* 0x2D */ u8 field_2D;
     /* 0x2E */ u8 field_2E;
 
-    void SetField2D(u8 val);
-    void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
+    CfSpawnPose(const ml::CVec3& pos, f32 angle, int poseIdx, int count, f32 f2, f32 f3);
+    void SetField2D(u8 val) { field_2D = val; }
 
     // Run the spawn-pose routine field_0C selects (member-pointer table).
     int ComputeSpawnPose(ml::CVec3* out);

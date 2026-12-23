@@ -497,7 +497,7 @@ void CfMapMineManager::UpdateAll() {
         return;
     }
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
-    if ((cam != NULL && (cam->field_0x04 & 0x01000000) != 0) ||
+    if ((cam != NULL && cam->testFlag(0x01000000) != 0) ||
         !cf::CfGameManager::isSceneReadyForInput() || (gmGameFlags & 0x2000) != 0) {
         return;
     }

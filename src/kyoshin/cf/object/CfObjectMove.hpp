@@ -92,7 +92,7 @@ namespace cf {
     // __vt__Q22cf12CfObjectMove.
     class CfObjectMove : public CfObjectModel {
     public:
-        CActParamAnimGame* getAnimTarget(); // mTarget[0] (out of line in CfCam.cpp)
+        CActParamAnimGame* getAnimTarget() { return mTarget[0]; }
         // One of the two sub anim targets (attached parts), NULL when absent.
         // name-guess: advance the two secondary anim targets (mTarget[1..2]).
         void tickSubAnims() {
@@ -259,7 +259,7 @@ namespace cf {
         u32 relaySubB0Slot68();
         void setFlag6C9Bit0(unsigned long bit);
         CfObjectMove* getSelfIfActive();
-        CColiNode* getColi();
+        CColiNode* getColi() { return &mColi; }
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)

@@ -35,17 +35,11 @@ static f32 sWallPairRadius = 1.08f;     // name-guess: wall-pair landing radius 
 // (cf::CActParamAnimGame::initAnimState, the override) runs before the link
 // argument is parked at +0x4E8.
 cf::CActParamAnimGame::CActParamAnimGame(CfObjectMove* link) {
-    field4EC = 0;
-    field4F0 = 0;
-    field530 = 0;
     initAnimState();
     field4E8 = link;
 }
 
 cf::CActParamAnimGame::CActParamAnimGame() {
-    field4EC = 0;
-    field4F0 = 0;
-    field530 = 0;
     initAnimState();
 }
 
@@ -1301,7 +1295,7 @@ bool cf::CActParamAnimGame::refineHitNorm() {
 bool cf::CActParamAnimGame::probeStandGnd() {
     if (this->field52C == 1 || (u32)(this->field52C - 3) <= 1) {
         ml::CVec3 pos(this->mVec3A8);
-        if (ScnRes_VertRayForward_E398(&pos, 2.5f, 0.0f, this->field4A8, 0, 0) == 0) {
+        if (probeVertical(pos, field4A8, 0, 0, 2.5f, 0.0f) == 0) {
             pos.y += 2.5f;
             ml::CVec3 ahead;
             ahead.x = nw4r::math::SinRad(this->field444);

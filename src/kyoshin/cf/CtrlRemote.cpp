@@ -584,7 +584,7 @@ void cf::CtrlRemote::updateAim()
             u32 mask2 = padMask(18);
             CPad* s2 = getPad();
             if ((s2->mShortPressButtonFlags & mask2) != 0) {
-                if ((gm8->field_0x04 & 0x8000) != 0) {
+                if ((gm8->mFlags.mBits & 0x8000) != 0) {
                     flagA = 1;
                     gm8->clearFlag(0x100);
                     gm8->clearFlag(0x8000);
@@ -602,7 +602,7 @@ void cf::CtrlRemote::updateAim()
                 u32 mask3 = padMask(18);
                 CPad* s3 = getPad();
                 if ((s3->mReleasedButtonFlags & mask3) != 0) {
-                    if ((gm8->field_0x04 & 0x8000) != 0) {
+                    if ((gm8->mFlags.mBits & 0x8000) != 0) {
                         flagA = 1;
                         gm8->clearFlag(0x100);
                         gm8->clearFlag(0x8000);
@@ -634,7 +634,7 @@ void cf::CtrlRemote::updateAim()
                             // Either menu-state word is set: clear the
                             // 0x2000 flag range unless the 0x8000 menu bit
                             // is already active.
-                            u32 mf4 = gm8->field_0x04;
+                            u32 mf4 = gm8->mFlags.mBits;
                             if ((mf4 & 0x8000) == 0) {
                                 if ((mf4 & 0x10) != 0) {
                                     player()->mSubObj38->toggleObjectMask8(0x2000, 1);
@@ -643,7 +643,7 @@ void cf::CtrlRemote::updateAim()
                                 gm8->clearFlag(0x100);
                             }
                         } else {
-                            if ((gm8->field_0x04 & 0x10) != 0) {
+                            if ((gm8->mFlags.mBits & 0x10) != 0) {
                                 flagA = 1;
                             } else {
                                 flagB = 1;
@@ -657,7 +657,7 @@ void cf::CtrlRemote::updateAim()
             CPad* s7 = getPad();
             if ((s7->mShortPressButtonFlags & mask7) != 0) {
                 if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
-                    if ((gm8->field_0x04 & 0x10) != 0) {
+                    if ((gm8->mFlags.mBits & 0x10) != 0) {
                         flagB = 1;
                     } else {
                         flagA = 1;
@@ -671,18 +671,18 @@ void cf::CtrlRemote::updateAim()
                 u32 mask8 = padMask(18);
                 CPad* s8 = getPad();
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
-                    if ((gm8->field_0x04 & 0x8000) == 0) {
+                    if ((gm8->mFlags.mBits & 0x8000) == 0) {
                         player()->mSubObj38->clearObjectMask8(0x2000);
                         gm8->setFlag(0x100, 1);
                     }
                     gm8->clearFlag(0x8000);
                 } else {
-                    u32 mf4 = gm8->field_0x04;
+                    u32 mf4 = gm8->mFlags.mBits;
                     if ((mf4 & 0x10) != 0) {
                         u32 mask9 = padMask(18);
                         CPad* s9 = getPad();
                         if ((s9->mHeldButtonFlags & mask9) != 0) {
-                            if ((gm8->field_0x04 & 0x8000) == 0) {
+                            if ((gm8->mFlags.mBits & 0x8000) == 0) {
                                 flagB = 1;
                                 player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                             } else {
@@ -706,7 +706,7 @@ void cf::CtrlRemote::updateAim()
                         u32 maskB = padMask(18);
                         CPad* sB = getPad();
                         if ((sB->mHeldButtonFlags & maskB) != 0) {
-                            u32 mf4b = gm8->field_0x04;
+                            u32 mf4b = gm8->mFlags.mBits;
                             if ((mf4b & 0x8000) == 0) {
                                 flagB = 1;
                                 if ((mf4b & 0x100) != 0) {
@@ -723,7 +723,7 @@ void cf::CtrlRemote::updateAim()
         if (player()->checkStateFlags(0x100) == 0) {
             flagB = 1;
         }
-        if ((gm8->field_0x04 & 0x100) != 0) {
+        if ((gm8->mFlags.mBits & 0x100) != 0) {
             gm8->clearFlag(0x100);
         }
     }
@@ -732,18 +732,18 @@ void cf::CtrlRemote::updateAim()
     if (actionSrc == 0) {
         flagB = 1;
     }
-    if (flagB != 0 && (gm8->field_0x04 & 0x10) != 0) {
+    if (flagB != 0 && (gm8->mFlags.mBits & 0x10) != 0) {
         gm8->clearFlag(0x10);
     }
     if (flagA != 0) {
-        if ((gm8->field_0x04 & 0x100) != 0) {
+        if ((gm8->mFlags.mBits & 0x100) != 0) {
             gm8->clearFlag(0x100);
         }
-        if ((gm8->field_0x04 & 0x10) == 0 && actionSrc != 0) {
+        if ((gm8->mFlags.mBits & 0x10) == 0 && actionSrc != 0) {
             gm8->setFlag(0x10, 1);
         }
     }
-    if ((gm8->field_0x04 & 0x10) != 0 && actionSrc != 0) {
+    if ((gm8->mFlags.mBits & 0x10) != 0 && actionSrc != 0) {
         gm8->setLookatSrc(actionSrc->CfObject_getPosVector());
     }
 
@@ -752,7 +752,7 @@ void cf::CtrlRemote::updateAim()
     if (probePlayerCtrl(this, &v4, 0x802) != 0) {
         u32 maskC = padMask(19);
         CPad* sC = getPad();
-        if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->field_0x04 & 0x220) == 0) {
+        if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->mFlags.mBits & 0x220) == 0) {
             gm8->setFlag(0x20, 1);
         }
     }

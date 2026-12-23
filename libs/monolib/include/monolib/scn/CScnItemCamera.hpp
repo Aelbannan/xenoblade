@@ -51,6 +51,13 @@ public:
     void loadMtx(const ml::CMat34* mtx);
     void setDist(f32 dist);
 
+    f32 getFovY() const { return mFovY; }
+    void setFovY(f32 fovY) {
+        mFovY = fovY;
+        depthUp();
+    }
+    ml::CMat34& getLocalMtx() { return mTransform.mLocalMat; }
+
     // CamMan_ProjectToScreen with this camera. Inlined in retail: the menus
     // take the point's address before the camera's.
     BOOL projectToScreen(ml::CVec3& out, ml::CVec3 pos) { return CamMan_ProjectToScreen(&out, this, pos); }

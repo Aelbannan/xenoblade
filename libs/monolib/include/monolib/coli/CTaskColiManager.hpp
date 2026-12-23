@@ -38,6 +38,10 @@ public:
 
     static CTaskColiManager* create(CProcess* parent, CScn* scene, CView* view);
 
+    static CTaskColiManager* getInstance() { return sEneColiProbe; }
+    ml::CVec3& getHitPos() { return mHitPos; }
+    ml::CVec3& getHitNormal() { return mHitNormal; }
+
     // Node list maintenance: append the node at the tail / unlink it.
     void AppendNode(CColiNode* node);
     void RemoveNode(CColiNode* node);

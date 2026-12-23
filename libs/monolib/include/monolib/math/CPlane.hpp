@@ -20,7 +20,7 @@ namespace ml {
         //Sets this plane from a point on it and its unit normal.
         void set(const CVec3& pos, const CVec3& normal){
             mNormal = normal;
-            mDist = -CVec3::dot(pos, normal);
+            mDist = -nw4r::math::VEC3Dot(pos, normal);
         }
 
         float getPointDistance(const CVec3& pos) const {

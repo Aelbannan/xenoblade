@@ -89,3 +89,5 @@ int CmText_SplitLineIntoWords(char* str, char** out, int maxLen);  // name-guess
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
 void CmText_RegisterCallback(void (*callback)(void), u8 flag);
 }
+// Debug text print (x, y, format, ...), empty in retail.
+void CmText_VariadicNoop(...);

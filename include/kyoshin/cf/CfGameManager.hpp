@@ -84,6 +84,9 @@ namespace cf{
         static int checkFlags_48000();
         static u32 getE24Bit22();
         static int getE24Bit18();
+        static int getE24Bit6() { return (gmGameFlags >> 6) & 1; }
+        static bool testGlobalE24() { return (gmGameFlags & 0xAFA40000) != 0; }
+        static int getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
         static CfGameManager* init(CScnNw4r* spSene, CView* pView, bool arg3);
 
         static void func_80086B5C(int arg1, int arg2, int arg3);

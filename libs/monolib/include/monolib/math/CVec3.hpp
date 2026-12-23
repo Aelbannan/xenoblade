@@ -182,6 +182,14 @@ namespace ml {
             return math::sqrt(x*x + z*z);
         }
 
+        //Unofficial. Angles of the direction: up/down against the ground plane, and around the y axis.
+        float getPitch() const {
+            return math::atan2Rad(y, ::sqrt(x*x + z*z));
+        }
+        float getYaw() const {
+            return math::atan2Rad(x, z);
+        }
+
         //Unofficial
         static float distSq(const CVec3& lhs, const CVec3& rhs) {
             return (lhs - rhs).lenSq();

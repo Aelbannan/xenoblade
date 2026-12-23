@@ -3,11 +3,27 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 
-namespace cf { class CfCam; }
+#include "kyoshin/cf/CfCamBase.hpp"
 class CScnItemCamera;
 struct CfCamDataTable;
-struct CamEventVecSrc;
 namespace cf { class CfObjectActor; class CfObject; }
+
+// Camera pose: what the event tracks are keyed with.
+struct CamEventVecSrc {
+    ml::CVec3 pos;     // +0x00
+    ml::CVec3 lookat;  // +0x0C
+    ml::CVec3 dir;     // +0x18 - angles
+    f32 fov;           // +0x24
+};
+
+// Actor an event is about.
+struct CamEventActor {
+    void set(cf::CfObject* object);
+
+    cf::CfObject* mObject;  // +0x00
+    u32 mId;                // +0x04 - its actor id
+    ml::CVec3 mAim;         // +0x08 - its aim point
+};
 
 // Shake-table element (0x14 bytes): a key position, its time point and
 // waveform kind.
@@ -18,66 +34,22 @@ struct CfCamEventElem {
     u16 d;         // +0x10 - marker word
 };
 
-// 0x178-byte shake state; the manager embeds three (tab0 at 0x7C, shake[0]
-// at 0x1F4, shake[1] at 0x36C). Elements start at +0x00, the interpolated
-// base anchor sits at +0x154, followed by the run state. advance() steps one
-// frame for all three.
+// One key track (0x178): up to 16 keys, and `base`, the value interpolated between them.
 struct CfCamEventShake {
     int advance(int mode);
+
+    CfCamEventShake() : flag_active(0), flag_finish(0), count(0), index(0) {}
 
     bool isActive() const { return flag_active; }
     bool isFinished() const { return flag_finish != 0; }
 
-    // Back to an empty Catmull-Rom track.
-    void reset() {
-        splineMethod = 1;
-        count = 0;
-        index = 0;
-        field_0x16C = 0.5f;
-        val = 0.0f;
-        end = 0.0f;
-        flag_active = 0;
-        flag_finish = 0;
-    }
-
-    // Append a key; the first one also seeds the anchor.
-    void addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark) {
-        if (count < 16) {
-            CfCamEventElem& key = elems[count];
-            key.pos = pos;
-            key.id = time;
-            key.c = kind;
-            key.d = mark;
-            if (count == 0) {
-                base = pos;
-            }
-            count++;
-            end = time;
-        }
-    }
-
-    // Keep neighbouring yaw keys less than half a turn apart.
-    void unwrapYaw() {
-        for (int i = 1; i < count; i++) {
-            float diff = elems[i].pos.y - elems[i - 1].pos.y;
-            if (ml::math::abs(diff) >= ml::pi) {
-                if (diff > 0.0f) {
-                    elems[i].pos.y -= ml::tau;
-                } else {
-                    elems[i].pos.y += ml::tau;
-                }
-            }
-        }
-    }
-
-    // Start the track; angle tracks get their yaw keys unwrapped first.
-    void start(bool isAngle) {
-        flag_active = 1;
-        flag_demo = isAngle;
-        if (flag_demo) {
-            unwrapYaw();
-        }
-    }
+    void reset(u16 method);
+    void addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark);
+    void unwrapYaw();
+    CfCamEventElem& getElem(int idx) { return elems[idx]; }
+    ml::CVec3* getPos(int idx) { return &elems[idx].pos; }
+    int getCount() const { return count; }
+    void start(bool isAngle);
 
     CfCamEventElem elems[16];    // +0x000
     u8  _140[0x154 - 0x140];     // +0x140
@@ -94,21 +66,42 @@ struct CfCamEventShake {
     f32 end;                     // +0x174 - end value
 };
 
+class CfCamEventManager;
+extern CfCamEventManager* cfCamEventManagerPtr;
+
 // Camera-event manager (0x4E4), owned by cf::CfGameManager (+0xB4) and
 // published as cfCamEventManagerPtr while alive.
 struct MenuFxList;
 
 class CfCamEventManager {
 public:
+    enum Track { TRACK_POS, TRACK_ROT, TRACK_FOV };
+
     CfCamEventManager();
     ~CfCamEventManager();
 
-    static CfCamEventManager* getInstance();
+    static CfCamEventManager* getInstance() { return cfCamEventManagerPtr; }
     cf::CfCam* getSlot(u32 idx);
-    cf::CfCam* getActiveCam();
+    // Slot 0 holds the follow camera.
+    cf::CfCam* getActiveCam() { return getSlot(0); }
     void stopShake();
     void releaseAllSlots();
+    void resetTracks(int type, u16 method);
+    void setActors(cf::CfObject* voice, cf::CfObject* follow);
+    void addKey(Track track, const ml::CVec3& pos, u16 time, u16 kind, u16 mark) {
+        getTrack(track)->addKey(pos, time, kind, mark);
+    }
+    void pushCamPose(u16 frame, int kind);
+    void releaseSlot(int slot);
     void releaseMappedSlot(u32 idx);
+    CfCamEventShake* getTrack(int track) { return &tracks[track]; }
+    // Clear the "current camera" flag of every slot.
+    void deselectSlots() {
+        for (int i = 0; i < 3; i++) {
+            if (slots[i] != 0) slots[i]->clearFlag(0x80000000);
+        }
+    }
+    bool testEvent(u32 flag) const { return (field_0x48 & flag) != 0; }
     int classId(int idx);
     void copyFrom(CScnItemCamera* src);
     int advanceEvent();
@@ -118,8 +111,8 @@ public:
     int buildFollowState(int unk34, cf::CfObject* srcArg, u32 rowOverride);
     cf::CfCam* releaseThenFire(u32 idx, cf::CfObject* target);
     void start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target);
-    void dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d);
-    void pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec, int p7, int p8, f32 p1);
+    void dispatchState(u16 frame, int kind, CamEventVecSrc* pose, int mark);
+    void pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::CVec3& target, f32 fov, int kind, int mark);
     void stepShake();
     bool isShakeActive();
     ml::CVec3 adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent);
@@ -128,36 +121,22 @@ public:
     void checkAimAngles();
 
     cf::CfCam* slots[3];  // 0x00 - camera slots (0: CfCamFollow, 1/2: event cams)
-    cf::CfObject* mVoiceObj;    // 0x0C - voice (source) object
-    u32 mVoiceObjId;            // 0x10 - its actor id
-    ml::CVec3 mVoiceAim;        // 0x14 - aim point taken from the voice
-    cf::CfObject* mFollowObj;   // 0x20 - follow object
-    u32 mFollowObjId;           // 0x24 - its actor id
-    ml::CVec3 mFollowAim;       // 0x28 - aim point taken from the follow object
+    CamEventActor mVoice;        // 0x0C - voice (source) object
+    CamEventActor mFollow;       // 0x20 - follow object
     cf::CfObject* mFollowTarget; // 0x34 - offset anchor for the event cam
     MenuFxList* mFxList; // 0x38 camera shake entries
-    s16 field_0x3C;     // 0x3C (retail lha)
+    s16 field_0x3C;     // 0x3C
     s16 field_0x3E;     // 0x3E - cam state id
     u16 field_0x40;     // 0x40
     u8  field_0x42;     // 0x42
     u8  field_0x43;     // 0x43
-    u16 field_0x44;     // 0x44 (retail lhz)
+    u16 field_0x44;     // 0x44
     bool field_0x46;     // 0x46
     u8  field_0x47;     // 0x47
     u32 field_0x48;     // 0x48 - flag/state word
     u32 field_0x4C;     // 0x4C
     u32 field_0x50;     // 0x50 - flags word
-    // Vector regions: implicit CVec3 assignment reproduces retail's GPR
-    // word copies from the zero global without a ctor or __as__ call.
-    ml::CVec3 field_0x54;       // 0x54
-    ml::CVec3 field_0x60;       // 0x60
-    ml::CVec3 field_0x6C;       // 0x6C
-    f32 field_0x78;     // 0x78
-    CfCamEventShake tab0;  // 0x7C - full 0x178 shake state (table payload
-                                // + tail flags/counts). The state tail doubles
-                                // as the legacy field_0x1DC/0x1DE/0x1E2/...
-                                // region of the manager.
-    CfCamEventShake shake[2];  // 0x1F4 - units at 0x1F4 / 0x36C
+    CamEventVecSrc mPose;       // 0x54 - outgoing pose, start of a blend
+    CfCamEventShake tracks[3];  // 0x7C - position, rotation (or look-at point) and field of view
 };
 
-extern CfCamEventManager* cfCamEventManagerPtr;

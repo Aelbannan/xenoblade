@@ -24,26 +24,6 @@ struct CETrailVertex {
 };
 
 
-// Strip geometry (0x90, CETrail+0x38). Its ctor runs after the member
-// vector arrays are built: retail clears m_buffer/m_verts after their loops.
-struct CETrailStrip {
-    CETrailStrip() {
-        m_buffer = nullptr;
-        m_verts = nullptr;
-    }
-
-    s16 m_segCount;           // 0x00
-    CETrailVertex* m_verts;   // 0x04
-    f32* m_buffer;            // 0x08
-    ml::CVec3 m_ctrlA[2];     // 0x0C: posA of the current and next point
-    ml::CVec3 m_tanA[2];      // 0x24: Catmull-Rom tangents for posA
-    ml::CVec3 m_ctrlB[2];     // 0x3C: posB of the current and next point
-    ml::CVec3 m_tanB[2];      // 0x54: Catmull-Rom tangents for posB
-    s32 m_numVerts;           // 0x6C
-    ml::CVec4 m_texOfs;       // 0x70
-    ml::CVec4 m_texScale;     // 0x80
-};
-
 // Sword/weapon trail: a ring of POINTs (reslist member at 0x00), the strip
 // geometry, two link attachments. CETrail has no polymorphic base (its RTTI
 // has no base list); its own vptr sits after the data at 0x184.
@@ -58,11 +38,40 @@ public:
 
         ml::CVec3 m_posA; // 0x00
         ml::CVec3 m_posB; // 0x0C
-        // 0x18. Aligned: retail compiles AppendPoint and EffFxBuildTrailSegments without the
-        // IR optimizer (kept iterator copies; neg/or/srwi bool test; unreduced i*16 indexing).
-        // An aligned member read turns it off; this one flips exactly those two functions
-        // (aligned(1) sweep over CETrail/reslist/CVec3/CVec4 and the TU, 2026-12-18).
-        f32 m_age ALIGN(4);
+        f32 m_age;        // 0x18: distance travelled since the point was added
+    };
+
+    // Cubic Hermite segment between two points, with Catmull-Rom tangents.
+    struct CURVE {
+        void set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next);
+        // `h`: the four weights of one row of the cubic table.
+        ml::CVec3 eval(const f32* h) const;
+
+        ml::CVec3 m_pos[2]; // 0x00
+        ml::CVec3 m_tan[2]; // 0x18
+    };
+
+    // Strip geometry (0x90), rebuilt from the points for every draw.
+    struct STRIP {
+        STRIP() {
+            m_buffer = nullptr;
+            m_verts = nullptr;
+        }
+
+        void build(reslist<POINT>& points, const u8* color, bool fade, bool textured,
+                   const ml::CVec4& texOfs, const ml::CVec4& texScale);
+        bool getNeighbours(reslist<POINT>& points, reslist<POINT>::iterator it,
+                           reslist<POINT>::iterator& prev, reslist<POINT>::iterator& cur,
+                           reslist<POINT>::iterator& next, reslist<POINT>::iterator& next2);
+
+        s16 m_segCount;           // 0x00
+        CETrailVertex* m_verts;   // 0x04
+        f32* m_buffer;            // 0x08
+        CURVE m_curveA;           // 0x0C: through the m_posA of the points
+        CURVE m_curveB;           // 0x3C: through the m_posB of the points
+        s32 m_numVerts;           // 0x6C
+        ml::CVec4 m_texOfs;       // 0x70
+        ml::CVec4 m_texScale;     // 0x80
     };
 
     CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB, bool flag158, EffectScene* bindSrc);
@@ -81,7 +90,7 @@ public:
     }
 
     reslist<POINT> m_points;  // 0x000
-    CETrailStrip m_strip;     // 0x038
+    STRIP m_strip;           // 0x038
     CLytBind m_link0;         // 0x0C8
     CLytBind m_link1;         // 0x110
     u8 m_158;                 // 0x158
@@ -95,5 +104,4 @@ public:
     virtual ~CETrail();
 };
 
-typedef _reslist_node<CETrail::POINT> CETrailNode;
 

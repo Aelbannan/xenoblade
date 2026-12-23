@@ -78,6 +78,8 @@ struct CSchedule {
     int RebuildHandles();
     u32 GetField5C() const; // out of line in code_804CC2B8
     bool HasScale() const { return field_0x00.b11; }
+    const ml::CVec3* getScale() const { return &mScale; }
+    bool isRestarting() const { return field_0x00.b6; }
     void ReleaseHandles();
     void Update(f32 dt);
     void StepEntries(f32 delta);

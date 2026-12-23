@@ -66,67 +66,23 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target);
 
 // Target 4: walk the node chain updating each; advance via the step.
 void func_804D401C(EffectNode* scene, f32 f) {
-    EffectScene* node;
     if (scene->mCount <= 0) return;
-    EffectScene* head;
-    if (scene->mFirst >= 0) {
-        head = SchedNode_FetchByIndex(scene->mFirst);
-        scene->mPrev = -1;
-        scene->mCur = scene->mFirst;
-        scene->mNext = head->field_0x02;
-        scene->mPos = 0;
-    } else {
-        head = 0;
-    }
-    node = head;
-    f32 lim = 0.0f;
-    while (node) {
+    for (EffectScene* node = scene->EffFxFetchHeadNode(); node != 0; node = scene->EffFxStepNextNode()) {
         EffFxUpdateNodeToneLight(node, f);
-        if (!(f <= lim)) {
+        if (!(f <= 0.0f)) {
             if (!node->flags.b15) {
                 if (EffFxFindLinkSlot(scene, node)) {
                     scene->EffFxUnlinkChainNode();
                 }
             }
         }
-        EffectScene* next;
-        if (scene->mNext >= 0) {
-            scene->mPrev = scene->mCur;
-            scene->mCur = scene->mNext;
-            next = SchedNode_FetchByIndex(scene->mNext);
-            scene->mNext = next->field_0x02;
-            scene->mPos = (s16)(scene->mPos + 1);
-        } else {
-            next = 0;
-        }
-        node = next;
     }
 }
 
 void EffectNode::EffFxProcessNodeChain() {
     if (this->mCount <= 0) return;
-    EffectScene* node;
-    if (this->mFirst >= 0) {
-        node = SchedNode_FetchByIndex(this->mFirst);
-        this->mPrev = -1;
-        this->mCur = this->mFirst;
-        this->mNext = node->field_0x02;
-        this->mPos = 0;
-    } else {
-        node = 0;
-    }
-    f32 lim = 0.0f;
-    while (node) {
+    for (EffectScene* node = this->EffFxFetchHeadNode(); node != 0; node = this->EffFxStepNextNode()) {
         EffFxAccumNodeWeight(node);
-        if (this->mNext >= 0) {
-            this->mPrev = this->mCur;
-            this->mCur = this->mNext;
-            node = SchedNode_FetchByIndex(this->mNext);
-            this->mNext = node->field_0x02;
-            this->mPos += 1;
-        } else {
-            node = 0;
-        }
     }
 }
 
@@ -156,569 +112,11 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
     return result;
 }
 
-// Target 1 (us-804d842c): render-dispatch for a linked effect node chain.
-// Guards on the 0x0a frame counter, clears the GX vertex-descriptor state,
-// then switches on the sub-object type at scene+0x14: types 8/0xc/5/6/4/7 run a
-// per-type node walk (each with its own advance helper); the default runs one
-// of two render helpers selected by the sub-mode at +4. Cases 0xc/5/6/4/7
-// refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
-// stale. The final block resets the swap tables when the cache is non-zero and
-// pushes the fog state.
-void EffectNode::renderDispatch(void* arg) {
-    if (mCount <= 0) return;
-    GXClearVtxDesc();
-    CEffectObj* t = mOwner;
-    switch (t->mType) {
-    case 8: {
-        EffFxPushPolyPass();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderType8Trail(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    case 0xc: {
-        CSchedule* mh = mSchedule;
-        s32 cache = mSwapCache;
-        s32 idx = mh->field_0x5c;
-        if (cache != idx) {
-            switch (idx) {
-            case 0:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            case 1:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                break;
-            case 2:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                break;
-            case 3:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            }
-            mSwapCache = idx;
-        }
-        pushEffectFog(0);
-        EffFxResetPlacerColors();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderTypeCWalk(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    case 5: {
-        CSchedule* mh = mSchedule;
-        s32 cache = mSwapCache;
-        s32 idx = mh->field_0x5c;
-        if (cache != idx) {
-            switch (idx) {
-            case 0:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            case 1:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                break;
-            case 2:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                break;
-            case 3:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            }
-            mSwapCache = idx;
-        }
-        pushEffectFog(0);
-        EffFxResetPlacerColors();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderType5Walk(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    case 6: {
-        CSchedule* mh = mSchedule;
-        s32 cache = mSwapCache;
-        s32 idx = mh->field_0x5c;
-        if (cache != idx) {
-            switch (idx) {
-            case 0:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            case 1:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                break;
-            case 2:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                break;
-            case 3:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            }
-            mSwapCache = idx;
-        }
-        pushEffectFog(0);
-        EffFxResetPlacerColors();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderType6Walk(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    case 4: {
-        CSchedule* mh = mSchedule;
-        s32 cache = mSwapCache;
-        s32 idx = mh->field_0x5c;
-        if (cache != idx) {
-            switch (idx) {
-            case 0:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            case 1:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                break;
-            case 2:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                break;
-            case 3:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            }
-            mSwapCache = idx;
-        }
-        pushEffectFog(0);
-        EffFxResetPlacerColors();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderType4Walk(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    case 7: {
-        CSchedule* mh = mSchedule;
-        s32 cache = mSwapCache;
-        s32 idx = mh->field_0x5c;
-        if (cache != idx) {
-            switch (idx) {
-            case 0:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            case 1:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-                break;
-            case 2:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-                break;
-            case 3:
-                GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-                break;
-            }
-            mSwapCache = idx;
-        }
-        pushEffectFog(0);
-        EffFxResetPlacerColors();
-        EffectScene* node;
-        if (mFirst >= 0) {
-            node = SchedNode_FetchByIndex(mFirst);
-            mPrev = -1;
-            mCur = mFirst;
-            mNext = node->field_0x02;
-            mPos = 0;
-        } else {
-            node = 0;
-        }
-        while (node) {
-            node->EffFxRenderType7Walk(arg);
-            if (mNext >= 0) {
-                mPrev = mCur;
-                mCur = mNext;
-                node = SchedNode_FetchByIndex(mNext);
-                mNext = node->field_0x02;
-                mPos += 1;
-            } else {
-                node = 0;
-            }
-        }
-        break;
-    }
-    default: {
-        if (t->mBlendMode == 5) {
-            EffFxPushPolyPass();
-            EffectScene* node;
-            if (mFirst >= 0) {
-                node = SchedNode_FetchByIndex(mFirst);
-                mPrev = -1;
-                mCur = mFirst;
-                mNext = node->field_0x02;
-                mPos = 0;
-            } else {
-                node = 0;
-            }
-            if (node) {
-                EffectScene* node2;
-                if (mFirst >= 0) {
-                    node2 = SchedNode_FetchByIndex(mFirst);
-                    mPrev = -1;
-                    mCur = mFirst;
-                    mNext = node2->field_0x02;
-                    mPos = 0;
-                } else {
-                    node2 = 0;
-                }
-                node2->EffFxRenderChainStrip((s32)arg);
-            }
-        } else {
-            EffFxPushPalettePass();
-            EffectScene* node;
-            if (mFirst >= 0) {
-                node = SchedNode_FetchByIndex(mFirst);
-                mPrev = -1;
-                mCur = mFirst;
-                mNext = node->field_0x02;
-                mPos = 0;
-            } else {
-                node = 0;
-            }
-            while (node) {
-                ((EffectScene*)(void*)node)->EffFxRenderSceneQuad(arg);
-                if (mNext >= 0) {
-                    mPrev = mCur;
-                    mCur = mNext;
-                    node = SchedNode_FetchByIndex(mNext);
-                    mNext = node->field_0x02;
-                    mPos += 1;
-                } else {
-                    node = 0;
-                }
-            }
-        }
-        break;
-    }
-    }
-    if (mSwapCache != 0) {
-        GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        mSwapCache = 0;
-    }
-    pushEffectFog(1);
-}
-
-
-// Target 2 (us-804d92b0): near-twin of EffFxPushPolyPass. Same GX pass but uses
-// a palette array for POS vertex data, no position matrix load, and table
-// based blends.
-void EffectNode::EffFxPushPalettePass() {
-    GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
-    GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
-    // Palette select: retail extracts bit 10 (0x0400) of the flag word and
-    // materializes (bit != 0) as a 0/1 value before branching on it.
-    u32 bit = (this->mOwner->flags1 >> 10) & 1;
-    u32 cond = bit != 0;
-    const u8* arr;
-    if (cond) {
-        arr = sEffectPosPalette1;
-    } else {
-        arr = sEffectPosPalette0;
-    }
-    GXSetArray(GX_VA_POS, (void*)arr, 3);
-    void* q = this->mOwner->mColorData;
-    u8 b = q ? *((u8*)q - 0x1c) : 0;
-    if (b == 0) {
-        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-    } else {
-        GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        // Ambient color: 4-word copy of the source block (retail uses lwz/stw),
-        // scaled by the material factor then clamped into [B140, B14C].
-        CScnVirtualLight* cs = this->mSchedule->field_0x10->mVirtualLight;
-        ml::CCol4 s = cs->field_0xAC;
-        void* q2 = this->mOwner->mColorData;
-        f32 f7 = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
-        f32 d[4];
-        d[0] = s.r * f7;
-        d[1] = s.g * f7;
-        d[2] = s.b * f7;
-        d[3] = s.a;
-        f32 c[4];
-        c[0] = d[0] * 2.0f;
-        c[1] = d[1] * 2.0f;
-        c[2] = d[2] * 2.0f;
-        c[3] = d[3];
-        if (c[0] > 1.0f) c[0] = 1.0f;
-        else if (c[0] < 0.0f) c[0] = 0.0f;
-        if (c[1] > 1.0f) c[1] = 1.0f;
-        else if (c[1] < 0.0f) c[1] = 0.0f;
-        if (c[2] > 1.0f) c[2] = 1.0f;
-        else if (c[2] < 0.0f) c[2] = 0.0f;
-        if (c[3] > 1.0f) c[3] = 1.0f;
-        else if (c[3] < 0.0f) c[3] = 0.0f;
-        GXColor col;
-        col.r = (u8)(s32)(255.0f * c[0]);
-        col.g = (u8)(s32)(255.0f * c[1]);
-        col.b = (u8)(s32)(255.0f * c[2]);
-        col.a = (u8)(s32)(255.0f * c[3]);
-        GXSetChanAmbColor(GX_COLOR0A0, col);
-        GXSetChanAmbColor(GX_COLOR1A1, col);
-    }
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
-    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
-    q = this->mOwner->mColorData;
-    u16 b2 = q ? *(u16*)((u8*)q - 0x1a) : 0;
-    switch (b2) {
-    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
-    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
-    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
-    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
-    }
-    s32 swapMode = this->mSchedule->field_0x5c;
-    if (this->mSwapCache != swapMode) {
-        switch (swapMode) {
-        case 0:
-            GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-            break;
-        case 1:
-            GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-            break;
-        case 2:
-            GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
-            break;
-        default:
-            GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-            break;
-        }
-        this->mSwapCache = swapMode;
-    }
-    q = this->mOwner->mColorData;
-    u16 dd0 = q ? *(u16*)((u8*)q - 0x1a) : 0;
-    // Retail booleanizes each bit test (extrwi/neg/or/srwi.) before branching.
-    // extrwi 1,20 = bit 10; extrwi 1,25 = bit 5.
-    u32 b20 = (this->mOwner->flags1 >> 10) & 1;
-    u32 c20 = b20 != 0;
-    s32 bfl = 0;
-    if (dd0 == 0 && !c20) bfl = 1;
-    u32 b25 = (this->mOwner->flags1 >> 5) & 1;
-    u32 c25 = b25 != 0;
-    s32 tp = 0;
-    if (bfl && !c25) tp = 1;
-    pushEffectFog(tp);
-    EffFxResetPlacerColors();
-}
-
-// Target 2 (us-804d98d8): push GX state for a polygon/material pass.
-// Sets vertex descs + channel control + ambient color + tex coord gen + blend
-// and TEV swap tables selected by the active sub-mode, then runs the shared
-// texture/finalize helpers.
-void EffectNode::EffFxPushPolyPass() {
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    void* q = this->mOwner->mColorData;
-    u8 b = q ? *((u8*)q - 0x1c) : 0;
-    if (b == 0) {
-        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-    } else {
-        GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        // Ambient color: word-copy of the source RGBA block, scaled by the
-        // material factor and the B148 gain, then clamped into [B140, B14C].
-        CScnVirtualLight* cs = this->mSchedule->field_0x10->mVirtualLight;
-        ml::CCol4 src = cs->field_0xAC;
-        void* q2 = this->mOwner->mColorData;
-        f32 factor = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
-        ml::CCol4 mult;
-        ml::CCol4 scaled(src.r * factor, src.g * factor, src.b * factor, src.a);
-        mult.set(scaled.r * 2.0f, scaled.g * 2.0f,
-                 scaled.b * 2.0f, scaled.a);
-        ml::CCol4 c = mult;
-        c.clamp(0.0f, 1.0f);
-        GXColor col;
-        col.r = (u8)(s32)(255.0f * c.r);
-        col.g = (u8)(s32)(255.0f * c.g);
-        col.b = (u8)(s32)(255.0f * c.b);
-        col.a = (u8)(s32)(255.0f * c.a);
-        GXSetChanAmbColor(GX_COLOR0A0, col);
-        GXSetChanAmbColor(GX_COLOR1A1, col);
-    }
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
-    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
-    CScnItemCamera* m =
-        this->mSchedule->field_0x10->findCamera(-1);
-    GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
-    q = this->mOwner->mColorData;
-    u16 b2 = q ? *(u16*)((u8*)q - 0x1a) : 0;
-    switch (b2) {
-    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
-    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
-    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
-    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
-    }
-    s32 swapMode = this->mSchedule->field_0x5c;
-    if (this->mSwapCache != swapMode) {
-        switch (swapMode) {
+// Loads the TEV swap tables for a colour channel view: 0 all channels, 1 red,
+// 2 green, 3 blue. Skipped while the mode is already set.
+inline void EffectNode::setSwapMode(s32 mode) {
+    if (mSwapCache != mode) {
+        switch (mode) {
         case 0:
             GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
@@ -744,16 +142,185 @@ void EffectNode::EffFxPushPolyPass() {
             GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
             break;
         }
-        this->mSwapCache = swapMode;
+        mSwapCache = mode;
     }
-    CEffectObj* mat = this->mOwner;
-    q = mat->mColorData;
-    s32 tp = 0;
-    s32 bfl = 0;
-    u16 dd0 = q ? *(u16*)((u8*)q - 0x1a) : 0;
-    if (dd0 == 0 && !((mat->flags1 >> 11) & 1)) bfl = 1;
-    if (bfl && !((mat->flags1 >> 6) & 1)) tp = 1;
-    pushEffectFog(tp);
+}
+
+// Target 1 (us-804d842c): render-dispatch for a linked effect node chain.
+// Guards on the 0x0a frame counter, clears the GX vertex-descriptor state,
+// then switches on the sub-object type at scene+0x14: types 8/0xc/5/6/4/7 run a
+// per-type node walk (each with its own advance helper); the default runs one
+// of two render helpers selected by the sub-mode at +4. Cases 0xc/5/6/4/7
+// refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
+// stale. The final block resets the swap tables when the cache is non-zero and
+// pushes the fog state.
+void EffectNode::renderDispatch(void* arg) {
+    if (mCount <= 0) return;
+    GXClearVtxDesc();
+    CEffectObj* t = mOwner;
+    switch (t->mType) {
+    case 8: {
+        EffFxPushPolyPass();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderType8Trail(arg);
+        }
+        break;
+    }
+    case 0xc: {
+        setSwapMode(mSchedule->field_0x5c);
+        pushEffectFog(0);
+        EffFxResetPlacerColors();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderTypeCWalk(arg);
+        }
+        break;
+    }
+    case 5: {
+        setSwapMode(mSchedule->field_0x5c);
+        pushEffectFog(0);
+        EffFxResetPlacerColors();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderType5Walk(arg);
+        }
+        break;
+    }
+    case 6: {
+        setSwapMode(mSchedule->field_0x5c);
+        pushEffectFog(0);
+        EffFxResetPlacerColors();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderType6Walk(arg);
+        }
+        break;
+    }
+    case 4: {
+        setSwapMode(mSchedule->field_0x5c);
+        pushEffectFog(0);
+        EffFxResetPlacerColors();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderType4Walk(arg);
+        }
+        break;
+    }
+    case 7: {
+        setSwapMode(mSchedule->field_0x5c);
+        pushEffectFog(0);
+        EffFxResetPlacerColors();
+        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+            node->EffFxRenderType7Walk(arg);
+        }
+        break;
+    }
+    default: {
+        if (t->mBlendMode == 5) {
+            EffFxPushPolyPass();
+            if (EffFxFetchHeadNode() != 0) {
+                EffFxFetchHeadNode()->EffFxRenderChainStrip((s32)arg);
+            }
+        } else {
+            EffFxPushPalettePass();
+            for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+                node->EffFxRenderSceneQuad(arg);
+            }
+        }
+        break;
+    }
+    }
+    setSwapMode(0);
+    pushEffectFog(1);
+}
+
+
+// Target 2 (us-804d92b0): near-twin of EffFxPushPolyPass. Same GX pass but uses
+// a palette array for POS vertex data, no position matrix load, and table
+// based blends.
+void EffectNode::EffFxPushPalettePass() {
+    GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
+    GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
+    const s8* arr;
+    if (!this->mOwner->isEmitType()) {
+        arr = sEffectPosPalette0;
+    } else {
+        arr = sEffectPosPalette1;
+    }
+    GXSetArray(GX_VA_POS, (void*)arr, 3);
+    const u8* q = this->mOwner->mColorData;
+    u8 b = q ? q[-0x1c] : 0;
+    if (b == 0) {
+        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+    } else {
+        GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        // Ambient light scaled by the colour item's factor.
+        CScnVirtualLight* light = this->mSchedule->field_0x10->mVirtualLight;
+        ml::CCol4 amb = light->field_0xAC;
+        CEffectObj* owner = this->mOwner;
+        const u8* data = owner->mColorData;
+        f32 factor = data ? *(const f32*)(data - 4) : 0.9f;
+        amb = amb * factor * 2.0f;
+        amb.clamp(0.0f, 1.0f);
+        GXColor col = amb;
+        GXSetChanAmbColor(GX_COLOR0A0, col);
+        GXSetChanAmbColor(GX_COLOR1A1, col);
+    }
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
+    q = this->mOwner->mColorData;
+    u16 b2 = q ? *(const u16*)(q - 0x1a) : 0;
+    switch (b2) {
+    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
+    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
+    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
+    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
+    }
+    setSwapMode(this->mSchedule->field_0x5c);
+    pushEffectFog((this->mOwner->mColorData ? *(const u16*)(this->mOwner->mColorData - 0x1a) : 0) == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
+    EffFxResetPlacerColors();
+}
+
+// Target 2 (us-804d98d8): push GX state for a polygon/material pass.
+// Sets vertex descs + channel control + ambient color + tex coord gen + blend
+// and TEV swap tables selected by the active sub-mode, then runs the shared
+// texture/finalize helpers.
+void EffectNode::EffFxPushPolyPass() {
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    const u8* q = this->mOwner->mColorData;
+    u8 b = q ? q[-0x1c] : 0;
+    if (b == 0) {
+        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+    } else {
+        GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        // Ambient light scaled by the colour item's factor.
+        CScnVirtualLight* light = this->mSchedule->field_0x10->mVirtualLight;
+        ml::CCol4 amb = light->field_0xAC;
+        const u8* data = this->mOwner->mColorData;
+        f32 factor = data ? *(const f32*)(data - 4) : 0.9f;
+        amb = amb * factor * 2.0f;
+        amb.clamp(0.0f, 1.0f);
+        GXColor col = amb;
+        GXSetChanAmbColor(GX_COLOR0A0, col);
+        GXSetChanAmbColor(GX_COLOR1A1, col);
+    }
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
+    CScnItemCamera* m =
+        this->mSchedule->field_0x10->findCamera(-1);
+    GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
+    q = this->mOwner->mColorData;
+    u16 b2 = q ? *(const u16*)(q - 0x1a) : 0;
+    switch (b2) {
+    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
+    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
+    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
+    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
+    }
+    setSwapMode(this->mSchedule->field_0x5c);
+    CEffectObj* owner = this->mOwner;
+    pushEffectFog((owner->mColorData ? *(const u16*)(owner->mColorData - 0x1a) : 0) == 0 && !owner->mObjFlags.mEmitType && !owner->mObjFlags.mBlob0F);
     EffFxResetPlacerColors();
 }
 
@@ -822,15 +389,17 @@ void EffectNode::EffFxUnlinkChainNode() {
 }
 
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.rodata] 0x80524500-0x80524530 (0x30): palette arrays (raw retail bytes).
-extern "C" const u8 sEffectPosPalette0[32] = {
-    0xFF,0x01,0x00,0x01, 0x01,0x00,0x01,0xFF, 0x00,0xFF,0xFF,0x00,
-    0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
+// Corner positions (x, y, z) of the node quad; Palette1 has the opposite winding.
+const s8 sEffectPosPalette0[12] ALIGN(32) = {
+    -1, 1, 0,
+    1, 1, 0,
+    1, -1, 0,
+    -1, -1, 0,
 };
-extern "C" const u8 sEffectPosPalette1[16] = {
-    0xFF,0xFF,0x00,0x01, 0xFF,0x00,0x01,0x01, 0x00,0xFF,0x01,0x00,
-    0x00,0x00,0x00,0x00,
+const s8 sEffectPosPalette1[12] ALIGN(32) = {
+    -1, -1, 0,
+    1, -1, 0,
+    1, 1, 0,
+    -1, 1, 0,
 };
 

@@ -30,13 +30,14 @@ const s32 AdxQtbl[16] = {
  * decoded. */
 s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,
                     s16 c1, s16 c2, s16* key, s16 km, s16 ka) {
-    s32 s1;
-    s32 s2;
-    s32 i;
     s32 j;
-    s16 scale;
-    s32 k;
+    s32 s1;
     s8 smpl;
+    s32 s2;
+    s16 scale;
+    s32 dlt;
+    s32 i;
+    s16 k;
 
     s1 = dly[0];
     s2 = dly[1];
@@ -49,12 +50,14 @@ s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,
         data += 2;
         for (j = 0; j < ADX_BLK_SMPL / 2; j++) {
             smpl = *data++;
-            s2 = (c1 * s1 + c2 * s2) >> 12;
-            s2 += (smpl >> 4) * scale;
+            dlt = smpl >> 4;
+            dlt *= scale;
+            s2 = dlt + ((c1 * s1 + c2 * s2) >> 12);
             ADX_CLIP16(s2);
             out[0] = s2;
-            s1 = (c1 * s2 + c2 * s1) >> 12;
-            s1 += AdxQtbl[smpl & 0xF] * scale;
+            dlt = AdxQtbl[smpl & 0xF];
+            dlt *= scale;
+            s1 = dlt + ((c1 * s2 + c2 * s1) >> 12);
             ADX_CLIP16(s1);
             out[1] = s1;
             out += 2;

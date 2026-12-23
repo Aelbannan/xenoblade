@@ -23,13 +23,20 @@ struct EffObjFlags {
     u16 mLow:5;
 };
 
-// Depth/tone range table bound at CEffectObj::mRangeTable: a percentage and
-// a near/far distance pair (plus one more u16 read by the node code).
+// Alpha fade distances (CEffectObj::mFadeTable): alpha rises over the near band
+// and falls over the far band.
+struct EffFadeTable {
+    u16 mNearEnd;   // 0x00
+    u16 mNearStart; // 0x02
+    u16 mFarStart;  // 0x04
+    u16 mFarEnd;    // 0x06
+};
+
+// Spawn-count falloff by camera distance (CEffectObj::mRangeTable).
 struct EffRangeTable {
-    u16 mPercent; // 0x00
+    u16 mPercent; // 0x00: count left at mFar, in percent
     u16 mNear;    // 0x02
     u16 mFar;     // 0x04
-    u16 mField06; // 0x06
 };
 
 // Tone/fade table bound at CEffectObj::mToneTable: a frame count, the reseed
@@ -70,8 +77,8 @@ struct CEffectObj {
     s32 mRotOrder;           // 0x48: euler rotation order
     CLytBind mLink0;         // 0x4c: scene bind for anim A
     CLytBind mLink1;         // 0x94: scene bind for anim B
-    EffRangeTable* mRangeTable; // 0xdc
-    u8* mExtraData;          // 0xe0
+    EffFadeTable* mFadeTable; // 0xdc
+    EffRangeTable* mRangeTable; // 0xe0
     u8* mAnimAData;          // 0xe4: entry blob of mAnimA
     u8* mAnimAExt;           // 0xe8: blob referenced from the mAnimA header
     u8* mAnimBData;          // 0xec: entry blob of mAnimB
@@ -92,6 +99,36 @@ struct CEffectObj {
     CSchedAnimRandVec mRandVec; // 0x194
     CSchedAnimPosDir mPosDir;   // 0x1c4
     CSchedAnimColor mColor;     // 0x204
+
+    // Has the spawn window opened / not yet closed at `time`?
+    static bool isStarted(s16 startFrame, f32 time) {
+        if (startFrame > 0 && time < startFrame) return false;
+        return true;
+    }
+    static bool isNotEnded(s16 endFrame, f32 time) {
+        if (endFrame > 0 && endFrame <= time) return false;
+        return true;
+    }
+    // Counts a spawn timer down; true once it has run out.
+    bool stepSpawnTimer(f32& timer) const {
+        if (0.0f < timer) {
+            timer -= mFrameDelta;
+            if (0.0f < timer) return false;
+        }
+        return true;
+    }
+
+    bool isAlive() const { return mObjFlags.mAlive; }
+    bool isEmitType() const { return mObjFlags.mEmitType; }
+    bool isBlob0F() const { return mObjFlags.mBlob0F; }
+    f32 getDistanceFactor(const ml::CVec3& pos);
+    f32 getSpawnFactor();
+    void spawnNodes(s16 parentNode);
+    void buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const ml::CMat34& link, const ml::CVec3& rot,
+                      const ml::CVec3& pos);
+    void updateNodes();
+    bool updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
+                       ml::CMat34& targetScaled);
 
     // Out-of-line accessors (code_804CC2B8).
     s32 GetType() const;

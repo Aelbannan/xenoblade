@@ -311,16 +311,7 @@ public:
     }
 
     void pop_front(){
-        _reslist_node<T>* prevNode;
-        _reslist_node<T>* nextNode;
-        _reslist_node<T>* frontNode;
-
-        frontNode = this->mStartNodePtr->mNext;
-        nextNode = frontNode->mNext;
-        prevNode = frontNode->mPrev;
-        prevNode->mNext = nextNode;
-        nextNode->mPrev = prevNode;
-        frontNode->mNext = nullptr;
+        erase(begin());
     }
 
     iterator erase(iterator pos){

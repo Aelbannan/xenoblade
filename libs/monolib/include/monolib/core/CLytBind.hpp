@@ -44,6 +44,7 @@ struct CLytBind {
     void refreshMatrix(EffectScene* src);
     void refreshTrans(EffectScene* src);
     bool canResolveTarget();
+    const ml::CMat34& getMtx() const { return mMtx; }
 
     // Translation column of the bound matrix. CETrail::updateGeom loads it z, y, x
     // (CVec3 ctor arguments, evaluated right to left) into one by-value result.

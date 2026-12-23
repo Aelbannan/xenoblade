@@ -225,6 +225,7 @@ union CSchedAnimFlags {
         u8 mLow : 3;      // 0x07
     };
     bool isActive() const { return mActive; }
+    bool isFinished() const { return mFinished; }
 };
 
 struct CSchedAnimItem {
@@ -234,6 +235,15 @@ struct CSchedAnimItem {
     u8 mField06;    // 0x06
     u8 mField07;    // 0x07: entry-run tail count (written by SchedEntry_PickRandom)
     u8 _pad08[4];   // 0x08..0x0B
+
+    // Back to the first frame of a one-element run.
+    void reset() {
+        mField00 = 0.0f;
+        mFlags.raw = 0;
+        mField05 = 0;
+        mField07 = 1;
+        mField06 = 1;
+    }
 
     // Entry-blob run interpreter: advances the frame by `rate` and returns
     // the run's first element (NULL while inactive or finished).

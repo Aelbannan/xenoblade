@@ -299,10 +299,10 @@ s32 mpvhdec_DecShcSj(MpvHn* hn, SJ sj) {
     hn->stcCode[0] = 0;
     hn->idcPrec = 0;
     hn->zigzag = mpvbdec_zigzag_idct[2];
-    hn->picAtr.field_0x34++;
+    hn->picAtr.seqNo++;
     hn->refCnt = 0;
     hn->bCnt = 0;
-    hn->picAtr.field_0x68 = 0;
+    hn->picAtr.refBNo = 0;
     sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &hn->ck);
 
     BITS_START(hn->ck.data);
@@ -337,10 +337,10 @@ s32 mpvhdec_DecShcSj(MpvHn* hn, SJ sj) {
     hn->picAtr.mbWidth = (hn->picAtr.width + 15) >> 4;
     hn->picAtr.mbHeight = (hn->picAtr.height + 15) >> 4;
     hn->mbLast = hn->picAtr.mbHeight * hn->picAtr.mbWidth - 1;
-    hn->picAtr.field_0x48 = hn->bitRate;
-    hn->picAtr.field_0x4c = hn->vbvSize;
-    hn->picAtr.field_0x59 = hn->aspect;
-    hn->picAtr.field_0x5a = hn->loadIqm;
+    hn->picAtr.bitRate = hn->bitRate;
+    hn->picAtr.vbvSize = hn->vbvSize;
+    hn->picAtr.aspect = hn->aspect;
+    hn->picAtr.loadIqm = hn->loadIqm;
 
     END_CK(BITS_TELL());
     return 0;
@@ -355,10 +355,10 @@ s32 mpvhdec_DecGscSj(MpvHn* hn, SJ sj) {
     u32 time;
 
     hn->usrKind = MPV_USR_GOP;
-    hn->picAtr.field_0x30++;
+    hn->picAtr.gopNo++;
     hn->refCnt = 0;
     hn->bCnt = 0;
-    hn->picAtr.field_0x68 = 0;
+    hn->picAtr.refBNo = 0;
     sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &hn->ck);
 
     BITS_START(hn->ck.data);
@@ -402,10 +402,10 @@ s32 mpvhdec_DecPscSj(MpvHn* hn, SJ sj) {
     if (type == PIC_I || type == PIC_P) {
         hn->refCnt++;
         hn->bCnt = 0;
-        hn->picAtr.field_0x68 = hn->refCnt << 16;
+        hn->picAtr.refBNo = hn->refCnt << 16;
     } else {
         hn->bCnt++;
-        hn->picAtr.field_0x68 = (hn->refCnt - 1) << 16 | hn->bCnt;
+        hn->picAtr.refBNo = (hn->refCnt - 1) << 16 | hn->bCnt;
     }
     if (type == PIC_P || type == PIC_B) {
         BITS_GET1(hn->fwdMv.fullPel);

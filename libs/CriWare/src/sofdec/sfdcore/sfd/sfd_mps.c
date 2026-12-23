@@ -889,10 +889,10 @@ void sfmps_SetMvInf(SfdHandle* self) {
     if (sys.w4 != -1)
         self->picInf.field_0x1c = sys.w4;
 
-    if (self->picInf.field_0x24 == -1)
-        self->picInf.field_0x24 = mps_sub->field_0x008;
-    if (self->picInf.field_0x28 == -1)
-        self->picInf.field_0x28 = mps_sub->field_0x004;
+    if (self->picInf.numElemAud == -1)
+        self->picInf.numElemAud = mps_sub->field_0x008;
+    if (self->picInf.numElemVid == -1)
+        self->picInf.numElemVid = mps_sub->field_0x004;
 }
 
 void sfmps_SetMpsHd(SfdHandle* self) {

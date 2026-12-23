@@ -179,8 +179,7 @@ static s32 sfadxt_FeedSrc(SfdHandle* self, SfdAdxtInf* w, u8* buf, s32 size) {
     return ret;
 }
 
-static s32 sfadxt_ReadSrc(SfdHandle* self, s32* readLen) {
-    SfdAdxtInf* w = self->trn[3].hdr;
+static s32 sfadxt_CopySrc(SfdHandle* self, SfdAdxtInf* w, s32* readLen) {
     SfdRingInf inf;
     u8* buf;
     s32 size;
@@ -200,6 +199,10 @@ static s32 sfadxt_ReadSrc(SfdHandle* self, s32* readLen) {
     }
     sfadxt_UpdateFlow(self);
     return ret;
+}
+
+static s32 sfadxt_ReadSrc(SfdHandle* self, s32* readLen) {
+    return sfadxt_CopySrc(self, self->trn[3].hdr, readLen);
 }
 
 /* Whether the decoder has enough data to start playing */

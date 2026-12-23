@@ -483,19 +483,19 @@ s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b) {
     if (b->order > a->order) {
         return 0;
     }
-    if (b->field_0xF0 < a->field_0xF0) {
+    if (b->seqNo < a->seqNo) {
         return 1;
     }
-    if (b->field_0xF0 > a->field_0xF0) {
+    if (b->seqNo > a->seqNo) {
         return 0;
     }
-    if (b->field_0xF4 < a->field_0xF4) {
+    if (b->gopNo < a->gopNo) {
         return 1;
     }
-    if (b->field_0xF4 > a->field_0xF4) {
+    if (b->gopNo > a->gopNo) {
         return 0;
     }
-    return b->field_0xF8 < a->field_0xF8;
+    return b->refBNo < a->refBNo;
 }
 
 s32 SFMPVF_ChkImageSize(SfdHandle* self, u32 w, u32 h) {

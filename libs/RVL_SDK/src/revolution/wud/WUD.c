@@ -51,29 +51,6 @@ void __wudAppendRuntimePatch(void);
 BOOL __wudStartSyncDevice(u8 syncType, s8 syncLoopNum, u8 target,
                           BOOL syncSkipChecks);
 
-/* Retail .sdata2 pool ("Wii", dev-class bytes). */
-const u32 lbl_8066C260 = 0x57696900u;
-const u16 lbl_8066C264 = 0x0004;
-const u8 lbl_8066C266 = 0x48;
-
-extern int _wudNandPhase;
-extern unsigned char _wudNandLocked;
-
-extern int _wudReadNand;
-extern int _wudAbortSync;
-extern unsigned char _wudPatchRemoveCmd;
-extern unsigned char _wudTarget;
-
-extern unsigned char _wudInstallNum;
-extern u8 _wudPatchNum;
-extern unsigned int _wudPatchAddress;
-extern unsigned int _wudPatchOffset;
-extern unsigned int _wudPatchSize;
-
-extern u8 _wudDiscNumResps;
-extern s8 _wudDiscRssi;
-
-
 void SCGetBtCmpDevInfoArray(SCBtCmpDevInfoArray* info);
 BOOL SCSetBtCmpDevInfoArray(const SCBtCmpDevInfoArray* info);
 
@@ -460,11 +437,27 @@ u8 __wudSyncPrepareSearch(void) {
     return WUD_STATE_SYNC_WAIT_FOR_START_SEARCH;
 }
 
-u8 __wudSyncTryConnect(void) {
-    BOOL enabled;
-    WUDDevInfoList* pIt;
+static WUDDevInfo* __wudGetRegisteredWBC(void) {
     WUDDevInfo* pFound;
-    WUDDevInfo* pDev;
+    WUDDevInfoList* pIt;
+    BOOL enabled;
+
+    pFound = NULL;
+    enabled = OSDisableInterrupts();
+
+    for (pIt = _wcb.stdListHead; pIt != NULL; pIt = pIt->next) {
+        if (memcmp(pIt->devInfo, "Nintendo RVL-WBC", sizeof(LINK_KEY)) == 0) {
+            pFound = pIt->devInfo;
+        }
+    }
+
+    OSRestoreInterrupts(enabled);
+
+    return pFound;
+}
+
+u8 __wudSyncTryConnect(void) {
+    WUDDevInfo* pFound;
     u8 ret = WUD_STATE_SYNC_ERROR;
 
     if (memcmp(_wudDiscResp.devName, "Nintendo RVL-CNT",
@@ -480,18 +473,7 @@ u8 __wudSyncTryConnect(void) {
     if (_linkedWBC != 0) {
         if (memcmp(_wudDiscResp.devName, "Nintendo RVL-WBC",
                    sizeof(LINK_KEY)) == 0) {
-            pFound = NULL;
-            enabled = OSDisableInterrupts();
-
-            for (pIt = _wcb.stdListHead; pIt != NULL; pIt = pIt->next) {
-                pDev = pIt->devInfo;
-                if (memcmp(pDev, "Nintendo RVL-WBC",
-                           sizeof(LINK_KEY)) == 0) {
-                    pFound = pDev;
-                }
-            }
-
-            OSRestoreInterrupts(enabled);
+            pFound = __wudGetRegisteredWBC();
 
             if (pFound != NULL) {
                 DEBUGPrint("Found the registered WBC in database\n");
@@ -549,29 +531,50 @@ static __inline WUDDevInfo* __wudGetNewDevInfo(void) {
     return pWork;
 }
 
+static u32 __wudCalcNandWbcCrc(const void* pBuf, u32 len, u32 crc) {
+    const u16* pData = pBuf;
+    u32 sum = crc >> 16;
+    u16 invSum = crc & 0xFFFF;
+    u32 j;
+
+    for (j = 0; j < len / sizeof(u16); j++) {
+        sum += *pData;
+        invSum = (u16)(invSum + ~*pData);
+        pData++;
+    }
+
+    return (sum << 16) | invSum;
+}
+
+static void __wudSetNandWbcInfo(const u8* devAddr, const u8* linkKey, const WUDDevInfo* devInfo) {
+    u32 crc;
+
+    if (devAddr) {
+        memcpy(&_wudNandWbcInfo[0], devAddr, sizeof(BD_ADDR));
+    }
+
+    if (linkKey) {
+        memcpy(&_wudNandWbcInfo[6], linkKey, sizeof(LINK_KEY));
+    }
+
+    if (devInfo) {
+        memcpy(&_wudNandWbcInfo[0x16], devInfo, sizeof(SCDevInfo));
+    }
+
+    crc = __wudCalcNandWbcCrc(_wudNandWbcInfo, 0x80, _wudNandWbcCrc);
+    memcpy(&_wudNandWbcInfo[0x80], &crc, sizeof(crc));
+}
+
 u8 __wudSyncVirginStandard(void) {
     WUDCB* p;
     WUDDevInfo* pFound;
-    WUDDevInfoList* pIt;
     WUDDevInfo* pWork;
-    BOOL enabled;
-    u32 crc;
 
     p = &_wcb;
 
     if (_linkedWBC != 0) {
         if (memcmp(&_wudDiscWork, "Nintendo RVL-CNT", sizeof(LINK_KEY)) == 0) {
-            pFound = NULL;
-            enabled = OSDisableInterrupts();
-
-            for (pIt = p->stdListHead; pIt != NULL; pIt = pIt->next) {
-                if (memcmp(pIt->devInfo, "Nintendo RVL-WBC",
-                           sizeof(LINK_KEY)) == 0) {
-                    pFound = pIt->devInfo;
-                }
-            }
-
-            OSRestoreInterrupts(enabled);
+            pFound = __wudGetRegisteredWBC();
 
             if (pFound != NULL) {
                 if (WUDiGetDevNumber() == WUD_MAX_DEV_ENTRY_FOR_STD) {
@@ -612,37 +615,7 @@ u8 __wudSyncVirginStandard(void) {
             memcpy(&_scArray.active[4].info.at_0x14, pWork->linkKey,
                    sizeof(LINK_KEY));
 
-            if (pWork->devAddr != NULL) {
-                memcpy(&_wudNandWbcInfo[0], pWork->devAddr,
-                       sizeof(BD_ADDR));
-            }
-
-            if (pWork->devAddr + 6 != NULL) {
-                memcpy(&_wudNandWbcInfo[6], pWork->linkKey,
-                       sizeof(LINK_KEY));
-            }
-
-            if (pWork != NULL) {
-                memcpy(&_wudNandWbcInfo[0x16], pWork, sizeof(SCDevInfo));
-            }
-
-            {
-                const u16* pData = (const u16*)&_wudNandWbcInfo[0];
-                u32 sum = _wudNandWbcCrc >> 16;
-                u16 invSum = _wudNandWbcCrc & 0xFFFF;
-                int j;
-
-                // Walking-pointer form: MWCC unrolls x8 itself with the
-                // retail load/nor/add cadence.
-                for (j = 0; j < 64; j++) {
-                    sum += *pData;
-                    invSum = (u16)(invSum + ~*pData);
-                    pData++;
-                }
-
-                crc = (sum << 16) | invSum;
-            }
-            memcpy(&_wudNandWbcInfo[0x80], &crc, sizeof(crc));
+            __wudSetNandWbcInfo(pWork->devAddr, pWork->linkKey, pWork);
         }
     }
 
@@ -839,6 +812,26 @@ static u8 __wudSyncPrepareForUnknownDevice(void) {
     memset(pWork->linkKey, 0, sizeof(LINK_KEY));
 
     return WUD_STATE_SYNC_TRY_CONNECT;
+}
+
+static void __wudPrintNandWbcInfo(void) {
+    DEBUGPrint(" %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0], _wudNandWbcInfo[1],
+               _wudNandWbcInfo[2], _wudNandWbcInfo[3],
+               _wudNandWbcInfo[4], _wudNandWbcInfo[5]);
+    DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[6],
+               _wudNandWbcInfo[7], _wudNandWbcInfo[8],
+               _wudNandWbcInfo[9], _wudNandWbcInfo[0xA],
+               _wudNandWbcInfo[0xB], _wudNandWbcInfo[0xC],
+               _wudNandWbcInfo[0xD]);
+    DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0xE],
+               _wudNandWbcInfo[0xF], _wudNandWbcInfo[0x10],
+               _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
+               _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
+               _wudNandWbcInfo[0x15]);
+    DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
+    DEBUGPrint(" %02x%02x%02x%02x\n", _wudNandWbcInfo[0x80],
+               _wudNandWbcInfo[0x81], _wudNandWbcInfo[0x82],
+               _wudNandWbcInfo[0x83]);
 }
 
 void __wudSyncHandler(void) {
@@ -1268,23 +1261,7 @@ void __wudSyncHandler(void) {
         }
 
         DEBUGPrint("WBC to WiiFit\n");
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0], _wudNandWbcInfo[1],
-                   _wudNandWbcInfo[2], _wudNandWbcInfo[3],
-                   _wudNandWbcInfo[4], _wudNandWbcInfo[5]);
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[6],
-                   _wudNandWbcInfo[7], _wudNandWbcInfo[8],
-                   _wudNandWbcInfo[9], _wudNandWbcInfo[0xA],
-                   _wudNandWbcInfo[0xB], _wudNandWbcInfo[0xC],
-                   _wudNandWbcInfo[0xD]);
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0xE],
-                   _wudNandWbcInfo[0xF], _wudNandWbcInfo[0x10],
-                   _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
-                   _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
-                   _wudNandWbcInfo[0x15]);
-        DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
-        DEBUGPrint(" %02x%02x%02x%02x\n", _wudNandWbcInfo[0x80],
-                   _wudNandWbcInfo[0x81], _wudNandWbcInfo[0x82],
-                   _wudNandWbcInfo[0x83]);
+        __wudPrintNandWbcInfo();
 
         _wudNandLocked = 1;
 
@@ -1379,35 +1356,8 @@ u8 __wudDeleteCleanupDatabase(void) {
     if (_linkedWBC != 0) {
         if (SCGetProductGameRegion() == 0) {
             u8 buf[0x10] = {0};
-            u8* pWork = NULL;
 
-            if (pWork != NULL) {
-                memcpy(&_wudNandWbcInfo[6], buf, sizeof(buf));
-            }
-            memcpy(&_wudNandWbcInfo[6], buf, sizeof(buf));
-
-            {
-                u8* pData2 = NULL;
-                if (pData2 != NULL) {
-                    memcpy(&_wudNandWbcInfo[6], buf, sizeof(buf));
-                }
-            }
-
-            {
-                const u16* pData = (const u16*)&_wudNandWbcInfo[0];
-                u32 sum = _wudNandWbcCrc >> 16;
-                u16 invSum = _wudNandWbcCrc & 0xFFFF;
-                int j;
-
-                for (j = 0; j < 64; j++) {
-                    sum += *pData;
-                    invSum = (u16)(invSum + ~*pData);
-                    pData++;
-                }
-
-                crc = (sum << 16) | invSum;
-            }
-            memcpy(&_wudNandWbcInfo[0x80], &crc, sizeof(crc));
+            __wudSetNandWbcInfo(NULL, buf, NULL);
             return 0x64;
         }
         return WUD_STATE_DELETE_CLEANUP_SETTING;
@@ -1527,24 +1477,7 @@ void __wudDeleteHandler(void) {
         }
 
         DEBUGPrint("WBC to WiiFit\n");
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0],
-                   _wudNandWbcInfo[1], _wudNandWbcInfo[2],
-                   _wudNandWbcInfo[3], _wudNandWbcInfo[4],
-                   _wudNandWbcInfo[5]);
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[6],
-                   _wudNandWbcInfo[7], _wudNandWbcInfo[8],
-                   _wudNandWbcInfo[9], _wudNandWbcInfo[0xA],
-                   _wudNandWbcInfo[0xB], _wudNandWbcInfo[0xC],
-                   _wudNandWbcInfo[0xD]);
-        DEBUGPrint(" %02x %02x %02x %02x %02x %02x %02x %02x\n", _wudNandWbcInfo[0xE],
-                   _wudNandWbcInfo[0xF], _wudNandWbcInfo[0x10],
-                   _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
-                   _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
-                   _wudNandWbcInfo[0x15]);
-        DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
-        DEBUGPrint(" %02x%02x%02x%02x\n", _wudNandWbcInfo[0x80],
-                   _wudNandWbcInfo[0x81], _wudNandWbcInfo[0x82],
-                   _wudNandWbcInfo[0x83]);
+        __wudPrintNandWbcInfo();
 
         _wudNandLocked = 1;
 
@@ -1908,7 +1841,6 @@ u8 __wudGetDevInfoFromWiiFit(void) {
     char* pFile = "/title/00010004/52464e4a/data/RPHealth.dat";
     u8 nextState = WUD_STATE_INIT_GET_DEV_INFO;
     u8 zero[0x10] = {0};
-    u32 crc;
     u32 crc2;
     u32 savedCrc;
     s32 phase;
@@ -1966,54 +1898,15 @@ u8 __wudGetDevInfoFromWiiFit(void) {
     }
 
     case 4: {
-        u16 invSum;
-        u32 sum;
-        const u16* pData;
-
         memcpy(&_wudNandWbcInfo[0], _wudNandBufPtr + 0x4AF18, 0x80);
         memcpy(&savedCrc, _wudNandBufPtr + 0x4AF98, sizeof(u32));
 
         DEBUGPrint("CRC  = %d:%08x\n", savedCrc, savedCrc);
 
-        {
-            int j;
+        // Checksum over the whole image except the record at its end.
+        _wudNandWbcCrc = __wudCalcNandWbcCrc(_wudNandBufPtr, 0x4AF18, 0);
 
-            pData = (const u16*)_wudNandBufPtr;
-            sum = 0;
-            invSum = 0;
-
-            // Checksum over the whole image except the trailing
-            // record (0x4AF18 bytes): sum -> upper half, ~data -> lower.
-            for (j = 0; j < 0x4AF18 / sizeof(u16); j++) {
-                sum += *pData;
-                invSum = (u16)(invSum + ~*pData);
-                pData++;
-            }
-
-            crc = (sum << 16) | invSum;
-        }
-        _wudNandWbcCrc = crc;
-
-        {
-            u32 sum2;
-            u16 invSum2;
-            const u8* pTmp;
-            int j;
-
-            pTmp = _wudNandBufPtr + 0x4AF18;
-            pData = (const u16*)pTmp;
-            sum2 = crc >> 16;
-            invSum2 = crc;
-
-            // Same checksum over the 0x80-byte record itself.
-            for (j = 0; j < 64; j++) {
-                sum2 += *pData;
-                invSum2 = (u16)(invSum2 + ~*pData);
-                pData++;
-            }
-
-            crc2 = (sum2 << 16) | invSum2;
-        }
+        crc2 = __wudCalcNandWbcCrc(_wudNandBufPtr + 0x4AF18, 0x80, _wudNandWbcCrc);
         DEBUGPrint("CRC' = %d:%08x\n", crc2, crc2);
 
         if (savedCrc != crc2) {
@@ -2908,19 +2801,11 @@ void __wudAppendRuntimePatch(void) {
 }
 
 void __wudInitSub(void) {
-    extern const u32 lbl_8066C260;
-    extern const u16 lbl_8066C264;
-    extern const u8 lbl_8066C266; /* defined above */
     WUDCB* p = &_wcb;
-    char devName[4];
-    DEV_CLASS devClass;
+    char devName[] = "Wii";
+    DEV_CLASS devClass = {0x00, 0x04, 0x48};
     int i;
     BOOL enabled;
-
-    /* retail loads these from .sdata2 - keep them opaque to the optimizer */
-    *(u32*)devName = *(const u32*)&lbl_8066C260;
-    *(u16*)&devClass[0] = *(const u16*)&lbl_8066C264;
-    devClass[2] = *(const u8*)&lbl_8066C266;
 
     DEBUGPrint("start __wudInitSub()\n");
 

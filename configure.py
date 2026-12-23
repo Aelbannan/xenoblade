@@ -1563,7 +1563,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c", mw_version = "Wii/1.1"),
@@ -2049,7 +2049,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/code_804C8718.cpp"),
             Object(NonMatching, "monolib/src/effect/EffectRoot.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
+            Object(Matching, "monolib/src/effect/code_804D3F60.cpp"),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(Matching, "monolib/src/effect/CETrailLight.cpp"),
             Object(Matching, "monolib/src/effect/code_804D854C.cpp"),
@@ -2070,7 +2070,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804DD754.cpp"),  # retail split: pool restarts at 0x8066b278 (second int->float magic)
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
-            Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp", mw_version="Wii/1.1"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624  # only game-code unit left on 1.1: InitPosDir keeps the IR optimizer on, which 1.3 turns off here
+            Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
             Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(Matching, "monolib/src/core/ScheduleList.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMaterial.cpp"),

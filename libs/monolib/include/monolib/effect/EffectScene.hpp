@@ -15,11 +15,31 @@
 
 struct CEffectObj;
 struct CSchedule;
-struct SrcMtx;       // source packet (code_804CC2B8.cpp)
 class CFBC8Target;   // EffFxApplySceneMatrix target (code_804CC2B8.cpp)
 class CETrail;
 struct CETrailLight;
 class CERandomizerSimple;
+
+// Transforms a point (the effect units pass the matrix as a plain Mtx here).
+static inline ml::CVec3 EffFxMtxMulVec(const Mtx m, const ml::CVec3& v) {
+    Vec out;
+    PSMTXMultVec(m, v, &out);
+    ml::CVec3 ret;
+    ret.x = out.x;
+    ret.y = out.y;
+    ret.z = out.z;
+    return ret;
+}
+
+// Emission packet: built by EffObj_EmitUpdate, applied to a node by
+// EffFxSetupSceneXforms.
+struct SrcMtx {
+    ml::CVec3 mPos;       // 0x00: emit position
+    ml::CVec3 mTarget;    // 0x0c: aim position
+    ml::CVec3 mDir;       // 0x18: emit direction
+    ml::CMat34 mPosMtx;   // 0x24: emitter matrix
+    ml::CMat34 mTargetMtx; // 0x54: aim matrix
+};
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
 // MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
@@ -38,6 +58,9 @@ struct SceneFlagBits {
     u16 : 4;       // bits 5..2
     u16 b1 : 1;    // 0x0002
     u16 : 1;       // bit 0
+
+    bool isB15() const { return b15; }
+    bool isB9() const { return b9; }
 };
 
 
@@ -61,11 +84,13 @@ struct EffectScene {
     };
     CSchedule* mSchedule;    // 0x08: owning schedule
     CEffectObj* field_0x0c; // effect object the node was spawned from
-    f32 field_0x10;          // 0x10 scene time
+    // The alignment is inferred: retail compiles most of its readers (EffObj_Update,
+    // EffObj_EmitUpdate, EffFxInitSceneFromSrc) without the IR optimizer.
+    f32 field_0x10 ALIGN(4); // 0x10 scene time
     f32 field_0x14;          // 0x14 time scale (randomized by the tone table)
     f32 field_0x18;
-    f32 field_0x1c ALIGN(4); // fade countdown; aligned: retail compiles its readers without the IR optimizer
-    u8 pad_0x20[0xa0 - 0x20];
+    f32 field_0x1c;          // 0x1c fade countdown
+    f32 mSpawnTimers[32];    // 0x20: spawn countdown per child effect (CEffectObj::mTimerSlot)
     ml::CVec3 field_0xa0;    // 0xa0,0xa4,0xa8
     ml::CVec3 field_0xac;    // 0xac,0xb0,0xb4
     ml::CVec3 field_0xb8;    // 0xb8,0xbc,0xc0 (CVec3: PS-vector accumulate target)
@@ -100,9 +125,11 @@ struct EffectScene {
     // Per-frame scene helpers (code_804CC2B8).
     void EffFxUpdateSceneAim();
     void EffFxAccumToneVec();
-    void EffFxAccumSubObjDir(Vec* p1);
-    void EffFxTestSegmentRegionA(const Vec* p2, const Vec* p3);
-    void EffFxTestSegmentRegionB(const Vec* p2, const Vec* p3);
+    void EffFxAccumSubObjDir(const ml::CVec3& prev);
+    void EffFxTestSegmentRegionA(const ml::CVec3& from, const ml::CVec3& to);
+    void EffFxTestSegmentRegionB(const ml::CVec3& from, const ml::CVec3& to);
+    // Is `p` on the segment a..b, measured along its longest axis?
+    s32 EffFxSegmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
     void EffFxCondClearFlag15();
     void EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
     void EffFxSetupSceneMatrices(Vec* p1, Vec* p3);

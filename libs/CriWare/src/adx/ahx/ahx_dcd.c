@@ -15,7 +15,7 @@ s32 ahxdcd_sfreq_tbl[2][4] = {
     {44100, 48000, 32000, 0},
 };
 
-/* joint stereo bound, by AHXDCD_BHDR.field_0x04 and modeExt */
+/* joint stereo bound, by AHXDCD_BHDR.layer and modeExt */
 s32 ahxdc_jsb_table[3][4] = {
     {4, 8, 12, 16},
     {4, 8, 12, 16},
@@ -238,18 +238,18 @@ s32 AHXDCD_GetTotalNumSmpl(AHXDCD* dcd) {
 void AHXDCD_SetExtPrm(AHXDCD* dcd, s16* key) { memcpy(dcd->extPrm, key, sizeof(dcd->extPrm)); }
 
 s32 AHXDCD_DecodeBhdr(AHXBSR* bsr, AHXDCD_BHDR* bhdr) {
-    bhdr->field_0x00 = AHXBSR_GetBitStm(bsr, 1);
-    bhdr->field_0x04 = 4 - AHXBSR_GetBitStm(bsr, 2);
-    bhdr->field_0x08 = !AHXBSR_GetBitStm(bsr, 1);
-    bhdr->field_0x0c = AHXBSR_GetBitStm(bsr, 4);
-    bhdr->field_0x10 = AHXBSR_GetBitStm(bsr, 2);
-    bhdr->field_0x14 = AHXBSR_GetBitStm(bsr, 1);
-    bhdr->field_0x18 = AHXBSR_GetBitStm(bsr, 1);
+    bhdr->id = AHXBSR_GetBitStm(bsr, 1);
+    bhdr->layer = 4 - AHXBSR_GetBitStm(bsr, 2);
+    bhdr->protect = !AHXBSR_GetBitStm(bsr, 1);
+    bhdr->bitRate = AHXBSR_GetBitStm(bsr, 4);
+    bhdr->sfreq = AHXBSR_GetBitStm(bsr, 2);
+    bhdr->padding = AHXBSR_GetBitStm(bsr, 1);
+    bhdr->priv = AHXBSR_GetBitStm(bsr, 1);
     bhdr->mode = AHXBSR_GetBitStm(bsr, 2);
     bhdr->modeExt = AHXBSR_GetBitStm(bsr, 2);
-    bhdr->field_0x24 = AHXBSR_GetBitStm(bsr, 1);
-    bhdr->field_0x28 = AHXBSR_GetBitStm(bsr, 1);
-    bhdr->field_0x2c = AHXBSR_GetBitStm(bsr, 2);
+    bhdr->copyright = AHXBSR_GetBitStm(bsr, 1);
+    bhdr->original = AHXBSR_GetBitStm(bsr, 1);
+    bhdr->emphasis = AHXBSR_GetBitStm(bsr, 2);
     if (bhdr->mode != 3 || bhdr->modeExt != 0) return -1;
     return 0;
 }
@@ -262,18 +262,18 @@ void AHXDCD_BhdrToDinf(AHXDCD_BHDR* bhdr, AHXDCD_INF* inf) {
             inf->numCh = 2;
         }
     }
-    if (bhdr->field_0x04 == 2) {
+    if (bhdr->layer == 2) {
         inf->maxLev = AHXCMN_SetAlcInfTbl(0, &inf->atbl);
     } else {
         inf->maxLev = AHXDCD_NUM_LEV;
     }
     if (bhdr->mode == 1) {
-        inf->bound = ahxdc_jsb_table[bhdr->field_0x04][bhdr->modeExt];
+        inf->bound = ahxdc_jsb_table[bhdr->layer][bhdr->modeExt];
     } else {
         inf->bound = inf->maxLev;
     }
     if (inf->hdrValid == 0) {
-        inf->sfreq = ahxdcd_sfreq_tbl[bhdr->field_0x00][bhdr->field_0x10];
+        inf->sfreq = ahxdcd_sfreq_tbl[bhdr->id][bhdr->sfreq];
     }
 }
 

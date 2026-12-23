@@ -80,9 +80,13 @@ namespace ml {
         }
 
         CVec3 operator*(const CVec3& vec) const {
-            nw4r::math::VEC3 out;
-            PSMTXMultVec(mtx, vec, out);
-            return CVec3(out);
+            CVec3 out;
+            mul(out, vec);
+            CVec3 ret;
+            ret.x = out.x;
+            ret.y = out.y;
+            ret.z = out.z;
+            return ret;
         }
 
         //Unofficial. Applies only the rotation part.
@@ -276,6 +280,22 @@ namespace ml {
             m[0][3] = vec.x;
             m[1][3] = vec.y;
             m[2][3] = vec.z;
+        }
+
+        //Unofficial. Same test as CVec3::isZero, element by element.
+        bool isIdentity() const {
+            return math::abs(m[0][0] - identity.m[0][0]) <= epsilon &&
+                   math::abs(m[0][1] - identity.m[0][1]) <= epsilon &&
+                   math::abs(m[0][2] - identity.m[0][2]) <= epsilon &&
+                   math::abs(m[0][3] - identity.m[0][3]) <= epsilon &&
+                   math::abs(m[1][0] - identity.m[1][0]) <= epsilon &&
+                   math::abs(m[1][1] - identity.m[1][1]) <= epsilon &&
+                   math::abs(m[1][2] - identity.m[1][2]) <= epsilon &&
+                   math::abs(m[1][3] - identity.m[1][3]) <= epsilon &&
+                   math::abs(m[2][0] - identity.m[2][0]) <= epsilon &&
+                   math::abs(m[2][1] - identity.m[2][1]) <= epsilon &&
+                   math::abs(m[2][2] - identity.m[2][2]) <= epsilon &&
+                   math::abs(m[2][3] - identity.m[2][3]) <= epsilon;
         }
 
         void getRotAxis(CVec3& vec, float* outAngle) const;

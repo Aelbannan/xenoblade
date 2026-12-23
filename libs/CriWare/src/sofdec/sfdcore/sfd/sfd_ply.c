@@ -704,16 +704,16 @@ SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
         UTY_MemsetDword(&hn->picInf, 0, sizeof(hn->picInf) / 4);
         hn->picInf.width = 0;
         hn->picInf.height = 0;
-        hn->picInf.field_0x08 = 0;
-        hn->picInf.field_0x0c = 0;
+        hn->picInf.mbWidth = 0;
+        hn->picInf.mbHeight = 0;
         hn->picInf.bitRate = 0;
         hn->picInf.rateIndex = 0;
         hn->picInf.field_0x18 = 0;
         hn->picInf.field_0x1c = 1;
         hn->picInf.vbvSiz = 0;
-        hn->picInf.field_0x24 = -1;
-        hn->picInf.field_0x28 = -1;
-        hn->picInf.field_0x2c = -1;
+        hn->picInf.numElemAud = -1;
+        hn->picInf.numElemVid = -1;
+        hn->picInf.numElemPrv = -1;
 
         sfply_InitPlyInf(&hn->plyInf);
 
@@ -1228,7 +1228,7 @@ s32 SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
         if (ctx) {
             sTraceSfdGetFrm.exit.args[0].value = *outFrm;
             sTraceSfdGetFrm.exit.args[1].value = &(*outFrm)->time;
-            sTraceSfdGetFrm.exit.args[2].value = &(*outFrm)->field_0x10;
+            sTraceSfdGetFrm.exit.args[2].value = &(*outFrm)->picType;
             ctx->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
         }
     } else {

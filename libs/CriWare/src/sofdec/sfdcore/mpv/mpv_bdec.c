@@ -85,17 +85,28 @@ const u8 group_tbl[0x20] = {
     0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-void MPVBDEC_Init(MPVBDEC_WORK* work) {
-    s8 seq2idct[DCTSIZE2];
+static inline void mpvbdec_InitSeq2Idct(s8* seq2idct) {
     s32 i;
 
     for (i = 0; i < DCTSIZE2; i++) {
         seq2idct[i] = i;
     }
+}
+
+static inline void mpvbdec_InitScan(MPVBDEC_WORK* work, const s8* seq2idct) {
+    s32 i;
+
     for (i = 0; i < DCTSIZE2; i++) {
         work->zigzag[i] = seq2idct[zigzag2seq[i]];
         mpvbdec_dfl_iqm_general[seq2idct[i]] = org_iqm[i];
     }
+}
+
+void MPVBDEC_Init(MPVBDEC_WORK* work) {
+    s8 seq2idct[DCTSIZE2];
+
+    mpvbdec_InitSeq2Idct(seq2idct);
+    mpvbdec_InitScan(work, seq2idct);
     mpvbdec_zigzag_idct[2] = work->zigzag;
     mpvbdec_dfl_iqm[2] = mpvbdec_dfl_iqm_general;
 

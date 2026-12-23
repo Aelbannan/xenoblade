@@ -58,13 +58,13 @@ static inline s32 mwsffrm_IsNextFrmReady(MWSFDPLY* self) {
 }
 
 static void mwsffrm_SetPicAtr(MWSFDPLY* self, SfdFrmInfo* info) {
-    self->picStruct = info->field_0x58;
-    self->chromaFmt = info->field_0x5c;
+    self->picStruct = info->picStruct;
+    self->chromaFmt = info->chromaFmt;
     self->field_0xb0 = info->field_0x6c;
     self->field_0xb4 = info->field_0x6d;
     self->field_0xb8 = info->field_0x6e;
-    self->chromaPosX = info->field_0x3c;
-    self->chromaPosY = info->field_0x40;
+    self->chromaPosX = info->chromaPosX;
+    self->chromaPosY = info->chromaPosY;
     self->field_0xc4 = 0;
 }
 
@@ -129,53 +129,47 @@ void mwPlyGetCurFrm(MWSFDPLY* self, MwlSfdFrmInf* frm) {
 s32 mwPlyIsNextFrmReady(MWSFDPLY* self) { return mwsffrm_IsNextFrmReady(self); }
 
 void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) {
-    /* Local declaration order drives MWCC's callee-saved register colours:
-     * first colorable local -> r14, then r18..r31 (params keep r15-r17).
-     * Retail: f0c/r14, sfd/r18, picH/r19, picW/r20, frmIdx/r21, f28/r22,
-     * f24/r23, f30/r24, frmCnt/r25, f34/r26, picH0/r27, picW0/r28,
-     * frmKind/r29, picKind/r30, res1/r31.  The four stack locals keep
-     * slots 0x08/0x0c/0x10/0x14 in declaration order. */
-    s32 fps;      /* 0x08: SFD_GetFps output */
-    u8* f20;      /* 0x0c: info->picBuf */
-    s32 f08;      /* 0x10: info->field_0x08 */
-    s32 res2;     /* 0x14 */
-    s32 f0c;      /* r14: info->field_0x0c */
-    SfdHandle* sfd; /* r18 */
-    s32 picKind;  /* r19: info->codecId (colored in reverse decl order) */
-    s32 frmKind;  /* r20: info->field_0x10 */
-    s32 picW0;    /* r21: info->field_0x00 */
-    s32 picH0;    /* r22: info->field_0x04 */
-    s32 f34;      /* r23: info->field_0x34 */
-    s32 frmCnt;   /* r24: info->timeUnit */
-    s32 f30;      /* r25: info->field_0x30 */
-    s32 f24;      /* r26: info->field_0x24 */
-    s32 f28;      /* r27: info->field_0x28 */
-    s32 frmIdx;   /* r28: info->field_0x2c */
-    s32 picW;     /* r29 */
-    s32 picH;     /* r30 */
-    s32 res1;     /* r31 */
+    s32 fps;
+    u8* picBuf;
+    s32 mbWidth;
+    s32 res2;
+    s32 mbHeight;
+    SfdHandle* sfd;
+    s32 picKind;
+    s32 frmKind;
+    s32 picW0;
+    s32 picH0;
+    s32 concatTime;
+    s32 timeUnit;
+    s32 dispTime;
+    s32 numErr;
+    s32 f28;
+    s32 frmIdx;
+    s32 picW;
+    s32 picH;
+    s32 res1;
     char* sud0;
     s32 sud1;
     s32 useFrm;
-    s32 useFrm2;  /* phase-2 flag: retail reuses r18 here via range split */
+    s32 useFrm2;
     s32 fps2;
     s32 mul;
     s32 v58;
     s32 fx;
 
     sfd = self->sfd;
-    f20 = info->picBuf;
+    picBuf = info->picBuf;
     switch (info->codecId) {
     case 1: picKind = 1; break;
     case 2: picKind = 2; break;
     case 3: picKind = 3; break;
     default: picKind = 3; break;
     }
-    picW0 = info->field_0x00;
-    picH0 = info->field_0x04;
-    f08 = info->field_0x08;
-    f0c = info->field_0x0c;
-    switch (info->field_0x10) {
+    picW0 = info->width;
+    picH0 = info->height;
+    mbWidth = info->mbWidth;
+    mbHeight = info->mbHeight;
+    switch (info->picType) {
     case 1: frmKind = 1; break;
     case 2: frmKind = 2; break;
     case 3: frmKind = 3; break;
@@ -186,11 +180,11 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
         break;
     }
 
-    f34 = info->field_0x34;
-    frmCnt = info->timeUnit;
-    f30 = info->field_0x30;
-    frmIdx = info->field_0x2c;
-    f24 = info->field_0x24;
+    concatTime = info->concatTime;
+    timeUnit = info->timeUnit;
+    dispTime = info->dispTime;
+    frmIdx = info->order;
+    numErr = info->numErr;
     f28 = info->field_0x28;
 
     if (SFD_GetFps(sfd, &fps) != 0) {
@@ -201,7 +195,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
      * drop-frame conversion then uses a 1001-frame multiplier.  T3 re-tests
      * fps2 (a distinct IR value) so MWCC does not CSE it with T1's test. */
     fps2 = fps;
-    if (fps % 999 == 0 && frmCnt % 999 != 0) {
+    if (fps % 999 == 0 && timeUnit % 999 != 0) {
         if (fps2 % 999 == 0) {
             mul = 1001;
             fps2 = (fps / 999) * 1000;
@@ -211,10 +205,10 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     } else {
         mul = 1000;
     }
-    res1 = UTY_MulDiv(f34, fps2, frmCnt * mul);
+    res1 = UTY_MulDiv(concatTime, fps2, timeUnit * mul);
 
     fps2 = fps;
-    if (fps % 999 == 0 && frmCnt % 999 != 0) {
+    if (fps % 999 == 0 && timeUnit % 999 != 0) {
         if (fps2 % 999 == 0) {
             mul = 1001;
             fps2 = (fps / 999) * 1000;
@@ -224,7 +218,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     } else {
         mul = 1000;
     }
-    res2 = UTY_MulDiv(f30, fps2, frmCnt * mul);
+    res2 = UTY_MulDiv(dispTime, fps2, timeUnit * mul);
 
     useFrm = 0;
     if (self->frmFx[frmIdx % 8].state == 1) {
@@ -260,31 +254,31 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
         }
     }
 
-    out->bufAdr = f20;
+    out->bufAdr = picBuf;
     out->bufFmt = picKind;
     out->width = picW0;
     out->height = picH0;
     out->field_0x14 = picW;
     out->field_0x18 = picH;
-    out->field_0x1c = f08;
-    out->field_0x20 = f0c;
+    out->field_0x1c = mbWidth;
+    out->field_0x20 = mbHeight;
     out->field_0x24 = frmKind;
     out->field_0x28 = fps;
     out->field_0x2c = res1;
-    out->field_0x30 = f34;
-    out->field_0x34 = frmCnt;
+    out->field_0x30 = concatTime;
+    out->field_0x34 = timeUnit;
     out->field_0x38 = frmIdx;
     out->field_0x3c = res2;
-    out->field_0x40 = f30;
-    out->field_0x44 = f24;
+    out->field_0x40 = dispTime;
+    out->field_0x44 = numErr;
     out->field_0x48 = f28;
-    self->field_0x684 = f34;
-    self->field_0x688 = frmCnt;
+    self->field_0x684 = concatTime;
+    self->field_0x688 = timeUnit;
     self->field_0x68c = res1;
     mwsffrm_SetPicUsrInf(self, info, out);
     mwsffrm_SetSudDatInf(self, info, out);
 
-    v58 = info->field_0x58;
+    v58 = info->picStruct;
     useFrm2 = 0;
     sud1 = out->sudLen;
     sud0 = out->sudDat;

@@ -7,6 +7,8 @@ extern "C" {
 
 #include <types.h>
 
+u32 CXGetUncompressedSize(const u8* src);
+void CXUncompressHuffman(const u8* src, u8* dst);
 
 #ifdef __cplusplus
 }

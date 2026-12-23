@@ -190,23 +190,23 @@ void mpvlib_InitPicAtr(SfdMpvPicAtr* self) {
     self->minute = 0;
     self->second = 0;
     self->pict = 0;
-    self->field_0x30 = 0;
-    self->field_0x34 = 0;
-    self->field_0x38 = 3;
-    self->field_0x3c = 1;
-    self->field_0x40 = 1;
-    self->field_0x44 = 1;
-    self->field_0x48 = 0;
-    self->field_0x4c = 0;
+    self->gopNo = 0;
+    self->seqNo = 0;
+    self->picStruct = 3;
+    self->chromaFmt = 1;
+    self->chromaPosX = 1;
+    self->chromaPosY = 1;
+    self->bitRate = 0;
+    self->vbvSize = 0;
     self->field_0x50 = -1;
     self->field_0x52 = -1;
-    self->field_0x54 = 0;
+    self->repNum = 0;
     self->field_0x55 = -1;
     self->field_0x56 = -1;
     self->field_0x57 = -1;
     self->field_0x58 = 0;
-    self->field_0x59 = 1;
-    self->field_0x5a = 0;
+    self->aspect = 1;
+    self->loadIqm = 0;
     self->field_0x5b = 0;
     self->field_0x5c = 0;
     self->field_0x5d = 0xFF;
@@ -217,7 +217,7 @@ void mpvlib_InitPicAtr(SfdMpvPicAtr* self) {
     self->field_0x62 = 0xFF;
     self->field_0x63 = 0xFF;
     self->field_0x64 = 0xFF;
-    self->field_0x68 = 0;
+    self->refBNo = 0;
 }
 
 void MPVUMC_Finish(void);

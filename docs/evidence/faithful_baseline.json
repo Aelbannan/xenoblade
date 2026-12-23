@@ -410,11 +410,8 @@
   "main/monolib/src/core/CSchedule": 1,
   "main/monolib/src/device/CDeviceFont": 9,
   "main/monolib/src/device/CDeviceGX": 2,
-  "main/monolib/src/effect/CETrail": 2,
   "main/monolib/src/effect/CETrailLight": 1,
-  "main/monolib/src/effect/code_804C8718": 1,
-  "main/monolib/src/effect/code_804CC2B8": 41,
-  "main/monolib/src/effect/code_804D3F60": 6,
+  "main/monolib/src/effect/code_804CC2B8": 35,
   "main/monolib/src/lib/CLibCriStreamingPlay": 2,
   "main/monolib/src/lib/CLibVM": 1,
   "main/monolib/src/lod/LODMemMan": 1,
@@ -453,7 +450,7 @@
   "main/nw4r/src/snd/snd_TaskThread": 1,
   "main/nw4r/src/snd/snd_VoiceManager": 1,
   "main/nw4r/src/snd/snd_WaveSound": 1,
-  "main/nw4r/src/ut/ut_ArchiveFontBase": 5,
+  "main/nw4r/src/ut/ut_ArchiveFontBase": 1,
   "main/nw4r/src/ut/ut_DvdFileStream": 2
  }
 }

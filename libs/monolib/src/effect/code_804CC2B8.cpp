@@ -115,8 +115,6 @@ inline f32 u16ToF_b0e8(u16 v) {
 // (memberized: TrailLight_Drive -> CETrailLight::Drive; declaration moved into class CETrailLight)
 //
 
-// 3D segment-vs-region test used by EffFxTestSegmentRegionB / EffFxTestSegmentRegionA.
-s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c);
 
 // Per-node quad emit used by the type-0xc walker (matrix/color payload draw).
 
@@ -169,27 +167,9 @@ static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
     return FALSE;
 }
 
-static inline ml::CVec3 EffFxMtxMulVec(const Mtx m, const ml::CVec3& v) {
-    Vec out;
-    PSMTXMultVec(m, v, &out);
-    ml::CVec3 ret;
-    ret.x = out.x;
-    ret.y = out.y;
-    ret.z = out.z;
-    return ret;
-}
 
 
 
-// Source object for target 10: a Vec at 0, a Vec at 0xc, a Vec at 0x18 and two
-// input matrices at 0x24 and 0x54 (retail copies both 48-byte blocks out).
-struct SrcMtx {
-    ml::CVec3 field_0x00; // position
-    ml::CVec3 field_0x0c; // target position
-    ml::CVec3 field_0x18; // direction
-    ml::CMat34 field_0x24;
-    ml::CMat34 field_0x54;
-};
 
 
 // Rotation-matrix builders used by EffFxUpdateSceneAim's aim-matrix step.
@@ -332,9 +312,9 @@ static inline bool EffFxSampleLightTint(EffectScene* scene, Vec* pos, ml::CVec3*
 // band of the sub-object's tone-range table. Screen-space and class-4
 // effects, and effects without a table, don't fade.
 static inline s32 EffFxFadeAlpha(EffectScene* scene, const Vec* pos, s32 alpha) {
-    EffRangeTable* tr;
+    EffFadeTable* tr;
     CEffectObj* sub = scene->field_0x0c;
-    tr = sub->mRangeTable;
+    tr = sub->mFadeTable;
     if (EffFxSubScreenSpace(sub)) return alpha;
     if (tr == NULL) return alpha;
     if (EffFxSubClass(sub) == 4) return alpha;
@@ -342,15 +322,15 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const Vec* pos, s32 alpha) 
         scene->mSchedule->field_0x10->findCamera(-1);
     ml::CVec3 diff = *(const ml::CVec3*)pos - cam->mTransform.mPrevPos;
     f32 dist = PSVECMag(diff);
-    f32 range = (s32)(tr->mPercent - tr->mNear);
-    if (0.0f < range && dist <= tr->mPercent) {
-        f32 t = (dist - tr->mNear) / range;
+    f32 range = (s32)(tr->mNearEnd - tr->mNearStart);
+    if (0.0f < range && dist <= tr->mNearEnd) {
+        f32 t = (dist - tr->mNearStart) / range;
         t = t > 0.0f ? t : 0.0f;
         return (u8)alpha * t;
     }
-    range = (s32)(tr->mField06 - tr->mFar);
-    if (0.0f < range && tr->mFar <= dist) {
-        f32 t = 1.0f - (dist - tr->mFar) / range;
+    range = (s32)(tr->mFarEnd - tr->mFarStart);
+    if (0.0f < range && tr->mFarStart <= dist) {
+        f32 t = 1.0f - (dist - tr->mFarStart) / range;
         t = t > 0.0f ? t : 0.0f;
         return (u8)alpha * t;
     }
@@ -517,34 +497,12 @@ struct EffStripEdge {
 // Matrix * point through ml::CMat34::mul (both PSMTXMultVec pointers come from
 // inline conversions, so retail sets up the output pointer first), returned
 // through a member-wise copy.
-static inline ml::CVec3 EffFxMulPoint(const ml::CMat34& m, const ml::CVec3& v) {
-    ml::CVec3 out;
-    m.mul(out, v);
-    ml::CVec3 ret;
-    ret.x = out.x;
-    ret.y = out.y;
-    ret.z = out.z;
-    return ret;
-}
 
 static inline void EffFxStripEdgeFrom(EffStripEdge* edge, EffectScene* scene) {
-    edge->left = EffFxMulPoint(scene->field_0x19c, ml::CVec3(-0.5f, 0.0f, 0.0f));
+    edge->left = scene->field_0x19c * ml::CVec3(-0.5f, 0.0f, 0.0f);
     edge->center = scene->field_0x19c.getTranslation();
-    edge->right = EffFxMulPoint(scene->field_0x19c, ml::CVec3(0.5f, 0.0f, 0.0f));
+    edge->right = scene->field_0x19c * ml::CVec3(0.5f, 0.0f, 0.0f);
 }
-
-// Source node: +0/+0x4 u32s, +0x8 s16, +0xa u8 flag selector. The +4 word is
-// aliased as both an integer and a sub-object pointer; the distinct access
-// types keep MWCC from merging the two reads.
-struct EffSrc3 {
-    CSchedule* mSchedule;
-    union {
-        u32 field_0x04;
-        CEffectObj* sub;
-    };
-    s16 field_0x08;
-    u8 field_0x0a;
-};
 
 // Anim-item initializers and lookup helpers (defined in code_804DEDA8.cpp).
 // Resource lookup query (code_804DEDA8.cpp).
@@ -746,19 +704,19 @@ s32 CEffectObj::GetType() const { return mType; }
 // and stash them across the scene, then feed the sub-object helper and zero the
 // local dir vector.
 void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
-    this->field_0x130 = src->field_0x24;
-    this->field_0x160 = src->field_0x54;
+    this->field_0x130 = src->mPosMtx;
+    this->field_0x160 = src->mTargetMtx;
     Mtx inv;
     PSMTXInverse(this->field_0x130.mtx, inv);
-    ml::CVec3 pos = EffFxMtxMulVec(inv, src->field_0x00);
+    ml::CVec3 pos = EffFxMtxMulVec(inv, src->mPos);
     this->field_0xa0 = pos;
     this->field_0xac = pos;
     this->field_0x124 = pos;
     // Direction: rotate only.
     inv[0][3] = inv[1][3] = inv[2][3] = 0.0f;
-    this->field_0xd0 = EffFxMtxMulVec(inv, src->field_0x18);
+    this->field_0xd0 = EffFxMtxMulVec(inv, src->mDir);
     PSMTXInverse(this->field_0x160.mtx, inv);
-    this->field_0xc4 = EffFxMtxMulVec(inv, src->field_0x0c);
+    this->field_0xc4 = EffFxMtxMulVec(inv, src->mTarget);
     CEffectObj* sub = this->field_0x0c;
     u8* pf = sub->mSplineData;
     const char* c = pf ? (const char*)(pf - 8) : 0;
@@ -920,11 +878,11 @@ void EffectScene::EffFxSceneTickDispatch() {
     this->EffFxTransformStoredDir((Vec*)&stackB);
     this->EffFxUpdateSceneAim();
     this->EffFxAccumToneVec();
-    this->EffFxAccumSubObjDir((Vec*)&stackB);
+    this->EffFxAccumSubObjDir(stackB);
     this->EffFxTransformStoredDir((Vec*)&stackA);
     if (lbl_eu_8066B0D8 < *(const f32*)&this->field_0x10) {
-        this->EffFxTestSegmentRegionA((Vec*)&stackB, (Vec*)&stackA);
-        this->EffFxTestSegmentRegionB((Vec*)&stackB, (Vec*)&stackA);
+        this->EffFxTestSegmentRegionA(stackB, stackA);
+        this->EffFxTestSegmentRegionB(stackB, stackA);
     }
     if (!this->flags.b14) {
         this->EffFxCondClearFlag15();
@@ -967,8 +925,8 @@ static inline void EffFxPullAnchors(EffectScene* scene, ml::CVec3& vecA, ml::CVe
 // either aim along the anchor delta (blend factor field_0x224) or ease toward
 // vecB, finally re-expressing field_0xac in the inverse local matrix.
 static inline void EffFxAimScene(EffectScene* scene) {
-    ml::CVec3 vecA = EffFxMulPoint(scene->field_0x130, scene->field_0xa0);
-    ml::CVec3 vecB = EffFxMulPoint(scene->field_0x160, scene->field_0xc4);
+    ml::CVec3 vecA = scene->field_0x130 * scene->field_0xa0;
+    ml::CVec3 vecB = scene->field_0x160 * scene->field_0xc4;
     if (scene->field_0x0c->mSplineData != NULL) {
         ml::CVec3 diff = vecB - vecA;
         f32 blend = scene->mSpline.mPos.z;
@@ -987,7 +945,7 @@ static inline void EffFxAimScene(EffectScene* scene) {
         ml::CMat34 rot;
         CERotXMatrix(rot.mtx, ang.x);
         CERotYConcat(&rot, ang.y);
-        ofs = EffFxMulPoint(rot, ofs);
+        ofs = rot * ofs;
         scene->field_0xac = scene->field_0x124 + ofs;
     } else {
         // No aim object: ease from vecA to vecB over the table's frame count.
@@ -1007,7 +965,7 @@ static inline void EffFxAimScene(EffectScene* scene) {
     // Re-express the result in the inverse of the local matrix.
     ml::CMat34 inv;
     scene->field_0x130.invert(&inv);
-    scene->field_0xac = EffFxMulPoint(inv, scene->field_0xac);
+    scene->field_0xac = inv * scene->field_0xac;
 }
 
 // Non-aim update: accumulate the scaled sub-object direction into field_0xac.
@@ -1053,12 +1011,9 @@ inline void EffectScene::EffFxAccumToneVec() {
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&v, (nw4r::math::VEC3*)&v,
                                       this->field_0x10);
             }
-            // retail materializes (bit != 0) as -bit|bit >> 31 (neg/or/srwi)
-            u32 bit;
             CSchedule* m = this->mSchedule;
-            bit = m->field_0x00.b11;
-            u32 cond = (u32)(-bit | bit) >> 31;
-            if (cond) {
+            bool scaled = m->field_0x00.b11;
+            if (scaled) {
                 v.x *= m->mScale.x;
                 v.y *= m->mScale.y;
                 v.z *= m->mScale.z;
@@ -1071,7 +1026,7 @@ inline void EffectScene::EffFxAccumToneVec() {
 }
 
 // Target 9: pull a sub-object's aligned direction, scale it and fold into b8.
-inline void EffectScene::EffFxAccumSubObjDir(Vec* p1) {
+inline void EffectScene::EffFxAccumSubObjDir(const ml::CVec3& prev) {
     // Declared first (C style): retail gives the node r30 and the refresh mode r29.
     EffectScene* node;
     CEffectObj* sub = this->field_0x0c;
@@ -1090,7 +1045,6 @@ inline void EffectScene::EffFxAccumSubObjDir(Vec* p1) {
     f32 gain = this->mSpline.mValue * this->field_0x18;
     if (gain == lbl_eu_8066B0DC) return;
     ml::CVec3 pos = EffFxMtxMulVec(this->mBind.mMtx.mtx, this->mSpline.mPos);
-    const ml::CVec3& prev = *(const ml::CVec3*)p1;
     if (pos == prev) return;
     ml::CVec3 step;
     ml::CVec3 dir = pos - prev;
@@ -1101,77 +1055,59 @@ inline void EffectScene::EffFxAccumSubObjDir(Vec* p1) {
     ml::CVec3::scale(step, d, gain);
     nw4r::math::VEC3Add(this->field_0xb8, this->field_0xb8, step);
 }
-inline void EffectScene::EffFxTestSegmentRegionA(const Vec* p2, const Vec* p3) {
+inline void EffectScene::EffFxTestSegmentRegionA(const ml::CVec3& from, const ml::CVec3& to) {
     if (this->flags.b8) return;
-    Vec res;
-    Vec out;
-    PSMTXMultVec(this->field_0x160.mtx, this->field_0xc4, &out);
-    res = out;
-    if (!EffFxSegmentRegionTest((void*)this, (Vec*)p2, (Vec*)p3, &res)) return;
+    ml::CVec3 res = EffFxMtxMulVec(this->field_0x160.mtx, this->field_0xc4);
+    if (!EffFxSegmentRegionTest(from, to, res)) return;
     this->field_0x06 = (u16)(this->field_0x06 | 0x300);
     u32* sub = (u32*)this->field_0x0c;
     u8* fo = (u8*)(sub[0x3b]);
     if (fo == 0) return;
     s32 v = (fo != 0) ? *(fo - 0xa) : 0;
     if (v == 0) return;
-    // Volatile stores pin the constant float load ahead of the flag update
-    // (retail order: lhz, lfs, rlwinm, sth, stfs); clears 0x4000.
-    u16 flags = this->field_0x06;
-    f32 z = lbl_eu_8066B0DC;
-    *(volatile u16*)&this->field_0x06 = (u16)(flags & ~0x4000);
-    *(volatile f32*)&this->field_0x1c = z;
+    this->flags.b14 = 0;
+    this->field_0x1c = 0.0f;
 }
-inline void EffectScene::EffFxTestSegmentRegionB(const Vec* p2, const Vec* p3) {
+inline void EffectScene::EffFxTestSegmentRegionB(const ml::CVec3& from, const ml::CVec3& to) {
     CEffectObj* sub = this->field_0x0c;
     if (EffFxIsAimClass(sub)) return;
     u8* fo = sub->mSplineData;
     if (fo == 0) return;
     u8 b = fo ? *(fo - 0xd) : 0;
     if (!b) return;
-    Vec res;
-    Vec out;
-    PSMTXMultVec(this->mBind.mMtx.mtx, this->mSpline.mPos, &out);
-    res.x = out.x;
-    res.y = out.y;
-    res.z = out.z;
-    if (!EffFxSegmentRegionTest((void*)this, (Vec*)p2, (Vec*)p3, &res)) return;
-    // Volatile stores pin the flag update between the constant load and the
-    // final float store (retail order: lhz, lfs, rlwinm, sth, stfs).
-    u16 flags = this->field_0x06;
-    f32 z = lbl_eu_8066B0DC;
-    *(volatile u16*)&this->field_0x06 = (u16)(flags & ~0x4000);
-    *(volatile f32*)&this->field_0x1c = z;
+    ml::CVec3 res = EffFxMtxMulVec(this->mBind.mMtx.mtx, this->mSpline.mPos);
+    if (!EffFxSegmentRegionTest(from, to, res)) return;
+    this->flags.b14 = 0;
+    this->field_0x1c = 0.0f;
 }
 
 // Segment-vs-point containment: when a == b the segment degenerates to the
 // point a and the test is a radius check (squared distance vs threshold).
 // Otherwise pick the dominant axis of |b - a| and range-test c along it.
-s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c) {
+s32 EffectScene::EffFxSegmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p) {
     ml::CVec3 len;
-    if (*(const ml::CVec3*)a == *(const ml::CVec3*)b) {
-        ml::CVec3 diff;
-        ml::CVec3::sub(diff, *(const ml::CVec3*)a, *(const ml::CVec3*)c);
-        return nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff) <= 0.05f;
+    if (a == b) {
+        return ml::CVec3::distSq(a, p) <= 0.05f;
     }
-    len.x = ml::math::abs(b->x - a->x);
-    len.y = ml::math::abs(b->y - a->y);
-    len.z = ml::math::abs(b->z - a->z);
+    len.x = ml::math::abs(b.x - a.x);
+    len.y = ml::math::abs(b.y - a.y);
+    len.z = ml::math::abs(b.z - a.z);
     if (len.y < len.x) {
         if (len.z < len.x) {
             // X dominant
-            if (a->x <= c->x && c->x <= b->x) return 1;
-            if (b->x <= c->x && c->x <= a->x) return 1;
+            if (a.x <= p.x && p.x <= b.x) return 1;
+            if (b.x <= p.x && p.x <= a.x) return 1;
             return 0;
         }
     } else if (len.z < len.y) {
         // Y dominant
-        if (a->y <= c->y && c->y <= b->y) return 1;
-        if (b->y <= c->y && c->y <= a->y) return 1;
+        if (a.y <= p.y && p.y <= b.y) return 1;
+        if (b.y <= p.y && p.y <= a.y) return 1;
         return 0;
     }
     // Z dominant
-    if (a->z <= c->z && c->z <= b->z) return 1;
-    if (b->z <= c->z && c->z <= a->z) return 1;
+    if (a.z <= p.z && p.z <= b.z) return 1;
+    if (b.z <= p.z && p.z <= a.z) return 1;
     return 0;
 }
 
@@ -1494,9 +1430,7 @@ inline void EffectScene::EffFxUpdateLightColor(f32* out, Vec* p1) {
     // Final RGBA (0..1) for the node: base colour, tinted by the light under
     // the node, run through the colour animation, with a distance fade on alpha.
     CSchedule* obj = this->mSchedule;
-    // Retail materializes the gate bit as -bit|bit >> 31 before branching.
-    u32 gbit = obj->field_0x00.b14;
-    u32 gate = (u32)(-(s32)gbit | gbit) >> 31;
+    bool gate = obj->field_0x00.b14;
     if (!gate) {
         out[0] = 0.0f;
         out[1] = 0.0f;
@@ -1747,9 +1681,8 @@ void EffectScene::EffFxRenderChainStrip(s32 index) {
         }
         sCachedTexGenCount = (s32)texgens;
     }
-    u32 zbit = this->field_0x0c->mObjFlags.mBlob0E;
-    u32 zb = (u32)(-zbit | zbit) >> 31;
-    if ((s32)zb != sCachedZMode) {
+    bool zb = this->field_0x0c->mObjFlags.mBlob0E;
+    if (zb != sCachedZMode) {
         if (zb) {
             GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
         } else {
@@ -1886,7 +1819,7 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
 
     // Z-mode cache: sub-object bit 0x100 disables the depth compare.
     u32 zbit = this->field_0x0c->mObjFlags.mBlob0E;
-    u32 zb = (u32)(-zbit | zbit) >> 31;
+    u32 zb = (u32)(-(s32)zbit | zbit) >> 31;
     if ((s32)zb != sCachedZMode) {
         if (zb) {
             GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);

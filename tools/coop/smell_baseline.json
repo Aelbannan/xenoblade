@@ -680,11 +680,10 @@
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 12,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "reg_local": 1,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {
    "void_ptr": 1
@@ -703,26 +702,23 @@
    "extern_cpp_decl": 1
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 9,
-   "extern_c_nonlbl_decl": 3,
-   "reg_local": 2
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 5,
+   "extern_c_nonlbl_decl": 3
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 23,
+   "c_style_ptr_cast": 19,
    "extern_c_nonlbl_decl": 5,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
-   "ptr_pun_deref": 10,
-   "void_ptr": 11
+   "ptr_pun_deref": 6,
+   "void_ptr": 9
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 1,
+   "c_style_prim_ptr_cast": 6,
    "ptr_to_int_cast": 1,
-   "reg_local": 1,
-   "void_ptr": 5
+   "void_ptr": 1
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
@@ -1538,9 +1534,8 @@
   },
   "libs/nw4r/src/snd/snd_adpcm.cpp": {},
   "libs/nw4r/src/ut/ut_ArchiveFontBase.cpp": {
-   "ptr_pun_deref": 4,
-   "ptr_to_int_cast": 4,
-   "void_ptr": 7
+   "ptr_to_int_cast": 1,
+   "void_ptr": 5
   },
   "libs/nw4r/src/ut/ut_CharStrmReader.cpp": {},
   "libs/nw4r/src/ut/ut_CharWriter.cpp": {},
@@ -1564,9 +1559,7 @@
    "void_ptr": 6
   },
   "libs/nw4r/src/ut/ut_PackedFont.cpp": {
-   "const_cast": 2,
-   "extern_c_nonlbl_decl": 2,
-   "ptr_to_int_cast": 4,
+   "ptr_to_int_cast": 1,
    "void_ptr": 4
   },
   "libs/nw4r/src/ut/ut_ResFont.cpp": {

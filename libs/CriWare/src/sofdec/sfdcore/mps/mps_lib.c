@@ -45,13 +45,21 @@ static inline void mpslib_InitErr(MPS_ERRINF* inf) {
     inf->err = 0;
 }
 
+static inline void mpslib_InitHnTbl(s32 num) {
+    s32 i;
+    MPS_WORK* hn;
+
+    hn = MPSLIB_libwork->hn;
+    for (i = 0; i < num; i++) {
+        hn[i].stat = MPS_STAT_FREE;
+    }
+}
+
 s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
     union {
         u32 val;
         u8 byte[4];
     } order;
-    MPS_WORK* hn;
-    s32 i;
 
     mpslib_version = MPSLIB_version_str;
     /* the library is built for one byte order */
@@ -64,10 +72,7 @@ s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
     UTY_MemsetDword(work, 0, MPS_WORK_SIZE(num) / 4);
     mpslib_InitErr(&MPSLIB_libwork->err);
     MPSLIB_libwork->numHn = num;
-    hn = MPSLIB_libwork->hn;
-    for (i = 0; i < num; i++) {
-        hn[i].stat = MPS_STAT_FREE;
-    }
+    mpslib_InitHnTbl(num);
     MPSDEC_Init();
     MPSGET_Init();
     return 0;

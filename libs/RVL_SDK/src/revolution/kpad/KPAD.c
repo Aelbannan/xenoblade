@@ -436,6 +436,27 @@ void calc_acc_vertical(KPADInternal* kp) {
     sp->acc_vertical.y = ay / f1;
 }
 
+static void calc_dpd_scale(KPADInternal* kp) {
+    f32 diag;
+    f32 h, w;
+
+    w = 1.0f;
+    h = 0.75f;
+    diag = (f32)sqrt(w * w + h * h);
+    if (kp->unk_e4.x < 0.0f) {
+        w += kp->unk_e4.x;
+    } else {
+        w -= kp->unk_e4.x;
+    }
+    if (kp->unk_e4.y < 0.0f) {
+        h += kp->unk_e4.y;
+    } else {
+        h -= kp->unk_e4.y;
+    }
+    w = (w < h) ? w : h;
+    kp->unk_ec = diag / w;
+}
+
 static f32 clamp_acc(f32 acc, f32 clamp) {
     if (acc < 0.0f) {
         clamp = -clamp;
@@ -1650,8 +1671,6 @@ out:
 void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     s32 i, k;
     u8 sens;
-    f32 diag;
-    f32 h, w;
     KPADInternal* kp;
 
     if (kp_initialized != 0) {
@@ -1692,21 +1711,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         kp->sec_nrm_hori = isec_nrm_hori;
         kp->unk_e4 = icenter_org;
 
-        w = 1.0f;
-        h = 0.75f;
-        diag = (f32)sqrt(w * w + h * h);
-        if (kp->unk_e4.x < 0.0f) {
-            w += kp->unk_e4.x;
-        } else {
-            w -= kp->unk_e4.x;
-        }
-        if (kp->unk_e4.y < 0.0f) {
-            h += kp->unk_e4.y;
-        } else {
-            h -= kp->unk_e4.y;
-        }
-        w = (w < h) ? w : h;
-        kp->unk_ec = diag / w;
+        calc_dpd_scale(kp);
 
         kp->acc_play_radius = 0.0f;
         kp->dist_play_radius = 0.0f;
@@ -1929,10 +1934,7 @@ void KPADiSamplingCallback(s32 chan) {
     }
 
     if (kp->aiming_x != 0) {
-        f32 f30;
-        f32 f31;
         f32 center;
-        f32 f3;
 
         if (kp->aiming_y != 0) {
             if (WPADGetSensorBarPosition() == WPAD_SENSOR_BAR_TOP) {
@@ -1945,25 +1947,7 @@ void KPADiSamplingCallback(s32 chan) {
         }
         kp->unk_e4.x = 0.0f;
         kp->unk_e4.y = -center;
-        f31 = 1.0f;
-        f30 = 0.75f;
-        f3 = (f32)sqrt(f31 * f31 + f30 * f30);
-        if (kp->unk_e4.x < 0.0f) {
-            f31 += kp->unk_e4.x;
-        } else {
-            f31 -= kp->unk_e4.x;
-        }
-        if (kp->unk_e4.y < 0.0f) {
-            f30 += kp->unk_e4.y;
-        } else {
-            f30 -= kp->unk_e4.y;
-        }
-        if (f31 < f30) {
-            f31 = f31;
-        } else {
-            f31 = f30;
-        }
-        kp->unk_ec = f3 / f31;
+        calc_dpd_scale(kp);
         kp->aiming_x = 0;
     }
 

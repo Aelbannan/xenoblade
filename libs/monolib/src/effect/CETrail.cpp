@@ -13,28 +13,7 @@
 #include "monolib/effect/CETrail.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 
-// ---------------------------------------------------------------------------
-// External vtables / constants / globals (absolute DOL addresses)
-// ---------------------------------------------------------------------------
-extern "C" {
-
-
-
-
-void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
-}
-
-// ---------------------------------------------------------------------------
-// Cross-TU calls (placeholder symbols; extern "C" keeps retail reloc names)
-// ---------------------------------------------------------------------------
-extern "C" {
-
-// EffFxAllocCubicTable is defined at the head of this TU (below).
-
-}
-void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* color, u32 fade, u32 textured,
-                             const ml::CVec4* texOfs, const ml::CVec4* texScale);
-
+extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
 
 // ---------------------------------------------------------------------------
 // TU head (retail 0x804DA0C8..0x804DADD4, formerly the code_804CC2B8 tail):
@@ -44,18 +23,7 @@ void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* colo
 // duplicates values of the code_804CC2B8 pool (TU-wide dedup), and the
 // extabindex run of this TU starts at EffFxAllocCubicTable.
 // ---------------------------------------------------------------------------
-// Target 2: singly-linked node and list-control layout.
-struct Node2 {
-    Node2* m_next; // 0x00: next (cf. CETrailNode::m_next)
-    Node2* m_prev; // 0x04: prev (cf. CETrailNode::m_prev)
-};
-
-struct Node2Control {
-    u8 pad_0x00[0x04];
-    Node2* m_head; // 0x04: head node (cf. CETrail::m_head)
-};
-
-// Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
+// Allocates a table of count*4 floats and fills it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
 extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
     u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
@@ -90,7 +58,22 @@ extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
 // Out-of-line vertex ctor: the array-new ctor pointer of the strip vertices.
 CETrailVertex::CETrailVertex() {}
 
-s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6, Node2* volatile* p7, Node2* volatile* p8, Node2** p9);
+void CETrail::CURVE::set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next) {
+    ml::CVec3 before;
+    before = prev;
+    m_pos[0] = p0;
+    m_pos[1] = p1;
+    m_tan[0] = (m_pos[1] - before) * 0.5f;
+    ml::CVec3 after;
+    after = next;
+    m_tan[1] = (after - m_pos[0]) * 0.5f;
+}
+
+ml::CVec3 CETrail::CURVE::eval(const f32* h) const {
+    return m_pos[0] * h[0] + m_tan[0] * h[1] + m_tan[1] * h[2] + m_pos[1] * h[3];
+}
+
+typedef reslist<CETrail::POINT> TrailPoints;
 
 // us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
 // Signature recovered from the CETrail::drawStrip call site:
@@ -102,117 +85,91 @@ s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
 // curve per edge (control points cur/next, Catmull-Rom tangents) with the
 // basis table from EffFxAllocCubicTable; otherwise it copies the points as-is.
 // Vertex alpha fades with the point age; texture u follows the age.
-// The Hermite sum is an inline helper: retail keeps each edge's operator
-// temporaries in their own contiguous stack block.
-static inline ml::CVec3 Trail_Hermite(const ml::CVec3* ctrl, const ml::CVec3* tan, const f32* h) {
-    return ctrl[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + ctrl[1] * h[3];
-}
-
-void EffFxBuildTrailSegments(CETrailStrip* strip, CETrail* trail, const u8* color, u32 fade,
-                             u32 textured, const ml::CVec4* texOfs, const ml::CVec4* texScale) {
-    // A bool local: retail tests it as neg/or/srwi. (IRO-off; see POINT::m_age).
-    bool ok = strip->m_buffer != nullptr;
+void CETrail::STRIP::build(TrailPoints& points, const u8* color, bool fade, bool textured,
+                           const ml::CVec4& texOfs, const ml::CVec4& texScale) {
+    // A bool local: retail tests it as neg/or/srwi.
+    bool ok = (m_buffer == nullptr) ? false : true;
     if (ok) {
-        f32 invSeg = 1.0f / strip->m_segCount;
-        f32 frontAge = trail->m_points.front().m_age;
-        f32 fadeRate = fade / frontAge;
+        f32 invSeg = 1.0f / m_segCount;
+        f32 frontAge = points.front().m_age;
         f32 invAge = 1.0f / frontAge;
-        strip->m_texOfs = *texOfs;
-        strip->m_texScale = *texScale;
-        strip->m_numVerts = 0;
-        if (strip->m_segCount >= 2) {
-            for (reslist<CETrail::POINT>::iterator it = trail->m_points.begin(); it != trail->m_points.end(); ++it) {
-                Node2* n[4];
-                reslist<CETrail::POINT>::iterator cur = it;
-                s32 last = EffFxShuffleNodeLinks(strip, (Node2Control*)trail, (Node2**)&cur, &n[0], &n[1], &n[2], &n[3]);
-                ml::CVec3 prevA;
-                prevA = ((CETrailNode*)n[0])->mItem.m_posA;
-                strip->m_ctrlA[0] = ((CETrailNode*)n[1])->mItem.m_posA;
-                strip->m_ctrlA[1] = ((CETrailNode*)n[2])->mItem.m_posA;
-                strip->m_tanA[0] = (strip->m_ctrlA[1] - prevA) * 0.5f;
-                ml::CVec3 nextA;
-                nextA = ((CETrailNode*)n[3])->mItem.m_posA;
-                strip->m_tanA[1] = (nextA - strip->m_ctrlA[0]) * 0.5f;
-                ml::CVec3 prevB;
-                prevB = ((CETrailNode*)n[0])->mItem.m_posB;
-                strip->m_ctrlB[0] = ((CETrailNode*)n[1])->mItem.m_posB;
-                strip->m_ctrlB[1] = ((CETrailNode*)n[2])->mItem.m_posB;
-                strip->m_tanB[0] = (strip->m_ctrlB[1] - prevB) * 0.5f;
-                ml::CVec3 nextB;
-                nextB = ((CETrailNode*)n[3])->mItem.m_posB;
-                strip->m_tanB[1] = (nextB - strip->m_ctrlB[0]) * 0.5f;
-                for (s16 i = 0; i < strip->m_segCount; i++) {
-                    strip->m_verts[strip->m_numVerts].m_pos = Trail_Hermite(strip->m_ctrlA, strip->m_tanA, &strip->m_buffer[i * 4]);
-                    strip->m_verts[strip->m_numVerts + 1].m_pos = Trail_Hermite(strip->m_ctrlB, strip->m_tanB, &strip->m_buffer[i * 4]);
-                    f32 age = ((CETrailNode*)n[1])->mItem.m_age + (i * invSeg) * (((CETrailNode*)n[2])->mItem.m_age - ((CETrailNode*)n[1])->mItem.m_age);
+        f32 fadeRate = fade / frontAge;
+        m_texOfs = texOfs;
+        m_texScale = texScale;
+        m_numVerts = 0;
+        if (m_segCount >= 2) {
+            for (TrailPoints::iterator it = points.begin(); it != points.end(); ++it) {
+                TrailPoints::iterator near[4];
+                bool last = getNeighbours(points, it, near[0], near[1], near[2], near[3]);
+                m_curveA.set(near[0]->m_posA, near[1]->m_posA, near[2]->m_posA, near[3]->m_posA);
+                m_curveB.set(near[0]->m_posB, near[1]->m_posB, near[2]->m_posB, near[3]->m_posB);
+                for (s16 i = 0; i < m_segCount; i++) {
+                    m_verts[m_numVerts].m_pos = m_curveA.eval(&m_buffer[i * 4]);
+                    m_verts[m_numVerts + 1].m_pos = m_curveB.eval(&m_buffer[i * 4]);
+                    f32 age = near[1]->m_age + (i * invSeg) * (near[2]->m_age - near[1]->m_age);
                     u8 shade = color[3] * (1.0f - fadeRate * age);
-                    strip->m_verts[strip->m_numVerts].m_shade = shade;
-                    strip->m_verts[strip->m_numVerts + 1].m_shade = shade;
+                    m_verts[m_numVerts].m_shade = shade;
+                    m_verts[m_numVerts + 1].m_shade = shade;
                     if (textured) {
                         f32 u = age * invAge;
-                        strip->m_verts[strip->m_numVerts].m_u = u;
-                        strip->m_verts[strip->m_numVerts].m_v = 0.0f;
-                        strip->m_verts[strip->m_numVerts + 1].m_u = u;
-                        strip->m_verts[strip->m_numVerts + 1].m_v = 1.0f;
+                        m_verts[m_numVerts].m_u = u;
+                        m_verts[m_numVerts].m_v = 0.0f;
+                        m_verts[m_numVerts + 1].m_u = u;
+                        m_verts[m_numVerts + 1].m_v = 1.0f;
                     }
-                    strip->m_numVerts += 2;
+                    m_numVerts += 2;
                     if (last) {
                         break;
                     }
                 }
             }
         } else {
-            for (reslist<CETrail::POINT>::iterator it = trail->m_points.begin(); it != trail->m_points.end(); ++it) {
-                strip->m_verts[strip->m_numVerts].m_pos = it->m_posA;
-                strip->m_verts[strip->m_numVerts + 1].m_pos = it->m_posB;
+            for (TrailPoints::iterator it = points.begin(); it != points.end(); ++it) {
+                m_verts[m_numVerts].m_pos = it->m_posA;
+                m_verts[m_numVerts + 1].m_pos = it->m_posB;
                 u8 shade = color[3] * (1.0f - fadeRate * it->m_age);
-                strip->m_verts[strip->m_numVerts].m_shade = shade;
-                strip->m_verts[strip->m_numVerts + 1].m_shade = shade;
+                m_verts[m_numVerts].m_shade = shade;
+                m_verts[m_numVerts + 1].m_shade = shade;
                 if (textured) {
                     f32 u = invAge * it->m_age;
-                    strip->m_verts[strip->m_numVerts].m_u = u;
-                    strip->m_verts[strip->m_numVerts].m_v = 0.0f;
-                    strip->m_verts[strip->m_numVerts + 1].m_u = u;
-                    strip->m_verts[strip->m_numVerts + 1].m_v = 1.0f;
+                    m_verts[m_numVerts].m_u = u;
+                    m_verts[m_numVerts].m_v = 0.0f;
+                    m_verts[m_numVerts + 1].m_u = u;
+                    m_verts[m_numVerts + 1].m_v = 1.0f;
                 }
-                strip->m_numVerts += 2;
+                m_numVerts += 2;
             }
         }
     }
 }
 
 
-s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
-               Node2* volatile* p7, // volatile-ok: retail mangling EffFxShuffleNodeLinks__F…PVP5Node2PVP5Node2… encodes volatile
-               Node2* volatile* p8, Node2** p9) { // volatile-ok: retail mangling encodes PVP5Node2 for p7/p8
-    // Retail reloads *p5 for every output slot (the stores may alias p5), so
-    // keep one local per slot pair; the p9 walk chains through the temp.
-    // p7/p8 take volatile pointees so each *p7/*p8 read is a real load,
-    // matching retail's reloads inside the branches.
-    Node2* a = *p5;
-    *p6 = a;
-    *p6 = a->m_prev;
-    *p7 = *p5;
-    Node2* b = *p5;
-    *p8 = b;
-    *p8 = b->m_next;
-    Node2* e = *p5;
-    *p9 = e;
-    e = e->m_next;
-    *p9 = e;
-    *p9 = e->m_next;
-    // Volatile pointee forces the fresh *p7 load retail emits in the body
-    // (each *p7 read is a real load, no caching).
-    if (*p7 == c->m_head->m_next) {
-        *p6 = *p7;
+// Find the points around `it`: the one before, itself and the next two. Past either end of the
+// trail the nearest point is used. Returns true when `it` is the newest point.
+bool CETrail::STRIP::getNeighbours(TrailPoints& points, TrailPoints::iterator it,
+                                   TrailPoints::iterator& prev, TrailPoints::iterator& cur,
+                                   TrailPoints::iterator& next, TrailPoints::iterator& next2) {
+    prev = it;
+    --prev;
+    cur = it;
+    next = it;
+    ++next;
+    next2 = it;
+    ++next2;
+    ++next2;
+
+    if (cur == points.begin()) {
+        prev = cur;
     }
-    if (*p8 == c->m_head) {
-        *p8 = *p7;
-        *p9 = *p7;
-        return 1;
+    if (next == points.end()) {
+        next = cur;
+        next2 = cur;
+        return true;
     }
-    if ((u32)*p9 == (u32)c->m_head) *p9 = *p8;
-    return 0;
+    if (next2 == points.end()) {
+        next2 = next;
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -312,7 +269,7 @@ void CETrail::drawStrip(s32 mode, const u8* color) {
         return;
     }
 
-    EffFxBuildTrailSegments(&m_strip, this, color, m_mode != 2, mode != 0, &m_color, &m_scale);
+    m_strip.build(m_points, color, m_mode != 2, mode != 0, m_color, m_scale);
 
     mtl::MemManager::setMemInitFlag(false);
 
@@ -419,15 +376,14 @@ void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
     // Distance from the newest point.
     f32 dist;
     if (m_points.size() != 0) {
-        ml::CVec3 d = *posA - m_points.back().m_posA;
-        dist = PSVECMag(d);
+        dist = (*posA - m_points.back().m_posA).length();
     } else {
         dist = 0.0f;
     }
 
     // Trail did not move: drop the oldest point.
     if (m_points.size() != 0 && dist == 0.0f) {
-        m_points.pop_front();
+        m_points.erase(m_points.begin());
         return;
     }
 
@@ -441,15 +397,16 @@ void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
     // Age every older point by the step, newest-but-one to oldest.
     f32 frontAge;
     if (m_points.size() >= 2) {
-        reslist<POINT>::iterator it = m_points.end();
-        --it;
-        --it;
+        reslist<POINT>::iterator last = m_points.end();
+        last--;
+        reslist<POINT>::iterator it = last;
+        it--;
         while (true) {
             it->m_age += dist;
             if (it == m_points.begin()) {
                 break;
             }
-            --it;
+            it--;
         }
         frontAge = m_points.front().m_age;
     } else {
@@ -458,29 +415,27 @@ void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
 
     m_color = *color;
 
-    if (scale->x > 0.0f) {
+    if (0.0f < scale->x) {
         m_scale.x = frontAge / scale->x;
     } else {
         m_scale.z = 1.0f;
         m_scale.x = 1.0f;
     }
 
-    if (scale->y > 0.0f) {
-        ml::CVec3 d = *posB - *posA;
-        m_scale.y = PSVECMag(d) / scale->y;
+    if (0.0f < scale->y) {
+        m_scale.y = (*posB - *posA).length() / scale->y;
     } else {
         m_scale.y = 1.0f;
     }
 
-    if (scale->z > 0.0f) {
+    if (0.0f < scale->z) {
         m_scale.z = frontAge / scale->z;
     } else {
         m_scale.z = 1.0f;
     }
 
-    if (scale->w > 0.0f) {
-        ml::CVec3 d = *posB - *posA;
-        m_scale.w = PSVECMag(d) / scale->w;
+    if (0.0f < scale->w) {
+        m_scale.w = (*posB - *posA).length() / scale->w;
     } else {
         m_scale.w = 1.0f;
     }

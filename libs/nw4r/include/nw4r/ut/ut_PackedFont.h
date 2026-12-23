@@ -1,97 +1,121 @@
 #ifndef NW4R_UT_PACKED_FONT_H
 #define NW4R_UT_PACKED_FONT_H
-
 #include <nw4r/types_nw4r.h>
+
 #include <nw4r/ut/ut_ArchiveFontBase.hpp>
 
 namespace nw4r {
 namespace ut {
 
+// Archive font whose sheets stay compressed; the sheets in use are expanded
+// into a small number of slots, the least recently used one first.
 class PackedFont : public detail::ArchiveFontBase {
 public:
     PackedFont();
-    virtual ~PackedFont();
+    virtual ~PackedFont(); // at 0x8
+
+    static u32 GetRequireBufferSize(const void* pResource, const char* pName,
+                                    f32 cacheRate);
 
     bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
                    const char* pName);
-    void* Destroy();
-    void MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const;
-    u8* AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum, u32 glyphNum,
-                     u32 imageSize);
+    int StreamingConstruct(ConstructContext* pCtx, const void* pStream,
+                           u32 size);
+    void* Destroy(); // returns the resource buffer for the caller to free
 
-    int StreamingConstruct(detail::ArchiveFontBase::ConstructContext* pCtx,
-                           const void* pArchive, u32 size);
-    int ConstructOpAnalyzeGLGRPacked(
-        detail::ArchiveFontBase::ConstructContext* pCtx,
-        detail::ArchiveFontBase::CachedStreamReader* pReader);
-
-    static u32 GetRequireBufferSize(const void* pResource, const char* pName,
-                                    float scale);
-    static u32 CalcCopySize(
-        const detail::ArchiveFontBase::FontGlyphGroupsAcs& rGroups,
-        const char* pName, int* pResult);
-    virtual void GetGlyph(Glyph* pGlyph, u16 charCode) const;
-
-    static int ConstructOpPrepairCopyPackedSheet(
-        detail::ArchiveFontBase::ConstructContext* pCtx,
-        detail::ArchiveFontBase::CachedStreamReader* pReader);
+    virtual void GetGlyph(Glyph* pGlyph, u16 ch) const; // at 0x50
 
 private:
+    static const u16 SHEET_NOT_LOADED = 0xFFFF;
+
     struct SheetLink {
-        u16 next;
-        u16 prev;
+        u16 next; // at 0x0
+        u16 prev; // at 0x2
+
+        bool IsLinked() const {
+            return next != 0xFFFF;
+        }
     };
+
+    // Slots in the order of their last use. The entry behind the last slot is
+    // the list head.
     struct SheetList {
-        SheetLink* mBuffer; // at 0x00
-        u16 mSheetCount;    // at 0x04
-        u16 field_0x6;      // at 0x06
+        SheetLink* pLinks; // at 0x0
+        u16 head;          // at 0x4
+        u16 field_0x6;     // at 0x6
+
+        SheetLink* GetHead() const {
+            return &pLinks[head];
+        }
+
+        void Init(void* pBuffer, int num) {
+            field_0x6 = 0;
+            pLinks = static_cast<SheetLink*>(pBuffer);
+            head = num;
+            for (int i = 0; i < num; i++) {
+                SheetLink& rLink = pLinks[i];
+                rLink.next = i + 1;
+                rLink.prev = i <= 0 ? num : i - 1;
+            }
+            SheetLink* pHead = GetHead();
+            pHead->next = 0;
+            pHead->prev = num - 1;
+        }
 
         u16 GetFront() const {
-            return mBuffer[mSheetCount].next;
+            return pLinks[head].next;
         }
 
-        const SheetLink& GetLink(int slot) const {
-            return mBuffer[slot];
+        void Erase(SheetLink* pLink) {
+            SheetLink* pBase = pLinks;
+            u16 prev = pLink->prev;
+            pBase[pLink->next].prev = prev;
+            pBase[prev].next = pLink->next;
         }
 
-        bool IsLinked(int slot) const {
-            return GetLink(slot).next != 0xFFFF;
-        }
-
-        void Erase(SheetLink* pSlot) {
-            SheetLink* pBuf = mBuffer;
-            u16 prev = pSlot->prev;
-            pBuf[pSlot->next].prev = prev;
-            pBuf[prev].next = pSlot->next;
-        }
-
-        void PushBack(SheetLink* pSlot, int slot) {
-            SheetLink* pBuf = mBuffer;
-            SheetLink* pHead = &pBuf[mSheetCount];
+        void PushBack(SheetLink* pLink, int slot) {
+            SheetLink* pBase = pLinks;
+            SheetLink* pHead = &pBase[head];
             u16 tail = pHead->prev;
-            pSlot->prev = tail;
-            pSlot->next = pBuf[tail].next;
-            pHead->prev = (u16)slot;
-            pBuf[tail].next = (u16)slot;
+            pLink->prev = tail;
+            pLink->next = pBase[tail].next;
+            pHead->prev = slot;
+            pBase[tail].next = slot;
         }
 
-        void MoveToTail(int slot) {
-            SheetLink* pSlot = &mBuffer[slot];
-            if (IsLinked(slot)) {
-                Erase(pSlot);
-                PushBack(pSlot, slot);
+        void MoveToBack(int slot) {
+            SheetLink* pLink = &pLinks[slot];
+            if (pLink->IsLinked()) {
+                Erase(pLink);
+                PushBack(pLink, slot);
             }
         }
     };
-    int LoadSheet(int sheet) const;
 
+private:
+    static u32 CalcCopySize(const FontGlyphGroupsAcs& rGroups,
+                            const char* pName, int* pNumSheet);
+
+    u8* AssignMemory(u8* pBuffer, u32 bufferSize, u32 numSheet, u32 numLoaded,
+                     u32 sheetSize);
+
+    int LoadSheet(int sheet) const;
+    void GetSheetSlot(int* pSlot, int sheet) const;
+    void MakeGlyph(Glyph* pGlyph, u16 index, int slot) const;
+
+    int ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
+                                     CachedStreamReader* pReader);
+    static int ConstructOpPrepairCopyPackedSheet(ConstructContext* pCtx,
+                                                 CachedStreamReader* pReader);
+
+private:
     mutable SheetList mSheetList; // at 0x20
-    u16 field_0x28;     // at 0x28
-    u16 field_0x2A;     // at 0x2A
-    u16* field_0x2C;    // at 0x2C
-    u16* field_0x30;    // at 0x30
-    u8** field_0x34;    // at 0x34
-    u8* field_0x38;     // at 0x38
+    u16 mNumLoaded;               // at 0x28
+    u16 mNumSlot;                 // at 0x2A
+    u16* mSheetToSlot;            // at 0x2C
+    u16* mSlotToSheet;            // at 0x30
+    u8** mPackedSheets;           // at 0x34
+    u8* mSlotImages;              // at 0x38
 };
 
 } // namespace ut

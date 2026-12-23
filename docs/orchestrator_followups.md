@@ -7526,3 +7526,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Behaviour fixed: the mask in decideAction, CfObjectPc flags, the pointer advance in mpfCullMarkLayers, alpha and shadow in CDeviceFontLayer.
 - Double cntlzw is closed on Wii/1.3 for the pad queries: a const helper returning bool with
   `const CPad* pad = getActivePad(); return pad->field & mask;`. This replaces the open entry of 2026-12-10.
+
+## 2026-12-24: CriWare phases, archive fonts (w6 round 8); effect objects, trail strip, schedule items (w8 round 5)
+
+- MWCC numbers the locals of an inlined function apart from the caller's, so a difference in registers only can mean that a phase was its own
+  function (DCT_IsrInit, MPVBDEC_Init, sfmpv_ClearRepFld). The helper names are ours. Least certain: `sfadxt_CopySrc` under `sfadxt_ReadSrc`,
+  and `char *dev = devp` in cvfs_getIfn.
+- CSchedAnimItem builds with Wii/1.3 like the rest of the game code. InitPosDir loses its match with that: on 1.3 the inlined vector asm turns
+  the IR optimizer off, so retail wrote VEC3Add / VEC3Scale there in another way. Open.
+- `CEffectObj::updateNodes` is an inline member: retail keeps its locals at the bottom of EffFrame_Update's frame, below the caller's.
+- `EffectScene::field_0x10` carries the ALIGN(4) that was on field_0x1c. It fits most readers; AccumSubObjDir contradicts it. Not settled.
+- Trail strips are `CETrail::STRIP` with two `CURVE` members. EffFade and EffRange tables are typed.
+- Behaviour fixed in code_804C8718: the spawn count uses the camera distance factor, spawn timers sit at node+0x20, range table 0xe0, fade table 0xdc.

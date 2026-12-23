@@ -79,38 +79,38 @@ typedef struct SfdPicUsrBand {
  * one of these to the caller of the movie API and SFMPVF_AddRead() gets the
  * same pointer back (sfmpv_SetFrmInf() fills in the picture fields). */
 typedef struct SfdFrmInfo {
-    u32 field_0x00;        /* 0x00 picture width */
-    u32 field_0x04;        /* 0x04 picture height */
-    u32 field_0x08;        /* 0x08 */
-    u32 field_0x0c;        /* 0x0c */
-    s32 field_0x10;        /* 0x10 picture type */
+    u32 width;             /* 0x00 picture width */
+    u32 height;            /* 0x04 picture height */
+    u32 mbWidth;           /* 0x08 */
+    u32 mbHeight;          /* 0x0c */
+    s32 picType;           /* 0x10 picture type */
     s32 time;              /* 0x14 frame time */
     s32 timeUnit;          /* 0x18 frame time unit */
     s32 codecId;           /* 0x1c handle+0x40 */
     u8* picBuf;            /* 0x20 picture buffer */
-    s32 field_0x24;        /* 0x24 */
+    s32 numErr;            /* 0x24 see SfdFrame */
     s32 field_0x28;        /* 0x28 */
-    s32 field_0x2c;        /* 0x2c picture order */
-    s32 field_0x30;        /* 0x30 */
-    s32 field_0x34;        /* 0x34 */
+    s32 order;             /* 0x2c picture order */
+    s32 dispTime;          /* 0x30 see SfdFrame */
+    s32 concatTime;        /* 0x34 see SfdFrame */
     SfdPicUsrBand* picUsr; /* 0x38 user data of the picture */
-    s32 field_0x3c;        /* 0x3c */
-    s32 field_0x40;        /* 0x40 */
+    s32 chromaPosX;        /* 0x3c */
+    s32 chromaPosY;        /* 0x40 */
     u8  field_0x44[0x04];  /* 0x44 */
     s32 field_0x48;        /* 0x48 */
     u8  field_0x4c[0x04];  /* 0x4c */
-    s64 field_0x50;        /* 0x50 */
-    s32 field_0x58;        /* 0x58 */
-    s32 field_0x5c;        /* 0x5c */
-    s32 field_0x60;        /* 0x60 */
-    s32 field_0x64;        /* 0x64 */
+    s64 picPts;            /* 0x50 */
+    s32 picStruct;         /* 0x58 */
+    s32 chromaFmt;         /* 0x5c */
+    s32 bitRate;           /* 0x60 */
+    s32 vbvSize;           /* 0x64 */
     s16 field_0x68;        /* 0x68 */
     s16 field_0x6a;        /* 0x6a */
     s8  field_0x6c;        /* 0x6c */
     s8  field_0x6d;        /* 0x6d */
     s8  field_0x6e;        /* 0x6e */
-    u8  field_0x6f;        /* 0x6f */
-    u8  field_0x70;        /* 0x70 */
+    u8  aspect;            /* 0x6f */
+    u8  loadIqm;           /* 0x70 */
     u8  field_0x71;        /* 0x71 */
     u8  field_0x72;        /* 0x72 */
     u8  field_0x73;        /* 0x73 */
@@ -122,7 +122,7 @@ typedef struct SfdFrmInfo {
     u8  field_0x79;        /* 0x79 */
     u8  field_0x7a;        /* 0x7a */
     u8  field_0x7b[0x01];  /* 0x7b */
-    s16 field_0x7c;        /* 0x7c */
+    s16 numSlice;          /* 0x7c */
     u16 field_0x7e;        /* 0x7e */
 } SfdFrmInfo;              /* 0x80 */
 
@@ -150,23 +150,23 @@ typedef struct SfdMpvPicAtr {
     s32 minute;            /* 0x24 */
     s32 second;            /* 0x28 */
     s32 pict;              /* 0x2c */
-    s32 field_0x30;        /* 0x30 */
-    s32 field_0x34;        /* 0x34 */
-    s32 field_0x38;        /* 0x38 */
-    s32 field_0x3c;        /* 0x3c */
-    s32 field_0x40;        /* 0x40 */
-    s32 field_0x44;        /* 0x44 */
-    s32 field_0x48;        /* 0x48 */
-    s32 field_0x4c;        /* 0x4c */
+    s32 gopNo;             /* 0x30 number of GOP headers read */
+    s32 seqNo;             /* 0x34 number of sequence headers read */
+    s32 picStruct;         /* 0x38 */
+    s32 chromaFmt;         /* 0x3c */
+    s32 chromaPosX;        /* 0x40 */
+    s32 chromaPosY;        /* 0x44 */
+    s32 bitRate;           /* 0x48 sequence header fields */
+    s32 vbvSize;           /* 0x4c */
     s16 field_0x50;        /* 0x50 */
     s16 field_0x52;        /* 0x52 */
-    s8  field_0x54;        /* 0x54 field id of the picture */
+    s8  repNum;            /* 0x54 fields the picture repeats, see SfdTc */
     s8  field_0x55;        /* 0x55 */
     s8  field_0x56;        /* 0x56 */
     s8  field_0x57;        /* 0x57 */
     s8  field_0x58;        /* 0x58 */
-    u8  field_0x59;        /* 0x59 */
-    u8  field_0x5a;        /* 0x5a */
+    u8  aspect;            /* 0x59 */
+    u8  loadIqm;           /* 0x5a */
     u8  field_0x5b;        /* 0x5b */
     u8  field_0x5c;        /* 0x5c */
     u8  field_0x5d;        /* 0x5d */
@@ -178,7 +178,7 @@ typedef struct SfdMpvPicAtr {
     u8  field_0x63;        /* 0x63 */
     u8  field_0x64;        /* 0x64 */
     u8  field_0x65[0x03];  /* 0x65 */
-    s32 field_0x68;        /* 0x68 */
+    s32 refBNo;            /* 0x68 reference pictures of the GOP << 16 | B pictures since */
     u8  field_0x6c[0x14];  /* 0x6c */
 } SfdMpvPicAtr;            /* 0x80 */
 
@@ -203,28 +203,28 @@ typedef struct SfdFrame {
     s32 state;             /* 0x00 0 free, 1 held, 2 standby, 3 read, 4 ref'd */
     s32 field_0x04;        /* 0x04 non-zero: record cannot be allocated */
     u8* picBuf;            /* 0x08 picture buffer handed to the decoder */
-    u16 field_0x0c;        /* 0x0c */
-    u16 field_0x0e;        /* 0x0e */
-    u16 field_0x10;        /* 0x10 */
-    u16 field_0x12;        /* 0x12 */
-    s32 field_0x14;        /* 0x14 */
+    u16 width;             /* 0x0c */
+    u16 height;            /* 0x0e */
+    u16 mbWidth;           /* 0x10 */
+    u16 mbHeight;          /* 0x12 */
+    s32 picType;           /* 0x14 */
     SfdTimTtu ttu;         /* 0x18 time accumulator for this record */
     s32 time;              /* 0x44 */
     s32 timeUnit;          /* 0x48 */
-    s32 field_0x4c;        /* 0x4c */
+    s32 numErr;            /* 0x4c errors in the picture and the pictures it refers to */
     s32 field_0x50;        /* 0x50 */
     s32 order;             /* 0x54 decode order */
-    s32 field_0x58;        /* 0x58 */
-    s32 field_0x5c;        /* 0x5c */
+    s32 dispTime;          /* 0x58 ttu.time */
+    s32 concatTime;        /* 0x5c dispTime counted over all joined streams */
     SfdPicUsrBand* band;   /* 0x60 this record's entry of picUsr.band */
     s32 dispId;            /* 0x64 display counter, -1 = not displayed yet */
     SfdMpvPicAtr picAtr;   /* 0x68 picture attributes of the decoded picture */
-    s64 field_0xe8;        /* 0xe8 */
-    s32 field_0xF0;        /* 0xf0 */
-    s32 field_0xF4;        /* 0xf4 */
-    s32 field_0xF8;        /* 0xf8 */
+    s64 picPts;            /* 0xe8 */
+    s32 seqNo;             /* 0xf0 */
+    s32 gopNo;             /* 0xf4 see SfdMpvPicAtr */
+    s32 refBNo;            /* 0xf8 */
     s32 field_0xFC;        /* 0xfc set once the picture was copied out */
-    s16 field_0x100;       /* 0x100 */
+    s16 numSlice;          /* 0x100 */
     u8  field_0x102[0x0e]; /* 0x102 */
 } SfdFrame;                /* 0x110 */
 
@@ -293,7 +293,7 @@ typedef struct SfdMpvSession {
     s32 field_0x00c;       /* 0x00c */
     s32 frmSeq;            /* 0x010 frames handed out so far */
     SfdMpvPicAtr picAtr;   /* 0x014 attributes of the picture being decoded */
-    s32 pts;               /* 0x094 presentation stamp of the last picture */
+    s32 gopNo;             /* 0x094 GOP of the last picture */
     s32 repFld;            /* 0x098 repeat-field flag of the last picture */
     s32 vbvLimit;          /* 0x09c bytes the VBV may hold */
     SfdPtsRun ptsRun;      /* 0x0a0 PTS bookkeeping for pictures without a stamp */
@@ -1003,16 +1003,16 @@ typedef struct SfdSys {
 typedef struct SfdPicInf {
     s32 width;             /* 0x00 */
     s32 height;            /* 0x04 */
-    u32 field_0x08;        /* 0x08 */
-    u32 field_0x0c;        /* 0x0c */
+    u32 mbWidth;           /* 0x08 picture size in macroblocks */
+    u32 mbHeight;          /* 0x0c */
     s32 bitRate;           /* 0x10 0 = no picture decoded yet */
     s32 rateIndex;         /* 0x14 picture rate, index into SFTIM_prate */
     s32 field_0x18;        /* 0x18 packed header field (hdr->picRate/50) */
     s32 field_0x1c;        /* 0x1c system header field */
     s32 vbvSiz;            /* 0x20 VBV buffer size */
-    s32 field_0x24;        /* 0x24 cached hdrInfo.numElemVid */
-    s32 field_0x28;        /* 0x28 cached hdrInfo.numElemPrv */
-    s32 field_0x2c;        /* 0x2c cached hdrInfo.maxPlyLenAud */
+    s32 numElemAud;        /* 0x24 number of audio streams, -1 = unknown */
+    s32 numElemVid;        /* 0x28 number of video streams */
+    s32 numElemPrv;        /* 0x2c number of private streams */
     u8  field_0x30[0x10];  /* 0x30 */
 } SfdPicInf;               /* 0x40 */
 
@@ -1074,7 +1074,7 @@ typedef struct SfdHandle {
     s32 field_0x002c;       /* 0x002c */
     s32 field_0x0030;       /* 0x0030 */
     u8  field_0x0034[0x0c]; /* 0x0034 */
-    s32 field_0x0040;       /* 0x0040 codec id of the current picture */
+    s32 codecId;            /* 0x0040 codec id of the current picture */
     u8  field_0x0044[0x0c]; /* 0x0044 */
     s32 execFlg;            /* 0x0050 1 = something happened, SFD_ExecOne() has work */
     s32 errorState;         /* 0x0054 0 = handle not open (SFLIB_CheckHn) */

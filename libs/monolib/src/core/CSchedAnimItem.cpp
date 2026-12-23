@@ -177,11 +177,7 @@ f32 CSchedAnimItem::FrameRate(u8* entries, s32 index) {
 // state and copy the selected element's three vectors into item+0x0C/0x18/0x24
 // (all zeros when no blob), then run the usual terminator flag check.
 void CSchedAnimVec3x3::InitVec28(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
         CSchedEntryVec3x3* ret = static_cast<CSchedEntryVec3x3*>(
             SchedEntry_PickRandom(base, 0x28, 0, &mField05, &mField07));
@@ -223,11 +219,7 @@ void CSchedAnimVec3x3::AdvanceVec28(u8* entries, f32 step, CSchedule* sched) {
 
 // Retail duplicate of InitVec28.
 void CSchedAnimVec3x3::InitVec28B(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
         CSchedEntryVec3x3* ret = static_cast<CSchedEntryVec3x3*>(
             SchedEntry_PickRandom(base, 0x28, 0, &mField05, &mField07));
@@ -270,11 +262,7 @@ void CSchedAnimVec3x3::AdvanceVec28B(u8* entries, f32 step, CSchedule* sched) {
 // element's u16 frame count against the new rate into the slot pair
 // (+0x0E / +0x0C). Finally run the usual terminator flag check.
 void CSchedAnimFrame2::RerollSlots(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     mSlot0E = 1;
     mSlot0C = 1;
     mRate14 = 1.0f;
@@ -375,11 +363,7 @@ void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 step,
 // fill item+0x1C with a random vector, normalize it and scale everything by
 // that factor; otherwise zero it.
 void CSchedAnimSpline::InitRandDir14(u8* base, u32 mode) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     mSplineMode = mode;
     if (base != NULL) {
         CSchedEntrySpline* ret = static_cast<CSchedEntrySpline*>(
@@ -431,7 +415,8 @@ void CSchedAnimSpline::UpdateSpline14(u8* entries, f32 step,
             if (rate < 0.0f) {
                 return;
             }
-            CEVec3LerpPS(&mPos, &ret->mPos, &ret[(u8)(mField06 - mField05)].mPos, rate);
+            CSchedEntrySpline* next = &ret[(mField06 - mField05) & 0xFF];
+            CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, rate);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos,
                                 (nw4r::math::VEC3*)&mPos,
                                 (nw4r::math::VEC3*)&mDev);
@@ -490,14 +475,14 @@ void CSchedAnimSpline::EvalSpline(ml::CVec3* outPos, f32* outVal,
     if (mode == 9) {
         ml::CVec3 m0 = (pts[2]->mPos - pts[0]->mPos) * 0.5f;
         ml::CVec3 m1 = (pts[3]->mPos - pts[1]->mPos) * 0.5f;
+        f32 dm0 = 0.5f * (pts[2]->mValue - pts[0]->mValue);
+        f32 dm1 = 0.5f * (pts[3]->mValue - pts[1]->mValue);
         f32 t2 = t * t;
         f32 t3 = t2 * t;
         f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
         f32 h10 = t3 - 2.0f * t2 + t;
         f32 h01 = -2.0f * t3 + 3.0f * t2;
         f32 h11 = t3 - t2;
-        f32 dm0 = 0.5f * (pts[2]->mValue - pts[0]->mValue);
-        f32 dm1 = 0.5f * (pts[3]->mValue - pts[1]->mValue);
         *outPos = pts[1]->mPos * h00 + m0 * h10 + pts[2]->mPos * h01 + m1 * h11;
         *outVal = pts[1]->mValue * h00 + dm0 * h10 + pts[2]->mValue * h01 + dm1 * h11;
     } else if (mode == 10) {
@@ -520,11 +505,7 @@ void CSchedAnimSpline::EvalSpline(ml::CVec3* outPos, f32* outVal,
 // item+0x0C, scale the selected element's float by the random factor into
 // item+0x10, then run the usual terminator flag check.
 void CSchedAnimScalar::InitRand08(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
         CSchedEntryScalar* ret =
             static_cast<CSchedEntryScalar*>(SchedEntry_PickRandom(base, 8, 0, &mField05, &mField07));
@@ -567,11 +548,7 @@ void CSchedAnimScalar::AdvanceCursor(u8* entries, f32 step, CSchedule* sched) {
 // blob is present) load the run's slot handles and set the 0x04 flag bits
 // according to whether the run extends to the blob terminator.
 void CSchedAnimSlots::InitSlots(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     mSlot0C = -1;
     mSlot0E = -1;
     if (base != NULL) {
@@ -617,11 +594,7 @@ void CSchedAnimSlots::RefreshSlotHandles(u8* entries, f32 step, CSchedule* sched
 // scale-deviation bits when the copied vector deviates from (1,1,1,1), plus
 // the usual run-tail terminator check.
 void CSchedAnimQuad::InitQuad14(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     mQuad = ml::CVec4::zero;
     if (base != NULL) {
         CSchedEntryVec4* ret = static_cast<CSchedEntryVec4*>(
@@ -701,11 +674,7 @@ void CSchedAnimQuad::AdvanceScale4(u8* entries, f32 step, CSchedule* sched) {
 // vector (copied to +0x24..+0x2C) is then scaled by the pre-scales, and the
 // usual terminator check runs. All slots are 1.0 when no blob is present.
 void CSchedAnimRandVec::InitRand3Ch(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
             SchedEntry_PickRandom(base, 0x10, 0, &mField05, &mField07));
@@ -798,11 +767,7 @@ void CSchedAnimRandVec::LerpVec24(u8* entries, f32 step, CSchedule* sched) {
 // velocity (+0x10), negate it while the 0x0C byte is nonzero, then run the
 // terminator check.
 void CSchedAnimPosDir::InitPosDir(u8* base, u8 negate) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     mNegate = negate;
     if (base != NULL) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
@@ -875,25 +840,26 @@ void CSchedAnimPosDir::AdvanceQuad(u8* entries, f32 step,
         return;
     }
     switch (CSchedPosDirParams::getMode(entries)) {
-    case 0:
-        CEVec3LerpPS(&mPos, &ret->mVec,
-                     &ret[(u8)(mField06 - mField05)].mVec, rate);
+    case 0: {
+        CSchedEntryVec3* next = &ret[(mField06 - mField05) & 0xFF];
+        CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
         nw4r::math::VEC3Add(mPos, mPos, mVel);
         break;
-    case 1:
-        CEVec3LerpPS(&mPos, &ret->mVec,
-                     &ret[(u8)(mField06 - mField05)].mVec, rate);
+    }
+    case 1: {
+        CSchedEntryVec3* next = &ret[(mField06 - mField05) & 0xFF];
+        CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
         mPos.x *= mMul.x;
         mPos.y *= mMul.y;
         mPos.z *= mMul.z;
         nw4r::math::VEC3Add(mPos, mPos, mVel);
         break;
+    }
     case 2:
         if (mNegate != 0) {
             nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
         }
-        nw4r::math::VEC3Add(mPos, mPos,
-                            ret[mField06 - mField05].mVec * step);
+        mPos += ret[mField06 - mField05].mVec * step;
         break;
     }
     if (mNegate != 0) {
@@ -908,11 +874,7 @@ void CSchedAnimPosDir::AdvanceQuad(u8* entries, f32 step,
 // the 0x10 rate flag). Copy the selected element's color halfwords/float into
 // item+0x1C..+0x20 and run the usual terminator check.
 void CSchedAnimColor::InitColor10(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
     CSchedEntryColor* ret = static_cast<CSchedEntryColor*>(
         SchedEntry_PickRandom(base, 0x10, 0, &mField05, &mField07));
@@ -1040,11 +1002,7 @@ GXColor* CSchedAnimColor::TintColor(const ml::CCol4* tint) {
 // item+0x0C..0x18, flag bit 0x60 when the referenced components deviate from
 // 1.0, then check the run tail for the blob terminator (0x80 / 0x08 flags).
 void CSchedAnimScale::InitVec10(u8* base) {
-    mField00 = 0.0f;
-    mFlags.raw = 0;
-    mField05 = 0;
-    mField07 = 1;
-    mField06 = 1;
+    reset();
     if (base != NULL) {
         CSchedEntryVec3* elem = static_cast<CSchedEntryVec3*>(
             SchedEntry_PickRandom(base, 0x10, 0, &mField05, &mField07));

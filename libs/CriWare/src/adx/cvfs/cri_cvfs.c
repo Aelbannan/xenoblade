@@ -56,6 +56,8 @@ typedef struct {
     void *work;    // +0x04
 } CVFS_HNDL;
 
+typedef CVFS_IF *(*CVFS_GETIFFN)(void);
+
 static CVFS_ERRFN cvfs_errfn = NULL;
 static void *cvfs_errobj = NULL;
 static s32 cvfs_init_cnt = 0; // the game links nothing that uses it
@@ -110,34 +112,36 @@ static inline void cvfs_setDefDev(char *name) {
     }
 }
 
-// Resolve the device named in `dev` (substituting the default device name
-// when it is empty) and, if the device asks for it, rewrite `name` to the
-// fully qualified "device:file" form.
-static inline CVFS_IF *cvfs_getIfn(char *dev, char *name, const char *fname) {
-    CVFS_IF *ifn;
-    char *devp;
-    s32 ret;
+// Does the device want its name in front of the file name?
+static inline s32 cvfs_isNeedDevName(const char *dev) {
+    CVFS_IF *ifn = cvfs_findDev(dev);
 
-    ifn = NULL;
-    devp = dev;
+    if (ifn == NULL) return 0;
+    if (ifn->OptFn1 != NULL) return ifn->OptFn1(NULL, CVFS_OP_CHKNAME, NULL, NULL);
+    return 0;
+}
+
+// Rewrite `name` to the "device:file" form when the device asks for it. The
+// default device stands in for a missing name.
+static inline void cvfs_addDevName(char *dev, char *name) {
+    if (dev == NULL) dev = cvfs_defdev;
+    if (cvfs_isNeedDevName(dev) == 1) {
+        CRICRW_Strcpy(add_dev_tmp, CVFS_NAME_MAX, name);
+        CRICRW_Sprintf(name, CVFS_NAME_MAX, "%s:%s", dev, add_dev_tmp);
+    }
+}
+
+// Resolve the device named in `dev`, falling back to the default device; the
+// file name then starts over from the caller's string.
+static inline CVFS_IF *cvfs_getIfn(char *devp, char *name, const char *fname) {
+    char *dev = devp;
+    CVFS_IF *ifn;
+
     if (dev[0] == 0) {
         cvfs_setDefDev(dev);
         if (dev[0] == 0) return NULL;
     }
-    if (devp == NULL) devp = cvfs_defdev;
-    ifn = cvfs_findDev(devp);
-    if (ifn == NULL) {
-        ret = 0;
-    } else if (ifn->OptFn1 != NULL) {
-        ret = ifn->OptFn1(NULL, CVFS_OP_CHKNAME, NULL, NULL);
-    } else {
-        ret = 0;
-    }
-    if (ret == 1) {
-        CRICRW_Strcpy(add_dev_tmp, CVFS_NAME_MAX, name);
-        CRICRW_Sprintf(name, CVFS_NAME_MAX, "%s:%s", devp,
-                       add_dev_tmp);
-    }
+    cvfs_addDevName(dev, name);
     ifn = cvfs_findDev(dev);
     if (ifn == NULL) {
         cvfs_setDefDev(dev);
@@ -169,7 +173,7 @@ static CVFS_IF *cvfs_regDev(const char *name, CVFS_IF *ifn) {
     return ifn;
 }
 
-void cvFsAddDev(const char *name, CVFS_IF *(*getifn)(void)) {
+void cvFsAddDev(const char *name, CVFS_GETIFFN getifn) {
     CVFS_IF *ifn;
 
     if (name == NULL) {
@@ -217,10 +221,24 @@ void cvFsSetDefDev(const char *name) {
     }
 }
 
+static inline void cvfs_freeHndl(CVFS_HNDL *hndl) {
+    hndl->work = NULL;
+    hndl->ifn = NULL;
+}
+
+static inline CVFS_HNDL *cvfs_allocHndl(void) {
+    s32 i;
+
+    for (i = 0; i < CVFS_MAX_HNDL; i++) {
+        if (cvfs_obj[i].work == NULL) break;
+    }
+    if (i == CVFS_MAX_HNDL) return NULL;
+    return &cvfs_obj[i];
+}
+
 void *cvFsOpen(const char *fname, s32 size, s32 mode) {
     char dev[CVFS_NAME_MAX];
     char name[CVFS_NAME_MAX];
-    s32 i;
     CVFS_HNDL *hndl;
 
     if (fname == NULL) {
@@ -232,39 +250,31 @@ void *cvFsOpen(const char *fname, s32 size, s32 mode) {
         CVFS_ERR("cvFsOpen #1:illegal file name");
         return NULL;
     }
-    for (i = 0; i < CVFS_MAX_HNDL; i++) {
-        if (cvfs_obj[i].work == NULL) break;
-    }
-    hndl = &cvfs_obj[i];
-    if (i == CVFS_MAX_HNDL) hndl = NULL;
+    hndl = cvfs_allocHndl();
     if (hndl == NULL) {
         CVFS_ERR("cvFsOpen #3:can not allocate handle");
         return NULL;
     }
     hndl->ifn = cvfs_getIfn(dev, name, fname);
     if (dev == NULL) {
-        hndl->work = NULL;
-        hndl->ifn = NULL;
+        cvfs_freeHndl(hndl);
         CVFS_ERR("cvFsOpen #2:illegal device name");
         return NULL;
     }
     if (hndl->ifn == NULL) {
-        hndl->work = NULL;
-        hndl->ifn = NULL;
+        cvfs_freeHndl(hndl);
         CVFS_ERR("cvFsOpen #4:device not found");
         return NULL;
     }
     if (hndl->ifn->Open != NULL) {
         hndl->work = hndl->ifn->Open(name, size, mode);
     } else {
-        hndl->work = NULL;
-        hndl->ifn = NULL;
+        cvfs_freeHndl(hndl);
         CVFS_ERR("cvFsOpen #5:vtbl error");
         return NULL;
     }
     if (hndl->work == NULL) {
-        hndl->work = NULL;
-        hndl->ifn = NULL;
+        cvfs_freeHndl(hndl);
         CVFS_ERR("cvFsOpen #6:can not open file");
         return NULL;
     }

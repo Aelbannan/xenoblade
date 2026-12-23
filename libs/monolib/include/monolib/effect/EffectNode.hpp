@@ -4,9 +4,16 @@
 
 struct Vec;
 struct EffectScene; // pooled chain element (EffectScene.hpp)
-struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
 struct CSchedule;
 struct CEffectObj;
+
+// Spawn source of one node (EffFxInitSceneFromSrc reads it).
+struct EffSrc3 {
+    CSchedule* mSchedule;
+    CEffectObj* sub; // effect object the node belongs to
+    s16 field_0x08; // pool index of the node to spawn from (-1 = none)
+    u8 field_0x0a;  // 1: second node of a pair
+};
 
 // Effect node-chain head embedded in CEffectObj (+0x24): an index-linked list
 // of pooled EffectScene elements (SchedNode_FetchByIndex) plus a cursor.
@@ -26,6 +33,7 @@ struct EffectNode {
     void EffFxReleaseNodeChain();
     EffectScene* EffFxStepNextNode();
     EffectScene* EffFxFetchHeadNode();
+    void setSwapMode(s32 mode);
     void EffFxProcessNodeChain();
     void EffFxAppendChainNode(const EffSrc3* src);
     void EffFxUnlinkChainNode();

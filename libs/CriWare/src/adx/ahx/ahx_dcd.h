@@ -10,20 +10,20 @@
 #define AHXDCD_MAX_CH 2
 #define AHXDCD_NUM_LEV 32
 
-/* Frame header, field by field as read from the bit stream */
+/* MPEG audio frame header, field by field as read from the bit stream */
 typedef struct AHXDCD_BHDR {
-    s32 field_0x00;    /* 0x00 1 bit */
-    s32 field_0x04;    /* 0x04 4 - (2 bits) */
-    s32 field_0x08;    /* 0x08 inverted bit */
-    s32 field_0x0c;    /* 0x0C 4 bits */
-    s32 field_0x10;    /* 0x10 2 bits: sampling frequency code */
-    s32 field_0x14;    /* 0x14 1 bit */
-    s32 field_0x18;    /* 0x18 1 bit */
+    s32 id;            /* 0x00 1 = MPEG-1 */
+    s32 layer;         /* 0x04 4 - (2 bits) */
+    s32 protect;       /* 0x08 inverted bit: 1 = CRC follows */
+    s32 bitRate;       /* 0x0C 4 bits: bit rate code */
+    s32 sfreq;         /* 0x10 2 bits: sampling frequency code */
+    s32 padding;       /* 0x14 1 bit */
+    s32 priv;          /* 0x18 1 bit */
     s32 mode;          /* 0x1C 2 bits: 1 = joint stereo, 3 = mono */
     s32 modeExt;       /* 0x20 2 bits: joint stereo bound code */
-    s32 field_0x24;    /* 0x24 1 bit */
-    s32 field_0x28;    /* 0x28 1 bit */
-    s32 field_0x2c;    /* 0x2C 2 bits */
+    s32 copyright;     /* 0x24 1 bit */
+    s32 original;      /* 0x28 1 bit */
+    s32 emphasis;      /* 0x2C 2 bits */
 } AHXDCD_BHDR;         /* 0x30 */
 
 /* What the frame decoder works from */

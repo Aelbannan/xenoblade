@@ -12,25 +12,25 @@
 // (MPVVLC_Init references the small tables and their pointers first), which
 // is what interleaves each pointer word with its 8-aligned table.
 // .bss spans 0x80602FF8..0x80604668 (US).
-u16 mpvvlt_cbp[0x200];
+s16 mpvvlt_cbp[0x200];
 void *mpvvlc_y_dcsiz;
 u8 mpvvlt_y_dcsiz[0x80];
 void *mpvvlc_c_dcsiz;
 u8 mpvvlt_c_dcsiz[0x80];
 void *mpvvlc_motion_0;
-u8 mpvvlt_motion_0[0x100];
+s16 mpvvlt_motion_0[0x80];
 void *mpvvlc_motion_1;
-u16 mpvvlt_motion_1[0x20];
+s16 mpvvlt_motion_1[0x20];
 void *mpvvlc_p_mbtype;
 u16 mpvvlt_p_mbtype[0x20];
 void *mpvvlc_b_mbtype;
 u16 mpvvlt_b_mbtype[0x40];
-u16 mpvvlt_mbai_i_0[0x100];
-u16 mpvvlt_mbai_i_1[0x40];
-u16 mpvvlt_mbai_p_0[0x80];
-u16 mpvvlt_mbai_p_1[0x20];
-u16 mpvvlt_mbai_b_0[0x80];
-u16 mpvvlt_mbai_b_1[0x20];
+s16 mpvvlt_mbai_i_0[0x100];
+s16 mpvvlt_mbai_i_1[0x40];
+s16 mpvvlt_mbai_p_0[0x80];
+s16 mpvvlt_mbai_p_1[0x20];
+s16 mpvvlt_mbai_b_0[0x80];
+s16 mpvvlt_mbai_b_1[0x20];
 u8 mpvvlt2_y_dcsiz[0x400];
 u8 mpvvlt2_c_dcsiz[0x400];
 u32 mpvvlt_run_level_8[0x80];
@@ -69,8 +69,8 @@ void mpvvlc_InitMbaiBpic(void);
 void mpvvlc_InitMbTypePpic(void);
 void mpvvlc_InitMbTypeBpic(void);
 void mpvvlc_InitMotion(void);
-u16 *mpvvlc_InitCbpSub1(u16 *tbl);
-u16 *mpvvlc_InitCbpSub2(u16 *tbl);
+s16* mpvvlc_InitCbpSub1(s16* tbl);
+s16* mpvvlc_InitCbpSub2(s16* tbl);
 void mpvvlc_InitDcSizY(void);
 void mpvvlc_InitDcSizC(void);
 void mpvvlc2_InitDcSizY(void);
@@ -117,443 +117,278 @@ void MPVVLC_Init(u32 *work) {
 
 /* I-picture macroblock address increment VLC tables */
 void mpvvlc_InitMbaiIpic(void) {
-    s16 *p = (s16 *)mpvvlt_mbai_i_0;
-    s16 *q;
-    int v, i, j;
+    s16* p;
+    s16 c;
+    s32 i;
+    s32 n;
 
-    /* Head fillers written out individually: retail emits plain sth, no rolled loop */
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x023b;
-    *p++ = 0x023b;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x022b;
-    *p++ = 0x022b;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-
-    v = 0x210;
-    /* Inner pass written out: MWCC rolls only the outer i<2 loop (retail) */
+    p = mpvvlt_mbai_i_0;
+    c = 0x0240;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x023b;
     for (i = 0; i < 2; i++) {
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
-        *p++ = v | 0x440d;
-        *p++ = v | 0x040c;
-        v -= 0x10;
+        *p++ = c;
     }
-    for (i = 0; i < 6; i++) {
-        *p++ = v | 0x440c;
-        *p++ = v | 0x440c;
-        *p++ = v | 0x040b;
-        *p++ = v | 0x040b;
-        v -= 0x10;
+    c = 0x0240;
+    for (i = 0; i < 12; i++) {
+        *p++ = c;
     }
-    /* Inner pass written out 3x: MWCC rolls only the outer i<2 loop (retail) */
+    c = 0x022b;
     for (i = 0; i < 2; i++) {
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        v -= 0x10;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        v -= 0x10;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x440a;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        *p++ = v | 0x0409;
-        v -= 0x10;
+        *p++ = c;
     }
-    for (i = 0; i < 2; i++) {
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x4409;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        *p++ = v | 0x0408;
-        v -= 0x10;
+    c = 0x0240;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
     }
-
-    /* Second table address is materialized only here (matches retail); head unrolled */
-    q = (s16 *)mpvvlt_mbai_i_1;
-    *q++ = 0x0240;
-    *q++ = 0x0240;
-    *q++ = 0x0240;
-    *q++ = 0x0240;
-    *q++ = 0x70 | 0x4407;
-    *q++ = 0x70 | 0x0406;
-    *q++ = 0x60 | 0x4407;
-    *q++ = 0x60 | 0x0406;
-    for (i = 0; i < 2; i++)
-        *q++ = 0x50 | 0x4406;
-    for (i = 0; i < 2; i++)
-        *q++ = 0x50 | 0x0405;
-    for (i = 0; i < 2; i++)
-        *q++ = 0x40 | 0x4406;
-    for (i = 0; i < 2; i++)
-        *q++ = 0x40 | 0x0405;
-    for (i = 0; i < 4; i++)
-        *q++ = 0x30 | 0x4405;
-    for (i = 0; i < 4; i++)
-        *q++ = 0x30 | 0x0404;
-    for (i = 0; i < 4; i++)
-        *q++ = 0x20 | 0x4405;
-    for (i = 0; i < 4; i++)
-        *q++ = 0x20 | 0x0404;
-    for (i = 0; i < 16; i++)
-        *q++ = 0x10 | 0x4403;
-    for (i = 0; i < 16; i++)
-        *q++ = 0x10 | 0x0402;
+    for (n = 33; n >= 22; n--) {
+        c = n << 4 | 0x440d;
+        for (i = 0; i < 1; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x40c;
+        for (i = 0; i < 1; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 21; n >= 16; n--) {
+        c = n << 4 | 0x440c;
+        for (i = 0; i < 2; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x40b;
+        for (i = 0; i < 2; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 15; n >= 10; n--) {
+        c = n << 4 | 0x440a;
+        for (i = 0; i < 8; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x409;
+        for (i = 0; i < 8; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 9; n >= 8; n--) {
+        c = n << 4 | 0x4409;
+        for (i = 0; i < 16; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x408;
+        for (i = 0; i < 16; i++) {
+            *p++ = c;
+        }
+    }
+    p = mpvvlt_mbai_i_1;
+    c = 0x0240;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    for (n = 7; n >= 6; n--) {
+        c = n << 4 | 0x4407;
+        for (i = 0; i < 1; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x406;
+        for (i = 0; i < 1; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 5; n >= 4; n--) {
+        c = n << 4 | 0x4406;
+        for (i = 0; i < 2; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x405;
+        for (i = 0; i < 2; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 3; n >= 2; n--) {
+        c = n << 4 | 0x4405;
+        for (i = 0; i < 4; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x404;
+        for (i = 0; i < 4; i++) {
+            *p++ = c;
+        }
+    }
+    for (n = 1; n >= 1; n--) {
+        c = n << 4 | 0x4403;
+        for (i = 0; i < 16; i++) {
+            *p++ = c;
+        }
+        c = n << 4 | 0x402;
+        for (i = 0; i < 16; i++) {
+            *p++ = c;
+        }
+    }
 }
 
 /* P-picture macroblock address increment VLC tables */
 void mpvvlc_InitMbaiPpic(void) {
-    s16 *p = (s16 *)mpvvlt_mbai_p_0;
-    s16 *q;
-    int v, i, j;
+    s16* p;
+    s32 i;
+    s32 n;
 
-    /* Head fillers written out: retail emits individual sth, no rolled loop */
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x023b;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x022b;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-    *p++ = 0x0240;
-
-    /* Escape run written as a loop so MWCC keeps v live (ori/subi like retail) */
-    v = 0x0210;
-    for (i = 0; i < 12; i++) {
-        *p++ = v | 0x000b;
-        v -= 0x10;
+    p = mpvvlt_mbai_p_0;
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x0240;
     }
-    *p++ = 0x015a;
-    *p++ = -0x56a5;
-    *p++ = 0x014a;
-    *p++ = -0x56b5;
-    *p++ = 0x013a;
-    *p++ = -0x56c5;
-    *p++ = 0x012a;
-    *p++ = -0x56d5;
-    *p++ = 0x011a;
-    *p++ = -0x56e5;
-    *p++ = 0x010a;
-    *p++ = -0x56f5;
-
-    /* Three 8-entry groups (codes 8/a00b/880a x2/a809 x4) per outer pass */
-    v = 0xf0;
-    for (i = 0; i < 2; i++) {
-        for (j = 0; j < 3; j++) {
-            *p++ = v | 0x0008;
-            *p++ = v | 0xa00b;
-            *p++ = v | 0x880a;
-            *p++ = v | 0x880a;
-            *p++ = v | 0xa809;
-            *p++ = v | 0xa809;
-            *p++ = v | 0xa809;
-            *p++ = v | 0xa809;
-            v -= 0x10;
+    *p++ = 0x023b;
+    for (i = 0; i < 6; i++) {
+        *p++ = 0x0240;
+    }
+    *p++ = 0x022b;
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x0240;
+    }
+    for (n = 33; n >= 22; n--) {
+        *p++ = n << 4 | 0xb;
+    }
+    for (n = 21; n >= 16; n--) {
+        *p++ = n << 4 | 0xa;
+        *p++ = n << 4 | 0xa80b;
+    }
+    for (n = 15; n >= 10; n--) {
+        *p++ = n << 4 | 0x8;
+        *p++ = n << 4 | 0xa00b;
+        *p++ = n << 4 | 0x880a;
+        *p++ = n << 4 | 0x880a;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0xa809;
         }
     }
-
-    /* Escape tails for v=0x90 and v=0x80: codes 7/a00a x2, 8809 x4, a808 x8 */
-    v = 0x90;
-    for (i = 0; i < 2; i++) {
-        *p++ = v | 0x0007;
-        *p++ = v | 0x0007;
-        *p++ = v | 0xa00a;
-        *p++ = v | 0xa00a;
-        for (j = 0; j < 4; j++)
-            *p++ = v | 0x8809;
-        for (j = 0; j < 8; j++)
-            *p++ = v | 0xa808;
-        v -= 0x10;
+    for (n = 9; n >= 8; n--) {
+        *p++ = n << 4 | 0x7;
+        *p++ = n << 4 | 0x7;
+        *p++ = n << 4 | 0xa00a;
+        *p++ = n << 4 | 0xa00a;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0x8809;
+        }
+        for (i = 0; i < 8; i++) {
+            *p++ = n << 4 | 0xa808;
+        }
     }
-
-    /* Second table address is materialized only here (matches retail) */
-    q = (s16 *)mpvvlt_mbai_p_1;
-    *q++ = 0x0240;
-    *q++ = 0x0240;
-    *q++ = 0x0075;
-    *q++ = 0x0065;
-    *q++ = 0x0054;
-    *q++ = -0x57ab;
-    *q++ = 0x0044;
-    *q++ = -0x57bb;
-    *q++ = 0x0033;
-    *q++ = -0x77cb;
-    *q++ = -0x57cc;
-    *q++ = -0x57cc;
-    *q++ = 0x0023;
-    *q++ = -0x77db;
-    *q++ = -0x57dc;
-    *q++ = -0x57dc;
-    *q++ = 0x0011;
-    *q++ = 0x0011;
-    for (i = 0; i < 2; i++)
-        *q++ = 0x10 | 0xa004;
-    for (i = 0; i < 4; i++)
-        *q++ = 0x10 | 0x8803;
-    for (i = 0; i < 8; i++)
-        *q++ = 0x10 | 0xa802;
+    p = mpvvlt_mbai_p_1;
+    *p++ = 0x0240;
+    *p++ = 0x0240;
+    for (n = 7; n >= 6; n--) {
+        *p++ = n << 4 | 0x5;
+    }
+    for (n = 5; n >= 4; n--) {
+        *p++ = n << 4 | 0x4;
+        *p++ = n << 4 | 0xa805;
+    }
+    for (n = 3; n >= 2; n--) {
+        *p++ = n << 4 | 0x3;
+        *p++ = n << 4 | 0x8805;
+        *p++ = n << 4 | 0xa804;
+        *p++ = n << 4 | 0xa804;
+    }
+    for (n = 1; n >= 1; n--) {
+        *p++ = n << 4 | 0x1;
+        *p++ = n << 4 | 0x1;
+        *p++ = n << 4 | 0xa004;
+        *p++ = n << 4 | 0xa004;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0x8803;
+        }
+        for (i = 0; i < 8; i++) {
+            *p++ = n << 4 | 0xa802;
+        }
+    }
 }
 
 /* B-picture macroblock address increment VLC tables */
 void mpvvlc_InitMbaiBpic(void) {
-    s16 *p = (s16 *)mpvvlt_mbai_b_0;
-    s16 *q;
-    int v, i, j;
+    s16* p;
+    s32 i;
+    s32 n;
 
-    /* Head: fillers of 0x240 split by the 9th (0x23b) and 16th (0x22b) codes */
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x23b;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x22b;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-    *p++ = 0x240;
-
-    /* 12 macroblock-address-increment escape entries, descending by 0x10 */
-    v = 0x210;
-    for (i = 0; i < 12; i++) {
-        *p++ = v | 0x000b;
-        v -= 0x10;
+    p = mpvvlt_mbai_b_0;
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x0240;
     }
-
-    *p++ = 0x15a;
-    *p++ = 0x15a;
-    *p++ = 0x14a;
-    *p++ = 0x14a;
-    *p++ = 0x13a;
-    *p++ = 0x13a;
-    *p++ = 0x12a;
-    *p++ = 0x12a;
-    *p++ = 0x11a;
-    *p++ = 0x11a;
-    *p++ = 0x10a;
-    *p++ = 0x10a;
-
-    /* Three 8-entry groups per outer pass */
-    v = 0xf0;
-    for (i = 0; i < 2; i++)
-        for (j = 0; j < 3; j++) {
-            *p++ = v | 0x0008;
-            *p++ = v | 0x0008;
-            *p++ = v | 0x900b;
-            *p++ = v | 0x980b;
-            *p++ = v | 0xb00a;
-            *p++ = v | 0xb00a;
-            *p++ = v | 0xb80a;
-            *p++ = v | 0xb80a;
-            v -= 0x10;
+    *p++ = 0x023b;
+    for (i = 0; i < 6; i++) {
+        *p++ = 0x0240;
+    }
+    *p++ = 0x022b;
+    for (i = 0; i < 8; i++) {
+        *p++ = 0x0240;
+    }
+    for (n = 33; n >= 22; n--) {
+        *p++ = n << 4 | 0xb;
+    }
+    for (n = 21; n >= 16; n--) {
+        *p++ = n << 4 | 0xa;
+        *p++ = n << 4 | 0xa;
+    }
+    for (n = 15; n >= 10; n--) {
+        *p++ = n << 4 | 0x8;
+        *p++ = n << 4 | 0x8;
+        *p++ = n << 4 | 0x900b;
+        *p++ = n << 4 | 0x980b;
+        *p++ = n << 4 | 0xb00a;
+        *p++ = n << 4 | 0xb00a;
+        *p++ = n << 4 | 0xb80a;
+        *p++ = n << 4 | 0xb80a;
+    }
+    for (n = 9; n >= 8; n--) {
+        *p++ = n << 4 | 0x7;
+        *p++ = n << 4 | 0x7;
+        *p++ = n << 4 | 0xa00b;
+        *p++ = n << 4 | 0xa80b;
+        *p++ = n << 4 | 0x900a;
+        *p++ = n << 4 | 0x900a;
+        *p++ = n << 4 | 0x980a;
+        *p++ = n << 4 | 0x980a;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0xb009;
         }
-
-    /* Escape tails for v=0x90 and v=0x80 */
-    *p++ = 0x0097;
-    *p++ = 0x0097;
-    *p++ = -0x5f65;
-    *p++ = -0x5765;
-    *p++ = -0x6f66;
-    *p++ = -0x6f66;
-    *p++ = -0x6766;
-    *p++ = -0x6766;
-    for (i = 0; i < 4; i++)
-        *p++ = -0x4f67;
-    for (i = 0; i < 4; i++)
-        *p++ = -0x4767;
-    *p++ = 0x0087;
-    *p++ = 0x0087;
-    *p++ = -0x5f75;
-    *p++ = -0x5775;
-    *p++ = -0x6f76;
-    *p++ = -0x6f76;
-    *p++ = -0x6776;
-    *p++ = -0x6776;
-    for (i = 0; i < 4; i++)
-        *p++ = -0x4f77;
-    for (i = 0; i < 4; i++)
-        *p++ = -0x4777;
-
-    /* Second table: plain literals, then a shared base 0x10 for the final
-       group so retail emits ori chains off one register */
-    q = (s16 *)mpvvlt_mbai_b_1;
-    *q++ = 0x240;
-    *q++ = 0x240;
-    *q++ = 0x75;
-    *q++ = 0x65;
-    *q++ = 0x54;
-    *q++ = 0x54;
-    *q++ = 0x44;
-    *q++ = 0x44;
-    *q++ = 0x33;
-    *q++ = 0x33;
-    *q++ = -0x4fcb;
-    *q++ = -0x47cb;
-    *q++ = 0x23;
-    *q++ = 0x23;
-    *q++ = -0x4fdb;
-    *q++ = -0x47db;
-    *q++ = 0x11;
-    *q++ = 0x11;
-    *q++ = -0x5feb;
-    *q++ = -0x57eb;
-    *q++ = -0x6fec;
-    *q++ = -0x6fec;
-    *q++ = -0x67ec;
-    *q++ = -0x67ec;
-    for (i = 0; i < 4; i++)
-        *q++ = -0x4ffd;
-    for (i = 0; i < 4; i++)
-        *q++ = -0x47fd;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0xb809;
+        }
+    }
+    p = mpvvlt_mbai_b_1;
+    *p++ = 0x0240;
+    *p++ = 0x0240;
+    for (n = 7; n >= 6; n--) {
+        *p++ = n << 4 | 0x5;
+    }
+    for (n = 5; n >= 4; n--) {
+        *p++ = n << 4 | 0x4;
+        *p++ = n << 4 | 0x4;
+    }
+    for (n = 3; n >= 2; n--) {
+        *p++ = n << 4 | 0x3;
+        *p++ = n << 4 | 0x3;
+        *p++ = n << 4 | 0xb005;
+        *p++ = n << 4 | 0xb805;
+    }
+    for (n = 1; n >= 1; n--) {
+        *p++ = n << 4 | 0x1;
+        *p++ = n << 4 | 0x1;
+        *p++ = n << 4 | 0xa005;
+        *p++ = n << 4 | 0xa805;
+        *p++ = n << 4 | 0x9004;
+        *p++ = n << 4 | 0x9004;
+        *p++ = n << 4 | 0x9804;
+        *p++ = n << 4 | 0x9804;
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0xb003;
+        }
+        for (i = 0; i < 4; i++) {
+            *p++ = n << 4 | 0xb803;
+        }
+    }
 }
 
 /* P-picture macroblock type VLC table (32 entries) */
@@ -606,232 +441,292 @@ void mpvvlc_InitMbTypeBpic(void) {
    Entry for magnitude n is (n | base) or ((u8)-n | base); copy counts grow
    as magnitude shrinks (1/2/8/16), so MWCC fully unrolls every loop here. */
 void mpvvlc_InitMotion(void) {
-    s16 *p = (s16 *)mpvvlt_motion_0;
-    s16 *q;
-    int i;
-    int n;
+    s16* p;
+    u16 a;
+    u16 b;
+    s32 i;
+    s32 n;
 
-    *p++ = 0x7f;
-    for (i = 0; i < 23; i++)
-        p[i] = 0x7f;
-
-    /* Magnitudes are re-assigned per store pair; MWCC emits li/neg/clrlwi/ori
-       chains instead of folding to immediates */
-    n = 0x10;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-    n = 0x0f;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-    n = 0x0e;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-    n = 0x0d;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-    n = 0x0c;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-    n = 0x0b;
-    *p++ = n | 0x0b00;
-    *p++ = (u8)-n | 0x0b00;
-
-    n = 0x0a;
-    *p++ = n | 0x0a00;
-    *p++ = n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-    n = 9;
-    *p++ = n | 0x0a00;
-    *p++ = n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-    n = 8;
-    *p++ = n | 0x0a00;
-    *p++ = n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-    *p++ = (u8)-n | 0x0a00;
-
+    p = mpvvlt_motion_0;
+    for (i = 0; i < 24; i++) {
+        *p++ = 0x7f;
+    }
+    for (n = 16; n >= 11; n--) {
+        a = n | 0xb00;
+        b = (u8)-n | 0xb00;
+        for (i = 0; i < 1; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 1; i++) {
+            *p++ = b;
+        }
+    }
+    for (n = 10; n >= 8; n--) {
+        a = n | 0xa00;
+        b = (u8)-n | 0xa00;
+        for (i = 0; i < 2; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 2; i++) {
+            *p++ = b;
+        }
+    }
     for (n = 7; n >= 5; n--) {
-        for (i = 0; i < 8; i++)
-            *p++ = n | 0x0800;
-        for (i = 0; i < 8; i++)
-            *p++ = (u8)-n | 0x0800;
+        a = n | 0x800;
+        b = (u8)-n | 0x800;
+        for (i = 0; i < 8; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 8; i++) {
+            *p++ = b;
+        }
+    }
+    for (n = 4; n >= 4; n--) {
+        a = n | 0x700;
+        b = (u8)-n | 0x700;
+        for (i = 0; i < 16; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 16; i++) {
+            *p++ = b;
+        }
     }
 
-    /* Level 4 keeps its magnitude in a live variable so retail's neg/ori
-       chain (instead of a folded constant) is reproduced */
-    n = 4;
-    for (i = 0; i < 16; i++)
-        *p++ = n | 0x0700;
-
-    /* Second table address is materialized only here (matches retail) */
-    q = (s16 *)mpvvlt_motion_1;
-    *q++ = 0x7f;
-    q[0] = 0x7f;
-    n = 3;
-    *q++ = n | 0x0500;
-    *q++ = (u8)-n | 0x0500;
-    n = 2;
-    *q++ = n | 0x0400;
-    *q++ = n | 0x0400;
-    *q++ = (u8)-n | 0x0400;
-    *q++ = (u8)-n | 0x0400;
-    n = 1;
-    for (i = 0; i < 4; i++)
-        *q++ = n | 0x0300;
-    for (i = 0; i < 4; i++)
-        *q++ = (u8)-n | 0x0300;
-    for (i = 0; i < 16; i++)
-        *p++ = (u8)-n | 0x0700;
-    for (i = 0; i < 16; i++)
-        *q++ = (u8)-n | 0x0100;
+    p = mpvvlt_motion_1;
+    for (i = 0; i < 2; i++) {
+        *p++ = 0x7f;
+    }
+    for (n = 3; n >= 3; n--) {
+        a = n | 0x500;
+        b = (u8)-n | 0x500;
+        for (i = 0; i < 1; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 1; i++) {
+            *p++ = b;
+        }
+    }
+    for (n = 2; n >= 2; n--) {
+        a = n | 0x400;
+        b = (u8)-n | 0x400;
+        for (i = 0; i < 2; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 2; i++) {
+            *p++ = b;
+        }
+    }
+    for (n = 1; n >= 1; n--) {
+        a = n | 0x300;
+        b = (u8)-n | 0x300;
+        for (i = 0; i < 4; i++) {
+            *p++ = a;
+        }
+        for (i = 0; i < 4; i++) {
+            *p++ = b;
+        }
+    }
+    for (n = 0; n >= 0; n--) {
+        a = n | 0x100;
+        for (i = 0; i < 16; i++) {
+            *p++ = a;
+        }
+    }
 }
 
 /* Coded-block-pattern sub-table 1 (luma pattern code table) */
-u16 *mpvvlc_InitCbpSub1(u16 *tbl) {
-    s16 *p = (s16 *)tbl;
+s16* mpvvlc_InitCbpSub1(s16* tbl) {
+    s16* p = tbl;
 
-    p[0] = 0;
-    p[1] = 0;
-    p[8] = p[9] = -0x45f8;
-    p[10] = p[11] = -0x49f8;
-    p[12] = p[13] = -0x51f8;
-    p[14] = p[15] = -0x61f8;
-    p[16] = p[17] = 0x7908;
-    p[18] = p[19] = 0x7508;
-    p[20] = p[21] = 0x6d08;
-    p[22] = p[23] = 0x5d08;
-    p[24] = p[25] = -0x59f8;
-    p[26] = p[27] = -0x65f8;
-    p[28] = p[29] = 0x6508;
-    p[30] = p[31] = 0x5908;
-    /* Single-use codes kept away from the paired constants so the scheduler
-       leaves them as inline li/store pairs (matches retail) */
-    p[2] = -0x18f7;
-    p[3] = -0x24f7;
-    p[4] = -0x04f7;
-    p[5] = -0x08f7;
-    p[6] = -0x10f7;
-    p[7] = -0x20f7;
-    p[32] = p[33] = -0x14f8;
-    p[34] = p[35] = -0x28f8;
-    p[36] = p[37] = -0xcf8;
-    p[38] = p[39] = -0x30f8;
-    p[40] = p[41] = -0x55f8;
-    p[42] = p[43] = -0x69f8;
-    p[44] = p[45] = -0x4df8;
-    p[46] = p[47] = -0x71f8;
-    p[48] = p[49] = 0x6908;
-    p[50] = p[51] = 0x5508;
-    p[52] = p[53] = 0x7108;
-    p[54] = p[55] = 0x4d08;
-    p[56] = p[57] = -0x1cf8;
-    p[58] = p[59] = -0x2cf8;
-    p[60] = p[61] = -0x34f8;
-    p[62] = -0x38f8;
-    /* Distinct expression form, same immediate: retail emits two li's here */
-    p[63] = 0xc708 - 0x10000;
+    p[0] = 0x0000;
+    p[1] = 0x0000;
+    p[2] = 0xe709;
+    p[3] = 0xdb09;
+    p[4] = 0xfb09;
+    p[5] = 0xf709;
+    p[6] = 0xef09;
+    p[7] = 0xdf09;
+    p[8] = 0xba08;
+    p[9] = 0xba08;
+    p[10] = 0xb608;
+    p[11] = 0xb608;
+    p[12] = 0xae08;
+    p[13] = 0xae08;
+    p[14] = 0x9e08;
+    p[15] = 0x9e08;
+    p[16] = 0x7908;
+    p[17] = 0x7908;
+    p[18] = 0x7508;
+    p[19] = 0x7508;
+    p[20] = 0x6d08;
+    p[21] = 0x6d08;
+    p[22] = 0x5d08;
+    p[23] = 0x5d08;
+    p[24] = 0xa608;
+    p[25] = 0xa608;
+    p[26] = 0x9a08;
+    p[27] = 0x9a08;
+    p[28] = 0x6508;
+    p[29] = 0x6508;
+    p[30] = 0x5908;
+    p[31] = 0x5908;
+    p[32] = 0xeb08;
+    p[33] = 0xeb08;
+    p[34] = 0xd708;
+    p[35] = 0xd708;
+    p[36] = 0xf308;
+    p[37] = 0xf308;
+    p[38] = 0xcf08;
+    p[39] = 0xcf08;
+    p[40] = 0xaa08;
+    p[41] = 0xaa08;
+    p[42] = 0x9608;
+    p[43] = 0x9608;
+    p[44] = 0xb208;
+    p[45] = 0xb208;
+    p[46] = 0x8e08;
+    p[47] = 0x8e08;
+    p[48] = 0x6908;
+    p[49] = 0x6908;
+    p[50] = 0x5508;
+    p[51] = 0x5508;
+    p[52] = 0x7108;
+    p[53] = 0x7108;
+    p[54] = 0x4d08;
+    p[55] = 0x4d08;
+    p[56] = 0xe308;
+    p[57] = 0xe308;
+    p[58] = 0xd308;
+    p[59] = 0xd308;
+    p[60] = 0xcb08;
+    p[61] = 0xcb08;
+    p[62] = 0xc708;
+    p[63] = 0xc708;
     return tbl + 0x40;
 }
 
-u16 *mpvvlc_InitCbpSub2(u16 *tbl) {
-    s16 *p = (s16 *)tbl;
-    s16 *q;
-    int j;
+s16* mpvvlc_InitCbpSub2(s16* tbl) {
+    s16* p = tbl;
+    s16 c;
+    s32 i;
 
-    /* Chained assignments: one temp feeds each run of identical stores.
-       Statement order tuned so MWCC defines the temps in retail's order */
-    p[0] = p[1] = p[2] = p[3] = -0x5df9;
-    p[4] = p[5] = p[6] = p[7] = -0x6df9;
-    p[8] = p[9] = p[10] = p[11] = -0x75f9;
-    p[12] = p[13] = p[14] = p[15] = -0x79f9;
-    p[16] = p[17] = p[18] = p[19] = 0x6107;
-    p[20] = p[21] = p[22] = p[23] = 0x5107;
-    p[24] = p[25] = p[26] = p[27] = 0x4907;
-    p[28] = p[29] = p[30] = p[31] = 0x4507;
-    p[32] = p[33] = p[34] = p[35] = p[36] = p[37] = p[38] = p[39] = -0xfa;
-    p[40] = p[41] = p[42] = p[43] = p[44] = p[45] = p[46] = p[47] = -0x3cfa;
-    p[48] = p[49] = p[50] = p[51] = p[52] = p[53] = p[54] = p[55] = 0x2406;
-    p[56] = p[57] = p[58] = p[59] = p[60] = p[61] = p[62] = p[63] = 0x1806;
-    /* Last cbp group as singles: keeps its li out of the hoisted set */
-    p[64] = -0x41fb;
-    p[65] = -0x41fb;
-    p[66] = -0x41fb;
-    p[67] = -0x41fb;
-    p[68] = -0x41fb;
-    p[69] = -0x41fb;
-    p[70] = -0x41fb;
-    p[71] = -0x41fb;
-    p[72] = -0x41fb;
-    p[73] = -0x41fb;
-    p[74] = -0x41fb;
-    p[75] = -0x41fb;
-    p[76] = -0x41fb;
-    p[77] = -0x41fb;
-    p[78] = -0x41fb;
-    p[79] = -0x41fb;
-
-    q = (s16 *)(tbl + 0x50);
-
-    /* Singles: retail defines the first chroma constant just before use */
-    q[0] = 0x8205 - 0x10000;
-    q[1] = 0x8205 - 0x10000;
-    q[2] = 0x8205 - 0x10000;
-    q[3] = 0x8205 - 0x10000;
-    q[4] = 0x8205 - 0x10000;
-    q[5] = 0x8205 - 0x10000;
-    q[6] = 0x8205 - 0x10000;
-    q[7] = 0x8205 - 0x10000;
-    q[8] = 0x8205 - 0x10000;
-    q[9] = 0x8205 - 0x10000;
-    q[10] = 0x8205 - 0x10000;
-    q[11] = 0x8205 - 0x10000;
-    q[12] = 0x8205 - 0x10000;
-    q[13] = 0x8205 - 0x10000;
-    q[14] = 0x8205 - 0x10000;
-    q[15] = 0x8205 - 0x10000;
-    q[16] = q[17] = q[18] = q[19] = q[20] = q[21] = q[22] = q[23] =
-    q[24] = q[25] = q[26] = q[27] = q[28] = q[29] = q[30] = q[31] = 0x7d05;
-    q[32] = q[33] = q[34] = q[35] = q[36] = q[37] = q[38] = q[39] =
-    q[40] = q[41] = q[42] = q[43] = q[44] = q[45] = q[46] = q[47] = 0x4105;
-    q[48] = q[49] = q[50] = q[51] = q[52] = q[53] = q[54] = q[55] =
-    q[56] = q[57] = q[58] = q[59] = q[60] = q[61] = q[62] = q[63] = 0x3805;
-    q[64] = q[65] = q[66] = q[67] = q[68] = q[69] = q[70] = q[71] =
-    q[72] = q[73] = q[74] = q[75] = q[76] = q[77] = q[78] = q[79] = 0x3405;
-    q[80] = q[81] = q[82] = q[83] = q[84] = q[85] = q[86] = q[87] =
-    q[88] = q[89] = q[90] = q[91] = q[92] = q[93] = q[94] = q[95] = 0x2c05;
-    q[96] = q[97] = q[98] = q[99] = q[100] = q[101] = q[102] = q[103] =
-    q[104] = q[105] = q[106] = q[107] = q[108] = q[109] = q[110] = q[111] = 0x1c05;
-    q[112] = q[113] = q[114] = q[115] = q[116] = q[117] = q[118] = q[119] =
-    q[120] = q[121] = q[122] = q[123] = q[124] = q[125] = q[126] = q[127] = 0x2805;
-    q[128] = q[129] = q[130] = q[131] = q[132] = q[133] = q[134] = q[135] =
-    q[136] = q[137] = q[138] = q[139] = q[140] = q[141] = q[142] = q[143] = 0x1405;
-    q[144] = q[145] = q[146] = q[147] = q[148] = q[149] = q[150] = q[151] =
-    q[152] = q[153] = q[154] = q[155] = q[156] = q[157] = q[158] = q[159] = 0x3005;
-    q[160] = q[161] = q[162] = q[163] = q[164] = q[165] = q[166] = q[167] =
-    q[168] = q[169] = q[170] = q[171] = q[172] = q[173] = q[174] = q[175] = 0x0c05;
-    q[176] = q[177] = q[178] = q[179] = q[180] = q[181] = q[182] = q[183] =
-    q[184] = q[185] = q[186] = q[187] = q[188] = q[189] = q[190] = q[191] =
-    q[192] = q[193] = q[194] = q[195] = q[196] = q[197] = q[198] = q[199] =
-    q[200] = q[201] = q[202] = q[203] = q[204] = q[205] = q[206] = q[207] = 0x2004;
-    q[208] = q[209] = q[210] = q[211] = q[212] = q[213] = q[214] = q[215] =
-    q[216] = q[217] = q[218] = q[219] = q[220] = q[221] = q[222] = q[223] =
-    q[224] = q[225] = q[226] = q[227] = q[228] = q[229] = q[230] = q[231] =
-    q[232] = q[233] = q[234] = q[235] = q[236] = q[237] = q[238] = q[239] = 0x1004;
-    q[240] = q[241] = q[242] = q[243] = q[244] = q[245] = q[246] = q[247] =
-    q[248] = q[249] = q[250] = q[251] = q[252] = q[253] = q[254] = q[255] =
-    q[256] = q[257] = q[258] = q[259] = q[260] = q[261] = q[262] = q[263] =
-    q[264] = q[265] = q[266] = q[267] = q[268] = q[269] = q[270] = q[271] = 0x0804;
-    q[272] = q[273] = q[274] = q[275] = q[276] = q[277] = q[278] = q[279] =
-    q[280] = q[281] = q[282] = q[283] = q[284] = q[285] = q[286] = q[287] =
-    q[288] = q[289] = q[290] = q[291] = q[292] = q[293] = q[294] = q[295] =
-    q[296] = q[297] = q[298] = q[299] = q[300] = q[301] = q[302] = q[303] = 0x0404;
-    /* Unroll factor 32: retail keeps this loop rolled with a 32-store body */
-    for (j = 0; j < 64; j++)
-        *q++ = 0x3c03;
-
-    return (u16 *)q;
+    c = 0xa207;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x9207;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x8a07;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x8607;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x6107;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x5107;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x4907;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0x4507;
+    for (i = 0; i < 4; i++) {
+        *p++ = c;
+    }
+    c = 0xff06;
+    for (i = 0; i < 8; i++) {
+        *p++ = c;
+    }
+    c = 0xc306;
+    for (i = 0; i < 8; i++) {
+        *p++ = c;
+    }
+    c = 0x2406;
+    for (i = 0; i < 8; i++) {
+        *p++ = c;
+    }
+    c = 0x1806;
+    for (i = 0; i < 8; i++) {
+        *p++ = c;
+    }
+    c = 0xbe05;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x8205;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x7d05;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x4105;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x3805;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x3405;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x2c05;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x1c05;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x2805;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x1405;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x3005;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x0c05;
+    for (i = 0; i < 16; i++) {
+        *p++ = c;
+    }
+    c = 0x2004;
+    for (i = 0; i < 32; i++) {
+        *p++ = c;
+    }
+    c = 0x1004;
+    for (i = 0; i < 32; i++) {
+        *p++ = c;
+    }
+    c = 0x0804;
+    for (i = 0; i < 32; i++) {
+        *p++ = c;
+    }
+    c = 0x0404;
+    for (i = 0; i < 32; i++) {
+        *p++ = c;
+    }
+    c = 0x3c03;
+    for (i = 0; i < 64; i++) {
+        *p++ = c;
+    }
+    return p;
 }
 
 /* Luma DC size table */

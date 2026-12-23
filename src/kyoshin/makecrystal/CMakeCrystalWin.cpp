@@ -35,15 +35,13 @@ CMakeCrystalWin::~CMakeCrystalWin() {}
 // Retail 0x80214464 (0x390): opens the window's view and scene, then builds the
 // title help, crystal box, model display and loading overlay.
 void CMakeCrystalWin::mkCrystalBuildWin() {
-    CView* parentView = CTaskGame::getInstance()->unk70;
-    mThread = static_cast<CProc*>(CTaskGame::getInstance()->unk6C)->pssCreateView("CMakeCrystalWin", parentView, 0);
-    mThread->setRect(gmCurrentView->getRect());
+    mThread = static_cast<CProc*>(CTaskGame::getInstance()->getThread())->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
+    mThread->setRect(cf::CfGameManager::getMainView()->getRect());
     mThread->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mThread->setMsgFlag4(false);
 
     PartyGaugeRecord record(field_0C, 20.0f, 0x20, 0x20, 8);
-    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, handle, &record);
+    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &record);
     mScene->swapViewParam(mThread, 0);
     mScene->mVirtualLight->initLights2();
     registerEffScene(mScene);

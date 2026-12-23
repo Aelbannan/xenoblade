@@ -21,7 +21,8 @@ struct CColorS10 : public GXColorS10 {
 // "illegal function overloading" error). Retail name is unmangled.
 extern "C" {
 
-// Copies the four s16 channels of a TEV colour (halfword by halfword).
-void CopyVec4s(GXColorS10* dst, const GXColorS10* src);
+// Copies the four s16 channels of a TEV colour (halfword by halfword). The source
+// is a reference: callers pass the by-value result of PaneMatGetS16Quad directly.
+void CopyVec4s(GXColorS10& dst, const GXColorS10& src);
 
 } // extern "C"

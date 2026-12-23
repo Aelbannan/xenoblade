@@ -5,7 +5,7 @@
 #include <string.h>
 #include "libs/CriWare/src/adx/ahx/ahx_bsr.h"
 
-extern const u32 ahxbsr_bit_masks[];
+extern const u32 ahxbsr_maxi_val[];
 
 AHXBSR* AHXBSR_Create(SJ sj, void* buf, s32 size) {
     AHXBSR* bsr;
@@ -171,7 +171,7 @@ s32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     shift = bsr->bitCnt - bits;
     result = bsr->bitBuf;
     result >>= shift;
-    result &= ahxbsr_bit_masks[bits];
+    result &= ahxbsr_maxi_val[bits];
     bsr->bitCnt -= bits;
     bsr->position += bits;
     return result;
@@ -260,7 +260,7 @@ s32 AHXBSR_SearchSync(AHXBSR* bsr) {
 }
 
 /* Bit-count to sign-extension mask table. */
-const u32 ahxbsr_bit_masks[] = {
+const u32 ahxbsr_maxi_val[] = {
     0, 1, 3, 7, 15, 31, 63, 127,
     255, 511, 1023, 2047, 4095, 8191, 16383, 32767,
     65535, 131071, 262143, 524287, 1048575, 2097151, 4194303, 8388607,

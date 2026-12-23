@@ -122,8 +122,8 @@ void MPVBDEC_Init(MPVBDEC_WORK* work) {
 void MPVBDEC_StartFrame(MpvHn* h) {
     MpvIntraFn* funcs = (MpvIntraFn*)mpvabdec_funcs_idct[2];
 
-    if (h->field_0xd00 != 8) {
-        if (h->field_0xd38 == 0) {
+    if (h->stcCode[0] != 8) {
+        if (h->idcPrec == 0) {
             h->intraFn = funcs[0];
         } else {
             h->intraFn = funcs[1];
@@ -131,7 +131,7 @@ void MPVBDEC_StartFrame(MpvHn* h) {
         h->nintraFn = funcs[2];
         h->field_0xd44 = 0;
     }
-    if (h->field_0xd38 == 0) {
+    if (h->idcPrec == 0) {
         h->dcSizTblY = mpvvlc_y_dcsiz;
         h->dcSizTblC = mpvvlc_c_dcsiz;
     } else {

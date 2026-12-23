@@ -1810,7 +1810,7 @@ void CItemBoxLine::RefreshLineState() {
                   field394, (u8)sel);
     RefreshTabPanes();
     RefreshPageList();
-    mInfo2.GetState();
+    if (mInfo2.GetState() == 0) return;
 }
 
 

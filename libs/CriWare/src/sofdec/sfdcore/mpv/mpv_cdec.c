@@ -7,7 +7,7 @@ extern int mpvcdec_IntraBlocksInt1(MpvHn* self);
 extern int mpvcdec_NintraBlocksInt1(MpvHn* self);
 typedef int (*MpvCdecIntraBlockFn)(MpvHn*);
 // name-guess: the two-entry retail table holds the intra-block decoders.
-__attribute__((aligned(8))) const MpvCdecIntraBlockFn sMpvCdecIntraBlocks[2] = {
+__attribute__((aligned(8))) const MpvCdecIntraBlockFn mpvcdec_funcs_int1[2] = {
     mpvcdec_IntraBlocksInt1,
     mpvcdec_NintraBlocksInt1,
 };
@@ -23,7 +23,7 @@ u32 mpvcdec_funcs_idct[3] = {0};
 
 void MPVCDEC_Init(MpvHn* self) {
     u32* arr = (u32*)mpvcdec_funcs_idct;
-    u32 val = (u32)&sMpvCdecIntraBlocks;
+    u32 val = (u32)&mpvcdec_funcs_int1;
     mpvcdec_ixa[0] = (u32)self;
     fn_803BDF3C((void*)fn_803A7770, 0);
     DCT_IsrInit();
@@ -70,7 +70,7 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     {
     MpvIntraBlock *blk = &dec->intraBlk;
     blk->quant = dec->intraQuant;
-    blk->work = (u32)dec->intraWorkB;
+    blk->work = (u32)dec->iqm;
     blk->flag = 0;
     blk->dcSizTbl = dec->dcSizTblY;
     blk->src = (u32)&dec->intraSrc[0];
@@ -114,9 +114,9 @@ int mpvcdec_NintraBlocksInt1(MpvHn* self) {
     s32 r, i;
 
     blk->quant = dec->intraQuant;
-    blk->work = (u32)&dec->nintraWork;
+    blk->work = (u32)dec->niqm;
     blk->flag = 1;
-    r = (s32)(dec->mcMode << 2);
+    r = (s32)(dec->cbp << 2);
 
     for (i = 0; i < 6; i++) {
         if (r < 0) {
@@ -126,7 +126,7 @@ int mpvcdec_NintraBlocksInt1(MpvHn* self) {
         r <<= 1;
     }
 
-    r = (s32)(dec->mcMode << 2);
+    r = (s32)(dec->cbp << 2);
     if (r < 0) dec->dctTransFn(dec->plane[0], results[0]);
     r <<= 1;
     if (r < 0) dec->dctTransFn(dec->plane[1], results[1]);

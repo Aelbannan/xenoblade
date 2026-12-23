@@ -434,9 +434,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             "CMCCrystalInfo", 0);
         Class_8045F858 regionGuard1(&mMemRegion1);
 
-        CFileHandle* h1 = mFileHandle1;
-        u8* fileData = h1->mData;
-        h1->mData = nullptr;
+        u8* fileData = static_cast<u8*>(mFileHandle1->getData());
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAccessor = CLibLayout::createArcResourceAccessor();
@@ -457,7 +455,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
                 ->getFont());
 
         // If a character set is loaded, stamp every text pane with it.
-        u8 i;
+
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
@@ -470,7 +468,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             setLayoutTextBoxFont(mLayout, "txt_para36", font9C);
             setLayoutTextBoxFont(mLayout, "txt_para38", font9C);
             char buf[0x20];
-            for (i = 1; i <= 8; i++) {
+            for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
                 setLayoutTextBoxFont(mLayout, buf, font9C);
                 sprintf(buf, "txt_listpara%02d", i);
@@ -496,19 +494,15 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         // channel of the shared slot colours.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listname01", true);
-        GXColorS10 fs1a = PaneMatGetS16Quad(pane1, 0);
-        CopyVec4s(&sPane1Color0, &fs1a);
-        GXColorS10 fs1b = PaneMatGetS16Quad(pane1, 1);
-        CopyVec4s(&sPane1Color1, &fs1b);
+        CopyVec4s(sPane1Color0, PaneMatGetS16Quad(pane1, 0));
+        CopyVec4s(sPane1Color1, PaneMatGetS16Quad(pane1, 1));
         sPane1Alpha0.a = sPane1Color0.a;
         sPane1Alpha1.a = sPane1Color1.a;
 
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listvalue01", true);
-        GXColorS10 fs2a = PaneMatGetS16Quad(pane2, 0);
-        CopyVec4s(&sPane2Color0, &fs2a);
-        GXColorS10 fs2b = PaneMatGetS16Quad(pane2, 1);
-        CopyVec4s(&sPane2Color1, &fs2b);
+        CopyVec4s(sPane2Color0, PaneMatGetS16Quad(pane2, 0));
+        CopyVec4s(sPane2Color1, PaneMatGetS16Quad(pane2, 1));
         sPane2Alpha0.a = sPane2Color0.a;
         sPane2Alpha1.a = sPane2Color1.a;
 
@@ -522,9 +516,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxInfoTex", 0);
         Class_8045F858 regionGuard2(&mMemRegion2);
 
-        CFileHandle* h2 = mFileHandle2;
-        u8* fileData = h2->mData;
-        h2->mData = nullptr;
+        u8* fileData = static_cast<u8*>(mFileHandle2->getData());
         mtl::MemManager::setMemInitFlag(false);
 
         mIconArcResAccessor = CLibLayout::createArcResourceAccessor();

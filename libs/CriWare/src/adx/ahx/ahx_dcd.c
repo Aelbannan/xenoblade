@@ -25,7 +25,6 @@ s32 ahxdc_jsb_table[3][4] = {
 static s32 skg_init_count = 0;
 f32* ahxdcd_mtbl = NULL;
 s32 ahxdcd_init_cnt = 0;
-u8 ahxdcd_hdrbuf[0x200] = {0};
 
 /* The same key generator as in adx_bsc.c, which has the first primes as
  * constants instead of reading them from the table. */
@@ -140,6 +139,7 @@ void AHXDCD_SetBsr(AHXDCD* dcd, AHXBSR* bsr) {
 
 /* Reads the ADX header in front of the frames. */
 void AHXDCD_DecodeHeader(AHXDCD* dcd) {
+    static u8 buf[0x200];
     AHXBSR* bsr = dcd->bsr;
     ADXHDR hdr;
     s32 hdrSize;
@@ -150,18 +150,18 @@ void AHXDCD_DecodeHeader(AHXDCD* dcd) {
 
     memset(&hdr, 0, sizeof(hdr));
     hdrSize = 0;
-    p = ahxdcd_hdrbuf;
+    p = buf;
     end = p + 4;
     while (p != end) {
         *p++ = AHXBSR_GetBitStm(bsr, 8);
     }
-    ADX_DecodeHeader(ahxdcd_hdrbuf, 4, &hdrSize, NULL);
+    ADX_DecodeHeader(buf, 4, &hdrSize, NULL);
     end += hdrSize;
     while (p != end) {
         *p++ = AHXBSR_GetBitStm(bsr, 8);
     }
 
-    if (ADX_DecodeHeader(ahxdcd_hdrbuf, sizeof(ahxdcd_hdrbuf), &hdrSize, &hdr) >= 0) {
+    if (ADX_DecodeHeader(buf, sizeof(buf), &hdrSize, &hdr) >= 0) {
         dcd->inf.numCh = hdr.numChan;
         dcd->inf.sfreq = hdr.sfreq;
         dcd->inf.totalSmpl = hdr.totalSmpl;

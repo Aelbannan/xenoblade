@@ -1316,6 +1316,7 @@ void CKizunaInfo::infoEnterMode4() {
 // id at +0x18, then either resets all text panes to blanks/zero (v == 0) or
 // rebinds every pane from the BDAT progress tables (name/color/heart counts).
 void CKizunaInfo::refreshKizLineDisplay(u16 v) {
+    char* label;
     if (mField18 == v) {
         return;
     }
@@ -1344,8 +1345,9 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     // color index; the low byte picks which timg texture tag to bind.
     u16 progRow = BdatGetU16Direct(mgr, "rlt_lnd", v);
     u8 colIdx = BdatGetU8ByTableKey("landmarklist", "mapID", progRow);
+    int rank = MapValueToRank6(colIdx);
     TPLPalette* texName = NULL;
-    switch (MapValueToRank6(colIdx)) {
+    switch (rank) {
     case 1:
         texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area01.tpl", 0));
         break;
@@ -1378,82 +1380,79 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Bond-stage label: stage indexes a per-language label table; stages above
     // 10 clamp to the first label.
-    char* stageLabel;
     switch ((u8)BdatGetSexFlag(v)) {
     case 0:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x16);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
     case 1:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x17);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x17);
         break;
     case 2:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x18);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x18);
         break;
     case 3:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x19);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x19);
         break;
     case 4:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x1a);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x1a);
         break;
     case 5:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x1b);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x1b);
         break;
     case 6:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x1c);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x1c);
         break;
     case 7:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x1d);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x1d);
         break;
     case 8:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x1e);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x1e);
         break;
     case 9:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x18);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x18);
         break;
     case 10:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x19);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x19);
         break;
     default:
-        stageLabel = BdatTouchStringCell("MNU_relate", "name", 0x16);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
     }
-    LayoutSetTextBoxFmtValue(mField08, "txt_info04", stageLabel, 0);
+    LayoutSetTextBoxFmtValue(mField08, "txt_info04", label, 0);
 
     // Heart-level icon name from the heart-state table (0 hides the icon).
-    char* heartLabel;
     switch ((u8)MapSexFlagGroup(v)) {
     case 0:
-        heartLabel = NULL;
+        label = NULL;
         break;
     case 1:
-        heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x20);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x20);
         break;
     case 2:
-        heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x21);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x21);
         break;
     case 3:
-        heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x22);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x22);
         break;
     case 4:
-        heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x23);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x23);
         break;
     case 5:
-        heartLabel = BdatTouchStringCell("MNU_relate", "name", 0x24);
+        label = BdatTouchStringCell("MNU_relate", "name", 0x24);
         break;
     }
-    LayoutSetTextBoxFmtValue(mField08, "txt_info05", heartLabel, 0);
+    LayoutSetTextBoxFmtValue(mField08, "txt_info05", label, 0);
 
     // Encounter counter, both names, formatted "current/max" heart counts.
-    setLayoutTextBoxNumber(
-        mField08, "txt_info06_00",
-        (u8)BdatGetU16Direct(mgr, "rlt_age", v));
+    u16 age = BdatGetU16Direct(mgr, "rlt_age", v);
+    setLayoutTextBoxNumber(mField08, "txt_info06_00", age);
     LayoutSetTextBoxFmtValue(mField08, "txt_info06_01",
                   BdatTouchStringCell("MNU_relate", "name", 0x15), 0);
     LayoutSetTextBoxFmtValue(mField08, "txt_info02",
                   BdatGetPtrDirect(mgr, "rlt_job", v), 0);
     u8 heartsCur = BdatGetU8Direct(mgr, "range_s", v);
     u8 heartsMax = BdatGetU8Direct(mgr, "range_e", v);
-    char buf[0x14];
+    char buf[8];
     sprintf(buf, "%02d:00", heartsCur);
     LayoutSetTextBoxText(mField08, "txt_info03_00", buf, 0);
     sprintf(buf, "%02d:00", heartsMax);

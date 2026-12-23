@@ -556,7 +556,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CTalkWindow.cpp"),
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
-            Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
+            Object(Matching, "kyoshin/code_80135FDC.cpp"),
             Object(Matching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/CFlagBuffer.cpp"),
             Object(Matching, "kyoshin/cf/CfBdat.cpp"),
@@ -596,6 +596,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginTime.cpp"),
             Object(Matching, "kyoshin/plugin/pluginBtl.cpp"),
             Object(NonMatching, "kyoshin/code_801862C0.cpp"),
+            Object(Matching, "kyoshin/cf/CfMapObjList.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTGauge.cpp"),
             Object(NonMatching, "kyoshin/menu/code_80187F14.cpp"),
             # Demoted 2026-11-17: the pseudo-constructor calls the cursor ctor through the fake
@@ -672,9 +673,9 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfGimmickJump.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickItem.cpp"),
             Object(Matching, "kyoshin/makecrystal/CMenuMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s: the state handlers stay out of line under the tick switch
+            Object(Matching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s: the state handlers stay out of line under the tick switch
             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/makecrystal/CMCCrystalInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/makecrystal/CMCCrystalInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/makecrystal/CModelDispMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCCylinderGauge.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/makecrystal/CMCCrystalList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -766,7 +767,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CHelpManager.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CHelpListHolder.cpp"),
             Object(Matching, "kyoshin/code_80296898.cpp"),
-            Object(NonMatching, "kyoshin/makecrystal/CMCGetItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/makecrystal/CMCGetItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1568,7 +1569,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_frm.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", mw_version="GC/3.0a5.2", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),

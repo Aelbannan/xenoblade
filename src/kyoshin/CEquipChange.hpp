@@ -119,41 +119,15 @@ public:
     };
 };
 
-
-
-// C++ linkage so MWCC mangles to the retail symbol advanceAnimTransform__FPQ34nw4r3lyt13AnimTransformf.
-
+// Skill of one equipped gem.
 struct CEqChCursorRec {
+    CEqChCursorRec() : mSkillId(0), mValue(0) {}
+    CEqChCursorRec(u16 skillId, int value) : mSkillId(skillId), mValue(value) {}
     void set(const CEqChCursorRec& other);
-    u16 field_00;
-    u32 field_04;
+
+    u16 mSkillId;
+    int mValue;
 };
-
-// Per-slot bdat message-table handles read indexed by CEquipChange::RebuildCursorList
-// (::cf::CfBdat::spBtlSkillListFileData is an array of handles; the scalar extern comes from
-// CEquipItemBox.hpp).
-#define lbl_eu_806640D8_arr ((void**)(void*)&::cf::CfBdat::spBtlSkillListFileData)
-
-// 8-byte colour pair copied from lbl_eu_80508120 by CEquipChange::RefreshCursorPos's palette
-// copy loop (the loop writes 8 pairs into the 7-pair local - retail shape).
-struct CEquipColorPair {
-    u32 a;   // 0x0
-    u32 b;   // 0x4
-};
-
-// 0x38-byte palette block used by CEquipChange::RefreshCursorPos's copy (block-copy path
-// emits the retail lwzu/stwu counted loop - 7 pairs of 8 bytes).
-struct CEquipPaletteBlock {
-    CEquipColorPair pair[7];   // 0x38
-};
-
-// Cast-only view of nw4r::lyt::Pane exposing the mScale VEC2 at +0x44 as raw
-// words (CEquipChange::RefreshCursorPos copies it via the GPR struct-copy path - retail shape).
-struct CPaneScaleView {
-    u8 _pad[0x44];
-    CEquipColorPair mScale;    // 0x44 - {x, y} raw words
-};
-
 
 // Color/sound palette entries initialised by __sinit_\CEquipChange_cpp.
 extern CColorS10 sEquipCursorSrcColorA;
@@ -166,64 +140,6 @@ extern CColorS10 sEquipCursorColorB1;
 // Global equip-page flag (sdata), cleared by CEquipChange::CleanupFiles.
 extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
-// Palette source (16 u32 colours) and string pool used by CEquipChange::RefreshCursorPos and
-// the bind-file loader CEquipChange::LoadBindFiles.
-extern u32 lbl_eu_80508120[];
-extern char lbl_eu_80508168[];
-
-// Sub-cursor equip lookup tables (CEquipChange::RefreshCategory): a u32 category word at
-// byte offset 2*i plus a byte at 2*i+4 per row i. Fixed sizes keep the
-// symbols sdata-eligible so MWCC emits the retail sda21 addressing.
-extern u8 lbl_eu_806682A0[8];
-extern u8 lbl_eu_806682A4[8];
-
-// Result of the item-impl fetch hook
-// CEquipChange::ResolveEquipItem: packed word at +0 and a halfword at +4 whose low bit picks
-// between the direct-equip and bdat-rebuild paths.
-struct CEquipV9Result {
-    u32 field_00;
-    u16 field_04;
-};
-
-// Scratch item record rebuilt from bdat by CEquipChange::ResolveEquipItem's fallback path
-// (cleared once, guarded by sEquipWorkItemInitialized).
-extern CItemData sEquipChangeWorkItem;
-extern s8 sEquipWorkItemInitialized;
-
-// bdat helpers used by CEquipChange::ResolveEquipItem's rebuild path.
-// CItem_initSlot is declared in kyoshin/cf/CItem.hpp.
-
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Retail emits these as C-style (unmangled) symbols, so reference them with C
-// linkage. The subcursor gates are CSubCur members (BothSubPanesOn returns status).
-
-// CItemBoxInfo helpers used by the equip-change screen (C-ABI retail names).
-
-// Free-function form (retail: advanceItemBoxState__FP12CItemBoxInfo).
-
-// subcur visibility setter (CSubCur::ShowTwoSubPanes; see CCur.cpp).
-
-// Canonical return type from the owner header (cf/CItem.hpp). Kept attribute-
-// free here: CItemData is only ever used through this pointer.
-struct CItemData;
-
-// CEquipItemBox gate/handler imports used by the equip-change handlers.
-
-// bdat item-name table (sdata pointer; canonical type from cf/CItem.hpp) and
-// message-count lookup used by CEquipChange::RunMainFlow's category equip checks.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Per-category equipped-item row setters (CEquipChange::RunMainFlow case tails).
-
-// 3-word scene-name table read by CEquipChange::RunMainFlow's refresh block (.rodata).
-extern const u32 sEquipSceneNameTags[3];
-
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
-namespace cf { class CfObjectPc; }
-
-// Sub-cursor activate (defined in CCur.cpp).
-
-// Accumulate a pane's translate into output (CPartyState.hpp also declares
-// this C-ABI helper).
-

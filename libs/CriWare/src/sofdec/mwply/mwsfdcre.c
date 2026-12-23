@@ -10,19 +10,20 @@
 /* work of the SFX layer when additional information is read from the stream */
 #define MWSFCRE_AINF_SIZ 0x20000
 
-/* .bss globals (retail 0x805FF2E0..0x805FF398, 0xB8 bytes). */
-s32 sSfdWorkArea = 0;       /* +0x00 */
-u8* sSfdStmBufPos = 0;      /* +0x04 */
-s32 sSfdStmBufEnd = 0;      /* +0x08 */
-/* Work-buffer sizes from mwsfcre_CalcWorkStmBuf and the outer frame pool. */
-s32 sSfdStmBufSize = 0;     /* +0x0c */
-s32 sSfdWorkOutC = 0;       /* +0x10 */
-s32 sSfdWorkOutD = 0;       /* +0x14 */
-s32 sSfdWorkOutE = 0;       /* +0x18 */
-s32 sSfdWorkOutF = 0;       /* +0x1c */
-s32 sSfdFrmPoolSize0 = 0;   /* +0x20 */
-s32 sSfdFrmPoolSize1 = 0;   /* +0x24 */
-/* +0x28..+0xb8: no retained code refers to the rest, so its variables are unknown. */
+/* Work of the player that is being created.  Names from the JP map, except
+ * sSfdWorkArea and pib, which the map does not name. */
+s32 sSfdWorkArea = 0;
+u8* sjb = NULL;   /* ring buffer of the reader */
+/* Sizes from mwsfcre_CalcWorkStmBuf() and mwsfcre_CalcWorkFrmBuf() */
+s32 sib = 0;      /* system stream */
+s32 vib = 0;      /* video stream */
+s32 aib = 0;      /* audio stream */
+s32 pib = 0;      /* third elementary stream */
+s32 adxibuf = 0;  /* ADXT input */
+s32 adxwk = 0;    /* ADXT work */
+s32 rfb = 0;      /* reference frames */
+s32 tab = 0;      /* output frames */
+/* mwsfd_sisjadr and 0x8C bytes more follow in retail; no retained code uses them. */
 extern s32 sSfdBufAlign;
 extern SfdMpvPara sMpvInfo;
 extern SfdAdxtPara sAdxtConfig;
@@ -145,16 +146,15 @@ void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* aud
 
 /* Work size a player needs for the parameters */
 s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
-    s32 adxtWorkSiz;
-    s32 adxtSiz;
-    s32 siz3;
-    s32 audSiz;
-    s32 vidSiz;
-    s32 stmSiz;
-    s32 rfbSiz;
     s32 tabSiz;
+    s32 rfbSiz;
+    s32 adxwkSiz;
+    s32 adxibufSiz;
+    s32 pibSiz;
+    s32 aibSiz;
+    s32 vibSiz;
+    s32 sibSiz;
     s32 siz;
-    s32 sfxSiz;
 
     if (prm == NULL) {
         MWSFSVM_Error("E1122613 mwPlyCalcWorkCprmSfd: cprm is NULL.");
@@ -168,14 +168,14 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
         MWSFSVM_Error("E7092502 mwPlyCalcWorkCprmSfd: H264 is not support.");
         return 0;
     }
-    mwsfcre_CalcWorkStmBuf(prm, &stmSiz, &vidSiz, &audSiz, &siz3, &adxtSiz, &adxtWorkSiz);
+    mwsfcre_CalcWorkStmBuf(prm, &sibSiz, &vibSiz, &aibSiz, &pibSiz, &adxibufSiz, &adxwkSiz);
     mwsfcre_CalcWorkFrmBuf(prm, &rfbSiz, &tabSiz);
-    siz = adxtWorkSiz + ((vidSiz + audSiz + siz3) + (stmSiz + rfbSiz + tabSiz + adxtSiz)) + 0x5060;
-    sfxSiz = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
+    siz = (sibSiz + 0x40) + (vibSiz + aibSiz + pibSiz + 0x20) + rfbSiz + tabSiz + adxibufSiz + adxwkSiz + 0x5000;
+    siz += MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
     if (MWSFTAG_IsUseAinfSj(prm) == 1) {
-        sfxSiz += MWSFCRE_AINF_SIZ;
+        siz += MWSFCRE_AINF_SIZ;
     }
-    return siz + sfxSiz;
+    return siz;
 }
 
 s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm) {
@@ -328,20 +328,20 @@ void criware_eu_803A29E0(s32 fmt, s32 arg1, SfdCreateCfg* cfg, MWSFDPLY* self) {
     switch (fmt) {
     case 1:
         *cfg = sSfdCondTblMode1;
-        self->rbfBuf = sSfdStmBufPos;
-        self->rbfSiz = sSfdStmBufEnd - sSfdBufAlign;
+        self->rbfBuf = sjb;
+        self->rbfSiz = sib - sSfdBufAlign;
         self->rbfExt = sSfdBufAlign;
         break;
     case 2:
         *cfg = sSfdCondTblMode2;
-        self->rbfBuf = sSfdStmBufPos;
-        self->rbfSiz = sSfdStmBufEnd - 0x800;
+        self->rbfBuf = sjb;
+        self->rbfSiz = sib - 0x800;
         self->rbfExt = 0x800;
         break;
     case 3:
         *cfg = sSfdCondTblMode3;
-        self->rbfBuf = sSfdStmBufPos;
-        self->rbfSiz = sSfdStmBufEnd - sSfdBufAlign;
+        self->rbfBuf = sjb;
+        self->rbfSiz = sib - sSfdBufAlign;
         self->rbfExt = sSfdBufAlign;
         break;
     case 8:
@@ -358,13 +358,16 @@ void criware_eu_803A29E0(s32 fmt, s32 arg1, SfdCreateCfg* cfg, MWSFDPLY* self) {
 
 /* The parameters of the MPV decoder */
 static void mwsfcre_SetMpvPara(MwsfdCrePrm* prm, s32 numFrm) {
-    sMpvInfo.height = prm->height;
-    sMpvInfo.width = prm->width;
+    s32 width = prm->width;
+    s32 height = prm->height;
+
+    sMpvInfo.width = width;
+    sMpvInfo.height = height;
     sMpvInfo.rfbAdr = 0;
-    sMpvInfo.field_0x00 = ALIGN32(prm->width / 2);
-    sMpvInfo.field_0x04 = prm->height / 2;
-    sMpvInfo.field_0x14 = prm->width;
-    sMpvInfo.field_0x18 = prm->height;
+    sMpvInfo.field_0x00 = ALIGN32(width / 2);
+    sMpvInfo.field_0x04 = height / 2;
+    sMpvInfo.field_0x14 = width;
+    sMpvInfo.field_0x18 = height;
     sMpvInfo.numFrm = numFrm;
     sMpvInfo.frmAdr = 0;
 }
@@ -397,8 +400,8 @@ static s32 mwsfcre_CnvBufFmt(s32 buffmt) {
 /* Allocates the memory of the decoder and creates it */
 SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     SfdCreateCfg cfg;
-    u8* tab[16];
-    u8* rfb[2];
+    u8* tabBuf[16];
+    u8* rfbBuf[2];
     s32 numFrm = prm->numFrm;
     s32 width = prm->width;
     s32 height = prm->height;
@@ -416,16 +419,16 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     u8* work100;
     SfdHandle* sfd;
 
-    mwsfcre_CalcWorkStmBuf(prm, &sSfdStmBufEnd, &sSfdStmBufSize, &sSfdWorkOutC, &sSfdWorkOutD,
-                           &sSfdWorkOutE, &sSfdWorkOutF);
-    mwsfcre_CalcWorkFrmBuf(prm, &sSfdFrmPoolSize0, &sSfdFrmPoolSize1);
-    bufs = criware_803A3AE4(self, sSfdStmBufSize + sSfdWorkOutC + sSfdWorkOutD + 0x20);
-    stm = criware_803A3AE4(self, sSfdStmBufEnd + 0x40);
-    rfbErr = mwsfcre_MallocRfb(self, prm, rfb);
-    tabErr = mwsfcre_MallocTab(self, prm, tab);
+    mwsfcre_CalcWorkStmBuf(prm, &sib, &vib, &aib, &pib,
+                           &adxibuf, &adxwk);
+    mwsfcre_CalcWorkFrmBuf(prm, &rfb, &tab);
+    bufs = criware_803A3AE4(self, vib + aib + pib + 0x20);
+    stm = criware_803A3AE4(self, sib + 0x40);
+    rfbErr = mwsfcre_MallocRfb(self, prm, rfbBuf);
+    tabErr = mwsfcre_MallocTab(self, prm, tabBuf);
     if (mwsfcre_IsUseAdxt(prm->fmt) == 1) {
-        adxtBuf = criware_803A3AE4(self, sSfdWorkOutE);
-        adxtWork = criware_803A3AE4(self, sSfdWorkOutF);
+        adxtBuf = criware_803A3AE4(self, adxibuf);
+        adxtWork = criware_803A3AE4(self, adxwk);
     } else {
         adxtBuf = NULL;
         adxtWork = NULL;
@@ -449,21 +452,21 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         return NULL;
     }
 
-    sSfdStmBufPos = (u8*)(((u32)stm + 0x3f) & ~0x3f);
+    sjb = (u8*)(((u32)stm + 0x3f) & ~0x3f);
     mwsfcre_SetMpvPara(prm, numFrm);
     sAdxtConfig.buf = adxtBuf;
     sAdxtConfig.work = adxtWork;
     criware_eu_803A29E0(prm->fmt, prm->field_0x40, &cfg, self);
     cfg.packSiz = sSfdBufAlign;
-    if (sSfdStmBufSize != 0) {
-        sSfdStmBufSize = sSfdStmBufSize - sSfdStmBufSize % sSfdBufAlign;
+    if (vib != 0) {
+        vib = vib - vib % sSfdBufAlign;
     }
     modeIdx = mwsfcre_CnvBufFmt(prm->buffmt);
     cfg.stmBuf = bufs;
-    cfg.bufSiz[0] = sSfdStmBufSize;
-    cfg.bufSiz[1] = sSfdWorkOutC;
-    cfg.bufSiz[2] = sSfdWorkOutD;
-    cfg.field_0x28 = sSfdStmBufEnd;
+    cfg.bufSiz[0] = vib;
+    cfg.bufSiz[1] = aib;
+    cfg.bufSiz[2] = pib;
+    cfg.field_0x28 = sib;
     cfg.field_0x30 = numFrm;
     cfg.field_0x34 = prm->field_0x34;
     cfg.width = width;
@@ -472,7 +475,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     cfg.work = work;
     cfg.workSize = 0x4000;
     cfg.field_0x4c = 0;
-    SFD_SetMpvParaTbl(&sMpvInfo, rfb, tab);
+    SFD_SetMpvParaTbl(&sMpvInfo, rfbBuf, tabBuf);
     if (prm->fmt == 1 || prm->fmt == 9) {
         SFD_SetAdxtPara(&sAdxtConfig);
     }

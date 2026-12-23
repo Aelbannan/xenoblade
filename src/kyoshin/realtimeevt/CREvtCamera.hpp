@@ -45,7 +45,7 @@ namespace cf {
 // Derives from cf::CREvtObj (type 0); vtable at 0x80531CE8; size 0x448.
 class CREvtCamera : public CREvtObj {
 public:
-    CREvtCamera(CREvtRecord* param);
+    CREvtCamera(CREvtCameraParam* param);
     virtual ~CREvtCamera();
     static CREvtCamera* sInstance;
     virtual void vfunc_04();  // load the camera scene model ("Cam"/"Cam2" handles)
@@ -66,7 +66,7 @@ public:
     // +0x14: unknown (always 0)
     u32 mField14;
     // +0x18: the camera's sequence record (constructor parameter)
-    CREvtRecord* mField18;
+    CREvtCameraParam* mField18;
     // +0x1C: pointer to a scene/model object (loaded by REvtCam_SetupSceneModel)
     CScnItemModel* mField1C;
     // +0x20: pointer to something (freed in destructor)

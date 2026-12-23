@@ -1714,13 +1714,8 @@
    "goto_count": 4
   },
   "src/kyoshin/CEquipChange.cpp": {
-   "c_style_prim_ptr_cast": 19,
-   "c_style_ptr_cast": 7,
-   "extern_cpp_decl": 1,
-   "ptr_pun_deref": 6,
-   "ptr_to_int_cast": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 10
+   "void_ptr": 4
   },
   "src/kyoshin/CEquipChange.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1728,10 +1723,9 @@
   },
   "src/kyoshin/CEquipItemBox.cpp": {
    "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 1,
    "goto_count": 3,
    "reinterpret_cast": 1,
-   "void_ptr": 17
+   "void_ptr": 15
   },
   "src/kyoshin/CEquipItemBox.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1777,8 +1771,8 @@
   },
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "goto_count": 9,
-   "void_ptr": 8
+   "goto_count": 8,
+   "void_ptr": 7
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
    "void_ptr": 1
@@ -1893,7 +1887,7 @@
   "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {
    "extern_c_nonlbl_def": 2,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/CPcKizunagram.cpp": {
    "c_style_prim_ptr_cast": 5,
@@ -2038,7 +2032,6 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "goto_count": 14,
-   "pre_include_define": 1,
    "reg_local": 1,
    "reinterpret_cast": 15
   },
@@ -2295,7 +2288,6 @@
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 4,
-   "goto_count": 1,
    "reinterpret_cast": 6,
    "void_ptr": 2
   },
@@ -2456,6 +2448,9 @@
   "src/kyoshin/cf/CfMapMineManager.hpp": {
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
+  },
+  "src/kyoshin/cf/CfMapObjList.cpp": {
+   "ptr_pun_deref": 2
   },
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
@@ -3179,9 +3174,8 @@
    "c_style_prim_ptr_cast": 8,
    "deref_arith": 1,
    "goto_count": 7,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 15,
-   "void_ptr": 24
+   "reinterpret_cast": 12,
+   "void_ptr": 17
   },
   "src/kyoshin/code_80135FDC.hpp": {},
   "src/kyoshin/code_80135FDC_Bdat.hpp": {
@@ -3192,16 +3186,12 @@
    "void_ptr": 2
   },
   "src/kyoshin/code_801862C0.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "pseudo_member": 5,
-   "ptr_pun_deref": 2,
-   "reinterpret_cast": 6,
-   "void_ptr": 3
+   "pseudo_member": 5
   },
   "src/kyoshin/code_801862C0.hpp": {
    "extern_c_nonlbl_decl": 1,
    "hand_libc_extern": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/code_801A929C.cpp": {
    "c_style_ptr_cast": 3,
@@ -3357,14 +3347,12 @@
   },
   "src/kyoshin/makecrystal/CMCEffStart.hpp": {},
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 24,
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 23,
    "reinterpret_cast": 1,
-   "void_ptr": 10
+   "void_ptr": 4
   },
-  "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {
-   "void_ptr": 3
-  },
+  "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},

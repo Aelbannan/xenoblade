@@ -3,7 +3,7 @@
 
 #include <harness_catalog.h>
 
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 
 s32 mpvlib_ChkFatal(void);
 void mpvlib_InitClip0255(void);
@@ -33,7 +33,6 @@ s32 mpvlib_oix;
 s32 mpvlib_iix;
 
 extern void MPVERR_Init(void);
-extern void MPVHDEC_Init(void);
 extern void MPVFRM_Init(void);
 extern void MPVSL_Init(void);
 extern void MPVVLC_Init(void* a, void* b);
@@ -288,8 +287,6 @@ void MPVERR_InitErrInf(void* self);
 void MPVCMC_InitObj(void* self);
 void MPVSL_Create(void* self);
 int MPVM2V_Create(void* self);
-void MPV_SetUsrSj(void* self, u32 idx, u32 a, u32 b, u32 c);
-void MPV_SetPicUsrBuf(void* self, u8* buf, s32 bufSiz);
 
 void* mpvlib_InitHn(void* self) {
     MpvHn* hn = (MpvHn*)self;
@@ -344,9 +341,9 @@ void* mpvlib_InitHn(void* self) {
     *(u32*)(b + 0xD08) = 0;
     *(u32*)(b + 0xD38) = 0;
     for (j = 0; j < 4; j++) {
-        MPV_SetUsrSj(self, j, 0, 0, 0);
+        MPV_SetUsrSj((MPV)self, j, NULL, NULL, NULL);
     }
-    MPV_SetPicUsrBuf(self, NULL, 0);
+    MPV_SetPicUsrBuf((MPV)self, NULL, 0);
     *(u32*)(b + 0xDA8) = 0;
     MPVSL_Create(self);
     *(u32*)(b + 0xD54) = (u32)MPVM2V_Create(self);

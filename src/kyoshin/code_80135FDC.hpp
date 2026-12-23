@@ -67,13 +67,9 @@ extern u16 gSlotItemIds[3];
 extern u8 gSlotItemCount;
 extern u8 gMenuSubStateFlag;
 extern u8 gMenuDepth[8];
-extern u32 gSjisTablePtr;
+extern const wchar_t* gSjisTablePtr;
 // Defined in cf/CfBdat.cpp.
 extern u32 gCurFldMapRow;
-
-extern const u8 sSjisWordTable[];
-struct Table_80500188;
-extern const Table_80500188 sThresholdPairTable;
 
 // (Bdat_GetMaxRow_B1EC / CtrlRemote_SetSharedBit stay inline in
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp

@@ -54,8 +54,8 @@ s32 adxt_mvtmp_d = 0;
 s32 adxt_mviop_d = 0;
 s32 adxt_mviop_f = 0;
 
-s32 ADXT_EosMode = 25;
-u32 ADXT_RecalcSw = 1;
+s32 adxstm_seteos_sct = 25;
+u32 adxt_time_adjust_sw = 1;
 
 ADXT* ADXT_Create(s32 maxChan, void* work, s32 workSize) {
     ADXT* adxt;
@@ -274,7 +274,7 @@ void adxt_start_sj(ADXT* adxt, SJ sj) {
 
 void adxt_start_stm(ADXT* adxt, char* fname, void* dir, s32 ofst, s32 nsct) {
     ADXSTM_SetBufSize(adxt->stm, adxt->minSct * ADXT_SCT_SIZE, adxt->maxSct * ADXT_SCT_SIZE);
-    ADXSTM_SetEos(adxt->stm, ADXT_EosMode);
+    ADXSTM_SetEos(adxt->stm, adxstm_seteos_sct);
     ADXSTM_EntryEosFunc(adxt->stm, NULL, NULL);
     ADXSTM_Seek(adxt->stm, 0);
     ADXSTM_StopNw(adxt->stm);
@@ -411,7 +411,7 @@ void adxt_GetTime(ADXT* adxt, s32* time, s32* unit) {
         adxt_GetTimeSfreq2(adxt, &smplTime, &smplUnit);
         adxt_diff_av = ((f32)smplTime / (f32)smplUnit - (f32)*time / (f32)adxt_time_unit) * 1000.0f;
         if (adxt_diff_av > 60.0f || adxt_diff_av < -60.0f) {
-            if (ADXT_RecalcSw == 1) {
+            if (adxt_time_adjust_sw == 1) {
                 s32 mode = adxt_time_mode;
 
                 adxt_time_mode = 0;

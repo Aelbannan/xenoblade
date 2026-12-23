@@ -4,9 +4,6 @@
 // own .rodata string pool ("name", "", "skill", "val1", ...) and .sdata2
 // ("val?", int->float magic), contiguous trailing extab/extabindex records,
 // and speed-style codegen (the CPcKizunagram.cpp code is size-optimized).
-// The pool's leading "name"/"" pair has no user left in this TU's text
-// (likely a weak inline deduplicated at link); it is not reconstructed, so
-// string addresses here sit 6 bytes low.
 
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -124,6 +121,19 @@ void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
     }
 }
 
+// Name of the passive skill in the active slot's head entry ("" when empty).
+// Retail's linker dropped this function; its two strings still open the unit's
+// pool, before "skill". The name and the lookup are a reconstruction.
+const char* cf::CActorParamStatusTable::GetActiveSkillName() {
+    int value = slots[field_0x89C].entries[0].word;
+    BdatValue name;
+    name.w = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
+    if (value == 0) {
+        return "";
+    }
+    return name.str;
+}
+
 // Re-arm the chart after the active link slot changes: clear the head entry
 // of the five link slots, then load the active slot's head entry from the
 // link BDAT row. Its "valN" column is the first free entry (1-5), or 6 when
@@ -133,9 +143,11 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         ClearEntry(slots, i, 0);
     }
 
-    int active = field_0x89C;
+    int active;
+    int row;
+    active = field_0x89C;
     void* bdat = cf::CfBdat::spBtlPsvLinkFileData;
-    int row = active + (field_0x86C - 1) * 5 + 1;
+    row = active + (field_0x86C - 1) * 5 + 1;
     CPcKizunaSlot* slot = &slots[active];
 
     int idx = slot->FindFreeEntry();
@@ -190,62 +202,28 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
     return p->pField1C != 0 ? KizunaEntryFindListHead(p->pField1C) : p;
 }
 
-// (Re)load the chart entry at (slot a, entry b) from the passive-skill BDAT:
-// clear it, then repopulate its runtime columns and re-persist it.
+void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value) {
+    ClearEntry(table, slot, idx);
+    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
+    table[slot].entries[idx].word = value;
+    table[slot].entries[idx].field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", value));
+    table[slot].entries[idx].field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, "val1", value));
+    table[slot].entries[idx].field0C = BdatValue::toU8(getBdatStringColumnValue(bdat, "val2", value));
+    table[slot].entries[idx].field10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "time", value));
+    table[slot].entries[idx].byte14 |= BdatValue::toU8(getBdatStringColumnValue(bdat, "flag", value));
+    PersistSlotEntry(&table[slot].entries[idx]);
+}
+
 void cf::CActorParamStatusTable::KizunagramStoreChartEntry(int a, int b, int value) {
-    BdatValue flag, time, val2, val1, skill;
-    ClearEntry(slots, a, b);
-    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    slots[a].entries[b].word = value;
-    skill.w = getBdatStringColumnValue(bdat, "skill", value);
-    slots[a].entries[b].field04 = skill.b;
-    val1.w = getBdatStringColumnValue(bdat, "val1", value);
-    slots[a].entries[b].field08 = val1.b;
-    val2.w = getBdatStringColumnValue(bdat, "val2", value);
-    slots[a].entries[b].field0C = val2.b;
-    time.w = getBdatStringColumnValue(bdat, "time", value);
-    slots[a].entries[b].field10 = time.b;
-    flag.w = getBdatStringColumnValue(bdat, "flag", value);
-    slots[a].entries[b].byte14 |= flag.b;
-    PersistSlotEntry(&slots[a].entries[b]);
+    StoreEntry(slots, a, b, value);
 }
 
-// Same (re)load as KizunagramStoreChartEntry.
 void cf::CActorParamStatusTable::KizunagramStoreTotalEntry(int a, int b, int value) {
-    BdatValue flag, time, val2, val1, skill;
-    ClearEntry(slots, a, b);
-    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    slots[a].entries[b].word = value;
-    skill.w = getBdatStringColumnValue(bdat, "skill", value);
-    slots[a].entries[b].field04 = skill.b;
-    val1.w = getBdatStringColumnValue(bdat, "val1", value);
-    slots[a].entries[b].field08 = val1.b;
-    val2.w = getBdatStringColumnValue(bdat, "val2", value);
-    slots[a].entries[b].field0C = val2.b;
-    time.w = getBdatStringColumnValue(bdat, "time", value);
-    slots[a].entries[b].field10 = time.b;
-    flag.w = getBdatStringColumnValue(bdat, "flag", value);
-    slots[a].entries[b].byte14 |= flag.b;
-    PersistSlotEntry(&slots[a].entries[b]);
+    StoreEntry(slots, a, b, value);
 }
 
-// Same (re)load on a per-character slot.
 void cf::CActorParamStatusTable::KizunagramStoreWorkEntry(int a, int b, int value) {
-    BdatValue flag, time, val2, val1, skill;
-    ClearEntry(charSlots, a, b);
-    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    charSlots[a].entries[b].word = value;
-    skill.w = getBdatStringColumnValue(bdat, "skill", value);
-    charSlots[a].entries[b].field04 = skill.b;
-    val1.w = getBdatStringColumnValue(bdat, "val1", value);
-    charSlots[a].entries[b].field08 = val1.b;
-    val2.w = getBdatStringColumnValue(bdat, "val2", value);
-    charSlots[a].entries[b].field0C = val2.b;
-    time.w = getBdatStringColumnValue(bdat, "time", value);
-    charSlots[a].entries[b].field10 = time.b;
-    flag.w = getBdatStringColumnValue(bdat, "flag", value);
-    charSlots[a].entries[b].byte14 |= flag.b;
-    PersistSlotEntry(&charSlots[a].entries[b]);
+    StoreEntry(charSlots, a, b, value);
 }
 
 void cf::CActorParamStatusTable::KizunagramClearChartEntry(int a, int b) {

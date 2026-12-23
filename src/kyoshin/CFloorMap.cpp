@@ -751,16 +751,16 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         u8 len = 0;
         while (text[len++] != 0) {
         }
-        nw4r::math::VEC2 size;
-        TagProcMeasureText(&size.x, static_cast<nw4r::lyt::TextBox*>(e->layout->GetRootPane()->FindPaneByName("txt_area01", true)),
-                           reinterpret_cast<wchar_t*>(text));
+        nw4r::lyt::Size size = TagProcMeasureText(
+            static_cast<nw4r::lyt::TextBox*>(e->layout->GetRootPane()->FindPaneByName("txt_area01", true)),
+            reinterpret_cast<wchar_t*>(text));
 
         e->layout->GetRootPane()->FindPaneByName("pic_areabs00", true)->SetVisible(false);
         e->layout->GetRootPane()->FindPaneByName("pic_areabs01", true)->SetVisible(false);
         e->layout->GetRootPane()->FindPaneByName("pic_areabs02", true)->SetVisible(false);
-        if (size.x >= 130.0f) {
+        if (size.width >= 130.0f) {
             e->layout->GetRootPane()->FindPaneByName("pic_areabs00", true)->SetVisible(true);
-        } else if (size.x >= 75.0f) {
+        } else if (size.width >= 75.0f) {
             e->layout->GetRootPane()->FindPaneByName("pic_areabs01", true)->SetVisible(true);
         } else {
             e->layout->GetRootPane()->FindPaneByName("pic_areabs02", true)->SetVisible(true);

@@ -34,27 +34,27 @@
 
 // Clock keys of the shuffled event list: the time of day the event starts at
 // (ms on the 24 h clock) and the frames taken to reach it, -1 terminated.
-const EvtClockKey sEvtClockKeys00[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys01[] = {{16000, 0}, {17000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys02[] = {{16000, 0}, {19000, 450}, {27000, 90}, {30000, 300}, {-1, -1}};
-const EvtClockKey sEvtClockKeys03[] = {{17000, 0}, {19000, 390}, {27000, 90}, {30000, 300}, {-1, -1}};
-const EvtClockKey sEvtClockKeys04[] = {{17000, 0}, {19000, 330}, {27000, 60}, {30000, 300}, {-1, -1}};
-const EvtClockKey sEvtClockKeys05[] = {{15000, 0}, {19000, 480}, {27000, 60}, {30000, 240}, {-1, -1}};
-const EvtClockKey sEvtClockKeys06[] = {{20000, 0}, {21000, 480}, {27000, 60}, {30000, 240}, {-1, -1}};
-const EvtClockKey sEvtClockKeys07[] = {{16000, 0}, {17000, 300}, {18805, 300}, {20300, 300}, {-1, -1}};
-const EvtClockKey sEvtClockKeys08[] = {{21000, 0}, {22000, 60}, {-1, -1}};
-const EvtClockKey sEvtClockKeys09[] = {{21000, 0}, {22000, 60}, {-1, -1}};
-const EvtClockKey sEvtClockKeys10[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys11[] = {{16000, 0}, {17000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys12[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys13[] = {{18000, 0}, {18500, 300}, {20000, 120}, {27000, 30}, {30000, 330}, {-1, -1}};
-const EvtClockKey sEvtClockKeys14[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys15[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys16[] = {{16000, 0}, {17000, 360}, {-1, -1}};
-const EvtClockKey sEvtClockKeys17[] = {{5500, 0}, {29500, 6500}, {-1, -1}};
+const s32 sEvtClockKeys00[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
+const s32 sEvtClockKeys01[] = {16000, 0, 17000, 360, -1, -1};
+const s32 sEvtClockKeys02[] = {16000, 0, 19000, 450, 27000, 90, 30000, 300, -1, -1};
+const s32 sEvtClockKeys03[] = {17000, 0, 19000, 390, 27000, 90, 30000, 300, -1, -1};
+const s32 sEvtClockKeys04[] = {17000, 0, 19000, 330, 27000, 60, 30000, 300, -1, -1};
+const s32 sEvtClockKeys05[] = {15000, 0, 19000, 480, 27000, 60, 30000, 240, -1, -1};
+const s32 sEvtClockKeys06[] = {20000, 0, 21000, 480, 27000, 60, 30000, 240, -1, -1};
+const s32 sEvtClockKeys07[] = {16000, 0, 17000, 300, 18805, 300, 20300, 300, -1, -1};
+const s32 sEvtClockKeys08[] = {21000, 0, 22000, 60, -1, -1};
+const s32 sEvtClockKeys09[] = {21000, 0, 22000, 60, -1, -1};
+const s32 sEvtClockKeys10[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
+const s32 sEvtClockKeys11[] = {16000, 0, 17000, 360, -1, -1};
+const s32 sEvtClockKeys12[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
+const s32 sEvtClockKeys13[] = {18000, 0, 18500, 300, 20000, 120, 27000, 30, 30000, 330, -1, -1};
+const s32 sEvtClockKeys14[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
+const s32 sEvtClockKeys15[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
+const s32 sEvtClockKeys16[] = {16000, 0, 17000, 360, -1, -1};
+const s32 sEvtClockKeys17[] = {5500, 0, 29500, 6500, -1, -1};
 
 // Shuffled event list: clock keys and names, indexed through gEventShuffleOrder.
-const EvtClockKey* sEvtShuffleClockKeys[38] = {
+const s32* sEvtShuffleClockKeys[38] = {
     sEvtClockKeys17, sEvtClockKeys00, sEvtClockKeys17, sEvtClockKeys01,
     sEvtClockKeys17, sEvtClockKeys02, sEvtClockKeys17, sEvtClockKeys03,
     sEvtClockKeys17, sEvtClockKeys03, sEvtClockKeys17, sEvtClockKeys04,
@@ -119,6 +119,12 @@ extern const s16 sEventIdTable[0x20] = {
 namespace cf {}
 using namespace cf;
 
+// True when any bit of `mask` is set in a flag word.
+static inline bool anyFlag(const u32& flags, u32 mask) {
+    return (flags & mask) != 0;
+}
+
+
 class CEventFile;
 
 // Constructs the bases and members in retail order, publishes the task as
@@ -127,8 +133,7 @@ class CEventFile;
 cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     : field_0x64(0), field_0x68(0), field_0x6C(0) {
     field_0xB0 = NULL;
-    mNameBuf[0] = 0;
-    field_0x1B4 = 0;
+    mFileName.clear();
     field_0x1B8 = 0;
     field_0x1BC = 0;
     field_0x1C0 = NULL;
@@ -172,28 +177,14 @@ cf::CTaskREvent::~CTaskREvent() {
 }
 
 // Returns 1 while an event sequence is active: manager present, sequence
-// index valid, the +0xB0 gate set, or the +0x6C bit0 flag raised. The final
-// `mgr &&` reuses the CR1 null compare from the first guard (retail shape).
+// index valid, the +0xB0 gate set, or the +0x6C bit0 flag raised.
 int evtIsActiveSeq() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (mgr->field_0x1D4 != -1) return 1;
     if (mgr->field_0xB0 != 0) return 1;
-    // Split the `mgr && flag` value into an explicit pointer-test if/else so
-    // MWCC materializes the 0/1 word via the CR1 compare (reused from the
-    // first guard) and branch-selects the return (MWCC_CASES
-    // __wpadGetExtType / HBMDelete patterns).
-    u32 flag;
-    if (mgr != 0) {
-        flag = mgr->field_0x6C & 1;
-    } else {
-        flag = 0;
-    }
-    if (flag != 0) {
-        return 1;
-    } else {
-        return 0;
-    }
+    if (evtIsBusyBitSet()) return 1;
+    return 0;
 }
 
 // Convert the .sdata u32 counter to float and scale it. MWCC lowers the
@@ -313,6 +304,22 @@ u32 isEventPending() {
     return result;
 }
 
+// Swaps every odd entry of the shuffled list (the even ones are the title) with a random odd one.
+static inline void shuffleEvents() {
+    for (u32 i = 0; i < ARRAY_SIZE(gEventShuffleOrder); i++) {
+        if (i & 1) {
+            u8 entry = gEventShuffleOrder[i];
+            u32 other = ml::math::mtRand(ARRAY_SIZE(gEventShuffleOrder));
+            if ((other & 1) == 0) {
+                other++;
+                if (other >= ARRAY_SIZE(gEventShuffleOrder)) other = 1;
+            }
+            gEventShuffleOrder[i] = gEventShuffleOrder[other];
+            gEventShuffleOrder[other] = entry;
+        }
+    }
+}
+
 // Shuffles the 0x26-byte gEventShuffleOrder table (swap with a random slot for
 // every odd index) and marks the event manager busy (+0x6C bit1). Returns 1
 // on success; 0 when the manager is missing, the sequence counter is
@@ -329,24 +336,29 @@ int evtBeginShuffledSeq() {
     }
     if (flag != 0) return 0;
     mgr->field_0x1D4 = 0;
-    u8 v;
-    u32 i;
-    u8* p;
-    p = gEventShuffleOrder;
-    for (i = 0; i < 0x26; i++, p++) {
-        if (i & 1) {
-            v = *p;
-            u32 r = (u32)ml::math::mtRand(0x26);
-            if ((r & 1) == 0) {
-                r += 1;
-                if (r >= 0x26) r = 1;
-            }
-            *p = gEventShuffleOrder[r];
-            gEventShuffleOrder[r] = v;
-        }
-    }
+    shuffleEvents();
     gEventMgr->field_0x6C |= 2;
     return 1;
+}
+
+// Fill the entry whose "vs" name is the file name of `path` without its extension.
+// Retail puts these strings where an inlined callee's locals go.
+static inline void fillCharEntryFromPath(const char* path) {
+    ml::FixStr<32> file(ml::CPathUtil::getFilePtrFromPath(path));
+    int trim = 4;
+    if (file.size() < 4) trim = file.size();
+    if (trim > 0) {
+        file.mLength -= trim;
+        file.mString[file.mLength] = '\0';
+    }
+    for (u32 i = 0; i < 0x20; i++) {
+        ml::FixStr<32> name("vs");
+        name += sEvtCmdWordSuffixTable[i];
+        if (file == name.c_str()) {
+            evtFillCharEntry(i);
+            break;
+        }
+    }
 }
 
 // Event-load kick (returns 0 always): validates the manager/sequence state,
@@ -380,21 +392,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
             EvtSeqSetStateBit9();
         }
         gEventMgr->field_0x6C |= 1;
-        ml::FixStr<32> file(ml::CPathUtil::getFilePtrFromPath(path));
-        int trim = 4;
-        if (file.size() < 4) trim = file.size();
-        if (trim > 0) {
-            file.mLength -= trim;
-            file.mString[file.mLength] = '\0';
-        }
-        for (u32 i = 0; i < 0x20; i++) {
-            ml::FixStr<32> name("vs");
-            name += sEvtCmdWordSuffixTable[i];
-            if (file == name.c_str()) {
-                evtFillCharEntry(i);
-                break;
-            }
-        }
+        fillCharEntryFromPath(path);
     }
     return 0;
 }
@@ -613,190 +611,133 @@ void cf::CTaskREvent::Term() {
     }
 }
 
-// Subtitle entry setup shared by the event-active path and state 4: loads
-// the pointer-table entry for the current sequence index, resets the
-// per-subtitle floats and derives the scroll rate from the +8/+C words.
-inline void cf::CTaskREvent::setupSubtitle() {
-    const EvtClockKey* keys = sEvtShuffleClockKeys[gEventShuffleOrder[this->field_0x1D8]];
-    double d0 = (double)keys[0].mTime;
-    this->field_0x1EC = 0;
-    this->field_0x1E8 = 0.0f;
-    this->field_0x1EC = 1;
-    this->field_0x1E4 = (f32)d0;
-    if (keys[1].mFrames > 0) {
-        this->field_0x1E8 = (f32)(((double)keys[1].mTime - (double)keys[1].mFrames) /
-                                  (double)keys[1].mFrames);
+// Puts the clock on the first key of the event that is starting and heads for the second one.
+inline void cf::CTaskREvent::startClock() {
+    const s32* keys = sEvtShuffleClockKeys[gEventShuffleOrder[field_0x1D8]];
+    field_0x1EC = 0;
+    field_0x1E4 = keys[field_0x1EC * 2];
+    field_0x1E8 = 0.0f;
+    field_0x1EC++;
+    if (keys[field_0x1EC * 2 + 1] > 0) {
+        field_0x1E8 = ((f32)keys[field_0x1EC * 2] - field_0x1E4) / (f32)keys[field_0x1EC * 2 + 1];
     }
 }
 
-// Subtitle clock decomposition: converts the accumulated subtitle time into
-// an index/whole/fraction triple and pushes it through the presentation
-// helpers. Retail keeps the conversion in 64-bit form.
-inline void cf::CTaskREvent::pushSubtitle() {
-    s32 t = (s32)this->field_0x1E4;
-    s32 sec = t / 1000;
-    s32 idx = sec - (sec / 384) * 24;
-    // Both scaled products stay live across the presenter calls (retail
-    // re-converts `a` after each call, keeping f30/f31 callee-saved).
-    f32 a = 0.06f * (f32)(t % 1000);
-    f32 b = 60.0f * (a - (f32)(s32)a);
-    // Retail leaves r5 unset here (this TU saw an older 2-arg prototype);
-    // the real callee takes 3 ints, so pass the 0 every other caller passes.
-    cf::CfGameManager::func_80086B5C((u32)(u16)idx, (u32)(u16)(s32)a, 0);
-    u8* sda = getGlobalSda();
-    ((CTaskEnvironment*)sda)->SetClock((int)(u32)(u16)idx, (int)(u32)(u16)(s32)a, (int)(u32)(u16)(s32)b);
+// Once the clock reaches the current key, heads for the next one or stops after the last.
+inline void cf::CTaskREvent::updateClockSpeed() {
+    const s32* keys = sEvtShuffleClockKeys[gEventShuffleOrder[field_0x1D8]];
+    if ((s32)field_0x1E4 >= keys[field_0x1EC * 2]) {
+        if (keys[(field_0x1EC + 1) * 2 + 1] > 0) {
+            field_0x1EC++;
+            field_0x1E8 = ((f32)keys[field_0x1EC * 2] - field_0x1E4) / (f32)keys[field_0x1EC * 2 + 1];
+        } else {
+            field_0x1E8 = 0.0f;
+        }
+    }
+}
+
+inline void cf::CTaskREvent::setClock() {
+    f32 second;
+    f32 minute;
+    s32 hour = (s32)field_0x1E4 / 1000 % 24;
+    minute = 0.06f * (f32)((s32)field_0x1E4 % 1000);
+    second = 60.0f * (minute - (f32)(s32)minute);
+    cf::CfGameManager::func_80086B5C((u16)hour, (u16)(s32)minute, 0);
+    ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
 }
 
 void cf::CTaskREvent::Move() {
-    // Active-event guard chain: manager present and either a sequence is
-    // queued, the gate object is set, or the busy bit is raised.
-    cf::CTaskREvent* mgr = gEventMgr;
-    int active;
-    if (mgr == 0) {
-        active = 0;
-    } else if (mgr->field_0x1D4 != -1 || mgr->field_0xB0 != 0) {
-        active = 1;
-    } else if (mgr != 0) {
-        active = mgr->field_0x6C & 1;
-    } else {
-        active = 0;
-    }
-    if (active != 0 && (gmPauseFlags & 0x01000000) == 0) {
+    if (evtIsActiveSeq() && (gmPauseFlags & 0x01000000) == 0) {
         // Keep the screen alive during an active event.
-        CTaskGame_setStreamVol(0.01f * (float)(s32)gStreamVolumeLevel);
+        CTaskGame_setStreamVol(evtCalcStreamVolume());
     }
 
-    // CRI movie controller upkeep: drop a finished player, tick a live one.
-    if ((u32)this->mCri != 0xFFFFFFFF &&
-        CLibCri::isMoviePlaying(this->mCri) == 0) {
-        this->mCri = -1;
+    // Drop a finished movie, pause a running one with the scene.
+    if ((u32)mCri != 0xFFFFFFFF && CLibCri::isMoviePlaying(mCri) == 0) {
+        mCri = -1;
     }
-    if ((u32)this->mCri != 0xFFFFFFFF) {
-        CLibCri::setMoviePause(this->mCri,
-                               cf::CfGameManager::isSceneLoading());
+    if ((u32)mCri != 0xFFFFFFFF) {
+        CLibCri::setMoviePause(mCri, cf::CfGameManager::isSceneLoading());
     }
 
-    if (this->field_0x1D4 >= 0) {
-        u32 busy = (gEventMgr != 0) ? gEventMgr->field_0x6C & 1 : 0;
-        if (busy == 0 && this->field_0x1B4 == 0) {
-            // Build the next event name from base + middle + suffix table.
-            const char* base = gpEventBaseName;
-            this->field_0x1B4 = strlen(base);
-            strcpy(this->mNameBuf, base);
+    if (field_0x1D4 >= 0) {
+        if (!evtIsBusyBitSet() && mFileName.empty()) {
+            // Next event of the list: "/ev/realtime/vs<name>.rev".
+            mFileName = gpEventBaseName;
             if ((gmPauseFlags & 0x01000000) != 0) {
-                const char* mid = "vs00";
-                s32 midLen = strlen(mid);
-                strcat(this->mNameBuf, mid);
-                this->field_0x1B4 += midLen;
-                const char* suf = sEvtShuffleNames[gEventShuffleOrder[this->field_0x1D4]];
-                s32 sufLen = strlen(suf);
-                strcat(this->mNameBuf, suf);
-                this->field_0x1B4 += sufLen;
+                mFileName += "vs00";
+                mFileName += sEvtShuffleNames[gEventShuffleOrder[field_0x1D4]];
             } else {
-                strcat(this->mNameBuf, "vs");
-                this->field_0x1B4 += strlen("vs");
-                const char* suf = sCTaskREventNameSuffixes[this->field_0x1D4];
-                s32 sufLen = strlen(suf);
-                strcat(this->mNameBuf, suf);
-                this->field_0x1B4 += sufLen;
+                mFileName += "vs";
+                mFileName += sCTaskREventNameSuffixes[field_0x1D4];
             }
-            strcat(this->mNameBuf, ".rev");
-            this->field_0x1B4 += strlen(".rev");
-            this->field_0x1D8 = this->field_0x1D4;
-            s32 next = this->field_0x1D4 + 1;
+            mFileName += ".rev";
+            field_0x1D8 = field_0x1D4;
             if ((gmPauseFlags & 0x01000000) != 0) {
-                this->field_0x1D4 = next;
-                if (next >= 0x26) {
-                    // Wrap the byte-table index and reshuffle odd slots.
+                if (++field_0x1D4 >= ARRAY_SIZE(sEvtShuffleNames)) {
                     gEventMgr->field_0x1D4 = 0;
-                    u8* tbl = gEventShuffleOrder;
-                    for (u32 i = 0; i < 0x26; i++, tbl++) {
-                        if ((i & 1) != 0) {
-                            u8 v = *tbl;
-                            u32 r = (u32)ml::math::mtRand(0x26);
-                            if ((r & 1) == 0) {
-                                r += 1;
-                                if (r >= 0x26) r = 1;
-                            }
-                            *tbl = tbl[r];
-                            tbl[r] = v;
-                        }
-                    }
+                    shuffleEvents();
                 }
-            } else if ((this->field_0x6C & 4) == 0) {
-                this->field_0x1D4 = next;
-                if (next >= 0xAE) this->field_0x1D4 = 0;
+            } else if ((field_0x6C & 4) == 0) {
+                if (++field_0x1D4 >= ARRAY_SIZE(sCTaskREventNameSuffixes)) {
+                    field_0x1D4 = 0;
+                }
             }
-        } else if ((gmPauseFlags & 0x01000000) != 0 && this->field_0xB0 != 0 &&
-                   EvtSeqGetStateBit10() != 0) {
-            // Event-active path: advance the subtitle clock and set up the
-            // current subtitle entry.
+        } else if ((gmPauseFlags & 0x01000000) != 0 && field_0xB0 != 0 && EvtSeqGetStateBit10() != 0) {
             if (!cf::CfGameManager::isSceneLoading()) {
-                this->field_0x1E4 = this->field_0x1E4 + this->field_0x1E8;
+                field_0x1E4 += field_0x1E8;
             }
-            setupSubtitle();
-            pushSubtitle();
+            updateClockSpeed();
+            setClock();
         }
     }
 
-    // ---- tail: info refresh + file-load state machine + battle fade ----
-    this->mInfoCf.refreshSettings();
-    u32 busy2 = (gEventMgr != 0) ? gEventMgr->field_0x6C & 1 : 0;
-    if (busy2 != 0 || this->field_0x1B4 == 0) {
-        if (this->field_0xB0 == 0) {
-            this->field_0x1BC = 0;
-        }
-    } else {
-        switch (this->field_0x1D0) {
+    mInfoCf.refreshSettings();
+    if (!evtIsBusyBitSet() && !mFileName.empty()) {
+        switch (field_0x1D0) {
         case EVENT_FILE_STATE_IDLE:
-            this->field_0x1D0 = EVENT_FILE_STATE_DELAY;
-            this->field_0x1DC = 1;
+            field_0x1D0 = EVENT_FILE_STATE_DELAY;
+            field_0x1DC = 1;
             break;
         case EVENT_FILE_STATE_DELAY:
-            this->field_0x1DC--;
-            if (this->field_0x1DC <= 0) {
-                if (this->field_0x1C4 != 0) {
-                    CDeviceFile::cancel(this->field_0x1C4);
+            if (--field_0x1DC <= 0) {
+                field_0x1D0 = EVENT_FILE_STATE_LOADING;
+                if (field_0x1C4 != 0) {
+                    CDeviceFile::cancel(field_0x1C4);
                 }
-                this->field_0x1D0 = EVENT_FILE_STATE_LOADING;
-                this->field_0x1C4 = CDeviceFile::readFile(
-                    mtl::MemManager::getHandleMEM2(), this->mNameBuf, this, 0,
-                    0x18000);
+                field_0x1C4 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), mFileName.c_str(), this, 0,
+                                                    0x8000);
             }
             break;
         case EVENT_FILE_STATE_LOADED:
-            if ((gmGameFlags & 0x04000000) != 0) break;
+            if (anyFlag(gmGameFlags, 0x4)) break;
             gmGameFlags |= 0x02000000;
-            if ((gmGameFlags & 0x00800000) == 0) break;
-            this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
+            if (!anyFlag(gmGameFlags, 0x80)) break;
+            field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
             // fallthrough
         case EVENT_FILE_STATE_START_SEQ:
             if ((gmPauseFlags & 0x01000000) != 0) {
-                evtStartSeqFromPath(this->mNameBuf, 1, (this->field_0x6C >> 1) & 1);
-                this->field_0x6C = this->field_0x6C & 7;
-                setupSubtitle();
-                pushSubtitle();
+                evtStartSeqFromPath(mFileName.c_str(), 1, (field_0x6C >> 1) & 1);
+                field_0x6C &= ~2;
+                startClock();
+                setClock();
             } else {
-                evtStartSeqFromPath(this->mNameBuf, 1, 0);
-                this->field_0x1BC = 1;
+                evtStartSeqFromPath(mFileName.c_str(), 1, 0);
+                field_0x1BC = 1;
             }
-            // Reset the name buffer to the idle base string and re-arm.
-            {
-                const char* idle = "";
-                this->field_0x1B4 = strlen(idle);
-                strcpy(this->mNameBuf, idle);
-                this->field_0x6C = this->field_0x6C & ~0x10;
-                gmGameFlags |= 0x02000000;
-                this->field_0x1D0 = EVENT_FILE_STATE_IDLE;
-            }
+            mFileName = "";
+            field_0x6C &= ~0x10;
+            gmGameFlags |= 0x02000000;
+            field_0x1D0 = EVENT_FILE_STATE_IDLE;
             break;
         }
+    } else if (field_0xB0 == 0) {
+        field_0x1BC = 0;
     }
 
     // Delayed game-manager notification countdown.
-    if (this->field_0x1B8 > 0) {
-        this->field_0x1B8--;
-        if (this->field_0x1B8 == 0) {
+    if (field_0x1B8 > 0) {
+        if (--field_0x1B8 == 0) {
             if (cf::CfGameManager::getGameSubManager() != 0) {
                 if (&cf::CfGameManager::getGameSubManager()->field_0xF0 != 0) {
                     cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
@@ -805,54 +746,42 @@ void cf::CTaskREvent::Move() {
         }
     }
 
-    // Report the CRI playing state to the scene.
-    u32 playing = 0;
-    if ((u32)this->mCri != 0xFFFFFFFF) {
-        cf::CTaskREvent* m2 = gEventMgr;
-        u32 st;
-        if (m2 == 0 || (u32)m2->mCri == 0xFFFFFFFF) {
-            st = 0;
-        } else {
-            st = CLibCri::isMovieGlobalPaused(m2->mCri);
-        }
-        playing = (st != 0) ? 1 : 0;
-    }
-    gmScene->setStopFlag(playing);
+    // The stop flag is off only while a movie is playing.
+    CScn* scene = gmScene;
+    bool playing = mCri != -1;
+    if (playing) playing = !evtIsMoviePaused();
+    scene->setStopFlag(!playing);
 
     // Frame-time tracking: watch for stalls while the game manager idles.
     s32 cur = CTaskGame_getStreamPos();
-    EvtSeqSetStateBit18(0);
-    if (cur >= 0) {
-        if (CTaskGame_isStreamPaused() == 0 && (this->field_0x6C & 0x100) == 0 &&
-            (gmPauseFlags & 0x01000000) == 0 &&
-            cf::CfGameManager::isSceneLoading() == 0) {
-            if (this->field_0x1F0 == (u32)cur) {
-                this->field_0x1F4++;
-            } else {
-                this->field_0x1F4 = 0;
-            }
-            if (EvtSeqGetCounter100() >= 5) {
-                if (this->field_0x1F4 >= 2) {
-                    this->field_0x6C |= 0x200;
-                    EvtSeqSetStateBit18(1);
-                } else if ((this->field_0x6C & 0x200) != 0) {
-                    if (EvtSeqGetCounter104() > cur) {
-                        EvtSeqSetStateBit18(1);
-                    } else {
-                        this->field_0x6C &= ~0x200;
-                    }
+    EvtSeqSetStateBit18(false);
+    if (cur >= 0 && CTaskGame_isStreamPaused() == 0 && (field_0x6C & 0x100) == 0 &&
+        (gmPauseFlags & 0x01000000) == 0 && !cf::CfGameManager::isSceneLoading()) {
+        if (cur == field_0x1F0) {
+            field_0x1F4++;
+        } else {
+            field_0x1F4 = 0;
+        }
+        if (EvtSeqGetCounter100() >= 5) {
+            if (field_0x1F4 >= 2) {
+                field_0x6C |= 0x200;
+                EvtSeqSetStateBit18(true);
+            } else if ((field_0x6C & 0x200) != 0) {
+                if (EvtSeqGetCounter104() > cur) {
+                    EvtSeqSetStateBit18(true);
+                } else {
+                    field_0x6C &= ~0x200;
                 }
             }
         }
     }
-    this->field_0x1F0 = cur;
+    field_0x1F0 = cur;
 
-    // Battle fade: detect actors in battle-fade state while the global bit
-    // allows it, then drive the fade virtuals in the matching direction.
+    // Fade every other actor while a party member's battle vision asks for it.
     u32 battleFade = 0;
     if ((gmGameFlags & 0x04000000) != 0) {
-cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (bt != 0 && (bt->field_824 & 0x00020000) != 0) {
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (vision != 0 && (vision->field_824 & 0x00020000) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
@@ -866,21 +795,23 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
         }
     }
 
-    if ((((this->field_0x6C >> 21) & 1) ^ battleFade) != 0) {
+    if ((battleFade ^ ((field_0x6C >> 10) & 1)) != 0 || battleFade != 0) {
         if (battleFade != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
-                if (pc != 0) pc->CfObject_syncModelRate(0.99f);
+                if (pc != 0) {
+                    pc->CfObject_syncModelRate(0.99f);
+                }
             }
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
                  it != cf::CfGameManager::getGimmickList()->end(); it++) {
-                cf::CfObjectEne* ad = getEffOwner__(*it);
-                if (ad != 0) {
+                cf::CfObjectEne* ene = getEffOwner__(*it);
+                if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ene->mTarget70, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ad->CfObject_syncModelRate(0.99f);
+                        ene->CfObject_syncModelRate(0.99f);
                     }
                 }
             }
@@ -891,16 +822,18 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
-                if (pc != 0) pc->CfObject_syncModelRate(0.0f);
+                if (pc != 0) {
+                    pc->CfObject_syncModelRate(0.0f);
+                }
             }
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
                  it != cf::CfGameManager::getGimmickList()->end(); it++) {
-                cf::CfObjectEne* ad = getEffOwner__(*it);
-                if (ad != 0) {
+                cf::CfObjectEne* ene = getEffOwner__(*it);
+                if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ad->mTarget70, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ene->mTarget70, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ad->CfObject_syncModelRate(0.0f);
+                        ene->CfObject_syncModelRate(0.0f);
                     }
                 }
             }
@@ -910,9 +843,9 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
         }
     }
     if (battleFade != 0) {
-        this->field_0x6C |= 0x400;
+        field_0x6C |= 0x400;
     } else {
-        this->field_0x6C &= ~0x400;
+        field_0x6C &= ~0x400;
     }
 }
 
@@ -925,11 +858,6 @@ void cf::CTaskREvent::Draw() {
 // bitfields (and the task game state), syncs the task's +0x6C bit5 to it,
 // then runs the dimming/auto-sleep countdowns and refreshes the camera
 // object's position when the game manager is idle.
-// True when any bit of `mask` is set in a flag word.
-static inline bool anyFlag(const u32& flags, u32 mask) {
-    return (flags & mask) != 0;
-}
-
 void cf::CTaskREvent::updateBusyDimming(int arg) {
     int busy = anyFlag(gmGameFlags, 0x02440000);
     if (anyFlag(gmPauseFlags, 0x00001000)) {
@@ -1055,13 +983,11 @@ void cf::CTaskREvent::syncBusyDimming(int arg) {
 void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
     // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
     // they are equal (retail `beq` to the epilogue).
-    if ((arg ^ ((this->field_0x6C >> 6) & 1)) != 0) {
+    if ((arg ^ anyFlag(field_0x6C, 0x40)) != 0) {
         if (arg != 0) {
-            u32 v = this->field_0x6C;
-            this->field_0x6C = v | 0x40;
+            this->field_0x6C |= 0x40;
         } else {
-            u32 v = this->field_0x6C;
-            this->field_0x6C = v & ~0x40;
+            this->field_0x6C &= ~0x40;
         }
         if (arg == 0) {
             gAutoSleepState = 2;
@@ -1214,8 +1140,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
             }
         } else {
             s = "";
-            this->field_0x1B4 = strlen(s);
-            strcpy(this->mNameBuf, s);
+            this->mFileName = s;
             this->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             return true;
         }

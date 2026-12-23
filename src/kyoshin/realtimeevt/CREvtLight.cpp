@@ -25,7 +25,7 @@ extern "C" u32   REvtCam_IsTaskListEmpty(void);
 // ============================================================================
 // Constructor: base CREvtObj(2) (light kind), then the light fields.
 // ============================================================================
-cf::CREvtLight::CREvtLight(CREvtRecord* arg) : CREvtObj(2) {
+cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
     field_14 = 0;
     field_18 = arg;
     field_20 = nullptr;

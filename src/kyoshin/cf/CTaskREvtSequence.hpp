@@ -11,6 +11,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 #include <revolution/cx/CXStreamingUncompression.h>
 #include "monolib/util/resvector.hpp"
 
@@ -227,6 +228,11 @@ struct UnkE8Table : CREvtRecord {
         char mBgmName[1]; // 0x10: BGM name, NUL-terminated (type-1/2 entries)
     };
 
+    // Fade time in seconds from field_0xC (frames), 1 second when negative.
+    f32 GetFadeSec() const {
+        return field_0xC < 0 ? 1.0f : field_0xC * CDeviceVI::getSecPerFrame();
+    }
+
     enum EntryType {
         EVT_SEQ_ENTRY_TYPE_BGM_SET = 1,
         EVT_SEQ_ENTRY_TYPE_BGM_RESTART = 2,
@@ -275,6 +281,8 @@ public:
     void UpdateSeqAlt();
     // Tests of the 0x5C flag word.
     bool isFlag(u32 mask) const { return field_0x5C & mask; }
+    cf::CREvtModel* getModel(int i) const { return field_0x10C[i]; }
+    u8 getClaims(int i) const { return mBuf13C[i]; }
     void UpdateSequence();
     void FinishSequence();
     void AdvanceSequence(u32 idx);
@@ -299,11 +307,11 @@ public:
     UnkStateTable_D0* field_0xD0; // 0xD0 (event table walked by EvtSeqAdvanceSequence)
     CREvtModelParam* field_0xD4; // 0xD4 (type-3 records: models)
     CREvtParam* field_0xD8;       // 0xD8 (type-5 records: effects)
-    CREvtRecord* field_0xDC;      // 0xDC (type-4 records: cameras)
+    CREvtCameraParam* field_0xDC;      // 0xDC (type-4 records: cameras)
     EvtSeqSubtitleRecord* field_0xE0; // 0xE0 (type-0xa record: subtitle stream)
     UnkStateEntry_E4* field_0xE4; // 0xE4 (type-6 walk entry: 0x14-stride table, 0 when absent)
     UnkE8Table* field_0xE8;  // 0xE8 (event table walked by EvtSeqPumpCxStream)
-    CREvtRecord* field_0xEC;      // 0xEC (type-0xc records: lights)
+    CREvtLightParam* field_0xEC;      // 0xEC (type-0xc records: lights)
     UnkBB38Table* field_0xF0;  // 0xF0 (event table walked by EvtSeqRefreshEventLod)
     CREvtMovieScript* field_0xF4; // 0xF4 (type-0xf records: movies)
     u32 field_0xF8;            // 0xF8 (event index passed to EvtSeqAdvanceSequence)
@@ -381,6 +389,6 @@ const char* evtGetBaseNameAddr();
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;
 void CTaskGame_resetStream();
-CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
+CUIBattleChild* UIBattleCreateVisionMenu();
 
 

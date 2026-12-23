@@ -669,9 +669,9 @@ static CMenuLvUp* CUICfManager_queueLvUpMenu() {
 }
 
 void CUICfManager::Move() {
-    f32 posA[3];
-    f32 posB[3];
-    f32 posC[3];
+    ml::CVec3 posA;
+    ml::CVec3 posB;
+    ml::CVec3 posC;
     reslist<IUICf*>::iterator pending[18];
     reslist<IUICf*>::iterator it;
     int i;
@@ -718,12 +718,12 @@ void CUICfManager::Move() {
         holder.get()->filterInRange(partyPos, 0, 100.0f);
 
         pose = unk11C->findCamera(-1);
-        posA[0] = pose->mTransform.mPrevPos.x;
-        posA[1] = pose->mTransform.mPrevPos.y;
-        posA[2] = pose->mTransform.mPrevPos.z;
-        posB[0] = pose->mTarget.x;
-        posB[1] = pose->mTarget.y;
-        posB[2] = pose->mTarget.z;
+        posA.x = pose->mTransform.mPrevPos.x;
+        posA.y = pose->mTransform.mPrevPos.y;
+        posA.z = pose->mTransform.mPrevPos.z;
+        posB.x = pose->mTarget.x;
+        posB.y = pose->mTarget.y;
+        posB.z = pose->mTarget.z;
 
         for (enumIdx = 0; (u32)enumIdx < holder.get()->mObjList.mCount; enumIdx++) {
             obj = holder.get()->getEntryAt(enumIdx)->object;
@@ -731,11 +731,10 @@ void CUICfManager::Move() {
                 continue;
             }
             objPos = holder.get()->getEntryAt(enumIdx)->object->CfObject_getPosVector();
-            posC[0] = objPos->x;
-            posC[1] = objPos->y;
-            posC[2] = objPos->z;
-            if (CheckViewAngle60((const nw4r::math::VEC3*)posA, (const nw4r::math::VEC3*)posB,
-                                 (const nw4r::math::VEC3*)posC) != 0) {
+            posC.x = objPos->x;
+            posC.y = objPos->y;
+            posC.z = objPos->z;
+            if (CheckViewAngle60(posA, posB, posC) != 0) {
                 CMenuEnemyState::create(unk144, unk11C, holder.get()->getObjectIdAt(enumIdx));
             }
         }

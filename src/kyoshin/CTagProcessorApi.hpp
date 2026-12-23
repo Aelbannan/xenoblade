@@ -15,6 +15,7 @@ class LinkListNode;
 namespace lyt {
 class Pane;
 class TextBox;
+struct Size;
 }
 }  // namespace nw4r
 
@@ -48,13 +49,13 @@ int TagProcStartMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane);
 // str when non-null) and lay out the pane.
 void TagProcBuildOpenText(CTagProcessorBase* tagProc, nw4r::lyt::Pane* pane, const wchar_t* str);
 
-// Text measurement: out = (width, lines) of buf in the text box's font.
-void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* textBox, wchar_t* buf);
+// Text measurement: (width, lines) of buf in the text box's font.
+nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* textBox, wchar_t* buf);
 // Window position clamp: measure the text box string, snap the height to the
 // fixed step table and write the resulting VEC2 to out.
 void TagProcCalcPageLayout(CTagProcessor* tagProc, nw4r::lyt::TextBox* textBox,
                            nw4r::lyt::Pane* out);
 // Max line width + font height of a string.
-void TagMeasureTextWidth(f32* out, void* unused, nw4r::lyt::TextBox* textBox,
-                         const wchar_t* str);
+nw4r::lyt::Size TagMeasureTextWidth(void* unused, nw4r::lyt::TextBox* textBox,
+                                    const wchar_t* str);
 

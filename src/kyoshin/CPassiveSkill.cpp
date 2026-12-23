@@ -40,15 +40,15 @@
 
 
 // Per-character eight-byte row selectors (retail .rodata, 0x40 bytes).
-const u8 sPassiveSkillCharRows[0x40] = {
-    0x00, 0x00, 0x05, 0x01, 0x02, 0x04, 0x03, 0x05,
-    0x00, 0x00, 0x05, 0x01, 0x02, 0x04, 0x03, 0x05,
-    0x00, 0x01, 0x00, 0x02, 0x03, 0x05, 0x04, 0x00,
-    0x00, 0x01, 0x05, 0x00, 0x02, 0x04, 0x03, 0x05,
-    0x00, 0x01, 0x05, 0x02, 0x00, 0x04, 0x03, 0x05,
-    0x00, 0x01, 0x05, 0x02, 0x03, 0x00, 0x04, 0x05,
-    0x00, 0x01, 0x05, 0x02, 0x03, 0x04, 0x00, 0x05,
-    0x00, 0x01, 0x00, 0x02, 0x03, 0x05, 0x04, 0x00,
+const u8 sPassiveSkillCharRows[8][8] = {
+    { 0, 0, 5, 1, 2, 4, 3, 5 },
+    { 0, 0, 5, 1, 2, 4, 3, 5 },
+    { 0, 1, 0, 2, 3, 5, 4, 0 },
+    { 0, 1, 5, 0, 2, 4, 3, 5 },
+    { 0, 1, 5, 2, 0, 4, 3, 5 },
+    { 0, 1, 5, 2, 3, 0, 4, 5 },
+    { 0, 1, 5, 2, 3, 4, 0, 5 },
+    { 0, 1, 0, 2, 3, 5, 4, 0 },
 };
 
 // Skill-info sub-struct initializer (defined later in this TU). C linkage so the call
@@ -1751,7 +1751,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     u8 tab = field_F4;
                     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
                     s8 fe = (s8)field_FE;
-                    u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + tab - 1];
+                    u8 row = sPassiveSkillCharRows[ch - 1][tab - 1];
                     (charSkills)->KizunagramStoreWorkEntry(row, fe + 1, field_F8 + field_F7 * 5 + (tab - 1) * 0x19 + 1);
                     CPcKizunaSlotEntry* slot = &charSkills->charSlots[row].entries[fe + 1];
                     slot->byte14 |= 1;
@@ -1771,7 +1771,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     for (u8 i = 0; i < entryCount;) {
                         if (field_EA[i] != ch) {
                             if (j == field_FD) {
-                                u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + i];
+                                u8 row = sPassiveSkillCharRows[ch - 1][i];
                                 CPcKizunaSlotEntry* slot =
                                     &charSkills->charSlots[row].entries[fe + 1];
                                 costLo = slot->word & 0xFF;
@@ -1844,7 +1844,7 @@ void UI::CPassiveSkillLine::handleInput() {
         u8 tab = field_F4;
         cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
         s8 fe = (s8)field_FE;
-        u8 skillId = sPassiveSkillCharRows[(ch - 1) * 8 + tab - 1];
+        u8 skillId = sPassiveSkillCharRows[ch - 1][tab - 1];
         CPcKizunaSlotEntry* slot = &charSkills->charSlots[skillId].entries[fe + 1];
         if (slot->word != 0) {
             // Occupied slot: look up the acquisition message category and
@@ -1932,18 +1932,17 @@ void UI::CPassiveSkillLine::confirmAcquire() {
     }
     u8 ch = GetCollectedFlagByte(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
-    u8 slotCh;
-    u8 i;
     u8 catIdx = 0;
+    u8 i;
     u8 cost = 0;
     u8 notLearned = 0;
     for (i = 0; i < field_F2; i++) {
-        slotCh = field_EA[i];
+        u8 slotCh = field_EA[i];
         if (slotCh == ch) {
             continue;
         }
         if (catIdx == (s8)field_FD) {
-            const u8* rowTab = &sPassiveSkillCharRows[(ch - 1) * 8];
+            const u8* rowTab = sPassiveSkillCharRows[ch - 1];
             u8 row = rowTab[slotCh - 1];
             CPcKizunaSlotEntry* entry = charSkills->charSlots[row].GetEntry((s8)field_FE + 1);
             cost = entry->word;
@@ -2771,7 +2770,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             u8 id3 = GetCollectedFlagByte(field_F3);
             u8 id2b = field_F4;
             cf::CtrlObjectParamEntry* data3 = CtrlObjectParam_GetCharEntry(id3);
-            u8 rowR = sPassiveSkillCharRows[id3 * 8 + id2b - 9];
+            u8 rowR = sPassiveSkillCharRows[id3 - 1][id2b - 1];
             CPcKizunaSlot* cellRec = &data3->mStatusTable.charSlots[rowR];
             u8 found = 0;
             for (u8 i2 = 1; i2 <= 5; i2++) {
@@ -2804,7 +2803,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                         }
                     }
                     u8 id3b = GetCollectedFlagByte(field_F3);
-                    u8 rowR2 = sPassiveSkillCharRows[id3b * 8 + field_F4 - 9];
+                    u8 rowR2 = sPassiveSkillCharRows[id3b - 1][field_F4 - 1];
                     CPcKizunaSlot* rec3 = &charSkills->charSlots[rowR2];
                     if (rec3->entries[(s8)field_FE + 1].word != 0) {
                         sum -= BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", rec3->entries[(s8)field_FE + 1].word);
@@ -2858,7 +2857,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
     setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt06", true), 0);
     u32 t = id - 1;
     u32 catBase = (t & 0x1F) * 8;
-    const u8* table = &sPassiveSkillCharRows[t * 8];
+    const u8* table = sPassiveSkillCharRows[t];
     char buf[0x28];
     u8 slotCount = 0;
     for (u8 idx = 0; idx < field_F2; idx++) {
@@ -2996,7 +2995,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         u8 v = (u8)(slotId + row5v * 5 + 1);
     char* msg = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", v);
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_nm01", msg, 0);
-    char* msg2 = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", v);
+    char* msg2 = BdatGetPtrDirect(gpPassiveSkillCharBdat, "help", v);
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp01", msg2, 0);
     char* msg3 = BdatTouchStringCell("MNU_passive", "name", 0x15);
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp02", msg3, 0);
@@ -3059,7 +3058,7 @@ nw4r::math::VEC3 pos = ScalePaneWorldPos(paneC, paneD, field_8->GetRootPane());
 CBaseCur::SetPaneTranslate(mInfo.mInit.field_4->GetRootPane(), &pos);
 u8 ch = GetCollectedFlagByte((s8)field_F3);
 CtrlObjectParam_GetCharEntry(ch);
-const u8* rowTab = &sPassiveSkillCharRows[(u8)(ch - 1) * 8];
+const u8* rowTab = sPassiveSkillCharRows[(u8)(ch - 1)];
 u8 found = 0;
 u8 cat = 0;
 u8 cost = 0;
@@ -3115,7 +3114,7 @@ u8 UI::CPassiveSkillLine::getCellFlag() {
 u8 UI::CPassiveSkillLine::isLearned() {
     u8 id = GetCollectedFlagByte(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
-    const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
+    const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = field_F2;
     u8 i = 0;
     for (u8 j = 0; j < count; j++) {
@@ -3144,7 +3143,7 @@ u8 UI::CPassiveSkillLine::isLearned() {
 u8 UI::CPassiveSkillLine::isOccupied() {
     u8 id = GetCollectedFlagByte(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
-    const u8* table = &sPassiveSkillCharRows[(id - 1) * 8];
+    const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = field_F2;
     u8 i = 0;
     for (u8 j = 0; j < count; j++) {
@@ -3405,10 +3404,11 @@ void UI::CPassiveSkill::loadSkillData() {
         u8 b0 = 0;
         FetchRelatePair(&b1, &b0, ch);
 
+        CPcKizunaSlotEntry* entry1;
+        u32 slot1;
         cf::CActorParamStatusTable* charSkills1 = &CtrlObjectParam_GetCharEntry(b1)->mStatusTable;
         u8 cat1 = 0;
-        u32 idx1 = (b1 - 1) * 8;
-        u8 row1 = sPassiveSkillCharRows[idx1 + b0 - 1];
+        u8 row1 = sPassiveSkillCharRows[b1 - 1][b0 - 1];
         if (v < 3000) {
             if (v < 2000) {
                 if (v < 1000) {
@@ -3428,18 +3428,19 @@ void UI::CPassiveSkill::loadSkillData() {
         }
         {
             CPcKizunaSlot* rec1 = &charSkills1->charSlots[row1];
-            for (u32 slot = 1; slot <= cat1; slot++) {
-                CPcKizunaSlotEntry* entry = &rec1->entries[(u8)slot];
-                if ((entry->byte14 & 1) == 0) {
-                    entry->byte14 |= 1;
+            for (slot1 = 1; slot1 <= cat1; slot1++) {
+                entry1 = &rec1->entries[(u8)slot1];
+                if ((entry1->byte14 & 1) == 0) {
+                    entry1->byte14 |= 1;
                 }
             }
         }
 
+        CPcKizunaSlotEntry* entry2;
+        u32 slot2;
         cf::CActorParamStatusTable* charSkills2 = &CtrlObjectParam_GetCharEntry(b0)->mStatusTable;
         u8 cat2 = 0;
-        u32 idx2 = (b0 - 1) * 8;
-        u8 row2 = sPassiveSkillCharRows[idx2 + b1 - 1];
+        u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
         if (v < 3000) {
             if (v < 2000) {
                 if (v < 1000) {
@@ -3459,10 +3460,10 @@ void UI::CPassiveSkill::loadSkillData() {
         }
         {
             CPcKizunaSlot* rec2 = &charSkills2->charSlots[row2];
-            for (u32 slot = 1; slot <= cat2; slot++) {
-                CPcKizunaSlotEntry* entry = &rec2->entries[(u8)slot];
-                if ((entry->byte14 & 1) == 0) {
-                    entry->byte14 |= 1;
+            for (slot2 = 1; slot2 <= cat2; slot2++) {
+                entry2 = &rec2->entries[(u8)slot2];
+                if ((entry2->byte14 & 1) == 0) {
+                    entry2->byte14 |= 1;
                 }
             }
         }
@@ -3669,7 +3670,7 @@ s32 UI::CPassiveSkill::isSyswinOrLearned() {
 // This +0x1B8 this-adjusting thunk is a linker symbol in retail (0x8 bytes: load
 // the sub-object and tail-branch), so every call must stay a real `bl`;
 // -ipa file folds the 1-line body into its callers otherwise.
-__declspec(noinline) int UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34() { return this->mSysWin.isOpened(); }  // noinline-ok: order already retail (caller above); header decl attribute dropped; -O4,s unit flag set; -ipa off/on is the only remaining lever and costs CPassiveSkillLine::stepOpenTo5
+__declspec(noinline) int UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34() { return mSysWin.isOpened(); }  // noinline-ok: retail calls the 8-byte thunk; every caller precedes it already
 
 // Mark the window closing (menu busy) / closed.
 void UI::CPassiveSkill::markClosing() {
@@ -3705,15 +3706,13 @@ void UI::CPassiveSkill::learnAllSkills() {
             u8 b0 = 0;
             FetchRelatePair(&b1, &b0, ch);
             cf::CtrlObjectParamEntry* data1 = CtrlObjectParam_GetCharEntry(b1);
-            u32 idx1 = b1 * 8;
-            u8 row1 = sPassiveSkillCharRows[idx1 + b0 - 9];
+            u8 row1 = sPassiveSkillCharRows[b1 - 1][b0 - 1];
             CPcKizunaSlotEntry* rec1 = &data1->mStatusTable.charSlots[row1].entries[1];
             if ((rec1->byte14 & 1) == 0) {
                 rec1->byte14 |= 1;
             }
             cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(b0);
-            u32 idx2 = b0 * 8;
-            u8 row2 = sPassiveSkillCharRows[idx2 + b1 - 9];
+            u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
             CPcKizunaSlotEntry* rec2 = &data2->mStatusTable.charSlots[row2].entries[1];
             if ((rec2->byte14 & 1) == 0) {
                 rec2->byte14 |= 1;

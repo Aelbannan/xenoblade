@@ -89,13 +89,13 @@ void mwlSfdExecDecSvrPlaying(MWSFDPLY* self) {
     }
 }
 
-u32 mwsfsvr_tick_a = 0;
-u32 mwsfd_tick_count_b = 0;
+u32 mwg_field_no = 0;
+u32 mwg_vcnt = 0;
 
 /* Serves SFD's vsync, unless the last call is still running */
 static s32 mwsfsvr_VbIn(void) {
-    mwsfsvr_tick_a++;
-    mwsfd_tick_count_b++;
+    mwg_field_no++;
+    mwg_vcnt++;
     if (mwply_vsync_enabled == 1) {
         MWSFDLibWork* wk = MWSFLIB_GetLibWorkPtr();
 
@@ -294,7 +294,7 @@ s32 mwply_ExecSvrHndl(MWSFDPLY* self) {
     return remain;
 }
 
-MWSFDPLY* mwply_last_sfd_server = NULL;
+MWSFDPLY* mwsfd_hn_last = NULL;
 
 /* A prepared player starts when SFD is ready */
 static void mwsfsvr_StartPrep(MWSFDPLY* self) {
@@ -334,7 +334,7 @@ s32 mwsfd_ExecSvrHndl(MWSFDPLY* self) {
         return 0;
     }
     sfd = self->sfd;
-    mwply_last_sfd_server = self;
+    mwsfd_hn_last = self;
     self->sfdSvrFlg = 1;
     SFD_ExecOne(sfd);
     if (self->uni != NULL) {

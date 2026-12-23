@@ -18,10 +18,10 @@
     }
 
 /* 1 = mix stereo data down to both outputs */
-extern s32 adxdcd_ste4_fallback_flag;
+extern s32 adx_decode_output_mono_flag;
 
 /* Value of a 4-bit sample */
-const s32 adxdcd_nibble_table[16] = {
+const s32 AdxQtbl[16] = {
     0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1,
 };
 
@@ -54,7 +54,7 @@ s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,
             ADX_CLIP16(s2);
             out[0] = s2;
             s1 = (c1 * s2 + c2 * s1) >> 12;
-            s1 += adxdcd_nibble_table[smpl & 0xF] * scale;
+            s1 += AdxQtbl[smpl & 0xF] * scale;
             ADX_CLIP16(s1);
             out[1] = s1;
             out += 2;
@@ -115,8 +115,8 @@ s32 ADX_DecodeSte4AsMono(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s1
             ADX_CLIP16(mix);
             outR[0] = mix;
             outL[0] = mix;
-            lL = adxdcd_nibble_table[smplL & 0xF];
-            lR = adxdcd_nibble_table[smplR & 0xF];
+            lL = AdxQtbl[smplL & 0xF];
+            lR = AdxQtbl[smplR & 0xF];
             l1 = ((c1 * l2 + c2 * l1) >> 12) + lL * scaleL;
             ADX_CLIP16(l1);
             r1 = ((c1 * r2 + c2 * r1) >> 12) + lR * scaleR;
@@ -184,8 +184,8 @@ s32 ADX_DecodeSte4AsSte(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16
             ADX_CLIP16(r2);
             outL[0] = l2;
             outR[0] = r2;
-            lL = adxdcd_nibble_table[smplL & 0xF];
-            lR = adxdcd_nibble_table[smplR & 0xF];
+            lL = AdxQtbl[smplL & 0xF];
+            lR = AdxQtbl[smplR & 0xF];
             l1 = ((c1 * l2 + c2 * l1) >> 12) + lL * scaleL;
             ADX_CLIP16(l1);
             r1 = ((c1 * r2 + c2 * r1) >> 12) + lR * scaleR;
@@ -206,7 +206,7 @@ s32 ADX_DecodeSte4AsSte(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16
 
 s32 ADX_DecodeSte4(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16* dlyR,
                    s16 c1, s16 c2, s16* key, s16 km, s16 ka) {
-    if (adxdcd_ste4_fallback_flag == 0) {
+    if (adx_decode_output_mono_flag == 0) {
         return ADX_DecodeSte4AsSte(data, nblk, outL, dlyL, outR, dlyR, c1, c2, key, km, ka);
     } else {
         return ADX_DecodeSte4AsMono(data, nblk, outL, dlyL, outR, dlyR, c1, c2, key, km, ka);

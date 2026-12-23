@@ -35,7 +35,7 @@ typedef IUIBattle CUIBattleChild;
 
 // Battle-UI helpers (defined in CUIBattleManager.cpp).
 CUIBattleChild* UIBattleCreatePlayerState();
-CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
+CUIBattleChild* UIBattleCreateVisionMenu();
 void UIBattleReleaseAll();
 void UIBattleRemoveAll(u32 arg);
 void UIBattleMarkFlags82();
@@ -107,7 +107,7 @@ private:
     friend int UIBattleHasPendingLoads();
     // Teardown / create-bind / release helpers over the private fields.
     friend CUIBattleChild* UIBattleCreatePlayerState();
-    friend CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
+    friend CUIBattleChild* UIBattleCreateVisionMenu();
     friend void UIBattleReleaseAll();
     friend void UIBattleRemoveAll(u32 arg);
     // Flag / table / heap getters used by the battle menus and CfGameManager.

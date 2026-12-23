@@ -1,8 +1,11 @@
 #include <harness_catalog.h>
 #include <string.h>
 #include <revolution/AX.h>
+#include <revolution/MIX.h>
 #include <revolution/OS.h>
 #include "libs/CriWare/src/adx/wiirna/ax_rna.h"
+#include "libs/CriWare/src/adx/wiirna/rna_crs.h"
+#include "libs/CriWare/src/adx/wiirna/rna_err.h"
 
 const char axrna_verstr[] = "\nAXRNA Ver.1.15 Build:Oct 28 2009 21:11:24\n";
 
@@ -158,22 +161,9 @@ AXRNA_OBJ axrna_obj[AXRNA_MAX_HN] = {0};
 u32 axrna_sfreq = 0;
 s16* axrna_chunk_pool = NULL;
 
-extern void RNAERR_CallErrFunc(const char* msg);
-extern void RNAERR_EntryErrFunc(void (*func)(void* obj, const char* msg), void* obj);
-extern void GCRNA_LockCs(void);
-extern void GCRNA_UnlockCs(void);
-extern void MIXInitChannel(AXVPB* vpb, u32 flags, s32 input, s32 auxA, s32 auxB, s32 pan,
-                           s32 span, s32 auxC, s32 fader);
-extern void MIXReleaseChannel(AXVPB* vpb);
-extern void MIXSetInput(AXVPB* vpb, s32 input);
-extern void MIXSetPan(AXVPB* vpb, s32 pan);
-extern void MIXSetFader(AXVPB* vpb, s32 fader);
-extern void MIXRmtSetFader(AXVPB* vpb, s32 chan, s32 fader);
-extern void MIXRmtSetVolumes(AXVPB* vpb, u32 flags, s32 fader0, s32 fader1, s32 fader2,
-                             s32 fader3, s32 aux0, s32 aux1, s32 aux2, s32 aux3);
 extern void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len);
 
-void AXRNA_EntryErrFunc(void (*func)(void* obj, const char* msg), void* obj) { RNAERR_EntryErrFunc(func, obj); }
+void AXRNA_EntryErrFunc(RnaErrFunc func, void* obj) { RNAERR_EntryErrFunc(func, obj); }
 
 void axrna_voice_drop(void* voice);
 void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val);

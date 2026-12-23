@@ -34,7 +34,7 @@ const char* sCamAnimName = "cam";
 // ============================================================================
 // Constructor (0x80181374, size 0x110): base CREvtObj(0) (camera kind).
 // ============================================================================
-cf::CREvtCamera::CREvtCamera(CREvtRecord* param)
+cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
     : CREvtObj(0), mField14(0), mField18(param), mField1C(0), mField20(0), mField24(0),
       mField88(0), mField8C(30.0f), mField90(0), mField94(0), mField98(0),
       mField9C(0), mFieldA0(0), mFieldA4(0), mFieldA5(0), mTaskCount2A8(0), mTaskCount2AC(0),

@@ -3,9 +3,9 @@
 
 extern char *DCT_GetVerStr(void);
 
-static char *dct_ac_ver;            // name-guess: version string pointer kept by DCT_AcInit
-static double dct_ac_tbl[8][8];     // name-guess: 8x8 IDCT basis table
-static double dct_ac_tbl_t[8][8];   // name-guess: transposed basis table
+static char *dctac_version_dummy;  /* version string, only kept */
+static double dctac_i_const[8][8];  /* basis of the inverse transform */
+static double dctac_f_const[8][8];  /* basis of the forward transform */
 
 /* Initialize DCT coefficient tables: tbl[i][j] = C(i) * cos(pi/8 * i * (j + 0.5)). */
 void DCT_AcInit(void) {
@@ -13,7 +13,7 @@ void DCT_AcInit(void) {
     double v;
     int i, j;
 
-    dct_ac_ver = DCT_GetVerStr();
+    dctac_version_dummy = DCT_GetVerStr();
 
     for (i = 0; i < 8; i++) {
         if (i == 0)
@@ -22,8 +22,8 @@ void DCT_AcInit(void) {
             scale = 0.5;
         for (j = 0; j < 8; j++) {
             v = scale * cos(0.39269908169872414 * i * (0.5 + j));
-            dct_ac_tbl[i][j] = v;
-            dct_ac_tbl_t[j][i] = v;
+            dctac_i_const[i][j] = v;
+            dctac_f_const[j][i] = v;
         }
     }
 }
@@ -32,7 +32,7 @@ static void dct_ac_idct_sub(const double *in, double *out, double (*c)[8]);
 
 /* 2D IDCT: transform 8x8 freq block (in) to spatial block (out). */
 void DCT_AcIdctDouble(const double *in, double *out) {
-    dct_ac_idct_sub(in, out, dct_ac_tbl);
+    dct_ac_idct_sub(in, out, dctac_i_const);
 }
 
 static void dct_ac_idct_sub(const double *in, double *out, double (*c)[8]) {

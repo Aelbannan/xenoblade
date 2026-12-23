@@ -11,7 +11,7 @@
 
 /* sfd_lib.c */
 s32 SFD_IsVersionCompatible(const char* ver, s32 build); /* 1 = yes */
-s32 fn_803C3320(SfdInitCfg* cfg);
+s32 SFD_Init(SfdInitCfg* cfg);
 s32 criware_803C0D94(SfdHandle* self, SfdErrFn fn, void* obj); /* SFD_SetErrFn() in the error texts */
 
 /* sfd_hds.c */

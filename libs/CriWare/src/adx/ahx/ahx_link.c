@@ -8,10 +8,10 @@
 #include "libs/CriWare/src/adx/adxt/adxm.h"
 
 // AHX link callbacks registered by ADXT_AttachAhx.
-extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
-extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
-extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
-extern void (*adxb_ahx_in_sj)(AHXSJD*, SJ); /* set input sj */
+extern void (*ahxexecfunc)(ADXB*);           /* exec one */
+extern void (*ahxtermsupplyfunc)(AHXSJD*);         /* term supply */
+extern void (*ahxsetdecsmplfunc)(AHXSJD*, s32);    /* set dec sample */
+extern void (*ahxsetsjifunc)(AHXSJD*, SJ); /* set input sj */
 
 
 void AHXLINK_DetachAhx(ADXT* handle);
@@ -50,10 +50,10 @@ void ADXT_AttachAhx(ADXT* adxt, void* work, s32 workSize) {
     ADXM_Lock();
     ahx->ahxsjd = sjd;
     ahxdetachfunc = AHXLINK_DetachAhx;
-    adxb_ahx_exec_one = AHXLINK_ExecOneAhx;
-    adxb_ahx_term_supply = AHXLINK_TermSupply;
-    adxb_ahx_dec_smpl = AHXLINK_SetDecSmpl;
-    adxb_ahx_in_sj = AHXSJD_SetInSj;
+    ahxexecfunc = AHXLINK_ExecOneAhx;
+    ahxtermsupplyfunc = AHXLINK_TermSupply;
+    ahxsetdecsmplfunc = AHXLINK_SetDecSmpl;
+    ahxsetsjifunc = AHXSJD_SetInSj;
     ahxsetextfunc = AHXSJD_SetExtPrm;
     AHXSJD_EntryFltFunc(sjd, info->dataCb, info->dataCbObj);
     ADXM_Unlock();

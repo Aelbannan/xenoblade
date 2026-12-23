@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/SC.h>
+#include "monolib/device/CDeviceSC.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -15,13 +17,14 @@ struct CItemData;
 
 namespace nw4r { namespace lyt { class DrawInfo; class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
-// C++-mangled imports from code_80135FDC.cpp: the unmangled identifiers mangle
-// to the retail symbols closeFileHandle__FPP11CFileHandle and
-// releaseArcResourceAccessor__FPQ34nw4r3lyt19ArcResourceAccessor (see CItemBoxLine.hpp).
-
-
-
-
+// French and German put a space before the percent sign. Shared by the item text
+// expanders (item info, item grid, get-item box); retail's register order shows
+// the result comes out of an inline.
+inline u8 IsPercentSpacedLanguage() {
+    u8 spaced = 1;
+    if (CDeviceSC::getLanguage() != SC_LANG_FR && CDeviceSC::getLanguage() != SC_LANG_DE) spaced = 0;
+    return spaced;
+}
 
 /* The page's 0x80-byte text block at +0x0D9, copied as ONE 0x80-byte block by
  * the implicit page copy (retail __as__12CItemBoxInfoFRC12CItemBoxInfo copies

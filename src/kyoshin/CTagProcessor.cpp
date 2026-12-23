@@ -483,32 +483,26 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     field_80c = b;
     field_810 = 0;
     while (*p != 0) {
-        u32 count = 0;
-        u32 off = 0;
+        int count = 0;
         memset(bigbuf, 0, sizeof(bigbuf));
         memset(scratchA, 0, sizeof(scratchA));
-        u16 ch = p[0];
-        if (ch == 0xD && p[1] == 0xA) {
+        if (p[0] == L'\r' && p[1] == L'\n') {
             wcscpy(bigbuf, p + 2);
             wcscpy(p, bigbuf);
             continue;
         }
-        if (ch == 0x3C) {
-            while ((ch = p[(off >> 1) + 1]) != 0x3E && ch != 0) {
-                scratchA[off >> 1] = ch;
-                count++;
-                off += 2;
+        if (p[0] == L'<') {
+            for (; p[count + 1] != L'>' && p[count + 1] != 0; count++) {
+                scratchA[count] = p[count + 1];
             }
-            SplitWStringTrim(scratchA, 0x3D, tokens);
+            SplitWStringTrim(scratchA, L'=', tokens);
             WcsToUpperInPlace(tokens[0]);
-            wcscpy(bigbuf, p + count + 2);
+            wcscpy(bigbuf, &p[count + 1] + 1);
+            TagParam* prm = &field_814;
             const wchar_t* name = tokens[0];
-            for (const TagTableEntry* e = s_tagTable;; e++) {
-                if (e->name == 0)
-                    break;
+            for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
                 if (wcscmp(name, e->name) == 0) {
-                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1],
-                                              &field_814);
+                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], prm);
                     break;
                 }
             }
@@ -533,16 +527,20 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
 // srawi/addze ceil-div, cmpw loops), pointer temps, indexed writes, renames, explicit
 // loop-top pointer. 2. Jump table: ours anchors a local object 32B below retail's
 // switch table despite equal size; likely follows from .data layout.
-void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
+nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     u32 vals[16];
+    int n;
     const nw4r::ut::Font* font = msg->GetFont();
-    f32 lineH = 1.0f;
-    f32 width = 0.0f;
-    f32 lineStep = lineH;
-    f32 max = width;
+    f32 lineH;
+    f32 width;
+    f32 max;
+    lineH = 1.0f;
+    width = 0.0f;
+    f32 lineStep = 1.0f;
+    max = 0.0f;
     f32 speed = 2.0f;
-    f32 step = lineH;
-    u32 i = 0;
+    f32 step = 1.0f;
+    int i = 0;
     for (;;) {
         const wchar_t* p = buf + i;
         u16 ch = buf[i];
@@ -552,13 +550,11 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
             break;
         }
         if (ch == 0xA) {
+            lineH += step;
             if (width > max)
                 max = width;
-            lineH += step;
             width = 0.0f;
-            i++;
-            continue;
-        }
+        } else {
         // Case mapping mirrors the retail jump table (jumptable_eu_8052D5A4):
         // 3 -> plain advance, 4/5 -> skip one operand char, 6/7 -> the multi-
         // row block (which falls through into 8's +1), 8/9 -> skip one more,
@@ -569,15 +565,16 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
             // <1 skip,cnt>: advance past `skip` chars, then accumulate the
             // width of the following `cnt` chars.
             u16 v = p[1];
-            int skip = v >> 8;
-            int cnt = v & 0xFF;
-            i += 2 + skip;
-            const wchar_t* p = buf + i;
+            u8 skip = (v >> 8) & 0xFF;
+            u8 cnt = v;
+            i += 2;
+            i += skip;
+            p = buf + i;
             for (int j = 0; j < cnt; j++) {
-                f32 sp = msg->GetCharSpace();
-                width += sp + (f32)font->GetCharWidth(p[j]);
+                width += font->GetCharWidth(p[j]) + msg->GetCharSpace();
             }
-            i += cnt - 1;
+            i += cnt;
+            i--;
             break;
         }
         case 2:
@@ -596,26 +593,26 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
             // <6/7 cnt,...>: each following char carries a per-char count in
             // its high/low byte; for each of `cnt` rows accumulate the width
             // of that many chars and step the line between rows.
-            u16 v = buf[i + 1];
-            int cnt = v & 0xFF;
-            int x = cnt;
+            u32 next = i + 1;
+            u16 v = buf[next];
+            u8 cnt = v;
+            int pairs = cnt;
             if (v & 1)
-                x = cnt + 1;
-            int pairs = (x + 1) / 2;
+                pairs = cnt + 1;
+            pairs /= 2;
             i += 2;
-            const wchar_t* p = buf + i;
+            p = buf + i;
             for (int j = 0; j < pairs; j++) {
                 u16 c = p[j];
-                vals[2 * j] = c >> 8;
+                vals[2 * j] = (c >> 8) & 0xFF;
                 vals[2 * j + 1] = c & 0xFF;
             }
             i += pairs;
             for (int row = 0; row < cnt; row++) {
-                int n = vals[row];
-                const wchar_t* q = buf + i;
+                n = vals[row];
+                p = buf + i;
                 for (int k = 0; k < n; k++) {
-                    f32 sp = msg->GetCharSpace();
-                    width += sp + (f32)font->GetCharWidth(q[k]);
+                    width += font->GetCharWidth(p[k]) + msg->GetCharSpace();
                 }
                 if (row < cnt - 1) {
                     lineH += lineStep;
@@ -625,7 +622,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
                 }
                 i += n;
             }
-            i -= 1;
+            i--;
             /* fallthrough */
         case 8:
             i += 1;
@@ -637,18 +634,20 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
         case 0xB:
             i += 5;
             break;
-        case 0xD:
+        case 0xD: {
             // Full-width marker: width += speed * (glyph(0x2500) + spacing).
-            width += speed * (msg->GetCharSpace() + (f32)font->GetCharWidth(0x2500));
+            width += speed * (font->GetCharWidth(0x2500) + msg->GetCharSpace());
             break;
-        default:
-            width += msg->GetCharSpace() + (f32)font->GetCharWidth(ch);
+        }
+        default: {
+            width += font->GetCharWidth(ch) + msg->GetCharSpace();
             break;
+        }
+        }
         }
         i++;
     }
-    out[0] = max;
-    out[1] = lineH;
+    return nw4r::lyt::Size(max, lineH);
 }
 
 // Tag-proc constructor for the full processor: base-construct, then the
@@ -1372,53 +1371,40 @@ int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::Pane* a,
 // whole tail should realign byte-for-byte.
 void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
                    nw4r::lyt::TextBox* c, const wchar_t* text) {
-    wchar_t buf[0x400];   // page scratch (+0x190)
-    u32 counts[0x10];     // ruby per-entry char counts (+0x50)
-    wchar_t str[0x80];    // name string scratch (+0x90)
-
+    wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     if (text == NULL) {
+        // Copy one page out of the message buffer; codes 0/3/4 end the page.
         u16 out = 0;
         u16 pos = msg->field_810;
         u16 code;
-        // message chars live in mBuf (+4, behind the vtable pointer);
-        // codes 0/3/4 end the page, the walk stops after 0x3ff chars
-        while ((code = msg->mBuf[pos]) != 0 && code != 3 && code != 4 &&
-               (int)(pos - msg->field_810) < 0x3ff) {
+        while ((code = msg->mBuf[pos]) != 0 && code != 3 && code != 4) {
+            if (pos - msg->field_810 >= 0x3ff) {
+                break;
+            }
             if (code == 6) {
-                // <6> name-list tag: hdr low byte = entry count; bit0 adds a
-                // padding half-slot. The next ceil(m/2) chars pack two count
-                // bytes each (hi then lo); each entry's chars follow.
-                buf[out] = code;
-                pos += 1;
-                u16 hdr = msg->mBuf[pos];
-                out += 1;
-                buf[out] = hdr;
-                out += 1;
-                pos += 1;
-                u32 n = hdr & 0xff;
-                s32 m = n;
-                if (hdr & 1)
+                // <6> name list: the low byte of the next char is the entry
+                // count, then two entry lengths per char, then the entries.
+                u32 counts[0x10];
+                buf[out++] = code;
+                pos++;
+                u16 hdr = msg->mBuf[pos++];
+                buf[out++] = hdr;
+                int n = hdr & 0xff;
+                int m = n;
+                if (hdr & 1) {
                     m = n + 1;
-                u32 cnt = 0;
-                u32 bi = 0;
-                while ((s32)cnt < (m >> 1) + (m & 1)) {
-                    u16 pair = msg->mBuf[pos];
-                    pos += 1;
-                    buf[out] = pair;
-                    out += 1;
-                    counts[bi] = pair >> 8;
-                    counts[bi + 1] = pair & 0xff;
-                    bi += 2;
-                    cnt += 1;
                 }
-                for (u32 j = 0; j < n; j++) {
-                    u32 k = counts[j];
-                    while (k > 0) {
-                        buf[out] = msg->mBuf[pos];
-                        out += 1;
-                        pos += 1;
-                        k -= 1;
+                for (int i = 0; i < m / 2; i++) {
+                    u16 pair = msg->mBuf[pos++];
+                    buf[out++] = pair;
+                    counts[i * 2] = (pair >> 8) & 0xff;
+                    counts[i * 2 + 1] = pair & 0xff;
+                }
+                for (int i = 0; i < n; i++) {
+                    int len = counts[i];
+                    for (int k = 0; k < len; k++) {
+                        buf[out++] = msg->mBuf[pos++];
                     }
                 }
             } else if (code == 0xb) {
@@ -1426,9 +1412,8 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
             } else if (code == 9) {
                 pos += 2;
             } else {
-                buf[out] = code;
-                out += 1;
-                pos += 1;
+                buf[out++] = code;
+                pos++;
             }
         }
         buf[out] = 0;
@@ -1436,71 +1421,64 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
         wcscpy(buf, text);
     }
 
-    a->SetString((const wchar_t*)buf, 0);
+    a->SetString(buf, 0);
     a->SetLineSpace(2.0f);
 
-    f32 meas[2];  // +0x30 measured {x, y} from the layout step
-    TagProcMeasureText(meas, a, buf);
-    meas[1] = 16.0f * meas[1];
-    nw4r::lyt::Size pos2;  // +0x28 clamped cursor position
-    pos2.width = meas[0];
-    pos2.height = meas[1] + 112.0f;
-    nw4r::lyt::Size dim;   // +0x20 {width, height}; later reused as corner xy
-    dim.width = 0.0f;
-    dim.height = 0.0f;
+    nw4r::lyt::Size meas = TagProcMeasureText(a, buf);
+    meas.height = 16.0f * meas.height;
+    nw4r::lyt::Size box;
+    box.width = meas.width;
+    box.height = meas.height + 112.0f;
+    nw4r::lyt::Size name;
     if (c != NULL) {
+        wchar_t str[0x80];
         memset(str, 0, sizeof(str));
         wcscpy(str, c->GetStringBuffer());
-        f32 size[2];  // +0x10 measured name width/height
-        TagMeasureTextWidth(size, msg, c, str);
-        dim.width = size[0];
-        dim.height = size[1];
-        f32 maxX = 44.0f + size[0];
-        if (pos2.width < maxX)
-            pos2.width = maxX;
+        nw4r::lyt::Size size = TagMeasureTextWidth(msg, c, str);
+        name.width = size.width;
+        name.height = size.height;
+        if (box.width < 44.0f + size.width) {
+            box.width = 44.0f + size.width;
+        }
     }
-    pos2.width = 2.0f * msg->field_808 + pos2.width;
-    if (pos2.width <= 160.0f) {
-        pos2.width = 160.0f;
-    } else if (pos2.width < 432.0f) {
-        pos2.width = 440.0f;
+    box.width += 2.0f * msg->field_808;
+    if (box.width <= 160.0f) {
+        box.width = 160.0f;
+    } else if (box.width >= 432.0f) {
+        box.width = 440.0f;
     }
-    b->SetSize(pos2);
+    b->SetSize(box);
 
-    nw4r::math::VEC3 t = b->GetTranslate();
-    t.y -= 6.0f;
-    a->SetTranslate(t);
-    a->SetSize(*(const nw4r::lyt::Size*)meas);
+    nw4r::math::VEC3 pos = b->GetTranslate();
+    pos.y -= 6.0f;
+    a->SetTranslate(pos);
+    a->SetSize(meas);
     a->FreeStringBuffer();
     a->AllocStringBuffer(0x400);
 
     if (c != NULL) {
-        nw4r::math::VEC3 s = a->GetTranslate();  // dead in retail too; kept across the
-                                                // opaque helper calls below
-        nw4r::lyt::Size w = a->GetSize();  // +0x18 corner xy scratch
-        nw4r::math::VEC3 bVec = b->GetTranslate();
-        nw4r::lyt::Size bSize = b->GetSize();
-        s = bVec;
-        w = bSize;
-        c->SetTranslate(s);
-        nw4r::math::VEC3 cVec = c->GetTranslate();
-        s = cVec;
-        nw4r::lyt::Size cSize = c->GetSize();
-        w = cSize;
-        f32 u[2];                  // +0x08
-        u[0] = dim.width;
-        u[1] = w.height;
-        c->SetSize(*(const nw4r::lyt::Size*)u);
-        cSize = c->GetSize();
-        dim = cSize;
-        s = bVec;
-        pos2 = bSize;
-        // blend the b/c corners toward the measured box
-        f32 nx = dim.width * 0.5f + (s.x - pos2.width * 0.5f);
-        f32 ny = (s.y + pos2.height * 0.5f) - dim.height * 0.5f;
-        s.x = nx + 46.0f;
-        s.y = ny - 44.0f;
-        c->SetTranslate(s);
+        nw4r::math::VEC3 trans = a->GetTranslate();
+        nw4r::lyt::Size paneSize = a->GetSize();
+        trans = b->GetTranslate();
+        paneSize = b->GetSize();
+        c->SetTranslate(trans);
+        trans = c->GetTranslate();
+        paneSize = c->GetSize();
+        nw4r::lyt::Size nameSize;
+        nameSize.height = paneSize.height;
+        nameSize.width = name.width;
+        c->SetSize(nameSize);
+        name = c->GetSize();
+        trans = b->GetTranslate();
+        box = b->GetSize();
+        // Put the name plate on the window's top-left corner.
+        trans.x -= box.width / 2.0f;
+        trans.y += box.height / 2.0f;
+        trans.x += name.width / 2.0f;
+        trans.y -= name.height / 2.0f;
+        trans.x += 46.0f;
+        trans.y -= 44.0f;
+        c->SetTranslate(trans);
     }
 }
 
@@ -1513,27 +1491,26 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
 // between f2/f3 (6 reg_swap).
 void TagProcCalcPageLayout(CTagProcessor* tagProc, nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out) {
     wchar_t buf[0x400];
-    f32 xy[2];
     wcscpy(buf, msg->GetStringBuffer());
-    TagProcMeasureText(xy, msg, buf);
-    xy[1] = 20.0f * (xy[1] - 1.0f) + 70.0f;
-    xy[0] += 64.0f;
-    if (xy[1] < 70.0f)
-        xy[1] = 70.0f;
-    f32 y = xy[1];
+    nw4r::lyt::Size size = TagProcMeasureText(msg, buf);
+    size.height = 20.0f * (size.height - 1.0f) + 70.0f;
+    size.width += 64.0f;
+    if (size.height < 70.0f)
+        size.height = 70.0f;
+    f32 y = size.height;
     if (y >= 170.0f)
-        xy[1] = 170.0f;
+        size.height = 170.0f;
     else if (y >= 150.0f)
-        xy[1] = 150.0f;
+        size.height = 150.0f;
     else if (y >= 130.0f)
-        xy[1] = 130.0f;
+        size.height = 130.0f;
     else if (y >= 110.0f)
-        xy[1] = 110.0f;
+        size.height = 110.0f;
     else if (y >= 90.0f)
-        xy[1] = 90.0f;
+        size.height = 90.0f;
     else if (y >= 70.0f)
-        xy[1] = 70.0f;
-    out->SetSize(*(const nw4r::lyt::Size*)xy);
+        size.height = 70.0f;
+    out->SetSize(size);
 }
 
 // Tag-writer helper: measure a string's max line width and the font height. The string
@@ -1542,9 +1519,7 @@ void TagProcCalcPageLayout(CTagProcessor* tagProc, nw4r::lyt::TextBox* msg, nw4r
 // terminator is hit the running sum becomes the max. The height getter (vtable +0x34)
 // and each width+2 are converted with the builtin 0x4330/xoris/lfd/fsubs magic idiom
 // (magic hoisted once into f31, shared by both sites).
-void TagMeasureTextWidth(f32* out, void* unused,
-                                        nw4r::lyt::TextBox* textbox,
-                   const wchar_t* str) {
+nw4r::lyt::Size TagMeasureTextWidth(void* unused, nw4r::lyt::TextBox* textbox, const wchar_t* str) {
     wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     wcscpy(buf, str);
@@ -1567,8 +1542,7 @@ void TagMeasureTextWidth(f32* out, void* unused,
         sum += (f32)(font->GetCharWidth(c) + 2);
         i++;
     }
-    out[0] = max;
-    out[1] = height;
+    return nw4r::lyt::Size(max, height);
 }
 
 // Message-pane text reset hook: free the old textbox string buffer, allocate
@@ -1871,7 +1845,6 @@ int TagProcStartMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane) {
 void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
                    const wchar_t* str) {
     wchar_t buf2[0x400];
-    f32 out[2];
     int newline = 0;
     u16 ch;
     int nl;
@@ -1902,15 +1875,15 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
         pv->SetLineSpace(15.0f);
     else
         pv->SetLineSpace(2.0f);
-    TagProcMeasureText(out, (nw4r::lyt::TextBox*)pane, buf2);
+    nw4r::lyt::Size size = TagProcMeasureText(pv, buf2);
     if (newline)
-        out[1] = 16.0f * out[1] + 15.0f;
+        size.height = 16.0f * size.height + 15.0f;
     else
-        out[1] = 16.0f * out[1];
+        size.height = 16.0f * size.height;
     nw4r::math::VEC3 out2 = AccumPaneWorldPos(pane);
     nw4r::lyt::Size v3 = pv->GetSize();
-    f32 dx = v3.width - out[0];
-    f32 dy = v3.height - out[1];
+    f32 dx = v3.width - size.width;
+    f32 dy = v3.height - size.height;
     v3.width = dx / 2.0f;
     v3.height = dy / 2.0f;
     out2.x = v3.width;
@@ -2094,11 +2067,13 @@ u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     const wchar_t* buf = ctx->str;
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    u16 h = buf[0];
-    u32 lenHi = (h >> 8) & 0xFF;
-    u8 lenLo = h;
+    u8 lenHi;
+    u8 lenLo;
+    u32 h = buf[0];
     const wchar_t* s2 = buf + 1;
-    const wchar_t* s1 = s2 + ((h >> 8) & 0xFF);
+    lenHi = h >> 8;
+    lenLo = h & 0xFF;
+    const wchar_t* s1 = (s2 + lenHi);
     nw4r::ut::TextWriterBase<wchar_t> local(*tw);
     local.SetDrawFlag(0);
     local.SetCharSpace(0.0f);
@@ -2128,25 +2103,19 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
-// Tag-writer two-string layout: read the <lenHi|lenLo> header, validate the
-// active writer, then copy it into a scratch writer (zero font size + char
-// space, rescaled by the sdata2 factor). The first string (lenHi chars) is
-// measured on the scratch writer; if the real writer's copy of that string
-// is wider (excess > 0), the excess is distributed as scratch char space and
-// folded into the saved cursor x. Both strings are printed at the adjusted
-// cursor (y lifted by ascent+descent), the excess is walked back off the
-// real writer's cursor twice (once per print), and the buffer pointer
-// advances past both strings. Returns 2.
+// Draw a ruby pair: the tag buffer holds <rubyLen|textLen>, the ruby string and
+// the base text. The ruby is printed above the text at 0.6 scale; a ruby
+// narrower than its text is spread over the text's width, a wider one centres
+// the text under it.
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    // Long-lived locals declared up front in MWCC's callee-saved priority
-    // order (first declared -> highest register); assigned in statement order
-    // below, matching the retail allocation map (r31..r25).
     u8 lenLo;
     u32 savedFontSize;
     nw4r::ut::TextWriterBase<wchar_t>* msg;
     u8 rubyLen;
     const wchar_t* s1;
     const wchar_t* s2;
+    f32 cursorY;
+    f32 cursorX;
     msg = ctx->writer;
     f32 savedWidth = msg->GetWidthLimit();
     msg->SetWidthLimit(3.4028235e+38f);
@@ -2162,8 +2131,8 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     s2 = s1 + rubyLen;
 
     savedFontSize = msg->GetDrawFlag();
-    f32 cursorX = msg->GetCursorX();
-    f32 cursorY = msg->GetCursorY();
+    cursorX = msg->GetCursorX();
+    cursorY = msg->GetCursorY();
 // Retail source line of the rubyLen assert (Panic line argument 288).
 #line 288
     NW4R_ASSERT(rubyLen > 0);
@@ -2176,32 +2145,30 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     f32 xscale = local.GetScaleH();
     local.SetScale(0.6f * xscale, yscale);
 
-    f32 wMsg = msg->CalcStringWidth((const wchar_t*)s1, rubyLen);
-    f32 wLocal = local.CalcStringWidth((const wchar_t*)s1, rubyLen);
+    f32 wMsg = msg->CalcStringWidth(s2, lenLo);
+    f32 wLocal = local.CalcStringWidth(s1, rubyLen);
     f32 excess = wMsg - wLocal;
     if (excess > 0.0f) {
-        // Distribute the excess width across rubyLen chars: fold one char
-        // space worth into the saved cursor x and give the scratch writer
-        // the per-char share.
         f32 share = excess / (int)rubyLen;
-        cursorX += share * 0.5f;
+        cursorX += share / 2.0f;
         local.SetCharSpace(share);
     }
 
     f32 descent = local.GetFontDescent();
-    f32 height = msg->GetFontAscent() + descent;
+    f32 ascent = msg->GetFontAscent();
+    f32 height = ascent + descent;
     local.SetCursor(cursorX, cursorY - height);
-    local.Print((const wchar_t*)s1, rubyLen);
+    local.Print(s1, rubyLen);
     if (excess < 0.0f) {
-        msg->MoveCursorX(-excess * 0.5f);
+        msg->MoveCursorX(-excess / 2.0f);
     }
     msg->SetDrawFlag(0x300);
-    msg->Print((const wchar_t*)s2, lenLo);
+    msg->Print(s2, lenLo);
     msg->SetDrawFlag(savedFontSize);
     if (excess < 0.0f) {
-        msg->MoveCursorX(-excess * 0.5f);
+        msg->MoveCursorX(-excess / 2.0f);
     }
-    ctx->str = (const wchar_t*)(s2 + lenLo);
+    ctx->str = s2 + lenLo;
     msg->SetWidthLimit(savedWidth);
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }

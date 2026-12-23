@@ -41,7 +41,7 @@ struct CMCItemBoxSub {
     };
 
     CMCItemBoxSub();
-    ~CMCItemBoxSub() {}
+    ~CMCItemBoxSub();
 
     void refillMCItemSubTable(u16 type, CItemData* list, u8 num);
     void nextMCItemSubPage();
@@ -56,7 +56,7 @@ struct CMCItemBoxSub {
     u16 count;                      // 0x100: number of entries
     u8  pad_102;                    // 0x102 (also read as an index source)
     u8  limit;                      // 0x103
-    u8  counter;                    // 0x104
+    s8  counter;                    // 0x104
     ml::FixStr<64> shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
     ml::FixStr<128> name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
     CItemData* listBase;      // 0x1D0: 52-byte Entry array base
@@ -134,12 +134,12 @@ public:
     CCur18 subObj_A0;                // 0xA0-0xB7
     CSysWin sysWin_B8;               // 0xB8-0xF3
     CItemBoxInfo itemBox;            // 0xF4-0x2FF (includes its CItemBoxPage at 0x1A4)
-    u8 field_300;                    // 0x300
-    u8 field_301;                    // 0x301 (also sort/index)
+    s8 field_300;                    // 0x300
+    s8 field_301;                    // 0x301 (also sort/index)
     u8 field_302;                    // 0x302
     u8 mField303;                    // 0x303
-    u8 field_304;                    // 0x304 (row)
-    u8 field_305;                    // 0x305 (column; 0x306-0x307 is natural padding)
+    s8 field_304;                    // 0x304 (row)
+    s8 field_305;                    // 0x305 (column; 0x306-0x307 is natural padding)
     nw4r::math::VEC3 mPageCursorPos; // 0x308 pic_pghole_on base translate (page 1)
     CMCItemBoxSub sub_314;           // 0x314
 
@@ -161,9 +161,9 @@ public:
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 // Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).
-extern void* sCrystalItemTable;
-extern void* sCrystalMesTable;
-extern void* sItemMesTable;
+extern BdatHeader* sCrystalItemTable;
+extern BdatHeader* sCrystalMesTable;
+extern BdatHeader* sItemMesTable;
 
 // ---------------------------------------------------------------------------
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)

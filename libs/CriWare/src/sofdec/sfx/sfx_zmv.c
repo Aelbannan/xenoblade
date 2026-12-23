@@ -13,17 +13,17 @@ void sfxzmv_MakeOrgZ32TblByCCIR(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* tbl);
 void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* org, u16* tbl);
 void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl);
 
-SFXZmvGlobal sfxz_work_area; // name-guess
+SFXZmvGlobal sfxz_work;
 
 void SFXZ_Init(void) {
-    memset(&sfxz_work_area, 0, 0x26c);
-    sfxz_work_area.maxCount = 8;
-    sfxz_work_area.projMode = 0;
+    memset(&sfxz_work, 0, 0x26c);
+    sfxz_work.maxCount = 8;
+    sfxz_work.projMode = 0;
 }
 
 static SFXZmvSlot* sfxz_SearchFreeSlot(void) {
-    SFXZmvSlot* slot = sfxz_work_area.slots;
-    s32 num = sfxz_work_area.maxCount;
+    SFXZmvSlot* slot = sfxz_work.slots;
+    s32 num = sfxz_work.maxCount;
     s32 i;
 
     for (i = 0; i < num; i++) {
@@ -46,7 +46,7 @@ SFXZmvSlot* SFXZ_Create(void) {
     self->makeTbl = NULL;
     self->field_0x48 = 0;
     self->zbit = 0;
-    sfxz_work_area.count++;
+    sfxz_work.count++;
     self->used = 1;
     return self;
 }
@@ -56,7 +56,7 @@ void SFXZ_Destroy(SFXZmvSlot* self) {
         return;
     }
     self->used = 0;
-    sfxz_work_area.count--;
+    sfxz_work.count--;
 }
 
 void SFXZ_SetTagInf(SFXZmvSlot* self, u8* data, s32 size) {
@@ -242,7 +242,7 @@ void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* org, u16* tbl) {
     f64 zfar = self->zfar;
     s32 i;
 
-    if (sfxz_work_area.projMode == 1) {
+    if (sfxz_work.projMode == 1) {
         for (i = 0; i < 256; i++) {
             tbl[i] = org[i] >> 15;
         }
@@ -265,7 +265,7 @@ void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl) {
     f64 zfar = self->zfar;
     s32 i;
 
-    if (sfxz_work_area.projMode == 1) {
+    if (sfxz_work.projMode == 1) {
         for (i = 0; i < 256; i++) {
             tbl[i] = org[i] >> 7 << 8;
         }

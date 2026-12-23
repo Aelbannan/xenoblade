@@ -61,8 +61,7 @@ nw4r::math::VEC3 AccumPaneWorldPos(nw4r::lyt::Pane* pane);
 nw4r::math::VEC3 AccumPaneWorldPosB(nw4r::lyt::Pane* pane);
 nw4r::math::VEC3 ScalePaneWorldPos(nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
                                    nw4r::lyt::Pane* offset);
-int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
-                     const nw4r::math::VEC3* c);
+int CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CVec3& pos);
 
 // --- pane vertex colours / textures ---
 void PaneSetVtxColorByName(nw4r::lyt::Layout* layout, const char* name, u32 color);

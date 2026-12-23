@@ -107,7 +107,7 @@ public:
 
     void setTimeScale(f32 scale);
     void setPauseFlag(u8 flag);
-    void setStopFlag(u8 flag);
+    void setStopFlag(bool flag);
     void setPalFixFlag(u8 flag);
 
     //0x000: vtable 1 (CTTask)

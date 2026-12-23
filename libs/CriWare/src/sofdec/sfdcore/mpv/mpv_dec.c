@@ -6,21 +6,7 @@
 // VLC tables are pointer variables in .bss filled at MPVVLC_Init time.
 
 #include <harness_catalog.h>
-
-
-typedef struct MpvSjChunk {
-    const u8* p;    /* 0x00 */
-    s32 size;       /* 0x04 */
-} MpvSjChunk;
-
-/* Stream job object: first member is a function table (slots 6/7/8 used). */
-typedef struct SjVtbl {
-    void (*f[9])(void);
-} SjVtbl;
-
-typedef struct SjObj {
-    SjVtbl* vtbl;   /* 0x00 */
-} SjObj;
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 
 /* MPV decoder context (retail layout, offsets from self). */
 typedef struct MpvDec {
@@ -65,7 +51,7 @@ typedef struct MpvDec {
     s32 cf4;                   /* 0xcf4 */
     s32 cf8;                   /* 0xcf8 */
     u8  padCFC[0xd2c - 0xcfc];
-    MpvSjChunk chunk;          /* 0xd2c */
+    SJCK chunk;          /* 0xd2c */
     s32 d34;                   /* 0xd34 */
     u8  padD38[0xd48 - 0xd38];
     s32 d48;                   /* 0xd48 */
@@ -88,8 +74,6 @@ extern s16* mpvvlc_cbp;   /* coded_block_pattern table */
 extern s16* mpvvlc_p_mbtype;   /* P-pic mb_type table */
 extern s16* mpvvlc_b_mbtype;   /* B-pic mb_type table */
 
-extern s32 MPV_GoNextDelimSj(void* sj);
-extern void SJ_SplitChunk(const MpvSjChunk* src, int size, MpvSjChunk* dst1, MpvSjChunk* dst2);
 
 s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2);
 
@@ -105,7 +89,7 @@ s32 MPVDEC_CheckVersion(const char* version, unsigned int size, s32 v) {
 
 /* Refill the 64-bit bit accumulator from the chunk; extra = initial bit offset. */
 static inline void mpvdec_Refill(MpvDec* self, s32 extra, u32* hi, u32* lo, s32* bc, u8** ptr) {
-    u32 p = (u32)(uintptr_t)self->chunk.p;
+    u32 p = (u32)(uintptr_t)self->chunk.data;
     u32 aligned = p & ~3u;
     *bc = (s32)((p - aligned) << 3);
     *hi = *(u32*)aligned;
@@ -158,9 +142,9 @@ static inline void mpvdec_ReadDcSizeC(MpvDec* self, u32* hi, u32* lo, s32* bc, u
     self->c8c = (s32)v5;
 }
 
-s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_loop;  /* mid-slice split remainder */
-    MpvSjChunk rest_end;   /* slice-end split remainder */
+s32 MPVDEC_DecIpicMb(MpvDec* self, SJ sj) {
+    SJCK rest_loop;  /* mid-slice split remainder */
+    SJCK rest_end;   /* slice-end split remainder */
     s32 bc;
     u32 hi;
     u32 lo;
@@ -168,7 +152,7 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
     s32 new_cd8;
     s32 type;
 
-    ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+    sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
 
     mpvdec_Refill(self, self->d34, &hi, &lo, &bc, &ptr);
 
@@ -259,28 +243,28 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
         /* When few bytes remain in the chunk, split it and refill from the job. */
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
-        if (self->chunk.size - consumed <= 0x800) {
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.data;
+        if (self->chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
-            ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+            sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+            sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_loop);
+            sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
             mpvdec_Refill(self, byte_off, &hi, &lo, &bc, &ptr);
         }
     }
 
     /* Slice end: hand the remaining chunk back and advance to the next delim. */
     SJ_SplitChunk(&self->chunk,
-                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p,
+                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.data,
                   &self->chunk, &rest_end);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_end);
+    sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+    sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_end);
     return MPV_GoNextDelimSj(sj);
 }
 
-s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_loop;
-    MpvSjChunk rest_end;
+s32 MPVDEC_DecPpicMb(MpvDec* self, SJ sj) {
+    SJCK rest_loop;
+    SJCK rest_end;
     s32 bc;
     u32 hi;
     u32 lo;
@@ -289,7 +273,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
     s32 first = 1;
     u32 len;
 
-    ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+    sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
 
     mpvdec_Refill(self, self->d34, &hi, &lo, &bc, &ptr);
 
@@ -455,22 +439,22 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
 
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
-        if (self->chunk.size - consumed <= 0x800) {
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.data;
+        if (self->chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
-            ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+            sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+            sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_loop);
+            sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
             mpvdec_Refill(self, byte_off, &hi, &lo, &bc, &ptr);
         }
         first = 0;
     }
 
     SJ_SplitChunk(&self->chunk,
-                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p,
+                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.data,
                   &self->chunk, &rest_end);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_end);
+    sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+    sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_end);
     return MPV_GoNextDelimSj(sj);
 }
 
@@ -576,9 +560,9 @@ s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2) {
     return ret;
 }
 
-s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_loop;
-    MpvSjChunk rest_end;
+s32 MPVDEC_DecBpicMb(MpvDec* self, SJ sj) {
+    SJCK rest_loop;
+    SJCK rest_end;
     s32 bc;
     u32 hi;
     u32 lo;
@@ -587,7 +571,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
     s32 first = 1;
     u32 len;
 
-    ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+    sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
 
     mpvdec_Refill(self, self->d34, &hi, &lo, &bc, &ptr);
 
@@ -771,21 +755,21 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
 
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
-        if (self->chunk.size - consumed <= 0x800) {
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.data;
+        if (self->chunk.len - consumed <= 0x800) {
             SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-            ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
-            ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
+            sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+            sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_loop);
+            sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &self->chunk);
             mpvdec_Refill(self, byte_off, &hi, &lo, &bc, &ptr);
         }
         first = 0;
     }
 
     SJ_SplitChunk(&self->chunk,
-                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p,
+                  (s32)(ptr + ((bc + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.data,
                   &self->chunk, &rest_end);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
-    ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_end);
+    sj->vtbl->PutChunk(sj, SJ_FREE, &self->chunk);
+    sj->vtbl->UngetChunk(sj, SJ_DATA, &rest_end);
     return MPV_GoNextDelimSj(sj);
 }

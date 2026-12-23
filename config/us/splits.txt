@@ -1190,14 +1190,20 @@ kyoshin/plugin/pluginBtl.cpp:
 	.rodata        start:0x80503820 end:0x805038c8
 	.sdata2     start:0x80667978 end:0x806679c0
 kyoshin/code_801862C0.cpp:
-	extab       start:0x8000EAE4 end:0x8000EB2C
-	extabindex  start:0x80029C14 end:0x80029C80
-	.text       start:0x80187748 end:0x80188388
-	.rodata     start:0x805038C8 end:0x805039B8
-
+	extab       start:0x8000EAE4 end:0x8000EAEC
+	extabindex  start:0x80029C14 end:0x80029C20
+	.text       start:0x80187748 end:0x80187A00
 	.bss        start:0x80574090 end:0x80575798
-	.sbss        start:0x806642c8 end:0x806642d8
-	.sdata2     start:0x806679c0 end:0x806679e0
+	.sbss       start:0x806642C8 end:0x806642D0
+
+kyoshin/cf/CfMapObjList.cpp:
+	extab       start:0x8000EAEC end:0x8000EB2C
+	extabindex  start:0x80029C20 end:0x80029C80
+	.text       start:0x80187A00 end:0x80188388
+	.rodata     start:0x805038C8 end:0x805039B8
+	.sbss       start:0x806642D0 end:0x806642D8
+	.sdata2     start:0x806679C0 end:0x806679E0
+
 kyoshin/menu/CMenuPTGauge.cpp:
 	extab       start:0x8000EB2C end:0x8000EC1C
 	extabindex  start:0x80029C80 end:0x80029D34

@@ -39,7 +39,7 @@ CArtsSelectContainer* ArtsSelect_GetContainer();
 void ArtsSelect_Clear(CArtsSelectContainer* container);
 u32 ArtsSelect_Insert(CArtsSelectContainer* container, cf::CfObject* obj);
 u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj);
-void* ArtsSelect_Remove(CArtsSelectContainer* container, cf::CfObject* obj);
+void ArtsSelect_Remove(CArtsSelectContainer* container, cf::CfObject* obj);
 cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* container, int id);
 
 #include "kyoshin/cf/CfMapObjList.hpp"
@@ -53,8 +53,6 @@ extern s8 sArtsContainerInitFlag;
 extern u32 gmGameFlags;
 extern u32 gmPauseFlags;
 
-// Column-name pool for the map-object spawn table (.rodata, other split).
-extern u8 lbl_eu_805038C8[];
 // Bdat table pointer singleton (.sbss, set up by the bdat manager).
 
 struct Vec3f {
@@ -64,22 +62,6 @@ struct Vec3f {
 };
 
 #include "monolib/math/CVec3.hpp"
-
-
-class CScnItemModel;
-
-// Notifier at widget+0x98 is a CScnItemModel (retail vfunc88(int) at
-// vtable+0x88). See libs/monolib/src/scn/CScnItemModel.hpp.
-
-// Entry at 0x158 is cf::CfObject::CfObject_UnkVirtualFunc66(int) (0x158).
-// Real class is cf::CfObject; entry objects are CfObject instances.
-namespace cf { class CfObject; }
-
-// Widget slot viewed via raw offsets to avoid a local pad type.
-struct ArtsWidgetView {
-    u8 pad_00[0x98];
-    CScnItemModel* field_98;
-};
 
 
 // bdat column reader and table-state helpers (Bdat_GetTable_AA34,

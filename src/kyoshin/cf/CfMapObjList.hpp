@@ -17,6 +17,7 @@ public:
     void spawnRow(int row);
     int checkAvail(s32 row, const char* c1, const char* c2, const char* c3,
                    const char* c4, const char* c5, const char* c6, const char* c7);
+    void updateRow(int row);
     void syncRows();
     static CfObject* getEntry(int id);
     static void notifyAll(int enable);

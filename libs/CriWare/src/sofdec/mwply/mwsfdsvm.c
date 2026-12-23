@@ -10,47 +10,47 @@
 
 /* svm.c */
 
-/* Server slots this library has taken.  name-guess: no symbol survives. */
-s32 mwsfSvmCbSpare; /* only cleared */
-s32 mwsfSvmIdCbFunc;
-s32 mwsfSvmIdleSvrId;
-s32 mwsfSvmMainSvrId;
-__declspec(align(8)) char mwsfSvmErrMsg[256];
+/* Server slots this library has taken */
+s32 mwg_vbin_fid; /* only cleared */
+s32 mwg_vsync_fid;
+s32 mwg_idle_fid;
+s32 mwg_main_fid;
 
 void MWSFSVM_Init(void) {
     SVM_Init();
-    mwsfSvmCbSpare = 0;
-    mwsfSvmIdCbFunc = 0;
-    mwsfSvmIdleSvrId = 0;
-    mwsfSvmMainSvrId = 0;
+    mwg_vbin_fid = 0;
+    mwg_vsync_fid = 0;
+    mwg_idle_fid = 0;
+    mwg_main_fid = 0;
 }
 
 void MWSFSVM_EntryIdVfunc(s32 no, s32 (*fn)(void* obj), void* obj, const char* name) {
     SVM_SetCbSvrIdWithString(2, no, fn, obj, name);
-    mwsfSvmIdCbFunc = no;
+    mwg_vsync_fid = no;
 }
 
 void MWSFSVM_EntryIdleFunc(s32 (*fn)(void* obj), void* obj, const char* name) {
-    mwsfSvmIdleSvrId = SVM_SetCbSvrWithString(6, fn, obj, name);
+    mwg_idle_fid = SVM_SetCbSvrWithString(6, fn, obj, name);
 }
 
 void MWSFSVM_EntryMainFunc(s32 (*fn)(void* obj), void* obj, const char* name) {
-    mwsfSvmMainSvrId = SVM_SetCbSvrWithString(5, fn, obj, name);
+    mwg_main_fid = SVM_SetCbSvrWithString(5, fn, obj, name);
 }
 
 s32 MWSFSVM_TestAndSet(s32* flg) { return SVM_TestAndSet(flg); }
 
 void MWSFSVM_Error(const char* fmt, ...) {
+    static char errstr[256];
     va_list ap;
 
-    memset(mwsfSvmErrMsg, 0, sizeof(mwsfSvmErrMsg));
+    memset(errstr, 0, sizeof(errstr));
     va_start(ap, fmt);
-    vsprintf(mwsfSvmErrMsg, fmt, ap);
+    vsprintf(errstr, fmt, ap);
     if (gpMwPlyTraceCb != NULL) {
-        sTraceSvmError.entry.args[0].value = mwsfSvmErrMsg;
+        sTraceSvmError.entry.args[0].value = errstr;
         gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceSvmError.entry);
     }
-    SVM_CallErr1(mwsfSvmErrMsg);
+    SVM_CallErr1(errstr);
     if (gpMwPlyTraceCb != NULL) {
         gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceSvmError.exit);
     }

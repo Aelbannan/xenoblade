@@ -141,16 +141,9 @@ struct ItemBoxInfoCopy;
 // three-sprintf sequence (tail backup, insert, tail restore). Retail uses
 // the stmw frame and keeps the mtctr table-copy loop (size-optimized).
 // SC languages 3 and 2 put a space before the percent sign.
-// Retail reads this through an inline; its result temp is what gives the flag
-// its callee-saved register above the rank-column table base.
-static inline u8 ItemBoxSpacedPercentLang() {
-    u8 spaced = 1;
-    if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) spaced = 0;
-    return spaced;
-}
 char* CItemBoxPage::GetItemName(u8 index) {
     if (index >= 12) return NULL;
-    u8 is_jp;
+    u8 spaced;
     BdatHeader* skills;
     u16 item_id = mItemIds[index];
     if (item_id == 0) return NULL;
@@ -164,7 +157,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
     u8 fmt = BdatGetU8Direct(skills, "rvs_type", item_id);
     char* name = BdatGetPtrDirect(skills, "rvs_caption", item_id);
     sprintf(mText.mName, "%s", name);
-    is_jp = ItemBoxSpacedPercentLang();
+    spaced = IsPercentSpacedLanguage();
     char* scan = mText.mName;
     while (*scan) {
         if (*scan == '$') {
@@ -176,11 +169,11 @@ char* CItemBoxPage::GetItemName(u8 index) {
                     case 1: sprintf(tmp, "<col=red>%s<col=def>", buf); break;
                     case 2: sprintf(tmp, "<col=red>%s<col=def>", buf); break;
                     case 3:
-                        if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def>", buf);
+                        if (spaced) sprintf(tmp, "<col=red>%s %%<col=def>", buf);
                         else sprintf(tmp, "<col=red>%s%%<col=def>", buf);
                         break;
                     case 4:
-                        if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def>", buf);
+                        if (spaced) sprintf(tmp, "<col=red>%s %%<col=def>", buf);
                         else sprintf(tmp, "<col=red>%s%%<col=def>", buf);
                         break;
                 }
@@ -192,7 +185,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
                     "", itemBoxRankE, itemBoxRankD, itemBoxRankC, itemBoxRankB, itemBoxRankA, itemBoxRankS
                 };
                 u8 r = BdatGetU8Direct(skills, columns[category], item_id);
-                if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def>", r);
+                if (spaced) sprintf(tmp, "<col=red>%d %%<col=def>", r);
                 else sprintf(tmp, "<col=red>%d%%<col=def>", r);
                 break;
             }
@@ -711,8 +704,8 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u32 itemId, CItemData* arg3) {
     sprintf(rec.text, "%s",
             BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
     wide = 1;
-    if (CDeviceSC::getLanguage() != 3) {
-        if (CDeviceSC::getLanguage() != 2) {
+    if (CDeviceSC::getLanguage() != SC_LANG_FR) {
+        if (CDeviceSC::getLanguage() != SC_LANG_DE) {
             wide = 0;
         }
     }
@@ -3986,8 +3979,8 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u32 itemId, CItemData* arg3) {
     }
     sprintf(rec.text, "%s", BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
     wide = 1;
-    if (CDeviceSC::getLanguage() != 3) {
-        if (CDeviceSC::getLanguage() != 2) {
+    if (CDeviceSC::getLanguage() != SC_LANG_FR) {
+        if (CDeviceSC::getLanguage() != SC_LANG_DE) {
             wide = 0;
         }
     }

@@ -354,7 +354,7 @@ void CScn::setPauseFlag(u8 flag) {
 }
 
 // retail: stb r4,0x3e6(r3); blr
-void CScn::setStopFlag(u8 flag) { unk_3E6 = flag; }
+void CScn::setStopFlag(bool flag) { unk_3E6 = flag; }
 
 void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
     if (param != 0) {

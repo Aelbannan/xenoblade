@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 
 void MPVFRM_Init(void) {}
 
@@ -73,10 +73,7 @@ s32 MPV_DecodeFrmSj(void* mpv, void* a2, MpvFrmInfo* a3) {
     return r;
 }
 
-extern s32 MPV_GoNextDelimSj(void* a);
-extern s32 MPV_MoveChunk(void* a, s32 b, s32 c);
-
-s32 MPV_SkipFrmSj(void* hn, void* sj) {
+s32 MPV_SkipFrmSj(void* hn, SJ sj) {
     MpvHn* h = (MpvHn*)hn;  // public SFD API passes the handle as void*
     s32 code;
     /* Walk SJ delimiters, skipping chunks, until an error/end condition. */

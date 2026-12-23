@@ -18,23 +18,11 @@ extern SfdTraceCtx* gpSfdCoreTraceCb;
 /* JP map: SFTIM_prate (0x28) */
 const s32 SFTIM_prate[10] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
 
-/* Debug snapshots written by the audio/video start-sample getters.
- * name-guess: field roles come from SFTIM_GetAudioStartSample /
- * SFTIM_GetVideoStartSample and the adjacent BSS layout. */
-typedef struct SfdAudioStartTime {
-    u32 hi;
-    u32 lo;
-} SfdAudioStartTime;
-
-typedef struct SfdVideoStartSample {
-    u32 sample;
-    u32 unit;
-} SfdVideoStartSample;
-
-__attribute__((aligned(8))) SfdAudioStartTime sSfdAudioStartTime;
-u32 sSfdAudioStartSample;
-u32 sSfdVideoStartTime;
-__attribute__((aligned(8))) SfdVideoStartSample sSfdVideoStartSample;
+/* Last start positions computed below; only written */
+s64 sftim_as_pts;
+s32 sftim_a_sample;
+s32 sftim_v_time;
+s32 sftim_v_sample;
 
 /* name-guess: the trace-record block is named from its sole user
  * SFTIM_VbIn and the retail "sftim_UpdateTime" record string. */
@@ -48,9 +36,8 @@ void sftim_Tc2Time29D(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div);
 void sftim_Tc2Time59N(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div);
 void sftim_Tc2Time59D(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div);
 
-/* name-guess: conversion dispatch table named from its sole user SFTIM_Tc2Time,
- * indexed by picture rate and drop-frame flag. */
-void (*const sSfdTc2TimeTable[9][2])(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div) = {
+/* Time code conversions by picture rate and drop-frame flag */
+void (*const sftim_tc2time[9][2])(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div) = {
     { NULL, NULL },
     { sftim_Tc2Time23N, sftim_Tc2Time23D },
     { sftim_Tc2TimeN, sftim_Tc2TimeN },
@@ -392,9 +379,8 @@ s32 SFTIM_GetAudioStartSample(SfdTim* tim, s32 sampleRate) {
 
     {
         s32 result = (s32)(startTime * sampleRate / 90000);
-        sSfdAudioStartTime.hi = (u32)(startTime >> 32);
-        sSfdAudioStartTime.lo = (u32)startTime;
-        sSfdAudioStartSample = result;
+        sftim_as_pts = startTime;
+        sftim_a_sample = result;
         return result;
     }
 }
@@ -419,8 +405,8 @@ s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* out2) {
     }
 
     r = UTY_MulDiv(num, mul, den);
-    sSfdVideoStartTime = num;
-    sSfdVideoStartSample.sample = r;
+    sftim_v_time = num;
+    sftim_v_sample = r;
     return r;
 }
 
@@ -645,7 +631,7 @@ void SFTIM_SetTimeFn(SfdHandle* h, SfdGetTimeFn fn, u32 idx) {
 }
 
 void SFTIM_Tc2Time(SfdTc* tc, s32* time, s32* unit) {
-    void (*fn)(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div) = sSfdTc2TimeTable[tc->rate][tc->drop];
+    void (*fn)(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div) = sftim_tc2time[tc->rate][tc->drop];
 
     if (fn == NULL) {
         SFLIB_SetErr(0, 0xFF000221);

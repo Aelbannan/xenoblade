@@ -693,9 +693,14 @@ kyoshin/plugin/pluginBtl.cpp:
 	.text       start:0x80186C90 end:0x80187748
 
 kyoshin/code_801862C0.cpp:
-	extab       start:0x8000EAE4 end:0x8000EB2C
-	extabindex  start:0x80029C14 end:0x80029C80
-	.text       start:0x80187748 end:0x80188388
+	extab       start:0x8000EAE4 end:0x8000EAEC
+	extabindex  start:0x80029C14 end:0x80029C20
+	.text       start:0x80187748 end:0x80187A00
+
+kyoshin/cf/CfMapObjList.cpp:
+	extab       start:0x8000EAEC end:0x8000EB2C
+	extabindex  start:0x80029C20 end:0x80029C80
+	.text       start:0x80187A00 end:0x80188388
 
 kyoshin/menu/CMenuPTGauge.cpp:
 	extab       start:0x8000EB2C end:0x8000EC1C

@@ -7317,3 +7317,19 @@ Counts are from that day's source. Don't change these without new evidence.
 Retail's CTaskREvent .data keeps the space of three dropped interface vtables as zeros, and the base lists behind them stay
 in place. The comparison now leaves such a section uncut, but only if its size equals retail's and every dropped object is
 either zero and unrelocated in retail or present there at its raw offset. A whole-tree snapshot is identical before and after.
+
+## 2026-12-23: crystal and item-box menus (w8 round 2), MPV decoder (w6), event tasks (w3 round 5)
+
+- Four menu units finished (code_80135FDC, CMCGetItemBox, CMCCrystalInfo, CMakeCrystalWin), and cf/CfMapObjList and mpv_hdec.
+- Item prices: retail reads the money column from the item type's own table, takes the type from bits 16..19, and rounds grid
+  type 9 down to tens. Ours read the skill list and bits 12 and up.
+- Menu cursor, page and counter bytes are s8 members. `field++; if (field >= n) field = 0;` then gives retail's code without casts.
+- OnFileEvent functions have no cached locals in retail: reload the layout members and nest the arguments.
+- `CActorParamStatusTable::GetActiveSkillName()` and `CfMapObjList::updateRow()` are reconstructed dead-stripped members. Evidence:
+  two pool strings no surviving function uses, and the pool order of "erase", "action", "act_*". Both names are guesses.
+- code_801862C0 and cf/CfMapObjList are two files (cut at 0x80187A00): two 8-aligned .sbss slots, all pools on one side.
+- CfMapObjList rotations and scale read the right end of their columns; the display flag is 0x10000000.
+- MPV: handles are opaque in the API and copied to a typed local. Seven kernels keep small asm helpers with C fallbacks (PLAN
+  17.6), logged in attempts.jsonl. Wrong tables and byte order in mpv_vlc and mpv_umc corrected.
+- `pib` in mwsfdcre is our name for a word that US has and JP does not.
+- Open: StartCharge/CModelDispMakeCrystal merge (w8 round 3), the three price functions' register order, CTaskREvent::Move.

@@ -1,7 +1,7 @@
 // CriWare ADX GCI (GameCube/Wii DVD) device driver for cvFs.
 //
 // gcCiGetInterface() hands cvFs a table of device entry points (the GCI I/F);
-// every open file gets a GciHndl out of the gcci_work.hndl[] pool and all transfers
+// every open file gets a GciHndl out of the gcg_ci_obj.hndl[] pool and all transfers
 // are driven through the DVD library.
 
 #include <harness_catalog.h>
@@ -72,10 +72,10 @@ typedef struct {
     void *unk64;                                           // +0x64
 } GCCI_IF;
 
-static u32 gcci_unk0;         // +0x000
-static GCCI_ERRFN gcci_errfn; // +0x004
-static void *gcci_errarg;     // +0x008
-static GciStatus gcci_status; // +0x00C
+static u32 gcg_ci_build_ptr;         // +0x000
+static GCCI_ERRFN gcg_ci_err_func; // +0x004
+static void *gcg_ci_err_obj;     // +0x008
+static GciStatus gcg_ci_debug; // +0x00C
 
 // Open file pool and the path work area.
 typedef struct {
@@ -83,9 +83,9 @@ typedef struct {
     // rdMode/prefix live in the gcci_sub split (+0xFA0).
 } GCCI_WORK;
 
-static GCCI_WORK gcci_work;
-extern u32 gcci_rdMode;
-extern char gcci_sub_work[GCI_NAME_MAX];
+static GCCI_WORK gcg_ci_obj;
+extern u32 gcg_ci_rdmode;
+extern char gcg_ci_root_dir[GCI_NAME_MAX];
 
 // Error message pool of the GCI driver (one C string per failure).
 static const char gcci_errmsg[] =
@@ -108,14 +108,14 @@ static const char gcci_errmsg[] =
 #define GCCI_ERR(off)                                                        \
     do {                                                                     \
         const char *msg = &gcci_errmsg[off];                                  \
-        if (gcci_errfn != NULL) gcci_errfn(gcci_errarg, msg, 0);              \
+        if (gcg_ci_err_func != NULL) gcg_ci_err_func(gcg_ci_err_obj, msg, 0);              \
     } while (0)
 
 #define GCCI_ERR_H(off, hndl)                                                \
     do {                                                                     \
         const char *msg = &gcci_errmsg[off];                                  \
-        if (gcci_errfn != NULL)                                              \
-            gcci_errfn(gcci_errarg, msg, (s32)(u32)(hndl));                   \
+        if (gcg_ci_err_func != NULL)                                              \
+            gcg_ci_err_func(gcg_ci_err_obj, msg, (s32)(u32)(hndl));                   \
     } while (0)
 
 #define GCCI_TICKS_TO_MS(ticks)                                              \
@@ -138,7 +138,7 @@ s32 gcCiIsExistFile(const char *fname);
 void gcCiExecHndl(GciHndl *hndl);
 void gcci_rd_cbfn(s32 result, DVDFileInfo *info);
 
-static GCCI_IF gcci_iface = {
+static GCCI_IF gcci_vtbl = {
     gcCiExecServer,
     gcCiEntryErrFunc,
     gcCiGetFileSize,
@@ -165,7 +165,7 @@ static inline void gcci_makePath(char *buf, const char *fname) {
     u32 i;
     u32 len;
 
-    strcpy(buf, gcci_sub_work);
+    strcpy(buf, gcg_ci_root_dir);
     strcat(buf, fname);
     len = strlen(buf);
     for (i = 0; i < len; i++) {
@@ -176,13 +176,13 @@ static inline void gcci_makePath(char *buf, const char *fname) {
 void *gcCiGetInterface(void) {
     volatile u32 t;
 
-    t = gcci_unk0;
-    gcci_unk0 = t;
-    memset(gcci_sub_work, 0, GCI_NAME_MAX);
-    gcci_errfn = NULL;
-    gcci_errarg = NULL;
-    memset(&gcci_status, 0, sizeof(GciStatus));
-    return (void *)&gcci_iface;
+    t = gcg_ci_build_ptr;
+    gcg_ci_build_ptr = t;
+    memset(gcg_ci_root_dir, 0, GCI_NAME_MAX);
+    gcg_ci_err_func = NULL;
+    gcg_ci_err_obj = NULL;
+    memset(&gcg_ci_debug, 0, sizeof(GciStatus));
+    return (void *)&gcci_vtbl;
 }
 
 void gcCiExecHndl(GciHndl *hndl) {
@@ -192,12 +192,12 @@ void gcCiExecHndl(GciHndl *hndl) {
 
     status = DVDGetCommandBlockStatus(&hndl->fi.block);
     hndl->dvdStatus = status;
-    gcci_status.status = status;
+    gcg_ci_debug.status = status;
 
     switch (status) {
     case -1:
         hndl->state = 3;
-        gcci_status.flag = 3;
+        gcg_ci_debug.flag = 3;
         break;
 
     case 0: {
@@ -220,7 +220,7 @@ void gcCiExecHndl(GciHndl *hndl) {
             }
         }
         hndl->state = 1;
-        gcci_status.flag = 1;
+        gcg_ci_debug.flag = 1;
         break;
     }
 
@@ -233,7 +233,7 @@ void gcCiExecHndl(GciHndl *hndl) {
         hndl->transferred = hndl->sctLen * nsct;
         hndl->pos += nsct;
         hndl->state = 0;
-        gcci_status.flag = 0;
+        gcg_ci_debug.flag = 0;
         break;
     }
 
@@ -246,13 +246,13 @@ void gcCiExecServer(void) {
     s32 i;
 
     for (i = 0; i < GCI_MAX_HNDL; i++) {
-        if (gcci_work.hndl[i].use == 1) gcCiExecHndl(&gcci_work.hndl[i]);
+        if (gcg_ci_obj.hndl[i].use == 1) gcCiExecHndl(&gcg_ci_obj.hndl[i]);
     }
 }
 
 void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg) {
-    gcci_errfn = fn;
-    gcci_errarg = arg;
+    gcg_ci_err_func = fn;
+    gcg_ci_err_obj = arg;
 }
 
 s32 gcCiGetFileSize(const char *fname) {
@@ -293,10 +293,10 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
         return NULL;
     }
     hndl = NULL;
-    p = gcci_work.hndl;
+    p = gcg_ci_obj.hndl;
     for (i = 0; i < GCI_MAX_HNDL; i++) {
         if (p->use == 0) {
-            hndl = &gcci_work.hndl[i];
+            hndl = &gcg_ci_obj.hndl[i];
             break;
         }
         p++;
@@ -367,7 +367,7 @@ s32 gcCiTell(GciHndl *hndl) {
 static s32 gcci_IsAnyBusy(void) {
     s32 i;
     for (i = 0; i < GCI_MAX_HNDL; i++) {
-        if (gcci_work.hndl[i].use == 1 && gcci_work.hndl[i].state == 2) {
+        if (gcg_ci_obj.hndl[i].use == 1 && gcg_ci_obj.hndl[i].state == 2) {
             return 1;
         }
     }
@@ -398,7 +398,7 @@ s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf) {
     if (gcci_IsAnyBusy()) return 0;
     if (size == 0) {
         hndl->state = 1;
-        gcci_status.flag = 1;
+        gcg_ci_debug.flag = 1;
         return 0;
     }
     hndl->transferred = 0;
@@ -411,20 +411,20 @@ s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf) {
         length = hndl->fileSize - offset;
         if (length < 0) {
             hndl->state = 1;
-            gcci_status.flag = 1;
+            gcg_ci_debug.flag = 1;
             return size;
         }
     }
     nsct = (length + 0x1f) & ~0x1f;
     DCInvalidateRange(buf, nsct);
-    if (gcci_rdMode == 0) {
+    if (gcg_ci_rdmode == 0) {
         ret = DVDReadAsyncPrio(&hndl->fi, buf, nsct, offset, gcci_rd_cbfn, 2);
     } else {
         ret = DVDReadPrio(&hndl->fi, buf, nsct, offset, 2);
     }
     if (ret == 0) return 0;
     hndl->state = 2;
-    gcci_status.flag = 2;
+    gcg_ci_debug.flag = 2;
     return hndl->length;
 }
 
@@ -452,9 +452,9 @@ void gcCiStopTr(GciHndl *hndl) {
     if ((u8)hndl->state <= 1) return;
     DVDGetCommandBlockStatus(&hndl->fi.block);
     DVDGetDriveStatus();
-    gcci_status.busy = 1;
+    gcg_ci_debug.busy = 1;
     rc = DVDCancel(&hndl->fi.block);
-    gcci_status.busy = 0;
+    gcg_ci_debug.busy = 0;
     if (rc < 0) {
         GCCI_ERR_H(0x16f, hndl);
         return;
@@ -462,14 +462,14 @@ void gcCiStopTr(GciHndl *hndl) {
     start = GCCI_TICKS_TO_MS(OSGetTick());
     while (((hndl->dvdStatus == 0 || hndl->dvdStatus == 10) ? 1 : 0) == 0) {
         hndl->dvdStatus = DVDGetCommandBlockStatus(&hndl->fi.block);
-        gcci_status.status = hndl->dvdStatus;
+        gcg_ci_debug.status = hndl->dvdStatus;
         if (gcci_ChkTimeout(start)) {
             GCCI_ERR_H(0x18a, hndl);
             break;
         }
     }
     hndl->state = 0;
-    gcci_status.flag = 0;
+    gcg_ci_debug.flag = 0;
     DVDGetCommandBlockStatus(&hndl->fi.block);
     DVDGetDriveStatus();
 }

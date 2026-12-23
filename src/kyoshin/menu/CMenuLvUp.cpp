@@ -479,9 +479,9 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     // screen +0x44, world +0x38, a +0x2c, b +0x20, c +0x14, anchorPos +0x8.
     ml::CVec3 screen;
     nw4r::math::VEC3 world;
-    nw4r::math::VEC3 a;
-    nw4r::math::VEC3 b;
-    nw4r::math::VEC3 c;
+    ml::CVec3 a;
+    ml::CVec3 b;
+    ml::CVec3 c;
     nw4r::math::VEC3 anchorPos;
 
     nw4r::lyt::Layout* l1 = entry->mGrowLayout;
@@ -527,8 +527,11 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         b.x = pose->mTarget.x;
         b.y = pose->mTarget.y;
         b.z = pose->mTarget.z;
-        c = *actor->vfnAC();
-        if (CheckViewAngle60(&a, &b, &c) == 0) {
+        const nw4r::math::VEC3* pos = actor->vfnAC();
+        c.x = pos->x;
+        c.y = pos->y;
+        c.z = pos->z;
+        if (CheckViewAngle60(a, b, c) == 0) {
             entry->mGrowLayout->GetRootPane()->SetVisible(false);
             entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         }

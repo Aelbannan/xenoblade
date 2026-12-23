@@ -28,7 +28,7 @@
 
 // name-guess: the BDAT file pointer cached from getFP("MNU_skill") and used
 // by updateCrystalBoxSysWin / loadCrystalBoxArchive (the retail .sbss pointer).
-unsigned long gpCrystalBoxSkillBdat;
+BdatHeader* gpCrystalBoxSkillBdat;
 
 // Retail symbols: advanceAnimTransform keeps the mangled C++ name, but AnimRewindFrame
 // is the unmangled C name (per retail relocs).
@@ -137,16 +137,14 @@ int CMCCrystalData::allFlagsSet() {
 }
 
 void CMCCrystalData::nextPage() {
-    u8 v = current + 1;
-    current = v;
-    if ((s8)v < limit) return;
+    current++;
+    if (current < limit) return;
     current = 0;
 }
 
 void CMCCrystalData::prevPage() {
-    current = current - 1;
-    if (current < 0)
-        current = limit - 1;
+    current--;
+    if (current < 0) current = limit - 1;
 }
 
 u16 CMCCrystalData::getSubCategory(u8 idx) {
@@ -172,53 +170,8 @@ CItemData* CMCCrystalData::getItemObject(u8 idx) {
     return 0;
 }
 
-// Retail 0x80219E70: refresh the crystal box display / name.
-// -O4,s: retail uses the stmw r30/lmw r30 frame; plain -O4,p
-// splits the saves into separate stw's (MWCC_CASES kyoshin-dtor pattern).
-void CMCCrystalBox::refreshCrystalBoxName() {
-    CMCCrystalData* d = &this->data;
-    if (this->mSelTable.mCount == 0) {
-        d->collectByTarget(this->field_14EC[(s8)this->pageIndex]);
-    }
-    u8 limit = d->limit != 0 ? d->limit : 1;
-    setLayoutTextBoxNumber(this->mLayout,
-                  sMakeCrystalStrings + 0x12e, limit);
-    updateCrystalBoxRows();
-    setCrystalNameLabel();
-    rebuildCrystalSortMenu();
-    this->crystalInfo.isActive();
-}
-
-// Retail 0x8021A2B8: set the current crystal's name label and mirrored info.
-// stmw r28 frame + raw-byte idx multiply are the -O4,s shapes (unit flag).
-void CMCCrystalBox::setCrystalNameLabel() {
-    // Declared first so MWCC claims r31 for q (first-declared -> highest
-    // saved register), matching retail's {d:r29, idx:r30, q:r31}.
-    CItemData* q;
-    u16 p;
-    u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
-    CMCCrystalData* d = &this->data;
-    char* name = d->getItemName(idx);
-    LayoutSetTextBoxFmtValue(this->mLayout,
-                  sMakeCrystalStrings + 0x18e, name, 0);
-    if (this->crystalInfo.isActive() != 0) {
-        if (this->cursorRow < 3) {
-            // Retail evaluates MakeCrystal_GetItemObject before MakeCrystal_GetSubCategory and keeps
-            // the object pointer result in a saved register across the second
-            // call.
-            q = d->getItemObject(idx);
-            p = d->getSubCategory(idx);
-            this->crystalInfo.ShowItem(p, q);
-        } else {
-            this->crystalInfo.ShowItem(0, 0);
-        }
-    }
-}
-
 // Retail 0x80215710: resolve a crystal item by adjusted index, get its name
 // from a freshly-created item instance, and format it into the name buffer.
-// Single trailing `return 0` (nested ifs) so MWCC merges all failure paths
-// into one epilogue `li r3, 0` like retail.
 char* CMCCrystalData::getItemName(int v) {
     int cur = current;
     u16 adj = (u16)(v + cur * 30);          // row-scaled index
@@ -227,7 +180,7 @@ char* CMCCrystalData::getItemName(int v) {
         if (obj != 0 && obj->field_00 != 0) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             const char* itemName = inst->getName(obj);
-            sprintf(name, sMakeCrystalStrings, itemName);
+            sprintf(name, "%s", itemName);
             return name;
         }
     }
@@ -314,8 +267,6 @@ void CMCCrystalData::sortKeyOrder() {
         while (i < (count - 1) - o) {
             CMCCrystalDataEntry* pa = &entries[i];
             CMCCrystalDataEntry* pb = &entries[i + 1];
-            // Retail keeps obj1 in a saved register across the second call
-            // and loads both %+4 keys only after both resolves.
             CItemData* obj1 = CItem_kindPtr(9, pa->id);
             CItemData* obj2 = CItem_kindPtr(9, pb->id);
             u32 av = obj1->mHalf04;
@@ -331,10 +282,35 @@ void CMCCrystalData::sortKeyOrder() {
     }
 }
 
+// Dead-stripped from the retail link: nothing calls it, but its "category" column
+// name is still in the .rodata of this unit between getItemName's and
+// initCrystalBoxResources' strings.  Reconstructed after its sibling
+// CEquipItemGrid::sortEIBBySkillCategory; the name is a guess.
+void CMCCrystalData::sortCategoryOrder(int skillCategory) {
+    for (u16 i = 0; i < count - 1; i++) {
+        int swapped = 0;
+        for (u16 j = 0; j < count - 1 - i; j++) {
+            CMCCrystalDataEntry* pa = &entries[j];
+            CMCCrystalDataEntry* pb = &entries[j + 1];
+            CItemData* obj1 = CItem_kindPtr(9, pa->id);
+            CItemData* obj2 = CItem_kindPtr(9, pb->id);
+            u16 skill1 = CItem_initItemImplInstances(obj1)->getSkillId(obj1);
+            u16 skill2 = CItem_initItemImplInstances(obj2)->getSkillId(obj2);
+            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill1);
+            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill2);
+            if ((c1 == skillCategory) < (c2 == skillCategory)) {
+                swapEntry(pa, pb);
+                swapped = 1;
+            }
+        }
+        if (swapped == 0) break;
+    }
+}
+
 // Retail 0x80215A48: crystal-box constructor. Members are constructed in
 // declaration order (pointer table, cursors, sort menu, crystal info, scroll
 // bar, system window), then the selection/page state is cleared and the
-// 5-byte enable table memset. stmw r28 frame is the -O4,s shape (unit flag).
+// 5-byte enable table memset.
 CMCCrystalBox::CMCCrystalBox(u8 parentType)
     : mFileHandle0(0), mFileHandle1(0), mFileHandle2(0), mArcAcc0(0), mArcAcc1(0),
       mLayout(0), mAnim0(0), mAnim1(0), mAnim2(0), mAnim3(0), mAnim4(0), mAnim5(0),
@@ -354,7 +330,6 @@ CMCCrystalBox::CMCCrystalBox(u8 parentType)
 }
 
 // Retail 0x80215D64: destroy all placed member subobjects in reverse order.
-// stmw r30 frame is the -O4,s shape (unit flag).
 CMCCrystalBox::~CMCCrystalBox() {}
 
 // Retail 0x80215E3C: crystal-box constructor-style init. Reads the three
@@ -362,17 +337,17 @@ CMCCrystalBox::~CMCCrystalBox() {}
 // handles, then re-initialises every embedded sub-object from a stack temp:
 // the temp is constructed, its body copied member-wise (skipping the vtable),
 // and the temp destroyed. Finishes by reading the sub-object layout archives
-// and clearing the shared BDAT cursor. stmw r30 frame is the -O4,s shape.
+// and clearing the shared BDAT cursor.
 void CMCCrystalBox::initCrystalBoxResources() {
     // Resource archives: sort menu (+0x24), crystal info (+0x28), common
     // (+0x2C). The first two use the heap handle, the third the common-archive
     // file after KyoshinHeap_GetField44's handle setup.
     this->mFileHandle0 = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM1(), sMakeCrystalStrings + 0xc, this, 0, 0);
+        mtl::MemManager::getHandleMEM1(), "menu/jp/McCrystalBox.arc", this, 0, 0);
     this->mFileHandle1 = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), sMakeCrystalStrings + 0x25, this, 0, 0);
+        mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
     this->mFileHandle2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), sMakeCrystalStrings + 0x3e, this, 0, 0);
+        KyoshinHeap_GetField44(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
 
     // Re-init the sort menu from a default temp: copy every member except the
     // +0x6C s32 array (retail copies the mem region, pointer fields, flags,
@@ -436,7 +411,6 @@ void CMCCrystalBox::updateCrystalBoxState() {
 
 
 // Retail 0x80216260: draw the crystal box sub-views.
-// stmw r30 frame + r30-before-r31 copy order are the -O4,s shapes (unit flag).
 void CMCCrystalBox::drawCrystalBox(nw4r::lyt::DrawInfo* di) {
     if (this->loaded == 0) return;
     if (this->state == 0) return;
@@ -510,15 +484,12 @@ int CMCCrystalBox::getCrystalBoxSysWin() { return this->sysWin.isOpened(); }
 
 // Retail 0x80216558: initialise the crystal box into state 1, mirror the
 // current item, and point the scrollbar at the selected vec.
-// _savegpr_28/_restgpr_28 out-of-line saves are the -O4,s shape (unit flag).
 void CMCCrystalBox::openCrystalBox() {
     if (this->state != 0) return;
     this->state = 1;
     this->active = 0;
     rebuildCrystalSortMenu();
     this->crystalInfo.OpenFromClosed();
-    // idx materialized before d's address so MWCC assigns idx:r30, d:r29
-    // (retail order).
     u8 idx = this->cursorCol + this->cursorRow * 10;
     CMCCrystalData* d = &this->data;
     // Nested-call form: MWCC evaluates MakeCrystal_GetItemObject (rightmost arg) first
@@ -637,8 +608,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
             return;
         }
         // Step the item cursor down, wrapping -3 back to 2.
-        s8 v = this->cursorRow - 1;
-        this->cursorRow = v;
+        this->cursorRow--;
         if (this->cursorRow < -2) {
             this->cursorRow = 2;
         }
@@ -702,8 +672,7 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
             return;
         }
         // Step the item cursor (s8 cursorRow), wrapping at 2.
-        s8 v = this->cursorRow + 1;
-        this->cursorRow = v;
+        this->cursorRow++;
         if (this->cursorRow > 2) {
             this->cursorRow = -2;
         }
@@ -759,28 +728,24 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
             // Window-kind path: kindPhase 0 decrements the -0x2D4 byte, kindPhase
             // 1 (with enough room) decrements -0x2D5 and re-syncs them, then
             // enters state 11 and plays back animation 12.
-            if ((s8)this->kindPhase == 2) return;
+            if (this->kindPhase == 2) return;
             u8 g = code80135FDC_getByte_64077();
-            if ((s8)this->kindPhase == 0) {
-                int v = this->kindA - 1;
-                this->kindA = v;
-                if ((s8)(u8)v < 0) {
+            if (this->kindPhase == 0) {
+                this->kindA--;
+                if (this->kindA < 0) {
                     this->kindA = g - 1;
                 }
                 showCrystalBoxStatus();
                 playUISound(1);
-            } else if ((s8)this->kindPhase == 1) {
-                if ((u8)g <= 2) return;
-                // int temps: retail masks after the store (clrlwi+extsb)
-                int v = this->kindB - 1;
-                this->kindB = v;
-                if ((s8)(u8)v < 0) {
+            } else if (this->kindPhase == 1) {
+                if (g <= 2) return;
+                this->kindB--;
+                if (this->kindB < 0) {
                     this->kindB = g - 1;
                 }
-                if ((s8)this->kindB == (s8)this->kindA) {
-                    int v2 = this->kindB - 1;
-                    this->kindB = v2;
-                    if ((s8)(u8)v2 < 0) {
+                if (this->kindB == this->kindA) {
+                    this->kindB--;
+                    if (this->kindB < 0) {
                         this->kindB = g - 1;
                     }
                 }
@@ -798,15 +763,13 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
                 tickCrystalBoxPageBack();
                 refreshCrystalBoxCursors();
             } else {
-                int c = this->cursorCol;
-                if ((s8)c == 0) {
+                if (this->cursorCol == 0) {
                     this->cursorCol = 9;
                     confirmCrystalUnselect();
                     refreshCrystalBoxCursors();
                 } else {
-                    int v = c - 1;
-                    this->cursorCol = v;
-                    if ((s8)(u8)v < 0) {
+                    this->cursorCol--;
+                    if (this->cursorCol < 0) {
                         this->cursorCol = 9;
                     }
                     refreshCrystalBoxCursors();
@@ -859,28 +822,24 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
             // Window-kind path: kindPhase 0 increments -0x2D4 (wrapping at g);
             // kindPhase 1 increments -0x2D5 (also wrapping) and re-syncs the
             // pair when equal, then enters state 11 and plays animation 12.
-            int phase = this->kindPhase;
-            if (phase == 2) return;
+            if (this->kindPhase == 2) return;
             u8 g = code80135FDC_getByte_64077();
-            if ((s8)this->kindPhase == 0) {
-                u8 v = (u8)(this->kindA + 1);
-                this->kindA = v;
-                if ((s8)v >= (u8)g) {
+            if (this->kindPhase == 0) {
+                this->kindA++;
+                if (this->kindA >= g) {
                     this->kindA = 0;
                 }
                 showCrystalBoxStatus();
                 playUISound(1);
-            } else if ((s8)this->kindPhase == 1) {
-                if ((u8)g <= 2) return;
-                u8 v = (u8)(this->kindB + 1);
-                this->kindB = v;
-                if ((s8)v >= (u8)g) {
+            } else if (this->kindPhase == 1) {
+                if (g <= 2) return;
+                this->kindB++;
+                if (this->kindB >= g) {
                     this->kindB = 0;
                 }
-                if ((s8)this->kindB == (s8)this->kindA) {
-                    u8 v2 = (u8)(this->kindB + 1);
-                    this->kindB = v2;
-                    if ((s8)v2 >= (u8)g) {
+                if (this->kindB == this->kindA) {
+                    this->kindB++;
+                    if (this->kindB >= g) {
                         this->kindB = 0;
                     }
                 }
@@ -897,15 +856,13 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
                 tickCrystalBoxPageFwd();
                 refreshCrystalBoxCursors();
             } else {
-                int c = this->cursorCol;
-                if (c == 9) {
+                if (this->cursorCol == 9) {
                     this->cursorCol = 0;
                     confirmCrystalSelect();
                     refreshCrystalBoxCursors();
                 } else {
-                    u8 v = c + 1;
-                    this->cursorCol = v;
-                    if ((s8)v >= 10) {
+                    this->cursorCol++;
+                    if (this->cursorCol >= 10) {
                         this->cursorCol = 0;
                     }
                     refreshCrystalBoxCursors();
@@ -946,8 +903,7 @@ void CMCCrystalBox::confirmCrystalUnselect() {
 // Retail 0x80217370: open/close the sort sub-menu. When a sub-menu is active
 // (sortMenuOpen) it is closed; otherwise the sort menu is opened: two layout panes
 // are formatted, copied into the sort menu, the countdown label refreshed, and
-// the +0x9C cursor is driven through its slot-0x10 virtual. stmw r28 frame is
-// the -O4,s shape (unit flag).
+// the +0x9C cursor is driven through its slot-0x10 virtual.
 void CMCCrystalBox::toggleCrystalSortMenu() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) return;
@@ -963,12 +919,11 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
         playUISound(6);
     } else {
         if (this->sortMenu.IsIdle() == 0) return;
-        char* base = sMakeCrystalStrings;
         nw4r::lyt::Pane* sub = mLayout->GetRootPane();
         // MWCC evaluates the two inline vf_3C argument calls right-to-left,
-        // matching retail's pane-fetch order (base+0x63 before base+0x5a).
-        nw4r::math::VEC3 local = ScalePaneWorldPos(sub->FindPaneByName(base + 0x5a, 1),
-                      sub->FindPaneByName(base + 0x63, 1), sub);
+        // matching retail's pane-fetch order ("nul_proportion" before "nul_sort").
+        nw4r::math::VEC3 local = ScalePaneWorldPos(sub->FindPaneByName("nul_sort", 1),
+                      sub->FindPaneByName("nul_proportion", 1), sub);
         this->sortMenu.SetPos(&local);
         this->sortMenu.SetSelect((u8)(this->sortCursor + this->sortTop));
         nw4r::math::VEC3 pos = this->sortMenu.GetCursorPos();
@@ -988,7 +943,6 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
 // the selected slot. The scan block is duplicated in source because retail
 // holds two inline copies (one for the count!=0 gate, one for the a0
 // fallback). Ends by refreshing the page-2 label and beeping 6.
-// stmw r22 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
     if (this->sortMenu.IsIdle() == 0) return;
     if (this->sysWin.isOpened() != 0) {
@@ -1013,18 +967,18 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
         this->sortMenuOpen = 0;
     } else if (this->windowKindActive != 0) {
         if (this->state != 3) return;
-        if ((s8)this->kindPhase == 0) {
+        if (this->kindPhase == 0) {
             this->windowKindActive = 0;
             this->active = 0;
         } else {
             this->kindPhase = (u8)(this->kindPhase - 1);
             showCrystalBoxStatus();
             refreshCrystalBoxCursors();
-            if ((s8)this->kindPhase == 0) {
+            if (this->kindPhase == 0) {
                 this->state = 12;
                 playCrystalAnim13();
             }
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x72, 1),
+            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1),
                           1);
         }
     } else {
@@ -1098,7 +1052,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             rebuildCrystalGridTable();
             }
         }
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x7c, 1),
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1),
                       selTable->mCount < 2);
     }
     if (a != 0) playUISound(6);
@@ -1127,93 +1081,62 @@ void CMCCrystalSelTable::release() {
     buildIdList();
 }
 
-// stmw r26 frame + rolled constant-trip loops are the -O4,s shape (unit flag).
 // Retail 0x802179D0: aggregate the 8 item-list slots of the scratch head into
 // (id, quantity) pairs, bubble-sort them by descending quantity, then publish
 // the id list into the head itself (ids at +0x2A, count byte at +0x6A).
 void CMCCrystalSelTable::buildIdList() {
     CMCCrystalAggPair pairs[32];
-    u8 n;
+    u8 n = 0;
 
-    n = 0;
-
-    // The head's first 8 words are the placed item pointers.
+    // Add up the skill values of the placed crystals per skill id.
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = mItems[i];
         if (item == 0) continue;
         for (u8 j = 0; j < 4; j++) {
-            // Call the virtual directly on the returned instance pointer:
-            // retail never names the facade temp (it would claim a
-            // callee-saved register).
-            u32 id = CItem_initItemImplInstances(item)
-                         ->getSlotSkillId(item, j);
+            u32 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             if ((u16)id == 0) continue;
-            // Raw 32-bit result: retail folds it into the count unmasked.
-            s32 cnt =
-                CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
-            int found = 0;
-            // u8 bounds replicate retail's masked counters (n==0 still runs
-            // the (u8)(n-1) == 0xFF sort passes harmlessly).
+            int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
+            bool found = false;
             for (u8 k = 0; k < n; k++) {
-                if (pairs[k].id == (u16)id) {
-                    // 32-bit accumulate through an int temp: keeps MWCC from
-                    // normalizing cnt into the 16-bit domain before the add.
-                    s32 total = pairs[k].count;
-                    total += cnt;
-                    pairs[k].count = total;
-                    found = 1;
+                CMCCrystalAggPair& pair = pairs[k];
+                if (pair.id == (u16)id) {
+                    pair.count = pair.count + value;
+                    found = true;
                     break;
                 }
             }
-            if (found == 0) {
+            if (!found) {
                 pairs[n].id = id;
-                pairs[n].count = cnt;
+                pairs[n].count = value;
                 n++;
             }
         }
     }
 
-    // Sort bounds stay int-typed: retail subtracts from the masked count
-    // without re-masking (r6 = n-1 raw).
-    int m = n - 1;
-    for (u8 i = 0; i < m; i++) {
-        int lim = m - i;
-        for (u8 j = 0; j < lim; j++) {
-            if (pairs[j].count < pairs[j + 1].count) {
-                // Halfword-wise exchange through explicit element pointers:
-                // keeps the temp in registers while matching retail size.
-                CMCCrystalAggPair* a = &pairs[j];
-                CMCCrystalAggPair* b = &pairs[j + 1];
-                u16 tid = a->id;
-                u16 tcnt = a->count;
-                a->id = b->id;
-                a->count = b->count;
-                b->id = tid;
-                b->count = tcnt;
+    // Largest total first.
+    for (u8 i = 0; i < n - 1; i++) {
+        for (u8 j = 0; j < n - 1 - i; j++) {
+            CMCCrystalAggPair* a = &pairs[j];
+            CMCCrystalAggPair* b = &pairs[j + 1];
+            if (a->count < b->count) {
+                CMCCrystalAggPair t(*a);
+                a->set(CMCCrystalAggPair(*b));
+                b->set(CMCCrystalAggPair(t));
             }
         }
     }
 
-    // Publish: ids packed at +0x2A, count byte at +0x6A.
     mIdCount = 0;
     if (n != 0) {
-        mIds[0] = pairs[0].id;
-        mIdCount = 1;
+        mIds[mIdCount++] = pairs[0].id;
         for (u8 k = 1; k < n; k++) {
-            u8 flag = mIdCount;
-            mIds[flag] = pairs[k].id;
-            mIdCount = flag + 1;
+            mIds[mIdCount++] = pairs[k].id;
         }
     }
 }
 
 void CMCCrystalBox::handleCrystalBoxConfirm()
 {
-    CItemData* item;
-    CMCCrystalData* data;
-    u8 idx;
-    u8 sel;
-
     if (sysWin.isOpened() != 0) {
         if (sysWin.isActive() == 0) return;
         sysWin.advancePhase3();
@@ -1224,12 +1147,12 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
         return;
     } else if (sortMenuOpen != 0) {
         if (sortMenu.IsIdle() == 0) return;
-        sel = sortMenu.GetSelect();
-        CItemBlock_setFlag120EC(9, (u8)sel);
+        u8 sel = sortMenu.GetSelect();
+        CItemBlock_setFlag120EC(9, sel);
         sortCursor = (u8)sortMenu.GetCursor();
         sortTop = (u8)sortMenu.GetTop();
         advanceCrystalBoxSortMenu(0);
-        data = &this->data;
+        CMCCrystalData* data = &this->data;
         data->sortIdOrder();
         if ((CItemBlock_getFlag120EC(9) & 0xffffU) == 0) {
             data->sortKeyOrder();
@@ -1247,100 +1170,61 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
         playUISound(3);
     } else if (windowKindActive != 0) {
         if (state != 3) return;
-        if ((s8)kindPhase == 2) {
+        if (kindPhase == 2) {
             windowKindActive = 0;
             active = 0;
         } else {
             kindPhase = kindPhase + 1;
-            if ((s8)kindPhase == 1) {
+            if (kindPhase == 1) {
                 kindB = kindA + 1;
-                if ((s8)kindB >= (int)code80135FDC_getByte_64077()) {
+                if (kindB >= (int)code80135FDC_getByte_64077()) {
                     kindB = 0;
                 }
             }
             showCrystalBoxStatus();
             refreshCrystalBoxCursors();
-            if ((s8)kindPhase == 1) {
+            if (kindPhase == 1) {
                 state = 10;
                 playCrystalAnim11();
             }
-            if ((s8)kindPhase >= 2) {
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x72, 1),
+            if (kindPhase >= 2) {
+                setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1),
                                0);
             }
         }
         playUISound(3);
     } else {
-        s8 sel = cursorRow;
-        CMCCrystalSelTable* table;
-        if (sel == -1) return;
-        if (sel != -2) {
-        idx = cursorCol + sel * 10;
-        data = &this->data;
-        item = data->getItemObject(idx);
-        if (item == 0) return;
-        table = &mSelTable;
-        if (this->data.getFlag(idx) != 0) {
-            if (item != 0 && table->mCount != 0) {
-                for (u8 i = 0; i < 8; i++) {
-                    if (table->mItems[i] == item) {
-                        table->mItems[i] = 0;
-                        u8 slot = i;
-                        table->mCount--;
-                        for (u8 j = 0; j < 8; j++) {
-                            if ((s8)table->mOrder[j] == slot) {
-                                table->mOrder[j] = -1;
-                                for (u8 k = j; k < table->mTop - 1; k++) {
-                                    u8 tmp = table->mOrder[k];
-                                    table->mOrder[k] = table->mOrder[k + 1];
-                                    table->mOrder[k + 1] = tmp;
-                                }
-                                table->mTop--;
-                            }
-                        }
-                        table->buildIdList();
-                        break;
-                    }
-                }
+        if (cursorRow == -1) return;
+        if (cursorRow != -2) {
+            u8 idx = cursorCol + cursorRow * 10;
+            CMCCrystalData* data = &this->data;
+            CItemData* item = data->getItemObject(idx);
+            if (item == 0) return;
+            CMCCrystalSelTable* table = &mSelTable;
+            if (data->getFlag(idx)) {
+                table->removeItem(item);
+                data->setFlag(idx, false);
+            } else {
+                table->addItem(item);
+                data->setFlag(idx, true);
             }
-            data->setFlag(idx, false);
-        } else {
-            if (item != 0 && table->mCount < 8) {
-                for (u8 i = 0; i < 8; i++) {
-                    if (table->mItems[i] == 0) {
-                        table->mItems[i] = item;
-                        u8 slot = i;
-                        u8 top = table->mTop;
-                        table->mCount++;
-                        table->mOrder[top] = slot;
-                        table->mTop = top + 1;
-                        table->buildIdList();
-                        break;
-                    }
-                }
-            }
-            data->setFlag(idx, true);
-        }
 
-        refreshCrystalBoxName();
-        placeCrystalBoxSlots();
-        if (table->mCount >= 8 || getCrystalSelTopCount() != 0 ||
-            this->data.allFlagsSet() != 0) {
-            if (table->mCount >= 2) {
-                cursorRow = -2;
-                refreshCrystalBoxCursors();
+            refreshCrystalBoxName();
+            placeCrystalBoxSlots();
+            if (table->mCount >= 8 || getCrystalSelTopCount() || data->allFlagsSet()) {
+                if (table->mCount >= 2) {
+                    cursorRow = -2;
+                    refreshCrystalBoxCursors();
+                }
             }
-        }
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x7C, 1),
-                       table->mCount < 2);
-        setCrystalNameLabel();
-        rebuildCrystalGridTable();
-        playUISound(3);
+            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1), table->mCount < 2);
+            setCrystalNameLabel();
+            rebuildCrystalGridTable();
         } else {
             windowKindActive = 1;
             active = 0;
-            playUISound(3);
         }
+        playUISound(3);
     }
 }
 
@@ -1353,88 +1237,67 @@ u8 CMCCrystalBox::getCrystalBoxKindB() { return this->kindB; }
 // selection table (+0x1480) into quantity-pair entries, bubble-sorts them by
 // quantity, and copies the result into the +0x2D8 sub-table, then refreshes
 // the current-item byte and drives the item-implementation virtuals.
-// stmw r23 frame is the -O4,s shape (unit flag).
 CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
-    // Saved-register homes: count:r31, tb:r30, wk:r28, ii:r27, jj:r26,
-    // nm:r25, sa:r24, sb:r23.
-    u8 count;
-    CMCCrystalSelTable* tb;
-    CItemData* wk;
-    u8 ii;
-    u8 jj;
-    u16 nm;
-    CMCCrystalBoxParam* sa;
-    CMCCrystalBoxParam* sb;
-
     mParamTable = CMCCrystalParamTable();
 
-    CMCCrystalBoxParam sortTable[32];
-    count = 0;
-    for (ii = 0; ii < 0x20; ii++) {
-        sortTable[ii].set(CMCCrystalBoxParam());
+    u8 n = 0;
+    CMCCrystalBoxParam params[32];
+    for (u8 i = 0; i < 32; i++) {
+        params[i].set(CMCCrystalBoxParam());
     }
 
-    // Aggregate the 8-slot selection table: for each placed item, walk its
-    // 4 sub-items, accumulate quantities of matching crystal ids in the sort
-    // table, and append new ids.
-    tb = &this->mSelTable;
-    for (ii = 0; ii < 8; ii++) {
-        wk = tb->getItem((u8)ii);
-        if (wk == 0 || wk->field_00 == 0) continue;
-        for (jj = 0; jj < 4; jj++) {
-            CItemImpl* inst = CItem_initItemImplInstances(wk);
-            nm = (u16)inst->getSlotSkillId(wk, (u8)jj);
-            if (nm == 0) continue;
-            u16 flag = (u8)inst->getSlotSkillValue(wk, (u8)jj);
-            int found = 0;
-            for (u8 k = 0; k < count; k++) {
-                if (sortTable[k].m0 == nm) {
-                    sortTable[k].m2 += flag;
-                    found = 1;
+    // Add up the skill values of the placed crystals per skill id.
+    CMCCrystalSelTable* table = &this->mSelTable;
+    for (u8 i = 0; i < 8; i++) {
+        CItemData* item = table->getItem(i);
+        if (item == 0 || item->field_00 == 0) continue;
+        for (u8 j = 0; j < 4; j++) {
+            u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
+            if ((int)id <= 0) continue;
+            int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
+            bool found = false;
+            for (u8 k = 0; k < n; k++) {
+                CMCCrystalBoxParam& param = params[k];
+                if (param.m0 == (int)id) {
+                    param.m2 = param.m2 + value;
+                    found = true;
                     break;
                 }
             }
-            if (found == 0) {
-                sortTable[count].set(CMCCrystalBoxParam(nm, flag));
-                count++;
+            if (!found) {
+                params[n++].set(CMCCrystalBoxParam(id, value));
             }
         }
     }
 
-    // Bubble-sort the sort table by quantity (descending).
-    u32 last = (u8)count - 1;
-    for (nm = 0; nm < (u8)last; nm++) {
-        for (jj = 0; jj < (unsigned int)(last - (u8)nm); jj++) {
-            if (sortTable[jj].m2 < sortTable[jj + 1].m2) {
-                sa = &sortTable[jj];
-                sb = &sortTable[jj + 1];
-                CMCCrystalBoxParam t1(*sa);
-                sa->set(CMCCrystalBoxParam(*sb));
-                sb->set(CMCCrystalBoxParam(t1));
+    // Largest total first.
+    for (u8 i = 0; i < n - 1; i++) {
+        for (u8 j = 0; j < n - 1 - i; j++) {
+            CMCCrystalBoxParam* a = &params[j];
+            CMCCrystalBoxParam* b = &params[j + 1];
+            if (a->m2 < b->m2) {
+                CMCCrystalBoxParam t(*a);
+                a->set(CMCCrystalBoxParam(*b));
+                b->set(CMCCrystalBoxParam(t));
             }
         }
     }
 
-    // Copy the sorted table into the param table, bumping its count.
-    for (u8 fk = 0; fk < (u8)count; fk++) {
-        mParamTable.mSlots[mParamTable.mCount++].set(
-            CMCCrystalBoxParam(sortTable[fk].m0, sortTable[fk].m2));
+    for (u8 i = 0; i < n; i++) {
+        mParamTable.mSlots[mParamTable.mCount++].set(CMCCrystalBoxParam(params[i].m0, params[i].m2));
     }
 
-    // Refresh the current-item byte from the first placed item, then drive
-    // each placed item's slot-0x10 virtual.
-    for (ii = 0; ii < 8; ii++) {
-        wk = tb->getItem((u8)ii);
-        if (wk == 0 || wk->field_00 == 0) continue;
-        CItemImpl* inst = CItem_initItemImplInstances(wk);
-        mParamTable.mItemId = (u8)inst->getRank(wk);
+    // The new crystal takes the rank of the first placed one.
+    for (u8 i = 0; i < 8; i++) {
+        CItemData* item = table->getItem(i);
+        if (item == 0 || item->field_00 == 0) continue;
+        mParamTable.mItemId = CItem_initItemImplInstances(item)->getRank(item);
         break;
     }
-    for (ii = 0; ii < 8; ii++) {
-        wk = tb->getItem((u8)ii);
-        if (wk == 0 || wk->field_00 == 0) continue;
-        CItemImpl* inst = CItem_initItemImplInstances(wk);
-        inst->clear(wk);
+    for (u8 i = 0; i < 8; i++) {
+        CItemData* item = table->getItem(i);
+        if (item == 0 || item->field_00 == 0) continue;
+        CItem_initItemImplInstances(item)->clear(item);
     }
 
     return &mParamTable;
@@ -1456,9 +1319,8 @@ void CMCCrystalBox::tickCrystalBoxPageFwd() {
     if (this->windowKindActive != 0) return;
 
     // Countdown timer at +0x14F2 increments; when it exceeds +0x14F1 it wraps to 0.
-    u8 v = this->pageIndex + 1;
-    this->pageIndex = v;
-    if ((s8)v >= this->pageCount) {
+    this->pageIndex++;
+    if (this->pageIndex >= this->pageCount) {
         this->pageIndex = 0;
     }
 
@@ -1472,9 +1334,8 @@ void CMCCrystalBox::tickCrystalBoxPageBack() {
     if (this->windowKindActive != 0) return;
 
     // Countdown timer at +0x14F2; when it wraps sub-range, reload from +0x14F1.
-    u8 v = this->pageIndex - 1;
-    this->pageIndex = v;
-    if ((s8)v < 0) {
+    this->pageIndex--;
+    if (this->pageIndex < 0) {
         this->pageIndex = this->pageCount - 1;
     }
 
@@ -1483,65 +1344,12 @@ void CMCCrystalBox::tickCrystalBoxPageBack() {
     playUISound(0x70);
 }
 
-// Retail 0x8021B7EC: refresh the two countdown labels. Picks the pair of
-// indices (current ticker + the neighbour), formats "N+1" into two panes via
-// the layout sub-object's slot-0x3C virtual, and sets each pane's visibility
-// from whether the crystal entry is present / selected.
-void CMCCrystalBox::refreshCrystalPagePair(int dir) {
-    u8 pair[2];
-    char bufSel[0x20];   // fmt +0x86 (retail sp+0x30)
-    char bufOther[0x20]; // fmt +0x95 (retail sp+0x10)
-    u8 t0 = this->pageIndex;
-    pair[0] = t0;
-    s8 sv = (s8)t0;
-    // dir selects the neighbour: 0 -> sv-1, else sv+1. Retail hoists the
-    // cmpwi r4,0 to the top and the subi runs eager (discarded when dir!=0).
-    s32 t = sv - 1;
-    if (dir != 0) {
-        t = sv + 1;
-    }
-    u8 t1 = (u8)t;
-    pair[1] = t1;
-    s8 sc = (s8)t1;
-    if (sc < 0) {
-        pair[1] = this->pageCount - 1;
-    } else if (sc >= this->pageCount) {
-        pair[1] = 0;
-    }
-    // Retail keeps the counter wide (unmasked cmpli against 2) but masks it
-    // for the pair[] subscript.
-    for (u32 i = 0; i < 2; i++) {
-        // val is formed inline at both call sites; retail keeps only the raw
-        // pair[] byte live across the sprintf calls.
-        sprintf(bufSel, sMakeCrystalStrings + 0x86, (s8)pair[(u8)i] + 1);
-        sprintf(bufOther, sMakeCrystalStrings + 0x95, (s8)pair[(u8)i] + 1);
-        // Both flags are initialised eagerly and re-assigned in each branch,
-        // with the entry lookup between the two initialisers (retail order).
-        bool flagA = false;
-        s32 idx = (s8)pair[(u8)i];
-        bool flagB = false;
-        if (this->field_14EC[idx] != 0) {
-            if (idx == (s8)this->pageIndex) {
-                flagA = true;
-                flagB = false;
-            } else {
-                flagA = false;
-                flagB = true;
-            }
-        }
-        // Retail reloads layout and the +0x10 sub-object per call (no CSE).
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufSel, 1), flagA);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufOther, 1), flagB);
-    }
-}
-
 // Retail 0x80218570: initialise the five countdown page labels. Fills the
 // page-enable table (1..5) and the page count, then formats each page
 // number into two pane-name buffers and toggles each pane's visibility
 // from whether that page is enabled / is the selected one. Ends by
 // refreshing the neighbouring-page pair (refreshCrystalPagePair).
 void CMCCrystalBox::initCrystalPageLabels() {
-    char* base = sMakeCrystalStrings;
     char bufA[0x20];
     char bufB[0x20];
     int val;
@@ -1556,13 +1364,13 @@ void CMCCrystalBox::initCrystalPageLabels() {
     u8 i;
     for (i = 0; i < 5; i++) {
         val = (u8)i + 1;
-        sprintf(bufA, base + 0x86, val);
-        sprintf(bufB, base + 0x95, val);
+        sprintf(bufA, "pic_tbbcon%02d", val);
+        sprintf(bufB, "pic_tbbcof%02d", val);
         idx = i;
         bool selVis = false;
         bool otherVis = false;
         if (this->field_14EC[idx] != 0) {
-            if (idx == (s8)this->pageIndex) {
+            if (idx == this->pageIndex) {
                 selVis = true;
                 otherVis = false;
             } else {
@@ -1586,7 +1394,6 @@ void CMCCrystalBox::initCrystalPageLabels() {
 // -1 state, either refresh the open window (field_14A0 == 0 with a pending
 // crystal) or open/update it with the current item's name; otherwise fall
 // back to opening the window for the first time.
-// stmw r30 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::updateCrystalBoxSysWin() {
     if (this->sortMenu.IsOpen() != 0) return;
     if (this->cursorRow == -1) return;
@@ -1622,8 +1429,8 @@ void CMCCrystalBox::updateCrystalBoxSysWin() {
             // Open the window with the current item name; cursorCrystalId doubles as
             // the 3-arg BdatGetPtrDirect key (retail hoists the r5 load above the
             // branch that also tests it).
-            char* msg = BdatGetPtrDirect((const void*)gpCrystalBoxSkillBdat,
-                                      sMakeCrystalStrings + 0xa4, this->cursorCrystalId);
+            char* msg = BdatGetPtrDirect(gpCrystalBoxSkillBdat,
+                                      "help", this->cursorCrystalId);
             this->sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             this->sysWin.setKindContent(msg, 0);
             this->sysWin.applyKind(1);
@@ -1647,8 +1454,6 @@ void CMCCrystalBox::updateCrystalBoxSysWin() {
 
 // Retail 0x80218878: return the current crystal-state action id (0x33-0x36)
 // or 0x30+active depending on which sub-view / flag is pending.
-// The trailing `0x30 + (field_14A0 != 0)` is the -O4,s setnz idiom
-// (subic/subfe); the unit -O4,s flag selects that codegen.
 int CMCCrystalBox::getCrystalBoxAction() {
     if (this->sysWin.isOpened() != 0) return 0x0;
     if (this->sortMenu.IsOpen() != 0) return 0x32;
@@ -1780,7 +1585,7 @@ void CMCCrystalBox::loadCrystalBoxArchive() {
     }
     BuildSlotItemLists(1);
     initCrystalPageLabels();
-    this->data.collectByTarget(this->field_14EC[(s8)this->pageIndex]);
+    this->data.collectByTarget(this->field_14EC[this->pageIndex]);
     mSelTable = CMCCrystalSelTable();
 
     refreshCrystalBoxName();
@@ -1792,7 +1597,6 @@ void CMCCrystalBox::loadCrystalBoxArchive() {
 // Retail 0x80218EF0: resolve the message texture for one crystal slot and
 // publish it into the box. When the slot holds an item, its kind picks the
 // message id; otherwise the crystal id is looked up through the BDAT table.
-// stmw r27 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
     // Retail materialises the null-checked item into a saved register via a
     // conditional move (cmpwi on the param reg + mr/li pair) before the gate.
@@ -1819,7 +1623,7 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
                           ->GetResource(0x74696D67, m, 0));
                 } else {
                     tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1837,7 +1641,7 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
                           ->GetResource(0x74696D67, m, 0));
             } else {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
@@ -1847,27 +1651,27 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
-                                                       sMakeCrystalStrings + 0xbc,
+                                                       "icon_base",
                                                        id)),
                           0));
             if (tex == 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         } else {
             tex = static_cast<TPLPalette*>(this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                      ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
         char buf[0x20];
-        sprintf(buf, sMakeCrystalStrings + 0xc6, i + 1);
+        sprintf(buf, "pic_btnbs%02d", i + 1);
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
     }
 }
 
 // Retail 0x8021928C: mirror of setCrystalSlotTexture with the countdown pane label
-// at a different offset. stmw r27 frame is the -O4,s shape (unit flag).
+// at a different offset.
 void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
     TPLPalette* tex = 0;
@@ -1892,7 +1696,7 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
                               ->GetResource(0x74696D67, m, 0));
                 } else {
                     tex = static_cast<TPLPalette*>(this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                              ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1910,7 +1714,7 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
                           ->GetResource(0x74696D67, m, 0));
             } else {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
@@ -1920,35 +1724,29 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
-                                                       sMakeCrystalStrings + 0xbc,
+                                                       "icon_base",
                                                        id)),
                           0));
             if (tex == 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         } else {
             tex = static_cast<TPLPalette*>(this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                      ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
         char buf[0x20];
-        sprintf(buf, sMakeCrystalStrings + 0xd4, i + 1);
+        sprintf(buf, "pic_setbs%02d", i + 1);
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
     }
-}
-
-// Item-kind check: vtable word bits 16-19 == 9 and byte at +7 has flag 1.
-int isCrystalKindGem(CItemData* item) {
-    return item->mWord.mKind == 9 && item->mByte7.mState == 1;
 }
 
 // Retail 0x80219628: resolve the message texture for a crystal slot, then
 // publish both the message and the remaining-capacity string. The slot-0x80
 // item state picks the "in box" vs "not yet" message sets; a placed item's
-// sub-count drives the capacity label. stmw r26 frame is the -O4,s shape
-// (unit flag).
+// sub-count drives the capacity label.
 void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
     TPLPalette* tex = 0;
@@ -1971,7 +1769,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
                               ->GetResource(0x74696D67, m, 0));
                 } else {
                     tex = static_cast<TPLPalette*>(this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                              ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1989,7 +1787,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
                           ->GetResource(0x74696D67, m, 0));
             } else {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
@@ -1999,37 +1797,42 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
-                                                       sMakeCrystalStrings + 0xe2,
+                                                       "icon",
                                                        id)),
                           0));
             if (tex == 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         } else {
             tex = static_cast<TPLPalette*>(this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                      ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
         char buf[0x20];
         int i1 = i + 1;
-        sprintf(buf, sMakeCrystalStrings + 0xe7, i1);
+        sprintf(buf, "pic_icon%02d", i1);
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
         const char* cap = 0;
         if (it != 0) {
             u32 cnt = CItem_initItemImplInstances(it)
                           ->getRank(it);
-            cap = BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd,
+            cap = BdatTouchStringCell("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
-        sprintf(buf, sMakeCrystalStrings + 0x102, i1);
+        sprintf(buf, "txt_num%02d", i1);
         LayoutSetTextBoxFmtValue(this->mLayout, buf, cap, 0);
     }
 }
 
+// Item-kind check: vtable word bits 16-19 == 9 and byte at +7 has flag 1.
+int isCrystalKindGem(CItemData* item) {
+    return item->mWord.mKind == 9 && item->mByte7.mState == 1;
+}
+
 // Retail 0x80219A64: mirror of setCrystalSlotCapacity with the two countdown pane
-// labels at different offsets. stmw r26 frame is the -O4,s shape (unit flag).
+// labels at different offsets.
 void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
     CItemData* it = item != 0 ? item : 0;
     TPLPalette* tex = 0;
@@ -2052,7 +1855,7 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
                               ->GetResource(0x74696D67, m, 0));
                 } else {
                     tex = static_cast<TPLPalette*>(this->mArcAcc0
-                              ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                              ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -2070,7 +1873,7 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
                           ->GetResource(0x74696D67, m, 0));
             } else {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
@@ -2080,74 +1883,83 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
                       ->GetResource(
                           0x74696D67,
                           MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
-                                                       sMakeCrystalStrings + 0xe2,
+                                                       "icon",
                                                        id)),
                           0));
             if (tex == 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc0
-                          ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                          ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             }
         } else {
             tex = static_cast<TPLPalette*>(this->mArcAcc0
-                      ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                      ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
         char buf[0x20];
         int i1 = i + 1;
-        sprintf(buf, sMakeCrystalStrings + 0x10e, i1);
+        sprintf(buf, "pic_seticon%02d", i1);
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, tex);
         const char* cap = 0;
         if (it != 0) {
             u32 cnt = CItem_initItemImplInstances(it)
                           ->getRank(it);
-            cap = BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd,
+            cap = BdatTouchStringCell("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
-        sprintf(buf, sMakeCrystalStrings + 0x11e, i1);
+        sprintf(buf, "txt_num_set%02d", i1);
         LayoutSetTextBoxFmtValue(this->mLayout, buf, cap, 0);
     }
+}
+
+// Retail 0x80219E70: refresh the crystal box display / name.
+void CMCCrystalBox::refreshCrystalBoxName() {
+    CMCCrystalData* d = &this->data;
+    if (this->mSelTable.mCount == 0) {
+        d->collectByTarget(this->field_14EC[this->pageIndex]);
+    }
+    u8 pages = d->getPageCount();
+    setLayoutTextBoxNumber(this->mLayout, "txt_pg01", pages);
+    updateCrystalBoxRows();
+    setCrystalNameLabel();
+    rebuildCrystalSortMenu();
+    this->crystalInfo.isActive();
 }
 
 // Retail 0x80219F0C: rebuild the crystal-box display. Depending on the row
 // count, the per-row number panes and the countdown label are refreshed, the
 // selection table is repopulated from the current page, and every slot pane
 // is re-labelled with the message resources from setCrystalSlotTexture / setCrystalSlotCapacity.
-// _savegpr_22 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::updateCrystalBoxRows() {
     CMCCrystalData* d = &this->data;
-    // Single masked materialization of the row count (retail keeps one
-    // clrlwi'd copy in a callee-saved register).
-    u8 active = (d->limit != 0) ? d->limit : 1;
-    // Declared topmost so MWCC's reverse-declaration stack allocation
-    // reproduces retail: vec@0x8, buf2@0x18, buf@0x38, cvt temps@0x58/0x60.
+    u8 active = d->getPageCount();
     char buf[0x20];
     char buf2[0x20];
     if (active > 1) {
         // Row-count header pane plus the ten per-row number panes.
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          sMakeCrystalStrings + 0x137, 1),
+                          "nul_pg", 1),
                       1);
         for (u8 n = 0; n < 10; n++) {
-            sprintf(buf, sMakeCrystalStrings + 0x13e, n + 1);
+            sprintf(buf, "pic_pghole%02d", n + 1);
             setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                               buf, 1),
                           n < active);
         }
         setLayoutTextBoxNumber(this->mLayout,
-                      sMakeCrystalStrings + 0x14d, (u8)(d->current + 1));
+                      "txt_pg00", (u8)(d->current + 1));
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName(
-                sMakeCrystalStrings + 0x156, 1);
+                "pic_pghole_on", 1);
         nw4r::math::VEC3 vec = this->sizePaneTranslate;
         // Slide the highlight one row step per selected crystal and up one
         // step per unused row. The signed/unsigned int -> float conversions
         // emit the retail 2^52+2^31 and 2^52 pool words at their first uses.
-        vec.x = vec.x + (16.0f * (s32)((u8)(d->current + 1) - 1) + 16.0f * (u32)(u8)(10 - active));
+        vec.x = vec.x + (16.0f * (u8)(10 - active) + 16.0f * ((u8)(d->current + 1) - 1));
         pane->SetTranslate(vec);
     } else {
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          sMakeCrystalStrings + 0x137, 1),
+                          "nul_pg", 1),
                       0);
     }
     for (u8 i = 0; i < 0x1E; i++) {
@@ -2155,8 +1967,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         CItemData* obj = d->getItemObject(i);
         setCrystalSlotTexture(v, obj, i);
         setCrystalSlotCapacity(v, obj, i);
-        int i1 = i + 1;
-        sprintf(buf2, sMakeCrystalStrings + 0x164, i1);
+        sprintf(buf2, "pic_off%02d", i + 1);
         // Unsigned counts: retail compares the slot state with cmplw.
         // Inline slot-state call keeps the result out of a callee-saved
         // register (retail passes it straight through).
@@ -2167,55 +1978,149 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         // slots (field_14AA); the second state call returning 0 means the
         // slot is empty this page.
         bool found = false;
-        bool cnt2 = d->getFlag(i);
-        if (!cnt2) {
-            u8 k = 0;
-            while (k < this->mSelTable.mIdCount) {
-                u16 id2 = this->mSelTable.getId(k);
+        if (!d->getFlag(i)) {
+            for (u8 k = 0; k < this->mSelTable.mIdCount; k++) {
+                u16 id = this->mSelTable.getId(k);
                 if (obj != 0) {
-                    u32 j = 0;
-                    do {
-                        CItemImpl* inst =
-                            CItem_initItemImplInstances(obj);
-                        if (id2 == (u16)inst->getSlotSkillId(obj, (u8)j)) {
+                    for (u8 j = 0; j < 4; j++) {
+                        if (id == (u16)CItem_initItemImplInstances(obj)->getSlotSkillId(obj, j)) {
                             found = true;
                             break;
                         }
-                        j++;
-                    } while (j < 4);
+                    }
                     if (found) break;
                 }
-                k++;
             }
         }
-        sprintf(buf2, sMakeCrystalStrings + 0x170, i1);
+        sprintf(buf2, "pic_rcm%02d_00", i + 1);
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1),
                       found);
-        sprintf(buf2, sMakeCrystalStrings + 0x17f, i1);
+        sprintf(buf2, "pic_rcm%02d_01", i + 1);
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1),
                       found);
     }
 }
 
+// Retail 0x8021A2B8: set the current crystal's name label and mirrored info.
+void CMCCrystalBox::setCrystalNameLabel() {
+    CItemData* q;
+    u16 p;
+    u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
+    CMCCrystalData* d = &this->data;
+    char* name = d->getItemName(idx);
+    LayoutSetTextBoxFmtValue(this->mLayout,
+                  "txt_name", name, 0);
+    if (this->crystalInfo.isActive() != 0) {
+        if (this->cursorRow < 3) {
+            // Retail evaluates MakeCrystal_GetItemObject before MakeCrystal_GetSubCategory and keeps
+            // the object pointer result in a saved register across the second
+            // call.
+            q = d->getItemObject(idx);
+            p = d->getSubCategory(idx);
+            this->crystalInfo.ShowItem(p, q);
+        } else {
+            this->crystalInfo.ShowItem(0, 0);
+        }
+    }
+}
+
+// Retail 0x8021A384: refresh the crystal-box labels and sub-cursors. When
+// the sort grid is active (gridActive), the grid cursor row is formatted into
+// the +0xE4 cursor; otherwise the sort-menu / countdown / normal paths
+// format a pane pair and drive the +0x6C/+0xCC cursor; the window-kind
+// (windowKindActive) paths scale a quad by a pane float and drive +0xB4/+0xCC.
+void CMCCrystalBox::refreshCrystalBoxCursors() {
+    // Buffers declared in retail stack order (first-declared -> highest slot).
+    char bufD0[0x20];   // sort-menu sprintf
+    char bufB0[0x20];   // countdown sprintf
+    char buf90[0x20];   // normal sprintf
+    char buf70[0x20];   // window-kind <2 sprintf
+    char buf50[0x20];   // window-kind >=2 sprintf
+    bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
+    if (this->gridActive != 0) {
+        this->mCur18B.setRootPaneTranslate(&this->crystalInfo.GetListPanePos((u8)this->gridCursorRow));
+        this->mCur18B.SetVisible(1);
+        this->mCur07.SetVisible(0);
+        this->mCur16.SetVisible(0);
+        this->mCur11.SetVisible(0);
+    } else {
+        this->mCur18B.SetVisible(0);
+        if (this->windowKindActive == 0) {
+            if (this->cursorRow == -2) {
+                // sort-menu path: page label + the two panes into +0xCC.
+                sprintf(bufD0, "nul_button");
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufD0, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+                this->mCur16.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
+                this->mCur16.SetVisible(1);
+                this->mCur07.SetVisible(0);
+            } else if (this->cursorRow == -1) {
+                // countdown path: ticker + 1 into +0x6C.
+                sprintf(bufB0, "pic_cat%02d", this->pageIndex + 1);
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufB0, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
+                this->mCur07.SetVisible(1);
+                this->mCur16.SetVisible(0);
+            } else {
+                // normal path: the current crystal index + 1 into +0x6C.
+                sprintf(buf90, "pic_icon%02d",
+                        this->cursorCol + this->cursorRow * 10 + 1);
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf90, 1);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
+                this->mCur07.SetVisible(1);
+                this->mCur16.SetVisible(0);
+            }
+        } else {
+            if (this->kindPhase < 2) {
+                // window-kind counter path: scale the quad by the pane float.
+                sprintf(buf70, "nul_pcface%02d", this->kindPhase + 1);
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf70, 1);
+                nw4r::math::VEC3 buf44 = AccumPaneWorldPos(paneA);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+                buf44.x *= paneB->GetScale().x;
+                this->mCur11.setRootPaneTranslate(&buf44);
+                this->mCur11.SetVisible(1);
+                this->mCur16.SetVisible(0);
+                flag = 0;
+                if (code80135FDC_getByte_64077() > 2 || this->kindPhase != 1) {
+                    flag = 1;
+                }
+                this->mCur11.ShowTwoPanes(flag);
+            } else {
+                // window-kind done path: +0xCC cursor.
+                sprintf(buf50, "txt_button01");
+                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf50, 1);
+                nw4r::math::VEC3 buf38 = AccumPaneWorldPos(paneA);
+                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+                buf38.x *= paneB->GetScale().x;
+                this->mCur16.setRootPaneTranslate(&buf38);
+                this->mCur16.SetVisible(1);
+                this->mCur11.SetVisible(0);
+            }
+        }
+    }
+}
+
 // Retail 0x8021A7F4: refresh the sort-menu label from the current crystal id.
-// stmw r28 frame + check-at-top loop are the -O4,s shapes (unit flag).
 void CMCCrystalBox::rebuildCrystalSortMenu() {
     int arr[3] = { 0x44, 0x58, 0 };
     unsigned long id = CItemBlock_getFlag120EC(9);
     int idx = (int)id & 0xFFFF;
-    char* s1 = BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd, arr[idx]);
+    char* s1 = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(this->mLayout,
-                  sMakeCrystalStrings + 0x1ca, s1, 0);
+                  "txt_soat01", s1, 0);
     if (this->sortMenu.IsReady() != 0) {
         this->sortMenu.Clear();
         u8 i = 0;
         while (1) {
             if (arr[i] <= 0) break;
             this->sortMenu.Add(
-                          BdatTouchStringCell(sMakeCrystalStrings + 0xf4,
-                                        sMakeCrystalStrings + 0xfd, arr[i]));
+                          BdatTouchStringCell("MNU_item",
+                                        "name", arr[i]));
             i++;
         }
         this->sortMenu.SetSelect(this->sortCursor + this->sortTop);
@@ -2241,86 +2146,6 @@ void CMCCrystalBox::placeCrystalBoxSlots() {
     }
 }
 
-// Retail 0x8021A384: refresh the crystal-box labels and sub-cursors. When
-// the sort grid is active (gridActive), the grid cursor row is formatted into
-// the +0xE4 cursor; otherwise the sort-menu / countdown / normal paths
-// format a pane pair and drive the +0x6C/+0xCC cursor; the window-kind
-// (windowKindActive) paths scale a quad by a pane float and drive +0xB4/+0xCC.
-// _savegpr_29 frame is the -O4,s shape (unit flag).
-void CMCCrystalBox::refreshCrystalBoxCursors() {
-    // Buffers declared in retail stack order (first-declared -> highest slot).
-    char bufD0[0x20];   // sort-menu sprintf
-    char bufB0[0x20];   // countdown sprintf
-    char buf90[0x20];   // normal sprintf
-    char buf70[0x20];   // window-kind <2 sprintf
-    char buf50[0x20];   // window-kind >=2 sprintf
-    bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
-    if (this->gridActive != 0) {
-        this->mCur18B.setRootPaneTranslate(&this->crystalInfo.GetListPanePos((u8)this->gridCursorRow));
-        this->mCur18B.SetVisible(1);
-        this->mCur07.SetVisible(0);
-        this->mCur16.SetVisible(0);
-        this->mCur11.SetVisible(0);
-    } else {
-        this->mCur18B.SetVisible(0);
-        if (this->windowKindActive == 0) {
-            if (this->cursorRow == -2) {
-                // sort-menu path: page label + the two panes into +0xCC.
-                sprintf(bufD0, sMakeCrystalStrings + 0x197);
-                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufD0, 1);
-                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                this->mCur16.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
-                this->mCur16.SetVisible(1);
-                this->mCur07.SetVisible(0);
-            } else if (this->cursorRow == -1) {
-                // countdown path: ticker + 1 into +0x6C.
-                sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->pageIndex + 1);
-                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufB0, 1);
-                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
-                this->mCur07.SetVisible(1);
-                this->mCur16.SetVisible(0);
-            } else {
-                // normal path: the current crystal index + 1 into +0x6C.
-                sprintf(buf90, sMakeCrystalStrings + 0xe7,
-                        (s8)this->cursorCol + this->cursorRow * 10 + 1);
-                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf90, 1);
-                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
-                this->mCur07.SetVisible(1);
-                this->mCur16.SetVisible(0);
-            }
-        } else {
-            if ((s8)this->kindPhase < 2) {
-                // window-kind counter path: scale the quad by the pane float.
-                sprintf(buf70, sMakeCrystalStrings + 0x1ae, (s8)this->kindPhase + 1);
-                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf70, 1);
-                nw4r::math::VEC3 buf44 = AccumPaneWorldPos(paneA);
-                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                buf44.x *= paneB->GetScale().x;
-                this->mCur11.setRootPaneTranslate(&buf44);
-                this->mCur11.SetVisible(1);
-                this->mCur16.SetVisible(0);
-                flag = 0;
-                if (code80135FDC_getByte_64077() > 2 || (s8)this->kindPhase != 1) {
-                    flag = 1;
-                }
-                this->mCur11.ShowTwoPanes(flag);
-            } else {
-                // window-kind done path: +0xCC cursor.
-                sprintf(buf50, sMakeCrystalStrings + 0x1bd);
-                nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf50, 1);
-                nw4r::math::VEC3 buf38 = AccumPaneWorldPos(paneA);
-                nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                buf38.x *= paneB->GetScale().x;
-                this->mCur16.setRootPaneTranslate(&buf38);
-                this->mCur16.SetVisible(1);
-                this->mCur11.SetVisible(0);
-            }
-        }
-    }
-}
-
 // Retail 0x80218B10: rebuild the 8x8 crystal-grid aggregation table. Clears a
 // 32-slot transient table of {id, qty, flag} records, merges every item found
 // in the 8 page slots (name id via vtable slot 0x4C, quantity via 0x64) plus
@@ -2328,137 +2153,104 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
 // then by flag, and pushes the first 8 entries (offset by the scroll row
 // gridCursorCol, highlighting the cursor row gridCursorRow) into the crystal-info pane.
 void CMCCrystalBox::rebuildCrystalGridTable() {
-    // Declaration order fixes the stack-slot layout (MWCC allocates locals in
-    // reverse declaration order): sort2 temps C/B/A at +0x08/+0x10/+0x40,
-    // sort1 temps C/B/A at +0x18/+0x20/+0x48, append temps at +0x28/+0x30,
-    // fill tmp at +0x38, table at +0x50.
-    CMCCrystalGridRec table[32];
-    u8 count = 0;
-    u32 flag = 0;
-    // Shared loop state: retail reuses one register per role across every
-    // phase (walk/fill index, page+sort j, merge k, obj, id/qty), so declare
-    // them once here to mirror the liveness pattern.
-    CMCCrystalSelTable* slots;
-    u8 i;
-    u8 j;
-    u8 k;
-    CItemData* obj;
-    CItemImpl* inst;
-    u16 id;
-    int qty;
-    int found;
-
-    for (i = 0; i < 32; i++) {
-        table[i].set(CMCCrystalGridRec(0, 0, flag));
+    u8 n = 0;
+    CMCCrystalGridRec recs[32];
+    for (u8 i = 0; i < 32; i++) {
+        recs[i].set(CMCCrystalGridRec(0, 0, 0));
     }
 
-    // Merge items from all 8 page slots (this+0x1480 sub-table).
-    slots = &this->mSelTable;
-    for (j = 0; j < 8; j++) {
-        obj = slots->getItem(j);
-        if (obj == 0 || obj->field_00 == 0) {
-            continue;
-        }
-        for (k = 0; k < 4; k++) {
-            inst = CItem_initItemImplInstances(obj);
-            id = (u16)inst->getSlotSkillId(obj, k);
-            if (id != 0) {
-                inst = CItem_initItemImplInstances(obj);
-                qty = (int)inst->getSlotSkillValue(obj, k);
-                // Merge into an existing record with the same id, else append.
-                found = 0;
-                for (u8 m = 0; m < count; m++) {
-                    if (table[m].m0 == id) {
-                        table[m].m2 += qty;
-                        found = 1;
-                        break;
-                    }
+    // Add up the skill values of the placed crystals per skill id.
+    CMCCrystalSelTable* table = &this->mSelTable;
+    for (u8 i = 0; i < 8; i++) {
+        CItemData* item = table->getItem(i);
+        if (item == 0 || item->field_00 == 0) continue;
+        for (u8 j = 0; j < 4; j++) {
+            u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
+            if ((int)id <= 0) continue;
+            int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
+            bool found = false;
+            for (u8 k = 0; k < n; k++) {
+                CMCCrystalGridRec& rec = recs[k];
+                if (rec.m0 == (int)id) {
+                    rec.m2 = rec.m2 + value;
+                    found = true;
+                    break;
                 }
-                if (found == 0) {
-                    table[count].set(CMCCrystalGridRec(id, qty, flag));
-                    count++;
-                }
+            }
+            if (!found) {
+                recs[n++].set(CMCCrystalGridRec(id, value, 0));
             }
         }
     }
 
-    // Merge the selected crystal (row cursorRow, column cursorCol); its records are
-    // marked with flag=1 so they sort after the plain aggregates.
+    // Add the crystal under the cursor when it is not placed yet; the rows it
+    // changes are flagged.
     if (this->cursorRow >= 0) {
-        CMCCrystalData* d = &this->data;
         u8 idx = this->cursorCol + this->cursorRow * 10;
-        if (d->getFlag(idx) == 0) {
-            obj = d->getItemObject(idx);
-            if (obj != 0 && obj->field_00 != 0) {
-                flag = 1;
-                for (k = 0; k < 4; k++) {
-                    inst = CItem_initItemImplInstances(obj);
-                    id = (u16)inst->getSlotSkillId(obj, k);
-                    if (id != 0) {
-                        inst = CItem_initItemImplInstances(obj);
-                        qty = (int)inst->getSlotSkillValue(obj, k);
-                        found = 0;
-                        for (u8 m = 0; m < count; m++) {
-                            if (table[m].m0 == id) {
-                                table[m].m2 += qty;
-                                table[m].m4 = flag;
-                                found = 1;
-                                break;
-                            }
+        CMCCrystalData* d = &this->data;
+        if (!d->getFlag(idx)) {
+            CItemData* item = d->getItemObject(idx);
+            if (item != 0 && item->field_00 != 0) {
+                for (u8 j = 0; j < 4; j++) {
+                    u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
+                    if ((int)id <= 0) continue;
+                    int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
+                    bool found = false;
+                    for (u8 k = 0; k < n; k++) {
+                        CMCCrystalGridRec& rec = recs[k];
+                        if (rec.m0 == (int)id) {
+                            rec.m2 = rec.m2 + value;
+                            rec.m4 = 1;
+                            found = true;
+                            break;
                         }
-                        if (found == 0) {
-                            table[count].set(CMCCrystalGridRec(id, qty, flag));
-                            count++;
-                        }
+                    }
+                    if (!found) {
+                        recs[n++].set(CMCCrystalGridRec(id, value, 1));
                     }
                 }
             }
         }
     }
 
-    // Bubble sort by quantity (descending), then by flag byte.
-    u8 limit = count - 1;
-    for (i = 0; i < limit; i++) {
-        for (j = 0; j < limit - i; j++) {
-            CMCCrystalGridRec* pa = &table[j];
-            CMCCrystalGridRec* pb = &table[j + 1];
-            if (pa->m2 < pb->m2) {
-                CMCCrystalGridRec t(*pa);
-                pa->set(CMCCrystalGridRec(*pb));
-                pb->set(CMCCrystalGridRec(t));
+    // Largest total first, then the flagged rows first.
+    for (u8 i = 0; i < n - 1; i++) {
+        for (u8 j = 0; j < n - 1 - i; j++) {
+            CMCCrystalGridRec* a = &recs[j];
+            CMCCrystalGridRec* b = &recs[j + 1];
+            if (a->m2 < b->m2) {
+                CMCCrystalGridRec t(*a);
+                a->set(CMCCrystalGridRec(*b));
+                b->set(CMCCrystalGridRec(t));
             }
         }
     }
-    for (i = 0; i < limit; i++) {
-        for (j = 0; j < limit - i; j++) {
-            CMCCrystalGridRec* pa = &table[j];
-            CMCCrystalGridRec* pb = &table[j + 1];
-            if (pa->m4 < pb->m4) {
-                CMCCrystalGridRec t(*pa);
-                pa->set(CMCCrystalGridRec(*pb));
-                pb->set(CMCCrystalGridRec(t));
+    for (u8 i = 0; i < n - 1; i++) {
+        for (u8 j = 0; j < n - 1 - i; j++) {
+            CMCCrystalGridRec* a = &recs[j];
+            CMCCrystalGridRec* b = &recs[j + 1];
+            if (a->m4 < b->m4) {
+                CMCCrystalGridRec t(*a);
+                a->set(CMCCrystalGridRec(*b));
+                b->set(CMCCrystalGridRec(t));
             }
         }
     }
 
-    // Push up to 8 rows (starting at the scroll offset gridCursorCol) into the info
-    // pane, recording the id under the cursor row gridCursorRow.
     this->crystalInfo.ClearSlots();
     this->cursorCrystalId = 0;
-    for (i = 0; i < 8; i++) {
-        int idx = i + this->gridCursorCol;
-        if (idx >= (int)count) {
-            break;
+    for (u8 i = 0; i < 8; i++) {
+        int row = i + this->gridCursorCol;
+        if (row >= n) break;
+        CMCCrystalGridRec& rec = recs[row];
+        if (i == this->gridCursorRow) {
+            this->cursorCrystalId = rec.m0;
         }
-        CMCCrystalGridRec* e = &table[idx];
-        if ((int)i == (int)this->gridCursorRow) {
-            this->cursorCrystalId = e->m0;
-        }
-        this->crystalInfo.FillSlot(i, e->m0, e->m2, e->m4);
+        this->crystalInfo.FillSlot(i, rec.m0, rec.m2, rec.m4);
     }
-    this->mScrollBar.UpdateThumb(8, count);
+    this->mScrollBar.UpdateThumb(8, n);
     this->mScrollBar.PlaceThumb(this->gridCursorCol);
-    this->gridCount = count;
+    this->gridCount = n;
 }
 
 // CMCCrystalBox holds a nw4r::lyt::Layout* at +0x38 (== mLayout) with the
@@ -2533,101 +2325,103 @@ void CMCCrystalBox::playCrystalAnim14() {
 // when it is 1, three window rows ((value-1)*3 + 0x40..0x42) are formatted,
 // the crystal name is resolved through the BDAT table, a rank pane is chosen
 // from the id thresholds, and a scale/position pane is sprintf'd with id/30
-// and id/20. _savegpr_28 frame is the -O4,s shape (unit flag).
+// and id/20.
 void CMCCrystalBox::showCrystalBoxStatus() {
-    if ((s8)this->kindPhase == 0) {
-        int v = GetCollectedFlagByte(this->kindA);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x1e6,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, (u8)v + 10), 0);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x1f5,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, (u8)v + 18), 0);
-        char* msg = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
+    if (this->kindPhase == 0) {
+        char* msg;
+        u8 v = GetCollectedFlagByte((u8)this->kindA);
+        msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt01_00", msg, 0);
+        msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt01_01", msg, 0);
+        msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
         TPLPalette* res = static_cast<TPLPalette*>(this->mArcAcc0
                         ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x20f, res);
+            PaneSetTexPaletteByName(this->mLayout, "pic_pcface01", res);
         }
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x21c,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x22c,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x23b,
-                      sMakeCrystalStrings + 0x22b, 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_00",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_01",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_02",
+                      "", 0);
         TPLPalette* res2 = static_cast<TPLPalette*>(this->mArcAcc0
-                         ->GetResource(0x74696D67, sMakeCrystalStrings + 0xa9, 0));
+                         ->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
         if (res2 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, res2);
+            PaneSetTexPaletteByName(this->mLayout, "pic_pcface02", res2);
         }
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x257,
-                      sMakeCrystalStrings + 0x22b, 0);
-    } else if ((s8)this->kindPhase == 1) {
-        int v = GetCollectedFlagByte(this->kindB);
-        int row = ((u8)v - 1) * 3;
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x21c,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, row + 0x40), 0);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x22c,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, row + 0x41), 0);
-        LayoutSetTextBoxFmtValue(this->mLayout, sMakeCrystalStrings + 0x23b,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, row + 0x42), 0);
-        char* msg = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_kizuna01",
+                      "", 0);
+    } else if (this->kindPhase == 1) {
+        char* msg;
+        u8 v = GetCollectedFlagByte((u8)this->kindB);
+        int row = (v - 1) * 3;
+        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_00", msg, 0);
+        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x41);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_01", msg, 0);
+        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x42);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_02", msg, 0);
+        msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
         TPLPalette* res = static_cast<TPLPalette*>(this->mArcAcc0
                         ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x24a, res);
+            PaneSetTexPaletteByName(this->mLayout, "pic_pcface02", res);
         }
-        u8 d4 = (u8)GetCollectedFlagByte(this->kindA);
-        u8 d5 = (u8)GetCollectedFlagByte(this->kindB);
-        u16 id = LookupRelateValue(d4, d5);
+        int charA = GetCollectedFlagByte((u8)this->kindA);
+        int charB = GetCollectedFlagByte((u8)this->kindB);
+        u16 id = LookupRelateValue(charA, charB);
         // u16-param view: retail emits clrlwi 16 on the id argument here.
         setLayoutTextBoxNumber(this->mLayout,
-                                                sMakeCrystalStrings + 0x257, id);
+                                                "txt_kizuna01", id);
         // Rank message thresholds (1000/2000/3000/5000/10001).
         const char* s = 0;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
                 if (id < 0x3E8) {
-                    s = sMakeCrystalStrings + 0x264;
+                    s = "mf40_kiz_pclin_e.tpl";
                 } else {
-                    s = sMakeCrystalStrings + 0x279;
+                    s = "mf40_kiz_pclin_d.tpl";
                 }
             } else {
-                s = sMakeCrystalStrings + 0x28e;
+                s = "mf40_kiz_pclin_c.tpl";
             }
         } else if (id < 0x2711) {
             if (id < 0x1388) {
-                s = sMakeCrystalStrings + 0x2a3;
+                s = "mf40_kiz_pclin_b.tpl";
             } else {
-                s = sMakeCrystalStrings + 0x2b8;
+                s = "mf40_kiz_pclin_a.tpl";
             }
         }
         TPLPalette* res2 = static_cast<TPLPalette*>(this->mArcAcc0
                          ->GetResource(0x74696D67, s, 0));
         if (res2 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x2cd, res2);
+            PaneSetTexPaletteByName(this->mLayout, "pic_kizline", res2);
         }
         // Second rank message set with the complementary thresholds.
         const char* s2 = 0;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
                 if (id < 0x3E8) {
-                    s2 = sMakeCrystalStrings + 0x2d9;
+                    s2 = "mf40_kiz_pcicon_e00.tpl";
                 } else {
-                    s2 = sMakeCrystalStrings + 0x2f1;
+                    s2 = "mf40_kiz_pcicon_d00.tpl";
                 }
             } else {
-                s2 = sMakeCrystalStrings + 0x309;
+                s2 = "mf40_kiz_pcicon_c00.tpl";
             }
         } else if (id < 0x2711) {
             if (id < 0x1388) {
-                s2 = sMakeCrystalStrings + 0x321;
+                s2 = "mf40_kiz_pcicon_b00.tpl";
             } else {
-                s2 = sMakeCrystalStrings + 0x339;
+                s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
         TPLPalette* res3 = static_cast<TPLPalette*>(this->mArcAcc0
                          ->GetResource(0x74696D67, s2, 0));
         if (res3 != 0) {
-            PaneSetTexPaletteByName(this->mLayout, sMakeCrystalStrings + 0x351, res3);
+            PaneSetTexPaletteByName(this->mLayout, "pic_kizuna01", res3);
         }
         // Countdown pane: scale id into a screen coordinate, then format
         // id/30 and id/20 into the +0x365 label. The u32->f32 conversion
@@ -2636,13 +2430,50 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         // slots match retail (sp+0x08 / sp+0x28). Divisions stay after the
         // BdatTouchStringCell call (retail order).
         struct { char b[0x20]; } buf;
-        u16 val = (u16)(0.04f * (f32)(double)(u32)id + 100.0f);
-        char* num = BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1,
+        u16 val = 0.04f * id + 100.0f;
+        char* num = BdatTouchStringCell("MNU_crystal", "info",
                                   0x30);
-        sprintf(buf.b, sMakeCrystalStrings + 0x35e, (u8)(val / 30), num,
+        sprintf(buf.b, "%d%s%d", (u8)(val / 30), num,
                 (u8)(val / 20));
-        LayoutSetTextBoxText(this->mLayout, sMakeCrystalStrings + 0x365,
+        LayoutSetTextBoxText(this->mLayout, "txt_crnum00",
                       buf.b, 0);
+    }
+}
+
+// Retail 0x8021B7EC: refresh the two countdown labels. Picks the pair of
+// indices (current ticker + the neighbour), formats "N+1" into two panes via
+// the layout sub-object's slot-0x3C virtual, and sets each pane's visibility
+// from whether the crystal entry is present / selected.
+void CMCCrystalBox::refreshCrystalPagePair(int dir) {
+    s8 pair[2];
+    char bufSel[0x20];   // fmt +0x86 (retail sp+0x30)
+    char bufOther[0x20]; // fmt +0x95 (retail sp+0x10)
+    pair[0] = this->pageIndex;
+    pair[1] = dir != 0 ? this->pageIndex + 1 : this->pageIndex - 1;
+    if (pair[1] < 0) pair[1] = this->pageCount - 1;
+    else if (pair[1] >= this->pageCount) pair[1] = 0;
+    // Retail keeps the counter wide (unmasked cmpli against 2) but masks it
+    // for the pair[] subscript.
+    for (u32 i = 0; i < 2; i++) {
+        sprintf(bufSel, "pic_tbbcon%02d", pair[(u8)i] + 1);
+        sprintf(bufOther, "pic_tbbcof%02d", pair[(u8)i] + 1);
+        // Both flags are initialised eagerly and re-assigned in each branch,
+        // with the entry lookup between the two initialisers (retail order).
+        bool flagA = false;
+        s32 idx = pair[(u8)i];
+        bool flagB = false;
+        if (this->field_14EC[idx] != 0) {
+            if (idx == this->pageIndex) {
+                flagA = true;
+                flagB = false;
+            } else {
+                flagA = false;
+                flagB = true;
+            }
+        }
+        // Retail reloads layout and the +0x10 sub-object per call (no CSE).
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufSel, 1), flagA);
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufOther, 1), flagB);
     }
 }
 
@@ -2650,72 +2481,45 @@ void CMCCrystalBox::showCrystalBoxStatus() {
 // (id, quantity) pairs, bubble-sort by descending quantity, and return
 // (first pair count - 100). The s32 prototype is load-bearing: the s64 view
 // made callers compare the high result word and cost the sort-menu caller 100%.
-// stmw r26 frame is the -O4,s shape (unit flag).
 bool CMCCrystalBox::getCrystalSelTopCount() {
-    // Register-coloring notes (retail): z:r31 is 0 through the init pass and
-    // becomes the outer loop counter; n:r30; tableBase:r29 (the init-pass
-    // index k dies before tableBase is computed and shares its register);
-    // item:r28; j:r27; this:r26.
+    u8 n = 0;
     CMCCrystalAggPair pairs[32];
-    u8 z;
-    u8 n;
-    CMCCrystalSelTable* tableBase;
-    CItemData* item;
-    u8 j;
-
-    // n is cleared before the zero-fill pass (retail's li r30,0 precedes the
-    // sth loop).
-    n = 0;
-
-    z = 0;
-    for (u8 k = 0; k < 0x20; k++) {
-        pairs[k].set(CMCCrystalAggPair(z, z));
+    for (u8 i = 0; i < 32; i++) {
+        pairs[i].set(CMCCrystalAggPair(0, 0));
     }
 
-    tableBase = &this->mSelTable;
-    for (z = 0; z < 8; z++) {
-        item = tableBase->getItem(z);
+    CMCCrystalSelTable* table = &this->mSelTable;
+    for (u8 i = 0; i < 8; i++) {
+        CItemData* item = table->getItem(i);
         if (item == NULL || item->field_00 == 0) continue;
-        for (j = 0; j < 4; j++) {
-            u16 id =
-                (u16)CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
-            if (id > 0) {
-                // Raw 32-bit result folded into the halfword stores.
-                s32 cnt = CItem_initItemImplInstances(item)
-                              ->getSlotSkillValue(item, j);
-                int found = 0;
-                for (u8 q = 0; q < n; q++) {
-                    if (pairs[q].id == id) {
-                        s32 total = pairs[q].count;
-                        total += cnt;
-                        pairs[q].count = total;
-                        found = 1;
-                        break;
-                    }
+        for (u8 j = 0; j < 4; j++) {
+            u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
+            if ((int)id <= 0) continue;
+            int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
+            bool found = false;
+            for (u8 k = 0; k < n; k++) {
+                CMCCrystalAggPair& pair = pairs[k];
+                if (pair.id == (int)id) {
+                    pair.count = pair.count + value;
+                    found = true;
+                    break;
                 }
-                if (found == 0) {
-                    pairs[n++].set(CMCCrystalAggPair(id, cnt));
-                }
+            }
+            if (!found) {
+                pairs[n++].set(CMCCrystalAggPair(id, value));
             }
         }
     }
 
-    // Sort bounds stay int-typed: retail subtracts from the masked count
-    // without re-masking (r6 = n-1 raw).
-    int m = n - 1;
-    for (u8 si = 0; si < m; si++) {
-        int lim = m - si;
-        for (u8 sj = 0; sj < lim; sj++) {
-            if (pairs[sj].count < pairs[sj + 1].count) {
-                // Halfword-wise exchange through explicit element pointers.
-                CMCCrystalAggPair* a = &pairs[sj];
-                CMCCrystalAggPair* b = &pairs[sj + 1];
-                u16 tid = a->id;
-                u16 tcnt = a->count;
-                a->id = b->id;
-                a->count = b->count;
-                b->id = tid;
-                b->count = tcnt;
+    // Largest total first.
+    for (u8 i = 0; i < n - 1; i++) {
+        for (u8 j = 0; j < n - 1 - i; j++) {
+            CMCCrystalAggPair* a = &pairs[j];
+            CMCCrystalAggPair* b = &pairs[j + 1];
+            if (a->count < b->count) {
+                CMCCrystalAggPair t(*a);
+                a->set(CMCCrystalAggPair(*b));
+                b->set(CMCCrystalAggPair(t));
             }
         }
     }
@@ -2728,14 +2532,13 @@ bool CMCCrystalBox::getCrystalSelTopCount() {
 // reads (main crystal-box layout +0x24, crystal-info arc +0x28, BDAT table
 // +0x2C); when the event's handle matches one of them, the matching branch
 // builds that resource and returns 1, otherwise 0.
-// _savegpr_28 frame (retail) is the -O4,s shape (unit flag).
 bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
     if (mFileHandle0 == evt) {
         // --- main crystal-box layout arc ---
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x40000,
-            sMakeCrystalStrings + 0x371, 0);
+            "CMCCrystalBox", 0);
         Class_8045F858 host(&mMemRegion1);
         char buf[0x20];
         CFileHandle* fh = mFileHandle0;
@@ -2743,17 +2546,17 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc0 = CLibLayout::createArcResourceAccessor();
         (mArcAcc0)
-            ->Attach(data, sMakeCrystalStrings + 0x37f);
-        buildLayout(&mLayout, mArcAcc0, sMakeCrystalStrings + 0x383);
-        bindLayoutAnimTransform(mLayout, &mAnim0, mArcAcc0, sMakeCrystalStrings + 0x39a);
-        bindLayoutAnimTransform(mLayout, &mAnim1, mArcAcc0, sMakeCrystalStrings + 0x3b4);
-        bindLayoutAnimTransform(mLayout, &mAnim2, mArcAcc0, sMakeCrystalStrings + 0x3d3);
-        bindLayoutAnimTransform(mLayout, &mAnim3, mArcAcc0, sMakeCrystalStrings + 0x3f3);
-        bindLayoutAnimTransform(mLayout, &mAnim4, mArcAcc0, sMakeCrystalStrings + 0x40e);
-        bindLayoutAnimTransform(mLayout, &mAnim5, mArcAcc0, sMakeCrystalStrings + 0x42d);
-        bindLayoutAnimTransform(mLayout, &mAnim6, mArcAcc0, sMakeCrystalStrings + 0x44c);
-        bindLayoutAnimTransform(mLayout, &mAnim7, mArcAcc0, sMakeCrystalStrings + 0x46c);
-        bindLayoutAnimTransform(mLayout, &mAnim8, mArcAcc0, sMakeCrystalStrings + 0x48b);
+            ->Attach(data, "arc");
+        buildLayout(&mLayout, mArcAcc0, "mf10_cry01_box00.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnim0, mArcAcc0, "mf10_cry01_box00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim1, mArcAcc0, "mf10_cry01_box00_info_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim2, mArcAcc0, "mf10_cry01_box00_rmc_roop.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim3, mArcAcc0, "mf10_cry01_box00_box.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim4, mArcAcc0, "mf10_cry01_box00_boxinfo.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim5, mArcAcc0, "mf10_cry01_box00_frnd_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim6, mArcAcc0, "mf10_cry01_box00_frnd_chn.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim7, mArcAcc0, "mf10_cry01_box00_frd_out.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnim8, mArcAcc0, "mf10_cry01_box00_out.brlan");
 
         // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -2764,59 +2567,59 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         nw4r::ut::PackedFont* font60 = getPackedFont();
         if (font60 != 0) {
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x14d, font60);
+                mLayout, "txt_pg00", font60);
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x12e, font60);
+                mLayout, "txt_pg01", font60);
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x365, font60);
+                mLayout, "txt_crnum00", font60);
         }
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         if (font9C != 0) {
             for (u8 i = 1; i <= 30; i++) {
-                sprintf(buf, sMakeCrystalStrings + 0x102, i);
+                sprintf(buf, "txt_num%02d", i);
                 setLayoutTextBoxFont(
                     mLayout, buf, font9C);
             }
             for (u8 i = 1; i <= 8; i++) {
-                sprintf(buf, sMakeCrystalStrings + 0x11e, i);
+                sprintf(buf, "txt_num_set%02d", i);
                 setLayoutTextBoxFont(
                     mLayout, buf, font9C);
             }
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x257, font9C);
+                mLayout, "txt_kizuna01", font9C);
         }
 
         playCrystalAnim6();
         mLayout->Animate(0);
 
         // Static labels for the window-kind counter rows.
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4a6,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 2), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1bd,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 4), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4b3,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 3), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4bf,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 0x2e), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4c8,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 0x2f), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x4d1,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd, 4), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1ca,
-                      sMakeCrystalStrings + 0x22b, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_button00",
+                      BdatTouchStringCell("MNU_crystal", "info", 2), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_button01",
+                      BdatTouchStringCell("MNU_crystal", "info", 4), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_setbc01",
+                      BdatTouchStringCell("MNU_crystal", "info", 3), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_fr00",
+                      BdatTouchStringCell("MNU_crystal", "info", 0x2e), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_fr01",
+                      BdatTouchStringCell("MNU_crystal", "info", 0x2f), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_soattit",
+                      BdatTouchStringCell("MNU_item", "name", 4), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_soat01",
+                      "", 0);
 
         // Window title: pick the message by game-manager flag, resolve the
         // timg texture and publish it onto the pane.
         const char* msgName = cf::CfGameManager::isClassicController(-1)
-                                  ? sMakeCrystalStrings + 0x4dd
-                                  : sMakeCrystalStrings + 0x4e6;
-        u16 id = (u16)BdatGetU16ByTableKey(sMakeCrystalStrings + 0x4ef, msgName, 0x49);
+                                  ? "fileID_2"
+                                  : "fileID_1";
+        u16 id = (u16)BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x49);
         char* msg = MakeTplNameSysFile(id);
         TPLPalette* res = static_cast<TPLPalette*>(((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
                         ->GetResource(0x74696D67, msg, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout,
-                          sMakeCrystalStrings + 0x4fd, res);
+                          "pic_soatbtn", res);
             // Mirror the timg-resource u16 position header onto the pane. The
             // double deref of res+8 rides as the vf_3C extra arg (r6) and is
             // reused as the base of the two u16 reads (retail schedule).
@@ -2824,52 +2627,52 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             u16 w2 = d->width;
             u16 w0 = d->height;
             nw4r::lyt::Pane* pane =
-                mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x4fd, 1);
+                mLayout->GetRootPane()->FindPaneByName("pic_soatbtn", 1);
             if (pane != 0) {
                 pane->SetSize(nw4r::lyt::Size((f32)w2, (f32)w0));
             }
         }
 
         BuildSlotItemLists(1);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x257,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1e6,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1f5,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x21c,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x22c,
-                      sMakeCrystalStrings + 0x22b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x23b,
-                      sMakeCrystalStrings + 0x22b, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01",
+                      "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02",
+                      "", 0);
 
         u8 v = GetCollectedFlagByte(0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x509,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 9), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x516,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1, 0xa), 0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1e6,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1,
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pcname01",
+                      BdatTouchStringCell("MNU_crystal", "info", 9), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pcname02",
+                      BdatTouchStringCell("MNU_crystal", "info", 0xa), 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
+                      BdatTouchStringCell("MNU_crystal", "info",
                                     (u8)v + 10),
                       0);
-        LayoutSetTextBoxFmtValue(mLayout, sMakeCrystalStrings + 0x1f5,
-                      BdatTouchStringCell(sMakeCrystalStrings + 0x1d5, sMakeCrystalStrings + 0x1e1,
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01",
+                      BdatTouchStringCell("MNU_crystal", "info",
                                     (u8)v + 0x12),
                       0);
 
         char* msg2 = MakeTplNameSysFile(
-            (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, sMakeCrystalStrings + 0x204, (u8)v));
+            (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", (u8)v));
         TPLPalette* res2 = static_cast<TPLPalette*>((mArcAcc0)
                          ->GetResource(0x74696D67, msg2, 0));
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout,
-                          sMakeCrystalStrings + 0x20f, res2);
+                          "pic_pcface01", res2);
         }
 
         // Mirror the window-size pane's translate onto sizePaneTranslate.
         nw4r::lyt::Pane* sizePane =
-            mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x523, 1);
+            mLayout->GetRootPane()->FindPaneByName("pic_pghole10", 1);
         sizePaneTranslate = sizePane->GetTranslate();
 
         // Re-init all six cursor sub-objects from temps (accessor or the
@@ -2906,14 +2709,14 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         // --- crystal-info arc ---
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
-            sMakeCrystalStrings + 0x530, 0);
+            "CMCCrystalBoxTex", 0);
         Class_8045F858 host2(&mMemRegion2);
         CFileHandle* fh2 = mFileHandle1;
         void* data2 = fh2->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc1 = CLibLayout::createArcResourceAccessor();
         (mArcAcc1)
-            ->Attach(data2, sMakeCrystalStrings + 0x37f);
+            ->Attach(data2, "arc");
         loadCrystalBoxArchive();
         mFileHandle1 = 0;
         mMemRegion2.validateHeap();
@@ -2924,11 +2727,11 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         CFileHandle* fh3 = mFileHandle2;
         void* data3 = fh3->getData();
         Bdat_GetTable_AA34();
-        if (getFP(sMakeCrystalStrings + 0x541) == 0) {
+        if (getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, data3);
         }
         Bdat_GetTable_AA34();
-        gpCrystalBoxSkillBdat = (unsigned long)getFP(sMakeCrystalStrings + 0x550);
+        gpCrystalBoxSkillBdat = getFP("MNU_skill");
         loadCrystalBoxArchive();
         mFileHandle2 = 0;
         return true;

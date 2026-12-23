@@ -2,13 +2,14 @@
 #define CRIWARE_AX_RNA_H
 
 #include "libs/CriWare/src/adx/sj/sj.h"
+#include "libs/CriWare/src/adx/wiirna/rna_err.h"
 
 /* AXRNA: sound output of the CRI libraries on the AX voices of the console */
 typedef struct AXRNA_OBJ AXRNA_OBJ;
 
 void AXRNA_Init(void);
 void AXRNA_Finish(void);
-void AXRNA_EntryErrFunc(void (*func)(void* obj, const char* msg), void* obj);
+void AXRNA_EntryErrFunc(RnaErrFunc func, void* obj);
 AXRNA_OBJ* AXRNA_Create(SJ* sj, s32 maxnch, u8* work);
 void AXRNA_Destroy(AXRNA_OBJ* rna);
 void AXRNA_SetTransSw(AXRNA_OBJ* rna, s32 sw);

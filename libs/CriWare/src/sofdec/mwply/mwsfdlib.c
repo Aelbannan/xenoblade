@@ -153,7 +153,7 @@ static s32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 *
 static char sMwsfdErrMsg[0x100];                         /* +0x3558 .. +0x3657 */
 
 /* mwsfdsvr.c */
-extern u32 mwsfd_tick_count_b;
+extern u32 mwg_vcnt;
 
 void ADXT_Init(void);
 void SJRBF_Init(void);
@@ -208,7 +208,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
                 MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
             }
             mwsflib_InitLibWork(pInit);
-            mwsfd_tick_count_b = 0;
+            mwg_vcnt = 0;
             v = (s32)(1000.0f * initPrm.fps + 0.5f);
             if (mwPlySfdInit(v) != 0) {
                 MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
@@ -277,7 +277,7 @@ s32 mwPlySfdInit(s32 vsyncRate) {
         sMwsfdLibWork.errCode = -303;
         return -303;
     }
-    if (fn_803C3320(&cfg) != 0) {
+    if (SFD_Init(&cfg) != 0) {
         sMwsfdLibWork.errCode = -301;
         return -301;
     }

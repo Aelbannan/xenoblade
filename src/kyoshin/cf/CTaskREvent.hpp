@@ -16,6 +16,7 @@ class CScnItemCamera;
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/math.hpp"
+#include "monolib/util/FixStr.hpp"
 #include "kyoshin/CGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
@@ -64,11 +65,6 @@ extern const char* gpEventBaseName; // base event-name string (returned by evtGe
 extern u32 gStreamVolumeLevel;
 extern u16 gmGlobalFlag42; // OnFileEvent expected event-id halfword
 extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
-// Clock key of an event in the shuffled list (name guess).
-struct EvtClockKey {
-    s32 mTime;   // 0x00 time of day in ms, -1 ends the list
-    s32 mFrames; // 0x04 frames to reach it
-};
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern s32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
@@ -145,9 +141,17 @@ namespace cf{
     // base and the CInfoCf/CREvtMem members, all of which the compiler emits
     // from this declaration. The task doubles as the event manager reached
     // through gEventMgr.
-    class CTaskREvent : public CTTask<CTaskREvent>, public CDeviceVICb, public IFlagEvent,
-                        public IScnRender, public IWorkEvent {
+    class CTaskREvent : public CTTask<CTaskREvent>, private CDeviceVICb, private IFlagEvent,
+                        private IScnRender, private IWorkEvent {
     public:
+        enum FileState {
+            EVENT_FILE_STATE_IDLE = 0,
+            EVENT_FILE_STATE_DELAY = 1,
+            EVENT_FILE_STATE_LOADING = 2,
+            EVENT_FILE_STATE_LOADED = 3,
+            EVENT_FILE_STATE_START_SEQ = 4
+        };
+
         CTaskREvent(CScnNw4r* pScene, CView* pView);
         virtual ~CTaskREvent();
         static CTaskREvent* create(CProcess* pParent, CScnNw4r* pScene, CView* pView);
@@ -168,46 +172,33 @@ namespace cf{
         void updateBusyDimming(int arg);
         void syncBusyDimming(int arg);
         void setAutoSleepFlag(u32 arg);
-        // Subtitle entry setup / clock push, inlined into Move.
-        void setupSubtitle();
-        void pushSubtitle();
+        // Event clock of the shuffled list, inlined into Move.
+        void startClock();
+        void updateClockSpeed();
+        void setClock();
 
         u32 field_0x64;             //0x064
         u32 field_0x68;             //0x068
-        // 0x06C flag word. viBeginFrame (VI callback) sets/clears 0x100. Volatile:
-        // retail setAutoSleepFlag reloads +0x6C in each set/clear arm, which
-        // no non-volatile shape reproduces (residual: the ctor schedule then
-        // misses by one hoisted addi; see orchestrator_followups "trereal").
-        volatile u32 field_0x6C;    //0x06C
+        u32 field_0x6C;             //0x06C flag word (0x100 set/cleared by viBeginFrame)
         CInfoCf mInfoCf;            //0x070 settings singleton (0x14 bytes)
         CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
         CTaskREvtSequence* field_0xB0;    //0x0B0 running event sequence task (null-checked by viBeginFrame)
-        char mNameBuf[0x100];       //0x0B4 event-name string buffer (length in field_0x1B4)
-        u32 field_0x1B4;            //0x1B4
-        u32 field_0x1B8;            //0x1B8
+        ml::FixStr<256> mFileName;  //0x0B4 path of the event file to load, empty when idle
+        s32 field_0x1B8;            //0x1B8
         u8 field_0x1BC;             //0x1BC byte flag
         CFileHandle* field_0x1C0;   //0x1C0 file handle (cancelled by Term)
         CFileHandle* field_0x1C4;   //0x1C4 file handle (cancelled by Term)
         u8* mBuf;                   //0x1C8 Init: allocated string-table buffer (0x1400 bytes)
         u32 mIdx;                   //0x1CC Init: current table entry index
-        u32 field_0x1D0;            //0x1D0
+        FileState field_0x1D0;      //0x1D0
         s32 field_0x1D4;            //0x1D4
         u32 field_0x1D8;            //0x1D8
-        u32 field_0x1DC;            //0x1DC
+        s32 field_0x1DC;            //0x1DC
         s32 mCri;                   //0x1E0 CRI movie-play handle, or -1
-        f32 field_0x1E4;            //0x1E4
-        f32 field_0x1E8;            //0x1E8
-        u16 field_0x1EC;            //0x1EC
-        u16 field_0x1EE;            //0x1EE
-        u32 field_0x1F0;            //0x1F0
-        u32 field_0x1F4;            //0x1F4
-
-        enum FileState {
-            EVENT_FILE_STATE_IDLE = 0,
-            EVENT_FILE_STATE_DELAY = 1,
-            EVENT_FILE_STATE_LOADING = 2,
-            EVENT_FILE_STATE_LOADED = 3,
-            EVENT_FILE_STATE_START_SEQ = 4
-        };
+        f32 field_0x1E4;            //0x1E4 time of day (ms)
+        f32 field_0x1E8;            //0x1E8 time of day added per frame
+        s16 field_0x1EC;            //0x1EC clock key being approached
+        s32 field_0x1F0;            //0x1F0
+        s32 field_0x1F4;            //0x1F4
     }; //size = 0x1F8
 } //namespace cf

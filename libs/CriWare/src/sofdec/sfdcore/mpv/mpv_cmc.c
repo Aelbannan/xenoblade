@@ -1,26 +1,25 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/mpv/mpv_cmc
-// Replace stubs with high-level C/C++ during decomp.
+// Motion compensation of the MPEG video decoder: where the blocks go.
+// libs/CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c
 
 #include <harness_catalog.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
 
-void MPVMC08_Init(u32* dst);
-void MPVMC16_Init(void* this_ptr);
+void MPVMC08_Init(MpvMcPrm* prm);
+void MPVMC16_Init(MpvMcPrm* prm);
 void mpvcmc_InitMcOiTa(MpvHn* self);
 
-void MPVCMC_InitObj(void* self) {
-    u8* base = (u8*)self;
-    MPVMC08_Init((u32*)(base + 0xA4C));
-    MPVMC16_Init(base + 0xA4C);
-    mpvcmc_InitMcOiTa(self);
+void MPVCMC_InitObj(MpvHn* hn) {
+    MPVMC08_Init(&hn->mcPrm);
+    MPVMC16_Init(&hn->mcPrm);
+    mpvcmc_InitMcOiTa(hn);
 }
 
 void mpvcmc_InitMcOiTa(MpvHn* hn) {
     s32 ccnt = 4;
     MpvMcOi* oi = &hn->mcOiTa;
-    MpvMcRow* rows = oi->rows;
-    s32 work = (s32)hn->mcWork;
+    MpvMcBlk* blk = oi->blk;
+    u8* work = hn->mcWork;
     s32 i;
 
     if (hn->cfgImg[5] == 0) {
@@ -28,31 +27,31 @@ void mpvcmc_InitMcOiTa(MpvHn* hn) {
     }
     oi->ccnt = ccnt;
     for (i = 0; i < 6; i++) {
-        rows[i].base = work;
+        blk[i].dst = work;
     }
     for (i = 0; i < 6; i++) {
-        rows[i].stride = 8;
+        blk[i].pitch = 8;
     }
 }
 
 void MPVCMC_InitMcOiRt(MpvHn* hn) {
     s32 ccnt = 4;
     MpvMcOi* oi = &hn->mcOiRt;
-    MpvMcRow* rows = oi->rows;
-    s32 stride;
+    MpvMcBlk* blk = oi->blk;
+    s32 pitch;
     s32 i;
 
     if (hn->cfgImg[5] == 0) {
         ccnt = -1;
     }
     oi->ccnt = ccnt;
-    stride = hn->outFrame.stride;
+    pitch = hn->bwdRfb.cpitch;
     for (i = 0; i < 2; i++) {
-        rows[i].stride = stride;
+        blk[i].pitch = pitch;
     }
-    stride = hn->outFrame.chromaStride;
+    pitch = hn->bwdRfb.ypitch;
     for (i = 2; i < 6; i++) {
-        rows[i].stride = stride;
+        blk[i].pitch = pitch;
     }
 }
 

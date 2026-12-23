@@ -28,6 +28,8 @@ public:
     bool getFlag(u8 idx);
     int allFlagsSet();
     void nextPage();
+    // name-guess: an empty list still shows one page.
+    u8 getPageCount() { return limit ? limit : 1; }
     void prevPage();
     u16 getSubCategory(u8 idx);
     CItemData* getItemObject(u8 idx);
@@ -37,6 +39,7 @@ public:
     void swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b);
     void sortIdOrder();
     void sortKeyOrder();
+    void sortCategoryOrder(int skillCategory);
 
     CMCCrystalDataEntry entries[0x400]; // +0x0000
     u16 count;                          // +0x1000 filled-entry count

@@ -84,6 +84,49 @@ public:
     void release();
     void buildIdList();
 
+    // name-guess: takes a placed item out of its slot and closes the gap in
+    // the placement order.
+    void removeItem(CItemData* item) {
+        if (item == 0 || mCount == 0) return;
+        for (u8 i = 0; i < 8; i++) {
+            if (mItems[i] == item) {
+                mItems[i] = 0;
+                mCount--;
+                removeOrder(i);
+                buildIdList();
+                break;
+            }
+        }
+    }
+    // name-guess
+    void removeOrder(u8 slot) {
+        u8 k;
+        for (u8 i = 0; i < 8; i++) {
+            if (mOrder[i] == slot) {
+                mOrder[i] = -1;
+                for (k = i; k < mTop - 1; k++) {
+                    mOrder[k] ^= mOrder[k + 1];
+                    mOrder[k + 1] ^= mOrder[k];
+                    mOrder[k] ^= mOrder[k + 1];
+                }
+                mTop--;
+            }
+        }
+    }
+    // name-guess: places an item in the first free slot.
+    void addItem(CItemData* item) {
+        if (item == 0 || mCount >= 8) return;
+        for (u8 i = 0; i < 8; i++) {
+            if (mItems[i] == 0) {
+                mItems[i] = item;
+                mCount++;
+                mOrder[mTop++] = i;
+                buildIdList();
+                break;
+            }
+        }
+    }
+
     CItemData* mItems[8];      // +0x00 placed item records
     u8  mCount;                // +0x20
     s8  mOrder[8];             // +0x21 placement order (item slot per step)
@@ -200,22 +243,22 @@ public:
     CMCCrystalInfo crystalInfo;         // +0x1EC
     CScrollBar mScrollBar;              // +0x250
     CSysWin sysWin;                     // +0x290
-    u8 cursorCol;                          // +0x2CC: item cursor column (idx % 10)
+    s8 cursorCol;                          // +0x2CC: item cursor column (idx % 10)
     s8 cursorRow;                          // +0x2CD: item cursor row (idx / 10; -1/-2 sentinels)
     u8 sortMenuOpen;                          // +0x2CE: sort sub-menu open flag
     u8 unk2CF;                          // +0x2CF
     u8 parentType;                          // +0x2D0: parent type
     u8 windowKindActive;                          // +0x2D1: window-kind selection active
     u8 unk2D2;                          // +0x2D2
-    u8 kindPhase;                          // +0x2D3: window-kind step (0..2; selects kindA/kindB)
-    u8 kindA;                          // +0x2D4: read by getCrystalBoxKindA
-    u8 kindB;                          // +0x2D5: read by getCrystalBoxKindB
+    s8 kindPhase;                          // +0x2D3: window-kind step (0..2; selects kindA/kindB)
+    s8 kindA;                          // +0x2D4: read by getCrystalBoxKindA
+    s8 kindB;                          // +0x2D5: read by getCrystalBoxKindB
     CMCCrystalParamTable mParamTable;   // +0x2D6 selected-crystal table
     CMCCrystalData data;                // +0x3D8 crystal-state table
     CMCCrystalSelTable mSelTable;       // +0x1480 placed-item selection table
     u8 field_14EC[5];                   // +0x14EC..0x14F0 (indexed by pageIndex)
     u8 pageCount;                      // +0x14F1: page count (5)
-    u8 pageIndex;                      // +0x14F2: current page index/ticker
+    s8 pageIndex;                      // +0x14F2: current page index/ticker
     nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
     u8 gridActive;                         // +0x1500: crystal-grid cursor active
     s8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
@@ -232,9 +275,8 @@ public:
 // Previously declared inline in each TU as pseudo-imports; kept here as real
 // imports. The names ARE the retail symbol names - keep verbatim.
 // Returns the destination pointer (retail reuses it as a call argument).
-extern char sMakeCrystalStrings[];
 
-extern unsigned long gpCrystalBoxSkillBdat;
+extern BdatHeader* gpCrystalBoxSkillBdat;
 // Selection-table helpers on the +0x1480 box-head scratch (not CMCCrystalBox).
 // Crystal-slot refresh callbacks (defined in this TU).
 // Item-kind check (defined in this TU).

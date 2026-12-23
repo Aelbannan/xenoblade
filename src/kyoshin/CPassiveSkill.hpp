@@ -372,7 +372,7 @@ extern const float lbl_eu_80668904;
 // Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
 // CPassiveSkillLine::isLearned / CPassiveSkillLine::isOccupied; the byte selects the character-data record
 // row (CtrlObjectParam_GetCharEntry result + 0x3534).
-extern const u8 sPassiveSkillCharRows[0x40];
+extern const u8 sPassiveSkillCharRows[8][8];
 
 #include <stdio.h>
 

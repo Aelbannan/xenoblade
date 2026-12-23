@@ -182,25 +182,25 @@ public:
     static CItemBoxGridFull* spInstance;  // set by the ctor, cleared by the dtor
 
     void PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, int valueMode);
-    u32 CalcGridRowCount();
+    u8 CalcGridRowCount();
     void IncGridPageIndex();
     void DecGridPageIndex();
     s16 GetCellItemId(u16 idx);
     u32 GetCellSellPrice(u16 idx);
     u32 GetScaledItemValue(u16 id, CItemData* item, int reserved);
-    u32 GetCellKind(u16 idx);
+    u16 GetCellKind(u16 idx);
     CItemData* GetCellItemPtr(u16 idx);
-    s32 CheckCellState(u16 idx);
+    s8 CheckCellState(u16 idx);
     u8 GetCellFlag0(u16 idx);
-    u8 GetCellFlag2(u16 idx);
-    u8 GetCellFlag3(u16 idx);
+    int GetCellFlag2(u16 idx);
+    int GetCellFlag3(u16 idx);
     int GetCellFlag1(u16 idx);  // int: retail callers test the full word (no clrlwi)
-    u8 GetCellByte7(u16 idx);
+    int GetCellByte7(u16 idx);
     bool GetCellByte8(u16 idx);
     void ToggleCellMark(u16 idx);
     u8 CountMarkedCells();
     u8 GetCategoryCap();
-    int LookupIndexedByte();
+    u8 LookupIndexedByte();
     void InitGridItems();
     char* FormatCellName(u32 idx);
     char* FormatCellItemName(u16 idx);
@@ -241,7 +241,7 @@ public:
     u16 field_2800;                   // +0x2800 entry count
     u8 field_2802;                    // +0x2802 current category
     u8 field_2803;                    // +0x2803 row count
-    u8 field_2804;                    // +0x2804 page index
+    s8 field_2804;                    // +0x2804 page index
     char field_2805[0x20];            // +0x2805 cell name text
     char field_2825[0x80];            // +0x2825 cell help text
     u8 field_28A5[0x400];             // +0x28A5 per-page lookup window
@@ -322,7 +322,7 @@ public:
     void FinishSysWin();
     void SetGridReady();
     void SetCellCaption(s8 kind, CItemData* item, u16 idx);
-    void ShowCellCount(u32 kind, int flag2, int flag3, u32 idx);
+    void ShowCellCount(u8 kind, int flag2, int flag3, u32 idx);
     void SetTabHeader(int cat, int idx);
     void SetCellMarkVis(bool val, u32 idx);
     void RefreshCategoryTabs();
@@ -374,7 +374,7 @@ public:
     CPresentWin mPresentWin;              // +0x468
     CSysWin mSysWin4AC;                   // +0x4AC
     CSysWin mSysWin4E8;                   // +0x4E8
-    u8 field_524;                         // +0x524
+    s8 field_524;                         // +0x524
     s8 field_525;                         // +0x525 signed category byte
     u8 field_526;                         // +0x526
     u8 field_527;                         // +0x527 mode byte
@@ -391,8 +391,8 @@ public:
     u8 field_542;                         // +0x542
     u8 field_543;                         // +0x543 file-present flag
     u8 field_544;                         // +0x544
-    u8 field_545;                         // +0x545
-    u8 field_546;                         // +0x546
+    s8 field_545;                         // +0x545
+    s8 field_546;                         // +0x546
     u8 field_547;                         // +0x547
     u8 field_548;                         // +0x548
     u8 field_549;                         // +0x549

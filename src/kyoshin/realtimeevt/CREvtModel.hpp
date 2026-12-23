@@ -51,6 +51,8 @@ struct CREvtModelParam : CREvtRecord {
 
 namespace cf {
 
+class CTaskREvtSequence;
+
 class CREvtModel : public CREvtObj {
 public:
     CREvtModel(CREvtModelParam* pData, int kind);
@@ -77,6 +79,7 @@ public:
     int checkRunGuard();
     void insertRtEvent();
     int probeEvtSlot(u32* out);
+    int claimStep(CTaskREvtSequence* seq, u32 step, u32* out);
 
     static CREvtModel* create(CREvtModelParam* pData);
     bool isFlag(u32 f) const { return (mFlags & f) != 0; }

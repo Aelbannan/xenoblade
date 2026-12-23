@@ -20,6 +20,11 @@ struct CREvtRecord {
     CREvtRecord* GetNext() { return EvtSeqOffsetPtr<CREvtRecord>(this, mSize); }
 };
 
+// Camera and light records. Nothing reads their contents; SetupObjLists downcasts the table
+// entries before it passes them to the constructors.
+struct CREvtCameraParam : CREvtRecord {};
+struct CREvtLightParam : CREvtRecord {};
+
 // Per-object bind entries of a sequence step: mDataIdx selects the object's
 // resource in the step's data table (-1 = none).
 struct EvtSeqCamBind {     // cameras

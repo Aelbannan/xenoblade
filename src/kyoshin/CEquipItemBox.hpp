@@ -241,7 +241,7 @@ public:
     CSortMenu mSortMenu;                      // 0x8C
     CSysWin mSysWin1;                         // 0x17C
     CSysWin mSysWin2;                         // 0x1B8
-    u8 unk_1f4;                               // 0x1F4
+    s8 unk_1f4;                               // 0x1F4
     s8 unk_1f5;                               // 0x1F5
     u8 unk_1f6;                               // 0x1F6
     u16 unk_1f8;                              // 0x1F8
@@ -253,11 +253,11 @@ public:
     CItemBoxPage mPage;                       // 0x210
     u8 unk_36c[6];                            // 0x36C
     u8 unk_372;                               // 0x372
-    u8 unk_373;                               // 0x373
-    u8 unk_374;                               // 0x374
+    s8 unk_373;                               // 0x373
+    s8 unk_374;                               // 0x374
     u8 unk_375;                               // 0x375
-    u8 unk_376;                               // 0x376
-    u8 unk_377;                               // 0x377
+    s8 unk_376;                               // 0x376
+    s8 unk_377;                               // 0x377
     u8 unk_378;                               // 0x378
     u8 unk_379;                               // 0x379
     u8 unk_37a;                               // 0x37A

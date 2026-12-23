@@ -209,7 +209,7 @@ SfdErr fn_803C3400(SfdInitCfg* cfg);
 
 s32 SFD_IsVersionCompatible(const char* ver, s32 hnSize) { return (hnSize == sizeof(SfdHandle)) ? 1 : 0; }
 
-s32 fn_803C3320(SfdInitCfg* cfg) {
+s32 SFD_Init(SfdInitCfg* cfg) {
     s32 err;
 
     if (gpSfdCoreTraceCb != NULL) {

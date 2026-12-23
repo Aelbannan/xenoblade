@@ -1,6 +1,7 @@
 // Decompiled CriWare Sofdec sfd_mpv module.
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
 
@@ -20,7 +21,6 @@ s32 MPV_Init(u32 a, void* b);
 void MPV_Finish(void);
 u32 MPV_Create(void);
 s32 MPV_Destroy(void* mpv);
-s32 MPV_DecodePicAtr(void* handle, void* in, void* out);
 s32 MPV_GetLinkFlg(void* handle, u32* out_prev, u32* out_next);
 s32 MPV_GetBitRate(void* handle, s32* out);
 s32 MPV_GetVbvBufSiz(void* handle, s32* out_size, s32* out_avg, s32* out_max);
@@ -29,10 +29,7 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 numMb);
 s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 numMb);
 u8* MPV_SearchDelim(const u8* buf, s32 size, s32 mask);
 u8* MPV_BsearchDelim(const u8* buf, s32 size, s32 mask);
-void MPV_SetPicUsrBuf(void* self, u8* buf, s32 bufSiz);
-s32 MPV_DecodePicAtrSj(void* mpv, SJ sj);
 s32 MPV_GetPicAtr(void* handle, void* out);
-void MPV_GetPicUsr(void* self, u8** buf, s32* siz);
 s32 MPV_SkipFrmSj(void* mpv, SJ sj);
 s32 MPV_DecodeFrmSj(void* mpv, SJ sj, void* out);
 void MPV_GetDctCnt(void* self, u32* out1, u32* out2);
@@ -377,15 +374,15 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
 void sfmpv_ProcessAuxShc(SfdHandle* self) {
     SfdMpvSession* e = self->trn[2].hdr;
     void* p = e->mpv;
-    s32 buf[2];
-    s32 c;
-    buf[0] = (s32)self->field_0x0d90;
-    buf[1] = (s32)self->field_0x0d94;
-    if (buf[0] == 0 || buf[1] == 0)
+    SJCK ck;
+    s32 nbyte;
+    ck.data = (u8*)self->field_0x0d90;
+    ck.len = (s32)self->field_0x0d94;
+    if (ck.data == NULL || ck.len == 0)
         return;
     if (e->pattern != 0xc0)
         return;
-    if (MPV_DecodePicAtr(p, buf, &c) == 0) {
+    if (MPV_DecodePicAtr(p, &ck, &nbyte) == 0) {
         e->state = 2;
         e->pattern = 0xc8;
     }
@@ -2382,7 +2379,7 @@ s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out) {
     SfdAvpHdCopy* hd;
     SfdHdImage* image;
     SJCK ck;
-    s32 atr;
+    s32 nbyte;
 
     *out = 0;
     hd = sfmpv_GetHdCopy(self);
@@ -2397,7 +2394,7 @@ s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out) {
     image = &hd->image;
     ck.data = image->data;
     ck.len = image->size;
-    if (MPV_DecodePicAtr(mpv, &ck, &atr) != 0) {
+    if (MPV_DecodePicAtr(mpv, &ck, &nbyte) != 0) {
         return SFLIB_SetErr(self, 0xff000f1b);
     }
     *out = 1;

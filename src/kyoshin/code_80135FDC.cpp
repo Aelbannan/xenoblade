@@ -72,6 +72,9 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // Real class tree recovered from retail vtables (see header).
 
 
+u8 gSysMenuActive = 1;
+const wchar_t* gSjisTablePtr = L"SJIS";
+
 // ---------- init ----------
 void MenuStateInitFlags() {
     gMenuStateMain = 0;
@@ -83,28 +86,6 @@ void MenuStateInitFlags() {
     gSysFileListBdat = 0;
     gSysIconListBdat = 0;
     gMenuSubStateFlag = 0;
-}
-
-void MenuStateSet64058() {
-    gMenuStateMain = 1;
-}
-
-void MenuStateClear6405A() {
-    gMenuStateSecondary = 0;
-    gMenuStateReady = 0;
-    gMenuParamA = 0;
-    gMenuParamB = 0;
-}
-
-void MenuStateSet6405A() {
-    gMenuStateReady = 0;
-    gMenuParamA = 0;
-    gMenuParamB = 0;
-    gMenuStateSecondary = 1;
-}
-
-u8 GetCollectedFlagByte(u32 idx) {
-    return gCollectedFlags[idx];
 }
 
 // ---------- BDAT helpers ----------
@@ -133,14 +114,6 @@ u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
     return result.h;
 }
 
-s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
-    Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(getFP(tableName),
-                                        column, (s32)key);
-    return result.s;
-}
-
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34();
     BdatValue result;
@@ -149,6 +122,14 @@ s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     // Retail spills the cell value to the stack and re-reads it sign-extended.
     s32 byte = (s8)result.b;
     return (s8)byte;
+}
+
+s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
+    Bdat_GetTable_AA34();
+    BdatValue result;
+    result.w = getBdatStringColumnValue(getFP(tableName),
+                                        column, (s32)key);
+    return result.s;
 }
 
 char* BdatTouchStringCell(const char* table, const char* column, int row) {
@@ -207,7 +188,7 @@ u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
         dst, &destLen, reinterpret_cast<const u8*>(src), &srcLen);
     if (result != 0) {
         wcscpy(reinterpret_cast<wchar_t*>(dst),
-               reinterpret_cast<const wchar_t*>(gSjisTablePtr));
+               gSjisTablePtr);
         return 1;
     }
     dst[destLen] = 0;
@@ -418,7 +399,7 @@ void LayoutSetTextBoxText(
 
     if (result != 0) {
         wcscpy(reinterpret_cast<wchar_t*>(buf),
-               reinterpret_cast<const wchar_t*>(gSjisTablePtr));
+               gSjisTablePtr);
     } else {
         buf[destLen] = 0;
         ReplaceLineMarks(buf, destLen);
@@ -458,7 +439,7 @@ void SetLayoutSelfText(
 
     if (result != 0) {
         wcscpy(reinterpret_cast<wchar_t*>(buf),
-               reinterpret_cast<const wchar_t*>(gSjisTablePtr));
+               gSjisTablePtr);
     } else {
         buf[destLen] = 0;
         ReplaceLineMarks(buf, destLen);
@@ -564,7 +545,7 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
 
 // Region value -> rank 0..5 (shared by MapValueToRank6 and the inlined copy in
 // BdatGetRankByName).
-static inline u8 MapRank6(int value) {
+u8 MapValueToRank6(int value) {
     enum MapRank {
         MAP_RANK_NONE = 0,
         MAP_RANK_1 = 1,
@@ -610,30 +591,17 @@ static inline u8 MapRank6(int value) {
     return MAP_RANK_NONE;
 }
 
-u8 MapValueToRank6(int value) {
-    return MapRank6(value);
-}
-
-// Landmark row -> map id (shared by GetLandmarkMapId and the inlined copy in
-// BdatGetRankByName).
-static inline u8 LandmarkMapId(u16 landmark) {
-    const char* col = "mapID";
-    const char* file = "landmarklist";
-    Bdat_GetTable_AA34();
-    BdatValue r;
-    r.w = getBdatStringColumnValue(getFP(file), col, landmark);
-    return r.b;
-}
-
 // Link-dead in retail (keeps its "mapID"/"landmarklist" string-pool slots;
 // PLAN 17.8): landmark row -> map id.
 u8 GetLandmarkMapId(u16 landmark) {
-    return LandmarkMapId(landmark);
+    return BdatGetU8ByTableKey("landmarklist", "mapID", landmark);
 }
 
 // Rank (0..5) of the map that NPC row `row`'s landmark lies on.
 u32 BdatGetRankByName(u32 row) {
-    return MapRank6(LandmarkMapId(BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", row)));
+    const BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    u16 landmark = BdatGetU16Direct(list, "rlt_lnd", row);
+    return MapValueToRank6(GetLandmarkMapId(landmark));
 }
 
 u32 advanceAnimTransform(
@@ -771,43 +739,25 @@ void code80135FDC_thunk_BFE8C(s32 mode) {
     CfSoundMan_StopSlotByMode(0, mode, 0);
 }
 
-struct Table_80500188 {
-    u32 words[14];
-};
-
-u16 GetU16PairEntry(u32 idx) {
-    struct Table_80500188 t;
-    u32 n = idx - 1;
-    t = sThresholdPairTable;
-    return ((u16*)&t)[n];
+// Link-dead in retail (keeps its initializer in .rodata, 0x80500118): the id counts of the
+// ranges whose first ids GetU16PairEntry returns.
+u32 GetU16PairCount(u32 idx) {
+    u32 counts[28] = {
+        1, 86, 30, 58, 87, 15, 35, 40, 114, 1, 30, 40, 75, 15,
+        15, 40, 40, 30, 0, 60, 39, 1, 40, 30, 40, 0, 0, 0xFFFFFFFF
+    };
+    return counts[idx - 1];
 }
 
-// The first two entries of the typified .rodata block (retail 0x80500108 and
-// 0x80500188) are declared here so that the SearchThresholdIdx local array
-// initializer below is the third .rodata object (retail 0x805001C0); the rest
-// of the block continues at the end of the file.
+u16 GetU16PairEntry(u32 idx) {
+    u32 n = idx - 1;
+    u16 firstIds[28] = {
+        0, 1, 86, 116, 174, 261, 276, 311, 351, 465, 466, 496, 536, 611,
+        626, 641, 681, 721, 751, 811, 811, 850, 851, 891, 921, 961, 970, 0
+    };
+    return firstIds[n];
+}
 
-// 0x80500108: encoding tag (u16 "SJIS") + word table + -1 terminator.
-__attribute__((used)) const u8 sSjisWordTable[0x80] = {
-    0x00, 0x53, 0x00, 0x4A, 0x00, 0x49, 0x00, 0x53, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x56, 0x00, 0x00, 0x00, 0x1E, 0x00, 0x00, 0x00, 0x3A,
-    0x00, 0x00, 0x00, 0x57, 0x00, 0x00, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x23, 0x00, 0x00, 0x00, 0x28,
-    0x00, 0x00, 0x00, 0x72, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1E, 0x00, 0x00, 0x00, 0x28,
-    0x00, 0x00, 0x00, 0x4B, 0x00, 0x00, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x28,
-    0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x1E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3C,
-    0x00, 0x00, 0x00, 0x27, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x1E,
-    0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF,
-};
-
-// 0x80500188: u16-pair table read via ((u16*)&t)[idx-1] (GetU16PairEntry).
-__attribute__((used)) const struct Table_80500188 sThresholdPairTable = {{
-    0x00000001, 0x00560074, 0x00AE0105, 0x01140137, 0x015F01D1, 0x01D201F0, 0x02180263, 0x02720281, 0x02A902D1, 0x02EF032B, 0x032B0352, 0x0353037B, 0x039903C1, 0x03CA0000
-}};
-
-// 0x805001C0: 28-entry threshold table (retail indexes it with -1 sentinels).
-// The initialized local is the original source shape: MWCC copies the
-// constant pool with an inline 14x2 counted loop and unrolls the reverse
-// search 7x.
 u32 SearchThresholdIdx(u32 val) {
     u32 words[28] = {
         0xFFFFFFFF, 0x00000001, 0x00000056, 0x00000074, 0x000000AE, 0x00000105, 0x00000114, 0x00000137,
@@ -914,7 +864,7 @@ u32 func_80138574(void* bdat, u32 id) {
 
     u8 v4 = BdatGetU8Direct(bdat, "type", id);
     if (v4 == 5) {
-        void* fp = getFP("FLD_valpoplist");
+        BdatHeader* fp = getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 v5 = BdatGetU8Direct(fp, "popTime", key);
         if (v5 != 0 && v5 != CfT_DispatchFrameCounts()) return 0;
@@ -983,7 +933,7 @@ static inline char* BdatMenuName(int v) {
     const char* col = "name";
     const char* file = "MNU_name";
     Bdat_GetTable_AA34();
-    void* fp = getFP(file);
+    BdatHeader* fp = getFP(file);
     return (char*)getBdatStringColumnValue(fp, col, v);
 }
 
@@ -1052,9 +1002,9 @@ char* MakeTplNameSysFile(u32 row) {
         gSysFileListBdat = getFP("SYS_filelist");
     }
     const char* col = "filename";
-    BdatHeader* fp = gSysFileListBdat;
+    void* fp = gSysFileListBdat;
     char* result;
-    if (fp == 0) {
+    if (fp == NULL) {
         result = NULL;
     } else {
         Bdat_GetTable_AA34();
@@ -1072,7 +1022,7 @@ char* MakeIconTplName1(u32 row) {
         gSysIconListBdat = getFP("SYS_iconlist");
     }
     const char* col = "filename_1";
-    void* fp = gSysIconListBdat;
+    BdatHeader* fp = gSysIconListBdat;
     char* result;
     if (fp == NULL) {
         result = NULL;
@@ -1158,6 +1108,10 @@ void BuildSlotItemLists(int arg) {
     }
 }
 
+u8 GetCollectedFlagByte(u32 idx) {
+    return gCollectedFlags[idx];
+}
+
 u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }
 
 u8 GetCollectedFlagWord8(u32 idx) {
@@ -1224,11 +1178,15 @@ BdatHeader* LookupItemTypeTable(u32 row) {
 
 char* BuildItemNameStr(u32 row) {
     BdatHeader* table = LookupItemTypeTable(row);
-    u16 id = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemID", row);
-    u16 type = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemType", row);
-    sprintf(&gItemNameBuffer[0], "%s", BdatGetPtrDirect(table, "name", id));
+    const BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    u16 id = BdatGetU16Direct(list, "itemID", row);
+    list = ::cf::CfBdat::spItmItemListFileData;
+    u16 type = BdatGetU16Direct(list, "itemType", row);
+    char* name = BdatGetPtrDirect(table, "name", id);
+    sprintf(&gItemNameBuffer[0], "%s", name);
     if (type == 3) {
-        u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", row);
+        list = ::cf::CfBdat::spItmItemListFileData;
+        u8 rank = BdatGetU8Direct(list, "rankType", row);
         sprintf(&gItemNameBuffer[0], "%s%s", &gItemNameBuffer[0],
                 BdatTouchStringCell("MNU_item", "name", 0x1E - (rank - 1)));
     }
@@ -1414,7 +1372,7 @@ void InitCol6LodTables() {
 
     for (u8 i = 0; i < 4; i++) {
         u8 n = (u8)CtrlRemote_TouchBitByArg(i + 0x7FE);
-        u32 base = (u32)((i + 1) * 10);
+        int base = (i + 1) * 10;
         for (u8 k = 1; k <= n; k++) {
             u8 v1 = (u8)(base + k);
             CTaskLOD::activateLOD(v1);
@@ -1634,43 +1592,26 @@ void InitCol6LodTables() {
     }
 }
 
-int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
-                            const nw4r::math::VEC3* c) {
-    if (b->x == 0.0f && b->z == 0.0f) return 0;
+int CheckViewAngle60(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
+    if (b.x == 0.0f && b.z == 0.0f) return 0;
 
-    nw4r::math::VEC3 v1;
-    v1.x = b->x - a->x;
-    v1.y = 0.0f;
-    v1.z = b->z - a->z;
-    nw4r::math::VEC3 v2;
-    v2.x = c->x - a->x;
-    v2.y = 0.0f;
-    v2.z = c->z - a->z;
+    ml::CVec3 dirB = b - a;
+    ml::CVec3 dirC = c - a;
+    dirB.y = 0.0f;
+    dirC.y = 0.0f;
+    dirB.normalizeSub();
+    dirC.normalizeSub();
 
-    f32 len2A = v1.x * v1.x + v1.z * v1.z;
-    if (len2A == 0.0f) {
-        v1 = *static_cast<nw4r::math::VEC3*>(ml::CVec3::zero);
-    } else {
-        PSVECNormalize(v1, v1);
-    }
-    f32 len2C = v2.x * v2.x + v2.z * v2.z;
-    if (len2C == 0.0f) {
-        v2 = *static_cast<nw4r::math::VEC3*>(ml::CVec3::zero);
-    } else {
-        PSVECNormalize(v2, v2);
-    }
+    float dot = ml::CVec3::dot(dirB, dirC);
+    float prod = dirB.getLength() * dirC.getLength();
+    if (ml::math::abs(prod) < ml::epsilon) return 0;
 
-    f32 dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
-    f32 lenA = nw4r::math::FSqrt(len2A);
-    f32 lenC = nw4r::math::FSqrt(len2C);
-
-    f32 prod = lenA * lenC;
-    if (fabsf(prod) < ml::epsilon) return 0;
-
-    f32 t = dot / prod;
+    float t = dot / prod;
     if (t < -1.0f) t = -1.0f;
-    if (t > 1.0f) t = 1.0f;
-    return (nw4r::math::AcosRad(t) * ml::rad2deg) <= 60.0f;
+    else if (t > 1.0f) t = 1.0f;
+    float deg = nw4r::math::AcosRad(t);
+    deg *= ml::rad2deg;
+    return deg <= 60.0f;
 }
 
 u16 LookupRelateValue(int arg1, int arg2) {
@@ -1679,7 +1620,7 @@ u16 LookupRelateValue(int arg1, int arg2) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    void* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = getFP("JNL_PClinelist");
     s16 result = -1;
     for (u8 i = 1; i <= 0x15; i++) {
         u16 a = BdatGetU16Direct(lines, arrA[flag], i);
@@ -1701,7 +1642,7 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    void* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = getFP("JNL_PClinelist");
     for (u8 i = 1; i <= 0x15; i++) {
         u16 a = BdatGetU16Direct(lines, arrA[flag], i);
         u16 b = BdatGetU16Direct(lines, arrB[flag], i);
@@ -1725,7 +1666,7 @@ void FetchRelatePair(u8* out1, u8* out2, int idx) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    void* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = getFP("JNL_PClinelist");
     u8 a = BdatGetU16Direct(lines, arrA[flag], row);
     u8 b = BdatGetU16Direct(lines, arrB[flag], row);
     a += -0x6F;
@@ -1782,18 +1723,24 @@ int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
 
 void RevealMinimapArea() {
     if (CtrlRemote_TouchBitByArg(0x20) <= 4) return;
-    if ((gmGameFlags & 0x100) == 0) return;
-    if (1.0f - gmScene->getFadeColor()->a < 1.0f) return;
+    if ((gmGameFlags & 0x80) == 0) return;
+    f32 alpha = 1.0f - gmScene->getFadeColor()->a;
+    if (alpha < 1.0f) return;
 
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
     u8 map = (u8)gCurFldMapRow;
     if (map == 0) return;
 
-    u16 origin = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_origin", map);
+    const BdatHeader* list = ::cf::CfBdat::spFldMapListFileData;
+    u16 origin = BdatGetU16Direct(list, "minimap_origin", map);
     if (origin == 0) return;
     origin--;
-    f32 scale = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", map) * 0.1f;
+    list = ::cf::CfBdat::spFldMapListFileData;
+    f32 radiusSq;
+    f32 scale;
+    scale = BdatGetU8Direct(list, "minimap_rate", map);
+    scale *= 0.1f;
 
     const char* sheets[34] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
@@ -1805,12 +1752,16 @@ void RevealMinimapArea() {
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     nw4r::math::VEC3* pos = *player->CfObject_getPosVector();
-    nw4r::math::VEC3 mapPos(pos->x / scale * 1.5f, pos->y, pos->z / scale * 1.5f);
+    ml::CVec3 mapPos = *(const ml::CVec3*)pos;
+    mapPos.x /= scale;
+    mapPos.z /= scale;
+    mapPos.x *= 1.5f;
+    mapPos.z *= 1.5f;
 
     Bdat_GetTable_AA34();
     const char* name = sheets[map - 1];
     if (name == 0) return;
-    void* fp = getFP(name);
+    BdatHeader* fp = getFP(name);
     u8 n = Bdat_GetMaxRow_B1EC(fp);
     u8 floor = 0;
     for (u8 i = 1; i <= n; i++) {
@@ -1820,18 +1771,24 @@ void RevealMinimapArea() {
         }
     }
 
+    f32 cell = 64.0f;
     int originCol = origin % 24;
     int originRow = origin != 0 ? origin / 24 : 0;
-    f32 cell = 64.0f;
     f64 diagonal = cell * sqrt(2.0);
     f32 radius = 0.5 * diagonal;
-    f32 radiusSq = radius * radius;
+    radiusSq = radius * radius;
     for (u16 i = 0; i < 0x240; i++) {
         int col = i % 24;
         int row = i != 0 ? i / 24 : 0;
-        f32 dx = (f32)(col - originCol) * cell - mapPos.x;
-        f32 dz = (f32)(row - originRow) * cell - mapPos.z;
-        if (dx * dx + dz * dz <= radiusSq) {
+        f32 cellX = col - originCol;
+        f32 cellZ = row - originRow;
+        cellX *= cell;
+        cellZ *= cell;
+        f32 dx = cellX - mapPos.x;
+        f32 dz = cellZ - mapPos.z;
+        dx = dx * dx;
+        dz = dz * dz;
+        if (dx + dz <= radiusSq) {
             if (!GetMapItemBitFlag(map, floor, i + 1)) {
                 SetMapItemBitFlag(map, floor, i + 1);
             }
@@ -1845,7 +1802,7 @@ u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     char col[16];
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP("CL6_materiallist");
-    u32 money = getBdatStringColumnValue(fp, "money", row);
+    u32 money = BdatValue::toU16(getBdatStringColumnValue(fp, "money", row));
     sprintf(col, "material%d", slot);
     BdatValue m;
     m.w = getBdatStringColumnValue(fp, col, row);
@@ -1982,7 +1939,7 @@ u8 code80135FDC_getByte_6407F() { return gMenuSubStateFlag; }
 
 void TryRevealMapArea(u8 v) {
     if (v == 0 || v > 0x1D) return;
-    void* fp = getFP("landmarklist");
+    BdatHeader* fp = getFP("landmarklist");
     int n = Bdat_GetMaxRow_B1EC(fp);
     u8 count = 0;
     u8 good = 0;
@@ -2091,6 +2048,10 @@ void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
     }
 }
 
+void MenuStateSet64058() {
+    gMenuStateMain = 1;
+}
+
 
 void code80135FDC_clearByte_64058() { gMenuStateMain = 0; }
 
@@ -2105,6 +2066,13 @@ void MenuStateSet64059Notify() {
 void code80135FDC_clearByte_64059() { gMenuNotifyFlag = 0; }
 
 int code80135FDC_getByte_64059() { return gMenuNotifyFlag; }
+
+void MenuStateSet6405A() {
+    gMenuStateReady = 0;
+    gMenuParamA = 0;
+    gMenuParamB = 0;
+    gMenuStateSecondary = 1;
+}
 
 
 void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
@@ -2124,6 +2092,13 @@ u32 code80135FDC_getWord_6405C(void) {
 
 u32 code80135FDC_getWord_64060(void) {
     return gMenuParamB;
+}
+
+void MenuStateClear6405A() {
+    gMenuStateSecondary = 0;
+    gMenuStateReady = 0;
+    gMenuParamA = 0;
+    gMenuParamB = 0;
 }
 
 
@@ -2180,40 +2155,23 @@ int CheckState2CC8Active(u32 id) {
 }
 
 
-/* ===== BEGIN typified .rodata (retail 0x7D8) ===== */
-// Retail order: SJIS table -> u16-pair table -> u32 table -> byte table ->
-// face strings -> minimap strings + pointer tables -> float table -> BDAT pool.
-// The first two tables and the u32 table (the SearchThresholdIdx initializer)
-// are declared above; this block continues with the byte table.
-// Hidden gap_* padding folds into each neighbor array tail.
+char gTplNameBuffer[0x80];
+char gIconNameBuffer[0x80];
+char gItemNameBuffer[0x20];
 
-/* ===== END typified .rodata ===== */
-// ---------- typified .bss/.sdata/.sbss (retail sizes) ----------
-// Retail section order: .bss (3 buffers) -> .sdata (flag + table base)
-// -> .sbss (flag/counter pool). MWCC auto-routes zero-init data by size
-// (.bss vs .sbss); explicit section names are avoided because this TU's
-// MWCC rejects __declspec(section ".sbss") (33044). Member aligned(8)
-// on each section's first symbol keeps the section alignment at 8.
-__attribute__((aligned(8))) __attribute__((used)) char gTplNameBuffer[0x80];
-__attribute__((used)) char gIconNameBuffer[0x80];
-__attribute__((used)) char gItemNameBuffer[0x20];
 
-__attribute__((used)) u8 gSysMenuActive = 1;
-__attribute__((used)) u32 gSjisTablePtr = (u32)&sSjisWordTable;
-
-__attribute__((aligned(8))) __attribute__((used)) u8 gMenuStateMain;
-__attribute__((used)) u8 gMenuNotifyFlag;
-__attribute__((used)) u8 gMenuStateSecondary;
-__attribute__((used)) u8 gMenuStateReady;
-__attribute__((used)) u32 gMenuParamA;
-__attribute__((used)) u32 gMenuParamB;
-__attribute__((used)) u8 gMenuBlockedFlag;
-__attribute__((used)) BdatHeader* gSysFileListBdat;
-__attribute__((used)) BdatHeader* gSysIconListBdat;
-__attribute__((used)) u8 gCollectedFlags[7];
-__attribute__((used)) u8 gCollectedFlagCount;
-__attribute__((used)) u16 gSlotItemIds[3];
-__attribute__((used)) u8 gSlotItemCount;
-__attribute__((used)) u8 gMenuSubStateFlag;
-__attribute__((used)) u8 gMenuDepth[8];
-/* ===== END typified bss/sdata/sbss ===== */
+u8 gMenuStateMain;
+u8 gMenuNotifyFlag;
+u8 gMenuStateSecondary;
+u8 gMenuStateReady;
+u32 gMenuParamA;
+u32 gMenuParamB;
+u8 gMenuBlockedFlag;
+BdatHeader* gSysFileListBdat;
+BdatHeader* gSysIconListBdat;
+u8 gCollectedFlags[7];
+u8 gCollectedFlagCount;
+u16 gSlotItemIds[3];
+u8 gSlotItemCount;
+u8 gMenuSubStateFlag;
+u8 gMenuDepth[8];

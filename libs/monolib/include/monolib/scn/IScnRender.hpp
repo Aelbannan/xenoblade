@@ -2,27 +2,14 @@
 
 class CScn;
 
-// Retail IScnRender vtable (__vt__10IScnRender, 0x10 bytes, owned by
-// kyoshin/CTaskGame.cpp): [RTTI, 0, ~IScnRender, cbRenderBefore]. Its only
-// virtuals are the destructor and cbRenderBefore(CScn*) - CScn::Draw passes its
-// own `this` in r4 (mr r4,r29 before the slot-1 bctrl); slot 1's out-of-line empty
-// body is the retail 4-byte `blr` at 0x800444C0.
-//
-// The destructor has two spellings, all used by real retail TUs:
-//   default                inline-empty, so a derived destructor elides the
-//                          empty base-dtor call (retail shape everywhere);
-//                          MWCC also emits the usual link-deduped weak copy.
-//   ISCN_RENDER_OUT_OF_LINE_DTOR
-//                          declaration only, for the TU that defines the
-//                          destructor (CTaskGame.cpp).
+// Render callback registered with CScn::addRenderCB. Both virtuals are inline in retail: every
+// TU that builds the base emits weak copies and mwld keeps CTaskGame.cpp's, the first one (its
+// destructor sits among the other weak interface destructors, __vt__10IScnRender next to
+// __vt__10IWorkEvent). CTaskREvent.cpp still has the 0x10 gap of its dropped vtable copy.
 class IScnRender {
 public:
-#if defined(ISCN_RENDER_OUT_OF_LINE_DTOR)
-    virtual ~IScnRender();
-#else
     virtual ~IScnRender() {}
-#endif
-    virtual void cbRenderBefore(CScn* scene);
+    virtual void cbRenderBefore(CScn* scene) {}
 };
 
 // Frame-pair render callback (name-guess). CScn::addRenderPair registers it

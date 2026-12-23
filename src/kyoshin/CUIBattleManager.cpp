@@ -620,7 +620,7 @@ CUIBattleChild* UIBattleCreatePlayerState() {
 // Retail UIBattleCreateVisionMenu: create/bind request variant using bit 3 of unk82 and
 // the createVisionMenu factory (no assets-ready gating, unlike UIBattleCreatePlayerState).
 // Same push_back of the derived pointer as UIBattleCreatePlayerState.
-CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
+CUIBattleChild* UIBattleCreateVisionMenu() {
     CMenuVision* savedRet;
 
     if (CUIBattleManager::spInstance == NULL) {

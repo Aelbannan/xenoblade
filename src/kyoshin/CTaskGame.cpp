@@ -1,7 +1,3 @@
-// This TU owns the out-of-line IScnRender destructor/key function (retail
-// __dt__10IScnRenderFv lives here, next to __vt__10IScnRender), so the header
-// must declare it instead of defining it inline.
-#define ISCN_RENDER_OUT_OF_LINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -121,10 +117,6 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     gLoadTimeoutCounter = 0;
     gLoadDelayCounter = 0;
 }
-
-// IScnRender's dtor is its key function: the strong empty copy (and the
-// IScnRender vtable) live in this split.
-IScnRender::~IScnRender() {}
 
 // __declspec(noinline): retail callers (the ctor init / CTaskGame::updateStream) call
 // this 32-byte setter out of line; without it MWCC inlines the 7 stores.
@@ -2090,10 +2082,6 @@ CfEnumListHolder::~CfEnumListHolder() {
 cf::CfObjEnumList* CfEnumListHolder::get() { return list; }
 int CTaskGame_playTimeGate();
 void CProcess::Tail() {}
-// IScnRender base impls (retail blr at 0x800444C0 / 0x800444C4): the vtable slot 1
-// body plus the out-of-line destructor (key function -> the class vtable and
-// RTTI live in this TU in retail).
-void IScnRender::cbRenderBefore(CScn*) {}
 // Target us-8004460c: append a C-string to a FixStr<32> (retail call sites
 // pass CTaskGame+0x104): strlen+strcat into mString and bump mLength; return
 // the buffer (mString at +0, so == str). Retail emits the identical body

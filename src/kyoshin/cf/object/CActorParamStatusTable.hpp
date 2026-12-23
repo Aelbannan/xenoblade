@@ -91,6 +91,11 @@ public:
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
     }
 
+    // Clear entry idx of a slot, reload it from the passive-skill row value
+    // and persist it (CPcKizunaChart.cpp).
+    void StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value);
+    const char* GetActiveSkillName();                  // link-stripped in retail
+
     // code_8025FB10 accessor family.  The queries look the id up (bitmap
     // bit, then the 66-entry table), walk the entry's +0x18 chain to its
     // deepest node and fold that node's +0x1C chain.

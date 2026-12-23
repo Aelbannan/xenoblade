@@ -7287,3 +7287,27 @@ Counts are from that day's source. Don't change these without new evidence.
   and flag masks corrected from retail's branches. CfMapItemManager `tickRespawn` is an ordinary member (its spare copy is
   dead-stripped), which restores retail's constant order there. CItem name buffers and lengths are function-local statics.
 - CCharEffect has a private `IObjectInfo` base: consistent with the RTTI, not proven. `ensureTask` is a guessed name.
+
+## 2026-12-23: CfCam with real members, CMdlDynamics, virtual lights, move controllers, chain attack
+
+- **CfCam `#pragma dont_inline` region (approved by the user, this file only).** Retail keeps every ml:: member call out of
+  line from cfCam_initCamConsts to the end of the file, also in two-instruction functions. The inline budget, the command-line
+  flags and about 1,090 other pragma names do not reproduce that; one on/reset pair does. CfGameManager shows the same single
+  block. The exact pragma and its limits are inferred, not proven. Any other file needs its own evidence.
+  The faithful baseline of CfCam goes 0 -> 2 for the two pragma lines (reviewed exception).
+- The 32 `aligned(4)` attributes on CfCam's tuning floats were wrong: they switched the expression optimiser off. One stays
+  (cfCamVar_0p4f), because nop07C0 needs the optimiser off; which operand carried it in retail is not known.
+- `cfCam_*` maths helpers are ml:: members now (length, lenSq, setZero, isZero, CMat34 operators). `length`, `getLengthXZ`,
+  `distSq`, `invertRigid`, `normalizeAxes` are our names.
+- CMdlDynamics: `-ipa off` was wrong, it switches the inline budget off and hid the real shape. solveBall/solvePlane/
+  solveCylinder/solvePair/pushPlane are inline helpers without a retail symbol, inferred from the stack layout.
+  `resvector::destroyItems()` is inferred too. Behaviour corrected in update, buildElem, buildLists, pushSphere, contacts.
+  Two retail bugs are kept on purpose (reach vector reads x twice, findElem assigns instead of comparing).
+- `CMat34 * CMat34` now means this * rhs. It was reversed; all users are adapted.
+- CScnVirtualLight is Matching. Its hand-written asm subtract was a thunk into VEC3Sub; `CScn::getRoot()` replaces a flat helper.
+- CLightEnv (float pool restarts at 8066AA98) and CChainActor (second 0.0f, vtable closes the sections) are own files.
+- CChainList was our own name for CChainMember; one class now. CtrlMoveEne and CtrlMovePC flag masks, distance tests and probe
+  directions corrected from retail's branches. isSegmentBlocked, probeVertical, isChainRunning, isLastHit: names are guesses.
+- CItem hierarchy labels take JP's names and local scope in us/eu; .data then equals retail.
+- Leads: CModelDispEquip .bss item 0x80576568 belongs to CEquipChange (probably a function-local static); CfCamFollow's small helpers are probably in-class members
+  (emission order, extab); `attachAnimObj` should take a pointer.

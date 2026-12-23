@@ -215,7 +215,7 @@
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {},
   "libs/monolib/include/monolib/effect/code_804DB938.hpp": {
@@ -294,9 +294,9 @@
   "libs/monolib/include/monolib/math/MTRand.hpp": {},
   "libs/monolib/include/monolib/math/Main.hpp": {},
   "libs/monolib/include/monolib/math/MathCalls.hpp": {
-   "extern_c_nonlbl_decl": 19,
-   "self_params": 13,
-   "void_ptr": 14
+   "extern_c_nonlbl_decl": 14,
+   "self_params": 12,
+   "void_ptr": 12
   },
   "libs/monolib/include/monolib/math/MathConstants.hpp": {},
   "libs/monolib/include/monolib/math/Random.hpp": {},
@@ -379,7 +379,6 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnItemCamera.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnItemCameraNw4r.hpp": {
@@ -976,16 +975,11 @@
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CLight.cpp": {},
+  "libs/monolib/src/scn/CLightEnv.cpp": {},
   "libs/monolib/src/scn/CMdlAnmEye.cpp": {},
   "libs/monolib/src/scn/CMdlAnmUV.cpp": {},
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
-   "c_style_prim_ptr_cast": 23,
-   "c_style_ptr_cast": 22,
-   "extern_c_nonlbl_decl": 10,
-   "goto_count": 1,
-   "ptr_arith": 3,
-   "reinterpret_cast": 4,
-   "void_ptr": 15
+   "void_ptr": 2
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {},
   "libs/monolib/src/scn/CMdlMaterial.cpp": {
@@ -1064,7 +1058,6 @@
   },
   "libs/monolib/src/scn/CScnItemCamera.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
    "self_params": 1
   },
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
@@ -1138,11 +1131,8 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 2,
-   "ptr_arith": 2,
-   "void_ptr": 2
+   "c_style_ptr_cast": 2,
+   "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/src/scn/CScn_80496B0C.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -2334,13 +2324,12 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 9,
-   "reinterpret_cast": 1,
-   "void_ptr": 4
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 1,
+   "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CfCam.hpp": {
-   "extern_c_nonlbl_decl": 24
+   "extern_c_nonlbl_decl": 12
   },
   "src/kyoshin/cf/CfCamBase.hpp": {},
   "src/kyoshin/cf/CfCamEvent.cpp": {},
@@ -2365,7 +2354,7 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 8,
    "const_cast": 1,
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 3,
    "goto_count": 9,
@@ -2621,10 +2610,7 @@
    "reinterpret_cast": 2
   },
   "src/kyoshin/cf/CtrlMoveNpc.hpp": {},
-  "src/kyoshin/cf/CtrlMovePC.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "void_ptr": 4
-  },
+  "src/kyoshin/cf/CtrlMovePC.cpp": {},
   "src/kyoshin/cf/CtrlMovePC.hpp": {
    "extern_c_nonlbl_decl": 1
   },
@@ -2699,16 +2685,17 @@
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
-   "asm_code": 1,
-   "c_style_prim_ptr_cast": 10,
+   "c_style_prim_ptr_cast": 6,
    "extern_c_nonlbl_def": 1,
-   "goto_count": 5,
+   "goto_count": 4,
    "pseudo_member": 1,
-   "ptr_pun_deref": 2,
-   "ptr_to_int_cast": 2,
+   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/chain/CChain.hpp": {},
+  "src/kyoshin/cf/chain/CChainActor.cpp": {
+   "c_style_prim_ptr_cast": 1
+  },
   "src/kyoshin/cf/chain/CChainActor.hpp": {},
   "src/kyoshin/cf/chain/CChainActorEne.cpp": {
    "c_style_ptr_cast": 1,
@@ -2746,9 +2733,7 @@
   "src/kyoshin/cf/chain/CChainList.cpp": {
    "reinterpret_cast": 2
   },
-  "src/kyoshin/cf/chain/CChainMember.hpp": {
-   "c_style_ptr_cast": 1
-  },
+  "src/kyoshin/cf/chain/CChainMember.hpp": {},
   "src/kyoshin/cf/chain/CChainTemp.hpp": {},
   "src/kyoshin/cf/chain/CChainTime.cpp": {
    "extern_cpp_decl": 2
@@ -3397,8 +3382,8 @@
    "extern_c_nonlbl_decl": 3,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 24,
-   "void_ptr": 9
+   "reinterpret_cast": 6,
+   "void_ptr": 7
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -3688,12 +3673,10 @@
   },
   "src/kyoshin/menu/code_802ADB08.cpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_def": 1,
-   "ptr_arith": 1,
-   "ptr_to_int_cast": 3,
-   "reinterpret_cast": 16
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 5,
+   "ptr_to_int_cast": 4,
+   "reinterpret_cast": 15
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -7132,6 +7115,38 @@
    "to": 1,
    "date": "2026-12-23",
    "reason": "retail getParentView reads mParent twice, which needs a non-const method, while its const caller getScreenFramePos only matches as const"
+  },
+  {
+   "tu": "src/kyoshin/menu/parts/CModelDispEquip.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "file buffers are u8 pointers now and attachAnimObj takes the address as u32. The older u32 locals hid the same conversion"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/math/MathCalls.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 13,
+   "to": 14,
+   "date": "2026-12-23",
+   "reason": "the CMat34 constructor declaration moved here from code_804CC2B8.hpp, it goes away when code_804CC2B8 and UnkClass_8046368C use real CMat34 objects"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/math/MathCalls.hpp",
+   "metric": "self_params",
+   "from": 11,
+   "to": 12,
+   "date": "2026-12-23",
+   "reason": "the CMat34 constructor declaration moved here from code_804CC2B8.hpp, it goes away when code_804CC2B8 and UnkClass_8046368C use real CMat34 objects"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/math/MathCalls.hpp",
+   "metric": "void_ptr",
+   "from": 11,
+   "to": 12,
+   "date": "2026-12-23",
+   "reason": "the CMat34 constructor declaration moved here from code_804CC2B8.hpp, it goes away when code_804CC2B8 and UnkClass_8046368C use real CMat34 objects"
   }
  ]
 }

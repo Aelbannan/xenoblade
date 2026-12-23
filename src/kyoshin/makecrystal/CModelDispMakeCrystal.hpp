@@ -230,13 +230,19 @@ public:
 // name-guess: result of the last charge draw. StartCharge copies the character's
 // row of sCrystalColorTable into mRates; TickRise draws mColor from them.
 struct CMCCrystalProb {
+    CMCCrystalProb() {
+        mRates[0] = 0;
+        mRates[1] = 0;
+        mRates[2] = 0;
+        mColor = 0;
+        mActive = 0;
+    }
+
     u8 mRates[3]; // +0x0 chance of each colour, in percent
     u8 mColor;    // +0x3 colour drawn last (0, 1 or 2)
     u8 mStreak;   // +0x4 times in a row that colour was drawn
     u8 mActive;   // +0x5 set once the rates are loaded
 };
-extern CMCCrystalProb sCrystalProbState;
-void initCrystalData(CMCCrystalProb* p); // clears sCrystalProbState (defined after the sinit that calls it)
 // Color table: rows of 3 bytes, indexed by character state - 1.
 struct CMCryColorRow { u8 c[3]; };
 extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte

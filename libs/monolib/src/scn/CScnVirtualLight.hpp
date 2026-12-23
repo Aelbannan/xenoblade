@@ -3,6 +3,7 @@
 #include "monolib/scn/CScnItemPool.hpp"
 
 #include <types.h>
+#include "monolib/math/CAttrTransform.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 (light position vec, returned by value)
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // ConstructorDestructor (__construct_new_array)
@@ -31,9 +32,10 @@ extern "C" f32 cfCam_mulSda2Const(f32 value);
 
 
 class CScnCameraMan;
+class CScnItemCamera;
 
 // Camera-item lookup is the CScnCameraMan member findItem(s32) (declared in
-// libs/monolib/src/scn/CScnCameraMan.hpp); this TU's scnVlGetCamId calls it
+// libs/monolib/src/scn/CScnCameraMan.hpp); this TU's scnVlGetCamera calls it
 // through the camera-work object. CScnCameraMan is only forward-declared here
 // because the full class is not needed by this header.
 
@@ -46,16 +48,17 @@ void VirtLight_SetPair(CVirtualLightDir* dirLight, float a, float b);
 // (CScnVirtualLight::initLights, CScnVirtualLight::initLights2, CScnVirtualLight::dispatchNode, CScnVirtualLight::update),
 // declared ahead of their definitions.
 class CScnVirtualLight;  // full definition below
-class CLightEnv;       // full definition in CVirtualLightObj.hpp
+class CLightEnv;       // full definition in CLightEnv.hpp
 class CLight;        // full definition below
 class CScnEnvLgtData;  // full definition in code_804BF59C.hpp
 s32 scnVlTestArmed(CLight* light);
 s32 scnVlTestFlags(CLight* light, u32 flags);
-void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
+void scnVlVecSub(const ml::CVec3* a, ml::CVec3* out, const ml::CVec3* b);
 ml::CVec3* scnVlGetPad04(CLight* light);
-Vec* scnVlGetOff10C(void* lightData);
+ml::CVec3* scnVlGetCameraPos(CScnItemCamera* camera);
+ml::CVec3* scnVlGetPrevPos(ml::CAttrTransform* transform);
 float scnVlGetRange(CLight* light);
-int scnVlGetCamId(CScnCameraMan* cam);
+CScnItemCamera* scnVlGetCamera(CScnCameraMan* cam);
 CScnCameraMan* scnVlGetVal68(CScn* scene);
 u32 scnVlGetSlotFld(CLightEnv* env, u32 idx);
 u32 scnVlGetSlotCnt(CLightEnv* env, u32 idx);
@@ -87,11 +90,8 @@ class LightObj;  // full definition below
 }
 }
 
-// The scene-root getter CScnItemPool_resolveScene is
-// declared in monolib/scn/CScnItemPool.hpp.
-
 // Light-slot selection / env-state helpers used by CScnVirtualLight::pushFrame's per-frame
-// environment push (CVirtualLightObj.cpp / CScnEnvLgtCtrl.cpp flat-name
+// environment push (CLightEnv.cpp / CScnEnvLgtCtrl.cpp flat-name
 // imports). scnLgtDispatchEnv's definition is a no-arg catalog stub; the retail
 // call site passes (sub, env), so the full ABI pair is declared here.
 
@@ -110,4 +110,3 @@ struct CScnEnvLgtCtrlResList;
 // whose kept retail copies live in kyoshin/action/CActParamAnim.cpp under these
 // flat names. initLights2 uses the real class: under -inline off its constructor
 // and operator* calls match retail exactly, apart from the callee names.
-extern "C" f32 cfCam_vecLenSq(const Vec* v);

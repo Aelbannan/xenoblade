@@ -68,14 +68,11 @@ int COccCulling::addFrustum(const CVec3& pos, const CVec3& rot, const CVec3& sca
 }
 
 void COccCulling::setFrustum(CCullFrustum* pFrustum){
-    // Scale matrix (z fixed to the SDA 1.0f constant), then rotation via the
-    // explicit FIdx variant with 40.7436637878418f as radians->FIdx scale.
     CMat34 rotMat;
-    pFrustum->mMat.setScale(CVec3(pFrustum->mScale.x, pFrustum->mScale.y, 1.0f));
-    nw4r::math::MTX34RotXYZFIdx(rotMat,
-        pFrustum->mRot.x * 40.7436637878418f,
-        pFrustum->mRot.y * 40.7436637878418f,
-        pFrustum->mRot.z * 40.7436637878418f);
+    CVec3 scale(pFrustum->mScale);
+    scale.z = 1.0f;
+    pFrustum->mMat.setScale(scale);
+    nw4r::math::MTX34RotXYZRad(rotMat, pFrustum->mRot.x, pFrustum->mRot.y, pFrustum->mRot.z);
 
     // PSMTXConcat(m2, m1, out) inside CMat34::mul -- retail concats (rot, scale, scale).
     CMat34::mul(pFrustum->mMat, pFrustum->mMat, rotMat);
@@ -92,18 +89,13 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     pFrustum->unk124 = 0.0f;
     pFrustum->unk128 = 0.0f;
 
-    // Walk the retail-owned corner table with a persistent cursor.
-    CVec3* coord = sPlaneCoords;
-    for(int i = 0; i < 4; i++){
-        CVec3* unk90i = &pFrustum->unk90[i];
-        pFrustum->mMat.mul(*unk90i, *coord);
+    for(u32 i = 0; i < 4; i++){
+        pFrustum->mMat.mul(pFrustum->unk90[i], sPlaneCoords[i]);
 
-        float magnitude = nw4r::math::VEC3LenSq(pFrustum->mPos - *unk90i);
-
-        if(pFrustum->unk128 < magnitude){
-            pFrustum->unk128 = magnitude;
+        float distSq = (pFrustum->mPos - pFrustum->unk90[i]).lenSq();
+        if(pFrustum->unk128 < distSq){
+            pFrustum->unk128 = distSq;
         }
-        coord++;
     }
 
     // nw4r FSqrt inline: warn on out-of-range input, sqrt via FrSqrt, else clamp.
@@ -114,10 +106,10 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     if(pFrustum->mFlags & CCullFrustum::FLAGS_01){
         pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);
 
-        pFrustum->mPlane1.set(pFrustum->unk90[0], pFrustum->unk90[1]);
-        pFrustum->mPlane2.set(pFrustum->unk90[1], pFrustum->unk90[2]);
-        pFrustum->mPlane3.set(pFrustum->unk90[2], pFrustum->unk90[3]);
-        pFrustum->mPlane4.set(pFrustum->unk90[3], pFrustum->unk90[0]);
+        pFrustum->mPlane1.set(pFrustum->unk90[0], (pFrustum->unk90[1] - pFrustum->unk90[0]).normalizeSub());
+        pFrustum->mPlane2.set(pFrustum->unk90[1], (pFrustum->unk90[2] - pFrustum->unk90[1]).normalizeSub());
+        pFrustum->mPlane3.set(pFrustum->unk90[2], (pFrustum->unk90[3] - pFrustum->unk90[2]).normalizeSub());
+        pFrustum->mPlane4.set(pFrustum->unk90[3], (pFrustum->unk90[0] - pFrustum->unk90[3]).normalizeSub());
     }
 }
 
@@ -212,7 +204,8 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
     unk24->unkCC.mul(r1_20, pFrustum->mPos);
     pFrustum->unk124 = -r1_20.z;
 
-    float dot = CVec3::dot(pFrustum->mDir, unk24->unk10C - pFrustum->mPos);
+    CFrustum* view = unk24;
+    float dot = CVec3::dot(pFrustum->mDir, view->unk10C - pFrustum->mPos);
 
     if(dot < 0.0f){
         pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);

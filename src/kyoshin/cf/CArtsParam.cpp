@@ -352,9 +352,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 }
             }
         } else {
-            bool chainIdle = cf::CBattleManager::getInstance()->unk20C8.field_0 == 0;
-            bool chainRunning = !chainIdle;
-            if (!chainRunning) {
+            if (!cf::CBattleManager::isChainRunning()) {
                 // Object kinds to enumerate, by target kind (unk5C) and caster side.
                 u32 targetKinds[12][2] = {
                     {0, 0}, {0x100, 0x20}, {0, 0}, {0x20, 0x100}, {0, 0}, {0, 0},

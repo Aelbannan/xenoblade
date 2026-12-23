@@ -190,7 +190,8 @@ void CDrawGX::setupGX(){
     if(checkFlag(FLAG_PERSPECTIVE)){
         if(checkFlag(FLAG_5)){
             CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
-            ml::CMat34 mat = unk90 * unk60;
+            ml::CMat34 mat;
+            ml::CMat34::mul(mat, unk90, unk60);
             ml::CMat34 copy = mat;
             GXLoadPosMtxImm(*copy, 0);
         }else{

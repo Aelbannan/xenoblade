@@ -2,7 +2,6 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "monolib/math/MathCalls.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -137,15 +136,11 @@ __declspec(section ".rodata") __attribute__((used)) char lbl_eu_805090FC[0x114] 
 
 // .sdata2 literal pool: emitted by MWCC from the literals below (first-use order).
 
-// .bss 2x0xC (crystal vec work) + .sbss crystal-state bytes (hpp declares u8[8]).
-// Plain zero-init: MWCC sorts by size into .bss/.sbss like the old absorbs.
-// name-guess: sinit writes two Vec3f; RebuildSubStruct copies them into the
-// sim leaf act data at +0x0 and +0xC (no retail name in any region).
-__attribute__((aligned(8))) __attribute__((used)) u8 sCrystalLeafVecA[0xC];
-__attribute__((used)) u8 sCrystalLeafVecB[0xC];
-__attribute__((aligned(8))) __attribute__((used)) CMCCrystalProb sCrystalProbState;
-
-
+// Result of the last charge draw.
+static CMCCrystalProb sCrystalProbState;
+// Position and rotation of the crystal model's leaf (no retail name in any region).
+static ml::CVec3 sCrystalLeafVecA(1.05f, -0.15f, -1.3f);
+static ml::CVec3 sCrystalLeafVecB(0.0f, ml::math::degToRad(-20.0f), 0.0f);
 
 
 
@@ -218,9 +213,6 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     // Stack scratch (declaration order fixes the retail stack layout:
     // sub@0x8, group2@0x18, group1@0x30); the widget re-inits below use
     // compiler-managed temporaries.
-    ml::CVec3 group1[2];
-    ml::CVec3 group2[2];
-
     // --- cursor-state fields (second zero constant: retail r30) ---
     u32 zero2 = 0;
     field_2DC0 = zero2;
@@ -240,16 +232,10 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     field_2DD5 = zero2;
 
     // --- crystal-position groups (two VEC3 pairs) ---
-    __ct__Q22ml5CVec3Ffff(&group1[0], 0.063f, -0.15f, -1.659f);
-    group1[1].x = 2.037f;
-    group1[1].y = -0.15f;
-    group1[1].z = -0.941f;
-    f32 g1y = 70.0f * ml::deg2rad;
-    f32 g2y = -110.0f * ml::deg2rad;
-    group2[0].x = 0.0f;
-    group2[0].y = g1y;
-    group2[0].z = 0.0f;
-    __ct__Q22ml5CVec3Ffff(&group2[1], 0.0f, g2y, 0.0f);
+    ml::CVec3 group1[2] = {ml::CVec3(0.063f, -0.15f, -1.659f), ml::CVec3(2.037f, -0.15f, -0.941f)};
+    ml::CVec3 group2[2] = {
+        ml::CVec3(0.0f, ml::math::degToRad(70.0f), 0.0f),
+        ml::CVec3(0.0f, ml::math::degToRad(-110.0f), 0.0f)};
 
     // --- per-slot init (2 slots, stride 0x5cc at +0x44) ---
     // Retail colors: gp1=r23, gp2=r24, one=r25, eight=r26, sb=r28,
@@ -442,9 +428,6 @@ u32 CModelDispMakeCrystal::getCrystalStateB() { return field_2DC3; }
 u32 CModelDispMakeCrystal::getCrystalStateC() { return field_2DD2; }
 
 void CModelDispMakeCrystal::StartCharge() {
-    // Single live pointer (base) so MWCC keeps the small -O4,s frame with
-    // two saved regs like retail; the table base materializes after the
-    // second char-state call so the lis/addi pair lands after it.
     if (field_BDC) return;
     field_BDC = 1;
     field_BE8 = 0;
@@ -467,17 +450,11 @@ void CModelDispMakeCrystal::StartCharge() {
     ResetSlotList(0);
     u8 bbc = mSlots[1].field_5ac;
     GetCollectedFlagByte((u8)mSlots[0].field_5ac);
-    // Table lookup: byte-array indexing through a named offset so MWCC
-    // keeps the scaled offset in a register (mulli) for both loads.
-    int off = ((int)GetCollectedFlagByte(bbc) - 1) * 3;
+    int row = GetCollectedFlagByte(bbc) - 1;
+    sCrystalProbState.mRates[0] = sCrystalColorTable[row].c[0];
+    sCrystalProbState.mRates[1] = sCrystalColorTable[row].c[1];
+    sCrystalProbState.mRates[2] = sCrystalColorTable[row].c[2];
     sCrystalProbState.mColor = 0;
-    u8 c2, c1, c0;
-    c0 = *(sCrystalColorTable[0].c + off);
-    c1 = *(sCrystalColorTable[0].c + off + 1);
-    c2 = *(sCrystalColorTable[0].c + off + 2);
-    sCrystalProbState.mRates[0] = c0;
-    sCrystalProbState.mRates[1] = c1;
-    sCrystalProbState.mRates[2] = c2;
     sCrystalProbState.mActive = 1;
     RefreshSlotEntries();
 }
@@ -594,9 +571,8 @@ void CModelDispMakeCrystal::TickRise() {
         u8 rate1 = sCrystalProbState.mRates[1];
         u8 rate0 = sCrystalProbState.mRates[0];
         s8 roll = (s32)ml::MTRand::getInstance()->rand31() % 100;
-        u8 color = roll < (s8)rate0 ? 0 : roll < (s8)(rate0 + rate1) ? 1 : 2;
-        sCrystalProbState.mColor = color;
-        if (color == last) {
+        sCrystalProbState.mColor = roll < (s8)rate0 ? 0 : roll < (s8)(rate0 + rate1) ? 1 : 2;
+        if (sCrystalProbState.mColor == last) {
             sCrystalProbState.mStreak++;
         } else {
             sCrystalProbState.mStreak = 0;
@@ -2294,24 +2270,14 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         mField20->markTree100000(1);
         mField20->vfunc48(
             field_BE0);
-        void* p1 = mField20->getLeafActData();
-        u8* s1 = reinterpret_cast<u8*>(sCrystalLeafVecA);
-        u8* o1 = reinterpret_cast<u8*>(p1);
-        *reinterpret_cast<u32*>(o1 + 0x0) = *reinterpret_cast<u32*>(s1 + 0x0);
-        *reinterpret_cast<u32*>(o1 + 0x4) = *reinterpret_cast<u32*>(s1 + 0x4);
-        *reinterpret_cast<u32*>(o1 + 0x8) = *reinterpret_cast<u32*>(s1 + 0x8);
-        void* p2 = mField20->getLeafActData();
-        u8* s2 = reinterpret_cast<u8*>(sCrystalLeafVecB);
-        u8* o2 = reinterpret_cast<u8*>(p2);
-        *reinterpret_cast<u32*>(o2 + 0xc) = *reinterpret_cast<u32*>(s2 + 0x0);
-        *reinterpret_cast<u32*>(o2 + 0x10) = *reinterpret_cast<u32*>(s2 + 0x4);
-        *reinterpret_cast<u32*>(o2 + 0x14) = *reinterpret_cast<u32*>(s2 + 0x8);
+        mField20->getLeafActData()->mPos = sCrystalLeafVecA;
+        mField20->getLeafActData()->mRot = sCrystalLeafVecB;
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             CSchedule* e = arc->EffRoot_AddSchedReq(mField1C, mScene, 0, 1, 1);
             mField10 = e;
             if (e != nullptr) {
-                e->AttachChild(this ? reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(this) + 0x8) : nullptr);
+                e->AttachChild(this);
                 mField10->field_0x14 = mField20->vfuncA8();
             }
         }
@@ -2321,13 +2287,14 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
     // Refresh each of the two crystal substructs. A negative state skips the
     // slot entirely; 0..2 runs the buffer fill, >= 3 runs the release path.
     for (u8 i = 0; i < 2; i++) {
-        if (mSlots[i].field_5c8 == 0) {
-            s8 v = mSlots[i].field_5ac;
+        CMCrystalDispSub* sub = &mSlots[i];
+        if (sub->field_5c8 == 0) {
+            s8 v = sub->field_5ac;
             if (v >= 0) {
                 if (v < 3) {
-                    BuildCrystalList(&mSlots[i]);
+                    BuildCrystalList(sub);
                 } else {
-                    RebuildSubStruct(&mSlots[i]);
+                    RebuildSubStruct(sub);
                 }
             }
         }
@@ -2615,7 +2582,7 @@ void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
     mItemBox.loadMCGetItemBoxFiles();
     // Same default camera as CModelDisp::initPoseSlots.
     CScnItemCamera* camera = mScene->findCamera(-1);
-    ScnCamPointAt(camera, &ml::CVec3(0.0f, 1.5f, 5.0f), &ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
+    ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     for (u8 j = 0; j < 2; j++) {
         CMCrystalDispSub* slot = &mSlots[j];
         for (u8 i = 0; i < 6; i++) {
@@ -2662,25 +2629,8 @@ void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
 
 
 
-void sinit_80221DDC() {
-    initCrystalData(&sCrystalProbState);
-    __ct__Q22ml5CVec3Ffff(sCrystalLeafVecA, 1.05f, -0.15f, -1.3f);
-    __ct__Q22ml5CVec3Ffff(sCrystalLeafVecB, 0.0f, degToRad__Q22ml4mathFf(-20.0f), 0.0f);
-}
-
-
 // (removed unused retail vtable slot extern "C" declarations)
 
 // The three vtables, RTTI and base lists are emitted by MWCC from the real
 // CModelDispMakeCrystal class and its base classes.
 // zero hole at 0xDC that IS the retail gap_07_80535E6C_data word.
-
-
-void initCrystalData(CMCCrystalProb* p) {
-    p->mRates[0] = 0;
-    p->mRates[1] = 0;
-    p->mRates[2] = 0;
-    p->mColor = 0;
-    p->mActive = 0;
-}
-

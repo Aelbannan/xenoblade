@@ -100,6 +100,7 @@ namespace cf {
         void NotifyStateChange(u32 param);
         int ValidateTarget(CfObjectActor* target);
         bool HasMemberEntry(CfObjectActor* target);
+        int queryLeaderFlag(CfObjectActor* target);  // name-guess
 
         union {
             u8 unk0[0x18];           // legacy byte view still used by menu callers
@@ -122,40 +123,12 @@ namespace cf {
     // CBattleState, CAIAction, CfObjectMove) directly.
 
 
-    // Timing-result object returned by the embedded voice sub-object's
-    // vtable slot 0x110 (CChainActor::checkVoice compares its +0x14 float against
-    // lbl_eu_80668A60).
-    class CChainVoiceRes {
-    public:
-        u8 _pad0[0x14];
-        f32 field_14;           // 0x14
-    };
-
-    // Holder for CChainActor::checkVoice:
-    // loads the battle object through this holder before probing slot
-    // 0x110 / the move sub-object / +0x3F60).
-    class CChainVoiceHolder {
-    public:
-        CfObjectActor* field_0; // 0x0
-    };
-
     // 32-byte table entry probed by CChain_DriveChainExtend at +0xD (signed: retail
     // compares the byte with cmpwi).
     class CChainArt214Entry {
     public:
         u8 field_0[0xD];
         s8 field_0xD;              // 0xD
-    };
-
-    // Layout mirror of CChain used by CChain::NotifyStateChange:
-    // as a CChainList member so member-array accesses fold the 0x1DC8 offset
-    // into the load (a C-style cast of &self->mChainMember would materialize
-    // the base into a register first).
-    struct CChainMemberListMirror {
-        u8 unk0[0x18];
-        CChainActorList mChainActorList; //0x18
-        CChainList mChainMember;         //0x1DC8
-        u8 unk1EB4[0x1F0C - 0x1EB4];
     };
 
 }

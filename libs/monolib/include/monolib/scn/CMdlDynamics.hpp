@@ -3,44 +3,49 @@
 // Owner header for monolib/src/scn/CMdlDynamics.cpp. CScnItemModelNw4r
 // embeds a CMdlDynamics at +0x17A0.
 #include <types.h>
-#include <nw4r/math/math_types.h>
+#include "monolib/math/CMat34.hpp"
 #include "monolib/util/resvector.hpp"
 
 class CScnItemModelNw4r;
-// Element and list records walked by the solver (defined in CMdlDynamics.cpp).
+// Element, chain and shape records walked by the solver (defined in CMdlDynamics.cpp).
 struct CMdlDynElem;
-// One dynamics chain: the elements of a run of "DJ"-tagged nodes.
 class CMdlDynList;
-struct CMdlDynElem98;
+struct CMdlDynShape;
 
 class CMdlDynamics {
 public:
     CMdlDynamics();
     virtual ~CMdlDynamics();
 
-    // 0x0: vtable
-    CScnItemModelNw4r* field_0x4;  // 0x4 owning model
-    resvector<CMdlDynList*> buf08;  // 0x8 chains
-    resvector<CMdlDynElem98> buf18; // 0x18 collision shapes
-    void Dyn_SolveContacts(nw4r::math::MTX34* matrices);
-
-    // Setup: scan the model's shapes, then build the anchor/element lists.
-    void buildLists(CScnItemModelNw4r* root);
+    // Setup: collect the model's shapes, then build the chains.
+    void buildLists(CScnItemModelNw4r* model);
     void scanShapes();
-    void buildElem(CMdlDynList* list, u32 index);
+    void buildElem(CMdlDynList* chain, u32 nodeId);
+    CMdlDynElem* findElem(u32 nodeId);
     void freeAll();
 
     void markAllDynamic();
-    void addVecAll(const nw4r::math::VEC3* src);
+    void addVecAll(const ml::CVec3& offset);
     void updateAnimSpeed();
 
-    // Per-frame world-matrix sync and the solver helpers it drives.
-    void update(nw4r::math::MTX34* matrices);
-    void solveElem(CMdlDynElem* tgt, nw4r::math::MTX34* matrices);
-    void clampToBounds(nw4r::math::VEC3* vec, CMdlDynElem* elem);
-    s32 pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out, u32* idxPtr,
-                   nw4r::math::MTX34* matrices);
-    s32 pushPole(nw4r::math::VEC3* pos, nw4r::math::VEC3* out, CMdlDynElem98* elem,
-                 nw4r::math::MTX34* matrices);
-};
+    // Per-frame simulation over the model's world matrices.
+    void update(ml::CMat34* matrices);
+    void clampToBounds(ml::CVec3& angles, CMdlDynElem* elem);
+    void solveElem(CMdlDynElem* elem, ml::CMat34* matrices);
+    void solveBall(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
+    void solvePlane(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
+    void solveCylinder(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushSphere(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushPlane(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
+    bool pushPole(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices);
+    void solvePair(CMdlDynElem* elem, CMdlDynElem* other, ml::CMat34* matrices);
+    void solveBall(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
+    void solvePlane(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
+    void solveCylinder(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
+    void Dyn_SolveContacts(ml::CMat34* matrices);
 
+    // 0x0: vtable
+    CScnItemModelNw4r* mModel;        // 0x4 owning model
+    resvector<CMdlDynList*> mChains;  // 0x8
+    resvector<CMdlDynShape> mShapes;  // 0x18
+};

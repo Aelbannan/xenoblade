@@ -152,7 +152,7 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 }
 
 // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
-//  kind 1 (model): the scene root (CScnItemPool_resolveScene) drops the item's id (RemoveId);
+//  kind 1 (model): the scene root drops the item's id (RemoveId);
 //          vfuncCC(); model->setFlag2OnTree(0); recycle onto sub-pool 0xAC
 //          (deleted by cleanupACList after the frame).
 //  kind 2 (anim): destroy in place; clear small-slot flag at (item-mSlotsD0)/0x58.
@@ -160,7 +160,7 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 //  other:  delete item.
 void CScnItemPool::releaseItemByKind(CScnItem* item) {
     if (CScnItemPool_getItemKind(item) == 1) {
-        CScnItemPool_resolveScene(mScene)->RemoveId((u32)item);
+        mScene->getRoot()->RemoveId((u32)item);
         static_cast<CScnItemModel*>(item)->vfuncCC();
         static_cast<CScnItemModel*>(item)->setFlag2OnTree(0);
         mListAC.push_back(item);
@@ -176,9 +176,6 @@ void CScnItemPool::releaseItemByKind(CScnItem* item) {
         }
     }
 }
-
-// Scene root accessor; retail calls it out of line.
-CScnRoot* CScnItemPool_resolveScene(CScn* scene) { return scene->mRoot; }
 
 // CScnItemPool::unlinkAndReleaseItem: unlinks the node holding `item` from the
 // sub-pool selected by the item's kind, then hands the item to

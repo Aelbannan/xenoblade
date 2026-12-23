@@ -65,6 +65,7 @@ public:
     // to the end of __vt__4CScn in this declaration order.
     virtual bool WorkEvent4();
     virtual bool WorkEvent3(UNKTYPE* event);
+    CScnRoot* getRoot() { return mRoot; }
     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
     void addRenderPair(IScnRenderPair* cb, u32 frame);
     void removeRenderPair(IScnRenderPair* cb, s32 frame);

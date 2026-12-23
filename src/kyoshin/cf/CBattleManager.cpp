@@ -1943,14 +1943,6 @@ guarded:
 
 // Static tables decoded from retail .data (see notes for full listing).
 
-// ---------------------------------------------------------------------------
-// Tests a status against the actor's current state word. The state copy is the
-// inline's own local (retail keeps one stack slot per call site at sp+8..24).
-static inline s32 probeActorStatus(cf::CfObjectActor* actor, u32 id) {
-    u32 state = *actor->CActorState::unk4->getStateData();
-    return testActorStatus(actor, &state, id);
-}
-
 void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move) {
     // ----------------------------------------------------------
     // 0x5150 prologue / early guards
@@ -2104,7 +2096,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             cf::CActorParam_UnkStruct1* p = target->CActorParam_getMoveRecord();
             if (p->mFlagsArray[1].flags & 0x400) {
                 // MAIN: bonus applies when combo target type != 1
-                if ((probeActorStatus(target, 0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
+                if ((target->hasActorStatus(0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
                     target->CActorParam_getMoveRecord()->unk50 != nullptr &&
                     (s32)target->CActorParam_getMoveRecord()->unk50->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_1 &&
                     (s32)target->CActorParam_getMoveRecord()->unk50->unk42 != 1) {
@@ -2390,7 +2382,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 cf::CActorParam_UnkStruct1* p = target->CActorParam_getMoveRecord();
                 if (p->mFlagsArray[1].flags & 0x400) {
                     // ALT: bonus applies when combo target type == 1
-                    if ((probeActorStatus(target, 0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
+                    if ((target->hasActorStatus(0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
                         target->CActorParam_getMoveRecord()->unk50 != nullptr &&
                         (s32)target->CActorParam_getMoveRecord()->unk50->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 &&
                         (s32)target->CActorParam_getMoveRecord()->unk50->unk42 != 1) {
@@ -2532,7 +2524,7 @@ post_dispatch:;
     // ================================================================
     if (move->mFlagsArray[0].flags & 0x2000000) {
         // Retail: lis r5,2048 -> 0x08000000; plain cmpi (no bool ok).
-        if (probeActorStatus(attacker, 0x08000000) != 0) {
+        if (attacker->hasActorStatus(0x08000000) != 0) {
             if (!isBattleActor(target)) {
                 move->unk58 += 1.0;                  // f64 1.0 -> fadd
                 move->mFlagsArray[1].flags |= 0x40000002;
@@ -2549,7 +2541,7 @@ post_dispatch:;
     // 0x800DFE08: member check 0x08000000 + attacker skill values
     // ================================================================
     {
-        if (probeActorStatus(attacker, 0x08000000) != 0) {
+        if (attacker->hasActorStatus(0x08000000) != 0) {
             if (attacker->CBattleState_isStatusActive(0xB1)) {
                 cf::CBattleStateEntry* entry = attacker->CBattleState_findStatusEntry(0xB1);
                 move->unk58 +=
@@ -2838,7 +2830,7 @@ post_dispatch:;
     // ================================================================
     if (target->CBattleState_isStatusActive(0x10)) {
         if (!(target->unk3374 & 0x40000)) return;  // bit13
-        if (probeActorStatus(target, 0x17) == 0) return;
+        if (target->hasActorStatus(0x17) == 0) return;
     }
     if (target->CBattleState_isStatusActive(0x117)) return;
     if (move->mFlagsArray[0].flags & 0x80) return;

@@ -27,6 +27,12 @@ namespace ml {
             z = vec.z;
         }
 
+        CVec3(const nw4r::math::_VEC3& vec){
+            x = vec.x;
+            y = vec.y;
+            z = vec.z;
+        }
+
         //Conversion functions for converting to the SDK/NW4R vector types.
         operator Vec*(){
             return reinterpret_cast<Vec*>(this);
@@ -90,11 +96,11 @@ namespace ml {
             return *this;
         }
         CVec3& operator-=(const CVec3& rhs) {
-            sub(*this, *this, rhs);
+            nw4r::math::VEC3Sub(*this, *this, rhs);
             return *this;
         }
         CVec3& operator*=(float x) {
-            nw4r::math::VEC3Scale(*this, *this, x);
+            *(nw4r::math::VEC3*)this *= x;
             return *this;
         }
         CVec3& operator/=(float x) {
@@ -136,6 +142,10 @@ namespace ml {
             return math::sqrt(magnitude());
         }
 
+        float length() const {
+            return PSVECMag(*this);
+        }
+
         bool isZero() const {
             return math::abs(x) <= epsilon && math::abs(y) <= epsilon &&
                    math::abs(z) <= epsilon;
@@ -156,6 +166,21 @@ namespace ml {
             return out;
         }
         float lenSq() const { return nw4r::math::VEC3LenSq(*this); }
+
+        //Unofficial. Length on the ground plane.
+        float getLengthXZ() const {
+            return math::sqrt(x*x + z*z);
+        }
+
+        //Unofficial
+        static float distSq(const CVec3& lhs, const CVec3& rhs) {
+            return (lhs - rhs).lenSq();
+        }
+
+        //Writes straight into this vector (no copy through a temporary as in the static sub).
+        void sub(const CVec3& lhs, const CVec3& rhs){
+            nw4r::math::VEC3Sub(*this, lhs, rhs);
+        }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;
             CVec3 temp;

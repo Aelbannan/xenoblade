@@ -553,7 +553,7 @@ void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
 
 void scnImN4DynStart(CScnItemModelNw4r* model) { model->mDynamics.markAllDynamic(); }
 
-void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec) { model->mDynamics.addVecAll(vec); }
+void scnImN4DynStop(CScnItemModelNw4r* model, const ml::CVec3& offset) { model->mDynamics.addVecAll(offset); }
 
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
@@ -1482,7 +1482,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
             PSMTXCopy(table[i]->m, table[i + 1]->m);
         }
     }
-    this->mDynamics.update(mtxs);
+    this->mDynamics.update((ml::CMat34*)mtxs);
     updateShadowMtx(mtxs);
     if (this->field_0x7C4 == NULL && this->field_0x7C8 != NULL) {
         if (this->field_0x149C == 0) {

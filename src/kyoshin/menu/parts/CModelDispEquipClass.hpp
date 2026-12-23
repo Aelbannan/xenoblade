@@ -19,18 +19,17 @@ namespace cf { class CfObjectPc; }
 
 // File slot: 12 bytes per entry
 struct FileSlot {
+    FileSlot() : handle(NULL), data(NULL), flag(0) {}
+
     CFileHandle* handle; // 0x00 file handle (CDeviceFile::readFile result)
     u8* data;            // 0x04 loaded file buffer (CFileHandle::mData)
     u8 flag;             // 0x08
     u8 _pad[3];
 };
 
-// Retail __dt__801FF6F0 is this struct's out-of-line (global) destructor: an
-// empty body whose extab destroys actParams[] then actParam. The ctor is the
-// implicit one, inlined into CModelDispEquip's ctor.
 struct CActParamHolder {
     CActParamHolder() {}
-    ~CActParamHolder();
+
     CScnItemModel* mModel; // +0x00 display model (CScn::loadModel result)
     CScnItemAnim* mMcaAnim;   // +0x04 base MCA anim (initMcaFile result; pushAnimNode source)
     CScnItemAnim* mStateAnim; // +0x08 state MCA anim (initMcaFile result; attachAnimObj target)
@@ -40,11 +39,11 @@ struct CActParamHolder {
     cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
     CScnItemModel* animModelPtrs[2]; // +0xFC8 attached weapon models (CScn::loadModel results)
     u32 equipPtrs[8];       // +0xFD0
-    u32 currentModelPtr;    // +0xFF0
+    cf::CfObjectPc* currentActor; // +0xFF0 actor the model was built from (name ours)
     CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (EffRoot_AddSchedReq results)
 };
 
-// Real retail class. The base list (lbl_eu_805355A4) names only IWorkEvent,
+// Real retail class. The base list (.data:0x805355A4) names only IWorkEvent,
 // so IActParamEvent (+0x4) and CScheduleChild (+0x8) are private bases. The
 // overrides are declared in retail vtable-append order (actParamNop0,
 // driveTransition, dispatchRequest, driveMoveSounds, driveRequest,
@@ -61,7 +60,6 @@ public:
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
-    void resetBase();
     u8 getState20();
     u8 getState21();
     void setState14();
@@ -105,7 +103,7 @@ public:
     // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
     CScn* somePtr;  // 0x0C owning scene
     CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
-                                    // equipPtrs/currentModelPtr/animPtrs tail)
+                                    // equipPtrs/currentActor/animPtrs tail)
     u32 weaponId;  // 0x100C
     s32 equipSlot; // 0x1010
     u8 state;      // 0x1014

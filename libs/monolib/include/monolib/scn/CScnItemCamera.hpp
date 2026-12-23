@@ -94,4 +94,4 @@ public:
 };
 
 // Places the camera at `eye` looking at `target`, with the given roll angle.
-extern "C" void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3* eye, const ml::CVec3* target, f32 roll);
+void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3& eye, const ml::CVec3& target, f32 roll);

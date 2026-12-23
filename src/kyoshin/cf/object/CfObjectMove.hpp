@@ -216,6 +216,14 @@ namespace cf {
         void ensureAnimTargets();
         ml::CVec3* getSubObj54();
         void setAnimModeArgs(int anim, int noBlend, int tag, int seed);
+        // name-guess: no animation, or its state bit 0x8000 is clear.
+        int isAnimFlag8000Clear() const {
+            int clear = 1;
+            if (mTarget[0] != 0 && (mTarget[0]->field4EC & 0x8000) != 0) clear = 0;
+            return clear;
+        }
+        // name-guess: radius of the collision volume.
+        f32 getColiRadius() const { return mColi.mExtent.x; }
         // Movement rate over the rate scale (callers check the scale first).
         f32 getRateRatio() {
             f32 scale = *CfObject_getMoveRateScale();

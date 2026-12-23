@@ -5,6 +5,7 @@
 #include "libs/monolib/src/scn/CScnVirtualLight.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
@@ -22,13 +23,13 @@
 // CScnVirtualLight constructor: stores the scene pool, seeds the allocation
 // handle to INVALID, default-constructs the four reslists and the three blend
 // colours, arms the enabled byte, then fetches the pool's ALLOC_HANDLE through
-// CScnItemPool_resolveScene + the vtable+0x2C virtual and creates the manager
+// CScn::getRoot + the vtable+0x2C virtual and creates the manager
 // region. The reslists reserve 8/8/8/2 nodes, the CLight[0x80] / LightObj[0x80]
 // arrays are built with __construct_new_array and cross-linked via setObj, the
 // 128-slot allocation is created, and the lights are initialized by initLights.
 CScnVirtualLight::CScnVirtualLight(CScn* scene)
     : mScene(scene), value08(mtl::INVALID_HANDLE), enabled(1), valueD4(5.0f) {
-    this->value08 = mtl::MemManager::create(CScnItemPool_resolveScene(scene)->getBaseHandle(), 0x10000, "VLGT Mem");
+    this->value08 = mtl::MemManager::create(scene->getRoot()->getBaseHandle(), 0x10000, "VLGT Mem");
     res_0C.reserve(this->value08, 8);
     res_2C.reserve(this->value08, 8);
     res_4C.reserve(this->value08, 8);
@@ -364,7 +365,7 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
         u32* p58;
         u32* p68;
         CLight** p48;
-        u32 cam = scnVlGetCamId(scnVlGetVal68(mScene));
+        CScnItemCamera* cam = scnVlGetCamera(scnVlGetVal68(mScene));
         slotFields[0] = scnVlGetSlotFld(env, 0);
         slotFields[1] = scnVlGetSlotFld(env, 1);
         slotFields[2] = scnVlGetSlotFld(env, 2);
@@ -391,12 +392,9 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
                             if (scnVlTestFlags(mLightSlots[j],
                                               1u << i) != 0) {
                                 ml::CVec3 v38;
-                                Vec* camPos =
-                                    scnVlGetOff10C((void*)cam);
-                                scnVlVecSub((Vec*)scnVlGetPad04(
-                                                  mLightSlots[j]),
-                                              (Vec*)&v38, camPos);
-                                f32 dist2 = cfCam_vecLenSq((const Vec*)&v38);
+                                ml::CVec3* camPos = scnVlGetCameraPos(cam);
+                                scnVlVecSub(scnVlGetPad04(mLightSlots[j]), &v38, camPos);
+                                f32 dist2 = v38.lenSq();
                                 range = scnVlGetRange(mLightSlots[j]);
                                 if (range * range >= dist2) {
                                     (*p48)[*p68].copy(
@@ -436,8 +434,8 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
 // `bl` at the CScnVirtualLight::pushFrame call sites stays out-of-line (-inline noauto; the
 // trivial load bodies would otherwise be inlined, dropping the retail call
 // relocs).
-int scnVlGetCamId(CScnCameraMan* cam) {
-    return (int)cam->findItem(cam->mCamId);
+CScnItemCamera* scnVlGetCamera(CScnCameraMan* cam) {
+    return (CScnItemCamera*)cam->findItem(cam->mCamId);
 }
 
 CScnCameraMan* scnVlGetVal68(CScn* scene) { return scene->mCamWork; }
@@ -456,30 +454,16 @@ s32 scnVlTestFlags(CLight* light, u32 flags) {
     return testFlagMask(&light->unk30, flags);
 }
 
-// scnVlVecSub (out = a - b): retail psq_l/ps_sub/psq_st kernel with the
-// mr-swap entry and `b .+4` scheduler barrier (MWCC never emits ps from a
-// pure scalar subtract; see CScnVirtualLight_ps.inl for the PS backend).
-// The scalar body below is the PC/NONMATCHING fallback.
-#include "monolib/scn/CScnVirtualLight_ps.inl"
+// out = a - b. Retail tail-calls nw4r's VEC3Sub, whose copy follows directly.
+void scnVlVecSub(const ml::CVec3* a, ml::CVec3* out, const ml::CVec3* b) {
+    nw4r::math::VEC3Sub((nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)a, (const nw4r::math::VEC3*)b);
+}
 
 ml::CVec3* scnVlGetPad04(CLight* light) { return &light->mPos; }
 
-// Retail: addi r3,r3,0x54; b .+4; addi r3,r3,0xB8; blr. The b .+4 scheduler
-// barrier is the documented unreproducible MWCC artifact (MWCC_CASES sec. 4;
-// GetTextColor is the only getter precedent and was never byte-matched).
-// 2026 probe (~80 shapes, Wii/1.1 + GC/2.6/2.7/3.0a5/3.0a5.2, -O4,p/-O4,s,
-// -ipa file/off, -inline auto/on/smart, -proc gekko/750/603/7400, scheduling/
-// peephole/opt_propagation/optimization_level/global_optimizer pragmas, goto/
-// Retail scnVlGetOff10C is a tail-call thunk: `addi r3,r3,0x54; b func_80493C10`
-// into the adjacent getter (the retail annotation originally merged the two
-// 0x8-byte bodies into one 0x10 symbol).  MWCC emits the tail call `b` only
-// when the getter is a separate non-inlined leaf placed immediately after.
-Vec* func_80493C10(void* lightData) {
-    return (Vec*)((u8*)lightData + 0xB8);
-}
-Vec* scnVlGetOff10C(void* lightData) {
-    return func_80493C10((void*)((u8*)lightData + 0x54));
-}
+// The camera's position of the last transform update.
+ml::CVec3* scnVlGetCameraPos(CScnItemCamera* camera) { return scnVlGetPrevPos(&camera->mTransform); }
+ml::CVec3* scnVlGetPrevPos(ml::CAttrTransform* transform) { return &transform->mPrevPos; }
 
 float scnVlGetRange(CLight* light) { return light->unk3C; }
 
@@ -537,10 +521,8 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
                                   (u32)step) != 0 &&
                     count < 8) {
                     ml::CVec3 v8;
-                    scnVlVecSub((Vec*)scnVlGetPad04(
-                                      mLightSlots[j]),
-                                  (Vec*)&v8, (const Vec*)vec);
-                    f32 dist2 = cfCam_vecLenSq((const Vec*)&v8);
+                    scnVlVecSub(scnVlGetPad04(mLightSlots[j]), &v8, vec);
+                    f32 dist2 = v8.lenSq();
                     f32 range = height + scnVlGetRange(
                                          mLightSlots[j]);
                     if (range * range >= dist2) {

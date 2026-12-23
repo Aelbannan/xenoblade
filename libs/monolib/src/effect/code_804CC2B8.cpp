@@ -1215,7 +1215,7 @@ void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     u32 type = this->field_0x0c->GetBlendMode();
     ml::CMat34 stackA;
     Vec stackB;
-    cfCam_nopCtorSlot(stackA);
+    __ct__Q22ml6CMat34Fv(&stackA);
     __ct__Q22ml5CVec3Fv(&stackB);
     this->EffFxSetupAxisRotation(&stackA, type, p3);
     this->EffFxComputeInheritDir(&stackB, type);

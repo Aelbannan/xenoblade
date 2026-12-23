@@ -53,7 +53,7 @@ CModelDisp::~CModelDisp() {
 // ScnCamPointAt, then runs the fade-in state (updateSlots).
 void CModelDisp::initPoseSlots() {
     CScnItemCamera* camera = mInitParam->findCamera(-1);
-    ScnCamPointAt(camera, &ml::CVec3(0.0f, 1.5f, 5.0f), &ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
+    ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     updateSlots();
 }
 

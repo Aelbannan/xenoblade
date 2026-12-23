@@ -47,8 +47,6 @@ u32 CfRes_getHeapHandle();                          // mtl heap handle for cf al
 // CfCamFollow::selectCamTarget callees (flat retail names, same naming class)
 extern "C" int cfCam_getE28Bit24();
 
-// In-TU ctor helpers whose bodies MWCC would otherwise inline; noinline keeps
-// the retail `bl func_8006BE*` calls in the CfCamFollow ctor.
 // cfCam_zeroUnk04 -> cf::CfCamFollow::zeroUnk04
 extern "C" void cfCam_storeZeroU32(u32* p);
 // .data lookup tables (retail 0x80527208 / 0x8052721C, 20 bytes each). Sized
@@ -58,19 +56,12 @@ extern float cfCamTuneRatesB[5];
 // .sdata floats (retail 0x80661B3C, 0x80661B40, 0x80661B44, 0x80661B48,
 // 0x80661B74). Scalar stores - only the .data tables below are indexed.
 extern u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
-extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* mtx);                    // CfCam sibling no-op (retail 0x8006BEC0)
-extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* cam); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
-extern "C" float* cfCam_makeYRotMtx(float* mtx, float scale);       // CfCam sibling (retail 0x800742FC)
 // extern-C-only views of in-TU C++ definitions (differing signature keeps the bl):
-extern "C" void cfCam_multMtxVec(ml::CVec3* dst, const Mtx mtx, const ml::CVec3* src); // in-TU def
 extern "C" void cfCam_loadTuneTbl();
 // Flat retail C names (same naming class as lbl_* symbols) - CfCam cross-TU
 // callees and siblings:
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // bl instead of letting MWCC inline the local definition):
-extern "C" int cfCam_isVecNear0(const ml::CVec3* v);
-extern "C" void cfCam_zeroVec3(ml::CVec3* vec);
-extern "C" float cfCam_vecLength(const ml::CVec3* v); // CfCam sibling (retail 0x8006C558): `b PSVECMag` tail call
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
 // frameDriver cross-TU imports (flat retail names).
 
@@ -106,12 +97,9 @@ class CTaskColiManager;
 extern "C" {
 void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b);      // in-unit (retail 0x800711B0)
 void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, ml::CVec3* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
-void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* cam, const ml::CVec3* dir,
-                   const ml::CVec3* angles, float f); // in-TU def (defined below its first use)
 // cfCam_applyRelPos/nop07C0/correctCamGround -> cf::CfCamFollow methods
 
 
-void cfCam_prepFollowVec(ml::CVec3* out, cf::CfCamFollow* cam, ml::CVec3* dir, int sel); // follow-cam vector prep
 
 CTaskColiManager* cfCam_getColiManager();                       // retail 0x80072708
 ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x80072710
@@ -120,22 +108,15 @@ ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x8007
 // Scene ground-probe result-list walkers (retail C-ABI; same shape as
 // CtrlAct.hpp / CPartsChange.hpp).
 
-// The CfCam_ps.inl kernel body is visible in this TU; MWCC would otherwise
-// inline it. noinline keeps the retail `bl cfCam_psAddVec3` at call sites.
-extern "C" void cfCam_psAddVec3(ml::CVec3* out,
-                                                    const ml::CVec3* a,
-                                                    const ml::CVec3* b);
-// In-TU definition (CfCam.cpp) whose nw4r VEC3LenSq body MWCC would inline;
-// noinline keeps the retail `bl cfCam_vecLenSq` at call sites.
-extern "C" f32 cfCam_vecLenSq(const ml::CVec3* vector);
 extern ml::CVec3 sCameraDefaults; // default look-at offset (0x80570A20)
 extern const char* cfCamJointNamePtrTable[7];               // .data joint-name table (retail 0x80527244)
 extern ml::CVec3 cfCamDebugVecA;                            // .bss vec3 (retail 0x80570A74)
 extern ml::CVec3 cfCamDebugVecB;                            // .bss vec3 (retail 0x80570A80)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
-// Per-camera-id default shake parameters (retail .data 0x80527160, stride 0x34). The
-// vec3s are filled by the sinit; the scalars are static.
-extern FxParams sCamDefaultTable[3];
+// Default shake parameters. The vectors are filled by the static initialiser; the scalars are static.
+extern FxParams sCamShakeParamsA;
+extern FxParams sCamShakeParamsB;
+extern FxParams sCamShakeParamsC;
 extern const char* sCamBdatTableNameTable[];                // .data bdat-table-name entries (retail 0x805271FC)
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // retail flat-name bl instead of a C++-mangled reloc).
@@ -146,12 +127,11 @@ void CmText_VariadicNoop(...);                             // retail 0x800C2838 
 
 class CfCamEventManager;
 
-// CfCam sibling imports used by cfCam_getFollowSrc / cfCam_syncCamFlags / CfCamFollow::advanceFollowCam
+// CfCam sibling imports used by CfCamFollow::getFollowSrc / cfCam_syncCamFlags / CfCamFollow::advanceFollowCam
 // / cfCam_pushStateToActive (same naming class as the blocks above: unmangled retail
 // func_* names + lbl_eu_* data, so call relocs keep the retail symbol).
 extern "C" {
 void cfCam_copyWordA(u32* dst, const u32* src);         // CfCam sibling block copy (dst, src)
-int cfCam_histCount(const Vec* hist);            // CfCam sibling count (ignores its arg)
 void cfCam_copyWordB(u32* dst, const u32* src);         // CfCam sibling word copy (dst, src)
 void cfCam_copyHalf(u16* dst, const u16* src);         // CfCam sibling halfword copy (dst, src)
 
@@ -169,8 +149,3 @@ extern "C" {
 // cfCam_getInt90E4 -> cf::CfObjectSelectorData::getPrimaryResult
 float cfCam_mulSda2Const(float x);
 }
-
-
-// .sdata2 pool code symbols (added postprocess by UnitRules; storage lives
-// in CfCam.cpp as const cam_ objects so values never fold, while these
-// extern-const decls compile code loads with CSE like retail).

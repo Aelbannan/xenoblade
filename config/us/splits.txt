@@ -1687,7 +1687,7 @@ kyoshin/menu/parts/CModelDispEquip.cpp:
 	.text       start:0x80201254 end:0x8020377C
 	.ctors      start:0x804FA058 end:0x804FA05C
 
-	.bss        start:0x80576550 end:0x805765a0
+	.bss        start:0x80576550 end:0x80576568
 	.data        start:0x805354c8 end:0x805355b0
 	.rodata        start:0x80507fd0 end:0x80508068
 	.sdata        start:0x80662738 end:0x80662748
@@ -1698,6 +1698,7 @@ kyoshin/CEquipChange.cpp:
 	.text       start:0x8020377C end:0x8020785C
 	.ctors      start:0x804FA05C end:0x804FA060
 
+	.bss         start:0x80576568 end:0x805765a0
 	.data        start:0x805355B0 end:0x80535720
 	.rodata        start:0x80508068 end:0x805083c8
 	.sbss        start:0x80664668 end:0x806646a0
@@ -2232,13 +2233,21 @@ kyoshin/menu/CMenuLvUp.cpp:
 	.sdata        start:0x80662A18 end:0x80662A20
 	.sdata2        start:0x80668a00 end:0x80668a18
 kyoshin/cf/chain/CChain.cpp:
-	extab       start:0x80018758 end:0x800188C4
-	extabindex  start:0x80030FAC end:0x80031120
-	.text       start:0x802790B4 end:0x8027CED4
-	.rodata     start:0x8050ED18 end:0x8050ED68
-	.data       start:0x805381c8 end:0x80538308
-	.sdata      start:0x80662a20 end:0x80662a60
-	.sdata2     start:0x80668a18 end:0x80668a68
+	extab       start:0x80018758 end:0x8001887C
+	extabindex  start:0x80030FAC end:0x800310B4
+	.text       start:0x802790B4 end:0x8027BFA8
+	.rodata     start:0x8050ED18 end:0x8050ED58
+	.data       start:0x805381c8 end:0x80538290
+	.sdata      start:0x80662a20 end:0x80662A58
+	.sdata2     start:0x80668a18 end:0x80668A50
+kyoshin/cf/chain/CChainActor.cpp:
+	extab       start:0x8001887C end:0x800188C4
+	extabindex  start:0x800310B4 end:0x80031120
+	.text       start:0x8027BFA8 end:0x8027CED4
+	.rodata     start:0x8050ED58 end:0x8050ED68
+	.data       start:0x80538290 end:0x80538308
+	.sdata      start:0x80662A58 end:0x80662a60
+	.sdata2     start:0x80668A50 end:0x80668a68
 kyoshin/cf/chain/CChainActorList.cpp:
 	extab       start:0x800188C4 end:0x80018A2C
 	extabindex  start:0x80031120 end:0x80031204
@@ -6803,11 +6812,17 @@ monolib/src/scn/CVirtualLightDir.cpp:
 	.text	start:0x80498770 end:0x8049880C
 	.sdata2     start:0x8066aa80 end:0x8066aa88
 monolib/src/scn/CVirtualLightObj.cpp:
-	extab       start:0x8001F088 end:0x8001F2BC
-	extabindex  start:0x80036DFC end:0x80036EBC
-	.text       start:0x8049880C end:0x80499CA0
+	extab       start:0x8001F088 end:0x8001F0B8
+	extabindex  start:0x80036DFC end:0x80036E44
+	.text       start:0x8049880C end:0x80499168
 	.data       start:0x8056E8B8 end:0x8056E8D0
-	.sdata2     start:0x8066aa88 end:0x8066aab0
+	.sdata2     start:0x8066aa88 end:0x8066AA98
+
+monolib/src/scn/CLightEnv.cpp:
+	extab       start:0x8001F0B8 end:0x8001F2BC
+	extabindex  start:0x80036E44 end:0x80036EBC
+	.text       start:0x80499168 end:0x80499CA0
+	.sdata2     start:0x8066AA98 end:0x8066aab0
 
 monolib/src/scn/CScn.cpp:
 	extab       start:0x8001F2BC end:0x8001F370

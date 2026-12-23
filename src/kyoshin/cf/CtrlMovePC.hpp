@@ -44,13 +44,15 @@ public:
     int flagTransitionReset();
     int facingSinCosUpdate();
     int counterFacingUpdate();
-    bool checkSlowStall(f32 spd, u32 flags50);
+    bool checkSlowStall();
     bool checkLongStall();
     void requestReposition();
     void func_8019A9C4();
     int updateWalk();
     int enterApproach();
     inline bool ensureTask();
+    inline void probeGroundAhead(const ml::CVec3& dir);
+    inline void releaseTask();
     int updateApproach();
     int updateTop();
     int steerToGoal();
@@ -79,7 +81,7 @@ public:
     ml::CVec3 mVecF0;          // 0xF0 follow-mode candidate spot
     f32 mDistFC;               // 0xFC
     f32 mFloat100;             // 0x100
-    char mPad104[0x4];         // 0x104..0x107
+    f32 mFloat104;             // 0x104 heading of the blocked walk (updateWalk detour)
     int (CtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
     CfObjectActor* mPlayer;    // 0x114 party leader actor
     CfObjectActor* mObject;    // 0x118 controlled actor

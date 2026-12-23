@@ -145,34 +145,13 @@ CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
         unk224[i] = NULL;
         unk248[i] = NULL;
     }
-    mSelState.mKind = -1;
-    mSelState.mIndex = -1;
-    mSelState.mTarget = -1;
+    mSelState.set(-1, -1, -1);
     CMenuArtsSelect::spGaugeEffect = NULL;
     unk31C = 0;
     unk320 = 0;
 }
 
 CMenuArtsSelect::~CMenuArtsSelect() {}
-
-// ---------------------------------------------------------------------------
-// CTTask<IUIBattle> out-of-line specializations (retail standalone symbols).
-// Move/Draw test the ptmf hook at +0x3C / +0x48 through __ptmf_test and
-// dispatch via __ptmf_scall.
-// ---------------------------------------------------------------------------
-template<>
-void CTTask<IUIBattle>::Move() {
-    if (mMoveFunc) {
-        (static_cast<IUIBattle*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<IUIBattle>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<IUIBattle*>(this)->*mDrawFunc)();
-    }
-}
 
 // Puts the cursor pane onto the selected slot.
 inline void CMenuArtsSelect::placeCursor(nw4r::lyt::Pane* pane) {
@@ -434,6 +413,28 @@ void CMenuArtsSelect::Term() {
     }
 }
 
+// Name and help text of the selected chain-attack mode.
+void CMenuArtsSelect::showModeText() {
+    const char* name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
+    const char* help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
+    LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
+    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+}
+
+// Name and help text of the player's selected art.
+void CMenuArtsSelect::showArtText() {
+    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+    if (player != NULL) {
+        cf::CArtsSet* arts = player->CActorParam_getArtsSetBlock();
+        s32 index = unk324;
+        if (index > 4) index--;
+        cf::CArtsParam* param = getArtsParamAtCnt(arts, index);
+        const char* help = param->getHelpText();
+        LayoutSetTextBoxFmtValue(unk80, "txt_suject", param->mName.c_str(), 0);
+        LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+    }
+}
+
 void CMenuArtsSelect::Move() {
     char* helpStr;
     char* nameStr;
@@ -445,9 +446,7 @@ void CMenuArtsSelect::Move() {
         return;
     }
 
-    mSelState.mKind = -1;
-    mSelState.mIndex = -1;
-    mSelState.mTarget = -1;
+    mSelState.set(-1, -1, -1);
 
     if ((gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneLoading() || ShopSel_GetSingleton() ||
         getQuestWindow() || CSysWinBuff::getInstance() != NULL || EneSt_GetSingleton() == NULL ||
@@ -523,7 +522,8 @@ void CMenuArtsSelect::Move() {
         }
         if (unk308 & 0x2) {
             f32 frame = unk88->GetFrame();
-            unk98->GetRootPane()->SetTranslate(nw4r::math::VEC2(0.0f, -80.0f * frame));
+            nw4r::lyt::Pane* rootPane = unk98->GetRootPane();
+            rootPane->SetTranslate(nw4r::math::VEC2(0.0f, -80.0f * frame));
             unk308 |= 0x1;
         }
         break;
@@ -988,8 +988,6 @@ static inline void endKizunaAnim() {
 
 // Per-frame input of the open menu: cursor moves, talent modes and the confirm button.
 void CMenuArtsSelect::func_80104454() {
-    const char* name;
-    const char* help;
     unk308 &= ~0x10;
 
     if (MenuTutorialIsCreated() != 0) return;
@@ -1097,10 +1095,7 @@ void CMenuArtsSelect::func_80104454() {
                 if (unk328 == 4) {
                     refreshHelpText();
                 } else {
-                    name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-                    help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+                    showModeText();
                 }
                 playUISound(85);
             } else {
@@ -1112,10 +1107,7 @@ void CMenuArtsSelect::func_80104454() {
             if (unk328 == 4) {
                 refreshHelpText();
             } else {
-                name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-                help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-                LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+                showModeText();
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
@@ -1150,10 +1142,7 @@ void CMenuArtsSelect::func_80104454() {
                 if (unk328 == 4) {
                     refreshHelpText();
                 } else {
-                    name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-                    help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+                    showModeText();
                 }
                 playUISound(85);
             } else {
@@ -1180,24 +1169,12 @@ void CMenuArtsSelect::func_80104454() {
             if (unk328 == 4) {
                 refreshHelpText();
             } else {
-                name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-                help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-                LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+                showModeText();
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         } else {
-            cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-            if (player != NULL) {
-                cf::CArtsSet* playerArts = player->CActorParam_getArtsSetBlock();
-                s32 index = unk324;
-                if (index > 4) index--;
-                cf::CArtsParam* param = getArtsParamAtCnt(playerArts, index);
-                help = param->getHelpText();
-                LayoutSetTextBoxFmtValue(unk80, "txt_suject", param->mName.c_str(), 0);
-                LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
-            }
+            showArtText();
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
         }
@@ -1222,24 +1199,12 @@ void CMenuArtsSelect::func_80104454() {
             if (unk328 == 4) {
                 refreshHelpText();
             } else {
-                name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-                help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-                LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+                showModeText();
             }
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         } else {
-            cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-            if (player != NULL) {
-                cf::CArtsSet* playerArts = player->CActorParam_getArtsSetBlock();
-                s32 index = unk324;
-                if (index > 4) index--;
-                cf::CArtsParam* param = getArtsParamAtCnt(playerArts, index);
-                help = param->getHelpText();
-                LayoutSetTextBoxFmtValue(unk80, "txt_suject", param->mName.c_str(), 0);
-                LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
-            }
+            showArtText();
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
             unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
         }
@@ -1286,9 +1251,7 @@ void CMenuArtsSelect::func_80104454() {
                 if (unk324 == 4) {
                     s8 modeActions[5] = {0, 0, 1, 6, 5};
                     s8 action = modeActions[unk328];
-                    mSelState.mKind = 0;
-                    mSelState.mIndex = action;
-                    mSelState.mTarget = -1;
+                    mSelState.set(0, action, -1);
                     unk320 = 0;
                     if (action == 6 && getPTGaugeWord() != 0) PTGaugeTickSP();
                     if (unk328 == 2) unk348 = 1;
@@ -1296,9 +1259,7 @@ void CMenuArtsSelect::func_80104454() {
                 } else {
                     s32 artIndex = unk324;
                     if (artIndex > 4) artIndex--;
-                    mSelState.mKind = 1;
-                    mSelState.mIndex = artIndex;
-                    mSelState.mTarget = -1;
+                    mSelState.set(1, artIndex, -1);
                 }
                 playUISound(95);
                 unk298 = 4;
@@ -1336,13 +1297,7 @@ void CMenuArtsSelect::updatePageMode() {
                         unk320 = 1;
                         unk328 = 0;
                         refreshPaneTextures();
-                        name = BdatTouchStringCell("MNU_battle",
-                                                    "name", sModeTextIds[unk328]);
-                        help = BdatTouchStringCell("MNU_battle",
-                                                    "help", sModeTextIds[unk328]);
-                        LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                        LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                      unk294);
+                        showModeText();
                     }
                 }
             } else {
@@ -1351,18 +1306,7 @@ void CMenuArtsSelect::updatePageMode() {
                     unk328 = 4;
                     refreshPaneTextures();
                     if (mode == 0) {
-                        cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-                        if (player != NULL) {
-                            cf::CArtsSet* playerArts = player->CActorParam_getArtsSetBlock();
-                            s32 index = unk324;
-                            if (index > 4) index--;
-                            cf::CArtsParam* param = getArtsParamAtCnt(playerArts, index);
-                            help = param->getHelpText();
-                            LayoutSetTextBoxFmtValue(unk80, "txt_suject",
-                                          param->mName.c_str(), 0);
-                            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                          unk294);
-                        }
+                        showArtText();
                     } else {
                         refreshHelpText();
                     }
@@ -1372,13 +1316,7 @@ void CMenuArtsSelect::updatePageMode() {
             unk328 = 0;
             unk320 = 0;
             refreshPaneTextures();
-            name = BdatTouchStringCell("MNU_battle",
-                                        "name", sModeTextIds[unk328]);
-            help = BdatTouchStringCell("MNU_battle",
-                                        "help", sModeTextIds[unk328]);
-            LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                          unk294);
+            showModeText();
         }
     }
 
@@ -1463,10 +1401,10 @@ void CMenuArtsSelect::handleConfirm() {
         if (unk31C <= 1) return;
         if (player == NULL) return;
 
+        s32 count = 0;
         CScnItemCamera* camera = mScn->findCamera(-1);
         cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
         bool excludeSelf = false;
-        s32 count = 0;
         s32 artsIdx = unk324;
         if (artsIdx == 4) {
             artsIdx = 8;
@@ -1498,15 +1436,13 @@ void CMenuArtsSelect::handleConfirm() {
         bool moved = false;
         if (count >= 2) {
             if (up || down) {
-                u8 next, cur;
                 for (s32 pass = 0; pass < count; pass++) {
                     bool sorted = true;
                     for (s32 i = 0; i < count - 1; i++) {
-                        next = order[i + 1];
-                        cur = order[i];
-                        if (screenX[cur] > screenX[next]) {
-                            order[i] = next;
-                            order[i + 1] = cur;
+                        if (screenX[order[i]] > screenX[order[i + 1]]) {
+                            u8 temp = order[i];
+                            order[i] = order[i + 1];
+                            order[i + 1] = temp;
                             sorted = false;
                         }
                     }
@@ -1543,9 +1479,7 @@ void CMenuArtsSelect::handleConfirm() {
     } else if (confirm) {
         if (unk324 == 4) {
             u8 modeActions[5] = {0, 0, 1, 6, 5};
-            mSelState.mKind = 0;
-            mSelState.mIndex = modeActions[unk328];
-            mSelState.mTarget = unk330;
+            mSelState.set(0, modeActions[unk328], unk330);
         } else {
             mScn->findCamera(-1);
             u8 target = 0;
@@ -1567,9 +1501,7 @@ void CMenuArtsSelect::handleConfirm() {
             }
             s32 artsIdx = unk324;
             if (artsIdx > 4) artsIdx--;
-            mSelState.mKind = 1;
-            mSelState.mIndex = artsIdx;
-            mSelState.mTarget = target;
+            mSelState.set(1, artsIdx, target);
         }
 
         if (unk324 != 4 || unk328 != 7 || cf::CBattleManager::getInstance()->mChain.CheckActivateReady(0) != 0) {
@@ -2032,8 +1964,8 @@ void CMenuArtsSelect::refreshPaneTextures() {
     // System texture ids per talent slot mode (mode 4 takes both from the art).
     u16 iconIds[8] = {0x8c, 0x8d, 0x8e, 0x8f, 0x8c, 0x8c, 0x8c, 0x8c};
     u16 iconBaseIds[8] = {0x88, 0x89, 0x8a, 0x8b, 0x7d, 0x7d, 0x7d, 0x7d};
-    u16 iconId = iconIds[unk328];
     u16 iconBaseId = iconBaseIds[unk328];
+    u16 iconId = iconIds[unk328];
 
     if (unk328 == 4) {
         u32 code = getTalentArtId(move->unk8C_3);
@@ -2238,27 +2170,10 @@ void CMenuArtsSelect::updateSlotStates() {
                         if (unk328 == 4) {
                             refreshHelpText();
                         } else {
-                            name = BdatTouchStringCell("MNU_battle",
-                                                        "name", sModeTextIds[unk328]);
-                            help = BdatTouchStringCell("MNU_battle",
-                                                        "help", sModeTextIds[unk328]);
-                            LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                          unk294);
+                            showModeText();
                         }
                     } else {
-                        cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-                        if (player != NULL) {
-                            cf::CArtsSet* playerArts = player->CActorParam_getArtsSetBlock();
-                            s32 index = unk324;
-                            if (index > 4) index--;
-                            cf::CArtsParam* param = getArtsParamAtCnt(playerArts, index);
-                            help = param->getHelpText();
-                            LayoutSetTextBoxFmtValue(unk80, "txt_suject",
-                                          param->mName.c_str(), 0);
-                            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                          unk294);
-                        }
+                        showArtText();
                     }
                     if (EneSt_GetSingleton() != NULL) {
                         EneSt_GetSingleton()->selectCursor.reset();
@@ -2291,13 +2206,7 @@ void CMenuArtsSelect::updateSlotStates() {
                 if (unk328 == 4) {
                     refreshHelpText();
                 } else {
-                    name = BdatTouchStringCell("MNU_battle",
-                                                "name", sModeTextIds[unk328]);
-                    help = BdatTouchStringCell("MNU_battle",
-                                                "help", sModeTextIds[unk328]);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-                    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help,
-                                  unk294);
+                    showModeText();
                 }
                 unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
                 unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
@@ -2310,8 +2219,9 @@ void CMenuArtsSelect::updateSlotStates() {
         unk224[i + 1]->SetVisible(b);
         unk248[i + 1]->SetVisible(b);
         if (b) {
-            if (!((1 << (i + 8)) & unk308)) {
-                unk308 = (unk308 | (1 << (i + 8))) | 0x20;
+            if (!(unk308 & (1 << (i + 8)))) {
+                unk308 |= 1 << (i + 8);
+                unk308 |= 0x20;
             }
             char* tex = MakeTplNameSysFile(param->unk74);
             TPLPalette* res = static_cast<TPLPalette*>(UIBattleFindElemTimg(tex));
@@ -2324,8 +2234,9 @@ void CMenuArtsSelect::updateSlotStates() {
                 PaneSetTexPalette(unk224[i + 1], res);
             }
         } else {
-            if ((1 << (i + 8)) & unk308) {
-                unk308 = (unk308 & ~(1 << (i + 8))) | 0x20;
+            if (unk308 & (1 << (i + 8))) {
+                unk308 &= ~(1 << (i + 8));
+                unk308 |= 0x20;
             }
         }
     }
@@ -2440,3 +2351,17 @@ void CMenuArtsSelect::bindEntryPanes() {
     unk26C[6] = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
 }
 
+// CTTask<IUIBattle> members: retail has them after the class's own functions.
+template<>
+void CTTask<IUIBattle>::Move() {
+    if (mMoveFunc) {
+        (static_cast<IUIBattle*>(this)->*mMoveFunc)();
+    }
+}
+
+template<>
+void CTTask<IUIBattle>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<IUIBattle*>(this)->*mDrawFunc)();
+    }
+}

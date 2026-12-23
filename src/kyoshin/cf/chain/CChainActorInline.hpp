@@ -4,7 +4,7 @@
 // object (cf::CfObjectActor). CChainActor.hpp only forward-declares the actor
 // (it is pulled into ~90 TUs through CBattleManager.hpp), so these live here
 // and are included by the TUs that call them or emit their weak copies
-// (CChain.o, CChainActorList.o, CChainActorPc.o, CChainActorEne.o).
+// (CChain.o, CChainActor.o, CChainActorList.o, CChainActorPc.o, CChainActorEne.o).
 // CChainActorPc::isChainableWith(CfObjectActor*) is here for the same reason.
 #include "kyoshin/cf/chain/CChainActor.hpp"
 #include "kyoshin/cf/chain/CChainActorPc.hpp"

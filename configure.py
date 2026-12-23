@@ -492,7 +492,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfCam.cpp", extra_cflags=["-inline noauto"]),  # retail never auto-inlines same-TU helpers (yawFromVec/resetHist/absFloat/xzLength/getBit1_4EC/offsetFromDir keep real bl); replaces 120 __declspec(noinline) + 6 split decls
+            Object(NonMatching, "kyoshin/cf/CfCam.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
@@ -661,7 +661,7 @@ config.libs = [
             Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/plugin/pluginUnit.cpp"),
-            Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # wave-i forced A/B: -ipa off 49/54, default / -inline noauto 48/54 (BuildPartyModel 100%->98.6%)
+            Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfMapMineManager.cpp"),
             Object(Matching, "kyoshin/CItemBoxGridSubMenu.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -728,6 +728,9 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
             Object(Matching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
+            # Own TU: a second 0.0f and an 8-byte restart in .sdata2; the CChainActor
+            # string, RTTI and vtable close CChain's old sections.
+            Object(NonMatching, "kyoshin/cf/chain/CChainActor.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainChance.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainList.cpp"),
@@ -1990,11 +1993,12 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnRootNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnUtilNw4r.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
+            Object(Matching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "monolib/src/scn/code_8049431C.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),
             Object(NonMatching, "monolib/src/scn/CVirtualLightObj.cpp"),
+            Object(NonMatching, "monolib/src/scn/CLightEnv.cpp"),
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
             Object(NonMatching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
@@ -2067,7 +2071,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
-            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", extra_cflags=["-ipa off"]),  # Wii/1.3 matches MdlDyn_AddVecAll (0xa8/0xa8) without hoisting/unrolling; -ipa off keeps .text within split budget
+            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp"),
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F0258.cpp"),

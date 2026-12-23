@@ -215,32 +215,15 @@ void CScnItemCamera::update() {}
 // origin into mTransform.mPos, then derive yaw/pitch from the
 // (mTarget - v) vector and refresh via vtable slot 9.
 // ============================================================
-extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* eye,
-                   const ml::CVec3* target, f32 roll) {
-    // Overwrite the aim point with target first (raw bit words); the direction
-    // vector is derived as (new mTarget) - eye (the sub re-reads 0x138).
-    self->mTarget = *target;
+void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3& eye,
+                   const ml::CVec3& target, f32 roll) {
+    self->mTransform.mPos = eye;
+    self->mTransform.mRot.z = roll;
+    self->mTarget = target;
 
     ml::CVec3 arg;
-    ml::CVec3 dir;
-    nw4r::math::VEC3 out;
-
-    // Copy the eye position into mTransform.mPos as raw bit words.
-    self->mTransform.mPos = *eye;
-
-    nw4r::math::VEC3Sub(&out,
-                        (const nw4r::math::VEC3*)&self->mTarget,
-                        (const nw4r::math::VEC3*)eye);
-
-    self->mTransform.mRot.z = roll;
-
-    // Two intermediate copies of the difference vector before the magnitude
-    // call: member-wise float copy via set(), then a bitwise word copy via
-    // the implicit trivial copy-assign.
-    dir.set(*(const ml::CVec3*)&out);
-    arg = dir;
-
-    self->mUnk1F4 = PSVECMag((const Vec*)&arg);
+    arg = self->mTarget - eye;
+    self->mUnk1F4 = arg.length();
 
     // Yaw around Y from the x/z components (atan2(y=dx, x=-dz)).
     self->mTransform.mRot.y =

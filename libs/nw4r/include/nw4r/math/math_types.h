@@ -518,6 +518,9 @@ inline MTX34* MTX34Mult(MTX34* pOut, const MTX34* pA, const MTX34* pB) {
     return pOut;
 }
 
+MTX34* MTX34Mult(MTX34* pOut, const MTX34* pIn, f32 factor);
+MTX34* MTX34Add(MTX34* pOut, const MTX34* pA, const MTX34* pB);
+
 inline MTX34* MTX34MultArray(MTX34* pOut, const MTX34* p1, const MTX34* pSrc,
                              u32 len) {
     PSMTXConcatArray(*p1, *pSrc, *pOut, len);

@@ -1793,7 +1793,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                 this->mField7B = 0;
             } else {
                 ml::CVec3 d;
-                nw4r::math::VEC3Sub(d, *this->mPlayer->CfObject_getPosVector(), this->mPos60);
+                d.sub(*this->mPlayer->CfObject_getPosVector(), this->mPos60);
                 if (this->mField74 & 0x80) {
                     if (d.x * d.x + d.z * d.z <= 2.25f) {
                         this->mField7B = 0;
@@ -1838,7 +1838,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                     this->mField74 &= 0xfc3f;
                 }
                 ml::CVec3 d;
-                nw4r::math::VEC3Sub(d, *this->mPlayer->CfObject_getPosVector(), this->mPos60);
+                d.sub(*this->mPlayer->CfObject_getPosVector(), this->mPos60);
                 if (d.x * d.x + d.z * d.z <= 0.25f) {
                     target = pos;
                 }
@@ -1944,12 +1944,6 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         }
         this->mField10 = this->mFieldC;
     }
-}
-
-// name-guess: whether the scene blocks the segment. Retail builds the end points
-// as temporaries bound to reference parameters.
-static inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 mask) {
-    return ScnRes_SegQueryForward_E348(&from, &to, mask, 0, 0);
 }
 
 void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {

@@ -17,6 +17,10 @@ namespace ml {
             );
         }
 
+        CMat34(const nw4r::math::MTX34& mat){
+            *static_cast<nw4r::math::MTX34*>(*this) = mat;
+        }
+
         void set(float m00, float m01, float m02, float m03, float m10, float m11, float m12, float m13,
         float m20, float m21, float m22, float m23){
             m[0][0] = m00;
@@ -52,16 +56,33 @@ namespace ml {
         }
         */
 
-        CMat34 operator*(CMat34& rhs) const {
-            CMat34 mat;
-            mul(mat, *this, rhs);
-            return mat;
+        CMat34 operator*(const CMat34& rhs) const {
+            nw4r::math::MTX34 out;
+            nw4r::math::MTX34Mult(&out, *this, rhs);
+            return out;
+        }
+
+        CMat34 operator*(float scale) const {
+            nw4r::math::MTX34 out;
+            return *nw4r::math::MTX34Mult(&out, *this, scale);
+        }
+
+        CMat34 operator+(const CMat34& rhs) const {
+            nw4r::math::MTX34 out;
+            return *nw4r::math::MTX34Add(&out, *this, rhs);
+        }
+
+        CMat34& operator*=(const CMat34& rhs){
+            CMat34 out;
+            PSMTXConcat(mtx, rhs.mtx, out.mtx);
+            *this = out;
+            return *this;
         }
 
         CVec3 operator*(const CVec3& vec) const {
-            Vec out;
-            PSMTXMultVec(mtx, vec, &out);
-            return CVec3(out.x, out.y, out.z);
+            nw4r::math::VEC3 out;
+            PSMTXMultVec(mtx, vec, out);
+            return CVec3(out);
         }
 
         void mul(CVec3& outVec, const CVec3& vec) const {
@@ -116,7 +137,7 @@ namespace ml {
             m[2][3] = 0;
         }
 
-        void setRotY(float y){
+        CMat34& setRotY(float y){
             float sinY, cosY;
             math::sincos(y, sinY, cosY);
 
@@ -132,6 +153,7 @@ namespace ml {
             m[2][1] = 0;
             m[2][2] = cosY;
             m[2][3] = 0;
+            return *this;
         }
 
         void setRotZ(float z){
@@ -187,6 +209,18 @@ namespace ml {
             PSMTXInverse(mtx, outMat->mtx);
         }
 
+        //Unofficial. Inverts a rotation plus translation: transposes the rotation and turns the translation back.
+        void invertRigid(){
+            CVec3 t(-m[0][3], -m[1][3], -m[2][3]);
+            float tmp;
+            tmp = m[0][1]; m[0][1] = m[1][0]; m[1][0] = tmp;
+            tmp = m[0][2]; m[0][2] = m[2][0]; m[2][0] = tmp;
+            tmp = m[1][2]; m[1][2] = m[2][1]; m[2][1] = tmp;
+            m[0][3] = m[0][0] * t.x + m[0][1] * t.y + m[0][2] * t.z;
+            m[1][3] = m[1][0] * t.x + m[1][1] * t.y + m[1][2] * t.z;
+            m[2][3] = m[2][0] * t.x + m[2][1] * t.y + m[2][2] * t.z;
+        }
+
         CVec3 getTranslation() const {
             return CVec3(m[0][3], m[1][3], m[2][3]);
         }
@@ -195,6 +229,24 @@ namespace ml {
             m[0][3] += x;
             m[1][3] += y;
             m[2][3] += z;
+        }
+
+        void getTranslation(CVec3& vec) const {
+            vec.set(m[0][3], m[1][3], m[2][3]);
+        }
+
+        //Scales every basis column to unit length; zero columns are left alone.
+        void normalizeAxes(){
+            for(int i = 0; i < 3; i++){
+                CVec3 axis(m[0][i], m[1][i], m[2][i]);
+                float lenSq = axis.lenSq();
+                if(lenSq){
+                    nw4r::math::VEC3Scale(axis, axis, 1.0f / nw4r::math::FSqrt(lenSq));
+                    m[0][i] = axis.x;
+                    m[1][i] = axis.y;
+                    m[2][i] = axis.z;
+                }
+            }
         }
 
         void addTranslation(const CVec3& vec){

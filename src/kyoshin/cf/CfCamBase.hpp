@@ -80,6 +80,17 @@ public:
 // emitted weak in the first TU whose vtable references them.
 struct CfCamSaveState;
 
+// Fixed ring of position samples: retail calls its empty constructor, operator[] and size() out of line.
+template <typename T, int N> class CfCamHistory {
+public:
+    CfCamHistory() {}
+    T& operator[](int index) { return mItems[index]; }
+    int size() const { return N; }
+
+private:
+    T mItems[N];
+};
+
 class CfCamFollow : public CfCam {
 public:
     CfCamFollow(CfObject* target, CScnItemCamera* camera);
@@ -103,7 +114,7 @@ public:
     ml::CVec3 field_0x4C;
     ml::CVec3 field_0x58; // state-block vector
     ml::CVec3 field_0x64;
-    Vec mHistory[16]; // 0x70..0x130 position history (POD samples; cfCam_vec3AtIndex / cfCam_histCount)
+    CfCamHistory<ml::CVec3, 16> mHistory; // 0x70..0x130 position history
     ml::CMat34 unk130; // 0x130 copy of the scene camera's local matrix (mTransform.mLocalMat)
     CScnItemCamera* mScnCamera; // 0x160 scene camera item (ctor arg2)
     CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
@@ -201,9 +212,13 @@ public:
     void zeroUnk04();
     void recomputeEyeTarget(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
     void syncCamFlags(CfObjectMove* arg);
-    int aimOnCollide(float* arg2, float* arg3);
-    void nop07C0(ml::CVec3* a, ml::CVec3* b);
-    void applyRelPos(const ml::CVec3* src, const ml::CVec3* arg, int c, float f1, float f2);
+    int aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3);
+    ml::CVec3 getFollowSrc();
+    ml::CVec3 prepFollowVec(const ml::CVec3& dir, int sel);
+    ml::CVec3 buildOffset(const ml::CVec3& dir, const ml::CVec3& angles, float f);
+    ml::CVec3 offsetFromDir(const ml::CVec3& pos, const ml::CVec3& dir, float f);
+    void nop07C0(ml::CVec3* a, const ml::CVec3& b);
+    void applyRelPos(const ml::CVec3& src, const ml::CVec3& arg, int c, float f1, float f2);
     int groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
     int correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 };
@@ -214,23 +229,23 @@ public:
 struct CfCamSaveState {
     CfCamSaveState() : mFlags(0), unk1D4(0), unk1D8(0) {}
 
-    Vec        mLookatSrc; // 0x000
-    Vec        mTarget; // 0x00C
-    Vec        mEye; // 0x018
-    Vec        field_0x34; // 0x024
-    Vec        field_0x40; // 0x030
-    Vec        field_0x4C; // 0x03C
-    Vec        field_0x58; // 0x048
-    Vec        mHistory[16]; // 0x054
-    Vec        mRotA; // 0x114
-    Vec        mRotB; // 0x120
-    Vec        field_0x180; // 0x12C
-    Vec        field_0x18C; // 0x138
-    Vec        field_0x198; // 0x144
-    Vec        field_0x1A4; // 0x150
-    Vec        field_0x1B0; // 0x15C
-    Vec        field_0x1BC; // 0x168
-    Vec        field_0x1C8; // 0x174
+    ml::CVec3  mLookatSrc; // 0x000
+    ml::CVec3  mTarget; // 0x00C
+    ml::CVec3  mEye; // 0x018
+    ml::CVec3  field_0x34; // 0x024
+    ml::CVec3  field_0x40; // 0x030
+    ml::CVec3  field_0x4C; // 0x03C
+    ml::CVec3  field_0x58; // 0x048
+    CfCamHistory<ml::CVec3, 16> mHistory; // 0x054
+    ml::CVec3  mRotA; // 0x114
+    ml::CVec3  mRotB; // 0x120
+    ml::CVec3  field_0x180; // 0x12C
+    ml::CVec3  field_0x18C; // 0x138
+    ml::CVec3  field_0x198; // 0x144
+    ml::CVec3  field_0x1A4; // 0x150
+    ml::CVec3  field_0x1B0; // 0x15C
+    ml::CVec3  field_0x1BC; // 0x168
+    ml::CVec3  field_0x1C8; // 0x174
     u32        mFlags; // 0x180
     u32        unk1D4; // 0x184
     u16        unk1D8; // 0x188

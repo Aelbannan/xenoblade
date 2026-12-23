@@ -1833,7 +1833,7 @@ u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
     // Struct copy of *posB; component subtracts.
     // NOTE: retail emits paired-single ops here (psq_l/ps_sub/ps_add). Scalar
     // source does not trigger MWCC's PS vectorizer, and inline ASM kernels
-    // (CfCam_ps.inl style) regress overall scheduling because MWCC allocates
+    // regress overall scheduling because MWCC allocates
     // the kernel temps into callee-saved FPRs. Open item for next pass.
     nw4r::math::VEC3 delta = *posB;
     delta -= *posA;
@@ -2016,9 +2016,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
             if (bit8Flag != 0) {                audible = 1;
             } else if (bit2Flag != 0) {
                 ml::CVec3* pos2 = obj->CfObject_getPosVector();
-                volatile float t14 = base30.y - pos2->y;   // sp+0x14
-                (void)t14;
-                if (cfCam_absFloat((const f32*)&t14) < sReslistGaugeB) {
+                if (ml::math::abs(base30.y - pos2->y) < sReslistGaugeB) {
                     audible = 1;
                 }
             }
@@ -2112,15 +2110,11 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
                     rec.mValue = 0.1f;
                 } else if (boosted != 0) {
                     ml::CVec3* p = obj->CfObject_getPosVector();
-                    volatile float t10 = p->y - base30.y;      // sp+0x10
-                    (void)t10;
-                    float bv = cfCam_absFloat((const f32*)&t10);
+                    float bv = ml::math::abs(p->y - base30.y);
                     rec.mValue = (tmp20 + bv) / 3.0f;
                 } else {
                     ml::CVec3* p = obj->CfObject_getPosVector();
-                    volatile float t0c = p->y - base30.y;      // sp+0x0C
-                    (void)t0c;
-                    float bv = cfCam_absFloat((const f32*)&t0c);
+                    float bv = ml::math::abs(p->y - base30.y);
                     rec.mValue = 4.0f * bv + tmp20;
                 }
                 cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
@@ -2595,7 +2589,7 @@ void UnkClass_805764CC::applyProximitySpeed(cf::CfObject* partner,
                 }
             } else if (partner != 0) {
                 ml::CVec3 delta = *partner->CfObject_getPosVector() - *obj->CfObject_getPosVector();
-                float dist = cfCam_xzLength(&delta);
+                float dist = delta.getLengthXZ();
                 if (dist < limit) {
                     apply = false;
                     if (obj->testObj68mask(0xC00) == 0 && obj->testObj68mask(0x100000) != 0) {

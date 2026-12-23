@@ -66,6 +66,3 @@ public:
     CScnItemCameraNw4r* mSlotsD8;  // 0xD8
     u16 mSubCountDC;               // 0xDC
 };
-
-// Scene root of `scene` (out-of-line accessor of this TU).
-CScnRoot* CScnItemPool_resolveScene(CScn* scene);

@@ -682,9 +682,7 @@ static inline ml::CVec3 CamEvtObjectPoint(cf::CfObject* obj, ml::CVec3& offset, 
     if (obj != 0) {
         ml::CVec3 aim;
         CamEvtCalcAimPoint(&aim, obj);
-        ml::CVec3 res;
-        cfCam_applyBasis(&res, &aim, &offset, angle);
-        return res;
+        return cfCam_applyBasis(aim, offset, angle);
     }
     return offset;
 }
@@ -742,9 +740,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     } else if (c1 == 2) {
         *out1 = CamEvtObjectPoint(b, p1, scale);
     } else if (c1 == 3) {
-        ml::CVec3 res;
-        cfCam_applyBasis(&res, &aim, &p1, scale);
-        *out1 = res;
+        *out1 = cfCam_applyBasis(aim, p1, scale);
     }
 
     if (c2 == 1) {
@@ -752,9 +748,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
     } else if (c2 == 2) {
         *out2 = CamEvtObjectPoint(b, p2, scale);
     } else if (c2 == 3) {
-        ml::CVec3 res;
-        cfCam_applyBasis(&res, &aim, &p2, scale);
-        *out2 = res;
+        *out2 = cfCam_applyBasis(aim, p2, scale);
     }
 
     // s0 forces the second output's pitch onto the first.

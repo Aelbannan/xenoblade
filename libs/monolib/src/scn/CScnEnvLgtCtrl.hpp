@@ -23,7 +23,7 @@ struct CScnEnvLgtCtrlLgtGate;
 // the scnLgtDispatchEnv light-env dispatch (full definitions in their headers).
 class CScnVirtualLight;      // CScnVirtualLight.hpp
 class CScnCameraMan;         // CScnCameraMan.hpp (+0x68 camera work / findItem)
-class CLightEnv;             // CVirtualLightObj.hpp
+class CLightEnv;             // CLightEnv.hpp
 class CScnEnvLgtData;        // code_804BF59C.hpp
 struct CScnEnvLgtCtrlLightEnvView;
 struct CScnEnvLgtCtrlLgtItem20;

@@ -2223,13 +2223,22 @@ kyoshin/menu/CMenuLvUp.cpp:
 	.sdata2     start:0x8066B2A8 end:0x8066B2C0
 
 kyoshin/cf/chain/CChain.cpp:
-	extab       start:0x800186B0 end:0x8001881C
-	extabindex  start:0x80030D10 end:0x80030E84
-	.text       start:0x80276C30 end:0x8027AA50
-	.rodata     start:0x8050A398 end:0x8050A3E8
-	.data       start:0x8053B980 end:0x8053BAC0
-	.sdata      start:0x80665318 end:0x80665358
-	.sdata2     start:0x8066B2C0 end:0x8066B310
+	extab       start:0x800186B0 end:0x800187D4
+	extabindex  start:0x80030D10 end:0x80030E18
+	.text       start:0x80276C30 end:0x80279B24
+	.rodata     start:0x8050A398 end:0x8050A3D8
+	.data       start:0x8053B980 end:0x8053BA48
+	.sdata      start:0x80665318 end:0x80665350
+	.sdata2     start:0x8066B2C0 end:0x8066B2F8
+
+kyoshin/cf/chain/CChainActor.cpp:
+	extab       start:0x800187D4 end:0x8001881C
+	extabindex  start:0x80030E18 end:0x80030E84
+	.text       start:0x80279B24 end:0x8027AA50
+	.rodata     start:0x8050A3D8 end:0x8050A3E8
+	.data       start:0x8053BA48 end:0x8053BAC0
+	.sdata      start:0x80665350 end:0x80665358
+	.sdata2     start:0x8066B2F8 end:0x8066B310
 
 kyoshin/cf/chain/CChainActorList.cpp:
 	extab       start:0x8001881C end:0x80018984
@@ -6928,11 +6937,17 @@ monolib/src/scn/CVirtualLightDir.cpp:
 	.sdata2     start:0x8066D240 end:0x8066D248
 
 monolib/src/scn/CVirtualLightObj.cpp:
-	extab       start:0x8001EF34 end:0x8001F168
-	extabindex  start:0x80036AF4 end:0x80036BB4
-	.text       start:0x80494798 end:0x80495C2C
+	extab       start:0x8001EF34 end:0x8001EF64
+	extabindex  start:0x80036AF4 end:0x80036B3C
+	.text       start:0x80494798 end:0x804950F4
 	.data       start:0x80572100 end:0x80572118
-	.sdata2     start:0x8066D248 end:0x8066D270
+	.sdata2     start:0x8066D248 end:0x8066D258
+
+monolib/src/scn/CLightEnv.cpp:
+	extab       start:0x8001EF64 end:0x8001F168
+	extabindex  start:0x80036B3C end:0x80036BB4
+	.text       start:0x804950F4 end:0x80495C2C
+	.sdata2     start:0x8066D258 end:0x8066D270
 
 monolib/src/scn/CScn.cpp:
 	extab       start:0x8001F168 end:0x8001F214

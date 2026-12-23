@@ -30,7 +30,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // Zeroes the actor list: clears the pointer array, count, and flag.
-void cf::CChainList::Clear() {
+void cf::CChainMember::Clear() {
     memset(mActors, 0, sizeof(mActors));
     mCount = 0;
     mFlag = 0;
@@ -39,7 +39,7 @@ void cf::CChainList::Clear() {
 
 // Removes from @p chainList every actor whose referenced object is dead
 // (lookupWorkAtAddr), calling vtable[5] and shifting the array down.
-void cf::CChainList::SweepDead() {
+void cf::CChainMember::SweepDead() {
     cf::CChainActor** p;
     int i = 0;
     while (i < (int)mCount) {
@@ -61,7 +61,7 @@ void cf::CChainList::SweepDead() {
 
 // Calls vtable[4] on every actor in the list (r12 bidirectional dispatch via
 // the manual vtable at +0x70).
-void cf::CChainList::UpdateAll() {
+void cf::CChainMember::UpdateAll() {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* a = mActors[i];
         a->update();
@@ -70,14 +70,14 @@ void cf::CChainList::UpdateAll() {
 
 
 // Appends @p p to the actor list at index mCount, then increments mCount.
-void cf::CChainList::PushBack(cf::CChainActor* p) {
+void cf::CChainMember::PushBack(cf::CChainActor* p) {
     mActors[mCount++] = p;
 }
 
 
 
 // Removes the actor whose unk0 matches @p key (if any); returns whether found.
-int cf::CChainList::RemoveKey(u32 key) {
+int cf::CChainMember::RemoveKey(u32 key) {
     for (int i = 0; i < (int)mCount; i++) {
         if ((u32)mActors[i]->unk0 == key) {
             cf::CChainActor** p = &mActors[i];
@@ -97,7 +97,7 @@ int cf::CChainList::RemoveKey(u32 key) {
 
 // Links the actor at @p index to its successor (the last one wraps to the
 // first), or every actor in turn when @p index is -1.
-void cf::CChainList::LinkList(int target, int index) {
+void cf::CChainMember::LinkList(int target, int index) {
     if (index == -1) {
         for (int i = 0; i < (int)mCount; i++) {
             LinkList(target, i);
@@ -116,7 +116,7 @@ void cf::CChainList::LinkList(int target, int index) {
 // The actor pointer is re-read from the list before each use (retail reloads
 // *r31 after every call), and the next-index saturation is `(i+1 < count)
 // ? i+1 : 0` (the retail min idiom yields 0, not count, when i+1 >= count).
-void cf::CChainList::StepTargets(int target) {
+void cf::CChainMember::StepTargets(int target) {
     for (int i = 0; i < (int)mCount; i++) {
         mActors[i]->setChainMode(target);
         if (target != 0 && mActors[i]->isEnabled() != 0) {
@@ -133,7 +133,7 @@ void cf::CChainList::StepTargets(int target) {
 
 
 // Returns 1 if any resident actor's vtable[22] (+0x58) value matches @p key.
-int cf::CChainList::HasCount(int key) {
+int cf::CChainMember::HasCount(int key) {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* actor = mActors[i];
         if (actor->getCharaId() == key)
@@ -144,7 +144,7 @@ int cf::CChainList::HasCount(int key) {
 
 
 // Returns the list entry whose first u32 field matches @p key.
-cf::CChainActor* cf::CChainList::FindKey(cf::CfObjectActor* key) {
+cf::CChainActor* cf::CChainMember::FindKey(cf::CfObjectActor* key) {
     for (int i = 0; i < (int)mCount; i++) {
         if (key == mActors[i]->unk0)
             return mActors[i];
@@ -155,7 +155,7 @@ cf::CChainActor* cf::CChainList::FindKey(cf::CfObjectActor* key) {
 
 // Checks (via testActorStatus) whether the resident actors satisfy @p condition;
 // the polarity of the result depends on @p check.
-int cf::CChainList::CheckCondition(int target, int check) {
+int cf::CChainMember::CheckCondition(int target, int check) {
     cf::CChainActor** p;
     cf::CfObjectActor* obj;
     if (check == 0) {

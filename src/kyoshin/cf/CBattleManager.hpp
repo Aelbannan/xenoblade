@@ -164,6 +164,12 @@ namespace cf{
             return getInstance()->mChain.ValidateTarget(actor) == 0;
         }
 
+        // name-guess: whether a chain is running. Retail tests the negated idle state.
+        static bool isChainRunning() {
+            bool idle = getInstance()->unk20C8.field_0 == 0;
+            return !idle;
+        }
+
         //0x0: vtable
 
         reslist<CfObjectActor*> mActorList1; //0x4

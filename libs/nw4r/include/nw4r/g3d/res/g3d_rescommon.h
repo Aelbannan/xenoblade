@@ -214,20 +214,13 @@ struct ResNameData {
     char str[4]; // at 0x4
 };
 
-class ResName : public ResCommon<const ResNameData> {
-public:
-    explicit ResName(const void* pData) : ResCommon(pData) {}
+} // namespace g3d
+} // namespace nw4r
 
-    u32 GetLength() const {
-        return ref().len;
-    }
+#include <nw4r/g3d/res/g3d_rescommon_ac.h>
 
-    const char* GetName() const {
-        return ref().str;
-    }
-
-    bool operator==(const ResName rhs) const;
-};
+namespace nw4r {
+namespace g3d {
 
 /******************************************************************************
  *

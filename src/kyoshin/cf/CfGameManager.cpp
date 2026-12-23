@@ -62,6 +62,7 @@
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/MathCalls.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/FixStr.hpp"
 #include <string.h>
@@ -482,7 +483,6 @@ union ResourceDestination {
 
 
 
-extern "C" void cfCam_zeroVec3(ml::CVec3* out);
 
 cf::CfObject* gmSpawnMask8000();
 
@@ -2578,12 +2578,12 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
 // object's position is added last. A missing object gives the origin.
 void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) {
     if (gmObj == nullptr) {
-        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
+        static_cast<ml::CVec3*>(out)->setZero();
         return;
     }
     f32 heading = gmObj->CfObject_getMoveHeadAngle();
     if (mode == 0) {
-        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
+        static_cast<ml::CVec3*>(out)->setZero();
         static_cast<ml::CVec3*>(out)->y = 1.0f;
     } else if (mode == 1) {
         // 135 degrees to one side of the heading.
@@ -2644,7 +2644,7 @@ cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
                 camFlag = true;
             }
         } else {
-            cfCam_zeroVec3(&pos[i]);
+            pos[i].setZero();
             yaw[i] = 0.0f;
             useTarget[i] = 0;
             present[i] = 0;
@@ -3870,7 +3870,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
     if (mode == 0) {
         ml::CCol4 bufA;
         CfRes_getGameScene();
-        cfCam_copyBlock16(&bufA, (CfRes_getGameScene())->getFadeColor());
+        __ct__Q22ml5CCol4FRCQ22ml5CCol4(&bufA, (CfRes_getGameScene())->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (cf::CfGameManager::compareFloatVectors(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
@@ -3883,7 +3883,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
     } else if (mode == 1) {
         ml::CCol4 bufA;
         CfRes_getGameScene();
-        cfCam_copyBlock16(&bufA, (CfRes_getGameScene())->getFadeColor());
+        __ct__Q22ml5CCol4FRCQ22ml5CCol4(&bufA, (CfRes_getGameScene())->getFadeColor());
         ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (cf::CfGameManager::compareFloatVectors(&bufA, &cand)) {
             ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);

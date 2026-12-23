@@ -1261,9 +1261,14 @@ kyoshin/menu/CMenuLvUp.cpp:
 	.text       start:0x80277E4C end:0x802790B4
 
 kyoshin/cf/chain/CChain.cpp:
-	extab       start:0x80018758 end:0x800188C4
-	extabindex  start:0x80030FAC end:0x80031120
-	.text       start:0x802790B4 end:0x8027CED4
+	extab       start:0x80018758 end:0x8001887C
+	extabindex  start:0x80030FAC end:0x800310B4
+	.text       start:0x802790B4 end:0x8027BFA8
+
+kyoshin/cf/chain/CChainActor.cpp:
+	extab       start:0x8001887C end:0x800188C4
+	extabindex  start:0x800310B4 end:0x80031120
+	.text       start:0x8027BFA8 end:0x8027CED4
 
 kyoshin/cf/chain/CChainActorList.cpp:
 	extab       start:0x800188C4 end:0x80018A2C
@@ -4981,9 +4986,14 @@ monolib/src/scn/CVirtualLightDir.cpp:
 	.text       start:0x80498770 end:0x8049880C
 
 monolib/src/scn/CVirtualLightObj.cpp:
-	extab       start:0x8001F088 end:0x8001F2BC
-	extabindex  start:0x80036DFC end:0x80036EBC
-	.text       start:0x8049880C end:0x80499CA0
+	extab       start:0x8001F088 end:0x8001F0B8
+	extabindex  start:0x80036DFC end:0x80036E44
+	.text       start:0x8049880C end:0x80499168
+
+monolib/src/scn/CLightEnv.cpp:
+	extab       start:0x8001F0B8 end:0x8001F2BC
+	extabindex  start:0x80036E44 end:0x80036EBC
+	.text       start:0x80499168 end:0x80499CA0
 
 monolib/src/scn/CScn.cpp:
 	extab       start:0x8001F2BC end:0x8001F370

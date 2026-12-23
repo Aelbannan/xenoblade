@@ -74,11 +74,15 @@ public:
         mHandle = mtl::INVALID_HANDLE;
     }
 
-    // Destroys every element, then releases the storage.
-    void clear(){
+    void destroyItems(){
         for(u32 i = 0; i < mCount; i++){
             (&mArray[i])->~T();
         }
+    }
+
+    // Destroys every element, then releases the storage.
+    void clear(){
+        destroyItems();
         destroy();
     }
 

@@ -17,16 +17,10 @@ namespace ml {
             mNormal.normalizeSub();
         }
 
-        CVec3 convertRayToNormal(const CVec3& rayStartPos, const CVec3& rayEndPos) const {
-            CVec3 normal = rayEndPos - rayStartPos;
-            normal.normalizeSub();
-            return normal;
-        }
-
-        //Sets this plane from the given ray start/end position.
-        void set(const CVec3& rayStartPos, const CVec3& rayEndPos){
-            mNormal = convertRayToNormal(rayStartPos, rayEndPos);
-            mDist = -CVec3::dot(rayStartPos, mNormal);
+        //Sets this plane from a point on it and its unit normal.
+        void set(const CVec3& pos, const CVec3& normal){
+            mNormal = normal;
+            mDist = -CVec3::dot(pos, normal);
         }
 
         float getPointDistance(const CVec3& pos) const {

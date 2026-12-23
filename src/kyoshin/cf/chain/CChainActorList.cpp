@@ -211,7 +211,7 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
 }
 
 
-void cf::CChainActorList::CollectChainable(cf::CChainList* other,
+void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
                    cf::CfObjectActor* target) {
     cf::CChainActor* found = findActor(target);
     if (found != 0) found->clearStock();
@@ -228,8 +228,8 @@ void cf::CChainActorList::CollectChainable(cf::CChainList* other,
 
 // For each actor in @p list, ensures it is present in @p actorList's reslist
 // (adding it via CChainActorList::InsertOrdered when missing), then clears @p list.
-void cf::CChainActorList::MergeList(cf::CChainList* list) {
-    cf::CChainList* l = list;
+void cf::CChainActorList::MergeList(cf::CChainMember* list) {
+    cf::CChainMember* l = list;
     for (int i = 0; i < (int)l->mCount; i++) {
         cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : 0;
         if (findActor(actor->unk0) == 0)

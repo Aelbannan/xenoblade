@@ -221,6 +221,8 @@ public:
     virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing,
                                        nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
 
+    nw4r::g3d::ResMdl getResMdl() const { return nw4r::g3d::ResMdl(field_0x146C); }
+
     // Non-virtual helpers defined in CScnItemModelNw4r.cpp.
     void syncCamHookup();                                     // inline (retail Func80487EE0 tail)
     void scanUserData();
@@ -307,7 +309,7 @@ namespace ml { struct CVec3; }
 // caller's vector to MdlDyn_AddVecAll.
 void scnImN4DynStart(CScnItemModelNw4r* model);
 void scnImN4SetShadFlg(CScnItemModelNw4r* model);
-void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
+void scnImN4DynStop(CScnItemModelNw4r* model, const ml::CVec3& offset);
 
 // scnImN4Teardown cross-TU imports: anim sub-object teardown (defined in
 // CScn_80496B0C.cpp), pool deregistration (CScnItemModel.cpp), CMdlDynamics

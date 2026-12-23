@@ -194,7 +194,14 @@ public:
     u32 field_85C;                 // 0x85C
     u32 field_860;                 // 0x860 bytes carved from pool
     u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
+    // flags7A4 bits, named by mask.
     u32 getFlag2() const { return (flags7A4 >> 1) & 1; }
+    u32 getFlag8() const { return (flags7A4 >> 3) & 1; }        // has dynamics chains
+    u32 getFlag80() const { return (flags7A4 >> 7) & 1; }
+    u32 getFlag20000() const { return (flags7A4 >> 17) & 1; }   // no time passes this frame
+    u32 getFlag80000() const { return (flags7A4 >> 19) & 1; }
+    u32 getFlag100000() const { return (flags7A4 >> 20) & 1; }
+    u32 getValue7E8() const { return value7E8; }
     void setFlag1Tree(u32 enable);
     // Set/clear flags7A8 bits 0 (a) and 1 (b).
     void setFlags7A8_12(u32 a, u32 b);

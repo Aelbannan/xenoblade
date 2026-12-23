@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CQuat.hpp"
 #include "monolib/math/Utility.hpp"
 #include <revolution/MTX.h>
 
@@ -110,6 +111,38 @@ namespace ml {
             cosY*sinZ, sinX*sinY*sinZ + cosX*cosZ, cosX*sinY*sinZ - sinX*cosZ,
             -sinY,     sinX*cosY,                  cosX*cosY
             );
+        }
+
+        //Roll, then pitch, then yaw.
+        CMat33& setRotZXY(const CVec3& angle){
+            setRotZ(angle.z);
+            addRotX(angle.x);
+            addRotY(angle.y);
+            return *this;
+        }
+
+        void setRotQuat(const CQuat& q){
+            float x2 = q.x + q.x;
+            float y2 = q.y + q.y;
+            float z2 = q.z + q.z;
+            float xx = q.x * x2;
+            float xy = q.x * y2;
+            float xz = q.x * z2;
+            float yy = q.y * y2;
+            float yz = q.y * z2;
+            float zz = q.z * z2;
+            float wx = q.w * x2;
+            float wy = q.w * y2;
+            float wz = q.w * z2;
+            m[0][0] = 1.0f - (yy + zz);
+            m[0][1] = xy - wz;
+            m[0][2] = xz + wy;
+            m[1][0] = xy + wz;
+            m[1][1] = 1.0f - (xx + zz);
+            m[1][2] = yz - wx;
+            m[2][0] = xz - wy;
+            m[2][1] = yz + wx;
+            m[2][2] = 1.0f - (xx + yy);
         }
 
         void getRotZXY(CVec3& outVec){

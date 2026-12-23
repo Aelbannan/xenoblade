@@ -105,7 +105,8 @@ namespace ml {
         }
 
         //Converts this quaternion to euler angles, storing the result in the given vector.
-        inline void getRotXYZ(CVec3* result) const {
+        //Returns false at the pitch singularity, where only x is resolved.
+        inline bool getRotXYZ(CVec3* result) const {
             //So many variables :p
             float twoX = x + x;
             float twoY = y + y;
@@ -137,18 +138,46 @@ namespace ml {
                     result->x = math::atan2Rad(twoYZ + twoXW, 1.0f - (twoX2 + twoY2));
                     //z = atan2(2xy + 2zw, 1 - (2y^2 + 2z^2))
                     result->z = math::atan2Rad(twoXY + twoZW, 1.0f - (twoY2 + twoZ2));
+                    return true;
                 }else{
                     //angle > pi/2
                     //x = -atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                     result->x = -math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                     result->z = 0;
+                    return false;
                 }
             }else{
                 //angle < -pi/2
                 //x = atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                 result->x = math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                 result->z = 0;
+                return false;
             }
+        }
+
+        //Unofficial
+        CQuat& normalize(){
+            PSQUATNormalize(*this, *this);
+            return *this;
+        }
+
+        //Spherical interpolation from a (t = 0) to b (t = 1) along the shorter arc.
+        static CQuat slerp(const CQuat& a, const CQuat& b, float t){
+            float dot = PSQUATDotProduct(a, b);
+            CQuat target;
+            if(dot < 0.0f){
+                dot = -dot;
+                target = -b;
+            }else{
+                target = b;
+            }
+            if(dot >= 1.0f) dot = 1.0f;
+            float angle = math::acos(dot);
+            if(math::abs(angle) < epsilon) return target;
+            float invSin = 1.0f / math::sin(angle);
+            float weightA = invSin * math::sin((1.0f - t) * angle);
+            float weightB = invSin * math::sin(t * angle);
+            return a * weightA + target * weightB;
         }
 
         static void slerp(CQuat& outQuat, const CQuat& a, const CQuat& b, float t);

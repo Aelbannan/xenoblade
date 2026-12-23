@@ -198,7 +198,7 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
     ml::CMat34::mul(rot, rot, rotY);
     rotX.setRotX(mSpineAngles.x);
     ml::CMat34::mul(rot, rot, rotX);
-    world = rot * world;
+    world *= rot;
     manip->SetMtx(world);
 }
 
@@ -293,6 +293,6 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
 
     ml::CMat34 rot;
     rot.setRotXYZ(mHeadAngles);
-    world = rot * world;
+    world *= rot;
     manip->SetMtx(world);
 }

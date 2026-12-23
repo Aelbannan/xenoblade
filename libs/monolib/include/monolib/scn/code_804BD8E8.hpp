@@ -24,9 +24,20 @@ s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int 
 extern "C" s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
                                            u32 flag);
 
+// name-guess: whether anything blocks the segment. Retail builds the end points
+// as temporaries bound to reference parameters.
+inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 filterA, u32 filterB = 0) {
+    return ScnRes_SegQueryForward_E348(&from, &to, filterA, filterB, 0);
+}
+
 // Vertical ray through `pos`; returns the hit count.
 extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound);
+
+// name-guess: vertical ray whose start point is a temporary bound to a reference.
+inline int probeVertical(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound) {
+    return ScnRes_VertRayForward_E398(&pos, filterA, mode, flag, rayLen, yBound);
+}
 
 // name-guess: shared .sdata2 0.7071f (cos 45 deg) slope limit that callers pass
 // to the ray / ground probes (retail 0x8066AF20 eu/us).

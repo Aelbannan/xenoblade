@@ -57,5 +57,11 @@ namespace cf {
         inline virtual void setRunKey(int key);         // +0x6C
         inline virtual int isBusy();                    // +0x70
         virtual int isLocked() { return 0; }            // +0x74
+
+        // Inlined into the checks above (CChainActor.cpp). name-guess: all four.
+        int isInRange(int target);
+        int checkArts(int slot, int options);
+        int isReverseArts(int slot);
+        int isTalentReady(int slot);
     };
 }

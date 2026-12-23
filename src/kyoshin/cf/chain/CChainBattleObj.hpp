@@ -10,7 +10,6 @@
 namespace cf {
     class CArtsSet;
     class CArtsParam;
-    class CChainVoiceRes;
 
     // The chain code's battle objects are cf::CfObjectActor (CActorParam at
     // +0x0 with CBattleState at +0x8, CAIAction at +0x3380, CfObjectMove at

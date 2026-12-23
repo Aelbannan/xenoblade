@@ -19,12 +19,10 @@
 namespace cf {
 
 
-// One entry of the move-list array at +0x78 (0x14 bytes each): three floats,
+// One entry of the move-list array at +0x78 (0x14 bytes each): a position,
 // a flags halfword, two bytes and a scaled float.
 struct CfMoveSubEntry {
-    f32 mPosX;                  // 0x00 name-guess: bdat "posX" column, copied to mPosition.x
-    f32 mPosY;                  // 0x04 name-guess: bdat "posY" column, copied to mPosition.y
-    f32 mPosZ;                  // 0x08 name-guess: bdat "posZ" column, copied to mPosition.z
+    ml::CVec3 mPos;             // 0x00 bdat "posX"/"posY"/"posZ" columns
     u16 mFlags;                 // 0x0C flags (bdat "p_type" column, plus line_type bit 0x8000)
     u8 mWaitTime;               // 0x0E bdat "wait_time" column (x30 frames into mStepTimer)
     u8 mPatTime;                // 0x0F bdat "pat_time" column (x30 frames into field_0x72)
@@ -53,21 +51,26 @@ public:
         struct {
             u32 mRateFlags;            // 0x4C pursuit/flee flags (1/2 flee turn, 4/8 pursuit restart)
             u32 mRateSel;              // 0x50 sRateSelectors index
-            u32 mRateTimer;            // 0x54 frames left at the current rate
+            s32 mRateTimer;            // 0x54 frames left at the current rate
             f32 mRate;                 // 0x58 move rate (setMoveFacing)
             f32 mProbeRadius;          // 0x5C ProbeApproachPoint radius
         };
         struct {
             ml::CVec3 mGoalPos;        // 0x4C move-list goal position
-            u16 mListFlags;            // 0x58 move-list state flags
-            u16 mCurrMoveEntryIndex;   // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
+            s16 mMoveEntryCount;       // 0x58 used entries of mMoveEntries
+            s16 mCurrMoveEntryIndex;   // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
             u32 mListSel;              // 0x5C sRateSelectors index / wander seed
+        };
+        struct {
+            u8 mMachinePad[0xC];       // 0x4C (not used by the state machine)
+            u16 mMachineFlags;         // 0x58 name-guess: RunMoveStateMachine flags
+            u16 mMachineCounter;       // 0x5A name-guess: RunMoveStateMachine frame counter
         };
     };
     union {
         f32 field_0x60;                 // 0x60 wander radius / battle speed (float states)
-        u32 mStepTimer;                 // 0x60 name-guess: move-list / gimmick-scan step timer
-                                        //      (stw/lwz in StepMoveList; Rate selectors' u32* timer)
+        s32 mStepTimer;                 // 0x60 name-guess: move-list / gimmick-scan step timer
+                                        //      (stw/lwz in StepMoveList; Rate selectors' timer)
     };
     f32 field_0x64;                    // 0x64 turn target / smoothed speed
     f32 field_0x68;                    // 0x68 turn current / latched arts speed
@@ -78,8 +81,14 @@ public:
             s16 mWanderHaltTimer;      // 0x6E name-guess: state-machine halt countdown
         };
     };
-    u16 field_0x70;                    // 0x70 flags
-    u16 field_0x72;                    // 0x72 gate
+    union {
+        u16 field_0x70;                // 0x70 flags
+        s16 mStallTimer;               // 0x70 name-guess: state-machine frames near mGoalPos / halt countdown
+    };
+    union {
+        u16 field_0x72;                // 0x72 gate
+        s16 mTurnTimer;                // 0x72 name-guess: state-machine slow-turn countdown
+    };
     s16 field_0x74;                    // 0x74 timer
     s16 field_0x76;                    // 0x76 halt timer / party-probe counter
     CfMoveSubEntry mMoveEntries[8];    // 0x78-0x117 move-list entries
@@ -105,7 +114,7 @@ public:
     u16 mMoveMode;               // 0x18C name-guess: setup-path state (0 reset, 1 move-list, 2 pursuit/flee, 3 battle-init)
     s16 mPartsMode;                       // 0x18E name-guess: parts-elem mode 1/2/3 from the +0x24 byte bits 0x10/0x20 (selects the snap/anim path; 0 = none)
     u16 field_0x190;                    // 0x190 (zeroed by CtrlMoveEne_ResetMoveState)
-    u16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height mApproachHeight is reused
+    s16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height mApproachHeight is reused
     s16 mFallHoldTimer;          // 0x194 name-guess: fall-state hold countdown (set to 15 on a fall probe)
     s16 field_0x196;                    // 0x196 (zeroed by CtrlMoveEne_ResetMoveState)
     s16 mBattleTickTimer;                 // 0x198 name-guess: battle-update frame counter (capped at 300; >=90 lets TickMoveControl reset the move state)
@@ -115,28 +124,28 @@ public:
     // Retail installs these as pointer-to-member hooks: the 12-byte ptmf
     // records in sEneMoveHookTable hold each member's address, and CtrlMoveEne
     // copies them into its +0x12C move hook. Bodies in CtrlMoveEne.cpp.
-    void RateZeroFlat(u32* out1, f32* out2);    // rate 0.0f
-    void RateDivisorSlot0(u32* out1, f32* out2);
-    void RateDivisorSlot12C(u32* out1, f32* out2);
-    void RateDivisorSlot258(u32* out1, f32* out2);
-    void RateDivisorSlot384(u32* out1, f32* out2);
-    void RateUnitFlat(u32* out1, f32* out2);    // rate 1.0f
-    void RateUnitSlot12C(u32* out1, f32* out2);
-    void RateUnitSlot258(u32* out1, f32* out2);
-    void RateUnitSlot384(u32* out1, f32* out2);
-    void RateRandGate50Slot0(u32* out1, f32* out2);
-    void RateRandGate46Slot12C(u32* out1, f32* out2);
-    void RateRandGate3CSlot258(u32* out1, f32* out2);
-    void RateRandGate32Slot384(u32* out1, f32* out2);
-    void RateSelectDuel50(u32* out1, f32* out2);
-    void RateSelectTriple5A3C(u32* out1, f32* out2);
+    void RateZeroFlat(s32* out1, f32* out2);    // rate 0.0f
+    void RateDivisorSlot0(s32* out1, f32* out2);
+    void RateDivisorSlot12C(s32* out1, f32* out2);
+    void RateDivisorSlot258(s32* out1, f32* out2);
+    void RateDivisorSlot384(s32* out1, f32* out2);
+    void RateUnitFlat(s32* out1, f32* out2);    // rate 1.0f
+    void RateUnitSlot12C(s32* out1, f32* out2);
+    void RateUnitSlot258(s32* out1, f32* out2);
+    void RateUnitSlot384(s32* out1, f32* out2);
+    void RateRandGate50Slot0(s32* out1, f32* out2);
+    void RateRandGate46Slot12C(s32* out1, f32* out2);
+    void RateRandGate3CSlot258(s32* out1, f32* out2);
+    void RateRandGate32Slot384(s32* out1, f32* out2);
+    void RateSelectDuel50(s32* out1, f32* out2);
+    void RateSelectTriple5A3C(s32* out1, f32* out2);
 
     // Movement rate relative to the move sub-object's rate scale (0 while
     // the scale is 0).
     inline f32 getMoveRate();
 
     // Move-hook switches (inlined into every caller).
-    void markGimmickTarget(int actorId, int flag);
+    void markGimmickTarget(int flag, int actorId);
     void startMoveHeading();
     void startPursuit();
     void startMoveList();
@@ -145,6 +154,12 @@ public:
     int checkGimmickScan();
     int checkTalkHold();
     int checkWaypointLatch();
+    void finishReturn(CfObjectEne* obj);
+    int isDisabled();                                                  // name-guess
+    int checkStationary(f32 frameStep);                                // name-guess
+    int checkFallDeath(CfObjectEne* obj, CActParamAnimGame* anim);     // name-guess
+    int checkHoldBattle(CfObjectEne* obj, CActParamAnimGame* anim);    // name-guess
+    void calcGoalDirection(ml::CVec3* dir);  // name-guess
 
     // Move-state setup (called from the +0x08 virtual on battle start).
     void InitMoveHook();
@@ -158,7 +173,7 @@ public:
     void ScanGimmickTargets();
     void RunMoveStateMachine();
     // TU-local helpers formerly free CtrlMoveEne_* functions.
-    int ProbeApproachPoint(ml::CVec3* out, CtrlMoveEne* other, f32 f1, f32 f2, int arg);
+    int ProbeApproachPoint(ml::CVec3* out, const ml::CVec3* center, f32 f1, f32 f2, int arg);
     void CheckActorState(CfObjectEne* obj, int active, u32 keep);
     void dispatchMoveHook();
     // Per-frame battle-AI update (CtrlEnemy calls it on its +0x84 move controller).

@@ -124,6 +124,10 @@ public:
         return ref().translate;
     }
 
+    const math::_VEC3& GetScale() const {
+        return ref().scale;
+    }
+
     const math::_VEC3& GetRotate() const {
         return ref().rot;
     }

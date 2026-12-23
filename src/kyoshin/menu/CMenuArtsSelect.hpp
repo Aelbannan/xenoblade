@@ -39,6 +39,8 @@ public:
     void placeCursor(nw4r::lyt::Pane* pane);
     bool isTalentGaugeReady();
     void cancelSelect();
+    void showModeText();
+    void showArtText();
     void handleConfirm();
     void advanceConfirmState();
     void driveArtsGauge();

@@ -97,34 +97,14 @@ struct CModelDispCharRecord {
 
 
 
-// 12-byte filter triple copied by value out of equipFilterTriple in
-// CModelDispEquip::SwapPartyEquip (retail loads it as one struct: lwzu/lwz/lwz).
-struct CModelDispFilterTbl {
-    u32 slot[3];
-};
-
-
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
 // addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
 
 // C-linkage imports (retail unmangled symbols).
 
-// Default camera eye / target, written by sinit_802019F8.
-extern ml::CVec3 equipScaleBaseA;
-extern ml::CVec3 equipScaleBaseB;
-// 3 state filter values selected by equipSlot (ModelDispEquip_BuildPartyModel / CModelDispEquip::SwapPartyEquip).
-extern u32 equipFilterTripleAlt[];
-extern u32 equipFilterTriple[];
-// Equip-name string table (accessed at +0x0/+0x4/+0x8/+0xC/+0x58/+0x62).
-extern char lbl_eu_80507FF8[];
 // Effect-system singleton (gEffectSystem) and its schedule-resource API.
 #include "monolib/effect/EffectRoot.hpp"
-// 3-word anim-id table read by ModelDispEquip_TickAnim: the random sign (-1/0/+1)
-// indexes the array, so the middle entry sits at the label (sdata2 -> @sda21).
-// Declared as [2] (8 bytes) so MWCC keeps it small-data eligible and emits
-// li r3, lbl@sda21 like retail (a 12-byte extern falls back to lis/addi).
-extern const u32 equipSignAnimTable[2];
 // Imports used by this unit's functions. Retail C symbols: extern "C" keeps
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
 

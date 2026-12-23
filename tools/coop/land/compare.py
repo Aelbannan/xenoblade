@@ -34,7 +34,7 @@ def find_stale_rename_refs(
         return {}
     quick = re.compile("|".join(re.escape(o) for o in olds))
     sym_res = {
-        o: re.compile(r"(?<![A-Za-z0-9_@$])" + re.escape(o) + r"(?![A-Za-z0-9_])")
+        o: re.compile(r"(?<![A-Za-z0-9_@$])" + re.escape(o) + r"(?![A-Za-z0-9_@$])")
         for o in olds
     }
     ov = overrides or {}

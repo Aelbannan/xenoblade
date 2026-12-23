@@ -729,6 +729,18 @@ class StaleXrefRenameTests(unittest.TestCase):
             )
             self.assertEqual(clean, {})
 
+    def test_static_local_renamed_to_numbered_static_is_not_stale(self):
+        # MWCC numbers the second and later static locals: "@LOCAL@f__Fv@n" -> "@LOCAL@f__Fv@n@0".
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p = root / "config/us/symbols.txt"
+            p.parent.mkdir(parents=True)
+            p.write_text("@LOCAL@f__Fv@n@0 = .sbss:0x80001000;\n", encoding="utf-8")
+            renames = {"@LOCAL@f__Fv@n": "@LOCAL@f__Fv@n@0"}
+            self.assertEqual(cmp.find_stale_rename_refs(renames, root), {})
+            p.write_text("@LOCAL@f__Fv@n = .sbss:0x80001000;\n", encoding="utf-8")
+            self.assertEqual(list(cmp.find_stale_rename_refs(renames, root)), ["@LOCAL@f__Fv@n"])
+
     def test_compare_reports_stale_rename_violation(self):
         s = snap({"main/a": unit({"f": "✓"})})
         v = cmp.compare(

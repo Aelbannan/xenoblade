@@ -479,33 +479,32 @@ void read_kpad_acc(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         calc_acc_horizon(kp);
         calc_acc_vertical(kp);
 
-        if (uwp->u.core.err == 0 && uwp->u.core.dev == 1) {
-            if (uwp->fmt != WPAD_FMT_FS_BTN_ACC && uwp->fmt != WPAD_FMT_FS_BTN_ACC_DPD) {
-                break;
-            }
-            t.x = clamp_acc((f32)(s32)(-uwp->u.fs.fsAccX) * kp->fs_acc_scale_x, kp_fs_acc_max);
-            t.y = clamp_acc((f32)(s32)(-uwp->u.fs.fsAccZ) * kp->fs_acc_scale_z, kp_fs_acc_max);
-            t.z = clamp_acc((f32)(s32)uwp->u.fs.fsAccY * kp->fs_acc_scale_y, kp_fs_acc_max);
-
-            if (kp->unk_55e != 0) {
-                PSMTXMultVec(kp_fs_rot, &t, &t);
-            }
-
-            vec = sp->ex_status.fs.acc;
-            calc_acc(kp, &sp->ex_status.fs.acc.x, t.x);
-            calc_acc(kp, &sp->ex_status.fs.acc.y, t.y);
-            calc_acc(kp, &sp->ex_status.fs.acc.z, t.z);
-            sp->ex_status.fs.acc_value =
-                (f32)sqrt(sp->ex_status.fs.acc.x * sp->ex_status.fs.acc.x +
-                          sp->ex_status.fs.acc.y * sp->ex_status.fs.acc.y +
-                          sp->ex_status.fs.acc.z * sp->ex_status.fs.acc.z);
-
-            vec.x -= sp->ex_status.fs.acc.x;
-            vec.y -= sp->ex_status.fs.acc.y;
-            vec.z -= sp->ex_status.fs.acc.z;
-            sp->ex_status.fs.acc_speed =
-                (f32)sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
+        if (uwp->u.core.err != 0 || uwp->u.core.dev != 1 ||
+            (uwp->fmt != WPAD_FMT_FS_BTN_ACC && uwp->fmt != WPAD_FMT_FS_BTN_ACC_DPD)) {
+            return;
         }
+        t.x = clamp_acc((f32)(s32)(-uwp->u.fs.fsAccX) * kp->fs_acc_scale_x, kp_fs_acc_max);
+        t.y = clamp_acc((f32)(s32)(-uwp->u.fs.fsAccZ) * kp->fs_acc_scale_z, kp_fs_acc_max);
+        t.z = clamp_acc((f32)(s32)uwp->u.fs.fsAccY * kp->fs_acc_scale_y, kp_fs_acc_max);
+
+        if (kp->unk_55e != 0) {
+            PSMTXMultVec(kp_fs_rot, &t, &t);
+        }
+
+        vec = sp->ex_status.fs.acc;
+        calc_acc(kp, &sp->ex_status.fs.acc.x, t.x);
+        calc_acc(kp, &sp->ex_status.fs.acc.y, t.y);
+        calc_acc(kp, &sp->ex_status.fs.acc.z, t.z);
+        sp->ex_status.fs.acc_value =
+            (f32)sqrt(sp->ex_status.fs.acc.x * sp->ex_status.fs.acc.x +
+                      sp->ex_status.fs.acc.y * sp->ex_status.fs.acc.y +
+                      sp->ex_status.fs.acc.z * sp->ex_status.fs.acc.z);
+
+        vec.x -= sp->ex_status.fs.acc.x;
+        vec.y -= sp->ex_status.fs.acc.y;
+        vec.z -= sp->ex_status.fs.acc.z;
+        sp->ex_status.fs.acc_speed =
+            (f32)sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
         break;
     }
     }
@@ -1162,7 +1161,7 @@ void clamp_stick_cross(Vec2* out, s32 x, s32 y, s32 min, s32 max) {
 }
 
 /* Inline trigger clamp (no standalone retail symbol). */
-static void clamp_trigger(f32* trigger, s32 tr, s32 min, s32 max) {
+static void clamp_trigger(f32* trigger, s32 max, s32 tr, s32 min) {
     if (tr <= min) {
         *trigger = 0.0f;
     } else if (tr >= max) {
@@ -1221,10 +1220,8 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
                         kp_cl_stick_max);
             clamp_stick(&ex->cl.rstick, uwp->u.cl.clRStickX, uwp->u.cl.clRStickY, kp_cl_stick_min,
                         kp_cl_stick_max);
-            clamp_trigger(&ex->cl.ltrigger, uwp->u.cl.clTriggerL, kp_cl_trigger_min,
-                          kp_cl_trigger_max);
-            clamp_trigger(&ex->cl.rtrigger, uwp->u.cl.clTriggerR, kp_cl_trigger_min,
-                          kp_cl_trigger_max);
+            clamp_trigger(&ex->cl.ltrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerL, kp_cl_trigger_min);
+            clamp_trigger(&ex->cl.rtrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerR, kp_cl_trigger_min);
             return;
         }
     }
@@ -1246,14 +1243,10 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
             }
             clamp_stick(&ex->cl.lstick, uwp->u.cl.clLStickX, uwp->u.cl.clLStickY, kp_cl_stick_min,
                         kp_cl_stick_max);
-            clamp_trigger(&ex->cl.rstick.x, uwp->u.cl.clRStickX, kp_ex_analog_min,
-                          kp_ex_analog_max);
-            clamp_trigger(&ex->cl.rstick.y, uwp->u.cl.clRStickY, kp_ex_analog_min,
-                          kp_ex_analog_max);
-            clamp_trigger(&ex->cl.ltrigger, uwp->u.cl.clTriggerL, kp_ex_trigger_min,
-                          kp_ex_trigger_max);
-            clamp_trigger(&ex->cl.rtrigger, uwp->u.cl.clTriggerR, kp_ex_trigger_min,
-                          kp_ex_trigger_max);
+            clamp_trigger(&ex->cl.rstick.x, kp_ex_analog_max, uwp->u.cl.clRStickX, kp_ex_analog_min);
+            clamp_trigger(&ex->cl.rstick.y, kp_ex_analog_max, uwp->u.cl.clRStickY, kp_ex_analog_min);
+            clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerL, kp_ex_trigger_min);
+            clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerR, kp_ex_trigger_min);
             return;
         }
     }
@@ -1277,10 +1270,8 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
             ex->cl.lstick.x = 0.0f;
             ex->cl.rstick.y = 0.0f;
             ex->cl.rstick.x = 0.0f;
-            clamp_trigger(&ex->cl.ltrigger, uwp->u.tr.brake, kp_ex_trigger_min,
-                          kp_ex_trigger_max);
-            clamp_trigger(&ex->cl.rtrigger, uwp->u.tr.mascon, kp_ex_trigger_min,
-                          kp_ex_trigger_max);
+            clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.tr.brake, kp_ex_trigger_min);
+            clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.tr.mascon, kp_ex_trigger_min);
             return;
         }
     }
@@ -1658,12 +1649,9 @@ out:
 
 void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     s32 i, k;
-    s32 off;
     u8 sens;
-    BOOL enabled;
-    f32 interval;
-    f32 f1, f2, f3;
-    f32 f28, f27;
+    f32 diag;
+    f32 h, w;
     KPADInternal* kp;
 
     if (kp_initialized != 0) {
@@ -1676,7 +1664,6 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     sens = WPADGetDpdSensitivity();
     kp_err_dist_max = 1.0f + (f32)sens;
 
-    off = 0;
     for (i = 0; i < 4; i++) {
         kp = &inside_kpads[i];
         kp->connect_cb = WPADSetConnectCallback(i, KPADiConnectCallback);
@@ -1705,21 +1692,21 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         kp->sec_nrm_hori = isec_nrm_hori;
         kp->unk_e4 = icenter_org;
 
-        f27 = 1.0f;
-        f28 = 0.75f;
-        f1 = (f32)sqrt(f27 * f27 + f28 * f28);
+        w = 1.0f;
+        h = 0.75f;
+        diag = (f32)sqrt(w * w + h * h);
         if (kp->unk_e4.x < 0.0f) {
-            f27 += kp->unk_e4.x;
+            w += kp->unk_e4.x;
         } else {
-            f27 -= kp->unk_e4.x;
+            w -= kp->unk_e4.x;
         }
         if (kp->unk_e4.y < 0.0f) {
-            f28 += kp->unk_e4.y;
+            h += kp->unk_e4.y;
         } else {
-            f28 -= kp->unk_e4.y;
+            h -= kp->unk_e4.y;
         }
-        f27 = (f27 < f28) ? f27 : f28;
-        kp->unk_ec = f1 / f27;
+        w = (w < h) ? w : h;
+        kp->unk_ec = diag / w;
 
         kp->acc_play_radius = 0.0f;
         kp->dist_play_radius = 0.0f;
@@ -1746,7 +1733,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         kp->unk_55e = 0;
         if (length != 0 && uwStatus != NULL) {
             kp->kp_ex_count = length / 4;
-            kp->kp_ex_ptr = (KPADUnifiedWpadStatus*)((u8*)uwStatus + (length / 4) * off);
+            kp->kp_ex_ptr = &uwStatus[i * kp->kp_ex_count];
         } else {
             kp->kp_ex_count = 0;
             kp->kp_ex_ptr = NULL;
@@ -1757,13 +1744,11 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         for (k = 0; k < kp->kp_ex_count; k++) {
             kp->kp_ex_ptr[k].u.core.err = -1;
         }
-        off += sizeof(KPADUnifiedWpadStatus);
     }
 
     WPADSetCallbackByKPAD(1);
     KPADReset();
 
-    f2 = 0.017453292f * kp_fs_revise_deg;
     kp_fs_rot[0][0] = 1.0f;
     kp_fs_rot[0][1] = 0.0f;
     kp_fs_rot[0][2] = 0.0f;

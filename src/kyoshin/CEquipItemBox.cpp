@@ -153,7 +153,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                         cell->unk3 = 2;
                         u16 m2 = m;
                         for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
-                            u8 catB = (u8)GetCollectedFlagByte(q);
+                            u8 catB = GetCollectedFlagByte(q);
                             cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                             s16 slot2 = 0;
                             switch (cat) {
@@ -224,7 +224,7 @@ general:
             // Second category scan: match the cell's item id against the
             // equipment slot table of every category.
             for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
-                u8 catB = (u8)GetCollectedFlagByte(q);
+                u8 catB = GetCollectedFlagByte(q);
                 cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
                 s16 slot2 = 0;
                 switch (v) {
@@ -651,20 +651,20 @@ CEquipItemData* copyEIBItemRet(CEquipItemData* dst, const CEquipItemData* src) {
 // by 1.0 + 0.2 per gem slot, anything else takes the raw count. Result *10.
 u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
     u32 type, kind;
-    kind = item->field_00 >> 20;
-    type = (item->field_00 >> 16) & 0xF;
+    kind = item->mWord.mId;
+    type = item->mWord.mKind;
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 
     if (type == 3) {
-        key = CItem_initItemImplInstances(item)->getSkillId(item);
-        u32 rank = (u16)CItem_initItemImplInstances(item)->getRank(item);
+        key = item->getSkillId();
+        u32 rank = item->getRank();
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
         CEquipItemBoxF32Record scale = equipItemBoxF32Record;
         float rate = scale.f[(u8)rank];
         result = price * rate;
     } else if (type == 9) {
-        u32 rank = (u16)CItem_initItemImplInstances(item)->getRank(item);
+        u32 rank = item->getRank();
         u32 i = 0;
         CEquipItemBoxF32Record slotScale;
         CEquipItemBoxF32Record scale = equipItemBoxF32Record;
@@ -834,8 +834,8 @@ void CEquipItemGrid::sortEIBByVf08() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->unk0);
             objB = CItem_kindPtr(cat, b->unk0);
-            u16 keyB = (u16)CItem_initItemImplInstances(objB)->getRank(objB);
-            if ((u16)CItem_initItemImplInstances(objA)->getRank(objA) < keyB) {
+            u16 keyB = objB->getRank();
+            if (objA->getRank() < keyB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -2697,7 +2697,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
         if ((((obj)->field_00 >> 16) & 0xF) == 3) {
             char* name = 0;
             u16 id =
-                (u16)CItem_initItemImplInstances(obj)->getRank(obj);
+                obj->getRank();
             switch (id) {
             case 1: name = MakeTplNameSysFile(0x197); break;
             case 2: name = MakeTplNameSysFile(0x196); break;
@@ -2729,7 +2729,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
             {
                 char* name = 0;
                 u16 id =
-                    (u16)CItem_initItemImplInstances(obj)->getRank(obj);
+                    obj->getRank();
                 switch (id) {
                 case 1: name = MakeTplNameSysFile(0x191); break;
                 case 2: name = MakeTplNameSysFile(0x190); break;
@@ -3576,7 +3576,7 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, field_38->GetRootPane());
     mPage.mItemIds[8] = (u16)key;
     mPage.mBytesA8[8] = 3;
-    mPage.mBytesB4[8] = (u8)CItem_initItemImplInstances(obj)->getRank(obj);
+    mPage.mBytesB4[8] = obj->getRank();
     mPage.SetValue(8, (short)CItem_initItemImplInstances(obj)->getSkillValue(obj));
     nw4r::math::VEC3 pos2 = pos;
     static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
@@ -3620,7 +3620,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
                 u16 kind = (u16)CItem_initItemImplInstances(item)->getSkillId(item);
                 storeKind = kind;
                 char* name = BdatTouchStringCell("MNU_item", "name",
-                                            0x1e - ((u16)CItem_initItemImplInstances(item)->getRank(item) - 1));
+                                            0x1e - (item->getRank() - 1));
                 switch ((u8)BdatGetU8Direct(g, "atr_type", kind)) {
                 case 0:
                     icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
@@ -3661,7 +3661,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
                 }
                 char* str2 = BdatGetPtrDirect(g, "name", kind);
                 sprintf(buf40, "%s%s", str2, name);
-                storeByte = (u8)CItem_initItemImplInstances(item)->getRank(item);
+                storeByte = item->getRank();
                 storeKey = (s16)CItem_initItemImplInstances(item)->getSkillValue(item);
                 PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
             } else {

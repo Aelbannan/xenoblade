@@ -1108,7 +1108,7 @@ void BuildSlotItemLists(int arg) {
     }
 }
 
-u8 GetCollectedFlagByte(u32 idx) {
+u8 GetCollectedFlagByte(u8 idx) {
     return gCollectedFlags[idx];
 }
 

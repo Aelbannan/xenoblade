@@ -93,27 +93,14 @@ public:
         return rand31();
     }
 
+    //Max is exclusive
     inline u32 rand(int max){
-        if(max != 0){
-            int randVal = rand();
-            return randVal % max;
-        }else{
-            return 0;
-        }
+        return max != 0 ? (int)rand() % max : 0;
     }
 
+    //Min is inclusive, max is exclusive
     inline u32 rand(int min, int max){
-        int range = max - min;
-        int result = 0;
-
-        if(range != 0){
-            int randVal = rand();
-            result = (randVal % range);
-        }else{
-            result = 0;
-        }
-
-        return min + result; //wtf? why not just add it before?
+        return min + rand(max - min);
     }
 
 protected:

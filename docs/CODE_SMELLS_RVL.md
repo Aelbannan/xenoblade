@@ -18,16 +18,16 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | extern "C" definitions (forced names) | 20 |
 | `self`/register-style params | 0 |
 | `void*` (params + locals) | 725 |
-| `(void*)` casts | 141 |
+| `(void*)` casts | 142 |
 | raw pointer offset arithmetic | 69 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 208 |
 | rN-named params | 0 |
-| goto | 219 |
+| goto | 217 |
 | DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned) | 2 |
 | #pragma schedule once/twice | 0 |
 | assignment inside cast / init-list | 0 |
-| #pragma | 152 |
+| #pragma | 151 |
 
 ## void* context
 
@@ -35,7 +35,7 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 
 | module | TUs | void* lines | api | cb | self-offset (actionable) | other |
 |---|---|---|---|---|---|---|
-| bte | 68 | 346 | 76 | 0 | 0 | 270 |
+| bte | 68 | 347 | 76 | 0 | 0 | 271 |
 | os | 34 | 120 | 3 | 0 | 0 | 117 |
 | hbm | 41 | 83 | 22 | 0 | 0 | 61 |
 | mem | 5 | 44 | 0 | 0 | 0 | 44 |
@@ -82,9 +82,9 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 41 |
 | libs/RVL_SDK/src/revolution/hbm/synctrl.c | 41 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 39 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 37 |
 | libs/RVL_SDK/src/revolution/fs/fs.c | 36 |
-| libs/RVL_SDK/src/revolution/usb/usb.c | 35 |
+| libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 35 |
 
 ## Per-TU metrics
 
@@ -114,7 +114,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/bte/gki/gki_buffer.c | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/bte/gki/gki_ppc.c | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/bte/hci/hcisu_h2.c | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 0 | 0 | 0 | 0 | 9 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 0 | 0 | 0 | 0 | 9 | 7 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/bte/main/bte_hcisu.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -203,7 +203,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/ipc/ipcMain.c | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/ipc/ipcclt.c | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 2 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/ipc/memory.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/kpad/KPAD.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 11 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/kpad/KPAD.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 9 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/mem/mem_allocator.c | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/mem/mem_expHeap.c | 0 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/mem/mem_frameHeap.c | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -253,7 +253,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Notes
 
@@ -1358,7 +1358,7 @@ No files carry the `void* self` offset-deref pattern.
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_cpp_decl": 0,
-  "goto_count": 13,
+  "goto_count": 11,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -4652,7 +4652,7 @@ No files carry the `void* self` offset-deref pattern.
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "reg_local": 11,
+  "reg_local": 9,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 1,
@@ -6376,7 +6376,7 @@ No files carry the `void* self` offset-deref pattern.
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
-  "ptr_pun_deref": 5,
+  "ptr_pun_deref": 4,
   "ptr_to_int_cast": 11,
   "raw_hex_escape_str": 0,
   "reg_local": 0,

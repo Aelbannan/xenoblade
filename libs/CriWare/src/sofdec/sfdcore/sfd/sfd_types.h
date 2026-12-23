@@ -138,10 +138,10 @@ typedef struct SfdFrmInfo {
  * mpvlib_InitPicAtr() seeds the block one field at a time, which is where the
  * field widths below come from. */
 typedef struct SfdMpvPicAtr {
-    u32 width;             /* 0x00 picture width in pixels */
-    u32 height;            /* 0x04 picture height in lines */
-    u32 field_0x08;        /* 0x08 */
-    u32 field_0x0c;        /* 0x0c */
+    s32 width;             /* 0x00 picture width in pixels */
+    s32 height;            /* 0x04 picture height in lines */
+    s32 mbWidth;           /* 0x08 picture size in macroblocks */
+    s32 mbHeight;          /* 0x0c */
     s32 rateIndex;         /* 0x10 index into the picture-rate table */
     s32 tempRef;           /* 0x14 temporal reference inside the GOP */
     s32 type;              /* 0x18 picture type, 1 = I, 2 = P, 3 = B */
@@ -241,17 +241,16 @@ typedef struct SfdYccPlane {
     s16 ypitch;            /* 0x0e luma line pitch, 32-byte aligned */
 } SfdYccPlane;             /* 0x10 */
 
-/* Frame-parameter block MPV_DecodeFrmSj() takes: the two plane descriptors,
- * the destination buffers and the byte-accounting outputs the caller adds to
- * the handle's DCT counters. */
+/* Buffers MPV_DecodeFrmSj() works with, and what it reports about the picture */
 typedef struct SfdMpvFrmPara {
-    SfdYccPlane plane[2];  /* 0x00 decoded plane geometry */
-    u32 field_0x20[4];     /* 0x20 */
-    u8* picBuf;            /* 0x30 decoder destination buffer */
-    SfdMpvPicAtr* picAtr;  /* 0x34 picture attribute destination */
-    u32 decoded;           /* 0x38 bytes the decoder consumed */
+    SfdYccPlane plane[2];  /* 0x00 forward and backward reference; a P picture is
+                            * decoded into the backward one */
+    SfdYccPlane user;      /* 0x20 output buffers of the application */
+    u8* picBuf;            /* 0x30 output buffer, used if `user` is not usable */
+    SfdMpvPicAtr* picAtr;  /* 0x34 receives the attributes of the picture */
+    u32 numErr;            /* 0x38 errors met in this picture */
     u32 field_0x3c;        /* 0x3c */
-    s16 field_0x40;        /* 0x40 */
+    s16 numSlice;          /* 0x40 slices met in this picture */
     u8  field_0x42[0x02];  /* 0x42 */
 } SfdMpvFrmPara;           /* 0x44 */
 
@@ -321,19 +320,19 @@ typedef struct SfdMpvPara {
     s32 field_0x04;        /* 0x04 */
     s32 width;             /* 0x08 largest picture the buffers are made for */
     s32 height;            /* 0x0c */
-    s32 rfbAdr;            /* 0x10 reference frame buffers, two frames */
+    u8* rfbAdr;            /* 0x10 reference frame buffers, two frames */
     s32 field_0x14;        /* 0x14 */
     s32 field_0x18;        /* 0x18 */
     s32 numFrm;            /* 0x1c frames in the display buffer pool */
-    s32 frmAdr;            /* 0x20 display buffer pool */
+    u8* frmAdr;            /* 0x20 display buffer pool */
 } SfdMpvPara;              /* 0x24 */
 
 /* Per-handle copy of the parameter tables (SfdHandle::para): sfmpv_para,
  * sfmpv_rfb_adr_tbl and sfmpv_ta_adr_tbl packed back to back. */
 typedef struct SfdMpvParaWork {
     SfdMpvPara para;       /* 0x00 */
-    s32 rfbAdr[2];         /* 0x24 reference frame buffers */
-    s32 frmAdr[16];        /* 0x2c display frame buffers */
+    u8* rfbAdr[2];         /* 0x24 reference frame buffers */
+    u8* frmAdr[16];        /* 0x2c display frame buffers */
 } SfdMpvParaWork;          /* 0x6c */
 
 /* ------------------------------------------------------------------------- */

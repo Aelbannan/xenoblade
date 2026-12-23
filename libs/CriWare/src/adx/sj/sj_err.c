@@ -1,6 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/sj/sj_err
-// Replace stubs with high-level C/C++ during decomp.
+#include "libs/CriWare/src/adx/sj/sj.h"
+#include "libs/CriWare/src/adx/svm/svm.h"
 
-#include <harness_catalog.h>
-
-void SJERR_CallErr(s32 code) { SVM_CallErr1(code); }
+void SJERR_CallErr(const char* msg) {
+    SVM_CallErr1(msg);
+}

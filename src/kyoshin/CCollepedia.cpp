@@ -239,13 +239,13 @@ void CLPPageInfo::openDetail() {
 }
 
 // Return whether the row's cells have all been collected.
-u32 CLPCatalog::getRowDone(u32 index) {
+bool CLPCatalog::getRowDone(u8 index) {
     if (index >= 6) return 0;
     return mPageTable.mPages[mCurrentPage].mRows[index].mDone;
 }
 
 // Return the BDAT sub-category recorded for a row.
-u8 CLPCatalog::getRowSubc(u32 index) {
+u8 CLPCatalog::getRowSubc(u8 index) {
     if (index >= 6) return 0;
     return mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
 }
@@ -283,7 +283,7 @@ void CLPPageInfo::setPageTex(char* arg2, char* arg3) {
 // Format a pane name, find two panes by name, and call ScalePaneWorldPos to copy text
 // Retail saves r28-r31 with stmw and uses a 0x40-byte stack frame
 // Retail reloads rootPane from *(layout+0x10) each time (no caching)
-nw4r::math::VEC3 CLPPageInfo::calcCurPos(int arg3) {
+nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 arg3) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", arg3 + 1);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -331,116 +331,129 @@ CLPCatalog::~CLPCatalog() {}
 
 
 void CLPCatalog::buildPages() {
-
+    // Every collectable item of the item table.
     u16 n = 0;
-    u16 numIds = (u16)Bdat_GetMaxRow_B1EC((void*)::cf::CfBdat::spItmItemListFileData);
-    u16 ids[0x12c];
+    u16 ids[300];
+    u16 numIds = Bdat_GetMaxRow_B1EC(::cf::CfBdat::spItmItemListFileData);
     for (u16 id = 1; id <= numIds; id++) {
         if ((u8)BdatGetItemType(id) == 0xa) {
-            ids[n] = id;
-            n++;
-            if (n >= 0x12c) break;
+            ids[n++] = id;
+            if (n >= 300) break;
         }
     }
 
-    // One page per category with at least one active, uncompleted entry.
-    void* tblA = ::cf::CfBdat::spLandmarkListFileData;
-    void* tblB = ::cf::CfBdat::spFldMapListFileData;
-    u32 numA = Bdat_GetMaxRow_B1EC(tblA);
+    // One page per map (four maps have none) whose landmark list has a discovered area entry.
+    void* landmarks = ::cf::CfBdat::spLandmarkListFileData;
+    void* maps = ::cf::CfBdat::spFldMapListFileData;
+    int numLandmarks = Bdat_GetMaxRow_B1EC(landmarks);
     for (u8 cat = 2; cat <= 0x19; cat++) {
         switch (cat) {
-        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
-        case 0xa: case 0xb: case 0xc: case 0xd: case 0xe: case 0xf: case 0x10:
-        case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16:
-        case 0x17: case 0x18: case 0x19:
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 11:
+        case 12:
+        case 13:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 21:
+        case 23:
+        case 24:
+        case 25:
+            for (int i = 1; i <= numLandmarks; i++) {
+                if (cat == BdatGetU8Direct(landmarks, "mapID", i) &&
+                    BdatGetU8Direct(landmarks, "category", i) == 0 &&
+                    CtrlRemote_TouchBitByArg(i + 0x20c8) != 0) {
+                    mPageTable.mPages[mCount++].mCategory = cat;
+                    break;
+                }
+            }
             break;
-        }
-        for (u16 j = 1; j <= (u16)numA; j++) {
-            if (BdatGetU8Direct((const void*)tblA, "mapID", j) == cat &&
-                BdatGetU8Direct((const void*)tblA, "category", j) == 0 &&
-                CtrlRemote_TouchBitByArg(j + 0x20c8) != 0) {
-                u8 cnt = mCount;
-                mPageTable.mPages[cnt].mCategory = cat;
-                mCount = cnt + 1;
-                break;
-            }
-        }
-    }
-
-    // Bubble-sort pages by their BDAT sort key (adjacent-page swap).
-    u8 pageCount = mCount;
-    for (u8 i = 0; i < pageCount; i++) {
-        u8 swapped = 0;
-        for (u8 j = 0; j < pageCount - 1 - i; j++) {
-            CLPPage& pg = mPageTable.mPages[j];
-            u8 keyCur = pg.mCategory;
-            u8 keyNext = mPageTable.mPages[j + 1].mCategory;
-            if (BdatGetU8Direct((const void*)tblB, "index", keyCur) >
-                BdatGetU8Direct((const void*)tblB, "index", keyNext)) {
-                pg.mCategory = keyNext;
-                mPageTable.mPages[j + 1].mCategory = keyCur;
-                swapped = 1;
-            }
-        }
-        if (swapped == 0) break;
-    }
-
-    // Select the page matching the default category.
-    u32 defCat = gCurFldMapRow;
-    for (u8 k = 0; k < mCount; k++) {
-        if ((u32)mPageTable.mPages[k].mCategory == defCat) {
-            mCurrentPage = k;
+        case 10:
+        case 14:
+        case 20:
+        case 22:
             break;
         }
     }
 
-    // Append the sentinel page (category 0x1a); if no default page was found,
-    // select the last real page instead.
-    u8 cnt = mCount;
-    u8 newCnt = cnt + 1;
-    mPageTable.mPages[cnt].mCategory = 0x1a;
-    u8 sel = mCurrentPage;
-    mCount = newCnt;
-    if ((s8)sel == -1) {
-        mCurrentPage = newCnt - 1;
+    // Bubble-sort the pages by their map's sort key.
+    for (u8 i = 0; i < mCount; i++) {
+        BOOL swapped = FALSE;
+        for (u8 j = 0; j < mCount - 1 - i; j++) {
+            u8 map = mPageTable.mPages[j].mCategory;
+            u8 nextMap = mPageTable.mPages[j + 1].mCategory;
+            u8 order = BdatGetU8Direct(maps, "index", map);
+            u8 nextOrder = BdatGetU8Direct(maps, "index", nextMap);
+            if (order > nextOrder) {
+                mPageTable.mPages[j].mCategory ^= mPageTable.mPages[j + 1].mCategory;
+                mPageTable.mPages[j + 1].mCategory ^= mPageTable.mPages[j].mCategory;
+                mPageTable.mPages[j].mCategory ^= mPageTable.mPages[j + 1].mCategory;
+                swapped = TRUE;
+            }
+        }
+        if (!swapped) break;
     }
 
-    // Distribute every collected item across the pages' grids. A row break is
-    // inserted when the item's sub-category (+0x180 column) differs from the
-    // previous row's; same-sub-category items stack in the current row.
-    for (u8 g = 0; g < mCount; g++) {
-        CLPPage& grp = mPageTable.mPages[g];
-        u8 cat = grp.mCategory;
+    // Select the page of the current map.
+    int curMap = gCurFldMapRow;
+    for (u8 i = 0; i < mCount; i++) {
+        if (curMap == mPageTable.mPages[i].mCategory) {
+            mCurrentPage = i;
+            break;
+        }
+    }
+
+    // Append the sentinel page (category 0x1a); without a page for the current
+    // map it is the selected one.
+    mPageTable.mPages[mCount++].mCategory = 0x1a;
+    if (mCurrentPage == -1) {
+        mCurrentPage = mCount - 1;
+    }
+
+    // Distribute the items across the pages' grids. An item whose sub-category
+    // differs from the previous row's starts a new row.
+    u8 col = 0;
+    for (u8 page = 0; page < mCount; page++) {
+        u8 cat = mPageTable.mPages[page].mCategory;
         u8 row = 0;
-        u8 col = 0;
-        for (u16 c = 0; c < n; c++) {
-            u16 itemId = ids[c];
+        for (u16 i = 0; i < n; i++) {
+            u16 itemId = ids[i];
             u16 kind = BdatGetItemId(itemId);
-            if (BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "mapID", kind) != cat) {
-                continue;
-            }
-            u8 sub = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", kind);
-            if (row == 0) {
-                grp.mRows[0].mSubCategory = sub;
-                fillEntry(g, row, 0, itemId);
-                row = 1;
-                col = 1;
-            } else if (sub != grp.mRows[row - 1].mSubCategory) {
-                grp.mRows[row].mSubCategory = sub;
-                fillEntry(g, row, 0, itemId);
-                row++;
-                col = 1;
-            } else {
-                fillEntry(g, row - 1, col++, itemId);
+            if (cat == BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind)) {
+                u8 sub = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", kind);
+                if (row == 0) {
+                    mPageTable.mPages[page].mRows[row].mSubCategory = sub;
+                    col = 0;
+                    fillEntry(page, row, col++, itemId);
+                    row++;
+                } else if (sub != mPageTable.mPages[page].mRows[row - 1].mSubCategory) {
+                    mPageTable.mPages[page].mRows[row].mSubCategory = sub;
+                    col = 0;
+                    fillEntry(page, row, col++, itemId);
+                    row++;
+                } else {
+                    fillEntry(page, row - 1, col++, itemId);
+                }
             }
         }
-        grp.mRowCount = row;
+        mPageTable.mPages[page].mRowCount = row;
     }
 
     updateProg();
 }
 
-bool CLPCatalog::isClaimable(u32 arg1, u32 arg2) {
+bool CLPCatalog::isClaimable(u8 arg1, u8 arg2) {
     if (arg1 >= 6) return false;
     if (arg2 >= 5) return false;
     return mPageTable.mPages[mCurrentPage].mRows[arg1].mCells[arg2].mState == 2;
@@ -453,7 +466,7 @@ bool CLPCatalog::isClaimable(u32 arg1, u32 arg2) {
 // Grant path falls through first (if remaining<=0), consume call branched to.
 // The cached-cell spelling was not faithful; it also wrote mSortKey instead
 // of the cell's unlock-state byte, so the typed form is used here.
-void CLPCatalog::selectItem(u32 row, u32 col) {
+void CLPCatalog::selectItem(u8 row, u8 col) {
     if (row >= 6) return;
     if (col >= 5) return;
 
@@ -510,7 +523,7 @@ u8 CLPCatalog::getPageCat() {
 }
 
 // Return a formatted string for the row's sub-category if it is set.
-char* CLPCatalog::getRowName(u32 index) {
+char* CLPCatalog::getRowName(u8 index) {
     if (index >= 6) return 0;
     u8 val = mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
@@ -520,25 +533,25 @@ char* CLPCatalog::getRowName(u32 index) {
 }
 
 // name-guess: current page's row count (callers wrap/clamp the row cursor by it)
-u32 CLPCatalog::getPageRowCnt() {
+u8 CLPCatalog::getPageRowCnt() {
     return mPageTable.mPages[mCurrentPage].mRowCount;
 }
 
 // Return the cell's unlock-state byte.
-u8 CLPCatalog::getCelStat(u32 arg2, u32 arg3) {
+u8 CLPCatalog::getCelStat(u8 arg2, u8 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     return mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mState;
 }
 
 // name-guess: cell sort key at (row, col) on the current page
-u16 CLPCatalog::getCelSortKey(u32 arg2, u32 arg3) {
+u16 CLPCatalog::getCelSortKey(u8 arg2, u8 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     return mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mSortKey;
 }
 
-u16 CLPCatalog::getCelIcon(u32 arg2, u32 arg3) {
+u16 CLPCatalog::getCelIcon(u8 arg2, u8 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
@@ -554,7 +567,7 @@ float CLPCatalog::getPagePrg() {
 // us-8025650c
 // Look up an entry in the sub-array, check +0x10 u16 and +0x16 byte.
 // If byte != 1, resolve string via BdatGetPtrDirect.
-char* CLPCatalog::getEntryStr(u32 arg1, u32 arg2) {
+char* CLPCatalog::getEntryStr(u8 arg1, u8 arg2) {
     if (arg1 >= 6) return nullptr;
     if (arg2 >= 5) return nullptr;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg1].mCells[arg2].mKind;
@@ -567,7 +580,7 @@ char* CLPCatalog::getEntryStr(u32 arg1, u32 arg2) {
 // us-8025658c
 // Look up an entry in the sub-array, check if item is unlocked (via CtrlObjectParam_GetStateBitFlag), format its name
 // Returns nullptr if the entry is invalid or locked
-char* CLPCatalog::getItemName(u32 arg2, u32 arg3) {
+char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
     if (gpClpItemMsgTable == NULL) return NULL;
     if (arg2 >= 6) return NULL;
     if (arg3 >= 5) return NULL;
@@ -585,7 +598,7 @@ char* CLPCatalog::getItemName(u32 arg2, u32 arg3) {
 // Read u16 at offset 0xE within the indexed sub-array entry
 // If non-zero, resolve via CItem_sumFamilyByte6 and return as u8
 // The sub-array is indexed by: (s8)catalog->mCurrentPage * 0x140 + arg2 * 0x34 + arg3 * 0xA + 0xE
-u8 CLPCatalog::getCellCnt(u32 arg2, u32 arg3) {
+u8 CLPCatalog::getCellCnt(u8 arg2, u8 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
@@ -598,35 +611,30 @@ u8 CLPCatalog::getCellCnt(u32 arg2, u32 arg3) {
 // Whether the current page has been fully collected.
 bool CLPCatalog::isPageDone() {
     CLPPage* page = &mPageTable.mPages[mCurrentPage];
-    return *(bool*)&page->mDone;
+    return page->mDone;
 }
 
 // us-802566d8
 // Fill one grid entry through its CLPCell fields:
 // item id, category lookups, and an unlock-state byte.
-void CLPCatalog::fillEntry(int a, int b, int c, u16 itemId) {
-    CLPCell* cell = &mPageTable.mPages[a].mRows[b].mCells[c];
-
-    cell->mItemId = itemId;
-
+void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
+    mPageTable.mPages[page].mRows[row].mCells[col].mItemId = itemId;
     u16 kind = BdatGetItemId(itemId);
-
-    cell->mKind = kind;
-
-    cell->mSortKey =
-        BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon", (int)itemId);
-    cell->mNameId =
-        BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment", (int)itemId);
+    mPageTable.mPages[page].mRows[row].mCells[col].mKind = kind;
+    mPageTable.mPages[page].mRows[row].mCells[col].mSortKey =
+        BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", itemId);
+    mPageTable.mPages[page].mRows[row].mCells[col].mNameId =
+        BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
 
     // Unlock state: 0=kindless, 3=owned, 2=new/claimable, 1=locked
     if (kind == 0) {
-        cell->mState = 0;
+        mPageTable.mPages[page].mRows[row].mCells[col].mState = 0;
     } else if (CtrlObjectParam_GetStateBitFlag(kind) != 0) {
-        cell->mState = 3;
+        mPageTable.mPages[page].mRows[row].mCells[col].mState = 3;
     } else if (CItem_findRecByFamily(itemId) != 0) {
-        cell->mState = 2;
+        mPageTable.mPages[page].mRows[row].mCells[col].mState = 2;
     } else {
-        cell->mState = 1;
+        mPageTable.mPages[page].mRows[row].mCells[col].mState = 1;
     }
 }
 
@@ -848,9 +856,9 @@ void CCollepedia::drawWindow(nw4r::lyt::DrawInfo* drawInfo) {
 // Cleanup CCollepedia: free files, layouts, sub-objects
 void CCollepedia::freeAllRes() {
     CBdat::getEntry(2);
-    closeFileHandle((CFileHandle**)&field_24);
-    closeFileHandle((CFileHandle**)&field_28);
-    closeFileHandle((CFileHandle**)&field_2C);
+    closeFileHandle(&field_24);
+    closeFileHandle(&field_28);
+    closeFileHandle(&field_2C);
 
     field_48 = 0;
     mPageInfo.delPageLyt();
@@ -929,19 +937,17 @@ void CCollepedia::cursorLeft() {
     if (mPageInfo.mDetailShown != 0) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        u8 val = field_DA - 1;
-        field_DA = val;
-        if ((s8)val < 0) {
+        field_DA--;
+        if (field_DA < 0) {
             field_DA = 1;
         }
         refreshCur();
     } else {
         if (field_49 != 3) return;
 
-        u8 val = field_D9 - 1;
-        field_D9 = val;
-        if ((s8)val < 0) {
-            field_D9 = (u8)(mCatalog.getPageRowCnt() - 1);
+        field_D9--;
+        if (field_D9 < 0) {
+            field_D9 = mCatalog.getPageRowCnt() - 1;
         }
         refreshCur();
         setSelTxt();
@@ -958,16 +964,16 @@ void CCollepedia::cursorRight() {
     if (mPageInfo.mDetailShown != 0) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        field_DA = field_DA + 1;
-        if ((s8)field_DA >= 2) {
+        field_DA++;
+        if (field_DA >= 2) {
             field_DA = 0;
         }
         refreshCur();
     } else {
         if (field_49 != 3) return;
 
-        field_D9 = field_D9 + 1;
-        if ((s8)field_D9 >= (s32)(mCatalog.getPageRowCnt() & 0xFF)) {
+        field_D9++;
+        if (field_D9 >= mCatalog.getPageRowCnt()) {
             field_D9 = 0;
         }
         refreshCur();
@@ -983,16 +989,14 @@ void CCollepedia::cursorUp() {
     if (mPageInfo.mDetailShown != 0) return;
     if (mSysWin.isOpened()) return;
 
-    u8 d8 = field_D8;
-    if ((s8)d8 == 0) {
+    if (field_D8 == 0) {
         prevCatPg();
         field_D8 = 4;
         refreshCur();
         setSelTxt();
     } else {
-        u8 val = d8 - 1;
-        field_D8 = val;
-        if ((s8)val < 0) {
+        field_D8--;
+        if (field_D8 < 0) {
             field_D8 = 4;
         }
         refreshCur();
@@ -1009,15 +1013,14 @@ void CCollepedia::cursorDown() {
     if (mPageInfo.mDetailShown != 0) return;
     if (mSysWin.isOpened()) return;
 
-    if ((s8)field_D8 == 4) {
+    if (field_D8 == 4) {
         nextCatPg();
         field_D8 = 0;
         refreshCur();
         setSelTxt();
     } else {
-        u8 val = field_D8 + 1;
-        field_D8 = val;
-        if ((s8)val >= 5) {
+        field_D8++;
+        if (field_D8 >= 5) {
             field_D8 = 0;
         }
         refreshCur();
@@ -1035,11 +1038,8 @@ void CCollepedia::nextCatPg() {
     if (mSysWin.isOpened()) return;
 
     mCatalog.nextPageIx();
-    u32 count = mCatalog.getPageRowCnt() & 0xFF;
-
-    // Force field_D9 sign-extend before comparing with masked count
-    if ((s8)field_D9 >= (s32)count) {
-        field_D9 = (u8)(mCatalog.getPageRowCnt() - 1);
+    if (field_D9 >= mCatalog.getPageRowCnt()) {
+        field_D9 = mCatalog.getPageRowCnt() - 1;
         refreshCur();
     }
 
@@ -1056,9 +1056,8 @@ void CCollepedia::prevCatPg() {
     if (mSysWin.isOpened()) return;
 
     mCatalog.prevPageIx();
-    int count = (int)mCatalog.getPageRowCnt() & 0xFF;
-    if ((s8)field_D9 >= count) {
-        field_D9 = (u8)(mCatalog.getPageRowCnt() - 1);
+    if (field_D9 >= mCatalog.getPageRowCnt()) {
+        field_D9 = mCatalog.getPageRowCnt() - 1;
         refreshCur();
     }
 
@@ -1135,7 +1134,7 @@ void CCollepedia::onConfirm() {
     if (mPageInfo.mDetailShown != 0) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        if ((s8)field_DA == 0) {
+        if (field_DA == 0) {
             // Grid page: grant the selected item, refresh both display pages,
             // then play a category-keyed fanfare.
             mCatalog.selectItem(field_D9, field_D8);
@@ -1290,8 +1289,8 @@ void collepediaCreateItemMulti(CCollepedia* this_) {
     if (!this_->mSysWin.isActive()) return;
 
     this_->field_49 = 12;
-    u8 cat = (&this_->mCatalog)->getPageCat();
-    s8 row = this_->field_D9;
+    int cat = this_->mCatalog.getPageCat();
+    int row = this_->field_D9;
     u16 base = sClpPageCategoryTable[cat] + 1;
     u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", base + row);
     UIWin_CreateItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -1350,10 +1349,10 @@ void CCollepedia::tryShow() {
 // us-80257f78
 // Load the texture resource for the detail pane selected by `mode` and show it.
 // -O4,s gives the retail stmw/lmw block-save frame.
-void CCollepedia::setSlotTex(const char* name, int mode) {
+void CCollepedia::setSlotTex(u8 slot, u8 state) {
     TPLPalette* res = NULL;
-    // Mode 3 intentionally shares mode 2's resource and falls through without break.
-    switch (mode) {
+    // State 3 shares state 2's resource and falls through without break.
+    switch (state) {
     case 0:
         res = static_cast<TPLPalette*>(field_30->GetResource(0x74696D67, "mf55_sys01_icbsno00.tpl", NULL));
         break;
@@ -1369,20 +1368,19 @@ void CCollepedia::setSlotTex(const char* name, int mode) {
 
     if (res != NULL) {
         char buf[0x28];
-        sprintf(buf, "pic_btnbs%02d", name + 1);
-        PaneSetTexPaletteByName(field_38, (const char*)buf, res);
+        sprintf(buf, "pic_btnbs%02d", slot + 1);
+        PaneSetTexPaletteByName(field_38, buf, res);
     }
 }
 
 // us-802580cc
-// Like setSlotTex but mode 3 resolves the resource name from an item id.
-// -O4,s gives the retail stmw/lmw block-save frame (three call sites total).
-void CCollepedia::setSlotIcn(const char* name, u32 mode, int id) {
+// Like setSlotTex but state 3 resolves the resource name from an item id.
+void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
     TPLPalette* tex;
-    if (mode == 3) {
-        if (id != 0)
+    if (state == 3) {
+        if (icon != 0)
             // Detail view: resolve the texture name from the item id via the second accessor.
-            tex = static_cast<TPLPalette*>(field_34->GetResource(0x74696D67, MakeTplNameSysFile(id), NULL));
+            tex = static_cast<TPLPalette*>(field_34->GetResource(0x74696D67, MakeTplNameSysFile(icon), NULL));
         else
             tex = static_cast<TPLPalette*>(field_30->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
     } else {
@@ -1391,89 +1389,53 @@ void CCollepedia::setSlotIcn(const char* name, u32 mode, int id) {
 
     if (tex != NULL) {
         char buf[0x28];
-        sprintf(buf, "pic_icon%02d", name + 1);
-        PaneSetTexPaletteByName(field_38, (const char*)buf, tex);
+        sprintf(buf, "pic_icon%02d", slot + 1);
+        PaneSetTexPaletteByName(field_38, buf, tex);
     }
-}
-
-// Manual signed-int -> double conversion (docs/MWCC_PATTERNS.md 7i idiom,
-// see CArtsInfo ConvS32ToF64): build the 0x4330000080000000 bit pattern and
-// subtract the shared sdata2 magic so the lfd references lbl_eu_80668818
-// instead of a TU-local pool label.
-static double clpConvS32ToF64(s32 x) {
-    union {
-        double d;
-        u32 w[2];
-    } u;
-    // xoris word first, then 0x43300000, or MWCC hoists the lis out of order.
-    u.w[1] = (u32)x ^ 0x80000000;
-    u.w[0] = 0x43300000;
-    return (double)x;
 }
 
 // us-802581d4
 // Refresh the detail page: show/hide panes, move the cursor, description
 // text, collected-count label, per-entry rows and texture slots.
-// Retail frame is 0x70 with _savegpr_25: only r25-r31 stay live across calls.
 void CCollepedia::refreshPage() {
-    char buf[0x18];
-    u8 idx = (u8)(mCatalog.mCurrentPage + 1); // retail reads the index byte unsigned
-    setLayoutTextBoxNumber(field_38, "txt_pg00", idx);
+    char buf[0x20];
+    u8 page = mCatalog.mCurrentPage + 1;
+    setLayoutTextBoxNumber(field_38, "txt_pg00", page);
 
-    // Move the cursor pane right by one slot width from the saved position.
-    // The int->double step references the shared 2^52 pool entry explicitly.
-    nw4r::lyt::Pane* cursorPane =
-        field_38->GetRootPane()->FindPaneByName("pic_pghole_on", true);
+    // Move the page marker right by one slot width per page.
+    nw4r::lyt::Pane* marker = field_38->GetRootPane()->FindPaneByName("pic_pghole_on", true);
     nw4r::math::VEC3 pos = field_DC;
-    pos.x = 16.0f * clpConvS32ToF64((s32)idx - 1) + pos.x;
-    cursorPane->SetTranslate(pos);
+    pos.x += 16.0f * (page - 1);
+    marker->SetTranslate(pos);
 
-    LayoutSetTextBoxFmtValue(field_38, "txt_map",
-        mCatalog.getPageNam(), 0);
+    LayoutSetTextBoxFmtValue(field_38, "txt_map", mCatalog.getPageNam(), 0);
 
-    // "collected / total" label: scale the completion ratio to slot count.
-    // Call first, constant load second - matches retail schedule.
-    float ratio = mCatalog.getPagePrg();
-    u8 slot = (u8)(100.0f * ratio); // fctiwz truncation
-    char* label = BdatTouchStringCell("MNU_collect", "name", 0xB);
-    sprintf(buf, "%d%s", slot, label);
+    // Completion of the page in percent.
+    u8 percent = 100.0f * mCatalog.getPagePrg();
+    sprintf(buf, "%d%s", percent, BdatTouchStringCell("MNU_collect", "name", 0xB));
     LayoutSetTextBoxText(field_38, "txt_cmp", buf, 0);
 
-    u32 count = mCatalog.getPageRowCnt();
-    // Exactly six rows exist per page; visibility still follows the count.
+    // Six row headers exist; only the page's own rows are shown.
+    u8 count = mCatalog.getPageRowCnt();
     for (u8 i = 0; i < 6; i++) {
-        // Retail computes i+1 once per iteration into a callee-saved reg.
-        u8 num = (u8)(i + 1);
-        sprintf(buf, "txt_ct%02d", num);
+        sprintf(buf, "txt_ct%02d", i + 1);
         LayoutSetTextBoxFmtValue(field_38, buf, mCatalog.getRowName(i), 0);
-
-        sprintf(buf, "nul_icon%02d", num);
-        nw4r::lyt::Pane* namePane =
-            field_38->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(namePane, i < (u8)count);
-
-        sprintf(buf, "pic_cmpbs%02d", num);
-        nw4r::lyt::Pane* numPane =
-            field_38->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(numPane, mCatalog.getRowDone(i));
+        sprintf(buf, "nul_icon%02d", i + 1);
+        setPaneVisible(field_38->GetRootPane()->FindPaneByName(buf, true), i < count);
+        sprintf(buf, "pic_cmpbs%02d", i + 1);
+        nw4r::lyt::Pane* donePane = field_38->GetRootPane()->FindPaneByName(buf, true);
+        setPaneVisible(donePane, mCatalog.getRowDone(i));
     }
 
-    // Fill the 6x5 grid: texture slots and item icons per visible entry.
-    for (u8 row = 0; row < (u32)(u8)count; row++) {
-        u32 base = row * 5;
+    // Fill the grid: slot frame and item icon per cell.
+    for (u8 row = 0; row < count; row++) {
         for (u8 col = 0; col < 5; col++) {
-            u32 mode = col + base;
-            setSlotTex((const char*)mCatalog.getCelStat(row, col), (u8)mode);
-            u16 id = mCatalog.getCelSortKey(row, col);
-            setSlotIcn((const char*)mCatalog.getCelStat(row, col), (u8)mode, id);
+            setSlotTex(col + row * 5, mCatalog.getCelStat(row, col));
+            setSlotIcn(col + row * 5, mCatalog.getCelStat(row, col), mCatalog.getCelSortKey(row, col));
         }
     }
 
-    // Final pane visibility follows the page's completion flag.
-    bool done = mCatalog.isPageDone();
-    nw4r::lyt::Pane* markPane = field_38->GetRootPane()->FindPaneByName(
-        "nul_compall", true);
-    setPaneVisible(markPane, done);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_compall", true), mCatalog.isPageDone());
 }
 // Set two pane names on the layout using the current sub-array entry
 void CCollepedia::setSelTxt() {
@@ -1489,7 +1451,7 @@ void CCollepedia::refreshCur() {
         mCur18.setRootPaneTranslate(&mPageInfo.calcCurPos(field_DA));
     } else {
         char name[0x20];
-        sprintf(name, "pic_btnbs%02d", (s8)field_D9 * 5 + (s8)field_D8 + 1);
+        sprintf(name, "pic_btnbs%02d", field_D9 * 5 + field_D8 + 1);
 
         nw4r::lyt::Pane* pane1 = field_38->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* pane2 = field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -1527,20 +1489,15 @@ void CCollepedia::setPageVis() {
 //    global message-file pointers.
 bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     if (field_24 == pEventFile->mFileHandle) {
-        UnkClass_8045F564* memRegion = &mRegion0;
-        int mem2 = (int)mtl::MemManager::getHandleMEM2();
-        memRegion->createRegion(mem2, 0x8000,
-                                "CCollepedia", 0);
-
-        Class_8045F858 regionGuard(memRegion);
+        mRegion0.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000, "CCollepedia", 0);
+        Class_8045F858 regionGuard(&mRegion0);
 
         // Detach the arc payload from the handle and attach it to the layout
         // resource accessor.
-        void* fileData = reinterpret_cast<CFileHandle*>(field_24)->getData();
+        void* fileData = field_24->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        CTagProcessor* tagMem = new (CLibLayout::getAllocHandle()) CTagProcessor();
-        field_4C = tagMem;
+        field_4C = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
         field_30 = CLibLayout::createArcResourceAccessor();
         field_30->Attach(fileData, "arc");
@@ -1551,9 +1508,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(field_38, &field_44, field_30, "mf55_sys01_cl00_compall.brlan");
 
         // Bind the device font into every text pane via the root pane.
-        void* fontObj = CDeviceFont::getFontInfo(1);
-        u32 fontHandle = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-        ApplyFontToTxtPanes(field_38->GetRootPane(), (const nw4r::ut::Font*)fontHandle);
+        ApplyFontToTxtPanes(field_38->GetRootPane(), static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
 
         nw4r::ut::PackedFont* font = getPackedFont();
         setLayoutTextBoxFont(field_38, "txt_pg00", font);
@@ -1565,15 +1520,13 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         field_38->SetAnimationEnable(field_3C, true);
         field_38->Animate(0);
 
-        char* titleText =
-            BdatTouchStringCell("MNU_collect", "name", 0xa);
-        LayoutSetTextBoxFmtValue(field_38, "txt_cmptit", titleText, 0);
+        LayoutSetTextBoxFmtValue(field_38, "txt_cmptit", BdatTouchStringCell("MNU_collect", "name", 0xa), 0);
 
         // Install our tag processor on the detail text-box pane.
         nw4r::lyt::Pane* textBox =
             field_38->GetRootPane()->FindPaneByName("txt_comment", true);
         if (textBox != NULL) {
-            static_cast<nw4r::lyt::TextBox*>(textBox)->SetTagProcessor(tagMem);
+            static_cast<nw4r::lyt::TextBox*>(textBox)->SetTagProcessor(field_4C);
         }
 
         // Stack-build the +0x6C cursor, copy its body (everything after the
@@ -1599,19 +1552,15 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
         tryShow();
         field_24 = nullptr;
-        memRegion->validateHeap();
+        mRegion0.validateHeap();
         return true;
     }
 
     if (field_28 == pEventFile->mFileHandle) {
-        UnkClass_8045F564* memRegion = &mRegion1;
-        int mem2 = (int)mtl::MemManager::getHandleMEM2();
-        memRegion->createRegion(mem2, 0x100,
-                                "CCollepediaTex", 0);
+        mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CCollepediaTex", 0);
+        Class_8045F858 regionGuard(&mRegion1);
 
-        Class_8045F858 regionGuard(memRegion);
-
-        void* fileData = reinterpret_cast<CFileHandle*>(field_28)->getData();
+        void* fileData = field_28->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         field_34 = CLibLayout::createArcResourceAccessor();
@@ -1619,13 +1568,12 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
         tryShow();
         field_28 = nullptr;
-        memRegion->validateHeap();
+        mRegion1.validateHeap();
         return true;
     }
 
     if (field_2C == pEventFile->mFileHandle) {
-        void* data = reinterpret_cast<CFileHandle*>(field_2C)->getData();
-        CBdat::setBdatEntry(2, data);
+        CBdat::setBdatEntry(2, field_2C->getData());
 
         // Resolve the two message files used by the item/quest name lookups.
         Bdat_GetTable_AA34();

@@ -7,8 +7,8 @@ s32 SFTIM_IsGetFrmTime(void* self, void* frm);
 s32 SFTIM_ExecCyclicFrameOutput(void* self);
 
 SfdMpvPara sfmpv_para;
-s32 sfmpv_rfb_adr_tbl[2];
-s32 sfmpv_ta_adr_tbl[16];
+u8* sfmpv_rfb_adr_tbl[2];
+u8* sfmpv_ta_adr_tbl[16];
 u8* sfmpv_picusr_pbuf;
 s32 sfmpv_picusr_bufnum;
 s32 sfmpv_picusr_buf1siz;
@@ -26,15 +26,15 @@ void SFD_SetMpvParaTbl(SfdMpvPara* para, u8** rfb, u8** ta) {
     s32 i;
 
     sfmpv_para = *para;
-    sfmpv_para.rfbAdr = 0;
-    sfmpv_para.frmAdr = 0;
-    sfmpv_rfb_adr_tbl[0] = ((s32)rfb[0] + 0x1F) & ~0x1F;
-    sfmpv_rfb_adr_tbl[1] = ((s32)rfb[1] + 0x1F) & ~0x1F;
+    sfmpv_para.rfbAdr = NULL;
+    sfmpv_para.frmAdr = NULL;
+    sfmpv_rfb_adr_tbl[0] = (u8*)(((u32)rfb[0] + 0x1F) & ~0x1F);
+    sfmpv_rfb_adr_tbl[1] = (u8*)(((u32)rfb[1] + 0x1F) & ~0x1F);
     for (i = 0; i < 16; i++) {
         if (i < para->numFrm) {
-            sfmpv_ta_adr_tbl[i] = ((s32)ta[i] + 0x1F) & ~0x1F;
+            sfmpv_ta_adr_tbl[i] = (u8*)(((u32)ta[i] + 0x1F) & ~0x1F);
         } else {
-            sfmpv_ta_adr_tbl[i] = 0;
+            sfmpv_ta_adr_tbl[i] = NULL;
         }
     }
 }
@@ -46,14 +46,14 @@ s32 sfmpvf_CheckMpvPara(void* self) {
     if (nfrm < 1 || nfrm > 16) {
         return -1;
     }
-    if (sfmpv_para.rfbAdr == 0 || sfmpv_para.frmAdr == 0) {
+    if (sfmpv_para.rfbAdr == NULL || sfmpv_para.frmAdr == NULL) {
         for (i = 0; i < 2; i++) {
-            if (sfmpv_rfb_adr_tbl[i] == 0) {
+            if (sfmpv_rfb_adr_tbl[i] == NULL) {
                 return -1;
             }
         }
         for (i = 0; i < nfrm; i++) {
-            if (sfmpv_ta_adr_tbl[i] == 0) {
+            if (sfmpv_ta_adr_tbl[i] == NULL) {
                 return -1;
             }
         }

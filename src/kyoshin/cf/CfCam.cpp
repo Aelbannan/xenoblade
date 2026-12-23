@@ -3260,7 +3260,7 @@ ml::CVec3 cfCam_pickFollowAim(cf::CfObject* src, const ml::CVec3& pos, int sel) 
             ml::CVec3 v = sample->getTranslation();
             cur = v;
         } else if (sel < 0) {
-            ml::CVec3 v = reinterpret_cast<const ml::CMat34*>(src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel]))->getTranslation();
+            ml::CVec3 v = src->CfObject_findNodeMatrix(cfCamJointNamePtrTable[-sel])->getTranslation();
             cur = v;
         } else {
             if (pos.isZero()) {

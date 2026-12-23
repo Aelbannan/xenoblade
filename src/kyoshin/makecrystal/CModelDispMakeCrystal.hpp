@@ -76,6 +76,10 @@ struct CMCrystalDispSub {
     CMCrystalDispSub();
     ~CMCrystalDispSub();
 
+    void playAnim(int anim) {
+        if (field_00) startAnimSlot(&mAnim, anim, 0, -1, 0);
+    }
+
     CScnItemModel* field_00;   // +0x00 built display model (CScn::loadModel)
     CScnItemAnim* field_04;    // +0x04 anim item (initMcaFile result)
     cf::CActParamAnimGame mAnim; // +0x08 inline act-param anim object (ends 0x544)
@@ -227,25 +231,43 @@ public:
 };
 
 
+// Color table: rows of 3 bytes, indexed by character state - 1.
+struct CMCryColorRow { u8 c[3]; };
+extern CMCryColorRow sCrystalColorTable[];
+
 // name-guess: result of the last charge draw. StartCharge copies the character's
 // row of sCrystalColorTable into mRates; TickRise draws mColor from them.
 struct CMCCrystalProb {
     CMCCrystalProb() {
-        mRates[0] = 0;
-        mRates[1] = 0;
-        mRates[2] = 0;
+        mRates.c[0] = 0;
+        mRates.c[1] = 0;
+        mRates.c[2] = 0;
         mColor = 0;
         mActive = 0;
     }
 
-    u8 mRates[3]; // +0x0 chance of each colour, in percent
+    // Draws the next colour by the loaded rates.
+    void draw() {
+        if (mActive) {
+            u8 last = mColor;
+            u8 rate0, rate1;
+            rate1 = mRates.c[1];
+            rate0 = mRates.c[0];
+            s8 roll = (s32)ml::MTRand::getInstance()->rand31() % 100;
+            mColor = roll < (s8)rate0 ? 0 : roll < (s8)(rate0 + rate1) ? 1 : 2;
+            if (mColor == last) {
+                mStreak++;
+            } else {
+                mStreak = 0;
+            }
+        }
+    }
+
+    CMCryColorRow mRates; // +0x0 chance of each colour, in percent
     u8 mColor;    // +0x3 colour drawn last (0, 1 or 2)
     u8 mStreak;   // +0x4 times in a row that colour was drawn
     u8 mActive;   // +0x5 set once the rates are loaded
 };
-// Color table: rows of 3 bytes, indexed by character state - 1.
-struct CMCryColorRow { u8 c[3]; };
-extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
 
 
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).

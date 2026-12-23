@@ -476,7 +476,7 @@ void CItemBoxInfo::SetNamedText(int index, char* text) {
 }
 
 
-nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u32 arg2) {
+nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u8 arg2) {
     char buf[0x20];
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
@@ -560,7 +560,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         if (rec.s2E >= 999) rec.s2E = 999;
     }
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte((u8)i);
+        u8 slot = GetCollectedFlagByte(i);
         char buf[0x20];
         sprintf(buf, "equip_pc%d", (u8)slot);
         // name-flag bank (+0x16): set when the slot tag resolves; slot 0xB
@@ -611,7 +611,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
     rec.v[2] = (u8)BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte((u8)i);
+        u8 slot = GetCollectedFlagByte(i);
         char buf[0x20];
         sprintf(buf, "pc%d", (u8)slot);
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
@@ -795,7 +795,7 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     // each (u8)count use (loop mask hoisted to r29).
     u8 count = BdatGetU8Direct(global, "pc_type", v2);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 a = (u8)GetCollectedFlagByte((u8)i);
+        u8 a = GetCollectedFlagByte(i);
         rec.selected[(u8)i] = a == (u8)count;
     }
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
@@ -919,7 +919,7 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
                 CItemData* item = CItem_kindPtr(2, member->equip.items[5]);
                 if (item != NULL && item->field_00 != 0 && arg3 == item) {
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
-                    u8 otherSlot = (u8)GetCollectedFlagByte((arg4 >> 8) & 0xFF);
+                    u8 otherSlot = GetCollectedFlagByte((arg4 >> 8) & 0xFF);
                     TPLPalette* tex;
                     if ((s32)slot == (s32)otherSlot) {
                         tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
@@ -1015,7 +1015,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
             }
         }
         if (flag == 0 || record == NULL) continue;
-        int slot = GetCollectedFlagByte((u8)i);
+        int slot = GetCollectedFlagByte(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(slot);
         u16 cat = BdatGetItemType((u32)itemId);
@@ -1393,7 +1393,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
         mPage.mItemIds[0] = id;
         mPage.mBytesA8[0] = (arg3 != NULL) ? 3 : 9;
         mPage.mBytesB4[0] = (arg3 != NULL)
-            ? (u16)CItem_initItemImplInstances(item)->getRank(item)
+            ? item->getRank()
             : 0;
         mPage.SetValue(0, (arg3 != NULL)
             ? CItem_initItemImplInstances(item)->getSkillValue(item)
@@ -1424,7 +1424,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
             }
         }
         if (arg3 == NULL) continue;
-        int slot = GetCollectedFlagByte((u8)i);
+        int slot = GetCollectedFlagByte(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
         // Equipment kinds and the member's equipped ids, weapon first.
@@ -3704,7 +3704,7 @@ void CItemBoxInfo2::Close() {
     }
 }
 
-void CItemBoxInfo2::SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
+void CItemBoxInfo2::SetItem(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     mPage.Clear();
     SetupDetail(arg2, arg3, arg4, arg5);
     CItemData* item = arg3 != NULL ? arg3 : NULL;
@@ -3759,7 +3759,7 @@ void CItemBoxInfo2::SetNamedText(int index, char* text) {
 }
 
 // Retail calcItemBox2PaneVec (CItemBoxInfo2 variant) uses the same stmw/lmw frame.
-nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u32 arg2) {
+nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u8 arg2) {
     char buf[0x20];
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
@@ -3830,7 +3830,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
         // MWCC hoists these loop-invariant .sdata2 loads into callee-saved
         // f29/f30 when the globals are referenced directly.
         for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-            u8 slot = GetCollectedFlagByte((u8)i);
+            u8 slot = GetCollectedFlagByte(i);
             char buf[0x20];
             sprintf(buf, "equip_pc%d", (u8)slot);
             // +0x16 flag bank: slot has a resolvable entry at all.
@@ -3885,7 +3885,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
     rec.v[2] = (u8)BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte((u8)i);
+        u8 slot = GetCollectedFlagByte(i);
         char buf[0x20];
         sprintf(buf, "pc%d", (u8)slot);
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
@@ -4075,7 +4075,7 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     // each (u8)count use (loop mask hoisted to r29).
     u8 count = BdatGetU8Direct(global, "pc_type", v2);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 a = (u8)GetCollectedFlagByte((u8)i);
+        u8 a = GetCollectedFlagByte(i);
         rec.selected[(u8)i] = a == (u8)count;
     }
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
@@ -4121,7 +4121,7 @@ CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u32 item, CItemData* arg4) {
 // Render the item-box slot info (equip-category 2 items): for each slot (count from
 // the slot-table byte getter) set up a labelled layout pane, per-slot vertex colours,
 // and (when a selection applies) a texture/name tag.
-void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u16 arg3) {
+void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
     SetupSlotPanes();
     // Declaration order follows the retail frame layout (high -> low):
     // copied record, pane-name/label buffers, source record, colour defaults.
@@ -4162,7 +4162,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u16 arg3) {
                 if (item != NULL && item->field_00 != 0) {
                     if (arg2 == item || arg1 == (u32)(item->mWord.mId)) {
                         sprintf(label, "pic_eq%02d", (u8)i + 1);
-                        u8 otherSlot = (u8)GetCollectedFlagByte(arg3);
+                        u8 otherSlot = GetCollectedFlagByte(arg3);
                         TPLPalette* tex;
                         if ((s32)slot == (s32)otherSlot) {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
@@ -4182,7 +4182,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u16 arg3) {
     }
 }
 
-void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u16 arg4) {
+void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
     ResetRowPanes();
     // Frame-slot order: record > buf > bufName > local > args > cols >
     // selB/selA (the staged colour temps; retail keeps its copies above the
@@ -4220,7 +4220,7 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u16 arg4) {
             }
         }
         if (flag != 0 && (arg3 != NULL || arg2 != 0)) {
-            int slot = GetCollectedFlagByte((u8)i);
+            int slot = GetCollectedFlagByte(i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 u16 category = BdatGetItemType((u32)arg2);
@@ -4308,7 +4308,7 @@ void CItemBoxInfo2::RefreshSlotRows(u16 arg2) {
 // each row (red when unselected, white + the info-block vertex colours when selected)
 // and, for slots whose six equip values resolve to the candidate item, stamps its
 // texture.
-void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u16 arg4) {
+void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
     ClearQuadTexts();
     ResetRowPanes();
     CItemBoxNameRecord vals = BuildNameRec(arg2, arg3);
@@ -4366,7 +4366,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u16 arg4) {
             }
         }
         if (arg3 == NULL) continue;
-        int slot = GetCollectedFlagByte((u8)i);
+        int slot = GetCollectedFlagByte(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
         // Equipment kinds and the member's equipped ids, weapon first.
@@ -4706,7 +4706,7 @@ struct ItemBoxInfoCopy {
     unsigned char state;
 };
 
-void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
+void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     ml::FixStr<32> str;
     // ---- type (main switch key) ----
     u8 type = (u8)BdatGetItemType((u32)arg2);

@@ -1,111 +1,87 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/mpv/mpv_frm
-// Replace stubs with high-level C/C++ during decomp.
+// CriWare Sofdec MPEG video decoder: decoding and skipping of one picture
+// (mpv_frm.c).
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 
+extern void MPVUMC_InitOutRfb(MpvHn* hn);
+extern void MPVUMC_EndOfFrame(MpvHn* hn);
+extern void MPVCMC_InitMcOiRt(MpvHn* hn);
+extern void MPVCMC_SetCcnt(MpvHn* hn);
+extern void MPVCDEC_StartFrame(MpvHn* hn);
+extern void MPVBDEC_StartFrame(MpvHn* hn);
+extern s32 MPVSL_DecPicture(MpvHn* hn, SJ sj);
+extern s32 MPVM2V_DecodeFrm(MpvHn* hn, SJ sj, SfdMpvFrmPara* para);
+extern s32 MPVM2V_RequestStop(MpvHn* hn);
+extern s32 MPVLIB_CheckHn(MpvHn* hn);
+extern s32 MPVERR_SetCode(MpvHn* hn, u32 code);
+
 void MPVFRM_Init(void) {}
 
-extern s32 MPVM2V_DecodeFrm(void* h, void* a, void* b);
-extern void MPVUMC_InitOutRfb(void* h);
-extern void MPVCMC_InitMcOiRt(void* h);
-extern void MPVCMC_SetCcnt(void* h);
-extern void MPVCDEC_StartFrame(void* h);
-extern void MPVBDEC_StartFrame(void* h);
-extern s32 MPVSL_DecPicture(void* h, void* a);
-extern void MPVUMC_EndOfFrame(void* h);
+s32 MPV_DecodeFrmSj(MPV mpv, SJ sj, SfdMpvFrmPara* para) {
+    MpvHn* hn = (MpvHn*)mpv;
+    s32 ret;
+    u32 numErr;
+    u32 cnt;
 
-/* 128B decoded-stream block copied to the caller's output buffer. */
-typedef struct MpvDecBuf {
-    u32 w[32];              /* 128B */
-} MpvDecBuf;
-
-/* SJ frame info passed in/out of MPV_DecodeFrmSj. */
-typedef struct MpvFrmInfo {
-    u32 field_0x00[13];     /* 0x00 */
-    u32* outBuf;            /* 0x34: output buffer for the decoded stream */
-    u32 field_0x38;         /* 0x38: byte-delta outputs */
-    u32 field_0x3c;         /* 0x3c */
-    s16 field_0x40;         /* 0x40 */
-    u8 pad_0x42[2];
-} MpvFrmInfo;
-
-/* MPV decode handle - only the fields this TU touches are modelled.
- * DEBT(view_struct): full decode-handle layout still lives here instead of
- * in the canonical mpv_types.h; the request-stop path already uses the real
- * MpvHn type from that header. */
-typedef struct MpvFrmHn {
-    u8 pad_0x00[0xb5c];
-    MpvDecBuf decBuf;       /* 0xb5c: retail addi r4,r31,0xb58 then lwzu 8(r4) */
-    u8 pad_0xbdc[0xc];
-    u32 field_0xbe8;        /* 0xbe8 */
-    u32 field_0xbec;        /* 0xbec */
-    MpvFrmInfo savedFrm;    /* 0xbf0: 68B copied from the SJ frame info */
-    u8 pad_0xc34[0xc8];
-    s32 mode;               /* 0xcfc: codec mode (2 = MPEG2 video) */
-} MpvFrmHn;
-
-s32 MPV_DecodeFrmSj(void* mpv, void* a2, MpvFrmInfo* a3) {
-    MpvFrmHn* h = (MpvFrmHn*)mpv;  // public SFD API passes the handle as void*
-    s32 r;
-    u32 sv1;
-    u32 sv2;
-    if (MPVLIB_CheckHn(h))
+    if (MPVLIB_CheckHn(hn) != 0) {
         return MPVERR_SetCode(NULL, 0xFF030209);
-    if (h->mode == 2)
-        return MPVM2V_DecodeFrm(h, a2, a3);
-    sv1 = h->field_0xbe8;
-    sv2 = h->field_0xbec;
-    /* Copy the 68B SJ frame info into the handle output area. */
-    h->savedFrm = *a3;
-    MPVUMC_InitOutRfb(h);
-    MPVCMC_InitMcOiRt(h);
-    MPVCMC_SetCcnt(h);
-    MPVCDEC_StartFrame(h);
-    MPVBDEC_StartFrame(h);
-    r = MPVSL_DecPicture(h, a2);
-    MPVUMC_EndOfFrame(h);
-    /* Copy 128B of decoded stream from the handle to a3->outBuf. */
-    *(MpvDecBuf*)a3->outBuf = h->decBuf;
-    a3->field_0x38 = h->field_0xbe8 - sv1;
-    a3->field_0x3c = h->field_0xbec - sv2;
-    a3->field_0x40 = h->savedFrm.field_0x40;
-    return r;
+    }
+    if (hn->codecMode == 2) {
+        return MPVM2V_DecodeFrm(hn, sj, para);
+    }
+    numErr = hn->field_0xbe8;
+    cnt = hn->field_0xbec;
+    hn->para = *para;
+    MPVUMC_InitOutRfb(hn);
+    MPVCMC_InitMcOiRt(hn);
+    MPVCMC_SetCcnt(hn);
+    MPVCDEC_StartFrame(hn);
+    MPVBDEC_StartFrame(hn);
+    ret = MPVSL_DecPicture(hn, sj);
+    MPVUMC_EndOfFrame(hn);
+    *para->picAtr = hn->picAtr;
+    para->numErr = hn->field_0xbe8 - numErr;
+    para->field_0x3c = hn->field_0xbec - cnt;
+    para->numSlice = hn->para.numSlice;
+    return ret;
 }
 
-s32 MPV_SkipFrmSj(void* hn, SJ sj) {
-    MpvHn* h = (MpvHn*)hn;  // public SFD API passes the handle as void*
+/* Skips the data of one picture */
+s32 MPV_SkipFrmSj(MPV mpv, SJ sj) {
+    MpvHn* hn = (MpvHn*)mpv;
     s32 code;
-    /* Walk SJ delimiters, skipping chunks, until an error/end condition. */
-    if (MPVLIB_CheckHn(h) != 0)
+
+    if (MPVLIB_CheckHn(hn) != 0) {
         return MPVERR_SetCode(NULL, 0xFF03020A);
+    }
     code = 0xFF030305;
     for (;;) {
-        int r = MPV_GoNextDelimSj(sj);
-        if (r == 0)
+        s32 delim = MPV_GoNextDelimSj(sj);
+
+        if (delim == 0) {
             break;
-        if (r & 0xCC) {
+        }
+        if (delim & 0xCC) {
             code = 0;
             break;
         }
-        if (MPV_MoveChunk(sj, 1, 4) == 4)
-            continue;
-        break;
+        if (MPV_MoveChunk(sj, SJ_DATA, 4) != 4) {
+            break;
+        }
     }
-    return MPVERR_SetCode(h, code);
+    return MPVERR_SetCode(hn, code);
 }
 
-extern int MPVLIB_CheckHn(void*);
-extern int MPVERR_SetCode(void*, int);
-extern int MPVM2V_RequestStop(void*);
+s32 MPV_RequestStop(MPV mpv) {
+    MpvHn* hn = (MpvHn*)mpv;
 
-s32 MPV_RequestStop(MpvHn* handle) {
-    if (MPVLIB_CheckHn(handle)) {
+    if (MPVLIB_CheckHn(hn) != 0) {
         return MPVERR_SetCode(NULL, 0xFF030211);
     }
-    handle->stopRequest = 1;
-    if (handle->codecMode == 2) {
-        return MPVM2V_RequestStop(handle);
+    hn->stopRequest = 1;
+    if (hn->codecMode == 2) {
+        return MPVM2V_RequestStop(hn);
     }
     return 1;
 }

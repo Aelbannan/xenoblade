@@ -2329,7 +2329,7 @@ void CMCCrystalBox::playCrystalAnim14() {
 void CMCCrystalBox::showCrystalBoxStatus() {
     if (this->kindPhase == 0) {
         char* msg;
-        u8 v = GetCollectedFlagByte((u8)this->kindA);
+        u8 v = GetCollectedFlagByte(this->kindA);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
         LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt01_00", msg, 0);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
@@ -2355,7 +2355,7 @@ void CMCCrystalBox::showCrystalBoxStatus() {
                       "", 0);
     } else if (this->kindPhase == 1) {
         char* msg;
-        u8 v = GetCollectedFlagByte((u8)this->kindB);
+        u8 v = GetCollectedFlagByte(this->kindB);
         int row = (v - 1) * 3;
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
         LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_00", msg, 0);
@@ -2369,8 +2369,8 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         if (res != 0) {
             PaneSetTexPaletteByName(this->mLayout, "pic_pcface02", res);
         }
-        int charA = GetCollectedFlagByte((u8)this->kindA);
-        int charB = GetCollectedFlagByte((u8)this->kindB);
+        int charA = GetCollectedFlagByte(this->kindA);
+        int charB = GetCollectedFlagByte(this->kindB);
         u16 id = LookupRelateValue(charA, charB);
         // u16-param view: retail emits clrlwi 16 on the id argument here.
         setLayoutTextBoxNumber(this->mLayout,

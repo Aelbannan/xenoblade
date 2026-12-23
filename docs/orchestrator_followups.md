@@ -7414,3 +7414,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Event camera: slot flag 0x80000000 (was 0x8000), ray mask 0x44A05 (was 0x4044A05).
 - Not sure natural: CPlane::set calls nw4r's VEC3Dot directly, and CMenuArtsSelect::Move repeats the slot mask expression.
 - Open lead: retail may have empty case groups in CfCamEvent_1's classId.
+
+## 2026-12-23: talk window, crystals, passive skills (w8 round 3) and CriWare/RVL types (w6 round 7)
+
+- Wii/1.3 treats u8 and u16 parameters as already clean. An s8 field passed with a plain lbz therefore means the callee takes u8.
+- CTalkWindow Init: every case label was one too low (only the jump table shows it). CCollepedia's work region is 0x18000.
+- CfObject's node matrix getters return ml::CMat34*. `CItemData::getRank()` is a u16 inline over the u32 virtual.
+- uusb_ppc, esp.c and scsystem.c: `li rX,0` plus `cmplw` for a NULL test means the optimizer is off in that function. The entry in
+  docs/MWCC_CASES.md that calls it an allocator artifact is wrong.
+- mpv_dec called skipFunc without its count argument. sofdec picture buffers are u8*.
+- Names are guesses: uusb_OpenDevice, sfmpv_CalcRefPlane, sfmpv_CalcRfbPlane, CMCCrystalProb::start and draw.
+- WUD keeps optimize_for_size on two functions: retail moves no loop invariant out there, and nothing else reproduces it yet.
+- CPassiveSkill's thunk1b8 keeps its attribute; `-ipa file` folds it otherwise. Untested guess: a file boundary.

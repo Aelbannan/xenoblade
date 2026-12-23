@@ -15,24 +15,16 @@ extern BOOLEAN l2cap_link_chk_pkt_end(void);
 
 tUUSB_CB usb;
 
-/* Retail .bss packs the fiber stacks 32-byte aligned: 0x10 gap after usb
- * (0x4C -> 0x60), matching the retail split layout. */
-u8 uusb_bss_gap_805BD99C[0x10];
-
-/* Fiber stacks for the BTE HCI message dispatcher (retail linker symbols). */
-u8 __uusb_ppc_stack1[0x1000];
-u8 __uusb_ppc_stack2[0x1000];
+/* Fiber stacks for the BTE HCI message dispatcher */
+u8 __uusb_ppc_stack1[0x1000] ALIGN(32);
+u8 __uusb_ppc_stack2[0x1000] ALIGN(32);
 
 /* Upper-layer wait-for-HCI flag (retail .sdata symbol; first in the .sdata
- * slice, ahead of __ntd_ios_file_descriptor and the interface names). */
+ * slice, ahead of __ntd_ios_file_descriptor). */
 u32 wait4hci = 1;
 
 /* NTD (Nintendo Test/Dev?) USB bridge globals shared with other BTE TUs. */
 s32 __ntd_ios_file_descriptor = -1;
-
-/* Device interface names for IUSB_OpenDeviceIds (retail .sdata labels). */
-static char lbl_806658D0[] = "oh0";
-static char lbl_806658D4[] = "oh1";
 
 /* Small zero-init statics (.sbss): MWCC emits this class in REVERSE
  * declaration order, so they are listed pid-last -> found-last to produce
@@ -85,8 +77,10 @@ void uusb_CloseDeviceCB(IPCResult result, void* arg) {
 void uusb_ReadIntrDataCB(IPCResult result, void* arg) {
     u8* data;
     BT_HDR* buf;
+    BT_HDR* pkt;
+    BOOLEAN armed = FALSE;
 
-    usb.field_0x2B = 0;
+    usb.field_0x2B = armed;
 
     if (usb.state != UUSB_STATE_OPEN) {
         GKI_freebuf(arg);
@@ -95,30 +89,28 @@ void uusb_ReadIntrDataCB(IPCResult result, void* arg) {
         return;
     }
 
-    /* Retail emits 'li r0,0; cmplw' for this test; every MWCC source shape
-     * (~35 tried incl. typed-NULL casts) folds to 'cmpwi r4,0' - documented
-     * full-function allocator artifact (docs/MWCC_CASES.md, uusb_ppc.c). */
-    if (arg == NULL) goto rearm;
-    if (result <= 0) {
-        GKI_freebuf(arg);
-        goto rearm;
+    if (arg != (void*)NULL) {
+        if (result <= 0) {
+            GKI_freebuf(arg);
+        } else {
+            pkt = (BT_HDR*)GKI_getpoolbuf(2);
+            if (pkt == NULL) {
+                GKI_freebuf(arg);
+            } else {
+                ((BT_HDR*)arg)->event = 0x1000;
+                ((BT_HDR*)arg)->len = (u16)result;
+                memcpy(pkt, arg,
+                       (((u32)(((BT_HDR*)arg)->len + ((BT_HDR*)arg)->offset +
+                               BT_HDR_SIZE)) &
+                        ~3u) +
+                           4);
+                OSSwitchFiberEx((u32)pkt, 0, 0, 0, bta_ci_hci_msg_handler,
+                                __uusb_ppc_stack1 + 0x1000);
+                GKI_freebuf(arg);
+            }
+        }
     }
-    buf = (BT_HDR*)GKI_getpoolbuf(2);
-    if (buf == NULL) {
-        GKI_freebuf(arg);
-    } else {
-        ((BT_HDR*)arg)->event = 0x1000;
-        ((BT_HDR*)arg)->len = (u16)result;
-        memcpy(buf, arg,
-               (((u32)(((BT_HDR*)arg)->len + ((BT_HDR*)arg)->offset +
-                       BT_HDR_SIZE)) &
-                ~3u) +
-                   4);
-        OSSwitchFiberEx((u32)buf, 0, 0, 0, bta_ci_hci_msg_handler,
-                        __uusb_ppc_stack1 + 0x1000);
-        GKI_freebuf(arg);
-    }
-rearm:
+
     /* Re-arm the interrupt-in read on a fresh pool buffer. */
     do {
         buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
@@ -167,7 +159,7 @@ void uusb_ReadBulkDataCB(IPCResult result, void* arg) {
                     ~3u) +
                        4);
             pkt = l2cap_link_chk_pkt_start(buf);
-            if (pkt != NULL && l2cap_link_chk_pkt_end()) {
+            if (pkt != (BT_HDR*)NULL && l2cap_link_chk_pkt_end()) {
                 OSSwitchFiberEx((u32)pkt, 0, 0, 0, bta_ci_hci_msg_handler,
                                 __uusb_ppc_stack2 + 0x1000);
             }
@@ -264,6 +256,27 @@ void uusb_WriteBulkDataCB(IPCResult result, void* arg) {
     }
 }
 
+/* Open the Bluetooth dongle on the USB host controller picked by the NTD
+ * overrides ("oh1" by default) and publish its IOS file descriptor. */
+static inline IPCResult uusb_OpenDevice(u32 vid, u32 pid) {
+    IPCResult fd;
+
+    if (__ntd_ohci_init_flag == 1) {
+        if (__ntd_ohci == 0) {
+            fd = IUSB_OpenDeviceIds("oh0", (u16)vid, (u16)pid, &usb.fd);
+        } else if (__ntd_ohci == 1) {
+            fd = IUSB_OpenDeviceIds("oh1", (u16)vid, (u16)pid, &usb.fd);
+        }
+    } else {
+        fd = IUSB_OpenDeviceIds("oh1", (u16)vid, (u16)pid, &usb.fd);
+    }
+
+    if (fd >= 0) {
+        __ntd_ios_file_descriptor = fd;
+    }
+    return fd;
+}
+
 /* UUSB_Register - initialise the UUSB bridge: zero the control block, take
  * the state machine to CLOSED, init the IPC client and IUSB library, pick
  * the vid/pid (NTD overrides or the Bluetooth class defaults 0x057E/0x0305),
@@ -271,8 +284,6 @@ void uusb_WriteBulkDataCB(IPCResult result, void* arg) {
  * intr/bulk read pools, then move to READY and clear the wait-for-HCI flag. */
 void UUSB_Register(void* cb_arg) {
     IPCResult fd;
-    u32 pid;
-    u32 vid;
 
     memset(&usb, 0, sizeof(usb));
 
@@ -302,24 +313,9 @@ void UUSB_Register(void* cb_arg) {
         usb.pid = 0x305;
     }
 
-    pid = usb.pid;
-    vid = usb.vid;
-
     usb.field_0x13 = usb.field_0x12 = usb.field_0x11 = usb.field_0x10 = 0;
 
-    if (__ntd_ohci_init_flag == 1) {
-        if (__ntd_ohci == 0) {
-            fd = IUSB_OpenDeviceIds(lbl_806658D0, (u16)vid, (u16)pid, &usb.fd);
-        } else if (__ntd_ohci == 1) {
-            fd = IUSB_OpenDeviceIds(lbl_806658D4, (u16)vid, (u16)pid, &usb.fd);
-        }
-    } else {
-        fd = IUSB_OpenDeviceIds(lbl_806658D4, (u16)vid, (u16)pid, &usb.fd);
-    }
-
-    if (fd >= 0) {
-        __ntd_ios_file_descriptor = fd;
-    }
+    fd = uusb_OpenDevice(usb.vid, usb.pid);
     if (fd < 0) {
         return;
     }

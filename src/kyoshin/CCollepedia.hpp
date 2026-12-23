@@ -46,7 +46,7 @@ struct CLPCell {
 // and record whether all of its cells have been collected.
 struct CLPRow {
     /* 0x00 */ u8 mSubCategory;
-    /* 0x01 */ u8 mDone;
+    /* 0x01 */ bool mDone;
     /* 0x02 */ CLPCell mCells[5];
 }; // sizeof == 0x34
 
@@ -56,7 +56,7 @@ struct CLPRow {
 struct CLPPage {
     /* 0x00 */ u8 mCategory;
     /* 0x01 */ u8 mRowCount;
-    /* 0x02 */ u8 mDone;
+    /* 0x02 */ bool mDone;
     /* 0x03 */ u8 _03;
     /* 0x04 */ f32 mProgress;
     /* 0x08 */ CLPRow mRows[5];
@@ -78,25 +78,25 @@ struct CLPCatalog {
     /* 0x04 */ CLPPageTable mPageTable;
     void prevPageIx();
     u8 getPageCat();
-    u32 getPageRowCnt();
-    u16 getCelSortKey(u32, u32);
-    u8 getCellCnt(u32, u32);
+    u8 getPageRowCnt();
+    u16 getCelSortKey(u8, u8);
+    u8 getCellCnt(u8, u8);
     void updateProg();
-    void fillEntry(int a, int b, int c, u16 itemId);
-    u32 getRowDone(u32 index);
-    u8 getRowSubc(u32 index);
+    void fillEntry(u8 page, u8 row, u8 col, u16 itemId);
+    bool getRowDone(u8 index);
+    u8 getRowSubc(u8 index);
     CLPCatalog* initEStore();
     void buildPages();
-    bool isClaimable(u32 arg1, u32 arg2);
-    void selectItem(u32 row, u32 col);
+    bool isClaimable(u8 arg1, u8 arg2);
+    void selectItem(u8 row, u8 col);
     void nextPageIx();
     char* getPageNam();
-    char* getRowName(u32 index);
-    u8 getCelStat(u32 arg2, u32 arg3);
-    u16 getCelIcon(u32 arg2, u32 arg3);
+    char* getRowName(u8 index);
+    u8 getCelStat(u8 arg2, u8 arg3);
+    u16 getCelIcon(u8 arg2, u8 arg3);
     float getPagePrg();
-    char* getEntryStr(u32 arg1, u32 arg2);
-    char* getItemName(u32 arg2, u32 arg3);
+    char* getEntryStr(u8 arg1, u8 arg2);
+    char* getItemName(u8 arg2, u8 arg3);
     bool isPageDone();
 }; // sizeof == 0x2804
 
@@ -175,16 +175,16 @@ struct CLPPageInfo {
     void setPageNum(unsigned char arg);
     void setSysMessage01Pane();
     void setPageTex(char* arg2, char* arg3);
-    nw4r::math::VEC3 calcCurPos(int arg3);
+    nw4r::math::VEC3 calcCurPos(u8 arg3);
 };
 
 // CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.
 struct CCollepedia : public IWorkEvent {
     /* 0x04 */ UnkClass_8045F564 mRegion0;
     /* 0x14 */ UnkClass_8045F564 mRegion1;
-    /* 0x24 */ void* field_24; // CFileHandle* - file handle 1
-    /* 0x28 */ void* field_28; // CFileHandle* - file handle 2
-    /* 0x2C */ void* field_2C; // CFileHandle* - archive file handle
+    /* 0x24 */ CFileHandle* field_24; // file handle 1
+    /* 0x28 */ CFileHandle* field_28; // file handle 2
+    /* 0x2C */ CFileHandle* field_2C; // archive file handle
     /* 0x30 */ nw4r::lyt::ArcResourceAccessor* field_30;
     /* 0x34 */ nw4r::lyt::ArcResourceAccessor* field_34;
     /* 0x38 */ nw4r::lyt::Layout* field_38;
@@ -200,9 +200,9 @@ struct CCollepedia : public IWorkEvent {
     /* 0x6C */ CCLPCur mClpCur;
     /* 0x84 */ CCur18 mCur18;
     /* 0x9C */ CSysWin mSysWin;
-    /* 0xD8 */ u8 field_D8;
-    /* 0xD9 */ u8 field_D9;
-    /* 0xDA */ u8 field_DA;
+    /* 0xD8 */ s8 field_D8;
+    /* 0xD9 */ s8 field_D9;
+    /* 0xDA */ s8 field_DA;
     /* 0xDC */ nw4r::math::VEC3 field_DC; // saved page-hole pane position
     /* 0xE8 */ CLPCatalog mCatalog; // page catalog (ends at 0x28EC)
     /* 0x28EC */ CLPPageInfo mPageInfo;
@@ -243,8 +243,8 @@ struct CCollepedia : public IWorkEvent {
     int isOverlay();
     u32 isBusy();
     void tryShow();
-    void setSlotTex(const char* name, int mode);
-    void setSlotIcn(const char* name, u32 mode, int id);
+    void setSlotTex(u8 slot, u8 state);
+    void setSlotIcn(u8 slot, u8 state, u16 icon);
 };
 
 // ---------------------------------------------------------------------------

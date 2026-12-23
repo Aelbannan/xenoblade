@@ -4572,7 +4572,7 @@ RVL_SDK/src/revolution/wpad/WPAD.c:
 RVL_SDK/src/revolution/wpad/WPADHIDParser.c:
 	.text       start:0x80370700 end:0x803749D0 align:16
 	.rodata     start:0x80518E08 end:0x80518E20
-	.data       start:0x80560A30 end:0x80560FA0
+	.data       start:0x80560A30 end:0x80560F9C
 	.bss        start:0x805E1200 end:0x805E1268
 	.sbss       start:0x80667CC0 end:0x80667CD8
 	.sdata2     start:0x8066C200 end:0x8066C260

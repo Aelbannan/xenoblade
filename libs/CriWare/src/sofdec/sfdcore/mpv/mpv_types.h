@@ -69,16 +69,6 @@ typedef struct MpvMcOi {
     MpvMcBlk blk[6];        /* +0x4 [0..1] chroma, [2..5] luma */
 } MpvMcOi;                  /* 0x34 */
 
-/* One frame buffer.  mpvumc_OneReadMb reads the first two planes with the
- * 8-pixel kernels and the third with the 16-pixel ones. */
-typedef struct MpvRfb {
-    u8* c0;                 /* +0x0 first chroma plane */
-    u8* c1;                 /* +0x4 second chroma plane */
-    u8* y;                  /* +0x8 luma plane */
-    s16 cpitch;             /* +0xc bytes between two chroma lines */
-    s16 ypitch;             /* +0xe bytes between two luma lines */
-} MpvRfb;                   /* 0x10 */
-
 struct MpvMcPrm;
 
 typedef void (*MpvMcFn)(struct MpvMcPrm* prm);
@@ -98,10 +88,27 @@ typedef struct MpvMcPrm {
 
 struct MpvHn;
 
+/* Bits of MpvHn::mbType, macroblock_type of the standard; an I picture has only
+ * MPV_MB_INTRA and MPV_MB_QUANT */
+#define MPV_MB_INTRA    0x01
+#define MPV_MB_PATTERN  0x02
+#define MPV_MB_BACKWARD 0x04
+#define MPV_MB_FORWARD  0x08
+#define MPV_MB_QUANT    0x10
+#define MPV_MB_DECODED  0x20   /* the type came with the address increment */
+
+/* Index of MpvHn::mcFunc; 1..3 are the two direction bits of the type */
+#define MPV_MC_LAST     0      /* of the last macroblock, repeated by skipped ones */
+#define MPV_MC_BACKWARD 1
+#define MPV_MC_FORWARD  2
+#define MPV_MC_BIDIRECT 3
+
 /* Puts one predicted or intra macroblock into the output frame (mpv_umc.c) */
 typedef void (*MpvMbFn)(struct MpvHn* hn);
 /* Accounts for n skipped macroblocks */
 typedef void (*MpvSkipFn)(struct MpvHn* hn, s32 n);
+/* Decodes the coefficients of the six blocks (mpv_cdec.c) */
+typedef s32 (*MpvBlksFn)(struct MpvHn* hn);
 /* Decodes the macroblocks of one slice (mpv_dec.c) */
 typedef s32 (*MpvMbsFn)(struct MpvHn* hn, SJ sj);
 
@@ -113,17 +120,16 @@ typedef struct MpvUsrSj {
     void* obj;                             /* +0x8 */
 } MpvUsrSj;                 /* 0xc */
 
-/* Motion-vector pair.  Field names follow mpv_dec.c's c90[4]/ca0/ca4/ca8/cac
- * block at 0xc90; the backward copy at 0xcb4 has the same shape. */
+/* Motion vector of one direction with what is needed to decode it */
 typedef struct MpvMvPair {
-    s32 c90;                /* +0x00 full_pel bit of the picture header */
+    s32 fullPel;            /* +0x00 full_pel bit of the picture header */
     s32 rSize;              /* +0x04 f_code - 1 */
     s32 rShift;             /* +0x08 27 - rSize */
     s32 f;                  /* +0x0c 1 << rSize */
-    s32 ca0;                /* +0x10 */
-    s32 ca4;                /* +0x14 */
-    s32 ca8;                /* +0x18 */
-    s32 cac;                /* +0x1c */
+    s32 predX;              /* +0x10 predictors */
+    s32 predY;              /* +0x14 */
+    s32 x;                  /* +0x18 vector in half pixels */
+    s32 y;                  /* +0x1c */
 } MpvMvPair;                /* 0x20 */
 
 /* Input of mpvumc_OneMakeMb and mpvumc_BiMakeMb */
@@ -180,19 +186,15 @@ typedef struct MpvHn {
     s32 state;              /* 0xb08 MPV_HN_STATE_* */
     u32 field_0xb0c;        /* 0xb0c */
     u32 cfgImg[0x10];       /* 0xb10 64-byte copy of the MpvCfg block */
-    u32 mbVal;              /* 0xb50 value reloaded into 0xd48 by the decoder */
+    s32 mbCbNum;            /* 0xb50 macroblocks between two calls of mbCb */
     void (*mbCb)(void*);    /* 0xb54 macroblock callback */
     void* mbCtx;            /* 0xb58 its context */
     SfdMpvPicAtr picAtr;    /* 0xb5c attributes of the current picture */
     u8  errInfo[0xbe8 - 0xbdc]; /* 0xbdc MPVERR error record prefix */
     s32 field_0xbe8;        /* 0xbe8 number of errors met */
     s32 field_0xbec;        /* 0xbec */
-    MpvRfb fwdRfb;          /* 0xbf0 forward reference */
-    MpvRfb bwdRfb;          /* 0xc00 backward reference; the output of a P picture */
-    MpvRfb userRfb;         /* 0xc10 output buffers of the application */
-    u8* rfbWork;            /* 0xc20 work area, used if userRfb is not usable */
-    u8  _pad0xc24[0xc34 - 0xc24];
-    MpvRfb outRfb;          /* 0xc34 output of the current picture */
+    SfdMpvFrmPara para;     /* 0xbf0 parameters of MPV_DecodeFrmSj */
+    SfdYccPlane outRfb;     /* 0xc34 output of the current picture */
     s32 aspect;             /* 0xc44 pel_aspect_ratio of the sequence header */
     s32 bitRate;            /* 0xc48 */
     s32 vbvSize;            /* 0xc4c vbv_buffer_size */
@@ -202,18 +204,14 @@ typedef struct MpvHn {
     s32 vbvDelay;           /* 0xc5c */
     MpvMbsFn mbsFunc;       /* 0xc60 slice decoder for the type of the picture */
     MpvSkipFn skipFunc;     /* 0xc64 */
-    void (*c68)(void*);     /* 0xc68 */
-    void (*c6c)(void*);     /* 0xc6c */
+    MpvBlksFn intraBlksFunc;  /* 0xc68 */
+    MpvBlksFn nintraBlksFunc; /* 0xc6c */
     MpvMbFn intraFunc;      /* 0xc70 */
-    MpvMbFn mcFunc;         /* 0xc74 prediction of the last macroblock, repeated by skipped ones */
-    MpvMbFn backwardFunc;   /* 0xc78 */
-    MpvMbFn forwardFunc;    /* 0xc7c */
-    MpvMbFn bidirectFunc;   /* 0xc80 */
+    MpvMbFn mcFunc[4];      /* 0xc74 indexed by MPV_MC_* */
     // name-guess: DCT transform callback installed by MPVCDEC_StartFrame.
     void (*dctTransFn)(void*, s32); /* 0xc84 */
     u8  errInfoTailC88[0xc8c - 0xc88]; /* 0xc88 MPVERR error tail */
-    // name-guess: quantiser selector copied into the intra-block descriptor.
-    u32 intraQuant;         /* 0xc8c */
+    s32 quantScale;         /* 0xc8c quantiser_scale */
     MpvMvPair fwdMv;        /* 0xc90 forward motion params */
     u8  padCB0[0xcb4 - 0xcb0]; /* 0xcb0 gap before the backward pair */
     MpvMvPair backMv;       /* 0xcb4 backward motion params */
@@ -222,10 +220,9 @@ typedef struct MpvHn {
     s32 mbY;                /* 0xcdc position of the macroblock */
     s32 mbX;                /* 0xce0 */
     s32 mbLast;             /* 0xce4 index of the last macroblock */
-    u8  _pad0xce8[0x04];    /* 0xce8 */
+    s32 mbType;             /* 0xce8 MPV_MB_* */
     s32 cbp;                /* 0xcec bit 31 = the first block has coefficients */
-    // name-guess: intra-block source pointers at 0xcf0/4/8.
-    u32 intraSrc[3];        /* 0xcf0..0xcf8 */
+    s32 dcPred[3];          /* 0xcf0 predictors of the DC coefficients: Y, Cb, Cr */
     // name-guess: MPV_DecodeFrmSj/MPV_RequestStop compare this with 2 (MPEG2 video).
     s32 codecMode;          /* 0xcfc codec selector */
     s32 stcCode[3];         /* 0xd00 numbers of the "STCCODE" user data; [0] == 8 =
@@ -234,13 +231,13 @@ typedef struct MpvHn {
     s32 field_0xd24;        /* 0xd24 non-zero = the last slice had an error */
     s32 field_0xd28;        /* 0xd28 number of recoveries */
     SJCK ck;                /* 0xd2c piece of the stream being decoded */
-    u8  _pad0xd34[0x04];    /* 0xd34 */
+    s32 ckBit;              /* 0xd34 bits already used of the first byte of ck */
     s32 idcPrec;            /* 0xd38 from the "IDCPREC" user data: 0 or 3 */
     // name-guess: intra/non-intra decode callbacks and their quantiser params.
     MpvIntraFn intraFn;     /* 0xd3c */
     MpvIntraFn nintraFn;    /* 0xd40 */
     u32 field_0xd44;        /* 0xd44 */
-    u8  _pad0xd48[4];       /* 0xd48 */
+    s32 mbCbCnt;            /* 0xd48 macroblocks left until the next call of mbCb */
     void* dcSizTblY;        /* 0xd4c DC size table of luminance blocks */
     void* dcSizTblC;        /* 0xd50 DC size table of chrominance blocks */
     void* m2v;              /* 0xd54 motion-vector helper (MPVM2V_Create) */
@@ -252,7 +249,7 @@ typedef struct MpvHn {
     u8  _pad0xd98[0x04];    /* 0xd98 */
     s32 refCnt;             /* 0xd9c I and P pictures since the last GOP header */
     s32 bCnt;               /* 0xda0 B pictures since the last I or P picture */
-    u8  _pad0xda4[0x04];    /* 0xda4 */
+    s32 sliceErr;           /* 0xda4 cleared for each slice, returned to MPVSL_DecPicture */
     // name-guess: MPV_RequestStop sets this to 1 to request decoder shutdown.
     u32 stopRequest;        /* 0xda8 stop flag */
     u8  _pad0xdac[MPV_HN_SIZE - 0xdac];

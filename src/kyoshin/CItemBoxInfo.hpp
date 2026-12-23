@@ -152,7 +152,7 @@ public:
     void HidePanes(u16 category);
     void SetItem(u16 arg2, CItemData* arg3, u32 arg4);
     void SetNamedText(int index, char* text);
-    nw4r::math::VEC3 GetSlotPos(u32 index);
+    nw4r::math::VEC3 GetSlotPos(u8 index);
     void SetCounts(u8 arg2, u8 arg3);
     void SetResultPane(bool visible);
     void OpenPhase1();
@@ -255,9 +255,9 @@ public:
     }
     void Open();
     void Close();
-    void SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5);
+    void SetItem(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5);
     void SetNamedText(int index, char* text);
-    nw4r::math::VEC3 GetSlotPos(u32 index);
+    nw4r::math::VEC3 GetSlotPos(u8 index);
     void OpenPhase1();
     void OpenPhase2();
     void ClosePhase1();
@@ -268,10 +268,10 @@ public:
     struct CItemBoxLabelRec GetLabelRec(u32 item);
     struct CItemBoxSelRec BuildSelRec(u32 item);
     struct CItemBoxSlotRecord BuildSlotRec(u32 itemId, CItemData* item);
-    void RenderKind2(u16 arg1, CItemData* arg2, u16 arg3);
-    void RenderDetail(u16 arg2, CItemData* arg3, u16 arg4);
+    void RenderKind2(u16 arg1, CItemData* arg2, u8 arg3);
+    void RenderDetail(u16 arg2, CItemData* arg3, u8 arg4);
     void RefreshSlotRows(u16 arg2);
-    void RenderKind3(u16 arg2, CItemData* arg3, u16 arg4);
+    void RenderKind3(u16 arg2, CItemData* arg3, u8 arg4);
     void RenderLabels(u32 arg2);
     void RenderSlotList(u32 itemId, CItemData* item);
     void SetupSlotPanes();
@@ -283,7 +283,7 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5);
+    void SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5);
     s32 CalcBonus1(u16 b, s32 arg2, u32 itemKey);
     s32 CalcBonus2(u16 b, s32 arg2, u32 itemKey);
     u32 GetCondStat2D(u32 member);

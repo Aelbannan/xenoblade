@@ -45,11 +45,11 @@ void MPVCMC_InitMcOiRt(MpvHn* hn) {
         ccnt = -1;
     }
     oi->ccnt = ccnt;
-    pitch = hn->bwdRfb.cpitch;
+    pitch = hn->para.plane[1].cpitch;
     for (i = 0; i < 2; i++) {
         blk[i].pitch = pitch;
     }
-    pitch = hn->bwdRfb.ypitch;
+    pitch = hn->para.plane[1].ypitch;
     for (i = 2; i < 6; i++) {
         blk[i].pitch = pitch;
     }

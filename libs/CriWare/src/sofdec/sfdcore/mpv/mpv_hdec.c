@@ -334,9 +334,9 @@ s32 mpvhdec_DecShcSj(MpvHn* hn, SJ sj) {
         UTY_MemsetDword(hn->niqm, 0x10101010, 16);
     }
 
-    hn->picAtr.field_0x08 = (s32)(hn->picAtr.width + 15) >> 4;
-    hn->picAtr.field_0x0c = (s32)(hn->picAtr.height + 15) >> 4;
-    hn->mbLast = hn->picAtr.field_0x0c * hn->picAtr.field_0x08 - 1;
+    hn->picAtr.mbWidth = (hn->picAtr.width + 15) >> 4;
+    hn->picAtr.mbHeight = (hn->picAtr.height + 15) >> 4;
+    hn->mbLast = hn->picAtr.mbHeight * hn->picAtr.mbWidth - 1;
     hn->picAtr.field_0x48 = hn->bitRate;
     hn->picAtr.field_0x4c = hn->vbvSize;
     hn->picAtr.field_0x59 = hn->aspect;
@@ -408,14 +408,14 @@ s32 mpvhdec_DecPscSj(MpvHn* hn, SJ sj) {
         hn->picAtr.field_0x68 = (hn->refCnt - 1) << 16 | hn->bCnt;
     }
     if (type == PIC_P || type == PIC_B) {
-        BITS_GET1(hn->fwdMv.c90);
+        BITS_GET1(hn->fwdMv.fullPel);
         BITS_GET(val, 3);
         hn->fwdMv.rSize = --val;
         hn->fwdMv.rShift = 27 - val;
         hn->fwdMv.f = 1 << val;
     }
     if (type == PIC_B) {
-        BITS_GET1(hn->backMv.c90);
+        BITS_GET1(hn->backMv.fullPel);
         BITS_GET(val, 3);
         hn->backMv.rSize = --val;
         hn->backMv.rShift = 27 - val;
@@ -427,10 +427,10 @@ s32 mpvhdec_DecPscSj(MpvHn* hn, SJ sj) {
     hn->mbsFunc = dec_mbs_func[type];
     hn->skipFunc = skip_func[tbl][type];
     hn->intraFunc = s_mc_intra_func[blkCfg][tbl][type];
-    hn->backwardFunc = s_mc_backward_func[tbl][type];
-    hn->forwardFunc = s_mc_forward_func[tbl][type];
-    hn->bidirectFunc = s_mc_bidirect_func[tbl][type];
-    hn->mcFunc = hn->forwardFunc;
+    hn->mcFunc[MPV_MC_BACKWARD] = s_mc_backward_func[tbl][type];
+    hn->mcFunc[MPV_MC_FORWARD] = s_mc_forward_func[tbl][type];
+    hn->mcFunc[MPV_MC_BIDIRECT] = s_mc_bidirect_func[tbl][type];
+    hn->mcFunc[MPV_MC_LAST] = hn->mcFunc[MPV_MC_FORWARD];
 
     /* extra_information_picture */
     for (;;) {

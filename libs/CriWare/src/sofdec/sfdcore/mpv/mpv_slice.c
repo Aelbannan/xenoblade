@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
 
 /* DecSliceOne output: per-slice statistics written into the caller's struct. */
 typedef struct MpvSliceOut {
@@ -14,62 +14,28 @@ typedef struct MpvSliceOut {
     s32 field_0x14;  /* 0x14 */
 } MpvSliceOut;
 
-/* MPV slice-decode context (retail layout, offsets from self). */
-typedef struct MpvSlice {
-    u8  pad0[0xB50];
-    s32 b50;                    /* 0xB50 */
-    u8  padB54[0xB64 - 0xB54];
-    s32 b64;                    /* 0xB64 */
-    u8  padB68[0xBE8 - 0xB68];
-    s32 be8;                    /* 0xBE8 */
-    s32 bec;                    /* 0xBEC */
-    u8  padBF0[0xC30 - 0xBF0];
-    s16 c30;                    /* 0xC30 */
-    u8  padC32[0xC60 - 0xC32];
-    void (*c60)(void*, void*);  /* 0xC60 */
-    u8  padC64[0xC8C - 0xC64];
-    s32 c8c;                    /* 0xC8C */
-    MpvMvPair fwdMv;            /* 0xC90 */
-    u8  padCB0[0xCB4 - 0xCB0];
-    MpvMvPair backMv;           /* 0xCB4 */
-    u8  padCD4[0xCD8 - 0xCD4];
-    s32 cd8;                    /* 0xCD8 */
-    s32 cdc;                    /* 0xCDC */
-    s32 ce0;                    /* 0xCE0 */
-    s32 ce4;                    /* 0xCE4 */
-    u8  padCE8[0xD2C - 0xCE8];
-    SJCK chunk;           /* 0xD2C */
-    s32 d34;                    /* 0xD34 */
-    u8  padD38[0xD48 - 0xD38];
-    s32 d48;                    /* 0xD48 */
-    u8  padD4C[0xDA4 - 0xD4C];
-    s32 da4;                    /* 0xDA4 */
-    s32 da8;                    /* 0xDA8 */
-} MpvSlice;
-
 extern s32 MPV_CheckDelim(const u8* p);
-extern s32 MPVHDEC_RecoverSj(void* self, s32 mask, SJ sj);
 extern s32 MPVERR_SetCode(void* self, u32 code);
-extern void MPVDEC_ResetMv(void* self);
-extern void MPVDEC_ResetDc(void* self);
+extern void MPVDEC_ResetMv(MpvMvPair* mv);
+extern void MPVDEC_ResetDc(MpvHn* hn);
 
-void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out);
+void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out);
 
 void MPVSL_Init(void) {}
 void MPVSL_Finish(void) {}
 void MPVSL_Create(void *self) { (void)self; }
 void MPVSL_Destroy(void *self) { (void)self; }
 
-s32 MPVSL_DecPicture(MpvSlice* self, SJ sj) {
+s32 MPVSL_DecPicture(MpvHn* self, SJ sj) {
     SJCK st;
     MpvSliceOut out;
     s32 total = 0;
     u32 maxCode = 257;
     s32 ret;
 
-    self->c30 = 0;
+    self->para.numSlice = 0;
     for (;;) {
-        if (self->da8 != 0)
+        if (self->stopRequest != 0)
             return 0;
         ret = MPVHDEC_RecoverSj(self, -1, sj);
         if (ret != 0)
@@ -83,10 +49,10 @@ s32 MPVSL_DecPicture(MpvSlice* self, SJ sj) {
             if (maxCode <= code) {
                 maxCode = code;
             } else {
-                self->be8++;
+                self->field_0xbe8++;
                 break;
             }
-            self->c30++;
+            self->para.numSlice++;
             MPVSL_DecSliceOne(self, sj, &out);
             total += out.field_0x08;
             if (out.field_0x14 == 0)
@@ -95,14 +61,14 @@ s32 MPVSL_DecPicture(MpvSlice* self, SJ sj) {
         }
         break;
     }
-    if (self->cd8 != self->ce4)
-        self->be8++;
+    if (self->mbIndex != self->mbLast)
+        self->field_0xbe8++;
     if (total != 0)
-        self->be8 += total;
+        self->field_0xbe8 += total;
     return 0;
 }
 
-void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
+void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     SJCK rest;
     u32 buf;
     u32 cur;
@@ -117,16 +83,16 @@ void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
     out->field_0x0C = -1;
     out->field_0x10 = -1;
     out->field_0x14 = 0;
-    self->da4 = 0;
-    self->d48 = self->b50;
-    be8 = self->be8;
-    bec = self->bec;
+    self->sliceErr = 0;
+    self->mbCbCnt = self->mbCbNum;
+    be8 = self->field_0xbe8;
+    bec = self->field_0xbec;
 
     sj->vtbl->GetChunk(
-        sj, 1, 0x7FFFFFFF, &self->chunk);
+        sj, 1, 0x7FFFFFFF, &self->ck);
 
     {
-        const u8* p8 = self->chunk.data;
+        const u8* p8 = self->ck.data;
         const u8* qa = (const u8*)(uintptr_t)((u32)(uintptr_t)p8 & ~3u);
         bitoff = (s32)(p8 - qa) << 3;
         const u32* q = (const u32*)(uintptr_t)qa;
@@ -145,9 +111,9 @@ void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
         /* First payload byte carries the macroblock count for this slice. */
         byte0 = (u8)hi;
         cur = q[2];
-        self->ce0 = -1;
-        self->cdc = (s32)byte0 - 1;
-        self->cd8 = ((s32)byte0 - 1) * self->b64 - 1;
+        self->mbX = -1;
+        self->mbY = (s32)byte0 - 1;
+        self->mbIndex = ((s32)byte0 - 1) * self->picAtr.mbWidth - 1;
         wp = (u8*)(uintptr_t)q + 0xC;
     }
 
@@ -156,16 +122,16 @@ void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
         bitoff -= 0x1B;
         if (bitoff != 0) {
             buf |= cur >> (5 - bitoff);
-            self->c8c = (s32)(buf >> 27);
+            self->quantScale = (s32)(buf >> 27);
             buf = cur << bitoff;
         } else {
-            self->c8c = (s32)(buf >> 27);
+            self->quantScale = (s32)(buf >> 27);
             buf = cur;
         }
         cur = *(u32*)(uintptr_t)wp;
         wp += 4;
     } else {
-        self->c8c = (s32)(buf >> 27);
+        self->quantScale = (s32)(buf >> 27);
         buf <<= 5;
         bitoff += 5;
     }
@@ -194,8 +160,8 @@ void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
         } else {
             buf <<= 9;
         }
-    } while (self->chunk.len >
-             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.data);
+    } while (self->ck.len >
+             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->ck.data);
     return;
 
     /* Slice end: split the remainder, hand it back to the job, decode a row. */
@@ -203,23 +169,19 @@ slice_end:
     {
         s32 byte_off = bitoff & 7;
         s32 used = (bitoff - byte_off + 7) >> 3;
-        self->d34 = byte_off;
-        SJ_SplitChunk(&self->chunk,
-                      (s32)(wp + used - 8) - (s32)(uintptr_t)self->chunk.data,
-                      &self->chunk, &rest);
+        self->ckBit = byte_off;
+        SJ_SplitChunk(&self->ck,
+                      (s32)(wp + used - 8) - (s32)(uintptr_t)self->ck.data,
+                      &self->ck, &rest);
         sj->vtbl->PutChunk(
-            sj, 0, &self->chunk);
+            sj, 0, &self->ck);
         sj->vtbl->UngetChunk(
             sj, 1, &rest);
-        ((void (*)(void*, void*))*(void**)((char*)self + 0xC60))(self, sj);
-        if (self->cd8 >= self->ce4)
+        self->mbsFunc(self, sj);
+        if (self->mbIndex >= self->mbLast)
             out->field_0x14 = 1;
-        out->field_0x00 = self->be8 - be8;
-        out->field_0x04 = self->bec - bec;
-        out->field_0x08 = self->da4;
+        out->field_0x00 = self->field_0xbe8 - be8;
+        out->field_0x04 = self->field_0xbec - bec;
+        out->field_0x08 = self->sliceErr;
     }
 }
-
-// --- restored from git history (base:gone); do not expand beyond these functions ---
-// Keep only symbols not already defined above (DecPicture/DecSliceOne are real).
-

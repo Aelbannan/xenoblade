@@ -4,9 +4,9 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
+#include "libs/CriWare/src/adx/sj/sj.h"
 
 /* svm.c, sj_rbf.c */
-void SJRBF_Init(void);
 
 const char SFLIB_version_str[] = "\nCRI SFD/WII Ver.2.119 Build:Oct 28 2009 11:37:54\n\0Append: MW4302 WII30Jul2008Patch04\n";
 

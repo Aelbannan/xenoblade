@@ -166,7 +166,7 @@ public:
     u8 tabEntries[9];           // 0x5A..0x62: entry bytes, cleared by ItemBoxLine_ResetTabBytes
     u8 tabCount;                // +0x63: count
     u8 unk64[9];                // 0x64..0x6C: per-slot occupancy bytes (ItemBoxLine_TabNext/DB80 scan)
-    u8 field6D;                 // +0x6D
+    s8 field6D;                 // +0x6D
     CCur18 mCur70;                      // +0x70
     CCur18 mCur88;                      // +0x88
     CIBLTabCur mCurA0;                      // +0xA0: embedded cursor (retail ctor __ct__CIBLTabCur; see CIBLTabCur note)
@@ -182,11 +182,11 @@ public:
     u16 field394;               // +0x394: page id read by ItemBoxLine_RefreshLineState
     GXColorS10 field396;        // +0x396..0x39D: nameplate colour (set by OnFileEvent)
     u8 unk39E;                  // +0x39E: read by ItemBoxLine_GetArmedFlag
-    u8 field39F;                // +0x39F: current cursor position (ItemBoxLine_Info2SelectNext)
+    s8 field39F;                // +0x39F: current cursor position (ItemBoxLine_Info2SelectNext)
     u8 field3A0;                // +0x3A0: returned by ItemBoxLine_IsBusy
-    u8 field3A1;                // +0x3A1: tab-cursor scan index (ItemBoxLine_CursorPageUp)
-    u8 field3A2;                // +0x3A2: tab-cursor scan base (ItemBoxLine_CursorPageUp)
-    u8 field3A3;                // +0x3A3: wrote by ItemBoxLine_ConfirmOverlayOrHint
+    s8 field3A1;                // +0x3A1: tab-cursor scan index (ItemBoxLine_CursorPageUp)
+    s8 field3A2;                // +0x3A2: tab-cursor scan base (ItemBoxLine_CursorPageUp)
+    s8 field3A3;                // +0x3A3: wrote by ItemBoxLine_ConfirmOverlayOrHint
     CIBLTab unk3A4;             // +0x3A4: tab list and its name buffers (0x13C bytes)
     CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
 };

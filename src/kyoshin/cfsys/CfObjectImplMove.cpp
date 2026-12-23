@@ -1679,7 +1679,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     if (param->boneName[0] == '\0') {
         mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
     } else {
-        mtx = reinterpret_cast<ml::CMat34*>(driver->CfObject_findNodeMatrix(param->boneName));
+        mtx = driver->CfObject_findNodeMatrix(param->boneName);
     }
     if (mtx == nullptr) {
         return;
@@ -1804,7 +1804,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     if (param->boneName[0] == '\0') {
         mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
     } else {
-        mtx = reinterpret_cast<ml::CMat34*>(driver->CfObject_findNodeMatrix(param->boneName));
+        mtx = driver->CfObject_findNodeMatrix(param->boneName);
     }
     if (mtx == nullptr) {
         return;

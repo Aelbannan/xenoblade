@@ -1,5 +1,6 @@
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 /* Real CriWare rodata object (JP map: cricrwstd_build, global linkage):
  * version stamp + append line in one string-table object (same shape as
@@ -17,34 +18,34 @@ char* criCrw_GetVersion(void) {
 }
 
 char* strcpy(char*, const char*);
-char* CRICRW_Strcpy(char* dst, const char* ignored, const char* src) {
+char* CRICRW_Strcpy(char* dst, s32 size, const char* src) {
     return strcpy(dst, src);
 }
 
 char* strncpy(char* dest, const char* src, size_t n);
-char* CRICRW_Strncpy(char* dst, const char* ignored, const char* src, size_t n) {
+char* CRICRW_Strncpy(char* dst, s32 size, const char* src, size_t n) {
     return strncpy(dst, src, n);
 }
 
 char* strcat(char*, const char*);
-char* CRICRW_Strcat(char* dst, const char* src1, const char* src2) {
-    return strcat(dst, src2);
+char* CRICRW_Strcat(char* dst, s32 size, const char* src) {
+    return strcat(dst, src);
 }
 
 char* strncat(char* dest, const char* src, size_t n);
-char* CRICRW_Strncat(char* dest, void* ignored, const char* src, size_t n) {
-    return strncat(dest, src, n);
+char* CRICRW_Strncat(char* dst, s32 size, const char* src, size_t n) {
+    return strncat(dst, src, n);
 }
 
-int CRICRW_Sprintf(char* s, void* ignored, const char* fmt, ...) {
+int CRICRW_Sprintf(char* dst, s32 size, const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    return vsprintf(s, fmt, ap);
+    return vsprintf(dst, fmt, ap);
 }
 
 int vsprintf(char* s, const char* fmt, va_list ap);
-int CRICRW_Vsprintf(char* s, void* ignored, const char* fmt, va_list ap) {
-    return vsprintf(s, fmt, ap);
+int CRICRW_Vsprintf(char* dst, s32 size, const char* fmt, va_list ap) {
+    return vsprintf(dst, fmt, ap);
 }
 
 static inline s32 clamp_s16(s32 val) {

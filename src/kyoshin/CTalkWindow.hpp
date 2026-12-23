@@ -78,10 +78,10 @@ public:
     u8    mDefaultAnimFlag; // 0xA0 default-animation-set flag // name-guess
     u8    mTailOverFlag;    // 0xA1 tail-over/side flag // name-guess
     u8    _A2[2];                       // 0xA2
-    u32   mPageIndex;                     // 0xA4 page index
+    int   mPageIndex;                     // 0xA4 page index
     u32   mPagePosIndex;                     // 0xA8 page-position index
     u32   field_AC;                     // 0xAC
-    u32   mWindowState;                     // 0xB0 window state
+    int   mWindowState;                     // 0xB0 window state
     u8    mVoiceEnable;                     // 0xB4 voice-enable flag // name-guess
     u8    _B5[3];                       // 0xB5
 
@@ -104,7 +104,7 @@ CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId, co
 extern const char* TalkWinPagePaneName[4];
 
 // Page-position table filled by the TU static initializer (retail .bss 0xC0).
-extern nw4r::math::VEC3 TalkWinPagePos[16];
+extern ml::CVec3 TalkWinPagePos[16];
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"

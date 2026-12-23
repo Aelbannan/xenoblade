@@ -553,7 +553,7 @@ config.libs = [
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
             Object(Matching, "kyoshin/CSystemWindow.cpp"),
             Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size)
-            Object(NonMatching, "kyoshin/CTalkWindow.cpp"),
+            Object(Matching, "kyoshin/CTalkWindow.cpp"),
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
             Object(Matching, "kyoshin/code_80135FDC.cpp"),
@@ -707,7 +707,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i A/B after removing the two C++ dummy twins: default 70/83, +`-ipa off` 70/83, +`-inline noauto` 70/83 (all identical); no extra flag
             Object(Matching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CPcKizunaChart.cpp"),
+            Object(Matching, "kyoshin/CPcKizunaChart.cpp"),
             Object(Matching, "kyoshin/code_8025FB10.cpp"),
             Object(Matching, "kyoshin/code_802618D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1054,7 +1054,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_time.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_ppc.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/hci/hcisu_h2.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/hci/uusb_ppc.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/hci/uusb_ppc.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_cfg.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_cfg.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bta_sys_cfg.c"),

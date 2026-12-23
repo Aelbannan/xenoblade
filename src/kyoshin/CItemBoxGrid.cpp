@@ -1312,21 +1312,20 @@ static const CItemPriceScaleRow itemBoxGridPriceScaleRow = {{0.0f, 1.0f, 1.2f, 1
 // - types 2..8: price row scaled by 0x67F78 + 0x67F7C per slot count.
 // - anything else: plain price row lookup.
 u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
-    u32 type, kind;
-    kind = item->field_00 >> 20;
-    type = (item->field_00 >> 16) & 0xF;
+    u32 type = item->mWord.mKind;
+    u32 kind = item->mWord.mId;
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 
     if (type == 3) {
-        key = CItem_initItemImplInstances(item)->getSkillId(item);
-        u32 rank = (u16)CItem_initItemImplInstances(item)->getRank(item);
+        key = item->getSkillId();
+        u32 rank = item->getRank();
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
         CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
         float rate = scale.v[(u8)rank];
         result = price * rate;
     } else if (type == 9) {
-        u32 rank = (u16)CItem_initItemImplInstances(item)->getRank(item);
+        u32 rank = item->getRank();
         u32 i = 0;
         CItemPriceScaleRow slotScale;
         CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
@@ -1363,17 +1362,18 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
 s32 CItemBoxGridFull::GetShopItemValue(u32 id, CItemData* item) {
     CItemData* obj = item ? item : 0;
     u32 kind;
+    u32 rank;
     u32 result = 0;
-    if (item) kind = obj->field_00 >> 20;
+    if (item) kind = obj->mWord.mId;
     else kind = id;
     u16 type;
-    if (item) type = (obj->field_00 >> 16) & 0xF;
+    if (item) type = obj->mWord.mKind;
     else type = BdatGetItemType((u16)kind);
     u16 key = BdatGetItemId((u16)kind);
     if (type == 3) {
-        if (item) key = CItem_initItemImplInstances(obj)->getSkillId(obj);
-        u32 rank = item ? (u16)CItem_initItemImplInstances(obj)->getRank(obj)
-                        : BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", (u16)kind);
+        if (item) key = obj->getSkillId();
+        if (item) rank = obj->getRank();
+        else rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", (u16)kind);
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
         CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
         float rate = scale.v[(u8)rank];
@@ -1638,9 +1638,9 @@ void CItemBoxGridFull::SortByItemVf08() {
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             CItemData* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            v2 = (u16)CItem_initItemImplInstances(obj2)->getRank(obj2);
+            v2 = obj2->getRank();
             u16 v1;
-            v1 = (u16)CItem_initItemImplInstances(obj1)->getRank(obj1);
+            v1 = obj1->getRank();
             if (v1 >= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;

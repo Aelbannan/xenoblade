@@ -651,7 +651,6 @@ u8 __wudSyncVirginStandard(void) {
 }
 
 #pragma push
-#pragma optimize_for_size on
 #pragma dont_inline on  // noinline-ok: single-call-site fold into __wudSyncHandler (70.3%->2.4%); -ipa off / -inline noauto lose 2 handlers
 u8 __wudSyncStoredDevInfoToNand(void) {
     WUDCB* p;
@@ -1675,7 +1674,6 @@ void __wudInitFlushCallback(s32 result) {
 int __wudInitDevInfo(void) {
     WUDDevInfo* pDev;
     BD_ADDR zeroAddr;
-    BOOL enabled;
     BOOL found = FALSE;
     int numStd;
     int i;
@@ -1751,52 +1749,31 @@ int __wudInitDevInfo(void) {
     if (_linkedWBC != 0) {
         if (memcmp(&_scArray.active[4].info, "Nintendo RVL-WBC",
                    sizeof(LINK_KEY)) == 0) {
-            WUDCB* pWbc;
-            WUDDevInfo* pDevWbc;
+            pDev = __wudGetNewDevInfo();
 
-            enabled = OSDisableInterrupts();
-            pWbc = &_wcb;
-
-            if (pWbc->syncType == WUD_SYNC_TYPE_STANDARD) {
-                pDevWbc = NULL;
-                for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
-                    if (pWbc->stdDevs[j].status == 0) {
-                        DEBUGPrint("new entry index is %d\n", j);
-                        pDevWbc = &pWbc->stdDevs[j];
-                        break;
-                    }
-                }
-            } else {
-                pDevWbc = pWbc->smpListTail->devInfo;
-            }
-
-            OSRestoreInterrupts(enabled);
-
-            if (pDevWbc == NULL) {
-                enabled = OSDisableInterrupts();
-                OSRestoreInterrupts(enabled);
-                pDevWbc = &_wcb.stdDevs[WUD_MAX_DEV_ENTRY_FOR_STD - 1];
+            if (pDev == NULL) {
+                pDev = WUDiGetDevInfoIndex(WUD_MAX_DEV_ENTRY_FOR_STD - 1);
                 count--;
             }
 
-            memcpy(pDevWbc->devAddr, &_scArray.active[4].addr,
+            memcpy(pDev->devAddr, &_scArray.active[4].addr,
                    sizeof(BD_ADDR));
-            memcpy(pDevWbc, &_scArray.active[4].info, 0x13);
-            memcpy(pDevWbc->linkKey, &_scArray.active[4].info.at_0x14,
+            memcpy(pDev, &_scArray.active[4].info, 0x13);
+            memcpy(pDev->linkKey, &_scArray.active[4].info.at_0x14,
                    sizeof(LINK_KEY));
 
-            pDevWbc->status = 1;
-            pDevWbc->UNK_0x5B = 0;
-            pDevWbc->subclass = 2;
-            pDevWbc->hhAttrMask = 0x8074;
-            pDevWbc->appID = 3;
-            pDevWbc->UNK_0x5C = 3;
+            pDev->status = 1;
+            pDev->UNK_0x5B = 0;
+            pDev->subclass = 2;
+            pDev->hhAttrMask = 0x8074;
+            pDev->appID = 3;
+            pDev->UNK_0x5C = 3;
 
-            DEBUGPrint("addr : %02x:%02x:%02x:%02x:%02x:%02x\n", pDevWbc->devAddr[0],
-                       pDevWbc->devAddr[1], pDevWbc->devAddr[2],
-                       pDevWbc->devAddr[3], pDevWbc->devAddr[4],
-                       pDevWbc->devAddr[5]);
-            DEBUGPrint("name : %s\n", pDevWbc);
+            DEBUGPrint("addr : %02x:%02x:%02x:%02x:%02x:%02x\n", pDev->devAddr[0],
+                       pDev->devAddr[1], pDev->devAddr[2],
+                       pDev->devAddr[3], pDev->devAddr[4],
+                       pDev->devAddr[5]);
+            DEBUGPrint("name : %s\n", pDev);
 
             memset(&_scArray.regist[count], 0, sizeof(SCBtDeviceInfo));
             memcpy(&_scArray.regist[count].addr, &_scArray.active[4].addr,
@@ -3308,7 +3285,6 @@ void WUDiMoveBottomStdDevInfoPtr(WUDDevInfo* pInfo) {
 #pragma push
 #pragma optimize_for_size on
 void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
-    WUDDevInfo* pDev;
     WUDDevInfoList* pList;
     WUDCB* p = &_wcb;
     int i;
@@ -3325,21 +3301,13 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
         }
 
         for (pIt = p->stdListHead; pIt; pIt = pIt->next) {
-            pDev = pIt->devInfo;
-            if (WUD_BDCMP(pDev->devAddr, pInfo->devAddr) == 0) {
+            if (WUD_BDCMP(pIt->devInfo->devAddr, pInfo->devAddr) == 0) {
                 continue;
             }
 
-            // Standard devices (status <= 1) are always candidates; devices
-            // with status > 1 are candidates only when they differ from the
-            // stock Wiimote descriptor and a WBC is linked.
-            if (pDev->status > 1) {
-                if (memcmp(pDev, "Nintendo RVL-CNT", 16) == 0) {
-                    continue;
-                }
-                if (*(volatile int*)&_linkedWBC == 0) {
-                    continue;
-                }
+            if (pIt->devInfo->status > 1 &&
+                (memcmp(pIt->devInfo, "Nintendo RVL-CNT", 16) == 0 || _linkedWBC == 0)) {
+                continue;
             }
 
             if (WUD_BDCMP(p->stdListHead->devInfo->devAddr,
@@ -3751,53 +3719,62 @@ void __wudSearchEventStackCallback(tBTA_DM_SEARCH_EVT event,
 }
 
 // Vendor-specific event dispatch from the BT stack (pairing, key delete, SI status).
-void __wudVendorSpecificEventStackCallback(UINT8 len, UINT8* pData) {
-    WUDClearDeviceCallback pClearCallback;
+static void __wudProcSyncEvent(WUDCB* p) {
     WUDSyncDeviceCallback pSyncCallback;
+    BOOL enabled;
+
+    DEBUGPrint("__wudProcSyncEvent()\n");
+
+    if (WUDIsBusy()) {
+        return;
+    }
+
+    enabled = OSDisableInterrupts();
+    pSyncCallback = p->syncStdCB;
+    OSRestoreInterrupts(enabled);
+
+    if (pSyncCallback != NULL) {
+        pSyncCallback(WUD_RESULT_SYNC_WAITING, 0);
+    } else {
+        __wudStartSyncDevice(WUD_SYNC_TYPE_STANDARD, 3, 0, FALSE);
+    }
+}
+
+static void __wudProcDeleteEvent(WUDCB* p) {
+    WUDClearDeviceCallback pClearCallback;
     s32 result;
     BOOL enabled;
+
+    DEBUGPrint("__wudProcDeleteEvent()\n");
+
+    enabled = OSDisableInterrupts();
+    pClearCallback = p->clearDevCB;
+    result = WUDIsBusy() ? -1 : 0;
+    OSRestoreInterrupts(enabled);
+
+    if (pClearCallback != NULL) {
+        pClearCallback(result);
+        return;
+    }
+
+    WUDStartClearDevice();
+}
+
+void __wudVendorSpecificEventStackCallback(UINT8 len, UINT8* pData) {
     WUDCB* p = &_wcb;
     u8 event = pData[0];
 
     switch (event) {
-    case WUD_VSE_INITIATE_PAIRING: {
-        DEBUGPrint("__wudProcSyncEvent()\n");
-
-        if (WUDIsBusy()) {
-            break;
-        }
-
-        enabled = OSDisableInterrupts();
-        pSyncCallback = p->syncStdCB;
-        OSRestoreInterrupts(enabled);
-
-        if (pSyncCallback != NULL) {
-            pSyncCallback(WUD_RESULT_SYNC_WAITING, 0);
-        } else {
-            __wudStartSyncDevice(WUD_SYNC_TYPE_STANDARD, 3, 0, FALSE);
-        }
+    case WUD_VSE_INITIATE_PAIRING:
+        __wudProcSyncEvent(p);
         break;
-    }
 
-    case WUD_VSE_DELETE_ALL_KEYS: {
-        DEBUGPrint("__wudProcDeleteEvent()\n");
-
-        enabled = OSDisableInterrupts();
-        pClearCallback = p->clearDevCB;
-        result = WUDIsBusy() ? -1 : 0;
-        OSRestoreInterrupts(enabled);
-
-        if (pClearCallback != NULL) {
-            pClearCallback(result);
-            break;
-        }
-
-        WUDStartClearDevice();
+    case WUD_VSE_DELETE_ALL_KEYS:
+        __wudProcDeleteEvent(p);
         break;
-    }
 
     case WUD_VSE_SI_PORT_STATUS: {
-        _wcb.serialPortStatus = pData[1];
+        p->serialPortStatus = pData[1];
         break;
     }
 

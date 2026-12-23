@@ -37,10 +37,10 @@ MpvMcFn mpvumc_oneref_y[2][2][2];
 
 void mpvumc_InitOneRef(void);
 void mpvumc_OutputIntra6blk(s16* coef, MpvMcOi* oi, u8* clip);
-void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, MpvRfb* rfb, MpvMvPair* mv);
+void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, SfdYccPlane* rfb, MpvMvPair* mv);
 void mpvumc_OneMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp);
 void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp);
-void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst);
+void mpvumc_PpicSkipMb(s32* ofst, SfdYccPlane* src, SfdYccPlane* dst);
 
 void MPVUMC_Init(void) { mpvumc_InitOneRef(); }
 
@@ -68,8 +68,8 @@ void MPVUMC_Finish(void) {}
 
 /* Validate and set up the output frame buffers (with rounded fallback) */
 void MPVUMC_InitOutRfb(MpvHn* hn) {
-    MpvRfb* rfb = &hn->userRfb;
-    u8* work = hn->rfbWork;
+    SfdYccPlane* rfb = &hn->para.user;
+    u8* work = hn->para.picBuf;
     s32 width = hn->picAtr.width;
     s32 height = hn->picAtr.height;
     s32 mbw;
@@ -77,9 +77,9 @@ void MPVUMC_InitOutRfb(MpvHn* hn) {
     s32 ypitch;
     s32 cpitch;
 
-    if (rfb->y != NULL && rfb->c0 != NULL && rfb->c1 != NULL &&
-        IS_ALIGNED(rfb->y) && IS_ALIGNED(rfb->c0) && IS_ALIGNED(rfb->c1) &&
-        rfb->y != rfb->c0 && rfb->y != rfb->c1 && rfb->c0 != rfb->c1 &&
+    if (rfb->y != NULL && rfb->cb != NULL && rfb->cr != NULL &&
+        IS_ALIGNED(rfb->y) && IS_ALIGNED(rfb->cb) && IS_ALIGNED(rfb->cr) &&
+        rfb->y != rfb->cb && rfb->y != rfb->cr && rfb->cb != rfb->cr &&
         rfb->ypitch > 0 && rfb->cpitch > 0 && rfb->ypitch <= RFB_PITCH_MAX && rfb->cpitch <= RFB_PITCH_MAX &&
         IS_ALIGNED(rfb->ypitch) && IS_ALIGNED(rfb->cpitch)) {
         hn->outRfb = *rfb;
@@ -93,15 +93,15 @@ void MPVUMC_InitOutRfb(MpvHn* hn) {
     hn->outRfb.y = work;
     hn->outRfb.ypitch = ypitch * 32;
     hn->outRfb.cpitch = cpitch * 32;
-    hn->outRfb.c0 = work + mbh * 16 * (ypitch * 32);
-    hn->outRfb.c1 = hn->outRfb.c0 + mbh * 16 / 2 * (cpitch * 32);
+    hn->outRfb.cb = work + mbh * 16 * (ypitch * 32);
+    hn->outRfb.cr = hn->outRfb.cb + mbh * 16 / 2 * (cpitch * 32);
 }
 
 
 void MPVUMC_EndOfFrame(MpvHn* hn) {}
 
 /* Offsets of the current macroblock in the chroma and luma planes of rfb */
-static inline void mpvumc_CalcOfst(MpvHn* hn, MpvRfb* rfb, s32* ofst) {
+static inline void mpvumc_CalcOfst(MpvHn* hn, SfdYccPlane* rfb, s32* ofst) {
     s32 cx = hn->mbX * 8;
     s32 cy = hn->mbY * 8;
     s32 yx = hn->mbX * 16;
@@ -116,8 +116,8 @@ static inline void mpvumc_SetOutBlk(MpvHn* hn, s32* ofst) {
     MpvMcBlk* blk = hn->mcOiRt.blk;
 
     mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
-    blk[0].dst = hn->outRfb.c0 + ofst[0];
-    blk[1].dst = hn->outRfb.c1 + ofst[0];
+    blk[0].dst = hn->outRfb.cb + ofst[0];
+    blk[1].dst = hn->outRfb.cr + ofst[0];
     blk[2].dst = hn->outRfb.y + ofst[1];
     blk[3].dst = blk[2].dst + 8;
     blk[4].dst = blk[2].dst + hn->outRfb.ypitch * 8;
@@ -206,8 +206,8 @@ void mpvumc_OutputIntra6blk(s16* coef, MpvMcOi* oi, u8* clip) {
 void MPVUMC_Forward(MpvHn* hn) {
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->fwdRfb, ofst);
-    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->fwdRfb, &hn->fwdMv);
+    mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
     mpvumc_SetOutBlk(hn, ofst);
     mpvumc_OneMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
 }
@@ -215,8 +215,8 @@ void MPVUMC_Forward(MpvHn* hn) {
 void MPVUMC_Backward(MpvHn* hn) {
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->bwdRfb, ofst);
-    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->bwdRfb, &hn->backMv);
+    mpvumc_CalcOfst(hn, &hn->para.plane[1], ofst);
+    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[1], &hn->backMv);
     mpvumc_SetOutBlk(hn, ofst);
     mpvumc_OneMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
 }
@@ -224,18 +224,18 @@ void MPVUMC_Backward(MpvHn* hn) {
 void MPVUMC_BiDirect(MpvHn* hn) {
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->fwdRfb, ofst);
-    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->fwdRfb, &hn->fwdMv);
-    mpvumc_OneReadMb(hn, hn->mcKernel.src2, ofst, &hn->bwdRfb, &hn->backMv);
+    mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+    mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
+    mpvumc_OneReadMb(hn, hn->mcKernel.src2, ofst, &hn->para.plane[1], &hn->backMv);
     mpvumc_SetOutBlk(hn, ofst);
     mpvumc_BiMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
 }
 
 /* Reads the prediction of one macroblock at the place the vector points to */
-void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, MpvRfb* rfb, MpvMvPair* mv) {
+void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, SfdYccPlane* rfb, MpvMvPair* mv) {
     MpvMcPrm* prm = &hn->mcPrm;
-    s32 vx = mv->ca8;
-    s32 vy = mv->cac;
+    s32 vx = mv->x;
+    s32 vy = mv->y;
     u32 mode = hn->cfgImg[3];
     s32 cpitch = rfb->cpitch;
     s32 ypitch = rfb->ypitch;
@@ -250,11 +250,11 @@ void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, MpvRfb* rfb, MpvMvPair* mv)
 
     prm->pitch = cpitch;
     prm->dst = dst;
-    prm->ref0 = rfb->c0 + cofst;
+    prm->ref0 = rfb->cb + cofst;
     prm->ref1 = prm->ref0 + cnext + cpitch;
     cfn(prm);
     prm->dst = dst + 0x40;
-    prm->ref0 = rfb->c1 + cofst;
+    prm->ref0 = rfb->cr + cofst;
     prm->ref1 = prm->ref0 + cnext + cpitch;
     cfn(prm);
     prm->dst = dst + 0x80;
@@ -583,14 +583,14 @@ void MPVUMC_PpicSkipped(MpvHn* hn, s32 n) {
     hn->mbIndex -= n;
     hn->mbX -= n;
     while (hn->mbX < 0) {
-        hn->mbX += hn->picAtr.field_0x08;
+        hn->mbX += hn->picAtr.mbWidth;
         hn->mbY--;
     }
     while (hn->mbIndex < end) {
-        mpvumc_CalcOfst(hn, &hn->fwdRfb, ofst);
-        mpvumc_PpicSkipMb(ofst, &hn->fwdRfb, &hn->bwdRfb);
+        mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+        mpvumc_PpicSkipMb(ofst, &hn->para.plane[0], &hn->para.plane[1]);
         hn->mbX++;
-        if (hn->mbX >= (s32)hn->picAtr.field_0x08) {
+        if (hn->mbX >= hn->picAtr.mbWidth) {
             hn->mbX = 0;
             hn->mbY++;
         }
@@ -622,7 +622,7 @@ void MPVUMC_PpicSkipped(MpvHn* hn, s32 n) {
     COPY_Y(s, d)
 
 /* Copies a macroblock without a change. */
-void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
+void mpvumc_PpicSkipMb(s32* ofst, SfdYccPlane* src, SfdYccPlane* dst) {
     s32 p;
     s64* s;
     s64* d;
@@ -631,8 +631,8 @@ void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
 
     p = dst->cpitch / 8;
     if (IS_ALIGNED(ofst[0])) {
-        s = (s64*)(src->c0 + ofst[0]);
-        d = (s64*)(dst->c0 + ofst[0]);
+        s = (s64*)(src->cb + ofst[0]);
+        d = (s64*)(dst->cb + ofst[0]);
         COPY_C2_Z(s, d, p);
         s += p * 2;
         d += p * 2;
@@ -643,8 +643,8 @@ void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
         s += p * 2;
         d += p * 2;
         COPY_C2_Z(s, d, p);
-        s = (s64*)(src->c1 + ofst[0]);
-        d = (s64*)(dst->c1 + ofst[0]);
+        s = (s64*)(src->cr + ofst[0]);
+        d = (s64*)(dst->cr + ofst[0]);
         COPY_C2_Z(s, d, p);
         s += p * 2;
         d += p * 2;
@@ -656,8 +656,8 @@ void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
         d += p * 2;
         COPY_C2_Z(s, d, p);
     } else {
-        s = (s64*)(src->c0 + ofst[0]);
-        d = (s64*)(dst->c0 + ofst[0]);
+        s = (s64*)(src->cb + ofst[0]);
+        d = (s64*)(dst->cb + ofst[0]);
         COPY_C2(s, d, p);
         s += p * 2;
         d += p * 2;
@@ -668,8 +668,8 @@ void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
         s += p * 2;
         d += p * 2;
         COPY_C2(s, d, p);
-        s = (s64*)(src->c1 + ofst[0]);
-        d = (s64*)(dst->c1 + ofst[0]);
+        s = (s64*)(src->cr + ofst[0]);
+        d = (s64*)(dst->cr + ofst[0]);
         COPY_C2(s, d, p);
         s += p * 2;
         d += p * 2;
@@ -786,20 +786,20 @@ void mpvumc_PpicSkipMb(s32* ofst, MpvRfb* src, MpvRfb* dst) {
 
 void MPVUMC_BpicSkipped(MpvHn* hn, s32 n) {
     s32 end = hn->mbIndex;
-    void (*func)(MpvHn*) = hn->mcFunc;
+    void (*func)(MpvHn*) = hn->mcFunc[MPV_MC_LAST];
 
     hn->cbp = 0;
     n--;
     hn->mbIndex -= n;
     hn->mbX -= n;
     while (hn->mbX < 0) {
-        hn->mbX += hn->picAtr.field_0x08;
+        hn->mbX += hn->picAtr.mbWidth;
         hn->mbY--;
     }
     while (hn->mbIndex < end) {
         func(hn);
         hn->mbX++;
-        if (hn->mbX >= (s32)hn->picAtr.field_0x08) {
+        if (hn->mbX >= hn->picAtr.mbWidth) {
             hn->mbX = 0;
             hn->mbY++;
         }

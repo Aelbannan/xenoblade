@@ -8,6 +8,7 @@
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
+#include "libs/CriWare/src/adx/sj/sj.h"
 
 s32 adxt_init_cnt = 0;
 s32 adxt_svr_id = 0;
@@ -25,12 +26,6 @@ const struct { char build[0x30]; char append[0x24]; } adxt_build = {
 
 // Forward declarations for SVM functions
 
-void SJUNI_Init(void);
-void SJUNI_Finish(void);
-void SJRBF_Init(void);
-void SJRBF_Finish(void);
-void SJMEM_Init(void);
-void SJMEM_Finish(void);
 char* criCrw_GetVersion(void);
 void ADXT_ExecLscSvr(void);
 

@@ -143,14 +143,11 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         ClearEntry(slots, i, 0);
     }
 
-    int active;
-    int row;
-    active = field_0x89C;
+    int active = field_0x89C;
     void* bdat = cf::CfBdat::spBtlPsvLinkFileData;
-    row = active + (field_0x86C - 1) * 5 + 1;
-    CPcKizunaSlot* slot = &slots[active];
-
-    int idx = slot->FindFreeEntry();
+    int row = active + (field_0x86C - 1) * 5 + 1;
+    CPcKizunaSlotEntry* entry = &slots[active].entries[0];
+    int idx = slots[active].FindFreeEntry();
 
     char column[8] = "val?";
     if (idx == -1) {
@@ -159,13 +156,13 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         column[3] = idx + '1';
     }
 
-    slot->entries[0].field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", row));
-    slot->entries[0].field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, column, row));
-    slot->entries[0].byte14 |= 2;
+    entry->field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", row));
+    entry->field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, column, row));
+    entry->byte14 |= 2;
 
-    u32 id = slot->entries[0].field04;
+    u32 id = entry->field04;
     idBits[id >> 5] |= 1 << (id & 0x1f);
-    PersistSlotEntry(&slot->entries[0]);
+    PersistSlotEntry(entry);
 }
 
 // Persist an affinity entry (KizunagramPersistSlotEntry). If the entry's id is not yet in

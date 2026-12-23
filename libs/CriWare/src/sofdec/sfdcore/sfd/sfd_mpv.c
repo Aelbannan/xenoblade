@@ -112,7 +112,7 @@ void fn_803C9948(SfdHandle* a, SfdMpvSession* b, s32* out1, s32* out2);
 void sfmpv_SetStartTtu(SfdHandle* self);
 s32 sfmpv_GoDdelim(SfdHandle* self, SJ sj, u32 mask);
 s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc);
-void sfmpv_InitFrmObj(SfdFrame* frm, const s32* adr, s32 count);
+void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count);
 s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out);
 void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info);
 s32 SFMPV_Seek(SfdHandle* self);
@@ -1367,13 +1367,12 @@ void sfmpv_Pts2Tc(s64 pts, s32 rate, s32 drop, s32 tempRef, SfdTc* tc) {
         }
         minute += tbl->minPer10 * min10;
     } else {
-        s32 sec = frm / round;
-        s32 min = sec / 60;
-
-        hour = min / 60;
-        minute = min % 60;
-        second = sec % 60;
+        second = frm / round;
         pict = frm % round;
+        minute = second / 60;
+        second %= 60;
+        hour = minute / 60;
+        minute %= 60;
     }
     tc->hour = hour;
     tc->minute = minute;
@@ -1421,8 +1420,8 @@ void sfmpv_NextTc(SfdTc* prev, SfdTc* next) {
 static void sfmpv_SetPicInf(SfdPicInf* inf, SfdMpvPicAtr* atr, s32 bitRate, s32 vbvSiz) {
     inf->width = atr->width;
     inf->height = atr->height;
-    inf->field_0x08 = atr->field_0x08;
-    inf->field_0x0c = atr->field_0x0c;
+    inf->field_0x08 = atr->mbWidth;
+    inf->field_0x0c = atr->mbHeight;
     inf->rateIndex = atr->rateIndex;
     inf->bitRate = bitRate;
     inf->vbvSiz = vbvSiz;
@@ -1508,37 +1507,68 @@ static s32 sfmpv_CalcFrmSiz(s32 w, s32 h) {
     return h * ypitch + (h / 2) * cpitch * 2 + 32;
 }
 
-/* Plane layout of one frame buffer holding a w x h picture */
-static void sfmpv_CalcYccPlane(SfdYccPlane* plane, u8* adr, s32 w, s32 h) {
+/* Reference planes of a width x height picture: the forward and backward pictures share
+ * one layout */
+static void sfmpv_CalcRefPlane(SfdYccPlane* fwdPlane, SfdYccPlane* bwdPlane, SfdFrame* fwd,
+                               SfdFrame* bwd, s32 width, s32 height) {
+    s32 w = SFMPV_ALIGN16(width);
+    s32 h = SFMPV_ALIGN16(height);
     s32 ypitch = SFMPV_ALIGN32(w);
     s32 cpitch = SFMPV_ALIGN32(w / 2);
 
-    plane->ypitch = ypitch;
-    plane->cpitch = cpitch;
-    plane->y = adr;
-    plane->cb = plane->y + h * ypitch;
-    plane->cr = plane->cb + (h / 2) * cpitch;
+    fwdPlane->ypitch = ypitch;
+    fwdPlane->cpitch = cpitch;
+    fwdPlane->y = fwd->picBuf;
+    bwdPlane->cpitch = cpitch;
+    bwdPlane->ypitch = ypitch;
+    fwdPlane->cb = fwdPlane->y + h * ypitch;
+    fwdPlane->cr = fwdPlane->cb + (h / 2) * cpitch;
+    bwdPlane->y = bwd->picBuf;
+    bwdPlane->cb = bwdPlane->y + h * ypitch;
+    bwdPlane->cr = bwdPlane->cb + (h / 2) * cpitch;
+}
+
+/* Planes of the two reference frame buffers for w x h pictures. `int` and not s32: retail
+ * computes the pitches again here instead of reusing those of sfmpv_CalcFrmSiz() */
+static void sfmpv_CalcRfbPlane(SfdYccPlane* plane, u8* const* adr, int w, int h) {
+    int ypitch = SFMPV_ALIGN32(w);
+    int cpitch = SFMPV_ALIGN32(w / 2);
+
+    plane[0].ypitch = ypitch;
+    plane[0].cpitch = cpitch;
+    plane[0].y = adr[0];
+    plane[0].cb = plane[0].y + h * ypitch;
+    plane[0].cr = plane[0].cb + (h / 2) * cpitch;
+    plane[1].ypitch = ypitch;
+    plane[1].cpitch = cpitch;
+    plane[1].y = adr[1];
+    plane[1].cb = plane[1].y + h * ypitch;
+    plane[1].cr = plane[1].cb + (h / 2) * cpitch;
 }
 
 s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf) {
-    SfdMpvSession* shc = self->trn[2].hdr;
+    s32 w;
+    s32 h;
+    s32 maxSiz;
+    s32 siz;
     SfdFrame* frames = self->frames;
-    s32 maxW = SFMPV_ALIGN16(self->para.para.width);
-    s32 maxH = SFMPV_ALIGN16(self->para.para.height);
-    s32 w = SFMPV_ALIGN16(inf->width);
-    s32 h = SFMPV_ALIGN16(inf->height);
     s32 maxNum = self->para.para.numFrm;
-    s32 maxSiz = sfmpv_CalcFrmSiz(maxW, maxH);
-    s32 siz = sfmpv_CalcFrmSiz(w, h);
-    s32 frmAdr;
+    SfdMpvSession* shc = self->trn[2].hdr;
+    u8* frmAdr;
     s32 num;
     s32 i;
 
+    w = SFMPV_ALIGN16(self->para.para.width);
+    h = SFMPV_ALIGN16(self->para.para.height);
+    maxSiz = sfmpv_CalcFrmSiz(w, h);
+    w = SFMPV_ALIGN16(inf->width);
+    h = SFMPV_ALIGN16(inf->height);
+    siz = sfmpv_CalcFrmSiz(w, h);
     if (siz * 2 > maxSiz * 2) {
         return SFLIB_SetErr(self, 0xff000f17);
     }
     frmAdr = self->para.para.frmAdr;
-    if (frmAdr == 0) {
+    if (frmAdr == NULL) {
         num = maxNum;
     } else {
         /* how many pictures of this size fit into the pool */
@@ -1557,8 +1587,7 @@ s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf) {
             self->para.frmAdr[i] = frmAdr + i * siz;
         }
     }
-    sfmpv_CalcYccPlane(&shc->plane[0], (u8*)self->para.rfbAdr[0], w, h);
-    sfmpv_CalcYccPlane(&shc->plane[1], (u8*)self->para.rfbAdr[1], w, h);
+    sfmpv_CalcRfbPlane(shc->plane, self->para.rfbAdr, w, h);
     if (self->field_0x0040 == 3) {
         num = (num < 14) ? num : 14;
         self->frameCount = num + 2;
@@ -1857,13 +1886,13 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     len = SJRBF_GetFlowCnt(sj, 0, 1) - flow;
     if (gpSfdCoreTraceCb != NULL) {
         sTraceDecodeFrm.exit.args[0].value = &len;
-        sTraceDecodeFrm.exit.args[1].value = &para.decoded;
+        sTraceDecodeFrm.exit.args[1].value = &para.numErr;
         sTraceDecodeFrm.exit.args[2].value = &para.field_0x3c;
-        sTraceDecodeFrm.exit.args[3].value = &para.field_0x40;
+        sTraceDecodeFrm.exit.args[3].value = &para.numSlice;
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceDecodeFrm.exit);
     }
     SFTMR_AddTsum(&self->decTsum[atr->type], SFTMR_GetTmr(self) - tmr);
-    self->err.field_0x0c += para.decoded;
+    self->err.field_0x0c += para.numErr;
     self->err.field_0x10 += para.field_0x3c;
     ret = sfmpv_ChkMpvErr(self, ret, len, 0xff000f06);
     sfmpv_AddRtot(self, len);
@@ -1875,9 +1904,9 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
         frm->ttu = self->tim.ttuC;
         sfmpv_SetFrmTime(&self->tim, frm);
         frm->order = shc->frmSeq;
-        frm->field_0x4c = refA + shc->field_0x0fc + para.decoded;
+        frm->field_0x4c = para.numErr + refA + shc->field_0x0fc;
         frm->field_0x50 = para.field_0x3c + refB;
-        frm->field_0x100 = para.field_0x40;
+        frm->field_0x100 = para.numSlice;
         if (shc->cur == NULL) {
             shc->state = (shc->state == 2) ? 3 : 5;
         }
@@ -1928,8 +1957,8 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     }
     (*out)->field_0x0c = atr->width;
     (*out)->field_0x0e = atr->height;
-    (*out)->field_0x10 = atr->field_0x08;
-    (*out)->field_0x12 = atr->field_0x0c;
+    (*out)->field_0x10 = atr->mbWidth;
+    (*out)->field_0x12 = atr->mbHeight;
     (*out)->field_0x14 = atr->type;
     (*out)->picAtr = *atr;
     (*out)->field_0xe8 = shc->picPts;
@@ -1953,8 +1982,8 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
             shc->refTerm = shc->refPrev;
             shc->refPrev = *out;
         }
-        width = SFMPV_ALIGN16(atr->width);
-        height = SFMPV_ALIGN16(atr->height);
+        width = atr->width;
+        height = atr->height;
         fwd = shc->refTerm;
         bwd = shc->refPrev;
         if (bwd == NULL) {
@@ -1963,8 +1992,7 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
         if (fwd == NULL) {
             fwd = bwd;
         }
-        sfmpv_CalcYccPlane(&para->plane[0], fwd->picBuf, width, height);
-        sfmpv_CalcYccPlane(&para->plane[1], bwd->picBuf, width, height);
+        sfmpv_CalcRefPlane(&para->plane[0], &para->plane[1], fwd, bwd, width, height);
     } else {
         SfdYccPlane* plane;
         if (atr->type == 1 || atr->type == 2) {
@@ -1978,9 +2006,9 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     }
     para->picBuf = (*out)->picBuf;
     para->picAtr = &(*out)->picAtr;
-    para->decoded = 0;
+    para->numErr = 0;
     para->field_0x3c = 0;
-    para->field_0x40 = 0;
+    para->numSlice = 0;
     self->plyInf.field_0x2c = 0;
     return 0;
 }
@@ -2197,8 +2225,8 @@ s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc) {
 // ---------------------------------------------------------------------------
 // sfmpv_InitFrmObj
 // ---------------------------------------------------------------------------
-void sfmpv_InitFrmObj(SfdFrame* frm, const s32* adr, s32 count) {
-    const s32* q = adr;
+void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count) {
+    u8* const* q = adr;
     s32 i;
     for (i = 0; i < count; i++) {
         frm->state = 0;
@@ -2209,7 +2237,7 @@ void sfmpv_InitFrmObj(SfdFrame* frm, const s32* adr, s32 count) {
         frm->field_0x12 = 0;
         frm->field_0x14 = 5;
         SFTIM_InitTtu(&frm->ttu, 0);
-        frm->picBuf = (u8*)*q;
+        frm->picBuf = *q;
         frm->time = 0;
         frm->timeUnit = 1;
         frm->field_0x4c = 0;
@@ -2303,8 +2331,8 @@ void SFMPV_GetRead(void* self, void* a, void* b) {
 void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->field_0x00 = frm->picAtr.width;
     info->field_0x04 = frm->picAtr.height;
-    info->field_0x08 = frm->picAtr.field_0x08;
-    info->field_0x0c = frm->picAtr.field_0x0c;
+    info->field_0x08 = frm->picAtr.mbWidth;
+    info->field_0x0c = frm->picAtr.mbHeight;
     info->field_0x10 = frm->picAtr.type;
     info->time = frm->time;
     info->timeUnit = frm->timeUnit;

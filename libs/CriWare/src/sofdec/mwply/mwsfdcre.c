@@ -154,6 +154,8 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
     s32 aibSiz;
     s32 vibSiz;
     s32 sibSiz;
+    s32 stmSiz;
+    s32 sfxSiz;
     s32 siz;
 
     if (prm == NULL) {
@@ -170,12 +172,13 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
     }
     mwsfcre_CalcWorkStmBuf(prm, &sibSiz, &vibSiz, &aibSiz, &pibSiz, &adxibufSiz, &adxwkSiz);
     mwsfcre_CalcWorkFrmBuf(prm, &rfbSiz, &tabSiz);
-    siz = (sibSiz + 0x40) + (vibSiz + aibSiz + pibSiz + 0x20) + rfbSiz + tabSiz + adxibufSiz + adxwkSiz + 0x5000;
-    siz += MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
+    stmSiz = (sibSiz + 0x40) + (vibSiz + aibSiz + pibSiz + 0x20);
+    siz = stmSiz + rfbSiz + tabSiz + adxibufSiz + adxwkSiz + 0x5000;
+    sfxSiz = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
     if (MWSFTAG_IsUseAinfSj(prm) == 1) {
-        siz += MWSFCRE_AINF_SIZ;
+        sfxSiz += MWSFCRE_AINF_SIZ;
     }
-    return siz;
+    return siz + sfxSiz;
 }
 
 s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm) {
@@ -363,13 +366,13 @@ static void mwsfcre_SetMpvPara(MwsfdCrePrm* prm, s32 numFrm) {
 
     sMpvInfo.width = width;
     sMpvInfo.height = height;
-    sMpvInfo.rfbAdr = 0;
+    sMpvInfo.rfbAdr = NULL;
     sMpvInfo.field_0x00 = ALIGN32(width / 2);
     sMpvInfo.field_0x04 = height / 2;
     sMpvInfo.field_0x14 = width;
     sMpvInfo.field_0x18 = height;
     sMpvInfo.numFrm = numFrm;
-    sMpvInfo.frmAdr = 0;
+    sMpvInfo.frmAdr = NULL;
 }
 
 /* Mode of the decoder for a buffer format of the creation parameters */

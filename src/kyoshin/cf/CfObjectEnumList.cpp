@@ -735,8 +735,8 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
         if ((p->field_18 & 1) != 0) {
             continue;
         }
-        nw4r::math::MTX34* blk = obj->CfObject_findNodeMatrix("move");
-        ml::CVec3 tmp = blk != 0 ? reinterpret_cast<ml::CMat34*>(blk)->getTranslation()
+        ml::CMat34* blk = obj->CfObject_findNodeMatrix("move");
+        ml::CVec3 tmp = blk != 0 ? blk->getTranslation()
                                  : *obj->CfObject_getPosVector();
         CamMan_ProjectToScreen(&p->mScreenPos, pose, tmp);
         p->field_18 |= 1;

@@ -432,7 +432,7 @@ float cf::CfObjectModel::CfObject_getHeightDiff() const {
 // per-node matrix slot (nw4r::g3d::ScnMdlSimple::GetWldMtxArray indexed by
 // the node mtx id). Retail symbol is Fv but the body reads the
 // node name from r4 - forced-name form.
-nw4r::math::MTX34* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
+ml::CMat34* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
@@ -445,12 +445,12 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_findNodeMatrix(const char* name) 
     }
     // Dead-but-present assert on the same validity check: MWCC reuses the
     // outer compare's cr0 flag for both branches.
-    return table->GetWldMtxArray() + node.GetMtxID();
+    return reinterpret_cast<ml::CMat34*>(table->GetWldMtxArray() + node.GetMtxID());
 }
 
 // Same node-matrix lookup as CfObject_findNodeMatrix but by node index
 // (retail symbol is Fv even though the body reads the index from r4).
-nw4r::math::MTX34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
+ml::CMat34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;
@@ -461,7 +461,7 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) con
     if (node.ptr() == 0) {
         return 0;
     }
-    return table->GetWldMtxArray() + node.GetMtxID();
+    return reinterpret_cast<ml::CMat34*>(table->GetWldMtxArray() + node.GetMtxID());
 }
 
 // Return the sub-object's bound world matrix (+0x14AC) when a sub-object

@@ -487,7 +487,7 @@ int CIBLTab::probeNameSlot(u32 index) {
                 } else {
                     obj = (u32)::cf::CfBdat::spItmEquipListFileData;
                 }
-                u8 n = BdatGetU8Direct((const void*)obj, "jwl_slot", (u16)v);
+                u8 n = BdatGetU8Direct((const void*)obj, "jwl_slot", v);
                 if (n != 0) {
                     char buf[0x20];
                     for (u8 i = 0; i < n; i++) {
@@ -811,21 +811,21 @@ void CItemBoxLine::PushTabByte(unsigned char val) {
 
 void CItemBoxLine::TabNext() {
     if (mNumSel.IsOpen()) return;
-    field6D = field6D + 1;
-    if ((s8)field6D >= (int)tabCount) {
+    field6D++;
+    if (field6D >= tabCount) {
         field6D = 0;
     }
-    if (unk64[(s8)field6D] == 0) {
+    if (unk64[field6D] == 0) {
         u8 count = tabCount;
-        int j = (s8)(field6D + 1);
-        if ((s8)j >= (int)count) j = 0;
+        s8 j = field6D + 1;
+        if (j >= count) j = 0;
         for (u8 i = 0; i < count; i++) {
-            if (unk64[(s8)j] != 0) {
-                field6D = (u8)j;
+            if (unk64[j] != 0) {
+                field6D = j;
                 break;
             }
-            j = j + 1;
-            if ((s8)j >= (int)count) j = 0;
+            j++;
+            if (j >= count) j = 0;
         }
     }
     unk38E = 0;
@@ -838,25 +838,25 @@ void CItemBoxLine::TabNext() {
 
 void CItemBoxLine::TabPrev() {
     if (mNumSel.IsOpen()) return;
-    field6D = field6D - 1;
-    if ((s8)field6D < 0) {
+    field6D--;
+    if (field6D < 0) {
         field6D = tabCount - 1;
     }
-    if (unk64[(s8)field6D] == 0) {
+    if (unk64[field6D] == 0) {
         // The scan wraps both at the ends and on each step backwards.
         // The byte count is reloaded for the loop bound, as in TabNext; the
         // wrap limit is re-read for the initial step and for every later step,
         // so no separate wrap local needs to stay live across the loop.
-        int j = (s8)(field6D - 1);
-        if ((s8)j < 0) j = (s8)(tabCount - 1);
+        s8 j = field6D - 1;
+        if (j < 0) j = tabCount - 1;
         u8 count = tabCount;
         for (u8 i = 0; i < count; i++) {
-            if (unk64[(s8)j] != 0) {
-                field6D = (u8)j;
+            if (unk64[j] != 0) {
+                field6D = j;
                 break;
             }
-            j = j - 1;
-            if ((s8)j < 0) j = (s8)(tabCount - 1);
+            j--;
+            if (j < 0) j = tabCount - 1;
         }
     }
     unk38E = 0;
@@ -881,9 +881,8 @@ void CItemBoxLine::CursorPageBack() {
     if (mSysWin.isOpened() != 0) {
         if (field50 >= 9) {
             if (mSysWin.isActive() != 0) {
-                u8 v = field3A3 - 1;
-                field3A3 = v;
-                if ((s8)v < 0) {
+                field3A3--;
+                if (field3A3 < 0) {
                     field3A3 = 1;
                 }
                 nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, field3A3);
@@ -895,36 +894,36 @@ void CItemBoxLine::CursorPageBack() {
     }
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = (s8)(field3A2 - 1);
-        while (a != (s8)field3A2) {
+        s8 a = field3A2 - 1;
+        while (a != field3A2) {
             if (a < 0) a = 3;
-            if (page->GetItemId((u8)((s8)field3A1 * 4 + a)) != 0) {
-                field3A2 = (u8)a;
+            if (page->GetItemId(field3A1 * 4 + a) != 0) {
+                field3A2 = a;
                 break;
             }
             a--;
         }
-        nw4r::math::VEC3 vec = page->GetPos((u8)((s8)field3A1 * 4 + field3A2));
+        nw4r::math::VEC3 vec = page->GetPos(field3A1 * 4 + field3A2);
         mCur88.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
-        u8 idx = (u8)(unk38C + unk38E);
+        u8 idx = unk38C + unk38E;
         CIBLTab* tabs = &unk3A4;
         u32 lim = tabs->probePageSlot(idx);
         field392 += 1;
         if ((u32)field392 > lim) field392 = 1;
         mNumSel.CountUp();
-        mNumSel.SetCount((u8)field392);
+        mNumSel.SetCount(field392);
         mNumSel.SetTotal(field392 * tabs->getTabEntryValue(idx));
     } else {
         if (unk38C == 0 && unk38E == 0) {
             unk38C = -1;
         } else {
             unk38C--;
-            if ((s16)unk38C < 0) {
+            if (unk38C < 0) {
                 unk38C = 0;
                 unk38E--;
-                if ((s16)unk38E < 0) {
+                if (unk38E < 0) {
                     u16 count = unk3A4.count;
                     if (count >= 7) {
                         unk38C = 6;
@@ -932,7 +931,7 @@ void CItemBoxLine::CursorPageBack() {
                     } else {
                         unk38C = count - 1;
                         unk38E = 0;
-                        if ((s16)unk38C < 0) {
+                        if (unk38C < 0) {
                             unk38C = 0;
                         }
                     }
@@ -942,7 +941,7 @@ void CItemBoxLine::CursorPageBack() {
         RefreshLineRows();
         RefreshTabPanes();
         RefreshPageList();
-        mScrollBar.PlaceThumb((u16)unk38E);
+        mScrollBar.PlaceThumb(unk38E);
     }
     playUISound(1);
 }
@@ -962,7 +961,7 @@ void CItemBoxLine::CursorPageDown() {
         if (field50 >= 9) {
             if (mSysWin.isActive() != 0) {
                 field3A3++;
-                if ((s8)field3A3 > 1) {
+                if (field3A3 > 1) {
                     field3A3 = 0;
                 }
                 nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, field3A3);
@@ -974,26 +973,26 @@ void CItemBoxLine::CursorPageDown() {
     }
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = (s8)(field3A2 + 1);
-        while (a != (s8)field3A2) {
+        s8 a = field3A2 + 1;
+        while (a != field3A2) {
             if (a >= 4) a = 0;
-            if (page->GetItemId((u8)((s8)field3A1 * 4 + a)) != 0) {
-                field3A2 = (u8)a;
+            if (page->GetItemId(field3A1 * 4 + a) != 0) {
+                field3A2 = a;
                 break;
             }
             a++;
         }
-        nw4r::math::VEC3 vec = page->GetPos((u8)((s8)field3A1 * 4 + field3A2));
+        nw4r::math::VEC3 vec = page->GetPos(field3A1 * 4 + field3A2);
         mCur88.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
-        u8 idx = (u8)(unk38C + unk38E);
+        u8 idx = unk38C + unk38E;
         CIBLTab* tabs = &unk3A4;
-        s16 lim = (s16)tabs->probePageSlot(idx);
+        s16 lim = tabs->probePageSlot(idx);
         field392 -= 1;
-        if ((s16)field392 < 1) field392 = lim;
+        if (field392 < 1) field392 = lim;
         mNumSel.CountDown();
-        mNumSel.SetCount((u8)field392);
+        mNumSel.SetCount(field392);
         mNumSel.SetTotal(field392 * tabs->getTabEntryValue(idx));
     } else {
         u16 count = unk3A4.count;
@@ -1025,7 +1024,7 @@ void CItemBoxLine::CursorPageDown() {
         RefreshLineRows();
         RefreshTabPanes();
         RefreshPageList();
-        mScrollBar.PlaceThumb((u16)unk38E);
+        mScrollBar.PlaceThumb(unk38E);
     }
     playUISound(1);
 }
@@ -1040,29 +1039,29 @@ void CItemBoxLine::CursorPageUp() {
     if (mSysWin.isOpened() != 0) return;
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = (s8)(field3A1 - 1);
-        while (a != (s8)field3A1) {
+        s8 a = field3A1 - 1;
+        while (a != field3A1) {
             if (a < 0) a = 2;
-            if (page->GetItemId((u8)(field3A2 + (s8)a * 4)) != 0) {
-                field3A1 = (u8)a;
+            if (page->GetItemId(field3A2 + a * 4) != 0) {
+                field3A1 = a;
                 break;
             }
             a--;
         }
-        nw4r::math::VEC3 vec = page->GetPos((u8)(field3A2 + (s8)field3A1 * 4));
+        nw4r::math::VEC3 vec = page->GetPos(field3A2 + field3A1 * 4);
         mCur88.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
     if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
-        u8 idx = (u8)(unk38C + unk38E);
+        u8 idx = unk38C + unk38E;
         CIBLTab* tabs = &unk3A4;
         if (tabs->probePageSlot(idx) != 0) {
             field392 -= 10;
             if (field392 < 1) field392 = 1;
         }
-        mNumSel.SetCount((u8)field392);
+        mNumSel.SetCount(field392);
         mNumSel.SetTotal(field392 * tabs->getTabEntryValue(idx));
         playUISound(1);
     } else {
@@ -1084,7 +1083,7 @@ void CItemBoxLine::CursorPageUp() {
         RefreshLineRows();
         RefreshTabPanes();
         RefreshPageList();
-        mScrollBar.PlaceThumb((u16)unk38E);
+        mScrollBar.PlaceThumb(unk38E);
         playUISound(1);
     }
 }
@@ -1100,30 +1099,30 @@ void CItemBoxLine::CursorPageDownRow() {
     if (mSysWin.isOpened() != 0) return;
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = (s8)(field3A1 + 1);
-        while (a != (s8)field3A1) {
+        s8 a = field3A1 + 1;
+        while (a != field3A1) {
             if (a >= 3) a = 0;
-            if (page->GetItemId((u8)(field3A2 + (s8)a * 4)) != 0) {
-                field3A1 = (u8)a;
+            if (page->GetItemId(field3A2 + a * 4) != 0) {
+                field3A1 = a;
                 break;
             }
             a++;
         }
-        nw4r::math::VEC3 vec = page->GetPos((u8)(field3A2 + (s8)field3A1 * 4));
+        nw4r::math::VEC3 vec = page->GetPos(field3A2 + field3A1 * 4);
         mCur88.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
     if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
-        u8 idx = (u8)(unk38C + unk38E);
+        u8 idx = unk38C + unk38E;
         CIBLTab* tabs = &unk3A4;
         u8 lim = tabs->probePageSlot(idx);
         if (lim != 0) {
             field392 += 10;
-            if ((u32)field392 > (u32)lim) field392 = (s16)lim;
+            if ((u32)field392 > (u32)lim) field392 = lim;
         }
-        mNumSel.SetCount((u8)field392);
+        mNumSel.SetCount(field392);
         mNumSel.SetTotal(field392 * tabs->getTabEntryValue(idx));
         playUISound(1);
         return;
@@ -1142,14 +1141,14 @@ void CItemBoxLine::CursorPageDownRow() {
             if (unk38C >= 7) unk38C = 6;
         }
     } else {
-        unk38C = (s16)(count - 1);
+        unk38C = count - 1;
         unk38E = 0;
-        if ((s16)(count - 1) < 0) unk38C = 0;
+        if (unk38C < 0) unk38C = 0;
     }
     RefreshLineRows();
     RefreshTabPanes();
     RefreshPageList();
-    mScrollBar.PlaceThumb((u16)unk38E);
+    mScrollBar.PlaceThumb(unk38E);
     playUISound(1);
 }
 
@@ -1217,7 +1216,7 @@ void CItemBoxLine::ResolveEntry() {
             CIBLTab* tabs = &unk3A4;
             tabs->allocEntryStock((u8)(unk38C + unk38E), (u8)field392);
             u8 v = GetCollectedFlagByte(field39F);
-            tabs->buildTabEntries(tabEntries[(s8)field6D], field394, v);
+            tabs->buildTabEntries(tabEntries[field6D], field394, v);
             RefreshLineState();
             RebuildTabList();
             RefreshTabPanes();
@@ -1261,7 +1260,7 @@ void CItemBoxLine::ResolveEntry() {
         // The id is held in a u16 local and widened at the call (retail
         // masks it after loading `this`).
         u16 item;
-        if (tabEntries[(s8)field6D] == 0xd
+        if (tabEntries[field6D] == 0xd
             && (item = tabs->getTabEntryItem(key), ProbeAvailability(item))) {
             // Armed page: ask for confirmation in the two-value syswin.
             char* shopText = BdatTouchStringCell("MNU_shop", "name", 24);
@@ -1278,7 +1277,7 @@ void CItemBoxLine::ResolveEntry() {
         } else {
             field392 = 1;
             mNumSel.SetItemName((char*)tabs->formatTabEntryName(key));
-            mNumSel.SetCount((u8)field392);
+            mNumSel.SetCount(field392);
             mNumSel.SetTotal(field392 * tabs->getTabEntryValue(key));
             mNumSel.Open();
             field50 = 6;
@@ -1341,13 +1340,12 @@ void CItemBoxLine::ResetCursorB8(bool show) { mCurB8.ShowTwoSubPanes(show); }
 // ============================================================================
 void CItemBoxLine::Info2SelectPrev() {
     u8 b = code80135FDC_getByte_64077();
-    u8 n = field39F - 1;
-    field39F = n;
-    if ((s8)n < 0) {
+    field39F--;
+    if (field39F < 0) {
         field39F = b - 1;
     }
     nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    mCurB8.setRootPaneTranslate(&tmp);
     RefreshLineState();
     playUISound(0xa);
 }
@@ -1358,14 +1356,13 @@ void CItemBoxLine::Info2SelectPrev() {
 // refresh the whole line and beep.
 // ============================================================================
 void CItemBoxLine::Info2SelectNext() {
-    unsigned char maxPos = code80135FDC_getByte_64077();
-    unsigned char n = (unsigned char)(field39F + 1);
-    field39F = n;
-    if ((signed char)n >= (int)maxPos) {
+    u8 maxPos = code80135FDC_getByte_64077();
+    field39F++;
+    if (field39F >= maxPos) {
         field39F = 0;
     }
     nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    mCurB8.setRootPaneTranslate(&tmp);
     RefreshLineState();
     playUISound(0xa);
 }
@@ -1391,7 +1388,7 @@ void CItemBoxLine::ShowDetailWin() {
             return;
         }
         CItemBoxPage* page = &mInfo2.mPage;
-        u8 idx = (u8)(field3A2 + (s8)field3A1 * 4);
+        u8 idx = (u8)(field3A2 + field3A1 * 4);
         u16 v = page->GetItemId(idx);
         if (v != 0) {
             u8 bt = page->GetKind(idx);
@@ -1399,7 +1396,7 @@ void CItemBoxLine::ShowDetailWin() {
             if (bt == 3) {
                 obj = page->GetItemName(idx);
             } else {
-                obj = BdatTouchStringCell("MNU_skill", "help", (u16)v);
+                obj = BdatTouchStringCell("MNU_skill", "help", v);
             }
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             mSysWin.setKindContent(obj, 0);
@@ -1416,7 +1413,7 @@ void CItemBoxLine::ShowDetailWin() {
         f32 row = 0.25f * sel;
         field3A0 = 1;
         field3A1 = row;
-        field3A2 = (u8)(sel - (s8)field3A1 * 4);
+        field3A2 = (u8)(sel - field3A1 * 4);
         mCurA0.SetVisible(0);
         mCur70.SetVisible(0);
         mCur88.SetVisible(1);
@@ -1441,7 +1438,7 @@ void CItemBoxLine::RefreshTabSelect() {
     RefreshLineRows();
     RefreshTabPanes();
     RefreshPageList();
-    mScrollBar.PlaceThumb((u16)unk38E);
+    mScrollBar.PlaceThumb(unk38E);
     playUISound(2);
 }
 
@@ -1503,7 +1500,7 @@ void CItemBoxLine::EnterState2() {
     mCur70.SetVisible(1);
     mCurB8.SetVisible(1);
     nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    mCurB8.setRootPaneTranslate(&tmp);
     RefreshLineRows();
 }
 
@@ -1554,13 +1551,13 @@ void CItemBoxLine::PushSyswinCursor() {
 void CItemBoxLine::CommitOverlayState() {
     if (!mSysWin.isActive()) return;
     field50 = 3;
-    if ((s8)field3A3 != 0) return;
+    if (field3A3 != 0) return;
     u8 tabidx = (u8)(unk38C + unk38E);
     field392 = 1;
     // tabs pointer is CSE'd into one callee-saved register (retail r30).
     CIBLTab* tabs = &unk3A4;
     mNumSel.SetItemName((char*)tabs->formatTabEntryName(tabidx));
-    mNumSel.SetCount((u8)field392);
+    mNumSel.SetCount(field392);
     mNumSel.SetTotal(field392 * tabs->getTabEntryValue(tabidx));
     mNumSel.Open();
     field50 = 6;
@@ -1625,7 +1622,7 @@ void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", arg2);
-        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
+        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
         if (result == 0) {
             result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
@@ -1643,7 +1640,7 @@ void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", arg2);
-        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
+        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
         if (result == 0) {
             result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
@@ -1775,7 +1772,7 @@ void CItemBoxLine::RebuildTabList() {
         bool visB = false;
         u8 entry = tabEntries[i];
         if (entry != 0) {
-            if ((u8)i == (s8)field6D) {
+            if ((u8)i == field6D) {
                 visA = true;
                 visB = false;
             } else {
@@ -1805,7 +1802,7 @@ void CItemBoxLine::RebuildTabList() {
 // ============================================================================
 void CItemBoxLine::RefreshLineState() {
     u8 sel = GetCollectedFlagByte(field39F);
-    unk3A4.buildTabEntries(tabEntries[(s8)field6D],
+    unk3A4.buildTabEntries(tabEntries[field6D],
                   field394, (u8)sel);
     RefreshTabPanes();
     RefreshPageList();
@@ -1843,7 +1840,7 @@ void CItemBoxLine::RefreshTabPanes() {
         DrawTabRowText(key, i);
         DrawTabRowIcon(key, i);
         SetPaneVisible(i, tabs->getTabEntryReady((u16)(unk38E + i)));
-        FormatName(key, (s8)tabs->probeNameSlot((u16)(unk38E + i)), i);
+        FormatName(key, tabs->probeNameSlot((u16)(unk38E + i)), i);
         if (key == 0) {
             char nameBuf2[0x20];
             sprintf(nameBuf2, "txt_name%02d", i + 1);
@@ -1907,7 +1904,7 @@ void CItemBoxLine::RefreshTabLabels(unsigned int) {
         bool visA = false;
         bool visB = false;
         if (tabEntries[i] != 0) {
-            if (i == (s8)field6D) {
+            if (i == field6D) {
                 visA = true;
                 visB = false;
             } else {
@@ -1932,7 +1929,7 @@ void CItemBoxLine::RefreshLineRows() {
     s16 sel = unk38C;
     if (sel == -1) {
         char name[0x20];
-        sprintf(name, "pic_cat%02d", (s8)field6D + 1);
+        sprintf(name, "pic_cat%02d", field6D + 1);
         nw4r::lyt::Pane* pane =
             field40->GetRootPane()->FindPaneByName(name, true);
         nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
@@ -1964,7 +1961,7 @@ void CItemBoxLine::RefreshLineRows() {
 void CItemBoxLine::SetInfo2Item(u32 itemData) {
     ResetPageTables(itemData);
     setLayoutTextBoxNumber(field40, "txt_havenum", CItem_sumFamilyByte6(itemData));
-    switch ((int)tabEntries[(s8)field6D]) {
+    switch ((int)tabEntries[field6D]) {
     case 2:
     case 4:
     case 5:
@@ -2355,7 +2352,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 void CItemBoxLine::BuildPageData(u32 itemData) {
     BdatHeader* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
-    int n = BdatGetU8Direct(table, "jwl_slot", (u16)kind);
+    int n = BdatGetU8Direct(table, "jwl_slot", kind);
     for (u8 i = 0; i < 3; i++) {
         char nameBuf[0x20];
         ml::FixStr<32> buf;
@@ -2369,10 +2366,10 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             setPaneVisible(pane, 1);
             u32 tex = 0;
             buf.format("jwl_skill%d", i + 1);
-            u16 v = BdatGetU16Direct(table, (const char*)buf.mString, (u16)kind);
+            u16 v = BdatGetU16Direct(table, buf.mString, kind);
             if (v != 0) {
-                a = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
-                b = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
+                a = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", v);
+                b = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", v);
                 void* skills = ::cf::CfBdat::spBtlSkillListFileData;
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {

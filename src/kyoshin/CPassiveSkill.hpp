@@ -52,6 +52,11 @@ public:
     void stepAnim();
     void finishOpenAnim();
     void syncSlotPanes(u8 arg);
+    // By value: updateStatePanes copies each ScalePaneWorldPos result into an
+    // argument slot before the call (same shape as CItemBoxPage::SetPos).
+    void setPos(nw4r::math::VEC3 pos) {
+        CBaseCur::SetPaneTranslate(mpLayout->GetRootPane(), &pos);
+    }
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08
@@ -102,9 +107,9 @@ public:
     void stepToState5();
     void stepToState0();
     // Retail callers in CPassiveSkillLine pass &mInfo (addi r3, rX, 0x120).
-    void refreshSkillCell(int state, int id, int row, int col, int spId);
+    void refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId);
     void refreshSP(int id);
-    void setCellMessage(int charId, int row, int slot);
+    void setCellMessage(u8 charId, u8 row, u8 slot);
     void linearizeGridSlot(u8 row, u8 col, u8 slot);
     void setSlotNamePanes(u8 index);
 
@@ -180,13 +185,13 @@ public:
     void updateLearnGrid();
     void refreshLearnGrid();
     void updateStatePanes();
-    u8 isLearned();
-    u8 isOccupied();
+    int isLearned();
+    int isOccupied();
     void syncEquipState();
     void refreshGridPositions();
     void refreshGridAlpha();
     u8 countSkillId(int id);
-    u8 getCellFlag();
+    int getCellFlag();
 
     nw4r::lyt::ArcResourceAccessor* mArg; // +0x004 - resource accessor (set by the ctor)
     nw4r::lyt::Layout* field_8;          // +0x008 - layout driven by CPassiveSkillLine::enterState4
@@ -200,21 +205,21 @@ public:
     u8 field_E9;                         // +0x0E9 - menu state byte
     u8 field_EA[0x8];                    // +0x0EA..0x0F1 - grid column skill ids (CPassiveSkillLine::isLearned/CPassiveSkillLine::isOccupied)
     u8 field_F2;                         // +0x0F2 - zeroed by the ctor
-    u8 field_F3;                         // +0x0F3 - countdown byte (CPassiveSkillLine::decCharIdx)
-    u8 field_F4;                         // +0x0F4 - zeroed by the ctor
-    u8 field_F5;                         // +0x0F5 - cleared by CPassiveSkillLine::decCharIdx
-    u8 field_F6;                         // +0x0F6 - cleared by CPassiveSkillLine::decCharIdx
-    u8 field_F7;                         // +0x0F7 - skill grid row byte (cleared by CPassiveSkillLine::stepState14)
-    u8 field_F8;                         // +0x0F8 - skill grid col byte (cleared by CPassiveSkillLine::stepState14)
+    s8 field_F3;                         // +0x0F3 - countdown byte (CPassiveSkillLine::decCharIdx)
+    s8 field_F4;                         // +0x0F4 - zeroed by the ctor
+    s8 field_F5;                         // +0x0F5 - cleared by CPassiveSkillLine::decCharIdx
+    s8 field_F6;                         // +0x0F6 - cleared by CPassiveSkillLine::decCharIdx
+    s8 field_F7;                         // +0x0F7 - skill grid row byte (cleared by CPassiveSkillLine::stepState14)
+    s8 field_F8;                         // +0x0F8 - skill grid col byte (cleared by CPassiveSkillLine::stepState14)
     u8 field_F9;                         // +0x0F9 - zeroed by the ctor
     u8 field_FA;                         // +0x0FA - zeroed by the ctor
     u8 field_FB;                         // +0x0FB - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
     u8 field_FC;                         // +0x0FC - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
-    u8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine::decCharIdx
-    u8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine::decCharIdx
+    s8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine::decCharIdx
+    s8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine::decCharIdx
     f32 field_100;                       // +0x100 - frame float (0.0f, set by the ctor)
     u8 field_104[0x19];                  // +0x104..0x11C - per-cell affordable/learned flag (row*5+i-1)
-    u8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine::closeMoveCur
+    s8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine::closeMoveCur
     u8 field_11E;                        // +0x11E - close-mode selector (1 -> state 0xC, else 0xF)
     u8 field_11F;                        // +0x11F - zeroed by the ctor
     CPassiveSkillInfo mInfo;             // +0x120 - embedded info panel
@@ -291,27 +296,13 @@ public:
 } // namespace UI
 
 // CPassiveSkillLine_incCharIdx / cursorDown / cursorRight are now UI::CPassiveSkillLine members.
-// (line-neutral)
-// (line-neutral)
 
 
 // Layout-release helpers are now class members on CPassiveSkillCur / UI_PassiveSkillInit / CPassiveSkillInfo.
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
 struct UI_PassiveSkillInit;
 // Skill-info animation helpers are now UI_PassiveSkillInit / UI::CPassiveSkillInfo members.
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
 
 
@@ -324,24 +315,7 @@ struct UI_PassiveSkillInit;
 extern const float lbl_eu_80668904;
 
 // CPassiveSkill_* and UI_CPassiveSkill_thunk28_* are now UI::CPassiveSkill members above.
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
 
 // C-ABI CSysWin helper (defined in CSysWin.cpp; CSysWinSelect.hpp's copy can't

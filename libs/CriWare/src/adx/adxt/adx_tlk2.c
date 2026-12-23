@@ -6,8 +6,7 @@
 #include "libs/CriWare/src/adx/adxf/adxf.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
-
-char* CRICRW_Strcpy(char* dst, s32 size, const char* src);
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 #define ADXT_FNAME_LEN 0x100
 #define ADXT_NSCT_ALL 0xFFFFF    /* up to the end of the file */

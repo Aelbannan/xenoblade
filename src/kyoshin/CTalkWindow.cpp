@@ -37,26 +37,26 @@
 // .sdata2 copies retail carries.
 const char* TalkWinPagePaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
 
-// Page-position table (retail .bss 0x80573A70, 0xC0). VEC3 has a user ctor, so
+// Page-position table (retail .bss 0x80573A70, 0xC0). CVec3 has a user ctor, so
 // the initializer is a dynamic one: the compiler reserves .bss and emits the
 // TU static initializer (retail sinit_8012DE98) that stores the 48 floats.
-nw4r::math::VEC3 TalkWinPagePos[16] = {
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(-320.0f, 240.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 240.0f, 0.0f),
-    nw4r::math::VEC3(320.0f, 240.0f, 0.0f),
-    nw4r::math::VEC3(-320.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(320.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(-320.0f, -240.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, -240.0f, 0.0f),
-    nw4r::math::VEC3(320.0f, -240.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+ml::CVec3 TalkWinPagePos[16] = {
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(-320.0f, 240.0f, 0.0f),
+    ml::CVec3(0.0f, 240.0f, 0.0f),
+    ml::CVec3(320.0f, 240.0f, 0.0f),
+    ml::CVec3(-320.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(320.0f, 0.0f, 0.0f),
+    ml::CVec3(-320.0f, -240.0f, 0.0f),
+    ml::CVec3(0.0f, -240.0f, 0.0f),
+    ml::CVec3(320.0f, -240.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
+    ml::CVec3(0.0f, 0.0f, 0.0f),
 };
 
 // .sbss (retail 0x80664040): page-mode flag byte + live talk-window counter.
@@ -95,20 +95,9 @@ void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 // ---------------------------------------------------------------------------
 // CTalkWindow::Init (us-8012c8a8)
 // Open a scratch region (Class_8045F858 RAII guard), allocate and prime the
-// tag processor, then dispatch on its +0x814 mode byte. Mode 7 builds the
+// tag processor, then dispatch on its +0x814 mode byte. Modes 0 and 8 build the
 // full talk layout (5 animations, font binding, message panes, corner
 // pictures), wires the page panes and registers the render callback.
-//
-// Matching notes from the retail ASM (for the next iteration):
-//  - Retail holds `this` in r25 (_savegpr_25) and the tag processor in r29
-//    across the whole case-7 body; the decomp currently copies this into
-//    r29 first, shifting every later register assignment.
-//  - Font binding order: retail loads GetRootPane() BEFORE calling
-//    getFontInfo(1, layout) (hoist into its own statement).
-//  - The literal pool base is materialised once into r30 before the
-//    five bindLayoutAnimTransform calls, then rematerialised (r30/r28/r27/r30 again)
-//    at each section boundary after Animate() - the source likely redeclares
-//    a base pointer per scope rather than sharing one.
 // ---------------------------------------------------------------------------
 void CTalkWindow::Init() {
     mMemRegion.createRegion(
@@ -117,50 +106,51 @@ void CTalkWindow::Init() {
 
     gTalkWinLiveCount++;
 
-    CTagProcessor* tagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
-    mTagProc = tagProc;
-    tagProc->Proc(mMsgBuffer, mField68, 38.0f, 38.0f);
+    mTagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
+    mTagProc->Proc(mMsgBuffer, mField68, 38.0f, 38.0f);
+    CTagProcessor* tagProc = mTagProc;
 
-    // Early-init dispatch on the tag-processor mode byte (+0x814). Modes 0-6
-    // are small setups; mode 7 builds the layout; 3/8 just mark ready.
+    // The message's mode tag either opens another window (1-7) or shows the
+    // message in this one: 0 plain, 8 with page options.
     u8 type = tagProc->field_814.field_00;
     switch (type) {
-    case 0:
-        CUICfManager_queueFadeMenu(tagProc->field_814.field_06, 0, tagProc->field_814.field_08,
-                      -1.0f, -1.0f);
+    case 1: {
+        f32 wait = tagProc->field_814.field_08;
+        CUICfManager_queueFadeMenu(tagProc->field_814.field_06, 0, wait, -1.0f, -1.0f);
         mField64 = 1;
         break;
-    case 1:
+    }
+    case 2:
         UIWin_CreateQuestWin(tagProc->field_814.field_04, 0, 0);
         mField64 = 1;
         break;
-    case 2: {
-        cf::CfObject* s2 = findObjectById(mField68);
-        if (s2 != 0) {
-            s2->setPointEnabled(0);
+    case 3: {
+        cf::CfObject* s3 = findObjectById(mField68);
+        if (s3 != 0) {
+            s3->setPointEnabled(0);
         }
         mField64 = 1;
         break;
     }
-    case 3:
-    case 8:
+    case 4:
         mField64 = 1;
         break;
-    case 4: {
-        cf::CfObject* s4 = findObjectById(mField68);
-        UIWin_CreateBEDE0Win(s4->unk8C_3);
+    case 5: {
+        cf::CfObject* s5 = findObjectById(mField68);
+        UIWin_CreateBEDE0Win(s5->unk8C_3);
         mField64 = 1;
         break;
     }
-    case 5:
+    case 6:
         UIWin_CreateShopWin(tagProc->field_814.field_04);
         mField64 = 1;
         break;
-    case 6:
+    case 7:
         CUICfManager_queueMakeCrystalMenu();
         mField64 = 1;
         break;
-    case 7: {
+    case 0:
+    case 8: {
         // Full layout build: page index, layout + 5 animations from the
         // shared arc (re-acquired per build call), font binding, then the
         // message / corner panes.
@@ -173,8 +163,9 @@ void CTalkWindow::Init() {
         bindLayoutAnimTransform(mLayout, &mAnimFadeOut, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimFadeIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
 
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
-        ApplyFontToTxtPanes(mLayout->GetRootPane(), fontObj->getFont());
+        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
+        IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+        ApplyFontToTxtPanes(rootPane, font->getFont());
 
         // Prime the message-window pane and bind the four corner panes.
         nw4r::lyt::TextBox* paneB0 =
@@ -201,13 +192,12 @@ void CTalkWindow::Init() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess02", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", 0);
 
-        TagProcRenderPage(mTagProc,
-                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
-                          "txt_mess00", 1)),
-                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
-                          TalkWinPagePaneName[mPageIndex], 1)),
-                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
-                          "txt_name", 1)), 0);
+        nw4r::lyt::Pane* messagePane = mLayout->GetRootPane()->FindPaneByName("txt_mess00", true);
+        nw4r::lyt::Pane* windowPane = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true);
+        nw4r::lyt::Pane* namePane = mLayout->GetRootPane()->FindPaneByName("txt_name", true);
+        TagProcRenderPage(mTagProc, static_cast<nw4r::lyt::TextBox*>(messagePane),
+                          static_cast<nw4r::lyt::TextBox*>(windowPane),
+                          static_cast<nw4r::lyt::TextBox*>(namePane), 0);
 
         updateTalkWindow();
         layoutTalkPanes();
@@ -249,11 +239,11 @@ void CTalkWindow::Init() {
             0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
         playUISound(0x29);
 
-        // Mode-specific page setup (retail keeps the type==0 guard as dead
-        // code: type is always 7 on this path).
+        // A plain message (type 0) has no option byte.
         if (type != 0) {
             if ((opt & 0x4) != 0) {
-                if (mPageIndex == 0) {
+                switch (mPageIndex) {
+                case 0:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -263,7 +253,8 @@ void CTalkWindow::Init() {
                     CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
                     playUISound(0x29);
-                } else if (mPageIndex == 1) {
+                    break;
+                case 1:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(false);
                     mLayout->GetRootPane()->
@@ -278,7 +269,8 @@ void CTalkWindow::Init() {
                     mLayout->GetRootPane()->
                         FindPaneByName("pic_tail_under", true)->SetVisible(false);
                     playUISound(0x72);
-                } else if (mPageIndex == 3) {
+                    break;
+                case 3:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -288,6 +280,7 @@ void CTalkWindow::Init() {
                     CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_t.tpl", 0);
                     playUISound(0x74);
+                    break;
                 }
             }
             if ((opt & 0x1) != 0) {
@@ -352,8 +345,7 @@ void CTalkWindow::Move() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     updateTalkWindow();
 
-    // Signed switch: retail emits a beq dispatch chain with signed cmpwi.
-    switch ((int)mWindowState) {
+    switch (mWindowState) {
     case CTalkWindow::TALK_WINDOW_STATE_INTRO:
         driveTalkIntro();
         break;
@@ -421,7 +413,7 @@ void CTalkWindow::cbRenderBefore(CScn*) {
         return;
     if (IsMenuState621F0() == 0)
         return;
-    if (findObjectById((int)mField68) == 0)
+    if (findObjectById(mField68) == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -455,171 +447,132 @@ extern "C" bool TalkWin_IsActive_CD24() {
 }
 
 void CTalkWindow::updateTalkWindow() {
-    cf::CfObject* src =
-        findObjectById(mField68);
-    if (src == 0) {
+    cf::CfObject* speaker = findObjectById(mField68);
+    if (speaker == nullptr) {
         mScene->removeRenderCB(this);
         mField64 = 1;
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         return;
     }
 
-    // Local declaration order mirrors the retail stack layout. MWCC assigns
-    // ascending slots in reverse decl order: the corner-UV table (declared
-    // last) takes the top region (+0x178..+0x274), then world down to sy2
-    // (+0x16c..+0xc). Indices 0..7 = pane1-B1..B4, pane2-B1..B4.
-    nw4r::math::VEC3 world;    // 0x16c
-    ml::CVec3 screen;          // 0x160
-    nw4r::math::VEC3 trans1;   // 0x154
-    nw4r::math::VEC3 trans2;   // 0x148
-    nw4r::math::VEC3 tmp;      // 0x13c
-    nw4r::math::VEC3 table;    // 0x130
-    f32 scaleY;                // 0x12c
-    f32 scaleX;                // 0x128
-    f32 sx1;                   // 0x120
-    f32 sx2;                   // 0x118
-    f32 sy1;                   // 0x14
-    f32 sy2;                   // 0xc
-    nw4r::math::VEC2 cornerUVs[8][4];  // 0x178
-    f32 dx;
+    // Anchor the window at the speaker's head node, or at its position when
+    // the model has none.
+    const ml::CMat34* headMtx = speaker->CfObject_findNodeMatrix("ep100");
+    ml::CVec3 speakerPos = headMtx != nullptr ? headMtx->getTranslation()
+                                              : *speaker->CfObject_getPosVector();
 
-    // Resolve the talk-source anchor: the named-position lookup (0x120)
-    // yields strided components (+0xc/+0x1c/+0x2c), else the +0xAC fallback.
-    const nw4r::math::VEC3* wsrc;
-    nw4r::math::MTX34* obj = src->CfObject_findNodeMatrix("ep100");
-    if (obj != 0) {
-        // Load the translation column in retail's z,y,x order.
-        f32 tz = obj->_23;
-        f32 ty = obj->_13;
-        f32 tx = obj->_03;
-        tmp.x = tx;
-        tmp.y = ty;
-        tmp.z = tz;
-        wsrc = &tmp;
-    } else {
-        wsrc = *src->CfObject_getPosVector();
-    }
-    world.x = wsrc->x;
-    world.y = wsrc->y;
-    world.z = wsrc->z;
+    ml::CVec3 windowPos;
+    CamMan_ProjectToScreen(&windowPos, mScene->findCamera(-1), speakerPos);
+    windowPos.x -= 320.0f;
+    windowPos.y -= 224.0f;
+    windowPos.y *= -1.0f;
+    windowPos.z = 0.0f;
+    speakerPos = windowPos;
 
-    // Project the world anchor through the scene camera into screen space.
-    CScnItemCamera* pose = mScene->findCamera(-1);
-    CamMan_ProjectToScreen(&screen, pose, &world);
-
-    screen.z = 0.0f;
-    screen.x = screen.x - 320.0f;
-    screen.y = (screen.y - 224.0f) * -1.0f;
-    world = *static_cast<nw4r::math::VEC3*>(screen);  // pre-clamp copy (dx uses world.x later)
-
-    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->
-        FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
-    screen.y = screen.y + pane->GetScale().y * 0.5f;
-    screen.y = screen.y + 20.0f;
-    scaleX = pane->GetScale().x;
-    scaleY = pane->GetScale().y;
-
+    nw4r::lyt::Pane* page = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
+    nw4r::lyt::Size pageSize = page->GetSize();
+    windowPos.y += pageSize.height / 2;
+    windowPos.y += 20.0f;
     if (mTailOverFlag != 0) {
-        screen.y *= -1.0f;
+        windowPos.y *= -1.0f;
     }
     if (mPagePosIndex != 0) {
-        // Override the projected position with the page-position table entry.
-        table = TalkWinPagePos[mPagePosIndex];
-        *static_cast<nw4r::math::VEC3*>(screen) = table;
+        windowPos = ml::CVec3(TalkWinPagePos[mPagePosIndex]);
     }
 
-    // Clamp the projected point inside the pane bounds (expanded forms match
-    // the retail fmadds/fnmsubs folds).
-    if (screen.x - scaleX * 0.5f < -320.0f) {
-        screen.x = screen.x +
-                   (-320.0f - (screen.x - scaleX * 0.5f));
-    } else if (screen.x + scaleX * 0.5f > 320.0f) {
-        screen.x = screen.x -
-                   ((screen.x + scaleX * 0.5f) - 320.0f);
+    // Keep the whole window on the screen.
+    if (windowPos.x - pageSize.width / 2 < -320.0f) {
+        windowPos.x += -320.0f - (windowPos.x - pageSize.width / 2);
+    } else if (windowPos.x + pageSize.width / 2 > 320.0f) {
+        windowPos.x -= windowPos.x + pageSize.width / 2 - 320.0f;
     }
-    if (screen.y + scaleY * 0.5f > 224.0f) {
-        screen.y = screen.y -
-                   ((screen.y + scaleY * 0.5f) - 224.0f);
-    } else if (screen.y - scaleY * 0.5f < -224.0f) {
-        screen.y = screen.y +
-                   (-224.0f - (screen.y - scaleY * 0.5f));
+    if (windowPos.y + pageSize.height / 2 > 224.0f) {
+        windowPos.y -= windowPos.y + pageSize.height / 2 - 224.0f;
+    } else if (windowPos.y - pageSize.height / 2 < -224.0f) {
+        windowPos.y += -224.0f - (windowPos.y - pageSize.height / 2);
     }
 
     if (mTailOverFlag != 0 && mPagePosIndex == 0) {
-        screen.y += 50.0f;
+        windowPos.y += 50.0f;
+    }
+    mLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(windowPos));
+
+    f32 offset = speakerPos.x - windowPos.x;
+    if (-200.0f <= speakerPos.x && speakerPos.x <= 200.0f) {
+        offset = 0.0f;
     }
 
-    mLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
-    dx = world.x - screen.x;
-    if (-200.0f <= world.x && world.x <= 200.0f) {
-        dx = 0.0f;
-    }
-
-    // Corner-picture UV flips: the sign of dx (and the pane translate for the
-    // centred case) picks one of the four corner rotations.
-    nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->
-        FindPaneByName("pic_tail_over", 1);
-    if (p1 != 0) {
-        trans1 = p1->GetTranslate();
-        sx1 = p1->GetScale().x;
-        sy1 = p1->GetScale().y;
-        if (dx > 0.0f) {
-            cornerUVs[0][0] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[0][1] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[0][2] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[0][3] = nw4r::math::VEC2(0.0f, 0.0f);
-            static_cast<nw4r::lyt::Picture*>(p1)->SetTexCoord(0, cornerUVs[0]);
-        } else if (dx < 0.0f) {
-            cornerUVs[1][0] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[1][1] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[1][2] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[1][3] = nw4r::math::VEC2(1.0f, 0.0f);
-            static_cast<nw4r::lyt::Picture*>(p1)->SetTexCoord(0, cornerUVs[1]);
-        } else if (trans1.x <= 0.0f) {
-            cornerUVs[2][0] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[2][1] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[2][2] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[2][3] = nw4r::math::VEC2(0.0f, 0.0f);
-            static_cast<nw4r::lyt::Picture*>(p1)->SetTexCoord(0, cornerUVs[2]);
+    // Mirror the tail picture towards the speaker; a speaker near the middle
+    // takes the side the tail is on.
+    nw4r::lyt::Picture* tailOver = static_cast<nw4r::lyt::Picture*>(
+        mLayout->GetRootPane()->FindPaneByName("pic_tail_over", 1));
+    if (tailOver != nullptr) {
+        nw4r::math::VEC3 tailOverPos = tailOver->GetTranslate();
+        nw4r::lyt::Size tailOverSize = tailOver->GetSize();
+        if (offset > 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[1] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[2] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[3] = nw4r::math::VEC2(0.0f, 0.0f);
+            tailOver->SetTexCoord(0, uv);
+        } else if (offset < 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[1] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[2] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[3] = nw4r::math::VEC2(1.0f, 0.0f);
+            tailOver->SetTexCoord(0, uv);
+        } else if (tailOverPos.x <= 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[1] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[2] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[3] = nw4r::math::VEC2(0.0f, 0.0f);
+            tailOver->SetTexCoord(0, uv);
         } else {
-            cornerUVs[3][0] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[3][1] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[3][2] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[3][3] = nw4r::math::VEC2(1.0f, 0.0f);
-            static_cast<nw4r::lyt::Picture*>(p1)->SetTexCoord(0, cornerUVs[3]);
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[1] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[2] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[3] = nw4r::math::VEC2(1.0f, 0.0f);
+            tailOver->SetTexCoord(0, uv);
         }
     }
 
-    nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->
-        FindPaneByName("pic_tail_under", 1);
-    if (p2 != 0) {
-        trans2 = p2->GetTranslate();
-        sx2 = p2->GetScale().x;
-        sy2 = p2->GetScale().y;
-        if (dx > 0.0f) {
-            cornerUVs[4][0] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[4][1] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[4][2] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[4][3] = nw4r::math::VEC2(0.0f, 1.0f);
-            static_cast<nw4r::lyt::Picture*>(p2)->SetTexCoord(0, cornerUVs[4]);
-        } else if (dx < 0.0f) {
-            cornerUVs[5][0] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[5][1] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[5][2] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[5][3] = nw4r::math::VEC2(1.0f, 1.0f);
-            static_cast<nw4r::lyt::Picture*>(p2)->SetTexCoord(0, cornerUVs[5]);
-        } else if (trans2.x <= 0.0f) {
-            cornerUVs[6][0] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[6][1] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[6][2] = nw4r::math::VEC2(1.0f, 1.0f);
-            cornerUVs[6][3] = nw4r::math::VEC2(0.0f, 1.0f);
-            static_cast<nw4r::lyt::Picture*>(p2)->SetTexCoord(0, cornerUVs[6]);
+    nw4r::lyt::Picture* tailUnder = static_cast<nw4r::lyt::Picture*>(
+        mLayout->GetRootPane()->FindPaneByName("pic_tail_under", 1));
+    if (tailUnder != nullptr) {
+        nw4r::math::VEC3 tailUnderPos = tailUnder->GetTranslate();
+        nw4r::lyt::Size tailUnderSize = tailUnder->GetSize();
+        if (offset > 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[1] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[2] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[3] = nw4r::math::VEC2(0.0f, 1.0f);
+            tailUnder->SetTexCoord(0, uv);
+        } else if (offset < 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[1] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[2] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[3] = nw4r::math::VEC2(1.0f, 1.0f);
+            tailUnder->SetTexCoord(0, uv);
+        } else if (tailUnderPos.x <= 0.0f) {
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[1] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[2] = nw4r::math::VEC2(1.0f, 1.0f);
+            uv[3] = nw4r::math::VEC2(0.0f, 1.0f);
+            tailUnder->SetTexCoord(0, uv);
         } else {
-            cornerUVs[7][0] = nw4r::math::VEC2(0.0f, 0.0f);
-            cornerUVs[7][1] = nw4r::math::VEC2(1.0f, 0.0f);
-            cornerUVs[7][2] = nw4r::math::VEC2(0.0f, 1.0f);
-            cornerUVs[7][3] = nw4r::math::VEC2(1.0f, 1.0f);
-            static_cast<nw4r::lyt::Picture*>(p2)->SetTexCoord(0, cornerUVs[7]);
+            nw4r::math::VEC2 uv[4];
+            uv[0] = nw4r::math::VEC2(0.0f, 0.0f);
+            uv[1] = nw4r::math::VEC2(1.0f, 0.0f);
+            uv[2] = nw4r::math::VEC2(0.0f, 1.0f);
+            uv[3] = nw4r::math::VEC2(1.0f, 1.0f);
+            tailUnder->SetTexCoord(0, uv);
         }
     }
 }
@@ -631,83 +584,69 @@ void CTalkWindow::updateTalkWindow() {
 // page-name table (lbl_eu_8052DF70) for the final pane.
 // ---------------------------------------------------------------------------
 void CTalkWindow::layoutTalkPanes() {
-    nw4r::lyt::Pane* root = mLayout->GetRootPane();
-    nw4r::lyt::Pane* ref =
-        root->FindPaneByName("txt_name", 1);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_name", 1);
+    nw4r::math::VEC3 namePos = pane->GetTranslate();
+    nw4r::lyt::Size nameSize = pane->GetSize();
 
-    f32 tx = ref->GetTranslate().x;
-    f32 ty = ref->GetTranslate().y;
-    f32 tz = ref->GetTranslate().z;
-    f32 sx = ref->GetScale().x;
-    f32 sy = ref->GetScale().y;
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_shadow_01", 1);
+    pane->SetTranslate(nw4r::math::VEC3(namePos.x - 0.8f, namePos.y + 0.8f, namePos.z));
+    pane->SetSize(nameSize);
 
-    nw4r::lyt::Pane* p2 =
-        root->FindPaneByName("txt_shadow_01", 1);
-    p2->SetTranslate(nw4r::math::VEC3(tx - 0.8f,
-                                      0.8f + ty, tz));
-    p2->SetScale(nw4r::math::VEC2(sx, sy));
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_shadow_02", 1);
+    pane->SetTranslate(nw4r::math::VEC3(namePos.x + 0.8f, namePos.y + 0.8f, namePos.z));
+    pane->SetSize(nameSize);
 
-    nw4r::lyt::Pane* p3 =
-        root->FindPaneByName("txt_shadow_02", 1);
-    p3->SetTranslate(nw4r::math::VEC3(0.8f + tx,
-                                      0.8f + ty, tz));
-    p3->SetScale(nw4r::math::VEC2(sx, sy));
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_shadow_03", 1);
+    pane->SetTranslate(nw4r::math::VEC3(namePos.x + 0.8f, namePos.y - 0.8f, namePos.z));
+    pane->SetSize(nameSize);
 
-    nw4r::lyt::Pane* p4 =
-        root->FindPaneByName("txt_shadow_03", 1);
-    p4->SetTranslate(nw4r::math::VEC3(0.8f + tx,
-                                      ty - 0.8f, tz));
-    p4->SetScale(nw4r::math::VEC2(sx, sy));
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_shadow_04", 1);
+    pane->SetTranslate(nw4r::math::VEC3(namePos.x - 0.8f, namePos.y - 0.8f, namePos.z));
+    pane->SetSize(nameSize);
 
-    nw4r::lyt::Pane* p5 =
-        root->FindPaneByName("txt_shadow_04", 1);
-    p5->SetTranslate(nw4r::math::VEC3(tx - 0.8f,
-                                      ty - 0.8f, tz));
-    p5->SetScale(nw4r::math::VEC2(sx, sy));
+    pane = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
+    nw4r::math::VEC3 pagePos = pane->GetTranslate();
+    nw4r::lyt::Size pageSize = pane->GetSize();
 
-    nw4r::lyt::Pane* p6 =
-        root->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
-    p6->SetTranslate(nw4r::math::VEC3(tx - 0.8f,
-                                      ty - 0.8f, tz));
-    p6->SetScale(nw4r::math::VEC2(sx, sy));
-
-    // Centre-pane scale: pane6's scale.x scaled to a layout offset, flipped
-    // when the root pane sits on the negative side of the origin.
-    f32 g = p6->GetScale().x / 3.0f * 0.5f;
-    if (root->GetTranslate().x <= 0.0f) {
-        g *= -1.0f;
+    // The tail sits a sixth of the window width off centre, on the side the
+    // window was moved away from.
+    nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
+    nw4r::math::VEC3 rootPos = rootPane->GetTranslate();
+    pagePos.x = pageSize.width / 3.0f / 2.0f;
+    if (rootPos.x <= 0.0f) {
+        pagePos.x *= -1.0f;
     }
 
-    nw4r::lyt::Pane* p7 =
-        root->FindPaneByName("pic_tail_over", 1);
-    p7->SetTranslate(nw4r::math::VEC3(
-        g, p6->GetScale().y * 0.5f + p6->GetTranslate().y +
-               p7->GetScale().y * 0.5f - 39.0f,
-        p6->GetTranslate().z));
+    pane = rootPane->FindPaneByName("pic_tail_over", 1);
+    nw4r::math::VEC3 tailPos = pane->GetTranslate();
+    nw4r::lyt::Size tailSize = pane->GetSize();
+    pane->SetTranslate(nw4r::math::VEC3(
+        pagePos.x, pagePos.y + pageSize.height / 2.0f + tailSize.height / 2.0f - 39.0f, pagePos.z));
 
-    nw4r::lyt::Pane* p8 =
-        root->FindPaneByName("txt_mess00", 1);
-    p8->SetTranslate(nw4r::math::VEC3(
-        g, 39.0f + (p6->GetTranslate().y -
-                               p6->GetScale().y * 0.5f -
-                               p8->GetScale().y * 0.5f),
-        p6->GetTranslate().z));
+    pane = mLayout->GetRootPane()->FindPaneByName("pic_tail_under", 1);
+    tailPos = pane->GetTranslate();
+    tailSize = pane->GetSize();
+    pane->SetTranslate(nw4r::math::VEC3(
+        pagePos.x, pagePos.y - pageSize.height / 2.0f - tailSize.height / 2.0f + 39.0f, pagePos.z));
 
-    nw4r::lyt::Pane* p9 =
-        root->FindPaneByName("txt_mess01", 1);
-    p9->SetTranslate(p8->GetTranslate());
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_mess00", 1);
+    nw4r::math::VEC3 messagePos = pane->GetTranslate();
+    nw4r::lyt::Size messageSize = pane->GetSize();
 
-    nw4r::lyt::Pane* p10 =
-        root->FindPaneByName("txt_mess02", 1);
-    p10->SetTranslate(nw4r::math::VEC3(
-        p8->GetTranslate().x, p8->GetTranslate().y - 18.0f,
-        p8->GetTranslate().z));
+    // The other three message lines follow the first at 18 pixels a line.
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_mess01", 1);
+    nw4r::math::VEC3 linePos = messagePos;
+    pane->SetTranslate(linePos);
 
-    nw4r::lyt::Pane* p11 =
-        root->FindPaneByName("txt_mess03", 1);
-    p11->SetTranslate(nw4r::math::VEC3(
-        p8->GetTranslate().x, p8->GetTranslate().y - 36.0f,
-        p8->GetTranslate().z));
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_mess02", 1);
+    linePos = messagePos;
+    linePos.y -= 18.0f;
+    pane->SetTranslate(linePos);
+
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_mess03", 1);
+    linePos = messagePos;
+    linePos.y -= 36.0f;
+    pane->SetTranslate(linePos);
 }
 
 // ---------------------------------------------------------------------------
@@ -762,13 +701,12 @@ void CTalkWindow::driveTalkIntro() {
 // voice/page logic runs (or the page-loop flag flips).
 // ---------------------------------------------------------------------------
 void CTalkWindow::driveTalkMessage() {
-    nw4r::lyt::Pane* root = mLayout->GetRootPane();
-    nw4r::lyt::Pane* p1 =
-        root->FindPaneByName("txt_mess00", 1);
-    nw4r::lyt::Pane* p2 =
-        root->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
-    nw4r::lyt::Pane* p3 =
-        root->FindPaneByName("txt_name", 1);
+    nw4r::lyt::Pane* p2;
+    nw4r::lyt::Pane* p3;
+    nw4r::lyt::Pane* p1;
+    p1 = mLayout->GetRootPane()->FindPaneByName("txt_mess00", true);
+    p2 = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true);
+    p3 = mLayout->GetRootPane()->FindPaneByName("txt_name", true);
 
     int state;
     if (GetSysStateFlag31() != 0) {
@@ -806,12 +744,11 @@ void CTalkWindow::driveTalkMessage() {
                 cf::CfObject* obj = findObjectById(mField68);
                 if (obj != 0) {
                     cf::CfObjectMove* src = func_800BBC0C(obj);
-                    CActParamAnim* talkC4 = src->mTarget[0];
-                    if (talkC4 != 0) {
+                    if (src->mTarget[0] != 0) {
                         src->mSubObj98->vfunc58(0, 0);
-                        int page = talkC4->getAnimModelId();
-                        if (page < 0x21 || page > 0x26) {
-                            startAnimSlot(talkC4, 1, 0, -1, 0);
+                        int page = src->mTarget[0]->getAnimModelId();
+                        if (page < 0x21 || 0x26 < page) {
+                            startAnimSlot(src->mTarget[0], 1, 0, -1, 0);
                         }
                     }
                 }

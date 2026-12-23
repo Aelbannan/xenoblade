@@ -8,11 +8,8 @@
 
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
-
-// Cross-TU imports (C linkage): the CRI runtime string helpers.
-extern char* CRICRW_Strncpy(char* dst, void* ignored, const char* src, size_t n);
-extern int CRICRW_Vsprintf(char* s, void* ignored, const char* fmt, va_list ap);
 
 
 typedef struct SvmCb {
@@ -87,7 +84,7 @@ void SVM_CallErr(const char* fmt, ...) {
     va_list ap;
     memset(svmerr_msg, 0, sizeof(svmerr_msg));
     va_start(ap, fmt);
-    CRICRW_Vsprintf(svmerr_msg, (void*)0x100, fmt, ap);
+    CRICRW_Vsprintf(svmerr_msg, 0x100, fmt, ap);
     if (svm_err_func.func != 0)
         svm_err_func.func(svm_err_func.object, svmerr_msg);
 }
@@ -98,7 +95,7 @@ void SVM_CallErr1(const char* msg) {
     if (msg == 0) {
         svm_err_func.func(svm_err_func.object, 0);
     } else {
-        CRICRW_Strncpy(svmerr_msg, (void*)0x100, msg, 0xFF);
+        CRICRW_Strncpy(svmerr_msg, 0x100, msg, 0xFF);
         if (svm_err_func.func != 0)
             svm_err_func.func(svm_err_func.object, svmerr_msg);
     }

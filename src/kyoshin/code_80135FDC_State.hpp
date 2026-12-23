@@ -68,7 +68,7 @@ int CheckState2CC8Active(u32 id);
 void BuildSlotItemLists(int skipFlagged);
 u8 code80135FDC_getByte_64077(); // u8 list length
 u8 code80135FDC_getByte_6407E(); // u16 list length
-u8 GetCollectedFlagByte(u32 idx);
+u8 GetCollectedFlagByte(u8 idx);
 u8 GetCollectedFlagWord8(u32 idx);
 
 // --- item / character BDAT lookups ---

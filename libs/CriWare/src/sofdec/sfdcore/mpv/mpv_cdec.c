@@ -3,52 +3,49 @@
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
-extern int mpvcdec_IntraBlocksInt1(MpvHn* self);
-extern int mpvcdec_NintraBlocksInt1(MpvHn* self);
-typedef int (*MpvCdecIntraBlockFn)(MpvHn*);
-// name-guess: the two-entry retail table holds the intra-block decoders.
-__attribute__((aligned(8))) const MpvCdecIntraBlockFn mpvcdec_funcs_int1[2] = {
+#include <string.h>
+
+/* dct_isr.c, mpv_err.c */
+extern void DCT_IsrInit(void);
+extern void DCT_IsrInitScaleTbl(void* tbl);
+extern void DCT_IsrTrans(void* self, s32 val);
+extern void fn_803BDF3C(void (*func)(void), s32 b);
+
+s32 mpvcdec_IntraBlocksInt1(MpvHn* self);
+s32 mpvcdec_NintraBlocksInt1(MpvHn* self);
+void fn_803A7770(void);
+
+/* Decoders for intra and for other macroblocks */
+const MpvBlksFn mpvcdec_funcs_int1[2] = {
     mpvcdec_IntraBlocksInt1,
     mpvcdec_NintraBlocksInt1,
 };
 
-#include <string.h>
+u8* mpvcdec_ixa = NULL;
+const MpvBlksFn* mpvcdec_funcs_idct[3] = {0};
 
-extern void fn_803A7770(void);
-extern void fn_803BDF3C(void* a, s32 b);
-extern void DCT_IsrInit(void);
-extern void DCT_IsrInitScaleTbl(void* tbl);
-u32 mpvcdec_ixa[1] = {0};
-u32 mpvcdec_funcs_idct[3] = {0};
-
-void MPVCDEC_Init(MpvHn* self) {
-    u32* arr = (u32*)mpvcdec_funcs_idct;
-    u32 val = (u32)&mpvcdec_funcs_int1;
-    mpvcdec_ixa[0] = (u32)self;
-    fn_803BDF3C((void*)fn_803A7770, 0);
+void MPVCDEC_Init(u8* work) {
+    mpvcdec_ixa = work;
+    fn_803BDF3C(fn_803A7770, 0);
     DCT_IsrInit();
-    DCT_IsrInitScaleTbl((u8*)self + 0x1160);
-    arr[2] = val;
+    DCT_IsrInitScaleTbl(work + 0x1160);
+    mpvcdec_funcs_idct[2] = mpvcdec_funcs_int1;
 }
 
 void fn_803A7770(void) { MPVERR_SetCode(0); }
 
-extern void DCT_IsrTrans(void* self, s32 val);
-
-void MPVCDEC_StartFrame(MpvHn* self) {
-    MpvHn *dec = self;
-    dec->dctTransFn = DCT_IsrTrans;
-    dec->dctBlockBase = mpvcdec_ixa[0] + 0x1160;
-    /* Table entry re-read for each store (matches retail's double load). */
-    *(u32*)((u8*)self + 0xc68) = ((u32*)mpvcdec_funcs_idct[2])[0];
-    *(u32*)((u8*)self + 0xc6c) = ((volatile u32*)mpvcdec_funcs_idct[2])[1];
+void MPVCDEC_StartFrame(MpvHn* hn) {
+    hn->dctTransFn = DCT_IsrTrans;
+    hn->dctBlockBase = (u32)(mpvcdec_ixa + 0x1160);
+    hn->intraBlksFunc = mpvcdec_funcs_idct[2][0];
+    hn->nintraBlksFunc = mpvcdec_funcs_idct[2][1];
 }
 
 /* Process intra blocks (non-zeroing flavour).  The block descriptor is the
  * handle's real MpvHn::intraBlk member; MpvHn::plane[] holds the referenced
  * block pointers for the 6 MPEG macroblock types.
  */
-int mpvcdec_IntraBlocksInt1(MpvHn* self) {
+s32 mpvcdec_IntraBlocksInt1(MpvHn* self) {
     MpvHn *dec = self;
     u64 *z = (u64 *)dec->intraWork;
     u32 h, r2, r3, r4, r5, r6;
@@ -69,11 +66,11 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     /* Per-decode block descriptor at handle+0x9c4 */
     {
     MpvIntraBlock *blk = &dec->intraBlk;
-    blk->quant = dec->intraQuant;
+    blk->quant = dec->quantScale;
     blk->work = (u32)dec->iqm;
     blk->flag = 0;
     blk->dcSizTbl = dec->dcSizTblY;
-    blk->src = (u32)&dec->intraSrc[0];
+    blk->src = (u32)&dec->dcPred[0];
 
     blk->ref = (u32)dec->plane[0];
     h = dec->intraFn(dec, blk);
@@ -88,11 +85,11 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     r4 = dec->intraFn(dec, blk);
 
     blk->dcSizTbl = dec->dcSizTblC;
-    blk->src = (u32)&dec->intraSrc[1];
+    blk->src = (u32)&dec->dcPred[1];
     blk->ref = (u32)dec->plane[4];
     r5 = dec->intraFn(dec, blk);
 
-    blk->src = (u32)&dec->intraSrc[2];
+    blk->src = (u32)&dec->dcPred[2];
     blk->ref = (u32)dec->plane[5];
     r6 = dec->intraFn(dec, blk);
 
@@ -107,13 +104,13 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     return 0;
 }
 
-int mpvcdec_NintraBlocksInt1(MpvHn* self) {
+s32 mpvcdec_NintraBlocksInt1(MpvHn* self) {
     MpvHn *dec = self;
     MpvIntraBlock *blk = &dec->intraBlk;
     u32 results[6];
     s32 r, i;
 
-    blk->quant = dec->intraQuant;
+    blk->quant = dec->quantScale;
     blk->work = (u32)dec->niqm;
     blk->flag = 1;
     r = (s32)(dec->cbp << 2);
@@ -141,9 +138,3 @@ int mpvcdec_NintraBlocksInt1(MpvHn* self) {
 
     return 0;
 }
-
-/* Zero the two halves of the decoder work region (self+0 .. self+0x300).
- * Written pair-wise (odd word first) to match MWCC's fully-unrolled store
- * order; the base pointer advances mid-way so each half keeps its own
- * base register. */
-

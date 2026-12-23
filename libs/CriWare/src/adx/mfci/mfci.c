@@ -1,6 +1,7 @@
 #include <harness_catalog.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/svm/svm.h"
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 // Retail build banner of the library.
 const char mfci_version_string[] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
@@ -66,8 +67,6 @@ u32 mfci_err_obj;       /* first argument of mfci_err_func */
 char mfci_err_str[0x12C];
 MfCiFile mfci_obj[0x28];
 
-extern void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
-extern void CRICRW_Strcpy(char* dst, int maxlen, const char* src);
 extern unsigned long strlen(const char* s);
 extern unsigned long strtoul(const char* nptr, char** endptr, int base);
 

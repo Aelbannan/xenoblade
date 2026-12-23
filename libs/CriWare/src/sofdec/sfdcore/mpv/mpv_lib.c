@@ -180,8 +180,8 @@ void mpvlib_InitPicAtr(SfdMpvPicAtr* self) {
     memset(self, 0, 4);
     self->width = 0;
     self->height = 0;
-    self->field_0x08 = 0;
-    self->field_0x0c = 0;
+    self->mbWidth = 0;
+    self->mbHeight = 0;
     self->rateIndex = 0;
     self->tempRef = 0;
     self->type = 0;
@@ -290,65 +290,54 @@ int MPVM2V_Create(void* self);
 
 void* mpvlib_InitHn(void* self) {
     MpvHn* hn = (MpvHn*)self;
-    u8* b = (u8*)self;
-    u32 base = mpvlib_libwork.vlcBase;
-    /* VLC block bases derived from the config's vlc-block pointer */
-    u32 blk11e0 = base + 0x11E0;
-    u32 blk1200 = base + 0x1200;
-    u32 blk1100 = base + 0x1100;
-    s32 j;
+    u32 vlc = mpvlib_libwork.vlcBase;
+    s32 i;
 
-    *(u32*)(b + 0x990) = mpvvlc_run_level_8;
-    *(u32*)(b + 0x994) = mpvvlc_run_level_4 - 16;
-    *(u32*)(b + 0x998) = mpvvlc_run_level_2 - 32;
-    *(u32*)(b + 0x99C) = mpvvlc_run_level_1 - 32;
-    /* j doubles as the 4654-load temp and later the SetUsrSj loop counter,
-     * keeping it to a single live range/register (matches retail). */
-    j = mpvvlc_run_level_0a;
-    *(u32*)(b + 0x9A0) = j;
-    *(u32*)(b + 0x9A4) = mpvvlc_run_level_0b;
-    *(u32*)(b + 0x9A8) = mpvvlc_run_level_0c;
-    *(u32*)(b + 0x9B8) = blk11e0;
-    *(u32*)(b + 0x9BC) = blk1200;
-    *(u32*)(b + 0x9B0) = blk1100;
-    {
-        u32 clip = mpv_clip_0_255_base;
-        *(u32*)(b + 0x9C0) = clip;
-        *(u32*)(b + 0xA90) = clip;
-    }
-    *(u32*)(b + 0xA94) = (u32)self;
-    *(u32*)(b + 0xA98) = (u32)(b + 0x380);
-    *(u32*)(b + 0xA9C) = *(u32*)(b + 0xA98) + 0x180;
-    *(u32*)(b + 0xD0C) = (u32)self + 0x100;
-    *(u32*)(b + 0xD10) = (u32)self + 0x180;
-    *(u32*)(b + 0xD14) = (u32)self + 0x200;
-    *(u32*)(b + 0xD18) = (u32)self + 0x280;
-    *(u32*)(b + 0xD1C) = (u32)self;
-    *(u32*)(b + 0xD20) = (u32)self + 0x80;
-    *(u32*)(b + 0xB0C) = 0;
-    MEM_Copy(hn->cfgImg, (u8*)&mpvlib_libwork, 64);
-    *(u32*)(b + 0xB54) = 0;
-    *(u32*)(b + 0xB58) = 0;
-    *(u32*)(b + 0xB50) = 0x7FFFFFFF;
-    MPVERR_InitErrInf(b + 0xBDC);
-    MPVCMC_InitObj(self);
+    hn->vlcTbl[0] = mpvvlc_run_level_8;
+    hn->vlcTbl[1] = mpvvlc_run_level_4 - 16;
+    hn->vlcTbl[2] = mpvvlc_run_level_2 - 32;
+    hn->vlcTbl[3] = mpvvlc_run_level_1 - 32;
+    hn->vlcTbl[4] = mpvvlc_run_level_0a;
+    hn->vlcTbl[5] = mpvvlc_run_level_0b;
+    hn->vlcTbl[6] = mpvvlc_run_level_0c;
+    hn->vlcBufB = vlc + 0x11E0;
+    hn->vlcBufC = vlc + 0x1200;
+    hn->vlcBufA = vlc + 0x1100;
+    hn->clipTbl = (u8*)mpv_clip_0_255_base;
+    hn->mcKernel.clip = hn->clipTbl;
+    hn->mcKernel.coef = (s16*)hn->intraWork;
+    hn->mcKernel.src = hn->mcWork;
+    hn->mcKernel.src2 = hn->mcKernel.src + 0x180;
+    hn->plane[0] = (u8*)&hn->intraWork[0x40];
+    hn->plane[1] = (u8*)&hn->intraWork[0x60];
+    hn->plane[2] = (u8*)&hn->intraWork[0x80];
+    hn->plane[3] = (u8*)&hn->intraWork[0xA0];
+    hn->plane[4] = (u8*)&hn->intraWork[0];
+    hn->plane[5] = (u8*)&hn->intraWork[0x20];
+    hn->field_0xb0c = 0;
+    MEM_Copy(hn->cfgImg, &mpvlib_libwork, sizeof(hn->cfgImg));
+    hn->mbCb = NULL;
+    hn->mbCtx = NULL;
+    hn->mbCbNum = 0x7FFFFFFF;
+    MPVERR_InitErrInf(hn->errInfo);
+    MPVCMC_InitObj(hn);
     mpvlib_InitPicAtr(&hn->picAtr);
-    *(u32*)(b + 0xD24) = 0;
-    *(u32*)(b + 0xD28) = 0;
-    *(u32*)(b + 0xCFC) = 0;
-    *(u32*)(b + 0xD00) = 0;
-    *(u32*)(b + 0xD04) = 0;
-    *(u32*)(b + 0xD08) = 0;
-    *(u32*)(b + 0xD38) = 0;
-    for (j = 0; j < 4; j++) {
-        MPV_SetUsrSj((MPV)self, j, NULL, NULL, NULL);
+    hn->field_0xd24 = 0;
+    hn->field_0xd28 = 0;
+    hn->codecMode = 0;
+    hn->stcCode[0] = 0;
+    hn->stcCode[1] = 0;
+    hn->stcCode[2] = 0;
+    hn->idcPrec = 0;
+    for (i = 0; i < 4; i++) {
+        MPV_SetUsrSj((MPV)hn, i, NULL, NULL, NULL);
     }
-    MPV_SetPicUsrBuf((MPV)self, NULL, 0);
-    *(u32*)(b + 0xDA8) = 0;
-    MPVSL_Create(self);
-    *(u32*)(b + 0xD54) = (u32)MPVM2V_Create(self);
-    *(u32*)(b + 0xB08) = 2;
-    return self;
+    MPV_SetPicUsrBuf((MPV)hn, NULL, 0);
+    hn->stopRequest = 0;
+    MPVSL_Create(hn);
+    hn->m2v = (void*)MPVM2V_Create(hn);
+    hn->state = MPV_HN_STATE_USED;
+    return hn;
 }
 
 void MPV_GetDctCnt(MpvHn* self, u32* out1, u32* out2) {
@@ -451,7 +440,7 @@ s32 MPV_GetCond(void* mpv, s32 cond, s32* out) {
 
 void MPVM2V_SetMbCb(void* self, void* a, void* b, void* c);
 void MPV_SetMbCb(MpvHn* self, void* a, void* b, void* c) {
-    self->mbVal = (u32)a;
+    self->mbCbNum = (s32)a;
     self->mbCtx = c;
     self->mbCb = (void (*)(void*))b;
     MPVM2V_SetMbCb(self, a, b, c);

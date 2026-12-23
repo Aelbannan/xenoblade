@@ -2191,7 +2191,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->field_04 = initMcaFile(mScene, handle, "ANM");
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, handle);
-        sub->mAnim.field0C |= 0x160;
+        sub->mAnim.field0C.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
         sub->field_00->getLeafActData()->mPos = sub->mPos1;
         sub->field_00->getLeafActData()->mRot = sub->mPos2;
@@ -2274,7 +2274,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
             "ANM");
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, f5a4);
-        sub->mAnim.field0C |= 0x160;
+        sub->mAnim.field0C.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
         sub->field_00->getLeafActData()->mPos = sub->mPos1;
         sub->field_00->getLeafActData()->mRot = sub->mPos2;

@@ -7,7 +7,10 @@ class CScnItemAnim;
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
+#include "monolib/math/CAABB.hpp"
 #include "monolib/math/CAttrTransform.hpp"
+#include "monolib/util/CFlag.hpp"
+#include "monolib/util/resvector.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
 #include <nw4r/g3d/res/g3d_resfile.h>
 
@@ -19,40 +22,23 @@ class CScnItemModel;
 
 class CScnItemModelNw4r;
 
-// Overlay view of the model reference-slot run at CScnItemModel+0x08. The
-// slots[4] array lands at absolute offsets 0x7B4..0x7C0. simClearNodeRefs
-// clears slots matching a node; retail folds the first two slots to direct
-// offsets and keeps the self+8 base for the last two (0x7B4/0x7B8 offsets).
-struct CScnItemModelRefs {
-    u8 _00[0x7AC];               // 0x00..0x7AC
-    CScnItemModel* slots[4];     // 0x7AC (abs 0x7B4) .. 0x7B8 (abs 0x7C0)
+// Object registered in a model's callback list (pushWordToBuf), called once per frame while the
+// model calculates its world matrices. Names are guesses.
+class IScnItemModelCallback {
+public:
+    virtual ~IScnItemModelCallback() {}
+    virtual void execCallback(CScnItemModelNw4r* model) = 0; // 0x0C
 };
 
-// Sub-object at CScnItemModel+0x824 (0x10 bytes): owns a MemManager-backed
-// node-entry buffer (mEntries) guarded by an ownership sentinel (mCapacity ==
-// 0xFFFFFFFF means the buffer is not owned). mCount is the buffer's element
-// count (walked by simSyncBuf824Flags); mHeap is cleared on destroy. The dtor is
-// defined in CScnItemModel.cpp right after the model ctor (retail
-// 0x8048268C) and auto-inlined into ~CScnItemModel.
-struct CScnItemModel824Entry {
-    u16 field_0;  // 0x00
-    u16 flags;    // 0x02
+// Node entry of a scene model: a model resource node that has a bounding volume,
+// with its visibility flags.
+struct CScnItemModelNode {
+    CScnItemModelNode(u16 nodeId, u16 nodeFlags) : id(nodeId), flags(nodeFlags) {}
 
-    bool checkFlag(u32 mask) const { return (flags & mask) != 0; }
+    u16 id;        // 0x00 node id
+    CFlag16 flags; // 0x02 0x1/0x4/0x8 visibility gates, 0x2 set from the node's user data
 };
 
-struct CScnItemModel824 {
-    CScnItemModel824() : mEntries(0), mCount(0), mCapacity(-1) {}
-    ~CScnItemModel824();
-
-    CScnItemModel824Entry* mEntries; // 0x00 node-entry buffer (released when owned)
-    u32 mCount;                      // 0x04 entries in use
-    u32 mHeap;                       // 0x08 heap handle of an allocated buffer
-    u32 mCapacity;                   // 0x0C capacity (0xFFFFFFFF = buffer not owned)
-};
-
-// 4-byte buffer element owned by CScnItemModel824; simSyncBuf824Flags toggles
-// the u16 flag at offset 2.
 // 12-byte block at CScnItemModel+0x76C (inside mEnvLight): an 8-byte value
 // pair plus a 4-byte tail, copied by the 0x94 slot (u64-pair + u32-tail).
 struct CScnItemModelBlock76C {
@@ -163,17 +149,12 @@ public:
     ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by getLeafActData)
     ml::CVec3 mBoundCenter;        // 0x2DC bounding-sphere centre (world space)
     f32 mBoundRadius;              // 0x2E8 bounding-sphere radius (value7AC * mScale.x, see update)
-    f32 value2EC;                  // 0x2EC
-    f32 value2F0;                  // 0x2F0
-    f32 value2F4;                  // 0x2F4
-    f32 value2F8;                  // 0x2F8
-    f32 value2FC;                  // 0x2FC
-    f32 value300;                  // 0x300
+    ml::CAABB mBox;                // 0x2EC bounding box of the resource (ResMdlInfo volume)
     ml::CVec3 mScale;              // 0x304
     ml::CVec3 mPos;                // 0x310 (translation; vfuncD0 refreshes it)
     CScnEnvLgtData mEnvLight;      // 0x31C..0x7A4 light environment
-    u32 flags7A4;                  // 0x7A4
-    u32 flags7A8;                  // 0x7A8
+    CFlag32 flags7A4;                // 0x7A4
+    CFlag32 flags7A8;                // 0x7A8
     f32 value7AC;                  // 0x7AC
     f32 value7B0;                  // 0x7B0
     CScnItemModel* slots7B4[4];    // 0x7B4..0x7C4 (reference list, iterated by simNotifyVfunc28/98/84C84)
@@ -186,21 +167,29 @@ public:
     IScnPolyShadow* mPolyShadow;   // 0x7EC shadow (CScnItemModelNw4r::vfunc50 points it at mMaruShadow)
     u32 field_0x7F0[0xC];          // 0x7F0..0x820
     int count820;                  // 0x820 (signed: retail cmpw/cmpwi compares)
-    CScnItemModel824 member824;    // 0x824..0x834 (buffer holder)
+    resvector<CScnItemModelNode> mNodes; // 0x824..0x834
     CScnItemModel* slots834[4];    // 0x834..0x844 (second reference list, iterated by simNotifyReadyTree)
-    nw4r::math::MTX34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
+    ml::CMat34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
     u32 field_854;                 // 0x854
     f32 value858;                  // 0x858
     u32 field_85C;                 // 0x85C
     u32 field_860;                 // 0x860 bytes carved from pool
     u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
     // flags7A4 bits, named by mask.
-    u32 getFlag2() const { return (flags7A4 >> 1) & 1; }
-    u32 getFlag8() const { return (flags7A4 >> 3) & 1; }        // has dynamics chains
-    u32 getFlag80() const { return (flags7A4 >> 7) & 1; }
-    u32 getFlag20000() const { return (flags7A4 >> 17) & 1; }   // no time passes this frame
-    u32 getFlag80000() const { return (flags7A4 >> 19) & 1; }
-    u32 getFlag100000() const { return (flags7A4 >> 20) & 1; }
+    // Drawn this frame: enabled, not faded out (0x8000) and not culled (0x10000).
+    bool isDrawn() const {
+        bool drawn = false;
+        if (flags7A4.test(2) && !flags7A4.test(0x8000) && !flags7A4.test(0x10000)) {
+            drawn = true;
+        }
+        return drawn;
+    }
+    u32 getFlag2() const { return flags7A4.bit(1); }
+    u32 getFlag8() const { return flags7A4.bit(3); }        // has dynamics chains
+    u32 getFlag80() const { return flags7A4.bit(7); }
+    u32 getFlag20000() const { return flags7A4.bit(17); }   // no time passes this frame
+    u32 getFlag80000() const { return flags7A4.bit(19); }
+    u32 getFlag100000() const { return flags7A4.bit(20); }
     u32 getValue7E8() const { return value7E8; }
     void setFlag1Tree(u32 enable);
     // Set/clear flags7A8 bits 0 (a) and 1 (b).
@@ -230,13 +219,6 @@ public:
     void setFlag2000Chain(u32 param);
 };
 
-// Opaque light-environment sub-object at CScnItemModel+0x31C (inside the
-// act-data region). Its destructor (__dt__804BF6F4) is defined in
-// code_804BF59C.cpp; this TU only needs a typed handle to destroy it.
-struct CScnItemModelEnvLight {
-    u8 data[0x420]; /* 0x00 */
-};
-
 // Cross-TU imports (retail C-ABI free functions defined in
 // CScn_80496B0C.cpp). extern "C" keeps the call reloc names verbatim
 // (reloc-site gate; MWCC would otherwise mangle C++ linkage names).
@@ -251,20 +233,6 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFi
 // Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
 void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);
-
-// View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the
-// CScnItemModelNw4r overlay still sees it (until it derives from
-// CScnItemModel). Only cast into, never constructed.
-struct CScnItemModelActData {
-    ml::CAttrTransform transform;     // 0x1F8..0x2DC
-    f32 f2DC[3];                     // 0x2DC..0x2E8
-    f32 value2E8;                    // 0x2E8
-    f32 f2EC[6];                     // 0x2EC..0x304
-    f32 value304;                    // 0x304
-    f32 f308[5];                     // 0x308..0x31C
-    CScnItemModelEnvLight envLight;  // 0x31C..0x73C (destroyed by the model dtor)
-    u8 _73C[0x68];                   // 0x73C..0x7A4
-};
 
 // EU TV-format float constants (.sdata2). const: MWCC hoists/schedules the
 // sdata2 loads like retail (MWCC_CASES §174-184); a plain extern float

@@ -115,7 +115,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
          testActorStatus(this, &wordC, 0x1)) == 0) {
         CScnItemModelNw4r* p = this->mSubObj98;
         if (p != 0)
-            p->flags7A4 |= 0x80000000;
+            p->flags7A4.set(0x80000000);
         this->CfObject_refreshSubB0();
         this->CfObject_updateMoveRate();
     } else {

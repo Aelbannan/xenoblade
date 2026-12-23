@@ -10,7 +10,7 @@ CScnFilter::CScnFilter() {
     mUnk0C = 0;
     mIntensity = 0.0f;
     mUnk14 = 0;
-    mFlags = (u32)mEnabled | 3;
+    mFlags.set(3);
 }
 
 CScnFilter::~CScnFilter() {

@@ -334,7 +334,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
             // addi r3, r31, 0x3E9C like retail instead of caching one temp.
             if (chkFlag == 0 && this->checkStateFlags(1) == 0) {
                 if (mSubObj98 != NULL) {
-                    mSubObj98->flags7A4 |= 0x8000;
+                    mSubObj98->flags7A4.set(0x8000);
                 }
                 this->CfObject_refreshSubB0();
                 this->CfObject_updateMoveRate();

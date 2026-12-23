@@ -39,6 +39,11 @@ public:
     void upload(int idx);
     void exportSlotLights(CScnEnvLgtData* data, int slot);
 
+    // Out-of-line copies: scnVlGetSlotFld / scnVlGetSlotPtr / scnVlSetSlotFld in CScnVirtualLight.
+    u32 getSlotField(int idx) const { return mSlotFields[idx]; }
+    CLight* getSlotPtr(int idx) const { return mSlotPtrs[idx]; }
+    void setSlotField(u32 val, int idx) { mSlotFields[idx] = val; }
+
     nw4r::g3d::LightObj mGxLights[0x20];          // +0x000..0x880
     nw4r::g3d::AmbLightObj mAmbLight[0x20];       // +0x880..0x900
     nw4r::g3d::LightSetData mLightSetData[0x4];   // +0x900..0x930

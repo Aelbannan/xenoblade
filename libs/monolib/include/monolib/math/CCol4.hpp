@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/GX.h>
+#include "monolib/math/CCol3.hpp"
 
 
 #define COLOR_TO_U32(r, g, b, a) (((u8)(255 * r) << 24) | ((u8)(255 * g) << 16) | ((u8)(255 * b) << 8) | (u8)(255 * a))
@@ -14,6 +15,13 @@ namespace ml {
             this->r = r;
             this->g = g;
             this->b = b;
+            this->a = a;
+        }
+
+        CCol4(const CCol3& c, float a){
+            this->r = c.r;
+            this->g = c.g;
+            this->b = c.b;
             this->a = a;
         }
 

@@ -410,7 +410,7 @@ void cf::CfObjectImplWalker::noopDC() {
 
     if (!(gmGameFlags & 0x1000000)) return;
 
-    if (!(mActor->mTarget[0]->field0C & 2) && !(mActor->mTarget[0]->field4EC & 2)) {
+    if (!(mActor->mTarget[0]->field0C.test(2)) && !(mActor->mTarget[0]->field4EC & 2)) {
         // The player left the talk pose: end the talk.
         UIWin_ControlWindowLists(1, 0);
         mActor->CfObjectModel_bindModelTo(0, "JUhead");

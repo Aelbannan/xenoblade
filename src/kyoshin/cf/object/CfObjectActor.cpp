@@ -64,7 +64,7 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->w_3FBC = obj->mTarget[0]->mData.mSubA.mField0C;
     dst->f_3FC0 = obj->mTarget[0]->getAttachedAnimTime();
     dst->w_47E8 = obj->CActorParam_getStagingStats()->unk4C;
-    if (obj->mTarget[0]->field0C & 0x1000) {
+    if (obj->mTarget[0]->field0C.test(0x1000)) {
         dst->mGroundNormal = obj->mTarget[0]->mGroundNormal;
     } else {
         dst->mGroundNormal.set(0.0f, 0.0f, 0.0f);
@@ -146,7 +146,7 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     setAnimPosVec(obj->mTarget[0], &src->mAnimPos);
     if (src->w_3FBC == 6) {
         if (src->mGroundNormal.x || src->mGroundNormal.y || src->mGroundNormal.z) {
-            obj->mTarget[0]->field0C |= 0x1000;
+            obj->mTarget[0]->field0C.set(0x1000);
             obj->mTarget[0]->mGroundNormal = src->mGroundNormal;
         }
     }

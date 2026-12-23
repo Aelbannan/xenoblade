@@ -1,9 +1,9 @@
 #ifndef NW4R_G3D_ANM_OBJ_H
 #define NW4R_G3D_ANM_OBJ_H
 #include <nw4r/types_nw4r.h>
-
 #include <nw4r/g3d/g3d_obj.h>
 #include <nw4r/g3d/res/g3d_resanm.h>
+#include <nw4r/db/db_assert.h>
 
 namespace nw4r {
 namespace g3d {
@@ -11,11 +11,6 @@ namespace g3d {
 // Forward declarations
 class ResMdl;
 
-/******************************************************************************
- *
- * AnmObj
- *
- ******************************************************************************/
 class AnmObj : public G3dObj {
     NW4R_G3D_RTTI_DECL_DERIVED(AnmObj, G3dObj);
 
@@ -56,11 +51,6 @@ private:
     u32 mFlags; // at 0xC
 };
 
-/******************************************************************************
- *
- * PlayPolicy
- *
- ******************************************************************************/
 f32 PlayPolicy_Onetime(f32 start, f32 end, f32 frame);
 f32 PlayPolicy_Loop(f32 start, f32 end, f32 frame);
 
@@ -74,13 +64,9 @@ inline PlayPolicyFunc GetAnmPlayPolicy(AnmPolicy policy) {
     return policyTable[policy];
 }
 
-/******************************************************************************
- *
- * FrameCtrl
- *
- ******************************************************************************/
 class FrameCtrl {
 public:
+    // Retail reports SetPlayPolicy's pointer check as line 95 of this header.
     FrameCtrl(f32 start, f32 end, PlayPolicyFunc pPolicy)
         : mFrame(0.0f),
           mUpdateRate(1.0f),
@@ -106,6 +92,7 @@ public:
     }
 
     void SetPlayPolicy(PlayPolicyFunc func) {
+        NW4R_ASSERT_VALID_PTR(func);
         mpPlayPolicy = func;
     }
 

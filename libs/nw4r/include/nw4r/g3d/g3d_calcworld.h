@@ -2,7 +2,6 @@
 #define NW4R_G3D_CALC_WORLD_H
 #include <nw4r/types_nw4r.h>
 
-#include <nw4r/g3d/g3d_scnobj.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>
 
 #include <nw4r/math.h>
@@ -96,26 +95,11 @@ public:
     u32 GetCallbackNodeID() const { return mNodeID; }
     void SetCallbackNodeID(u32 nodeID) { mNodeID = static_cast<u16>(nodeID); }
 
-    void CheckCallbackA(u32 nodeID, ChrAnmResult* pResult, ResMdl mdl) {
-        if (nodeID == mNodeID && (mTiming & ScnObj::CALLBACK_TIMING_A)) {
-            mpCallback->ExecCallbackA(pResult, mdl, this);
-        }
-    }
-
-    void CheckCallbackB(u32 nodeID, math::MTX34* pM, math::VEC3* pS,
-                        u32* pWMAttr, ResMdl mdl) {
-
-        if (nodeID == mNodeID && (mTiming & ScnObj::CALLBACK_TIMING_B)) {
-            WorldMtxManip manip(pM, pS, pWMAttr);
-            mpCallback->ExecCallbackB(&manip, mdl, this);
-        }
-    }
-
-    void CheckCallbackC(math::MTX34* pMtxArray, ResMdl mdl) {
-        if (mTiming & ScnObj::CALLBACK_TIMING_C) {
-            mpCallback->ExecCallbackC(pMtxArray, mdl, this);
-        }
-    }
+    // Defined in g3d_calcworld.cpp, their only user: they need ScnObj, and retail parses
+    // ICalcWorldCallback before g3d_scnobj.h's IScnObjCallback.
+    void CheckCallbackA(u32 nodeID, ChrAnmResult* pResult, ResMdl mdl);
+    void CheckCallbackB(u32 nodeID, math::MTX34* pM, math::VEC3* pS, u32* pWMAttr, ResMdl mdl);
+    void CheckCallbackC(math::MTX34* pMtxArray, ResMdl mdl);
 
 private:
     ICalcWorldCallback* mpCallback; // at 0x0

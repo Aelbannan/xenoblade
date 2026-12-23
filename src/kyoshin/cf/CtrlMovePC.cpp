@@ -369,7 +369,7 @@ int cf::CtrlMovePC::updateTop() {
                 if (!(mFlags50 & 0x8u)) {
                     mVec9C = mPos;
                     mVec9C.y = mObject->CfObject_getPosVector()->y;
-                    if (own->field0C & 0x2u) {
+                    if (own->field0C.test(0x2)) {
                         mFlags50 |= 0x8u;
                     }
                 }
@@ -382,11 +382,11 @@ int cf::CtrlMovePC::updateTop() {
             if (own->field530 & 1) {
                 if (!(mFlags50 & 0x8u)) {
                     mVec9C = mPos;
-                    if (lead->field0C & 0x2u) {
+                    if (lead->field0C.test(0x2)) {
                         mFlags50 |= 0x8u;
                         mVec9C.y -= 2.0f;
                     }
-                } else if (!(mFlags50 & 0x40u) && (lead->field0C & 0x2u)) {
+                } else if (!(mFlags50 & 0x40u) && (lead->field0C.test(0x2))) {
                     mFlags50 |= 0x40u;
                     mVec9C.y = mPos.y - 2.0f;
                 }
@@ -437,7 +437,7 @@ int cf::CtrlMovePC::updateTop() {
             }
         }
 
-        if (own->field0C & 0x200000u) {
+        if (own->field0C.test(0x200000)) {
             mFlags4C |= 0x600u;
         } else if (own->mAnimOffset.x * own->mAnimOffset.x + own->mAnimOffset.z * own->mAnimOffset.z >= 25.0f) {
             mFlags4C |= 0x400u;
@@ -568,7 +568,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (mpSomePtr != 0) {
-            own->field0C &= ~0x1000u;
+            own->field0C.reset(0x1000);
             mpSomePtr->mLimit = 6;
         }
 

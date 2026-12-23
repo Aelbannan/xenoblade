@@ -132,7 +132,7 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
             delta = 1.0f;
         }
 
-        if (!(model->flags7A8 & 1) || !(model->flags7A8 & 2)) {
+        if (!model->flags7A8.test(1) || !model->flags7A8.test(2)) {
             // Not looking: return to the animated pose.
             if (mSpineAngles.isZero()) {
                 return;
@@ -184,7 +184,7 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
                 mBlendRate = 0.9f;
             }
         }
-    } else if (!(model->flags7A8 & 1) || !(model->flags7A8 & 2)) {
+    } else if (!model->flags7A8.test(1) || !model->flags7A8.test(2)) {
         if (mSpineAngles.isZero()) {
             return;
         }
@@ -213,7 +213,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
             delta = 1.0f;
         }
 
-        if (!(model->flags7A8 & 1)) {
+        if (!model->flags7A8.test(1)) {
             // Not looking: return to the animated pose.
             if (mHeadAngles.isZero()) {
                 return;
@@ -285,7 +285,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
                 mBlendRate = 0.9f;
             }
         }
-    } else if (!(model->flags7A8 & 1)) {
+    } else if (!model->flags7A8.test(1)) {
         if (mHeadAngles.isZero()) {
             return;
         }

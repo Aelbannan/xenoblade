@@ -87,7 +87,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             // count.
             ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 
-            if (mFlags & 4) {
+            if (mFlags.test(4)) {
                 GXSetNumTexGens(2);
                 GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
                                   GX_FALSE, GX_PTIDENTITY);

@@ -23,10 +23,21 @@ inline const T* SchedEntryParamsOf(const u8* blob) {
     return (const T*)blob - 1;
 }
 
+// Every reader goes through a null-checking getter: retail repeats the test
+// inside blocks that already know the blob exists. A missing block reads as
+// "no deviation"; -1 marks a channel that follows the first one.
+
 // CSchedAnimFrame2: random ranges of the two frame channels.
 struct CSchedFrame2Params {
     f32 mRangeA; // blob - 0x08: channel A (mRate14 / mSlot0E)
     f32 mRangeB; // blob - 0x04: channel B (mRate10 / mSlot0C)
+
+    static f32 getRangeA(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedFrame2Params>(blob)->mRangeA : 0.0f;
+    }
+    static f32 getRangeB(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedFrame2Params>(blob)->mRangeB : 0.0f;
+    }
 };
 
 // CSchedAnimSpline: fixed flag and random deviation scale.
@@ -36,27 +47,100 @@ struct CSchedSplineParams {
     u8 _03;        // blob - 0x0D
     f32 mDevScale; // blob - 0x0C: random deviation length
     u8 _08[8];     // blob - 0x08
+
+    static u8 getVary(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedSplineParams>(blob)->mVary : 1;
+    }
+    static f32 getDevScale(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedSplineParams>(blob)->mDevScale : 0.0f;
+    }
 };
 
 // CSchedAnimScalar: random range of the scale factor.
 struct CSchedScalarParams {
     f32 mRange; // blob - 0x04
+
+    static f32 getRange(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedScalarParams>(blob)->mRange : 0.0f;
+    }
 };
 
-// CSchedAnimRandVec / CSchedAnimPosDir: mode byte, per-channel base values
-// (pre-scales / velocity) and per-channel random ranges.
-struct CSchedVec3Params {
+// CSchedAnimRandVec: per-channel scales and random ranges.
+struct CSchedRandVecParams {
     u8 _00;        // blob - 0x1C
-    u8 mMode;      // blob - 0x1B
+    u8 _01;        // blob - 0x1B
     u8 _02[2];     // blob - 0x1A
-    f32 mBase[3];  // blob - 0x18
-    f32 mRange[3]; // blob - 0x0C
+    f32 mScale[3]; // blob - 0x18: channel scales
+    f32 mRange[3]; // blob - 0x0C: random ranges
+
+    static f32 getScaleX(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[0] : 1.0f;
+    }
+    static f32 getScaleY(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[1] : 1.0f;
+    }
+    static f32 getScaleZ(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[2] : 1.0f;
+    }
+    static f32 getRangeX(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[0] : 0.0f;
+    }
+    static f32 getRangeY(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[1] : -1.0f;
+    }
+    static f32 getRangeZ(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[2] : -1.0f;
+    }
+};
+
+// CSchedAnimPosDir: mode byte, velocity and its random ranges.
+struct CSchedPosDirParams {
+    u8 _00;        // blob - 0x1C
+    u8 mMode;      // blob - 0x1B: 0 = lerp, 1 = lerp with random signs, 2 = accumulate
+    u8 _02[2];     // blob - 0x1A
+    f32 mVel[3];   // blob - 0x18: velocity
+    f32 mRange[3]; // blob - 0x0C: random ranges
+
+    static int getMode(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mMode : 0;
+    }
+    static f32 getVelX(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[0] : 0.0f;
+    }
+    static f32 getVelY(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[1] : 0.0f;
+    }
+    static f32 getVelZ(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[2] : 0.0f;
+    }
+    static f32 getRangeX(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[0] : 0.0f;
+    }
+    static f32 getRangeY(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[1] : 0.0f;
+    }
+    static f32 getRangeZ(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[2] : 0.0f;
+    }
 };
 
 // CSchedAnimColor: per-channel (RGBA) random ranges.
 struct CSchedColorParams {
     f32 mRange[4]; // blob - 0x14
     u8 _10[4];     // blob - 0x04
+
+    static f32 getRangeR(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[0] : 0.0f;
+    }
+    static f32 getRangeG(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[1] : -1.0f;
+    }
+    static f32 getRangeB(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[2] : -1.0f;
+    }
+    static f32 getRangeA(const u8* blob) {
+        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[3] : 0.0f;
+    }
 };
 
 // Header shared by every entry-blob element: the run's frame limit, a branch

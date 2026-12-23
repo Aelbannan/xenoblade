@@ -5,6 +5,7 @@
 #include "nw4r/math/math_types.h"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "monolib/util/CFlag.hpp"
 
 class CLight {
 public:
@@ -37,7 +38,7 @@ public:
     ml::CCol4 mColor;                   // 0x10 - color RGBA
     ml::CVec3 mDir;                     // 0x20 - direction
     nw4r::g3d::LightObj* mpLightObj;    // 0x2C
-    u32 unk30;                          // 0x30
+    CFlag32 unk30;                      // 0x30
     s32 unk34;                          // 0x34 - light type
     f32 mIntensity;                     // 0x38 - color scale
     f32 unk3C;                          // 0x3C - attenuation end

@@ -68,7 +68,7 @@ void cf::CActParamAnimGame::initAnimState() {
 // Marks the anim as game-driven: sets the +0x0C run bits and the +0x4EC
 // active bit (called by the model-display and move owners).
 void cf::CActParamAnimGame::setStateFlags() {
-    field0C |= 0x160;
+    field0C.set(0x160);
     field4EC.set(1);
 }
 
@@ -88,7 +88,7 @@ typedef u32 (*BD94CFn6)(void*, void*, u32, u32, u32, u32);
 // displacement.
 void cf::CActParamAnimGame::trackGroundAt() {
     this->field47C = -10000.0f;
-    this->field0C &= ~0x800;
+    this->field0C.reset(0x800);
     this->field4AC = 0;
     this->vec520 = ml::CVec3::zero;
 
@@ -109,7 +109,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
             }
         }
-        if ((this->field0C & 0x80) == 0) {
+        if (!this->field0C.test(0x80)) {
             if (this->field488 - this->mVec3A8.y > 5000.0f) {
                 this->field4EC.set(0x80);
             }
@@ -353,7 +353,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     this->field4EC.clear(0x800000);
                 }
                 if (ScnRes_EntryFlagThunk_E5A4(0x400, selIdx)) {
-                    if ((this->field0C & 2) != 0 && (this->mData.mSubA.mField00 & 0x20) == 0) {
+                    if (this->field0C.test(2) && (this->mData.mSubA.mField00 & 0x20) == 0) {
                         ml::CVec3 vec1a8;
                         ScnRes_CopyEntryMid(&vec1a8, selIdx);
                         ml::CVec3 vec19c = this->mAnimOffset;
@@ -363,7 +363,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         vec190 += this->mAnimDir;
                         if (vec190.x || vec190.z) {
                             if (frameScale) frameScale = 1.0f / frameScale;
-                            if (!(this->field0C & 0x200000)) {
+                            if (!this->field0C.test(0x200000)) {
                                 vec19c += vec190 * (0.5f * frameScale);
                             } else {
                                 vec19c += vec190 * (0.04f * frameScale);
@@ -398,12 +398,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
                             }
                         }
                         this->mAnimOffset = vec19c;
-                        this->field0C |= 0x30;
+                        this->field0C.set(0x30);
                     } else {
-                        this->field0C &= ~0x40000;
+                        this->field0C.reset(0x40000);
                     }
                 } else {
-                    this->field0C &= ~0x40000;
+                    this->field0C.reset(0x40000);
                 }
                 if (secIdx != -1) {
                     this->field4EC.set(0x8000000);
@@ -437,7 +437,7 @@ void cf::CActParamAnimGame::applyFallMove() {
     this->shiftAnimPos();
     this->field394 = 0.75f;
     this->field398 = 0.09375f;
-    if ((this->field0C & 0x100) == 0) {
+    if (!this->field0C.test(0x100)) {
         ml::CVec3 pos;
         pos.x = this->mVec3A8.x;
         pos.y = this->mVec3A8.y;
@@ -500,11 +500,11 @@ void cf::CActParamAnimGame::applyFallMove() {
         }
         setAnimSubPos(this, &pos);
     }
-    if ((this->field0C & 0x20) == 0) {
+    if (!this->field0C.test(0x20)) {
         this->steerAnimHead();
     }
     this->stopAnimMove();
-    this->field0C &= ~0x80;
+    this->field0C.reset(0x80);
 }
 
 void cf::CActParamAnimGame::runBattleMove() {
@@ -532,7 +532,7 @@ void cf::CActParamAnimGame::runBattleMove() {
     setAnimPosVec(this, &ml::CVec3::zero);
     this->shiftAnimPos();
 
-    if ((this->field0C & 0x100) == 0 && this->mModel != 0) {
+    if (!this->field0C.test(0x100) && this->mModel != 0) {
         moved = 1;
         flags = this->field530 | 0x800;
         this->field530 = (u16)flags;
@@ -767,7 +767,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                                             accel.z = v2c0.z - target2.z;
                                         }
                                     }
-                                    ((BD94CFn6)ScnRes_ResolveGroundHeight)(&target2, &accel, this->field4A8, 0, (this->field0C & 0x100) != 0, 0);  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
+                                    ((BD94CFn6)ScnRes_ResolveGroundHeight)(&target2, &accel, this->field4A8, 0, this->field0C.test(0x100), 0);  // DEBT(callcast): C symbol; this TU's retail calls omit the trailing FP args of the canonical 11-arg decl
                                 }
                                 target2.y += 0.9f;
                                 if (ScnRes_VertRayForward_E398(&target2, 1.4f, 0.0f, this->field4A8, 0, 0) != 0) {
@@ -845,14 +845,14 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     if (this->field374 == 2) {
         // In-battle mode: mark ready and run the full movement/step logic.
         this->field530.set(1);
-        this->field0C &= ~0x80000;
+        this->field0C.reset(0x80000);
         runBattleMove();
     } else {
         bool over = this->field4F8 > this->field508;
-        if (over && (this->field0C & 0x10000) == 0) {
+        if (over && !this->field0C.test(0x10000)) {
             // Air timer exceeded the fall timer: switch to falling state.
             this->field4EC.set(2);
-            this->field0C &= ~0x80000;
+            this->field0C.reset(0x80000);
             applyFallMove();
         } else {
             if (this->field530.test(0x30)) {
@@ -1184,7 +1184,7 @@ void cf::CActParamAnimGame::solveHeadRate() {
     ml::CVec3 target = this->mVec3A8 - back;
     setAnimSubPos(this, &target);
     this->field4EC.set(0x40000);
-    this->field0C &= ~0x80;
+    this->field0C.reset(0x80);
 }
 
 // Ground-hit record written by ScnRes_CopyEntryMid/ScnRes_CopyEntryHead: contact x/z plus
@@ -1528,7 +1528,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         ml::CVec3 v104(*pos);
         ml::CVec3 vF8(moveV.x, 0.0f, moveV.z);
         v104.y = field510;
-        ScnRes_ResolveGroundHeight(&v104, &vF8, field4A8, 0, (field0C & 0x10000) != 0, 1,
+        ScnRes_ResolveGroundHeight(&v104, &vF8, field4A8, 0, field0C.test(0x10000), 1,
                                  field494, field490, -1.0f, ScnRes_slopeCos45, field484);
         field510 = v104.y;
         v104.x -= pos->x;
@@ -1596,12 +1596,12 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         if (field530.test(0x400)) {
             ScnRes_XCrossCbThunk_E628(1);
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
-                        (field0C & 0x10000) != 0, 1,
+                        field0C.test(0x10000), 1,
                         field494, field490, f29v, ScnRes_slopeCos45, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
-                        (field0C & 0x10000) != 0, 1,
+                        field0C.test(0x10000), 1,
                         field494, field490, f29v, ScnRes_slopeCos45, field484)) != 0;
         }
         if (ScnRes_GetCrossFlagA_E5B8()) {
@@ -1617,7 +1617,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                     } else {
                         PSVECNormalize((const Vec*)&vEC, (Vec*)&vEC);
                     }
-                    field0C |= 0x1000;
+                    field0C.set(0x1000);
                     mGroundNormal = vEC;
                 }
             }
@@ -1636,7 +1636,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         if (field4EC.test(2)) {
             f30v = 0.0f;
             groundOk = 1;
-        } else if (field0C & 0x10000) {
+        } else if (field0C.test(0x10000)) {
             f30v = 0.0f;
         } else {
             f32 len2 = move->x * move->x + move->z * move->z;
@@ -1645,7 +1645,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             } else {
                 f32 len = nw4r::math::FSqrt(len2);
                 f30v = -len;
-                if (field0C & 0x200000) f30v *= 2.0f;
+                if (field0C.test(0x200000)) f30v *= 2.0f;
             }
         }
         if (v134.y > 0.01f) f30v = 0.0f;
@@ -1653,12 +1653,12 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         if (field530.test(0x400)) {
             ScnRes_XCrossCbThunk_E628(1);
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
-                        (field0C & 0x10000) != 0, 1,
+                        field0C.test(0x10000), 1,
                         field494, field490, f30v, ScnRes_slopeCos45, field484)) != 0;
             ScnRes_XCrossCbThunk_E628(0);
         } else {
             groundOk = (groundOk | ScnRes_ResolveGroundHeight(pos, &moveV, field4A8, 0,
-                        (field0C & 0x10000) != 0, 1,
+                        field0C.test(0x10000), 1,
                         field494, field490, f30v, ScnRes_slopeCos45, field484)) != 0;
         }
         if (groundOk != 0) {
@@ -1726,7 +1726,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         field4EC.clear(0x80000000);
     }
     if (groundOk == 0) {
-        if (!(field0C & 0x10000)) {
+        if (!field0C.test(0x10000)) {
             if (field4EC.test(0x40000)) {
                 field4EC = (field4EC & 0xFFF5FFFF) | 0x40000;
             }
@@ -1734,7 +1734,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                 field488 = pos->y;
             } else {
                 f32 d = field488 - pos->y;
-                if (d > 10.0f || (field0C & 0x80)) {
+                if (d > 10.0f || field0C.test(0x80)) {
                 } else {
                     field4EC.set(0x100000);
                     if (field488 - pos->y <= 10.0f) {
@@ -1749,7 +1749,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         }
     } else {
         if (field4EC.test(0x40000)) {
-            if (!(field0C & 0x80) && field488 - pos->y <= 10.0f) {
+            if (!field0C.test(0x80) && field488 - pos->y <= 10.0f) {
                 if (field4EC.test(2)) {
                     if ((field530.test(0x400)) && field488 - pos->y <= 200.0f) {
                         if (cf::CfGameManager::getEventValue40(0x83) == 0) {
@@ -1820,7 +1820,7 @@ void cf::CActParamAnimGame::aimAtActorPos() {
     if (src == 0) return;
     ml::CVec3 d = *((cf::CfObject*)src)->CfObject_getPosVector() - this->mVec3A8;
     if (d.isZero()) return;
-    this->field0C |= 0x1000000;
+    this->field0C.set(0x1000000);
     this->field4E8->CfObject_setMoveHeadAngle(nw4r::math::Atan2Rad(d.x, d.z));
 }
 

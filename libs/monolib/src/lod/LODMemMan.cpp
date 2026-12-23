@@ -2227,7 +2227,7 @@ void LOD::UnkClass_8046D144::bindLodChildren(const nw4r::math::MTX34* viewMtx) {
         s32 count = env.mSlotCounts[g + 1];
         int seen = 0;
         for (int i = 0; i < count; i++, d++) {
-            if (d->unk30 & 0x10000) {
+            if (d->unk30.test(0x10000)) {
                 mG3dMgr.registerChildSlot(d, mtx, g);
                 seen++;
             }

@@ -80,15 +80,15 @@ bool FogManIsFogEnabled(CScnFogMan* fogMan) {
 // field_0x50, the four floats into 0x54-0x60, and the source word-vector is
 // mirrored into both 0x64-0x70 and 0xc-0x18. The word copies are bit-reinterpreted
 // integer stores so they compile to lwz/stw (retail has no float conversion).
-extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const ml::CCol4* color,
+extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, GXFogType type, const ml::CCol4& color,
                               f32 p0, f32 p1, f32 p2, f32 p3) {
-    fogMan->field_0x50 = value;
+    fogMan->field_0x50 = type;
     fogMan->field_0x54 = p0;
     fogMan->field_0x58 = p1;
     fogMan->field_0x5c = p2;
     fogMan->field_0x60 = p3;
-    fogMan->mBaseColor = *color;
-    fogMan->mColor = *color;
+    fogMan->mBaseColor = color;
+    fogMan->mColor = color;
     fogMan->field_0x1c = p1;
     fogMan->field_0x20 = p0;
 }

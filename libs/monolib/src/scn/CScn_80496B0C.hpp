@@ -41,6 +41,14 @@ struct CScnChild80496B0C {
     CScnChild80496B0C();
     ~CScnChild80496B0C();
 
+    // Attaches the child to its root and the model it animates. (name-guess, inlined)
+    void init(CScn80496B0C* root, nw4r::g3d::ResMdl mdl, nw4r::g3d::AnmObjChrBlend* blend, u16 slot, u16 index) {
+        field_0xAC = root;
+        field_0x98 = blend;
+        field_0x94 = slot;
+        field_0x90 = index;
+        field_0xA8 = mdl;
+    }
     void RefreshTag(CScnItemAnim* tag);
     u32 BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjChrRes* pAnmObj, CScnItemAnim* tag,
                     u32 value, u32 flag);
@@ -84,7 +92,7 @@ struct CScnChild80496B0C {
     s16 field_0x96;                       // +0x96
     nw4r::g3d::AnmObjChrBlend* field_0x98; // +0x98
     ml::CVec3 field_0x9C;                 // +0x9C
-    nw4r::g3d::ResMdlData* field_0xA8;    // +0xA8
+    nw4r::g3d::ResMdl field_0xA8;         // +0xA8
     CScn80496B0C* field_0xAC;             // +0xAC
 };
 

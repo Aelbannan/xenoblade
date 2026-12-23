@@ -1,5 +1,7 @@
 #pragma once
 
+#include <revolution/GX.h>
+
 namespace ml {
     struct CCol3{
         CCol3(){}
@@ -17,6 +19,18 @@ namespace ml {
             return CCol3(r * s, g * s, b * s);
         }
 
+        void operator*=(float s) {
+            r *= s;
+            g *= s;
+            b *= s;
+        }
+
+        void operator+=(const CCol3& o) {
+            r += o.r;
+            g += o.g;
+            b += o.b;
+        }
+
         void clamp(float min, float max){
             if(r > max) r = max;
             else if(r < min) r = min;
@@ -24,6 +38,15 @@ namespace ml {
             else if(g < min) g = min;
             if(b > max) b = max;
             else if(b < min) b = min;
+        }
+
+        operator GXColor() const {
+            GXColor color;
+            color.r = (u8)(255.0f * r);
+            color.g = (u8)(255.0f * g);
+            color.b = (u8)(255.0f * b);
+            color.a = 255;
+            return color;
         }
 
         /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,

@@ -1,11 +1,13 @@
 #pragma once
 
-#include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
-#include <revolution/gx/GXTypes.h>  // GXColor (sLgtFogColorWhite fog color word)
+#include <revolution/gx/GXTypes.h>
+#include "monolib/math/CVec3.hpp"
 #include "monolib/math/CCol3.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/scn/CLight.hpp"
+#include "monolib/util/CFlag.hpp"
+#include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"  // CScnLightMan (scnLgtRefreshLightMan light-manager slot)
 #include "libs/monolib/src/scn/CScnBlend.hpp"  // real CScnBlend ctor
@@ -13,178 +15,188 @@
 #include "libs/monolib/src/scn/IScnEnvCtl.hpp"  // light-ring item interface
 
 class CScnBloomBase;
-
-class CScn;  // full definition in monolib/scn/CScn.hpp (CScnItemModelNw4r.hpp uses CScn*)
-
-// Forward decl for the ctor-view union member (defined below).
-struct CScnEnvLgtCtrlLgtGate;
-
-// Cross-TU light types referenced by the CScnEnvLgtCtrl vtable interface and
-// the scnLgtDispatchEnv light-env dispatch (full definitions in their headers).
 class CScnVirtualLight;      // CScnVirtualLight.hpp
 class CScnCameraMan;         // CScnCameraMan.hpp (+0x68 camera work / findItem)
 class CLightEnv;             // CLightEnv.hpp
 class CScnEnvLgtData;        // code_804BF59C.hpp
-struct CScnEnvLgtCtrlLightEnvView;
-struct CScnEnvLgtCtrlLgtItem20;
-struct CScnEnvLgtCtrlLgtData;
-struct CScnEnvLgtCtrlLgtEnv484;
-namespace ml { struct CVec3; struct CVec4; }  // monolib/math
 namespace nw4r { namespace g3d { class ScnRoot; } }
 
-// 0x30-byte light-slot entry in the array at CScnEnvLgtCtrl+0x24.
-// scnLgtClearSlotEn / 5FB0 / 6010 poke the u16 word at +0x28 (control flags:
-// bit 0 and bit 2 cleared/set there) and the three u16 params at +0x2A..+0x2E.
-// Two-word row pair used by the controller's row-block members and the
-// accumulator copies in scnLgtRebuildSlotColors.
-struct CScnEnvLgtPairU {
-    u32 a;
-    u32 b;
+// ---------------------------------------------------------------------------
+// Resource blob ('STGL'). Offsets inside the blob count from its first byte.
+// ---------------------------------------------------------------------------
+
+// One element of the blob: a type word and the offset of its control block.
+struct CScnEnvLgtCtrlCtorElem {
+    u32 mType;    // +0x00 (1 lights, 2 fog, 3 timeline, 5 filters, 6 blend rows)
+    u32 mOffset;  // +0x04
 };
 
-// Light slot (0x30-byte entries). The three triples are ml::CVec3: its
-// implicit bitwise operator= is the retail lwz/stw word copy in
-// scnLgtWriteSlotVecs / scnLgtWriteSlotScale.
-struct CScnEnvLgtCtrlLgtSlot {
-    ml::CVec3 field_0x00;               // +0x00 current (curve-blended) colour
-    ml::CVec3 field_0x0C;               // +0x0C base colour (scnLgtWriteSlotScale)
-    ml::CVec3 field_0x18;               // +0x18 position / direction
-    f32 field_0x24;                     // +0x24 (float param, scnLgtWriteSlotScale)
-    u16 field_0x28;                     // +0x28 control flags
-    u16 field_0x2A;                     // +0x2a
-    u16 field_0x2C;                     // +0x2c
-    u16 field_0x2E;                     // +0x2e
+struct CScnEnvLgtCtrlHeader {
+    u32 mMagic;                       // +0x00 'STGL'
+    u32 _04;                          // +0x04
+    u32 mElemCount;                   // +0x08
+    u32 mFlags;                       // +0x0C (bit 0: no light slots, bit 1 -> controller flag 0x20000000)
+    u32 _10[3];                       // +0x10
+    CScnEnvLgtCtrlCtorElem mElems[1]; // +0x1C
 };
 
-
-
-// Default light slot values written by the reslist ctor at +0x34/+0x38.
-extern const float kLgtBlendWeightLo;
-extern const float kLgtBlendHalf;
-
-// Fog-enable gate at CScnEnvLgtCtrl+0x40 (scnLgtPushFogView0 / scnLgtPushFogView1):
-// a u16 flags word whose bit 0 permits the fog push. scnLgtDispatchFadeEntries also
-// walks a 0x3C-stride entry array located at field_0x2C + mOffset with
-// mCount entries.
-struct CScnEnvLgtCtrlFogGate {
-    u16 mFlags;    // +0x00
-    u16 mFogCount; // +0x02, returned by scnLgtGetFogCount // name-guess: only the +2 lhz in scnLgtGetFogCount names this word
-    u32 mCount;    // +0x04
-    u32 mOffset;   // +0x08
-    u8 _0C[0x04];  // +0x0C
-    u32 mOff44;    // +0x10 -> self+0x44 (ctor type-2 element)
-    u32 mCount10;  // +0x14 (0x1C-stride items at self+0x10)
-    u32 mCount1C;  // +0x18 (0x1C-stride items at self+0x1C, when mFlags bit 1)
-};
-
-// Two per-view fog parameter sets at +0xF0 (views 0 and 1), interleaved by
-// attribute: color[2] @ 0xF0/0xF4, type[2] @ 0xF8/0xFC, start[2] @ 0x100/0x104,
-// end[2] @ 0x108/0x10C. scnLgtPushFogView0 pushes view 0 into the scene root's fog
-// slot 0, scnLgtPushFogView1 view 1.
-struct CScnEnvLgtCtrlFogData {
-    u32 mColor[2];  // +0x00
-    u32 mType[2];   // +0x08
-    f32 mStart[2];  // +0x10
-    f32 mEnd[2];    // +0x18
-};
-
-// 0x40-byte light-command rows indexed from CScnEnvLgtCtrl+0x20 by
-// scnLgtApplyLightCmdScaled (index = the control's u16 at +0x1E).
-struct CScnEnvLgtCtrlLgtEntry40 {
-    union {
-        u8 field_0x00[0x18];  // +0x00 .. +0x18
-        struct {
-            u8 _00[0x0C];
-            f32 field_0x0C[3];  // +0x0C direction triple passed to CLight::setDir
-        };
-    };
-    ml::CCol3 mColor;  // +0x18
-    u8 _24[0x04];      // +0x24
-    f32 field_0x28;    // +0x28
-    f32 field_0x2C;    // +0x2C
-    f32 field_0x30;    // +0x30 (scnLgtApplyLightCmdEx)
-    u32 field_0x34;    // +0x34
-    u32 field_0x38;    // +0x38 (scnLgtApplyLightCmdEx)
-    u32 field_0x3C;    // +0x3C enable bit tested by scnLgtRankGateLights
-};
-
-
-// 0x40-byte destination rows written by scnLgtPushControlRows (indexed by each
-// source item's u16 at +0x1E, scaled by 0x40).
-// Float view over the work blob's +0x0C/+0x10/+0x14 words: retail stages the
-// loop-2/loop-4 vec3s through these slots as floats before the byte-wise copy
-// into the destination rows.
-struct CScnLgtVec3 {
-    u8 data[12];
-};
-
-// Light entry rows of the resource blob (CScnEnvLgtCtrlCtorCtl sub-arrays A..D,
-// strides 0x30/0x3C/0x50/0x64 = ambient/directional/point/spot). Every row
-// starts with this 0x28-byte header: the light id (bit index into the +0x28
-// array), the flag word, the fallback colour triple (read as words by
-// scnLgtSolveRowDirection), the fallback weight, the +0x34 scan window, the
-// work-handler table index, and the row indices into the +0x20 0x40-stride
-// entries and the +0x0C/+0x18 0x14-stride item rows.
+// Common front of the light rows (ambient / directional / point / spot).
 struct CScnEnvLgtCtrlLgtEntry {
-    u16 id;            // +0x00 (retail loads with lhz)
+    u16 id;            // +0x00 bit index into the controller's off-bits
     u16 _02;
     u32 flags;         // +0x04
-    union {
-        f32 color[3];  // +0x08 fallback triple
-        u32 colorBits[3];
-    };
-    f32 weight;        // +0x14 fallback weight / default-path scale
-    u16 start;         // +0x18 first scan row index (self+0x34)
-    u16 count;         // +0x1A scan row count
-    u16 handler;       // +0x1C work-handler table index (* 0xC)
-    u16 entry40;       // +0x1E 0x40-stride entry index (self+0x20)
-    u16 sel20;         // +0x20 0x14-stride item index (self+0x0C)
-    u16 sel22;         // +0x22 0x14-stride item index (self+0x18 / phase-2 row)
-    u32 rowBase;       // +0x24 phase-2 table offset word
+    ml::CCol3 mColor;  // +0x08 default colour
+    f32 weight;        // +0x14 default intensity
+    u16 start;         // +0x18 first key (mLgtKeys)
+    u16 count;         // +0x1A key count
+    u16 handler;       // +0x1C work-handler table index
+    u16 entry40;       // +0x1E animated row (mRows)
+    u16 sel20;         // +0x20 current item (mItems)
+    u16 sel22;         // +0x22 saved item (mPrevItems)
+    u32 rowBase;       // +0x24 first word in mBlendRows
 };
 
-// Sub-array A (0x30 stride): ambient rows.
+// Ambient light (0x30 bytes).
 struct CScnEnvLgtCtrlLgtEntry30 : CScnEnvLgtCtrlLgtEntry {
     u8 _28[0x08];
 };
 
-// Sub-array B (0x3C stride): directional rows with a direction vec3 at +0x30.
+// Directional light (0x3C bytes).
 struct CScnEnvLgtCtrlLgtEntry3C : CScnEnvLgtCtrlLgtEntry {
     u8 _28[0x08];
-    ml::CVec3 mDir;    // +0x30 direction
+    ml::CVec3 mDir;    // +0x30
 };
 
-// Common front of the positional rows (sub-arrays C and D): position at +0x30
-// and the outer/inner radius pair driving the ranking distance test.
+// Common front of the point and spot lights.
 struct CScnEnvLgtCtrlLgtPosEntry : CScnEnvLgtCtrlLgtEntry {
     u8 _28[0x08];
-    union {
-        CScnLgtVec3 mPos;  // +0x30 (byte-wise copy into the work rows)
-        struct {
-            f32 px;        // +0x30
-            f32 py;        // +0x34
-            f32 pz;        // +0x38
-        };
-    };
+    ml::CVec3 mPos;    // +0x30
     f32 outer;         // +0x3C outer radius
     f32 inner;         // +0x40 inner radius
 };
 
-// Sub-array C (0x50 stride): point lights.
+// Point light (0x50 bytes).
 struct CScnEnvLgtCtrlLgtEntry50 : CScnEnvLgtCtrlLgtPosEntry {
-    u32 attnFn;        // +0x44 GXDistAttnFn
-    f32 attnRef;       // +0x48 ref distance
-    f32 attnRefBright; // +0x4C ref brightness
+    GXDistAttnFn attnFn; // +0x44
+    f32 attnRef;         // +0x48 ref distance
+    f32 attnRefBright;   // +0x4C ref brightness
 };
 
-// Sub-array D (0x64 stride): spot lights.
+// Spot light (0x64 bytes).
 struct CScnEnvLgtCtrlLgtEntry64 : CScnEnvLgtCtrlLgtPosEntry {
-    ml::CVec3 mDir;    // +0x44 direction
-    u32 attnFn;        // +0x50 GXDistAttnFn
-    f32 attnRef;       // +0x54
-    f32 attnRefBright; // +0x58
-    u32 spotFn;        // +0x5C GXSpotFn
-    f32 cutoff;        // +0x60
+    ml::CVec3 mDir;      // +0x44
+    GXDistAttnFn attnFn; // +0x50
+    f32 attnRef;         // +0x54
+    f32 attnRefBright;   // +0x58
+    GXSpotFn spotFn;     // +0x5C
+    f32 cutoff;          // +0x60
+};
+
+// Light control block (element type 1).
+struct CScnEnvLgtCtrlCtorCtl {
+    u32 mFlags;     // +0x00 (bit 0: mCount18 is valid, bit 1: mCount20 is valid)
+    u32 mCountA;    // +0x04 ambient lights
+    u32 mBaseA;     // +0x08
+    u32 mCountB;    // +0x0C directional lights
+    u32 mBaseB;     // +0x10
+    u32 mCountC;    // +0x14 point lights
+    u32 mBaseC;     // +0x18
+    u32 mCountD;    // +0x1C spot lights
+    u32 mBaseD;     // +0x20
+    u8 _24[0x04];   // +0x24
+    u32 mOff34;     // +0x28 light keys
+    u8 _2C[0x10];   // +0x2C
+    u32 mFlag38;    // +0x3C sphere count (0: no sphere tree)
+    u32 mOff38;     // +0x40 spheres
+    u8 _44[0x04];   // +0x44
+    u32 mOff3C;     // +0x48 sphere index table
+    u32 mCount0C;   // +0x4C current items
+    u32 mCount18;   // +0x50 saved items
+    u32 mCount20;   // +0x54 animated rows
+};
+
+// Key of a light's colour track (0x20 bytes); times are in seconds (* 60 frames).
+struct CScnEnvLgtCtrlScanRow {
+    ml::CCol3 mColor;  // +0x00
+    f32 f;             // +0x0C intensity
+    u16 mTime;         // +0x10
+    u16 mFade;         // +0x12 fade-in time
+    u16 mFlags;        // +0x14 (bit 0: light off)
+    u8 _16[0x0A];
+};
+
+// Bounding sphere over point / spot lights and child spheres (0x20 bytes).
+struct CScnEnvLgtCtrlLgtGate {
+    ml::CVec3 mCenter;  // +0x00
+    f32 mRadius;        // +0x0C
+    u32 mChildStart;    // +0x10 first child sphere id (u16 index into the id table)
+    s32 mChildCount;    // +0x14
+    u32 mLightStart;    // +0x18 first light id pair (u16 index into the id table)
+    s32 mLightCount;    // +0x1C
+};
+
+// Light reference of a sphere: the light type and its row.
+struct CScnEnvLgtCtrlLgtIdPair {
+    u16 sel;   // +0x00 (0 point light, else spot light)
+    u16 idx;   // +0x02
+};
+
+// Fog control block (element type 2).
+struct CScnEnvLgtCtrlFogGate {
+    u16 mFlags;    // +0x00 (bit 0: the two view fogs are in use, bit 1: saved rows)
+    u16 mFogCount; // +0x02 fog id of view 0 (scnLgtGetFogCount, scnLgtRefreshFogList)
+    u32 mCount;    // +0x04 fog entries
+    u32 mOffset;   // +0x08
+    u8 _0C[0x04];  // +0x0C
+    u32 mOff44;    // +0x10 fog keys
+    u32 mCount10;  // +0x14 current rows
+    u32 mCount1C;  // +0x18 saved rows
+};
+
+// Fog entry (0x3C bytes).
+struct CScnEnvLgtCtrlFogEnt {
+    u32 _00;
+    u32 flags;      // +0x04 (2 << slot: the slot has rows in mBlendRows)
+    u16 keyStart;   // +0x08 first key (mFogKeys)
+    u16 keyCount;   // +0x0A
+    u8 _0C[0x04];
+    u16 idxSrc;     // +0x10 current row (mFogRows)
+    u16 idxDst;     // +0x12 saved row (mPrevFogRows)
+    u32 colBase;    // +0x14 first word in mBlendRows
+    u16 field_0x18; // +0x18
+    u16 _1A;
+    u8 _1C[0x08];
+    ml::CCol3 color;  // +0x24 default colour
+    f32 start;      // +0x30 default start
+    f32 end;        // +0x34 default end
+    u16 fogIdx;     // +0x38 scene fog id
+    u16 _3A;
+};
+
+// Fog key (0x24 bytes).
+struct CScnEnvLgtCtrlFogKey {
+    ml::CCol3 color;  // +0x00
+    f32 start;        // +0x0C
+    f32 end;          // +0x10
+    u16 time;         // +0x14
+    u16 fade;         // +0x16 fade-in time
+    u8 _18[0x0C];
+};
+
+// Handler list selected by a row's handler index (0xC bytes).
+struct CScnEnvLgtCtrlWorkTable {
+    u16 count;   // +0x00
+    u16 _02;     // +0x02
+    u32 offset;  // +0x04 CScnEnvLgtCtrlGrad rows
+    u32 _08;     // +0x08
+};
+
+// Animation control block (element type 3).
+struct CScnEnvLgtCtrlLgtLimit {
+    u8 _00[0x08];                       // +0x00
+    f32 mLength;                        // +0x08 end of the animation
+    u8 _0C[0x0C];                       // +0x0C
+    CScnEnvLgtCtrlWorkTable mTables[1]; // +0x18
 };
 
 // Source blob consumed by scnLgtBuildHeader: flags word at +0x00 (bits 0..4),
@@ -209,35 +221,75 @@ struct CScnEnvLgtCtrlLgtSrc {
     u32 field_0x58;    // +0x58
 };
 
+// Filter control block (element type 5).
+struct CScnEnvLgtCtrlLgtCtl {
+    u32 field_0x00;   // +0x00 flags (bits 0/1/2 -> controller flags 1/2/4, bit 4: animated)
+    u32 mCount;       // +0x04
+    u8 _08[0x08];     // +0x08
+    CScnEnvLgtCtrlLgtSrc mSrc[1];  // +0x10
+};
 
+// ---------------------------------------------------------------------------
+// Runtime rows
+// ---------------------------------------------------------------------------
 
+// Light slot set from outside through the scnLgt*Slot* members (0x30 bytes).
+struct CScnEnvLgtCtrlLgtSlot {
+    ml::CCol3 mColor;                   // +0x00 current (curve-blended) colour
+    ml::CCol3 mBaseColor;               // +0x0C base colour (scnLgtWriteSlotScale)
+    ml::CVec3 field_0x18;               // +0x18 position / direction
+    f32 field_0x24;                     // +0x24 radius (scnLgtWriteSlotScale)
+    u16 field_0x28;                     // +0x28 control flags
+    u16 field_0x2A;                     // +0x2A curve start
+    u16 field_0x2C;                     // +0x2C curve end
+    u16 field_0x2E;                     // +0x2E curve fade
+};
 
-// vtable pointer at +0x00 (the retail dtor installs it), followed by the
-// light-state arrays: field_0x38/0x58 hold the previous frame and
-// field_0x78/0x98 the current frame (scnLgtCopyPrevRows copies previous -> current).
-// +0x24 points at the light-slot array (scnLgtClearSlotEn/5FB0/6010) and +0x28 at
-// a bit array (scnLgtSetSinkBit1 / scnLgtSetLightBit).
+// Current colour of a light (0x14 bytes).
+struct CScnEnvLgtCtrlLgtItem20 {
+    ml::CCol3 mColor; // +0x00
+    f32 f;            // +0x0C intensity
+    CFlag32 mFlags;   // +0x10 bit 0: off, bit 1: held by a flash, bit 2: flash colour valid
+};
+
+// Current state of a fog (0x1C bytes).
+struct CScnEnvLgtCtrlRow1C {
+    ml::CCol3 mColor;     // +0x00
+    f32 field_0x0C;       // +0x0C start
+    f32 field_0x10;       // +0x10 end
+    GXFogType mFogType;   // +0x14 fog type of the scene, once saved
+    u16 field_0x18;       // +0x18 flags (bit 0: fog type saved)
+};
+
+// Animated light (0x40 bytes), rebuilt every frame by scnLgtPushControlRows.
+struct CScnEnvLgtCtrlWorkDst40 {
+    ml::CVec3 mPos;        // +0x00
+    ml::CVec3 mDir;        // +0x0C
+    ml::CCol3 mColor;      // +0x18
+    f32 mWeight;           // +0x24
+    f32 mAttnRef;          // +0x28
+    f32 mAttnRefBright;    // +0x2C
+    f32 mCutoff;           // +0x30
+    GXDistAttnFn mAttnFn;  // +0x34
+    GXSpotFn mSpotFn;      // +0x38
+    u32 mFlags;            // +0x3C (bit 0: off)
+};
+
+// Fog of the two views (scnLgtPushFogView0 / scnLgtPushFogView1).
+struct CScnEnvLgtCtrlFogData {
+    GXColor mColor[2];   // +0x00
+    GXFogType mType[2];  // +0x08
+    f32 mStart[2];       // +0x10
+    f32 mEnd[2];         // +0x18
+};
+
 struct CScnEnvLgtCtrlLgtTypeEntry;
-struct CScnEnvLgtCtrlLgtCtl;
-struct CScnEnvLgtCtrlLgtLimit;
-struct CScnEnvLgtCtrlCtorCtl;
 struct CScnEnvLgtCtrlGrad;
-struct CScnEnvLgtCtrlWorkDst40;
-struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
-struct CScnEnvLgtCtrlFogKey;
-struct CScnEnvLgtCtrlLgtGate;
 
-// Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
-// +0x04 is the owning scene (CScn; CScnEnvLgtCtrlResList::mOwner
-// views) that holds the camera work at +0x68, the virtual-light manager at
-// +0x5C, the light manager at +0x64 and the fog manager at +0x78; those four
-// are now reached through their real classes (CScnCameraMan, CScnVirtualLight,
-// CScnLightMan, CScnFogMan). Still views here: the +0x38..+0xB8 light-row block,
-// the light-slot / 0xD8-stride entry work structs, and the ptmf target blob
-// (owning class unidentified; the scnLgtPtmf* adapters set its words).
+// Environment-light controller over one 'STGL' resource.
 class CScnEnvLgtCtrl : public IScnEnvCtl {
 public:
-    CScnEnvLgtCtrl(const u32* data, s32 lightCap);
+    CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap);
     virtual ~CScnEnvLgtCtrl();
 
     virtual void scnLgtFrameStep(float step);
@@ -249,12 +301,12 @@ public:
     virtual float scnLgtGetLimit();
     virtual void scnLgtSetBound(u32 val);
     virtual void scnLgtRebuildSlots(CLightEnv* env);
-    virtual void scnLgtApplyAmbColor(CLightEnv* env, const u32* data);
+    virtual void scnLgtApplyAmbColor(CLightEnv* env, const ml::CVec3* pos);
     virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag);
-    virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) const;
-    virtual bool scnLgtReadLightDataRaw(void* out) const;
+    virtual bool scnLgtReadLightDataWords(ml::CCol4* out) const;
+    virtual bool scnLgtReadLightDataRaw(ml::CCol4* out) const;
     virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data);
-    virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float radiusBias);
+    virtual u32 scnLgtRefreshSlot(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radiusBias);
     virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root);
     virtual void scnLgtPushFogView1(nw4r::g3d::ScnRoot* root);
     virtual void scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root, float f);
@@ -271,232 +323,91 @@ public:
     virtual int scnLgtGetFlag28();
     virtual u32 scnLgtGetFlag29();
     virtual void scnLgtSetSlotBits(int set, int bit);
-    virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CVec3* base);
-    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CVec3* base, float radius);
+    virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color);
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CCol3* color, float radius);
     virtual void scnLgtClearSlotEn(int unit, int sub);
     virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
     virtual void scnLgtClrSlotCurve(int unit, int sub);
     virtual void scnLgtToggleItemBit(int set);
 
-    u32 field_0x04;                         // +0x04 control flags (0x800/0x1000 light bits, scnLgtSetSlotBits) /* 0x04 */
-    void* field_0x08;                       // +0x08 owned buffer (dtor deallocates) /* 0x08 */
-    CScnEnvLgtCtrlLgtItem20* field_0x0C;    // +0x0C light-item array (mCount0C entries, carved from field_0x08) /* 0x0C */
-    union {
-        struct {
-            u16 field_0x10;                 // +0x10 /* 0x10 */
-            u16 field_0x12;                 // +0x12 light count /* 0x12 */
-        };
-        CScnEnvLgtCtrlRow1C* rows10;        // +0x10 0x1c-stride row array
-    };
-    union {
-        u8 field_0x14[8];                            // +0x14 /* 0x14 */
-        CScnEnvLgtCtrlLgtTypeEntry* field_0x14_ptr;  // +0x14 (0xd8-stride entry array) /* 0x14 */
-        struct {
-            u8 _14[0x04];                            // +0x14 /* 0x14 */
-            void* field_0x18_buf;                    // +0x18 (0x14-stride item array, scnLgtDispatchFadeEntries) /* 0x18 */
-        } alt14;
-    };
-    union {
-        f32 field_0x1C;                       // +0x1C (value sampled by scnLgtSampleGradColor) /* 0x1C */
-        CScnEnvLgtCtrlListNode* field_0x1C_nodes;  // +0x1C 0xc-stride node array (scnLgtCreateEnvController) /* 0x1C */
-        CScnEnvLgtCtrlRow1C* rows1C;               // +0x1C blended fog rows (0x1c-stride, scnLgtWalkFogGateEntry) /* 0x1C */
-    };
-    union {
-        u32 field_0x20;                        // +0x20 flags word (scnLgtStepWorkBlob test, scnLgtPtmfSetF18 family) /* 0x20 */
-        CScnEnvLgtCtrlLgtEntry40* field_0x20_ptr;  // +0x20 light-command base (scnLgtApplyLightCmdScaled) /* 0x20 */
-    };
-    CScnEnvLgtCtrlLgtSlot* field_0x24;      // +0x24 light-slot array (0x30-byte entries) /* 0x24 */
-    u32* field_0x28;                        // +0x28 light bit-array (>= 10 words) /* 0x28 */
-    u8* field_0x2C;                         // +0x2C base of the light-param array (scnLgtToggleItemBit) /* 0x2C */
-    union {
-        CScnEnvLgtCtrlCtorCtl* field_0x30;      // +0x30 light-param control blob (scnLgtToggleItemBit / null-check in scnLgtApplyAmbColor) /* 0x30 */
-        void* field_0x30_chk;                   // untyped view (CSE breaker for scnLgtDispatchFadeEntries's null check) /* 0x30 */
-    };
-    union {
-        u8 field_0x34[4];                   // +0x34 byte view /* 0x34 */
-        void* field_0x34_ptr;               // +0x34 pointer view (ctor: sub-blob base) /* 0x34 */
-    };
-    // +0x38 .. +0x90: pointers, ambient-color quads, and flash weights.
-    union {
-        // The two ambient-color quads at +0x54/+0x64 are part of this
-        // controller's own row block (scnLgtCopyAmbBase / scnLgtReadLightDataWords
-        // scnLgtRebuildSlotColors); declare them here instead of casting a
-        // separate view over `this`.
-        struct {
-            u8 _rowPad[0x54 - 0x38];
-            union {
-                u32 lgtWords54[4];
-                f32 lgtColors54[4];
-                CScnEnvLgtPairU lgtPairs54[2];
-            };
-            union {
-                u32 lgtWords64[4];
-                f32 lgtColors64[4];
-                CScnEnvLgtPairU lgtPairs64[2];
-            };
-            f32 mFlashWeights[7];  // +0x74 initialized to 1.0f by the ctor
-        } lgtRows;
-        struct {
-            u8 pad_0x3C[0x04];              // +0x38 /* 0x38 */
-            u32 field_0x3C;                 // +0x3C word view (light-ranking id table, scnLgtRankGateLights) /* 0x3C */
-        } alt6;
-        struct {
-            u8 pad_0x40[0x08];              // +0x38..+0x40 /* 0x38 */
-            CScnEnvLgtCtrlFogGate* field_0x40;  // +0x40 fog-enable gate (scnLgtPushFogView0 / scnLgtPushFogView1) /* 0x40 */
-            CScnEnvLgtCtrlFogKey* field_0x44;  // +0x44 fog keyframe array (scnLgtWalkFogGateEntry) /* 0x44 */
-            CScnEnvLgtCtrlLgtCtl* field_0x48;  // +0x48 light-count control /* 0x48 */
-            CScnEnvLgtCtrlLgtLimit* field_0x4C;  // +0x4C light limit object /* 0x4C */
-            f32* field_0x50;                // +0x50 light-row array (scnLgtBlendRow5) /* 0x50 */
-        } alt2;
-        struct {
-            void* field_0x38;               // +0x38 (ctor: optional sub-blob base) /* 0x38 */
-            void* field_0x3C;               // +0x3C (ctor: optional sub-blob base) /* 0x3C */
-        } ctor38;
-        struct {
-            CScnEnvLgtCtrlLgtGate* gate38;  // +0x38 light-ranking gate blob /* 0x38 */
-        } altGate;
-    };
-    ml::CCol3 mColor90;                     // +0x90 flash-center color (ctor: ml::CCol3::black) /* 0x90 */
-    ml::CCol3 mColor9C;                     // +0x9C per-channel fade color (ctor: ml::CCol3::black) /* 0x9C */
-    s32 field_0xA8;                         // +0xA8 curve-blend bound (scnLgtBlendCurveSlots) /* 0xA8 */
-    s32 field_0xAC;                         // +0xAC light-count cap (scnLgtRefreshSlot) /* 0xAC */
-    f32 field_0xB0;                         // +0xB0 (scnLgtFrameStep) /* 0xB0 */
-    f32 field_0xB4;                         // +0xB4 (scnLgtFrameStep) /* 0xB4 */
-    union {
-        u8 field_0xB8_bytes[0x18];          // +0xB8 .. +0xD0 /* 0xB8 */
-        struct {
-            f32 field_0xB8;                 // +0xB8 (scnLgtFrameStep) /* 0xB8 */
-            s16 field_0xBC;                 // +0xBC (scnLgtFrameStep stores -1 here) /* 0xBC */
-            u8 pad_0xBE[0x0A];              // +0xBE .. +0xC8 /* 0xBE */
-            f32 field_0xC8;                 // +0xC8 (scnLgtStepWorkBlob / scnLgtGetTime) /* 0xC8 */
-            f32 field_0xCC;                 // +0xCC (scnLgtFrameStep / scnLgtGetDelta) /* 0xCC */
-        };
-        // Second view used by scnLgtSetFlashSlot: the s16 slot index at +0xBE and
-        // the f32 color pair at +0xC0/+0xC4 that the earlier struct leaves as
-        // padding.
-        struct {
-            f32 field_0xB8;                 // +0xB8 /* 0xB8 */
-            s16 field_0xBC;                 // +0xBC /* 0xBC */
-            s16 field_0xBE;                 // +0xBE (scnLgtSetFlashSlot stores the clamped slot) /* 0xBE */
-            f32 field_0xC0;                 // +0xC0 (scnLgtSetFlashSlot) /* 0xC0 */
-            f32 field_0xC4;                 // +0xC4 (scnLgtSetFlashSlot) /* 0xC4 */
-            f32 field_0xC8;                 // +0xC8 /* 0xC8 */
-            f32 field_0xCC;                 // +0xCC /* 0xCC */
-        } lgt2;
-    };
-    // +0xD0 ambient color triple (scnLgtApplyAmbColor): word view for the writers,
-    // float view for scnLgtPushSlotLights's paired-single reads.
-    union {
-        struct {
-            u32 field_0xD0;                 // +0xD0 /* 0xD0 */
-            u32 field_0xD4;                 // +0xD4 /* 0xD4 */
-            u32 field_0xD8;                 // +0xD8 /* 0xD8 */
-        };
-        struct {
-            f32 mAmbX;                      // +0xD0 /* 0xD0 */
-            f32 mAmbY;                      // +0xD4 /* 0xD4 */
-            f32 mAmbZ;                      // +0xD8 /* 0xD8 */
-        };
-    };
-    union {
-        u8 field_0xDC[8];                   // +0xDC .. +0xE4 /* 0xDC */
-        struct {
-            u32 field_0xDC_w;               // +0xDC accepted-entry mask (1 << slot) /* 0xDC */
-            u32 field_0xE0;                 // +0xE0 reset selector (scnLgtRecomputeSlotField) /* 0xE0 */
-        } dcw;
-    };
-    s32 field_0xE4;                         // +0xE4 active light count / slot field /* 0xE4 */
-    union {
-        u8 field_0xE8[4];                   // +0xE8 /* 0xE8 */
-        u32 field_0xE8_count;               // +0xE8 saved count across scnLgtRankGateLights /* 0xE8 */
-    };
-    f32 field_0xEC;                         // +0xEC (light value, scnLgtApplyAmbColor) /* 0xEC */
-    CScnEnvLgtCtrlFogData mFog;             // +0xF0 (two per-view fog parameter sets) /* 0xF0 */
-    f32 field_0x110[8];                     // +0x110 recorded light weights /* 0x110 */
-    f32 field_0x130[8];                     // +0x130 recorded light priorities /* 0x130 */
-    u16 field_0x150[8];                     // +0x150 recorded light row indices /* 0x150 */
-    u8 field_0x160[8];                      // +0x160 recorded light row selectors /* 0x160 */
+    u32 field_0x04;                          // +0x04 control flags
+    void* mBuffer;                           // +0x08 owned buffer holding every array below that is not in the resource
+    CScnEnvLgtCtrlLgtItem20* mItems;         // +0x0C current light colours
+    CScnEnvLgtCtrlRow1C* mFogRows;           // +0x10 current fogs
+    CScnEnvLgtCtrlLgtTypeEntry* mTypeEntries;  // +0x14 blend / bloom filter entries
+    CScnEnvLgtCtrlLgtItem20* mPrevItems;     // +0x18 light colours saved when a flash starts
+    CScnEnvLgtCtrlRow1C* mPrevFogRows;       // +0x1C fogs saved when a flash starts
+    CScnEnvLgtCtrlWorkDst40* mRows;          // +0x20 animated lights
+    CScnEnvLgtCtrlLgtSlot* mSlots;           // +0x24 two pairs of light slots
+    u32* mOffBits;                           // +0x28 0x140 bits: lights that are switched off
+    const u8* mResource;                     // +0x2C
+    const CScnEnvLgtCtrlCtorCtl* mLgtCtl;    // +0x30
+    const CScnEnvLgtCtrlScanRow* mLgtKeys;   // +0x34
+    const CScnEnvLgtCtrlLgtGate* mSpheres;   // +0x38
+    const u16* mSphereIds;                   // +0x3C
+    const CScnEnvLgtCtrlFogGate* mFogCtl;    // +0x40
+    const CScnEnvLgtCtrlFogKey* mFogKeys;    // +0x44
+    const CScnEnvLgtCtrlLgtCtl* mTypeCtl;    // +0x48
+    const CScnEnvLgtCtrlLgtLimit* mAnimCtl;  // +0x4C
+    const f32* mBlendRows;                   // +0x50 colours of the flash slots
+    ml::CCol4 mAmb54;                        // +0x54 ambient colour of env slot 1
+    ml::CCol4 mAmb64;                        // +0x64 ambient colour of env slot 3
+    f32 mFlashWeights[7];                    // +0x74 initialized to 1.0f by the ctor
+    ml::CCol3 mColor90;                      // +0x90 flash-center colour
+    ml::CCol3 mColor9C;                      // +0x9C flash-center colour saved when a flash starts
+    s32 field_0xA8;                          // +0xA8 current frame of the day (scnLgtSetBound)
+    s32 field_0xAC;                          // +0xAC light-count cap
+    f32 field_0xB0;                          // +0xB0 light fade: elapsed
+    f32 field_0xB4;                          // +0xB4 light fade: length
+    f32 field_0xB8;                          // +0xB8 light fade: weight
+    s16 field_0xBC;                          // +0xBC light fade: light id, -1 when idle
+    s16 field_0xBE;                          // +0xBE flash slot
+    f32 field_0xC0;                          // +0xC0 flash weight
+    f32 field_0xC4;                          // +0xC4 flash weight step
+    f32 field_0xC8;                          // +0xC8 animation time
+    f32 field_0xCC;                          // +0xCC animation speed
+    ml::CVec3 mPos;                          // +0xD0 lit position
+    u32 field_0xDC;                          // +0xDC layer bit of the lights being gathered
+    u32 field_0xE0;                          // +0xE0 light group being gathered
+    s32 field_0xE4;                          // +0xE4 gathered lights
+    s32 field_0xE8;                          // +0xE8 gathered lights before the sphere tree
+    f32 field_0xEC;                          // +0xEC radius around mPos
+    CScnEnvLgtCtrlFogData mFog;              // +0xF0
+    f32 field_0x110[8];                      // +0x110 gathered lights: squared distance
+    f32 field_0x130[8];                      // +0x130 gathered lights: priority
+    u16 field_0x150[8];                      // +0x150 gathered lights: row index
+    u8 field_0x160[8];                       // +0x160 gathered lights: 0 point light, else spot light
+    bool isLightOff(int id) const { return (mOffBits[id >> 5] & (1 << (id & 31))) != 0; }
+    void setLightOff(int id) { mOffBits[id >> 5] |= 1 << (id & 31); }
     void StepWorkBlob(float f);
     void scnLgtRebuildSlotColors(CLightEnv* env);
-    int scnLgtApplyLightCmd(CLight* view, CScnEnvLgtCtrlLgtEntry3C* ctl);
-    int scnLgtApplyLightCmdScaled(CLight* view, CScnEnvLgtCtrlLgtEntry50* ctl, float intensity);
-    int scnLgtApplyLightCmdEx(CLight* view, CScnEnvLgtCtrlLgtEntry64* ctl, float intensity);
+    int scnLgtApplyLightCmd(CLight* view, const CScnEnvLgtCtrlLgtEntry3C* ctl);
+    int scnLgtApplyLightCmdScaled(CLight* view, const CScnEnvLgtCtrlLgtEntry50* ctl, float intensity);
+    int scnLgtApplyLightCmdEx(CLight* view, const CScnEnvLgtCtrlLgtEntry64* ctl, float intensity);
     void scnLgtPushSlotLights(CLight* lights, int flag);
     int scnLgtFillLightVec4(ml::CCol4* out, const CScnEnvLgtCtrlLgtEntry* ctl, float intensity);
     void scnLgtDispatchFadeEntries(float f);
-    void scnLgtRefreshEntryFade(CScnEnvLgtCtrlLgtEntry* item);
-    void scnLgtWalkFogGateEntry(void* entry);
+    void scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item);
+    void scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent);
     void scnLgtBlendRow5(f32* out4, f32* out5, f32* out6, f32 prevWeight, f32 scale, u32 col, u32 rowIdx);
     void scnLgtRefreshLightRows();
     u32 scnLgtRecomputeSlotField(CLight* light, u32 slot, u32 reset);
-    void scnLgtRankGateLights(CScnEnvLgtCtrlLgtGate* gate);
-};
+    void scnLgtRankGateLights(const CScnEnvLgtCtrlLgtGate* gate);
+};  // sizeof 0x168
 
-// View of the CLightEnv light-bank layout read/written by scnLgtApplyAmbColor:
-// per-slot CLight pointers (+0x1140) and the parallel u32 slot fields
-// (+0x1160) refreshed by scnLgtRecomputeSlotField. Mirrors CLightEnv in
-// CVirtualLightObj.hpp, which this TU cannot include yet: its
-// LightCtlSetAttnMode(u8*,int) declaration clashes with the four different
-// spellings of the LightCtlSet* imports across the tree).
-struct CScnEnvLgtCtrlLightEnvView {
-    u8 _00[0x1140];          // +0x00
-    CLight* mSlotPtrs[4];    // +0x1140
-    u8 _1150[0x10];          // +0x1150 (mSlotCounts)
-    u32 mSlotFields[4];      // +0x1160
-};
-
-// scnLgtBindCamera / scnLgtDispatchEnv hand the active light items a pointer to
-// the camera item's +0x10C data block (vtable slot 0x10), i.e. the real
-// CScnCameraItem::mPos (libs/monolib/src/scn/CScnCameraMan.hpp).
-
-// The scene view +0x68 (the CScn mCamWork slot) is the real CScnCameraMan
-// (libs/monolib/src/scn/CScnCameraMan.hpp); scnLgtBindCamera resolves the active
-// camera item through mParam->mPool and the camera id at +0x34.
-
-
-// Count-control blob at CScnEnvLgtCtrl+0x48: entry count at +0x04, consulted
-// by scnLgtBindType1Entry / scnLgtBindType2Entry before walking the +0x14 entry array.
-struct CScnEnvLgtCtrlLgtCtl {
-    u32 field_0x00;   // +0x00 flags (bits 0/1/2 -> ctor self flags 1/2/4; bit 0x10 = dispatch active, scnLgtStepWorkBlob)
-    u32 mCount;       // +0x04 (0xD8-stride items at self+0x14)
-    u8 _08[0x08];     // +0x08
-    u8 mSrc[0];       // +0x10 (0x5C-stride source entries handed to scnLgtBuildHeader)
-};
-
-// +0x4C target object: the light-limit float at +0x08 consulted by
-// scnLgtStepWorkBlob's clamp and scnLgtGetLimit's getter.
-struct CScnEnvLgtCtrlLgtLimit {
-    u8 _00[0x08];   // +0x00
-    f32 field_0x08; // +0x08 max value
-};
-
-// 0x20-byte work blob built on the stack by scnLgtStepWorkBlob (via the matched
-// scnLgtInitWorkBlob) and handed to scnLgtPushControlRows / scnLgtDispatchEntryEvents.
+// State shared by the animation handlers while one frame is applied.
 struct CScnEnvLgtCtrlWorkBlob {
-    u32 field_0x00;   // +0x00
-    u32 field_0x04;   // +0x04
-    u32 field_0x08;   // +0x08 (field_0x04 + 0x18)
-    union {
-        u32 field_0x0C;   // +0x0C
-        f32 mF0C;         // float staging slot (scnLgtPtmfSetSelf0C)
-    };
-    union {
-        u32 field_0x10;   // +0x10
-        f32 mF10;
-    };
-    union {
-        u32 field_0x14;   // +0x14
-        f32 mF14;
-    };
-    u32 field_0x18;   // +0x18
-    f32 field_0x1C;   // +0x1C
-    u32 field_0x20;   // +0x20 handler status accumulator (bits 0-2 gate the
-                      // direction rebuild in scnLgtSolveRowDirection)
+    const u8* mResource;                        // +0x00
+    const CScnEnvLgtCtrlLgtLimit* mAnimCtl;     // +0x04
+    const CScnEnvLgtCtrlWorkTable* mTables;     // +0x08
+    ml::CVec3 mRot;                             // +0x0C rotation of the row being built, in degrees
+    const CScnEnvLgtCtrlLgtItem20* mItems;      // +0x18
+    f32 mTime;                                  // +0x1C
+    u32 field_0x20;                             // +0x20 handler status (bits 0-2: mRot was set, bit 3: colour was set)
 
-    // Handler family installed in the three ptmf tables (sLgtWorkBlobSetters /
-    // sLgtWorkBlobStores / sLgtWorkBlobGradFuncs). Each entry is dispatched with the
-    // blob as `this` and a single pointer argument, so the handlers take the
-    // concrete row/entry type plus the float the retail call site leaves set.
+    void setRot(const ml::CVec3& rot) { mRot.set(rot.x, rot.y, rot.z); }
+
+    // Handlers of the three tables below.
     void scnLgtPtmfSetF18(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfSetF1C(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfSetF20(CScnEnvLgtCtrlWorkDst40* dst, float v);
@@ -504,9 +415,9 @@ struct CScnEnvLgtCtrlWorkBlob {
     void scnLgtPtmfStoreF0(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfStoreF4(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfStoreF8(CScnEnvLgtCtrlWorkDst40* dst, float v);
-    void scnLgtPtmfSetSelf0C(float v);
-    void scnLgtPtmfSetSelf10(float v);
-    void scnLgtPtmfSetSelf14(float v);
+    void scnLgtPtmfSetSelf0C(CScnEnvLgtCtrlWorkDst40* dst, float v);
+    void scnLgtPtmfSetSelf10(CScnEnvLgtCtrlWorkDst40* dst, float v);
+    void scnLgtPtmfSetSelf14(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfStoreF28(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfStoreF2C(CScnEnvLgtCtrlWorkDst40* dst, float v);
     void scnLgtPtmfStoreF30(CScnEnvLgtCtrlWorkDst40* dst, float v);
@@ -534,102 +445,13 @@ struct CScnEnvLgtCtrlWorkBlob {
     float scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* grad);
 };
 
-
-struct CScnEnvLgtCtrlWorkBlobF {
-    u8 _00[0x0C];
-    union {
-        struct {
-            f32 field_0x0C;
-            f32 field_0x10;
-            f32 field_0x14;
-        };
-        CScnLgtVec3 mDir;
-    };
-    u8 _18[8];
-};
-
-struct CScnEnvLgtCtrlWorkDst40 {
-    // The handler family dispatched by scnLgtSolveRowDirection writes these
-    // slots as floats while the row builders copy them as words, so each slot
-    // is a word/float union of its own.
-    union {
-        struct {
-            union {
-                u32 field_0x00;  // +0x00
-                f32 mF00;
-            };
-            union {
-                u32 field_0x04;
-                f32 mF04;
-            };
-            union {
-                u32 field_0x08;
-                f32 mF08;
-            };
-        };
-        CScnLgtVec3 mPos;
-    };
-    union {
-        struct {
-            u32 field_0x0C;      // +0x0C float bits (direction x)
-            u32 field_0x10;
-            u32 field_0x14;
-        };
-        CScnLgtVec3 mDir;
-    };
-    union {
-        u32 field_0x18;  // position/scale words copied from the item front
-        f32 mF18;
-    };
-    union {
-        u32 field_0x1C;
-        f32 mF1C;
-    };
-    union {
-        u32 field_0x20;
-        f32 mF20;
-    };
-    f32 field_0x24;      // fade weight
-    f32 field_0x28;      // +0x28 (scnLgtPtmfStoreF28)
-    f32 field_0x2C;      // (scnLgtPtmfStoreF2C)
-    f32 field_0x30;      // +0x30 (scnLgtPtmfStoreF30)
-    union {
-        u32 field_0x34;
-        s32 mI34;
-    };
-    union {
-        u32 field_0x38;
-        s32 mI38;
-    };
-    u32 field_0x3C;      // status flag bits
-};
-
-
-
-// 0x20-byte scan row consumed by scnLgtRefreshEntryFade (array at self+0x34):
-// weight*60 is compared against the +0xA8 curve bound during the scan.
-struct CScnEnvLgtCtrlScanRow {
-    f32 x;          // +0x00
-    f32 y;          // +0x04
-    f32 z;          // +0x08
-    f32 f;          // +0x0C
-    u16 weight;     // +0x10 (*60 vs the +0xA8 bound)
-    u16 tail;       // +0x12 (second window term)
-    u16 flags14;    // +0x14 (bit 0 pushes the item-flag bit 0)
-    u8 _16[0x0A];
-};
-
-
-// Same-TU work-blob walkers (stub bodies in the .cpp; separate targets).
-void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
-                              const CScnEnvLgtCtrlCtorCtl* data, u8* dst);
-void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
-                              CScnEnvLgtCtrlWorkDst40* dst,
-                              const CScnEnvLgtCtrlLgtEntry* item, float f);
-
-// Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
-extern const float kLgtCurveThird;
-
+void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob, const CScnEnvLgtCtrlCtorCtl* data,
+                           CScnEnvLgtCtrlWorkDst40* dst);
+void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
+                             const CScnEnvLgtCtrlLgtEntry* item, float f);
+void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, const u8* resource, const CScnEnvLgtCtrlLgtLimit* animCtl,
+                        float time, const CScnEnvLgtCtrlLgtItem20* items);
+void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTypeEntry* entry);
 
 // 0x30-byte fade-curve entry scanned by scnLgtEvalSlotFade: start/end frame
 // times (u16, scaled by 60) followed by the float row blended out of it.
@@ -648,42 +470,14 @@ struct CScnEnvLgtCtrlFadeList {
     CScnEnvLgtCtrlFadeCurve mEntries[1];   // +0x30
 };
 
-
-// scnLgtPushControlRows (int->float magics, clamps and blend weights).
-extern const f64 kSignedIntToF64Magic;   // 2^52+2^31 (slot-blend signed magic, scnLgtPushSlotBlend)
-extern const f64 kFogByteToF64Magic;   // 2^52 (fog-byte conversion)
-extern const u32 kLgtColorAlphaSeed;   // color-template word (alpha seed, scnLgtPushFogSlot0)
-extern const float kLgtByteScale; // fog color clamp ceiling
-extern const float kLgtTwo;
-extern const f32 kLgtOneAndHalf[2];
-extern const float kLgtLumaR; // fog color blend weight (scnLgtRefreshFogList)
-extern const float kLgtLumaG; // fog color blend weight (scnLgtRefreshFogList)
-extern const float kLgtLumaB; // fog color blend weight (scnLgtRefreshFogList)
-
-// Member-function pointer tables dispatched by the item loops in
-// scnLgtSolveRowDirection / scnLgtDispatchEntryEvents (12-byte ptmf stride; each
-// entry is called with the work blob as `this` and one void* argument). The
-// entries convert the concrete handler signatures, so MWCC keeps each table in
-// .bss and copies the 12-byte constants from .data in __sinit.
-typedef void (CScnEnvLgtCtrlWorkBlob::*CScnEnvLgtCtrlWorkBlobFn)(void*);
-
-// 0x40+0x20+0x18-byte dispatch tables installed by the TU's static initializer.
-struct CScnEnvLgtCtrlWorkDispatchTable {
-    CScnEnvLgtCtrlWorkBlobFn mSlots[15];   // +0x00 (retail .bss 0xB8 spans the 4-byte tail)
-    u32 mTail;                             // +0xB4 (never initialised)
-};
-extern CScnEnvLgtCtrlWorkDispatchTable sLgtWorkBlobSetters;
-extern CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobStores[];
-extern CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobGradFuncs[];
-
-
-// 0x14-byte item rows indexed from CScnEnvLgtCtrl+0x0C by scnLgtToggleItemBit:
-// flags word at +0x10 toggled through bit 1.
-struct CScnEnvLgtCtrlLgtItem20 {
-    ml::CCol3 mColor; // +0x00 (scnLgtFillLightVec4 / scnLgtRefreshEntryFade)
-    f32 f;            // +0x0C (scale factor)
-    u32 field_0x10;   // +0x10 flags (bits 0/2, scnLgtFillLightVec4)
-};
+// Animation handlers: a sampler reads the key track, a setter stores the value
+// in the row or filter entry. Retail fills the tables from the static
+// initializer, so their entries were converted from the handlers' own types.
+typedef void (CScnEnvLgtCtrlWorkBlob::*CScnEnvLgtCtrlSetter)(void*, float);
+typedef float (CScnEnvLgtCtrlWorkBlob::*CScnEnvLgtCtrlSampler)(const void*);
+extern CScnEnvLgtCtrlSetter sLgtWorkBlobSetters[15];
+extern CScnEnvLgtCtrlSetter sLgtWorkBlobStores[18];
+extern CScnEnvLgtCtrlSampler sLgtWorkBlobGradFuncs[2];
 
 // 0xd8-byte entry of the array at CScnEnvLgtCtrl+0x14: the u16 type word at
 // +0x02 selects the dispatch path (1 = scnLgtFillTargetBack, 2 = scnLgtFillTargetFront).
@@ -742,187 +536,22 @@ struct CScnEnvLgtCtrlLgtTypeEntry {
     void scnLgtCopyPrevRows();
 };
 
-// 0x14-byte items walked by scnLgtDispatchEntryEvents's dispatch loop: the u16 words at
-// +0x08 and +0x0C index the two 12-byte ptmf tables.
-struct CScnEnvLgtCtrlLgtTypeItem {
-    u8 _00[0x08];        // +0x00
-    u16 field_0x08;      // +0x08 (ptmf table 2 index)
-    u16 field_0x0A;      // +0x0A
-    u16 field_0x0C;      // +0x0C (ptmf table 1 index)
-    u8 _0E[0x06];        // +0x0E .. +0x14
+// Key track of an animated value (0x14 bytes).
+struct CScnEnvLgtCtrlGrad {
+    f32 field_0x00;    // +0x00 min bound
+    f32 field_0x04;    // +0x04 max bound
+    u16 field_0x08;    // +0x08 setter (sLgtWorkBlobSetters / sLgtWorkBlobStores)
+    u16 field_0x0A;    // +0x0A entry count
+    u16 field_0x0C;    // +0x0C sampler (sLgtWorkBlobGradFuncs)
+    u16 _0E;           // +0x0E
+    u32 field_0x10;    // +0x10 keys
 };
 
-// 12-byte table entries selected by scnLgtDispatchEntryEvents via entry->field_0x16
-// (base = work blob +0x08 + index*0xC): u16 count at +0x00, u32 offset at
-// +0x04 into the blob's +0x00 base.
-struct CScnEnvLgtCtrlWorkTable {
-    u16 count;   // +0x00
-    u16 _02;     // +0x02
-    u32 offset;  // +0x04
-};
-
-// 0x488-byte env-light container handed to scnLgtRefreshSlot: the +0x484 flags
-// word's bit 0 selects the refresh path, and the +0xE4 index selects a
-// 0x40-stride CLight slot.
-struct CScnEnvLgtCtrlLgtEnv484 {
-    CLight mSlot0;            // +0x00 first light slot (base of the 0x40-stride CLight array)
-    u8 _40[0x484 - 0x40];     // +0x40
-    u32 field_0x484;     // +0x484
-};
-
-
-// 4-float slot accumulator pushed to the CLightEnv by scnLgtRebuildSlotColors.
-struct CScnEnvLgtCtrlLgtSum {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-};
-
-// scnLgtRebuildSlotColors's working accumulator: same 4-float layout as LgtSum plus
-// a u32 pair view so the slot-color copy sites compile to the retail
-// load-pair/store-pair-reversed struct assignments.
-struct CScnEnvLgtCtrlLgtAcc {
-    union {
-        struct {
-            f32 x;
-            f32 y;
-            f32 z;
-            f32 w;
-        };
-        CScnEnvLgtPairU pairs[2];
-    };
-};
-
-
-// 4-byte ranked-light id pair walked by scnLgtRankGateLights phase 1: the u16
-// selector picks the control sub-table (nonzero -> mBaseD/0x64-stride,
-// zero -> mBaseC/0x50-stride) and the u16 index selects the row.
-struct CScnEnvLgtCtrlLgtIdPair {
-    u16 sel;   // +0x00
-    u16 idx;   // +0x02
-};
-
-// Gate blob (self ctor +0x38 slot) consumed by scnLgtRecomputeSlotField and
-// scnLgtRankGateLights: two ranked-light phases plus the row-base offsets.
-struct CScnEnvLgtCtrlLgtGate {
-    u8 _00[0x10];
-    u32 mIdsOff;    // +0x10 word offset (*2 -> byte) into the +0x3C u16 array
-    u32 mCount2;    // +0x14 phase-2 element count
-    u32 mOff64;     // +0x18 dual-use: 0x64-row base into +0x2C; *2 into +0x3C ids
-    u32 mCount1;    // +0x1C phase-1 element count
-    u32 mOff50;     // +0x20 0x50-row base into +0x2C
-};
-
-// 0x20-byte vec4 rows walked by scnLgtRankGateLights phase 2.
-struct CScnEnvLgtCtrlRow20 {
-    f32 x;   // +0x00
-    f32 y;   // +0x04
-    f32 z;   // +0x08
-    f32 w;   // +0x0C
-};
-
-// 0x40-byte opaque CLight slot (cursor arithmetic in scnLgtRecomputeSlotField).
-struct CScnEnvLgtLightSlot {
-    u8 _00[0x40];
-};
-
-// Virtual-light manager view used by scnLgtUpdateSceneLights.
-
-// Owner +0x78 is the real CScnFogMan (CScnFogMan.hpp); scnLgtUpdateSceneLights
-// stores its +0x24 timeout word.
-
-
-// Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
-// Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
-// at this call site.
-
-// Shared .sdata2 constants and .data assert strings for the light-refresh
-// helpers (scnLgtPushSlotLights / scnLgtRecomputeSlotField / scnLgtRankGateLights).
-extern const float kLgtRayBias;
-extern const float kLgtFogTypeScale;
-extern const float kLgtSpotFalloff;
-extern const float kLgtRankWeight;
-extern const float kLgtRankThreshold;
-extern const f32 kLgtRankGateValue[2];
-
-// Same-TU helpers (definitions below).
-
-// Camera-item lookup is the CScnCameraMan member findItem(s32) (see
-// CScnCameraMan.hpp). The retail call sites in scnLgtBindCamera /
-// scnLgtDispatchEnv / scnLgtUpdateSceneLights resolve it through the camera-work
-// blob at owner+0x68 (the CScn mCamWork slot) with the camera id at +0x34;
-// this header keeps only the opaque item forward declaration, and the TU casts
-// the blob to CScnCameraMan*.
-struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
-
-// scnLgtDispatchEnv (us-804c5494): per-frame env-light dispatch. The retail
-// call site (CScnVirtualLight.cpp) passes the +0x7C pool sub-object (the
-// CScnEnvLgtCtrlResList env-controller list owner) plus the CLightEnv. C linkage keeps the flat retail name.
-
-// Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled.
-
-// Light-slot refresh (same-TU function, retail flat name): recomputes one
-// CLightEnv slot field. Signature from the scnLgtApplyAmbColor call site
-// (self, light, slot index, reset flag) -> new slot field value. extern "C"
-// keeps the flat retail name (typed-param globals get C++-mangled); -inline
-// noauto keeps the call out-of-line (the stub body would otherwise be inlined).
-
-// .rodata u32 tables indexed by the entry walkers' u16 words
-// (scnLgtFillTargetBack field_0x06; scnLgtFillTargetFront field_0x0A/0x0C via C0 and
-// field_0x10 via D0).
-extern const u32 sLgtTargetModeTable[4];
-extern const u32 sLgtTargetMaskTable[4];
-
-// .sdata2 fog constants for scnLgtRefreshLightMan: the 4-byte color word at AFE0
-// (stored byte-wise into FogData::color) and the startz/endz/nearz/farz
-// float pair at AFE4/AFE8. The color is typed GXColor so the source can copy
-// it as a struct (single word load, member-wise byte stores) like retail.
-extern const GXColor sLgtFogColorWhite;
-extern const float kLgtFogNearDefault;
-extern const float kLgtFogFarDefault;
-
-// Entry-array helpers defined in CScnEnvLgtWork.cpp.
-void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b, float f, u32 c);
-void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTypeEntry* entry);
-
-// 8-byte gradient entry: time bound + color, sampled by scnLgtSampleGradColor.
+// Stepped key (scnLgtSampleGradColor).
 struct CScnEnvLgtCtrlGradEntry {
     f32 time;   // +0x00
     f32 color;  // +0x04
 };
-
-// Time/gradient lookup table read by scnLgtSampleGradColor: min/max bounds, an
-// 8-byte-strided (time,color) float-pair array base, and the pair count.
-struct CScnEnvLgtCtrlGrad {
-    f32 field_0x00;    // +0x00 min bound
-    f32 field_0x04;    // +0x04 max bound
-    u8 field_0x08[2];  // +0x08
-    u16 field_0x0A;    // +0x0A entry count
-    u8 field_0x0C[4];  // +0x0C
-    u32 field_0x10;    // +0x10 array base offset (added to CScnEnvLgtCtrl+0x00)
-};
-
-
-
-// Shared .sdata2 float constants used by scnLgtSetFlashSlot / scnLgtFillLightVec4
-// (the 1.0 color value stored to the +0xC0/+0xC4 pair and the output's
-// +0x0C word).
-
-// .sdata2 light-blend constants used by scnLgtPushSlotBlend (ambient/diffuse
-// coefficients and blend bounds) and scnLgtDispatchEnv (slot color defaults).
-extern const float kLgtBlendZero;
-extern const float kLgtBlendOne;
-extern const float kLgtSmoothStep;
-extern const float kLgtBlendWeightHi;
-
-// .sdata interpolation bounds consulted by scnLgtPushSlotBlend against the +0x3C
-// word (signed compares in retail).
-extern "C" u32 sLgtBlendRiseStart;  // .sdata raw words (defined in .cpp)
-extern "C" u32 sLgtBlendRiseEnd;
-extern "C" u32 sLgtBlendFallStart;
-extern "C" u32 sLgtBlendFallEnd;
-
 
 // 16-byte keyframe entry walked by scnLgtSampleGradHermite: time plus three sampled
 // values; the interpolator blends prev.a/prev.b (offsets 4/8) with
@@ -934,156 +563,12 @@ struct CScnEnvLgtCtrlGrad16Entry {
     f32 c;      // +0x0C
 };
 
-// 'STGL' env-light factory (defined in this TU; separate target
-// us-804cabcc): validates the magic word, allocates the 0x168-byte object
-// and runs the constructor. -inline noauto keeps the retail out-of-line
-// `bl scnLgtFactoryCreate` there (the factory body would otherwise be inlined).
-CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, u32* data, s32 lightCap);
-
-// --- scnLgtSetBlendBloom / scnLgtRemoveLgtItem cross-TU imports (retail flat names) ---
-
-// Same-TU scene-root helper (stub defined in this TU). extern "C" keeps the
-// flat retail name on the call reloc; -inline noauto prevents the empty stub body
-// from folding into the call sites.
+// 'STGL' env-light factory.
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lightCap);
 
 
-// Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).
-
-// 16-byte light-data block copied by scnLgtReadLightDataWords (self+0x54 -> out).
-// Kept as a named struct so the copy sites use typed pointers: MWCC only
-// emits grouped load-all/store-all for typed sources (a void* param forces
-// interleaved r0-reuse pairs, cf. MWCC_CASES 3-word struct copy).
-struct CScnEnvLgtCtrlLgtData {
-    u32 field_0x00;   // +0x00
-    u32 field_0x04;   // +0x04
-    u32 field_0x08;   // +0x08
-    u32 field_0x0C;   // +0x0c
-};
-
-// --- __ct__CScnEnvLgtCtrl ctor helper types ---
-// 3-word .bss blob copied by the ctor into +0x90..0x98 and +0x9C..0xA4.
-// Its real name is ml::CCol3::black (declared in monolib/math/CCol3.hpp).
-
-// 8-byte resource elements walked by the ctor at data+0x1C: a type word
-// plus a byte offset into the resource blob.
-struct CScnEnvLgtCtrlCtorElem {
-    u32 mType;    // +0x00 (1/2/3/5/6)
-    u32 mOffset;  // +0x04
-};
-
-// Resource sub-blob referenced by the type-1 element (also the +0x30
-// light-param control): flag-loop counts/bases at +0x04..0x20, the +0x34
-// sub-blob offset at +0x28, three optional sub-blob offsets at +0x3C..0x48
-// and three item counts at +0x4C..0x54.
-struct CScnEnvLgtCtrlCtorCtl {
-    u32 mFlags;     // +0x00 (bits 0/1 select the +0x50/+0x54 counts)
-    u32 mCountA;    // +0x04 flag-loop 1 count
-    u32 mBaseA;     // +0x08 flag-loop 1 base
-    u32 mCountB;    // +0x0C flag-loop 2 count
-    u32 mBaseB;     // +0x10 flag-loop 2 base
-    u32 mCountC;    // +0x14 flag-loop 3 count
-    u32 mBaseC;     // +0x18 flag-loop 3 base
-    u32 mCountD;    // +0x1C flag-loop 4 count
-    u32 mBaseD;     // +0x20 flag-loop 4 base
-    u8 _24[0x04];   // +0x24
-    u32 mOff34;     // +0x28 -> self+0x34
-    u8 _2C[0x10];   // +0x2C
-    u32 mFlag38;    // +0x3C (nonzero enables the +0x38/+0x3C pair)
-    u32 mOff38;     // +0x40 -> self+0x38
-    u8 _44[0x04];   // +0x44
-    u32 mOff3C;     // +0x48 -> self+0x3C
-    u32 mCount0C;   // +0x4C (0x14-stride items at self+0x0C)
-    u32 mCount18;   // +0x50 (0x14-stride items at self+0x18)
-    u32 mCount20;   // +0x54 (0x40-stride items at self+0x20)
-};
-
-// 0x1C-stride item rows installed at self+0x10 / self+0x1C by the ctor; the
-// u16 at +0x18 is zeroed per item.
-struct CScnEnvLgtCtrlCtorItem1C {
-    u8 _00[0x18];    // +0x00
-    u16 field_0x18;  // +0x18
-};
-
-
-
-// Fog-gate entry walked by scnLgtRefreshLightRows (+0x3C stride): flags at +0x04
-// (bits 27-30 gate the copy), u16 row indices at +0x10/+0x12 and a tail u16
-// at +0x18.
-struct CScnEnvLgtCtrlFogEnt {
-    u32 _00;
-    u32 flags;      // +0x04 (bits 1.. select the BlendRow5 column, 2 << slot)
-    u16 keyStart;   // +0x08 first keyframe (self+0x44)
-    u16 keyCount;   // +0x0A keyframe count
-    u8 _0C[0x04];
-    u16 idxSrc;     // +0x10 (*0x1C -> self+0x10)
-    u16 idxDst;     // +0x12 (*0x1C -> self+0x1C)
-    u32 colBase;    // +0x14 BlendRow5 column base
-    u16 field_0x18; // +0x18
-    u16 _1A;
-    u8 _1C[0x08];
-    ml::CCol3 color;  // +0x24 default fog color
-    f32 start;      // +0x30 default fog start
-    f32 end;        // +0x34 default fog end
-    u16 fogIdx;     // +0x38 scene fog slot
-    u16 _3A;
-};
-
-// 0x24-byte fog keyframe at self+0x44, walked by scnLgtWalkFogGateEntry:
-// a key is active once time*60 reaches the +0xA8 bound and fades in over
-// fade*60 frames.
-struct CScnEnvLgtCtrlFogKey {
-    ml::CCol3 color;  // +0x00
-    f32 start;        // +0x0C
-    f32 end;          // +0x10
-    u16 time;         // +0x14
-    u16 fade;         // +0x16
-    u8 _18[0x0C];
-};
-
-// Typed view of the 0x14-byte rows installed at self+0x0C / self+0x18
-// (first three vectors copied as words, +0x0C as float).
-struct CScnEnvLgtCtrlRow14 {
-    u32 field_0x00;   // +0x00
-    u32 field_0x04;
-    u32 field_0x08;
-    f32 field_0x0C;
-    u32 field_0x10;
-};
-
-// Typed view of the 0x1C-byte rows installed at self+0x10 / self+0x1C.
-struct CScnEnvLgtCtrlRow1C {
-    ml::CCol3 mColor; // +0x00 fog color (CCol3 copies it as words)
-    f32 field_0x0C;   // +0x0C fog start
-    f32 field_0x10;   // +0x10 fog end
-    u32 field_0x14;   // +0x14 saved GXFogType word (read back as a pointer)
-    u16 field_0x18;   // +0x18 flags (bit 0 = fog type saved)
-};
-
-// Runtime item-array view of CScnEnvLgtCtrl used by scnLgtRefreshLightRows: the ctor
-// installs sub-buffer pointers at +0x0C..+0x1C and the control handles at
-// +0x30/+0x40/+0x48; +0x90..+0xA4 is the rotating color triple.
-struct CScnEnvLgtCtrlRowsView {
-    void* mVtable;                       // +0x00
-    u32 field_0x04;                      // +0x04
-    void* field_0x08;                    // +0x08
-    CScnEnvLgtCtrlRow14* rows0C;         // +0x0C (0x14-stride)
-    CScnEnvLgtCtrlRow1C* rows10;         // +0x10 (0x1C-stride)
-    CScnEnvLgtCtrlLgtTypeEntry* rows14;  // +0x14 (0xD8-stride)
-    CScnEnvLgtCtrlRow14* rows18;         // +0x18 (0x14-stride)
-    CScnEnvLgtCtrlRow1C* rows1C;         // +0x1C (0x1C-stride)
-    u8 _20[0x0C];                        // +0x20 .. +0x2C
-    u8* base2C;                          // +0x2C resource blob base
-    CScnEnvLgtCtrlCtorCtl* ctl30;        // +0x30 light-param control
-    u8 _34[0x0C];                        // +0x34 .. +0x40
-    CScnEnvLgtCtrlFogGate* gate40;       // +0x40 fog-enable gate
-    u8 _44[0x04];                        // +0x44
-    CScnEnvLgtCtrlLgtCtl* ctl48;         // +0x48 count-control blob
-    u8 _4C[0x44];                        // +0x4C .. +0x90
-    ml::CCol3 mColor90;                  // +0x90 .. +0x9C
-    ml::CCol3 mColor9C;                  // +0x9C .. +0xA8
-    u8 _A8[0x18];                        // +0xA8 .. +0xC0
-    f32 field_0xC0;                      // +0xC0
-    f32 field_0xC4;
-    f32 field_0xC8;
-    f32 field_0xCC;
-};
+// .rodata u32 tables indexed by the entry walkers' u16 words
+// (scnLgtFillTargetBack field_0x06; scnLgtFillTargetFront field_0x0A/0x0C via C0 and
+// field_0x10 via D0).
+extern const u32 sLgtTargetModeTable[4];
+extern const u32 sLgtTargetMaskTable[4];

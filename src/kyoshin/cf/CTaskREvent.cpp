@@ -786,7 +786,7 @@ void cf::CTaskREvent::Move() {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
                     CScnItemModelNw4r* model = pc->mSubObj98;
-                    if (model != 0 && (model->flags7A4 & 0x10) != 0) {
+                    if (model != 0 && model->flags7A4.test(0x10)) {
                         battleFade = 1;
                     }
                 }

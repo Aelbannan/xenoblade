@@ -3,7 +3,7 @@
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
-#include "monolib/util/flagword.hpp"
+#include "monolib/util/CFlag.hpp"
 
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -53,7 +53,7 @@ public:
     virtual ~CActParamAnim();
     static void clrAnimGate();
     ml::CVec3* getPos3D8() { return &mVec3D8; }
-    int getBit19_0C() { return (field0C >> 19) & 1; }
+    int getBit19_0C() { return (field0C.mFlags >> 19) & 1; }
     int checkAnimDist(int param) const;
     u32 getAnimTick() const;
     static int getAnimGate();
@@ -140,9 +140,9 @@ public:
     // name-guess: bit 0x40 of field0C.
     void setFlag40(int on) {
         if (on) {
-            field0C |= 0x40;
+            field0C.set(0x40);
         } else {
-            field0C &= ~0x40;
+            field0C.reset(0x40);
         }
     }
     // name-guess: the owner's CfObjectImpl, told about the action's events. field04 holds
@@ -180,7 +180,7 @@ public:
 
     u32 field04;                // +0x04
     CActInput* owner08;  // +0x08: owner object
-    u32 field0C;                // +0x0C: flags
+    CFlag32 field0C;            // +0x0C: flags
     CActParamData mData;        // +0x10..+0x36F: embedded parameter block
     s32 field370;               // +0x370
     s32 field374;               // +0x374: anim counter (setAnimCounter)

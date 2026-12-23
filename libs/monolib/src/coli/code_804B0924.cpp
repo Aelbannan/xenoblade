@@ -215,7 +215,7 @@ void CColiNode::RefreshAxes() {
     mFlags = flags & ~0x8;
     if (mpTarget != 0 && mKind != 0 &&
         mpBuffer != 0) {
-        u32 w = mKind->flags7A4;
+        u32 w = mKind->flags7A4.mFlags;
         if (((w & 0x2) && !(w & 0x10000) && !(w & 0x4000000)) ||
             (mFlags & 0x800)) {
             mBox.SetEmpty();

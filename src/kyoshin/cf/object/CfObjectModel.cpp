@@ -468,7 +468,7 @@ ml::CMat34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) const {
 // exists and its +0x7A4 0x40000000 flag is set, else 0.
 ml::CMat34* cf::CfObjectModel::CfObject_getSubPosWord() {
     CScnItemModelNw4r* sub = this->mSubObj98;
-    u32 flag = (sub != 0) && ((sub->flags7A4 & 0x40000000) != 0);
+    u32 flag = (sub != 0) && sub->flags7A4.test(0x40000000);
     if (flag != 0) {
         return sub->field_0x14AC;
     }
@@ -515,8 +515,11 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 void cf::CfObjectModel::syncVisFlag(u32 flag) {
     cf::CfObjectModel* model = this;
     CScnItemModelNw4r* sub = model->mSubObj98;
-    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
-        ((CScnItemModel*)sub)->setFlag2OnTree(flag);
+    if (sub != 0) {
+        u32 shown = sub->getFlag2();
+        if (shown != flag) {
+            sub->setFlag2OnTree(flag);
+        }
     }
 }
 
@@ -530,8 +533,11 @@ void cf::CfObjectModel::setPointEnabled(int flag) {
         this->mFlags68 &= ~0x00100000;
     }
     CScnItemModelNw4r* sub = this->mSubObj98;
-    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
-        ((CScnItemModel*)sub)->setFlag2OnTree(flag);
+    if (sub != 0) {
+        u32 shown = sub->getFlag2();
+        if (shown != flag) {
+            sub->setFlag2OnTree(flag);
+        }
     }
 }
 
@@ -549,8 +555,11 @@ void cf::CfObjectModel::CfObject_setVisibleFlag(int flag) {
     }
     int bit20 = (this->mFlags68 >> 20) & 1;
     CScnItemModelNw4r* sub = this->mSubObj98;
-    if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != ((flag != 0) && (bit20 != 0))) {
-        ((CScnItemModel*)sub)->setFlag2OnTree((flag != 0) && (bit20 != 0));
+    if (sub != 0) {
+        u32 shown = sub->getFlag2();
+        if (shown != ((flag != 0) && (bit20 != 0))) {
+            sub->setFlag2OnTree((flag != 0) && (bit20 != 0));
+        }
     }
 }
 
@@ -648,7 +657,7 @@ u32 cf::CfObjectModel::getFlag7A8() {
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
-        return sub->flags7A8 & 1;
+        return sub->flags7A8.bit(0);
     }
     return 0;
 }
@@ -657,7 +666,7 @@ u32 cf::CfObjectModel::CfObject_isVisibleFlag() {
     // Return bit 1 of the sub-object's +0x7A4 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
-        return (sub->flags7A4 >> 1) & 1;
+        return sub->flags7A4.bit(1);
     }
     return 0;
 }
@@ -673,7 +682,7 @@ int cf::CfObjectModel::CfObject_checkSubReady() {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
         result = 0;
-        if ((sub->flags7A4 & 0x2) != 0) {
+        if (sub->flags7A4.test(0x2)) {
             if (this->CfObject_getProgressLow() < 1.0f &&
                 this->CfObject_getProgressHigh() > 0.0f) {
                 result = 1;
@@ -711,7 +720,7 @@ extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
 // reference; the header virtual is CfObjectModel_getSubFlag04 (Wave-60).
 u32 cf::CfObjectModel::CfObjectModel_getSubFlag04() {
     if (this->mSubObj98 != 0) {
-        return (this->mSubObj98->flags7A4 >> 4) & 1;
+        return this->mSubObj98->flags7A4.bit(4);
     }
     return 0;
 }

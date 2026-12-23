@@ -6,9 +6,15 @@
 // next to its class-name string, and MWCC only does that for functions that
 // come from a precompiled header.
 //
-// Strings are emitted in reverse parse order. Retail has ResMat, ResTev,
-// ResMdl, ResNode, ResAnmChr, ResDic, so ResAnmChr is parsed before ResNode and
-// ResNode before ResMat.
+// Strings are emitted in reverse parse order, vtables too. CScnItemModelNw4r has FrameCtrl,
+// ResMat, ResTev, ResMdl, ResNode, ResUserData, ResFile, ResDic, FSqrt and then
+// IScnObjCallback, ICalcWorldCallback; other units place ResAnmChr between ResNode and ResDic.
+#include <nw4r/math.h>
+#include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/g3d/res/g3d_resnode.h>
+#include <nw4r/g3d/res/g3d_resmdl.h>
+#include <nw4r/g3d/res/g3d_restev.h>
+#include <nw4r/g3d/res/g3d_resmat.h>
+#include <nw4r/g3d/g3d_calcworld.h>
 #include <nw4r/g3d.h>

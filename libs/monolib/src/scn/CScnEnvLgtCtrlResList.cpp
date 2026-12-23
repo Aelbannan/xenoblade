@@ -37,26 +37,6 @@
 #include "monolib/util/MemManager.hpp"    // mtl::MemManager (allocate / deallocate)
 #include "monolib/util/reslist.hpp"       // reslist<T> (embedded light-item list)
 
-// shared float constant in .sdata2 (referenced via @sda21 by this TU)
-extern const float kLgtZeroShared;
-
-// Signed u32 -> f32 through the .sdata2 2^52 magic this TU owns
-// (scnLgtPushSlotBlend's slot-blend bounds are the only users).
-static inline f32 u32ToF_b0e8(u32 v) {
-    union { u32 w[2]; double d; } c;
-    c.w[0] = 0x43300000u;
-    c.w[1] = v ^ 0x80000000u;
-    return (f32)(c.d - kSignedIntToF64Magic);
-}
-static inline f32 s32ToF_2(s32 v) {
-    union { u32 w[2]; double d; } c;
-    c.w[0] = 0x43300000u;
-    c.w[1] = (u32)v ^ 0x80000000u;
-    return (f32)(c.d - kSignedIntToF64Magic);
-}
-
-
-
 // CScnEnvLgtCtrlResList constructor (retail __ct__reslist_IScnEnvCtl).
 // Constructs the embedded reslist<IScnEnvCtl*> at +0x08 (instantiating its
 // vtables/dtors at the top of the TU, ahead of the fog assert strings and
@@ -67,8 +47,8 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
     field_0x28 = 0;
     field_0x2C = 0;
     field_0x30 = 0;
-    field_0x34 = kLgtBlendWeightLo;
-    field_0x38 = kLgtBlendHalf;
+    field_0x34 = 0.4f;
+    field_0x38 = 0.5f;
     field_0x3C = 0;
     field_0x40 = 0;
     base.reserve(mOwner->getGroupHandle(), 8);
@@ -125,8 +105,8 @@ void CScnEnvLgtCtrlResList::scnLgtSetBlendBloom(int init) {
             this->flags |= 0x8;
             scnLgtResetLightState();
             this->field_0x30->mFlags &= ~1;
-            this->field_0x28->mFlags &= ~2;
-            this->field_0x2C->mFlags &= ~2;
+            this->field_0x28->mFlags.reset(2);
+            this->field_0x2C->mFlags.reset(2);
         }
     } else {
         if (this->flags & 0x8) {
@@ -151,9 +131,9 @@ void CScnEnvLgtCtrlResList::scnLgtSetSinkBit1(int flag) {
     CScnBlend* obj = this->field_0x28;
     if (obj == 0) return;
     if (flag != 0)
-        obj->mFlags |= 2;
+        obj->mFlags.set(2);
     else
-        obj->mFlags &= ~2;
+        obj->mFlags.reset(2);
 }
 void CScnEnvLgtCtrlResList::scnLgtSetParamIdle(int flag) {
     CScnBloomView* obj = this->field_0x30;
@@ -198,10 +178,10 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     ml::CCol4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
         env->selectSlot(i);
-        v8.r = kLgtBlendZero;
-        v8.g = kLgtBlendZero;
-        v8.b = kLgtBlendZero;
-        v8.a = kLgtBlendOne;
+        v8.r = 0.0f;
+        v8.g = 0.0f;
+        v8.b = 0.0f;
+        v8.a = 1.0f;
         env->blendSlotAmbient(&v8);
         env->resetSlotIndex();
     }
@@ -209,11 +189,11 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     while (node != base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtRebuildSlots(env);
-            if (node->mItem->scnLgtReadLightDataWords((CScnEnvLgtCtrlLgtData*)&v18)) {
-                mOwner->mVirtualLight->applyDir4C(&v18, kLgtBlendOne);
+            if (node->mItem->scnLgtReadLightDataWords(&v18)) {
+                mOwner->mVirtualLight->applyDir4C(&v18, 1.0f);
             }
             if (node->mItem->scnLgtReadLightDataRaw(&v18)) {
-                mOwner->mVirtualLight->applyDir6C(&v18, kLgtBlendOne);
+                mOwner->mVirtualLight->applyDir6C(&v18, 1.0f);
             }
         }
         node = node->mNext;
@@ -222,7 +202,7 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     while (node != base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtApplyAmbColor(env,
-                                             (const u32*)&camView->mPos);
+                                             &camView->mPos);
         }
         node = node->mPrev;
     }
@@ -235,7 +215,7 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
 // the active-light count); finish with the post-update hook and store the
 // count into CScnEnvLgtData::mActiveLightCount. The float param stays live
 // across every virtual call (MWCC f31-save prologue).
-void CScnEnvLgtCtrlResList::scnLgtGatherLights(CScnEnvLgtData* data, void* arg,
+void CScnEnvLgtCtrlResList::scnLgtGatherLights(CScnEnvLgtData* data, const ml::CVec3* pos,
                    float f) {
     u32 count = 0;
     data->ClearLights();
@@ -249,8 +229,7 @@ void CScnEnvLgtCtrlResList::scnLgtGatherLights(CScnEnvLgtData* data, void* arg,
     for (node = this->base.mStartNodePtr->mPrev; node != this->base.mStartNodePtr;
          node = node->mPrev) {
         if (node->mItem->scnLgtIsStepping()) {
-            count = node->mItem->scnLgtRefreshSlot((CScnEnvLgtCtrlLgtEnv484*)data,
-                                                   (const u32*)arg, count, f);
+            count = node->mItem->scnLgtRefreshSlot(data, pos, count, f);
         }
     }
     data->onUpdate();
@@ -320,18 +299,15 @@ void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
         this->flags = (this->flags | 0x20) & ~0x10;
     }
     if (this->flags & 0x400) {
-        // GXColor struct copy from the shared pool word; MWCC keeps the
-        // loaded word live across the calls and member-copies the bytes
-        // into FogData::color through a stack spill.
-        GXColor col = sLgtFogColorWhite;
+        GXColor col = {0xFF, 0xFF, 0xFF, 0xFF};
         nw4r::g3d::Fog fog =
             getScnG3dRoot(this->mOwner)
                 ->GetFog(0x1e);
         fog.SetFogType(GX_FOG_NONE);
         GXColor colParam = col;
         fog.SetFogColor(colParam);
-        fog.SetZ(kLgtFogNearDefault, kLgtFogFarDefault);
-        fog.SetNearFar(kLgtFogNearDefault, kLgtFogFarDefault);
+        fog.SetZ(1000000.0f, 1000001.0f);
+        fog.SetNearFar(1000000.0f, 1000001.0f);
     }
 }
 
@@ -415,7 +391,7 @@ void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
 IScnEnvCtl* CScnEnvLgtCtrlResList::scnLgtCreateEnvController(void* data, s32 lightCap) {
     reslist<IScnEnvCtl*>* list = &this->base;
     IScnEnvCtl* obj = scnLgtFactoryCreate(
-        this->mOwner->getGroupHandle(), static_cast<u32*>(data), lightCap);
+        this->mOwner->getGroupHandle(), static_cast<CScnEnvLgtCtrlHeader*>(data), lightCap);
     if (obj != NULL) {
         list->push_back(obj);
         this->flags |= 2;
@@ -544,41 +520,45 @@ void CScnEnvLgtCtrlResList::CallLightV27(void* a, void* b, float f) {
     }
 }
 
-// scnLgtPushSlotBlend (us-804c6280): interpolate the +0x3C word against four
-// .sdata bounds (signed) to pick a blend factor, then blend the +0x34/+0x38
-// float pair toward it and push the blend filter's (+0x28) rect color and tint
-// (CCol4/CCol3 temporaries, word-copied) plus its blend mode (1 or 3).
+// The four times between which scnLgtPushSlotBlend raises and lowers the blend.
+int sLgtBlendRiseStart = 0x4650;
+int sLgtBlendRiseEnd = 0x5460;
+int sLgtBlendFallStart = 0x10428;
+int sLgtBlendFallEnd = 0x10B30;
+
+// Raises and lowers the blend with the time of day (four bounds above), eases both
+// levels towards their targets and gives them to the blend filter: the sign of the
+// second one picks the blend mode.
 void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
-    int v = (int)this->field_0x3C;
-    f32 f1;
-    if (sLgtBlendRiseStart >= v || sLgtBlendFallEnd <= v || flag != 0) {
-        f1 = kLgtBlendWeightHi;
-    } else if (v > sLgtBlendRiseStart && v < sLgtBlendRiseEnd) {
-        f32 vf = s32ToF_2((s32)v);
-        f32 t = (vf - u32ToF_b0e8(sLgtBlendRiseStart)) / (u32ToF_b0e8(sLgtBlendRiseEnd) - u32ToF_b0e8(sLgtBlendRiseStart));
-        f1 = kLgtBlendWeightLo * t + kLgtBlendWeightHi * (kLgtBlendOne - t);
-    } else if (v > sLgtBlendFallStart && v < sLgtBlendFallEnd) {
-        f32 vf = s32ToF_2((s32)v);
-        f32 t = (vf - u32ToF_b0e8(sLgtBlendFallStart)) / (u32ToF_b0e8(sLgtBlendFallEnd) - u32ToF_b0e8(sLgtBlendFallStart));
-        f1 = kLgtBlendWeightLo * (kLgtBlendOne - t) + kLgtBlendWeightHi * t;
+    f32 speed = 0.06f;
+    f32 level = 0.5f;
+    f32 tint;
+    if (sLgtBlendRiseStart >= this->field_0x3C || sLgtBlendFallEnd <= this->field_0x3C) {
+        tint = 0.15f;
+    } else if (flag != 0) {
+        tint = 0.15f;
+    } else if (sLgtBlendRiseStart < this->field_0x3C && this->field_0x3C < sLgtBlendRiseEnd) {
+        f32 t = (f32)(this->field_0x3C - sLgtBlendRiseStart) / (f32)(sLgtBlendRiseEnd - sLgtBlendRiseStart);
+        tint = 0.4f * t + 0.15f * (1.0f - t);
+    } else if (sLgtBlendFallStart < this->field_0x3C && this->field_0x3C < sLgtBlendFallEnd) {
+        f32 t = (f32)(this->field_0x3C - sLgtBlendFallStart) / (f32)(sLgtBlendFallEnd - sLgtBlendFallStart);
+        tint = 0.4f * (1.0f - t) + 0.15f * t;
     } else {
-        f1 = kLgtBlendWeightLo;
+        tint = 0.4f;
     }
-    f32 n38 = kLgtSmoothStep * (kLgtBlendHalf - this->field_0x38) +
-              this->field_0x38;
-    f32 n34 = kLgtSmoothStep * (f1 - this->field_0x34) + this->field_0x34;
-    this->field_0x38 = n38;
-    this->field_0x34 = n34;
+    this->field_0x38 += speed * (level - this->field_0x38);
+    this->field_0x34 += speed * (tint - this->field_0x34);
     f32 f2;
-    if (n38 < kLgtBlendZero) {
+    if (this->field_0x38 < 0.0f) {
         this->field_0x28->field_0x5C = 3;
         f2 = -this->field_0x38;
     } else {
         this->field_0x28->field_0x5C = 1;
         f2 = this->field_0x38;
     }
-    this->field_0x28->mRect.color = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, f2);
-    this->field_0x28->mRect.tint = ml::CCol3(this->field_0x34, this->field_0x34, this->field_0x34);
+    ml::CCol3 tintColor(this->field_0x34, this->field_0x34, this->field_0x34);
+    this->field_0x28->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, f2);
+    this->field_0x28->mRect.tint = tintColor;
 }
 
 // scnLgtUpdateSceneLights (us-804c644c): per-frame scene light update. Refreshes the
@@ -606,9 +586,9 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
         if (mgr->enabled != 0) {
             ml::CVec3 v;
             ml::CVec3 base;
-            base.x = kLgtBlendZero;
-            base.y = kLgtBlendOne;
-            base.z = kLgtBlendZero;
+            base.x = 0.0f;
+            base.y = 1.0f;
+            base.z = 0.0f;
             v.x = camera->mPos.x + base.x;
             v.y = camera->mPos.y + base.y;
             v.z = camera->mPos.z + base.z;
@@ -616,7 +596,7 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
             req.x = v.x;
             req.y = v.y;
             req.z = v.z;
-            if (ScnRes_VertRayForward_E398(&req, kLgtRayBias, kLgtBlendZero, 0x6a01, 0, 0)) {
+            if (ScnRes_VertRayForward_E398(&req, -20.0f, 0.0f, 0x6a01, 0, 0)) {
                 if (ScnRes_HasHighFlagEntry_E5AC()) {
                     flag = 1;
                     if (this->flags & 4) {
@@ -681,14 +661,14 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     }
     this->mOwner->mFogMan->mActiveFog = timeout;
     if (hitB == 0) {
-        this->field_0x2C->mFlags &= ~2;
+        this->field_0x2C->mFlags.reset(2);
     }
     if (hitA == 0 && (this->flags & 0x80)) {
         this->scnLgtPushSlotBlend(flag);
         hitA = 1;
     }
     if (hitA == 0) {
-        this->field_0x28->mFlags &= ~2;
+        this->field_0x28->mFlags.reset(2);
     }
 }
 
@@ -727,12 +707,12 @@ void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     u32 zero = 0;
 
     // Wave A: reset the scene bloom (+0x30).
-    this->field_0x30->mColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
-    this->field_0x30->mBlurColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
-    this->field_0x30->mBlurScale = ml::CVec3(kLgtBlendHalf, kLgtBlendHalf, kLgtBlendHalf);
+    this->field_0x30->mColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
+    this->field_0x30->mBlurColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
+    this->field_0x30->mBlurScale = ml::CVec3(0.5f, 0.5f, 0.5f);
     this->field_0x30->mFlags &= ~4;
     this->field_0x30->mEnabled = one;
-    this->field_0x30->mThreshold = kLgtTwo;
+    this->field_0x30->mThreshold = 2.0f;
     this->field_0x30->mRenderMode = 3;
     this->field_0x30->mBlendMode = maskF;
     this->field_0x30->mFilterType = valEB;
@@ -753,8 +733,8 @@ void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     this->field_0x28->setRenderToTexture(1);
     this->field_0x28->field_0x58 = four;
     this->field_0x28->setHalfSize(1);
-    this->field_0x28->mRect.color = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendHalf);
-    this->field_0x28->mRect.tint = ml::CCol3(kLgtBlendWeightLo, kLgtBlendWeightLo, kLgtBlendWeightLo);
+    this->field_0x28->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, 0.5f);
+    this->field_0x28->mRect.tint = ml::CCol3(0.4f, 0.4f, 0.4f);
 
     this->field_0x2C->mUnk34 = one;
     this->field_0x2C->mUnk38 = four;
@@ -765,31 +745,8 @@ void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     this->field_0x2C->mUnk44 = 8;
     this->field_0x2C->CScnBloomBase::mEnabled = zero;
     this->field_0x2C->mRenderMode = 2;
-    this->field_0x2C->mThreshold = kLgtOneAndHalf[0];
-    this->field_0x2C->mColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
+    this->field_0x2C->mThreshold = 1.5f;
+    this->field_0x2C->mColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
     this->field_0x2C->mBlendMode = maskF;
     this->field_0x2C->mFilterType = valEB;
 }
-
-
-
-// [.sdata] 0x80663AE8-0x80663B08: 4 blend bounds + compiler-emitted reslist RTTI.
-extern "C" u32 sLgtBlendRiseStart = 0x00004650;
-extern "C" u32 sLgtBlendRiseEnd = 0x00005460;
-extern "C" u32 sLgtBlendFallStart = 0x00010428;
-extern "C" u32 sLgtBlendFallEnd = 0x00010B30;
-
-// [.sdata2] 0x8066AFD0-0x8066B010
-const float kLgtBlendWeightLo = 0.4000000059604645f;
-const float kLgtBlendHalf = 0.5f;
-const float kLgtBlendZero = 0.0f;
-const float kLgtBlendOne = 1.0f;
-const GXColor sLgtFogColorWhite = {0xFF, 0xFF, 0xFF, 0xFF};
-const float kLgtFogNearDefault = 1000000.0f;
-const float kLgtFogFarDefault = 1000001.0f;
-const float kLgtSmoothStep = 0.05999999865889549f;
-const float kLgtBlendWeightHi = 0.15000000596046448f;
-const f64 kSignedIntToF64Magic = 4503601774854144.0;
-const float kLgtRayBias = -20.0f;
-const float kLgtTwo = 2.0f;
-const f32 kLgtOneAndHalf[2] = {1.5f, 0.0f};

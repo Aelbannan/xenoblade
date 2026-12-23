@@ -1227,9 +1227,9 @@ int setDyRstOff(VMThread* pThread, int handle) {
         CScnItemModelNw4r* model = ((cf::CfObjectModel*)obj)->mSubObj98;
         if (model) {
             if (enable) {
-                model->flags7A8 |= 0x1000;
+                model->flags7A8.set(0x1000);
             } else {
-                model->flags7A8 &= ~0x1000;
+                model->flags7A8.reset(0x1000);
             }
         }
     }

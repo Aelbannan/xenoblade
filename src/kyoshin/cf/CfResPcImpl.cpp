@@ -809,7 +809,7 @@ void cf::CfResPcImpl::advance() {
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
         field_00->installSub(d);
         field_00->mSubObj98->resetAnimAtC("JUspA");
-        field_00->mSubObj98->flags7A4 |= 0x400000;
+        field_00->mSubObj98->flags7A4.set(0x400000);
         if (field_00->mSubObj98 != 0) {
             reinterpret_cast<CScnItemModel*>(field_00->mSubObj98)->vfunc64(0);
         }
@@ -977,7 +977,7 @@ void cf::CfResPcImpl::open() {
             if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
                 field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
                 if (field_00->mField6F8[0] != 0) {
-                    field_00->mField6F8[0]->flags7A4 |= 0x400000;
+                    field_00->mField6F8[0]->flags7A4.set(0x400000);
                 }
                 if (obj98 != 0 && field_00->mField6F8[0] != 0) {
                     if (!(field_00->unk64 & 0x2) || !(gmGameFlags & 0x2040400)) {
@@ -1001,7 +1001,7 @@ void cf::CfResPcImpl::open() {
             if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
                 field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
                 if (field_00->mField6F8[1] != 0) {
-                    field_00->mField6F8[1]->flags7A4 |= 0x400000;
+                    field_00->mField6F8[1]->flags7A4.set(0x400000);
                 }
                 if (obj98 != 0 && field_00->mField6F8[1] != 0) {
                     if ((field_00->unk64 & 0x2) && (gmGameFlags & 0x2040400)) {

@@ -653,7 +653,7 @@ void CMenuEnemyState::Move() {
         cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
         int skipDist = 0;
         bool hasModel = actor2 != NULL && actor2->mSubObj98 != NULL;
-        if (hasModel && ((actor2->mSubObj98->flags7A4 >> 26) & 1)) {
+        if (hasModel && actor2->mSubObj98->flags7A4.bit(26)) {
             skipDist = 1;
         }
 

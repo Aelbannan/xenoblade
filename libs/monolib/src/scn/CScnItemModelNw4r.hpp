@@ -46,75 +46,6 @@ struct ResMdlData;
 class CScn;
 class CScnItemModelNw4r;
 
-// Opaque sub-object at CScnItemModelNw4r+0x16C8 (the CMdlMaterial instance,
-// 0x38 bytes; see CMdlMaterial.hpp). Kept opaque so the virtual-dtor member
-// type does not drag dtor/vtable codegen into this TU.
-struct CScnItemModelNw4rSub16C8 {
-    u8 data[0x38];
-};
-
-// 12-byte block at CScnItemModelNw4r+0x76C: an 8-byte value pair plus a
-// 4-byte tail. scnImN4CopyBlk76C copies it as u64-pair + u32-tail (OSLaunch
-// titleId pattern: loads w0,w1 then stores w1(+4),w0(+0)).
-struct CScnItemModelNw4rBlock76C {
-    u64 pair;   // 0x76C..0x774
-    u32 tail;   // 0x774..0x778
-};
-
-// Frame-output slot written by scnImN4FeedLook: a u16 value at +6 (the
-// current frame-table entry, fed to the CMdlLook handle). Only the +6
-// member is known.
-struct CScnItemModelNw4rFrameOut {
-    u8 _00[0x6];
-    u16 field_6;   // 0x06
-};
-
-
-// Virtual-dispatch view for the scene-root handle returned by getScnRootPtr:
-// the vtable-0x2C slot returns the MemManager handle used for the CMdlLook
-// fallback allocation (declared virtual N lands at 8+4*N, so v09 -> 0x2C).
-struct CScnItemModelNw4rRootHandle {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual u32 v09() = 0;   // vtable 0x2C (MemManager handle)
-};
-
-// Node-id collection list passed to TexMan_CollectNodeIds (array at +0x0,
-// count at +0x4).
-struct CScnItemModelNw4rNodeIdList {
-    u32* array;   // +0x0
-    u32 count;    // +0x4
-};
-
-// Minimal view of the anim sub-object at CScnItemModelNw4r+0xC (the retail
-// CScn80496B0C from CScn_80496B0C.cpp; only the +0x0 owner pointer is
-// checked by scnImN4PoseHook before passing the object to scn80496RefreshTRS).
-struct CScnItemModelNw4rAnimC {
-    void* field_0x0;   // +0x00 owner (CScn*)
-};
-
-
-// 4-byte node-name handle returned by the scnImN4SetNodeHid name-resolve helper
-// (mirrors the nw4r ResName wrapper shape: a single const char*).
-struct CScnItemModelNw4rName {
-    const char* p;
-};
-
-// Virtual-dispatch view for the +0x7F0 hook-table entries (vtable-0xC slot
-// called with the model as the sole arg by scnImN4UpdateBounds).
-struct CScnItemModelNw4rHookV0C {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02(CScnItemModelNw4r* self) = 0;   // vtable 0xC
-};
-
 // 0x20-byte shadow-node entry at CScnItemModelNw4r+0x17DC (two entries;
 // scnImN4SetShadowNd fills/clears one from a named resource node).
 struct CScnItemModelNw4rShadowNode {
@@ -123,27 +54,13 @@ struct CScnItemModelNw4rShadowNode {
     u16 field_0x18;     // +0x18 (set to 0xA)
     u16 field_0x1A;     // +0x1A (set to 0x5A)
     s16 id;             // +0x1C (resource node id, -1 = free)
-    u16 field_0x1E;     // +0x1E (cleared when set)
+    u16 field_0x1E;     // +0x1E flags (1: start again at the node; cleared when set)
 
     // Stores the two step rates as percentages (read back as 0.01f * rate).
     // Out of line in retail: dead-stripped after being auto-inlined into
     // scnImN4StampShadNd, but its 100.0f keeps its .sdata2 slot right after
     // the ctor's constants.
     void setRates(f32 rateA, f32 rateB);
-};
-
-// Frame-id table at CScnItemModelNw4r+0x17CC: same buffer-holder shape as
-// CScnItemModel824 (owned u32 array, count, capacity, ownership sentinel).
-// Its non-inline dtor sits right after the model ctor (retail 0x804871B0)
-// and is auto-inlined into ~CScnItemModelNw4r.
-struct CScnItemModelNw4rFrameTbl {
-    CScnItemModelNw4rFrameTbl() : data(0), count(0), id(-1) {}
-    ~CScnItemModelNw4rFrameTbl();
-
-    u32* data;   // 0x00 frame ids (carved from the +0x864 pool)
-    u32 count;   // 0x04
-    u32 cap;     // 0x08
-    u32 id;      // 0x0C ownership sentinel (0xFFFFFFFF = not owned)
 };
 
 // The g3d callback interfaces are private bases: retail's RTTI base list
@@ -221,16 +138,18 @@ public:
     virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing,
                                        nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
 
-    nw4r::g3d::ResMdl getResMdl() const { return nw4r::g3d::ResMdl(field_0x146C); }
+    nw4r::g3d::ResMdl getResMdl() const { return field_0x146C; }
 
     // Non-virtual helpers defined in CScnItemModelNw4r.cpp.
     void syncCamHookup();                                     // inline (retail Func80487EE0 tail)
     void scanUserData();
     void updateShadowMtx(nw4r::math::MTX34* worldMtxBase);
     void updateShadowPos();
+    void updateBoundFromBox();
+    void updateCulled();
 
     // 0x1464 ICalcWorldCallback vptr, 0x1468 IScnObjCallback vptr.
-    /* 0x146C */ nw4r::g3d::ResMdlData* field_0x146C; // model resource data (name at +0x48)
+    /* 0x146C */ nw4r::g3d::ResMdl field_0x146C; // model resource data (name at +0x48)
     /* 0x1470 */ nw4r::g3d::ScnGroup* field_0x1470;  // parent scene group (Remove children by vfuncCC)
     /* 0x1474 */ nw4r::g3d::ScnGroup* field_0x1474;  // scene group receiving inserted scene objects (Insert)
     /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by vfuncB0)
@@ -240,8 +159,8 @@ public:
     /* 0x1488 */ nw4r::g3d::AnmObjTexSrtRes* field_0x1488; // tex-srt animation bound to the ScnMdl
     /* 0x148C */ nw4r::g3d::AnmObjTexPatRes* field_0x148C; // tex-pattern animation bound to the ScnMdl
     /* 0x1490 */ nw4r::g3d::AnmObjMatClrRes* field_0x1490; // material-colour animation bound to the ScnMdl
-    /* 0x1494 */ void* field_0x1494;                 // node table buffer (static pool or heap)
-    /* 0x1498 */ void* field_0x1498;                 // second node table buffer (static pool or heap)
+    /* 0x1494 */ nw4r::math::MTX34** field_0x1494;   // pairs (parent node matrix, own node matrix), pool or heap
+    /* 0x1498 */ nw4r::math::MTX34** field_0x1498;   // the same for the coupled model
     /* 0x149C */ u16 field_0x149C;                    // cleared by the ctor
     /* 0x149E */ u16 field_0x149E;                    // u16 flag cleared by vfuncB8
     /* 0x14A0 */ u32 field_0x14A0;                    // node index compared by ExecCallbackA
@@ -265,12 +184,14 @@ public:
     /* 0x1770 */ CMdlAnmEye field_0x1770;            // eye-anim state machine (0x30 bytes)
     /* 0x17A0 */ CMdlDynamics mDynamics;             // dynamics sub-object
     /* 0x17C8 */ CMdlLook* field_0x17C8;             // look-at controller (vfunc6C / vfunc70)
-    /* 0x17CC */ CScnItemModelNw4rFrameTbl mFrameTbl; // frame-id table (released by the dtor)
+    /* 0x17CC */ resvector<u32> mFrameTbl; // frame-id table (released by the dtor)
     /* 0x17DC */ CScnItemModelNw4rShadowNode shadowNodes[2];  // 0x17DC..0x181C (shadow nodes, scnImN4SetShadowNd)
     // Push the act-data transform and scale into the g3d scene object.
     void pushXform();
-    // Whether `amount` more bytes fit in the 0xC00-byte +0x864 pool.
-    u32 hasPoolSpace(u32 amount);
+    // Whether `size` more bytes fit in the pool.
+    bool hasPoolSpace(u32 size) const;
+    // Carves `size` bytes from the pool; null when they do not fit.
+    void* allocPool(u32 size);
     // Material group cull toggle forwarded to mMaterial.
     void applyMatCull(int show, u32 subIdx);
 };
@@ -328,14 +249,8 @@ extern u8 gScnImN4AllocPathFlag;
 // .sdata2 constants used by the ctor: 30.0f (radius flag threshold) and the
 // 2^52 u32->double conversion magic.
 
-// PlayPolicy assert strings (.data): file / format for the
-// AnmScnRes::SetPlayPolicy address-range check.
-extern char sG3dAnmobjFileName[];
-extern char sNw4rPointerErrorMsg[];
-
 // Node-name pointer (.sdata) the ctor resolves with ResMdl::GetResNode(PCc)
 // for the +0x14A0 node index / frame-table setup.
-extern const char* spScnImN4NodeName;
 
 // Cross-TU callees used by the flag-sync functions (scnImN4SyncVisFlg /
 // scnImN4SyncCamFlg): bit-21/bit-8 flag setters (CScnItemModel.cpp) and the
@@ -355,26 +270,8 @@ extern const char* spScnImN4NodeName;
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.
 
-// scnImN4UpdateMatFade material/tev assert strings (.data) + varargs (.sdata) and
-// the 255.0f alpha constant (.sdata2).
-extern char sTevNullAssertFilePath[];   // tev null assert file
- extern char sScnTevNullPanicFmt[];
- extern char sPixAlignFileName[];  // pix misaligned assert file
- extern u32 sNw4rAccessorAssertMsgs[];
-extern char sTevNullAssertVarargs;     // tev null vararg (.sdata)
- extern char sScnTevNullPanicVararg;
-// scnImN4UpdateVis fade clamp minimum (.sdata2).
-extern char sScnItemModelFileName[];   // panic file path (.data)
-extern char sScnItemModelGetNameFmt[];   // panic format string (.data)
-extern char sScnItemPanicVararg1;     // panic vararg string (.sdata, @sda21)
-extern char sShadowPanicArgB;     // panic vararg string (.sdata, @sda21)
-
-extern char sItemModelPanicArgC;     // panic vararg string (.sdata, @sda21)
-
-
 // scnImN4ScanUserData searched user-data item name (.sdata pointer; the string it
 // points to is .data). Loaded with lwz @sda21, passed to strcmp.
-extern const char* spScnImN4UserDataItemName;
 
 // Node-buffer setup / owner-memory helpers (defined in CScnItemModel.cpp /
 // CScn.cpp): set the model's working param, resolve the owner's memory
@@ -424,9 +321,9 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, con
 
 // Node-table helpers (defined in CScnUtilNw4r.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.
-int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode);
+int TexMan_CountRootNodes(nw4r::g3d::ResNode node);
 extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node,
-                              CScnItemModelNw4rNodeIdList* pList);
+                              resvector<u32>* pList);
 
 
 

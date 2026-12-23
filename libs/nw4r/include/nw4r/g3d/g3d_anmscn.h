@@ -120,6 +120,10 @@ public:
     virtual u32 GetSpecularLightID(u32 refNumber) const; // at 0x78
     virtual bool HasSpecularLight(u32 refNumber) const;   // at 0x7C
 
+    void SetPlayPolicy(PlayPolicyFunc func) {
+        FrameCtrl::SetPlayPolicy(func);
+    }
+
     void UpdateCache();
 
     virtual void G3dProc(u32 task, u32 arg, void* pArg); // at 0x18

@@ -287,36 +287,6 @@ struct ResPixDL {
     };
 };
 
-class ResMatPix : public ResCommon<ResPixDL> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF_EX(ResMatPix, ResPixDL);
-
-    void DCStore(bool sync);
-    ResMatPix CopyTo(void* pDst) const;
-
-    void CallDisplayList(bool sync) const;
-
-    bool GXGetAlphaCompare(GXCompare* pComp0, u8* pRef0, GXAlphaOp* pLogic,
-                           GXCompare* pComp1, u8* pRef1) const;
-    void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp logic,
-                           GXCompare comp1, u8 ref1);
-
-    bool GXGetZMode(GXBool* pTest, GXCompare* pCompare, GXBool* pUpdate) const;
-    void GXSetZMode(GXBool test, GXCompare compare, GXBool update);
-
-    bool GXGetBlendMode(GXBlendMode* pMode, GXBlendFactor* pSrcFactor,
-                        GXBlendFactor* pDstFactor, GXLogicOp* pLogic) const;
-    void GXSetBlendMode(GXBlendMode mode, GXBlendFactor srcFactor,
-                        GXBlendFactor dstFactor, GXLogicOp logic);
-
-    bool GXGetDstAlpha(GXBool* pEnable, u8* pAlpha) const;
-    void GXSetDstAlpha(GXBool enable, u8 alpha);
-
-    void EndEdit() {
-        DCStore(false);
-    }
-};
-
 /******************************************************************************
  *
  * ResMatTevColor

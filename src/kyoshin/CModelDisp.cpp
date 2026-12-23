@@ -252,7 +252,7 @@ void CModelDisp::updateSlots() {
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->CfObjectModel_getAnimState());
             h->actParam.pushAnimNode(h->mMcaAnim, actor->mMcaRes94);
             // Clear act-param flag bit 8, then restart its chain buffer.
-            h->actParam.field0C &= ~0x100;
+            h->actParam.field0C.reset(0x100);
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
             // Per-slot color triple (subY differs when the weapon id is 6).
             f32 subX = 0.0f;
@@ -285,7 +285,7 @@ void CModelDisp::updateSlots() {
                 }
             }
             setAnimSubPos(&h->actParam, &ml::CVec3(subX, subY, subZ));
-            h->actParam.field0C |= 0x160;
+            h->actParam.field0C.set(0x160);
             // +0x04 is an integer word in retail: ModelDispEquip_SetActParamParent stays
             // out of line only with the pointer-to-int conversion in its body.
             h->actParam.field04 = reinterpret_cast<u32>(this);

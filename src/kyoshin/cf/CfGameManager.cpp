@@ -461,8 +461,6 @@ VoiceList* getGameMgr();
 int CTaskGame_hasLoadScreen();
 
 
-extern "C" u32 gEventSequenceFlags;
-
 extern u8 gFixedMapItemFlag;
 
 
@@ -1253,7 +1251,7 @@ void cf::CfGameManager::func_8007D1A0() {
         gmGameStateFlag5C = 1;
         gmFloat68 = 45.0f;
         gmTransitionIndex = -1;
-        gEventSequenceFlags |= 0x20;
+        gEventSequenceFlags.set(0x20);
         gmPauseFlags &= ~0x8;
     }
 
@@ -1287,14 +1285,9 @@ FixStr<32>::FixStr() {
 void cf::CfGameManager::prepareTextBuffer() {
     MenuSnd_RestartBGM_88D34(nullptr, 2.5f, 1.0f, 1);
     if (gmTransitionCounter != 0) {
-        u32 flagsEE0 = gEventSequenceFlags;
-        s16 resetValue = -1;
-        u32 flagsE28 = gmPauseFlags;
-        flagsEE0 &= ~0x20;
-        gmTransitionIndex = resetValue;
-        flagsE28 &= ~8;
-        gEventSequenceFlags = flagsEE0;
-        gmPauseFlags = flagsE28;
+        gmTransitionIndex = -1;
+        gEventSequenceFlags.reset(0x20);
+        gmPauseFlags &= ~8;
     }
     gmTimerCounter = 0;
     gmTransitionCounter = 0;
@@ -1323,9 +1316,8 @@ void cf::CfGameManager::func_8007D84C() {
     CfSoundMan_ClearFxEffect(1, 0);
     UIBattleRemoveAll(0);
     CUICfManager_setFlagState(0);
-    const u32& seqFlags = gEventSequenceFlags;
-    if ((seqFlags & 0x40) != 0) {
-        gEventSequenceFlags &= ~0x40;
+    if (gEventSequenceFlags.test(0x40)) {
+        gEventSequenceFlags.reset(0x40);
     }
     memset(unk94, 0, sizeof(unk94));
     unk90 = nullptr;
@@ -3976,7 +3968,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         cf::CfGameManager::queueCameraRequest(6, 3, 0, nullptr, 0);
         cf::CfGameManager::queueCameraRequest(0x24, 0, 0, nullptr, 0);
         cf::CfGameManager::queueCameraRequest(0x22, 0, 0, nullptr, 0);
-        gEventSequenceFlags |= 0x100;
+        gEventSequenceFlags.set(0x100);
         gmPauseFlags |= 0x20;
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* member = cf::CfGameManager::getPlayer(i);

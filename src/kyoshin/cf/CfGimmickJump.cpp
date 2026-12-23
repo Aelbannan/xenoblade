@@ -187,7 +187,7 @@ void CfGimmickJump::moveRiders() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CActParamAnimGame* anim = getRiderAnim(actor);
-                    if (anim != 0 && (anim->field0C & 2) == 0 && (anim->getFlags4EC() & 2) == 0) {
+                    if (anim != 0 && !anim->field0C.test(2) && (anim->getFlags4EC() & 2) == 0) {
                         anim->field4EC = (anim->field4EC & ~0xA0000) | 0x40000;
                         f32 step = 0.3f * gmScene->getFrameDelta();
                         f32 dx = step * mPullX[i];

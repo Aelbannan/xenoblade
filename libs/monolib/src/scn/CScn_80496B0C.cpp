@@ -68,7 +68,7 @@ inline void CScnChild80496B0C::unbindModelNode(u32 nodeId) {
     if (nodeId != 0xFFFFFFFF) {
         for (int i = 0; i < 3; i++) {
             if (field_0x84[i] != NULL) {
-                field_0x84[i]->field_0x10->Release(nw4r::g3d::ResMdl(field_0xA8), nodeId,
+                field_0x84[i]->field_0x10->Release(field_0xA8, nodeId,
                                                    nw4r::g3d::AnmObjChr::BIND_PARTIAL);
                 break;
             }
@@ -81,7 +81,7 @@ inline void CScnChild80496B0C::bindModelNode(u32 nodeId) {
     if (nodeId != 0xFFFFFFFF) {
         for (int i = 0; i < 3; i++) {
             if (field_0x84[i] != NULL) {
-                field_0x84[i]->field_0x10->Bind(nw4r::g3d::ResMdl(field_0xA8), nodeId,
+                field_0x84[i]->field_0x10->Bind(field_0xA8, nodeId,
                                                 nw4r::g3d::AnmObjChr::BIND_PARTIAL);
                 break;
             }
@@ -160,24 +160,8 @@ void CScn80496B0C::SetupChildren(CScn* scn, CScnItemModelNw4r* model, u16 slot) 
         nw4r::g3d::AnmObjChrBlend::Construct(
             getScnRootSel47C(scn), &size, resMdl, 6);
     this->field_0x1CC = blend;
-    nw4r::g3d::ResMdlData* resData = this->field_0x1D0.ptr();
-    CScnChild80496B0C* a = this->field_0x8;
-    a->field_0xAC = this;
-    a->field_0x98 = blend;
-    a->field_0x94 = slot;
-    a->field_0x90 = 0;
-    a->field_0xA8 = resData;
-    CScnChild80496B0C* b;
-    nw4r::g3d::AnmObjChrBlend* bBlend;
-    nw4r::g3d::ResMdlData* bResData;
-    bBlend = this->field_0x1CC;
-    bResData = this->field_0x1D0.ptr();
-    b = this->field_0xC;
-    b->field_0xAC = this;
-    b->field_0x98 = bBlend;
-    b->field_0x94 = slot;
-    b->field_0x90 = 1;
-    b->field_0xA8 = bResData;
+    this->field_0x8->init(this, this->field_0x1D0, blend, slot, 0);
+    this->field_0xC->init(this, this->field_0x1D0, this->field_0x1CC, slot, 1);
 }
 
 // Evaluates node `name` of the head's animation at `frame`. The result stays in
@@ -406,7 +390,7 @@ void CScn80496B0C::UpdateCrossfade() {
     if (!this->field_0x8->HasHead()) {
         return;
     }
-    if (this->field_0x4->flags7A4 & 0x2000) {
+    if (this->field_0x4->flags7A4.test(0x2000)) {
         // Whole frames only.
         int frames = this->field_0x178 * this->field_0x0->getFrameDelta() + 0.5f;
         this->field_0x8->setUpdateRateInt(frames);
@@ -450,7 +434,7 @@ CScnChild80496B0C::CScnChild80496B0C() {
     field_0x9C.x = 0.0f;
     field_0x9C.y = 0.0f;
     field_0x9C.z = 0.0f;
-    field_0xA8 = 0;
+    field_0xA8 = nw4r::g3d::ResMdl(NULL);
     field_0xAC = 0;
     memset(elems, 0, sizeof(elems));
     memset(field_0x84, 0, sizeof(field_0x84));

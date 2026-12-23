@@ -172,7 +172,7 @@ void cf::CtrlRemote::decideAction()
                     cf::CActParamAnimGame* s = player()->mTarget[0];
                     u32 f4ec = s->field4EC;
                     if ((f4ec & 0x10) != 0) {
-                        if ((s->field0C & 2) != 0 || (f4ec & 2) != 0) {
+                        if (s->field0C.test(2) || (f4ec & 2) != 0) {
                             s->field4EC &= ~0x10;
                         }
                     }
@@ -228,13 +228,13 @@ void cf::CtrlRemote::decideAction()
                 player()->CBattleState_isStatusActive(0xf) != 0) {
                 mField8 = 0.0f;
                 if (player()->mTarget[0] != NULL) {
-                    player()->mTarget[0]->field0C |= 0x400;
+                    player()->mTarget[0]->field0C.set(0x400);
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                     mField8 = 0.0f;
                     if (player()->mTarget[0] != NULL) {
-                        player()->mTarget[0]->field0C |= 0x400;
+                        player()->mTarget[0]->field0C.set(0x400);
                     }
                 }
             }

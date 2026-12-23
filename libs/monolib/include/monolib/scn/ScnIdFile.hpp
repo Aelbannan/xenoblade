@@ -18,7 +18,7 @@ struct ScnWpoiHeader {
 // One entry of the IDDE chunk directory (8 bytes).
 struct ScnResEntry {
     u16 type;
-    u16 field_0x2;
+    u16 count;  // number of records in the chunk
     u32 offset; // from the start of the IDDE file
 };
 

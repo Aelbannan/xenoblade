@@ -39,7 +39,9 @@ CETrailLight* CETrailLight::Init(CResHolder* parent) {
         return this;
     }
     this->m_light->setAttnMode(3);
-    this->m_light->unk30 = (this->m_light->unk30 & ~0xFu) | 0xFu;
+    CLight* light = this->m_light;
+    light->unk30.reset(0xF);
+    light->unk30.set(0xF);
     this->m_light->setEnable(0);
     return this;
 }

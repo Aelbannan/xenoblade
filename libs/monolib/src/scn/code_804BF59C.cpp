@@ -59,7 +59,7 @@ CScnEnvLgtData::CScnEnvLgtData() {
     mDirColor[1] = 1.0f;
     mDirColor[2] = 1.0f;
     mDirColorA = 1.0f;
-    mFlags = 0;
+    mFlags.clear();
     initLights();
 }
 
@@ -161,11 +161,11 @@ void CScnEnvLgtData::applyLightRig() {
     for (int i = 0; i < 8; i++) {
         nw4r::g3d::G3DState::SetLightObj(mLightObjs[i], i);
     }
-    if (mFlags & 0x20) {
+    if (isFlag(0x20)) {
         Scn_GetCurrentScene()->mLgtCtrl->scnLgtPushFogNone();
     } else if (mLerpSpeed != 0.0f && mLerpSpeed != 1.0f) {
         Scn_GetCurrentScene()->mLgtCtrl->scnLgtScaleLgtRing(mLerpSpeed);
-    } else if (mFlags & 1) {
+    } else if (isFlag(1)) {
         Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode10();
     } else {
         Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode20();
@@ -179,7 +179,7 @@ void CScnEnvLgtData::applyLightRig() {
 void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 height) {
     int outdoor;
     if (!reset || !isFlag(8)) {
-        mFlags &= ~0x67;
+        mFlags.reset(0x67);
         mAmbMul.x = 0.5f;
         mAmbMul.y = 0.5f;
         mAmbMul.z = 0.5f;
@@ -190,7 +190,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
         return;
     }
     if (isFlag(0x10)) {
-        mFlags &= ~0x61;
+        mFlags.reset(0x61);
         mDirColorMul.x = 0.5f;
         mDirColorMul.y = 0.5f;
         mDirColorMul.z = 0.5f;
@@ -201,7 +201,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
             mDirColorMul.x = 0.5f;
             mDirColorMul.y = 0.5f;
             mDirColorMul.z = 0.5f;
-            mFlags &= ~0x40;
+            mFlags.reset(0x40);
         } else {
             int cast = 1;
             if (isFlag(0x40)) {
@@ -210,7 +210,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
                     outdoor = isFlag(1);
                     cast = 0;
                 } else {
-                    mFlags &= ~0x40;
+                    mFlags.reset(0x40);
                 }
             }
             if (cast) {
@@ -224,16 +224,16 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
                         mDirColorMul.z = 0.5f;
                     }
                     if (ScnRes_HasFlaggedEntry_E5A0(0x20)) {
-                        mFlags |= 0x20;
+                        mFlags.set(0x20);
                     } else {
-                        mFlags &= ~0x20;
+                        mFlags.reset(0x20);
                     }
-                    mFlags |= 0x40;
+                    mFlags.set(0x40);
                     mDirColorBase2 = *pos;
                 } else {
                     outdoor = (Scn_GetCurrentScene()->mLgtCtrl->flags >> 2) & 1;
                     mDirColorMul = mAmbMul;
-                    mFlags &= ~0x40;
+                    mFlags.reset(0x40);
                 }
             }
         }
@@ -244,7 +244,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
                 mDirColorBase[1] = mAmbColorBase[1];
                 mDirColorBase[2] = mAmbColorBase[2];
             }
-            mFlags |= 1;
+            mFlags.set(1);
         } else {
             if (isFlag(1)) {
                 mLerpT = 1.0f;
@@ -252,7 +252,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
                 mDirColorBase[1] = mAmbColorBase[1];
                 mDirColorBase[2] = mAmbColorBase[2];
             }
-            mFlags &= ~1;
+            mFlags.reset(1);
         }
     }
     if (isFlag(4) && mode) {
@@ -279,19 +279,19 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
         }
         mAmbMul = mDirColorMul;
         if (mode) {
-            mFlags |= 4;
+            mFlags.set(4);
         } else {
-            mFlags &= ~4;
+            mFlags.reset(4);
         }
     }
-    mFlags |= 2;
+    mFlags.set(2);
 }
 
 // Blends the ambient colour between its two base triples by mLerpT (scaled
 // by 2*mAmbMul, saturated at 1.0) and steps mLerpT down; without a pending
 // blend (flag 2) it snaps to the base colour.
 void CScnEnvLgtData::updateColor() {
-    if (mFlags & 2) {
+    if (isFlag(2)) {
         f32 s = 1.0f - mLerpT;
         f32 t = mLerpT;
         mAmbColor.x = 2.0f * mAmbMul.x * (mDirColorBase[0] * t + mAmbColorBase[0] * s);
@@ -310,7 +310,7 @@ void CScnEnvLgtData::updateColor() {
         if (mLerpT < 0.0f) {
             mLerpT = 0.0f;
         }
-        mFlags &= ~2;
+        mFlags.reset(2);
     } else {
         mAmbColor.x = mAmbColorBase[0];
         mAmbColor.y = mAmbColorBase[1];
@@ -349,7 +349,7 @@ static inline void ScnEnvLgt_Saturate(f32& v) {
 void CScnEnvLgtData::applyFalloff() {
     f32 scale;
     f32 intensity;
-    if (mFlags & 1) {
+    if (isFlag(1)) {
         scale = mDirColor[0];
         intensity = mDirColor[2];
         sScnEnvLgtFalloffIdx = 2;
@@ -365,7 +365,7 @@ void CScnEnvLgtData::applyFalloff() {
     ml::CCol4 color(1.0f, 1.0f, 1.0f, 1.0f);
     CLight* light = mLights;
     for (int i = 0; i < 8; i++, light++) {
-        if (!(light->unk30 & 0x10000)) {
+        if (!light->unk30.test(0x10000)) {
             break;
         }
         if (light->unk34 == 1) {
@@ -387,9 +387,10 @@ void CScnEnvLgtData::applyFalloff() {
 // either way.
 void CScnEnvLgtData::enableFlag80(int enable) {
     if (enable != 0) {
-        mFlags = (mFlags & ~0x100) | 0x80;
+        mFlags.reset(0x100);
+        mFlags.set(0x80);
     } else {
-        mFlags &= ~0x80;
+        mFlags.reset(0x80);
     }
 }
 
@@ -397,8 +398,9 @@ void CScnEnvLgtData::enableFlag80(int enable) {
 // either way.
 void CScnEnvLgtData::enableFlag100(int enable) {
     if (enable != 0) {
-        mFlags = (mFlags & ~0x80) | 0x100;
+        mFlags.reset(0x80);
+        mFlags.set(0x100);
     } else {
-        mFlags &= ~0x100;
+        mFlags.reset(0x100);
     }
 }

@@ -32,7 +32,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 static f32 sProbeRandScale = 0.005f;  // name-guess
 
 inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
-    if (obj->mTarget[0] != 0 && obj->mSubObj98 != 0 && (obj->mSubObj98->flags7A4 & 0x10000) == 0) {
+    if (obj->mTarget[0] != 0 && obj->mSubObj98 != 0 && !obj->mSubObj98->flags7A4.test(0x10000)) {
         obj->setAnimModeArgs(3, 0, -1, 1);
         obj->setStateBitFlag(4);
         mStateFlags |= 1;
@@ -312,7 +312,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                 if (targetAnim != 0) {
                                     if ((targetAnim->field4EC & 2) != 0) {
                                         height = 3.0f + target->CfObject_getPosVector()->y;
-                                    } else if ((targetAnim->field0C & 2) == 0) {
+                                    } else if (!targetAnim->field0C.test(2)) {
                                         keepHeight = 1;
                                     }
                                 }
@@ -331,9 +331,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
                 if ((mMoveFlags & 0x10) != 0) {
-                    anim->field0C |= 0x2000;
+                    anim->field0C.set(0x2000);
                 } else if ((mMoveFlags & 0x20) != 0) {
-                    anim->field0C |= 0x4000;
+                    anim->field0C.set(0x4000);
                 }
             }
             if ((mMoveFlags & 0x40) != 0) {
@@ -662,9 +662,9 @@ void cf::CtrlMoveEne::updateBattleMove() {
         }
         // Mirror the +0x10 / +0x20 flags into the battle sub-object.
         if ((ctrl->mMoveFlags & 0x10u) != 0) {
-            f60->field0C |= 0x2000;
+            f60->field0C.set(0x2000);
         } else if ((ctrl->mMoveFlags & 0x20u) != 0) {
-            f60->field0C |= 0x4000;
+            f60->field0C.set(0x4000);
         }
     }
     u32 f4ec = f60->field4EC;
@@ -981,9 +981,9 @@ void cf::CtrlMoveEne::CheckActorState(
     }
     f60->field536 = mode;
     if (locked != 0) {
-        f60->field0C |= 0x00800000;
+        f60->field0C.set(0x00800000);
     } else {
-        f60->field0C &= ~0x00800000u;
+        f60->field0C.reset(0x00800000);
     }
     f60->field494 = mSpeedScaleSmoothed;
     f60->field490 = 2.0f * mSpeedScaleSmoothed;
@@ -1030,9 +1030,9 @@ void cf::CtrlMoveEne::TickMoveControl() {
                 }
             }
             if ((mMoveFlags & 0x10u) != 0) {
-                f60->field0C |= 0x2000;
+                f60->field0C.set(0x2000);
             } else if ((mMoveFlags & 0x20u) != 0) {
-                f60->field0C |= 0x4000;
+                f60->field0C.set(0x4000);
             }
         }
         if ((mMoveFlags & 0x40u) != 0) {
@@ -1679,7 +1679,7 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
     if ((mStateFlags & 1u) != 0) {
         cf::CfObjectMove* sub = mpDataPtr->mField28;
         CScnItemModelNw4r* p98 = sub->mSubObj98;
-        if (p98 != 0 && (p98->flags7A4 & 0x10000u) != 0) {
+        if (p98 != 0 && p98->flags7A4.test(0x10000u)) {
             if (sub->mTarget[0] != 0) {
                 startAnimSlot(sub->mTarget[0], 1, 0, -1, 0);
             }

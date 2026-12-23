@@ -4,6 +4,26 @@
 namespace nw4r {
 namespace g3d {
 
+inline void FuncObjCalcWorld::CheckCallbackA(u32 nodeID, ChrAnmResult* pResult, ResMdl mdl) {
+    if (nodeID == mNodeID && (mTiming & ScnObj::CALLBACK_TIMING_A)) {
+        mpCallback->ExecCallbackA(pResult, mdl, this);
+    }
+}
+
+inline void FuncObjCalcWorld::CheckCallbackB(u32 nodeID, math::MTX34* pM, math::VEC3* pS,
+                                             u32* pWMAttr, ResMdl mdl) {
+    if (nodeID == mNodeID && (mTiming & ScnObj::CALLBACK_TIMING_B)) {
+        WorldMtxManip manip(pM, pS, pWMAttr);
+        mpCallback->ExecCallbackB(&manip, mdl, this);
+    }
+}
+
+inline void FuncObjCalcWorld::CheckCallbackC(math::MTX34* pMtxArray, ResMdl mdl) {
+    if (mTiming & ScnObj::CALLBACK_TIMING_C) {
+        mpCallback->ExecCallbackC(pMtxArray, mdl, this);
+    }
+}
+
 void CalcWorld(
     math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const u8 *pByteCode, const math::MTX34 *pBaseMtx,
     ResMdl mdl, AnmObjChr *pAnmChr, FuncObjCalcWorld *pFuncObj, u32 rootAttrib

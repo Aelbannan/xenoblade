@@ -13,7 +13,7 @@ class CVirtualLightObj {
 public:
     CVirtualLightObj();
     virtual ~CVirtualLightObj() {}
-    virtual ml::CCol4 getColor();
+    virtual ml::CCol4 getColor() const;
     virtual f32 getSentinel();
     // Out of line in kyoshin/cf/CTaskEnvironment.cpp (retail text order;
     // CScnVirtualLight calls them too).

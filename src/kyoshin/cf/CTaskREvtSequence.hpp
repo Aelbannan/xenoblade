@@ -44,8 +44,8 @@ u32 isEventPending();
 // .sbss presentation/mode flag (co-op secondary mode bitfield)
 extern u32 gmPauseFlags;
 
-// .sbss event-sequence flag word (bit 25 cleared by Term)
-extern u32 gEventSequenceFlags;
+// gEventSequenceFlags (0x40 cleared by Term)
+#include "kyoshin/code_800B06A4Api.hpp"
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"

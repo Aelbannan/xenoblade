@@ -143,7 +143,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
         if ((unk64 & 0x2) || (unk64 & 0x4)) {
             bool effReady = 0;
             if (mSubObj98 != 0) {
-                effReady = !(mSubObj98->flags7A4 & 0x04000000);
+                effReady = !mSubObj98->flags7A4.test(0x04000000);
             }
             if (static_cast<cf::CfObjectImplMove*>(mSubObj38)->getCharEffect() != 0) {
                 bool scaleHi = 0;
@@ -602,7 +602,7 @@ void cf::CfObjectMove::refreshPosition() {
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
         ml::CVec3 oldPos = anim->mVec3A8;
-        if (isKind(0x8) && (mSubObj98->flags7A4 & 0x10000) != 0 && (gmGameFlags & 0x01040000) == 0 &&
+        if (isKind(0x8) && mSubObj98->flags7A4.test(0x10000) && (gmGameFlags & 0x01040000) == 0 &&
             checkStateFlags8(0x1000) == 0) {
             resetMoveTarget();
             setAnimLastPos(mTarget[0], &mPos);
@@ -751,7 +751,7 @@ void cf::CfObjectMove::initAnimTarget() {
         u32 lightFlags = BdatValue::toU8(
             getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow));
         if ((lightFlags & 0x2) != 0) {
-            mSubObj98->mEnvLight.mFlags &= ~0x8;
+            mSubObj98->mEnvLight.mFlags.reset(8);
         }
         if ((lightFlags & 0x8) != 0) {
             mSubObj98->mEnvLight.enableFlag100(1);
@@ -956,9 +956,9 @@ void cf::CfObjectMove::CfObject_setMoveReadyFlag(int flag) {
     ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
     if (view != 0) {
         if (flag != 0) {
-            view->field0C |= 0x100;
+            view->field0C.set(0x100);
         } else {
-            view->field0C &= ~0x100;
+            view->field0C.reset(0x100);
         }
     }
 }
@@ -1092,7 +1092,7 @@ void cf::CfObjectMove::CfObject_setRotVec(const ml::CVec3* vec) {
             ml::math::abs(vec->z) > ml::epsilon) {
             ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             if (c4 != 0) {
-                c4->field0C |= 0x20;
+                c4->field0C.set(0x20);
             }
         }
     }
@@ -1132,7 +1132,7 @@ void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
     if (target != 0 && ((moveObj->mFlags68 & 0x4) != 0)) {
         setTurnScale(target, value);
-        ((::CActParamAnim*)moveObj->mTarget[0])->field0C |= 0x400;
+        ((::CActParamAnim*)moveObj->mTarget[0])->field0C.set(0x400);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mTarget6C0);
     if (moveTarget != 0) {
@@ -1822,8 +1822,11 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
     }
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mField6F8[i]);
-        if (s != 0 && (((s->flags7A4 >> 1) & 1) != flag)) {
-            s->setFlag2OnTree(flag);
+        if (s != 0) {
+            u32 shown = s->getFlag2();
+            if (shown != flag) {
+                s->setFlag2OnTree(flag);
+            }
         }
     }
 }

@@ -447,11 +447,11 @@ u32 scnVlGetSlotCnt(CLightEnv* env, u32 idx) { return env->mSlotCounts[idx]; }
 CLight* scnVlGetSlotPtr(CLightEnv* env, u32 idx) { return env->mSlotPtrs[idx]; }
 
 s32 scnVlTestArmed(CLight* light) {
-    return testFlagMask(&light->unk30, 0x10000);
+    return light->unk30.test(0x10000);
 }
 
 s32 scnVlTestFlags(CLight* light, u32 flags) {
-    return testFlagMask(&light->unk30, flags);
+    return light->unk30.test(flags);
 }
 
 // out = a - b. Retail tail-calls nw4r's VEC3Sub, whose copy follows directly.
@@ -481,7 +481,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
     CLight* dst;
     data->updateShape(vec, mode, enabled, height + getFade());
     if (mScene->getLgtCtrl()->isSinkBit1()) {
-        mScene->getLgtCtrl()->scnLgtGatherLights(data, (void*)vec, height);
+        mScene->getLgtCtrl()->scnLgtGatherLights(data, vec, height);
     } else {
         // Retail default-constructs an unused colour here (the ml::CCol4()
         // call at the head of this branch).
@@ -561,7 +561,7 @@ CScnItemLight* scnVlGetHandle(CScnLightMan* lightMan) { return lightMan->mLight;
 CScnLightMan* scnVlGetVal64(CScn* scene) { return scene->mLightMan; }
 
 s32 scnVlTestBit0(CScnEnvLgtData* data) {
-    return testFlagMask(&data->mFlags, 1);
+    return data->mFlags.test(1);
 }
 
 u32 scnVlGetCount(CScnEnvLgtData* data) { return data->mActiveLightCount; }

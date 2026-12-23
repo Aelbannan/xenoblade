@@ -240,7 +240,7 @@ void cf::CtrlPc::updateInput() {
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
             // Clear the lock-on bit when the target is stale.
             if (player()->mTarget[0]->field4EC.test(0x10) &&
-                ((player()->mTarget[0]->field0C & 2) != 0 || player()->mTarget[0]->field4EC.test(2))) {
+                (player()->mTarget[0]->field0C.test(2) || player()->mTarget[0]->field4EC.test(2))) {
                 player()->mTarget[0]->field4EC.clear(0x10);
             }
         }
@@ -407,7 +407,7 @@ void cf::CtrlPc::updateBattleState() {
             player()->mTarget[0]->field4EC &= ~4;
         }
 
-        if (player()->hasActorStatus(0x803) && (player()->mTarget[0]->field0C & 2) != 0 &&
+        if (player()->hasActorStatus(0x803) && player()->mTarget[0]->field0C.test(2) &&
             !player()->hasActorStatus(0x19) && !player()->hasActorStatus(0x1A)) {
             player()->mTarget[0]->field4EC |= 8;
         } else {

@@ -259,21 +259,21 @@ void cf::CfObjectMap::updateEvents() {
                 ml::CVec3 dir1(0.0f, 1.0f, 1.0f);
                 pDir1 = &dir1;
                 pDir1->normalizeSub();
-                ml::CVec3 scale1(0.5f, 0.5f, 0.5f);
+                ml::CCol3 scale1(0.5f, 0.5f, 0.5f);
                 this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 0, pDir1, &scale1);
 
                 ml::CVec3 dir2(0.0f, 1.0f, -1.0f);
                 pDir2 = &dir2;
                 pDir2->normalizeSub();
-                ml::CVec3 scale2(0.5f, 0.5f, 0.5f);
+                ml::CCol3 scale2(0.5f, 0.5f, 0.5f);
                 this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 1, pDir2, &scale2);
 
                 BdatValue attr;
                 attr.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((attr.b & 1) == 0) {
                     this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 0);
-                    ml::CVec3 dir3(0.15f, 0.15f, 0.15f);
-                    this->mEnvLgtCtrl->scnLgtWriteSlotScale(0, 0, &dir3, 46.0f);
+                    ml::CCol3 col3(0.15f, 0.15f, 0.15f);
+                    this->mEnvLgtCtrl->scnLgtWriteSlotScale(0, 0, &col3, 46.0f);
                     this->mEnvLgtCtrl->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 this->field_0x2F41 = 0;
@@ -330,12 +330,12 @@ void cf::CfObjectMap::updateFrame() {
     if (fx != 0) {
         if (gmGameFlags & 0x02000000) {
             if (this->field_0x2F41 == 0) {
-                ml::CVec3 vec(0.085f, 0.111f, 0.19f);
+                ml::CCol3 vec(0.085f, 0.111f, 0.19f);
                 fx->scnLgtWriteSlotScale(0, 0, &vec, 10000.0f);
                 this->field_0x2F41 = !this->field_0x2F41;
             }
         } else if (this->field_0x2F41 != 0) {
-            ml::CVec3 vec(0.15f, 0.15f, 0.15f);
+            ml::CCol3 vec(0.15f, 0.15f, 0.15f);
             fx->scnLgtWriteSlotScale(0, 0, &vec, 46.0f);
             this->field_0x2F41 = !this->field_0x2F41;
         }

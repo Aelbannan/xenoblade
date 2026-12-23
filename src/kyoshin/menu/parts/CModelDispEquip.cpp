@@ -372,9 +372,9 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 holder->actParam.initAnimState();
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->CfObjectModel_getAnimState());
                 holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMcaRes94);
-                holder->actParam.field0C &= ~0x100;
+                holder->actParam.field0C.reset(0x100);
                 setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
-                holder->actParam.field0C |= 0x160;
+                holder->actParam.field0C.set(0x160);
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
@@ -630,9 +630,9 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.initAnimState();
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
-    holder->actParam.field0C &= ~0x100;
+    holder->actParam.field0C.reset(0x100);
     setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
-    holder->actParam.field0C |= 0x160;
+    holder->actParam.field0C.set(0x160);
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
     this->colorA = 0.0f;
@@ -1056,9 +1056,9 @@ void CModelDispEquip::PrevEquipSlot() {
 void CModelDispEquip::FadeAlphaUp() {
     if (actParamHolder.mModel != 0) {
         colorA += 0.1f;
-        actParamHolder.actParam.field0C &= ~0x20;
+        actParamHolder.actParam.field0C.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C |= 0x20;
+        actParamHolder.actParam.field0C.set(0x20);
     }
 }
 
@@ -1069,9 +1069,9 @@ void CModelDispEquip::FadeAlphaUp() {
 void CModelDispEquip::FadeAlphaDown() {
     if (actParamHolder.mModel != 0) {
         colorA -= 0.1f;
-        actParamHolder.actParam.field0C &= ~0x20;
+        actParamHolder.actParam.field0C.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C |= 0x20;
+        actParamHolder.actParam.field0C.set(0x20);
     }
 }
 
@@ -1136,11 +1136,12 @@ void CModelDispEquip::ResetColorStep() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.2f, 0.0f, 0.0f);
         colorA = 0.0f;
-        actParamHolder.actParam.field0C &= ~0x20;
+        actParamHolder.actParam.field0C.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
+        actParamHolder.actParam.field0C.set(0x20);
+        actParamHolder.actParam.field0C.reset(0x100);
         setAnimSubPos(&actParamHolder.actParam, &color);
-        actParamHolder.actParam.field0C |= 0x100;
+        actParamHolder.actParam.field0C.set(0x100);
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
@@ -1156,11 +1157,12 @@ void CModelDispEquip::ResetColorWhite() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.0f, 0.0f, 0.0f);
         colorA = 0.0f;
-        actParamHolder.actParam.field0C &= ~0x20;
+        actParamHolder.actParam.field0C.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
+        actParamHolder.actParam.field0C.set(0x20);
+        actParamHolder.actParam.field0C.reset(0x100);
         setAnimSubPos(&actParamHolder.actParam, &color);
-        actParamHolder.actParam.field0C |= 0x100;
+        actParamHolder.actParam.field0C.set(0x100);
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;

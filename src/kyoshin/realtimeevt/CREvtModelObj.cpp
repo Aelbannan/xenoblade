@@ -503,14 +503,14 @@ void CREvtModelObj::stepSetup() {
             }
             mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
             if (mModel != nullptr) {
-                mModel->flags7A4 |= 0x20000000;
+                mModel->flags7A4.set(0x20000000);
                 mModel->setLeafDist7B0(0.0f);
-                mModel->flags7A8 |= 4;
+                mModel->flags7A8.set(4);
                 CScnItemModel* model = mModel;
                 if (mPtr1C->mFlags & 8) {
-                    model->flags7A8 |= 0x80;
+                    model->flags7A8.set(0x80);
                 } else {
-                    model->flags7A8 &= ~0x80;
+                    model->flags7A8.reset(0x80);
                 }
                 if (mPtr1C->mKind - 2 <= 1) {
                     if (mPtr1C->mFlags & 0x400) {
@@ -519,7 +519,7 @@ void CREvtModelObj::stepSetup() {
                         mModel->vfunc64(0);
                     }
                 }
-                if (mModel->flags7A4 & 0x800000) {
+                if (mModel->flags7A4.test(0x800000)) {
                     if (CfGameManager::getGameSubManager() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
                         mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);
@@ -580,8 +580,8 @@ void CREvtModelObj::stepSetup() {
             mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mExtractData, -1, 1);
             if (mModel != nullptr) {
                 mModel->setLeafDist7B0(0.0f);
-                mModel->flags7A4 |= 0x20000000;
-                mModel->flags7A8 |= 4;
+                mModel->flags7A4.set(0x20000000);
+                mModel->flags7A8.set(4);
                 if (mPtr1C->mKind - 2 <= 1) {
                     if (mPtr1C->mFlags & 0x400) {
                         mModel->vfunc64(4);
@@ -589,7 +589,7 @@ void CREvtModelObj::stepSetup() {
                         mModel->vfunc64(0);
                     }
                 }
-                if (mModel->flags7A4 & 0x800000) {
+                if (mModel->flags7A4.test(0x800000)) {
                     if (CfGameManager::getGameSubManager() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
                         mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);

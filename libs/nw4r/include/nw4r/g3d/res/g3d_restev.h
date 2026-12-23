@@ -62,51 +62,11 @@ struct ResTevData {
     ResTevDL dl;                            // at 0x20
 };
 
-class ResTev : public ResCommon<ResTevData> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResTev);
-
-    bool GXGetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan* pR,
-                               GXTevColorChan* pG, GXTevColorChan* pB,
-                               GXTevColorChan* pA) const;
-    void GXSetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan r,
-                               GXTevColorChan g, GXTevColorChan b,
-                               GXTevColorChan a);
-
-    bool GXGetTevOrder(GXTevStageID stage, GXTexCoordID* pCoord,
-                       GXTexMapID* pMap, GXChannelID* pChannel) const;
-
-    void GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a, GXTevColorArg b,
-                         GXTevColorArg c, GXTevColorArg d);
-
-    void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b,
-                         GXTevAlphaArg c, GXTevAlphaArg d);
-    void GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
-                         GXTevScale scale, u8 clamp, GXTevRegID reg);
-    void GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
-                         GXTevScale scale, GXBool clamp, GXTevRegID reg);
-    void GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel);
-    void GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel);
-    void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map,
-                       GXChannelID channel);
-    void SetNumTevStages(u8 num);
-
-    void CallDisplayList(bool sync) const;
-
-    ResTev CopyTo(void* pDst);
-
-    void DCStore(bool sync);
-
-    u8 GetNumTevStages() const {
-        return ref().nStages;
-    }
-
-    void EndEdit() {
-        DCStore(false);
-    }
-};
-
 } // namespace g3d
 } // namespace nw4r
+
+// The ResTev class itself (with its debug accessor checks) lives in the
+// "_ac" header, as in retail.
+#include <nw4r/g3d/res/g3d_restev_ac.h>
 
 #endif

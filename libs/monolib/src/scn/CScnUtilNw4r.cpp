@@ -106,19 +106,19 @@ void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter) {
     }
 }
 
-int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode) {
+int TexMan_CountRootNodes(nw4r::g3d::ResNode node) {
     int counter = 0;
-    TexMan_CountSubtreeNodes(*pNode, &counter);
+    TexMan_CountSubtreeNodes(node, &counter);
     return counter;
 }
 
-extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node, CScnItemModelNw4rNodeIdList* pList) {
+extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node, resvector<u32>* pList) {
     if (node.IsValid()) {
         const nw4r::g3d::ResNode& c = node;
         if (0.0f != c.ref().volume_min.x || 0.0f != c.ref().volume_min.y ||
             0.0f != c.ref().volume_min.z || 0.0f != c.ref().volume_max.x ||
             0.0f != c.ref().volume_max.y || 0.0f != c.ref().volume_max.z) {
-            pList->array[pList->count++] = c.GetID();
+            pList->push_back(c.GetID());
         }
         TexMan_CollectNodeIds(TexMan_NodeFromNode_090C(&node), pList);
         TexMan_CollectNodeIds(TexMan_NodeFromMdl_09A8(&node), pList);

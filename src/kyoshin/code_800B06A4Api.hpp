@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/util/CFlag.hpp"
 
 // Thin owner-API header for kyoshin/code_800B06A4 (the cf object-manager
 // singleton TU; full owner header include/kyoshin/code_800B06A4.hpp includes
@@ -52,6 +53,8 @@ void runMgrTeardownSeq();
 // Run the per-object item hook over the lists for `itemId`.
 void walkListByItemId(u32 itemId, u32 frame);
 // Set (on != 0) or clear `mask` in the event-sequence flag word.
+// Event-sequence flags (.sbss of code_800B06A4).
+extern CFlag32 gEventSequenceFlags;
 void gflagSetOrClear(int mask, int on);
 // gflagSetOrClear(8, on), forced off while flag bit 6 is set.
 void maybeNullThenFlag(int on);

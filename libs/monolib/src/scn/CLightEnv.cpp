@@ -29,12 +29,9 @@ CLightEnv::~CLightEnv() {}
 // ---------------------------------------------------------------------------
 void CLightEnv::blendSlotAmbient(const ml::CCol4* color) {
     f32 blend = 1.0f / (f32)(mField1180 + 1);
-    f32 r = color->r * blend;
-    f32 g = color->g * blend;
-    f32 b = color->b * blend;
-    mSlotColors[mField117C].r = blend * ((f32)mField1180 * mSlotColors[mField117C].r) + r;
-    mSlotColors[mField117C].g = blend * ((f32)mField1180 * mSlotColors[mField117C].g) + g;
-    mSlotColors[mField117C].b = blend * ((f32)mField1180 * mSlotColors[mField117C].b) + b;
+    mSlotColors[mField117C].r = blend * ((f32)mField1180 * mSlotColors[mField117C].r) + color->r * blend;
+    mSlotColors[mField117C].g = blend * ((f32)mField1180 * mSlotColors[mField117C].g) + color->g * blend;
+    mSlotColors[mField117C].b = blend * ((f32)mField1180 * mSlotColors[mField117C].b) + color->b * blend;
 
     nw4r::g3d::AmbLightObj* amb = mLightSetting.GetLightSet(mField117C).GetAmbLightObj();
     amb->r = (u8)(255.0f * mSlotColors[mField117C].r);

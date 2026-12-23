@@ -467,7 +467,7 @@ void CREvtModelPc::createModel() {
         mModel->setLeafDist7B0(0.0f);
         mModel->setFlag2000Chain(1);
         mModel->setLeafFlag4000(1);
-        mModel->flags7A8 |= 4;
+        mModel->flags7A8.set(4);
 
         for (u32 i = 1; i <= 5; i++) {
             if (mFileHandle[i] != 0) {

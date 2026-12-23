@@ -57,16 +57,16 @@ public:
     // Number of active lights.
     s32 mActiveLightCount; // 0x480
     // Bitfield of control flags (bit 0x80 = ?, bit 0x100 = ?).
-    u32 mFlags; // 0x484
+    CFlag32 mFlags; // 0x484
 
     // Const: retail reloads mFlags for every update after a test, which MWCC
     // does only when the test reads through a const object.
-    bool isFlag(u32 flag) const { return (mFlags & flag) != 0; }
+    bool isFlag(u32 flag) const { return mFlags.test(flag); }
     void setFlag(u32 flag, int enable) {
         if (enable) {
-            mFlags |= flag;
+            mFlags.set(flag);
         } else {
-            mFlags &= ~flag;
+            mFlags.reset(flag);
         }
     }
 

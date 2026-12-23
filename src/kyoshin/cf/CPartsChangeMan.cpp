@@ -1121,7 +1121,6 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
 // the spawn records when anything that affects them changed, then dispatch
 // the nearest live records (a few per frame, or all of them when an event
 // forces a full refresh).
-extern u32 gEventSequenceFlags;
 void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
@@ -1159,7 +1158,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     }
     UpdateElemSpeeds();
     bool busy = (gmPauseFlags & 0x30) != 0;
-    int forced = (gEventSequenceFlags >> 8) & 1;
+    int forced = gEventSequenceFlags.test(0x100);
     int frame = CfT_DispatchFrameCounts();
     u32 eventFrame = gCfTEventFrameCounter;
     int scaledA = (gmPauseFlags >> 4) & 1;
@@ -1214,7 +1213,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     if (forced) {
         mFieldB274 = 0;
         limit = count;
-        gEventSequenceFlags &= ~0x100;
+        gEventSequenceFlags.reset(0x100);
     } else if (busy) {
         int half = count >> 1;
         if (half > 16) {

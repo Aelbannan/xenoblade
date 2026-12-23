@@ -378,10 +378,10 @@ bool CColiMoverState::queryBoxBvh(const ml::CVec3& minSrc, const ml::CVec3& maxS
 
 u32 CColiTriTree::hasTriTree() { return this->tris != 0; }
 
-void Coli_RebiasIndices(int *dest, int offset, int *src) {
-    dest[0] = offset + src[1];
-    dest[1] = offset + src[2];
-    dest[2] = offset + src[3];
+void CColiTriTree::setTriTree(ScnIdFile* file, ColiTreeChunk* chunk) {
+    tris = (ColiTri*)((u8*)file + chunk->trisOffset);
+    verts = (ml::CVec3*)((u8*)file + chunk->vertsOffset);
+    indices = (u16*)((u8*)file + chunk->indicesOffset);
 }
 
 void CColiTriTree::setBvh(ColiNode* nodes, u16* nodeIndices) {

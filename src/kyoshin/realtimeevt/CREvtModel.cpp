@@ -146,7 +146,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
         setupShadow(mModel);
         mModel->vfunc84(0);
         mModel->setValue7E8(1);
-        mModel->flags7A4 |= 0x20000000;
+        mModel->flags7A4.set(0x20000000);
 
         mField2C = 0;
         mField30 = 0;

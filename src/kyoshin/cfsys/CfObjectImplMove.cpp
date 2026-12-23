@@ -540,7 +540,7 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     if (model == nullptr) {
         return nullptr;
     }
-    if ((model->flags7A4 & 0x40000000) == 0) {
+    if (!model->flags7A4.test(0x40000000)) {
         return nullptr;
     }
     if (mField20 == 0xFFFFFFFF) {
@@ -589,7 +589,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
                     CScnItemModelNw4r* model = mDriver->mSubObj98;
-                    if (model != nullptr && (model->flags7A4 & 0x40000000) != 0) {
+                    if (model != nullptr && model->flags7A4.test(0x40000000)) {
                         mtx = model->field_0x14AC;
                     }
                 }
@@ -1606,7 +1606,7 @@ void cf::CfObjectImplMove::presentEffect() {
     // No live joint: fall back to the event's stored result object.
     if (mtx == nullptr) {
         CScnItemModelNw4r* fb = mDriver->mSubObj98;
-        if ((fb->flags7A4 & 0x40000000) != 0) {
+        if (fb->flags7A4.test(0x40000000)) {
             mtx = fb->field_0x14AC;
         }
     }
@@ -1670,7 +1670,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     if (driver->mTarget[0] == nullptr) {
         return;
     }
-    if ((driver->mTarget[0]->field0C & 2) == 0) {
+    if (!driver->mTarget[0]->field0C.test(2)) {
         return;
     }
 
@@ -1796,7 +1796,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     if (driver->mTarget[0] == nullptr) {
         return;
     }
-    if ((driver->mTarget[0]->field0C & 2) == 0) {
+    if (!driver->mTarget[0]->field0C.test(2)) {
         return;
     }
 

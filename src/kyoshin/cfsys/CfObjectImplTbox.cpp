@@ -123,7 +123,7 @@ void cf::CfObjectImplTbox::tickState0() {
             target->field504 = 0.1f;
             target->field50C = 0.4f;
         }
-    } else if (target->field0C & 2) {
+    } else if (target->field0C.test(2)) {
         attachChildEffect(this);
     }
 }

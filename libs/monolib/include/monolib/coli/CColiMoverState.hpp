@@ -4,6 +4,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
+#include "monolib/scn/ScnIdFile.hpp"
 
 // Collision mover state.  The single instance is the 0xC4-byte .bss global
 // sColiMoverState, defined in coli/code_804B59C8.cpp (whose static
@@ -56,12 +57,6 @@ struct CColiInEntry {
     f32 field_0x38;   // 0x38 - half-extent (radius)
 };
 
-// Object linked from CColiMoverState::field_0x34 (element index at +0x04).
-struct CColiLink {
-    u32 field_0x00;
-    u32 field_0x04;   // 0x04 - element index for ColiQuerySphere
-};
-
 // 0x80-byte volume entry (indexed from CColiMoverState::field_0x40): 3x3
 // rotation with 0x10 row stride at +0x04, full 3x4 matrix at +0x34 and an
 // extrusion scale at +0x7C.
@@ -100,13 +95,42 @@ struct CColiMover {
     u16 field_0x12;             // 0x12 - category id (index into the flag table)
 };
 
+// Chunk 1 of the IDDE file: a 0x20-byte header, then the static triangles
+// (ScnResEntry::count of them).
+struct ColiTriChunk {
+    u32 field_0x00;
+    u32 rootIndex;       // 0x04 - triangle-tree element the queries start from
+    u8 field_0x08[0x18];
+    CColiMover tris[1];  // 0x20
+};
+
+// Chunk 0xA: offsets, from the start of the IDDE file, of the triangle tree's
+// three tables.
+struct ColiTreeChunk {
+    u32 field_0x00;
+    s32 trisOffset;      // 0x04
+    s32 vertsOffset;     // 0x08
+    s32 indicesOffset;   // 0x0C
+};
+
+// Chunk 0x11: offsets, from the start of the chunk, of the ray-cast tables.
+struct ColiRayChunk {
+    u32 segVertsOffset;    // 0x00
+    u32 rayVertsOffset;    // 0x04
+    u32 matricesOffset;    // 0x08
+    u32 entriesOffset;     // 0x0C
+    u32 seenBitBase;       // 0x10
+    u32 bvhNodesOffset;    // 0x14
+    u32 bvhIndicesOffset;  // 0x18
+};
+
 // Registration query: guard flag at +0x00, entry-table index at +0x02.
 struct CColiQuery {
     u16 field_0x00;  // 0x00
     u16 field_0x02;  // 0x02
 };
 
-// Triangle tree (chunk 0xA via Coli_RebiasIndices) and BVH node tree
+// Triangle tree (chunk 0xA via setTriTree) and BVH node tree
 // (installRayTables via setBvh): the leading 0x14 bytes of the mover state.
 class CColiTriTree {
 public:
@@ -115,6 +139,7 @@ public:
 
     void reset();
     u32 hasTriTree();
+    void setTriTree(ScnIdFile* file, ColiTreeChunk* chunk);
     void setBvh(ColiNode* nodes, u16* nodeIndices);
 
     ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
@@ -139,7 +164,7 @@ public:
     ~CColiMoverState();
 
     // 0x00-0x10: CColiTriTree.
-    u8* field_0x14;                // 0x14 - the 'IDDE' chunk file itself
+    ScnIdFile* mFile;              // 0x14 - the 'IDDE' chunk file itself
     ml::CVec3* field_0x18;         // 0x18 - float vertex table (chunk 5)
     s16 (*field_0x1C)[3];          // 0x1C - quantized s16 triples, 1/16384 scale (chunk 7)
     // 0x20 - quantized s16 edge normals, three per triangle (chunk 6). Aligned:
@@ -150,7 +175,7 @@ public:
     u32* field_0x28;               // 0x28 - category flag table (chunk 8)
     CColiMover* field_0x2C;        // 0x2C - default triangle table (chunk 1)
     CColiMover* field_0x30;        // 0x30 - current triangle table (chunk 1)
-    CColiLink* field_0x34;         // 0x34 - linked object, index at +0x04 (chunk 1)
+    ColiTriChunk* mTriChunk;       // 0x34 - chunk 1 itself
     CColiEntry12* field_0x38;      // 0x38 - 12-byte entry table (chunk 2)
     CColiQuery* field_0x3C;        // 0x3C - query record table (chunk 0xB)
     CColiVolEntry* field_0x40;     // 0x40 - 0x80-byte volume entry table (chunk 0xC)
@@ -179,7 +204,7 @@ public:
     void DispatchRegCb(u16* entry, u16 value);
     void setSeenBitLst(u16* list, int count);
     bool rayBoxHitTest(u16* list, int count);
-    void installRayTables(u8* data);
+    void installRayTables(ColiRayChunk* chunk);
     u32 hasRayTable();
 
     void Coli_Noop_5B34(CColiMover* tri);

@@ -30,27 +30,6 @@
 #include "monolib/util/MemManager.hpp"    // mtl::MemManager (allocate / deallocate)
 #include "monolib/util/reslist.hpp"       // reslist<T> (embedded light-item list)
 
-// Float -> u32 bit-pattern helper: forces the retail stfs-to-stack/lwz
-// roundtrip per element (scnLgtWriteSlotScale / scnLgtPushSlotBlend).
-static inline u32 f32tou32(f32 f) {
-    union { f32 f; u32 u; } cv;
-    cv.f = f;
-    return cv.u;
-}
-
-// Float -> u32 bit-cast via address-of: MWCC spills the FPR to a stack temp
-// (ascending temp-slot allocation, cf. scnLgtFillTargetBack/6F78 tail roundtrips)
-// instead of the union-local form above (descending local slots).
-static inline u32 f32tou32b(f32 f) { return *(u32*)&f; }
-
-
-static inline f32 u32tof32b(u32 u) { return *(f32*)&u; }
-
-// Bit-read of an f32 lvalue in place: loads the original memory location as
-// u32 (lwz), with no stack roundtrip (cf. f32tou32b's by-value spill form).
-static inline u32 f32bits_ref(const f32& f) { return *(u32*)&f; }
-
-
 // scnLgtBuildHeader (us-804cad04): build a compact light header from a source
 // blob: copy the u16 words, copy five float rows of dst->field_0x12
 // elements from src->field_0x28, then for each of the two light entries
@@ -289,8 +268,9 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtEvalSlotFade(u32 time, int idx, float val
                     }
                 }
                 if (changed) {
-                    f32* prevRow = field_0x28[layer][idx - 1];
-                    f32* curRow = prevRow + pos * field_0x12w;
+                    f32* curRow;
+                    f32* prevRow = *(field_0x28[layer] + idx - 1);
+                    curRow = prevRow + pos * field_0x12w;
                     if (prev != nullptr) {
                         prevRow += (pos - 1) * field_0x12w;
                     }
@@ -303,7 +283,7 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtEvalSlotFade(u32 time, int idx, float val
                     field_0x38[layer][i] = cur->mVals[i];
                 }
                 if (changed) {
-                    f32* row = field_0x28[layer][idx - 1] + pos * field_0x12w;
+                    f32* row = *(field_0x28[layer] + idx - 1) + pos * field_0x12w;
                     for (int i = 0; i < field_0x12w; i++) {
                         field_0x38[layer][i] = row[i];
                     }
@@ -314,7 +294,7 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtEvalSlotFade(u32 time, int idx, float val
                 field_0x38[layer][i] = list->mDefaults[i];
             }
             if (changed) {
-                f32* row = field_0x28[layer][idx - 1];
+                f32* row = *(field_0x28[layer] + idx - 1);
                 for (int i = 0; i < field_0x12w; i++) {
                     field_0x38[layer][i] = row[i];
                 }
@@ -339,60 +319,60 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtCopyPrevRows() {
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF18(CScnEnvLgtCtrlWorkDst40* dst, float v) {
-    dst->mF18 = v;
+    dst->mColor.r = v;
     field_0x20 |= 0x8;
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF1C(CScnEnvLgtCtrlWorkDst40* dst, float v) {
-    dst->mF1C = v;
+    dst->mColor.g = v;
     field_0x20 |= 0x8;
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF20(CScnEnvLgtCtrlWorkDst40* dst, float v) {
-    dst->mF20 = v;
+    dst->mColor.b = v;
     field_0x20 |= 0x8;
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF24(CScnEnvLgtCtrlWorkDst40* dst, float v) {
-    dst->field_0x24 = v;
+    dst->mWeight = v;
     field_0x20 |= 0x8;
 }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF0(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mF00 = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF0(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mPos.x = v; }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF4(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mF04 = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF4(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mPos.y = v; }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF8(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mF08 = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF8(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mPos.z = v; }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf0C(float v) {
-    mF0C = v;
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf0C(CScnEnvLgtCtrlWorkDst40* dst, float v) {
+    mRot.x = v;
     field_0x20 |= 0x1;
 }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf10(float v) {
-    mF10 = v;
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf10(CScnEnvLgtCtrlWorkDst40* dst, float v) {
+    mRot.y = v;
     field_0x20 |= 0x2;
 }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf14(float v) {
-    mF14 = v;
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf14(CScnEnvLgtCtrlWorkDst40* dst, float v) {
+    mRot.z = v;
     field_0x20 |= 0x4;
 }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF28(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->field_0x28 = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF28(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mAttnRef = v; }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF2C(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->field_0x2C = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF2C(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mAttnRefBright = v; }
 
-void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF30(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->field_0x30 = v; }
+void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF30(CScnEnvLgtCtrlWorkDst40* dst, float v) { dst->mCutoff = v; }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI34(CScnEnvLgtCtrlWorkDst40* dst, float v) {
     int val = (int)v;
-    dst->mI34 = val;
+    dst->mAttnFn = (GXDistAttnFn)val;
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI38(CScnEnvLgtCtrlWorkDst40* dst, float v) {
     int val = (int)v;
-    dst->mI38 = val;
+    dst->mSpotFn = (GXSpotFn)val;
 }
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS04(CScnEnvLgtCtrlLgtTypeEntry* entry, float v) {
@@ -452,16 +432,16 @@ void CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD0(CScnEnvLgtCtrlLgtTypeEntry* entr
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD4(CScnEnvLgtCtrlLgtTypeEntry* entry, float v) { entry->field_0xD4 = v; }
 
-void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
-                                                    float f, u32 c) {
-    blob->field_0x00 = a;
-    blob->field_0x04 = b;
-    blob->field_0x08 = b + 0x18;
-    blob->field_0x1C = f;
-    blob->field_0x18 = c;
+void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, const u8* resource, const CScnEnvLgtCtrlLgtLimit* animCtl,
+                        float time, const CScnEnvLgtCtrlLgtItem20* items) {
+    blob->mResource = resource;
+    blob->mAnimCtl = animCtl;
+    blob->mTables = animCtl->mTables;
+    blob->mTime = time;
+    blob->mItems = items;
 }
 
-// scnLgtSampleGradHermite (us-804cb8ec): sample self->field_0x1C against a 16-byte
+// scnLgtSampleGradHermite (us-804cb8ec): sample self->mTime against a 16-byte
 // keyframe table (time + 3 values per entry, base at CScnEnvLgtCtrl+0x00 +
 // grad->field_0x10): below the min bound returns the table's first value,
 // above the max bound returns the last entry's first value, otherwise
@@ -469,24 +449,24 @@ void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
 // weighted by h10/h00, cur.a/cur.c by h01/h11) using the shared .sdata2
 // coefficients; a sentinel float when no entry applies.
 float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* grad) {
-    f32* arr = (f32*)((u8*)field_0x00 + grad->field_0x10);
-    if (field_0x1C <= grad->field_0x00) {
+    const f32* arr = (const f32*)(mResource + grad->field_0x10);
+    if (mTime <= grad->field_0x00) {
         return arr[1];
     }
-    if (field_0x1C >= grad->field_0x04) {
-        return ((CScnEnvLgtCtrlGrad16Entry*)arr)[grad->field_0x0A - 1].a;
+    if (mTime >= grad->field_0x04) {
+        return ((const CScnEnvLgtCtrlGrad16Entry*)arr)[grad->field_0x0A - 1].a;
     }
     // Advance one whole 0x10-byte keyframe: keeps the array-base register
     // distinct from the walking cursor register (retail r5 vs r4).
-    CScnEnvLgtCtrlGrad16Entry* p = ((CScnEnvLgtCtrlGrad16Entry*)arr) + 1;
+    const CScnEnvLgtCtrlGrad16Entry* p = ((const CScnEnvLgtCtrlGrad16Entry*)arr) + 1;
     for (int i = 1, n = grad->field_0x0A; i < n; i++) {
         // sample compared against the current entry's time (retail loads the
         // sample into f2 first)
-        if (field_0x1C < p[0].time) {
+        if (mTime < p[0].time) {
             // denominator first: retail evaluates cur.time - prev.time
             // (f1) before the numerator, leaving the sample in f2
             f32 denom = p[0].time - p[-1].time;
-            f32 t = (field_0x1C - p[-1].time) / denom;
+            f32 t = (mTime - p[-1].time) / denom;
             f32 t2 = t * t;
             f32 t3 = t * t2;
             f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
@@ -500,7 +480,7 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* 
     return 0.0f;
 }
 
-// scnLgtSampleGradColor (us-804cb9dc): sample self->field_0x1C against the gradient
+// scnLgtSampleGradColor (us-804cb9dc): sample self->mTime against the gradient
 // table: color of the first entry below the min bound, of the last entry
 // above the max bound, otherwise of the highest entry whose time is <= the
 // sample; a sentinel float when no entry applies.
@@ -508,18 +488,18 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* gr
     // Entry array base is the object's vtable pointer plus the gradient's
     // byte offset (retail reads this+0x00, not a data member).
     const CScnEnvLgtCtrlGradEntry* arr =
-        (const CScnEnvLgtCtrlGradEntry*)((u8*)field_0x00 + grad->field_0x10);
-    if (field_0x1C <= grad->field_0x00) {
+        (const CScnEnvLgtCtrlGradEntry*)(mResource + grad->field_0x10);
+    if (mTime <= grad->field_0x00) {
         return arr[0].color;
     }
-    if (field_0x1C >= grad->field_0x04) {
+    if (mTime >= grad->field_0x04) {
         // Byte-scaled index ((count-1)*8) so MWCC emits slwi 3 like retail.
         return arr[grad->field_0x0A - 1].color;
     }
     const CScnEnvLgtCtrlGradEntry* p = &arr[1];
     int n = grad->field_0x0A;
     for (int i = 1; i < n; i++, p++) {
-        if (field_0x1C < p->time) {
+        if (mTime < p->time) {
             return p[-1].color;
         }
     }
@@ -533,74 +513,59 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* gr
 // directly before the dispatch.
 void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                                                    const CScnEnvLgtCtrlCtorCtl* data,
-                                                   u8* dst) {
-    // Retail stages loop-2/loop-4 vec3s through the blob's float slots at
-    // +0x0C/+0x10/+0x14 before copying them into the destination rows.
-    CScnEnvLgtCtrlWorkBlobF* wf = (CScnEnvLgtCtrlWorkBlobF*)blob;
-    CScnEnvLgtCtrlLgtEntry30* pA =
-        (CScnEnvLgtCtrlLgtEntry30*)((u8*)blob->field_0x00 + data->mBaseA);
+                                                   CScnEnvLgtCtrlWorkDst40* dst) {
+    const CScnEnvLgtCtrlLgtEntry30* pA =
+        (const CScnEnvLgtCtrlLgtEntry30*)(blob->mResource + data->mBaseA);
     for (u32 i = 0; i < data->mCountA; i++, pA++) {
         if (pA->flags & 0x8000) {
-            scnLgtSolveRowDirection(blob, (CScnEnvLgtCtrlWorkDst40*)(dst + pA->entry40 * 0x40),
+            scnLgtSolveRowDirection(blob, &dst[pA->entry40],
                           pA,
                           1.0f);
         }
     }
-    CScnEnvLgtCtrlLgtEntry3C* pB =
-        (CScnEnvLgtCtrlLgtEntry3C*)((u8*)blob->field_0x00 + data->mBaseB);
+    const CScnEnvLgtCtrlLgtEntry3C* pB =
+        (const CScnEnvLgtCtrlLgtEntry3C*)(blob->mResource + data->mBaseB);
     for (u32 i = 0; i < data->mCountB; i++, pB++) {
         if (pB->flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pB->entry40 * 0x40);
-            // Hoist the vec3 loads (retail order 0x38/0x34/0x30), stage them
-            // through the blob's float slots, then copy word-wise into d.
-            f32 vz = pB->mDir.z;
-            f32 vy = pB->mDir.y;
-            f32 vx = pB->mDir.x;
-            wf->field_0x10 = vy;
-            wf->field_0x0C = vx;
-            wf->field_0x14 = vz;
-            d->mDir = wf->mDir;
+                &dst[pB->entry40];
+            blob->setRot(pB->mDir);
+            d->mDir = blob->mRot;
             scnLgtSolveRowDirection(blob, d, pB,
                           1.0f);
         }
     }
-    CScnEnvLgtCtrlLgtEntry50* pC =
-        (CScnEnvLgtCtrlLgtEntry50*)((u8*)blob->field_0x00 + data->mBaseC);
+    const CScnEnvLgtCtrlLgtEntry50* pC =
+        (const CScnEnvLgtCtrlLgtEntry50*)(blob->mResource + data->mBaseC);
     for (u32 i = 0; i < data->mCountC; i++, pC++) {
         if (pC->flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pC->entry40 * 0x40);
+                &dst[pC->entry40];
             d->mPos = pC->mPos;
-            d->field_0x28 = pC->attnRef;
-            d->field_0x2C = pC->attnRefBright;
-            d->field_0x34 = pC->attnFn;
+            d->mAttnRef = pC->attnRef;
+            d->mAttnRefBright = pC->attnRefBright;
+            d->mAttnFn = pC->attnFn;
             scnLgtSolveRowDirection(blob, d, pC,
                           1.0f);
         }
     }
     // Loop 4 declares its cursor before the counter: retail allocates the
     // counter to r30 and the item pointer to r31 here (mirrored vs loops 1-3).
-    CScnEnvLgtCtrlLgtEntry64* pD =
-        (CScnEnvLgtCtrlLgtEntry64*)((u8*)blob->field_0x00 + data->mBaseD);
+    const CScnEnvLgtCtrlLgtEntry64* pD =
+        (const CScnEnvLgtCtrlLgtEntry64*)(blob->mResource + data->mBaseD);
     u32 j = 0;
     while (j < data->mCountD) {
         if (pD->flags & 0x8000) {
-            f32 vz = pD->mDir.z;
-            f32 vy = pD->mDir.y;
-            f32 vx = pD->mDir.x;
             CScnEnvLgtCtrlWorkDst40* d =
-                (CScnEnvLgtCtrlWorkDst40*)(dst + pD->entry40 * 0x40);
-            wf->field_0x0C = vx;
-            wf->field_0x10 = vy;
-            wf->field_0x14 = vz;
+                &dst[pD->entry40];
+            blob->setRot(pD->mDir);
             d->mPos = pD->mPos;
-            d->mDir = wf->mDir;
-            d->field_0x28 = pD->attnRef;
-            d->field_0x2C = pD->attnRefBright;
-            d->field_0x30 = pD->cutoff;
-            d->field_0x34 = pD->attnFn;
-            d->field_0x38 = pD->spotFn;
+            d->mDir = blob->mRot;
+            d->mAttnRef = pD->attnRef;
+            d->mAttnRefBright = pD->attnRefBright;
+            d->mCutoff = pD->cutoff;
+            d->mAttnFn = pD->attnFn;
+            d->mSpotFn = pD->spotFn;
             scnLgtSolveRowDirection(blob, d, pD,
                           -1.0f);
         }
@@ -609,193 +574,79 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
     }
 }
 
-// scnLgtSolveRowDirection (us-804cbcb0): single work-entry refresh dispatched by
-// scnLgtPushControlRows. Copies the item's position/scale front half into the
-// destination row (word-wise), dispatches the item's member-function handlers
-// through the two 12-byte ptmf tables selected by its u16 words at +0x1C
-// (table 1, receives the scan cursor) and +0x08 (table 2, receives the
-// destination row), then - when the handlers raised status bits 0-2 of the
-// blob's +0x20 word - rebuilds the destination direction from the XYZ Euler
-// triplet in dst+0x0C/+0x10/+0x14 via rotation matrices and normalization.
-// Finally, when the item's flag word has bit 0x8000, the fade weight row is
-// consulted: its low bit marks the destination dirty, otherwise it scales
-// dst+0x24; the remaining block rescales the stored position vec3 by that
-// weight (clamped to 1.0 when item bit 0x8 is set).
-// Direct .sdata2 references (MWCC reloads these around the Sin/Cos calls
-// like retail instead of caching them in nonvolatile FPRs).
-void scnLgtSolveRowDirection(
-    CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
-    const CScnEnvLgtCtrlLgtEntry* item, float f) {
-    // Word-copy the item's vec3 (+0x08..0x10) and weight (+0x14).
-    dst->field_0x18 = item->colorBits[0];
-    dst->field_0x1C = item->colorBits[1];
-    dst->field_0x20 = item->colorBits[2];
-    dst->field_0x24 = item->weight;
+// scnLgtSolveRowDirection (us-804cbcb0): animate one light row. The row starts
+// from the light's default colour and intensity, runs the tracks of its handler
+// list, turns the animated Euler angles (degrees already converted by the
+// tracks) into a direction and multiplies the colour by the intensity. `f` is
+// the length of the unrotated Z axis: 1, or -1 for spot lights.
+void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
+                             const CScnEnvLgtCtrlLgtEntry* item, float f) {
+    dst->mColor = item->mColor;
+    dst->mWeight = item->weight;
 
-    const CScnEnvLgtCtrlWorkTable* tbl =
-        (const CScnEnvLgtCtrlWorkTable*)((u8*)blob->field_0x08 +
-                                         item->handler * 0xC);
+    const CScnEnvLgtCtrlWorkTable* tbl = &blob->mTables[item->handler];
+    const CScnEnvLgtCtrlGrad* cur = (const CScnEnvLgtCtrlGrad*)(blob->mResource + tbl->offset);
     int count = tbl->count;
-    const CScnEnvLgtCtrlLgtTypeItem* cur =
-        (const CScnEnvLgtCtrlLgtTypeItem*)(blob->field_0x00 + tbl->offset);
     blob->field_0x20 = 0;
     for (int i = 0; i < count; i++, cur++) {
-        (blob->*sLgtWorkBlobGradFuncs[cur->field_0x0C])((void*)cur);
-        (blob->*sLgtWorkBlobSetters.mSlots[cur->field_0x08])(dst);
+        (blob->*sLgtWorkBlobSetters[cur->field_0x08])(dst, (blob->*sLgtWorkBlobGradFuncs[cur->field_0x0C])(cur));
     }
 
     if (blob->field_0x20 & 7) {
-    int applied = 0;
-    nw4r::math::MTX34 rot;
-    nw4r::math::MTX34 mtx;
-
-    // X-axis rotation from dst+0x0C.
-    f32 ang = u32tof32b(dst->field_0x0C);
-    if (ang != 0.0f) {
-        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
-        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
-        mtx._00 = 1.0f;
-        mtx._01 = 0.0f;
-        mtx._02 = 0.0f;
-        mtx._03 = 0.0f;
-        mtx._10 = 0.0f;
-        mtx._11 = c;
-        mtx._12 = -s;
-        mtx._13 = 0.0f;
-        mtx._20 = 0.0f;
-        mtx._21 = s;
-        mtx._22 = c;
-        mtx._23 = 0.0f;
-        applied = 1;
-    }
-    // Y-axis rotation from dst+0x10; concatenates onto any earlier rotation.
-    ang = u32tof32b(dst->field_0x10);
-    if (ang != 0.0f) {
-        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
-        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
-        if (applied != 0) {
-            rot._00 = c;
-            rot._01 = 0.0f;
-            rot._02 = s;
-            rot._03 = 0.0f;
-            rot._10 = 0.0f;
-            rot._11 = 1.0f;
-            rot._12 = 0.0f;
-            rot._13 = 0.0f;
-            rot._20 = -s;
-            rot._21 = 0.0f;
-            rot._22 = c;
-            rot._23 = 0.0f;
-            PSMTXConcat(rot, mtx, mtx);
-        } else {
-            mtx._00 = c;
-            mtx._01 = 0.0f;
-            mtx._02 = s;
-            mtx._03 = 0.0f;
-            mtx._10 = 0.0f;
-            mtx._11 = 1.0f;
-            mtx._12 = 0.0f;
-            mtx._13 = 0.0f;
-            mtx._20 = -s;
-            mtx._21 = 0.0f;
-            mtx._22 = c;
-            mtx._23 = 0.0f;
-            applied = 1;
+        ml::CMat34 mtx;
+        int rotCount = 0;
+        if (blob->mRot.x) {
+            mtx.setRotX(blob->mRot.x);
+            rotCount++;
         }
-    }
-    // Z-axis rotation from dst+0x14.
-    ang = u32tof32b(dst->field_0x14);
-    if (ang != 0.0f) {
-        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
-        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
-        if (applied != 0) {
-            rot._00 = c;
-            rot._01 = -s;
-            rot._02 = 0.0f;
-            rot._03 = 0.0f;
-            rot._10 = s;
-            rot._11 = c;
-            rot._12 = 0.0f;
-            rot._13 = 0.0f;
-            rot._20 = 0.0f;
-            rot._21 = 0.0f;
-            rot._22 = 1.0f;
-            rot._23 = 0.0f;
-            PSMTXConcat(rot, mtx, mtx);
-        } else {
-            mtx._00 = c;
-            mtx._01 = -s;
-            mtx._02 = 0.0f;
-            mtx._03 = 0.0f;
-            mtx._10 = s;
-            mtx._11 = c;
-            mtx._12 = 0.0f;
-            mtx._13 = 0.0f;
-            mtx._20 = 0.0f;
-            mtx._21 = 0.0f;
-            mtx._22 = 1.0f;
-            mtx._23 = 0.0f;
-            applied = 1;
+        if (blob->mRot.y) {
+            if (rotCount) {
+                mtx.addRotY(blob->mRot.y);
+            } else {
+                mtx.setRotY(blob->mRot.y);
+                rotCount++;
+            }
         }
-    }
-    if (applied == 0) {
-        PSMTXIdentity(mtx);
-    }
-
-    // Rotate the unit Z axis (the float argument) by the composed matrix and
-    // normalize the result (falling back to the shared zero vector).
-    nw4r::math::VEC3 vec;
-    vec.x = 0.0f;
-    vec.y = 0.0f;
-    vec.z = f;
-    nw4r::math::VEC3TransformNormal(&vec, &mtx, &vec);
-    f32 lenSq = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
-    if (lenSq == 0.0f) {
-        vec = *(nw4r::math::VEC3*)&ml::CVec3::zero;
-    } else {
-        PSVECNormalize((Vec*)&vec, (Vec*)&vec);
-    }
-    dst->field_0x0C = *(u32*)&vec.x;
-    dst->field_0x10 = *(u32*)&vec.y;
-    dst->field_0x14 = *(u32*)&vec.z;
+        if (blob->mRot.z) {
+            if (rotCount) {
+                mtx.addRotZ(blob->mRot.z);
+            } else {
+                mtx.setRotZ(blob->mRot.z);
+                rotCount++;
+            }
+        }
+        if (rotCount == 0) {
+            mtx.setUnit();
+        }
+        ml::CVec3 dir(0.0f, 0.0f, f);
+        nw4r::math::VEC3TransformNormal(dir, mtx, dir);
+        dir.normalizeSub();
+        dst->mDir = dir;
     }
 
-    // Fade-weight row update (item flag bit 0x8000).
-    if (item->flags & 0x8000) {
-        const CScnEnvLgtCtrlScanRow* row =
-            (const CScnEnvLgtCtrlScanRow*)((u8*)blob->field_0x18 +
-                                           item->sel20 * 0x14);
-        if (row->weight & 1) {
-            dst->field_0x3C |= 1;
+    dst->mFlags &= ~1;
+    if (item->flags & 0x10000) {
+        const CScnEnvLgtCtrlLgtItem20* row = &blob->mItems[item->sel20];
+        if (row->mFlags.test(1)) {
+            dst->mFlags |= 1;
             return;
         }
-        dst->field_0x24 *= row->f;
+        dst->mWeight *= row->f;
     }
 
-    // Rescale the stored position vec3 by the accumulated weight; when all
-    // three components are zero the destination is marked done instead.
-    f32 w = dst->field_0x24;
-    if (w == 0.0f) {
-        dst->field_0x3C |= 1;
-        return;
+    f32 weight = dst->mWeight;
+    if (weight == 0.0f ||
+        (dst->mColor.r == 0.0f && dst->mColor.g == 0.0f && dst->mColor.b == 0.0f)) {
+        dst->mFlags |= 1;
+    } else {
+        ml::CCol3 col = dst->mColor * dst->mWeight;
+        if (blob->field_0x20 & 8) {
+            if (col.r > 1.0f) col.r = 1.0f;
+            if (col.g > 1.0f) col.g = 1.0f;
+            if (col.b > 1.0f) col.b = 1.0f;
+        }
+        dst->mColor = col;
     }
-    if (dst->field_0x18 == 0 && dst->field_0x1C == 0 && dst->field_0x20 == 0) {
-        dst->field_0x3C |= 1;
-        return;
-    }
-    struct V { f32 x, y, z; } v;
-    v.z = u32tof32b(dst->field_0x20) * w;
-    v.y = u32tof32b(dst->field_0x1C) * w;
-    v.x = u32tof32b(dst->field_0x18) * w;
-    if (item->flags & 0x8) {
-        // Clamp each component to the shared 1.0 ceiling.
-        if (v.x > 1.0f) v.x = 1.0f;
-        if (v.y > 1.0f) v.y = 1.0f;
-        if (v.z > 1.0f) v.z = 1.0f;
-    }
-    dst->field_0x18 = f32bits_ref(v.x);
-    dst->field_0x1C = f32bits_ref(v.y);
-    dst->field_0x20 = f32bits_ref(v.z);
 }
 
 // scnLgtDispatchEntryEvents (us-804cc1b0): dispatch a light entry's event handlers.
@@ -811,14 +662,12 @@ void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTy
         // Fresh read-modify-write: retail reloads +0x14 and clears bit 0
         // (rlwinm 16,30), keeping it independent from the gate test above.
         e->field_0x14 &= ~1;
-        CScnEnvLgtCtrlWorkTable* tbl = (CScnEnvLgtCtrlWorkTable*)(
-            (u8*)blob->field_0x08 + e->field_0x16 * 0xC);
-        CScnEnvLgtCtrlLgtTypeItem* item =
-            (CScnEnvLgtCtrlLgtTypeItem*)(blob->field_0x00 + tbl->offset);
+        const CScnEnvLgtCtrlWorkTable* tbl = &blob->mTables[e->field_0x16];
+        const CScnEnvLgtCtrlGrad* item =
+            (const CScnEnvLgtCtrlGrad*)(blob->mResource + tbl->offset);
         int count = tbl->count;
         for (int i = 0; i < count; i++, item++) {
-            (blob->*sLgtWorkBlobGradFuncs[item->field_0x0C])(item);
-            (blob->*sLgtWorkBlobStores[item->field_0x08])(e);
+            (blob->*sLgtWorkBlobStores[item->field_0x08])(e, (blob->*sLgtWorkBlobGradFuncs[item->field_0x0C])(item));
         }
         if ((e->field_0xB8 <= 0.0f && e->field_0xBC <= 0.0f && e->field_0xC0 <= 0.0f) ||
             e->field_0xC4 <= 0.0f) {
@@ -828,57 +677,49 @@ void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTy
 }
 
 
-// to the tables' single-argument member-pointer type (the retail call sites
-// pass one argument), so MWCC keeps the tables in .bss and materializes the
-// 12-byte constants in .data, filling the tables from the TU's static
-// initializer (__sinit_\CScnEnvLgtCtrl_cpp).
-// The first table keeps its retail .bss symbol span (0xB8 = 15 slots + the
-// 4-byte alignment tail MWCC leaves before the next table); the tail is not
-// part of the initialiser and stays zero.
-CScnEnvLgtCtrlWorkDispatchTable sLgtWorkBlobSetters = {
-    {
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF18,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF1C,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF20,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF24,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF0,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF4,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF8,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf0C,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf10,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf14,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF28,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF2C,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF30,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI34,
-        (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI38},
-    0,
+// Handler tables of the animation tracks; the static initializer fills them.
+CScnEnvLgtCtrlSetter sLgtWorkBlobSetters[15] = {
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF18,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF1C,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF20,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetF24,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF0,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF4,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF8,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf0C,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf10,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfSetSelf14,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF28,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF2C,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreF30,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI34,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreI38,
 };
 
-CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobStores[18] = {
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS04,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFB8,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFBC,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC0,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC4,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC8,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFCC,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFD0,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS06,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS08,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0A,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0C,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0E,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS10,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreC8,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreCC,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD0,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD4,
+CScnEnvLgtCtrlSetter sLgtWorkBlobStores[18] = {
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS04,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFB8,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFBC,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC0,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC4,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFC8,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFCC,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreFD0,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS06,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS08,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0A,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0C,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS0E,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmfStoreS10,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreC8,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreCC,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD0,
+    (CScnEnvLgtCtrlSetter)&CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD4,
 };
 
-CScnEnvLgtCtrlWorkBlobFn sLgtWorkBlobGradFuncs[2] = {
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite,
-    (CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor,
+CScnEnvLgtCtrlSampler sLgtWorkBlobGradFuncs[2] = {
+    (CScnEnvLgtCtrlSampler)&CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite,
+    (CScnEnvLgtCtrlSampler)&CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor,
 };
 // [.rodata] 0x805244C0-0x805244E0: lookup tables (the four RTTI type-name
 // strings ahead of them at 0x80524468..0x805244C0 are compiler-emitted).

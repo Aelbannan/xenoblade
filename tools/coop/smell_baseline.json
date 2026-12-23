@@ -420,6 +420,7 @@
   "libs/monolib/include/monolib/util/CChildListNode.hpp": {},
   "libs/monolib/include/monolib/util/CDoubleListNode.hpp": {},
   "libs/monolib/include/monolib/util/CErrorWii.hpp": {},
+  "libs/monolib/include/monolib/util/CFlag.hpp": {},
   "libs/monolib/include/monolib/util/CPathUtil.hpp": {},
   "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
   "libs/monolib/include/monolib/util/FixStr.hpp": {},
@@ -435,9 +436,7 @@
   "libs/monolib/include/monolib/util/bitflag.hpp": {},
   "libs/monolib/include/monolib/util/fixed_ring.hpp": {},
   "libs/monolib/include/monolib/util/fixed_vector.hpp": {},
-  "libs/monolib/include/monolib/util/flagword.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "libs/monolib/include/monolib/util/flagword.hpp": {},
   "libs/monolib/include/monolib/util/reslist.hpp": {},
   "libs/monolib/include/monolib/util/resvector.hpp": {
    "manual_dtor_call": 1,
@@ -528,14 +527,17 @@
    "pseudo_member": 4
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
-   "c_style_prim_ptr_cast": 4,
+   "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 12,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
    "ptr_arith": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/coli/code_804BAE10.cpp": {},
+  "libs/monolib/src/coli/code_804BAE10.cpp": {
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 1
+  },
   "libs/monolib/src/core/CAnimPlayerRef.cpp": {
    "reinterpret_cast": 1
   },
@@ -567,9 +569,7 @@
   "libs/monolib/src/core/CRsrcData.cpp": {
    "void_ptr": 3
   },
-  "libs/monolib/src/core/CSchedAnimItem.cpp": {
-   "c_style_ptr_cast": 1
-  },
+  "libs/monolib/src/core/CSchedAnimItem.cpp": {},
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 7,
@@ -952,12 +952,10 @@
   "libs/monolib/src/scn/CMdlAnmEye.cpp": {},
   "libs/monolib/src/scn/CMdlAnmUV.cpp": {},
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
-   "void_ptr": 2
-  },
-  "libs/monolib/src/scn/CMdlLook.cpp": {},
-  "libs/monolib/src/scn/CMdlMaterial.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CMdlLook.cpp": {},
+  "libs/monolib/src/scn/CMdlMaterial.cpp": {},
   "libs/monolib/src/scn/CMdlMouth.cpp": {
    "extern_cpp_decl": 2
   },
@@ -987,24 +985,19 @@
    "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
-   "c_style_prim_ptr_cast": 34,
-   "c_style_ptr_cast": 53,
-   "cpp_undef": 2,
-   "ptr_arith": 3,
-   "void_ptr": 3
+   "c_style_prim_ptr_cast": 12,
+   "c_style_ptr_cast": 38,
+   "memset_this": 1,
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "ptr_to_int_cast": 4,
-   "reg_local": 2,
-   "void_ptr": 4
+   "reg_local": 1,
+   "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 17,
-   "ptr_pun_deref": 6,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 9,
    "reg_local": 2,
    "reinterpret_cast": 3
   },
@@ -1012,10 +1005,7 @@
    "c_style_ptr_cast": 2
   },
   "libs/monolib/src/scn/CScnFilter.cpp": {},
-  "libs/monolib/src/scn/CScnFilterMan.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "void_ptr": 1
-  },
+  "libs/monolib/src/scn/CScnFilterMan.cpp": {},
   "libs/monolib/src/scn/CScnFogMan.cpp": {
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
@@ -1051,16 +1041,11 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
-   "c_style_prim_ptr_cast": 11,
-   "c_style_ptr_cast": 20,
+   "c_style_ptr_cast": 11,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 4,
-   "ptr_arith": 3,
    "ptr_pun_deref": 6,
-   "ptr_to_int_cast": 1,
-   "reg_local": 2,
-   "reinterpret_cast": 3,
-   "void_ptr": 11
+   "reinterpret_cast": 5,
+   "void_ptr": 10
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -1129,10 +1114,8 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
-   "c_style_prim_ptr_cast": 29,
-   "c_style_ptr_cast": 19,
-   "ptr_arith": 1,
-   "ptr_to_int_cast": 1,
+   "c_style_prim_ptr_cast": 27,
+   "c_style_ptr_cast": 18,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
@@ -2089,8 +2072,7 @@
   "src/kyoshin/action/CActParamAnim.cpp": {
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 4,
-   "ptr_pun_deref": 1,
-   "reinterpret_cast": 5,
+   "reinterpret_cast": 4,
    "self_assign": 3
   },
   "src/kyoshin/action/CActParamAnim.hpp": {
@@ -2173,7 +2155,7 @@
   "src/kyoshin/cf/CPartsChangeMan.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 8,
+   "extern_cpp_decl": 7,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
@@ -2783,7 +2765,7 @@
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 5,
+   "c_style_ptr_cast": 2,
    "deref_arith": 1,
    "extern_c_nonlbl_def": 3,
    "ptr_arith": 1,
@@ -3073,7 +3055,7 @@
   "src/kyoshin/code_800B06A4.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 15,
+   "extern_cpp_decl": 11,
    "goto_count": 33,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2,
@@ -7073,6 +7055,46 @@
    "to": 8,
    "date": "2026-12-23",
    "reason": "the nw4r node array becomes ml::CMat34 once per getter, which removes four casts in the callers"
+  },
+  {
+   "tu": "libs/monolib/src/coli/code_804B59C8.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 4,
+   "to": 12,
+   "date": "2026-12-23",
+   "reason": "pointers are the file start plus an offset stored in the file, and the integer pointer arithmetic is gone"
+  },
+  {
+   "tu": "libs/monolib/src/coli/code_804BAE10.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "setTriTree forms its three pointers from the file start plus stored offsets, in place of an int array copy"
+  },
+  {
+   "tu": "libs/monolib/src/coli/code_804BAE10.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "the triangle array pointer of the same function"
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp",
+   "metric": "memset_this",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "clears the bit array the member mOffBits points to, not the object"
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnItemModelNw4r.cpp",
+   "metric": "reinterpret_cast",
+   "from": 3,
+   "to": 5,
+   "date": "2026-12-23",
+   "reason": "two nw4r MTX34 are read as ml::CMat34, the overlay structs are gone"
   }
  ]
 }

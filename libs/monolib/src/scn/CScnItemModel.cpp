@@ -14,21 +14,14 @@
 
 float simGetTvFadeConst();
 
-// Name-guess: sets or clears the mask bits of a flag word. Retail keeps an out-of-line
-// copy after its first caller, setFlag2000Chain.
-inline void setFlagBits(u32& word, u32 mask, u32 enable) {
-    enable != 0 ? word |= mask : word &= ~mask;
-}
-
 // CScnItemModel::CScnItemModel: kind-1 scene item. Initialises the anim
 // sub-object at 0xC, the act-data floats at 0x2D8..0x318, the embedded light
 // env at 0x31C, the model fields, clears the embedded transform, then zeroes
 // both reference lists.
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
     : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f),
-      mBoundRadius(0.0f), value2EC(0.0f), value2F0(0.0f), value2F4(0.0f),
-      value2F8(0.0f), value2FC(0.0f), value300(0.0f), mScale(1.0f, 1.0f, 1.0f),
-      mPos(0.0f, 0.0f, 0.0f), flags7A4(0), flags7A8(0), value7AC(0.0f), value7B0(1.0f),
+      mBoundRadius(0.0f), mScale(1.0f, 1.0f, 1.0f),
+      mPos(0.0f, 0.0f, 0.0f), value7AC(0.0f), value7B0(1.0f),
       field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),
       mDeltaRot(0.0f, 0.0f, 0.0f),
       mResFileData(resData), value7E8(1), mPolyShadow(0), count820(0), field_854(0),
@@ -43,29 +36,13 @@ CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
     }
 }
 
-// CScnItemModel824::~CScnItemModel824 (retail 0x8048268C): releases the owned
-// buffer (mCapacity != 0xFFFFFFFF) and resets the fields. Defined right after
-// the model ctor, so MWCC inlines it into ~CScnItemModel and keeps this copy.
-CScnItemModel824::~CScnItemModel824() {
-    mCount = 0;
-    if (mCapacity != 0xFFFFFFFF) {
-        if (mEntries != nullptr) {
-            mtl::MemManager::deallocate(mEntries);
-            mEntries = nullptr;
-        }
-    }
-    mEntries = nullptr;
-    mHeap = 0;
-    mCapacity = -1;
-}
-
 // CScnItemModel::~CScnItemModel: the members destroy themselves (member824,
 // mEnvLight, mChrAnim).
 CScnItemModel::~CScnItemModel() {}
 
 // Sets or clears the 0x2000 flag on every model of the 0x7C4 chain.
 void CScnItemModel::setFlag2000Chain(u32 param) {
-    setFlagBits(flags7A4, 0x2000, param);
+    flags7A4.set(0x2000, param);
     if (field_0x7C4 != 0) {
         field_0x7C4->setFlag2000Chain(param);
     }
@@ -73,7 +50,7 @@ void CScnItemModel::setFlag2000Chain(u32 param) {
 
 // Sets or clears flag 1 on the whole model tree, second slot list included.
 void CScnItemModel::setFlag1Tree(u32 enable) {
-    setFlagBits(flags7A4, 1, enable);
+    flags7A4.set(1, enable);
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots7B4[i];
         if (item != 0) {
@@ -93,7 +70,7 @@ void CScnItemModel::setFlag1Tree(u32 enable) {
 
 // Sets or clears the 0x1000000 flag on the whole model tree, second slot list included.
 void CScnItemModel::SetFlag1MTree(u32 enable) {
-    setFlagBits(flags7A4, 0x1000000, enable);
+    flags7A4.set(0x1000000, enable);
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = this->slots7B4[i];
         if (item != 0) {
@@ -134,7 +111,7 @@ void CScnItemModel::removeWordFromBuf(u32 value) {
 
 // Sets or clears the 0x80000 flag on the whole model tree.
 void CScnItemModel::markTree80000(u32 param) {
-    setFlagBits(flags7A4, 0x80000, param);
+    flags7A4.set(0x80000, param);
     for (u32 i = 0; i < 4; i++) {
         if (slots7B4[i] != 0) {
             slots7B4[i]->markTree80000(param);
@@ -147,7 +124,7 @@ void CScnItemModel::markTree80000(u32 param) {
 
 // Sets or clears the 0x100000 flag on the whole model tree.
 void CScnItemModel::markTree100000(u32 param) {
-    setFlagBits(flags7A4, 0x100000, param);
+    flags7A4.set(0x100000, param);
     for (u32 i = 0; i < 4; i++) {
         if (slots7B4[i] != 0) {
             slots7B4[i]->markTree100000(param);
@@ -165,19 +142,19 @@ void CScnItemModel::vfuncCC() {
 }
 
 void CScnItemModel::vfunc84(u32 enable) {
-    setFlagBits(flags7A4, 0x200000, enable);
+    flags7A4.set(0x200000, enable);
 }
 
 void CScnItemModel::vfunc80(u32 enable) {
-    setFlagBits(flags7A8, 0x100, enable);
+    flags7A8.set(0x100, enable);
 }
 
 void CScnItemModel::vfunc88(int enable) {
-    setFlagBits(flags7A4, 0x08000000, enable);
+    flags7A4.set(0x08000000, enable);
 }
 
 void CScnItemModel::SetFlag2000000(u32 enable) {
-    setFlagBits(flags7A4, 0x02000000, enable);
+    flags7A4.set(0x02000000, enable);
 }
 
 // The transform of the last model of the 0x7C4 chain.
@@ -196,7 +173,7 @@ u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
     }
     vfuncAC(model);
     model->markTree80000(1);
-    setFlagBits(model->flags7A4, 0x400000, flags7A4 & 0x400000);
+    model->flags7A4.set(0x400000, flags7A4.mFlags & 0x400000);
     model->vfunc64(4);
     return 1;
 }
@@ -212,10 +189,10 @@ u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
     }
     model->setLeafDist7B0(getLeafDist7B0());
     vfuncB0(model);
-    model->setLeafFlag4000((flags7A4 >> 14) & 1);
-    setFlagBits(model->flags7A8, 0x4, flags7A8 & 0x4);
+    model->setLeafFlag4000(flags7A4.bit(14));
+    model->flags7A8.set(0x4, flags7A8.mFlags & 0x4);
     model->markTree80000(1);
-    setFlagBits(model->flags7A4, 0x400000, flags7A4 & 0x400000);
+    model->flags7A4.set(0x400000, flags7A4.mFlags & 0x400000);
     model->vfunc64(4);
     return 1;
 }
@@ -223,7 +200,7 @@ u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
 // Changes flag 2 on the whole model tree, notifying each model it changes on.
 void CScnItemModel::setFlag2OnTree(u32 param) {
     if (param ^ getFlag2()) {
-        setFlagBits(flags7A4, 0x2, param);
+        flags7A4.set(0x2, param);
         vfuncA4(1);
         for (u32 i = 0; i < 4; i++) {
             CScnItemModel* item = slots7B4[i];
@@ -256,9 +233,9 @@ u32 CScnItemModel::bindChrAnim(CScnItemAnim* resFile,
     } else {
         bool hadAnim = QueryLeafAnim();
         result = mChrAnim.BindChrAnmPack(resFile, index, c, f, g, h);
-        setFlagBits(flags7A4, 0x200, hadAnim == 0 && QueryLeafAnim());
+        flags7A4.set(0x200, hadAnim == 0 && QueryLeafAnim());
     }
-    flags7A4 |= 0x80;
+    flags7A4.set(0x80);
     return result;
 }
 
@@ -293,7 +270,7 @@ u32 CScnItemModel::GetLeafFlagBit9() {
     if (field_0x7C8 != 0) {
         return field_0x7C8->GetLeafFlagBit9();
     }
-    return (flags7A4 >> 9) & 1;
+    return flags7A4.bit(9);
 }
 
 void CScnItemModel::resetAnimAtC(const char* name) { mChrAnim.SetNodeIdByName(name); }
@@ -307,30 +284,30 @@ void CScnItemModel::resetAnimAtC(const char* name) { mChrAnim.SetNodeIdByName(na
 // shape - MWCC cannot hoist them past the store through the loaded
 // pointer).
 int CScnItemModel::SyncBuf824Flags(u32 param) {
-    if (!(this->flags7A4 & 0x2)) {
+    if (!this->flags7A4.test(0x2)) {
         return 0;
     }
     if (param == 0) {
-        CScnItemModel824Entry* p = this->member824.mEntries;
-        while (p != this->member824.mEntries + this->member824.mCount) {
-            p->flags |= 0x4;
+        CScnItemModelNode* p = mNodes.begin();
+        while (p != mNodes.end()) {
+            p->flags.set(0x4);
             p++;
         }
         this->vfuncA4(1);
         return 1;
     }
     {
-        CScnItemModel824Entry* p = this->member824.mEntries;
-        while (p != this->member824.mEntries + this->member824.mCount) {
-            if (p->checkFlag(0x2)) {
-                p->flags |= 0x4;
+        CScnItemModelNode* p = mNodes.begin();
+        while (p != mNodes.end()) {
+            if (p->flags.test(0x2)) {
+                p->flags.set(0x4);
             } else {
-                p->flags &= ~0x4;
+                p->flags.reset(0x4);
             }
             p++;
         }
-        this->vfuncA4((this->flags7A4 >> 2) & 1);
-        return (this->flags7A4 >> 2) & 1;
+        this->vfuncA4(this->flags7A4.bit(2));
+        return this->flags7A4.bit(2);
     }
 }
 
@@ -489,8 +466,8 @@ void CScnItemModel::setValue7E8(u32 val) { value7E8 = val; }
 void CScnItemModel::vfunc50(u32 param) {}
 
 void CScnItemModel::setFlags7A8_12(u32 a, u32 b) {
-    setFlagBits(flags7A8, 0x1, a);
-    setFlagBits(flags7A8, 0x2, b);
+    flags7A8.set(0x1, a);
+    flags7A8.set(0x2, b);
 }
 
 void CScnItemModel::setLeafDist7B0(float value) {
@@ -519,7 +496,7 @@ float CScnItemModel::getLeafAnimDist() {
 // last model to it.
 void CScnItemModel::refreshFlag8(float value) {
     if (mChrAnim.GetChild1V6() != value) {
-        flags7A8 |= 0x8;
+        flags7A8.set(0x8);
     }
     if (field_0x7C4 != 0) {
         field_0x7C4->refreshFlag8(value);
@@ -570,7 +547,7 @@ bool CScnItemModel::refreshFadeDist2() {
 
 // Sets or clears the 0x4000 flag on the last model of the 0x7C4 chain.
 void CScnItemModel::setLeafFlag4000(u32 param) {
-    field_0x7C4 != 0 ? field_0x7C4->setLeafFlag4000(param) : setFlagBits(flags7A4, 0x4000, param);
+    field_0x7C4 != 0 ? field_0x7C4->setLeafFlag4000(param) : flags7A4.set(0x4000, param);
 }
 
 void CScnItemModel::setLeafAnimTag(CScnItemAnim* tag) {
@@ -578,12 +555,12 @@ void CScnItemModel::setLeafAnimTag(CScnItemAnim* tag) {
 }
 
 void CScnItemModel::vfuncD4(CScnItemModel* parent) {
-    flags7A4 |= 0x20;
+    flags7A4.set(0x20);
     field_0x7C8 = parent;
 }
 
 void CScnItemModel::vfuncD8(CScnItemModel* node) {
-    flags7A4 |= 0x100;
+    flags7A4.set(0x100);
     field_0x7C8 = node;
 }
 
@@ -591,9 +568,9 @@ void CScnItemModel::vfuncD8(CScnItemModel* node) {
 // and passes it down the tree.
 void CScnItemModel::PropagateEnvLgt(CScnEnvLgtData* param) {
     if (param != 0) {
-        *(CScnEnvLgtData*)&((CScnItemModelActData*)&this->mTransform)->envLight = *param;
+        mEnvLight = *param;
     } else {
-        param = (CScnEnvLgtData*)&((CScnItemModelActData*)&this->mTransform)->envLight;
+        param = &mEnvLight;
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = this->slots7B4[i];
@@ -635,7 +612,7 @@ int CScnItemModel::vfuncB0(CScnItemModel* node) {
         return 0;
     }
     field_0x7C4 = node;
-    node->flags7A8 |= 0x800;
+    node->flags7A8.set(0x800);
     vfuncD8(node);
     return 1;
 }
@@ -725,16 +702,15 @@ int CScnItemModel::vfunc34(u32 param) {
 // bit 0 set) or the stored value7B0, then refresh the sub-object and the
 // embedded CAttrTransform at 0x1F8.
 void CScnItemModel::update() {
-    if (flags7A4 & 0x80000000) {
+    if (flags7A4.test(0x80000000)) {
         mChrAnim.SetFloat178(0.0f);
-        flags7A4 &= ~0x80000000u;
+        flags7A4.reset(0x80000000u);
     } else {
         mChrAnim.SetFloat178(value7B0);
     }
-    ((CScnItemModelActData*)&mTransform)->value2E8 =
-        value7AC * ((CScnItemModelActData*)&mTransform)->value304;
+    mBoundRadius = value7AC * mScale.x;
     mChrAnim.UpdateCrossfade();
-    ((CScnItemModelActData*)&mTransform)->transform.update();
+    mTransform.update();
 }
 
 // Holds the first animation chain on its last frame once it gets there.

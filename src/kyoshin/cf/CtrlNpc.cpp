@@ -164,7 +164,7 @@ void cf::CtrlNpc::updateAction() {
         int ready = this->mField28->CfObject_checkTargetState();
         if (ready == 0) {
             CScnItemModel* s = this->mField28->mSubObj98;
-            if (s != 0 && (s->flags7A4 & 0x00010000) != 0)
+            if (s != 0 && s->flags7A4.test(0x00010000))
                 ready = 1;
         }
         if (ready != 0) {

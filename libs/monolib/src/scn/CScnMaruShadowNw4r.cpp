@@ -173,9 +173,8 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
         return;
     }
 
-    u32 cfg = ctx->flags7A4;
-    bool cond1 = ((cfg & 2) == 0 && (cfg & 0x8000) == 0);
-    bool cond2 = cond1 && (cfg & 0x4000) == 0;
+    bool cond1 = !ctx->flags7A4.test(2) && !ctx->flags7A4.test(0x8000);
+    bool cond2 = cond1 && !ctx->flags7A4.test(0x4000);
     if (!cond2) {
         return;
     }
@@ -192,8 +191,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
         anchorY = field_0x14;
         field_0x28 &= ~0x40;
     } else {
-        u32 cfg2 = ctx->flags7A4;
-        if ((cfg2 & 0x20) == 0 && (cfg2 & 0x100) == 0) {
+        if (!ctx->flags7A4.test(0x20) && !ctx->flags7A4.test(0x100)) {
             ml::CMat34* p = ctx->field_0x14AC;
             fscale = 5.0f;
             if (p != NULL) {

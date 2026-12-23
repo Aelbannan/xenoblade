@@ -175,7 +175,7 @@ void cf::CREvtCamera::vfunc_04() {
         mField1C = obj;
         obj->setFlag2000Chain(1);
         mField1C->setLeafDist7B0(0.0f);
-        mField1C->flags7A8 |= 4;
+        mField1C->flags7A8.set(4);
         mField90 = (u32)mField1C->vfunc3C(sCamAtrAnimName);
         mField94 = (u32)mField1C->vfunc3C(sCamAnimName);
     }

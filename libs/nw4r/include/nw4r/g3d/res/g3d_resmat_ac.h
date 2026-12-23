@@ -4,9 +4,9 @@
 // g3d_resmat.h. Game code builds without NDEBUG, so the assertions below are
 // live there and report this file name and their line. Retail lines: the
 // ResGenMode resource macro 175 (0xAF) and its GXGetCullMode check 223 (0xDF),
-// ResMatMisc's macro 243 (0xF3) and ResMat's macro 621 (0x26D). Retail also
-// keeps ResTexPlttInfo's macro on 560 (0x230) and the other material classes
-// (ResMatChan, ResMatPix, ...) between them; those still live in g3d_resmat.h without their checks.
+// ResMatMisc's macro 243 (0xF3), ResMatPix's macro 340 (0x154) and ResMat's
+// macro 621 (0x26D), with ResTexPlttInfo's macro on 560 (0x230). Retail also
+// keeps the other material classes (ResMatChan, ...) here; they still live in g3d_resmat.h without their checks.
 
 namespace nw4r {
 namespace g3d {
@@ -255,6 +255,8 @@ public:
     void EndEdit() {}
 };
 
+class ResMatPix : public ResCommon<ResPixDL> {
+public:
 
 
 
@@ -335,35 +337,33 @@ public:
 
 
 
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC_IMPL(ResMatPix, ResPixDL, 0x1f);
 
+    void DCStore(bool sync);
+    ResMatPix CopyTo(void* pDst) const;
 
+    void CallDisplayList(bool sync) const;
 
+    bool GXGetAlphaCompare(GXCompare* pComp0, u8* pRef0, GXAlphaOp* pLogic,
+                           GXCompare* pComp1, u8* pRef1) const;
+    void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp logic,
+                           GXCompare comp1, u8 ref1);
 
+    bool GXGetZMode(GXBool* pTest, GXCompare* pCompare, GXBool* pUpdate) const;
+    void GXSetZMode(GXBool test, GXCompare compare, GXBool update);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    bool GXGetBlendMode(GXBlendMode* pMode, GXBlendFactor* pSrcFactor,
+                        GXBlendFactor* pDstFactor, GXLogicOp* pLogic) const;
+    void GXSetBlendMode(GXBlendMode mode, GXBlendFactor srcFactor,
+                        GXBlendFactor dstFactor, GXLogicOp logic);
+
+    bool GXGetDstAlpha(GXBool* pEnable, u8* pAlpha) const;
+    void GXSetDstAlpha(GXBool enable, u8 alpha);
+
+    void EndEdit() {
+        DCStore(false);
+    }
+};
 
 
 

@@ -4,6 +4,7 @@
 #include <harness_catalog.h>
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "monolib/math/CVec2.hpp"
 
 // ---------------------------------------------------------------------------
 // CVirtualLightObj constructor: default light state - white color, unit
@@ -31,7 +32,7 @@ CVirtualLightObj::CVirtualLightObj() {
 // at +0x04, diffuse at +0x1C) are scaled by the intensity at +0x14 and the
 // alpha is the product of +0x10 and +0x28.
 // ---------------------------------------------------------------------------
-ml::CCol4 CVirtualLightObj::getColor() {
+ml::CCol4 CVirtualLightObj::getColor() const {
     if (mByte18 == 0) {
         return ml::CCol4::black;
     }
@@ -157,24 +158,31 @@ void setupLightTevAlpha(GXTevStageID stage, int mode, GXTevRegID reg) {
     }
 }
 // ---------------------------------------------------------------------------
+// putVertex (name guess): one quad vertex at z = 0 with the colour as RGBA8,
+// and the same with a texture coordinate.
+// ---------------------------------------------------------------------------
+static inline void putVertex(s16 x, s16 y, const ml::CCol4* color) {
+    GXPosition3s16(x, y, 0);
+    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
+               (u8)(255.0f * color->a));
+}
+
+static inline void putVertex(s16 x, s16 y, const ml::CCol4* color, const ml::CVec2& uv) {
+    putVertex(x, y, color);
+    GXTexCoord2f32(uv.x, uv.y);
+}
+
+// ---------------------------------------------------------------------------
 // drawFlatQuad: draw a flat quad (4 vertices, fmt 0) covering the rect
 // (x, y, w, h) at z = 0, colored with the scaled RGBA color. Position is
 // written as s16 triples and color as 4 u8 bytes into the GX FIFO pipe.
 // ---------------------------------------------------------------------------
 void drawFlatQuad(const ml::CRect16* rect, const ml::CCol4* color) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    GXPosition3s16(rect->getLeft(), rect->getTop(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXPosition3s16(rect->getRight(), rect->getTop(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXPosition3s16(rect->getRight(), rect->getBottom(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXPosition3s16(rect->getLeft(), rect->getBottom(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
+    putVertex(rect->getLeft(), rect->getTop(), color);
+    putVertex(rect->getRight(), rect->getTop(), color);
+    putVertex(rect->getRight(), rect->getBottom(), color);
+    putVertex(rect->getLeft(), rect->getBottom(), color);
 }
 // ---------------------------------------------------------------------------
 // drawTexturedQuad: draw a textured quad (4 vertices, fmt 0) covering the rect
@@ -183,32 +191,8 @@ void drawFlatQuad(const ml::CRect16* rect, const ml::CCol4* color) {
 // ---------------------------------------------------------------------------
 void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color, const ml::CCol4* st) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    // Per-vertex texture coordinates: (u0,v0), (u1,v0), (u1,v1), (u0,v1).
-    // MWCC materializes this array on the stack (retail keeps the dead stores)
-    // while writing the FIFO from the register copies.
-    f32 uv[8];
-    uv[0] = st->r;
-    uv[1] = st->g;
-    uv[2] = st->b;
-    uv[3] = st->g;
-    GXPosition3s16(rect->getLeft(), rect->getTop(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXTexCoord2f32(uv[0], uv[1]);
-    GXPosition3s16(rect->getRight(), rect->getTop(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXTexCoord2f32(uv[2], uv[3]);
-    uv[4] = st->b;
-    uv[5] = st->a;
-    uv[6] = st->r;
-    uv[7] = st->a;
-    GXPosition3s16(rect->getRight(), rect->getBottom(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXTexCoord2f32(uv[4], uv[5]);
-    GXPosition3s16(rect->getLeft(), rect->getBottom(), 0);
-    GXColor4u8((u8)(255.0f * color->r), (u8)(255.0f * color->g), (u8)(255.0f * color->b),
-               (u8)(255.0f * color->a));
-    GXTexCoord2f32(uv[6], uv[7]);
+    putVertex(rect->getLeft(), rect->getTop(), color, ml::CVec2(st->r, st->g));
+    putVertex(rect->getRight(), rect->getTop(), color, ml::CVec2(st->b, st->g));
+    putVertex(rect->getRight(), rect->getBottom(), color, ml::CVec2(st->b, st->a));
+    putVertex(rect->getLeft(), rect->getBottom(), color, ml::CVec2(st->r, st->a));
 }

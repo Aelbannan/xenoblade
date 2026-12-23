@@ -2001,7 +2001,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/code_8049431C.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),
-            Object(NonMatching, "monolib/src/scn/CVirtualLightObj.cpp"),
+            Object(Matching, "monolib/src/scn/CVirtualLightObj.cpp"),
             Object(NonMatching, "monolib/src/scn/CLightEnv.cpp"),
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
             Object(Matching, "monolib/src/scn/CScn_80496B0C.cpp"),

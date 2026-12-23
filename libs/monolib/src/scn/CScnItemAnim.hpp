@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
+#include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/util/FixStr.hpp>
 

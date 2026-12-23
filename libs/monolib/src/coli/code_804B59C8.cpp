@@ -675,14 +675,14 @@ struct CColiMtx4 {
 // installRayTables - relocate the raycast object's table pointers from a base
 // record whose first words are byte-offsets into the record itself.
 
-void CColiMoverState::installRayTables(u8* data) {
-    u32* w = (u32*)data;
-    this->field_0x50 = (nw4r::math::VEC3*)(data + w[0]);
-    this->field_0x54 = (ml::CVec3*)(data + w[1]);
-    this->field_0x58 = (CColiMtx4*)(data + w[2]);
-    this->field_0x5C = (CColiEntry16*)(data + w[3]);
-    this->field_0x74 = w[4];
-    setBvh((ColiNode*)(data + w[5]), (u16*)(data + w[6]));
+void CColiMoverState::installRayTables(ColiRayChunk* chunk) {
+    u8* data = (u8*)chunk;
+    this->field_0x50 = (nw4r::math::VEC3*)(data + chunk->segVertsOffset);
+    this->field_0x54 = (ml::CVec3*)(data + chunk->rayVertsOffset);
+    this->field_0x58 = (CColiMtx4*)(data + chunk->matricesOffset);
+    this->field_0x5C = (CColiEntry16*)(data + chunk->entriesOffset);
+    this->field_0x74 = chunk->seenBitBase;
+    setBvh((ColiNode*)(data + chunk->bvhNodesOffset), (u16*)(data + chunk->bvhIndicesOffset));
 }
 
 // allocMoverTbl - (re)allocate the mover-state entry table: free the old
@@ -729,7 +729,7 @@ void CColiMoverState::allocMoverTbl(CColiInEntry* input, int count) {
 // (identity matrix, active flag, seen-bit window) and free the previous
 // allocation.
 void CColiMoverState::initColiMover() {
-    this->field_0x14 = 0;
+    this->mFile = 0;
     this->field_0x18 = 0;
     this->field_0x1C = 0;
     this->field_0x20 = 0;
@@ -1003,7 +1003,7 @@ u32 CColiMoverState::regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx
     sColiQueryState.embeddedMtx[2][0] = vol->mtx.m[2][0];
     sColiQueryState.embeddedMtx[2][1] = vol->mtx.m[2][1];
     sColiQueryState.embeddedMtx[2][2] = vol->mtx.m[2][2];
-    this->field_0x30 = (CColiMover*)(this->field_0x14 + this->field_0x38[in->field_0x00].field_0x08);
+    this->field_0x30 = (CColiMover*)((u8*)this->mFile + this->field_0x38[in->field_0x00].field_0x08);
     sColiQueryState.srcMtxPtr = &vol->mtx.m;
     sColiQueryState.secondMtxPtr = vol->inv.m;
     sColiQueryState.volumeIndexPlus1 = idx + 1;
@@ -1039,11 +1039,11 @@ void CColiMoverState::beginLinkPass(const ml::CVec3& offset, u32 flags, int mode
     sColiQueryState.volumeIndexPlus1 = 0;
     if (this->hasTriTree() != 0) {
         if (sColiQueryState.linkedMatrixFlag != 0) {
-            this->querySphere(offset, this->field_0x34->field_0x04, scale);
+            this->querySphere(offset, this->mTriChunk->rootIndex, scale);
         } else {
             CColiMoverState::ListCb saved = this->field_0xAC;
             this->field_0xAC = &CColiMoverState::Coli_Noop_7AC8;
-            this->querySphere(offset, this->field_0x34->field_0x04, scale);
+            this->querySphere(offset, this->mTriChunk->rootIndex, scale);
             this->field_0xAC = saved;
         }
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
@@ -1071,7 +1071,7 @@ void CColiMoverState::beginLinkPass(const ml::CVec3& offset, u32 flags, int mode
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
@@ -1137,7 +1137,7 @@ void CColiMoverState::segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
     if (this->hasTriTree() != 0) {
-        this->querySegmentSweep(data, pos2, this->field_0x34->field_0x04);
+        this->querySegmentSweep(data, pos2, this->mTriChunk->rootIndex);
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
             if (flag != 0) {
                 this->field_0xA0 = &CColiMoverState::appendScnEntA;
@@ -1169,7 +1169,7 @@ void CColiMoverState::segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySegmentSweep(sColiQueryState.rayOrigin, end, e12->field_0x04);
@@ -1252,7 +1252,7 @@ void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3&
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
     if (this->hasTriTree() != 0) {
-        this->querySegmentSweep(data, pos2, this->field_0x34->field_0x04);
+        this->querySegmentSweep(data, pos2, this->mTriChunk->rootIndex);
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
             if (flag != 0) {
                 this->field_0xA0 = &CColiMoverState::appendScnEntA;
@@ -1284,7 +1284,7 @@ void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3&
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySegmentSweep(sColiQueryState.rayOrigin, end, e12->field_0x04);
@@ -1375,9 +1375,9 @@ void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
     if (this->hasTriTree() != 0) {
         if (rayLen < 0.0f) {
             ml::CVec3 shifted(pos.x, pos.y + rayLen, pos.z);
-            this->queryBoxPt(shifted, this->field_0x34->field_0x04, pos.y);
+            this->queryBoxPt(shifted, this->mTriChunk->rootIndex, pos.y);
         } else {
-            this->queryBoxPt(pos, this->field_0x34->field_0x04, rayLen + pos.y);
+            this->queryBoxPt(pos, this->mTriChunk->rootIndex, rayLen + pos.y);
         }
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
             this->field_0x7C = &CColiMoverState::sampleCastRay;
@@ -1414,7 +1414,7 @@ void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySegmentSweep(sColiQueryState.rayOrigin, t, e12->field_0x04);
@@ -1483,9 +1483,9 @@ void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
     if (this->hasTriTree() != 0) {
         if (rayLen < 0.0f) {
             ml::CVec3 shifted(pos.x, pos.y + rayLen, pos.z);
-            this->queryBoxPt(shifted, this->field_0x34->field_0x04, pos.y);
+            this->queryBoxPt(shifted, this->mTriChunk->rootIndex, pos.y);
         } else {
-            this->queryBoxPt(pos, this->field_0x34->field_0x04, rayLen + pos.y);
+            this->queryBoxPt(pos, this->mTriChunk->rootIndex, rayLen + pos.y);
         }
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
             this->field_0x7C = &CColiMoverState::sampleCastRay;
@@ -1519,7 +1519,7 @@ void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySegmentSweep(sColiQueryState.rayOrigin, t, e12->field_0x04);
@@ -1584,7 +1584,7 @@ void CColiMoverState::beginColiPass(const ml::CVec3& offset, u32 flags, int mode
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
     if (this->hasTriTree() != 0) {
-        this->querySphere(offset, this->field_0x34->field_0x04, scale);
+        this->querySphere(offset, this->mTriChunk->rootIndex, scale);
         if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
             this->field_0x7C = &CColiMoverState::samplePlaneOk;
             this->field_0xA0 = &CColiMoverState::appendScnEntB;
@@ -1611,7 +1611,7 @@ void CColiMoverState::beginColiPass(const ml::CVec3& offset, u32 flags, int mode
                     sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
                     sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
                     sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+                    this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
                     sColiQueryState.srcMtxPtr = &entry->m;
                     sColiQueryState.secondMtxPtr = entry->field_0x34;
                     this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
@@ -1677,7 +1677,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32
     }
     if (this->hasTriTree() == 0) return;
     this->queryOrientBox(sColiQueryState.obbPlaneNormals, center, sx, sy, sz,
-                         this->field_0x34->field_0x04);
+                         this->mTriChunk->rootIndex);
     if (ctx == 0 && sColiHitCount != 0) return;
     if (sColiQueryState.registeredIdxCount == 0 && this->field_0x78 == 0) return;
     if (ctx != 0) {
@@ -1723,7 +1723,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32
             sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
             sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
             sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-            this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
+            this->field_0x30 = (CColiMover*)((u8*)this->mFile + e12->field_0x08);
             sColiQueryState.srcMtxPtr = &entry->m;
             sColiQueryState.secondMtxPtr = entry->field_0x34;
             ml::CVec3 pos;

@@ -26,7 +26,7 @@ public:
 
     void setupFromModel(CScnItemModelNw4r* model);
     void releaseBuffer();
-    void scanNodeUserData(nw4r::g3d::ResNode* node, nw4r::math::MTX34* mtx);
+    void scanNodeUserData(nw4r::g3d::ResNode node, nw4r::math::MTX34* mtx);
     void applyCullByGroup(int show, u32 subIdx);
     int applyAmbientAll(const f32* rgb);
     int applyAmbientByLight(const f32* rgb, s32 lightSet);

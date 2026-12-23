@@ -127,7 +127,7 @@ ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevRot() const {
 // Name lookup, gated on the model's act flag: the model's own node first,
 // then the linked model.
 nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActGated(const char* name) const {
-    if ((this->mpMgr->flags7A4 & 0x40000000) == 0) {
+    if (!this->mpMgr->flags7A4.test(0x40000000)) {
         return 0;
     }
     if (TexMan_FindNode_0AF4(this->mpMgr, name).IsValid()) {
@@ -144,7 +144,7 @@ nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActGated(const char* name
 // name is found nowhere.
 ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
     ml::CVec3 out;
-    if ((this->mpMgr->flags7A4 & 0x40000000) == 0) {
+    if (!this->mpMgr->flags7A4.test(0x40000000)) {
         out.x = ml::CVec3::zero.x;
         out.y = ml::CVec3::zero.y;
         out.z = ml::CVec3::zero.z;
@@ -180,7 +180,7 @@ ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
 
 // Id lookup: scan the u16 id table before falling back to the linked model.
 ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActById(u32 id) const {
-    if ((this->mpMgr->flags7A4 & 0x40000000) == 0) {
+    if (!this->mpMgr->flags7A4.test(0x40000000)) {
         return 0;
     }
     for (u32 i = 0; i < this->mCount; i++) {
@@ -244,26 +244,11 @@ void CScnEffectActNw4r::EffectActNw4rPushXform() {
 // the (1 - eps, 1 + eps) band, or always when the 0x20000000 flag disables
 // the check. Returns 1 usable / 0 otherwise.
 u32 CScnEffectActNw4r::EffectActNw4rCheckRange() {
-    u32 result;
-    u32 ok;
-    CScnItemModelNw4r* mgr;
-    mgr = this->mpMgr;
-    result = 1;
-    ok = 1;
-    if ((mgr->flags7A4 & 0x20000000) == 0) {
-        if (!(mgr->mScale.x >= 1.0f + ml::epsilon)) {
-            ok = 0;
-        }
-    }
-    if (ok == 0) {
-        if (!(mgr->mScale.x <= 1.0f - ml::epsilon)) {
-            result = 0;
-        }
-    }
-    return result;
+    return mpMgr->flags7A4.test(0x20000000) || mpMgr->mScale.x >= 1.0f + ml::epsilon ||
+           mpMgr->mScale.x <= 1.0f - ml::epsilon;
 }
 
 // Bit 30 of the model's flag word: the effect acts are enabled.
-u32 CScnEffectActNw4r::EffectActNw4rHasDirectAct() { return (this->mpMgr->flags7A4 >> 30) & 1; }
+u32 CScnEffectActNw4r::EffectActNw4rHasDirectAct() { return this->mpMgr->flags7A4.bit(30); }
 
 u32 CScnEffectActNw4r::EffectActNw4rGetActCount() { return this->mCount; }

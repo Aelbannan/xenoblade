@@ -44,11 +44,14 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
-
+// User-data entry that marks a node (scanUserData), and the node that carries the model's own motion.
+const char* spScnImN4UserDataItemName = "bloom";
+const char* spScnImN4NodeName = "move";
 
 // Defined later in this TU (retail text order puts the ctor first).
 void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size);
 void scnImN4AllocFree(MEMAllocator* allocator, void* block);
+void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* other);
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -64,7 +67,7 @@ void scnImN4AllocFree(MEMAllocator* allocator, void* block);
 CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                                      nw4r::g3d::ResFileData* resFileData, u32 param, u32 flags)
     : CScnItemModel(pParent, resFileData),
-      field_0x146C(mdl.ptr()),
+      field_0x146C(mdl),
       field_0x1470(0),
       field_0x1474(0),
       field_0x1478(0),
@@ -118,14 +121,12 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // is a one-shot switch cleared right after the read).
     u32 scnMdlSize;
     if (gScnImN4AllocPathFlag != 0) {
-        nw4r::g3d::ResMdl resMdl(this->field_0x146C);
         this->field_0x147C = nw4r::g3d::ScnMdl::Construct(
-            getScnRoot49C(pParent), &scnMdlSize, resMdl,
+            getScnRoot49C(pParent), &scnMdlSize, getResMdl(),
             bufferOption, 2);
     } else {
-        nw4r::g3d::ResMdl resMdl(this->field_0x146C);
         this->field_0x147C = nw4r::g3d::ScnMdl::Construct(
-            getScnRoot44C(pParent), &scnMdlSize, resMdl,
+            getScnRoot44C(pParent), &scnMdlSize, getResMdl(),
             bufferOption, 2);
     }
     gScnImN4AllocPathFlag = 0;
@@ -151,9 +152,9 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         }
         if (getScnRootPtr(pParent)->AttachCamOne(
                 this) != 0) {
-            this->flags7A4 |= 0x1000;
+            this->flags7A4.set(0x1000);
         } else {
-            this->flags7A4 &= ~0x1000;
+            this->flags7A4.reset(0x1000);
         }
     }
 
@@ -173,10 +174,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     // Frame table carved from the +0x864 pool (0x20 bytes), then the model
     // callback anchor (+0x1464 or this) and its timing/options.
-    this->mFrameTbl.data = (u32*)((u8*)this + this->field_860 + 0x864);
-    this->mFrameTbl.count = 0;
-    this->mFrameTbl.cap = 8;
-    this->field_860 += 0x20;
+    this->field_860 += this->mFrameTbl.attach(&this->pool[this->field_860], 8);
     this->field_0x147C->SetScnMdlCallback(this);
     this->field_0x147C->EnableScnMdlCallbackTiming(
         (nw4r::g3d::ScnObj::Timing)1);
@@ -208,98 +206,59 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // scene root and push its fog into the fog manager.
     if (resFile.HasResAnmScn()) {
         nw4r::g3d::ResAnmScn resAnmScn = resFile.GetResAnmScn(0);
-        nw4r::g3d::ResAnmScn bound = resAnmScn;
-        bound.Bind(resAnmScn);
+        resAnmScn.Bind();
         u32 anmSize;
-        nw4r::g3d::AnmScnRes* anmScnRes = nw4r::g3d::AnmScnRes::Construct(
-            getScnRoot44C(pParent), &anmSize, bound, 0);
-        this->field_0x1484 = anmScnRes;
-        u32 policyAddr = (u32)(void*)&nw4r::g3d::PlayPolicy_Loop;
-        if (!((policyAddr & 0xFF000000) == 0x80000000 ||
-              (policyAddr & 0xFF800000) == 0x81000000 ||
-              (policyAddr & 0xF8000000) == 0x90000000 ||
-              (policyAddr & 0xFF000000) == 0x40000000 ||
-              (policyAddr & 0xFF800000) == 0x41000000 ||
-              (policyAddr & 0xF8000000) == 0x50000000 ||
-              (policyAddr & 0xFFFFC000) == 0x60000000)) {
-            nw4r::db::Panic(sG3dAnmobjFileName, 0x5F, sNw4rPointerErrorMsg,
-                            &nw4r::g3d::PlayPolicy_Loop);
+        this->field_0x1484 = nw4r::g3d::AnmScnRes::Construct(
+            getScnRoot44C(pParent), &anmSize, resAnmScn, 0);
+        this->field_0x1484->SetPlayPolicy(nw4r::g3d::PlayPolicy_Loop);
+        if (getScnG3dRoot(pParent)->mpAnmScn != 0) {
+            getScnG3dRoot(pParent)->RemoveAnmScn();
         }
-        ((nw4r::g3d::FrameCtrl*)((u8*)anmScnRes + 0xC))
-            ->SetPlayPolicy(nw4r::g3d::PlayPolicy_Loop);
-        nw4r::g3d::ScnRoot* root =
-            getScnG3dRoot(pParent);
-        if (root->mpAnmScn != 0) {
-            root->RemoveAnmScn();
-        }
-        root->SetAnmScn(this->field_0x1484);
-        if (anmScnRes->GetNumFog() != 0) {
+        getScnG3dRoot(pParent)->SetAnmScn(this->field_0x1484);
+        if (this->field_0x1484->GetNumFog() != 0) {
             nw4r::g3d::FogData fogData;
             nw4r::g3d::Fog fog(&fogData);
-            anmScnRes->GetFog(fog, 0);
+            this->field_0x1484->GetFog(fog, 0);
             GXFogType fogType;
             f32 startz, endz, nearz, farz;
             GXColor fogColor;
             fog.GetFog(&fogType, &startz, &endz, &nearz, &farz, &fogColor);
             if (fogType != 0) {
-                // RGBA bytes / 255, stored in reverse member order (a, b, g, r).
-                ml::CCol4 vec;
-                vec.a = fogColor.a / 255.0f;
-                vec.b = fogColor.b / 255.0f;
-                vec.g = fogColor.g / 255.0f;
-                vec.r = fogColor.r / 255.0f;
-                FogManCopyFogParams(this->mParent->mFogMan, (u32)fogType, &vec,
-                              startz, endz, nearz, farz);
+                FogManCopyFogParams(this->mParent->mFogMan, fogType,
+                                    ml::CCol4(fogColor.r / 255.0f, fogColor.g / 255.0f,
+                                              fogColor.b / 255.0f, fogColor.a / 255.0f),
+                                    startz, endz, nearz, farz);
             }
         }
     }
 
-    // Per-animation-type construction: material colour, tex-srt, tex-pattern.
-    // Each binds into the ScnMdl (SetAnmObj with the not-specified type).
+    // Material colour, tex-srt and tex-pattern animations, each bound into the ScnMdl.
     if (resFile.HasResAnmClr()) {
-        nw4r::g3d::ResMdl resMdl(mdl.ptr());
-        nw4r::g3d::ResAnmClr resClr = resFile.GetResAnmClr(0);
         u32 clrSize;
-        nw4r::g3d::AnmObjMatClrRes* obj = nw4r::g3d::AnmObjMatClrRes::Construct(
-            getScnRootSel46C(pParent), &clrSize, resClr,
-            resMdl, 0);
-        this->field_0x1490 = obj;
-        nw4r::g3d::ResMdl bindMdl(mdl.ptr());
-        obj->Bind(bindMdl);
-        this->field_0x147C->SetAnmObj(
-            obj,
-            (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
+        this->field_0x1490 = nw4r::g3d::AnmObjMatClrRes::Construct(
+            getScnRootSel46C(pParent), &clrSize, resFile.GetResAnmClr(0), mdl, 0);
+        this->field_0x1490->Bind(mdl);
+        this->field_0x147C->SetAnmObj(this->field_0x1490,
+                                      nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
     }
     if (resFile.HasResAnmTexSrt()) {
-        nw4r::g3d::ResMdl resMdl(mdl.ptr());
-        nw4r::g3d::ResAnmTexSrt resSrt = resFile.GetResAnmTexSrt(0);
         u32 srtSize;
-        nw4r::g3d::AnmObjTexSrtRes* obj = nw4r::g3d::AnmObjTexSrtRes::Construct(
-            getScnRootSel46C(pParent), &srtSize, resSrt,
-            resMdl, 0);
-        this->field_0x1488 = obj;
-        if (obj != 0) {
-            nw4r::g3d::ResMdl bindMdl(mdl.ptr());
-            obj->Bind(bindMdl);
-            this->field_0x147C->SetAnmObj(
-                obj,
-                (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
+        this->field_0x1488 = nw4r::g3d::AnmObjTexSrtRes::Construct(
+            getScnRootSel46C(pParent), &srtSize, resFile.GetResAnmTexSrt(0), mdl, 0);
+        if (this->field_0x1488 != 0) {
+            this->field_0x1488->Bind(mdl);
+            this->field_0x147C->SetAnmObj(this->field_0x1488,
+                                          nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
         }
     }
     if (resFile.HasResAnmTexPat()) {
-        nw4r::g3d::ResMdl resMdl(mdl.ptr());
-        nw4r::g3d::ResAnmTexPat resPat = resFile.GetResAnmTexPat(0);
         u32 patSize;
-        nw4r::g3d::AnmObjTexPatRes* obj = nw4r::g3d::AnmObjTexPatRes::Construct(
-            getScnRoot44C(pParent), &patSize, resPat,
-            resMdl, 0);
-        this->field_0x148C = obj;
-        if (obj != 0) {
-            nw4r::g3d::ResMdl bindMdl(mdl.ptr());
-            obj->Bind(bindMdl);
-            this->field_0x147C->SetAnmObj(
-                obj,
-                (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
+        this->field_0x148C = nw4r::g3d::AnmObjTexPatRes::Construct(
+            getScnRoot44C(pParent), &patSize, resFile.GetResAnmTexPat(0), mdl, 0);
+        if (this->field_0x148C != 0) {
+            this->field_0x148C->Bind(mdl);
+            this->field_0x147C->SetAnmObj(this->field_0x148C,
+                                          nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
         }
     }
 
@@ -307,82 +266,32 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // store their ids as (id, 0xD) pairs. Small tables are carved from the
     // +0x864 pool; larger ones come from the owner's heap.
     {
-        nw4r::g3d::ResMdl resMdl(this->field_0x146C);
-        nw4r::g3d::ResNode node = resMdl.GetResNode(0);
-        int nodeCount = TexMan_CountRootNodes(&node);
+        int nodeCount = TexMan_CountRootNodes(getResMdl().GetResNode(0));
         if (nodeCount != 0) {
-            u32 bytes = (u32)nodeCount * 4;
-            if (bytes < 0xC00u - this->field_860) {
-                this->member824.mCount = 0;
-                this->member824.mEntries =
-                    (CScnItemModel824Entry*)&this->pool[this->field_860];
-                this->member824.mCapacity = (u32)nodeCount;
-                this->field_860 += bytes;
+            if (hasPoolSpace(nodeCount * sizeof(CScnItemModelNode))) {
+                this->field_860 += this->mNodes.attach(&this->pool[this->field_860], nodeCount);
             } else {
-                u32 handle =
-                    pParent->getGroupHandle();
-                this->member824.mHeap = handle;
-                this->member824.mEntries = (CScnItemModel824Entry*)mtl::MemManager::allocate_head(
-                    handle, bytes, 4);
-                this->member824.mCount = 0;
-                this->member824.mCapacity = (u32)nodeCount;
+                this->mNodes.reserve(pParent->getGroupHandle(), nodeCount);
             }
-            // Collect the node ids into a temp list, mirroring each entry to
-            // a local pair while it is written.
-            CScnItemModelNw4rNodeIdList list;
-            list.array = 0;
-            list.count = 0;
-            u32 handle =
-                pParent->getGroupHandle();
-            list.array = (u32*)mtl::MemManager::allocate_head(handle, bytes, 4);
-            list.count = 0;
-            u32 nodeId = (u32)nodeCount;
-            {
-                nw4r::g3d::ResMdl resMdl2(this->field_0x146C);
-                nw4r::g3d::ResNode node2 = resMdl2.GetResNode(0);
-                TexMan_CollectNodeIds(node2, &list);
+            resvector<u32> ids;
+            ids.reserve(pParent->getGroupHandle(), nodeCount);
+            TexMan_CollectNodeIds(getResMdl().GetResNode(0), &ids);
+            for (u32 i = 0; i < nodeCount; i++) {
+                this->mNodes.push_back(CScnItemModelNode(ids[i], 0xD));
             }
-            // Mirror pair kept alive (retail stores it to the +0x38 stack
-            // slots every iteration; volatile prevents the DCE that would
-            // otherwise shrink the loop body below the unroller's threshold).
-            volatile u16 curId = 0;
-            volatile u16 curFlags = 0;
-            for (u32 i = 0; i < (u32)nodeCount; i++) {
-                u32 entryId = list.array[i];
-                curId = (u16)entryId;
-                curFlags = 0xD;
-                u32 idx = this->member824.mCount;
-                this->member824.mCount = idx + 1;
-                CScnItemModel824Entry* e =
-                    &this->member824.mEntries[idx];
-                e->field_0 = (u16)entryId;
-                e->flags = 0xD;
-            }
-            list.count = 0;
-            if (handle != 0xFFFFFFFF && list.array != 0) {
-                mtl::MemManager::deallocate(list.array);
-                list.array = 0;
-            }
-            list.array = 0;
-            nodeId = 0;
-            handle = 0xFFFFFFFF;
         }
     }
 
     // Node-name lookup: resolve the frame-table node, register its id and
     // stash its world-matrix slot for the material sub-object.
     {
-        nw4r::g3d::ResMdl resMdl(this->field_0x146C);
-        nw4r::g3d::ResNode node = resMdl.GetResNode(spScnImN4NodeName);
-        if (node.ptr() != 0) {
+        nw4r::g3d::ResNode node = getResMdl().GetResNode(spScnImN4NodeName);
+        if (node.IsValid()) {
             this->field_0x14A0 = node.GetID();
             scnImN4AddFrameId(this, this->field_0x14A0);
-            ml::CMat34* worldMtx = reinterpret_cast<ml::CMat34*>(
-                this->field_0x147C->GetWldMtxArray() +
-                node.GetMtxID());
-            this->field_0x14AC = worldMtx;
-            nw4r::g3d::ResNode nodeCopy = node;
-            this->mMaterial.scanNodeUserData(&nodeCopy, *worldMtx);
+            this->field_0x14AC = reinterpret_cast<ml::CMat34*>(
+                this->field_0x147C->GetWldMtxArray() + node.GetMtxID());
+            this->mMaterial.scanNodeUserData(node, *this->field_0x14AC);
         }
     }
 
@@ -392,17 +301,12 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // allocate from the scene root's MemManager handle. The placement-new
     // carries retail's exception frame (catch-all __throw).
     if (flags & 0x4) {
-        void* buf = 0;
-        if (0xC00u - this->field_860 > 0x74) {
-            buf = (u8*)this + this->field_860 + 0x864;
-            this->field_860 += 0x74;
-        }
+        void* buf = allocPool(sizeof(CMdlLook));
         if (buf != 0) {
             this->field_0x17C8 = new (buf) CMdlLook();
             this->field_85C |= 0x2;
         } else {
-            u32 handle = getScnRootPtr(pParent)->getBaseHandle();
-            this->field_0x17C8 = new (handle) CMdlLook();
+            this->field_0x17C8 = new (getScnRootPtr(this->mParent)->getBaseHandle()) CMdlLook();
         }
         this->field_0x17C8->buildMatrices(this);
     }
@@ -411,77 +315,44 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     this->field_0x1770.RegisterMats(this);
     scanUserData();
 
-    // Per-material tev rewrite: materials with a subtract/logic blend get the
-    // k-color path, the others the plain path; both force stage 0 config.
-    {
-        nw4r::g3d::ResMdl resMdl(mdl.ptr());
-        u32 numMats = resMdl.GetResMatNumEntries();
-        for (u32 i = 0; i < numMats; i++) {
-            nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                this->field_0x147C, i);
-            const nw4r::g3d::ResMat mat = resMdl.GetResMat(i);
-            nw4r::g3d::ResTev tev = resMdl.GetResTev(i);
-            bool kColorPath = true;
-            nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
-            if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
-            }
-            _GXBlendMode blendMode;
-            _GXBlendFactor srcFac, dstFac;
-            _GXLogicOp logicOp;
-            pix.GXGetBlendMode(&blendMode, &srcFac, &dstFac, &logicOp);
-            if (blendMode == (_GXBlendMode)2 || blendMode == (_GXBlendMode)3) {
-                kColorPath = false;
-            }
-            nw4r::g3d::ResTev tevEx = access.GetResTevEx();
-            if (tev.ptr() == 0) {
-                nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
-                                &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
-            }
-            nw4r::g3d::ResTev tevExCopy = tevEx;
-            u8 numStages = ((const u8*)tev.ptr())[0xC];
-            tevExCopy.SetNumTevStages(numStages + 1);
-            if (kColorPath) {
-                tevExCopy.GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0,
-                                          (GXTevBias)0, (GXTevScale)0, 1,
-                                          (GXTevRegID)0);
-                tevExCopy.GXSetTevColorIn((GXTevStageID)0,
-                                          (GXTevColorArg)0xF,
-                                          (GXTevColorArg)0xF,
-                                          (GXTevColorArg)0xF,
-                                          (GXTevColorArg)0);
-                tevExCopy.GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0,
-                                          (GXTevBias)0, (GXTevScale)0, 1,
-                                          (GXTevRegID)0);
-                tevExCopy.GXSetTevAlphaIn((GXTevStageID)0,
-                                          (GXTevAlphaArg)7,
-                                          (GXTevAlphaArg)0,
-                                          (GXTevAlphaArg)1,
-                                          (GXTevAlphaArg)7);
-            } else {
-                tevExCopy.GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0,
-                                          (GXTevBias)0, (GXTevScale)0, 1,
-                                          (GXTevRegID)0);
-                tevExCopy.GXSetTevColorIn((GXTevStageID)0,
-                                          (GXTevColorArg)0xF,
-                                          (GXTevColorArg)0xE,
-                                          (GXTevColorArg)0,
-                                          (GXTevColorArg)0xF);
-                tevExCopy.GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0,
-                                          (GXTevBias)0, (GXTevScale)0, 1,
-                                          (GXTevRegID)0);
-                tevExCopy.GXSetTevAlphaIn((GXTevStageID)0,
-                                          (GXTevAlphaArg)7,
-                                          (GXTevAlphaArg)6,
-                                          (GXTevAlphaArg)0,
-                                          (GXTevAlphaArg)7);
-                tevExCopy.GXSetTevKColorSel((GXTevStageID)0,
-                                            (GXTevKColorSel)0x1F);
-                tevExCopy.GXSetTevKAlphaSel((GXTevStageID)0,
-                                            (GXTevKAlphaSel)0x1F);
-            }
-            tevExCopy.DCStore(false);
+    // Append one tev stage to every material's copied tev block. It passes the previous
+    // colour through and multiplies the alpha by A0; materials that blend by logic or
+    // subtraction get the konst 3 alpha multiplied into both instead.
+    u32 numMats = getResMdl().GetResMatNumEntries();
+    for (u32 i = 0; i < numMats; i++) {
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(this->field_0x147C, i);
+        const nw4r::g3d::ResMat mat = getResMdl().GetResMat(i);
+        const nw4r::g3d::ResTev tev = getResMdl().GetResTev(i);
+        bool fadeByAlpha = true;
+        GXBlendMode blendMode;
+        GXBlendFactor srcFactor, dstFactor;
+        GXLogicOp logicOp;
+        const nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
+        pix.GXGetBlendMode(&blendMode, &srcFactor, &dstFactor, &logicOp);
+        if (blendMode == GX_BM_LOGIC || blendMode == GX_BM_SUBTRACT) {
+            fadeByAlpha = false;
         }
+        nw4r::g3d::ResTev tevEx = access.GetResTevEx();
+        u8 stage = tev.GetNumTevStages();
+        tevEx.SetNumTevStages(stage + 1);
+        if (fadeByAlpha) {
+            tevEx.GXSetTevColorOp((GXTevStageID)stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                  GX_TEVPREV);
+            tevEx.GXSetTevColorIn((GXTevStageID)stage, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
+            tevEx.GXSetTevAlphaOp((GXTevStageID)stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                  GX_TEVPREV);
+            tevEx.GXSetTevAlphaIn((GXTevStageID)stage, GX_CA_ZERO, GX_CA_APREV, GX_CA_A0, GX_CA_ZERO);
+        } else {
+            tevEx.GXSetTevColorOp((GXTevStageID)stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                  GX_TEVPREV);
+            tevEx.GXSetTevColorIn((GXTevStageID)stage, GX_CC_ZERO, GX_CC_KONST, GX_CC_CPREV, GX_CC_ZERO);
+            tevEx.GXSetTevAlphaOp((GXTevStageID)stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
+                                  GX_TEVPREV);
+            tevEx.GXSetTevAlphaIn((GXTevStageID)stage, GX_CA_ZERO, GX_CA_KONST, GX_CA_APREV, GX_CA_ZERO);
+            tevEx.GXSetTevKColorSel((GXTevStageID)stage, GX_TEV_KCSEL_K3_A);
+            tevEx.GXSetTevKAlphaSel((GXTevStageID)stage, GX_TEV_KASEL_K3_A);
+        }
+        tevEx.DCStore(false);
     }
 
     // Effect-act manager registration + per-frame flags.
@@ -489,10 +360,8 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     EffectActNw4rInitModel(&this->mEffectAct, this);
     setFlag2OnTree(1);
     updateShadowPos();
-    // Direct float compare against the shared .sdata2 constant (retail
-    // keeps no conversion here).
     if (this->value7AC >= 30.0f) {
-        this->flags7A4 |= 0x40000000;
+        this->flags7A4.set(0x400000);
     }
     u32 shadowOut;
     MaruShadowBuildScaleTable(&this->mMaruShadow, &shadowOut, this);
@@ -503,33 +372,17 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->mEnvLight.enableFlag100(1);
         }
         if (shadowOut & 0x10) {
-            this->flags7A8 |= 0x10;
+            this->flags7A8.set(0x10);
         } else if (shadowOut & 0x20) {
-            this->flags7A8 |= 0x20;
+            this->flags7A8.set(0x20);
         } else if (shadowOut & 0x40) {
-            this->flags7A8 |= 0x40;
+            this->flags7A8.set(0x40);
         }
     }
 }
 
 // CScnRootNw4r::getBaseHandle() is emitted weakly right here by MWCC
 // because __ct__17CScnItemModelNw4r calls it through CScnRootNw4r*.
-
-// CScnItemModelNw4rFrameTbl::~CScnItemModelNw4rFrameTbl (retail 0x804871B0):
-// releases the owned frame-id table (id != 0xFFFFFFFF) and resets the fields.
-// Defined ahead of the model dtor, so MWCC inlines it there and keeps this copy.
-CScnItemModelNw4rFrameTbl::~CScnItemModelNw4rFrameTbl() {
-    count = 0;
-    if (id != 0xFFFFFFFF) {
-        if (data != nullptr) {
-            mtl::MemManager::deallocate(data);
-            data = nullptr;
-        }
-    }
-    data = nullptr;
-    cap = 0;
-    id = -1;
-}
 
 void CScnItemModelNw4rShadowNode::setRates(f32 rateA, f32 rateB) {
     f32 base = 100.0f;
@@ -546,6 +399,93 @@ CScnItemModelNw4r::~CScnItemModelNw4r() {
 
 IEffectAct* CScnItemModelNw4r::vfuncA8() { return this->field_0x14C0; }
 
+// scnImN4BindParent: adopt `other`'s model resource as this model's parent
+// (GetParent on other's ResMdl, then Bind it into this model's ResMdl).
+// Bind failure sets the +0x7A4 0x800000 flag; success clears it.
+void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
+    bool failed = getResMdl()
+                      .Bind(static_cast<CScnItemModelNw4r*>(parent)->getResMdl().GetParent()) ==
+                  0;
+    if (failed) {
+        this->flags7A4.set(0x800000);
+    } else {
+        this->flags7A4.reset(0x800000);
+    }
+}
+
+// scnImN4SetShadowNd: set/clear the shadow-node entry matching the resource node
+// named by `name` (node id from ResNodeData.id). Setting fills the first
+// free (id == -1) entry with the id, two zeroed vectors and the 0xA/0x5A
+// pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
+// reflects whether any entry is active (the set path re-checks `enable`,
+// matching retail's kept redundant test).
+void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
+    nw4r::g3d::ResNode node =
+        model->getResMdl().GetResNode(name);
+    if (node.ptr() == 0) {
+        return;
+    }
+    s32 nodeId = node.GetID();
+    if (enable != 0) {
+        for (u32 i = 0; i < 2; i++) {
+            if (model->shadowNodes[i].id == -1) {
+                model->shadowNodes[i].id = nodeId;
+                model->shadowNodes[i].field_0x1E = 0;
+                model->shadowNodes[i].vecA = ml::CVec3::zero;
+                model->shadowNodes[i].vecB = ml::CVec3::zero;
+                model->shadowNodes[i].field_0x18 = 0xA;
+                model->shadowNodes[i].field_0x1A = 0x5A;
+                break;
+            }
+        }
+        if (enable != 0) {
+            model->flags7A4.set(0x10000000);
+        } else {
+            model->flags7A4.reset(0x10000000);
+        }
+    } else {
+        for (u32 i = 0; i < 2; i++) {
+            if (model->shadowNodes[i].id == (s32)(u32)nodeId) {
+                model->shadowNodes[i].id = -1;
+                break;
+            }
+        }
+        s32 anyActive = 0;
+        for (u32 i = 0; i < 2; i++) {
+            if (model->shadowNodes[i].id != -1) {
+                anyActive = 1;
+                break;
+            }
+        }
+        if (anyActive != 0) {
+            model->flags7A4.set(0x10000000);
+        } else {
+            model->flags7A4.reset(0x10000000);
+        }
+    }
+}
+
+// scnImN4StampShadNd: resolve `name` to a resource node and stamp its id into the
+// matching +0x17DC shadow-node slot (2 entries), also writing two u16 values
+// derived from the node via (u16)(100.0f * scaleA/B). No-op when
+// the node is absent; the second null test is retail's redundant validity
+// assert reusing the first compare's CR flags.
+void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
+                        f32 scaleA, f32 scaleB) {
+    nw4r::g3d::ResMdl mdl = model->getResMdl();
+    nw4r::g3d::ResNode node = mdl.GetResNode(name);
+    if (node.ptr() == 0) {
+        return;
+    }
+    s32 nodeId = node.GetID();
+    for (int i = 0; i < 2; i++) {
+        if (nodeId == (s16)model->shadowNodes[i].id) {
+            model->shadowNodes[i].setRates(scaleA, scaleB);
+            return;
+        }
+    }
+}
+
 void scnImN4SetShadFlg(CScnItemModelNw4r* model) {
     model->shadowNodes[0].field_0x1E |= 1;
     model->shadowNodes[1].field_0x1E |= 1;
@@ -555,6 +495,126 @@ void scnImN4DynStart(CScnItemModelNw4r* model) { model->mDynamics.markAllDynamic
 
 void scnImN4DynStop(CScnItemModelNw4r* model, const ml::CVec3& offset) { model->mDynamics.addVecAll(offset); }
 
+// scnImN4RebindRes: release this model's nw4r resource, re-fetch the parent
+// file, and re-bind it. Bind failure sets the +0x7A4 0x800000 flag.
+void CScnItemModelNw4r::vfunc7C() {
+    nw4r::g3d::ResMdl mdl = getResMdl();
+    mdl.Release();
+    nw4r::g3d::ResFile parent = getResMdl().GetParent();
+    nw4r::g3d::ResFile file(parent);
+    if (file.Bind(parent) == 0) {
+        this->flags7A4.set(0x800000);
+    } else {
+        this->flags7A4.reset(0x800000);
+    }
+}
+
+// scnImN4UnlinkChain: unlink the +0x7C4 chain model. Notify the material chain
+// (scnImN4NotifyMat), drop the chain model's scene object from the +0x1478
+// group, release the chain model (Scn_ReleaseItem), clear the link, free the
+// +0x1498 node table unless the +0x85C bit-3 pool flag is set, and clear the
+// +0x7A4 bit-0x80 visibility flag.
+void CScnItemModelNw4r::vfuncB8() {
+    if (this->field_0x7C4 != 0) {
+        scnImN4NotifyMat(this, 1, (CScnItemModelNw4r*)this->field_0x7C4);
+        this->field_0x1478->Remove(
+            ((CScnItemModelNw4r*)this->field_0x7C4)->field_0x147C);
+        Scn_ReleaseItem(this->field_0x7C4);
+        this->field_0x7C4 = 0;
+        if ((this->field_85C & 8) == 0) {
+            if (this->field_0x1498 != 0) {
+                mtl::MemManager::deallocate(this->field_0x1498);
+                this->field_0x1498 = 0;
+            }
+        } else {
+            this->field_0x1498 = 0;
+        }
+        this->flags7A4.reset(0x100);
+        this->field_0x149E = 0;
+    }
+}
+
+// scnImN4Teardown: teardown of a CScnItemModelNw4r (see retail flow).
+void CScnItemModelNw4r::vfuncCC() {
+    this->mChrAnim.ReleaseChildren();
+    CScnItemModel::vfuncCC();
+
+    this->mNodes.destroy();
+    this->mFrameTbl.destroy();
+    this->mMaterial.releaseBuffer();
+    if (!(this->field_85C & 4)) {
+        if (this->field_0x1494 != 0) {
+            mtl::MemManager::deallocate(this->field_0x1494);
+            this->field_0x1494 = 0;
+        }
+    } else {
+        this->field_0x1494 = 0;
+    }
+    // Retail re-reads each slot from memory for every step of the unlink.
+    for (u16 i = 0; i < 4; i++) {
+        if (this->slots7B4[i] != 0) {
+            scnImN4NotifyMat(this, 1, static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
+            this->field_0x1474->Remove(static_cast<CScnItemModelNw4r*>(this->slots7B4[i])->field_0x147C);
+            Scn_ReleaseItem((CScnItem*)this->slots7B4[i]);
+            this->slots7B4[i] = 0;
+        }
+    }
+    vfuncB8();
+    if (this->field_0x1490 != 0) {
+        this->field_0x1490->Destroy();
+        this->field_0x1490 = 0;
+    }
+    if (this->field_0x1488 != 0) {
+        this->field_0x147C->RemoveAnmObj(
+            this->field_0x1488);
+        this->field_0x1488->Destroy();
+    }
+    if (this->field_0x148C != 0) {
+        this->field_0x147C->RemoveAnmObj(
+            this->field_0x148C);
+        this->field_0x148C->Destroy();
+    }
+    // Owner handle kept in a local (retail r28) across both getScnG3dRoot
+    // calls.
+    CScn* owner = this->mParent;
+    if (this->field_0x1484 != 0) {
+        if (getScnG3dRoot(owner)->mpAnmScn == this->field_0x1484) {
+            getScnG3dRoot(owner)->RemoveAnmScn();
+        }
+        this->field_0x1484->Destroy();
+    }
+    if (!(this->field_85C & 2)) {
+        if (this->field_0x17C8 != 0) {
+            delete this->field_0x17C8;
+            this->field_0x17C8 = 0;
+        }
+    }
+    this->mDynamics.freeAll();
+    if (!flags7A4.test(0x20) && !flags7A4.test(0x100) && !flags7A4.test(0x04000000)) {
+        ((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(this);
+    }
+    if (this->field_0x1470 != 0) {
+        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
+        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1478);
+        this->field_0x1470->Remove(this->field_0x1480);
+        this->field_0x1480->Destroy();
+        this->field_0x1480 = 0;
+        ((nw4r::g3d::G3dObj*)this->field_0x1474)->Destroy();
+        this->field_0x1474 = 0;
+        ((nw4r::g3d::G3dObj*)this->field_0x1478)->Destroy();
+        this->field_0x1478 = 0;
+        ((nw4r::g3d::G3dObj*)this->field_0x1470)->Destroy();
+        this->field_0x1470 = 0;
+    }
+}
+
+// scnImN4GetResName: return the model resource's name string (ResMdlData plus
+// its self-relative +0x48 name offset), or 0 when the resource data or its
+// name offset is null.
+const char* CScnItemModelNw4r::getName() {
+    return getResMdl().GetName();
+}
+
 // scnImN4RefreshVis: refresh per-node visibility for this model's node table.
 // The +0x7A4 bit-30 (with bit-16 clear) enables the pass, further gated on
 // bit-15; each table entry's scene-node visibility is set when `param` is
@@ -563,24 +623,22 @@ void scnImN4DynStop(CScnItemModelNw4r* model, const ml::CVec3& offset) { model->
 void CScnItemModelNw4r::vfuncA4(u32 param) {
     u32 enabled = 0;
     u32 gate = 0;
-    u32 flags = this->flags7A4;
-    if ((flags & 2) != 0 && (flags & 0x8000) == 0) {
+    if (flags7A4.test(2) && !flags7A4.test(0x8000)) {
         enabled = 1;
     }
-    if (enabled != 0 && (flags & 0x10000) == 0) {
+    if (enabled != 0 && !flags7A4.test(0x10000)) {
         gate = 1;
     }
-    if (this->member824.mCount != 0) {
-        CScnItemModel824Entry* it = this->member824.mEntries;
+    if (mNodes.size() != 0) {
+        CScnItemModelNode* it = mNodes.begin();
         // End recomputed each iteration (retail reloads both fields).
-        while (it != this->member824.mEntries +
-                               this->member824.mCount) {
+        while (it != mNodes.end()) {
             nw4r::g3d::ScnMdl::CopiedVisAccess access(
-                this->field_0x147C, it->field_0);
+                this->field_0x147C, it->id);
             access.SetVisibilityEx(param != 0 && gate != 0 &&
-                                   (it->flags & 1) != 0 &&
-                                   (it->flags & 8) != 0 &&
-                                   (it->flags & 4) != 0);
+                                   it->flags.test(1) &&
+                                   it->flags.test(8) &&
+                                   it->flags.test(4));
             it++;
         }
     }
@@ -592,11 +650,7 @@ void CScnItemModelNw4r::vfuncA4(u32 param) {
 // set. The +0x7A4 bit-4 flag mirrors `enable`; the reference chain is
 // notified last (simNotifyVfuncB4).
 void CScnItemModelNw4r::vfuncB4(u32 enable) {
-    if (enable != 0) {
-        this->flags7A4 |= 0x10;
-    } else {
-        this->flags7A4 &= ~0x10;
-    }
+    flags7A4.set(0x10, enable);
     u32 c0, c1, c2, c3;
     if (enable != 0) {
         c0 = 0;
@@ -610,7 +664,7 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
         c3 = 3;
     }
     for (u32 i = 0;
-         i < nw4r::g3d::ResMdl(this->field_0x146C).GetResMatNumEntries();
+         i < getResMdl().GetResMatNumEntries();
          i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(
             this->field_0x147C, i);
@@ -676,48 +730,44 @@ int CScnItemModelNw4r::vfunc68() {
     return this->field_0x1770.value2C;
 }
 
-// Shared tail of scnImN4UpdateVis's flag-dispatch (retail inlines it three times):
-// syncs the camera-hookup bit trio (+0x7A4 bit-21 / bit-25, +0x7A8 bit-8)
-// against the +0x7A4 bit-25 busy state, arming/clearing the bits, then
-// refreshes the hookup via RootNw4r_DetachCamChild (when the +0x7A4 bit-25 flag is
-// set) or RootNw4r_AttachCamOne, gated on the +0x1000 flag.
+// Hides or shows the model's scene object when the hide requests (flags 0x200000 and
+// 0x2000000, and 0x100 of flags7A8) no longer agree with the hidden state (0x4000000). Hiding
+// takes the object out of the root's camera groups, showing puts it back; 0x1000 records that
+// it is in them.
 inline void CScnItemModelNw4r::syncCamHookup() {
-    u32 flags = flags7A4;
-    u32 comb = ((flags & 0x00200000) ? 1 : 0) |
-               ((flags & 0x04000000) ? 1 : 0) |
-               ((flags7A8 & 0x100) ? 1 : 0);
-    u32 busy = (flags & 0x04000000) ? 1 : 0;
-    if (busy == comb) {
-        return;
-    }
-    if (comb != 0) {
-        flags7A4 |= 0x04000000;
-    } else {
-        // Retail clears bits 25 and 24 at once.
-        flags7A4 &= ~0x06000000;
-    }
-    flags = flags7A4;
-    if (flags & 0x04000000) {
-        if (!(flags & 0x1000)) {
-            return;
-        }
-        if (((CScnRootNw4r*)mParent->mRoot)->DetachCamChild(
-                          this) != 0) {
-            flags7A4 |= 0x1000;
+    u32 hidden = flags7A4.test(0x04000000);
+    u32 hide = flags7A4.test(0x200000) | flags7A8.test(0x100) | flags7A4.test(0x02000000);
+    if (hidden ^ hide) {
+        flags7A4.set(0x04000000, hide);
+        if (flags7A4.test(0x04000000)) {
+            if (flags7A4.test(0x1000)) {
+                flags7A4.set(0x1000, ((CScnRootNw4r*)mParent->mRoot)->DetachCamChild(this) == 0);
+            }
         } else {
-            // Retail clears bits 12 and 11 at once.
-            flags7A4 &= ~0x3000;
+            if (!flags7A4.test(0x1000)) {
+                flags7A4.set(0x1000, ((CScnRootNw4r*)mParent->mRoot)->AttachCamOne(this));
+            }
+        }
+    }
+}
+
+// Updates the 0x10000 (culled) flag from the camera's view and the occluders, and the node
+// visibility when it changes.
+inline void CScnItemModelNw4r::updateCulled() {
+    u32 culled = flags7A4.bit(16);
+    if (!flags7A8.test(0x80)) {
+        flags7A4.set(0x10000, mParent->findCamera(-1)->testSphere(&mBoundCenter) == 0);
+        if (!flags7A4.test(0x400000) && !flags7A4.test(0x10000)) {
+            ICulling* culling = mParent->unkB4;
+            if (culling != 0) {
+                flags7A4.set(0x10000, culling->isOccluded(mBoundCenter, mBoundRadius));
+            }
         }
     } else {
-        if (flags & 0x1000) {
-            return;
-        }
-        if (((CScnRootNw4r*)mParent->mRoot)->AttachCamOne(
-                          this) != 0) {
-            flags7A4 |= 0x1000;
-        } else {
-            flags7A4 &= ~0x3000;
-        }
+        flags7A4.reset(0x10000);
+    }
+    if (culled ^ flags7A4.bit(16)) {
+        vfuncA4(1);
     }
 }
 
@@ -732,21 +782,18 @@ inline void CScnItemModelNw4r::syncCamHookup() {
 // the bit-4/bit-5 camera-hookup latches are advanced (RootNw4r_DetachCamChild /
 // RootNw4r_AttachCamOne gated by the +0x1000 flag).
 void CScnItemModelNw4r::update() {
-    // Dead initializer: births oldBit's web before the this-copy so MWCC
-    // colors it r31 (retail order); the store itself folds away.
-    u32 oldBit = 0;
-    if (this->mFrameTbl.count != 0) {
+    if (this->mFrameTbl.size() != 0) {
         // Retail loads the full word and stores the low half.
-        this->field_0x147C->SetScnMdlCallbackNodeID(*this->mFrameTbl.data);
+        this->field_0x147C->SetScnMdlCallbackNodeID(this->mFrameTbl[0]);
     }
     this->field_0x16C4 = 0;
     CScnItemModel::update();
-    if (this->flags7A4 & 0x1000) {
+    if (this->flags7A4.test(0x1000)) {
         this->field_0x1770.TickBlink();
         this->field_0x1700.teardown();
         f32 fade = this->mParent->mFrame84->mElapsed;
         f32 f = getLeafDist7B0();
-        if (this->flags7A8 & 4) {
+        if (this->flags7A8.test(4)) {
             f = 1.0f;
         }
         if (this->field_0x1484 != 0) {
@@ -765,78 +812,44 @@ void CScnItemModelNw4r::update() {
                 this->field_0x16BC = 0.0f;
             }
         }
-        f = fade * f;
-        if (f < 0.001f) {
-            f = 0.0f;
+        f32 rate = fade * f;
+        if (rate < 0.001f) {
+            rate = 0.0f;
         }
-        if (0.0f != f && !(this->flags7A8 & 0x200)) {
-            f = 1.0f;
+        if (0.0f != rate && !this->flags7A8.test(0x200)) {
+            rate = 1.0f;
         }
         if (this->field_0x1488 != 0) {
-            this->field_0x1488->SetUpdateRate(f);
+            this->field_0x1488->SetUpdateRate(rate);
         }
         if (this->field_0x148C != 0) {
-            this->field_0x148C->SetUpdateRate(f);
+            this->field_0x148C->SetUpdateRate(rate);
         }
     }
-    if (!(this->flags7A4 & 0x20) && this->field_854 == 0) {
+    if (!this->flags7A4.test(0x20) && this->field_854 == 0) {
         this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                    *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     }
     this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
-    if (this->flags7A4 & 0x1000) {
+    if (this->flags7A4.test(0x1000)) {
         this->mDynamics.updateAnimSpeed();
     }
-    if (!(this->flags7A4 & 0x1000)) {
+    if (!this->flags7A4.test(0x1000)) {
         if (this->vfunc74() == 0 &&
             !(GetLeafFlagBit9() != 0 && QueryLeafAnim() != 0)) {
-            // Re-evaluate the +0x7A4 bit-16 hidden flag from the owner's
-            // nodelist distance checks and notify on change.
-            oldBit = (this->flags7A4 & 0x10000) ? 1 : 0;
-            if (this->flags7A8 & 0x80) {
-                this->flags7A4 &= ~0x10000;
-            } else {
-                CScnItemCamera* cam = this->mParent->findCamera(-1);
-                if (cam->testSphere(&this->mBoundCenter) == 0) {
-                    this->flags7A4 |= 0x10000;
-                } else {
-                    this->flags7A4 &= ~0x10000;
-                }
-                u32 flags = this->flags7A4;
-                if (!(flags & 0x400000) && !(flags & 0x10000)) {
-                    ICulling* b4 = this->mParent->unkB4;
-                    if (b4 != 0) {
-                        if (b4->isOccluded(this->mBoundCenter,
-                                           this->mBoundRadius) != 0) {
-                            this->flags7A4 |= 0x10000;
-                        } else {
-                            this->flags7A4 &= ~0x10000;
-                        }
-                    }
-                }
-            }
-            if (oldBit != ((this->flags7A4 & 0x10000) ? 1 : 0)) {
-                vfuncA4(1);
-            }
-            this->flags7A8 |= 0x400;
+            updateCulled();
+            this->flags7A8.set(0x400);
         }
     }
-    // Flag dispatch: the busy/hookup bit combos decide whether the flag
-    // setter runs with enable=1 or enable=0 before the shared tail.
-    u32 flags = this->flags7A4;
-    if (flags & 0x08000000) {
-        u32 hidden = (flags & 0x10000) ? 1 : 0;
-        u32 hook = (flags & 0x04000000) ? 1 : 0;
-        if (hidden != 0) {
-            if (hook == 0) {
-                SetFlag2000000(1);
-                syncCamHookup();
-            }
-        } else if (hook != 0) {
+    if (flags7A4.test(0x08000000)) {
+        if (flags7A4.test(0x10000) && !flags7A4.test(0x02000000)) {
+            SetFlag2000000(1);
+            syncCamHookup();
+        } else if (!flags7A4.test(0x10000) && flags7A4.test(0x02000000)) {
             SetFlag2000000(0);
             syncCamHookup();
         }
-    } else if (flags & 0x04000000) {
+    } else if (flags7A4.test(0x02000000)) {
         SetFlag2000000(0);
         syncCamHookup();
     }
@@ -877,106 +890,56 @@ void CScnItemModelNw4r::pushXform() {
 
 u32 CScnItemModelNw4r::vfunc74() {
     u32 r = 0;
-    if (this->field_0x7C8 != 0 || this->field_854 != 0 || (this->flags7A8 & 0x800)) {
+    if (this->field_0x7C8 != 0 || this->field_854 != 0 || this->flags7A8.test(0x800)) {
         r = 1;
     }
     return r;
 }
 
-// scnImN4UpdateXform: per-frame model transform refresh. Clears the +0x16C2 u16
-// flag; when the bit-26 busy flag is set, rebuilds the +0x2DC bounding vec
-// (from the +0x14AC source object's translate when present, else from the
-// summed +0x2EC/+0x2F8 box extents halved and scaled by the +0x304 scale
-// triple, with +0x2E8 = +0x7AC radius * max(scale)), then rotates it by the
-// act-data mLocalMat. While the +0x824 node table is populated and the
-// +0x7A8 bit-10 flag is clear, re-evaluates the +0x7A4 bit-16 hidden flag
-// via the owner's nodelist (vtable-0x20) and the +0xB4 distance check
-// (vtable-0x10), notifying via the vtable-0xA4 virtual when it changes.
-// Finally updates the +0x7A0/+0x17A0 sub-object state gated on the
-// +0x7A4/+0x7A8 flag combos.
+// Bounding sphere from the resource's box, scaled and moved by the model's transform.
+inline void CScnItemModelNw4r::updateBoundFromBox() {
+    const ml::CVec3& boxMin = mBox.mPoints[0];
+    const ml::CVec3& boxMax = mBox.mPoints[1];
+    mBoundCenter.x = mScale.x * (0.5f * (boxMax.x + boxMin.x));
+    mBoundCenter.y = mScale.y * (0.5f * (boxMax.y + boxMin.y));
+    mBoundCenter.z = mScale.z * (0.5f * (boxMax.z + boxMin.z));
+    mBoundRadius = value7AC * mScale.getMax();
+    PSMTXMultVec(getLeafActData()->mLocalMat.m, mBoundCenter, mBoundCenter);
+}
+
+// Per-frame refresh before drawing: rebuilds the bounding sphere (hidden models only), tests it
+// against the camera and the occluders to update the 0x10000 (culled) flag, and lets the
+// env light and the dynamics rest while the model is not drawn.
 void CScnItemModelNw4r::apply() {
     this->field_0x16C2 = 0;
-    if (this->flags7A4 & 0x04000000) {
+    if (this->flags7A4.test(0x04000000)) {
         if (this->field_0x14AC != 0) {
-            this->mBoundCenter.x = this->field_0x14B4.x;
-            this->mBoundCenter.y = this->field_0x14B4.y;
-            this->mBoundCenter.z = this->field_0x14B4.z;
-            PSMTXMultVec(getLeafActData()->mLocalMat.m,
-                         this->mBoundCenter,
-                         this->mBoundCenter);
+            mBoundCenter.x = field_0x14B4.x;
+            mBoundCenter.y = field_0x14B4.y;
+            mBoundCenter.z = field_0x14B4.z;
+            PSMTXMultVec(getLeafActData()->mLocalMat.m, this->mBoundCenter, this->mBoundCenter);
         } else {
-            // Halve the summed bbox extents, scale by the per-axis scale
-            // triple, then track the max scale for the radius.
-            f32 X = this->mScale.x *
-                    (0.5f * (this->value2F8 + this->value2EC));
-            f32 Y = this->mScale.y *
-                    (0.5f * (this->value2FC + this->value2F0));
-            f32 Z = this->mScale.z *
-                    (0.5f * (this->value300 + this->value2F4));
-            this->mBoundCenter.x = X;
-            this->mBoundCenter.y = Y;
-            this->mBoundCenter.z = Z;
-            f32 mx = this->mScale.y > this->mScale.x ? this->mScale.y
-                                                            : this->mScale.x;
-            if (this->mScale.z > mx) {
-                mx = this->mScale.z;
-            }
-            this->mBoundRadius = this->value7AC * mx;
-            PSMTXMultVec(getLeafActData()->mLocalMat.m,
-                         this->mBoundCenter,
-                         this->mBoundCenter);
+            updateBoundFromBox();
         }
     }
-    // Pre-read of the +0x7A4 bit-16 hidden state for the change-notify below.
-    u32 oldBit16 = (this->flags7A4 >> 16) & 1;
-    if (this->member824.mCount != 0) {
-        if (!(this->flags7A8 & 0x400)) {
-            if (!(this->flags7A8 & 0x80)) {
-                if (!this->mParent->findCamera(-1)->testSphere(&this->mBoundCenter)) {
-                    this->flags7A4 |= 0x10000;
-                } else {
-                    this->flags7A4 &= ~0x10000;
-                }
-                u32 f3 = this->flags7A4;
-                if (!(f3 & 0x400000) && !(f3 & 0x10000)) {
-                    ICulling* b4 = this->mParent->unkB4;
-                    if (b4 != 0) {
-                        if (b4->isOccluded(this->mBoundCenter, this->mBoundRadius) != 0) {
-                            this->flags7A4 |= 0x10000;
-                        } else {
-                            this->flags7A4 &= ~0x10000;
-                        }
-                    }
-                }
-            } else {
-                this->flags7A4 &= ~0x10000;
-            }
-            if (oldBit16 != ((this->flags7A4 >> 16) & 1)) {
-                vfuncA4(1);
-            }
-            this->flags7A8 |= 0x400;
+    if (mNodes.size() != 0) {
+        if (!this->flags7A8.test(0x400)) {
+            updateCulled();
+            this->flags7A8.set(0x400);
         }
-        this->flags7A8 &= ~0x400;
+        this->flags7A8.reset(0x400);
     }
-    // Flag dispatch: bit-26 busy or the all-set combo skips the refresh.
-    u32 f4 = this->flags7A4;
-    int skip = 0;
-    if (!(f4 & 0x04000000)) {
-        if ((f4 & 2) && !(f4 & 0x8000) && !(f4 & 0x10000)) {
-            skip = 1;
+    if (flags7A4.test(0x04000000) || !isDrawn()) {
+        if (this->flags7A4.test(1) && this->flags7A4.test(0x01000000) && !this->flags7A4.test(0x20) &&
+            this->field_854 == 0) {
+            this->mEnvLight.mFlags.reset(4);
         }
-    }
-    if (skip == 0) {
-        if ((f4 & 1) && (f4 & 0x01000000) && !(f4 & 0x20) && this->field_854 == 0) {
-            this->mEnvLight.mFlags &= ~2;
-        }
-        if (!(this->flags7A8 & 0x1000)) {
+        if (!this->flags7A8.test(0x1000)) {
             this->mDynamics.markAllDynamic();
         }
     }
 }
 
-void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* other);
 
 // scnImN4LinkGrpA: after linking `other` into this model's reference list
 // (simLinkSlot7B4), append other's scene object to the +0x1474 ScnGroup
@@ -992,38 +955,20 @@ int CScnItemModelNw4r::vfuncAC(CScnItemModel* node) {
     return 0;
 }
 
-// scnImN4PoolHasSpc: buffer space check for the +0x860 pool. Returns whether
-// `amount` more bytes fit in the 0xC00-byte region starting at +0x864.
-// Unsigned `>` selects MWCC's branchless cntlzw compare idiom (xor/cntlzw/
-// slw/srwi 31 - the high differing bit of (free ^ amount) is tested in free).
-u32 CScnItemModelNw4r::hasPoolSpace(u32 amount) {
-    u32 free = 0xC00 - this->field_860;
-    return free > amount;
+// Whether `size` more bytes fit in the pool.
+bool CScnItemModelNw4r::hasPoolSpace(u32 size) const {
+    return size < sizeof(pool) - field_860;
 }
 
-// Buffer sub-allocation from the +0x860 counter: check amount < 0xC00 - used,
-// return a pointer into the +0x864 region, bump the counter.
-struct CScnItemModelNw4rAlloc {
-    u8 _pad[0x860];
-    volatile u32 used;    // 0x860
-    u8 data[0x864];       // buffer base 0x864 (1-byte member to anchor offset)
-};
-
-#pragma push
-#pragma optimization_level 1
-void* scnImN4PoolAlloc(void* model, u32 amount) {
-    CScnItemModelNw4rAlloc* buf = (CScnItemModelNw4rAlloc*)model;
-    // The +0x860 counter is read again inside the success path (retail
-    // reloads it: the check and the update are separate volatile reads).
-    if (amount >= 0xC00u - buf->used) {
+// Carves `size` bytes from the pool; null when they do not fit.
+void* CScnItemModelNw4r::allocPool(u32 size) {
+    if (!hasPoolSpace(size)) {
         return 0;
     }
-    u32 used = buf->used;
-    u8* p = (u8*)buf + used;
-    buf->used = used + amount;
-    return p + 0x864;
+    void* p = &pool[field_860];
+    field_860 += size;
+    return p;
 }
-#pragma pop
 
 // scnImN4BuildNodeA: (re)build the +0x1494 node table. Sets the model's
 // working param (simSetFlag20Link), then sizes the table from the resource's
@@ -1033,27 +978,13 @@ void* scnImN4PoolAlloc(void* model, u32 amount) {
 // reloads the counter for the check and for the carve).
 void CScnItemModelNw4r::vfuncD4(CScnItemModel* parent) {
     CScnItemModel::vfuncD4(parent);
-    u32 size = nw4r::g3d::ResMdl(this->field_0x146C).GetResNodeNumEntries() * 8;
-    CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)this;
-    // Exact-fit leaves the table NULL but still raises the pool flag; the
-    // counter is re-read inside the carve (retail reloads it).
-    u32 freeBytes = 0xC00u - pool->used;
-    if (size < freeBytes) {
-        // Carve from the static pool; the inner re-test keeps retail's
-        // unreachable NULL arm.
-        void* p;
-        if (size >= freeBytes) {
-            p = NULL;
-        } else {
-            u32 used = pool->used;
-            p = pool->data + used;
-            pool->used = used + size;
-        }
-        this->field_0x1494 = p;
+    u32 size = getResMdl().GetResNodeNumEntries() * 8;
+    if (hasPoolSpace(size)) {
+        this->field_0x1494 = static_cast<nw4r::math::MTX34**>(allocPool(size));
         this->field_85C |= 4;
     } else {
-        this->field_0x1494 = mtl::MemManager::allocate_head(
-            this->mParent->getGroupHandle(), size, 4);
+        this->field_0x1494 = static_cast<nw4r::math::MTX34**>(
+            mtl::MemManager::allocate_head(this->mParent->getGroupHandle(), size, 4));
     }
 }
 
@@ -1080,143 +1011,13 @@ int CScnItemModelNw4r::vfuncB0(CScnItemModel* node) {
 // re-read inside the carve (retail reloads it).
 void CScnItemModelNw4r::vfuncD8(CScnItemModel* node) {
     CScnItemModel::vfuncD8(node);
-    u32 size = nw4r::g3d::ResMdl(this->field_0x146C).GetResNodeNumEntries() * 8;
-    CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)this;
-    u32 freeBytes = 0xC00u - pool->used;
-    if (size < freeBytes) {
-        // Carve from the static pool; the inner re-test keeps retail's
-        // unreachable NULL arm.
-        void* p;
-        if (size >= freeBytes) {
-            p = NULL;
-        } else {
-            u32 used = pool->used;
-            p = pool->data + used;
-            pool->used = used + size;
-        }
-        this->field_0x1498 = p;
+    u32 size = getResMdl().GetResNodeNumEntries() * 8;
+    if (hasPoolSpace(size)) {
+        this->field_0x1498 = static_cast<nw4r::math::MTX34**>(allocPool(size));
         this->field_85C |= 8;
     } else {
-        this->field_0x1498 = mtl::MemManager::allocate_head(
-            this->mParent->getGroupHandle(), size, 4);
-    }
-}
-
-// scnImN4UnlinkChain: unlink the +0x7C4 chain model. Notify the material chain
-// (scnImN4NotifyMat), drop the chain model's scene object from the +0x1478
-// group, release the chain model (Scn_ReleaseItem), clear the link, free the
-// +0x1498 node table unless the +0x85C bit-3 pool flag is set, and clear the
-// +0x7A4 bit-0x80 visibility flag.
-void CScnItemModelNw4r::vfuncB8() {
-    if (this->field_0x7C4 != 0) {
-        scnImN4NotifyMat(this, 1, (CScnItemModelNw4r*)this->field_0x7C4);
-        this->field_0x1478->Remove(
-            ((CScnItemModelNw4r*)this->field_0x7C4)->field_0x147C);
-        Scn_ReleaseItem(this->field_0x7C4);
-        this->field_0x7C4 = 0;
-        if ((this->field_85C & 8) == 0) {
-            if (this->field_0x1498 != 0) {
-                mtl::MemManager::deallocate(this->field_0x1498);
-                this->field_0x1498 = 0;
-            }
-        } else {
-            this->field_0x1498 = 0;
-        }
-        this->flags7A4 &= ~0x100;
-        this->field_0x149E = 0;
-    }
-}
-
-// scnImN4Teardown: teardown of a CScnItemModelNw4r (see retail flow).
-void CScnItemModelNw4r::vfuncCC() {
-    this->mChrAnim.ReleaseChildren();
-    CScnItemModel::vfuncCC();
-
-    this->member824.mCount = 0;
-    if (this->member824.mCapacity != 0xFFFFFFFF) {
-        if (this->member824.mEntries != 0) {
-            mtl::MemManager::deallocate(this->member824.mEntries);
-            this->member824.mEntries = 0;
-        }
-    }
-    this->member824.mEntries = 0;
-    this->member824.mHeap = 0;
-    this->member824.mCapacity = -1;
-    this->mFrameTbl.count = 0;
-    if (this->mFrameTbl.id != 0xFFFFFFFF) {
-        if (this->mFrameTbl.data != 0) {
-            mtl::MemManager::deallocate(this->mFrameTbl.data);
-            this->mFrameTbl.data = 0;
-        }
-    }
-    this->mFrameTbl.data = 0;
-    this->mFrameTbl.cap = 0;
-    this->mFrameTbl.id = -1;
-    this->mMaterial.releaseBuffer();
-    if (!(this->field_85C & 4)) {
-        if (this->field_0x1494 != 0) {
-            mtl::MemManager::deallocate(this->field_0x1494);
-            this->field_0x1494 = 0;
-        }
-    } else {
-        this->field_0x1494 = 0;
-    }
-    // Retail re-reads each slot from memory for every step of the unlink.
-    for (u16 i = 0; i < 4; i++) {
-        if (this->slots7B4[i] != 0) {
-            scnImN4NotifyMat(this, 1, static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
-            this->field_0x1474->Remove(static_cast<CScnItemModelNw4r*>(this->slots7B4[i])->field_0x147C);
-            Scn_ReleaseItem((CScnItem*)this->slots7B4[i]);
-            this->slots7B4[i] = 0;
-        }
-    }
-    vfuncB8();
-    if (this->field_0x1490 != 0) {
-        this->field_0x1490->Destroy();
-        this->field_0x1490 = 0;
-    }
-    if (this->field_0x1488 != 0) {
-        this->field_0x147C->RemoveAnmObj(
-            this->field_0x1488);
-        this->field_0x1488->Destroy();
-    }
-    if (this->field_0x148C != 0) {
-        this->field_0x147C->RemoveAnmObj(
-            this->field_0x148C);
-        this->field_0x148C->Destroy();
-    }
-    // Owner handle kept in a local (retail r28) across both getScnG3dRoot
-    // calls.
-    CScn* owner = this->mParent;
-    if (this->field_0x1484 != 0) {
-        if (getScnG3dRoot(owner)->mpAnmScn == this->field_0x1484) {
-            getScnG3dRoot(owner)->RemoveAnmScn();
-        }
-        this->field_0x1484->Destroy();
-    }
-    if (!(this->field_85C & 2)) {
-        if (this->field_0x17C8 != 0) {
-            delete this->field_0x17C8;
-            this->field_0x17C8 = 0;
-        }
-    }
-    this->mDynamics.freeAll();
-    u32 f = this->flags7A4;
-    if (!(f & 0x20) && !(f & 0x100) && !(f & 0x04000000)) {
-        ((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(this);
-    }
-    if (this->field_0x1470 != 0) {
-        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
-        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1478);
-        this->field_0x1470->Remove(this->field_0x1480);
-        this->field_0x1480->Destroy();
-        this->field_0x1480 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1474)->Destroy();
-        this->field_0x1474 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1478)->Destroy();
-        this->field_0x1478 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1470)->Destroy();
-        this->field_0x1470 = 0;
+        this->field_0x1498 = static_cast<nw4r::math::MTX34**>(
+            mtl::MemManager::allocate_head(this->mParent->getGroupHandle(), size, 4));
     }
 }
 
@@ -1291,68 +1092,57 @@ void CScnItemModelNw4r::vfunc98() {
     }
 }
 
-// Material colour rows (4 groups of r,g,b) selected by scnImN4SyncMatCol from
-// the +0x7A8 mode. Retail .data starts with it, right before the vtable (the
-// jp split already puts it in this TU).
-float sMatColorTable[12] = {
-    0.7f, 0.5f, 0.5f,
-    0.75f, 1.0f, 1.0f,
-    0.7f, 0.3f, 0.3f,
-    0.3f, 0.7f, 0.7f,
-};
+// Colour of the env light's first directional light by material colour mode (0-2), one table per
+// channel. Not const: retail keeps them in .data.
+static float sMatColorG[3] = {0.7f, 0.5f, 0.5f};
+static float sMatColorA[3] = {0.75f, 1.0f, 1.0f};
+static float sMatColorR[3] = {0.7f, 0.3f, 0.3f};
+static float sMatColorB[3] = {0.3f, 0.7f, 0.7f};
 
-// scnImN4SyncMatCol: when the material sub-object reports activity
-// (applyAmbientByLight with a zero color vector), reset the anim helpers and
-// update the +0x78C..0x798 color quadruple from the 12-float table at
-// sMatColorTable (4 groups of 3), selecting the row by the +0x7A8 mode
-// bits 0x10/0x20/0x40 (falling back to `defaultMode`). The vtable-0x9C chain
-// notify (simNotifyVfunc9C) is always issued at the end.
+// Gives a model whose materials take the light's ambient colour a fixed light colour. The mode
+// comes from flags 0x10/0x20/0x40 of flags7A8, else from `defaultMode` (3 is mode 0 with the
+// light's flag 0x10 set). Passes the default mode on to the attached models.
 void CScnItemModelNw4r::vfunc9C(u32 defaultMode, u32 keepState) {
-    const float* tbl = sMatColorTable;
-    u32 mode = defaultMode;
-    ml::CVec3 vec;
-    vec.x = 1.0f;
-    vec.y = 1.0f;
-    vec.z = 1.0f;
-    if (this->mMaterial.applyAmbientByLight(&vec.x, 0) != 0) {
+    ml::CVec3 color(1.0f, 1.0f, 1.0f);
+    if (mMaterial.applyAmbientByLight(&color.x, 0) != 0) {
         if (keepState == 0) {
             setFlag1Tree(1);
             SetFlag1MTree(1);
-            this->mEnvLight.mFlags |= 8;
+            mEnvLight.mFlags.set(8);
         }
-        u32 flags = this->flags7A8;
-        if (flags & 0x10) {
+        int mode = defaultMode;
+        if (flags7A8.test(0x10)) {
             mode = 0;
-        } else if (flags & 0x20) {
+        } else if (flags7A8.test(0x20)) {
             mode = 1;
-        } else if (flags & 0x40) {
+        } else if (flags7A8.test(0x40)) {
             mode = 2;
         }
         switch (mode) {
         case 3:
-            this->mEnvLight.mFlags |= 0x10;
+            mEnvLight.mFlags.set(0x10);
             // fall through
         case 0:
-            this->mEnvLight.mDirColor[1] = tbl[0];
-            this->mEnvLight.mDirColor[0] = tbl[6];
-            this->mEnvLight.mDirColorA = tbl[3];
-            this->mEnvLight.mDirColor[2] = tbl[9];
+            mEnvLight.mDirColor[1] = sMatColorG[0];
+            mEnvLight.mDirColor[0] = sMatColorR[0];
+            mEnvLight.mDirColorA = sMatColorA[0];
+            mEnvLight.mDirColor[2] = sMatColorB[0];
             break;
         case 1:
-            this->mEnvLight.mDirColor[1] = tbl[1];
-            this->mEnvLight.mDirColor[0] = tbl[7];
-            this->mEnvLight.mDirColorA = tbl[4];
-            this->mEnvLight.mDirColor[2] = tbl[10];
+            mEnvLight.mDirColor[1] = sMatColorG[1];
+            mEnvLight.mDirColor[0] = sMatColorR[1];
+            mEnvLight.mDirColorA = sMatColorA[1];
+            mEnvLight.mDirColor[2] = sMatColorB[1];
             break;
         case 2:
-            this->mEnvLight.mDirColor[1] = tbl[2];
-            this->mEnvLight.mDirColor[0] = tbl[8];
-            this->mEnvLight.mDirColorA = tbl[5];
-            this->mEnvLight.mDirColor[2] = tbl[11];
+            mEnvLight.mDirColor[1] = sMatColorG[2];
+            mEnvLight.mDirColor[0] = sMatColorR[2];
+            mEnvLight.mDirColorA = sMatColorA[2];
+            mEnvLight.mDirColor[2] = sMatColorB[2];
             break;
         }
     }
-    CScnItemModel::vfunc9C(mode, 1);
+    CScnItemModel::vfunc9C(defaultMode, 1);
 }
 
 // scnImN4ResetAnims: reset both material/anim helpers to 0, then invoke the
@@ -1367,26 +1157,19 @@ void CScnItemModelNw4r::vfuncA0() {
 // (linear scan), then bubble-sort the table ascending (adjacent swaps,
 // repeat while a pass changed anything).
 void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
-    u32* p = *(&model->mFrameTbl.data);
-    u32* const end = p + model->mFrameTbl.count;
-    while (p != end && *p != value) {
-        p++;
-    }
-    if (p != end) {
+    if (std::find(model->mFrameTbl.begin(), model->mFrameTbl.end(), value) != model->mFrameTbl.end()) {
         return;
     }
-    // Append via post-increment: one count read feeds both the index and
-    // the updated count (retail's exact dataflow).
-    model->mFrameTbl.data[model->mFrameTbl.count++] = value;
+    model->mFrameTbl.push_back(value);
 
     bool swapped;
     do {
         swapped = false;
-        u32* q = model->mFrameTbl.data;
+        u32* q = model->mFrameTbl.begin();
         // Table base/count are member expressions, re-evaluated by the
         // condition on every pass (retail reloads both words).
-        while (q != model->mFrameTbl.data + model->mFrameTbl.count) {
-            if (q + 1 == model->mFrameTbl.data + model->mFrameTbl.count) break;
+        while (q != model->mFrameTbl.end()) {
+            if (q + 1 == model->mFrameTbl.end()) break;
             u32 next = q[1];
             u32 cur = q[0];
             if (cur > next) {
@@ -1411,7 +1194,42 @@ void CScnItemModelNw4r::vfunc70(f32 a, f32 b) {
     look->setAngles(a, b);
 }
 
-
+// scnImN4PoseHook: per-frame model pose hook - resolve the node selected by
+// `frame`'s +6 id against the +0x14A0 node index; when they match, refresh
+// the two +0x7CC/+0x7D8 translate outputs from the anim sub-object at +0xC
+// (scn80496RefreshTRS), rotate them by the act transform's local matrix, fold
+// them into the transform's position, then (unless the bit-5 busy flag or a
+// link id is set) refresh the transform and push it into the scene object.
+// Otherwise fall back to the UV/mouth anim helpers (CMdlAnmUV::PushPairSRT /
+// MdlMouthPollAnim) gated on the vtable-0x74 handled query.
+void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::ResMdl mdl,
+                                      nw4r::g3d::FuncObjCalcWorld* frame) {
+    if (this->field_0x14A0 == frame->GetCallbackNodeID()) {
+        if (this->mChrAnim.field_0x0 != 0) {
+            ml::CVec3 trans;
+            this->mChrAnim.RefreshTRS(&this->mDeltaTrans, &this->mDeltaRot, &trans, this->field_0x14A0);
+            out->SetTranslate(trans);
+            nw4r::math::VEC3TransformNormal(this->mDeltaTrans, getLeafActData()->mLocalMat, this->mDeltaTrans);
+            nw4r::math::VEC3TransformNormal(this->mDeltaRot, getLeafActData()->mLocalMat, this->mDeltaRot);
+            getLeafActData()->mPos += this->mDeltaTrans;
+        }
+        if (!this->flags7A4.test(0x20) && this->field_854 == 0) {
+            ml::CAttrTransform* t = getLeafActData();
+            t->update();
+            t = getLeafActData();
+            this->field_0x147C->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL,
+                *(const nw4r::math::MTX34*)&t->mLocalMat);
+        }
+        out->GetTranslate(&this->field_0x14B4);
+        return;
+    }
+    if (this->field_0x1730.PushPairSRT(frame->GetCallbackNodeID(), out) == 0) {
+        if (this->vfunc74() == 0) {
+            this->field_0x1700.pollAnim(frame->GetCallbackNodeID(), out);
+        }
+    }
+}
 
 // scnImN4FeedLook: feed the CMdlLook handle (+0x17C8) with the current frame
 // value (retail keeps the u16 slot at out+6), then advance the +0x16C4 u16
@@ -1422,15 +1240,10 @@ void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3
     if (this->field_0x17C8 != 0) {
         this->field_0x17C8->syncSlots(this, out->GetCallbackNodeID(), pManip);
     }
-    u32 next = this->field_0x16C4 + 1;
-    u32 limit = this->mFrameTbl.count;
-    this->field_0x16C4 = (u16)next;
-    if ((u16)next < limit) {
-        out->SetCallbackNodeID(this->mFrameTbl.data[(u16)next]);
+    if (++this->field_0x16C4 < this->mFrameTbl.size()) {
+        out->SetCallbackNodeID(this->mFrameTbl[this->field_0x16C4]);
     }
 }
-
-
 
 // scnImN4SyncShadow: shadow/world-matrix sync. When a chain link (+0x7C4) or a
 // secondary model (+0x7C8) is attached, build its paired matrix-pointer table
@@ -1449,72 +1262,46 @@ void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3
 // re-loaded temporaries mirror retail's inlined nw4r assertion macros.
 void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
-    if (this->field_0x7C4 != NULL) {
-        if (this->field_0x149E == 0) {
-            CScnItemModelNw4r* link = (CScnItemModelNw4r*)this->field_0x7C4;
-            u32 count =
-                nw4r::g3d::ResMdl(this->field_0x146C).GetResNodeNumEntries();
-            nw4r::g3d::ResMdl srcMdl(link->field_0x146C);
-            // Source model's per-node world-matrix array (ScnMdlSimple +0xEC).
-            nw4r::math::MTX34* srcArray =
-                link->field_0x147C->GetWldMtxArray();
+    CScnItemModelNw4r* coupled = static_cast<CScnItemModelNw4r*>(field_0x7C4);
+    if (coupled != NULL) {
+        if (field_0x149E == 0) {
+            u32 count = getResMdl().GetResNodeNumEntries();
+            nw4r::g3d::ResMdl srcMdl = coupled->getResMdl();
+            nw4r::math::MTX34* srcMtxs = coupled->field_0x147C->GetWldMtxArray();
             for (u32 i = 0; i < count; i++) {
-                nw4r::g3d::ResNode node =
-                    nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(i);
+                nw4r::g3d::ResNode node = getResMdl().GetResNode(i);
                 nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(node.GetName());
-                if (!srcNode.IsValid()) continue;
-                // Even slot: source model's live world matrix; odd slot:
-                // caller's output matrix at the same mtxID. The counter is
-                // re-read between the two stores (retail dataflow).
-                u16 n = this->field_0x149E;
-                ((nw4r::math::MTX34**)this->field_0x1498)[n] =
-                    &srcArray[srcNode.GetMtxID()];
-                this->field_0x149E = n + 1;
-
-                n = this->field_0x149E;
-                ((nw4r::math::MTX34**)this->field_0x1498)[n] = &mtxs[node.GetMtxID()];
-                this->field_0x149E = n + 1;
-            }
-        }
-        for (u16 i = 0; i < this->field_0x149E; i += 2) {
-            nw4r::math::MTX34** table =
-                (nw4r::math::MTX34**)this->field_0x1498;
-            PSMTXCopy(table[i]->m, table[i + 1]->m);
-        }
-    }
-    this->mDynamics.update((ml::CMat34*)mtxs);
-    updateShadowMtx(mtxs);
-    if (this->field_0x7C4 == NULL && this->field_0x7C8 != NULL) {
-        if (this->field_0x149C == 0) {
-            CScnItemModelNw4r* other =
-                    (CScnItemModelNw4r*)this->field_0x7C8;
-                u32 count = nw4r::g3d::ResMdl(this->field_0x146C)
-                                .GetResNodeNumEntries();
-                nw4r::g3d::ResMdl srcMdl(other->field_0x146C);
-                nw4r::math::MTX34* srcArray =
-                    other->field_0x147C
-                        ->GetWldMtxArray();
-                for (u32 i = 0; i < count; i++) {
-                    nw4r::g3d::ResNode node =
-                        nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(i);
-                    nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(node.GetName());
-                    if (!srcNode.IsValid()) continue;
-                    u16 n = this->field_0x149C;
-                    ((nw4r::math::MTX34**)this->field_0x1494)[n] =
-                        &srcArray[srcNode.GetMtxID()];
-                    this->field_0x149C = n + 1;
-
-                    n = this->field_0x149C;
-                    ((nw4r::math::MTX34**)this->field_0x1494)[n] =
-                        &mtxs[node.GetMtxID()];
-                    this->field_0x149C = n + 1;
+                if (srcNode.IsValid()) {
+                    field_0x1498[field_0x149E++] = &srcMtxs[srcNode.GetMtxID()];
+                    field_0x1498[field_0x149E++] = &mtxs[node.GetMtxID()];
                 }
             }
-            for (u16 i = 0; i < this->field_0x149C; i += 2) {
-                nw4r::math::MTX34** table =
-                    (nw4r::math::MTX34**)this->field_0x1494;
-                PSMTXCopy(table[i]->m, table[i + 1]->m);
+        }
+        for (u16 i = 0; i < field_0x149E; i += 2) {
+            PSMTXCopy(field_0x1498[i]->m, field_0x1498[i + 1]->m);
+        }
+    }
+    mDynamics.update((ml::CMat34*)mtxs);
+    updateShadowMtx(mtxs);
+    if (field_0x7C4 == NULL && field_0x7C8 != NULL) {
+        if (field_0x149C == 0) {
+            u32 count = getResMdl().GetResNodeNumEntries();
+            CScnItemModelNw4r* parent = static_cast<CScnItemModelNw4r*>(field_0x7C8);
+            nw4r::g3d::ResMdl srcMdl = parent->getResMdl();
+            nw4r::g3d::ScnMdlSimple* srcObj = parent->field_0x147C;
+            nw4r::math::MTX34* srcMtxs = srcObj->GetWldMtxArray();
+            for (u32 i = 0; i < count; i++) {
+                nw4r::g3d::ResNode node = getResMdl().GetResNode(i);
+                nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(node.GetName());
+                if (srcNode.IsValid()) {
+                    field_0x1494[field_0x149C++] = &srcMtxs[srcNode.GetMtxID()];
+                    field_0x1494[field_0x149C++] = &mtxs[node.GetMtxID()];
+                }
             }
+        }
+        for (u16 i = 0; i < field_0x149C; i += 2) {
+            PSMTXCopy(field_0x1494[i]->m, field_0x1494[i + 1]->m);
+        }
     }
 }
 
@@ -1536,40 +1323,22 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
     if (param != 4) {
         return;
     }
-    if (this->flags7A4 & 0x40000000) {
-        nw4r::math::VEC3 v;                 // single stack slot reused by all 12 columns
+    if (this->flags7A4.test(0x40000000)) {
         for (int i = 0; i < 4; i++) {
-            nw4r::math::MTX34* mtx = this->field_844[i];
-            if (mtx == 0) continue;
-            for (int j = 0; j < 3; j++) {
-                v.x = mtx->m[0][j];
-                v.y = mtx->m[1][j];
-                v.z = mtx->m[2][j];
-                f32 len2 = nw4r::math::VEC3LenSq(&v);
-                if (len2 == 0.0f) continue;
-                f32 len = nw4r::math::FSqrt(len2);
-                f32 scale = 1.0f / len;
-                nw4r::math::VEC3Scale(&v, &v, scale);
-                mtx->m[0][j] = v.x;
-                mtx->m[1][j] = v.y;
-                mtx->m[2][j] = v.z;
+            if (this->field_844[i] != 0) {
+                this->field_844[i]->normalizeAxes();
             }
         }
     }
-    // Retail keeps a byte-stepping pointer (r25) alongside the counter (r23)
-    // across the virtual call, so both must stay live here.
-    CScnItemModelNw4rHookV0C** hook = (CScnItemModelNw4rHookV0C**)&this->field_0x7F0[0];
     for (int i = 0; i < this->count820; i++) {
-        (*hook)->v02(this);
-        hook++;
+        ((IScnItemModelCallback*)this->field_0x7F0[i])->execCallback(this);
     }
-    ml::CMat34* src = this->field_0x14AC;
-    if (src != 0) {
+    if (this->field_0x14AC != 0) {
+        ml::CMat34* src = this->field_0x14AC;
         this->mBoundCenter.x = src->m[0][3];
         this->mBoundCenter.y = src->m[1][3];
         this->mBoundCenter.z = src->m[2][3];
-        f32 mag = PSVECMag((const Vec*)src);
-        this->mBoundRadius = this->value7AC * mag;
+        this->mBoundRadius = this->value7AC * PSVECMag((const Vec*)src);
         if (this->field_854 != 0) {
             ml::CAttrTransform* t = getLeafActData();
             t->mMtx1 = *src;
@@ -1577,92 +1346,16 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
             getLeafActData()->update();
         }
     } else {
-        this->mBoundCenter.x =
-            this->mScale.x *
-            (0.5f * (this->value2F8 + this->value2EC));
-        this->mBoundCenter.y =
-            this->mScale.y *
-            (0.5f * (this->value2FC + this->value2F0));
-        this->mBoundCenter.z =
-            this->mScale.z *
-            (0.5f * (this->value300 + this->value2F4));
-        f32 mx = this->mScale.x;
-        if (this->mScale.y > mx) {
-            mx = this->mScale.y;
-        }
-        if (this->mScale.z > mx) {
-            mx = this->mScale.z;
-        }
-        this->mBoundRadius = this->value7AC * mx;
-        ml::CAttrTransform* t = getLeafActData();
-        PSMTXMultVec(t->mLocalMat.m, this->mBoundCenter,
-                     this->mBoundCenter);
+        updateBoundFromBox();
     }
-    u32 newf = this->flags7A4 | 0x80000000;
-    this->flags7A4 = newf;
-    if ((newf & 1) && (newf & 0x01000000) && !(newf & 0x20) &&
+    this->flags7A4.set(0x40000000);
+    if (this->flags7A4.test(1) && this->flags7A4.test(0x01000000) && !this->flags7A4.test(0x20) &&
         this->field_854 == 0) {
-        int mode = ((newf & 2) && !(newf & 0x10000)) ? 1 : 0;
-        ml::CVec3 pos;
-        pos.x = this->mBoundCenter.x;
-        pos.y = this->mBoundCenter.y;
-        pos.z = this->mBoundCenter.z;
-        this->mParent->mVirtualLight->update(&this->mEnvLight, &pos, mode,
-                      this->mBoundRadius);
+        int mode = (this->flags7A4.test(2) && !this->flags7A4.test(0x10000)) ? 1 : 0;
+        ml::CVec3 pos = this->mBoundCenter;
+        this->mParent->mVirtualLight->update(&this->mEnvLight, &pos, mode, this->mBoundRadius);
         PropagateEnvLgt(0);
         this->mEnvLight.applyFalloff();
-    }
-}
-
-// scnImN4PoseHook: per-frame model pose hook - resolve the node selected by
-// `frame`'s +6 id against the +0x14A0 node index; when they match, refresh
-// the two +0x7CC/+0x7D8 translate outputs from the anim sub-object at +0xC
-// (scn80496RefreshTRS), rotate them by the act transform's local matrix, fold
-// them into the transform's position, then (unless the bit-5 busy flag or a
-// link id is set) refresh the transform and push it into the scene object.
-// Otherwise fall back to the UV/mouth anim helpers (CMdlAnmUV::PushPairSRT /
-// MdlMouthPollAnim) gated on the vtable-0x74 handled query.
-void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::ResMdl mdl,
-                                      nw4r::g3d::FuncObjCalcWorld* frame) {
-    if (this->field_0x14A0 == frame->GetCallbackNodeID()) {
-        if (this->mChrAnim.field_0x0 != 0) {
-            nw4r::math::VEC3 v;
-            this->mChrAnim.RefreshTRS(&this->mDeltaTrans, &this->mDeltaRot, (ml::CVec3*)&v, this->field_0x14A0);
-
-            {
-                const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&getLeafActData()->mLocalMat;
-                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaTrans, mtx,
-                                                (nw4r::math::VEC3*)&this->mDeltaTrans);
-            }
-            {
-                const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&getLeafActData()->mLocalMat;
-                nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaRot, mtx,
-                                                (nw4r::math::VEC3*)&this->mDeltaRot);
-            }
-            {
-            ml::CAttrTransform* t = getLeafActData();
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&t->mPos,
-                                (nw4r::math::VEC3*)&t->mPos,
-                                (nw4r::math::VEC3*)&this->mDeltaTrans);
-            }
-        }
-        if ((this->flags7A4 & 0x20) == 0 && this->field_854 == 0) {
-            ml::CAttrTransform* t = getLeafActData();
-            t->update();
-            t = getLeafActData();
-            this->field_0x147C->SetMtx(
-                nw4r::g3d::ScnObj::MTX_LOCAL,
-                *(const nw4r::math::MTX34*)&t->mLocalMat);
-        }
-        out->GetTranslate(&this->field_0x14B4);
-        return;
-    }
-    if (this->field_0x1730.PushPairSRT(frame->GetCallbackNodeID(), out) == 0) {
-        if (this->vfunc74() == 0) {
-            this->field_0x1700.pollAnim(frame->GetCallbackNodeID(), out);
-        }
     }
 }
 
@@ -1684,12 +1377,12 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
     if (mode != 1) {
         return;
     }
-    if (this->flags7A4 & 1) {
+    if (this->flags7A4.test(1)) {
         this->mParent->mLgtCtrl->scnLgtDeactLightMan(&this->mEnvLight);
     } else {
         this->mParent->mLgtCtrl->scnLgtRefreshLightMan();
     }
-    if (!(this->flags7A4 & 0x800)) {
+    if (!this->flags7A4.test(0x800)) {
         return;
     }
     s16 count = (s16)this->field_0x16C2;
@@ -1707,13 +1400,13 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
 void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
                                               nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
     if (mode == 1) {
-        if (this->flags7A4 & 1) {
+        if (this->flags7A4.test(1)) {
             this->mParent->mLgtCtrl->scnLgtDeactLightMan(&this->mEnvLight);
         } else {
             this->mParent->mLgtCtrl->scnLgtRefreshLightMan();
         }
     }
-    this->flags7A4 &= ~0x280;
+    this->flags7A4.reset(0x280);
 }
 
 // scnImN4BuildByIdx: build a new CScnItemModelNw4r from the `index`-th model of
@@ -1768,9 +1461,9 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
     const char* name = model->getName();
     pool->registerOtherList(model, name);
     if (!bound) {
-        model->flags7A4 |= 0x800000;
+        model->flags7A4.set(0x800000);
     } else {
-        model->flags7A4 &= ~0x800000;
+        model->flags7A4.reset(0x800000);
     }
     return model;
 }
@@ -1782,6 +1475,9 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
 // busy / out of pool space / the file is invalid.
 CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
+    bool bound;
+    CScnItemPool* pool;
+    mtl::ALLOC_HANDLE handle;
     CScnItemModelNw4r* model;
     if (scn->unk_3E4 != 0) {
         return 0;
@@ -1800,11 +1496,11 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFile
         return 0;
     }
     resFile.Init();
-    u32 bound = resFile.Bind();
+    bound = resFile.Bind();
     if (resFile.GetResMdl(0).ptr() == 0) {
         return 0;
     }
-    mtl::ALLOC_HANDLE handle = scn->getBaseHandle();
+    handle = scn->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
         return 0;
     }
@@ -1812,27 +1508,14 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFile
     if (model == 0) {
         return 0;
     }
-    CScnItemPool* pool = scn->mItemPool;  // retail loads the pool before the vtable call
-    const char* name = model->getName();
-    pool->registerOtherList(model, name);
-    if (!bound) {
-        model->flags7A4 |= 0x800000;
-    } else {
-        model->flags7A4 &= ~0x800000;
-    }
-    model->flags7A8 |= 0x200;
+    pool = scn->mItemPool;
+    pool->registerOtherList(model, model->getName());
+    model->flags7A4.set(0x800000, bound == 0);
+    model->flags7A8.set(0x200);
     // Tail vtable call: retail returns the callee's r3 directly (the slot
     // behaves as returning `this`).
     return (CScnItemModelNw4r*)model->vfuncA8();
 }
-
-// Act-data transform at +0x1F8 viewed by scnImN4LinkList2 (CScnItemModel's
-// field_0x1F8; CScnItemModelNw4r only mirrors that prefix, so the slot is
-// addressed through this view instead of the base member).
-struct CScnItemModelNw4rActView {
-    u8 _00[0x1F8];
-    ml::CAttrTransform act;  // 0x1F8
-};
 
 // scnImN4LinkList2: link `other` into this model's second reference list
 // (slots834) and push its scene object into the +0x1480 ScnMdlExpand group
@@ -1865,7 +1548,7 @@ int CScnItemModelNw4r::vfuncC0(CScnItemModel* node, u32 priority, const ml::CMat
                 other->field_0x14A8 = priority;
                 nw4r::math::MTX34* nodeMtx = this->vfunc40(priority);
                 other->field_0x14B0 = nodeMtx;
-                this->field_844[i] = nodeMtx;
+                this->field_844[i] = reinterpret_cast<ml::CMat34*>(nodeMtx);
                 break;
             }
         }
@@ -1882,7 +1565,7 @@ int CScnItemModelNw4r::vfuncC4(CScnItemModel* other, const char* name, const ml:
         return 0;
     }
     nw4r::g3d::ResNode node =
-        nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(name);
+        getResMdl().GetResNode(name);
     if (node.ptr() == 0) {
         return 0;
     }
@@ -1928,13 +1611,13 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
 // the global spScnImN4UserDataItemName target raises the entry's +2 flag bit 1; when its
 // first S32 value is non-zero, the +0x7A4 bit-2 flag is raised on the model.
 void CScnItemModelNw4r::scanUserData() {
-    for (CScnItemModel824Entry* entry =
-             member824.mEntries;
-         entry != member824.mEntries + member824.mCount;
+    for (CScnItemModelNode* entry =
+             mNodes.begin();
+         entry != mNodes.end();
          entry++) {
         nw4r::g3d::ResNode node =
-            nw4r::g3d::ResMdl(field_0x146C)
-                .GetResNode((u32)entry->field_0);
+            getResMdl()
+                .GetResNode((u32)entry->id);
         nw4r::g3d::ResUserData userData = node.GetResUserData();
         if (!userData.IsValid()) continue;
 
@@ -1942,12 +1625,12 @@ void CScnItemModelNw4r::scanUserData() {
             nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(i);
             if (strcmp(item.GetName(), spScnImN4UserDataItemName) == 0) {
                 if (item.GetValueS32Array() != NULL) {
-                    entry->flags |= 2;
+                    entry->flags.set(2);
                 } else {
-                    entry->flags &= ~2;
+                    entry->flags.reset(2);
                 }
                 if (item.GetValueS32Array()[0] != 0) {
-                    flags7A4 |= 4;
+                    flags7A4.set(4);
                 }
             }
         }
@@ -1966,123 +1649,87 @@ void CScnItemModelNw4r::scanUserData() {
 // notify. The model's material chain is refreshed with param at the end
 // (simSetAndPropRate).
 void CScnItemModelNw4r::vfunc48(float param) {
-    if (this->value858 == param) {
+    if (value858 == param) {
         return;
     }
-    if (param == 0.0f) {
-        // param == 0: restore every material's original blend/alpha state.
-        if (this->flags7A4 & 0x400) {
-            u32 numMats = nw4r::g3d::ResMdl(this->field_0x146C)
-                              .GetResMatNumEntries();
-            for (u32 i = 0; i < numMats; i++) {
-                nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                    this->field_0x147C, i);
-                const nw4r::g3d::ResMat mat =
-                    nw4r::g3d::ResMdl(this->field_0x146C).GetResMat(i);
-                nw4r::g3d::ResTev tev =
-                    nw4r::g3d::ResMdl(this->field_0x146C).GetResTev(i);
+    if (!param) {
+        // Back to opaque: restore every material's own stage count, blend mode and alpha test.
+        if (flags7A4.test(0x400)) {
+            u32 count = getResMdl().GetResMatNumEntries();
+            for (u32 i = 0; i < count; i++) {
+                nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x147C, i);
+                const nw4r::g3d::ResMat mat = getResMdl().GetResMat(i);
+                const nw4r::g3d::ResTev tev = getResMdl().GetResTev(i);
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
-                if (tev.ptr() == NULL) {
-                    nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
-                                    &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
-                }
                 genMode.GXSetNumTevStages(tev.GetNumTevStages());
-                nw4r::g3d::ResMatPix pix =
-                    access.GetResMatIndMtxAndScaleEx();
-                nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
-                if (((u32)resPix.ptr() & 0x1F) != 0) {
-                    nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
-                }
+                nw4r::g3d::ResMatPix pix = access.GetResMatIndMtxAndScaleEx();
+                const nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
                 GXBlendMode blendMode;
-                GXBlendFactor srcFactor, dstFactor;
+                GXBlendFactor srcFactor;
+                GXBlendFactor dstFactor;
                 GXLogicOp logicOp;
-                resPix.GXGetBlendMode(&blendMode, &srcFactor, &dstFactor,
-                                      &logicOp);
+                resPix.GXGetBlendMode(&blendMode, &srcFactor, &dstFactor, &logicOp);
                 GXCompare comp0;
                 u8 ref0;
                 GXAlphaOp alphaOp;
                 GXCompare comp1;
                 u8 ref1;
-                resPix.GXGetAlphaCompare(&comp0, &ref0, &alphaOp, &comp1,
-                                         &ref1);
+                resPix.GXGetAlphaCompare(&comp0, &ref0, &alphaOp, &comp1, &ref1);
                 pix.GXSetBlendMode(blendMode, srcFactor, dstFactor, logicOp);
                 pix.GXSetAlphaCompare(comp0, ref0, alphaOp, comp1, ref1);
                 pix.DCStore(false);
             }
-            this->flags7A4 &= ~0x300000;
+            flags7A4.reset(0xC00);
         }
-        this->flags7A4 &= ~0x10000;
+        flags7A4.reset(0x8000);
         vfuncA4(1);
     } else if (param >= 1.0f) {
-        // Fully faded in: arm the restore flag and notify.
-        this->flags7A4 |= 0x8000;
+        // Fully transparent: not drawn at all.
+        flags7A4.set(0x8000);
         vfuncA4(1);
     } else {
-        // Fade loop: rewrite each material's GX state for the fade.
-        u32 numMats =
-            nw4r::g3d::ResMdl(this->field_0x146C).GetResMatNumEntries();
-        for (u32 i = 0; i < numMats; i++) {
-            nw4r::g3d::ScnMdl::CopiedMatAccess access(
-                this->field_0x147C, i);
-            const nw4r::g3d::ResMat mat =
-                nw4r::g3d::ResMdl(this->field_0x146C).GetResMat(i);
-            nw4r::g3d::ResTev tev =
-                nw4r::g3d::ResMdl(this->field_0x146C).GetResTev(i);
-            // Live DL pix block; retail asserts its 32-byte alignment.
-            nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
-            if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(sPixAlignFileName, 0x154, (const char*)sNw4rAccessorAssertMsgs);
-            }
-            // Read the material's current blend state back.
+        // Partly transparent: one more tev stage applies the fade, by a tev colour where the
+        // material did not blend by subtraction and by a konst colour otherwise.
+        u32 count = getResMdl().GetResMatNumEntries();
+        for (u32 i = 0; i < count; i++) {
+            nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x147C, i);
+            const nw4r::g3d::ResMat mat = getResMdl().GetResMat(i);
+            const nw4r::g3d::ResTev tev = getResMdl().GetResTev(i);
             GXBlendMode blendMode;
-            GXBlendFactor srcFactor, dstFactor;
+            GXBlendFactor srcFactor;
+            GXBlendFactor dstFactor;
             GXLogicOp logicOp;
-            pix.GXGetBlendMode(&blendMode, &srcFactor, &dstFactor, &logicOp);
-            if (!(this->flags7A4 & 0x400)) {
-                // Reset the copied-gen-mode stage count (+1 fade stage) and
-                // force the standard translucent blend setup.
+            const nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
+            resPix.GXGetBlendMode(&blendMode, &srcFactor, &dstFactor, &logicOp);
+            if (!flags7A4.test(0x400)) {
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
-                if (tev.ptr() == NULL) {
-                    nw4r::db::Panic(sTevNullAssertFilePath, 0x25, sScnTevNullPanicFmt,
-                                    &sTevNullAssertVarargs, &sScnTevNullPanicVararg);
-                }
                 genMode.GXSetNumTevStages(tev.GetNumTevStages() + 1);
-                nw4r::g3d::ResMatPix pix2 =
-                    access.GetResMatIndMtxAndScaleEx();
-                if (blendMode == GX_BM_NONE) {
-                    pix2.GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4,
-                                        (GXBlendFactor)5, (GXLogicOp)0);
+                nw4r::g3d::ResMatPix pix = access.GetResMatIndMtxAndScaleEx();
+                if (blendMode != GX_BM_NONE) {
+                    pix.GXSetBlendMode(blendMode, srcFactor, dstFactor, logicOp);
                 } else {
-                    pix2.GXSetBlendMode(blendMode, srcFactor, dstFactor,
-                                        logicOp);
+                    pix.GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
                 }
-                pix2.GXSetAlphaCompare((GXCompare)4, 0, (GXAlphaOp)0,
-                                       (GXCompare)4, 0);
-                pix2.DCStore(false);
+                pix.GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
+                pix.DCStore(false);
             }
-            nw4r::g3d::ResMatTevColor tevColor =
-                access.GetResMatTexCoordGenEx();
-            // Simple blend modes fade via TEV register color, others via
-            // the konstant color. Separate locals: retail gives each branch
-            // its own staging slot.
-            if ((u32)blendMode <= 1) {
+            if (blendMode == GX_BM_NONE || blendMode == GX_BM_BLEND) {
+                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTexCoordGenEx();
                 GXColor color;
-                color.r = 0xFF;
-                color.g = 0xFF;
-                color.b = 0xFF;
+                color.r = 255;
+                color.g = 255;
+                color.b = 255;
                 color.a = (u8)(255.0f * (1.0f - param));
-                tevColor.GXSetTevColor((GXTevRegID)1, color);
+                tevColor.GXSetTevColor(GX_TEVREG0, color);
+                tevColor.DCStore(false);
             } else {
-                GXColor color;
-                color.r = (u8)(255.0f * 0.0f);
-                color.g = (u8)(255.0f * 0.0f);
-                color.b = (u8)(255.0f * 0.0f);
-                color.a = (u8)(255.0f * (1.0f - param));
-                tevColor.GXSetTevKColor((GXTevKColorID)3, color);
+                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTexCoordGenEx();
+                tevColor.GXSetTevKColor(GX_KCOLOR3, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f - param));
+                tevColor.DCStore(false);
             }
-            tevColor.DCStore(false);
         }
-        this->flags7A4 = (this->flags7A4 | 0xC00) & ~0x10000u;
+        flags7A4.set(0xC00);
+        flags7A4.reset(0x8000);
         vfuncA4(1);
     }
     CScnItemModel::vfunc48(param);
@@ -2109,131 +1756,116 @@ void CScnItemModelNw4r::vfunc50(u32 mode) {
 // rotate the world matrix around the up axis toward the offset direction
 // (quaternion path via PSMTXQuat, identity fallback), and write the
 // concatenated matrix back keeping the original translation column.
-void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* worldMtxBase) {
-    if (!(flags7A4 & 0x10000000)) {
+void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* mtxs) {
+    if (!flags7A4.test(0x10000000)) {
         return;
     }
-    f32 fade = getLeafDist7B0();
-    if (flags7A8 & 4) {
-        fade = 1.0f;
+    f32 speed = getLeafDist7B0();
+    if (flags7A8.test(4)) {
+        speed = 1.0f;
     }
-    f32 scale = fade * mParent->getFrameDelta();
-    if (scale > 1.0f) {
-        scale = 1.0f;
+    f32 step = speed * mParent->getFrameDelta();
+    if (step > 1.0f) {
+        step = 1.0f;
     }
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4rShadowNode* node = &shadowNodes[i];
-        if (node->id == -1) {
-            continue;
-        }
-        nw4r::g3d::ResNode rnode =
-            nw4r::g3d::ResMdl(field_0x146C).GetResNode((u32)node->id);
-        nw4r::math::MTX34* worldMtx = worldMtxBase + rnode.GetMtxID();
-        if (node->field_0x1E & 1) {
-            node->vecB = ml::CVec3::zero;
-            node->vecA.x = worldMtx->m[0][3];
-            node->vecA.y = worldMtx->m[1][3];
-            node->vecA.z = worldMtx->m[2][3];
-            node->field_0x1E = node->field_0x1E & ~1;
-            continue;
-        }
-        nw4r::math::VEC3 tgt;
-        tgt.x = worldMtx->m[0][3];
-        tgt.y = worldMtx->m[1][3];
-        tgt.z = worldMtx->m[2][3];
-        // Advance the stored offset toward the target.
-        nw4r::math::VEC3 delta;
-        delta.x = tgt.x - node->vecA.x;
-        delta.y = tgt.y - node->vecA.y;
-        delta.z = tgt.z - node->vecA.z;
-        nw4r::math::VEC3 adj = delta;
-        // Horizontal length only (y excluded from the step clamp).
-        f32 len2 = adj.x * adj.x + adj.z * adj.z;
-        if (len2 >= 0.09f) {
-            f32 inv = (1.0f / (f32)sqrt(len2)) * 0.3f;
-            adj.x *= inv;
-            adj.z *= inv;
-            node->vecA.x = tgt.x - adj.x;
-            node->vecA.z = tgt.z - adj.z;
-        }
-        // Vertical step clamped to +/-1 per frame.
-        if (ml::math::abs(adj.y) > 1.0f) {
-            f32 dirY = adj.y < 0.0f ? -1.0f
-                                               : 1.0f;
-            node->vecA.y = tgt.y - dirY;
-        }
-        // Rotate the horizontal step by angle0 (u16 -> rad via 0x4330 magic)
-        // scaled by the fade factor, then slide the offset along it.
-        f32 s = 0.01f * node->field_0x18 * scale;
-        adj.x *= s;
-        adj.y *= s;
-        adj.z *= s;
-        node->vecB.x += adj.x;
-        node->vecB.y += adj.y;
-        node->vecB.z += adj.z;
-        node->vecB.y += -0.02f * scale;
-        // Normalize the offset direction when long enough.
-        f32 offLen = node->vecB.x * node->vecB.x + node->vecB.y * node->vecB.y +
-                     node->vecB.z * node->vecB.z;
-        if (offLen >= 0.010000001f) {
-            f32 inv = 1.0f / (f32)sqrt(offLen);
-            node->vecB.x *= inv;
-            node->vecB.y *= inv;
-            node->vecB.z *= inv;
-            node->vecB.x *= 0.1f;
-            node->vecB.y *= 0.1f;
-            node->vecB.z *= 0.1f;
-        }
-        if (scale != 0.0f) {
-            node->vecA.x += node->vecB.x;
-            node->vecA.y += node->vecB.y;
-            node->vecA.z += node->vecB.z;
-            // Rotate the remaining offset by angle1.
-            f32 s2 = 0.01f * node->field_0x1A * scale;
-            node->vecB.x *= s2;
-            node->vecB.y *= s2;
-            node->vecB.z *= s2;
-        }
-        nw4r::math::VEC3 diff;
-        diff.x = node->vecA.x - tgt.x;
-        diff.y = node->vecA.y - tgt.y;
-        diff.z = node->vecA.z - tgt.z;
-        nw4r::math::MTX34 rotMtx;
-        if (diff.x != 0.0f || diff.z != 0.0f) {
-            // Build a rotation tilting the -Y axis toward the horizontal
-            // direction of the offset.
-            ml::CVec3 dir;
-            dir.x = diff.x;
-            dir.z = diff.z;
-            dir.y = -1.0f;
-            f32 dlen = dir.y * dir.y + dir.x * dir.x + dir.z * dir.z;
-            if (dlen == 0.0f) {
-                dir = ml::CVec3::zero;
+        if (node->id != -1) {
+            nw4r::g3d::ResNode resNode = getResMdl().GetResNode((u32)node->id);
+            ml::CMat34* mtx = reinterpret_cast<ml::CMat34*>(&mtxs[resNode.GetMtxID()]);
+            if (node->field_0x1E & 1) {
+                // First frame: start at rest at the node.
+                node->vecB = ml::CVec3::zero;
+                node->vecA.x = mtx->m[0][3];
+                node->vecA.y = mtx->m[1][3];
+                node->vecA.z = mtx->m[2][3];
+                node->field_0x1E &= ~1;
             } else {
-                PSVECNormalize(dir, dir);
+                ml::CVec3 pos;
+                pos.x = mtx->m[0][3];
+                pos.y = mtx->m[1][3];
+                pos.z = mtx->m[2][3];
+                ml::CVec3 diff = pos - node->vecA;
+                // Trails at most 0.3 behind on the ground plane and 1 in height.
+                f32 lenSq = diff.x * diff.x + diff.z * diff.z;
+                if (lenSq >= 0.09f) {
+                    f32 rate = 0.3f * (1.0f / (f32)sqrt(lenSq));
+                    diff.x *= rate;
+                    diff.z *= rate;
+                    node->vecA.x = pos.x - diff.x;
+                    node->vecA.z = pos.z - diff.z;
+                }
+                if (ml::math::abs(diff.y) > 1.0f) {
+                    if (diff.y < 0.0f) {
+                        diff.y = -1.0f;
+                    } else {
+                        diff.y = 1.0f;
+                    }
+                    node->vecA.y = pos.y - diff.y;
+                }
+                // Spring towards the node, with gravity and a speed limit of 0.1.
+                diff *= 0.01f * node->field_0x18 * step;
+                node->vecB += diff;
+                node->vecB.y += -0.02f * step;
+                f32 speedSq = node->vecB.lenSq();
+                if (speedSq >= 0.010000001f) {
+                    f32 inv = 1.0f / (f32)sqrt(speedSq);
+                    node->vecB *= inv;
+                    node->vecB *= 0.1f;
+                }
+                if (step) {
+                    node->vecA += node->vecB;
+                    node->vecB *= 0.01f * node->field_0x1A * step;
+                }
+                // Turn the node from straight down towards the trailing point.
+                ml::CVec3 dir = node->vecA - pos;
+                ml::CMat34 rot;
+                if (dir.x || dir.z) {
+                    dir.y = -1.0f;
+                    dir.normalizeSub();
+                    ml::CQuat quat;
+                    quat.setFromTo(ml::CVec3(0.0f, -1.0f, 0.0f), dir);
+                    rot.setRotQuat(quat);
+                } else {
+                    rot.setUnit();
+                }
+                dir.x = mtx->m[0][3];
+                dir.y = mtx->m[1][3];
+                dir.z = mtx->m[2][3];
+                nw4r::math::MTX34 turned;
+                nw4r::math::MTX34Mult(&turned, rot, *mtx);
+                *mtx = turned;
+                mtx->replaceTranslation(dir);
             }
-            ml::CVec3 up(0.0f, -1.0f, 0.0f);
-            ml::CQuat q;
-            q.setFromTo(up, dir);
-            PSMTXQuat(rotMtx.m, q);
-        } else {
-            PSMTXIdentity(rotMtx.m);
         }
-        ml::CVec3 keep;
-        keep.x = worldMtx->m[0][3];
-        keep.y = worldMtx->m[1][3];
-        keep.z = worldMtx->m[2][3];
-        nw4r::math::MTX34 out;
-        PSMTXConcat(rotMtx.m, worldMtx->m, out.m);
-        // Retail keeps a second stacked copy of the concatenated matrix.
-        nw4r::math::MTX34 out2 = out;
-        *worldMtx = out2;
-        worldMtx->m[0][3] = keep.x;
-        worldMtx->m[1][3] = keep.y;
-        worldMtx->m[2][3] = keep.z;
     }
 }
 
+// scnImN4SetNodeHid: set/clear the per-node "hidden" flag (entry flags bit 3)
+// for the node whose name matches `name` in the +0x824 table. Notifies the
+// reference chain (simNotifyVfunc28) first, then scans the table resolving each
+// entry's node (the null assert after the null-continue is ResNode::GetName's
+// ref() check); on a name match,
+// syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
+void CScnItemModelNw4r::vfunc28(const char* name, u32 flag) {
+    CScnItemModel::vfunc28(name, flag);
+    CScnItemModelNode* entry =
+        mNodes.begin();
+    while (entry != mNodes.end()) {
+        nw4r::g3d::ResNode node = getResMdl()
+                                      .GetResNode(entry->id);
+        if (node.ptr() != 0) {
+            if (strcmp(node.GetName(), name) == 0) {
+                if (flag ^ entry->flags.bit(3)) {
+                    entry->flags.set(0x8, flag);
+                    vfuncA4(1);
+                }
+                break;
+            }
+        }
+        entry++;
+    }
+}
 
 // simProbeVfunc2C: reference-chain busy query (defined in CScnItemModel.cpp).
 
@@ -2245,16 +1877,15 @@ int CScnItemModelNw4r::vfunc2C(const char* name) {
     if (CScnItemModel::vfunc2C(name) != 0) {
         return 1;
     }
-    CScnItemModel824Entry* it = this->member824.mEntries;
+    CScnItemModelNode* it = mNodes.begin();
     // End recomputed each iteration (retail reloads both fields).
-    while (it != this->member824.mEntries +
-                   this->member824.mCount) {
+    while (it != mNodes.end()) {
         nw4r::g3d::ResNode node =
-            nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(it->field_0);
+            getResMdl().GetResNode(it->id);
         if (node.ptr() != 0) {
             const char* nodeName = node.GetName();
             if (strcmp(nodeName, name) == 0) {
-                return (it->flags >> 3) & 1;
+                return it->flags.bit(3);
             }
         }
         it++;
@@ -2267,13 +1898,9 @@ int CScnItemModelNw4r::vfunc2C(const char* name) {
 // after the null-continue is ResNode::GetName's ref() check.
 int CScnItemModelNw4r::vfunc38(const char* name) const {
     // End recomputed each iteration (retail reloads both fields).
-    for (CScnItemModel824Entry* entry =
-             this->member824.mEntries;
-         entry != this->member824.mEntries +
-                        this->member824.mCount;
-         ++entry) {
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(this->field_0x146C)
-                                      .GetResNode(entry->field_0);
+    for (const CScnItemModelNode* entry = mNodes.begin(); entry != mNodes.end(); ++entry) {
+        nw4r::g3d::ResNode node = getResMdl()
+                                      .GetResNode(entry->id);
         if (node.ptr() == 0) {
             continue;
         }
@@ -2284,16 +1911,14 @@ int CScnItemModelNw4r::vfunc38(const char* name) const {
     return 1;
 }
 
-u32 CScnItemModelNw4r::vfunc20() { return this->member824.mCount; }
+u32 CScnItemModelNw4r::vfunc20() { return mNodes.size(); }
 
 // scnImN4GetNodeName: resolve the node named by the +0x824 entry table and
 // return its name string (node data + this-relative +8 offset), or 0 when
 // the node or its name offset is absent. A missing node panics first.
 const char* CScnItemModelNw4r::vfunc24(u32 index) const {
-    CScnItemModel824Entry* entries = this->member824.mEntries;
-    CScnItemModel824Entry* sel = entries + index;
-    nw4r::g3d::ResMdl mdl(this->field_0x146C);
-    return mdl.GetResNode(sel->field_0).GetName();
+    const CScnItemModelNode& node = mNodes[index];
+    return getResMdl().GetResNode(node.id).GetName();
 }
 
 // scnImN4SetNodeVis: set the visibility bit (entry flags bit 3) for the node at
@@ -2302,20 +1927,13 @@ const char* CScnItemModelNw4r::vfunc24(u32 index) const {
 // flag and notify via the vtable-0xA4 virtual.
 void CScnItemModelNw4r::vfunc30(u32 index, u32 value) {
     CScnItemModel::vfunc30(index, value);
-    CScnItemModel824Entry* entries =
-        this->member824.mEntries;
-    nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(this->field_0x146C)
-                                  .GetResNode(entries[index].field_0);
+    nw4r::g3d::ResNode node = getResMdl()
+                                  .GetResNode(mNodes[index].id);
     if (node.ptr() != 0) {
-        CScnItemModel824Entry* entry =
-            this->member824.mEntries + index;
-        volatile u16* flagsPtr = &entry->flags;
-        if (value ^ ((*flagsPtr >> 3) & 1)) {
-            if (value != 0) {
-                *flagsPtr = (u16)(*flagsPtr | 0x8);
-            } else {
-                *flagsPtr = (u16)(*flagsPtr & 0xFFF7);
-            }
+        CScnItemModelNode* entry =
+            &mNodes[index];
+        if (value ^ entry->flags.bit(3)) {
+            entry->flags.set(0x8, value);
             vfuncA4(1);
         }
     }
@@ -2329,14 +1947,12 @@ int CScnItemModelNw4r::vfunc34(u32 index) {
     if (CScnItemModel::vfunc34(index) != 0) {
         return 1;
     }
-    CScnItemModel824Entry* entry =
-        this->member824.mEntries + index;
+    CScnItemModelNode* entry =
+        &mNodes[index];
     nw4r::g3d::ResNode node =
-        nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(entry->field_0);
+        getResMdl().GetResNode(entry->id);
     if (node.ptr() != 0) {
-        return (((this->member824.mEntries + index)->flags >>
-                3) &
-               1);
+        return mNodes[index].flags.bit(3);
     }
     return 0;
 }
@@ -2363,7 +1979,7 @@ nw4r::math::MTX34* CScnItemModelNw4r::vfunc3C(const char* name) {
 // own assert.
 nw4r::math::MTX34* CScnItemModelNw4r::vfunc40(u32 index) {
     nw4r::g3d::ResNode node =
-        nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(index);
+        getResMdl().GetResNode(index);
     if (node.ptr() == 0) {
         return 0;
     }
@@ -2371,86 +1987,53 @@ nw4r::math::MTX34* CScnItemModelNw4r::vfunc40(u32 index) {
     return this->field_0x147C->GetWldMtxArray() + mtxID;
 }
 
-// Node/shadow assert + warning strings (.data).
-extern char sCScnItemModelNw4rFileName[];
-extern char sShadowNodeFuncName[];
-extern char sCScnItemModelNw4rFileNameAlt[];
-extern char sShadowPosAlignMsg[];
-
-// scnImN4UpdateShadowPos: shadow-node world-position refresh. Copies the six floats
-// at ResMdlData+0x74 into the +0x2EC table (with null/alignment asserts),
-// then fills the +0x2DC position either from the scale-source matrix view's
-// node animation (GetResNode -> CalcChrAnmResult -> GetMtx translation) or
-// by averaging the two copied vec3s, adds the transform's mPrevPos, scans 8
-// mixed-component candidates tracking the max squared distance, and stores
-// the distance/sqrt pair to +0x2E8 / +0x7AC.
+// Takes the bounding box from the model resource and sets the bounding sphere around it:
+// the centre is the root bone's translation when that bone is bound, else the middle of the
+// box moved by the model's position.
 void CScnItemModelNw4r::updateShadowPos() {
-    if (member824.mCount == 0) {
+    if (mNodes.size() == 0) {
         return;
     }
-    const nw4r::g3d::ResMdlData* mdl = field_0x146C;
-    if (mdl == 0) {
-        nw4r::db::Panic(sCScnItemModelNw4rFileName, 0x78, sShadowNodeFuncName,
-                        &sScnItemPanicVararg1, &sShadowPanicArgB);
-    }
-    const nw4r::g3d::ResMdlInfoData* info = &mdl->info;
-    if ((u32)info & 3) {
-        nw4r::db::Panic(sCScnItemModelNw4rFileNameAlt, 0x39, sShadowPosAlignMsg);
-    }
-    value2EC = info->volume_min.x;
-    value2F0 = info->volume_min.y;
-    value2F4 = info->volume_min.z;
-    value2F8 = info->volume_max.x;
-    value2FC = info->volume_max.y;
-    value300 = info->volume_max.z;
+    const nw4r::g3d::ResMdlInfo info = getResMdl().GetResMdlInfo();
+    const nw4r::math::_VEC3& boxMin = info.ptr()->volume_min;
+    const nw4r::math::_VEC3& boxMax = info.ptr()->volume_max;
+    mBox.mPoints[0].set(boxMin.x, boxMin.y, boxMin.z);
+    mBox.mPoints[1].set(boxMax.x, boxMax.y, boxMax.z);
     if (field_0x14AC != 0) {
         nw4r::g3d::ResNode node =
-            nw4r::g3d::ResMdl(field_0x146C).GetResNode(field_0x14A0);
+            getResMdl().GetResNode(field_0x14A0);
         nw4r::g3d::ChrAnmResult result;
         node.CalcChrAnmResult(&result);
         nw4r::math::MTX34 mtx;
         result.GetMtx(&mtx);
-        mBoundCenter.x = mtx.m[0][3];
-        mBoundCenter.y = mtx.m[1][3];
-        mBoundCenter.z = mtx.m[2][3];
+        mBoundCenter.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
         mBoundRadius = 0.0f;
     } else {
-        f32 c = 0.5f;
-        mBoundCenter.x =
-            (value2F8 + value2EC) * c;
-        mBoundCenter.y =
-            (value2FC + value2F0) * c;
-        mBoundCenter.z =
-            (value300 + value2F4) * c;
+        const ml::CVec3& boxMin = mBox.mPoints[0];
+        const ml::CVec3& boxMax = mBox.mPoints[1];
+        mBoundCenter.set(0.5f * (boxMax.x + boxMin.x), 0.5f * (boxMax.y + boxMin.y),
+                         0.5f * (boxMax.z + boxMin.z));
         mBoundRadius = 0.0f;
+        mBoundCenter += getLeafActData()->mPrevPos;
     }
-    ml::CAttrTransform* t = getLeafActData();
-    *static_cast<nw4r::math::VEC3*>(mBoundCenter) += *(nw4r::math::VEC3*)&t->mPrevPos;
+    // Radius to the farthest corner of the box.
     f32 maxDist = 0.0f;
-    // Each candidate mixes components from the two stored vec3s: x from
-    // tbl[(i>>2)&1], y from tbl[(i>>1)&1], z from tbl[i&1] (the 8 corners
-    // of the min/max box).
+    const ml::CVec3* points = mBox.mPoints;
     for (int i = 0; i < 8; i++) {
-        nw4r::math::VEC3 v;
-        v.x = ((const nw4r::math::VEC3*)&value2EC)[(i >> 2) & 1].x;
-        v.y = ((const nw4r::math::VEC3*)&value2EC)[(i >> 1) & 1].y;
-        v.z = ((const nw4r::math::VEC3*)&value2EC)[i & 1].z;
-        nw4r::math::VEC3 d;
-        d = *static_cast<const nw4r::math::VEC3*>(mBoundCenter) - v;
-        f32 mag2 = d.x * d.x + d.y * d.y + d.z * d.z;
-        if (maxDist < mag2) {
-            maxDist = mag2;
+        ml::CVec3 corner(points[(i >> 2) & 1].x, points[(i >> 1) & 1].y, points[i & 1].z);
+        f32 dist = ml::CVec3::distSq(mBoundCenter, corner);
+        if (maxDist < dist) {
+            maxDist = dist;
         }
     }
-    f32 len = nw4r::math::FSqrt(maxDist);
-    mBoundRadius = len;
-    value7AC = (f64)len;
+    mBoundRadius = nw4r::math::FSqrt(maxDist);
+    value7AC = mBoundRadius;
 }
 
 // scnImN4NodeIdByNm: resolve a named node in the model resource and return its
 // id. Absent node -> -1; ResNode::GetID then repeats its own validity assert.
 int CScnItemModelNw4r::vfunc44(const char* name) const {
-    nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(this->field_0x146C).GetResNode(name);
+    nw4r::g3d::ResNode node = getResMdl().GetResNode(name);
     if (node.ptr() == 0) {
         return -1;
     }
@@ -2461,324 +2044,37 @@ extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(CScnItemModelNw4r* model, cons
     return model->mChrAnim.FindChrAnm(name, frame);
 }
 
-// scnImN4SyncVisFlg: model-visible flag sync. Syncs the +0x7A4 bit-21 flag to
-// `param` (simSetFlag200000), then - when the "action" combination (bit 21 |
-// 0x7A8 bit 8 | bit 25) no longer matches the bit-26 latch - updates the
-// latch (bit 26 when any action is set, else clears bit 5) and pokes the
-// camera/effect helpers RootNw4r_DetachCamChild / RootNw4r_AttachCamOne guarded by the
-// bit-5/bit-19 state.
+// Requests hiding by flag 0x200000 and brings the hidden state up to date.
 void CScnItemModelNw4r::vfunc84(u32 param) {
-    u32 bit21 = (this->flags7A4 >> 21) & 1;
-    if (param == bit21) {
-        return;
-    }
-    CScnItemModel::vfunc84(param);
-    volatile u32* f7a4 = (volatile u32*)&this->flags7A4;
-    u32 flags = *f7a4;
-    u32 flags8 = this->flags7A8;
-    u32 b21 = (flags & 0x200000) >> 21;
-    u32 b25 = (flags & 0x02000000) >> 25;
-    u32 b8 = (flags8 & 0x100) >> 8;
-    u32 b26 = (flags & 0x04000000) >> 26;
-    u32 comb = (b21 | b8) | b25;
-    if ((b26 ^ comb) == 0) {
-        return;
-    }
-    if (comb != 0) {
-        *f7a4 |= 0x04000000;
-    } else {
-        *f7a4 &= ~0x04000000;
-    }
-    u32 f = *f7a4;
-    if (f & 0x04000000) {
-        if (!(f & 0x1000)) return;
-        u32 cleared = (((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(
-                                     this) == 0);
-        if (cleared) {
-            *f7a4 |= 0x1000;
-        } else {
-            *f7a4 &= ~0x1000;
-        }
-    } else {
-        if (f & 0x1000) return;
-        if (((CScnRootNw4r*)this->mParent->mRoot)->AttachCamOne(this) != 0) {
-            *f7a4 |= 0x1000;
-        } else {
-            *f7a4 &= ~0x1000;
-        }
+    if (param != flags7A4.bit(21)) {
+        CScnItemModel::vfunc84(param);
+        syncCamHookup();
     }
 }
 
-// scnImN4SyncCamFlg: like scnImN4SyncVisFlg, but syncs the +0x7A8 bit-8 flag to
-// `param` (simSetFlag7A8_100) before the same combination/latch logic.
+// Requests hiding by flag 0x100 of flags7A8 and brings the hidden state up to date.
 void CScnItemModelNw4r::vfunc80(u32 param) {
-    u32 bit8 = (this->flags7A8 >> 8) & 1;
-    if (param == bit8) {
-        return;
-    }
-    CScnItemModel::vfunc80(param);
-    volatile u32* f7a4 = (volatile u32*)&this->flags7A4;
-    u32 flags = *f7a4;
-    u32 flags8 = this->flags7A8;
-    u32 b21 = (flags & 0x200000) >> 21;
-    u32 b25 = (flags & 0x02000000) >> 25;
-    u32 b8 = (flags8 & 0x100) >> 8;
-    u32 b26 = (flags & 0x04000000) >> 26;
-    u32 comb = (b21 | b8) | b25;
-    if ((b26 ^ comb) == 0) {
-        return;
-    }
-    if (comb != 0) {
-        *f7a4 |= 0x04000000;
-    } else {
-        *f7a4 &= ~0x04000000;
-    }
-    u32 f = *f7a4;
-    if (f & 0x04000000) {
-        if (!(f & 0x1000)) return;
-        u32 cleared = (((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(
-                                     this) == 0);
-        if (cleared) {
-            *f7a4 |= 0x1000;
-        } else {
-            *f7a4 &= ~0x1000;
-        }
-    } else {
-        if (f & 0x1000) return;
-        if (((CScnRootNw4r*)this->mParent->mRoot)->AttachCamOne(this) != 0) {
-            *f7a4 |= 0x1000;
-        } else {
-            *f7a4 &= ~0x1000;
-        }
-    }
-}
-
-// scnImN4SetNodeHid: set/clear the per-node "hidden" flag (entry flags bit 3)
-// for the node whose name matches `name` in the +0x824 table. Notifies the
-// reference chain (simNotifyVfunc28) first, then scans the table resolving each
-// entry's node (the null assert after the null-continue is ResNode::GetName's
-// ref() check); on a name match,
-// syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
-void CScnItemModelNw4r::vfunc28(const char* name, u32 flag) {
-    CScnItemModel::vfunc28(name, flag);
-    CScnItemModel824Entry* entry =
-        this->member824.mEntries;
-    while (entry != this->member824.mEntries +
-                        this->member824.mCount) {
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(this->field_0x146C)
-                                      .GetResNode(entry->field_0);
-        if (node.ptr() != 0) {
-            if (strcmp(node.GetName(), name) == 0) {
-                volatile u16* flags = &entry->flags;
-                if (flag ^ ((*flags >> 3) & 1)) {
-                    if (flag != 0) {
-                        *flags = (u16)(*flags | 0x8);
-                    } else {
-                        *flags = (u16)(*flags & 0xFFF7);
-                    }
-                    vfuncA4(1);
-                }
-                break;
-            }
-        }
-        entry++;
+    if (param != flags7A8.bit(8)) {
+        CScnItemModel::vfunc80(param);
+        syncCamHookup();
     }
 }
 
 void CScnItemModelNw4r::vfunc88(int enable) {
-    u32 v = (this->flags7A4 >> 27) & 1;
+    u32 v = this->flags7A4.bit(27);
     if (enable == v) return;
     CScnItemModel::vfunc88(enable);
 }
 
 // MEMAllocator alloc callback: heapParam1 carries the owning model.
 void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size) {
-    CScnItemModelNw4rAlloc* alloc = (CScnItemModelNw4rAlloc*)allocator->heapParam1;
-    if (size >= 0xC00u - alloc->used) return 0;
-    u32 used = alloc->used;
-    u8* p = &alloc->data[used];
-    used += size;
-    alloc->used = used;
-    return p;
+    return ((CScnItemModelNw4r*)allocator->heapParam1)->allocPool(size);
 }
 
 void scnImN4AllocFree(MEMAllocator* allocator, void* block) {}
 
-
-// scnImN4BindParent: adopt `other`'s model resource as this model's parent
-// (GetParent on other's ResMdl, then Bind it into this model's ResMdl).
-// Bind failure sets the +0x7A4 0x800000 flag; success clears it.
-void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
-    bool failed = nw4r::g3d::ResMdl(this->field_0x146C)
-                      .Bind(nw4r::g3d::ResMdl(static_cast<CScnItemModelNw4r*>(parent)->field_0x146C).GetParent()) ==
-                  0;
-    if (failed) {
-        this->flags7A4 |= 0x800000;
-    } else {
-        this->flags7A4 &= ~0x800000;
-    }
-}
-// scnImN4SetShadowNd: set/clear the shadow-node entry matching the resource node
-// named by `name` (node id from ResNodeData.id). Setting fills the first
-// free (id == -1) entry with the id, two zeroed vectors and the 0xA/0x5A
-// pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
-// reflects whether any entry is active (the set path re-checks `enable`,
-// matching retail's kept redundant test).
-void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
-    nw4r::g3d::ResNode node =
-        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(name);
-    if (node.ptr() == 0) {
-        return;
-    }
-    s32 nodeId = node.GetID();
-    if (enable != 0) {
-        for (u32 i = 0; i < 2; i++) {
-            if (model->shadowNodes[i].id == -1) {
-                model->shadowNodes[i].id = nodeId;
-                model->shadowNodes[i].field_0x1E = 0;
-                model->shadowNodes[i].vecA = ml::CVec3::zero;
-                model->shadowNodes[i].vecB = ml::CVec3::zero;
-                model->shadowNodes[i].field_0x18 = 0xA;
-                model->shadowNodes[i].field_0x1A = 0x5A;
-                break;
-            }
-        }
-        if (enable != 0) {
-            model->flags7A4 |= 0x10000000;
-        } else {
-            model->flags7A4 &= ~0x10000000;
-        }
-    } else {
-        for (u32 i = 0; i < 2; i++) {
-            if (model->shadowNodes[i].id == (s32)(u32)nodeId) {
-                model->shadowNodes[i].id = -1;
-                break;
-            }
-        }
-        s32 anyActive = 0;
-        for (u32 i = 0; i < 2; i++) {
-            if (model->shadowNodes[i].id != -1) {
-                anyActive = 1;
-                break;
-            }
-        }
-        if (anyActive != 0) {
-            model->flags7A4 |= 0x10000000;
-        } else {
-            model->flags7A4 &= ~0x10000000;
-        }
-    }
-}
 // Retail-named float constant (.sdata2) used by scnImN4StampShadNd's u16
 // conversions.
 
-// scnImN4StampShadNd: resolve `name` to a resource node and stamp its id into the
-// matching +0x17DC shadow-node slot (2 entries), also writing two u16 values
-// derived from the node via (u16)(100.0f * scaleA/B). No-op when
-// the node is absent; the second null test is retail's redundant validity
-// assert reusing the first compare's CR flags.
-void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
-                        f32 scaleA, f32 scaleB) {
-    nw4r::g3d::ResMdl mdl(model->field_0x146C);
-    nw4r::g3d::ResNode node = mdl.GetResNode(name);
-    if (node.ptr() == 0) {
-        return;
-    }
-    s32 nodeId = node.GetID();
-    for (int i = 0; i < 2; i++) {
-        if (nodeId == (s16)model->shadowNodes[i].id) {
-            model->shadowNodes[i].setRates(scaleA, scaleB);
-            return;
-        }
-    }
-}
-// scnImN4RebindRes: release this model's nw4r resource, re-fetch the parent
-// file, and re-bind it. Bind failure sets the +0x7A4 0x800000 flag.
-void CScnItemModelNw4r::vfunc7C() {
-    nw4r::g3d::ResMdl mdl(this->field_0x146C);
-    mdl.Release();
-    nw4r::g3d::ResFile parent = nw4r::g3d::ResMdl(this->field_0x146C).GetParent();
-    nw4r::g3d::ResFile file(parent);
-    if (file.Bind(parent) == 0) {
-        this->flags7A4 |= 0x800000;
-    } else {
-        this->flags7A4 &= ~0x800000;
-    }
-}
-// scnImN4GetResName: return the model resource's name string (ResMdlData plus
-// its self-relative +0x48 name offset), or 0 when the resource data or its
-// name offset is null.
-const char* CScnItemModelNw4r::getName() {
-    nw4r::g3d::ResMdlData* data = this->field_0x146C;
-    if (data == 0) {
-        nw4r::db::Panic(sScnItemModelFileName, 0x78, sScnItemModelGetNameFmt,
-                        &sScnItemPanicVararg1, &sItemModelPanicArgC);
-    }
-    s32 name = data->name;
-    if (name != 0) {
-        return (const char*)data + name;
-    }
-    return 0;
-}
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056DE80-0x8056E488 (1544B): CScnItemModelNw4r vtable (98 words)
-// followed by the nw4r assert file/fmt string pool (raw bytes).
-
-// FrameCtrl::SetPlayPolicy's NW4R_ASSERT_PTR strings (g3d_anmobj.h), still
-// hand data until the anmobj pointer check is real inline code.
-char sNw4rPointerErrorMsg[] = "NW4R:Pointer Error\nfunc(=%p) is not valid pointer.";
-char sG3dAnmobjFileName[] = "g3d_anmobj.h";
-
-// 0x8056E04C-0x8056E078 and 0x8056E178-0x8056E1E0 are the ResMat/ResNode
-// accessor assertion strings, emitted by the compiler from g3d_resmat_ac.h /
-// g3d_resnode_ac.h (weak, so they land at the end of this .data until the
-// other g3d accessor checks below are real inline code too).
-u32 sNw4rAccessorAssertMsgs[64] = {
-    0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E202128,
-    0x28753332, 0x29702026, 0x20307831, 0x66290000, 0x6733645F, 0x7265736D,
-    0x61745F61, 0x632E6800, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E,
-    0x6F742076, 0x616C6964, 0x2E000000, 0x00000000, 0x6733645F, 0x72657374,
-    0x65765F61, 0x632E6800, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E,
-    0x6F742076, 0x616C6964, 0x2E000000, 0x00000000, 0x6733645F, 0x7265736D,
-    0x646C5F61, 0x632E6800, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E,
-    0x6F742076, 0x616C6964, 0x2E000000, 0x00000000, 0x6733645F, 0x7265736D,
-    0x646C5F61, 0x632E6800, 0x4E573452, 0x3A466169, 0x6C656420, 0x61737365,
-    0x7274696F, 0x6E202128, 0x28753332, 0x29702026, 0x20307833, 0x29000000,
-    0x6733645F, 0x7265736D, 0x646C5F61, 0x632E6800,
-};
-
-u32 sNw4rFailedIsValidMsg[170] = {
-    0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E204973,
-    0x56616C69, 0x64282900, 0x6733645F, 0x7265736E, 0x6F64655F, 0x61632E68,
-    0x00000000, 0x52657355, 0x73657244, 0x61746100, 0x25733A3A, 0x25733A20,
-    0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964, 0x2E000000, 0x6733645F,
-    0x72657375, 0x7365725F, 0x61632E68, 0x00000000, 0x4E573452, 0x3A466169,
-    0x6C656420, 0x61737365, 0x7274696F, 0x6E202128, 0x28753332, 0x29702026,
-    0x20307833, 0x29000000, 0x6733645F, 0x72657375, 0x7365725F, 0x61632E68,
-    0x00000000, 0x00000000, 0x52657355, 0x73657244, 0x61746149, 0x74656D00,
-    0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964,
-    0x2E000000, 0x6733645F, 0x72657375, 0x7365725F, 0x61632E68, 0x00000000,
-    0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964,
-    0x2E000000, 0x6733645F, 0x72657375, 0x7365725F, 0x61632E68, 0x00000000,
-    0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E204765,
-    0x7456616C, 0x75655479, 0x70652829, 0x203D3D20, 0x52657355, 0x73657244,
-    0x61746149, 0x74656D44, 0x6174613A, 0x3A533332, 0x00000000, 0x6733645F,
-    0x72657375, 0x7365725F, 0x61632E68, 0x00000000, 0x4E573452, 0x3A466169,
-    0x6C656420, 0x61737365, 0x7274696F, 0x6E202128, 0x28753332, 0x29702026,
-    0x20307831, 0x66290000, 0x6733645F, 0x72657366, 0x696C655F, 0x61632E68,
-    0x00000000, 0x00000000, 0x69647820, 0x6973206F, 0x7574206F, 0x6620626F,
-    0x756E6473, 0x28256429, 0x0A256420, 0x3C3D2069, 0x6478203C, 0x3D202564,
-    0x206E6F74, 0x20736174, 0x69736669, 0x65642E00, 0x6733645F, 0x72657364,
-    0x6963745F, 0x61632E68, 0x00000000, 0x4E573452, 0x3A466169, 0x6C656420,
-    0x61737365, 0x7274696F, 0x6E202128, 0x28753332, 0x29702026, 0x20307833,
-    0x29000000, 0x6733645F, 0x72657364, 0x6963745F, 0x61632E68, 0x00000000,
-    0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964,
-    0x2E000000, 0x6733645F, 0x72657364, 0x6963745F, 0x61632E68, 0x00000000,
-    0x46537172, 0x743A2049, 0x6E707574, 0x20697320, 0x6F757420, 0x6F662074,
-    0x68652064, 0x6F6D6169, 0x6E2E0000, 0x61726974, 0x686D6574, 0x69632E68,
-    0x00000000, 0x00000000,
-};
-
-// one-shot allocator switch
+// One-shot allocator switch.
 u8 gScnImN4AllocPathFlag;

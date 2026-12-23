@@ -27,5 +27,5 @@ public:
     CScn* mScene;                                       // 0x04
     reslist<CScnFilter*> mFilterList;                   // 0x08
     reslist<reslist<CScnFilter*>::iterator> mRemoveList; // 0x28
-    u32 mFlags;                                         // 0x48 bit 0: update running
+    CFlag32 mFlags;                                     // 0x48 bit 0: update running
 };

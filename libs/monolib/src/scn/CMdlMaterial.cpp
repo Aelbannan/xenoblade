@@ -15,7 +15,6 @@
 #include <monolib/util/MemManager.hpp>
 
 // Forward declarations for external C-ABI functions (retail unmangled names).
-void* scnImN4PoolAlloc(void* owner, u32 size);
 
 
 
@@ -74,7 +73,7 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
 
     // Try to attach to an existing resident buffer first.
     if (arg->hasPoolSpace(resMdl.GetResMatNumEntries() * 16) != 0) {
-        buffer = static_cast<GXColor*>(scnImN4PoolAlloc(arg, resMdl.GetResMatNumEntries() * 16));
+        buffer = static_cast<GXColor*>(arg->allocPool(resMdl.GetResMatNumEntries() * 16));
         flag_0x10 = 1;
     } else {
         // Fallback: allocate via MemManager (buffer owned by this object).
@@ -124,9 +123,9 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
 // sMatGroupIdKey pointer whose name is 8 chars ending in a digit sets the
 // group id (digit value); items named via sMatCullModeKey append their S32
 // values as bytes to the flag table.
-void CMdlMaterial::scanNodeUserData(nw4r::g3d::ResNode* node, nw4r::math::MTX34* /*mtx*/) {
+void CMdlMaterial::scanNodeUserData(nw4r::g3d::ResNode node, nw4r::math::MTX34* /*mtx*/) {
 
-    nw4r::g3d::ResUserData userData = node->GetResUserData();
+    nw4r::g3d::ResUserData userData = node.GetResUserData();
     if (!userData.IsValid()) {
         return;
     }

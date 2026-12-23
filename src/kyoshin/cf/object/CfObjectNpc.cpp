@@ -90,7 +90,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
             // Fast path: flag the model and reset the trigger timer.
             CScnItemModelNw4r* model = this->mSubObj98;
             if (model != nullptr) {
-                model->flags7A4 |= 0x80000000;
+                model->flags7A4.set(0x80000000);
             }
             this->CfObject_refreshSubB0();
             this->CfObject_updateMoveRate();

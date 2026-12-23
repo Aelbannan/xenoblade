@@ -351,7 +351,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         CEffectInst* effect = (CEffectInst*)mArrowEffect;
         f32 rotScaled[3] = {0.0f, angle, 0.0f};
         effect->mMode =
-            (s32)((mActor->mSubObj98->flags7A4 >> 27) & 1);
+            (s32)(mActor->mSubObj98->flags7A4.bit(27));
         effect->mRot[0] = *(s32*)&rot[0];
         effect->mRot[1] = *(s32*)&rot[1];
         effect->mRot[2] = *(s32*)&rot[2];

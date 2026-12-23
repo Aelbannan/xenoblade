@@ -47,7 +47,6 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-extern u32 gEventSequenceFlags;
 
 void UnkClass_800B0AD8::clearCounters() {
     unkB00 = 0;
@@ -124,11 +123,9 @@ void UnkClass_805764CC::ensureFactoryPool() {
     }
 }
 #pragma dont_inline reset  // noinline-ok: closes the block above
-// zeroFirstWord: zero a flag word (retail: li r0,0; stw r0,0x0(r3))
-void zeroFirstWord(u32* word) { *word = 0; }
 // gflagClearAll: zero the global flag word (retail: li r0,0; stw r0,gEventSequenceFlags@sda21)
-void gflagClearAll() { extern u32 gEventSequenceFlags; gEventSequenceFlags = 0; }
-void gflag_setBits(unsigned long flags){extern unsigned long gEventSequenceFlags;gEventSequenceFlags |= flags;}
+void gflagClearAll() { gEventSequenceFlags.clear(); }
+void gflag_setBits(unsigned long flags){gEventSequenceFlags.set(flags);}
 void cf::IFactoryEvent::FactoryEvent3() {}
 // Tail-calls reslist<cf::CfObject*>::destroy(), which MWCC emits right after
 // this first caller.
@@ -271,16 +268,16 @@ void maybeNullThenFlag(int on) {
     gflagSetOrClear(8, on);
 }
 // gflagTestBit6: bit 6 of the global flag word (retail: lwz r0,gEventSequenceFlags; extrwi r3,r0,1,25 = (x>>6)&1)
-u32 gflagTestBit6(){ extern u32 gEventSequenceFlags; return (gEventSequenceFlags >> 6) & 1; }
+u32 gflagTestBit6(){ return gEventSequenceFlags.test(0x40); }
 s32 gflagHasMask(u32 mask) {
-    return (gEventSequenceFlags & mask) != 0;
+    return gEventSequenceFlags.test(mask);
 }
 void gflagSetOrClear(int mask, int on) {
-    u32 flags = gEventSequenceFlags & ~mask;
     if (on != 0) {
-        flags = gEventSequenceFlags | mask;
+        gEventSequenceFlags.set(mask);
+    } else {
+        gEventSequenceFlags.reset(mask);
     }
-    gEventSequenceFlags = flags;
 }
 s32 gflagGateMask8() {
     if (gflagTestBit6()) {
@@ -289,10 +286,10 @@ s32 gflagGateMask8() {
     return gflagHasMask(8);
 }
 void gflagClearMask(int mask) {
-    gEventSequenceFlags = gEventSequenceFlags & ~mask;
+    gEventSequenceFlags.reset(mask);
 }
 void gflagNandMask(int mask) {
-    gEventSequenceFlags = gEventSequenceFlags & ~mask;
+    gEventSequenceFlags.reset(mask);
 }
 
 // Turns the map and value item managers' hikari items on or off.
@@ -969,8 +966,7 @@ UnkClass_805764CC::UnkClass_805764CC()
     field_0xD04 = 0;
     field_0xD0E = 0;
     field_0xD10 = 0;
-    extern u32 gEventSequenceFlags;
-    zeroFirstWord(&gEventSequenceFlags);
+    gEventSequenceFlags.clear();
 }
 
 // Target us-800b1780: ~UnkClass_805764CC()
@@ -1116,12 +1112,11 @@ void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
 extern "C" void sinit_800B9A40() {
     extern float sFactoryEventReslistSize, sFactoryEventBaseReslistSize, sTboxReslistSize;
     extern float sReslistGaugeA, sReslistGaugeASq, sReslistGaugeB, sReslistGaugeBSq;
-    extern u32 gEventSequenceFlags;
     sReslistGaugeA = sFactoryEventReslistSize;
     sReslistGaugeASq = sFactoryEventReslistSize * sFactoryEventReslistSize;
     sReslistGaugeB = sTboxReslistSize;
     sReslistGaugeBSq = sFactoryEventBaseReslistSize * sFactoryEventBaseReslistSize;
-    gEventSequenceFlags = 0;
+    gEventSequenceFlags.clear();
 }
 
 // us-800b35f4 - spawn record resource token (+0x4)
@@ -1178,8 +1173,7 @@ s32 evtTypeSlot7E(cf::CfObjectMove* obj) {
 // splitting `accepted` into decl-then-assignment while `result` is initialized
 // at its declaration reproduces retail's li r30/li r31 emission order.
 s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
-    extern u32 gEventSequenceFlags;
-    if (gEventSequenceFlags & 0x40) {
+    if (gEventSequenceFlags.test(0x40)) {
         return 0;
     }
     s32 accepted;

@@ -75,7 +75,7 @@ void CMdlAnmEye::TickBlink() {
     if (this->value2C == 4) return;
     if (this->field_1C == 0) return;
     f32 scale = this->field_04->getLeafDist7B0();
-    if (this->field_04->flags7A8 & 4) {
+    if (this->field_04->flags7A8.test(4)) {
         scale = 1.0f;
     }
     f32 dt = this->field_04->mParent->getFrameDelta();

@@ -19,7 +19,7 @@ CLight::CLight(){
     unk34 = 0;
     mIntensity = 1.0f;
     unk3C = 10000.0f;
-    this->unk30 = (u32)this->mpLightObj | 0xF;
+    unk30.set(0xF);
 }
 
 // Copies light state from src into an existing CLight without disturbing its
@@ -54,7 +54,7 @@ void CLight::setAttnMode(int mode) {
         break;
     case 0:
         mpLightObj->Disable();
-        unk30 &= ~0x10000;
+        unk30.reset(0x10000);
         break;
     default:
         break;
@@ -111,11 +111,11 @@ void CLight::setColor(const ml::CCol4* color) {
 // to the GX LightObj's enable bit (bit 2 of its internal flag).
 void CLight::setEnable(int enable) {
     if (enable)
-        unk30 |= 0x10000;
+        unk30.set(0x10000);
     else
-        unk30 &= ~0x10000;
+        unk30.reset(0x10000);
 
-    if (unk30 & 0x10000)
+    if (unk30.test(0x10000))
         mpLightObj->Enable();
     else
         mpLightObj->Disable();

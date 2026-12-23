@@ -290,7 +290,7 @@ void CREvtModelMap::finishLoad()
             mEmoteModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mFileData1, 7, 1);
             mEmoteModel->setFlag2OnTree(0);
             mEmoteModel->setLeafDist7B0(0.0f);
-            mEmoteModel->flags7A8 |= 4;
+            mEmoteModel->flags7A8.set(4);
             mVisible = 0;
             if (sVisibleModel == this) {
                 sVisibleModel = 0;

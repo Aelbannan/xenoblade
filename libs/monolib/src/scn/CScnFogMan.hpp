@@ -46,5 +46,5 @@ public:
 // C-linkage name.
 
 // Push a scene fog's type, colour and near/far parameters (CScnItemModelNw4r).
-extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const ml::CCol4* color,
+extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, GXFogType type, const ml::CCol4& color,
                                     f32 p0, f32 p1, f32 p2, f32 p3);

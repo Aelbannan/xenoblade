@@ -6,7 +6,7 @@
 template <typename T>
 class resvector {
 public:
-    resvector() : mArray(nullptr), mCount(0) {
+    resvector() : mArray(nullptr), mCount(0), mHandle(mtl::INVALID_HANDLE) {
     }
     resvector(mtl::ALLOC_HANDLE handle) : mArray(nullptr), mCount(0), mHandle(handle) {
     }
@@ -23,11 +23,11 @@ public:
     }
 
     const T* begin() const{
-        return begin();
+        return &mArray[0];
     }
 
     const T* end() const{
-        return end();
+        return &mArray[mCount];
     }
 
     u32 size() const {

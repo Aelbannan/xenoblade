@@ -12,7 +12,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "monolib/util/flagword.hpp"
+#include "monolib/util/CFlag.hpp"
 
 // Collision shape kinds (CMdlDynShape::mKind).
 enum {
@@ -63,8 +63,6 @@ struct CMdlDynLink {
 
 // One simulated node.
 struct CMdlDynElem {
-    CMdlDynElem() : mFlags(0), mShapeIds(mtl::INVALID_HANDLE), mLinks(mtl::INVALID_HANDLE) {}
-
     u32 mNodeId;                    // 0x0
     f32 mWeight;                    // 0x4 "Dwet": subtracted from the vertical velocity
     f32 mDamping;                   // 0x8 "Ddmp": share of the last step kept as velocity
@@ -76,7 +74,7 @@ struct CMdlDynElem {
     ml::CVec3 mPos;                 // 0x68
     ml::CVec3 mVelocity;            // 0x74
     ml::CVec3 mTargetPos;           // 0x80
-    u32 mFlags;                     // 0x8C
+    CFlag32 mFlags;                 // 0x8C
     resvector<u32> mShapeIds;       // 0x90 indices into CMdlDynamics::mShapes
     resvector<CMdlDynLink> mLinks;  // 0xA0
 };
@@ -87,8 +85,6 @@ public:
     CMdlDynList(mtl::ALLOC_HANDLE handle) : resvector<CMdlDynElem>(handle) {}
 };
 
-void* scnImN4PoolAlloc(void* heap, u32 size);
-void ScnFilterMan_setFlags(u32* flags, u32 mask);
 
 const char* sMdlAnchorTagNames[3] = { "DCbal", "DCpla", "DCcyl" };
 
@@ -129,18 +125,7 @@ static inline bool isShapeNode(const nw4r::g3d::ResNode& node) {
 // Looks the node's element up in every chain. The test assigns the id instead
 // of comparing it (retail does the same), so any non-zero id picks the first
 // element.
-inline CMdlDynElem* CMdlDynamics::findElem(u32 nodeId) {
-    for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
-        for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
-            if (elem->mNodeId = nodeId) {
-                return elem;
-            }
-        }
-    }
-    return NULL;
-}
-
-CMdlDynamics::CMdlDynamics() : mModel(NULL), mChains(mtl::INVALID_HANDLE), mShapes(mtl::INVALID_HANDLE) {}
+CMdlDynamics::CMdlDynamics() : mModel(NULL), mChains(), mShapes() {}
 
 CMdlDynamics::~CMdlDynamics() {}
 
@@ -153,18 +138,18 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
     u32 ids[16];
     u32 chainCount = 0;
 
-    for (u32 i = 0; i < nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries(); i++) {
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(i);
+    for (u32 i = 0; i < model->getResMdl().GetResNodeNumEntries(); i++) {
+        nw4r::g3d::ResNode node = model->getResMdl().GetResNode(i);
         if (!isDynamicsNode(node)) {
             continue;
         }
 
-        void* buffer = scnImN4PoolAlloc(mModel, sizeof(CMdlDynList));
+        void* buffer = mModel->allocPool(sizeof(CMdlDynList));
         CMdlDynList* chain = new (buffer) CMdlDynList(mtl::INVALID_HANDLE);
         u32 count = 0;
         ids[count++] = node.GetID();
-        for (u32 j = i + 1; j < nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries(); j++) {
-            nw4r::g3d::ResNode next = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(j);
+        for (u32 j = i + 1; j < model->getResMdl().GetResNodeNumEntries(); j++) {
+            nw4r::g3d::ResNode next = model->getResMdl().GetResNode(j);
             if (!(isDynamicsNode(next) && isDynamicsNode(next.GetParentNode()))) {
                 break;
             }
@@ -173,7 +158,7 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
 
         u32 size = count * sizeof(CMdlDynElem);
         if (mModel->hasPoolSpace(size)) {
-            chain->attach(scnImN4PoolAlloc(mModel, size), count);
+            chain->attach(mModel->allocPool(size), count);
         } else {
             chain->reserve(mModel->mParent->getGroupHandle(), count);
         }
@@ -196,7 +181,7 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
     }
 
     if (mChains.size() != 0) {
-        mModel->flags7A4 |= 0x8;
+        mModel->flags7A4.set(0x8);
         for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
             for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
                 for (CMdlDynLink* link = elem->mLinks.begin(); link != elem->mLinks.end(); link++) {
@@ -209,6 +194,18 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
     mModel->markTree100000(0);
     markAllDynamic();
 }
+
+inline CMdlDynElem* CMdlDynamics::findElem(u32 nodeId) {
+    for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
+        for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
+            if (elem->mNodeId = nodeId) {
+                return elem;
+            }
+        }
+    }
+    return NULL;
+}
+
 
 // Collects the collision shape nodes.
 void CMdlDynamics::scanShapes() {
@@ -224,7 +221,7 @@ void CMdlDynamics::scanShapes() {
     }
 
     if (count != 0) {
-        mShapes.attach(scnImN4PoolAlloc(mModel, count * sizeof(CMdlDynShape)), count);
+        mShapes.attach(mModel->allocPool(count * sizeof(CMdlDynShape)), count);
         for (u32 i = 0; i < count; i++) {
             nw4r::g3d::ResNode node = mModel->getResMdl().GetResNode(ids[i]);
             CMdlDynShape shape;
@@ -255,7 +252,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
     CMdlDynElem elem;
     nw4r::g3d::ResUserDataItem item(NULL);
     u32 shapeCount = 0;
-    zeroFirstWord(&elem.mFlags);
+    elem.mFlags.clear();
     elem.mNodeId = node.GetID();
 
     item = data.GetResUserDataItem("Dwet");
@@ -291,14 +288,14 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
         item = parentData.GetResUserDataItem("Dlrx");
         if (item.IsValid()) {
             if (item.GetValueF32Array()[0]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MIN_X);
+                elem.mFlags.set(DYN_LIMIT_MIN_X);
             }
             if (item.GetValueF32Array()[1]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MAX_X);
+                elem.mFlags.set(DYN_LIMIT_MAX_X);
             }
             elem.mLimit.minX = ml::math::degToRad(item.GetValueF32Array()[2]);
             elem.mLimit.maxX = ml::math::degToRad(item.GetValueF32Array()[3]);
-            if (testFlagMask(&elem.mFlags, DYN_LIMIT_MIN_X) && testFlagMask(&elem.mFlags, DYN_LIMIT_MAX_X) &&
+            if (elem.mFlags.test(DYN_LIMIT_MIN_X) && elem.mFlags.test(DYN_LIMIT_MAX_X) &&
                 elem.mLimit.minX > elem.mLimit.maxX) {
                 f32 bound = elem.mLimit.maxX;
                 elem.mLimit.maxX = elem.mLimit.minX;
@@ -308,14 +305,14 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
         item = parentData.GetResUserDataItem("Dlry");
         if (item.IsValid()) {
             if (item.GetValueF32Array()[0]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MIN_Y);
+                elem.mFlags.set(DYN_LIMIT_MIN_Y);
             }
             if (item.GetValueF32Array()[1]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MAX_Y);
+                elem.mFlags.set(DYN_LIMIT_MAX_Y);
             }
             elem.mLimit.minY = ml::math::degToRad(item.GetValueF32Array()[2]);
             elem.mLimit.maxY = ml::math::degToRad(item.GetValueF32Array()[3]);
-            if (testFlagMask(&elem.mFlags, DYN_LIMIT_MIN_Y) && testFlagMask(&elem.mFlags, DYN_LIMIT_MAX_Y) &&
+            if (elem.mFlags.test(DYN_LIMIT_MIN_Y) && elem.mFlags.test(DYN_LIMIT_MAX_Y) &&
                 elem.mLimit.minY > elem.mLimit.maxY) {
                 f32 bound = elem.mLimit.maxY;
                 elem.mLimit.maxY = elem.mLimit.minY;
@@ -325,14 +322,14 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
         item = parentData.GetResUserDataItem("Dlrz");
         if (item.IsValid()) {
             if (item.GetValueF32Array()[0]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MIN_Z);
+                elem.mFlags.set(DYN_LIMIT_MIN_Z);
             }
             if (item.GetValueF32Array()[1]) {
-                ScnFilterMan_setFlags(&elem.mFlags, DYN_LIMIT_MAX_Z);
+                elem.mFlags.set(DYN_LIMIT_MAX_Z);
             }
             elem.mLimit.minZ = ml::math::degToRad(item.GetValueF32Array()[2]);
             elem.mLimit.maxZ = ml::math::degToRad(item.GetValueF32Array()[3]);
-            if (testFlagMask(&elem.mFlags, DYN_LIMIT_MIN_Z) && testFlagMask(&elem.mFlags, DYN_LIMIT_MAX_Z) &&
+            if (elem.mFlags.test(DYN_LIMIT_MIN_Z) && elem.mFlags.test(DYN_LIMIT_MAX_Z) &&
                 elem.mLimit.minZ > elem.mLimit.maxZ) {
                 f32 bound = elem.mLimit.maxZ;
                 elem.mLimit.maxZ = elem.mLimit.minZ;
@@ -367,7 +364,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
     }
     if (shapeCount != 0) {
         CMdlDynElem* last = &(*chain)[chain->size() - 1];
-        last->mShapeIds.attach(scnImN4PoolAlloc(mModel, shapeCount * sizeof(u32)), shapeCount);
+        last->mShapeIds.attach(mModel->allocPool(shapeCount * sizeof(u32)), shapeCount);
         for (u32 i = 0; i < shapeCount; i++) {
             nw4r::g3d::ResNode shapeNode = mModel->getResMdl().GetResNode(mShapes[shapeIds[i]].mNodeId);
             last->mShapeIds.push_back(shapeIds[i]);
@@ -377,7 +374,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
     item = data.GetResUserDataItem("Dlink");
     if (item.IsValid() && item.GetNumData() != 0) {
         CMdlDynElem* last = &(*chain)[chain->size() - 1];
-        last->mLinks.attach(scnImN4PoolAlloc(mModel, item.GetNumData() * sizeof(CMdlDynLink)), item.GetNumData());
+        last->mLinks.attach(mModel->allocPool(item.GetNumData() * sizeof(CMdlDynLink)), item.GetNumData());
         nw4r::g3d::ResUserDataItem lengths = data.GetResUserDataItem("Dllen");
         for (u32 i = 0; i < item.GetNumData(); i++) {
             CMdlDynLink link;
@@ -393,7 +390,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
 void CMdlDynamics::markAllDynamic() {
     for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
         for (u32 i = 0; i != (*it)->size(); i++) {
-            (**it)[i].mFlags |= DYN_RESET;
+            (**it)[i].mFlags.set(DYN_RESET);
         }
     }
 }
@@ -430,7 +427,7 @@ void CMdlDynamics::updateAnimSpeed() {
         return;
     }
     f32 rate = mModel->getLeafDist7B0();
-    if ((mModel->flags7A8 & 0x4) != 0 || (mModel->flags7A8 & 0x8) != 0) {
+    if (mModel->flags7A8.test(0x4) || mModel->flags7A8.test(0x8)) {
         rate = 1.0f;
     }
     s32 frozen = 0;
@@ -438,13 +435,8 @@ void CMdlDynamics::updateAnimSpeed() {
     if (!delta && (s32)mModel->getValue7E8() == 1) {
         frozen = 1;
     }
-    u32* flags = &mModel->flags7A4;
-    if (frozen != 0) {
-        *flags |= 0x20000;
-    } else {
-        *flags &= ~0x20000;
-    }
-    mModel->flags7A8 &= ~0x8;
+    mModel->flags7A4.set(0x20000, frozen);
+    mModel->flags7A8.reset(0x8);
 }
 
 // Advances every element and writes the resulting node matrices.
@@ -480,7 +472,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
                 ml::CMat34* nodeMtx = &matrices[node.GetMtxID()];
 
                 restart = 1;
-                if (reset == 0 && !testFlagMask(&elem->mFlags, DYN_RESET)) {
+                if (reset == 0 && !elem->mFlags.test(DYN_RESET)) {
                     restart = 0;
                 }
 
@@ -565,7 +557,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
 
                 if (!mModel->getFlag20000()) {
                     elem->mTargetPos = elem->mPos = nodeMtx->getTranslation();
-                    clearFlagMask(&elem->mFlags, DYN_RESET);
+                    elem->mFlags.reset(DYN_RESET);
                 }
                 if (restart != 0) {
                     if (frame - 1 == mModel->getValue7E8()) {
@@ -583,22 +575,22 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
 }
 
 void CMdlDynamics::clampToBounds(ml::CVec3& angles, CMdlDynElem* elem) {
-    if (elem->mFlags & DYN_LIMIT_MIN_X) {
+    if (elem->mFlags.test(DYN_LIMIT_MIN_X)) {
         if (angles.x < elem->mLimit.minX) angles.x = elem->mLimit.minX;
     }
-    if (elem->mFlags & DYN_LIMIT_MAX_X) {
+    if (elem->mFlags.test(DYN_LIMIT_MAX_X)) {
         if (angles.x > elem->mLimit.maxX) angles.x = elem->mLimit.maxX;
     }
-    if (elem->mFlags & DYN_LIMIT_MIN_Y) {
+    if (elem->mFlags.test(DYN_LIMIT_MIN_Y)) {
         if (angles.y < elem->mLimit.minY) angles.y = elem->mLimit.minY;
     }
-    if (elem->mFlags & DYN_LIMIT_MAX_Y) {
+    if (elem->mFlags.test(DYN_LIMIT_MAX_Y)) {
         if (angles.y > elem->mLimit.maxY) angles.y = elem->mLimit.maxY;
     }
-    if (elem->mFlags & DYN_LIMIT_MIN_Z) {
+    if (elem->mFlags.test(DYN_LIMIT_MIN_Z)) {
         if (angles.z < elem->mLimit.minZ) angles.z = elem->mLimit.minZ;
     }
-    if (elem->mFlags & DYN_LIMIT_MAX_Z) {
+    if (elem->mFlags.test(DYN_LIMIT_MAX_Z)) {
         if (angles.z > elem->mLimit.maxZ) angles.z = elem->mLimit.maxZ;
     }
 }

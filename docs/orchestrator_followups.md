@@ -7436,3 +7436,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Several declaration orders in code_80187F14, code_80231950 and CTagProcessor were found by search. They are ordinary code but not evidence.
 - Open: the .extab record of MenuSnd_SetMasterAndPush_9510 (size 0xDC, retail 0x80) is not explained; RequestPlay (two `li` swapped);
   StepMessage (11 registers); RenderPage recomputes `m / 2` on each pass in retail.
+
+## 2026-12-23: light control, model items, animation schedule (w4 round 7)
+
+- CFlag32 / CFlag16 (monolib/util/CFlag.hpp) are the plain flag-word classes; ml::CFlags<T> stays for the cameras and the action params.
+  Two types, because retail emits the plain class before the reslist templates and the template after the CfCamHistory ones.
+- Lost, accepted: scnLgtDispatchFadeEntries (9 instructions, registers only). The old match walked a typed array as a byte offset on a
+  cast base; 22 typed forms were tried.
+- Strings and vtables from headers come out in reverse parse order. The declaration order in the g3d res headers was derived from
+  CScnItemModelNw4r's .data strings. g3d_resmdl_ac.h and g3d_restev_ac.h are guessed file names.
+- CScnItemModelNw4r uses resvector<CScnItemModelNode> and resvector<u32>. CScnItemModelNw4r's .sdata2 split starts at 0x8066A8D0.
+- PushFogSlot0 had fog types 0 and 1 swapped.
+- code_804B59C8 and code_804BAE10 form pointers as file start plus stored offset, which raises their cast counters.
+- Lead: CColiMover is really the 0x14-byte triangle record; the rename touches all of coli/.
+- Guessed names: CAABB, IScnItemModelCallback, updateBoundFromBox, isLightOff, CScn_80496B0C's `init`, CSchedVec3Params getters.

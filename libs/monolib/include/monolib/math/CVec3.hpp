@@ -163,6 +163,14 @@ namespace ml {
 
         bool isErr() const;
 
+        //Unofficial. The largest component.
+        float getMax() const {
+            float max = x;
+            if(y > max) max = y;
+            if(z > max) max = z;
+            return max;
+        }
+
         //TODO: properly figure out these asm inlines
 
         float dot(const CVec3& rhs) const {

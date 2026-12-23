@@ -11,19 +11,8 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CViewRoot.hpp"
 
-// testFlagMask/clearFlagMask are out of line in CActParamAnim
-// (monolib/util/flagword.hpp). The zeroing helpers are inline here: the ctor's
-// exception range starts after the first getGroupHandle call, so MWCC saw
-// their bodies and knew they cannot throw (a throw() spec on an out-of-line
-// zeroFirstWord does not reproduce that). The retail zeroFirstWord copy that
-// survives linking is code_800B06A4's.
-inline void ScnFilterZeroWord(void* word) { *(u32*)word = 0; }
-inline void zeroFirstWord(u32* word) { *word = 0; }
-inline void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }
-
 CScnFilterMan::CScnFilterMan(CScn* scene) : mScene(scene) {
-    ScnFilterZeroWord(&mFlags);
-    zeroFirstWord(&mFlags);
+    mFlags.clear();
     mFilterList.reserve(scene->getGroupHandle(), 4);
     mRemoveList.reserve(scene->getGroupHandle(), 4);
     scene->addRenderCB(this, 3, 0);
@@ -44,7 +33,7 @@ void CScnFilterMan::appendFilter(CScnFilter* filter) {
 void CScnFilterMan::toggleFilter(CScnFilter* filter) {
     reslist<CScnFilter*>::iterator it = std::find(mFilterList.begin(), mFilterList.end(), filter);
     if (it != mFilterList.end()) {
-        if (testFlagMask(&mFlags, 1) == 0) {
+        if (!mFlags.test(1)) {
             mFilterList.erase(it);
         } else {
             mRemoveList.push_back(it);
@@ -53,13 +42,13 @@ void CScnFilterMan::toggleFilter(CScnFilter* filter) {
 }
 
 void CScnFilterMan::update() {
-    ScnFilterMan_setFlags(&mFlags, 1);
+    mFlags.set(1);
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
         if ((*it)->isUpdateEnabled() == 0) {
             (*it)->updateIntensity(mScene);
         }
     }
-    clearFlagMask(&mFlags, 1);
+    mFlags.reset(1);
 
     for (reslist<reslist<CScnFilter*>::iterator>::iterator it = mRemoveList.begin(); it != mRemoveList.end(); it++) {
         mFilterList.erase(*it);

@@ -8,22 +8,6 @@
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_arithmetic.h>
-namespace nw4r {
-namespace math { f32 FrSqrt(f32 x); }
-namespace db { void Warning(const char*, int, const char*, ...); }
-}
-
-// Additional extern function declarations (retail symbols are plain C
-// names - no C++ mangling suffix on the retail reloc targets).
-void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
-u32* Coli_GetWorkBase_5A70(void);
-
-// Float constants from SDA2
-// extern const f32 0.33333334f;
-// extern const f32 0.0f; // 0.0f
-// extern const f32 255.0f; // 255.0f
-
-// String constants for warning
 
 CScnColiHandle* getScnHandle() { return &sScnHandleObj; }
 
@@ -43,18 +27,18 @@ int CScnColiHandle::parseChunks(void* data) {
         }
 
         if (file->magic == 'IDDE' && file->version == 0x3EA) {
-            sColiMoverState.field_0x14 = (u8*)file;
+            sColiMoverState.mFile = file;
 
             u16 entryCount = file->numEntries;
             ScnResEntry* entries = file->entries;
             for (int i = 0; i < entryCount; i++) {
                 switch (entries[i].type) {
                 case 1: {
-                    u8* dataPtr = (u8*)file + entries[i].offset;
-                    sColiMoverState.field_0x2C = (CColiMover*)(dataPtr + 0x20);
-                    sColiMoverState.field_0x30 = (CColiMover*)(dataPtr + 0x20);
-                    sColiMoverState.field_0x6C = entries[i].field_0x2;
-                    sColiMoverState.field_0x34 = (CColiLink*)dataPtr;
+                    ColiTriChunk* chunk = (ColiTriChunk*)((u8*)file + entries[i].offset);
+                    sColiMoverState.field_0x2C = chunk->tris;
+                    sColiMoverState.field_0x30 = chunk->tris;
+                    sColiMoverState.field_0x6C = entries[i].count;
+                    sColiMoverState.mTriChunk = chunk;
                     break;
                 }
                 case 5:
@@ -77,7 +61,7 @@ int CScnColiHandle::parseChunks(void* data) {
                     break;
                 case 0xB:
                     sColiMoverState.field_0x3C = (CColiQuery*)((u8*)file + entries[i].offset);
-                    sColiMoverState.field_0x70 = entries[i].field_0x2;
+                    sColiMoverState.field_0x70 = entries[i].count;
                     break;
                 case 0xC:
                     sColiMoverState.field_0x40 = (CColiVolEntry*)((u8*)file + entries[i].offset);
@@ -86,16 +70,16 @@ int CScnColiHandle::parseChunks(void* data) {
                     sColiMoverState.field_0x48 = (u8*)file + entries[i].offset;
                     break;
                 case 0xA:
-                    Coli_RebiasIndices((int*)&sColiMoverState, (int)file, (int*)((u8*)file + entries[i].offset));
+                    sColiMoverState.setTriTree(file, (ColiTreeChunk*)((u8*)file + entries[i].offset));
                     break;
                 case 0x11:
-                    sColiMoverState.installRayTables((u8*)file + entries[i].offset);
+                    sColiMoverState.installRayTables((ColiRayChunk*)((u8*)file + entries[i].offset));
                     break;
                 case 0x12:
                     sColiMoverState.field_0x4C = (f32*)((u8*)file + entries[i].offset);
                     break;
                 case 0x13:
-                    sColiMoverState.allocMoverTbl((CColiInEntry*)((u8*)file + entries[i].offset), entries[i].field_0x2);
+                    sColiMoverState.allocMoverTbl((CColiInEntry*)((u8*)file + entries[i].offset), entries[i].count);
                     break;
                 }
             }
@@ -139,15 +123,15 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
     // then the chunk-0xB/0xC volumes and the chunk-0x13 movers whose seen bit is
     // clear, coloured by category flag or the chunk-0x10 palette.
     CColiMoverState* res = &sColiMoverState;
-    ScnIdFile* file = (ScnIdFile*)res->field_0x14;
+    ScnIdFile* file = res->mFile;
     if (file == NULL) {
         return;
     }
 
     u16 entryCount = file->numEntries;
     ScnResEntry* entries = file->entries;
-    ml::CMat44 proj = *projMtx;
     ml::CMat34 view = *viewMtx;
+    ml::CMat44 proj = *projMtx;
     ml::CVec3* verts = res->field_0x18;
 
     PSMTXInverse(view.m, view.m);
@@ -193,8 +177,8 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
             continue;
         }
 
-        CColiMover* tris = (CColiMover*)((u8*)file + entry->offset + 0x20);
-        for (int j = 0; j < entry->field_0x2; j++) {
+        CColiMover* tris = ((ColiTriChunk*)((u8*)file + entry->offset))->tris;
+        for (int j = 0; j < entry->count; j++) {
             CColiMover* tri = &tris[j];
             ml::CVec3* v0 = &verts[tri->field_0x04[0]];
             ml::CVec3* v1 = &verts[tri->field_0x04[1]];
@@ -254,7 +238,7 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
             runs = (CColiEntry12*)((u8*)file + entries[i].offset);
         }
         if (type == 0xB) {
-            queryCount = entries[i].field_0x2;
+            queryCount = entries[i].count;
             queries = (CColiQuery*)((u8*)file + entries[i].offset);
         }
         if (type == 0xC) {
@@ -317,7 +301,7 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
             continue;
         }
 
-        u16 moverCount = entries[i].field_0x2;
+        u16 moverCount = entries[i].count;
         CColiInEntry* in = (CColiInEntry*)((u8*)file + entries[i].offset);
         CColiOutEntry* out = sColiMoverState.field_0x60;
         for (int j = 0; j < moverCount; j++, in++, out++) {

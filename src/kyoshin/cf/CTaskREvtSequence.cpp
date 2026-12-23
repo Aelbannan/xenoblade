@@ -240,9 +240,9 @@ void cf::CTaskREvtSequence::BootSequence() {
     if (isEventPending() == 0) {
         return;
     }
-    gEventSequenceFlags |= 0x2;
+    gEventSequenceFlags.set(2);
     gmWalkByMask(4);
-    gEventSequenceFlags |= 0x40;
+    gEventSequenceFlags.set(0x40);
 }
 
 void cf::CTaskREvtSequence::BeginFileRead() {
@@ -1282,7 +1282,7 @@ void cf::CTaskREvtSequence::Term() {
         StopSequence();
     }
     CTaskCulling::setOccDisabled(0);
-    gEventSequenceFlags &= ~0x40;
+    gEventSequenceFlags.reset(0x40);
     MaruShadowStoreGlobalFloat(field_0x12C);
 }
 

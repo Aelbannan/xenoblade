@@ -993,4 +993,4 @@ CEffectPool sEffectPool;
 CEffectNodePool sEffectNodePool;
 // [.sbss] 0x80665A20-0x80665A50 (48B) zero-fill (80665A20..80665A40 already defined above)
 RenderNode* spEffectNodeWork;
-u8 sSchedScratch[8];
+GXColor sSchedScratch;

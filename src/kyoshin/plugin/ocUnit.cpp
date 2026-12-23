@@ -1403,11 +1403,12 @@ int findParty(VMThread* pThread, int handle, int retType) {
     }
     cf::CfObject* result = NULL;
     // Save event-flag bit 0x40000, force it on/off around the lookup.
-    // Volatile cast keeps this load independent of the ternary-arm loads.
-    u32 prevFlags = *(volatile u32*)&gmGameFlags;
-    hadFlag = (prevFlags & 0x00040000) != 0;
-    gmGameFlags = (arg3 != 0) ? (gmGameFlags | 0x00040000u)
-                                  : (gmGameFlags & ~0x00040000u);
+    hadFlag = gmTestGameFlags(0x00040000);
+    if (arg3 != 0) {
+        gmGameFlags |= 0x00040000;
+    } else {
+        gmGameFlags &= ~0x00040000;
+    }
     if (strcmp(name, &lbl_eu_804FA74C[0x6B]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x54]) == 0) {
         result = cf::CfGameManager::getOrCreateBdatObj(&lbl_eu_804FA74C[0x6B], (u16)param);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x79]) == 0) {
@@ -1474,10 +1475,12 @@ int findBattleActor(VMThread* pThread, int handle, int retType) {
         VMArg* ptr3 = vmArgPtrGet(pThread, 3);
         arg3 = vmArgIntGet(4, ptr3);
     }
-    u32 prevFlags = *(volatile u32*)&gmGameFlags;
-    hadFlag = (prevFlags & 0x00040000) != 0;
-    gmGameFlags = (arg3 != 0) ? (gmGameFlags | 0x00040000u)
-                                  : (gmGameFlags & ~0x00040000u);
+    hadFlag = gmTestGameFlags(0x00040000);
+    if (arg3 != 0) {
+        gmGameFlags |= 0x00040000;
+    } else {
+        gmGameFlags &= ~0x00040000;
+    }
     cf::CfObject* result = NULL;
     if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
         result = cf::CfGameManager::createBattleActor(index, 0);

@@ -61,6 +61,8 @@ public:
                              s16 x, s16 y, f32 scaleX, f32 scaleY,
                              const ml::CCol4* col, u8 flag);
     void replayQueue(int flush);
+    // Takes the base pointer by value: push_back binds a const LAYER_QUE*.
+    void pushCommand(const LAYER_QUE* cmd);
     // Lazy reservation of the 0x180-node command queue.
     void reserveQueue() {
         if (mQueList.mCapacity == 0)

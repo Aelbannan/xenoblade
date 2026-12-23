@@ -7,6 +7,8 @@ class CActInput;
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MathConstants.hpp"
 
+namespace ml { struct CMat34; }
+
 // Shared move-rate scale word handed out by the base CfObject slot 0x138.
 extern f32 gObjectMoveRateScale;
 
@@ -175,8 +177,8 @@ namespace cf {
         virtual int CfObject_getNpcTargetAction() { return -1; } //0x11C (was UnkVirtualFunc51)
         virtual nw4r::math::MTX34* CfObject_findNodeMatrix(const char* name) const { return 0; } //0x120
         virtual nw4r::math::MTX34* CfObject_getIndexedNodeMatrix(u32 idx) const { return nullptr; } //0x124
-        virtual nw4r::math::MTX34* CfObject_getSubPosWord() { return 0; } //0x128
-        virtual nw4r::math::MTX34* CfObject_getPosSample(int arg) const { return 0; } //0x12C
+        virtual ml::CMat34* CfObject_getSubPosWord() { return 0; } //0x128
+        virtual ml::CMat34* CfObject_getPosSample(int arg) const { return 0; } //0x12C
         virtual float CfObject_getHeightDiff() const { return 0.0f; } //0x130 (was UnkVirtualFunc56)
         virtual void CfObject_setMoveValue(float value) {} //0x134
         virtual f32* CfObject_getMoveRateScale() { return &gObjectMoveRateScale; } //0x138

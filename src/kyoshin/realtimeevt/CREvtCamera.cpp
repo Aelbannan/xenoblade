@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/realtimeevt/CREvtCamera
 // High-level C/C++ reconstruction.
 
+#include <stdlib.h>
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -21,7 +22,6 @@ extern "C" {
     u32 REvtCam_IsField98Set();
     u32 REvtCam_IsMode2B0Eq1();
     u32 REvtCam_IsMode2B0Eq2();
-    int atoi(const char* str);
 }
 
 CREvtCamera* cf::CREvtCamera::sInstance;
@@ -169,7 +169,7 @@ void REvtCam_ActivateLodTasks() {
 // ============================================================================
 void cf::CREvtCamera::vfunc_04() {
     StaticDataHandle handle;
-    CLibStaticData::getStaticFileData(lbl_eu_805036D8, &handle, 0);
+    CLibStaticData::getStaticFileData("CAM", &handle, 0);
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mField1C = obj;
@@ -256,42 +256,41 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBin
             mField20 = taskObj;
             mField1C->bindChrAnim(taskObj, 0, 0, 0, 1, -1);
             mField43C = (s32)(u32)mField1C->getLeafAnimDist2();
-            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 4, &mField98);
-            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 15, &mField9C);
-            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 23, &mFieldA0);
-            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 30, &mField2B0);
+            EvtSeqResolveAnmChr(mField20, "Monochrome", &mField98);
+            EvtSeqResolveAnmChr(mField20, "MonoRGB", &mField9C);
+            EvtSeqResolveAnmChr(mField20, "envLGT", &mFieldA0);
+            EvtSeqResolveAnmChr(mField20, "HideMPF", &mField2B0);
 
             if (!CREvtCamera::sInstance->mFieldA5) {
-                evtGetManagerAddr()->field_0x1B8 = 1;
+                cf::CTaskREvent* manager = evtGetManagerAddr();
+                manager->field_0x1B8 = 1;
             }
 
             const char* timeStr;
-            const s32* taskBuf;
-            s32 taskCount;
-            if (EvtSeqFindResAddr(mField20, lbl_eu_805036D8 + 38, &timeStr)) {
-                int val = atoi(timeStr);
-                u16 v = (u16)val;
-                if ((u32)(u16)(v / 100) == 99 && (u32)(u16)(v % 100) == 99) {
+            if (EvtSeqFindResAddr(mField20, "Time", &timeStr)) {
+                u16 time = atoi(timeStr);
+                int minute = time % 100;
+                int hour = time / 100;
+                u16 h = hour;
+                u16 m = minute;
+                if (h == 99 && m == 99) {
                     EvtSeqPublishIdHalfwords();
                 } else {
-                    cf::CfGameManager::func_80086B5C((u32)(u16)(v / 100), (u32)(u16)(v % 100), 0);
-                    ((CTaskEnvironment*)getGlobalSda())->SetClock((int)(u32)(u16)(v / 100), (int)(u32)(u16)(v % 100), 0);
+                    cf::CfGameManager::func_80086B5C((u16)hour, (u16)minute, 0);
+                    ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)minute, 0);
                 }
             }
 
-            // The two task-id lists reuse the same stack locals (retail
-            // reloads taskBuf/taskCount from 8(sp)/12(sp) for both loops).
-            if (EvtSeqResolveAnmChr2(mField20, lbl_eu_805036D8 + 43, &taskBuf, &taskCount)) {
+            s32 taskCount;
+            const s32* taskBuf;
+            if (EvtSeqResolveAnmChr2(mField20, "HideLOD", &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    mTaskArrayA6[mTaskCount2A8] = (s16)taskBuf[i];
-                    mTaskCount2A8++;
+                    mTaskArrayA6[mTaskCount2A8++] = taskBuf[i];
                 }
             }
-
-            if (EvtSeqResolveAnmChr2(mField20, lbl_eu_805036D8 + 51, &taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2(mField20, "ShowLOD", &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    mTaskArray1A6[mTaskCount2AC] = (s16)taskBuf[i];
-                    mTaskCount2AC++;
+                    mTaskArray1A6[mTaskCount2AC++] = taskBuf[i];
                 }
             }
         }

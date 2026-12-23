@@ -35,6 +35,10 @@ public:
         mIsRemove = true;    
     }
 
+    bool isRemove() const {
+        return mIsRemove;
+    }
+
 private:
     //0x0-10: CDoubleListNode
     //0x10: vtable

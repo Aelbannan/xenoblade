@@ -1257,7 +1257,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         // Origin: the 0x64 sample point (else the actor position), with the
         // height eased halfway back to the actor; the remaining drop extends
         // the reach.
-        ml::CMat34* sample = (ml::CMat34*)actor->CfObject_getPosSample(0x64);
+        ml::CMat34* sample = actor->CfObject_getPosSample(0x64);
         ml::CVec3 origin;
         origin.set(sample != nullptr
             ? sample->getTranslation()

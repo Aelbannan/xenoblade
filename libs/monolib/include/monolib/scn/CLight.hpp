@@ -17,8 +17,14 @@ public:
     void setObj(nw4r::g3d::LightObj* obj);
     void setAttnMode(int mode);
     void setPos(const ml::CVec3* pos);
+    // Passes mDir on to the LightObj, depending on the light type.
+    void updateDir();
     void setDir(const ml::CVec3* dir);
     void setDirFromAngle(f32 angleX, f32 angleY);
+    // The color scaled by `scale`; alpha is not scaled.
+    ml::CCol4 getScaledColor(f32 scale) const {
+        return ml::CCol4(mColor.r * scale, mColor.g * scale, mColor.b * scale, mColor.a);
+    }
     void setColor(const ml::CCol4* color);
     void setEnable(int enable);
     void initSpot(f32 cutoff, GXSpotFn spotFn);

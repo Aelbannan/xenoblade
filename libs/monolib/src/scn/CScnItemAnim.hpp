@@ -44,6 +44,7 @@ public:
 
     int findChrIndex(const char* name);
     nw4r::g3d::ResAnmChr getChr(int index);
+    int getChrNum() const { return mResFile.GetResAnmChrNumEntries(); }
 
     ResFileAC mResFile;              // 0x0C
     ml::FixStr<64> mName;            // 0x10

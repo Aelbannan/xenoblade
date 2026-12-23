@@ -245,7 +245,7 @@ public:
     /* 0x14A0 */ u32 field_0x14A0;                    // node index compared by ExecCallbackA
     /* 0x14A4 */ u8 _pad_0x14A4[0x4];                 // to 0x14A8
     /* 0x14A8 */ u32 field_0x14A8;                    // link id (-1 = unlinked, vfuncC8)
-    /* 0x14AC */ nw4r::math::MTX34* field_0x14AC;   // bound node's world matrix (ScnMdl world-mtx array)
+    /* 0x14AC */ ml::CMat34* field_0x14AC;   // bound node's world matrix (ScnMdl world-mtx array)
     /* 0x14B0 */ nw4r::math::MTX34* field_0x14B0;   // parent node matrix written by vfuncC0
     /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by ExecCallbackA)
     /* 0x14C0 */ IEffectAct* field_0x14C0;          // &mEffectAct (set after model build)

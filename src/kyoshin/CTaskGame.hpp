@@ -136,6 +136,14 @@ public:
         return unk74;
     }
 
+    CWorkThread* getThread() const {
+        return unk6C;
+    }
+
+    CView* getView() const {
+        return unk70;
+    }
+
     //0x0: vtable (CTTask)
     //0x4-3C: CProcess
     //0x3C-54: CTTask

@@ -426,6 +426,11 @@ config.precompiled_headers = [
         "mw_version": "Wii/1.3",
         "cflags": ["-lang=c++", *cflags_game],
     },
+    {
+        "source": "monolib.pch++",
+        "mw_version": "Wii/1.3",
+        "cflags": ["-lang=c++", *cflags_game],
+    },
 ]
 
 config.warn_missing_config = True
@@ -473,7 +478,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/plugin/pluginCfs.cpp"),
             Object(Matching, "kyoshin/plugin/pluginMath.cpp"),
             Object(NonMatching, "kyoshin/action/CActParamAnim.cpp"),
-            Object(NonMatching, "kyoshin/action/CActParamData.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/action/CActParamData.cpp"),
             Object(Matching, "kyoshin/cf/CMcaFile.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskEnvironment.cpp"),
             Object(Matching, "kyoshin/CTimeLightGrp.cpp"),
@@ -501,7 +506,8 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CtrlNpc.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlPc.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlRemote.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp"),
+            Object(Matching, "kyoshin/code_800A34C8.cpp"),
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
             Object(Matching, "kyoshin/code_800A75FC.cpp"),
             Object(Matching, "kyoshin/code_800AA008.cpp"),
@@ -557,7 +563,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuGetItem.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuGetItem.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CAIAction.cpp"),
             Object(NonMatching, "kyoshin/cf/CArtsParam.cpp"),
             Object(NonMatching, "kyoshin/cf/CItem.cpp"),
@@ -577,11 +583,11 @@ config.libs = [
             Object(Matching, "kyoshin/cf/code_8016F2E0.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapEffectManager.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectActor.cpp"),
-            Object(NonMatching, "kyoshin/realtimeevt/CREvtModel.cpp"),
+            Object(Matching, "kyoshin/realtimeevt/CREvtModel.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapItemManager.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CActorParam.cpp"),
             Object(Matching, "kyoshin/menu/CMenuZeal.cpp"),
-            Object(NonMatching, "kyoshin/realtimeevt/CREvtCamera.cpp"),
+            Object(Matching, "kyoshin/realtimeevt/CREvtCamera.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtModelMap.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModelObj.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtModelPc.cpp"),
@@ -649,7 +655,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfGimmickObject.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
-            Object(NonMatching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
+            Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/plugin/pluginUnit.cpp"),
@@ -1893,14 +1899,7 @@ config.libs = [
             #   ),
             # then flip to Object(Matching, ...).
             Object(Matching, "monolib/src/device/CDeviceSC.cpp"),
-            Object(NonMatching, "monolib/src/device/CDeviceVI.cpp", link_transform={
-                "renames": [
-                    ("thunk_456_dt", "@456@__dt__9CDeviceVIFv"),
-                    ("thunk_456_error", "@456@errorWiiCB__9CDeviceVIFv"),
-                    ("__dt__23reslist_P11CDeviceVICbFv", "__dt__23reslist<P11CDeviceVICb>Fv"),
-                    ("__dt__29_reslist_base_P11CDeviceVICbFv", "__dt__29_reslist_base<P11CDeviceVICb>Fv"),
-                ],
-            }),
+            Object(Matching, "monolib/src/device/CDeviceVI.cpp"),
 			Object(Matching, "monolib/src/device/CDeviceVICb.cpp"),
             Object(Matching, "monolib/src/core/CFontLayer.cpp"),
             Object(Matching, "monolib/src/device/CGXCache.cpp"),
@@ -1912,9 +1911,10 @@ config.libs = [
                     ("__dt__35_reslist_base_P17IDeviceClockFrameFv", "__dt__35_reslist_base<P17IDeviceClockFrame>Fv"),
                 ],
             }),
-            Object(NonMatching, "monolib/src/device/CDeviceFile.cpp"),
+            Object(Matching, "monolib/src/device/CDeviceFile.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceFileCri.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/device/CDeviceFileDvd.cpp"),
+            Object(Matching, "monolib/src/device/CDeviceFileDvd.cpp"),
+            Object(NonMatching, "monolib/src/device/CFileHandle.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileJob.cpp"),  # vtable + __RTTI__14CDeviceFileJob emitted natively from the real virtual members
             Object(Matching, "monolib/src/device/CDeviceFileJobReadDvd.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceFont.cpp"),
@@ -2023,7 +2023,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/code_804BC9EC.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 28/36, default 26/36
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
-            Object(NonMatching, "monolib/src/scn/CLight.cpp"),
+            Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={

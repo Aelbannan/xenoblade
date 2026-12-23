@@ -32,11 +32,7 @@ public:
     ml::CPnt16 getFrame2ViewOffset() const;
 
     ml::CPnt16 getViewPos() const {
-        ml::CPnt16 off = getFrame2ViewOffset();
-        ml::CPnt16 pos;
-        pos.x = mContent.x + off.x;
-        pos.y = mContent.y + off.y;
-        return pos;
+        return mContent + getFrame2ViewOffset();
     }
 
     CViewFrame();

@@ -131,99 +131,64 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
 // RE-LOADED before every column read (the bdat calls may modify it - retail
 // emits one lhz per call), so it is never cached in a local.
 void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
-    // Union-typed locals stay in memory (MWCC), reproducing retail's
-    // stw-home + narrow-reload pattern around every column call. Declared at
-    // top so each gets a distinct frame home in first-use order.
-    cf::CfEneColNarrow c5, cA, c10, c17, c37, c3F, c46, c53, c60, c6A, c80;
-    cf::CfEneColNarrow c8B, c96a, c96t, c96b, cA2, cA5, cAC, cB0, cB4, cBA;
-    cf::CfEneColNarrow cC9, cD7, cDF, cE7, cF0, u0A, u102, u10B, u115, u11F;
-    cf::CfEneColNarrow u129, elseA, w132, w139, base13F, n1634, c159, c165;
-    cf::CfEneColNarrow c16F, c17B, c18B, c191;
     // arts-table pointer is materialised before the getFP call (retail r25)
-    u8* bdatArts = (u8*)::cf::CfBdat::spBtlEneListFileData;
-    void* bdat = getFP(this->mObjectName);
+    BdatHeader* bdatArts = ::cf::CfBdat::spBtlEneListFileData;
+    BdatHeader* bdat = getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
     CObjectParam_setObjectName(
         (const char*)getBdatStringColumnValue(bdatArts, "name", this->unk8C_3));
-    c5.w = getBdatStringColumnValue(bdat, "size", this->unk8C_3);
-    this->CActorParam_setEnemyType(c5.b);
-    cA.w = getBdatStringColumnValue(bdat, "scale", this->unk8C_3);
-    this->CActorParam_propagateScale((f32)(u32)cA.b / 10.0f);
-    c10.w = getBdatStringColumnValue(bdat, "family", this->unk8C_3);
-    this->CActorParam_setActorType(c10.b);
-    c17.w = getBdatStringColumnValue(bdat, "named", this->unk8C_3);
-    this->unk15F0 = (u32)c17.b;
+    this->CActorParam_setEnemyType(BdatValue::toU8(getBdatStringColumnValue(bdat, "size", this->unk8C_3)));
+    this->CActorParam_propagateScale(BdatValue::toU8(getBdatStringColumnValue(bdat, "scale", this->unk8C_3)) / 10.0f);
+    this->CActorParam_setActorType(BdatValue::toU8(getBdatStringColumnValue(bdat, "family", this->unk8C_3)));
+    this->unk15F0 = BdatValue::toU8(getBdatStringColumnValue(bdat, "named", this->unk8C_3));
     u32 flags = this->unk3374 | getBdatStringColumnValue(bdat, "flag", this->unk8C_3);
     this->unk3374 = flags;
-    // rlwinm bit 20 -> mask 0x00100000
-    if (!(flags & 0x00100000)) {
-        // k22/k2d live across later calls: retail keeps them in callee-saved regs
-        u8 k22 = (u8)getBdatStringColumnValue(bdat, "move_speed", this->unk8C_3);
-        // slots +0x1D4/+0x134/+0x13C = Move UVF4 / Object UVF57 / UVF59
-        CfObjectMove_recordMoveValue((f32)(s32)(u32)k22);
-        u8 k2d = (u8)getBdatStringColumnValue(bdat, "run_speed", this->unk8C_3);
-        CfObject_setMoveValue((f32)(s32)(u32)k2d);
+    if (!(flags & 0x800)) {
+        int moveSpeed;
+        int runSpeed;
+        moveSpeed = BdatValue::toU8(getBdatStringColumnValue(bdat, "move_speed", this->unk8C_3));
+        CfObjectMove_recordMoveValue(moveSpeed);
+        runSpeed = BdatValue::toU8(getBdatStringColumnValue(bdat, "run_speed", this->unk8C_3));
+        CfObject_setMoveValue(runSpeed);
         CfObject_setMoveScale(1.0f);
-        if (k22 == 0 || k2d == 0)
-            this->unk3374 |= 0x1000;
+        if (moveSpeed == 0 || runSpeed == 0) this->unk3374 |= 0x1000;
     }
-    c37.w = getBdatStringColumnValue(bdat, "detects", this->unk8C_3);
-    this->CActorParam_setParam161C(c37.b);
-    c3F.w = getBdatStringColumnValue(bdat, "assist", this->unk8C_3);
-    this->CActorParam_setFlag1628(c3F.b != 0);
-    c46.w = getBdatStringColumnValue(bdat, "search_range", this->unk8C_3);
-    this->CActorParam_setGaugeFloat((f32)(u32)c46.h);
-    c53.w = getBdatStringColumnValue(bdat, "search_angle", this->unk8C_3);
-    this->CActorParam_setGauge1624((f32)(u32)c53.h * ml::deg2rad);
+    this->CActorParam_setParam161C(BdatValue::toU8(getBdatStringColumnValue(bdat, "detects", this->unk8C_3)));
+    this->CActorParam_setFlag1628(BdatValue::toU8(getBdatStringColumnValue(bdat, "assist", this->unk8C_3)) != 0);
+    this->CActorParam_setGaugeFloat(BdatValue::toU16(getBdatStringColumnValue(bdat, "search_range", this->unk8C_3)));
+    f32 searchAngle = BdatValue::toU16(getBdatStringColumnValue(bdat, "search_angle", this->unk8C_3));
+    this->CActorParam_setGauge1624(searchAngle * ml::deg2rad);
     this->CActorParam_setGaugeFlagA(1);
     this->CActorParam_setGaugeFlagB(1);
     this->CActorParam_setGaugeRateA(4.0f);
     this->CActorParam_setGaugeRateB(4.0f);
     this->CActorParam_setMoveRate(2.0f * (ml::pi / 3.0f));
-    c60.w = getBdatStringColumnValue(bdat, "faint_grd", this->unk8C_3);
-    this->unk1648 |= c60.b;
-    c6A.w = getBdatStringColumnValue(bdat, "down_grd", this->unk8C_3);
-    this->unk164A |= c6A.b;
-    c80.w = getBdatStringColumnValue(bdat, "elem_tol_dir", this->unk8C_3);
-    this->unk164C |= c80.h;
-    c8B.w = getBdatStringColumnValue(bdat, "anti_state", this->unk8C_3);
+    this->unk1648 |= BdatValue::toU8(getBdatStringColumnValue(bdat, "faint_grd", this->unk8C_3));
+    this->unk164A |= BdatValue::toU8(getBdatStringColumnValue(bdat, "down_grd", this->unk8C_3));
+    this->unk164C |= BdatValue::toU16(getBdatStringColumnValue(bdat, "elem_tol_dir", this->unk8C_3));
     // +0x8 CBattleState: slots +0x7C/+0x84 = UnkVirtualFunc30/32.
-    CBattleState_addStatusBits4(c8B.h);
-    c96a.w = getBdatStringColumnValue(bdat, "resi_state", this->unk8C_3);
-    CBattleState_addStatusBits6(c96a.h);
-    c96t.w = getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3);
-    if (c96t.b != 0) {
-        c96b.w = getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3);
-        this->CActorParam_setHitRange((ml::pi / 180.0f) * (f32)(u32)c96b.b);
+    CBattleState_addStatusBits4(BdatValue::toU16(getBdatStringColumnValue(bdat, "anti_state", this->unk8C_3)));
+    CBattleState_addStatusBits6(BdatValue::toU16(getBdatStringColumnValue(bdat, "resi_state", this->unk8C_3)));
+    if (BdatValue::toU8(getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3)) != 0) {
+        this->CActorParam_setHitRange((ml::pi / 180.0f) * BdatValue::toU8(getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3)));
     }
-    cf::CActorParam_UnkStruct3* g = (cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock();
-    cA2.w = getBdatStringColumnValue(bdat, "lv", this->unk8C_3);
-    g->field_00 = (u32)cA2.b;
-    cA5.w = getBdatStringColumnValue(bdat, "hp", this->unk8C_3);
-    f32 w = (f32)(s32)((u32)cA5.h * 100);
+    cf::CActorParam_UnkStruct3* g = this->CActorParam_getArtsDataBlock();
+    g->field_00 = BdatValue::toU8(getBdatStringColumnValue(bdat, "lv", this->unk8C_3));
+    f32 w = (f32)(s32)(BdatValue::toU16(getBdatStringColumnValue(bdat, "hp", this->unk8C_3)) * 100);
     g->field_10 = w;
     g->field_04 = w;
     g->field_0C = 0.0f;
     g->field_18 = 100.0f;
-    cAC.w = getBdatStringColumnValue(bdat, "str", this->unk8C_3);
-    g->field_1C = (s16)cAC.h;
-    cB0.w = getBdatStringColumnValue(bdat, "agi", this->unk8C_3);
-    g->field_1E = (s16)cB0.h;
-    cB4.w = getBdatStringColumnValue(bdat, "eth", this->unk8C_3);
-    g->field_20 = (s16)cB4.h;
-    cBA.w = getBdatStringColumnValue(bdat, "delay", this->unk8C_3);
-    g->field_40 = (f32)(u32)cBA.b / 10.0f;
-    cC9.w = getBdatStringColumnValue(bdat, "hit_range_near", this->unk8C_3);
-    g->field_44 = (f32)(u32)cC9.h / 100.0f;
-    cD7.w = getBdatStringColumnValue(bdat, "hit_range_far", this->unk8C_3);
-    g->field_48 = (f32)(u32)cD7.h / 100.0f;
-    cDF.w = getBdatStringColumnValue(bdat, "dbl_atk", this->unk8C_3);
-    g->field_56 = cDF.b;
-    cE7.w = getBdatStringColumnValue(bdat, "cnt_atk", this->unk8C_3);
-    g->field_57 = cE7.b;
-    cF0.w = getBdatStringColumnValue(bdat, "elem_phx", this->unk8C_3);
-    g->field_60 = (u16)cF0.b;
-    g->field_62 = (u16)(u8)getBdatStringColumnValue(bdat, "elem_eth", this->unk8C_3);
+    g->field_1C = BdatValue::toS16(getBdatStringColumnValue(bdat, "str", this->unk8C_3));
+    g->field_1E = BdatValue::toS16(getBdatStringColumnValue(bdat, "agi", this->unk8C_3));
+    g->field_20 = BdatValue::toS16(getBdatStringColumnValue(bdat, "eth", this->unk8C_3));
+    g->field_40 = BdatValue::toU8(getBdatStringColumnValue(bdat, "delay", this->unk8C_3)) / 10.0f;
+    g->field_44 = BdatValue::toU16(getBdatStringColumnValue(bdat, "hit_range_near", this->unk8C_3)) / 100.0f;
+    g->field_48 = BdatValue::toU16(getBdatStringColumnValue(bdat, "hit_range_far", this->unk8C_3)) / 100.0f;
+    g->field_56 = BdatValue::toU8(getBdatStringColumnValue(bdat, "dbl_atk", this->unk8C_3));
+    g->field_57 = BdatValue::toU8(getBdatStringColumnValue(bdat, "cnt_atk", this->unk8C_3));
+    g->field_60 = BdatValue::toU8(getBdatStringColumnValue(bdat, "elem_phx", this->unk8C_3));
+    g->field_62 = BdatValue::toU8(getBdatStringColumnValue(bdat, "elem_eth", this->unk8C_3));
     // three redundant column reads follow; the first feeds the +0x73 byte from
     // the raw return (clrlwi 28), the next two are dead with constant stores
     g->unk70[3].unk0 = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3) & 0xF);
@@ -235,34 +200,33 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     this->unk162A = 0;
     this->unk162B = 3;
     this->unk162C = 7;
-    u16 w456c = mGroupId;
-    s32 half = (s32)w456c >> 4;
-    if (half != 0) {
-        // level-name letter written into both name strings at +3
-        u8 letter = (u8)((w456c & 0xF) + 0x30);
-        eneLvColumn[3] = letter;
-        eneScaleColumn[3] = letter;
-        u8* bdat9c = static_cast<u8*>(gpBdatFetchCache);
-        s8 sn = (s8)getBdatStringColumnValue(bdat9c, eneScaleColumn, (u16)half);
-        u0A.w = getBdatStringColumnValue(bdat, "scale", this->unk8C_3);
-        s8 s2 = (s8)getBdatStringColumnValue(bdat9c, eneScaleColumn, (u16)half);
-        u102.w = getBdatStringColumnValue(bdat, "Lv_up_hp", this->unk8C_3);
-        u10B.w = getBdatStringColumnValue(bdat, "Lv_up_str", this->unk8C_3);
-        u115.w = getBdatStringColumnValue(bdat, "Lv_up_agi", this->unk8C_3);
-        u11F.w = getBdatStringColumnValue(bdat, "Lv_up_eth", this->unk8C_3);
-        u129.w = getBdatStringColumnValue(bdat9c, "ene_type", u11F.h);
-        s32 sum = (s32)u0A.b + (s32)s2;
-        // rlwinm bit 26 -> mask 0x20 picks between raw and scaled HP scaling
-        if (u129.b & 0x20) {
-            this->CActorParam_propagateScale((f32)sum);
+    int level = mGroupId >> 4;
+    int grade = mGroupId & 0xF;
+    if (level != 0) {
+        // Both column names end in the grade digit.
+        char* lvColumn = eneLvColumn;
+        lvColumn[3] = grade + '0';
+        eneScaleColumn[3] = grade + '0';
+        BdatHeader* levelTable = static_cast<BdatHeader*>(gpBdatFetchCache);
+        s8 levelUp = (s8)BdatValue::toU8(getBdatStringColumnValue(levelTable, lvColumn, (u16)level));
+        s8 scaleUp = BdatValue::toU8(getBdatStringColumnValue(levelTable, eneScaleColumn, (u16)level));
+        u8 baseScale = BdatValue::toU8(getBdatStringColumnValue(bdat, "scale", this->unk8C_3));
+        int hpUp = BdatValue::toU16(getBdatStringColumnValue(bdat, "Lv_up_hp", this->unk8C_3));
+        int strUp = BdatValue::toU16(getBdatStringColumnValue(bdat, "Lv_up_str", this->unk8C_3));
+        int agiUp = BdatValue::toU16(getBdatStringColumnValue(bdat, "Lv_up_agi", this->unk8C_3));
+        int ethUp = BdatValue::toU16(getBdatStringColumnValue(bdat, "Lv_up_eth", this->unk8C_3));
+        int scale = baseScale + scaleUp;
+        // Unique monsters (ene_type bit 0x20) take the scale unreduced.
+        if (BdatValue::toU8(getBdatStringColumnValue(levelTable, "ene_type", (u16)level)) & 0x20) {
+            CActorParam_propagateScale(scale);
         } else {
-            this->CActorParam_propagateScale(0.1f * (f32)sum);
+            CActorParam_propagateScale(0.1f * scale);
         }
-        g->field_00 = g->field_00 + (u32)sn;
-        g->field_04 = (f32)sn * (f32)u102.h + g->field_04;
-        g->field_1C = (s16)((f32)sn * (f32)u10B.h + (f32)g->field_1C);
-        g->field_1E = (s16)((f32)sn * (f32)u115.h + (f32)g->field_1E);
-        g->field_20 = (s16)((f32)sn * (f32)u11F.h + (f32)g->field_20);
+        g->field_00 += levelUp;
+        g->field_04 += (f32)levelUp * (f32)hpUp;
+        g->field_1C += (f32)levelUp * (f32)strUp;
+        g->field_1E += (f32)levelUp * (f32)agiUp;
+        g->field_20 += (f32)levelUp * (f32)ethUp;
         if (g->field_00 < 1) g->field_00 = 1;
         if (g->field_04 < 1.0f) g->field_04 = 1.0f;
         if (g->field_1C < 1) g->field_1C = 1;
@@ -270,73 +234,63 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         if (g->field_20 < 1) g->field_20 = 1;
         g->field_10 = g->field_04;
     } else {
-        elseA.w = getBdatStringColumnValue(bdat, "scale", this->unk8C_3);
-        this->CActorParam_propagateScale(0.1f * (f32)(s32)(u32)elseA.b);
+        this->CActorParam_propagateScale(0.1f * (f32)(s32)BdatValue::toU8(getBdatStringColumnValue(bdat, "scale", this->unk8C_3)));
         this->unk64 |= 0x04000000;
     }
-    u32 cap = g->field_00;
-    if (cap > 0x63) cap = 0x63;
-    u8* bdatDC = (u8*)::cf::CfBdat::spBtlGrowListFileData;
-    w132.w = getBdatStringColumnValue(bdatDC, "en_exp", cap);
-    w139.w = getBdatStringColumnValue(bdatDC, "en_ap", cap);
-    base13F.w = getBdatStringColumnValue(bdat, "exp", this->unk8C_3);
-    s32 base = (s32)base13F.h + 10;
-    // mulhwu 0xcccd/srwi 3 division: unsigned 32-bit domain throughout
-    this->unk1604 = ((u32)w132.h * (u32)base) / 10;
-    this->unk1608 = ((u32)w139.h * (u32)base) / 10;
-    n1634.w = getBdatStringColumnValue(bdat, "spike_elem", this->unk8C_3);
-    this->unk1634 = (u32)n1634.b;
-    if (n1634.b != 0) {
-        // kind lives across later calls: retail keeps it in a callee-saved reg
-        u8 kind = (u8)getBdatStringColumnValue(bdat, "spike_type", this->unk8C_3);
-        c159.w = getBdatStringColumnValue(bdat, "spike_range", this->unk8C_3);
-        this->unk1638 = (u32)c159.b;
-        c165.w = getBdatStringColumnValue(bdat, "spike_dmg", this->unk8C_3);
-        this->unk163C = (u32)(c165.b * 10);
-        c16F.w = getBdatStringColumnValue(bdat, "spike_state", this->unk8C_3);
-        this->unk1640 = (u32)c16F.b;
-        c17B.w = getBdatStringColumnValue(bdat, "spike_state_val", this->unk8C_3);
-        this->unk1644 = (u32)c17B.b;
+    u32 growRow = g->field_00;
+    if (growRow > 99) growRow = 99;
+    BdatHeader* growTable = ::cf::CfBdat::spBtlGrowListFileData;
+    u32 baseExp = BdatValue::toU16(getBdatStringColumnValue(growTable, "en_exp", growRow));
+    u32 baseAp = BdatValue::toU16(getBdatStringColumnValue(growTable, "en_ap", growRow));
+    int expRate = BdatValue::toS16(getBdatStringColumnValue(bdat, "exp", this->unk8C_3)) + 10;
+    baseExp = baseExp * expRate / 10;
+    baseAp = baseAp * expRate / 10;
+    this->unk1604 = baseExp;
+    this->unk1608 = baseAp;
+    this->unk1634 = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_elem", this->unk8C_3));
+    if (this->unk1634 != 0) {
+        int kind = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_type", this->unk8C_3));
+        this->unk1638 = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_range", this->unk8C_3));
+        this->unk163C = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_dmg", this->unk8C_3)) * 10;
+        this->unk1640 = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_state", this->unk8C_3));
+        this->unk1644 = BdatValue::toU8(getBdatStringColumnValue(bdat, "spike_state_val", this->unk8C_3));
         if (kind == 2) this->unk1634 = this->unk1634 + 5;
         if (kind == 3) this->unk1634 = this->unk1634 + 10;
-        // rlwinm bit 13 -> mask 0x2000 gates the first setup-buffer dispatch
-        if (!(this->unk3374 & 0x2000)) {
+        if (!(this->unk3374 & 0x40000)) {
             cf::CfEneSetupBuf bufa;
             std::memset(&bufa, 0, 0x34);
             bufa.field_0x0 = this->field_0x74;
             bufa.field_0x4 = 0;
-            bufa.field_0x8 = 0x2000;
             bufa.field_0xC = (u16)this->unk1634;
             bufa.field_0x10 = this->unk163C;
             bufa.field_0x14 = (u16)this->unk1638;
             bufa.field_0x16 = (u16)this->unk1640;
             bufa.field_0x18 = (u16)this->unk1644;
             bufa.field_0x20 = 0.0f;
+            bufa.field_0x8 = 0x2000;
             bufa.field_0x30 = 1;
             CBattleState_enterStatusEntry(
                 (cf::CBattleStateEntry*)&bufa);
         }
     }
-    c18B.w = getBdatStringColumnValue(bdat, "limit", this->unk8C_3);
-    if (c18B.b != 0) {
+    int limit = BdatValue::toU8(getBdatStringColumnValue(bdat, "limit", this->unk8C_3));
+    if (limit != 0) {
         cf::CfEneSetupBuf bufb;
         std::memset(&bufb, 0, 0x34);
         bufb.field_0x0 = this->field_0x74;
         bufb.field_0x4 = 0;
         bufb.field_0xC = 0xC3;
-        bufb.field_0x10 = (u32)c18B.b;
+        bufb.field_0x10 = limit;
         bufb.field_0x20 = 0.0f;
         CBattleState_enterStatusEntry(
             (cf::CBattleStateEntry*)&bufb);
     }
-    c191.w = getBdatStringColumnValue(bdat, "drop_vlb", this->unk8C_3);
-    this->unk3370 = (u32)c191.h;
+    this->unk3370 = BdatValue::toU16(getBdatStringColumnValue(bdat, "drop_vlb", this->unk8C_3));
     this->CActorParam_copyArtsBlock17E4(this->CActorParam_getArtsDataBlock());
     CActorParam_UnkVirtualFunc167();
     CActorParam_UnkVirtualFunc166();
     this->initEnemyBdatParams();
-    // rlwinm bit 12 -> mask 0x1000
-    if (this->unk3374 & 0x1000) {
+    if (this->unk3374 & 0x80000) {
         this->mFlags68 |= 0x20000000;
     }
     // retail calls the getter twice (test + argument)
@@ -424,82 +378,86 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 // 0x80000000 for unk42 == 1) and scales the +0x2C gauge by the 0x8000 bit.
 void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
     Bdat_GetTable_AA34();
-    void* bdat = getFP(this->mObjectName);
-    u16 row = this->unk8C_3;
-    u32 a0 = getBdatStringColumnValue(bdat, "arts1", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a0, 0);
-    u32 a1 = getBdatStringColumnValue(bdat, "arts2", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a1, 1);
-    u32 a2 = getBdatStringColumnValue(bdat, "arts3", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a2, 2);
-    u32 a3 = getBdatStringColumnValue(bdat, "arts4", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a3, 3);
-    u32 a4 = getBdatStringColumnValue(bdat, "arts5", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a4, 4);
-    u32 a5 = getBdatStringColumnValue(bdat, "arts6", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a5, 5);
-    u32 a6 = getBdatStringColumnValue(bdat, "arts7", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a6, 6);
-    u32 a7 = getBdatStringColumnValue(bdat, "arts8", row);
-    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a7, 7);
+    BdatHeader* bdat = getFP(mObjectName);
+    BdatValue arts1;
+    arts1.w = getBdatStringColumnValue(bdat, "arts1", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts1.h, 0);
+    BdatValue arts2;
+    arts2.w = getBdatStringColumnValue(bdat, "arts2", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts2.h, 1);
+    BdatValue arts3;
+    arts3.w = getBdatStringColumnValue(bdat, "arts3", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts3.h, 2);
+    BdatValue arts4;
+    arts4.w = getBdatStringColumnValue(bdat, "arts4", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts4.h, 3);
+    BdatValue arts5;
+    arts5.w = getBdatStringColumnValue(bdat, "arts5", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts5.h, 4);
+    BdatValue arts6;
+    arts6.w = getBdatStringColumnValue(bdat, "arts6", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts6.h, 5);
+    BdatValue arts7;
+    arts7.w = getBdatStringColumnValue(bdat, "arts7", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts7.h, 6);
+    BdatValue arts8;
+    arts8.w = getBdatStringColumnValue(bdat, "arts8", unk8C_3);
+    CActorParam_getArtsSet()->setArtsSlotByIdx(arts8.h, 7);
 
     Bdat_GetTable_AA34();
-    void* bdat2 = getFP("ene_arts");
-    int i;
-    s16 zero46 = 0;  // retail keeps a dedicated zero reg for field_0x46
-    for (i = 0; i < 8; i++) {
-        u16 slot = getArtsSlotByFlatIdx(this->CActorParam_getArtsSet(), (s16)i);
+    BdatHeader* bdat2 = getFP("ene_arts");
+    for (int i = 0; i < 8; i++) {
+        int slot = getArtsSlotByFlatIdx(CActorParam_getArtsSet(), (s16)i);
         if (slot == 0) continue;
-        cf::CArtsParam* arts = this->CActorParam_getArtsSet()->getArtsParamByIdx(i);
-        char* nm = (char*)getBdatStringColumnValue(bdat2, "name", slot);
-        arts->mName = nm;
+        cf::CArtsParam* arts = CActorParam_getArtsSet()->getArtsParamByIdx(i);
+        arts->mName = (char*)getBdatStringColumnValue(bdat2, "name", slot);
         arts->unk78 = getBdatStringColumnValue(bdat2, "flag", slot);
-        arts->unk2C = (f32)(u8)getBdatStringColumnValue(bdat2, "cast", slot) / 10.0f;
-        u8 e5 = (u8)getBdatStringColumnValue(bdat2, "recast", slot);
+        arts->unk2C = (f32)BdatValue::toU8(getBdatStringColumnValue(bdat2, "cast", slot)) / 10.0f;
+        u8 e5 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "recast", slot));
         if (e5 == 0xFF) {
             arts->unk30 = 10000.0f;
         } else {
-            e5 = (u8)getBdatStringColumnValue(bdat2, "recast", slot);
+            e5 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "recast", slot));
             arts->unk30 = (f32)e5;
         }
-        arts->unk34 = (s16)(s8)getBdatStringColumnValue(bdat2, "tp", slot);
-        arts->unk36 = (s16)(s8)getBdatStringColumnValue(bdat2, "dex", slot);
-        ((s16*)arts->unk38)[0] = (s16)getBdatStringColumnValue(bdat2, "rate1", slot);
-        ((s16*)arts->unk38)[1] = (s16)getBdatStringColumnValue(bdat2, "rate2", slot);
-        arts->unk42 = (u8)getBdatStringColumnValue(bdat2, "arts_type", slot);
-        u8 a2b = (u8)getBdatStringColumnValue(bdat2, "lv", slot);
+        arts->unk34 = (s8)BdatValue::toU8(getBdatStringColumnValue(bdat2, "tp", slot));
+        arts->unk36 = (s8)BdatValue::toU8(getBdatStringColumnValue(bdat2, "dex", slot));
+        arts->unk38[0] = BdatValue::toS16(getBdatStringColumnValue(bdat2, "rate1", slot));
+        arts->unk38[1] = BdatValue::toS16(getBdatStringColumnValue(bdat2, "rate2", slot));
+        arts->unk42 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "arts_type", slot));
+        u8 a2b = BdatValue::toU8(getBdatStringColumnValue(bdat2, "lv", slot));
         if (a2b != 0)
-            arts->unk2A = (u8)getBdatStringColumnValue(bdat2, "lv", slot);
-        arts->unk3C = (u16)(u8)getBdatStringColumnValue(bdat2, "atk_type", slot);
-        arts->unk40 = (u16)(u8)getBdatStringColumnValue(bdat2, "elem", slot);
-        arts->unk43 = (u8)getBdatStringColumnValue(bdat2, "dmg_type", slot);
-        arts->unk44 = (u8)getBdatStringColumnValue(bdat2, "dmg_time", slot);
-        arts->unk46 = zero46;
+            arts->unk2A = BdatValue::toU8(getBdatStringColumnValue(bdat2, "lv", slot));
+        arts->unk3C = BdatValue::toU8(getBdatStringColumnValue(bdat2, "atk_type", slot));
+        arts->unk40 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "elem", slot));
+        arts->unk43 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "dmg_type", slot));
+        arts->unk44 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "dmg_time", slot));
+        arts->unk46 = 0;
         // simple attack classes (field_0x3C in {0,1}) without the 0x44 flag are
         // initialized through the record vtable and skipped
-        if ((u16)(arts->unk3C - cf::CAttackParam::ARTS_ATK_TYPE_1) <= 1 && arts->unk44 == 0) {
-            ((cf::CAttackParam*)arts)->clearArtsRecord();
+        if ((arts->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 || arts->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_2) && arts->unk44 == 0) {
+            arts->clearArtsRecord();
             continue;
         }
-        arts->unk58 = (u16)(u8)getBdatStringColumnValue(bdat2, "kb_type", slot);
-        arts->unk5A = (u16)(u8)getBdatStringColumnValue(bdat2, "kb_lv", slot);
-        arts->unk5C = (u16)(u8)getBdatStringColumnValue(bdat2, "tgt", slot);
-        arts->unk5E = (u16)(u8)getBdatStringColumnValue(bdat2, "range_type", slot);
-        u16 w246 = (u16)getBdatStringColumnValue(bdat2, "range", slot);
-        f32 rateBonus = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_44;
+        arts->unk58 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "kb_type", slot));
+        arts->unk5A = BdatValue::toU8(getBdatStringColumnValue(bdat2, "kb_lv", slot));
+        arts->unk5C = BdatValue::toU8(getBdatStringColumnValue(bdat2, "tgt", slot));
+        arts->unk5E = BdatValue::toU8(getBdatStringColumnValue(bdat2, "range_type", slot));
+        u16 w246 = BdatValue::toU16(getBdatStringColumnValue(bdat2, "range", slot));
+        f32 rateBonus = CActorParam_getArtsDataBlock()->field_44;
         arts->unk60 = (f32)w246 / 100.0f + rateBonus;
-        arts->unk64 = (u16)getBdatStringColumnValue(bdat2, "range_val", slot);
-        arts->unk76 = (u8)getBdatStringColumnValue(bdat2, "act_idx", slot);
-        arts->unk77 = (u8)getBdatStringColumnValue(bdat2, "idx", slot);
-        arts->unk48 = (u16)getBdatStringColumnValue(bdat2, "st_type", slot);
-        arts->unk4A = (u16)(u8)getBdatStringColumnValue(bdat2, "st_val", slot);
-        arts->unk4C = (u16)(u8)getBdatStringColumnValue(bdat2, "st_val2", slot);
-        arts->unk50 = (f32)(u16)getBdatStringColumnValue(bdat2, "st_time", slot) / 10.0f;
-        arts->unk54 = (f32)(u8)getBdatStringColumnValue(bdat2, "st_itv", slot) / 10.0f;
-        arts->unk66 = (u8)getBdatStringColumnValue(bdat2, "sp_cnd", slot);
-        arts->unk67 = (u8)getBdatStringColumnValue(bdat2, "sp_proc", slot);
-        arts->unk68 = (s16)getBdatStringColumnValue(bdat2, "sp_val1", slot);
-        arts->unk6A = (s16)getBdatStringColumnValue(bdat2, "sp_val2", slot);
+        arts->unk64 = BdatValue::toU16(getBdatStringColumnValue(bdat2, "range_val", slot));
+        arts->unk76 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "act_idx", slot));
+        arts->unk77 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "idx", slot));
+        arts->unk48 = BdatValue::toU16(getBdatStringColumnValue(bdat2, "st_type", slot));
+        arts->unk4A = BdatValue::toU8(getBdatStringColumnValue(bdat2, "st_val", slot));
+        arts->unk4C = BdatValue::toU8(getBdatStringColumnValue(bdat2, "st_val2", slot));
+        arts->unk50 = (f32)BdatValue::toU16(getBdatStringColumnValue(bdat2, "st_time", slot)) / 10.0f;
+        arts->unk54 = (f32)BdatValue::toU8(getBdatStringColumnValue(bdat2, "st_itv", slot)) / 10.0f;
+        arts->unk66 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "sp_cnd", slot));
+        arts->unk67 = BdatValue::toU8(getBdatStringColumnValue(bdat2, "sp_proc", slot));
+        arts->unk68 = BdatValue::toS16(getBdatStringColumnValue(bdat2, "sp_val1", slot));
+        arts->unk6A = BdatValue::toS16(getBdatStringColumnValue(bdat2, "sp_val2", slot));
         arts->unk78 |= 0x40000000;
         if (arts->unk42 == 1)
             arts->unk78 |= 0x80000000;
@@ -520,45 +478,37 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
 // count by the +0x1C4 rate * ml::rad2deg.
 void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
     Bdat_GetTable_AA34();
-    void* bdat = getFP(this->mObjectName);
-    // each column result is a u32 frame temp live across the slot +0x288
-    // virtual call that publishes it (retail spills to 0x2c/0x28/0x24(sp))
-    u32 s0 = getBdatStringColumnValue(bdat, "atk1", this->unk8C_3);
-    ((u16*)this->CActorParam_getArtsSlotIds())[0] = (u16)s0;
-    u32 s1 = getBdatStringColumnValue(bdat, "atk2", this->unk8C_3);
-    ((u16*)this->CActorParam_getArtsSlotIds())[1] = (u16)s1;
-    u32 s2 = getBdatStringColumnValue(bdat, "atk3", this->unk8C_3);
-    ((u16*)this->CActorParam_getArtsSlotIds())[2] = (u16)s2;
-    ((u16*)this->CActorParam_getArtsSlotIds())[3] = 0;
-    ((u16*)this->CActorParam_getArtsSlotIds())[4] = 0;
-    ((u16*)this->CActorParam_getArtsSlotIds())[5] = 0;
+    BdatHeader* bdat = getFP(this->mObjectName);
+    BdatValue atk1;
+    atk1.w = getBdatStringColumnValue(bdat, "atk1", this->unk8C_3);
+    CActorParam_getArtsSlotIds()->setArtsId(0, atk1.h);
+    BdatValue atk2;
+    atk2.w = getBdatStringColumnValue(bdat, "atk2", this->unk8C_3);
+    CActorParam_getArtsSlotIds()->setArtsId(1, atk2.h);
+    BdatValue atk3;
+    atk3.w = getBdatStringColumnValue(bdat, "atk3", this->unk8C_3);
+    CActorParam_getArtsSlotIds()->setArtsId(2, atk3.h);
+    CActorParam_getArtsSlotIds()->setArtsId(3, 0);
+    CActorParam_getArtsSlotIds()->setArtsId(4, 0);
+    CActorParam_getArtsSlotIds()->setArtsId(5, 0);
 
     Bdat_GetTable_AA34();
-    u8* bdat2 = (u8*)getFP("ene_atk");
-    f32 zero = 0.0f;
-    f32 scale = ml::rad2deg;
+    BdatHeader* atkTable = getFP("ene_atk");
     for (int i = 0; i < 6; i++) {
-        // name column addresses the raw symbol; the rest go through the
-        // offset copy (retail keeps both r29/r30 base forms)
-        u16 atkId = ((u16*)this->CActorParam_getArtsSlotIds())[(s16)i];
+        u16 atkId = CActorParam_getArtsSlotIds()->getArtsId(i);
         if (atkId == 0) continue;
-        cf::CAttackParam* atk = this->CActorParam_getArtsSlotIds()->getAtkParam(i);
-        char* nm = (char*)getBdatStringColumnValue(bdat2, "name", atkId);
-        atk->mName = nm;
-        u32 v1D = getBdatStringColumnValue(bdat2, "flag", atkId);
-        atk->unk78 = (u16)v1D;
-        atk->unk2C = zero;
-        atk->unk30 = zero;
-        u32 v1EF = getBdatStringColumnValue(bdat2, "dex", atkId);
-        atk->unk36 = (s16)(s8)v1EF;
-        u32 v2BE = getBdatStringColumnValue(bdat2, "rate", atkId);
-        ((s16*)atk->unk38)[0] = (s16)(u8)v2BE;
-        ((s16*)atk->unk38)[1] = 0;
+        cf::CAttackParam* atk = CActorParam_getArtsSlotIds()->getAtkParam(i);
+        char* name = (char*)getBdatStringColumnValue(atkTable, "name", atkId);
+        atk->mName = name;
+        atk->unk78 = BdatValue::toU16(getBdatStringColumnValue(atkTable, "flag", atkId));
+        atk->unk2C = 0.0f;
+        atk->unk30 = 0.0f;
+        atk->unk36 = (s8)BdatValue::toU8(getBdatStringColumnValue(atkTable, "dex", atkId));
+        atk->unk38[0] = BdatValue::toU8(getBdatStringColumnValue(atkTable, "rate", atkId));
+        atk->unk38[1] = 0;
         atk->unk42 = 0;
-        u32 v209 = getBdatStringColumnValue(bdat2, "atk_type", atkId);
-        atk->unk3C = (s16)(u8)v209;
-        u32 v212 = getBdatStringColumnValue(bdat2, "elem", atkId);
-        atk->unk40 = (s16)(u8)v212;
+        atk->unk3C = BdatValue::toU8(getBdatStringColumnValue(atkTable, "atk_type", atkId));
+        atk->unk40 = BdatValue::toU8(getBdatStringColumnValue(atkTable, "elem", atkId));
         atk->unk43 = 1;
         atk->unk44 = 1;
         atk->unk46 = 0;
@@ -566,20 +516,13 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
         atk->unk5A = 0;
         atk->unk5C = 1;
         atk->unk5E = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
-        f32 g48 = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_48;
-        f32 gauge;
-        if (g48 == zero) {
-            gauge = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_44;
-        } else {
-            gauge = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_48;
-        }
-        atk->unk60 = gauge;
-        const float* ratePtr = this->CActorParam_getMoveRate();
-        atk->unk64 = (s16)(*ratePtr * scale);
-        u32 v256 = getBdatStringColumnValue(bdat2, "act_idx", atkId);
-        atk->unk76 = (u8)v256;
-        u32 v25E = getBdatStringColumnValue(bdat2, "idx", atkId);
-        atk->unk77 = (u8)v25E;
+        atk->unk60 = CActorParam_getArtsDataBlock()->field_48
+                         ? CActorParam_getArtsDataBlock()->field_48
+                         : CActorParam_getArtsDataBlock()->field_44;
+        f32 angle = *CActorParam_getMoveRate();
+        atk->unk64 = (s16)(angle * ml::rad2deg);
+        atk->unk76 = BdatValue::toU8(getBdatStringColumnValue(atkTable, "act_idx", atkId));
+        atk->unk77 = BdatValue::toU8(getBdatStringColumnValue(atkTable, "idx", atkId));
     }
 }
 
@@ -624,40 +567,30 @@ void cf::CfObjectEne::applyEnemyReward() {
     cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
     s16 idx = bm3->unk20C8.field_0;
     if (idx != 0) return;
-    // mode word is read SDA-indexed by the (always-zero) idx register
-    u32 modeOff = (u32)*(u16*)((u8*)&gmGlobalFlag42 + idx) * 100;
-    int channel = (int)*(u16*)((u8*)&gmGlobalFlag44 + modeOff) + (int)modeOff;
     s32 key = mTarget[0]->field4B0;
+    int channel = gmGlobalFlag42 * 100 + gmGlobalFlag44;
     Bdat_GetTable_AA34();
-    u8* bdat = (u8*)::cf::CfBdat::spFldDmObjListFileData;
-    int row = (int)Bdat_GetRowBase_B41C(bdat);
-    int endRow = row + (int)Bdat_GetMaxRow_B1EC(bdat);
-    for (; row < endRow; row++) {
-        u8 model = (u8)getBdatStringColumnValue(bdat, "mat_no", row);
-        if ((s32)model != key) continue;
-        u16 ch = (u16)getBdatStringColumnValue(bdat, "map", row);
-        if ((s32)ch != channel) continue;
-        u8 reward = (u8)getBdatStringColumnValue(bdat, "interval", row);
-        // pin the scene-time source across the m8C() call so MWCC hoists
-        // the SDA load above the bctrl (retail keeps it in a saved reg)
-        ::CScn* sceneSrc = gmScene;
-        f32 sub = this->CfObject_getMoveSpeedRate();
-        f32 t = sceneSrc->getFrameDelta();
-        f32 now = t * sub + this->field_0x45cc;
-        // retail stores the accumulated time back BEFORE the threshold compare
-        this->field_0x45cc = now;
-        f32 thresh = (f32)((s32)reward * 30);
-        if (now < thresh) return;
-        u8 count = (u8)getBdatStringColumnValue(bdat, "dmg", row);
-        f32 n = (f32)count;
-        f32 prod = 0.01f * (n * CActorParam_getDamageScale());
-        if (prod != 0.0f) {
-            s32 iv = (s32)prod;
-            f32 rv = (f32)iv;
-            if (rv == 0.0f) rv = 1.0f;
-            CActorParam_addHp(-rv);
+    BdatHeader* bdat = ::cf::CfBdat::spFldDmObjListFileData;
+    int first = (int)Bdat_GetRowBase_B41C(bdat);
+    int endRow = first + (int)Bdat_GetMaxRow_B1EC(bdat);
+    for (int row = first; row < endRow; row++) {
+        u8 material = BdatValue::toU8(getBdatStringColumnValue(bdat, "mat_no", row));
+        if (material != key) continue;
+        if (channel != BdatValue::toU16(getBdatStringColumnValue(bdat, "map", row))) continue;
+        u8 interval = BdatValue::toU8(getBdatStringColumnValue(bdat, "interval", row));
+        CScn* scene = gmScene;
+        f32 rate = CfObject_getMoveSpeedRate();
+        field_0x45cc += rate * scene->getFrameDelta();
+        if (field_0x45cc >= (f32)(interval * 30)) {
+            f32 damage = BdatValue::toU8(getBdatStringColumnValue(bdat, "dmg", row));
+            f32 amount = 0.01f * (damage * CActorParam_getDamageScale());
+            if (amount) {
+                amount = (f32)(s32)amount;
+                if (amount == 0.0f) amount = 1.0f;
+                CActorParam_addHp(-amount);
+            }
+            field_0x45cc = 0.0f;
         }
-        this->field_0x45cc = 0.0f;
         return;
     }
 }

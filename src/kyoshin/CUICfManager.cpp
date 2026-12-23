@@ -1574,12 +1574,12 @@ CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg) {
     return menu;
 }
 
-// CUICfManager_queueGetItemMenuById: create the get-item menu and queue it.
-CMenuGetItem* CUICfManager_queueGetItemMenuById(u32 arg) {
+// CUICfManager_queueGetItemMenuText: create the get-item menu for the given text and queue it.
+CMenuGetItem* CUICfManager_queueGetItemMenuText(const char* text) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem_CreateVariant(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
+    CMenuGetItem* menu = CMenuGetItem_CreateVariant(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, text);
     if (menu == NULL) {
         return NULL;
     }

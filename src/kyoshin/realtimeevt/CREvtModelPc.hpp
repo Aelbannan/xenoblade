@@ -29,7 +29,7 @@ public:
     virtual bool isBusy();
     virtual int vfunc_20();
     virtual void vfunc_24();
-    virtual void setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind);
+    virtual void setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind);
     virtual int reset();
     virtual void releaseAnims();
     virtual bool OnFileEvent(CEventFile* pEvent);

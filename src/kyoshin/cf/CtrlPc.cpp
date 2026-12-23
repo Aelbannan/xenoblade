@@ -667,12 +667,13 @@ int cf::CtrlPc::vfunc80() {
                     mField18 = rec->unk50->unk76 + 7;
                     rec->unk48 = mField18;
                     int found = 0;
+                    cf::CAttackParam* cur;
                     for (int row = 0; row <= 1; row++) {
                         for (int col = 0; col < 8; col++) {
                             cf::CArtsParam* p = player()->CActorParam_getArtsSet()->getArtsParamRC2(row, col);
                             if ((int)p->unk3C == 4) {
-                                cf::CAttackParam* cur = rec->unk50;
-                                if ((int)p->unk40 == (int)cur->unk40) {
+                                cur = rec->unk50;
+                                if ((int)cur->unk40 == (int)p->unk40) {
                                     cur->setArtsFlagByte(p->getArtsFlagByte());
                                     found = 1;
                                     break;
@@ -697,7 +698,7 @@ int cf::CtrlPc::vfunc80() {
     return 1;
 }
 
-void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }
+void cf::CAttackParam::setArtsFlagByte(int val) { unk2A = val; }
 int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 
 // Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1)

@@ -10,18 +10,14 @@ using namespace mtl;
 
 Class_8045F858::Class_8045F858(UnkClass_8045F564* ptr) {
     unk0 = ptr;
-    
-    CLibLayout* layout = CLibLayout::spInstance;
-    u32 idx = (layout->hashAccum + layout->hashCount) % layout->hashDivisor;
-    layout->hashTable[idx] = ptr;
-    layout->hashCount++;
-    
+
+    CLibLayout::spInstance->mCurrentRegions.push_back(ptr);
+
     MemManager::setMemInitFlag(false);
 }
 
 Class_8045F858::~Class_8045F858() {
-    CLibLayout* layout = CLibLayout::spInstance;
-    layout->hashCount--;
-    
+    CLibLayout::spInstance->mCurrentRegions.pop_back();
+
     MemManager::setMemInitFlag(true);
 }

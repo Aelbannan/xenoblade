@@ -411,13 +411,19 @@ kyoshin/cf/CtrlRemote.cpp:
 	.sdata2     start:0x80668FB8 end:0x80668FF8
 
 kyoshin/cf/CtrlObjectParam.cpp:
-	extab       start:0x80008FBC end:0x80009124
-	extabindex  start:0x80024668 end:0x80024884
-	.text       start:0x8009D604 end:0x800A3B24
-	.rodata     start:0x804F7498 end:0x804F77D0
+	extab       start:0x80008FBC end:0x800090F4
+	extabindex  start:0x80024668 end:0x8002483C
+	.text       start:0x8009D604 end:0x800A34C8
+	.rodata     start:0x804F7498 end:0x804f77c8
 	.data       start:0x8052B8B8 end:0x8052BA70
 	.sbss       start:0x80666788 end:0x80666790
 	.sdata2     start:0x80668FF8 end:0x80669058
+
+kyoshin/code_800A34C8.cpp:
+	extab       start:0x800090F4 end:0x80009124
+	extabindex  start:0x8002483C end:0x80024884
+	.text       start:0x800A34C8 end:0x800A3B24
+	.rodata     start:0x804F77C8 end:0x804F77D0
 
 kyoshin/code_800A3B24.cpp:
 	extab       start:0x80009124 end:0x800091FC
@@ -6326,13 +6332,18 @@ monolib/src/device/CDeviceFileCri.cpp:
 	.sdata2     start:0x8066CBB0 end:0x8066CBB8
 
 monolib/src/device/CDeviceFileDvd.cpp:
-	extab       start:0x8001CF14 end:0x8001CF9C
-	extabindex  start:0x80034B98 end:0x80034C64
-	.text       start:0x80450B54 end:0x80451E50
+	extab       start:0x8001CF14 end:0x8001CF6C
+	extabindex  start:0x80034B98 end:0x80034C1C
+	.text       start:0x80450B54 end:0x80451720
 	.rodata     start:0x805265C0 end:0x80526658
 	.data       start:0x8056FC68 end:0x8056FD20
 	.sdata      start:0x80666008 end:0x80666010
 	.sbss       start:0x80667F50 end:0x80667F58
+
+monolib/src/device/CFileHandle.cpp:
+	extab       start:0x8001CF6C end:0x8001CF9C
+	extabindex  start:0x80034C1C end:0x80034C64
+	.text       start:0x80451720 end:0x80451E50
 
 monolib/src/device/CDeviceFileJob.cpp:
 	extab       start:0x8001CF9C end:0x8001CFAC

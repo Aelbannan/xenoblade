@@ -422,13 +422,13 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         ml::CVec3 tmp;
         nw4r::math::VEC3 posTmp;
         const nw4r::math::VEC3* src;
-        nw4r::math::MTX34* r = target->CfObject_getPosSample(0x64);
+        ml::CMat34* r = target->CfObject_getPosSample(0x64);
         if (r != NULL) {
             // Declared z,y,x then stored x,y,z - reproduces retail's batched
             // f0/f1/f2 loads followed by the three stack stores.
-            f32 fz = r->_23;
-            f32 fy = r->_13;
-            f32 fx = r->_03;
+            f32 fz = r->m[2][3];
+            f32 fy = r->m[1][3];
+            f32 fx = r->m[0][3];
             posTmp.x = fx;
             posTmp.y = fy;
             posTmp.z = fz;
@@ -921,11 +921,11 @@ void CMenuEnemyState::Move() {
             nw4r::math::VEC3 posB;
             nw4r::math::VEC3* posTmpPtr = &posTmp;
 
-            nw4r::math::MTX34* r = handle->CfObject_getPosSample(0x64);
+            ml::CMat34* r = handle->CfObject_getPosSample(0x64);
             if (r != NULL) {
-                posTmpPtr->x = r->_03;
-                posTmpPtr->y = r->_13;
-                posTmpPtr->z = r->_23;
+                posTmpPtr->x = r->m[0][3];
+                posTmpPtr->y = r->m[1][3];
+                posTmpPtr->z = r->m[2][3];
                 posA = *posTmpPtr;
             } else {
                 ml::CVec3* p = handle->CfObject_getPosVector();
@@ -1209,11 +1209,11 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     nw4r::math::VEC3 posB;
     nw4r::math::VEC3 posA;
     const nw4r::math::VEC3* posPtr;
-    nw4r::math::MTX34* r = obj->CfObject_getPosSample(0x64);
+    ml::CMat34* r = obj->CfObject_getPosSample(0x64);
     if (r != NULL) {
-        layoutPos.x = r->_03;
-        layoutPos.y = r->_13;
-        layoutPos.z = r->_23;
+        layoutPos.x = r->m[0][3];
+        layoutPos.y = r->m[1][3];
+        layoutPos.z = r->m[2][3];
         posPtr = &layoutPos;
     } else {
         posPtr = *obj->CfObject_getPosVector();
@@ -2036,12 +2036,12 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Position fetch (0x12C object vec or the 0xAC position).
         nw4r::math::VEC3 posA;
         const nw4r::math::VEC3* posPtr;
-        nw4r::math::MTX34* r = obj->CfObject_getPosSample(0x64);
+        ml::CMat34* r = obj->CfObject_getPosSample(0x64);
         if (r != NULL) {
             nw4r::math::VEC3 tmp;
-            tmp.x = r->_03;
-            tmp.y = r->_13;
-            tmp.z = r->_23;
+            tmp.x = r->m[0][3];
+            tmp.y = r->m[1][3];
+            tmp.z = r->m[2][3];
             posPtr = &tmp;
         } else {
             posPtr = *obj->CfObject_getPosVector();
@@ -2190,12 +2190,12 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Position fetch (0x12C object vec or the 0xAC position).
         nw4r::math::VEC3 posA2;
         const nw4r::math::VEC3* posPtr2;
-        nw4r::math::MTX34* r2 = obj->CfObject_getPosSample(0x64);
+        ml::CMat34* r2 = obj->CfObject_getPosSample(0x64);
         if (r2 != NULL) {
             nw4r::math::VEC3 tmp2;
-            tmp2.x = r2->_03;
-            tmp2.y = r2->_13;
-            tmp2.z = r2->_23;
+            tmp2.x = r2->m[0][3];
+            tmp2.y = r2->m[1][3];
+            tmp2.z = r2->m[2][3];
             posPtr2 = &tmp2;
         } else {
             posPtr2 = *obj->CfObject_getPosVector();

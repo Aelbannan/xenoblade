@@ -390,8 +390,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         radius = *owner->CActorParam_UnkVirtualFunc75();
                     }
 
-                    nw4r::math::MTX34* pose = owner->CfObject_getPosSample(100);
-                    ml::CVec3 pos = pose ? ((ml::CMat34*)pose)->getTranslation() : *owner->CfObject_getPosVector();
+                    ml::CMat34* pose = owner->CfObject_getPosSample(100);
+                    ml::CVec3 pos = pose ? pose->getTranslation() : *owner->CfObject_getPosVector();
                     pos.y -= (pos.y - owner->CfObject_getPosVector()->y) / 2.0f;
                     f32 height = pos.y - owner->CfObject_getPosVector()->y;
                     if (height) {
@@ -620,7 +620,7 @@ namespace cf {
         unk88 = 0;
     }
 
-    void CArtsParam::setArtsFlagByte(u8 val) {
+    void CArtsParam::setArtsFlagByte(int val) {
         CtrlObjectParamArtsState* o = this->unk88;
         if (o) o->mLevel = val;
     }

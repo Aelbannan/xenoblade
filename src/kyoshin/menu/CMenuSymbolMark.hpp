@@ -30,7 +30,7 @@ struct SymbolMarkEntry {
     f32 worldX;   // 0x10
     f32 worldY;   // 0x14
     f32 worldZ;   // 0x18
-    nw4r::math::MTX34* posSample; // 0x1C actor pose (CfObject_getPosSample), null: use world*
+    ml::CMat34* posSample; // 0x1C actor pose (CfObject_getPosSample), null: use world*
 };
 
 class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {
@@ -81,8 +81,8 @@ public:
     void SymMark_AddKindMarks();
     void SymMark_SyncBufMarks();
     void SymMark_AddRangeMarks();
-    void SymMark_Store(u32 id, ml::CVec3* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE);
-    void SymMark_Place(SymbolMarkEntry* entry, nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
+    void SymMark_Store(u32 id, ml::CVec3* pos, ml::CMat34* posSample, u32 argD, u32 argE);
+    void SymMark_Place(SymbolMarkEntry* entry, nw4r::math::VEC3* worldIn, ml::CMat34* posSrc, u32 flag);
 };
 
 // Header of the arrow resource blob held by CArrow3D::mDataPtr: offsets are

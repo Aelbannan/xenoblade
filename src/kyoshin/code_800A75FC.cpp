@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/code_800A75FC.hpp"
+#include "kyoshin/code_800A34C8.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "monolib/util/MemManager.hpp"

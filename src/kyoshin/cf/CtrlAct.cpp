@@ -161,8 +161,8 @@ void cf::CtrlAct::updateActMain() {
             }
         }
         // The player's head (or position), lowered halfway to its feet.
-        nw4r::math::MTX34* head = this->mPlayer->CfObject_getPosSample(0x64);
-        ml::CVec3 pos = head != 0 ? ml::CVec3(head->_03, head->_13, head->_23) : *this->mPlayer->CfObject_getPosVector();
+        ml::CMat34* head = this->mPlayer->CfObject_getPosSample(0x64);
+        ml::CVec3 pos = head != 0 ? head->getTranslation() : *this->mPlayer->CfObject_getPosVector();
         pos.y -= (pos.y - this->mPlayer->CfObject_getPosVector()->y) / 2.0f;
         f32 dy = pos.y - this->mPlayer->CfObject_getPosVector()->y;
         if (dy) {

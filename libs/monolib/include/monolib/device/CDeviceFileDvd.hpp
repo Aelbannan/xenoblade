@@ -11,6 +11,9 @@ extern "C" u32 DVDGetTransferredSize(DVDCommandBlock* block);
 #include "monolib/lib/CLib.hpp"
 #include "monolib/work/CWorkSystem.hpp"
 
+class CFileHandle;
+class CDeviceFileJobReadDvd;
+
 //size: 0x1D8
 class CDeviceFileDvd : public CWorkThread {
 public:
@@ -18,9 +21,14 @@ public:
     virtual ~CDeviceFileDvd();
     static CDeviceFileDvd* getInstance();
 
+    DECL_WORKTHREAD_CREATE(CDeviceFileDvd);
+
     static void isRequestFile(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static void cancelCurrent();
+    CDeviceFileJobReadDvd* getFirstJob();
+    bool startRead();
+    bool pollDrive();
     bool transState0();
     bool transState3();
     virtual void wkUpdate();
@@ -32,13 +40,11 @@ public:
 
     //0x0: vtable (compiler-emitted)
     //0x0-0x1C4: CWorkThread
-    u32 field_0x1C4; //0x1C4 (device state: 0-4)
-    s32 field_0x1C8; //0x1C8 (active work id; -1 = none)
-    u32 field_0x1CC; //0x1CC (transferred size)
-    u8 field_0x1D0;  //0x1D0 (dvd file open flag)
-    u32 field_0x1D4; //0x1D4 (drive-status retry counter)
+    int mState;              //0x1C4
+    WORK_ID mActiveWorkID;   //0x1C8 (job whose file was just read)
+    u32 mTransferredSize;    //0x1CC
+    u8 mFileOpen;            //0x1D0
+    s32 mRetryCounter;       //0x1D4 (frames to wait for the drive)
 
     static CDeviceFileDvd* spInstance; // retail .sbss symbol spInstance__14CDeviceFileDvd
 };
-
-class CFileHandle;

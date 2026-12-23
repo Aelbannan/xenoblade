@@ -29,15 +29,6 @@ static inline ml::CCol4 toCCol4(const GXColor& c) {
     return out;
 }
 
-static inline GXColor toGXColor(const ml::CCol4& c) {
-    GXColor color;
-    color.r = (u8)(255.0f * c.r);
-    color.g = (u8)(255.0f * c.g);
-    color.b = (u8)(255.0f * c.b);
-    color.a = (u8)(255.0f * c.a);
-    return color;
-}
-
 // Blend the ranges and color of two fogs; the type switches halfway.
 static inline void lerpFog(nw4r::g3d::FogData& dst, const nw4r::g3d::FogData& from, const nw4r::g3d::FogData& to, f32 t) {
     ml::CCol4 fromColor = toCCol4(from.color);
@@ -52,7 +43,7 @@ static inline void lerpFog(nw4r::g3d::FogData& dst, const nw4r::g3d::FogData& fr
     ml::CCol4 color;
     color = lerpColor(fromColor, toColor, t);
     color.a = 1.0f;
-    dst.color = toGXColor(color);
+    dst.color = color;
 }
 
 // Blend from fog a to fog b. A side whose fog is off borrows the other side's ranges

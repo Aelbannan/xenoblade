@@ -277,8 +277,8 @@ void CMCCrystalData::sortIdOrder() {
             a = o2->mWord.mId;
             BdatGetItemId(o1->mWord.mId);
             BdatGetItemId(a);
-            a = IsSkillItem(o1);
-            b = IsSkillItem(o2);
+            a = o1->IsKind9State2();
+            b = o2->IsKind9State2();
             // A non-zero boxed getter zeroes that side's key.
             if ((u16)CItem_initItemImplInstances(o1)->isCylinder(o1) != 0) {
                 a = 0;
@@ -1816,7 +1816,7 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (IsSkillItem(it) != 0) {
+            if (it->IsKind9State2() != 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc1
                           ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0));
             } else {
@@ -1889,7 +1889,7 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (IsSkillItem(it) != 0) {
+            if (it->IsKind9State2() != 0) {
                 tex = static_cast<TPLPalette*>(this->mArcAcc1
                           ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0));
             } else {
@@ -1970,7 +1970,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (IsSkillItem(it) != 0 || isCrystalKindGem(it) != 0 ||
+            if (it->IsKind9State2() != 0 || isCrystalKindGem(it) != 0 ||
                 it->mWord.mKind == 9) {
                 const char* m = 0;
                 switch ((u16)CItem_initItemImplInstances(it)
@@ -2051,7 +2051,7 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (IsSkillItem(it) != 0 || isCrystalKindGem(it) != 0 ||
+            if (it->IsKind9State2() != 0 || isCrystalKindGem(it) != 0 ||
                 it->mWord.mKind == 9) {
                 const char* m = 0;
                 switch ((u16)CItem_initItemImplInstances(it)

@@ -193,12 +193,12 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
     } else {
         u32 cfg2 = ctx->flags7A4;
         if ((cfg2 & 0x20) == 0 && (cfg2 & 0x100) == 0) {
-            nw4r::math::MTX34* p = ctx->field_0x14AC;
+            ml::CMat34* p = ctx->field_0x14AC;
             fscale = 5.0f;
             if (p != NULL) {
-                pos.x = p->_03;
-                pos.y = p->_13;
-                pos.z = p->_23;
+                pos.x = p->m[0][3];
+                pos.y = p->m[1][3];
+                pos.z = p->m[2][3];
             }
             pos.y += 0.1f;
         } else {

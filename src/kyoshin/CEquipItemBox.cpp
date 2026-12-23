@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/CEquipItemBox
 // Replace stubs with high-level C/C++ during decomp.
 
+#include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -62,7 +63,6 @@ const CEquipItemBoxSlotTable equipItemBoxSlotDefsTable = {{
 static const CEquipItemBoxCatTable12 sEquipSlotClearCategories = {{ 2, 4, 5, 6, 7, 8, 2, 4, 5, 6, 7, 8 }};
 
 // varargs name formatter (MWCC keeps the unmangled library name).
-int sprintf(char*, const char*, ...);
 // SysWin name probe + pane-position reader (updateEIBCursorPos tail).
 
 // Initialise a full item grid: clear every cell and reset the header fields.
@@ -730,8 +730,8 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             } else if (cat == 9) {
                 // Gems: skill gems (unless vf80 marks them) sort by kind,
                 // the rest by the rank bits of byte 7.
-                u32 kA = IsSkillItem(objA);
-                u32 kB = IsSkillItem(objB);
+                u32 kA = objA->IsKind9State2();
+                u32 kB = objB->IsKind9State2();
                 if ((u16)CItem_initItemImplInstances(objA)->isCylinder(objA) != 0) {
                     kA = 0;
                 }
@@ -2723,7 +2723,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
                     "mf00_com00_dmy.tpl", 0);
             }
         } else {
-            int check = IsSkillItem(obj);
+            int check = obj->IsKind9State2();
             if (check == 0) {
                 int flag = 0;
                 if ((((obj)->field_00 >> 16) & 0xF) == 9 &&

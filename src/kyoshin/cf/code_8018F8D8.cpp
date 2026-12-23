@@ -131,11 +131,8 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     }
     int result = 0;
     if (file->isFileIdle() == 0) {
-        if ((gmGameFlags & 0x2) != 0) {
-            // Retail reloads the flag word for the mask store even though the
-            // test read it moments earlier; the volatile load keeps MWCC from
-            // CSE-eliminating the second read (same pattern as getReloadCand).
-            *(volatile u32*)&gmGameFlags &= ~0x2;
+        if (gmTestGameFlags(0x2)) {
+            gmGameFlags &= ~0x2;
             gmPauseFlags &= ~0x10000;
             file->cancelResetNibble();
         } else {
@@ -145,12 +142,7 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     } else if (arg2 != 0) {
         pushRec(0xa, arg2, arg3, 0, 0);
     } else {
-        // Retail loads the flag word twice for the two bit pairs; the volatile
-        // first read keeps MWCC from CSE-merging the second pair's load.
-        u32 v24 = *(volatile u32*)&gmGameFlags;
-        u32 v24b = gmGameFlags;
-        if (((v24 & 0x2000000) | (v24 & 0x400)) == 0 &&
-            ((v24b & 0x40000) | (v24b & 0x8000)) == 0) {
+        if (!gmTestGameFlags(0x2000400) && !gmTestGameFlags(0x48000)) {
             CfRes_runUpdatePipeline();
             if (CfRes_resolveSelfPacked(arg3, 5) != 0) {
                 gmPauseFlags &= ~0x10000;

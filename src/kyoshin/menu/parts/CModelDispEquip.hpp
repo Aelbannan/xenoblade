@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdio.h>
+#include "kyoshin/CPartyMemBudget.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
@@ -41,13 +43,6 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
 
-// 8-byte buffer-budget context built by PartyStateWin_InitMemCounters / PartyStateWin_PickAllocHandle
-// (retail: two remaining-size words at +0/+4, decremented by PartyStateWin_PickAllocHandle
-// when it picks the MEM1/MEM2 alloc handle for the file size).
-struct CModelDispFileCtx {
-    u32 remainingMem1; // +0 remaining MEM1 budget
-    u32 remainingMem2; // +4 remaining MEM2 budget
-};
 
 
 
@@ -141,11 +136,8 @@ extern "C" int atoi(const char* str);
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-extern "C" CModelDispFileCtx* PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
-extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
-extern "C" int sprintf(char* str, const char* fmt, ...);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 // Loader helper defined in CScn.cpp; callers consume the model in r3.

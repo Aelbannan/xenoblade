@@ -26,15 +26,6 @@ extern "C" {
 extern u32  REvtCam_IsField98Set(void);
 }
 
-// Event-data block
-// +0x58, four toggle frame numbers at +0x6C.
-// Model internals touched here (CScnItemModel is a partial view).
-struct CREvtItemModelView {
-    /* 0x000 */ u8 _pad000[0x7A0];
-    /* 0x7A0 */ u32 mFlags7A0;
-    /* 0x7A4 */ u32 mFlags7A4;
-};
-
 namespace cf {
 
 CREvtModel::CREvtModel(CREvtModelParam* pData, int kind)
@@ -53,7 +44,7 @@ int CREvtModel::reset() {
     }
     vfunc_08();
     if (mData != nullptr) {
-        Scn_ReleaseItem((CScnItem*)mData);
+        Scn_ReleaseItem(mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
@@ -67,7 +58,7 @@ int CREvtModel::reset() {
 void CREvtModel::releaseAnims() {
     vfunc_08();
     if (mData != nullptr) {
-        Scn_ReleaseItem((CScnItem*)mData);
+        Scn_ReleaseItem(mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
@@ -121,7 +112,7 @@ void CREvtModel::vfunc_04() {
 
 void CREvtModel::vfunc_08() {
     if (mPtr28 != nullptr) {
-        Scn_ReleaseItem((CScnItem*)mPtr28);
+        Scn_ReleaseItem(mPtr28);
         mPtr28 = nullptr;
     }
 }
@@ -132,50 +123,58 @@ int CREvtModel::isEvtDataFlagSet() {
     return (data->mFlags >> 4) & 1;
 }
 
-void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
-    u32 flags = pBind->mFlags;
-    onEvent(flags & 1);
-    CScnItemModel* model = mModel;
-    if (model == nullptr) return;
-    model->setFlag2OnTree(pBind->mFlags & 1);
-    void* anim = mData;
-    if (anim != nullptr) {
-        vfunc_08();
-        if (REvtCam_GetFieldA5Flag() == 0) { applyHideParts(anim, model, 1); }
-        mPtr28 = anim;
-        mData = nullptr;
-    }
-    if (pData == nullptr) {
-        if (!(mPtr1C->mFlags & 0x8)) {
-            mModel->vfunc84(1);
-        }
+void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
+    onEvent(pBind->mFlags & 1);
+    if (mModel == nullptr) {
         return;
     }
-    void* newData = gmScene->createItemAnim(pData, 0);
-    mData = newData;
-    model->markTree100000(REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
-    model->bindChrAnim((CScnItemAnim*)newData, 0, 0, 0, 1, -1);
-    setupShadow(model);
-    model->vfunc84(0);
-    model->setValue7E8(1);
-    model->flags7A4 |= 0x20000000;
-    mField2C = 0;
-    mField30 = 0;
-    { s32 tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "Monochrome", &tmp); mField2C = tmp; }
-    { s32 tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "MonoRGB", &tmp); mField30 = tmp; }
-    if (REvtCam_IsField98Set() == 0) {
-        setVisible((mField2C - 1) == 0 ? 1 : 0);
-    } else {
-        setVisible((mField2C != 2) ? 1 : 0);
+    mModel->setFlag2OnTree(pBind->mFlags & 1);
+
+    if (mData != nullptr) {
+        vfunc_08();
+        if (!REvtCam_GetFieldA5Flag()) {
+            applyHideParts(mData, mModel, 1);
+        }
+        mPtr28 = mData;
+        mData = nullptr;
     }
-    s32 sv = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "noDynamics", &sv);
-    if (sv >= 1) { model->markTree80000(1); }
-    s32 sv2 = 1; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "LgtID", &sv2);
-    if (sv2 != 0) { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 |= 0x8; }
-    else { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 &= ~0x8; }
-    if (REvtCam_GetFieldA5Flag() == 0) { applyHideParts(newData, model, 0); }
-    int result = EvtSeqCheckRegionStatus((CScnItemAnim*)newData);
-    model->vfunc84(result);
+
+    if (pData != nullptr) {
+        mData = gmScene->createItemAnim(pData, 0);
+        mModel->markTree100000(!REvtCam_GetFieldA5Flag());
+        mModel->bindChrAnim(mData, 0, 0, 0, 1, -1);
+        setupShadow(mModel);
+        mModel->vfunc84(0);
+        mModel->setValue7E8(1);
+        mModel->flags7A4 |= 0x20000000;
+
+        mField2C = 0;
+        mField30 = 0;
+        EvtSeqResolveAnmChr(mData, "Monochrome", &mField2C);
+        EvtSeqResolveAnmChr(mData, "MonoRGB", &mField30);
+        if (!REvtCam_IsField98Set()) {
+            setVisible(mField2C == 1);
+        } else {
+            setVisible(mField2C != 2);
+        }
+
+        s32 noDynamics = 0;
+        EvtSeqResolveAnmChr(mData, "noDynamics", &noDynamics);
+        if (noDynamics >= 1) {
+            mModel->markTree80000(1);
+        }
+
+        s32 lightId = 1;
+        EvtSeqResolveAnmChr(mData, "LgtID", &lightId);
+        mModel->mEnvLight.setFlag(8, lightId != 0);
+
+        if (!REvtCam_GetFieldA5Flag()) {
+            applyHideParts(mData, mModel, 0);
+        }
+        mModel->vfunc84(EvtSeqCheckRegionStatus(mData));
+    } else if (!(mPtr1C->mFlags & 8)) {
+        mModel->vfunc84(1);
+    }
 }
 
 void CREvtModel::onEvent(u32 visible) {}
@@ -188,27 +187,35 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     s32 type = 0;
     f32 radius = 0.9f;
     f32 pow = 0.35f;
-    EvtSeqResolveAnmChr((CScnItemAnim*)mData, "SdwType", &type);
+    EvtSeqResolveAnmChr(mData, "SdwType", &type);
     if (type > 0) {
         type--;
-        EvtSeqFindResFloat((CScnItemAnim*)mData, "SdwRadius", &radius);
-        EvtSeqFindResFloat((CScnItemAnim*)mData, "SdwPow", &pow);
-    } else { type = 1; }
-    pModel->vfunc50(type == 0 ? 0 : 1);
-    CScnMaruShadowNw4r* shadow =
-        dynamic_cast<CScnMaruShadowNw4r*>(pModel->mPolyShadow);
+        EvtSeqFindResFloat(mData, "SdwRadius", &radius);
+        EvtSeqFindResFloat(mData, "SdwPow", &pow);
+    } else {
+        type = 1;
+    }
+
+    if (type == 0) {
+        pModel->vfunc50(0);
+    } else {
+        pModel->vfunc50(1);
+    }
+
+    CScnMaruShadowNw4r* shadow = dynamic_cast<CScnMaruShadowNw4r*>(pModel->mPolyShadow);
     if (shadow != nullptr) {
-        if (type == 1) { shadow->mMono = 1; }
-        else if (type == 2) { shadow->mMono = 0; }
-        shadow->mColorR = 0; shadow->mColorG = 0;
-        shadow->mColorB = 0; shadow->mColorA = (u8)(int)(255.0f * pow);
+        if (type == 1) {
+            shadow->mMono = 1;
+        } else if (type == 2) {
+            shadow->mMono = 0;
+        }
+        shadow->setColor(ml::CCol4(0.0f, 0.0f, 0.0f, pow));
         shadow->mRadiusScale = radius;
     }
 }
 
-void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
-    CScnItemAnim* anim = static_cast<CScnItemAnim*>(pAnim);
-    int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
+void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag) {
+    int numAnmChr = anim->getChrNum();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData = anmChr.GetResUserData();

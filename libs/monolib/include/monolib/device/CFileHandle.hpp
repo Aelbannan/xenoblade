@@ -6,9 +6,9 @@
 
 class IWorkEvent;
 
-// size: 0x1A8. Allocated raw from the work heap by CDeviceFile's read path and
-// initialised in place by setup1/setup2 (no constructor).
-struct CFileHandle {
+// size: 0x1A8. Created on the work heap by CDeviceFile's read functions.
+class CFileHandle {
+public:
     int unk0;               //0x00 (device state)
     u8* mData;              //0x04 (loaded file buffer)
     u8* mDest;              //0x08 (read destination buffer; CEventFile::field_10)
@@ -30,9 +30,12 @@ struct CFileHandle {
     ml::FixStr<32> unk160;  //0x160
     ml::FixStr<32> mPackPath; //0x184 (pack-base path)
 
+    // Reads into a buffer allocated from allocHandle.
+    CFileHandle(const char* pPath, mtl::ALLOC_HANDLE allocHandle, IWorkEvent* pEvent);
+    // Reads into the given buffer.
+    CFileHandle(const char* pPath, void* pBuffer, IWorkEvent* pEvent);
     ~CFileHandle();
-    CFileHandle* setup1(const char* pPath, unsigned long size, IWorkEvent* pEvent);
-    CFileHandle* setup2(const char* pPath, unsigned long size, IWorkEvent* pEvent);
+    void init(int type);
     void addFallbackHandle(unsigned long handle);
     bool call(CBM cbm);
     bool checkExistRsrc(CBM cbm);
@@ -44,6 +47,22 @@ struct CFileHandle {
         return r31;
     }
 
+    // Names the pack archive that holds the file, if there is one.
+    inline void setPackPath(const char* pPath){
+        if (pPath != nullptr) {
+            mPackPath = pPath;
+        }
+    }
+
+    // Selects the part of the file to read; 0, 0 is the whole file.
+    inline void setRange(u32 offset, u32 length){
+        mReadOffset = offset;
+        mLength = length;
+        if (mReadOffset != 0 || mLength != 0) {
+            mFlags |= 1;
+        }
+    }
+
     inline bool unkInline2() const {
         return unk10 != 0 && unk10 == mLength;
     }
@@ -53,6 +72,9 @@ struct CFileHandle {
     }
 
     int advanceReadProgress(int param);
+    void releaseBuffer();
+    void setBuffer(void* data, u32 size, u32 allocSize);
+    void allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, u32 align, int unit);
     void destroy(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
 
 };

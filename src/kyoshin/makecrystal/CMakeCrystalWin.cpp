@@ -4,6 +4,7 @@
 // NOTE: do not include kyoshin/harness_catalog.hpp here - its CTaskGameEff ->
 // CfGameManager chain declares ::cf::CfBdat::spBtlPcListFileData as void*, which conflicts with
 // the char* declaration in CMCCrystalBox.hpp. Nothing in this TU needs it.
+#include "monolib.mch"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/makecrystal/CMakeCrystalWin.hpp"
@@ -37,8 +38,8 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     CView* parentView = CTaskGame::getInstance()->unk70;
     mThread = static_cast<CProc*>(CTaskGame::getInstance()->unk6C)->pssCreateView("CMakeCrystalWin", parentView, 0);
     mThread->setRect(gmCurrentView->getRect());
-    mThread->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f);
-    mThread->mContextMsg.enqueue(4);
+    mThread->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    mThread->setMsgFlag4(false);
 
     PartyGaugeRecord record(field_0C, 20.0f, 0x20, 0x20, 8);
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();

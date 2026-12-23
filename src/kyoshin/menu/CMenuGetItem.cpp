@@ -31,17 +31,6 @@
 // GetItem singleton instance (retail SDA symbol).
 CMenuGetItem* lbl_eu_806641A8;
 
-// View of the CProcess remove flag (CProcess keeps mIsRemove private at +0x39
-// with no accessor; the factories read it through this view).
-struct ProcessRemoveView {
-    u8 _00[0x39];
-    u8 mIsRemove; // 0x39
-};
-
-// C-linkage imports (retail names are unmangled free functions in this TU;
-// MWCC mangles plain global-scope free functions with a __F suffix, so the
-// declarations must sit under extern "C" to emit the retail reloc names).
-
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
 // factories below call them). The IUICf base (CTTask, null PMF slots, fields
@@ -50,18 +39,18 @@ struct ProcessRemoveView {
 // ---------------------------------------------------------------------------
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg)
     : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(arg), mField_98(0), mField_9C(0),
-      mField_2AE(0), mField_2AF(1), mField_2B0(0) {}
+      mField_8C(0.0f), mField_90(0), mField_94(arg), mText(nullptr), mField_9C(0),
+      mField_2AE(0), mField_2AF(kGetItemItem), mField_2B0(0) {}
 
-CMenuGetItem::CMenuGetItem(CScn* parent, s32 arg)
+CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
     : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(0), mField_98(arg), mField_9C(0),
-      mField_2AE(0), mField_2AF(1), mField_2B0(0) {}
+      mField_8C(0.0f), mField_90(0), mField_94(0), mText(text), mField_9C(0),
+      mField_2AE(0), mField_2AF(kGetItemItem), mField_2B0(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg0, u32 arg1)
     : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(0), mField_98(0), mField_9C(arg0),
-      mField_9D(arg1), mField_2AE(0), mField_2AF(0), mField_2B0(0) {}
+      mField_8C(0.0f), mField_90(0), mField_94(0), mText(nullptr), mField_9C(arg0),
+      mField_9D(arg1), mField_2AE(0), mField_2AF(kGetItemNone), mField_2B0(0) {}
 
 // ---------------------------------------------------------------------------
 // Dtor: the scratch region and the IUICf/IWorkEvent/IScnRender bases are
@@ -82,8 +71,8 @@ void CMenuGetItem::Init() {
 
     {
         // Build the layout and its first anim transform from the arc resource.
-        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), (char*)"mf70_cf50_sideinfo.brlyt");
-        bindLayoutAnimTransform(mLayout, &mField_78, CUICfManager_getArcResourceAccessor(), (char*)"mf70_cf50_sideinfo_in.brlan");
+        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo.brlyt");
+        bindLayoutAnimTransform(mLayout, &mField_78, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
 
         // Bind the font: push the font object's pane back onto the root pane.
         ApplyFontToTxtPanes(mLayout->GetRootPane(), (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1))->getFont());
@@ -93,16 +82,15 @@ void CMenuGetItem::Init() {
         mLayout->Animate(0);
 
         // Resolve the three variant panes by name.
-        mField_7C = mLayout->GetRootPane()->FindPaneByName((char*)"pic_title", true);
-        mField_80 = mLayout->GetRootPane()->FindPaneByName((char*)"pic_title01", true);
-        mField_84 = mLayout->GetRootPane()->FindPaneByName((char*)"pic_title02", true);
+        mTitlePanes[0] = mLayout->GetRootPane()->FindPaneByName("pic_title", true);
+        mTitlePanes[1] = mLayout->GetRootPane()->FindPaneByName("pic_title01", true);
+        mTitlePanes[2] = mLayout->GetRootPane()->FindPaneByName("pic_title02", true);
     }
 
-    if (mField_2AF == 0) {
-
-        u8 fix = 2;
+    if (mField_2AF == kGetItemNone) {
+        u8 fix = kGetItemBattle;
         if (mField_9D != 0) {
-            fix = 3;
+            fix = kGetItemAward;
         }
         mField_2AF = fix;
     }
@@ -110,35 +98,30 @@ void CMenuGetItem::Init() {
     // Resolve the title string for the active variant.
     const char* title = NULL;
     switch (mField_2AF) {
-    case 1:
-        title = (const char*)mField_98;
+    case kGetItemItem:
+        title = mText;
         if (title == NULL) {
-            title = (const char*)BuildItemNameStr((u16)mField_94);
+            title = BuildItemNameStr((u16)mField_94);
         }
         break;
-    case 2:
+    case kGetItemBattle:
         title = BdatTouchStringCell("MNU_battle", "name", mField_9C + 0x53);
         break;
-    case 3:
+    case kGetItemAward:
         title = BdatTouchStringCell("JNL_playaward", "title", mField_9C);
         mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp", mField_9C);
         break;
     }
 
     // Show only the title pane of the active variant.
-
-    u8 v = mField_2AF - 1;
-    if (mField_7C != NULL) {
-        mField_7C->SetVisible(v == 0);
-    }
-    if (mField_80 != NULL) {
-        mField_80->SetVisible(v == 1);
-    }
-    if (mField_84 != NULL) {
-        mField_84->SetVisible(v == 2);
+    u8 kind = mField_2AF - 1;
+    for (int i = 0; i < 3; i++) {
+        if (mTitlePanes[i] != NULL) {
+            mTitlePanes[i]->SetVisible(i == kind);
+        }
     }
 
-    LayoutSetTextBoxFmtValue(mLayout, (char*)"txt_item", (char*)title, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_item", title, 0);
 
     // MI adjust: IScnRender subobject at +0x5c (null-this safe).
     mScn->addRenderCB(this, 7, 0);
@@ -190,13 +173,13 @@ void CMenuGetItem::Move() {
             }
         }
         switch (mField_2AF) {
-        case 1:
+        case kGetItemItem:
             playUISound(0x2c);
             break;
-        case 2:
+        case kGetItemBattle:
             playUISound(0x2c);
             break;
-        case 3:
+        case kGetItemAward:
             playUISound(0x98);
             break;
         }
@@ -253,7 +236,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
  */
 CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = lbl_eu_806641A8;
-    if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
+    if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
@@ -263,7 +246,7 @@ CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u3
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg);
     lbl_eu_806641A8 = obj;
-    ((CProcess*)obj)->Regist(registParent, 0);
+    obj->Regist(registParent, 0);
     return lbl_eu_806641A8;
 }
 
@@ -272,19 +255,19 @@ CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u3
  * CMenuGetItem_CreateSingle but constructs the variant and forwards to
  * RefreshVariant.
  */
-CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg) {
+CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, const char* text) {
     CMenuGetItem* inst = lbl_eu_806641A8;
-    if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
+    if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        lbl_eu_806641A8->RefreshVariant(arg);
+        lbl_eu_806641A8->RefreshVariant(text);
         return 0;
     }
 
-    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, static_cast<s32>(arg));
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, text);
     lbl_eu_806641A8 = obj;
-    ((CProcess*)obj)->Regist(registParent, 0);
+    obj->Regist(registParent, 0);
     return lbl_eu_806641A8;
 }
 
@@ -295,7 +278,7 @@ CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u
 CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
     CMenuGetItem* inst = lbl_eu_806641A8;
-    if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
+    if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
@@ -305,7 +288,7 @@ CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg0, arg1);
     lbl_eu_806641A8 = obj;
-    ((CProcess*)obj)->Regist(registParent, 0);
+    obj->Regist(registParent, 0);
     return lbl_eu_806641A8;
 }
 
@@ -331,7 +314,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
     u8 count = 0;
     for (u8 i = 0; i < mField_2AE; i++) {
         GetItemEntry* item = &mItems[i];
-        if (item->type != 0) {
+        if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
             count++;
@@ -350,19 +333,19 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
         }
 
         GetItemEntry* item = &mItems[mField_2AE++];
-        item->type = 1;
+        item->type = kGetItemItem;
         sprintf(item->name, "%s", BuildItemNameStr(arg));
         item->bdatId = 0;
     }
 }
 
-void CMenuGetItem::RefreshVariant(u32 arg) {
-    // Same as RefreshSingle, but `arg` is the entry text itself.
+void CMenuGetItem::RefreshVariant(const char* text) {
+    // Same as RefreshSingle, but with the entry text itself.
     GetItemEntry buf[8];
     u8 count = 0;
     for (u8 i = 0; i < mField_2AE; i++) {
         GetItemEntry* item = &mItems[i];
-        if (item->type != 0) {
+        if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
             count++;
@@ -381,8 +364,8 @@ void CMenuGetItem::RefreshVariant(u32 arg) {
         }
 
         GetItemEntry* item = &mItems[mField_2AE++];
-        item->type = 1;
-        sprintf(item->name, "%s", (const char*)arg);
+        item->type = kGetItemItem;
+        sprintf(item->name, "%s", text);
         item->bdatId = 0;
     }
 }
@@ -393,11 +376,9 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
     // array is 8 * 0x42 bytes); when full the append is dropped entirely.
     GetItemEntry buf[8];
     u8 count = 0;
-    const char* name;
-    int type;
     for (u8 i = 0; i < mField_2AE; i++) {
         GetItemEntry* item = &mItems[i];
-        if (item->type != 0) {
+        if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
             dst->type = item->type;
             count++;
@@ -415,19 +396,11 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
             item->bdatId = buf[i].bdatId;
         }
 
-        // Append the new entry (variant selected by arg1: 3 = item name,
-
-        // ternary - MWCC branchless-selects constant ternaries (neg/or/
-        // rlwinm) while retail uses a branch here.
-        u8 cnt = mField_2AE;
-        GetItemEntry* item = &mItems[cnt];
-        mField_2AE = ++cnt;
+        // Append the new entry: a play award when arg1 is set, else a battle message.
+        GetItemEntry* item = &mItems[mField_2AE++];
         item->bdatId = arg0;
-        type = 2;
-        if (arg1 != 0) {
-            type = 3;
-        }
-        item->type = (u8)type;
+        item->type = arg1 != 0 ? kGetItemAward : kGetItemBattle;
+        const char* name;
         if (arg1 != 0) {
             name = BdatTouchStringCell("JNL_playaward", "title", arg0);
         } else {
@@ -446,26 +419,22 @@ void CMenuGetItem::TickDisplay() {
     }
     for (u8 i = 0; i < mField_2AE; i++) {
         GetItemEntry* item = &mItems[i];
-        if (item->type != 0) {
+        if (item->type != kGetItemNone) {
             u8 kind = item->type - 1;
-            if (mField_7C != NULL) {
-                mField_7C->SetVisible(kind == 0);
-            }
-            if (mField_80 != NULL) {
-                mField_80->SetVisible(kind == 1);
-            }
-            if (mField_84 != NULL) {
-                mField_84->SetVisible(kind == 2);
+            for (int j = 0; j < 3; j++) {
+                if (mTitlePanes[j] != NULL) {
+                    mTitlePanes[j]->SetVisible(j == kind);
+                }
             }
             LayoutSetTextBoxText(mLayout, "txt_item", item->name, 0);
             mField_88 = 0;
             mField_2B0 = 0;
-            if (item->type == 3) {
+            if (item->type == kGetItemAward) {
                 mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
                                                         item->bdatId);
             }
             mField_2AF = item->type;
-            item->type = 0;
+            item->type = kGetItemNone;
             mField_8C = 0.0f;
             return;
         }

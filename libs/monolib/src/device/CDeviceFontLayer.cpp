@@ -4,10 +4,6 @@
 // into an embedded CDrawGX at 0x220. measureTextWidth measures the widest line
 // of a string; drawTextGrid renders a string as a glyph grid; replayQueue
 // replays the queued commands.
-//
-// NOTE: the getFontInfo import is declared with its exact symbol name because
-// retail callers invoke it with a single argument (the callee never reads the
-// second).
 
 #include <harness_catalog.h>
 #include <string.h>
@@ -18,35 +14,7 @@
 #include <new>
 #include <decomp.h>
 #include "monolib/device/CDevice.hpp"
-
-// ---------------------------------------------------------------------------
-// Font-info provider vtable interface (impls: CDeviceFontInfoRom / Ext).
-// Slots 0x8-0x20 as used by the layer renderer.
-// ---------------------------------------------------------------------------
-class IDeviceFontInfo {
-public:
-    virtual ~IDeviceFontInfo(); // 0x8
-    virtual u32 GetIndex();     // 0xC
-    virtual u32 GetGlyphWidth();  // 0x10
-    virtual u32 GetGlyphHeight(); // 0x14
-    virtual u32 GetGlyphFormat(); // 0x18
-    virtual u16 GetTextLength();  // 0x1C (u16 return: retail callers see the
-                                  // rlwinm normalization of a u16-returning
-                                  // virtual at this slot)
-    virtual const char* GetFontTexture(const char* str, void** texOut,
-                                       u32* xOut, u32* yOut,
-                                       u32* widthOut); // 0x20
-    virtual void* GetSlot9();                         // 0x24 - dispatch-only
-};
-
-// Glyph texture lookup outputs (GetFontTexture). Packed so the four
-// address-taken outputs occupy one 16-byte stack slot.
-struct GlyphOut {
-    void* tex; // 0x0
-    u32 x;     // 0x4
-    u32 y;     // 0x8
-    u32 w;     // 0xC
-};
+#include "monolib/device/CDeviceFont.hpp"
 
 typedef CDeviceFontLayer::LAYER_QUE LAYER_QUE;
 typedef CDeviceFontLayer::LAYER_QUE_TEXT LAYER_QUE_TEXT;
@@ -55,10 +23,11 @@ typedef CDeviceFontLayer::LAYER_QUE_SCALE LAYER_QUE_SCALE;
 typedef CDeviceFontLayer::LAYER_QUE_ARG LAYER_QUE_ARG;
 typedef _reslist_node<const LAYER_QUE*> LayerQueNode;
 
-// CDeviceFont::getFontInfo(u32) - font-info lookup by index. Declared with
-// the exact retail name; callers pass only the index (see file header note).
-extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(
-    u32 index);
+// Takes size bytes from the shared command buffer.
+static inline void* allocCommand(u32 size) {
+    sFontCommandCursor += size;
+    return (u8*)sFontCommandBuffer + sFontCommandCursor - size;
+}
 
 // ---- CDeviceFontLayer constructor (0x80457908) ----
 CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent,
@@ -81,107 +50,81 @@ CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent,
 // and the CWorkThread base are destroyed implicitly.
 CDeviceFontLayer::~CDeviceFontLayer() {}
 
-// ---------------------------------------------------------------------------
-// measureTextWidth (0x80457E48) - measure the widest line of a string.
-//
-// Walks the string line by line, measuring each line's accumulated glyph
-// width (glyph width scaled by `scale`, plus 2px per glyph when fontId is
-// nonzero) and returns the maximum. Measured lines are copied into a local
-// buffer; the trailing (final) line is measured in place.
-//
-// Accumulation uses natural u32->double casts; MWCC lowers them to the
-// retail 0x43300000/xoris magic-double sequence with its own frame-top
-// temporaries and the shared .sdata2 bias constant.
-// ---------------------------------------------------------------------------
-u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
-    char buf[0x400];
-    u32 maxWidth = 0;
-    u32 count = 0;
-    u32 cur;
-    IDeviceFontInfo* info;
-
-    while (str[count] != 0) {
-        if (str[count] == '\n') {
-            memcpy(buf, str, count);
-            buf[count] = '\0';
-            const char* p = buf;
-            info = getFontInfo__11CDeviceFontFUl(fontId);
-            if (info == 0) {
-                cur = 0;
-            } else {
-                cur = 0;
-                void* tex;
-                u32 gx, gy, gw;
-                while (*p != 0) {
-                    p = info->GetFontTexture(p, &tex, &gx, &gy, &gw);
-                    if (fontId != 0) {
-                        gw += 2;
-                    }
-                    cur = (u32)((f64)(s32)gw * scale + (f64)(s32)cur);
-                }
-            }
-            if (maxWidth < cur) {
-                maxWidth = cur;
-            }
-            str += count + 1;
-            count = 0;
-        } else {
-            count++;
-        }
-    }
-
-    info = getFontInfo__11CDeviceFontFUl(fontId);
-    if (info == 0) {
-        cur = 0;
-    } else {
-        cur = 0;
-        void* tex;
-        u32 gx, gy, gw;
-        while (*str != 0) {
-            str = info->GetFontTexture(str, &tex, &gx, &gy, &gw);
-            if (fontId != 0) {
-                gw += 2;
-            }
-            cur = (u32)((f64)(s32)gw * scale + (f64)(s32)cur);
-        }
-    }
-    if (maxWidth < cur) {
-        maxWidth = cur;
-    }
-    return maxWidth;
+inline void CDeviceFontLayer::pushCommand(const LAYER_QUE* cmd) {
+    mQueList.push_back(cmd);
 }
 
 // Queue a text-draw command (cmd 0) with an inline string payload.
-// No return value (retail leaves r3 untouched at the blr).
 void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
     reserveQueue();
 
-    // Carve the record out of the shared scratch buffer: LAYER_QUE_TEXT is exactly
-    // 8 bytes, so end-1 addresses the record header (the retail shape keeps
-    // the end-of-record cursor live and rebases to the start afterwards).
-    u32 cursor = sFontCommandCursor + 8;
-    LAYER_QUE_TEXT* cmd = (LAYER_QUE_TEXT*)((u8*)sFontCommandBuffer + cursor) - 1;
-    sFontCommandCursor = cursor;
+    LAYER_QUE_TEXT* cmd = static_cast<LAYER_QUE_TEXT*>(allocCommand(sizeof(LAYER_QUE_TEXT)));
     cmd->mCmd = 0;
     cmd->mX = x;
     cmd->mY = y;
 
-    // Inline string payload (with terminator).
-    u32 len = strlen(str) + 1;
-    u32 newCursor = sFontCommandCursor + len;
-    sFontCommandCursor = newCursor;
-    memcpy((u8*)sFontCommandBuffer + newCursor - len, str, len);
+    u32 length = strlen(str) + 1;
+    memcpy(allocCommand(length), str, length);
 
-    // Align the end cursor up to 4 and record the total record size.
-    int cur = sFontCommandCursor;
-    int rem = cur & 3;
-    if (rem != 0)
-        cur = cur + 4 - rem;
-    int total = (u8*)sFontCommandBuffer + cur - (u8*)cmd;
-    sFontCommandCursor = cur;
-    cmd->mSize = (u16)total;
+    // Records are 4-byte aligned.
+    u32 cursor = sFontCommandCursor;
+    if (cursor % 4 != 0) {
+        cursor = cursor + 4 - cursor % 4;
+    }
+    sFontCommandCursor = cursor;
+    cmd->mSize = (u8*)sFontCommandBuffer + sFontCommandCursor - (u8*)cmd;
 
-    this->mQueList.push_back(cmd);
+    pushCommand(cmd);
+}
+
+// Width of one line of text. Glyphs of every font but the ROM font (id 0) are
+// spaced by 2 more pixels.
+static inline int measureLine(const char* str, u32 fontId, f32 scale) {
+    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
+    if (info == NULL) {
+        return 0;
+    }
+
+    int width = 0;
+    while (*str != 0) {
+        void* tex;
+        u32 texX, texY, glyphWidth;
+        str = info->getCharGlyph(str, &tex, &texX, &texY, &glyphWidth);
+        if (fontId != 0) {
+            glyphWidth += 2;
+        }
+        width = (int)((f32)(int)glyphWidth * scale + (f32)width);
+    }
+    return width;
+}
+
+// Width of the widest line of a string.
+u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
+    char buf[0x400];
+    u32 maxWidth = 0;
+    const char* line = str;
+    u32 length = 0;
+
+    while (line[length] != 0) {
+        if (line[length] == '\n') {
+            memcpy(buf, line, length);
+            buf[length] = '\0';
+            u32 width = measureLine(buf, fontId, scale);
+            if (maxWidth < width) {
+                maxWidth = width;
+            }
+            line += length + 1;
+            length = 0;
+        } else {
+            length++;
+        }
+    }
+
+    u32 width = measureLine(line, fontId, scale);
+    if (maxWidth < width) {
+        maxWidth = width;
+    }
+    return maxWidth;
 }
 
 // Look up the font-info record for this layer's font id; when found, query
@@ -189,12 +132,11 @@ void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
 // The float conversions follow the retail double-trick (u16->f32 via 2^52
 // lfd) and __cvt_fp2unsigned for the final (u32) cast.
 u32 CDeviceFontLayer::getScaledTextHeight() {
-    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUl(
-        mFontId);
+    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(mFontId));
     if (info == 0) {
         return 0;
     }
-    u16 v = info->GetTextLength();
+    u16 v = info->getLineHeight();
     return (u32)(mScaleY * (f32)v);
 }
 
@@ -374,11 +316,10 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
 
 // Font-info lookup + slot-9 dispatch for the given font index.
 void* CDeviceFontLayer::getFontSlotData(u32 index) {
-    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUl(
-        index);
+    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(index));
     if (info == 0)
         return 0;
-    return info->GetSlot9();
+    return info->getFont();
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +334,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                                     s16 x, s16 y, f32 scaleX, f32 scaleY,
                                     const ml::CCol4* col, u8 flag) {
     IDeviceFontInfo* info =
-        getFontInfo__11CDeviceFontFUl(fontId);
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
     if (info == 0) {
         return;
     }
@@ -408,20 +349,20 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
             // measured text width and the scaled line height.
             u32 w = measureTextWidth(str, fontId, scaleX);
             IDeviceFontInfo* info2 =
-                getFontInfo__11CDeviceFontFUl(fontId);
+                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
             u32 h;
             if (info2 == 0) {
                 h = 0;
             } else {
-                h = (u32)((f32)info2->GetTextLength() * scaleY);
+                h = (u32)((f32)info2->getLineHeight() * scaleY);
             }
             ml::CRect16 rect(x, y, w, h);
             draw->renderRect(rect);
         }
     }
 
-    u32 lastTex = 0;
-    u32 textLen = info->GetTextLength();
+    void* lastTex = NULL;
+    int lineHeight = info->getLineHeight();
     // Copy kept by retail (unused afterwards); mirrors the color layout.
     ml::CCol4 colCopy = drawCol;
     ml::CCol4 lineCol[2];
@@ -431,60 +372,54 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
         lineCol[1] = drawCol;
     }
 
-    u32 lineCount = 1 + (flag != 0);
-    ml::CCol4* pCol = lineCol;
-    u32 lineIndex = 0;
-    u32 advance;
-
-    while (lineIndex < lineCount) {
+    int lineCount = 1 + (flag != 0);
+    for (int i = 0; i < lineCount; i++) {
         const char* curStr = str;
-        draw->setCol(*pCol);
-        advance = (lineCount - 1 - lineIndex) * 2;
-        s16 lineY = y + advance;
+        draw->setCol(lineCol[i]);
+        int advance = (lineCount - 1 - i) * 2;
+        int lineY = y + advance;
 
         while (*curStr != 0) {
             void* tex;
-            u32 xOut, yOut, w;
-            curStr = info->GetFontTexture(curStr, &tex, &xOut, &yOut, &w);
+            u32 texX, texY, glyphWidth;
+            curStr = info->getCharGlyph(curStr, &tex, &texX, &texY, &glyphWidth);
             if (fontId != 0) {
-                w += 2;
+                glyphWidth += 2;
             }
-            if (lastTex != (u32)tex) {
-                lastTex = (u32)tex;
-                u32 texW = info->GetGlyphWidth();
-                u32 texH = info->GetGlyphHeight();
-                u32 fmt = info->GetGlyphFormat();
+
+            if (lastTex != tex) {
+                lastTex = tex;
+                u32 texWidth = info->getState();
+                u32 texHeight = info->getMode();
+                GXTexFmt format = (GXTexFmt)info->getBufferSize();
                 GXTexObj texObj;
-                if (fmt >= GX_TF_C4 && fmt <= GX_TF_C14X2) {
-                    u32 tlutIdx = 0;
-                    if (fmt == GX_TF_C14X2) {
-                        tlutIdx = GX_BIGTLUT0;
+                if (format >= GX_TF_C4 && format <= GX_TF_C14X2) {
+                    u32 tlutName = GX_TLUT0;
+                    if (format == GX_TF_C14X2) {
+                        tlutName = GX_BIGTLUT0;
                     }
                     GXTlutObj tlut;
                     GXInitTlutObj(&tlut, NULL, GX_TL_IA8, 0);
-                    GXLoadTlut(&tlut, tlutIdx);
-                    GXInitTexObjCI(&texObj, tex, (u16)texW, (u16)texH,
-                                   (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, GX_FALSE,
-                                   1);
+                    GXLoadTlut(&tlut, tlutName);
+                    GXInitTexObjCI(&texObj, tex, texWidth, texHeight, format,
+                                   GX_CLAMP, GX_CLAMP, GX_TRUE, tlutName);
                 } else {
-                    GXInitTexObj(&texObj, tex, (u16)texW, (u16)texH,
-                                 (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, GX_FALSE);
+                    GXInitTexObj(&texObj, tex, texWidth, texHeight, format,
+                                 GX_CLAMP, GX_CLAMP, GX_FALSE);
                 }
-                draw->setTex(&texObj, (u16)info->GetGlyphWidth(),
-                             (u16)info->GetGlyphHeight());
+                u32 height = info->getMode();
+                u32 width = info->getState();
+                draw->setTex(&texObj, width, height);
             }
 
-            ml::CRect16 rect2(xOut, yOut, w, textLen);
-            ml::CRect16 rect1(x + advance, lineY,
-                              (s32)((f32)w * scaleX),
-                              (s32)((f32)textLen * scaleY));
+            ml::CRect16 rect(x + advance, lineY, (int)((f32)(int)glyphWidth * scaleX),
+                             (int)((f32)lineHeight * scaleY));
+            ml::CRect16 texRect(texX, texY, glyphWidth, lineHeight);
             draw->begin(0x9, 0x1);
-            draw->add(rect1, rect2);
+            draw->add(rect, texRect);
             draw->end();
-            advance = (s32)((f32)advance + (f32)w * scaleX);
+            advance = (int)((f32)(int)glyphWidth * scaleX + (f32)advance);
         }
-        pCol++;
-        lineIndex++;
     }
 
     draw->setCol(drawCol);

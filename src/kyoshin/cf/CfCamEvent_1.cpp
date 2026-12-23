@@ -612,8 +612,8 @@ void CfCamEventManager::copyFrom(CScnItemCamera* src) {
 // retail stfs-to-stack + GPR block-copy schedule; the follow-snap block is
 // textually duplicated because retail emits two identical copies.
 void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObject* src) {
-    nw4r::math::MTX34* body;
-    nw4r::math::MTX34* anchor;
+    ml::CMat34* body;
+    ml::CMat34* anchor;
 
     if (src == nullptr)
         goto zero_init;
@@ -629,17 +629,17 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObject* src) {
         // staging is member-wise on POD regions: ml::CVec3 methods emit
         // out-of-line __ct__/set/__as__ calls that retail inlined.
         ml::CVec3 pos;
-        pos.x = body->_03;
-        pos.y = body->_13;
-        pos.z = body->_23;
+        pos.x = body->m[0][3];
+        pos.y = body->m[1][3];
+        pos.z = body->m[2][3];
         *out = pos;
 
         if (anchor != nullptr && (src->unk64 & 4) &&
             src->mTarget70 == Tok_Pack20(5, 4, 1)) {
             ml::CVec3 av;
-            f32 az = anchor->_23;
-            f32 ay = anchor->_13;
-            f32 ax = anchor->_03;
+            f32 az = anchor->m[2][3];
+            f32 ay = anchor->m[1][3];
+            f32 ax = anchor->m[0][3];
             av.x = ax;
             av.y = ay;
             av.z = az;
@@ -1368,7 +1368,7 @@ void CamEvtBlendSlotVecs(ml::CVec3* out, cf::CfObject* src, cf::CfObject* other,
         CamEvtSetFrameTrans(&frame, pos);
     } else if (mode == 2) {
         if (other->CfObject_getSubPosWord() != nullptr) {
-            frame = *other->CfObject_getSubPosWord();
+            frame = **other->CfObject_getSubPosWord();
         } else {
             ml::CVec3 pos;
             CamEvtCalcAimPoint(&pos, other);

@@ -547,15 +547,8 @@ ml::FixStr<64> cf::CfScriptManager::sPathBuffer(cf::CfScriptManager::spDirPointe
 __attribute__((used))
 char sCfScriptManagerStorage[0x108];
 
-// --- .sbss (retail 0x8): singleton-init flag + section-fill reservation ---
-// The file-static sort experiment showed MWCC emits sbss statics ahead of
-// globals, so the fill is a plain global (source order kept, offset 0 kept).
-__attribute__((used))
+// Set once the manager is constructed.
 s8 sCfScriptManagerInitFlag;
-// MWCC 4-aligns sbss items: this lands at +4 (bytes +1..+3 are alignment
-// fill) and closes the section at exactly 0x8.
-__attribute__((used))
-u8 cfscript_sbss_fill[4];
 
 // ml::FixStr<128>::format (retail standalone symbol, last in this unit's .text):
 // vsnprintf into a 0x100 stack buffer, then copy into the fixed string.

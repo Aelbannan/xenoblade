@@ -465,11 +465,9 @@ void CtrlWork::tick() {
     // Presentation-gate latch: bit 22 enables, unless bit 14 of the re-read
     // word clears it again; the scene query forces it on.
     int gate14 = 0;
-    u32 flagWord = *(volatile u32*)&gmGameFlags;
-    if ((flagWord & 0x400000) != 0) {
+    if (gmTestGameFlags(0x400000)) {
         gate14 = 1;
-        u32 flagWord2 = *(volatile u32*)&gmGameFlags;
-        if ((flagWord2 & 0x40000) == 0) {
+        if (!gmTestGameFlags(0x40000)) {
             gate14 = 0;
         }
     }

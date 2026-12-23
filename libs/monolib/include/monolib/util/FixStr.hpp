@@ -166,8 +166,14 @@ namespace ml{
 
         }
 
-        int find(const char* str, int pos) const {
+        int find(const char* str, int pos = 0) const {
+            int strLength = std::strlen(str);
+            while (pos < mLength) {
+                if (std::strncmp(&mString[pos], str, strLength) == 0) return pos;
+                pos++;
+            }
 
+            return npos;
         }
 
         int rfind(const char* str, int pos = npos) const {

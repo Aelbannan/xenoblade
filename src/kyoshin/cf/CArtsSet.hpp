@@ -137,7 +137,7 @@ namespace cf {
         // with no rlwinm extend (CtrlAct.s getArtsGaugeMax subi/mullw direct;
         // CActorParam.s xoris direct).
         virtual int getArtsFlagByte();       // +0x0C
-        virtual void setArtsFlagByte(u8 val); // +0x10
+        virtual void setArtsFlagByte(int val); // +0x10
         virtual float getArtsGaugeMax();     // +0x14
 
         // One bit of the arts flag word (unk78).
@@ -156,7 +156,7 @@ namespace cf {
         CArtsParam();
         virtual void clearArtsRecord();       // +0x08 base clear + unk88 = 0
         virtual int getArtsFlagByte();        // +0x0C *unk88 byte, else unk2A
-        virtual void setArtsFlagByte(u8 val); // +0x10 *unk88 byte = val
+        virtual void setArtsFlagByte(int val); // +0x10 *unk88 byte = val
     };
 
     //size: 0x38. The implicit copy moves unk0 and unk2 as halfwords and the
@@ -204,6 +204,9 @@ namespace cf {
         CAttackSet(){}
         virtual void resetAttackSetArts(); // +0x08
         CAttackParam* getAtkParam(int index);
+        // name-guess
+        u16 getArtsId(s16 slot) const { return mArtsIds[slot]; }
+        void setArtsId(u16 slot, u16 id) { mArtsIds[slot] = id; }
 
         CAttackParam mAttackParams[6]; // 0x10
     };

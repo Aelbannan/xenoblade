@@ -488,7 +488,7 @@ void CREvtModelPc::createModel() {
     }
 }
 
-void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
+void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
     if (mFileHandle[0] == 0) {
         return;
     }

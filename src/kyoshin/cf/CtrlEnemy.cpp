@@ -210,11 +210,11 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         // Anchor position: slot 0x12C probe (arg 0x64) yields a ready
         // position block; otherwise lift the slot-0xAC position by (0,1,0).
         f32* src;
-        nw4r::math::MTX34* probe = this->field_0x80->CfObject_getPosSample(0x64);
+        ml::CMat34* probe = this->field_0x80->CfObject_getPosSample(0x64);
         if (probe != 0) {
-            probePos[0] = probe->_03;
-            probePos[1] = probe->_13;
-            probePos[2] = probe->_23;
+            probePos[0] = probe->m[0][3];
+            probePos[1] = probe->m[1][3];
+            probePos[2] = probe->m[2][3];
             src = &probePos[0];
         } else {
             upVec[0] = 0.0f;

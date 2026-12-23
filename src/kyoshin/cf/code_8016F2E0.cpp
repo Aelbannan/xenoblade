@@ -46,14 +46,9 @@ extern "C" void updateReloadFloat(int param_1)
 
 // Sound-slot fade delay for the current reload type: 1.0 while an event,
 // menu or pause flag is up, 0.7 when the type's battle effect table is ready.
-// The second flag read is volatile: retail issues two separate gmGameFlags
-// loads (bit 22, then the bits 25/10 mask), and the first stays free to be
-// scheduled ahead of surrounding stores.
 static inline float reloadDelay() {
     float delay;
-    u32 chkA = gmGameFlags;
-    u32 chkB = *(volatile u32*)&gmGameFlags;
-    if ((chkA & 0x00400000) || (chkB & (0x02000000 | 0x400))) {
+    if (gmTestGameFlags(0x00400000) || gmTestGameFlags(0x02000000 | 0x400)) {
         delay = 1.0f;
     } else {
         int sel = 0;

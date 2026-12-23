@@ -9,7 +9,9 @@
 #include <revolution/VI.h>
 
 //size: 0x2c4 (retail __ct stw 704 = 0x2C0 unk2C0, ends 0x2C4)
-class CDeviceVI : public CDeviceBase, public IErrorWii {
+// IErrorWii is a private base, as in CLibCri: MWCC lists only public bases in the
+// RTTI base list, and retail's list for CDeviceVI has no IErrorWii entry.
+class CDeviceVI : public CDeviceBase, IErrorWii {
 public:
     CDeviceVI(const char* pName, CWorkThread* pParent);
     virtual ~CDeviceVI();
@@ -159,7 +161,7 @@ private:
         else mViFlags &= ~(1 << flag);
     }
 
-    bool checkFlag(u32 flag) const {
+    bool checkFlag(u32 flag) {
         return mViFlags & (1 << flag);
     }
 
@@ -193,4 +195,4 @@ static const double MS_PER_FRAME = 1.0/CDeviceVI::TARGET_FRAMERATE;
 #define SECONDS_TO_FRAMES(n) (CDeviceVI::TARGET_FRAMERATE * n)
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern u32 sRenderModePalTable[15];
+extern GXRenderModeObj sRenderModePalTable;

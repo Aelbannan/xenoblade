@@ -27,22 +27,6 @@ class CProc;
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
 
-// Memory-accounting object used by PartyStateWin_PickAllocHandle: two signed counters at
-// +0x00/+0x04 that are decremented by the freed size plus the 0x80 block
-// header, after pinging the MEM1/MEM2 alloc handles.
-struct CPartyStateWinMem {
-    s32 field_0x0;   // 0x00
-    s32 field_0x4;   // 0x04
-};
-
-// Byte view of the u32 window-state word (lbl_eu_806681E4) used by
-// CPartyStateWin::RefreshTitleHelp: the word is copied to a stack local and indexed by the
-// party-state selection value (retail: lwz/stw copy + lbzx index).
-union CPartyStateWinWord {
-    u32 word;     // 0x00
-    u8 bytes[4];  // 0x00
-};
-
 /*
  * Party-state window object (US retail).
  *
@@ -214,7 +198,6 @@ void UIBattleReleaseAll();
 // Window-state word read by CPartyStateWin::RefreshTitleHelp (.sdata, retail unmangled). const
 // lets MWCC hoist the sda21 load above the frame stores (retail shape -
 // MWCC_CASES "extern const float" pattern).
-extern const u32 lbl_eu_806681E4;
 
 // Composite vtable written by the ctor at +0x00/+0x04 (owned by another
 // .data unit; +0x88 is the secondary interface vtable offset).
@@ -267,7 +250,7 @@ void advancePartyPanel(CPartyState*);
 // The game's main view (defined in CfGameManager.cpp); the menu windows size
 // their own view to its rect.
 class CView;
-extern CView* gmCurrentView;
+
 
 // CModelDispEquip select-slot setter used by CPartyStateWin::StateRefresh (retail unmangled;
 // the value is masked to u8 at the call site, but the parameter is int: the
@@ -307,7 +290,6 @@ struct PartyGaugeRecord {
 // cannot be included here - see the forward-decl note at the top).
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 void loadPartyLayoutArc(CPartyState* self);
-void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
 class CScnVirtualLight;
@@ -315,16 +297,7 @@ extern "C" CScnVirtualLight* getField5C(CScn* scn);
 class CProcess;
 class CScnNw4r;
 
-// Task-game field readers (defined in this TU): the thread at +0x6C and the view at +0x70.
-class CView;
-CWorkThread* PartyStateWin_GetGameThread(CTaskGame* game);
-CView* PartyStateWin_GetGameView(CTaskGame* game);
-CView* PartyStateWin_GetSharedWinObj(void);
 
-// Sibling helpers defined later in this TU (retail unmangled names).
-void PartyStateWin_PushRingRecord(CView* view, u32 flag);
-extern "C" CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* self);
-extern "C" mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* self, s32 size);
 // Equip-display pad-chain targets used by CPartyStateWin::StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).
 

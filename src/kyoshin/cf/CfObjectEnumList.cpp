@@ -950,11 +950,11 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* obj = p->object;
         ml::CVec3 t[2];
-        nw4r::math::MTX34* blk = obj->CfObject_getSubPosWord();
+        ml::CMat34* blk = obj->CfObject_getSubPosWord();
         if (blk != 0) {
-            float pz = blk->_23;
-            float py = blk->_13;
-            float px = blk->_03;
+            float pz = blk->m[2][3];
+            float py = blk->m[1][3];
+            float px = blk->m[0][3];
             ml::CVec3 tmp;
             tmp.x = px;
             tmp.y = py;
@@ -1056,7 +1056,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* objView =
             p->object;
-        nw4r::math::MTX34* v = objView->CfObject_getPosSample(0x64);
+        ml::CMat34* v = objView->CfObject_getPosSample(0x64);
         if (v == 0) {
             v = objView->CfObject_getSubPosWord();
         }
@@ -1066,9 +1066,9 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (v != 0) {
             // 3-float copy: locals declared z,y,x -> FPRs f0,f1,f2 (retail
             // load-descending/store-ascending shape).
-            float tz = v->_23;
-            float ty = v->_13;
-            float tx = v->_03;
+            float tz = v->m[2][3];
+            float ty = v->m[1][3];
+            float tx = v->m[0][3];
             tmp.x = tx;
             tmp.y = ty;
             tmp.z = tz;
@@ -2082,11 +2082,11 @@ int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
     spotCopy.x = sx;
     spotCopy.y = sy;
     spotCopy.z = sz;
-    nw4r::math::MTX34* blk = actor->CfObject_getSubPosWord();
+    ml::CMat34* blk = actor->CfObject_getSubPosWord();
     if (blk != 0) {
-        float tz = blk->_23;
-        float ty = blk->_13;
-        float tx = blk->_03;
+        float tz = blk->m[2][3];
+        float ty = blk->m[1][3];
+        float tx = blk->m[0][3];
         tmp.x = tx;
         tmp.y = ty;
         tmp.z = tz;

@@ -8,6 +8,9 @@ class CDeviceFileJobReadDvd : public CDeviceFileJob {
 public:
     CDeviceFileJobReadDvd(const char* pName, CWorkThread* pParent);
     virtual ~CDeviceFileJobReadDvd();
+
+    DECL_WORKTHREAD_CREATE(CDeviceFileJobReadDvd);
+
     virtual void wkUpdate();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

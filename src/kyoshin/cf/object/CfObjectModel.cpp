@@ -468,7 +468,7 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_getIndexedNodeMatrix(u32 idx) con
 
 // Return the sub-object's bound world matrix (+0x14AC) when a sub-object
 // exists and its +0x7A4 0x40000000 flag is set, else 0.
-nw4r::math::MTX34* cf::CfObjectModel::CfObject_getSubPosWord() {
+ml::CMat34* cf::CfObjectModel::CfObject_getSubPosWord() {
     CScnItemModelNw4r* sub = this->mSubObj98;
     u32 flag = (sub != 0) && ((sub->flags7A4 & 0x40000000) != 0);
     if (flag != 0) {
@@ -485,7 +485,7 @@ nw4r::math::MTX34* cf::CfObjectModel::CfObject_getSubPosWord() {
 // restores it into the +0x44 bctrl, whose callee is EffectActNw4rFindActById
 // (CScnEffectAct* (u32 idx)). Both dispatches go through the real owning
 // classes - no proxy.
-nw4r::math::MTX34* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
+ml::CMat34* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub == 0) {
         return 0;

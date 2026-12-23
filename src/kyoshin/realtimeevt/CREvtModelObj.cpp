@@ -115,7 +115,7 @@ CREvtModelObj::~CREvtModelObj() {
     }
 }
 
-void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
+void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
     if (mSchedule != nullptr) {
         mSchedule->Retire();
         mSchedule = nullptr;

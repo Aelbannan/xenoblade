@@ -1,11 +1,14 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/mem/mem_heapCommon.h>
+#include "monolib/util/MemManager.hpp"
 
+// Layout heap: a MemManager region with an optional frame heap inside it.
 class UnkClass_8045F564{
 public:
-    u32 unk0;
-    u32 unk4;
+    mtl::ALLOC_HANDLE unk0; // region
+    MEMiHeapHead* unk4;     // frame heap in the region, may be null
     u32 unk8;
     u32 unkC;
 
@@ -20,7 +23,6 @@ public:
         return *this;
     }
 
-    
     void createRegion(int, int, const char*, int);
     void deleteRegion();
     void clearFrmHeap();

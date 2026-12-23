@@ -380,12 +380,12 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         if (node.ptr() != 0) {
             this->field_0x14A0 = node.GetID();
             scnImN4AddFrameId(this, this->field_0x14A0);
-            nw4r::math::MTX34* worldMtx =
+            ml::CMat34* worldMtx = reinterpret_cast<ml::CMat34*>(
                 this->field_0x147C->GetWldMtxArray() +
-                node.GetMtxID();
+                node.GetMtxID());
             this->field_0x14AC = worldMtx;
             nw4r::g3d::ResNode nodeCopy = node;
-            this->mMaterial.scanNodeUserData(&nodeCopy, worldMtx);
+            this->mMaterial.scanNodeUserData(&nodeCopy, *worldMtx);
         }
     }
 
@@ -851,11 +851,11 @@ void CScnItemModelNw4r::update() {
 // the +0x310/+0x314/+0x318 slots.
 void CScnItemModelNw4r::vfuncD0() {
     CScnItemModel::vfuncD0();
-    nw4r::math::MTX34* src = this->field_0x14AC;
+    ml::CMat34* src = this->field_0x14AC;
     if (src != 0) {
-        this->mPos.x = src->_03;
-        this->mPos.y = src->_13;
-        this->mPos.z = src->_23;
+        this->mPos.x = src->m[0][3];
+        this->mPos.y = src->m[1][3];
+        this->mPos.z = src->m[2][3];
     } else {
         ml::CAttrTransform* t = getLeafActData();
         // Two u32 copies with the +4 store first (retail's exact order and
@@ -1566,16 +1566,16 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         (*hook)->v02(this);
         hook++;
     }
-    nw4r::math::MTX34* src = this->field_0x14AC;
+    ml::CMat34* src = this->field_0x14AC;
     if (src != 0) {
-        this->mBoundCenter.x = src->_03;
-        this->mBoundCenter.y = src->_13;
-        this->mBoundCenter.z = src->_23;
+        this->mBoundCenter.x = src->m[0][3];
+        this->mBoundCenter.y = src->m[1][3];
+        this->mBoundCenter.z = src->m[2][3];
         f32 mag = PSVECMag((const Vec*)src);
         this->mBoundRadius = this->value7AC * mag;
         if (this->field_854 != 0) {
             ml::CAttrTransform* t = getLeafActData();
-            t->mMtx1 = *(const ml::CMat34*)src;
+            t->mMtx1 = *src;
             t->mFlags |= ml::CAttrTransform::FLAG_0;
             getLeafActData()->update();
         }

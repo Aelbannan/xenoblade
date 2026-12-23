@@ -1412,12 +1412,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 // an inline helper: retail reloads mOwner for its second call,
                 // which an inline argument (held in a temp) cannot give.
                 ml::CVec3 from;
-                nw4r::math::MTX34* mf = mOwner->CfObject_getPosSample(0x64);
-                from.set(mf ? ml::CVec3(mf->_03, mf->_13, mf->_23)
+                ml::CMat34* mf = mOwner->CfObject_getPosSample(0x64);
+                from.set(mf ? mf->getTranslation()
                             : *mOwner->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
                 ml::CVec3 to;
-                nw4r::math::MTX34* mt = obj->CfObject_getPosSample(0x64);
-                to.set(mt ? ml::CVec3(mt->_03, mt->_13, mt->_23)
+                ml::CMat34* mt = obj->CfObject_getPosSample(0x64);
+                to.set(mt ? mt->getTranslation()
                           : *obj->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
                 if (ScnRes_SegQueryForward_E348(&from, &to, 0x44A05, 0, 0)) {
                     ml::CVec3 hit;

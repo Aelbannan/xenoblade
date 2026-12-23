@@ -591,7 +591,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 if (mtx == nullptr) {
                     CScnItemModelNw4r* model = mDriver->mSubObj98;
                     if (model != nullptr && (model->flags7A4 & 0x40000000) != 0) {
-                        mtx = (ml::CMat34*)model->field_0x14AC;
+                        mtx = model->field_0x14AC;
                     }
                 }
                 if (mtx != nullptr) {
@@ -733,7 +733,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
         // Reposition: start from the driver's position, prefer the
         // translation of its world matrix when present, and hand the result
         // to the effect's setMoveTargetVec.
-        ml::CMat34* mtx = (ml::CMat34*)mDriver->CfObject_getSubPosWord();
+        ml::CMat34* mtx = mDriver->CfObject_getSubPosWord();
         ml::CVec3* ac = (ml::CVec3*)mDriver->CfObject_getPosVector();
         ml::CVec3 pos;
         pos.x = ac->x;
@@ -1712,7 +1712,7 @@ void cf::CfObjectImplMove::presentEffect() {
     if (mtx == nullptr) {
         CScnItemModelNw4r* fb = mDriver->mSubObj98;
         if ((fb->flags7A4 & 0x40000000) != 0) {
-            mtx = (ml::CMat34*)fb->field_0x14AC;
+            mtx = fb->field_0x14AC;
         }
     }
     if (mtx == nullptr) {

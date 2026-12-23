@@ -196,7 +196,7 @@
   "libs/monolib/include/monolib/device/CDeviceVICb.hpp": {},
   "libs/monolib/include/monolib/device/CFileHandle.hpp": {
    "reg_local": 1,
-   "void_ptr": 3
+   "void_ptr": 5
   },
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
    "void_ptr": 2
@@ -238,7 +238,9 @@
    "void_ptr": 6
   },
   "libs/monolib/include/monolib/lib/CLibHbmControl.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibLayout.hpp": {},
+  "libs/monolib/include/monolib/lib/CLibLayout.hpp": {
+   "void_ptr": 2
+  },
   "libs/monolib/include/monolib/lib/CLibStaticData.hpp": {
    "void_ptr": 3
   },
@@ -641,9 +643,9 @@
    "goto_count": 1
   },
   "libs/monolib/src/device/CDeviceFile.cpp": {
-   "c_style_ptr_cast": 31,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3
+   "extern_c_nonlbl_def": 3,
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -653,14 +655,7 @@
    "goto_count": 1
   },
   "libs/monolib/src/device/CDeviceFileDvd.cpp": {
-   "c_style_prim_ptr_cast": 25,
-   "delete_void_ptr": 3,
-   "deref_arith": 6,
-   "ptr_arith": 10,
-   "ptr_to_int_cast": 10,
-   "raw_hex_escape_str": 4,
-   "reinterpret_cast": 6,
-   "void_ptr": 10
+   "raw_hex_escape_str": 5
   },
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
@@ -679,11 +674,9 @@
    "c_style_ptr_cast": 5
   },
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
-   "c_style_prim_ptr_cast": 12,
-   "c_style_ptr_cast": 9,
-   "extern_c_nonlbl_decl": 1,
-   "ptr_to_int_cast": 2,
-   "void_ptr": 7
+   "c_style_prim_ptr_cast": 11,
+   "c_style_ptr_cast": 8,
+   "void_ptr": 6
   },
   "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
   "libs/monolib/src/device/CDeviceGX.cpp": {
@@ -699,6 +692,10 @@
   },
   "libs/monolib/src/device/CDeviceVI.cpp": {},
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
+  "libs/monolib/src/device/CFileHandle.cpp": {
+   "c_style_prim_ptr_cast": 3,
+   "void_ptr": 4
+  },
   "libs/monolib/src/device/CGXCache.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 2,
@@ -791,12 +788,9 @@
   },
   "libs/monolib/src/lib/CLibHbmControl.cpp": {},
   "libs/monolib/src/lib/CLibLayout.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "goto_count": 1,
-   "ptr_to_int_cast": 6,
-   "reinterpret_cast": 7,
-   "self_params": 2,
-   "void_ptr": 2
+   "ptr_to_int_cast": 5,
+   "reinterpret_cast": 1,
+   "void_ptr": 3
   },
   "libs/monolib/src/lib/CLibStaticData.cpp": {
    "goto_count": 1
@@ -1025,7 +1019,8 @@
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1
+   "extern_c_nonlbl_def": 1,
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "c_style_prim_ptr_cast": 34,
@@ -1106,7 +1101,7 @@
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2,
    "reg_local": 2,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 3,
    "void_ptr": 11
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
@@ -1719,7 +1714,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CCol6System.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
@@ -1892,6 +1887,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/COption.hpp": {},
+  "src/kyoshin/CPartyMemBudget.hpp": {},
   "src/kyoshin/CPartyState.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 5,
@@ -1902,12 +1898,11 @@
   "src/kyoshin/CPartyState.hpp": {},
   "src/kyoshin/CPartyStateWin.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "pseudo_member": 2,
-   "reinterpret_cast": 3
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CPartyStateWin.hpp": {
-   "extern_c_nonlbl_decl": 5,
-   "self_params": 4,
+   "extern_c_nonlbl_decl": 3,
+   "self_params": 2,
    "void_ptr": 2
   },
   "src/kyoshin/CPassiveSkill.cpp": {
@@ -2504,7 +2499,6 @@
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfMapMineManager.hpp": {
@@ -2684,15 +2678,12 @@
    "self_params": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "ptr_pun_deref": 16,
-   "reinterpret_cast": 23,
-   "void_ptr": 7
+   "reinterpret_cast": 8,
+   "self_params": 2,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 6
+   "extern_c_nonlbl_decl": 3
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
   "src/kyoshin/cf/CtrlPc.cpp": {
@@ -2815,12 +2806,11 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 4,
    "goto_count": 5,
-   "ptr_pun_deref": 1,
    "void_ptr": 4
   },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "ptr_pun_deref": 4,
+   "ptr_pun_deref": 2,
    "reinterpret_cast": 7
   },
   "src/kyoshin/cf/code_8018F8D8.hpp": {
@@ -2922,9 +2912,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
-   "c_style_prim_ptr_cast": 18,
-   "deref_arith": 2,
-   "void_ptr": 7
+   "c_style_prim_ptr_cast": 4,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -2976,7 +2965,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectPc.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectPoint.cpp": {
@@ -3202,6 +3191,12 @@
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {
    "void_ptr": 3
   },
+  "src/kyoshin/code_800A34C8.cpp": {
+   "void_ptr": 5
+  },
+  "src/kyoshin/code_800A34C8.hpp": {
+   "void_ptr": 6
+  },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
@@ -3269,7 +3264,6 @@
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
-   "ptr_pun_deref": 2,
    "reinterpret_cast": 1
   },
   "src/kyoshin/code_801A929C.hpp": {},
@@ -3544,11 +3538,8 @@
   },
   "src/kyoshin/menu/CMenuGameClear.hpp": {},
   "src/kyoshin/menu/CMenuGetItem.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 4,
-   "char_literal_cast": 6,
-   "pre_include_define": 1,
-   "reinterpret_cast": 3
+   "c_style_ptr_cast": 1,
+   "pre_include_define": 1
   },
   "src/kyoshin/menu/CMenuGetItem.hpp": {},
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
@@ -3650,8 +3641,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuQstCnt.cpp": {
-   "extern_cpp_decl": 1,
-   "ptr_pun_deref": 4
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuQstCnt.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -3742,8 +3732,7 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 6,
    "extern_c_nonlbl_def": 4,
-   "goto_count": 4,
-   "ptr_pun_deref": 1
+   "goto_count": 4
   },
   "src/kyoshin/menu/code_8018C5FC.cpp": {
    "extern_cpp_decl": 1
@@ -3771,8 +3760,7 @@
    "reinterpret_cast": 16
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
-   "extern_c_nonlbl_decl": 6,
-   "hand_libc_extern": 1,
+   "extern_c_nonlbl_decl": 3,
    "void_ptr": 1
   },
   "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {},
@@ -3812,7 +3800,7 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 14,
    "extern_cpp_decl": 5,
-   "ptr_pun_deref": 3,
+   "ptr_pun_deref": 1,
    "reinterpret_cast": 1,
    "void_ptr": 5
   },
@@ -3875,7 +3863,7 @@
   "src/kyoshin/plugin/plugins.hpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
    "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 6
+   "extern_c_nonlbl_decl": 5
   },
   "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
@@ -3900,13 +3888,12 @@
    "extern_c_nonlbl_decl": 5
   },
   "src/kyoshin/realtimeevt/CREvtModel.cpp": {
-   "c_style_ptr_cast": 14,
+   "c_style_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1,
-   "reinterpret_cast": 2,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModel.hpp": {
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "c_style_ptr_cast": 8,
@@ -7023,6 +7010,70 @@
    "to": 18,
    "date": "2026-12-23",
    "reason": "The save image now holds typed MineSaveRecord rows, and OSCalcCRC16 takes a byte pointer."
+  },
+  {
+   "tu": "libs/monolib/include/monolib/device/CFileHandle.hpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 5,
+   "date": "2026-12-23",
+   "reason": "Raw destination buffers of the file reads, whose type depends on the file."
+  },
+  {
+   "tu": "libs/monolib/include/monolib/lib/CLibLayout.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "The SDK MEMAllocator callback signatures return and take void*."
+  },
+  {
+   "tu": "libs/monolib/src/lib/CLibLayout.cpp",
+   "metric": "void_ptr",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "The SDK MEMAllocator callback signatures return and take void*."
+  },
+  {
+   "tu": "libs/monolib/src/device/CDeviceFile.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "readCommonArchiveFile takes its destination buffer as u32 until its roughly 25 callers are retyped. Assigned to a lane."
+  },
+  {
+   "tu": "libs/monolib/src/device/CDeviceFileDvd.cpp",
+   "metric": "raw_hex_escape_str",
+   "from": 4,
+   "to": 5,
+   "date": "2026-12-23",
+   "reason": "Retail repeats the same Shift-JIS message in a separate block for the wrong-disc case."
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnEffectActNw4r.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "nw4r world matrix returned as the engine's own CMat34. Callers use its translation accessor."
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnItemModelNw4r.cpp",
+   "metric": "reinterpret_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "nw4r world matrix returned as the engine's own CMat34. Callers use its translation accessor."
+  },
+  {
+   "tu": "src/kyoshin/cf/CtrlObjectParam.cpp",
+   "metric": "self_params",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "Two static helpers that retail inlines, keeping their strings in the shared pool and no out-of-line copy. A member form is not shown by any symbol."
   }
  ]
 }

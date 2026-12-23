@@ -50,13 +50,22 @@ GXRenderModeObj* CDeviceVI::renderModes[] = {
     &GXMpal480Prog,
     &GXMpal480ProgSoft
 };
-// sRenderModePalTable at 0x40 (0x3C) - GXRenderMode-like table
-// keep as u32 for dissolved retail bytes; header declares as u32[15]
-// will be reinterpreted via memcpy in updateMainRenderModeStruct
-u32 sRenderModePalTable[15] = {
-    0x00000004, 0x028001C8, 0x021E0013, 0x001002AA, 0x021E0000,
-    0x00000001, 0x00000606, 0x06060606, 0x06060606, 0x06060606,
-    0x06060606, 0x06060606, 0x06060808, 0x0A0C0A08, 0x08000000
+//Used instead of the overscan adjusted mode for non progressive output on PAL
+GXRenderModeObj sRenderModePalTable = {
+    VI_TVMODE_PAL_INT,
+    640, 456, 542,
+    19, 16,
+    682, 542,
+    VI_XFBMODE_DF,
+    GX_FALSE,
+    GX_FALSE,
+    {
+        6, 6, 6, 6, 6, 6,
+        6, 6, 6, 6, 6, 6,
+        6, 6, 6, 6, 6, 6,
+        6, 6, 6, 6, 6, 6
+    },
+    { 8, 8, 10, 12, 10, 8, 8 }
 };
 const VIGamma CDeviceVI::gammaLevels[] = {
     VI_GM_0_1,VI_GM_0_2,VI_GM_0_3,VI_GM_0_4,VI_GM_0_5,VI_GM_0_6,VI_GM_0_7,VI_GM_0_8,VI_GM_0_9,VI_GM_1_0,VI_GM_1_1,VI_GM_1_2,VI_GM_1_3,VI_GM_1_4,VI_GM_1_5,VI_GM_1_6,VI_GM_1_7,VI_GM_1_8,VI_GM_1_9,VI_GM_2_0,VI_GM_2_1,VI_GM_2_2,VI_GM_2_3,VI_GM_2_4,VI_GM_2_5,VI_GM_2_6,VI_GM_2_7,VI_GM_2_8,VI_GM_2_9,VI_GM_3_0
@@ -248,67 +257,51 @@ float CDeviceVI::getWidthScale(){
 struct through GXAdjustForOverscan. */
 bool CDeviceVI::initBaseRenderModeStruct(u32 renderModeIndex, u32 viWidth){
     if(renderModeIndex != 0){
-        //Get the converted tv format/scan mode from the index value
-        u32 scanMode = renderModeIndex & 0xF;
-        u32 tvFormat = (renderModeIndex >> 4) & 0xF;
+        //See calculateRenderModeIndex
+        u32 tvFormat = renderModeIndex & 0xF;
+        u32 scanMode = renderModeIndex & 0xF0;
+        spInstance->unk2C0 = renderModeIndex;
 
-        //Has to be be like this to match for some reason :/
-        CDeviceVI* instance = spInstance;
-
-        //Return if either the scan mode/tv format values are invalid
-        if(scanMode >= MAX_SCAN_MODE){
-            return false;
-        }
-        
-        if(tvFormat >= MAX_TV_FORMAT){
+        if(tvFormat > TV_FORMAT_MPAL){
             return false;
         }
 
-        //If the tv format is EURGB60, change it to PAL if the scan mode isn't progressive
-        //Why is this done?
-        if(tvFormat == TV_FORMAT_EURGB60 && instance->mScanMode != VI_SCANMODE_PROG){
-            tvFormat = TV_FORMAT_PAL;
-        }
-
-        u32 newIndex = tvFormat + (scanMode * 4);
-        GXRenderModeObj* renderMode = renderModes[newIndex];
-
-        //Make sure the render mode is valid
-        if(renderMode == nullptr){
-            //XC3D debug message: Panic("CDeviceVI: render index %d doesn\'t exist", newIndex)
+        if(scanMode != SCAN_MODE_DS << 4 && scanMode != SCAN_MODE_PROG << 4 && scanMode != SCAN_MODE_INT << 4){
             return false;
         }
 
-        //Copy the render mode struct
-        std::memcpy(&spInstance->mBaseRenderMode, renderMode, sizeof(GXRenderModeObj));
+        u32 newIndex = (scanMode >> 4) + tvFormat * 4;
 
+        if(renderModes[newIndex] == nullptr){
+            return false;
+        }
 
-        u16 width = SCREEN_WIDTH;
-        u32 height = SCREEN_HEIGHT;
+        std::memcpy(&spInstance->mBaseRenderMode, renderModes[newIndex], sizeof(GXRenderModeObj));
 
-        //Why not just get the instance variable once???
-        spInstance->mBaseRenderMode.fbWidth = width;
-        spInstance->mBaseRenderMode.efbHeight = height;
-        spInstance->mBaseRenderMode.xfbHeight = height;
-        spInstance->mBaseRenderMode.viHeight = height;
+        spInstance->mBaseRenderMode.fbWidth = SCREEN_WIDTH;
+        spInstance->mBaseRenderMode.efbHeight = SCREEN_HEIGHT;
+        spInstance->mBaseRenderMode.xfbHeight = SCREEN_HEIGHT;
+        spInstance->mBaseRenderMode.viHeight = SCREEN_HEIGHT;
 
         if(viWidth == 0){
-            //If no custom VI width is specified, determine the VI width based on the aspect ratio
             viWidth = isWideAspectRatio() ? VI_WIDTH_16_9 : VI_WIDTH_4_3;
         }else{
-            //???
             spInstance->mBaseRenderMode.viWidth = viWidth;
         }
 
         spInstance->mBaseRenderMode.viWidth = viWidth;
 
-        //Calculate the VI x/y offset to make the final image be centered
-        u16 xOffset = (VI_MAX_WIDTH - spInstance->mBaseRenderMode.viWidth)/2;
-        spInstance->mBaseRenderMode.viXOrigin = xOffset;
-        u16 yOffset = (VI_MAX_HEIGHT - spInstance->mBaseRenderMode.xfbHeight)/2;
-        spInstance->mBaseRenderMode.viYOrigin = yOffset;
+        //Center the image
+        spInstance->mBaseRenderMode.viXOrigin = (VI_MAX_WIDTH - spInstance->mBaseRenderMode.viWidth)/2;
+        spInstance->mBaseRenderMode.viYOrigin = (VI_MAX_HEIGHT - spInstance->mBaseRenderMode.xfbHeight)/2;
 
         spInstance->unk2A0 = lbl_8065A6B8[newIndex];
+
+        //The table has no modes of its own for 60Hz PAL
+        if(tvFormat == TV_FORMAT_EURGB60){
+            spInstance->mBaseRenderMode.viTVmode = scanMode == SCAN_MODE_PROG << 4 ? VI_TVMODE_EURGB60_PROG : VI_TVMODE_EURGB60_INT;
+        }
+
         spInstance->setFlag(VI_FLAG_3, true);
     }
 
@@ -329,7 +322,7 @@ bool CDeviceVI::updateMainRenderModeStruct(){
 
         bool isPal = VIGetTvFormat() == VI_TVFORMAT_PAL;
         if(isPal && temp != 2){
-            memcpy(&mMainRenderMode, sRenderModePalTable, sizeof(GXRenderModeObj));
+            memcpy(&mMainRenderMode, &sRenderModePalTable, sizeof(GXRenderModeObj));
         }else{
             GXAdjustForOverscan(&mBaseRenderMode, &mMainRenderMode, unk2A0.x, unk2A0.y);
         }
@@ -408,13 +401,14 @@ void CDeviceVI::beginFrame(){
     //Call the frame begin callback
     cb(CDeviceVICb::VI_CALLBACK_BEGIN_FRAME);
 
-    //Update the fps values if a new VIs/frame value is set. This doesn't get used in release.
+    //Switch to a new VIs/frame value if one is set. This doesn't get used in release.
     if(spInstance->mNewVisPerFrame != 0){
         spInstance->mVisPerFrame = spInstance->mNewVisPerFrame;
         spInstance->mNewVisPerFrame = 0;
-        spInstance->mTargetFramerate = isTvFormatPal() ? 50/spInstance->mVisPerFrame : 60/spInstance->mVisPerFrame;
-        spInstance->mSecPerFrame = 1.0f/spInstance->mTargetFramerate;
     }
+
+    spInstance->mTargetFramerate = isTvFormatPal() ? 50/spInstance->mVisPerFrame : 60/spInstance->mVisPerFrame;
+    spInstance->mSecPerFrame = 1.0f/spInstance->mTargetFramerate;
 
     //Draw the frame
     CDeviceGX::drawFrame();

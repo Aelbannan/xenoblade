@@ -94,7 +94,7 @@ s32 spawnPcEffect(u32 type, s32 slot) {
     // the actor's sample matrix for this slot.
     gpPcEffectData->mEntries[slot].mObj = obj;
     gpPcEffectData->mEntries[slot].mMat =
-        (ml::CMat34*)gpPcEffectData->mField0C->CfObject_getPosSample(sSlotSampleIds[slot]);
+        gpPcEffectData->mField0C->CfObject_getPosSample(sSlotSampleIds[slot]);
     gpPcEffectData->mEntries[slot].mActive = 1;
 
     // Push the transform's translation and rotation into the object.

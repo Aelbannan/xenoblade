@@ -10,5 +10,3 @@ struct CItemData;
 
 // Round to the nearest integer, ties away from zero.
 s32 RoundHalfAway0(float f);
-// Crystal (kind 9) items whose low state bits read 2 (skill crystals).
-int IsSkillItem(CItemData* item);

@@ -12,9 +12,10 @@ struct CVec3;
 
 // Shared scene object (@sdata21) and event/presentation flag word (.sbss):
 // canonical declarations for the whole tree; definitions in CfGameManager.cpp.
-// Reads that must stay separate loads use explicit volatile casts
-// (e.g. *(volatile u32*)&gmGameFlags).
+// Flag tests go through gmTestGameFlags: retail loads the word once per test.
 extern CScn* gmScene;
+class CView;
+extern CView* gmCurrentView;
 extern u32 gmGameFlags;
 
 // Tests gmGameFlags through a const view; a const-qualified load is never

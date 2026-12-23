@@ -25,7 +25,7 @@ public:
     virtual bool isBusy();           // walk slot reached while loading
     virtual int vfunc_20();          // returns 1
     virtual void vfunc_24();         // clears flag 0x20
-    virtual void setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind);
+    virtual void setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind);
     virtual int reset();
     virtual void releaseAnims();
     virtual bool OnFileEvent(CEventFile* pEvent);

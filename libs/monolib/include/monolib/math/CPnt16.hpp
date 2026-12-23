@@ -6,7 +6,7 @@ namespace ml {
     struct CPnt16{
         CPnt16(){}
 
-        CPnt16(s16 x, s16 y){
+        CPnt16(int x, int y){
             set(x,y);
         }
 
@@ -21,6 +21,12 @@ namespace ml {
 
         CPnt16 operator-() const {
             return CPnt16(-x, -y);
+        }
+
+        CPnt16 operator+(const CPnt16& rhs) const {
+            s16 sumX = x + rhs.x;
+            s16 sumY = y + rhs.y;
+            return CPnt16(sumX, sumY);
         }
 
         /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,

@@ -76,6 +76,8 @@ namespace cf{
         CfGameManager();
 
         static CfGameManager* getInstance();
+        // The game's main view.
+        static CView* getMainView() { return gmCurrentView; }
         // Presentation/event flag probe on gmGameFlags (defined in CfCam.cpp).
         // Retail callers evaluate getInstance() first, then pass only the mask.
         static bool isGlobalCamFlagSet(int mask);

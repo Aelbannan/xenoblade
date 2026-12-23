@@ -429,7 +429,7 @@ void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u16 arg4) {
     u16 id = item != NULL ? (u16)(item->mWord.mId) : 0;
     u16 slot = mKind == 4 ? id : arg2;
     int kind = (u8)BdatGetItemType(slot);
-    if (item != NULL && (IsSkillItem(item) != 0 || item->IsKind9State3())) {
+    if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) {
         kind = 9;
     }
     switch (kind) {
@@ -3718,7 +3718,7 @@ void CItemBoxInfo2::SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
     u16 id = item != NULL ? (u16)(item->mWord.mId) : 0;
     if (mKind == 4) arg2 = id;
     int kind = (u8)BdatGetItemType(arg2);
-    if (item != NULL && (IsSkillItem(item) != 0 || item->IsKind9State3())) kind = 9;
+    if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = 9;
     switch (kind) {
     case 2:
         RenderKind2(arg2, arg3, arg4);

@@ -23,7 +23,6 @@ namespace cf { class CfResPcImpl; }
 // C-ABI imports from other kyoshin units: retail links them under their
 // unmangled names, so the declarations need C linkage to emit the exact
 // reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
-extern "C" void __ct__8009F8B8(cf::CtrlObjectParamEntry* paramObj); // CtrlObjectParam.cpp (arts/param ctor)
 
 void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp

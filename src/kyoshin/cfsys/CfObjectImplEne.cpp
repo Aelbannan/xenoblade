@@ -302,13 +302,13 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (enemy->mSubObj98 == 0) goto fail;
     if (mDriver->mSubObj98 == 0) goto fail;
 
-    nw4r::math::MTX34* t1 = enemy->CfObject_getSubPosWord();
-    nw4r::math::MTX34* t2 = mDriver->CfObject_getSubPosWord();
+    ml::CMat34* t1 = enemy->CfObject_getSubPosWord();
+    ml::CMat34* t2 = mDriver->CfObject_getSubPosWord();
     if (t1 == 0 || t2 == 0) goto fail;
 
     // Positions of both targets, then the horizontal direction t2 -> t1.
-    ml::CVec3 t1pos(t1->_03, t1->_13, t1->_23);
-    ml::CVec3 t2pos(t2->_03, t2->_13, t2->_23);
+    ml::CVec3 t1pos(t1->m[0][3], t1->m[1][3], t1->m[2][3]);
+    ml::CVec3 t2pos(t2->m[0][3], t2->m[1][3], t2->m[2][3]);
     ml::CVec3 diff(t1pos.x - t2pos.x, t1pos.y - t2pos.y, t1pos.z - t2pos.z);
     ml::CVec3 dir(diff.x, 0.0f, diff.z);
 

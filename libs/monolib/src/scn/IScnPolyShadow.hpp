@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CCol4.hpp"
 
 class CScnItemModelNw4r;
 
@@ -41,6 +42,14 @@ public:
     virtual void setOffsetFrom(const void* src);
     virtual void setFlag100(u32 enable);
     virtual void setFlag80(u32 enable, float v);
+
+    void setColor(const ml::CCol4& rgba) {
+        GXColor color = rgba;
+        mColorR = color.r;
+        mColorG = color.g;
+        mColorB = color.b;
+        mColorA = color.a;
+    }
 
     /* 0x04 */ u8 mColorR;
     /* 0x05 */ u8 mColorG;

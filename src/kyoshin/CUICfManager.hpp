@@ -284,7 +284,7 @@ CMenuTutorialList* CUICfManager_queueTutorialListMenu(u32 arg);
 CMenuGameClear* CUICfManager_queueGameClearMenu();
 CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
 CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg);
-CMenuGetItem* CUICfManager_queueGetItemMenuById(u32 arg);
+CMenuGetItem* CUICfManager_queueGetItemMenuText(const char* text);
 CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg);
 int CUICfManager_tryResetSlots();
 int CUICfManager_claimSlotByTemplate(CItemFour* src);

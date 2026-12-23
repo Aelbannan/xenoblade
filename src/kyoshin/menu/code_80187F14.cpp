@@ -807,11 +807,8 @@ void MenuSnd_PushSlotVolume_896C(s32 index, u32 type, float f1, float f2) {
 
 extern "C" s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol) {
     if (cf::CfGameManager::isSceneActive()) return 0;
-    // Two explicit volatile loads (retail emits both up front).
     // Bit 22 (0x400000) set and bit 18 (0x40000) clear -> refuse.
-    u32 flagsA = *(volatile u32*)&gmGameFlags;  // canonical decl: CfGameManagerData.hpp (non-volatile)
-    u32 flagsB = gmGameFlags;
-    if ((flagsA & 0x400000) != 0 && (flagsB & 0x40000) == 0) return 0;
+    if (gmTestGameFlags(0x400000) && !gmTestGameFlags(0x40000)) return 0;
     if (MenuSnd_QuerySlotLive_89A04(name) == 0) return 0;
     s32 slot = MenuSnd_FindFreeSlot_87C8(type, 2, 4);
     if (MenuSnd_RequestPlay_88B80(slot, name, vol, 1.0f, 0) != 0) return slot;

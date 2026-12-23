@@ -17,17 +17,23 @@ class AnimTransform;
 
 class CScn;
 
+// Entry kinds (name-guesses, after the table each kind's text comes from).
+enum GetItemType {
+    kGetItemNone,
+    kGetItemItem,   // item name or given text
+    kGetItemBattle, // MNU_battle row
+    kGetItemAward,  // JNL_playaward row
+};
+
 // One get-item entry (stride 0x42 bytes). The item type byte gates whether
 // the entry is shown, the name is a sprintf'd string, and the tail byte
 // holds the BDAT row id given to AppendEntry (reused as the exp-lookup key
 // for type-3 entries when the entry is displayed).
 struct GetItemEntry {
-    u8 type;         // 0x00 (1 = ? / 2 = ? / 3 = ?, or 0 = empty)
+    u8 type;         // 0x00 GetItemType
     char name[0x40]; // 0x01 sprintf target
     u8 bdatId;       // 0x41 BDAT row id (AppendEntry arg0; 0 for type-1)
 }; // 0x42 bytes
-
-// Selects the variant constructor (it takes the same arguments as the single one).
 
 /*
  * Get-item screen controller (IUICf task with IWorkEvent and IScnRender bases).
@@ -38,7 +44,7 @@ struct GetItemEntry {
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mField_94, mField_2AF = 1
-    CMenuGetItem(CScn* parent, s32 arg);                    // variant: arg -> mField_98, mField_2AF = 1
+    CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mField_2AF = 1
     CMenuGetItem(CScn* parent, u32 arg0, u32 arg1);         // multi: args -> mField_9C/9D, mField_2AF = 0
     virtual ~CMenuGetItem();
 
@@ -48,7 +54,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     void RefreshSingle(u32 arg);
-    void RefreshVariant(u32 arg);
+    void RefreshVariant(const char* text);
     void AppendEntry(int arg0, int arg1);
     void TickDisplay();
 
@@ -56,25 +62,23 @@ public:
     /* 0x64 */ UnkClass_8045F564 mMemRegion; // scratch region for the layout file data
     /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore
     /* 0x78 */ nw4r::lyt::AnimTransform* mField_78; // first anim transform
-    /* 0x7C */ nw4r::lyt::Pane* mField_7C; // FindPaneByName result (variant 1)
-    /* 0x80 */ nw4r::lyt::Pane* mField_80; // FindPaneByName result (variant 2)
-    /* 0x84 */ nw4r::lyt::Pane* mField_84; // FindPaneByName result (variant 3)
+    /* 0x7C */ nw4r::lyt::Pane* mTitlePanes[3]; // pic_title, pic_title01, pic_title02 (one per entry kind)
     /* 0x88 */ u8 mField_88;
     /* 0x8C */ f32 mField_8C;
     /* 0x90 */ u8 mField_90;               // read by CMenuGetItem_GetField90
     /* 0x94 */ u32 mField_94;              // single variant stores the ctor arg
-    /* 0x98 */ s32 mField_98;              // variant stores the ctor arg
+    /* 0x98 */ const char* mText;            // variant stores the text given to the ctor
     /* 0x9C */ u8 mField_9C;               // multi variant stores ctor arg0
     /* 0x9D */ u8 mField_9D;               // multi variant stores ctor arg1
     /* 0x9E */ GetItemEntry mItems[8];     // get-item entries (8 * 0x42 bytes)
     /* 0x2AE */ u8 mField_2AE;             // entry count
-    /* 0x2AF */ u8 mField_2AF;             // single/variant: 1
+    /* 0x2AF */ u8 mField_2AF;             // GetItemType shown
     /* 0x2B0 */ u16 mField_2B0;
 }; // size: 0x2B4
 
 // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
 CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg);
-CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg);
+CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, const char* text);
 CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
 u32 CMenuGetItem_IsActive();
 int CMenuGetItem_GetField90();

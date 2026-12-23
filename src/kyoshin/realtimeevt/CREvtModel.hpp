@@ -15,6 +15,7 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 
+class CScnItemAnim;
 class CScnItemModel;
 namespace nw4r {
 namespace g3d {
@@ -63,7 +64,7 @@ public:
     virtual int vfunc_20();         // returns 0
     virtual void vfunc_24();        // empty (CTaskREvtSequence.cpp)
     virtual void setVisible(int visible);
-    virtual void setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind);
+    virtual void setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind);
     virtual void onEvent(u32 visible);  // empty
     virtual int reset();            // releaseAnims() once (flag 0x80)
     virtual void releaseAnims();
@@ -71,7 +72,7 @@ public:
     void* evtModelDataPtr();
     int isEvtDataFlagSet();
     void setupShadow(CScnItemModel* pModel);
-    void applyHideParts(void* pAnim, CScnItemModel* pModel, int flag);
+    void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
     // Event-sequence hooks, defined in CTaskREvtSequence.cpp (retail text order).
     int checkRunGuard();
     void insertRtEvent();
@@ -86,10 +87,10 @@ public:
     /* 0x18 */ u32 mFlags;              // 0x400: toggled at the mPtr1C toggle frames
     /* 0x1C */ CREvtModelParam* mPtr1C;  // sequence model record
     /* 0x20 */ CScnItemModel* mModel;
-    /* 0x24 */ void* mData;             // current animation
-    /* 0x28 */ void* mPtr28;            // previous animation
-    /* 0x2C */ int mField2C;
-    /* 0x30 */ int mField30;
+    /* 0x24 */ CScnItemAnim* mData;             // current animation
+    /* 0x28 */ CScnItemAnim* mPtr28;            // previous animation
+    /* 0x2C */ s32 mField2C;
+    /* 0x30 */ s32 mField30;
     /* 0x34 */ int mField34;            // toggle index
 };
 

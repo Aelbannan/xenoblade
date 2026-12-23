@@ -117,6 +117,19 @@ public:
         return ml::CRect16(mFrame.getViewPos(), size);
     }
 
+    void setClearColor(const ml::CCol4& color){
+        mClearColor = color;
+    }
+
+    // name-guess: queues message 5 (clears bit 2 of unk278) or 4 (sets it).
+    void setMsgFlag4(bool clear){
+        u32 msg = 4;
+        if(clear){
+            msg = 5;
+        }
+        mContextMsg.enqueue(msg);
+    }
+
     // Rect helpers: retail passes the target rect in r3 and the source view in
     // r4, so they are class-scope statics (no `this`).
     static void fitRectToView(ml::CRect& rect, CView* other);

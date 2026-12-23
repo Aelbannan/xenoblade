@@ -70,7 +70,7 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* 
             if (flag != 0) {
                 u32 mtxId = node->GetMtxID();
                 actNw4r->mActs[actNw4r->mCount] =
-                    actNw4r->mpMgr->field_0x147C->GetWldMtxArray() + mtxId;
+                    reinterpret_cast<ml::CMat34*>(actNw4r->mpMgr->field_0x147C->GetWldMtxArray() + mtxId);
                 const char* p = node->GetName();
                 const char* q = node->GetName();
                 u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
@@ -179,7 +179,7 @@ ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
 }
 
 // Id lookup: scan the u16 id table before falling back to the linked model.
-nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActById(u32 id) const {
+ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActById(u32 id) const {
     if ((this->mpMgr->flags7A4 & 0x40000000) == 0) {
         return 0;
     }
@@ -201,10 +201,10 @@ u32 CScnEffectActNw4r::EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const 
     for (u32 i = 0; i < count; i++) {
         if (this->mIds[i] == id) {
             // Named in z,y,x order so MWCC's load scheduler matches retail.
-            nw4r::math::MTX34* act = this->mActs[i];
-            float z = act->_23;
-            float y = act->_13;
-            float x = act->_03;
+            ml::CMat34* act = this->mActs[i];
+            float z = act->m[2][3];
+            float y = act->m[1][3];
+            float x = act->m[0][3];
             out->x = x;
             out->y = y;
             out->z = z;
@@ -219,7 +219,7 @@ u32 CScnEffectActNw4r::EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const 
 }
 
 // Index lookup: the local table first, then the linked model's table.
-nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const {
+ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const {
     if (this->mCount > idx) {
         return this->mActs[idx];
     }

@@ -418,7 +418,7 @@ void CfMapMineManager::UpdateMsgRing() {
     }
 
     if (expired) {
-        CUICfManager_queueGetItemMenuById((u32)&mMsgs[0]);
+        CUICfManager_queueGetItemMenuText(mMsgs[0].mText.c_str());
         mMsgs.pop_front();
     }
 }

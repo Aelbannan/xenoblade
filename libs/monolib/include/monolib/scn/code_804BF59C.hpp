@@ -62,6 +62,13 @@ public:
     // Const: retail reloads mFlags for every update after a test, which MWCC
     // does only when the test reads through a const object.
     bool isFlag(u32 flag) const { return (mFlags & flag) != 0; }
+    void setFlag(u32 flag, int enable) {
+        if (enable) {
+            mFlags |= flag;
+        } else {
+            mFlags &= ~flag;
+        }
+    }
 
     CScnEnvLgtData& operator=(const CScnEnvLgtData& rhs);
     void initLights();  // name-guess: inlined into the constructor

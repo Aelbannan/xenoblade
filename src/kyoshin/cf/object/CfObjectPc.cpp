@@ -207,7 +207,7 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
 
 // Looks up the data object for the index at +0x3F28, then runs its ctor.
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc166() {
-    __ct__8009F8B8(CtrlObjectParam_GetCharEntry(unk8C_3));
+    CtrlObjectParam_GetCharEntry(unk8C_3)->rebuildArtsSet();
 }
 
 void cf::CfObjectPc::CActorParam_UnkVirtualFunc167() {

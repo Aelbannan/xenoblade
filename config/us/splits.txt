@@ -416,13 +416,19 @@ kyoshin/cf/CtrlRemote.cpp:
 	.sdata        start:0x80661c70 end:0x80661c78
 	.sdata2        start:0x80666730 end:0x80666770
 kyoshin/cf/CtrlObjectParam.cpp:
-	extab       start:0x8000901C end:0x80009184
-	extabindex  start:0x80024898 end:0x80024AB4
-	.text       start:0x8009DFDC end:0x800A43EC
+	extab       start:0x8000901C end:0x80009154
+	extabindex  start:0x80024898 end:0x80024A6C
+	.text       start:0x8009DFDC end:0x800A3D90
 
 	.data        start:0x805280d8 end:0x805280e8
-	.rodata        start:0x804fbc28 end:0x804fbf60
+	.rodata        start:0x804fbc28 end:0x804fbf58
 	.sdata2        start:0x80666770 end:0x806667d0
+kyoshin/code_800A34C8.cpp:
+	extab       start:0x80009154 end:0x80009184
+	extabindex  start:0x80024A6C end:0x80024AB4
+	.text       start:0x800A3D90 end:0x800A43EC
+	.rodata     start:0x804FBF58 end:0x804FBF60
+
 kyoshin/code_800A3B24.cpp:
 	extab       start:0x80009184 end:0x8000925C
 	extabindex  start:0x80024AB4 end:0x80024BC8
@@ -894,7 +900,7 @@ kyoshin/menu/CMenuGetItem.cpp:
 	.text       start:0x8014A184 end:0x8014B270
 
 	.data        start:0x8052EA40 end:0x8052eb40
-	.rodata        start:0x805018c0 end:0x80501978
+	.rodata        start:0x805018c0 end:0x80501968
 	.sbss        start:0x806641A8 end:0x806641B0
 	.sdata        start:0x80662250 end:0x80662258
 	.sdata2     start:0x80667418 end:0x80667428
@@ -903,6 +909,7 @@ kyoshin/cf/object/CAIAction.cpp:
 	extabindex  start:0x80028654 end:0x80028708
 	.text       start:0x8014B270 end:0x80154630
 
+	.rodata      start:0x80501968 end:0x80501978
 	.data        start:0x8052eb40 end:0x8052f5a8
 	.sbss        start:0x806641B0 end:0x806641B8
 	.sdata2     start:0x80667428 end:0x80667460
@@ -6363,7 +6370,11 @@ monolib/src/device/CDeviceFileDvd.cpp:
 	.rodata	start:0x80522CA8 end:0x80522D40
 	.sbss	start:0x80665670 end:0x80665678
 	.sdata	start:0x806636E0 end:0x806636E8
-	.text	start:0x80453868 end:0x80454B64
+	.text	start:0x80453868 end:0x80454434
+
+monolib/src/device/CFileHandle.cpp:
+	.text       start:0x80454434 end:0x80454B64
+
 monolib/src/device/CDeviceFileJob.cpp:
 	.data	start:0x8056C4D8 end:0x8056C598
 	.rodata	start:0x80522D40 end:0x80522D50

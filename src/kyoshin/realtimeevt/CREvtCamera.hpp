@@ -54,7 +54,7 @@ public:
     virtual void vfunc_1C();  // per-frame update from the scene model animation
     void setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBind* bind);
 
-    bool hasRegisteredTask(s16 taskID) const {
+    bool hasRegisteredTask(s16 taskID) {
         for (s32 j = 0; j < (s32)mTaskCount434; j++) {
             if (mTaskArray334[j] == taskID) {
                 return true;
@@ -131,12 +131,3 @@ public:
 
 using cf::CREvtCamera;
 
-
-// Retail data symbols referenced by this TU (imports; global-scope externs are
-// unmangled by MWCC, so no extern "C" is needed here).
-// +0x00: "CamEvent" string pool (offsets used as sub-string names)
-extern const char lbl_eu_805036D8[];
-// Default floats (camera fov / player fields)
-// Double constant used by the manual u32->f64 bit trick in REvtCam_UpdateFromAnim
-// (0x4330000080000000).
-extern f64 lbl_eu_806678B8;

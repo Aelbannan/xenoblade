@@ -7150,3 +7150,16 @@ Counts are from that day's source. Don't change these without new evidence.
 - w1 round 3: CastRayAabb and SweepSegmentAabb match if ml::math::abs takes `const float&`, but EffFxApplySceneMatrix, which passes expressions, then loses its match: find a
   signature or overload that fits both. findWalkRoute's target stays const void* until kyoshin's CVoicePos is typed as CVec3. Accepted: ColiYaw as a shared inline
   (three call sites, two units). Traverse*, ProcessBoxTree, clipTri6Plane, resolveHitBwd and makeObbPlanes had two rounds without new information.
+- w3 round 3: retail's precompiled headers also cover monolib (monolib.pch++, name and contents are guesses): CView's inlines in the -O4,s unit CPartyStateWin have the -O4,p shape.
+  Adding CView.hpp to nw4r_g3d.pch++ instead costs CTaskREvtSequence two functions. Unsure spellings: CScnItemAnim::getChrNum (register evidence only), setMsgFlag4, CPnt16(int, int).
+  Leads: const on the other EvtSeq*Bind parameters; CfScript needs only its extab; writeVec3f and its siblings look like ml::CVec3/CMat33 members (nine units, one owner, together
+  with w5's noopAnimVec3).
+- w4 round 4: CDeviceFile::readCommonArchiveFile's first argument is a destination buffer, kept as u32 with one cast because void* touches about 25 callers: worth one change of its own.
+  CDeviceFile::createReadJob is a dead-stripped reconstruction (string-pool order). Unsure spellings: registerHandle/addHandle and removeHandle/destroyHandle levels, the fallthrough in
+  CFileHandle::destroy, CLight's rotate(). CDeviceFileCri still has its own CFileHandle view. Left on registers: CLibLayout::layoutAllocCallback (12), CFileHandle::destroy (6),
+  CDeviceFontLayer::measureTextWidth (13) and drawTextGrid (51).
+- w2 round 3: BDAT columns are left-justified in the returned word, so `(u8)word` / `(u16)word` reads the wrong end; use BdatValue. Fixed in CtrlObjectParam and CfObjectEne.
+  Same narrowing still in CfMapEffectManager (10), CfMapMineManager (10), CfMapItemManager (4), CfCamEvent_1 (3): not checked against retail yet.
+  code_800A34C8 (heap block list) is its own TU; its class still has the historical CtrlObjectParamArtsList name. CtrlObjectParamArtsState is a packed union: retail copies a
+  pair with one halfword at an odd stride. Unsure spellings: two stripped prints in scanRows, static updateWeaponPower/raiseArtsLevelIfDue taking self, and in functions still open the
+  `if (count < val)` guard in rampArtsLevel (kept only because it scores better), `2 < diff` ranges, and the lvColumn local in the enemy setup.

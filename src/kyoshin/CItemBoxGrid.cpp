@@ -874,7 +874,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         CItemData* item = CItem_kindPtr(field_2802, entries[offset].id);
         if (item != NULL && item->field_00 != 0) {
 
-            if (IsSkillItem(item)) {
+            if (item->IsKind9State2()) {
                 CItemImpl* inst = CItem_initItemImplInstances(item);
                 u32 v = inst->isCylinder(item);
                 int sel = 0x9d;
@@ -964,22 +964,6 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         }
     }
     return NULL;
-}
-
-// Check if an object has type 9 (extracted from vtable bits) and subtype 2.
-// noinline: retail callers emit `bl` (the unit builds with -inline and would
-// otherwise fold this body into every call site).
-int IsSkillItem(CItemData* obj) {
-    u32 w = obj->field_00;
-    u32 type = (w >> 16) & 0xF;
-    int result = 0;
-    if (type == 9) {
-        u8 sub = obj->field_07 & 3;
-        if (sub == 2) {
-            result = 1;
-        }
-    }
-    return result;
 }
 
 // Forward declarations for sort helpers defined later in this file.
@@ -1447,8 +1431,8 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                     swapped = 1;
                 }
             } else if (mode == 9) {
-                u32 a = IsSkillItem(obj1);
-                u32 b = IsSkillItem(obj2);
+                u32 a = obj1->IsKind9State2();
+                u32 b = obj2->IsKind9State2();
                 // A non-zero vf80 result zeroes that side's key.
                 if ((u16)CItem_initItemImplInstances(obj1)->isCylinder(obj1) != 0) a = 0;
                 if ((u16)CItem_initItemImplInstances(obj2)->isCylinder(obj2) != 0) b = 0;
@@ -3965,7 +3949,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
-                if (IsSkillItem(obj)) {
+                if (obj->IsKind9State2()) {
                     name = MakeTplNameSysFile(0x155);
                     tex = static_cast<TPLPalette*>(this->field_40->GetResource(0x74696d67, name, 0));
                 } else {
@@ -4064,7 +4048,7 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
-                if (IsSkillItem(obj)) {
+                if (obj->IsKind9State2()) {
                     // skill item - use the 0x191..0x18d mapping below
                 } else {
                     u32 w = obj->field_00;

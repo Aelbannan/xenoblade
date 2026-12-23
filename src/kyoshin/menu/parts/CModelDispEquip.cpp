@@ -496,13 +496,12 @@ void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* liste
 void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &this->actParamHolder;
     int outType;
-    CModelDispFileCtx ctx;
+    CPartyMemBudget budget;
     f32 tmpA[3];
     f32 tmpB[3];
     char buf1[0x20];
     char buf2[0x20];
     char buf3[0x20];
-    PartyStateWin_InitMemCounters(&ctx);
     if (holder->mModel != 0) return;
 
     CtrlObjectParam_GetSlotTableBase();
@@ -532,7 +531,7 @@ void CModelDispEquip::BuildEquipModel() {
                 sprintf(buf1, &lbl_eu_80507FF8[0x11], charId, 0, 0xa);
             }
             int size = CDeviceFile::getFileSize(buf1, 1);
-            u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
+            mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, this, 0, 0);
             this->fileSlots[6].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
@@ -548,7 +547,7 @@ void CModelDispEquip::BuildEquipModel() {
                 sprintf(buf2, &lbl_eu_80507FF8[0x11], charId, 0, 0x14);
             }
             int size = CDeviceFile::getFileSize(buf2, 1);
-            u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
+            mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, this, 0, 0);
             this->fileSlots[7].handle = fh;
             CDeviceFile::setHandleFlag1(fh);
@@ -570,7 +569,7 @@ void CModelDispEquip::BuildEquipModel() {
             }
             int size = CDeviceFile::getFileSize(buf3, 1);
             if (size >= 0) {
-                u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
+                mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
                 CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, this, 0, 0);
                 this->fileSlots[8].handle = fh;
                 CDeviceFile::setHandleFlag1(fh);
@@ -579,7 +578,7 @@ void CModelDispEquip::BuildEquipModel() {
         allLoaded = 0;
     }
 
-    // Per-slot equip model files (slots 0-4): charId <= 8 registers the model
+    // Per-slot equip model files (slots 0-5; slot 5 is the weapon): charId <= 8 registers the model
     // directly via CfRes_tryResolveToken; larger ids go through the async file load.
     // Buffer declared outside the loop with explicit per-iteration resets:
     // the invariant zero stores hoist into a saved reg (retail r20) instead
@@ -588,20 +587,20 @@ void CModelDispEquip::BuildEquipModel() {
     // false-init + explicit resets keep the ctor inline (retail emits two
     // zero stores); note MWCC folds any spelling of these constants into
     // identical code.
-    for (u32 i = 1; i <= 5; i++) {
+    for (u32 i = 1, slot = 0; i <= 6; i++, slot++) {
         u32 modelId = holder->equipPtrs[i];
         if (modelId == 0) continue;
         buf.mString[0] = '\0';
         buf.mLength = 0;
         if (Tok_FormatStr(buf, modelId, 1, 1) == 0) continue;
-        FileSlot* fs = &this->fileSlots[i - 1];
+        FileSlot* fs = &this->fileSlots[slot];
         if (fs->data != 0) continue;
         allLoaded = 0;
         if (CfRes_isGridLoadIdle() == 0) continue;
         if (charId > 8) {
             if (fs->handle != 0) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
-            u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
+            mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
             fs->handle = fh;
             CDeviceFile::setHandleFlag1(fh);
@@ -724,12 +723,11 @@ void CModelDispEquip::BuildEquipModel() {
 // ============================================================
 // Load the equip model arc: build the packed path token from `param` and
 // the manager handle, size the file, pick an alloc handle for the buffer
-// (PartyStateWin_PickAllocHandle), and kick the async read into modelFileHandle.
+// (CPartyMemBudget::pickHandle), and kick the async read into modelFileHandle.
 // Path token: param<<20 | 0x78000000 | (rotl(handle,22) into bits 15..21) -
 // retail emits slwi + oris + rlwimi for exactly this expression form.
 int CModelDispEquip::LoadModelArc(u32 param) {
-    CModelDispFileCtx ctx;
-    PartyStateWin_InitMemCounters(&ctx);
+    CPartyMemBudget budget;
     if (this->modelData != 0)
         return 1;
     // Positive-condition nesting: retail branches OVER the body to the shared
@@ -745,7 +743,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         Tok_FormatStr(buf, ((u32)param << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
         int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
-            u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
+            mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
             this->modelFileHandle = fh;
             CDeviceFile::setHandleFlag1(fh);

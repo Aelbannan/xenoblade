@@ -206,7 +206,7 @@ char* CMCItemBoxSub::getMCItemSubText(u16 index) {
     // The s16 table offset sign-extends before the *52 scale.
     CItemData* p = base + table[idx];
     if (p == 0) goto fail;
-    if (IsSkillItem(p) != 0) {
+    if (p->IsKind9State2() != 0) {
         u32 v = CItem_initItemImplInstances(p)->getDropRow(p);
         char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         ((ml::FixStr<128>*)&name)->format("%s", s);
@@ -874,7 +874,7 @@ void CMCGetItemBox::setMCSlotIconTex(u32 idx, CItemData* entry, u8 n) {
             if ((u16)cnt == 0) {
                 // Empty slot: a bdat-managed entry uses the 0x155 chain,
                 // otherwise the gem-icon chain keyed on byte 7 >> 2.
-                if (IsSkillItem(e) != 0) {
+                if (e->IsKind9State2() != 0) {
                     h = (TPLPalette*)arcAcc2->GetResource(0x74696d67u, (const char*)MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
@@ -953,7 +953,7 @@ void CMCGetItemBox::setMCSlotNameTex(u32 idx, CItemData* entry, u8 n) {
                 // Empty slot: only resolve a name when the entry is a valid
                 // type-9 item (bdat-managed or flagged in byte 7).
                 do {
-                    if (IsSkillItem(e) == 0) {
+                    if (e->IsKind9State2() == 0) {
                         u32 ex = (e->field_00 >> 16) & 0xF;
                         int f = 0;
                         if (ex == 9 && ((u32)(e->field_07 & 3)) == 1) f = 1;

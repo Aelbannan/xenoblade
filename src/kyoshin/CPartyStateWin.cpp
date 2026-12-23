@@ -1,9 +1,11 @@
 // Auto-scaffolded catalog TU for kyoshin/CPartyStateWin
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib.mch"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CPartyStateWin.hpp"
+#include "kyoshin/CPartyMemBudget.hpp"
 
 #include "kyoshin/CTitleAHelp.hpp"
 #include <revolution/GX.h>
@@ -42,56 +44,26 @@ CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
     field_6BE8 = 0.0f;
 }
 
-// Screen-active check used by cbRenderBefore (unit-private import) (retail unmangled).
-
-
-
-CView* PartyStateWin_GetSharedWinObj(void) {
-    return gmCurrentView;
-}
-
-
-CWorkThread* PartyStateWin_GetGameThread(CTaskGame* game) { return game->unk6C; }
-
-CView* PartyStateWin_GetGameView(CTaskGame* game) { return game->unk70; }
-
-
-// Memory-decommit callback: returns the alloc handle of the region the size belongs to
-// (the last getHandle* result; the caller passes it to create__8CScnNw4rFv), and
-// shrinks the corresponding free counter by the released size plus the 0x80 block
-// header. The 0x10000 / 0x80000 thresholds pick which region the size belongs to.
-mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* mem, s32 size) {
-    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    if (size < mem->field_0x0 - 0x10000) {
-        handle = mtl::MemManager::getHandleMEM1();
-        mem->field_0x0 -= size + 0x80;
-    } else if (size < mem->field_0x4 - 0x80000) {
-        handle = gmScene->getBaseHandle();
-        mem->field_0x4 -= size + 0x80;
-    }
-    return handle;
-}
+CPartyStateWin::~CPartyStateWin() {}
 
 // Factory for the party-state window. Builds the child work-thread view,
 // sizes the client rect from the shared window object, allocates the scene,
 // then constructs each embedded sub-object through a stack temp + copy
 // helper + temp-dtor sequence.
-#pragma dont_inline on  // noinline-ok: retail calls every small helper and implicit operator= out of line in this function
 void CPartyStateWin::OpenWindow() {
-    CWorkThread* work = PartyStateWin_GetGameView(CTaskGame::getInstance());
-    CProc* proc = static_cast<CProc*>(PartyStateWin_GetGameThread(CTaskGame::getInstance()));
-    mWork14 = proc->pssCreateView("CPartyStateWin", work, 0);
+    mWork14 = static_cast<CProc*>(CTaskGame::getInstance()->getThread())
+                  ->pssCreateView("CPartyStateWin", CTaskGame::getInstance()->getView(), 0);
 
-    ml::CRect16 rect = PartyStateWin_GetSharedWinObj()->getRect();
+    CView* mainView = cf::CfGameManager::getMainView();
+    ml::CRect16 rect = mainView->getRect();
     mWork14->setRect(rect);
 
-    PartyStateWin_SetViewClearColor(mWork14, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    PartyStateWin_PushRingRecord(mWork14, 0);
+    mWork14->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    mWork14->setMsgFlag4(false);
 
-    CPartyStateWinMem mem;
-    PartyStateWin_InitMemCounters(&mem);
+    CPartyMemBudget mem;
     PartyGaugeRecord gauge(mArg2, 0.0f, 0x20, 0x20, 0x10);
-    mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x90000);
+    mtl::ALLOC_HANDLE handle = mem.pickHandle(0x90000);
 
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
                               handle, &gauge);
@@ -123,7 +95,6 @@ void CPartyStateWin::OpenWindow() {
 
     mScene->addRenderCB(this, 0xd, 0);
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // us-801fbf10 | CPartyStateWin::TeardownWindow Window teardown: wait for the draw
 // callback, switch the mem allocator off the optimal path, unregister the owning
@@ -173,15 +144,6 @@ void CPartyStateWin::TeardownWindow() {
 // active, state 0x12) and refresh the child view's client rect from the shared window
 // object's stored s16 pair. Forward decls for the per-state handlers
 // (defined later in this TU).
-
-// When the equip model display (+0x3090) is active, mark the +0x6BE4 state
-// byte 7 and run the +0x18 sub-object init.
-void CPartyStateWin::StateMarkEquipActive() {
-    if (mModelDispEquip.GetState20() != 0) {
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
-        mTitleHelp.setActive(1);
-    }
-}
 
 void CPartyStateWin::FrameStep() {
     switch (field_6BE4) {
@@ -889,13 +851,20 @@ void CPartyStateWin::StateEquipMenuOpen() {
     }
 }
 
-// Window-row styling for the party state: pick one of the four bytes of the
-// lbl_eu_806681E4 window-state word by the party-state selection value, and apply it
-// to the title help. In the default (3+ member / normal config) cases the selection is
-// forced to 3.
+// When the equip model display (+0x3090) is active, mark the +0x6BE4 state
+// byte 7 and run the +0x18 sub-object init.
+void CPartyStateWin::StateMarkEquipActive() {
+    if (mModelDispEquip.GetState20() != 0) {
+        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mTitleHelp.setActive(1);
+    }
+}
+
+// Picks one of the four help rows by the party-state selection value and shows
+// it in the title help. In the default cases (3+ members or the normal config) a
+// selection of 0 becomes 3.
 void CPartyStateWin::RefreshTitleHelp() {
-    CPartyStateWinWord local;
-    local.word = lbl_eu_806681E4;
+    u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
     u8 val = func_801FD5C4(&mPartyState);
     u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
     if (cfgIsZero || code80135FDC_getByte_64077() <= 1) {
@@ -903,7 +872,7 @@ void CPartyStateWin::RefreshTitleHelp() {
             val = 3;
         }
     }
-    mTitleHelp.layoutHelpRow(local.bytes[val]);
+    mTitleHelp.layoutHelpRow(helpRows[val]);
 }
 
 // us-801faf94 | ctor (retail symbol __ct__14CPartyStateWinFUlUl)
@@ -931,55 +900,3 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
     mSysWin.drawLayout(&drawInfo);
     mTitleHelp.drawHelp(&drawInfo);
 }
-
-// Destroys the embedded sub-objects in reverse construction order (CSysWin at the
-// highest offset down to CTitleAHelp). MWCC supplies the null check and the
-// delete-this guard (r4 flag) from the dtor shape itself; each embedded dtor is
-// invoked with the -1 "delete" flag like the retail calls.
-CPartyStateWin::~CPartyStateWin() {}
-
-
-// Sets the child view's clear colour (CView::mClearColor at +0x444); OpenWindow
-// passes mWork14. Retail copies the colour as four words (4x lwz + 4x stw) and
-// keeps the helper out of line; a CCol4 struct assignment here gets inlined.
-void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color) {
-    const u32* src = reinterpret_cast<const u32*>(&color);
-    u32* dst = reinterpret_cast<u32*>(&view->mClearColor);
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-}
-
-// us-801fb410 | PartyStateWin_PushRingRecord
-// Pushes a context message (tag 4, or 5 when flag is set) onto the child
-// view's CMsgParam<10> ring (CView::mContextMsg, opened at CPartyStateWin
-// +0x14). The record payload is read from an uninitialized
-// stack local (retail reads its own frame at sp+0xC..0x2A; the only retail
-// caller passes just the object and the 4/5 type flag). The address-taken
-// `rp` pointer keeps the member reads as real stack loads, and assigning
-// them directly into `*dst` (ascending field order) lets MWCC schedule the
-// loads before the address math and color them into the volatile registers.
-// The type tag is picked first (r28), the ring math stays in the saved
-// registers (total r30, base r29, scaled offset r31), and the tag store
-// becomes the stwux that forms `dst` in r29.
-//
-// Residual (blocked under the no-pragma rule): retail saves r28-r31 with
-// four individual stw/lwz (speed-mode frame). This TU is -O4,s, so MWCC
-// emits stmw/lmw for n=4 (StackFrame save condition: n > 4 ||
-// (optimizesize && n > 1)). Only an optimize_for_size off pragma or a
-// per-TU -O4,p flag yields the retail save shape; the body below is
-// instruction-identical.
-void PartyStateWin_PushRingRecord(CView* view, u32 flag) {
-    view->mContextMsg.enqueue(flag ? 5 : 4);
-}
-// us-801fb4d8 | PartyStateWin_InitMemCounters (0x48)
-// Pre-fills the two memory-accounting counters of a CPartyStateWinMem with
-// the largest allocatable size of the MEM1 handle and of the scene-alloc
-// handle; returns mem (retail keeps `this` in r31 and returns it).
-CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* mem) {
-    mem->field_0x0 = mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
-    mem->field_0x4 = mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
-    return mem;
-}
-

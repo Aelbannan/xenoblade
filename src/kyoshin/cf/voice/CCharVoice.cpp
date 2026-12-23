@@ -144,11 +144,11 @@ void cf::CCharVoice::updatePosition()
         // (once for the null test, once in the body) -- mirror that.
         ml::CVec3 pos;
         if (mOwner->CfObject_getSubPosWord() != 0) {
-            nw4r::math::MTX34* mp = mOwner->CfObject_getSubPosWord();
+            ml::CMat34* mp = mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->_23;     // retail loads z, y, x but stores x, y, z
-            y = mp->_13;
-            x = mp->_03;
+            z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
+            y = mp->m[1][3];
+            x = mp->m[0][3];
             pos.x = x;
             pos.y = y;
             pos.z = z;
@@ -170,11 +170,11 @@ void cf::CCharVoice::updatePosition()
 
         ml::CVec3 pos;
         if (mOwner->CfObject_getSubPosWord() != 0) {
-            nw4r::math::MTX34* mp = mOwner->CfObject_getSubPosWord();
+            ml::CMat34* mp = mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->_23;     // retail loads z, y, x but stores x, y, z
-            y = mp->_13;
-            x = mp->_03;
+            z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
+            y = mp->m[1][3];
+            x = mp->m[0][3];
             pos.x = x;
             pos.y = y;
             pos.z = z;

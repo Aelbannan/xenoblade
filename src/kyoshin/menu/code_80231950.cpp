@@ -664,7 +664,7 @@ void SArts3042C::showPrimary() {
 #define ARTS_D74_TAIL(artsObj, root)                                              \
     do {                                                                       \
         root->syncParamFromActorEx(1);                                              \
-        __ct__8009F8B8((root));                                                \
+        root->rebuildArtsSet();                                                \
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                        \
         if (player != 0) {                                                     \
             cf::CfObjectPc* pc = getCfObjectPc(player);                        \
@@ -1382,9 +1382,9 @@ void SArts319AC::bumpUsage(int key) {
         SArts32C78Row* row = &mRows[(int)field_0x21 + (int)field_0x20];
         // Usage counters live as byte pairs inside the arts element block,
         // indexed by arts*0x49 + row-slot*2; low byte mirrors into the row.
-        u8* p = &base[arts].arts[(u8)row->field_0x01].mLevel;
-        *p += 1;
-        row->field_0x02 = *p;
+        cf::CtrlObjectParamArtsState* state = &base[arts].arts[(u8)row->field_0x01];
+        state->mLevel += 1;
+        row->field_0x02 = state->mLevel;
         SysWinLog_ScanGrid(base);
         root->syncParamFromActor();
         renderRows();
@@ -1408,9 +1408,9 @@ void SArts319AC::bumpUsage(int key) {
                 break;
             }
         }
-        u8* p = &base[arts].arts[(u8)row->field_0x01].mLevel;
-        *p += 1;
-        row->field_0x02 = *p;
+        cf::CtrlObjectParamArtsState* state = &base[arts].arts[(u8)row->field_0x01];
+        state->mLevel += 1;
+        row->field_0x02 = state->mLevel;
         SysWinLog_ScanGrid(base);
         root->syncParamFromActor();
         renderRows();

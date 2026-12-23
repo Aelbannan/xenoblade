@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 
@@ -189,7 +190,6 @@ void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      /
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
 
 // CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
-int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
 void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
 u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)

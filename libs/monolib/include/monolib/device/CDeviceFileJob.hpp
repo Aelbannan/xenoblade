@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/device/CFileHandle.hpp"
+#include "monolib/util/FixStr.hpp"
 
 // cancel(CFileHandle*) overload: retail cancel__14CDeviceFileJobFP11CFileHandle
 // (overridden by CDeviceFileJobReadDvd::cancel(CFileHandle*)).
@@ -12,12 +13,24 @@ class CDeviceFileJob : public CWorkThread {
 public:
     CDeviceFileJob(const char* pName, CWorkThread* pParent);
 
+    static CDeviceFileJob* convertToFileJob(CWorkThread* pThread) {
+        if (pThread == nullptr) {
+            return nullptr;
+        }
+
+        int type = pThread->mType;
+
+        //Check if the thread's type is in the CDeviceFileJob range
+        if (THREAD_CDEVICEFILEJOB > type || type >= THREAD_CDEVICEFILEJOB_MAX) return nullptr;
+        return static_cast<CDeviceFileJob*>(pThread);
+    }
+
     virtual ~CDeviceFileJob(){}
     virtual bool CDeviceFileJob_UnkVirtualFunc1(){ return false; }
     virtual bool cancel(const char* pFilename);
     virtual bool cancel(CFileHandle* pHandle);
 
-    inline const char* getFilename(){
+    inline const char* getFilename() const {
         return mHandle->mName.c_str();
     }
 
@@ -28,9 +41,7 @@ public:
     //0x0: vtable
     //0x0-1C4: CWorkThread (parent class)
     CFileHandle* mHandle; //0x1C4 -- file handle for the current job
-    u8 unk1C8; //0x1C8 -- unknown byte field (possibly FixStr-related)
-    u8 unk1C9[0x208 - 0x1C9]; //padding
-    u32 unk208; //0x208 -- unknown status field
+    ml::FixStr<64> mErrorText; //0x1C8 -- drive error message set by CDeviceFileDvd
     u32 unk20C; //0x20C -- unknown status field
     u8 unk210; //0x210 -- unknown byte flag
 };

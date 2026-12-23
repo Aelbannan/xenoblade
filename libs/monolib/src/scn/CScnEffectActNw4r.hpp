@@ -41,10 +41,10 @@ public:
     virtual ml::CVec3* EffectActNw4rGetPrevRot() const;
     virtual nw4r::math::MTX34* EffectActNw4rFindActGated(const char* name) const;
     virtual ml::CVec3 EffectActNw4rGetActPos(const char* name) const;
-    virtual nw4r::math::MTX34* EffectActNw4rFindActById(u32 id) const;
+    virtual ml::CMat34* EffectActNw4rFindActById(u32 id) const;
     virtual u32 EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const;
     virtual u32 EffectActNw4rGetActCount();
-    virtual nw4r::math::MTX34* EffectActNw4rFindActIndexed(u32 idx) const;
+    virtual ml::CMat34* EffectActNw4rFindActIndexed(u32 idx) const;
     virtual void EffectActNw4rPushWordBuf(u32 word);
     virtual void EffectActNw4rRemoveWordBuf(u32 word);
     virtual void EffectActNw4rPushXform();
@@ -53,7 +53,7 @@ public:
 
     // 0x00: vptr
     /* 0x04 */ CScnItemModelNw4r* mpMgr;
-    /* 0x08 */ nw4r::math::MTX34* mActs[64];
+    /* 0x08 */ ml::CMat34* mActs[64];
     /* 0x108 */ u16 mIds[64];
     /* 0x188 */ u32 mCount;
 };

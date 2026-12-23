@@ -58,6 +58,14 @@ namespace mtl {
             return mArrayPtr[index];
         }
 
+        void pop_back(){
+            mSize--;
+        }
+
+        T& back(){
+            return mArrayPtr[(int)(mFront + mSize - 1) % (int)mCapacity];
+        }
+
         T& front(){
             return mArrayPtr[mFront];
         }

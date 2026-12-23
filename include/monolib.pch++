@@ -1,0 +1,4 @@
+// Precompiled monolib header. name-guess: file name and exact contents are not
+// recovered. CPartyStateWin is an -O4,s unit, but retail's copies of CView's inline
+// members in it have the -O4,p shape MWCC gives functions from a precompiled header.
+#include "monolib/core/CView.hpp"

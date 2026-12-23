@@ -1699,7 +1699,7 @@ void CItemPartySlots::refreshSlots() {
             if (*(const s16*)(cdc + 0x1c) > -1) {
                 rec = cd->equip.getItem((u32)s);
                 if (rec->field_00 == 0) {
-                    cd->writeEquipSlot((u32)s, -1);
+                    cd->writeEquipSlot(s, -1);
                 } else {
                     u16 count =
                         (u16)CItem_initItemImplInstances(rec)->getSlotNum(rec);
@@ -1720,7 +1720,7 @@ void CItemPartySlots::refreshSlots() {
             }
             t = cd->field_02[(u16)s];
             *sc = (s16)cd->getShortAt1C((u32)s);
-            cd->writeEquipSlot((u32)s, -1);
+            cd->writeEquipSlot(s, -1);
             cd->setSlotRowId((u16)s, t);
             sc++;
         }
@@ -1799,7 +1799,7 @@ s32 CItem_rebuildBoxTables() {
             } else if (i == 5) {
                 slotVal = buf[0x258 / 2 + id2];
             }
-            cd->writeEquipSlot((u32)i, slotVal);
+            cd->writeEquipSlot(i, slotVal);
             CItemData* rec = cd->equip.getItem((u32)i);
             for (s32 j = 0; j < 8; j++) {
                 if (slots.mArr2[id - 1][j] == i) {

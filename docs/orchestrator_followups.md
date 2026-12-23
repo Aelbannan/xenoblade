@@ -7662,3 +7662,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - `CView::drawBackground` and `adxsjd_decode_exec` are guessed inline steps with one user each; the register order of the callers needs them nested.
 - Held back: writeDispList with a word-aligned GXColor written through a u32 cast (43 to 10 instructions, no match): try nw4r::ut::Color, whose word assignment is the real
   idiom. NandSaveBuild with one index running over the three id arrays (matches): CtrlObjectParamPartyIds needs its real type first.
+
+## 2026-12-24: CfTime split, fixed_array, CMat34 (w9 701-708, w1 901, w8 801)
+
+- CfTFile.cpp was two retail files: CfTime.cpp has the play clock, calendar and frame timer. Evidence: a vtable and RTTI ahead of plain globals, two string pools. The start-up
+  function is the constructor of a real `CfFrameTimer` object. The file name is a guess. The jp splits are calculated, not built.
+- `CmText_FindEntryBySeq` stays a free function: retail tests its table pointer for null. dtk had merged it with findEntryByKey, a tail call.
+- `mtl::fixed_array` (guessed name): element constructors run one inline level below the owner's. CfMapItemManager and CfMapMineManager use it; cf::CfCamHistory is the same kind of class.
+- `BdatValue::asU8` returns a reference: the byte is read before a following call.
+- CMat34 follows the one rule for vector arguments; the member-by-member copy in operator*(CVec3) is gone. 84 more forms in the math headers brought nothing closer.
+- writeDispList (43 to 10 instructions): the packed colour is an nw4r::ut::Color assigned as one word. It is word-aligned because retail stores the word and reads the bytes back.
+- One declaration moved to the head of a function or block fixed three register-only functions (RefreshSlotEntries, updateStatePanes, spawnMaskedObject). Used only where it reads naturally.
+- An exact match with the optimizer forced off does not prove that retail had it off when all differences are one register (initMove).

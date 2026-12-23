@@ -1711,6 +1711,7 @@ void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
 }
 
 void CModelDispMakeCrystal::RefreshSlotEntries() {
+    cf::CActorParamStatusTable* table;
     int flagA = GetCollectedFlagByte(mSlots[0].field_5ac);
     int flagB = GetCollectedFlagByte(mSlots[1].field_5ac);
     field_2DC4 = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
@@ -1728,7 +1729,7 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     mCrystalIds[mSlots[0].field_5ac] = 0;
     mCrystalIds[mSlots[1].field_5ac] = 0;
     field_2DD3 = 0;
-    cf::CActorParamStatusTable* table = &CtrlObjectParam_GetCharEntry(flagA)->mStatusTable;
+    table = &CtrlObjectParam_GetCharEntry(flagA)->mStatusTable;
     if (table->TestBit(0x90)) field_2DD3 += table->SumValues(0x90);
     table = &CtrlObjectParam_GetCharEntry(flagB)->mStatusTable;
     if (table->TestBit(0x90)) field_2DD3 += table->SumValues(0x90);

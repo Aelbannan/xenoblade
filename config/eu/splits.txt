@@ -201,9 +201,14 @@ kyoshin/cf/CfTaskMain.cpp:
 	.text       start:0x8006A124 end:0x8006A360
 
 kyoshin/cf/CfTFile.cpp:
-	extab       start:0x80007FC4 end:0x8000806C
-	extabindex  start:0x80023434 end:0x80023530
-	.text       start:0x8006A360 end:0x8006B284
+	extab       start:0x80007FC4 end:0x80007FFC
+	extabindex  start:0x80023434 end:0x80023488
+	.text       start:0x8006A360 end:0x8006A8B8
+
+kyoshin/cf/CfTime.cpp:
+	extab       start:0x80007FFC end:0x8000806C
+	extabindex  start:0x80023488 end:0x80023530
+	.text       start:0x8006A8B8 end:0x8006B284
 	.ctors      start:0x804F9FD8 end:0x804F9FDC
 
 kyoshin/cf/CfCamEvent.cpp:

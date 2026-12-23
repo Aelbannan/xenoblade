@@ -13,6 +13,7 @@
 #include "macros.h"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/util/FixStr.hpp"
+#include "monolib/util/fixed_array.hpp"
 #include "monolib/util/fixed_ring.hpp"
 #include "monolib/util/reslist.hpp"
 
@@ -130,9 +131,7 @@ public:
     void clearTimers() {
         mMsgs.clear();
         MineSoundTimer init;
-        for (int i = 0; i < ARRAY_SIZE(mSnd); i++) {
-            mSnd[i] = init;
-        }
+        mSnd.fill(init);
         mTime = 0.0f;
     }
 
@@ -169,7 +168,7 @@ public:
     f32 mTime;                    // 0x000
     reslist<MinePoint> mPoints;   // 0x004  (0x40 bytes -> ends at 0x44)
     mtl::fixed_ring<MineMsg, 16> mMsgs; // 0x044  (0x490 bytes -> ends at 0x4D4)
-    MineSoundTimer mSnd[16];      // 0x4D4..0x554
+    mtl::fixed_array<MineSoundTimer, 16> mSnd; // 0x4D4..0x554
 };
 
 }  // namespace cf

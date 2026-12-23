@@ -20,7 +20,7 @@ union BdatValue {
 
     // name-guess: const read of the byte column. MWCC keeps this load apart from
     // the caller's own accesses, as CfMapObjList::checkAvail's retail code needs.
-    u8 asU8() const { return b; }
+    const u8& asU8() const { return b; }
 };
 
 #pragma pack(push, 1)

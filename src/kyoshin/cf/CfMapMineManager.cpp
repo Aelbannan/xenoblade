@@ -74,10 +74,7 @@ void mineResetAll() {
         MineSoundTimer init;
         CfMapMineManager::sInstance->mMsgs.clear();
         CfMapMineManager::sInstance->mTime = 0.0f;
-        MineSoundTimer* timers = CfMapMineManager::sInstance->mSnd;
-        for (int i = 0; i < ARRAY_SIZE(CfMapMineManager::sInstance->mSnd); i++) {
-            timers[i] = init;
-        }
+        CfMapMineManager::sInstance->mSnd.fill(init);
     }
 }
 
@@ -422,7 +419,7 @@ void CfMapMineManager::UpdateMsgRing() {
 // Play sound `id` a little later. Retail only has the inlined copy in UpdateAll; its 25.0f
 // comes before UpdateAll's own constants, so the function was compiled ahead of it.
 void CfMapMineManager::delaySound(u16 id) {
-    for (MineSoundTimer* timer = mSnd; timer != mSnd + ARRAY_SIZE(mSnd); timer++) {
+    for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {
         if (timer->mId == 0) {
             timer->mId = id;
             timer->mTime = 25.0f;
@@ -458,7 +455,7 @@ static inline void minePoint(MinePoint* pt) {
 // Play the delayed sounds whose time is up (name-guess: retail only has the inlined copy).
 inline void CfMapMineManager::UpdateSounds() {
     f32 dt = CfRes_getScene()->getFrameDelta();
-    for (MineSoundTimer* timer = mSnd; timer != mSnd + ARRAY_SIZE(mSnd); timer++) {
+    for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {
         if (timer->mId != 0) {
             timer->mTime -= dt;
             if (timer->mTime <= 0.0) {

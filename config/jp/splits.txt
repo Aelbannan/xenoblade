@@ -296,13 +296,21 @@ kyoshin/cf/CfTaskMain.cpp:
 	.sdata      start:0x806643D0 end:0x806643E0
 
 kyoshin/cf/CfTFile.cpp:
-	extab       start:0x80007F64 end:0x8000800C
-	extabindex  start:0x80023204 end:0x80023300
-	.text       start:0x8006994C end:0x8006A82C
+	extab       start:0x80007F64 end:0x80007F9C
+	extabindex  start:0x80023204 end:0x80023258
+	.text       start:0x8006994C end:0x80069EA0
+	.rodata     start:0x804F6C10 end:0x804F6C30
+	.data       start:0x8052A768 end:0x8052A800
+	.sdata      start:0x806643E0 end:0x806643E8
+
+kyoshin/cf/CfTime.cpp:
+	extab       start:0x80007F9C end:0x8000800C
+	extabindex  start:0x80023258 end:0x80023300
+	.text       start:0x80069EA0 end:0x8006A82C
 	.ctors      start:0x804F5918 end:0x804F591C
-	.rodata     start:0x804F6C10 end:0x804F6C80
-	.data       start:0x8052A768 end:0x8052A818
-	.sdata      start:0x806643E0 end:0x806643F8
+	.rodata     start:0x804F6C30 end:0x804F6C80
+	.data       start:0x8052A800 end:0x8052A818
+	.sdata      start:0x806643E8 end:0x806643F8
 	.sbss       start:0x80666690 end:0x806666B0
 	.sdata2     start:0x80668AA8 end:0x80668AF0
 

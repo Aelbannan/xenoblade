@@ -8,6 +8,7 @@
 
 #include <nw4r/math/math_types.h>
 #include <nw4r/math/math_arithmetic.h>
+#include <nw4r/ut/ut_Color.h>
 #include <revolution/GX.h>
 #include <revolution/os/OSCache.h>
 #include <revolution/os/OSFastCast.h>
@@ -1141,12 +1142,13 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
     MPFDispEntry* translucent = nullptr;
     f32 distSq;
     f32 minFadeEnd = sMpfsysDrawState->mLayerScale;
-    f32 minFadeStart = sMpfsysDrawState->mFoldedLayerScale;
     MPFDrawSlot* slot = mSlotHead;
+    f32 minFadeStart = sMpfsysDrawState->mFoldedLayerScale;
     BOOL canBeOpaque;
     while (slot != nullptr) {
         if (slot->checkProbeRange()) {
-            MPFDrawItem* item = &items[slot->item];
+            u8 itemIndex = slot->item;
+            MPFDrawItem* item = &items[itemIndex];
             if (sMpfDispListBitMaskTable[item->layerFlag >> 5] & (1 << (item->layerFlag & 31))) {
                 slot = slot->chainNext;
                 continue;
@@ -1164,7 +1166,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
             f32 fadeEndSq = fadeEnd * fadeEnd;
             f32 fadeStartSq = fadeStart * fadeStart;
 
-            if (currentItem != slot->item) {
+            if (currentItem != itemIndex) {
                 if (opaque != nullptr) {
                     setupDrawCmds(opaque);
                     opaque = nullptr;
@@ -1299,7 +1301,8 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                 s32 red = probe->color.r;
                 s32 green = probe->color.g;
                 s32 blue = probe->color.b;
-                u32 color = (((alpha >> 2) << 8) | ((blue >> 2) << 14)) | (((red >> 2) << 26) | ((green >> 2) << 20));
+                // Word-aligned: retail stores the packed word and reads the bytes back.
+                nw4r::ut::Color color ALIGN(4) = (((alpha >> 2) << 8) | ((blue >> 2) << 14)) | (((red >> 2) << 26) | ((green >> 2) << 20));
                 s32 seed = blue + red + (green + i);
                 s32 variant = (variantMask & (seed % variantCount * 2)) + 2;
                 if (seed & 1) {
@@ -1314,9 +1317,9 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, corners[variant + 1]);
                 }
                 entry->nextPosition += 4;
-                entry->nextColor->r = ((u8*)&color)[0];
-                entry->nextColor->g = ((u8*)&color)[1];
-                entry->nextColor->b = ((u8*)&color)[2];
+                entry->nextColor->r = color.r;
+                entry->nextColor->g = color.g;
+                entry->nextColor->b = color.b;
                 entry->nextColor++;
                 entry->vertexCount += 4;
                 entry->byteCount += 4 * 3;

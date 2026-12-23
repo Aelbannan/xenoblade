@@ -482,6 +482,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
+            Object(Matching, "kyoshin/cf/CfTime.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),

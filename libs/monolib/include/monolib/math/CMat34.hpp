@@ -58,8 +58,7 @@ namespace ml {
 
         CMat34 operator*(const CMat34& rhs) const {
             nw4r::math::MTX34 out;
-            nw4r::math::MTX34Mult(&out, *this, rhs);
-            return out;
+            return *nw4r::math::MTX34Mult(&out, *this, rhs);
         }
 
         CMat34 operator*(float scale) const {
@@ -80,19 +79,14 @@ namespace ml {
         }
 
         CVec3 operator*(const CVec3& vec) const {
-            CVec3 out;
-            mul(out, vec);
-            CVec3 ret;
-            ret.x = out.x;
-            ret.y = out.y;
-            ret.z = out.z;
-            return ret;
+            nw4r::math::VEC3 out;
+            return CVec3(*nw4r::math::VEC3TransformCoord(&out, (const nw4r::math::MTX34*)this, (const nw4r::math::VEC3*)&vec));
         }
 
         //Unofficial. Applies only the rotation part.
         CVec3 rotate(const CVec3& vec) const {
             nw4r::math::VEC3 out;
-            return CVec3(*nw4r::math::VEC3TransformNormal(&out, *this, vec));
+            return CVec3(*nw4r::math::VEC3TransformNormal(&out, (const nw4r::math::MTX34*)this, (const nw4r::math::VEC3*)&vec));
         }
 
         void mul(CVec3& outVec, const CVec3& vec) const {
@@ -175,11 +169,18 @@ namespace ml {
             float sinZ, cosZ;
             math::sincos(z, sinZ, cosZ);
 
-            set(
-            cosZ, -sinZ, 0, 0,
-            sinZ, cosZ,  0, 0,
-            0,    0,     1, 0
-            );
+            m[0][0] = cosZ;
+            m[0][1] = -sinZ;
+            m[0][2] = 0;
+            m[0][3] = 0;
+            m[1][0] = sinZ;
+            m[1][1] = cosZ;
+            m[1][2] = 0;
+            m[1][3] = 0;
+            m[2][0] = 0;
+            m[2][1] = 0;
+            m[2][2] = 1;
+            m[2][3] = 0;
         }
 
         void addRotX(float x){

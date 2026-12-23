@@ -335,7 +335,7 @@ public:
     void UnequipPartyItem(int kind, int id);
     void DispatchItemEvt(CItemData* item, int count);
     char* GetCatLabelMsg();
-    u32 IsItemTeachable(u32 kind);
+    u32 IsItemTeachable(u16 kind);
     void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
     void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
 

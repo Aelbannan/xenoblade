@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/util/fixed_array.hpp"
 
 struct BdatHeader;
 struct CfHikariItemRecord;
@@ -74,15 +75,14 @@ public:
     void clearMapItems();
     int placeMapItemPick(u32 row, CfMapItem* item, int pick);
     void setItemEnable(u32 enable);
-    int updateMapItems(ml::CVec3* pos);
+    int updateMapItems(const ml::CVec3* pos);
     void tryPickupMapItem();
     // Release an item's glow record; expireItem lets it fade out first.
     void removeItem(CfMapItem* item);
-    CfMapItem& getItem(int i) { return mItems[i]; }
     void expireItem(CfMapItem* item);
     void tickRespawn(CfMapItem* item);
 
-    /* 0x0004 */ CfMapItem mItems[512];
+    /* 0x0004 */ mtl::fixed_array<CfMapItem, 512> mItems;
     /* 0x3804 */ u16 mCount;        // 1-based
     /* 0x3806 */ u16 field_3806;    // active-item count
 };

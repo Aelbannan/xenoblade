@@ -2947,6 +2947,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
 // detail panes.
 void UI::CPassiveSkillLine::updateStatePanes() {
     char buf[0x20];
+    CPcKizunaSlot* rec;
     if (field_E8 <= PASSIVE_SKILL_STATE_OPENED) {
         if (field_F6 == 0) {
             sprintf(buf, "pic_cat%02d", field_F5 + 1);
@@ -2979,7 +2980,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
             text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v1);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp03", text, 0);
             u8 v2 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v1);
-            CPcKizunaSlot* rec = &CtrlObjectParam_GetCharEntry(id)->mStatusTable.linkSlots[row];
+            rec = &CtrlObjectParam_GetCharEntry(id)->mStatusTable.linkSlots[row];
             u8 i, found;
             for (found = 1, i = 1; i <= 5; i++) {
                 if (rec->entries[i].word == 0) {

@@ -449,6 +449,7 @@
   },
   "libs/monolib/include/monolib/util/TPLUtils.hpp": {},
   "libs/monolib/include/monolib/util/bitflag.hpp": {},
+  "libs/monolib/include/monolib/util/fixed_array.hpp": {},
   "libs/monolib/include/monolib/util/fixed_ring.hpp": {},
   "libs/monolib/include/monolib/util/fixed_vector.hpp": {},
   "libs/monolib/include/monolib/util/flagword.hpp": {},
@@ -2413,15 +2414,19 @@
   "src/kyoshin/cf/CfSpawnPose.hpp": {},
   "src/kyoshin/cf/CfTFile.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 1,
+   "pseudo_member": 1,
    "ptr_arith": 1
   },
-  "src/kyoshin/cf/CfTFile.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/cf/CfTFile.hpp": {},
   "src/kyoshin/cf/CfTaskMain.cpp": {},
   "src/kyoshin/cf/CfTaskMain.hpp": {},
+  "src/kyoshin/cf/CfTime.cpp": {
+   "extern_c_nonlbl_def": 1,
+   "extern_cpp_decl": 1
+  },
+  "src/kyoshin/cf/CfTime.hpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "src/kyoshin/cf/CtrlAct.cpp": {
    "c_style_prim_ptr_cast": 6
   },
@@ -7121,6 +7126,14 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "CtrlRemote_GetFileEventIds moved here from CtrlRemote.cpp with the retail file boundary, its definition is unchanged"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfTFile.cpp",
+   "metric": "pseudo_member",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "CmText_FindEntryBySeq tests its table pointer for null in retail, which fits a free function and not a member"
   }
  ]
 }

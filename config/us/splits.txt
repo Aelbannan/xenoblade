@@ -302,16 +302,24 @@ kyoshin/cf/CfTaskMain.cpp:
 	.rodata        start:0x804fb3d8 end:0x804fb400
 	.sdata        start:0x80661ad8 end:0x80661ae8
 kyoshin/cf/CfTFile.cpp:
-	extab       start:0x80007FC4 end:0x8000806C
-	extabindex  start:0x80023434 end:0x80023530
-	.text       start:0x8006A360 end:0x8006B284
-	.ctors      start:0x804F9FD8 end:0x804F9FDC
+	extab       start:0x80007FC4 end:0x80007FFC
+	extabindex  start:0x80023434 end:0x80023488
+	.text       start:0x8006A360 end:0x8006A8B8
+	.rodata     start:0x804FB400 end:0x804FB420
+	.data       start:0x80526F98 end:0x80527030
+	.sdata      start:0x80661AE8 end:0x80661AF0
 
-	.data        start:0x80526f98 end:0x80527048
-	.rodata        start:0x804fb400 end:0x804fb470
-	.sbss        start:0x80663d90 end:0x80663db0
-	.sdata        start:0x80661ae8 end:0x80661b00
-	.sdata2        start:0x80666210 end:0x80666268
+kyoshin/cf/CfTime.cpp:
+	extab       start:0x80007FFC end:0x8000806C
+	extabindex  start:0x80023488 end:0x80023530
+	.text       start:0x8006A8B8 end:0x8006B284
+	.ctors      start:0x804F9FD8 end:0x804F9FDC
+	.rodata     start:0x804FB420 end:0x804FB470
+	.data       start:0x80527030 end:0x80527048
+	.sdata      start:0x80661AF0 end:0x80661B00
+	.sbss       start:0x80663D90 end:0x80663DB0
+	.sdata2     start:0x80666210 end:0x80666268
+
 kyoshin/cf/CfCamEvent.cpp:
 	extab       start:0x8000806C end:0x80008110
 	extabindex  start:0x80023530 end:0x80023608

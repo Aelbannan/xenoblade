@@ -67,7 +67,7 @@ using cf::CfValueItemManager;
 // The mItems element constructors produce retail's array-initialization
 // loop ahead of the counter stores and the memset.
 CfMapItemManager::CfMapItemManager() : mCount(0), field_3806(0) {
-    memset(mItems, 0, sizeof(mItems));
+    memset(&mItems, 0, sizeof(mItems));
 }
 
 CfMapItemManager::~CfMapItemManager() {}
@@ -76,14 +76,14 @@ CfMapItemManager::~CfMapItemManager() {}
 // manager singleton), then reset the manager's bookkeeping and item array.
 void CfMapItemManager::clearMapItems() {
     for (u32 i = 1; i < mCount; i++) {
-        if (getItem(i).handle != 0) {
-            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), getItem(i).handle);
-            getItem(i).handle = 0;
+        if (mItems[i].handle != 0) {
+            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), mItems[i].handle);
+            mItems[i].handle = 0;
         }
     }
     mCount = 0;
     field_3806 = 0;
-    memset(mItems, 0, sizeof(mItems));
+    memset(&mItems, 0, sizeof(mItems));
 }
 
 inline void CfMapItemManager::removeItem(CfMapItem* item) {
@@ -350,7 +350,7 @@ void CfMapItemManager::setItemEnable(u32 enable) {
 // the closest eligible item (or an exact proximity hit) as the return index.
 // Retail resolves callers to the unmangled symbol.
 //
-int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
+int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
     Bdat_GetTable_AA34();
     BdatHeader* table = getItemTable();
     u16 weather = getReloadParam0();
@@ -361,7 +361,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     int farthestIndex = 0;
 
     for (u32 i = 1; i < mCount; i++) {
-        CfMapItem* item = &getItem(i);
+        CfMapItem* item = &mItems[i];
         item->mInRange = 0;
         item->mReady = 0;
         if (item->field_14 == 0) {
@@ -381,7 +381,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         f32 height = ml::math::abs(diff.y);
         f32 distSq = diff.x * diff.x + diff.z * diff.z;
         if (distSq > 40000.0f || ml::math::abs(height) > 100.0f) {
-            removeItem(&getItem(i));
+            removeItem(&mItems[i]);
             continue;
         }
 
@@ -390,23 +390,23 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         BdatValue wtrTypeCell = getBdatStringColumnValue(table, "wtrType", row);
         u32 wtrType = wtrTypeCell.b;
         if (popTime != 0 && popTime != time) {
-            getItem(i).mTimeHidden = 1;
-            expireItem(&getItem(i));
+            mItems[i].mTimeHidden = 1;
+            expireItem(&mItems[i]);
             continue;
         }
         if (wtrType != 0 && wtrType != weather) {
-            getItem(i).mTimeHidden = 1;
-            expireItem(&getItem(i));
+            mItems[i].mTimeHidden = 1;
+            expireItem(&mItems[i]);
             continue;
         }
 
         BdatValue questId = getBdatStringColumnValue(table, "questID", row);
         if (questId.h != 0) {
             BdatValue stepCell = getBdatStringColumnValue(table, "quest_STFLG", row);
-            u32 step = stepCell.b;
+            u32 step = stepCell.asU8();
             if (step != cf::CfGameManager::getResourceFromTable(questId.h)) {
-                getItem(i).mQuestHidden = 1;
-                expireItem(&getItem(i));
+                mItems[i].mQuestHidden = 1;
+                expireItem(&mItems[i]);
                 continue;
             }
         }
@@ -414,7 +414,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         if (!isEventActive()) {
             BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
             if (gimmickId.h != 0 && CfGimmick_CheckStateFlag2CC8(gimmickId.h) == 0) {
-                expireItem(&getItem(i));
+                expireItem(&mItems[i]);
                 continue;
             }
         }
@@ -422,24 +422,24 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         BdatValue storyMin = getBdatStringColumnValue(table, "S_FLG_MIN", row);
         BdatValue storyMax = getBdatStringColumnValue(table, "S_FLG_MAX", row);
         if (story >= storyMin.h && story <= storyMax.h) {
-            getItem(i).mInRange = 1;
+            mItems[i].mInRange = 1;
             if (height > 50.0f || distSq > 22500.0f) {
-                removeItem(&getItem(i));
+                removeItem(&mItems[i]);
                 continue;
             }
 
             // Show the item, then let it settle for a few frames.
-            if (getItem(i).handle == 0) {
-                getItem(i).handle = hikariAddRecord(ClearMenu_GetGlobal10(), &getItem(i).pos,
+            if (mItems[i].handle == 0) {
+                mItems[i].handle = hikariAddRecord(ClearMenu_GetGlobal10(), &mItems[i].pos,
                                                !isEventActive());
-                getItem(i).field_16 = 3;
+                mItems[i].field_16 = 3;
                 field_3806++;
-            } else if (getItem(i).field_16 > 0) {
-                getItem(i).field_16--;
+            } else if (mItems[i].field_16 > 0) {
+                mItems[i].field_16--;
             }
 
-            if (getItem(i).field_16 <= 0) {
-                getItem(i).mReady = 1;
+            if (mItems[i].field_16 <= 0) {
+                mItems[i].mReady = 1;
                 if (height < 1.5f && distSq < 2.25f) {
                     found = i;
                 } else if (distSq > farthest) {
@@ -448,14 +448,14 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
                 }
             }
         } else {
-            getItem(i).mStoryHidden = 1;
-            expireItem(&getItem(i));
+            mItems[i].mStoryHidden = 1;
+            expireItem(&mItems[i]);
         }
     }
 
     // Too many visible items: drop the farthest one.
     if (field_3806 > 50 && farthestIndex != 0) {
-        removeItem(&getItem(farthestIndex));
+        removeItem(&mItems[farthestIndex]);
     }
     return found;
 }

@@ -919,13 +919,15 @@ def _keep_alignment(elf: _Elf, excl: dict[int, list[tuple[int, int]]]):
     return out, zero
 
 
-def _repack(elf: _Elf, cuts: dict[int, list[tuple[int, int]]]
+def _repack(elf: _Elf, cuts: dict[int, list[tuple[int, int]]],
+            pads: dict[int, list[tuple[int, int]]] | None = None
             ) -> tuple[dict[int, list[tuple[int, int]]], dict[int, list[tuple[int, int]]]]:
     """Re-pad the objects behind a cut: (ranges to cut, section -> [(offset, zero bytes to insert)]).
 
     mwld places each surviving object at its own alignment, so a cut that is not a multiple of 8
     changes the padding in front of every later 8-aligned object, not only the first one behind
-    it.  Padding is removed only where the compiler's was exactly alignment padding.
+    it.  Padding is removed only where the compiler's was exactly alignment padding, or where
+    ``pads`` says _keep_alignment left it for a shift that this function has since changed.
     """
     aligns = _sym_aligns(elf)
     out = {sec: list(rs) for sec, rs in cuts.items()}
@@ -949,7 +951,11 @@ def _repack(elf: _Elf, cuts: dict[int, list[tuple[int, int]]]
                 new = cut(a) + extra
                 want = -(-(cut(prev_end) + extra) // al) * al
                 plain = a == -(-prev_end // al) * al and not any(x < a and y > prev_end for x, y in rs)
-                if new > want and plain and (nobits or not any(elf.contents[sec][prev_end:a])):
+                spare = any(x <= a - (new - want) and y == a for x, y in (pads or {}).get(sec, ()))
+                if new > want and spare:
+                    out[sec].append((a - (new - want), a))
+                    extra -= new - want
+                elif new > want and plain and (nobits or not any(elf.contents[sec][prev_end:a])):
                     out[sec].append((a - (new - want), a))
                     extra -= new - want
                 elif new % al:
@@ -967,9 +973,9 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
     holes = holes or {}
     excl, zero = _keep_alignment(
         elf, {sec: [r for r in rs if r not in holes.get(sec, ())] for sec, rs in excl.items()})
+    excl, inserts = _repack(elf, excl, {sec: list(rs) for sec, rs in zero.items()})
     for sec, rs in holes.items():
         zero.setdefault(sec, []).extend(rs)
-    excl, inserts = _repack(elf, excl)
     maps = {sec: _mapper(rs, inserts.get(sec, ())) for sec, rs in excl.items()}
     contents = list(elf.contents)
     for sec, zs in zero.items():
@@ -1052,7 +1058,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "13:uncut"
+_REWRITE_VERSION = "14:repack-pads"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

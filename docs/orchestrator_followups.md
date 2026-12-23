@@ -7347,3 +7347,8 @@ either zero and unrelocated in retail or present there at its raw offset. A whol
 - ResTex/ResPltt alignment asserts test 0x1f, from retail's assert strings.
 - Lead: `python tools/coop/link_gate.py` run directly prints nothing; use `python -m tools.coop.run link-gate`.
 - Open: ScnRes_ResolveGroundHeight, ScnRes_ProjectTracked; the weak-copy comparison in code_804645CC (w1 round 6).
+
+## 2026-12-23: weak_dedup padding after two cuts
+
+When one dropped object shifts a later one and re-packing takes the shift back, the padding kept behind the second dropped
+object is removed as well, as mwld does. Needed for code_800B06A4's string pool once CfGameManager emits two more RTTI names.

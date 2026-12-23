@@ -623,6 +623,14 @@ class RepackTest(unittest.TestCase):
         self.assertEqual(cuts[1], [(0x0, 0x4)])
         self.assertEqual(inserts, {1: [(0x20, 4)]})
 
+    def test_padding_left_for_an_outdated_shift_is_removed(self):
+        # The second cut kept 4 bytes at 0x2C because the first one shifted 0x30 by 4.  Packing the
+        # object at 0x18 takes that shift back, so the kept bytes are not padding any more.
+        f = self.fake([(0x0, 4, 4), (0x4, 0x10, 4), (0x18, 8, 8), (0x20, 0x10, 8), (0x30, 8, 8)], 0x38)
+        cuts, inserts = W._repack(f, {1: [(0x0, 0x4), (0x20, 0x2C)]}, {1: [(0x2C, 0x30)]})
+        self.assertEqual(cuts[1], [(0x0, 0x4), (0x14, 0x18), (0x20, 0x30)])
+        self.assertEqual(inserts, {})
+
     def test_aligned_cut_changes_nothing(self):
         f = self.fake([(0x0, 8, 8), (0x8, 8, 8), (0x10, 8, 8)], 0x18)
         self.assertEqual(W._repack(f, {1: [(0x0, 0x8)]}), ({1: [(0x0, 0x8)]}, {}))

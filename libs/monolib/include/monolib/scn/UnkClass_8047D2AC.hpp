@@ -13,7 +13,7 @@ struct CVec3;
 struct UnkClass_8047D2AC {
     s32 runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB,
                       const ml::CVec3* target);
-    s32 findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const void* target, f32 range,
+    s32 findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target, f32 range,
                       f32 clearanceA, f32 clearanceB);
     s32 updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                      f32 clearanceB, u32 stepMode);

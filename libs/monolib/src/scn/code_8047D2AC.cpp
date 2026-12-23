@@ -225,12 +225,12 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
 }
 
 // findWalkRoute -- locate the node, search the walk graph and return the contact position
-s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const void* target,
+s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
                                       f32 range, f32 clearanceA, f32 clearanceB) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
         UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
-        manager->rebuildWalkBox(pos, (const ml::CVec3*)target, range);
+        manager->rebuildWalkBox(pos, target, range);
         if (manager->searchWalkGraph(local)) {
             *out = manager->contactPos;
             return 1;

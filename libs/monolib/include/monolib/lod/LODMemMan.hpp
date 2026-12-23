@@ -2,6 +2,7 @@
 #include <types.h>
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
+#include "monolib/math/CVec3.hpp"
 
 class CEventFile;
 class CFileHandle;
@@ -11,25 +12,42 @@ class CLight;
 
 // LOD element and pool-block records shared by the LODMemMan.cpp and
 // code_80471450.cpp TUs.
-// 0x20-byte LOD element.  The flag word at 0x0 is the embedded
-// UnkClass_8046A530 view (checkLodFlagState is called with the element pointer).
-// The element also participates in an index-linked list: +0x16 holds the next
+// 0x20-byte LOD element.  The element also participates in an index-linked list: +0x16 holds the next
 // element index (sentinel sLodLinkSentinel), +0x1A the element's own index,
 // and +0x1C/+0x1E/+0x1F are per-element byte state.
 struct LODElem20 {
-    u32 field_0x0;                 // 0x00 flag word (UnkClass_8046A530 view)
+    u32 field_0x0;                 // 0x00 flag word (checkLodFlagState)
     f32 field_0x4;                 // 0x04 active value
     f32 field_0x8;                 // 0x08 cached value
     s16 field_0xC;                 // 0x0c LOD distance value
     s16 field_0xE;                 // 0x0e LOD kind (0xff = no kind)
-    u8  mPad_10[0x16 - 0x10];      // 0x10..0x15
+    s16 mLinks[3];                 // 0x10 next element index, one per draw chain
     u16 field_0x16;                // 0x16 next element index (list link)
-    u16 field_0x18;                // 0x18 resolved type index
+    s16 field_0x18;                // 0x18 resolved type index
     s16 field_0x1A;                // 0x1a own element index (list link)
     u8  field_0x1C;                // 0x1c
     u8  field_0x1D;                // 0x1d
     u8  field_0x1E;                // 0x1e
     u8  field_0x1F;                // 0x1f
+
+    void checkLodFlagState();
+};
+
+// 0x48-byte LOD descriptor of one element (also LodDrawRecords48): where the
+// element is drawn, its size, and what gates the per-element updates.
+struct LODElem48 {
+    ml::CVec3 mPos;                // 0x00 base position
+    f32 mMtx[9];                   // 0x0c local rotation, row by row
+    f32 field_0x30;                // 0x30 billboard width scale
+    f32 field_0x34;                // 0x34 billboard height scale
+    f32 field_0x38;                // 0x38 culling radius
+    s16 field_0x3C;                // 0x3c depth scale (setLodDepthScale)
+    u16 field_0x3E;                // 0x3e
+    u16 field_0x40;                // 0x40 element id
+    u16 field_0x42;                // 0x42 enabled flag (nonzero)
+    u16 field_0x44;                // 0x44 flag bits (bit 1: byte param, bit 5: matrix table, bit 6: ps source)
+    u8  field_0x46;                // 0x46 byte parameter
+    u8  field_0x47;                // 0x47 record index into the +0x98 array
 };
 
 // 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).

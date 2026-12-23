@@ -1016,8 +1016,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                     }
                 }
                 if (keep) {
-                    keep = ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)((u8*)pose + 0x10C),
-                                         (const nw4r::math::VEC3*)&t[k], 1, 0) == 0;
+                    keep = ColiQuerySegment(sEneColiProbe, (const ml::CVec3*)((u8*)pose + 0x10C),
+                                         (const ml::CVec3*)&t[k], 1, 0) == 0;
                 }
             }
             if (keep) {
@@ -1086,7 +1086,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (!flag) {
             flag = (flag |
                     ColiQuerySegment(
-                        sEneColiProbe, (const nw4r::math::VEC3*)&vec, (const nw4r::math::VEC3*)arg1, 1, 0)) != 0;
+                        sEneColiProbe, (const ml::CVec3*)&vec, (const ml::CVec3*)arg1, 1, 0)) != 0;
         }
         if (options & 2) {
             flag = !flag;

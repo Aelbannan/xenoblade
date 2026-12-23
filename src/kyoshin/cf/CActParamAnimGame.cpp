@@ -764,7 +764,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                             if (this->field4E8 != 0) {
                                 ml::CVec3 out;
                                 ml::CVec3 sum = v2 + accel;
-                                this->field4E8->mColi.ResolveMoveDefault(out, sum);
+                                this->field4E8->mColi.ResolveMoveDefault(&out, &sum);
                                 accel += out;
                             }
                             {
@@ -1608,7 +1608,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                 v11c.y = 0.0f;
                 u16 saved = field4E8->mColi.mLevel;
                 field4E8->mColi.mLevel = 0x1f4;
-                field4E8->mColi.ResolveMove(v128, v11c, v110);
+                field4E8->mColi.ResolveMove(&v128, &v11c, &v110);
                 field4E8->mColi.mLevel = saved;
                 if (v110.x != 0.0f || v110.z != 0.0f) {
                     v128.x += v110.x;
@@ -1638,7 +1638,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                 }
             }
         }
-        if (field4E8->mColi.ResolveMove(v134, *pos, *move)) {
+        if (field4E8->mColi.ResolveMove(&v134, pos, move)) {
             if (v134.y > 0.01f) {
                 field47C = pos->y + v134.y;
                 groundOk = 1;

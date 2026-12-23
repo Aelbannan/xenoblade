@@ -386,7 +386,7 @@ int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* s
     return this->mMove.seekTo(out, outFlag, src, flag);
 }
 
-int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
+int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) {
     return mMove.requestCachedRoute(out, pos, 30.0f);
 }
 

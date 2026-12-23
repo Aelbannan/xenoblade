@@ -13,7 +13,6 @@ class CScn;
 class CScnItem;
 struct LODVec3f;      // TU-local 3-float vector (LODMemMan.cpp)
 struct LODElem20;     // TU-local element record (LODMemMan.cpp)
-struct LODElem48;     // TU-local element descriptor (LODMemMan.cpp)
 struct LODTypeDesc18; // TU-local type descriptor (LODMemMan.cpp)
 struct LODRec1C;      // TU-local per-element record (LODMemMan.cpp)
 struct LODDesc74;     // TU-local type descriptor (LODMemMan.cpp)
@@ -136,8 +135,8 @@ public:
     void clearManagers();
     void teardownG3dObjects(int param);
     void updateLodTick();
-    void updateLodLayersForView(u8* p, f32 scale);
-    void updateSubViewFrame(u8* p, int a);
+    void updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 scale);
+    void updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int opaque);
     void setPauseFlag(int param);
     void attachSceneObjects(CScnItem* item);
     void setLodScaleAndRefresh(float scale);
@@ -173,7 +172,7 @@ public:
     void rebuildElementChains(int count);
     void updateElementLod(LODElem20* elem);
     void updateLodFrame();
-    void bindLodChildren(const f32* matrixBlock);
+    void bindLodChildren(const nw4r::math::MTX34* viewMtx);
     void handleViewUpdate(int param);
     static void dispatchViewUpdate(UnkClass_8046D144* memMan, int task);
 
@@ -218,7 +217,7 @@ public:
     /* 0x0B8 */ u16 field_0xB8;                   // time param (setTimeParams)
     /* 0x0BA */ u16 field_0xBA;                   // time param
     /* 0x0BC */ u16 field_0xBC;                   // time param
-    /* 0x0BE */ u16 field_0xBE;                   // time param
+    /* 0x0BE */ s16 field_0xBE;                   // fade mode (configureFadeMode)
     /* 0x0C0 */ f32 mChannels[3];                 // distance channels (0..1, updateLodLayersForView)
     /* 0x0CC */ LODG3dMgr mG3dMgr;               // g3d sub-manager (0x978)
     /* 0x0A44 */ LOD::LODMemMan mMemMan;          // embedded archive/element manager

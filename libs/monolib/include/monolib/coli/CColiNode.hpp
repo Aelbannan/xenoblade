@@ -21,6 +21,16 @@ struct CColiAabb {
     nw4r::math::VEC3 mMax;   // +0x00
     nw4r::math::VEC3 mMin;   // +0x0C
 
+    // name-guess: the empty box, which any point grows.
+    void SetEmpty() {
+        mMax.x = -100000.0f;
+        mMax.y = -100000.0f;
+        mMax.z = -100000.0f;
+        mMin.x = 100000.0f;
+        mMin.y = 100000.0f;
+        mMin.z = 100000.0f;
+    }
+
     // Builders and the overlap test (code_804B06FC; retail calls them via `bl`).
     void SetRadius(const nw4r::math::VEC3* in, f32 d);
     void SetAsym(const nw4r::math::VEC3* in, f32 a, f32 b, f32 c);
@@ -66,8 +76,8 @@ public:
     void ResortKeyed();
     void GrowMoveAabb();
     void RebuildClassify();
-    void ResolveMoveDefault(nw4r::math::VEC3* out, const nw4r::math::VEC3* pos);
-    bool ResolveMove(nw4r::math::VEC3* out, const nw4r::math::VEC3* pos, const nw4r::math::VEC3* move);
+    void ResolveMoveDefault(ml::CVec3* out, const ml::CVec3* pos);
+    bool ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* move);
     int CheckMoveRadius(const nw4r::math::VEC3* in, f32 d, u32 flag, CColiProc* proc);
     int QuerySpecDispatch(const nw4r::math::VEC3* point, u32 flag, u32 gate);
     bool CheckMoveGate(const nw4r::math::VEC3* v, f32 f);

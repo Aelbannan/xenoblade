@@ -9,18 +9,11 @@
 #include "monolib/lod/UnkClass_8046D144.hpp"  // enclosing LOD manager
 #include "monolib/lod/LODMemMan.hpp"   // provides full LOD::LODMemMan definition
 #include "monolib/core/code_804E36DC.hpp"  // declares operator delete(C ABI)
+#include "monolib/math/CQuat.hpp"
 #include "monolib/math/CVec3.hpp"      // ml::CVec3 + nw4r math inlines (VEC3*, FrSqrt, Warning)
 
 // .sdata2 constants are written as source literals; MWCC emits the TU's own
 // literal pool in first-use order, matching the retail 0x68-byte pool.
-
-// s32 -> f32 via a plain cast: MWCC lowers int-to-float through the shared
-// signed magic double (0x4330000080000000) natively, which reproduces the
-// two magic words at the retail pool's 0x8066A678/67c slots.
-static inline f32 s32ToF_678(s32 v) {
-    return v;
-}
-extern const f32 lbl_eu_8066A6B8;    // 2.0f, shared pool constant used by initLodState
 
 // .sdata constants (defined below in the data block).
 extern f32 sLodBatch0VelocityScale;    // 0.005f
@@ -29,17 +22,37 @@ extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity cons
 
 // Warning() file / format rodata strings (nw4r db assert).
 
-// LODElement_8046A530 is declared in UnkClass_8046A530.hpp.
 using LOD::LODElement_8046A530;
+using LOD::LODWalkElem_8046A530;
 
-// Trivially-copyable 3-float mirror with an init-list constructor: lets the
-// batch-loop constant vectors be constructed DIRECTLY into the element
-// (single-level store, like retail) instead of through the ml::CVec3
-// ctor->set->op= chain that Wii/1.1 stages via a stack temporary.
-struct Vec3Direct_8046A530 {
-    f32 x, y, z;
-    Vec3Direct_8046A530(f32 xx, f32 yy, f32 zz) : x(xx), y(yy), z(zz) {}
-};
+// name-guess: limits each component to [-limit, limit]; retail applies it to both moving points.
+static inline void clampComponents(ml::CVec3& vec, f32 limit) {
+    if (vec.x > limit) vec.x = limit;
+    if (vec.y > limit) vec.y = limit;
+    if (vec.z > limit) vec.z = limit;
+    if (vec.x < -limit) vec.x = -limit;
+    if (vec.y < -limit) vec.y = -limit;
+    if (vec.z < -limit) vec.z = -limit;
+}
+
+// name-guess: shortest rotation taking `up` onto the unit vector `axis`; a half turn about Y when they
+// are opposite. Both orientation matrices of all three batches use it (retail builds a new `up`
+// temporary for each of updateLodBatch1's two uses).
+static inline void setRotationBetween(ml::CQuat& quat, const ml::CVec3& up, const ml::CVec3& axis) {
+    f32 dot = ml::CVec3::dot(up, axis);
+    if (dot < -0.9999f) {
+        quat.set(0.0f, 1.0f, 0.0f, 0.0f);
+    } else {
+        ml::CVec3 cross;
+        PSVECCrossProduct(up, axis, cross);
+        f32 w = nw4r::math::FSqrt(2.0f * (1.0f + dot));
+        f32 inv = 1.0f / w;
+        quat.x = cross.x * inv;
+        quat.y = cross.y * inv;
+        quat.z = cross.z * inv;
+        quat.w = 0.5f * w;
+    }
+}
 
 /**
  * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
@@ -56,13 +69,13 @@ void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
 // 0x40 was set in the result, stop; otherwise clear bit 0x40 and set bit
 // 0x100.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046A530::checkLodFlagState() {
-    u32 v = field_0x00 | 0x20000;
-    field_0x00 = v;
+void LODElem20::checkLodFlagState() {
+    u32 v = field_0x0 | 0x20000;
+    field_0x0 = v;
     if (!(v & 0x40)) {
         return;
     }
-    field_0x00 = (v & ~0x40) | 0x100;
+    field_0x0 = (v & ~0x40) | 0x100;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,79 +97,48 @@ LOD::UnkClass_8046A530::UnkClass_8046A530() {
 
 
 // ---------------------------------------------------------------------------
-// initLodState: full LOD object init.  Zeroes the two 0x90-byte front
-// sub-objects, then for each of the 24 animation elements: identity
-// orientation matrices and a random y-axis direction (normalized), followed
-// by the per-batch y positions (0,1,2 / 2,1,0 / 0,1,2) and the tail field
-// defaults.
+// initLodState: clears the walkers and chain velocities, gives every chain a
+// random horizontal direction, and lays the chains out by batch: up from the
+// origin, down from it, and along X.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::initLodState() {
-    LODElement_8046A530* elems = mElems;
-
-    // The two 0x90-byte front sub-objects: four 9-float groups each, all
-    // zero except the 9th float of each group (the z axis) which is 1.0.
-    for (int i = 0; i < 2; i++) {
-        f32* p = reinterpret_cast<f32*>(reinterpret_cast<u8*>(this) + i * 0x90);
-        for (int j = 0; j < 4; j++) {
-            f32* q = p + j * 9;
-            q[0] = 0.0f;
-            q[1] = 0.0f;
-            q[2] = 0.0f;
-            q[3] = 0.0f;
-            q[4] = 0.0f;
-            q[5] = 0.0f;
-            q[6] = 0.0f;
-            q[7] = 0.0f;
-            q[8] = 1.0f;
-        }
+    for (int i = 0; i < 8; i++) {
+        mWalks[i].mVel.set(0.0f, 0.0f, 0.0f);
+        mWalks[i].mPos.set(0.0f, 0.0f, 0.0f);
+        mWalks[i].mDir.set(0.0f, 0.0f, 1.0f);
     }
 
-    // Identity matrices, a random direction, and a (0, 1, 2) y placement.
+    // Identity matrices and a random horizontal direction.
     for (int i = 0; i < 24; i++) {
-        LODElement_8046A530* e = &elems[i];
-        PSMTXIdentity(e->mtxA);
-        PSMTXIdentity(e->mtxB);
-        f32 a = 0.01f * s32ToF_678(rand() % 100) - 0.5f;
-        f32 b = 0.01f * s32ToF_678(rand() % 100) - 0.5f;
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[6]) = Vec3Direct_8046A530(b, 0.0f, a);
-        if (e->v[6].x == 0.0f && e->v[6].y == 0.0f && e->v[6].z == 0.0f) {
-            *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[6]) = Vec3Direct_8046A530(0.0f, 0.0f, 1.0f);
+        LODElement_8046A530* e = &mElems[i];
+        PSMTXIdentity(e->mMtxA);
+        PSMTXIdentity(e->mMtxB);
+        e->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
+        if (e->mDir.x || e->mDir.y || e->mDir.z) {
+            e->mDir.normalizeSub();
         } else {
-            f32 len2 = e->v[6].y * e->v[6].y + e->v[6].x * e->v[6].x + e->v[6].z * e->v[6].z;
-            if (len2 == 0.0f) {
-                e->v[6] = ml::CVec3::zero;
-            } else {
-                PSVECNormalize(e->v[6], e->v[6]);
-            }
+            e->mDir.set(0.0f, 0.0f, 1.0f);
         }
     }
 
+    // Rest positions: up from the origin, down to the origin, and along X.
     for (int i = 0; i < 8; i++) {
-        LODElement_8046A530* e = &elems[i];
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[0]) = Vec3Direct_8046A530(0.0f, 0.0f, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[1]) = Vec3Direct_8046A530(0.0f, 1.0f, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[2]) = Vec3Direct_8046A530(0.0f, lbl_eu_8066A6B8, 0.0f);
-        e->v[3] = ml::CVec3::zero;
-        e->v[4] = ml::CVec3::zero;
-        e->v[5] = ml::CVec3::zero;
+        for (int j = 0; j < 3; j++) {
+            mElems[i].mPos[j].set(0.0f, j, 0.0f);
+            mElems[i].mVel[j].setZero();
+        }
     }
-    for (int i = 0; i < 8; i++) {
-        LODElement_8046A530* e = &elems[8 + i];
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[0]) = Vec3Direct_8046A530(0.0f, lbl_eu_8066A6B8, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[1]) = Vec3Direct_8046A530(0.0f, 1.0f, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[2]) = Vec3Direct_8046A530(0.0f, 0.0f, 0.0f);
-        e->v[3] = ml::CVec3::zero;
-        e->v[4] = ml::CVec3::zero;
-        e->v[5] = ml::CVec3::zero;
+    for (int i = 8; i < 16; i++) {
+        for (int j = 0; j < 3; j++) {
+            mElems[i].mPos[j].set(0.0f, 2 - j, 0.0f);
+            mElems[i].mVel[j].setZero();
+        }
     }
-    for (int i = 0; i < 8; i++) {
-        LODElement_8046A530* e = &elems[16 + i];
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[0]) = Vec3Direct_8046A530(0.0f, 0.0f, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[1]) = Vec3Direct_8046A530(0.0f, 1.0f, 0.0f);
-        *reinterpret_cast<Vec3Direct_8046A530*>(&e->v[2]) = Vec3Direct_8046A530(0.0f, lbl_eu_8066A6B8, 0.0f);
-        e->v[3] = ml::CVec3::zero;
-        e->v[4] = ml::CVec3::zero;
-        e->v[5] = ml::CVec3::zero;
+    for (int i = 16; i < 24; i++) {
+        for (int j = 0; j < 3; j++) {
+            mElems[i].mPos[j].set(j, 0.0f, 0.0f);
+            mElems[i].mVel[j].setZero();
+        }
     }
 
     // Tail fields: blend limits, frame step and the 10-frame reset counter.
@@ -170,10 +152,6 @@ void LOD::UnkClass_8046A530::initLodState() {
     field_0x121C = 0xa;
 }
 
-// ---------------------------------------------------------------------------
-// Stubs for non-FULL_MATCH functions - marked NonMatching in configure.py.
-// These compile but do not yet produce matching code.
-// ---------------------------------------------------------------------------
 
 void LOD::UnkClass_8046A530::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
 
@@ -207,21 +185,11 @@ void LOD::UnkClass_8046A530::setVariation(int type) {
 }
 
 // ---------------------------------------------------------------------------
-// advanceLodAnim: advance the LOD animation by scale: field_0x1210 accumulates
-// the scaled step and field_0x1218 counts down.  When the counter drops to
-// (or below) zero, re-randomize the counter and the 0x1208 element via rand()
-// and the per-element update loops selected by the flags word.
-//
-// The retail symbol is Fv-mangled but the body reads r4 (flags) and f1
-// (scale), so it is defined here with the exact mangled name and a real
-// parameter list.  updateLodWalk / updateLodBatch0 / updateLodBatch1 /
-// updateLodBatch2 are likewise Fv-mangled callees that the retail callers pass
-// extra arguments to; declare them with the exact names so the call relocs
-// match.
+// advanceLodAnim: advance the animation by `scale`; when the countdown runs
+// out, pick a new countdown and blend factor, then step the walkers and the
+// chain batches that `flags` selects.
 // ---------------------------------------------------------------------------
 
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail keeps the updateLod* walk helpers out of line; -ipa off / -inline noauto both lose all 4 fns
 void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
     f32 step = field_0x120C * scale;
     field_0x1210 = step;
@@ -230,582 +198,340 @@ void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
     if (counter <= 0.0f) {
         // Randomize the countdown (0..999 / 1000 of the 0x1214 range) and the
         // 0x1208 element (blend 0x1200 / 0x1204 by a 0..19 / 20 factor).
-        field_0x1218 = field_0x1214 * (s32ToF_678(rand() % 1000) / 1000.0f);
-        field_0x1208 = field_0x1200 * (s32ToF_678(rand() % 20) / 20.0f) + field_0x1204;
+        field_0x1218 = field_0x1214 * ((rand() % 1000) / 1000.0f);
+        field_0x1208 = field_0x1200 * ((rand() % 20) / 20.0f) + field_0x1204;
     }
     if (flags & 0x8) {
-        u8* p = reinterpret_cast<u8*>(this);
-        for (int i = 0; i < 8; i++, p += 0x24) {
-            this->updateLodWalk(p);
+        for (int i = 0; i < 8; i++) {
+            updateLodWalk(&mWalks[i]);
         }
     }
     if (flags & 0x10) {
-        // i declared first (Rule A): retail colors the counter r28 and the
-        // running element pointer r29 in this loop.
-        int i;
-        u8* p = reinterpret_cast<u8*>(this) + 0x120;
-        for (i = 0; i < 8; i++, p += 0xb4) {
-            this->updateLodBatch0(p, 0.4f);
+        for (int i = 0; i < 8; i++) {
+            updateLodBatch0(&mElems[i], 0.4f);
         }
     }
     if (flags & 0x20) {
         for (int i = 0; i < 8; i++) {
-            this->updateLodBatch1(
-                reinterpret_cast<u8*>(this) + (i + 8) * 0xb4 + 0x120, 0.4f);
+            updateLodBatch1(&mElems[i + 8], 0.4f);
         }
     }
     if (flags & 0x40) {
         for (int i = 0; i < 8; i++) {
-            this->updateLodBatch2(
-                reinterpret_cast<u8*>(this) + (i + 16) * 0xb4 + 0x120, 0.4f);
+            updateLodBatch2(&mElems[i + 16], 0.4f);
         }
     }
 }
-#pragma pop
 
 // ---------------------------------------------------------------------------
-// updateLodWalk:
-// rand() draws steer the walk direction v[2], then v[0] is damped and v[1]
-// is pushed along v[0], with a repulsion term when v[1] gets too far from
-// the element origin.
+// updateLodWalk: each walker turns its direction at random, is pushed along it
+// with a damped velocity, and is pulled back when it strays from the origin.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
-    LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
-
-    // Working vectors.  MWCC assigns stack slots in reverse declaration
-    // order, so the walk-direction temp (retail sp+8) is declared last.
+void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
     ml::CVec3 t;
     ml::CVec3 tmp3;
     ml::CVec3 tmp;
 
-    // Four rand() draws, scaled by the per-frame step (0x1210) and element
-    // blend (0x1208).  Declared in the order MWCC assigns callee-saved FPRs
-    // (f31, f30, f29) so the 2nd draw lands in f29 and the 3rd in f30 like
-    // retail.
-    f32 f31, f30, f29;
-    f31 = 0.11f * (field_0x1208 * (0.002f * s32ToF_678(rand() % 500)));
-    f29 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
-    f30 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
-    f32 f0 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
+    f32 push, turnY, turnZ;
+    push = 0.11f * (field_0x1208 * (0.002f * (rand() % 500)));
+    turnZ = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
+    turnY = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
+    f32 f0 = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
 
-    // v[2] += (f0, f30, f29)
     tmp.x = f0;
-    tmp.y = f30;
-    tmp.z = f29;
-    nw4r::math::VEC3Add(e->v[2], e->v[2], tmp);
+    tmp.y = turnY;
+    tmp.z = turnZ;
+    nw4r::math::VEC3Add(e->mDir, e->mDir, tmp);
 
-    // Normalize v[2] (or reset it when it is degenerate).
-    f32 len2 = e->v[2].y * e->v[2].y + e->v[2].x * e->v[2].x + e->v[2].z * e->v[2].z;
-    if (len2 == 0.0f) {
-        e->v[2] = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(e->v[2], e->v[2]);
-    }
+    e->mDir.normalizeSub();
 
-    // Push v[0] along v[2] scaled by f31 and the step, then damp v[0] and
-    // move v[1].
-    t.y = e->v[2].y * f31;
-    t.x = e->v[2].x * f31;
-    t.z = e->v[2].z * f31;
+    // Push along the direction.
+    t.y = e->mDir.y * push;
+    t.x = e->mDir.x * push;
+    t.z = e->mDir.z * push;
     nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * field_0x1210);
-    nw4r::math::VEC3Add(e->v[0], e->v[0], tmp3);
+    nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
 
-    // Repulsion: when -v[1] is long enough, push v[0] away from the origin.
-    t.x = -e->v[1].x;
-    t.y = -e->v[1].y;
-    t.z = -e->v[1].z;
+    // Pull back when far from the origin.
+    t.set(-e->mPos.x, -e->mPos.y, -e->mPos.z);
     f32 mag = PSVECMag(t);
     if (mag >= 0.0001f) {
-        f32 inv = 1.0f / mag;
         f32 s = 0.02f * mag;
-        nw4r::math::VEC3Scale(tmp3, t, field_0x1210 * (inv * s));
-        nw4r::math::VEC3Add(e->v[0], e->v[0], tmp3);
+        nw4r::math::VEC3Scale(tmp3, t, field_0x1210 * (1.0f / mag * s));
+        nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
     }
 
-    // Integrate v[0] into v[1] and damp v[0].
-    nw4r::math::VEC3Scale(tmp3, e->v[0], field_0x1210);
-    nw4r::math::VEC3Add(e->v[1], e->v[1], tmp3);
-    nw4r::math::VEC3Scale(e->v[0], e->v[0], 1.0f - 0.03f * field_0x1210);
+    // Move, then damp the velocity.
+    nw4r::math::VEC3Scale(tmp3, e->mVel, field_0x1210);
+    nw4r::math::VEC3Add(e->mPos, e->mPos, tmp3);
+    nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * field_0x1210);
 }
 
 // ---------------------------------------------------------------------------
-// updateLodBatch0: per-frame update of one 0xb4 element (batches 0-7).
-// Randomizes the orientation direction, runs two spring passes over the
-// v[0..6] chain, then rebuilds the two orientation matrices from the
-// v[2]-v[0] / v[1]-v[0] axes against the global Y axis.
+// updateLodBatch0: moves one three-point chain (elements 0-7) that stands on
+// its fixed first point: a random push, two springs, a pull back to the rest
+// positions, then the two orientation matrices against the Y axis.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046A530::updateLodBatch0(u8* elem, f32 c) {
-    LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
-
-    f32 f31 = field_0x1210 * c;
-    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-
-    // Randomize the orientation direction (y stays 0) and normalize it.
-    ml::CVec3 tmp;
-    tmp.x = a3;
-    tmp.y = 0.0f;
-    tmp.z = a2;
-    nw4r::math::VEC3Add(e->v[6], e->v[6], tmp);
-    f32 len2 = e->v[6].y * e->v[6].y + e->v[6].x * e->v[6].x + e->v[6].z * e->v[6].z;
-    if (len2 == 0.0f) {
-        e->v[6] = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(e->v[6], e->v[6]);
-    }
-
-    // Direction that the rest of the chain follows.
+void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     ml::CVec3 dir;
-    dir.y = e->v[6].y * f30;
-    dir.x = e->v[6].x * f30;
-    dir.z = e->v[6].z * f30;
+    ml::CVec3 rnd;
+    ml::CVec3 diff;
+    ml::CVec3 velDiff;
+    ml::CVec3 force;
+    ml::CQuat quat;
+    ml::CVec3 axis;
 
-    // Spring pass 1: for each segment, pull the spring targets (v[3..6])
-    // toward the segment direction with a (mag - 1) force and a dot-product
-    // damping term.
-    for (int i = 0; i < 3; i++) {
-        ml::CVec3 diff;
-        nw4r::math::VEC3Sub(diff, e->v[i], e->v[i + 1]);
-        f32 mag = PSVECMag(diff);
-        f32 m1 = mag - 1.0f;
-        bool big = mag >= 0.0001f;
-        f32 f6 = 0.4f * m1;
-        ml::CVec3 tdiff;
-        nw4r::math::VEC3Sub(tdiff, e->v[i + 3], e->v[i + 4]);
-        f32 dot = nw4r::math::VEC3Dot(tdiff, diff);
-        f32 f4 = big ? 1.0f / mag : 10000.0f;
-        f32 s = f4 * (0.5f * dot);
-        f32 t = -(f6 + s) * f31;
-        ml::CVec3 tmp2;
-        nw4r::math::VEC3Scale(tmp2, diff, f4);
-        nw4r::math::VEC3Scale(tmp2, tmp2, t);
-        nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
-        nw4r::math::VEC3Sub(e->v[i + 4], e->v[i + 4], tmp2);
+    f32 step = field_0x1210 * rate;
+    f32 push = field_0x1208 * (0.002f * (rand() % 500));
+    rnd.set(field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            0.0f,
+            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+    nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
+    e->mDir.normalizeSub();
+    dir.y = e->mDir.y * push;
+    dir.x = e->mDir.x * push;
+    dir.z = e->mDir.z * push;
+
+    // Springs of rest length 1 between neighbouring points, damped along the spring.
+    for (int i = 0; i < 2; i++) {
+        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        f32 len = PSVECMag(diff);
+        f32 stretch = 0.4f * (len - 1.0f);
+        nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
+        f32 dot = ml::CVec3::dot(velDiff, diff);
+        f32 inv;
+        if (len >= 0.0001f) {
+            inv = 1.0f / len;
+        } else {
+            inv = 10000.0f;
+        }
+        f32 drag = inv * (0.5f * dot);
+        nw4r::math::VEC3Scale(force, diff, inv);
+        nw4r::math::VEC3Scale(force, force, -(stretch + drag) * step);
+        nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
+        nw4r::math::VEC3Sub(e->mVel[i + 1], e->mVel[i + 1], force);
     }
 
-    // Spring pass 2: pull v[4]/v[5] toward the y-axis anchors (0,1,0)/(0,2,0).
+    // Pull the two moving points back to their rest positions.
     for (int i = 1; i < 3; i++) {
-        ml::CVec3 tmp2;
-        tmp2.x = -e->v[i].x;
-        tmp2.y = s32ToF_678(i) - e->v[i].y;
-        tmp2.z = -e->v[i].z;
-        f32 mag = PSVECMag(tmp2);
-        if (mag >= 0.0001f) {
-            f32 inv = 1.0f / mag;
-            f32 s = 0.13f * mag * f31;
-            nw4r::math::VEC3Scale(tmp2, tmp2, inv);
-            nw4r::math::VEC3Scale(tmp2, tmp2, s);
-            nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
+        diff.set(-e->mPos[i].x, i - e->mPos[i].y, -e->mPos[i].z);
+        f32 len = PSVECMag(diff);
+        if (len >= 0.0001f) {
+            f32 pull = 0.13f * len;
+            nw4r::math::VEC3Scale(force, diff, 1.0f / len);
+            nw4r::math::VEC3Scale(force, force, pull * step);
+            nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
         }
     }
 
-    // Reuse the top temp for the random velocity like retail (saves a stack
-    // slot - retail allocates 9 vector temps, not 10).
-    nw4r::math::VEC3Scale(tmp, dir, 0.033333335f * f31);
-    nw4r::math::VEC3Add(e->v[5], e->v[5], tmp);
-tmp.x *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
-    tmp.y *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
-    tmp.z *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
+    // Push the end point along the random direction, and the middle one by a random part of it.
+    nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
+    nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
+    force.x *= sLodBatch0VelocityScale * (rand() % 100 + 100);
+    force.y *= sLodBatch0VelocityScale * (rand() % 100 + 100);
+    force.z *= sLodBatch0VelocityScale * (rand() % 100 + 100);
+    nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    // Integrate vel into v[4]/v[5] and damp both, clamping to +/- 0.3.
-    nw4r::math::VEC3Add(e->v[4], e->v[4], tmp);
-    nw4r::math::VEC3Scale(e->v[4], e->v[4], 1.0f - 0.02f * f31);
-    if (e->v[4].x > 0.3f) e->v[4].x = 0.3f;
-    if (e->v[4].y > 0.3f) e->v[4].y = 0.3f;
-    if (e->v[4].z > 0.3f) e->v[4].z = 0.3f;
-    if (e->v[4].x < -0.3f) e->v[4].x = -0.3f;
-    if (e->v[4].y < -0.3f) e->v[4].y = -0.3f;
-    if (e->v[4].z < -0.3f) e->v[4].z = -0.3f;
-    nw4r::math::VEC3Scale(e->v[5], e->v[5], 1.0f - 0.02f * f31);
-    if (e->v[5].x > 0.3f) e->v[5].x = 0.3f;
-    if (e->v[5].y > 0.3f) e->v[5].y = 0.3f;
-    if (e->v[5].z > 0.3f) e->v[5].z = 0.3f;
-    if (e->v[5].x < -0.3f) e->v[5].x = -0.3f;
-    if (e->v[5].y < -0.3f) e->v[5].y = -0.3f;
-    if (e->v[5].z < -0.3f) e->v[5].z = -0.3f;
-
-    // Advance v[1]/v[2] along v[4]/v[5].
-    nw4r::math::VEC3Scale(tmp, e->v[4], f31);
-    nw4r::math::VEC3Add(e->v[1], e->v[1], tmp);
-    nw4r::math::VEC3Scale(tmp, e->v[5], f31);
-    nw4r::math::VEC3Add(e->v[2], e->v[2], tmp);
-
-    // Orientation matrix A from the (v[2] - v[0]) axis against the Y axis.
-    ml::CVec3 axis;
-    nw4r::math::VEC3Sub(axis, e->v[2], e->v[0]);
-    f32 lenA = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenA == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    f32 damp = 1.0f - 0.02f * step;
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
+        clampComponents(e->mVel[i], 0.3f);
     }
-    f32 dotA = nw4r::math::VEC3Dot(axis, ml::CVec3::unitY);
-    Quaternion quat;
-    if (dotA < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(ml::CVec3::unitY, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotA);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxA, &quat);
 
-    // Orientation matrix B from the (v[1] - v[0]) axis against the Y axis.
-    nw4r::math::VEC3Sub(axis, e->v[1], e->v[0]);
-    f32 lenB = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenB == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(dir, e->mVel[i], step);
+        nw4r::math::VEC3Add(e->mPos[i], e->mPos[i], dir);
     }
-    f32 dotB = nw4r::math::VEC3Dot(axis, ml::CVec3::unitY);
-    if (dotB < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(ml::CVec3::unitY, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotB);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxB, &quat);
 
-    e->v[3] = ml::CVec3::zero;
+    // Orient both matrices along the lines from the fixed point.
+    nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3::unitY, axis);
+    PSMTXQuat(e->mMtxA, quat);
+
+    nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3::unitY, axis);
+    PSMTXQuat(e->mMtxB, quat);
+
+    e->mVel[0].setZero();
 }
 
 // ---------------------------------------------------------------------------
-// updateLodBatch1: per-frame update of one 0xb4 element (batches 8-15).  Same
-// skeleton as updateLodBatch0, but with a fourth rand() draw, anchors pulled
-// toward (0, 2-i, 0), a different random velocity constant, and the
-// orientation matrices built against a local (0, -1, 0) vector instead of
-// the global Y axis.
+// updateLodBatch1: the same chain hanging down from its fixed first point
+// (elements 8-15); the push is random in all three axes.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046A530::updateLodBatch1(u8* elem, f32 c) {
-    LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
-
-    f32 f31 = field_0x1210 * c;
-    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a4 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-
-    ml::CVec3 tmp;
-    tmp.x = a4;
-    tmp.y = a3;
-    tmp.z = a2;
-    nw4r::math::VEC3Add(e->v[6], e->v[6], tmp);
-    f32 len2 = e->v[6].y * e->v[6].y + e->v[6].x * e->v[6].x + e->v[6].z * e->v[6].z;
-    if (len2 == 0.0f) {
-        e->v[6] = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(e->v[6], e->v[6]);
-    }
-
+void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     ml::CVec3 dir;
-    dir.y = e->v[6].y * f30;
-    dir.x = e->v[6].x * f30;
-    dir.z = e->v[6].z * f30;
+    ml::CVec3 rnd;
+    ml::CVec3 diff;
+    ml::CVec3 velDiff;
+    ml::CVec3 force;
+    ml::CQuat quat;
+    ml::CVec3 axis;
 
-    for (int i = 0; i < 3; i++) {
-        ml::CVec3 diff;
-        nw4r::math::VEC3Sub(diff, e->v[i], e->v[i + 1]);
-        f32 mag = PSVECMag(diff);
-        f32 m1 = mag - 1.0f;
-        bool big = mag >= 0.0001f;
-        f32 f6 = 0.4f * m1;
-        ml::CVec3 tdiff;
-        nw4r::math::VEC3Sub(tdiff, e->v[i + 3], e->v[i + 4]);
-        f32 dot = nw4r::math::VEC3Dot(tdiff, diff);
-        f32 f4 = big ? 1.0f / mag : 10000.0f;
-        f32 s = f4 * (0.5f * dot);
-        f32 t = -(f6 + s) * f31;
-        ml::CVec3 tmp2;
-        nw4r::math::VEC3Scale(tmp2, diff, f4);
-        nw4r::math::VEC3Scale(tmp2, tmp2, t);
-        nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
-        nw4r::math::VEC3Sub(e->v[i + 4], e->v[i + 4], tmp2);
+    f32 step = field_0x1210 * rate;
+    f32 push = field_0x1208 * (0.002f * (rand() % 500));
+    rnd.set(field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+    nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
+    e->mDir.normalizeSub();
+    dir.y = e->mDir.y * push;
+    dir.x = e->mDir.x * push;
+    dir.z = e->mDir.z * push;
+
+    // Springs of rest length 1 between neighbouring points, damped along the spring.
+    for (int i = 0; i < 2; i++) {
+        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        f32 len = PSVECMag(diff);
+        f32 stretch = 0.4f * (len - 1.0f);
+        nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
+        f32 dot = ml::CVec3::dot(velDiff, diff);
+        f32 inv;
+        if (len >= 0.0001f) {
+            inv = 1.0f / len;
+        } else {
+            inv = 10000.0f;
+        }
+        f32 drag = inv * (0.5f * dot);
+        nw4r::math::VEC3Scale(force, diff, inv);
+        nw4r::math::VEC3Scale(force, force, -(stretch + drag) * step);
+        nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
+        nw4r::math::VEC3Sub(e->mVel[i + 1], e->mVel[i + 1], force);
     }
 
-    // Anchors at (0, 2-i, 0) for i = 1, 2.
+    // Pull the two moving points back to their rest positions.
     for (int i = 1; i < 3; i++) {
-        ml::CVec3 tmp2;
-        tmp2.x = -e->v[i].x;
-        tmp2.y = s32ToF_678(2 - i) - e->v[i].y;
-        tmp2.z = -e->v[i].z;
-        f32 mag = PSVECMag(tmp2);
-        if (mag >= 0.0001f) {
-            f32 inv = 1.0f / mag;
-            f32 s = 0.13f * mag * f31;
-            nw4r::math::VEC3Scale(tmp2, tmp2, inv);
-            nw4r::math::VEC3Scale(tmp2, tmp2, s);
-            nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
+        diff.set(-e->mPos[i].x, (2 - i) - e->mPos[i].y, -e->mPos[i].z);
+        f32 len = PSVECMag(diff);
+        if (len >= 0.0001f) {
+            f32 pull = 0.13f * len;
+            nw4r::math::VEC3Scale(force, diff, 1.0f / len);
+            nw4r::math::VEC3Scale(force, force, pull * step);
+            nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
         }
     }
 
-    // Reuse the top temp for the random velocity like retail (saves a stack
-    // slot - retail allocates 9 vector temps, not 10).
-    nw4r::math::VEC3Scale(tmp, dir, 0.033333335f * f31);
-    nw4r::math::VEC3Add(e->v[5], e->v[5], tmp);
-tmp.x *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
-    tmp.y *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
-    tmp.z *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
+    // Push the end point along the random direction, and the middle one by a random part of it.
+    nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
+    nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
+    force.x *= sLodBatch1VelocityScale * (rand() % 100 + 100);
+    force.y *= sLodBatch1VelocityScale * (rand() % 100 + 100);
+    force.z *= sLodBatch1VelocityScale * (rand() % 100 + 100);
+    nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    nw4r::math::VEC3Add(e->v[4], e->v[4], tmp);
-    nw4r::math::VEC3Scale(e->v[4], e->v[4], 1.0f - 0.02f * f31);
-    if (e->v[4].x > 0.3f) e->v[4].x = 0.3f;
-    if (e->v[4].y > 0.3f) e->v[4].y = 0.3f;
-    if (e->v[4].z > 0.3f) e->v[4].z = 0.3f;
-    if (e->v[4].x < -0.3f) e->v[4].x = -0.3f;
-    if (e->v[4].y < -0.3f) e->v[4].y = -0.3f;
-    if (e->v[4].z < -0.3f) e->v[4].z = -0.3f;
-    nw4r::math::VEC3Scale(e->v[5], e->v[5], 1.0f - 0.02f * f31);
-    if (e->v[5].x > 0.3f) e->v[5].x = 0.3f;
-    if (e->v[5].y > 0.3f) e->v[5].y = 0.3f;
-    if (e->v[5].z > 0.3f) e->v[5].z = 0.3f;
-    if (e->v[5].x < -0.3f) e->v[5].x = -0.3f;
-    if (e->v[5].y < -0.3f) e->v[5].y = -0.3f;
-    if (e->v[5].z < -0.3f) e->v[5].z = -0.3f;
-
-    nw4r::math::VEC3Scale(tmp, e->v[4], f31);
-    nw4r::math::VEC3Add(e->v[1], e->v[1], tmp);
-    nw4r::math::VEC3Scale(tmp, e->v[5], f31);
-    nw4r::math::VEC3Add(e->v[2], e->v[2], tmp);
-
-    // Local "up" vector for the orientation rebuilds.
-    ml::CVec3 up(0.0f, -1.0f, 0.0f);
-
-    ml::CVec3 axis;
-    nw4r::math::VEC3Sub(axis, e->v[2], e->v[0]);
-    f32 lenA = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenA == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    f32 damp = 1.0f - 0.02f * step;
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
+        clampComponents(e->mVel[i], 0.3f);
     }
-    f32 dotA = nw4r::math::VEC3Dot(up, axis);
-    Quaternion quat;
-    if (dotA < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(up, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotA);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxA, &quat);
 
-    // Both orientation rebuilds reuse one axis temp like retail.
-    nw4r::math::VEC3Sub(axis, e->v[1], e->v[0]);
-    f32 lenB = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenB == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(dir, e->mVel[i], step);
+        nw4r::math::VEC3Add(e->mPos[i], e->mPos[i], dir);
     }
-    f32 dotB = nw4r::math::VEC3Dot(up, axis);
-    if (dotB < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(up, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotB);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxB, &quat);
 
-    e->v[3] = ml::CVec3::zero;
+    // Orient both matrices along the lines from the fixed point.
+    nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3(0.0f, -1.0f, 0.0f), axis);
+    PSMTXQuat(e->mMtxA, quat);
+
+    nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3(0.0f, -1.0f, 0.0f), axis);
+    PSMTXQuat(e->mMtxB, quat);
+
+    e->mVel[0].setZero();
 }
 
 // ---------------------------------------------------------------------------
-// updateLodBatch2: per-frame update of one 0xb4 element (batches 16-23).
-// Byte-identical skeleton to updateLodBatch0, but the orientation matrices are
-// built against the global X axis instead of the Y axis.
+// updateLodBatch2: the same chain lying along the X axis (elements 16-23).
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046A530::updateLodBatch2(u8* elem, f32 c) {
-    LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
-
-    f32 f31 = field_0x1210 * c;
-    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-
-    ml::CVec3 tmp;
-    tmp.x = a3;
-    tmp.y = 0.0f;
-    tmp.z = a2;
-    nw4r::math::VEC3Add(e->v[6], e->v[6], tmp);
-    f32 len2 = e->v[6].y * e->v[6].y + e->v[6].x * e->v[6].x + e->v[6].z * e->v[6].z;
-    if (len2 == 0.0f) {
-        e->v[6] = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(e->v[6], e->v[6]);
-    }
-
+void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     ml::CVec3 dir;
-    dir.y = e->v[6].y * f30;
-    dir.x = e->v[6].x * f30;
-    dir.z = e->v[6].z * f30;
+    ml::CVec3 rnd;
+    ml::CVec3 diff;
+    ml::CVec3 velDiff;
+    ml::CVec3 force;
+    ml::CQuat quat;
+    ml::CVec3 axis;
 
-    for (int i = 0; i < 3; i++) {
-        ml::CVec3 diff;
-        nw4r::math::VEC3Sub(diff, e->v[i], e->v[i + 1]);
-        f32 mag = PSVECMag(diff);
-        f32 m1 = mag - 1.0f;
-        bool big = mag >= 0.0001f;
-        f32 f6 = 0.4f * m1;
-        ml::CVec3 tdiff;
-        nw4r::math::VEC3Sub(tdiff, e->v[i + 3], e->v[i + 4]);
-        f32 dot = nw4r::math::VEC3Dot(tdiff, diff);
-        f32 f4 = big ? 1.0f / mag : 10000.0f;
-        f32 s = f4 * (0.5f * dot);
-        f32 t = -(f6 + s) * f31;
-        ml::CVec3 tmp2;
-        nw4r::math::VEC3Scale(tmp2, diff, f4);
-        nw4r::math::VEC3Scale(tmp2, tmp2, t);
-        nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
-        nw4r::math::VEC3Sub(e->v[i + 4], e->v[i + 4], tmp2);
+    f32 step = field_0x1210 * rate;
+    f32 push = field_0x1208 * (0.002f * (rand() % 500));
+    rnd.set(0.0f,
+            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+    nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
+    e->mDir.normalizeSub();
+    dir.y = e->mDir.y * push;
+    dir.x = e->mDir.x * push;
+    dir.z = e->mDir.z * push;
+
+    // Springs of rest length 1 between neighbouring points, damped along the spring.
+    for (int i = 0; i < 2; i++) {
+        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        f32 len = PSVECMag(diff);
+        f32 stretch = 0.4f * (len - 1.0f);
+        nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
+        f32 dot = ml::CVec3::dot(velDiff, diff);
+        f32 inv;
+        if (len >= 0.0001f) {
+            inv = 1.0f / len;
+        } else {
+            inv = 10000.0f;
+        }
+        f32 drag = inv * (0.5f * dot);
+        nw4r::math::VEC3Scale(force, diff, inv);
+        nw4r::math::VEC3Scale(force, force, -(stretch + drag) * step);
+        nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
+        nw4r::math::VEC3Sub(e->mVel[i + 1], e->mVel[i + 1], force);
     }
 
+    // Pull the two moving points back to their rest positions.
     for (int i = 1; i < 3; i++) {
-        ml::CVec3 tmp2;
-        tmp2.x = -e->v[i].x;
-        tmp2.y = s32ToF_678(i) - e->v[i].y;
-        tmp2.z = -e->v[i].z;
-        f32 mag = PSVECMag(tmp2);
-        if (mag >= 0.0001f) {
-            f32 inv = 1.0f / mag;
-            f32 s = 0.13f * mag * f31;
-            nw4r::math::VEC3Scale(tmp2, tmp2, inv);
-            nw4r::math::VEC3Scale(tmp2, tmp2, s);
-            nw4r::math::VEC3Add(e->v[i + 3], e->v[i + 3], tmp2);
+        diff.set(i - e->mPos[i].x, -e->mPos[i].y, -e->mPos[i].z);
+        f32 len = PSVECMag(diff);
+        if (len >= 0.0001f) {
+            f32 pull = 0.13f * len;
+            nw4r::math::VEC3Scale(force, diff, 1.0f / len);
+            nw4r::math::VEC3Scale(force, force, pull * step);
+            nw4r::math::VEC3Add(e->mVel[i], e->mVel[i], force);
         }
     }
 
-    // Reuse the top temp for the random velocity like retail (saves a stack
-    // slot - retail allocates 9 vector temps, not 10).
-    nw4r::math::VEC3Scale(tmp, dir, 0.033333335f * f31);
-    nw4r::math::VEC3Add(e->v[5], e->v[5], tmp);
-tmp.x *= sLodBatch2VelocityScales[0] * s32ToF_678((rand() % 100) + 100);
-    tmp.y *= sLodBatch2VelocityScales[0] * s32ToF_678((rand() % 100) + 100);
-    tmp.z *= sLodBatch2VelocityScales[0] * s32ToF_678((rand() % 100) + 100);
+    // Push the end point along the random direction, and the middle one by a random part of it.
+    nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
+    nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
+    force.x *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
+    force.y *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
+    force.z *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
+    nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    nw4r::math::VEC3Add(e->v[4], e->v[4], tmp);
-    nw4r::math::VEC3Scale(e->v[4], e->v[4], 1.0f - 0.02f * f31);
-    if (e->v[4].x > 0.3f) e->v[4].x = 0.3f;
-    if (e->v[4].y > 0.3f) e->v[4].y = 0.3f;
-    if (e->v[4].z > 0.3f) e->v[4].z = 0.3f;
-    if (e->v[4].x < -0.3f) e->v[4].x = -0.3f;
-    if (e->v[4].y < -0.3f) e->v[4].y = -0.3f;
-    if (e->v[4].z < -0.3f) e->v[4].z = -0.3f;
-    nw4r::math::VEC3Scale(e->v[5], e->v[5], 1.0f - 0.02f * f31);
-    if (e->v[5].x > 0.3f) e->v[5].x = 0.3f;
-    if (e->v[5].y > 0.3f) e->v[5].y = 0.3f;
-    if (e->v[5].z > 0.3f) e->v[5].z = 0.3f;
-    if (e->v[5].x < -0.3f) e->v[5].x = -0.3f;
-    if (e->v[5].y < -0.3f) e->v[5].y = -0.3f;
-    if (e->v[5].z < -0.3f) e->v[5].z = -0.3f;
-
-    nw4r::math::VEC3Scale(tmp, e->v[4], f31);
-    nw4r::math::VEC3Add(e->v[1], e->v[1], tmp);
-    nw4r::math::VEC3Scale(tmp, e->v[5], f31);
-    nw4r::math::VEC3Add(e->v[2], e->v[2], tmp);
-
-    // Orientation matrices against the global X axis.
-    ml::CVec3 axis;
-    nw4r::math::VEC3Sub(axis, e->v[2], e->v[0]);
-    f32 lenA = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenA == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    f32 damp = 1.0f - 0.02f * step;
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
+        clampComponents(e->mVel[i], 0.3f);
     }
-    f32 dotA = nw4r::math::VEC3Dot(axis, ml::CVec3::unitX);
-    Quaternion quat;
-    if (dotA < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(ml::CVec3::unitX, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotA);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxA, &quat);
 
-    // Both orientation rebuilds reuse one axis temp like retail.
-    nw4r::math::VEC3Sub(axis, e->v[1], e->v[0]);
-    f32 lenB = axis.y * axis.y + axis.x * axis.x + axis.z * axis.z;
-    if (lenB == 0.0f) {
-        axis = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis, axis);
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(dir, e->mVel[i], step);
+        nw4r::math::VEC3Add(e->mPos[i], e->mPos[i], dir);
     }
-    f32 dotB = nw4r::math::VEC3Dot(axis, ml::CVec3::unitX);
-    if (dotB < -0.9999f) {
-        quat.x = 0.0f;
-        quat.y = 1.0f;
-        quat.z = 0.0f;
-        quat.w = 0.0f;
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(ml::CVec3::unitX, axis, cross);
-        f32 w = 0.0f;
-        f32 x = 2.0f * (1.0f + dotB);
-        w = nw4r::math::FSqrt(x);
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-    PSMTXQuat(e->mtxB, &quat);
 
-    e->v[3] = ml::CVec3::zero;
+    // Orient both matrices along the lines from the fixed point.
+    nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3::unitX, axis);
+    PSMTXQuat(e->mMtxA, quat);
+
+    nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
+    axis.normalizeSub();
+    setRotationBetween(quat, ml::CVec3::unitX, axis);
+    PSMTXQuat(e->mMtxB, quat);
+
+    e->mVel[0].setZero();
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====

@@ -287,17 +287,17 @@ static inline bool EffFxMtxIsIdentity(const Mtx m) {
     bool t3 = false;
     bool t2 = false;
     bool t1 = false;
-    if (ml::math::abs(m[0][0] - ml::CMat34::identity.m[0][0]) <= ml::epsilon && ml::math::abs(m[0][1] - ml::CMat34::identity.m[0][1]) <= ml::epsilon) t1 = true;
-    if (t1 && ml::math::abs(m[0][2] - ml::CMat34::identity.m[0][2]) <= ml::epsilon) t2 = true;
-    if (t2 && ml::math::abs(m[0][3] - ml::CMat34::identity.m[0][3]) <= ml::epsilon) t3 = true;
-    if (t3 && ml::math::abs(m[1][0] - ml::CMat34::identity.m[1][0]) <= ml::epsilon) t4 = true;
-    if (t4 && ml::math::abs(m[1][1] - ml::CMat34::identity.m[1][1]) <= ml::epsilon) t5 = true;
-    if (t5 && ml::math::abs(m[1][2] - ml::CMat34::identity.m[1][2]) <= ml::epsilon) t6 = true;
-    if (t6 && ml::math::abs(m[1][3] - ml::CMat34::identity.m[1][3]) <= ml::epsilon) t7 = true;
-    if (t7 && ml::math::abs(m[2][0] - ml::CMat34::identity.m[2][0]) <= ml::epsilon) t8 = true;
-    if (t8 && ml::math::abs(m[2][1] - ml::CMat34::identity.m[2][1]) <= ml::epsilon) t9 = true;
-    if (t9 && ml::math::abs(m[2][2] - ml::CMat34::identity.m[2][2]) <= ml::epsilon) t10 = true;
-    if (t10 && ml::math::abs(m[2][3] - ml::CMat34::identity.m[2][3]) <= ml::epsilon) t11 = true;
+    if ((f32)ml::math::fabs(m[0][0] - ml::CMat34::identity.m[0][0]) <= ml::epsilon && (f32)ml::math::fabs(m[0][1] - ml::CMat34::identity.m[0][1]) <= ml::epsilon) t1 = true;
+    if (t1 && (f32)ml::math::fabs(m[0][2] - ml::CMat34::identity.m[0][2]) <= ml::epsilon) t2 = true;
+    if (t2 && (f32)ml::math::fabs(m[0][3] - ml::CMat34::identity.m[0][3]) <= ml::epsilon) t3 = true;
+    if (t3 && (f32)ml::math::fabs(m[1][0] - ml::CMat34::identity.m[1][0]) <= ml::epsilon) t4 = true;
+    if (t4 && (f32)ml::math::fabs(m[1][1] - ml::CMat34::identity.m[1][1]) <= ml::epsilon) t5 = true;
+    if (t5 && (f32)ml::math::fabs(m[1][2] - ml::CMat34::identity.m[1][2]) <= ml::epsilon) t6 = true;
+    if (t6 && (f32)ml::math::fabs(m[1][3] - ml::CMat34::identity.m[1][3]) <= ml::epsilon) t7 = true;
+    if (t7 && (f32)ml::math::fabs(m[2][0] - ml::CMat34::identity.m[2][0]) <= ml::epsilon) t8 = true;
+    if (t8 && (f32)ml::math::fabs(m[2][1] - ml::CMat34::identity.m[2][1]) <= ml::epsilon) t9 = true;
+    if (t9 && (f32)ml::math::fabs(m[2][2] - ml::CMat34::identity.m[2][2]) <= ml::epsilon) t10 = true;
+    if (t10 && (f32)ml::math::fabs(m[2][3] - ml::CMat34::identity.m[2][3]) <= ml::epsilon) t11 = true;
     return t11;
 }
 

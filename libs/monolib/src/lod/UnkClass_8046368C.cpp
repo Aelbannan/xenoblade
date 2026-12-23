@@ -18,6 +18,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "monolib/lod/code_804645CC.hpp"
+#include "monolib/lod/LODMemMan.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
@@ -74,22 +75,6 @@ typedef struct LodCacheObj {
     u32 f20;
     u32 f24;
 } LodCacheObj;
-
-typedef struct LodDrawParam {
-    u32 flags;   // 0x00
-    u32 f04;     // 0x04
-    u32 f08;     // 0x08
-    s16 f0C;     // 0x0C
-    s16 f0E;     // 0x0E
-    u32 f10;     // 0x10
-    u32 f14;     // 0x14
-    s16 f18;     // 0x18
-    s16 f1A;     // 0x1A
-    u8 f1C;      // 0x1C
-    u8 f1D;      // 0x1D
-    u8 f1E;      // 0x1E
-    u8 f1F;      // 0x1F
-} LodDrawParam;
 
 typedef struct LodPickObj {
     u32 off;     // 0x00
@@ -250,8 +235,8 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
 // ===========================================================================
 // us-80467d14  dispatchLodDraw  (per-record draw dispatch)
 // ===========================================================================
-void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
-    LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->f18 * 0x18);
+void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
+    LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->field_0x18 * 0x18);
 
     if (LodCurrentRecordId != rec->id) {
         LodStateFlags |= 0x01;
@@ -260,25 +245,25 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
         LodStateFlags &= ~0xC1;
     }
 
-    LodMatrixSlotBias = p->f1A;
-    LodFadeAlpha = p->f0C;
-    setLodColorFactor(p->f0E);
+    LodMatrixSlotBias = p->field_0x1A;
+    LodFadeAlpha = p->field_0xC;
+    setLodColorFactor(p->field_0xE);
 
-    if (p->flags & 0x1000) {
-        LodFadeGroupA = p->f1E;
-        if (p->flags & 0x2000) {
-            LodFadeGroupB = p->f1F;
-            LodFadeGroupValue = p->f1C;
+    if (p->field_0x0 & 0x1000) {
+        LodFadeGroupA = p->field_0x1E;
+        if (p->field_0x0 & 0x2000) {
+            LodFadeGroupB = p->field_0x1F;
+            LodFadeGroupValue = p->field_0x1C;
             LodStateFlags |= 0x40;
         }
         LodDrawDispatchTable[rec->kind - 2](sLodCacheTailFlag + rec->id,
-                                       LodDrawRecords48 + p->f1A * 0x48);
+                                       LodDrawRecords48 + p->field_0x1A * 0x48);
         if ((LodStateFlags & 0x40) && !(LodStateFlags & 0x80)) {
-            p->flags &= ~0x2000u;
+            p->field_0x0 &= ~0x2000u;
         }
     } else {
         LodDrawDispatchTable[rec->kind - 2](sLodCacheTailFlag + rec->id,
-                                       LodDrawRecords48 + p->f1A * 0x48);
+                                       LodDrawRecords48 + p->field_0x1A * 0x48);
     }
 
     LodCurrentRecordId = rec->id;
@@ -287,7 +272,7 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
 // ===========================================================================
 // us-80467e80  bindLodCache  (cache object bind + dispatch)
 // ===========================================================================
-void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value) {
+void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
     LodStateFlags |= 0x3;
     LodCurrentResFile = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
 
@@ -315,7 +300,7 @@ s32 LOD::UnkClass_8046368C::dispatchLodPick(const LodPickObj* obj) {
 // ===========================================================================
 // us-80467f5c  func_80463F8C  (conditional scalar updates, args in f1..f3)
 // ===========================================================================
-void setLodFadeScalars(f32 a, f32 b, f32 c) {
+void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     if (0.0f != a) {
         LodFadeScalars[0] = a;
         LodStateFlags |= 0x8;

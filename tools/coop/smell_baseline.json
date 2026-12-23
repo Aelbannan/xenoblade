@@ -406,9 +406,7 @@
   "libs/monolib/include/monolib/scn/MaruShadowData.hpp": {},
   "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp": {},
-  "libs/monolib/include/monolib/scn/UnkClass_8047D2AC.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/scn/UnkClass_8047D2AC.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {},
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
    "void_ptr": 1
@@ -507,9 +505,7 @@
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
   "libs/monolib/src/coli/CTaskColiManager.cpp": {
-   "c_style_ptr_cast": 7,
-   "extern_c_nonlbl_decl": 1,
-   "ptr_pun_deref": 1
+   "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/src/coli/code_804A6C60.cpp": {
    "c_style_ptr_cast": 1,
@@ -528,7 +524,6 @@
   "libs/monolib/src/coli/code_804B0924.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "cpp_undef": 1,
    "goto_count": 12
   },
   "libs/monolib/src/coli/code_804B2FF0.cpp": {
@@ -819,13 +814,12 @@
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "c_style_prim_ptr_cast": 41,
-   "c_style_ptr_cast": 34,
+   "c_style_ptr_cast": 29,
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 4,
    "goto_count": 3,
    "ptr_arith": 9,
-   "ptr_pun_deref": 3,
    "ptr_to_int_cast": 5,
    "reg_local": 4,
    "void_ptr": 1
@@ -835,7 +829,7 @@
    "c_style_ptr_cast": 6,
    "extern_cpp_decl": 3,
    "ptr_arith": 1,
-   "reg_local": 8
+   "reg_local": 5
   },
   "libs/monolib/src/lod/code_804645CC.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -863,9 +857,8 @@
    "c_style_ptr_cast": 2
   },
   "libs/monolib/src/lod/code_8046A530.cpp": {
-   "extern_cpp_decl": 4,
-   "reg_local": 14,
-   "reinterpret_cast": 21
+   "extern_cpp_decl": 3,
+   "reg_local": 1
   },
   "libs/monolib/src/lod/code_80471450.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -1176,9 +1169,7 @@
    "reg_local": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/code_8047D2AC.cpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/src/scn/code_8047D2AC.cpp": {},
   "libs/monolib/src/scn/code_8049431C.cpp": {
    "ptr_to_int_cast": 2,
    "void_ptr": 1
@@ -2368,7 +2359,7 @@
   "src/kyoshin/cf/CfCam.cpp": {
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 9,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 1,
    "void_ptr": 6
   },
   "src/kyoshin/cf/CfCam.hpp": {
@@ -2628,7 +2619,7 @@
   "src/kyoshin/cf/CfTaskMain.hpp": {},
   "src/kyoshin/cf/CtrlAct.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CtrlAct.hpp": {},

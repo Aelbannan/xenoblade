@@ -633,7 +633,7 @@ int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
 }
 
 // Move-base delegates on the embedded CtrlMovePC (retail 0x800991C4..0x800991E0).
-int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
+int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) {
     return mMovePc.requestCachedRoute(out, pos, 30.0f);
 }
 int cf::CtrlPc::faceTargetVec(ml::CVec3* out) {

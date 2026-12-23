@@ -920,10 +920,10 @@ void cf::CtrlMovePC::func_8019A9C4() {
         if (sEneColiProbe->walkSegment(&mPlayer->mColi, &nearPt, &farPt, 2, 1, 0) == 0) {
             return;
         }
-        mVecB4.x = sEneColiProbe->mAabbMin[0];
-        mVecB4.y = sEneColiProbe->mAabbMin[1];
-        mVecB4.z = sEneColiProbe->mAabbMin[2];
-        mVecC0.y = 0.20000000298023224f + sEneColiProbe->mAabbMin[1];
+        mVecB4.x = sEneColiProbe->mHitPos.x;
+        mVecB4.y = sEneColiProbe->mHitPos.y;
+        mVecB4.z = sEneColiProbe->mHitPos.z;
+        mVecC0.y = 0.20000000298023224f + sEneColiProbe->mHitPos.y;
     }
 
     // --- move-task allocation and commit toward the candidate spot ---

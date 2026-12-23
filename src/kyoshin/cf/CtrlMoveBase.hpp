@@ -9,7 +9,6 @@
 #include "monolib/scn/UnkClass_8047D2AC.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 
-union CVoicePos;
 
 namespace cf {
 
@@ -43,7 +42,7 @@ namespace cf {
         void lerpVelocity(ml::CVec3* dir);
         void clearNodeFlags();
         void setNodeSpeed(f32 speed);
-        int requestCachedRoute(ml::CVec3* out, const ::CVoicePos* voicePos, f32 range);
+        int requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f32 range);
         int swayMove(ml::CVec3* out);
         int followRoute(const ml::CVec3* src, int stepMode);
         int dispatchScnCmd();

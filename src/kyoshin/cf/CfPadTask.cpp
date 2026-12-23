@@ -377,9 +377,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
                         if(stickX >= 0.0f){
                             newPad.mRStickXRaw = (stickX - 0.3f)/0.7f;
                         }else{
-                            // Force stack reload before fabs (retail lfs at +0x604).
-                            volatile f32* stickXReload = &newPad.mRStickXRaw;
-                            newPad.mRStickXRaw = -(ml::math::abs(*stickXReload) - 0.3f)/0.7f;
+                            newPad.mRStickXRaw = -(ml::math::abs(newPad.mRStickXRaw) - 0.3f)/0.7f;
                         }
                     }
 
@@ -393,9 +391,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
                         if(stickY >= 0.0f){
                             newPad.mRStickYRaw = (stickY - 0.3f)/0.7f;
                         }else{
-                            // Force stack reload before fabs (retail lfs at +0x654).
-                            volatile f32* stickYReload = &newPad.mRStickYRaw;
-                            newPad.mRStickYRaw = -(ml::math::abs(*stickYReload) - 0.3f)/0.7f;
+                            newPad.mRStickYRaw = -(ml::math::abs(newPad.mRStickYRaw) - 0.3f)/0.7f;
                         }
                     }
                 }

@@ -7180,3 +7180,14 @@ Counts are from that day's source. Don't change these without new evidence.
   blendCamHistory, `row` declared at the top of correctCamGround.
 - Open in CfCam: frameDriver (branchless ring index), selectCamTarget (r30/r31), __sinit (shake table base), selectDistance,
   quatSlerp, scaleClamp, nop2194. spawnMaskedObject and CamEvtProgramEventCam look IRO-off in retail; trigger unknown.
+
+## 2026-12-23: w1 round 4 (LOD, collision)
+
+- Behaviour fixes read off retail, not run in-game: CColiNode::ResolveMove (flag tests, z translation, neighbour walks), the LOD spring
+  loop's overrun and wrong axis, updateSubViewFrame (was an empty stub).
+- `ml::math::abs(const float&)` is the one signature; EffFxMtxIsIdentity uses `(f32)ml::math::fabs` because the reference form
+  loses EffFxApplySceneMatrix.
+- `aligned(8)` on sLodLinkSentinel and LodMemCachedScale had switched the frontend optimizer off in every function using them. Dropped;
+  rebuildFromSharedBuffer goes 93.2% -> 91.3%, already unmatched.
+- Guessed names: CColiAabb::SetEmpty, clampComponents, setRotationBetween, CColiManCall::Start.
+- Open: ResolveMove (16 registers), LOD batches 0/1/2 (saved-register numbering), updateSubViewFrame (98.2%).

@@ -29,18 +29,13 @@ extern "C" CTaskColiManager* sEneColiProbe;
 
 class CTaskColiManager : public CTTask<CTaskColiManager> {
 public:
-    // Inlined into create(): the scene/view arguments, an empty node list and
-    // AABB, the MEM1 heap handle, then the shared probe pointer.
+    // Inlined into create(): the scene/view arguments, an empty node list, a
+    // cleared contact, the MEM1 heap handle, then the shared probe pointer.
     CTaskColiManager(CScn* scene, CView* view)
         : mpScene(scene), mpView(view), mHead(0), mFlags(0),
           mHeap(mtl::MemManager::getHandleMEM1()) {
-        f32 z = 0.0f;
-        mAabbMin[0] = z;
-        mAabbMin[1] = z;
-        mAabbMin[2] = z;
-        mAabbMax[0] = z;
-        mAabbMax[1] = z;
-        mAabbMax[2] = z;
+        mHitPos.set(0.0f, 0.0f, 0.0f);
+        mHitNormal.set(0.0f, 0.0f, 0.0f);
         sEneColiProbe = this;
     }
 
@@ -59,7 +54,7 @@ public:
     void RemoveNode(CColiNode* node);
 
     // Segment/point queries against the node list. The walk forms start from
-    // an owner node; the hit box is left in mAabbMin/mAabbMax.
+    // an owner node; the contact is left in mHitPos/mHitNormal.
     int walkQuery(CColiNode* owner, const ml::CVec3* a, u32 mask, int arg, CColiProc* proc,
                   f32 val);
     int walkSegment(CColiNode* owner, const ml::CVec3* a, const ml::CVec3* b,
@@ -69,17 +64,17 @@ public:
                    const ml::CVec3* b);
 
     // create() stores the scene/view arguments at 0x54/0x58, zeroes the
-    // six-word AABB at 0x60..0x6F, then clears the walk flag.
+    // contact at 0x60..0x6F, then clears the walk flag.
     CScn* mpScene;              //0x54
     CView* mpView;              //0x58
     CColiNode* mHead;      //0x5C
-    f32 mAabbMin[3];            //0x60
-    f32 mAabbMax[3];            //0x6C
+    ml::CVec3 mHitPos;          //0x60 contact position of the last query
+    ml::CVec3 mHitNormal;       //0x6C contact normal of the last query
     u32 mFlags;                 //0x78
     u32 mHeap;                  //0x7C MEM1 heap handle
 };
 
 // Segment query against the manager's node list: returns non-zero on a hit and
-// leaves the hit box in mAabbMin/mAabbMax.
-extern "C" int ColiQuerySegment(CTaskColiManager* manager, const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
+// leaves the contact in mHitPos/mHitNormal.
+extern "C" int ColiQuerySegment(CTaskColiManager* manager, const ml::CVec3* a, const ml::CVec3* b,
                                 u32 filter, CColiProc* proc);

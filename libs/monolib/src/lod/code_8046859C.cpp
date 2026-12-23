@@ -2,6 +2,7 @@
 #include <revolution/GX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/lod/LODMemMan.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 
@@ -18,7 +19,7 @@ struct LodMatEntry {
     u8 pad_30[0x48 - 0x30];
 };
 
-void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LodDrawObj* obj) {
+void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj) {
     setLodDepthScale(obj->field_0x3C);
 
     if ((rec->field_0x24 & lbl_eu_8066A5F0) != 0) {
@@ -72,10 +73,10 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LodDrawObj* obj
             nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
             nw4r::math::VEC3Add(drawPos, drawPos, matPos);
         } else {
-            nw4r::math::VEC3Sub(dir, sLodCameraEyePos, obj->pos);
+            nw4r::math::VEC3Sub(dir, sLodCameraEyePos, obj->mPos);
             dir.normalizeSub();
             nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
-            nw4r::math::VEC3Add(drawPos, drawPos, obj->pos);
+            nw4r::math::VEC3Add(drawPos, drawPos, obj->mPos);
         }
 
         for (int i = 0; i < 4; i++) {
@@ -93,7 +94,7 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LodDrawObj* obj
         }
     } else {
         for (int i = 0; i < 4; i++) {
-            GXPosition3f32(obj->pos.x + v[i].x, obj->pos.y + v[i].y, obj->pos.z + v[i].z);
+            GXPosition3f32(obj->mPos.x + v[i].x, obj->mPos.y + v[i].y, obj->mPos.z + v[i].z);
             GXColor1x16(rec->field_0x1C);
             GXTexCoord1x8(rec->field_0x04[i]);
         }

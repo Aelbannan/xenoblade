@@ -9,28 +9,15 @@
 class CScn;
 struct LodTexSel;
 struct LodStateRec;
-struct LodDrawParam;
+struct LODElem20;
+struct LODElem48;
 struct LodPickObj;
 
-// Draw object handed to setupLodTexFog (r4) and to the billboard renderers.
-struct LodDrawObj {
-    ml::CVec3 pos;
-    u8 pad_0C[0x30 - 0x0C];
-    f32 field_0x30;
-    f32 field_0x34;
-    u8 pad_38[0x3C - 0x38];
-    s16 field_0x3C;
-    u8 pad_3E[0x44 - 0x3E];
-    u16 field_0x44;
-    u8 pad_46[0x410 - 0x46];
-    u32 field_0x410;
-    u8 pad_414[0x69C - 0x414];
-    u32 field_0x69C;
-    u8 pad_6A0[0x928 - 0x6A0];
-    u32 field_0x928;
-};
+void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c);
 
 namespace LOD {
+class LODG3dMgr;
+
 // One table reference in the LOD cache file header: byte offset from the file
 // base and the table's element count.
 struct LODTableRef {
@@ -112,8 +99,8 @@ public:
     static void setLodRotation(Mtx mtx, f32 angle);
     static f32 getLodCacheObject(s32 index);
     static void setupLodFrame(const Mtx* input, u8* records78, u8* records84, u8* texBase70, u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88);
-    static void dispatchLodDraw(LodDrawParam* p);
-    static void bindLodCache(u32 index, u32 value);
+    static void dispatchLodDraw(LODElem20* p);
+    static void bindLodCache(u32 index, u32 value, f32 scale);
     static s32 dispatchLodPick(const LodPickObj* obj);
     static s32 isRangeActive(const LodDrawHeader* obj);
 };
@@ -136,13 +123,13 @@ struct UnkClass_804645CC {
     u16 field_0x28;
     u16 field_0x2A;
 
-    static void drawLodRecordExt(UnkClass_804645CC* rec, LodDrawObj* obj);
-    static void drawLodRecord(UnkClass_804645CC* rec, LodDrawObj* obj);
-    void updateLodState();
+    static void drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj);
+    static void drawLodRecord(UnkClass_804645CC* rec, LODElem48* obj);
+    static void updateLodState();
     static void refreshLodView();
     static void resetLodFlags();
     static void applyLodRecState(s32 value);
-    static void setupLodTexFog(CScn* item, LodDrawObj* obj);
+    static void setupLodTexFog(CScn* item, LODG3dMgr* lights);
     static void buildLodTexObj(LodTexSel* sel, GXTexMapID map, f32 lodBias);
     static void setLodDepthScale(s16 value);
     static void setupLodTev(LodStateRec* rec);

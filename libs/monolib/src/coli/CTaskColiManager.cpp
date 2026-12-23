@@ -21,13 +21,6 @@
 
 // Shared per-sector query structures used by the walk funcs below.
 
-// 3-word raw snapshot (u32 members force lwz/stw word copies like retail).
-struct CColiSrcVec {
-    u32 x, y, z;
-};
-
-struct CColiBoxW { f32 v[6]; };
-
 // The task manager's shared walk object (retail .bss 0x8065D138, vtable
 // {__RTTI__12CColiManCall, 0, Update}). The segment walkers seed the box and
 // the query source; Update records the mover's box only once it has moved at
@@ -41,36 +34,40 @@ public:
     // the mover box (pos, field_0x18). The first call always records. The
     // paired-single lowering comes from the inlined nw4r VEC3Sub/VEC3LenSq.
     virtual void Update(u32) {
-        nw4r::math::VEC3 delta = *(const nw4r::math::VEC3*)&src - *(const nw4r::math::VEC3*)pos;
-        f32 dist2 = ((const ml::CVec3*)&delta)->lenSq();
-        if (flag != 0) {
-            if (dist2 >= f5c) {
+        nw4r::math::VEC3 delta = *(const nw4r::math::VEC3*)mStart - *(const nw4r::math::VEC3*)pos;
+        f32 distSq = ((const ml::CVec3*)&delta)->lenSq();
+        if (mHit != 0) {
+            if (distSq >= mDistSq) {
                 return;
             }
         } else {
-            flag = 1;
+            mHit = 1;
         }
-            f5c = dist2;
-            *(CColiBoxW*)bbMin = *(const CColiBoxW*)&pos;
+        mDistSq = distSq;
+        mPos = pos;
+        mNormal = field_0x18;
     }
 
-    f32 bbMin[3];                  // +0x38 box saved from pos
-    f32 bbMax[3];                  // +0x44 box saved from field_0x18
-    CColiSrcVec src;               // +0x50 query source position (copied as words)
-    f32 f5c;                       // +0x5C squared distance at the last record
-    u8 flag;                       // +0x60 set once the first box is recorded
+    // name-guess: forget the recorded contact and measure from `start`. The three segment walkers and
+    // walkQuery all open with this sequence.
+    void Start(const ml::CVec3& start) {
+        mHit = 0;
+        mStart = start;
+        mPos.set(0.0f, 0.0f, 0.0f);
+        mNormal.set(0.0f, 0.0f, 1.0f);
+        mDistSq = 1000000.0f;
+    }
+
+    ml::CVec3 mPos;                // +0x38 recorded contact position
+    ml::CVec3 mNormal;             // +0x44 recorded contact normal
+    ml::CVec3 mStart;              // +0x50 position the distance is measured from
+    f32 mDistSq;                   // +0x5C squared distance of the recorded contact
+    u8 mHit;                       // +0x60 set once a contact is recorded
 };
 
 CColiManCall sColiWalkState;
 
 
-
-// Pair+trailing-word snapshot: same 12 bytes, but the leading u32[2] makes
-// MWCC use its pipelined two-word copy expansion.
-struct CColiPairCopy {
-    u32 xy[2];
-    u32 z;
-};
 
 // --- Explicit template specializations for CTTask<CTaskColiManager> ---
 template<> CTTask<CTaskColiManager>::~CTTask() {}
@@ -202,39 +199,11 @@ int CTaskColiManager::walkQuery(CColiNode* owner, const ml::CVec3* a,
     CColiProc* st = proc;
     int init = 0;
     if (proc == 0) {
-        // All walk-state accesses are volatile so MWCC keeps the whole
-        // sequence in retail order: 1.0f seed load, flag clear, init mark,
-        // 1e6 seed, x/y snapshot with y stored first, the zero literal
-        // load wedged between the snapshot stores, then z.
-        volatile CColiManCall* vs = &sColiWalkState;
+        sColiWalkState.Start(*a);
         st = &sColiWalkState;
-        f32 v5c;
-        f32 v4c = 1.0f;
-        vs->flag = 0;
         init = 1;
-        v5c = *(const volatile f32*)&lbl_eu_8066AEC8;
-        const volatile CColiSrcVec* av = (const volatile CColiSrcVec*)a;
-        u32 hi;
-        u32 lo = av->x;
-        hi = av->y;
-        vs->src.y = hi;
-        f32 zero = 0.0f;
-        vs->src.x = lo;
-        u32 zv = av->z;
-        vs->src.z = zv;
-        vs->bbMax[2] = v4c;
-        vs->f5c = v5c;
-        vs->bbMin[0] = zero;
-        vs->bbMin[1] = zero;
-        vs->bbMin[2] = zero;
-        vs->bbMax[0] = zero;
-        vs->bbMax[1] = zero;
-        this->mAabbMin[0] = zero;
-        this->mAabbMin[1] = zero;
-        this->mAabbMin[2] = zero;
-        this->mAabbMax[0] = zero;
-        this->mAabbMax[1] = zero;
-        this->mAabbMax[2] = zero;
+        mHitPos.set(0.0f, 0.0f, 0.0f);
+        mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
     CColiObject seg(*a, v, st);
@@ -275,16 +244,10 @@ int CTaskColiManager::walkQuery(CColiNode* owner, const ml::CVec3* a,
     }
 
     if (init != 0) {
-        if (found == 0) {
-            return 0;
-        }
-        if (sColiWalkState.flag != 0) {
-            // Word copies of the accumulated AABB via the pipelined
-            // two-word struct-copy expansion (y stored before x, trailing z).
-            *(CColiPairCopy*)&this->mAabbMin[0] =
-                *(const CColiPairCopy*)&sColiWalkState.bbMin[0];
-            *(CColiPairCopy*)&this->mAabbMax[0] =
-                *(const CColiPairCopy*)&sColiWalkState.bbMax[0];
+        if (found == 0) return 0;
+        if (sColiWalkState.mHit != 0) {
+            mHitPos = sColiWalkState.mPos;
+            mHitNormal = sColiWalkState.mNormal;
             return 1;
         }
         return 0;
@@ -296,7 +259,7 @@ int CTaskColiManager::walkQuery(CColiNode* owner, const ml::CVec3* a,
 
 // Walk the segment query: reject degenerate (equal) vectors, otherwise run
 // the segment build + node query and expand the result AABB.
-extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const VEC3* b,
+extern "C" int ColiQuerySegment(CTaskColiManager* manager, const ml::CVec3* a, const ml::CVec3* b,
                    u32 filter, CColiProc* proc) {
     // Materialized boolean: retail keeps the && chain result in a temp
     // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting straight
@@ -309,41 +272,17 @@ extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const 
     CColiProc* st = proc;
     int init = 0;
     if (proc == 0) {
-        CColiManCall* ws = &sColiWalkState;
-        st = ws;
-        ws->flag = 0;
-        // Local-pointer reads keep FPR coloring and load positions near
-        // retail (plain const refs hoist to block start).
-        f32 v92 = 1000000.0f;
+        sColiWalkState.Start(*a);
+        st = &sColiWalkState;
         init = 1;
-        f32 v76 = 1.0f;
-        // Src snapshot: load x/y, store y (hi) before x (lo), then z.
-        const CColiSrcVec* av = (const CColiSrcVec*)a;
-        u32 lo = av->x;
-        u32 hi = av->y;
-        ws->src.y = hi;
-        f32 zero = 0.0f;
-        ws->src.x = lo;
-        ws->src.z = av->z;
-        ws->bbMax[2] = v76;
-        ws->f5c = v92;
-        ws->bbMin[0] = zero;
-        ws->bbMin[1] = zero;
-        ws->bbMin[2] = zero;
-        ws->bbMax[0] = zero;
-        ws->bbMax[1] = zero;
-        manager->mAabbMin[0] = zero;
-        manager->mAabbMin[1] = zero;
-        manager->mAabbMin[2] = zero;
-        manager->mAabbMax[0] = zero;
-        manager->mAabbMax[1] = zero;
-        manager->mAabbMax[2] = zero;
+        manager->mHitPos.set(0.0f, 0.0f, 0.0f);
+        manager->mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
-    CColiObject seg(a, b, st);
+    CColiObject seg(*a, *b, st);
     CColiAabb query;
     int found = 0;
-    query.SetMinMax(a, b);
+    query.SetMinMax(*a, *b);
 
     CColiNode* n = manager->mHead;
     while (n != 0) {
@@ -358,26 +297,12 @@ extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const 
 
     if (init != 0) {
         if (found == 0) return 0;
-        if (sColiWalkState.flag == 0) return 0;
-        // Word copies of the accumulated AABB: each 3-word group is a
-        // pipelined pair (load x/y, store y/x) plus a trailing z word.
-        const CColiSrcVec* smin =
-            (const CColiSrcVec*)&sColiWalkState.bbMin[0];
-        CColiSrcVec* dmin = (CColiSrcVec*)&manager->mAabbMin[0];
-        u32 mlo = smin->x;
-        u32 mhi = smin->y;
-        dmin->y = mhi;
-        dmin->x = mlo;
-        dmin->z = smin->z;
-        const CColiSrcVec* smax =
-            (const CColiSrcVec*)&sColiWalkState.bbMax[0];
-        CColiSrcVec* dmax = (CColiSrcVec*)&manager->mAabbMax[0];
-        u32 xlo = smax->x;
-        u32 xhi = smax->y;
-        dmax->y = xhi;
-        dmax->x = xlo;
-        dmax->z = smax->z;
-        return 1;
+        if (sColiWalkState.mHit != 0) {
+            manager->mHitPos = sColiWalkState.mPos;
+            manager->mHitNormal = sColiWalkState.mNormal;
+            return 1;
+        }
+        return 0;
     }
     return found;
 }
@@ -397,36 +322,11 @@ int CTaskColiManager::walkSegment(CColiNode* owner, const ml::CVec3* a,
     CColiProc* st = proc;
     int init = 0;
     if (proc == 0) {
+        sColiWalkState.Start(*a);
         st = &sColiWalkState;
-        // All walk-state accesses are volatile so MWCC keeps the whole
-        // sequence in retail order (seed load, flag clear, init mark, f5c
-        // seed, x/y snapshot with y stored first, z, zero-fill seed).
-        volatile CColiManCall* vs = &sColiWalkState;
-        f32 v76 = 1.0f;
-        vs->flag = 0;
         init = 1;
-        f32 v92 = 1000000.0f;
-        const volatile CColiSrcVec* av = (const volatile CColiSrcVec*)a;
-        u32 lo = av->x;
-        u32 hi = av->y;
-        vs->src.y = hi;
-        vs->src.x = lo;
-        u32 zv = av->z;
-        vs->src.z = zv;
-        f32 zero = 0.0f;
-        vs->bbMax[2] = v76;
-        vs->f5c = v92;
-        vs->bbMin[0] = zero;
-        vs->bbMin[1] = zero;
-        vs->bbMin[2] = zero;
-        vs->bbMax[0] = zero;
-        vs->bbMax[1] = zero;
-        this->mAabbMin[0] = zero;
-        this->mAabbMin[1] = zero;
-        this->mAabbMin[2] = zero;
-        this->mAabbMax[0] = zero;
-        this->mAabbMax[1] = zero;
-        this->mAabbMax[2] = zero;
+        mHitPos.set(0.0f, 0.0f, 0.0f);
+        mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
     bv = b;
@@ -443,7 +343,7 @@ int CTaskColiManager::walkSegment(CColiNode* owner, const ml::CVec3* a,
         // level lhz must stay below the bound fcmpo).
         if (!(mask & n->mFilter)) {
             if (query.mMax.x >= n->mBox.mMin.x) {
-                if ((s16)owner->mLevel <= (s16)n->mLevel &&
+                if ((int)owner->mLevel <= (int)n->mLevel &&
                     query.Overlaps(n) != 0 &&
                     n->ProcessSegmentSelect(&seg, arg) != 0) {
                     found = 1;
@@ -469,32 +369,16 @@ int CTaskColiManager::walkSegment(CColiNode* owner, const ml::CVec3* a,
         }
     }
 
-    if (!init) return found;
-    if (found == 0) return 0;
-    if (sColiWalkState.flag == 0) return 0;
-    // Word copies of the accumulated AABB: pipelined pairs (load x/y, store
-    // y/x) plus a trailing z word.
-    {
-        const CColiSrcVec* smin =
-            (const CColiSrcVec*)&sColiWalkState.bbMin[0];
-        CColiSrcVec* dmin = (CColiSrcVec*)&this->mAabbMin[0];
-        u32 mlo = smin->x;
-        u32 mhi = smin->y;
-        dmin->y = mhi;
-        dmin->x = mlo;
-        dmin->z = smin->z;
+    if (init != 0) {
+        if (found == 0) return 0;
+        if (sColiWalkState.mHit != 0) {
+            mHitPos = sColiWalkState.mPos;
+            mHitNormal = sColiWalkState.mNormal;
+            return 1;
+        }
+        return 0;
     }
-    {
-        const CColiSrcVec* smax =
-            (const CColiSrcVec*)&sColiWalkState.bbMax[0];
-        CColiSrcVec* dmax = (CColiSrcVec*)&this->mAabbMax[0];
-        u32 xlo = smax->x;
-        u32 xhi = smax->y;
-        dmax->y = xhi;
-        dmax->x = xlo;
-        dmax->z = smax->z;
-    }
-    return 1;
+    return found;
 }
 
 // Sweep a query segment over the node list: walk forward from owner->mpNext
@@ -543,60 +427,27 @@ int CTaskColiManager::sweepSegNodes(CColiNode* owner, const ml::CVec3* point,
 // ---------------------------------------------------------------------------
 int CTaskColiManager::walkReport(ml::CVec3* out1, ml::CVec3* out2,
                                  const ml::CVec3* a, const ml::CVec3* b) {
-    // Single-exit shape: every zero path breaks to one shared return block
-    // (retail merges all li r3,0 sites), success falls out of the block.
-    // Nested guards with one shared zero exit (retail's single li r3,0).
-    if (this->mFlags & 2) {
-        // Materialized boolean:
-        // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting.
-        int eq = a->x == b->x && a->y == b->y && a->z == b->z;
-        if (eq) return 0;
+    if (mFlags & 2) {
+        bool same = *a == *b;
+        if (same) return 0;
 
         CColiAabb query;
-    // Each sdata2 literal is loaded once into a local (retail hoists
-    // f2/f1/f0) and reused; the src snapshot is written field-by-field
-    // interleaved with the literal loads like retail's schedule.
-    // Declarations precede their (scheduled) assignments so MWCC colors
-    // tail/big/zero -> f0/f1/f2 and sx/st -> r7/r8 like retail.
-    f32 tail;
-    f32 big;
-    f32 zero;
-    u32 sx;
-    CColiManCall* st = &sColiWalkState;
-        st->flag = 0;
-        zero = 0.0f;
-        big = 1.0f;
-        sx = ((const CColiSrcVec*)a)->x;
-        st->src.y = ((const CColiSrcVec*)a)->y;
-        tail = 1000000.0f;
-        st->src.x = sx;
-        st->src.z = ((const CColiSrcVec*)a)->z;
-        st->bbMin[0] = zero;
-        st->bbMin[1] = zero;
-        st->bbMin[2] = zero;
-        st->bbMax[0] = zero;
-        st->bbMax[1] = zero;
-        st->bbMax[2] = big;
-        st->f5c = tail;
-    CColiObject seg(*a, *b, st);
-    query.SetMinMax(*a, *b);
+        sColiWalkState.Start(*a);
+        CColiObject seg(*a, *b, &sColiWalkState);
+        query.SetMinMax(*a, *b);
 
-    for (CColiNode* n = this->mHead; n != 0; n = n->mpNext) {
-        if (n->mFlags & 0x2000) {
-            if (query.Overlaps(n) != 0) {
-                n->ProcessSegmentSelect(&seg, 1);
+        for (CColiNode* n = mHead; n != 0; n = n->mpNext) {
+            if (n->mFlags & 0x2000) {
+                if (query.Overlaps(n) != 0) {
+                    n->ProcessSegmentSelect(&seg, 1);
+                }
             }
         }
-    }
-
-    if (sColiWalkState.flag != 0) {
-        // Word-wise POD copies via the pair+word snapshot type: the
-        // {u32[2], u32} layout makes MWCC emit its pipelined 12-byte
-        // copy (load-pair / store-pair / trailing word), like retail.
-        *(CColiPairCopy*)out1 = *(const CColiPairCopy*)&sColiWalkState.bbMin[0];
-        *(CColiPairCopy*)out2 = *(const CColiPairCopy*)&sColiWalkState.bbMax[0];
-        return 1;
-    }
+        if (sColiWalkState.mHit != 0) {
+            *out1 = sColiWalkState.mPos;
+            *out2 = sColiWalkState.mNormal;
+            return 1;
+        }
     }
     return 0;
 }

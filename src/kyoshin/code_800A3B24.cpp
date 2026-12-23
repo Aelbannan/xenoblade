@@ -1015,9 +1015,9 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
         tmp44.set(0.0f, -f, 0.0f);
         nw4r::math::VEC3Add(tAdd, *b, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)b, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
-                      sEneColiProbe->mAabbMin[2]);
+        if (ColiQuerySegment(sEneColiProbe, b, &tmp50, 1, 0) != 0) {
+            tmp5c.set(sEneColiProbe->mHitPos.x, sEneColiProbe->mHitPos.y,
+                      sEneColiProbe->mHitPos.z);
             nw4r::math::VEC3Sub(d1, *b, tmp68);
             d1c.set(d1);
             nw4r::math::VEC3Sub(d2, *b, tmp5c);
@@ -1025,7 +1025,7 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {
-                b->y = 0.2f + sEneColiProbe->mAabbMin[1];
+                b->y = 0.2f + sEneColiProbe->mHitPos.y;
             } else {
                 b->y = tmp68.y;
             }
@@ -1077,9 +1077,9 @@ int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, flo
         tmp44.set(0.0f, -f1, 0.0f);
         nw4r::math::VEC3Add(tAdd, *out, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
-            tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
-                      sEneColiProbe->mAabbMin[2]);
+        if (ColiQuerySegment(sEneColiProbe, out, &tmp50, 1, 0) != 0) {
+            tmp5c.set(sEneColiProbe->mHitPos.x, sEneColiProbe->mHitPos.y,
+                      sEneColiProbe->mHitPos.z);
             // Distance to the probe object first, then to the reference hit
             // point; each paired-single result is copied out before the next.
             nw4r::math::VEC3Sub(d2, *out, tmp5c);
@@ -1089,7 +1089,7 @@ int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, flo
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {
-                out->y = 0.2f + sEneColiProbe->mAabbMin[1];
+                out->y = 0.2f + sEneColiProbe->mHitPos.y;
             } else {
                 out->y = tmp68.y;
             }

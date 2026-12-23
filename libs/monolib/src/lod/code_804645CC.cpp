@@ -25,6 +25,7 @@
 #include <nw4r/g3d/res/g3d_resmat.h>
 #include <nw4r/g3d/res/g3d_restex.h>
 #include "monolib/lod/code_804645CC.hpp"
+#include "monolib/lod/UnkClass_8046D144.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/lod/UnkClass_8046D144.hpp"
@@ -255,7 +256,7 @@ struct LodTexSel {
 // ---------------------------------------------------------------------------
 // us-8046910c  setupLodTexFog  (frame tex-matrix + fog state setup)
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
+void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     // Word copy of the active light's slot-1 and slot-3 colors (retail lwz/stw).
     const u32* color = (const u32*)item->mLightMan->mLight->mEnv.mSlotColors;
     u32* mtx = (u32*)sAmbientScaleLut;
@@ -288,9 +289,9 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
     v.z = 0.0f;
     PSMTXMultVec(sLodFixedViewMatrix.m, &v, &v);
 
-    sLodLightMask0 = obj->field_0x410;
-    sLodLightMask1 = obj->field_0x69C;
-    sLodLightMask2 = obj->field_0x928;
+    sLodLightMask0 = lights->mChildLights[0].mDoneMask;
+    sLodLightMask1 = lights->mChildLights[1].mDoneMask;
+    sLodLightMask2 = lights->mChildLights[2].mDoneMask;
     GXLoadTexMtxImm(((LodTexMatrixWork*)sAmbientScaleLut)->mTexMatrix,
                     0x40, GX_MTX_3x4);
 
@@ -302,7 +303,7 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
     item->mLgtCtrl->scnLgtEnterMode20();
     sLastFogIndex = 1;
     nw4r::g3d::G3DState::LoadFog(0);
-    sLodG3dMgr = (u32)obj;
+    sLodG3dMgr = (u32)lights;
 }
 
 void LOD::UnkClass_804645CC::refreshLodView() {

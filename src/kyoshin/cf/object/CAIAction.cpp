@@ -1432,7 +1432,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         return 0;
                     }
                 }
-                if (ColiQuerySegment(sEneColiProbe, to, from, 1, 0)) {
+                if (ColiQuerySegment(sEneColiProbe, &to, &from, 1, 0)) {
                     in->unk1C = 5;
                     return 0;
                 }

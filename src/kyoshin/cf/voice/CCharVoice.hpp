@@ -69,11 +69,3 @@ struct CVoiceName {
     char pad[12];
 };
 
-// Raw 3-float position block copied as raw bytes by updatePosition's
-// fallback branch (retail copies it with lwz/stw, i.e. a struct copy).
-// The union's u32 member keeps the copy integer-typed.
-union CVoicePos {
-    float f[3];  // 0x00-0x0B
-    u32   u[3];
-};
-

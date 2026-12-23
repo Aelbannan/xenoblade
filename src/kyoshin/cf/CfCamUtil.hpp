@@ -25,7 +25,7 @@ void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f);
 int cfCam_artsGateClr(cf::CfObject* obj);
 void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // CCol4 copy
 ml::CMat33* cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir);
-f32* cfCam_getColiAabbMax(CTaskColiManager* coli);
+ml::CVec3* cfCam_getColiAabbMax(CTaskColiManager* coli);
 int cfCam_getE24Bit6();
 f32 cfCam_getScnFovY(CScnItemCamera* cam);
 ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam);

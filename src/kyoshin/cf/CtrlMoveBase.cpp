@@ -425,7 +425,7 @@ void CtrlMoveBase::setNodeSpeed(float speed) {
 // Move request with a short cache: for up to 30 frames after a successful
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
-int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const CVoicePos* voicePos, f32 val) {
+int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f32 val) {
     if (ensureWalkNode()) {
         // Short cache: once flag bit 2 is set (path cached), replay
         // field_0x24 for up to 30 frames (counter at +0x44 bounds the window).
@@ -437,7 +437,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const CVoicePos* voicePos, 
                 return 1;
             }
         }
-        if (this->mpSomePtr->findWalkRoute(&this->field_0x24, getPos(this), voicePos, val, 0.0f,
+        if (this->mpSomePtr->findWalkRoute(&this->field_0x24, getPos(this), target, val, 0.0f,
                                            0.0f) != 0) {
             *out = this->field_0x24;
             this->mFlagsU16_1 |= 0x4;

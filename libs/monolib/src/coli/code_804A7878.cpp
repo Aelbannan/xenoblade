@@ -1081,8 +1081,9 @@ int CColiObject::SweepCapsulePair() {
     f32 rad = field_0x00_capsule->GetRadius();
     // Infinite-line closest approach; near-parallel axes are rejected.
     f32 denom = BB * CC - CB * CB;
-    f32 discBase = BB * (AA - rad * rad) - AB * AB;
-    if ((f32)__fabs(denom) < 0.00001f) return 0;
+    f32 rr = AA - rad * rad;
+    f32 discBase = BB * rr - AB * AB;
+    if (ml::math::abs(denom) < 0.00001f) return 0;
     f32 t1 = BB * AC - CB * AB;
     f32 disc = t1 * t1 - denom * discBase;
     if (disc < 0.0f) return 0;
@@ -1528,7 +1529,7 @@ void CColiObject::SweepTriangle(u16 id) {
     const VEC3* dir = &sColiDirections[rec->field_0x10];
     // Signed distance of this's axis point from the triangle's plane.
     f32 d = VEC3Dot(dir, field_0x2d8) - rec->field_0x00;
-    if ((f32)__fabs(d) < field_0x308) {
+    if (ml::math::abs(d) < field_0x308) {
         VEC3 o[3];
         VEC3 toSelf;
         // Project the axis point onto the plane.
@@ -1743,8 +1744,8 @@ int CColiObject::CastSegmentSphere(const _VEC3* a, const _VEC3* b) {
                 f32 d = bandHi - segTop;
                 CColiProc* proc = field_0x3c_p;
                 ml::CVec3* n = &proc->field_0x18;
-                f32 gapLo = __fabs(depth);
-                f32 gapHi = __fabs(d);
+                f32 gapLo = ml::math::abs(depth);
+                f32 gapHi = ml::math::abs(d);
                 if ((flags & 0x2) && b->x * b->x >= distSqXZ) {
                     field_0x8c = flags | 0x8000;
                     if (gapLo < gapHi) {
@@ -2553,7 +2554,7 @@ int ColiClipStripRadius(VEC3* a, VEC3* b, VEC3* c, VEC3* d, VEC3* e, f32 f) {
     f32 denom = BB * CC - CB * CB;
     f32 rr = AA - f * f;
     f32 discBase = BB * rr - AB * AB;
-    if ((f32)__fabs(denom) < 0.00001f) {
+    if (ml::math::abs(denom) < 0.00001f) {
         // Near-parallel: project the frame-start offset onto the segment.
         if (discBase > 0.0f) return 0;
         f32 t = 0.0f;

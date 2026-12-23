@@ -153,28 +153,16 @@ void CColiNode::SetMoveVecFlagged(const ml::CVec3* v, int flag) {
 // one (kind 0) with bits 4..7 set, fill the +0x0c..+0x20 axis block with the
 // two sdata2 constants. Hand the object to ColiGrowMoveAabb last.
 void CColiNode::SetPos(const ml::CVec3* v) {
-    u32 nf = mFlags | 0x4;
-    mFlags = nf;
+    mFlags |= 0x4;
     mPos = *v;
-    if (nf & 0x20) {
+    if (mFlags & 0x20) {
         mMtx.m[0][3] = mPos.x;
         mMtx.m[1][3] = mPos.y;
         mMtx.m[2][3] = mPos.z;
         PSMTXInverse(mMtx, mInvMtx);
     }
     if (mpBuffer == 0 && (mFlags & 0xf0) != 0) {
-        // Declared c2 first (c2->f0) but assigned c1 first (its load is
-        // emitted first), matching retail's lfs f1,const1; lfs f0,const2.
-        f32 c2;
-        f32 c1;
-        c1 = -100000.0f;
-        c2 = 100000.0f;
-        mBox.mMax.x = c1;
-        mBox.mMax.y = c1;
-        mBox.mMax.z = c1;
-        mBox.mMin.x = c2;
-        mBox.mMin.y = c2;
-        mBox.mMin.z = c2;
+        mBox.SetEmpty();
     }
     GrowMoveAabb();
 }
@@ -206,18 +194,7 @@ void CColiNode::SetPosRot(const ml::CVec3* v, const ml::CVec3* rot) {
         PSMTXInverse(node->mMtx, node->mInvMtx);
     }
     if (mpBuffer == 0 && (mFlags & 0xf0) != 0) {
-        // Declared c2 first (c2->f0) but assigned c1 first (its load is
-        // emitted first), matching retail's lfs f1,const1; lfs f0,const2.
-        f32 c2;
-        f32 c1;
-        c1 = -100000.0f;
-        c2 = 100000.0f;
-        mBox.mMax.x = c1;
-        mBox.mMax.y = c1;
-        mBox.mMax.z = c1;
-        mBox.mMin.x = c2;
-        mBox.mMin.y = c2;
-        mBox.mMin.z = c2;
+        mBox.SetEmpty();
     }
     GrowMoveAabb();
 }
@@ -241,19 +218,7 @@ void CColiNode::RefreshAxes() {
         u32 w = mKind->flags7A4;
         if (((w & 0x2) && !(w & 0x10000) && !(w & 0x4000000)) ||
             (mFlags & 0x800)) {
-            // Axis-block refill (8066AE8C x3, 8066AE90 x3); c2 declared
-            // first but c1 assigned first so its load lands first (retail
-            // lfs f1,const1; lfs f0,const2).
-            f32 c2;
-            f32 c1;
-            c1 = -100000.0f;
-            c2 = 100000.0f;
-            mBox.mMax.x = c1;
-            mBox.mMax.y = c1;
-            mBox.mMax.z = c1;
-            mBox.mMin.x = c2;
-            mBox.mMin.y = c2;
-            mBox.mMin.z = c2;
+            mBox.SetEmpty();
             CColiProcLocal proc;
             proc.InitQuad(mpTarget, mKind, mpBuffer);
             proc.RefreshAxes(&mBox, &mPos, &mExtent, mSelect);
@@ -317,8 +282,7 @@ void CColiNode::ResortKeyed() {
 // embedded corner pair (field_0x00[1] max, field_0x00[2] min) to enclose the
 // segment [pos - move, pos + move] (the y-min side only encloses pos); when
 // bit 5 is set, transform the +0x30 vector by the +0x3c matrix and grow the
-// box by its magnitude the same way. -inline noauto: retail callers
-// (ColiSetAxisBlockInverse / ColiSetAxisBlockRotInverse / ColiNodeRefreshAxes) call via `bl`.
+// box by its magnitude the same way.
 void CColiNode::GrowMoveAabb() {
     if (mFlags & 0xd0) {
         if (mPos.x + mExtent.x > mBox.mMax.x) {
@@ -364,8 +328,7 @@ void CColiNode::GrowMoveAabb() {
 // +0x04 buffer, clear the +0xa8 status bits, then rebuild the local proc and
 // classify the node (ColiProc_ClassifyEntries writes the selection index into +0xb0 and
 // the new buffer into +0x04). The status bits are set from the classification
-// result. -inline noauto: retail callers (ColiNodeSetWord0Rebuild/804B0A74) call via
-// `b`.
+// result.
 void CColiNode::RebuildClassify() {
     if (mKind != 0 && mpTarget != 0) {
         if (mpBuffer != 0) {
@@ -395,252 +358,127 @@ void CColiNode::RebuildClassify() {
     }
 }
 
-void CColiNode::ResolveMoveDefault(VEC3* out, const VEC3* pos) {
-    VEC3 v(0.0f, 0.0f, 0.0f);
+void CColiNode::ResolveMoveDefault(ml::CVec3* out, const ml::CVec3* pos) {
+    ml::CVec3 v(0.0f, 0.0f, 0.0f);
     ResolveMove(out, pos, &v);
 }
 
-// Collision move resolver: advance the node's stored position (+0x24) by the
-// per-axis move vector, refresh its inverse matrix and AABB, then walk the
-// keyed neighbour chains (prev chain below the min-x key, next chain above
-// the max-x key), collecting up to six overlapping nodes whose box lies in
-// the query box. Push vectors from those contacts (ColiDispatchMoveSegment) are summed;
-// if the accumulated push on `out` is non-parallel to the contact normal it
-// is projected back onto the unit sphere, otherwise it is added directly.
-// -inline noauto: retail callers (ColiResolveMoveDefault and external TUs) call via
-// `bl`.
-bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
+// Collision move resolver: move the node to `pos` (or, once it has a position,
+// on from it) by `move`, then collect in `out` the push from every overlapping
+// node of the same or a higher level. The list is sorted by the box's min x, so
+// the walks stop at the first node that can't reach the swept box. Nodes with
+// flag 0x400 (six at most) are tested afterwards from the pushed-out position,
+// and only the part of their push not already covered by `out` is added.
+bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* move) {
     out->x = 0.0f;
     out->y = 0.0f;
     out->z = 0.0f;
-    u32 flags = mFlags;
-    // Bits 0x100 / 0x2 disable movement resolution entirely.
-    if ((flags & 0x100) || (flags & 0x2)) {
+    // Disabled, or not in the manager's list.
+    if ((mFlags & 0x100) || !(mFlags & 0x2)) {
         return false;
     }
 
-    CColiAabb box;                  // query box built around the moved position
-    VEC3 bounds[2];              // copy of the axis block (min/max triples)
-    CColiNode* hits[6];  // parked overlapping nodes
-    VEC3 push;                   // scratch contact vector
-
-    // New position: current stored point (bit 2 set) or the caller's point,
-    // plus the move vector. Bit 2 records that a position now exists.
-    VEC3 base;
-    if (!(flags & 0x4)) {
-        base.x = pos->x;
-        base.y = pos->y;
-        base.z = pos->z;
+    if (!(mFlags & 0x8)) {
+        SetPos(&(*pos + *move));
     } else {
-        base.x = mPos.x;
-        base.y = mPos.y;
-        base.z = mPos.z;
+        SetPos(&(mPos + *move));
     }
-    mFlags |= 0x4;
-    VEC3 sum;
-    sum.x = base.x + move->x;
-    sum.y = base.y + move->y;
-    sum.z = base.z + move->z;
-    f32 sx = sum.x;
-    f32 sy = sum.y;
-    f32 sz = sum.z;
-    mPos.x = sx;
-    mPos.y = sy;
-    mPos.z = sz;
-    if (!(mFlags & 0x20)) {
-        // Refresh the embedded transform: translation column from the new
-        // position, then invert into the secondary matrix slot.
-        mMtx.m[0][3] = sx;
-        mMtx.m[1][3] = sy;
-        mInvMtx.m[2][3] = sz;
-        PSMTXInverse(mMtx, mInvMtx);
-    }
-    if (mpBuffer == 0 && (mFlags & 0xF0)) {
-        // No collision data: refill the axis block with the default extents.
-        f32 c2;
-        f32 c1;
-        c1 = -100000.0f;
-        c2 = 100000.0f;
-        mBox.mMax.x = c1;
-        mBox.mMax.y = c1;
-        mBox.mMax.z = c1;
-        mBox.mMin.x = c2;
-        mBox.mMin.y = c2;
-        mBox.mMin.z = c2;
-    }
-    GrowMoveAabb();
 
     bool result = false;
-    flags = mFlags;
-    if (flags & 0xd0) {
-        // Contact object for the chain-walk pass.
-        CColiObject objB(mPos, mExtent.x, mExtent.y);
-        if (flags & 0x80) {
-            objB.field_0x8c |= 0x4;
+    if (mFlags & 0xd0) {
+        CColiObject moved(mPos, mExtent.x, mExtent.y);
+        if (mFlags & 0x80) {
+            moved.field_0x8c |= 0x4;
         }
-        // Query box around the new position with the node's half-extents.
-        box.SetAsym(mPos,
-                      mExtent.x, mExtent.y,
-                      0.0f);
+        CColiAabb box;
+        box.SetAsym(mPos, mExtent.x, mExtent.y, 0.0f);
 
-        // Copy of the axis block: bounds[0] min triple, bounds[1] max triple.
-        bounds[0] = mBox.mMax;
-        bounds[1] = mBox.mMin;
-
-        if (move->x != 0.0f || move->y != 0.0f ||
-            move->z != 0.0f) {
-            // Scale the move by the global factor, shrink the query box along
-            // it (ColiMoveAabbThreshold moves both corners) and tighten the copied
-            // bounds so the chain walks only cover the swept region.
-            f32 s = -1.0f;
-            VEC3 scaled;
-            scaled.x = move->x * s;
-            scaled.y = move->y * s;
-            scaled.z = move->z * s;
-            VEC3 scaledCopy;
-            scaledCopy.x = scaled.x;
-            scaledCopy.y = scaled.y;
-            scaledCopy.z = scaled.z;
-            ColiMoveAabbThreshold((f32*)&box, (const f32*)&scaledCopy);
-            if (move->x > 0.0f) {
-                bounds[1].x -= move->x;
-            } else {
-                bounds[0].x -= move->x;
-            }
-            if (move->y > 0.0f) {
-                bounds[1].y -= move->y;
-            } else {
-                bounds[0].y -= move->y;
-            }
-            if (move->z > 0.0f) {
-                bounds[1].z -= move->z;
-            } else {
-                bounds[0].z -= move->z;
+        // Extend both boxes back over the path of the move.
+        CColiAabb bounds = mBox;
+        if (move->x || move->z || move->y) {
+            f32 back = -1.0f;
+            ColiMoveAabbThreshold(&box.mMax.x, (*move * back).v);
+            for (int i = 0; i < 3; i++) {
+                if (move->v[i] > 0.0f) {
+                    (&bounds.mMin.x)[i] -= move->v[i];
+                } else {
+                    (&bounds.mMax.x)[i] -= move->v[i];
+                }
             }
         }
 
-        u32 count = 0;
+        CColiNode* hits[6];
+        ml::CVec3 push;
+        int count = 0;
 
-        // Shared contact processing: priority gate, box containment, then
-        // either park the node for the deferred pass or take its push now.
-        // Written as a block duplicated per loop so MWCC schedules each copy
-        // against its own loop's colours (retail shape).
-#define XENO_COLI_PROCESS(node_)                                              \
-    do {                                                                      \
-        CColiNode* other_ = (node_);                                  \
-        if (mLevel <= other_->mLevel &&                         \
-            box.Overlaps(other_)) {                    \
-            if (other_->mFlags & 0x40) {                                  \
-                if (count < 6) {                                              \
-                    hits[count++] = other_;                                   \
-                }                                                             \
-            } else {                                                          \
-                f32 k = (mLevel == other_->mLevel)              \
-                            ? 0.5f                                 \
-                            : 1.0f;                                \
-                if (other_->DispatchMoveSegment(&push, &objB, k)) {   \
-                    out->x += push.x;                                         \
-                    out->y += push.y;                                         \
-                    out->z += push.z;                                         \
-                }                                                             \
-            }                                                                 \
-        }                                                                     \
-    } while (0)
-
-        // Prev chain: nodes with ascending +0x18 sort keys below bounds min-x.
-        f32 keyMin = bounds[0].x;
         CColiNode* node = mpNext;
-        while (node != 0 && keyMin < node->mBox.mMin.x) {
-            XENO_COLI_PROCESS(node);
-            node = node->mpNext;
-        }
-
-        // Next chain: nodes with descending keys while inside [key, a4].
-        f32 keyMax = bounds[1].x;
-        node = mpPrev;
-        while (node != 0 && keyMax > node->mBox.mMax.x) {
-            if (keyMax <= node->mSweepMax) {
+        f32 maxX = bounds.mMax.x;
+        for (; node != 0; node = node->mpNext) {
+            if (!(maxX >= node->mBox.mMin.x)) {
                 break;
             }
-            XENO_COLI_PROCESS(node);
-            node = node->mpPrev;
+            if ((int)mLevel <= (int)node->mLevel && box.Overlaps(node)) {
+                if (node->mFlags & 0x400) {
+                    if (count < 6) {
+                        hits[count++] = node;
+                    }
+                } else if (node->DispatchMoveSegment(push, &moved, (int)mLevel == (int)node->mLevel ? 0.5f : 1.0f)) {
+                    nw4r::math::VEC3Add(*out, *out, push);
+                }
+            }
         }
-#undef XENO_COLI_PROCESS
 
-        if (objB.field_0x8c & 0x10000) {
+        node = mpPrev;
+        f32 minX = bounds.mMin.x;
+        for (; node != 0; node = node->mpPrev) {
+            if (minX <= node->mBox.mMax.x) {
+                if ((int)mLevel <= (int)node->mLevel && box.Overlaps(node)) {
+                    if (node->mFlags & 0x400) {
+                        if (count < 6) {
+                            hits[count++] = node;
+                        }
+                    } else if (node->DispatchMoveSegment(push, &moved, (int)mLevel == (int)node->mLevel ? 0.5f : 1.0f)) {
+                        nw4r::math::VEC3Add(*out, *out, push);
+                    }
+                }
+            } else if (minX > node->mSweepMax) {
+                break;
+            }
+        }
+
+        if ((moved.field_0x8c >> 15) & 1) {
             result = true;
         }
-        if (count == 0) {
-            return result;
-        }
 
-        // Deferred pass: rebuild the contact object at the pushed-out position
-        // (+0x24 plus `out`) and re-test each parked node against it.
-        VEC3 basePos;
-        basePos.x = mPos.x + out->x;
-        basePos.y = mPos.y + out->y;
-        basePos.z = mPos.z + out->z;
-        VEC3 pushSum;
-        pushSum.x = 0.0f;
-        pushSum.y = 0.0f;
-        pushSum.z = 0.0f;
-        // Contact object for the collected-node pass.
-        CColiObject objA(&basePos, mExtent.x, mExtent.y);
-        objA.field_0x8c |= 0x10;
-        objA.field_0x74.x = pos->x;
-        objA.field_0x74.y = pos->y;
-        objA.field_0x74.z = pos->z;
-        bool hitAny = false;
-        for (u32 i = 0; i < count; i++) {
-            CColiNode* other = hits[i];
-            f32 k = (mLevel == other->mLevel) ? 0.5f
-                                                            : 1.0f;
-            if (other->DispatchMoveSegment(&push, &objA, k)) {
-                pushSum.x += push.x;
-                pushSum.y += push.y;
-                pushSum.z += push.z;
-                hitAny = true;
+        if (count != 0) {
+            ml::CVec3 pushSum(0.0f, 0.0f, 0.0f);
+            bool hit = false;
+            CColiObject pushed(mPos + *out, mExtent.x, mExtent.y);
+            pushed.field_0x74 = *pos;
+            pushed.field_0x8c |= 0x10;
+            for (int i = 0; i < count; i++) {
+                if (hits[i]->DispatchMoveSegment(push, &pushed, (int)mLevel == (int)hits[i]->mLevel ? 0.5f : 1.0f)) {
+                    nw4r::math::VEC3Add(pushSum, pushSum, push);
+                    hit = true;
+                }
+            }
+            if (hit) {
+                if (out->x || out->y || out->z) {
+                    if (ml::CVec3::dot(pushSum, *out) < 0.0f) {
+                        // Opposing pushes: drop the part of `out` along the new one.
+                        ml::CVec3 dir(pushSum);
+                        dir.normalizeSub();
+                        nw4r::math::VEC3Scale(dir, dir, nw4r::math::VEC3Dot(dir, *out));
+                        nw4r::math::VEC3Sub(*out, *out, dir);
+                        nw4r::math::VEC3Add(*out, *out, pushSum);
+                    } else {
+                        nw4r::math::VEC3Add(*out, *out, pushSum);
+                    }
+                } else {
+                    *out = pushSum;
+                }
             }
         }
-        if (!hitAny) {
-            return result;
-        }
-        if (out->x == 0.0f && out->y == 0.0f &&
-            out->z == 0.0f) {
-            // First contact: the summed push is the answer verbatim.
-            out->x = pushSum.x;
-            out->y = pushSum.y;
-            out->z = pushSum.z;
-            return result;
-        }
-        f32 dot = pushSum.x * out->x + pushSum.y * out->y + pushSum.z * out->z;
-        if (dot < 0.0f) {
-            // Push opposes `out`: project the excess onto the unit sphere so
-            // the resolved direction stays normalised.
-            VEC3 n;
-            n.x = pushSum.x;
-            n.y = pushSum.y;
-            n.z = pushSum.z;
-            if (dot == 0.0f) {
-                n.x = ml::CVec3::zero.x;
-                n.y = ml::CVec3::zero.y;
-                n.z = ml::CVec3::zero.z;
-            } else {
-                PSVECNormalize((Vec*)&n, (Vec*)&n);
-            }
-            f32 d2 = n.x * out->x + n.y * out->y + n.z * out->z;
-            n.x *= d2;
-            n.y *= d2;
-            n.z *= d2;
-            out->x = out->x - n.x + pushSum.x;
-            out->y = out->y - n.y + pushSum.y;
-            out->z = out->z - n.z + pushSum.z;
-        } else {
-            out->x += pushSum.x;
-            out->y += pushSum.y;
-            out->z += pushSum.z;
-        }
-        return result;
     }
     return result;
 }
@@ -891,14 +729,10 @@ exit:
     return result;
 }
 
-// Segment-processing helper (retail body still to be decompiled); returns
-// a status code that ColiCheckMoveRadius forwards to its caller.
-// -inline noauto: retail calls this via `bl`.
 // Segment-processing helper (sibling of ColiProcessSegmentSelect): the shared flag gate
 // (bits 1/2/4 vs 8) and the proc-seed block run first; when the caller flag
 // is non-zero, behaviour bit 0x50 dispatches to the 2-point clip
 // (SweepSphereColumn) and bit 0x20 to the axis-frame clip (FrameSweepClassify).
-// -inline noauto: retail callers (ColiCheckMoveRadius) call via `bl`.
 int CColiNode::ProcessSegmentPair(CColiObject* v, u32 flag) {
     CColiProcLocal proc;
     int t = 1;

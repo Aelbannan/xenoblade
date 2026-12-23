@@ -1203,8 +1203,7 @@ void cf::CtrlAct::ctrlActState4Handler() {
     f32 dt = gmScene->getFrameDelta();
     this->mField54 -= 0.033333335f * dt;
     if (this->mField54 > 0.0f) {
-        CVoicePos* p2 =
-            (CVoicePos*)other->CfObject_getPosVector();
+        ml::CVec3* p2 = other->CfObject_getPosVector();
         if (this->aimAtTarget(&vec1c, p2) != 0) {
             u8 x8;
             this->computeAimVec(&vec10, &x8, &vec1c, 1, 0);
@@ -1225,7 +1224,7 @@ void cf::CtrlAct::ctrlActState4Handler() {
 
 
 
-int cf::CtrlAct::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) { return 0; }
+int cf::CtrlAct::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) { return 0; }
 
 int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) { return 0; }
 

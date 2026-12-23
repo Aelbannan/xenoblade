@@ -90,7 +90,7 @@ void CColiMoverState::samplePlaneAbs(CColiMover* tri) {
     sColiQueryState.rayT = diff;
     // Negated strict-less form (with fabs narrowing through an f32 local)
     // is what makes MWCC emit the direct bgelr without a cror merge.
-    f32 absDiff = __fabs(diff);
+    f32 absDiff = ml::math::abs(diff);
     if (!(absDiff < sColiQueryState.acceptanceRadius)) return;
     sColiQueryState.curMover = tri;
     resolveHitBwd();
@@ -430,7 +430,7 @@ void CColiMoverState::regScnHitDist(ml::CVec3* head, ml::CVec3* info) {
 
 void CColiMoverState::regScnHitVert(ml::CVec3* head, ml::CVec3* info) {
     if (sColiHitCount != 0) {
-        f32 dy = __fabs(sColiQueryState.refPos.y - head->y);
+        f32 dy = ml::math::abs(sColiQueryState.refPos.y - head->y);
         if (sColiQueryState.lastRegisteredDist > dy) {
             sColiHitList[0].head = *head;
             sColiHitList[0].info = *info;
@@ -445,7 +445,7 @@ void CColiMoverState::regScnHitVert(ml::CVec3* head, ml::CVec3* info) {
         sColiHitList[0].field_0x18 = sColiQueryState.curMover;
         sColiHitList[0].field_0x1C = sColiQueryState.secondMtxPtr;
         sColiHitList[0].field_0x20 = sColiQueryState.volumeIndexPlus1;
-        sColiQueryState.lastRegisteredDist = __fabs(sColiQueryState.refPos.y - head->y);
+        sColiQueryState.lastRegisteredDist = ml::math::abs(sColiQueryState.refPos.y - head->y);
     }
     sColiHitCount = 1;
 }

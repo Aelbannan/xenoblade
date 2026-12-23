@@ -578,7 +578,7 @@ void cf::CfObjectMove::resetMoveTarget() {
         step.z = speed * nw4r::math::CosRad(angle);
         step.y = 0.0f;
         ml::CVec3 pushBack;
-        mColi.ResolveMove(pushBack, *CfObject_getPosVector(), step);
+        mColi.ResolveMove(&pushBack, CfObject_getPosVector(), &step);
         nw4r::math::VEC3Add(step, step, pushBack);
         if (!isKind(0x08000000)) {
             step.y -= 0.1f;

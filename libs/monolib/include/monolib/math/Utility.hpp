@@ -14,7 +14,7 @@ namespace ml{
         return __fabs(x);
     }
 
-    inline float abs(float x){
+    inline float abs(const float& x){
         return fabs(x);
     }
 

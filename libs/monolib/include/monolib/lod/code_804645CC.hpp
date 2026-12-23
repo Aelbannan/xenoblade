@@ -82,8 +82,8 @@ struct UnkClass_80466348 {
     static void setAmbColorComposite1(GXColor* color);
     static void setAmbColorComposite2(GXColor* color);
     static void setAmbColorComposite3(GXColor* color);
-    void setTevSwapRedAlpha();
-    void setTevSwapIdentity();
+    static void setTevSwapRedAlpha();
+    static void setTevSwapIdentity();
     static void setCurrentMtxCached(s32 mtx);
 };
 }

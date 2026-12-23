@@ -70,7 +70,7 @@ struct CColiObject {
             f32 field_0x60;            // 0x60 (ColiInitScaledSpec: 0.5f * coneAngle)
             f32 field_0x64;            // 0x64 (ColiInitScaledSpec: coneYaw)
             ml::CVec3 field_0x68;      // 0x68..0x73 segment diff (y forced to 0)
-            VEC3 field_0x74;           // 0x74..0x7f (SweepBoxContact / SweepSphereBound gate point)
+            ml::CVec3 field_0x74;           // 0x74..0x7f (SweepBoxContact / SweepSphereBound gate point)
             u32 field_0x80;            // 0x80 (SweepTriangle hit counter)
             s32 field_0x84;            // 0x84 saved point-list count (ResolveContacts)
             s32 field_0x88;            // 0x88 saved sweep-point count (ResolveContacts)

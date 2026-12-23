@@ -298,19 +298,6 @@ void mpfsys::UnkClass_80471EC8::buildDisplayList(
     DCStoreRange(bufBase, tail->itemCount * 0x300);
 }
 
-// Reset overlay for the layer-state tail of UnkClass_80471EC8.
-struct MpfsysInitLayout {
-    u8 pad[0x2D00];
-    f32 w[56];                    // 0x2D00 weight table (through 0x2DE0)
-    f32 lod0[3];                  // 0x2DE0
-    f32 lod1[4];                  // 0x2DEC..0x2DF8
-    u8 gap[0x2E04 - 0x2DFC];
-    s32 field_0x2E04;             // layer colour mode
-    u8 gap2[0x2E10 - 0x2E08];
-    u8 field_0x2E10;
-    u16 field_0x2E12;
-};
-
 // Self-referential offset table on UnkClass_80471EC8 used by
 // drawMapLayer: each field holds an offset to a u32 that itself holds an
 // offset from `this` (two-level pointer chase into the embedded state).
@@ -444,24 +431,23 @@ void mpfsys::UnkClass_80471EC8::initLayerRecords() {
         rec++;
     }
 
-    // Reset the shared layer-state tail: weight table, LOD constants and the
-    // colour-mode fields. The memset below clears w[0..7], so only the
-    // surviving weights are stored.
-    MpfsysInitLayout* st = (MpfsysInitLayout*)this;
-    for (int i = 8; i < 56; i++) {
-        st->w[i] = (-100000.0f);
+    // No viewpoint is close to these, so every item is placed anew.
+    for (int i = 0; i < 16; i++) {
+        mItemViewPos[i].x = -100000.0f;
+        mItemViewPos[i].y = -100000.0f;
+        mItemViewPos[i].z = -100000.0f;
     }
-    st->lod0[0] = 0.3f;
-    st->lod0[1] = 0.1f;
-    st->lod0[2] = 0.6f;
-    st->lod1[0] = 1.0f;
-    st->lod1[1] = 1.0f;
-    st->lod1[2] = 10.0f;
-    st->lod1[3] = 10.0f;
-    st->field_0x2E12 = 0;
-    st->field_0x2E04 = 0xA;
-    st->field_0x2E10 = 0;
-    memset(st->w, 0, 0x20);
+    field_0x2DE0 = 0.3f;
+    field_0x2DE4 = 0.1f;
+    mPushScale = 0.6f;
+    mTimeStep = 1.0f;
+    field_0x2DF0 = 1.0f;
+    field_0x2DF4 = 10.0f;
+    field_0x2DF8 = 10.0f;
+    mCellIndex = 0;
+    mLayerColorMode = 0xA;
+    mDirty = 0;
+    memset(mFlags, 0, sizeof(mFlags));
 }
 
 void mpfsys::UnkClass_80471EC8::markDirty() { ((MpfsysResState*)this)->field_0x2E10 = 1; }

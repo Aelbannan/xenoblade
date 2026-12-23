@@ -7390,3 +7390,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - weak_dedup no longer cuts a weak string whose bytes retail has at the same offset of the same section. Four `.data` sections now
   compare equal (CfCam, CtrlMoveEne, CtrlMovePC, code_804645CC); no other result changed.
 - Not covered: a zeroed weak vtable dropped by dead-strip and not by dedup (CVision `.data`).
+
+## 2026-12-23: display lists, scene queries and views (w9 rounds 2 and 3)
+
+- The effect code at 804D9274 is cut at 804D9364: retail repeats the .sdata2 constants there. Both files are Matching.
+- MPFDrawDisplayList: a grid entry is a leaf when its top bit is set, the row stride is `countZ`, and the third vertex of a ground
+  triangle is its own index.
+- drawPlainList and drawColoredList walk the entries by byte offset, as retail does (offset, +0x20, +0xBE0 are kept apart).
+- Inferred: `MpfDrawWalkConfig` as `u8*` (three functions convert it where they read it), ALIGN(32) on the two GX arrays, and the
+  unused `isSlope` in ScnRes_ValidateCrossing (pool order; ScnRes_RecordCrossing reads the same value at the same point).
+- UnkClass_80471EC8: 0x2D00 is 8 flag words followed by 16 view points. The weight table and the reset overlay did not exist.

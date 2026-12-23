@@ -7,17 +7,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 724 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 656 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 725 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 656 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 1957 |
-| extern "C" declarations (non-lbl_*, imports) | 573 |
-| extern "C" definitions (forced names) | 122 |
-| ad-hoc C++ `extern` declarations in `.cpp` | 224 |
+| extern "C" (total lines) | 1911 |
+| extern "C" declarations (non-lbl_*, imports) | 575 |
+| extern "C" definitions (forced names) | 121 |
+| ad-hoc C++ `extern` declarations in `.cpp` | 222 |
 | `self`/register-style params | 20 |
-| `void*` (params + locals) | 1585 |
-| raw pointer offset arithmetic | 77 |
+| `void*` (params + locals) | 1584 |
+| raw pointer offset arithmetic | 75 |
 | deref-through-cast arithmetic | 12 |
 | inline asm / `register` | 117 |
 | rN-named params | 6 |
@@ -25,8 +25,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 443 |
 | member functions written as free `Owner_name(Owner*)` functions | 56 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 523 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 931 |
-| C-style primitive-pointer casts `(u32*)x` (project C++) | 791 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 915 |
+| C-style primitive-pointer casts `(u32*)x` (project C++) | 780 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 91 |
 | manual vtable / indirect fn-ptr call casts | 0 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 181 |
@@ -66,20 +66,20 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14189 | 2954952 |
-| **clean** | 5921 | 1242472 |
-| accepted but dirty | 1150 | 429676 |
-| accepted, body unlocated | 7118 | 1282804 |
+| accepted | 14201 | 2968488 |
+| **clean** | 5931 | 1254136 |
+| accepted but dirty | 1151 | 430244 |
+| accepted, body unlocated | 7119 | 1284108 |
 
-- Clean TUs (every target clean): **74** / 705
+- Clean TUs (every target clean): **77** / 706
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
 | void* | 438 |
-| c-ptr-cast | 238 |
-| c-prim-ptr | 189 |
+| c-ptr-cast | 239 |
+| c-prim-ptr | 191 |
 | reint-cast | 160 |
 | extC-def | 99 |
 | ptr-to-int | 66 |
@@ -125,13 +125,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 303  |  inside accepted functions: **111**  |  unmatched: 192
+- expression sites: 301  |  inside accepted functions: **111**  |  unmatched: 190
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 183 | 77 |
+| `cast_byte_ptr_arith` | 178 | 77 |
 | `ptr_offset_deref` | 41 | 10 |
-| `subscript_on_cast` | 27 | 4 |
+| `subscript_on_cast` | 30 | 4 |
 | `reinterpret_arith` | 23 | 9 |
 | `cast_byte_offset_deref` | 22 | 7 |
 | `cast_int_arith` | 7 | 4 |
@@ -314,6 +314,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/effect/code_804CC2B8.cpp | 6 | 0 | 1 | 0 | 12 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 25 | 6 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/effect/code_804D3F60.cpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 14 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/code_804D9364.cpp | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DB938.cpp | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DD754.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibCri.cpp | 14 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -335,10 +336,10 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/lod/code_8046A530.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 7 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 1 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 2 | 4 | 5 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 30 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
+| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 0 | 0 | 6 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 7 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
-| libs/monolib/src/mpfsys/code_804774D0.cpp | 0 | 0 | 7 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
+| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 0 | 0 | 6 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 7 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
+| libs/monolib/src/mpfsys/code_804774D0.cpp | 0 | 0 | 7 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/mpfsys/code_8047BB54.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 25 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
 | libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -8566,6 +8567,32 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/src/effect/code_804D9364.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_def": 3,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/effect/code_804DB938.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -9684,15 +9711,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 16,
-  "c_style_ptr_cast": 30,
+  "c_style_prim_ptr_cast": 5,
+  "c_style_ptr_cast": 17,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 4,
-  "extern_cpp_decl": 5,
+  "extern_c_nonlbl_decl": 1,
+  "extern_cpp_decl": 3,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -9700,17 +9726,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 2,
   "ptr_pun_deref": 0,
-  "ptr_sites": 6,
+  "ptr_sites": 4,
   "ptr_sites_accepted": 1,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 1
+  "self_assign": 0
  },
  "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
   "asm_insn_shim": 0,
@@ -9764,7 +9788,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 7,
-  "c_style_ptr_cast": 16,
+  "c_style_ptr_cast": 15,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -9792,7 +9816,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/mpfsys/code_804774D0.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 16,
-  "c_style_ptr_cast": 19,
+  "c_style_ptr_cast": 17,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,

@@ -115,9 +115,8 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
 
     // Do not end up behind a wall.
     if (ScnResValidateCrossingEnabled) {
-        sColiMoverState.segVolumePass(start + ml::CVec3(0.0f, 0.5f * t2, 0.0f),
-                                      *pos + ml::CVec3(0.0f, 0.5f * t2, 0.0f), filterA, filterB, 0);
-        if (sColiHitCount != 0) {
+        if (isSegmentBlocked(start + ml::CVec3(0.0f, 0.5f * t2, 0.0f),
+                             *pos + ml::CVec3(0.0f, 0.5f * t2, 0.0f), filterA, filterB)) {
             ml::CVec3 moved = *pos - start;
             if (ml::CVec3::dot(moved, sColiHitList[0].mid) <= 0.0f) {
                 *pos = start;

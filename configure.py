@@ -1875,7 +1875,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/core/CSplitFrame.cpp"),
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
             Object(NonMatching, "monolib/src/core/CView.cpp"),
-            Object(NonMatching, "monolib/src/core/CViewFrame.cpp"),
+            Object(Matching, "monolib/src/core/CViewFrame.cpp"),
             Object(NonMatching, "monolib/src/core/CViewRoot.cpp"),
             Object(Matching, "monolib/src/work/CWorkControl.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkFlowSetup.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail dtor frame: stmw/lmw r30+r31 save/restore (MWCC -O4,s prologue merge); -O4,p would emit separate stw/lwz. -O4,s resets -func_align, so -func_align 4 must come AFTER it or the unit gains inter-fn padding and blows the split (MWCC_CASES)
@@ -2053,7 +2053,8 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804D854C.cpp"),
             Object(Matching, "monolib/src/effect/code_804D8B28.cpp"),
             Object(Matching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),
+            Object(Matching, "monolib/src/effect/code_804D9274.cpp"),
+            Object(Matching, "monolib/src/effect/code_804D9364.cpp"),
             Object(Matching, "monolib/src/nand/CNand.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNReqtask.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNRequest.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -2079,7 +2080,7 @@ config.libs = [
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
             Object(Matching, "monolib/src/core/code_804F0258.cpp"),
-            Object(NonMatching, "monolib/src/core/code_804F0F2C.cpp"),
+            Object(Matching, "monolib/src/core/code_804F0F2C.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F1F18.cpp"),
             Object(Matching, "monolib/src/core/CAnimPlayerRef.cpp"),
             Object(Matching, "monolib/src/core/code_804F2E44.cpp"),

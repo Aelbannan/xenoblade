@@ -77,7 +77,7 @@ static inline void putTexCoord(const f32& u, const f32& v) {
     GXTexCoord2f32(u, v);
 }
 
-static inline void putVertex(f32 x, f32 y, f32 u, f32 v, u8 r, u8 g, u8 b, u8 a) {
+static inline void putVertex(const f32& x, const f32& y, const f32& u, const f32& v, u8 r, u8 g, u8 b, u8 a) {
     GXPosition3f32(x, y, 0.0f);
     GXColor4u8(r, g, b, a);
     GXTexCoord2f32(u, v);
@@ -177,8 +177,8 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
     f32 screenH = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
     f32 x = v.x * screenW;
     f32 y = v.y * screenH;
-    f32 texU = v.x;
     f32 texV = v.y;
+    f32 texU = v.x;
     putVertex(x, y, texU, texV, col.r, col.g, col.b, 0);
     if (textured) {
         putTexCoord(v.x, v.y);
@@ -190,7 +190,9 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
     recordMarkerPos(draw->mScene, alpha, &corners[3], &corners[0], &v, count3, &col.r, randomizer, textured, false);
 
     // Close the fan on the first rim point.
-    putVertex(sMarkerTailX, sMarkerTailY, sMarkerTrailX, sMarkerTrailY, col.r, col.g, col.b, col.a);
+    texU = sMarkerTrailX;
+    texV = sMarkerTrailY;
+    putVertex(sMarkerTailX, sMarkerTailY, texU, texV, col.r, col.g, col.b, col.a);
     if (textured) {
         putTexCoord(sMarkerTrailX, sMarkerTrailY);
     }

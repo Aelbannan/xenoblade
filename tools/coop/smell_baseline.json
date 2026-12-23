@@ -745,6 +745,10 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1
   },
+  "libs/monolib/src/effect/code_804D9364.cpp": {
+   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_def": 3
+  },
   "libs/monolib/src/effect/code_804DB938.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 3
@@ -875,13 +879,10 @@
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
-   "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 30,
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 4,
-   "extern_cpp_decl": 5,
-   "ptr_arith": 2,
-   "void_ptr": 1
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 17,
+   "extern_c_nonlbl_decl": 1,
+   "extern_cpp_decl": 3
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
    "c_style_ptr_cast": 8,
@@ -890,7 +891,7 @@
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 16,
+   "c_style_ptr_cast": 15,
    "extern_cpp_decl": 6,
    "ptr_arith": 1,
    "ptr_pun_deref": 4,
@@ -898,7 +899,7 @@
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
    "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 19,
+   "c_style_ptr_cast": 17,
    "extern_cpp_decl": 7,
    "ptr_arith": 4,
    "void_ptr": 3

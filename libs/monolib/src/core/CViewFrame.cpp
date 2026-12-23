@@ -269,15 +269,15 @@ void CViewFrame::drawSplitLine(CDrawGX* draw, const ml::CPnt16& pos) {
     s16 line = mOwner->getSplitLine();
 
     if (mOwner->getSplitFrameFlag()) {
-        ml::CPnt16 start(pos.x, line + pos.y);
         s16 border = mBorder;
+        ml::CPnt16 start(pos.x, line + pos.y);
         if (mOwner->isFrameVisible()) {
             start.x += border;
             start.y += border;
             width -= (s16)(border * 2);
         }
         if (mOwner->isTitleVisible()) {
-            start.y += border + TITLE_HEIGHT;
+            start.y += mBorder + TITLE_HEIGHT;
         }
         draw->setCol(getColor() * 1.2f);
         draw->begin(PRIM_QUADS, 1);

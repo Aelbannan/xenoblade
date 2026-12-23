@@ -10,159 +10,165 @@
 #include "monolib/scn/ScnResWork.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// Project the tracked height position onto the triangle of resource entry 0,
-// resolving the closest point across the three edge pairs. Returns 1 when a
-// projected position was written to out, 0 when no data is active.
+// Interpolates the per-vertex values of the first hit's triangle at the hit position.
+// Returns 0 without a hit.
+//
+// The triangle is looked at along the axis its normal points to most: u and v are the
+// two other components. The line through the hit position along v crosses two edges; the
+// value is interpolated along both edges, then between the crossings.
 s32 ScnRes_ProjectTracked(ml::CVec3* out) {
-    if (sColiHitCount == 0) {
-        return 0;
-    }
-
-    ScnResourceEntry* e = &sColiHitList[0];
-    CColiMover* info = e->tri;
-    CColiMoverState* st = &sColiMoverState;
-
-    // Vertex 0 lives in an s16 buffer (1/16384 fixed point).
-    const s16* sv = st->field_0x1C[info->field_0x10];
-    ml::CVec3 pos;
-    pos.x = (f32)sv[0] * 6.1035156e-05f;
-    pos.y = (f32)sv[1] * 6.1035156e-05f;
-    pos.z = (f32)sv[2] * 6.1035156e-05f;
-
-    // Optional world matrix applied to the converted point.
-    ml::CVec3 xf;
-    const ml::CVec3* q = &pos;
-    if (e->mtx != NULL) {
-        PSMTXMultVec(e->mtx, (const Vec*)&pos, (Vec*)&xf);
-        q = &xf;
-    }
-
-    // Pick the two projection axes from where q sits between the slab
-    // constants (dominant-axis style selection).
-    s32 ca, cb;
-    if (q->y >= 0.3f) {
-        ca = 0;
-        cb = 2;
-    } else if (q->y <= -0.3f) {
-        ca = 2;
-        cb = 1;
-    } else {
-        ca = 0;
-        cb = 1;
-    }
-
-    const ml::CVec3* va = &st->field_0x18[info->field_0x04[0]];
-    const ml::CVec3* vb = &st->field_0x18[info->field_0x04[2]];
-    const ml::CVec3* vc = &st->field_0x24[info->colorIdx[0]];
-    const ml::CVec3* vd = &st->field_0x24[info->colorIdx[1]];
-    const ml::CVec3* ve = &st->field_0x24[info->colorIdx[2]];
-
-    // Component deltas of each triangle corner against q on both axes.
-    f32 ax[3] = { va->x, va->y, va->z };
-    f32 bx[3] = { vb->x, vb->y, vb->z };
-    f32 cx[3] = { vc->x, vc->y, vc->z };
-    f32 dx[3] = { vd->x, vd->y, vd->z };
-    f32 ex[3] = { ve->x, ve->y, ve->z };
-    f32 qx[3] = { q->x, q->y, q->z };
-
-    f32 e0a = ax[ca] - qx[ca];
-    f32 e0b = bx[ca] - qx[ca];
-    f32 e1a = cx[ca] - qx[ca];
-    f32 e1b = dx[ca] - qx[ca];
-    f32 dotA = e0a * e1a;
-    f32 dotB = e0b * e1b;
-
-    ml::CVec3 r;
-    // Edge AB region: barycentric solve along the first axis pair.
-    if (dotA <= 0.0f && dotA >= -0.001f) {
-        f32 ex0 = (ax[cb] - qx[cb]) < 0.0f ? -(ax[cb] - qx[cb]) : (ax[cb] - qx[cb]);
-        f32 ex1 = (cx[cb] - qx[cb]) < 0.0f ? -(cx[cb] - qx[cb]) : (cx[cb] - qx[cb]);
-        f32 sum = ex0 + ex1;
-        if (sum != 0.0f) {
-            f32 t = 1.0f / sum;
-            f32 u = ex0 - ex0 * t;
-            f32 v = ex1 - ex1 * t;
-            r.x = bx[0] * u + dx[0] * v;
-            r.y = bx[1] * u + dx[1] * v;
-            r.z = bx[2] * u + dx[2] * v;
-        } else {
-            if (ex0 > ex1) {
-                vc = ve;
-            }
-            r = *vc;
+    if (sColiHitCount != 0) {
+        const ScnResourceEntry& hit = sColiHitList[0];
+        const CColiMover* tri = hit.tri;
+        const s16* packed = sColiMoverState.field_0x1C[tri->field_0x10];
+        const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->field_0x04[0]];
+        const ml::CVec3* vert1 = &sColiMoverState.field_0x18[tri->field_0x04[1]];
+        const ml::CVec3* vert2 = &sColiMoverState.field_0x18[tri->field_0x04[2]];
+        const ml::CVec3* value0 = &sColiMoverState.field_0x24[tri->colorIdx[0]];
+        const ml::CVec3* value1 = &sColiMoverState.field_0x24[tri->colorIdx[1]];
+        const ml::CVec3* value2 = &sColiMoverState.field_0x24[tri->colorIdx[2]];
+        ml::CVec3 crossValue[2];
+        ml::CVec3 normal;
+        normal.x = packed[0] * (1.0f / 16384.0f);
+        normal.y = packed[1] * (1.0f / 16384.0f);
+        normal.z = packed[2] * (1.0f / 16384.0f);
+        ml::CVec3 local;
+        const ml::CVec3* pos = &hit.head;
+        if (hit.mtx != NULL) {
+            PSMTXMultVec(hit.mtx, *pos, local);
+            pos = &local;
         }
-        *out = r;
+
+        s32 u;
+        s32 v;
+        if (normal.y >= 0.3f || normal.y <= -0.3f) {
+            u = 0;
+            v = 2;
+        } else if (normal.x >= 0.3f || normal.x <= -0.3f) {
+            u = 2;
+            v = 1;
+        } else {
+            u = 0;
+            v = 1;
+        }
+
+        f32 u0 = vert0->v[u] - pos->v[u];
+        f32 v0 = vert0->v[v] - pos->v[v];
+        f32 u1 = vert1->v[u] - pos->v[u];
+        f32 v1 = vert1->v[v] - pos->v[v];
+        f32 u2 = vert2->v[u] - pos->v[u];
+        f32 v2 = vert2->v[v] - pos->v[v];
+        ml::CVec3 temp;
+        ml::CVec3 result;
+        result.setZero();
+        f32 crossPos[2];
+        s32 count = 0;
+
+        // Edge 0-1.
+        if (u0 * u1 <= 0.0f) {
+            if (u0 * u1 >= -0.001f) {
+                f32 a = ml::math::abs(v0);
+                f32 b = ml::math::abs(v1);
+                f32 sum = a + b;
+                if (sum) {
+                    f32 inv = 1.0f / sum;
+                    nw4r::math::VEC3Scale(result, *value0, 1.0f - a * inv);
+                    nw4r::math::VEC3Scale(temp, *value1, 1.0f - b * inv);
+                    nw4r::math::VEC3Add(result, result, temp);
+                    out->set(result);
+                } else {
+                    if (a > b) value0 = value1;
+                    out->set(*value0);
+                }
+                return 1;
+            }
+            f32 a = ml::math::abs(u0);
+            f32 b = ml::math::abs(u1);
+            f32 inv = 1.0f / (a + b);
+            nw4r::math::VEC3Scale(crossValue[count], *value0, 1.0f - a * inv);
+            nw4r::math::VEC3Scale(temp, *value1, 1.0f - b * inv);
+            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            crossPos[count] = a * inv * (vert1->v[v] - vert0->v[v]) + vert0->v[v];
+            count++;
+        }
+
+        // Edge 1-2.
+        if (u1 * u2 <= 0.0f) {
+            if (u1 * u2 >= -0.001f) {
+                f32 a = ml::math::abs(v1);
+                f32 b = ml::math::abs(v2);
+                f32 sum = a + b;
+                if (sum) {
+                    f32 inv = 1.0f / sum;
+                    nw4r::math::VEC3Scale(result, *value1, 1.0f - a * inv);
+                    nw4r::math::VEC3Scale(temp, *value2, 1.0f - b * inv);
+                    nw4r::math::VEC3Add(result, result, temp);
+                    out->set(result);
+                } else {
+                    if (a > b) value1 = value2;
+                    out->set(*value1);
+                }
+                return 1;
+            }
+            f32 a = ml::math::abs(u1);
+            f32 b = ml::math::abs(u2);
+            f32 inv = 1.0f / (a + b);
+            nw4r::math::VEC3Scale(crossValue[count], *value1, 1.0f - a * inv);
+            nw4r::math::VEC3Scale(temp, *value2, 1.0f - b * inv);
+            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            crossPos[count] = a * inv * (vert2->v[v] - vert1->v[v]) + vert1->v[v];
+            count++;
+        }
+
+        // Edge 2-0.
+        if (count < 2) {
+            if (u0 * u2 <= 0.0f && u0 * u2 >= -0.001f) {
+                f32 a = ml::math::abs(v2);
+                f32 b = ml::math::abs(v0);
+                f32 sum = a + b;
+                if (sum) {
+                    f32 inv = 1.0f / sum;
+                    nw4r::math::VEC3Scale(result, *value2, 1.0f - a * inv);
+                    nw4r::math::VEC3Scale(temp, *value0, 1.0f - b * inv);
+                    nw4r::math::VEC3Add(result, result, temp);
+                    out->set(result);
+                } else {
+                    if (a > b) value2 = value0;
+                    out->set(*value2);
+                }
+                return 1;
+            }
+            f32 a = ml::math::abs(u2);
+            f32 b = ml::math::abs(u0);
+            f32 inv = 1.0f / (a + b);
+            nw4r::math::VEC3Scale(crossValue[count], *value2, 1.0f - a * inv);
+            nw4r::math::VEC3Scale(temp, *value0, 1.0f - b * inv);
+            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            crossPos[count] = a * inv * (vert0->v[v] - vert2->v[v]) + vert2->v[v];
+            count++;
+            if (count == 1) {
+                out->set(crossValue[0]);
+                return 1;
+            }
+        }
+
+        // Between the two crossings.
+        f32 a = ml::math::abs(crossPos[0] - pos->v[v]);
+        f32 b = ml::math::abs(crossPos[1] - pos->v[v]);
+        f32 sum = a + b;
+        if (sum <= 0.001f) {
+            s32 nearest = a > b;
+            out->set(crossValue[nearest]);
+        } else {
+            f32 inv = 1.0f / sum;
+            nw4r::math::VEC3Scale(result, crossValue[0], 1.0f - a * inv);
+            nw4r::math::VEC3Scale(temp, crossValue[1], 1.0f - b * inv);
+            nw4r::math::VEC3Add(result, result, temp);
+            out->set(result);
+        }
         return 1;
     }
-
-    // Edge AC region.
-    if (dotB <= 0.0f && dotB >= -0.001f) {
-        f32 ex0 = (bx[cb] - qx[cb]) < 0.0f ? -(bx[cb] - qx[cb]) : (bx[cb] - qx[cb]);
-        f32 ex1 = (dx[cb] - qx[cb]) < 0.0f ? -(dx[cb] - qx[cb]) : (dx[cb] - qx[cb]);
-        f32 sum = ex0 + ex1;
-        if (sum != 0.0f) {
-            f32 t = 1.0f / sum;
-            f32 u = ex0 - ex0 * t;
-            f32 v = ex1 - ex1 * t;
-            r.x = cx[0] * u + ve->x * v;
-            r.y = cx[1] * u + ve->y * v;
-            r.z = cx[2] * u + ve->z * v;
-        } else {
-            if (ex0 > ex1) {
-                vd = vc;
-            }
-            r = *vd;
-        }
-        *out = r;
-        return 1;
-    }
-
-    // Interior / third-edge fallback.
-    if (cb < 2) {
-        f32 ex0 = (cx[ca] - qx[ca]) < 0.0f ? -(cx[ca] - qx[ca]) : (cx[ca] - qx[ca]);
-        f32 ex1 = (ex[ca] - qx[ca]) < 0.0f ? -(ex[ca] - qx[ca]) : (ex[ca] - qx[ca]);
-        f32 sum = ex0 + ex1;
-        if (sum != 0.0f) {
-            f32 t = 1.0f / sum;
-            f32 u = ex0 - ex0 * t;
-            f32 v = ex1 - ex1 * t;
-            r.x = bx[0] * u + cx[0] * v;
-            r.y = bx[1] * u + cx[1] * v;
-            r.z = bx[2] * u + cx[2] * v;
-        } else {
-            if (ex0 > ex1) {
-                vb = vd;
-            }
-            r = *vb;
-        }
-        *out = r;
-        return 1;
-    }
-
-    // Final plane distance test against the transformed point.
-    f32 t0 = (qx[2] - ax[2]) < 0.0f ? -(qx[2] - ax[2]) : (qx[2] - ax[2]);
-    f32 t1 = (qx[1] - ax[1]) < 0.0f ? -(qx[1] - ax[1]) : (qx[1] - ax[1]);
-    f32 dist = t0 + t1;
-    if (dist <= 0.001f) {
-        if (qx[1] <= qx[2]) {
-            r.x = ax[0];
-            r.y = ax[1];
-            r.z = ax[2];
-        } else {
-            r.x = bx[0];
-            r.y = bx[1];
-            r.z = bx[2];
-        }
-    } else {
-        f32 t = 1.0f / dist;
-        f32 u = (qx[2] - ax[2]) - (qx[2] - ax[2]) * t;
-        f32 v = (qx[1] - ax[1]) - (qx[1] - ax[1]) * t;
-        r.x = ax[0] * u + bx[0] * v;
-        r.y = ax[1] * u + bx[1] * v;
-        r.z = ax[2] * u + bx[2] * v;
-    }
-    *out = r;
-    return 1;
+    return 0;
 }
 
 // Report whether resource entry [index]'s info selects a mask bit enabled by
@@ -269,6 +275,9 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
         } else if (dir->y >= 0.5f) {
             sScnRmObjCounter++;
         }
+        // Inferred: nothing reads it here. Retail's constant pool has 0.1f at this point, where
+        // ScnRes_RecordCrossing computes the same value.
+        bool isSlope = dir->y >= 0.1f;
 
         if (ScnResFlatCrossFlag) {
             if (sScnIndexCount >= 1) return 1;

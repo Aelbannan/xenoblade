@@ -5214,9 +5214,14 @@ monolib/src/work/CWorkSystemCache.cpp:
 	.text       start:0x804DCF04 end:0x804DD3E8
 
 monolib/src/effect/code_804D9274.cpp:
-	extab       start:0x8002078C end:0x800207B4
-	extabindex  start:0x800388A8 end:0x800388E4
-	.text       start:0x804DD3E8 end:0x804DE22C
+	extab       start:0x8002078C end:0x80020794
+	extabindex  start:0x800388A8 end:0x800388B4
+	.text       start:0x804DD3E8 end:0x804DD4D8
+
+monolib/src/effect/code_804D9364.cpp:
+	extab       start:0x80020794 end:0x800207B4
+	extabindex  start:0x800388B4 end:0x800388E4
+	.text       start:0x804DD4D8 end:0x804DE22C
 
 monolib/src/nand/CNand.cpp:
 	extab       start:0x800207B4 end:0x8002080C

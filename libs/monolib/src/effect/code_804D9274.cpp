@@ -1,67 +1,14 @@
-// Effect random-vector helpers (monolib). Retail symbol names are unknown;
-// these functions generate randomized directions/positions for the effect
-// system:
-//   cerandRotateX90Wrapper - tail-call wrapper: rotate a matrix +90 deg about X
-//   cerandTransposeObjCC - transpose the matrix embedded at obj+0xCC
-//   cerandAimMatrix - build an orientation matrix from a direction vector
-//   cerandRandDir - random direction (yaw/pitch angle ranges) scaled by a
-//                   rejection-sampled radius
-//   cerandRandBox - random box vector with inner-box rejection
-//   cerandRandCylinder - random cylinder vector
-//   cerandRandArc - random arc vector
+// Matrix helpers of the effect objects: rotation by a quarter turn and camera-facing axes.
 
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
 #include <nw4r/math.h>
 #include <monolib/math.hpp>
-#include <monolib/effect/CERand.hpp>
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 
-// Rotate `mtx` about the X axis by `angle` (code_804DB938.cpp).
 extern "C" {
+// Rotate `mtx` about the X axis by `angle` (code_804DB938.cpp).
 void CERotXMatrix(Mtx mtx, f32 angle);
-
-// Shared sdata2 constant: the 2^31 divisor of mtRand() keeps its retail
-// symbol name to hold the matched loads at their original pool offsets.
-
-// Degree-indexed sin/cos tables: 360 entries of {value, slope} pairs,
-// populated at runtime by monolib/src/core/code_804EE558.cpp.
-struct CESinCosEntry {
-    f32 value;
-    f32 slope;
-};
-extern CESinCosEntry sGradSinTable[360]; // sin table
-extern CESinCosEntry sCosTable[360]; // cos table
-
-
-// Uniform random in [0, 1).
-static inline f32 randF() {
-    return (f32)ml::math::mtRand() / 2147483600.0f;
-}
-
-
-// Table-interpolated sin/cos of an angle given in radians.
-static inline f32 sinTbl(f32 rad) {
-    f32 deg = rad * 57.29578f;
-    int i = (int)deg;
-    int idx = i % 360;
-    if (idx < 0) {
-        idx += 360;
-    }
-    CESinCosEntry* entry = &sGradSinTable[idx];
-    return entry->value + (deg - (f32)i) * entry->slope;
-}
-
-static inline f32 cosTbl(f32 rad) {
-    f32 deg = rad * 57.29578f;
-    int i = (int)deg;
-    int idx = i % 360;
-    if (idx < 0) {
-        idx += 360;
-    }
-    CESinCosEntry* entry = &sCosTable[idx];
-    return entry->value + (deg - (f32)i) * entry->slope;
-}
 
 // cerandRotateX90Wrapper: load pi/2 and tail-call the X-axis rotation helper.
 void cerandRotateX90Wrapper(Mtx mtx) {
@@ -86,120 +33,4 @@ void cerandAimMatrix(Mtx mtx, CScnCameraItem* obj) {
     mtx[0][3] = 0.0f;
     PSMTXTranspose(mtx, mtx);
 }
-
-// cerandRandDir: build a random unit direction from yaw/pitch angle ranges
-// (scale->y and scale->z, negated, in degrees; 0 means full range), then
-// scale it by a rejection-sampled length along scale->x * dir->x.
-void cerandRandDir(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius) {
-    f32 sx = scale->x * dir->x;
-    f32 sy = scale->y;
-    f32 sz = scale->z;
-    f32 minLen = sx * radius;
-
-    f32 len = nw4r::math::FSqrt(sx * (sx * randF()));
-    if (0.0f < radius && radius < 1.0f) {
-        while (len < minLen) {
-            len = nw4r::math::FSqrt(sx * (sx * randF()));
-        }
-    } else if (radius < 1.0f) {
-        len = sx;
-    }
-
-    int yawRange = (int)(-sy);
-    if (yawRange == 0) {
-        yawRange = 360;
-    }
-    f32 yaw = (f32)yawRange * randF() * ml::deg2rad;
-    out->x = cosTbl(yaw);
-    out->y = 0.0f;
-    out->z = sinTbl(yaw);
-    out->normalizeSub();
-
-    int pitchRange = (int)sz;
-    if (pitchRange == 0) {
-        pitchRange = 180;
-    }
-    f32 pitch = (f32)pitchRange * randF() * ml::deg2rad;
-    out->x = out->x * sinTbl(pitch);
-    out->y = cosTbl(pitch);
-
-    f32 roll = (f32)pitchRange * randF() * ml::deg2rad;
-    out->y = out->y * cosTbl(roll);
-    out->z = out->z * sinTbl(roll);
-    out->normalizeSub();
-
-    *out = *out * len;
-}
-
-// cerandRandBox: random unit box vector (CERand::randVec), re-rolled until at
-// least one component escapes the inner |radius/2| box; for radius <= 0 a
-// single random axis is pinned to +/-0.5 instead. The result is scaled
-// component-wise by scale * dir.
-void cerandRandBox(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius) {
-    f32 mx = scale->x * dir->x;
-    f32 my = scale->y * dir->y;
-    f32 mz = scale->z * dir->z;
-
-    CERand::randVec(out);
-    if (0.0f < radius && radius < 1.0f) {
-        radius *= 0.5f;
-        while (ml::math::abs(out->x) < radius &&
-               ml::math::abs(out->y) < radius &&
-               ml::math::abs(out->z) < radius) {
-            CERand::randVec(out);
-        }
-    } else if (radius < 1.0f) {
-        f32 sign = (ml::math::mtRand() % 2 != 0) ? 1.0f : -1.0f;
-        f32 v = 0.5f * sign;
-        (&out->x)[ml::math::mtRand(3)] = v;
-    }
-
-    out->x *= mx;
-    out->y *= my;
-    out->z *= mz;
-}
-
-// cerandRandCylinder: random cylinder vector: angle around Y from the full
-// (int)(-scale->z) degree range, height jittered by scale->y * dir->y, radial
-// length rejection-sampled against scale->x * dir->x.
-void cerandRandCylinder(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius) {
-    f32 mx = scale->x * dir->x;
-    f32 my = scale->y * dir->y;
-
-    int range = (int)(-scale->z);
-    if (range == 0) {
-        range = 360;
-    }
-    f32 angle = (f32)range * randF() * ml::deg2rad;
-
-    f32 len = nw4r::math::FSqrt(mx * (mx * randF()));
-    if (0.0f < radius && radius < 1.0f) {
-        while (len < mx * radius) {
-            len = nw4r::math::FSqrt(mx * (mx * randF()));
-        }
-    } else if (1.0f > radius) {
-        len = mx;
-    }
-
-    out->x = len * cosTbl(angle);
-    out->y = my * (randF() - 0.5f);
-    out->z = len * sinTbl(angle);
-}
-
-// cerandRandArc: random arc vector in the X/Z plane over (int)(-scale->y)
-// degrees, scaled by scale->x * dir->x.
-void cerandRandArc(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir) {
-    ml::CVec3 temp(scale->x * dir->x, scale->y, 0.0f);
-
-    int range = (int)(-temp.y);
-    if (range == 0) {
-        range = 360;
-    }
-    f32 angle = (f32)range * randF() * 0.017453292f;
-
-    out->x = temp.x * cosTbl(angle);
-    out->y = 0.0f;
-    out->z = temp.x * sinTbl(angle);
-}
-
 } // extern "C"

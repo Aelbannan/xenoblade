@@ -7118,10 +7118,16 @@ monolib/src/work/CWorkSystemCache.cpp:
 	.sdata	start:0x80663B40 end:0x80663B58
 	.text	start:0x804DCF04 end:0x804DD3E8
 monolib/src/effect/code_804D9274.cpp:
-	extab       start:0x8002078C end:0x800207B4
-	extabindex  start:0x800388A8 end:0x800388E4
-	.text       start:0x804DD3E8 end:0x804DE22C
-	.sdata2     start:0x8066b1e8 end:0x8066b218
+	extab       start:0x8002078C end:0x80020794
+	extabindex  start:0x800388A8 end:0x800388B4
+	.text       start:0x804DD3E8 end:0x804DD4D8
+	.sdata2     start:0x8066b1e8 end:0x8066B1F0
+
+monolib/src/effect/code_804D9364.cpp:
+	extab       start:0x80020794 end:0x800207B4
+	extabindex  start:0x800388B4 end:0x800388E4
+	.text       start:0x804DD4D8 end:0x804DE22C
+	.sdata2     start:0x8066B1F0 end:0x8066b218
 
 monolib/src/nand/CNand.cpp:
 	.bss	start:0x8065FD00 end:0x8065FE30

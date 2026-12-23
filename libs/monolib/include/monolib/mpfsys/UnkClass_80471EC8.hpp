@@ -77,13 +77,11 @@ public:
     // 64 per-layer animation records (64 x 0xB4 = 0x2D00).
     MpfsysLayerRec mLayers[64]; // +0x0000
 
-    union {
-        // name-guess: weight table reset by initLayerRecords (+0x2D00..+0x2DDC).
-        f32 mWeights[56];
-        // 256-bit layer flag array (clearFlag / setFlag); pushLayerDraw
-        // publishes it as sMpfDispListBitMaskTable.
-        u32 mFlags[8];
-    };
+    // 256-bit layer flag array (clearFlag / setFlag); pushLayerDraw publishes it as
+    // sMpfDispListBitMaskTable.
+    u32 mFlags[8];            // +0x2D00
+    // Viewpoint of each display-list item's last placement pass (MPFDrawDisplayList).
+    Vec mItemViewPos[16];     // +0x2D20
     f32 field_0x2DE0;         // +0x2DE0 random part of mPushScale
     f32 field_0x2DE4;         // +0x2DE4 constant part of mPushScale
     f32 mPushScale;           // +0x2DE8 strength of the random push

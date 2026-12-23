@@ -349,7 +349,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     MpfGfxMode = 0;
     MpfTevZModeFlags = 0;
     sLastBillDrawData = 0;
-    MpfDrawWalkConfig = (MPFDrawCfg*)drawCfg;
+    MpfDrawWalkConfig = static_cast<u8*>(drawCfg);
     MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
     GXColor kColor = sMpfWhiteColor;
@@ -441,7 +441,7 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
     u32 w11 = src->w[11];
 
     MpfTevZModeFlags = flags;
-    MpfDrawWalkConfig = (MPFDrawCfg*)drawCfg;
+    MpfDrawWalkConfig = static_cast<u8*>(drawCfg);
     MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
     // Invert a copy of the source view matrix into cam->inv.
@@ -874,7 +874,7 @@ u32* sMpfDispListBitMaskTable;
 u32 MpfTevEntryTable;
 u32 MpfTevZModeFlags;
 MPFDrawSlot* MpfSlotChainHead;
-MPFDrawCfg* MpfDrawWalkConfig;
+u8* MpfDrawWalkConfig;
 GXColor sMpfAmbientColor0; // name-guess: first GXColor output of getLayerColors, pushed by resetAmbient
 GXColor sMpfAmbientColor1; // name-guess: second GXColor output of getLayerColors, pushed by applyAmbient
 f32 sBillboardProbeScaleA;

@@ -119,10 +119,6 @@ inline f32 u16ToF_b0e8(u16 v) {
 s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c);
 
 // Per-node quad emit used by the type-0xc walker (matrix/color payload draw).
-// Marker draw entry point (defined in code_804EE558.cpp).
-extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const f32* color,
-                                 const ml::CVec3* size, s32 clamp, s32 halfRes,
-                                 TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
 
 void EffFxAccumNodeWeight(EffectScene* scene);
 
@@ -444,11 +440,11 @@ static inline bool EffFxSceneCanDraw(EffectScene* scene) {
 // See docs/orchestrator_followups.md (ApplyNodeSpace case-8 pivot).
 static inline void EffFxSetNodeColor(RenderNode* node, GXColor col) { node->col = col; }
 
-// Scene color (field_0x1cc RGBA floats) as a byte color, built in a
+// Scene color (mCurColor RGBA floats) as a byte color, built in a
 // word-aligned local like the walks' own color (see EffFxSetNodeColor).
 static inline GXColor EffFxSceneColor(const EffectScene* scene) {
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                   (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * scene->mCurColor.r), (u8)(255.0f * scene->mCurColor.g),
+                   (u8)(255.0f * scene->mCurColor.b), (u8)(255.0f * scene->mCurColor.a)};
     return col;
 }
 
@@ -659,7 +655,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     memset((u8*)out + 0x20, 0, 0x80);
 
     out->field_0x19c = ml::CMat34::identity;
-    *(ml::CCol4*)&out->field_0x1cc = ml::CCol4::white;
+    out->mCurColor = ml::CCol4::white;
     out->field_0x190.x = 0.0f;
     out->field_0x190.y = 0.0f;
     out->field_0x190.z = 1.0f;
@@ -1206,7 +1202,7 @@ inline void EffectScene::EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CV
 }
 
 // TK EffFxSetupSceneMatrices: builds a stack matrix + vector, feeds child position/type
-// helpers, sets a flag bit from field_0x1d8, then posts updates.
+// helpers, sets a flag bit from mCurColor.a, then posts updates.
 // name-guess: sets up axis rotation, inherit dir, light colour and the matrix pair.
 void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     u32 type = this->field_0x0c->GetBlendMode();
@@ -1214,12 +1210,12 @@ void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     ml::CVec3 stackB;
     this->EffFxSetupAxisRotation(&stackA, type, p3);
     this->EffFxComputeInheritDir((Vec*)&stackB, type);
-    this->EffFxUpdateLightColor(&this->field_0x1cc, p1);
-    this->flags.b10 = this->field_0x1d8 != lbl_eu_8066B0DC;
+    this->EffFxUpdateLightColor(&this->mCurColor.r, p1);
+    this->flags.b10 = this->mCurColor.a != lbl_eu_8066B0DC;
     this->EffFxSetupMatrixPair(&this->field_0x19c, &this->field_0x1dc, type, p1,
                   &stackA, (Vec*)&stackB);
     if (this->field_0x32c) {
-        this->EffFxApplySceneMatrix((CFBC8Target*)this->field_0x32c, &this->field_0x19c, (Vec*)&stackB, (const f32*)&this->field_0x1cc, (this->mSchedule)->GetField5C() != 0);
+        this->EffFxApplySceneMatrix((CFBC8Target*)this->field_0x32c, &this->field_0x19c, (Vec*)&stackB, &this->mCurColor.r, (this->mSchedule)->GetField5C() != 0);
     }
 }
 
@@ -1236,7 +1232,7 @@ u32 CSchedule::GetField5C() const { return field_0x5c; }
 // type-punned floats; 0x2a4 is truncated to an int mode.
 inline void EffectScene::EffFxDriveAttachedLight(Vec* p) {
     if (this->field_0x330 != 0 && this->field_0x0c->mRandVecData != 0) {
-        this->field_0x330->Drive(p, (s32)this->mRandVec.mVec.z, (CETrailLightParam*)&this->field_0x1cc, this->mRandVec.mVec.x, this->mRandVec.mVec.y);
+        this->field_0x330->Drive(p, (s32)this->mRandVec.mVec.z, (CETrailLightParam*)&this->mCurColor, this->mRandVec.mVec.x, this->mRandVec.mVec.y);
     }
 }
 
@@ -1624,8 +1620,8 @@ void EffectScene::EffFxRenderSceneQuad(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -1894,8 +1890,8 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -1969,8 +1965,8 @@ void EffectScene::EffFxRenderTypeCWalk(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -1999,7 +1995,7 @@ void EffectScene::EffFxRenderTypeCWalk(void* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     CSchedule* mat = this->mSchedule;
-    drawScreenMarker(mat->field_0x10, &pos, &this->field_0x1cc, &size,
+    drawScreenMarker(mat->field_0x10, &pos, &this->mCurColor, &size,
                      !EffFxSubScreenSpace(this->field_0x0c), additive, &src, ang,
                      this->mRandVec.mVec.z, this->mPosDir.mPos.z);
 }
@@ -2009,8 +2005,8 @@ void EffectScene::EffFxRenderType5Walk(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -2019,7 +2015,7 @@ void EffectScene::EffFxRenderType5Walk(void* res) {
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->field_0x19c.getTranslation();
     drawGradBands(this->mSchedule->field_0x10, &pos, &this->mRandVec.mVec,
-                  (ml::CCol4*)&this->field_0x1cc, additive, &src);
+                  &this->mCurColor, additive, &src);
 }
 void EffectScene::EffFxRenderType6Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2027,8 +2023,8 @@ void EffectScene::EffFxRenderType6Walk(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
 
     EffFxApplyNodeSpace(this, node);
@@ -2045,7 +2041,7 @@ void EffectScene::EffFxRenderType6Walk(void* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     blitTexQuad(this->mSchedule->field_0x10, &pos,
-                (ml::CCol4*)&this->field_0x1cc, alpha, alphaMax, additive, &src);
+                &this->mCurColor, alpha, alphaMax, additive, &src);
 }
 void EffectScene::EffFxRenderType4Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2063,8 +2059,8 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -2080,7 +2076,7 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
         TexMtxSrc src;
         EffFxInitTexMtxSrc(this, &src, res);
         drawMarkerEntry(this->mSchedule->field_0x10, alpha, &pos,
-                        (const ml::CCol4*)&this->field_0x1cc, (s16)mode,
+                        &this->mCurColor, (s16)mode,
                         additive, &src, this->field_0x334);
     }
 }
@@ -2090,8 +2086,8 @@ void EffectScene::EffFxRenderType7Walk(void* res) {
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);
     node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
-                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->mCurColor.r), (u8)(255.0f * this->mCurColor.g),
+                            (u8)(255.0f * this->mCurColor.b), (u8)(255.0f * this->mCurColor.a)};
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
@@ -2104,7 +2100,7 @@ void EffectScene::EffFxRenderType7Walk(void* res) {
             s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
-            drawGradQuad(this->mSchedule->field_0x10, (ml::CCol4*)&this->field_0x1cc,
+            drawGradQuad(this->mSchedule->field_0x10, &this->mCurColor,
                          mode, additive, &src);
         }
     }

@@ -42,8 +42,7 @@ namespace mtl {
             return reinterpret_cast<u8*>(this + 1);
         }
         u8* getEndAddr() {
-            u8* blockEnd = reinterpret_cast<u8*>(this + 1);
-            return blockEnd + (size - sizeof(MemBlock));
+            return reinterpret_cast<u8*>(this) + size;
         }
 
         u32 getDataSize() const {
@@ -51,8 +50,7 @@ namespace mtl {
         }
 
         static MemBlock* getBlockAddr(void* p) {
-            return reinterpret_cast<MemBlock*>(
-                static_cast<u8*>(p) - sizeof(MemBlock));
+            return static_cast<MemBlock*>(p) - 1;
         }
     };
 

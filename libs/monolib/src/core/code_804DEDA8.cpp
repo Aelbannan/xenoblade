@@ -30,21 +30,12 @@
 
 extern RenderNode* spEffectNodeWork; // .sbss pointer slot (4 bytes)
 
-// Zero one 0x18-byte schedule-resource entry. Callers (e.g. SchedRes_AllocEntries)
-// keep the retail direct `bl` instead of an inlined loop body.
-// extern "C" keeps the call-site reloc name matching retail (SchedRes_ZeroEntry).
-// No inline attribute is needed: the definition sits below SchedRes_AllocEntries and
-// inside a `#pragma auto_inline off` region, so MWCC cannot inline it into the
-// allocation loop at -O4,p (verified: hexdiff --all byte-identical without it).
-// Forward decl (full definition below, before SchedRes_AllocEntries).
 struct CResEntry;
 void SchedRes_ZeroEntry(CResEntry* pEntry);
 
-// Release one schedule-resource entry (dtk placeholder name __dt__804DF068):
-// free its lookup arrays and the MemManager block, then zero the entry.
-// Definition sits below SchedRes_ReleaseEntries so MWCC's same-TU IPA cannot prove it
-// leaves the pool globals untouched (retail reloads them per iteration).
-struct CResEntry;
+// Release one schedule-resource entry: free its lookup arrays and the MemManager
+// block, then zero the entry. The definition sits below SchedRes_ReleaseEntries,
+// which reloads the pool globals after every call.
 void SchedRes_ReleaseEntry(CResEntry* entry);
 
 // Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
@@ -55,9 +46,12 @@ struct CResLookupEntry {
     void* mKey;   // 0x04
 };
 
-// One chunk of a schedule resource's chunk chain.
+// One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
+// 32-byte boundaries (the payload can be a ResFile). Inferred: retail compiles
+// SchedRes_BindEntry, the only reader of these fields, without the IR optimizer,
+// as it does for functions that use an aligned member.
 struct SchedResChunk {
-    u32 mSize;       // 0x00 byte distance to the next chunk
+    u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
     u16 mType;       // 0x04 chunk kind (0 = end of chain)
     u8 _06[2];       // 0x06
     char mName[0x18]; // 0x08 node name (lookup value)
@@ -237,27 +231,22 @@ CResEntry* spSchedResTable;
 s32 sSchedResCount;
 s32 sSchedResLiveCount[2];  // retail object is 8 bytes; only word 0 is written
 
-// Allocate/initialize the schedule-resource table: round the byte size up
-// to 32, record base/count, then zero-initialize each 0x18-byte entry.
-void* SchedRes_AllocEntries(u32 size, u32 count) {
-    u32 off;
-    s32 i;
-    u32 aligned = ((size + 0x1f) & ~0x1f);
-    u32 total = count * 0x18;
-    void* end = (u8*)aligned + total;
+// Place the schedule-resource table at the arena cursor `mem` (rounded up to 32),
+// zero its entries and return the cursor past the table.
+void* SchedRes_AllocEntries(u32 mem, u32 count) {
+    CResEntry* table = (CResEntry*)((mem + 0x1f) & ~0x1f);
+    mem = (u32)(table + count);
     sSchedResCount = count;
-    spSchedResTable = (CResEntry*)aligned;
+    spSchedResTable = table;
     sSchedResLiveCount[0] = 0;
-    off = 0;
-    for (i = 0; i < (s32)count; i++) {
-        SchedRes_ZeroEntry((CResEntry*)((u8*)spSchedResTable + off));
-        off += 0x18;
+    for (s32 i = 0; i < (s32)count; i++) {
+        SchedRes_ZeroEntry(&spSchedResTable[i]);
     }
-    return end;
+    return (void*)mem;
 }
 
 #pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
+#pragma auto_inline off  // noinline-ok: retail calls it from the loop in SchedRes_AllocEntries
 void SchedRes_ZeroEntry(CResEntry* pEntry) {
     pEntry->mField00 = 0;
     pEntry->mCount = 0;
@@ -301,11 +290,10 @@ s32 SchedRes_FindOrClaim(void* key) {
     if (n <= sSchedResLiveCount[0]) {
         return 0;
     }
-    s32 flagBit = gEffectSystem.mFlags.mResBank;
-    flagBit = (u32)(-flagBit | flagBit) >> 31;
+    u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
     for (s32 i = 0; i < n; i++, p++) {
         if (p->mKey == 0) {
-            if (SchedRes_BindEntry(p, (SchedResData*)key, (u32)flagBit) != 0) {
+            if (SchedRes_BindEntry(p, (SchedResData*)key, flagBit) != 0) {
                 sSchedResLiveCount[0]++;
                 return 1;
             }
@@ -315,8 +303,6 @@ s32 SchedRes_FindOrClaim(void* key) {
     return 0;
 }
 
-#pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
 // Free the entry's lookup arrays and, while the MEM1 heap is active, its
 // resource block; then clear every field (same stores as SchedRes_ZeroEntry).
 static inline void SchedRes_FreeEntry(CResEntry* entry) {
@@ -328,7 +314,8 @@ static inline void SchedRes_FreeEntry(CResEntry* entry) {
         delete[] entry->mTable;
         entry->mTable = NULL;
     }
-    if (gEffectSystem.mFlags.mNoScene) {
+    bool memAlloc = gEffectSystem.mFlags.mNoScene;
+    if (memAlloc) {
         if (entry->mKey != 0) {
             mtl::MemManager::deallocate(entry->mKey);
             entry->mKey = 0;
@@ -416,7 +403,6 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
     }
     return 1;
 }
-#pragma pop
 
 // Release schedule-resource entries (retail SchedRes_ReleaseEntries):
 // - key != 0: scan the entry array (counted do-while over the base pointer)
@@ -427,17 +413,12 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
 //   dtor + counter drop on each, then return 1.
 // Returns 0 only when the keyed scan found nothing.
 s32 SchedRes_ReleaseEntries(void* key) {
-    // bool-normalize via the neg/or/srwi idiom (MWCC_CASES: (u32)(-x|x)>>31,
-    // neg operand FIRST, (u32) cast -> logical srwi).
-    s32 flagBit = gEffectSystem.mFlags.mResBank;
-    flagBit = (u32)(-flagBit | flagBit) >> 31;
+    u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
     if (key != 0) {
         CResEntry* p = spSchedResTable;
         for (s32 j = 0; j < sSchedResCount; j++, p++) {
             if (p->mKey != 0 && key == p->mKey &&
-                (u32)(-p->mHeapFlag | p->mHeapFlag) >>
-                        31 ==
-                    flagBit) {
+                (p->mHeapFlag ? 1 : 0) == flagBit) {
                 SchedRes_ReleaseEntry(p);
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -449,9 +430,7 @@ s32 SchedRes_ReleaseEntries(void* key) {
         for (s32 i = 0; i < sSchedResCount; i++) {
             CResEntry* e = &spSchedResTable[i];
             if (e->mKey != 0 &&
-                (u32)(-e->mHeapFlag | e->mHeapFlag) >>
-                        31 ==
-                    flagBit) {
+                (e->mHeapFlag ? 1 : 0) == flagBit) {
                 SchedRes_ReleaseEntry(e);
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -465,7 +444,7 @@ s32 SchedRes_ReleaseEntries(void* key) {
 
 // Definition moved below SchedRes_ReleaseEntries (see prototype above).
 #pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
+#pragma auto_inline off  // noinline-ok: retail calls it from SchedRes_ReleaseEntries
 void SchedRes_ReleaseEntry(CResEntry* entry) {
     SchedRes_FreeEntry(entry);
 }
@@ -575,7 +554,6 @@ struct CEffectPool {
     CEffectObj* claim() {
         if (mActiveCount < mCount) {
             s32 idx = mLastHandle;
-            s32 last = idx;
             do {
                 if (mBase[idx].mPoolSlot < 0) {
                     mBase[idx].EffSys_InitRoot();
@@ -585,7 +563,7 @@ struct CEffectPool {
                     return &mBase[idx];
                 }
                 idx = (idx + 1) % mCount;
-            } while (idx != last);
+            } while (idx != mLastHandle);
         }
         return NULL;
     }
@@ -607,7 +585,6 @@ struct CEffectNodePool {
     EffectScene* claim() {
         if (mField08 < mCount) {
             s32 idx = mLastHandle;
-            s32 last = idx;
             do {
                 if (mBase[idx].mIndex < 0) {
                     mBase[idx].initStructLinks();
@@ -617,7 +594,7 @@ struct CEffectNodePool {
                     return &mBase[idx];
                 }
                 idx = (idx + 1) % mCount;
-            } while (idx != last);
+            } while (idx != mLastHandle);
         }
         return NULL;
     }

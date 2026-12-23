@@ -51,11 +51,12 @@ typedef struct SBHeader{
 //Function pool
 
 typedef struct FunctionPoolEntry{
-    u16 unk0;
-    s16 unk2;
-    u16 unk4;
-    u8 unk8[0xC - 0x8];
-    u32 unkC;
+    u16 unk0;     //0x0: name id
+    u16 unk2;     //0x2: declared argument count
+    u16 unk4;     //0x4
+    u16 unk6;     //0x6
+    u16 unk8;     //0x8: local pool id (0xFFFF = none)
+    u32 unkC;     //0xC: initial pc
     u8 unk10[0x14 - 0x10];
 } FunctionPoolEntry;
 

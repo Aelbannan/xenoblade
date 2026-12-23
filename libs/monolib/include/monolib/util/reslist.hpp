@@ -299,43 +299,14 @@ public:
     }
 
     void remove(const T& item){
-        _reslist_node<T>* curr;
-        _reslist_node<T>* next;
-        _reslist_node<T>* head;
+        iterator it = begin();
+        iterator last = end();
 
-        head = this->mStartNodePtr;
-        curr = head->mNext;
-
-        while(curr != head){ // walk; save next in case curr is unlinked
-            next = curr->mNext;
-
-            if(curr->mItem == item){ // unlink every entry holding item
-                _reslist_node<T>* prev = curr->mPrev;
-                prev->mNext = next;
-                next->mPrev = prev;
-                curr->mNext = nullptr;
-            }
-
-            curr = next;
-        }
-    }
-
-    // remove() seeded from begin()/end(); used right after a find() so the walk reuses its nodes.
-    void removeAll(const T& item){
-        _reslist_node<T>* curr;
-        _reslist_node<T>* next;
-        _reslist_node<T>* head;
-        curr = begin().mNode;
-        head = end().mNode;
-        while(curr != head){
-            next = curr->mNext;
-            if(curr->mItem == item){
-                _reslist_node<T>* prev = curr->mPrev;
-                prev->mNext = next;
-                next->mPrev = prev;
-                curr->mNext = nullptr;
-            }
-            curr = next;
+        while(it != last){
+            iterator next = it;
+            ++next;
+            if(*it == item) erase(it);
+            it = next;
         }
     }
 

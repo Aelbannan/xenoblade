@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "monolib/core/CSchedAnimItem.hpp"
@@ -76,10 +77,7 @@ struct EffectScene {
     ml::CMat34 field_0x160;  // 0x160..0x190 target matrix
     Vec field_0x190;         // 0x190,0x194,0x198
     ml::CMat34 field_0x19c;  // 0x19c..0x1cc node matrix
-    f32 field_0x1cc;         // 0x1cc color R
-    f32 field_0x1d0;         // 0x1d0
-    f32 field_0x1d4;         // 0x1d4
-    f32 field_0x1d8;         // 0x1d8
+    ml::CCol4 mCurColor;     // 0x1cc..0x1dc evaluated color
     ml::CMat34 field_0x1dc;  // 0x1dc..0x20c explicit bind matrix (CLytBind type 6)
     // Anim records driven by the node tick (EffFxAccumNodeWeight); see
     // CSchedAnimItem.hpp for the record layouts.

@@ -9,25 +9,6 @@
 #include <monolib/effect/CERand.hpp>
 #include <monolib/effect/code_804DD754.hpp>
 
-// Sine and cosine from the one-degree tables, interpolated.
-static inline f32 sinTbl(f32 rad) {
-    f32 deg = rad * 57.29578f;
-    s32 whole = (s32)deg;
-    s32 index = whole % 360;
-    f32 frac = deg - whole;
-    if (index < 0) index += 360;
-    return frac * sGradSinTable[index].delta + sGradSinTable[index].value;
-}
-
-static inline f32 cosTbl(f32 rad) {
-    f32 deg = rad * 57.29578f;
-    s32 whole = (s32)deg;
-    s32 index = whole % 360;
-    f32 frac = deg - whole;
-    if (index < 0) index += 360;
-    return frac * sCosTable[index].delta + sCosTable[index].value;
-}
-
 extern "C" {
 
 // Random direction from the angle ranges scale->y (around Y) and scale->z (from Y), in

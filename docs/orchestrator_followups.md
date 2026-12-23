@@ -7450,3 +7450,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - code_804B59C8 and code_804BAE10 form pointers as file start plus stored offset, which raises their cast counters.
 - Lead: CColiMover is really the 0x14-byte triangle record; the rename touches all of coli/.
 - Guessed names: CAABB, IScnItemModelCallback, updateBoundFromBox, isLightOff, CScn_80496B0C's `init`, CSchedVec3Params getters.
+
+## 2026-12-23: memory manager, schedules, markers, script VM (w9 round 4)
+
+- `reslist::remove` is one iterator loop; the separate removeAll is gone. All users keep their code.
+- code_804DEDA8: one of three `auto_inline off` regions is gone, and the `(-x | x) >> 31` spellings are `x ? 1 : 0`.
+- Inferred: `ALIGN(32)` on SchedResChunk. Chunks and payloads lie on 32-byte boundaries, and retail compiles SchedRes_BindEntry, the only
+  reader, without the IR optimizer, as it does for other functions that read an aligned member.
+- MemManager: `global_optimizer off` and an empty try/catch are gone. MEM1 starts at `mem1RegionMax`. drawScreenMarkerFan is built from four inline steps, since retail reads the screen size anew for each.
+- ml::CVec3 deriving from nw4r VEC3 was measured over 13 units: none improved, six lost functions. The simple form is refuted.

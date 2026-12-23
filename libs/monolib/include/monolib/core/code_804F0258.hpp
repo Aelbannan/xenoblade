@@ -64,6 +64,10 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
                  TexMtxSrc* mtxSrc);
 void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc);
 
+// Draws the view, tinted by color, over a fan of size around pos (code_804EE558.cpp).
+extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
+                                 s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
+
 // GX projection / texture-matrix state helpers (code_804F3988.cpp).
 void DbgSetTevSwapMode(s32 mode);
 void DbgCopyCamProj(Mtx44 mtx, CScn* scene);

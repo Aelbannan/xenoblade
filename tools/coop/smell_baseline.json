@@ -151,7 +151,9 @@
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/core/code_804F0258.hpp": {},
+  "libs/monolib/include/monolib/core/code_804F0258.hpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "libs/monolib/include/monolib/device.hpp": {},
   "libs/monolib/include/monolib/device/CDevice.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceBase.hpp": {},
@@ -425,7 +427,7 @@
   "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
   "libs/monolib/include/monolib/util/FixStr.hpp": {},
   "libs/monolib/include/monolib/util/MemManager.hpp": {
-   "reinterpret_cast": 3,
+   "reinterpret_cast": 2,
    "void_ptr": 16
   },
   "libs/monolib/include/monolib/util/PtrSingleton.hpp": {},
@@ -604,20 +606,15 @@
    "void_ptr": 2
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 17,
+   "c_style_prim_ptr_cast": 12,
+   "c_style_ptr_cast": 16,
    "extern_cpp_decl": 4,
    "pseudo_member": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 1,
-   "ptr_arith": 1,
-   "ptr_pun_deref": 4,
-   "reinterpret_cast": 4,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/src/core/code_804F0258.cpp": {
    "reinterpret_cast": 1
@@ -721,7 +718,7 @@
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 25,
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 5,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 10,
@@ -1143,7 +1140,7 @@
    "c_style_prim_ptr_cast": 8,
    "extern_c_nonlbl_decl": 1,
    "manual_dtor_call": 2,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 4,
    "reinterpret_cast": 18,
    "void_ptr": 22
   },
@@ -7095,6 +7092,22 @@
    "to": 5,
    "date": "2026-12-23",
    "reason": "two nw4r MTX34 are read as ml::CMat34, the overlay structs are gone"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/code_804F0258.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "one shared prototype of drawScreenMarker in place of a local copy"
+  },
+  {
+   "tu": "libs/monolib/src/util/MemManager.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "the start address of a block is an integer while it is aligned"
   }
  ]
 }

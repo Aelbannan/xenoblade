@@ -956,14 +956,14 @@ void cf::CBattleManager::updateBattleManager() {
                     for (n = mActorList2.mStartNodePtr->mNext; n != mActorList2.mStartNodePtr; n = n->mNext) {
                         cf::CfObjectActor* item = n->mItem;
                         if (obj == item) {
-                            mActorList2.removeAll(item);
+                            mActorList2.remove(item);
                             break;
                         }
                     }
                     for (n = mActorList3.mStartNodePtr->mNext; n != mActorList3.mStartNodePtr; n = n->mNext) {
                         cf::CfObjectActor* item = n->mItem;
                         if (obj == item) {
-                            mActorList3.removeAll(item);
+                            mActorList3.remove(item);
                             break;
                         }
                     }
@@ -999,7 +999,7 @@ namespace cf {
 
         // If the target is a member of mActorList1, unregister it everywhere.
         if(mActorList1.find(target) != mActorList1.end()){
-            mActorList1.removeAll(target);
+            mActorList1.remove(target);
             mChain.NotifyStateChange((u32)target);
 
             if(target->unk64 & 0x02){
@@ -1084,7 +1084,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
 
     // Only proceed if the target is actually a member of mActorList1.
     if(mActorList1.find(target) != mActorList1.end()){
-        mActorList1.removeAll(target);
+        mActorList1.remove(target);
         mChain.NotifyStateChange((u32)target);
 
         // Check target flag bit 0x02 at +0x3F00 to decide list

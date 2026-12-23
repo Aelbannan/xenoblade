@@ -8,11 +8,6 @@ template <typename T>
 struct RawArrayEntry {
     u8 data[sizeof(T)];
 
-    void initialize(){
-        T* element = getValue();
-        new (element) T();
-    }
-
     T* getValue(){
         return reinterpret_cast<T*>(data);
     }
@@ -25,7 +20,7 @@ public:
 
     void initialize(){
         for(int i = 0; i < MAX_ELEMENTS; i++){
-            values[i].initialize();
+            new ((*this)[i]) T();
         }
     }
 

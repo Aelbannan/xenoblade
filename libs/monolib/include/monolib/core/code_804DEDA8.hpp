@@ -25,7 +25,6 @@ struct CScheduleItemPool {
     CScheduleItem* claim() {
         if (freeCount < count) {
             s32 idx = lastHandle;
-            s32 last = idx;
             do {
                 if (base[idx].mPoolIndex < 0) {
                     base[idx].ClearSlots();
@@ -35,7 +34,7 @@ struct CScheduleItemPool {
                     return &base[idx];
                 }
                 idx = (idx + 1) % count;
-            } while (idx != last);
+            } while (idx != lastHandle);
         }
         return NULL;
     }

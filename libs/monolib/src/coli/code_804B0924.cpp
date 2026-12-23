@@ -157,9 +157,9 @@ void CColiNode::SetPos(const ml::CVec3* v) {
     mFlags = nf;
     mPos = *v;
     if (nf & 0x20) {
-        mMtx[0][3] = mPos.x;
-        mMtx[1][3] = mPos.y;
-        mMtx[2][3] = mPos.z;
+        mMtx.m[0][3] = mPos.x;
+        mMtx.m[1][3] = mPos.y;
+        mMtx.m[2][3] = mPos.z;
         PSMTXInverse(mMtx, mInvMtx);
     }
     if (mpBuffer == 0 && (mFlags & 0xf0) != 0) {
@@ -198,11 +198,11 @@ void CColiNode::SetPosRot(const ml::CVec3* v, const ml::CVec3* rot) {
         k = (128.0f / NW4R_MATH_PI);
         f32 y = rot->y;
         f32 x = rot->x;
-        MTX34RotXYZFIdx((nw4r::math::MTX34*)node->mMtx, k * x, k * y,
+        MTX34RotXYZFIdx(&node->mMtx, k * x, k * y,
                         k * z);
-        node->mMtx[0][3] = mPos.x;
-        node->mMtx[1][3] = mPos.y;
-        node->mMtx[2][3] = mPos.z;
+        node->mMtx.m[0][3] = mPos.x;
+        node->mMtx.m[1][3] = mPos.y;
+        node->mMtx.m[2][3] = mPos.z;
         PSMTXInverse(node->mMtx, node->mInvMtx);
     }
     if (mpBuffer == 0 && (mFlags & 0xf0) != 0) {
@@ -343,7 +343,7 @@ void CColiNode::GrowMoveAabb() {
     if (mFlags & 0x20) {
         VEC3 out;
         nw4r::math::VEC3TransformNormal(
-            &out, (const nw4r::math::MTX34*)&mMtx,
+            &out, &mMtx,
             mExtent);
         f32 mag = PSVECMag((const Vec*)&out);
         // Retail strength-reduces one pointer this + 4*i and reaches the
@@ -450,9 +450,9 @@ bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
     if (!(mFlags & 0x20)) {
         // Refresh the embedded transform: translation column from the new
         // position, then invert into the secondary matrix slot.
-        mMtx[0][3] = sx;
-        mMtx[1][3] = sy;
-        mInvMtx[2][3] = sz;
+        mMtx.m[0][3] = sx;
+        mMtx.m[1][3] = sy;
+        mInvMtx.m[2][3] = sz;
         PSMTXInverse(mMtx, mInvMtx);
     }
     if (mpBuffer == 0 && (mFlags & 0xF0)) {
@@ -879,12 +879,12 @@ block60F4:
         sColiObjCall.field_0x38 = outVec;
         if (mFlags & 0x400) {
             result = (result | obj->SweepBoxContact(mExtent,
-                          (const f32 (*)[4])&mMtx,
-                          (const f32 (*)[4])&mInvMtx[0][0])) != 0;
+                          mMtx,
+                          mInvMtx)) != 0;
         } else {
             result = (result | obj->BoxSweepClassify(mExtent,
-                          (const f32 (*)[4])&mMtx,
-                          (const f32 (*)[4])&mInvMtx[0][0])) != 0;
+                          mMtx,
+                          mInvMtx)) != 0;
         }
     }
 exit:
@@ -934,8 +934,8 @@ int CColiNode::ProcessSegmentPair(CColiObject* v, u32 flag) {
         }
         if (mFlags & 0x20) {
             result = (result | v->FrameSweepClassify(mExtent,
-                                             (const _VEC3*)&mMtx,
-                                             (const _VEC3*)&mInvMtx[0][0])) != 0;
+                                             mMtx,
+                                             mInvMtx)) != 0;
         }
     }
     return result;
@@ -982,8 +982,8 @@ int CColiNode::ProcessSegmentSelect(CColiObject* v, u32 flag) {
             }
             if (mFlags & 0x20) {
                 result = (result | v->SweepSegmentAabb(mExtent,
-                                                 (const f32 (*)[4])&mMtx,
-                                                 (const f32 (*)[4])&mInvMtx[0][0])) != 0;
+                                                 mMtx,
+                                                 mInvMtx)) != 0;
             }
         } else {
             if (fl & 0x50) {
@@ -993,8 +993,8 @@ int CColiNode::ProcessSegmentSelect(CColiObject* v, u32 flag) {
             }
             if (mFlags & 0x20) {
                 result = (result | v->FrameSweepClip(mExtent,
-                                                 (const _VEC3*)&mMtx,
-                                                 (const _VEC3*)&mInvMtx[0][0])) != 0;
+                                                 mMtx,
+                                                 mInvMtx)) != 0;
             }
         }
     }

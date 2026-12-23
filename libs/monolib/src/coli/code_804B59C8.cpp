@@ -55,17 +55,6 @@ struct ScnResourceEntry {
 
 extern ScnResourceEntry sColiHitList[32];
 
-// Segment tests shared with the sibling coli unit (code_804BAE10).
-// Oriented-box BVH query (defined in code_804BAE10.cpp); idx selects the
-// starting triangle record.
-bool ColiTestQueryRadius(const ml::CVec3& a, const ml::CVec3& b);
-bool ColiTestSegBoxEdge(ml::CVec3& a, ml::CVec3& b);
-// C linkage for ColiTestSegSlab: the bl reloc must carry the retail name.
-bool ColiTestSegSlab(const f32* a, const f32* b);
-
-// C linkage so the bl relocs carry the retail plain symbol names.
-bool Coli_PointInSlab(const ml::CVec3& a, const ml::CVec3& b);
-bool Coli_PointInBox(const ml::CVec3& a, const ml::CVec3& b);
 
 
 // Sibling-unit helpers (global scope: MWCC emits C names).
@@ -332,7 +321,7 @@ void CColiMoverState::appendQryIdx4(CColiQuery* query) {
     u32 flags = entry->field_0x02;
     u32* bits = sColiSeenBitTable;
     if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!ColiTestSegSlab((const f32*)&entry->field_0x64, (const f32*)&entry->field_0x70)) return;
+    if (!ColiTestSegSlab(entry->field_0x64, entry->field_0x70)) return;
     CColiMgr* mgr = &sColiQueryState;
     u16 idx = query->field_0x02;
     if (mgr->registeredIdxCount < 0x10) {
@@ -1719,8 +1708,8 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32
             }
         }
     }
-    u16 count = sColiQueryState.registeredIdxCount;
-    if (count != 0) {
+    if (sColiQueryState.registeredIdxCount != 0) {
+        u16 count = sColiQueryState.registeredIdxCount;
         for (int i = 0; i < count; i++) {
             CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
             CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
@@ -1839,8 +1828,8 @@ u32 CColiMoverState::scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle,
                 newDir.set(newDir.x - last->mtx.m[0][3], newDir.y - last->mtx.m[1][3],
                            newDir.z - last->mtx.m[2][3]);
                 if ((oldDir.x || oldDir.z) && (newDir.x || newDir.z)) {
-                    f32 oldYaw = nw4r::math::Atan2Rad(oldDir.x, oldDir.z);
-                    *angle = nw4r::math::Atan2Rad(newDir.x, newDir.z) - oldYaw;
+                    f32 oldYaw = ColiYaw(oldDir);
+                    *angle = ColiYaw(newDir) - oldYaw;
                 } else {
                     *angle = 0.0f;
                 }

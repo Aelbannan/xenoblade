@@ -7,6 +7,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "kyoshin/cf/ReloadInfo.hpp"
+#include "kyoshin/cf/CfMapMineManager.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -479,7 +480,6 @@ struct CfNandWorkBuf {
 };
 
 // --- imports for the save-image builder (NandImageMake) ---
-void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 
 // Retail symbol is CfGameManager's static member but returns its result in r3.
 extern u16 gCfTCalendarDay;
@@ -556,7 +556,7 @@ struct CfNandSaveImage {
     CfNandSndArea sndArea;        // 0x240C0
     u8 pad240D0[0x10];            // -> 0x240E0
     CfNandSaveTagBlock mineTag;   // 0x240E0
-    u8 mineRegion[0x384];         // 0x240F0
+    MineSaveRecord mineRegion[150]; // 0x240F0
     u8 pad24474[0x1C];            // -> 0x24490
     CfNandSaveTagBlock tboxTag;   // 0x24490
     CfNandSaveNameTable names;    // 0x244A0

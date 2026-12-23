@@ -50,6 +50,14 @@ namespace mtl {
             mSize++;
         }
 
+        // Removes and returns the oldest entry.
+        T pop_front(){
+            int index = mFront;
+            mFront = (index + 1) % (int)mCapacity;
+            mSize--;
+            return mArrayPtr[index];
+        }
+
         T& front(){
             return mArrayPtr[mFront];
         }

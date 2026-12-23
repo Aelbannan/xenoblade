@@ -35,123 +35,12 @@ class CSysWinSave;
 // TU (retail unmangled symbols; owning TUs: CQuestWindow / CSystemWindow /
 // CSimpleEveTalkWin / code_80135FDC). C linkage so call relocs bind to the
 // literal retail names.
-extern "C" { // C-ABI guard imports resume here.
-namespace nw4r { namespace lyt { class ArcResourceAccessor; } }
-
-// Quest-entry index lookup (owning TU: CUICfManager). Full-width arg/result
-// (retail passes/returns the register unmasked).
-
-// Multi-item entry guard (owning TU: CUICfManager): 5 u16 args, nonzero
-// blocks the window creation.
-
-// Entry guard (owning TU: code_80135FDC family): nonzero blocks creation.
-
-
-
-
-// Shop window factory (owning TU: CMenuSelectShop).
-
-
-
-// Talk-window factory (owning TU: CTalkWindow) - creates the window under
-// the caller's parent and registers it.
-
-
-
-
-// Quest text lookup: returns a byte value for the entry/text/row.
-
-// Flag-buffer helpers (owning TU: this unit).
-
-
-// C-ABI imports used by the window-manager ctor and the flag-buffer helpers
-// (owning TUs: CScn / CCol6System / CQuestWindow / CMenuGetItemMulti /
-// CTalkWindow / code_8003B148 family). C linkage so call relocs bind to the
-// literal retail names.
-void Col6_ClearGlobals_D0B8();
-void resetQuestWindow();
-
-
-
-
-// Flag-memory setter (owning TU outside this unit): writes `val` into the
-// flag-memory slot for page id `idx`.
-void CtrlRemote_SetSharedBit(u32 idx, u32 val); // (u32,u32) form: must match CfGameManager.hpp:767 (10197)
-
-// Consumable-count absorb helper (owning TU: kyoshin/cf/CItem; retail
-// unmangled symbol).
-
-// array delete (C-ABI import).
-}
 // Quest-menu open guard (owner: CMenuQstCnt.hpp): nonzero blocks creation.
 int QstCnt_HasInstance_6B94();
 class CMenuQstCnt;
 CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
 void GetItemMulti_ClearDoneLatch();
-void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
 void TalkWin_ClearFlag_BDD0();
-
-// Item-multi factories (owning TU: CMenuGetItemMulti); real C++ linkage.
-IUIWindow* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
-                          u32 d, u32 e, u32 f, u8 g);
-// Retail forwards the last byte unmasked (u32 in r11); keep that call shape.
-typedef IUIWindow* (*GetItemMultiCreateInstanceFn)(CProcess*, CScn*, u32, u32,  // DEBT(callcast): retail passes unmasked u32 for the Uc last param of GetItemMulti_CreateInstance (CALLCAST census)
-                                                   u32, u32, u32, u32, u32);
-
-
-// the 0x608 window path of UIWin_OpenWindow.
-
-
-// findObjectById result view used by the 0x608 window path: +0x64 flags word
-// (bit 28 = show-talk-target) and +0x8C id handed to CtrlObjectParam_SetWorkTailValue.
-struct CActorFlagsView {
-    u8 _00[0x64];
-    u32 mFlags64;              //+0x64
-    u8 _68[0x8C - 0x68];
-    u16 mId8C;                 //+0x8C
-};
-
-// Global data used by UIWin_BuildFlagBuf (retail BSS/rodata in other splits).
-extern CFlagBuffer sWindowFlagBuffer;  // flag buffer (0xC8 bytes, byte flags)
-extern const u8 lbl_804FC1D0[0x70];  // per-table base offsets (rodata)
-
-// Flag-buffer builder (defined in this TU): zeroes the 0xC8-byte flag
-// buffer, marks it active, refreshes per-table entry pointers, scans every
-// table's rows for `row + baseOffset[i] == target`.
-// Clears every byte flag of a built flag buffer (defined in this TU).
-// Record-building sibling that callers reach through the retail C name.
-
-// Pair of consecutive per-table base offsets; the flag-buffer builders copy
-// the 28-entry offset table as 14 x 8-byte chunks.
-struct CFlagOffsetPair {
-    u32 field_0x00;
-    u32 field_0x04;
-};
-
-// The full 28-entry per-table base-offset block (112 bytes, rodata at
-// lbl_804FC1D0); copied wholesale by the flag-buffer builders.
-struct CFlagOffsets {
-    u32 v[28];
-};
-
-// Shared rodata string blobs (other splits).
-extern char sQuestWindowText[];  // quest window text (BdatGetU8Direct source)
-extern char sBdatColumnNames[];  // bdat column-name blob (getBdatStringColumnValue)
-
-// bdat pointer used by the flag-buffer column reads (.sdata, other split).
-// rodata flag table (other split), byte-offset indexed by UIWin_QueryItemAvail.
-extern const int lbl_804FC260[4][2];
-
-// Per-entry time thresholds (rodata lbl_804FC240): two slots per entry,
-// selected by the query slot id. Values gate per-entry updates in
-// UIWin_UpdateItemAvail and double as blocked flag-memory states.
-struct CQuestTimeEntry {
-    u32 v[2];
-};
-extern CQuestTimeEntry lbl_804FC240[4];
-
-// bdat item/enum table handle (.sbss, other split); source of the column
-// reads UIWin_UpdateItemAvail issues after absorbing an entry.
 
 class CUIWindowManager : public CTTask<CUIWindowManager>, public cf::IFlagEvent{
 public:
@@ -159,7 +48,6 @@ public:
     // mangling, same bodies as the 26-char one).
     class CTest : public CTTask<CTest> {
     public:
-        ~CTest();
         virtual void Init();
         virtual void Term();
         virtual void Move();

@@ -488,7 +488,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp", extra_cflags=["-inline noauto"]),  # retail never auto-inlines same-TU helpers (yawFromVec/resetHist/absFloat/xzLength/getBit1_4EC/offsetFromDir keep real bl); replaces 120 __declspec(noinline) + 6 split decls
-            Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp", extra_cflags=["-inline noauto"]),  # Wii/1.1 (default) + constant-first range guards (FQ-085): 20/39 FULL (+ctor/dtor, 0 losses vs GC/3.0a5.2); was -sdata 0 (SDA wall: lis+lwz vs retail SDA21; removal 10/39->17/39 FULL; -O4,s probe REVERTED: 17->14, broke ReleaseAllSlots/MappedSlot/ThenFire)
+            Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMoveBase.cpp"),
@@ -552,6 +552,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
             Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
+            Object(NonMatching, "kyoshin/CFlagBuffer.cpp"),
             Object(Matching, "kyoshin/cf/CfBdat.cpp"),
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
@@ -1969,7 +1970,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/mpfsys/code_8047BB54.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/mpfsys/code_8047CA88.cpp"),
             Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp", extra_cflags=["-ipa off"]),  # re-verified after the concurrent retail reloc refresh: -ipa off 16/16, default 10/16; keep the flag
-            Object(NonMatching, "monolib/src/scn/code_8047D2AC.cpp"),
+            Object(Matching, "monolib/src/scn/code_8047D2AC.cpp"),
             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemId.cpp"),

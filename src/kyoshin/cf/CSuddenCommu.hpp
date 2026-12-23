@@ -59,7 +59,8 @@ namespace cf{
         void playCue(int playerIdx, int num);
 
         // State handlers, dispatched through sStateFuncs[field_14].
-        static void (CSuddenCommu::*sStateFuncs[14])();
+        typedef void (CSuddenCommu::*StateFunc)();
+        static StateFunc sStateFuncs[14];
         void idleNop();
         void enterBattle();
         void gatePhaseTo3();

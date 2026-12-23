@@ -7139,3 +7139,14 @@ Counts are from that day's source. Don't change these without new evidence.
   cause is per TU and unknown (an aligned object would do it, but nothing supports one). ADXSJD_ExecServer went 34 -> 44 instructions off with the typed loop.
   mps_lib MPS_Init: retail keeps two dead branches of an inlined init helper. MWSFD_CnvFrmInfToSfx: try GetZfrmRange in its own TU. Left untyped: adx_tlk, adx_tsvr,
   adx_fs, lsc, lsc_svr and mwstm still declare ADXSTM/ADXSJD functions with void*. SKG_GenerateKey is two static copies that differ in retail.
+- w5 round 2: CfCamEvent_1 runs with default flags. classId is auto-inlined there but called in retail, so releaseMappedSlot and releaseThenFire are open again.
+  Ruled out: noinline (hack), the old `-inline noauto` (setupFollowCam, stepShake and updateFrame get worse), returns per case, slot set in a default case.
+  Best lead: noopAnimVec3 is very likely the out-of-line ml::CVec3 constructor (about ten units, needs one owner).
+- Report data score after b9e0e969a: 56.82 -> 56.35 is scoring, not lost bytes. True symbol sizes turn alignment bytes into gap_* objects in the retail object, and a
+  data section scores all or nothing. Do not pad the sizes back.
+- CUIWindowManager stays NonMatching although every function matches and it links: complete-unit-gate still reports .data and .rodata. (1) our object carries the weak
+  `__vt__Q22cf10IFlagEvent`; retail's copy (probably in CUICfManager) has no such name in symbols.txt. (2) linked_view drops the unused base-class RTTI records but does not
+  re-apply the alignment of the records after them, so .rodata comes out 4 bytes off. Fix the name first, then the tool, on its own.
+- w1 round 3: CastRayAabb and SweepSegmentAabb match if ml::math::abs takes `const float&`, but EffFxApplySceneMatrix, which passes expressions, then loses its match: find a
+  signature or overload that fits both. findWalkRoute's target stays const void* until kyoshin's CVoicePos is typed as CVec3. Accepted: ColiYaw as a shared inline
+  (three call sites, two units). Traverse*, ProcessBoxTree, clipTri6Plane, resolveHitBwd and makeObbPlanes had two rounds without new information.

@@ -494,9 +494,13 @@ kyoshin/code_80135FDC.cpp:
 	.text       start:0x80136AB0 end:0x8013CA58
 
 kyoshin/CUIWindowManager.cpp:
-	extab       start:0x8000CBC0 end:0x8000CDF4
-	extabindex  start:0x80028024 end:0x800282DC
-	.text       start:0x8013CA58 end:0x80141E90
+	extab       start:0x8000CBC0 end:0x8000CD8C
+	extabindex  start:0x80028024 end:0x80028240
+	.text       start:0x8013CA58 end:0x8013FC48
+kyoshin/CFlagBuffer.cpp:
+	extab       start:0x8000CD8C end:0x8000CDF4
+	extabindex  start:0x80028240 end:0x800282DC
+	.text       start:0x8013FC48 end:0x80141E90
 	.ctors      start:0x804FA018 end:0x804FA01C
 
 kyoshin/cf/CfBdat.cpp:

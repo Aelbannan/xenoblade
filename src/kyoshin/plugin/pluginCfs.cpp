@@ -616,7 +616,7 @@ int setPopSheet(VMThread* pThread) {
 int changeWalker(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgIntGet(2, arg);
-    cf::CfGameManager::func_80080888(val & 0xFFFF, 1);
+    cf::CfGameManager::func_80080888(val, 1);
     return 0;
 }
 
@@ -853,7 +853,7 @@ int makeParty(VMThread* pThread) {
 
     if (warpFlag != 0) {
         cf::CtrlObjectParamSlots* d = CtrlObjectParam_GetSlotTableBase();
-        cf::CfGameManager::func_80080888(d->ids.arr1[0] & 0xFFFF, 1);
+        cf::CfGameManager::func_80080888(d->ids.arr1[0], 1);
     }
 
     if (cf::CfGameManager::getQueuedFileEventCount() == 1 &&

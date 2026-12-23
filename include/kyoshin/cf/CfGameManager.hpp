@@ -166,7 +166,7 @@ public:
     void resetManagerState();
     void func_8007C6C0(CScn* scene);
     void* func_8007C8C8();
-    bool isGameFlagEnabled();
+    static bool isGameFlagEnabled();
     static void func_8007CBEC();
     void updateCameraState();
     static void updatePresentationTick();
@@ -225,9 +225,9 @@ public:
     static void func_8008064C(cf::CfObject* gmObj, s32 mode, void* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
-    static void func_80080888(u32 id, u32 flag);
-    u8 getVoiceFlag5D();
-    u8 getVoiceFlag6D();
+    static CfObjectMove* func_80080888(u16 id, u32 reset);
+    static u32 getVoiceFlag5D();
+    static u8 getVoiceFlag6D();
     static CfObject* loadMapObjectByName(const char* name, u32 index);
     static CfObject* lookupResourceByKeys(u32 first, u32 second, CfObjectImpl* impl);
     // Release a spawned object (tail call into gmFileObject).

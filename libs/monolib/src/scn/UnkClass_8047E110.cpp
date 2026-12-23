@@ -256,7 +256,7 @@ s32 UnkClass_8047E110::findClosestNeighbor(const ml::CVec3* pos,
 // (retail Fv mangling; signatures recovered from caller register setup).
 // func_8047E62C -- two-stage segment solve: E1B0 (point-in-box) then E390
 // (neighbour search with clearance); both results stored, 1 on success.
-s32 UnkClass_8047E110::findNode(u32* outSeg, u32* outNode, const ml::CVec3* pos, f32 clearance) {
+s32 UnkClass_8047E110::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
     s32 seg = findNodeContaining(pos);
     *outSeg = seg;
     if (seg != -1) {
@@ -274,7 +274,7 @@ s32 UnkClass_8047E110::findNode(u32* outSeg, u32* outNode, const ml::CVec3* pos,
 // linked node whose cell holds `pos`: a closed one only within the height
 // step limits, an open one only when `pos` lies strictly inside. The cell
 // tests allow `clearance` of slack and a vertical gap up to vertClearance.
-s32 UnkClass_8047E110::resolveNodeAtPos(u32* outValue, u32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
+s32 UnkClass_8047E110::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
     f32 clearance) {
     const ScnWalkNode& node = nodes[idx];
     f32 x1 = pos->x + clearance;
@@ -651,7 +651,7 @@ void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
 // walk box, the node flag bits and a distance test against node `idx2`, then
 // copies the selected 12-byte waypoint block into `out`. The 0x30-byte
 // waypoint table is filled in on first use.
-s32 UnkClass_8047E110::fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2)
+s32 UnkClass_8047E110::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 {
     UnkClass_8047E110& m = *this;
     const ScnWalkNode& node = m.nodes[idx];
@@ -685,7 +685,7 @@ s32 UnkClass_8047E110::fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2)
         }
 
         // high nibble of the flag halfword selects the waypoint block
-        const ScnVecWords* blocks = (const ScnVecWords*)sWalkWaypointTable;
+        const ml::CVec3* blocks = (const ml::CVec3*)sWalkWaypointTable;
         *out = blocks[sel];
         return 1;
     }
@@ -1284,7 +1284,7 @@ bool UnkClass_8047E110::compareRecords(s32 value, s32 idxA, s32 idxB)
 // func_80481014 -- activate/clear the walk box: a==b==0 clears it (flag bit 0
 // off); otherwise write the clearance pair, position words and set the flag.
 // Either way, advance the accumulated distance by `c`.
-void UnkClass_8047E110::setWalkBox(f32 a, f32 b, const ScnVecWords* v, f32 c) {
+void UnkClass_8047E110::setWalkBox(f32 a, f32 b, const ml::CVec3& v, f32 c) {
     UnkClass_8047E110& m = *this;
     if (a == lbl_eu_8066A8AC) {
         if (b == lbl_eu_8066A8AC)
@@ -1293,9 +1293,7 @@ void UnkClass_8047E110::setWalkBox(f32 a, f32 b, const ScnVecWords* v, f32 c) {
     // set: write the clearance pair, position words and raise the flag
     m.heightLimit[0] = b;
     m.heightLimit[1] = a;
-    m.field_0x2C = v->field_0x0;
-    m.field_0x30 = v->field_0x4;
-    m.field_0x34 = v->field_0x8;
+    m.field_0x2C = v;
     m.flags |= 1;
     goto end;
 clear:

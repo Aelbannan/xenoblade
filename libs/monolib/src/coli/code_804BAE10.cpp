@@ -1,6 +1,7 @@
 // monolib/src/coli/code_804BAE10: collision tree walkers and the queries that start them.
 
 #include <harness_catalog.h>
+#include <monolib/coli/code_804B59C8.hpp>
 #include <monolib/scn/code_804BC9EC.hpp>
 #include <nw4r/math/math_types.h>
 #include <cmath>
@@ -82,19 +83,17 @@ bool ColiTestSegBoxEdge(ml::CVec3& a, ml::CVec3& b) {
 // the running [min,max] interval (initially empty)
 // collapses; axes whose scale equals the epsilon constant fall back to a
 // point-in-range check of the AABB corner.
-bool ColiTestSegSlab(const f32* a, const f32* b) {
-    const f32* scale = &sColiQueryVec2.x;      // r5
-    const f32* minCorner = &sColiQueryVec.x;  // r6
+bool ColiTestSegSlab(const ml::CVec3& a, const ml::CVec3& b) {
     f32 s;
     f32 eps;
     f32 maxVal = 1000000.0f;
     f32 minVal = (-1000000.0f);
     eps = 0.0f;
-    for (int i = 3; i != 0; i--) {
-        s = *scale;
+    for (int i = 0; i < 3; i++) {
+        s = sColiQueryVec2.v[i];
         if (eps != s) {
-            f32 tB = s * (*b - *minCorner);
-            f32 tA = s * (*a - *minCorner);
+            f32 tB = s * (b.v[i] - sColiQueryVec.v[i]);
+            f32 tA = s * (a.v[i] - sColiQueryVec.v[i]);
             if (tB > tA) {
                 if (tA > minVal) minVal = tA;
                 if (tB < maxVal) maxVal = tB;
@@ -105,12 +104,8 @@ bool ColiTestSegSlab(const f32* a, const f32* b) {
             if (minVal > maxVal) return false;
         } else {
             // degenerate axis: box must straddle the slab position
-            if (*minCorner < *b || *minCorner > *a) return false;
+            if (sColiQueryVec.v[i] < b.v[i] || sColiQueryVec.v[i] > a.v[i]) return false;
         }
-        ++scale;
-        ++minCorner;
-        ++b;
-        ++a;
     }
     return true;
 }

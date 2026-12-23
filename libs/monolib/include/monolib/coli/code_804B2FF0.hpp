@@ -43,6 +43,8 @@ struct CColiBounds {
 struct CColiSphereOb : CColiHead {
     ml::CVec3 pos; //0x4
     f32 radius;   //0x10
+
+    f32 GetRadius() const { return radius; }
 };
 
 // Types 2/3: ellipsoid with separate horizontal (x/z) and vertical (y) radii.
@@ -65,6 +67,9 @@ struct CColiCapsuleNode : CColiHead {
     f32 radius;      //0x28
     f32 lenSq;       //0x2C
     s16 index2;      //0x30
+
+    f32 GetLenSq() const { return lenSq; }
+    f32 GetRadius() const { return radius; }
 };
 
 // Type 6: rigid transform (world matrix, inverse world matrix, a local vector
@@ -74,6 +79,8 @@ struct CColiXformShape : CColiHead {
     nw4r::math::MTX34 invW;  //0x34
     ml::CVec3 vec;           //0x64
     f32 radius;              //0x70
+
+    f32 GetRadius() const { return radius; }
 };
 
 // Type 7: world matrix copied from the bone/root source, its inverse, and a

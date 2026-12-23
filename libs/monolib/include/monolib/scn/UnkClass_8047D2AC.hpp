@@ -19,7 +19,7 @@ struct UnkClass_8047D2AC {
                      f32 clearanceB, u32 stepMode);
     s32 dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
     s32 solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
-    s32 solveWalkStep(u32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
+    s32 solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
 
     u16* mNodes;    // 0x00 - node index array
     f32 mSpeed;     // 0x04

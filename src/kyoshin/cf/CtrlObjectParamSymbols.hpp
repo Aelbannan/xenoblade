@@ -18,6 +18,9 @@ void CtrlObjectParam_SetStateBitFlag(unsigned int idx, int flag);
 int CtrlObjectParam_GetItemBitFlag(unsigned int idx);
 int CtrlObjectParam_GetStateBitFlag(unsigned int idx);
 void CtrlObjectParam_SetWorkTailValue(unsigned long val);
+// Progress of the four conditions of one quest route.
+typedef s8 QuestRouteCells[4];
+QuestRouteCells* CtrlObjectParam_GetItemSlotEntry(int idx);
 u32 CtrlObjectParam_FindCharByItemInst(CItemData* inst);
 char* func_8009EB2C(u16 arg1, u16 arg2, const char* srcStr);
 cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx);

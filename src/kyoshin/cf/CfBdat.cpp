@@ -18,14 +18,6 @@ char gBdatPcColumn[8] = "pc1";
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns
-// this .rodata block to the preceding unit, so it is referenced here and
-// copied into a local on every load.
-struct QuestTableNames {
-    const char* mNames[28];
-};
-extern const QuestTableNames gQuestTableNameList;
-
 cf::CfBdat::~CfBdat() {}
 
 void cf::CfBdat::loadBdatFileTable() {
@@ -67,9 +59,17 @@ void cf::CfBdat::loadBdatFileTable() {
     spBtlPsvSkillFileData = getFP("BTL_PSVskill");
     spBtlPsvLinkFileData = getFP("BTL_PSVlink");
     spBtlPssListFileData = getFP("BTL_PSSlist");
-    QuestTableNames names = gQuestTableNameList;
+    const char* names[28] = {
+        "JNL_quest0000", "JNL_quest0101", "JNL_quest0201", "JNL_quest0301",
+        "JNL_quest0401", "JNL_quest0402", "JNL_quest0501", "JNL_quest0601",
+        "JNL_quest0701", "JNL_quest0801", "JNL_quest0901", "JNL_quest1001",
+        "JNL_quest1101", "JNL_quest1201", "JNL_quest1202", "JNL_quest1301",
+        "JNL_quest1401", "JNL_quest1501", "JNL_quest1601", "JNL_quest1601",
+        "JNL_quest1701", "JNL_quest1801", "JNL_quest1901", "JNL_quest2001",
+        "JNL_quest2101", "JNL_quest2201", "JNL_quest2301", "JNL_quest2401",
+    };
     for (int i = 0; i < 28; i++) {
-        gQuestBdatTables[i] = getFP(names.mNames[i]);
+        gQuestBdatTables[i] = getFP(names[i]);
     }
     resetMapBdatFileDataPointers();
     if (spEveBdatHandle != NULL) {

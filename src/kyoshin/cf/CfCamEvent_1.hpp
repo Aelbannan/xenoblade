@@ -50,22 +50,6 @@ struct CamEventData {
     ml::CVec3 v2;   // +0x18 (block 0xB8)
 };
 
-// Element region used by CamEvtDeadStp: the retail body treats the element
-// pointer argument as an element base (x4 at +0x04, previous element one stride
-// back at -0x10) and also reads an s16 count through the same pointer at
-// +0x4D2 (the caller passes the manager base, so +0x4D2 aliases
-// sub_0x4D0.count).
-struct CfCamEventShakeElem {
-    f32 x0;                // +0x00
-    f32 x4;                // +0x04 - value shaken toward the previous element
-    f32 x8;                // +0x08
-    u16 id;                // +0x0C
-    u16 c;                 // +0x0E
-    u16 d;                 // +0x10
-    u8  _012[0x4D2 - 0x12];
-    s16 count;             // +0x4D2
-};
-
 // Camera event manager - only forward-declared elsewhere; the complete layout
 // is reconstructed here from the cam-event accessors.
 // Word region of a camera-vector triplet: retail copies/fills these triplets as
@@ -99,11 +83,6 @@ struct CfCamDataTable {
     ml::CVec3 ePos;    // 0x34 - e_posx/y/z
     ml::CVec3 eLook;   // 0x40 - e_lookx/y/z
     u32 _pad4C;   // retail .bss 0x50 (struct 0x4C + 4 pad)
-};
-// 9-word float block used by the CamEvtUpdateFrame rotation recurrence; kept as
-// a struct so the composition steps compile to GPR block copies.
-struct CamEventMtx {
-    f32 m[9];
 };
 // Per-event camera shake parameters (CfCamEvent_1.cpp).
 extern FxParams cfCamEventWeightTable[12];

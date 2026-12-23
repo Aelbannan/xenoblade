@@ -10,11 +10,9 @@ struct CamEventVecSrc;
 namespace cf { class CfObjectActor; class CfObject; }
 
 // Shake-table element (0x14 bytes): a key position, its time point and
-// waveform kind. The position is a plain SDK Vec: the manager ctor carries
-// no element-array construction, and the base-anchor copy is a POD struct
-// copy (retail GPR word moves, y stored before x).
+// waveform kind.
 struct CfCamEventElem {
-    Vec pos;       // +0x00 - key value (pos.y is the one wrapped by the demo shake)
+    ml::CVec3 pos; // +0x00 - key value (pos.y is the angle unwrapped by unwrapYaw)
     u16 id;        // +0x0C - time point
     u16 c;         // +0x0E - waveform kind (1=bell, 2=bump, 4=sine, 3=clamp-sine)
     u16 d;         // +0x10 - marker word
@@ -27,9 +25,63 @@ struct CfCamEventElem {
 struct CfCamEventShake {
     int advance(int mode);
 
+    bool isActive() const { return flag_active; }
+    bool isFinished() const { return flag_finish != 0; }
+
+    // Back to an empty Catmull-Rom track.
+    void reset() {
+        splineMethod = 1;
+        count = 0;
+        index = 0;
+        field_0x16C = 0.5f;
+        val = 0.0f;
+        end = 0.0f;
+        flag_active = 0;
+        flag_finish = 0;
+    }
+
+    // Append a key; the first one also seeds the anchor.
+    void addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark) {
+        if (count < 16) {
+            CfCamEventElem& key = elems[count];
+            key.pos = pos;
+            key.id = time;
+            key.c = kind;
+            key.d = mark;
+            if (count == 0) {
+                base = pos;
+            }
+            count++;
+            end = time;
+        }
+    }
+
+    // Keep neighbouring yaw keys less than half a turn apart.
+    void unwrapYaw() {
+        for (int i = 1; i < count; i++) {
+            float diff = elems[i].pos.y - elems[i - 1].pos.y;
+            if (ml::math::abs(diff) >= ml::pi) {
+                if (diff > 0.0f) {
+                    elems[i].pos.y -= ml::tau;
+                } else {
+                    elems[i].pos.y += ml::tau;
+                }
+            }
+        }
+    }
+
+    // Start the track; angle tracks get their yaw keys unwrapped first.
+    void start(bool isAngle) {
+        flag_active = 1;
+        flag_demo = isAngle;
+        if (flag_demo) {
+            unwrapYaw();
+        }
+    }
+
     CfCamEventElem elems[16];    // +0x000
     u8  _140[0x154 - 0x140];     // +0x140
-    Vec base;                    // +0x154 - interpolated anchor (spline output)
+    ml::CVec3 base;              // +0x154 - interpolated anchor (spline output)
     s16 splineMethod;            // +0x160 - 0 / 2 = lerp, 1 = Catmull-Rom (read with lha)
     u8  flag_active;             // +0x162
     u8  flag_demo;               // +0x163 - demo unwrap flag (gated on cfCamEventDataTable.h00)
@@ -70,6 +122,7 @@ public:
     void pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec, int p7, int p8, f32 p1);
     void stepShake();
     bool isShakeActive();
+    ml::CVec3 adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent);
     int updateFrame();
     int advanceBusy();
     void checkAimAngles();

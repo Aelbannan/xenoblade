@@ -111,9 +111,7 @@ public:
     f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
     f32 vertClearance; // 0x20 vertical clearance (name-guess)
     f32 heightLimit[2]; // 0x24 max height step to a neighbour: [0] drop, [1] rise (name-guess)
-    u32 field_0x2C;
-    u32 field_0x30;
-    u32 field_0x34;
+    ml::CVec3 field_0x2C; // 0x2C position the walk box was set from
     u32 flags;      // 0x38 flags (bit 0 = walk box active)
     u32 boundsBlock; // 0x3C bounds block pointer (name-guess)
     u32 kdNodePool;  // 0x40 kd-tree node pool (name-guess)
@@ -150,14 +148,14 @@ public:
         }
         return true;
     }
-    s32 findNode(u32* outSeg, u32* outNode, const ml::CVec3* pos, f32 clearance);
-    s32 resolveNodeAtPos(u32* outValue, u32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
+    s32 findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance);
+    s32 resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
     s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
     s32 collectGroupLinks(u16* out, const u16* list, s32 count, s32 region, s32 node);
     bool scanNeighbors(const ScnWalkNode* node, s32 value, s32 slotSel);
     s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
     void computeWalkDirection(ml::CVec3* out, const ml::CVec3* pos, s32 idxA, s32 idxB);
-    s32 fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2);
+    s32 fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2);
     s32 floodFillWalkTable(u16* out, s32 count1, s32 count2);
     s32 queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4);
     s32 seedPathTable(u16* out, const u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
@@ -167,7 +165,7 @@ public:
     bool testPortalCrossing(const ml::CVec3* position, s32 startNode, s32 goalNode, f32 clearance);
     s32 hasNeighbor(u32 nodeIndex, s32 value);
     bool compareRecords(s32 value, s32 idxA, s32 idxB);
-    void setWalkBox(f32 a, f32 b, const ScnVecWords* v, f32 c);
+    void setWalkBox(f32 a, f32 b, const ml::CVec3& v, f32 c);
     bool probeWalkerContact(const ScnWalkNode* node);
     bool isNodeInWalkBox(const ScnWalkNode* node);
     bool isNodeAtPosition(const ScnWalkNode* node);

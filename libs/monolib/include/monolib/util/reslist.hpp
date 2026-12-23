@@ -353,12 +353,8 @@ public:
     }
 
     iterator erase(iterator pos){
-        _reslist_node<T>* node = pos.mNode;
-        _reslist_node<T>* next;
-        _reslist_node<T>* prev;
-
-        prev = node->mPrev;
-        next = node->mNext;
+        _reslist_node<T>* next = pos.mNode->mNext;
+        _reslist_node<T>* prev = pos.mNode->mPrev;
         prev->mNext = next;
         next->mPrev = prev;
         _reslist_destroy(&pos.mNode->mItem);

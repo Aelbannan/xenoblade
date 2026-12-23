@@ -38,11 +38,6 @@ int CCharVoiceMan_IsNodeActive(u32 arg);
 void CCharVoiceMan_PlayNodeById(u32 arg);
 int CCharVoiceMan_AllocCommuVoiceId();
 
-// Retail CSuddenCommu vtable (.data, split unit). The class is
-// __declspec(novtable), so the ctor stores this label explicitly instead of
-// the compiler-generated __vt__Q22cf12CSuddenCommu.
-extern void* lbl_eu_805339C0[];
-
 // Tables owned by this TU (retail .sdata 0x806625E0..0x80662610; the retail
 // section is writable, so none of these are const).
 // name-guess: behavioural names from their only readers; values and order
@@ -61,6 +56,18 @@ u16 sSuddenCommuCompanionVoiceIds[4] = { 0x3EB, 0x3EC, 0x3EE, 0 };
 
 namespace cf {}
 using namespace cf;
+
+// Whether the actor carries one of the statuses that keep it from acting, or
+// still has a chain pick running.
+static inline bool isActorBusy(cf::CfObjectActor* actor) {
+    if (actor->hasActorStatus(0x1c)) return true;
+    if (actor->hasActorStatus(0x16)) return true;
+    if (actor->hasActorStatus(0x17)) return true;
+    if (actor->hasActorStatus(0x18)) return true;
+    if (actor->hasActorStatus(0x1a)) return true;
+    if (actor->hasActorStatus(0x19)) return true;
+    return static_cast<CfObjectImplPc*>(actor->mSubObj38)->mChainPick.mResult != 0;
+}
 
 // Constructor: clears the flag word, the voice id and the cue, then runs the
 // common reset (resetPairingState, inlined here; the PlayNodeById call sees
@@ -92,15 +99,10 @@ void CSuddenCommu::resetPairingState() {
 
 void CSuddenCommu::releaseEffect(CfObjectEff* eff) { field_20 = 0; }
 
-// State-handler table (.bss), filled by the static initializer below.
-void (CSuddenCommu::*CSuddenCommu::sStateFuncs[14])();
-
 // Sudden-commu per-frame driver: only runs while the CfGameManager singleton
 // is absent (getInstance() == 0); otherwise just re-arms (rearmTimer) and
 // ticks (tickActive), then dispatches the handler selected by field_14
-// through the retail PMF table (12-byte ptmf stride). The const-reference
-// binding keeps MWCC from materializing a stack local - it passes the table
-// entry address straight to __ptmf_scall in r12.
+// through sStateFuncs.
 void CSuddenCommu::driveFrame() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     rearmTimer();
@@ -129,13 +131,11 @@ __declspec(noinline) int CSuddenCommu::canStart() {
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == 0) return 0;
     if (sSuddenCommuSpecialPcId == player->unk8C_3) {
-        u32 vA = *player->cf::CActorState::unk4->getStateData();
-        u32 vB;
         // Both the A (0xA) and B (0xB) voice probes must be idle before the
         // commu can start; then the current voice action must be in the 7..9
         // window (anything else means the commu is blocked).
-        if (testActorStatus(player, &vA, 0xA) != 0 ||
-            testActorStatus(player, &(vB = *player->cf::CActorState::unk4->getStateData()), 0xB) != 0) {
+        if (player->hasActorStatus(0xA) != 0 ||
+            player->hasActorStatus(0xB) != 0) {
             // Commu armed: the current voice action must be in the 7..9 window
             // (anything else means the commu is blocked).
             if ((s32)player->CActorParam_getBattleStats()->unk48 >= 7 &&
@@ -155,7 +155,6 @@ __declspec(noinline) int CSuddenCommu::canStart() {
 //
 __declspec(noinline) void CSuddenCommu::tallyParty() {
     u32 total = sSuddenCommuGaugeBase;
-    f32 scale = 0.01f;
 
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
@@ -185,14 +184,14 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
         }
 
         if (obj->GetSum(0x47, &stat) != 0) {
-            f32 prod = scale * (f32)stat;
+            f32 prod = 0.01f * (f32)stat;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
                 if (other->CActorParam_isBattleLocked() == 0) {
                     cf::CBattleManager::getInstance();
                     f32 res = calcBattleDamage(0, other, 0);
-                    f32 w = res * (prod * other->CActorParam_getDamageScale()) + scale;
+                    f32 w = res * (prod * other->CActorParam_getDamageScale()) + 0.01f;
                     // Truncate -> back-to-float -> truncate -> back-to-float.
                     s32 i2 = (s32)w;
                     f32 g = (f32)i2;
@@ -213,16 +212,14 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
     if (field_C == 4) {
         initResetState();
         if (player0 != 0) {
-            u32 v = *player0->cf::CActorState::unk4->getStateData();
-            if (testActorStatus(player0, &v, 0x803) != 0) {
+            if (player0->hasActorStatus(0x803)) {
                 player0->CActorParam_resetTensionState(4);
             }
         }
     } else {
         field_14 = 5;
         if (player0 != 0) {
-            u32 v = *player0->cf::CActorState::unk4->getStateData();
-            if (testActorStatus(player0, &v, 0x803) != 0) {
+            if (player0->hasActorStatus(0x803)) {
                 if (field_C == 0) {
                     if (player0->CActorParam_getStatusCount() == 0) {
                         player0->CActorParam_initStatusCounter();
@@ -263,14 +260,12 @@ __declspec(noinline) void CSuddenCommu::resolvePhaseState() {
         if (state == 4) {
             initResetState();
             // Probe the actor's current voice action; a hit kicks vf314.
-            u32 v = *player->cf::CActorState::unk4->getStateData();
-            if (testActorStatus(player, &v, 0x803) != 0) {
+            if (player->hasActorStatus(0x803)) {
                 player->CActorParam_initStatusCounter();
             }
         } else if (state == 0) {
             field_14 = 0xB;
-            u32 v = *player->cf::CActorState::unk4->getStateData();
-            if (testActorStatus(player, &v, 0x803) != 0) {
+            if (player->hasActorStatus(0x803)) {
                 if (player->CActorParam_getStatusCount() == 1) {
                     player->CActorParam_resetTensionState(0);
                 }
@@ -376,16 +371,7 @@ void CSuddenCommu::rearmTimer() {
         field_18 -= 1.0f;
         if (cf::CfGameManager::getPlayer(0) != 0) {
             player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-            u32 v6, v5, v4, v3, v2, v1;
-            int found = 0;
-            if (testActorStatus(player, &(v1 = *player->cf::CActorState::unk4->getStateData()), 0x1c) != 0) found = 1;
-            else if (testActorStatus(player, &(v2 = *player->cf::CActorState::unk4->getStateData()), 0x16) != 0) found = 1;
-            else if (testActorStatus(player, &(v3 = *player->cf::CActorState::unk4->getStateData()), 0x17) != 0) found = 1;
-            else if (testActorStatus(player, &(v4 = *player->cf::CActorState::unk4->getStateData()), 0x18) != 0) found = 1;
-            else if (testActorStatus(player, &(v5 = *player->cf::CActorState::unk4->getStateData()), 0x1a) != 0) found = 1;
-            else if (testActorStatus(player, &(v6 = *player->cf::CActorState::unk4->getStateData()), 0x19) != 0) found = 1;
-            else found = !!static_cast<CfObjectImplPc*>(player->mSubObj38)->mChainPick.mResult;
-            if (found != 0) {
+            if (isActorBusy(player)) {
                 if (field_18 < 60.0f) field_18 = 60.0f;
                 return;
             }
@@ -402,16 +388,7 @@ void CSuddenCommu::rearmTimer() {
             for (int i = 1; i < 3; i++) {
                 player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                 if (player == 0) continue;
-                u32 w6, w5, w4, w3, w2, w1;
-                int found2 = 0;
-                if (testActorStatus(player, &(w1 = *player->cf::CActorState::unk4->getStateData()), 0x1c) != 0) found2 = 1;
-                else if (testActorStatus(player, &(w2 = *player->cf::CActorState::unk4->getStateData()), 0x16) != 0) found2 = 1;
-                else if (testActorStatus(player, &(w3 = *player->cf::CActorState::unk4->getStateData()), 0x17) != 0) found2 = 1;
-                else if (testActorStatus(player, &(w4 = *player->cf::CActorState::unk4->getStateData()), 0x18) != 0) found2 = 1;
-                else if (testActorStatus(player, &(w5 = *player->cf::CActorState::unk4->getStateData()), 0x1a) != 0) found2 = 1;
-                else if (testActorStatus(player, &(w6 = *player->cf::CActorState::unk4->getStateData()), 0x19) != 0) found2 = 1;
-                else found2 = !!static_cast<CfObjectImplPc*>(player->mSubObj38)->mChainPick.mResult;
-                if (found2 != 0) flag29 = 0;
+                if (isActorBusy(player)) flag29 = 0;
                 if (player->unk8C_3 == 0xa) return;
                 count28++;
             }
@@ -427,10 +404,8 @@ void CSuddenCommu::rearmTimer() {
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (pG == 0) return;
                 if (sSuddenCommuSpecialPcId == pG->unk8C_3) {
-                    u32 gvA;
-                    u32 gvB;
-                    if (testActorStatus(pG, &(gvA = *pG->cf::CActorState::unk4->getStateData()), 0xa) != 0 ||
-                        testActorStatus(pG, &(gvB = *pG->cf::CActorState::unk4->getStateData()), 0xb) != 0) {
+                    if (pG->hasActorStatus(0xa) != 0 ||
+                        pG->hasActorStatus(0xb) != 0) {
                         if ((s32)pG->CActorParam_getBattleStats()->unk48 >= 7 &&
                             (s32)pG->CActorParam_getBattleStats()->unk48 <= 9) return;
                     }
@@ -440,16 +415,14 @@ void CSuddenCommu::rearmTimer() {
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));
                     if (player == 0) continue;
-                    u32 av;
-                    if (testActorStatus(player, &(av = *player->cf::CActorState::unk4->getStateData()), 0x1c) == 0) {
+                    if (player->hasActorStatus(0x1c) == 0) {
                         allFound = 0;
                         break;
                     }
                 }
                 if (allFound != 0) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-                    u32 pv;
-                    if (testActorStatus(player, &(pv = *player->cf::CActorState::unk4->getStateData()), 0x803) != 0) {
+                    if (player->hasActorStatus(0x803) != 0) {
                         field_4 = 0;
                         field_A = 0;
                         field_C = 4;
@@ -465,6 +438,21 @@ void CSuddenCommu::rearmTimer() {
         field_18 = 300.0f;
     }
     return;
+}
+
+// How far the scene is faded in: 1 when nothing covers the screen.
+static inline f32 getFadeRate() {
+    return 1.0f - gmScene->getFadeColor()->a;
+}
+
+static inline bool isPartyBusy() {
+    for (int i = 0; i < 3; i++) {
+        cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
+        if (player != 0 && isActorBusy(player)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // Sudden-commu start: roll a chance check against a per-type threshold table
@@ -513,19 +501,8 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (p == 0) continue;
-        // Any active voice/action flag (or a non-zero body-36C word) aborts
-        // the whole commu start. Declared in reverse so the ascending slot
-        // cursor places w1 at the lowest offset (retail w1@sp+0xC..w6@sp+0x20).
-        u32 w6, w5, w4, w3, w2, w1;
-        int busy = 0;
-        if (testActorStatus(p, &(w1 = *p->cf::CActorState::unk4->getStateData()), 0x1c) != 0) busy = 1;
-        else if (testActorStatus(p, &(w2 = *p->cf::CActorState::unk4->getStateData()), 0x16) != 0) busy = 1;
-        else if (testActorStatus(p, &(w3 = *p->cf::CActorState::unk4->getStateData()), 0x17) != 0) busy = 1;
-        else if (testActorStatus(p, &(w4 = *p->cf::CActorState::unk4->getStateData()), 0x18) != 0) busy = 1;
-        else if (testActorStatus(p, &(w5 = *p->cf::CActorState::unk4->getStateData()), 0x1a) != 0) busy = 1;
-        else if (testActorStatus(p, &(w6 = *p->cf::CActorState::unk4->getStateData()), 0x19) != 0) busy = 1;
-        else busy = !!static_cast<CfObjectImplPc*>(p->mSubObj38)->mChainPick.mResult;
-        if (busy != 0) {
+        // Any busy party member aborts the whole commu start.
+        if (isActorBusy(p)) {
             return;
         }
         if (playerIdx == i) {
@@ -546,8 +523,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
         field_6 = field_8;
         field_8 = t;
     }
-    u32 v = *player->cf::CActorState::unk4->getStateData();
-    if (testActorStatus(player, &v, 0x803) != 0) {
+    if (player->hasActorStatus(0x803)) {
         field_14 = 1;
     } else {
         field_18 = 300.0f;
@@ -712,17 +688,8 @@ int CSuddenCommu::tickActive() {
         ended = 0;
         if (player != 0) {
             camRun = 1;
-            int found;
             if (field_C == 4) {
-                u32 v6, v5, v4, v3, v2, v1;
-                if (testActorStatus(player, &(v1 = *player->cf::CActorState::unk4->getStateData()), 0x1c) != 0) found = 1;
-                else if (testActorStatus(player, &(v2 = *player->cf::CActorState::unk4->getStateData()), 0x16) != 0) found = 1;
-                else if (testActorStatus(player, &(v3 = *player->cf::CActorState::unk4->getStateData()), 0x17) != 0) found = 1;
-                else if (testActorStatus(player, &(v4 = *player->cf::CActorState::unk4->getStateData()), 0x18) != 0) found = 1;
-                else if (testActorStatus(player, &(v5 = *player->cf::CActorState::unk4->getStateData()), 0x1a) != 0) found = 1;
-                else if (testActorStatus(player, &(v6 = *player->cf::CActorState::unk4->getStateData()), 0x19) != 0) found = 1;
-                else found = !!static_cast<CfObjectImplPc*>(player->mSubObj38)->mChainPick.mResult;
-                if (found != 0) {
+                if (isActorBusy(player)) {
                     // Busy actor: retire the voice, reset the commu state, and
                     // drop out of the camera path for this frame.
                     clearCommuVoices();
@@ -731,27 +698,7 @@ int CSuddenCommu::tickActive() {
                     camRun = 0;
                 }
             } else {
-                found = 0;
-                for (int i = 0; i < 3; i++) {
-                    player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-                    if (player == 0) continue;
-                    u32 w1, w2, w3, w4, w5, w6;
-                    int busy;
-                    if (testActorStatus(player, &(w1 = *player->cf::CActorState::unk4->getStateData()), 0x1c) != 0) busy = 1;
-                    else if (testActorStatus(player, &(w2 = *player->cf::CActorState::unk4->getStateData()), 0x16) != 0) busy = 1;
-                    else if (testActorStatus(player, &(w3 = *player->cf::CActorState::unk4->getStateData()), 0x17) != 0) busy = 1;
-                    else if (testActorStatus(player, &(w4 = *player->cf::CActorState::unk4->getStateData()), 0x18) != 0) busy = 1;
-                    else if (testActorStatus(player, &(w5 = *player->cf::CActorState::unk4->getStateData()), 0x1a) != 0) busy = 1;
-                    else if (testActorStatus(player, &(w6 = *player->cf::CActorState::unk4->getStateData()), 0x19) != 0) busy = 1;
-                    else busy = !!static_cast<CfObjectImplPc*>(player->mSubObj38)->mChainPick.mResult;
-                    if (busy != 0) {
-                        found = 1;
-                        break;
-                    }
-                }
-                if (found != 0) {
-                    // Busy actor: retire the voice, reset the commu state, and
-                    // drop out of the camera path for this frame.
+                if (isPartyBusy()) {
                     clearCommuVoices();
                     cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
                     initResetState();
@@ -764,8 +711,7 @@ int CSuddenCommu::tickActive() {
         }
         if (camRun != 0) {
             // Camera gate: the mask test short-circuits the distance check.
-            if ((gmGameFlags & 0xAFA40000) != 0
-                || 1.0f - gmScene->getFadeColor()->a < 1.0f) {
+            if ((gmGameFlags & 0xAFA40000) != 0 || getFadeRate() < 1.0f) {
                 // Camera reached the commu target: full reset and mark ended.
                 clearCommuVoices();
                 cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
@@ -983,50 +929,20 @@ __declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
     CCharVoiceMan_ForwardNodeCall(field_10, static_cast<cf::CfObjectMove*>(player1), result);
 }
 
-// Static initializer: fills the .bss state-handler PMF table (sStateFuncs,
-// 14 x 12-byte ptmf entries) from the ptmf constants embedded at +0x30 of the
-// split vtable object lbl_eu_805339C0.
-//
-// OPEN RESIDUAL (us-801be164): retail is a clean straight-line 42-word copy
-// (115 insns, frame 96, stmw r14): src base in r4 (full lis+addi), dst HA in
-// r3 with the first store as `stwu r16,dst@l(r3)`, 9 src entry-address
-// windows (entries 0-8) + on-demand windows for 9-13, two waves (entries
-// 0-9 with 4 stack spills, then 10-13), all in saved regs. Every high-level
-// spelling tried (14x struct copies, member scalars, u32 words, PMF type,
-// dst-global/dst-local, loop [rolls], 10+4 / struct+u32 splits, reversed and
-// load/store-ordered statements, explicit entry pointers / pointer chains /
-// named value temps, volatile src [pins 26 ordered loads, tail still spills
-// via 1 temp], labels, nested structs, u64 copies, per-function pragmas,
-// MWCC 1.0-1.7) degenerates to the same 1-temp stack-staging shape (122-125
-// insns, frame 144): MWCC hoists all 42 loads above all stores, exceeds its
-// ~27-live-range grace budget, and falls back to staging everything through
-// the stack. Retail's graceful 26-reg + 4-spill schedule with entry-address
-// windows is not reproducible from any constant-index C++ shape (MWCC folds
-// all constant entry addresses unconditionally); no barrier construct exists
-// in the retail body (no calls/branches/volatiles; exactly 42+42 accesses).
-// Scheduler-ordering wall: parked at the honest 14-copy spelling.
-struct CSuddenCommuPtmfEntry {
-    u32 field_00;
-    u32 field_04;
-    u32 field_08;
+// State handlers, indexed by field_14.
+CSuddenCommu::StateFunc CSuddenCommu::sStateFuncs[14] = {
+    (StateFunc)&CSuddenCommu::idleNop,
+    (StateFunc)&CSuddenCommu::enterBattle,
+    (StateFunc)&CSuddenCommu::gatePhaseTo3,
+    (StateFunc)&CSuddenCommu::gatePhaseTo4,
+    (StateFunc)&CSuddenCommu::dispatchFlags,
+    (StateFunc)&CSuddenCommu::playPartnerCue6,
+    (StateFunc)&CSuddenCommu::branchGate7or9,
+    (StateFunc)&CSuddenCommu::playPartnerCue8,
+    (StateFunc)&CSuddenCommu::gatePhase9Plain,
+    (StateFunc)&CSuddenCommu::playInitiatorCue10,
+    (StateFunc)&CSuddenCommu::voiceEndGateA,
+    (StateFunc)&CSuddenCommu::playInitiatorCue12,
+    (StateFunc)&CSuddenCommu::voiceEndGateB,
+    (StateFunc)&CSuddenCommu::initResetState,
 };
-void sinit_801BC86C() {
-    typedef void (CSuddenCommu::*Pmf)();
-    // DEBT(ptmf-order): explicit PTMF array would precede the vtable in .data; see INV-SUDDEN
-    Pmf* src = (Pmf*)((CSuddenCommuPtmfEntry*)lbl_eu_805339C0 + 4);
-    Pmf* dst = CSuddenCommu::sStateFuncs;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[4] = src[4];
-    dst[5] = src[5];
-    dst[6] = src[6];
-    dst[7] = src[7];
-    dst[8] = src[8];
-    dst[9] = src[9];
-    dst[10] = src[10];
-    dst[11] = src[11];
-    dst[12] = src[12];
-    dst[13] = src[13];
-}

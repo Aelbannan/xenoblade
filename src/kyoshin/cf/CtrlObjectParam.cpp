@@ -708,7 +708,7 @@ cf::CtrlObjectParamSlots* CtrlObjectParam_GetSlotTableBase() {
     return partySlots();
 }
 
-u8* CtrlObjectParam_GetItemSlotEntry(int idx) {
+QuestRouteCells* CtrlObjectParam_GetItemSlotEntry(int idx) {
     return spCtrlObjectParamWork->slots_58[idx].mBytes;
 }
 

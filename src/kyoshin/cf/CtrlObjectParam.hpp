@@ -329,7 +329,7 @@ namespace cf {
     // One 8-byte item slot of the work buffer, zeroed on construction.
     struct CtrlObjectParamItemSlot {
         CtrlObjectParamItemSlot() { memset(mBytes, 0, sizeof(mBytes)); }
-        u8 mBytes[8];
+        QuestRouteCells mBytes[2]; // the quest's routes A and B
     };
 
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --

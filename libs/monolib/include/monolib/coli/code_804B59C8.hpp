@@ -74,3 +74,15 @@ extern u32* spColiSeenBits;
 extern u32* spColiZeroWindow;
 extern f32 sScnCullMarginA;
 extern f32 sScnCullMarginB;
+
+// Segment, slab and box tests of the query volume (defined in code_804BAE10).
+bool ColiTestQueryRadius(const ml::CVec3& a, const ml::CVec3& b);
+bool ColiTestSegBoxEdge(ml::CVec3& a, ml::CVec3& b);
+bool ColiTestSegSlab(const ml::CVec3& a, const ml::CVec3& b);
+bool Coli_PointInSlab(const ml::CVec3& a, const ml::CVec3& b);
+bool Coli_PointInBox(const ml::CVec3& a, const ml::CVec3& b);
+
+// Heading of a horizontal offset (0 along +z), in radians.
+inline f32 ColiYaw(const ml::CVec3& v) {
+    return nw4r::math::Atan2Rad(v.x, v.z);
+}

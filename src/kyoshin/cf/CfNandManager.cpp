@@ -160,7 +160,7 @@ struct CfNandSaveImageV1 {
     CfNandSndArea sndArea;
     u8 pad27790[0x10];
     CfNandSaveTagBlock mineTag;
-    u8 mineRegion[0x384];
+    MineSaveRecord mineRegion[150];
     u8 pad27B34[0x1C];
     CfNandSaveTagBlock tboxTag;
     CfNandSaveNameTable names;
@@ -185,7 +185,6 @@ CScn* CfRes_getScene();
 extern char lbl_eu_8050B470[];
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 
-void mineLoadFromSave(u8* rec);
 reslist<cf::TboxInfo>* getReslistC48();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -396,7 +395,7 @@ int NandCheckSave(UNKTYPE* block) {
         if (crc != image->sndTag.crc) {
             result = 0;
         }
-        crc = OSCalcCRC16(image->mineRegion, 0x384);
+        crc = OSCalcCRC16((const u8*)image->mineRegion, sizeof(image->mineRegion));
         if (crc != image->mineTag.crc) {
             result = 0;
         }
@@ -445,7 +444,7 @@ int NandCheckSave(UNKTYPE* block) {
         if (crc != image->sndTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(image->mineRegion, 0x384);
+        crc = mtl::MemManager::calculateCrc(image->mineRegion, sizeof(image->mineRegion));
         if (crc != image->mineTag.crc) {
             result = 0;
         }
@@ -491,7 +490,7 @@ int NandCheckSave(UNKTYPE* block) {
         if (crc != v1->sndTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->mineRegion, 0x384);
+        crc = mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion));
         if (crc != v1->mineTag.crc) {
             result = 0;
         }
@@ -611,7 +610,7 @@ int NandApplySave(CfNandSaveImage* img) {
     } else if (v1->sndTag.length != 0x30) {
         ok = 0;
     }
-    if ((mtl::MemManager::calculateCrc(v1->mineRegion, 0x384) & 0xFFFF) != v1->mineTag.crc) {
+    if ((mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion)) & 0xFFFF) != v1->mineTag.crc) {
         ok = 0;
     } else if (v1->mineTag.length != 0x3B0) {
         ok = 0;
@@ -1001,7 +1000,7 @@ int NandImageMake(void* buf, bool flag) {
 
     mineSnapshotActivePoints(image->mineRegion);
     NandSetTag(&image->mineTag, 'MINE', 0x3B0,
-               OSCalcCRC16(image->mineRegion, sizeof(image->mineRegion)));
+               OSCalcCRC16((const u8*)image->mineRegion, sizeof(image->mineRegion)));
 
     NandSetTag(&image->slotTag, 'THUM', 0xA010,
                NandSaveBuild((CfNandSaveSource*)image, &image->slot, flag));

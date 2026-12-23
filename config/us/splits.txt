@@ -832,16 +832,21 @@ kyoshin/code_80135FDC.cpp:
 	.sdata        start:0x806621f0 end:0x806621f8
 	.sdata2        start:0x806672d8 end:0x80667368
 kyoshin/CUIWindowManager.cpp:
-	extab       start:0x8000CBC0 end:0x8000CDF4
-	extabindex  start:0x80028024 end:0x800282DC
-	.text       start:0x8013CA58 end:0x80141E90
-	.ctors      start:0x804FA018 end:0x804FA01C
-
-	.bss        start:0x80573c50 end:0x80573d18
+	extab       start:0x8000CBC0 end:0x8000CD8C
+	extabindex  start:0x80028024 end:0x80028240
+	.text       start:0x8013CA58 end:0x8013FC48
 	.data        start:0x8052e5a0 end:0x8052e6f0
-	.rodata        start:0x805008e0 end:0x80500f98
+	.rodata        start:0x805008e0 end:0x805009A0
 	.sbss        start:0x80664088 end:0x80664090
 	.sdata        start:0x806621f8 end:0x80662228
+kyoshin/CFlagBuffer.cpp:
+	extab       start:0x8000CD8C end:0x8000CDF4
+	extabindex  start:0x80028240 end:0x800282DC
+	.text       start:0x8013FC48 end:0x80141E90
+	.ctors      start:0x804FA018 end:0x804FA01C
+	.rodata     start:0x805009A0 end:0x80500D78
+	.bss        start:0x80573C50 end:0x80573D18
+
 kyoshin/cf/CfBdat.cpp:
 	extab       start:0x8000CDF4 end:0x8000CE84
 	extabindex  start:0x800282DC end:0x800283B4
@@ -850,7 +855,7 @@ kyoshin/cf/CfBdat.cpp:
 
 	.bss        start:0x80573d18 end:0x80573d88
 	.data        start:0x8052e6f0 end:0x8052e7b0
-	.rodata        start:0x80500f98 end:0x80501388
+	.rodata        start:0x80500d78 end:0x80501388
 	.sbss        start:0x80664090 end:0x80664198
 	.sdata        start:0x80662228 end:0x80662238
 	.sdata2     start:0x80667368 end:0x806673a0

@@ -57,15 +57,8 @@ struct CColiObject {
     union {
         u8 field_0x3c[8];     // 0x3c..0x43
         struct {
-            union {
-                f32 field_0x3c_f;      // 0x3c (lfs view)
-                u32 field_0x3c_u;      // 0x3c (stw view)
-                CColiProc* field_0x3c_p;   // 0x3c contact proc (the embedded +0x04 one or the caller's)
-            };
-            union {
-                u32 field_0x40;        // 0x40 (lwz/stw view)
-                u8 field_0x40_b;       // 0x40 (lbz view)
-            };
+            CColiProc* field_0x3c_p;   // 0x3c contact proc (the embedded +0x04 one or the caller's)
+            u32 field_0x40;            // 0x40 shape kind
         };
     };
     VEC3 field_0x44;          // 0x44
@@ -76,7 +69,7 @@ struct CColiObject {
             f32 field_0x5c;            // 0x5c radius / scalar
             f32 field_0x60;            // 0x60 (ColiInitScaledSpec: 0.5f * coneAngle)
             f32 field_0x64;            // 0x64 (ColiInitScaledSpec: coneYaw)
-            VEC3 field_0x68;           // 0x68..0x73 segment diff (y forced to 0)
+            ml::CVec3 field_0x68;      // 0x68..0x73 segment diff (y forced to 0)
             VEC3 field_0x74;           // 0x74..0x7f (SweepBoxContact / SweepSphereBound gate point)
             u32 field_0x80;            // 0x80 (SweepTriangle hit counter)
             s32 field_0x84;            // 0x84 saved point-list count (ResolveContacts)
@@ -139,25 +132,26 @@ struct CColiObject {
     void TraverseRecordRadius(CColiRec16* rec);
     void TraverseRecordTree(CColiRec16* rec);
     inline bool TestPointCone(const VEC3* p, f32 r);
+    inline bool TestPointRadius(const VEC3* p, f32 r);
 
     int SweepSphereClip(const _VEC3* vec, f32 x, f32 y);
     int SweepCylinderPair(const _VEC3* vec, f32 x, f32 y);
-    int SweepBoxContact(const VEC3* extents, const Mtx m1, const Mtx m2);
-    int BoxSweepClassify(const VEC3* extents, const Mtx m1, const Mtx m2);
+    int SweepBoxContact(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
+    int BoxSweepClassify(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
     int SweepVecToPoint(const VEC3* v, f32 extentX, f32 extentY);
     int SweepSphereBound(const VEC3* base, f32 r, f32 h);
     int SweepSphereColumn(const _VEC3* vec, f32 x, f32 y);
-    int FrameSweepClassify(const _VEC3* a, const _VEC3* b, const _VEC3* c);
-    int FrameSweepClip(const _VEC3* a, const _VEC3* b, const _VEC3* c);
-    int SweepSegmentAabb(const _VEC3* ext, const Mtx b, const Mtx c);
+    int FrameSweepClassify(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
+    int FrameSweepClip(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
+    int SweepSegmentAabb(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
     bool TestPointColumn(const VEC3* other, f32 a, f32 b);
     int TestPointInBoxHalf(const VEC3* half, const Mtx m, const VEC3* boxA, const VEC3* boxB);
 
-    int SweepPointBox(const f32* extents, const nw4r::math::MTX34* world, const Mtx local, f32 f);
+    int SweepPointBox(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal, f32 f);
     void SweepTriangle(u16 id);
     void VisitGroupMember(u16 id);
     int CastSegmentSphere(const _VEC3* a, const _VEC3* b);
-    int CastRayAabb(const f32* a, const Mtx b, const Mtx c);
+    int CastRayAabb(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
 
     // Handler type of the sColiSweepDispatch table (code_804A7878).
     typedef int (CColiObject::*SweepFn)();

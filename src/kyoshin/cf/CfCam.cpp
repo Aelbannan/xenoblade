@@ -156,7 +156,6 @@ float cfCamFollowDistanceMirror = cfCamVar_8p0f;
 ml::CVec3 cfCamFollowRelativePosMirror(cfCamVar_7p5f * ml::deg2rad, 0.0f, 0.0f);
 cf::CfCamFollow* cfCamActiveInstance = 0;
 CfCamEventManager* cfCamEventManagerPtr = 0;
-int cfcam_sbss_pad_DF4 = 0;
 ml::CVec3 cfCamProbeVec(0.0f, 0.0f, 0.0f);
 ml::CVec3 cfCamProbeNormal(0.0f, 1.0f, 0.0f);
 ml::CVec3 cfCamUnusedVec(0.0f, 0.0f, 0.0f);

@@ -254,7 +254,6 @@ inline cf::CfGameManager* cf::CfGameManager::getInstance() {
 }
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern const float lbl_eu_80666548;
 
 // setEventRunning imports.
 // MiniMapResetLayoutAnims: declared (s32()) by CfGameManager.hpp - local void form conflicts (10505)
@@ -274,8 +273,6 @@ void mineResetAll();
 // header's own forward decl + vtable-slot dispatch; no TU-local view needed.)
 
 // .sdata2 float constants used by func_8008064C in the unity-helpers header.
-extern const float lbl_eu_80666540;
-extern const float lbl_eu_80666544;
 
 #include "kyoshin/CPcKizunagram.hpp"
 // ---- former CfGameManagerUnityHelpers.hpp ----
@@ -453,12 +450,9 @@ struct Unk87588TypedData {
 #include "kyoshin/cf/CItem.hpp"
 
 
-extern const float lbl_eu_80666538;
 
-extern const float lbl_eu_80666564;
 
 extern "C" void CUICfManager_setFlagState(int value);
-extern "C" float lbl_eu_8066653C;
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
@@ -473,7 +467,6 @@ struct ResourceLookup81694 {
 cf::CfObject* createEffectForResource(
     const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 
-extern "C" float lbl_eu_8066654C;
 const char* bdatGetItemName(u16 index);
 
 
@@ -519,7 +512,6 @@ namespace cf { class CfObjectPc; }
 
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
-extern "C" float lbl_eu_8066656C;
 
 
 
@@ -571,7 +563,6 @@ struct Unk82C48Table {
     void (*slot604)(void* object);
 };
 class CScn;
-extern const float lbl_eu_80666558;
 
 struct SinitSingleton87470 {
     u8 pad_0x0[0x40];
@@ -2553,34 +2544,6 @@ void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
 }
 
 
-// Follow point beside an object: mode 1/2 put it 2 units away at 135 degrees
-// either side of the object's heading, mode 0 one unit above it; the
-// object's position is added last. A missing object gives the origin.
-void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) {
-    if (gmObj == nullptr) {
-        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
-        return;
-    }
-    f32 heading = gmObj->CfObject_getMoveHeadAngle();
-    if (mode == 0) {
-        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
-        static_cast<ml::CVec3*>(out)->y = 1.0f;
-    } else if (mode == 1) {
-        // 135 degrees to one side of the heading.
-        f32 angle = heading + lbl_eu_80666540 * ml::pi * lbl_eu_80666544;
-        f32 z = lbl_eu_80666548 * cosAnimFIdx(angle);
-        ml::CVec3 offset;
-        copyVec3Words(out, writeVec3f(&offset, lbl_eu_80666548 * sinAnimFIdx(angle), 0.0f, z));
-    } else {
-        // 135 degrees to the other side.
-        f32 angle = heading + lbl_eu_80666540 * -ml::pi * lbl_eu_80666544;
-        f32 z = lbl_eu_80666548 * cosAnimFIdx(angle);
-        ml::CVec3 offset;
-        copyVec3Words(out, writeVec3f(&offset, lbl_eu_80666548 * sinAnimFIdx(angle), 0.0f, z));
-    }
-    addVec3f(static_cast<f32*>(out), &gmObj->CfObject_getPosVector()->x);
-}
-
 cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3* value, u32 unused, float amount) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     bool usePos = cf::CfGameManager::isGlobalCamFlagSet(0x100000) || unused != 0;
@@ -2601,7 +2564,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
         if (usePos) {
             result->CfObject_syncMoveTarget(value);
         } else {
-            result->CfObject_applyMoveOffset(value, lbl_eu_80666538);
+            result->CfObject_applyMoveOffset(value, 20.0f);
         }
         result->CfObject_applyMoveYaw(amount);
         result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplWalker);
@@ -2623,7 +2586,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
                     item->CfObject_syncMoveTarget((const ml::CVec3*)pos);
                 } else {
                     item->CfObject_applyMoveOffset(
-                        (const ml::CVec3*)pos, lbl_eu_8066653C);
+                        (const ml::CVec3*)pos, 10.0f);
                 }
                 item->CfObject_setMoveYaw(result->CfObject_getMoveHeadAngle());
                 *getPlayerSlotPtr(manager->unk94, i) = item;
@@ -2633,12 +2596,40 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
     return result;
 }
 
+// Follow point beside an object: mode 1/2 put it 2 units away at 135 degrees
+// either side of the object's heading, mode 0 one unit above it; the
+// object's position is added last. A missing object gives the origin.
+void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) {
+    if (gmObj == nullptr) {
+        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
+        return;
+    }
+    f32 heading = gmObj->CfObject_getMoveHeadAngle();
+    if (mode == 0) {
+        cfCam_zeroVec3(static_cast<ml::CVec3*>(out));
+        static_cast<ml::CVec3*>(out)->y = 1.0f;
+    } else if (mode == 1) {
+        // 135 degrees to one side of the heading.
+        f32 angle = heading + 3.0f * ml::pi / 4.0f;
+        f32 z = 2.0f * cosAnimFIdx(angle);
+        ml::CVec3 offset;
+        copyVec3Words(out, writeVec3f(&offset, 2.0f * sinAnimFIdx(angle), 0.0f, z));
+    } else {
+        // 135 degrees to the other side.
+        f32 angle = heading + 3.0f * -ml::pi / 4.0f;
+        f32 z = 2.0f * cosAnimFIdx(angle);
+        ml::CVec3 offset;
+        copyVec3Words(out, writeVec3f(&offset, 2.0f * sinAnimFIdx(angle), 0.0f, z));
+    }
+    addVec3f(static_cast<f32*>(out), &gmObj->CfObject_getPosVector()->x);
+}
+
 cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float yaw) {
     cf::CfGameManager::getInstance();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != nullptr) {
         static_cast<cf::CfObject*>(player)->CfObject_applyMoveOffset(
-            pos, lbl_eu_8066654C);
+            pos, 10000.0f);
         player->CfObject_applyMoveYaw(yaw);
         return player;
     }
@@ -2649,9 +2640,128 @@ cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float
     return object;
 }
 
-void cf::CfGameManager::func_80080888(u32 id, u32 flag) {}
+// Make `id` the leader and rebuild the party around it. With the leader unchanged only the
+// members that differ from the party list are respawned.
+cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
+    cf::CfGameManager* manager = cf::CfGameManager::getInstance();
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    bool keepPos = false;
+    if (id != 0 && reset == 0) {
+        keepPos = true;
+    }
+    if (cfCam_testGlobalE24() || CfRes_checkFlags_2000400()) {
+        return player;
+    }
 
-u8 cf::CfGameManager::getVoiceFlag5D() { return gmVoiceFlag5D; }
+    ml::CVec3 pos[3];
+    f32 yaw[3];
+    u8 useTarget[3];
+    // Retail stores this one but no code that is left in it reads it.
+    u8 present[3];
+    bool camFlag = cf::CfGameManager::isGlobalCamFlagSet(0x4000) != 0;
+    for (int i = 0; i < 3; i++) {
+        cf::CfObjectMove* member = cf::CfGameManager::getPlayer(i);
+        if (member != nullptr) {
+            cf::CActParamAnimGame* anim = member->getAnimTarget();
+            copyVec3Words(&pos[i], member->CfObject_getPosVector());
+            yaw[i] = member->CfObject_getScaledAngle();
+            useTarget[i] = anim != nullptr ? member->getAnimTarget()->getBit1_4EC() : getVoiceFlag5D();
+            present[i] = 1;
+            if (i == 0 && anim != nullptr && anim->getBit24_4EC()) {
+                camFlag = true;
+            }
+        } else {
+            cfCam_zeroVec3(&pos[i]);
+            yaw[i] = 0.0f;
+            useTarget[i] = 0;
+            present[i] = 0;
+        }
+        if (cf::CfGameManager::isGlobalCamFlagSet(0x100000)) {
+            useTarget[i] = getVoiceFlag6D();
+        }
+        if (useTarget[i] == 0) {
+            pos[i].y += 0.01f;
+        }
+    }
+
+    if (player != nullptr && id == player->getDataIndex()) {
+        if (useTarget[0] != 0 || keepPos) {
+            player->CfObject_setMoveTargetVec(&pos[0]);
+        } else {
+            player->CfObject_snapMoveTarget(&pos[0], 10000.0f);
+        }
+        bool changed = false;
+        int* ids = getPartyIdList(CtrlObjectParam_GetSlotTableBase());
+        for (int i = 1; i < 3; i++) {
+            int current = 0;
+            if (*getPlayerSlotPtr(manager->unk94, i) != nullptr) {
+                current = (*getPlayerSlotPtr(manager->unk94, i))->getDataIndex();
+            }
+            if (current != ids[i]) {
+                cf::CfGameManager::releaseObject(*getPlayerSlotPtr(manager->unk94, i));
+                *getPlayerSlotPtr(manager->unk94, i) = nullptr;
+                changed = true;
+            }
+        }
+        for (int i = 1; i < 3; i++) {
+            if (ids[i] != 0 && *getPlayerSlotPtr(manager->unk94, i) == nullptr) {
+                cf::CfObjectMove* member = cf::CfGameManager::createItemFromBdatId(ids[i]);
+                ml::CVec3 beside;
+                cf::CfGameManager::func_8008064C(player, i, &beside);
+                if (useTarget[i] != 0) {
+                    member->CfObject_syncMoveTarget(&pos[i]);
+                    member->CfObject_applyMoveYaw(yaw[i]);
+                } else {
+                    member->CfObject_applyMoveOffset(&beside, 1000.0f);
+                    member->CfObject_setMoveYaw(player->CfObject_getMoveHeadAngle());
+                }
+                *getPlayerSlotPtr(manager->unk94, i) = member;
+                changed = true;
+            }
+        }
+        if (changed && reset != 0) {
+            UIBattleReleaseAll();
+        }
+        return player;
+    }
+
+    gmFileObject(player);
+    *getPlayerSlotPtr(manager->unk94, 0) = nullptr;
+    cf::CfObjectMove* leader =
+        cf::CfGameManager::func_8007FF6C(id, &pos[0], (useTarget[0] | keepPos) != 0, yaw[0]);
+    for (int i = 1; i < 3; i++) {
+        if (*getPlayerSlotPtr(manager->unk94, i) != nullptr) {
+            cf::CfObjectMove* member = *getPlayerSlotPtr(manager->unk94, i);
+            if (useTarget[i] != 0) {
+                member->CfObject_syncMoveTarget(&pos[i]);
+                member->CfObject_applyMoveYaw(yaw[i]);
+                member->clearFlags(0x100);
+            }
+        }
+    }
+    if (cf::CfGameManager::getCameraDataBlock() != nullptr) {
+        cf::CfGameManager::getCameraDataBlock()->setTarget(leader);
+    }
+    if (leader != nullptr) {
+        bool menuOpen = false;
+        if (cf::CfGameManager::isSceneLoading() && CMainMenu::isAnyMenuOpen()) {
+            menuOpen = true;
+        }
+        cf::CfGameManager::queueCameraRequest(4, useTarget[0], menuOpen, 0, 0);
+        if (menuOpen) {
+            if (camFlag) {
+                cf::CfGameManager::enableGameFlag(0x4000);
+            }
+            CfRes_setE28Mask(0x80);
+        }
+    }
+    if (reset != 0 && cf::CfGameManager::isGameFlagEnabled()) {
+        UIBattleReleaseAll();
+    }
+    return leader;
+}
+
+u32 cf::CfGameManager::getVoiceFlag5D() { return gmVoiceFlag5D; }
 
 u8 cf::CfGameManager::getVoiceFlag6D() { return gNandTeardownByte; }
 
@@ -3398,7 +3508,7 @@ void cf::CfGameManager::setFieldLeader(cf::CfObjectMove* player) {
     if (pc != nullptr) {
         gmInitArg = player->getDataIndex();
         pc->setModelListLock(1);
-        Selector_GetInstance()->setFloatPair(lbl_eu_80666558);
+        Selector_GetInstance()->setFloatPair(80.0f);
         cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
         slots->moveToHead(pc->getDataIndex());
         pc->triggerActionRefreshA();
@@ -3510,19 +3620,6 @@ bool cf::CfGameManager::isPlayerInEventRange(int) {
 }
 
 
-
-// Dead-stripped float-pool producers for the retail constants whose original
-// callers were removed from the stubbed bodies: 20, 10, 3, 0.25, 2, 10000,
-// 0.01, 1000, 80 (in first-use order).
-f32 CfgmPool20() { return 20.0f; }
-f32 CfgmPool10() { return 10.0f; }
-f32 CfgmPool3() { return 3.0f; }
-f32 CfgmPoolQuarter() { return 0.25f; }
-f32 CfgmPool2() { return 2.0f; }
-f32 CfgmPoolTenThousand() { return 10000.0f; }
-f32 CfgmPoolCent() { return 0.01f; }
-f32 CfgmPoolThousand() { return 1000.0f; }
-f32 CfgmPoolEighty() { return 80.0f; }
 
 bool cf::CfGameManager::func_80083118(int playerIndex) {
     bool result = false;
@@ -3904,7 +4001,7 @@ void cf::CfGameManager::queueSceneEventC(u32 first, u32 second, const ml::CVec3*
     gmFlagPairs4C[1] = eighth;
     cf::CfGameManager::func_800838F4(2, first, second, pos, name, value);
     cf::CfGameManager::enableGameFlag(0x80000);
-    cf::CfGameManager::resetPlayerEffectsB(fifth, sixth, lbl_eu_8066653C);
+    cf::CfGameManager::resetPlayerEffectsB(fifth, sixth, 10.0f);
 }
 
 
@@ -3914,7 +4011,7 @@ void cf::CfGameManager::resetPlayerEffectsA() {
         if (player != nullptr) {
             player->clearFlags(0x10000000);
             player->CfObject_syncModelRate(1.0f);
-            player->setMoveSpeedGated(lbl_eu_80666538);
+            player->setMoveSpeedGated(20.0f);
         }
     }
     cf::CfGameManager::checkAvailableValue(28);
@@ -3945,8 +4042,6 @@ void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
     }
 }
 
-f32 CfgmPool9() { return 9.0f; }
-
 void cf::CfGameManager::triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value) {
     for (s32 i = 0; i < 3; ++i) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
@@ -3955,7 +4050,7 @@ void cf::CfGameManager::triggerPlayerEffects(u32 objectValue, u32 triggerFirstPl
                 cf::CfObjectEff* object =
                     static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(objectValue, 0));
                 if (object != nullptr) {
-                    object->setChildScl__(lbl_eu_80666564, 1.0f);
+                    object->setChildScl__(9.0f, 1.0f);
                     object->bindPartnerO_(player, NULL);
                 }
             }
@@ -4033,7 +4128,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
 
     if (gmGlobalFlag42 == mapId && gmGlobalFlag44 == areaId && !restart) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        player->CfObject_applyMoveOffset(&pos, lbl_eu_8066654C);
+        player->CfObject_applyMoveOffset(&pos, 10000.0f);
         player->CfObject_applyMoveYaw(yaw);
         cf::CfGameManager::getCameraDataBlock()->resetCamEntry(0);
         ml::CCol4 black(0.0f, 0.0f, 0.0f, 1.0f);
@@ -4422,8 +4517,6 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
 }
 
 
-f32 CfgmPool5() { return 5.0f; }
-
 u32 cf::CfGameManager::isFadeIdle() { return gmScene->isFadeIdle(); }
 
 int cf::CfGameManager::isSceneReadyForInput() {
@@ -4550,7 +4643,7 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     gmEnabledPadFlags |= 0x600230;
     gmGameFlags |= 0x40000;
     gmPauseFlags |= 1;
-    storeScaleSquare(lbl_eu_8066653C);
+    storeScaleSquare(10.0f);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
     CfRes_callFunc_68110(false);
@@ -4635,7 +4728,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
 void cf::CfGameManager::processFieldLoad() {
     gmWalkByName(0);
     gmEnabledPadFlags |= 0x600230;
-    storeScaleSquare(lbl_eu_8066656C);
+    storeScaleSquare(5.0f);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
     CfRes_callFunc_68110(false);
@@ -5168,7 +5261,7 @@ extern "C" void sinit_80087470() {
     *(volatile u32*)(base + 0xA38) = 0;
     *(volatile u8*)(base + 0xA3C) = 0;
     *(volatile u32*)(base + 0xA5C) = 0;
-    *(volatile float*)(base + 0xA60) = lbl_eu_80666548;
+    *(volatile float*)(base + 0xA60) = 2.0f;
 }
 
 
@@ -5187,6 +5280,6 @@ void clearTextBufferExtra(Unk87588Data* data) {
     data->field_0x20 = 0;
     data->field_0x24 = 0;
     data->field_0x44 = 0;
-    data->field_0x48 = lbl_eu_80666548;
+    data->field_0x48 = 2.0f;
 }
 

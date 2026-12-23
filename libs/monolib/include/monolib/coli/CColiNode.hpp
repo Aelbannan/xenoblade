@@ -41,8 +41,8 @@ public:
     CColiAabb mBox;              // +0x0C bounds
     ml::CVec3 mPos;              // +0x24 position
     ml::CVec3 mExtent;           // +0x30 radius / height (or box half-extents)
-    Mtx mMtx;                    // +0x3C local->world
-    Mtx mInvMtx;                 // +0x6C world->local
+    nw4r::math::MTX34 mMtx;      // +0x3C local->world
+    nw4r::math::MTX34 mInvMtx;   // +0x6C world->local
     CColiNode* mpNext;           // +0x9C
     CColiNode* mpPrev;           // +0xA0
     f32 mSweepMax;               // +0xA4

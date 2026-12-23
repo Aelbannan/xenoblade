@@ -16,12 +16,6 @@
 
 // BDAT column result: the raw call result lives in a word frame slot and is
 // narrowed on use (lbz/lhz); the word union models that storage.
-union BdatCol {
-    u32 w;
-    u8 b;
-    u16 h;
-};
-
 
 // ---------------------------------------------------------------------------
 // Constructor / Destructor
@@ -52,72 +46,32 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     LoadBdatAreaExtents(&this->mCollider, mgr, &bdat);
     LoadBdatAreaRotation(&this->field_10.x, mgr, &bdat);
 
-    BdatCol c66;
-    c66.w = getBdatStringColumnValue(bdat, "rectype", rowId);
-    this->field_66 = c66.b;
+    this->field_66 = getBdatStringColumnValue(bdat, "rectype", rowId).b;
     for (int i = 0; i < 3; ++i) {
         sGimmickBdatColumnNames[0][0] = sGimmickBdatColumnNames[1][0] = 'A' + i;
-        BdatCol cid;
-        cid.w = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId);
-        this->field_84[i] = cid.h;
-        BdatCol clost;
-        clost.w = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[1], rowId);
-        if (clost.b != 0) {
+        this->field_84[i] = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId).h;
+        if (getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[1], rowId).b != 0) {
             this->field_74 |= (1u << i);
         }
     }
 
-    BdatCol c8A;
-    c8A.w = getBdatStringColumnValue(bdat, "geItem", rowId);
-    this->field_8A = c8A.h;
-    BdatCol c6A;
-    c6A.w = getBdatStringColumnValue(bdat, "MSG1", rowId);
-    this->field_6A = c6A.h;
-    BdatCol c8C;
-    c8C.w = getBdatStringColumnValue(bdat, "MSG2", rowId);
-    this->field_8C = c8C.h;
-    BdatCol c98;
-    c98.w = getBdatStringColumnValue(bdat, "time", rowId);
-    this->field_98 = c98.b;
-    BdatCol c70;
-    c70.w = getBdatStringColumnValue(bdat, "LODObj", rowId);
-    this->mLod[0] = c70.b;
-    BdatCol c99;
-    c99.w = getBdatStringColumnValue(bdat, "LODSub", rowId);
-    this->field_99 = c99.b;
-    BdatCol c9A;
-    c9A.w = getBdatStringColumnValue(bdat, "LODType", rowId);
-    this->field_9A = c9A.b;
-    BdatCol c9B;
-    c9B.w = getBdatStringColumnValue(bdat, "EFF", rowId);
-    this->field_9B = c9B.b;
-    BdatCol c92;
-    c92.w = getBdatStringColumnValue(bdat, "camID", rowId);
-    this->field_92 = c92.h;
-    BdatCol c8E;
-    c8E.w = getBdatStringColumnValue(bdat, "swtSE", rowId);
-    this->field_8E = c8E.h;
-    BdatCol c90;
-    c90.w = getBdatStringColumnValue(bdat, "finSE", rowId);
-    this->field_90 = c90.h;
-    BdatCol c9C;
-    c9C.w = getBdatStringColumnValue(bdat, "ct", rowId);
-    this->field_9C = c9C.b;
-    BdatCol c6C;
-    c6C.w = getBdatStringColumnValue(bdat, gGimmickBdatColumns[13], rowId);
-    this->field_6C = c6C.h;
-    BdatCol c6E;
-    c6E.w = getBdatStringColumnValue(bdat, gGimmickBdatColumns[14], rowId);
-    this->field_6E = c6E.h;
-    BdatCol c94;
-    c94.w = getBdatStringColumnValue(bdat, gGimmickBdatColumns[15], rowId);
-    this->field_94 = c94.h;
-    BdatCol c96;
-    c96.w = getBdatStringColumnValue(bdat, "quest_Max", rowId);
-    this->field_96 = c96.b;
-    BdatCol c97;
-    c97.w = getBdatStringColumnValue(bdat, "quest_Min\0\0\0", rowId);
-    this->field_97 = c97.b;
+    this->field_8A = getBdatStringColumnValue(bdat, "geItem", rowId).h;
+    this->field_6A = getBdatStringColumnValue(bdat, "MSG1", rowId).h;
+    this->field_8C = getBdatStringColumnValue(bdat, "MSG2", rowId).h;
+    this->field_98 = getBdatStringColumnValue(bdat, "time", rowId).b;
+    this->mLod[0] = getBdatStringColumnValue(bdat, "LODObj", rowId).b;
+    this->field_99 = getBdatStringColumnValue(bdat, "LODSub", rowId).b;
+    this->field_9A = getBdatStringColumnValue(bdat, "LODType", rowId).b;
+    this->field_9B = getBdatStringColumnValue(bdat, "EFF", rowId).b;
+    this->field_92 = getBdatStringColumnValue(bdat, "camID", rowId).h;
+    this->field_8E = getBdatStringColumnValue(bdat, "swtSE", rowId).h;
+    this->field_90 = getBdatStringColumnValue(bdat, "finSE", rowId).h;
+    this->field_9C = getBdatStringColumnValue(bdat, "ct", rowId).b;
+    this->field_6C = getBdatStringColumnValue(bdat, gGimmickBdatColumns[13], rowId).h;
+    this->field_6E = getBdatStringColumnValue(bdat, gGimmickBdatColumns[14], rowId).h;
+    this->field_94 = getBdatStringColumnValue(bdat, gGimmickBdatColumns[15], rowId).h;
+    this->field_96 = getBdatStringColumnValue(bdat, "quest_Max", rowId).b;
+    this->field_97 = getBdatStringColumnValue(bdat, "quest_Min\0\0\0", rowId).b;
 
     CfGimmick_UpdateColliderMatrix();
 

@@ -72,10 +72,10 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
         }
-        this->unk1629 = BdatValue::toU8(getBdatStringColumnValue(file, "tp_atk", col));
-        this->unk162A = BdatValue::toU8(getBdatStringColumnValue(file, "tp_arts", col));
-        this->unk162B = BdatValue::toU8(getBdatStringColumnValue(file, "tp_atkdmg", col));
-        this->unk162C = BdatValue::toU8(getBdatStringColumnValue(file, "tp_artsdmg", col));
+        this->unk1629 = getBdatStringColumnValue(file, "tp_atk", col).b;
+        this->unk162A = getBdatStringColumnValue(file, "tp_arts", col).b;
+        this->unk162B = getBdatStringColumnValue(file, "tp_atkdmg", col).b;
+        this->unk162C = getBdatStringColumnValue(file, "tp_artsdmg", col).b;
         data->syncParamFromActorEx(1);
     }
 }
@@ -248,9 +248,8 @@ void cf::CfObjectPc::setupActionTable() {
         // first byte is '1' (the value is returned packed; read its low byte).
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
             unk8C_3);
-        u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            "wpn_type", artsData->field_02[5]);
-        if (*(s8*)&val == 1) {
+        if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
+            "wpn_type", artsData->field_02[5]).sb == 1) {
         installArts(0x70, 0xd);
             return;
         }
@@ -373,7 +372,7 @@ int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
     u32 idx = this->CActorParam_getArtsLevel() + 1;
     if (idx > 0x63) return 1;
     u32 sval = getBdatStringColumnValue(bdat,
-        "level_exp", idx);
+        "level_exp", idx).w;
     return sval - this->CActorParam_getSpentCurrency();
 }
 
@@ -487,14 +486,14 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             int first = Bdat_GetRowBase_B41C(bdat);
             int endRow = first + Bdat_GetMaxRow_B1EC(bdat);
             for (int row = first; row < endRow; row++) {
-                u8 material = BdatValue::toU8(getBdatStringColumnValue(bdat, "mat_no", row));
+                u8 material = getBdatStringColumnValue(bdat, "mat_no", row).b;
                 if (material != key) continue;
-                if (channel != BdatValue::toU16(getBdatStringColumnValue(bdat, "map", row))) continue;
-                u8 interval = BdatValue::toU8(getBdatStringColumnValue(bdat, "interval", row));
+                if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
+                u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
                 scene = gmScene;
                 this->mDamageTimer += scene->getFrameDelta() * this->CfObject_getMoveSpeedRate();
                 if (this->mDamageTimer >= interval * 30) {
-                f32 baseDamage = BdatValue::toU8(getBdatStringColumnValue(bdat, "dmg", row));
+                f32 baseDamage = getBdatStringColumnValue(bdat, "dmg", row).b;
                 f32 dmg = 0.01f * (baseDamage * this->CActorParam_getDamageScale());
                 if (this->CBattleState_isStatusActive(0xE9)) {
                     cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->CBattleState_findStatusEntry(0xE9));

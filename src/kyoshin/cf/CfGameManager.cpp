@@ -597,8 +597,8 @@ void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
     gmBdatTextEntries[mode].enabled = enabled;
     if (first != 0) {
         BdatHeader* file = getFP("bgmlist");
-        const char* val_a = (const char*)getBdatStringColumnValue(file, "file_name", first);
-        const char* val_b = (const char*)getBdatStringColumnValue(file, "file_name", second);
+        const char* val_a = getBdatStringColumnValue(file, "file_name", first).str;
+        const char* val_b = getBdatStringColumnValue(file, "file_name", second).str;
         if (mode == 0) {
             if (gmBdatTextEntries[mode].text != val_a || gmBdatTextEntries[mode].secondaryText != val_b) {
                 gmGameFlags |= 8;
@@ -637,8 +637,8 @@ void cf::CfGameManager::func_8007C374(u32 first, u32 second, f32 value, u8 enabl
     gmBdatNameEntry.enabled = enabled;
     if (first != 0) {
         BdatHeader* file = getFP("bgmlist");
-        const char* val_a = (const char*)getBdatStringColumnValue(file, "file_name", first);
-        const char* val_b = (const char*)getBdatStringColumnValue(file, "file_name", second);
+        const char* val_a = getBdatStringColumnValue(file, "file_name", first).str;
+        const char* val_b = getBdatStringColumnValue(file, "file_name", second).str;
         if (gmBdatNameEntry.text != val_a || gmBdatNameEntry.secondaryText != val_b) {
             gmGameFlags |= 8;
         }
@@ -1447,17 +1447,17 @@ void cf::CfGameManager::func_8007DCB8() {
         for (s32 col = 0; col <= 5; ++col) {
             u16 value = 0;
             if (col == 0) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_head", dataId));
+                value = getBdatStringColumnValue(table, "def_head", dataId).h;
             } else if (col == 1) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_body", dataId));
+                value = getBdatStringColumnValue(table, "def_body", dataId).h;
             } else if (col == 2) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_arm", dataId));
+                value = getBdatStringColumnValue(table, "def_arm", dataId).h;
             } else if (col == 3) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_waist", dataId));
+                value = getBdatStringColumnValue(table, "def_waist", dataId).h;
             } else if (col == 4) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_legg", dataId));
+                value = getBdatStringColumnValue(table, "def_legg", dataId).h;
             } else if (col == 5) {
-                value = BdatValue::toU16(getBdatStringColumnValue(table, "def_wpn", dataId));
+                value = getBdatStringColumnValue(table, "def_wpn", dataId).h;
             }
             s16 result;
             u32 extra;
@@ -1823,7 +1823,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
         if (joining) {
             CItemBlock_setKindFlag(charId, 0, kind);
             if (row == 0 && slot == 5) {
-                row = BdatValue::toU16(getBdatStringColumnValue(bdat, "def_wpn", charId));
+                row = getBdatStringColumnValue(bdat, "def_wpn", charId).h;
             }
             if (row != 0) {
                 s16 index = -1;
@@ -2571,7 +2571,7 @@ cf::CfObject* cf::CfGameManager::loadMapObjectByName(const char* name, u32 index
     Bdat_GetTable_AA34();
     const char* value;
     BdatHeader* file = getFP(name);
-    value = (const char*)getBdatStringColumnValue(file, "resource", index);
+    value = getBdatStringColumnValue(file, "resource", index).str;
     Bdat_GetMaxRow_B1EC(file);
     Bdat_GetRowBase_B41C(file);
     cf::CfObject* obj = cf::CfGameManager::isObjectFlagSet(
@@ -3826,15 +3826,13 @@ void cf::CfGameManager::triggerPlayerEffects(u32 objectValue, u32 triggerFirstPl
 // Link-dead in retail (keeps its "mapID" string-pool slot; PLAN 17.8):
 // landmark row -> map id.
 u8 gmLandmarkMapId(u16 landmark) {
-    return BdatValue::toU8(
-        getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData, "mapID", landmark));
+    return getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData, "mapID", landmark).b;
 }
 
 // Link-dead in retail (keeps its "rlt_lnd" string-pool slot; PLAN 17.8):
 // NPC list row -> the landmark it belongs to.
 u16 gmNpcLandmark(u16 npc) {
-    return BdatValue::toU16(
-        getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npc));
+    return getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npc).h;
 }
 
 // Reads a landmarklist row: its position/angle (s16 columns) and the map and
@@ -3842,17 +3840,17 @@ u16 gmNpcLandmark(u16 npc) {
 static inline void readLandmarkPose(u16 landmarkId, ml::CVec3* pos, f32* yaw, u16* mapId,
                                     u16* areaId) {
     void* table = ::cf::CfBdat::spLandmarkListFileData;
-    s16 x = BdatValue::toS16(getBdatStringColumnValue(table, "jump_posX", landmarkId));
-    s16 y = BdatValue::toS16(getBdatStringColumnValue(table, "jump_posY", landmarkId));
-    s16 z = BdatValue::toS16(getBdatStringColumnValue(table, "jump_posZ", landmarkId));
-    s16 angle = BdatValue::toS16(getBdatStringColumnValue(table, "jump_rotY", landmarkId));
+    s16 x = getBdatStringColumnValue(table, "jump_posX", landmarkId).s;
+    s16 y = getBdatStringColumnValue(table, "jump_posY", landmarkId).s;
+    s16 z = getBdatStringColumnValue(table, "jump_posZ", landmarkId).s;
+    s16 angle = getBdatStringColumnValue(table, "jump_rotY", landmarkId).s;
     OSs16tof32(&x, &pos->x);
     OSs16tof32(&y, &pos->y);
     OSs16tof32(&z, &pos->z);
     OSs16tof32(&angle, yaw);
     bdatUnpackRes(mapId, areaId,
-                  BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData,
-                                                           "mapID", landmarkId)));
+                  getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData,
+                                                           "mapID", landmarkId).b);
 }
 
 // cf::CfGameManager::warpToLandmark - warps the party to a landmark row
@@ -4600,8 +4598,8 @@ void cf::CfGameManager::spawnLandmarkColliders() {
 
     for (int i = 0; i < rowCount; ++i) {
         int row = i + rowStart;
-        int mapId = BdatValue::toU8(getBdatStringColumnValue(bdat, "mapID", row));
-        u8 kind = BdatValue::toU8(getBdatStringColumnValue(bdat, "category", row));
+        int mapId = getBdatStringColumnValue(bdat, "mapID", row).b;
+        u8 kind = getBdatStringColumnValue(bdat, "category", row).b;
         if (kind == 0) {
             ++gmCounter36;
         } else if (kind == 1) {
@@ -4611,11 +4609,11 @@ void cf::CfGameManager::spawnLandmarkColliders() {
             continue;
         }
         ml::CVec3 pos;
-        pos.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "posX", row));
-        pos.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "posY", row));
-        pos.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "posZ", row));
-        f32 radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "areaR", row));
-        f32 height = BdatValue::toU16(getBdatStringColumnValue(bdat, "areaY", row));
+        pos.x = getBdatStringColumnValue(bdat, "posX", row).s;
+        pos.y = getBdatStringColumnValue(bdat, "posY", row).s;
+        pos.z = getBdatStringColumnValue(bdat, "posZ", row).s;
+        f32 radius = getBdatStringColumnValue(bdat, "areaR", row).h;
+        f32 height = getBdatStringColumnValue(bdat, "areaY", row).h;
 
         cf::CfObjectColl* obj = static_cast<cf::CfObjectColl*>(createBdatCollisionObj());
         if (obj == nullptr) {
@@ -4627,9 +4625,9 @@ void cf::CfGameManager::spawnLandmarkColliders() {
             top.y += height;
             obj->setupVecsState4(&pos, &top, radius);
         } else {
-            f32 width = BdatValue::toU16(getBdatStringColumnValue(bdat, "areaX", row));
-            f32 depth = BdatValue::toU16(getBdatStringColumnValue(bdat, "areaZ", row));
-            f32 angle = BdatValue::toU16(getBdatStringColumnValue(bdat, "rotY", row));
+            f32 width = getBdatStringColumnValue(bdat, "areaX", row).h;
+            f32 depth = getBdatStringColumnValue(bdat, "areaZ", row).h;
+            f32 angle = getBdatStringColumnValue(bdat, "rotY", row).h;
             ml::CVec3 extent(width, height, depth);
             obj->setupRotBoxState4Timed(&pos, &extent, angle * ml::deg2rad);
         }

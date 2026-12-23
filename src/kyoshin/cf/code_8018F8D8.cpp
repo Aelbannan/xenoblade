@@ -397,6 +397,29 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
     }
     return 1;
 }
+// CfGameManager.cpp has the out-of-line copy (getPlayerSlotPtr).
+static inline cf::CfObjectMove*& playerSlot(cf::CfObjectMove** slots, int index) {
+    return slots[index];
+}
+
+// After a load: put the party back where the save has it, 1 cm above the ground.
+static inline void restorePartyPlacement() {
+    if (gmGameFlags & 0x100000) {
+        CfNandPartySnapshot* snapshot = NandPartySnap();
+        u8 tag = gNandTeardownByte;
+        for (int i = 0; i < 3; i++) {
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
+            if (player != 0) {
+                if (tag != 0) player->mFlags68 |= 0x10;
+                else player->mFlags68 &= ~0x10;
+                ml::CVec3 pos = snapshot->mEntry[i].mPos + ml::CVec3(0.0f, 0.01f, 0.0f);
+                player->CfObject_syncMoveTarget(&pos);
+                player->CfObject_applyMoveYaw(snapshot->mEntry[i].mAngle);
+            }
+        }
+    }
+}
+
 
 // Party-rebuild event: reposition/notify all players from the shared offset
 // table, refresh the nine party slots, then raise the rebuild task events.
@@ -408,51 +431,16 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     }
     cf::CfObjectMove* found = cf::CfGameManager::func_8007FF6C(
         gmInitArg, &mManager->mWarpPos, selectId, mManager->mWarpYaw);
-    if (gmGameFlags & 0x100000) {
-        // Fixed setup: force players into/out of "command" mode (bit 4 at
-        // +0x68), then move each by an offset vector before the notify calls.
-        float* base = reinterpret_cast<float*>(NandPartySnap());
-        u8 tag = gNandTeardownByte;
-        float ox = 0.0f;
-        float oy = 0.01f;
-        // Scratch buffers: component-wise sum of the fixed offset vector
-        // {ox, oy, ox} and the per-player base entry (MWCC vectorizes the
-        // summation with paired singles). Declared pos-first to match
-        // retail's stack slot assignment (pos@8, offset@0x14, sum@0x20).
-        float pos[3];
-        float offset[3];
-        float sum[3];
-        const float* pOff = offset;
-        float* pSum = sum;
-        float* pPos = pos;
-        for (int i = 0; i < 3; i++) {
-            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-            if (player != 0) {
-                if (tag != 0) player->mFlags68 |= 0x10;
-                else player->mFlags68 &= ~0x10;
-                float* src = &base[i * 4];
-                offset[0] = ox;
-                offset[1] = oy;
-                offset[2] = ox;
-                for (int j = 0; j < 3; j++) {
-                    pSum[j] = pOff[j] + src[j];
-                }
-                pPos[0] = pSum[0];
-                pPos[1] = pSum[1];
-                pPos[2] = pSum[2];
-                static_cast<cf::CfObject*>(player)->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(pPos));
-                player->CfObject_applyMoveYaw(src[3]);
-            }
-        }
-    }
+    restorePartyPlacement();
 
     // Refresh every occupied party slot: resolve its character data, reset
     // the two display sub-object modes (+0x17C slots 0xA4/0xA8) and sync.
+    cf::CtrlObjectParamEntry* data;
     int* slotList = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
     for (int i = 0; i < 9; i++) {
         u32 entry = slotList[i];
         if (entry == 0) continue;
-        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)entry);
+        data = CtrlObjectParam_GetCharEntry((u16)entry);
         data->recollectArtsRows();
         data->mParam.CActorParam_resetArtsStatus(NULL);
         data->mParam.CActorParam_commitArtsStatus(1);
@@ -483,80 +471,37 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     // The manager pointer is intentionally re-read from this (+0x408) at every
     // use site; retail reloads it each time rather than caching it in one
     // register, which is what fixes the callee-saved register allocation.
-    if (mManager->unk94[0] != 0) {
+    if (playerSlot(mManager->unk94, 0) != 0) {
         CtrlObjectParam_GetSlotTableBase();
         if (gmGameFlags & 0x100000) {
-            // Fixed setup: force players 0..2 into-or-out-of "command" mode
-            // (bit 4 at +0x68) and move them by an offset vector before the
-            // per-player notify calls. Declaration order mirrors retail's
-            // stack window: pos@0x8, offset@0x14, sum@0x20.
-            float* base = reinterpret_cast<float*>(NandPartySnap());
-            u8 tag = gNandTeardownByte;
-            float ox = 0.0f;
-            float oy = 0.01f;
-            float pos[3];
-            float offset[3];
-            float sum[3];
-            // Loop-invariant scratch pointers: these compile to retail's
-            // pre-loop addi rD,sp,imm materialization (pos@0x8, offset@0x14,
-            // sum@0x20).
-            float* pPos = pos;
-            float* pOff = offset;
-            float* pSum = sum;
-            int byteOfs = 0;
-            for (int i = 0; i < 3; i++) {
-                cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
-                if (p != 0) {
-                    if (tag != 0) p->mFlags68 |= 0x10;
-                    else p->mFlags68 &= ~0x10;
-                    const float* src = &base[i * 4];
-                    offset[0] = ox;
-                    offset[1] = oy;
-                    offset[2] = ox;
-                    // Component-wise sum of the fixed offset vector and the
-                    // per-player base row (retail vectorizes with paired singles).
-                    pSum[0] = pOff[0] + src[0];
-                    pSum[1] = pOff[1] + src[1];
-                    pSum[2] = pOff[2] + src[2];
-                    pPos[0] = pSum[0];
-                    pPos[1] = pSum[1];
-                    pPos[2] = pSum[2];
-                    static_cast<cf::CfObject*>(p)->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(pPos));
-                    p->CfObject_applyMoveYaw(src[3]);
-                }
-                byteOfs += 0x10;
-            }
+            restorePartyPlacement();
         } else {
-            // Alternate path: only players 1..2, gated on the busy flag.
-            // Scratch matches retail's sp+0x2c..0x38 window (vec3 + pad).
-            float stk[4];
+            // Line the other members up around the leader.
             for (int i = 1; i < 3; i++) {
-                cf::CfObjectMove* p = mManager->unk94[i];
-                if (p != 0) {
-                    cf::CfGameManager::func_8008064C(mManager->unk94[0], i, stk);
-                    if (!(gmPauseFlags & 0x100)) {
-                        static_cast<cf::CfObject*>(p)->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(stk));
-                        float ccRet90940 = mManager->unk94[0]->CfObject_getMoveHeadAngle();
-                        p->CfObject_setMoveYaw(ccRet90940);
+                if (playerSlot(mManager->unk94, i) != 0) {
+                    ml::CVec3 pos;
+                    cf::CfGameManager::func_8008064C(playerSlot(mManager->unk94, 0), i, &pos);
+                    if (!(gmPauseFlags & 0x80)) {
+                        playerSlot(mManager->unk94, i)->CfObject_syncMoveTarget(&pos);
+                        playerSlot(mManager->unk94, i)->CfObject_setMoveYaw(playerSlot(mManager->unk94, 0)->CfObject_getMoveHeadAngle());
                     }
                 }
             }
         }
     }
 
-    cf::CfObjectMove* e0 = mManager->unk94[0];
+    cf::CfObjectMove* e0 = playerSlot(mManager->unk94, 0);
     if (e0 != 0 && e0->CfObject_isMoveActiveNow() == 0) {
         pushBackwards(4, a, b, c, d);
         return 1;
     }
 
-    if (gmGameFlags & 0x200) {
-        gmTimerCounter = 0;
+    if (gmGameFlags.test(0x200)) {
         gmGameFlags = (gmGameFlags & ~0x200) | 0x8;
+        gmTimerCounter = 0;
     }
-    if (gmGameFlags & 0x400000) {
-        // rlwinm 19,17 clears BOTH bits 0x2000 and 0x1000.
-        gmGameFlags &= ~0x3000;
+    if (gmGameFlags.test(0x400000)) {
+        gmGameFlags.clear(0x2000);
     } else {
         if (b == 0) pushRec(0x25, 0, 0, 0, 0);
     }
@@ -911,7 +856,7 @@ float CfCmd_GetThreshold() { return 2.5f; }
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, u32 mode,
+extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter) {
     result->mResult = 0;
     result->mVisionPick = 0;
@@ -928,8 +873,10 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     if (actor->hasActorStatus(0x1f)) return 0;
     if (actor->hasActorStatus(0x1000)) return 0;
     if (actor->hasActorStatus(0x806)) return 0;
-    if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != 0) return 0;
-    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
+    bool chainIdle = cf::CBattleManager::getInstance()->mChain.mHead.field_2 == 0;
+    bool chainActive = !chainIdle;
+    if (chainActive) return 0;
+    if (cf::CBattleManager::isChainRunning()) return 0;
 
     // If an anim target is attached its counter must be running.
     if (actor->mTarget[0] != NULL && actor->mTarget[0]->field374 == 0) {
@@ -939,12 +886,12 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         return 0;
     }
 
-    // None of the busy/exclusion statuses may be active; status 0xB must be.
+    // None of the busy/exclusion statuses may be active.
     if (actor->CBattleState_isStatusActive(0x9) != 0 ||
         actor->CBattleState_isStatusActive(0xf) != 0 ||
         actor->CBattleState_isStatusActive(0x10) != 0 ||
         actor->CBattleState_isStatusActive(0xa) != 0 ||
-        actor->CBattleState_isStatusActive(0xb) == 0) {
+        actor->CBattleState_isStatusActive(0xb) != 0) {
         return 0;
     }
     // None of the event-lockout statuses may be active either.
@@ -954,10 +901,10 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         actor->CBattleState_isStatusActive(0xf8) != 0 ||
         actor->hasActorStatus(0xa) ||
         actor->hasActorStatus(0xb) ||
-        actor->hasActorStatus(0x1a)) {
+        actor->hasActorStatus(0x1a) ||
+        actor->mTarget[0]->getAnimModelId() == 0x31) {
         return 0;
     }
-    if (actor->mTarget[0]->getAnimModelId() == 0x31) return 0;
 
     if (actor->CActorParam_getSecondGauge() == actor->CActorParam_getSecondGaugeMax()) return 0;
 
@@ -981,7 +928,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
             static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
         const ml::CVec3* posA = actor->CfObject_getPosVector();
         ml::CVec3 diff = *cands[count]->CfObject_getPosVector() - *posA;
-        dists[count] = PSVECMag((Vec*)&diff) - cands[count]->mColi.mExtent.x;
+        dists[count] = diff.length() - cands[count]->mColi.mExtent.x;
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.
@@ -994,11 +941,12 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         cands[1] = tp;
     }
 
-    if (mode <= 1) {
+    if (mode == 0 || mode == 1) {
         // Mode 0/1: nearest battle-locked candidate on the chain anim with
         // a full party gauge.
+        cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
-            cf::CfObjectActor* cand = cands[k];
+            cand = cands[k];
             if (cand->CActorParam_isBattleLocked() != 0 &&
                 cand->CfObject_queryTargetState() != 0 &&
                 cand->mTarget[0]->getAnimModelId() == 5 &&
@@ -1014,8 +962,9 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     }
     if (mode == 0 || mode == 2) {
         // Mode 0/2: nearest candidate carrying one of the support statuses.
+        cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
-            cf::CfObjectActor* cand = cands[k];
+            cand = cands[k];
             if (cand->CActorParam_isBattleLocked() == 0 &&
                 (cand->CBattleState_isStatusActive(0xf) != 0 ||
                  cand->CBattleState_isStatusActive(0x9) != 0 ||
@@ -1030,8 +979,9 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     }
     if (mode == 0 || mode == 3) {
         // Mode 0/3: nearest candidate with the chain-attack status ready.
+        cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
-            cf::CfObjectActor* cand = cands[k];
+            cand = cands[k];
             if (cand->CActorParam_isBattleLocked() == 0 &&
                 cand->CBattleState_isStatusActive(0x10) != 0 &&
                 !cand->hasActorStatus(0x16) &&
@@ -1065,11 +1015,12 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
                 result->mResult = 0;
                 return 0;
             }
+            cf::CfObjectActor* cand;
             for (int k = 0; k < count; k++) {
-                cf::CfObjectActor* cand = cands[k];
+                cand = cands[k];
                 if (cand->CActorParam_isBattleLocked() == 0 &&
                     !(dists[k] > CfCmd_GetThreshold()) &&
-                    !cand->ring.testFlag(0x10) &&
+                    !cand->ring.testFlag(0x8) &&
                     cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(cand) != 0) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
@@ -1081,8 +1032,9 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     }
     if (mode == 0 || mode == 7) {
         // Mode 0/7: nearest candidate available for a top-up action.
+        cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
-            cf::CfObjectActor* cand = cands[k];
+            cand = cands[k];
             if (cand->CActorParam_isBattleLocked() == 0 &&
                 !cand->hasActorStatus(0x1d) &&
                 cand->CActorParam_getStatusCount() < 2 &&

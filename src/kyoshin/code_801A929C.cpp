@@ -148,11 +148,11 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             for (int i = 1; i <= 10; i++) {
                 ml::CVec3 cur;
                 col.format("PosX_L%d", i);
-                cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
                 col.format("PosY_L%d", i);
-                cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
                 col.format("PosZ_L%d", i);
-                cur.z = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                cur.z = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
                 if (cur.isZero()) {
                     break;
                 }
@@ -297,35 +297,27 @@ void CtrlWork::fill() {
     s32 end = first + Bdat_GetMaxRow_B1EC(tbl);
     for (s32 i = first; i < end; i++) {
         ml::CVec3 pos;
-        pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i) * 0.01f;
-        pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i) * 0.01f;
-        pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i) * 0.01f;
+        pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i).w * 0.01f;
+        pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i).w * 0.01f;
+        pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i).w * 0.01f;
         CtrlState& e = mEntries[i];
         e.mPos = pos;
-        BdatValue radius;
-        radius.w = getBdatStringColumnValue(tbl, "Radius", i);
+        BdatValue radius = getBdatStringColumnValue(tbl, "Radius", i);
         mEntries[i].mRadius = (f32)radius.h;
         mEntries[i].m30 = i;
-        BdatValue seId;
-        seId.w = getBdatStringColumnValue(tbl, "se_id", i);
+        BdatValue seId = getBdatStringColumnValue(tbl, "se_id", i);
         mEntries[i].m2E = seId.h;
-        BdatValue fixed;
-        fixed.w = getBdatStringColumnValue(tbl, "fixed", i);
+        BdatValue fixed = getBdatStringColumnValue(tbl, "fixed", i);
         mEntries[i].mFixed = fixed.b;
-        BdatValue loop;
-        loop.w = getBdatStringColumnValue(tbl, "loop", i);
+        BdatValue loop = getBdatStringColumnValue(tbl, "loop", i);
         mEntries[i].mLoop = loop.b;
-        BdatValue volume;
-        volume.w = getBdatStringColumnValue(tbl, "volume", i);
+        BdatValue volume = getBdatStringColumnValue(tbl, "volume", i);
         mEntries[i].mVolume = (f32)volume.b * 0.01f;
-        BdatValue inOut;
-        inOut.w = getBdatStringColumnValue(tbl, "in_out", i);
+        BdatValue inOut = getBdatStringColumnValue(tbl, "in_out", i);
         mEntries[i].mInOut = inOut.b;
-        BdatValue caster;
-        caster.w = getBdatStringColumnValue(tbl, "caster", i);
+        BdatValue caster = getBdatStringColumnValue(tbl, "caster", i);
         mEntries[i].mCaster = caster.b;
-        BdatValue seType;
-        seType.w = getBdatStringColumnValue(tbl, "se_TYPE", i);
+        BdatValue seType = getBdatStringColumnValue(tbl, "se_TYPE", i);
         mEntries[i].mSeType = seType.b;
         mEntries[i].m2C = 0xFFFF;
     }

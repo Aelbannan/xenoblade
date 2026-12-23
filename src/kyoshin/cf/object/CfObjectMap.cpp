@@ -268,8 +268,7 @@ void cf::CfObjectMap::updateEvents() {
                 ml::CCol3 scale2(0.5f, 0.5f, 0.5f);
                 this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 1, pDir2, &scale2);
 
-                BdatValue attr;
-                attr.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
+                BdatValue attr = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((attr.b & 1) == 0) {
                     this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 0);
                     ml::CCol3 col3(0.15f, 0.15f, 0.15f);

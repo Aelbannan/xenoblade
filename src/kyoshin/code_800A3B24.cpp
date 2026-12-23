@@ -15,48 +15,21 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 
-// Retail data and string labels referenced by the PS math helpers below.
-// nw4r FSqrt assert source-file string + message.
-// random-angle offset table; element 0 is never written.
-extern float sRandomAngleOffsetTable[4];
-// Reference directions used by the facing-matrix builder: (0,1,0) up and
-// (1,0,1); each lazily initialized once (.data).
-extern ml::CVec3 sFacingRefUpVec;
-extern ml::CVec3 sRefDirection;
-extern s8 sRefDirInitFlag;
-extern s8 sVecMathBasisInitDone;
 // Scene/view globals consumed by the debug-draw setup helper.
 class CScn;
 class CView;
 extern CView* gmCurrentView;
-// random-angle table index / one-time init flag (.sbss bytes)
-extern u8 sRandAngleTableIdx;
-extern s8 sRandomAngleTableInit;
-// Box-face offset table {1.0f, 1.7f, 0.1f, 0.0f} - Y raise
-// offsets probed by the segment-vs-capsule helper VecMath_SegSphereProbe.
-extern float sVecMathBoxFaceOffsets[4];
-
-
-// parameters: the retail call site in VecMath_GroundProbeDown only sets r3-r6 and f1
-// (r4 = the second pointer argument), and the callee reads only the four GPR
-// arguments (the trailing float is ignored).
-// Debug-draw setup: binds a CDrawGX to the scene + view (r5 = view, 0 = current).
-// Copy the 12-byte header / info block of scene-resource entry [index].
 
 ml::CVec3 VecMath_RandomAngleOffset(int seed) {
-    // Lazily fill the random-angle offset table (element 0 stays untouched).
-    if (sRandomAngleTableInit == 0) {
-        sRandomAngleOffsetTable[1] = ml::pi;
-        sRandomAngleOffsetTable[2] = ml::halfpi;
-        sRandomAngleOffsetTable[3] = 3.0f * ml::halfpi;
-        sRandomAngleTableInit = 1;
-    }
+    // Quarter turns, taken in rotation so that successive points spread around the circle.
+    static u8 quarter;
+    static float offsets[4] = {0.0f, ml::pi, ml::halfpi, 3.0f * ml::halfpi};
     ml::MTRand* rand = ml::MTRand::getInstance();
     // Random angle in [0, 8066A200) plus one of the four table offsets.
-    float angle = ml::halfpi * rand->randFloat() + sRandomAngleOffsetTable[sRandAngleTableIdx];
+    float angle = ml::halfpi * rand->randFloat() + offsets[quarter];
     float rnd = rand->randFloat1();
     float fseed = (float)seed;
-    sRandAngleTableIdx = (sRandAngleTableIdx + 1) & 3;
+    quarter = (quarter + 1) & 3;
     // Radius scaled by the caller's seed; the point lies on the XZ plane.
     float radius = fseed * rnd;
     ml::CVec3 out;
@@ -67,23 +40,9 @@ ml::CVec3 VecMath_RandomAngleOffset(int seed) {
 }
 
 ml::CVec3* VecMath_NormalizeInPlace(ml::CVec3* v) {
-    // Normalize v in place and return it. If v is (near-)zero it is left as-is;
-    // if the squared length is exactly zero it is set to ml::CVec3::zero,
-    // otherwise PSVECNormalize runs in place.
-    bool result = false;
-    bool temp = false;
-    if (ml::math::abs(v->x) <= ml::epsilon && ml::math::abs(v->y) <= ml::epsilon) {
-        temp = true;
-    }
-    if (temp && ml::math::abs(v->z) <= ml::epsilon) {
-        result = true;
-    }
-    if (!result) {
-        if (v->x * v->x + v->y * v->y + v->z * v->z == 0.0f) {
-            *v = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(*v, *v);
-        }
+    // Normalize v in place and return it; a (near-)zero v is left as it is.
+    if (!v->isZero()) {
+        v->normalizeSub();
     }
     return v;
 }
@@ -91,35 +50,18 @@ ml::CVec3* VecMath_NormalizeInPlace(ml::CVec3* v) {
 float VecMath_NormalizeRetMag(ml::CVec3* v) {
     // Normalize v in place; returns the magnitude (0.0f if v is (near-)zero).
     float mag = 0.0f;
-    bool result = false;
-    bool temp = false;
-    if (ml::math::abs(v->x) <= ml::epsilon && ml::math::abs(v->y) <= ml::epsilon) {
-        temp = true;
-    }
-    if (temp && ml::math::abs(v->z) <= ml::epsilon) {
-        result = true;
-    }
-    if (!result) {
-        mag = PSVECMag(*v);
+    if (!v->isZero()) {
+        mag = v->length();
         nw4r::math::VEC3Scale(*v, *v, 1.0f / mag);
     }
     return mag;
 }
 
 float VecMath_LengthXZ(const ml::CVec3& v) {
-    // XZ-plane length (0 for (near-)zero vectors), via the nw4r FSqrt shape.
+    // XZ-plane length (0 for (near-)zero vectors).
     float len = 0.0f;
-    bool result = false;
-    bool temp = false;
-    if (ml::math::abs(v.x) <= ml::epsilon && ml::math::abs(v.y) <= ml::epsilon) {
-        temp = true;
-    }
-    if (temp && ml::math::abs(v.z) <= ml::epsilon) {
-        result = true;
-    }
-    if (!result) {
-        float len2 = v.x * v.x + v.z * v.z;
-        len = nw4r::math::FSqrt(len2);
+    if (!v.isZero()) {
+        len = v.getLengthXZ();
     }
     return len;
 }
@@ -205,29 +147,18 @@ void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::
         }
     }
 
-    // Lazily initialize the reference directions (0,1,0) and (1,0,1).
-    if (sRefDirInitFlag == 0) {
-        sFacingRefUpVec.x = 0.0f;
-        sFacingRefUpVec.y = 1.0f;
-        sFacingRefUpVec.z = 0.0f;
-        sRefDirInitFlag = 1;
-    }
-    if (sVecMathBasisInitDone == 0) {
-        sRefDirection.x = 1.0f;
-        sRefDirection.y = 0.0f;
-        sRefDirection.z = 1.0f;
-        sVecMathBasisInitDone = 1;
-    }
+    static ml::CVec3 up(0.0f, 1.0f, 0.0f);
+    static ml::CVec3 diagonal(1.0f, 0.0f, 1.0f);
 
     if (ml::math::abs(1.0f - ml::math::abs(norm.y)) <= ml::epsilon) {
         // Near-vertical direction: derive from (1, 0, 1).
-        ml::CVec3::cross(copyA, norm, sRefDirection);
+        ml::CVec3::cross(copyA, norm, diagonal);
         axis = copyA;
         ml::CVec3::cross(copyB, axis, norm);
         xAxis = copyB;
     } else {
         // Use world up (0, 1, 0).
-        ml::CVec3::cross(copyC, sFacingRefUpVec, norm);
+        ml::CVec3::cross(copyC, up, norm);
         xAxis = copyC;
         ml::CVec3::cross(copyD, norm, xAxis);
         axis = copyD;
@@ -254,58 +185,47 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
     ml::CVec3 ab = b - a;
     ml::CVec3 ac = c - a;
     ml::CVec3 bc = c - b;
-    float dot = ml::CVec3::dot(ac, ab);
+    float dot = nw4r::math::VEC3Dot(ac, ab);
     if (dot <= 0.0f) {
         *out = a;
         *outT = 0.0f;
-        return ml::CVec3::dot(ac, ac);
+        return nw4r::math::VEC3Dot(ac, ac);
     }
-    float lenSq = ml::CVec3::dot(ab, ab);
+    float lenSq = nw4r::math::VEC3Dot(ab, ab);
     if (dot >= lenSq) {
         *out = b;
         *outT = 1.0f;
-        return ml::CVec3::dot(bc, bc);
+        return nw4r::math::VEC3Dot(bc, bc);
     }
     *outT = dot / lenSq;
     *out = ab * *outT + a;
-    return ml::CVec3::dot(ac, ac) - dot * *outT;
+    return nw4r::math::VEC3Dot(ac, ac) - dot * *outT;
 }
 
 bool VecMath_IsNearSegXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float r2) {
-    float dot, len2, t;
-    // Project c onto the XZ line through a-b and test whether the closest
-    // point lies within the squared radius r2 (all vectors flattened to y=0).
-    // flat[0]/[1]/[2] hold the y-flattened copies of a/b/c.
-    nw4r::math::VEC3 flat[3];
-    flat[0].x = a.x;
-    flat[0].y = 0.0f;
-    flat[0].z = a.z;
-    flat[1].x = b.x;
-    flat[1].y = 0.0f;
-    flat[1].z = b.z;
-    flat[2].x = c.x;
-    flat[2].y = 0.0f;
-    flat[2].z = c.z;
-    nw4r::math::VEC3 ab, ac, cb;
-    nw4r::math::VEC3 t1, t2, t3;
-    nw4r::math::VEC3Sub(&t1, &flat[1], &flat[0]);
-    ab.x = t1.x;
-    ab.y = t1.y;
-    ab.z = t1.z;
-    nw4r::math::VEC3Sub(&t2, &flat[2], &flat[0]);
-    ac.x = t2.x;
-    ac.y = t2.y;
-    ac.z = t2.z;
-    nw4r::math::VEC3Sub(&t3, &flat[2], &flat[1]);
-    cb.x = t3.x;
-    cb.y = t3.y;
-    cb.z = t3.z;
-    dot = nw4r::math::VEC3Dot(&ac, &ab);
+    // Whether c lies beside the segment ab (not past either end) and within the
+    // squared distance r2 of it, on the XZ plane.
+    ml::CVec3 fa;
+    ml::CVec3 fb;
+    ml::CVec3 fc;
+    fa.x = a.x;
+    fa.y = 0.0f;
+    fa.z = a.z;
+    fb.x = b.x;
+    fb.y = 0.0f;
+    fb.z = b.z;
+    fc.x = c.x;
+    fc.y = 0.0f;
+    fc.z = c.z;
+    ml::CVec3 ab = fb - fa;
+    ml::CVec3 ac = fc - fa;
+    ml::CVec3 bc = fc - fb;
+    float dot = nw4r::math::VEC3Dot(ac, ab);
     if (dot < 0.0f) return false;
-    len2 = nw4r::math::VEC3Dot(&ab, &ab);
+    float len2 = nw4r::math::VEC3Dot(ab, ab);
     if (dot > len2) return false;
-    t = dot / len2;
-    return nw4r::math::VEC3Dot(&ac, &ac) - dot * t <= r2;
+    float t = dot / len2;
+    return nw4r::math::VEC3Dot(ac, ac) - dot * t <= r2;
 }
 
 float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
@@ -332,70 +252,35 @@ int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec
     // table offsets (1.0/1.7/0.1) and test the closest point on segment ab
     // against the sphere radius; on a hit push the closest point out to the
     // sphere surface and write it to out. Returns whether any offset hit.
-    ml::CVec3 d;       // raised center (0x78)
-    ml::CVec3 closest; // closest point on ab from VecMath_ClosestPtSeg (0x6c)
-    ml::CVec3 dir;     // d - closest (0x60)
-    ml::CVec3 d2;      // pos - mRef (0x54)
-    ml::CVec3 d3;      // d2 - closest (0x48)
-    ml::CVec3 outTmp;  // 0x3c
-    ml::CVec3 dirTmp;  // 0x30
-    ml::CVec3 d2Tmp;   // 0x24
-    ml::CVec3 d3Tmp;   // 0x18
-    ml::CVec3 tAdd;    // 0xc
-    d.set(*obj->CfObject_getPosVector());
+    static float heights[] = {1.0f, 1.7f, 0.1f};
+    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 closest;
+    float t;
     if (out != 0) *out = d;
     float R = 0.25f + radius;
     float R2 = R * R;
     float baseY = d.y;
     bool cond = false;
-    float t;
     for (u32 i = 0; i < 3; i++) {
-        d.y = baseY + sVecMathBoxFaceOffsets[i];
+        d.y = baseY + heights[i];
         float dist2 = VecMath_ClosestPtSeg(a, b, d, &t, &closest);
         cond = dist2 <= R2;
         if (cond) break;
     }
     if (cond && out != 0) {
-        nw4r::math::VEC3Sub(dirTmp, d, closest);
-        dir.set(dirTmp);
-        bool zero = false;
-        bool zeroTmp = false;
-        if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-            zeroTmp = true;
-        }
-        if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-            zero = true;
-        }
-        if (zero) {
+        ml::CVec3 dir = d - closest;
+        if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            nw4r::math::VEC3Sub(d2Tmp, *obj->CfObject_getPosVector(), *reinterpret_cast<const ml::CVec3*>(&obj->mSubObj54));
-            d2.set(d2Tmp);
-            nw4r::math::VEC3Sub(d3Tmp, d2, closest);
-            d3.set(d3Tmp);
-            dir = d3;
-            bool zero2 = false;
-            bool zero2Tmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zero2Tmp = true;
-            }
-            if (zero2Tmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero2 = true;
-            }
-            if (zero2) return 1;
+            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            dir = back - closest;
+            if (dir.isZero()) return 1;
         }
-        // Normalize the direction (exact-zero shortcut, then PSVECNormalize).
-        if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-            dir = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(dir, dir);
-        }
-        float R2b = 0.25f + radius;
-        d.x = dir.x * R2b;
-        d.z = dir.z * R2b;
+        dir.normalizeSub();
+        float dist = 0.25f + radius;
+        d.x = dir.x * dist;
+        d.z = dir.z * dist;
         d.y = obj->CfObject_getPosVector()->y - closest.y;
-        nw4r::math::VEC3Add(tAdd, d, closest);
-        outTmp.set(tAdd);
-        *out = outTmp;
+        *out = d + closest;
     }
     return cond;
 }
@@ -405,128 +290,60 @@ int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, 
     // distance between the two XZ-projected centers is within (r1+r2)^2.
     ml::CVec3 d = *sub - *v;
     d.y = 0.0f;
-    float dist2 = nw4r::math::VEC3LenSq(d);
-    return dist2 <= (r1 + r2) * (r1 + r2);
+    float r = r1 + r2;
+    return d.lenSq() <= r * r;
 }
 
-int VecMath_PushOutCircleXZ(cf::CfObject* obj, nw4r::math::VEC3* point, float radius, ml::CVec3* out) {
-    // Radius test against the object's position (raised 1 unit), pushing the
-    // point out to the sphere boundary when it is inside and out is given.
-    ml::CVec3 d;
-    ml::CVec3 dir;
-    ml::CVec3 d2;
-    ml::CVec3 d3;
-    ml::CVec3 outTmp;
-    ml::CVec3 dvTmp;
-    ml::CVec3 dv;
-    ml::CVec3 dirTmp;
-    ml::CVec3 d2Tmp;
-    ml::CVec3 d3Tmp;
-    ml::CVec3 tAdd;
-    ml::CVec3* pos = obj->CfObject_getPosVector();
-    d.set(*pos);
+// Whether two spheres overlap (VecMath_CircleOverlapXZ in three dimensions).
+static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float r1, float r2) {
+    ml::CVec3 d = *a - *b;
+    float r = r1 + r2;
+    return nw4r::math::VEC3Dot(d, d) <= r * r;
+}
+
+int VecMath_PushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out) {
+    // Whether point is within the object's radius (centre raised by 1), on the XZ plane. When
+    // it is and out is given, out is the point pushed out to the boundary.
+    ml::CVec3 d = *obj->CfObject_getPosVector();
     if (out != 0) *out = d;
-    float R = 0.25f + radius;
     d.y += 1.0f;
-    dv.y = 0.0f;  // XZ-plane distance
-    nw4r::math::VEC3Sub(dvTmp, d, point);
-    dv.x = dvTmp.x;
-    dv.z = dvTmp.z;
-    bool cond = nw4r::math::VEC3LenSq(dv) <= R * R;
+    int cond = VecMath_CircleOverlapXZ(&d, &point, 0.25f, radius);
     if (cond && out != 0) {
-        nw4r::math::VEC3Sub(dirTmp, d, point);
-        dir.set(dirTmp);
-        dir.y = 0.0f;  // XZ-plane direction
-        bool zero = false;
-        bool zeroTmp = false;
-        if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-            zeroTmp = true;
-        }
-        if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-            zero = true;
-        }
-        if (zero) {
+        ml::CVec3 dir = d - point;
+        dir.y = 0.0f;
+        if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            nw4r::math::VEC3Sub(d2Tmp, *obj->CfObject_getPosVector(), *reinterpret_cast<const ml::CVec3*>(&obj->mSubObj54));
-            d2.set(d2Tmp);
-            nw4r::math::VEC3Sub(d3Tmp, d2, point);
-            d3.set(d3Tmp);
-            dir = d3;
+            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            dir = back - point;
             dir.y = 0.0f;
-            bool zero2 = false;
-            bool zero2Tmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zero2Tmp = true;
-            }
-            if (zero2Tmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero2 = true;
-            }
-            if (zero2) return 1;
+            if (dir.isZero()) return 1;
         }
-        // Normalize the XZ direction (exact-zero shortcut, then PSVECNormalize).
-        if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-            dir = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(dir, dir);
-        }
-        float R2 = 0.25f + radius;
-        d.x = dir.x * R2;
-        d.z = dir.z * R2;
-        d.y = obj->CfObject_getPosVector()->y - point->y;
-        nw4r::math::VEC3Add(tAdd, d, point);
-        outTmp.set(tAdd);
-        *out = outTmp;
+        dir.normalizeSub();
+        float dist = 0.25f + radius;
+        d.x = dir.x * dist;
+        d.z = dir.z * dist;
+        d.y = obj->CfObject_getPosVector()->y - point.y;
+        *out = d + point;
     }
     return cond;
 }
 
 bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2) {
-    // Sphere-vs-sphere (XZ) push-apart helper. Returns whether the two circles
-    // overlap; when they do and out is non-null, out = a pushed to the far
-    // side of b along the (normalised) centre-to-centre direction.
+    // Whether two circles overlap. When they do and out is given, out is a pushed
+    // to the far side of b along the centre-to-centre direction.
     if (out != 0) *out = a;
-    ml::CVec3 dTmp;    // d = b - a sub temp
-    ml::CVec3 d;       // b - a
-    ml::CVec3 dir;     // centre-to-centre direction (a - b)
-    ml::CVec3 dirTmp;
-    nw4r::math::VEC3Sub(dTmp, b, a);
-    d.set(dTmp);
-    float len2 = ml::CVec3::dot(d, d);
-    bool overlap = len2 <= (r2 + r1) * (r2 + r1);
+    bool overlap = sphereOverlap(&b, &a, r2, r1);
     if (overlap) {
         if (out != 0) {
-            ml::CVec3::sub(dir, a, b);
-            // isZero() inlined (reads the retail epsilon label):
-            bool zero = false;
-            bool zeroTmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zeroTmp = true;
-            }
-            if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero = true;
-            }
-            if (zero) {
+            ml::CVec3 dir = a - b;
+            if (dir.isZero()) {
                 // Randomise the direction when the centres coincide.
                 ml::MTRand* rand = ml::MTRand::getInstance();
                 dir.x = rand->randFloat1() - 0.5f;
                 dir.z = rand->randFloat1() - 0.5f;
             }
-            // Re-check after randomisation:
-            zero = false;
-            zeroTmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zeroTmp = true;
-            }
-            if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero = true;
-            }
-            if (!zero) {
-                // normalizeSub() inlined: exact-zero check, then PSVECNormalize.
-                if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-                    dir = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(dir, dir);
-                }
+            if (!dir.isZero()) {
+                dir.normalizeSub();
             }
             out->x = dir.x * (r1 + r2) + b.x;
             out->z = dir.z * (r1 + r2) + b.z;
@@ -536,162 +353,63 @@ bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3*
     return overlap;
 }
 
-int VecMath_PushOutSphere(cf::CfObject* obj, ml::CVec3* point, float radius, ml::CVec3* out) {
-    // Push point out to the surface of the object's collision sphere (center
-    // d = pos + (0,1,0), radius 0.25 + radius) when it is inside, writing the
-    // pushed position to out. Returns whether the point was inside the sphere.
-    // Full-3D variant of VecMath_PushOutCircleXZ (no XZ flattening).
-    // Declaration order controls MWCC stack-slot allocation (reverse order).
-    ml::CVec3 d;
-    {
-        // Scoped so the vcall result's live range ends before the body.
-        ml::CVec3* pos = obj->CfObject_getPosVector();
-        d.x = pos->x;
-        d.y = pos->y;
-        d.z = pos->z;
-    }
-    ml::CVec3 dir;
-    ml::CVec3 d2;
-    ml::CVec3 d3;
-    ml::CVec3 outTmp;
-    nw4r::math::VEC3 dvTmp;
-    nw4r::math::VEC3 dv;
-    ml::CVec3 dirTmp;
-    ml::CVec3 d2Tmp;
-    ml::CVec3 d3Tmp;
-    ml::CVec3 tAdd;
+int VecMath_PushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out) {
+    // Whether point is within the object's radius (centre raised by 1). When
+    // it is and out is given, out is the point pushed out to the boundary.
+    ml::CVec3 d = *obj->CfObject_getPosVector();
     if (out != 0) *out = d;
-    // Retail computes the squared test radius before the subtraction.
-    float R = radius + 0.25f;
     d.y += 1.0f;
-    nw4r::math::VEC3Sub(&dvTmp, *point, d);
-    dv = dvTmp;
-    bool cond = nw4r::math::VEC3Dot(&dv, &dv) <= R * R;
+    int cond = sphereOverlap(&point, &d, radius, 0.25f);
     if (cond && out != 0) {
-        nw4r::math::VEC3Sub(dirTmp, d, *point);
-        dir.set(dirTmp);
-        bool zero = false;
-        bool zeroTmp = false;
-        if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-            zeroTmp = true;
-        }
-        if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-            zero = true;
-        }
-        if (zero) {
+        ml::CVec3 dir = d - point;
+        if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            nw4r::math::VEC3Sub(d2Tmp, *obj->CfObject_getPosVector(), *reinterpret_cast<const ml::CVec3*>(&obj->mSubObj54));
-            d2.set(d2Tmp);
-            nw4r::math::VEC3Sub(d3Tmp, d2, *point);
-            d3.set(d3Tmp);
-            dir = d3;
-            bool zero2 = false;
-            bool zero2Tmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zero2Tmp = true;
-            }
-            if (zero2Tmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero2 = true;
-            }
-            if (zero2) return 1;
+            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            dir = back - point;
+            if (dir.isZero()) return 1;
         }
-        // Normalize the direction (exact-zero shortcut, then PSVECNormalize).
-        if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-            dir = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(dir, dir);
-        }
-        float R2 = 0.25f + radius;
-        d.x = dir.x * R2;
-        d.z = dir.z * R2;
-        d.y = obj->CfObject_getPosVector()->y - point->y;
-        nw4r::math::VEC3Add(tAdd, d, *point);
-        outTmp.set(tAdd);
-        *out = outTmp;
+        dir.normalizeSub();
+        float dist = 0.25f + radius;
+        d.x = dir.x * dist;
+        d.z = dir.z * dist;
+        d.y = obj->CfObject_getPosVector()->y - point.y;
+        *out = d + point;
     }
     return cond;
 }
 
 int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, float radius,
                   float h) {
-    // Cylinder test: true when the raised center (pos + (0,1,0)) is within the
-    // horizontal radius of point's XZ position AND point's Y is within h of the
-    // raised center. On a hit the point is pushed out of the cylinder side and
-    // written to out.
-    bool cond2;
-    bool cond1;
-    ml::CVec3 d;
-    ml::CVec3 dir;
-    ml::CVec3 d2;
-    ml::CVec3 d3;
-    ml::CVec3 outTmp;
-    ml::CVec3 dvTmp;
-    ml::CVec3 dv;
-    ml::CVec3 dirTmp;
-    ml::CVec3 d2Tmp;
-    ml::CVec3 d3Tmp;
-    ml::CVec3 tAdd;
-    d.set(*obj->CfObject_getPosVector());
+    // Whether the raised centre (pos + (0,1,0)) is in the cylinder of the given
+    // radius and height standing on point. When it is and out is given, out is the
+    // point pushed out through the side.
+    ml::CVec3 d = *obj->CfObject_getPosVector();
     if (out != 0) *out = d;
     d.y += 1.0f;
-    nw4r::math::VEC3Sub(dvTmp, d, point);
-    dv.x = dvTmp.x;
-    dv.y = 0.0f;  // XZ-plane distance
-    dv.z = dvTmp.z;
-    float R = 0.25f + radius;
-    cond1 = nw4r::math::VEC3LenSq(dv) <= R * R;
-    cond2 = point.y <= d.y && d.y <= point.y + h;
-    if (cond1) {
-        if (cond2 && out != 0) {
-            if (cond1) {
-            nw4r::math::VEC3Sub(dirTmp, d, point);
-            dir.x = dirTmp.x;
-            dir.y = 0.0f;  // XZ-plane direction
-            dir.z = dirTmp.z;
-            bool zero = false;
-            bool zeroTmp = false;
-            if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                zeroTmp = true;
-            }
-            if (zeroTmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                zero = true;
-            }
-            if (zero) {
+    int inHeight;
+    int inRadius = VecMath_CircleOverlapXZ(&d, &point, 0.25f, radius);
+    float top = point.y + h;
+    inHeight = point.y <= d.y && d.y <= top;
+    if (inRadius && inHeight && out != 0) {
+        if (inRadius) {
+            ml::CVec3 dir = d - point;
+            dir.y = 0.0f;
+            if (dir.isZero()) {
                 // Coincident centers: retry from the object's reference point.
-                ml::CVec3* pos = obj->CfObject_getPosVector();
-                nw4r::math::VEC3Sub(d2Tmp, *pos, *reinterpret_cast<const ml::CVec3*>(&obj->mSubObj54));
-                d2.set(d2Tmp);
-                nw4r::math::VEC3Sub(d3Tmp, d2, point);
-                d3.set(d3Tmp);
-                dir = d3;
+                ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+                dir = back - point;
                 dir.y = 0.0f;
-                bool zero2 = false;
-                bool zero2Tmp = false;
-                if (ml::math::abs(dir.x) <= ml::epsilon && ml::math::abs(dir.y) <= ml::epsilon) {
-                    zero2Tmp = true;
-                }
-                if (zero2Tmp && ml::math::abs(dir.z) <= ml::epsilon) {
-                    zero2 = true;
-                }
-                if (zero2) return 1;
+                if (dir.isZero()) return 1;
             }
-            // Normalize the XZ direction (exact-zero shortcut, then PSVECNormalize).
-            if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z == 0.0f) {
-                dir = ml::CVec3::zero;
-            } else {
-                PSVECNormalize(dir, dir);
-            }
-            float R2 = 0.25f + radius;
-            d.x = dir.x * R2;
-            d.z = dir.z * R2;
+            dir.normalizeSub();
+            float dist = 0.25f + radius;
+            d.x = dir.x * dist;
+            d.z = dir.z * dist;
             d.y = obj->CfObject_getPosVector()->y - point.y;
-            }
-            nw4r::math::VEC3Add(tAdd, d, point);
-            outTmp.set(tAdd);
-            *out = outTmp;
         }
+        *out = d + point;
     }
-    return cond1 && cond2;
+    return inRadius && inHeight;
 }
 
 void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::CVec3* max, ml::CVec3* dst) {
@@ -714,32 +432,17 @@ void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::
     }
 }
 
-int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
+int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const ml::CMat34* mat,
                   ml::CVec3* out) {
-    // AABB test: the raised center d = pos + (0,1,0) (optionally transformed by
-    // mat) is clamped into the box [a-0.5, b+0.5]; if the clamp moved it, the
-    // point was inside and is pushed out onto the face plane facing the object's
-    // reference direction (chosen by which face the reference direction
-    // exceeds), then written to out with its Y replaced by the object's Y.
-    ml::CVec3 clamped; // 0x100 - clamp result
-    ml::CVec3 d;       // 0xf4 - raised center
-    ml::CVec3 min;     // 0xe8
-    ml::CVec3 max;     // 0xdc
-    ml::CVec3 v0;      // 0xd0 - face normal
-    ml::CVec3 v1;      // 0xc4 - face point (min/max corner)
-    ml::CVec3 dir;     // 0xb8 - pos - mRef
-    float dot;         // 0xb4
-    ml::CVec3 tmp;     // 0xa8 - v0 copy
-    ml::CVec3 outTmp;  // 0x5c
-    ml::CVec3 tA;      // 0x50 - PSMTXMultVec result
-    ml::CVec3 tB;      // 0x44 - distance diff temp
-    ml::CVec3 diff;    // 0x38 - clamped - d
-    ml::CVec3 dirTmp;  // 0x2c - pos - mRef sub result
-    ml::CVec3 diff2;   // 0x20 - clamped - proj
-    ml::CVec3 tC;      // 0x14 - VEC3Scale result
-    ml::CVec3 proj;    // 0x8 - scaled direction
-    d.set(*obj->CfObject_getPosVector());
+    // Whether the raised centre (pos + (0,1,0), transformed by mat when given) is in
+    // the box [a - 0.5, b + 0.5]. When it is and out is given, out is the centre
+    // projected onto the face the object's reference direction leaves through, at
+    // the object's height.
+    ml::CVec3 clamped;
+    ml::CVec3 d = *obj->CfObject_getPosVector();
     if (out != 0) *out = d;
+    ml::CVec3 min;
+    ml::CVec3 max;
     min.x = a.x - 0.5f;
     min.y = a.y - 0.5f;
     min.z = a.z - 0.5f;
@@ -748,47 +451,38 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
     max.z = b.z + 0.5f;
     d.y += 1.0f;
     if (mat != 0) {
-        PSMTXMultVec(mat, d, tA);
-        d = tA;
+        d = *mat * d;
     }
-    VecMath_ClampVecAABB(&d, &min, &max, &clamped);
-    // Inside the box iff the clamp left d unchanged (squared distance 0).
-    nw4r::math::VEC3Sub(tB, clamped, d);
-    diff.x = tB.x;
-    diff.y = tB.y;
-    diff.z = tB.z;
     float R = 0.0f;
-    bool cond = nw4r::math::VEC3Dot(diff, diff) <= R * R;
+    VecMath_ClampVecAABB(&d, &min, &max, &clamped);
+    // Inside the box iff the clamp left d unchanged.
+    bool cond = ml::CVec3::distSq(clamped, d) <= R * R;
     if (cond && out != 0) {
-        nw4r::math::VEC3Sub(dirTmp, *obj->CfObject_getPosVector(), *reinterpret_cast<const ml::CVec3*>(&obj->mSubObj54));
-        dir.x = dirTmp.x;
-        dir.y = dirTmp.y;
-        dir.z = dirTmp.z;
-        // Pick the face the reference direction points at.
+        // The face the reference direction leaves through.
+        ml::CVec3 normal;
+        ml::CVec3 corner;
+        ml::CVec3 dir = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
         if (dir.z <= min.z) {
-            v0 = ml::CVec3(0.0f, 0.0f, -1.0f);
-            v1 = min;
+            normal = ml::CVec3(0.0f, 0.0f, -1.0f);
+            corner = min;
         } else if (dir.z >= max.z) {
-            v0 = ml::CVec3(0.0f, 0.0f, 1.0f);
-            v1 = max;
+            normal = ml::CVec3(0.0f, 0.0f, 1.0f);
+            corner = max;
         } else if (dir.x <= min.x) {
-            v0 = ml::CVec3(-1.0f, 0.0f, 0.0f);
-            v1 = min;
+            normal = ml::CVec3(-1.0f, 0.0f, 0.0f);
+            corner = min;
         } else if (dir.x >= max.x) {
-            v0 = ml::CVec3(1.0f, 0.0f, 0.0f);
-            v1 = max;
+            normal = ml::CVec3(1.0f, 0.0f, 0.0f);
+            corner = max;
         } else {
             return cond;
         }
-        // Project clamped onto the plane v0.x = v0.v1.
-        dot = nw4r::math::VEC3Dot(v0, v1);
-        tmp = v0;
-        float t = nw4r::math::VEC3Dot(tmp, clamped) - dot;
-        nw4r::math::VEC3Scale(tC, tmp, t);
-        proj.set(tC);
-        nw4r::math::VEC3Sub(diff2, clamped, proj);
-        outTmp.set(diff2);
-        *out = outTmp;
+        ml::CPlane plane;
+        plane.mNormal = normal;
+        plane.mDist = nw4r::math::VEC3Dot(normal, corner);
+        // The centre moved onto the face along its normal.
+        float dist = nw4r::math::VEC3Dot(plane.mNormal, clamped) - plane.mDist;
+        *out = clamped - plane.mNormal * dist;
         out->y = obj->CfObject_getPosVector()->y;
     }
     return cond;
@@ -804,9 +498,9 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
 
     // Position floats read into locals so the constant stores schedule first;
     // retail fetches E8/D8 before the three position loads.
-    float px = center->x;
-    float py = center->y;
     float pz = center->z;
+    float py = center->y;
+    float px = center->x;
     ml::CMat34 mat(
         1.0f, 0.0f, 0.0f, px,
         0.0f, 1.0f, 0.0f, py,
@@ -832,8 +526,8 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
             float s3 = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
             float c3 = nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)j / seg));
             // Multiply order mirrors retail: y1, x1, x2, y2.
-            float y1 = rc1 * s3;
             float x1 = rc1 * c3;
+            float y1 = rc1 * s3;
             float x2 = rc2 * c3;
             float y2 = rc2 * s3;
             draw.add(ml::CVec3(x1, y1, rs1));
@@ -851,8 +545,6 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
 // never be merged into block-scoped temporaries.
 void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* endPt,
                                             const ml::CCol4* col, bool mode, float radius) {
-    ml::CVec3 p01, p02, p03, p04, p05, p06;
-    ml::CVec3 p07, p08, p09, p10, p11, p12;
     // Axis direction: end - start via operator- (inlined VEC3Sub paired-single
     // kernel into a temp, then component copy into dir).
     ml::CVec3 dir = *endPt - *start;
@@ -863,7 +555,7 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
     VecMath_BuildFacingMatrix(&mat, &dir, start);
 
     if (mode == false) {
-        radius = radius * 0.77f;
+        radius *= 0.77f;
     }
 
     CDrawGX draw;
@@ -873,103 +565,134 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
     // Cylinder wall drawn as two 18-vertex triangle strips. Every angle is
     // recomputed naively in double exactly like retail - no CSE between the
     // CosFIdx/SinFIdx calls.
-    double twoPi = 2.0 * ml::pi;
     int seg = 8;
     draw.begin(6, 0x12);
     for (int i = 0; i <= seg; i++) {
-        float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        mat.mul(p01, ml::CVec3(c, s, 0.0f));
-        draw.add(ml::CVec3(p01));
-        mat.mul(p02, ml::CVec3(c, s, len));
-        draw.add(ml::CVec3(p02));
+        float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+        float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+        draw.add(mat * ml::CVec3(c, s, 0.0f));
+        draw.add(mat * ml::CVec3(c, s, len));
     }
     draw.end();
     draw.begin(6, 0x12);
     for (int i = 0; i <= seg; i++) {
-        float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        mat.mul(p03, ml::CVec3(c, s, len));
-        draw.add(ml::CVec3(p03));
-        mat.mul(p04, ml::CVec3(c, s, 0.0f));
-        draw.add(ml::CVec3(p04));
+        float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+        float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+        draw.add(mat * ml::CVec3(c, s, len));
+        draw.add(mat * ml::CVec3(c, s, 0.0f));
     }
     draw.end();
 
     if (mode != false) {
         // Capsule: negative hemisphere cap center then its rim ring.
         draw.begin(7, 0xa);
-        mat.mul(p05, ml::CVec3(0.0f, 0.0f, -radius));
-        draw.add(ml::CVec3(p05));
+        draw.add(mat * ml::CVec3(0.0f, 0.0f, -radius));
         for (int i = 0; i <= seg; i++) {
-            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-            mat.mul(p06, ml::CVec3(c, s, 0.0f));
-            draw.add(ml::CVec3(p06));
+            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+            draw.add(mat * ml::CVec3(c, s, 0.0f));
         }
         draw.end();
 
         // Positive cap: apex at len+radius, rim ring walked with descending
         // angles (seg - i) like retail.
         draw.begin(7, 0xa);
-        mat.mul(p07, ml::CVec3(0.0f, 0.0f, len + radius));
-        draw.add(ml::CVec3(p07));
+        draw.add(mat * ml::CVec3(0.0f, 0.0f, len + radius));
         for (int i = 0; i <= seg; i++) {
-            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)(seg - i) / seg));
-            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)(seg - i) / seg));
-            mat.mul(p08, ml::CVec3(c, s, len));
-            draw.add(ml::CVec3(p08));
+            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)(seg - i) / seg));
+            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)(seg - i) / seg));
+            draw.add(mat * ml::CVec3(c, s, len));
         }
         draw.end();
     } else {
         // Plain cylinder caps: flat disc center + rim ring at each end.
         draw.begin(7, 0xa);
-        mat.mul(p09, ml::CVec3(0.0f, 0.0f, 0.0f));
-        draw.add(ml::CVec3(p09));
+        draw.add(mat * ml::CVec3(0.0f, 0.0f, 0.0f));
         for (int i = 0; i <= seg; i++) {
-            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-            mat.mul(p10, ml::CVec3(c, s, 0.0f));
-            draw.add(ml::CVec3(p10));
+            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)i / seg));
+            draw.add(mat * ml::CVec3(c, s, 0.0f));
         }
         draw.end();
 
         draw.begin(7, 0xa);
-        mat.mul(p11, ml::CVec3(0.0f, 0.0f, len));
-        draw.add(ml::CVec3(p11));
+        draw.add(mat * ml::CVec3(0.0f, 0.0f, len));
         for (int i = 0; i <= seg; i++) {
-            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)(seg - i) / seg));
-            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)(seg - i) / seg));
-            mat.mul(p12, ml::CVec3(c, s, len));
-            draw.add(ml::CVec3(p12));
+            float c = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (double)(seg - i) / seg));
+            float s = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (double)(seg - i) / seg));
+            draw.add(mat * ml::CVec3(c, s, len));
         }
         draw.end();
     }
 }
 
-static inline float distSq(const ml::CVec3& a, const ml::CVec3& b) {
-    ml::CVec3 d = a - b;
-    return d.lenSq();
+// Copy pos to out, 1.5 higher: the point the ground probes start from.
+static inline void raisePoint(ml::CVec3* out, const ml::CVec3* pos) {
+    *out = *pos;
+    out->y += 1.5f;
+}
+
+// Probe the map straight up or down from a point. On a hit, returns nonzero and gives
+// the hit point and its normal.
+static inline int probeGround(const ml::CVec3* from, ml::CVec3* point, ml::CVec3* normal, int filter,
+                              float length, float f2) {
+    int hit = ScnRes_VertRayForward_E398(from, length, f2, filter, 0, 0);
+    if (hit != 0) {
+        ScnRes_CopyEntryHead(point, 0);
+        ScnRes_CopyEntryMid(normal, 0);
+    }
+    return hit;
+}
+
+int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
+    // Two-way variant of VecMath_GroundProbeDown: probe upward and downward and
+    // use the nearer ground height.
+    raisePoint(out, pos);
+    ml::CVec3 normal;
+    ml::CVec3 above(0.0f, 1e+05f, 0.0f);
+    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
+    int hitUp = probeGround(out, &above, &normal, flags, f1, f2);
+    int hitDown = probeGround(out, &ground, &normal, flags, -f1, f2);
+    float distUp = ml::math::abs(above.y - pos->y);
+    float distDown = ml::math::abs(ground.y - pos->y);
+    if (distUp < distDown && hitUp != 0) {
+        ground = above;
+    }
+    int ret = 1;
+    if (hitDown != 0 || hitUp != 0) {
+        ml::CVec3 top;
+        ml::CVec3 end = *out + ml::CVec3(0.0f, -f1, 0.0f);
+        if (ColiQuerySegment(sEneColiProbe, out, &end, 1, 0) != 0) {
+            top.set(sEneColiProbe->mHitPos);
+            if (ml::CVec3::distSq(*out, top) < ml::CVec3::distSq(*out, ground)) {
+                out->y = 0.2f + top.y;
+            } else {
+                out->y = ground.y;
+            }
+            ret = 0;
+        } else {
+            out->y = ground.y;
+        }
+    } else {
+        out->y = pos->y;
+        ret = 0;
+    }
+    return ret;
 }
 int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
     // Raise the point by 1.5 and drop it onto the ground, or onto the collision
     // object standing on it when that one is hit first.
-    *b = *a;
-    b->y += 1.5f;
+    raisePoint(b, a);
     ml::CVec3 normal;
     ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hit = ScnRes_VertRayForward_E398(b, -f, g, filter, 0, 0);
-    if (hit != 0) {
-        ScnRes_CopyEntryHead(&ground, 0);
-        ScnRes_CopyEntryMid(&normal, 0);
-    }
+    int hit = probeGround(b, &ground, &normal, filter, -f, g);
     int ret = 1;
     if (hit != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
         if (ColiQuerySegment(sEneColiProbe, b, &end, 1, 0) != 0) {
             top.set(sEneColiProbe->mHitPos);
-            if (distSq(*b, top) < distSq(*b, ground)) {
+            if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
                 b->y = 0.2f + top.y;
             } else {
                 b->y = ground.y;
@@ -985,50 +708,6 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
     return ret;
 }
 
-int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
-    // Two-way variant of VecMath_GroundProbeDown: probe upward and downward and
-    // use the nearer ground height.
-    *out = *pos;
-    out->y += 1.5f;
-    ml::CVec3 normal;
-    ml::CVec3 above(0.0f, 1e+05f, 0.0f);
-    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hitUp = ScnRes_VertRayForward_E398(out, f1, f2, flags, 0, 0);
-    if (hitUp != 0) {
-        ScnRes_CopyEntryHead(&above, 0);
-        ScnRes_CopyEntryMid(&normal, 0);
-    }
-    int hitDown = ScnRes_VertRayForward_E398(out, -f1, f2, flags, 0, 0);
-    if (hitDown != 0) {
-        ScnRes_CopyEntryHead(&ground, 0);
-        ScnRes_CopyEntryMid(&normal, 0);
-    }
-    float distDown = ml::math::abs(ground.y - pos->y);
-    float distUp = ml::math::abs(above.y - pos->y);
-    if (distUp < distDown && hitUp != 0) {
-        ground = above;
-    }
-    int ret = 1;
-    if (hitDown != 0 || hitUp != 0) {
-        ml::CVec3 top;
-        ml::CVec3 end = *out + ml::CVec3(0.0f, -f1, 0.0f);
-        if (ColiQuerySegment(sEneColiProbe, out, &end, 1, 0) != 0) {
-            top.set(sEneColiProbe->mHitPos);
-            if (distSq(*out, top) < distSq(*out, ground)) {
-                out->y = 0.2f + top.y;
-            } else {
-                out->y = ground.y;
-            }
-            ret = 0;
-        } else {
-            out->y = ground.y;
-        }
-    } else {
-        out->y = pos->y;
-        ret = 0;
-    }
-    return ret;
-}
 
 void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* end,
                                             const ml::CCol4* col, float radius) {

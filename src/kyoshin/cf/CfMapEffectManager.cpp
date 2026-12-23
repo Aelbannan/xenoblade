@@ -97,14 +97,11 @@ void CfMapEffectManager::resetSlots() {
 // CfGameManager.
 int CfMapEffectManager::checkRowRange(int index) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapEffListFileData;
-    BdatValue questId;
-    questId.w = getBdatStringColumnValue(bdat, "questID", index);
+    BdatValue questId = getBdatStringColumnValue(bdat, "questID", index);
     if (questId.h != 0) {
         u16 cur = cf::CfGameManager::getResourceFromTable(questId.h);
-        BdatValue questStart;
-        questStart.w = getBdatStringColumnValue(bdat, "qst_sflg", index);
-        BdatValue questEnd;
-        questEnd.w = getBdatStringColumnValue(bdat, "qst_eflg", index);
+        BdatValue questStart = getBdatStringColumnValue(bdat, "qst_sflg", index);
+        BdatValue questEnd = getBdatStringColumnValue(bdat, "qst_eflg", index);
         u16 first = questStart.b;
         u16 last = questEnd.b;
         if (cur < first || cur > last) {
@@ -112,14 +109,10 @@ int CfMapEffectManager::checkRowRange(int index) {
         }
     }
     u16 cur2 = cf::CfGameManager::getQueuedFileEventCount();
-    BdatValue start1;
-    start1.w = getBdatStringColumnValue(bdat, "sflg1", index);
-    BdatValue end1;
-    end1.w = getBdatStringColumnValue(bdat, "eflg1", index);
-    BdatValue start2;
-    start2.w = getBdatStringColumnValue(bdat, "sflg2", index);
-    BdatValue end2;
-    end2.w = getBdatStringColumnValue(bdat, "eflg2", index);
+    BdatValue start1 = getBdatStringColumnValue(bdat, "sflg1", index);
+    BdatValue end1 = getBdatStringColumnValue(bdat, "eflg1", index);
+    BdatValue start2 = getBdatStringColumnValue(bdat, "sflg2", index);
+    BdatValue end2 = getBdatStringColumnValue(bdat, "eflg2", index);
     if ((cur2 >= start1.h && cur2 <= end1.h && end1.h != 0) ||
         (cur2 >= start2.h && cur2 <= end2.h && end2.h != 0)) {
         return 1;
@@ -194,8 +187,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     // While effects are suppressed, only switch off an existing effect whose
     // row asks to be erased.
     if (gmGameFlags & 0x2000400) {
-        BdatValue erase;
-        erase.w = getBdatStringColumnValue(bdat, "erase", index);
+        BdatValue erase = getBdatStringColumnValue(bdat, "erase", index);
         if (erase.b != 0) {
             CfObjectEff* obj = field_0x0C[index];
             if (obj != 0) {
@@ -211,13 +203,10 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     cf::CfGameManager::getControllerWordA37C(); // result discarded (retail calls it)
     u16 secs = getReloadParam0();
 
-    BdatValue packNo;
-    packNo.w = getBdatStringColumnValue(bdat, "pack_no", index);
-    BdatValue weatherCell;
-    weatherCell.w = getBdatStringColumnValue(bdat, "weather", index);
+    BdatValue packNo = getBdatStringColumnValue(bdat, "pack_no", index);
+    BdatValue weatherCell = getBdatStringColumnValue(bdat, "weather", index);
     u32 weather = weatherCell.b;
-    BdatValue loopCell;
-    loopCell.w = getBdatStringColumnValue(bdat, "loop", index);
+    BdatValue loopCell = getBdatStringColumnValue(bdat, "loop", index);
     u32 loop = loopCell.b;
 
     CfObjectEff** slot = &field_0x0C[index];
@@ -228,8 +217,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         field_0x9C[index] = 0;
     }
 
-    BdatValue flag;
-    flag.w = getBdatStringColumnValue(bdat, "flg_eff", index);
+    BdatValue flag = getBdatStringColumnValue(bdat, "flg_eff", index);
     if (flag.h == 0 ? false : CtrlRemote_TouchBitByArg(flag.h + 0x278a) == 0) {
         // Gated off: force idle state (1) unless already applied.
         if (*slot != 0 && field_0xE4[index] != 1) {
@@ -248,14 +236,11 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
 
     int anySub = 0;
     u16 subs[3];
-    BdatValue time1;
-    time1.w = getBdatStringColumnValue(bdat, "playtime1", index);
+    BdatValue time1 = getBdatStringColumnValue(bdat, "playtime1", index);
     subs[0] = time1.b;
-    BdatValue time2;
-    time2.w = getBdatStringColumnValue(bdat, "playtime2", index);
+    BdatValue time2 = getBdatStringColumnValue(bdat, "playtime2", index);
     subs[1] = time2.b;
-    BdatValue time3;
-    time3.w = getBdatStringColumnValue(bdat, "playtime3", index);
+    BdatValue time3 = getBdatStringColumnValue(bdat, "playtime3", index);
     subs[2] = time3.b;
     CfT_DispatchFrameCounts();
     for (int i = 0; i < 3; i++) {
@@ -293,9 +278,8 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     }
 
     if (*slot == 0 && spawn != 0) {
-        BdatValue progFrame;
-        progFrame.w = getBdatStringColumnValue(bdat, "progframe", index);
-        u8 caster = BdatValue::toU8(getBdatStringColumnValue(bdat, "caster", index));
+        BdatValue progFrame = getBdatStringColumnValue(bdat, "progframe", index);
+        u8 caster = getBdatStringColumnValue(bdat, "caster", index).b;
         CfObject* extra = 0;
         if (caster != 0) {
             extra = cf::CfMapObjList::getEntry(caster);
@@ -316,15 +300,15 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             newObj->mFieldB0 = this;
 
             ml::CVec3 pos;
-            pos.x = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posX", index);
-            pos.y = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posY", index);
-            pos.z = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posZ", index);
+            pos.x = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posX", index).w;
+            pos.y = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posY", index).w;
+            pos.z = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posZ", index).w;
 
             // Rotation in hundredths of a degree.
             ml::CVec3 degrees;
-            degrees.x = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotX", index));
-            degrees.y = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotY", index));
-            degrees.z = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotZ", index));
+            degrees.x = 0.01f * getBdatStringColumnValue(bdat, "rotX", index).s;
+            degrees.y = 0.01f * getBdatStringColumnValue(bdat, "rotY", index).s;
+            degrees.z = 0.01f * getBdatStringColumnValue(bdat, "rotZ", index).s;
             ml::CVec3 rot;
             rot.x = ml::math::degToRad(degrees.x);
             rot.y = ml::math::degToRad(degrees.y);
@@ -339,9 +323,8 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             newObj->setPointEnabled(field_0x138);
 
             if (progFrame.h != 0) {
-                if (BdatValue::toU8(getBdatStringColumnValue(bdat, "skip", index)) != 0) {
-                    flashArg = (float)BdatValue::toU16(
-                        getBdatStringColumnValue(bdat, "calc_frame", index));
+                if (getBdatStringColumnValue(bdat, "skip", index).b != 0) {
+                    flashArg = (float)getBdatStringColumnValue(bdat, "calc_frame", index).h;
                 }
                 newObj->setChildScl__((float)progFrame.h, flashArg);
             }
@@ -354,8 +337,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         for (int i = 1; i <= 8; i++) {
             char* column = gMapEffectColumnName;
             column[6] = '0' + i;
-            u8 kind = BdatValue::toU8(
-                getBdatStringColumnValue(bdat, column, index));
+            u8 kind = getBdatStringColumnValue(bdat, column, index).b;
             int r;
             if (kind == 0) {
                 r = 0;

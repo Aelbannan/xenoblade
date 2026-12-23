@@ -110,7 +110,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
         if (found != NULL) {
             Bdat_GetTable_AA34();
             BdatHeader* file = getFP(lbl_eu_804FA74C);
-            if (BdatValue::toU8(getBdatStringColumnValue(file, lbl_eu_804FA74C + 0x10, idx)) == 0) {
+            if (getBdatStringColumnValue(file, lbl_eu_804FA74C + 0x10, idx).b == 0) {
                 found->unk64 |= 0x10000000;
             }
         }

@@ -81,57 +81,45 @@ CfGimmickJump::CfGimmickJump(int row) {
     LoadBdatClAreaExtents(&mClCollider, bdat, &holder);
 
     // Landing point (centimetres) and facing (degrees).
-    mLandPos.x = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosX", row);
-    mLandPos.y = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosY", row);
-    mLandPos.z = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosZ", row);
-    u32 rotY = getBdatStringColumnValue(holder, "lnRotY", row);
-    mLandYaw = (f32)*(s16*)&rotY * ml::deg2rad;
+    mLandPos.x = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosX", row).w;
+    mLandPos.y = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosY", row).w;
+    mLandPos.z = 0.01f * (f32)(s32)getBdatStringColumnValue(holder, "lnPosZ", row).w;
+    BdatValue rotY = getBdatStringColumnValue(holder, "lnRotY", row);
+    mLandYaw = (f32)rotY.s * ml::deg2rad;
     if (mLandPos.x || mLandPos.y || mLandPos.z) {
         field_74 |= 0x1000;
     } else {
         mLandPos = field_04;
     }
 
-    BdatValue recType;
-    recType.w = getBdatStringColumnValue(holder, "rectype", row);
+    BdatValue recType = getBdatStringColumnValue(holder, "rectype", row);
     field_66 = recType.b;
-    BdatValue msgId;
-    msgId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
-    BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
+    BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
-    BdatValue jpEF;
-    jpEF.w = getBdatStringColumnValue(holder, "jpEF", row);
+    BdatValue jpEF = getBdatStringColumnValue(holder, "jpEF", row);
     mJumpEffect = jpEF.b;
-    BdatValue jpSE;
-    jpSE.w = getBdatStringColumnValue(holder, "jpSE", row);
+    BdatValue jpSE = getBdatStringColumnValue(holder, "jpSE", row);
     mJumpSe = jpSE.h;
-    BdatValue jumpS;
-    jumpS.w = getBdatStringColumnValue(holder, "jumpS", row);
+    BdatValue jumpS = getBdatStringColumnValue(holder, "jumpS", row);
     mJumpS = jumpS.b;
-    BdatValue wait;
-    wait.w = getBdatStringColumnValue(holder, "wait", row);
+    BdatValue wait = getBdatStringColumnValue(holder, "wait", row);
     mWait = wait.b;
-    BdatValue efAttr;
-    efAttr.w = getBdatStringColumnValue(holder, "EFATR", row);
+    BdatValue efAttr = getBdatStringColumnValue(holder, "EFATR", row);
     mEffectAttr = efAttr.b;
-    BdatValue rkWait;
-    rkWait.w = getBdatStringColumnValue(holder, "rkWait", row);
+    BdatValue rkWait = getBdatStringColumnValue(holder, "rkWait", row);
     mRiseWait = 30.0f * rkWait.b;
-    BdatValue top;
-    top.w = getBdatStringColumnValue(holder, "top", row);
+    BdatValue top = getBdatStringColumnValue(holder, "top", row);
     mTop = top.h;
-    BdatValue time;
-    time.w = getBdatStringColumnValue(holder, "time", row);
+    BdatValue time = getBdatStringColumnValue(holder, "time", row);
     mRiseFrames = 30.0f * time.b;
     if (mRiseFrames) {
         mRiseSpeed = mTop / mRiseFrames;
     } else {
         mRiseSpeed = 0.0f;
     }
-    BdatValue exTime;
-    exTime.w = getBdatStringColumnValue(holder, "exTime", row);
+    BdatValue exTime = getBdatStringColumnValue(holder, "exTime", row);
     f32 extra = 30.0f * exTime.b;
     if (mRiseFrames < extra) {
         mRiseFrames = extra;

@@ -70,11 +70,6 @@ namespace cf {
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfModel_GetSpeedRate(void* obj, f32* vec);
 
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 }
-
-// Data imports (plain globals - MWCC does not mangle global data names).
-extern f32 lbl_eu_80656C40[3];
-extern f32 lbl_eu_80656C64[3];

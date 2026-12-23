@@ -21,12 +21,9 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
 
     // Read three bdat string cells (the cells are string pointers); lower
     // 16 bits go into the u16 bounds, the low byte into the type.
-    u32 vMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
-    field_6C = *(u16*)&vMin;
-    u32 vMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
-    field_6E = *(u16*)&vMax;
-    u32 vType = getBdatStringColumnValue(holder, "naviOff", row);
-    mType = *(u8*)&vType;
+    field_6C = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row).h;
+    field_6E = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row).h;
+    mType = getBdatStringColumnValue(holder, "naviOff", row).b;
 
     CfGimmick_UpdateColliderMatrix();
 }

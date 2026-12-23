@@ -1,6 +1,7 @@
 #pragma once
 
 #include <revolution/MTX.h>
+#include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
 
 // Canonical C++ declarations for the math helpers defined in code_800A3B24.cpp.
@@ -28,11 +29,11 @@ namespace cf { class CfObject; }
 // each writes the pushed-out point to out (when given) and returns hit.
 int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
                                       float radius);
-int VecMath_PushOutCircleXZ(cf::CfObject* obj, nw4r::math::VEC3* point, float radius, ml::CVec3* out);
-int VecMath_PushOutSphere(cf::CfObject* obj, ml::CVec3* point, float radius, ml::CVec3* out);
+int VecMath_PushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out);
+int VecMath_PushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out);
 int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, float radius,
                                        float h);
-int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
+int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const ml::CMat34* mat,
                                      ml::CVec3* out);
 int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2);
 // Downward ground probe from a (raised 1.5): writes the snapped point to b, returns

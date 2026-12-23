@@ -700,7 +700,7 @@ void cf::CfObjectModel::notifyReady() {
 
 // Tail-call the sub-object's vtable slot 0x8C (CfObject_getMoveSpeedRate
 // in the base vtable layout); the 2nd argument rides along untouched in r4.
-extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
+void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
     if (model->mSubObj98 != 0) {
         ((cf::CfObject*)model->mSubObj98)->CfObject_getMoveSpeedRate();
     }

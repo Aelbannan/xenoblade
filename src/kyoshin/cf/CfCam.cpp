@@ -137,8 +137,8 @@ void cfCam_reloadDefaults(int arg1, int arg2) {
     heightCol += *suffix;
     pitchCol += *suffix;
 
-    f32 height = 0.01f * BdatValue::toS16(getBdatStringColumnValue(table, heightCol.c_str(), col));
-    f32 pitch = 0.1f * BdatValue::toS16(getBdatStringColumnValue(table, pitchCol.c_str(), col));
+    f32 height = 0.01f * getBdatStringColumnValue(table, heightCol.c_str(), col).s;
+    f32 pitch = 0.1f * getBdatStringColumnValue(table, pitchCol.c_str(), col).s;
     cfCamTuneScaledVec.y = height;
     cfCamVar_7p5f = pitch;
 

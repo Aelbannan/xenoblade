@@ -25,6 +25,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "monolib/math/CCol3.hpp"
 
 
 // The member sub-objects construct implicitly before this body (flusher
@@ -43,8 +44,7 @@ void cf::CChainState::Tmr_Reset() {
     if (field_0 != 0) {
         visionSharedStateFlags &= 0xFE;
         field_84.resetChainTime();
-        mWave.mObject = 0;
-        mWave.mCounter = 0;
+        mWave.clear();
     }
     field_0 = 0;
     field_4 = 0;
@@ -60,12 +60,6 @@ void cf::CChainState::Tmr_Update() {
     if (field_0 == 0) return;
 
     int changed = 0;
-    // Wave interpolation buffers, declared at function scope so their live
-    // ranges match the retail allocation.
-    f32 s;
-    f32 src[3];
-    f32 prodT[3];
-    f32 dst[3];
     // Null-preserving base conversion: the retail conditional-addi form.
     if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_4)) == 0) {
         field_4 = 0;
@@ -74,8 +68,7 @@ void cf::CChainState::Tmr_Update() {
     if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_8)) == 0) {
         field_8 = 0;
         changed = 1;
-        mWave.mObject = 0;
-        mWave.mCounter = 0;
+        mWave.clear();
     }
     if (findObjectById((int)field_C) == 0) {
         field_C = 0;
@@ -87,8 +80,7 @@ void cf::CChainState::Tmr_Update() {
         if (field_0 != 0) {
             visionSharedStateFlags &= 0xFE;
             field_84.resetChainTime();
-            mWave.mObject = 0;
-            mWave.mCounter = 0;
+            mWave.clear();
         }
         field_0 = 0;
         field_4 = 0;
@@ -101,25 +93,7 @@ void cf::CChainState::Tmr_Update() {
         if (field_9C.unk0 > 0) field_9C.unk0--;
         Tmr_Advance();
 
-        if (mWave.mObject != 0) {
-            // Phase counter wraps at 0x23, then drives a sinusoidal
-            // interpolation between the two 3-float colour/scale tables.
-            mWave.mCounter++;
-            if (mWave.mCounter >= 0x23) mWave.mCounter = 0;
-
-            s = sin(3.14f * (f32)mWave.mCounter / 35.0f);
-            src[0] = lbl_eu_80656C40[0] * s;
-            src[1] = lbl_eu_80656C40[1] * s;
-            src[2] = lbl_eu_80656C40[2] * s;
-            prodT[0] = lbl_eu_80656C64[0] * (1.0f - s);
-            prodT[1] = lbl_eu_80656C64[1] * (1.0f - s);
-            prodT[2] = lbl_eu_80656C64[2] * (1.0f - s);
-            dst[0] = src[0] + prodT[0];
-            dst[1] = src[1] + prodT[1];
-            dst[2] = src[2] + prodT[2];
-            CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), dst);
-        }
-
+        mWave.update();
         tickChainTimer(&field_84);
         if (field_4 != 0) field_4->CfObject_pushRefreshValue(1.0f);
         if (field_8 != 0) field_8->CfObject_pushRefreshValue(1.0f);
@@ -222,12 +196,16 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
     }
 }
 
+static inline cf::CfObjectActor* getActor(u32 id) {
+    return MapFx_ResolveOwner(findObjectById((int)id));
+}
+
 // Chain state-machine advance. Revalidates the battle objects (voice actor,
 // both chain members) then walks the 1/2/3 state transitions.
 void cf::CChainState::Tmr_Advance() {
     int st = 0;
     cf::CfObjectActor* voice =
-        MapFx_ResolveOwner(findObjectById((int)this->field_C));
+        getActor(this->field_C);
     if (voice == 0) st = 1;
     else if (voice->CActorParam_isBattleLocked() != 0) st = 1;
     else if (this->field_4->CActorParam_isBattleLocked() != 0) st = 1;
@@ -310,28 +288,23 @@ void cf::CChainState::Tmr_SetActive(int val) {
     if (this->field_8 != 0) {
         if (val != 0) {
             this->mChainTemp.saveSlots(this->field_8);
-            mWave.mObject = this->field_8;
-            mWave.mCounter = 0;
+            mWave.set(this->field_8);
             this->field_8->CActorParam_setupActorState();
             this->field_8->requestItemLoad(0x40);
             this->field_8->dispatchItemLoad(0x4000);
             this->field_8->CBattleState_clearStatusId(0xeb);
             this->field_8->rebootAction();
 
-            // Warn when the voice actor drifts beyond the chain range: the
-            // squared distance between the chain target and the voice actor's
-            // positions (vtable slot 0xAC of the embedded voice sub-objects).
-            // Spelled as VEC3Sub into a local plus a component-wise copy so
-            // MWCC keeps both stack vectors and the paired-single square-sum.
-            cf::CfObjectActor* voice;
-            cf::CfObjectActor* target = this->field_8;
-            voice = MapFx_ResolveOwner(findObjectById((int)this->field_C));
+            // Only when the actor that started the chain is within 50 of it.
+            u32 id = this->field_C;
+            cf::CfObjectActor* actor = this->field_8;
+            cf::CfObjectActor* owner = getActor(id);
             f32 distSq;
-            if (voice == 0) {
+            if (owner == 0) {
                 distSq = 99999.0f;
             } else {
-                ml::CVec3 d = *voice->CfObject_getPosVector() - *target->CfObject_getPosVector();
-                distSq = nw4r::math::VEC3LenSq(d);
+                ml::CVec3 diff = *owner->CfObject_getPosVector() - *actor->CfObject_getPosVector();
+                distSq = diff.lenSq();
             }
             if (distSq < 2500.0f)
                 this->field_8->CObjectParam_signalActionEnd(this->field_C);
@@ -345,9 +318,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
             this->field_8->clearRingBits0006();
             static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);
             if (mWave.mObject != 0)
-                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), lbl_eu_80656C40);
-            mWave.mObject = 0;
-            mWave.mCounter = 0;
+                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), &ml::CCol3::white.r);
+            mWave.clear();
             this->mChainTemp.restoreSlots(this->field_8);
         }
     }
@@ -401,24 +373,38 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     return 1;
 }
 
+// Whether the arts in one of the eight normal slots are of the reverse-cone range type
+// and pass the usage check.
+static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
+    if (0 > slot || slot >= 8) return 0;
+    cf::CAttackParam* arts = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), slot);
+    if (checkArtsFull(arts, obj, -2) != 0) return 0;
+    return arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
+}
+
+// Actor kind 5 has no talent arts (slot 8).
+static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
+    return obj->unk8C_3 == 5 && slot == 8;
+}
+
+// Usage check of an arts slot; slot 8 is the talent arts.
+static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
+    if (slot < 8) {
+        return checkArtsFull((cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), slot), obj, flags);
+    }
+    if (slot == 8) {
+        return checkArtsFull((cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, flags);
+    }
+    return 0;
+}
+
 // Chain-target arts gate: with an active chain, when flag==0 scan arts slot
 // cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
 // otherwise only fail while the chain state is still in state 2.
 int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) {
     if (field_0 != 0) {
-        int res;
         if (flag == 0) {
-            if (0 > cnt || cnt >= 8) {
-                res = 0;
-            } else {
-                cf::CAttackParam* artsParam =
-                    (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), cnt);
-                if (checkArtsFull(artsParam, obj, -2) != 0)
-                    res = 0;
-                else
-                    res = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
-            }
-            if (res != 0) return 1;
+            if (isConeReverseArts(obj, cnt)) return 1;
         }
         if (field_0 != 2) return 1;
     }
@@ -460,77 +446,24 @@ int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
 // param is flagged (id == 2 via checkArtsFull -2), then the real usage check
 // with the caller flag (slot 8 uses the RC arts param).
 int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
-    // Declared first: MWCC pins it to r30 across both loops like retail.
-    cf::CAttackParam* artsParam;
-    int f = 0x22;
-    if (flag) f |= 0x10;
+    int flags = 0x22;
+    if (flag) flags |= 0x10;
 
     if (this->field_0 == 2) {
         CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
         if (menu == 0) return 1;
         for (int i = 0; i <= 8; i++) {
             if (menu->checkSlotUsable(i) != 0) continue;
-            // Init-then-flag form: retail emits li r3,0 + conditional set.
-            int menuSkip = 0;
-            if (obj->unk8C_3 == 5 && i == 8) menuSkip = 1;
-            if (menuSkip != 0) continue;
-            // Out-of-range arm spelled as if/else with ||. NOTE (wall class
-            // 13): retail keeps two separate signed compares (cmpi 0/blt,
-            // cmpi 8/blt); the Wii/1.1 compiler locked for this unit always
-            // folds the range test to cmpli 7/bgt - cf. the Tmr_Start
-            // version-split note above.
-            int skip;
-            if (i < 0 || i >= 8) {
-                skip = 0;
-            } else {
-                artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i);
-                if (checkArtsFull(artsParam, obj, -2) != 0)
-                    skip = 0;
-                else
-                    skip = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
-            }
-            if (skip != 0) continue;
-            int res;
-            if (i < 8) {
-                res = checkArtsFull(
-                    (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i), obj, f);
-            } else if (i == 8) {
-                res = checkArtsFull(
-                    (cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, f);
-            } else {
-                res = 0;
-            }
-            if (res == 0) return 1;
+            if (isMissingSlot(obj, i)) continue;
+            if (isConeReverseArts(obj, i)) continue;
+            if (checkSlotArts(obj, i, flags) == 0) return 1;
         }
-        return 0;
-    }
-
-    for (int i = 0; i <= 8; i++) {
-        int menuSkip = 0;
-        if (obj->unk8C_3 == 5 && i == 8) menuSkip = 1;
-        if (menuSkip != 0) continue;
-        int skip;
-        if (i < 0 || i >= 8) {
-            skip = 0;
-        } else {
-            artsParam = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i);
-            if (checkArtsFull(artsParam, obj, -2) != 0)
-                skip = 0;
-            else
-                skip = (artsParam->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
+    } else {
+        for (int i = 0; i <= 8; i++) {
+            if (isMissingSlot(obj, i)) continue;
+            if (isConeReverseArts(obj, i)) continue;
+            if (checkSlotArts(obj, i, flags) == 0) return 1;
         }
-        if (skip != 0) continue;
-        int res;
-        if (i < 8) {
-            res = checkArtsFull(
-                (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), i), obj, f);
-        } else if (i == 8) {
-            res = checkArtsFull(
-                (cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, f);
-        } else {
-            res = 0;
-        }
-        if (res == 0) return 1;
     }
     return 0;
 }

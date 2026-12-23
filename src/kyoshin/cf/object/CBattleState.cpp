@@ -19,15 +19,14 @@ u8 sBattleStateParamBlock[8] = {0};
 // "name_dbg" column; its stripped out-of-line copy is why retail pools
 // "name_dbg" ahead of getTelopString's "name" and "".
 const char* getTelopDbgString(int index) {
-    return (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
-                                                 "name_dbg", index);
+    return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
+                                                 "name_dbg", index).str;
 }
 
 // Resolve the bdat string for the given row: read the "name" column; when
 // it is missing or empty, return the empty string.
 const char* getTelopString(int index) {
-    BdatValue name;
-    name.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "name", index);
+    BdatValue name = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "name", index);
     if (name.str != 0 && std::strcmp(name.str, "") != 0) {
         return name.str;
     }
@@ -1120,9 +1119,7 @@ void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
 // unk0C = id and unk30 bit 0 set, then dispatches through vt+0x18
 // (enterStatusEntry) to enter the new status.
 int classifyBattleCommand(int index) {
-    BdatValue elem;
-    elem.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index);
-    return elem.b;
+    return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
 }
 void cf::CBattleState::CBattleState_setBattleParam(int id) {
     if ((u32)id >= 0x12f) {

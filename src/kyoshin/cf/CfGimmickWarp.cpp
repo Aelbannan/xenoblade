@@ -50,17 +50,13 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     BdatHeader* holder = CfBdat::spCurWarpGmFileData;
     field_64 = row;
 
-    BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
+    BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
-    BdatValue warpEF;
-    warpEF.w = getBdatStringColumnValue(holder, "warpEF", row);
+    BdatValue warpEF = getBdatStringColumnValue(holder, "warpEF", row);
     mWarpEffect = warpEF.b;
-    BdatValue warpSE;
-    warpSE.w = getBdatStringColumnValue(holder, "warpSE", row);
+    BdatValue warpSE = getBdatStringColumnValue(holder, "warpSE", row);
     mWarpSe = warpSE.h;
-    BdatValue msgId;
-    msgId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
 
     LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
@@ -73,30 +69,22 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     // The rectype column name starts with the side letter.
     char** columns = (char**)gGimmickBdatColumns;
     columns[10][0] = 'A';
-    BdatValue recTypeA;
-    recTypeA.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
     field_66 = recTypeA.b;
     columns[10][0]++;
-    BdatValue recTypeB;
-    recTypeB.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
-    BdatValue rotYA;
-    rotYA.w = getBdatStringColumnValue(holder, "A_roty", row);
+    BdatValue rotYA = getBdatStringColumnValue(holder, "A_roty", row);
     mRotYA = rotYA.s;
-    BdatValue rotYB;
-    rotYB.w = getBdatStringColumnValue(holder, "B_roty", row);
+    BdatValue rotYB = getBdatStringColumnValue(holder, "B_roty", row);
     mRotYB = rotYB.s;
-    BdatValue itemId;
-    itemId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[15], row);
+    BdatValue itemId = getBdatStringColumnValue(holder, gGimmickBdatColumns[15], row);
     mItemId = itemId.h;
-    BdatValue itemCount;
-    itemCount.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[16], row);
+    BdatValue itemCount = getBdatStringColumnValue(holder, gGimmickBdatColumns[16], row);
     mItemCount = itemCount.h;
-    BdatValue countMin;
-    countMin.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
+    BdatValue countMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
     field_6C = countMin.h;
-    BdatValue countMax;
-    countMax.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
+    BdatValue countMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
     field_6E = countMax.h;
 
     if ((field_66 & 8) == 0) {

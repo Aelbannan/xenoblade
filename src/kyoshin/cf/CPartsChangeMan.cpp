@@ -61,9 +61,9 @@ void CPartsChange_RemoveListNode(reslist<CfPartyInfo*>* list, CfPartyInfo* const
 
 void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
     elem->field_1E &= (u16)~0x4u;
-    u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime",
+    BdatValue val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime",
                                        gCurFldMapRow);
-    u8 row = BdatValue::toU8(val);
+    u8 row = val.b;
     if (row == 0) row = 1;
     f32 v = 60.0f * (30.0f * (f32)row);
     elem->field_10 = v;
@@ -292,15 +292,14 @@ cf::CfObjectActor* cf::CPartsChangeMan::FindActorByObj(CfObjectEne* obj) {
     return result;
 }
 
-// Per-group columns of the map's enemy table ('?' is patched to the group digit).
-char* sLoadEneIdKey = "ene?ID";
-char* sLoadEneNumKey = "ene?num";
-
 // Rebuild the spawn records from the current map's enemy table: one record per
 // row that names at least one enemy group, with its position, radius and flag
 // words. Groups whose enemies stream their own model files add the number of
 // 0xBD000-byte blocks those files take (each file counted once per record).
 void cf::CPartsChangeMan::LoadBdatTables() {
+    // Per-group columns of the map's enemy table ('?' is patched to the group digit).
+    static char* sIdCol = "ene?ID";
+    static char* sNumCol = "ene?num";
     Bdat_GetTable_AA34();
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
@@ -310,16 +309,19 @@ void cf::CPartsChangeMan::LoadBdatTables() {
         return;
     }
     u32 rowBase = Bdat_GetRowBase_B41C(bdat);
-    int rowCount = Bdat_GetMaxRow_B1EC(bdat);    mtl::fixed_vector<u32, 9> files;
-    for (int i = 0; i < rowCount; i++) {        u32 row = i + rowBase;
+    int rowCount = Bdat_GetMaxRow_B1EC(bdat);
+    mtl::fixed_vector<u32, 9> files;
+    for (int i = 0; i < rowCount; i++) {
+        u32 row = i + rowBase;
         ml::CVec3 pos;
-        pos.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "posX", row));
-        pos.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "posY", row));
-        pos.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "posZ", row));
-        f32 radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "Radius", row));
-        u32 spawnFlags = BdatValue::toU8(getBdatStringColumnValue(bdat, "pop_type", row));        u32 recFlags = BdatValue::toU8(getBdatStringColumnValue(bdat, "ene_type", row));
+        pos.x = getBdatStringColumnValue(bdat, "posX", row).s;
+        pos.y = getBdatStringColumnValue(bdat, "posY", row).s;
+        pos.z = getBdatStringColumnValue(bdat, "posZ", row).s;
+        f32 radius = getBdatStringColumnValue(bdat, "Radius", row).h;
+        u32 spawnFlags = getBdatStringColumnValue(bdat, "pop_type", row).b;
+        u32 recFlags = getBdatStringColumnValue(bdat, "ene_type", row).b;
         getBdatStringColumnValue(bdat, "form", row);
-        u8 posScale = BdatValue::toU8(getBdatStringColumnValue(bdat, "posATR", row));
+        u8 posScale = getBdatStringColumnValue(bdat, "posATR", row).b;
         if (posScale == 1) {
             nw4r::math::VEC3Scale(pos, pos, 0.1f);
         } else if (posScale == 2) {
@@ -342,12 +344,11 @@ void cf::CPartsChangeMan::LoadBdatTables() {
         rec.SetFlag400(0);
         files.clear();
         for (u32 j = 1; j <= 5; j++) {
-            char* idKey = sLoadEneIdKey;
-            char* numKey = sLoadEneNumKey;
-            idKey[3] = '0' + j;
-            numKey[3] = '0' + j;
-            f32 idValue = BdatValue::toU16(getBdatStringColumnValue(bdat, idKey, row));            int id = idValue;
-            f32 numValue = BdatValue::toU8(getBdatStringColumnValue(bdat, sLoadEneNumKey, row));
+            sIdCol[3] = '0' + j;
+            sNumCol[3] = '0' + j;
+            f32 idValue = getBdatStringColumnValue(bdat, sIdCol, row).h;
+            int id = idValue;
+            f32 numValue = getBdatStringColumnValue(bdat, sNumCol, row).b;
             int num = numValue;
             rec.field_27[j] = 0;
             rec.field_42[j] = 0;
@@ -355,10 +356,10 @@ void cf::CPartsChangeMan::LoadBdatTables() {
                 continue;
             }
             hasEnemies = true;
-            u8 kind = BdatValue::toU8(getBdatStringColumnValue(curEneList, "named", (u16)id));
+            u8 kind = getBdatStringColumnValue(curEneList, "named", (u16)id).b;
             if (kind >= 4) {
                 rec.field_1E |= 0x200;
-                u32 file = Tok_ParseFile((const char*)getBdatStringColumnValue(eneList, "resource", (u16)id));
+                u32 file = Tok_ParseFile(getBdatStringColumnValue(eneList, "resource", (u16)id).str);
                 bool known = false;
                 if (file == 0) {
                     continue;
@@ -436,10 +437,6 @@ int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32
     return count > 0;
 }
 
-// Per-attempt radius falloff for the spawn scatter: the first try may land at
-// the full radius, each retry pulls in closer until the last one sits on base.
-static f32 sSpawnScatterFalloff[5] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
-
 // Scatter out around base: up to five tries at a random heading and a random
 // fraction of radius (scaled by the falloff table). Without probing the first
 // try is taken as is; otherwise a try counts once a ground probe below it hits
@@ -447,19 +444,24 @@ static f32 sSpawnScatterFalloff[5] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
 // heading drawn, in degrees.
 int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bool probe, f32 radius, f32 gimmickRadius) {
     int angle;
+    f32 rad;
+    // The first try may land at the full radius, each retry pulls in closer until
+    // the last one sits on base.
+    static f32 sSpawnScatterFalloff[5] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
     for (int i = 0; i < 5; i++) {
         angle = ml::math::mtRand(360);
         int percent = ml::math::mtRand(100);
         *out = *base;
         f32 dist = radius * (sSpawnScatterFalloff[i] * (0.01f * (f32)percent));
-        f32 rad = (f32)angle * ml::deg2rad;
+        rad = (f32)angle * ml::deg2rad;
         out->x += dist * nw4r::math::CosRad(rad);
         out->z += dist * nw4r::math::SinRad(rad);
         if (!probe) {
             return angle;
         }
+        f32 maxSlope = 45.0f * ml::deg2rad;
         ml::CVec3 ground;
-        if (VecMath_GroundProbeDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(45.0f * ml::deg2rad))) {
+        if (VecMath_GroundProbeDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(maxSlope))) {
             *out = ground;
             ml::CVec3 avg;
             if (CPartsChange_AverageGimmickOffsets(&avg, out, 2.0f * gimmickRadius)) {
@@ -481,8 +483,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
     f32 dist;
     bool shown;
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
-    BdatValue pv;
-    pv.w = getBdatStringColumnValue(bdat, "snap", row);
+    BdatValue pv = getBdatStringColumnValue(bdat, "snap", row);
     ml::CVec3 pos;
     pos.set(elem->mPos);
     shown = true;
@@ -501,8 +502,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
         }
         angle = CPartsChange_ComputeSpawnPoseBlend(&pos, &elem->mPos, scatter != 0, radius, 1.0f);
     } else {
-        BdatValue av;
-        av.w = getBdatStringColumnValue(bdat, "Dir", row);
+        BdatValue av = getBdatStringColumnValue(bdat, "Dir", row);
         angle = av.h;
     }
     CfObjectMove* player = CfGameManager::getPlayer(0);
@@ -553,8 +553,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
         }
         ene->CfObject_syncMoveHead(angle);
         ene->mGroupId = (row << 4) + group;
-        BdatValue gv;
-        gv.w = getBdatStringColumnValue(bdat, "routeID", row);
+        BdatValue gv = getBdatStringColumnValue(bdat, "routeID", row);
         ene->field_0x45c2 = gv.h;
     }
     return ene;
@@ -588,26 +587,23 @@ int CPartsChange_CheckReloadGate(s32 slotId, u32 flags) {
 // S_FLG_MIN / S_FLG_MAX of the column-name block).
 //
 // The scenario window holds while the scenario flag lies in [S_FLG_MIN, S_FLG_MAX].
-static inline bool inScenarioWindow(BdatHeader* bdat, u16 row) {
+static inline bool inScenarioWindow(BdatHeader* bdat, int row) {
     u16 now = cf::CfGameManager::getQueuedFileEventCount();
-    u16 lo = BdatValue::toU16(getBdatStringColumnValue(bdat, "S_FLG_MIN", row));
-    u16 hi = BdatValue::toU16(getBdatStringColumnValue(bdat, "S_FLG_MAX", row));
+    u16 lo = getBdatStringColumnValue(bdat, "S_FLG_MIN", row).h;
+    u16 hi = getBdatStringColumnValue(bdat, "S_FLG_MAX", row).h;
     return lo <= now && now <= hi;
 }
 
-// A row is live when its quest gate and its scenario window both hold. The
-// quest gate holds when the row has no quest, or its quest is at a matching
-// step -- any step 1..0xFC, or exactly quest_STFLG when set.
-static inline bool isRowActive(BdatHeader* bdat, u16 row) {
-    u16 questId = BdatValue::toU16(getBdatStringColumnValue(bdat, "questID", row));
+static inline bool isRowActive(BdatHeader* bdat, int row) {
+    u16 questId = getBdatStringColumnValue(bdat, "questID", row).h;
     u16 first = 1;
     u16 last = 0xFC;
     u32 step = cf::CfGameManager::getResourceFromTable(questId);
     if (step != 0) {
-        u8 exact = BdatValue::toU8(getBdatStringColumnValue(bdat, "quest_STFLG", row));
-        if (exact != 0) {
-            last = exact;
-            first = exact;
+        BdatValue exact = getBdatStringColumnValue(bdat, "quest_STFLG", row);
+        if (exact.b != 0) {
+            last = exact.b;
+            first = exact.b;
         }
     }
     bool questOk;
@@ -717,8 +713,7 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
             inRange = ml::math::abs(pos->y - rec->mPos.y) < 0.75f * sReslistGaugeB;
         }
         if (inRange && isRowActive(bdat, rec->field_1C)) {
-            BdatValue gate;
-            gate.w = getBdatStringColumnValue(bdat, "POP_TIME", rec->field_1C);
+            BdatValue gate = getBdatStringColumnValue(bdat, "POP_TIME", rec->field_1C);
             if (CPartsChange_CheckReloadGate(frame, gate.b)) {
 
                 if (near) {
@@ -805,9 +800,9 @@ int CPartsChange_CheckNameEntry(u16 eneId, u16 row, u16 group, CfPartsElem4C* ac
     if ((actor->field_1E & 0x20) != 0) {
         // Retail keeps the raw u32 result in a stack slot and reads its
         // first byte (big-endian stw+lbz), i.e. a byte view of the value.
-        u32 val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named",
+        BdatValue val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named",
                                            (s32)eneId);
-        u8 v = BdatValue::toU8(val);
+        u8 v = val.b;
         if (v > 3) ok = 0;
     }
     return ok;
@@ -843,11 +838,9 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
             if (elem->field_10 > 0.0f) {
                 return 0;
             }
-            BdatValue lv;
-            lv.w = getBdatStringColumnValue(bdat, "form", row);
+            BdatValue lv = getBdatStringColumnValue(bdat, "form", row);
             int level = lv.b;
-            BdatValue sv;
-            sv.w = getBdatStringColumnValue(bdat, "form_range", row);
+            BdatValue sv = getBdatStringColumnValue(bdat, "form_range", row);
             f32 scale = sv.b;
             if (0.0f == scale) {
                 scale = 2.0f;
@@ -870,25 +863,21 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
             }
             for (int j = 1; j <= 5u; j++) {
                 sSpawnIdKey[3] = '0' + j;
-                BdatValue idv;
-                idv.w = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
+                BdatValue idv = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
                 if (idv.h == 0) {
                     continue;
                 }
                 sSpawnNumKey[3] = '0' + j;
-                BdatValue nv;
-                nv.w = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
+                BdatValue nv = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
                 int missing = nv.b - (elem->field_27[j] + elem->field_30[j]);
                 for (int k = 0; k < missing; k++) {
                     sSpawnPerKey[3] = '0' + j;
-                    BdatValue pv;
-                    pv.w = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
+                    BdatValue pv = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
                     int percent = pv.b;
                     bool reseed = false;
                     int dropFlag = 0;
                     if (j == 1) {
-                        BdatValue fv;
-                        fv.w = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                        BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = fv.b;
                         if (flag != 0) {
                             if (CPartsChange_IsSubStateClear(flag)) {
@@ -957,15 +946,13 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
             }
             for (int j = 1; j <= 5u; j++) {
                 sSpawnIdKey[3] = '0' + j;
-                BdatValue idv;
-                idv.w = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
+                BdatValue idv = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
                 if (idv.h == 0) {
                     continue;
                 }
                 u8 have = elem->field_27[j];
                 sSpawnNumKey[3] = '0' + j;
-                BdatValue nv;
-                nv.w = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
+                BdatValue nv = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
                 int target = nv.b - elem->field_30[j];
                 for (int k = 0; k < target; k++) {
                     if (have >= target) {
@@ -973,14 +960,12 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                     }
                     int roll = ml::math::mtRand(100);
                     sSpawnPerKey[3] = '0' + j;
-                    BdatValue pv;
-                    pv.w = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
+                    BdatValue pv = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
                     int percent = pv.b;
                     bool reseed = false;
                     int dropFlag = 0;
                     if (j == 1) {
-                        BdatValue fv;
-                        fv.w = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                        BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = fv.b;
                         if (flag != 0) {
                             if (CPartsChange_IsSubStateClear(flag)) {
@@ -1079,11 +1064,10 @@ s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     cf::CPartsChangeMan* mgr = spPartsActorTable;
     if (gmGameFlags & 0x4000000) return 0;
     for (u32 i = 1; i <= 8; i++) {
-        BdatValue col;
-        col.w = getBdatStringColumnValue(bdat, "child_ID", id);
+        BdatValue col = getBdatStringColumnValue(bdat, "child_ID", id);
         id = col.h;
         if (id == 0) break;
-        if (slot != 0 && i != slot) continue;
+        if (slot != 0 && (int)i != slot) continue;
         CfPartsElem4C* e = mgr->FindEntryById(id);
         if (e == 0) break;
         if (!HasAnyPartSlot(e)) {
@@ -1143,10 +1127,10 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     if (CfGameManager::isFieldBlockedByFlag()) {
         return;
     }
-    if (gmGameFlags & 0x02000400) {
+    if (gmGameFlags.test(0x02000400)) {
         return;
     }
-    if ((gmGameFlags & 0x00400000) && !(gmPauseFlags & 0x30)) {
+    if (gmGameFlags.test(0x00400000) && !(gmPauseFlags & 0x30)) {
         return;
     }
     if (CfGameManager::isSceneLoading()) {
@@ -1264,11 +1248,9 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
             continue;
         }
         u16 row = elem->field_1C;
-        BdatValue lv;
-        lv.w = getBdatStringColumnValue(bdat, "form", row);
+        BdatValue lv = getBdatStringColumnValue(bdat, "form", row);
         int level = lv.b;
-        BdatValue sv;
-        sv.w = getBdatStringColumnValue(bdat, "form_range", row);
+        BdatValue sv = getBdatStringColumnValue(bdat, "form_range", row);
         f32 scale = sv.b;
         if (0.0f == scale) {
             scale = 2.0f;
@@ -1288,12 +1270,10 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 continue;
             }
             sEneIdKey[3] = '0' + j;
-            BdatValue idv;
-            idv.w = getBdatStringColumnValue(bdat, sEneIdKey, row);
+            BdatValue idv = getBdatStringColumnValue(bdat, sEneIdKey, row);
             u8 dropFlag = 0;
             if (j == 1) {
-                BdatValue fv;
-                fv.w = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                 dropFlag = fv.b;
                 if (dropFlag != 0) {
                     bool unset = CtrlRemote_TouchBitByArg(dropFlag + 0x1D44) == 0;
@@ -1790,9 +1770,9 @@ void cf::CfPartyInfo::ResolveSlotReplayIds() {
         cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
         if (act != 0) {
             replay = act->unk8C_3;
-            u32 val = getBdatStringColumnValue(
+            BdatValue val = getBdatStringColumnValue(
                 bdat, "named", (s32)replay);
-            u8 b = BdatValue::toU8(val);
+            u8 b = val.b;
             if (b == 2) {
                 mField9A = replay;
                 mFieldA0 |= 4;

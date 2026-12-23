@@ -96,10 +96,10 @@ extern const float gmFieldCountdownStart = 180.0f;
 void loadLayoutScales() {
     void* tbl = ::cf::CfBdat::spFldMapListFileData;
     int row = gCurFldMapRow;
-    sFactoryEventReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_disp_r", row));
-    sTboxReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_release_h", row));
-    sTboxBaseReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_release_r", row));
-    sFactoryEventBaseReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "npc_release_r", row));
+    sFactoryEventReslistSize = getBdatStringColumnValue(tbl, "ene_disp_r", row).b;
+    sTboxReslistSize = getBdatStringColumnValue(tbl, "ene_release_h", row).b;
+    sTboxBaseReslistSize = getBdatStringColumnValue(tbl, "ene_release_r", row).b;
+    sFactoryEventBaseReslistSize = getBdatStringColumnValue(tbl, "npc_release_r", row).b;
 
     // Read the globals back directly (no cross-call float locals - retail
     // reloads each one here instead of keeping it in a callee-saved FPR).
@@ -2875,8 +2875,8 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                         cf::CfGameManager::toggleFlag10(lo, hi, id);
                         flagR20 = true;
                     } else if (ty == 0 && !gate69 && !gate13) {
-                        if ((gmGameFlags & 0x400) == 0 && !flagR20 && !flagR19 &&
-                            (gmGameFlags & 0x20) == 0) {
+                        if (!gmGameFlags.test(0x400) && !flagR20 && !flagR19 &&
+                            !gmGameFlags.test(0x20)) {
                             CfRes_runUpdatePipeline();
                             cf::CfGameManager::clearGlobalState(lo, hi, 0);
                             b63 = true;

@@ -1906,7 +1906,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     // value is 3 (the row key for this item source).
     u16 idx = (u16)(Bdat_GetMaxRow_B1EC(g1) - 1);
     while (idx != 0) {
-        if (BdatValue::toU16(getBdatStringColumnValue(g1, "itemType", (int)idx)) == 3) break;
+        if (getBdatStringColumnValue(g1, "itemType", (int)idx).h == 3) break;
         idx--;
     }
     if (count >= 0xc8) ch = (u8)(ch + 1);

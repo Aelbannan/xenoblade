@@ -556,8 +556,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             cf::CtrlObjectParamEntry* ch = CtrlObjectParam_GetCharEntry(mOwner->unk8C_3);
             u16 id = CItem_getNameIdFromFam(ch->field_02[4]);
             if (id) {
-                BdatValue col;
-                col.w = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData,
+                BdatValue col = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData,
                                                  (const char*)&lbl_eu_80501968[1], id);
                 if (col.b - 3 != b[i])
                     return 0;

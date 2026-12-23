@@ -340,11 +340,6 @@ u32 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
 // bytes (minutes*60 + seconds). Falls back to the static u16 tables when the
 // bdat file or the column is unavailable.
 // name-guess: raw bdat cell word with its leading-byte view
-union CfTBdatCell {
-    u32 w;
-    u8 b;
-};
-
 int CfT_GetClockTimeByMode(int mode) {
     Bdat_GetTable_AA34();
     u32 bdat = cf::CfGameManager::getGlobalPtr640A8();
@@ -368,12 +363,8 @@ int CfT_GetClockTimeByMode(int mode) {
             pSec = "night_m";
         }
         if (pMin != 0) {
-            // The bdat cell word is left-justified: a u8 column value is the
-            // word's leading byte, read back through the union.
-            CfTBdatCell vMin;
-            CfTBdatCell vSec;
-            vMin.w = getBdatStringColumnValue((void*)bdat, pMin, row);
-            vSec.w = getBdatStringColumnValue((void*)bdat, pSec, row);
+            BdatValue vMin = getBdatStringColumnValue((void*)bdat, pMin, row);
+            BdatValue vSec = getBdatStringColumnValue((void*)bdat, pSec, row);
             return vMin.b * 60 + vSec.b;
         }
     }

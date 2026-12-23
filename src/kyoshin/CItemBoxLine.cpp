@@ -2350,6 +2350,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 // arrays at index i+8 (guarded to 12) and refresh the pane hierarchy.
 // ============================================================================
 void CItemBoxLine::BuildPageData(u32 itemData) {
+    void* skills;
     BdatHeader* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
     int n = BdatGetU8Direct(table, "jwl_slot", kind);
@@ -2370,7 +2371,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             if (v != 0) {
                 a = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", v);
                 b = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", v);
-                void* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                skills = ::cf::CfBdat::spBtlSkillListFileData;
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
                 case 0:

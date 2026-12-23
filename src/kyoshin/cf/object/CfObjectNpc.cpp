@@ -137,11 +137,11 @@ void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
 
     // Length-probe the name column: if it exceeds 0x1F chars, fall back to
     // the fixed string baked into the column-name table at +0xC.
-    if (strlen((const char*)getBdatStringColumnValue(
-            fp, "name", unk8C_3)) > 0x1F) {
+    if (strlen(getBdatStringColumnValue(
+            fp, "name", unk8C_3).str) > 0x1F) {
         static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName("OVER");
     } else {
-        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName((const char*)getBdatStringColumnValue(fp, "name", unk8C_3));
+        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", unk8C_3).str);
     }
 
     static_cast<cf::CfObject*>(this)->CfObject_setMoveValue(25.0f);
@@ -150,17 +150,17 @@ void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
     // Speed column (+0x11): byte payload scaled by the model's current scale.
     // (f32) on the byte is MWCC's builtin u8->float conversion: it subtracts
     // the TU's 2^52 pool double, emitted after the eight float literals above.
-    u32 col11 = getBdatStringColumnValue(
+    BdatValue col11 = getBdatStringColumnValue(
         fp, "move_speed", unk8C_3);
     static_cast<cf::CfObject*>(this)->CfObject_setMoveScale(
-        (f32)*(u8*)&col11 /
+        (f32)col11.b /
         *static_cast<cf::CfObject*>(this)->CfObject_getMoveRateScale());
 
     // Fade column (+0x1C): halfword payload divided by the fade-scale factor.
-    u32 col1c = getBdatStringColumnValue(
+    BdatValue col1c = getBdatStringColumnValue(
         fp, "scale", unk8C_3);
     static_cast<cf::CfObject*>(this)->CfObject_setObjScale(
-        (f32)*(u16*)&col1c / 100.0f);
+        (f32)col1c.h / 100.0f);
 
     loadIconType();
 }
@@ -170,9 +170,7 @@ void CfObjectNpc::loadIconType() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
     u16 row = unk8C_3;
-    // Read the icon_type column value (return value's low byte holds it).
-    const char* v = (const char*)getBdatStringColumnValue(fp, "icon_type", row);
-    mIconType = *(const u8*)&v;
+    mIconType = getBdatStringColumnValue(fp, "icon_type", row).b;
 }
 
 // 0x800C0368
@@ -182,7 +180,7 @@ int CfObjectNpc::getRltMeet() {
         u8* fp = (u8*)getFP(mObjectName);
         u16 row = unk8C_3;
         // Lazily load the rlt_meet value from the BDAT column on first access.
-        const char* v = (const char*)getBdatStringColumnValue(fp, "rlt_meet", row);
+        const char* v = getBdatStringColumnValue(fp, "rlt_meet", row).str;
         // Pointer's low halfword holds the rlt_meet id (deref form, not a
         // cast: MWCC emits the retail stw+lha memory round-trip; a (s16)
         // cast folds to a direct sth).

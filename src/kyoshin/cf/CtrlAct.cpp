@@ -192,7 +192,8 @@ void cf::CtrlAct::updateActMain() {
         }
         if (margin > 0.0f) {
             if (!this->mPlayer->hasActorStatus(0x1000)) {
-                if (src->mColi.QuerySpecDispatch(*this->mPlayer->CfObject_getPosVector(), 0, 1) != 0) {
+                CColiNode* coli = src->getColi();
+                if (coli->QuerySpecDispatch(*this->mPlayer->CfObject_getPosVector(), 0, 1) != 0) {
                     this->mField14 = 0.0f;
                 } else {
                     if (margin < 0.1f) {
@@ -1746,10 +1747,9 @@ int cf::CtrlAct::testHeightGap(int flag) {
 // resolves the facing from the player's base-facing angle. The common tail
 // decrements the mParam countdown or re-aims through vf23.
 void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag) {
-    ml::CVec3* target = pos;
     u16 level;
+    ml::CVec3* target = pos;
     bool missed;
-    bool blocked;
     if (flag != 0) {
         this->mField74 &= 0xf83f;
         this->mField7B = 0;
@@ -1759,7 +1759,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         if (this->mField74 & 0x180) {
             this->mField7B++;
             if (this->mField7B >= 30 && (this->mField7B & 0xf) == 15) {
-                if (sEneColiProbe->sweepSegNodes(&this->mPlayer->mColi, &(this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f)), 0, 0) != 0) {
+                if (sEneColiProbe->sweepSegNodes(this->mPlayer->getColi(), &(this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f)), 0, 0) != 0) {
                     this->mField7B = 120;
                 }
             }
@@ -1827,7 +1827,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                       nw4r::math::CosRad(this->mPlayer->CfObject_getMoveHeadAngle()));
         ml::CVec3 from(this->mPlayer->CfObject_getPosVector()->x, 1.0f + this->mPlayer->CfObject_getPosVector()->y,
                        this->mPlayer->CfObject_getPosVector()->z);
-        blocked = false;
+        bool blocked = false;
         if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, &from, &(from + dir * 2.0f), 0, 0, 0) != 0) {
             blocked = true;
         } else {
@@ -1890,14 +1890,15 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         }
         if (near != 0) {
             if (this->mField14) {
-            f32 dx = pos->x - this->mPlayer->CfObject_getPosVector()->x;
-            f32 dz = pos->z - this->mPlayer->CfObject_getPosVector()->z;
-            if (dx * dx + dz * dz <= 2.0f * this->mPlayer->mColi.mExtent.x) {
-                this->mFlags58.mWait = 60;
-                this->mField74 |= 0x1000;
-                this->mField14 = 0.0f;
+                f32 dx = pos->x - this->mPlayer->CfObject_getPosVector()->x;
+                f32 dz = pos->z - this->mPlayer->CfObject_getPosVector()->z;
+                f32 reach = 2.0f * this->mPlayer->getColiRadius();
+                if (dx * dx + dz * dz <= reach) {
+                    this->mFlags58.mWait = 60;
+                    this->mField74 |= 0x1000;
+                    this->mField14 = 0.0f;
+                }
             }
-        }
         }
         this->mField10 = this->mFieldC;
     } else {
@@ -1911,9 +1912,10 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         if (this->mField14) {
             f32 dx = pos->x - this->mPlayer->CfObject_getPosVector()->x;
             f32 dz = pos->z - this->mPlayer->CfObject_getPosVector()->z;
-            if (dx * dx + dz * dz <= 2.0f * this->mPlayer->mColi.mExtent.x) {
-                this->mFlags58.mWait = 60;
+            f32 reach = 2.0f * this->mPlayer->getColiRadius();
+            if (dx * dx + dz * dz <= reach) {
                 this->mField74 |= 0x1000;
+                this->mFlags58.mWait = 60;
                 this->mField14 = 0.0f;
             }
         }

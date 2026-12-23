@@ -311,13 +311,13 @@ void cf::CtrlNpc::updateTalk() {
             mBdatRowIndex = 0;
             // First of the character's six talk rows whose conditions all hold.
             for (u32 i = 0; i < 6; i++) {
-                int row = BdatValue::toU8(getBdatStringColumnValue(npcList, gNpcAutotalkColumnNames[i], mField28->unk8C_3));
+                int row = getBdatStringColumnValue(npcList, gNpcAutotalkColumnNames[i], mField28->unk8C_3).b;
                 if (row == 0) {
                     continue;
                 }
 
-                u16 scenarioS = BdatValue::toU16(getBdatStringColumnValue(talkList, "scenario_s", row));
-                int scenarioE = BdatValue::toU16(getBdatStringColumnValue(talkList, "scenario_e", row));
+                u16 scenarioS = getBdatStringColumnValue(talkList, "scenario_s", row).h;
+                int scenarioE = getBdatStringColumnValue(talkList, "scenario_e", row).h;
                 int cur = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x200001, 0));
                 if (cur < scenarioS) {
                     continue;
@@ -327,12 +327,12 @@ void cf::CtrlNpc::updateTalk() {
                 }
 
                 const char* time = gNpcTimeColumnNames[(u16)cf::CfGameManager::getControllerWordA33C() / 3];
-                u8 open = BdatValue::toU8(getBdatStringColumnValue(talkList, time, row));
+                u8 open = getBdatStringColumnValue(talkList, time, row).b;
                 if (open == 0) {
                     continue;
                 }
 
-                u16 questNo = BdatValue::toU16(getBdatStringColumnValue(talkList, "quest_no", row));
+                u16 questNo = getBdatStringColumnValue(talkList, "quest_no", row).h;
                 if (questNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x022003E8, questNo));
                     if (value != 0xFE && value != 0xFF) {
@@ -340,34 +340,34 @@ void cf::CtrlNpc::updateTalk() {
                     }
                 }
 
-                u16 relateNo = BdatValue::toU16(getBdatStringColumnValue(talkList, "relate_no", row));
+                u16 relateNo = getBdatStringColumnValue(talkList, "relate_no", row).h;
                 if (relateNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x06080190, relateNo));
-                    u8 relate = BdatValue::toU8(getBdatStringColumnValue(talkList, "relate", row));
+                    u8 relate = getBdatStringColumnValue(talkList, "relate", row).b;
                     if (value != relate) {
                         continue;
                     }
                 }
 
-                u8 selectNo = BdatValue::toU8(getBdatStringColumnValue(talkList, "select_no", row));
+                u8 selectNo = getBdatStringColumnValue(talkList, "select_no", row).b;
                 if (selectNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x07980064, selectNo));
-                    u8 select = BdatValue::toU8(getBdatStringColumnValue(talkList, "select", row));
+                    u8 select = getBdatStringColumnValue(talkList, "select", row).b;
                     if (value != select) {
                         continue;
                     }
                 }
 
-                u8 popularNo = BdatValue::toU8(getBdatStringColumnValue(talkList, "popular_no", row));
+                u8 popularNo = getBdatStringColumnValue(talkList, "popular_no", row).b;
                 if (popularNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x210007, popularNo));
-                    u16 popular = BdatValue::toU16(getBdatStringColumnValue(talkList, "popular", row));
+                    u16 popular = getBdatStringColumnValue(talkList, "popular", row).h;
                     if (value < popular) {
                         continue;
                     }
                 }
 
-                u16 npcmeetNo = BdatValue::toU16(getBdatStringColumnValue(talkList, "npcmeet_no", row));
+                u16 npcmeetNo = getBdatStringColumnValue(talkList, "npcmeet_no", row).h;
                 if (npcmeetNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x0A20012C, npcmeetNo));
                     if (value == 0) {
@@ -375,25 +375,25 @@ void cf::CtrlNpc::updateTalk() {
                     }
                 }
 
-                u8 col6HNo = BdatValue::toU8(getBdatStringColumnValue(talkList, "col6_h_no", row));
+                u8 col6HNo = getBdatStringColumnValue(talkList, "col6_h_no", row).b;
                 if (col6HNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x07FC0008, col6HNo));
-                    u16 col6H = BdatValue::toU16(getBdatStringColumnValue(talkList, "col6_h", row));
+                    u16 col6H = getBdatStringColumnValue(talkList, "col6_h", row).h;
                     if (value < col6H) {
                         continue;
                     }
                 }
 
-                u8 col6KNo = BdatValue::toU8(getBdatStringColumnValue(talkList, "col6_k_no", row));
+                u8 col6KNo = getBdatStringColumnValue(talkList, "col6_k_no", row).b;
                 if (col6KNo != 0) {
                     int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x2578001E, col6KNo));
-                    u8 col6K = BdatValue::toU8(getBdatStringColumnValue(talkList, "col6_k", row));
+                    u8 col6K = getBdatStringColumnValue(talkList, "col6_k", row).b;
                     if (value != col6K) {
                         continue;
                     }
                 }
 
-                const char* text = (const char*)getBdatStringColumnValue(talkList, "auto_mes", row);
+                const char* text = getBdatStringColumnValue(talkList, "auto_mes", row).str;
                 message = text;
                 UIWin_CreateTalkWin(mField28->field_0x74, message.c_str(), 0);
                 mBdatRowIndex = row;
@@ -404,7 +404,7 @@ void cf::CtrlNpc::updateTalk() {
             if (row != 0) {
                 const char* time =
                     gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getControllerWordA33C() / 3];
-                u8 open = BdatValue::toU8(getBdatStringColumnValue(talkList, time, row));
+                u8 open = getBdatStringColumnValue(talkList, time, row).b;
                 if (open == 0) {
                     mField28->clearStateFlags8(0x2000);
                     mField28->setStateBitFlag(8);

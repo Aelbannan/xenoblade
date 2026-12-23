@@ -7563,3 +7563,16 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   no member whose class has one. When retail reads a record between the prologue's stores, make the record plain first.
 - `a.add(a, b)` and `a += b` take the operand addresses in a different order, which decides saved registers for loop-invariant addresses.
 - Behaviour fixed in scnLgtUpdateSceneLights: the 0x200 flag follows only a ray hit, the frame counter is signed, scnLgtGetFogCount has one argument.
+
+## 2026-12-24: column reads, vector helpers, chain and key-assign menu (w5 round 7, w7 round 4)
+
+- `getBdatStringColumnValue` returns `BdatValue` by value; readers name the member they want (`.b`, `.h`, `.s`, `.w`, `.str`). The conversion helpers are gone.
+- A column name that is edited in place is a function-local `static char* name = "col1"`. In CItem the .sdata order follows the functions, which fits.
+- code_800A3B24 takes const references and `ml::CMat34`. Its .data split was wrong: 0x805280E8..0x80528178 belongs to CtrlObjectParam, which emits
+  the CObjectState vtable right after its name table. Who emits the CObjectParam vtable is not proven, so that unit now shows the gap.
+- CtrlAct rotateActPose wants `CVec3::scale` to pass its source as a `VEC3*`, CtrlMovePC updateFollow wants the reference. Left as it was until the vector operators are settled together.
+- Behaviour fixed: refreshCharEntry rebuilds the arts only when its argument is 0; PickChain tested status 0xb the wrong way round and used ring flag 0x10
+  for 0x8; CMenuKeyAssign showed the wrong button sets on the classic and Wii paths and tested NPC flag 0x10000000 for 0x8.
+- Not settled: in PushOutBoxMtx retail very likely had a plane projection inline (99.8 with it, 92.1 without), but no second user or name is known.
+- Not settled: CtrlAct testFacingGap wants `CMat33::operator*` to build its result directly, CfObjectEnumList filterInSweep wants it through `mul`.
+- `CfModel_GetSpeedRate` had C linkage only because our name for it did; it is declared in CfObjectModel.hpp now.

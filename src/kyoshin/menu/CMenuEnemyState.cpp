@@ -573,7 +573,7 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
     pulse.x = size;
     pulse.y = size;
     pulse.z = 1.0f;
-    CfModel_GetSpeedRate(obj, &pulse.x);
+    CfModel_GetSpeedRate(static_cast<cf::CfObjectModel*>(obj), &pulse.x);
 }
 
 void CMenuEnemyState::Move() {
@@ -652,8 +652,7 @@ void CMenuEnemyState::Move() {
         // r24 in retail's loop = result of MapFx_ResolveOwner (not the early target).
         cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
         int skipDist = 0;
-        bool hasModel = actor2 != NULL && actor2->mSubObj98 != NULL;
-        if (hasModel && actor2->mSubObj98->flags7A4.bit(26)) {
+        if (actor2 != NULL && actor2->mSubObj98 != NULL && actor2->mSubObj98->flags7A4.bit(26)) {
             skipDist = 1;
         }
 

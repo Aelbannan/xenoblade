@@ -347,13 +347,7 @@ int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     (void)Bdat_GetTable_AA34();
     void* fp = getFP("pc_arts");
-    u32 val = getBdatStringColumnValue(fp, "pc", id);
-    // u8 spill/reload through a 4-byte array forces MWCC to emit the retail
-    // `stw r3, 0x8(r1); lbz r3, 0x8(r1)` pattern; a plain `(u8)val` is
-    // folded to `rlwinm r3, r3, 0, 24, 31` and the codegen regresses.
-    u8 bytes[4];
-    *reinterpret_cast<u32*>(bytes) = val;
-    u8 byte = bytes[0];
+    u8 byte = getBdatStringColumnValue(fp, "pc", id).b;
     CtrlObjectParam_GetCharEntry(byte)->claimArtsSlotRow(id);
     return 0;
 }

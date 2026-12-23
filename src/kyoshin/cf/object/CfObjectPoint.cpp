@@ -47,10 +47,8 @@ void CfObjectPoint::CfObject_UnkVirtualFunc3() {
 void CfObjectPoint::CObjectParam_UnkVirtualFunc4() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
-    u32 name = getBdatStringColumnValue(fp, "name", unk8C_3);
-    CObjectParam_setObjectName(reinterpret_cast<const char*>(name));
-    u32 val = getBdatStringColumnValue(fp, "icon_type", unk8C_3);
-    mFlag91 = *(u8*)&val;
+    CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", unk8C_3).str);
+    mFlag91 = getBdatStringColumnValue(fp, "icon_type", unk8C_3).b;
 }
 
 } // namespace cf

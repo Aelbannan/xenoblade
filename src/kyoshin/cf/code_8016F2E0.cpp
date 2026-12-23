@@ -168,15 +168,15 @@ int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
     ml::CVec3 center;
     f32 radius;
     if (type == 2) {
-        center.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_X", row));
-        center.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_Y", row));
-        center.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_Z", row));
-        radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "wb_radius", row));
+        center.x = getBdatStringColumnValue(bdat, "wb_size_X", row).s;
+        center.y = getBdatStringColumnValue(bdat, "wb_size_Y", row).s;
+        center.z = getBdatStringColumnValue(bdat, "wb_size_Z", row).s;
+        radius = getBdatStringColumnValue(bdat, "wb_radius", row).h;
     } else if (type == 1) {
-        center.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_X", row));
-        center.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_Y", row));
-        center.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_Z", row));
-        radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "wa_radius", row));
+        center.x = getBdatStringColumnValue(bdat, "wa_size_X", row).s;
+        center.y = getBdatStringColumnValue(bdat, "wa_size_Y", row).s;
+        center.z = getBdatStringColumnValue(bdat, "wa_size_Z", row).s;
+        radius = getBdatStringColumnValue(bdat, "wa_radius", row).h;
     }
     if (radius <= ml::epsilon) {
         return 1;
@@ -204,11 +204,11 @@ int isReloadReady(u32 type) {
     u16 min;
     u16 max;
     if (type == 1) {
-        min = BdatValue::toU16(getBdatStringColumnValue(bdat, "a_S_FLG_MIN", row));
-        max = BdatValue::toU16(getBdatStringColumnValue(bdat, "a_S_FLG_MAX", row));
+        min = getBdatStringColumnValue(bdat, "a_S_FLG_MIN", row).h;
+        max = getBdatStringColumnValue(bdat, "a_S_FLG_MAX", row).h;
     } else if (type == 2) {
-        min = BdatValue::toU16(getBdatStringColumnValue(bdat, "b_S_FLG_MIN", row));
-        max = BdatValue::toU16(getBdatStringColumnValue(bdat, "b_S_FLG_MAX", row));
+        min = getBdatStringColumnValue(bdat, "b_S_FLG_MIN", row).h;
+        max = getBdatStringColumnValue(bdat, "b_S_FLG_MAX", row).h;
     } else {
         max = 0;
         min = 0;
@@ -220,7 +220,7 @@ int isReloadReady(u32 type) {
         return 2;
     }
     if (min <= gm && gm <= max) {
-        u8 atr = BdatValue::toU8(getBdatStringColumnValue(bdat, "mapATR", row));
+        u8 atr = getBdatStringColumnValue(bdat, "mapATR", row).b;
         u32 mask = (type == 1) ? 0x4 : 0x10;
         return (atr & mask) == 0;
     }
@@ -232,8 +232,7 @@ int isReloadReady(u32 type) {
 // 1-2, 3-4, 5-6 and 7-8 pass for frame-count slots 1..4.
 int testReloadSub(u32 type, int sub) {
     u16 row = (u16)getCurFldMapRow();
-    BdatValue time;
-    time.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, type == 2 ? "wb_time" : "wa_time", row);
+    BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, type == 2 ? "wb_time" : "wa_time", row);
     if (time.h & 1) {
         return 1;
     }
@@ -261,16 +260,12 @@ int testReloadSub(u32 type, int sub) {
 u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
-    BdatValue popRate;
-    popRate.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
+    BdatValue popRate = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
     u16 rate = popRate.b;
-    BdatValue endTime;
-    endTime.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_end_time" : "wa_end_time", row);
+    BdatValue endTime = getBdatStringColumnValue(bdat, type == 2 ? "wb_end_time" : "wa_end_time", row);
     u16 window = endTime.b;
-    BdatValue time;
-    time.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
-    BdatValue kind;
-    kind.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_type" : "wa_type", row);
+    BdatValue time = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
+    BdatValue kind = getBdatStringColumnValue(bdat, type == 2 ? "wb_type" : "wa_type", row);
 
     window *= 10;
     *out2 = kind.b;
@@ -391,7 +386,7 @@ void runReloadMain(const ml::CVec3* pos) {
     if (typeRet == 1) {
         u16 p = sReloadType;
         u16 row = (u16)getCurFldMapRow();
-        sReloadCount = BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, p == 2 ? "wb_type" : "wa_type", row));
+        sReloadCount = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, p == 2 ? "wb_type" : "wa_type", row).b;
         return;
     }
     // Compound -=: ties the subtract to the store so the stfs lands ahead
@@ -438,12 +433,12 @@ static inline void readReloadParam1(BdatHeader* bdat, u16 row) {
     if (bdat != 0) {
         u16 p = sReloadType;
         if (p == 0) {
-            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(
-                bdat, sWeatherColumnNames[(u16)CfT_DispatchFrameCounts()], row));
+            sReloadParam1 = getBdatStringColumnValue(
+                bdat, sWeatherColumnNames[(u16)CfT_DispatchFrameCounts()], row).b;
         } else if (p == 1) {
-            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(bdat, "wind_WA", row));
+            sReloadParam1 = getBdatStringColumnValue(bdat, "wind_WA", row).b;
         } else if (p == 2) {
-            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(bdat, "wind_WB", row));
+            sReloadParam1 = getBdatStringColumnValue(bdat, "wind_WB", row).b;
         }
     }
 }

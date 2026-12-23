@@ -19,6 +19,15 @@ namespace ml {
             return CCol3(r * s, g * s, b * s);
         }
 
+        CCol3 operator+(const CCol3& rhs) const {
+            return CCol3(r + rhs.r, g + rhs.g, b + rhs.b);
+        }
+
+        //Unofficial
+        static CCol3 lerp(const CCol3& from, const CCol3& to, float t){
+            return to * t + from * (1.0f - t);
+        }
+
         void operator*=(float s) {
             r *= s;
             g *= s;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/math/CMat34.hpp"
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/util/FixStr.hpp"
@@ -89,7 +90,7 @@ public:
     float field_0xD4;
     ml::CVec3 mBoxMin;                 // 0xD8 AABB minimum (box space)
     ml::CVec3 mBoxMax;                 // 0xE4 AABB maximum (box space)
-    Mtx mBoxMtx;                       // 0xF0 box placement matrix
+    ml::CMat34 mBoxMtx;                // 0xF0 box placement matrix
     ml::FixStr<16> mNames[2];          // 0x120 display names (slot 0 formatted from the res id)
     float field_0x148;
     float field_0x14C;                 // AABB yaw

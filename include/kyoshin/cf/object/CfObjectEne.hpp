@@ -39,7 +39,7 @@ public:
 
     void applyEnemyReward();
     BdatValue getEneBdatColumn(const char* column);
-    u32 getEneBdatByIndex(const char* col, u32 index);
+    BdatValue getEneBdatByIndex(const char* col, u32 index);
     u16 get_u16_45C0();
     void SetField45C4(u16 val) { field_0x45c4 = val; }
     void SetField45C8(u16 val) { field_0x45c8 = val; }
@@ -58,15 +58,6 @@ public:
     // later non-const read-modify-write (retail reloads the halfword).
     u16 testFlags45CA(u16 mask) const { return field_0x45ca & mask; }
 };
-
-    // Addressable raw-column holder for initEnemyBdatParams: full-word store of the
-    // getBdatStringColumnValue result, punned u16 read on reload (retail's
-    // stw-then-lhz pair around the slot +0xF0 vcall).
-    union CfEneColNarrow {
-        u32 w;
-        u16 h;
-        u8 b;
-    };
 
 
     // 0x34-byte stack buffer built by loadEnemyParams and passed to the +0x8

@@ -748,8 +748,7 @@ void cf::CfObjectMove::initAnimTarget() {
         mSubObj98->vfunc9C(1, 0);
     } else if (kindBit7() != 0) {
         mSubObj98->vfunc9C(2, 0);
-        u32 lightFlags = BdatValue::toU8(
-            getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow));
+        u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow).b;
         if ((lightFlags & 0x2) != 0) {
             mSubObj98->mEnvLight.mFlags.reset(8);
         }

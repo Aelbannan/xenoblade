@@ -7717,9 +7717,9 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 // The BDAT columns are 16-bit growth values, read back as
                 // the high half of the stored cell word.
                 BdatValue str, agi, eth;
-                str.w = getBdatStringColumnValue(file, "Lv_up_str", acc->unk8C_3);
-                agi.w = getBdatStringColumnValue(file, "Lv_up_agi", acc->unk8C_3);
-                eth.w = getBdatStringColumnValue(file, "Lv_up_eth", acc->unk8C_3);
+                str = getBdatStringColumnValue(file, "Lv_up_str", acc->unk8C_3);
+                agi = getBdatStringColumnValue(file, "Lv_up_agi", acc->unk8C_3);
+                eth = getBdatStringColumnValue(file, "Lv_up_eth", acc->unk8C_3);
 
                 evt->unk10 = count;
                 evt->unk14 = count * str.h;

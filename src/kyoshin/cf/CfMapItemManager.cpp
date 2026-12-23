@@ -127,28 +127,22 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 
     // Spawn-offset columns (x/y/z) arrive as signed shorts converted to float.
     ml::CVec3 offs;
-    BdatValue cellX;
-    cellX.w = getBdatStringColumnValue(table, "posX", row);
+    BdatValue cellX = getBdatStringColumnValue(table, "posX", row);
     offs.x = cellX.s;
 
-    BdatValue cellY;
-    cellY.w = getBdatStringColumnValue(table, "posY", row);
+    BdatValue cellY = getBdatStringColumnValue(table, "posY", row);
     offs.y = cellY.s;
 
-    BdatValue cellZ;
-    cellZ.w = getBdatStringColumnValue(table, "posZ", row);
+    BdatValue cellZ = getBdatStringColumnValue(table, "posZ", row);
     offs.z = cellZ.s;
 
-    BdatValue cellCount;
-    cellCount.w = getBdatStringColumnValue(table, "Radius", row);
+    BdatValue cellCount = getBdatStringColumnValue(table, "Radius", row);
     u32 count = cellCount.h;
 
-    BdatValue cellFlag;
-    cellFlag.w = getBdatStringColumnValue(table, "snap", row);
+    BdatValue cellFlag = getBdatStringColumnValue(table, "snap", row);
     u8 flag = cellFlag.b;
 
-    BdatValue cellSel;
-    cellSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
+    BdatValue cellSel = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
     u16 weight = cellSel.h;
 
     buf->mPick = pick;
@@ -157,8 +151,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
     if (weight == 0) {
         // No weight for this pick: fall back to the plain itm1Per column.
         sMapItemIdScratchKey[3] = '1';
-        BdatValue firstSel;
-        firstSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
+        BdatValue firstSel = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
         weight = firstSel.h;
         if (weight != 0) {
             buf->mPick = 0;
@@ -250,7 +243,7 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     table = getItemTable();
     for (i = 0; i < 8; i++) {
         sMapItemPerScratchKey[3] = '1' + i;
-        col.w = getBdatStringColumnValue(table, sMapItemPerScratchKey, row);
+        col = getBdatStringColumnValue(table, sMapItemPerScratchKey, row);
         int next = col.b + total;
         if (rnd >= total && rnd < next) {
             pick = i;
@@ -293,7 +286,7 @@ void CfMapItemManager::collectItems() {
 
     while (row < end) {
         // Column value consumed as its low byte.
-        u32 count = BdatValue::toU8(getBdatStringColumnValue(table, "popNum", row));
+        u32 count = getBdatStringColumnValue(table, "popNum", row).b;
         CfMapItem buf;
         for (u16 i = 0; i < count; i++) {
             if (gFixedMapItemFlag) {
@@ -329,9 +322,9 @@ void CfValueItemManager::collectItems() {
     this->mCount = 1;
 
     while (row < end) {
-        int mapId = BdatValue::toU8(getBdatStringColumnValue(table, "mapID", row));
+        int mapId = getBdatStringColumnValue(table, "mapID", row).b;
         if (mapId == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
-            u32 count = BdatValue::toU8(getBdatStringColumnValue(table, "popNum", row));
+            u32 count = getBdatStringColumnValue(table, "popNum", row).b;
             CfMapItem buf;
             for (u16 i = 0; i < count; i++) {
                 if (placeItem(row, &buf)) {
@@ -392,11 +385,9 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
             continue;
         }
 
-        BdatValue popTimeCell;
-        popTimeCell.w = getBdatStringColumnValue(table, "popTime", row);
+        BdatValue popTimeCell = getBdatStringColumnValue(table, "popTime", row);
         u32 popTime = popTimeCell.b;
-        BdatValue wtrTypeCell;
-        wtrTypeCell.w = getBdatStringColumnValue(table, "wtrType", row);
+        BdatValue wtrTypeCell = getBdatStringColumnValue(table, "wtrType", row);
         u32 wtrType = wtrTypeCell.b;
         if (popTime != 0 && popTime != time) {
             getItem(i).mTimeHidden = 1;
@@ -409,11 +400,9 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
             continue;
         }
 
-        BdatValue questId;
-        questId.w = getBdatStringColumnValue(table, "questID", row);
+        BdatValue questId = getBdatStringColumnValue(table, "questID", row);
         if (questId.h != 0) {
-            BdatValue stepCell;
-            stepCell.w = getBdatStringColumnValue(table, "quest_STFLG", row);
+            BdatValue stepCell = getBdatStringColumnValue(table, "quest_STFLG", row);
             u32 step = stepCell.b;
             if (step != cf::CfGameManager::getResourceFromTable(questId.h)) {
                 getItem(i).mQuestHidden = 1;
@@ -423,18 +412,15 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
         }
 
         if (!isEventActive()) {
-            BdatValue gimmickId;
-            gimmickId.w = getBdatStringColumnValue(table, "gimmickID", row);
+            BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
             if (gimmickId.h != 0 && CfGimmick_CheckStateFlag2CC8(gimmickId.h) == 0) {
                 expireItem(&getItem(i));
                 continue;
             }
         }
 
-        BdatValue storyMin;
-        storyMin.w = getBdatStringColumnValue(table, "S_FLG_MIN", row);
-        BdatValue storyMax;
-        storyMax.w = getBdatStringColumnValue(table, "S_FLG_MAX", row);
+        BdatValue storyMin = getBdatStringColumnValue(table, "S_FLG_MIN", row);
+        BdatValue storyMax = getBdatStringColumnValue(table, "S_FLG_MAX", row);
         if (story >= storyMin.h && story <= storyMax.h) {
             getItem(i).mInRange = 1;
             if (height > 50.0f || distSq > 22500.0f) {
@@ -518,8 +504,7 @@ void CfMapItemManager::tryPickupMapItem() {
         item->clear();
     } else {
         CUICfManager_queueGetItemMenuNarrowed(itemId);
-        BdatValue minutes;
-        minutes.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
+        BdatValue minutes = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (minutes.b != 0) {
             item->field_14 = 0;
             item->handle = 0;

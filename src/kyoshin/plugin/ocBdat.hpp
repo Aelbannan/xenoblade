@@ -21,30 +21,6 @@ union BdatValue {
     // name-guess: const read of the byte column. MWCC keeps this load apart from
     // the caller's own accesses, as CfMapObjList::checkAvail's retail code needs.
     u8 asU8() const { return b; }
-
-    // name-guess: narrow a returned cell word.  CtrlMoveEne_InitMoveList's
-    // retail reads each column through a fresh stack word placed below its
-    // named locals, the shape an inlined helper's local gives.
-    static u8 toU8(u32 word) {
-        BdatValue v;
-        v.w = word;
-        return v.b;
-    }
-    static u16 toU16(u32 word) {
-        BdatValue v;
-        v.w = word;
-        return v.h;
-    }
-    static s32 toS32(u32 word) {
-        BdatValue v;
-        v.w = word;
-        return v.w;
-    }
-    static s16 toS16(u32 word) {
-        BdatValue v;
-        v.w = word;
-        return v.s;
-    }
 };
 
 #pragma pack(push, 1)
@@ -136,10 +112,11 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Canonical declaration of the shared bdat column reader (defining TU:
-// ocBdat.cpp; retail signature `u32 (void*, const char*, s32)`). The third
+// CBdat.cpp). It returns the cell word as a BdatValue: callers spill r3 and
+// read the byte or halfword they want from the stack copy. The third
 // parameter MUST be spelled s32 (= signed long under MWCC), never int - the
 // two are distinct types and extern "C" names cannot be overloaded.
-extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
+extern "C" BdatValue getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 u32 func_8003B748(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type);
 int getVal(VMThread* t, void* bdat);

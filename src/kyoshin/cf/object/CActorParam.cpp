@@ -2344,7 +2344,7 @@ u32 cf::CActorParam::CActorParam_getLevelExp() {
     if (row > 0x63) {
         return 1;
     }
-    return getBdatStringColumnValue(bdat, &lbl_eu_80503438[1], row);
+    return getBdatStringColumnValue(bdat, &lbl_eu_80503438[1], row).w;
 }
 // us-8017fc50: fetch the CActorParam_UnkStruct1 from vtable slot 0x2A4
 // (Func132) and (re)initialize it exactly like CActorParam_initBattleStats

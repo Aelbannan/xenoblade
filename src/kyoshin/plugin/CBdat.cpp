@@ -136,16 +136,18 @@ BdatColEntry* CBdat::findColumnEntry(void* bdat, const char* col){
 }
 
 // Defining TU; canonical declaration lives in plugin/ocBdat.hpp
-// (retail signature u32 (void*, const char*, s32)).
-u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
+// (returns the cell word as a BdatValue).
+BdatValue getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
+    BdatValue value;
+    value.w = 0;
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = static_cast<char*>(bdat);
     BdatColEntry* colEntry = CBdat::findColumnEntry(hdr, col);
     if (colEntry == 0) {
-        return 0;
+        return value;
     }
     if (bdat == 0) {
-        return 0;
+        return value;
     }
     s32 rowIdx = index - hdr->rowBase;
     s32 ok;
@@ -156,12 +158,12 @@ u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
         ok = 1;
     }
     if (ok == 0) {
-        return 0;
+        return value;
     }
     u16 colRel = colEntry->colHdrRel;
     BdatColHdrValue* colHdr = reinterpret_cast<BdatColHdrValue*>(base + colRel);
     if (colHdr->type != 1) {
-        return 0;
+        return value;
     }
     u16 stride = hdr->stride;
     u16 dataOff = hdr->dataOff;
@@ -171,7 +173,8 @@ u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     char* dataPtr = base + dataOff;
     dataPtr += rowBytes;
     dataPtr += colDataOff;
-    return CBdat::decodeValue(hdr, dataPtr, elemType);
+    value.w = CBdat::decodeValue(hdr, dataPtr, elemType);
+    return value;
 }
 
 u32 CBdat::queryCell(void* bdat, const char* col, s32 row, s32 index){

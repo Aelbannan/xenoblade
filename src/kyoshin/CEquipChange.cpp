@@ -1266,7 +1266,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
             BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
             u16 family;
             for (family = Bdat_GetMaxRow_B1EC(list) - 1; family != 0; family--) {
-                if (BdatValue::toU16(getBdatStringColumnValue(list, "itemType", family)) == 3)
+                if (getBdatStringColumnValue(list, "itemType", family).h == 3)
                     break;
             }
             sGem.initSlot(family, rec->mSlot.hi, rec->mWord.mC);

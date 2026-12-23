@@ -274,7 +274,7 @@ int bdatLookupRes(u32 a, u32 b) {
         int base = Bdat_GetRowBase_B41C(table);
         int end = base + Bdat_GetMaxRow_B1EC(table);
         for (int row = base; row < end; row++) {
-            if (strcmp(name.c_str(), (const char*)getBdatStringColumnValue(table, "resource", row)) == 0) {
+            if (strcmp(name.c_str(), getBdatStringColumnValue(table, "resource", row).str) == 0) {
                 return row;
             }
         }
@@ -294,8 +294,8 @@ void bdatSetResRow(u32 a, u32 b) {
 // area ids; true when the token is valid.
 bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
     Bdat_GetTable_AA34();
-    u32 tok = Tok_ParseFile((const char*)getBdatStringColumnValue(
-        getFldMapList(), "resource", row));
+    u32 tok = Tok_ParseFile(getBdatStringColumnValue(
+        getFldMapList(), "resource", row).str);
     *mapId = (tok >> 20) & 0x7F;
     *areaId = (tok >> 10) & 0x3FF;
     return tok != 0;
@@ -305,14 +305,11 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
 void bdatGetPosXYZ(Vec* out, int row) {
     Bdat_GetTable_AA34();
     BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
-    BdatValue vx;
-    vx.w = getBdatStringColumnValue(table, "posX", row);
+    BdatValue vx = getBdatStringColumnValue(table, "posX", row);
     s16 x = vx.s;
-    BdatValue vy;
-    vy.w = getBdatStringColumnValue(table, "posY", row);
+    BdatValue vy = getBdatStringColumnValue(table, "posY", row);
     s16 y = vy.s;
-    BdatValue vz;
-    vz.w = getBdatStringColumnValue(table, "posZ", row);
+    BdatValue vz = getBdatStringColumnValue(table, "posZ", row);
     s16 z = vz.s;
     OSs16tof32(&x, &out->x);
     OSs16tof32(&y, &out->y);
@@ -334,11 +331,9 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     if (index != 0) {
         snprintf(gBdatPcColumn, sizeof(gBdatPcColumn), "pc%d", owner);
         equip = ::cf::CfBdat::spItmEquipListFileData;
-        BdatValue vrow;
-        vrow.w = getBdatStringColumnValue(equip, gBdatPcColumn, index);
+        BdatValue vrow = getBdatStringColumnValue(equip, gBdatPcColumn, index);
         int row = vrow.b;
-        BdatValue vparts;
-        vparts.w = getBdatStringColumnValue(equip, "parts", index);
+        BdatValue vparts = getBdatStringColumnValue(equip, "parts", index);
         u32 parts = vparts.b;
         if (slot == 0) {
             slot = parts;
@@ -359,7 +354,7 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
             table = NULL;
         }
         if (row != 0) {
-            result = Tok_ParseFile((const char*)getBdatStringColumnValue(table, "resource", row));
+            result = Tok_ParseFile(getBdatStringColumnValue(table, "resource", row).str);
         }
     }
     return result;
@@ -372,7 +367,7 @@ u32 bdatResByIndex(int row) {
         BdatHeader* table = ::cf::CfBdat::spItmWpnListFileData;
         int base = Bdat_GetRowBase_B41C(table);
         if (row < (int)(base + Bdat_GetMaxRow_B1EC(table))) {
-            result = Tok_ParseFile((const char*)getBdatStringColumnValue(table, "resource", row));
+            result = Tok_ParseFile(getBdatStringColumnValue(table, "resource", row).str);
         }
     }
     return result;
@@ -388,8 +383,8 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     u16 index;
     CItem_resolveFamilyBdat(itemId, &category, &index);
     if (category == 2) {
-        return Tok_ParseFile((const char*)getBdatStringColumnValue(
-            ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index));
+        return Tok_ParseFile(getBdatStringColumnValue(
+            ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index).str);
     }
     u32 slot = 0;
     if (category == 4) {
@@ -413,8 +408,7 @@ u16 bdatMountValue(int row, int which) {
     if (row != 0) {
         Bdat_GetTable_AA34();
         void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
-        BdatValue v;
-        v.w = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
+        BdatValue v = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
         result = v.b;
     }
     return result;
@@ -423,15 +417,13 @@ u16 bdatMountValue(int row, int which) {
 // Name column of an item-family table row. Every caller inlines it, so mwld
 // dead-strips the out-of-line copy; its "name" literal stays in the pool.
 const char* bdatNameColumn(BdatHeader* table, int row) {
-    return (const char*)getBdatStringColumnValue(table, "name", row);
+    return getBdatStringColumnValue(table, "name", row).str;
 }
 
 const char* bdatGetItemName(u16 index) {
-    BdatValue vtype;
-    vtype.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
+    BdatValue vtype = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
     u32 type = vtype.h;
-    BdatValue vid;
-    vid.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
+    BdatValue vid = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
     u32 id = vid.h;
     if (index == 0) {
         return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
@@ -476,8 +468,7 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
         void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
         u32 base = Bdat_GetRowBase_B41C(table);
         if (row < base + Bdat_GetMaxRow_B1EC(table)) {
-            BdatValue v;
-            v.w = getBdatStringColumnValue(table, column, row);
+            BdatValue v = getBdatStringColumnValue(table, column, row);
             kind = v.b;
             if (kind == 3) {
                 return (flag == 0) + 1;

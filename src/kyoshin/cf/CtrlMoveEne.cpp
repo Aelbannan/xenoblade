@@ -1465,13 +1465,13 @@ void cf::CtrlMoveEne::InitMoveList() {
     int idx = 0;
     cf::CfMoveSubEntry* entry = view->mMoveEntries;
     for (int i = 0; i < count; i++) {
-        if (BdatValue::toU16(ene->getEneBdatByIndex("routeID", i)) == matchId && idx < 8) {
-            int flags = BdatValue::toU16(ene->getEneBdatByIndex("p_type", i));
+        if (ene->getEneBdatByIndex("routeID", i).h == matchId && idx < 8) {
+            int flags = ene->getEneBdatByIndex("p_type", i).h;
             if ((flags & 0x200u) != 0) {
                 // Flag row: direct target fields instead of a move-list entry.
-                view->mGoalPos.x = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posX", i));
-                view->mGoalPos.y = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posY", i));
-                view->mGoalPos.z = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posZ", i));
+                view->mGoalPos.x = (f32)ene->getEneBdatByIndex("posX", i).s;
+                view->mGoalPos.y = (f32)ene->getEneBdatByIndex("posY", i).s;
+                view->mGoalPos.z = (f32)ene->getEneBdatByIndex("posZ", i).s;
                 view->mStateFlags |= 0x2;
                 view->field_0x70 |= 0x8;
                 if ((flags & 0x8u) != 0) {
@@ -1483,17 +1483,17 @@ void cf::CtrlMoveEne::InitMoveList() {
             } else {
                 // Move-list row: fill the next +0x78 entry (0x14 bytes).
                 entry->mFlags = flags;
-                entry->mPos.x = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posX", i));
-                entry->mPos.y = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posY", i));
-                entry->mPos.z = (f32)BdatValue::toS16(ene->getEneBdatByIndex("posZ", i));
+                entry->mPos.x = (f32)ene->getEneBdatByIndex("posX", i).s;
+                entry->mPos.y = (f32)ene->getEneBdatByIndex("posY", i).s;
+                entry->mPos.z = (f32)ene->getEneBdatByIndex("posZ", i).s;
                 // Column +0x31 is a byte gate: any nonzero value marks the
                 // entry's flags halfword with bit 0x8000.
-                if (BdatValue::toU8(ene->getEneBdatByIndex("line_type", i)) != 0) {
+                if (ene->getEneBdatByIndex("line_type", i).b != 0) {
                     entry->mFlags |= 0x8000;
                 }
-                entry->mWaitTime = BdatValue::toU8(ene->getEneBdatByIndex("wait_time", i));
-                entry->mPatTime = BdatValue::toU8(ene->getEneBdatByIndex("pat_time", i));
-                entry->mPatR = (f32)BdatValue::toU8(ene->getEneBdatByIndex("patR", i));
+                entry->mWaitTime = ene->getEneBdatByIndex("wait_time", i).b;
+                entry->mPatTime = ene->getEneBdatByIndex("pat_time", i).b;
+                entry->mPatR = (f32)ene->getEneBdatByIndex("patR", i).b;
                 idx++;
                 entry++;
             }
@@ -1639,7 +1639,7 @@ void cf::CtrlMoveEne::initMove() {
     if (mode == 5) this->mMoveFlags |= 0x200;
     if ((obj->unk3374 & 0x10000u) != 0) this->mMoveFlags |= 0x40;
     BdatHeader* fp = getFP(obj->mObjectName);
-    u8 v = BdatValue::toU8(getBdatStringColumnValue(fp, "avoid", obj->unk8C_3));
+    u8 v = getBdatStringColumnValue(fp, "avoid", obj->unk8C_3).b;
     this->mAvoidDistSq = (f32)v;
     if (mode == 3 || v == 0xFF) this->mMoveFlags |= 0x2;
     else if (v == 0xFE) this->mMoveFlags |= 0x4;

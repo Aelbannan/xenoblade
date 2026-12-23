@@ -30,8 +30,8 @@ using cf::CfMapMineManager;
 // copies; "cnt_min" and "cnt_max" open the string pool, so it was compiled before them.
 int CfMapMineManager::rollCount(u32 row) {
     BdatHeader* file = cf::CfBdat::spCurMineListFileData;
-    int min = BdatValue::toU8(getBdatStringColumnValue(file, "cnt_min", row));
-    int max = BdatValue::toU8(getBdatStringColumnValue(file, "cnt_max", row));
+    int min = getBdatStringColumnValue(file, "cnt_min", row).b;
+    int max = getBdatStringColumnValue(file, "cnt_max", row).b;
     return min + ml::math::mtRand(max - min + 1);
 }
 
@@ -96,14 +96,12 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
     BdatHeader* file = cf::CfBdat::spCurMineListFileData;
 
     ml::CVec3 pos;
-    pos.x = 0.0001f * (s32)getBdatStringColumnValue(file, "posX", rowId);
-    pos.y = 0.0001f * (s32)getBdatStringColumnValue(file, "posY", rowId);
-    pos.z = 0.0001f * (s32)getBdatStringColumnValue(file, "posZ", rowId);
-    BdatValue item;
-    item.w = getBdatStringColumnValue(file, "get_id", rowId);
-    BdatValue object;
-    object.w = getBdatStringColumnValue(file, "obj_id", rowId);
-    int type = BdatValue::toU8(getBdatStringColumnValue(file, "mine_type", rowId));
+    pos.x = 0.0001f * (s32)getBdatStringColumnValue(file, "posX", rowId).w;
+    pos.y = 0.0001f * (s32)getBdatStringColumnValue(file, "posY", rowId).w;
+    pos.z = 0.0001f * (s32)getBdatStringColumnValue(file, "posZ", rowId).w;
+    BdatValue item = getBdatStringColumnValue(file, "get_id", rowId);
+    BdatValue object = getBdatStringColumnValue(file, "obj_id", rowId);
+    int type = getBdatStringColumnValue(file, "mine_type", rowId).b;
 
     if (item.h != 0) {
         pt->mPos = pos;
@@ -144,11 +142,10 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
         pt->mObj4 = point;
 
         BdatHeader* names = getFP("FLD_pointlist");
-        u16 nameId = BdatValue::toU16(getBdatStringColumnValue(
-            cf::CfBdat::spCurMineListFileData, "point_id", pt->mFlagId));
+        u16 nameId = getBdatStringColumnValue(
+            cf::CfBdat::spCurMineListFileData, "point_id", pt->mFlagId).h;
         ml::FixStr<64> name;
-        BdatValue text;
-        text.w = getBdatStringColumnValue(names, "name", nameId);
+        BdatValue text = getBdatStringColumnValue(names, "name", nameId);
         name = text.str;
         ObjPoint_SetName_13FC(point, name.c_str(), 0xC);
         point->setPointEnabled(1);
@@ -176,8 +173,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     *outFlag = 0;
     memset(item, 0, sizeof(CItemData));
 
-    BdatValue crystal;
-    crystal.w = getBdatStringColumnValue(file, "get_id", pt->mFlagId);
+    BdatValue crystal = getBdatStringColumnValue(file, "get_id", pt->mFlagId);
     if (crystal.h == 0) {
         return 0;
     }
@@ -188,8 +184,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     u16 family;
     u16 familyRow;
     BdatHeader* table = CItem_resolveFamilyBdat(crystal.h, &family, &familyRow);
-    BdatValue rankType;
-    rankType.w = getBdatStringColumnValue(table, "rank_type_up", familyRow);
+    BdatValue rankType = getBdatStringColumnValue(table, "rank_type_up", familyRow);
     u32 rank = rankType.b;
 
     // Party skills (status 0x91) raise the chance of a good roll.
@@ -248,10 +243,8 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     while (true) {
         skillColumn[digit] = column + '1';
         rateColumn[digit] = column + '1';
-        BdatValue skill;
-        skill.w = getBdatStringColumnValue(file, skillColumn, pt->mFlagId);
-        u16 rate = BdatValue::toU8(
-            getBdatStringColumnValue(file, rateColumn, pt->mFlagId));
+        BdatValue skill = getBdatStringColumnValue(file, skillColumn, pt->mFlagId);
+        u16 rate = getBdatStringColumnValue(file, rateColumn, pt->mFlagId).b;
         if (*outFlag != 0 && rate != 0) {
             rate += 100;
         }
@@ -367,10 +360,8 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
         if (it->mTimer14 > 0.0f || it->mFlagCount == 0) {
             UpdatePoint(&*it);
         } else if (area == it->mArea1E && sub == it->mAreaSub1F) {
-            BdatValue first;
-            first.w = getBdatStringColumnValue(file, "sflg1", it->mFlagId);
-            BdatValue last;
-            last.w = getBdatStringColumnValue(file, "eflg1", it->mFlagId);
+            BdatValue first = getBdatStringColumnValue(file, "sflg1", it->mFlagId);
+            BdatValue last = getBdatStringColumnValue(file, "eflg1", it->mFlagId);
             if (progress >= first.h && progress <= last.h) {
                 it->mFlagInRange = 1;
                 ml::CVec3 diff = it->mPos - pos;
@@ -459,9 +450,9 @@ static inline void minePoint(MinePoint* pt) {
     if (!pt->mFlagLod || mineHasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
         showPoint(pt, 0);
     }
-    pt->mTimer14 = 60.0f * (30.0f * BdatValue::toU8(getBdatStringColumnValue(
+    pt->mTimer14 = 60.0f * (30.0f * getBdatStringColumnValue(
                                         cf::CfBdat::spCurMineListFileData, "reset_time",
-                                        pt->mFlagId)));
+                                        pt->mFlagId).b);
 }
 
 // Play the delayed sounds whose time is up (name-guess: retail only has the inlined copy).
@@ -561,7 +552,7 @@ void CfMapMineManager::UpdateAll() {
         gmGameFlags |= 0x80000000;
     } else {
         UIWin_CreateSysWin0(
-            (const char*)getBdatStringColumnValue(getFP("MNU_sysmes"), "name", 0x1B), NULL, 0);
+            getBdatStringColumnValue(getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);
     }
 }
 

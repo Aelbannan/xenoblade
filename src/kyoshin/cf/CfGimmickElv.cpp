@@ -39,30 +39,24 @@ CfGimmickElv::CfGimmickElv(int row) {
     BdatHeader* holder = CfBdat::spCurElvGmFileData;
     field_64 = row;
 
-    BdatValue gimId;
-    gimId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
+    BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
-    BdatValue msgId;
-    msgId.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = msgId.h;
 
     // The rectype column name starts with the area letter.
     char** columns = (char**)gGimmickBdatColumns;
     columns[10][0] = 'A';
-    BdatValue recTypeA;
-    recTypeA.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
     field_66 = recTypeA.b;
     columns[10][0]++;
-    BdatValue recTypeB;
-    recTypeB.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
     columns[10][0]++;
-    BdatValue recTypeC;
-    recTypeC.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeC = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeC = recTypeC.b;
     columns[10][0]++;
-    BdatValue recTypeD;
-    recTypeD.w = getBdatStringColumnValue(holder, columns[10], row);
+    BdatValue recTypeD = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeD = recTypeD.b;
 
     LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
@@ -80,45 +74,33 @@ CfGimmickElv::CfGimmickElv(int row) {
 
     CfGimmick_UpdateColliderMatrix();
 
-    BdatValue mapObj;
-    mapObj.w = getBdatStringColumnValue(holder, "mapObj", row);
+    BdatValue mapObj = getBdatStringColumnValue(holder, "mapObj", row);
     field_68 = mapObj.h;
-    BdatValue liftLod;
-    liftLod.w = getBdatStringColumnValue(holder, "LIFTLOD", row);
+    BdatValue liftLod = getBdatStringColumnValue(holder, "LIFTLOD", row);
     mLod[0] = liftLod.b;
-    BdatValue shutterALod;
-    shutterALod.w = getBdatStringColumnValue(holder, "shtALOD", row);
+    BdatValue shutterALod = getBdatStringColumnValue(holder, "shtALOD", row);
     mLod[1] = shutterALod.b;
-    BdatValue shutterBLod;
-    shutterBLod.w = getBdatStringColumnValue(holder, "shtBLOD", row);
+    BdatValue shutterBLod = getBdatStringColumnValue(holder, "shtBLOD", row);
     mLod[2] = shutterBLod.b;
-    BdatValue switchLod;
-    switchLod.w = getBdatStringColumnValue(holder, "swtLOD", row);
+    BdatValue switchLod = getBdatStringColumnValue(holder, "swtLOD", row);
     mLod[3] = switchLod.b;
     if (mLod[0] != 0) {
         gGimmickPartySlotState[mLod[0] >> 5] &= ~(1 << (mLod[0] & 31));
     }
 
-    BdatValue switchEf;
-    switchEf.w = getBdatStringColumnValue(holder, "switchEF", row);
+    BdatValue switchEf = getBdatStringColumnValue(holder, "switchEF", row);
     mSwitchEffect = switchEf.b;
-    BdatValue switchSe;
-    switchSe.w = getBdatStringColumnValue(holder, "switchSE", row);
+    BdatValue switchSe = getBdatStringColumnValue(holder, "switchSE", row);
     mSwitchSe = switchSe.h;
-    BdatValue shutterSe;
-    shutterSe.w = getBdatStringColumnValue(holder, "shtSE", row);
+    BdatValue shutterSe = getBdatStringColumnValue(holder, "shtSE", row);
     mShutterSe = shutterSe.h;
-    BdatValue startSe;
-    startSe.w = getBdatStringColumnValue(holder, "LSSE", row);
+    BdatValue startSe = getBdatStringColumnValue(holder, "LSSE", row);
     mLiftStartSe = startSe.h;
-    BdatValue loopSe;
-    loopSe.w = getBdatStringColumnValue(holder, "LLSE", row);
+    BdatValue loopSe = getBdatStringColumnValue(holder, "LLSE", row);
     mLiftLoopSe = loopSe.h;
-    BdatValue endSe;
-    endSe.w = getBdatStringColumnValue(holder, "LESE", row);
+    BdatValue endSe = getBdatStringColumnValue(holder, "LESE", row);
     mLiftEndSe = endSe.h;
-    BdatValue lodStop;
-    lodStop.w = getBdatStringColumnValue(holder, "LODSTOP", row);
+    BdatValue lodStop = getBdatStringColumnValue(holder, "LODSTOP", row);
     u16 stop = lodStop.h;
     if (stop != 0 && mLod[0] != 0) {
         CTaskLOD::updateLODObject(mLod[0], stop);

@@ -83,7 +83,7 @@ int getVal(VMThread* t, void* bdat){
     bdatTbl = bdat;
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     idx = vmArgIntGet(3, vmArgPtrGet(thread, 2));
-    dataSlot = getBdatStringColumnValue(bdatTbl, col, idx);
+    dataSlot = getBdatStringColumnValue(bdatTbl, col, idx).w;
     type = CBdat::getElemType(bdatTbl, col);
     value.w = dataSlot;
     Bdat_WriteVmArg_B800(&result, &value, type);

@@ -63,7 +63,7 @@ void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
 int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     u32 uval = static_cast<u32>(coll->field_0xB8);
     ml::CVec3* pos = coll->CfObject_getPosVector();
-    return VecMath_PushOutSphere(obj, pos, static_cast<float>(uval), out);
+    return VecMath_PushOutSphere(obj, *pos, static_cast<float>(uval), out);
 }
 
 // ---- CfCollAABBImpl ----
@@ -113,7 +113,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
 }
 
 int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
-    return VecMath_PushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, coll->mBoxMtx, out);
+    return VecMath_PushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, &coll->mBoxMtx, out);
 }
 
 // ---- CfCollCylinderImpl ----
@@ -421,7 +421,7 @@ void cf::CfObjectColl::setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext,
     this->mSegEnd = *a;
     this->field_0xB8 = 0.0f;
     this->CfObject_setMoveTargetVec(a);
-    Mtx& m = this->mBoxMtx;
+    ml::CMat34& mat = this->mBoxMtx;
     this->mBoxMin.x = -ext->x;
     this->mBoxMin.y = 0.0f;
     this->mBoxMin.z = -ext->z;
@@ -431,22 +431,22 @@ void cf::CfObjectColl::setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext,
     this->field_0x14C = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
-    m[0][0] = c;
-    m[0][1] = 0.0f;
-    m[0][2] = s;
-    m[0][3] = 0.0f;
-    m[1][0] = 0.0f;
-    m[1][1] = 1.0f;
-    m[1][2] = 0.0f;
-    m[1][3] = 0.0f;
-    m[2][0] = -s;
-    m[2][1] = 0.0f;
-    m[2][2] = c;
-    m[2][3] = 0.0f;
-    m[0][3] = a->x;
-    m[1][3] = a->y;
-    m[2][3] = a->z;
-    PSMTXInverse(m, m);
+    mat.m[0][0] = c;
+    mat.m[0][1] = 0.0f;
+    mat.m[0][2] = s;
+    mat.m[0][3] = 0.0f;
+    mat.m[1][0] = 0.0f;
+    mat.m[1][1] = 1.0f;
+    mat.m[1][2] = 0.0f;
+    mat.m[1][3] = 0.0f;
+    mat.m[2][0] = -s;
+    mat.m[2][1] = 0.0f;
+    mat.m[2][2] = c;
+    mat.m[2][3] = 0.0f;
+    mat.m[0][3] = a->x;
+    mat.m[1][3] = a->y;
+    mat.m[2][3] = a->z;
+    PSMTXInverse(mat.mtx, mat.mtx);
     this->field_0x98 = 3;
     this->field_0x94 = 1;
     this->field_0x158 |= 1;
@@ -519,7 +519,7 @@ void cf::CfObjectColl::setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, f
 // invert it in place, then stamp the state words 0x98=3 / 0x94=5.
 void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     this->CfObject_setMoveTargetVec(pos);
-    Mtx& m = this->mBoxMtx;
+    ml::CMat34& mat = this->mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
@@ -533,22 +533,22 @@ void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f
     this->field_0x14C = angle;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
-    m[0][0] = c;
-    m[0][1] = 0.0f;
-    m[0][2] = s;
-    m[0][3] = 0.0f;
-    m[1][0] = 0.0f;
-    m[1][1] = 1.0f;
-    m[1][2] = 0.0f;
-    m[1][3] = 0.0f;
-    m[2][0] = -s;
-    m[2][1] = 0.0f;
-    m[2][2] = c;
-    m[2][3] = 0.0f;
-    m[0][3] = pos->x;
-    m[1][3] = pos->y;
-    m[2][3] = pos->z;
-    PSMTXInverse(m, m);
+    mat.m[0][0] = c;
+    mat.m[0][1] = 0.0f;
+    mat.m[0][2] = s;
+    mat.m[0][3] = 0.0f;
+    mat.m[1][0] = 0.0f;
+    mat.m[1][1] = 1.0f;
+    mat.m[1][2] = 0.0f;
+    mat.m[1][3] = 0.0f;
+    mat.m[2][0] = -s;
+    mat.m[2][1] = 0.0f;
+    mat.m[2][2] = c;
+    mat.m[2][3] = 0.0f;
+    mat.m[0][3] = pos->x;
+    mat.m[1][3] = pos->y;
+    mat.m[2][3] = pos->z;
+    PSMTXInverse(mat.mtx, mat.mtx);
     this->field_0x98 = 3;
     this->field_0x94 = 5;
 }
@@ -572,7 +572,7 @@ void cf::CfObjectColl::setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, f
 // the matrix block, which keeps both translation stores alive.
 void cf::CfObjectColl::setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     CfObject_setMoveTargetVec(pos);
-    Mtx& m = mBoxMtx;
+    ml::CMat34& mat = mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
@@ -587,22 +587,22 @@ void cf::CfObjectColl::setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* e
     field_0x154 = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
-    m[0][0] = c;
-    m[0][1] = 0.0f;
-    m[0][2] = s;
-    m[0][3] = 0.0f;
-    m[1][0] = 0.0f;
-    m[1][1] = 1.0f;
-    m[1][2] = 0.0f;
-    m[1][3] = 0.0f;
-    m[2][0] = -s;
-    m[2][1] = 0.0f;
-    m[2][2] = c;
-    m[2][3] = 0.0f;
-    m[0][3] = pos->x;
-    m[1][3] = pos->y;
-    m[2][3] = pos->z;
-    PSMTXInverse(m, m);
+    mat.m[0][0] = c;
+    mat.m[0][1] = 0.0f;
+    mat.m[0][2] = s;
+    mat.m[0][3] = 0.0f;
+    mat.m[1][0] = 0.0f;
+    mat.m[1][1] = 1.0f;
+    mat.m[1][2] = 0.0f;
+    mat.m[1][3] = 0.0f;
+    mat.m[2][0] = -s;
+    mat.m[2][1] = 0.0f;
+    mat.m[2][2] = c;
+    mat.m[2][3] = 0.0f;
+    mat.m[0][3] = pos->x;
+    mat.m[1][3] = pos->y;
+    mat.m[2][3] = pos->z;
+    PSMTXInverse(mat.mtx, mat.mtx);
     field_0x98 = 3;
     field_0x94 = 4;
 }

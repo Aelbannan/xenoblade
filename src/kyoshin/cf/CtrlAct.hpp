@@ -179,8 +179,6 @@ struct CtrlActRotFrame {
 // getArtsGaugeMax, CArtsSet.hpp; no local pad.)
 
 
-
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------

@@ -811,18 +811,16 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
         // 1-based column index in r29.
         for (int i = 0; i < rowCount; i++) {
             int idx = i + 1;
-            BdatValue cKind;
-            cKind.w = getBdatStringColumnValue(fp, "type", idx);
+            BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
             if (cKind.b == battleId) {
-                BdatValue cType;
-                cType.w = getBdatStringColumnValue(fp, "server", idx);
+                BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
                 int speakerId;
                 int memberId = mActor->unk8C_3;
                 speakerId = cType.b;
                 if (memberId == 8) memberId = 3;
                 if (memberId == speakerId) {
                     char* col3 =
-                        (char*)getBdatStringColumnValue(fp, "message", idx);
+                        getBdatStringColumnValue(fp, "message", idx).str;
                     UIWin_CreateTalkWin(mActor->field_0x74, col3, 1);
                     mField388++;
                     return 1;
@@ -854,23 +852,20 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
         // colors this counter freshly (r23) instead of extending the param.
         for (int row = 0; row < rowCount; row++) {
             int idx = row + 1;
-            BdatValue cKind;
-            cKind.w = getBdatStringColumnValue(fp, "type", idx);
+            BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
             if (cKind.b == battleId) {
-                BdatValue cType;
-                cType.w = getBdatStringColumnValue(fp, "server", idx);
+                BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
                 int speakerId;
                 int memberId = mActor->unk8C_3;
                 speakerId = cType.b;
                 if (memberId == 8) memberId = 3;
                 if (memberId == speakerId) {
-                    BdatValue cFight;
-                    cFight.w = getBdatStringColumnValue(fp, "receiver", idx);
+                    BdatValue cFight = getBdatStringColumnValue(fp, "receiver", idx);
                     if (cFight.b == t8c) {
                         // This column is indexed beyond byte 0, so it stays a
                         // real pointer in a register (no round-trip).
                         char* pTime =
-                            (char*)getBdatStringColumnValue(fp, "low_receiver", idx);
+                            getBdatStringColumnValue(fp, "low_receiver", idx).str;
                         // "MM" style two-digit seconds field (colon marker).
                         s32 digit = (s8)pTime[9] - '0';
                         if ((u8)pTime[0xb] == ':') {
@@ -882,10 +877,10 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
                         if (rand() % 100 < hit * 0.02f * 0.6f + 20.0f) {
                             mField390 = 1;
                         }
-                        char* col5 = (char*)getBdatStringColumnValue(
+                        char* col5 = getBdatStringColumnValue(
                             fp, mField390 ? "high_receiver"
                                                 : "low_receiver",
-                            idx);
+                            idx).str;
                         UIWin_CreateTalkWin(talk->field_0x74, col5, 1);
                         mField38C = idx;
                         mField388++;
@@ -902,8 +897,8 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
     }
     case BATTLE_ARTS_STEP_2: {
         if (mField390 == 0) goto reset;
-        char* col = (char*)getBdatStringColumnValue(
-            fp, "high_server", mField38C);
+        char* col = getBdatStringColumnValue(
+            fp, "high_server", mField38C).str;
         UIWin_CreateTalkWin(mActor->field_0x74, col, 1);
         cf::CfObjectMove* talk =
             func_800BBC0C(findObjectById((int)mField394));
@@ -1049,11 +1044,9 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     case BATTLE_ARTS_STEP_0:
         if (mgr->checkStateFlags8(1) != 0) {
             // First contact: pick the intro line for the actor kind.
-            BdatValue talkId;
-            talkId.w = getBdatStringColumnValue(tbl98, "exc_talk_id", mgr->unk8C_3);
+            BdatValue talkId = getBdatStringColumnValue(tbl98, "exc_talk_id", mgr->unk8C_3);
             int kind = talkId.b;
-            BdatValue col;
-            col.w = getBdatStringColumnValue(
+            BdatValue col = getBdatStringColumnValue(
                 ::cf::CfBdat::spCurExTalkListFileData, "exc_talk1", kind);
             UIWin_ControlWindowLists(1, 1);
             mField394 = mgr->field_0x74;
@@ -1074,9 +1067,9 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     case BATTLE_ARTS_STEP_2:
         if (ItemEx_GetFlagByte() != 0) {
             UIWin_CreateTalkWin(mField394,
-                          (char*)getBdatStringColumnValue(
+                          getBdatStringColumnValue(
                               ::cf::CfBdat::spCurExTalkListFileData, "exc_talk2",
-                              mField38C),
+                              mField38C).str,
                           1);
             mgr->relaySubB0Slot54(0x66, 0,
                           getTalkSoundPriority(),
@@ -1084,17 +1077,16 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
             mField388++;
         } else {
             UIWin_CreateTalkWin(mField394,
-                          (char*)getBdatStringColumnValue(
+                          getBdatStringColumnValue(
                               ::cf::CfBdat::spCurExTalkListFileData, "exc_talk3",
-                              mField38C),
+                              mField38C).str,
                           1);
             mField388 = BATTLE_ARTS_STEP_5;
         }
         break;
     case BATTLE_ARTS_STEP_3: {
         // Queue the follow-up event with fixed flags (last arg on stack).
-        BdatValue ev;
-        ev.w = getBdatStringColumnValue(
+        BdatValue ev = getBdatStringColumnValue(
             tbl98, "present", (int)mgr->unk8C_3);
         UIWin_CreateItemMulti(ev.h, 0, 0, 0, 0, 1, 0, 1, 0);
         mField388++;
@@ -1102,9 +1094,9 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     }
     case BATTLE_ARTS_STEP_4:
         UIWin_CreateTalkWin(mField394,
-                      (char*)getBdatStringColumnValue(
+                      getBdatStringColumnValue(
                           ::cf::CfBdat::spCurExTalkListFileData, "exc_talk3",
-                          mField38C),
+                          mField38C).str,
                       1);
         mField388++;
         break;

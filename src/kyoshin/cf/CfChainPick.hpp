@@ -22,5 +22,5 @@ struct CfChainPickResult {
     cf::CfObjectActor* mTarget;   // +0xC chosen candidate
 };
 
-extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, u32 mode,
+extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter);

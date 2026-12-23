@@ -343,8 +343,8 @@ void CLPCatalog::buildPages() {
     }
 
     // One page per map (four maps have none) whose landmark list has a discovered area entry.
-    void* landmarks = ::cf::CfBdat::spLandmarkListFileData;
     void* maps = ::cf::CfBdat::spFldMapListFileData;
+    void* landmarks = ::cf::CfBdat::spLandmarkListFileData;
     int numLandmarks = Bdat_GetMaxRow_B1EC(landmarks);
     for (u8 cat = 2; cat <= 0x19; cat++) {
         switch (cat) {
@@ -371,7 +371,7 @@ void CLPCatalog::buildPages() {
         case 24:
         case 25:
             for (int i = 1; i <= numLandmarks; i++) {
-                if (cat == BdatGetU8Direct(landmarks, "mapID", i) &&
+                if (BdatGetU8Direct(landmarks, "mapID", i) == cat &&
                     BdatGetU8Direct(landmarks, "category", i) == 0 &&
                     CtrlRemote_TouchBitByArg(i + 0x20c8) != 0) {
                     mPageTable.mPages[mCount++].mCategory = cat;
@@ -406,9 +406,8 @@ void CLPCatalog::buildPages() {
     }
 
     // Select the page of the current map.
-    int curMap = gCurFldMapRow;
     for (u8 i = 0; i < mCount; i++) {
-        if (curMap == mPageTable.mPages[i].mCategory) {
+        if (mPageTable.mPages[i].mCategory == gCurFldMapRow) {
             mCurrentPage = i;
             break;
         }
@@ -430,7 +429,7 @@ void CLPCatalog::buildPages() {
         for (u16 i = 0; i < n; i++) {
             u16 itemId = ids[i];
             u16 kind = BdatGetItemId(itemId);
-            if (cat == BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind)) {
+            if (BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind) == cat) {
                 u8 sub = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", kind);
                 if (row == 0) {
                     mPageTable.mPages[page].mRows[row].mSubCategory = sub;

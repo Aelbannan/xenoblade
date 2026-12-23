@@ -420,7 +420,7 @@ kyoshin/cf/CtrlObjectParam.cpp:
 	extabindex  start:0x80024898 end:0x80024A6C
 	.text       start:0x8009DFDC end:0x800A3D90
 
-	.data        start:0x805280d8 end:0x805280e8
+	.data        start:0x805280d8 end:0x80528178
 	.rodata        start:0x804fbc28 end:0x804fbf58
 	.sdata2        start:0x80666770 end:0x806667d0
 kyoshin/code_800A34C8.cpp:
@@ -435,7 +435,7 @@ kyoshin/code_800A3B24.cpp:
 	.text       start:0x800A43EC end:0x800A7EC4
 
 	.bss        start:0x80572aa0 end:0x80572ac8
-	.data        start:0x805280e8 end:0x80528188
+	.data        start:0x80528178 end:0x80528188
 	.sbss        start:0x80663e90 end:0x80663e98
 	.sdata2        start:0x806667d0 end:0x80666828
 kyoshin/code_800A75FC.cpp:

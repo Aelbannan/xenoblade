@@ -39,7 +39,7 @@ void touchErrMesEntry() { CBdat::getEntry(6); }
 
 // Error-screen message N: the UTF-8 "name" cell of row N of the code_mes table.
 static inline const char* getErrMesText(s32 index) {
-    return reinterpret_cast<const char*>(getBdatStringColumnValue(sErrMesBdatData, "name", index));
+    return getBdatStringColumnValue(sErrMesBdatData, "name", index).str;
 }
 
 const char* getErrMesText01() { return getErrMesText(1); }

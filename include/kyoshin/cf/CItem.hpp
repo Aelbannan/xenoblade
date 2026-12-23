@@ -68,46 +68,9 @@ extern CItemSlotSizeRange sItemSlotSizeRange[4];
 // sym@sda21). Retail bytes C2 B6 00 (UTF-8 pilcrow).
 extern char sItemSortNamePrefix[3];
 
-// Column-name string pointers mutated by CItem_rollSubColumns: the last character
-// of each pointed-to string is replaced with '1'..'8' per loop iteration.
-extern char* sSubColumnsColumnA;
-extern char* sSubColumnsColumnB;
-
-// Column-name string pointers mutated by CItem_rollTwoCol / CItem_rollTwoColAlt: the
-// last character of each pointed-to string is replaced with '1'..'8' per
-// loop iteration (same pattern as the CItem_rollSubColumns pair).
-extern char* sTwoColColumnA;
-extern char* sTwoColColumnB;
-extern char* sTwoColAltColumnA;
-extern char* sTwoColAltColumnB;
-
-// Column-name string pointers mutated by CItem_rollForced: the last character
-// of each pointed-to string is replaced with '1'..'4' per loop iteration.
-extern char* sForcedColumnA;
-extern char* sForcedColumnB;
-
-// Column-name string pointers mutated by CItem_rollThreeCol: the last character
-// of each pointed-to string is replaced with '1'..'4' per loop iteration
-// (three columns per iteration).
-extern char* sThreeColColumnA;
-extern char* sThreeColColumnB;
-extern char* sThreeColColumnC;
-
-// Column-name string pointers mutated by CItem_rollThreeColAlt: the last character
-// of each pointed-to string is replaced with '1'..'4' per loop iteration
-// (three columns per iteration).
-extern char* sThreeColAltColumnA;
-extern char* sThreeColAltColumnB;
-extern char* sThreeColAltColumnC;
-
 // Column-name string pointer mutated by func_80156350: the last character
 // of the pointed-to string is replaced with '1'.. per loop iteration.
 extern char* sItemSingleColumn;
-
-// Column-name string pointers mutated by CItem_rollTwoColPick: the last character
-// of each pointed-to string is replaced with '1'/'2' per loop iteration.
-extern char* sTwoColPickColumnA;
-extern char* sTwoColPickColumnB;
 
 // ---------------------------------------------------------------------------
 // Item data types (unit kyoshin/cf/CItem)

@@ -107,94 +107,93 @@ int CfCamEventShake::advance(int mode) {
     flag_finish = 0;
     int result = (active != 0) ? 1 : 0;
 
-    // Without an active flag we only proceed if forced and there is data.
-    if (!active && (mode == 0 || count <= 0))
-        return result;
+    // An idle track only runs when forced and with data.
+    if (active || (mode != 0 && count > 0)) {
+        int after, prev, next;
+        int startedFinished = 0;
+        if (0.0f == val) {
+            flag_finish = 1;
+            startedFinished = 1;
+        }
 
-    int after, prev, next;
-    int startedFinished = 0;
-    if (0.0f == val) {
-        flag_finish = 1;
-        startedFinished = 1;
-    }
+        // Advance the running value by a frame step.
+        f32 delta;
+        if (CfRes_getScene()) {
+            delta = CfRes_getScene()->getFrameDelta();
+        } else {
+            delta = 1.0f;
+        }
 
-    // Advance the running value by a frame step.
-    f32 delta;
-    if (CfRes_getScene()) {
-        delta = CfRes_getScene()->getFrameDelta();
-    } else {
-        delta = 1.0f;
-    }
+        if (flag_active)
+            val += delta;
 
-    if (flag_active)
-        val += delta;
+        // Hand off to the next element once its id point is reached.
+        int nxt = index + 1;
+        if (nxt < count && val >= (f32)getElem(nxt).id) {
+            flag_finish = 1;
+            index = (s16)nxt;
+        }
 
-    // Hand off to the next element once its id point is reached.
-    int nxt = index + 1;
-    if (nxt < count && val >= (f32)getElem(nxt).id) {
-        flag_finish = 1;
-        index = (s16)nxt;
-    }
+        // Snap to the end value and clear the run when it is exceeded.
+        if (val >= end - 0.001f) {
+            val = end;
+            flag_active = 0;
+            if (startedFinished == 0)
+                flag_finish = 0;
+        }
 
-    // Snap to the end value and clear the run when it is exceeded.
-    if (val >= end - 0.001f) {
-        val = end;
-        flag_active = 0;
-        if (startedFinished == 0)
-            flag_finish = 0;
-    }
+        // Finished: stay on the last key.
+        u8 act = flag_active;
+        if (act == 0) {
+            int ret = act != 0;
+            base = getElem(count - 1).pos;
+            return ret;
+        }
 
-    // Finished: stay on the last key.
-    u8 act = flag_active;
-    if (act == 0) {
-        int ret = act != 0;
-        base = getElem(count - 1).pos;
-        return ret;
-    }
+        int cur = index;
+        prev = cur - 1;
+        if (cur == 0) {
+            prev = cur;
+        }
+        next = cur + 1;
+        after = cur + 2;
+        if (cur >= count - 2) {
+            after = next;
+        }
+        const CfCamEventElem* from = &elems[cur];
+        const CfCamEventElem* to = &elems[next];
 
-    int cur = index;
-    prev = cur - 1;
-    if (cur == 0) {
-        prev = cur;
-    }
-    next = cur + 1;
-    after = cur + 2;
-    if (cur >= count - 2) {
-        after = next;
-    }
-    const CfCamEventElem* from = &elems[cur];
-    const CfCamEventElem* to = &elems[next];
+        f32 t = 0.0f;
+        f32 span = to->id - from->id;
+        if (span > 0.0f)
+            t = (val - from->id) / span;
 
-    f32 t = 0.0f;
-    f32 span = to->id - from->id;
-    if (span > 0.0f)
-        t = (val - from->id) / span;
+        // Shape the interpolation parameter with the selected waveform.
+        switch (getElem(cur).c) {
+        case 1:
+            t = 1.0f + ml::math::sin(t * ml::halfpi - ml::halfpi);
+            break;
+        case 2:
+            t = 0.5f * (1.0f + ml::math::sin(t * ml::pi - ml::halfpi));
+            break;
+        case 4:
+            t = ml::math::sin(t * ml::halfpi);
+            break;
+        case 3:
+            if (t > 0.5f)
+                t = 1.0f - 0.5f * ml::math::sin(t * ml::pi);
+            else
+                t = 0.5f * ml::math::sin(t * ml::pi);
+            break;
+        }
 
-    // Shape the interpolation parameter with the selected waveform.
-    switch (getElem(cur).c) {
-    case 1:
-        t = 1.0f + ml::math::sin(t * ml::halfpi - ml::halfpi);
-        break;
-    case 2:
-        t = 0.5f * (1.0f + ml::math::sin(t * ml::pi - ml::halfpi));
-        break;
-    case 4:
-        t = ml::math::sin(t * ml::halfpi);
-        break;
-    case 3:
-        if (t > 0.5f)
-            t = 1.0f - 0.5f * ml::math::sin(t * ml::pi);
-        else
-            t = 0.5f * ml::math::sin(t * ml::pi);
-        break;
-    }
-
-    if (splineMethod == 1) {
-        VecMath_CatmullRom(&base, getElem(prev).pos,
-                           from->pos, to->pos,
-                           getElem(after).pos, t);
-    } else if (splineMethod == 0 || splineMethod == 2) {
-        VecMath_LerpVec(&base, from->pos, to->pos, t);
+        if (splineMethod == 1) {
+            VecMath_CatmullRom(&base, getElem(prev).pos,
+                               from->pos, to->pos,
+                               getElem(after).pos, t);
+        } else if (splineMethod == 0 || splineMethod == 2) {
+            VecMath_LerpVec(&base, from->pos, to->pos, t);
+        }
     }
     return result;
 }
@@ -342,10 +341,13 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
         if (body != nullptr) {
             ml::CVec3 pos = body->getTranslation();
             out = pos;
-            if (anchor != nullptr && (src->unk64 & 4) && Tok_Pack20(5, 4, 1) == src->mTarget70) {
-                ml::CVec3 anchorPos = anchor->getTranslation();
-                f32 lift = anchorPos.y - src->CfObject_getPosVector()->y;
-                if (lift > 0.0f) out.y += lift;
+            if (anchor != nullptr && (src->unk64 & 4)) {
+                u32 token = Tok_Pack20(5, 4, 1);
+                if (token == src->mTarget70) {
+                    ml::CVec3 anchorPos = anchor->getTranslation();
+                    f32 lift = anchorPos.y - src->CfObject_getPosVector()->y;
+                    if (lift > 0.0f) out.y += lift;
+                }
             }
 
             if (out.y > src->CfObject_getPosVector()->y) {
@@ -601,9 +603,9 @@ int CfCamEventManager::advanceEvent() {
 ml::CVec3 CamEvtReadVec(int row, const char* xCol, const char* yCol, const char* zCol) {
     BdatHeader* table = cf::CfBdat::spBtlCamDataListFileData;
     ml::CVec3 vec;
-    vec.x = 0.01f * BdatValue::toS32(getBdatStringColumnValue(table, xCol, row));
-    vec.y = 0.01f * BdatValue::toS32(getBdatStringColumnValue(table, yCol, row));
-    vec.z = 0.01f * BdatValue::toS32(getBdatStringColumnValue(table, zCol, row));
+    vec.x = 0.01f * (s32)getBdatStringColumnValue(table, xCol, row).w;
+    vec.y = 0.01f * (s32)getBdatStringColumnValue(table, yCol, row).w;
+    vec.z = 0.01f * (s32)getBdatStringColumnValue(table, zCol, row).w;
     return vec;
 }
 
@@ -641,8 +643,6 @@ int CamEvtMatchTypeFlag(int type_, int flags) {
 // The manager (r3) is unused.
 int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::CfObjectActor* other,
                   u32* outRow, u32* outCol) {
-    char* buf2;                             // inner-loop column buffer
-    char* digitBuf;                         // runtime-built weight-column name
     BdatHeader* g;
     int state;
     u16 typeB;
@@ -670,24 +670,22 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
 
     row = (int)Bdat_GetRowBase_B41C(g);
     rowEnd = row + (int)Bdat_GetMaxRow_B1EC(g);
-    buf2 = (char*)sCfCamEventCamName1;
-    digitBuf = cfCamEventSdaFloat;
     for (; row < rowEnd; row++) {
-        c0 = BdatValue::toU8(getBdatStringColumnValue(g, "camType", row));
+        c0 = getBdatStringColumnValue(g, "camType", row).b;
         if (type_ != c0) continue;
-        c1 = BdatValue::toU8(getBdatStringColumnValue(g, "enemy_size", row));
+        c1 = getBdatStringColumnValue(g, "enemy_size", row).b;
         if (CamEvtMatchTypeFlag((int)typeA, c1) == 0) continue;
-        c2 = BdatValue::toU8(getBdatStringColumnValue(g, "range", row));
+        c2 = getBdatStringColumnValue(g, "range", row).b;
         if (CamEvtCheckCapability((int)typeB, state, c2) == 0) continue;
 
         u32 rem = (u32)ml::math::mtRand(100);
         for (int i = 1; i <= 4; i++) {
             u8 digit = (u8)(i + 0x30);
-            digitBuf[4] = digit;
-            buf2[8] = digit;
-            w = BdatValue::toU8(getBdatStringColumnValue(g, (const char*)cfCamEventSdaFloat, row));
+            cfCamEventSdaFloat[4] = digit;
+            sCfCamEventCamName1[8] = digit;
+            w = getBdatStringColumnValue(g, cfCamEventSdaFloat, row).b;
             if (rem < w) {
-                w2 = BdatValue::toU8(getBdatStringColumnValue(g, buf2, row));
+                w2 = getBdatStringColumnValue(g, sCfCamEventCamName1, row).b;
                 *outCol = w2;
                 *outRow = row;
                 return 1;
@@ -887,17 +885,17 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     // Fill the local cam table from the bdat row. Byte columns go into the
     // halfword flags; angle columns are converted to floats (unsigned for
     // f14/f18, signed for the four aim triplets).
-    tbl.h00 = BdatValue::toU8(getBdatStringColumnValue(bdat, "cammove", row));
-    tbl.h02 = BdatValue::toU8(getBdatStringColumnValue(bdat, "camATR", row));
-    tbl.h04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "coltype", row));
-    tbl.h06 = BdatValue::toU16(getBdatStringColumnValue(bdat, "time", row));
-    tbl.h08 = BdatValue::toU8(getBdatStringColumnValue(bdat, "path", row));
-    tbl.h0A = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_ofspostype", row));
-    tbl.h0C = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_ofslooktype", row));
-    tbl.h0E = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofspostype", row));
-    tbl.h10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofslooktype", row));
-    tbl.mStartFov = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_fov", row));
-    tbl.mEndFov = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_fov", row));
+    tbl.h00 = getBdatStringColumnValue(bdat, "cammove", row).b;
+    tbl.h02 = getBdatStringColumnValue(bdat, "camATR", row).b;
+    tbl.h04 = getBdatStringColumnValue(bdat, "coltype", row).b;
+    tbl.h06 = getBdatStringColumnValue(bdat, "time", row).h;
+    tbl.h08 = getBdatStringColumnValue(bdat, "path", row).b;
+    tbl.h0A = getBdatStringColumnValue(bdat, "s_ofspostype", row).b;
+    tbl.h0C = getBdatStringColumnValue(bdat, "s_ofslooktype", row).b;
+    tbl.h0E = getBdatStringColumnValue(bdat, "e_ofspostype", row).b;
+    tbl.h10 = getBdatStringColumnValue(bdat, "e_ofslooktype", row).b;
+    tbl.mStartFov = getBdatStringColumnValue(bdat, "s_fov", row).b;
+    tbl.mEndFov = getBdatStringColumnValue(bdat, "e_fov", row).b;
 
     tbl.sPos = CamEvtReadVec(row, "s_posx", "s_posy", "s_posz");
     tbl.sLook = CamEvtReadVec(row, "s_lookx", "s_looky", "s_lookz");
@@ -908,9 +906,9 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
         return 0;
 
     // Patch the cam-table entry picked by this row's speed columns.
-    int flag = BdatValue::toU8(getBdatStringColumnValue(bdat, "shakePOW", row));
-    u16 hDF = BdatValue::toU16(getBdatStringColumnValue(bdat, "shakeStart", row));
-    u16 hEA = BdatValue::toU16(getBdatStringColumnValue(bdat, "shakeTIME", row));
+    int flag = getBdatStringColumnValue(bdat, "shakePOW", row).b;
+    u16 hDF = getBdatStringColumnValue(bdat, "shakeStart", row).h;
+    u16 hEA = getBdatStringColumnValue(bdat, "shakeTIME", row).h;
     CamEvtStartFx(flag, hDF, hEA);
     return 1;
 }
@@ -1354,18 +1352,18 @@ void CamEvtProgramEventCam(int idx) {
     if (idx < 1 || idx > (int)Bdat_GetMaxRow_B1EC(mgr)) return;
 
     // A row with no position or look-at target only shakes the camera.
-    bool shakeOnly = BdatValue::toS32(getBdatStringColumnValue(mgr, "pos1X", idx)) == 0 &&
-                     BdatValue::toS32(getBdatStringColumnValue(mgr, "pos1Y", idx)) == 0 &&
-                     BdatValue::toS32(getBdatStringColumnValue(mgr, "pos1Z", idx)) == 0 &&
-                     BdatValue::toS32(getBdatStringColumnValue(mgr, "look1X", idx)) == 0 &&
-                     BdatValue::toS32(getBdatStringColumnValue(mgr, "look1Y", idx)) == 0 &&
-                     BdatValue::toS32(getBdatStringColumnValue(mgr, "look1Z", idx)) == 0;
+    bool shakeOnly = (s32)getBdatStringColumnValue(mgr, "pos1X", idx).w == 0 &&
+                     (s32)getBdatStringColumnValue(mgr, "pos1Y", idx).w == 0 &&
+                     (s32)getBdatStringColumnValue(mgr, "pos1Z", idx).w == 0 &&
+                     (s32)getBdatStringColumnValue(mgr, "look1X", idx).w == 0 &&
+                     (s32)getBdatStringColumnValue(mgr, "look1Y", idx).w == 0 &&
+                     (s32)getBdatStringColumnValue(mgr, "look1Z", idx).w == 0;
 
     if (shakeOnly) {
         // Seed a single cam-table entry from the deep columns.
-        int v = BdatValue::toU8(getBdatStringColumnValue(mgr, "shake1Type", idx));
-        u16 h3c = BdatValue::toU16(getBdatStringColumnValue(mgr, "shake1Stime", idx));
-        u16 h38 = BdatValue::toU16(getBdatStringColumnValue(mgr, "shake1Etime", idx));
+        int v = getBdatStringColumnValue(mgr, "shake1Type", idx).b;
+        u16 h3c = getBdatStringColumnValue(mgr, "shake1Stime", idx).h;
+        u16 h38 = getBdatStringColumnValue(mgr, "shake1Etime", idx).h;
         if (v != 0) CamEvtStartFx(v + 6, h3c, h38);
         return;
     }
@@ -1373,21 +1371,21 @@ void CamEvtProgramEventCam(int idx) {
     // Program the event-cam mode from column 0x19 (mode 2 forces the flag).
     u32 angle = 0;
     cf::CfGameManager::getCamManagerData(8);
-    u32 mode = BdatValue::toU8(getBdatStringColumnValue(mgr, "cammove", idx));
+    u32 mode = getBdatStringColumnValue(mgr, "cammove", idx).b;
     cfCamEventManagerPtr->field_0x47 = 0;
     if (mode == 2) cfCamEventManagerPtr->field_0x47 = 1;
     cf::CfGameManager::notifyBattleSystem(8, mode, 0, 0, 0);
 
     // Mirror the dynamic-cast target's "busy" flag byte.
-    u8 dynFlag = (BdatValue::toU8(getBdatStringColumnValue(mgr, "collision", idx)) != 0);
+    u8 dynFlag = (getBdatStringColumnValue(mgr, "collision", idx).b != 0);
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
     cf::CfCamEvent* casted = dynamic_cast<cf::CfCamEvent*>(gm);
     if (casted != 0)
         casted->field_0x294 = dynFlag;
 
-    if (BdatValue::toU8(getBdatStringColumnValue(mgr, "startCutChange", idx)) == 1) {
+    if (getBdatStringColumnValue(mgr, "startCutChange", idx).b == 1) {
         cfCamEventManagerPtr->pushCamPose(0, 1);
-        angle = BdatValue::toU16(getBdatStringColumnValue(mgr, "startFrame", idx));
+        angle = getBdatStringColumnValue(mgr, "startFrame", idx).h;
     }
 
     // Column names of the current row, built at run time.
@@ -1422,24 +1420,24 @@ void CamEvtProgramEventCam(int idx) {
         shakeStartCol.format("shake%dStime", i);
         shakeEndCol.format("shake%dEtime", i);
 
-        u16 colA = BdatValue::toU16(getBdatStringColumnValue(mgr, camTimeCol.mString, idx));
+        u16 colA = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
         int haveNext = 1;
         if (i < 6) {
             // Peek at row i+1's follow column to pick the blend mode.
             camTimeCol.format("cam%dTime", i + 1);
-            u16 colNext = BdatValue::toU16(getBdatStringColumnValue(mgr, camTimeCol.mString, idx));
+            u16 colNext = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
             haveNext = (colNext == 0);
         }
         if (i > 1 && colA == 0) break;
 
         // Position and look-at columns hold hundredths of a unit.
-        pos.x = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, posXCol.mString, idx));
-        pos.y = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, posYCol.mString, idx));
-        pos.z = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, posZCol.mString, idx));
-        lookat.x = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, lookXCol.mString, idx));
-        lookat.y = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, lookYCol.mString, idx));
-        lookat.z = 0.01f * BdatValue::toS32(getBdatStringColumnValue(mgr, lookZCol.mString, idx));
-        u8 colAc = BdatValue::toU8(getBdatStringColumnValue(mgr, fovCol.mString, idx));
+        pos.x = 0.01f * (s32)getBdatStringColumnValue(mgr, posXCol.mString, idx).w;
+        pos.y = 0.01f * (s32)getBdatStringColumnValue(mgr, posYCol.mString, idx).w;
+        pos.z = 0.01f * (s32)getBdatStringColumnValue(mgr, posZCol.mString, idx).w;
+        lookat.x = 0.01f * (s32)getBdatStringColumnValue(mgr, lookXCol.mString, idx).w;
+        lookat.y = 0.01f * (s32)getBdatStringColumnValue(mgr, lookYCol.mString, idx).w;
+        lookat.z = 0.01f * (s32)getBdatStringColumnValue(mgr, lookZCol.mString, idx).w;
+        u8 colAc = getBdatStringColumnValue(mgr, fovCol.mString, idx).b;
         lift = (f32)colAc;
         int nextMode = 0;
         if (haveNext != 0) nextMode = 4;
@@ -1453,18 +1451,18 @@ void CamEvtProgramEventCam(int idx) {
 
         // Optional per-row cam-table entry (follow column w70 -> index,
         // w5c -> duration).
-        int w84 = BdatValue::toU8(getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx));
-        u16 w70 = BdatValue::toU16(getBdatStringColumnValue(mgr, shakeStartCol.mString, idx));
-        u16 w5c = BdatValue::toU16(getBdatStringColumnValue(mgr, shakeEndCol.mString, idx));
+        int w84 = getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx).b;
+        u16 w70 = getBdatStringColumnValue(mgr, shakeStartCol.mString, idx).h;
+        u16 w5c = getBdatStringColumnValue(mgr, shakeEndCol.mString, idx).h;
         u16 nextIdx = angle + w70;
         if (w84 != 0) CamEvtStartFx(w84 + 6, nextIdx, w5c);
         angle += colA;
     }
 
     // Tail: program the final blend from the last row's values.
-    u8 col1c5 = BdatValue::toU8(getBdatStringColumnValue(mgr, "endCutChange", idx));
+    u8 col1c5 = getBdatStringColumnValue(mgr, "endCutChange", idx).b;
     cfCamEventManagerPtr->field_0x42 = (col1c5 != 0);
-    cfCamEventManagerPtr->field_0x44 = BdatValue::toU16(getBdatStringColumnValue(mgr, "resetFrame", idx));
+    cfCamEventManagerPtr->field_0x44 = getBdatStringColumnValue(mgr, "resetFrame", idx).h;
     cfCamEventManagerPtr->field_0x46 = 1;
     if (cfCamEventManagerPtr->field_0x42 != 0 && cfCamEventManagerPtr->field_0x44 != 0) {
         cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, 4);

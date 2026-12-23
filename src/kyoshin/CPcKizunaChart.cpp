@@ -126,8 +126,7 @@ void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
 // pool, before "skill". The name and the lookup are a reconstruction.
 const char* cf::CActorParamStatusTable::GetActiveSkillName() {
     int value = slots[field_0x89C].entries[0].word;
-    BdatValue name;
-    name.w = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
+    BdatValue name = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
     if (value == 0) {
         return "";
     }
@@ -156,8 +155,8 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         column[3] = idx + '1';
     }
 
-    entry->field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", row));
-    entry->field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, column, row));
+    entry->field04 = getBdatStringColumnValue(bdat, "skill", row).b;
+    entry->field08 = getBdatStringColumnValue(bdat, column, row).b;
     entry->byte14 |= 2;
 
     u32 id = entry->field04;
@@ -203,11 +202,11 @@ void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int 
     ClearEntry(table, slot, idx);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
     table[slot].entries[idx].word = value;
-    table[slot].entries[idx].field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", value));
-    table[slot].entries[idx].field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, "val1", value));
-    table[slot].entries[idx].field0C = BdatValue::toU8(getBdatStringColumnValue(bdat, "val2", value));
-    table[slot].entries[idx].field10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "time", value));
-    table[slot].entries[idx].byte14 |= BdatValue::toU8(getBdatStringColumnValue(bdat, "flag", value));
+    table[slot].entries[idx].field04 = getBdatStringColumnValue(bdat, "skill", value).b;
+    table[slot].entries[idx].field08 = getBdatStringColumnValue(bdat, "val1", value).b;
+    table[slot].entries[idx].field0C = getBdatStringColumnValue(bdat, "val2", value).b;
+    table[slot].entries[idx].field10 = getBdatStringColumnValue(bdat, "time", value).b;
+    table[slot].entries[idx].byte14 |= getBdatStringColumnValue(bdat, "flag", value).b;
     PersistSlotEntry(&table[slot].entries[idx]);
 }
 

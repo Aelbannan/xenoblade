@@ -65,14 +65,11 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
 
     // Bdat columns: min/max unlock bounds and the resource id (the cells are
     // string pointers; only the low 16 bits are used).
-    BdatValue vMin;
-    vMin.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
+    BdatValue vMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
     field_6C = vMin.h;
-    BdatValue vMax;
-    vMax.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
+    BdatValue vMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
     field_6E = vMax.h;
-    BdatValue vRes;
-    vRes.w = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue vRes = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     field_6A = vRes.h;
 
     // Four lock-id columns; the shared column-name buffer is patched in place
@@ -80,14 +77,13 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     for (int i = 0; i < 4; ++i) {
         u8* nameBuf = (u8*)sGimmickLockIdColumns[0];
         nameBuf[5] = (u8)(i + 0x31);
-        u32 v = getBdatStringColumnValue(holder, (const char*)nameBuf, row);
+        BdatValue v = getBdatStringColumnValue(holder, (const char*)nameBuf, row);
         // Base+displacement store (offset last) so MWCC keeps the retail
         // scaled-offset induction instead of a strength-reduced pointer walk.
-        *(u16*)((u8*)this + (u32)i * 2 + 0x84) = (u8)(*(u16*)&v);
+        *(u16*)((u8*)this + (u32)i * 2 + 0x84) = (u8)(v.h);
     }
 
-    BdatValue vCfg;
-    vCfg.w = getBdatStringColumnValue(holder, "rockTYPE", row);
+    BdatValue vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
     field_66 = vCfg.b;
 
     CfGimmick_UpdateColliderMatrix();

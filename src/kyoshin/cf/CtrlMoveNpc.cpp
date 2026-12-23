@@ -186,8 +186,7 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     // Column values are BdatValue words (full-word stores after each call);
     // the narrow reads at each use site lower to lbz/lhz +0.
-    BdatValue v0;
-    v0.w = getBdatStringColumnValue(bdat, "erase", idx);
+    BdatValue v0 = getBdatStringColumnValue(bdat, "erase", idx);
     u32 f = gmGameFlags;
     int v0b = v0.b;
     if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
@@ -196,24 +195,23 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 
     u16 range0 = (u16)cf::CfGameManager::getQueuedFileEventCount();
     BdatValue v20, v1c, v18, v14;
-    v20.w = getBdatStringColumnValue(bdat, p4, idx);
-    v1c.w = getBdatStringColumnValue(bdat, p5, idx);
-    v18.w = getBdatStringColumnValue(bdat, p6, idx);
-    v14.w = getBdatStringColumnValue(bdat, p7, idx);
+    v20 = getBdatStringColumnValue(bdat, p4, idx);
+    v1c = getBdatStringColumnValue(bdat, p5, idx);
+    v18 = getBdatStringColumnValue(bdat, p6, idx);
+    v14 = getBdatStringColumnValue(bdat, p7, idx);
     int flag1 = 1;
     if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
         (u32)range0 <= (u32)v1c.h) flag1 = 0;
     if (v14.h != 0 && (u32)v18.h <= (u32)range0 &&
         (u32)range0 <= (u32)v14.h) flag1 = 0;
 
-    BdatValue v10;
-    v10.w = getBdatStringColumnValue(bdat, p1, idx);
+    BdatValue v10 = getBdatStringColumnValue(bdat, p1, idx);
     int flag2 = 1;
     if (v10.h != 0) {
         u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)v10.h);
         BdatValue v0c, v08;
-        v0c.w = getBdatStringColumnValue(bdat, p2, idx);
-        v08.w = getBdatStringColumnValue(bdat, p3, idx);
+        v0c = getBdatStringColumnValue(bdat, p2, idx);
+        v08 = getBdatStringColumnValue(bdat, p3, idx);
         int v08b = v08.b;
         if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
             flag2 = 0;
@@ -252,8 +250,7 @@ void refreshNpcRowFlags() {
     s32 end = base + count;
 
     for (s32 idx = base; idx < end; idx++) {
-        BdatValue vfull;
-        vfull.w = getBdatStringColumnValue(bdat, "model", idx);
+        BdatValue vfull = getBdatStringColumnValue(bdat, "model", idx);
         int v = vfull.b;
         if (isMapLodRowUsable(idx) != 0) {
             if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {

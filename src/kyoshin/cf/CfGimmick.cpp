@@ -242,29 +242,25 @@ void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatHeader** holder) {
     // each integer cell to a scaled float written into the output vector.
     const char** col = gGimmickBdatColumns;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[0][2], field_64);
+        *holder, &col[0][2], field_64).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[1][2], field_64);
+        *holder, &col[1][2], field_64).w;
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[2][2], field_64);
+        *holder, &col[2][2], field_64).w;
 }
 
 void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
     const char** col = gGimmickBdatColumns;
-    BdatValue rawA;
-    rawA.w = getBdatStringColumnValue(
+    BdatValue rawA = getBdatStringColumnValue(
         *holder, &col[3][2], field_64);
     out->extents[0] = 0.01f * (f32)rawA.h;
-    BdatValue rawB;
-    rawB.w = getBdatStringColumnValue(
+    BdatValue rawB = getBdatStringColumnValue(
         *holder, &col[4][2], field_64);
     out->extents[1] = 0.01f * (f32)rawB.h;
-    BdatValue rawC;
-    rawC.w = getBdatStringColumnValue(
+    BdatValue rawC = getBdatStringColumnValue(
         *holder, &col[5][2], field_64);
     out->extents[2] = 0.01f * (f32)rawC.h;
-    BdatValue rawD;
-    rawD.w = getBdatStringColumnValue(
+    BdatValue rawD = getBdatStringColumnValue(
         *holder, &col[6][2], field_64);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
@@ -272,17 +268,13 @@ void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatHeader** 
 void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
     // Retail truncates through memory (stw + lhz, not rlwinm): each cell
     // word is read back through the BdatValue union.
-    BdatValue rawA;
-    rawA.w = getBdatStringColumnValue(*holder, "cl_area_x", field_64);
+    BdatValue rawA = getBdatStringColumnValue(*holder, "cl_area_x", field_64);
     out->extents[0] = 0.01f * (f32)rawA.h;
-    BdatValue rawB;
-    rawB.w = getBdatStringColumnValue(*holder, "cl_area_py", field_64);
+    BdatValue rawB = getBdatStringColumnValue(*holder, "cl_area_py", field_64);
     out->extents[1] = 0.01f * (f32)rawB.h;
-    BdatValue rawC;
-    rawC.w = getBdatStringColumnValue(*holder, "cl_area_my", field_64);
+    BdatValue rawC = getBdatStringColumnValue(*holder, "cl_area_my", field_64);
     out->extents[2] = 0.01f * (f32)rawC.h;
-    BdatValue rawD;
-    rawD.w = getBdatStringColumnValue(*holder, "cl_area_z", field_64);
+    BdatValue rawD = getBdatStringColumnValue(*holder, "cl_area_z", field_64);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
@@ -290,16 +282,13 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatHeader** table) {
     // The BdatValue union spills the call result; the s16 member read emits
     // retail's stw + lha memory truncation idiom.
     const char** col = gGimmickBdatColumns;
-    BdatValue rawA;
-    rawA.w = getBdatStringColumnValue(
+    BdatValue rawA = getBdatStringColumnValue(
         *table, &col[7][2], field_64);
     out[0] = (f32)rawA.s * ml::deg2rad;
-    BdatValue rawB;
-    rawB.w = getBdatStringColumnValue(
+    BdatValue rawB = getBdatStringColumnValue(
         *table, &col[8][2], field_64);
     out[1] = (f32)rawB.s * ml::deg2rad;
-    BdatValue rawC;
-    rawC.w = getBdatStringColumnValue(
+    BdatValue rawC = getBdatStringColumnValue(
         *table, &col[9][2], field_64);
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
@@ -317,11 +306,11 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatHeader** holder, int
     char* patch0 = (char*)col[0];
     patch0[0] = (u8)c;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[0], field_64);
+        *holder, col[0], field_64).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[1], field_64);
+        *holder, col[1], field_64).w;
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[2], field_64);
+        *holder, col[2], field_64).w;
 }
 
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHeader** holder, int v) {
@@ -331,17 +320,13 @@ void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHe
     col[5][0] = c;
     col[4][0] = c;
     col[3][0] = c;
-    BdatValue rawA;
-    rawA.w = getBdatStringColumnValue(*holder, col[3], field_64);
+    BdatValue rawA = getBdatStringColumnValue(*holder, col[3], field_64);
     out->extents[0] = 0.01f * (f32)rawA.h;
-    BdatValue rawB;
-    rawB.w = getBdatStringColumnValue(*holder, col[4], field_64);
+    BdatValue rawB = getBdatStringColumnValue(*holder, col[4], field_64);
     out->extents[1] = 0.01f * (f32)rawB.h;
-    BdatValue rawC;
-    rawC.w = getBdatStringColumnValue(*holder, col[5], field_64);
+    BdatValue rawC = getBdatStringColumnValue(*holder, col[5], field_64);
     out->extents[2] = 0.01f * (f32)rawC.h;
-    BdatValue rawD;
-    rawD.w = getBdatStringColumnValue(*holder, col[6], field_64);
+    BdatValue rawD = getBdatStringColumnValue(*holder, col[6], field_64);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
@@ -352,16 +337,13 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatHeader** holder
     col[8][0] = c;
     col[7][0] = c;
     // Same BdatValue stw + lha truncation as LoadBdatAreaRotation.
-    BdatValue rawA;
-    rawA.w = getBdatStringColumnValue(
+    BdatValue rawA = getBdatStringColumnValue(
         *holder, col[7], field_64);
     out[0] = (f32)rawA.s * ml::deg2rad;
-    BdatValue rawB;
-    rawB.w = getBdatStringColumnValue(
+    BdatValue rawB = getBdatStringColumnValue(
         *holder, col[8], field_64);
     out[1] = (f32)rawB.s * ml::deg2rad;
-    BdatValue rawC;
-    rawC.w = getBdatStringColumnValue(
+    BdatValue rawC = getBdatStringColumnValue(
         *holder, col[9], field_64);
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
@@ -716,8 +698,7 @@ int CfGimmick_PostGimmickName(int index) {
             if (cap + cnt > index) {
                 char* col = (char*)gGimmickBdatColumns[0x11];
                 col[4] = '3';
-                BdatValue name;
-                name.w = getBdatStringColumnValue(bdat, gGimmickBdatColumns[0x11], index);
+                BdatValue name = getBdatStringColumnValue(bdat, gGimmickBdatColumns[0x11], index);
                 return postMessage(name.str);
             }
         }
@@ -747,8 +728,8 @@ const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
                 // Patch the column-name prefix, then read the requested row.
                 char* col = (char*)gGimmickBdatColumns[0x11];
                 col[4] = (u8)(mod + 0x31);
-                return (const char*)getBdatStringColumnValue(
-                    bdat, gGimmickBdatColumns[0x11], index);
+                return getBdatStringColumnValue(
+                    bdat, gGimmickBdatColumns[0x11], index).str;
             }
         }
     }

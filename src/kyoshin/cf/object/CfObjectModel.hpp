@@ -194,6 +194,7 @@ extern "C" const char* CfModel_GetBdatString(u16 index);
 // extern "C" so the bl relocs reference the unmangled retail names (a plain
 // C++ header declaration makes MWCC emit a mangled __F<params> name).
 void CfModel_ReleaseAll(cf::CfObjectModel* model);
+void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec);
 IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
 void CfModel_ReattachTrg(cf::CfObjectModel* model);
 // Move-object probe (CfObjectModel.cpp): the object as its CfObjectMove when

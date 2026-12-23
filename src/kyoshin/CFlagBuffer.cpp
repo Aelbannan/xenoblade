@@ -155,16 +155,12 @@ int CFlagBuffer::canShow() {
 
     // Column reads land in memory slots (retail spills them to the frame);
     // written as words, re-read as halfwords.
-    union ColSlot {
-        u32 w;
-        u16 h;
-    };
-    ColSlot colA;
-    ColSlot colB;
+    BdatValue colA;
+    BdatValue colB;
 
     int v60 = mMeetNpcId1;
     if (v60 != 0) {
-        colA.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
+        colA = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
                                           v60);
         id = -1;
         if ((int)colA.h < 0x12C) {
@@ -180,7 +176,7 @@ int CFlagBuffer::canShow() {
 
     int v62 = mMeetNpcId2;
     if (v62 != 0) {
-        colB.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
+        colB = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
                                           v62);
         id = -1;
         if ((int)colB.h < 0x12C) {
@@ -323,8 +319,8 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                                       row->mEntryLimits[j]);
                             }
                             if (cur >= 1) {
-                                int itemType = BdatValue::toU16(getBdatStringColumnValue(
-                                    ::cf::CfBdat::spItmItemListFileData, "itemType", value));
+                                int itemType = getBdatStringColumnValue(
+                                    ::cf::CfBdat::spItmItemListFileData, "itemType", value).h;
                                 if (itemType == 10 || itemType == 11) {
                                     CItem_consumeFamilyCnt((u16)value, row->mEntryLimits[j]);
                                 }
@@ -371,8 +367,8 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                                           (u8)CItem_sumFamilyByte6(row->mEntryValues[j]),
                                                           row->mEntryLimits[j]);
                                 }
-                                int itemType = BdatValue::toU16(getBdatStringColumnValue(
-                                    ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]));
+                                int itemType = getBdatStringColumnValue(
+                                    ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
                                 if (itemType == 10 || itemType == 11) {
                                     CItem_consumeFamilyCnt(row->mEntryValues[j], row->mEntryLimits[j]);
                                 }
@@ -387,8 +383,8 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             UIWin_CreateQuestLog1(mQuestId, row->mEntryValues[j],
                                                   (u8)CItem_sumFamilyByte6(row->mEntryValues[j]), row->mEntryLimits[j]);
                         }
-                        int itemType = BdatValue::toU16(getBdatStringColumnValue(
-                            ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]));
+                        int itemType = getBdatStringColumnValue(
+                            ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
                         if (itemType == 10 || itemType == 11) {
                             CItem_consumeFamilyCnt(row->mEntryValues[j], row->mEntryLimits[j]);
                         }
@@ -458,90 +454,89 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
 void CFlagBuffer::load(BdatHeader* table, int row) {
     clear();
     mQuestId = row;
-    mQuestLogMode = BdatValue::toU8(getBdatStringColumnValue(table, "qst_genre", row));
-    mWindowOpenGuard = BdatValue::toU8(getBdatStringColumnValue(table, "non_auto", row));
-    BdatValue title;
-    title.w = getBdatStringColumnValue(table, "title", row);
+    mQuestLogMode = getBdatStringColumnValue(table, "qst_genre", row).b;
+    mWindowOpenGuard = getBdatStringColumnValue(table, "non_auto", row).b;
+    BdatValue title = getBdatStringColumnValue(table, "title", row);
     mTitle = title.str;
-    mNoMap = BdatValue::toU8(getBdatStringColumnValue(table, "no_map", row));
-    mCategoryId = BdatValue::toU16(getBdatStringColumnValue(table, "npc_id", row));
-    mRefuseMessage = BdatValue::toU8(getBdatStringColumnValue(table, "mes_refuse", row));
-    mScenarioFlag = BdatValue::toU16(getBdatStringColumnValue(table, "flg_s", row));
-    mReqQuestId = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_questID", row));
-    mFamousArea = BdatValue::toU8(getBdatStringColumnValue(table, "flg_famous", row));
-    mReqFamous = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_famous", row));
-    mMeetNpcId1 = BdatValue::toU16(getBdatStringColumnValue(table, "npcmeetID1", row));
-    mMeetNpcId2 = BdatValue::toU16(getBdatStringColumnValue(table, "npcmeetID2", row));
-    mRelateFlag = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate", row));
-    mReqRelate = BdatValue::toU8(getBdatStringColumnValue(table, "cnd_relate", row));
-    mNextQuestId1 = BdatValue::toU16(getBdatStringColumnValue(table, "up_questID", row));
-    mNextQuestId2 = BdatValue::toU16(getBdatStringColumnValue(table, "up_questID2", row));
-    mNoReport = BdatValue::toU8(getBdatStringColumnValue(table, "no_report", row));
-    mItemRows[0].mEntryTypes[0] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_A1", row));
+    mNoMap = getBdatStringColumnValue(table, "no_map", row).b;
+    mCategoryId = getBdatStringColumnValue(table, "npc_id", row).h;
+    mRefuseMessage = getBdatStringColumnValue(table, "mes_refuse", row).b;
+    mScenarioFlag = getBdatStringColumnValue(table, "flg_s", row).h;
+    mReqQuestId = getBdatStringColumnValue(table, "cnd_questID", row).h;
+    mFamousArea = getBdatStringColumnValue(table, "flg_famous", row).b;
+    mReqFamous = getBdatStringColumnValue(table, "cnd_famous", row).h;
+    mMeetNpcId1 = getBdatStringColumnValue(table, "npcmeetID1", row).h;
+    mMeetNpcId2 = getBdatStringColumnValue(table, "npcmeetID2", row).h;
+    mRelateFlag = getBdatStringColumnValue(table, "flg_relate", row).h;
+    mReqRelate = getBdatStringColumnValue(table, "cnd_relate", row).b;
+    mNextQuestId1 = getBdatStringColumnValue(table, "up_questID", row).h;
+    mNextQuestId2 = getBdatStringColumnValue(table, "up_questID2", row).h;
+    mNoReport = getBdatStringColumnValue(table, "no_report", row).b;
+    mItemRows[0].mEntryTypes[0] = getBdatStringColumnValue(table, "type_succ_A1", row).b;
     if (mItemRows[0].mEntryTypes[0] != 0) {
-        mItemRows[0].mEntryValues[0] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_A1", row));
-        mItemRows[0].mEntryLimits[0] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_A1", row));
-        mItemRows[0].mRelateFlags[0] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_A1", row));
-        mItemRows[0].mRelateGains[0] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_A1", row));
-        mItemRows[0].mFlagTableEnabled = BdatValue::toU8(getBdatStringColumnValue(table, "order_succ_A", row));
-        mItemRows[0].mFamousGain = BdatValue::toU16(getBdatStringColumnValue(table, "up_famous_A", row));
-        mItemRows[0].mRewards[0] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_A1", row));
-        mItemRows[0].mRewards[1] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_A2", row));
-        mItemRows[0].mRewards[2] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_A3", row));
-        mItemRows[0].mEntryTypes[1] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_A2", row));
+        mItemRows[0].mEntryValues[0] = getBdatStringColumnValue(table, "cnd_succ_A1", row).h;
+        mItemRows[0].mEntryLimits[0] = getBdatStringColumnValue(table, "num_succ_A1", row).b;
+        mItemRows[0].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_A1", row).h;
+        mItemRows[0].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_A1", row).b;
+        mItemRows[0].mFlagTableEnabled = getBdatStringColumnValue(table, "order_succ_A", row).b;
+        mItemRows[0].mFamousGain = getBdatStringColumnValue(table, "up_famous_A", row).h;
+        mItemRows[0].mRewards[0] = getBdatStringColumnValue(table, "reward_A1", row).h;
+        mItemRows[0].mRewards[1] = getBdatStringColumnValue(table, "reward_A2", row).h;
+        mItemRows[0].mRewards[2] = getBdatStringColumnValue(table, "reward_A3", row).h;
+        mItemRows[0].mEntryTypes[1] = getBdatStringColumnValue(table, "type_succ_A2", row).b;
         if (mItemRows[0].mEntryTypes[1] != 0) {
-            mItemRows[0].mEntryValues[1] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_A2", row));
-            mItemRows[0].mEntryLimits[1] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_A2", row));
-            mItemRows[0].mRelateFlags[1] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_A2", row));
-            mItemRows[0].mRelateGains[1] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_A2", row));
+            mItemRows[0].mEntryValues[1] = getBdatStringColumnValue(table, "cnd_succ_A2", row).h;
+            mItemRows[0].mEntryLimits[1] = getBdatStringColumnValue(table, "num_succ_A2", row).b;
+            mItemRows[0].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_A2", row).h;
+            mItemRows[0].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_A2", row).b;
         }
-        mItemRows[0].mEntryTypes[2] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_A3", row));
+        mItemRows[0].mEntryTypes[2] = getBdatStringColumnValue(table, "type_succ_A3", row).b;
         if (mItemRows[0].mEntryTypes[2] != 0) {
-            mItemRows[0].mEntryValues[2] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_A3", row));
-            mItemRows[0].mEntryLimits[2] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_A3", row));
-            mItemRows[0].mRelateFlags[2] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_A3", row));
-            mItemRows[0].mRelateGains[2] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_A3", row));
+            mItemRows[0].mEntryValues[2] = getBdatStringColumnValue(table, "cnd_succ_A3", row).h;
+            mItemRows[0].mEntryLimits[2] = getBdatStringColumnValue(table, "num_succ_A3", row).b;
+            mItemRows[0].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_A3", row).h;
+            mItemRows[0].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_A3", row).b;
         }
-        mItemRows[0].mEntryTypes[3] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_A4", row));
+        mItemRows[0].mEntryTypes[3] = getBdatStringColumnValue(table, "type_succ_A4", row).b;
         if (mItemRows[0].mEntryTypes[3] != 0) {
-            mItemRows[0].mEntryValues[3] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_A4", row));
-            mItemRows[0].mEntryLimits[3] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_A4", row));
-            mItemRows[0].mRelateFlags[3] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_A4", row));
-            mItemRows[0].mRelateGains[3] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_A4", row));
+            mItemRows[0].mEntryValues[3] = getBdatStringColumnValue(table, "cnd_succ_A4", row).h;
+            mItemRows[0].mEntryLimits[3] = getBdatStringColumnValue(table, "num_succ_A4", row).b;
+            mItemRows[0].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_A4", row).h;
+            mItemRows[0].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_A4", row).b;
         }
         mItemRows[0].mPopulated = 1;
     }
-    mItemRows[1].mEntryTypes[0] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_B1", row));
+    mItemRows[1].mEntryTypes[0] = getBdatStringColumnValue(table, "type_succ_B1", row).b;
     if (mItemRows[1].mEntryTypes[0] != 0) {
-        mItemRows[1].mEntryValues[0] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_B1", row));
-        mItemRows[1].mEntryLimits[0] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_B1", row));
-        mItemRows[1].mRelateFlags[0] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_B1", row));
-        mItemRows[1].mRelateGains[0] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_B1", row));
-        mItemRows[1].mFlagTableEnabled = BdatValue::toU8(getBdatStringColumnValue(table, "order_succ_B", row));
-        mItemRows[1].mFamousGain = BdatValue::toU16(getBdatStringColumnValue(table, "up_famous_B", row));
-        mItemRows[1].mRewards[0] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_B1", row));
-        mItemRows[1].mRewards[1] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_B2", row));
-        mItemRows[1].mRewards[2] = BdatValue::toU16(getBdatStringColumnValue(table, "reward_B3", row));
-        mItemRows[1].mEntryTypes[1] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_B2", row));
+        mItemRows[1].mEntryValues[0] = getBdatStringColumnValue(table, "cnd_succ_B1", row).h;
+        mItemRows[1].mEntryLimits[0] = getBdatStringColumnValue(table, "num_succ_B1", row).b;
+        mItemRows[1].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_B1", row).h;
+        mItemRows[1].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_B1", row).b;
+        mItemRows[1].mFlagTableEnabled = getBdatStringColumnValue(table, "order_succ_B", row).b;
+        mItemRows[1].mFamousGain = getBdatStringColumnValue(table, "up_famous_B", row).h;
+        mItemRows[1].mRewards[0] = getBdatStringColumnValue(table, "reward_B1", row).h;
+        mItemRows[1].mRewards[1] = getBdatStringColumnValue(table, "reward_B2", row).h;
+        mItemRows[1].mRewards[2] = getBdatStringColumnValue(table, "reward_B3", row).h;
+        mItemRows[1].mEntryTypes[1] = getBdatStringColumnValue(table, "type_succ_B2", row).b;
         if (mItemRows[1].mEntryTypes[1] != 0) {
-            mItemRows[1].mEntryValues[1] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_B2", row));
-            mItemRows[1].mEntryLimits[1] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_B2", row));
-            mItemRows[1].mRelateFlags[1] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_B2", row));
-            mItemRows[1].mRelateGains[1] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_B2", row));
+            mItemRows[1].mEntryValues[1] = getBdatStringColumnValue(table, "cnd_succ_B2", row).h;
+            mItemRows[1].mEntryLimits[1] = getBdatStringColumnValue(table, "num_succ_B2", row).b;
+            mItemRows[1].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_B2", row).h;
+            mItemRows[1].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_B2", row).b;
         }
-        mItemRows[1].mEntryTypes[2] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_B3", row));
+        mItemRows[1].mEntryTypes[2] = getBdatStringColumnValue(table, "type_succ_B3", row).b;
         if (mItemRows[1].mEntryTypes[2] != 0) {
-            mItemRows[1].mEntryValues[2] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_B3", row));
-            mItemRows[1].mEntryLimits[2] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_B3", row));
-            mItemRows[1].mRelateFlags[2] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_B3", row));
-            mItemRows[1].mRelateGains[2] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_B3", row));
+            mItemRows[1].mEntryValues[2] = getBdatStringColumnValue(table, "cnd_succ_B3", row).h;
+            mItemRows[1].mEntryLimits[2] = getBdatStringColumnValue(table, "num_succ_B3", row).b;
+            mItemRows[1].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_B3", row).h;
+            mItemRows[1].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_B3", row).b;
         }
-        mItemRows[1].mEntryTypes[3] = BdatValue::toU8(getBdatStringColumnValue(table, "type_succ_B4", row));
+        mItemRows[1].mEntryTypes[3] = getBdatStringColumnValue(table, "type_succ_B4", row).b;
         if (mItemRows[1].mEntryTypes[3] != 0) {
-            mItemRows[1].mEntryValues[3] = BdatValue::toU16(getBdatStringColumnValue(table, "cnd_succ_B4", row));
-            mItemRows[1].mEntryLimits[3] = BdatValue::toU8(getBdatStringColumnValue(table, "num_succ_B4", row));
-            mItemRows[1].mRelateFlags[3] = BdatValue::toU16(getBdatStringColumnValue(table, "flg_relate_B4", row));
-            mItemRows[1].mRelateGains[3] = BdatValue::toU8(getBdatStringColumnValue(table, "up_relate_B4", row));
+            mItemRows[1].mEntryValues[3] = getBdatStringColumnValue(table, "cnd_succ_B4", row).h;
+            mItemRows[1].mEntryLimits[3] = getBdatStringColumnValue(table, "num_succ_B4", row).b;
+            mItemRows[1].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_B4", row).h;
+            mItemRows[1].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_B4", row).b;
         }
         mItemRows[1].mPopulated = 1;
     }
@@ -642,9 +637,8 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
         for (int j = 0; j < count; ++j) {
             tmp = work;
             int v = j + *off;
-            union { u32 raw; u16 h[2]; } cell;
-            cell.raw = getBdatStringColumnValue(entry, "npc_id", v);
-            if (cell.h[0] == (int)target) {
+            BdatValue cell = getBdatStringColumnValue(entry, "npc_id", v);
+            if (cell.h == (int)target) {
                 sWindowFlagBuffer.load(entry, v);
                 if (sWindowFlagBuffer.mWindowOpenGuard == 0) {
                     int id = getQuestFlag(sWindowFlagBuffer.mQuestId);
@@ -682,10 +676,7 @@ CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
     const int* off;
     int i;
     BdatHeader* entry;
-    union {
-        u32 w;
-        u16 h;
-    } col;
+    BdatValue col;
 
     sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
@@ -701,7 +692,7 @@ CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
         for (int j = 0; j < count; ++j) {
             tmp = work;
             u32 v = j + *off;
-            col.w = getBdatStringColumnValue(entry, "npc_id", (int)v);
+            col = getBdatStringColumnValue(entry, "npc_id", (int)v);
             if (col.h == target) {
                 sWindowFlagBuffer.load(entry, v);
                 if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {

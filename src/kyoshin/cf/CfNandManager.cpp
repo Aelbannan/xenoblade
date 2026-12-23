@@ -1257,7 +1257,7 @@ u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
     cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry((u16)buf->mParty.arr1[0]);
     buf->mCharId = (u16)charEntry->getArtsDataWord();
     buf->mSlotId = slot;
-    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]);
+    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
     std::memcpy(buf->mName, name, 0x20);
     NandTileDescr(&buf->tex, slot);
     return OSCalcCRC16((const u8*)buf, sizeof(CfNandSaveBuf));

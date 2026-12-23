@@ -49,27 +49,27 @@ void cf::CfMapObjList::spawnRow(int row) {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
 
-    u8 model = BdatValue::toU8(getBdatStringColumnValue(bdat, "model", row));
-    u8 motion = BdatValue::toU8(getBdatStringColumnValue(bdat, "motion", row));
+    u8 model = getBdatStringColumnValue(bdat, "model", row).b;
+    u8 motion = getBdatStringColumnValue(bdat, "motion", row).b;
     mObjects[row] = cf::CfGameManager::createPlayerEffectInstance(model, motion);
     if (mObjects[row] == NULL) {
         return;
     }
 
     ml::CVec3 pos;
-    pos.x = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posX", row);
-    pos.y = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posY", row);
-    pos.z = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posZ", row);
+    pos.x = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posX", row).w;
+    pos.y = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posY", row).w;
+    pos.z = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posZ", row).w;
 
     // Rotations are hundredths of a degree.
     ml::CVec3 rotDeg;
-    rotDeg.x = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotX", row));
-    rotDeg.y = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotY", row));
-    rotDeg.z = 0.01f * BdatValue::toS16(getBdatStringColumnValue(bdat, "rotZ", row));
+    rotDeg.x = 0.01f * getBdatStringColumnValue(bdat, "rotX", row).s;
+    rotDeg.y = 0.01f * getBdatStringColumnValue(bdat, "rotY", row).s;
+    rotDeg.z = 0.01f * getBdatStringColumnValue(bdat, "rotZ", row).s;
 
-    u8 ground = BdatValue::toU8(getBdatStringColumnValue(bdat, "ground", row));
-    int gravity = BdatValue::toU8(getBdatStringColumnValue(bdat, "gravity", row));
-    f32 scale = 0.1f * BdatValue::toU16(getBdatStringColumnValue(bdat, "scale", row));
+    u8 ground = getBdatStringColumnValue(bdat, "ground", row).b;
+    int gravity = getBdatStringColumnValue(bdat, "gravity", row).b;
+    f32 scale = 0.1f * getBdatStringColumnValue(bdat, "scale", row).h;
 
     ml::CVec3 rot;
     rot.x = ml::math::degToRad(rotDeg.x);
@@ -88,7 +88,7 @@ void cf::CfMapObjList::spawnRow(int row) {
     mObjects[row]->CfObject_setMoveBusyState(visible);
     mObjects[row]->CfObject_setMoveReadyFlag(visible);
 
-    u8 disp = BdatValue::toU8(getBdatStringColumnValue(bdat, "disp", row));
+    u8 disp = getBdatStringColumnValue(bdat, "disp", row).b;
     cf::CfObject* obj = mObjects[row];
     if (disp != 0) {
         obj->field_0x6C |= 0x10000000;
@@ -115,15 +115,15 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
     BdatValue v7;
     u16 cur;
     bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    v1.w = getBdatStringColumnValue(bdat, c1, row);
+    v1 = getBdatStringColumnValue(bdat, c1, row);
     // Narrow reads go through the value's storage (not casts) so MWCC keeps
     // the column values memory-resident like retail (stw + lhz/lbz).
     if (v1.h != 0) {
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
         cur = cf::CfGameManager::getResourceFromTable(v1.h);
-        v2.w = getBdatStringColumnValue(bdat, c2, row);
-        v3.w = getBdatStringColumnValue(bdat, c3, row);
+        v2 = getBdatStringColumnValue(bdat, c2, row);
+        v3 = getBdatStringColumnValue(bdat, c3, row);
         u8 lo = v2.asU8();
         u8 hi = v3.asU8();
         if ((u32)cur < lo || (u32)cur > hi) {
@@ -131,10 +131,10 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
         }
     }
     cur = cf::CfGameManager::getQueuedFileEventCount();
-    v4.w = getBdatStringColumnValue(bdat, c4, row);
-    v5.w = getBdatStringColumnValue(bdat, c5, row);
-    v6.w = getBdatStringColumnValue(bdat, c6, row);
-    v7.w = getBdatStringColumnValue(bdat, c7, row);
+    v4 = getBdatStringColumnValue(bdat, c4, row);
+    v5 = getBdatStringColumnValue(bdat, c5, row);
+    v6 = getBdatStringColumnValue(bdat, c6, row);
+    v7 = getBdatStringColumnValue(bdat, c7, row);
     // Sequence counter must land in either halfword window; a zero upper
     // bound disables its window.
     if (((u32)cur >= v4.h && (u32)cur <= v5.h && v5.h != 0) ||
@@ -205,13 +205,13 @@ void cf::CfMapObjList::updateRow(int row) {
     u32 action;
     bool flag = (gmGameFlags & 0x02000400) != 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    if (BdatValue::toU8(getBdatStringColumnValue(bdat, "erase", row)) != 0) {
+    if (getBdatStringColumnValue(bdat, "erase", row).b != 0) {
         mObjects[row]->setPointEnabled(!flag);
     }
     // While flagged, the action refresh only runs with bit 24 of the second
     // flag word set.
     if (!flag || (gmPauseFlags & 0x01000000) != 0) {
-        action = BdatValue::toU8(getBdatStringColumnValue(bdat, "action", row));
+        action = getBdatStringColumnValue(bdat, "action", row).b;
         if (action != 0 &&
             checkAvail(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",
                              "act_eflg1", "act_sflg2", "act_eflg2") != 0 &&

@@ -150,24 +150,24 @@ void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry*
     if (artsId != 0) {
         if (index == 5) {
             BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
-            blk->field_1E = BdatValue::toU8(getBdatStringColumnValue(bdat, "flag", artsId));
-            blk->field_00 = 0.01f * BdatValue::toU16(getBdatStringColumnValue(bdat, "hit_range_near", artsId));
-            blk->field_04 = 0.01f * BdatValue::toU16(getBdatStringColumnValue(bdat, "hit_range_far", artsId));
-            blk->field_0C = BdatValue::toS16(getBdatStringColumnValue(bdat, "dmg_low", artsId));
-            blk->field_0E = BdatValue::toS16(getBdatStringColumnValue(bdat, "dmg_hi", artsId));
-            blk->field_10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "att_lev", artsId));
-            blk->field_08 = 0.1f * BdatValue::toU8(getBdatStringColumnValue(bdat, "speed", artsId));
-            blk->field_14 = BdatValue::toU8(getBdatStringColumnValue(bdat, "grd_rate", artsId));
-            blk->field_16 = BdatValue::toU8(getBdatStringColumnValue(bdat, "arm_phy", artsId));
-            blk->field_18 = BdatValue::toU8(getBdatStringColumnValue(bdat, "arm_eth", artsId));
-            blk->field_1C = BdatValue::toU8(getBdatStringColumnValue(bdat, "wpn_type", artsId));
-            blk->field_1D = BdatValue::toU8(getBdatStringColumnValue(bdat, "elem", artsId));
+            blk->field_1E = getBdatStringColumnValue(bdat, "flag", artsId).b;
+            blk->field_00 = 0.01f * getBdatStringColumnValue(bdat, "hit_range_near", artsId).h;
+            blk->field_04 = 0.01f * getBdatStringColumnValue(bdat, "hit_range_far", artsId).h;
+            blk->field_0C = getBdatStringColumnValue(bdat, "dmg_low", artsId).s;
+            blk->field_0E = getBdatStringColumnValue(bdat, "dmg_hi", artsId).s;
+            blk->field_10 = getBdatStringColumnValue(bdat, "att_lev", artsId).b;
+            blk->field_08 = 0.1f * getBdatStringColumnValue(bdat, "speed", artsId).b;
+            blk->field_14 = getBdatStringColumnValue(bdat, "grd_rate", artsId).b;
+            blk->field_16 = getBdatStringColumnValue(bdat, "arm_phy", artsId).b;
+            blk->field_18 = getBdatStringColumnValue(bdat, "arm_eth", artsId).b;
+            blk->field_1C = getBdatStringColumnValue(bdat, "wpn_type", artsId).b;
+            blk->field_1D = getBdatStringColumnValue(bdat, "elem", artsId).b;
         } else {
             BdatHeader* bdat = ::cf::CfBdat::spItmEquipListFileData;
-            blk->field_16 = BdatValue::toU8(getBdatStringColumnValue(bdat, "arm_phy", artsId));
-            blk->field_18 = BdatValue::toU8(getBdatStringColumnValue(bdat, "arm_eth", artsId));
-            blk->field_1A = BdatValue::toU8(getBdatStringColumnValue(bdat, "arm_type", artsId));
-            blk->field_12 = BdatValue::toU8(getBdatStringColumnValue(bdat, "eva_rate", artsId));
+            blk->field_16 = getBdatStringColumnValue(bdat, "arm_phy", artsId).b;
+            blk->field_18 = getBdatStringColumnValue(bdat, "arm_eth", artsId).b;
+            blk->field_1A = getBdatStringColumnValue(bdat, "arm_type", artsId).b;
+            blk->field_12 = getBdatStringColumnValue(bdat, "eva_rate", artsId).b;
         }
     } else {
         memset(blk, 0, 0x20);
@@ -248,9 +248,9 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
         }
         if (index == 5 && field_00 == 1) {
             u32 newSlot = item->mWord.mId;
-            BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
-            carryArtsOver(BdatValue::toU8(getBdatStringColumnValue(bdat, "wpn_type", newSlot)),
-                          BdatValue::toU8(getBdatStringColumnValue(bdat, "wpn_type", oldSlot)));
+            void* bdat = ::cf::CfBdat::spItmWpnListFileData;
+            carryArtsOver(getBdatStringColumnValue(bdat, "wpn_type", newSlot).b,
+                          getBdatStringColumnValue(bdat, "wpn_type", oldSlot).b);
         }
     }
     equip.refresh(index, this);
@@ -677,7 +677,7 @@ void CtrlObjectParam_SetWorkField50(unsigned short value) {
 // CActorParam over entryB's via CActorParam_copyAll, then assign the saved
 // CBattleState back.
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
-    u8 level = BdatValue::toU8(getBdatStringColumnValue(getFP("BTL_pclist"), "lv", rowB));
+    u8 level = getBdatStringColumnValue(getFP("BTL_pclist"), "lv", rowB).b;
     cf::CtrlObjectParamEntry* entryA =
         &spCtrlObjectParamWork->entries[(u16)rowA];
     entryA->rampArtsLevel(level);
@@ -706,16 +706,16 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         int result = mParam.CActorParam_getActorLevel();
         if (result > 0) {
-            mObjParam.CObjectParam_setObjectName(reinterpret_cast<const char*>(getBdatStringColumnValue(bdat, "name", field_00)));
+            mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", field_00).str);
             mParam.CActorParam_setStatScale(
-                (f32)(u32)BdatValue::toU8(getBdatStringColumnValue(bdat, "chest_height", field_00)) / 100.0f);
+                (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", field_00).b / 100.0f);
             mParam.CActorParam_setGaugeFlagA(1);
             mParam.CActorParam_setGaugeFlagB(1);
             mParam.CActorParam_setGaugeRateA(4.0f);
             mParam.CActorParam_setGaugeRateB(4.0f);
             mParam.CActorParam_setMoveRate(
                 2.0f * (ml::pi / 3.0f));
-            mParam.CActorParam_setStatByte(BdatValue::toU8(getBdatStringColumnValue(bdat, "icon_type", field_00)));
+            mParam.CActorParam_setStatByte(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
             *mParam.CActorParam_getBattleHitFlags() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
@@ -723,18 +723,18 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             }
             cf::CActorParam* view =
                 &mParam;
-            view->unk1629 = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_atk", rowType));
-            view->unk162A = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_arts", rowType));
-            view->unk162B = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_atkdmg", rowType));
-            view->unk162C = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_artsdmg", rowType));
-            view->mTension.setThresholds(BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_low", field_00)), BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_nrm", field_00)), BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_high", field_00)));
+            view->unk1629 = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            view->unk162A = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            view->unk162B = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            view->unk162C = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", field_00).b, getBdatStringColumnValue(bdat, "ts_nrm", field_00).b, getBdatStringColumnValue(bdat, "ts_high", field_00).b);
             view->mTension.resetToMid();
-            if (BdatValue::toU8(getBdatStringColumnValue(bdat, "guest", field_00)) != 0) view->unk15F0 = 1;
+            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->unk15F0 = 1;
             mParam.dispatchItemLoad(3);
         } else {
-            mObjParam.CObjectParam_setObjectName(reinterpret_cast<const char*>(getBdatStringColumnValue(bdat, "name", field_00)));
+            mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", field_00).str);
             mParam.CActorParam_setStatScale(
-                (f32)(u32)BdatValue::toU8(getBdatStringColumnValue(bdat, "chest_height", field_00)) / 100.0f);
+                (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", field_00).b / 100.0f);
             mParam.CActorParam_setGaugeFloat(sReslistGaugeA);
             mParam.CActorParam_setGaugeFlagA(1);
             mParam.CActorParam_setGaugeFlagB(1);
@@ -742,22 +742,22 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             mParam.CActorParam_setGaugeRateB(4.0f);
             mParam.CActorParam_setMoveRate(
                 2.0f * (ml::pi / 3.0f));
-            mParam.CActorParam_setStatByte(BdatValue::toU8(getBdatStringColumnValue(bdat, "icon_type", field_00)));
+            mParam.CActorParam_setStatByte(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
             cf::CActorParam_UnkStruct3* record =
                 mParam.CActorParam_getArtsDataBlock();
             // Arts-stat record init (column offsets mirror CtrlObjectParam_RampEntryArtsLevel).
-            record->field_00 = BdatValue::toU8(getBdatStringColumnValue(bdat, "lv", field_00));
-            record->field_10 = (f32)(u32)BdatValue::toU16(getBdatStringColumnValue(bdat, "hp", field_00));
+            record->field_00 = getBdatStringColumnValue(bdat, "lv", field_00).b;
+            record->field_10 = (f32)(u32)getBdatStringColumnValue(bdat, "hp", field_00).h;
             record->field_04 = record->field_10;
             record->field_0C = 0.0f;
             record->field_18 = 100.0f;
-            record->field_1C = BdatValue::toS16(getBdatStringColumnValue(bdat, "str", field_00));
-            record->field_1E = BdatValue::toS16(getBdatStringColumnValue(bdat, "agi", field_00));
-            record->field_20 = BdatValue::toS16(getBdatStringColumnValue(bdat, "eth", field_00));
+            record->field_1C = getBdatStringColumnValue(bdat, "str", field_00).s;
+            record->field_1E = getBdatStringColumnValue(bdat, "agi", field_00).s;
+            record->field_20 = getBdatStringColumnValue(bdat, "eth", field_00).s;
             record->field_44 = 0.0f;
             record->field_48 = 0.0f;
-            record->field_56 = BdatValue::toU8(getBdatStringColumnValue(bdat, "dbl_atk", field_00));
-            record->field_57 = BdatValue::toU8(getBdatStringColumnValue(bdat, "cnt_atk", field_00));
+            record->field_56 = getBdatStringColumnValue(bdat, "dbl_atk", field_00).b;
+            record->field_57 = getBdatStringColumnValue(bdat, "cnt_atk", field_00).b;
             *mParam.CActorParam_getBattleHitFlags() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
@@ -765,22 +765,22 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             }
             cf::CActorParam* view =
                 &mParam;
-            view->unk1629 = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_atk", rowType));
-            view->unk162A = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_arts", rowType));
-            view->unk162B = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_atkdmg", rowType));
-            view->unk162C = BdatValue::toU8(getBdatStringColumnValue(bdat, "tp_artsdmg", rowType));
-            view->mTension.setThresholds(BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_low", field_00)), BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_nrm", field_00)), BdatValue::toU8(getBdatStringColumnValue(bdat, "ts_high", field_00)));
+            view->unk1629 = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            view->unk162A = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            view->unk162B = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            view->unk162C = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", field_00).b, getBdatStringColumnValue(bdat, "ts_nrm", field_00).b, getBdatStringColumnValue(bdat, "ts_high", field_00).b);
             view->mTension.resetToMid();
-            if (BdatValue::toU8(getBdatStringColumnValue(bdat, "guest", field_00)) != 0) view->unk15F0 = 1;
+            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->unk15F0 = 1;
             rampArtsLevel(record->field_00);
         }
-    }
-    // Shared tail: re-arm the arts list and refresh the actor param.
-    rebuildArtsSet();
-    initArtsSlotSet();
-    reapplyArtsSet();
-    if (actor != 0) {
-        syncParamFromActor();
+        // Re-arm the arts list and refresh the actor param.
+        rebuildArtsSet();
+        initArtsSlotSet();
+        reapplyArtsSet();
+        if (actor != 0) {
+            syncParamFromActor();
+        }
     }
 }
 
@@ -871,16 +871,14 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
 
     // Slot the learned arts of the weapon type's row.
     Bdat_GetTable_AA34();
-    void* artsList = getFP("pc_arts");
+    BdatHeader* artsList = getFP("pc_arts");
     cf::CtrlObjectParamArtsRow* rows = artsRows;
-    BdatValue type;
-    type.w = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
+    BdatValue type = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
     if (rows[type.b].dirty != 0) {
         for (int i = 0; i < 8; i++) {
             u8 id = rows[type.b].palette[0][i];
             if (id != 0) {
-                BdatValue idx;
-                idx.w = getBdatStringColumnValue(artsList, "idx", id);
+                BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 0, i);
                 cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(0, i);
                 arts->unk88 = &rows[type.b].arts[idx.b];
@@ -890,8 +888,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             for (int i = 0; i < 8; i++) {
                 u8 id = rows[type.b].palette[1][i];
                 if (id != 0) {
-                    BdatValue idx;
-                    idx.w = getBdatStringColumnValue(artsList, "idx", id);
+                    BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                     mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 1, i);
                     cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(1, i);
                     arts->unk88 = &rows[type.b].arts[idx.b];
@@ -901,8 +898,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
         for (int i = 0; i < 8; i++) {
             u8 id = rows[type.b].palette[2][i];
             if (id != 0) {
-                BdatValue idx;
-                idx.w = getBdatStringColumnValue(artsList, "idx", id);
+                BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 2, i);
                 cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(2, i);
                 arts->unk88 = &rows[type.b].arts[idx.b];
@@ -921,48 +917,47 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 arts->clearArtsRecord();
             } else {
                 arts->unk28 = id;
-                BdatValue name;
-                name.w = getBdatStringColumnValue(artsList, "name", id);
+                BdatValue name = getBdatStringColumnValue(artsList, "name", id);
                 arts->mName = name.str;
-                arts->unk78 = BdatValue::toU16(getBdatStringColumnValue(artsList, "flag", id));
-                arts->unk2C = BdatValue::toU8(getBdatStringColumnValue(artsList, "cast", id)) / 10.0f;
-                arts->unk30 = BdatValue::toU8(getBdatStringColumnValue(artsList, "recast", id));
-                arts->unk34 = (s8)BdatValue::toU8(getBdatStringColumnValue(artsList, "tp", id));
-                arts->unk36 = (s8)BdatValue::toU8(getBdatStringColumnValue(artsList, "dex", id));
-                arts->unk38[0] = BdatValue::toS16(getBdatStringColumnValue(artsList, "rate1", id));
-                arts->unk38[1] = BdatValue::toS16(getBdatStringColumnValue(artsList, "rate2", id));
-                arts->unk42 = BdatValue::toU8(getBdatStringColumnValue(artsList, "arts_type", id));
-                arts->unk3C = BdatValue::toU8(getBdatStringColumnValue(artsList, "atk_type", id));
-                arts->unk3E = BdatValue::toU8(getBdatStringColumnValue(artsList, "chain_type", id));
-                arts->unk40 = BdatValue::toU8(getBdatStringColumnValue(artsList, "elem", id));
-                arts->unk43 = BdatValue::toU8(getBdatStringColumnValue(artsList, "dmg_type", id));
-                arts->unk44 = BdatValue::toU8(getBdatStringColumnValue(artsList, "dmg_time", id));
-                arts->unk46 = BdatValue::toU16(getBdatStringColumnValue(artsList, "hate", id));
-                arts->unk58 = BdatValue::toU8(getBdatStringColumnValue(artsList, "kb_type", id));
-                arts->unk5A = BdatValue::toU8(getBdatStringColumnValue(artsList, "kb_lv", id));
-                arts->unk5C = BdatValue::toU8(getBdatStringColumnValue(artsList, "tgt", id));
-                arts->unk5E = BdatValue::toU8(getBdatStringColumnValue(artsList, "range_type", id));
-                arts->unk60 = BdatValue::toU16(getBdatStringColumnValue(artsList, "range", id)) / 100.0f;
-                arts->unk64 = BdatValue::toU16(getBdatStringColumnValue(artsList, "range_val", id));
-                arts->mpNameStr = reinterpret_cast<const char*>(getBdatStringColumnValue(artsList, "help", id));
-                arts->unk48 = BdatValue::toU16(getBdatStringColumnValue(artsList, "st_type", id));
-                arts->unk4A = BdatValue::toU8(getBdatStringColumnValue(artsList, "st_val", id));
-                arts->unk4C = BdatValue::toU8(getBdatStringColumnValue(artsList, "st_val2", id));
-                arts->unk50 = BdatValue::toU16(getBdatStringColumnValue(artsList, "st_time", id)) / 10.0f;
-                arts->unk54 = BdatValue::toU8(getBdatStringColumnValue(artsList, "st_itv", id)) / 10.0f;
-                arts->unk66 = BdatValue::toU8(getBdatStringColumnValue(artsList, "sp_cnd", id));
-                arts->unk67 = BdatValue::toU8(getBdatStringColumnValue(artsList, "sp_proc", id));
-                arts->unk68 = BdatValue::toS16(getBdatStringColumnValue(artsList, "sp_val1", id));
-                arts->unk6A = BdatValue::toS16(getBdatStringColumnValue(artsList, "sp_val2", id));
-                arts->unk6C[0] = BdatValue::toU8(getBdatStringColumnValue(artsList, "grow_powl", id));
-                arts->unk6C[1] = BdatValue::toU8(getBdatStringColumnValue(artsList, "grow_powh", id));
-                arts->unk6C[2] = BdatValue::toU8(getBdatStringColumnValue(artsList, "grow_st_time", id));
-                arts->unk6C[3] = BdatValue::toU8(getBdatStringColumnValue(artsList, "grow_st_val", id));
-                arts->unk6C[4] = BdatValue::toU8(getBdatStringColumnValue(artsList, "glow_recast", id));
-                arts->unk72 = BdatValue::toU16(getBdatStringColumnValue(artsList, "icon", id));
-                arts->unk74 = BdatValue::toU16(getBdatStringColumnValue(artsList, "icon_base", id));
-                arts->unk76 = BdatValue::toU8(getBdatStringColumnValue(artsList, "act_idx", id));
-                arts->unk77 = BdatValue::toU8(getBdatStringColumnValue(artsList, "idx", id));
+                arts->unk78 = getBdatStringColumnValue(artsList, "flag", id).h;
+                arts->unk2C = getBdatStringColumnValue(artsList, "cast", id).b / 10.0f;
+                arts->unk30 = getBdatStringColumnValue(artsList, "recast", id).b;
+                arts->unk34 = (s8)getBdatStringColumnValue(artsList, "tp", id).b;
+                arts->unk36 = (s8)getBdatStringColumnValue(artsList, "dex", id).b;
+                arts->unk38[0] = getBdatStringColumnValue(artsList, "rate1", id).s;
+                arts->unk38[1] = getBdatStringColumnValue(artsList, "rate2", id).s;
+                arts->unk42 = getBdatStringColumnValue(artsList, "arts_type", id).b;
+                arts->unk3C = getBdatStringColumnValue(artsList, "atk_type", id).b;
+                arts->unk3E = getBdatStringColumnValue(artsList, "chain_type", id).b;
+                arts->unk40 = getBdatStringColumnValue(artsList, "elem", id).b;
+                arts->unk43 = getBdatStringColumnValue(artsList, "dmg_type", id).b;
+                arts->unk44 = getBdatStringColumnValue(artsList, "dmg_time", id).b;
+                arts->unk46 = getBdatStringColumnValue(artsList, "hate", id).h;
+                arts->unk58 = getBdatStringColumnValue(artsList, "kb_type", id).b;
+                arts->unk5A = getBdatStringColumnValue(artsList, "kb_lv", id).b;
+                arts->unk5C = getBdatStringColumnValue(artsList, "tgt", id).b;
+                arts->unk5E = getBdatStringColumnValue(artsList, "range_type", id).b;
+                arts->unk60 = getBdatStringColumnValue(artsList, "range", id).h / 100.0f;
+                arts->unk64 = getBdatStringColumnValue(artsList, "range_val", id).h;
+                arts->mpNameStr = getBdatStringColumnValue(artsList, "help", id).str;
+                arts->unk48 = getBdatStringColumnValue(artsList, "st_type", id).h;
+                arts->unk4A = getBdatStringColumnValue(artsList, "st_val", id).b;
+                arts->unk4C = getBdatStringColumnValue(artsList, "st_val2", id).b;
+                arts->unk50 = getBdatStringColumnValue(artsList, "st_time", id).h / 10.0f;
+                arts->unk54 = getBdatStringColumnValue(artsList, "st_itv", id).b / 10.0f;
+                arts->unk66 = getBdatStringColumnValue(artsList, "sp_cnd", id).b;
+                arts->unk67 = getBdatStringColumnValue(artsList, "sp_proc", id).b;
+                arts->unk68 = getBdatStringColumnValue(artsList, "sp_val1", id).s;
+                arts->unk6A = getBdatStringColumnValue(artsList, "sp_val2", id).s;
+                arts->unk6C[0] = getBdatStringColumnValue(artsList, "grow_powl", id).b;
+                arts->unk6C[1] = getBdatStringColumnValue(artsList, "grow_powh", id).b;
+                arts->unk6C[2] = getBdatStringColumnValue(artsList, "grow_st_time", id).b;
+                arts->unk6C[3] = getBdatStringColumnValue(artsList, "grow_st_val", id).b;
+                arts->unk6C[4] = getBdatStringColumnValue(artsList, "glow_recast", id).b;
+                arts->unk72 = getBdatStringColumnValue(artsList, "icon", id).h;
+                arts->unk74 = getBdatStringColumnValue(artsList, "icon_base", id).h;
+                arts->unk76 = getBdatStringColumnValue(artsList, "act_idx", id).b;
+                arts->unk77 = getBdatStringColumnValue(artsList, "idx", id).b;
                 arts->unk78 |= 0x40000000;
                 if (arts->unk42 == 1) {
                     arts->unk78 |= 0x80000000;
@@ -998,16 +993,13 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     mParam.CActorParam_getArtsSlotIds()->resetAttackSetArts();
     if (artsKey == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
-        BdatValue c1;
-        c1.w = getBdatStringColumnValue(bdat, "atk1", field_00);
+        BdatValue c1 = getBdatStringColumnValue(bdat, "atk1", field_00);
         cf::CAttackSet* data = mParam.CActorParam_getArtsSlotIds();
         data->setArtsId(0, c1.b);
-        BdatValue c2;
-        c2.w = getBdatStringColumnValue(bdat, "atk2", field_00);
+        BdatValue c2 = getBdatStringColumnValue(bdat, "atk2", field_00);
         data = mParam.CActorParam_getArtsSlotIds();
         data->setArtsId(1, c2.b);
-        BdatValue c3;
-        c3.w = getBdatStringColumnValue(bdat, "atk3", field_00);
+        BdatValue c3 = getBdatStringColumnValue(bdat, "atk3", field_00);
         data = mParam.CActorParam_getArtsSlotIds();
         data->setArtsId(2, c3.b);
         data = mParam.CActorParam_getArtsSlotIds();
@@ -1024,26 +1016,23 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
             } else {
                 char col[8] = "atk?";
                 col[3] = (loop + 1) % 10 + '0';
-                mParam.CActorParam_getArtsSlotIds()->setArtsId(loop, BdatValue::toU8(getBdatStringColumnValue(bdat, col, artsKey)));
+                mParam.CActorParam_getArtsSlotIds()->setArtsId(loop, getBdatStringColumnValue(bdat, col, artsKey).b);
             }
         }
         Bdat_GetTable_AA34();
-        void* fp = getFP("pc_atk");
+        BdatHeader* fp = getFP("pc_atk");
         for (int i = 0; i < 6; i++) {
             u16 slot = mParam.CActorParam_getArtsSlotIds()->getArtsId(i);
             cf::CAttackParam* atk = mParam.CActorParam_getArtsSlotIds()->getAtkParam(i);
             if (slot == 0) {
                 atk->clearArtsRecord();
             } else {
-                atk->mName = reinterpret_cast<char*>(getBdatStringColumnValue(fp, "name", slot));
-                u32 v2 = getBdatStringColumnValue(fp, "flag", slot);
-                atk->unk78 = BdatValue::toU16(v2);
+                atk->mName = getBdatStringColumnValue(fp, "name", slot).str;
+                atk->unk78 = getBdatStringColumnValue(fp, "flag", slot).h;
                 atk->unk2C = 0.0f;
                 atk->unk30 = 0.0f;
-                u32 v3 = getBdatStringColumnValue(fp, "dex", slot);
-                atk->unk36 = (s16)(s8)BdatValue::toU8(v3);
-                u32 v4 = getBdatStringColumnValue(fp, "rate", slot);
-                atk->unk38[0] = BdatValue::toU8(v4);
+                atk->unk36 = (s16)(s8)getBdatStringColumnValue(fp, "dex", slot).b;
+                atk->unk38[0] = getBdatStringColumnValue(fp, "rate", slot).b;
                 atk->unk38[1] = 0;
                 atk->unk40 = 0;
                 atk->unk42 = 0;
@@ -1057,7 +1046,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->unk5E = 0;
                 f32 v = *mParam.CActorParam_getMoveRate();
                 atk->unk64 = (s16)(v * ml::rad2deg);
-                u8 action = BdatValue::toU8(getBdatStringColumnValue(fp, "act_idx", slot));
+                u8 action = getBdatStringColumnValue(fp, "act_idx", slot).b;
                 atk->unk76 = action;
                 atk->unk77 = action;
                 if (equip.stats[5].field_1E & 8) atk->unk78 |= 0x2000000;
@@ -1102,16 +1091,16 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
     // Column results spill to stack slots in retail (stw + later lbz/lhz/lha
     // reloads), so keep each raw return in a narrow-use local rather than
     // folding the cast straight into the next expression.
-    u32 rawHead = getBdatStringColumnValue(statBdat, "lv", field_00);
-    stats->field_00 = BdatValue::toU8(rawHead);
-    u32 rawHp = getBdatStringColumnValue(statBdat, "hp", field_00);
-    stats->field_10 = (f32)(u32)BdatValue::toU16(rawHp);
-    u32 rawA = getBdatStringColumnValue(statBdat, "str", field_00);
-    stats->field_1C = BdatValue::toS16(rawA);
-    u32 rawB = getBdatStringColumnValue(statBdat, "agi", field_00);
-    stats->field_1E = BdatValue::toS16(rawB);
-    u32 rawC = getBdatStringColumnValue(statBdat, "eth", field_00);
-    stats->field_20 = BdatValue::toS16(rawC);
+    BdatValue rawHead = getBdatStringColumnValue(statBdat, "lv", field_00);
+    stats->field_00 = rawHead.b;
+    BdatValue rawHp = getBdatStringColumnValue(statBdat, "hp", field_00);
+    stats->field_10 = (f32)(u32)rawHp.h;
+    BdatValue rawA = getBdatStringColumnValue(statBdat, "str", field_00);
+    stats->field_1C = rawA.s;
+    BdatValue rawB = getBdatStringColumnValue(statBdat, "agi", field_00);
+    stats->field_1E = rawB.s;
+    BdatValue rawC = getBdatStringColumnValue(statBdat, "eth", field_00);
+    stats->field_20 = rawC.s;
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
         syncParamFromActorEx(0);
@@ -1176,9 +1165,8 @@ void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
     do {
         // Retail stores the raw column word to a stack slot and reloads the
         // low half as u16 (stw + lhz round-trip).
-        union { u32 w; u16 h[2]; } colRaw;
-        colRaw.w = getBdatStringColumnValue(statBdat, pCol[i], field_00);
-        u32 colByte = colRaw.h[0];
+        BdatValue colRaw = getBdatStringColumnValue(statBdat, pCol[i], field_00);
+        u32 colByte = colRaw.h;
         u32 current = 0;
         if (i == 0) current = (u32)param->field_10;
         else if (i == 1) current = param->field_1C;
@@ -1257,28 +1245,25 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     cf::CfObjectActor* actor1 = findObjB28ById(field_00);
     syncParamFromActorEx(0);
     Bdat_GetTable_AA34();
-    void* fp = getFP("pc_arts");
+    BdatHeader* fp = getFP("pc_arts");
     u16 rowKey = field_02[5];
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
-    u32 colv = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey);
-    u8 rowIdx = BdatValue::toU8(colv);
+    u8 rowIdx = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey).b;
     cf::CtrlObjectParamArtsRow* row = &artsRows[rowIdx];
     for (int gridRow = 0; gridRow < 3; gridRow++) {
         for (int gridCol = 0; gridCol < 8; gridCol++) {
             char col[8] = "arts??";
             col[4] = gridRow + '1';
             col[5] = gridCol + '1';
-            int artsId = BdatValue::toU8(getBdatStringColumnValue(itemBdat, col, rowKey));
+            int artsId = getBdatStringColumnValue(itemBdat, col, rowKey).b;
             if (artsId == 0) continue;
-            u32 v = getBdatStringColumnValue(fp, "idx", artsId);
-            u8 col2 = BdatValue::toU8(v);
+            u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
             cf::CtrlObjectParamArtsState* slotRow = &row->arts[col2];
             if (field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(field_02[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
                 if (level != 0) {
-                    u32 v2 = getBdatStringColumnValue(armorBdat, "arm_type", level);
-                    artsId = artsId + BdatValue::toU8(v2) - 4;
+                    artsId = artsId + getBdatStringColumnValue(armorBdat, "arm_type", level).b - 4;
                     if (slotRow->mLevel != 0) {
                         row->palette[2][0] = artsId;
                         row->dirty = 1;
@@ -1289,8 +1274,8 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
                 }
             }
             if (slotRow->mLevel != 0) continue;
-            int getType = BdatValue::toU8(getBdatStringColumnValue(fp, "get_type", artsId));
-            u32 reqLevel = BdatValue::toU8(getBdatStringColumnValue(fp, "get_lv", artsId));
+            int getType = getBdatStringColumnValue(fp, "get_type", artsId).b;
+            u32 reqLevel = getBdatStringColumnValue(fp, "get_lv", artsId).b;
             if (getType != 1) continue;
             if (mParam.CActorParam_getArtsLevel() < reqLevel) continue;
             learnFlag = true;
@@ -1342,16 +1327,14 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     rows = artsRows;
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP("pc_arts");
-    union { u32 w; u8 b[4]; } v;
-    v.w = getBdatStringColumnValue(
+    BdatValue v = getBdatStringColumnValue(
         ::cf::CfBdat::spItmWpnListFileData, "wpn_type", rowKey);
     // Both column bytes are held in an int: retail byte-selects them out of the
     // full-word result (stw/lbz) and tests col with a signed cmpi r5,7.
-    int rowIdx = v.b[0];
+    int rowIdx = v.b;
     getBdatStringColumnValue(fp, "pc", arg2);
-    union { u32 w; u8 b[4]; } v3;
-    v3.w = getBdatStringColumnValue(fp, "idx", arg2);
-    int col = v3.b[0];
+    BdatValue v3 = getBdatStringColumnValue(fp, "idx", arg2);
+    int col = v3.b;
     if (rows[rowIdx].arts[col].mLevel != 0) return;
 
     // Claim the first free palette slot in fill order. The flag selects the second
@@ -1531,9 +1514,9 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
         result += 20;
         if (result > 99) result = 99;
         BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
-        enemyExp.w = getBdatStringColumnValue(bdat, "en_exp", result);
+        enemyExp = getBdatStringColumnValue(bdat, "en_exp", result);
         *v1 = enemyExp.h;
-        enemyAp.w = getBdatStringColumnValue(bdat, "en_ap", result);
+        enemyAp = getBdatStringColumnValue(bdat, "en_ap", result);
         *v2 = enemyAp.h;
     }
     *v1 = *v1 * a / 100;
@@ -1569,7 +1552,7 @@ static bool raiseArtsLevelIfDue(cf::CtrlObjectParamEntry* self) { // name-guess
     if (next > 99) {
         missing = 1;
     } else {
-        missing = getBdatStringColumnValue(bdat, "level_exp", next);
+        missing = getBdatStringColumnValue(bdat, "level_exp", next).w;
         missing -= self->mParam.CActorParam_getSpentCurrency();
     }
     if (missing <= 0) {
@@ -1740,7 +1723,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
         for (int s = 0; s < 5; s++) {
             if (group->getSkill(s).word == 0 && row == g) {
                 int idx = s + row * 5 + (field_00 - 1) * 25 + 1;
-                int cost = BdatValue::toU8(getBdatStringColumnValue(table, "point_PP", idx)) * 100;
+                int cost = getBdatStringColumnValue(table, "point_PP", idx).b * 100;
                 if (cost <= points) {
                     mStatusTable.AddRowSp(mStatusTable.field_0x89C, -cost);
                     mStatusTable.KizunagramStoreTotalEntry(row, s + 1, idx);
@@ -1780,13 +1763,13 @@ void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateArtsTable* table,
                               CItemRec* srcRow, int value) {
     u32 type = srcRow->mSlot.hi;
     if (type == 0) return;
-    BdatHeader* bdat = ::cf::CfBdat::spBtlSkillListFileData;
-    u16 id = BdatValue::toU16(getBdatStringColumnValue(bdat, "rvs_status", type));
-    int v2 = BdatValue::toU8(getBdatStringColumnValue(bdat, "atr_type", type));
-    u16 cap = BdatValue::toU16(getBdatStringColumnValue(bdat, "max", type));
-    int v4 = BdatValue::toU8(getBdatStringColumnValue(bdat, "val_type", type));
-    u8 v5 = BdatValue::toU8(getBdatStringColumnValue(bdat, "accum", type));
-    u8 v6 = BdatValue::toU8(getBdatStringColumnValue(bdat, "attach", type));
+    void* bdat = ::cf::CfBdat::spBtlSkillListFileData;
+    u16 id = getBdatStringColumnValue(bdat, "rvs_status", type).h;
+    int v2 = getBdatStringColumnValue(bdat, "atr_type", type).b;
+    u16 cap = getBdatStringColumnValue(bdat, "max", type).h;
+    int v4 = getBdatStringColumnValue(bdat, "val_type", type).b;
+    u8 v5 = getBdatStringColumnValue(bdat, "accum", type).b;
+    u8 v6 = getBdatStringColumnValue(bdat, "attach", type).b;
     getBdatStringColumnValue(bdat, "name", type);
     if (v2 == 0) return;
 
@@ -1863,8 +1846,7 @@ u32 cf::CtrlObjectParamEntry::getCurrentRowKey() {
 int cf::CtrlObjectParamEntry::getRowColumnByte() {
     // wpn_type column of the equipped weapon's row. The value is a named local: where this is
     // inlined (refreshCharEntry) it sits at the frame bottom, below the nested column reads.
-    BdatValue type;
-    type.w = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", field_02[5]);
+    BdatValue type = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", field_02[5]);
     return type.b;
 }
 

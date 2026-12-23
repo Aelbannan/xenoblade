@@ -221,6 +221,16 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 }
 
 // ============================================================
+// us-802017b8 | CModelDispEquip::StepIdleBuildOrTick
+// ============================================================
+void CModelDispEquip::StepIdleBuildOrTick() {
+    if (state21 == 0)
+        BuildDisplay();
+    else
+        TickAnim();
+}
+
+// ============================================================
 // us-802017cc | CModelDispEquip::StepFadeIn
 // ============================================================
 // Fade the equip display in (state 3 step): bump alpha toward the clamp,
@@ -318,6 +328,16 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
             modelData = 0;
         }
     }
+}
+
+// ============================================================
+// us-80201aa0 | CModelDispEquip::BuildDisplay
+// ============================================================
+void CModelDispEquip::BuildDisplay() {
+    if (equipSlot < 3)
+        BuildPartyModel();
+    else
+        BuildEquipModel();
 }
 
 // ============================================================
@@ -457,6 +477,7 @@ void CModelDispEquip::BuildEquipModel() {
     char buf1[0x20];
     char buf2[0x20];
     char buf3[0x20];
+    u8* itemAnimData;
     if (holder->mModel != 0) return;
 
     CtrlObjectParam_GetSlotTableBase();
@@ -637,7 +658,7 @@ void CModelDispEquip::BuildEquipModel() {
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
     this->colorA = 0.0f;
 
-    u8* itemAnimData = this->fileSlots[8].data;
+    itemAnimData = this->fileSlots[8].data;
     CMcaFile mca(itemAnimData);
     holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
 
@@ -798,6 +819,17 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
 }
 
 // ============================================================
+// us-80202c94 | CModelDispEquip::actParamNop0 (IActParamEvent slot 0)
+// ============================================================
+// Party slots (0-2) swap the party member's equipment, the rest the weapon.
+void CModelDispEquip::actParamNop0(CActParamAnim* parent, int kind, int index) {
+    if (equipSlot < 3)
+        this->SwapPartyEquip(parent, kind, index);
+    else
+        this->SwapWeaponEquip(parent, kind, index);
+}
+
+// ============================================================
 // us-80202ca8 | CModelDispEquip::SwapPartyEquip
 // ============================================================
 // Stop the previous equipment model and hand the picked name record to
@@ -898,37 +930,6 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
             RearmAnimSlot(arg, index);
         break;
     }
-}
-
-// ============================================================
-// us-80201aa0 | CModelDispEquip::BuildDisplay
-// ============================================================
-void CModelDispEquip::BuildDisplay() {
-    if (equipSlot < 3)
-        BuildPartyModel();
-    else
-        BuildEquipModel();
-}
-
-// ============================================================
-// us-80202c94 | CModelDispEquip::actParamNop0 (IActParamEvent slot 0)
-// ============================================================
-// Party slots (0-2) swap the party member's equipment, the rest the weapon.
-void CModelDispEquip::actParamNop0(CActParamAnim* parent, int kind, int index) {
-    if (equipSlot < 3)
-        this->SwapPartyEquip(parent, kind, index);
-    else
-        this->SwapWeaponEquip(parent, kind, index);
-}
-
-// ============================================================
-// us-802017b8 | CModelDispEquip::StepIdleBuildOrTick
-// ============================================================
-void CModelDispEquip::StepIdleBuildOrTick() {
-    if (state21 == 0)
-        BuildDisplay();
-    else
-        TickAnim();
 }
 
 // ============================================================

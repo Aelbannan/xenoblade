@@ -100,24 +100,21 @@ void MenuStateInitFlags() {
 // requested width/sign: u8 / u16 / s16 / s8.
 u8 BdatGetU8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(getFP(tableName),
                                         column, (s32)key);
     return result.b;
 }
 
 u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(getFP(tableName),
                                         column, (s32)key);
     return result.h;
 }
 
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(getFP(tableName),
                                         column, (s32)key);
     // Retail spills the cell value to the stack and re-reads it sign-extended.
     s32 byte = (s8)result.b;
@@ -126,53 +123,48 @@ s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
 
 s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(getFP(tableName),
                                         column, (s32)key);
     return result.s;
 }
 
 char* BdatTouchStringCell(const char* table, const char* column, int row) {
     Bdat_GetTable_AA34();
-    return (char*)getBdatStringColumnValue(getFP(table), column, row);
+    return getBdatStringColumnValue(getFP(table), column, row).str;
 }
 
 u8 BdatGetU8Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue((void*)bdat, column, row);
+    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
     return result.b;
 }
 
 u16 BdatGetU16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue((void*)bdat, column, row);
+    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
     return result.h;
 }
 
 int BdatGetS8Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue((void*)bdat, column, row);
+    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
     return (s8)(result.b);
 }
 
 s16 BdatGetS16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue((void*)bdat, column, row);
+    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
     return result.s;
 }
 
 char* BdatGetPtrDirect(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34();
-    return (char*)getBdatStringColumnValue((void*)bdat, column, row);
+    return getBdatStringColumnValue((void*)bdat, column, row).str;
 }
 
 // Turns the '@' line marks of a converted text into newlines.
@@ -775,8 +767,7 @@ static inline u16 readBdatU16(void* bdat, const char* col, u32 id) {
         return 0;
     }
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(bdat, col, id);
+    BdatValue result = getBdatStringColumnValue(bdat, col, id);
     return result.h;
 }
 
@@ -785,8 +776,7 @@ static inline u8 readBdatU8(void* bdat, const char* col, u32 id) {
         return 0;
     }
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(bdat, col, id);
+    BdatValue result = getBdatStringColumnValue(bdat, col, id);
     return result.b;
 }
 
@@ -823,8 +813,7 @@ u32 CheckEntryConditions(void* bdat, u32 id) {
 
     u32 flag = 0;
     if (v5 != 0) {
-        BdatValue result;
-        result.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v5);
+        BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v5);
         u16 val = result.h;
         if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
             flag = 1;
@@ -835,8 +824,7 @@ u32 CheckEntryConditions(void* bdat, u32 id) {
     {
         u32 flag2 = 0;
         if (v6 != 0) {
-            BdatValue result;
-            result.w = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v6);
+            BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v6);
             u16 val = result.h;
             if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
                 flag2 = 1;
@@ -934,7 +922,7 @@ static inline char* BdatMenuName(int v) {
     const char* file = "MNU_name";
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP(file);
-    return (char*)getBdatStringColumnValue(fp, col, v);
+    return getBdatStringColumnValue(fp, col, v).str;
 }
 
 char* GetBdatNameByNumId(const char* str) {
@@ -950,8 +938,7 @@ u8 BdatGetSexFlag(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(src, col, row);
+    BdatValue result = getBdatStringColumnValue(src, col, row);
     return result.b;
 }
 
@@ -964,8 +951,7 @@ u32 MapSexFlagGroup(u32 row) {
         v = 0;
     } else {
         Bdat_GetTable_AA34();
-        BdatValue value;
-        value.w = getBdatStringColumnValue(data, column, row);
+        BdatValue value = getBdatStringColumnValue(data, column, row);
         v = value.b;
     }
     switch (v) {
@@ -1008,7 +994,7 @@ char* MakeTplNameSysFile(u32 row) {
         result = NULL;
     } else {
         Bdat_GetTable_AA34();
-        result = (char*)getBdatStringColumnValue(fp, col, row);
+        result = getBdatStringColumnValue(fp, col, row).str;
     }
     sprintf(&gTplNameBuffer[0], "%s.tpl", result);
     return &gTplNameBuffer[0];
@@ -1028,7 +1014,7 @@ char* MakeIconTplName1(u32 row) {
         result = NULL;
     } else {
         Bdat_GetTable_AA34();
-        result = (char*)getBdatStringColumnValue(fp, col, row);
+        result = getBdatStringColumnValue(fp, col, row).str;
     }
     sprintf(&gIconNameBuffer[0], "%s.tpl", result);
     return &gIconNameBuffer[0];
@@ -1046,7 +1032,7 @@ char* MakeIconTplName(u32 row) {
         result = NULL;
     } else {
         Bdat_GetTable_AA34();
-        result = (char*)getBdatStringColumnValue(fp, col, row);
+        result = getBdatStringColumnValue(fp, col, row).str;
     }
     sprintf(&gIconNameBuffer[0], "%s.tpl", result);
     return &gIconNameBuffer[0];
@@ -1127,8 +1113,7 @@ u16 BdatGetItemType(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(src, col, row);
+    BdatValue result = getBdatStringColumnValue(src, col, row);
     return result.h;
 }
 
@@ -1139,8 +1124,7 @@ u16 BdatGetItemId(u32 row) {
         return 0;
     }
     Bdat_GetTable_AA34();
-    BdatValue result;
-    result.w = getBdatStringColumnValue(src, col, row);
+    BdatValue result = getBdatStringColumnValue(src, col, row);
     return result.h;
 }
 
@@ -1153,8 +1137,7 @@ BdatHeader* LookupItemTypeTable(u32 row) {
         type = 0;
     } else {
         Bdat_GetTable_AA34();
-        BdatValue value;
-        value.w = getBdatStringColumnValue(data, column, row);
+        BdatValue value = getBdatStringColumnValue(data, column, row);
         type = value.h;
     }
     switch (type) {
@@ -1804,14 +1787,12 @@ u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     char col[16];
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP("CL6_materiallist");
-    u32 money = BdatValue::toU16(getBdatStringColumnValue(fp, "money", row));
+    u32 money = getBdatStringColumnValue(fp, "money", row).h;
     sprintf(col, "material%d", slot);
-    BdatValue m;
-    m.w = getBdatStringColumnValue(fp, col, row);
+    BdatValue m = getBdatStringColumnValue(fp, col, row);
     *item = m.h;
     sprintf(col, "number%d", slot);
-    BdatValue c;
-    c.w = getBdatStringColumnValue(fp, col, row);
+    BdatValue c = getBdatStringColumnValue(fp, col, row);
     *count = c.h;
     return money;
 }

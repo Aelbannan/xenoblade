@@ -57,10 +57,10 @@ using namespace cf;
 // Column fetch helpers mirroring retail's (u16)/(u8) truncation round-trip
 // through the ctor frame (same shape as the matched CfGimmickItem ctor).
 static inline u16 ctorCol16(BdatHeader* table, const char* col, s32 row) {
-    return BdatValue::toU16(getBdatStringColumnValue(table, col, row));
+    return getBdatStringColumnValue(table, col, row).h;
 }
 static inline u8 ctorCol8(BdatHeader* table, const char* col, s32 row) {
-    return BdatValue::toU8(getBdatStringColumnValue(table, col, row));
+    return getBdatStringColumnValue(table, col, row).b;
 }
 
 /**

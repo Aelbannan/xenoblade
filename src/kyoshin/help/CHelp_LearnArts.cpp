@@ -16,10 +16,7 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     u8 byteVal;
     int counter;
     int j;
-    union {
-        u32 v;   // full-word BDAT cell value
-        u8 b[4]; // byte view for the low-byte art-id extraction
-    } col;
+    BdatValue col;
 
     if (cf::CfGameManager::isSceneLoading()) {
         return false;
@@ -47,8 +44,8 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);
         artsBase = charData->artsRows;
-        col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_02[5]);
-        byteVal = col.b[0];
+        col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_02[5]);
+        byteVal = col.b;
         bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;
         for (j = 0; j < bound; ++j) {

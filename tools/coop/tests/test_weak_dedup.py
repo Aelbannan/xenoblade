@@ -360,6 +360,24 @@ class WeakDedupTest(unittest.TestCase):
         _, longer = self._hole_case(b"\0" * 12, [(0, "@1")])
         self.assertEqual(longer.removed.get(".sdata"), 4)
 
+    def test_local_behind_a_hole_keeps_its_place(self):
+        # A base list only the dropped copy points at, behind the hole (CTaskREvent's .data).
+        def obj(name, hole):
+            return build(self.d / name,
+                         text=b"\x60\0\0\0" * 4, rodata=b"Unit\0\0\0\0",
+                         sdata=b"\0" * 4 + hole + b"LIST",
+                         symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                                  ("@1", ".rodata", 0, 5, LOCAL, OBJECT),
+                                  ("@3", ".sdata", 8, 4, LOCAL, OBJECT),
+                                  ("__RTTI__4Unit", ".sdata", 0, 4, GLOBAL, OBJECT),
+                                  ("__RTTI__4Base", ".sdata", 4, 4, WEAK, OBJECT)],
+                         sdata_relocs=[(0, "@1")] + ([(4, "@3")] if hole == b"COPY" else []))
+        ours, retail = obj("u.o", b"COPY"), obj("r.o", b"\0" * 4)
+        v = linked_view_for(ours, RANGES, {**self.OWN, "__RTTI__4Base": 0x80600004},
+                            "this/Unit.cpp", retail_sections=W._retail_sections(retail))
+        self.assertEqual(v.removed.get(".sdata"), 0)
+        self.assertTrue(check_data_sections(retail, v.path).ok)
+
     def test_no_retail_evidence_keeps_locals_referenced_only_by_weak_copy(self):
         obj = unit_object(self.d / "u.o")
         v = self.view(obj, {"__RTTI__4Base": 0x80600004})

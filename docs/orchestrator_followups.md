@@ -7311,3 +7311,9 @@ Counts are from that day's source. Don't change these without new evidence.
 - CItem hierarchy labels take JP's names and local scope in us/eu; .data then equals retail.
 - Leads: CModelDispEquip .bss item 0x80576568 belongs to CEquipChange (probably a function-local static); CfCamFollow's small helpers are probably in-class members
   (emission order, extab); `attachAnimObj` should take a pointer.
+
+## 2026-12-23: weak_dedup keeps the locals behind a zero hole
+
+Retail's CTaskREvent .data keeps the space of three dropped interface vtables as zeros, and the base lists behind them stay
+in place. The comparison now leaves such a section uncut, but only if its size equals retail's and every dropped object is
+either zero and unrelocated in retail or present there at its raw offset. A whole-tree snapshot is identical before and after.

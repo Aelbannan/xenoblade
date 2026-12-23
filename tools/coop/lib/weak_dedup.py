@@ -73,7 +73,9 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   the end of ``.data``).  Which condition triggers it is not known, so only the
   retail object decides (:func:`_retail_holes`): the space stays when retail is
   zero and unrelocated over the object's whole extent and the section sizes
-  then agree exactly.
+  then agree exactly.  The locals behind such a hole keep their place as well
+  (CTaskREvent's base lists behind three interface vtables), so a section retail
+  keeps at its full size is checked as a whole first (:func:`_uncut_holes`).
 
 :func:`linked_view` writes a temp copy of the object with those ranges cut
 out (sections compacted, relocations re-based, and references to an
@@ -304,6 +306,33 @@ def _retail_keeps(retail_sections: dict[str, bytes] | None, elf: _Elf,
         if ours != theirs:
             return False, linked
     return True, linked
+
+
+def _uncut_holes(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
+                 retail_sections: dict[str, bytes] | None) -> dict[int, list[tuple[int, int]]]:
+    """Weak objects of the sections retail kept at full size, nothing moved.
+
+    That holds when the raw section is as long as retail's and every excluded
+    object is either weak and zero without relocations in retail, or carried by
+    retail at its raw offset.  The caller keeps those sections uncut.
+    """
+    relocs = getattr(retail_sections, "relocs", None)
+    if relocs is None:
+        return {}
+    ranges = _sym_ranges(elf)
+    out: dict[int, list[tuple[int, int]]] = {}
+    for sec, rs in excl.items():
+        name = elf.names[sec]
+        data = retail_sections.get(name)
+        if not data or elf.sh[sec][1] == SHT_NOBITS or len(data) != elf.sh[sec][5]:
+            continue
+        objs = [(ranges[i], i in weak) for i, s in enumerate(elf.syms)
+                if s[5] == sec and i in ranges and ranges[i][1] > ranges[i][0] and _in(rs, ranges[i][0])]
+        sites = [off for off, _t in relocs.get(name, ())]
+        if all((not any(data[a:b]) and not any(a <= off < b for off in sites)) if is_weak
+               else _retail_keeps(retail_sections, elf, sec, a, b, {})[0] for (a, b), is_weak in objs):
+            out[sec] = sorted({r for r, is_weak in objs if is_weak})
+    return {sec: rs for sec, rs in out.items() if rs}
 
 
 # -- ELF plumbing ----------------------------------------------------------------
@@ -1023,7 +1052,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "12:repack"
+_REWRITE_VERSION = "13:uncut"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,
@@ -1060,7 +1089,10 @@ def linked_view_for(decomp_object: Path, unit_ranges, symbol_addrs: dict[str, in
                                            retail_sections, local_symbols=local_symbols)
     if not excl:
         return LinkedView(decomp_object)
+    uncut = _uncut_holes(elf, excl, weak, retail_sections)
+    excl.update(uncut)
     holes = _retail_holes(elf, excl, weak, retail_sections)
+    holes.update(uncut)
     # The exclusions and the retail evidence are part of the key: a rule change
     # must not reuse a view written under the old rule.
     evidence = repr(sorted((s, len(b), hashlib.sha1(b).hexdigest()[:8])

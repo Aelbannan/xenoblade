@@ -77,7 +77,7 @@ No files carry the `void* self` offset-deref pattern.
 |---|---|
 | libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 102 |
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 56 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 51 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 47 |
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 41 |
@@ -250,7 +250,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/tpl/TPL.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -6251,7 +6251,7 @@ No files carry the `void* self` offset-deref pattern.
   "pseudo_member": 0,
   "ptr_arith": 3,
   "ptr_pun_deref": 13,
-  "ptr_to_int_cast": 4,
+  "ptr_to_int_cast": 2,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,

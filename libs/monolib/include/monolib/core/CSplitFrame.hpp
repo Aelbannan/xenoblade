@@ -1,13 +1,11 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CRect16.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp" // WORK_ID
 
 class CView;
 
-namespace ml {
-struct CRect16;
-} // namespace ml
 
 // CSplitFrame: manages a two-pane split-screen layout for CView children.
 //
@@ -41,9 +39,12 @@ public:
     WORK_ID mView1; // 0x10
     WORK_ID mView2; // 0x14
 
+    ml::CRect16 getPane1() const;
+    ml::CRect16 getPane2() const;
+
     // Compute the scissor rectangle for the first pane.
-    static void getScissorRect1(ml::CRect16& out, const CSplitFrame* frame);
+    ml::CRect16 getScissorRect1() const;
 
     // Compute the scissor rectangle for the second pane (beyond the border).
-    static void getScissorRect2(ml::CRect16& out, const CSplitFrame* frame);
+    ml::CRect16 getScissorRect2() const;
 };

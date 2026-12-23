@@ -18,6 +18,27 @@
 CViewRoot* CViewRoot::spInstance;
 u8 CViewRoot::sRenderViewDisabled;
 
+CViewRootPool::CViewRootPool(u32 capacity) {
+    mCapacity = capacity;
+    mArrayPtr = mEntries;
+    mSize = 0;
+    mFront = 0;
+}
+
+CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
+    : CWorkThread(pName, pParent, 0x80),
+      mPool0(0x20), mPool1(0x20), mPool2(0x20) {
+    mCurrentView = NULL;
+    mAttachedProc0 = NULL;
+    mAttachedProc1 = NULL;
+
+    spInstance = this;
+    mType = THREAD_CVIEWROOT;
+
+    mViewHistory.reserve(mAllocHandle, 0x80);
+    sRenderViewDisabled = 0;
+}
+
 // Members are torn down in reverse order after the body: the history
 // reslist, then the three render pools (pool2, pool1, pool0), then the
 // CWorkThread base.
@@ -27,6 +48,22 @@ CViewRoot::~CViewRoot() {
 
 CViewRoot* CViewRoot::getInstance() {
     return spInstance;
+}
+
+bool CViewRoot::isInitialized() {
+    if (spInstance == nullptr) {
+        return false;
+    }
+    // Inlined CWorkThread::isRunning() body (see CWorkRoot.cpp).
+    bool exception = spInstance->isException();
+    bool result = false;
+    if (!exception) {
+        bool stateOK = (spInstance->mState == THREAD_STATE_LOGIN || spInstance->mState == THREAD_STATE_RUN);
+        if (stateOK) {
+            result = true;
+        }
+    }
+    return result;
 }
 
 CView* CViewRoot::getCurrent() {
@@ -39,20 +76,87 @@ CView* CViewRoot::getCurrent() {
     return root->mCurrentView;
 }
 
-bool CViewRoot::isCurrent(const CView* view) {
-    CViewRoot* root = spInstance;
-    if (root == nullptr) {
-        return false;
+void CViewRoot::destroyProc(CProc* proc) {
+    CViewRoot* root = getInstance();
+
+    if(root == nullptr){
+        return;
     }
 
-    CView* current = root->mCurrentView;
-    int result = 0;
-    if (current != nullptr) {
-        if (current == view) {
-            result = 1;
-        }
+    if(root->mAttachedProc1 != proc && root->mAttachedProc0 != proc){
+        return;
     }
-    return (bool)result;
+
+    root->mAttachedProc1 = nullptr;
+    getInstance()->mAttachedProc0 = nullptr;
+}
+
+void CViewRoot::setCurrent(CView* view) {
+    if (getInstance() == nullptr) {
+        return;
+    }
+    if ((view->mFlags & THREAD_FLAG_NO_EVENT) != 0) {
+        return;
+    }
+    if (view->mWorkIDList.size() == 0) {
+        return;
+    }
+    if (getInstance()->mCurrentView == view) {
+        return;
+    }
+
+    CProc* proc = CProc::convertToProc(CWorkUtil::getWorkThread(view->getFirstWorkID()));
+    CProc* rootProc = CProc::pssGetRoot(proc);
+    if (proc == nullptr) {
+        return;
+    }
+
+    // Stay with the current view while its process is running and clean.
+    if (spInstance->mCurrentView != nullptr && spInstance->mAttachedProc0 != nullptr &&
+        spInstance->mAttachedProc1 == rootProc && spInstance->mAttachedProc0->unk1E8 == 0 &&
+        proc->unk1E8 != 0) {
+        return;
+    }
+
+    spInstance->mCurrentView = view;
+    spInstance->mAttachedProc1 = rootProc;
+    spInstance->mAttachedProc0 = proc;
+
+    WORK_ID id = view->mWorkID;
+    if (spInstance->mViewHistory.find(id) == spInstance->mViewHistory.end()) {
+        spInstance->mViewHistory.push_back(id);
+    }
+}
+
+// Remove the current view's history entry, then promote the history entry
+// whose view has the lowest unk460 value to be the new current view. The
+// per-entry view lookup is CViewRoot::getView inlined by retail (children
+// scan calling CWorkUtil::getWorkThread until it hits, then convertToView).
+// workId is assigned before the history-sentinel load so MWCC colors it
+// ahead of the walk node (retail: id=r3, sentinel=r4, node=r5).
+void CViewRoot::invalidCurrent(CView* view) {
+    if (spInstance == nullptr) {
+        return;
+    }
+
+    WORK_ID id = view->mWorkID;
+    reslist<WORK_ID>::iterator found = spInstance->mViewHistory.find(id);
+    if (found != spInstance->mViewHistory.end()) {
+        spInstance->mViewHistory.erase(found);
+    }
+
+    if (spInstance->mViewHistory.size() != 0) {
+        reslist<WORK_ID>::iterator best = spInstance->mViewHistory.begin();
+        for (reslist<WORK_ID>::iterator it = spInstance->mViewHistory.begin(); it != spInstance->mViewHistory.end(); ++it) {
+            CView* cur = getView(*it);
+            if (cur->unk460 <= getView(*best)->unk460) {
+                best = it;
+            }
+        }
+        spInstance->mCurrentView = getView(*best);
+    } else {
+        spInstance->mCurrentView = nullptr;
+    }
 }
 
 // Walk view's child tree looking for `current`. Retail unrolls three levels
@@ -138,406 +242,20 @@ bool CViewRoot::isCurrentChild(const CView* view, const CView* current) {
     return false;
 }
 
-void CViewRoot::destroyProc(CProc* proc) {
-    CViewRoot* root = getInstance();
-
-    if(root == nullptr){
-        return;
-    }
-
-    if(root->mAttachedProc1 != proc && root->mAttachedProc0 != proc){
-        return;
-    }
-
-    root->mAttachedProc1 = nullptr;
-    getInstance()->mAttachedProc0 = nullptr;
-}
-
-CView* CViewRoot::getView(WORK_ID id) {
+bool CViewRoot::isCurrent(const CView* view) {
     CViewRoot* root = spInstance;
-
-    if(root == nullptr){
-        return nullptr;
-    }
-
-    _reslist_node<CWorkThread*>* sentinel = root->mChildren.mStartNodePtr;
-    _reslist_node<CWorkThread*>* node = sentinel->mNext;
-    CWorkThread* thread = nullptr;
-
-    while(node != spInstance->mChildren.mStartNodePtr){
-        thread = CWorkUtil::getWorkThread(id);
-
-        if(thread != nullptr){
-            break;
-        }
-
-        node = node->mNext;
-    }
-
-    return CView::convertToView(thread);
-}
-
-bool CViewRoot::isInitialized() {
-    if (spInstance == nullptr) {
+    if (root == nullptr) {
         return false;
     }
-    // Inlined CWorkThread::isRunning() body (see CWorkRoot.cpp).
-    bool exception = spInstance->isException();
-    bool result = false;
-    if (!exception) {
-        bool stateOK = (spInstance->mState == THREAD_STATE_LOGIN || spInstance->mState == THREAD_STATE_RUN);
-        if (stateOK) {
-            result = true;
+
+    CView* current = root->mCurrentView;
+    int result = 0;
+    if (current != nullptr) {
+        if (current == view) {
+            result = 1;
         }
     }
-    return result;
-}
-
-// A pooled ml::CRect16 read/written as its two words (pos, size): retail
-// loads both words into registers before the ring-slot store.
-struct PoolPair { u32 w0; u32 w1; };
-
-// Three inline signed ring pushes (divw/mullw/subf shape); fields are always
-// re-read through the freshly loaded instance so each used++ reads the
-// reloaded instance, matching retail. The first scissor rect arrives in r3,
-// i.e. the member's this pointer.
-void CViewRoot::pushScissorRects(void* a, void* b, void* c) {
-    CViewRoot* root;
-    s32 sum;
-    s32 q;
-    u32* base;
-    u32* dst;
-
-    root = CViewRoot::spInstance;
-    if (root == nullptr) {
-        return;
-    }
-
-    // Per-push uniquely-named word pairs keep each live range short.
-    {
-        u32 w00;
-        u32 w01;
-        sum = root->mPool0.mFront + root->mPool0.mSize;
-        q = sum / root->mPool0.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool0.mArrayPtr);
-        dst = base + (sum - q * root->mPool0.mCapacity) * 2;
-        w01 = static_cast<PoolPair*>(a)->w1;
-        w00 = static_cast<PoolPair*>(a)->w0;
-        dst[0] = w00;
-        dst[1] = w01;
-    }
-    root->mPool0.mSize = root->mPool0.mSize + 1;
-
-    root = CViewRoot::spInstance;
-    {
-        u32 w10;
-        u32 w11;
-        sum = root->mPool1.mFront + root->mPool1.mSize;
-        q = sum / root->mPool1.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool1.mArrayPtr);
-        dst = base + (sum - q * root->mPool1.mCapacity) * 2;
-        w11 = static_cast<PoolPair*>(b)->w1;
-        w10 = static_cast<PoolPair*>(b)->w0;
-        dst[0] = w10;
-        dst[1] = w11;
-    }
-    root->mPool1.mSize = root->mPool1.mSize + 1;
-
-    root = CViewRoot::spInstance;
-    root = CViewRoot::spInstance;
-    {
-        u32 w20;
-        u32 w21;
-        sum = root->mPool2.mFront + root->mPool2.mSize;
-        q = sum / root->mPool2.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool2.mArrayPtr);
-        dst = base + (sum - q * root->mPool2.mCapacity) * 2;
-        w21 = static_cast<PoolPair*>(c)->w1;
-        w20 = static_cast<PoolPair*>(c)->w0;
-        dst[0] = w20;
-        dst[1] = w21;
-    }
-    root->mPool2.mSize = root->mPool2.mSize + 1;
-
-    CDeviceGX::getCacheInstance()->cacheScissor(a, b, c);
-}
-
-void CViewRoot::popScissorRects() {
-    s32 sum0;
-    s32 slot0;
-    s32 sum1;
-    s32 slot1;
-    s32 sum2;
-    s32 slot2;
-
-    // Each section uses its own singleton-pointer local so every live range
-    // stays short (retail keeps these in volatile regs r4/r7).
-    CViewRoot* rootA = spInstance;
-    if (rootA == nullptr) {
-        return;
-    }
-
-    // Pop one entry off each pool ring.
-    if (rootA->mPool0.mSize != 0) {
-        rootA->mPool0.mSize = rootA->mPool0.mSize - 1;
-    }
-    CViewRoot* rootB = spInstance;
-    if (rootB->mPool2.mSize != 0) {
-        rootB->mPool2.mSize = rootB->mPool2.mSize - 1;
-    }
-    CViewRoot* rootC = spInstance;
-    if (rootC->mPool1.mSize != 0) {
-        rootC->mPool1.mSize = rootC->mPool1.mSize - 1;
-    }
-
-    CViewRoot* root = spInstance;
-    if (root->mPool0.mSize == 0) {
-        return;
-    }
-    if (root->mPool1.mSize == 0) {
-        return;
-    }
-    if (root->mPool2.mSize == 0) {
-        return;
-    }
-
-    // Ring-slot addresses of the newest entry in each pool.
-    sum0 = root->mPool0.mFront + root->mPool0.mSize;
-    slot0 = (sum0 - 1) % root->mPool0.mCapacity;
-    sum1 = root->mPool1.mFront + root->mPool1.mSize;
-    slot1 = (sum1 - 1) % root->mPool1.mCapacity;
-    sum2 = root->mPool2.mFront + root->mPool2.mSize;
-    slot2 = (sum2 - 1) % root->mPool2.mCapacity;
-
-    CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[slot0],
-        &root->mPool1.mArrayPtr[slot1],
-        &root->mPool2.mArrayPtr[slot2]);
-}
-
-void CViewRoot::updateViewRoot() {
-    s32 sum0;
-    s32 slot0;
-    s32 sum1;
-    s32 slot1;
-    s32 sum2;
-    s32 slot2;
-    CViewRoot* root;
-
-    root = spInstance;
-    if (root == nullptr) {
-        return;
-    }
-    if (root->mPool0.empty()) {
-        return;
-    }
-
-    // Ring-slot addresses: (list + used - 1) % capacity * sizeof(Pair)
-    // past each pool's node array start.
-    sum0 = root->mPool0.mFront + root->mPool0.mSize;
-    slot0 = (sum0 - 1) % root->mPool0.mCapacity;
-    sum1 = root->mPool1.mFront + root->mPool1.mSize;
-    slot1 = (sum1 - 1) % root->mPool1.mCapacity;
-    sum2 = root->mPool2.mFront + root->mPool2.mSize;
-    slot2 = (sum2 - 1) % root->mPool2.mCapacity;
-
-    CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[slot0],
-        &root->mPool1.mArrayPtr[slot1],
-        &root->mPool2.mArrayPtr[slot2]);
-}
-
-void CViewRoot::setCurrent(CView* view) {
-    int length = 0;
-    _reslist_node<WORK_ID>* volatile endCopy;
-    _reslist_node<WORK_ID>* volatile endNode;
-    _reslist_node<WORK_ID>* volatile beginSave;
-    _reslist_node<WORK_ID>* volatile curNode;
-    CViewRoot* root;
-    _reslist_node<WORK_ID>* sentinel;
-    _reslist_node<WORK_ID>* frontNode;
-    _reslist_node<WORK_ID>* volatile node;
-    CWorkThread* thread;
-    CProc* proc;
-    CProc* rootProc;
-    WORK_ID workId;
-    CViewRoot* stateRoot;
-    CViewRoot* histRoot;
-    _reslist_node<WORK_ID>* historySentinel;
-    _reslist_node<WORK_ID>* historyNode;
-
-    root = getInstance();
-
-    if (getInstance() == nullptr) {
-        return;
-    }
-
-    if ((view->mFlags & THREAD_FLAG_NO_EVENT) != 0) {
-        return;
-    }
-
-    // Count the view's child-list entries (inlined reslist::size walk over
-    // the unk238 POD twin of reslist<WORK_ID>). Retail spills the sentinel
-    // and the first node twice each; volatile copies force those stores.
-    sentinel = (_reslist_node<WORK_ID>*)view->mWorkIDList.mStartNodePtr;
-    endCopy = sentinel;
-    curNode = sentinel->mNext;
-    endNode = sentinel;
-    beginSave = curNode;
-
-    while (curNode != endNode) {
-        length++;
-        curNode = curNode->mNext;
-    }
-
-    if (length == 0) {
-        return;
-    }
-
-    if (getInstance()->mCurrentView == view) {
-        return;
-    }
-
-    // Convert the first child entry to a CProc via the thread-type range
-    // check (retail inlines convertToProc); pssGetRoot runs even on a miss.
-    // Retail spills the front node twice (sp+8/sp+0x1c) around the mItem load.
-    frontNode = sentinel->mNext;
-    node = frontNode;
-    thread = CWorkUtil::getWorkThread(frontNode->mItem);
-    proc = CProc::convertToProc(thread);
-    rootProc = CProc::pssGetRoot(proc);
-
-    if (proc == nullptr) {
-        return;
-    }
-
-    stateRoot = spInstance;
-
-    // Early-out only when the previous attach state is fully live and clean.
-    if (stateRoot->mCurrentView != nullptr && stateRoot->mAttachedProc0 != nullptr &&
-        stateRoot->mAttachedProc1 == rootProc && stateRoot->mAttachedProc0->unk1E8 == 0 &&
-        proc->unk1E8 != 0) {
-        return;
-    }
-
-    stateRoot->mCurrentView = view;
-    getInstance()->mAttachedProc1 = rootProc;
-    getInstance()->mAttachedProc0 = proc;
-
-    workId = view->mWorkID;
-    histRoot = spInstance;
-    historySentinel = histRoot->mViewHistory.mStartNodePtr;
-    historyNode = historySentinel->mNext;
-
-    while (historyNode != historySentinel && workId != historyNode->mItem) {
-        historyNode = historyNode->mNext;
-    }
-
-    if (historyNode != historySentinel) {
-        return;
-    }
-
-    // Inlined reslist<WORK_ID>::push_back(workId) exactly as retail expands
-    // it: free-slot scan, setItem's try/catch guarded item store (which emits
-    // the exception-frame sp-save), then the splice onto the sentinel.
-    _reslist_node<WORK_ID>* startNode = histRoot->mViewHistory.mStartNodePtr;
-    _reslist_node<WORK_ID>* temp;
-    int capacity = histRoot->mViewHistory.mCapacity;
-    int i = 0;
-
-    // The scan reuses the count variable (retail colors them as one web).
-    length = 0;
-
-    goto queue_check;
-queue_body:
-    if (*(u32*)((u8*)histRoot->mViewHistory.mList + length) == 0) {
-        goto queue_found;
-    }
-    length += 0xc;
-    i++;
-queue_check:
-    if (i < capacity) {
-        goto queue_body;
-    }
-queue_found:
-    temp = (_reslist_node<WORK_ID>*)((u8*)histRoot->mViewHistory.mList + i * 0xc);
-    {
-        WORK_ID* ptr = &temp->mItem;
-        if (ptr != 0) {
-            try {
-                *ptr = workId;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-}
-// Remove the current view's history entry, then promote the history entry
-// whose view has the lowest unk460 value to be the new current view. The
-// per-entry view lookup is CViewRoot::getView inlined by retail (children
-// scan calling CWorkUtil::getWorkThread until it hits, then convertToView).
-// workId is assigned before the history-sentinel load so MWCC colors it
-// ahead of the walk node (retail: id=r3, sentinel=r4, node=r5).
-void CViewRoot::invalidCurrent(CView* view) {
-    WORK_ID id;
-    u32 count;
-    _reslist_node<WORK_ID>* sentinel;
-    _reslist_node<WORK_ID>* node;
-    _reslist_node<WORK_ID>* prev;
-    _reslist_node<WORK_ID>* next;
-    _reslist_node<WORK_ID>* best;
-    CView* curView;
-    CView* bestView;
-
-    if (spInstance == nullptr) {
-        return;
-    }
-
-    // Find-and-unlink (retail stops at the first match, unlike reslist::remove).
-    id = view->mWorkID;
-    sentinel = spInstance->mViewHistory.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel && id != node->mItem) {
-        node = node->mNext;
-    }
-    if (node != sentinel) {
-        // Unlink: prev<->next splice, then clear the removed node's mNext.
-        prev = node->mPrev;
-        next = node->mNext;
-        prev->mNext = next;
-        next->mPrev = prev;
-        node->mNext = nullptr;
-    }
-
-    // Count remaining entries. Retail holds the singleton in a register
-    // across this whole stretch (count loop, empty-store, best init), then
-    // switches to per-iteration singleton reloads inside the selection walk.
-    CViewRoot* root = spInstance;
-    count = 0;
-    node = root->mViewHistory.mStartNodePtr->mNext;
-    while (node != root->mViewHistory.mStartNodePtr) {
-        node = node->mNext;
-        count++;
-    }
-    if (count == 0) {
-        root->mCurrentView = nullptr;
-    } else {
-        // Promote the entry whose view has the lowest unk460 value.
-        best = root->mViewHistory.mStartNodePtr->mNext;
-        node = best;
-        while (node != spInstance->mViewHistory.mStartNodePtr) {
-            curView = getView((WORK_ID)node->mItem);
-            bestView = getView((WORK_ID)best->mItem);
-            if ((s32)bestView->unk460 >= (s32)curView->unk460) {
-                best = node;
-            }
-            node = node->mNext;
-        }
-
-        spInstance->mCurrentView = getView((WORK_ID)best->mItem);
-    }
+    return (bool)result;
 }
 
 CView* CViewRoot::getFullScreenView() {
@@ -648,6 +366,76 @@ getFullScreenView_next:
     return desktopView;
 }
 
+// Queues the drawing area, the scissor area and the view area, and makes them current.
+void CViewRoot::pushScissorRects(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view) {
+    if (spInstance != nullptr) {
+        spInstance->mPool0.push(*viewport);
+        spInstance->mPool1.push(*scissor);
+        spInstance->mPool2.push(*view);
+        CDeviceGX::getCacheInstance()->cacheScissor(viewport, scissor, view);
+    }
+}
+
+// Drops the current areas and goes back to the ones before.
+void CViewRoot::popScissorRects() {
+    if (spInstance != nullptr) {
+        spInstance->mPool0.pop();
+        spInstance->mPool2.pop();
+        spInstance->mPool1.pop();
+        if (spInstance->mPool0.empty() || spInstance->mPool1.empty() || spInstance->mPool2.empty()) {
+            return;
+        }
+        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mPool0.back(), &spInstance->mPool1.back(), &spInstance->mPool2.back());
+    }
+}
+
+// Sends the current areas to GX again.
+void CViewRoot::updateViewRoot() {
+    if (spInstance != nullptr && !spInstance->mPool0.empty()) {
+        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mPool0.back(), &spInstance->mPool1.back(), &spInstance->mPool2.back());
+    }
+}
+
+CView* CViewRoot::getView(WORK_ID id) {
+    CViewRoot* root = spInstance;
+
+    if(root == nullptr){
+        return nullptr;
+    }
+
+    _reslist_node<CWorkThread*>* sentinel = root->mChildren.mStartNodePtr;
+    _reslist_node<CWorkThread*>* node = sentinel->mNext;
+    CWorkThread* thread = nullptr;
+
+    while(node != spInstance->mChildren.mStartNodePtr){
+        thread = CWorkUtil::getWorkThread(id);
+
+        if(thread != nullptr){
+            break;
+        }
+
+        node = node->mNext;
+    }
+
+    return CView::convertToView(thread);
+}
+
+// The view above `view` whose parent is the desktop's view; NULL when the chain ends at the
+// view root.
+CView* CViewRoot::getRootView(CView* view) {
+    if (spInstance == nullptr) {
+        return nullptr;
+    }
+    CWorkThread* parent = view->mParent;
+    if (parent == spInstance) {
+        return nullptr;
+    }
+    if (parent == CDesktop::getView()) {
+        return view;
+    }
+    return getRootView(CView::convertToView(view->mParent));
+}
+
 void CViewRoot::renderView() {
     if (spInstance == nullptr) {
         return;
@@ -684,25 +472,24 @@ void CViewRoot::renderView() {
     }
 }
 
-CViewRootPool::CViewRootPool(u32 capacity) {
-    mCapacity = capacity;
-    mArrayPtr = mEntries;
-    mSize = 0;
-    mFront = 0;
+bool CViewRoot::wkStandbyLogin() {
+    if (CDevice::isAllReady() && CLib::isInitialized()) {
+        ml::CRect16 screen(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight);
+        ml::CRect16 view(0, 0, screen.mSize.x, screen.mSize.y);
+        pushScissorRects(&screen, &screen, &view);
+        return CWorkThread::wkStandbyLogin();
+    }
+
+    return false;
 }
 
-CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
-    : CWorkThread(pName, pParent, 0x80),
-      mPool0(0x20), mPool1(0x20), mPool2(0x20) {
-    mCurrentView = NULL;
-    mAttachedProc0 = NULL;
-    mAttachedProc1 = NULL;
+bool CViewRoot::wkStandbyLogout() {
+    if (mChildren.empty() && CProcRoot::getInstance() == nullptr) {
+        popScissorRects();
+        return CWorkThread::wkStandbyLogout();
+    }
 
-    spInstance = this;
-    mType = THREAD_CVIEWROOT;
-
-    mViewHistory.reserve(mAllocHandle, 0x80);
-    sRenderViewDisabled = 0;
+    return false;
 }
 
 CViewRoot* CViewRoot::create(CWorkThread* pParent) {
@@ -714,138 +501,3 @@ CViewRoot* CViewRoot::create(CWorkThread* pParent) {
 
     return root;
 }
-
-bool CViewRoot::wkStandbyLogin() {
-    s16 height;
-    s16 width;
-    ml::CRect16 rect1;
-    ml::CRect16 rect2;
-    s32 sum;
-    s32 q;
-    PoolPair* dst;
-    u32 w1;
-    u32 w0;
-    CViewRoot* root;
-
-    // Positive-form guard: both tests branch-equal to the single failure
-    // tail, matching retail's two beq -> li r3,0 layout.
-    if (CDevice::isAllReady() && CLib::isInitialized()) {
-    height = CDeviceVI::getRenderModeObj()->efbHeight;
-    width = CDeviceVI::getRenderModeObj()->fbWidth;
-
-    // Retail loads the root pointer before emitting the rect stores.
-    root = spInstance;
-
-    // Retail emits rect1's size.x store before its pos stores.
-    rect1.mSize.x = width;
-    rect1.mPos.x = 0;
-    rect1.mPos.y = 0;
-    rect1.mSize.y = height;
-
-    rect2.mPos.x = 0;
-    rect2.mPos.y = 0;
-    rect2.mSize.x = width;
-    rect2.mSize.y = height;
-
-    if (root != nullptr) {
-        // Pool0 and pool1 both receive rect1; pool2 receives rect2.
-        // Signed sum/quotient decomposition gives retail's divw/mullw/subf.
-        sum = root->mPool0.mFront + root->mPool0.mSize;
-        q = sum / root->mPool0.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool0.mArrayPtr) +
-              (sum - q * root->mPool0.mCapacity);
-        w1 = *(u32*)&rect1.mSize;
-        w0 = *(u32*)&rect1.mPos;
-        dst[0].w0 = w0;
-        dst[0].w1 = w1;
-        root->mPool0.mSize = root->mPool0.mSize + 1;
-
-        root = spInstance;
-        sum = root->mPool1.mFront + root->mPool1.mSize;
-        q = sum / root->mPool1.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool1.mArrayPtr) +
-              (sum - q * root->mPool1.mCapacity);
-        w1 = *(u32*)&rect1.mSize;
-        w0 = *(u32*)&rect1.mPos;
-        dst[0].w0 = w0;
-        dst[0].w1 = w1;
-        root->mPool1.mSize = root->mPool1.mSize + 1;
-
-        root = spInstance;
-        sum = root->mPool2.mFront + root->mPool2.mSize;
-        q = sum / root->mPool2.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool2.mArrayPtr) +
-              (sum - q * root->mPool2.mCapacity);
-        w1 = *(u32*)&rect2.mSize;
-        w0 = *(u32*)&rect2.mPos;
-        dst[0].w0 = w0;
-        dst[0].w1 = w1;
-        root->mPool2.mSize = root->mPool2.mSize + 1;
-
-        CDeviceGX::getCacheInstance()->cacheScissor(&rect1, &rect1, &rect2);
-    }
-
-    return CWorkThread::wkStandbyLogin();
-    }
-
-    return false;
-}
-
-bool CViewRoot::wkStandbyLogout() {
-    // Combined guard: both failure paths fall into one trailing 'return false'
-    // block (retail's shared li r3,0 tail).
-    if (mChildren.empty() && CProcRoot::getInstance() == nullptr) {
-        CViewRoot* root = spInstance;
-        if (root != nullptr) {
-            // Pop one entry off each pool ring (order: pool0, pool2, pool1);
-            // the singleton pointer is reloaded before every block and each
-            // mUsed access is re-read (retail lwz/cmpwi/beq + lwz/subi/stw).
-            root->mPool0.pop();
-            root = spInstance;
-            root->mPool2.pop();
-            root = spInstance;
-            root->mPool1.pop();
-            root = spInstance;
-            if (root->mPool0.empty() ||
-                root->mPool1.empty() ||
-                root->mPool2.empty()) {
-                goto wkStandbyLogout_base;
-            }
-
-            // Ring-slot addresses of the newest entry in each pool
-            // ((list + used - 1) % capacity), computed inline in the call.
-            CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[(root->mPool0.mFront + (s32)root->mPool0.mSize - 1) % root->mPool0.mCapacity],
-                &root->mPool1.mArrayPtr[(root->mPool1.mFront + (s32)root->mPool1.mSize - 1) % root->mPool1.mCapacity],
-                &root->mPool2.mArrayPtr[(root->mPool2.mFront + (s32)root->mPool2.mSize - 1) % root->mPool2.mCapacity]);
-        }
-
-wkStandbyLogout_base:
-        return CWorkThread::wkStandbyLogout();
-    }
-
-    return false;
-}
-
-
-// Walk up the view's parent chain to the view whose parent is the desktop
-// (NULL when the chain reaches the CViewRoot singleton). MWCC inlines the
-// recursion three levels deep; the innermost CView::convertToView stays an
-// out-of-line call, which is why its weak copy is emitted in this TU.
-// Retail inlines the recursion exactly three levels (four CDesktop::getView
-// calls, 0x1AC bytes); this TU's -ipa off build otherwise unrolls eight.
-#pragma push
-#pragma inline_depth(3)
-CView* CViewRoot::getRootView(CView* view) {
-    if (spInstance == nullptr) {
-        return nullptr;
-    }
-    CWorkThread* parent = view->mParent;
-    if (spInstance == (CViewRoot*)parent) {
-        return nullptr;
-    }
-    if (CDesktop::getView() == (CView*)parent) {
-        return view;
-    }
-    return getRootView(CView::convertToView(view->mParent));
-}
-#pragma pop

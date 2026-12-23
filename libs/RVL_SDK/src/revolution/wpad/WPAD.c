@@ -40,13 +40,6 @@ u8 __wpadManageHandlerStack[0x1000] ALIGN(32);
 
 s8 _wpadHandle2PortTable[WUD_MAX_DEV_ENTRY];
 
-// TODO(kiwi) __rvl_wpadcb should be 32-byte aligned, but doing so breaks
-// __wpadInitSub; FAKE_ALIGNMENT pads the retail 0x1050-0x1060 bss gap.
-// static + never referenced => MWCC emits it at its declaration position in
-// .bss (between _wpadHandle2PortTable and __rvl_wpadcb), reproducing the gap.
-static u8 FAKE_ALIGNMENT[0x10];
-
-
 WPADCB __rvl_wpadcb[WPAD_MAX_CONTROLLERS];
 
 /* sbss globals - declared in REVERSE of the retail layout (MWCC emits sbss
@@ -1012,18 +1005,6 @@ void __wpadClearControlBlock(s32 chan) {
 
     _wpadExtCnt[chan] = 0;
     _wpadRumbleCnt[chan] = 0;
-}
-
-// __rvl_wpadcb must land at 0x1060 like retail; ALIGN(32) on it breaks
-// __wpadInitSub codegen (the 16-store fill loop becomes an mtctr loop), so the
-// retail 0x1050-0x1060 alignment gap is reproduced as FAKE_ALIGNMENT, pinned
-// between _wpadHandle2PortTable and __rvl_wpadcb by the real (never-called)
-// reference below (MWCC lays .bss out by first-reference order; static fakes,
-// (void) refs and data initializers are eliminated before layout and do not
-// pin). Costs +0x14 .text (unit goes slightly over split budget; per-function
-// acceptance does not wait on unit size).
-u32 __wpadBssPin(void) {
-    return (u32)&_wpadHandle2PortTable[0] + (u32)&FAKE_ALIGNMENT[0];
 }
 
 void __wpadInitSub(void) {

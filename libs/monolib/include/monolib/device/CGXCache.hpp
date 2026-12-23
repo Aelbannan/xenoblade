@@ -1,7 +1,9 @@
 #pragma once
 
 #include <types.h>
+#include <string.h>
 #include "monolib/monolib_types.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat44.hpp"
 #include "monolib/math/CRect16.hpp"
@@ -19,14 +21,12 @@ struct CGXCacheViewportRect {
 
 // GX state-cache interface. CStateCacheMsg hands every changed command to
 // its owner through execGXCmd (vtable slot 3); the interface itself leaves
-// it pure (retail __vt__11IStateCache slot 3 is null). The ctor is defined
-// after CGXCache::CGXCache in CGXCache.cpp, so retail calls it out of line.
+// it pure (retail __vt__11IStateCache slot 3 is null).
 //size: 0x4
 class IStateCache {
 public:
-    IStateCache();
     virtual ~IStateCache() {}
-    virtual void execGXCmd(u32 sel, void* data) = 0;
+    virtual void execGXCmd(u32 cmd, void* data) = 0;
 };
 
 // CGXCache's command ring: a CMsgParam<32> queue plus the IStateCache it
@@ -37,15 +37,54 @@ public:
 //size: 0x49C
 class CStateCacheMsg {
 public:
-    CStateCacheMsg(IStateCache* owner);
+    // What each command sets, read from CGXCache::execGXCmd (names inferred).
+    enum CMD {
+        CMD_BLEND_TYPE,
+        CMD_BLEND,
+        CMD_CLEAR_COLOR,
+        CMD_CLEAR_Z,
+        CMD_Z_COMP_LOC,
+        CMD_Z_WRITE,
+        CMD_Z_COMPARE,
+        CMD_COLOR_UPDATE,
+        CMD_ALPHA_UPDATE,
+        CMD_TEV_MODE,
+        CMD_TEV_COLOR,
+        CMD_VIEWPORT,
+        CMD_SCISSOR,
+        CMD_CULL,
+    };
+
+    CStateCacheMsg(IStateCache* owner) : mOwner(owner) {}
+    ~CStateCacheMsg() {}
 
     void dispatchCmdGX(u32 cmd);
     u32* getCmdPayload(u32 cmd);
     u32* findRingEntry(u32 cmd);
 
-    // Inline ring helpers (defined in CGXCache.cpp, expanded at each call).
-    template <u32 CMD> u32 findCmd();
-    template <u32 CMD, typename T> void setCmd(CMsgParamEntry::TYPE type, const T& value, int force);
+    // Position of a command in the queue, or -1. The two returns give retail's loop exit.
+    u32 findCmd(u32 cmd) {
+        for (u32 i = 0; i < mMsg.mRing.mSize; i++) {
+            if (mMsg.mRing[i].command == cmd) return i;
+        }
+        return 0xFFFFFFFF;
+    }
+
+    // Changes a command's payload and passes it on to the owner. Without force, nothing
+    // happens if the payload is already the same.
+    template <typename T>
+    void setCmd(u32 cmd, const T& value, int force) {
+        u32 i = findCmd(cmd);
+        if (force == 0) {
+            bool same = memcmp(&mMsg.mRing[i].template get<T>(), &value, sizeof(T)) == 0;
+            if (same) {
+                return;
+            }
+        }
+        mMsg.mRing[i].type = CMsgParamEntry::typeOf(value);
+        mMsg.mRing[i].template get<T>() = value;
+        dispatchCmdGX(cmd);
+    }
 
     CMsgParam<32> mMsg;   //0x0
     IStateCache* mOwner;  //0x498
@@ -56,7 +95,7 @@ class CGXCache : public IStateCache {
 public:
     CGXCache();
     virtual ~CGXCache();
-    virtual void execGXCmd(u32 sel, void* data);
+    virtual void execGXCmd(u32 cmd, void* data);
     void updateCmd2Color(const ml::CCol4& color, int flag);
     void setBlendState(int value, int force);
     void updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag);
@@ -69,7 +108,10 @@ public:
     void setTevColorTx(const ml::CCol4& color, int flag);
     void setDirectColA(int param);
     void setDirectColB(int param);
-    void cacheScissor(void* a, void* b, void* c);
+    // Size of the current view.
+    s16 getViewWidth() const { return rect4B8.mSize.x; }
+    s16 getViewHeight() const { return rect4B8.mSize.y; }
+    void cacheScissor(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view);
     bool bindTextureGX(GXTexObj* texObj, u16 w, u16 h);
     ml::CCol4* getClearColor();
     s16* getSubRectPtr();
@@ -87,6 +129,9 @@ public:
     void resetTevState();
     void resetGXStateA();
     void resetGXFull();
+    void resetColorState();
+    void resetCopyState();
+    void resetScissor();
 
     //0x0: vtable
     //0x0-0x4: IStateCache

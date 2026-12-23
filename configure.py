@@ -1441,7 +1441,7 @@ config.libs = [
     DolphinLib(
         "wpad",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/wpad/WPAD.c", mw_version="Wii/1.0a"),  # Wii/1.0a (=1.0RC1): 65/77 vs 64/77 under Wii/1.1 (__wpadCalcRadioQuality); WPADHIDParser stays default (1.1 sums higher)
+            Object(Matching, "RVL_SDK/src/revolution/wpad/WPAD.c", mw_version="Wii/1.0a"),
             Object(NonMatching, "RVL_SDK/src/revolution/wpad/WPADHIDParser.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADEncrypt.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADMem.c"),
@@ -1859,7 +1859,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
             Object(NonMatching, "monolib/src/core/CView.cpp"),
             Object(NonMatching, "monolib/src/core/CViewFrame.cpp"),
-            Object(NonMatching, "monolib/src/core/CViewRoot.cpp", extra_cflags=["-ipa off"]),  # data_vtables.hpp __RTTI__ collision (same as CView.cpp); wave-i forced A/B: default -ipa file fails MWCC 10322 RTTI overloading; keep flag
+            Object(NonMatching, "monolib/src/core/CViewRoot.cpp"),
             Object(Matching, "monolib/src/work/CWorkControl.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkFlowSetup.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail dtor frame: stmw/lmw r30+r31 save/restore (MWCC -O4,s prologue merge); -O4,p would emit separate stw/lwz. -O4,s resets -func_align, so -func_align 4 must come AFTER it or the unit gains inter-fn padding and blows the split (MWCC_CASES)
             Object(Matching, "monolib/src/work/CWorkFlowShutdownAll.cpp"),
@@ -1902,7 +1902,8 @@ config.libs = [
             }),
 			Object(Matching, "monolib/src/device/CDeviceVICb.cpp"),
             Object(Matching, "monolib/src/core/CFontLayer.cpp"),
-            Object(NonMatching, "monolib/src/device/CGXCache.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 30/48, default 20/48
+            Object(Matching, "monolib/src/device/CGXCache.cpp"),
+            Object(Matching, "monolib/src/device/CStateCacheMsg.cpp"),
             Object(Matching, "monolib/src/device/CDevice.cpp"),
             Object(Matching, "monolib/src/device/CDeviceClock.cpp", link_transform={
                 "renames": [

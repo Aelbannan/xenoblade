@@ -44,7 +44,7 @@ namespace ml {
             return COLOR_TO_U32(r, g, b, a);
         }
 
-        GXColor toGXColor() const {
+        operator GXColor() const {
             GXColor color;
             color.r = (u8)(255.0f * r);
             color.g = (u8)(255.0f * g);

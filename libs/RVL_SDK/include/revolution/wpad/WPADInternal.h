@@ -168,7 +168,7 @@ typedef struct WPADExtConfig {
 typedef struct WPADCB {
     WPADGameInfo gameInfo; // at 0x0
     s32 UNK_0x38[2];
-    u8 rxBufMain[RX_BUFFER_SIZE];      // at 0x40
+    u8 rxBufMain[RX_BUFFER_SIZE] ALIGN(32); // at 0x40
     u8 rxBufs[2][RX_BUFFER_SIZE];      // at 0xA0
     WPADCommandQueue stdCmdQueue;      // at 0x160
     WPADCommand stdCmdQueueList[24];   // at 0x16C
@@ -250,7 +250,6 @@ typedef struct WPADCB {
     s16 memBlock_0x08;      // at 0x9A0
     s32 memBlock_0x0C;      // at 0x9A4
     WPADCallback memBlock_0x10; // at 0x9A8
-    u8 UNK_0x9AC[0x9C0 - 0x9AC]; // at 0x9AC
 } WPADCB;
 
 extern WPADCB __rvl_wpadcb[WPAD_MAX_CONTROLLERS];

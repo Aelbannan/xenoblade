@@ -6269,11 +6269,14 @@ monolib/src/core/CFontLayer.cpp:
 monolib/src/device/CGXCache.cpp:
 	extab       start:0x8001CB90 end:0x8001CCB8
 	extabindex  start:0x8003479C end:0x80034928
-	.text       start:0x80449164 end:0x8044CFF0
+	.text       start:0x80449164 end:0x8044CE68
 	.rodata     start:0x80526378 end:0x805263A0
 	.data       start:0x8056F7D0 end:0x8056F840
 	.sdata      start:0x80665F48 end:0x80665F98
 	.sdata2     start:0x8066CB78 end:0x8066CBB0
+
+monolib/src/device/CStateCacheMsg.cpp:
+	.text       start:0x8044CE68 end:0x8044CFF0
 
 monolib/src/device/CDevice.cpp:
 	extab       start:0x8001CCB8 end:0x8001CD08

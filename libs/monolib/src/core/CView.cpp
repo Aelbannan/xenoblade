@@ -241,7 +241,7 @@ void CView::sortChildViews() {
             }
             itemCur = CView::convertToView(cur->mItem);
             itemNext = CView::convertToView(next->mItem);
-            if ((s32)itemCur->unk460 < (s32)itemNext->unk460) {
+            if (itemCur->unk460 < itemNext->unk460) {
                 next->mItem = itemCur;
                 swapped = true;
                 cur->mItem = itemNext;
@@ -533,7 +533,7 @@ void CView::renderView() {
             CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->mWorkIDList.front())));
         thisRoot = CProc::pssGetRoot(
             CProc::convertToProc(CWorkUtil::getWorkThread(mWorkIDList.front())));
-        if (fullScreenRoot != thisRoot && thisRoot != nullptr && (s32)unk460 >= 7) {
+        if (fullScreenRoot != thisRoot && thisRoot != nullptr && unk460 >= 7) {
             crossRootFlag = 1;
         }
     }
@@ -644,9 +644,9 @@ void CView::renderView() {
             if (frameParent != nullptr && frameParent->isSplitView()) {
                 CView* splitView1 = frameParent->getSplitView1();
                 if (splitView1 == this) {
-                    CSplitFrame::getScissorRect1(scissorSrc, frameParent->unk45C);
+                    scissorSrc = frameParent->unk45C->getScissorRect1();
                 } else {
-                    CSplitFrame::getScissorRect2(scissorSrc, frameParent->unk45C);
+                    scissorSrc = frameParent->unk45C->getScissorRect2();
                 }
             } else {
                 home14 = mFrame.getFrame2ViewOffset();

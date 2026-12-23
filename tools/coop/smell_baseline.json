@@ -146,9 +146,7 @@
   },
   "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
-  "libs/monolib/include/monolib/core/CViewRoot.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
    "void_ptr": 4
   },
@@ -201,7 +199,7 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/effect/CERand.hpp": {
    "extern_c_nonlbl_decl": 3
@@ -604,13 +602,8 @@
   },
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 3,
-   "deref_arith": 1,
-   "goto_count": 19,
-   "ptr_pun_deref": 6,
-   "reinterpret_cast": 6,
-   "void_ptr": 1
+   "c_style_ptr_cast": 1,
+   "goto_count": 15
   },
   "libs/monolib/src/core/ScheduleList.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -707,13 +700,11 @@
   "libs/monolib/src/device/CDeviceVI.cpp": {},
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
   "libs/monolib/src/device/CGXCache.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 5,
-   "reg_local": 2,
-   "void_ptr": 4
+   "void_ptr": 1
   },
+  "libs/monolib/src/device/CStateCacheMsg.cpp": {},
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 2,

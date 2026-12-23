@@ -34,6 +34,14 @@ struct CMsgParamEntry{
         TYPE_RECT16 = 0xD   // 8 bytes
     };
 
+    // Tag of a payload type.
+    static u8 typeOf(const u8&){ return TYPE_U8; }
+    static u8 typeOf(const u32&){ return TYPE_U32; }
+    static u8 typeOf(const GXColor&){ return TYPE_COLOR; }
+    static u8 typeOf(const CGXBlendParam&){ return TYPE_4WORDS; }
+    static u8 typeOf(const ml::CCol4&){ return TYPE_CCOL4; }
+    static u8 typeOf(const ml::CRect16&){ return TYPE_RECT16; }
+
     template <typename T>
     T& get(){
         return *reinterpret_cast<T*>(data);
@@ -168,47 +176,14 @@ public:
         }
     }
 
-    // Updates the payload of msg, one overload per payload type.
-    void set(u32 msg, const u32& value);
-    void set(u32 msg, const CGXBlendParam& value);
-    void set(u32 msg, const ml::CCol4& value);
-    void set(u32 msg, const GXColor& value);
-    void set(u32 msg, const ml::CRect16& value);
+    // Updates the payload of msg. A member template: that is what makes retail emit its
+    // instances in reverse order of use.
+    template <typename T>
+    void set(u32 msg, const T& value){
+        select(msg);
+        last().type = CMsgParamEntry::typeOf(value);
+        last().template get<T>() = value;
+    }
 
     CMsgParamRing<N> mRing; //0x4
 };
-
-template <int N>
-void CMsgParam<N>::set(u32 msg, const u32& value){
-    select(msg);
-    last().type = CMsgParamEntry::TYPE_U32;
-    last().template get<u32>() = value;
-}
-
-template <int N>
-void CMsgParam<N>::set(u32 msg, const CGXBlendParam& value){
-    select(msg);
-    last().type = CMsgParamEntry::TYPE_4WORDS;
-    last().template get<CGXBlendParam>() = value;
-}
-
-template <int N>
-void CMsgParam<N>::set(u32 msg, const ml::CCol4& value){
-    select(msg);
-    last().type = CMsgParamEntry::TYPE_CCOL4;
-    last().template get<ml::CCol4>() = value;
-}
-
-template <int N>
-void CMsgParam<N>::set(u32 msg, const GXColor& value){
-    select(msg);
-    last().type = CMsgParamEntry::TYPE_COLOR;
-    last().template get<GXColor>() = value;
-}
-
-template <int N>
-void CMsgParam<N>::set(u32 msg, const ml::CRect16& value){
-    select(msg);
-    last().type = CMsgParamEntry::TYPE_RECT16;
-    last().template get<ml::CRect16>() = value;
-}

@@ -32,6 +32,47 @@ namespace ml {
             mSize.y = size.y;
         }
     
+        static s16 min(s16 a, s16 b){ return a < b ? a : b; }
+        static s16 max(s16 a, s16 b){ return a > b ? a : b; }
+        s16 getLeft() const { return mPos.x; }
+        s16 getTop() const { return mPos.y; }
+        s16 getRight() const { return mPos.x + mSize.x; }
+        s16 getBottom() const { return mPos.y + mSize.y; }
+        s16 getWidth() const { return mSize.x; }
+        s16 getHeight() const { return mSize.y; }
+        bool isCross(const CRect16& r) const {
+            s16 rightA = getRight();
+            s16 rightB = r.getRight();
+            s16 leftA = getLeft();
+            s16 leftB = r.getLeft();
+            s16 right = max(rightA, rightB);
+            s16 left = min(leftA, leftB);
+            bool cross = right - left < getWidth() + r.getWidth();
+            if (cross) {
+                s16 bottomA = getBottom();
+                s16 bottomB = r.getBottom();
+                s16 topA = getTop();
+                s16 topB = r.getTop();
+                s16 bottom = max(bottomA, bottomB);
+                s16 top = min(topA, topB);
+                cross = bottom - top < getHeight() + r.getHeight();
+            }
+            return cross;
+        }
+        CRect16 intersect(const CRect16& r) const {
+            if (!isCross(r)) {
+                return CRect16(0, 0, 0, 0);
+            }
+            s16 left = max(getLeft(), r.getLeft());
+            s16 top = max(getTop(), r.getTop());
+            s16 right = min(getRight(), r.getRight());
+            s16 bottom = min(getBottom(), r.getBottom());
+            return CRect16(left, top, right - left, bottom - top);
+        }
+        bool isEmpty() const {
+            return mSize.x <= 0 || mSize.y <= 0;
+        }
+
         bool isInside(const CPnt16& point) const;
 
         struct{

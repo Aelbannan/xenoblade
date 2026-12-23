@@ -99,6 +99,10 @@ public:
         rect.mSize.y = mRectData.mViewSize.y;
     }
 
+    WORK_ID getFirstWorkID() const {
+        return mWorkIDList.front();
+    }
+
     // Sets the view's own name, and the thread name while that is still empty.
     void setName(const char* name){
         mName = name;
@@ -137,7 +141,7 @@ public:
     u32 mGXCacheId; //0x454
     float mAlpha; //0x458
     CSplitFrame* unk45C; //0x45C split-frame layout attached to this view
-    u32 unk460; //0x460
+    s32 unk460; //0x460
     s16 unk464;
     s16 unk466;
     s16 unk468;

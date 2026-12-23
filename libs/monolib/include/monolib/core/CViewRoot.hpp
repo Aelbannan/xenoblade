@@ -23,6 +23,11 @@ struct CViewRootPool {
 
     bool empty() const { return mSize == 0; }
     void pop() { if (!empty()) --mSize; }
+    void push(const ml::CRect16& rect) {
+        mArrayPtr[(s32)(mFront + mSize) % mCapacity] = rect;
+        mSize++;
+    }
+    ml::CRect16& back() { return mArrayPtr[(s32)(mFront + mSize - 1) % mCapacity]; }
 
     ml::CRect16 mEntries[0x20];
     ml::CRect16* mArrayPtr;
@@ -32,7 +37,7 @@ struct CViewRootPool {
 };
 class CViewRoot : public CWorkThread {
 public:
-    inline CViewRoot(const char* pName, CWorkThread* pParent);
+    CViewRoot(const char* pName, CWorkThread* pParent);
     virtual ~CViewRoot();
 
     static CViewRoot* spInstance;
@@ -52,7 +57,7 @@ public:
     static CView* getFullScreenView();
     static CView* getView(WORK_ID id);
     static CView* getRootView(CView* view);
-    static void pushScissorRects(void* a, void* b, void* c);
+    static void pushScissorRects(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view);
     static void popScissorRects();
 
     virtual bool wkStandbyLogin();

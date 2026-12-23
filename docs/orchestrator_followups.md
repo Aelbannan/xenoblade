@@ -7132,3 +7132,6 @@ Counts are from that day's source. Don't change these without new evidence.
 - w3 round 2 (kyoshin): CQstLogList (with code_80228DE4 merged in), CMenuLvUp, CSaveLoad, CKizunaTalkList finished. CQstLogInfo 25/26 and CMCCrystalInfo 32/33 differ
   in registers only. Two extern "C" sprintf declarations (CCol6System.hpp, CModelDispEquip.hpp) still lack the nothrow mark. CItemData::IsKind9State2 duplicates
   IsSkillItem in CItemBoxGrid.cpp. SYSMES_ROW_57/58 are placeholder names.
+- w4 round 3: CGXCache question above is answered: dispatchCmdGX, getCmdPayload and findRingEntry are a separate TU (CStateCacheMsg.cpp, name ours), so `-ipa off`
+  is gone and the three constructors match. A large constructor exhausts the inliner, so retail calls even empty constructors after it. CViewRoot 18/21: setCurrent and
+  invalidCurrent use the real reslist and are 4 bytes off. CSplitFrame's last two differ in 6 registers. CException wkStandbyLogin is still open (operator= stays a call).

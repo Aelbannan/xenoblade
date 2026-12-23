@@ -30,10 +30,10 @@ void initTagParam(TagParam* p, unsigned char code, unsigned char value, float sp
 
 // Talk-window message pump: run TagProcStepMessage until it reports a page or
 // section end (<= 4); 3 when the message is exhausted.
-int TagProcPumpMessage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
-                       nw4r::lyt::Pane* c);
-int TagProcStepMessage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
-                       nw4r::lyt::Pane* c);
+int TagProcPumpMessage(CTagProcessor* tagProc, nw4r::lyt::TextBox* textBox,
+                       nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
+int TagProcStepMessage(CTagProcessor* tagProc, nw4r::lyt::TextBox* textBox,
+                       nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
 // Page layout for the talk window: lay out the message (or text) into the
 // three text boxes.
 void TagProcRenderPage(CTagProcessor* tagProc, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
@@ -42,8 +42,8 @@ void TagProcResetPage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pan
                       nw4r::lyt::Pane* c);
 
 // Sound-effect variant (CSimpleEveTalkWin): pump / step / page start.
-int TagProcPumpSEMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane);
-int TagProcStepSEMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane);
+int TagProcPumpSEMessage(CTagProcessorSE* tagProc, nw4r::lyt::TextBox* textBox);
+int TagProcStepSEMessage(CTagProcessorSE* tagProc, nw4r::lyt::TextBox* textBox);
 int TagProcStartMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane);
 // Talk-open text setup: build the display string from the message buffer (or
 // str when non-null) and lay out the pane.

@@ -107,8 +107,8 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c6, const char* c7) {
     BdatHeader* bdat;
     BdatValue v1;
-    u32 v2;
-    u32 v3;
+    BdatValue v2;
+    BdatValue v3;
     BdatValue v4;
     BdatValue v5;
     BdatValue v6;
@@ -122,12 +122,10 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
         cur = cf::CfGameManager::getResourceFromTable(v1.h);
-        v2 = getBdatStringColumnValue(bdat, c2, row);
-        v3 = getBdatStringColumnValue(bdat, c3, row);
-        // lo/hi read through the word storage: the union-member form
-        // defers the hi load past the first compare (retail loads both first).
-        u8 lo = *(u8*)&v2;
-        u8 hi = *(u8*)&v3;
+        v2.w = getBdatStringColumnValue(bdat, c2, row);
+        v3.w = getBdatStringColumnValue(bdat, c3, row);
+        u8 lo = v2.asU8();
+        u8 hi = v3.asU8();
         if ((u32)cur < lo || (u32)cur > hi) {
             return 0;
         }

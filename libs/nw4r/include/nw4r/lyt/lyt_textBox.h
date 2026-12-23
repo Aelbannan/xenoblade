@@ -105,6 +105,10 @@ public:
     void SetTextColor(u32 idx, ut::Color color) {
         mTextColors[idx] = color;
     }
+    void SetTextColor(ut::Color top, ut::Color bottom) {
+        mTextColors[TEXTCOLOR_TOP] = top;
+        mTextColors[TEXTCOLOR_BOTTOM] = bottom;
+    }
 
     const Size& GetFontSize() const {
         return mFontSize;

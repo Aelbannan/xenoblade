@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/lib/CLibCri.hpp"
 #include "monolib/util/FixStr.hpp"
 
 // One menu/BGM voice record (0x5C): the CRI stream handle, the sound name and
@@ -14,7 +15,30 @@ struct SoundEntry {
         field_0x48 = 0.0f;
     }
 
-    s32 handle;               // 0x00
+    bool isValid() const { return handle != -1; }
+    // Stop the voice, if any, and clear the record.
+    void stop() {
+        if (handle != -1) {
+            CLibCri::stopStream(handle);
+            reset();
+        }
+    }
+    void resume() {
+        if (handle != -1) {
+            CLibCri::getInstance();
+            CLibCri::setStreamPause(handle, 0);
+            status = 2;
+        }
+    }
+    // Retail asks for the volume and drops the answer.
+    void touch() {
+        if (handle != -1) {
+            CLibCri::getInstance();
+            CLibCri::getStreamVolume(handle);
+        }
+    }
+
+    u32 handle;               // 0x00
     ml::FixStr<64> name;      // 0x04
     float field_0x48;         // 0x48
     float x;                  // 0x4C
@@ -36,6 +60,27 @@ struct SoundSlot {
     SoundEntry backup;        // 0x5C
 };
 
+// Flag word of the sound manager. Retail clears it in the static initialiser of
+// code_80187F14.cpp, so it has a constructor. The names are guesses.
+class MenuSndFlags {
+public:
+    // A BGM started by an event is playing: hold the field BGM back.
+    enum { EVENT_BGM = 1 };
+
+    MenuSndFlags() : mBits(0) {}
+    bool test(u16 bits) const { return (mBits & bits) != 0; }
+    void set(u16 bits) { mBits |= bits; }
+    void clear(u16 bits) { mBits &= ~bits; }
+    void clearAll() { mBits = 0; }
+
+private:
+    u16 mBits; // 0x0
+};
+extern MenuSndFlags gEventWindowFlags;
+
+class MenuSndManager;
+extern MenuSndManager* gmSubManager60;
+
 // The 0x39C menu/BGM sound manager CfGameManager allocates into
 // gmSubManager60: five sound slots. Defined in kyoshin/menu/code_80187F14.cpp.
 class MenuSndManager {
@@ -46,11 +91,15 @@ public:
     void stopAllSlots();
     void rampMasterVol();
 
+    static SoundSlot* getSlot(s32 index) {
+        MenuSndManager* mgr = gmSubManager60;
+        return mgr != NULL ? &mgr->mSlots[index] : NULL;
+    }
+
     SoundSlot mSlots[5];      // 0x000
     u32 field_0x398;
 };
 
-extern MenuSndManager* gmSubManager60;
 
 // Defined in kyoshin/menu/code_80187F14.cpp. C++ linkage: these signatures
 // produce the retail mangled symbol names.
@@ -62,6 +111,7 @@ void MenuSnd_StopSlot0Store_9390(const char* name);
 void MenuSnd_StopSlot1_9424(float vol);
 float MenuSnd_GetMasterVol_95EC();
 float MenuSnd_GetSeVol_96A0();
+const char* MenuSnd_GetNameBufB_9C34(); // name of the BGM slot 1 plays
 void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2);
 void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3);
 void MenuSnd_ResetFadeTargetA_9C70();

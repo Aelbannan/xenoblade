@@ -73,6 +73,9 @@ public:
     // assign skips it (a named pad member would be copied memberwise)
 };
 
+// Character 1 has a second art palette; while this is clear, its arts are shown and set there.
+extern u8 sArtsDemoModeFlag;
+
 // Arts-slot window at CArtsList +0x148 (0x2C bytes), constructed by
 // __ct__8023042C: two layout drivers at 0x08/0x14 (AnimTransforms 0x0C/0x10
 // and 0x18/0x1C), the slot cursor 0x20 (4 = the empty slot) and its busy
@@ -93,6 +96,7 @@ public:
     void syncSlots(u8 charId);
     void showPrimary();
     void claimSlot(s32 val);
+    bool isFirstPalette() const { return sArtsDemoModeFlag != 0 || field_0x26 != 1; }
     u8 getSelectedId();
     u8 getAvailFlag();
     u32 isWindowEmpty();
@@ -159,6 +163,8 @@ public:
     void runTwinLayoutIn();
     void refreshCursor();
     void renderRows();
+    u8 isFirstPalette() const { return (sArtsDemoModeFlag != 0 || field_0x26 != 1) ? 1 : 0; }
+    u8 getPalette() const { return isFirstPalette() ? 0 : 1; }
 
     nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
     nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
@@ -181,11 +187,6 @@ public:
     u8  field_0x12C;      // 0x12C row count
     u8  field_0x12D;      // 0x12D busy-panes toggle
     u8  field_0x12E;      // 0x12E visible
-};
-
-// 8-word blocks reloaded by syncSlots onto the stack.
-struct SArts308B0Block {
-    const char* w[8];   // 0x20 bytes (MWCC counted word-copy loop)
 };
 
 // Arts-slot record lookup on the receiver returned by CActorParam_getArtsSet
@@ -256,8 +257,6 @@ public:
     u8 field_0x2A6;                 // 0x2A6
 };
 
-extern const float lbl_eu_80668638; // initial menu timer value (.sdata2)
-
 // Arts-set menu: IUICf task base (0x00-0x57), the IScnRender render-callback
 // subobject at +0x58, then the embedded widgets.
 class CMenuArtsSet : public IUICf, public IScnRender {
@@ -284,7 +283,7 @@ public:
 };
 
 // Arts-row palette byte store (defined in code_80231950.cpp).
-void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32 sub, u32 off);
+void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, s32 val, u32 idx, u32 sub, u32 off);
 
 // ---- imports folded from the former CMenuArtsSetImports.hpp ----
 // Unit-private import declarations and helper views split out of
@@ -317,44 +316,11 @@ void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32
 // buildLayout/bindLayoutAnimTransform to the retail names (buildLayout__FPPQ...).
 // CSysWin teardown (defined in CSysWin.cpp, C symbol).
 
-// .sdata2 floats for the layout-animation drivers (SArts3042C::runLayoutOut etc.).
-// The driver's 1.0f/0.0f are now plain literals at their use sites; MWCC
-// pools them into the same .sdata2 slots and keeps the hoisted lfs position
-// (the old extern-const declarations were only needed for those pool loads).
-// .sdata2 floats for SArts3042C::refreshCursor's 9-entry cursor position table.
-extern const float lbl_eu_80668650;
-extern const float lbl_eu_80668654;
-// .sdata2 zero float for SArts319AC::load's pane-translate reset (VEC2).
-extern const float lbl_eu_80668658;
-// .sdata2 floats for CMenuArtsSet_completeLayoutIn's scroll-in vector (stack temp fed to
-// CScrollBar::InitRootPane).
-extern const float lbl_eu_80668678;
-extern const float lbl_eu_8066867C;
-
-// Word blocks copied by the arts-table cursor drivers (SArts319AC::refreshCursor copies
-// the 5-word lbl_eu_8050AC4C, SArts3042C::refreshCursor the 9-word lbl_eu_8050ABB4) via
-// MWCC's counted block-copy path (lwzu/stwu loop).
-struct SArtsB88Block {
-    const char* w[5];   // 0x14 bytes (pane names)
-};
-extern const SArtsB88Block lbl_eu_8050AC4C;
-struct SArts316F8Block {
-    const char* w[9];   // 0x24 bytes
-};
-
-// Per-character arts-list block copied onto the stack by SArts319AC::fill
-// (18 bytes: nine {id,count} pairs, indexed by character; declared as
-// words+tail so MWCC emits the counted block-copy loop).
+// First arts id and arts count of one character (SArts319AC::fill's table).
 struct SArts320C0Entry {
     u8 id;
     u8 count;
 };
-struct SArts320C0Block {
-    u16 w[9];   // nine {id,count} pairs; flat array so MWCC emits the
-                // counted block-copy loop (2x8 bytes + lhz tail)
-};
-extern const SArts320C0Block lbl_eu_8050ABFC;
-// Scrollbar list rebuild (SArts319AC::fill tail).
 
 // Window-arm chain used by CMenuArtsSet_armSysWin: build a label string pair then
 // drive the CSysWin sub-object. sysWinApplyKind is already declared in
@@ -393,10 +359,3 @@ u32 MenuTutorialIsCreated();
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
 void artsMenuInput(CMenuArtsSet* menu);
-extern const float lbl_eu_8066863C;     // 0x364 timer increment (.sdata2)
-extern const float lbl_eu_80668640;
-extern const float lbl_eu_8066865C;     // arts-list gauge scale (.sdata2)
-extern const float lbl_eu_80668660;     // default pane offset x (.sdata2)
-extern const float lbl_eu_80668664;     // alt pane offset x (row flag 0x34)
-extern const float lbl_eu_80668668;     // alt pane offset x (row flag 0x35)
-extern const double lbl_eu_80668670;    // int->double conversion bias (.sdata2)

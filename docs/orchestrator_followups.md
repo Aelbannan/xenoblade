@@ -7426,3 +7426,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Names are guesses: uusb_OpenDevice, sfmpv_CalcRefPlane, sfmpv_CalcRfbPlane, CMCCrystalProb::start and draw.
 - WUD keeps optimize_for_size on two functions: retail moves no loop invariant out there, and nothing else reproduces it yet.
 - CPassiveSkill's thunk1b8 keeps its attribute; `-ipa file` folds it otherwise. Untested guess: a file boundary.
+
+## 2026-12-23: menu sound, arts panel, text tags (w3 round 6)
+
+- CTagProcessor: SE tag operands were read at +6 instead of +10, tag 3 and 0xD were swapped, and several pad masks were wrong.
+- code_80231950 claimSlot(-1) swaps the arts of the two cursors.
+- `BdatValue::asU8() const`: a read through a const inline member is not merged with the caller's own read (checkAvail).
+- MenuSndFlags, EVENT_BGM, gEventWindowFlags, isFirstPalette and GetText are guessed names.
+- Several declaration orders in code_80187F14, code_80231950 and CTagProcessor were found by search. They are ordinary code but not evidence.
+- Open: the .extab record of MenuSnd_SetMasterAndPush_9510 (size 0xDC, retail 0x80) is not explained; RequestPlay (two `li` swapped);
+  StepMessage (11 registers); RenderPage recomputes `m / 2` on each pass in retail.

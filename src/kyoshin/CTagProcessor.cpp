@@ -473,6 +473,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::CalcRect(nw4r::ut::Rect
 // text. An unmatched tag name is stripped the same way (the handler loop just
 // falls through). Returns the buffer.
 u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
+    int count;
     wchar_t bigbuf[0x400];
     wchar_t scratchA[0x80];
     wchar_t* tokens[16];
@@ -483,7 +484,7 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     field_80c = b;
     field_810 = 0;
     while (*p != 0) {
-        int count = 0;
+        count = 0;
         memset(bigbuf, 0, sizeof(bigbuf));
         memset(scratchA, 0, sizeof(scratchA));
         if (p[0] == L'\r' && p[1] == L'\n') {
@@ -498,11 +499,10 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
             SplitWStringTrim(scratchA, L'=', tokens);
             WcsToUpperInPlace(tokens[0]);
             wcscpy(bigbuf, &p[count + 1] + 1);
-            TagParam* prm = &field_814;
             const wchar_t* name = tokens[0];
             for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
                 if (wcscmp(name, e->name) == 0) {
-                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], prm);
+                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], &field_814);
                     break;
                 }
             }
@@ -514,19 +514,9 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     return mBuf;
 }
 
-// Text-position measurement for the tag-writer family: walk the message buffer from
-// the TextBox, accumulating the max line width (per-glyph font width + the TextBox's
-// per-char spacing at +0xF4) and the line height (0xA and the row-advance inside tag 5
-// step by the fixed sdata2 constant). Control tags advance the buffer by their operand
-// lengths. RESIDUAL (open item): sizes now MATCH exactly (900B); shapes align through
-// the prologue and all case blocks. What remains: 1. Register-allocation permutation:
-// retail colors &vals LAST (r21, lowest priority - the store loop even rematerializes
-// r1+8), ours ranks it TOP (r31), shifting msg/out/buf/font/i down one slot each,
-// permuting inner temps + the whole FPR map (lineH f30 vs f27 etc.). Proven inert
-// levers: declaration order/position, int-vs-unsigned counters (retail is signed:
-// srawi/addze ceil-div, cmpw loops), pointer temps, indexed writes, renames, explicit
-// loop-top pointer. 2. Jump table: ours anchors a local object 32B below retail's
-// switch table despite equal size; likely follows from .data layout.
+// Measures a message: the widest line and the number of lines. Control codes
+// are skipped with their operands; <1 skip,count> counts its base characters
+// and <6/7 count,...> each of its lines.
 nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     u32 vals[16];
     int n;
@@ -536,9 +526,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     f32 max;
     lineH = 1.0f;
     width = 0.0f;
-    f32 lineStep = 1.0f;
     max = 0.0f;
-    f32 speed = 2.0f;
     f32 step = 1.0f;
     int i = 0;
     for (;;) {
@@ -615,7 +603,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                     width += font->GetCharWidth(p[k]) + msg->GetCharSpace();
                 }
                 if (row < cnt - 1) {
-                    lineH += lineStep;
+                    lineH += 1.0f;
                     if (width > max)
                         max = width;
                     width = 0.0f;
@@ -635,8 +623,8 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             i += 5;
             break;
         case 0xD: {
-            // Full-width marker: width += speed * (glyph(0x2500) + spacing).
-            width += speed * (font->GetCharWidth(0x2500) + msg->GetCharSpace());
+            // Full-width marker: width += 2.0f * (glyph(0x2500) + spacing).
+            width += 2.0f * (font->GetCharWidth(0x2500) + msg->GetCharSpace());
             break;
         }
         default: {
@@ -673,667 +661,522 @@ CTagProcessor::CTagProcessor() {
 // flag is set (the retail shape).
 CTagProcessor::~CTagProcessor() {}
 
-// Message-pump step: dispatch the next tag code at buf[field_810+2]. The
-// tag stream is the u16-encoded message written by the tag-writer family;
-// most handlers push tag data to the text pane via its +0x7C SetText and
-// advance the read counters. The name-display tag (codes 6/7) is multi-step:
-// the first call builds the per-name rows and the combined string, later
-// calls handle the directional input / accept (field_82c gate).
-// Frame layout note: locals are assigned in declaration order from the top
-// of the frame down (first declared = highest address), and the per-walk
-// ctx/pair/color temps follow the walk order - the declaration order below
-// mirrors the retail frame (0x8..0x480 locals, 0x480..0xC80 namebuf).
-int TagProcStepMessage(CTagProcessor* tag,
-                                        nw4r::lyt::Pane* a,
-                                        nw4r::lyt::Pane* b,
-                                        nw4r::lyt::Pane* c) {
-    CTagProcessor* msg = tag;
-    nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(a);
-    // Big buffers first (highest frame addresses): the name display uses the
-    // 0x480 combined-string buffer and the 0x1C0 per-name rows; the push
-    // cases share the 0x280 output buffer.
-    wchar_t namebuf[0x400];
-    u16 outbuf[0x100];
-    wchar_t rows[0x30];
-    // Highlight color temps, declared at the top in retail frame order.
-    nw4r::ut::Color cW2a;
-    nw4r::ut::Color cW2b;
-    nw4r::ut::Color cW4a1;
-    nw4r::ut::Color cW4a2;
-    nw4r::ut::Color cW4b1;
-    nw4r::ut::Color cW4b2;
-    nw4r::ut::Color cW6a;
-    nw4r::ut::Color cW6b;
-    nw4r::ut::Color cW6pa1;
-    nw4r::ut::Color cW6pa2;
-    nw4r::ut::Color cW6pb1;
-    nw4r::ut::Color cW6pb2;
-    nw4r::ut::Color cW8a1;
-    nw4r::ut::Color cW8a2;
-    nw4r::ut::Color cW8b1;
-    nw4r::ut::Color cW8b2;
-    nw4r::ut::Color cW10a1;
-    nw4r::ut::Color cW10a2;
-    nw4r::ut::Color cW10b1;
-    nw4r::ut::Color cW10b2;
+// Handles the next character or tag of the message: 0 and 1 end a page, 2 waits,
+// 3 ends the message, 4 ends the section and -1 goes on. The window's selection
+// tag (6 and 7) first builds one text box per line and then reads the pad.
+int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
+                       nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name) {
+    wchar_t text[0x100];
+    cf::CfObjectMove* speaker;
+    cf::CfObjectMove* player;
+    CScnItemModelNw4r* model;
+    const TagTableEntry* entry;
 
-    u16 tagcode = msg->mBuf[msg->field_810];
-    if (tagcode == 0)
+    wchar_t code = tag->GetText()[0];
+    if (code == 0) {
         return 3;
+    }
 
-    outbuf[0] = 0;
-    // Talk-source / party-member / player lookups (r29/r28/r30).
-    CScnItemModelNw4r* member = 0;
-    cf::CfObjectMove* tsrc = func_800BBC0C(findObjectById(msg->field_804));
-    if (tsrc != 0)
-        member = tsrc->mSubObj98;
-    cf::CfObjectMove* player = func_800BBC0C(cf::CfGameManager::getPlayer(0));
+    text[0] = 0;
+    model = NULL;
+    speaker = func_800BBC0C(findObjectById(tag->field_804));
+    if (speaker != NULL) {
+        model = speaker->mSubObj98;
+    }
+    player = func_800BBC0C(cf::CfGameManager::getPlayer(0));
 
-    // Walk the tag dispatch table (25 x 12-byte entries).
     for (int i = 0;; i++) {
-        const TagTableEntry* e = &s_tagTable[i];
-        if (e->name == 0) {
-            // No handler for this code: push <tag, 0> verbatim and advance
-            // both counters, then run the icon-pending tail.
-            outbuf[0] = tagcode;
-            outbuf[1] = 0;
-            u16 p = msg->field_810;
-            msg->field_810 = p + 1;
-            pane->SetString((const wchar_t*)outbuf, msg->field_820);
-            msg->field_820 += 1;
-            goto finish;
+        entry = &s_tagTable[i];
+        if (entry->name == NULL) {
+            // An ordinary character.
+            u16 out = 0;
+            text[out++] = code;
+            text[out] = 0;
+            tag->field_810++;
+            textBox->SetString(text, tag->field_820);
+            tag->field_820++;
+            break;
         }
-        if (tagcode == e->tag) {
-            switch (e->tag) {
-            case 0:
-            case 0xA:
-            case 0xC:
-            case 0xD:
-                return 4;  // selection-accepted marker
+        if (code == entry->tag) {
+            switch (entry->tag) {
+            case 3:
+                return 4;
 
             case 5: {
-                // <5 v> text-speed / skip tag: v == -1 selects the button-
-                // driven auto-advance, otherwise v is the skip counter.
-                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
-                if (v == -1) {
-                    // int->float via the retail 0x43300000 magic (named
-                    // sdata2 constant): seed hi once, store (v ^ 0x8000)
-                    // into lo, then subtract the magic double.
-                    f32 speed = msg->field_824;
-                    if (speed < 3.0f) {
-                        msg->field_824 += 1.0f;
+                // <5 frames>: wait. -1 waits for the confirm button.
+                s16 frames = tag->GetText()[1];
+                if (frames == -1) {
+                    if (tag->field_824 < 3.0f) {
+                        tag->field_824 += 1.0f;
                     } else {
                         CPad* pad = cf::CfGameManager::getCurrentPad();
-                        int pressed;
-                        if (cf::CfGameManager::isClassicController(-1) != 0)
-                            pressed = (pad->mPressedButtonFlags & 0x00600000) != 0;
-                        else
-                            pressed = (pad->mPressedButtonFlags & 0x00000030) != 0;
-                        if (pressed != 0) {
-                            msg->field_824 = 0.0f;
-                            msg->field_810 += 2;
-                            msg->field_820 += 2;
+                        bool pressed;
+                        if (cf::CfGameManager::isClassicController(-1) != 0) {
+                            pressed = (pad->mPressedButtonFlags & 0x600000) != 0;
+                        } else {
+                            pressed = (pad->mPressedButtonFlags & 0x30) != 0;
+                        }
+                        if (pressed) {
+                            tag->field_824 = 0.0f;
+                            tag->field_810 += 2;
+                            tag->field_820 += 2;
                         }
                     }
-                    return 2;
-                }
-                f32 speed = msg->field_824;
-                if (speed < v) {
-                    if (speed < 1.0f && member != 0)
-                        member->vfunc58(0, 0);
-                    msg->field_824 += 1.0f;
+                } else if (tag->field_824 < frames) {
+                    if (tag->field_824 < 1.0f && model != NULL) {
+                        model->vfunc58(0, 0);
+                    }
+                    tag->field_824 += 1.0f;
                 } else {
-                    if (member != 0)
-                        member->vfunc58(1, 0);
-                    msg->field_824 = 0.0f;
-                    msg->field_810 += 2;
-                    msg->field_820 += 2;
+                    if (model != NULL) {
+                        model->vfunc58(1, 0);
+                    }
+                    tag->field_824 = 0.0f;
+                    tag->field_810 += 2;
+                    tag->field_820 += 2;
                 }
                 return 2;
             }
 
             case 4: {
-                // <4 v> wait-for-click tag: v == 0xFFFF holds the page.
-                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
-                msg->field_810 += 2;
-                msg->field_820 = 0;
+                // <4 v>: end of page.
+                s16 v = tag->GetText()[1];
+                tag->field_810 += 2;
+                tag->field_820 = 0;
                 return v == -1;
             }
 
             case 1: {
-                // <1 len0|len1 data...> raw text-range tag: copy the range
-                // (hi+lo count u16s) to the pane with the header preserved.
-                u16 h = (msg->mBuf + msg->field_810)[1];
-                u32 hi = h >> 8;
-                u32 lo = h & 0xff;
-                u32 count = hi + lo;
-                outbuf[0] = tagcode;
-                outbuf[1] = h;
-                u32 j;
-                for (j = 0; j < count; j++)
-                    outbuf[2 + j] = (msg->mBuf + msg->field_810)[2 + j];
-                outbuf[2 + count] = 0;
-                u16 adv = (u16)(count + 2);
-                msg->field_810 += adv;
-                pane->SetString((const wchar_t*)outbuf, msg->field_820);
-                msg->field_820 += adv;
+                // <1 ruby|base, characters...>: ruby text.
+                u16 out = 0;
+                text[out++] = code;
+                u16 counts = tag->GetText()[1];
+                text[out++] = counts;
+                int ruby = (counts >> 8) & 0xFF;
+                int base = counts & 0xFF;
+                for (int j = 0; j < ruby + base; j++) {
+                    text[out++] = tag->GetText()[2 + j];
+                }
+                text[out] = 0;
+                int length = 2 + ruby + base;
+                tag->field_810 += (u16)length;
+                textBox->SetString(text, tag->field_820);
+                tag->field_820 += (u16)length;
                 return -1;
             }
 
             case 2: {
-                // <2 hi lo> color tag: push the two data u16s plus a 0 tail.
-                u16 d0 = (msg->mBuf + msg->field_810)[1];
-                u16 d1 = (msg->mBuf + msg->field_810)[2];
-                outbuf[0] = tagcode;
-                outbuf[1] = d0;
-                outbuf[2] = d1;
-                outbuf[3] = 0;
-                msg->field_810 += 3;
-                pane->SetString((const wchar_t*)outbuf, msg->field_820);
-                msg->field_820 += 3;
+                // <2 hi lo>: text colour.
+                u16 out = 0;
+                text[out++] = code;
+                text[out++] = tag->GetText()[1];
+                text[out++] = tag->GetText()[2];
+                text[out] = 0;
+                tag->field_810 += 3;
+                textBox->SetString(text, tag->field_820);
+                tag->field_820 += 3;
                 return -1;
             }
 
             case 0xB: {
-                // <0xB ...> party-icon/event tag: 5 s16 operands, type = the
-                // high byte of the first. Manipulates event bytes/words and
-                // plays UI sounds; advances 6.
-                s16 v3 = (s16)(msg->mBuf + msg->field_810)[1];
-                s32 v4 = (s16)(msg->mBuf + msg->field_810)[2];
-                s16 v5 = (s16)(msg->mBuf + msg->field_810)[3];
-                s32 type = v3 >> 8;
-                s32 v6 = (s16)(msg->mBuf + msg->field_810)[4];
-                s32 v7 = (s16)(msg->mBuf + msg->field_810)[5];
-                s16 v26 = 0;
-                s16 v28 = v5;
+                // <0xB kind|.., target, amount, flag, value>: affinity change.
+                // Kind 1 is the player's affinity, kind 2 an area's.
+                s16 v1 = tag->GetText()[1];
+                int target = (s16)tag->GetText()[2];
+                s16 amount = tag->GetText()[3];
+                int flag = (s16)tag->GetText()[4];
+                int value = (s16)tag->GetText()[5];
+                s8 kind = v1 >> 8;
+                s16 shown = 0;
                 if (code80135FDC_getByte_6405A() != 0) {
                     if (code80135FDC_getByte_6405B() != 0) {
-                        if (v28 < 0) {
-                            v28 = (s16)-code80135FDC_getWord_6405C();
-                            v26 = (s16)-code80135FDC_getWord_64060();
+                        if (amount < 0) {
+                            amount = code80135FDC_getWord_6405C() * -1;
+                            shown = code80135FDC_getWord_64060() * -1;
                             MenuStateClear6405A();
                         }
                     } else {
-                        int val = (int)CtrlRemote_TouchBitByArg(v4 + 0x29) + v28;
-                        if (val < 0)
-                            val = 0;
-                        s32 bitIdx;
-                        if (val > 0x1388) {
-                            bitIdx = v28 - (val - 0x1388);
-                            if (bitIdx < 0)
-                                bitIdx = 0;
-                        } else {
-                            bitIdx = v28;
+                        int total = CtrlRemote_TouchBitByArg(target + 0x29);
+                        total += amount;
+                        if (total < 0) {
+                            total = 0;
                         }
-                        bitIdx += code80135FDC_getWord_6405C();
-                        code80135FDC_setPair_6405C_64060(
-                            bitIdx, code80135FDC_getWord_64060() + v28);
+                        int gain;
+                        if (total > 5000) {
+                            gain = amount - (total - 5000);
+                            if (gain < 0) {
+                                gain = 0;
+                            }
+                        } else {
+                            gain = amount;
+                        }
+                        u32 time = code80135FDC_getWord_6405C();
+                        time += gain;
+                        u32 sum = code80135FDC_getWord_64060();
+                        sum += amount;
+                        code80135FDC_setPair_6405C_64060(time, sum);
                     }
                 }
-                u32 v24 = 0;
-                if (type == 1) {
-                    if (v7 != CtrlRemote_TouchBitByArg(v6 + 0x608)) {
-                        s32 bitIdx = v4 + 0x21;
-                        int val = (int)CtrlRemote_TouchBitByArg(bitIdx) + v28;
-                        if (val < 0)
-                            val = 0;
-                        if (val > 0x2710)
-                            val = 0x2710;
-                        CtrlRemote_SetSharedBit(bitIdx, val);
+                bool skip = false;
+                switch (kind) {
+                case 1:
+                    if (value != CtrlRemote_TouchBitByArg(flag + 0x608)) {
+                        int id = target + 0x21;
+                        int total = CtrlRemote_TouchBitByArg(id);
+                        total += amount;
+                        if (total < 0) {
+                            total = 0;
+                        }
+                        if (total > 10000) {
+                            total = 10000;
+                        }
+                        CtrlRemote_SetSharedBit(id, total);
                     } else {
-                        v24 = 1;
+                        skip = true;
                     }
-                } else if (type == 2) {
-                    s32 bitIdx = v4 + 0x29;
-                    int val = (int)CtrlRemote_TouchBitByArg(bitIdx) + v28;
-                    if (val < 0)
-                        val = 0;
-                    if (val > 0x1388) {
-                        v26 = v28;
-                        v28 = v28 - (s16)(val - 0x1388);
-                        if (v28 < 0)
-                            v28 = 0;
-                        val = 0x1388;
+                    break;
+                case 2: {
+                    int id = target + 0x29;
+                    int total = CtrlRemote_TouchBitByArg(id);
+                    total += amount;
+                    if (total < 0) {
+                        total = 0;
                     }
-                    CtrlRemote_SetSharedBit(bitIdx, val);
+                    if (total > 5000) {
+                        shown = amount;
+                        amount -= (s16)(total - 5000);
+                        if (amount < 0) {
+                            amount = 0;
+                        }
+                        total = 5000;
+                    }
+                    CtrlRemote_SetSharedBit(id, total);
+                    break;
                 }
-                if (v26 != 0)
-                    v28 = v26;
-                if (v28 == 0)
-                    v24 = 1;
-                if (v24 == 0) {
-                    s32 sound = 0;
-                    if (v28 > 0) {
-                        sound = (type == 1) ? 0xc6 : 0xac;
+                }
+                if (shown != 0) {
+                    amount = shown;
+                }
+                if (amount == 0) {
+                    skip = true;
+                }
+                if (!skip) {
+                    u32 effect = 0;
+                    if (amount > 0) {
+                        effect = kind == 1 ? 0xC6 : 0xAC;
                         playUISound(0x34);
-                    } else if (v28 < 0) {
-                        sound = (type == 1) ? 0xc8 : 0xae;
+                    } else if (amount < 0) {
+                        effect = kind == 1 ? 0xC8 : 0xAE;
                         playUISound(0x36);
                     }
-                    if (tsrc != 0)
-                        bindIndexedEffect(sound, tsrc);
-                    if (player != 0)
-                        bindIndexedEffect(sound, player);
+                    if (speaker != NULL) {
+                        bindIndexedEffect(effect, speaker);
+                    }
+                    if (player != NULL) {
+                        bindIndexedEffect(effect, player);
+                    }
+                    switch (kind) {
+                    case 1:
+                        if (player != NULL) {
+                            UIWin_CreateMenuUpdate(4, player->unk8C_3, target, amount);
+                        }
+                        break;
+                    case 2:
+                        UIWin_CreateMenuUpdate(5, 0, target + 1, amount);
+                        break;
+                    }
                 }
-                if (type == 1) {
-                    if (player != 0)
-                        UIWin_CreateMenuUpdate(4, player->unk8C_3, v4, v28);
-                } else if (type == 2) {
-                    UIWin_CreateMenuUpdate(5, 0, v4 + 1, v28);
-                }
-                msg->field_810 += 6;
-                msg->field_820 += 6;
+                tag->field_810 += 6;
+                tag->field_820 += 6;
                 return -1;
             }
 
             case 9: {
-                // <9 v> party-member emphasis tag: v == 0 enables, v == -1
-                // disables the member's follow highlight.
-                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
-                if (member != 0) {
-                    if (v == 0)
-                        member->vfunc58(1, 0);
-                    else if (v == -1)
-                        member->vfunc58(0, 0);
+                // <9 v>: mouth animation, 0 starts it and -1 stops it.
+                s16 v = tag->GetText()[1];
+                if (model != NULL) {
+                    if (v == 0) {
+                        model->vfunc58(1, 0);
+                    } else if (v == -1) {
+                        model->vfunc58(0, 0);
+                    }
                 }
-                msg->field_810 += 2;
-                msg->field_820 += 2;
+                tag->field_810 += 2;
+                tag->field_820 += 2;
                 return -1;
             }
 
-            case 3: {
-                // <3> plain text tag: push <tag, 0> and advance 1.
-                outbuf[0] = tagcode;
-                outbuf[1] = 0;
-                u16 p = msg->field_810;
-                msg->field_810 = p + 1;
-                pane->SetString((const wchar_t*)outbuf, msg->field_820);
-                msg->field_820 += 1;
+            case 0xD: {
+                u16 out = 0;
+                text[out++] = code;
+                text[out] = 0;
+                tag->field_810++;
+                textBox->SetString(text, tag->field_820);
+                tag->field_820++;
                 return -1;
             }
 
             case 6:
             case 7: {
-                // Name-display tag: <7, count, len-pairs, name strings...>.
-                // First call builds and displays the name list; later calls
-                // handle the directional input / acceptance.
-                if (msg->field_82c == 0) {
-                    u16 h = (msg->mBuf + msg->field_810)[1];
-                    u32 count = h & 0xff;
-                    msg->field_830 = count;
-                    u32 lcount = count;
-                    if (h & 1)
-                        lcount = (lcount + 1) & 0xff;
-                    u32 pairs = (lcount >> 1) & 0x7f;
-                    memset(msg->m838, 0, 0xc);
-                    for (u32 i = 0; i < pairs; i++) {
-                        u16 v = (msg->mBuf + msg->field_810)[2 + i];
-                        msg->m838[2 * i] = v >> 8;
-                        msg->m838[2 * i + 1] = v & 0xff;
+                // <6/7 count, lengths..., names...>: selection. The first step
+                // builds the lines, later ones read the pad.
+                if (tag->field_82c == 0) {
+                    u16 header = tag->GetText()[1];
+                    u8 count = header & 0xFF;
+                    tag->field_830 = count;
+                    if (header & 1) {
+                        count++;
                     }
-                    memset(rows, 0, 0xc0);
-                    u32 charIdx = 0;
-                    for (u32 i = 0; i < msg->field_830; i++) {
-                        wcscpy(
-                            &rows[i * 0x20],
-                            (const wchar_t*)&msg->mBuf[msg->field_810 + pairs +
-                                                        charIdx + 2]);
-                        charIdx += msg->m838[i];
-                        rows[i * 0x20 + msg->m838[i]] = 0;
+                    count /= 2;
+                    memset(tag->m838, 0, sizeof(tag->m838));
+                    for (int i = 0; i < count; i++) {
+                        tag->m838[i * 2] = (tag->GetText()[2 + i] >> 8) & 0xFF;
+                        tag->m838[i * 2 + 1] = tag->GetText()[2 + i] & 0xFF;
                     }
-                    namebuf[0] = 0;
-                    charIdx = 0;
-                    for (u32 i = 0; i < msg->field_830; i++) {
-                        wcscpy(&namebuf[charIdx], &rows[i * 0x20]);
-                        charIdx += msg->m838[i];
-                        if (i < msg->field_830 - 1)
-                            namebuf[charIdx++] = 0xa;
+                    wchar_t lines[3][0x20];
+                    memset(lines, 0, sizeof(lines));
+                    int pos = 0;
+                    for (int i = 0; i < tag->field_830; i++) {
+                        wcscpy(lines[i], (const wchar_t*)(tag->GetText() + count + pos + 2));
+                        pos += tag->m838[i];
+                        lines[i][tag->m838[i]] = 0;
                     }
-                    namebuf[charIdx] = 0;
-                    pane->FreeStringBuffer();
-                    pane->AllocStringBuffer(0x40);
-                    TagProcRenderPage(msg, pane, (nw4r::lyt::TextBox*)b,
-                                   (nw4r::lyt::TextBox*)c, (const wchar_t*)namebuf);
-                    nw4r::lyt::Pane::PaneList& ctxBase = pane->GetParent()->GetChildList();
-                    // walk 1: find the context node matching the current text
-                    nw4r::lyt::Pane::PaneList::Iterator ctxA = ctxBase.GetBeginIter();
-                    for (;;) {
-                        if (strcmp(ctxA->GetName(), pane->GetName()) == 0)
-                            break;
-                        ++ctxA;
-                        if (!(ctxA != ctxBase.GetEndIter()))
-                            break;
-                    }
-                    ctxA++;
-                    // walk 2: create the per-name panes, set text + colors
-                    u32 paneIdx = 0;
-                    for (;;) {
-                        if (!(ctxA != ctxBase.GetEndIter()))
-                            break;
-                        if (paneIdx >= msg->field_830)
-                            break;
-                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            ctxA->GetName(),
-                            true));
-                        np->SetSize(pane->GetSize());
-                        np->FreeStringBuffer();
-                        np->AllocStringBuffer(0x20);
-                        np->SetString(&rows[paneIdx * 0x20], 0);
-                        cW2a = nw4r::ut::Color(0x5a5a5aff);
-                        cW2b = nw4r::ut::Color(0x5a5a5aff);
-                        np->SetTextColor(0, cW2a);
-                        np->SetTextColor(1, cW2b);
-                        paneIdx++;
-                        ++ctxA;
-                    }
-                    msg->field_828 = 0;
-                    msg->field_82c = 1;
-                    msg->field_844 = 10;
-                    if (e->tag == 7) {
-                        msg->field_844 = 0;
-                        msg->field_834 = msg->field_830 - 1;
-                        // walk 3: find (second ctx)
-                        nw4r::lyt::Pane::PaneList::Iterator ctxB = ctxBase.GetBeginIter();
-                        for (;;) {
-                            if (strcmp(ctxB->GetName(), pane->GetName()) == 0)
-                                break;
-                            ++ctxB;
-                            if (!(ctxB != ctxBase.GetEndIter()))
-                                break;
+                    wchar_t page[0x400];
+                    page[0] = 0;
+                    int start = 0;
+                    for (int i = 0; i < tag->field_830; i++) {
+                        wcscpy(&page[start], lines[i]);
+                        start += tag->m838[i];
+                        if (i < tag->field_830 - 1) {
+                            page[start++] = L'\n';
                         }
-                        ctxB++;
-                        // walk 4: highlight (last name selected)
-                        paneIdx = 0;
-                        for (;;) {
-                            if (!(ctxB != ctxBase.GetEndIter()))
+                    }
+                    page[start] = 0;
+                    textBox->FreeStringBuffer();
+                    textBox->AllocStringBuffer(0x40);
+                    TagProcRenderPage(tag, textBox, window, name, page);
+
+                    nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                    nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                    for (; it != panes.GetEndIter(); ++it) {
+                        if (strcmp(it->GetName(), textBox->GetName()) == 0) {
+                            break;
+                        }
+                    }
+                    it++;
+                    for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                        nw4r::lyt::Pane* parent = textBox->GetParent();
+                        nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                            parent->FindPaneByName(it->GetName(), true));
+                        line->SetSize(textBox->GetSize());
+                        line->FreeStringBuffer();
+                        line->AllocStringBuffer(0x20);
+                        line->SetString(lines[i], 0);
+                        line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
+                    }
+                    tag->field_828 = 0;
+                    tag->field_82c = 1;
+                    tag->field_844 = 10;
+                    if (entry->tag == 7) {
+                        tag->field_844 = 0;
+                        tag->field_834 = tag->field_830 - 1;
+                        nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                        nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                        for (; it != panes.GetEndIter(); ++it) {
+                            if (strcmp(it->GetName(), textBox->GetName()) == 0) {
                                 break;
-                            if (paneIdx >= msg->field_830)
-                                break;
-                            nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                ctxB->GetName(),
-                                true));
-                            if (paneIdx == msg->field_834) {
-                                cW4a1 = nw4r::ut::Color(0x006400ff);
-                                cW4a2 = nw4r::ut::Color(0x006400ff);
-                                np->SetTextColor(0, cW4a1);
-                                np->SetTextColor(1, cW4a2);
+                            }
+                        }
+                        it++;
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                            nw4r::lyt::Pane* parent = textBox->GetParent();
+                            nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                                parent->FindPaneByName(it->GetName(), true));
+                            if (i == tag->field_834) {
+                                line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
                             } else {
-                                cW4b1 = nw4r::ut::Color(0x5a5a5aff);
-                                cW4b2 = nw4r::ut::Color(0x5a5a5aff);
-                                np->SetTextColor(0, cW4b1);
-                                np->SetTextColor(1, cW4b2);
+                                line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
                             }
-                            paneIdx++;
-                            ++ctxB;
                         }
                     }
-                    return 2;
-                }
-                // ---- subsequent calls: directional input handling ----
-                cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-                int btn;
-                bool upDown;
-                bool leftRight;
-                if (cf::CfGameManager::isClassicController(-1) != 0) {
-                    btn = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-                    upDown = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-                    leftRight = (pad->mTurboPressButtonFlags & 0x8000) != 0 ||
-                                (pad->mTurboPressButtonFlags & 0x8) != 0;
                 } else {
-                    btn = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-                    upDown = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-                    leftRight = (pad->mTurboPressButtonFlags & 0x8000) != 0 ||
-                                (pad->mTurboPressButtonFlags & 0x8) != 0;
-                }
-                u32 hold = msg->field_844 + 1;
-                msg->field_844 = hold;
-                if (btn != 0) {
-                    if (hold > 10) {
-                        if (msg->field_834 < 0) {
-                            // button pressed with no selection yet: reset +
-                            // highlight the first row
-                            msg->field_844 = 0;
-                            msg->field_834 = 0;
-                            nw4r::lyt::Pane::PaneList& ctxBase2 = pane->GetParent()->GetChildList();
-                            // walk 5': find
-                            nw4r::lyt::Pane::PaneList::Iterator ctxD = ctxBase2.GetBeginIter();
-                            for (;;) {
-                                if (strcmp(ctxD->GetName(), pane->GetName()) == 0)
-                                    break;
-                                ++ctxD;
-                                if (!(ctxD != ctxBase2.GetEndIter()))
-                                    break;
-                            }
-                            ctxD++;
-                            // walk 6': highlight
-                            u32 paneIdx2 = 0;
-                            for (;;) {
-                                if (!(ctxD != ctxBase2.GetEndIter()))
-                                    break;
-                                if (paneIdx2 >= msg->field_830)
-                                    break;
-                                nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                    ctxD->GetName(),
-                                    true));
-                                if (paneIdx2 == msg->field_834) {
-                                    cW6pa1 = nw4r::ut::Color(0x006400ff);
-                                    cW6pa2 = nw4r::ut::Color(0x006400ff);
-                                    np->SetTextColor(0, cW6pa1);
-                                    np->SetTextColor(1, cW6pa2);
-                                } else {
-                                    cW6pb1 = nw4r::ut::Color(0x5a5a5aff);
-                                    cW6pb2 = nw4r::ut::Color(0x5a5a5aff);
-                                    np->SetTextColor(0, cW6pb1);
-                                    np->SetTextColor(1, cW6pb2);
+                    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+                    bool decide;
+                    bool up;
+                    bool down;
+                    if (cf::CfGameManager::isClassicController(-1) != 0) {
+                        decide = (pad->mPad.mPressedButtonFlags & 0x200000) != 0;
+                        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+                        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+                    } else {
+                        decide = (pad->mPad.mPressedButtonFlags & 0x10) != 0;
+                        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+                        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+                    }
+                    tag->field_844++;
+                    if (decide) {
+                        if (tag->field_844 > 10) {
+                            if (tag->field_834 >= 0) {
+                                nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                                nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                                for (; it != panes.GetEndIter(); ++it) {
+                                    if (strcmp(it->GetName(), textBox->GetName()) == 0) {
+                                        break;
+                                    }
                                 }
-                                paneIdx2++;
-                                ++ctxD;
+                                it++;
+                                for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                                    nw4r::lyt::Pane* parent = textBox->GetParent();
+                                    nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                                        parent->FindPaneByName(it->GetName(), true));
+                                    line->FreeStringBuffer();
+                                    line->AllocStringBuffer(0x20);
+                                    line->SetTextColor(nw4r::ut::Color(0x483A21FF), nw4r::ut::Color(0x483A21FF));
+                                }
+                                int count = tag->field_830;
+                                if (count & 1) {
+                                    count++;
+                                }
+                                tag->field_810 += (u16)(count / 2 + 2);
+                                for (int i = 0; i < tag->field_830; i++) {
+                                    tag->field_810 += (u16)tag->m838[i];
+                                }
+                                tag->field_820 = 0;
+                                tag->field_824 = 0.0f;
+                                tag->field_830 = 0;
+                                tag->field_828 = tag->field_834 + 1;
+                                tag->field_834 = -1;
+                                tag->field_82c = 0;
+                            } else {
+                                tag->field_844 = 0;
+                                tag->field_834 = 0;
+                                nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                                nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                                for (; it != panes.GetEndIter(); ++it) {
+                                    if (strcmp(it->GetName(), textBox->GetName()) == 0) {
+                                        break;
+                                    }
+                                }
+                                it++;
+                                for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                                    nw4r::lyt::Pane* parent = textBox->GetParent();
+                                    nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                                        parent->FindPaneByName(it->GetName(), true));
+                                    if (i == tag->field_834) {
+                                        line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
+                                    } else {
+                                        line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
+                                    }
+                                }
                             }
-                            return 2;
                         }
-                        // accept the current selection: re-highlight every
-                        // row with the accept color, then consume the tag
-                        nw4r::lyt::Pane::PaneList& ctxBase3 = pane->GetParent()->GetChildList();
-                        // walk 5: find
-                        nw4r::lyt::Pane::PaneList::Iterator ctxC = ctxBase3.GetBeginIter();
-                        for (;;) {
-                            if (strcmp(ctxC->GetName(), pane->GetName()) == 0)
+                    } else if (up) {
+                        tag->field_834--;
+                        if (tag->field_834 < 0) {
+                            tag->field_834 = tag->field_830 - 1;
+                        }
+                        nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                        nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                        for (; it != panes.GetEndIter(); ++it) {
+                            if (strcmp(it->GetName(), textBox->GetName()) == 0) {
                                 break;
-                            ++ctxC;
-                            if (!(ctxC != ctxBase3.GetEndIter()))
+                            }
+                        }
+                        it++;
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                            nw4r::lyt::Pane* parent = textBox->GetParent();
+                            nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                                parent->FindPaneByName(it->GetName(), true));
+                            if (i == tag->field_834) {
+                                line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
+                            } else {
+                                line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
+                            }
+                        }
+                    } else if (down) {
+                        tag->field_834++;
+                        if (tag->field_834 > tag->field_830 - 1) {
+                            tag->field_834 = 0;
+                        }
+                        nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
+                        nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
+                        for (; it != panes.GetEndIter(); ++it) {
+                            if (strcmp(it->GetName(), textBox->GetName()) == 0) {
                                 break;
+                            }
                         }
-                        ctxC++;
-                        // walk 6: accept highlight
-                        u32 paneIdx3 = 0;
-                        for (;;) {
-                            if (!(ctxC != ctxBase3.GetEndIter()))
-                                break;
-                            if (paneIdx3 >= msg->field_830)
-                                break;
-                            nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                ctxC->GetName(),
-                                true));
-                            np->FreeStringBuffer();
-                            np->AllocStringBuffer(0x20);
-                            cW6a = nw4r::ut::Color(0x483a21ff);
-                            cW6b = nw4r::ut::Color(0x483a21ff);
-                            np->SetTextColor(0, cW6a);
-                            np->SetTextColor(1, cW6b);
-                            paneIdx3++;
-                            ++ctxC;
+                        it++;
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                            nw4r::lyt::Pane* parent = textBox->GetParent();
+                            nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
+                                parent->FindPaneByName(it->GetName(), true));
+                            if (i == tag->field_834) {
+                                line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
+                            } else {
+                                line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
+                            }
                         }
-                        // consume the name tag and reset the display state
-                        u32 c2 = msg->field_830;
-                        if (c2 & 1)
-                            c2++;
-                        u32 half = c2 / 2;
-                        msg->field_810 += half + 2;
-                        for (u32 i = 0; i < msg->field_830; i++)
-                            msg->field_810 += (u16)msg->m838[i];
-                        s32 f834 = msg->field_834;
-                        msg->field_820 = 0;
-                        msg->field_824 = 0.0f;
-                        msg->field_830 = 0;
-                        msg->field_828 = f834 + 1;
-                        msg->field_834 = -1;
-                        msg->field_82c = 0;
-                    }
-                    return 2;
-                }
-                if (upDown) {
-                    // up/down: move the selection and re-highlight
-                    msg->field_834--;
-                    if (msg->field_834 < 0)
-                        msg->field_834 = msg->field_830 - 1;
-                    nw4r::lyt::Pane::PaneList& ctxBase4 = pane->GetParent()->GetChildList();
-                    // walk 7: find
-                    nw4r::lyt::Pane::PaneList::Iterator ctxE = ctxBase4.GetBeginIter();
-                    for (;;) {
-                        if (strcmp(ctxE->GetName(), pane->GetName()) == 0)
-                            break;
-                        ++ctxE;
-                        if (!(ctxE != ctxBase4.GetEndIter()))
-                            break;
-                    }
-                    ctxE++;
-                    // walk 8: highlight
-                    u32 paneIdx4 = 0;
-                    for (;;) {
-                        if (!(ctxE != ctxBase4.GetEndIter()))
-                            break;
-                        if (paneIdx4 >= msg->field_830)
-                            break;
-                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            ctxE->GetName(),
-                            true));
-                        if (paneIdx4 == msg->field_834) {
-                            cW8a1 = nw4r::ut::Color(0x006400ff);
-                            cW8a2 = nw4r::ut::Color(0x006400ff);
-                            np->SetTextColor(0, cW8a1);
-                            np->SetTextColor(1, cW8a2);
-                        } else {
-                            cW8b1 = nw4r::ut::Color(0x5a5a5aff);
-                            cW8b2 = nw4r::ut::Color(0x5a5a5aff);
-                            np->SetTextColor(0, cW8b1);
-                            np->SetTextColor(1, cW8b2);
-                        }
-                        paneIdx4++;
-                        ++ctxE;
-                    }
-                    return 2;
-                }
-                if (leftRight) {
-                    // left/right: move the selection and re-highlight
-                    msg->field_834++;
-                    if (msg->field_834 > msg->field_830 - 1)
-                        msg->field_834 = 0;
-                    nw4r::lyt::Pane::PaneList& ctxBase5 = pane->GetParent()->GetChildList();
-                    // walk 9: find
-                    nw4r::lyt::Pane::PaneList::Iterator ctxF = ctxBase5.GetBeginIter();
-                    for (;;) {
-                        if (strcmp(ctxF->GetName(), pane->GetName()) == 0)
-                            break;
-                        ++ctxF;
-                        if (!(ctxF != ctxBase5.GetEndIter()))
-                            break;
-                    }
-                    ctxF++;
-                    // walk 10: highlight
-                    u32 paneIdx5 = 0;
-                    for (;;) {
-                        if (!(ctxF != ctxBase5.GetEndIter()))
-                            break;
-                        if (paneIdx5 >= msg->field_830)
-                            break;
-                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            ctxF->GetName(),
-                            true));
-                        if (paneIdx5 == msg->field_834) {
-                            cW10a1 = nw4r::ut::Color(0x006400ff);
-                            cW10a2 = nw4r::ut::Color(0x006400ff);
-                            np->SetTextColor(0, cW10a1);
-                            np->SetTextColor(1, cW10a2);
-                        } else {
-                            cW10b1 = nw4r::ut::Color(0x5a5a5aff);
-                            cW10b2 = nw4r::ut::Color(0x5a5a5aff);
-                            np->SetTextColor(0, cW10b1);
-                            np->SetTextColor(1, cW10b2);
-                        }
-                        paneIdx5++;
-                        ++ctxF;
                     }
                 }
                 return 2;
             }
 
             case 8: {
-                // <8 ...> icon tag: map the three header bytes through the
-                // 0x1B-entry flag table into icon ids (startAnimSlot call or
-                // pending field_848/field_850 stores), then advance 3.
-                // Scoped here: only this case touches the 0xD8-byte table.
-                u32 vals[3];
-                s16 hdr[3];
-                u32 flagTbl[54] = {
+                // <8 first|second, third|..>: up to three animations; 0xFF ends
+                // the list.
+                s16 v1 = tag->GetText()[1];
+                s16 v2 = tag->GetText()[2];
+                s16 args[3];
+                args[2] = (v2 >> 8) & 0xFF;
+                args[1] = v1 & 0xFF;
+                args[0] = (v1 >> 8) & 0xFF;
+                u32 anims[54] = {
                     0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
                     0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
                     0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A,
                     0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53,
                     0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C,
-                    0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
+                    0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65,
                 };
-                hdr[0] = (s16)(((msg->mBuf + msg->field_810)[1] >> 8) & 0xff);
-                hdr[1] = (s16)((msg->mBuf + msg->field_810)[1] & 0xff);
-                hdr[2] = (s16)(((msg->mBuf + msg->field_810)[2] >> 8) & 0xff);
-                vals[0] = 0;
-                vals[1] = 0;
-                vals[2] = 0;
-                for (u32 k = 0; k < 3; k++) {
-                    s16 id = hdr[k];
-                    if (id == 0xff)
+                u32 ids[3] = {0};
+                for (int k = 0; k < 3; k++) {
+                    if (args[k] == 0xFF) {
                         break;
-                    u32 v = flagTbl[id];
-                    vals[k] = v;
-                    if (k == 0) {
-                        if (tsrc != 0)
-                            startAnimSlot(tsrc->mTarget[0], v, 0, -1, 0);
-                    } else if (k == 1) {
-                        msg->field_848 = v;
-                        msg->field_84c = 1;
-                    } else {
-                        msg->field_850 = v;
-                        msg->field_854 = 1;
+                    }
+                    ids[k] = anims[args[k]];
+                    switch (k) {
+                    case 0:
+                        startAnimSlot(speaker->mTarget[0], ids[k], 0, -1, 0);
+                        break;
+                    case 1:
+                        tag->field_848 = ids[k];
+                        tag->field_84c = 1;
+                        break;
+                    case 2:
+                        tag->field_850 = ids[k];
+                        tag->field_854 = 1;
+                        break;
                     }
                 }
-                msg->field_810 += 3;
-                msg->field_820 += 3;
-                goto finish;
+                tag->field_810 += 3;
+                tag->field_820 += 3;
+                break;
             }
-
-            default:
-                goto finish;
             }
+            break;
         }
     }
 
-finish:
-    // Icon-pending tail: display the pending icon once its window is ready.
-    if (msg->field_84c != 0) {
-        if (tsrc != 0) {
-            cf::CActParamAnimGame* w = tsrc->mTarget[0];
-            if (w->calcAnimBlendWeight(0)) {
-                startAnimSlot(w, msg->field_848, 0, -1, 0);
-                msg->field_84c = 0;
-            }
+    // Start the second and third animations as the previous one ends.
+    if (tag->field_84c != 0) {
+        if (speaker != NULL && speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            startAnimSlot(speaker->mTarget[0], tag->field_848, 0, -1, 0);
+            tag->field_84c = 0;
         }
-    }
-    if (msg->field_854 != 0) {
-        if (tsrc != 0) {
-            cf::CActParamAnimGame* w = tsrc->mTarget[0];
-            if (w->calcAnimBlendWeight(0)) {
-                startAnimSlot(w, msg->field_850, 0, -1, 0);
-                msg->field_854 = 0;
-            }
+    } else if (tag->field_854 != 0) {
+        if (speaker != NULL && speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            startAnimSlot(speaker->mTarget[0], tag->field_850, 0, -1, 0);
+            tag->field_854 = 0;
         }
     }
     return -1;
@@ -1342,33 +1185,20 @@ finish:
 // Tag-processor message pump: check the next tag code at buf[field_810+2]; if
 // the message is exhausted return 3, otherwise keep running the text-processing
 // step TagProcStepMessage until it reports <= 4 (page/section done).
-int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::Pane* a,
-                  nw4r::lyt::Pane* b, nw4r::lyt::Pane* c) {
+int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
+                       nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name) {
     if (tag->mBuf[tag->field_810] == 0)
         return 3;
     u32 r;
     do {
-        r = (u32)TagProcStepMessage(tag, a, b, c);
+        r = (u32)TagProcStepMessage(tag, textBox, window, name);
     } while (r > 4);
     return (int)r;
 }
 
-// Tag-processor page step: build the current page's text into a scratch
-// buffer - either straight from the caller-supplied string, or by walking
-// the message buffer tags from msg->field_810 (ruby tag 6 expands its packed
-// per-name char counts; tag 9 skips one parameter word, 0xb skips three;
-// codes 0/3/4 end the page and an out-of-window guard stops the walk).
-// Then set the text on the talk textbox, measure the laid-out text and
-// distribute positions/sizes across the message/name panes.
-//
-// MATCH STATUS (in progress): decomp 1112B vs retail 1116B; ALL relocs align
-// except a uniform -4 shift starting at the 440.0f load in the
-// second x-clamp below. Exactly ONE instruction missing there: retail emits
-// `fcmpo; cror eq<-gt|eq; bne end` (merged FP compare) before the c21C load,
-// while every source form tried so far yields either a single direct branch
-// (`pos2[0] < lbl`, current form, -1 insn) or two extra insns
-// (`!(x >= lbl)` / flipped-operand forms). Fix that one cror shape and the
-// whole tail should realign byte-for-byte.
+// Lays out a page: either the given text or the message from the read position
+// up to code 0, 3 or 4. a is the text, b the window and c the name plate, which
+// goes on the window's top left corner.
 void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
                    nw4r::lyt::TextBox* c, const wchar_t* text) {
     wchar_t buf[0x400];
@@ -1396,7 +1226,7 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
                     m = n + 1;
                 }
                 for (int i = 0; i < m / 2; i++) {
-                    u16 pair = msg->mBuf[pos++];
+                    wchar_t pair = msg->mBuf[pos++];
                     buf[out++] = pair;
                     counts[i * 2] = (pair >> 8) & 0xff;
                     counts[i * 2 + 1] = pair & 0xff;
@@ -1426,19 +1256,16 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
 
     nw4r::lyt::Size meas = TagProcMeasureText(a, buf);
     meas.height = 16.0f * meas.height;
-    nw4r::lyt::Size box;
-    box.width = meas.width;
-    box.height = meas.height + 112.0f;
+    nw4r::lyt::Size box = meas;
+    box.height += 112.0f;
     nw4r::lyt::Size name;
     if (c != NULL) {
         wchar_t str[0x80];
         memset(str, 0, sizeof(str));
         wcscpy(str, c->GetStringBuffer());
-        nw4r::lyt::Size size = TagMeasureTextWidth(msg, c, str);
-        name.width = size.width;
-        name.height = size.height;
-        if (box.width < 44.0f + size.width) {
-            box.width = 44.0f + size.width;
+        name = TagMeasureTextWidth(msg, c, str);
+        if (box.width < 44.0f + name.width) {
+            box.width = 44.0f + name.width;
         }
     }
     box.width += 2.0f * msg->field_808;
@@ -1464,10 +1291,7 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
         c->SetTranslate(trans);
         trans = c->GetTranslate();
         paneSize = c->GetSize();
-        nw4r::lyt::Size nameSize;
-        nameSize.height = paneSize.height;
-        nameSize.width = name.width;
-        c->SetSize(nameSize);
+        c->SetSize(nw4r::lyt::Size(name.width, paneSize.height));
         name = c->GetSize();
         trans = b->GetTranslate();
         box = b->GetSize();
@@ -1578,234 +1402,216 @@ CTagProcessorSE::CTagProcessorSE() {
 // the deleting flag is set.
 CTagProcessorSE::~CTagProcessorSE() {}
 
-// SE message-pump step (CTagProcessorSE variant of TagProcStepMessage, no name
-// list): dispatch the next tag code at buf[field_810]. Handlers push tag
-// data to the text pane via the 2-arg +0x7C SetText and advance the read
-// counters. Tag 5 is the auto-advance speed gate; tags 8/9 drive icons and
-// party-member emphasis. Frame layout: locals assigned from the top down
-// (first declared = highest address: 0x2F8 conv temp, 0xF8 outbuf,
-// 0x1C flag table, 0x10 vals, 0x8 hdr).
-int TagProcStepSEMessage(CTagProcessorSE* msg,
-                                       nw4r::lyt::Pane* paneArg) {
-    nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(paneArg);
-    u16 outbuf[0x100];      // 0xF8
-    u32 vals[3];            // 0x10
-    s16 hdr[3];             // 0x08
-
-    if (msg->mBuf[msg->field_810] == 0)
+// TagProcStepMessage for the voiced event windows. There is no selection, and
+// the waiting tag also ends with the voice.
+int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
+    if (tag->GetText()[0] == 0) {
         return 3;
-    // Talk-source / party-member lookups (r31 / r23).
-    CScnItemModelNw4r* member = 0;
-    cf::CfObjectMove* tsrc = func_800BBC0C(findObjectById(msg->field_804));
-    if (tsrc != 0)
-        member = tsrc->mSubObj98;
+    }
 
-    outbuf[0] = 0;
-    u16 idx = msg->field_810;
-    u16 tagcode = msg->mBuf[idx];
-    const u16* p = &msg->mBuf[idx];
-    switch (tagcode) {
+    CScnItemModelNw4r* model = NULL;
+    cf::CfObjectMove* speaker = func_800BBC0C(findObjectById(tag->field_804));
+    if (speaker != NULL) {
+        model = speaker->mSubObj98;
+    }
+
+    wchar_t text[0x100];
+    text[0] = 0;
+    u16 code = tag->GetText()[0];
+    switch (code) {
     case 1: {
-        // <1 hi|lo data...> raw text-range tag: copy hi+lo chars to the
-        // pane with the header preserved.
-        u16 h = p[3];
-        u32 count = (h >> 8) + (h & 0xff);
-        outbuf[0] = tagcode;
-        outbuf[1] = h;
-        for (u32 j = 0; j < count; j++)
-            outbuf[2 + j] = msg->mBuf[idx + 4 + j];
-        outbuf[count + 2] = 0;
-        u16 adv = count + 2;
-        msg->field_810 += adv;
-        pane->SetString((const wchar_t*)outbuf, msg->field_820);
-        msg->field_820 += adv;
-        goto finish;
+        // <1 ruby|base, characters...>: ruby text.
+        u16 out = 0;
+        text[out++] = code;
+        u16 counts = tag->GetText()[1];
+        text[out++] = counts;
+        int ruby = (counts >> 8) & 0xFF;
+        int base = counts & 0xFF;
+        for (int j = 0; j < ruby + base; j++) {
+            text[out++] = tag->GetText()[2 + j];
+        }
+        text[out] = 0;
+        int length = 2 + ruby + base;
+        tag->field_810 += (u16)length;
+        textBox->SetString(text, tag->field_820);
+        tag->field_820 += (u16)length;
+        break;
     }
 
     case 2: {
-        // <2 d0 d1> color tag: push both operands plus a 0 tail.
-        u16 d0 = p[3];
-        u16 d1 = p[4];
-        outbuf[0] = tagcode;
-        outbuf[1] = d0;
-        outbuf[2] = d1;
-        outbuf[3] = 0;
-        msg->field_810 = idx + 3;
-        pane->SetString((const wchar_t*)outbuf, msg->field_820);
-        msg->field_820 += 3;
-        goto finish;
+        // <2 hi lo>: text colour.
+        u16 out = 0;
+        text[out++] = code;
+        text[out++] = tag->GetText()[1];
+        text[out++] = tag->GetText()[2];
+        text[out] = 0;
+        tag->field_810 += 3;
+        textBox->SetString(text, tag->field_820);
+        tag->field_820 += 3;
+        break;
     }
 
     case 3:
-        return 4;  // selection-accepted marker
+        return 4;
 
     case 4: {
-        // <4 v> wait-for-click tag: v == -1 holds the page.
-        s16 v = (s16)p[3];
-        msg->field_810 = idx + 2;
-        msg->field_820 = 0;
+        // <4 v>: end of page.
+        s16 v = tag->GetText()[1];
+        tag->field_810 += 2;
+        tag->field_820 = 0;
         return v == -1;
     }
 
     case 5: {
-        // <5 v> text-speed / skip tag: v == -1 selects the button-driven
-        // auto-advance, v == -2 skips unconditionally, otherwise v is the
-        // per-char speed threshold.
-        s16 v = (s16)p[3];
-        if (v == -1) {
-            // NOTE: keep field_824 reads adjacent to their compares (no
-            // float local live across the calls below) so MWCC never
-            // spills an FPR around the bl.
-            if (msg->field_824 >= 3.0f) {
-                if (msg->field_824 < 10.0f) {
-                    if (MenuStateCheck64064or30() == 0 &&
-                        MenuSnd_QuerySlotLive_89A04(nullptr) != 0 && msg->field_804 != 0 &&
-                        member != 0)
-                        member->vfunc58(0, 0);
-                    msg->field_824 = 20.0f;
-                }
-                // Button-driven auto-advance: poll the active pad style.
-                CPad* pad = cf::CfGameManager::getCurrentPad();
-                u32 bits;
-                if (cf::CfGameManager::isClassicController(-1) != 0)
-                    bits = pad->mPressedButtonFlags & 0x00600000;
-                else
-                    bits = pad->mPressedButtonFlags & 0x00000030;
-                if (bits != 0) {
-                    msg->field_824 = 0.0f;
-                    msg->field_810 += 2;
-                    msg->field_820 += 2;
-                    MenuSnd_SilenceByName_8986C(nullptr, 0.0f);
-                }
+        // <5 frames>: wait. -1 waits for the confirm button, -2 for the voice.
+        s16 frames = tag->GetText()[1];
+        if (frames == -1) {
+            if (tag->field_824 < 3.0f) {
+                tag->field_824 += 1.0f;
             } else {
-                msg->field_824 += 1.0f;
+                if (tag->field_824 < 10.0f && MenuStateCheck64064or30() == 0 &&
+                    MenuSnd_QuerySlotLive_89A04(NULL) != 0) {
+                    if (tag->field_804 != 0 && model != NULL) {
+                        model->vfunc58(0, 0);
+                    }
+                    tag->field_824 = 20.0f;
+                }
+                CPad* pad = cf::CfGameManager::getCurrentPad();
+                bool pressed;
+                if (cf::CfGameManager::isClassicController(-1) != 0) {
+                    pressed = (pad->mPressedButtonFlags & 0x600000) != 0;
+                } else {
+                    pressed = (pad->mPressedButtonFlags & 0x30) != 0;
+                }
+                if (pressed) {
+                    tag->field_824 = 0.0f;
+                    tag->field_810 += 2;
+                    tag->field_820 += 2;
+                    MenuSnd_SilenceByName_8986C(NULL, 0.0f);
+                } else if (MenuSnd_QuerySlotLive_89A04(NULL) != 0 && MenuStateCheck64064or30() != 0) {
+                    tag->field_824 = 0.0f;
+                    tag->field_810 += 2;
+                    tag->field_820 += 2;
+                }
             }
-            return 2;
-        }
-        if (v == -2) {
-            // Unconditional skip once the voice slot is free.
-            if (MenuSnd_QuerySlotLive_89A04(nullptr) != 0) {
-                msg->field_824 = 0.0f;
-                msg->field_810 += 2;
-                msg->field_820 += 2;
+        } else if (frames == -2) {
+            if (MenuSnd_QuerySlotLive_89A04(NULL) != 0) {
+                tag->field_824 = 0.0f;
+                tag->field_810 += 2;
+                tag->field_820 += 2;
             }
-            return 2;
-        }
-        if (msg->field_824 < v) {
-            if (msg->field_824 < 1.0f && msg->field_804 != 0 &&
-                member != 0)
-                member->vfunc58(0, 0);
-            msg->field_824 += 1.0f;
+        } else if (tag->field_824 < frames) {
+            if (tag->field_824 < 1.0f && tag->field_804 != 0 && model != NULL) {
+                model->vfunc58(0, 0);
+            }
+            tag->field_824 += 1.0f;
         } else {
-            if (msg->field_804 != 0 && member != 0)
-                member->vfunc58(1, 0);
-            msg->field_824 = 0.0f;
-            msg->field_810 += 2;
-            msg->field_820 += 2;
+            if (tag->field_804 != 0 && model != NULL) {
+                model->vfunc58(1, 0);
+            }
+            tag->field_824 = 0.0f;
+            tag->field_810 += 2;
+            tag->field_820 += 2;
         }
         return 2;
     }
 
     case 8: {
-        // <8 b0 b1 ...> icon tag: map the three header bytes through the
-        // 0x1B-entry flag table into icon ids (startAnimSlot call or
-        // pending field_828/830/838 stores), then advance 3.
-        u16 h0 = p[3];
-        u16 h1 = p[4];
-        hdr[0] = h0 >> 8;
-        hdr[1] = h0 & 0xff;
-        hdr[2] = h1 >> 8;
-        if (msg->field_804 != 0 && tsrc != 0) {
-            u32 flagTbl[54] = {
+        // <8 first|second, third|..>: up to three animations; 0xFF ends the list.
+        s16 v1 = tag->GetText()[1];
+        s16 v2 = tag->GetText()[2];
+        s16 args[3];
+        args[2] = (v2 >> 8) & 0xFF;
+        args[1] = v1 & 0xFF;
+        args[0] = (v1 >> 8) & 0xFF;
+        if (tag->field_804 != 0 && speaker != NULL) {
+            u32 anims[54] = {
                 0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
                 0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
                 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A,
                 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53,
                 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C,
-                0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
+                0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65,
             };
-            vals[0] = 0;
-            vals[1] = 0;
-            vals[2] = 0;
+            u32 ids[3] = {0};
             for (int k = 0; k < 3; k++) {
-                s16 id = hdr[k];
-                if (id == 0xff)
+                if (args[k] == 0xFF) {
                     break;
-                u32 val = flagTbl[id];
-                vals[k] = val;
-                if (k == 0) {
-                    cf::CActParamAnimGame* w = tsrc->mTarget[0];
-                    if (w->mData.mSubA.mField00 & 0x01000000) {
-                        msg->field_828 = val;
-                        msg->field_82c = 1;
+                }
+                ids[k] = anims[args[k]];
+                switch (k) {
+                case 0: {
+                    cf::CActParamAnimGame* anim = speaker->mTarget[0];
+                    if (anim->mData.mSubA.mField00 & 0x80) {
+                        tag->field_828 = ids[k];
+                        tag->field_82c = 1;
                     } else {
-                        startAnimSlot(w, val, 0, -1, 0);
+                        startAnimSlot(anim, ids[k], 0, -1, 0);
                     }
-                } else if (k == 1) {
-                    msg->field_830 = val;
-                    msg->field_834 = 1;
-                } else {
-                    msg->field_838 = val;
-                    msg->field_83c = 1;
+                    break;
+                }
+                case 1:
+                    tag->field_830 = ids[k];
+                    tag->field_834 = 1;
+                    break;
+                case 2:
+                    tag->field_838 = ids[k];
+                    tag->field_83c = 1;
+                    break;
                 }
             }
         }
-        msg->field_810 = idx + 3;
-        goto finish;
+        tag->field_810 += 3;
+        break;
     }
 
     case 9: {
-        // <9 v> party-member emphasis tag: v == 0 enables, v == -1 disables
-        // the member's follow highlight.
-        s16 v = (s16)p[3];
-        if (msg->field_804 != 0 && member != 0) {
-            if (v == 0)
-                member->vfunc58(1, 0);
-            else if (v == -1)
-                member->vfunc58(0, 0);
+        // <9 v>: mouth animation, 0 starts it and -1 stops it.
+        s16 v = tag->GetText()[1];
+        if (tag->field_804 != 0 && model != NULL) {
+            if (v == 0) {
+                model->vfunc58(1, 0);
+            } else if (v == -1) {
+                model->vfunc58(0, 0);
+            }
         }
-        msg->field_810 = idx + 2;
-        goto finish;
+        tag->field_810 += 2;
+        break;
     }
 
-    default:
-        // Unknown code: push <code, 0> verbatim and advance both counters.
-        outbuf[0] = tagcode;
-        outbuf[1] = 0;
-        msg->field_810 = idx + 1;
-        pane->SetString((const wchar_t*)outbuf, msg->field_820);
-        msg->field_820 += 1;
-        goto finish;
+    default: {
+        // An ordinary character.
+        u16 out = 0;
+        text[out++] = code;
+        text[out] = 0;
+        tag->field_810++;
+        textBox->SetString(text, tag->field_820);
+        tag->field_820++;
+        break;
+    }
     }
 
-finish:
-    // Icon-pending tail: display a pending icon once its window is ready.
-    if (msg->field_82c != 0) {
-        if (msg->field_804 != 0 && tsrc != 0) {
-            cf::CActParamAnimGame* w = tsrc->mTarget[0];
-            u32 flags = w->mData.mSubA.mField00;
-            // Display unless the hold bit (0x1000000) is set without the
-            // wait-release bit (0x800000).
-            if ((flags & 0x01000000) == 0 || (flags & 0x00800000) != 0) {
-                startAnimSlot(w, msg->field_828, 0, -1, 0);
-                msg->field_82c = 0;
+    // Start each pending animation as the previous one ends.
+    if (tag->field_82c != 0) {
+        if (tag->field_804 != 0 && speaker != NULL) {
+            cf::CActParamAnimGame* anim = speaker->mTarget[0];
+            u32 flags = anim->mData.mSubA.mField00;
+            if ((flags & 0x80) == 0 || (flags & 0x100) != 0) {
+                startAnimSlot(anim, tag->field_828, 0, -1, 0);
+                tag->field_82c = 0;
             }
         }
-    } else if (msg->field_834 != 0) {
-        if (msg->field_804 != 0 && tsrc != 0) {
-            cf::CActParamAnimGame* w = tsrc->mTarget[0];
-            if (w->calcAnimBlendWeight(0)) {
-                startAnimSlot(w, msg->field_830, 0, -1, 0);
-                msg->field_834 = 0;
-            }
+    } else if (tag->field_834 != 0) {
+        if (tag->field_804 != 0 && speaker != NULL &&
+            speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            startAnimSlot(speaker->mTarget[0], tag->field_830, 0, -1, 0);
+            tag->field_834 = 0;
         }
-    } else if (msg->field_83c != 0) {
-        if (msg->field_804 != 0 && tsrc != 0) {
-            cf::CActParamAnimGame* w = tsrc->mTarget[0];
-            if (w->calcAnimBlendWeight(0)) {
-                startAnimSlot(w, msg->field_838, 0, -1, 0);
-                msg->field_83c = 0;
-            }
+    } else if (tag->field_83c != 0) {
+        if (tag->field_804 != 0 && speaker != NULL &&
+            speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            startAnimSlot(speaker->mTarget[0], tag->field_838, 0, -1, 0);
+            tag->field_83c = 0;
         }
     }
     return -1;
@@ -1813,12 +1619,12 @@ finish:
 
 // SE variant of TagProcPumpMessage: returns 3 when no tag is pending,
 // otherwise steps until a code <= 4 comes back.
-int TagProcPumpSEMessage(CTagProcessorSE* tag, nw4r::lyt::Pane* pane) {
+int TagProcPumpSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     if (tag->mBuf[tag->field_810] == 0)
         return 3;
     u32 r;
     do {
-        r = (u32)TagProcStepSEMessage(tag, pane);
+        r = (u32)TagProcStepSEMessage(tag, textBox);
     } while (r > 4);
     return (int)r;
 }

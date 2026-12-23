@@ -56,7 +56,6 @@
 // C++-linkage draw helper (mangles to the retail symbol).
 
 // Arts archive path string (accessed via sda21 small-data relocation).
-extern char lbl_eu_8050AC70[];
 
 // Sub-object ctors (retail unmangled C symbols). extern "C" keeps the
 // definition symbol and call-site relocs on the retail name.
@@ -80,9 +79,13 @@ SArtsSub8022FA58Short::~SArtsSub8022FA58Short() {}
 // record, reloads the info-window layout pair, binds its open/close anims,
 // then refreshes all label textboxes and the cursor position.
 void SArtsSub8022FA58Short::rebuildUI() {
+    nw4r::lyt::Pane* anchor;
+    nw4r::lyt::Pane* rootPane;
+    u8 i;
+
     // Reset per-slot state for every active player slot.
     BuildSlotItemLists(1);
-    for (u8 i = 0; i < code80135FDC_getByte_64077(); i++) {
+    for (i = 0; i < code80135FDC_getByte_64077(); i++) {
         u8 v = GetCollectedFlagByte(i);
         if (v != 0) {
             CtrlObjectParam_GetCharEntry(v)->syncParamFromActorEx(1);
@@ -92,46 +95,43 @@ void SArtsSub8022FA58Short::rebuildUI() {
     build();
 
     buildLayout(&field_0x08, field_0x04,
-                  lbl_eu_8050AC70);
-    char* base = lbl_eu_8050AC70;
+                  "mf00_reg00_curs01.brlyt");
     bindLayoutAnimTransform(field_0x08, &field_0x0C,
-                  field_0x04, base + 0x18);
+                  field_0x04, "mf00_reg00_curs01_roop.brlan");
     bindLayoutAnimTransform(field_0x08, &field_0x10,
-                  field_0x04, base + 0x35);
+                  field_0x04, "mf00_reg00_curs01_on.brlan");
     field_0x08->SetAnimationEnable(field_0x10, 0);
     field_0x08->SetAnimationEnable(field_0x0C, 1);
     field_0x08->Animate(0);
 
     // Title textbox: fixed-width name buffer, no formatting.
-    char* name = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x17);
-    LayoutSetTextBoxFmtValue(field_0x00, base + 0x60, name, 0);
+    char* name = BdatTouchStringCell("MNU_battle", "name", 0x17);
+    LayoutSetTextBoxFmtValue(field_0x00, "txt_rd_ap", name, 0);
 
     // Info textbox: formatted entry label via sprintf.
-    char* label = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x18);
+    char* label = BdatTouchStringCell("MNU_battle", "name", 0x18);
     char buf[0x18];
-    sprintf(buf, base + 0x6a, 0, label);
-    LayoutSetTextBoxFmtValue(field_0x00, base + 0x6f, label, 0);
+    sprintf(buf, "%d%s", 0, label);
+    LayoutSetTextBoxFmtValue(field_0x00, "txt_ap00", label, 0);
 
     // Static caption textboxes on the main layout.
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(base + 0x78, 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(base + 0x7f, 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(base + 0x8f, 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("nul_01", 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 0);
 
     // Cursor anchor: resolve both panes on the label layout and convert the
-    // first pane's position into root-pane space; retail copies the result
-    // temp into pos.
-    nw4r::lyt::Pane* anchor =
-        field_0x00->GetRootPane()->FindPaneByName(base + 0x9f, 1);
-    nw4r::lyt::Pane* rootPane =
-        field_0x00->GetRootPane()->FindPaneByName(base + 0xa6, 1);
-    nw4r::math::VEC3 tmp = ScalePaneWorldPos(anchor, rootPane, field_0x00->GetRootPane());
-    nw4r::math::VEC3 pos = tmp;
+    // first pane's position into root-pane space.
+    anchor =
+        field_0x00->GetRootPane()->FindPaneByName("nul_pc", 1);
+    rootPane =
+        field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
+    nw4r::math::VEC3 pos = nw4r::math::VEC3(ScalePaneWorldPos(anchor, rootPane, field_0x00->GetRootPane()));
     CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
 
     // Single-player builds also refresh the two help captions.
     if (code80135FDC_getByte_64077() <= 1) {
-        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(base + 0xb5, 1), 0);
-        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(base + 0xc0, 1), 0);
+        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName("pic_pcbs01", 1), 0);
+        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName("pic_pcbs02", 1), 0);
     }
 
     refreshDisplay();
@@ -158,7 +158,9 @@ void SArtsSub8022FA58Short::advance() {
 // AnimTransform frame-check helper (defined in COption.cpp / CArtsInfo.cpp).
 // State-progression byte table (sdata, 8 bytes). Fixed-size decl: incomplete
 // array types are not sdata-eligible and force lis/addi instead of sda21.
-extern u8 sArtsDemoModeFlag[8];
+u8 sArtsDemoModeFlag = 1;
+
+
 // Switch-case handlers used by SArtsSub8022::advance (same TU, defined below).
 
 void SArtsSub8022FA58Short::selectNext() {
@@ -213,9 +215,9 @@ void SArtsSub8022FA58Short::completeLayoutOut() {
         field_0x10->SetFrame(0.0f);
         field_0x18 = 1;
         if (field_0x17 != 0) {
-            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x8F, 1), 1);
+            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 1);
         } else {
-            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x7F, 1), 1);
+            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 1);
         }
     }
 }
@@ -232,8 +234,8 @@ void SArtsSub8022FA58Short::completeLayoutIn() {
         field_0x0C->SetFrame(0.0f);
         field_0x18 = 0;
         field_0x16 = 1;
-        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x7F, 1), 0);
-        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x8F, 1), 0);
+        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 0);
+        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 0);
     }
 }
 
@@ -272,14 +274,14 @@ void SArtsSub8022FA58Short::refreshDisplay() {
     {
         u8 id = getId(field_0x14);
         char* tex =
-            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xcb,
+            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2",
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(field_0x04
                         ->GetResource(0x74696D67u, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_0x00,
-                          lbl_eu_8050AC70 + 0xd6, res);
+                          "pic_face00", res);
         }
     }
 
@@ -292,13 +294,13 @@ void SArtsSub8022FA58Short::refreshDisplay() {
         }
         u8 id = getId((u8)prev);
         char* tex =
-            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xe1,
+            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_0x00,
-                          lbl_eu_8050AC70 + 0xea, res);
+                          "pic_face01", res);
         }
     }
 
@@ -310,25 +312,25 @@ void SArtsSub8022FA58Short::refreshDisplay() {
         }
         u8 id = getId((u8)next);
         char* tex =
-            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, lbl_eu_8050AC70 + 0xe1,
+            MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_0x00,
-                          lbl_eu_8050AC70 + 0xf5, res);
+                          "pic_face02", res);
         }
     }
 
     // Info window: format the entry name and push the manager progress.
     u8 id = getId(field_0x14);
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(id);
-    char* buf = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50, lbl_eu_8050AC70 + 0x5b,
+    char* buf = BdatTouchStringCell("MNU_battle", "name",
                               0x18);
     setLayoutTextBoxNumber(
-        field_0x00, lbl_eu_8050AC70 + 0x6f,
+        field_0x00, "txt_ap00",
         root->mParam.CActorParam_getSecondCurrency());
-    LayoutSetTextBoxFmtValue(field_0x00, lbl_eu_8050AC70 + 0x100,
+    LayoutSetTextBoxFmtValue(field_0x00, "txt_pt00",
                   buf, 0);
 }
 
@@ -360,22 +362,22 @@ SArts3042C::~SArts3042C() {}
 // panes (FindPaneByName) then refresh the cursor drivers (SArts3042C::refreshCursor).
 void SArts3042C::load() {
     buildLayout(&field_0x08, field_0x04,
-                  lbl_eu_8050AC70 + 0x109);
+                  "mf15_arts22_cursor.brlyt");
     bindLayoutAnimTransform(field_0x08, &field_0x0C,
-                  field_0x04, lbl_eu_8050AC70 + 0x122);
+                  field_0x04, "mf15_arts22_cursor_roop.brlan");
     bindLayoutAnimTransform(field_0x08, &field_0x10,
-                  field_0x04, lbl_eu_8050AC70 + 0x140);
+                  field_0x04, "mf15_arts22_cursor_on.brlan");
     field_0x08->SetAnimationEnable(field_0x10, 0);
     field_0x08->SetAnimationEnable(field_0x0C, 1);
     field_0x08->Animate(0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x15C, 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x16A, 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_o00", 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_u00", 1), 0);
     buildLayout(&field_0x14, field_0x04,
-                  lbl_eu_8050AC70 + 0x178);
+                  "mf00_reg00_curs02.brlyt");
     bindLayoutAnimTransform(field_0x14, &field_0x18,
-                  field_0x04, lbl_eu_8050AC70 + 0x190);
+                  field_0x04, "mf00_reg00_curs02_roop.brlan");
     bindLayoutAnimTransform(field_0x14, &field_0x1C,
-                  field_0x04, lbl_eu_8050AC70 + 0x1AD);
+                  field_0x04, "mf00_reg00_curs02_on.brlan");
     field_0x14->SetAnimationEnable(field_0x1C, 0);
     field_0x14->SetAnimationEnable(field_0x18, 1);
     field_0x14->Animate(0);
@@ -384,8 +386,6 @@ void SArts3042C::load() {
 }
 
 // Release helper for the mSubObj148 pair (called from CMenuArtsSet_teardown).
-// `delete` on the virtual-dtor Layout adds its own null test, which MWCC
-// merges with the outer guard into retail's one cmpwi + two beq.
 void SArts3042C::release() {
     if (field_0x08 != 0) {
         delete field_0x08;
@@ -457,191 +457,107 @@ void SArts3042C::cursorUp(int a) {
     return refreshCursor();
 }
 
-// Arts-slot pane refresh (SArts3042C::syncSlots). Stores the character id, reloads
-// the object's 8-word pane-name block and a stack copy of the icon-name
-// table, then for each of the 8 slots asks the arts receiver
-// (CActorParam_getArtsSet result) for the current record and binds or hides its
-// panes; finally maps the character id through the message tables to a
-// help-text id and binds that text onto both panes.
-// name-guess: these static arrays define the retail .rodata pane-name tables.
-static const SArts308B0Block sArtsPaneNamePtrs = {
-    "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04",
-    "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
-};
-static const SArts308B0Block sArtsIconNamePtrs = {
-    "pic_icon01", "pic_icon02", "pic_icon03", "pic_icon04",
-    "pic_icon05", "pic_icon06", "pic_icon07", "pic_icon08",
-};
-void SArts3042C::syncSlots(u8 v) {
-    field_0x26 = v;
-    // Reload the two 8-word label tables onto the stack (MWCC counted
-    // word-copy loops): the AB88 table feeds PaneSetTexPaletteByName resource binds,
-    // the AB08 table feeds the FindPaneByName calls.
-    SArts308B0Block panes = sArtsPaneNamePtrs;
-    SArts308B0Block names = sArtsIconNamePtrs;
+// Shows the arts set in the eight slots of a character: icon and art texture per
+// slot, then the character's talent art in the middle.
+void SArts3042C::syncSlots(u8 charId) {
+    field_0x26 = charId;
+    const char* panes[8] = {
+        "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04",
+        "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
+    };
+    const char* names[8] = {
+        "pic_icon01", "pic_icon02", "pic_icon03", "pic_icon04",
+        "pic_icon05", "pic_icon06", "pic_icon07", "pic_icon08",
+    };
 
-    cf::CArtsSet* recv = (CtrlObjectParam_GetCharEntry(v))->mParam.CActorParam_getArtsSet();
-    char* base = lbl_eu_8050AC70;
-
-    u32 msg;
-    for (u32 i = 0; i < 8; i++) {
-        // Demo gate: only character 1 with the demo flag clear uses the
-        // player-specific slot view.
-        int flag = 0;
-        if (sArtsDemoModeFlag[0] != 0 || field_0x26 != 1) {
-            flag = 1;
-        }
-        int sel = (flag == 0);
-        u32 id =
-            BdatGetU16ByTableKey(base + 0x1C8, base + 0x1D0, recv->getArtsSlotRC(sel, i));
-        if ((u16)id != 0) {
-            char* name = MakeTplNameSysFile((u16)id);
-            TPLPalette* res =
-                static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name, 0));
+    cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(charId)->mParam.CActorParam_getArtsSet();
+    for (u8 i = 0; i < 8; i++) {
+        u8 palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", set->getArtsSlotRC(palette, i));
+        if (icon != 0) {
+            TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource('timg', MakeTplNameSysFile(icon), 0));
             if (res != NULL) {
-                PaneSetTexPaletteByName(field_0x00,
-                              names.w[i], res);
-                setPaneVisible(
-                    field_0x00->GetRootPane()->FindPaneByName(
-                        panes.w[i], 1),
-                    1);
-                // Second label (level/counter text): re-queries the slot
-                // record and binds over the same pane.
-                u32 id2 = BdatGetU16ByTableKey(base + 0x1C8, base + 0x1D5,
-                                        recv->getArtsSlotRC(sel, i));
-                if ((u16)id2 != 0) {
-                    char* name2 = MakeTplNameSysFile((u16)id2);
-                    TPLPalette* res2 = static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name2, 0));
-                    if (res2 != NULL) {
-                        PaneSetTexPaletteByName(field_0x00,
-                                      panes.w[i], res2);
-                    }
-                }
+                PaneSetTexPaletteByName(field_0x00, names[i], res);
+                setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 1);
             } else {
-                setPaneVisible(
-                    field_0x00->GetRootPane()->FindPaneByName(
-                        panes.w[i], 1),
-                    0);
+                setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 0);
+                continue;
             }
         } else {
-            setPaneVisible(
-                field_0x00->GetRootPane()->FindPaneByName(
-                    panes.w[i], 1),
-                0);
+            setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 0);
+            continue;
+        }
+        u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", set->getArtsSlotRC(palette, i));
+        if (base != 0) {
+            TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource('timg', MakeTplNameSysFile(base), 0));
+            if (res != NULL) {
+                PaneSetTexPaletteByName(field_0x00, panes[i], res);
+            }
         }
     }
 
-    // Map the requested character id to a help-text id. Case 1 resolves the
-    // category live; case 8 reads the current entry row through the BDAT
-    // grid (rows 4..12 map to ids 0x77..0x7f).
-    msg = 0;
-    if (v <= 8U) {
-        switch (v) {
-        case 0:
-            break;
-        case 1:
-            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
-                msg = 1;
-            } else {
-                msg = 2;
-            }
-            break;
-        case 2:
-            msg = 0x13;
-            break;
-        case 3:
-            msg = 0x24;
-            break;
-        case 4:
-            msg = 0x29;
-            break;
-        case 5:
-            msg = 0x3d;
-            break;
-        case 6:
-            msg = 0x4f;
-            break;
-        case 7:
-            msg = 0x60;
-            break;
-        case 8: {
-            cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry(8);
-            if (cd->equip.items[4] == -1) {
-                msg = 0x77;
-                break;
-            }
-            CItemData* e = CItem_kindPtr(8, cd->equip.items[4]);
-            if (e == NULL || e->field_00 == 0) {
-                msg = 0x77;
-                break;
-            }
-            u32 w = e->field_00;
-            u32 tblEntry = *(u32*)((char*)&::cf::CfBdat::spItmEquipListFileData + w);
-            u32 cat = (u16)BdatGetItemId(w >> 20);
-            u32 k = BdatGetU8Direct((const void*)tblEntry, lbl_eu_8050AC70 + 0x1df,
-                                  cat) -
-                    4;
-            switch (k) {
-            case 0:
-                msg = 0x77;
-                break;
-            case 1:
-                msg = 0x78;
-                break;
-            case 2:
-                msg = 0x79;
-                break;
-            case 3:
-                msg = 0x7a;
-                break;
-            case 4:
-                msg = 0x7b;
-                break;
-            case 5:
-                msg = 0x7c;
-                break;
-            case 6:
-                msg = 0x7d;
-                break;
-            case 7:
-                msg = 0x7e;
-                break;
-            case 8:
-                msg = 0x7f;
-                break;
-            default:
-                msg = 0x77;
-                break;
-            }
+    // Row of the character's talent art.
+    u8 talent = 0;
+    switch (charId) {
+    case 0:
+        break;
+    case 1:
+        if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
+            talent = 1;
+        } else {
+            talent = 2;
+        }
+        break;
+    case 2: talent = 0x13; break;
+    case 3: talent = 0x24; break;
+    case 4: talent = 0x29; break;
+    case 5: talent = 0x3D; break;
+    case 6: talent = 0x4F; break;
+    case 7: talent = 0x60; break;
+    case 8: {
+        // It depends on the type of the weapon in slot 4.
+        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(8);
+        if (entry->equip.items[4] == -1) {
+            talent = 0x77;
             break;
         }
-        default:
+        CItemData* item = CItem_kindPtr(8, entry->equip.items[4]);
+        if (item == NULL || item->field_00 == 0) {
+            talent = 0x77;
             break;
         }
+        BdatHeader* equipList = cf::CfBdat::spItmEquipListFileData;
+        u16 row = (u16)BdatGetItemId(item->field_00 >> 20);
+        switch (BdatGetU8Direct(equipList, "arm_type", row)) {
+        case 4: talent = 119; break;
+        case 5: talent = 0x78; break;
+        case 6: talent = 0x79; break;
+        case 7: talent = 0x7A; break;
+        case 8: talent = 0x7B; break;
+        case 9: talent = 0x7C; break;
+        case 10: talent = 0x7D; break;
+        case 11: talent = 0x7E; break;
+        case 12: talent = 0x7F; break;
+        default: talent = 0x77; break;
+        }
+        break;
+    }
     }
 
-    // Bind the selected help text onto both label panes.
-    if (msg != 0) {
-        u32 id = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1D5,
-                               msg);
-        if ((u16)id != 0) {
-            char* name = MakeTplNameSysFile((u16)id);
-            TPLPalette* res =
-                static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name, 0));
+    if (talent != 0) {
+        u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", talent);
+        if (base != 0) {
+            TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource('timg', MakeTplNameSysFile(base), 0));
             if (res != NULL) {
-                PaneSetTexPaletteByName(field_0x00,
-                              lbl_eu_8050AC70 + 0x1e8, res);
+                PaneSetTexPaletteByName(field_0x00, "pic_arts00", res);
             }
         }
-        u32 id2 = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1D0,
-                                msg);
-        if ((u16)id2 != 0) {
-            char* name2 = MakeTplNameSysFile((u16)id2);
-            TPLPalette* res =
-                static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name2, 0));
+        u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", talent);
+        if (icon != 0) {
+            TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource('timg', MakeTplNameSysFile(icon), 0));
             if (res != NULL) {
-                PaneSetTexPaletteByName(field_0x00,
-                              lbl_eu_8050AC70 + 0x1f3, res);
+                PaneSetTexPaletteByName(field_0x00, "pic_icon00", res);
             }
         }
     }
@@ -657,99 +573,78 @@ void SArts3042C::showPrimary() {
     }
 }
 
-// Shared tail of both SArts3042C::claimSlot arms
-// inlines it into each arm): re-arm the arts list, then if the player object
-// exists and its +0x3F28 id matches the sub-object's character byte, run its
-// refresh virtual (vtable +0x32C) and re-apply the slot view.
-#define ARTS_D74_TAIL(artsObj, root)                                              \
-    do {                                                                       \
-        root->syncParamFromActorEx(1);                                              \
-        root->rebuildArtsSet();                                                \
-        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                        \
-        if (player != 0) {                                                     \
-            cf::CfObjectPc* pc = getCfObjectPc(player);                        \
-            if (pc != 0 && pc->unk8C_3 == (artsObj)->field_0x26) {             \
-                pc->CActorParam_UnkVirtualFunc166();                           \
-            }                                                                  \
-        }                                                                      \
-        (artsObj)->syncSlots((artsObj)->field_0x26);                \
-    } while (0)
-
-// Arts-slot update: val == -1 clears the current cursor entries; otherwise
-// the entry is claimed in the selected row (moving it out of any other slot
-// holding a lower value first). Both arms resolve the manager themselves:
-// the 8-byte data window starts at data[8] only when the demo gate is clear
-// AND the character id is 1 (sel = !gate).
+// Sets the art in the slot under the cursor (the busy cursor while picking). -1 swaps
+// the arts of the two cursors instead; an art that is set already leaves its old slot
+// to the one it replaces.
 void SArts3042C::claimSlot(s32 val) {
-    // All locals declared at function scope: retail keeps every one of them in
-    // a callee-saved home across both arms (stmw r25, frame 0x30).
-    s32 v;
-    cf::CtrlObjectParamEntry* root;
-    cf::CtrlObjectParamArtsRow* elems;
-    cf::CtrlObjectParamArtsRow* e;
-    u8 arts;
-    int flag;
-    u8 sel;
-    u8 c20;
-    u8 c21;
-    u8 cur;
-    u8 curVal;
-    u32 i;
-
-    v = val;
-    if (v == -1) {
-        // Clear arm: clamp both cursors (4 -> none), then write each old row
-        // value back into the cursor-0x20 slot (clearing both entries).
-        root = CtrlObjectParam_GetCharEntry(field_0x26);
-        elems = root->artsRows;
-        arts = (u8)root->getCurrentRowKey();
-        flag = (sArtsDemoModeFlag[0] != 0) || (field_0x26 != 1);
-        c20 = field_0x20;
-        sel = (flag == 0);
-        if ((u32)c20 >= 4) {
-            c20 -= 1;
+    if (val == -1) {
+        u8 busyArt;
+        cf::CtrlObjectParamArtsRow* rows;
+        cf::CtrlObjectParamEntry* entry;
+        u8 key;
+        u8 busySlot;
+        u8 palette;
+        u8 slot;
+        entry = CtrlObjectParam_GetCharEntry(field_0x26);
+        rows = entry->artsRows;
+        key = entry->getCurrentRowKey();
+        palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        slot = field_0x20;
+        if (slot >= 4) slot--;
+        busySlot = field_0x21;
+        if (busySlot >= 4) busySlot--;
+        busyArt = rows[key].palette[palette][busySlot];
+        ArtsElem_setDataByte(rows, rows[key].palette[palette][slot], key, palette, busySlot);
+        ArtsElem_setDataByte(rows, busyArt, key, palette, slot);
+        entry->syncParamFromActorEx(1);
+        entry->rebuildArtsSet();
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+        if (player != NULL) {
+            cf::CfObjectPc* pc = getCfObjectPc(player);
+            if (pc != NULL && field_0x26 == pc->unk8C_3) {
+                pc->CActorParam_UnkVirtualFunc166();
+            }
         }
-        c21 = field_0x21;
-        if ((u32)c21 >= 4) {
-            c21 -= 1;
-        }
-        e = &elems[arts];
-        ArtsElem_setDataByte(elems, e->palette[sel][c20], arts, sel, c20);
-        ArtsElem_setDataByte(elems, e->palette[sel][c21], arts, sel, c20);
-        ARTS_D74_TAIL(this, root);
+        syncSlots(field_0x26);
     } else {
-        // Claim arm: pick the active cursor (busy flag selects 0x21 over
-        // 0x20), clear the previous owner when it held a smaller value.
-        root = CtrlObjectParam_GetCharEntry(field_0x26);
-        elems = root->artsRows;
-        arts = (u8)root->getCurrentRowKey();
-        if (field_0x27 != 0) {
-            cur = field_0x21;
-        } else {
-            cur = field_0x20;
-        }
-        if ((u32)cur >= 4) {
-            cur -= 1;
-        }
-        flag = (sArtsDemoModeFlag[0] != 0) || (field_0x26 != 1);
-        sel = (flag == 0);
-        e = &elems[arts];
-        curVal = e->palette[sel][cur];
-        // Retail gates the previous-owner scan on val > 0 (not on curVal).
-        if (v > 0) {
-            for (i = 0; i < 8; i++) {
-                if (v == e->palette[sel][i]) {
-                    ArtsElem_setDataByte(elems, curVal, arts, sel, i);
+        cf::CtrlObjectParamArtsRow* rows;
+        cf::CtrlObjectParamEntry* entry;
+        u8 palette;
+        u8 key;
+        u8 slot;
+        u8 oldArt;
+        entry = CtrlObjectParam_GetCharEntry(field_0x26);
+        rows = entry->artsRows;
+        key = entry->getCurrentRowKey();
+        slot = field_0x27 == 0 ? field_0x20 : field_0x21;
+        if (slot >= 4) slot--;
+        palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        oldArt = rows[key].palette[palette][slot];
+        if (val > 0) {
+            for (u8 i = 0; i < 8; i++) {
+                if (val == rows[key].palette[palette][i]) {
+                    ArtsElem_setDataByte(rows, oldArt, key, palette, i);
                     break;
                 }
             }
         }
-        ArtsElem_setDataByte(elems, (u8)v, arts, sel, cur);
-        ARTS_D74_TAIL(this, root);
+        ArtsElem_setDataByte(rows, val, key, palette, slot);
+        entry->syncParamFromActorEx(1);
+        entry->rebuildArtsSet();
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+        if (player != NULL) {
+            cf::CfObjectPc* pc = getCfObjectPc(player);
+            if (pc != NULL && field_0x26 == pc->unk8C_3) {
+                pc->CActorParam_UnkVirtualFunc166();
+            }
+        }
+        syncSlots(field_0x26);
     }
 }
 
-void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* elem, u8 val, u32 idx, u32 sub, u32 off) {
+void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* elem, s32 val, u32 idx, u32 sub, u32 off) {
     cf::CtrlObjectParamArtsRow* e = &elem[idx];
     u8* d = e->palette[sub];
     d[off] = val;
@@ -773,7 +668,6 @@ u8 SArts3042C::getSelectedId() {
     if ((s32)mode == 4) {
         switch (field_0x26) {
         case 1:
-            // Branchy form: retail emits cmpwi/bne around two constant arms.
             if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
                 result = 1;
             } else {
@@ -799,13 +693,11 @@ u8 SArts3042C::getSelectedId() {
                 break;
             }
             // Item word top 12 bits -> category; BDAT row keyed by category.
-            // tbl is loaded ahead of the category lookup (retail schedule).
             BdatHeader* tbl = ::cf::CfBdat::spItmEquipListFileData;
             u16 cat = (u16)BdatGetItemId(entry->field_00 >> 20);
-            u8 row = BdatGetU8Direct(tbl, lbl_eu_8050AC70 + 0x1df, cat);
+            u8 row = BdatGetU8Direct(tbl, "arm_type", cat);
             switch (row) {
-            case 4: result = 119; break;    // 119 == 0x77: distinct arm keeps
-                                            // the retail 9-entry table shape
+            case 4: result = 119; break;
             case 5: result = 0x78; break;
             case 6: result = 0x79; break;
             case 7: result = 0x7a; break;
@@ -822,19 +714,11 @@ u8 SArts3042C::getSelectedId() {
             break;
         }
     } else {
-        u8 idx = mode;
-        if ((u32)idx >= 4) {
-            idx -= 1;
-        }
-        cf::CtrlObjectParamArtsRow* e = &elems[arts];
-        // Same gate idiom as SArts3042C::isWindowEmpty: phi-stored byte flag, re-booleaned
-        // so the negate-multiply extract stays on the full 8-bit lane.
-        u8 flag = 0;
-        if (sArtsDemoModeFlag[0] != 0 || field_0x26 != 1) {
-            flag = 1;
-        }
-        flag = (flag == 0);
-        return e->palette[flag][idx];
+        u8 slot = mode;
+        if (slot >= 4) slot--;
+        u8 palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        return elems[arts].palette[palette][slot];
     }
     return result;
 }
@@ -847,28 +731,29 @@ u8 SArts3042C::getSelectedId() {
 // reports the entry set - return the high byte of the 16-bit value at the
 // flagged offset.
 u8 SArts3042C::getAvailFlag() {
-    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
-    root->mParam.CActorParam_getArtsSet();
-    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
-    u8 arts = (u8)root->getCurrentRowKey();
-    u8 result = 0;
-    u8 idx = field_0x20;
-    if ((s32)idx != 4) {
-        if ((u32)idx >= 4) {
-            idx -= 1;
-        }
-        // Constant [0]: MWCC fuses the sda21 displacement, leaving clamped
-        // idx as the dead d-form base register.
-        int flag = (sArtsDemoModeFlag[0] != 0) || (field_0x26 != 1);
-        u8 v = elems[arts].palette[flag == 0][idx];
-        char* base = lbl_eu_8050AC70;
-        u32 r = BdatGetU8ByTableKey(base + 0x1C8, base + 0x1FE, v);
-        if (ResTbox_IsCellBitSet(elems, arts, (u8)r) != 0) {
-            cf::CtrlObjectParamArtsState st = elems[arts].arts[(u8)r];
-            result = st.mLevel;
+    cf::CtrlObjectParamEntry* entry;
+    cf::CtrlObjectParamArtsRow* rows;
+    u8 key;
+    u8 level;
+    u8 id;
+    entry = CtrlObjectParam_GetCharEntry(field_0x26);
+    entry->mParam.CActorParam_getArtsSet();
+    rows = entry->artsRows;
+    key = entry->getCurrentRowKey();
+    level = 0;
+    if (field_0x20 != 4) {
+        u8 slot = field_0x20;
+        if (slot >= 4) slot--;
+        u8 palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        u8 art = rows[key].palette[palette][slot];
+        id = BdatGetU8ByTableKey("pc_arts", "idx", art);
+        if (ResTbox_IsCellBitSet(rows, key, id)) {
+            cf::CtrlObjectParamArtsState state = rows[key].arts[id];
+            level = state.mLevel;
         }
     }
-    return result;
+    return level;
 }
 
 // Arts-list availability check: ask the arts manager (vtable +0x27C) to
@@ -882,7 +767,7 @@ u32 SArts3042C::isWindowEmpty() {
     cf::CtrlObjectParamArtsRow* base = root->artsRows;
     u8 arts = (u8)root->getCurrentRowKey();
     u8 b = 0;
-    if (sArtsDemoModeFlag[0] != 0 || field_0x26 != 1) {
+    if (sArtsDemoModeFlag != 0 || field_0x26 != 1) {
         b = 1;
     }
     b = (b == 0);
@@ -921,30 +806,28 @@ void SArts3042C::clampFromEmpty() {
 // pane for the current 0x20 cursor entry, scale its translate by the 0xA6
 // label pane's scale, move the 0x08 sub-pane onto it, then write the
 // precomputed 9-entry position table (entry 4 uses the smaller
-// lbl_eu_80668654 value) into the pane scale.
-static const SArts316F8Block sArtsSlotPaneNamePtrs = {
-    "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
-    "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
-};
+// 0.8f value) into the pane scale.
 void SArts3042C::refreshCursor() {
-    SArts316F8Block tmp;
-    tmp = sArtsSlotPaneNamePtrs;
+    const char* names[9] = {
+        "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
+        "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
+    };
     // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
     // a short list makes MWCC emit a zero-fill loop instead of stores.
-    nw4r::math::_VEC2 vecs[9] = {
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668654, lbl_eu_80668654},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
+    nw4r::math::VEC2 vecs[9] = {
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.8f, 0.8f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
     };
     nw4r::lyt::Pane* pane =
-        field_0x00->GetRootPane()->FindPaneByName(tmp.w[field_0x20], 1);
+        field_0x00->GetRootPane()->FindPaneByName(names[field_0x20], 1);
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
-    pane = field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
+    pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
-    field_0x08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(vecs[field_0x20]));
+    field_0x08->GetRootPane()->SetScale(vecs[field_0x20]);
 }
 
 // Run the layout-out animation; when the busy flag (0x23) is clear, drive
@@ -1007,29 +890,27 @@ void SArts3042C::runTwinLayoutIn() {
     }
 }
 
-static const SArts316F8Block sArtsBusyPaneNamePtrs = {
-    "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
-    "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
-};
 void SArts3042C::refreshBusyCursor() {
-    SArts316F8Block tmp;
-    tmp = sArtsBusyPaneNamePtrs;
+    const char* names[9] = {
+        "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
+        "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
+    };
     // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
     // a short list makes MWCC emit a zero-fill loop instead of stores.
-    nw4r::math::_VEC2 vecs[9] = {
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668654, lbl_eu_80668654},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
-        {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
+    nw4r::math::VEC2 vecs[9] = {
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.8f, 0.8f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
     };
     nw4r::lyt::Pane* pane =
-        field_0x00->GetRootPane()->FindPaneByName(tmp.w[field_0x21], 1);
+        field_0x00->GetRootPane()->FindPaneByName(names[field_0x21], 1);
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
-    pane = field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
+    pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(field_0x14->GetRootPane(), &pos);
-    field_0x14->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(vecs[field_0x21]));
+    field_0x14->GetRootPane()->SetScale(vecs[field_0x21]);
 }
 
 SArts319AC::SArts319AC(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b, CScrollBar* c) {
@@ -1062,35 +943,35 @@ SArts319AC::~SArts319AC() {}
 // cursor drivers (SArts319AC::refreshCursor).
 void SArts319AC::load() {
     buildLayout(&field_0x08, field_0x04,
-                  lbl_eu_8050AC70 + 0x109);
+                  "mf15_arts22_cursor.brlyt");
     bindLayoutAnimTransform(field_0x08, &field_0x0C,
-                  field_0x04, lbl_eu_8050AC70 + 0x122);
+                  field_0x04, "mf15_arts22_cursor_roop.brlan");
     bindLayoutAnimTransform(field_0x08, &field_0x10,
-                  field_0x04, lbl_eu_8050AC70 + 0x140);
+                  field_0x04, "mf15_arts22_cursor_on.brlan");
     field_0x08->SetAnimationEnable(field_0x10, 0);
     field_0x08->SetAnimationEnable(field_0x0C, 1);
     field_0x08->Animate(0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x202, 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x210, 1), 0);
-    nw4r::math::VEC2 v1(lbl_eu_80668658, lbl_eu_80668658);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_l00", 1), 0);
+    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_r00", 1), 0);
+    nw4r::math::VEC2 v1(0.6f, 0.6f);
     field_0x08->GetRootPane()->SetScale(v1);
     buildLayout(&field_0x14, field_0x04,
-                  lbl_eu_8050AC70 + 0x178);
+                  "mf00_reg00_curs02.brlyt");
     bindLayoutAnimTransform(field_0x14, &field_0x18,
-                  field_0x04, lbl_eu_8050AC70 + 0x190);
+                  field_0x04, "mf00_reg00_curs02_roop.brlan");
     bindLayoutAnimTransform(field_0x14, &field_0x1C,
-                  field_0x04, lbl_eu_8050AC70 + 0x1AD);
+                  field_0x04, "mf00_reg00_curs02_on.brlan");
     field_0x14->SetAnimationEnable(field_0x1C, 0);
     field_0x14->SetAnimationEnable(field_0x18, 1);
     field_0x14->Animate(0);
     setPaneVisible(field_0x14->GetRootPane(), 0);
-    nw4r::math::VEC2 v2(lbl_eu_80668658, lbl_eu_80668658);
+    nw4r::math::VEC2 v2(0.6f, 0.6f);
     field_0x14->GetRootPane()->SetScale(v2);
     refreshCursor();
 }
 
 // Delete both layouts (virtual Layout dtor, vtable +0x08), then null each
-// field (delete's own null test is retail's redundant null-check branch).
+// field.
 void SArts319AC::release() {
     if (field_0x08 != 0) {
         delete field_0x08;
@@ -1172,8 +1053,6 @@ void SArts319AC::scrollDown() {
         if ((s8)a >= 5) {
             field_0x20 = 4;
             u8 b = field_0x21;
-            // Double use of b: MWCC CSEs to one increment while keeping the
-            // old value in its own register (retail r4 old / r5 sum).
             field_0x21 = b + 1;
             if ((s8)(u8)(b + 1) > (s32)(count - 5)) {
                 field_0x20 = 0;
@@ -1188,8 +1067,6 @@ void SArts319AC::scrollDown() {
             field_0x21 = 0;
         }
     }
-    // Named in retail evaluation order: cursor byte first (lands in the
-    // arg-2 register), scrollbar pointer second.
     u16 c = field_0x21;
     CScrollBar* sb = field_0x28;
     sb->PlaceThumb(c);
@@ -1217,8 +1094,6 @@ void SArts319AC::pageUp() {
         field_0x20 = 0;
         field_0x21 = 0;
     }
-    // Named in retail evaluation order: cursor byte first (lands in the
-    // arg-2 register), scrollbar pointer second.
     u16 c = field_0x21;
     CScrollBar* sb = field_0x28;
     sb->PlaceThumb(c);
@@ -1246,7 +1121,6 @@ void SArts319AC::pageDown() {
         field_0x21 = 0;
         if ((s8)(u8)(c - 1) < 0) field_0x20 = 0;
     }
-    // Sibling 80231F60: cursor byte first so the (s8) load births in r4.
     s8 page = field_0x21;
     CScrollBar* sb = field_0x28;
     sb->PlaceThumb((u16)page);
@@ -1265,16 +1139,18 @@ void SArts319AC::fill(u8 arg) {
     field_0x12C = 0;
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(arg);
     cf::CtrlObjectParamArtsRow* elems = root->artsRows;
-    SArts320C0Block tmp;
-    tmp = lbl_eu_8050ABFC;
+    // First art and number of arts of each character.
+    SArts320C0Entry ranges[9] = {
+        {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x00, 0},
+    };
     u32 charIdx = root->getCurrentRowKey();
-    SArts320C0Entry* p = (SArts320C0Entry*)&tmp + arg;
+    SArts320C0Entry* p = &ranges[arg];
     // Demo/default override: first character gets a fixed starting art.
-    if (sArtsDemoModeFlag[0] == 0 && arg == 1) {
+    if (sArtsDemoModeFlag == 0 && arg == 1) {
         p->id = 3;
     }
     for (u8 i = 0; i < p->count; i++) {
-        u8 artId = BdatGetU8ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1FE,
+        u8 artId = BdatGetU8ByTableKey("pc_arts", "idx",
                                   p->id + i);
         if (ResTbox_IsCellBitSet(elems, charIdx, artId) == 0) {
             continue;
@@ -1288,12 +1164,12 @@ void SArts319AC::fill(u8 arg) {
         row->field_0x00 = p->id + i;
         row->field_0x01 = artId;
         row->field_0x02 = st.mLevel;
-        row->field_0x04 = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1D0,
+        row->field_0x04 = BdatGetU16ByTableKey("pc_arts", "icon",
                                        p->id + i);
-        row->field_0x06 = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x1D5,
+        row->field_0x06 = BdatGetU16ByTableKey("pc_arts", "icon_base",
                                        p->id + i);
         row->field_0x0C =
-            BdatTouchStringCell(lbl_eu_8050AC70 + 0x1C8, lbl_eu_8050AC70 + 0x5B,
+            BdatTouchStringCell("pc_arts", "name",
                                p->id + i);
         const u32 lo = st.mFlags;
         row->field_0x08 = ((lo & 0x80) >> 7) != 0;
@@ -1338,9 +1214,9 @@ u16 SArts319AC::getRowPct(int key) {
         if (key == -1) {
             char buf[0x20];
             SArts32C78Row* row = &mRows[(int)field_0x21 + (int)field_0x20];
-            u16 v = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x21E, lbl_eu_8050AC70 + 0x22D, row->field_0x02 + 1);
-            sprintf(buf, lbl_eu_8050AC70 + 0x233, row->field_0x01);
-            u8 raw = BdatGetU8ByTableKey(lbl_eu_8050AC70 + 0x23C, buf, field_0x26);
+            u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->field_0x02 + 1);
+            sprintf(buf, "idx_%02d", row->field_0x01);
+            u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, field_0x26);
             s32 prod = v * raw;
             if (prod > 0) prod /= 100;
             result = (u16)prod;
@@ -1349,9 +1225,9 @@ u16 SArts319AC::getRowPct(int key) {
             for (u8 i = 0; i < count; i++) {
                 SArts32C78Row* row = &mRows[i];
                 if (key == (int)row->field_0x00) {
-                    u16 v = BdatGetU16ByTableKey(lbl_eu_8050AC70 + 0x21E, lbl_eu_8050AC70 + 0x22D, row->field_0x02 + 1);
-                    sprintf(buf, lbl_eu_8050AC70 + 0x233, row->field_0x01);
-                    u8 raw = BdatGetU8ByTableKey(lbl_eu_8050AC70 + 0x23C, buf, field_0x26);
+                    u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->field_0x02 + 1);
+                    sprintf(buf, "idx_%02d", row->field_0x01);
+                    u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, field_0x26);
                     s32 prod = v * raw;
                     if (prod > 0) prod /= 100;
                     result = (u16)prod;
@@ -1368,12 +1244,9 @@ u16 SArts319AC::getRowPct(int key) {
 // manager (vtable +0x27C) to recompute, increment the counter pair indexed
 // by row->field_0x01 inside the current arts element, mirror the new count into
 // row->field_0x02, and refresh the character data plus both list panes.
-// The whole body is written out per arm (manager fetch included): retail
-// duplicates it instead of hoisting a shared prelude/tail.
+// The body is written out once per arm, manager fetch included.
 void SArts319AC::bumpUsage(int key) {
     if (key == -1) {
-        // base declared ahead of root: MWCC hands out callee-saved regs to
-        // pointer locals top-down, so this ordering yields root=r29/base=r30.
         cf::CtrlObjectParamArtsRow* base;
         cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
         root->mParam.CActorParam_getArtsSet();
@@ -1395,8 +1268,6 @@ void SArts319AC::bumpUsage(int key) {
         root = CtrlObjectParam_GetCharEntry(field_0x26);
         root->mParam.CActorParam_getArtsSet();
         base = root->artsRows;
-        // Call first, truncate after reading count: retail emits the count
-        // load ahead of the arts clrlwi.
         int raw = root->getCurrentRowKey();
         u8 count = field_0x12C;
         u8 arts = (u8)raw;
@@ -1568,142 +1439,107 @@ void SArts319AC::runTwinLayoutIn() {
     }
 }
 
-// Refresh the arts-table cursor: copy the 5-word label block from
-// lbl_eu_8050AC4C, look up the pane for the current 0x20 cursor entry, scale
+// Refresh the arts-table cursor: look up the pane for the current 0x20 cursor entry, scale
 // its translate by the 0xA6 label pane's scale, then position both the
 // 0x08/0x14 sub-panes onto it.
 void SArts319AC::refreshCursor() {
-    SArtsB88Block tmp;
-    tmp = lbl_eu_8050AC4C;
+    const char* names[5] = {
+        "pic_arts09", "pic_arts10", "pic_arts11", "pic_arts12", "pic_arts13",
+    };
     nw4r::lyt::Pane* pane =
-        field_0x00->GetRootPane()->FindPaneByName(tmp.w[field_0x20], 1);
+        field_0x00->GetRootPane()->FindPaneByName(names[field_0x20], 1);
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
-    pane = field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
+    pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
     CBaseCur::SetPaneTranslate(field_0x14->GetRootPane(), &pos);
 }
 
-// Arts-list 5-row refresh (SArts319AC::renderRows). The /100 stays a literal divw
-// under -O4,s (retail li r31,0x64; divw). For each visible row: bind the name/sub resources onto per-row
-// panes, set the description text, locate which slot holds the row's art
-// and re-show the slot pane, draw the level gauge percentage, then position
-// three panes from the row's flags.
-//
-// Residual vs retail (structural 280): decomp frame is 0xF0 vs retail 0xC0
-// (48B extra spill slots shift every sp-relative operand), self lands in
-// r27 vs retail r25, and _savegpr/_restgpr start at r22 vs r21. Needs
-// regalloc-level iteration with full asm visibility.
+// Refreshes the five visible rows of the arts table. A row's panes are numbered
+// from 9: the name and icon textures, the description, the mark of an art that is
+// set in a slot, the cost of the next level and the two level gauges.
 void SArts319AC::renderRows() {
-    nw4r::lyt::Size pos;
-    char buf[0x60];
-    char* base = lbl_eu_8050AC70;
-
-    for (int i = 0; i < 5; i++) {
-        sprintf(buf, base + 0x24b, i + 9);
-        nw4r::lyt::Pane* pane = field_0x00->GetRootPane()->FindPaneByName(buf, 1);
-        if ((s8)field_0x21 + i >= (int)field_0x12C) {
-            // Row past the end of the table: hide its label pane entirely.
+    int no;
+    u8 i;
+    for (i = 0; i < 5; i++) {
+        char name[0x20];
+        no = i + 9;
+        sprintf(name, "nul_inf%02d", no);
+        nw4r::lyt::Pane* pane = field_0x00->GetRootPane()->FindPaneByName(name, 1);
+        if (field_0x21 + i >= field_0x12C) {
+            // Past the end of the table: hide the row.
             setPaneVisible(pane, 0);
             continue;
         }
         setPaneVisible(pane, 1);
-        SArts32C78Row* row = &mRows[(s8)field_0x21 + i];
+        SArts32C78Row* row = &mRows[field_0x21 + i];
 
-        char* name = MakeTplNameSysFile(row->field_0x04);
-        TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name, 0));
-        if (res != NULL) {
-            sprintf(buf, base + 0x257, i + 9);
-            PaneSetTexPaletteByName(field_0x00, buf, res);
+        TPLPalette* icon = static_cast<TPLPalette*>(
+            field_0x04->GetResource('timg', MakeTplNameSysFile(row->field_0x04), 0));
+        if (icon != NULL) {
+            sprintf(name, "pic_icon%02d", no);
+            PaneSetTexPaletteByName(field_0x00, name, icon);
         }
-        char* name2 = MakeTplNameSysFile(row->field_0x06);
-        TPLPalette* res2 = static_cast<TPLPalette*>(field_0x04->GetResource(0x74696D67, name2, 0));
-        if (res2 != NULL) {
-            sprintf(buf, base + 0x264, i + 9);
-            PaneSetTexPaletteByName(field_0x00, buf, res2);
-        }
-
-        sprintf(buf, base + 0x271, i + 9);
-        LayoutSetTextBoxFmtValue(
-            field_0x00, buf, row->field_0x0C, 0);
-
-        sprintf(buf, base + 0x27e, i + 9);
-        nw4r::lyt::Pane* pane2 = field_0x00->GetRootPane()->FindPaneByName(buf, 1);
-        if (pane2 != NULL) {
-            setPaneVisible(pane2, 0);
+        TPLPalette* art = static_cast<TPLPalette*>(
+            field_0x04->GetResource('timg', MakeTplNameSysFile(row->field_0x06), 0));
+        if (art != NULL) {
+            sprintf(name, "pic_arts%02d", no);
+            PaneSetTexPaletteByName(field_0x00, name, art);
         }
 
-        // Find which of the 8 slots currently holds this row's art; when
-        // found, re-show the slot pane fetched above.
-        cf::CArtsSet* recv =
-            (CtrlObjectParam_GetCharEntry(field_0x26))->mParam.CActorParam_getArtsSet();
-        for (int j = 0; j < 8; j++) {
-            int flag = (sArtsDemoModeFlag[0] != 0 || field_0x26 != 1);
-            int sel = (flag == 0);
-            if (row->field_0x00 == recv->getArtsSlotRC(sel, j)) {
-                if (pane2 != NULL) {
-                    setPaneVisible(pane2, 1);
+        sprintf(name, "txt_name%02d", no);
+        LayoutSetTextBoxFmtValue(field_0x00, name, row->field_0x0C, 0);
+
+        sprintf(name, "pic_set%02d", no);
+        nw4r::lyt::Pane* setMark = field_0x00->GetRootPane()->FindPaneByName(name, 1);
+        if (setMark != NULL) {
+            setPaneVisible(setMark, 0);
+        }
+        cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(field_0x26)->mParam.CActorParam_getArtsSet();
+        for (u8 j = 0; j < 8; j++) {
+            if (row->field_0x00 == set->getArtsSlotRC(getPalette(), j)) {
+                if (setMark != NULL) {
+                    setPaneVisible(setMark, 1);
                 }
                 break;
             }
         }
 
         if (row->field_0x02 < 10) {
-            u16 msgId = BdatGetU16ByTableKey(
-                base + 0x21e, base + 0x22d,
-                row->field_0x02 + 1);
-            sprintf(buf, base + 0x233, msgId);
-            s32 n = BdatGetU8ByTableKey(
-                base + 0x23c, buf, field_0x26);
-            s32 pct = (s32)(u16)msgId * (s32)(n & 0xff);
-            if (pct > 0) {
-                pct /= 100;
-            }
-            sprintf(buf, base + 0x28a, i + 9);
-            setLayoutTextBoxNumber(
-                field_0x00, buf, pct);
-            char* txt = BdatTouchStringCell(
-                base + 0x50, base + 0x5b, 0x18);
-            sprintf(buf, base + 0x295, i + 9);
-            LayoutSetTextBoxFmtValue(
-                field_0x00, buf, txt, 0);
+            u16 base = BdatGetU16ByTableKey("grow_arts_base", "value", row->field_0x02 + 1);
+            sprintf(name, "idx_%02d", row->field_0x01);
+            u8 rate = BdatGetU8ByTableKey("grow_arts_rate", name, field_0x26);
+            int cost = base * rate;
+            if (cost > 0) cost /= 100;
+            sprintf(name, "txt_ap%02d", no);
+            setLayoutTextBoxNumber(field_0x00, name, cost);
+            char* unit = BdatTouchStringCell("MNU_battle", "name", 0x18);
+            sprintf(name, "txt_pt%02d", no);
+            LayoutSetTextBoxFmtValue(field_0x00, name, unit, 0);
         } else {
-            sprintf(buf, base + 0x28a, i + 9);
-            char* big = BdatTouchStringCell(
-                base + 0x50, base + 0x5b, 0x1e);
-            LayoutSetTextBoxFmtValue(
-                field_0x00, buf, big, 0);
-            char* mid = BdatTouchStringCell(
-                base + 0x50, base + 0x5b, 0x18);
-            sprintf(buf, base + 0x295, i + 9);
-            LayoutSetTextBoxFmtValue(
-                field_0x00, buf, mid, 0);
+            sprintf(name, "txt_ap%02d", no);
+            char* text = BdatTouchStringCell("MNU_battle", "name", 0x1E);
+            LayoutSetTextBoxFmtValue(field_0x00, name, text, 0);
+            text = BdatTouchStringCell("MNU_battle", "name", 0x18);
+            sprintf(name, "txt_pt%02d", no);
+            LayoutSetTextBoxFmtValue(field_0x00, name, text, 0);
         }
 
-        // Position pass: read y from the first pane, derive x from the row
-        // level via the sdata2 scale, write it back to two panes, then apply
-        // the flag-selected offsets to a third.
-        sprintf(buf, base + 0x2a0, i + 9);
-        nw4r::lyt::Pane* p3 =
-            field_0x00->GetRootPane()->FindPaneByName(buf, 1);
-        pos.height = p3->GetSize().height;
-        pos.width = (float)(
-            (double)(row->field_0x02 - 1) * lbl_eu_8066865C + lbl_eu_8066865C);
-        p3->SetSize(pos);
-        sprintf(buf, base + 0x2ab, i + 9);
-        nw4r::lyt::Pane* p4 =
-            field_0x00->GetRootPane()->FindPaneByName(buf, 1);
-        p4->SetSize(pos);
-        pos.width = lbl_eu_80668660;
+        // Level reached, then the level the row's flags allow.
+        sprintf(name, "pic_on%02d", no);
+        nw4r::lyt::Size size = field_0x00->GetRootPane()->FindPaneByName(name, 1)->GetSize();
+        size.width = 18.0f * (row->field_0x02 - 1) + 18.0f;
+        field_0x00->GetRootPane()->FindPaneByName(name, 1)->SetSize(size);
+        sprintf(name, "pic_unlock%02d", no);
+        size = field_0x00->GetRootPane()->FindPaneByName(name, 1)->GetSize();
+        size.width = 72.0f;
         if (row->field_0x08 != 0) {
-            pos.width = lbl_eu_80668664;
+            size.width = 126.0f;
         }
         if (row->field_0x09 != 0) {
-            pos.width = lbl_eu_80668668;
+            size.width = 180.0f;
         }
-        nw4r::lyt::Pane* p5 =
-            field_0x00->GetRootPane()->FindPaneByName(buf, 1);
-        p5->SetSize(pos);
+        field_0x00->GetRootPane()->FindPaneByName(name, 1)->SetSize(size);
     }
 }
 
@@ -1744,7 +1580,7 @@ CArtsList::CArtsList()
     this->mSysWinE8 = CSysWin(0);
     // The arts-mode byte table is primed once, after all three rebuilds.
 
-    sArtsDemoModeFlag[0] = 1;
+    sArtsDemoModeFlag = 1;
 }
 
 // Retail dtor (stmw/lmw frame, -O4,s); the four member dtors
@@ -1756,7 +1592,7 @@ CArtsList::~CArtsList() {}
 void CArtsList::CArtsList_startLoad() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     field_0x14 = CDeviceFile::readFile(
-        (u32)handle, lbl_eu_8050AC70 + 0x2ba, this, 0, 0);
+        (u32)handle, "menu/jp/ArtsList.arc", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSubObj74.LoadFiles();
     mSysWinE8.loadSystemArc();
@@ -1774,7 +1610,7 @@ void CArtsList::artsStepState() {
         field_0x1C->Animate(0);
         mScrollBar.UpdateDispatch();
         mSubObj74.UpdateAnims();
-        (&mSysWinE8)->dispatchPhase();
+        mSysWinE8.dispatchPhase();
         mSubObj124.advance();
         mSubObj148.advancePhases();
         mSubObj174.advancePhases();
@@ -1793,7 +1629,7 @@ void CArtsList::CMenuArtsSet_draw(nw4r::lyt::DrawInfo* info) {
     drawLayout(field_0x1C, info, 0, 1);
     mScrollBar.draw(info);
     u8 v = 0;
-    if ((&mSysWinE8)->isOpened() == 0) {
+    if (mSysWinE8.isOpened() == 0) {
         if (mSubObj124.field_0x15 == 0) {
             if (mSubObj74.IsStateGE6() == 0) {
                 v = 1;
@@ -1808,12 +1644,11 @@ void CArtsList::CMenuArtsSet_draw(nw4r::lyt::DrawInfo* info) {
     mSubObj148.draw(info);
     mSubObj174.draw(info);
     mSubObj74.Draw(info);
-    (&mSysWinE8)->drawLayout(info);
+    mSysWinE8.drawLayout(info);
 }
 
 // Teardown: release the file handle, reset the ready flag, drop the three
-// sub-objects, delete the field_0x1C layout (delete's null test plus the
-// outer guard give retail's double beq on one CR0 test, as in COption),
+// sub-objects, delete the field_0x1C layout,
 // release the arc accessor, and clean up the mem region / scroll bar /
 // info / syswin sub-objects.
 void CArtsList::CMenuArtsSet_teardown() {
@@ -1831,13 +1666,13 @@ void CArtsList::CMenuArtsSet_teardown() {
     mMemRegion.deleteRegion();
     mScrollBar.Teardown();
     mSubObj74.Cleanup();
-    (&mSysWinE8)->termLayout();
+    mSysWinE8.termLayout();
 }
 
 int CArtsList::CArtsList_isReady() {
     if (mScrollBar.isVisible() == 0) return 0;
     if (mSubObj74.GetFlag48() == 0) return 0;
-    if ((&mSysWinE8)->isReady() != 0) {
+    if (mSysWinE8.isReady() != 0) {
         return field_0x30;
     }
     return 0;
@@ -1857,7 +1692,7 @@ int CArtsList::CMenuArtsSet_isBusy() {
 
 int CArtsList::CMenuArtsSet_isWindowBusy() {
     if (mSubObj74.IsStateGE6() != 0) return 1;
-    if ((&mSysWinE8)->isOpened() != 0) return 1;
+    if (mSysWinE8.isOpened() != 0) return 1;
     return field_0x2A6;
 }
 
@@ -1865,7 +1700,7 @@ u32 CArtsList::CMenuArtsSet_isArtsInfoActive() { return mSubObj74.IsStateGE6(); 
 
 void CArtsList::CMenuArtsSet_beginOpen() {
     if (field_0x2C != 0) return;
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     field_0x2C = 1;
     field_0x31 = 0;
     mSubObj74.ReqState1();
@@ -1874,7 +1709,7 @@ void CArtsList::CMenuArtsSet_beginOpen() {
 
 void CArtsList::CMenuArtsSet_beginClose() {
     if (field_0x2C != 3) return;
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     field_0x2C = 4;
     field_0x31 = 0;
     mSubObj148.setCursorVisible(0);
@@ -1894,7 +1729,7 @@ void CArtsList::CMenuArtsSet_beginClose() {
 // flag picks the same three-way step on the list cursor. Each step ends
 // with the cursor sound (1).
 void CArtsList::CMenuArtsSet_cursorUp() {
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj174.field_0x12D != 0) return;
     if (mSubObj74.IsStateGE6() != 0) {
         if (mSubObj74.GetFlag49() != 0) {
@@ -1946,7 +1781,7 @@ void CArtsList::CMenuArtsSet_cursorUp() {
 // re-clamped with SArts319AC::resetCursor, checked against the page end with
 // SArts319AC::isAtBottom, and paged with SArts319AC::scrollDown.
 void CArtsList::CMenuArtsSet_cursorDown() {
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj174.field_0x12D != 0) return;
     if (mSubObj74.IsStateGE6() != 0) {
         if (mSubObj74.GetFlag49() != 0) {
@@ -2001,7 +1836,7 @@ void CArtsList::CMenuArtsSet_cursorDown() {
 void CArtsList::CMenuArtsSet_slotCursorUp() {
     if (mSubObj74.IsStateGE6() != 0) return;
     if (mSubObj148.field_0x23 == 0) return;
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
             mSubObj148.cursorUp(mSubObj148.field_0x27);
@@ -2025,7 +1860,7 @@ void CArtsList::CMenuArtsSet_slotCursorUp() {
 void CArtsList::CMenuArtsSet_slotCursorDown() {
     if (mSubObj74.IsStateGE6() != 0) return;
     if (mSubObj148.field_0x23 == 0) return;
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
             mSubObj148.cursorDown(mSubObj148.field_0x27);
@@ -2051,9 +1886,9 @@ void CArtsList::CMenuArtsSet_slotCursorDown() {
 // step. The sound is shared by the 0x16B body and the 0x2A6-clear path;
 // the 0x16B-clear path exits without it (retail L_80235FA0 block).
 void CArtsList::CMenuArtsSet_advanceIdle() {
-    if ((&mSysWinE8)->isOpened() != 0) {
-        if ((&mSysWinE8)->isActive() != 0) {
-            (&mSysWinE8)->advancePhase3();
+    if (mSysWinE8.isOpened() != 0) {
+        if (mSysWinE8.isActive() != 0) {
+            mSysWinE8.advancePhase3();
             field_0x2A6 = 0;
         }
         return;
@@ -2101,10 +1936,12 @@ void CArtsList::CMenuArtsSet_advanceIdle() {
 // is duplicated in retail (once for a valid selection key, once for key -1),
 // so it is written out twice here instead of being shared.
 void CArtsList::artsDriveMenu() {
+    u32 cur;
+    u32 pct;
     if (field_0x2C != 3) return;
-    if ((&mSysWinE8)->isOpened() != 0) {
-        if ((&mSysWinE8)->isActive() != 0) {
-            (&mSysWinE8)->advancePhase3();
+    if (mSysWinE8.isOpened() != 0) {
+        if (mSysWinE8.isActive() != 0) {
+            mSysWinE8.advancePhase3();
             field_0x2A6 = 0;
             playUISound(3);
         }
@@ -2139,9 +1976,9 @@ void CArtsList::artsDriveMenu() {
         mSubObj174.toggleBusyPanes();
         mSubObj174.field_0x22 = 0;
         mSubObj174.refreshCursor();
-        // u32 cursor: masked once on assignment, compared directly after.
-        u32 cur = mSubObj174.getSelectedId();
-        if (cur == (u8)mSubObj148.getSelectedId()) {
+        cur = mSubObj174.getSelectedId();
+        u8 set = mSubObj148.getSelectedId();
+        if (set == cur) {
             playUISound(6);
             return;
         }
@@ -2153,8 +1990,9 @@ void CArtsList::artsDriveMenu() {
     if (mSubObj148.field_0x27 != 0) {   // abs 0x16F busy flag
         if (mSubObj148.field_0x20 == 4) return;
         int matched = 0;
-        u32 cur = mSubObj174.getSelectedId();
-        if (cur == (u8)mSubObj148.getSelectedId() &&
+        cur = mSubObj174.getSelectedId();
+        u8 set = mSubObj148.getSelectedId();
+        if (set == cur &&
             isPaneVisible(
                 mSubObj148.field_0x14->GetRootPane()) == 0) {
             matched = 1;
@@ -2189,7 +2027,6 @@ void CArtsList::artsDriveMenu() {
         return;
     }
     if (mSubObj148.field_0x22 != 0) {
-        // Signed-typed read: retail emits cmpi (not cmpli) for this check.
         if (mSubObj148.field_0x20 == 4) {
             CMenuArtsSet_confirmLockedArt();
             return;
@@ -2197,39 +2034,37 @@ void CArtsList::artsDriveMenu() {
         u8 key = mSubObj148.getSelectedId();
         if (key == 0) return;
         if (mSubObj174.getRowValue(key) >= 10) {
-            char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                       lbl_eu_8050AC70 + 0x5b, 0x35);
-            (&mSysWinE8)->setKindContent(name, 0);
-            (&mSysWinE8)->applyKind(1);
-            (&mSysWinE8)->openPhase1();
+            char* name = BdatTouchStringCell("MNU_battle",
+                                       "name", 0x35);
+            mSysWinE8.setKindContent(name, 0);
+            mSysWinE8.applyKind(1);
+            mSysWinE8.openPhase1();
         } else if (mSubObj174.isRowSelectable(key) != 0) {
             // Selectable entry: pick the help id from the learn-state table.
             u16 id;
-            if (sArtsDemoModeFlag[0] == 0 &&
+            if (sArtsDemoModeFlag == 0 &&
                 mSubObj124.getId(mSubObj124.field_0x14) == 1) {
                 id = 0x38;
             } else {
+                u8 value = mSubObj174.getRowValue(key);
                 id = 0x36;
-                if (mSubObj174.getRowValue(key) == 7)
-                    id = 0x37;
+                if (value == 7) id = 0x37;
             }
-            char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                       lbl_eu_8050AC70 + 0x5b, id);
-            (&mSysWinE8)->setKindContent(name, 0);
-            (&mSysWinE8)->applyKind(1);
-            (&mSysWinE8)->openPhase1();
+            char* name = BdatTouchStringCell("MNU_battle",
+                                       "name", id);
+            mSysWinE8.setKindContent(name, 0);
+            mSysWinE8.applyKind(1);
+            mSysWinE8.openPhase1();
         } else {
-            u16 pct = mSubObj174.getRowPct(key);
-            // Retail computes the advance arm as the fall-through (>=).
-            if ((u32)mSubObj124.getProgress() >=
-                pct) {
-                mSubObj74.OpenDetail6();
+            pct = mSubObj174.getRowPct(key);
+            if (mSubObj124.getProgress() < pct) {
+                char* name = BdatTouchStringCell("MNU_battle",
+                                           "name", 0x34);
+                mSysWinE8.setKindContent(name, 0);
+                mSysWinE8.applyKind(1);
+                mSysWinE8.openPhase1();
             } else {
-                char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                           lbl_eu_8050AC70 + 0x5b, 0x34);
-                (&mSysWinE8)->setKindContent(name, 0);
-                (&mSysWinE8)->applyKind(1);
-                (&mSysWinE8)->openPhase1();
+                mSubObj74.OpenDetail6();
             }
         }
         playUISound(3);
@@ -2237,36 +2072,36 @@ void CArtsList::artsDriveMenu() {
     }
     // Duplicated tail for key -1 (retail does not share this chain).
     if (mSubObj174.getRowValue(-1) >= 10) {
-        char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                   lbl_eu_8050AC70 + 0x5b, 0x35);
-        (&mSysWinE8)->setKindContent(name, 0);
-        (&mSysWinE8)->applyKind(1);
-        (&mSysWinE8)->openPhase1();
+        char* name = BdatTouchStringCell("MNU_battle",
+                                   "name", 0x35);
+        mSysWinE8.setKindContent(name, 0);
+        mSysWinE8.applyKind(1);
+        mSysWinE8.openPhase1();
     } else if (mSubObj174.isRowSelectable(-1) != 0) {
         u16 id;
-        if (sArtsDemoModeFlag[0] == 0 &&
+        if (sArtsDemoModeFlag == 0 &&
             mSubObj124.getId(mSubObj124.field_0x14) == 1) {
             id = 0x38;
         } else {
+            u8 value = mSubObj174.getRowValue(-1);
             id = 0x36;
-            if (mSubObj174.getRowValue(-1) == 7)
-                id = 0x37;
+            if (value == 7) id = 0x37;
         }
-        char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                   lbl_eu_8050AC70 + 0x5b, id);
-        (&mSysWinE8)->setKindContent(name, 0);
-        (&mSysWinE8)->applyKind(1);
-        (&mSysWinE8)->openPhase1();
+        char* name = BdatTouchStringCell("MNU_battle",
+                                   "name", id);
+        mSysWinE8.setKindContent(name, 0);
+        mSysWinE8.applyKind(1);
+        mSysWinE8.openPhase1();
     } else {
-        u16 pct = mSubObj174.getRowPct(-1);
-        if ((u32)mSubObj124.getProgress() >= pct) {
-            mSubObj74.OpenDetail6();
+        pct = mSubObj174.getRowPct(-1);
+        if (mSubObj124.getProgress() < pct) {
+            char* name = BdatTouchStringCell("MNU_battle",
+                                       "name", 0x34);
+            mSysWinE8.setKindContent(name, 0);
+            mSysWinE8.applyKind(1);
+            mSysWinE8.openPhase1();
         } else {
-            char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
-                                       lbl_eu_8050AC70 + 0x5b, 0x34);
-            (&mSysWinE8)->setKindContent(name, 0);
-            (&mSysWinE8)->applyKind(1);
-            (&mSysWinE8)->openPhase1();
+            mSubObj74.OpenDetail6();
         }
     }
     playUISound(3);
@@ -2330,7 +2165,7 @@ void CArtsList::CMenuArtsSet_confirmLockedArt() {
         CMenuArtsSet_armSysWin();
         return;
     }
-    sArtsDemoModeFlag[0] = (sArtsDemoModeFlag[0] ^ 1) != 0;
+    sArtsDemoModeFlag = (sArtsDemoModeFlag ^ 1) != 0;
     mSubObj148.syncSlots(v);
     mSubObj174.fill(v);
     CMenuArtsSet_refreshArtsInfo();
@@ -2349,9 +2184,7 @@ void CArtsList::CMenuArtsSet_resetSubList() {
     if (mSubObj174.field_0x12D != 0) return;
     if (mSubObj148.field_0x27 != 0) return;
     u8 v = mSubObj124.getId(mSubObj124.field_0x14);
-    // Byte-table probe: retail fuses tbl[0] into lbz @sda21(r0), r0 being the
-    // dead index register left over from the (v == 1) test.
-    if (v == 1 && sArtsDemoModeFlag[0] == 0) return;
+    if (v == 1 && sArtsDemoModeFlag == 0) return;
     if (mSubObj148.getSelectedId() != 0) {
         playUISound(0x77);
     } else {
@@ -2367,15 +2200,14 @@ u32 CArtsList::CMenuArtsSet_isSlotWindowEmpty() { return mSubObj148.isWindowEmpt
 
 // Arm the CSysWin sub-object with a new label pair and mark the 0x2A6 flag.
 // Guarded by the syswin/info busy checks; the string pair is built from the
-// shared arts archive path base (lbl_eu_8050AC70).
+// MNU_battle table.
 void CArtsList::CMenuArtsSet_armSysWin() {
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj74.IsStateGE6() != 0) return;
-    char* base = lbl_eu_8050AC70;
-    char* name = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x3c);
-    (&mSysWinE8)->setKindContent(name, 0);
-    (&mSysWinE8)->applyKind(1);
-    (&mSysWinE8)->openPhase1();
+    char* name = BdatTouchStringCell("MNU_battle", "name", 0x3c);
+    mSysWinE8.setKindContent(name, 0);
+    mSysWinE8.applyKind(1);
+    mSysWinE8.openPhase1();
     field_0x2A6 = 1;
 }
 
@@ -2390,7 +2222,7 @@ void CArtsList::CMenuArtsSet_armSysWin() {
 void CArtsList::CMenuArtsSet_confirmSelect() {
     u32 cur;
     int matched;
-    if ((&mSysWinE8)->isOpened() != 0) return;
+    if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj74.IsStateGE6() != 0) return;
     if (mSubObj148.field_0x22 != 0 && mSubObj174.field_0x12D == 0) {
         if (mSubObj148.field_0x20 == 4) return;
@@ -2464,12 +2296,9 @@ int CArtsList::CMenuArtsSet_isLockedArtOpen() {
 }
 
 int CArtsList::CMenuArtsSet_isDemoLockedArt() {
-    // Retail loads sArtsDemoModeFlag[0] (fused lbz @sda21(r0); the r0 there is
-    // the dead index register, not the subscript - PPC d-forms cannot encode
-    // SDA base + variable index). Equivalent since r==1 and tbl[1..7]==0.
     int ret = 0;
     u8 r = mSubObj124.getId(mSubObj124.field_0x14);
-    if (r == 1 && sArtsDemoModeFlag[0] == 0) {
+    if (r == 1 && sArtsDemoModeFlag == 0) {
         ret = 1;
     }
     return ret;
@@ -2481,7 +2310,7 @@ int CArtsList::CMenuArtsSet_isDemoLockedArt() {
 // id depends on whether more than one arts entry is unlocked and on the
 // 0x148 sub-object / 0x168 mode / 0x16A flag state.
 u32 CArtsList::CMenuArtsSet_getHelpMode() {
-    if ((&mSysWinE8)->isOpened() != 0) return 0;
+    if (mSysWinE8.isOpened() != 0) return 0;
     if (mSubObj74.IsStateGE6() != 0) return 0;
     if (mSubObj124.field_0x15 != 0) return 0x42;
     if (CMenuArtsSet_isListBusy() != 0) return 0x40;
@@ -2528,8 +2357,8 @@ void CArtsList::CMenuArtsSet_completeLayoutIn() {
     u8 v = mSubObj124.getId(mSubObj124.field_0x14);
     mSubObj174.fill(v);
     nw4r::math::VEC3 vec;
-    vec.x = lbl_eu_80668678;
-    vec.y = lbl_eu_8066867C;
+    vec.x = 276.0f;
+    vec.y = 25.0f;
     vec.z = 0.0f;
     mScrollBar.InitRootPane(&vec);
     mScrollBar.requestScrollIn();
@@ -2631,20 +2460,20 @@ void CArtsList::CMenuArtsSet_refreshArtsInfo() {
 bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     if (field_0x14 == pEventFile->mFileHandle) {
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x16000,
-                            lbl_eu_8050AC70 + 0x2CF, 0);
+                            "CArtsList", 0);
     Class_8045F858 regionGuard(&mMemRegion);
     u8* fileData = field_0x14->mData;
     field_0x14->mData = 0;
     mtl::MemManager::setMemInitFlag(false);
     field_0x18 = CLibLayout::createArcResourceAccessor();
     field_0x18->Attach(fileData,
-                       lbl_eu_8050AC70 + 0x2D9);
+                       "arc");
     buildLayout(&field_0x1C, field_0x18,
-                  lbl_eu_8050AC70 + 0x2DD);
+                  "mf15_arts30_set_box.brlyt");
     bindLayoutAnimTransform(field_0x1C, &field_0x20, field_0x18,
-                  lbl_eu_8050AC70 + 0x2F7);
+                  "mf15_arts30_set_box_in.brlan");
     bindLayoutAnimTransform(field_0x1C, &field_0x24, field_0x18,
-                  lbl_eu_8050AC70 + 0x314);
+                  "mf15_arts30_set_box_info_in.brlan");
     nw4r::lyt::Pane* pane = field_0x1C->GetRootPane();
     nw4r::ut::Font* font =
         static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont();
@@ -2652,29 +2481,29 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     if (font9C != 0) {
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x6F, font9C);
+                                                "txt_ap00", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x336, font9C);
+                                                "txt_ap09", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x33F, font9C);
+                                                "txt_ap10", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x348, font9C);
+                                                "txt_ap11", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x351, font9C);
+                                                "txt_ap12", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x35A, font9C);
+                                                "txt_ap13", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x100, font9C);
+                                                "txt_pt00", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x363, font9C);
+                                                "txt_pt09", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x36C, font9C);
+                                                "txt_pt10", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x375, font9C);
+                                                "txt_pt11", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x37E, font9C);
+                                                "txt_pt12", font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x387, font9C);
+                                                "txt_pt13", font9C);
     }
     field_0x1C->SetAnimationEnable(field_0x24, 0);
     field_0x1C->SetAnimationEnable(field_0x20, 1);

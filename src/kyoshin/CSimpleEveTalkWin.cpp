@@ -373,9 +373,8 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 // the tag processor which page action the confirm button triggered and run it
 // (4 = select accepted, 2 = page animation, 0/1/3 = page/close logic).
 void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
-    nw4r::lyt::Pane* pane =
-        owner->mLayout->GetRootPane()->FindPaneByName("txt_mes",
-                                                      1);
+    nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(
+        owner->mLayout->GetRootPane()->FindPaneByName("txt_mes", 1));
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
     // In co-op the confirm button is Classic A (bit 21), otherwise Wiimote A

@@ -2077,20 +2077,20 @@ void MenuStateSet6405A() {
 
 void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
 
-u8 code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
+int code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
 
-u8 code80135FDC_getByte_6405B() { return gMenuStateReady; }
+int code80135FDC_getByte_6405B() { return gMenuStateReady; }
 
 void code80135FDC_setPair_6405C_64060(u32 a, u32 b) {
     gMenuParamA = a;
     gMenuParamB = b;
 }
 
-u32 code80135FDC_getWord_6405C(void) {
+int code80135FDC_getWord_6405C(void) {
     return gMenuParamA;
 }
 
-u32 code80135FDC_getWord_64060(void) {
+int code80135FDC_getWord_64060(void) {
     return gMenuParamB;
 }
 

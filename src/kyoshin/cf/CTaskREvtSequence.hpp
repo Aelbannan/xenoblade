@@ -97,9 +97,6 @@ void activateVisionMenu();
 
 extern char sEvtSeqFileExtMarker[4];
 
-// .sbss event-window halfword toggled by EvtSeqPumpCxStream (bit 0).
-extern u16 gEventWindowFlags;
-
 // .sdata2 BGM volume used by EvtSeqPumpCxStream's fade calls.
 
 
@@ -282,6 +279,7 @@ public:
     // Tests of the 0x5C flag word.
     bool isFlag(u32 mask) const { return field_0x5C & mask; }
     cf::CREvtModel* getModel(int i) const { return field_0x10C[i]; }
+    cf::CREvtModel** getModels() const { return field_0x10C; }
     u8 getClaims(int i) const { return mBuf13C[i]; }
     void UpdateSequence();
     void FinishSequence();

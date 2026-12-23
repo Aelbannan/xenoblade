@@ -642,7 +642,7 @@ void cf::CTaskREvtSequence::PumpCxStream() {
                 flag1 = 1;
                 break;
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6:
-                gEventWindowFlags |= 1;
+                gEventWindowFlags.set(MenuSndFlags::EVENT_BGM);
                 break;
             }
         }
@@ -1420,10 +1420,10 @@ void cf::CTaskREvtSequence::StopSequence() {
                     UnkE8Table* e = static_cast<UnkE8Table*>(this->field_0xE8->At(i));
                     switch (e->field_0xA) {
                     case UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET:
-                        gEventWindowFlags |= 1;
+                        gEventWindowFlags.set(MenuSndFlags::EVENT_BGM);
                         break;
                     case UnkE8Table::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6:
-                        gEventWindowFlags &= ~1;
+                        gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
                         break;
                     }
                 }
@@ -1838,12 +1838,15 @@ void cf::CTaskREvtSequence::RefreshEventLod() {
 
 // Sorts the sequence's model list by ascending priority (mField30).
 static inline void sortModels() {
+    cf::CREvtModel* b;
+    cf::CREvtModel* a;
     bool swapped;
+    s32 i;
     do {
         swapped = false;
-        for (s32 i = 0; i < spEvtSeqState->field_0x110 - 1; i++) {
-            cf::CREvtModel* b = spEvtSeqState->field_0x10C[i + 1];
-            cf::CREvtModel* a = spEvtSeqState->field_0x10C[i];
+        for (i = 0; i < spEvtSeqState->field_0x110 - 1; i++) {
+            b = spEvtSeqState->field_0x10C[i + 1];
+            a = spEvtSeqState->field_0x10C[i];
             if (a->mPtr1C->mField30 > b->mPtr1C->mField30) {
                 spEvtSeqState->field_0x10C[i + 1] = a;
                 spEvtSeqState->field_0x10C[i] = b;
@@ -1856,13 +1859,18 @@ static inline void sortModels() {
 // Adds this model to the sequence's sorted list. It takes the place of a model with the same
 // name and a higher priority word.
 void cf::CREvtModel::insertRtEvent() {
-    cf::CTaskREvtSequence* seq = spEvtSeqState;
-    s32 count = seq->field_0x110;
-    for (s32 i = 0; i < count; i++) {
-        CREvtModelParam* self = mPtr1C;
-        CREvtModelParam* other = seq->getModel(i)->mPtr1C;
+    CREvtModelParam* other;
+    CREvtModelParam* self;
+    cf::CTaskREvtSequence* seq;
+    s32 count;
+    s32 i;
+    seq = spEvtSeqState;
+    count = seq->field_0x110;
+    for (i = 0; i < count; i++) {
+        self = mPtr1C;
+        other = seq->getModel(i)->mPtr1C;
         if (strcmp(other->mName, self->mName) == 0 && other->mField30 > self->mField30) {
-            seq->field_0x10C[i] = this;
+            seq->getModels()[i] = this;
             sortModels();
             return;
         }
@@ -1886,6 +1894,12 @@ inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, u32* 
 
 // Tells whether the model has to be loaded in the current step; `out` receives the step it is for.
 int cf::CREvtModel::probeEvtSlot(u32* out) {
+    u32 ahead;
+    u32 base;
+    u32 target;
+    s32 step;
+    s32 i;
+    cf::CTaskREvtSequence* seq;
     s32 size;
     if ((s32)spEvtSeqState->field_0xF8 >= 1 && (s32)spEvtSeqState->field_0x100 < 3) {
         return 0;
@@ -1917,13 +1931,13 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
     }
     size = 0;
     if (isEvtDataFlagSet() == 0) {
-        cf::CTaskREvtSequence* seq = spEvtSeqState;
-        u32 target = mPtr1C->mField30;
-        s32 step = seq->field_0xF8;
-        u32 base = seq->field_0xC4->field_0x80;
-        u32 ahead = target - step;
+        seq = spEvtSeqState;
+        target = mPtr1C->mField30;
+        step = seq->field_0xF8;
+        base = seq->field_0xC4->field_0x80;
+        ahead = target - step;
         if (ahead < base + 3) {
-            for (s32 i = target - 1; i >= step; i--) {
+            for (i = target - 1; i >= step; i--) {
                 size += static_cast<UnkStateTable_D0*>(seq->field_0xD0->At(i))->field_0xC;
                 if (spEvtSeqState->getClaims(i) < 8 && size >= 150) {
 
@@ -1932,7 +1946,7 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
             }
         }
         if (ahead < base + 5) {
-            for (s32 i = target - 1; i >= step; i--) {
+            for (i = target - 1; i >= step; i--) {
                 if (spEvtSeqState->getClaims(i) < 8) {
 
                     return claimStep(seq, step, out);

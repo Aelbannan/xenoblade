@@ -18,6 +18,10 @@ union BdatValue {
     s8 sb;
     char* str;
 
+    // name-guess: const read of the byte column. MWCC keeps this load apart from
+    // the caller's own accesses, as CfMapObjList::checkAvail's retail code needs.
+    u8 asU8() const { return b; }
+
     // name-guess: narrow a returned cell word.  CtrlMoveEne_InitMoveList's
     // retail reads each column through a fresh stack word placed below its
     // named locals, the shape an inlined helper's local gives.

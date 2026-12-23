@@ -108,7 +108,6 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 class UnkClass_805764CC;
 
 // data globals referenced by the target bodies (defined in other TUs)
-extern u16 gEventWindowFlags;
 
 
 // One queued BGM: the battle and field file names, volume and loop flag.
@@ -550,7 +549,6 @@ struct BattleBgmRank {
 u16 gmFieldBattleBgmTableA[4] = {1, 3, 12};
 u16 gmFieldBattleBgmTableB[4] = {10, 11, 12};
 
-const char* MenuSnd_GetNameBufB_9C34();
 s32 MenuSnd_IsSlotFree_9BF4(s32 slot);
 
 // cf::CfGameManager::func_8007F1FC - party roster refresh. Mirrors the 9
@@ -1012,7 +1010,7 @@ void cf::CfGameManager::func_8007CF64() {
     if (player == nullptr || player->CfObject_isMoveActiveNow() == 0) {
         return;
     }
-    if ((gEventWindowFlags & 1) != 0) {
+    if (gEventWindowFlags.test(MenuSndFlags::EVENT_BGM)) {
         gmFloat68 = 0.0f;
         return;
     }
@@ -1123,7 +1121,7 @@ void cf::CfGameManager::func_8007D1A0() {
     if (battle == nullptr) {
         return;
     }
-    if ((gEventWindowFlags & 1) != 0) {
+    if (gEventWindowFlags.test(MenuSndFlags::EVENT_BGM)) {
         return;
     }
 
@@ -3954,7 +3952,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         CtrlRemote_SetSharedBit(0x3F, landmarkId);
     }
     cfCam_syncFollowD();
-    gEventWindowFlags &= ~1;
+    gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
 
     if (gmGlobalFlag42 == mapId && gmGlobalFlag44 == areaId && !restart) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -4308,7 +4306,7 @@ void cf::CfGameManager::func_800853C8() {
     gmBdatTextEntries[1].clear();
     gmBdatNameEntry.clear();
     gmPauseFlags |= 0x100000;
-    gEventWindowFlags &= ~1;
+    gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
     MenuSnd_SetBalancePush_96A8(1, 1.0f, 0.0f);
     refreshPartyBattleStatus();
     gmPauseFlags &= ~8;

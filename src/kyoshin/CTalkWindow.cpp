@@ -701,12 +701,12 @@ void CTalkWindow::driveTalkIntro() {
 // voice/page logic runs (or the page-loop flag flips).
 // ---------------------------------------------------------------------------
 void CTalkWindow::driveTalkMessage() {
-    nw4r::lyt::Pane* p2;
-    nw4r::lyt::Pane* p3;
-    nw4r::lyt::Pane* p1;
-    p1 = mLayout->GetRootPane()->FindPaneByName("txt_mess00", true);
-    p2 = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true);
-    p3 = mLayout->GetRootPane()->FindPaneByName("txt_name", true);
+    nw4r::lyt::TextBox* p2;
+    nw4r::lyt::TextBox* p3;
+    nw4r::lyt::TextBox* p1;
+    p1 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
+    p2 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true));
+    p3 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
     if (GetSysStateFlag31() != 0) {

@@ -144,7 +144,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
         return;
     }
 
-    // Idle timer ramp, clamped at lbl_eu_80668640.
+    // Idle timer ramp, clamped at its end value.
     menu->mTimer += 1.0f;
     if (menu->mTimer > 10.0f) {
         menu->mTimer = 10.0f;

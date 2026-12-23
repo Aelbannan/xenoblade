@@ -1631,7 +1631,7 @@ u32* CtrlRemote_GetSharedBufPtr()
     return sCtrlRemoteSharedBuf;
 }
 
-int CtrlRemote_GetFixedSize1214(void*) { return 4628; }
+int CtrlRemote_GetFixedSize1214() { return 4628; }
 
 u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut);
 

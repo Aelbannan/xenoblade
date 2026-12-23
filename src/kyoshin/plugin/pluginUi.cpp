@@ -68,10 +68,6 @@ int winTalkWait(VMThread* pThread) {
     }
     return 0;
 }
-// cf::CfObjectImpl's +0x40 slot (the move impls' vtables point here).
-bool cf::CfObjectImpl::hasAnyFlags(u32 mask) {
-    return (mFlags & mask) != 0;
-}
 // Talk window without a name plate: open with mode 0.
 int winTalkNoName(VMThread* pThread) {
     UIWin_CreateEveTalkWin(0, vmArgStringGet(2, vmArgPtrGet(pThread, 1)));
@@ -148,8 +144,8 @@ const void* pluginCommandTable[76] = {
     "gameClear", (const void*)gameClear,
     "setLastTalkNpc", (const void*)setLastTalkNpc,
     "isSETalkVoiceWait", (const void*)isSETalkVoiceWait,
-    "setSETalkVoiceWait", (const void*)uiSetSETalkVoiceWait,
-    "clearSETalkVoiceWait", (const void*)uiClearSETalkVoiceWait,
+    "setSETalkVoiceWait", (const void*)setSETalkVoiceWait,
+    "clearSETalkVoiceWait", (const void*)clearSETalkVoiceWait,
     (const void*)0, (const void*)0
 };
 
@@ -485,11 +481,11 @@ int isSETalkVoiceWait(VMThread* pThread) {
     vmRetValSet(pThread, &arg);
     return 1;
 }
-int uiSetSETalkVoiceWait(VMThread* pThread) {
+int setSETalkVoiceWait(VMThread* pThread) {
     code80135FDC_setByte_64064();
     return 0;
 }
-int uiClearSETalkVoiceWait(VMThread* pThread) {
+int clearSETalkVoiceWait(VMThread* pThread) {
     MenuStateClear64064();
     return 0;
 }

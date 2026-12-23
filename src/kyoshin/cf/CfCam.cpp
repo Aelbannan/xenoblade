@@ -484,13 +484,13 @@ void cf::CfCamFollow::setClear1D4(u32 mask, int flag) {
         unk1D4 &= ~mask;
 }
 cf::CActParamAnimGame* cf::CfObjectMove::getAnimTarget() { return mTarget[0]; }
-int cf::CActParamAnimGame::testBit0530() { return field530 & 1; }
+int cf::CActParamAnimGame::testBit0530() { return field530.mBits & 1; }
 int cf::CActParamAnimGame::testBitsC530() {
-    unsigned short v = field530;
+    unsigned short v = field530.mBits;
     return (v & 0xC) != 0;
 }
 int cf::CActParamAnimGame::testBits30530() {
-    unsigned short v = field530;
+    unsigned short v = field530.mBits;
     return (v & 0x30) != 0;
 }
 // Retail cfCam_maskUnk1D4: test the 0x1D4 flag word against a mask.
@@ -570,7 +570,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
 }
 // Bit 1 of the 0x4EC flag word (same raw-offset form as its getBit2x_4EC siblings).
 unsigned int cf::CActParamAnimGame::getBit1_4EC() const {
-    return (field4EC >> 1) & 1;
+    return (field4EC.mBits >> 1) & 1;
 }
 // updateFollowPos: follow-cam position update. When the follow target handle
 // (+0x164) reports 0 from its vtable slot 0x74, re-arm the 0x40 camera flag.
@@ -1022,18 +1022,18 @@ int cf::CfObjectActor::queryVoxArts(int flags) {
     return testActorStatus(this, &val, flags);
 }
 // func_8006DC* probe series: flag bits of the word at +0x4EC / floats at +0x4F8..+0x508.
-int cf::CActParamAnimGame::getBit26_4EC() { return (field4EC >> 26) & 1; }
-int cf::CActParamAnimGame::getBit24_4EC() { return (field4EC >> 24) & 1; }
+int cf::CActParamAnimGame::getBit26_4EC() { return (field4EC.mBits >> 26) & 1; }
+int cf::CActParamAnimGame::getBit24_4EC() { return (field4EC.mBits >> 24) & 1; }
 // Retail cfCam_testMask4EC: boolean-test the +0x4EC flag word against a mask.
 int cf::CActParamAnimGame::testMask4EC(u32 mask) {
-    return (field4EC & mask) != 0 ? 1 : 0;
+    return (field4EC.mBits & mask) != 0;
 }
-int cf::CActParamAnimGame::getBit25_4EC() { return (field4EC >> 25) & 1; }
-int cf::CActParamAnimGame::getBit23_4EC() { return (field4EC >> 23) & 1; }
+int cf::CActParamAnimGame::getBit25_4EC() { return (field4EC.mBits >> 25) & 1; }
+int cf::CActParamAnimGame::getBit23_4EC() { return (field4EC.mBits >> 23) & 1; }
 f32 cf::CActParamAnimGame::getFloat4FC() { return field4FC; }
 f32 cf::CActParamAnimGame::getFloat4F8() { return field4F8; }
 f32 cf::CActParamAnimGame::getFloat508() { return field508; }
-int cf::CActParamAnimGame::getBit13_4EC() { return (field4EC >> 13) & 1; }
+int cf::CActParamAnimGame::getBit13_4EC() { return (field4EC.mBits >> 13) & 1; }
 // cfCam_artsGateClr: follow-target arts-state gate. Resolves the actor state via
 // MapFx_ResolveOwner, requires the CfGameManager gate, and returns true only when
 // NONE of the 3/4/1 state flags and ALL... i.e. the 8 flag probe reports clear.
@@ -2568,7 +2568,7 @@ CTaskColiManager* cfCam_getColiManager() { return sEneColiProbe; }
 ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli) { return &coli->mHitPos; }
 ml::CVec3* cfCam_getColiAabbMax(CTaskColiManager* coli) { return &coli->mHitNormal; }
 int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
-    bool probe = ScnRes_VertRayForward_E398(out, probeArg, 0, 0, lift, rayArg) != 0;
+    bool probe = ScnRes_VertRayForward_E398(out, lift, rayArg, probeArg, 0, 0) != 0;
     if (probe != 0) {
         cfCam_seedProbeVec(&cfCamProbeVec,
                       &cfCamProbeNormal);
@@ -3101,8 +3101,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
             }
         } else if (fallMode != 0) {
             if (canAimFree() != 0) {
-                int hits = ScnRes_VertRayForward_E398(unk164->CfObject_getPosVector(), 0x44A03, 0, 0,
-                                                      -2.0f, 0.0f);
+                int hits = ScnRes_VertRayForward_E398(unk164->CfObject_getPosVector(), -2.0f, 0.0f, 0x44A03, 0, 0);
                 if (hits > 0) {
                     blend = 0.02f;
                 }
@@ -3301,7 +3300,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     // Final downward ground clamp: lower the out height when the probe
     // reports ground above it.
     f32 lift = cfCamVar_0p5f - 0.005f;
-    if (ScnRes_VertRayForward_E398(out, 0x44a03, 0, 0, -lift, ScnRes_slopeCos45) != 0) {
+    if (ScnRes_VertRayForward_E398(out, -lift, ScnRes_slopeCos45, 0x44a03, 0, 0) != 0) {
         ml::CVec3 clamp8C;
         ml::CVec3 clamp80;
         ScnRes_CopyEntryHead(&clamp8C, 0);

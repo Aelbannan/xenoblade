@@ -827,7 +827,7 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const Mtx* m1,
         } else {
             f31 = 2.0f * out1.y;
         }
-        if (ScnRes_VertRayForward_E398((Vec*)&data.va, 0x4801, 0, 0, -f31, 0.0f) != 0) {
+        if (ScnRes_VertRayForward_E398((Vec*)&data.va, -f31, 0.0f, 0x4801, 0, 0) != 0) {
             ScnRes_CopyEntryHead(&data.va, 0);
         } else {
             data.va.y -= f31;

@@ -22,7 +22,6 @@
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
-#include "monolib/math/MathCalls.hpp"
 
 struct LodSdata2F32 { f32 v; };
 struct LodSdata2U32 { u32 v; };

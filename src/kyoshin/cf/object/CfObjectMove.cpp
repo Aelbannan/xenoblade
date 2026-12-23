@@ -1310,7 +1310,7 @@ float cf::CfObjectMove::CfObject_readRefreshValue() {
 
 namespace cf {
 
-// Slot 0x1E0: ocUnit setNpcPath passes r4-r7/f1 (ignored here; the tail
+// Slot 0x1E0: ocUnit movePoint passes r4-r7/f1 (ignored here; the tail
 // call takes r3 only).
 void cf::CfObjectMove::CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle) {
     (void)modeA; (void)modeB; (void)count; (void)start; (void)angle;

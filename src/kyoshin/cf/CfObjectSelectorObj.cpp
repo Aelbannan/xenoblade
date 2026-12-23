@@ -91,7 +91,7 @@ u32 cf::CfObjectSelectorData::fetchResult() {
         mSecondary.mFlags = zero;
         mSecondary.mResult = zero;
         mSecondary.mList.mObjList.mCount = zero;
-        mSecondary.mList.mObjInfoCount = zero;
+        mSecondary.mList.mObjInfo.mCount = zero;
     }
 
     u32 result;
@@ -102,7 +102,7 @@ u32 cf::CfObjectSelectorData::fetchResult() {
         mPrimary.mFlags = 0;
         mPrimary.mResult = 0;
         mPrimary.mList.mObjList.mCount = 0;
-        mPrimary.mList.mObjInfoCount = 0;
+        mPrimary.mList.mObjInfo.mCount = 0;
     }
     return result;
 }
@@ -375,7 +375,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
             mSecondary.mFlags = 0;
             mSecondary.mResult = 0;
             mSecondary.mList.mObjList.mCount = 0;
-            mSecondary.mList.mObjInfoCount = 0;
+            mSecondary.mList.mObjInfo.mCount = 0;
         }
         mFlags = (mFlags & 0xFFFFFF00) | 2;
     }
@@ -386,7 +386,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
             mPrimary.mFlags = 0;
             mPrimary.mResult = 0;
             mPrimary.mList.mObjList.mCount = 0;
-            mPrimary.mList.mObjInfoCount = 0;
+            mPrimary.mList.mObjInfo.mCount = 0;
         }
         mFlags = ((mFlags & 0xFFFFFF00) | 1) & 0xFFFFF0FF;
     }
@@ -445,13 +445,13 @@ l_fee90:
                     s->mSecondary.mFlags = 0;
                     s->mSecondary.mResult = 0;
                     s->mSecondary.mList.mObjList.mCount = 0;
-                    s->mSecondary.mList.mObjInfoCount = 0;
+                    s->mSecondary.mList.mObjInfo.mCount = 0;
                 }
                 if (s->mPrimary.mFlags & 1) {
                     s->mPrimary.mFlags = 0;
                     s->mPrimary.mResult = 0;
                     s->mPrimary.mList.mObjList.mCount = 0;
-                    s->mPrimary.mList.mObjInfoCount = 0;
+                    s->mPrimary.mList.mObjInfo.mCount = 0;
                 }
             }
             // Reissue a fresh request on the primary inner list.

@@ -58,7 +58,6 @@
   "include/kyoshin/cf/CItemImpl.hpp": {},
   "include/kyoshin/cf/CfDebugDrawManager.hpp": {},
   "include/kyoshin/cf/CfGameManager.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 7
   },
   "include/kyoshin/cf/CfSpawnRecord.hpp": {},
@@ -294,9 +293,9 @@
   "libs/monolib/include/monolib/math/MTRand.hpp": {},
   "libs/monolib/include/monolib/math/Main.hpp": {},
   "libs/monolib/include/monolib/math/MathCalls.hpp": {
-   "extern_c_nonlbl_decl": 13,
-   "self_params": 11,
-   "void_ptr": 11
+   "extern_c_nonlbl_decl": 2,
+   "self_params": 2,
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/math/MathConstants.hpp": {},
   "libs/monolib/include/monolib/math/Random.hpp": {},
@@ -2132,7 +2131,6 @@
   "src/kyoshin/action/CActParamData.hpp": {},
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
    "goto_count": 1,
-   "reinterpret_cast": 4,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CActParamAnimGame.hpp": {},
@@ -2295,7 +2293,7 @@
   "src/kyoshin/cf/CfCamEventApi.hpp": {},
   "src/kyoshin/cf/CfCamEventManager.hpp": {},
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
-   "c_style_prim_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
    "goto_count": 9,
    "void_ptr": 3
@@ -2310,15 +2308,14 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 8,
    "const_cast": 1,
-   "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 3,
    "goto_count": 9,
    "memset_this": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 10,
-   "void_ptr": 20
+   "reinterpret_cast": 6,
+   "void_ptr": 17
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -2418,26 +2415,23 @@
   },
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
-   "c_style_prim_ptr_cast": 17,
-   "c_style_ptr_cast": 14,
-   "extern_c_nonlbl_decl": 3,
+   "c_style_prim_ptr_cast": 16,
+   "c_style_ptr_cast": 10,
+   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 3,
+   "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 15,
    "reinterpret_cast": 3,
-   "void_ptr": 9
+   "void_ptr": 8
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 7
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
-   "cpp_undef": 4,
-   "ptr_arith": 2,
-   "reinterpret_cast": 20,
+   "cpp_undef": 3,
+   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {
@@ -2456,18 +2450,18 @@
   "src/kyoshin/cf/CfPadTask.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
    "c_style_prim_ptr_cast": 13,
-   "c_style_ptr_cast": 12,
-   "extern_c_nonlbl_def": 3,
+   "c_style_ptr_cast": 5,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
    "goto_count": 1,
-   "pseudo_member": 6,
+   "pseudo_member": 5,
    "ptr_arith": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,
    "void_ptr": 22
   },
   "src/kyoshin/cf/CfRes.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 7
   },
   "src/kyoshin/cf/CfResBuffer.hpp": {},
@@ -2485,7 +2479,7 @@
   "src/kyoshin/cf/CfResPcImpl.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 21,
-   "reinterpret_cast": 6
+   "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -2605,7 +2599,7 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "goto_count": 1,
-   "pseudo_member": 8,
+   "pseudo_member": 7,
    "ptr_to_int_cast": 1,
    "void_ptr": 7
   },
@@ -2637,7 +2631,7 @@
   },
   "src/kyoshin/cf/IResInfo.hpp": {
    "extern_c_nonlbl_decl": 4,
-   "void_ptr": 19
+   "void_ptr": 20
   },
   "src/kyoshin/cf/ReloadInfo.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -3041,7 +3035,8 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1
   },
-  "src/kyoshin/cfsys/CfObjectImpl.hpp": {
+  "src/kyoshin/cfsys/CfObjectImpl.hpp": {},
+  "src/kyoshin/cfsys/CfObjectImplBase.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
@@ -3158,10 +3153,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/code_801A929C.cpp": {
-   "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 1,
-   "reinterpret_cast": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/code_801A929C.hpp": {},
   "src/kyoshin/code_801F3BE0.cpp": {},
@@ -7107,6 +7099,22 @@
    "to": 14,
    "date": "2026-12-23",
    "reason": "typed LOD records replace byte pointers, the primitive pointer casts fall from 34 to 16 in the same change"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfNandManager.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "KizunagramUnpackChart is declared next to KizunagramPackChart, which replaces copies in the callers"
+  },
+  {
+   "tu": "src/kyoshin/cf/IResInfo.hpp",
+   "metric": "void_ptr",
+   "from": 19,
+   "to": 20,
+   "date": "2026-12-23",
+   "reason": "getResource returns the raw resource block, whose type depends on the entry"
   }
  ]
 }

@@ -68,19 +68,6 @@ struct CfResPcMca {
 typedef CfResFindEntry CfResPcFindEntry;
 
 
-// 8-byte float pair of the position table copied from cfResPcPosTableData by
-// CfResPcImpl_open (indexed by the slot id).
-struct CfResPcPosTableEntry {
-    /* 0x00 */ f32 field_00;
-    /* 0x04 */ f32 field_04;
-};
-
-// 0x50-byte block copied from cfResPcPosTableData into table[1..10] by
-// CfResPcImpl_open (struct copy so MWCC emits the inline lwzu/stwu loop).
-struct CfResPcPosTable {
-    /* 0x00 */ CfResPcPosTableEntry entries[10];
-};
-
 
 
 
@@ -219,8 +206,6 @@ CScn* CfRes_getScene();
 class CMcaFile;
 
 
-// Position table copied by CfResPcImpl_open (.data, 0x50 bytes).
-extern const cf::CfResPcPosTable cfResPcPosTableData;
 
 // Model-layer global passed as the first scnImN4BuildByIdx argument (.sbss).
 

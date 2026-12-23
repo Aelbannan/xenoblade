@@ -36,7 +36,7 @@ int playBgm(VMThread* pThread) {
         enable = vmArgBoolGet(4, vmArgPtrGet(pThread, 3));
     }
     float value = (float)fixed / 4096.0f;
-    MenuSnd_RestartBGM_88D34(name, enable != 0, value, 1.0f);
+    MenuSnd_RestartBGM_88D34(name, value, 1.0f, enable != 0);
     return 0;
 }
 
@@ -358,7 +358,7 @@ int stopSeMap(VMThread* pThread) {
 // fixed-point position components (scaled by 4096.0f); args 4-6 are
 // optional fixed-point values that are only validated (read and discarded).
 // Both output vectors are built from args 1-3 and the registered flag is set.
-int seCamPos(VMThread* pThread) {
+int setCamPos(VMThread* pThread) {
     int x = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     int y = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     int z = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -381,7 +381,7 @@ int seCamPos(VMThread* pThread) {
     }
     ml::CVec3 pos((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
     ml::CVec3 target((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
-    CtrlWork::setPair(&pos, &target);
+    CtrlWork::setPair(pos, target);
     gSoundSystemInitFlag = 1;
     return 0;
 }
@@ -413,7 +413,7 @@ static PluginFuncData sSndPluginFuncs[] = {
     { "volSeMap", volSeMap },
     { "stopSeCommon", stopSeCommon },
     { "stopSeMap", stopSeMap },
-    { "setCamPos", seCamPos },
+    { "setCamPos", setCamPos },
     { "clearCamPos", clearCamPos },
     { 0, 0 },
 };

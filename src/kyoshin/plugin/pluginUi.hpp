@@ -99,6 +99,6 @@ int gameClear(VMThread* pThread);
 // the id and record its ordinal.
 int setLastTalkNpc(VMThread* pThread);
 int isSETalkVoiceWait(VMThread* pThread);
-int uiSetSETalkVoiceWait(VMThread* pThread);
-int uiClearSETalkVoiceWait(VMThread* pThread);
+int setSETalkVoiceWait(VMThread* pThread);
+int clearSETalkVoiceWait(VMThread* pThread);
 IUIWindow* UIWin_CreateSaveWin();

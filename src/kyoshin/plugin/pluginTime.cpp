@@ -5,7 +5,7 @@
 #include "monolib/vm/yvm2.h"
 
 // pluginTime getter: returns the value from CfGameManager::getCurrentSlotIndex() as an int.
-int PlugTime_GetCurrentSlot(VMThread* pThread) {
+int range(VMThread* pThread) {
     VMArg result;
     result.value.uintVal = cf::CfGameManager::getCurrentSlotIndex();
     result.type = VM_TYPE_INT;
@@ -25,7 +25,7 @@ int PlugTime_GetControllerWord(VMThread* pThread) {
 
 // name-guess: retail .data:0x80532348; named per the JP sPlugin<X>Funcs convention.
 PluginFuncData sPluginTimeFuncs[] = {
-    { "range", PlugTime_GetCurrentSlot },
+    { "range", range },
     { "hour", PlugTime_GetControllerWord },
     { 0, 0 },
 };

@@ -240,7 +240,7 @@ static inline BOOL EffFxAlignToGround(const CEffectObj* sub, Vec* pos, ml::CMat3
     if (sub->mRandVecData == NULL) return FALSE;
     if (EffResParam(sub->mPosDirData, -0x1a, 0) == 0) return FALSE;
     f32 reach = EffResParamF(sub->mRandVecData, -0x18, 1.0f);
-    if (!ScnRes_VertRayForward_E398(pos, 0x4801, 0, 0, -reach, lbl_eu_8066B0DC)) return FALSE;
+    if (!ScnRes_VertRayForward_E398(pos, -reach, lbl_eu_8066B0DC, 0x4801, 0, 0)) return FALSE;
     ml::CVec3 hit;
     ScnRes_CopyEntryMid(&hit, 0);
     Vec ang;
@@ -307,7 +307,7 @@ static inline bool EffFxMtxIsIdentity(const Mtx m) {
 static inline bool EffFxSampleLightTint(EffectScene* scene, Vec* pos, ml::CVec3* tint) {
     u8* res = scene->field_0x0c->mRandVecData;
     if (res == NULL) return false;
-    if (!ScnRes_VertRayForward_E398(pos, 0x4801, 0, 0, -EffResParamF(res, -0x18, 1.0f), 0.0f)) {
+    if (!ScnRes_VertRayForward_E398(pos, -EffResParamF(res, -0x18, 1.0f), 0.0f, 0x4801, 0, 0)) {
         return false;
     }
     if (ScnRes_ProjThunk_E538(tint)) {

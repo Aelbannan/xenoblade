@@ -1412,7 +1412,7 @@ void cf::CTaskREvtSequence::StopSequence() {
                             // 0 always plays, 1 outside party slot 4, 2 only in it.
                             if (e->field_0xE == 0 || (e->field_0xE == 1 && !EvtSeqIsSlotIndexFour()) ||
                                 (e->field_0xE == 2 && EvtSeqIsSlotIndexFour())) {
-                                MenuSnd_RestartBGM_88D34(e->mBgmName, 1, e->GetFadeSec(), 1.0f);
+                                MenuSnd_RestartBGM_88D34(e->mBgmName, e->GetFadeSec(), 1.0f, 1);
                             }
                             break;
                         }
@@ -1780,7 +1780,7 @@ void cf::CTaskREvtSequence::UpdateEvtTable() {
                 // 0 always plays, 1 outside party slot 4, 2 only in it.
                 if (e->field_0xE == 0 || (e->field_0xE == 1 && !EvtSeqIsSlotIndexFour()) ||
                     (e->field_0xE == 2 && EvtSeqIsSlotIndexFour())) {
-                    MenuSnd_RestartBGM_88D34(e->mBgmName, 1, fadeSec, 1.0f);
+                    MenuSnd_RestartBGM_88D34(e->mBgmName, fadeSec, 1.0f, 1);
                 }
                 cf::CfGameManager::clearBdatTextEntries();
                 this->field_0x108 = 1;

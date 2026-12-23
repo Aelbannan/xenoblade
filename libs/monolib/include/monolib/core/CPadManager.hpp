@@ -158,11 +158,11 @@ Gamecube controllers, but the functionality was mostly removed in the release bu
 struct CPad{
     //Wiimote inputs
     struct CWpadData{
-        ml::CVec3 mPos; //0x78
-        ml::CVec3 mVec; //0x84
+        Vec mPos; //0x78
+        Vec mVec; //0x84
         float mSpeed; //0x90
-        ml::CVec3 mHorizon; //0x94
-        ml::CVec3 mHoriVec; //0xA0
+        Vec mHorizon; //0x94
+        Vec mHoriVec; //0xA0
         float mHoriSpeed; //0xAC
         float mDist; //0xB0
         float mDistVec; //0xB4
@@ -172,7 +172,7 @@ struct CPad{
     };
 
     struct CAccelData{
-        ml::CVec3 mAcc; //0x0
+        Vec mAcc; //0x0
         float mAccValue; //0xC
         float mAccSpeed; //0x10
     };

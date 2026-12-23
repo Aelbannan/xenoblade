@@ -148,8 +148,7 @@ void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
     if (gmScene == nullptr) {
         u8* source = *(u8**)((u8*)gmScene + 0x74);
         if (func_8049E51C(source) != 0) {
-            if (ScnRes_VertRayForward_E398(&pos, 0, 0, 0,
-                              lbl_eu_80666B50[0], 0.0f) != 0) {
+            if (ScnRes_VertRayForward_E398(&pos, lbl_eu_80666B50[0], 0.0f, 0, 0, 0) != 0) {
                 ScnRes_CopyEntryHead(&first, 0);
                 ScnRes_CopyEntryMid(&second, 0);
                 pos = first;

@@ -15,6 +15,8 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (lbl_eu_80663E14; lbl_eu_80663E24)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/CPcKizunagram.hpp"
 
 class CEventFile;
 
@@ -148,8 +150,9 @@ namespace cf{
         }
 
         u8* getImageBuf() const {
-            if (mImageBuf != 0) {
-                return mImageBuf;
+            u8* buf = mImageBuf;
+            if (buf != 0) {
+                return buf;
             }
             return 0;
         }
@@ -170,10 +173,10 @@ namespace cf{
             if (this == 0) return 0;
             CfNandEvent event;
             event.mCb = word;
-            event.mTag = tag;
-            event.mPayload = payload;
             event.mType = type;
             event.mSubtype = subtype;
+            event.mTag = tag;
+            event.mPayload = payload;
             event.mFlag = flag;
             mEventQueue.push_back(event);
             return 1;
@@ -275,27 +278,7 @@ struct CfNandTexBlock {
     CfNandTexSub sub; // +0x14
 };
 
-// One 0x18-byte party record copied into save buffers.
-struct CfNandRecord {
-    u32 w[6];
-};
-
-// Party block of the save image, copied whole into the slot header.
-struct CfNandParty {
-    CfNandRecord mRecord[2];
-};
-
-// Source view over the large manager object NandSaveBuild reads party data
-// from (progress words near +0xB260 and two records at +0xD1FC).
-struct CfNandSaveSource {
-    u8 _pad0[0xB260];
-    u16 mProgressLo; // 0xB260: low halfword of the source progress word; its low byte goes to CfNandSaveBuf::mProgressByte
-    u16 mProgressHi; // 0xB262: high halfword of the source progress word; copied to CfNandSaveBuf::mProgressHi by NandSaveBuild
-    u8 _pad4[0xD1FC - 0xB264];
-    CfNandParty mParty; // 0xD1FC
-};
-
-// Save buffer laid out by NandSaveBuild (CRC16 covers the first 0x9C80 bytes).
+// Save slot laid out by NandSaveBuild (0x9C80 bytes, CRC16 over all of it).
 struct CfNandSaveBuf {
     s16 mScenarioCounter; // 0x00: scenario counter
     u8 mMinute;           // 0x02
@@ -310,13 +293,14 @@ struct CfNandSaveBuf {
     u8 field10 : 8;
     u8 mProgressByte : 8; // 0x11: low byte of CfNandSaveSource::mProgressLo
     u16 field12;
-    CfNandParty mParty;      // 0x14
+    cf::CtrlObjectParamPartyIds mParty; // 0x14
     char mName[0x20];        // 0x44: bdat string column
     u16 mCharId;             // 0x64: character id
     u8 mSlotId;              // 0x66: slot id
     u8 mMessageCount;        // 0x67: message count
     u8 _pad68[0x18];
     CfNandTexBlock tex;      // 0x80
+    u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
 };
 
 
@@ -326,143 +310,46 @@ struct CfNandSaveBuf {
 extern u8 sNandDirEntryBuffer[];
 
 // --- imports used only by NandPackEntry ---
-extern "C" void KizunagramPackChart(u8* dst, const u8* src);   // kizuna compaction
+extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src);
+extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst);
 
 
-// Records copied whole between a live work entry and its save image. The
-// 12-byte records sit at halfword offsets (+0x02/+0x0E) and at +0x1C.
-struct CfNandEntryRec12 { u16 h[6]; };
-struct CfNandEntryBlk028 { u32 w[48]; }; // +0x28..+0xE8
-struct CfNandEntryBlk0E8 { u16 h[73]; }; // +0xE8..+0x17A
-
+// The entry head as retail copies it: member by member, without the two padding
+// halfwords. cf::CtrlObjectParamEntryHead holds the same members as plain
+// arrays, which C++ cannot assign one at a time.
+struct CfNandSlotIds { u16 ids[6]; };
+struct CfNandEntryItems { s16 items[6]; };
+struct CfNandEntryStats { cf::CtrlObjectParamArtsBlock stats[6]; };
+struct CfNandEntryArts { cf::CtrlObjectParamArtsRow rows[2]; };
 struct CfNandEntryHead {
-    u16 f000;
-    CfNandEntryRec12 f002;
-    CfNandEntryRec12 f00E;
-    u16 gap01A;
-    CfNandEntryRec12 f01C;
-}; // 0x28
+    u16 field_00;             // 0x000: character id
+    CfNandSlotIds field_02;   // 0x002
+    CfNandSlotIds field_0E;   // 0x00E
+    u16 gap1A;
+    CfNandEntryItems items;   // 0x01C
+    CfNandEntryStats stats;   // 0x028
+    CfNandEntryArts arts;     // 0x0E8
+};
 
-// One 0x304-byte destination entry built by NandPackEntry.
-struct CfNandWorkEntryDst {
-    CfNandEntryHead head;
-    CfNandEntryBlk028 blk028; // 0x28
-    CfNandEntryBlk0E8 blk0E8; // 0xE8
-    u16 gap17A;
-    u32 f17C;
-    f32 f180;
-    f32 f184;
-    f32 f188;
-    f32 f18C;
-    f32 f190;
-    f32 f194;
-    s16 f198;
-    s16 f19A;
-    s16 f19C;
-    u16 gap19E;
-    f32 f1A0;
-    f32 f1A4;
-    s16 f1A8;
-    s16 f1AA;
-    s16 f1AC;
-    s16 f1AE;
-    s16 f1B0;
-    s16 f1B2;
-    s16 f1B4;
-    s16 f1B6;
-    u8 f1B8;
-    u8 gap1B9[3];
-    f32 f1BC;
-    f32 f1C0;
-    f32 f1C4;
-    f32 f1C8;
-    f32 f1CC;
-    u8 f1D0;
-    u8 f1D1;
-    u8 f1D2;
-    u8 f1D3;
-    u8 f1D4;
-    u8 gap1D5[3];
-    f32 f1D8;
-    u32 f1DC;
-    u32 f1E0;
-    u32 f1E4;
-    u32 f1E8;
-    u32 f1EC;
-    u32 f1F0;
-    u8 kizuna[0xAC]; // 0x1F4: compact kizuna block (KizunagramPackChart)
-    u32 f2A0;
-    u32 f2A4;
-    u32 f2A8;
-    CTensionGauge mTension; // 0x2AC
-    u8 f2C0;
-    u8 tail[0x40]; // zero-filled scratch region
-    u8 gapEnd[3];
+// Saved form of one character entry (cf::CtrlObjectParamEntry): the entry head
+// and the battle parameters whole, the compact kizuna chart, and the actor's
+// +0x1600 words and tension gauge.
+struct CfNandWorkEntry {
+    CfNandEntryHead head;                   // 0x000
+    cf::CActorParam_UnkStruct3 battleParams; // 0x17C
+    CPcKizunaCompact kizuna;                // 0x1F4
+    u32 f2A0;                               // 0x2A0: CActorParam +0x1600
+    u32 f2A4;                               // 0x2A4: CActorParam +0x1604
+    u32 f2A8;                               // 0x2A8: CActorParam +0x1608
+    CTensionGauge mTension;                 // 0x2AC
+    u8 f2C0;                                // 0x2C0
+    u8 tail[0x40];                          // 0x2C1: entry 0 holds the pending event ids
 }; // 0x304
-
-// One 0x3DD4-byte source entry read by NandPackEntry.
-struct CfNandWorkEntrySrc {
-    CfNandEntryHead head;
-    CfNandEntryBlk028 blk028; // 0x28
-    CfNandEntryBlk0E8 blk0E8; // 0xE8
-    u16 gap17A;
-    u32 subSlot; // 0x17C: vtable slot dispatched at +0x224 via CActorParam::CActorParam_getBattleParams()
-    u8 gap180[0x15FC]; // 0x180..0x177B
-    u32 f177C;
-    u32 f1780;
-    u32 f1784;
-    u8 gap1788[0x44]; // 0x1788..0x17CB
-    u32 f17CC;
-    f32 f17D0;
-    f32 f17D4;
-    f32 f17D8;
-    f32 f17DC;
-    f32 f17E0;
-    f32 f17E4;
-    s16 f17E8;
-    s16 f17EA;
-    s16 f17EC;
-    u16 gap17EE;
-    f32 f17F0;
-    f32 f17F4;
-    s16 f17F8;
-    s16 f17FA;
-    s16 f17FC;
-    s16 f17FE;
-    s16 f1800;
-    s16 f1802;
-    s16 f1804;
-    s16 f1806;
-    u8 f1808;
-    u8 gap1809[3];
-    f32 f180C;
-    f32 f1810;
-    f32 f1814;
-    f32 f1818;
-    f32 f181C;
-    u8 f1820;
-    u8 f1821;
-    u8 f1822;
-    u8 f1823;
-    u8 f1824;
-    u8 gap1825[3];
-    f32 f1828;
-    u32 f182C;
-    u32 f1830;
-    u32 f1834;
-    u32 f1838;
-    u32 f183C;
-    u32 f1840;
-    u8 gap1844[0x1C90]; // 0x1844..0x34D3
-    CTensionGauge mTension; // 0x34D4
-    u8 gap34E8[0x4C];
-    u8 kizunaSrc[0x8A0]; // big kizuna block compacted into the destination
-}; // 0x3DD4
 
 // Whole destination buffer CRC16'd by NandPackEntry (0x6C28 bytes).
 struct CfNandWorkBuf {
-    u8 head[0x41F0]; // bulk-copied from the character blob
-    CfNandWorkEntryDst entry[14];
+    u8 head[0x41F0]; // cf::CtrlObjectParamWork up to its entries, copied whole
+    CfNandWorkEntry entry[14];
 };
 
 // --- imports for the save-image builder (NandImageMake) ---
@@ -517,7 +404,7 @@ struct CfNandSaveImage {
     u32 version;                  // 0x0C: 0x70002
     CfNandSaveTagBlock slotTag;   // 0x10
     CfNandSaveBuf slot;           // 0x20: save-slot payload built by NandSaveBuild
-    u8 slotPad[0x9BE8];           // pad the slot out to +0x9CC0
+    u8 slotPad[0x20];             // pad the slot out to +0x9CC0
     u8 pad9CC0[0x360];            // -> 0xA020
     CfNandSaveTagBlock flagTag;   // 0xA020
     u8 flagData[0x1220];          // 0xA030

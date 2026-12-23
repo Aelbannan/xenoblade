@@ -33,7 +33,6 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
 // groundProbeB ground probes.
-typedef int (*BE398PtrF32)(void*, u32, u32, u32, void*, f32);
 
 // name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
 const char* sMoveNeckJoint = "JUneck";
@@ -1787,16 +1786,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
 
     // Lift by the constant Y offset, run the screen probe on a copy of the
     // lifted point; the normal buffer is filled by ScnRes_CopyEntryMid.
-    nw4r::math::VEC3 lift;
-    lift.x = 0.0f;
-    lift.y = 0.3f;
-    lift.z = 0.0f;
-    nw4r::math::VEC3 lifted;
-    nw4r::math::VEC3Add(&lifted, (const nw4r::math::VEC3*)&world, &lift);
-    nw4r::math::VEC3 chk = lifted;
-    // Variant ABI (r7 ptr + f1): cast keeps the retail arg marshaling while
-    // the header decl stays canonical (CfCam BE398Fn convention).
-    if (((BE398PtrF32)ScnRes_VertRayForward_E398)(&chk, 0, 0, 0, &lifted, -1.0f) == 0) {  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
+    if (ScnRes_VertRayForward_E398(&(world + ml::CVec3(0.0f, 0.3f, 0.0f)), -1.0f, 0.0f, 0, 0, 0) == 0) {
         return;
     }
     ScnRes_CopyEntryHead(&world, 0);
@@ -2027,18 +2017,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
 
     // Lift to presentation height and run the screen/ground probes; the
     // probe buffer at +0xa0 receives the surface normal used below.
-    CfMoveVec3f lift;
-    lift.x = 0.0f;
-    lift.y = 0.3f;
-    lift.z = 0.0f;
-    CfMoveVec3f wpos;
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&wpos, (nw4r::math::VEC3*)&world,
-                        (nw4r::math::VEC3*)&lift);
-    CfMoveVec3f probe;
-    probe.x = wpos.x;
-    probe.y = wpos.y;
-    probe.z = wpos.z;
-    if (((BE398PtrF32)ScnRes_VertRayForward_E398)(&probe, 0, 0, 0, &wpos, -3.0f) == 0)  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
+    if (ScnRes_VertRayForward_E398(&(world + ml::CVec3(0.0f, 0.3f, 0.0f)), -3.0f, 0.0f, 0, 0, 0) == 0)
         return;
     ScnRes_CopyEntryHead(&world, 0);
     ml::CVec3 nrm;

@@ -418,7 +418,7 @@ void CfGimmickWarp::doWarp() {
             }
 
             ml::CVec3 probe = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&probe, 0, 0, 0, -4.0f, ScnRes_slopeCos45)) {
+            if (ScnRes_VertRayForward_E398(&probe, -4.0f, ScnRes_slopeCos45, 0, 0, 0)) {
                 ScnRes_CopyEntryHead(&pos, 0);
             }
             leader->CfObject_syncMoveTarget(&pos);
@@ -451,7 +451,7 @@ void CfGimmickWarp::doWarp() {
     } else {
         mTimer = 20.0f;
         field_74 |= 2;
-        CfGameManager::func_8008566C(0x14, &ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
+        CfGameManager::func_8008566C(0x14, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     }
 }
 
@@ -491,7 +491,7 @@ void CfGimmickWarp::finishWarp() {
             field_74 |= 2;
             mTimer = 35.0f;
             ml::CCol4 fade(0.0f, 0.0f, 0.0f, 0.0f);
-            CfGameManager::func_8008566C(0x14, &fade, 1);
+            CfGameManager::func_8008566C(0x14, fade, 1);
         }
     }
 }

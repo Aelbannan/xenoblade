@@ -2110,7 +2110,7 @@ CfEnumListHolder::CfEnumListHolder() {
     }
     cf::CfObjEnumList* list = this->list;
     list->mObjList.mCount = 0;
-    list->mObjInfoCount = 0;
+    list->mObjInfo.mCount = 0;
 }
 // Target us-800443a4: enum-list holder ctor with message fill. Seeds +0x00
 // from the CTaskGame object registry (CTaskGame::allocEnumList); when no slot is free,

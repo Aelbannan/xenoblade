@@ -728,8 +728,6 @@ ResInfoEntry* cf::CfRes::getEntryPtrAt(int a, int b) {
     return mTable.getEntryPtr(a, b);
 }
 
-ResInfoEntry* cf::CfRes::getEntry2() { return &mTable.entries[2]; }
-
 // CfRes_getInstPtr80: return the manager's +0x80 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr80() {
     if (CfRes_getInstance() != 0) {
@@ -738,9 +736,9 @@ ResInfoEntry* CfRes_getInstPtr80() {
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry2() { return &entries[2]; }
+ResInfoEntry* cf::CfRes::getEntry2() { return &mTable.entries[2]; }
 
-ResInfoEntry* cf::CfRes::getEntry3() { return &mTable.entries[3]; }
+ResInfoEntry* ResInfoTable::getEntry2() { return &entries[2]; }
 
 // CfRes_getInstPtrBC: return the manager's +0xbc region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtrBC() {
@@ -750,9 +748,9 @@ ResInfoEntry* CfRes_getInstPtrBC() {
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry3() { return &entries[3]; }
+ResInfoEntry* cf::CfRes::getEntry3() { return &mTable.entries[3]; }
 
-ResInfoEntry* cf::CfRes::getEntry4() { return &mTable.entries[4]; }
+ResInfoEntry* ResInfoTable::getEntry3() { return &entries[3]; }
 
 // CfRes_getInstPtrF8: return the manager's +0xf8 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtrF8() {
@@ -762,9 +760,9 @@ ResInfoEntry* CfRes_getInstPtrF8() {
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry4() { return &entries[4]; }
+ResInfoEntry* cf::CfRes::getEntry4() { return &mTable.entries[4]; }
 
-ResInfoEntry* cf::CfRes::getEntry5() { return &mTable.entries[5]; }
+ResInfoEntry* ResInfoTable::getEntry4() { return &entries[4]; }
 
 // CfRes_getInstPtr134: return the manager's +0x134 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr134() {
@@ -774,9 +772,9 @@ ResInfoEntry* CfRes_getInstPtr134() {
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry5() { return &entries[5]; }
+ResInfoEntry* cf::CfRes::getEntry5() { return &mTable.entries[5]; }
 
-ResInfoEntry* cf::CfRes::getEntry6() { return &mTable.entries[6]; }
+ResInfoEntry* ResInfoTable::getEntry5() { return &entries[5]; }
 
 // CfRes_getInstPtr170: return the manager's +0x170 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr170() {
@@ -785,6 +783,8 @@ ResInfoEntry* CfRes_getInstPtr170() {
     }
     return 0;
 }
+
+ResInfoEntry* cf::CfRes::getEntry6() { return &mTable.entries[6]; }
 
 ResInfoEntry* ResInfoTable::getEntry6() { return &entries[6]; }
 
@@ -937,12 +937,6 @@ u32 CfResSlot::getField4() { return field_04; }
 
 void CfResSlot::setHandle(u32 val) { field_00 = val; }
 
-u32 CfResSlot::getField8() { return field_08; }
-
-void CfResSlot::setField4(u32 val) { field_04 = val; }
-
-void CfResSlot::clearField8() { field_08 = 0; }
-
 // CfRes_rolloverResFields (0x80063C64): for each of the 7 resource-grid entries, move
 // the leftover of (field_04 - field_08) into field_04 and clear field_08.
 void CfRes_rolloverResFields() {
@@ -960,6 +954,12 @@ void CfRes_rolloverResFields() {
         }
     }
 }
+
+u32 CfResSlot::getField8() { return field_08; }
+
+void CfResSlot::setField4(u32 val) { field_04 = val; }
+
+void CfResSlot::clearField8() { field_08 = 0; }
 
 // CfRes_acquireSlot: resolve a resource id to one of the 7 resource-table slots.
 // If the handle lookup fails, special-case ids 3/8 re-check under the paired
@@ -1109,6 +1109,21 @@ void CfRes_decResRefByHandle(int handle) {
 void cfResNopValueSink(u32 value) { (void)value; CfRes_getInstance(); }
 
 void CfRes_stub_63990() {}
+
+// CfRes_setTblHandle
+// record at index `a`; when the handle already matches, bump its refcount
+// instead of re-registering.
+void CfRes_setTblHandle(int a, int b) {
+    cf::CfRes* inst = CfRes_getInstance();
+    if (inst != 0) {
+        if ((u32)b == (CfRes_getTblEntry(inst->mTable3, (u32)a))->getHandle()) {
+            (CfRes_getTblEntry(inst->mTable3, (u32)a))->incRefCount();
+        } else {
+            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setHandle((u32)b);
+            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setField4(1);
+        }
+    }
+}
 
 int CfRes_getDeviceFileSize(const char* path){
     int sz = CDeviceFile::getFileSize(path, 1);
@@ -1269,7 +1284,7 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, ml::FixStr<64>* path, ResInfo
     CFileHandle* handle = CDeviceFile::readCommonArchiveFile(
         b, path->c_str(), this, 0, 0);
     if (handle != 0) {
-        if (f != 4) {
+        if (f != PRIORITY_NORMAL) {
             CDeviceFile::tryUpdateJobPriority(handle, f);
         }
         e->initFields4(c, handle, b, size);
@@ -1488,15 +1503,7 @@ u8* ResInfoEntry::lookupNameSlot4() {
 // is located/cleaned up, a buffer is allocated (archive cache first, then the
 // MEM2/MEM1/scene memory-manager fallback chain) and handed to the loader.
 int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
-    // Declaration order feeds MWCC's callee-saved register coloring (retail:
-    // low=r25, check=r26, inst=r27, result=r28, queued=r29, bits=r30, e24=r31).
     int result = 0;
-    u32 low;
-    int check;
-    ResInfoTable* inst;
-    u32 bits;
-    int queued;
-    u32 e24bit;
     u32 out10;
     u32 outC;
 
@@ -1507,15 +1514,13 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         return 0;
     }
     CfRes_clearE28Mask(0x40);
-    inst = CfRes_getInstanceField();
-    bits = CfRes_extractBits27_5(packed);
+    ResInfoTable* inst = CfRes_getInstanceField();
+    u32 bits = CfRes_extractBits27_5(packed);
     CfRes_extractBits10_10(packed);
-    low = CfRes_getAddrLow10(packed);
-    // `check` starts as the pure-marker query and is later reused for the
-    // memory-probe result (retail keeps both in one register).
-    queued = 0;
-    check = CfRes_isPackedMarker(packed);
-    e24bit = cf::CfGameManager::getE24Bit18();
+    u32 low = CfRes_getAddrLow10(packed);
+    int queued = 0;
+    int check = CfRes_isPackedMarker(packed);
+    int e24bit = cf::CfGameManager::getE24Bit18();
 
     switch (bits) {
     case 2: {
@@ -1526,11 +1531,8 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         if (low == 9 || slot < 0) {
             queued = 1;
         } else {
-            u32 mode = 5;
-            if (flag != 0) {
-                mode = 4;
-            }
-            result = CfRes_tryResolveByBits(packed, packed, mode) != 0;
+            result = CfRes_tryResolveByBits(slot, packed,
+                                            flag != 0 ? PRIORITY_NORMAL : PRIORITY_LOW) != 0;
         }
         break;
     }
@@ -1572,119 +1574,124 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     if (flag != 0 && inst->findResEntry(packed, &out10, &outC)) {
         return 1;
     }
-    if (queued == 0 && check == 0) {
-        return result;
-    }
-
-    int size = CfRes_getPackedFileSize(packed);
-    if (flag != 0) {
-        ResInfoEntry* mgr = CfRes_getInstPtrBC();
-        mgr->cancelPendingRead();
-        if (!mgr->isField4Zero()) {
-            mgr->clear();
-        }
-        if (!inst->findHighEntryById(packed, &out10, &outC)) {
-            // Memory probe; kinds 3/4/0x16 carry a 0x3800 header allowance.
-            if (bits == 4 || bits == 3 || bits == 0x16) {
-                size += 0x3800;
-            }
-            check = KyoshinHeap_AllocNode(-((size + 0x7ff) & ~0x7FF), 1) == NULL;
-        }
-    }
-
-    // Fetch or create the resource record.
-    ResInfoEntry* entry = flag != 0 ? inst->findHighEntry(packed, &out10, &outC)
-                                    : inst->findLowEntryOrMark(packed, &out10, &outC);
-    if (entry == NULL) {
-        if (flag == 0) {
-            CfRes_setE28Mask(0x40);
-        }
-        return result;
-    }
-    if (entry->field_0x2C->getResourceBase(entry, 0) != NULL) {
-        // Already resident.
+    if (queued != 0 || check != 0) {
+        ResInfoEntry* entry;
+        int size = CfRes_getPackedFileSize(packed);
         if (flag != 0) {
-            entry->field_0x24 = CfRes_getE30();
-        } else if (entry->getLookupFlags() == 4 && !entry->checkMask(0x800)) {
-            entry->field_0x2C->isInUse(entry);
-        }
-        return 1;
-    }
-    if (size <= 0) {
-        return result;
-    }
-
-    // Allocation: archive cache first, then the memory-manager chain. The
-    // rounded request size doubles as CfRes_attachEntryData's third argument.
-    void* buf;
-    u32 rounded;
-    if (flag != 0) {
-        if (bits == 4 || bits == 3 || bits == 0x16) {
-            size += 0x3800;
-        }
-        rounded = (size + 0x7ff) & ~0x7FF;
-        if (check != 0) {
-            buf = KyoshinHeap_Alloc38(rounded);
-            if (buf == NULL) {
-                // Cache full: walk the MEM2 / MEM1 / scene-heap fallback chain.
-                inst->orFlags(2);
-                if (e24bit == 0) {
-                    return 0;
+            entry = CfRes_getInstPtrBC();
+            entry->cancelPendingRead();
+            if (!entry->isField4Zero()) {
+                entry->clear();
+            }
+            if (!inst->findHighEntryById(packed, &out10, &outC)) {
+                // Probe the cache; kinds 3/4/0x16 carry a 0x3800 header allowance.
+                int need = size;
+                if (bits == 4 || bits == 3 || bits == 0x16) {
+                    need += 0x3800;
                 }
-                for (int h = 0; h < 3; h++) {
-                    // 0 = MEM2, 1 = MEM1, 2 = the current scene heap.
-                    u32 handle;
-                    if (h == 0) {
-                        handle = (u32)mtl::MemManager::getHandleMEM2();
-                    } else if (h == 1) {
-                        handle = (u32)mtl::MemManager::getHandleMEM1();
+                check = KyoshinHeap_AllocNode(-((need + 0x7ff) & ~0x7FF), 1) == NULL;
+            }
+        }
+
+        // Fetch or create the resource record.
+        if (flag != 0) {
+            entry = inst->findHighEntry(packed, &out10, &outC);
+        } else {
+            entry = inst->findLowEntryOrMark(packed, &out10, &outC);
+        }
+        if (entry != NULL) {
+            if (entry->getResourceBase(0) == NULL) {
+                if (size > 0) {
+                    u32 rounded;
+                    void* buf;
+                    if (flag != 0) {
+                        if (bits == 4 || bits == 3 || bits == 0x16) {
+                            size += 0x3800;
+                        }
+                        rounded = (size + 0x7ff) & ~0x7FF;
+                        if (check != 0) {
+                            buf = KyoshinHeap_Alloc38(rounded);
+                            if (buf == NULL) {
+                                // Cache full: walk the MEM2 / MEM1 / scene-heap chain.
+                                inst->orFlags(2);
+                                if (e24bit != 0) {
+                                    for (int h = 0; h < 3; h++) {
+                                        u32 handle;
+                                        if (h == 0) {
+                                            handle = (u32)mtl::MemManager::getHandleMEM2();
+                                        } else if (h == 1) {
+                                            handle = (u32)mtl::MemManager::getHandleMEM1();
+                                        } else if (h == 2) {
+                                            handle = CfRes_getGameScene()->getBaseHandle();
+                                        }
+                                        if (rounded <= mtl::MemManager::getMaxAllocSize(handle)) {
+                                            if (h == 0) {
+                                                buf = mtl::MemManager::allocate_tail(handle, rounded, 0x20);
+                                            } else {
+                                                buf = mtl::MemManager::allocate_head(handle, rounded, 0x20);
+                                            }
+                                            if (buf != NULL) {
+                                                entry->orFlags(0x1000);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (buf == NULL) {
+                                        return 0;
+                                    }
+                                } else {
+                                    return 0;
+                                }
+                            }
+                            if (buf != NULL) {
+                                if (e24bit != 0) {
+                                    entry->orFlags(0x400);
+                                } else {
+                                    entry->orFlags(0x200);
+                                }
+                                entry->field_0x24 = CfRes_getE30();
+                            }
+                        } else {
+                            buf = KyoshinHeap_AllocNode(-(int)rounded, 0);
+                        }
+                        kind = PRIORITY_NORMAL;
                     } else {
-                        handle = CfRes_getGameScene()->getBaseHandle();
-                    }
-                    if (rounded <= mtl::MemManager::getMaxAllocSize(handle)) {
-                        buf = h == 0 ? mtl::MemManager::allocate_tail(handle, rounded, 0x20)
-                                     : mtl::MemManager::allocate_head(handle, rounded, 0x20);
-                        if (buf != NULL) {
-                            entry->orFlags(0x1000);
-                            break;
+                        // Round the request up to a whole 0xBD000 archive granule.
+                        int gran = size / 0xBD000;
+                        if (size % 0xBD000 != 0) {
+                            gran++;
+                        }
+                        rounded = gran * 0xBD000;
+                        buf = KyoshinHeap_Alloc38(rounded);
+                        if (buf == NULL) {
+                            CfRes_setE28Mask(0x40);
                         }
                     }
+                    if (buf != NULL) {
+                        CfRes_attachEntryData(entry, (u32*)buf, rounded);
+                        if (KyoshinHeap_Contains38(buf) != 0) {
+                            KyoshinHeap_Register38(buf, 0, packed);
+                        } else if (KyoshinHeap_Contains78(buf) != 0) {
+                            KyoshinHeap_Register78(buf, 0, packed);
+                        }
+                        result = CfRes_tryResolveType0(outC, packed, kind) != 0;
+                    } else {
+                        inst->orFlags(2);
+                    }
                 }
-                if (buf == NULL) {
-                    return 0;
+            } else {
+                // Already resident.
+                if (flag != 0) {
+                    entry->field_0x24 = CfRes_getE30();
+                } else if (entry->getLookupFlags() == 4 && !entry->checkMask(0x800)) {
+                    entry->isInUse();
                 }
+                result = 1;
             }
-            entry->orFlags(e24bit != 0 ? 0x400 : 0x200);
-            entry->field_0x24 = CfRes_getE30();
-            kind = 4;
-        } else {
-            buf = KyoshinHeap_AllocNode(-(int)rounded, 0);
-            kind = 4;
-        }
-    } else {
-        // Round the request up to a whole 0xBD000 archive granule; `kind`
-        // stays at the caller's value on this path.
-        int gran = size / 0xBD000;
-        if (size % 0xBD000 != 0) {
-            gran++;
-        }
-        rounded = gran * 0xBD000;
-        buf = KyoshinHeap_Alloc38(rounded);
-        if (buf == NULL) {
+        } else if (flag == 0) {
             CfRes_setE28Mask(0x40);
         }
     }
-
-    if (buf == NULL) {
-        return 0;
-    }
-    CfRes_attachEntryData(entry, (u32*)buf, rounded);
-    if (KyoshinHeap_Contains38(buf) != 0) {
-        KyoshinHeap_Register38(buf, 0, packed);
-    } else if (KyoshinHeap_Contains78(buf) != 0) {
-        KyoshinHeap_Register78(buf, 0, packed);
-    }
-    result = CfRes_tryResolveType0(outC, packed, kind) != 0;
     return result;
 }
 
@@ -1730,7 +1737,7 @@ void CfRes_setE28Mask(u32 bits) {
 }
 
 // vtable+0xC dispatch on *(self+0x2C) (retail: lwz r3,0x2c; lwz r12,0; lwz r12,0xc; mtctr; bctr)
-int ResInfoEntry::getLookupFlags() { return field_0x2C->getFlags(); }
+u32 ResInfoEntry::getLookupFlags() { return field_0x2C->getFlags(); }
 
 int ResInfoEntry::checkMask(u32 mask) {
     u32 val = field_0x00;
@@ -1745,6 +1752,40 @@ bool cf::CfRes::OnFileEvent(CEventFile* ev) {
 }
 
 u32 CfRes_getField4_64A6C(CEventFile* file) { return (u32)file->mFileHandle; }
+
+// CfRes_resolveTokenByBits: resolve a packed resource token by its bits-27 field: pick a
+// payload value (special-casing bits 2/7 to index fields of the token) and
+// hand off to CfRes_resolveGridToken. `b` is returned unchanged when zero.
+int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
+    if (b == 0) {
+        return b;
+    }
+    u32 bits = CfRes_extractBits27_5(b);
+    u32 low = CfRes_getAddrLow10(b);
+    int d;
+    if (bits == 2) {
+        d = (int)CfRes_getAddrLow10_64B70(b);
+    } else if (bits == 7) {
+        if (low == 0xa) {
+            d = 8;
+        } else {
+            d = 0;
+        }
+    } else if (bits == 8) {
+        return 0;
+    } else if (bits == 5) {
+        d = 6;
+    } else if (bits == 0xb) {
+        d = 7;
+    } else if (bits == 0xf) {
+        d = 0xa;
+    } else if (bits == 0x14) {
+        d = 9;
+    } else {
+        return 0;
+    }
+    return resolveGridToken(a, b, d, c);
+}
 
 u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
 
@@ -1788,40 +1829,6 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         b = 0;
     }
     return b;
-}
-
-// CfRes_resolveTokenByBits: resolve a packed resource token by its bits-27 field: pick a
-// payload value (special-casing bits 2/7 to index fields of the token) and
-// hand off to CfRes_resolveGridToken. `b` is returned unchanged when zero.
-int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
-    if (b == 0) {
-        return b;
-    }
-    u32 bits = CfRes_extractBits27_5(b);
-    u32 low = CfRes_getAddrLow10(b);
-    int d;
-    if (bits == 2) {
-        d = (int)CfRes_getAddrLow10_64B70(b);
-    } else if (bits == 7) {
-        if (low == 0xa) {
-            d = 8;
-        } else {
-            d = 0;
-        }
-    } else if (bits == 8) {
-        return 0;
-    } else if (bits == 5) {
-        d = 6;
-    } else if (bits == 0xb) {
-        d = 7;
-    } else if (bits == 0xf) {
-        d = 0xa;
-    } else if (bits == 0x14) {
-        d = 9;
-    } else {
-        return 0;
-    }
-    return resolveGridToken(a, b, d, c);
 }
 
 // ResInfoEntry::cmpField4Eq: out-of-line thunk for cf::IResInfo::cmpField4Eq.
@@ -1918,13 +1925,6 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     return b;
 }
 
-u32 ResInfoEntry::getField18() { return field_0x18; }
-
-void ResInfoEntry::setBits11() {
-    u32 val = field_0x00;
-    field_0x00 = (val & ~0x42) | 0x11;
-}
-
 // CfRes_resolveAndLinkB8 (0x80065748): resolve the packed id via CfRes_resolveSlotB8 and,
 // when the target grid entries are valid, link them into the resolved record.
 int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
@@ -1941,6 +1941,13 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
         p1->setBits11();
     }
     return v;
+}
+
+u32 ResInfoEntry::getField18() { return field_0x18; }
+
+void ResInfoEntry::setBits11() {
+    u32 val = field_0x00;
+    field_0x00 = (val & ~0x42) | 0x11;
 }
 
 // CfRes_resolveSlotB8 (0x80065810): resolve a packed resource token through the
@@ -2021,10 +2028,6 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     return (int)packed;
 }
 
-unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
-    return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
-}
-
 // CfRes_updateSlot16C (0x80065AEC): run the archive-update step for the manager's
 // +0x16c slot; when the slot's vtable probe returns an object, pack the
 // game-manager fields and store them into the slot.
@@ -2040,6 +2043,10 @@ void cf::CfRes::updateSlot16C(u32 size) {
         p->initFields4(packed, 0, vc, size);
         p->resetState2();
     }
+}
+
+unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
+    return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
 }
 
 // CfRes_resolveSlot16C: resolve/refresh a resource slot. When the lookup object
@@ -2220,28 +2227,6 @@ int CfResSlot::incRefCount() {
     return ++field_04;
 }
 
-// CfRes_setTblHandle
-// record at index `a`; when the handle already matches, bump its refcount
-// instead of re-registering.
-void CfRes_setTblHandle(int a, int b) {
-    cf::CfRes* inst = CfRes_getInstance();
-    if (inst != 0) {
-        if ((u32)b == (CfRes_getTblEntry(inst->mTable3, (u32)a))->getHandle()) {
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->incRefCount();
-        } else {
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setHandle((u32)b);
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setField4(1);
-        }
-    }
-}
-
-int CfRes_65818::decRefCount() {
-    if (field_04 > 0) {
-        field_04--;
-    }
-    return field_04;
-}
-
 int CfResSlot::decRefCount() {
     int v = (int)field_04;
     if (v > 0) {
@@ -2255,22 +2240,13 @@ int CfResSlot::incField8() {
     return ++field_08;
 }
 
-// CTTask<cf::CfResTask> destructor - base dtor body is empty (the deleting
-// CfResTask dtor drives the CProcess teardown). Defined BEFORE the CfResTask
-// dtor so MWCC inlines the base teardown (CProcess dtor + delete flag) into
-// it, reproducing the retail shape (the retail standalone symbol exists too).
-template<>
+// `inline`, because retail inlines this base destructor into ~CfResTask.
+template <>
 inline CTTask<cf::CfResTask>::~CTTask() {}
 
-// Destroy the embedded CfRes subobject at +0x54, then the CProcess base;
-// the delete-flag path is auto-emitted.
 cf::CfResTask::~CfResTask() {}
 
 void cf::CfResTask::Init() {}
-
-void cf::CfResTask::Move() {}
-
-void cf::CfResTask::Draw() {}
 
 // Term: tear down the embedded resource storage and clear the global
 // manager-singleton state.
@@ -2282,73 +2258,25 @@ void cf::CfResTask::Term() {
     gCfResInstance = 0;
 }
 
+void cf::CfResTask::Move() {}
 
-// cf::CfRes::CfRes() -- retail factory ctor. The retail symbol is the
-// pre-mangled name __ct__Q22cf5CfResFv (a global function, not a member: a
-// member ctor would return `this`, but retail returns the freshly allocated
-// manager object). Allocates a 0x1FA4-byte manager, constructs it as a
-// CProcess sub-process of `parent` (base ctor, interim CTTask vtable, null
-// PTMF slots, CfRes vtable, storage subobject, entry tables), publishes the
-// globals and registers the process.
-// Zero a run of entry-table slots; kept as a count-parameterized helper so
-// each inline expansion keeps the generic guarded counted-loop form.
-static inline void CfRes_zeroSlots(CfResSlot* slot, CfResSlot* end) {
-    while (slot < end) {
-        slot->field_00 = 0;
-        slot->field_04 = 0;
-        slot->field_08 = 0;
-        slot++;
-    }
+cf::CfResTask* cf::CfResTask::create(CProcess* parent, CScn* scene) {
+    CfResTask* task = new (CWorkThreadSystem::getWorkMem()) CfResTask(scene);
+    gCfResManager = task;
+    task->Regist(parent, false);
+    return task;
 }
 
-CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
-    u32 handle = CWorkThreadSystem::getWorkMem();
-    CfResManager* mgr = (CfResManager*)::operator new(0x1fa4, handle);
-    if (mgr != NULL) {
-        __ct__8CProcessFv((CProcess*)mgr);
-        // Hand-built construction: interim CTTask vtable, null PTMF slots for
-        // Move/Draw, then the real CfRes vtable.
-        u32* base54 = &mgr->storageVtable;
-        mgr->vtable = (u32)lbl_eu_805267EC;
-        // Copy the null member-function pointer into both callback slots
-        // (12-byte PTMF struct assignment reproduces the retail
-        // load-[1]/load-[0] pair then store order).
-        struct PTMF12 { u32 w[3]; };
-        *(PTMF12*)&mgr->mMoveFunc[0] = *(PTMF12*)__ptmf_null;
-        *(PTMF12*)&mgr->mDrawFunc[0] = *(PTMF12*)__ptmf_null;
-        mgr->vtable = (u32)lbl_eu_805267A4;
-        *base54 = (u32)lbl_eu_80526830;
-        new (&base54[1]) ResInfoTable;
-        // Entry tables live past the storage blob; deriving their addresses
-        // from the +0x54 pointer keeps the retail r30-relative offsets.
-        u32* tbl1 = base54 + 0x7B6;   // abs 0x1F2C
-        tbl1[0] = 0;
-        CfResSlot* s1 = (CfResSlot*)(tbl1 + 3);
-        tbl1[1] = 0;
-        tbl1[2] = 0;
-        CfRes_zeroSlots(s1, s1 + 2);
-        u32* tbl2 = base54 + 0x7BF;   // abs 0x1F50
-        tbl2[0] = 0;
-        CfResSlot* s2 = (CfResSlot*)(tbl2 + 3);
-        tbl2[1] = 0;
-        tbl2[2] = 0;
-        CfRes_zeroSlots(s2, s2 + 6);
-        gCfResInstance = (cf::CfRes*)base54;
-        ((cf::CfRes*)base54)->initArchiveTables(scene);
-    }
-    gCfResManager = mgr;
-    ((CProcess*)mgr)->Regist(parent, false);
-    return (CProcess*)mgr;
+void cf::CfResTask::Draw() {}
+
+inline CfResSlot::CfResSlot() : field_00(0), field_04(0), field_08(0) {}
+
+inline cf::CfRes::CfRes() {}
+
+inline cf::CfResTask::CfResTask(CScn* scene) {
+    gCfResInstance = &mRes;
+    mRes.initArchiveTables(scene);
 }
-
-
-char* CfRes_strcatAppend(char* buffer, const char* suffix) {
-    unsigned int length = (unsigned int)strlen(suffix);
-    strcat(buffer, suffix);
-    *(unsigned int*)(buffer + 0x40) += length;
-    return buffer;
-}
-
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // CTTask<CfResTask> is declared in kyoshin/cf/CfRes.hpp; the out-of-line
@@ -2371,8 +2299,13 @@ void CTTask<cf::CfResTask>::Draw() {
     }
 }
 
-extern "C" void func_80062BA0() {}
-extern "C" void func_80062CD0() {}
+char* CfRes_strcatAppend(char* buffer, const char* suffix) {
+    unsigned int length = (unsigned int)strlen(suffix);
+    strcat(buffer, suffix);
+    *(unsigned int*)(buffer + 0x40) += length;
+    return buffer;
+}
+
 
 // .sdata2 archive keys (defined before the .sdata pointers below).
 __declspec(section ".sdata2") __attribute__((aligned(8), used))
@@ -2386,7 +2319,7 @@ __attribute__((used))
 const char* gResKeyDap1 = lbl_eu_806661F4;
 // .sbss 0x10: manager/instance state (retail sizes; 80663D84 has no named
 // users, covered by the static pad word).
-CfResManager* gCfResManager;
+cf::CfResTask* gCfResManager;
 cf::CfRes* gCfResInstance;
 CScn* gCfResScene;
 __attribute__((used))

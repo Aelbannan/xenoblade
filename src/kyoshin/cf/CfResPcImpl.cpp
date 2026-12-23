@@ -538,18 +538,13 @@ void cf::CfResPcImpl::reload() {
     if (field_0A < 0) {
         return;
     }
-    int cond = 1;
-    if ((gmGameFlags & 0x2000000) == 0 && (gmGameFlags & 0x400) == 0 &&
-        (gmGameFlags & 0x40000) == 0) {
-        cond = 0;
-    }
+    bool cond = gmTestGameFlags(0x2000400) || gmTestGameFlags(0x40000);
     ResInfoTable* inst = CfRes_getInstanceField();
-    u32 f6c = field_00->field_0x6C;
-    if (f6c & 0x2) {
+    if (field_00->testFlags6C(0x2)) {
         field_00->field_0x6C &= ~0x3;
         return;
     }
-    if (!(f6c & 0x1)) {
+    if (!field_00->testFlags6C(0x1)) {
         return;
     }
     if (field_3E > 0) {
@@ -559,8 +554,8 @@ void cf::CfResPcImpl::reload() {
     int v034_0 = ResObj_GetWork_CCBC(0);
     int v034_6 = ResObj_GetWork_CCBC(6);
     int runSync = 1;
-    int reloadReady = 0;
     if (field_00->unk64 & 0x80000000) {
+        int reloadReady = 0;
         if (inst != 0) {
             int ret;
             if (cond != 0) {
@@ -585,36 +580,36 @@ void cf::CfResPcImpl::reload() {
                 }
             }
         }
-    }
-    if (reloadReady == 0) {
-        return;
+        if (reloadReady == 0) {
+            return;
+        }
     }
     if (field_00->unk64 & 0x2) {
         int v6 = ResObj_GetWork_CCBC(6);
         if (v6 != 0) {
             int v6b = ResObj_GetWork_CCBC(6);
-            if (((v6b >> 5) & 0x7F) != 0) {
-                u16 slot = field_00->unk8C_3;
-                if (slot == 0xB) {
+            if ((((u32)v6b >> 20) & 0x7F) != 0) {
+                if (field_00->unk8C_3 == 0xB) {
                     if (field_0A >= 0 && !(field_00->unk64 & 0x80000000)) {
-                        if (CfRes_tryResolveByBits(field_0A, 0x7E30400, 3) != 0) {
+                        if (CfRes_tryResolveByBits(field_0A, 0x7E300400, 3) != 0) {
                             field_00->field_0x6C |= 0x40000;
                         }
                     }
                     if (field_0A >= 0) {
-                        if (CfRes_tryResolveByBits(field_0A, 0xA630400, 3) != 0) {
+                        if (CfRes_tryResolveByBits(field_0A, 0xA6300400, 3) != 0) {
                             field_00->field_0x6C |= 0x200000;
                             field_08 = 1;
                         }
                     }
                 } else {
-                    u32 t = ((u32)v6b >> 5 & 0x7F) << 10;
+                    u32 t = ((u32)v6b >> 20 & 0x7F) << 10;
+                    u32 token = t | 0x78000000 | ((u32)field_00->unk8C_3 << 20);
                     if (field_0A >= 0 && !(field_00->unk64 & 0x80000000)) {
-                        if (CfRes_tryResolveByBits(field_0A, t | 0x78000000 | ((u32)slot << 20), 3) != 0) {
+                        if (CfRes_tryResolveByBits(field_0A, token, 3) != 0) {
                             field_00->field_0x6C |= 0x40000;
                         }
                     }
-                    u32 token = t | 0xA0000000 | ((u32)slot << 20);
+                    token = t | 0xA0000000 | ((u32)field_00->unk8C_3 << 20);
                     if (token != 0 && field_0A >= 0) {
                         if (CfRes_tryResolveByBits(field_0A, token, 3) != 0) {
                             field_00->field_0x6C |= 0x200000;
@@ -623,7 +618,7 @@ void cf::CfResPcImpl::reload() {
                     }
                 }
             } else {
-                field_00->field_0x6C &= ~0x20000;
+                field_00->field_0x6C &= ~0x40000;
             }
         }
     }
@@ -637,7 +632,7 @@ void cf::CfResPcImpl::reload() {
         } else if (field_40 != 0) {
             slotRes = (u32)v;
         } else {
-            slotRes = bdatPcPartsRes(field_00->unk8C_3, (s16)charData->field_0E[idx], (u16)(idx + 1), 0);
+            slotRes = bdatPcPartsRes(field_00->unk8C_3, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
         }
         if ((u32)v != slotRes) {
             v = (int)slotRes;
@@ -660,7 +655,7 @@ void cf::CfResPcImpl::reload() {
             if ((j == 0 && field_00->field_70C[0] != 0) || (j == 1 && field_00->field_70C[1] != 0)) {
                 int v = ResObj_GetWork_CCBC(j + 6);
                 if (v != 0) {
-                    CfResObj_unk3C(j, v);
+                    CfResObj_unk3C(v, j);
                     if (field_00->field_70C[j] == 0) {
                         field_00->field_70C[j] = 4;
                     }
@@ -671,7 +666,7 @@ void cf::CfResPcImpl::reload() {
     int token = 0;
     int v6 = ResObj_GetWork_CCBC(6);
     if (v6 != 0) {
-        token = (v6 & 0xFE0) | 0x58000400;
+        token = (v6 & 0x07F00000) | 0x58000400;
     }
     if (field_00->unk64 & 0x2) {
         if (token != 0) {
@@ -719,7 +714,8 @@ void cf::CfResPcImpl::advance() {
     ResInfoEntry* b = (ResInfoEntry*)CfRes_getArrayElem12Idx(state);
     ResInfoEntry* c = (ResInfoEntry*)CfRes_getArrayElem22Idx(state);
     ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
-    if ((field_00->unk64 & 0x80000000) != 0) {
+    bool usesSharedEntry = field_00->unk64 & 0x80000000;
+    if (usesSharedEntry) {
         b = (ResInfoEntry*)CfRes_getEntryPtrCol0(field_38);
         c = 0;
     }
@@ -729,15 +725,13 @@ void cf::CfResPcImpl::advance() {
         field_00->field_0x6C &= 0xFFD88C0F;
         field_08 = 0;
         // Log the mismatching resource handle through the format string.
-        u8 msgBuf[0x84];
-        ml::FixStr<128>* msg = (ml::FixStr<128>*)msgBuf;
-        msg->clear();
+        ml::FixStr<128> msg(true);
         int v1 = ResObj_GetWork_CCBC(0);
         int v2 = ResObj_GetWork_CCBC(0);
-        msg->format("%s(%x)", Tok_FormatRes(v2)->c_str(), v1);
+        msg.format("%s(%x)", Tok_FormatRes(v2)->c_str(), v1);
         return;
     }
-    if (field_00->field_0x6C & 0x2) {
+    if (field_00->testFlags6C(0x2)) {
         field_00->field_0x6C &= 0xFFD88C0E;
         field_08 = 0;
         return;
@@ -748,21 +742,12 @@ void cf::CfResPcImpl::advance() {
         // Position the player: add a fixed offset to its current position,
         // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
         ml::CVec3 pos = *field_00->CfObject_getPosVector();
-        ml::CVec3 off;
-        off.x = 0.0f;
-        off.y = 2.0f;
-        off.z = 0.0f;
-        ml::CVec3 sum = pos + off;
-        ml::CVec3 work = sum;
+        ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 scratch;
         if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
             pos = work;
         }
-        ml::CVec3 zero;
-        zero.x = 0.0f;
-        zero.y = 0.0f;
-        zero.z = 0.0f;
-        ScnRes_ResolveGroundHeight(&pos, &zero, 0x44A05, 0, 0, 0, 0.7f,
+        ScnRes_ResolveGroundHeight(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
                       1.4f, -0.1f, ScnRes_slopeCos45,
                       0.3f);
         field_00->CfObject_applyMoveOffset(&pos, 3.0f);
@@ -811,12 +796,12 @@ void cf::CfResPcImpl::advance() {
         u8* h = 0;
         int v1 = ResObj_GetWork_CCBC(1);
         if (v1 != 0) {
-            s16 st = field_0A;
-            if (st < 0) {
+            if (field_0A < 0) {
                 h = 0;
             } else {
-                ResInfoEntry* a2 = CfRes_getPcGridEntry(st, 0);
-                h = (u8*)(a2[1].field_0x2C)->getResourceBase(&a2[1], slot);
+                u16 pcNo = field_00->unk8C_3;
+                ResInfoEntry* parts = CfRes_getPcGridEntry(field_0A, 0);
+                h = (u8*)parts[1].field_0x2C->getResourceBase(&parts[1], pcNo);
             }
         }
         field_00->field_0x90 = h;
@@ -839,18 +824,13 @@ void cf::CfResPcImpl::advance() {
         }
     }
     if (field_00->field_0x6C & 0x10) {
-        // FixStr<64> name buffer (mString[64] + mLength); cleared inline
-        // (retail stb/stw - the out-of-line FixStr ctor would emit a bl).
-        u8 buf64[0x44];
-        ml::FixStr<64>& name = *(ml::FixStr<64>*)buf64;
-        name.mString[0] = 0;
-        name.mLength = 0;
+        ml::FixStr<64> name(true);
         if (field_00->field_0x9C == 0) {
             Tok_FormatStr(name, b->field_0x04, 1, 0);
             field_00->field_0x94 = (s32)(b->field_0x2C)->getResourceBase(b, slot);
             field_00->field_0x9C = initMcaFile(CfRes_getScene(),
                                                          (u8*)field_00->field_0x94,
-                                                         (const char*)&name);
+                                                         name.c_str());
         }
         if (field_00->field_0x6C & 0x10000) {
             if (field_00->mField6D4 == 0) {
@@ -858,19 +838,18 @@ void cf::CfResPcImpl::advance() {
                 field_00->mField708 = (u32)(f->field_0x2C)->getResourceBase(f, slot);
                 field_00->mField6D4 = initMcaFile(CfRes_getScene(),
                                                               (u8*)field_00->mField708,
-                                                              (const char*)&name);
+                                                              name.c_str());
             }
         }
     }
     if (field_00->field_0x6C & 0x40000) {
         field_00->mField6DC = c;
         int v6 = ResObj_GetWork_CCBC(6);
-        field_00->mField6E0 = ((u32)slot << 20) | 0x78000000 | ((u32)v6 >> 10) & 0x3F8000;
+        field_00->mField6E0 = ((u32)field_00->unk8C_3 << 20) | 0x78000000 | (((u32)v6 >> 20 & 0x7F) << 10);
     }
     mtl::MemManager::setMemInitFlag(true);
-    u32 f68 = field_00->mFlags68;
-    int b20 = (f68 >> 11) & 1;
-    if (f68 & 0x100000) {
+    bool b20 = field_00->mFlags68 & 0x100000;
+    if (field_00->mFlags68 & 0x100000) {
         field_00->syncVisFlag(0);
 field_00->CfObject_syncModelRate(1.0f);
         if (!(field_00->mFlags68 & 0x10000000)) {
@@ -944,36 +923,38 @@ void cf::CfResPcImpl::CfResObj_noop24() {
 // accesses go through impl->field_00 directly (retail reloads it at every
 // site; the model object at +0x98 is held in one register across the block).
 void cf::CfResPcImpl::open() {
-    // Declared to steer MWCC onto the retail register map:
-    // slot=r31, entry_c=r30, entry_d=r29, entry_e=r28, ok/state=r27.
-    u16 slot;
-    s16 state;
-    ResInfoEntry* entry_c;
-    ResInfoEntry* entry_d;
-    ResInfoEntry* entry_e;
-    int ok;
-    slot = field_00->unk8C_3;
-    state = field_0A;
-    entry_c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
-    entry_d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
-    entry_e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
-    ok = 1;
+    u32 slot = field_00->unk8C_3;
+    s16 state = field_0A;
+    ResInfoEntry* entry_c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
+    ResInfoEntry* entry_d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
+    ResInfoEntry* entry_e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
+    int ok = 1;
     if (field_00->unk64 & 0x80000000) {
-        if (field_00->field_0x6C & 0x20000) {
-            if (field_34 != 0) {
-                entry_e = (ResInfoEntry*)field_34;
-            } else if (field_3C >= 0) {
-                entry_e = (ResInfoEntry*)CfRes_getEntryPtrCol0(field_3C);
+        if (field_00->testFlags6C(0x20000)) {
+            u32 installed = field_34;
+            s16 index = field_3C;
+            if (installed != 0) {
+                entry_e = (ResInfoEntry*)installed;
+            } else if (index >= 0) {
+                entry_e = (ResInfoEntry*)CfRes_getEntryPtrCol0(index);
             } else {
                 field_00->field_0x6C &= ~0x20000;
             }
         }
     }
-    // Copy the 0x50-byte position table from the static block into
-    // table[1..10]; table[0] shares its first word with the mLength slot of
-    // the FixStr buffer below (retail stack layout).
-    cf::CfResPcPosTableEntry table[11];
-    *(cf::CfResPcPosTable*)(table + 1) = cfResPcPosTableData;
+    // Weapon shadow size per character (1-based character number).
+    f32 shadowSize[10][2] = {
+        {0.1f, 0.9f},
+        {0.04f, 0.9f},
+        {0.19f, 0.9f},
+        {0.07f, 0.9f},
+        {0.1f, 0.9f},
+        {0.19f, 0.9f},
+        {0.1f, 0.9f},
+        {0.19f, 0.9f},
+        {0.1f, 0.9f},
+        {0.1f, 0.9f},
+    };
     if ((field_00->field_0x6C & 0x3000) &&
         (entry_d->field_0x2C)->isInUse(entry_d) == 0) {
         ok = 0;
@@ -999,19 +980,18 @@ void cf::CfResPcImpl::open() {
                     field_00->mField6F8[0]->flags7A4 |= 0x400000;
                 }
                 if (obj98 != 0 && field_00->mField6F8[0] != 0) {
-                    if ((field_00->unk64 & 0x2) && !(gmGameFlags & 0x20400)) {
-                        field_00->CfObject_getProgressLow();
-                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[0])->vfunc48(1.0f);
+                    if (!(field_00->unk64 & 0x2) || !(gmGameFlags & 0x2040400)) {
+                        f32 rate = field_00->CfObject_getProgressLow();
+                        field_00->mField6F8[0]->vfunc48(rate);
                     }
                     if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[0], cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 0) == 0) {
                         field_00->CfObjectMove_releaseSlotById(0);
                     } else {
-const char* bdat = cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
-                        scnImN4SetShadowNd(obj98, bdat, 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, bdat, table[slot].field_00, table[slot].field_04);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[0])->vfunc9C(2, 0);
+                        field_00->mField6F8[0]->vfunc9C(2, 0);
                     }
                 }
             }
@@ -1024,27 +1004,26 @@ const char* bdat = cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
                     field_00->mField6F8[1]->flags7A4 |= 0x400000;
                 }
                 if (obj98 != 0 && field_00->mField6F8[1] != 0) {
-                    if ((field_00->unk64 & 0x2) && (gmGameFlags & 0x20400)) {
-                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc48(1.0f);
+                    if ((field_00->unk64 & 0x2) && (gmGameFlags & 0x2040400)) {
+                        field_00->mField6F8[1]->vfunc48(1.0f);
                     } else {
-                        field_00->CfObject_getProgressLow();
-                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc48(1.0f);
+                        f32 rate = field_00->CfObject_getProgressLow();
+                        field_00->mField6F8[1]->vfunc48(rate);
                     }
                     if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[1], cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 0) == 0) {
                         field_00->CfObjectMove_releaseSlotById(1);
                     } else {
-const char* bdat2 = cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
-                        scnImN4SetShadowNd(obj98, bdat2, 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, bdat2, table[slot].field_00, table[slot].field_04);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        reinterpret_cast<CScnItemModel*>(field_00->mField6F8[1])->vfunc9C(2, 0);
+                        field_00->mField6F8[1]->vfunc9C(2, 0);
                     }
                 }
             }
         }
         if ((field_00->field_0x6C & 0x20000) && field_00->mField6D8 == 0) {
-            ml::FixStr<64> buf;
+            ml::FixStr<64> buf(true);
             Tok_FormatStr(buf, entry_e->field_0x04, 1, 0);
             field_00->mField704 = (entry_e->field_0x2C)->getResourceBase(entry_e, slot);
             CMcaFile mca((u8*)field_00->mField704);
@@ -1112,17 +1091,4 @@ void cf::CfResPcImpl::ResObj_DispatchState_CCE0()
     }
 }
 
-
-
-// Typified retail data (replaces the old generated byte blobs). Layout from
-// build/us/asm/kyoshin/cf/CfResPcImpl.s. Reloc sites are zero bytes in the
-// .o, so typed pointer tables match byte-for-byte; reloc names are ignored
-// by the data gate when bytes match.
-// .rodata 0x50: position table copied by CfResPcImpl_open (10 float pairs).
-__attribute__((aligned(8), used))
-// name-guess: typed 0x50 position table copied by CfResPcImpl_open.
-const cf::CfResPcPosTable cfResPcPosTableData = { {
-    {0.1f, 0.9f}, {0.04f, 0.9f}, {0.19f, 0.9f}, {0.07f, 0.9f}, {0.1f, 0.9f},
-    {0.19f, 0.9f}, {0.1f, 0.9f}, {0.19f, 0.9f}, {0.1f, 0.9f}, {0.1f, 0.9f},
-} };
 

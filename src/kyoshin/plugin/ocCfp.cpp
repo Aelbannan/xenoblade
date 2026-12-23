@@ -4,7 +4,7 @@
 #include "kyoshin/plugin/ocCfp.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-int getType9Value(VMThread* ths, int a, int val){
+int cfp(VMThread* ths, int a, int val){
     VMArg arg;
     arg.type = 9;
     arg.unk2 = val;
@@ -21,7 +21,7 @@ int getCtrlWordA33C(VMThread* ths){
     return 1;
 }
 
-int getCtrlWordA37C(VMThread* ths){
+int min(VMThread* ths){
     VMArg arg;
     arg.type = 3;
     arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA37C();
@@ -29,7 +29,7 @@ int getCtrlWordA37C(VMThread* ths){
     return 1;
 }
 
-int getCtrlWordDiv3(VMThread* ths){
+int timeIdx(VMThread* ths){
     VMArg arg;
     arg.type = 3;
     arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA33C() / 3;
@@ -93,8 +93,8 @@ BOOL vmOCRegist(OCData* pOC);
 // .data object 0x80525CF0 (three entries plus a null terminator).
 static OCProperty sCfpProperties[4] = {
     { "hour", (OCGetSetFunc)getCtrlWordA33C, (OCGetSetFunc)setCtrlConfigA, 0 },
-    { "min", (OCGetSetFunc)getCtrlWordA37C, (OCGetSetFunc)setCtrlConfigB, 0 },
-    { "timeIdx", (OCGetSetFunc)getCtrlWordDiv3, 0, 0 },
+    { "min", (OCGetSetFunc)min, (OCGetSetFunc)setCtrlConfigB, 0 },
+    { "timeIdx", (OCGetSetFunc)timeIdx, 0, 0 },
     { 0, 0, 0, 0 },
 };
 
@@ -109,7 +109,7 @@ static OCSelector sCfpSelectors[3] = {
 // name-guess: root OCData for the script-facing "cfp" object; retail
 // .data object 0x80525D58.
 static OCData sCfpData[1] = {
-    { "cfp", (OCCtorFunc)getType9Value, sCfpProperties, sCfpSelectors },
+    { "cfp", (OCCtorFunc)cfp, sCfpProperties, sCfpSelectors },
 };
 
 void ocCfpRegist() {

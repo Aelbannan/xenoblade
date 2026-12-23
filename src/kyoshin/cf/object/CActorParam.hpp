@@ -510,7 +510,7 @@ namespace cf {
         virtual float CActorParam_UnkVirtualFunc72();  //0x1B4
         virtual void CActorParam_UnkVirtualFunc73(float val);  //0x1B8
         virtual void CActorParam_setMoveRate(float val);  //0x1BC
-        // Retail setActorStatusSelect leaves a booleanized int in r4 into the bctr
+        // Retail dispWeapon leaves a booleanized int in r4 into the bctr
         // (ocUnit.cpp); the CfObjectEne Fv impl ignores it.
         virtual f32* CActorParam_UnkVirtualFunc75();  //0x1C0
         virtual f32* CActorParam_getMoveRate();  //0x1C4
@@ -686,7 +686,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     u32* CActorParam_getMarkKindPtr() { return CActorParam_UnkVirtualFunc113(); } //0x258
     bool CActorParam_isMarkVisible() { return CActorParam_UnkVirtualFunc115(); } //0x260
     // Wave-40 UnkVirtual mop-up alias (non-virtual, inline): same-slot
-    // forwarder for the ocUnit setActorStatusSelect call site (booleanized flag in
+    // forwarder for the ocUnit dispWeapon call site (booleanized flag in
     // r4, ignored by the Ene impl which returns the +0x1828 status block).
     // The virtual keeps its Unk name (hand-built vtables spell the mangled
     // name). MWCC inlines the identical virtual dispatch.

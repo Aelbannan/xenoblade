@@ -22,8 +22,6 @@ class CfCamEventManager;
 struct CfResBuffer;
 class CtrlWork;
 class CSysWinBuff;
-struct Unk87588Data;
-struct BdatTextEntry;
 struct ResInfoEntry;
 struct BdatHeader;
 namespace ml { struct CVec3; struct CCol4; }
@@ -208,8 +206,9 @@ public:
     static void togglePauseFlag(u32 mask, bool enable);
     static u16 getEventCounterA();
     static void setEventCounterA(u16 value);
-    static u8 getGlobalFlag34();
+    static bool getGlobalFlag34();
     static void func_8007F9C4();
+    void trackPlayerMove();
     static void refreshCameraIfCurrentView();
     static void resetCameraIfCurrentView();
     static u32 queueCameraRequest(u8 first, u32 second, u32 third, u32* fourth, int fifth);
@@ -317,10 +316,9 @@ public:
     static void enableFlag40();
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static bool compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second);
+    static bool compareFloatVectors(const ml::CCol4& first, const ml::CCol4& second);
     static void setPackedSlotId(CfObjectMove* obj, u16 index, u32 offset);
     static void disableFlag20();
-    static BdatTextEntry* copyBdatTextEntryFull(BdatTextEntry* destination, const BdatTextEntry* source);
     static void queueSceneEventA(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void queueSceneEventB(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void queueSceneEventC(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float yaw);
@@ -342,7 +340,7 @@ public:
     void clearPartyMaskFlag();
     static void loadPartyResources(u32 value);
     static void func_800853C8();
-    static void func_8008566C(u32 mode, const ml::CCol4* color, u32 third);
+    static void func_8008566C(u32 mode, const ml::CCol4& color, u32 third);
     static u32 isFadeIdle();
     static int isSceneReadyForInput();
     static bool isSceneActive();
@@ -411,11 +409,3 @@ void setObjectFlags64(cf::CfObject* obj, u32 flags);
 void attachObjectText(cf::CfObject* obj, const char* text, u32 value);
 void setObjectItemId(cf::CfObject* obj, u16 value);
 void setObjectFieldA8(cf::CfObjectEff* eff, ResInfoEntry* source);
-
-// CfRes manager factory under its retail pre-mangled name (defined in
-// kyoshin/cf/CfRes.cpp, called from UnkClass_8007DAE0::init). Kept here, not
-// in CfRes.hpp: CfRes.cpp sees it through this header, and moving the
-// hand-mangled C declaration would only shift the mangled_c count between
-// units. The real fix is a cf::CfRes construction path with the retail name.
-class CProcess;
-extern "C" CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene);

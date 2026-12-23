@@ -2,13 +2,21 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/CfSoundMan.hpp"
 
 // One 0x38-byte ambient-sound control entry, filled from one bdat row by
 // CtrlWork::fill and advanced per frame by CtrlState::tick.
 struct CtrlState {
-    CtrlState()
-        : m1C(1.0f), m20(0.0f), m28(1.0f), m2C(0xFFFF), m2E(0), m30(0),
-          m32(0) {}
+    CtrlState();
+
+    bool isPlaying() const { return m2C != 0xFFFF; }
+    // Fades the sound out and forgets its handle.
+    void stop(u32 fadeFrames) {
+        if (isPlaying()) {
+            CfSoundMan_ApplySlotStop(1, m2C, fadeFrames);
+        }
+        m2C = 0xFFFF;
+    }
 
     void clearHandle();
     void tick(ml::CVec3* listenerPos, int farArg);
@@ -48,7 +56,7 @@ public:
     static void applyVolumeStore(u32 id, u32 kind, float scale);
     static void setDisabled(u8 v);
     static void setRestrict(u8 v);
-    static void setPair(ml::CVec3* pos, ml::CVec3* target);
+    static void setPair(const ml::CVec3& pos, const ml::CVec3& target);
     static void clearPair();
 
     static CtrlWork* spInstance;

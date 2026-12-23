@@ -186,8 +186,14 @@ struct ResInfoEntry {
     s16 field_0x38;             // 0x38 - dirty counter (lha)
     s16 field_0x3A;             // 0x3A - availability counter (lha)
 
+    ResInfoEntry();
+
     // Entry-state helpers and out-of-line thunks over the field_0x2C policy
     // object (CfRes.cpp; onRelease/onLoaded return on a null policy).
+    // Resource base through the policy object. IResInfo.cpp's grid walks need
+    // the inlined call: updateGrids keeps the result in the register an inline
+    // function's return value gets.
+    void* getResource() { return field_0x2C->getResourceBase(this, 0); }
     void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size);
     void setBits1_2();
     void onRelease();
@@ -203,7 +209,7 @@ struct ResInfoEntry {
     unsigned long isField4Zero();
     void clear();
     void orFlags(u32 bits);
-    int getLookupFlags();
+    u32 getLookupFlags();
     int checkMask(u32 mask);
     int cmpField4Eq(u32 val);
     u32 getField18();
@@ -237,9 +243,8 @@ struct ResListUS {
 // The IResInfo resource table (constructor at 0x80067974): flag word, 130
 // 0x3C-stride records from +0x04, the 13 embedded per-category policy
 // objects (Pc is used by two categories), then the reslist<u16> ring.
-// Flag word + the 130 records; its constructor clears them before the
-// policy objects and the reslist of ResInfoTable are constructed (retail
-// store order in __ct__12ResInfoTableFv).
+// Flag word + the 130 records: a base of its own, because retail clears both
+// before the policy objects and the reslist of ResInfoTable are constructed.
 struct ResInfoEntryTable {
     u32 flags;                    // 0x00
     ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C

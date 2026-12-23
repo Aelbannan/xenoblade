@@ -199,8 +199,7 @@ s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA,
 }
 
 // Forward the vertical ray registration pass to the collision manager.
-s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
-                                          f32 yBound) {
+s32 ScnRes_VertRayForward_E398(const void* pos, f32 rayLen, f32 yBound, u32 filterA, u32 mode, u32 flag) {
     sColiMoverState.updownRayPass(*static_cast<const ml::CVec3*>(pos), filterA, mode, flag, rayLen, yBound);
     return sColiHitCount;
 }

@@ -92,7 +92,13 @@ namespace ml {
         }
 
         CVec3 operator*(const CVec3& vec) const {
-            return CVec3(
+            CVec3 out;
+            mul(out, vec);
+            return out;
+        }
+
+        void mul(CVec3& outVec, const CVec3& vec) const {
+            outVec.set(
                 vec.x*m[0][0] + vec.y*m[0][1] + vec.z*m[0][2],
                 vec.x*m[1][0] + vec.y*m[1][1] + vec.z*m[1][2],
                 vec.x*m[2][0] + vec.y*m[2][1] + vec.z*m[2][2]);

@@ -7352,3 +7352,21 @@ either zero and unrelocated in retail or present there at its raw offset. A whol
 
 When one dropped object shifts a later one and re-packing takes the shift back, the padding kept behind the second dropped
 object is removed as well, as mwld does. Needed for code_800B06A4's string pool once CfGameManager emits two more RTTI names.
+
+## 2026-12-23: game manager, plugins, save data, object lists and resources (w10 round 2)
+
+- `gObjectMoveRateScale` now has its owner, CfGameManager: it is the first word of that unit's .sdata, and the unit's RTTI names
+  follow it. Retail keeps the zero as initialised data. About 30 plain spellings and a static local in the inline getter all go to
+  .sbss, so `#pragma explicit_zero_data` surrounds the one variable. Inferred, not proven. This replaces the earlier note that left
+  it undefined; eleven functions depend on its address.
+- Script functions in ocUnit, ocMsg, ocLog and the plugins have the names of the game's own script tables.
+- CVec3::isZero is one expression and CMat33 `operator*` goes through `mul`; both measured over the whole tree, no loss.
+- ScnRes_VertRayForward_E398 is (pos, rayLen, yBound, filterA, mode, flag) and MenuSnd_RestartBGM_88D34 is (name, f1, f2, flag):
+  only these orders give the callers' code. All callers converted.
+- `ml::CFlags<T>` (util/flagword.hpp) is the flag-word class. w4's CFlag<T> is the same idea; one of them stays (w4 round 7).
+- CfNandSaveBuf is the whole 0x9C80-byte slot. Object list filters, resource tags and ray offsets corrected from retail's branches.
+- NandListHasFile, NandMakeDummyImage, NandMakeEmptyImage, distToSegmentXZ, trackPlayerMove: names are guesses.
+- MathCalls.hpp is down to two CVec3 constructors, used only by CPartsChangeMan::DispatchChangeRecord. Lead there: declaring the
+  unit's helpers `inline` pushes the caller over the inline budget and brings the calls back, with one call too many.
+- Open: goto dispatch in walkParamType9/walkParamRecords, NandSaveBuild, NandApplySave, gmGameFlags/gmPauseFlags as flag words.
+- CfCam's `dont_inline` region turns CFlags members into real calls, so the 0x4EC and 0x530 getters there read `mBits` directly.

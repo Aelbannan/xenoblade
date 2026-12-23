@@ -1607,7 +1607,7 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
 
 static inline void aiListClear(cf::CfObjEnumList* list) {
     list->mObjList.mCount = 0;
-    list->mObjInfoCount = 0;
+    list->mObjInfo.mCount = 0;
 }
 
 // Same shape as dispatchAct for the primary target: entry.b2 picks the
@@ -1803,7 +1803,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             if (unkB18 != 0) break;
             cf::CfObjEnumList* list = it.get();
             list->mObjList.mCount = 0;
-            list->mObjInfoCount = 0;
+            list->mObjInfo.mCount = 0;
             u32 id = mOwner->CActorParam_findMaxGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();
@@ -1824,7 +1824,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             if (unkB18 != 0) break;
             cf::CfObjEnumList* list = it.get();
             list->mObjList.mCount = 0;
-            list->mObjInfoCount = 0;
+            list->mObjInfo.mCount = 0;
             u32 id = mOwner->CActorParam_findMinGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();

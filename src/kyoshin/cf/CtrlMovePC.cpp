@@ -97,7 +97,7 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
         ml::CVec3 probe(mpDataPtr->mField28->CfObject_getPosVector()->x + 0.5f * dir.x,
                         2.0f + mpDataPtr->mField28->CfObject_getPosVector()->y,
                         mpDataPtr->mField28->CfObject_getPosVector()->z + 0.5f * dir.z);
-        if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f, 0.0f) != 0) {
+        if (ScnRes_VertRayForward_E398(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
             if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
                 mFlags50 |= 0x1000u;
             }
@@ -1772,7 +1772,7 @@ int cf::CtrlMovePC::tickState() {
                         dir.normalizeSub();
                         ml::CVec3 probe = *mObject->CfObject_getPosVector() + dir;
                         probe.y += 1.0f;
-                        if (ScnRes_VertRayForward_E398(&probe, 0x44a05, 0, 0, -3.0f, ScnRes_slopeCos45) != 0
+                        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x44a05, 0, 0) != 0
                             && ScnRes_EntryFlagThunk_E5A4(0x400, 0) != 0) {
                             dir = dir * -1.0f;
                             this->lerpVelocity(&dir);
@@ -1809,7 +1809,7 @@ int cf::CtrlMovePC::tickState() {
                 dir = *mObject->CfObject_getPosVector() + mVec90 * 0.8f;
                 dir.y += 2.0f;
                 int clear = 0;
-                if (ScnRes_VertRayForward_E398(&dir, 0x4a05, 0, 0, -4.0f, ScnRes_slopeCos45) != 0) {
+                if (ScnRes_VertRayForward_E398(&dir, -4.0f, ScnRes_slopeCos45, 0x4a05, 0, 0) != 0) {
                     if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) == 0 || (mObject->mTarget[0]->field4EC & 0x100u)) {
                         clear = 1;
                     }
@@ -2024,7 +2024,7 @@ void cf::CtrlMovePC::updatePairFollow() {
                 f32 radius = 1.0f + (mArr124[16] >> 4);
                 probe.x += radius * ml::math::sin(angle);
                 probe.z += radius * ml::math::cos(angle);
-                if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -10.0f, 0.7071f) != 0
+                if (ScnRes_VertRayForward_E398(&probe, -10.0f, 0.7071f, 0x4a05, 0, 0) != 0
                     && ScnRes_EntryFlagThunk_E5A4(0x20000, 0) == 0) {
                     f32 reach = 19.0f;
                     ml::CVec3 spot;

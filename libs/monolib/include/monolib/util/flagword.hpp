@@ -11,3 +11,37 @@
 extern "C" int testFlagMask(u32* flags, u32 mask);
 extern "C" void clearFlagMask(u32* flags, u32 mask);
 void zeroFirstWord(u32* word);
+
+namespace ml {
+
+// Bit-flag word with inline members; the three helpers above are its
+// out-of-line copies (test, clear, clear all). Global flag words are
+// constructed at run time (CfGameManager's static initialiser), and a test
+// followed by an update reads the word twice.
+// name-guess: the class and member names.
+template <typename T>
+struct CFlags {
+    T mBits;
+
+    CFlags() {}
+    CFlags(T bits) : mBits(bits) {}
+
+    operator T() { return mBits; }
+    operator T() const { return mBits; }
+    void operator=(T bits) { mBits = bits; }
+    void operator|=(T mask) { mBits |= mask; }
+    void operator&=(T mask) { mBits &= mask; }
+
+    int test(T mask) const { return (mBits & mask) != 0; }
+    void set(T mask) { mBits |= mask; }
+    void clear(T mask) { mBits &= ~mask; }
+    void set(T mask, bool enable) {
+        if (enable) {
+            set(mask);
+        } else {
+            clear(mask);
+        }
+    }
+};
+
+} // namespace ml

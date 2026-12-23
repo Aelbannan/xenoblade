@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/util/flagword.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 // Include CActParamData.hpp BEFORE the rename macros so its typed
 // declarations keep the real names; only CActParamAnim.hpp's legacy
@@ -33,11 +34,11 @@ public:
     bool clearFlag80000(u32 type);
     bool startMoveGate(u32 type, u32 state);
     bool fireStateGate(u32 type, u32 state);
-    bool isFiringAllowed() const { return (field530 & 0x200) == 0; }
-    bool hasFlag80000() const { return (field4EC & 0x80000) != 0; }
-    bool hasFlag10000() const { return (field4EC & 0x10000) != 0; }
-    bool hasFlag100000() const { return (field4EC & 0x100000) != 0; }
-    bool hasFlag80() const { return (field4EC & 0x80) != 0; }
+    bool isFiringAllowed() const { return !field530.test(0x200); }
+    bool hasFlag80000() const { return field4EC.test(0x80000); }
+    bool hasFlag10000() const { return field4EC.test(0x10000); }
+    bool hasFlag100000() const { return field4EC.test(0x100000); }
+    bool hasFlag80() const { return field4EC.test(0x80); }
     int getField532() const { return static_cast<s16>(field532); }
     u32 getFlags4EC() const { return field4EC; }
     // Flag/float accessors emitted out of line in CfCam.cpp.
@@ -81,8 +82,8 @@ public:
     // Only the class's own tail lives here; all fields up to +0x4E7 are
     // declared in ::CActParamAnim.
     CfObjectMove* field4E8;     // +0x4E8 owning object (CfObjectMove sets it to itself)
-    u32 field4EC;                         // +0x4EC flags
-    u32 field4F0;                         // +0x4F0
+    ml::CFlags<u32> field4EC;                         // +0x4EC flags
+    ml::CFlags<u32> field4F0;                         // +0x4F0
     CfObjectMove* field4F4;      // +0x4F4 parent object of a sub anim target
     f32 field4F8;                         // +0x4F8
     f32 field4FC;                         // +0x4FC
@@ -94,7 +95,7 @@ public:
     ml::CVec3 vec514;                     // +0x514 saved ground point
     ml::CVec3 vec520;                     // +0x520 trackGroundAt step vec
     int field52C;                         // +0x52C
-    u16 field530;                         // +0x530
+    ml::CFlags<u16> field530;                         // +0x530
     s16 field532;                         // +0x532
     s16 field534;                         // +0x534
     s16 field536;                         // +0x536

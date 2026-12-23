@@ -25,10 +25,10 @@
 extern const double lbl_eu_80665C38; // sdata2: int->double magic (2^52 + 2^31)
 
 // 6-entry u32 event-arg table (.rodata, other split) copied into a local
-// buffer by execNpcAction before indexing.
+// buffer by moveMode before indexing.
 extern const u32 lbl_eu_804FA4C0[6];
 
-// .sdata2 float constant passed by chkEventRange to CollObjLoadResourceTimed.
+// .sdata2 float constant passed by insideNormal to CollObjLoadResourceTimed.
 extern const float lbl_eu_80665D44;
 
 
@@ -45,7 +45,7 @@ extern const float lbl_eu_80665D44;
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Flag words of the objects returned by the OC spawn/lookup plugin
-// getUnitObject (bdat-name dispatch): CfObject::unk64 (0x64) and
+// unit (bdat-name dispatch): CfObject::unk64 (0x64) and
 // CfObject::mFlags68 (0x68), spelled through the real class now.
 
 

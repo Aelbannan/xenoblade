@@ -85,7 +85,7 @@ int isTalkBlocked(void* obj) {
 
 // us-8003c2f8: spawns/looks up an object by bdat name and returns it as an
 // OC-reference retval. Third parameter is stored raw into the retval.
-int getUnitObject(VMThread* pThread, int handle, u16 unk) {
+int unit(VMThread* pThread, int handle, u16 unk) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int argIdx = 2;
     int idx;
@@ -98,7 +98,7 @@ int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     }
     int extra = vmArgOmitChk(pThread, argIdx) ? 0 : vmArgIntGet(argIdx, vmArgPtrGet(pThread, argIdx++));
     cf::CfObject* found = NULL;
-    // Set or clear the 0x40000 spawn flag around the lookup, as spawnParty does.
+    // Set or clear the 0x40000 spawn flag around the lookup, as obj does.
     u32 savedFlag = gmTestGameFlags(0x40000);
     if (extra != 0) {
         gmGameFlags |= 0x40000;
@@ -179,7 +179,7 @@ int getPosZ(VMThread* pThread, int handle) {
     return 1;
 }
 
-int getObjAngle(VMThread* pThread, int handle) {
+int dir(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -189,7 +189,7 @@ int getObjAngle(VMThread* pThread, int handle) {
     return 1;
 }
 
-int getObjParam(VMThread* pThread, int handle) {
+int name(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -204,7 +204,7 @@ int getObjParam(VMThread* pThread, int handle) {
 // CfCollSphereImpl). Virtual decl is CObjectParam_getParamPtr.
 void* cf::CObjectParam::CObjectParam_getParamPtr() { return mObjName; }
 
-int getObjId(VMThread* pThread, int handle) {
+int bdid(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -214,7 +214,7 @@ int getObjId(VMThread* pThread, int handle) {
     return 1;
 }
 
-int getTalkObj(VMThread* pThread, int handle) {
+int ID(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -229,7 +229,7 @@ int getTalkObj(VMThread* pThread, int handle) {
     return 1;
 }
 
-int getUnitHp(VMThread* pThread, int handle) {
+int HP(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     // Cast to CfObjectActor; if it is one, read the float at vtable slot
@@ -333,7 +333,7 @@ void cf::CObjectParam::CObjectParam_setObjectName(const char* str) {
 
 bool isValid() { return false; }
 
-int applyPos(VMThread* pThread, int handle) {
+int setGround(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     ml::CVec3* p = obj->CfObject_getPosVector();
@@ -409,7 +409,7 @@ int dispOff(VMThread* pThread, int handle) {
 
 // checkStateFlags8 body is the forced Unk Fv below (slot 0x24).
 
-int hideUnit(VMThread* pThread, int handle) {
+int forceDispOff(VMThread* pThread, int handle) {
     int arg;
     if (vmArgOmitChk(pThread, 1)) {
         arg = 0;
@@ -427,7 +427,7 @@ int hideUnit(VMThread* pThread, int handle) {
     return 0;
 }
 
-int setActorStatusSelect(VMThread* pThread, int handle) {
+int dispWeapon(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int b = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -440,11 +440,11 @@ int setActorStatusSelect(VMThread* pThread, int handle) {
     return 0;
 }
 
-// name-guess: six event ids copied into execNpcAction's local arg array;
-// retail .rodata object 0x804FA4C0 (sole xref is execNpcAction).
+// name-guess: six event ids copied into moveMode's local arg array;
+// retail .rodata object 0x804FA4C0 (sole xref is moveMode).
 static const u32 sNpcActionEventArgs[6] = { 0, 2, 3, 1, 4, 5 };
 
-int execNpcAction(VMThread* pThread, int handle) {
+int moveMode(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int index = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -467,7 +467,7 @@ int execNpcAction(VMThread* pThread, int handle) {
     return 0;
 }
 
-int getNpcAction(VMThread* pThread, int handle) {
+int getMoveMode(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -478,7 +478,7 @@ int getNpcAction(VMThread* pThread, int handle) {
 }
 
 extern int isTalkBlocked(void* obj);
-int canTalk(VMThread* pThread, int handle) {
+int isSetDir(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     int r = isTalkBlocked(obj);
@@ -500,7 +500,7 @@ int walkR(VMThread* pThread, int handle) {
     return 0;
 }
 
-int setMoveWait(VMThread* pThread, int handle) {
+int walkIdleTime(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int arg = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -510,7 +510,7 @@ int setMoveWait(VMThread* pThread, int handle) {
     return 0;
 }
 
-int setTargetRot(VMThread* pThread, int handle) {
+int initWalk(VMThread* pThread, int handle) {
     VMArg* a1 = vmArgPtrGet(pThread, 1);
     int rotX = vmArgFixedGet(2, a1);
     VMArg* a2 = vmArgPtrGet(pThread, 2);
@@ -531,7 +531,7 @@ int setTargetRot(VMThread* pThread, int handle) {
 
 // us-8003d5dc: reads a VM array of fixed-point positions and hands them to
 // vtable slot 0x1E0 (path/move-list setter).
-int setNpcPath(VMThread* pThread, int handle) {
+int movePoint(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's callee-saved register assignment;
     // ordered here to match retail's allocation.
     int angle;
@@ -571,7 +571,7 @@ int setNpcPath(VMThread* pThread, int handle) {
     return 0;
 }
 
-int isMoving(VMThread* pThread, int handle) {
+int isMoveEnd(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     int busy = ((cf::CfObjectMove*)obj)->CfObjectMove_queryNpcAdvance();
@@ -582,7 +582,7 @@ int isMoving(VMThread* pThread, int handle) {
     return 1;
 }
 
-int waitMove(VMThread* pThread, int handle) {
+int waitMoveEnd(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     // If the object's "busy" check (vtable[0x1E8]) is false, hold the script.
@@ -625,7 +625,7 @@ int moveTo(VMThread* pThread, int handle) {
     return 0;
 }
 
-int func_8003D570(VMThread* pThread, int handle) {
+int loopMotion(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int arg = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -635,7 +635,7 @@ int func_8003D570(VMThread* pThread, int handle) {
 }
 
 // us-8003db58: three (ptr,int) arg pairs dispatched to vtable slot 0x1FC.
-int restartNpc(VMThread* pThread, int handle) {
+int corpMotion(VMThread* pThread, int handle) {
     VMArg* a1 = vmArgPtrGet(pThread, 1);
     int a = vmArgIntGet(2, a1);
     VMArg* a2 = vmArgPtrGet(pThread, 2);
@@ -705,9 +705,9 @@ int onEvent(VMThread* pThread, int handle) {
 
 // --- Batch 2 targets start here ---
 
-// us-8003df40: hasTalkFlag
-// Checks if a CfObject supports a talk/hybridheal flag, returns 1 or 2
-int hasTalkFlag(VMThread* pThread, int handle) {
+// us-8003df40: onEventAutoTalk
+// Returns whether the object starts a talk by itself (state bit 0x2000)
+int onEventAutoTalk(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -761,9 +761,9 @@ static int winTalk(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003e1f8: setState10
-// Sets or clears a CfObject flag based on bool arg
-int setState10(VMThread* pThread, int handle) {
+// us-8003e1f8: holdTalk
+// Holds or releases the object's talk state (state bit 0x10)
+int holdTalk(VMThread* pThread, int handle) {
     int boolVal;
     if (vmArgOmitChk(pThread, 1)) {
         boolVal = 1;
@@ -783,9 +783,9 @@ int setState10(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003e2c0: talkMsg
-// Gets a string arg and calls UIWin_CreateTalkWin on the object's sub-field
-int talkMsg(VMThread* pThread, int handle) {
+// us-8003e2c0: winAutoTalk
+// Opens a talk window for the object without changing the talk state
+int winAutoTalk(VMThread* pThread, int handle) {
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
     const char* str = vmArgStringGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -794,9 +794,9 @@ int talkMsg(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003e328: getSearchHandle
-// Returns the current object handle (OC search result)
-int getSearchHandle(VMThread* pThread, int handle) {
+// us-8003e328: winTalkSelect
+// Returns the talk window's selection result
+int winTalkSelect(VMThread* pThread, int handle) {
     VMArg retVal;
     retVal.type = 3;
     retVal.value.uintVal = UIWin_GetTimer();
@@ -804,9 +804,10 @@ int getSearchHandle(VMThread* pThread, int handle) {
     return 1;
 }
 
-// us-8003e370: sendNotify
-// Gets a string and calls a func, then handles notification flags
-int sendNotify(VMThread* pThread, int handle) {
+// us-8003e370: winTalkToSimpleEve
+// Turns the talk window into a simple-event window and puts the object in the
+// talk state
+int winTalkToSimpleEve(VMThread* pThread, int handle) {
     cf::CfObject* obj;
     VMArg* arg1;
     const char* str;
@@ -850,9 +851,9 @@ int setAct(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003e560: setRefreshVal
-// Calls a virtual function with a fixed-point parameter converted to float
-int setRefreshVal(VMThread* pThread, int handle) {
+// us-8003e560: setActSpd
+// Sets the speed of the current action (fixed-point argument)
+int setActSpd(VMThread* pThread, int handle) {
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
     int fixedVal = vmArgFixedGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -941,9 +942,9 @@ int turn(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003e9f4: flagUnit80000
+// us-8003e9f4: setPcNpcWeapon
 // Sets a flag on the object if it's alive
-int flagUnit80000(VMThread* pThread, int handle) {
+int setPcNpcWeapon(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (obj && (obj->unk64 & 0x80000000)) {
@@ -952,9 +953,9 @@ int flagUnit80000(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003ea4c: flagUnit100000
+// us-8003ea4c: setPcNpcWeapon2
 // Sets a flag on the object if it's alive
-int flagUnit100000(VMThread* pThread, int handle) {
+int setPcNpcWeapon2(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (obj && (obj->unk64 & 0x80000000)) {
@@ -963,9 +964,9 @@ int flagUnit100000(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003eaa4: getPartyHandle
-// Gets the current OC handle for the object's party member
-int getPartyHandle(VMThread* pThread, int handle) {
+// us-8003eaa4: getTargetOC
+// Returns the object's current target as an OC handle
+int getTargetOC(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's r30/r31 naming here: the OC handle
     // must land in r30 and the object pointer in r31 to match retail.
     cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
@@ -1004,11 +1005,11 @@ int getPartyHandle(VMThread* pThread, int handle) {
     return 1;
 }
 
-// us-8003ebe8: getTargetUnitId
+// us-8003ebe8: getTargetID
 // Gets the current battle target's unit. The +0x4C virtual returns this
 // unit's own OC handle; when valid it is fed through the same virtual again
 // and resolved back to an object whose +0x8C halfword becomes the result.
-int getTargetUnitId(VMThread* pThread, int handle) {
+int getTargetID(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     VMArg retVal;
     if (((cf::CObjectParam*)obj)->CObjectParam_getSelfObjectId()) {
@@ -1095,10 +1096,10 @@ int invin(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003eef0: sendBattleEvent
+// us-8003eef0: setBtlState
 // Reads up to 5 VM args (arg 1 always present, 2..5 optional/omittable), looks
 // up the handle's object as a CfObjectActor and queues a battle event for it.
-int sendBattleEvent(VMThread* pThread, int handle) {
+int setBtlState(VMThread* pThread, int handle) {
     // Sequential omittable-arg reader: idx is a running counter shared by
     // all blocks (each block advances it whether or not its arg was omitted).
     int idx = 2;
@@ -1154,9 +1155,9 @@ int sendBattleEvent(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f0e0: delBuff
-// Removes buff/debuff from an actor by index
-int delBuff(VMThread* pThread, int handle) {
+// us-8003f0e0: clearBtlState
+// Clears one battle status of an actor
+int clearBtlState(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int index = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -1196,9 +1197,9 @@ int setEye(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f254: setGrav
+// us-8003f254: setGravity
 // Enables/disables gravity on an object
-int setGrav(VMThread* pThread, int handle) {
+int setGravity(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -1209,9 +1210,10 @@ int setGrav(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f2cc: setUnitVisible
-// Enables/disables a visibility flag on an object and its model
-int setUnitVisible(VMThread* pThread, int handle) {
+// us-8003f2cc: setDyRstOff
+// Disables the reset of the model's dynamics (object flag 0x8000, model flag
+// 0x1000)
+int setDyRstOff(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -1234,9 +1236,9 @@ int setUnitVisible(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f380: setUnitState
-// Enables/disables a flag on the object
-int setUnitState(VMThread* pThread, int handle) {
+// us-8003f380: dispShadow
+// Shows or hides the object's shadow
+int dispShadow(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -1247,9 +1249,9 @@ int setUnitState(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f3f0: setGameFlag
-// Calls a game-level function with a bool parameter
-int setGameFlag(VMThread* pThread, int handle) {
+// us-8003f3f0: setModeChange
+// Sets the object's mode-change flag (bit 0 of +0x6C9)
+int setModeChange(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
@@ -1260,11 +1262,11 @@ int setGameFlag(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f45c: spawnParty
+// us-8003f45c: obj
 // Spawns a battle party object: reads (partyId[, arg2[, arg3]]), toggles the
 // 0x40000 bit of the global flag word around the spawn, throws a VM exception
 // when the spawn fails, and returns the spawned context as a VM object.
-int spawnParty(VMThread* pThread, int handle, int retType) {
+int obj(VMThread* pThread, int handle, int retType) {
     int idx = 2;
     int partyId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int arg2;
@@ -1335,9 +1337,9 @@ int gravity(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003f78c: findParty
-// Battle party lookup by name, returns OC handle
-int findParty(VMThread* pThread, int handle, int retType) {
+// us-8003f78c: point
+// OC constructor: creates a map point by kind name and returns its handle
+int point(VMThread* pThread, int handle, int retType) {
     int param;
     int hadFlag;
     const char* name;
@@ -1410,10 +1412,10 @@ int pointOffA(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003fa14: findBattleActor
-// Battle party member lookup by name/type. Saves event-flag bit 0x40000
+// us-8003fa14: effect
+// OC constructor: creates an effect object by kind name. Saves event-flag bit 0x40000
 // aside, forces it per arg3 around the lookup, then restores it.
-int findBattleActor(VMThread* pThread, int handle, int retType) {
+int effect(VMThread* pThread, int handle, int retType) {
     int hadFlag;
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr1);
@@ -1486,9 +1488,9 @@ int pointOffB(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003fcc8: setChildVal
-// Sets a property on an object with a signed byte value
-int setChildVal(VMThread* pThread, int handle) {
+// us-8003fcc8: signal
+// Sends a signal value to the effect object
+int signal(VMThread* pThread, int handle) {
     int value;
     if (vmArgOmitChk(pThread, 1)) {
         value = 1;
@@ -1502,9 +1504,9 @@ int setChildVal(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003fd48: followUnit
-// Sets a follow/attention relationship between two objects
-int followUnit(VMThread* pThread, int handle) {
+// us-8003fd48: setCas
+// Binds the effect to its caster
+int setCas(VMThread* pThread, int handle) {
     VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1523,9 +1525,9 @@ int followUnit(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003fdec: bindFollow
-// Sets a follow relationship with parent/child lookup
-int bindFollow(VMThread* pThread, int handle) {
+// us-8003fdec: setWeaponCas
+// Binds the effect to its caster's weapon model
+int setWeaponCas(VMThread* pThread, int handle) {
     VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1557,9 +1559,9 @@ int bindFollow(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003fef8: setUnitTarget
-// Unfollow/clear a relationship
-int setUnitTarget(VMThread* pThread, int handle) {
+// us-8003fef8: setTgt
+// Sets or clears the effect's target
+int setTgt(VMThread* pThread, int handle) {
     VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1578,9 +1580,9 @@ int setUnitTarget(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-8003ff98: startBattle
-// Sets up a battle encounter by name
-int startBattle(VMThread* pThread, int handle, int retType) {
+// us-8003ff98: attr
+// OC constructor: creates an attribute area (collision object) from a resource id
+int attr(VMThread* pThread, int handle, int retType) {
     CArtsSelectContainer* ctx;
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr1);
@@ -1634,9 +1636,9 @@ int pointOffC(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-80040194: moveByOffset
-// Moves an object by a fixed-point offset in its local X direction
-int moveByOffset(VMThread* pThread, int handle) {
+// us-80040194: setSize
+// Sets the area to a cylinder at the object's position: radius and height
+int setSize(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int distX = vmArgFixedGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
@@ -1655,12 +1657,10 @@ int moveByOffset(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-800402c4: moveToPos
-// Moves an object to a fixed-point position plus yaw angle: fetches four
-// fixed-point args, resolves the object, converts to floats (/2048 via the
-// 0x43300000 double trick), queries the move object through vtable slot 0xAC,
-// then forwards everything to CfObjectColl::setupRotBoxState5.
-int moveToPos(VMThread* pThread, int handle) {
+// us-800402c4: setBox
+// Sets the area to a rotated box at the object's position: three fixed-point
+// extents and a yaw angle in degrees.
+int setBox(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int x = vmArgFixedGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
@@ -1689,10 +1689,10 @@ int moveToPos(VMThread* pThread, int handle) {
     return 0;
 }
 
-// us-80040458: chkRange
-// Checks whether two OC objects are related (position/talk link), reporting
-// the result as a VM bool.
-int chkRange(VMThread* pThread, int handle) {
+// us-80040458: inside
+// Returns whether an object (the player by default) is inside the area. Event
+// range and pause state also apply.
+int inside(VMThread* pThread, int handle) {
     cf::CfObject* target;
     if (vmArgOmitChk(pThread, 1)) {
         target = 0;
@@ -1729,10 +1729,10 @@ int chkRange(VMThread* pThread, int handle) {
     return 1;
 }
 
-// us-80040570: chkEventRange
-// Sets a position on an object using 3 fixed-point coords
-// us-80040570
-int chkEventRange(VMThread* pThread, int handle) {
+// us-80040570: insideNormal
+// Returns whether an object (the player by default) is inside the area,
+// without the event-range and pause tests of `inside`.
+int insideNormal(VMThread* pThread, int handle) {
     cf::CfObject* target;
     if (vmArgOmitChk(pThread, 1)) {
         target = 0;
@@ -1788,64 +1788,64 @@ OcUnitPluginArea ocUnitPluginArea = {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
         { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "dir", (OCGetSetFunc)getObjAngle, (OCGetSetFunc)setObjYaw, 0 },
-        { "name", (OCGetSetFunc)getObjParam, (OCGetSetFunc)setObjName, 0 },
-        { "bdid", (OCGetSetFunc)getObjId, (OCGetSetFunc)0, 0 },
-        { "ID", (OCGetSetFunc)getTalkObj, (OCGetSetFunc)0, 0 },
-        { "HP", (OCGetSetFunc)getUnitHp, (OCGetSetFunc)0, 0 },
+        { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setObjYaw, 0 },
+        { "name", (OCGetSetFunc)name, (OCGetSetFunc)setObjName, 0 },
+        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
+        { "ID", (OCGetSetFunc)ID, (OCGetSetFunc)0, 0 },
+        { "HP", (OCGetSetFunc)HP, (OCGetSetFunc)0, 0 },
         { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
     },
     {
         { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)applyPos, 0 },
+        { "setGround", (OCSelectorFunc)setGround, 0 },
         { "dispOn", (OCSelectorFunc)dispOn, 0 },
         { "dispOff", (OCSelectorFunc)dispOff, 0 },
-        { "forceDispOff", (OCSelectorFunc)hideUnit, 0 },
-        { "dispWeapon", (OCSelectorFunc)setActorStatusSelect, 0 },
-        { "moveMode", (OCSelectorFunc)execNpcAction, 0 },
-        { "getMoveMode", (OCSelectorFunc)getNpcAction, 0 },
-        { "isSetDir", (OCSelectorFunc)canTalk, 0 },
-        { "setModeChange", (OCSelectorFunc)setGameFlag, 0 },
+        { "forceDispOff", (OCSelectorFunc)forceDispOff, 0 },
+        { "dispWeapon", (OCSelectorFunc)dispWeapon, 0 },
+        { "moveMode", (OCSelectorFunc)moveMode, 0 },
+        { "getMoveMode", (OCSelectorFunc)getMoveMode, 0 },
+        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+        { "setModeChange", (OCSelectorFunc)setModeChange, 0 },
         { "walkR", (OCSelectorFunc)walkR, 0 },
-        { "walkIdleTime", (OCSelectorFunc)setMoveWait, 0 },
-        { "initWalk", (OCSelectorFunc)setTargetRot, 0 },
-        { "movePoint", (OCSelectorFunc)setNpcPath, 0 },
-        { "isMoveEnd", (OCSelectorFunc)isMoving, 0 },
-        { "waitMoveEnd", (OCSelectorFunc)waitMove, 0 },
+        { "walkIdleTime", (OCSelectorFunc)walkIdleTime, 0 },
+        { "initWalk", (OCSelectorFunc)initWalk, 0 },
+        { "movePoint", (OCSelectorFunc)movePoint, 0 },
+        { "isMoveEnd", (OCSelectorFunc)isMoveEnd, 0 },
+        { "waitMoveEnd", (OCSelectorFunc)waitMoveEnd, 0 },
         { "moveTo", (OCSelectorFunc)moveTo, 0 },
-        { "loopMotion", (OCSelectorFunc)func_8003D570, 0 },
-        { "corpMotion", (OCSelectorFunc)restartNpc, 0 },
+        { "loopMotion", (OCSelectorFunc)loopMotion, 0 },
+        { "corpMotion", (OCSelectorFunc)corpMotion, 0 },
         { "isTalk", (OCSelectorFunc)isTalk, 0 },
         { "winTalk", (OCSelectorFunc)winTalk, 0 },
-        { "holdTalk", (OCSelectorFunc)setState10, 0 },
-        { "winAutoTalk", (OCSelectorFunc)talkMsg, 0 },
+        { "holdTalk", (OCSelectorFunc)holdTalk, 0 },
+        { "winAutoTalk", (OCSelectorFunc)winAutoTalk, 0 },
         { "onEvent", (OCSelectorFunc)onEvent, 0 },
-        { "onEventAutoTalk", (OCSelectorFunc)hasTalkFlag, 0 },
-        { "winTalkSelect", (OCSelectorFunc)getSearchHandle, 0 },
-        { "winTalkToSimpleEve", (OCSelectorFunc)sendNotify, 0 },
+        { "onEventAutoTalk", (OCSelectorFunc)onEventAutoTalk, 0 },
+        { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
+        { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
         { "setAct", (OCSelectorFunc)setAct, 0 },
-        { "setActSpd", (OCSelectorFunc)setRefreshVal, 0 },
+        { "setActSpd", (OCSelectorFunc)setActSpd, 0 },
         { "lookAt", (OCSelectorFunc)lookAt, 0 },
         { "turn", (OCSelectorFunc)turn, 0 },
-        { "setPcNpcWeapon", (OCSelectorFunc)flagUnit80000, 0 },
-        { "setPcNpcWeapon2", (OCSelectorFunc)flagUnit100000, 0 },
-        { "getTargetOC", (OCSelectorFunc)getPartyHandle, 0 },
-        { "getTargetID", (OCSelectorFunc)getTargetUnitId, 0 },
+        { "setPcNpcWeapon", (OCSelectorFunc)setPcNpcWeapon, 0 },
+        { "setPcNpcWeapon2", (OCSelectorFunc)setPcNpcWeapon2, 0 },
+        { "getTargetOC", (OCSelectorFunc)getTargetOC, 0 },
+        { "getTargetID", (OCSelectorFunc)getTargetID, 0 },
         { "isPC", (OCSelectorFunc)isPC, 0 },
         { "isNPC", (OCSelectorFunc)isNPC, 0 },
         { "isENE", (OCSelectorFunc)isENE, 0 },
         { "isPT", (OCSelectorFunc)isPT, 0 },
         { "invin", (OCSelectorFunc)invin, 0 },
-        { "setBtlState", (OCSelectorFunc)sendBattleEvent, 0 },
-        { "clearBtlState", (OCSelectorFunc)delBuff, 0 },
+        { "setBtlState", (OCSelectorFunc)setBtlState, 0 },
+        { "clearBtlState", (OCSelectorFunc)clearBtlState, 0 },
         { "setColi", (OCSelectorFunc)setColi, 0 },
         { "setEye", (OCSelectorFunc)setEye, 0 },
-        { "setGravity", (OCSelectorFunc)setGrav, 0 },
-        { "setDyRstOff", (OCSelectorFunc)setUnitVisible, 0 },
-        { "dispShadow", (OCSelectorFunc)setUnitState, 0 },
+        { "setGravity", (OCSelectorFunc)setGravity, 0 },
+        { "setDyRstOff", (OCSelectorFunc)setDyRstOff, 0 },
+        { "dispShadow", (OCSelectorFunc)dispShadow, 0 },
         { 0, (OCSelectorFunc)0, 0 },
     },
-    { "unit", (OCCtorFunc)getUnitObject, ocUnitPluginArea.p0, ocUnitPluginArea.s0 },
+    { "unit", (OCCtorFunc)unit, ocUnitPluginArea.p0, ocUnitPluginArea.s0 },
     {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
@@ -1854,79 +1854,79 @@ OcUnitPluginArea ocUnitPluginArea = {
     },
     {
         { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)applyPos, 0 },
+        { "setGround", (OCSelectorFunc)setGround, 0 },
         { "dispOn", (OCSelectorFunc)dispOn, 0 },
         { "dispOff", (OCSelectorFunc)dispOff, 0 },
-        { "moveMode", (OCSelectorFunc)execNpcAction, 0 },
-        { "isSetDir", (OCSelectorFunc)canTalk, 0 },
+        { "moveMode", (OCSelectorFunc)moveMode, 0 },
+        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
         { "setAct", (OCSelectorFunc)setAct, 0 },
         { "setRot", (OCSelectorFunc)setRot, 0 },
         { "gravity", (OCSelectorFunc)gravity, 0 },
         { 0, (OCSelectorFunc)0, 0 },
     },
-    { "obj", (OCCtorFunc)spawnParty, ocUnitPluginArea.p1, ocUnitPluginArea.s1 },
+    { "obj", (OCCtorFunc)obj, ocUnitPluginArea.p1, ocUnitPluginArea.s1 },
     {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
         { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)getObjId, (OCGetSetFunc)0, 0 },
+        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
         { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
     },
     {
         { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)applyPos, 0 },
+        { "setGround", (OCSelectorFunc)setGround, 0 },
         { "dispOn", (OCSelectorFunc)pointOnA, 0 },
         { "dispOff", (OCSelectorFunc)pointOffA, 0 },
-        { "moveMode", (OCSelectorFunc)execNpcAction, 0 },
-        { "isSetDir", (OCSelectorFunc)canTalk, 0 },
+        { "moveMode", (OCSelectorFunc)moveMode, 0 },
+        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
         { "isTalk", (OCSelectorFunc)isTalk, 0 },
         { "winTalk", (OCSelectorFunc)winTalk, 0 },
         { "onEvent", (OCSelectorFunc)onEvent, 0 },
-        { "winTalkSelect", (OCSelectorFunc)getSearchHandle, 0 },
-        { "winTalkToSimpleEve", (OCSelectorFunc)sendNotify, 0 },
+        { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
+        { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
         { 0, (OCSelectorFunc)0, 0 },
     },
-    { "point", (OCCtorFunc)findParty, ocUnitPluginArea.p2, ocUnitPluginArea.s2 },
+    { "point", (OCCtorFunc)point, ocUnitPluginArea.p2, ocUnitPluginArea.s2 },
     {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
         { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)getObjId, (OCGetSetFunc)0, 0 },
+        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
         { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
     },
     {
         { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)applyPos, 0 },
-        { "isSetDir", (OCSelectorFunc)canTalk, 0 },
+        { "setGround", (OCSelectorFunc)setGround, 0 },
+        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
         { "dispOn", (OCSelectorFunc)pointOnB, 0 },
         { "dispOff", (OCSelectorFunc)pointOffB, 0 },
-        { "signal", (OCSelectorFunc)setChildVal, 0 },
-        { "setCas", (OCSelectorFunc)followUnit, 0 },
-        { "setTgt", (OCSelectorFunc)setUnitTarget, 0 },
-        { "setWeaponCas", (OCSelectorFunc)bindFollow, 0 },
+        { "signal", (OCSelectorFunc)signal, 0 },
+        { "setCas", (OCSelectorFunc)setCas, 0 },
+        { "setTgt", (OCSelectorFunc)setTgt, 0 },
+        { "setWeaponCas", (OCSelectorFunc)setWeaponCas, 0 },
         { 0, (OCSelectorFunc)0, 0 },
     },
-    { "effect", (OCCtorFunc)findBattleActor, ocUnitPluginArea.p3, ocUnitPluginArea.s3 },
+    { "effect", (OCCtorFunc)effect, ocUnitPluginArea.p3, ocUnitPluginArea.s3 },
     {
         { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
         { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
         { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)getObjId, (OCGetSetFunc)0, 0 },
+        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
         { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
     },
     {
         { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)applyPos, 0 },
-        { "isSetDir", (OCSelectorFunc)canTalk, 0 },
+        { "setGround", (OCSelectorFunc)setGround, 0 },
+        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
         { "dispOn", (OCSelectorFunc)pointOnC, 0 },
         { "dispOff", (OCSelectorFunc)pointOffC, 0 },
-        { "setSize", (OCSelectorFunc)moveByOffset, 0 },
-        { "setBox", (OCSelectorFunc)moveToPos, 0 },
-        { "inside", (OCSelectorFunc)chkRange, 0 },
-        { "insideNormal", (OCSelectorFunc)chkEventRange, 0 },
+        { "setSize", (OCSelectorFunc)setSize, 0 },
+        { "setBox", (OCSelectorFunc)setBox, 0 },
+        { "inside", (OCSelectorFunc)inside, 0 },
+        { "insideNormal", (OCSelectorFunc)insideNormal, 0 },
         { 0, (OCSelectorFunc)0, 0 },
     },
-    { "attr", (OCCtorFunc)startBattle, ocUnitPluginArea.p4, ocUnitPluginArea.s4 },
+    { "attr", (OCCtorFunc)attr, ocUnitPluginArea.p4, ocUnitPluginArea.s4 },
 };
 
 

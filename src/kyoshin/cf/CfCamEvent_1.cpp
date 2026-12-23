@@ -81,7 +81,6 @@ CfCamDataTable cfCamEventDataTable;
 // Collision-query ABI: retail passes four GPR args then two FP args
 // (f1/f2). Declared per-TU with incompatible C++ signatures elsewhere,
 // so call sites go through this cast instead of any header prototype.
-typedef int (*CamGroundQueryFn)(void*, u32, u32, u32, f32, f32);
 typedef void (*CamGroundRecordFn)(void*, int);
 
 // Outlined helpers defined further down in this TU are declared in
@@ -761,9 +760,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
             f32 ya = a->CfObject_getPosVector()->y;
             ml::CVec3* vb = handle->CfObject_getPosVector();
             if (vb->y - ya >= 1.0f) {
-                if (((CamGroundQueryFn)ScnRes_VertRayForward_E398)(  // DEBT(callcast): C symbol; retail callers use several incompatible arities / GPR-vs-FPR arg views
-                        (float*)out2, 0x4044a05, 0, 0,
-                        1.5f, 0.0f)) {
+                if (ScnRes_VertRayForward_E398(out2, 1.5f, 0.0f, 0x4044a05, 0, 0)) {
                     ml::CVec3 t;
                     ((CamGroundRecordFn)ScnRes_CopyEntryHead)((float*)&t, 0);  // DEBT(callcast): C symbol; retail caller passes a stale second GPR argument
                     out2->y = t.y + 1.0f;

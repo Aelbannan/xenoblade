@@ -31,12 +31,11 @@ inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 filt
 }
 
 // Vertical ray through `pos`; returns the hit count.
-extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
-                                          f32 yBound);
+extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, f32 rayLen, f32 yBound, u32 filterA, u32 mode, u32 flag);
 
 // name-guess: vertical ray whose start point is a temporary bound to a reference.
 inline int probeVertical(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound) {
-    return ScnRes_VertRayForward_E398(&pos, filterA, mode, flag, rayLen, yBound);
+    return ScnRes_VertRayForward_E398(&pos, rayLen, yBound, filterA, mode, flag);
 }
 
 // name-guess: shared .sdata2 0.7071f (cos 45 deg) slope limit that callers pass

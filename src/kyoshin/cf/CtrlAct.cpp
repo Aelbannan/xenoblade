@@ -940,7 +940,7 @@ inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
     if (this->probeTargetReset(&pos, 1) == 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -3.0f, ScnRes_slopeCos45) != 0) {
+        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x4a05, 0, 0) != 0) {
             if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                 missing = false;
             }
@@ -956,7 +956,7 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
     if (this->checkBlockedProbe() != 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnRes_VertRayForward_E398(&probe, 0x44a05, 0, 0, -3.0f, ScnRes_slopeCos45) != 0) {
+        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x44a05, 0, 0) != 0) {
             if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
                 missing = false;
             }
@@ -1668,7 +1668,7 @@ int cf::CtrlAct::isMoveBlocked() {
             f32 cos = nw4r::math::CosRad(this->mFieldC);
             f32 sin = nw4r::math::SinRad(this->mFieldC);
             ml::CVec3 pos = *this->mPlayer->CfObject_getPosVector() + ml::CVec3(sin, 0.0f, cos);
-            if (ScnRes_VertRayForward_E398(&pos, 0x4a11, 0, 1, 4.0f, ScnRes_slopeCos45) != 0) {
+            if (ScnRes_VertRayForward_E398(&pos, 4.0f, ScnRes_slopeCos45, 0x4a11, 0, 1) != 0) {
                 // Highest walkable entry under the next step.
                 int best = -1;
                 f32 bestY = -1e+06f;
@@ -1716,8 +1716,7 @@ int cf::CtrlAct::testHeightGap(int flag) {
         y = this->mPlayer->CfObject_getPosVector()->y + 2.0f;
         f32 sin = nw4r::math::SinRad(this->mFieldC);
         ml::CVec3 local(this->mPlayer->CfObject_getPosVector()->x + 0.8f * sin, y, z);
-        if (ScnRes_VertRayForward_E398(&local, 0x4a05, 0, 1, -13.0f,
-                          ScnRes_slopeCos45) != 0) {
+        if (ScnRes_VertRayForward_E398(&local, -13.0f, ScnRes_slopeCos45, 0x4a05, 0, 1) != 0) {
             f32 bestY = -1e+06f;
             int best = -1;
             // Retail scans with an unsigned counter here.
@@ -1976,7 +1975,7 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
             y = this->mPlayer->CfObject_getPosVector()->y + 2.0f;
             f32 sin = nw4r::math::SinRad(this->mFieldC);
             ml::CVec3 ahead(this->mPlayer->CfObject_getPosVector()->x + 0.5f * sin, y, z);
-            if (ScnRes_VertRayForward_E398(&ahead, 0x4a11, 0, 0, -13.0f, ScnRes_slopeCos45) == 0) {
+            if (ScnRes_VertRayForward_E398(&ahead, -13.0f, ScnRes_slopeCos45, 0x4a11, 0, 0) == 0) {
                 this->mField14 = 0.0f;
             } else if (this->mField74 & 0x800) {
                 this->mField14 = 0.0f;

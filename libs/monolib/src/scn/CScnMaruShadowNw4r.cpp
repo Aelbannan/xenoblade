@@ -203,7 +203,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
             }
             pos.y += 0.1f;
         } else {
-            if (!ScnRes_VertRayForward_E398(&pos, 0x44A05, 0, 0, -fscale, 0.0f)) {
+            if (!ScnRes_VertRayForward_E398(&pos, -fscale, 0.0f, 0x44A05, 0, 0)) {
                 return;
             }
             anchorY = ScnRes_GetEntryPtr_E50C(0)->y;
@@ -434,7 +434,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
     } else {
         ml::CVec3 vv;
         vv.x = v2[0]; vv.y = v2[1]; vv.z = v2[2];
-        if (!ScnRes_VertRayForward_E398(&vv, 0x44A05, 0, 0, -radius, 0.0f)) {
+        if (!ScnRes_VertRayForward_E398(&vv, -radius, 0.0f, 0x44A05, 0, 0)) {
             return;
         }
         ScnRes_CopyEntryMid(&up, 0);
@@ -586,7 +586,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx,
 }
 
 // us-804926f0: MaruShadowPickScale (0x20 bytes)
-void CScnMaruShadowNw4r::pickScale(int condition, float scale) {
+void CScnMaruShadowNw4r::pickScale(int condition) {
     if (condition != 0) {
         field_0x1c = lbl_eu_8066A994;
         return;

@@ -8,7 +8,7 @@
 struct OcThreadListHdr {
     OcThreadListHdr() { clear(); }
 
-    /* Same store sequence as the ocMsg "init" selector (OcMsgRingReset). */
+    /* Same store sequence as the ocMsg "init" selector. */
     void clear() {
         count = 0;
         wrap = 0;

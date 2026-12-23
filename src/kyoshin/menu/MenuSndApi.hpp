@@ -70,7 +70,7 @@ extern "C" void MenuSnd_SetMasterAndPush_9510(float value);
 extern "C" void MenuSnd_SetSeVolPush_95F4(float value);
 // C linkage (retail unmangled names).
 extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
-extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, float f1, float f2, s32 flag);
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);
 // 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
 extern "C" s32 MenuSnd_QuerySlotLive_89A04(const char* name);

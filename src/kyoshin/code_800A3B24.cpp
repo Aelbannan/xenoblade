@@ -959,7 +959,7 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
     b->y += 1.5f;
     ml::CVec3 normal;
     ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hit = ScnRes_VertRayForward_E398(b, filter, 0, 0, -f, g);
+    int hit = ScnRes_VertRayForward_E398(b, -f, g, filter, 0, 0);
     if (hit != 0) {
         ScnRes_CopyEntryHead(&ground, 0);
         ScnRes_CopyEntryMid(&normal, 0);
@@ -994,12 +994,12 @@ int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, flo
     ml::CVec3 normal;
     ml::CVec3 above(0.0f, 1e+05f, 0.0f);
     ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hitUp = ScnRes_VertRayForward_E398(out, flags, 0, 0, f1, f2);
+    int hitUp = ScnRes_VertRayForward_E398(out, f1, f2, flags, 0, 0);
     if (hitUp != 0) {
         ScnRes_CopyEntryHead(&above, 0);
         ScnRes_CopyEntryMid(&normal, 0);
     }
-    int hitDown = ScnRes_VertRayForward_E398(out, flags, 0, 0, -f1, f2);
+    int hitDown = ScnRes_VertRayForward_E398(out, -f1, f2, flags, 0, 0);
     if (hitDown != 0) {
         ScnRes_CopyEntryHead(&ground, 0);
         ScnRes_CopyEntryMid(&normal, 0);

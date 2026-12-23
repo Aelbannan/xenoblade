@@ -53,13 +53,6 @@ int CfRes_getResFileSize(u32 packed);
 int CfRes_tryResolveType0(int a, int b, int c);
 
 
-struct CfRes_65818 {
-    u32 field_00;
-    int field_04;
-
-    int decRefCount();
-};
-
 // 0xC-byte table-entry record (handle at +0, refcount at +4) used by the
 // manager's two entry tables and the CfResEntry_* helpers.
 struct CfResSlot {
@@ -67,6 +60,7 @@ struct CfResSlot {
     u32 field_04;   // 0x04 - refcount
     u32 field_08;   // 0x08
 
+    CfResSlot();
     void init();
     u32 getHandle();
     u32 getField4();
@@ -99,46 +93,20 @@ struct CfResNameTable {
     CfResNameEntry entries[1];     // 0x10 - entry array (count varies)
 };
 
-// 0x1FA4-byte CfRes manager object built by the __ct__Q22cf5CfResFv factory
-// ctor. The CProcess/CTTask base (0x00-0x53) is constructed by
-// __ct__8CProcessFv, then the +0x10 vtable and the +0x3C/+0x48 PTMF slots
-// are set by hand; a storage container lives at +0x54, followed by two
-// 0xC-stride entry tables at +0x1F2C/+0x1F50.
-struct CfResManager {
-    u8  _00[0x10];          // 0x00 - CProcess base head
-    u32 vtable;             // 0x10 - CTTask<CfResTask> then CfRes vtable
-    u8  _14[0x28];          // 0x14 - 0x3B
-    u32 mMoveFunc[3];       // 0x3C - ptmf (__ptmf_null)
-    u32 mDrawFunc[3];       // 0x48 - ptmf (__ptmf_null)
-    u32 storageVtable;      // 0x54 - storage subobject vtable (lbl_eu_80526830)
-    u8  storage[0x1E78];    // 0x58 - storage container (ResInfoTable, constructed in place)
-    u8  _1ED0[0x5C];        // 0x1ED0 - gap
-    u32 tbl1Header[3];      // 0x1F2C
-    CfResSlot tbl1[2];      // 0x1F38
-    u32 tbl2Header[3];      // 0x1F50
-    CfResSlot tbl2[6];      // 0x1F5C (object ends at 0x1FA4)
-};
-
-// CfRes manager vtables and the null pointer-to-member constant (the retail
-// ctor stores the interim CTTask vtable at +0x10, then overwrites it with
-// the CfRes vtable; the +0x54 storage subobject gets its own vtable).
-extern u32 lbl_eu_805267EC[];   // interim CTTask<CfResTask> vtable
-extern u32 lbl_eu_805267A4[];   // CfRes vtable
-extern u32 lbl_eu_80526830[];   // +0x54 storage subobject vtable
-extern u32 __ptmf_null[3];
-
-// Factory-ctor imports (retail pre-mangled names: these are out-of-line
-// member ctors / allocators from other TUs). extern "C" keeps the call
-// relocs carrying the retail unmangled names (plain global declarations get
-// an `__F...` arg suffix appended by the MWCC mangler).
-extern "C" void __ct__8CProcessFv(CProcess* p);
-
 class CEventFile;
 
 namespace cf {
 
 class CfRes : public IWorkEvent {
 public:
+    // File-job priorities the loaders pass down as `kind` (names are guesses).
+    // PRIORITY_NORMAL is what a new job has: dispatchArchiveRead only calls
+    // tryUpdateJobPriority for other values.
+    enum Priority {
+        PRIORITY_NORMAL = 4,
+        PRIORITY_LOW = 5
+    };
+
     CfRes();
     virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
@@ -210,6 +178,9 @@ public:
 // manager subobject lives at +0x54.
 class CfResTask : public CTTask<CfResTask> {
 public:
+    CfResTask(CScn* scene);
+    // Create the task under `parent` and publish it in gCfResManager.
+    static CfResTask* create(CProcess* parent, CScn* scene);
     virtual ~CfResTask();
     void Term();
 
@@ -282,8 +253,8 @@ extern const char* gResKeyDap1;
 extern const char* gResKeyKyp;
 
 
-// Global CfRes manager state word (zeroed by CfResTask::Term).
-extern CfResManager* gCfResManager;
+// The CfRes task (cleared by CfResTask::Term).
+extern cf::CfResTask* gCfResManager;
 
 // Effect-system singleton (gEffectSystem) and its schedule-resource lookups.
 #include "monolib/effect/EffectRoot.hpp"
@@ -391,6 +362,7 @@ void CfRes_callFunc_68110(bool param);
 int CfRes_tryResolveSlot1E4(int a, int b, int c);
 CfResSlot* CfRes_getResEntry(CfResSlot* slots, u32 idx);
 u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
+u32 CfRes_getAddrLow10_64B70(u32 packed);
 void CfRes_callFunc_67F10();
 int CfRes_tryRefreshSlot220(int a, int b);
 int CfRes_tryRefreshByBits(int a, int b);

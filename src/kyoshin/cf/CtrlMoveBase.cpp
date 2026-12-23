@@ -187,7 +187,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, in
                     goal.y = gy;
                     goal.z = gz;
                     goal.x = gx;
-                    if (ScnRes_VertRayForward_E398(&goal, 0x4a05, 0, 0, -2.0f, 0.0f) == 0) {
+                    if (ScnRes_VertRayForward_E398(&goal, -2.0f, 0.0f, 0x4a05, 0, 0) == 0) {
                         this->mFlagsU16_1 |= 0x2;
                         this->mVelocity = *out;
                         return 1;
@@ -514,7 +514,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     up.z = 0.0f;
     nw4r::math::VEC3Add((nw4r::math::VEC3*)&goal, (nw4r::math::VEC3*)&goal,
                         (nw4r::math::VEC3*)&up);
-    if (ScnRes_VertRayForward_E398(&goal, 0x4a05, 0, 0, -4.0f, 0.7071f) != 0) {
+    if (ScnRes_VertRayForward_E398(&goal, -4.0f, 0.7071f, 0x4a05, 0, 0) != 0) {
         *out = tmp;
         return 1;
     }

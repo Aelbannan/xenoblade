@@ -2,6 +2,6 @@
 
 #include "monolib/vm/yvm2.h"
 
-int PlugHelp_QueueTutorial1(VMThread* pThread);
-int PlugHelp_QueueTutorial3E(VMThread* pThread);
-int PlugHelp_OpenPTChangeMenu(VMThread* pThread);
+int gameStart(VMThread* pThread);
+int itemVision(VMThread* pThread);
+int ptChange(VMThread* pThread);

@@ -478,6 +478,189 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
 }
 
 // ============================================================
+// ResInfoEntry::update (0x4D4) - main update
+// ============================================================
+// Per-record state machine tick. Drives the fade counter at +0x36 through
+// its load/unload thresholds, cancels in-flight device I/O when the lookup
+// object reports it, and releases the record's data buffer once the fade
+// finishes. paramLoad/paramFade/paramCancel select which caller policy
+// applies; when both load and cancel are false they default to true.
+bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
+    if (paramLoad == false && paramCancel == false) {
+        paramLoad = true;
+        paramFade = true;
+    }
+
+    // Bit set while a system-wide clear is active (raises the unload floor).
+    bool hasClear = false;
+    if (gflagGateMask8()) {
+        if (gmPauseFlags & 0x10) {
+            hasClear = true;
+        }
+    }
+
+    bool didWork = false;
+
+    u32* data = this->data;
+    u32 gbit6 = (gmPauseFlags >> 6) & 1;
+    if (data != 0 && (this->field_0x00 & 0x80)) {
+        u32 flags = this->field_0x2C->getFlags();
+        if (flags & 0x10000) {
+            // Streaming path: probe first, optionally cancel pending IO.
+            if (this->field_0x2C->isReading(this) != 0) {
+                if (paramCancel) {
+                    CDeviceFile::cancel(this->field_0x28);
+                    this->field_0x28 = 0;
+                } else {
+                    return false;
+                }
+            }
+            CDeviceVI::waitForDrawDone();
+            if (KyoshinHeap_Contains38(this->data)) {
+                KyoshinHeap_Free38(this->data);
+            } else {
+                if (KyoshinHeap_Contains78(this->data)) {
+                    KyoshinHeap_Free78(this->data, 1);
+                } else if (this->data != 0) {
+                    mtl::MemManager::deallocate(this->data);
+                    this->data = 0;
+                }
+            }
+            didWork = true;
+        } else {
+            if (this->field_0x2C->isReading(this) != 0) {
+                CDeviceFile::cancel(this->field_0x28);
+                this->field_0x28 = 0;
+                if (KyoshinHeap_Contains38(this->data)) {
+                    KyoshinHeap_Free38(this->data);
+                } else {
+                    if (KyoshinHeap_Contains78(this->data)) {
+                        KyoshinHeap_Free78(this->data, 1);
+                    } else if (this->data != 0) {
+                        mtl::MemManager::deallocate(this->data);
+                        this->data = 0;
+                    }
+                }
+                didWork = true;
+            }
+            if (paramLoad) {
+                // Fade start: pick an initial counter value from the global
+                // mode bits and the entry flags.
+                int st = KyoshinHeap_GetCount38();
+                // Global mode word is read twice (retail keeps two loads).
+                u32 f24a = gmGameFlags;
+                int mode = 1;
+                u32 f24b = static_cast<const u32&>(gmGameFlags);
+                if ((((f24a & 0x2000000) | (f24a & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
+                    mode = 0;
+                }
+                if (this->field_0x0C == 0) {
+                    this->field_0x0C = this->data;
+                    if (mode != 0) {
+                        if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+                            walkReslistBE8vt(this->field_0x10);
+                        }
+                        this->field_0x36 = 2;
+                    } else if (this->field_0x00 & 0x200) {
+                        this->field_0x36 = 5;
+                    } else if (hasClear) {
+                        this->field_0x36 = 3;
+                    } else if (paramFade) {
+                        this->field_0x36 = 0xf;
+                    } else {
+                        this->field_0x36 = 0x96;
+                    }
+                } else {
+                    // Fade running: clamp the counter by priority, then step.
+                    if (hasClear && this->field_0x36 > 3) {
+                        this->field_0x36 = 3;
+                    } else if (gbit6 != 0 && this->field_0x36 > 5) {
+                        this->field_0x36 = 5;
+                    }
+                    if (st == 0 && this->field_0x36 > 3) {
+                        this->field_0x36 = 3;
+                    } else if ((u32)st < 1 && this->field_0x36 > 0xf) {
+                        this->field_0x36 = 0xf;
+                    } else if ((u32)st < 2 && this->field_0x36 > 0x1e) {
+                        this->field_0x36 = 0x1e;
+                    }
+                    s16 v = this->field_0x36 - 1;
+                    this->field_0x36 = v;
+                    if (v == 2) {
+                        // Fade threshold reached: unregister from the shared
+                        // list and notify the audio grid for ids 0x59..0x60.
+                        if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+                            walkReslistBE8vt(this->field_0x10);
+                        }
+                        // Keep the raw id live in r3: retail computes
+                        // id+0x10000 into a second register.
+                        u32 id = this->field_0x30;
+                        u32 n = id + 0x10000;
+                        if ((u16)(n - 0x59) <= 7) {
+                            triggerObjsByType(id);
+                        }
+                        if (this->field_0x00 & 0x800) {
+                            CfSoundMan_StopSlotByMode(this->field_0x32 + 5, -1, 0);
+                        }
+                    } else if (v <= 0) {
+                        // Fade finished: release the sound voice and buffer.
+                        CDeviceVI::waitForDrawDone();
+                        if (this->field_0x00 & 0x800) {
+                            CfSoundMan_CloseRecord(this->field_0x32 + 5);
+                            this->field_0x00 &= ~0x800;
+                        }
+                        KyoshinHeap_Free38(this->field_0x0C);
+                        didWork = true;
+                    }
+                }
+            } else {
+                CDeviceVI::waitForDrawDone();
+                if (this->field_0x00 & 0x800) {
+                    CfSoundMan_CloseRecord(this->field_0x32 + 5);
+                    this->field_0x00 &= ~0x800;
+                }
+                KyoshinHeap_Free38(this->data);
+                didWork = true;
+            }
+        }
+        if (didWork) {
+            // Work was done this tick: clear the global reload bit and fully
+            // reset the record back to its empty state.
+            gmPauseFlags &= ~0x40;
+            if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+                walkReslistBE8vt(this->field_0x10);
+                gEffectSystem.EffSched_LookupB(this->field_0x10);
+                this->field_0x10 = 0;
+            }
+            u32 id = this->field_0x30;
+            u32 n = id + 0x10000;
+            if ((u16)(n - 0x59) <= 7) {
+                triggerObjsByType(id);
+            }
+            this->data = 0;
+            this->field_0x1C = 0;
+            this->field_0x0C = 0;
+            this->field_0x36 = 0;
+            this->field_0x00 = 0;
+            this->field_0x38 = 0;
+            this->field_0x3A = 0;
+            this->field_0x04 = 0;
+        }
+    } else if (this->field_0x10 != 0) {
+        if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+            walkReslistBE8vt(this->field_0x10);
+            gEffectSystem.EffSched_LookupB(this->field_0x10);
+            this->field_0x10 = 0;
+        }
+    }
+    return didWork;
+}
+
+bool testResInfoFlag(u32 flags) {
+    return (gmPauseFlags & flags) != 0;
+}
+
+// ============================================================
 // CfRes_attachEntryData (0x84)
 // ============================================================
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) {
@@ -610,197 +793,314 @@ u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
 }
 
 // ============================================================
-// ResInfoEntry::update (0x4D4) - main update
+// Constructor. The entry records clear themselves (the first one is peeled),
+// the 13 embedded policy objects get their vptrs, and the body allocates the
+// reload list's node pool (one node per record).
 // ============================================================
-// Per-record state machine tick. Drives the fade counter at +0x36 through
-// its load/unload thresholds, cancels in-flight device I/O when the lookup
-// object reports it, and releases the record's data buffer once the fade
-// finishes. paramLoad/paramFade/paramCancel select which caller policy
-// applies; when both load and cancel are false they default to true.
-bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
-    if (paramLoad == false && paramCancel == false) {
-        paramLoad = true;
-        paramFade = true;
-    }
+inline ResInfoEntry::ResInfoEntry() :
+    field_0x00(0),
+    field_0x04(0),
+    data(0),
+    field_0x10(0),
+    field_0x18(0),
+    field_0x1C(0),
+    field_0x24(0),
+    field_0x28(0),
+    field_0x34(0),
+    field_0x38(0),
+    field_0x3A(0) {
+}
 
-    // Bit set while a system-wide clear is active (raises the unload floor).
-    bool hasClear = false;
-    if (gflagGateMask8()) {
-        if (gmPauseFlags & 0x10) {
-            hasClear = true;
+inline ResInfoEntryTable::ResInfoEntryTable() : flags(0) {
+}
+
+ResInfoTable::ResInfoTable() {
+    mResList.reserve((mtl::ALLOC_HANDLE)CfRes_getAllocHandle(), 0x82);
+}
+
+// ============================================================
+// Destructor: destroyList() on the node pool (called directly: going through
+// destroy() adds an inline level and swaps clearList's node/cur registers),
+// then the reslist<unsigned short>
+// member's own (inline) teardown. The weak reslist/_reslist_base dtors and
+// vtables this TU owns in retail are compiler-emitted from the ctor.
+// ============================================================
+ResInfoTable::~ResInfoTable() {
+    mResList.destroyList();
+}
+
+// Tear down the embedded reslist node pool (the CfRes task's destructor
+// path; the table itself is not destroyed here).
+void ResInfoTable::destroyResList() {
+    mResList.destroy();
+}
+
+// Clear the entry records, empty the reload list, then bind every record to
+// its category's policy object with its (subtype, type) and logical id.
+void ResInfoTable::initWork() {
+    memset(entries, 0, sizeof(entries));
+    flags |= 1;
+    mUnloadTimer = 0.0f;
+
+    // Reset the reslist ring (unlink every node, close the sentinel).
+    mResList.clear();
+
+    // Single category slots 2..11, each bound to its policy object.
+    entries[2].field_0x2C = &mInfoMap;
+    entries[2].field_0x32 = 2;
+    entries[2].field_0x33 = 0;
+    entries[2].field_0x30 = 2;
+    entries[3].field_0x2C = &mInfoPreloadMap;
+    entries[3].field_0x32 = 3;
+    entries[3].field_0x33 = 0;
+    entries[3].field_0x30 = 3;
+    entries[4].field_0x2C = &mInfoID;
+    entries[4].field_0x32 = 4;
+    entries[4].field_0x33 = 0;
+    entries[4].field_0x30 = 4;
+    entries[5].field_0x2C = &mInfoLOD;
+    entries[5].field_0x32 = 5;
+    entries[5].field_0x33 = 0;
+    entries[5].field_0x30 = 5;
+    entries[6].field_0x2C = &mInfoObj;
+    entries[6].field_0x32 = 6;
+    entries[6].field_0x33 = 0;
+    entries[6].field_0x30 = 6;
+    entries[8].field_0x2C = &mInfoMapBdat;
+    entries[8].field_0x32 = 8;
+    entries[8].field_0x33 = 0;
+    entries[8].field_0x30 = 8;
+    entries[9].field_0x2C = &mInfoEffect;
+    entries[9].field_0x32 = 9;
+    entries[9].field_0x33 = 0;
+    entries[9].field_0x30 = 9;
+    entries[10].field_0x2C = &mInfoSe;
+    entries[10].field_0x32 = 10;
+    entries[10].field_0x33 = 0;
+    entries[10].field_0x30 = 10;
+    entries[7].field_0x2C = &mInfoSe;
+    entries[7].field_0x32 = 7;
+    entries[7].field_0x33 = 0;
+    entries[7].field_0x30 = 7;
+    entries[11].field_0x2C = &mInfoTBox;
+    entries[11].field_0x32 = 11;
+    entries[11].field_0x33 = 0;
+    entries[11].field_0x30 = 11;
+    for (int i = 0xC, n = 0; i < 0x59; ++i, ++n) {
+        entries[i].field_0x2C = &mInfoPc;
+        entries[i].field_0x32 = n / 11;
+        entries[i].field_0x33 = n % 11;
+        entries[i].field_0x30 = i;
+    }
+    for (int i = 0x59, n = 0; i < 0x61; ++i, ++n) {
+        entries[i].field_0x2C = &mInfoEneNpc;
+        entries[i].field_0x32 = n;
+        entries[i].field_0x33 = 0;
+        entries[i].field_0x30 = i;
+    }
+    for (int i = 0x61, n = 0; i < 0x81; ++i, ++n) {
+        entries[i].field_0x2C = &mInfoEneNpcEvent;
+        entries[i].field_0x32 = n + 8;
+        entries[i].field_0x33 = 0;
+        entries[i].field_0x30 = i;
+    }
+}
+
+// ============================================================
+// CfRes_resetAllEntries (0x7C) - reset entries
+// ============================================================
+void ResInfoTable::resetAllEntries() {
+    // Cancel every pending device read and drop the cached base.
+    for (int i = 0; i < 0x82; i++) {
+        if (entries[i].field_0x28 != 0) {
+            CDeviceFile::cancel(entries[i].field_0x28);
+            entries[i].field_0x04 = 0;
+            entries[i].data = 0;
+            entries[i].field_0x28 = 0;
+            entries[i].field_0x00 = 0;
+            entries[i].field_0x24 = 0;
+            entries[i].field_0x20 = 0;
+        }
+        entries[i].field_0x14 = 0;
+    }
+}
+
+// ============================================================
+// CfRes_initHighGrid, 80067E78, 80067F10, 80067FE0, 80068078, 80068110, 80068254 - loop over entries
+// ============================================================
+
+// CfRes_initHighGrid (0xC4) - init entries
+// Zeroes the overlapping s16 state words that trail every gridLow record
+// (they physically overlay the following record's first bytes), then walks
+// the 0x16BC grid resolving each entry's resource base and clearing its own
+// trailing state words.
+void ResInfoTable::initHighGrid() {
+    // Clear the low grid's state words, then walk the high grid resolving
+    // each entry's resource base and clearing its state words.
+    for (int k = 0x59; k < 0x61; k++) {
+        entries[k].field_0x38 = 0;
+        entries[k].field_0x3A = 0;
+    }
+    for (int i = 0x61; i < 0x81; i++) {
+        entries[i].getResource();
+        entries[i].field_0x38 = 0;
+        entries[i].field_0x3A = 0;
+    }
+}
+
+// CfRes_updateHighGrid (0x98) - load entries
+// Walks the 0x16BC grid (indices 0x61..0x80): for each entry whose resource
+// object resolves a base for the target record, run the main update.
+void ResInfoTable::updateHighGrid(bool param) {
+    for (int i = 0x61; i < 0x81; i++) {
+        if (entries[i].getResource() != 0) {
+            entries[i].update(0, 0, param);
         }
     }
+}
 
-    bool didWork = false;
+// CfRes_updateHighGridFiltered (0xD0)
+void ResInfoTable::updateHighGridFiltered(bool param) {
+    if (KyoshinHeap_HasActive54()) return;
+    for (int i = 0x61; i < 0x81; i++) {
+        void* r = entries[i].getResource();
+        if (r != 0) {
+            u32 cat = entries[i].field_0x04 >> 27;
+            bool skip = (cat == 8) || (cat == 11);
+            if (skip) continue;
+            entries[i].update(0, 0, param);
+        }
+    }
+}
 
-    u32* data = this->data;
-    u32 gbit6 = (gmPauseFlags >> 6) & 1;
-    if (data != 0) {
-        if (this->field_0x00 & 0x80) {
-            u32 flags = this->field_0x2C->getFlags();
-            if (flags & 0x10000) {
-                // Streaming path: probe first, optionally cancel pending IO.
-                if (this->field_0x2C->isReading(this) != 0) {
-                    if (paramCancel) {
-                        CDeviceFile::cancel(this->field_0x28);
-                        this->field_0x28 = 0;
-                    } else {
-                        return false;
-                    }
-                }
-                CDeviceVI::waitForDrawDone();
-                if (KyoshinHeap_Contains38(this->data)) {
-                    KyoshinHeap_Free38(this->data);
-                } else {
-                    if (KyoshinHeap_Contains78(this->data)) {
-                        KyoshinHeap_Free78(this->data, 1);
-                    } else if (this->data != 0) {
-                        mtl::MemManager::deallocate(this->data);
-                        this->data = 0;
-                    }
-                }
-                didWork = true;
-            } else {
-                if (this->field_0x2C->isReading(this) != 0) {
-                    CDeviceFile::cancel(this->field_0x28);
-                    this->field_0x28 = 0;
-                    if (KyoshinHeap_Contains38(this->data)) {
-                        KyoshinHeap_Free38(this->data);
-                    } else {
-                        if (KyoshinHeap_Contains78(this->data)) {
-                            KyoshinHeap_Free78(this->data, 1);
-                        } else if (this->data != 0) {
-                            mtl::MemManager::deallocate(this->data);
-                            this->data = 0;
+// CfRes_updateHighGridFlagged (0x98)
+// Same grid walk; only entries whose data word carries the 0x30000 flag bits
+// are updated.
+void ResInfoTable::updateHighGridFlagged() {
+    // Only entries whose flag word carries the 0x3000 bits are updated.
+    for (int i = 0x61; i < 0x81; i++) {
+        if (entries[i].getResource() != 0) {
+            if (entries[i].field_0x00 & 0x3000) {
+                entries[i].update(0, 0, true);
+            }
+        }
+    }
+}
+
+// CfRes_reloadLoadedEntries (0x98)
+// Walks the 0x14DC grid (indices 0x59..0x80); entries whose resolved base is
+// a loaded MCA are force-reloaded.
+void ResInfoTable::reloadLoadedEntries() {
+    // Walks the 0x59..0x80 grid; entries whose resolved base is a loaded MCA
+    // are force-reloaded.
+    for (int i = 0x59; i < 0x81; i++) {
+        void* r = entries[i].getResource();
+        if (r != 0) {
+            if (KyoshinHeap_Contains38(r)) {
+                entries[i].update(1, 1, 0);
+            }
+        }
+    }
+}
+
+// CfRes_updateLowGrid (0x144)
+// Grid walk over 0x14DC (indices 0x59..0x60). With `param` the update runs
+// for entries carrying the 0x200/0x400 bits; without it, entries lacking
+// those bits are updated unless the global flagResult (0x40000/0x8000)
+// excludes the entry's category (8/11).
+void ResInfoTable::updateLowGrid(bool param) {
+    CDeviceVI::waitForDrawDone();
+    u32 flags24 = gmGameFlags;
+    bool flagResult = (flags24 & 0x40000) | (flags24 & 0x8000);
+    for (int i = 0x59; i < 0x61; i++) {
+        void* r = entries[i].getResource();
+        if (r != 0 && KyoshinHeap_Contains38(r)) {
+            if (entries[i].field_0x3A == 0) {
+                if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
+                    u32 fl = entries[i].field_0x00;
+                    bool hasFlag2 = (fl & 0x200) || (fl & 0x400);
+                    if (param && hasFlag2) {
+                        entries[i].update(0, 0, 1);
+                    } else if (!hasFlag2) {
+                        u32 cat = entries[i].field_0x04 >> 27;
+                        if (!(flagResult && (cat == 8 || cat == 11))) {
+                            entries[i].update(0, 0, 1);
                         }
                     }
-                    didWork = true;
-                }
-                if (paramLoad) {
-                    // Fade start: pick an initial counter value from the global
-                    // mode bits and the entry flags.
-                    int st = KyoshinHeap_GetCount38();
-                    // Global mode word is read twice (retail keeps two loads).
-                    u32 f24a = gmGameFlags;
-                    int mode = 1;
-                    u32 f24b = static_cast<const u32&>(gmGameFlags);
-                    if ((((f24a & 0x2000000) | (f24a & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
-                        mode = 0;
-                    }
-                    if (this->field_0x0C == 0) {
-                        this->field_0x0C = this->data;
-                        if (mode != 0) {
-                            if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-                                walkReslistBE8vt(this->field_0x10);
-                            }
-                            this->field_0x36 = 2;
-                        } else if (this->field_0x00 & 0x200) {
-                            this->field_0x36 = 5;
-                        } else if (hasClear) {
-                            this->field_0x36 = 3;
-                        } else if (paramFade) {
-                            this->field_0x36 = 0xf;
-                        } else {
-                            this->field_0x36 = 0x96;
-                        }
-                    } else {
-                        // Fade running: clamp the counter by priority, then step.
-                        if (hasClear) {
-                            if (this->field_0x36 > 3) {
-                                this->field_0x36 = 3;
-                            }
-                        } else if (gbit6 != 0) {
-                            if (this->field_0x36 > 5) {
-                                this->field_0x36 = 5;
-                            }
-                        }
-                        if (st == 0) {
-                            if (this->field_0x36 > 3) {
-                                this->field_0x36 = 3;
-                            }
-                        } else if ((u32)st < 1) {
-                            if (this->field_0x36 > 0xf) {
-                                this->field_0x36 = 0xf;
-                            }
-                        } else if ((u32)st < 2) {
-                            if (this->field_0x36 > 0x1e) {
-                                this->field_0x36 = 0x1e;
-                            }
-                        }
-                        s16 v = this->field_0x36 - 1;
-                        this->field_0x36 = v;
-                        if (v == 2) {
-                            // Fade threshold reached: unregister from the shared
-                            // list and notify the audio grid for ids 0x59..0x60.
-                            if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-                                walkReslistBE8vt(this->field_0x10);
-                            }
-                            // Keep the raw id live in r3: retail computes
-                            // id+0x10000 into a second register.
-                            u32 id = this->field_0x30;
-                            u32 n = id + 0x10000;
-                            if ((u16)(n - 0x59) <= 7) {
-                                triggerObjsByType(id);
-                            }
-                            if (this->field_0x00 & 0x800) {
-                                CfSoundMan_StopSlotByMode(this->field_0x32 + 5, -1, 0);
-                            }
-                        } else if (v <= 0) {
-                            // Fade finished: release the sound voice and buffer.
-                            CDeviceVI::waitForDrawDone();
-                            if (this->field_0x00 & 0x800) {
-                                CfSoundMan_CloseRecord(this->field_0x32 + 5);
-                                this->field_0x00 &= ~0x800;
-                            }
-                            KyoshinHeap_Free38(this->field_0x0C);
-                            didWork = true;
-                        }
-                    }
-                } else {
-                    CDeviceVI::waitForDrawDone();
-                    if (this->field_0x00 & 0x800) {
-                        CfSoundMan_CloseRecord(this->field_0x32 + 5);
-                        this->field_0x00 &= ~0x800;
-                    }
-                    KyoshinHeap_Free38(this->data);
-                    didWork = true;
                 }
             }
         }
-    } else {
-        // No data attached: just drop any cached resource registration.
-        if (this->field_0x10 != 0 && &gEffectSystem != nullptr) {
-            walkReslistBE8vt(this->field_0x10);
-            gEffectSystem.EffSched_LookupB(this->field_0x10);
-            this->field_0x10 = 0;
+    }
+}
+
+// CfRes_updateFlaggedGrid (0x104)
+// Grid walk over 0x14DC (indices 0x59..0x80): run the main update for each
+// entry whose resolved base is a loaded MCA, not dirty (s16 at +0x3E), and
+// resolvable via the vtable+0x40 probe, carrying the 0x200/0x400 bits.
+// waitForDrawDone precedes the first update only.
+void ResInfoTable::updateFlaggedGrid() {
+    bool waited = false;
+    for (int i = 0x59; i < 0x81; i++) {
+        void* r = entries[i].getResource();
+        if (r != 0 && KyoshinHeap_Contains38(r)) {
+            if (entries[i].field_0x3A == 0) {
+                if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
+                    bool hasFlag2 = true;
+                    u32 fl = entries[i].field_0x00;
+                    if ((fl & 0x200) == 0 && (fl & 0x400) == 0) hasFlag2 = false;
+                    if (hasFlag2) {
+                        if (!waited) CDeviceVI::waitForDrawDone();
+                        waited = true;
+                        entries[i].update(0, 0, 1);
+                    }
+                }
+            }
         }
+    }
+}
+
+// ============================================================
+// CfRes_tickIfFlagged (0xD4) - flag handling
+// ============================================================
+void ResInfoTable::tickIfFlagged() {
+    bool f40, f10, flag2;
+    flag2 = testWordFlag(&flags, 2) != 0;
+    f10 = testResInfoFlag(0x10) != 0;
+    f40 = testResInfoFlag(0x40) != 0;
+
+    if (gflagGateMask8() || (f10 && f40)) {
+        flag2 = true;
+        orFlags(1);
     }
 
-    if (didWork) {
-        // Work was done this tick: clear the global reload bit and fully
-        // reset the record back to its empty state.
-        gmPauseFlags &= ~0x40;
-        if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-            walkReslistBE8vt(this->field_0x10);
-            gEffectSystem.EffSched_LookupB(this->field_0x10);
-            this->field_0x10 = 0;
-        }
-        u32 id = this->field_0x30;
-        u32 n = id + 0x10000;
-        if ((u16)(n - 0x59) <= 7) {
-            triggerObjsByType(id);
-        }
-        this->data = 0;
-        this->field_0x1C = 0;
-        this->field_0x0C = 0;
-        this->field_0x36 = 0;
-        this->field_0x00 = 0;
-        this->field_0x38 = 0;
-        this->field_0x3A = 0;
-        this->field_0x04 = 0;
+    if (testWordFlag(&flags, 1)) {
+        updateGrids(flag2);
+        clearWordFlag(&flags, 2);
     }
-    return didWork;
 }
+
+// ============================================================
+// Flag tests and grid index helpers
+// ============================================================
+
+bool testWordFlag(const u32* p, u32 mask) {
+    return (*p & mask) != 0;
+}
+
+void clearWordFlag(u32* words, u32 mask) {
+    *words &= ~mask;
+}
+
+ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {
+    return &entries[a + b + 0x59];
+}
+
+int ResInfoTable::hashIndex11(int a) { return a * 11 + 13; }
+
+ResInfoEntry* ResInfoTable::getEntryPtrGrid(int a, int b) {
+    return &entries[b + a * 11 + 12];
+}
+
 
 // ============================================================
 // CfRes_findGridEntry (0xD0) - search entry
@@ -841,6 +1141,13 @@ ResInfoEntry* ResInfoTable::findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal)
 }
 
 // ============================================================
+// CfRes_findHighEntry (0xC) - wrapper
+// ============================================================
+ResInfoEntry* ResInfoTable::findHighEntry(u32 id, u32* outIdx, u32* outVal) {
+    return findEntryInRange(id, outIdx, outVal, 0x61, 0x81);
+}
+
+// ============================================================
 // CfRes_findMidEntry (0x54) - search entries at 0x2D0
 // ============================================================
 ResInfoEntry* ResInfoTable::findMidEntry(u32 id, u32* outIdx) {
@@ -874,6 +1181,25 @@ ResInfoEntry* ResInfoTable::findHighEntryById(u32 id, u32* outIdx, u32* outVal) 
     return 0;
 }
 
+// Search the 40 reload slots (entries 0x59..0x80 of the instance table) for
+// `id`; on a hit report the slot index and its +0x36 byte and return the
+// slot's data. Misses leave index 0 / value -1 and return null. C linkage:
+// the retail name is unmangled (callers declare it in their own headers).
+ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
+    *outIndex = 0;
+    *outValue = (u32)-1;
+    if (id != 0) {
+        for (u32 i = 0x59; i < 0x59 + 0x28; i++) {
+            if (id == entries[i].field_0x04) {
+                *outIndex = i;
+                *outValue = entries[i].field_0x32;
+                return &entries[i];
+            }
+        }
+    }
+    return 0;
+}
+
 // ============================================================
 // CfRes_updateGrids (0x244) - update/resolve
 // ============================================================
@@ -881,50 +1207,30 @@ ResInfoEntry* ResInfoTable::findHighEntryById(u32 id, u32* outIdx, u32* outVal) 
 // either resets the 0x1ED0 counter (param ? 3.0 : 120.0) or decrements it
 // toward 0; then walks both grids, unloading/resetting entries whose state
 // flags say they are done, and clearing the resolution probe for the rest.
-// Retail reads the global flag word twice (bit 0x20 gate through the const
-// view, then the rest), so the two loads are not merged.
 bool ResInfoTable::updateGrids(bool param) {
-    u32 flags = gmGameFlags;
-
-    bool cond;
-    bool flag25;
-    float minVal;
     void* res;
     bool any = false;
-    int i;
-
-    cond = true;
-    if (!gmTestGameFlags(0x20)
-     && (((flags & 0x2000000) | (flags & 0x400)) == 0)) {
-        cond = false;
-    }
-    flag25 = (flags & 0x40000) != 0;
+    bool cond = gmTestGameFlags(0x20) || gmTestGameFlags(0x2000400);
+    bool flag25 = gmTestGameFlags(0x40000);
 
     if (cf::CfGameManager::processEventQueueB()) return false;
     if (flag25) return false;
 
-    minVal = 0.0f;
     if (cond || flag25) {
-        // Shared-store form: MWCC emits one stfs for both arms (retail).
         mUnloadTimer = param ? 3.0f : 120.0f;
     } else {
-        // flag25 is provably 0 here (early-returned above); the redundant
-        // test mirrors the retail `beq cr1` reusing the earlier compare flag.
-        float limit = 0.0f;
         mUnloadTimer -= 1.0f;
-        if (mUnloadTimer < limit) {
-            mUnloadTimer = limit;
+        if (mUnloadTimer < 0.0f) {
+            mUnloadTimer = 0.0f;
         }
     }
 
-    minVal = 0.0f;
-    for (i = 0x59; i < 0x81; i++) {
-        res = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
+    for (int i = 0x59; i < 0x81; i++) {
+        res = entries[i].getResource();
         if (res != 0 && KyoshinHeap_Contains38(res)) {
-            bool unload;
+            bool unload = false;
             if (i >= 0x61) {
-                unload = false;
-                if (mUnloadTimer <= minVal) {
+                if (mUnloadTimer <= 0.0f) {
                     unload = entries[i].field_0x38 == 0;
                 }
             } else if (param) {
@@ -933,28 +1239,21 @@ bool ResInfoTable::updateGrids(bool param) {
                 unload = entries[i].field_0x38 == 0;
             }
             if (unload) {
-                if (cond) {
-                    if ((entries[i].field_0x00 & 0x200) != 0
-                     && entries[i].field_0x24 == gmQueuedEventCount) {
-                        continue;
-                    }
+                // Keep the entries the current event queue asked for.
+                if (cond && (entries[i].field_0x00 & 0x200)) {
+                    u32 count = entries[i].field_0x24;
+                    if (count == gmQueuedEventCount) continue;
                 }
-                if (flag25) {
-                    if ((entries[i].field_0x00 & 0x400) != 0
-                     && entries[i].field_0x24 == gmQueuedEventCount) {
-                        continue;
-                    }
+                if (flag25 && (entries[i].field_0x00 & 0x400)) {
+                    u32 count = entries[i].field_0x24;
+                    if (count == gmQueuedEventCount) continue;
                 }
-                if (res != 0) {
-                    if (entries[i].update(true, param, false)) {
-                        any = true;
-                    }
+                if (res != 0 && entries[i].update(true, param, false)) {
+                    any = true;
                 }
-            } else {
-                if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
-                    if (entries[i].field_0x0C != 0) {
-                        entries[i].field_0x0C = 0;
-                    }
+            } else if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
+                if (entries[i].field_0x0C != 0) {
+                    entries[i].field_0x0C = 0;
                 }
             }
         }
@@ -981,433 +1280,3 @@ ResInfoEntry* ResInfoTable::findIdInRange(u32 id, int start, int end) {
     }
     return 0;
 }
-
-// ============================================================
-// CfRes_findHighEntry (0xC) - wrapper
-// ============================================================
-ResInfoEntry* ResInfoTable::findHighEntry(u32 id, u32* outIdx, u32* outVal) {
-    return findEntryInRange(id, outIdx, outVal, 0x61, 0x81);
-}
-
-// ============================================================
-// CfRes_resetAllEntries (0x7C) - reset entries
-// ============================================================
-void ResInfoTable::resetAllEntries() {
-    // Cancel every pending device read and drop the cached base.
-    for (int i = 0; i < 0x82; i++) {
-        if (entries[i].field_0x28 != 0) {
-            CDeviceFile::cancel(entries[i].field_0x28);
-            entries[i].field_0x04 = 0;
-            entries[i].data = 0;
-            entries[i].field_0x28 = 0;
-            entries[i].field_0x00 = 0;
-            entries[i].field_0x24 = 0;
-            entries[i].field_0x20 = 0;
-        }
-        entries[i].field_0x14 = 0;
-    }
-}
-
-// ============================================================
-// CfRes_initHighGrid, 80067E78, 80067F10, 80067FE0, 80068078, 80068110, 80068254 - loop over entries
-// ============================================================
-
-// CfRes_initHighGrid (0xC4) - init entries
-// Zeroes the overlapping s16 state words that trail every gridLow record
-// (they physically overlay the following record's first bytes), then walks
-// the 0x16BC grid resolving each entry's resource base and clearing its own
-// trailing state words.
-void ResInfoTable::initHighGrid() {
-    // Clear the low grid's state words, then walk the high grid resolving
-    // each entry's resource base and clearing its state words.
-    for (int k = 0x59; k < 0x61; k++) {
-        entries[k].field_0x38 = 0;
-        entries[k].field_0x3A = 0;
-    }
-    for (int i = 0x61; i < 0x81; i++) {
-        entries[i].field_0x2C->getResourceBase(&entries[i], 0);
-        entries[i].field_0x38 = 0;
-        entries[i].field_0x3A = 0;
-    }
-}
-
-// CfRes_updateHighGrid (0x98) - load entries
-// Walks the 0x16BC grid (indices 0x61..0x80): for each entry whose resource
-// object resolves a base for the target record, run the main update.
-void ResInfoTable::updateHighGrid(bool param) {
-    for (int i = 0x61; i < 0x81; i++) {
-        if (entries[i].field_0x2C->getResourceBase(&entries[i], 0) != 0) {
-            entries[i].update(0, 0, param);
-        }
-    }
-}
-
-// CfRes_updateHighGridFiltered (0xD0)
-void ResInfoTable::updateHighGridFiltered(bool param) {
-    if (KyoshinHeap_HasActive54()) return;
-    for (int i = 0x61; i < 0x81; i++) {
-        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
-        if (r != 0) {
-            u32 cat = entries[i].field_0x04 >> 27;
-            bool skip = (cat == 8) || (cat == 11);
-            if (skip) continue;
-            entries[i].update(0, 0, param);
-        }
-    }
-}
-
-// CfRes_updateHighGridFlagged (0x98)
-// Same grid walk; only entries whose data word carries the 0x30000 flag bits
-// are updated.
-void ResInfoTable::updateHighGridFlagged() {
-    // Only entries whose flag word carries the 0x3000 bits are updated.
-    for (int i = 0x61; i < 0x81; i++) {
-        if (entries[i].field_0x2C->getResourceBase(&entries[i], 0) != 0) {
-            if (entries[i].field_0x00 & 0x3000) {
-                entries[i].update(0, 0, true);
-            }
-        }
-    }
-}
-
-// CfRes_reloadLoadedEntries (0x98)
-// Walks the 0x14DC grid (indices 0x59..0x80); entries whose resolved base is
-// a loaded MCA are force-reloaded.
-void ResInfoTable::reloadLoadedEntries() {
-    // Walks the 0x59..0x80 grid; entries whose resolved base is a loaded MCA
-    // are force-reloaded.
-    for (int i = 0x59; i < 0x81; i++) {
-        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
-        if (r != 0) {
-            if (KyoshinHeap_Contains38(r)) {
-                entries[i].update(1, 1, 0);
-            }
-        }
-    }
-}
-
-// CfRes_updateLowGrid (0x144)
-// Grid walk over 0x14DC (indices 0x59..0x60). With `param` the update runs
-// for entries carrying the 0x200/0x400 bits; without it, entries lacking
-// those bits are updated unless the global flagResult (0x40000/0x8000)
-// excludes the entry's category (8/11).
-void ResInfoTable::updateLowGrid(bool param) {
-    CDeviceVI::waitForDrawDone();
-    u32 flags24 = gmGameFlags;
-    bool flagResult = (flags24 & 0x40000) | (flags24 & 0x8000);
-    for (int i = 0x59; i < 0x61; i++) {
-        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
-        if (r != 0 && KyoshinHeap_Contains38(r)) {
-            if (entries[i].field_0x3A == 0) {
-                if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
-                    u32 fl = entries[i].field_0x00;
-                    bool hasFlag2 = (fl & 0x200) || (fl & 0x400);
-                    if (param && hasFlag2) {
-                        entries[i].update(0, 0, 1);
-                    } else if (!hasFlag2) {
-                        u32 cat = entries[i].field_0x04 >> 27;
-                        if (!(flagResult && (cat == 8 || cat == 11))) {
-                            entries[i].update(0, 0, 1);
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// CfRes_updateFlaggedGrid (0x104)
-// Grid walk over 0x14DC (indices 0x59..0x80): run the main update for each
-// entry whose resolved base is a loaded MCA, not dirty (s16 at +0x3E), and
-// resolvable via the vtable+0x40 probe, carrying the 0x200/0x400 bits.
-// waitForDrawDone precedes the first update only.
-void ResInfoTable::updateFlaggedGrid() {
-    bool waited = false;
-    for (int i = 0x59; i < 0x81; i++) {
-        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
-        if (r != 0 && KyoshinHeap_Contains38(r)) {
-            if (entries[i].field_0x3A == 0) {
-                if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
-                    bool hasFlag2 = true;
-                    u32 fl = entries[i].field_0x00;
-                    if ((fl & 0x200) == 0 && (fl & 0x400) == 0) hasFlag2 = false;
-                    if (hasFlag2) {
-                        if (!waited) CDeviceVI::waitForDrawDone();
-                        waited = true;
-                        entries[i].update(0, 0, 1);
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ============================================================
-// CfRes_tickIfFlagged (0xD4) - flag handling
-// ============================================================
-void ResInfoTable::tickIfFlagged() {
-    bool f40, f10, flag2;
-    flag2 = testWordFlag(&flags, 2) != 0;
-    f10 = testResInfoFlag(0x10) != 0;
-    f40 = testResInfoFlag(0x40) != 0;
-
-    if (gflagGateMask8() || (f10 && f40)) {
-        flag2 = true;
-        orFlags(1);
-    }
-
-    if (testWordFlag(&flags, 1)) {
-        updateGrids(flag2);
-        clearWordFlag(&flags, 2);
-    }
-}
-
-// ============================================================
-// Constructor. The ResInfoEntryTable base zeroes the header flag word and
-// the 130-record entry table (0x3C stride starting at +0x04); record 0 is
-// spelled out so its stores stay r3-relative (retail peels it), the rest
-// runs as a pointer walk that MWCC unrolls x8. The 13 embedded policy
-// objects (mInfoMap..mInfoTBox) then get their vptrs from implicit member
-// construction, and the body resets the embedded reslist ring at 0x1EB4,
-// allocates the node pool (130 x 0xC) and clears each node's next link.
-// ============================================================
-inline ResInfoEntryTable::ResInfoEntryTable() {
-    flags = 0;
-    entries[0].field_0x00 = 0;
-    entries[0].field_0x04 = 0;
-    entries[0].data = 0;
-    entries[0].field_0x10 = 0;
-    entries[0].field_0x18 = 0;
-    entries[0].field_0x1C = 0;
-    entries[0].field_0x24 = 0;
-    entries[0].field_0x28 = 0;
-    entries[0].field_0x34 = 0;
-    entries[0].field_0x38 = 0;
-    entries[0].field_0x3A = 0;
-
-    ResInfoEntry* entry = &entries[1];
-    ResInfoEntry* end = &entries[0x82];
-    while (entry < end) {
-        entry->field_0x00 = 0;
-        entry->field_0x04 = 0;
-        entry->data = 0;
-        entry->field_0x10 = 0;
-        entry->field_0x18 = 0;
-        entry->field_0x1C = 0;
-        entry->field_0x24 = 0;
-        entry->field_0x28 = 0;
-        entry->field_0x34 = 0;
-        entry->field_0x38 = 0;
-        entry->field_0x3A = 0;
-        entry++;
-    }
-}
-
-ResInfoTable::ResInfoTable() {
-    mResList.reserve((mtl::ALLOC_HANDLE)CfRes_getAllocHandle(), 0x82);
-}
-
-// ============================================================
-// Destructor: destroyList() on the node pool (called directly: going through
-// destroy() adds an inline level and swaps clearList's node/cur registers),
-// then the reslist<unsigned short>
-// member's own (inline) teardown. The weak reslist/_reslist_base dtors and
-// vtables this TU owns in retail are compiler-emitted from the ctor.
-// ============================================================
-ResInfoTable::~ResInfoTable() {
-    mResList.destroyList();
-}
-
-// Tear down the embedded reslist node pool (the CfRes task's destructor
-// path; the table itself is not destroyed here).
-void ResInfoTable::destroyResList() {
-    mResList.destroy();
-}
-
-// ============================================================
-// CfRes_initWork (0x658) - initializer
-// ============================================================
-// Full initializer: bulk-clears everything after the flag word, sets bit 0,
-// resets the fade counter, re-closes the embedded reslist ring at 0x1EB4,
-// then fills the three 0x3C-stride record tables.
-//
-// Session notes (matching residual, best 362/1644B vs retail 1624B):
-// - The 0x2D0 fill MUST be two ranges (n<0x48 counted + n<0x50 unrolled).
-//   A single n<0x50 loop makes MWCC emit ctr=10 with NO 8-record tail block
-//   (-364B); do-while forms suppress the unroll entirely (addic. shape).
-// - The flags/counter/ring-clear region is schedule-sensitive: the explicit
-//   `u32 flags = self->flags | 1; counter = ...; self->flags = flags;`
-//   order reproduces retail's lfs/stfs placement; plain `|=` hoists the
-//   head load too early.
-// - Remaining residual: global GPR coloring cascade - our allocator splits
-//   the zero constant across r9/r11/r27/r29/r31 where retail unifies it in
-//   r0, and maps retail's per-category address regs one-to-many; plus ~5
-//   insns of size drift around the unrolled 8-record tail. Removing the
-//   cached `u32* slots` local (r31-relative addressing) frees one callee-
-//   saved reg but shifts ALL colors (_savegpr_19) and scores worse (383).
-//   Likely needs whole-function allocation alignment, not a local fix.
-void ResInfoTable::initWork() {
-    memset(entries, 0, sizeof(entries));
-    u32 f = flags | 1;
-    mUnloadTimer = 0.0f;
-    flags = f;
-
-    // Reset the reslist ring (unlink every node, close the sentinel).
-    mResList.clearList();
-
-    // Sound categories 2..11, each bound to its policy object. Statement
-    // order follows the retail store sequence.
-    ResInfoEntry* pre = &entries[2];
-    pre[0].field_0x2C = &mInfoMap;
-    pre[0].field_0x32 = 2;
-    pre[0].field_0x33 = 0;
-    pre[0].field_0x30 = 2;
-    pre[1].field_0x2C = &mInfoPreloadMap;
-    pre[1].field_0x32 = 3;
-    pre[1].field_0x33 = 0;
-    pre[1].field_0x30 = 3;
-    pre[2].field_0x2C = &mInfoID;
-    pre[2].field_0x32 = 4;
-    pre[2].field_0x33 = 0;
-    pre[2].field_0x30 = 4;
-    pre[3].field_0x2C = &mInfoLOD;
-    pre[3].field_0x32 = 5;
-    pre[3].field_0x33 = 0;
-    pre[3].field_0x30 = 5;
-    pre[4].field_0x2C = &mInfoObj;
-    pre[4].field_0x32 = 6;
-    pre[4].field_0x33 = 0;
-    pre[4].field_0x30 = 6;
-    pre[6].field_0x2C = &mInfoMapBdat;
-    pre[6].field_0x32 = 8;
-    pre[6].field_0x33 = 0;
-    pre[6].field_0x30 = 8;
-    pre[7].field_0x2C = &mInfoEffect;
-    pre[7].field_0x32 = 9;
-    pre[7].field_0x33 = 0;
-    pre[7].field_0x30 = 9;
-    pre[8].field_0x2C = &mInfoSe;
-    pre[8].field_0x32 = 10;
-    pre[8].field_0x33 = 0;
-    pre[8].field_0x30 = 10;
-    pre[5].field_0x2C = &mInfoSe;
-    pre[5].field_0x32 = 7;
-    pre[5].field_0x33 = 0;
-    pre[5].field_0x30 = 7;
-    pre[9].field_0x2C = &mInfoTBox;
-    pre[9].field_0x32 = 11;
-    pre[9].field_0x33 = 0;
-    pre[9].field_0x30 = 11;
-
-    // Mid table: entries 0xC.. form an 11-wide grid (subtype = row, type =
-    // column). Written as two ranges (0..0x47 counted, 0x48..0x4F fully
-    // unrolled by MWCC); the last 3 records are entries 0x59..0x5B, which
-    // the low-grid block below re-initializes (retail does the same double
-    // write).
-    ResInfoEntry* e = &entries[0xC];
-    int n = 0;
-    for (; n < 0x48; n++, e++) {
-        e->field_0x2C = &mInfoPc;
-        e->field_0x32 = n / 11;
-        e->field_0x33 = n % 11;
-        e->field_0x30 = (u16)(0xC + n);
-    }
-    for (; n < 0x50; n++, e++) {
-        e->field_0x2C = &mInfoPc;
-        e->field_0x32 = n / 11;
-        e->field_0x33 = n % 11;
-        e->field_0x30 = (u16)(0xC + n);
-    }
-
-    // Low grid: ids 0x59..0x60.
-    ResInfoEntry* g = &entries[0x59];
-    g[0].field_0x2C = &mInfoEneNpc;
-    g[0].field_0x32 = 0;
-    g[0].field_0x33 = 0;
-    g[0].field_0x30 = 0x59;
-    g[1].field_0x2C = &mInfoEneNpc;
-    g[1].field_0x32 = 0;
-    g[1].field_0x33 = 0;
-    g[1].field_0x30 = 0x5a;
-    g[2].field_0x2C = &mInfoEneNpc;
-    g[2].field_0x32 = 0;
-    g[2].field_0x33 = 0;
-    g[2].field_0x30 = 0x5b;
-    g[3].field_0x2C = &mInfoEneNpc;
-    g[3].field_0x32 = 0;
-    g[3].field_0x33 = 0;
-    g[3].field_0x30 = 0x5c;
-    g[4].field_0x2C = &mInfoEneNpc;
-    g[4].field_0x32 = 0;
-    g[4].field_0x33 = 0;
-    g[4].field_0x30 = 0x5d;
-    g[5].field_0x2C = &mInfoEneNpc;
-    g[5].field_0x32 = 0;
-    g[5].field_0x33 = 0;
-    g[5].field_0x30 = 0x5e;
-    g[6].field_0x2C = &mInfoEneNpc;
-    g[6].field_0x32 = 0;
-    g[6].field_0x33 = 0;
-    g[6].field_0x30 = 0x5f;
-    g[7].field_0x2C = &mInfoEneNpc;
-    g[7].field_0x32 = 0;
-    g[7].field_0x33 = 0;
-    g[7].field_0x30 = 0x60;
-
-    // High grid: ids 0x61..0x80; subtypes continue at 8.
-    e = &entries[0x61];
-    int col = 8;
-    for (int n = 0x61; n < 0x81; n++, col++, e++) {
-        e->field_0x2C = &mInfoEneNpcEvent;
-        e->field_0x32 = col;
-        e->field_0x33 = 0;
-        e->field_0x30 = n;
-    }
-}
-
-// ============================================================
-// Named wrappers for -2 targets
-// ============================================================
-
-bool testResInfoFlag(u32 flags) {
-    return (gmPauseFlags & flags) != 0;
-}
-
-bool testWordFlag(const u32* p, u32 mask) {
-    return (*p & mask) != 0;
-}
-
-void clearWordFlag(u32* words, u32 mask) {
-    *words &= ~mask;
-}
-
-ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {
-    return &entries[a + b + 0x59];
-}
-
-int ResInfoTable::hashIndex11(int a) { return a * 11 + 13; }
-
-ResInfoEntry* ResInfoTable::getEntryPtrGrid(int a, int b) {
-    return &entries[b + a * 11 + 12];
-}
-
-
-// Search the 40 reload slots (entries 0x59..0x80 of the instance table) for
-// `id`; on a hit report the slot index and its +0x36 byte and return the
-// slot's data. Misses leave index 0 / value -1 and return null. C linkage:
-// the retail name is unmangled (callers declare it in their own headers).
-ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
-    *outIndex = 0;
-    *outValue = (u32)-1;
-    if (id != 0) {
-        for (u32 i = 0x59; i < 0x59 + 0x28; i++) {
-            if (id == entries[i].field_0x04) {
-                *outIndex = i;
-                *outValue = entries[i].field_0x32;
-                return &entries[i];
-            }
-        }
-    }
-    return 0;
-}
-

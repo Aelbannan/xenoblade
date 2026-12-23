@@ -10,6 +10,10 @@ class fixvector {
 public:
     fixvector() : mCount(0) {}
 
+    void push_back(const T& value) { mItems[mCount++] = value; }
+    T& back() { return mItems[mCount - 1]; }
+    u32 size() const { return mCount; }
+
     T mItems[N];
     u32 mCount;
 };

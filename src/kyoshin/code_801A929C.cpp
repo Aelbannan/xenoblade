@@ -30,96 +30,65 @@ CtrlWork* CtrlWork::spInstance;
 
 // name-guess: CtrlState::clearHandle. Applied to every entry through a
 // pointer to member by CtrlWork::reset.
+CtrlState::CtrlState()
+    : m1C(1.0f), m20(0.0f), m28(1.0f), m2C(0xFFFF), m2E(0), m30(0), m32(0) {}
+
 void CtrlState::clearHandle() {
     m2C = 0xFFFF;
 }
 
-// Retail exports the blend helper under a plain C symbol, so the definition
-// keeps C linkage for call-site reloc parity.
-
 // ----------------------------------------------------------------------------
-// BattleWork_ComputeAim - compute a blend weight and attack direction toward a target.
-// Weight falls linearly from 1 to 0 between the outer/inner radii; direction
-// comes either from the source matrix transform or, when the shared target
-// singleton is active, from wrapped atan2 angle differences.
+// BattleWork_ComputeAim - volume weight and stereo pan of a positioned sound.
+// The weight is 1 within innerRadius of the listener, falls linearly to 0 at
+// outerRadius and stays 0 beyond it. The pan is the sideways component of the
+// target direction: in camera space, or relative to the override pair's heading
+// when CtrlWork::setPair is active.
+// Retail exports it under a plain C symbol.
 // ----------------------------------------------------------------------------
-// Source object carrying a transform matrix (+0xCC) and position (+0x10C).
-struct DirSrc {
-    u8 _00[0xCC];
-    u8 mMatrix[0x40]; // +0xCC, Mtx44-style 3x4 matrix
-    ml::CVec3 mPos;   // +0x10C
-};
-
-// Helper: view a raw byte block as an SDK matrix.
-inline Mtx* mtxOf(u8* p) { return (Mtx*)p; }
-
-
-extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSrc* src,
-                   ml::CVec3* posB, ml::CVec3* targetPos,
-                   float innerRadius, float outerRadius) {
-
-    // Choose the aim point: when the presentation flag is clear and the camera
-    // gate query passes, blend the source position with posB; otherwise aim at
-    // the shared target singleton (when active) or the source itself.
-    // NOTE: retail re-reads the singleton global at each use (no caching).
-    s32 useTargetObj = 0;
+extern "C" void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
+                   ml::CVec3* aimPoint, ml::CVec3* targetPos,
+                   f32 innerRadius, f32 outerRadius) {
+    // Listener: halfway between the camera and the aim point; during an event the
+    // override pair's position, or the camera itself.
+    bool useOverride = false;
     ml::CVec3 aim;
-    if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
-        CtrlWork* pTarget = CtrlWork::spInstance;
-        if (pTarget != 0 && pTarget->mPairValid != 0) {
-            useTargetObj = 1;
-            aim = pTarget->mPos;
+    bool eventScene = gmGameFlags & 0x40000;
+    if (eventScene || CamEvtGetFl46()) {
+        CtrlWork* work = CtrlWork::spInstance;
+        if (work != NULL && work->mPairValid != 0) {
+            useOverride = true;
+            aim = work->mPos;
         } else {
-            aim = src->mPos;
+            aim = camera->mTransform.mPrevPos;
         }
     } else {
-        aim = (src->mPos + *posB) * 0.5f;
+        aim = (camera->mTransform.mPrevPos + *aimPoint) * 0.5f;
     }
 
-    float mag = PSVECMag(*targetPos - aim);
+    f32 dist = PSVECMag(*targetPos - aim);
 
-    // Linear falloff: 0 at/below innerRadius, 1 at/beyond outerRadius.
-    *outWeight = 1.0f;
-    if (mag < outerRadius) {
-        if (mag < innerRadius) {
+    *outWeight = 0.0f;
+    if (dist < outerRadius) {
+        if (dist < innerRadius) {
             *outWeight = 1.0f;
         } else {
-            *outWeight =
-                1.0f - (mag - innerRadius) / (outerRadius - innerRadius);
+            *outWeight = 1.0f - (dist - innerRadius) / (outerRadius - innerRadius);
         }
     }
 
-    if (useTargetObj != 0) {
-        // Direction from the signed difference of two heading angles around
-        // the target object, wrapped into [-pi, pi]. Each block re-reads the
-        // singleton global, matching retail's separate loads around the calls.
-        float angSelf;
-        {
-            CtrlWork* t = CtrlWork::spInstance;
-            ml::CVec3 v1 = t->mTarget - t->mPos;
-            angSelf = 0.024543693f * nw4r::math::Atan2FIdx(v1.x, v1.z);
-        }
-        float delta;
-        {
-            CtrlWork* t = CtrlWork::spInstance;
-            ml::CVec3 v2 = *targetPos - t->mTarget;
-            delta = 0.024543693f * nw4r::math::Atan2FIdx(v2.x, v2.z) - angSelf;
-        }
+    if (useOverride) {
+        ml::CVec3 heading = CtrlWork::spInstance->mTarget - CtrlWork::spInstance->mPos;
+        f32 headingAngle = ml::math::atan2Rad(heading.x, heading.z);
+        ml::CVec3 toTarget = *targetPos - CtrlWork::spInstance->mTarget;
+        f32 delta = ml::math::atan2Rad(toTarget.x, toTarget.z) - headingAngle;
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
-        outDir->x = -nw4r::math::SinFIdx(40.743664f * delta);
+        *outPan = -ml::math::sin(delta);
     } else {
-        // Transform the target through the source matrix and normalize; fall
-        // back to the zero vector when the length squared matches exactly.
         ml::CVec3 dir;
-        PSMTXMultVec(*mtxOf(src->mMatrix), (Vec*)targetPos, (Vec*)&dir);
-        float lenSq = dir.y * dir.y + (dir.x * dir.x + dir.z * dir.z);
-        if (lenSq == 1.0f) {
-            dir = ml::CVec3::zero;
-        } else {
-            PSVECNormalize((Vec*)&dir, (Vec*)&dir);
-        }
-        outDir->x = dir.x;
+        camera->mTransform.mLocalMatInv.mul(dir, *targetPos);
+        dir.normalizeSub();
+        *outPan = dir.x;
     }
 }
 
@@ -136,11 +105,6 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
 
 
 #include <nw4r/snd/snd_BasicSound.h>
-union SndConv {
-    u32 w[2];
-    f64 d;
-};
-
 class CScn;
 
 CScn* CfRes_getScene();
@@ -162,7 +126,8 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
 
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
-    if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
+    bool eventScene = gmGameFlags & 0x40000;
+    if (eventScene || CamEvtGetFl46()) {
         CtrlWork* tgt = CtrlWork::spInstance;
         if (tgt != NULL && tgt->mPairValid != 0) {
             aim = tgt->mPos;
@@ -173,73 +138,51 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
 
     if (mFixed != 0) {
         if (mFixed == 2) {
-            // Nearest-position scan: rows m30 of the shared bdat table,
-            // columns built from the name blob + index suffix (signed words
-            // converted with a 32-bit sign reinterpretation).
-            BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
+            // Nearest point of the row's PosX/Y/Z_L1..10 polyline, which starts
+            // at mPos and ends at the first all-zero point.
             f32 best = 1e+07f;
-            f32 scale = 0.01f;
-            f32 thr = ml::epsilon;
-            ml::CVec3 prev = mPos;
-            char colStorage[sizeof(ml::FixStr<32>)];
-            ml::FixStr<32>& col = *reinterpret_cast<ml::FixStr<32>*>(colStorage);
-            SndConv conv;
-            for (s32 i = 1; i <= 10; i++) {
+            BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
+            ml::CVec3 prev;
+            prev = mPos;
+            ml::FixStr<32> col;
+            for (int i = 1; i <= 10; i++) {
                 ml::CVec3 cur;
-                col.format("PosX_L%d", (char)i);
-                conv.w[1] = getBdatStringColumnValue(tbl, colStorage, m30) ^ 0x8000;
-                cur.x = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
-
-                col.format("PosY_L%d", (char)i);
-                conv.w[1] = getBdatStringColumnValue(tbl, colStorage, m30) ^ 0x8000;
-                cur.y = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
-
-                col.format("PosZ_L%d", (char)i);
-                conv.w[1] = getBdatStringColumnValue(tbl, colStorage, m30);
-                cur.z = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
-
-                // All three coordinates within threshold: accept the current
-                // best and stop scanning.
-                int allClose = 0;
-                if ((f32)__fabs((f64)cur.x) < thr && (f32)__fabs((f64)cur.y) < thr) {
-                    if ((f32)__fabs((f64)cur.z) < thr) {
-                        allClose = 1;
-                    }
+                col.format("PosX_L%d", i);
+                cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                col.format("PosY_L%d", i);
+                cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                col.format("PosZ_L%d", i);
+                cur.z = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30) * 0.01f;
+                if (cur.isZero()) {
+                    break;
                 }
-                if (allClose == 0) {
-                    float tOut;
-                    ml::CVec3 closest;
-                    f32 dist = VecMath_ClosestPtSeg(prev, cur, aim, &tOut, &closest);
-                    if (dist < best) {
-                        best = dist;
-                        mPrevPos = closest;
-                    }
+                f32 t;
+                ml::CVec3 closest;
+                f32 dist = VecMath_ClosestPtSeg(prev, cur, aim, &t, &closest);
+                if (dist < best) {
+                    best = dist;
+                    mPrevPos = closest;
                 }
                 prev = cur;
             }
         }
 
-        // Distance gate against the updated position.
+        // Out of the radius: stop the sound.
         ml::CVec3 diff = mPrevPos - aim;
-        f32 lenSq = diff.x * diff.x + diff.z * diff.z;
-        f32 dist = nw4r::math::FSqrt(lenSq);
-        // Close enough (or y-delta small): stop the entry sound and clear it.
-        if (dist >= mRadius || (f32)__fabs((f64)diff.y) < mRadius) {
-            if (m2C != 0xFFFF) {
-                CfSoundMan_ApplySlotStop(1, m2C, 0);
-            }
-            m2C = 0xFFFF;
+        f32 dist = ml::math::sqrt(diff.x * diff.x + diff.z * diff.z);
+        if (dist >= mRadius || ml::math::abs(diff.y) >= mRadius) {
+            stop(0);
             return;
         }
     }
 
     // Start the sound if nothing is playing (priority depends on the mode).
     if (m2C == 0xFFFF) {
-        m20 = 1.0f;
+        m20 = 0.0f;
         m1C = mVolume;
         u32 prio = 0x78;
         if (mFixed != 0) {
-            m1C = 1.0f;
+            m1C = 0.0f;
             prio = 0;
         }
         u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
@@ -260,7 +203,8 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         f32 vol = mVolume;
         CScn* scene = CfRes_getScene();
         if (scene != NULL) {
-            vol *= 1.0f - scene->getFadeColor()->a;
+            const ml::CCol4* fade = scene->getFadeColor();
+            vol *= 1.0f - fade->a;
         }
         if ((gmGameFlags & 0x40000) != 0) {
             if (m32 != 0) {
@@ -276,10 +220,11 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             if (farArg == 0) {
                 vol *= 0.5f;
             }
-        } else {
-            if ((mSeType & 1) != 0 && farArg == 0) {
-                vol *= 0.5f;
-            }
+            CfSoundMan_SetSlotVolume(1, m2C, 0x1e, vol);
+            return;
+        }
+        if ((mSeType & 1) != 0 && farArg == 0) {
+            vol *= 0.5f;
         }
         CfSoundMan_SetSlotVolume(1, m2C, 0x1e, vol);
         return;
@@ -287,14 +232,14 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
 
     // Directed path: recompute the blend toward the scene pose target, then
     // apply the same D80/presentation-bit volume chain.
-    DirSrc* pose = (DirSrc*)gmScene->findCamera(-1);
-    BattleWork_ComputeAim((ml::CVec3*)&m20, &m1C, pose,
+    BattleWork_ComputeAim(&m20, &m1C, gmScene->findCamera(-1),
                   &gmAimPoint, &mPrevPos,
                   0.5f, 0.5f + mRadius);
     f32 vol = m1C * mVolume;
     CScn* scene = CfRes_getScene();
     if (scene != NULL) {
-        vol *= 1.0f - scene->getFadeColor()->a;
+        const ml::CCol4* fade = scene->getFadeColor();
+        vol *= 1.0f - fade->a;
     }
     if ((gmGameFlags & 0x40000) != 0) {
         if (m32 != 0) {
@@ -319,7 +264,10 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
 CtrlWork::CtrlWork()
     : mPos(0.0f, 1.0f, 0.0f), mTarget(0.0f, 0.0f, 0.0f), mPairValid(0), mGate(0),
       mDisabled(0), mRestrict(0), mCursor(1) {
-    reset();
+    mCursor = 1;
+    mPairValid = 0;
+    std::mem_fun_ref_t<void, CtrlState> clear = std::mem_fun_ref(&CtrlState::clearHandle);
+    std::for_each(mEntries, &mEntries[128], clear);
     spInstance = this;
 }
 
@@ -343,74 +291,57 @@ void CtrlWork::reset() {
 // row's 0x38-byte entry. Positions and volume are scaled by 0.01f.
 // ----------------------------------------------------------------------------
 
-// Column-value view: retail spills every narrow-column call result to its own
-// stack word, then re-reads it narrowed (stw/lhz or stw/lbz round-trip).
-union ColVal {
-    u32 v;
-    u16 h[2];
-    u8 b[4];
-};
-
-
 void CtrlWork::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
-    s32 i = Bdat_GetRowBase_B41C(tbl);   // first row of the range
-    s32 end = i + Bdat_GetMaxRow_B1EC(tbl);
-
-    for (; i < end; i++) {
-        CtrlState& e = mEntries[i];
+    s32 first = Bdat_GetRowBase_B41C(tbl);
+    s32 end = first + Bdat_GetMaxRow_B1EC(tbl);
+    for (s32 i = first; i < end; i++) {
         ml::CVec3 pos;
         pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i) * 0.01f;
         pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i) * 0.01f;
         pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i) * 0.01f;
+        CtrlState& e = mEntries[i];
         e.mPos = pos;
-        ColVal radius;
-        radius.v = getBdatStringColumnValue(tbl, "Radius", i);
-        e.mRadius = (f32)radius.h[0];
-        e.m30 = i;
-        ColVal seId;
-        seId.v = getBdatStringColumnValue(tbl, "se_id", i);
-        e.m2E = seId.h[0];
-        ColVal fixed;
-        fixed.v = getBdatStringColumnValue(tbl, "fixed", i);
-        e.mFixed = fixed.b[0];
-        ColVal loop;
-        loop.v = getBdatStringColumnValue(tbl, "loop", i);
-        e.mLoop = loop.b[0];
-        ColVal volume;
-        volume.v = getBdatStringColumnValue(tbl, "volume", i);
-        e.mVolume = (f32)volume.b[0] * 0.01f;
-        ColVal inOut;
-        inOut.v = getBdatStringColumnValue(tbl, "in_out", i);
-        e.mInOut = inOut.b[0];
-        ColVal caster;
-        caster.v = getBdatStringColumnValue(tbl, "caster", i);
-        e.mCaster = caster.b[0];
-        ColVal seType;
-        seType.v = getBdatStringColumnValue(tbl, "se_TYPE", i);
-        e.mSeType = seType.b[0];
-        e.m2C = 0xFFFF;
+        BdatValue radius;
+        radius.w = getBdatStringColumnValue(tbl, "Radius", i);
+        mEntries[i].mRadius = (f32)radius.h;
+        mEntries[i].m30 = i;
+        BdatValue seId;
+        seId.w = getBdatStringColumnValue(tbl, "se_id", i);
+        mEntries[i].m2E = seId.h;
+        BdatValue fixed;
+        fixed.w = getBdatStringColumnValue(tbl, "fixed", i);
+        mEntries[i].mFixed = fixed.b;
+        BdatValue loop;
+        loop.w = getBdatStringColumnValue(tbl, "loop", i);
+        mEntries[i].mLoop = loop.b;
+        BdatValue volume;
+        volume.w = getBdatStringColumnValue(tbl, "volume", i);
+        mEntries[i].mVolume = (f32)volume.b * 0.01f;
+        BdatValue inOut;
+        inOut.w = getBdatStringColumnValue(tbl, "in_out", i);
+        mEntries[i].mInOut = inOut.b;
+        BdatValue caster;
+        caster.w = getBdatStringColumnValue(tbl, "caster", i);
+        mEntries[i].mCaster = caster.b;
+        BdatValue seType;
+        seType.w = getBdatStringColumnValue(tbl, "se_TYPE", i);
+        mEntries[i].mSeType = seType.b;
+        mEntries[i].m2C = 0xFFFF;
     }
 }
 
 // ----------------------------------------------------------------------------
-// CtrlWork::tick - per-frame ctrl-state update driver.
-// Walks the shared bdat table rows, refreshing each ctrl-state entry: reads
-// named columns (rodata name blob), gates on play conditions (time window,
-// resource counts, far/near flags, presentation bits), then either starts /
-// updates the entry sound through CtrlState::tick or stops it.
+// CtrlWork::tick - decide for each table row whether its sound plays (weather,
+// time of day, inside/outside, quest progress, story window) and start, update
+// or stop it. Small tables are visited a third per frame.
 // ----------------------------------------------------------------------------
-
-
-
-
-
 void CtrlWork::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) {
         return;
     }
-    if (CfSoundMan_IsRecordActive(1) == 0) {
+    if (!CfSoundMan_IsRecordActive(1)) {
         return;
     }
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
@@ -418,221 +349,163 @@ void CtrlWork::tick() {
         return;
     }
 
-    u32 phase = cf::CfGameManager::getCurrentSlotIndex();
-    u16 area = (u16)cf::CfGameManager::getControllerWordA33C();
-    cf::CfGameManager::getControllerWordA37C(); // result discarded (retail calls it)
+    int phase = cf::CfGameManager::getCurrentSlotIndex();
+    u16 area = cf::CfGameManager::getControllerWordA33C();
+    cf::CfGameManager::getControllerWordA37C(); // retail drops the result
 
-    s32 row = Bdat_GetRowBase_B41C(tbl);          // first row of the range
-    s32 endRow = row + Bdat_GetMaxRow_B1EC(tbl); // one past the last row
-    u16 secs = getReloadParam0();            // chapter/episode clock
-    u16 counter = (u16)cf::CfGameManager::getQueuedFileEventCount();
+    s32 first = Bdat_GetRowBase_B41C(tbl);
+    s32 endRow = first + Bdat_GetMaxRow_B1EC(tbl);
+    u16 weather = getReloadParam0();
+    u16 story = cf::CfGameManager::getQueuedFileEventCount();
 
-    // Key scans: is any entry keyed 0x65 (else 0x66) present in the singleton?
-    int keyFlag = 0;
-    if (cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlWork* work = spInstance;
-        BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
-        if (work != NULL && table != NULL) {
-            s32 r = Bdat_GetRowBase_B41C(table);
-            s32 e = r + Bdat_GetMaxRow_B1EC(table);
-            CtrlState* it = &work->mEntries[r];
-            for (; r < e; r++) {
-                if (it->m2E == 0x65) {
-                    keyFlag = 1;
-                    break;
-                }
-                ++it;
-            }
-        }
-    }
-    if (keyFlag == 0 && cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlWork* work = spInstance;
-        BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
-        if (work != NULL && table != NULL) {
-            s32 r = Bdat_GetRowBase_B41C(table);
-            s32 e = r + Bdat_GetMaxRow_B1EC(table);
-            CtrlState* it = &work->mEntries[r];
-            for (; r < e; r++) {
-                if (it->m2E == 0x66) {
-                    keyFlag = 1;
-                    break;
-                }
-                ++it;
-            }
-        }
-    }
+    // The rain sounds 1-3 are kept on while the table has sound 0x65 or 0x66.
+    bool hasRainSe = checkEffectTableReady(0x65) || checkEffectTableReady(0x66);
 
-    // Presentation-gate latch: bit 22 enables, unless bit 14 of the re-read
-    // word clears it again; the scene query forces it on.
-    int gate14 = 0;
+    u32 visited = 0;
+    bool gate = false;
     if (gmTestGameFlags(0x400000)) {
-        gate14 = 1;
-        if (!gmTestGameFlags(0x40000)) {
-            gate14 = 0;
+        gate = true;
+        if (gmTestGameFlags(0x40000)) {
+            gate = false;
         }
     }
     if (cf::CfGameManager::isSceneActive()) {
-        gate14 = 1;
+        gate = true;
     }
-    if ((u8)gate14 != mGate) {
-        mGate = gate14;
+    if (gate != mGate) {
+        mGate = gate;
     }
 
-    // Resolve all column handles once up front (retail spills these to a
-    // contiguous stack block, highest slot first).
-    BdatColEntry* colH[12];
-    colH[11] = CBdat::findColumnEntry(tbl, "weather");
-    colH[10] = CBdat::findColumnEntry(tbl, "in_out");
-    colH[9] = CBdat::findColumnEntry(tbl, "playtime1");
-    colH[8] = CBdat::findColumnEntry(tbl, "playtime2");
-    colH[7] = CBdat::findColumnEntry(tbl, "playtime3");
-    colH[6] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_questID"));
-    colH[5] = CBdat::findColumnEntry(tbl, "pos_qst_sflg");
-    colH[4] = CBdat::findColumnEntry(tbl, "pos_qst_eflg");
-    colH[3] = CBdat::findColumnEntry(tbl, "pos_sflg1");
-    colH[2] = CBdat::findColumnEntry(tbl, "pos_eflg1");
-    colH[1] = CBdat::findColumnEntry(tbl, "pos_sflg2");
-    colH[0] = CBdat::findColumnEntry(tbl, "pos_eflg2");
+    BdatColEntry* colWeather = CBdat::findColumnEntry(tbl, "weather");
+    BdatColEntry* colInOut = CBdat::findColumnEntry(tbl, "in_out");
+    BdatColEntry* colTime1 = CBdat::findColumnEntry(tbl, "playtime1");
+    BdatColEntry* colTime2 = CBdat::findColumnEntry(tbl, "playtime2");
+    BdatColEntry* colTime3 = CBdat::findColumnEntry(tbl, "playtime3");
+    BdatColEntry* colQuestId = CBdat::findColumnEntry(tbl, "pos_questID");
+    BdatColEntry* colQuestStart = CBdat::findColumnEntry(tbl, "pos_qst_sflg");
+    BdatColEntry* colQuestEnd = CBdat::findColumnEntry(tbl, "pos_qst_eflg");
+    BdatColEntry* colStart1 = CBdat::findColumnEntry(tbl, "pos_sflg1");
+    BdatColEntry* colEnd1 = CBdat::findColumnEntry(tbl, "pos_eflg1");
+    BdatColEntry* colStart2 = CBdat::findColumnEntry(tbl, "pos_sflg2");
+    BdatColEntry* colEnd2 = CBdat::findColumnEntry(tbl, "pos_eflg2");
 
-    // Entries visited this frame: full range once the row span exceeds 15,
-    // otherwise a third of it.
-    s32 limit;
-    if (endRow <= 0xf) {
-        limit = endRow / 3;
-    } else {
+    u32 limit;
+    if (endRow > 15) {
         limit = endRow;
+    } else {
+        limit = endRow / 3;
     }
 
-    s32 iter = 0;
-    while (row < endRow) {
+    for (s32 row = first; row < endRow; row++) {
         if (mCursor >= endRow) {
             mCursor = 1;
         }
-        s16 idx = mCursor;
-        CtrlState* entry = &mEntries[idx];
-        u16 sid = entry->m2E;
+        int idx = mCursor;
+        int seId = mEntries[idx].m2E;
 
-        // Gate column + clock/phase checks decide whether the entry plays.
-        ColVal t5f;
-        t5f.v = CBdat::readCell(tbl, "weather", colH[11], idx);
-        int gate = 0;
-        if (t5f.b[0] == 0 || (u32)t5f.b[0] == (u32)secs) {
-            gate = 1;
+        BdatValue weatherCell;
+        weatherCell.w = CBdat::readCell(tbl, "weather", colWeather, idx);
+        u32 rowWeather = weatherCell.b;
+        bool weatherOk = false;
+        if (rowWeather == 0 || rowWeather == weather) {
+            weatherOk = true;
         }
-        if (1 <= sid && sid <= 3 && keyFlag == 0) {
-            gate = 1;
+        if (1 <= seId && seId <= 3 && !hasRainSe) {
+            weatherOk = true;
         }
 
-        u8 farGate = cf::CfGameManager::getGlobalFlag34();
-        ColVal t49;
-        t49.v = CBdat::readCell(tbl, "in_out", colH[10], idx);
-        int volOk = 1;
-        if (t49.b[0] == 1) {
-            if (farGate == 0) {
-                volOk = 0;
+        bool inside = cf::CfGameManager::getGlobalFlag34();
+        BdatValue inOutCell;
+        inOutCell.w = CBdat::readCell(tbl, "in_out", colInOut, idx);
+        u32 inOut = inOutCell.b;
+        bool placeOk = true;
+        int fullVolume = 1;
+        if (inOut != 0) {
+            if (inOut == 1 && !inside) {
+                placeOk = false;
+            } else if (inOut == 2 && inside) {
+                placeOk = false;
             }
-        } else if (t49.b[0] == 2 && farGate != 0) {
-            volOk = 0;
-        }
-        // Priority override when the entry id sits in the 0x65/0x66 band.
-        int prio = 1;
-        if ((u32)(sid - 0x65) <= 1 && farGate != 0) {
-            prio = 0;
+            if ((seId == 0x65 || seId == 0x66) && inside) {
+                fullVolume = 0;
+            }
         }
 
-        if (gate != 0 && volOk != 0) {
-            // Three mode columns feed the shared direction/mode selector.
-            ColVal t67;
-            ColVal t71;
-            ColVal t7b;
-            u16 modes[3];
-            t67.v = CBdat::readCell(tbl, "playtime1", colH[9], idx);
-            modes[0] = t67.b[0];
-            t71.v = CBdat::readCell(tbl, "playtime2", colH[8], idx);
-            modes[1] = t71.b[0];
-            t7b.v = CBdat::readCell(tbl, "playtime3", colH[7], idx);
-            modes[2] = t7b.b[0];
-            // When a later slot is zero it is skipped and the previous
-            // selector result stays live (retail reuses the register).
-            int v = 0;
+        bool timeOk = false;
+        if (weatherOk && placeOk) {
+            u16 times[3];
+            BdatValue time1;
+            time1.w = CBdat::readCell(tbl, "playtime1", colTime1, idx);
+            times[0] = time1.b;
+            BdatValue time2;
+            time2.w = CBdat::readCell(tbl, "playtime2", colTime2, idx);
+            times[1] = time2.b;
+            BdatValue time3;
+            time3.w = CBdat::readCell(tbl, "playtime3", colTime3, idx);
+            times[2] = time3.b;
             for (int i = 0; i < 3; i++) {
-                if (i == 0 || modes[i] != 0) {
-                    if (modes[i] == 0) {
-                        v = 1;
+                // An empty first column means "always"; the others are optional.
+                if (i == 0 || times[i] != 0) {
+                    int match;
+                    if (times[i] == 0) {
+                        match = 1;
                     } else {
-                        v = testModePhase(phase, area, modes[i]);
+                        match = testModePhase(phase, area, times[i]);
                     }
+                    timeOk |= match;
                 }
-                gate |= (v != 0);
             }
         }
 
-        int doPlay = 0;
-        if (mDisabled != 0) {
-            doPlay = 0;
-        } else if (gate != 0) {
-            ColVal t85;
-            ColVal t91;
-            ColVal t9e;
-            t85.v = CBdat::readCell(tbl, "pos_questID", colH[6], idx);
-            u16 resId = t85.h[0];
-            t91.v = CBdat::readCell(tbl, "pos_qst_sflg", colH[5], idx);
-            u8 loCnt = t91.b[0];
-            t9e.v = CBdat::readCell(tbl, "pos_qst_eflg", colH[4], idx);
-            u8 hiCnt = t9e.b[0];
-            int rangeOk = 1;
-            if (resId != 0) {
-                u32 resCount = cf::CfGameManager::getResourceFromTable(resId);
-                if (!((u32)loCnt <= resCount && resCount <= (u32)hiCnt)) {
-                    rangeOk = 0;
-                }
+        bool play = false;
+        if (mDisabled) {
+            play = false;
+        } else if (timeOk) {
+            BdatValue questId;
+            questId.w = CBdat::readCell(tbl, "pos_questID", colQuestId, idx);
+            BdatValue questStartCell;
+            questStartCell.w = CBdat::readCell(tbl, "pos_qst_sflg", colQuestStart, idx);
+            u32 questStart = questStartCell.b;
+            BdatValue questEndCell;
+            questEndCell.w = CBdat::readCell(tbl, "pos_qst_eflg", colQuestEnd, idx);
+            u32 questEnd = questEndCell.b;
+            bool questOk = true;
+            if (questId.h != 0) {
+                u32 progress = cf::CfGameManager::getResourceFromTable(questId.h);
+                questOk = questStart <= progress && progress <= questEnd;
             }
-            if (rangeOk != 0) {
-                // Time-window check against two alternative [lo,hi] pairs.
-                ColVal tab;
-                ColVal tbb;
-                ColVal tbf;
-                ColVal tc92;
-                tab.v = CBdat::readCell(tbl, "pos_sflg1", colH[3], idx);
-                u16 loA = tab.h[0];
-                tbb.v = CBdat::readCell(tbl, "pos_eflg1", colH[2], idx);
-                u16 hiB = tbb.h[0];
-                tbf.v = CBdat::readCell(tbl, "pos_sflg2", colH[1], idx);
-                u16 loC = tbf.h[0];
-                tc92.v = CBdat::readCell(tbl, "pos_eflg2", colH[0], idx);
-                u16 hiD = tc92.h[0];
-                int ok = 0;
-                if (counter >= loA && counter <= hiB && hiB != 0) {
-                    ok = 1;
-                } else if (counter >= loC && counter <= hiD &&
-                           hiD != 0) {
-                    ok = 1;
+            if (questOk) {
+                BdatValue start1;
+                start1.w = CBdat::readCell(tbl, "pos_sflg1", colStart1, idx);
+                BdatValue end1;
+                end1.w = CBdat::readCell(tbl, "pos_eflg1", colEnd1, idx);
+                BdatValue start2;
+                start2.w = CBdat::readCell(tbl, "pos_sflg2", colStart2, idx);
+                BdatValue end2;
+                end2.w = CBdat::readCell(tbl, "pos_eflg2", colEnd2, idx);
+                if ((story >= start1.h && story <= end1.h && end1.h != 0) ||
+                    (story >= start2.h && story <= end2.h && end2.h != 0)) {
+                    play = true;
                 }
-                doPlay = ok;
             }
         }
-        if (mGate != 0) {
-            if (mRestrict == 0 || sid < 1 || sid > 6) {
-                doPlay = 0;
+        if (mGate) {
+            if (!mRestrict || 1 > seId || seId > 6) {
+                play = false;
             }
         }
 
-        if (doPlay != 0) {
-            entry->tick(player->CfObject_getPosVector(), prio);
+        if (play) {
+            mEntries[idx].tick(player->CfObject_getPosVector(), fullVolume);
         } else {
-            // Not playing this frame: fade out and clear any active handle.
-            if (entry->m2C != 0xFFFF) {
-                CfSoundMan_ApplySlotStop(1, entry->m2C, 0x3c);
-            }
-            entry->m2C = 0xFFFF;
+            CtrlState& state = mEntries[idx];
+            state.stop(60);
         }
 
-        mCursor = mCursor + 1;
-        iter++;
-        if (iter >= limit) {
+        mCursor++;
+        if (++visited >= limit) {
             break;
         }
-        row++;
     }
 }
 
@@ -679,17 +552,13 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     if (spInstance == nullptr || table == nullptr) {
         return false;
     }
-    s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
-    s32 count = Bdat_GetMaxRow_B1EC(table); // number of rows
-    // Re-read the singleton: scan its entry table from 'row' for 'count' rows.
-    CtrlWork* work2 = spInstance;
-    s32 endRow = row + count;
-    CtrlState* it = &work2->mEntries[row];
+    s32 row = Bdat_GetRowBase_B41C(table);
+    s32 endRow = row + Bdat_GetMaxRow_B1EC(table);
+    CtrlState* entries = spInstance->mEntries;
     for (; row < endRow; row++) {
-        if (id == it->m2E) {
+        if (entries[row].m2E == id) {
             return true;
         }
-        ++it;
     }
     return false;
 }
@@ -710,16 +579,16 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     if (spInstance == nullptr || table == nullptr) {
         return;
     }
-    s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
-    s32 endRow = row + Bdat_GetMaxRow_B1EC(table); // number of rows
-    for (; row < endRow; row++) {
+    s32 first = Bdat_GetRowBase_B41C(table);
+    s32 endRow = first + Bdat_GetMaxRow_B1EC(table);
+    for (s32 row = first; row < endRow; row++) {
         // The singleton global is re-read for every statement (retail never
         // caches it across statements).
         if (id != 0 &&
             (s32)spInstance->mEntries[row].m30 != (s32)id) {
             continue;
         }
-        if (spInstance->mEntries[row].m2C != 0xFFFF) {
+        if (spInstance->mEntries[row].isPlaying()) {
             CfSoundMan_SetSlotVolume(
                 1, spInstance->mEntries[row].m2C,
                 kind,
@@ -739,15 +608,11 @@ void CtrlWork::applyVolumeStore(u32 id, u32 kind, float scale) {
 }
 
 void CtrlWork::setDisabled(u8 v) {
-    // Retail .sdata2 zero literal (0x80667D64). The TU's literal pool order
-    // (1.0, 0.0, 0.5, ...) is not reproduced yet, so a plain 0.0f lands in a
-    // different slot.
-    extern const f32 lbl_eu_80667D64;
     CtrlWork* p = spInstance;
     if (p == 0) return;
     p->mDisabled = v;
     if (v == 0) return;
-    applyVolume(0, 0, 0, lbl_eu_80667D64);
+    applyVolume(0, 0, 0, 0.0f);
 }
 
 void CtrlWork::setRestrict(u8 v) {
@@ -756,10 +621,10 @@ void CtrlWork::setRestrict(u8 v) {
 }
 
 // Publish the listener position/target override pair and flag it valid.
-void CtrlWork::setPair(ml::CVec3* pos, ml::CVec3* target) {
+void CtrlWork::setPair(const ml::CVec3& pos, const ml::CVec3& target) {
     if (spInstance == nullptr) return;
-    spInstance->mPos = *pos;
-    spInstance->mTarget = *target;
+    spInstance->mPos = pos;
+    spInstance->mTarget = target;
     spInstance->mPairValid = 1;
 }
 

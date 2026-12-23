@@ -3,7 +3,7 @@
 class CActInput;
 
 #include <types.h>
-#include "kyoshin/cf/IActParamEvent.hpp"
+#include "kyoshin/cfsys/CfObjectImplBase.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/CCharEffect.hpp"
@@ -39,18 +39,7 @@ namespace cf { class CfObjectActor; }
 // of everything up to CfObjectImplPc (their weak copies follow the ctors in
 // CfGameManager). Walker/Npc/Obj/Ene/Tbox destructors live in their own TUs.
 //
-// CfGameManager and code_800B06A4 still build these objects through the
-// retail-named constructor shims, because retail's creating functions inline
-// operator new while calling everything else out of line, and no compiler
-// setting found so far reproduces that (followups, "CfObjectImpl creation
-// sites parked").
-//
-// Stage-1 deviations (docs/orchestrator_followups.md, CfObjectImpl family):
-// - Retail CfObjectImpl's own virtuals are inline/pure, so it has no key
-//   function and its RTTI is emitted in CfGameManager, with the inline bodies
-//   emitted at that TU's tail. While the creation sites are parked nothing
-//   instantiates the vtable there, so the bodies are out-of-line members
-//   defined at the same place in CfGameManager.cpp.
+// CfObjectImpl itself is in CfObjectImplBase.hpp.
 
 // Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
 namespace cf { class CfObjectActor; class CfObjectMove; }
@@ -62,55 +51,6 @@ class CfObject;
 struct CBattleStateEntry;
 struct CfObjectSub54;
 class IPcEffect;
-
-// name-guess: slot names follow the retail symbols of the bodies that fill
-// them in the CfObjectImplMove vtable (+0x2C..+0xB0).
-class CfObjectImpl : public IActParamEvent {
-public:
-    CfObjectImpl() : mObject(0), mFlags(0) {}
-    virtual ~CfObjectImpl() {}
-
-    virtual void bindDriver(CfObject* obj);     // +0x2C
-    virtual void toggleObjectMask8(u32 mask, bool enable); // +0x30
-    virtual void clearObjectMask8(u32 mask);    // +0x34
-    virtual void clearObjectFlagsAll();         // +0x38
-    virtual u32 getObjectFlags();               // +0x3C
-    // Defined in pluginUi.cpp in retail (its copy sits mid-TU there).
-    virtual bool hasAnyFlags(u32 mask);         // +0x40
-    virtual void dispatchObjectFunc19(const ml::CVec3* vec); // +0x44
-    virtual ml::CVec3* dispatchObjectFunc23();  // +0x48
-    virtual void dispatchObjectFuncC4(float value); // +0x4C
-    virtual void dispatchObjectFunc31();        // +0x50
-    virtual CfObjectSub54* getObjectSub54Ptr(); // +0x54
-    virtual void dispatchObjectFunc58();        // +0x58
-    virtual void dispatchObjectFunc56();        // +0x5C
-    virtual void dispatchObjectFunc46(CActInput* arg); // +0x60
-    virtual void dispatchObjectFunc48();        // +0x64
-    virtual void* dispatchObjectFunc52b(const char* name); // +0x68
-    virtual void dispatchObjectFunc53(u32 arg); // +0x6C
-    virtual void rebindHandler(u32 id);  // +0x70
-    virtual void startDispatch();               // +0x74
-    virtual void sweepReposition();             // +0x78
-    virtual void resetStateDriver();            // +0x7C
-    virtual void resolveActorRef();             // +0x80
-    virtual void syncBattleRoster(u32 id); // +0x84
-    virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
-    virtual void dispatchEvent(const CBattleStateEntry* param); // +0x8C
-    virtual void dispatch204(u32 id);           // +0x90
-    virtual void gateEventCmd(u32 id);          // +0x94
-    virtual void gatePresent(u32 id);           // +0x98
-    virtual void dispatchObjectFunc52();        // +0x9C
-    virtual void initFields();                  // +0xA0
-    virtual void updateState();                 // +0xA4
-    // Inline: its weak copy survives in CfObjectImplWalker (first in link
-    // order), after that TU's destructor.
-    virtual void noopA8(const ml::CVec3* vec) {} // +0xA8
-    virtual void resetFull();                   // +0xAC
-    virtual void pushEventId();                 // +0xB0
-
-    CfObject* mObject; // 0x04
-    u32 mFlags;        // 0x08
-};
 
 // name-guess (private base: no RTTI name recorded). Slot 1 is overridden by
 // CfObjectImplMove::runEffectVirtuals. It takes one argument: Pc's override

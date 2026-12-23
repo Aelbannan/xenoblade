@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CfObjectEnumList
-// Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -48,50 +46,24 @@ namespace cf {
     }
 }
 
-namespace cf {
-
-// Inlined flag-clear helper: bounds arrive as opaque pointer params, so
-// MWCC's unroller emits the full cloned-guard set (entry test + materialized
-// bool + divwu trip) seen in the retail ctor's mObjInfo init loops.
-static void enumClearObjFlags(CfObjEnumList::sObjInfo* begin,
-                              CfObjEnumList::sObjInfo* end) {
-    for (; begin < end; ++begin) {
-        begin->field_18 = 0;
-    }
-}
-
-}  // namespace cf
-
-// CfObjEnumList constructor.  The reslist<T> base ctor runs inline first,
-// then the class vtable store and mObjList's own ctor, then the per-entry
-// flag bytes (element 0 peeled, the rest through a pointer loop MWCC unrolls
-// by 8), and finally the backing node array (reserve: 702 nodes from MEM1).
 cf::CfObjEnumList::CfObjEnumList() {
-    this->mObjInfo[0].field_18 = 0;
-    enumClearObjFlags(&this->mObjInfo[1], &this->mObjInfo[384]);
-    this->mObjInfoCount = 0;
-    reserve(mtl::MemManager::getHandleMEM1(), 0x2BE);
-    this->field_303C = 0;
-    this->field_3034 = 0;
-    this->field_3038 = 0;
+    reserve(mtl::MemManager::getHandleMEM1(), 702);
+    field_303C = 0;
+    field_3034 = 0;
+    field_3038 = 0;
 }
 
 // appendEnumEntries: append a copy of every source-list entry to this list and
 // point a new mObjList.mItems slot at it.
 void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mObjList.mCount; i++) {
-        mObjInfo[mObjInfoCount++] = *src->mObjList.mItems[i];
+        mObjInfo.push_back(*src->mObjList.mItems[i]);
         // Post-increment: single mObjList.mCount load feeds both the slot address
         // and the stored-back count (a separate count statement would force
         // an aliasing reload).
-        mObjList.mItems[mObjList.mCount++] =
-            &mObjInfo[mObjInfoCount - 1];
+        mObjList.push_back(&mObjInfo.back());
     }
 }
-
-// Forward decl: defined later in this TU.  Retail symbol is C-linkage
-// (unmangled), so the definition below is extern "C" to match reloc names.
-// (memberized: runEnumObjects -> CfObjEnumList::runEnumObjects; declaration moved into class CfObjEnumList)
 
 // startEnumObjects: reset the list counts, then normalize the flags/options pair
 // (param - 0x80000000 selects one of five presets) and hand off to the main
@@ -99,7 +71,7 @@ void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
 // lists.  The default case passes the raw (param, param2) pair through.
 void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     mObjList.mCount = 0;
-    mObjInfoCount = 0;
+    mObjInfo.mCount = 0;
     if (param == 0) {
         return;
     }
@@ -135,32 +107,6 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
 
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
 ml::CVec3* spot);
-
-// Two register-allocation variants of the append helper.  The retail's
-// deferred stores to the info local keep (object, objectId) order in most
-// cases, but the object-list loop cases (case1/case100/case4000/case8000/
-// case10000/case800) need objectId assigned before object to reproduce the
-// retail register allocation in the append block.
-#define ENUM_ADD_OBJECT(info_, object_)                                      \
-    do {                                                                     \
-        (info_).field_18 = false;                                            \
-        (info_).objectId = (object_)->field_0x74;                              \
-        (info_).object = (object_);                                          \
-        this->mObjInfo[this->mObjInfoCount++] = (info_);                     \
-        this->mObjList.mItems[this->mObjList.mCount++] =                                 \
-            &this->mObjInfo[this->mObjInfoCount - 1];                        \
-    } while (false)
-
-// Variant with (object, objectId) assignment order (retail store order).
-#define ENUM_ADD_OBJECT_ALT(info_, object_)                                  \
-    do {                                                                     \
-        (info_).field_18 = false;                                            \
-        (info_).object = (object_);                                          \
-        (info_).objectId = (object_)->field_0x74;                              \
-        this->mObjInfo[this->mObjInfoCount++] = (info_);                     \
-        this->mObjList.mItems[this->mObjList.mCount++] =                                 \
-            &this->mObjInfo[this->mObjInfoCount - 1];                        \
-    } while (false)
 
 #define ENUM_BASIC_FILTERS(rejected_, object_, options_, compare_)           \
     do {                                                                     \
@@ -223,28 +169,7 @@ ml::CVec3* spot);
     } while (false)
 
 void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
-    cf::CfObjEnumList::sObjInfo info0;
-    cf::CfObjEnumList::sObjInfo info1;
-    cf::CfObjEnumList::sObjInfo info2;
-    cf::CfObjEnumList::sObjInfo info3;
-    cf::CfObjEnumList::sObjInfo info4;
-    cf::CfObjEnumList::sObjInfo info5;
-    cf::CfObjEnumList::sObjInfo info6;
-    cf::CfObjEnumList::sObjInfo info7;
-    cf::CfObjEnumList::sObjInfo info8;
-    cf::CfObjEnumList::sObjInfo info9;
-    cf::CfObjEnumList::sObjInfo info10;
-    cf::CfObjEnumList::sObjInfo info11;
-    cf::CfObjEnumList::sObjInfo info12;
-    cf::CfObjEnumList::sObjInfo info13;
-    cf::CfObjEnumList::sObjInfo info14;
-    cf::CfObjEnumList::sObjInfo info15;
-    cf::CfObjEnumList::sObjInfo info16;
-    cf::CfObjEnumList::sObjInfo info17;
-    cf::CfObjEnumList::sObjInfo info18;
-    bool rejected;
     cf::CfObject* object;
-    cf::CfObjectActor* actor;
 
     if (flags == 0) {
         return;
@@ -253,29 +178,28 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     if (flags & 1) {
         getInstance();
         object = resetMgrReslist();
-        float zero = 0.0f;
-        float one = 1.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(options & 1) && !object->CfObject_isMoveActiveNow()) {
                 rejected = true;
             }
-            if (!rejected && (options & 2) &&
-                (!object->CfObject_checkSubReady() ||
-                 zero != object->CfObject_getProgressLow())) {
-                rejected = true;
-            }
-            if (!rejected && flags == 0x200 &&
-                (object->CfObject_getProgressHigh() < one ||
-                 (object->mFlags68 & 0x4800))) {
-                rejected = true;
+            if (!rejected && (options & 2)) {
+                if (!object->CfObject_checkSubReady() ||
+                    0.0f != object->CfObject_getProgressLow()) {
+                    rejected = true;
+                }
+                if (!rejected && flags == 0x200 &&
+                    (object->CfObject_getProgressHigh() < 1.0f ||
+                     (object->mFlags68 & 0x4800))) {
+                    rejected = true;
+                }
             }
             if (rejected) {
                 getInstance();
                 object = gmInsertObject(object);
                 continue;
             }
-            ENUM_ADD_OBJECT(info0, object);
+            addObject(object);
             getInstance();
             object = gmInsertObject(object);
         }
@@ -284,13 +208,13 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         u32 id = Selector_GetInstance()->mPrimary.mResult;
         if (id != 0) {
             cf::CfObject* object = findObjectById(id);
-            ENUM_ADD_OBJECT_ALT(info1, object);
+            addObject(object);
         }
         flags &= ~4u;
     } else if (flags & 0x10) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(0);
         if (object != 0) {
-            ENUM_ADD_OBJECT_ALT(info2, object);
+            addObject(object);
         }
         flags &= ~0x10u;
     } else if (flags & 0x40000) {
@@ -302,15 +226,13 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x20) {
         getInstance();
         object = firstReslistB28();
-        float one = 1.0f;
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (!(object->unk64 & 2)) {
                 rejected = true;
             }
-            ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, zero, one);
+            ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (!rejected && (options & 0x100) &&
                 actor->CBattleState_isStatusActive(0xE5)) {
                 rejected = true;
@@ -340,7 +262,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = nextReslistB28(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info3, object);
+            addObject(object);
             getInstance();
             object = nextReslistB28(object);
         }
@@ -348,41 +270,39 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x100000) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(1);
         if (object != 0) {
-            ENUM_ADD_OBJECT_ALT(info4, object);
+            addObject(object);
         }
         flags &= ~0x100000u;
     } else if (flags & 0x200000) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(2);
         if (object != 0) {
-            ENUM_ADD_OBJECT_ALT(info5, object);
+            addObject(object);
         }
         flags &= ~0x200000u;
     } else if (flags & 8) {
         getInstance();
         object = firstReslistBA8();
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(object->unk64 & 0x200)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, zero);
+            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
                 object = insertReslistBA8(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info6, object);
+            addObject(object);
             break;
         }
         flags &= ~8u;
     } else if (flags & 0x100) {
         getInstance();
         object = firstReslistB48();
-        float one = 1.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
@@ -396,7 +316,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (!rejected && (options & 2) &&
                 (!actor->CfObject_checkSubReady() ||
-                 one != actor->CfObject_getProgressHigh() ||
+                 1.0f != actor->CfObject_getProgressHigh() ||
                  !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
@@ -433,7 +353,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = nextReslistB48(object);
                 continue;
             }
-            ENUM_ADD_OBJECT(info7, object);
+            addObject(object);
             getInstance();
             object = nextReslistB48(object);
         }
@@ -441,10 +361,9 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x400000) {
         getInstance();
         object = firstReslistB48();
-        float one = 1.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
@@ -458,7 +377,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (!rejected && (options & 2) &&
                 (!actor->CfObject_checkSubReady() ||
-                 one != actor->CfObject_getProgressHigh() ||
+                 1.0f != actor->CfObject_getProgressHigh() ||
                  !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
@@ -471,7 +390,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = nextReslistB48(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info8, object);
+            addObject(object);
             getInstance();
             object = nextReslistB48(object);
         }
@@ -479,10 +398,8 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x200) {
         getInstance();
         object = firstReslistB68();
-        float one = 1.0f;
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             cf::CfObjectMove* move =
                 func_800BBC0C(object);
             if (!(object->unk64 & 8)) {
@@ -492,8 +409,8 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!move->CfObject_checkSubReady() || zero != move->CfObject_getProgressLow() ||
-                 one != move->CfObject_getProgressHigh() || !move->CfObject_isVisibleFlag())) {
+                (!move->CfObject_checkSubReady() || 0.0f != move->CfObject_getProgressLow() ||
+                 1.0f != move->CfObject_getProgressHigh() || !move->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (rejected) {
@@ -501,7 +418,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = insertReslistB68(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info9, object);
+            addObject(object);
             getInstance();
             object = insertReslistB68(object);
         }
@@ -509,30 +426,27 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x400) {
         getInstance();
         object = firstReslistB88();
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(object->unk64 & 0x80)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, zero);
+            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
                 object = insertReslistB88(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info10, object);
+            addObject(object);
             getInstance();
             object = insertReslistB88(object);
         }
 
         getInstance();
         object = firstReslistB48();
-        float one = 1.0f;
-        float secondZero = 0.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
@@ -543,8 +457,8 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
-                (!actor->CfObject_checkSubReady() || secondZero != actor->CfObject_getProgressLow() ||
-                 one != actor->CfObject_getProgressHigh() || !actor->CfObject_isVisibleFlag())) {
+                (!actor->CfObject_checkSubReady() || 0.0f != actor->CfObject_getProgressLow() ||
+                 1.0f != actor->CfObject_getProgressHigh() || !actor->CfObject_isVisibleFlag())) {
                 rejected = true;
             }
             if (rejected) {
@@ -552,7 +466,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = nextReslistB48(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info11, object);
+            addObject(object);
             getInstance();
             object = nextReslistB48(object);
         }
@@ -560,19 +474,18 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x80000) {
         getInstance();
         object = firstReslistBE8();
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(object->unk64 & 0x20)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, zero);
+            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
                 object = nextReslistBE8(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info12, object);
+            addObject(object);
             getInstance();
             object = nextReslistBE8(object);
         }
@@ -580,15 +493,13 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x800) {
         getInstance();
         object = firstReslistBC8();
-        float zero = 0.0f;
-        bool rejected = false;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(object->unk64 & 0x4000) &&
                 !(object->unk64 & 0x8000)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, zero);
+            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (!rejected && (options & 0x8000) &&
                 (u16)(object->unk8C_3 + 0xFED1) <= 1) {
                 rejected = true;
@@ -607,7 +518,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = insertReslistBC8(object);
                 continue;
             }
-            ENUM_ADD_OBJECT(info13, object);
+            addObject(object);
             getInstance();
             object = insertReslistBC8(object);
         }
@@ -615,19 +526,18 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 0x1000) {
         getInstance();
         object = firstReslistC08();
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             if (!(object->unk64 & 0x100)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, zero);
+            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
                 object = insertReslistC08(object);
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info14, object);
+            addObject(object);
             getInstance();
             object = insertReslistC08(object);
         }
@@ -637,19 +547,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        float one = 1.0f;
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
-            ENUM_ADD_OBJECT(info15, object);
+            addObject(object);
             manager = cf::CBattleManager::getInstance();
             source = manager->getNextActor(object);
             object = source;
@@ -660,22 +568,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        float one = 1.0f;
-        float zero = 0.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (!(object->unk64 & 2)) {
                 rejected = true;
             }
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
+            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
-            ENUM_ADD_OBJECT(info16, object);
+            addObject(object);
             manager = cf::CBattleManager::getInstance();
             source = manager->getNextActor(object);
             object = source;
@@ -686,22 +592,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        float zero = 0.0f;
-        float one = 1.0f;
         while (object != 0) {
-            rejected = false;
-            actor = MapFx_ResolveOwner(object);
+            bool rejected = false;
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
             if (object->unk64 & 4) {
                 rejected = true;
             }
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, zero, one);
+            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
                 object = source;
                 continue;
             }
-            ENUM_ADD_OBJECT(info17, object);
+            addObject(object);
             manager = cf::CBattleManager::getInstance();
             source = manager->getNextActor(object);
             object = source;
@@ -713,7 +617,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             manager->getFirstActor();
         object = source;
         while (object != 0) {
-            rejected = false;
+            bool rejected = false;
             func_800BBC0C(object);
             if (object->unk64 & 8) {
                 rejected = true;
@@ -727,7 +631,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 object = source;
                 continue;
             }
-            ENUM_ADD_OBJECT_ALT(info18, object);
+            addObject(object);
             manager = cf::CBattleManager::getInstance();
             source = manager->getNextActor(object);
             object = source;
@@ -743,7 +647,6 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 #undef ENUM_ACTOR_FILTERS
 #undef ENUM_ACTOR_CORE_FILTERS
 #undef ENUM_BASIC_FILTERS
-#undef ENUM_ADD_OBJECT
 
 // appendObjectById: resolve an object by id and append it to this list.  The
 // local sObjInfo is only partially initialized (field_18/objectId/object);
@@ -754,38 +657,27 @@ void cf::CfObjEnumList::appendObjectById(int objectId) {
     if (obj == 0) {
         return;
     }
-    cf::CfObjEnumList::sObjInfo info;
-    info.object = obj;
-    info.field_18 = false;
-    info.objectId = obj->field_0x74;
-    mObjInfo[mObjInfoCount++] = info;
-    mObjList.mItems[mObjList.mCount++] =
-        &mObjInfo[mObjInfoCount - 1];
+    addObject(obj);
 }
 
 // findFirstCleanObjectId: find the first entry (cycling from index 0 through
 // count-1) whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if every entry is flagged.
 u32 cf::CfObjEnumList::findFirstCleanObjectId() {
-    volatile u32* countPtr = &mObjList.mCount;
-    u32 count = *countPtr;
+    u32 count = mObjList.size();
     if (count == 0) {
         return 0;
     }
     int last = count - 1;
-    int i = (last + 1) % count;
-    while (last != i) {
-        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
-        if ((obj->field_18 & 0x70) == 0) {
-            return obj->objectId;
+    for (int i = (last + 1) % count; last != i; i = (i + 1) % mObjList.size()) {
+        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+            return mObjList.mItems[i]->objectId;
         }
-        i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[last];
-    if ((obj->field_18 & 0x70) != 0) {
+    if (mObjList.mItems[last]->field_18 & 0x70) {
         return 0;
     }
-    return obj->objectId;
+    return mObjList.mItems[last]->objectId;
 }
 
 // resortByActorValue: refresh each entry's sort value via the actor's vtable
@@ -803,9 +695,8 @@ void cf::CfObjEnumList::resortByActorValue() {
             p->field_14 = actor->CActorParam_getHp();
         }
     }
-    int hi = mObjList.mCount - 1;
     mObjList.mReverse = 1;
-    mObjList.sort(0, hi);
+    mObjList.sort(0, mObjList.mCount - 1);
 }
 
 // sortEntriesByDistance: recompute each entry's distance from spot (vtable 0xAC
@@ -818,20 +709,11 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            p->object->CfObject_getPosVector());
-        nw4r::math::VEC3 delta;
-        nw4r::math::VEC3Sub(&delta, pos,
-                            reinterpret_cast<const nw4r::math::VEC3*>(spot));
-        nw4r::math::VEC3 d;
-        d.x = delta.x;
-        d.y = delta.y;
-        d.z = delta.z;
-        p->field_14 = PSVECMag((const Vec*)&d);
+        ml::CVec3 delta = *p->object->CfObject_getPosVector() - *spot;
+        p->field_14 = PSVECMag(delta);
     }
-    int hi = mObjList.mCount - 1;
     mObjList.mReverse = 0;
-    mObjList.sort(0, hi);
+    mObjList.sort(0, mObjList.mCount - 1);
 }
 
 // us-800f94c4 | sortEntriesByScreenX: project every entry through the scene view
@@ -849,59 +731,38 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
+        cf::CfObject* obj = p->object;
         if ((p->field_18 & 1) != 0) {
             continue;
         }
-        cf::CfObject* obj = p->object;
         nw4r::math::MTX34* blk = obj->CfObject_findNodeMatrix("move");
-        ml::CVec3 tmp;   // transform source copy (retail sp+0x18)
-        if (blk != 0) {
-            // Translation column of the node's world matrix.
-            ml::CVec3 t; // retail sp+0xC
-            float tz = blk->_23;
-            float ty = blk->_13;
-            float tx = blk->_03;
-            t.x = tx;
-            t.y = ty;
-            t.z = tz;
-            ml::CVec3* src = &t;
-            tmp.x = src->x;
-            tmp.y = src->y;
-            tmp.z = src->z;
-        } else {
-            ml::CVec3* src = obj->CfObject_getPosVector();
-            tmp.x = src->x;
-            tmp.y = src->y;
-            tmp.z = src->z;
-        }
+        ml::CVec3 tmp = blk != 0 ? reinterpret_cast<ml::CMat34*>(blk)->getTranslation()
+                                 : *obj->CfObject_getPosVector();
         CamMan_ProjectToScreen(&p->mScreenPos, pose, tmp);
         p->field_18 |= 1;
     }
 
     // Pass 2: sort value = view-space x - frame origin/2.  The halved origin
     // stays an int; the int->float conversion happens inside the loop.
-    vf->mFrame.getFrame2ViewOffset();
-    int half = vf->mRectData.mViewSize.x / 2;
+    s16 half = vf->getRect().mSize.x / 2;
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         p->field_14 = p->mScreenPos.x - (float)half;
     }
 
     // Pass 3: quicksort the embedded sortable list.
-    int hi = mObjList.mCount - 1;
     mObjList.mReverse = 0;
-    mObjList.sort(0, hi);
+    mObjList.sort(0, mObjList.mCount - 1);
 
     // Pass 4: find the unmarked entry nearest the screen centre (smallest
     // |sort value|, truncated to int), seeded from entry 0.
-    int nearest = (int)__fabsf(mObjList.mItems[0]->field_14);
+    int nearest = (int)ml::math::abs(mObjList.mItems[0]->field_14);
     u32 start = 0;
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        if (p->field_18 & 0x70) {
+        if (mObjList.mItems[i]->field_18 & 0x70) {
             continue;
         }
-        float c = __fabsf(p->field_14);
+        float c = ml::math::abs(mObjList.mItems[i]->field_14);
         if (nearest > c) {
             nearest = (int)c;
             start = i;
@@ -914,128 +775,91 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        mObjList.mItems[mObjList.mCount++] = *ctx.get((start + i) % ctx.mCount);
+        mObjList.push_back(*ctx.get((start + i) % ctx.mCount));
     }
 }
 
-// filterOnScreen: rebuild the list by projecting every object position through
-// the scene's view transform: CScn::findCamera/CScn::getView fetch the pose block
-// and view frame, CamMan_ProjectToScreen writes the view-space position into info+8 for
-// two probe slots, then a screen-rect gate (getFrame2ViewOffset), the coli
-// probe ScnRes_SegQueryForward_E348 on t[k]+border-offset, and the global ColiQuerySegment
-// probe decide acceptance.  Accepted entries get the 0x10 mark bit; every
-// entry is re-appended.
+// filterOnScreen: rebuild the list with a visibility test through the scene's
+// camera and view. Two points per entry are tried (the bound node and a lower
+// one, or the entry's position twice); an entry is visible when one of them is
+// inside the view rectangle widened by 20 pixels and neither the ground nor a
+// collision object lies between it and the camera. Options bit 1 inverts the
+// test; rejected entries get the 0x10 mark and stay in the list only with
+// options bit 0.
 void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
-    u32 count = mObjList.mCount;
-    u32 markInvert = options & 2;   // option bit 2 flips the 0x10 marking
-    // Remember the scene pointer in the trailing field for later refreshes.
+    // Remember the scene for later refreshes.
     field_303C = scene;
+    u32 count = mObjList.mCount;
     if (count == 0) {
         return;
     }
-    CScnItemCamera* pose = scene->findCamera(0);
-    CView* vf = scene->getView(0);
-    s16 border = -20;   // screen-space border, live across the whole loop
-
-    // Snapshot context: leading never-written word, array copy, sort descriptor.
+    CScnItemCamera* camera = scene->findCamera(0);
+    CView* view = scene->getView(0);
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-
-    struct SRect16 {
-        s16 x, y, w, h;
-    };
-
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* obj = p->object;
-        ml::CVec3 t[2];
-        ml::CMat34* blk = obj->CfObject_getSubPosWord();
-        if (blk != 0) {
-            float pz = blk->m[2][3];
-            float py = blk->m[1][3];
-            float px = blk->m[0][3];
-            ml::CVec3 tmp;
-            tmp.x = px;
-            tmp.y = py;
-            tmp.z = pz;
-            t[0] = tmp;
-            t[1] = tmp;
-            // Blend the second slot's z toward the object's raw y by 0.2.
-            float ay = obj->CfObject_getPosVector()->y;
-            t[1].z = 0.2f * (t[1].z - obj->CfObject_getPosVector()->y) + ay;
+        ml::CVec3 points[2];
+        ml::CMat34* mtx = obj->CfObject_getSubPosWord();
+        ml::CVec3& screenPos = p->mScreenPos;
+        if (mtx != 0) {
+            ml::CVec3 pos = mtx->getTranslation();
+            points[0] = pos;
+            points[1] = pos;
+            points[1].y = obj->CfObject_getPosVector()->y +
+                          (points[1].y - obj->CfObject_getPosVector()->y) * 0.2f;
         } else {
-            ml::CVec3* src = obj->CfObject_getPosVector();
-            t[0] = *src;
-            t[1] = t[0];
+            points[0] = *obj->CfObject_getPosVector();
+            points[1] = points[0];
         }
-        bool keep = false;
+        int visible;
         for (int k = 0; k < 2; k++) {
-            // View-space transform lands in p->mScreenPos.x/0C/10.
-            int ret = CamMan_ProjectToScreen(&p->mScreenPos, pose, t[k]);
+            visible = CamMan_ProjectToScreen(&screenPos, camera, points[k]);
             p->field_18 |= 1;
-            keep = ret != 0;
-            if (keep) {
-                // Screen-rect gate: reject when (x,y) falls outside the frame
-                // box expanded by the border (converted via the 2^52 idiom).
-                ml::CPnt16 rc = vf->mFrame.getFrame2ViewOffset();
-                s16 ox = vf->mRectData.mViewSize.x;
-                s16 oy = vf->mRectData.mViewSize.y;
-                s16 sx = vf->mFrame.mContent.x;
-                s16 sy = vf->mFrame.mContent.y;
-                SRect16 clip;
-                clip.x = sx + rc.x;
-                clip.y = sy + rc.y;
-                SRect16 clipCopy = clip;
-                clip.x = border;
-                clip.y = border;
-                clip.w = ox - border * 2;
-                clip.h = oy - border * 2;
-                float depthX = p->mScreenPos.x;
-                float depthY = p->mScreenPos.y;
-                if (!(depthX >= (float)(int)clip.x &&
-                      (float)((int)ox - border * 2 + border) >= depthX &&
-                      depthY >= (float)(int)clip.y &&
-                      (float)((int)oy - border * 2 + border) >= depthY)) {
-                    keep = false;
-                }
-                if (keep) {
-                    // Coli probe against t[k] offset by the border vector.
-                    ml::CVec3 base;
-                    base.x = 0.0f;
-                    base.y = 0.1f;
-                    base.z = 0.0f;
-                    ml::CVec3 sum;
-                    nw4r::math::VEC3Add(
-                        (nw4r::math::VEC3*)&sum, (nw4r::math::VEC3*)&t[k],
-                        (nw4r::math::VEC3*)&base);
-                    ml::CVec3 probe = sum;
-                    if (ScnRes_SegQueryForward_E348((u8*)pose + 0x10C, &probe, 0x44A45, 0,
-                                      0) != 0) {
-                        keep = false;
-                    }
-                }
-                if (keep) {
-                    keep = ColiQuerySegment(sEneColiProbe, (const ml::CVec3*)((u8*)pose + 0x10C),
-                                         (const ml::CVec3*)&t[k], 1, 0) == 0;
+            if (visible) {
+                ml::CRect16 rect;
+                ml::CPnt16 size;
+                rect.mPos = ml::CPnt16(view->mFrame.getViewPos());
+                size.set(view->mRectData.mViewSize.x, view->mRectData.mViewSize.y);
+                rect.mSize = size;
+                rect.mPos.y = -20;
+                rect.mPos.x = -20;
+                rect.mSize.x += 40;
+                rect.mSize.y += 40;
+                if (screenPos.x < rect.getLeft() || rect.getRight() < screenPos.x ||
+                    screenPos.y < rect.getTop() || rect.getBottom() < screenPos.y) {
+                    visible = false;
                 }
             }
-            if (keep) {
+            if (visible) {
+                ml::CVec3 raised = points[k] + ml::CVec3(0.0f, 0.1f, 0.0f);
+                if (ScnRes_SegQueryForward_E348(&camera->mTransform.mPrevPos, &raised, 0x44A45,
+                                                0, 0) != 0) {
+                    visible = false;
+                }
+                if (visible) {
+                    visible = ColiQuerySegment(sEneColiProbe, &camera->mTransform.mPrevPos,
+                                               &points[k], 1, 0) == 0;
+                }
+            }
+            if (visible) {
                 break;
             }
         }
-        // Mark bit 0x10 when the probes rejected the entry; option bit 2
-        // inverts the marking condition.
-        bool mark;
-        if (markInvert) {
-            mark = keep;
-        } else {
-            mark = !keep;
+        bool rejected = !visible;
+        if (options & 2) {
+            rejected = !rejected;
         }
-        if (mark) {
+        if (rejected) {
             p->field_18 |= 0x10;
+            if (options & 1) {
+                mObjList.push_back(p);
+            }
+        } else {
+            mObjList.push_back(p);
         }
-        mObjList.mItems[mObjList.mCount++] = p;
     }
 }
 
@@ -1060,33 +884,13 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (v == 0) {
             v = objView->CfObject_getSubPosWord();
         }
-        ml::CVec3 vec;   // declared first -> higher frame slot (retail sp+20)
-        ml::CVec3 tmp;   // second         -> lower frame slot (retail sp+8)
-        ml::CVec3* src;
-        if (v != 0) {
-            // 3-float copy: locals declared z,y,x -> FPRs f0,f1,f2 (retail
-            // load-descending/store-ascending shape).
-            float tz = v->m[2][3];
-            float ty = v->m[1][3];
-            float tx = v->m[0][3];
-            tmp.x = tx;
-            tmp.y = ty;
-            tmp.z = tz;
-            src = &tmp;
-        } else {
-            src = reinterpret_cast<ml::CVec3*>(objView->CfObject_getPosVector());
-        }
-        vec.x = src->x;
-        vec.y = src->y;
-        vec.z = src->z;
+        ml::CVec3 pos = v != 0 ? v->getTranslation() : *objView->CfObject_getPosVector();
         bool flag = false;
-        if (ScnRes_SegQueryForward_E348(arg1, &vec, 0x44A45, 0, 0) != 0) {
+        if (ScnRes_SegQueryForward_E348(arg1, &pos, 0x44A45, 0, 0) != 0) {
             flag = true;
         }
         if (!flag) {
-            flag = (flag |
-                    ColiQuerySegment(
-                        sEneColiProbe, (const ml::CVec3*)&vec, (const ml::CVec3*)arg1, 1, 0)) != 0;
+            flag |= ColiQuerySegment(sEneColiProbe, &pos, arg1, 1, 0);
         }
         if (options & 2) {
             flag = !flag;
@@ -1094,10 +898,10 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         if (flag) {
             p->field_18 |= 0x10;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1111,7 +915,6 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
 // options bit 0 is set.
 void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
                     float threshold) {
-    u32 invert = options & 2;
     if (mObjList.mCount == 0) {
         return;
     }
@@ -1130,42 +933,52 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         // Three stacked delta temps (address-taken array keeps the middle
         // dead copy alive): VEC3Sub fills slot 0, scalar copies fill slots
         // 1 and 2, PSVECMag consumes slot 2.
-        nw4r::math::VEC3 tmp[3];
-        nw4r::math::VEC3Sub(
-            &tmp[0],
-            reinterpret_cast<nw4r::math::VEC3*>(
-                obj->CfObject_getPosVector()),
-            reinterpret_cast<const nw4r::math::VEC3*>(spot));
-        tmp[1].x = tmp[0].x;
-        tmp[1].y = tmp[0].y;
-        tmp[1].z = tmp[0].z;
-        tmp[2].x = tmp[0].x;
-        tmp[2].y = tmp[0].y;
-        tmp[2].z = tmp[0].z;
-        p->field_14 = PSVECMag((const Vec*)&tmp[2]);
+        ml::CVec3 diff;
+        diff.set(*obj->CfObject_getPosVector() - *spot);
+        p->field_14 = PSVECMag(diff);
         if (aux != 0) {
-            p->field_14 -=
-                aux->mColi.mExtent.x;
+            float radius = aux->mColi.mExtent.x;
+            p->field_14 -= radius;
         }
-        int flag = p->field_14 < threshold;
-        if ((obj->mFlags68 & 4) && flag && aux != 0) {
-            flag = aux->mColi.CheckMoveGate(*spot, threshold) == 0;
+        bool rejected = p->field_14 > threshold;
+        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
+            rejected = aux->mColi.CheckMoveGate(*spot, threshold) == 0;
         }
-        if (!flag && (options & 8)) {
-            flag = probePartnerSegment(this, aux, spot) == 0;
+        if (!rejected && (options & 8)) {
+            rejected = probePartnerSegment(this, aux, spot) == 0;
         }
-        if (invert) {
-            flag = !flag;
+        if (options & 2) {
+            rejected = !rejected;
         }
-        if (flag) {
+        if (rejected) {
             p->field_18 |= 0x20;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
+}
+
+// Whether `pos` lies within `range` of `origin` and inside the sector of width
+// `cone` around the heading `angle`.
+static inline bool isInCone(
+                            const ml::CVec3& pos, const ml::CVec3& origin, float range,
+                            float cone, float angle) {
+    ml::CVec3 diff = pos - origin;
+    float dist = PSVECMag(diff);
+    float ang = ml::math::atan2Rad(diff.x, diff.z) - angle;
+    while (ml::pi <= ang) {
+        ang -= ml::tau;
+    }
+    while (ang < -ml::pi) {
+        ang += ml::tau;
+    }
+    if (range >= dist && -(cone / 2.0f) <= ang && ang <= cone / 2.0f) {
+        return true;
+    }
+    return false;
 }
 
 // us-800fbd58 | rebuildByDistanceCone: rebuild the list by distance + facing cone from
@@ -1176,68 +989,42 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
 // flags bit 0 is set (otherwise appended unconditionally).
 void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset) {
-    u32 invert = flags & 2;
     if (mObjList.mCount == 0) {
         return;
     }
-    nw4r::math::VEC3 d;
-    nw4r::math::VEC3 delta;
-    nw4r::math::VEC3* dp = &d;
-    nw4r::math::VEC3* deltap = &delta;
-    const float pi = ml::pi;
-    const float negPi = -pi;
-    const float twoPi = ml::tau;
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* obj = p->object;
-        cf::CfObjectMove* aux = func_800BBC0C(obj);
         float targetDist = range;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         if (aux != 0) {
-            targetDist = range +
-                aux->mColi.mExtent.x;
+            targetDist += aux->mColi.mExtent.x;
         }
-        nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            obj->CfObject_getPosVector());
-        nw4r::math::VEC3Sub(deltap, pos,
-                            reinterpret_cast<const nw4r::math::VEC3*>(spot));
-        d.x = deltap->x;
-        d.y = deltap->y;
-        d.z = deltap->z;
-        float dist = PSVECMag((const Vec*)dp);
-        float ang =
-            0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z) - angleOffset;
-        while (pi <= ang) {
-            ang -= twoPi;
-        }
-        while (ang < negPi) {
-            ang += twoPi;
-        }
-        // Rejection polarity: entries outside the cone are flagged 0x40.
-        bool rejected =
-            !(targetDist >= dist && -(cone * 0.5f) <= ang &&
-              ang <= cone * 0.5f);
+        // Entries outside the cone are marked 0x40.
+        bool rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
+                                  cone, angleOffset);
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
-        if ((obj->mFlags68 & 4) && rejected && aux != 0) {
+        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
             rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
         }
-        if (invert) {
+        if (flags & 2) {
             rejected = !rejected;
         }
         if (rejected) {
             p->field_18 |= 0x40;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1255,79 +1042,68 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-    const float pi = ml::pi;         // f22
-    const float twoPi = ml::tau;      // f21
-    u32 invert = flags & 2;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* obj = p->object;
-        cf::CfObjectMove* aux = func_800BBC0C(obj);
         float targetDist = range;
+        cf::CfObjectMove* aux = func_800BBC0C(obj);
         if (aux != 0) {
-            targetDist = range +
-                aux->mColi.mExtent.x;
+            targetDist += aux->mColi.mExtent.x;
         }
-        nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            obj->CfObject_getPosVector());
-        nw4r::math::VEC3 delta;
-        nw4r::math::VEC3Sub(&delta, pos,
-                            reinterpret_cast<const nw4r::math::VEC3*>(spot));
-        nw4r::math::VEC3 d;
-        d.x = delta.x;
-        d.y = delta.y;
-        d.z = delta.z;
-        float dist = PSVECMag((const Vec*)&d);
-        float ang = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z) - angleOffset;
-        while (pi <= ang) {
-            ang -= twoPi;
+        // Entries outside both cones are marked 0x40.
+        bool rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
+                                  cone, angleOffset);
+        if (rejected) {
+            rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
+                                 cone2, angleMax);
         }
-        while (ang < -pi) {
-            ang += twoPi;
+        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
+            // Both cone pairs must miss for the entry to stay rejected.
+            rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0 &&
+                       aux->mColi.CheckMoveScaled(*spot, range, cone2, angleMax) == 0;
         }
-        bool hit = targetDist >= dist && -cone * 0.5f <= ang &&
-                   ang <= cone * 0.5f;
-        if (hit) {
-            // Second probe pass: recompute against the angleMax offset and
-            // the cone2 half-angle.
-            pos = reinterpret_cast<nw4r::math::VEC3*>(
-                obj->CfObject_getPosVector());
-            nw4r::math::VEC3Sub(&delta, pos,
-                                reinterpret_cast<const nw4r::math::VEC3*>(spot));
-            nw4r::math::VEC3 d2;
-            d2.x = delta.x;
-            d2.y = delta.y;
-            d2.z = delta.z;
-            dist = PSVECMag((const Vec*)&d2);
-            ang = 0.024543693f * nw4r::math::Atan2FIdx(d2.x, d2.z) - angleMax;
-            while (pi <= ang) {
-                ang -= twoPi;
-            }
-            while (ang < -pi) {
-                ang += twoPi;
-            }
-            hit = targetDist >= dist && -cone2 * 0.5f <= ang &&
-                  ang <= cone2 * 0.5f;
+        if (!rejected && (flags & 8)) {
+            rejected = probePartnerSegment(this, aux, spot) == 0;
         }
-        if ((obj->mFlags68 & 4) && hit && aux != 0) {
-            // Both cone pairs must fail to clear the hit.
-            hit = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0 &&
-                  aux->mColi.CheckMoveScaled(*spot, range, cone2, angleMax) == 0;
+        if (flags & 2) {
+            rejected = !rejected;
         }
-        if (!hit && (flags & 8)) {
-            hit = probePartnerSegment(this, aux, spot) != 0;
-        }
-        if (invert) {
-            hit = !hit;
-        }
-        if (hit) {
+        if (rejected) {
             p->field_18 |= 0x40;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
+}
+
+// `vec` turned by `angle` around the Y axis.
+static inline ml::CVec3 rotateY(const ml::CVec3& vec, float angle) {
+    ml::CMat33 rot;
+    rot.setRotY(angle);
+    return rot * vec;
+}
+
+// Distance in the ground plane from `pos` to the segment a-b.
+static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a,
+                                    const ml::CVec3& b) {
+    ml::CVec3 dir = b - a;
+    float t = (dir.x * (pos.x - a.x) + dir.z * (pos.z - a.z)) /
+              (dir.x * dir.x + dir.z * dir.z);
+    if (t < 0.0) {
+        t = 0.0f;
+    }
+    if (t > 1.0) {
+        t = 1.0f;
+    }
+    float x = dir.x * t + a.x;
+    float z = dir.z * t + a.z;
+    float dx = pos.x - x;
+    float dz = pos.z - z;
+    float distSq = dx * dx + dz * dz;
+    return ml::math::sqrt(distSq);
 }
 
 // filterInSweep: rebuild the list against a segment probe.  Two points are
@@ -1344,123 +1120,45 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
 // options bit 0 is set.
 void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
                     float threshold, float angle, u32 options) {
-    u32 count = mObjList.mCount;
-    if (count == 0) {
+    if (mObjList.mCount == 0) {
         return;
     }
-    // Snapshot context: array copy plus descriptor {count, hi, lo, field}.
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
 
-    ml::CVec3 vb;
-    vb.x = 0.0f;
-    vb.y = 0.0f;
-    vb.z = threshold;
-    float s1 = nw4r::math::SinFIdx(40.743664f * angle);
-    float c1 = nw4r::math::CosFIdx(40.743664f * angle);
-    EnumRotMtx33 rot1;
-    rot1._00 = c1;
-    rot1._01 = 0.0f;
-    rot1._02 = s1;
-    rot1._10 = 0.0f;
-    rot1._11 = 1.0f;
-    rot1._12 = 0.0f;
-    rot1._20 = -s1;
-    rot1._21 = 0.0f;
-    rot1._22 = c1;
-    ml::CVec3 dirA;
-    dirA.x = rot1._00 * vb.x + rot1._01 * vb.y + rot1._02 * vb.z;
-    dirA.y = rot1._10 * vb.x + rot1._11 * vb.y + rot1._12 * vb.z;
-    dirA.z = rot1._20 * vb.x + rot1._21 * vb.y + rot1._22 * vb.z;
-    nw4r::math::VEC3 paTmp;
-    nw4r::math::VEC3Add(&paTmp, reinterpret_cast<const nw4r::math::VEC3*>(&dirA),
-                        reinterpret_cast<const nw4r::math::VEC3*>(spot));
-    ml::CVec3 pa;
-    pa.x = paTmp.x;
-    pa.y = paTmp.y;
-    pa.z = paTmp.z;
+    ml::CVec3 pa = rotateY(ml::CVec3(0.0f, 0.0f, threshold), angle) + *spot;
+    ml::CVec3 pb = rotateY(ml::CVec3(0.0f, 0.0f, range), angle) + *spot;
 
-    ml::CVec3 va;
-    va.x = 0.0f;
-    va.y = 0.0f;
-    va.z = range;
-    float s2 = nw4r::math::SinFIdx(40.743664f * angle);
-    float c2 = nw4r::math::CosFIdx(40.743664f * angle);
-    EnumRotMtx33 rot2;
-    rot2._00 = c2;
-    rot2._01 = 0.0f;
-    rot2._02 = s2;
-    rot2._10 = 0.0f;
-    rot2._11 = 1.0f;
-    rot2._12 = 0.0f;
-    rot2._20 = -s2;
-    rot2._21 = 0.0f;
-    rot2._22 = c2;
-    ml::CVec3 dirB;
-    dirB.x = rot2._00 * va.x + rot2._01 * va.y + rot2._02 * va.z;
-    dirB.y = rot2._10 * va.x + rot2._11 * va.y + rot2._12 * va.z;
-    dirB.z = rot2._20 * va.x + rot2._21 * va.y + rot2._22 * va.z;
-    nw4r::math::VEC3 pbTmp;
-    nw4r::math::VEC3Add(&pbTmp, reinterpret_cast<const nw4r::math::VEC3*>(&dirB),
-                        reinterpret_cast<const nw4r::math::VEC3*>(spot));
-    ml::CVec3 pb;
-    pb.x = pbTmp.x;
-    pb.y = pbTmp.y;
-    pb.z = pbTmp.z;
-
-    u32 invert = options & 2;
     for (u32 i = 0; i < ctx.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObject* obj = p->object;
         cf::CfObjectMove* aux = func_800BBC0C(obj);
-        nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(
-            obj->CfObject_getPosVector());
-        // Segment direction and projection parameter of pos onto PA-PB.
-        nw4r::math::VEC3 dv;
-        nw4r::math::VEC3Sub(&dv, reinterpret_cast<nw4r::math::VEC3*>(&pb),
-                            reinterpret_cast<const nw4r::math::VEC3*>(&pa));
-        float dzp = pos->z - pa.z;
-        float dxp = pos->x - pa.x;
-        float denom = dv.x * dv.x + dv.z * dv.z;
-        float numer = dv.x * dxp + dv.z * dzp;
-        float t = numer / denom;
-        if (t < 0.0) {
-            t = 0.0f;
-        }
-        if (t > 1.0) {
-            t = 1.0f;
-        }
-        float qz = dv.z * t + pa.z;
-        float qx = dv.x * t + pa.x;
-        float dyq = pos->y - qz; // retail quirk: y compared against z coord
-        float dxq = pos->x - qx;
-        float d2 = dxq * dxq + dyq * dyq;
-        float dist = nw4r::math::FSqrt(d2);
+        float dist = distToSegmentXZ(*obj->CfObject_getPosVector(), pa, pb);
         if (aux != NULL) {
             dist -= aux->mColi.mExtent.x;
         }
-        bool rejected =
-            dist > threshold || dist == threshold;
-        if ((obj->mFlags68 & 4) && rejected) {
+        bool hit = dist <= threshold;
+        bool rejected = !hit;
+        if ((obj->mFlags68 & 0x20000000) && rejected) {
             cf::CfObjectMove* aux2 = func_800BBC0C(obj);
             if (aux2 != NULL) {
                 rejected = aux2->mColi.CheckStateGate(pa, pb, threshold) == 0;
             }
         }
-        if (rejected && (options & 8)) {
+        if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
         }
-        if (invert) {
+        if (options & 2) {
             rejected = !rejected;
         }
-        if (!rejected) {
-            mObjList.mItems[mObjList.mCount++] = p;
-        } else {
+        if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
+        } else {
+            mObjList.push_back(p);
         }
     }
 }
@@ -1498,9 +1196,9 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
             if (!appendMarked) {
                 continue;
             }
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1538,10 +1236,10 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1575,10 +1273,10 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1618,10 +1316,10 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1650,10 +1348,10 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1691,10 +1389,10 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1723,10 +1421,10 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1755,10 +1453,10 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
         if (keep) {
             p->field_18 |= 0x70;
             if (flags & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1792,10 +1490,10 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1838,10 +1536,10 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1896,10 +1594,10 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
         if (found) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1940,10 +1638,10 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -1982,10 +1680,10 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
         if (rejected) {
             p->field_18 |= 0x70;
             if (options & 1) {
-                mObjList.mItems[mObjList.mCount++] = p;
+                mObjList.push_back(p);
             }
         } else {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -2005,7 +1703,7 @@ void cf::CfObjEnumList::removeMarked() {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         if ((p->field_18 & 0x70) == 0) {
-            mObjList.mItems[mObjList.mCount++] = p;
+            mObjList.push_back(p);
         }
     }
 }
@@ -2014,42 +1712,30 @@ void cf::CfObjEnumList::removeMarked() {
 // entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
-    volatile u32* countPtr = &mObjList.mCount;
-    int i = (index + 1) % *countPtr;
-    while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
-        if ((obj->field_18 & 0x70) == 0) {
-            return obj->objectId;
+    for (int i = (index + 1) % mObjList.size(); index != i; i = (i + 1) % mObjList.size()) {
+        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+            return mObjList.mItems[i]->objectId;
         }
-        i = (i + 1) % *countPtr;
     }
-    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[index];
-    if ((obj->field_18 & 0x70) != 0) {
+    if (mObjList.mItems[index]->field_18 & 0x70) {
         return 0;
     }
-    return obj->objectId;
+    return mObjList.mItems[index]->objectId;
 }
 
 // findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
 // first entry whose field_18 has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
-    volatile u32* countPtr = &mObjList.mCount;
-    u32 count = *countPtr;
-    int i = (index + count - 1) % count;
-    while (index != i) {
-        cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[i];
-        if ((obj->field_18 & 0x70) == 0) {
-            return obj->objectId;
+    for (int i = (index + mObjList.size() - 1) % mObjList.size(); index != i; i = (i + mObjList.size() - 1) % mObjList.size()) {
+        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+            return mObjList.mItems[i]->objectId;
         }
-        count = *countPtr;
-        i = (i + count - 1) % count;
     }
-    cf::CfObjEnumList::sObjInfo* obj = mObjList.mItems[index];
-    if ((obj->field_18 & 0x70) != 0) {
+    if (mObjList.mItems[index]->field_18 & 0x70) {
         return 0;
     }
-    return obj->objectId;
+    return mObjList.mItems[index]->objectId;
 }
 
 // us-800fdee4 | probePartnerSegment: list-rebuild partner check.  The `list` param
@@ -2060,84 +1746,45 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
                              ml::CVec3* spot) {
-    // Copy into a local first: MWCC then moves the param into a callee-saved
-    // reg BEFORE the null-test branch (retail cmpwi/mr/bne order).
-    cf::CfObjectMove* actor = aux;
-    if (actor == 0) {
+    if (aux == 0) {
         return 1;
     }
-    // Declaration order drives the stack slots (first declared -> highest):
-    // objPos 0x68, spotCopy 0x5C, zero 0x50, tmp 0x44, v1 0x38, v2 0x2C.
     ml::CVec3 objPos;
-    ml::CVec3 spotCopy;
-    ml::CVec3 zero;    // dead in retail (never read)
-    ml::CVec3 tmp;     // v128-path float -> word round trip
-    ml::CVec3 v1;      // loop probe corner (0x38)
-    ml::CVec3 v2;      // loop probe corner (0x2C)
-    // Staging locals read z,y,x: MWCC assigns first-read -> f0, so retail's
-    // final mapping is sx->f2, sy->f1, sz->f0.
-    float sz = spot->z;
-    float sy = spot->y;
-    float sx = spot->x;
-    spotCopy.x = sx;
-    spotCopy.y = sy;
-    spotCopy.z = sz;
-    ml::CMat34* blk = actor->CfObject_getSubPosWord();
-    if (blk != 0) {
-        float tz = blk->m[2][3];
-        float ty = blk->m[1][3];
-        float tx = blk->m[0][3];
-        tmp.x = tx;
-        tmp.y = ty;
-        tmp.z = tz;
-        objPos = tmp;   // word copy (retail lwz/stw)
+    ml::CVec3 spotPos;
+    ml::CVec3 zero;
+    f32 z = spot->z;
+    f32 y = spot->y;
+    f32 x = spot->x;
+    spotPos.set(x, y, z);
+    ml::CMat34* mtx = aux->CfObject_getSubPosWord();
+    if (mtx != 0) {
+        ml::CVec3 trans = mtx->getTranslation();
+        objPos = trans;
     } else {
-        objPos = *reinterpret_cast<ml::CVec3*>(
-            actor->CfObject_getPosVector());
+        objPos = *aux->CfObject_getPosVector();
     }
-    // Pointers declared before the nudges so the compare schedule matches
-    // retail (fcmpo on f1=spotCopy.y vs f0=objPos.y).
-    ml::CVec3* high = &objPos;    // larger Y -> first probe arg
-    ml::CVec3* low = &spotCopy;   // smaller Y
-    spotCopy.y += 0.1f;
+    spotPos.y += 0.1f;
     objPos.y += 0.1f;
-    if (spotCopy.y > objPos.y) {
+    const ml::CVec3* high = &objPos;
+    const ml::CVec3* low = &spotPos;
+    if (spotPos.y > objPos.y) {
+        high = &spotPos;
         low = &objPos;
-        high = &spotCopy;
     }
     if (ScnRes_SegQueryForward_E348(high, low, 0x44A45, 0, 0) == 0) {
         return 1;
     }
-    // ps_sub zeroing: ml::CVec3::sub does { temp; VEC3Sub(temp, lhs, rhs);
-    // out.set(temp); } - the ps result lands in a helper temp (0x20), then a
-    // scalar copy into zero (0x50), exactly the retail's dead zero block.
     ml::CVec3::sub(zero, *high, *high);
-    if (gCfEnumProbeOffsetsInitFlag == 0) {
-        // Probe-offset table: four diagonal direction vectors.
-        gCfEnumListProbeOffsets[0] = 1.0f;
-        gCfEnumListProbeOffsets[1] = 0.0f;
-        gCfEnumListProbeOffsets[2] = 1.0f;
-        gCfEnumListProbeOffsets[3] = lbl_eu_80666EF0;
-        gCfEnumListProbeOffsets[4] = 0.0f;
-        gCfEnumListProbeOffsets[5] = 1.0f;
-        gCfEnumListProbeOffsets[6] = lbl_eu_80666EF0;
-        gCfEnumListProbeOffsets[7] = 0.0f;
-        gCfEnumListProbeOffsets[8] = lbl_eu_80666EF0;
-        gCfEnumListProbeOffsets[9] = 1.0f;
-        gCfEnumListProbeOffsets[10] = 0.0f;
-        gCfEnumListProbeOffsets[11] = lbl_eu_80666EF0;
-        gCfEnumProbeOffsetsInitFlag = 1;
-    }
-    const ml::CVec3* tblBase =
-        reinterpret_cast<const ml::CVec3*>(gCfEnumListProbeOffsets);
-    for (u32 i = 0; i < 4; i++) {
-        const ml::CVec3& tbl = tblBase[i];
-        // add() = { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the
-        // ps result lands in the helper temp (0x14/0x08), then a scalar copy
-        // into v1/v2 (0x38/0x2C), exactly the retail's loop body.
-        ml::CVec3::add(v1, *high, tbl);
-        ml::CVec3::add(v2, *low, tbl);
-        if (ScnRes_SegQueryForward_E348(&v1, &v2, 0x44A45, 0, 0) == 0) {
+    static const ml::CVec3 offsets[4] = {
+        ml::CVec3(1.0f, 0.0f, 1.0f),
+        ml::CVec3(-1.0f, 0.0f, 1.0f),
+        ml::CVec3(-1.0f, 0.0f, -1.0f),
+        ml::CVec3(1.0f, 0.0f, -1.0f),
+    };
+    for (int i = 0; i < 4; i++) {
+        ml::CVec3 start = offsets[i] + *high;
+        ml::CVec3 end = offsets[i] + *low;
+        if (ScnRes_SegQueryForward_E348(&start, &end, 0x44A45, 0, 0) == 0) {
             return 1;
         }
     }

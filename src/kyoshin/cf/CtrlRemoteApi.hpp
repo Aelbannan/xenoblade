@@ -19,7 +19,7 @@ struct CtrlRemoteBuf;
 
 u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);
 u32* CtrlRemote_GetSharedBufPtr();
-int CtrlRemote_GetFixedSize1214(void*);
+int CtrlRemote_GetFixedSize1214();
 u32* CtrlRemote_FetchSharedBufPtr();
 void CtrlRemote_ResetSlotArrayObj(void* obj);
 void CtrlRemote_ResetSlotArrayByIndex(u32 index);

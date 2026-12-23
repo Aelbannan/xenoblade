@@ -48,7 +48,7 @@ int cf::CfSpawnPose::ProbePartyCollisions(ml::CVec3* pos) {
     if (field_2D != 0) {
     f32 slope[3];
     ml::CVec3 start = *pos + ml::CVec3(0.0f, 4.0f, 0.0f);
-    if (ScnRes_VertRayForward_E398(&start, 0x4A05, 0, 1, -8.0f - field_28, 0.7071f) != 0) {
+    if (ScnRes_VertRayForward_E398(&start, -8.0f - field_28, 0.7071f, 0x4A05, 0, 1) != 0) {
     f32 bestDist;
     f32 bestY;
     f32 floorY;

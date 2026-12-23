@@ -715,7 +715,7 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
         v.g = f;
         v.b = f;
         v.a = f;
-        cf::CfGameManager::func_8008566C(0x1e, &v, 1);
+        cf::CfGameManager::func_8008566C(0x1e, v, 1);
         if (gmGameFlags & 0x80000) {
             pushRec(0x1c, 0x28, 0, 0, 0);
         }
@@ -805,7 +805,7 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
         v.g = f;
         v.b = f;
         v.a = f;
-        cf::CfGameManager::func_8008566C(0x1e, &v, 0);
+        cf::CfGameManager::func_8008566C(0x1e, v, 0);
         cf::CfGameManager::cleanupMapEffects();
     }
     CtrlWork::setDisabled(0);

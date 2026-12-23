@@ -17,10 +17,9 @@ extern "C" {
 extern u32 MenuTutorialIsCreated();
 
 
-/// Script command: open the help system for a specific resource (0x3340).
-/// If the resource is not yet loaded, creates a help entry and loads it.
-/// Returns 0 and sets wait mode if the help system is active.
-int PlugHelp_QueueTutorial1(VMThread* pThread) {
+/// Script command: show the game-start tutorial (menu 1) once; bit 0x3340
+/// records that it was shown. Waits while a tutorial is open.
+int gameStart(VMThread* pThread) {
     if (CtrlRemote_TouchBitByArg(0x3340) == 0) {
         CUICfManager_queueTutorialMenu(1, 0, 0);
         CtrlRemote_SetSharedBit(0x3340, 1);
@@ -33,9 +32,9 @@ int PlugHelp_QueueTutorial1(VMThread* pThread) {
     return 0;
 }
 
-/// Script command: open the help system for a specific resource (0x337D).
-/// Mirrors PlugHelp_QueueTutorial1 but with different resource/help IDs.
-int PlugHelp_QueueTutorial3E(VMThread* pThread) {
+/// Script command: show the item-vision tutorial (menu 0x3E) once; bit 0x337D
+/// records that it was shown. Waits while a tutorial is open.
+int itemVision(VMThread* pThread) {
     if (CtrlRemote_TouchBitByArg(0x337D) == 0) {
         CUICfManager_queueTutorialMenu(0x3E, 0, 0);
         CtrlRemote_SetSharedBit(0x337D, 1);
@@ -48,10 +47,8 @@ int PlugHelp_QueueTutorial3E(VMThread* pThread) {
     return 0;
 }
 
-/// Script command: close the help system. If the help system is currently
-/// active, sets wait mode and returns 0. Otherwise, re-enables pad input
-/// flags and clears the help state.
-int PlugHelp_OpenPTChangeMenu(VMThread* pThread) {
+/// Script command: open the party-change menu, after any open tutorial closes.
+int ptChange(VMThread* pThread) {
     if (MenuTutorialIsCreated() != 0) {
         vmWaitModeSet(pThread);
         return 0;
@@ -65,9 +62,9 @@ int PlugHelp_OpenPTChangeMenu(VMThread* pThread) {
 // name-guess: three-entry VM command table registered by pluginHelpRegist
 // (retail .data object at 0x8053A498).
 static PluginFuncData sHelpPluginFuncs[] = {
-    { "gameStart", PlugHelp_QueueTutorial1 },
-    { "itemVision", PlugHelp_QueueTutorial3E },
-    { "ptChange", PlugHelp_OpenPTChangeMenu },
+    { "gameStart", gameStart },
+    { "itemVision", itemVision },
+    { "ptChange", ptChange },
     { nullptr, nullptr },
 };
 

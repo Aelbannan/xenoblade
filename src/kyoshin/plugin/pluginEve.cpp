@@ -230,9 +230,9 @@ int fadeIn(VMThread* pThread) {
         color.b = 1.0f;
         color.a = 1.0f;
     }
-    cf::CfGameManager::func_8008566C(0, &color, 1);
+    cf::CfGameManager::func_8008566C(0, color, 1);
     color.a = 0.0f;
-    cf::CfGameManager::func_8008566C(mode & 0xffff, &color, 1);
+    cf::CfGameManager::func_8008566C(mode & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0) {
         gmPauseFlags |= 0x2;
     }
@@ -265,7 +265,7 @@ int fadeOut(VMThread* pThread) {
         color.b = 1.0f;
         color.a = 1.0f;
     }
-    cf::CfGameManager::func_8008566C(mode & 0xffff, &color, 1);
+    cf::CfGameManager::func_8008566C(mode & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0 || fadeActive) {
         gmPauseFlags |= 0x2;
     }

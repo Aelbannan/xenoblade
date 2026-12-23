@@ -671,7 +671,7 @@ extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float 
 // "Stop/restart BGM": if no name is given, use the stored one; slot 1 holds
 // the previous BGM. If the requested name matches slot 1's live name, move
 // it back to slot 0 and return 1; otherwise stop slot 1 and start fresh.
-extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2) {
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, float f1, float f2, s32 flag) {
     const char* curName = name;
     s32 ret;
     // Goto-chain mirrors retail's CFG: the non-null arm is laid out

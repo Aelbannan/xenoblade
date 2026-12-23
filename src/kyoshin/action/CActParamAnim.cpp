@@ -745,7 +745,7 @@ void CActParamAnim::updateLeafDist() {
     }
     if (this->mModel != NULL) {
         if ((this->mData.mSubA.mField00 & 0x4) != 0) {
-            if (this->getAnimPlayRate() != 0.0f) {
+            if (this->getAnimPlayRate()) {
                 f32 divisor;
                 if ((this->field0C & 0x10000) != 0) {
                     divisor = 1.0f;
@@ -757,7 +757,8 @@ void CActParamAnim::updateLeafDist() {
                 f32 scale = this->field388;
                 f32 scale2 = this->field38C;
                 f32 step = rate * CDeviceVI::getSecPerFrame();
-                f32 dist = kmhToMps(kmh) * step;
+                f32 dist = kmhToMps(kmh);
+                dist *= step;
                 f32 value = scale2 * (scale * (this->field448 / dist)) / divisor;
                 if ((this->mData.mSubA.mField00 & 0x1000) != 0) {
                     this->mModel->setLeafDist7B0(-value);
@@ -768,9 +769,13 @@ void CActParamAnim::updateLeafDist() {
                 this->mModel->setLeafDist7B0(0.0f);
             }
         } else if ((this->mData.mSubA.mField00 & 0x1000) != 0) {
-            this->mModel->setLeafDist7B0(-this->field388 * this->field38C);
+            f32 scale = this->field388;
+            f32 scale2 = this->field38C;
+            this->mModel->setLeafDist7B0(-scale * scale2);
         } else {
-            this->mModel->setLeafDist7B0(this->field388 * this->field38C);
+            f32 scale2 = this->field38C;
+            f32 scale = this->field388;
+            this->mModel->setLeafDist7B0(scale * scale2);
         }
     }
 }
@@ -1318,7 +1323,7 @@ void CActParamAnim::solveHeadRate() {
                 }
             }
             if (fast != 0) {
-                f32 dot = ml::CVec3::dot(mTurnAxis, m * ml::CVec3::unitZ);
+                f32 dot = nw4r::math::VEC3Dot(mTurnAxis, m * ml::CVec3::unitZ);
                 if (dot < 0.0f) {
                     f32 t = 1.0f -
                             (30.0f - field4CC) /
@@ -1881,8 +1886,8 @@ void CActParamAnim::stepAnimFrame() {
             if ((field0C & 0x40) != 0) {
                 mVec3C0.y = 0.0f;
             } else {
-                f32 gravity = -field380;
                 f32 speed = field390;
+                f32 gravity = -field380;
                 mVec3C0.y += gravity * (speed * CDeviceVI::getSecPerFrame());
             }
             if ((field0C & 2) != 0) {
@@ -1909,7 +1914,7 @@ void CActParamAnim::stepAnimFrame() {
                 probe = true;
             }
         }
-        if (probe && (field0C & 0x1000) != 0 && (delta.x != 0.0f || delta.z != 0.0f)) {
+        if (probe && (field0C & 0x1000) != 0 && (delta.x || delta.z)) {
             // Drop the horizontal step when it heads into the ground normal.
             ml::CVec3 dir(delta.x, 0.0f, delta.z);
             dir.normalizeSub();
@@ -1923,20 +1928,19 @@ void CActParamAnim::stepAnimFrame() {
             nw4r::math::VEC3Add(delta, delta, mAnimOffset * dt);
             field448 = ml::math::sqrt(delta.x * delta.x + delta.z * delta.z);
             // 50 km/h cap.
-            f32 cap = 13.888889f * dt;
-            if (field448 > cap) field448 = cap;
+            if (field448 > 13.888889f * dt) field448 = 13.888889f * dt;
         } else {
             f32 len = ml::math::sqrt(delta.x * delta.x + delta.z * delta.z);
             field448 = len;
             if ((field0C & 0x80) == 0 && (mData.mSubA.mField00 & 0x20) != 0 && field498 != 0 &&
-                len > field48C) {
+                field448 > field48C) {
                 // Never step past the head-rate move length.
-                f32 k = field48C / len;
+                f32 k = field48C / field448;
                 delta.x *= k;
                 delta.z *= k;
                 field448 = field48C;
             }
-            nw4r::math::VEC3Add(delta, delta, mAnimOffset * dt);
+            delta += mAnimOffset * dt;
         }
 
         if (mModel != NULL) {
@@ -1999,7 +2003,7 @@ int CActParamAnim::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move) {
 // direction; the result keeps the rotated move's length.
 void CActParamAnim::func_80053198(ml::CVec3* v) {
     if ((this->mData.mSubA.mField00 & 0x20) == 0) return;
-    if (v->x == 0.0f && v->y == 0.0f && v->z == 0.0f) return;
+    if (!v->x && !v->y && !v->z) return;
     this->alignAnimQuat(NULL);
     f32 len = ml::math::sqrt(v->x * v->x + v->z * v->z);
     f32 speed = this->field390;
@@ -2020,7 +2024,7 @@ void CActParamAnim::func_80053198(ml::CVec3* v) {
     dir.set(*v);
     dir.y = 0.0f;
     dir.normalizeSub();
-    f32 dot = ml::CVec3::dot(this->mTurnAxis, dir);
+    f32 dot = nw4r::math::VEC3Dot(this->mTurnAxis, dir);
     t *= (f32)__fabs(dot);
     ml::CVec3 rot;
     ml::CVec3 src;
@@ -2071,8 +2075,7 @@ int CActParamAnim::alignAnimQuat(const ml::CVec3* dirParam) {
         off.z = 0.0f;
         ml::CVec3 sum = this->mVec3A8 + off;
         ml::CVec3 v = sum;
-        if (ScnRes_VertRayForward_E398(&v, this->field4A8, 0, 0, -2.0f,
-                          0.0f) != 0) {
+        if (ScnRes_VertRayForward_E398(&v, -2.0f, 0.0f, this->field4A8, 0, 0) != 0) {
             ml::CVec3 a;
             ml::CVec3 b;
             ScnRes_CopyEntryHead(&a, 0);

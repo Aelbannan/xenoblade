@@ -239,10 +239,9 @@ void cf::CtrlPc::updateInput() {
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
             // Clear the lock-on bit when the target is stale.
-            cf::CActParamAnimGame* t = player()->mTarget[0];
-            u32 f = t->field4EC;
-            if ((f & 0x10) != 0 && ((t->field0C & 2) != 0 || (f & 2) != 0)) {
-                t->field4EC &= ~0x10;
+            if (player()->mTarget[0]->field4EC.test(0x10) &&
+                ((player()->mTarget[0]->field0C & 2) != 0 || player()->mTarget[0]->field4EC.test(2))) {
+                player()->mTarget[0]->field4EC.clear(0x10);
             }
         }
     }
@@ -491,7 +490,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
         list->mObjList.mCount = 0;
-        list->mObjInfoCount = 0;
+        list->mObjInfo.mCount = 0;
         if (arg2 == 0) {
             holder.get()->appendObjectById(this->player()->field_0x74);
         } else if (arg2 == 1) {

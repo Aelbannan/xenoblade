@@ -1187,7 +1187,7 @@ int setFade(VMThread* vmThread) {
     color.b = (float)(s32)fixedB / 4096.0f;
     color.a = (float)(s32)fixedA / 4096.0f;
 
-    cf::CfGameManager::func_8008566C(frames & 0xFFFF, &color, 1);
+    cf::CfGameManager::func_8008566C(frames & 0xFFFF, color, 1);
     return 0;
 }
 

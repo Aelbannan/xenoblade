@@ -5,16 +5,17 @@
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/util/QSort.hpp"
 #include "kyoshin/util/fixvector.hpp"
+#include "kyoshin/cf/object/CfObject.hpp"
 
 class CScn;
 
 namespace cf {
 
-class CfObject;
-
 class CfObjEnumList : public reslist<CfObject*> {
 public:
     struct sObjInfo {
+        sObjInfo() { field_18 = 0; }
+
         u32 objectId;
         CfObject* object;
         ml::CVec3 mScreenPos;  // 0x08 (CamMan_ProjectToScreen)
@@ -36,14 +37,21 @@ public:
     CfObjEnumList();
 
     OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620; reslist base 0x00-0x1F)
-    sObjInfo mObjInfo[384];    // 0x0630
-    u32 mObjInfoCount;         // 0x3030
+    fixvector<sObjInfo, 384> mObjInfo; // 0x0630 (count 0x3030)
     u32 field_3034;
     u32 field_3038;
     CScn* field_303C;
     void clear() {
         mObjList.mCount = 0;
-        mObjInfoCount = 0;
+        mObjInfo.mCount = 0;
+    }
+    // Append `object` to the table and to the sortable list.
+    void addObject(CfObject* object) {
+        sObjInfo info;
+        info.object = object;
+        info.objectId = object->field_0x74;
+        mObjInfo.push_back(info);
+        mObjList.push_back(&mObjInfo.back());
     }
     u32 getObjCount(); // out of line in code_800B06A4.cpp (us-800ba2a0)
     void appendEnumEntries(CfObjEnumList* src);
@@ -96,23 +104,3 @@ public:
 // sEneColiProbe / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 
-// .sdata2 float constant (shared sdata2 pool, loaded via sda21).
-extern const float lbl_eu_80666EF0;   // -1.0f (sdata2 word)
-
-// 3x3 rotation matrix helper used by filterInSweep
-// (Y-rotation rows: [c,0,s] / [0,1,0] / [-s,0,c]).
-struct EnumRotMtx33 {
-    float _00, _01, _02;
-    float _10, _11, _12;
-    float _20, _21, _22;
-};
-
-// nw4r db warning strings used by filterInSweep's non-finite distance guard
-// (file string, line 0x273, format string).
-
-// .bss probe-offset table written by probePartnerSegment (12 floats).
-extern float gCfEnumListProbeOffsets[12];
-
-// .sbss flag byte guarding the probe-offset table init (signed: retail
-// lbz + extsb. tests the raw byte).
-extern s8 gCfEnumProbeOffsetsInitFlag;

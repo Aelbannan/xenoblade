@@ -237,7 +237,7 @@ public:
     f32 field49C;               // +0x49C (snap position, func_8004E9EC)
     f32 field4A0;               // +0x4A0
     f32 field4A4;               // +0x4A4 (fallback anim ratio)
-    u32 field4A8;               // +0x4A8 (collision filter)
+    ml::CFlags<u32> field4A8;   // +0x4A8 (collision filter)
     s32 field4AC;               // +0x4AC
     u32 field4B0;               // +0x4B0 (tickAnimFrame: cleared each frame)
     u32 field4B4;               // +0x4B4 (eff timer fallback when no owner)

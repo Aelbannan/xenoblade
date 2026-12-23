@@ -49,28 +49,28 @@ struct OcMsgThreeValueObj {
 
 
 /* Getters/setters for the two-value ring (offsets 0x64/0x68). */
-int OcMsgMakeListValue(VMThread* pThread, void*, s16 argType);
-int OcMsgGetValue0(VMThread* pThread, OcMsgTwoValueObj* target);
-int OcMsgGetValue1(VMThread* pThread, OcMsgTwoValueObj* target);
+int msgYuka(VMThread* pThread, void*, s16 argType);
+int atr(VMThread* pThread, OcMsgTwoValueObj* target);
+int no(VMThread* pThread, OcMsgTwoValueObj* target);
 int OcMsgSetValue0(VMThread* pThread, OcMsgTwoValueObj* target);
 int OcMsgSetValue1(VMThread* pThread, OcMsgTwoValueObj* target);
 
 /* Ring reset: clears indices and sets capacity = 9. */
-s32 OcMsgRingReset(void*, OcMsgRingHdr* list);
+s32 init(void*, OcMsgRingHdr* list);
 
 /* Typeof-style probes on the value at target+0x10. */
-int OcMsgRingProbeOverflow(VMThread* pThread, OcMsgRingHdr* target);
-int OcMsgRingProbeIsPow2(VMThread* pThread, OcMsgRingHdr* target);
+int isFull(VMThread* pThread, OcMsgRingHdr* target);
+int isEmpty(VMThread* pThread, OcMsgRingHdr* target);
 
 /* Push/pop one 8-byte slot between the ring and obj+0x64/0x68. */
 s32 OcMsgRingPushTwo(s32 ret, OcMsgRingHdr* list);
 s32 OcMsgRingPopTwo(s32 ret, OcMsgRingHdr* list);
 
 /* Same set for the three-value ring (offsets 0x8c/0x90/0x94). */
-int OcLogMakeListValue(VMThread* pThread, void*, s16 argType);
-int OcLogGetValue0(VMThread* pThread, OcMsgThreeValueObj* target);
-int OcLogGetValue1(VMThread* pThread, OcMsgThreeValueObj* target);
-int OcLogGetValue2(VMThread* pThread, OcMsgThreeValueObj* target);
+int msgNpc(VMThread* pThread, void*, s16 argType);
+int id(VMThread* pThread, OcMsgThreeValueObj* target);
+int talk(VMThread* pThread, OcMsgThreeValueObj* target);
+int dir(VMThread* pThread, OcMsgThreeValueObj* target);
 int OcLogSetValue0(VMThread* pThread, OcMsgThreeValueObj* target);
 int OcLogSetValue1(VMThread* pThread, OcMsgThreeValueObj* target);
 int OcLogSetValue2(VMThread* pThread, OcMsgThreeValueObj* target);

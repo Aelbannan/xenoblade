@@ -378,6 +378,25 @@ class WeakDedupTest(unittest.TestCase):
         self.assertEqual(v.removed.get(".sdata"), 0)
         self.assertTrue(check_data_sections(retail, v.path).ok)
 
+    def test_weak_string_retail_carries_at_its_offset_stays(self):
+        # symbols.txt names another unit's copy, yet retail has this unit's bytes too.
+        def obj(name, text):
+            return build(self.d / name,
+                         text=b"\x60\0\0\0" * 4, rodata=b"Unit\0\0\0\0", sdata=text + b"LIST",
+                         symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                                  ("@STRING@g__Fv", ".sdata", 0, 4, WEAK, OBJECT),
+                                  ("__RTTI__4Unit", ".sdata", 4, 4, GLOBAL, OBJECT)],
+                         sdata_relocs=[])
+        ours = obj("u.o", b"abc\0")
+        symbols = {**self.OWN, "@STRING@g__Fv": 0x80600004}
+        for text, removed in ((b"abc\0", 0), (b"abd\0", 4)):
+            retail = obj("r.o", text)
+            v = linked_view_for(ours, RANGES, symbols, "this/Unit.cpp",
+                                retail_sections=W._retail_sections(retail))
+            self.assertEqual(v.removed.get(".sdata"), removed)
+            self.assertTrue(any("@STRING@g__Fv" in n for n in v.excluded))
+            self.assertEqual(check_data_sections(retail, v.path).ok, removed == 0)
+
     def test_no_retail_evidence_keeps_locals_referenced_only_by_weak_copy(self):
         obj = unit_object(self.d / "u.o")
         v = self.view(obj, {"__RTTI__4Base": 0x80600004})

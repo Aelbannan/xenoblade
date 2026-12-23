@@ -310,11 +310,15 @@ def _retail_keeps(retail_sections: dict[str, bytes] | None, elf: _Elf,
 
 def _uncut_holes(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
                  retail_sections: dict[str, bytes] | None) -> dict[int, list[tuple[int, int]]]:
-    """Weak objects of the sections retail kept at full size, nothing moved.
+    """Zeroed weak objects of the sections retail kept at full size, nothing moved.
 
-    That holds when the raw section is as long as retail's and every excluded
-    object is either weak and zero without relocations in retail, or carried by
-    retail at its raw offset.  The caller keeps those sections uncut.
+    That holds when the raw section is as long as retail's (up to the link's
+    tail padding) and every excluded object is either weak and zero without
+    relocations in retail, or carried by retail at its raw offset.  The second
+    case includes weak strings whose symbol the linker resolved to another
+    unit's copy while this unit's bytes stayed (CScnItemModelNw4r's nw4r assert
+    strings).  The caller keeps those sections uncut; a section without zeroed
+    objects is returned with an empty list.
     """
     relocs = getattr(retail_sections, "relocs", None)
     if relocs is None:
@@ -324,15 +328,22 @@ def _uncut_holes(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[in
     for sec, rs in excl.items():
         name = elf.names[sec]
         data = retail_sections.get(name)
-        if not data or elf.sh[sec][1] == SHT_NOBITS or len(data) != elf.sh[sec][5]:
+        if not data or elf.sh[sec][1] == SHT_NOBITS:
+            continue
+        tail = len(data) - elf.sh[sec][5]
+        if tail and (not 0 < tail < 8 or len(data) % 8 or any(data[-tail:])):
             continue
         objs = [(ranges[i], i in weak) for i, s in enumerate(elf.syms)
                 if s[5] == sec and i in ranges and ranges[i][1] > ranges[i][0] and _in(rs, ranges[i][0])]
         sites = [off for off, _t in relocs.get(name, ())]
-        if all((not any(data[a:b]) and not any(a <= off < b for off in sites)) if is_weak
-               else _retail_keeps(retail_sections, elf, sec, a, b, {})[0] for (a, b), is_weak in objs):
-            out[sec] = sorted({r for r, is_weak in objs if is_weak})
-    return {sec: rs for sec, rs in out.items() if rs}
+        zeroed = {r for r, is_weak in objs
+                  if is_weak and not any(data[r[0]:r[1]]) and not any(r[0] <= off < r[1] for off in sites)}
+        if any(is_weak for _r, is_weak in objs) and all(
+                r in zeroed or ((not is_weak or any(data[r[0]:r[1]]))  # zero words prove nothing for a copy
+                                and _retail_keeps(retail_sections, elf, sec, *r, {})[0])
+                for r, is_weak in objs):
+            out[sec] = sorted(zeroed)
+    return out
 
 
 # -- ELF plumbing ----------------------------------------------------------------
@@ -1058,7 +1069,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "14:repack-pads"
+_REWRITE_VERSION = "15:weak-strings"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

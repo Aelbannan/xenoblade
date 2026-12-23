@@ -7384,3 +7384,9 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Open: CUICfManager Move, openSaveMenu, dispatchFreeSlot; CMiniMap OnFileEvent and UpdateMapIcons; CFloorMap PlacePlayerMarker;
   checkVoice; CVision setupVisionEngagement; CfObjectImplMove groundProbeB.
 - Tool: `_uncut_holes` declines when a weak vtable was dropped by dead-strip and not by dedup (CVision .data is equal byte for byte).
+
+## 2026-12-23: comparison keeps weak strings retail carries (tool, w4)
+
+- weak_dedup no longer cuts a weak string whose bytes retail has at the same offset of the same section. Four `.data` sections now
+  compare equal (CfCam, CtrlMoveEne, CtrlMovePC, code_804645CC); no other result changed.
+- Not covered: a zeroed weak vtable dropped by dead-strip and not by dedup (CVision `.data`).

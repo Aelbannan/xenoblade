@@ -135,7 +135,6 @@ void CCharVoiceMan_PlayLevelUpVoice(int id);
 
 // C-linkage data imports (retail names; global-scope plain externs keep the
 // unmangled symbol -- MWCC does not mangle global variables).
-extern u32 gmPauseFlags;
 
 
 CMenuLvUp::~CMenuLvUp() {}

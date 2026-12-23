@@ -181,7 +181,7 @@ public:
 
     static CItemBoxGridFull* spInstance;  // set by the ctor, cleared by the dtor
 
-    void PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, int valueMode);
+    void PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode);
     u8 CalcGridRowCount();
     void IncGridPageIndex();
     void DecGridPageIndex();
@@ -204,7 +204,7 @@ public:
     void InitGridItems();
     char* FormatCellName(u32 idx);
     char* FormatCellItemName(u16 idx);
-    void ResortGridEntries(u16 idx);
+    void ResortGridEntries();
     void CompactGridEntries();
     u32 GetItemBasePrice(CItemData* item);
     s32 GetShopItemValue(u32 id, CItemData* item);

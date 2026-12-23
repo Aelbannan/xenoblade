@@ -206,7 +206,6 @@ void UIBattleReleaseAll();
 // plain 0.0f / 1.0f / 10.0f literals in the .cpp (compiler-emitted .sdata2 pool).
 
 // Global mode bitfield (bit 0x400 gates the party-window render).
-extern u32 gmPauseFlags;
 
 // CTaskGame / render-gate helpers (retail pre-mangled names; same scheme as
 // CMenuKizunagram.hpp - the full CTaskGame.hpp pulls broken monolib umbrella

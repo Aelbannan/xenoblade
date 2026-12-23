@@ -53,7 +53,6 @@
 // C-linkage (unmangled) helpers referenced by the catalog functions below.
 // These retail symbols are defined in other TUs / the linked library.
 extern "C" {
-    extern u32 gmPauseFlags;
     extern u16 gmTimerCounter;
     extern u8  gNandTeardownByte;
 
@@ -334,11 +333,11 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
         pushRec(0x1a, 0, 0, 0, 0);
         if (CtrlRemote_TouchBitByArg(0x3520) != 0) {
             gmPauseFlags |= 0x2;
-        } else if (gmPauseFlags & 0x8000) {
+        } else if (gmPauseFlags.test(0x8000)) {
             // Retail reloads the flag word for the mask store (test read it
             // moments earlier); volatile keeps MWCC from CSE-eliminating the
             // second read (same pattern as CfResPcImpl_handleFileEventLoad).
-            *(volatile u32*)&gmPauseFlags |= 0x2;
+            gmPauseFlags |= 0x2;
         } else if (cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
                    gmGlobalFlag42 == 2 && gmGlobalFlag44 == 1 &&
                    CtrlRemote_TouchBitByArg(0x1e85) == 0) {
@@ -708,7 +707,7 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
     // Otherwise set up an all-zero colour mix and dispatch a full-colour
     // request event when the colour-change latch (bit12) is set.
     // Bit 1 (0x2): colour-fade-active latch.
-    if (!(gmPauseFlags & 0x2)) {
+    if (!gmPauseFlags.test(0x2)) {
         float f = 0.0f;
         ml::CCol4 v;
         v.r = f;
@@ -722,7 +721,7 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
     } else {
         // Volatile view forces retail's fresh reload of the flag word here
         // (MWCC would otherwise CSE it with the test above).
-        gmPauseFlags = *(volatile u32*)&gmPauseFlags & ~0x2;
+        gmPauseFlags &= ~0x2;
     }
     cf::CfGameManager::cleanupMapEffects();
     return 0;

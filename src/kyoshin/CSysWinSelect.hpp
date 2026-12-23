@@ -73,5 +73,5 @@ CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CSysWinSelect* lbl_eu_80663FDC;  // singleton instance pointer (.sbss)
-extern u32 gmPauseFlags;             // cbRenderBefore flag (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 

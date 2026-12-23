@@ -207,6 +207,9 @@ namespace ml {
         void sub(const CVec3& lhs, const CVec3& rhs){
             nw4r::math::VEC3Sub(*this, lhs, rhs);
         }
+        void add(const CVec3& lhs, const CVec3& rhs){
+            nw4r::math::VEC3Add(*this, lhs, rhs);
+        }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;
             CVec3 temp;

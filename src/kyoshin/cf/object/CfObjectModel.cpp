@@ -73,15 +73,6 @@ cf::CfObjectModel::~CfObjectModel() {
     }
 }
 
-// POD deleting destructor (retail symbol is address-derived, no class name):
-// delete self only when a delete flag is passed, then return self.
-u8* __dt__800BAA24(u8* object, s32 deleteFlag) {
-    if (object != 0 && deleteFlag > 0) {
-        operator delete(object);
-    }
-    return object;
-}
-
 // Teardown: unregister from the effect chain, release the +0x38 sub-object,
 // run the model-specific cleanup pair (vtable 0x17C then 0x178) and reset
 // the +0x70/+0x90/+0x94 words plus the +0x68 flag mask.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
@@ -28,9 +29,11 @@ class CScnItemModel;
 // evalParamBySlot / evalParamChain / getParamByteSel / saveParamShadow / clearParamTags /
 // resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
-bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value);
-bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setTurnScale(CActParamAnim* anim, f32 value);
+
+// name-guess: play time covered by a number of frames. Retail loads the frame
+// count before the CDeviceVI call at every such product, as an inline does.
+inline f32 framesToSeconds(f32 frames) { return frames * CDeviceVI::getSecPerFrame(); }
 
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
@@ -290,6 +293,23 @@ public:
     CActInput* getAnimOwner();
     f32 getTurnTarget();
     f32 getAnimPlayRate();
+    bool setAnimSubPos(const ml::CVec3& value);
+    bool setAnimLastPos(const ml::CVec3& value);
+    // name-guess inline accessors: trackGroundAt's three ground steps need the
+    // read, the write and the position call as separate inlined functions.
+    f32 getGroundHeight() const { return field488; }
+    void setGroundHeight(f32 height) { field488 = height; }
+    void moveTo(const ml::CVec3& pos) { setAnimSubPos(pos); }
+    // Same for initAnimBlendVectors: retail loads these before the constants
+    // and globals of the expression they are in. Names from their use there:
+    // the height the current jump or fall left the ground, and the collision
+    // sphere's radius, start height and lift for ScnRes_ResolveGroundHeight.
+    // getMoveSpeedScale: factor of the stick speed on a wall (runBattleMove).
+    f32 getStartHeight() const { return field464; }
+    f32 getMoveSpeedScale() const { return field394; }
+    f32 getCollisionRadius() const { return field494; }
+    f32 getCollisionHeight() const { return field490; }
+    f32 getCollisionOffset() const { return field484; }
 };
 
 

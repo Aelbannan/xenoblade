@@ -22,7 +22,7 @@
 #include "kyoshin/CBgTexApi.hpp"
 
 // Game-state flags word (bit 21 = menu blocked; shared with CMenuTutorial).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 CMenuTutorialList* CMenuTutorialList::sInstance;
 

@@ -112,7 +112,7 @@ extern ml::CVec3 TalkWinPagePos[16];
 #include "kyoshin/CTaskGame.hpp"
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;    // cbRenderBefore flag (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Talk-window global state (.sbss 0x80664040..0x80664048).
 extern u8 gTalkWinPageModeFlag; // page-mode flag (0 = n-side, 1 = a-side)

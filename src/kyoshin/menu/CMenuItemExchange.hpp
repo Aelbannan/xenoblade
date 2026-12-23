@@ -93,7 +93,7 @@ CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene, u32 arg);
 // cbRenderBefore gates / draw pipeline (retail verbatim names).
 namespace nw4r { namespace lyt { class DrawInfo; } }
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-extern u32 gmPauseFlags;   // cbRenderBefore mode-flag word (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Input-handler callees (retail unmangled names). isClassicController keeps the
 // u32 return declared by CItemBoxGrid.hpp (included above) - do not redeclare.

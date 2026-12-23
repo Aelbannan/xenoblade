@@ -373,7 +373,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->CfObjectModel_getAnimState());
                 holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMcaRes94);
                 holder->actParam.field0C.reset(0x100);
-                setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
+                holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C.set(0x160);
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
@@ -631,7 +631,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
     holder->actParam.field0C.reset(0x100);
-    setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
+    holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
     holder->actParam.field0C.set(0x160);
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
@@ -1140,7 +1140,7 @@ void CModelDispEquip::ResetColorStep() {
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C.set(0x20);
         actParamHolder.actParam.field0C.reset(0x100);
-        setAnimSubPos(&actParamHolder.actParam, &color);
+        actParamHolder.actParam.setAnimSubPos(color);
         actParamHolder.actParam.field0C.set(0x100);
     }
     scale1 = equipScaleBaseA;
@@ -1161,7 +1161,7 @@ void CModelDispEquip::ResetColorWhite() {
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C.set(0x20);
         actParamHolder.actParam.field0C.reset(0x100);
-        setAnimSubPos(&actParamHolder.actParam, &color);
+        actParamHolder.actParam.setAnimSubPos(color);
         actParamHolder.actParam.field0C.set(0x100);
     }
     scale1 = equipScaleBaseA;

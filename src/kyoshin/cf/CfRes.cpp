@@ -1696,7 +1696,6 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
 }
 
 void CfRes_clearE28Mask(unsigned long mask) {
-    extern unsigned long gmPauseFlags;
     gmPauseFlags &= ~mask;
 }
 
@@ -1732,7 +1731,6 @@ extern u32 gmQueuedEventCount;
 int CfRes_getE30() { return gmQueuedEventCount; }
 
 void CfRes_setE28Mask(u32 bits) {
-    extern u32 gmPauseFlags;
     gmPauseFlags |= bits;
 }
 

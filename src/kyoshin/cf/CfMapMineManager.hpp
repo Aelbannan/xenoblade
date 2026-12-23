@@ -157,6 +157,7 @@ public:
     int DropItem(MinePoint* pt, CItemData* item, u8* outFlag);
     void UpdatePoint(MinePoint* pt);
     void UpdateMsgRing();
+    void UpdateSounds();
     void UpdateAll();
     void ScanPoints();
     reslist<MinePoint>::iterator findNearestPoint(reslist<MinePoint>& points,

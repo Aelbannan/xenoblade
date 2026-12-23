@@ -42,7 +42,6 @@ CUIBattleManager::MoveFunc UIBattleInitialMovePmf = &CUIBattleManager::parkMoveH
 CUIBattleManager::MoveFunc UIBattleParkMovePmf = &CUIBattleManager::UIBattleMoveNoopMember;
 
 u32 UIBattleArtsSelectHandle;
-u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
 

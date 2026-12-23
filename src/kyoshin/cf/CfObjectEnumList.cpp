@@ -820,10 +820,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             p->field_18 |= 1;
             if (visible) {
                 ml::CRect16 rect;
-                ml::CPnt16 size;
-                rect.mPos = ml::CPnt16(view->mFrame.getViewPos());
-                size.set(view->mRectData.mViewSize.x, view->mRectData.mViewSize.y);
-                rect.mSize = size;
+                rect = view->getRect();
                 rect.mPos.y = -20;
                 rect.mPos.x = -20;
                 rect.mSize.x += 40;

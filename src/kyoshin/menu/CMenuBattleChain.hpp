@@ -110,7 +110,7 @@ extern const char lbl_eu_8051088C[];
 // Anim "finished" threshold passed to advanceAnimTransform / AnimRewindFrame.
 
 // cbRenderBefore flag (.sbss); bit 0x200000 gates CMenuBattleChain::Move.
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Battle-chain pane colour records (4x u16; zero-init .sbss, filled at
 // startup by sinit_802AAF24, passed as pairs to PaneMatSetTevColorsByName).

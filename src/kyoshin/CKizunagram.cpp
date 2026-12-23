@@ -158,8 +158,6 @@ CKizunaLine::~CKizunaLine() {}
 // either show the current kizuna (id != 0) or publish the idle marker position, and
 // finally refresh every label/texture pane from the BDAT tables.
 void CKizunaLine::buildKizLineLayout() {
-    char nameBuf[0x20];
-
     buildLayout(&field0C, field4, "mf40_kiz_line.brlyt");
     bindLayoutAnimTransform(field0C, &field10, field4, "mf40_kiz_line_scale1.brlan");
 
@@ -181,36 +179,38 @@ void CKizunaLine::buildKizLineLayout() {
         0);
 
     // Region-dependent line color overrides.
-    nw4r::lyt::Layout* layout = field0C;
     u8 lang = (u8)gCurFldMapRow;
     if (lang == 0x19) {
-        PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
-        PaneSetVtxColorPairsByName(layout, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);
+        PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
+        PaneSetVtxColorPairsByName(field0C, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);
     } else if (lang == 0x1A) {
-        PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
-        PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0x8CA0EBFF);
+        PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
+        PaneSetVtxColorPairsByName(field0C, "pic_bg", -1, 0x8CA0EBFF);
     } else {
         switch (MapValueToRank6(lang)) {
-        case 0:
         case 1:
-            PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
-            PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0xEEB88AFF);
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         case 2:
-            PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRank2First, &kizLineTevColorRank2Second);
-            PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0xE0C072FF);
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank2First, &kizLineTevColorRank2Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xE0C072FF);
             break;
         case 3:
-            PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRank3First, &kizLineTevColorRank3Second);
-            PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0xE1F8A8FF);
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank3First, &kizLineTevColorRank3Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xE1F8A8FF);
             break;
         case 4:
-            PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRank4First, &kizLineTevColorRank4Second);
-            PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0xB4DEFFFF);
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank4First, &kizLineTevColorRank4Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xB4DEFFFF);
             break;
         case 5:
-            PaneMatSetTevColorsByName(layout, "pic_bg", &kizLineTevColorRank5First, &kizLineTevColorRank5Second);
-            PaneSetVtxColorPairsByName(layout, "pic_bg", -1, 0xBCBAE6FF);
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank5First, &kizLineTevColorRank5Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xBCBBE6FF);
+            break;
+        case 0:
+            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         }
     }
@@ -223,90 +223,58 @@ void CKizunaLine::buildKizLineLayout() {
         (field0C)->GetRootPane()->FindPaneByName("nul_scroll", true);
     parent->AppendChild(newPane);
 
-    u16 id;
-    if (this->field3D == 0) {
-        id = (u16)CtrlObjectParam_GetWorkTailValue();
-    } else {
-        id = 0;
-    }
-
+    u16 id = field3D ? 0 : CtrlObjectParam_GetWorkTailValue();
     if (id != 0) {
         this->field26 = id;
         BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
-        nw4r::lyt::Pane* rootP =
-            (field0C)->GetRootPane();
+        nw4r::lyt::Pane* rootP = field0C->GetRootPane();
 
-        // Pull both anchor panes and shift posA by the BDAT-scaled delta of
-        // posB so posA ends up at the mirrored display position.
-        nw4r::lyt::Pane* resA = rootP->FindPaneByName("nul_scroll", true);
-        nw4r::math::VEC3 posA = resA->GetTranslate();
-        nw4r::lyt::Pane* resB = rootP->FindPaneByName("face_icon", true);
-        nw4r::math::VEC3 posB = resB->GetTranslate();
-
-        s16 vx = BdatGetS16Direct(mgr, "rlt_posX", id);
-        s16 vy = BdatGetS16Direct(mgr, "rlt_posY", id);
-        nw4r::math::VEC3 delta;
-        delta.x = (f32)vx;
-        delta.y = (f32)vy;
-        delta.z = 0.0f;
-        posB -= delta;
-        posA += posB;
-
-        resA = rootP->FindPaneByName("nul_scroll", true);
-        resA->SetTranslate(posA);
+        // Move the scroll pane so that this face ends up where the icons' origin is.
+        nw4r::math::VEC3 scrollPos = rootP->FindPaneByName("nul_scroll", true)->GetTranslate();
+        nw4r::math::VEC3 iconPos = rootP->FindPaneByName("face_icon", true)->GetTranslate();
+        s16 x = BdatGetS16Direct(mgr, "rlt_posX", id);
+        s16 y = BdatGetS16Direct(mgr, "rlt_posY", id);
+        nw4r::math::VEC3 facePos(x, y, 0.0f);
+        iconPos -= facePos;
+        scrollPos += iconPos;
+        rootP->FindPaneByName("nul_scroll", true)->SetTranslate(scrollPos);
 
         if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet", id) + 0xa20) != 0) {
-        char* texRowName = BdatGetPtrDirect(mgr, "rlt_face", id);
-        if (strcmp(texRowName, "") != 0) {
-            char* tplName =
-                MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
-            TPLPalette* pal =
-                static_cast<TPLPalette*>(field8->GetResource(0x74696D67, tplName, 0));
-            if (pal != 0) {
-                nw4r::lyt::Picture* pic =
-                    new (CLibLayout::getAllocHandle()) nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
-                char picNameBuf[0x20];
-                sprintf(picNameBuf, "%s", texRowName);
-                pic->SetName(picNameBuf);
-
-                // Position the picture from the same BDAT columns (z fixed).
-                s16 px = BdatGetS16Direct(mgr, "rlt_posX", id);
-                s16 py = BdatGetS16Direct(mgr, "rlt_posY", id);
-                nw4r::math::VEC3 picPos;
-                picPos.x = (f32)px;
-                picPos.y = (f32)py;
-                picPos.z = 0.0f;
-                pic->SetTranslate(picPos);
-
-                setPaneVisible(pic, 1);
-                nw4r::lyt::Pane* picParent =
-                    (field0C)->GetRootPane()->FindPaneByName("face_icon", true);
-                picParent->AppendChild(pic);
+            char* face = BdatGetPtrDirect(mgr, "rlt_face", id);
+            if (strcmp(face, "") != 0) {
+                char* texName = MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
+                void* res = field8->GetResource('timg', texName, 0);
+                if (res != NULL) {
+                    TPLPalette* pal = static_cast<TPLPalette*>(res);
+                    nw4r::lyt::Picture* pic = new (CLibLayout::getAllocHandle())
+                        nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
+                    char name[32];
+                    sprintf(name, "%s", face);
+                    pic->SetName(name);
+                    s16 picX = BdatGetS16Direct(mgr, "rlt_posX", id);
+                    s16 picY = BdatGetS16Direct(mgr, "rlt_posY", id);
+                    nw4r::math::VEC3 picPos(picX, picY, 0.0f);
+                    pic->SetTranslate(picPos);
+                    setPaneVisible(pic, 1);
+                    rootP->FindPaneByName("face_icon", true)->AppendChild(pic);
+                }
             }
-        }
         }
     } else {
         // No current kizuna: reset state, sum the two anchor positions and
         // publish the constant-scaled result as the idle cursor position.
-        this->field24 = 0;
-        this->field26 = 0;
-        nw4r::lyt::Pane* rootP =
-            (field0C)->GetRootPane();
-        nw4r::lyt::Pane* res = rootP->FindPaneByName("nul_scroll", true);
-        nw4r::math::VEC3 posBase = res->GetTranslate();
-        nw4r::math::VEC3 posCur = res->GetTranslate(); // retail keeps this dead copy
-        nw4r::lyt::Pane* resAdd =
-            res->FindPaneByName("pic_pcbs", true);
-        nw4r::math::VEC3 posAdd = resAdd->GetTranslate();
-        posBase += posAdd;
-        nw4r::lyt::Pane* resScale =
-            res->FindPaneByName("pic_pcbs", true);
-        nw4r::lyt::Size scalePair = resScale->GetSize();
+        field24 = 0;
+        field26 = 0;
+        nw4r::lyt::Pane* scroll = field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
+        nw4r::math::VEC3 scrollPos = scroll->GetTranslate();
+        nw4r::math::VEC3 pos = scrollPos;
+        nw4r::math::VEC3 pcPos = scroll->FindPaneByName("pic_pcbs", true)->GetTranslate();
+        pos += pcPos;
+        nw4r::lyt::Size pcSize = scroll->FindPaneByName("pic_pcbs", true)->GetSize();
         nw4r::math::VEC3 scaled;
-        nw4r::math::VEC3Scale(&scaled, &posBase, -1.0f);
+        nw4r::math::VEC3Scale(&scaled, &pos, -1.0f);
         field18 = scaled;
-        this->field24 = 1;
-        (void)posCur;
+        field24 = 1;
         placeKizMarker(field18);
     }
 
@@ -315,17 +283,21 @@ void CKizunaLine::buildKizLineLayout() {
     refreshKizEntryPanes();
 
     // Pick the progress message tag from the game-progress byte at 0x20.
-    u32 prog20 = (u16)CtrlRemote_TouchBitByArg(0x20);
+    u16 progress = CtrlRemote_TouchBitByArg(0x20);
     const char* msg;
-    if (prog20 >= 0x64) {
-        if (prog20 >= 0x89) {
-            msg = (prog20 >= 0x113) ? "mf40_kiz_pc06.tpl" : "mf40_kiz_pc05.tpl";
-        } else {
-            msg = (prog20 >= 0x80) ? "mf40_kiz_pc04.tpl" : "mf40_kiz_pc03.tpl";
-        }
-    } else if (prog20 >= 0x2a) {
-        msg = (prog20 >= 0x45) ? "mf40_kiz_pc02.tpl" : "mf40_kiz_pc00.tpl";
-    } else if (prog20 >= 0xb) {
+    if (progress >= 275) {
+        msg = "mf40_kiz_pc06.tpl";
+    } else if (progress >= 137) {
+        msg = "mf40_kiz_pc05.tpl";
+    } else if (progress >= 128) {
+        msg = "mf40_kiz_pc04.tpl";
+    } else if (progress >= 100) {
+        msg = "mf40_kiz_pc03.tpl";
+    } else if (progress >= 69) {
+        msg = "mf40_kiz_pc02.tpl";
+    } else if (progress >= 42) {
+        msg = "mf40_kiz_pc00.tpl";
+    } else if (progress >= 11) {
         msg = "mf40_kiz_pc01.tpl";
     } else {
         msg = "mf40_kiz_pc00.tpl";
@@ -337,6 +309,7 @@ void CKizunaLine::buildKizLineLayout() {
     }
 
     // Hide the five fixed number/name pane pairs.
+    char nameBuf[32];
     for (u32 i = 1; i <= 5; i++) {
         sprintf(nameBuf, "pc_map%02d", (u8)i);
         setPaneVisible(
@@ -350,77 +323,68 @@ void CKizunaLine::buildKizLineLayout() {
 
     // Fixed per-layout color/tag overrides, then per-row entries.
     BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
-    nw4r::lyt::Layout* lytL = field0C;
-    u32 rowCount = Bdat_GetMaxRow_B1EC(mgr);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area01_00", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area02_00", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area03_00", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area04_00", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area05_00", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area01_00u", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area02_00u", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area03_00u", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area04_00u", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area05_00u", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area01_00o", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area02_00o", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area03_00o", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area04_00o", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area05_00o", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area01_00r", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area02_00r", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area03_00r", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area04_00r", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area05_00r", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area01_00l", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area02_00l", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area03_00l", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area04_00l", "", 0);
-    LayoutSetTextBoxFmtValue(lytL, "txt_area05_00l", "", 0);
+    int rowCount = Bdat_GetMaxRow_B1EC(mgr);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00u", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00u", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00u", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00u", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00u", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00o", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00o", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00o", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00o", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00o", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00r", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00r", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00r", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00r", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00r", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00l", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00l", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00l", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00l", "", 0);
+    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00l", "", 0);
 
-    for (u32 j = 1;; j++) {
-        if ((s32)(u16)j > (s32)rowCount) {
-            break;
+    for (u16 row = 1; row <= rowCount; row++) {
+        if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet", row) + 0xa20) == 0) {
+            continue;
         }
-        u32 rowProg = BdatGetU16Direct(mgr, "rlt_meet", (u16)j);
-        if (rowProg != 0 && CtrlRemote_TouchBitByArg(rowProg + 0xa20) != 0) {
-            char* nm = BdatGetPtrDirect(mgr, "rlt_face", (u16)j);
-            if (strcmp(nm, "") != 0) {
-                u32 colv = BdatGetU16Direct(mgr, "rlt_lnd", (u16)j);
-                u32 state =
-                    MapValueToRank6(BdatGetU8ByTableKey("landmarklist", "mapID", colv));
-                sprintf(nameBuf, "pc_map%02d", (u8)state);
-                setPaneVisible(
-                    (field0C)->GetRootPane()->FindPaneByName(nameBuf, true),
-                    1);
-                sprintf(nameBuf, "mapicon_%02d", (u8)state);
-                setPaneVisible(
-                    (field0C)->GetRootPane()->FindPaneByName(nameBuf, true),
-                    1);
-                char* label =
-                    BdatTouchStringCell("MNU_relate", "name", (u8)state + 0x24);
-                sprintf(nameBuf, "txt_area%02d_00", (u8)state);
-                LayoutSetTextBoxFmtValue(lytL, nameBuf, label, 0);
-                sprintf(nameBuf, "txt_area%02d_00u", (u8)state);
-                LayoutSetTextBoxFmtValue(lytL, nameBuf, label, 0);
-                sprintf(nameBuf, "txt_area%02d_00o", (u8)state);
-                LayoutSetTextBoxFmtValue(lytL, nameBuf, label, 0);
-                sprintf(nameBuf, "txt_area%02d_00r", (u8)state);
-                LayoutSetTextBoxFmtValue(lytL, nameBuf, label, 0);
-                sprintf(nameBuf, "txt_area%02d_00l", (u8)state);
-                LayoutSetTextBoxFmtValue(lytL, nameBuf, label, 0);
-            }
+        if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", row), "") == 0) {
+            continue;
         }
+        u16 landmark = BdatGetU16Direct(mgr, "rlt_lnd", row);
+        u8 area = MapValueToRank6(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
+        sprintf(nameBuf, "pc_map%02d", area);
+        setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true), 1);
+        sprintf(nameBuf, "mapicon_%02d", area);
+        setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true), 1);
+        char* label = BdatTouchStringCell("MNU_relate", "name", area + 36);
+        sprintf(nameBuf, "txt_area%02d_00", area);
+        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        sprintf(nameBuf, "txt_area%02d_00u", area);
+        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        sprintf(nameBuf, "txt_area%02d_00o", area);
+        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        sprintf(nameBuf, "txt_area%02d_00r", area);
+        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        sprintf(nameBuf, "txt_area%02d_00l", area);
+        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
     }
 
     // Texture panes for each affinity rank, plus its five progress digits.
+    u32 d;
     for (u32 k = 1; k <= 5; k++) {
         sprintf(nameBuf, "mapicon_%02d", (u8)k);
         nw4r::lyt::Pane* visPane =
             (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
         if (isPaneVisible(visPane)) {
-            u32 prog = CtrlRemote_TouchBitByArg((u8)k + 0x21);
             const char* texTag = NULL;
+            u16 prog = CtrlRemote_TouchBitByArg((u8)k + 0x21);
             if (prog < 2000) {
                 texTag = "mf40_kiz_pclin_e.tpl";
             } else if (prog < 4000) {
@@ -432,19 +396,15 @@ void CKizunaLine::buildKizLineLayout() {
             } else if (prog < 10001) {
                 texTag = "mf40_kiz_pclin_a.tpl";
             }
-            if (texTag != NULL) {
-                TPLPalette* tpl = static_cast<TPLPalette*>(field4->GetResource(0x74696D67, texTag, 0));
-                if (tpl != 0) {
-                    sprintf(nameBuf, "pc_map%02d", (u8)k);
-                    PaneSetTexPaletteByName(field0C, nameBuf, tpl);
-                }
+            TPLPalette* tpl = static_cast<TPLPalette*>(field4->GetResource('timg', texTag, 0));
+            if (tpl != NULL) {
+                sprintf(nameBuf, "pc_map%02d", (u8)k);
+                PaneSetTexPaletteByName(field0C, nameBuf, tpl);
             }
-            for (u32 d = 0; d < 5; d++) {
-                sprintf(nameBuf, "pic_est%02d_m%02d", (u8)(d + 1), (u8)k);
-                nw4r::lyt::Pane* pane =
-                    (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
-                setPaneVisible(pane,
-                              prog - d * 2000 >= 2000);
+            for (d = 0; d < 5; d++) {
+                sprintf(nameBuf, "pic_est%02d_m%02d", (u8)d + 1, (u8)k);
+                setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true),
+                               prog >= (u8)d * 2000);
             }
         }
     }
@@ -553,97 +513,80 @@ void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
         this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
     nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
-    // Statement order is load-bearing for byte-identity (MWCC scheduling):
-    // x offset, both C1-scaled bounds, y offset, then the two C2 bounds.
-    // The `arg` parameter must stay non-const: const-qualified TBAA changes
-    // the store/commit schedule and breaks the match. Residual vs retail is
-    // pure float register coloring only (0 structural, no reloc drift).
-    pos.x = pos.x + arg.x;
-    f32 minX, minY, maxX, maxY;
-    minX = 0.5f * size.width;
-    minY = 0.5f * size.height;
+    f32 maxX = 0.5f * size.width;
+    f32 maxY = 0.5f * size.height;
+    pos.x += arg.x;
     pos.y += arg.y;
-    maxX = -1.0f * minX;
-    maxY = -1.0f * minY;
-    if (pos.x > minX) pos.x = minX;
-    if (pos.x < maxX) pos.x = maxX;
-    if (pos.y > minY) pos.y = minY;
-    if (pos.y < maxY) pos.y = maxY;
+    f32 minX = -1.0f * maxX;
+    f32 minY = -1.0f * maxY;
+    if (pos.x > maxX) pos.x = maxX;
+    if (pos.x < minX) pos.x = minX;
+    if (pos.y > maxY) pos.y = maxY;
+    if (pos.y < minY) pos.y = minY;
     res->SetTranslate(pos);
 }
 
 // Walk the face icons: snap to the first one within range (selecting it when
 // well inside), else snap to the player base. Plays the confirm sound once.
 int CKizunaLine::tickKizMarker() {
-    this->field24 = 0;
-    this->field26 = 0;
-    // retail reloads field0C per access (no cached child pointer)
-    nw4r::lyt::Pane* linePane =
-        this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
-    nw4r::lyt::Pane* tagPane =
-        this->field0C->GetRootPane()->FindPaneByName("face_icon", true);
-    // the second pane embeds a tag processor at +0x10 driving the iteration
-    nw4r::lyt::Pane::PaneList& list = tagPane->GetChildList();
-    nw4r::math::VEC3 linePos = linePane->GetTranslate();   // saved before the walk
-    nw4r::math::VEC3 tagPos = tagPane->GetTranslate();
+    field24 = 0;
+    field26 = 0;
+    nw4r::lyt::Pane* scroll = field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
+    nw4r::lyt::Pane* icons = field0C->GetRootPane()->FindPaneByName("face_icon", true);
+    nw4r::lyt::Pane::PaneList& list = icons->GetChildList();
+    nw4r::math::VEC3 scrollPos = scroll->GetTranslate();
+    nw4r::math::VEC3 iconPos = icons->GetTranslate();
+
     nw4r::lyt::Pane::PaneList::Iterator cur = list.GetBeginIter();
-    f32 c50 = 28.0f;
-    f32 nearThr = (c50 + c50) * (c50 + c50);
+
+    // Snap to the face under the cursor.
+    f32 radius = 28.0f;
+    f32 limit = (radius + radius) * (radius + radius);
     while (cur != list.GetEndIter()) {
-        nw4r::math::VEC3 work = linePos;
-        // retail materializes the item position copy (@0x6c) before the
-        // delta temp (@0x48), then adds into work in place
+        nw4r::math::VEC3 work = scrollPos;
         nw4r::math::VEC3 itemPos = cur->GetTranslate();
-        work += tagPos + itemPos;
-        // retail negates y before x
-        f32 ny = -work.y;
-        f32 nx = -work.x;
-        f32 distSq = ny * ny + nx * nx;
-        if (distSq <= nearThr) {
+        work += iconPos + itemPos;
+        f32 x = -work.x;
+        f32 y = -work.y;
+        f32 distSq = x * x + y * y;
+        if (distSq <= limit) {
             cur->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
             nw4r::math::VEC3 scaled;
             nw4r::math::VEC3Scale(&scaled, &work, -1.0f);
-            this->field18 = scaled;
-            // threshold recomputed from the constant at the use site
-            // (retail does not cache it across the loop)
-            f32 snapR = 4.0f;
-            if (distSq <= (snapR + snapR) * (snapR + snapR)) {
-                this->field26 = findKizByName(cur->GetName());
+            field18 = scaled;
+            f32 snap = 4.0f;
+            if (distSq <= (snap + snap) * (snap + snap)) {
+                field26 = findKizByName(cur->GetName());
             }
-            if (this->field3C == 0) {
-                this->field3C = 1;
+            if (field3C == 0) {
+                field3C = 1;
                 playUISound(0x7b);
             }
             return 1;
-        } else {
-            cur->SetScale(nw4r::math::VEC2(0.5f, 0.5f));
-            cur++;
         }
+        cur->SetScale(nw4r::math::VEC2(0.5f, 0.5f));
+        cur++;
     }
-    // list exhausted: ease toward the pane's registered position.
-    // retail copies linePos into its own slot (@0x60) before fetching
-    // the registered pane, then adds the registered pos in place.
-    nw4r::math::VEC3 eased = linePos;
-    nw4r::lyt::Pane* reg1 = linePane->FindPaneByName("pic_pcbs", true);
-    nw4r::math::VEC3 regPos = reg1->GetTranslate();
-    eased += regPos;
-    nw4r::lyt::Pane* reg2 = linePane->FindPaneByName("pic_pcbs", true);
-    nw4r::lyt::Size sz = reg2->GetSize();
-    f32 rad = 0.5f * (sz.width - 96.0f);
-    f32 distSq2 = -eased.y * -eased.y + -eased.x * -eased.x;
-    if (distSq2 <= (rad + rad) * (rad + rad)) {
+
+    // Otherwise snap to the centre of the party picture.
+    nw4r::math::VEC3 pos = scrollPos;
+    nw4r::math::VEC3 pcPos = scroll->FindPaneByName("pic_pcbs", true)->GetTranslate();
+    pos += pcPos;
+    nw4r::lyt::Size size = scroll->FindPaneByName("pic_pcbs", true)->GetSize();
+    f32 distSq2 = -pos.x * -pos.x + -pos.y * -pos.y;
+    f32 r = 0.5f * (size.width - 96.0f);
+    if (distSq2 <= (r + r) * (r + r)) {
         nw4r::math::VEC3 scaled;
-        nw4r::math::VEC3Scale(&scaled, &eased, -1.0f);
-        this->field18 = scaled;
-        u8 played = this->field3C;
-        this->field24 = 1;
-        if (played == 0) {
-            this->field3C = 1;
+        nw4r::math::VEC3Scale(&scaled, &pos, -1.0f);
+        field18 = scaled;
+        field24 = 1;
+        if (field3C == 0) {
+            field3C = 1;
             playUISound(0x7b);
         }
         return 1;
     }
-    this->field3C = 0;
+    field3C = 0;
     return 0;
 }
 
@@ -773,73 +716,56 @@ void CKizunaLine::lineCountDown() {
 // Add up to 16 face-icon pictures per frame, starting at sKizRowCursor.
 // Returns true once every row has been added.
 bool CKizunaLine::buildKizEntryPanes() {
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
-    u16 limit = (u16)(Bdat_GetMaxRow_B1EC(mgr) - 0x64);
-    // Unsigned 64-bit subtract; its high word gates the legacy tint below.
-    u64 sub = 0x155;
-    u64 chk = CtrlRemote_TouchBitByArg(0x20) - sub;
-    f32 scale = 0.5f;
-    f32 posZ = 0.0f;
-    u32 i = 0;
-    u32 feConst = 0xfe;
-    u32 texTag = 0x74696d67;
-    u32 tintColor = 0x777777ff;
+    BdatHeader* table = ::cf::CfBdat::spFldNpcListFileData;
+    u16 count = Bdat_GetMaxRow_B1EC(table) - 100;
+    bool late = CtrlRemote_TouchBitByArg(0x20) >= 0x155;
 
-    for (; i < 0x10; i++, sKizRowCursor = sKizRowCursor + 1) {
-        u16 cnt = sKizRowCursor;
-        if (cnt >= limit) {
+    for (u32 i = 0; i < 16; i++, sKizRowCursor++) {
+        u16 row = sKizRowCursor;
+        if (row >= count) {
             return true;
         }
-        u16 id = cnt + 0x65;
-        u16 curId = (this->field3D == 0) ? (u16)CtrlObjectParam_GetWorkTailValue() : 0;
-        if (curId == id) {
+        u16 id = row + 101;
+        u16 skipId = field3D ? 0 : CtrlObjectParam_GetWorkTailValue();
+        if (skipId == id) {
             continue;
         }
-        {
-            u32 tinted = 0;
-            if ((u32)(chk >> 32) != 0 && id == 0x30a) {
-                tinted = CtrlRemote_TouchBitByArg(0x54b) >= feConst;
-            }
-            u16 unlockId = BdatGetU16Direct(mgr, "rlt_meet", id);
-            if (CtrlRemote_TouchBitByArg(unlockId + 0xa20) == 0) {
-                continue;
-            }
-            char* nameStr = BdatGetPtrDirect(mgr, "rlt_face", id);
-            if (strcmp(nameStr, "") == 0) {
-                continue;
-            }
-            char* texName =
-                MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
-            TPLPalette* pal = static_cast<TPLPalette*>(field8->GetResource(texTag, texName, 0));
-            nw4r::lyt::Picture* pic = NULL;
-            if (pal != 0) {
-                pic = new (CLibLayout::getAllocHandle())
-                    nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
-            }
-            {
-                nw4r::math::VEC2 pairA(scale, scale);
-                pic->SetScale(pairA);
-                char name[0x40];
-                sprintf(name, "%s", nameStr);
-                pic->SetName(name);
-                s16 px = BdatGetS16Direct(mgr, "rlt_posX", id);
-                s16 py = BdatGetS16Direct(mgr, "rlt_posY", id);
-                nw4r::math::VEC3 v;
-                v.x = (f32)px;
-                v.y = (f32)py;
-                v.z = posZ;
-                pic->SetTranslate(v);
-                setPaneVisible(pic, 1);
-                nw4r::lyt::Pane* parent = this->field0C->GetRootPane()->FindPaneByName("face_icon", true);
-                parent->AppendChild(pic);
-            }
-            if (tinted != 0) {
-                PaneSetVtxColorAll(pic, tintColor);
-            } else if (CtrlRemote_TouchBitByArg(0x20) >= 0x167) {
-                int w = BdatGetSexFlag(id);
-                if ((u8)(w + 0xfe) <= 1) {
-                    PaneSetVtxColorAll(pic, tintColor);
-                }
+
+        bool darken = false;
+        if (late && id == 778) {
+            darken = CtrlRemote_TouchBitByArg(0x54b) < 0xfe;
+        }
+        if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(table, "rlt_meet", id) + 0xa20) == 0) {
+            continue;
+        }
+        char* face = BdatGetPtrDirect(table, "rlt_face", id);
+        if (strcmp(face, "") == 0) {
+            continue;
+        }
+        char* texName = MakeTplNameSysFile(BdatGetU16Direct(table, "rlt_texture", id));
+        void* res = field8->GetResource('timg', texName, 0);
+        if (res == NULL) {
+            continue;
+        }
+        TPLPalette* pal = static_cast<TPLPalette*>(res);
+
+        nw4r::lyt::Picture* pic =
+            new (CLibLayout::getAllocHandle()) nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
+        pic->SetScale(nw4r::math::VEC2(0.5f, 0.5f));
+        char name[32];
+        sprintf(name, "%s", face);
+        pic->SetName(name);
+        s16 x = BdatGetS16Direct(table, "rlt_posX", id);
+        s16 y = BdatGetS16Direct(table, "rlt_posY", id);
+        pic->SetTranslate(nw4r::math::VEC3(x, y, 0.0f));
+        setPaneVisible(pic, 1);
+        field0C->GetRootPane()->FindPaneByName("face_icon", true)->AppendChild(pic);
+        if (darken) {
+            PaneSetVtxColorAll(pic, 0x777777ff);
+        } else if (CtrlRemote_TouchBitByArg(0x20) >= 0x167) {
+            u8 sex = BdatGetSexFlag(id);
+            if (sex == 2 || sex == 3) {
+                PaneSetVtxColorAll(pic, 0x777777ff);
             }
         }
     }
@@ -849,168 +775,159 @@ bool CKizunaLine::buildKizEntryPanes() {
 // Reveal up to 16 relation lines per frame, starting at sKizRevealCursor, and bind
 // each line texture for its unlock state. Returns true once every row is done.
 bool CKizunaLine::revealKizEntries() {
-    // declaration/statement order mirrors retail's register assignment
-    // (self=r28, str=r26, fp=r31, count=r30, i=r29, tag-const=r27)
-    char buf[0x24];
-
+    char texName[32];
+    char* label;
     Bdat_GetTable_AA34();
-    void* fp = getFP("JNL_relatelist");
-    u32 count = Bdat_GetMaxRow_B1EC(fp) & 0xffff;
+    void* table = getFP("JNL_relatelist");
+    u16 count = Bdat_GetMaxRow_B1EC(table);
 
-    for (u32 i = 0; i < 0x10; i++) {
-        u16 cnt = sKizRevealCursor;
-        if ((u32)cnt >= count) {
+    for (u32 i = 0; i < 16; i++) {
+        u16 row = sKizRevealCursor;
+        if (row >= count) {
             return true;
         }
-        u32 id = (cnt + 1) & 0xffff;
-        char* rowName = BdatGetPtrDirect(fp, "pain1", id);
-        nw4r::lyt::Pane* pane =
-            this->field0C->GetRootPane()->FindPaneByName(rowName, true);
-        enum RevealState {
-            REVEAL_STATE_LOCKED = 0,
-            REVEAL_STATE_LEVEL_E = 1,
-            REVEAL_STATE_LEVEL_D = 2,
-            REVEAL_STATE_LEVEL_C = 3,
-            REVEAL_STATE_LEVEL_B = 4,
-            REVEAL_STATE_LEVEL_A = 5
-        };
-        u32 state = CtrlRemote_TouchBitByArg(id + 0x608) & 0xff;
-        if (pane != NULL) {
-            setPaneVisible(pane, state != REVEAL_STATE_LOCKED);
+        u16 id = row + 1;
+        char* rowName = BdatGetPtrDirect(table, "pain1", id);
+        nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
+        u8 state = CtrlRemote_TouchBitByArg(id + 0x608);
+        if (linePane != NULL) {
+            setPaneVisible(linePane, state != 0);
         }
-        if (state == REVEAL_STATE_LOCKED) {
-            // still locked: just advance the cursor
-            sKizRevealCursor = sKizRevealCursor + 1;
+        if (state == 0) {
+            sKizRevealCursor++;
             continue;
         }
 
-        // Per-state tag: pick the formatted texture name from this row's tag.
-        char* tag = BdatGetPtrDirect(fp, "pain_txt1", id);
         switch (state) {
-        case REVEAL_STATE_LEVEL_E:
-            if (strcmp(tag, "txt_relate07") == 0) {
-                sprintf(buf, "mf40_kiz_000line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate13") == 0) {
-                sprintf(buf, "mf40_kiz_000line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate05") == 0) {
-                sprintf(buf, "mf40_kiz_018line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate03") == 0) {
-                sprintf(buf, "mf40_kiz_045line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate16") == 0) {
-                sprintf(buf, "mf40_kiz_045line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate01") == 0) {
-                sprintf(buf, "mf40_kiz_090line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate02") == 0) {
-                sprintf(buf, "mf40_kiz_135line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate15") == 0) {
-                sprintf(buf, "mf40_kiz_135line_e00.tpl");
-            } else if (strcmp(tag, "txt_relate04") == 0) {
-                sprintf(buf, "mf40_kiz_162line_e00.tpl");
+        case 1:
+            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_e00.tpl");
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_e00.tpl");
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_e00.tpl");
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_e00.tpl");
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_e00.tpl");
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_e00.tpl");
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_e00.tpl");
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_e00.tpl");
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_e00.tpl");
             } else {
-                sprintf(buf, "none");
+                sprintf(texName, "none");
             }
             break;
-        case REVEAL_STATE_LEVEL_D:
-            if (strcmp(tag, "txt_relate07") == 0) {
-                sprintf(buf, "mf40_kiz_000line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate13") == 0) {
-                sprintf(buf, "mf40_kiz_000line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate05") == 0) {
-                sprintf(buf, "mf40_kiz_018line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate03") == 0) {
-                sprintf(buf, "mf40_kiz_045line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate16") == 0) {
-                sprintf(buf, "mf40_kiz_045line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate01") == 0) {
-                sprintf(buf, "mf40_kiz_090line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate02") == 0) {
-                sprintf(buf, "mf40_kiz_135line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate15") == 0) {
-                sprintf(buf, "mf40_kiz_135line_d00.tpl");
-            } else if (strcmp(tag, "txt_relate04") == 0) {
-                sprintf(buf, "mf40_kiz_162line_d00.tpl");
+        case 2:
+            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_d00.tpl");
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_d00.tpl");
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_d00.tpl");
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_d00.tpl");
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_d00.tpl");
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_d00.tpl");
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_d00.tpl");
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_d00.tpl");
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_d00.tpl");
             } else {
-                sprintf(buf, "none");
+                sprintf(texName, "none");
             }
             break;
-        case REVEAL_STATE_LEVEL_C:
-            if (strcmp(tag, "txt_relate07") == 0) {
-                sprintf(buf, "mf40_kiz_000line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate13") == 0) {
-                sprintf(buf, "mf40_kiz_000line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate05") == 0) {
-                sprintf(buf, "mf40_kiz_018line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate03") == 0) {
-                sprintf(buf, "mf40_kiz_045line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate16") == 0) {
-                sprintf(buf, "mf40_kiz_045line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate01") == 0) {
-                sprintf(buf, "mf40_kiz_090line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate02") == 0) {
-                sprintf(buf, "mf40_kiz_135line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate15") == 0) {
-                sprintf(buf, "mf40_kiz_135line_c00.tpl");
-            } else if (strcmp(tag, "txt_relate04") == 0) {
-                sprintf(buf, "mf40_kiz_162line_c00.tpl");
+        case 3:
+            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_c00.tpl");
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_c00.tpl");
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_c00.tpl");
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_c00.tpl");
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_c00.tpl");
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_c00.tpl");
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_c00.tpl");
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_c00.tpl");
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_c00.tpl");
             } else {
-                sprintf(buf, "none");
+                sprintf(texName, "none");
             }
             break;
-        case REVEAL_STATE_LEVEL_B:
-            if (strcmp(tag, "txt_relate07") == 0) {
-                sprintf(buf, "mf40_kiz_000line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate13") == 0) {
-                sprintf(buf, "mf40_kiz_000line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate05") == 0) {
-                sprintf(buf, "mf40_kiz_018line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate03") == 0) {
-                sprintf(buf, "mf40_kiz_045line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate16") == 0) {
-                sprintf(buf, "mf40_kiz_045line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate01") == 0) {
-                sprintf(buf, "mf40_kiz_090line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate02") == 0) {
-                sprintf(buf, "mf40_kiz_135line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate15") == 0) {
-                sprintf(buf, "mf40_kiz_135line_b00.tpl");
-            } else if (strcmp(tag, "txt_relate04") == 0) {
-                sprintf(buf, "mf40_kiz_162line_b00.tpl");
+        case 4:
+            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_b00.tpl");
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_b00.tpl");
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_b00.tpl");
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_b00.tpl");
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_b00.tpl");
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_b00.tpl");
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_b00.tpl");
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_b00.tpl");
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_b00.tpl");
             } else {
-                sprintf(buf, "none");
+                sprintf(texName, "none");
             }
             break;
-        case REVEAL_STATE_LEVEL_A:
-            if (strcmp(tag, "txt_relate07") == 0) {
-                sprintf(buf, "mf40_kiz_000line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate13") == 0) {
-                sprintf(buf, "mf40_kiz_000line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate05") == 0) {
-                sprintf(buf, "mf40_kiz_018line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate03") == 0) {
-                sprintf(buf, "mf40_kiz_045line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate16") == 0) {
-                sprintf(buf, "mf40_kiz_045line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate01") == 0) {
-                sprintf(buf, "mf40_kiz_090line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate02") == 0) {
-                sprintf(buf, "mf40_kiz_135line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate15") == 0) {
-                sprintf(buf, "mf40_kiz_135line_a00.tpl");
-            } else if (strcmp(tag, "txt_relate04") == 0) {
-                sprintf(buf, "mf40_kiz_162line_a00.tpl");
+        case 5:
+            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_a00.tpl");
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_a00.tpl");
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_a00.tpl");
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_a00.tpl");
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_a00.tpl");
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_a00.tpl");
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_a00.tpl");
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_a00.tpl");
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_a00.tpl");
             } else {
-                sprintf(buf, "none");
+                sprintf(texName, "none");
             }
             break;
         }
 
-        if (pane != NULL) {
-            TPLPalette* tex = static_cast<TPLPalette*>(field8->GetResource(0x74696D67, buf, 0));
-            if (tex != 0) {
-                PaneSetTexPalette(pane, tex);
+        if (linePane != NULL) {
+            TPLPalette* pal = static_cast<TPLPalette*>(field4->GetResource('timg', texName, 0));
+            if (pal != NULL) {
+                PaneSetTexPalette(linePane, pal);
             }
         }
-        sKizRevealCursor = sKizRevealCursor + 1;
+        sKizRevealCursor++;
     }
     return false;
 }
@@ -1079,135 +996,159 @@ void CKizunaLine::lineClearSelect() {
 // row whose display name matches the current selection's name (or its
 // region-shifted +3 variant), formatting the per-state string for the row's
 // progress state and binding the 'timg' texture onto the resulting pane.
-void CKizunaLine::rewriteKizEntryText(u32 a) {
+void CKizunaLine::rewriteKizEntryText(u32 frame) {
     if (field36 == 0) {
         return;
     }
-    if (a > 1) {
+    if (frame > 1) {
         return;
     }
 
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
-    char* curName = BdatGetPtrDirect(mgr, "rlt_face", field36);
-
-    // 4-byte (3 chars + NUL) name copies compared as words
+    char* curName = BdatGetPtrDirect(::cf::CfBdat::spFldNpcListFileData, "rlt_face", field36);
     char nameCur[4];
     copyKizTag3(nameCur, curName);
 
-    void* fp = getFP("JNL_relatelist");
-    u16 count = (u16)Bdat_GetMaxRow_B1EC(fp);
-
-    // shared arc string table base (CSE'd into a register across the loop)
-
-    // fourcc of the texture tag ('timg'), hoisted out of the loop by MWCC
-    int timg = 0x74696d67;
-
+    void* table = getFP("JNL_relatelist");
+    u16 count = Bdat_GetMaxRow_B1EC(table);
+    for (u16 i = 1; i <= count; i++) {
+        char* rowName = BdatGetPtrDirect(table, "pain1", i);
         char nameRow[4];
         char nameRowAlt[4];
-        char fmtBuf[0x20];
-        for (u32 i = 1; (u16)i <= count; i++) {
-            char* rowName = BdatGetPtrDirect(fp, "pain1", i);
-            copyKizTag3(nameRow, rowName);
-            copyKizTag3(nameRowAlt, rowName + 3);
-
-        // word compare: current name equals the row name or its offset-3 form
+        copyKizTag3(nameRow, rowName);
+        copyKizTag3(nameRowAlt, rowName + 3);
         if (*(s32*)nameCur != *(s32*)nameRow && *(s32*)nameCur != *(s32*)nameRowAlt) {
             continue;
         }
 
-        nw4r::lyt::Pane* paneA =
-            field0C->GetRootPane()->FindPaneByName(curName, true);
-        nw4r::lyt::Pane* paneB =
-            field0C->GetRootPane()->FindPaneByName(rowName, true);
-        if (paneA == NULL || paneB == NULL) {
+        nw4r::lyt::Pane* curPane = field0C->GetRootPane()->FindPaneByName(curName, true);
+        nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
+        if (curPane == NULL || linePane == NULL) {
+            continue;
+        }
+        u8 state = CtrlRemote_TouchBitByArg(i + 0x608);
+        if (state == 0) {
             continue;
         }
 
-        u8 state = (u8)CtrlRemote_TouchBitByArg(i + 0x608);
-        if (state != 0) {
-            // Per-state label: pick the format string from the row's tag name.
-            // (the tag lookup is repeated in every arm, matching retail)
-            if (state == 1) {
-                char* label = BdatGetPtrDirect(fp, "pain_txt1", i);
-                if (strcmp(label, "txt_relate07") == 0 || strcmp(label, "txt_relate13") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_000line_e%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate05") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_018line_e%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate03") == 0 || strcmp(label, "txt_relate16") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_045line_e%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate01") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_090line_e%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate02") == 0 || strcmp(label, "txt_relate15") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_135line_e%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate04") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_162line_e%02d.tpl", a);
-                }
-            } else if (state == 2) {
-                char* label = BdatGetPtrDirect(fp, "pain_txt1", i);
-                if (strcmp(label, "txt_relate07") == 0 || strcmp(label, "txt_relate13") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_000line_d%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate05") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_018line_d%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate03") == 0 || strcmp(label, "txt_relate16") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_045line_d%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate01") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_090line_d%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate02") == 0 || strcmp(label, "txt_relate15") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_135line_d%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate04") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_162line_d%02d.tpl", a);
-                }
-            } else if (state == 3) {
-                char* label = BdatGetPtrDirect(fp, "pain_txt1", i);
-                if (strcmp(label, "txt_relate07") == 0 || strcmp(label, "txt_relate13") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_000line_c%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate05") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_018line_c%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate03") == 0 || strcmp(label, "txt_relate16") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_045line_c%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate01") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_090line_c%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate02") == 0 || strcmp(label, "txt_relate15") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_135line_c%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate04") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_162line_c%02d.tpl", a);
-                }
-            } else if (state == 4) {
-                char* label = BdatGetPtrDirect(fp, "pain_txt1", i);
-                if (strcmp(label, "txt_relate07") == 0 || strcmp(label, "txt_relate13") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_000line_b%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate05") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_018line_b%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate03") == 0 || strcmp(label, "txt_relate16") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_045line_b%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate01") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_090line_b%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate02") == 0 || strcmp(label, "txt_relate15") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_135line_b%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate04") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_162line_b%02d.tpl", a);
-                }
-            } else if (state == 5) {
-                char* label = BdatGetPtrDirect(fp, "pain_txt1", i);
-                if (strcmp(label, "txt_relate07") == 0 || strcmp(label, "txt_relate13") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_000line_a%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate05") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_018line_a%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate03") == 0 || strcmp(label, "txt_relate16") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_045line_a%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate01") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_090line_a%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate02") == 0 || strcmp(label, "txt_relate15") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_135line_a%02d.tpl", a);
-                } else if (strcmp(label, "txt_relate04") == 0) {
-                    sprintf(fmtBuf, "mf40_kiz_162line_a%02d.tpl", a);
-                }
+        char texName[32];
+        char* label;
+        switch (state) {
+        case 1:
+            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_e%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_e%02d.tpl", frame);
             }
+            break;
+        case 2:
+            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_d%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_d%02d.tpl", frame);
+            }
+            break;
+        case 3:
+            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_c%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_c%02d.tpl", frame);
+            }
+            break;
+        case 4:
+            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_b%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_b%02d.tpl", frame);
+            }
+            break;
+        case 5:
+            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            if (strcmp(label, "txt_relate07") == 0) {
+                sprintf(texName, "mf40_kiz_000line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate13") == 0) {
+                sprintf(texName, "mf40_kiz_000line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate05") == 0) {
+                sprintf(texName, "mf40_kiz_018line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate03") == 0) {
+                sprintf(texName, "mf40_kiz_045line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate16") == 0) {
+                sprintf(texName, "mf40_kiz_045line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate01") == 0) {
+                sprintf(texName, "mf40_kiz_090line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate02") == 0) {
+                sprintf(texName, "mf40_kiz_135line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate15") == 0) {
+                sprintf(texName, "mf40_kiz_135line_a%02d.tpl", frame);
+            } else if (strcmp(label, "txt_relate04") == 0) {
+                sprintf(texName, "mf40_kiz_162line_a%02d.tpl", frame);
+            }
+            break;
+        }
 
-            // Bind the shared 'timg' texture resource onto the refreshed pane.
-            TPLPalette* tex = static_cast<TPLPalette*>(field4->GetResource(timg, fmtBuf, 0));
-            if (tex != NULL) {
-                PaneSetTexPalette(paneB, tex);
+        if (linePane != NULL) {
+            TPLPalette* pal = static_cast<TPLPalette*>(field4->GetResource('timg', texName, 0));
+            if (pal != NULL) {
+                PaneSetTexPalette(linePane, pal);
             }
         }
     }
@@ -1380,7 +1321,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Bond-stage label: stage indexes a per-language label table; stages above
     // 10 clamp to the first label.
-    switch ((u8)BdatGetSexFlag(v)) {
+    switch (BdatGetSexFlag(v)) {
     case 0:
         label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;

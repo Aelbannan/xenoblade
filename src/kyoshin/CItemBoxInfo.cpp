@@ -3137,7 +3137,7 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
 // The slot argument maps 1..3 to type 2 with a sub-index, and 4..8 to direct types;
 // the candidate pointer is nulled out by the first pass when one of its gems matches,
 // so the sum pass treats it as unequipped.
-s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s32 slot) {
+s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot) {
     (void)this;
     u32 type = 0;
     u32 index = 0;
@@ -3158,7 +3158,7 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
         case 8: type = 8; index = 0; break;
         default: break;
     }
-    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u32)member);
+    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(member);
     s16 ids[6];
     // ids[0] is the halfword at lookup+0x26; the remaining five are the packed
     // block at 0x1C..0x24 (retail load order).
@@ -3240,10 +3240,10 @@ s32 CItemBoxInfo::SumGemBonus(u32 member, u32 category, CItemData* candidate, s3
     if (max < sum) sum = max;
     return (u32)sum;
 }
-s32 CItemBoxInfo::GetCondStat(u32 b, u32 arg2) {
+s32 CItemBoxInfo::GetCondStat(u16 b, u32 arg2) {
     cf::CActorParamStatusTable* obj;
     s32 result = 0;
-    obj = &CtrlObjectParam_GetCharEntry((u32)b)->mStatusTable;
+    obj = &CtrlObjectParam_GetCharEntry(b)->mStatusTable;
     if (obj->TestBit(arg2) != 0) {
         result = obj->SumValues(arg2);
     }
@@ -5667,7 +5667,7 @@ u32 CItemBoxInfo2::GetCondStat2D(u32 arg1) {
 // name v = BdatGetU16Direct(v1, buf, v2) resolves a category (BdatGetItemId)
 // matching the requested item id, and the name-count byte is added. The
 // id==-1 slot only runs the name lookup. Result is clamped by the table cap.
-s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
+s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u32 d) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(b);
     BdatHeader* nameObj = LookupItemTypeTable(d);
     // u16 local: MWCC saves the raw callee return and re-extracts per
@@ -5753,7 +5753,7 @@ s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
     return result;
 }
 
-u32 CItemBoxInfo2::GetCondStatById(u32 arg1, u32 arg2) {
+u32 CItemBoxInfo2::GetCondStatById(u16 arg1, u32 arg2) {
     // Retail keeps obj in r31 and result in r30 (obj declared first gets the
     // highest saved register); the result=0 init lands before the call.
     cf::CActorParamStatusTable* obj;

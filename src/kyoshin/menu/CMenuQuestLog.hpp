@@ -100,7 +100,7 @@ extern CMenuQuestLog* spQuestLogMenuInstance[2];
 // Global mode bitfield (bit 0x200000 gates the quest-log Move/render paths);
 // declared in kyoshin/CTaskGame.hpp, which this TU avoids including (see the
 // IScnRender note at the top).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 

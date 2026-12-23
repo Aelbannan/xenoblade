@@ -59,7 +59,6 @@ extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(u32 arg);
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)
 extern u32 __ptmf_null[3];                  // null pointer-to-member-function
-extern u32 gmPauseFlags;                 // global state flags (bit 21 = event busy)
 
 // UI sound effect cue (mangles to playUISound__FUl).
 

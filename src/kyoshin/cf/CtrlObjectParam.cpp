@@ -638,7 +638,7 @@ int CtrlObjectParam_GetStateBitFlag(unsigned int idx) {
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
-cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u32 idx) {
+cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u16 idx) {
     return &spCtrlObjectParamWork->entries[idx];
 }
 
@@ -1770,7 +1770,7 @@ void cf::CtrlObjectParamEntry::bumpArtsCounter(int arg4) {
 // Arts-change gate: when the character row id is a party member (or the
 // flag-bit test passes) and the sequence is past the 0x1D early frame,
 // write the arts-set counter at entry+0x3534.
-void cf::CtrlObjectParamEntry::writeArtsCounter(u16 arg2) {
+void cf::CtrlObjectParamEntry::writeArtsCounter(u32 arg2) {
     u16 type = field_00;
     if (type >= 9 || arg2 == 0) return;
     if (!isPartyMember(type)) {

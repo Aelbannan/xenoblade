@@ -14,7 +14,7 @@
 #include "monolib/scn/CScn.hpp"
 
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // ---------------------------------------------------------------------------
 // Retail-unmangled callees bound literally (US relocs carry stripped names;

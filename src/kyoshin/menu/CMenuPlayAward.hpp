@@ -238,7 +238,7 @@ extern char lbl_eu_8050E7A0[];
 extern const float lbl_eu_806689AC;
 
 // Render-gate mode bitfield (.sbss; bit 21 = task busy, gates cbRenderBefore).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // .sdata2 float pool: menu init float (ctor stores to +0x115C).

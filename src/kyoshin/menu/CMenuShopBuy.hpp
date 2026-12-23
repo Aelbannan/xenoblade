@@ -137,4 +137,4 @@ extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 a
 // CMenuUpdate). isFlag01Set takes the task-game instance in r3.
 
 // Shared data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;       // render-gate mode bitfield (.sbss; bit 21 = busy)
+#include "kyoshin/cf/CfGameManagerData.hpp"

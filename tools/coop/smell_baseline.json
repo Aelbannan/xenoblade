@@ -1663,8 +1663,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/CEquipItemBox.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "goto_count": 3,
+   "c_style_prim_ptr_cast": 13,
+   "goto_count": 1,
    "reinterpret_cast": 1,
    "void_ptr": 15
   },
@@ -1712,7 +1712,7 @@
   },
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "goto_count": 8,
+   "goto_count": 7,
    "void_ptr": 7
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
@@ -1750,7 +1750,7 @@
   },
   "src/kyoshin/CKizunagram.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "void_ptr": 5
+   "void_ptr": 7
   },
   "src/kyoshin/CKizunagram.hpp": {},
   "src/kyoshin/CLoad.cpp": {
@@ -1759,7 +1759,6 @@
   "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
    "extern_c_nonlbl_decl": 5,
-   "extern_cpp_decl": 1,
    "goto_count": 9
   },
   "src/kyoshin/CMainMenu.hpp": {},
@@ -1912,8 +1911,7 @@
   },
   "src/kyoshin/CSysWin.hpp": {},
   "src/kyoshin/CSysWinBuff.cpp": {
-   "c_style_ptr_cast": 2,
-   "extern_cpp_decl": 1
+   "c_style_ptr_cast": 2
   },
   "src/kyoshin/CSysWinBuff.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -2121,7 +2119,6 @@
   "src/kyoshin/cf/CEventDataTable.hpp": {},
   "src/kyoshin/cf/CHelpListHolder.cpp": {},
   "src/kyoshin/cf/CHelpManager.cpp": {
-   "ptr_pun_deref": 2,
    "void_ptr": 33
   },
   "src/kyoshin/cf/CHelpManager.hpp": {
@@ -2155,7 +2152,7 @@
   "src/kyoshin/cf/CPartsChangeMan.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 7,
+   "extern_cpp_decl": 5,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
@@ -2213,7 +2210,7 @@
   "src/kyoshin/cf/CVision.cpp": {
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 2
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/cf/CVision.hpp": {},
   "src/kyoshin/cf/CfAward.cpp": {
@@ -2342,8 +2339,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfMapItemManager.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {
@@ -2358,13 +2354,13 @@
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
    "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 10,
+   "c_style_ptr_cast": 7,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
-   "ptr_to_int_cast": 15,
-   "reinterpret_cast": 3,
+   "ptr_to_int_cast": 14,
+   "reinterpret_cast": 4,
    "void_ptr": 8
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
@@ -2393,7 +2389,7 @@
    "c_style_prim_ptr_cast": 13,
    "c_style_ptr_cast": 5,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 4,
+   "extern_cpp_decl": 2,
    "goto_count": 1,
    "pseudo_member": 5,
    "ptr_arith": 1,
@@ -2472,9 +2468,7 @@
   "src/kyoshin/cf/CfTFile.hpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/cf/CfTaskMain.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/cf/CfTaskMain.cpp": {},
   "src/kyoshin/cf/CfTaskMain.hpp": {},
   "src/kyoshin/cf/CtrlAct.cpp": {
    "c_style_prim_ptr_cast": 6,
@@ -2649,7 +2643,6 @@
   },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "ptr_pun_deref": 2,
    "reinterpret_cast": 7
   },
   "src/kyoshin/cf/code_8018F8D8.hpp": {
@@ -3091,12 +3084,10 @@
   "src/kyoshin/code_801A929C.hpp": {},
   "src/kyoshin/code_801F3BE0.cpp": {},
   "src/kyoshin/code_801F3BE0.hpp": {},
-  "src/kyoshin/code_802405F4.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
-   "reinterpret_cast": 17
+  "src/kyoshin/code_802405F4.cpp": {},
+  "src/kyoshin/code_802405F4.hpp": {
+   "reinterpret_cast": 2
   },
-  "src/kyoshin/code_802405F4.hpp": {},
   "src/kyoshin/code_8025FB10.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2
@@ -3245,7 +3236,6 @@
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {
-   "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 13,
    "void_ptr": 2
@@ -3301,17 +3291,13 @@
   },
   "src/kyoshin/menu/CMenuBattleEnd.cpp": {},
   "src/kyoshin/menu/CMenuBattleEnd.hpp": {},
-  "src/kyoshin/menu/CMenuBattleMode.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuBattleMode.cpp": {},
   "src/kyoshin/menu/CMenuBattleMode.hpp": {},
   "src/kyoshin/menu/CMenuBattlePlayerState.cpp": {
    "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {},
-  "src/kyoshin/menu/CMenuCollepedia.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "const_cast": 1,
@@ -3324,13 +3310,11 @@
   "src/kyoshin/menu/CMenuFade.cpp": {},
   "src/kyoshin/menu/CMenuFade.hpp": {},
   "src/kyoshin/menu/CMenuGCItem.cpp": {
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuGCItem.hpp": {},
   "src/kyoshin/menu/CMenuGameClear.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuGameClear.hpp": {},
@@ -3364,12 +3348,10 @@
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
   "src/kyoshin/menu/CMenuKizunagram.cpp": {
-   "extern_cpp_decl": 1,
    "goto_count": 4
   },
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
@@ -3378,7 +3360,6 @@
   "src/kyoshin/menu/CMenuLvUp.cpp": {
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 3,
-   "extern_cpp_decl": 1,
    "goto_count": 1,
    "pre_include_define": 1,
    "reinterpret_cast": 2,
@@ -3388,14 +3369,13 @@
   "src/kyoshin/menu/CMenuMapSelect.cpp": {},
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
-   "extern_cpp_decl": 2,
+   "extern_cpp_decl": 1,
    "reinterpret_cast": 4
   },
   "src/kyoshin/menu/CMenuMapSelectSC.hpp": {},
   "src/kyoshin/menu/CMenuOption.cpp": {
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
   },
@@ -3422,7 +3402,6 @@
   "src/kyoshin/menu/CMenuPause.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
-   "extern_cpp_decl": 1,
    "goto_count": 9,
    "pseudo_member": 1,
    "void_ptr": 2
@@ -3449,7 +3428,6 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuSave.cpp": {
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuSave.hpp": {},
@@ -3463,9 +3441,7 @@
   "src/kyoshin/menu/CMenuShopBuy.hpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/menu/CMenuShopSell.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuShopSell.cpp": {},
   "src/kyoshin/menu/CMenuShopSell.hpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.hpp": {},
@@ -3480,13 +3456,11 @@
   "src/kyoshin/menu/CMenuTitle.hpp": {},
   "src/kyoshin/menu/CMenuTutorial.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuTutorial.hpp": {},
   "src/kyoshin/menu/CMenuTutorialList.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1
+   "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {
@@ -3601,7 +3575,7 @@
   "src/kyoshin/plugin/pluginDeb.cpp": {},
   "src/kyoshin/plugin/pluginDeb.hpp": {},
   "src/kyoshin/plugin/pluginEve.cpp": {
-   "extern_cpp_decl": 2
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/plugin/pluginGame.cpp": {},
   "src/kyoshin/plugin/pluginGame.hpp": {},
@@ -3623,7 +3597,6 @@
   "src/kyoshin/plugin/pluginTime.hpp": {},
   "src/kyoshin/plugin/pluginUi.cpp": {
    "c_style_ptr_cast": 3,
-   "extern_cpp_decl": 3,
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUi.hpp": {
@@ -7127,6 +7100,30 @@
    "to": 3,
    "date": "2026-12-23",
    "reason": "field_20 is a typed run table now, formed from a file offset"
+  },
+  {
+   "tu": "src/kyoshin/CKizunagram.cpp",
+   "metric": "void_ptr",
+   "from": 5,
+   "to": 7,
+   "date": "2026-12-23",
+   "reason": "two more GetResource and getFP results are held in named locals, both APIs return void*"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfNandManager.cpp",
+   "metric": "reinterpret_cast",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "the entry restore is written out in both save-version branches as in retail, two inline_max_size pragmas are gone"
+  },
+  {
+   "tu": "src/kyoshin/code_802405F4.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "the six channel offsets are filled by index and read as two vectors"
   }
  ]
 }

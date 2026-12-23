@@ -77,6 +77,8 @@ public:
     void GrowMoveAabb();
     void RebuildClassify();
     void ResolveMoveDefault(ml::CVec3* out, const ml::CVec3* pos);
+    // name-guess: the same with the position by reference.
+    void resolveAt(ml::CVec3* out, const ml::CVec3& pos) { ResolveMoveDefault(out, &pos); }
     bool ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* move);
     int CheckMoveRadius(const nw4r::math::VEC3* in, f32 d, u32 flag, CColiProc* proc);
     int QuerySpecDispatch(const nw4r::math::VEC3* point, u32 flag, u32 gate);

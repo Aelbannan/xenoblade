@@ -59,7 +59,6 @@ void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 int ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
 
 // Global-scope data symbols (MWCC does not mangle global variable names).
-extern u32 gmPauseFlags;   // presentation bitfield 2 (.sbss)
 
 // Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).
 namespace ml {

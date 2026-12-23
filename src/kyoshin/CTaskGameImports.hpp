@@ -207,7 +207,6 @@ void DevFile_SubstLangPath(char* str);
 // CTaskREvent.hpp).
 // Global flag word raised to 0x10000000 by retail CTaskGame::moveStartMission after the
 // cf::CTaskGameCf create call.
-extern u32 gmPauseFlags;
 // FixStr<32> append helpers (flat retail names; defined later in this TU
 // with C linkage): retail CTaskGame::moveStartMission appends the mission-caption suffix
 // segments through them.

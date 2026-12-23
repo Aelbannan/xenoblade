@@ -26,5 +26,5 @@ void unregisterEffectScene(CScn* scene);
 // DrawInfo setup helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 

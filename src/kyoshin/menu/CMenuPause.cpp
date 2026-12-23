@@ -19,7 +19,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Forward declaration for the pause-exit input handler (defined below). Retail
 // emits this under C linkage (`Pause_HandleExitInput`), so it must stay unmangled.

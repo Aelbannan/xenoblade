@@ -1368,7 +1368,7 @@ void cf::CfCamFollow::frameDriver() {
 // CfGameManager::isGlobalCamFlagSet: flag-bit probe.  Retail codegen is the branchless idiom
 // r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
 bool cf::CfGameManager::isGlobalCamFlagSet(int mask) {
-    return (gmGameFlags & mask) != 0;
+    return (gmGameFlags.mBits & mask) != 0;
 }
 
 

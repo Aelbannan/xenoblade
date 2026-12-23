@@ -22,7 +22,7 @@
 
 // Imports used by this unit (data/globals referenced at their retail names).
 // Secondary-mode flags bitfield (bit 21 = 0x200000 gated in Move/cbRenderBefore).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 // sdata2 animation frame constants.
 // Shared battle ARC resource accessor -- retail calls the unmangled name.
 

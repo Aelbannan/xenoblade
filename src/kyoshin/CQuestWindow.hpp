@@ -157,7 +157,7 @@ extern const char* gQuestWindowArcPath;
 extern const f32 lbl_eu_80667138;
 
 // cbRenderBefore busy flag (.sbss; bit 0x200000 gates the draw).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // C-ABI imports for the quest-window free functions. These retail symbols are

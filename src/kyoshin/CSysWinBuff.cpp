@@ -10,7 +10,7 @@
 // The RTTI typestr at 0x8050E980 has no live reference in this TU; the symbol
 // is named CKizunaTalkList_typestr in the map after the planned rename.
 // (decl was via CTaskGame.hpp; kept local after IWorkEvent decouple.)
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 // Singleton/word single defs (pre-code so no forwards are needed).
 CSysWinBuff* spCSysWinBuffInstance = 0;
 // name-guess: getFP("MNU_buff") result, used by Move for the two BDAT lookups

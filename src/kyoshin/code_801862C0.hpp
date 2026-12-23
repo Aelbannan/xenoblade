@@ -50,8 +50,7 @@ extern "C" void* memset(void*, int, unsigned long);
 extern s8 sArtsContainerInitFlag;
 
 // Game-state flag words (CUICfManager .sbss) read by ArtsSelect_SyncRows.
-extern u32 gmGameFlags;
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Bdat table pointer singleton (.sbss, set up by the bdat manager).
 

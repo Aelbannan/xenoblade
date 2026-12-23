@@ -54,7 +54,7 @@ struct KizunaPadData {
 // like retail.
 // ---------------------------------------------------------------------------
 // Global render-gate mode bitfield (.sbss; bit 21), read by Move/cbRenderBefore.
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Retail beginClose symbol (unmangled global): free-call form so the reloc
 // is bare (same pattern as CMenuShopBuy.hpp).

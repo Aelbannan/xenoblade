@@ -7473,3 +7473,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   still shows some of these data sections below 100 because of tail padding and one weak destructor; `data diff` agrees with retail.
 - code_80135FDC CheckViewAngle60 takes the two lengths in locals; with the FSqrt form above one product expression evaluates them in the
   other order.
+
+## 2026-12-23: game flags, action params, resources (w10 round 3); kizunagram, menu camera effects (w8 round 4)
+
+- gmGameFlags / gmPauseFlags are `ml::CFlags<u32>` objects declared once in CfGameManagerData.hpp. Evidence: retail's __sinit constructs
+  them. Nothing shows whether retail used the template or the plain CFlag32 there.
+- `flags & mask` through the conversion operator can move registers; `.test(mask)` is right in CfResPcImpl::advance.
+- Retail loads a member before the constants of the same expression only when the member comes from an inlined getter. The names of the
+  new getters in CActParamAnim, CActInput and CActParamAnimGame, and of moveTo, resolveAt and probeFloor, are guesses.
+- Behaviour fixed: masks, inverted tests and swapped arguments in trackGroundAt, runBattleMove, initAnimBlendVectors, func_80080888.
+- CfRes stays unpromoted: the extab order of its three destructors is not explained.
+- Open: the goto dispatch in walkParamType9 / walkParamRecords. A switch in `for (;;)` gives retail's compares, but at the loop top.
+- CtrlObjectParam_GetCharEntry and the CItemBoxInfo condition getters take u16 ids.

@@ -65,4 +65,3 @@ CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, con
                                      const char* str2);
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;              // cbRenderBefore flag (.sbss)

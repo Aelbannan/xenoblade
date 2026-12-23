@@ -31,15 +31,13 @@ struct CVec3;
 
 // Retail data labels referenced by this unit.
 extern const char lbl_eu_804FC550[];   // bdat column-name table (CfObjectMove_lookupBdatCol7 / CfObjectMove_lookupBdatCol11)
-extern u32 gmPauseFlags;   // global flag word (bit 26) gating the CfObjectMove::detachMoveRegion flag clear
+#include "kyoshin/cf/CfGameManagerData.hpp"
 // Global flag word (bits 25/9) gating CfObjectMove_tickSpeed's flag block. Non-volatile
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
 // CUICfManager.cpp; reads that must stay separate use explicit volatile casts
 // in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
-extern u32 gmGameFlags;
 extern u16 gmGlobalFlag42;   // mode words checked by CfObject_UnkVirtualFunc26 (== 4 / == 1)
 extern u16 gmGlobalFlag44;
-#include "kyoshin/cf/CfGameManagerData.hpp"  // canonical gmScene owner
 // ScnRes_ResolveGroundHeight tail factor used by CfObjectMove_resetMoveTarget.
 #include "monolib/scn/code_804BD8E8.hpp" // ScnRes_slopeCos45
 

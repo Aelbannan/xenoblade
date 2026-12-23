@@ -21,13 +21,30 @@ struct FxParams {
     float endScaleSecondary;   // +0x30 end-scale (channels 3-5)
 };
 
-// One easing/pulse channel driven by MapFxStepPulseChannel (0x3C bytes).
+// One shake channel (0x3C bytes): a sine wobble with fades at both ends.
 struct MapFxChannel {
     MapFxChannel() {
         playbackTime = 0.0f;
         clampEnable = 0;
         duration = 0.0f;
     }
+    void reset() {
+        playbackTime = 0.0f;
+        duration = 0.0f;
+        wobbleAccumulator = 0.0f;
+        currentAmplitude = 0.0f;
+        previousAmplitude = 0.0f;
+        verticalOffset = 0.0f;
+        phaseBase = 0.0f;
+        clampEnable = 0;
+    }
+
+    bool isFinished() const {
+        return duration <= ml::epsilon;
+    }
+
+    void init(float amplitude, float width, float holdIn, float time, float leadIn,
+              float tail, float scale);
     bool update(float delta);
 
     float playbackTime;       // +0x00 playback time
@@ -54,12 +71,31 @@ struct MenuFxObj {
     MenuFxObj();
     void update();
 
+    void start(const FxParams* params);
+    void clear() {
+        flag = 0;
+        id = 0;
+    }
+
+    // Channels 0-2 move the camera, 3-5 turn it.
+    ml::CVec3& getShift() { return *reinterpret_cast<ml::CVec3*>(&offsets[0]); }
+    ml::CVec3& getTurn() { return *reinterpret_cast<ml::CVec3*>(&offsets[3]); }
+
+    // Holds the running channels before their tail fade, or lets them end.
+    void setClamp(bool enable) {
+        for (int i = 0; i < 6; i++) {
+            MapFxChannel* channel = &fx[i];
+            if (!channel->isFinished()) {
+                channel->clampEnable = enable;
+            }
+        }
+    }
+
     u8 flag;             // +0x00 active flag
     u8 _01[3];
     u32 id;              // +0x04 entry id (live counter from sMapFxAllocCounter)
     MapFxChannel fx[6];  // +0x08 positional 0-2 (8/0x44/0x80), rotational 3-5 (0xBC/0xF8/0x134)
-    ml::CVec3 pos;       // +0x170
-    ml::CVec3 pos2;      // +0x17C
+    float offsets[6];    // +0x170 the channels' current offsets
 };
 
 // The eight shake entries owned by CfCamEventManager (+0x38), built in one
@@ -69,9 +105,11 @@ struct MenuFxList {
     void clear();
     void update();
     void apply(CScnItemCamera* camera);
-    s32 alloc(FxParams* params, bool clampEnable);
+    s32 alloc(const FxParams* params, bool clampEnable);
     void clearClampFlags(u32 id);
     void reset(u32 id);
+
+    MenuFxObj& getEntry(int index) { return entries[index]; }
 
     MenuFxObj entries[8];
 };

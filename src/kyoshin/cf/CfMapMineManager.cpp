@@ -194,8 +194,9 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
 
     // Party skills (status 0x91) raise the chance of a good roll.
     cf::CActorParamStatusTable* status;
+    int* id;
     int bonus = 0;
-    int* id = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
+    id = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
     for (int i = 0; i < 9; i++, id++) {
         if (1 <= *id && *id <= 8) {
             status = &CtrlObjectParam_GetCharEntry((u16)*id)->mStatusTable;
@@ -350,12 +351,15 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
 // an absolute threshold of 50).
 reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoint>& points,
                                                                 const ml::CVec3& pos) {
-    BdatHeader* file = cf::CfBdat::spCurMineListFileData;
-    u32 area = gmGlobalFlag42;
-    u32 sub = gmGlobalFlag44;
+    u32 area;
+    u32 sub;
+    BdatHeader* file;
+    file = cf::CfBdat::spCurMineListFileData;
+    area = gmGlobalFlag42;
+    sub = gmGlobalFlag44;
     u16 progress = cf::CfGameManager::getQueuedFileEventCount();
     MineIter nearest(NULL);
-    u32 selected = Selector_GetInstance() != NULL ? Selector_GetInstance()->mPrimary.mResult : 0;
+    u32 selected = Selector_GetInstance() != NULL ? Selector_GetInstance()->getTargetId() : 0;
 
     for (MineIter it = points.begin(); it != points.end(); ++it) {
         it->mFlagInRange = 0;
@@ -384,7 +388,8 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                     if (it->mCounter1A <= 0 && height < 2.5f && distSq < 6.25f &&
                         it->mObj4 != NULL) {
                         it->mFlagNearby = 1;
-                        if (it->mObj4->field_0x74 == selected) {
+                        u32 id = it->mObj4->getTargetId();
+                        if (id == selected) {
                             nearest = it;
                         }
                     }
@@ -459,15 +464,10 @@ static inline void minePoint(MinePoint* pt) {
                                         pt->mFlagId)));
 }
 
-void CfMapMineManager::UpdateAll() {
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) {
-        return;
-    }
-
-    UpdateMsgRing();
+// Play the delayed sounds whose time is up (name-guess: retail only has the inlined copy).
+inline void CfMapMineManager::UpdateSounds() {
     f32 dt = CfRes_getScene()->getFrameDelta();
-    for (MineSoundTimer *timer = mSnd, *end = mSnd + ARRAY_SIZE(mSnd); timer != end; timer++) {
+    for (MineSoundTimer* timer = mSnd; timer != mSnd + ARRAY_SIZE(mSnd); timer++) {
         if (timer->mId != 0) {
             timer->mTime -= dt;
             if (timer->mTime <= 0.0) {
@@ -477,7 +477,16 @@ void CfMapMineManager::UpdateAll() {
             }
         }
     }
+}
 
+void CfMapMineManager::UpdateAll() {
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    if (player == NULL) {
+        return;
+    }
+
+    UpdateMsgRing();
+    UpdateSounds();
     ml::CVec3 pos(*player->CfObject_getPosVector());
     pos.y += 1.0f;
 
@@ -539,13 +548,13 @@ void CfMapMineManager::UpdateAll() {
             cf::CfGameManager::queueEventId(0x76);
         }
         if (good != 0) {
-            u32 goodTotal = cf::CfGameManager::getEventValue40(0x73) + 1;
-            cf::CfGameManager::setEventManagerValue(0x73, goodTotal);
-            if (goodTotal == 1) {
+            total = cf::CfGameManager::getEventValue40(0x73) + 1;
+            cf::CfGameManager::setEventManagerValue(0x73, total);
+            if (total == 1) {
                 cf::CfGameManager::queueEventId(0x73);
-            } else if (goodTotal == 7) {
+            } else if (total == 7) {
                 cf::CfGameManager::queueEventId(0x74);
-            } else if (goodTotal == 77) {
+            } else if (total == 77) {
                 cf::CfGameManager::queueEventId(0x75);
             }
         }

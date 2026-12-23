@@ -126,7 +126,6 @@ int CfRes_tryResolveType0(int a, int b, int c);
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.
-extern u32 gmPauseFlags;
 
 // BDAT table pointer and cached row index read by testReloadSub / updateReloadP1.
 

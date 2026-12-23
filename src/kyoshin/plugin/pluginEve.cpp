@@ -9,7 +9,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // Event/presentation flag bitfields (.sbss)
-extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
 #include "kyoshin/cf/CfAward.hpp"

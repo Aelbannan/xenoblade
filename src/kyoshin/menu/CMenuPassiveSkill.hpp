@@ -114,4 +114,4 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
 
 // Shared mode bitfield (bit 21 / IBM bit 10 gates cbRenderBefore draws).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"

@@ -120,165 +120,154 @@ CEquipItemGrid::~CEquipItemGrid() {}
 // page count and dispatching sortEIBGridByPage.
 void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     count = 0;
+    _pad2005 = b;
     for (u16 i = 0; i < 0x400; i++) {
         CEquipItemData temp;
         copyEIBItem(&mItems[i], setEIBItem(&temp, -1, 0, 0, 0, 0, 0, 0));
         field_2026[i] = 6;
     }
-    u32 total = CItemBlock_countKindSlots(v);
+    CEquipItemBoxCatWordTable cats;
+    char buf[0x20];
+    int total = CItemBlock_countKindSlots(v);
+    u16 id = 0;
     CEquipItemBoxCatWordTable catsTemp = equipItemBoxCatWordTable;
-    for (u16 n = 0; n < (u16)total; n++) {
-        CItemData* obj = CItem_kindPtr(v, (s16)n);
-        if (obj == 0 || obj->field_00 == 0) continue;
-        u16 slotIdx = count;
-        count = slotIdx + 1;
-        mItems[slotIdx].unk0 = (s16)n;
-        CEquipItemData* cell = &mItems[slotIdx];
-    if (v == 3) {
-            // Category 3: find which equipment slot (if any) owns this item id.
-            CEquipItemBoxCatWordTable cats = catsTemp;
+    for (; id < total; id++) {
+        CItemData* obj = CItem_kindPtr(v, id);
+        if (obj == NULL || obj->field_00 == 0) continue;
+        CEquipItemData* cell = &mItems[count++];
+        cell->unk0 = id;
+        if (v == 3) {
+            // A crystal: find the equipment it is set in and who wears that.
+            cats = catsTemp;
             for (u8 k = 0; k < 6; k++) {
-                u8 cat = (u8)cats.w[k];
-                u16 cnt2 = (u16)CItemBlock_countKindSlots(cat);
-                u32 kplus3 = (u32)(k + 3);
-                for (u16 m = 0; m < cnt2; m++) {
-                    CItemData* obj2 = CItem_kindPtr(cat, (s16)m);
-                    if (obj2 == 0 || obj2->field_00 == 0) continue;
-                    CItemImpl* impl2 = CItem_initItemImplInstances(obj2);
-                    u16 num = (u16)impl2->getSlotNum(obj2);
-                    for (u16 p = 0; p < num; p++) {
-                        s16 slot = impl2->getSlotGemId(obj2, (u8)p);
-                        if (slot == -1) continue;
-                        if (slot != cell->unk0) continue;
-                        cell->unk3 = 2;
-                        u16 m2 = m;
-                        for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
-                            u8 catB = GetCollectedFlagByte(q);
-                            cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
-                            s16 slot2 = 0;
-                            switch (cat) {
-                            case 2: slot2 = obj3->equip.items[5]; break;
-                            case 4: slot2 = obj3->equip.items[0]; break;
-                            case 5: slot2 = obj3->equip.items[1]; break;
-                            case 6: slot2 = obj3->equip.items[2]; break;
-                            case 7: slot2 = obj3->equip.items[3]; break;
-                            case 8: slot2 = obj3->equip.items[4]; break;
-                            }
-                            if (slot2 == (s16)m2) {
-                                cell->unk2 = catB;
-                                cell->unk3 = 1;
-                                if (k == 0) cell->unk4 = (u8)(p + 1);
-                                else cell->unk4 = (u8)kplus3;
+                u8 slotCat = cats.w[k];
+                u16 slotCount = CItemBlock_countKindSlots(slotCat);
+                for (u16 m = 0; m < slotCount; m++) {
+                    CItemData* equip = CItem_kindPtr(slotCat, m);
+                    if (equip != NULL && equip->field_00 != 0) {
+                        int numSlots = CItem_initItemImplInstances(equip)->getSlotNum(equip);
+                        for (u8 p = 0; p < numSlots; p++) {
+                            s16 gemId = CItem_initItemImplInstances(equip)->getSlotGemId(equip, p);
+                            if (gemId != -1 && gemId == cell->unk0) {
+                                cell->unk3 = 2;
+                                for (u8 q = 0; q < code80135FDC_getByte_64077(); q++) {
+                                    u8 pc = GetCollectedFlagByte(q);
+                                    cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
+                                    s16 equipCheck = 0;
+                                    switch (slotCat) {
+                                    case 2: equipCheck = chara->equip.items[5]; break;
+                                    case 4: equipCheck = chara->equip.items[0]; break;
+                                    case 5: equipCheck = chara->equip.items[1]; break;
+                                    case 6: equipCheck = chara->equip.items[2]; break;
+                                    case 7: equipCheck = chara->equip.items[3]; break;
+                                    case 8: equipCheck = chara->equip.items[4]; break;
+                                    }
+                                    if (equipCheck == m) {
+                                        cell->unk2 = pc;
+                                        cell->unk3 = 1;
+                                        // Position in the panel: the weapon's own slots, then one per armor.
+                                        if (k == 0) {
+                                            cell->unk4 = p + 1;
+                                        } else {
+                                            cell->unk4 = k + 3;
+                                        }
+                                        break;
+                                    }
+                                }
                                 break;
                             }
                         }
-                        break;
                     }
                     if (cell->unk3 != 0) break;
                 }
                 if (cell->unk3 != 0) break;
             }
             cell->unk6 = 1;
-            // Name check: name-byte 1/2 clears the cell when the window kind
-            // disagrees with the vf54 name.
-            u8 name1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)CItem_initItemImplInstances(obj)->getSkillId(obj));
-            if ((u8)name1 == 1) {
+            // "attach" 1: weapons only, 2: armor only.
+            switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", obj->getSkillId())) {
+            case 1:
                 if (hi != 2) cell->unk6 = 0;
-            } else if ((u8)name1 == 2) {
+                break;
+            case 2:
                 if (hi == 2) cell->unk6 = 0;
+                break;
             }
-            goto tail;
-    }
-general:
-        if ((u32)v < 2 || (u32)v > 8) goto tail;
-        if (b != 0) {
-            BdatHeader* g2 = 0;
-            switch (v) {
-            case 2: g2 = ::cf::CfBdat::spItmWpnListFileData; break;
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8: g2 = ::cf::CfBdat::spItmEquipListFileData; break;
-            }
-            char buf[0x28];
-            if (v == 2) {
-                sprintf(buf, "equip_pc%d", b);
-            } else {
-                sprintf(buf, "pc%d", b);
-            }
-            u16 kind2 = BdatGetItemId(obj->field_00 >> 20);
-            if (BdatGetU8Direct(g2, (const char*)buf, kind2) != 0) cell->unk6 = 1;
-            if (v == 2 && b == 0xb && (obj->field_00 >> 20) == 0x4c) cell->unk6 = 1;
-            if (v != 2) {
-                u8 name3 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", BdatGetItemId(obj->field_00 >> 20));
-                if ((u32)(name3 - 4) <= 9) {
-                    /* no-op */
-                } else if (name3 == 3) {
-                    if (CtrlObjectParam_GetCharEntry(b)->mStatusTable.TestBit(0x85) == 0) cell->unk6 = 0;
-                }
-                if (name3 == 2) {
-                    if (CtrlObjectParam_GetCharEntry(b)->mStatusTable.TestBit(0x84) == 0) cell->unk6 = 0;
-                }
-            }
-            // Second category scan: match the cell's item id against the
-            // equipment slot table of every category.
-            for (u8 q = 0; q < (u8)code80135FDC_getByte_64077(); q++) {
-                u8 catB = GetCollectedFlagByte(q);
-                cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(catB);
-                s16 slot2 = 0;
+        } else if (2 <= v && v <= 8) {
+            if (b != 0) {
+                BdatHeader* table = NULL;
                 switch (v) {
-                case 2: slot2 = obj3->equip.items[5]; break;
-                case 4: slot2 = obj3->equip.items[0]; break;
-                case 5: slot2 = obj3->equip.items[1]; break;
-                case 6: slot2 = obj3->equip.items[2]; break;
-                case 7: slot2 = obj3->equip.items[3]; break;
-                case 8: slot2 = obj3->equip.items[4]; break;
+                case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 }
-                if (slot2 == cell->unk0) {
+                if (v == 2) {
+                    sprintf(buf, "equip_pc%d", b);
+                } else {
+                    sprintf(buf, "pc%d", b);
+                }
+                if (BdatGetU8Direct(table, buf, (u16)BdatGetItemId(obj->field_00 >> 20)) != 0) cell->unk6 = 1;
+                if (v == 2 && b == 0xb && (obj->field_00 >> 20) == 0x4c) cell->unk6 = 1;
+                if (v != 2) {
+                    // Heavy and medium armor need their equip skill.
+                    BdatHeader* armors = ::cf::CfBdat::spItmEquipListFileData;
+                    u8 armType = BdatGetU8Direct(armors, "arm_type", (u16)BdatGetItemId(obj->field_00 >> 20));
+                    cf::CActorParamStatusTable* status = &CtrlObjectParam_GetCharEntry(b)->mStatusTable;
+                    if (armType == 3) {
+                        if (!status->TestBit(0x85)) cell->unk6 = 0;
+                    } else if (armType == 2) {
+                        if (!status->TestBit(0x84)) cell->unk6 = 0;
+                    }
+                }
+            }
+            for (u8 q = 0; q < code80135FDC_getByte_64077(); q++) {
+                u8 pc = GetCollectedFlagByte(q);
+                cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
+                s16 equipCheck = 0;
+                switch (v) {
+                case 2: equipCheck = chara->equip.items[5]; break;
+                case 4: equipCheck = chara->equip.items[0]; break;
+                case 5: equipCheck = chara->equip.items[1]; break;
+                case 6: equipCheck = chara->equip.items[2]; break;
+                case 7: equipCheck = chara->equip.items[3]; break;
+                case 8: equipCheck = chara->equip.items[4]; break;
+                }
+                if (equipCheck == cell->unk0) {
                     cell->unk3 = 1;
-                    cell->unk2 = catB;
+                    cell->unk2 = pc;
                     break;
                 }
             }
         }
-tail:
-        u8 name4 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->field_00 >> 20);
-        cell->unk5 = ((u8)name4 == 1) ? 1 : 0;
-        if (CtrlRemote_TouchBitByArg(0x3508) != 0) cell->unk5 = 0;
+        cell->unk5 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->field_00 >> 20) == 1 ? 1 : 0;
+        if (CtrlRemote_TouchBitByArg(0x3508)) cell->unk5 = 0;
     }
-    // Page-count update when the category changed (manual ceil: fctiwz +
-    // fractional-part round-up, clamped to >= 1).
+    // Page count = items / 30 rounded up, at least one page.
     if (cat != v) {
+        float fdiv = (float)count / 30.0f;
         cat = v;
-        u32 cnt3 = count;
-        float fdiv = (float)cnt3 / 30.0f;
-        s32 rows = (s32)fdiv;
+        int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
-        if (!(u8)rows) rows = 1;
-        _pad2003 = (u8)rows;
+        _pad2003 = rows;
+        if (_pad2003 == 0) _pad2003 = 1;
         idx = 0;
     }
-    if ((u32)(v + 0xfe) <= 6) {
-        // Mark the used equipment slots (unk7 = 1) and compute the per-cell
-        // count threshold.
-        u32 cnt = CItemBlock_countKindSlots(v);
-        u32 base = CItem_slotCnt(v);
-        s32 last = (s32)(cnt - 1);
-        s32 diff = (s32)(cnt - base);
-        s32 i2;
-        for (i2 = last; i2 >= diff; i2--) {
-            mItems[i2].unk7 = 1;
+    if (v == 2 || v == 3 || v == 4 || v == 5 || v == 6 || v == 7 || v == 8) {
+        // Mark the slots over the category's limit and set the visible rows of
+        // the last page.
+        int slots = CItemBlock_countKindSlots(v);
+        int cap = CItem_slotCnt(v);
+        for (int k = slots - 1; k >= slots - cap; k--) {
+            mItems[k].unk7 = 1;
         }
-        int threshold = (int)(0.2f * (float)(s32)cnt);
-        for (i2 = 0;; i2++) {
-            int val = (i2 + 1) * 6;
-            int diff2 = threshold - val;
-            if (diff2 >= 0) {
-                field_2026[i2] = (u8)diff2;
-            } else {
-                field_2026[i2] = (u8)(diff2 + 6);
+        int threshold = (int)(0.2f * slots);
+        for (u8 j = 0;; j++) {
+            int rest = threshold - (j + 1) * 6;
+            if (rest < 0) {
+                field_2026[j] = rest + 6;
                 break;
             }
         }
@@ -3321,22 +3310,8 @@ void CEquipItemBox::resetEIBPageView() {
 // hand the box to the per-cell grid rebuild (rebuildEIBKind2Cells). -O4,s
 // selects retail's _savegpr prologue for this 13-saved-reg frame.
 void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
-    // Declaration order follows retail's saved-register allocation
-    // (this=r19, a=r20, b=r21, rateB=r22, rateA=r23, g=r24,
-    // kind2=r26, name72=r27, name7a=r28, name61=r29, hi=r30, name69=r31).
-    // Int-typed (retail defers narrow-masking to use sites; rates are
-    // small table ids so no value ever exceeds u16 range).
-    u16 rateB;
-    u16 rateA;
-    BdatHeader* g;
-    u16 kind2;
-    u8 name72;
-    u8 name7a;
-    u8 name61;
-    u32 hi;
-    u8 name69;
+    char nb[0x20];
     char buf[0x20];
-    char nb[0x28];
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para01", true), 1);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para04", true), 1);
@@ -3361,24 +3336,21 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true), 1);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true), 1);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true), 1);
-    g = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     BdatGetItemType(a);
-    kind2 = BdatGetItemId(a);
-    rateA = BdatGetU16Direct(g, "dmg_low", kind2);
-    rateB = BdatGetU16Direct(g, "dmg_hi", kind2);
-    name72 = BdatGetU8Direct(g, "arm_phy", kind2);
-    name7a = BdatGetU8Direct(g, "arm_eth", kind2);
-    name61 = BdatGetU8Direct(g, "att_lev", kind2);
-    // The three int->float conversions use MWCC's own s32->f32 magic
-    // ((f32) casts emit lis-0x4330/xoris/lfd/fsubs inline, sharing one
-    // constant copy in r30 like retail); do NOT hand-roll unions here.
-    float f = (f32)(u32)(u8)BdatGetU8Direct(g, "speed", kind2) / 10.0f;
-    name69 = BdatGetU8Direct(g, "grd_rate", kind2);
+    u16 kind2 = BdatGetItemId(a);
+    u16 rateA = BdatGetU16Direct(g, "dmg_low", kind2);
+    u16 rateB = BdatGetU16Direct(g, "dmg_hi", kind2);
+    u8 name72 = BdatGetU8Direct(g, "arm_phy", kind2);
+    u8 name7a = BdatGetU8Direct(g, "arm_eth", kind2);
+    u8 name61 = BdatGetU8Direct(g, "att_lev", kind2);
+    float f = (f32)BdatGetU8Direct(g, "speed", kind2) / 10.0f;
+    u8 name69 = BdatGetU8Direct(g, "grd_rate", kind2);
     u8 flag92 = BdatGetU8Direct(g, "flag", kind2);
     if (flag92 & 4) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
-        rateA = 1.4f * (f32)(int)(rateA * (u32)obj->getArtsDataWord());
-        rateB = 1.5f * (f32)(int)(rateB * (u32)obj->getArtsDataWord());
+        rateA = 1.4f * (f32)(rateA * (u16)obj->getArtsDataWord());
+        rateB = 1.5f * (f32)(rateB * (u16)obj->getArtsDataWord());
         if (rateA >= 0x3e7) rateA = 0x3e7;
         if (rateB >= 0x3e7) rateB = 0x3e7;
     }
@@ -3389,26 +3361,26 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
             break;
         }
     }
-    BlendFloatAvgScale((u32)rateA, (u32)rateB, 0, f);
+    BlendFloatAvgScale(rateA, rateB, 0, f);
     char* str = BdatTouchStringCell("MNU_item", "name", 0xb);
     sprintf(buf, "%d%s%d", rateA, str, rateB);
     LayoutSetTextBoxText(field_38, "txt_value02", buf, 0);
-    setLayoutTextBoxNumber(field_38, "txt_value08", (u8)name72);
-    setLayoutTextBoxNumber(field_38, "txt_value09", (u8)name7a);
+    setLayoutTextBoxNumber(field_38, "txt_value08", name72);
+    setLayoutTextBoxNumber(field_38, "txt_value09", name7a);
     char* n1 = BdatTouchStringCell("MNU_item", "name", 0x7f);
     char* n2 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if ((u8)name61) {
-        sprintf(buf, "%s%d%s", n1, n2);
+    if (name61) {
+        sprintf(buf, "%s%d%s", n1, name61, n2);
     } else {
-        sprintf(buf, "%d%s", (u8)name61, n2);
+        sprintf(buf, "%d%s", name61, n2);
     }
     LayoutSetTextBoxText(field_38, "txt_value04", buf, 0);
     n1 = BdatTouchStringCell("MNU_item", "name", 0x7f);
     n2 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if ((u8)name69) {
-        sprintf(buf, "%s%d%s", n1, n2);
+    if (name69) {
+        sprintf(buf, "%s%d%s", n1, name69, n2);
     } else {
-        sprintf(buf, "%d%s", (u8)name69, n2);
+        sprintf(buf, "%d%s", name69, n2);
     }
     LayoutSetTextBoxText(field_38, "txt_value07", buf, 0);
     LayoutSetTextBoxFmtValue(field_38, "txt_value22", "", 0);
@@ -3509,245 +3481,175 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
 // anchor panes, then store the selection into the page tables (+0x220 kind,
 // +0x2c0 state byte 3, +0x2cc count byte) and the embedded item-box index.
 void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
-    // All pane lookups in this handler go through the layout's pane-finder
-    // sub-object (vtable slot 13), not the root pane.
-    setPaneVisible(field_38->GetRootPane()
-                      ->FindPaneByName("nul_para_50", true),
-                  1);
-    setPaneVisible(field_38->GetRootPane()
-                      ->FindPaneByName("txt_para50", true),
-                  1);
-    setPaneVisible(field_38->GetRootPane()
-                      ->FindPaneByName("txt_para51", true),
-                  1);
-    setPaneVisible(field_38->GetRootPane()
-                      ->FindPaneByName("txt_value50", true),
-                  1);
-    setPaneVisible(field_38->GetRootPane()
-                      ->FindPaneByName("txt_value51", true),
-                  1);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_50", true), 1);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para50", true), 1);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para51", true), 1);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value50", true), 1);
+    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value51", true), 1);
     BdatGetItemType(kind);
     BdatGetItemId(kind);
-    CItemData* obj = item;
-    u16 key = CItem_initItemImplInstances(obj)->getSkillId(obj);
-    // Count text: "xN" scaled by the vf08 slot count.
-    u32 id = CItem_initItemImplInstances(obj)->getRank(obj);
-    char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)id - 1));
+    u16 key = item->getSkillId();
+    // Rank text.
+    u8 rank = item->getRank();
+    char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
     LayoutSetTextBoxFmtValue(field_38, "txt_value50", str, 0);
-    // Name text from the bdat lookup keyed by the vf54 name key.
-    u16 nameKey = CItem_initItemImplInstances(obj)->getSkillId(obj);
-    char* name = BdatGetPtrDirect(
-        ::cf::CfBdat::spBtlSkillListFileData, "name", (u16)nameKey);
+    // Skill name.
+    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", item->getSkillId());
     LayoutSetTextBoxFmtValue(field_38, "txt_para51", name, 0);
-    // Detail text: when the vf90 value is present, suffix the unit string
-    // for rvs_type 3/4; otherwise bind the empty placeholder.
-    if (CItem_initItemImplInstances(obj)->getSkillValue(obj) == 0) {
+    // Skill value: rvs_type 3 and 4 are percentages.
+    if (item->getSkillValue() == 0) {
         LayoutSetTextBoxFmtValue(field_38, "txt_value51", "", 0);
     } else {
         char buf[0x20];
-        u8 type = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", (u16)key);
+        u8 type = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", key);
         if (type != 0) {
             if (type == 3 || type == 4) {
-                sprintf(buf, "%d%s",
-                        CItem_initItemImplInstances(obj)->getSkillValue(obj),
-                        BdatTouchStringCell("MNU_item", "name", 0x21));
+                char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                sprintf(buf, "%d%s", item->getSkillValue(), unit);
             } else {
-                sprintf(buf, "%d ",
-                        CItem_initItemImplInstances(obj)->getSkillValue(obj));
+                sprintf(buf, "%d ", item->getSkillValue());
             }
         } else {
-            sprintf(buf, "%d ",
-                    CItem_initItemImplInstances(obj)->getSkillValue(obj));
+            sprintf(buf, "%d ", item->getSkillValue());
         }
         LayoutSetTextBoxText(field_38, "txt_value51", buf, 0);
     }
-    // Category label: name-byte + 0x15 selects the category string.
-    u32 cat = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)key);
-    char* str3 = BdatTouchStringCell("MNU_item", "name", (u8)cat + 0x15);
+    // Where the crystal can be set.
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", key);
+    char* str3 = BdatTouchStringCell("MNU_item", "name", attach + 0x15);
     LayoutSetTextBoxFmtValue(field_38, "txt_para52", str3, 0);
-    // Cursor anchor: midpoint helper between the detail pane and anchor pane
-    // (both looked up again through the pane-finder sub-object).
-    nw4r::lyt::Pane* paneDetail =
-        field_38->GetRootPane()
-            ->FindPaneByName("txt_para51", true);
-    nw4r::lyt::Pane* paneAnchor =
-        field_38->GetRootPane()
-            ->FindPaneByName("nul_proportion", true);
+    nw4r::lyt::Pane* paneDetail = field_38->GetRootPane()->FindPaneByName("txt_para51", true);
+    nw4r::lyt::Pane* paneAnchor = field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, field_38->GetRootPane());
-    mPage.mItemIds[8] = (u16)key;
+    mPage.mItemIds[8] = key;
     mPage.mBytesA8[8] = 3;
-    mPage.mBytesB4[8] = obj->getRank();
-    mPage.SetValue(8, (short)CItem_initItemImplInstances(obj)->getSkillValue(obj));
-    nw4r::math::VEC3 pos2 = pos;
-    static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
+    mPage.mBytesB4[8] = item->getRank();
+    mPage.SetValue(8, item->getSkillValue());
+    mPage.SetPos(8, pos);
 }
 
 
-// Per-cell equip-box rebuild for the kind-2 page: for each of the three
-// slots, look the slot's item up, format the cell name/icon/stat texts into
-// the pane, and store the per-cell ids/bytes/shorts into the page tables at
-// +0x210/+0x2B8/+0x2C4/+0x2D0 (+ the page VEC3 records at +0x228). The
-// slot==-1 path reads the item's flag list instead.
+// Fill the three gem-slot rows of the equipment detail panel: icon, skill value
+// and name for a set crystal, for a fixed skill, or for an empty slot. The row's
+// skill, rank, value and pane position go to page slots 8..10.
 void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
-    if (b == 0) return;
-    if ((b)->field_00 == 0) return;
-    CItemImpl* impl = CItem_initItemImplInstances(b);
-    u16 count = (u16)impl->getSlotNum(b);
-    int idx = 0;
-    do {
-        char buf[0x20];
-        char buf40[0x20];
-        u8 i1 = (u8)idx + 1;
-        sprintf(buf, "pic_ethcol%02d", i1);
-        nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName(buf, true);
-        void* icon = 0;
-        u16 storeKind = 0;
-        u8 storeByte = 0;
-        s16 storeKey = 0;
-        if (idx >= count) {
-            setPaneVisible(pane, 0);
-            sprintf(buf, "txt_ethvalue%02d", i1);
-            LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
-            sprintf(buf, "txt_eth%02d", i1);
-            LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
-        } else {
-            setPaneVisible(pane, 1);
-            s16 slot = CItem_initItemImplInstances(b)
-                           ->getSlotGemId(b, (u8)idx);
-            if (slot != -1) {
-                CItemData* item = CItem_kindPtr(3, slot);
-                BdatHeader* g = ::cf::CfBdat::spBtlSkillListFileData;
-                u16 kind = (u16)CItem_initItemImplInstances(item)->getSkillId(item);
-                storeKind = kind;
-                char* name = BdatTouchStringCell("MNU_item", "name",
-                                            0x1e - (item->getRank() - 1));
-                switch ((u8)BdatGetU8Direct(g, "atr_type", kind)) {
-                case 0:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
-                    break;
-                case 4:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0);
-                    break;
-                case 5:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0);
-                    break;
-                case 6:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0);
-                    break;
-                case 7:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0);
-                    break;
-                case 8:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0);
-                    break;
-                case 9:
-                    icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0);
-                    break;
+    if (b == NULL) return;
+    if (b->field_00 == 0) return;
+    u16 count = CItem_initItemImplInstances(b)->getSlotNum(b);
+    for (u8 i = 0; i < 3; i++) {
+        char text[0x20];
+        char name[0x20];
+        sprintf(name, "pic_ethcol%02d", (i + 1));
+        nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName(name, true);
+        u32 skillId = 0;
+        u8 rank = 0;
+        s16 value = 0;
+        if (i < count) {
+            setPaneVisible(pane, true);
+            void* icon = NULL;
+            s16 gemId = CItem_initItemImplInstances(b)->getSlotGemId(b, i);
+            if (gemId != -1) {
+                // A crystal item is set in the slot.
+                CItemData* item = CItem_kindPtr(3, gemId);
+                BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                skillId = item->getSkillId();
+                char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (item->getRank() - 1));
+                switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
+                case 0: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0); break;
+                case 4: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0); break;
+                case 5: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0); break;
+                case 6: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0); break;
+                case 7: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0); break;
+                case 8: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0); break;
+                case 9: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0); break;
                 }
-                u32 key90 = CItem_initItemImplInstances(item)->getSkillValue(item);
-                if (key90 == 0) {
-                    sprintf(buf, "txt_ethvalue%02d", i1);
-                    LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
+                if (item->getSkillValue() == 0) {
+                    sprintf(name, "txt_ethvalue%02d", (i + 1));
+                    LayoutSetTextBoxFmtValue(field_38, name, "", 0);
                 } else {
-                    u8 v = BdatGetU8Direct(g, "rvs_type", kind);
-                    if (v != 0 && (u8)(v - 3) <= 1) {
-                        char* str = BdatTouchStringCell("MNU_item", "name", 0x21);
-                        sprintf(buf40, "%d%s", key90, str);
-                    } else {
-                        sprintf(buf40, "%d ", key90);
-                    }
-                    sprintf(buf, "txt_ethvalue%02d", i1);
-                    LayoutSetTextBoxText(field_38, buf, buf40, 0);
-                }
-                char* str2 = BdatGetPtrDirect(g, "name", kind);
-                sprintf(buf40, "%s%s", str2, name);
-                storeByte = item->getRank();
-                storeKey = (s16)CItem_initItemImplInstances(item)->getSkillValue(item);
-                PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
-            } else {
-                CItemRec* entry = CItem_initItemImplInstances(b)
-                                           ->getSlotGem(b, (u8)idx);
-                if (entry != 0 && (entry->field_04 & 1)) {
-                    u16 kind2 = (u16)((entry->field_00 >> 16) & 0xFFF);
-                    BdatHeader* g2 = ::cf::CfBdat::spBtlSkillListFileData;
-                    u32 bits3 = (entry->field_00 >> 22) & 7;
-                    storeKind = kind2;
-                    char* name2 = BdatTouchStringCell("MNU_item", "name", 0x1e - (bits3 - 1));
-                    switch ((u8)BdatGetU8Direct(g2, "atr_type", kind2)) {
-                    case 0:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
-                        break;
-                    case 4:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0);
-                        break;
-                    case 5:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0);
-                        break;
-                    case 6:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0);
-                        break;
-                    case 7:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0);
-                        break;
-                    case 8:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0);
-                        break;
-                    case 9:
-                        icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0);
-                        break;
-                    }
-                    s16 bit11 = (s16)((entry->field_00 >> 11) & 0x7FF);
-                    if (bit11 == 0) {
-                        sprintf(buf, "txt_ethvalue%02d", i1);
-                        LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
-                    } else {
-                        u32 v2 = BdatGetU8Direct(g2, "rvs_type", kind2);
-                        if (v2 != 0 && (u8)((u8)v2 - 3) <= 1) {
-                            char* str3 = BdatTouchStringCell("MNU_item", "name", 0x21);
-                            sprintf(buf40, "%d%s", bit11, str3);
+                    u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
+                    if (type != 0) {
+                        if (type == 3 || type == 4) {
+                            char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                            sprintf(text, "%d%s", item->getSkillValue(), unit);
                         } else {
-                            sprintf(buf40, "%d ", bit11);
+                            sprintf(text, "%d ", item->getSkillValue());
                         }
-                        sprintf(buf, "txt_ethvalue%02d", i1);
-                        LayoutSetTextBoxText(field_38, buf, buf40, 0);
+                    } else {
+                        sprintf(text, "%d ", item->getSkillValue());
                     }
-                    char* str4 = BdatGetPtrDirect(g2, "name", kind2);
-                    sprintf(buf40, "%s%s", str4, name2);
-                    storeByte = (u8)bits3;
-                    storeKey = (s16)((entry->field_00 >> 11) & 0x7FF);
-                    PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
+                    sprintf(name, "txt_ethvalue%02d", (i + 1));
+                    LayoutSetTextBoxText(field_38, name, text, 0);
+                }
+                sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
+                rank = item->getRank();
+                value = item->getSkillValue();
+            } else {
+                CItemRec* gem = CItem_initItemImplInstances(b)->getSlotGem(b, i);
+                if (gem != NULL && gem->mSlot.lo) {
+                    // The slot carries a fixed skill.
+                    BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                    skillId = gem->mSlot.hi;
+                    char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (gem->mWord.mC - 1));
+                    switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
+                    case 0: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0); break;
+                    case 4: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0); break;
+                    case 5: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0); break;
+                    case 6: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0); break;
+                    case 7: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0); break;
+                    case 8: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0); break;
+                    case 9: icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0); break;
+                    }
+                    if ((s16)gem->mWord.mB == 0) {
+                        sprintf(name, "txt_ethvalue%02d", (i + 1));
+                        LayoutSetTextBoxFmtValue(field_38, name, "", 0);
+                    } else {
+                        u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
+                        if (type != 0) {
+                            if (type == 3 || type == 4) {
+                                char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                                sprintf(text, "%d%s", (s16)gem->mWord.mB, unit);
+                            } else {
+                                sprintf(text, "%d ", (s16)gem->mWord.mB);
+                            }
+                        } else {
+                            sprintf(text, "%d ", (s16)gem->mWord.mB);
+                        }
+                        sprintf(name, "txt_ethvalue%02d", (i + 1));
+                        LayoutSetTextBoxText(field_38, name, text, 0);
+                    }
+                    sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
+                    rank = gem->mWord.mC;
+                    value = gem->mWord.mB;
                 } else {
+                    // Empty slot.
                     icon = field_34->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
-                    sprintf(buf, "txt_ethvalue%02d", i1);
-                    LayoutSetTextBoxFmtValue(field_38, buf, "", 0);
-                    sprintf(buf40, "%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
-                    sprintf(buf, "txt_eth%02d", i1);
-                    LayoutSetTextBoxText(field_38, buf, buf40, 0);
-                    PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
+                    sprintf(name, "txt_ethvalue%02d", (i + 1));
+                    LayoutSetTextBoxFmtValue(field_38, name, "", 0);
+                    sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
                 }
             }
+            sprintf(name, "txt_eth%02d", (i + 1));
+            LayoutSetTextBoxText(field_38, name, text, 0);
+            if (icon != NULL) {
+                PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
+            }
+        } else {
+            setPaneVisible(pane, false);
+            sprintf(name, "txt_ethvalue%02d", (i + 1));
+            LayoutSetTextBoxFmtValue(field_38, name, "", 0);
+            sprintf(name, "txt_eth%02d", (i + 1));
+            LayoutSetTextBoxFmtValue(field_38, name, "", 0);
         }
-        nw4r::lyt::Pane* pane193 =
-            field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, pane193, field_38->GetRootPane());
-        u8 v = (u8)(idx + 8);
-        if (v < 0xc) {
-            mPage.mItemIds[v] = storeKind;
-        }
-        if (v < 0xc) {
-            mPage.mBytesA8[v] = 3;
-        }
-        if (v < 0xc) {
-            mPage.mBytesB4[v] = storeByte;
-        }
-        if (v < 0xc) {
-            mPage.mValues[v] = storeKey;
-        }
-        if (v < 0xc) {
-            static_cast<nw4r::math::VEC3&>(mPage.mPos[v]) = out;
-        }
-        idx++;
-    } while (idx < 3);
+        nw4r::lyt::Pane* anchor = field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, anchor, field_38->GetRootPane());
+        u8 slot = i + 8;
+        if (slot < 12) mPage.mItemIds[slot] = skillId;
+        if (slot < 12) mPage.mBytesA8[slot] = 3;
+        if (slot < 12) mPage.mBytesB4[slot] = rank;
+        if (slot < 12) mPage.mValues[slot] = value;
+        mPage.SetPos(slot, pos);
+    }
 }
 
 // Release the grid item selected by (unk_1f4 + unk_1f5*5) from its owner.

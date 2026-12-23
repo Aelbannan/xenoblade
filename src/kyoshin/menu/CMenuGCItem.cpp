@@ -20,7 +20,7 @@
 #include "kyoshin/CBgTexApi.hpp"
 
 // Data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags; // render-gate mode bitfield (.sbss; bit 21 = busy)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // C-linkage callees (retail unmangled names for the func_ helpers).
 

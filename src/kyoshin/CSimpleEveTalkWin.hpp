@@ -115,5 +115,5 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner);
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CSimpleEveTalkWin* spEveTalkWinInstance;  // singleton instance (.sbss)
 extern u8 sEveTalkWinTerminated;                  // Term flag (.sbss)
-extern u32 gmPauseFlags;                 // cbRenderBefore flag (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* pParent, CScn* pScene, u32 text, const char* msgSrc, u8 flag);

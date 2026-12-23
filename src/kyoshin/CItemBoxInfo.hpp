@@ -185,8 +185,8 @@ public:
     s32 CalcBonus1(u16 b, s32 arg2, CItemData* d);
     s32 CalcBonus2(u16 b, s32 arg2, CItemData* d);
     s32 GetEffect(u16 lookup_key, u32 category, CItemData* arg3);
-    s32 SumGemBonus(u32 member, u32 category, CItemData* candidate, s32 slot);
-    s32 GetCondStat(u32 member, u32 stat);
+    s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
+    s32 GetCondStat(u16 member, u32 stat);
     u32 TestBdatFlag(u32 arg1, CItemData* arg2);
     u32 SumTypeCounts(u16 arg2, u32 itemId);
     u32 CheckGemChain(u16 lookup_key, CItemData* arg3);
@@ -287,8 +287,8 @@ public:
     s32 CalcBonus1(u16 b, s32 arg2, u32 itemKey);
     s32 CalcBonus2(u16 b, s32 arg2, u32 itemKey);
     u32 GetCondStat2D(u32 member);
-    s32 GetEffect(u32 b, u32 c, u32 itemKey);
-    u32 GetCondStatById(u32 arg1, u32 arg2);
+    s32 GetEffect(u16 b, u32 c, u32 itemKey);
+    u32 GetCondStatById(u16 arg1, u32 arg2);
     u32 TestBdatFlag(u32 arg1, u32 arg2);
     u32 SumTypeCounts(u16 arg2, u32 itemId);
     bool TestEquip(u16 b, u32 itemKey);

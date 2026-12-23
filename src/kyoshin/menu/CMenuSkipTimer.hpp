@@ -46,5 +46,5 @@ public:
 };
 
 // Global mode bitfield defined in kyoshin/CUICfManager.cpp (.sbss).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 

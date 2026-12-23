@@ -70,7 +70,7 @@ cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern s32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
 // Frame-target word: getTargetFramerate() * 300 (ctor + syncBusyDimming/80166150).
 extern s32 gEventFrameCounter[2];
-extern u32 gmPauseFlags; // event flag word (bit7 tested by isEventPending)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 // Init: 0xAE suffix strings appended to each entry (walked by pointer).
 extern const char* sCTaskREventNameSuffixes[];
 // Event-name suffix table walked by evtLookupEntryWord (32 const char* entries).
@@ -179,7 +179,7 @@ namespace cf{
 
         u32 field_0x64;             //0x064
         u32 field_0x68;             //0x068
-        u32 field_0x6C;             //0x06C flag word (0x100 set/cleared by viBeginFrame)
+        ml::CFlags<u32> field_0x6C; //0x06C flag word (0x100 set/cleared by viBeginFrame)
         CInfoCf mInfoCf;            //0x070 settings singleton (0x14 bytes)
         CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
         CTaskREvtSequence* field_0xB0;    //0x0B0 running event sequence task (null-checked by viBeginFrame)

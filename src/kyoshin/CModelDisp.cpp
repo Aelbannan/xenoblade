@@ -284,7 +284,7 @@ void CModelDisp::updateSlots() {
                     break;
                 }
             }
-            setAnimSubPos(&h->actParam, &ml::CVec3(subX, subY, subZ));
+            h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
             h->actParam.field0C.set(0x160);
             // +0x04 is an integer word in retail: ModelDispEquip_SetActParamParent stays
             // out of line only with the pointer-to-int conversion in its body.

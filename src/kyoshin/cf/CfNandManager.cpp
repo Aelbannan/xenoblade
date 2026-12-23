@@ -31,7 +31,7 @@
 // typed .bss/.sbss zero-fill (nobits compare sizes only; small sbss objects
 // stay in .sbss automatically, no section attr needed).
 u8 sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing and the per-slot save headers
-char gCfNandPartySnapshot[0x38];
+CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
 unsigned char gNandTeardownByte;
@@ -94,8 +94,7 @@ struct CfNandSaveImageV1 {
     CfNandSaveTagBlock flagTag;
     u8 flagData[0x1220];
     CfNandSaveTagBlock gameTag;
-    u8 workHead[0x41F0];
-    CfNandWorkEntry workEntry[14];
+    CfNandWorkBuf work;
     u8 pad11E88[0x18];
     CfNandSaveTagBlock timeTag;
     CfNandProgressArea progress;
@@ -173,42 +172,6 @@ cf::CfNandManager::CfNandManager(void* arg)
     mMoveHook = &CfNandManager::NandFileEvent;
     gCfNandRestoredEventFlag = 0;
     clearPending();
-}
-
-#pragma inline_max_size(0x4000)
-#pragma inline_max_total_size(0x8000)
-// Copy the head of a character entry (both directions of the save).
-static inline void copyEntryHead(CfNandEntryHead* dst, const CfNandEntryHead* src) {
-    dst->field_00 = src->field_00;
-    dst->field_02 = src->field_02;
-    dst->field_0E = src->field_0E;
-    dst->items = src->items;
-    dst->stats = src->stats;
-    dst->arts = src->arts;
-}
-
-inline static void expandWorkEntry(cf::CtrlObjectParamEntry* entry, CfNandWorkEntry* saved) {
-    copyEntryHead(reinterpret_cast<CfNandEntryHead*>(entry), &saved->head);
-    entry->mParam.unk1650 = saved->battleParams;
-    *entry->mParam.CActorParam_getBattleParams() = entry->mParam.unk1650;
-
-    entry->mParam.unk1600 = saved->f2A0;
-    entry->mParam.unk1604 = saved->f2A4;
-    entry->mParam.unk1608 = saved->f2A8;
-    entry->mParam.mTension = saved->mTension;
-
-    u8 flag = saved->f2C0 != 0;
-    gmVoiceFlag5D = flag;
-    gNandTeardownByte = flag;
-    KizunagramUnpackChart(&saved->kizuna, &entry->mStatusTable);
-}
-
-inline static void restoreNameTable(CfNandSaveNameTable* names) {
-    rebuildTboxPool();
-    reslist<cf::TboxInfo>* list = getReslistC48();
-    for (u32 i = 0; i < names->count; i++) {
-        list->push_back(names->entries[i]);
-    }
 }
 
 // Validate the CRC chain of an on-media save image. Returns 1 when every
@@ -332,7 +295,7 @@ int NandCheckSave(UNKTYPE* block) {
         if (crc != v1->flagTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->workHead, 0x6C28);
+        crc = mtl::MemManager::calculateCrc(v1->work.head, 0x6C28);
         if (crc != v1->gameTag.crc) {
             result = 0;
         }
@@ -393,11 +356,24 @@ int NandApplySave(CfNandSaveImage* image) {
         memcpy(live, work->head, sizeof(work->head));
         for (u32 i = 1; i < 14; i++) {
             cf::CtrlObjectParamEntry* entry = &live->entries[i];
-            expandWorkEntry(entry, &work->entry[i]);
+            CfNandWorkEntry* saved = &work->entry[i];
+            CfNandEntryHead* dst = reinterpret_cast<CfNandEntryHead*>(entry);
+            dst->field_00 = saved->head.field_00;
+            dst->field_02 = saved->head.field_02;
+            dst->field_0E = saved->head.field_0E;
+            dst->items = saved->head.items;
+            dst->stats = saved->head.stats;
+            dst->arts = saved->head.arts;
+            entry->mParam.unk1650 = saved->battleParams;
+            *entry->mParam.CActorParam_getBattleParams() = entry->mParam.unk1650;
+            entry->mParam.setCurrencies(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.mTension = saved->mTension;
+            gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
+            KizunagramUnpackChart(&saved->kizuna, &entry->mStatusTable);
             entry->refreshCharEntry(0);
         }
-        u8* tail = work->entry[0].tail;
-        const u16* events = (const u16*)(((u32)tail & 1) != 0 ? tail + 1 : tail);
+        CfNandWorkEntry* first = &work->entry[0];
+        const u16* events = (const u16*)(((u32)first->tail & 1) != 0 ? first->tail + 1 : first->tail);
         int n = 0;
         while (n < *events && n < 16) {
             cf::CfGameManager::queueEventId(*events);
@@ -409,74 +385,91 @@ int NandApplySave(CfNandSaveImage* image) {
         CfT_PlayClockReset(progress->f04);
         gCfTCalendarDay = progress->f08;
         gCfTCalendarYear = progress->f0A;
-        *(CfNandPartySnapshot*)gCfNandPartySnapshot = image->snapshot;
+        gCfNandPartySnapshot = image->snapshot;
         memcpy(spItemBlock, image->itemBlob, 0x12120);
         cfCam_storeFollowD(&image->camBlock.mRelativePos, image->camBlock.f0C);
-        loadReloadInfo(&image->wthrBlock);
+        cf::ReloadInfo* wthr = &image->wthrBlock;
+        loadReloadInfo(wthr);
         cf::CfGameManager::fadeOutGameEffects();
         mineLoadFromSave(image->mineRegion);
-        restoreNameTable(&image->names);
+        CfNandSaveNameTable* names = &image->names;
+        rebuildTboxPool();
+        reslist<cf::TboxInfo>* list = getReslistC48();
+        for (u32 i = 0; i < names->count; i++) {
+            list->push_back(names->entries[i]);
+        }
         if (valid != 0) {
             updateConfig(image->optdBlob, true);
         }
         u16 count = CtrlRemote_TouchBitByArg(0x3F);
         if (count == 0) {
-            count = image->wthrBlock.field_0E;
+            count = wthr->field_0E;
         }
         if (count != 0) {
             cf::CfGameManager::setEventCounterA(count);
         }
     } else {
         CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;
-        if (v1->flagTag.crc != mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214())) {
+        u16 crc = mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214());
+        if (crc != v1->flagTag.crc) {
             ok = 0;
         }
-        if (v1->gameTag.crc != mtl::MemManager::calculateCrc(v1->workHead, 0x6C28)) {
+        crc = mtl::MemManager::calculateCrc(v1->work.head, 0x6C28);
+        if (crc != v1->gameTag.crc) {
             ok = 0;
         } else if (v1->gameTag.length != 0x6C50) {
             ok = 0;
         }
-        if (v1->timeTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->progress, 0xC)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->progress, 0xC);
+        if (crc != v1->timeTag.crc) {
             ok = 0;
         } else if (v1->timeTag.length != 0x30) {
             ok = 0;
         }
-        if (v1->partyTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->snapshot, 0x34)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->snapshot, 0x34);
+        if (crc != v1->partyTag.crc) {
             ok = 0;
         } else if (v1->partyTag.length != 0x50) {
             ok = 0;
         }
-        if (v1->camTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->camBlock, 0x10)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->camBlock, 0x10);
+        if (crc != v1->camTag.crc) {
             ok = 0;
         } else if (v1->camTag.length != 0x30) {
             ok = 0;
         }
-        if (v1->itemTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->itemBlob, 0x157D0)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->itemBlob, 0x157D0);
+        if (crc != v1->itemTag.crc) {
             ok = 0;
         } else if (v1->itemTag.length != 0x157F0) {
             ok = 0;
         }
-        if (v1->wthrTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->wthrBlock, 0x10)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->wthrBlock, 0x10);
+        if (crc != v1->wthrTag.crc) {
             ok = 0;
         } else if (v1->wthrTag.length != 0x30) {
             ok = 0;
         }
-        if (v1->sndTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->sndArea, 0x10)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->sndArea, 0x10);
+        if (crc != v1->sndTag.crc) {
             ok = 0;
         } else if (v1->sndTag.length != 0x30) {
             ok = 0;
         }
-        if (v1->mineTag.crc != mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion))) {
+        crc = mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion));
+        if (crc != v1->mineTag.crc) {
             ok = 0;
         } else if (v1->mineTag.length != 0x3B0) {
             ok = 0;
         }
-        if (v1->tboxTag.crc != mtl::MemManager::calculateCrc((const u8*)&v1->names, 0x234)) {
+        crc = mtl::MemManager::calculateCrc((const u8*)&v1->names, 0x234);
+        if (crc != v1->tboxTag.crc) {
             ok = 0;
         } else if (v1->tboxTag.length != 0x410) {
             ok = 0;
         }
-        if (v1->optdTag.crc != mtl::MemManager::calculateCrc(v1->optdBlob, 0x40)) {
+        crc = mtl::MemManager::calculateCrc(v1->optdBlob, 0x40);
+        if (crc != v1->optdTag.crc) {
             ok = 0;
         } else if (v1->optdTag.length != 0x50) {
             ok = 0;
@@ -485,16 +478,31 @@ int NandApplySave(CfNandSaveImage* image) {
         u32 flagLen = CtrlRemote_GetFixedSize1214();
         memcpy(CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
         live = CtrlRemote_GetFileEventIds();
-        memcpy(live, v1->workHead, 0x41F0);
+        CfNandWorkBuf* work = &v1->work;
+        memcpy(live, work->head, sizeof(work->head));
         for (u32 i = 1; i < 14; i++) {
-            expandWorkEntry(&live->entries[i], &v1->workEntry[i]);
+            cf::CtrlObjectParamEntry* entry = &live->entries[i];
+            CfNandWorkEntry* saved = &work->entry[i];
+            CfNandEntryHead* dst = reinterpret_cast<CfNandEntryHead*>(entry);
+            dst->field_00 = saved->head.field_00;
+            dst->field_02 = saved->head.field_02;
+            dst->field_0E = saved->head.field_0E;
+            dst->items = saved->head.items;
+            dst->stats = saved->head.stats;
+            dst->arts = saved->head.arts;
+            entry->mParam.unk1650 = saved->battleParams;
+            *entry->mParam.CActorParam_getBattleParams() = entry->mParam.unk1650;
+            entry->mParam.setCurrencies(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.mTension = saved->mTension;
+            gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
+            KizunagramUnpackChart(&saved->kizuna, &entry->mStatusTable);
         }
-        CfT_FrameTimerSet(&v1->progress.frameTimer);
-        CfT_PlayClockReset(v1->progress.f04);
-        gCfTCalendarDay = v1->progress.f08;
-        gCfTCalendarYear = v1->progress.f0A;
-        CfNandPartySnapshot* snapDst = (CfNandPartySnapshot*)gCfNandPartySnapshot;
-        *snapDst = v1->snapshot;
+        CfNandProgressArea* progress = &v1->progress;
+        CfT_FrameTimerSet(&progress->frameTimer);
+        CfT_PlayClockReset(progress->f04);
+        gCfTCalendarDay = progress->f08;
+        gCfTCalendarYear = progress->f0A;
+        gCfNandPartySnapshot = v1->snapshot;
 
         CItemBlock* item = spItemBlock;
         CItemBlockV1* blob = &v1->itemBlob;
@@ -522,13 +530,20 @@ int NandApplySave(CfNandSaveImage* image) {
         item->mFlag1A = blob->mCount0C;
         item->mFlag1C = blob->mCount0C;
 
-        cfCam_storeFollowD(&v1->camBlock.mRelativePos, v1->camBlock.f0C);
+        CfNandCamBlock* cam = &v1->camBlock;
+        cfCam_storeFollowD(&cam->mRelativePos, cam->f0C);
         loadReloadInfo(&v1->wthrBlock);
-        setMasterVolume(v1->sndArea.f00, 0.0f);
-        MenuSnd_SetSeVolPush_95F4(v1->sndArea.f04);
-        MenuSnd_SetMasterAndPush_9510(v1->sndArea.f08);
+        CfNandSndArea* snd = &v1->sndArea;
+        setMasterVolume(snd->f00, 0.0f);
+        MenuSnd_SetSeVolPush_95F4(snd->f04);
+        MenuSnd_SetMasterAndPush_9510(snd->f08);
         mineLoadFromSave(v1->mineRegion);
-        restoreNameTable(&v1->names);
+        CfNandSaveNameTable* names = &v1->names;
+        rebuildTboxPool();
+        reslist<cf::TboxInfo>* list = getReslistC48();
+        for (u32 i = 0; i < names->count; i++) {
+            list->push_back(names->entries[i]);
+        }
         if (ok != 0) {
             updateConfig(v1->optdBlob, true);
         }
@@ -588,7 +603,7 @@ void cf::CfNandManager::cbRenderBefore(CScn*) {
 // Address of the shared party-snapshot block (read by CfGameManager and the
 // status/save windows).
 CfNandPartySnapshot* NandPartySnap() {
-    return (CfNandPartySnapshot*)gCfNandPartySnapshot;
+    return &gCfNandPartySnapshot;
 }
 
 // Nonzero while the NAND request queue still has work: the global CNand's
@@ -649,7 +664,13 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
         CfNandWorkEntry* out = &dst->entry[i];
         cf::CActorParam_UnkStruct3* params = src->mParam.CActorParam_getBattleParams();
 
-        copyEntryHead(&out->head, reinterpret_cast<CfNandEntryHead*>(src));
+        const CfNandEntryHead* head = reinterpret_cast<const CfNandEntryHead*>(src);
+        out->head.field_00 = head->field_00;
+        out->head.field_02 = head->field_02;
+        out->head.field_0E = head->field_0E;
+        out->head.items = head->items;
+        out->head.stats = head->stats;
+        out->head.arts = head->arts;
         out->battleParams = src->mParam.unk1650;
         // The live values, capped by the saved maxima.
         out->battleParams.field_04 = min(params->field_04, out->battleParams.field_10);

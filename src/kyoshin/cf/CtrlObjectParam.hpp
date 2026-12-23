@@ -279,7 +279,7 @@ namespace cf {
         // Copy the live actor's param back into mParam.
         void syncParamFromActor();
         void applyArtsRankUp(u32 value, u32 a, u32 b);
-        void writeArtsCounter(u16 arg2);
+        void writeArtsCounter(u32 arg2);
         // Current arts row key (equip.stats[5] +0x1C; selects artsRows[]).
         u32 getCurrentRowKey();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears

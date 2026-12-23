@@ -177,7 +177,6 @@ public:
 // &ctor-local bdat handle slot like the sibling gimmick ctors).
 
 // Global flag word tested by GimObjCheckStepBusy (bit 5 = object busy).
-extern u32 gmPauseFlags;
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (unmangled retail symbols used by this TU).  These are

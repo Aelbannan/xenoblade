@@ -107,7 +107,7 @@ struct CSysWinData {
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;            // cbRenderBefore flag (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 

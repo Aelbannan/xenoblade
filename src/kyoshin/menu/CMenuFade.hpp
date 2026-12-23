@@ -39,7 +39,7 @@ public:
     s32 mDir;                                   // 0x98 - ctor dir; selects win_black pane colour (0 = 0xff, 1 = all bits)
 };
 
-extern u32 gmPauseFlags; // .sbss pause bitfield (bit 21 holds menus)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // Fade menu factory (us-80114760), queued by CUICfManager_queueFadeMenu.

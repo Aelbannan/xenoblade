@@ -110,7 +110,7 @@ void advanceKizunaWindow(CMenuKizunaTalk* window);
 void driveKizunaTalkPad(CMenuKizunaTalk* window);
 void pollKizunaTalkReady(CMenuKizunaTalk* window);
 
-extern u32 gmPauseFlags;  // .sbss pause bitfield (bit 21 holds menus)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // Member imports now come from their real headers: CSysWin's ctor/dtor

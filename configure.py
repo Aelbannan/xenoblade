@@ -487,7 +487,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp"),
             Object(Matching, "kyoshin/plugin/pluginPad.cpp"),
             Object(NonMatching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-inline noauto", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/cf/IResInfo.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/IResInfo.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
@@ -606,7 +606,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuShopSell.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuShopBuy.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             Object(Matching, "kyoshin/menu/code_8018C5FC.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfResPcImpl.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfResPcImpl.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
@@ -695,7 +695,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
             Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             Object(NonMatching, "kyoshin/cf/CfNandManager.cpp"),
-            Object(NonMatching, "kyoshin/code_802405F4.cpp"),
+            Object(Matching, "kyoshin/code_802405F4.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
             Object(Matching, "kyoshin/CMapSel.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CFade.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

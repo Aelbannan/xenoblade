@@ -172,7 +172,7 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 
 // CSysWinScenarioLog::Move helpers.
 u32  MenuTutorialIsCreated();
-extern "C" u32  gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Retail-unmangled scenario-counter entry points defined in code_8028130C:
 // their one canonical declaration lives in SysWinLogCounterApi.hpp.

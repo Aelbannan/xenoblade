@@ -41,7 +41,7 @@ u32 MenuTutorialIsCreated();
 // extern "C" for MWCC to re-mangle it.
 
 // Shop-sell render-gate mode bitfield (.sbss; bit 21 = busy).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 /* Constructor: bases and members are built in layout order, then the state
  * byte is cleared. */

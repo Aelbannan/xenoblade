@@ -115,7 +115,7 @@ class CScn;
 // Unit-local helpers (defined in this TU; unmangled retail symbols).
 void refreshPartyHeader(CPartyState*);
 void swapPartyMembers(CPartyState*);
-void scalePartySlotPane(CPartyState*, u32, const char*);
+void scalePartySlotPane(CPartyState*, u16, const char*);
 
 // Cursor per-frame update (defined in the CCur unit).
 

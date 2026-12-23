@@ -81,7 +81,7 @@ u16 BdatGetItemId(u32 row);
 // BDAT file of the item's type table (0 when the item table is not loaded).
 BdatHeader* LookupItemTypeTable(u32 row);
 char* BuildItemNameStr(u32 row);
-int BdatGetSexFlag(u32 row);
+u8 BdatGetSexFlag(u32 row);
 u32 MapSexFlagGroup(u32 row);
 u32 BdatGetRankByName(u32 row);
 // `str` is a decimal row id; returns the name cell for a positive id,

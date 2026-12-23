@@ -90,7 +90,6 @@ extern "C" void __construct_array(void*, void*, void*, u32, u32);
 u32 PTNotice_IsActive_3C10();
 
 extern "C" bool isQuestLogMenuActive();
-extern "C" u32 gmPauseFlags;
 int QstCnt_HasInstance_6B94();
 CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
 void invalidateQstFlag();

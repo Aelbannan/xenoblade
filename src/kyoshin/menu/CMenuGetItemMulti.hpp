@@ -150,7 +150,7 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 
 // Global flag word: bit 21 (0x200000) gates the render path (cbRenderBefore)
 // and is cleared by Term.
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // Item-window font/table pointers (.sbss) used by the category-4/8 item

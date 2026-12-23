@@ -42,7 +42,7 @@ using cf::CfPartyInfo;
 using cf::CfPartyInfoSortKey;
 
 // ---- retail data labels / runtime helpers ----------------------------------
-extern u32 gmGameFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Manager-instance globals.
 extern unsigned char sPartsChangeEntryActive;
@@ -662,7 +662,6 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
 // near list. A record is in range when the distance test passes against
 // its own reload radius (fixed, or measured from the player's radius), or
 // when it only needs the player to be level with it.
-extern u32 gmPauseFlags;
 extern f32 sReslistGaugeB;
 u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {

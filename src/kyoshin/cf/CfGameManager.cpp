@@ -179,8 +179,8 @@ CScn* gmScene;
 CProcess* gmResManager;
 CProcess* gmTaskMain;
 CProcess* gmPadTask;
-u32 gmGameFlags;
-u32 gmPauseFlags;
+ml::CFlags<u32> gmGameFlags(0);
+ml::CFlags<u32> gmPauseFlags(0);
 ml::CFlags<u32> gmPresentationFlag2C(0);
 u32 gmQueuedEventCount;
 bool gmGlobalFlag34;
@@ -864,7 +864,7 @@ bool cf::CfGameManager::isGameFlagEnabled() {
 
 
 bool isGameFlagMaskSet(u32 mask) {
-    return (gmGameFlags & mask) != 0;
+    return gmGameFlags.test(mask);
 }
 
 void cf::CfGameManager::func_8007CBEC() {
@@ -2024,33 +2024,29 @@ void cf::CfGameManager::syncItemGroups() {
 }
 
 
+// True when a character id (never 0) is one of the nine in a list.
+// name-guess: retail inlines it into both roster loops.
+static inline bool isMemberListed(const s16* list, int charId) {
+    if (charId > 0) {
+        for (int i = 0; i < 9; ++i) {
+            if (charId == list[i]) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     party->validate();
-    u16 match[9];
-    const int* slotWords = party->ids.arr1;
-    for (int i = 0; i < 9; ++i) {
-        match[i] = static_cast<u16>(slotWords[i]);
-    }
+    s16 match[9] = {party->ids.arr1[0], party->ids.arr1[1], party->ids.arr1[2], party->ids.arr2[0], party->ids.arr2[1],
+                    party->ids.arr2[2], party->ids.arr2[3], party->ids.arr2[4], party->ids.arr2[5]};
 
     const s16* list = static_cast<const s16*>(inList);
 
-    // Camera-manager dispatch (getter invoked twice: null test + use).
-    // Slot 0x5C is CfObject::syncEnableState (slot owner: cf::CfObject;
-    // enable-state propagation hook; base impl + hand vtables spell the Fv
-    // name in CfObjectEff/CfObjectModel/CfCollSphereImpl, so the virtual
-    // keeps its Unk spelling and this calls the inline alias).
-    // Retail passes r4 (resetBattleGauge forwards its data arg, here 0) -
-    // the no-arg decl is a known cross-TU residual.
-    // NOTE (W58): the alias does NOT inline here - the unit compiles with
-    // -inline noauto, which also blocks ALL inlining INTO the caller
-    // (repo-proven: MWCC_CASES ResTev::GXSetTevOrder). Decomp emits a `bl`
-    // to the alias where retail has the virtual `bctrl`; recorded as a
-    // non-pad matching residual (function is 2%-matched for 340 unrelated
-    // structural reasons). A future virtual-rename wave (symbols
-    // rename-all incl. the hand vtables) collapses it to `bctrl`.
-    if (cf::CfGameManager::getInstance()->getActiveCameraObject()) {
-        cf::CfGameManager::getInstance()->getActiveCameraObject()->setTarget(0);
+    if (cf::CfGameManager::getActiveCameraObject()) {
+        cf::CfGameManager::getActiveCameraObject()->setTarget(0);
     }
 
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
@@ -2062,121 +2058,78 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     }
 
     // Drop rows no longer present in the input list.
-    for (int i = 0; i < 9; ++i) {
-        s16 x = match[i];
-        if (x != 0) {
-            bool listed = false;
-            if (x > 0) {
-                for (int c = 0; c < 9; ++c) {
-                    if (x == list[c]) {
-                        listed = true;
-                        break;
-                    }
-                }
-            }
-            if (!listed) {
-                cf::CfGameManager::transferMemberEquipment(static_cast<u16>(x), 0);
-                party->clearValue(x);
-            }
+    for (int i = 0; i < ARRAY_SIZE(match); ++i) {
+        if (match[i] != 0 && !isMemberListed(list, match[i])) {
+            cf::CfGameManager::transferMemberEquipment(match[i], 0);
+            party->clearValue(match[i]);
         }
+    }
+    if (mode) {
+        party->compact();
     }
 
     // Insert rows in the input list that are not yet in the roster.
-    for (int i = 0; i < 9; ++i) {
-        s16 x = list[i];
-        if (x != 0) {
-            bool listed = false;
-            if (x > 0) {
-                for (int c = 0; c < 9; ++c) {
-                    if (x == match[c]) {
-                        listed = true;
-                        break;
-                    }
+    for (int i = 0; i < ARRAY_SIZE(match); ++i) {
+        if (list[i] != 0 && !isMemberListed(match, list[i])) {
+            CItem_famFlag(list[i], 1);
+            cf::CfGameManager::transferMemberEquipment(list[i], 1);
+            if (mode) {
+                if (!party->insertValue(list[i], 1)) {
+                    party->insertValue(list[i], 2);
                 }
-            }
-            if (!listed) {
-                CItem_famFlag(x, 1);
-                cf::CfGameManager::transferMemberEquipment(static_cast<u16>(x), 1);
-                if (mode) {
-                    if (!party->insertValue(x, 1)) {
-                        party->insertValue(x, 2);
-                    }
-                } else if (i < 3) {
-                    party->insertEntry(x, 1, i);
-                } else {
-                    party->insertEntry(x, 2, i - 3);
-                }
+            } else if (i < 3) {
+                party->insertEntry(list[i], 1, i);
+            } else {
+                party->insertEntry(list[i], 2, i - 3);
             }
         }
     }
 
-    // Average the item counts of rows 1..8 (skip 3); leader = rounded avg + K.
+    // Average the levels of members 1..8 (skip 3); leader = rounded average.
     float total = 0.0f;
     int count = 0;
+    int leader = 0;
     for (int i = 1; i <= 8; ++i) {
         if (i != 3 && cf::CfGameManager::isResourceFlagSet(i)) {
-            u16 c = static_cast<u16>(
-                CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->getArtsDataWord());
+            u16 level = CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->getArtsDataWord();
             ++count;
-            total += c;
+            total += level;
         }
     }
-    int leader = 0;
     if (count != 0) {
-        float countF = count;
-        float avg = total / countF;
-        double k =
-            (avg > 0.0f) ? 0.5 : -0.5;
-        leader = static_cast<int>(static_cast<double>(
-            total / count) + k);
+        leader = static_cast<int>(total / count + (total / static_cast<float>(count) > 0.0f ? 0.5 : -0.5));
     }
 
-    u32 itembase = CtrlRemote_TouchBitByArg(0x10a);
-    s32 seed = static_cast<s32>(countCollepedia());
+    u32 bonus = CtrlRemote_TouchBitByArg(0x10a);
+    u32 collepedia = countCollepedia();
 
-    for (int i = 0; i < 9; ++i) {
-        s16 x = list[i];
-        if (x != 0 &&
-            cf::CfGameManager::setResourceFlag(static_cast<u16>(x), 1)) {
-            cf::CtrlObjectParamEntry* obj =
-                CtrlObjectParam_GetCharEntry(static_cast<u16>(x));
-            if (leader != 0 && x != 0x0b && CtrlRemote_TouchBitByArg(0x3508) == 0) {
-                obj->rampArtsLevel(static_cast<u16>(leader));
+    for (int i = 0; i < ARRAY_SIZE(match); ++i) {
+        u32 x = list[i];
+        if (x != 0 && cf::CfGameManager::setResourceFlag(x, 1)) {
+            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(static_cast<u16>(x));
+            if (leader != 0 && x != 11 && !isSharedBitSet(0x3508)) {
+                obj->rampArtsLevel(leader);
                 obj->refreshCharEntry(0);
-                obj->applyArtsRankUp(0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
+                obj->applyArtsRankUp(0, gmJoinArtsPointTable[x], 0);
                 if (3 <= x && x <= 8) {
-                    u16 c = static_cast<u16>(obj->getArtsDataWord());
-                    obj->writeArtsCounter(static_cast<u16>(c + seed + itembase - 1));
+                    obj->writeArtsCounter((static_cast<u16>(obj->getArtsDataWord()) - 1) + collepedia + bonus);
                 }
             } else {
-                u16 c = static_cast<u16>(obj->getArtsDataWord());
+                int level = static_cast<u16>(obj->getArtsDataWord());
                 if (x == 3) {
-                    cf::CtrlObjectParamEntry* obj8 =
-                        CtrlObjectParam_GetCharEntry(8);
-                    u16 c8 = static_cast<u16>(obj8->getArtsDataWord());
-                    if (c < c8) {
-                        c = c8;
+                    cf::CtrlObjectParamEntry* obj8 = CtrlObjectParam_GetCharEntry(8);
+                    if (level < static_cast<u16>(obj8->getArtsDataWord())) {
+                        level = static_cast<u16>(obj8->getArtsDataWord());
                     }
                 }
-                if (x >= 3 && x <= 8) {
-                    obj->writeArtsCounter(static_cast<u16>(itembase + seed + c - 1));
+                if (3 <= x && x <= 8) {
+                    obj->writeArtsCounter((level - 1) + collepedia + bonus);
                 }
             }
             if (x == 8) {
-                cf::CtrlObjectParamEntry* obj3 =
-                    CtrlObjectParam_GetCharEntry(3);
+                cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(3);
                 obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.field_0x89C);
-                // Slot owner: CActorParam is embedded at +0x17C (vtable) -
-                // CtrlObjectParam.hpp; 0x200 is getSecondCurrency (() -> u32),
-                // 0x1F8 is setSecondCurrency (u32). Both called via the
-                // inline behavior aliases (same arity; MWCC inlines them
-                // into the identical virtual dispatch when auto-inlining is
-                // enabled - cf. resetBattleGauge's inlined syncEnableState).
-                // NOTE (W58): same no-auto-inline caveat as the 0x5C site
-                // above - `bl` to the aliases where retail has `bctrl`;
-                // recorded non-pad residual, collapses on virtual-rename.
-                u32 r = obj3->mParam.CActorParam_getSecondCurrency();
-                obj->mParam.CActorParam_setSecondCurrency(r);
+                obj->mParam.CActorParam_setSecondCurrency(obj3->mParam.CActorParam_getSecondCurrency());
             }
         }
     }
@@ -2493,10 +2446,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float
 cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    bool keepPos = false;
-    if (id != 0 && reset == 0) {
-        keepPos = true;
-    }
+    bool keepPos = id != 0 && reset == 0;
     if (cf::CfGameManager::testGlobalE24() || CfRes_checkFlags_2000400()) {
         return player;
     }
@@ -2504,7 +2454,6 @@ cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
     ml::CVec3 pos[3];
     f32 yaw[3];
     u8 useTarget[3];
-    // Retail stores this one but no code that is left in it reads it.
     u8 present[3];
     bool camFlag = cf::CfGameManager::isGlobalCamFlagSet(0x4000) != 0;
     for (int i = 0; i < 3; i++) {
@@ -2556,7 +2505,7 @@ cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
                 cf::CfObjectMove* member = cf::CfGameManager::createItemFromBdatId(ids[i]);
                 ml::CVec3 beside;
                 cf::CfGameManager::func_8008064C(player, i, &beside);
-                if (useTarget[i] != 0) {
+                if (present[i] != 0) {
                     member->CfObject_syncMoveTarget(&pos[i]);
                     member->CfObject_applyMoveYaw(yaw[i]);
                 } else {
@@ -2580,7 +2529,7 @@ cf::CfObjectMove* cf::CfGameManager::func_80080888(u16 id, u32 reset) {
     for (int i = 1; i < 3; i++) {
         if (*getPlayerSlotPtr(manager->unk94, i) != nullptr) {
             cf::CfObjectMove* member = *getPlayerSlotPtr(manager->unk94, i);
-            if (useTarget[i] != 0) {
+            if (present[i] != 0) {
                 member->CfObject_syncMoveTarget(&pos[i]);
                 member->CfObject_applyMoveYaw(yaw[i]);
                 member->clearFlags(0x100);
@@ -3582,17 +3531,17 @@ void cf::CfGameManager::clearGlobalState(u32 first, u32 second, bool special) {
 
 
 bool cf::CfGameManager::isFlag20Set() {
-    return (gmGameFlags & 0x20) != 0;
+    return (gmGameFlags.mBits & 0x20) != 0;
 }
 
 
 bool cf::CfGameManager::isFlag10Set() {
-    return (gmGameFlags & 0x10) != 0;
+    return (gmGameFlags.mBits & 0x10) != 0;
 }
 
 
 void cf::CfGameManager::enableFlag10() {
-    gmGameFlags |= 0x10;
+    gmGameFlags.mBits |= 0x10;
 }
 
 
@@ -3612,7 +3561,7 @@ void cf::CfGameManager::toggleFlag10(u32 first, u32 second, u32 third) {
 
 
 void cf::CfGameManager::enableFlag20() {
-    gmGameFlags |= 0x20;
+    gmGameFlags.mBits |= 0x20;
 }
 
 void cf::CfGameManager::func_8008360C() {
@@ -3699,7 +3648,7 @@ void cf::CfGameManager::func_8008372C(const char* first, const char* second, u32
 
 
 void cf::CfGameManager::enableFlag40() {
-    gmGameFlags |= 0x40;
+    gmGameFlags.mBits |= 0x40;
 }
 
 void cf::CfGameManager::notifyFieldChange(const char* text) {
@@ -3786,7 +3735,7 @@ bool cf::CfGameManager::compareFloatVectors(const ml::CCol4& first, const ml::CC
 
 
 void cf::CfGameManager::disableFlag20() {
-    gmGameFlags &= ~0x20;
+    gmGameFlags.mBits &= ~0x20;
 }
 
 void cf::CfGameManager::queueSceneEventA(u32 first, u32 second, const ml::CVec3* pos, const char* name, float value) {
@@ -4208,11 +4157,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         NandApplyPendingImage();
         CItem_rerankAllKinds();
         if (gCfNandRestoredEventFlag != 0) {
-            // Retail materializes the resource-loaded test as a bool
-            // (neg/or/rlwinm booleanize) before the short-circuit &&, so the
-            // != result is captured in a local first.
-            bool hasVisionPack = CtrlRemote_TouchBitByArg(0x3508) != 0;
-            if (hasVisionPack && cf::CfGameManager::getQueuedFileEventCount() == 0) {
+            if (isSharedBitSet(0x3508) && cf::CfGameManager::getQueuedFileEventCount() == 0) {
                 u16 buffer[9];
                 memset(buffer, 0, sizeof(buffer));
                 buffer[0] = 4;
@@ -4943,7 +4888,7 @@ bool cf::CfGameManager::isFlag010000Set() {
 
 
 bool cf::CfGameManager::isVisionPackLoaded() {
-    return CtrlRemote_TouchBitByArg(0x3508) != 0;
+    return isSharedBitSet(0x3508);
 }
 
 void cf::CfGameManager::updateVisionState() {

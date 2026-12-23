@@ -47,7 +47,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* menu);
 // playUISound__FUl / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
 
 // Data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;   // global mode bitfield (bit 0x400 = world-map gate)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 
 #include "kyoshin/CTaskGame.hpp"

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "monolib/util/flagword.hpp"
+
 // Thin owner-DATA header for kyoshin/cf/CfGameManager.cpp. The definitions
 // of these .sdata globals live in CfGameManager.cpp; TUs whose include
 // closure carries divergent provisional copies of the same label include
@@ -16,21 +18,17 @@ struct CVec3;
 extern CScn* gmScene;
 class CView;
 extern CView* gmCurrentView;
-extern u32 gmGameFlags;
+extern ml::CFlags<u32> gmGameFlags;
 
-// Tests gmGameFlags through a const view; a const-qualified load is never
-// CSE'd with plain reads of the word, so callers keep retail's separate load.
 inline bool gmTestGameFlags(u32 mask) {
-    const u32& flags = gmGameFlags;
-    return (flags & mask) != 0;
+    return gmGameFlags.test(mask);
 }
 
 // CfGameManager mode-flag word (.sbss; sda21 access).
-extern u32 gmPauseFlags;
+extern ml::CFlags<u32> gmPauseFlags;
 
 inline int gmTestPauseFlags(u32 mask) {
-    const u32& flags = gmPauseFlags;
-    return (flags & mask) != 0;
+    return gmPauseFlags.test(mask);
 }
 
 // The pause mode CfGameManager::setPauseMode switches on.

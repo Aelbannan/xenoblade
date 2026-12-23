@@ -41,6 +41,7 @@ public:
     virtual int vfunc54() { return 0; } // 0x54
 
     f32 getField14() { return mField14; }
+    f32 getMoveAngle() const { return mFieldC; } // name-guess
 
     u32 mField4;  // 0x04 input flag word (reset every updateInput)
     f32 mField8;  // 0x08

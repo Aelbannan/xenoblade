@@ -118,7 +118,7 @@ extern const f32 lbl_eu_80666748;
 
 
 // Second global flag word probed by func_80098EF8 (retail sda21 access).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 

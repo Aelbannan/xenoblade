@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CGame.hpp"
@@ -13,7 +14,6 @@
 #include "kyoshin/CTaskGame.hpp"
 
 extern "C" {
-    extern u32 gmPauseFlags;
 
 
 

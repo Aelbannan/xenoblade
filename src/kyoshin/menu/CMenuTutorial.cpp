@@ -27,7 +27,6 @@
 
 // ---- Declarations private to this unit ----
 
-extern u32 gmPauseFlags; // render-gate mode bitfield (bit 21 = busy)
 
 extern "C" void CUICfManager_setTimeout30();
 

@@ -357,5 +357,5 @@ u32 MenuTutorialIsCreated();
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 void artsMenuInput(CMenuArtsSet* menu);

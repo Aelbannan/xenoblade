@@ -42,7 +42,6 @@ u32 isEventPending();
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
 
 // .sbss presentation/mode flag (co-op secondary mode bitfield)
-extern u32 gmPauseFlags;
 
 // gEventSequenceFlags (0x40 cleared by Term)
 #include "kyoshin/code_800B06A4Api.hpp"

@@ -717,6 +717,14 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         u32 unk1600;
         u32 unk1604;
         u32 unk1608;
+
+        // name-guess: sets the three currency words together (the save image
+        // restores them in one call: its arguments load right to left).
+        void setCurrencies(u32 accum, u32 spent, u32 second) {
+            unk1600 = accum;
+            unk1604 = spent;
+            unk1608 = second;
+        }
         s16 unk160C;
         s16 unk160E;
         float unk1610;

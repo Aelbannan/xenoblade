@@ -943,7 +943,7 @@ char* GetBdatNameByNumId(const char* str) {
     return BdatMenuName(v);
 }
 
-int BdatGetSexFlag(u32 row) {
+u8 BdatGetSexFlag(u32 row) {
     const char* col = "rlt_sex";
     void* src = ::cf::CfBdat::spFldNpcListFileData;
     if (src == 0) {

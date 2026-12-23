@@ -479,7 +479,7 @@ void refreshPartyHeader(CPartyState* partyState) {
 // Scale a party-slot pane's position by the ratio of the slot's play-time
 // value to the current party member's progress. The ratio is clamped to
 // [0, 1] and applied to the pane X translate.
-void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* paneName) {
+void scalePartySlotPane(CPartyState* partyState, u16 memberIdx, const char* paneName) {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(memberIdx);
     cf::CActorParamStatusTable* table = &data->mStatusTable;
     u32 required = 0;

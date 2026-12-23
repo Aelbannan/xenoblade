@@ -132,7 +132,6 @@ union NpcColNarrow {
 // bdat tables / strings used by CtrlNpc::updateTalk.
 // The page-hint halfwords sprintf'd into the bdat file name.
 extern u16 gmGlobalFlag42;
-extern u32 gmPauseFlags;   // global flags word (sbss)
 extern u16 gmGlobalFlag44;
 extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
 extern const char* gNpcTimeColumnNames[];     // per-row column names (index / 3)
@@ -147,7 +146,6 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 
 // nw4r FSqrt warning strings (rodata).
 // Global flags word (sbss) read by canAdvanceAction.
-extern u32 gmPauseFlags;
 
 // Per-action busy-state handler tables used by CtrlNpc::updateAction.
 extern cf::CtrlNpc::Handler gNpcActionState1Handlers[4];   // actions 1..2

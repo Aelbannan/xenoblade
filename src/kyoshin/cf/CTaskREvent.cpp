@@ -118,11 +118,6 @@ extern const s16 sEventIdTable[0x20] = {
 namespace cf {}
 using namespace cf;
 
-// True when any bit of `mask` is set in a flag word.
-static inline bool anyFlag(const u32& flags, u32 mask) {
-    return (flags & mask) != 0;
-}
-
 
 class CEventFile;
 
@@ -709,9 +704,9 @@ void cf::CTaskREvent::Move() {
             }
             break;
         case EVENT_FILE_STATE_LOADED:
-            if (anyFlag(gmGameFlags, 0x4)) break;
+            if (gmGameFlags.test(0x4)) break;
             gmGameFlags |= 0x02000000;
-            if (!anyFlag(gmGameFlags, 0x80)) break;
+            if (!gmGameFlags.test(0x80)) break;
             field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
             // fallthrough
         case EVENT_FILE_STATE_START_SEQ:
@@ -858,24 +853,24 @@ void cf::CTaskREvent::Draw() {
 // then runs the dimming/auto-sleep countdowns and refreshes the camera
 // object's position when the game manager is idle.
 void cf::CTaskREvent::updateBusyDimming(int arg) {
-    int busy = anyFlag(gmGameFlags, 0x02440000);
-    if (anyFlag(gmPauseFlags, 0x00001000)) {
+    int busy = gmGameFlags.test(0x02440000);
+    if (gmPauseFlags.test(0x00001000)) {
         busy = 0;
     }
-    if (anyFlag(gmPauseFlags, 0x01000000)) {
+    if (gmPauseFlags.test(0x01000000)) {
         busy = CTaskGame::isMoveFuncActive();
     }
     if (busy != 0) {
-        if (anyFlag(gmGameFlags, 0x00040000) &&
+        if (gmGameFlags.test(0x00040000) &&
             Class_80296898::getInstance()->mConfigData[0x20] == 0) {
             busy = 0;
         }
-        if (!anyFlag(gmGameFlags, 0x02040000) &&
-            anyFlag(gmGameFlags, 0x00400000) &&
-            anyFlag(gmGameFlags, 0x10000000)) {
+        if (!gmGameFlags.test(0x02040000) &&
+            gmGameFlags.test(0x00400000) &&
+            gmGameFlags.test(0x10000000)) {
             busy = 0;
         }
-        if (anyFlag(gmPauseFlags, 0x20000000) || TalkWin_IsActive_CD24() != 0) {
+        if (gmPauseFlags.test(0x20000000) || TalkWin_IsActive_CD24() != 0) {
             busy = 0;
         }
     }
@@ -982,7 +977,7 @@ void cf::CTaskREvent::syncBusyDimming(int arg) {
 void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
     // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
     // they are equal (retail `beq` to the epilogue).
-    if ((arg ^ anyFlag(field_0x6C, 0x40)) != 0) {
+    if ((arg ^ field_0x6C.test(0x40)) != 0) {
         if (arg != 0) {
             this->field_0x6C |= 0x40;
         } else {

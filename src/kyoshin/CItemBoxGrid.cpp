@@ -283,8 +283,7 @@ CItemBoxGridFull::~CItemBoxGridFull() {
 
 // C linkage: retail exports this helper under its plain address-name symbol.
 // C linkage: retail exports this helper under its plain address-name symbol.
-void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, int valueMode) {
-    u32 i;
+void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode) {
     field_2800 = 0;
     // Reset the three sub-objects through their vtables (+0x0C method).
     mVisionItems.Rebuild();
@@ -295,183 +294,155 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
         entries[j] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
         field_28A5[j] = 3;
     }
-    u32 total = CItemBlock_countKindSlots(cat);
+    GridFilter24 filterCopy;
+    char nameBuf[32];
+    int total = CItemBlock_countKindSlots(cat);
+    u16 id = 0;
     GridFilter24 filterBuf = {{2, 4, 5, 6, 7, 8}};
-    u16 id;
-    for (id = 0; (u32)id < total; id++) {
+    for (; id < total; id++) {
         CItemData* item = CItem_kindPtr(cat, id);
-        if (!item) continue;
-        if (!item->field_00) continue;
+        if (item == NULL || item->field_00 == 0) continue;
         if (refItemId) {
-            u32 v1 = GetScaledItemValue(refItemId, 0, (int)valueMode);
-            u32 kind = (item->field_00) >> 20;
-            u32 v2 = GetScaledItemValue(kind, item, (int)valueMode);
-            if (v1 > v2) continue;
+            u32 refValue = GetScaledItemValue(refItemId, NULL, valueMode);
+            if (refValue > GetScaledItemValue(item->field_00 >> 20, item, valueMode)) continue;
         }
-        u16 count = field_2800;
-        field_2800 = count + 1;
-        entries[count].id = id;
-        CItemBoxGridEntry* entry = &entries[count];
+        CItemBoxGridEntry* entry = &entries[field_2800++];
+        entry->id = id;
         if (cat == 3) {
-            GridFilter24 filterCopy = filterBuf;
-            u8 subCatIdx;
-            for (subCatIdx = 0; subCatIdx < 6; subCatIdx++) {
-                u8 subCat = (u8)filterCopy.w[subCatIdx];
-                u32 sc = CItemBlock_countKindSlots(subCat);
-                u16 subId;
-                for (subId = 0; (u32)subId < sc; subId++) {
+            // A crystal: look for the equipment it is set in, and for a wearer.
+            filterCopy = filterBuf;
+            for (u8 subCatIdx = 0; subCatIdx < 6; subCatIdx++) {
+                u8 subCat = filterCopy.w[subCatIdx];
+                u16 subCount = CItemBlock_countKindSlots(subCat);
+                for (u16 subId = 0; subId < subCount; subId++) {
                     CItemData* subItem = CItem_kindPtr(subCat, subId);
-                    if (!subItem) continue;
-                    if (!subItem->field_00) continue;
-                    CItemImpl* inst = CItem_initItemImplInstances(subItem);
-                    u16 numSlots = (u16)inst->getSlotNum(subItem);
-                    u32 slot;
-                    u8 matched = 0;
-                    u16 keptSubId = 0;
-                    for (slot = 0; slot < (u32)numSlots; slot++) {
-                        CItemImpl* inst2 = CItem_initItemImplInstances(subItem);
-                        s16 equipId = (s16)inst2->getSlotGemId(subItem, slot);
-                        if (equipId == -1) continue;
-                        if (equipId == (s16)id) {
-                            entry->mFlag0 = 2;
-                            keptSubId = (u16)subId;
-                            matched = 1;
-                            break;
-                        }
-                    }
-                    if (matched) {
-                        u8 partyIdx;
-                        for (partyIdx = 0; partyIdx < (u8)code80135FDC_getByte_64077(); partyIdx++) {
-                            u32 pn = GetCollectedFlagByte(partyIdx);
-                            cf::CtrlObjectParamEntry* obj2 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
-                            s16 equipCheck = 0;
-                            switch (subCat) {
-                                case 2: equipCheck = obj2->equip.items[5]; break;
-                                case 4: equipCheck = obj2->equip.items[0]; break;
-                                case 5: equipCheck = obj2->equip.items[1]; break;
-                                case 6: equipCheck = obj2->equip.items[2]; break;
-                                case 7: equipCheck = obj2->equip.items[3]; break;
-                                case 8: equipCheck = obj2->equip.items[4]; break;
-                            }
-                            if (equipCheck == (s16)keptSubId) {
-                                entry->mFlag0 = 1;
+                    if (subItem != NULL && subItem->field_00 != 0) {
+                        int numSlots = CItem_initItemImplInstances(subItem)->getSlotNum(subItem);
+                        for (u8 slot = 0; slot < numSlots; slot++) {
+                            s16 gemId = CItem_initItemImplInstances(subItem)->getSlotGemId(subItem, slot);
+                            if (gemId != -1 && gemId == entry->id) {
+                                entry->mFlag0 = 2;
+                                for (u8 partyIdx = 0; partyIdx < code80135FDC_getByte_64077(); partyIdx++) {
+                                    cf::CtrlObjectParamEntry* chara =
+                                        CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(partyIdx));
+                                    s16 equipCheck = 0;
+                                    switch (subCat) {
+                                        case 2: equipCheck = chara->equip.items[5]; break;
+                                        case 4: equipCheck = chara->equip.items[0]; break;
+                                        case 5: equipCheck = chara->equip.items[1]; break;
+                                        case 6: equipCheck = chara->equip.items[2]; break;
+                                        case 7: equipCheck = chara->equip.items[3]; break;
+                                        case 8: equipCheck = chara->equip.items[4]; break;
+                                    }
+                                    if (equipCheck == subId) {
+                                        entry->mFlag0 = 1;
+                                        break;
+                                    }
+                                }
                                 break;
                             }
                         }
-                        goto entry_done;  // leaves both the sub-id and sub-category scans
                     }
+                    if (entry->mFlag0 != 0) break;
                 }
+                if (entry->mFlag0 != 0) break;
             }
         } else if (2 <= cat && cat <= 8) {
             if (ownerIdx) {
-                BdatHeader* ownerTbl;
+                BdatHeader* ownerTbl = NULL;
                 switch (cat) {
                     case 2: ownerTbl = ::cf::CfBdat::spItmWpnListFileData; break;
-                    default: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 4: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 5: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 6: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 7: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 8: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
                 }
-                u32 kindId = (item->field_00) >> 20;
-                u16 shortKind = BdatGetItemId(kindId);
-                char nameBuf[64];
-                const char* fmt = (cat == 2) ? "equip_pc%d" : "pc%d";
-                sprintf(nameBuf, fmt, ownerIdx);
-                if (!BdatGetU8Direct(ownerTbl, nameBuf, shortKind & 0xFFFF)) {
+                if (cat == 2) {
+                    sprintf(nameBuf, "equip_pc%d", ownerIdx);
+                } else {
+                    sprintf(nameBuf, "pc%d", ownerIdx);
+                }
+                if (BdatGetU8Direct(ownerTbl, nameBuf, (u16)BdatGetItemId(item->field_00 >> 20)) == 0) {
+                    // The character cannot equip it: take the cell back.
                     entry->id = -1;
-                    count = field_2800;
-                    field_2800 = count - 1;
+                    field_2800--;
                     continue;
                 }
             }
-            u8 partyIdx;
-            for (partyIdx = 0; partyIdx < (u8)code80135FDC_getByte_64077(); partyIdx++) {
-                u32 pn = GetCollectedFlagByte(partyIdx);
-                cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(pn & 0xFF);
+            for (u8 partyIdx = 0; partyIdx < code80135FDC_getByte_64077(); partyIdx++) {
+                u8 pc = GetCollectedFlagByte(partyIdx);
+                cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
                 s16 equipCheck = 0;
                 switch (cat) {
-                    case 2: equipCheck = obj3->equip.items[5]; break;
-                    case 4: equipCheck = obj3->equip.items[0]; break;
-                    case 5: equipCheck = obj3->equip.items[1]; break;
-                    case 6: equipCheck = obj3->equip.items[2]; break;
-                    case 7: equipCheck = obj3->equip.items[3]; break;
-                    case 8: equipCheck = obj3->equip.items[4]; break;
+                    case 2: equipCheck = chara->equip.items[5]; break;
+                    case 4: equipCheck = chara->equip.items[0]; break;
+                    case 5: equipCheck = chara->equip.items[1]; break;
+                    case 6: equipCheck = chara->equip.items[2]; break;
+                    case 7: equipCheck = chara->equip.items[3]; break;
+                    case 8: equipCheck = chara->equip.items[4]; break;
                 }
                 if (equipCheck == entry->id) {
-                    if ((pn & 0xFF) > 8) entry->mFlag1 = 1;
+                    if (pc > 8) entry->mFlag1 = 1;
                     entry->mFlag0 = 1;
                     entry->mMarked = 1;
                     break;
                 }
             }
         }
-entry_done:
         if (cat != 3 && cat != 9) {
+            u32 kind = item->field_00 >> 20;
             if (!entry->mFlag1) {
-                u32 kind2 = (item->field_00) >> 20;
-                u32 check = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", kind2);
-                u32 result = check;
-                u32 oneIfNonZero = (result != 0) ? 1 : 0;
-                entry->mFlag1 = (u8)oneIfNonZero;
+                entry->mFlag1 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", kind) != 0;
             }
-            u32 kind3 = (item->field_00) >> 20;
-            entry->mFlag3 = (u8)this->mVisionItems.HasSlotIdMatch(kind3);
-            entry->mFlag2 = (u8)this->mQuestItems.HasSlotIdMatch(kind3);
+            entry->mFlag3 = mVisionItems.HasSlotIdMatch(kind);
+            entry->mFlag2 = mQuestItems.HasSlotIdMatch(kind);
             if (cat == 0xd) {
-                u16 shortKind = BdatGetItemId(kind3);
-                entry->mFlag4 = (u8)this->mArtsBookItems.HasSlotIdMatch(shortKind & 0xFFFF);
+                u16 artsId = BdatGetItemId(kind);
+                entry->mFlag4 = mArtsBookItems.HasSlotIdMatch(artsId);
             }
         }
     }
-    // Update grid metadata
+    // Page count = entries / 30 rounded up, at least one page.
     if (field_2802 != cat) {
         u32 cnt = field_2800;
         field_2802 = cat;
-        // Compute row count: cnt / 30, rounded up with tie-breaking
         float fdiv = (float)cnt / 30.0f;
         int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
-        if (!(u8)rows) rows = 1;
-        field_2803 = (u8)rows;
+        field_2803 = rows;
+        if (field_2803 == 0) field_2803 = 1;
         field_2804 = 0;
     } else {
-        u32 cnt = field_2800;
-        float fdiv = (float)cnt / 30.0f;
+        float fdiv = (float)field_2800 / 30.0f;
         int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
-        if (!(u8)rows) rows = 1;
-        field_2803 = (u8)rows;
-        if (field_2804 >= (s8)field_2803) {
+        field_2803 = rows;
+        if (field_2803 == 0) field_2803 = 1;
+        if (field_2804 >= field_2803) {
             field_2804 = field_2803 - 1;
         }
     }
-    // For equipment/armor categories (2-8) or category 11: set overlay byte
-    u8 adjusted = (u8)(cat + 0xfe);
-    if (adjusted <= 6 || cat == 0xb) {
-        u32 cnt = CItemBlock_countKindSlots(cat);
-        u32 base = CItem_slotCnt(cat);
-        s32 last = (s32)cnt - 1;
-        s32 diff = (s32)cnt - (s32)base;
-        s32 k;
-        if (last >= diff) {
-            for (k = last; k >= diff; k--) {
-                entries[k].mFlag5 = 1;
-            }
+    // Equipment, crystals and category 11 have a limited number of slots: mark
+    // the slots over the limit and set the visible rows of each page.
+    if (cat == 2 || cat == 3 || cat == 4 || cat == 5 || cat == 6 || cat == 7 || cat == 8 || cat == 11) {
+        int cnt = CItemBlock_countKindSlots(cat);
+        int cap = CItem_slotCnt(cat);
+        for (int k = cnt - 1; k >= cnt - cap; k--) {
+            entries[k].mFlag5 = 1;
         }
-        // Compute some threshold
-        float fcnt2 = (float)(s32)cnt;
-        float fmul = 0.1f * fcnt2;
-        int threshold = (int)fmul;
-        u32 j = 0;
-        for (;;) {
-            int diff2 = threshold - (j + 1) * 3;
-            if (diff2 < 0) {
-                field_28A5[j] = (u8)(diff2 + 3);
+        int threshold = (int)(0.1f * cnt);
+        for (u8 j = 0;; j++) {
+            int rest = threshold - (j + 1) * 3;
+            if (rest < 0) {
+                field_28A5[j] = rest + 3;
                 break;
             }
-            j++;
         }
     }
-    ResortGridEntries(0);
+    ResortGridEntries();
 }
 
 
@@ -964,7 +935,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
 // key, then apply the sequence its sort setting v (CItemBlock_getFlag120EC)
 // selects. Categories 2 and 3, the five armor slots (4-8) and 9-13 each have
 // their own table; 0 and 1 have none.
-void CItemBoxGridFull::ResortGridEntries(u16 idx) {
+void CItemBoxGridFull::ResortGridEntries() {
     this->SortGridEntries(this->field_2802);
     u8 v = (u8)CItemBlock_getFlag120EC(this->field_2802);
     switch (this->field_2802) {
@@ -3109,7 +3080,7 @@ void CItemBoxGrid::func_801CCAF0() {
                         val = ids->arr2[k - 3];
                     }
                     if ((s32)val > 0) {
-                        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(val & 0xFFFF);
+                        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(val);
                         if (obj->mParam.unk15F0 != 1) count2++;
                     }
                 }
@@ -3280,8 +3251,7 @@ void CItemBoxGrid::func_801CCAF0() {
         {
             sub = &mGrid;
             u8 entry = field_524 + field_525 * 10;
-            u16 kindSell = sub->GetCellKind(entry);
-            if (!kindSell) return;
+            if (!sub->GetCellKind(entry)) return;
             field_529 = 1;
             mNumSelect.SetItemName(sub->FormatCellName(entry));
             mNumSelect.SetCount(field_529);
@@ -3317,7 +3287,7 @@ void CItemBoxGrid::func_801CCAF0() {
                     field_540 = 1;
                 }
             } else {
-                if (field_62[this->field_6F] == 0xd && IsItemTeachable(kindSell)) {
+                if (field_62[this->field_6F] == 0xd && IsItemTeachable(sub->GetCellKind(entry))) {
                     field_58 = 0x15;
                     char* msg7 = BdatTouchStringCell("MNU_shop", "name", 0x19);
                     char* msg8 = BdatTouchStringCell("MNU_shop", "name", 0x14);
@@ -3364,8 +3334,8 @@ void CItemBoxGrid::func_801CCAF0() {
                 u16 nVal = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "present", field_52A);
                 u32 test = sub->GetScaledItemValue(nVal, 0, 0);
                 field_52D = v2 - v1 >= test;
-                DispatchItemEvt(item, count - 1);
                 field_52C = 1;
+                DispatchItemEvt(item, count - 1);
                 LookupItemTypeTable(field_52E);
                 BdatGetItemType(field_52E);
                 BdatGetItemId(field_52E);
@@ -3670,75 +3640,71 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
     }
     if (field_62[val] == 0xd) {
         // Category 0xd cell: collect-per-character confirmation dialog.
-        CItemBoxGridFull* sub = &mGrid;
         u8 entry = field_525 * 10 + field_524;
+        CItemBoxGridFull* sub = &mGrid;
         u16 kind = sub->GetCellKind(entry);
-        BdatGetItemType(kind & 0xFFFF);
-        u32 kindShort = BdatGetItemId(kind & 0xFFFF);
+        BdatGetItemType(kind);
+        u16 kindShort = BdatGetItemId(kind);
 
         BdatHeader* tbl = ::cf::CfBdat::spItmArtsListFileData;
-        u32 catVal = BdatGetU8Direct(tbl, "memory_type", kindShort & 0xFFFF);
-        u32 nameIdx = BdatGetU8Direct(tbl, "pc_type", kindShort & 0xFFFF);
-        u32 paramVal = BdatGetU8Direct(tbl, "get_arts", kindShort & 0xFFFF);
+        u8 catVal = BdatGetU8Direct(tbl, "memory_type", kindShort);
+        u8 nameIdx = BdatGetU8Direct(tbl, "pc_type", kindShort);
+        u8 paramVal = BdatGetU8Direct(tbl, "get_arts", kindShort);
 
-        u32 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", paramVal & 0xFF);
-        char* msg = BdatTouchStringCell("pc_arts", "name", paramVal & 0xFF);
+        u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", paramVal);
+        char* msg = BdatTouchStringCell("pc_arts", "name", paramVal);
         char* subMsg = 0;   // optional second dialog line
         u32 showDetail = 0;
 
-        if (cf::CfGameManager::isResourceFlagSet(nameIdx & 0xFF)) {
-            cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx & 0xFF);
-            u32 cnt = save->getCurrentRowKey() & 0xFF;
+        if (cf::CfGameManager::isResourceFlagSet(nameIdx)) {
+            cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx);
             // Learn state of art `artIdx` in the character's current arts row.
-            cf::CtrlObjectParamArtsState* rec = &save->artsRows[cnt].arts[artIdx & 0xFF];
-            u32 seenNew = 0;
+            u8 row = save->getCurrentRowKey();
+            cf::CtrlObjectParamArtsState* rec = &save->artsRows[row].arts[artIdx];
+            BOOL seenNew = 0;
 
-            switch (catVal & 0xFF) {
+            switch (catVal) {
             case 1:
                 if (rec->mLevel) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
                 } else {
-                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x39);
                     showDetail = 1;
                     seenNew = 1;
-                    save->claimArtsSlotRow(paramVal & 0xFF);
+                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x39);
+                    save->claimArtsSlotRow(paramVal);
                 }
                 break;
             case 2:
-                if (rec->mLevel) {
-                    if (!(rec->mFlags & 1)) {
-                        rec->mFlags |= 0x80;
-                        subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3a);
-                        showDetail = 1;
-                        seenNew = 1;
-                        incrementEventCounter(0x46);
-                    } else {
-                        msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
-                    }
-                } else {
+                if (rec->mLevel == 0) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
+                } else if ((rec->mFlags >> 7) & 1) {
+                    msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
+                } else {
+                    rec->mFlags |= 0x80;
+                    showDetail = 1;
+                    seenNew = 1;
+                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3a);
+                    incrementEventCounter(0x46);
                 }
                 break;
             case 3:
-                if (rec->mLevel) {
-                    if (!(rec->mFlags & 2)) {
-                        rec->mFlags |= 0xc0;
-                        subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3b);
-                        showDetail = 1;
-                        seenNew = 1;
-                        incrementEventCounter(0x46);
-                        incrementEventCounter(0x47);
-                    } else {
-                        msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
-                    }
-                } else {
+                if (rec->mLevel == 0) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
+                } else if ((rec->mFlags >> 6) & 1) {
+                    msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
+                } else {
+                    rec->mFlags |= 0xc0;
+                    showDetail = 1;
+                    seenNew = 1;
+                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3b);
+                    incrementEventCounter(0x46);
+                    incrementEventCounter(0x47);
                 }
                 break;
             }
 
             if (seenNew) {
-                CItemData* itemObj = sub->GetCellItemPtr((u16)entry);
+                CItemData* itemObj = sub->GetCellItemPtr(entry);
                 s8 state = sub->CheckCellState(entry);
                 DispatchItemEvt(itemObj, state - 1);
                 RebuildGridCat();

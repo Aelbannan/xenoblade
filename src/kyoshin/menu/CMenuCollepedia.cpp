@@ -17,7 +17,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <new>
 
-extern u32 gmPauseFlags; // render-gate mode bitfield (.sbss; bit 21 = busy)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // name-guess: retail CollepediaCreateSingleton allocates a CMenuCollepedia and
 // stores it here; Colle_HasInstance reads it and Term clears it.

@@ -27,7 +27,7 @@ extern u8 visionSharedStateFlags;
 // CMenuBattleChain.cpp / CUIErrMesWin.cpp.
 
 // CfGameManager mode-flag word (.sbss; sda21 access).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

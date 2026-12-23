@@ -10,7 +10,6 @@
 
 extern const float lbl_eu_8066773C;   // CfObject_UnkVirtualFunc179 CfObjectMove vf70 arg
 
-extern u32 gmPauseFlags;     // mode bitfield (.sbss; bit 0x800 gates the 33 path)
 
 extern const float lbl_eu_80667764;         // CActorParam_applyDamage 0xFC/0x100 gauge scale
 extern const float lbl_eu_8066776C;         // CfObjectActor_readActionScale null-pointer fallback

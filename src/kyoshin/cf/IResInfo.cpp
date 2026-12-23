@@ -18,7 +18,6 @@
 // External globals
 // ============================================================
 extern "C" {
-    extern u32 gmPauseFlags;
 }
 
 // ============================================================
@@ -657,7 +656,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
 }
 
 bool testResInfoFlag(u32 flags) {
-    return (gmPauseFlags & flags) != 0;
+    return gmPauseFlags.test(flags);
 }
 
 // ============================================================

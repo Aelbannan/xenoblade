@@ -217,4 +217,4 @@ void Col6_ClearGlobals_D0B8();
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
 extern "C" void CUICfManager_setMessageWindowVisible(u8 enable);                                // message-window show/hide
-extern u32 gmPauseFlags;  // .sbss mode bitfield (bit 0x400000 gates hint draws)
+#include "kyoshin/cf/CfGameManagerData.hpp"

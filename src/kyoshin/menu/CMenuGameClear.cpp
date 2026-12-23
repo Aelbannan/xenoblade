@@ -58,7 +58,7 @@ int CMenuGCItem_IsActive();
 void CtrlObjectParam_ClearItemSlotsBitmap();
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;              // task-state flag word (bit 21 gate)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // CMenuGameClear singleton storage.
 CMenuGameClear* CMenuGameClear::sInstance;

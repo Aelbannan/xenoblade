@@ -100,6 +100,14 @@ public:
     s16 field536;                         // +0x536
     s16 field538;                         // +0x538
     void setStateFlags();
+    // name-guess: the step ahead (+0x4F8) is higher than the actor can climb
+    // (+0x508). Retail tests it as a returned bool in all four callers.
+    bool isOverStepHeight() const { return field4F8 > field508; }
+    // name-guess: leaves the grounded state (0x20000, 0x80000) and falls (0x40000).
+    void startFall() {
+        field4EC.clear(0xA0000);
+        field4EC.set(0x40000);
+    }
 };
 
 } // namespace cf

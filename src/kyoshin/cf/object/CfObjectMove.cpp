@@ -605,7 +605,7 @@ void cf::CfObjectMove::refreshPosition() {
         if (isKind(0x8) && mSubObj98->flags7A4.test(0x10000) && (gmGameFlags & 0x01040000) == 0 &&
             checkStateFlags8(0x1000) == 0) {
             resetMoveTarget();
-            setAnimLastPos(mTarget[0], &mPos);
+            mTarget[0]->setAnimLastPos(mPos);
         } else if (CfObject_checkSubReady() != 0) {
             mTarget[0]->tickAnimFrame();
             mPos = mTarget[0]->mVec3A8;
@@ -613,7 +613,7 @@ void cf::CfObjectMove::refreshPosition() {
             mRot.y = mTarget[0]->field444;
         } else {
             resetMoveTarget();
-            setAnimLastPos(mTarget[0], &mPos);
+            mTarget[0]->setAnimLastPos(mPos);
         }
         if (isFlagSet(0x80000000)) {
             mTarget[0]->setFlag40(1);
@@ -982,7 +982,7 @@ namespace cf {
 void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        setAnimSubPos(target, vec);
+        target->setAnimSubPos(*vec);
     }
     CfObjectModel::CfObject_setMoveTargetVec(vec);
 }
@@ -995,7 +995,7 @@ namespace cf {
 void cf::CfObjectMove::CfObject_syncMoveTarget(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        setAnimLastPos(target, vec);
+        target->setAnimLastPos(*vec);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -1028,7 +1028,7 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(const ml::CVec3* vec, float amoun
     }
     if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
-        setAnimSubPos(this->mTarget[0], &this->mPos);
+        this->mTarget[0]->setAnimSubPos(this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -1059,7 +1059,7 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
         // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
         // before the call, so pass the position through the function-pointer
         // cast (the header declares the one-arg form used by Func22).
-        setAnimLastPos(this->mTarget[0], &this->mPos);
+        this->mTarget[0]->setAnimLastPos(this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }

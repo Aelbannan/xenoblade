@@ -37,7 +37,6 @@ extern float sClockFrameBase;
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 __ptmf_null[3];      // null pointer-to-member-function constant
 // Presentation/mode flag words (.sbss) tested by cbRenderBefore.
-extern u32 gmPauseFlags;
 // Minimap process singleton instance pointer (.sbss).
 class CMenuMiniMap2;
 extern CMenuMiniMap2* spMiniMap2;

@@ -101,5 +101,5 @@ bool MenuShopSellIsCreated();
 // unmangled C-ABI symbols; defined in CSelShopWin/CUICfManager TUs).
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u32 gmPauseFlags;             // cbRenderBefore gate flag (.sbss)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 extern char lbl_eu_80503AE0[];          // memory-region name string (.rodata)

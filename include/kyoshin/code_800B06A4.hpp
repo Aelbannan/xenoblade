@@ -211,7 +211,6 @@ UnkClass_805764CC* getInstance();
 // Retail plain-C work-address lookup (canonical spelling from the definition).
 
 // Globals used by func_800B8FC4.
-extern u32 gmPauseFlags;
 
 // ml::CVec3 static zero (retail symbol zero__Q22ml5CVec3).
 #include "monolib/math/CVec3.hpp"

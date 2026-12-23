@@ -43,7 +43,7 @@ void MiniMapSetActiveFlag();
 
 // name-guess: 0x806647E0 is the sole CMenuKizunagram singleton slot.
 CMenuKizunagram* sKizunaInstance;
-extern u32 gmPauseFlags;    // global mode bitfield (bit 0x200000 = kizuna gate)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 // ---------------------------------------------------------------------------

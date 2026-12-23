@@ -288,8 +288,10 @@ void cf::CHelpManager::update() {
         cond = 0;
     } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         cond = 0;
+    } else if (gmGameFlags.test(0x400000)) {
+        cond = 0;
     } else {
-        cond = (int)(((*(u32*)&gmGameFlags >> 22) & 1) ^ 1);
+        cond = 1;
     }
     if (cond != 0) {
         mField17 = 0;
@@ -334,11 +336,14 @@ void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
 }
 
 int cf::CHelpManager::isPopupReady() {
-    // Two separate early-return guards, matching retail's branch-per-guard
-    // shape (the pointer read keeps MWCC from if-converting the guards).
-    if (mField17 == 0)
+    if (mField17 == 0) {
         return 0;
-    if (cf::CfGameManager::isSceneReadyForInput() == 0)
+    }
+    if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         return 0;
-    return (int)(((*(u32*)&gmGameFlags >> 22) & 1) ^ 1);
+    }
+    if (gmGameFlags.test(0x400000)) {
+        return 0;
+    }
+    return 1;
 }

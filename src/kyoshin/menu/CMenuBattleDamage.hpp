@@ -128,4 +128,4 @@ const char* getTelopString(int index);
 
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"

@@ -90,5 +90,4 @@ struct CHelpTableEntry {
 namespace cf { class CfObjectActor; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern u32 gmPauseFlags; // menu-open flag (bit 24)
 extern "C" void destroyHelpManager();

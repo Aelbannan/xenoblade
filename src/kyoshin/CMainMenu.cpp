@@ -32,7 +32,7 @@ u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
 u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 
 // Presentation/mode bitfield (sibling of gmGameFlags; split1 .sbss).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Resource/flag getter (resource id -> value; defined in CMiniMap.cpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -71,7 +71,6 @@ extern "C" void CUICfManager_openSaveMenu();
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/math/math_types.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 

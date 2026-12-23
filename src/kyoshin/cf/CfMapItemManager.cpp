@@ -52,7 +52,6 @@ int CMainMenu_CheckOpenState();
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
-extern u32 gmGameFlags;
 
 // External data (retail linker symbols)
 
@@ -150,21 +149,23 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 
     BdatValue cellSel;
     cellSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
-    u16 sel = cellSel.h;
+    u16 weight = cellSel.h;
 
     buf->mPick = pick;
     buf->mFloating = 0;
 
-    if (sel == 0) {
+    if (weight == 0) {
         // No weight for this pick: fall back to the plain itm1Per column.
         sMapItemIdScratchKey[3] = '1';
-        cellSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
-        sel = cellSel.h;
-        if (sel != 0) {
+        BdatValue firstSel;
+        firstSel.w = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
+        weight = firstSel.h;
+        if (weight != 0) {
             buf->mPick = 0;
         }
     }
 
+    u16 sel = weight;
     if (sel != 0) {
         // Try up to 16 randomized offsets around the spawn point until a
         // ground probe succeeds.

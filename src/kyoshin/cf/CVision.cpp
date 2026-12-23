@@ -62,7 +62,6 @@ u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
 void restartVisionSlots(int flags);
 extern u8 visionSharedStateFlags;
-extern u32 gmPauseFlags;
 
 
 

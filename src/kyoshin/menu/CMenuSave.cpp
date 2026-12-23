@@ -22,7 +22,7 @@
 #include "kyoshin/CBgTexApi.hpp"
 
 // Render-gate mode bitfield (.sbss; bit 21 = realtime event busy).
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // isIdle/BgTex_IsLoaded_3E34/... are declared int (not u8) so callers compare with

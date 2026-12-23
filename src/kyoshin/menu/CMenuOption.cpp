@@ -29,7 +29,7 @@ extern "C" u32 hasOptionMenu();
 // Move()/cbRenderBefore() callees.
 
 
-extern u32 gmPauseFlags;
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Ready/idle-check and animation helpers for the embedded sub-widgets
 // (retail unmangles these member helpers; int returns so callers compare

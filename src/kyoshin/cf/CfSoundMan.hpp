@@ -226,7 +226,6 @@ extern cf::CfSoundMan* gSoundManInstance;
 
 // Global event/presentation flag words (.sbss). gmGameFlags bit 9 / bit 11
 // and gmPauseFlags bit 7 gate the CfSoundMan_PlayRequest sound-start dispatch.
-extern u32 gmPauseFlags;
 
 // Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
 // bind to the retail-unmangled names).

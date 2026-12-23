@@ -29,12 +29,6 @@ struct CfResPcEntryObj {
 };
 
 
-// Sub-object at parent +0xC4: the flag word at +0x4EC is folded by
-// CfResPcImpl_advance when the player-positioning block ran.
-struct CfResPcC4Obj {
-    u8 field_00[0x4EC];
-    /* 0x4EC */ u32 field_4EC;
-};
 
 
 
@@ -85,6 +79,11 @@ typedef CfResFindEntry CfResPcFindEntry;
 class CfResPcImpl : public CfResImpl {
 public:
     CfResPcImpl(CfObjectMove* parent);
+    bool isParentLive() const;                                                  // name-guess
+    void requestWeaponModel(u32 token);                                         // name-guess
+    void requestWeaponAnim(u32 token);                                          // name-guess
+    void requestWeaponRes(u32 id);                                              // name-guess
+    u8* getBodyRes();                                                           // name-guess: slot 1's resource
     int requestResourceByBits(u32 arg2, u32 arg3);
     void loadPcState(int arg2);
     void reload();
@@ -181,7 +180,6 @@ void CfRes_setTblHandle(int a, int b);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
-extern u32 gmPauseFlags;
 extern u16 gmGlobalFlag42;  // current area id (written by CfResPcImpl_reloadMapSection)
 extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
 

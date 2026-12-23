@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
@@ -423,19 +424,16 @@ int ptChangeNotice(){
     return 0;
 }
 int save() {
-    extern u32 gmPauseFlags;
     if (!(gmPauseFlags & 0x40000000)) UIWin_CreateSaveWin();
     return 0;
 }
 int kizunaTalkStart() {
-    extern u32 gmPauseFlags;
     MenuStateSet64059Notify();
     gmPauseFlags |= 0x1000;
     cf::CfGameManager::prepareTextBuffer();
     return 0;
 }
 int kizunaTalkEnd(){
-    extern u32 gmPauseFlags;
     gmPauseFlags &= ~0x1000;
     code80135FDC_clearByte_64059();
     return 0;

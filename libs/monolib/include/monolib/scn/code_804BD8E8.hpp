@@ -42,6 +42,12 @@ inline int probeVertical(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, 
 // to the ray / ground probes (retail 0x8066AF20 eu/us).
 extern f32 ScnRes_slopeCos45;
 
+// name-guess: vertical probe for ground that is flat enough to stand on. The
+// limit is read inside: retail loads it after the other arguments.
+inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 filterA) {
+    return ScnRes_VertRayForward_E398(&pos, rayLen, ScnRes_slopeCos45, filterA, 0, 1);
+}
+
 // Oriented-box query over the box `mtx` (translation = centre) scaled by
 // sx/sy/sz; `ctx` is the per-hit callback parked in the query manager.
 void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);

@@ -138,24 +138,24 @@ void CActParamAnim::initAnimState() {
     field4C4 = 0;
 }
 
-bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value) {
-    if (anim->mModel != nullptr && !anim->field0C.test(0x100)) {
+bool CActParamAnim::setAnimSubPos(const ml::CVec3& value) {
+    if (mModel != nullptr && !field0C.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
-        anim->mVec3A8 = *value;
-        anim->mModel->getLeafActData()->mPos = *value;
+        mVec3A8 = value;
+        mModel->getLeafActData()->mPos = value;
         return true;
     }
     return false;
 }
 
-bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value) {
-    anim->field488 = value->y;
-    anim->field0C.set(0x10);
+bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
+    field488 = value.y;
+    field0C.set(0x10);
     bool result;
-    if (anim->mModel != nullptr && !anim->field0C.test(0x100)) {
+    if (mModel != nullptr && !field0C.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
-        anim->mVec3A8 = *value;
-        anim->mModel->getLeafActData()->mPos = *value;
+        mVec3A8 = value;
+        mModel->getLeafActData()->mPos = value;
         result = true;
     } else {
         result = false;

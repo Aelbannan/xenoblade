@@ -12,6 +12,10 @@
 // consumed by callers (e.g. checkArtsFull compares it against 0x108/0x116).
 extern "C" u32 CtrlRemote_TouchBitByArg(int arg);
 
+// Whether a shared bit is set. Name-guess: retail expands the bool conversion
+// (neg/or/srwi) inside larger conditions, which only an inline function gives.
+inline bool isSharedBitSet(int bit) { return CtrlRemote_TouchBitByArg(bit) != 0; }
+
 // Skill charts stay locked until shared bit 0x3356 is set.
 inline bool isSkillLocked() { return CtrlRemote_TouchBitByArg(0x3356) == 0; }
 

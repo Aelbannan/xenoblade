@@ -126,7 +126,6 @@ bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp
 // Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
 extern CMenuLandTelop* landTelopInstance;
 
-extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
 int isLandTelopActive();
 int isLandTelopIdle();
 void requestLandTelop();

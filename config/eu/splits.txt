@@ -5041,9 +5041,14 @@ monolib/src/scn/CScnBloomView.cpp:
 	.text       start:0x8049E0B4 end:0x8049EDA0
 
 monolib/src/scn/CScnCameraMan.cpp:
-	extab       start:0x8001F4D0 end:0x8001F588
-	extabindex  start:0x80037114 end:0x800371C8
-	.text       start:0x8049EDA0 end:0x8049FA78
+	extab       start:0x8001F4D0 end:0x8001F570
+	extabindex  start:0x80037114 end:0x800371A4
+	.text       start:0x8049EDA0 end:0x8049F680
+
+monolib/src/scn/code_8049F680.cpp:
+	extab       start:0x8001F570 end:0x8001F588
+	extabindex  start:0x800371A4 end:0x800371C8
+	.text       start:0x8049F680 end:0x8049FA78
 
 monolib/src/scn/CScnEffectActNw4r.cpp:
 	extab       start:0x8001F588 end:0x8001F5E8

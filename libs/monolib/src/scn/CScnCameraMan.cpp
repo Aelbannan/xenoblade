@@ -1,12 +1,9 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnCameraMan
-// Replace stubs with high-level C/C++ during decomp.
+// Camera manager of a scene: which view shows which camera, and the camera commands.
 
 #include <types.h>
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <revolution/MTX.h>
-#include "monolib/device/CDeviceGX.hpp"
-#include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/core/CScriptCode.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
@@ -21,21 +18,11 @@ u32 sNoViewId = 0xFFFFFFFF;
 // sentinel, then creates the ten default cameras (0..9) in the scene pool.
 CScnCameraMan::CScnCameraMan(CScn* scene) {
     mScene = scene;
+    mCount = 0;
     mCamId = 0;
-    // The counter is a plain int (retail has no u16 masking): each slot
-    // stores its index to mCount and is filled through mCount, so every
-    // mCount writeback and every sentinel reload survives. MWCC fully
-    // unrolls the ×10 loop like retail, but folds the indices to constant
-    // displacements with hoisted li values, whereas retail keeps an addi
-    // counter chain and index*4 addressing in callee-saved registers
-    // (stmw r26, frame 0x20). Member-counter forms were tried: they either
-    // do not unroll or unroll ×5 keeping a mCount reload per slot.
-    int n = 0;
-    for (; n < 10; n++) {
-        mCount = n;
-        mViews[mCount] = sNoViewId;
+    for (int i = 0; i < 10; i++) {
+        mViews[mCount++] = sNoViewId;
     }
-    mCount = 10;
     for (int i = 0; i < 10; i++) {
         ScnCamFactory(mScene, i);
     }
@@ -47,8 +34,7 @@ CScnCameraMan::~CScnCameraMan() {
     for (s16 i = 0; i < mCount; i++) {
         CView* view = CViewRoot::getView(mViews[i]);
         if (view != NULL) {
-            IWorkEvent* event = mScene;
-            view->CView_UnkVirtualFunc4(event);
+            view->CView_UnkVirtualFunc4(mScene);
         }
     }
 }
@@ -70,32 +56,10 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
     mViews[idx] = view->mWorkID;
 }
 
-// Finds the camera item whose view id matches the current view's work id.
-// The scan lives in a same-TU helper (inlined by MWCC): the return-inside-loop
-// shape is what makes the inlined body emit retail's bne-continue/b-found
-// branch pair instead of a folded single beq (see MWCC_CASES btm_bda_to_acl).
-static CScnCameraItem* findCamByViewId(CScnCameraMan* cam, CView* view) {
-    CScn* p = cam->mScene;
-    CScnItemPool* pool = p->mItemPool;
-    CScnCameraNode* node;
-    CScnCameraNode* sentinel =
-        ((CScnCameraList*)pool->lookupSubPool(4))->sentinel;
-    node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
-        u32 viewId = cam->mViews[item->mIndex];
-        if (viewId == view->mWorkID) {
-            return item;
-        }
-        node = node->next;
-    }
-    return NULL;
-}
-
 // Records the camera item matching the current view as the current camera.
 bool CScnCameraMan::syncCameraToView() {
     CView* view = CView::getCurrentView();
-    CScnCameraItem* item = findCamByViewId(this, view);
+    CScnItemCamera* item = findViewItem(view);
     if (item == NULL) {
         return false;
     }
@@ -103,48 +67,10 @@ bool CScnCameraMan::syncCameraToView() {
     return true;
 }
 
-// TU-local lookup helper; small enough that MWCC inlines it into callers.
-// Returns NULL when no item matches (the caller still dereferences the
-// result, mirroring retail).
-static CScnCameraItem* findCamById(CScnCameraNode* sentinel, s32 id) {
-    for (CScnCameraNode* node = sentinel->next; node != sentinel; node = node->next) {
-        CScnCameraItem* item = node->item;
-        if (id == item->mIndex) {
-            return item;
-        }
-    }
-    return NULL;
-}
-
-// Id-first variant used by WorkEvent3: extracting the sentinel from the list
-// inside the helper pins the retail register coloring (sentinel=r4, matched
-// item carried out in r3).
-static CScnCameraItem* findCamById2(s32 id, CScnCameraList* list) {
-    CScnCameraNode* node;
-    CScnCameraNode* sentinel = list->sentinel;
-    node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
-        if (id == item->mIndex) {
-            return item;
-        }
-        node = node->next;
-    }
-    return NULL;
-}
-
 // Looks up the camera item whose camera id equals the current camera id and
 // refreshes it through its vtable+0x14 slot.
 void CScnCameraMan::refreshCurrentCamera() {
-    s32 id = mCamId;
-    if (id < 0) {
-        id = mCamId;
-    }
-
-    CScnCameraList* list =
-        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
-    CScnCameraItem* item = findCamById(list->sentinel, id);
-    item->vf3();
+    findItem(mCamId)->apply();
 }
 
 // Returns the CView work thread registered in mViews[id]. A negative id
@@ -152,144 +78,83 @@ void CScnCameraMan::refreshCurrentCamera() {
 // retail's extsh). If the slot is unregistered (0xFFFFFFFF), walks the
 // camera list until a registered view is found and resolves its work
 // thread. The thread must be in the CView range; otherwise NULL.
-// Every path through the getWorkThread call returns, so the loop only
-// continues on unregistered views, which lets MWCC keep the list sentinel
-// and cursor in volatile registers.
-// NOTE (byte-matching): residual 5 reg_swap (89.1%, 0 structural):
-// retail colors sentinel=r4, node=r5, and the mViews address=r6; the
-// strength-reduced address temporary numbers above the locals, so MWCC
-// colors the temporary r4 and sentinel r6, leaving node r5. No honest
-// source form tested moves the address out of that temporary without
-// changing the instruction sequence.
 CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     if (id < 0) {
         id = (s16)mCamId;
     }
 
-    CScnCameraList* list =
-        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
-    CScnCameraNode* node;
-    CScnCameraNode* sentinel = list->sentinel;
-    node = sentinel->next;
-    CWorkThread* thread;
-    while (node != sentinel) {
-        u32 viewId = mViews[id];
-        if (viewId != 0xFFFFFFFF) {
-            thread = CWorkUtil::getWorkThread(viewId);
-            if (thread == NULL) {
-                return NULL;
-            }
-            int type = thread->mType;
-            if (!(CWorkThread::THREAD_CVIEW <= type &&
-                  type < CWorkThread::THREAD_CVIEW_MAX)) {
-                thread = NULL;
-            }
-            return thread;
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+        if (mViews[id] != 0xFFFFFFFF) {
+            return CView::convertToView(CWorkUtil::getWorkThread(mViews[id]));
         }
-        node = node->next;
     }
     return NULL;
 }
 
 // Searches the scene pool's camera list for the item whose camera id equals
 // `id` (falling back to the current camera id when `id` is negative).
-CScnCameraItem* CScnCameraMan::findItem(s32 id) {
+CScnItemCamera* CScnCameraMan::findItem(s32 id) {
     if (id < 0) {
         id = mCamId;
     }
 
-    CScnCameraList* list =
-        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
-    CScnCameraNode* sentinel = list->sentinel;
-    CScnCameraNode* node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+        CScnItemCamera* item = (CScnItemCamera*)*it;
         if (id == item->mIndex) {
             return item;
         }
-        node = node->next;
     }
     return NULL;
 }
 
-// Second copy of the camera-id lookup (retail keeps two out-of-line copies).
-CScnCameraItem* CScnCameraMan::getItem(s32 id) {
+CScnItemCamera* CScnCameraMan::findItem(s32 id) const {
     if (id < 0) {
         id = mCamId;
     }
 
-    CScnCameraList* list =
-        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
-    CScnCameraNode* node;
-    CScnCameraNode* sentinel = list->sentinel;
-    node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    for (CScnItemList::const_iterator it = list->begin(); it != list->end(); ++it) {
+        CScnItemCamera* item = (CScnItemCamera*)*it;
         if (id == item->mIndex) {
             return item;
         }
-        node = node->next;
     }
     return NULL;
 }
 
-// Finds the camera item whose view id (cam->mViews[mIndex]) matches the
-// parameter's current view id.
-// NOTE (byte-matching): MWCC's allocation here is shape-sensitive - the view
-// table read must be a named local compared against view->mWorkID in that
-// order, and sentinel must be declared before node, or sentinel/node land in
-// r6/r7 instead of the retail r5/r6.
-CScnCameraItem* CScnCameraMan::findViewItem(CView* view) {
-    CScn* p = mScene;
-    CScnItemPool* pool = p->mItemPool;
-    CScnCameraNode* sentinel =
-        ((CScnCameraList*)pool->lookupSubPool(4))->sentinel;
-    CScnCameraNode* node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
+// Finds the camera shown by `view`.
+CScnItemCamera* CScnCameraMan::findViewItem(CView* view) {
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+        CScnItemCamera* item = (CScnItemCamera*)*it;
         u32 viewId = mViews[item->mIndex];
         if (viewId == view->mWorkID) {
             return item;
         }
-        node = node->next;
     }
     return NULL;
 }
 
-// Same view-id camera lookup as findViewItem (const overload).
-CScnCameraItem* CScnCameraMan::getViewItem(CView* view) const {
-    CScn* p = mScene;
-    CScnCameraList* list = (CScnCameraList*)p->mItemPool->lookupSubPool(4);
-    CScnCameraNode* node;
-    CScnCameraNode* sentinel = list->sentinel;
-    node = sentinel->next;
-    while (node != sentinel) {
-        CScnCameraItem* item = node->item;
+CScnItemCamera* CScnCameraMan::findViewItem(CView* view) const {
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    for (CScnItemList::const_iterator it = list->begin(); it != list->end(); ++it) {
+        CScnItemCamera* item = (CScnItemCamera*)*it;
         u32 viewId = mViews[item->mIndex];
         if (viewId == view->mWorkID) {
             return item;
         }
-        node = node->next;
     }
     return NULL;
 }
 
 // Handles the camera-select work event (id 0x15): when the current camera id
 // matches a camera item in the pool, runs the script data attached to the event.
-// NOTE (byte-matching): routing the scan through findCamById lets MWCC inline
-// its return-inside-loop shape, carrying the matched item in the volatile r3
-// with the NULL fallback sunk after the loop (retail layout).
 bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
     CScnCameraEvent* ev = (CScnCameraEvent*)event;
     if (ev->mId == 0x15) {
-        s32 camId = mCamId;
-        if (camId < 0) {
-            camId = mCamId;
-        }
-
-        CScnCameraItem* item = findCamById2(
-            camId, (CScnCameraList*)mScene->mItemPool->lookupSubPool(4));
-        if (item != NULL) {
+        if (findItem(mCamId) != NULL) {
             CScriptCode::parseLines(this, (u8*)ev->pData, ev->dataSize);
             return true;
         }
@@ -297,183 +162,32 @@ bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
     return false;
 }
 
-// Handles the camera-set work event: `r5` must be the camera-select command
-// pointer (lbl_eu_80663A08). Finds the pool camera item matching mCamId, then
-// pushes the event's slot values into it: euler rotation (scaled by a shared
-// factor and converted via CCamUtil), fov, near/far planes (each followed by
-// a depth-range rebuild), position, and distance.
-// NOTE (byte-matching): best-known state is 78 mismatches / exact 396B size.
-// Known residuals vs retail:
-// - payload/item callee-saved colors swapped (retail ev->r29, item->r31;
-//   every tried declaration order yields the opposite pair or worse).
-// - retail sinks the `return false` tail after the body with a single bne;
-//   this shape inlines the false block after the compare instead. A nested
-//   single-return guard reproduces retail's far branch but regresses the
-//   call/camId scheduling (-8B).
-// - retail carries a dead `cmpwi cr0,r30,0` (mCamId vs 0, result unused);
-//   no source idiom found that folds to a bare dead compare.
-// - reloc names for depthUp/F6D4/F824 are C++-mangled member names (the
-//   plain ScnCam* names were decomp placeholders, not retail).
-bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
-    CEvent1* ev = (CEvent1*)payload;
-    if (cmd != sCamSetCmdKey) {
-        return false;
-    }
-
-    s32 camId = mCamId;
-
-    CScnCameraList* list =
-        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
-    CScnItemCamera* item = NULL;
-    for (CScnCameraNode* node = list->sentinel->next; node != list->sentinel;
-         node = node->next) {
-        CScnCameraItem* cur = node->item;
-        if (camId == cur->mIndex) {
-            item = (CScnItemCamera*)cur;
-            break;
-        }
-    }
-
-    if (item == NULL) {
-        return false;
-    }
-
-    f32 scale = 0.017453289f;
-
-    // Slot 2 holds the target euler vector; scale every component, then copy
-    // member-wise into the non-const argument (retail uses lfs/stfs).
-    ml::CVec3* src = (ml::CVec3*)ev->getPtrParam(2);
-    ml::CVec3 scaled;
-    scaled.x = src->x * scale;
-    scaled.y = src->y * scale;
-    scaled.z = src->z * scale;
-
-    ml::CVec3 dir;
-    dir.x = scaled.x;
-    dir.y = scaled.y;
-    dir.z = scaled.z;
-
-    ml::CVec3 rot;
-    ml::CCamUtil::getXYZ2ZXY(rot, dir);
-
-    CScnItemCameraCamTail* cam = (CScnItemCameraCamTail*)item;
-    cam->field_0x60 = *(u32*)&rot.x;
-    cam->field_0x64 = *(u32*)&rot.y;
-    cam->field_0x68 = *(u32*)&rot.z;
-
-    cam->mFovY = ev->getFloatParam(3);
-    item->depthUp();
-
-    f32 farZ = ev->getFloatParam(5);
-    cam->mNearZ = ev->getFloatParam(4);
-    cam->mFarZ = farZ;
-    item->depthUp();
-
-    // Slot 1 holds the new position; slot 6 the camera distance.
-    item->placeAt((ml::CVec3*)ev->getPtrParam(1));
-    item->setDist(ev->getFloatParam(6));
-    return true;
-}
-
 void CamMan_EvalScript0_B3FC() { CScriptCode::registerCmd(sCamSetCmdKey, NULL); }
 
 void CamMan_EvalScript_B408() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
 
+// Handles the "camset" script command: rotation, field of view, near/far planes,
+// position and distance for the current camera.
+bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
+    CEvent1* ev = (CEvent1*)payload;
+    if (cmd == sCamSetCmdKey) {
+        CScnItemCamera* item = findItem(mCamId);
+        if (item != NULL) {
+            // Slot 2: rotation in degrees.
+            ml::CVec3 rot;
+            ml::CVec3 dir = *(ml::CVec3*)ev->getPtrParam(2) * 0.017453289f;
+            ml::CCamUtil::getXYZ2ZXY(rot, dir);
+            item->mTransform.setRot(rot);
 
-// `pos` into camera space (view matrix at +0xCC), rejects points behind the
-// near plane, divides by z, runs the projected point through the coefficient
-// block at +0x150 (three plane-style rows), then rescales into screen space
-// using the aspect ratio, the VI width scale, and the s16 screen offsets.
-// NOTE (byte-matching): locals are declared so MWCC's reverse-declaration
-// slot assignment yields the retail stack layout (v lowest, conversions last).
-BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos) {
-    ml::CVec3 dir;
-    ml::CVec3 result;
-    ml::CVec3 v;
-    out->x = -500.0f;
-    out->y = -500.0f;
-    out->z = -500.0f;
+            item->setFovY(ev->getFloatParam(3));
 
-    PSMTXMultVec(item->mTransform.mLocalMatInv.mtx, *pos, v);
+            item->setNearFar(ev->getFloatParam(4), ev->getFloatParam(5));
 
-    // Points in front of the camera have negative z; the body runs when the
-    // point is at or beyond the near plane.
-    dir.x = v.x;
-    dir.y = v.y;
-    dir.z = v.z;
-
-    BOOL ret;
-    if (v.z >= -item->mNearZ) {
-        return FALSE;
-    }
-    // Materializing the return flag up front lets MWCC hoist li r3,1 above
-    // the getWidthScale call like retail.
-    ret = TRUE;
-
-    f32 inv = 1.0f / v.z;
-    dir.z = inv;
-    dir.x = v.x * inv;
-    dir.y = v.y * inv;
-
-    // Three plane rows (dot with the z-divided camera-space point);
-    // parentheses pin MWCC's multiply/fma association to retail's.
-    const f32 (*m)[4] = item->mProjMtx;
-    result.z = m[2][3] + (inv * m[2][2] + (dir.x * m[2][0] + dir.y * m[2][1]));
-    result.y = m[1][3] + (inv * m[1][2] + (dir.x * m[1][0] + dir.y * m[1][1]));
-    result.x = m[0][3] + (inv * m[0][2] + (dir.x * m[0][0] + dir.y * m[0][1]));
-    *out = result;
-
-    // Read once up front: MWCC parks the aspect in f31 across getWidthScale.
-    f32 aspect = item->mAspectRatio;
-    f32 sx = aspect * CDeviceVI::getWidthScale();
-    out->x = out->x / sx;
-    out->y = item->mAspectRatio * out->y;
-
-    out->x = (1.0f + (-out->x)) * (0.5f * (f32)(s16)item->mViewportWidth);
-    out->y = (1.0f + out->y) * (0.5f * (f32)(s16)item->mViewportHeight);
-    return ret;
-}
-
-// Builds the camera item's perspective projection matrix from its fov / near /
-// far planes. The horizontal fov is widened for 16:9 by scaling the aspect
-// (scissor-rect ratio x fixed multiplier) with CDeviceVI::getWidthScale().
-extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
-    f32 farZ = item->mFarZ;
-    f32 nearZ = item->mNearZ;
-    CGXCache* cache = CDeviceGX::getCacheInstance();
-    f32 aspect = ((f32)cache->rect4B8.mSize.x / (f32)cache->rect4B8.mSize.y) * 0.947f;
-    C_MTXPerspective(mtx, item->mFovY, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
-}
-
-// Computes a distance-based falloff factor for `pos` relative to camera `item`
-// (1 at <= fMin, linearly down to 0 at >= fMax) into *outFall, and the x
-// component of the view-space direction to `pos` (normalized, zero-safe) into
-// *outDirX.
-extern "C" void CamMan_ComputeViewFalloff(f32* outDirX, f32* outFall, CScnCameraItem* item,
-                   ml::CVec3* pos, f32 fMin, f32 fMax) {
-    // Difference between the target point and the camera position; magnitude
-    // is sign-independent. operator- keeps its temp and the named copy in
-    // separate stack slots (retail shape).
-    ml::CVec3 diff = *pos - item->mPos;
-    f32 dist = PSVECMag((const Vec*)&diff);
-
-    *outFall = 0.0f;
-    if (dist < fMax) {
-        if (dist < fMin) {
-            *outFall = 1.0f;
-        } else {
-            // Linear falloff between the near and far distances.
-            *outFall = 1.0f - (dist - fMin) / (fMax - fMin);
+            // Slot 1 holds the new position; slot 6 the camera distance.
+            item->placeAt((ml::CVec3*)ev->getPtrParam(1));
+            item->setDist(ev->getFloatParam(6));
+            return true;
         }
     }
-
-    ml::CVec3 dir;
-    PSMTXMultVec(item->mMtx, (Vec*)pos, (Vec*)&dir);
-    f32 sqLen = dir.y * dir.y + dir.x * dir.x + dir.z * dir.z;
-    if (sqLen == 0.0f) {
-        dir = ml::CVec3::zero;
-    } else {
-        PSVECNormalize((Vec*)&dir, (Vec*)&dir);
-    }
-    *outDirX = dir.x;
+    return false;
 }

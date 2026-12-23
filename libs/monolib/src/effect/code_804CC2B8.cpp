@@ -38,8 +38,8 @@ extern f32 lbl_eu_8066B0DC;
 struct CTexLoader;
 void SysCacheStoreIdentityMat(ml::CMat34* out);
 extern "C" void cerandRotateX90Wrapper(Mtx mtx);
-extern "C" void cerandTransposeObjCC(Mtx mtx, const void* obj);
-extern "C" void cerandAimMatrix(Mtx mtx, const u8* obj);
+extern "C" void cerandTransposeObjCC(Mtx mtx, const CScnItemCamera* camera);
+extern "C" void cerandAimMatrix(Mtx mtx, CScnItemCamera* camera);
 #include "monolib/math/FloatUtils.hpp"
 
 
@@ -260,7 +260,7 @@ static inline BOOL EffFxCameraBasis(EffectScene* scene, s32 type, Mtx out) {
         return TRUE;
     case 1:
     case 7:
-        cerandAimMatrix(out, (const u8*)scene->mSchedule->field_0x10->findCamera(-1));
+        cerandAimMatrix(out, scene->mSchedule->field_0x10->findCamera(-1));
         return TRUE;
     }
     return FALSE;
@@ -338,9 +338,9 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const Vec* pos, s32 alpha) 
     if (EffFxSubScreenSpace(sub)) return alpha;
     if (tr == NULL) return alpha;
     if (EffFxSubClass(sub) == 4) return alpha;
-    CScnCameraItem* cam =
-        (CScnCameraItem*)scene->mSchedule->field_0x10->findCamera(-1);
-    ml::CVec3 diff = *(const ml::CVec3*)pos - cam->mPos;
+    CScnItemCamera* cam =
+        scene->mSchedule->field_0x10->findCamera(-1);
+    ml::CVec3 diff = *(const ml::CVec3*)pos - cam->mTransform.mPrevPos;
     f32 dist = PSVECMag(diff);
     f32 range = (s32)(tr->mPercent - tr->mNear);
     if (0.0f < range && dist <= tr->mPercent) {
@@ -466,8 +466,8 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
         if (!EffFxSubScreenSpace(scene->field_0x0c) && !EffFxSubHasTarget(scene->field_0x0c)) {
             ml::CMat34 world;
             ml::CMat34 view;
-            CScnCameraItem* cam = (CScnCameraItem*)scene->mSchedule->field_0x10->findCamera(-1);
-            PSMTXConcat(cam->mMtx, node->mtx.mtx, view.mtx);
+            CScnItemCamera* cam = scene->mSchedule->field_0x10->findCamera(-1);
+            PSMTXConcat(cam->mTransform.mLocalMatInv.mtx, node->mtx.mtx, view.mtx);
             world = view;
             node->mtx = world;
         } else if (EffFxSubScreenSpace(scene->field_0x0c)) {

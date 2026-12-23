@@ -73,17 +73,15 @@ void CLightEnv::init() {
     mSlotCounts[3] = 8;
     memset(mSlotFields, 0, sizeof(mSlotFields));
 
-    CLight* light;
     int lightIdx = 0;
     for (int slot = 0; slot < 4; slot++) {
         nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
-        light = mSlotPtrs[slot];
+        CLight* light = mSlotPtrs[slot];
         for (u32 i = 0; i < mSlotCounts[slot]; i++) {
             lightSet.SelectLightObj(i, lightIdx);
             lightSet.GetLightObj(i)->Clear();
-            light->setObj(lightSet.GetLightObj(i));
+            light[i].setObj(lightSet.GetLightObj(i));
             lightIdx++;
-            light++;
         }
         lightSet.SelectAmbLightObj(slot);
         mField117C = -1;
@@ -214,17 +212,16 @@ void CLightEnv::exportSlotLights(CScnEnvLgtData* data, int slot) {
     data->mAmbColorBase[2] = mSlotColors[slot].b;
 
     nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
-    CLight* dst = data->mLights;
     int count = 0;
     for (int i = 0; i < 8; i++) {
         if (lightSet.GetLightObj(i)->IsEnable()) {
             CLight* src = &mSlotPtrs[slot][i];
+            CLight* dst = &data->mLights[count];
             dst->setAttnMode(1);
             dst->setColor(&src->mColor);
             dst->scaleColor(src->mIntensity);
             dst->setDir(&src->mDir);
             dst->setEnable(1);
-            dst++;
             count++;
         }
     }

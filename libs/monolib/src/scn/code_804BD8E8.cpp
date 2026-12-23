@@ -51,20 +51,20 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         // Faces: along their normal.
         for (s32 i = 0; i < sColiHitCount; i++) {
             if ((1 << i) & sColiHitMask) continue;
-            nw4r::math::VEC3Sub(diff, center, sColiHitList[i].head);
+            nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
             f32 distSq = ml::CVec3::dot(diff, diff);
             if (distSq <= radiusSq) {
                 f32 dist = nw4r::math::FSqrt(distSq);
                 if (flag) {
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].mid, t1 - dist);
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, t1 - dist);
                     center += diff;
-                } else if (t4 < sColiHitList[i].mid.y) {
+                } else if (t4 < sColiHitList[i].normal.y) {
                     center.y += diff.y * (1.0f / dist) * (t1 - dist);
                 } else {
                     ScnResCrossNotifyFlag = 1;
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].mid, t1 - dist);
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, t1 - dist);
                     center += diff;
-                    if (sColiHitList[i].mid.y < 0.0f) flag = 1;
+                    if (sColiHitList[i].normal.y < 0.0f) flag = 1;
                 }
                 if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
                 pushed++;
@@ -75,8 +75,8 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         if (sColiHitMask != 0) {
             for (s32 i = 0; i < sColiHitCount; i++) {
                 if (!((1 << i) & sColiHitMask)) continue;
-                if (center.y > sColiHitList[i].head.y) {
-                    nw4r::math::VEC3Sub(diff, center, sColiHitList[i].head);
+                if (center.y > sColiHitList[i].pos.y) {
+                    nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
                     f32 distSq = ml::CVec3::dot(diff, diff);
                     if (distSq <= radiusSq) {
                         f32 dist = nw4r::math::FSqrt(distSq);
@@ -88,8 +88,8 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                         if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
                     }
                 } else {
-                    diff.x = center.x - sColiHitList[i].head.x;
-                    diff.z = center.z - sColiHitList[i].head.z;
+                    diff.x = center.x - sColiHitList[i].pos.x;
+                    diff.z = center.z - sColiHitList[i].pos.z;
                     f32 distSq = diff.x * diff.x + diff.z * diff.z;
                     if (distSq <= radiusSq) {
                         f32 dist = nw4r::math::FSqrt(distSq);
@@ -118,7 +118,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         if (isSegmentBlocked(start + ml::CVec3(0.0f, 0.5f * t2, 0.0f),
                              *pos + ml::CVec3(0.0f, 0.5f * t2, 0.0f), filterA, filterB)) {
             ml::CVec3 moved = *pos - start;
-            if (ml::CVec3::dot(moved, sColiHitList[0].mid) <= 0.0f) {
+            if (ml::CVec3::dot(moved, sColiHitList[0].normal) <= 0.0f) {
                 *pos = start;
             }
         }
@@ -141,8 +141,8 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         f32 ceiling = move.y;
         bool hasCeiling = false;
         for (s32 i = 0; i < sColiHitCount; i++) {
-            if (sColiHitList[i].mid.y < 0.0f && sColiHitList[i].head.y > pos->y && sColiHitList[i].head.y < ceiling) {
-                ceiling = sColiHitList[i].head.y;
+            if (sColiHitList[i].normal.y < 0.0f && sColiHitList[i].pos.y > pos->y && sColiHitList[i].pos.y < ceiling) {
+                ceiling = sColiHitList[i].pos.y;
                 hasCeiling = true;
                 y = ceiling - t2;
             }
@@ -153,23 +153,23 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         bool hasGround = false;
         bool isWalkable = false;
         for (s32 i = 0; i < sColiHitCount; i++) {
-            if (sColiHitList[i].mid.y > 0.0f && move.y - sColiHitList[i].head.y >= 0.5f * t2) {
-                if (sColiHitList[i].head.y < ceiling) {
+            if (sColiHitList[i].normal.y > 0.0f && move.y - sColiHitList[i].pos.y >= 0.5f * t2) {
+                if (sColiHitList[i].pos.y < ceiling) {
                     if (hasGround) {
-                        if (sColiHitList[i].head.y > y) y = sColiHitList[i].head.y;
+                        if (sColiHitList[i].pos.y > y) y = sColiHitList[i].pos.y;
                     } else {
-                        y = sColiHitList[i].head.y;
+                        y = sColiHitList[i].pos.y;
                         hasGround = true;
                     }
-                    if (sColiHitList[i].mid.y > t4) isWalkable = true;
+                    if (sColiHitList[i].normal.y > t4) isWalkable = true;
                 } else if (isLow) {
                     if (hasGround) {
-                        if (sColiHitList[i].head.y > y) y = sColiHitList[i].head.y;
+                        if (sColiHitList[i].pos.y > y) y = sColiHitList[i].pos.y;
                     } else {
-                        y = sColiHitList[i].head.y;
+                        y = sColiHitList[i].pos.y;
                         hasGround = true;
                     }
-                    if (sColiHitList[i].mid.y > t4) isWalkable = true;
+                    if (sColiHitList[i].normal.y > t4) isWalkable = true;
                 }
             }
         }
@@ -242,18 +242,18 @@ s32 ScnRes_GetEntryCount_E4AC() {
 
 // Copy the 12-byte header of resource entry [index] into dst.
 void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
-    *dst = sColiHitList[index].head;
+    *dst = sColiHitList[index].pos;
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
 void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
-    *dst = sColiHitList[index].mid;
+    *dst = sColiHitList[index].normal;
 }
 
-ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &sColiHitList[idx].head; }
+ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &sColiHitList[idx].pos; }
 
 ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
-    return &sColiHitList[index].mid;
+    return &sColiHitList[index].normal;
 }
 
 s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
@@ -292,7 +292,7 @@ s32 ScnRes_AnyEntryValued_E5C8() {
     s32 count = sColiHitCount;
     const ScnResourceEntry* entries = sColiHitList;
     for (; count > 0; --count) {
-        if (entries->value != 0) {
+        if (entries->volumeId != 0) {
             return 1;
         }
         entries++;
@@ -301,7 +301,7 @@ s32 ScnRes_AnyEntryValued_E5C8() {
 }
 
 int ScnRes_IsEntryValued_E604(int index) {
-    return sColiHitList[index].value != 0;
+    return sColiHitList[index].volumeId != 0;
 }
 
 void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }

@@ -183,11 +183,11 @@ void CfSoundSlot::updateSlot() {
                     slot->mHandle.SetVolume(0.0f, 15);
                 } else {
                     CScn* scn = CfRes_getScene();
-                    CfSndPoseBlock* pose = (CfSndPoseBlock*)scn->findCamera(-1);
+                    CScnItemCamera* camera = scn->findCamera(-1);
                     f32 pan;
                     f32 vol;
-                    CamMan_ComputeViewFalloff(&pan, &vol, pose,
-                                  (CfSoundPos3*)&slot->field_0x08,
+                    CamMan_ComputeViewFalloff(&pan, &vol, camera,
+                                  (ml::CVec3*)&slot->field_0x08,
                                   5.0f,
                                   5.0f + slot->field_0x18);
                     // Restart a stopped looping slot with the computed gain.

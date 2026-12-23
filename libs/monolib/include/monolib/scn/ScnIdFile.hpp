@@ -28,4 +28,10 @@ struct ScnIdFile {
     u16 version;            // 0x04 0x3EA
     u16 numEntries;         // 0x06
     ScnResEntry entries[1]; // 0x08 numEntries entries
+
+    // Table at an offset stored in the file. (name-guess)
+    template <typename T>
+    T* getData(u32 offset) {
+        return (T*)((u8*)this + offset);
+    }
 };

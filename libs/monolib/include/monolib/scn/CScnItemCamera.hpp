@@ -3,18 +3,17 @@
 #include <types.h>
 #include <monolib/math.hpp>
 #include <monolib/scn/CScnItem.hpp>
+#include <monolib/scn/code_8049F680.hpp>
 #include <monolib/util/FixStr.hpp>
 
 /**
- * Frustum-plane slot stored in the two camera arrays (0x10 bytes).
+ * Plane of the view volume (0x10 bytes).
  * Its empty ctor and dtor are the inline functions MWCC hands to
  * __construct_array / __destroy_arr (emitted right after the camera ctor).
  */
-struct CScnItemCameraSubObj {
+struct CScnItemCameraSubObj : public ml::CPlane {
     CScnItemCameraSubObj() {}
     ~CScnItemCameraSubObj() {}
-
-    u8 data[0x10];
 };
 
 /**
@@ -26,13 +25,6 @@ struct CScnItemCameraSubObj {
  * Vtable: __vt__14CScnItemCamera (emitted here; ~CScnItemCamera is the key function).
  * testSphere (0x20) is pure: retail leaves the slot 0.
  */
-class CScnItemCamera;
-
-// Projects world-space `pos` through `item` into screen space (x/y in pixels);
-// FALSE (and out = -500) when the point is in front of the near plane.
-// Defined in monolib/src/scn/CScnCameraMan.cpp.
-BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos);
-
 class CScnItemCamera : public CScnItem {
 public:
     CScnItemCamera(CScn* pParent, const char* name);
@@ -52,11 +44,19 @@ public:
     void setDist(f32 dist);
 
     f32 getFovY() const { return mFovY; }
+    f32 getAspectRatio() const { return mAspectRatio; }
     void setFovY(f32 fovY) {
         mFovY = fovY;
         depthUp();
     }
+    void setNearFar(f32 nearZ, f32 farZ) {
+        mNearZ = nearZ;
+        mFarZ = farZ;
+        depthUp();
+    }
+    f32 getDist() const { return mUnk1F4; }
     ml::CMat34& getLocalMtx() { return mTransform.mLocalMat; }
+    const ml::CMat34& getLocalMtxInv() const { return mTransform.mLocalMatInv; }
 
     // CamMan_ProjectToScreen with this camera. Inlined in retail: the menus
     // take the point's address before the camera's.
@@ -70,10 +70,10 @@ public:
 
     // Camera depth/range parameters (0x138-0x154)
     ml::CVec3 mTarget;                           // 0x138 - look-at target point
-    f32 mDepthNear;                              // 0x144
-    f32 mDepthMid;                               // 0x148
-    f32 mDepthFarNear;                           // 0x14C
-    f32 mDepthFar;                               // 0x150
+    f32 mLeft;                              // 0x144
+    f32 mRight;                               // 0x148
+    f32 mBottom;                           // 0x14C
+    f32 mTop;                               // 0x150
 
     // Projection matrices written by CGXCache::makePerspProj (0x154-0x1D4)
     f32 mProjMtx[4][4];                          // 0x154 - depth-split projection matrix
@@ -95,8 +95,8 @@ public:
     f32 mFarZ;                                   // 0x1F0
     f32 mUnk1F4;                                 // 0x1F4
 
-    CScnItemCameraSubObj mSubObjArray1[6];       // 0x1F8
-    CScnItemCameraSubObj mSubObjArray2[6];       // 0x258
+    CScnItemCameraSubObj mLocalPlanes[6];        // 0x1F8 - view volume, camera space
+    CScnItemCameraSubObj mPlanes[6];             // 0x258 - view volume, world space
     // end: 0x2B8
 };
 

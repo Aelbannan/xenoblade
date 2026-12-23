@@ -23,6 +23,11 @@ namespace ml {
             mDist = -nw4r::math::VEC3Dot(pos, normal);
         }
 
+        void set(float x, float y, float z, float dist){
+            mNormal.set(x, y, z);
+            mDist = dist;
+        }
+
         float getPointDistance(const CVec3& pos) const {
             return CVec3::dot(pos, mNormal) + mDist;
         }

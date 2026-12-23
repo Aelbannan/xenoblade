@@ -12,11 +12,11 @@
 // the 16-entry registered-index list sScnResourceCategoryList and the
 // dtor-registration block.  MWCC addresses the later ones off the
 // sColiWorkArea anchor because they are defined in the same TU.
-struct CColiMover;
+struct CColiFace;
 
 // Volume-stream callback parked in CColiMgr::callbackFn by the OBB query pass
 // (CColiMoverState::obbVolumePass); MaruShadowStreamVerts is the retail client.
-typedef void (*ColiStreamCb)(void* entries, const float* head, u32 count, f32 offs);
+typedef void (*ColiStreamCb)(const ml::CVec3* verts, const ml::CVec3* normal, int count);
 
 // Shared query vectors (code_804BAE10.cpp; the box queries leave the box's max
 // corner in sColiQueryVec and its min corner in sColiQueryVec2).
@@ -49,7 +49,7 @@ struct CColiMgr {
     f32 rayT;                             // 0xD4 - ray t (signed plane diff in the plane variants)
     f32 distThreshold;                    // 0xD8 - distance threshold
     f32 lastRegisteredDist;               // 0xDC - last registered distance
-    CColiMover* curMover;                 // 0xE0 - current mover hook
+    CColiFace* curFace;                 // 0xE0 - current mover hook
     u8 field_0xE4[0xE8 - 0xE4];            // 0xE4 - padding
     Mtx* srcMtxPtr;                       // 0xE8 - matrix source pointer
     f32 (*secondMtxPtr)[4];               // 0xEC - inverse matrix of the current volume (PSMTXConcat operand)

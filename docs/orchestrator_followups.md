@@ -7499,3 +7499,14 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - updateBattleAction keeps an unread `isArtsHit` local for a dead test in retail. An inline call with an unused result would explain it too.
 - Behaviour fixed in scanAcquireTarget, gatherSpeedEntries, checkAudibleDistance, func_800DCB54, the rank/grade rolls (compared the wrong
   way round), updateStatusEntries, resetArtsStatus and others. commitHeadAngle belongs to CtrlNpc.
+
+## 2026-12-24: collision triangles, camera manager, round shadows (w4 round 8)
+
+- The 0x14-byte collision record is a triangle, `CColiFace`; `ScnIdFile::getData<T>(offset)` is the one accessor for "file start plus stored
+  offset". Both names, `getFaces` and `CMat33::rotate` are guesses. Chunk 0xD of the mover state is stored and never read.
+- CScnCameraMan is two retail files (code_8049F680 is the second): .sdata2 has an alignment gap at 0x8066AB48.
+- CScnMaruShadowNw4r: `setupColor` is rebuilt as a stripped function; its conversion constant sits in .sdata2 ahead of its caller's.
+  Flag masks and one inverted test were corrected from retail.
+- Lead: ml::CFrustum is a view of CScnItemCamera (matrix, previous position, planes). Users: ICulling, COccCulling, CTaskCulling,
+  CScnRootNw4r. It should become the real class.
+- Lead: CfObjectImplEffectIntf is IScnItemModelCallback; the plan is in the lane's notes and needs CfObjectImpl.hpp.

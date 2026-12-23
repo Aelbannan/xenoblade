@@ -86,7 +86,11 @@
    "c_style_prim_ptr_cast": 2
   },
   "include/types.h": {},
-  "libs/monolib/include/monolib/coli/CColiMoverState.hpp": {},
+  "libs/monolib/include/monolib/coli/CColiMoverState.hpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
+   "void_ptr": 1
+  },
   "libs/monolib/include/monolib/coli/CColiNode.hpp": {},
   "libs/monolib/include/monolib/coli/CColiProc.hpp": {},
   "libs/monolib/include/monolib/coli/CTaskColiManager.hpp": {
@@ -95,8 +99,7 @@
   "libs/monolib/include/monolib/coli/code_804A6C60.hpp": {},
   "libs/monolib/include/monolib/coli/code_804B2FF0.hpp": {},
   "libs/monolib/include/monolib/coli/code_804B59C8.hpp": {
-   "asm_code": 2,
-   "void_ptr": 1
+   "asm_code": 2
   },
   "libs/monolib/include/monolib/coli/coli_types.hpp": {},
   "libs/monolib/include/monolib/core.hpp": {},
@@ -405,11 +408,17 @@
   "libs/monolib/include/monolib/scn/ExtendedTexObj.hpp": {},
   "libs/monolib/include/monolib/scn/ICulling.hpp": {},
   "libs/monolib/include/monolib/scn/IScnRender.hpp": {},
-  "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {},
+  "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1
+  },
   "libs/monolib/include/monolib/scn/ScnResWork.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047D2AC.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {},
+  "libs/monolib/include/monolib/scn/code_8049F680.hpp": {
+   "extern_c_nonlbl_decl": 2
+  },
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
    "void_ptr": 1
   },
@@ -530,17 +539,13 @@
    "pseudo_member": 4
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
-   "c_style_prim_ptr_cast": 12,
-   "c_style_ptr_cast": 12,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 4,
-   "ptr_arith": 1,
-   "void_ptr": 1
-  },
-  "libs/monolib/src/coli/code_804BAE10.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 4,
+   "extern_c_nonlbl_def": 1,
+   "extern_cpp_decl": 1,
+   "ptr_arith": 1
   },
+  "libs/monolib/src/coli/code_804BAE10.cpp": {},
   "libs/monolib/src/core/CAnimPlayerRef.cpp": {
    "reinterpret_cast": 1
   },
@@ -717,17 +722,17 @@
    "reg_local": 2
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 25,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 23,
    "extern_c_nonlbl_decl": 5,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 10,
-   "void_ptr": 12
+   "void_ptr": 11
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "ptr_to_int_cast": 1,
    "reg_local": 1,
    "void_ptr": 5
@@ -763,7 +768,7 @@
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 16,
+   "extern_c_nonlbl_decl": 15,
    "extern_cpp_decl": 4,
    "reinterpret_cast": 2,
    "void_ptr": 14
@@ -961,7 +966,7 @@
   },
   "libs/monolib/src/scn/CScn.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 19,
+   "c_style_ptr_cast": 11,
    "pseudo_member": 2,
    "void_ptr": 2
   },
@@ -973,10 +978,7 @@
   "libs/monolib/src/scn/CScnBloomView.cpp": {},
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 14,
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "ptr_pun_deref": 3,
+   "c_style_ptr_cast": 2,
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
@@ -1020,7 +1022,6 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemCamera.cpp": {
-   "c_style_ptr_cast": 1,
    "self_params": 1
   },
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
@@ -1051,21 +1052,16 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
    "manual_dtor_call": 2,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnLightMan.cpp": {
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
-   "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_def": 3,
-   "extern_cpp_decl": 2,
+   "extern_c_nonlbl_def": 2,
    "goto_count": 1,
-   "ptr_arith": 6,
-   "reinterpret_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/src/scn/CScnMem.cpp": {},
   "libs/monolib/src/scn/CScnNw4r.cpp": {},
@@ -1073,14 +1069,12 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnRootNw4r.cpp": {
-   "c_style_ptr_cast": 9,
+   "c_style_ptr_cast": 8,
    "extern_cpp_decl": 2,
-   "ptr_to_int_cast": 1,
    "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2
   },
@@ -1113,9 +1107,13 @@
    "ptr_to_int_cast": 2,
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/code_8049F680.cpp": {
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 1
+  },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
-   "c_style_prim_ptr_cast": 27,
-   "c_style_ptr_cast": 18,
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 4,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
@@ -2449,7 +2447,7 @@
   },
   "src/kyoshin/cf/CfScript.hpp": {},
   "src/kyoshin/cf/CfSoundMan.cpp": {
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 6,
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2
   },
@@ -7119,6 +7117,46 @@
    "to": 2,
    "date": "2026-12-23",
    "reason": "the six channel offsets are filled by index and read as two vectors"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/coli/CColiMoverState.hpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "getFaces turns a stored file offset into a typed pointer, the casts moved here from the .cpp files"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/coli/CColiMoverState.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "getFaces turns a stored file offset into a typed pointer, the casts moved here from the .cpp files"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/coli/CColiMoverState.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "chunk 0xD is stored and never read, so its type is unknown"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/scn/ScnIdFile.hpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "getData is the one accessor for file start plus stored offset"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/scn/ScnIdFile.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "getData is the one accessor for file start plus stored offset"
   }
  ]
 }

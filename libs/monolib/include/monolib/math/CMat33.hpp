@@ -97,6 +97,11 @@ namespace ml {
             return out;
         }
 
+        //Unofficial. The counterpart of CMat34::rotate.
+        CVec3 rotate(const CVec3& vec) const {
+            return *this * vec;
+        }
+
         void mul(CVec3& outVec, const CVec3& vec) const {
             outVec.set(
                 vec.x*m[0][0] + vec.y*m[0][1] + vec.z*m[0][2],

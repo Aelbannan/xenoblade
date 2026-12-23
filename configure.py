@@ -1991,7 +1991,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnItemModelNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemPool.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnLightMan.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnMaruShadowNw4r.cpp"),  # NOT GC/3.0a5.2 (tested 2026: EA48/EA74 regress 100->90, ctor unchanged 75); ctor open item = source-shape scheduling
+            Object(Matching, "monolib/src/scn/CScnMaruShadowNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnMem.cpp"),
             Object(Matching, "monolib/src/scn/CScnNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnRoot.cpp"),
@@ -2010,7 +2010,8 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/scn/CScnCameraMan.cpp"),
+            Object(Matching, "monolib/src/scn/CScnCameraMan.cpp"),
+            Object(Matching, "monolib/src/scn/code_8049F680.cpp"),
             Object(Matching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnFadeMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilter.cpp"),

@@ -2,6 +2,8 @@
 
 #include <types.h>
 #include "monolib/math/CCol4.hpp"
+#include "monolib/math/CVec3.hpp"
+#include "monolib/util/CFlag.hpp"
 
 class CScnItemModelNw4r;
 
@@ -43,6 +45,22 @@ public:
     virtual void setFlag100(u32 enable);
     virtual void setFlag80(u32 enable, float v);
 
+    // mFlags bits (names are guesses).
+    enum {
+        FLAG_ENABLE = 0x1,
+        FLAG_DIST_FADE = 0x2,     // fade between the camera distances 0x0C and 0x10
+        FLAG_FIXED_PLANE = 0x4,   // one quad on mPlanePos/mPlaneNormal
+        FLAG_SCALE_TABLE = 0x8,   // entries[] is filled
+        FLAG_PROJECT = 0x10,      // projected onto the ground polygons
+        FLAG_NO_DRAW = 0x20,
+        FLAG_GROUND_SET = 0x40,   // field_0x14 holds the ground height (setOffsetFrom)
+        FLAG_SLOPE_LIMIT = 0x80,  // nothing on ground steeper than field_0x24
+        FLAG_GROUND_FIXED = 0x100 // level ground at field_0x14
+    };
+
+    bool setupColor(CScnItemModelNw4r* model);
+    void drawJoint(CScnItemModelNw4r* model, const char* name, f32 radius, f32 depth);
+
     void setColor(const ml::CCol4& rgba) {
         GXColor color = rgba;
         mColorR = color.r;
@@ -63,12 +81,12 @@ public:
     /* 0x1C */ f32 field_0x1c;
     /* 0x20 */ f32 field_0x20;
     /* 0x24 */ f32 field_0x24;
-    /* 0x28 */ u16 field_0x28;   // flags
+    /* 0x28 */ CFlag16 mFlags;   // FLAG_ bits
     /* 0x2A */ u8 mMono;
     /* 0x2B */ u8 field_0x2b;
     /* 0x2C */ MaruShadowEntry entries[8];
-    /* 0x4C */ u32 field_0x4c;
-    /* 0x50 */ u32 field_0x50;
+    /* 0x4C */ const ml::CVec3* mPlanePos;    // ground plane for FLAG_FIXED_PLANE
+    /* 0x50 */ const ml::CVec3* mPlaneNormal;
 };
 
 // Per-limb shadow table build (plain C retail symbol), run by the model ctor.

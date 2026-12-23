@@ -85,6 +85,12 @@ namespace ml {
             return CVec3(out);
         }
 
+        //Unofficial. Applies only the rotation part.
+        CVec3 rotate(const CVec3& vec) const {
+            nw4r::math::VEC3 out;
+            return CVec3(*nw4r::math::VEC3TransformNormal(&out, *this, vec));
+        }
+
         void mul(CVec3& outVec, const CVec3& vec) const {
             PSMTXMultVec(mtx, vec, outVec);
         }

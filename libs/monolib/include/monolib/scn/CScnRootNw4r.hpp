@@ -96,7 +96,7 @@ public:
 
     CScnRootNw4r(CScn* scn, void* param);
     virtual ~CScnRootNw4r();
-    virtual void RemoveId(u32 id);
+    virtual void RemoveId(CScnItemModel* model);
     virtual void ApplyCamera(CScnItemCamera* cam);
     virtual void UpdateFrame();
     virtual void DrawFrame();
@@ -129,8 +129,8 @@ public:
     IScnRenderPair* mArrA[4];             // +0x20 (pair table: per-frame render callbacks)
     s32 mArrB[4];                     // +0x30 (pair table: ids)
     u32 mPairCount;                   // +0x40
-    u32 mIds[256];                    // +0x44 (queued camera layouts)
-    u32 mIdCount;                     // +0x444
+    CScnItemModelNw4r* mIds[256];                    // +0x44 (queued camera layouts)
+    int mIdCount;                     // +0x444
     u8 mAllocTail;                    // +0x448 (allocate from the region tail)
     MEMAllocator mAlloc[6];           // +0x44C
     GroupAlloc mGroup[4];             // +0x4AC

@@ -218,9 +218,10 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
             if (mHeadAngles.isZero()) {
                 return;
             }
+            f32 rate = 0.8f * delta;
             mHeadAngles *= 0.9f * delta;
-            mAxisAngles[0] += (0.8f * delta) * -mAxisAngles[0];
-            mAxisAngles[1] += (0.8f * delta) * -mAxisAngles[1];
+            mAxisAngles[0] += rate * -mAxisAngles[0];
+            mAxisAngles[1] += rate * -mAxisAngles[1];
             if (mBlendRate >= 0.1f) {
                 mBlendRate -= 0.1f;
             }
@@ -247,7 +248,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
                 flat.normalizeSub();
 
                 ml::CQuat step;
-                f32 cosAngle = ml::CVec3::dot(mHeadFacing, flat);
+                f32 cosAngle = mHeadFacing.dot(flat);
                 if (cosAngle >= 0.99999f || cosAngle <= -0.999f) {
                     f32& angle = mAxisAngles[i];
                     angle += mBlendRate * -angle;

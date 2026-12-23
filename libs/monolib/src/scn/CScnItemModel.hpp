@@ -184,6 +184,8 @@ public:
         }
         return drawn;
     }
+    // Enabled and not faded out (0x8000).
+    bool isShown() const { return flags7A4.test(2) && !flags7A4.test(0x8000); }
     u32 getFlag2() const { return flags7A4.bit(1); }
     u32 getFlag8() const { return flags7A4.bit(3); }        // has dynamics chains
     u32 getFlag80() const { return flags7A4.bit(7); }

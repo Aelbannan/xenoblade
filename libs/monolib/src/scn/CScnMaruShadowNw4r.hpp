@@ -7,11 +7,6 @@
 #include <revolution/gx/GXVert.h>
 #include "monolib/math/CMat34.hpp"
 
-// Foreign .sdata/.sdata2 float constants referenced by this TU.
-extern float sMaruShadowGlobalFloat;
-extern const float lbl_eu_8066A994;
-extern const float lbl_eu_8066A9CC;
-
 // The nw4r g3d resource handles are single-pointer value types; use the
 // real headers so member calls keep their canonical declarations.
 #include <nw4r/g3d/res/g3d_resdict.h>
@@ -23,32 +18,10 @@ extern const float lbl_eu_8066A9CC;
 class CScnMaruShadowNw4r;
 class CScnItemModelNw4r;
 
-// nw4r g3d / db imports used by this TU.
 extern "C" {
-// Resource accessors are called through the real nw4r C++ members:
-//   ResMdl::GetResNodeNumEntries and ResMdl::GetResNode
-//   ResNode::GetResUserData for the user-data block
-//   ResDic::operator[] for the user-data dictionary
-//   ResFile::Init / GetResTex and ResTex::GetTexObjParam in the .cpp
-
-
-// monolib helpers called from the maru-shadow draw path.
-
-// Canonical void*(void*) act-data accessor from CScnItemModel.cpp.
-
 extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale);
 
 } // extern "C"
-
-// String / key globals referenced by the shadow setup.
-extern const char* sShadowUserDataKeyA; // user-data dictionary key A
-extern const char* sShadowUserDataKeyB; // user-data dictionary key B
-extern const char sShadowUserDataKeyC[];
-extern const char sShadowUserDataKeyD[];
-extern const char sMaruShadowStrC[];
-
-// Extra string/data labels referenced by the shadow functions.
-extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table
 
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 

@@ -4,6 +4,7 @@
 #include "monolib/core/CException.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceSC.hpp"
+#include "monolib/scn/code_8049F680.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkControl.hpp"
 #include <cstring>
@@ -23,10 +24,6 @@ extern "C" {
     void ADXT_AttachAhx(void* adxt, void* data, u32 size);
     void ADXT_DetachAhx(void* adxt);
     void ADXM_ExecMain(void);
-    
-    // Distance pan/volume of a position relative to a camera item (CScnCameraMan.cpp).
-    void CamMan_ComputeViewFalloff(f32* outDirX, f32* outFall, struct CScnCameraItem* item, ml::CVec3* pos,
-                                   f32 fMin, f32 fMax);
     
     // CRT/OS
     void VIWaitForRetrace(void);
@@ -521,7 +518,7 @@ void CLibCriStreamingPlay::setStreamPanVolume(int id, const u8* in2, const u8* i
     if (slot != NULL) {
         // Compute base volume/pan from the two 3D positions.
         float pan, vol;
-        CamMan_ComputeViewFalloff(&pan, &vol, (CScnCameraItem*)in1, (ml::CVec3*)in2, a, b);
+        CamMan_ComputeViewFalloff(&pan, &vol, (CScnItemCamera*)in1, (ml::CVec3*)in2, a, b);
 
         // Clamp the volume to the caller's minimum level.
         if (vol < c) {

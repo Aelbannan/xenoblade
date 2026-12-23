@@ -245,12 +245,11 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
 
-// us-8049363c: remove the entry equal to `value`, shifting later entries down.
-void CScnRootNw4r::RemoveId(u32 value) {
+// us-8049363c: takes a model back out of the attach queue.
+void CScnRootNw4r::RemoveId(CScnItemModel* model) {
     u32 count = mIdCount;
     for (u32 i = 0; i < count; i++) {
-        u32 id = mIds[i];
-        if (id == value) {
+        if (mIds[i] == model) {
             for (u32 j = i; j < mIdCount - 1; j++) {
                 mIds[j] = mIds[j + 1];
             }
@@ -269,7 +268,7 @@ s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
     u8 ready = mpScn->unk_3E8;
     if (ready == 0) {
         // Not ready yet: push back onto the queue and retry next frame.
-        mIds[mIdCount++] = (u32)model;
+        mIds[mIdCount++] = model;
         return 1;
     }
 
@@ -451,8 +450,8 @@ void CScnRootNw4r::DrawDispatch(int flag) {
 // the next pass; otherwise the camera's registered child object is inserted
 // into the group at the child-array tail, bumping the attach counter.
 void CScnRootNw4r::AttachQueued() {
-    for (int i = 0; i < (int)mIdCount; i++) {
-        AttachCamOne((CScnItemModelNw4r*)mIds[i]);
+    for (int i = 0; i < mIdCount; i++) {
+        AttachCamOne(mIds[i]);
     }
     mIdCount = 0;
 }

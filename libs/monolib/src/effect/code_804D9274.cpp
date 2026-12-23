@@ -16,17 +16,17 @@ void cerandRotateX90Wrapper(Mtx mtx) {
 }
 
 // cerandTransposeObjCC: transpose the camera item's view matrix into mtx.
-void cerandTransposeObjCC(Mtx mtx, const CScnCameraItem* obj) {
-    PSMTXTranspose(obj->mMtx, mtx);
+void cerandTransposeObjCC(Mtx mtx, const CScnItemCamera* camera) {
+    PSMTXTranspose(camera->mTransform.mLocalMatInv.mtx, mtx);
 }
 
 // cerandAimMatrix: build an orientation matrix whose Z axis is the third row
 // of the camera item's view matrix, then transpose it.
-void cerandAimMatrix(Mtx mtx, CScnCameraItem* obj) {
+void cerandAimMatrix(Mtx mtx, CScnItemCamera* camera) {
     *(ml::CMat34*)mtx = ml::CMat34::identity;
-    mtx[2][0] = obj->mMtx[2][0];
+    mtx[2][0] = camera->mTransform.mLocalMatInv.mtx[2][0];
     mtx[2][1] = 0.0f;
-    mtx[2][2] = obj->mMtx[2][2];
+    mtx[2][2] = camera->mTransform.mLocalMatInv.mtx[2][2];
     mtx[2][3] = 0.0f;
     PSVECNormalize((Vec*)&mtx[2], (Vec*)&mtx[2]);
     PSVECCrossProduct((Vec*)&mtx[1], (Vec*)&mtx[2], (Vec*)&mtx[0]);

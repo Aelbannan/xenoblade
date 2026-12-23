@@ -231,7 +231,7 @@ void CScn::copyProjMtx(Mtx44 out, s32 id) {
     ScnCamParams* dest = (ScnCamParams*)out;
     // Camera-item lookup by camera id (CScnCameraMan::findItem).
     CScnItemCamera* item =
-        (CScnItemCamera*)mCamWork->findItem(id);
+        getCameraMan()->findItem(id);
     u32* proj = (u32*)item->mProjMtx2;
     // Decl order colors the temps (hi -> r0, lo -> r4 like retail); the
     // read/store order below pins the emission order (lo word first).
@@ -294,31 +294,31 @@ void CScn::copyProjMtx(Mtx44 out, s32 id) {
 // Get the camera item handle, lazily creating id -1 when missing; returns
 // the item's local matrix (+0x9C, sibling Scn_GetCamItemCC returns the
 // inverse at +0xCC).
-ml::CMat34* CScn::getCameraMtx(s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)mCamWork->getItem(id);
+ml::CMat34* CScn::getCameraMtx(s32 id) const {
+    CScnItemCamera* r = getCameraMan()->findItem(id);
     if (!r)
-        r = (CScnItemCamera*)mCamWork->getItem(-1);
+        r = getCameraMan()->findItem(-1);
     return &r->mTransform.mLocalMat;
 }
 
 // Sibling returning the inverse local matrix (+0xCC).
-ml::CMat34* CScn::getCameraMtxInv(s32 id) {
-    CScnItemCamera* r = (CScnItemCamera*)mCamWork->getItem(id);
+ml::CMat34* CScn::getCameraMtxInv(s32 id) const {
+    CScnItemCamera* r = getCameraMan()->findItem(id);
     if (!r)
-        r = (CScnItemCamera*)mCamWork->getItem(-1);
+        r = getCameraMan()->findItem(-1);
     return &r->mTransform.mLocalMatInv;
 }
 
 CScnItemCamera* CScn::findCamera(s32 id) {
-    return (CScnItemCamera*)mCamWork->findItem(id);
+    return getCameraMan()->findItem(id);
 }
 
 CScnItemCamera* CScn::findViewCamera(CView* view) {
-    return (CScnItemCamera*)mCamWork->findViewItem(view);
+    return getCameraMan()->findViewItem(view);
 }
 
-CScnItemCamera* CScn::getViewCamera(CView* view) {
-    return (CScnItemCamera*)mCamWork->getViewItem(view);
+CScnItemCamera* CScn::findViewCamera(CView* view) const {
+    return getCameraMan()->findViewItem(view);
 }
 
 CView* CScn::getView(s32 id) {

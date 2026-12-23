@@ -7,61 +7,13 @@
 #include "monolib/core/CViewRoot.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/work/CWorkThread.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 
-class CScnItemCamera;
-// Builds the camera item's perspective projection (C linkage: plain retail symbol).
-extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item);
-
-// Camera item in the scene pool's camera list (pool kind 4 via CScnItemPool_lookupSubPool).
-// Head layout mirrors CScnItemCamera: vtable at +0x00, mIndex (camera id) at +0x0C.
-struct CScnCameraItem {
-    virtual void vf0() = 0;   // vtable slot 0 (+0x04)
-    virtual void vf1() = 0;   // vtable slot 1 (+0x0C)
-    virtual void vf2() = 0;   // vtable slot 2 (+0x10)
-    virtual void vf3() = 0;   // vtable slot 3 (+0x14) - invoked by refreshCurrentCamera()
-
-    u32 mParent;   // +0x04
-    u16 mType;     // +0x08
-    s32 mIndex;    // +0x0C - camera id / index into CScnCameraMan::mViews
-    u8 _10[0xBC];           // +0x10 .. +0xCC
-    Mtx mMtx;               // +0xCC - view matrix
-    u8 _FC[0x10];           // +0xFC .. +0x10C
-    ml::CVec3 mPos;         // +0x10C - world position
-};
-
-// Node in the camera circular list: next link at +0x00, item at +0x08.
-struct CScnCameraNode {
-    CScnCameraNode* next;   // +0x00
-    u32 _04;                // +0x04
-    CScnCameraItem* item;   // +0x08
-};
-
-// List handle returned by the scene-item-pool accessor (CScnItemPool_lookupSubPool, kind 4);
-// the circular-list sentinel lives at +0x04.
-struct CScnCameraList {
-    u32 _00;                  // +0x00
-    CScnCameraNode* sentinel; // +0x04
-};
 
 class CScn;
 
 #include "monolib/work/CEvent1.hpp"
-
-// Camera-item fields written by WorkEvent1 (overlay over CScnItemCamera;
-// the read-only header stops before these offsets).
-class CScnItemCamera;
-struct CScnItemCameraCamTail {
-    u8 _00[0x60];
-    u32 field_0x60;       // 0x60 - rotation euler x (raw bits)
-    u32 field_0x64;       // 0x64 - rotation euler y (raw bits)
-    u32 field_0x68;       // 0x68 - rotation euler z (raw bits)
-    u8 _6C[0x1E0 - 0x6C];
-    f32 mFovY;            // 0x1E0
-    f32 mUnk1E4;          // 0x1E4
-    f32 mAspectRatio;     // 0x1E8
-    f32 mNearZ;           // 0x1EC
-    f32 mFarZ;            // 0x1F0
-};
 
 // Work event payload for WorkEvent3 (event id 0x15 = camera select).
 struct CScnCameraEvent {
@@ -86,10 +38,10 @@ public:
     bool syncCameraToView();
     void refreshCurrentCamera();
     CWorkThread* getViewThread(s32 id);
-    CScnCameraItem* findItem(s32 id);
-    CScnCameraItem* getItem(s32 id);
-    CScnCameraItem* findViewItem(CView* view);
-    CScnCameraItem* getViewItem(CView* view) const;
+    CScnItemCamera* findItem(s32 id);
+    CScnItemCamera* findItem(s32 id) const;
+    CScnItemCamera* findViewItem(CView* view);
+    CScnItemCamera* findViewItem(CView* view) const;
 
     // +0x00: vtable (compiler-managed)
     CScn* mScene;              // +0x04 owning scene
@@ -98,20 +50,6 @@ public:
     s32 mCamId;                // +0x34
 };
 
-class CScnItemCamera;
 // Camera-manager factory: creates camera `idx` in the pool (defined in
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
-
-// Volatile view of the CScnItemCamera frustum tail: volatile reads pin the
-// depth loads at their program position (top of CamMan_BuildPerspective) so MWCC parks
-// them in f31/f30 across the width-scale call, like retail's prologue. The
-// load encoding (lfs off(rN)) is identical to a plain read.
-struct CScnItemCameraFrustumVt {
-    u8 _00[0x1E0];
-    volatile f32 mFovY;   // +0x1E0
-    f32 mUnk1E4;          // +0x1E4
-    f32 mAspectRatio;     // +0x1E8
-    volatile f32 mNearZ;  // +0x1EC
-    volatile f32 mFarZ;   // +0x1F0
-};

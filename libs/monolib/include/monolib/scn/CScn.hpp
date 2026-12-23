@@ -92,17 +92,19 @@ public:
     u32 isFadeSettled();
 
     // Camera wrappers over mCamWork (CScnCameraMan).
+    CScnCameraMan* getCameraMan() { return mCamWork; }
+    const CScnCameraMan* getCameraMan() const { return mCamWork; }
     void swapViewParam(CView* view, u32 idx);
     void copyProjMtx(Mtx44 out, s32 id);
-    ml::CMat34* getCameraMtx(s32 id);
-    ml::CMat34* getCameraMtxInv(s32 id);
+    ml::CMat34* getCameraMtx(s32 id) const;
+    ml::CMat34* getCameraMtxInv(s32 id) const;
     f32 getFrameDelta();
     CScnVirtualLight* getVirtualLight() { return mVirtualLight; }
     CScnFogMan* getFogMan() { return mFogMan; }
     CScnEnvLgtCtrlResList* getLgtCtrl() { return mLgtCtrl; }
     CScnItemCamera* findCamera(s32 id);
     CScnItemCamera* findViewCamera(CView* view);
-    CScnItemCamera* getViewCamera(CView* view);
+    CScnItemCamera* findViewCamera(CView* view) const;
     CView* getView(s32 id);
 
     void setTimeScale(f32 scale);

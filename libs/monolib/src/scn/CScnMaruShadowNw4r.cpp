@@ -1,13 +1,4 @@
-// CScnMaruShadowNw4r -- scene shadow rendering (nw4r framework)
-//
-// Translation unit contains:
-//   - CScnMaruShadowNw4r constructor/destructor
-//   - Shadow property accessors and configuration helpers
-//   - Static initializer registered in .ctors
-//
-// FULL_MATCH functions:
-//   MaruShadowStubTrue -- returns 1 (capability check / stub)
-//   sinit_8048EAA4 -- static initializer (empty, .ctors registration)
+// Round ("maru") ground shadows under the scene models.
 
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
@@ -27,56 +18,40 @@
 #include <cmath>
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float radius, float depth, u32 unk);
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth);
 
 // Set by MaruShadowDrawQuad for its MaruShadowStreamVerts callback (name-guess):
 // where the shadow is centred, and one over its width (texture units per world unit).
 static ml::CVec3 sMaruShadowCenter;
 static f32 sMaruShadowDepthScale;
 
-// MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
+static const char* sMaruShadowTexName = "shadowTex_I4"; // in the "SHA" archive
+// User data keys of the model's nodes: shadow size and flags.
+static const char* sShadowUserDataKeyA = "SHIF";
+static const char* sShadowUserDataKeyB = "SHTY";
+// Height of the shadow over the ground.
+static f32 sMaruShadowGlobalFloat = 0.032f;
 
-extern const char* sMaruShadowTexName;   // texture resource name
+// Size of the shadow under each of sMaruShadowJointNames.
+static const f32 MaruShadow_scaleTable[] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
 
-
-
-
-// us-80491238: CScnMaruShadowNw4r::CScnMaruShadowNw4r (0x60 bytes)
-// The flags member is zeroed with the other scalars and its enable bit is
-// set at the end (`field_0x28 |= 1`): retail emits that as
-// `ori r0, r5, 1` off the shared zero register, which also orders the
-// hoisted prologue loads/constants exactly as retail
-// ([li r5,0][lfs f1][lfs f0][lis vtbl@ha][lfs f2][addi vtbl@lo]
-// [ori r0,r5,1][li r4,128]). Writing `field_0x28 = 1` instead emits
-// `li r0,1` and the scheduler hoists the loads in a different order.
-// The store order below is the retail one: radius scale, the alpha/fade
-// floats, the zeroed scalars, the colors, then the flags enable bit last.
-// (The zero store to the flags is folded into the `ori` by MWCC.)
-// name-guess: the texture looked up in the "SHA" static archive; unnamed in
-// the JP map.
-extern __declspec(align(4)) const char MaruShadow_shadowTexName[0xD] = "shadowTex_I4";
-// name-guess: per-limb scale factors for the multi-quad shadow; unnamed in
-// the JP map.
-extern "C" __declspec(align(8)) const f32 MaruShadow_scaleTable[7] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
-
-CScnMaruShadowNw4r::CScnMaruShadowNw4r() {
+// us-80491238
+CScnMaruShadowNw4r::CScnMaruShadowNw4r() : mFlags(0) {
     mRadiusScale = 0.9f;
     field_0x18 = 1.0f;
     field_0x1c = 0.0f;
     field_0x20 = 1.0f;
     field_0x24 = 0.0f;
-    field_0x28 = 0;
     mMono = 0;
     field_0x2b = 0;
-    field_0x4c = 0;
-    field_0x50 = 0;
+    mPlanePos = NULL;
+    mPlaneNormal = NULL;
     mColorB = 0;
     mColorG = 0;
     mColorR = 0;
     mColorA = 0x80;
-    field_0x28 |= 1;
+    mFlags.set(FLAG_ENABLE);
 }
 
 // us-80491298: ~CScnMaruShadowNw4r (0x40 bytes; non-virtual, no vtable slot)
@@ -155,6 +130,33 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
     return 0;
 }
 
+// Fills the draw colour for this frame and hands it to the GX colour channel.
+// Returns false when the shadow is not visible at all: past the outer fade
+// distance, or faded to nothing.
+bool CScnMaruShadowNw4r::setupColor(CScnItemModelNw4r* model) {
+    GXColor color;
+    color.r = mColorR;
+    color.g = mColorG;
+    color.b = mColorB;
+    color.a = mColorA * (field_0x18 * field_0x20);
+
+    if (mFlags.test(FLAG_DIST_FADE)) {
+        f32 dist = ::sqrt(ml::CVec3::distSq(model->getLeafActData()->mPrevPos,
+                                            model->mParent->getCameraMtx(-1)->getTranslation()));
+        if (dist >= field_0x0C) {
+            if (dist > field_0x10) {
+                return false;
+            }
+            color.a = color.a * (1.0f - (dist - field_0x0C) / (field_0x10 - field_0x0C));
+        }
+    }
+    if (color.a == 0) {
+        return false;
+    }
+    GXSetChanAmbColor(GX_COLOR0A0, color);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    return true;
+}
 
 // name-guess: joint names for the per-limb shadow quads (unnamed in the JP
 // map); the literals land in .sdata2 after the texture-pipe constants.
@@ -162,434 +164,229 @@ static const char* sMaruShadowJointNames[] = {
     "move", "JUam_L", "JUam_R", "JLlg_L", "JLlg_R", "JLft_L", "JLft_R",
 };
 
-// us-80491574: MaruShadowUpdate (0x658 bytes)
-// Per-frame maru-shadow update/draw driver.
-void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
-    u16 flags = field_0x28;
-    if ((flags & 1) == 0 || (flags & 0x40) != 0) {
+// Draws the shadow under a joint, if the model has it.
+inline void CScnMaruShadowNw4r::drawJoint(CScnItemModelNw4r* model, const char* name, f32 radius, f32 depth) {
+    nw4r::g3d::ResNode node = model->getResMdl().GetResNode(name);
+    if (node.IsValid()) {
+        MaruShadowDrawQuad(this, model, node.GetMtxID(), radius, depth);
+    }
+}
+
+// us-80491574: per-frame shadow update and draw.
+void CScnMaruShadowNw4r::update(CScnItemModelNw4r* model) {
+    if (!mFlags.test(FLAG_ENABLE)) {
         return;
     }
-    if (getScnHandle()->hasTriTree() == 0 || ctx == NULL) {
+    if (mFlags.test(FLAG_NO_DRAW)) {
+        return;
+    }
+    if (!getScnHandle()->hasTriTree()) {
+        return;
+    }
+    if (model == NULL) {
+        return;
+    }
+    bool drawn = model->isShown() && !model->flags7A4.test(0x10000);
+    if (!drawn) {
         return;
     }
 
-    bool cond1 = !ctx->flags7A4.test(2) && !ctx->flags7A4.test(0x8000);
-    bool cond2 = cond1 && !ctx->flags7A4.test(0x4000);
-    if (!cond2) {
-        return;
-    }
-
-    ml::CVec3 pos;
-    pos.x = ctx->mBoundCenter.x;
-    pos.y = ctx->mBoundCenter.y + 0.1f;
-    pos.z = ctx->mBoundCenter.z;
-    float fscale = 2.0f * ctx->mBoundRadius;
-
-    float anchorY = 0.0f;
-    if ((field_0x28 & 0x10) != 0) {
-        fscale = 1.0f + ctx->mBoundRadius;
-        anchorY = field_0x14;
-        field_0x28 &= ~0x40;
-    } else {
-        if (!ctx->flags7A4.test(0x20) && !ctx->flags7A4.test(0x100)) {
-            ml::CMat34* p = ctx->field_0x14AC;
-            fscale = 5.0f;
-            if (p != NULL) {
-                pos.x = p->m[0][3];
-                pos.y = p->m[1][3];
-                pos.z = p->m[2][3];
-            }
-            pos.y += 0.1f;
-        } else {
-            if (!ScnRes_VertRayForward_E398(&pos, -fscale, 0.0f, 0x44A05, 0, 0)) {
-                return;
-            }
-            anchorY = ScnRes_GetEntryPtr_E50C(0)->y;
+    f32 depth = 2.0f * model->mBoundRadius;
+    ml::CVec3 pos(model->mBoundCenter.x, model->mBoundCenter.y + 0.1f, model->mBoundCenter.z);
+    if (mFlags.test(FLAG_SCALE_TABLE)) {
+        depth = 1.0f + model->mBoundRadius;
+    } else if (!model->flags7A4.test(0x20) && !model->flags7A4.test(0x100)) {
+        depth = 5.0f;
+        if (model->field_0x14AC != NULL) {
+            model->field_0x14AC->getTranslation(pos);
         }
+        pos.y += 0.1f;
     }
 
-    // Ground offset fades the shadow with height above the anchor plane.
-    field_0x20 = 1.0f;
-    float lim = 0.7f * fscale;
-    float d = ctx->mBoundCenter.y - anchorY;
-    if (d > lim) {
-        float t = (d - 0.7f * fscale) / (0.3f * fscale);
-        field_0x20 = 1.0f - t;
+    f32 groundY;
+    if (mFlags.test(FLAG_GROUND_SET)) {
+        mFlags.reset(FLAG_GROUND_SET);
+        groundY = field_0x14;
+    } else {
+        if (!ScnRes_VertRayForward_E398(&pos, -depth, 0.0f, 0x44A05, 0, 0)) {
+            return;
+        }
+        groundY = ScnRes_GetEntryPtr_E50C(0)->y;
+    }
+
+    // The shadow fades with the height above the ground.
+    f32 fade = 1.0f;
+    field_0x20 = fade;
+    f32 height = model->mBoundCenter.y - groundY;
+    if (height > 0.7f * depth) {
+        field_0x20 = fade - (height - 0.7f * depth) / (0.3f * depth);
         if (field_0x20 < 0.0f) {
             field_0x20 = 0.0f;
         }
+        if (field_0x20 > 1.0f) {
+            field_0x20 = 1.0f;
+        }
     }
 
-    // Vertical velocity integration with wrap-around clamps.
-    float vy = field_0x1c;
-    if (vy > 0.0f) {
-        field_0x18 += vy;
-        if ((double)field_0x18 >= 1.0) {
+    // Fade in or out by pickScale's step.
+    if (field_0x1c > 0.0f) {
+        field_0x18 += field_0x1c;
+        if (field_0x18 >= 1.0) {
             field_0x18 = 1.0f;
             field_0x1c = 0.0f;
         }
-    } else if (vy < 0.0f) {
-        field_0x18 += vy;
-        if ((double)field_0x18 <= 0.0) {
+    } else if (field_0x1c < 0.0f) {
+        field_0x18 += field_0x1c;
+        if (field_0x18 <= 0.0) {
             field_0x18 = 0.0f;
             field_0x1c = 0.0f;
         }
     }
 
-    // Build the ambient/material color with animated alpha.
-    u8 rgba[4];
-    rgba[0] = mColorR;
-    rgba[1] = mColorG;
-    rgba[2] = mColorB;
-    rgba[3] = (u8)(s32)((double)mColorA * (double)field_0x18 *
-                        (double)field_0x20);
-
-    bool draw = true;
-    if ((field_0x28 & 2) != 0) {
-        ml::CMat34* rec = ctx->mParent->getCameraMtx(-1);
-        float cx = rec->m[0][3];
-        float cy = rec->m[1][3];
-        float cz = rec->m[2][3];
-        ml::CAttrTransform* obj = ctx->getLeafActData();
-        float dx = obj->mPrevPos.x - cx;
-        float dy = obj->mPrevPos.y - cy;
-        float dz = obj->mPrevPos.z - cz;
-        float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-        if (dist > field_0x0C) {
-            rgba[3] = 0;
-        } else if (dist > field_0x10) {
-            float t = (dist - field_0x0C) / (field_0x10 - field_0x0C);
-            rgba[3] = (u8)(s32)((double)rgba[3] * (1.0 - (double)t));
-        }
+    if (!setupColor(model)) {
+        return;
     }
-    if (rgba[3] != 0) {
-        GXColor col;
-        col.r = rgba[0]; col.g = rgba[1]; col.b = rgba[2]; col.a = rgba[3];
-        GXSetChanAmbColor(GX_COLOR0, col);
-        GXSetChanMatColor(GX_COLOR0, col);
+
+    f32 scale = model->mScale.x;
+    f32 radius = mRadiusScale * scale;
+    if (mFlags.test(FLAG_SCALE_TABLE)) {
+        // One quad per entry of the model's own table.
+        int count = field_0x2b;
+        for (int i = 0; i < count; i++) {
+            MaruShadowDrawQuad(this, model, entries[i].nodeId, 0.01f * (radius * entries[i].scaleQ), depth);
+        }
+    } else if (mMono == 2) {
+        // The feet only.
+        drawJoint(model, sMaruShadowJointNames[5], radius, depth);
+        drawJoint(model, sMaruShadowJointNames[6], radius, depth);
+    } else if (mMono == 1 && mFlags.test(FLAG_FIXED_PLANE)) {
+        MaruShadowDrawBillboard(this, model, radius * MaruShadow_scaleTable[0]);
     } else {
-        draw = false;
-    }
-    if (!draw) {
-        return;
-    }
-
-    float baseScale = mRadiusScale * ctx->mScale.x;
-    if ((field_0x28 & 0x10) != 0) {
-        // One quad per entry in the per-node table.
-        u8 n = field_0x2b;
-        MaruShadowEntry* e = entries;
-        for (int j = 0; j < n; j++) {
-            double raw = (double)e[j].scaleQ;
-            float s = 0.01f * (float)(baseScale * (raw));
-            MaruShadowDrawQuad(this, ctx, s, fscale, e[j].nodeId);
-        }
-        return;
-    }
-
-    nw4r::g3d::ResMdl mdl(ctx->field_0x146C);
-    const char* const* names = sMaruShadowJointNames;
-    if (mMono == 2) {
-        nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
-        if (node.IsValid()) {
-            MaruShadowDrawQuad(this, ctx, baseScale, fscale, node.GetMtxID());
-        }
-        node = mdl.GetResNode(names[6]);
-        if (node.IsValid()) {
-            MaruShadowDrawQuad(this, ctx, baseScale, fscale, node.GetMtxID());
-        }
-        return;
-    }
-    if (mMono == 1 && (field_0x28 & 4) != 0) {
-        MaruShadowDrawBillboard(this, ctx, baseScale * MaruShadow_scaleTable[0]);
-        return;
-    }
-    int n = (mMono == 1) ? 1 : 7;
-    for (int i = 0; i < n; i++) {
-        nw4r::g3d::ResNode node = mdl.GetResNode(names[i]);
-        if (node.IsValid()) {
-            MaruShadowDrawQuad(this, ctx, baseScale * MaruShadow_scaleTable[i], fscale, node.GetMtxID());
+        int count = mMono == 1 ? 1 : 7;
+        for (int i = 0; i < count; i++) {
+            drawJoint(model, sMaruShadowJointNames[i], radius * MaruShadow_scaleTable[i], depth);
         }
     }
 }
 
-// MaruShadowSetFlag40Store's `other` operand carries the stored float at
-// byte offset 4.
-struct MaruShadowFlag40Src {
-    u8 pad_0x00[4];
-    float field_0x04;
-};
-
-// us-80491bcc: MaruShadowSetFlag40Store (0x18 bytes)
+// us-80491bcc: takes the ground height for the next update from a position.
 void CScnMaruShadowNw4r::setOffsetFrom(const void* other) {
-    field_0x28 |= 0x40;
-    field_0x14 = ((const MaruShadowFlag40Src*)other)->field_0x04;
+    mFlags.set(FLAG_GROUND_SET);
+    field_0x14 = ((const ml::CVec3*)other)->y;
 }
 
-// us-80491be4: MaruShadowStreamVerts (0x1A8 bytes)
-// Collision-callback vertex streamer (registered via ScnRes_ObbQueryForward_E3E0): the
-// collision query pass invokes this with scene-head extent words, a vertex
-// entry count and a centre offset. It opens a GX triangle batch and streams
-// `count` vertices - pairs from 24-byte-stride entries, then a remainder
-// loop at 12 bytes - projecting each through sMaruShadowCenter bounds and
-// sMaruShadowDepthScale depth scale into the GX FIFO (paired-single extent
-// check in the prologue lowers to psq_l/ps_cmpo0).
-void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float offs) {
-    // Centre-offset copies: retail spills these to stack homes.
-    f32 t[4];
-    t[0] = offs; t[1] = offs; t[2] = offs; t[3] = offs;
+// us-80491be4: collision callback: draws one ground polygon under the shadow,
+// lifted along its normal. The texture is projected straight down.
+void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int count) {
+    ml::CVec3 offset = *normal * 0.005f;
 
-    // Extent guard: exit when the centre offset leaves the head bounds.
-    if (offs > head[0] || offs > head[2]) {
-        return;
-    }
-
-    GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, (u16)count);
-
-    u8* walk = (u8*)entries;
-    const ml::CVec3& centre = sMaruShadowCenter;
-    f32 ds = sMaruShadowDepthScale;
-    f32 eps = 0.005f;
-    f32 half = 0.5f;
-
-    u32 pairs = count >> 1;
-    for (u32 i = 0; i < pairs; i++) {
-        f32 v0x = *(f32*)(walk + 0);
-        f32 v0y = *(f32*)(walk + 4);
-        f32 v0z = *(f32*)(walk + 8);
-        f32 v1x = *(f32*)(walk + 12);
-        f32 v1y = *(f32*)(walk + 16);
-        f32 v1z = *(f32*)(walk + 20);
-        walk += 24;
-
-        // Vertex 0.
-        f32 p0x = t[0] + v0x;
-        f32 p0y = eps + v0y;
-        f32 p0z = t[2] + v0z;
-        GXPosition3f32(p0x, p0y, p0z);
-        GXTexCoord2f32(ds * (v0x - centre.x) + half, ds * (v0z - centre.z) + half);
-        // Vertex 1.
-        f32 p1x = t[0] + v1x;
-        f32 p1y = eps + v1y;
-        f32 p1z = t[2] + v1z;
-        GXPosition3f32(p1x, p1y, p1z);
-        GXTexCoord2f32(ds * (v1x - centre.x) + half, ds * (v1z - centre.z) + half);
-    }
-    if ((count & 1) != 0) {
-        f32 vx = *(f32*)(walk + 0);
-        f32 vy = *(f32*)(walk + 4);
-        f32 vz = *(f32*)(walk + 8);
-        GXPosition3f32(t[0] + vx, eps + vy, t[2] + vz);
-        GXTexCoord2f32(ds * (vx - centre.x) + half, ds * (vz - centre.z) + half);
+    GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, count);
+    for (int i = 0; i < count; i++) {
+        const ml::CVec3& vert = verts[i];
+        GXPosition3f32(offset.x + vert.x, sMaruShadowGlobalFloat + vert.y, offset.z + vert.z);
+        f32 s = sMaruShadowDepthScale * (vert.x - sMaruShadowCenter.x) + 0.5f;
+        f32 t = sMaruShadowDepthScale * (vert.z - sMaruShadowCenter.z) + 0.5f;
+        GXTexCoord2f32(s, t);
     }
 }
 
-// us-80491d8c: MaruShadowDrawQuad (0x5E0 bytes)
-// Draws one maru-shadow quad: either the projected shadow-map path or the
-// billboard path depending on shadow->field_0x28 bit 0x10.
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float radius, float depth, u32 unk) {
-    u32 flags = shadow->field_0x28;
-    float shadowScale = sMaruShadowGlobalFloat;
-    u8* recBase = reinterpret_cast<u8*>(ctx->field_0x147C->GetWldMtxArray());
-    u8* rec = recBase + (flags & 0x10);
+// us-80491d8c: draws the shadow under one node of the model: projected onto the
+// ground polygons, or as one quad on the ground plane below the node.
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth) {
+    f32 lift = sMaruShadowGlobalFloat;
+    const ml::CMat34* nodeMtx = (const ml::CMat34*)&model->field_0x147C->GetWldMtxArray()[nodeId];
 
-    if ((flags & 0x10) != 0) {
-        // Projected texture path: scale/offset from the render record.
-        float sx = *(float*)(rec + 0xC);
-        float ty = *(float*)(rec + 0x2C);
-        float tzOff = *(float*)(rec + 0x1C);
-        float depthScale = 1.0f / (2.0f * radius);
-        sMaruShadowCenter.set(sx, ty, tzOff - 0.5f * depth);
-        sMaruShadowDepthScale = depthScale;
+    if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_PROJECT)) {
+        ml::CVec3 center(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y - 0.5f * depth,
+                         nodeMtx->getTranslation().z);
+        sMaruShadowCenter = center;
+        sMaruShadowDepthScale = 1.0f / (2.0f * radius);
 
-        ml::CMat34 mtx(1.0f, 0.0f, 0.0f, sx,
-                       0.0f, 1.0f, 0.0f, ty,
-                       0.0f, 0.0f, 1.0f, tzOff - 0.5f * depth);
+        ml::CMat34 box;
+        box.setTranslation(center);
 
-        ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(-1);
-        GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)4, 0);
-
-        ScnRes_ObbQueryForward_E3E0(MaruShadowStreamVerts, mtx, 0x00044A05, 0, 0.5f * depth, radius, radius);
-        GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)0, 0);
-        return;
-    }
-
-    // Billboard path.
-    float vx = *(float*)(rec + 0xC);
-    float vy = *(float*)(rec + 0x1C);
-    float vz = *(float*)(rec + 0x2C);
-    float topY = vy + 0.1f;
-    float v1[3] = { vx, vy, vz };
-    float v2[3] = { vx, topY, vz };
-
-    ml::CVec3 up;
-    ml::CVec3 dir;
-    if ((flags & 0x100) != 0) {
-        shadow->field_0x28 &= ~0x100;
-        dir.x = v2[0]; dir.y = v2[1]; dir.z = v2[2];
-        up = ml::CVec3::unitY;
+        GXLoadPosMtxImm(model->mParent->getCameraMtxInv(-1)->mtx, GX_PNMTX0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+        ScnRes_ObbQueryForward_E3E0(MaruShadowStreamVerts, box, 0x44A05, 0, 0.5f * depth, radius, radius);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_U8, 0);
     } else {
-        ml::CVec3 vv;
-        vv.x = v2[0]; vv.y = v2[1]; vv.z = v2[2];
-        if (!ScnRes_VertRayForward_E398(&vv, -radius, 0.0f, 0x44A05, 0, 0)) {
-            return;
+        ml::CVec3 start(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y + 0.1f,
+                        nodeMtx->getTranslation().z);
+        ml::CVec3 normal;
+        ml::CVec3 hit;
+        if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_GROUND_FIXED)) {
+            shadow->mFlags.reset(CScnMaruShadowNw4r::FLAG_GROUND_FIXED);
+            hit.set(start.x, shadow->field_0x14, start.z);
+            normal = ml::CVec3::unitY;
+        } else {
+            if (!ScnRes_VertRayForward_E398(&start, -depth, 0.0f, 0x44A05, 0, 0)) {
+                return;
+            }
+            ScnRes_CopyEntryMid(&normal, 0);
+            if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_SLOPE_LIMIT) && normal.y < shadow->field_0x24) {
+                return;
+            }
+            ScnRes_CopyEntryHead(&hit, 0);
         }
-        ScnRes_CopyEntryMid(&up, 0);
-        if (((flags & 0x8000) != 0) && !(up.y >= shadow->field_0x24)) {
-            return;
-        }
-        ScnRes_CopyEntryHead(&dir, 0);
-        dir.x = v1[0];
+
+        ml::CVec3 angle;
+        angle.x = ml::math::atan2Rad(normal.y, normal.getLengthXZ());
+        angle.y = normal.getYaw();
+        angle.z = 0.0f;
+        angle.x = -angle.x;
+        ml::CMat34 mtx;
+        mtx.setRotZXY(angle);
+        normal *= lift;
+        mtx.replaceTranslation(hit + normal);
+        ml::CMat34 viewMtx = *model->mParent->getCameraMtxInv(-1) * mtx;
+        GXLoadPosMtxImm(viewMtx.mtx, GX_PNMTX0);
+
+        GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+        GXPosition3f32(-radius, radius, 0.0f);
+        GXTexCoord2u8(0, 0);
+        GXPosition3f32(radius, radius, 0.0f);
+        GXTexCoord2u8(1, 0);
+        GXPosition3f32(radius, -radius, 0.0f);
+        GXTexCoord2u8(1, 1);
+        GXPosition3f32(-radius, -radius, 0.0f);
+        GXTexCoord2u8(0, 1);
     }
-
-    float lenSq = up.x * up.x + up.z * up.z;
-    float len = nw4r::math::FSqrt(lenSq);
-
-    float ang1 = nw4r::math::Atan2FIdx(up.y, 0.0f) * 0.024543693f;
-    float ang2 = nw4r::math::Atan2FIdx(up.x, ang1) * 0.024543693f;
-    (void)ang2;
-    float s1 = nw4r::math::SinFIdx(-ang1 * 40.743664f);
-    float c1 = nw4r::math::CosFIdx(-ang1 * 40.743664f);
-    (void)s1; (void)c1;
-    float s2 = nw4r::math::SinFIdx(ang1 * 40.743664f);
-    float c2 = nw4r::math::CosFIdx(ang1 * 40.743664f);
-
-    float rot1[3][4];
-    rot1[0][0] = c1; rot1[0][1] = -s1; rot1[0][2] = 0.0f; rot1[0][3] = 0.0f;
-    rot1[1][0] = s1; rot1[1][1] = c1; rot1[1][2] = 0.0f; rot1[1][3] = 0.0f;
-    rot1[2][0] = 0.0f; rot1[2][1] = 0.0f; rot1[2][2] = 1.0f; rot1[2][3] = 0.0f;
-    float tmp[3][4];
-    PSMTXConcat(rot1, rot1, tmp);
-
-    float s3 = nw4r::math::SinFIdx(ang2 * 40.743664f);
-    float c3 = nw4r::math::CosFIdx(ang2 * 40.743664f);
-    float rot2[3][4];
-    rot2[0][0] = c3; rot2[0][1] = 0.0f; rot2[0][2] = s3; rot2[0][3] = 0.0f;
-    rot2[1][0] = 0.0f; rot2[1][1] = 1.0f; rot2[1][2] = 0.0f; rot2[1][3] = 0.0f;
-    rot2[2][0] = -s3; rot2[2][1] = 0.0f; rot2[2][2] = c3; rot2[2][3] = 0.0f;
-    PSMTXConcat(rot2, tmp, tmp);
-
-    // Scale by the shared shadow scale and translate to the anchor point.
-    ml::CVec3 scaled;
-    scaled.x = dir.x * shadowScale;
-    scaled.y = up.y * shadowScale;
-    scaled.z = dir.z * shadowScale;
-    scaled.x += v1[0]; scaled.y += v1[1]; scaled.z += v1[2];
-    (void)scaled;
-
-    ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(0);
-    PSMTXConcat(tmp, tmp, posMtx->m);
-    GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
-    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    // Four vertices: position + two attribute bytes each (matches retail pipe writes).
-    GXPosition3f32(-radius, radius, 0.0f); GXColor1x8(0); GXColor1x8(0);
-    GXPosition3f32(radius, radius, 0.0f); GXColor1x8(1); GXColor1x8(0);
-    GXPosition3f32(radius, -radius, 0.0f); GXColor1x8(1); GXColor1x8(1);
-    GXPosition3f32(-radius, -radius, 0.0f); GXColor1x8(0); GXColor1x8(1);
 }
 
-// us-8049236c: MaruShadowDrawBillboard (0x384 bytes)
-void MaruShadowDrawBillboard(){}
+// us-8049236c: draws one quad on the plane the owner has set (position and normal).
+extern "C" void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, f32 radius) {
+    f32 lift = sMaruShadowGlobalFloat;
+    const ml::CVec3* normal = shadow->mPlaneNormal;
 
-// us-8049236c: MaruShadowDrawBillboard (0x384 bytes)
-// Flat upright billboard path (field_0x2a==1 && flags&4): builds pitch/yaw
-// rotations from the anchor direction vector, concatenates them in place,
-// stamps the anchor world position into the combined matrix's translation
-// column, concatenates with the camera matrix and streams one textured quad.
-struct ShadowMtx {
-    float m[3][4];
-};
-
-void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale) {
-    // Frame layout (scalars reverse-per-class ascending, aggregates forward):
-    // posX@8 posY@12 posZ@16 angPitch@20 angYaw@24 pitch@28,
-    // concatOut@32 rotTilt@80 rotYaw@128 copyDst@176 rotPitch@224.
-    float scl = sMaruShadowGlobalFloat;  // first FP local -> f31 (Rule A)
-    ml::CVec3* dir = (ml::CVec3*)(void*)shadow->field_0x50;
-    ml::CVec3* anchor = (ml::CVec3*)(void*)shadow->field_0x4c;
-
-    float pitch;
-    float angYaw;
-    float angPitch;
-    float posZ;
-    float posY;
-    float posX;
-    ShadowMtx concatOut;
-    ShadowMtx rotTilt;
-    ShadowMtx rotYaw;
-    ShadowMtx copyDst;
-    ShadowMtx rotPitch;
-
-    float lenSq = dir->x * dir->x + dir->z * dir->z;
-    {
-        float len = nw4r::math::FSqrt(lenSq);
-        angPitch = nw4r::math::Atan2FIdx(dir->y, len) * 0.024543693f;
-        angYaw = nw4r::math::Atan2FIdx(dir->x, dir->z) * 0.024543693f;
-    }
-
-    // Y-rotation by pitch (identity: flat mode carries no pitch).
-    pitch = 0.0f;
-    float sP = nw4r::math::SinFIdx(pitch * 40.743664f);
-    float cP = nw4r::math::CosFIdx(pitch * 40.743664f);
-    rotPitch.m[0][0] = cP; rotPitch.m[0][1] = -sP;
-    rotPitch.m[0][2] = 0.0f; rotPitch.m[0][3] = 0.0f;
-    rotPitch.m[1][0] = sP; rotPitch.m[1][1] = cP;
-    rotPitch.m[1][2] = 0.0f; rotPitch.m[1][3] = 0.0f;
-    rotPitch.m[2][0] = 0.0f; rotPitch.m[2][1] = 0.0f;
-    rotPitch.m[2][2] = 1.0f; rotPitch.m[2][3] = 0.0f;
-
-    // X-rotation by -angPitch.
-    float sT = nw4r::math::SinFIdx(-angPitch * 40.743664f);
-    float cT = nw4r::math::CosFIdx(-angPitch * 40.743664f);
-    rotTilt.m[0][0] = 1.0f; rotTilt.m[0][1] = 0.0f;
-    rotTilt.m[0][2] = 0.0f; rotTilt.m[0][3] = 0.0f;
-    rotTilt.m[1][0] = 0.0f; rotTilt.m[1][1] = cT;
-    rotTilt.m[1][2] = -sT; rotTilt.m[1][3] = 0.0f;
-    rotTilt.m[2][0] = 0.0f; rotTilt.m[2][1] = sT;
-    rotTilt.m[2][2] = cT; rotTilt.m[2][3] = 0.0f;
-
-    // Y-rotation by angYaw.
-    float sY = nw4r::math::SinFIdx(angYaw * 40.743664f);
-    float cY = nw4r::math::CosFIdx(angYaw * 40.743664f);
-    rotYaw.m[0][0] = cY; rotYaw.m[0][1] = 0.0f;
-    rotYaw.m[0][2] = sY; rotYaw.m[0][3] = 0.0f;
-    rotYaw.m[1][0] = 0.0f; rotYaw.m[1][1] = 1.0f;
-    rotYaw.m[1][2] = 0.0f; rotYaw.m[1][3] = 0.0f;
-    rotYaw.m[2][0] = -sY; rotYaw.m[2][1] = 0.0f;
-    rotYaw.m[2][2] = cY; rotYaw.m[2][3] = 0.0f;
-
-    // Rotations preserve the translation column, so concatenate in place
-    // first, then stamp the anchor world position.
-    PSMTXConcat(rotTilt.m, rotPitch.m, rotPitch.m);
-    PSMTXConcat(rotYaw.m, rotPitch.m, rotPitch.m);
-
-    posX = anchor->x;
-    posY = anchor->y + scl;
-    posZ = anchor->z;
-    rotPitch.m[0][3] = posX;
-    rotPitch.m[1][3] = posY;
-    rotPitch.m[2][3] = posZ;
-
-    PSMTXConcat(ctx->mParent->getCameraMtxInv(-1)->m, rotPitch.m,
-                concatOut.m);
-    copyDst = concatOut;
-    GXLoadPosMtxImm(copyDst.m, GX_PNMTX0);
+    ml::CVec3 angle;
+    angle.x = ml::math::atan2Rad(normal->y, normal->getLengthXZ());
+    angle.y = normal->getYaw();
+    angle.z = 0.0f;
+    angle.x = -angle.x;
+    ml::CMat34 mtx;
+    mtx.setRotZXY(angle);
+    mtx.replaceTranslation(ml::CVec3(shadow->mPlanePos->x, shadow->mPlanePos->y + lift, shadow->mPlanePos->z));
+    ml::CMat34 viewMtx = *model->mParent->getCameraMtxInv(-1) * mtx;
+    GXLoadPosMtxImm(viewMtx.mtx, GX_PNMTX0);
 
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    GXPosition3f32(-scale, scale, 0.0f); GXColor1x8(0); GXColor1x8(0);
-    GXPosition3f32(scale, scale, 0.0f); GXColor1x8(1); GXColor1x8(0);
-    GXPosition3f32(scale, -scale, 0.0f); GXColor1x8(1); GXColor1x8(1);
-    GXPosition3f32(-scale, -scale, 0.0f); GXColor1x8(0); GXColor1x8(1);
+    GXPosition3f32(-radius, radius, 0.0f);
+    GXTexCoord2u8(0, 0);
+    GXPosition3f32(radius, radius, 0.0f);
+    GXTexCoord2u8(1, 0);
+    GXPosition3f32(radius, -radius, 0.0f);
+    GXTexCoord2u8(1, 1);
+    GXPosition3f32(-radius, -radius, 0.0f);
+    GXTexCoord2u8(0, 1);
 }
 
 // us-804926f0: MaruShadowPickScale (0x20 bytes)
 void CScnMaruShadowNw4r::pickScale(int condition) {
     if (condition != 0) {
-        field_0x1c = lbl_eu_8066A994;
+        field_0x1c = 0.1f;
         return;
     }
-    field_0x1c = lbl_eu_8066A9CC;
+    field_0x1c = -0.1f;
 }
 
 // us-80492710: MaruShadowBuildScaleTable (0x39C bytes)
@@ -600,10 +397,9 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
     int count = 0;
     *flagAcc = 0;
     int numNodes = nw4r::g3d::ResMdl(ctx->field_0x146C).GetResNodeNumEntries();
-    const float baseScale = 100.0;
 
     for (int i = 0; i < numNodes; i++) {
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(ctx->field_0x146C).GetResNode(i);
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(ctx->field_0x146C).GetResNode((u32)i);
         nw4r::g3d::ResUserData userData = node.GetResUserData();
         if (!userData.IsValid()) {
             continue;
@@ -613,7 +409,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
         nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(sShadowUserDataKeyA);
         if (scale.IsValid()) {
             shadow->entries[count].nodeId = node.GetMtxID();
-            shadow->entries[count].scaleQ = (u16)(s32)(baseScale * scale.GetValueF32Array()[0]);
+            shadow->entries[count].scaleQ = 100.0f * scale.GetValueF32Array()[0];
             if (++count >= 8) {
                 goto done;
             }
@@ -624,7 +420,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
         if (flags.IsValid()) {
             u32 v = flags.GetValueS32Array()[0];
             if ((v & 1) != 0) {
-                shadow->field_0x28 |= 0x20;
+                shadow->mFlags.set(CScnMaruShadowNw4r::FLAG_NO_DRAW);
             }
             *flagAcc |= (v & ~3u);
         }
@@ -632,7 +428,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
 done:
     if (count != 0) {
         shadow->field_0x2b = (u8)count;
-        shadow->field_0x28 |= 8;
+        shadow->mFlags.set(CScnMaruShadowNw4r::FLAG_SCALE_TABLE);
     }
 }
 
@@ -649,34 +445,11 @@ float MaruShadowLoadGlobalFloat()
 
 // us-80492abc: MaruShadowSetFlag80Store (0x2C bytes) -- sets/clears flag 0x80 in halfword + stores float
 void CScnMaruShadowNw4r::setFlag80(u32 enable, float v) {
-    if (enable != 0) {
-        field_0x28 |= 0x80;
-    } else {
-        field_0x28 &= ~0x80;
-    }
+    mFlags.set(FLAG_SLOPE_LIMIT, enable);
     field_0x24 = v;
 }
 
 // us-80492ae8: MaruShadowSetFlag100 (0x28 bytes) -- sets/clears flag 0x100 in halfword
 void CScnMaruShadowNw4r::setFlag100(u32 enable) {
-    if (enable != 0) {
-        field_0x28 |= 0x100;
-    } else {
-        field_0x28 &= ~0x100;
-    }
+    mFlags.set(FLAG_GROUND_FIXED, enable);
 }
-
-// --- FULL_MATCH functions ---
-
-// MaruShadowStubTrue -- capability check stub, always returns true.
-// Retail: li r3, 1; blr  (8 bytes)
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-
-// sinit_8048EAA4 -- static initializer registered in .ctors.
-// Empty body; used as constructor hook for the TU.
-// Retail: blr  (4 bytes)
-extern "C" void sinit_8048EAA4() {}
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056E598-0x8056E5B8: __vt__18CScnMaruShadowNw4r (compiler).

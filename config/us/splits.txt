@@ -6770,9 +6770,9 @@ monolib/src/scn/CScnMaruShadowNw4r.cpp:
 	.ctors	start:0x804FA15C end:0x804FA160
 	.data	start:0x8056E578 end:0x8056E5B8
 	.text	start:0x80491238 end:0x80492B1C
-	.sdata2     start:0x8066A940 end:0x8066A9D8
+	.sdata2     start:0x8066A930 end:0x8066A9D8
 	.rodata        start:0x80523F68 end:0x80523F98
-	.sdata        start:0x80663968 end:0x80663978
+	.sdata        start:0x80663958 end:0x80663978
 	.bss        start:0x80658638 end:0x80658648
 	.sbss       start:0x806658E0 end:0x806658E8
 monolib/src/scn/CScnMem.cpp:
@@ -6881,9 +6881,12 @@ monolib/src/scn/CScnBloomView.cpp:
 monolib/src/scn/CScnCameraMan.cpp:
 	.data	start:0x8056EA40 end:0x8056EAD8
 	.rodata	start:0x805240D8 end:0x80524108
-	.text	start:0x8049EDA0 end:0x8049FA78
+	.text	start:0x8049EDA0 end:0x8049F680
 	.sdata	start:0x80663A08 end:0x80663A18
-	.sdata2     start:0x8066ab48 end:0x8066ab70
+	.sdata2     start:0x8066ab48 end:0x8066ab50
+monolib/src/scn/code_8049F680.cpp:
+	.text	start:0x8049F680 end:0x8049FA78
+	.sdata2     start:0x8066ab50 end:0x8066ab70
 monolib/src/scn/CScnEffectActNw4r.cpp:
 	.data	start:0x8056EAD8 end:0x8056EB50
 	.rodata	start:0x80524108 end:0x80524128

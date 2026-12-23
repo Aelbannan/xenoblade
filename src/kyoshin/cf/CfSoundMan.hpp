@@ -247,6 +247,26 @@ extern u8 gSoundSystemInitFlag;
 extern "C" void CfSoundMan_PlayFailHook();
 
 
+// Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
+// bind to the retail-unmangled names).
+u32 SysWinSaveIsCreated();
+u32 isSaveMenuActive();
+u32 ClearMenu_IsPresent();
+
+// Sound-id counter for freshly allocated slots (retail .sdata u16; read and
+// written by CfSoundMan_StartSlotSound when a new slot id is assigned).
+extern u16 gSoundSlotIdCounter;
+
+// Sound-system-init flag byte (retail .sbss, one byte; cleared by the
+// manager ctor before the first InitSoundSystem call).
+extern u8 gSoundSystemInitFlag;
+
+// No-op notification handler. Called from CfSoundMan_StartSlotSound when
+// nw4r::snd::detail::SoundStartable::detail_StartSound succeeds.
+// Left intentionally empty in the retail binary (single blr).
+extern "C" void CfSoundMan_PlayFailHook();
+
+
 // Position triple view over CfSoundSlot::field_0x08 (three f32 words copied
 // word-wise by the sound-slot starters and read as floats by the per-slot
 // update).
@@ -267,12 +287,6 @@ struct CfSndPoseBlock {
 u32 Pause_IsActive();
 class CScn;
 CScn* CfRes_getScene();
-
-// Computes a distance-based pan/volume pair from the actor position against
-// the pose block; the two trailing floats are the near/far distance pair
-// (near constant and near + slot range).
-extern "C" void CamMan_ComputeViewFalloff(f32* outPan, f32* outVol, CfSndPoseBlock* pose,
-                              CfSoundPos3* pos, f32 nearDist, f32 farDist);
 
 // Canonical C++ declarations for this unit's exported free functions.
 void CfSoundMan_UpdateAllRecords();

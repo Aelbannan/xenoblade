@@ -379,9 +379,9 @@ bool CColiMoverState::queryBoxBvh(const ml::CVec3& minSrc, const ml::CVec3& maxS
 u32 CColiTriTree::hasTriTree() { return this->tris != 0; }
 
 void CColiTriTree::setTriTree(ScnIdFile* file, ColiTreeChunk* chunk) {
-    tris = (ColiTri*)((u8*)file + chunk->trisOffset);
-    verts = (ml::CVec3*)((u8*)file + chunk->vertsOffset);
-    indices = (u16*)((u8*)file + chunk->indicesOffset);
+    tris = file->getData<ColiTri>(chunk->trisOffset);
+    verts = file->getData<ml::CVec3>(chunk->vertsOffset);
+    indices = file->getData<u16>(chunk->indicesOffset);
 }
 
 void CColiTriTree::setBvh(ColiNode* nodes, u16* nodeIndices) {

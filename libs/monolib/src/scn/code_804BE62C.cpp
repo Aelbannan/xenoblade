@@ -19,11 +19,11 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 s32 ScnRes_ProjectTracked(ml::CVec3* out) {
     if (sColiHitCount != 0) {
         const ScnResourceEntry& hit = sColiHitList[0];
-        const CColiMover* tri = hit.tri;
-        const s16* packed = sColiMoverState.field_0x1C[tri->field_0x10];
-        const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->field_0x04[0]];
-        const ml::CVec3* vert1 = &sColiMoverState.field_0x18[tri->field_0x04[1]];
-        const ml::CVec3* vert2 = &sColiMoverState.field_0x18[tri->field_0x04[2]];
+        const CColiFace* tri = hit.tri;
+        const s16* packed = sColiMoverState.field_0x1C[tri->normalIdx];
+        const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->vertIdx[0]];
+        const ml::CVec3* vert1 = &sColiMoverState.field_0x18[tri->vertIdx[1]];
+        const ml::CVec3* vert2 = &sColiMoverState.field_0x18[tri->vertIdx[2]];
         const ml::CVec3* value0 = &sColiMoverState.field_0x24[tri->colorIdx[0]];
         const ml::CVec3* value1 = &sColiMoverState.field_0x24[tri->colorIdx[1]];
         const ml::CVec3* value2 = &sColiMoverState.field_0x24[tri->colorIdx[2]];
@@ -33,7 +33,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
         normal.y = packed[1] * (1.0f / 16384.0f);
         normal.z = packed[2] * (1.0f / 16384.0f);
         ml::CVec3 local;
-        const ml::CVec3* pos = &hit.head;
+        const ml::CVec3* pos = &hit.pos;
         if (hit.mtx != NULL) {
             PSMTXMultVec(hit.mtx, *pos, local);
             pos = &local;
@@ -175,7 +175,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = sColiHitList[index].tri->field_0x12;
+    u32 sel = sColiHitList[index].tri->category;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
         return 1;
@@ -191,7 +191,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
         ScnResourceEntry* p = sColiHitList;
         u32* table = sColiMoverState.field_0x28;
         for (; count > 0; --count) {
-            u32 sel = p->tri->field_0x12;
+            u32 sel = p->tri->category;
             if (flags & table[sel]) {
                 return 1;
             }
@@ -205,7 +205,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 // 'flags' (result shifted left by one like retail).
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = sColiHitList[index].tri->field_0x12;
+    u32 sel = sColiHitList[index].tri->category;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
 
@@ -241,14 +241,14 @@ s32 ScnRes_DispatchCrossCb_EEEC(s32 index) {
 s32 ScnRes_ValidateCrossing(s32 idx) {
     u32 mask = (1 << idx) & sColiHitMask;
     const ScnResourceEntry& hit = sColiHitList[idx];
-    const ml::CVec3* dir = &hit.mid;
+    const ml::CVec3* dir = &hit.normal;
     ml::CVec3 normal;
     ml::CVec3 offset;
     bool isEdge;
 
     if (mask) {
         isEdge = true;
-        nw4r::math::VEC3Sub(offset, *sScnResRefPosPtr, hit.head);
+        nw4r::math::VEC3Sub(offset, *sScnResRefPosPtr, hit.pos);
         if (offset.x || offset.y || offset.z) {
             normal = offset;
             normal.normalizeSub();
@@ -311,14 +311,14 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
 s32 ScnRes_RecordCrossing(s32 index) {
     const ScnResourceEntry& hit = sColiHitList[index];
 
-    if (hit.mid.y >= -0.05f) {
-        if (hit.mid.y >= 0.5f) {
+    if (hit.normal.y >= -0.05f) {
+        if (hit.normal.y >= 0.5f) {
             sScnRmObjCounter++;
         }
-        bool isSlope = hit.mid.y >= 0.1f;
+        bool isSlope = hit.normal.y >= 0.1f;
 
-        ScnResHistoryRecords[sScnIndexCount].x = hit.mid.x;
-        ScnResHistoryRecords[sScnIndexCount].z = hit.mid.z;
+        ScnResHistoryRecords[sScnIndexCount].x = hit.normal.x;
+        ScnResHistoryRecords[sScnIndexCount].z = hit.normal.z;
         const ml::CVec3& record = ScnResHistoryRecords[sScnIndexCount];
         const ml::CVec3* other = ScnResHistoryRecords;
         for (s32 i = 0; i < sScnIndexCount; i++, other++) {
@@ -332,8 +332,8 @@ s32 ScnRes_RecordCrossing(s32 index) {
         sScnIndexCount++;
     }
 
-    if (!ScnResGroundCrossFlag && hit.mid.y < ScnResHeightThreshold) {
-        if (ScnResAnchorArray.dir.x * hit.mid.x + ScnResAnchorArray.dir.z * hit.mid.z < 0.0f) {
+    if (!ScnResGroundCrossFlag && hit.normal.y < ScnResHeightThreshold) {
+        if (ScnResAnchorArray.dir.x * hit.normal.x + ScnResAnchorArray.dir.z * hit.normal.z < 0.0f) {
             ScnResGroundCrossFlag = 1;
         }
     }

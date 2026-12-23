@@ -4,6 +4,7 @@
 // VI callback registration, cursor snap/restore, and camera perspective setup.
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include <revolution/gx.h>
 #include "monolib/util.hpp"
 #include "monolib/core/CDrawGX.hpp"
@@ -96,29 +97,16 @@ void CScnTexWorkMan::restoreCursor() {
     sTexWorkSavedCursor = 0;
 }
 
-// Camera perspective payload read by TexMan_ApplyCamPersp_034C: view matrix
-// at +0x9c, near/mid/far planes at +0x1e0/+0x1ec/+0x1f0.
-struct CScnTexWorkManCamPersp {
-    u8 field_0x00[0x9c];
-    ml::CMat34 field_0x9c;
-    u8 field_0xcc[0x1e0 - 0xcc];
-    f32 field_0x1e0; // near
-    u8 field_0x1e4[0x1ec - 0x1e4];
-    f32 field_0x1ec; // mid
-    f32 field_0x1f0; // far
-};
-
 extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view) {
     if (view == NULL) {
         view = CView::getCurrentView();
     }
-    const CScnTexWorkManCamPersp* cam =
-        (const CScnTexWorkManCamPersp*)scene->getViewCamera(view);
+    const CScnItemCamera* cam = static_cast<const CScn*>(scene)->findViewCamera(view);
     // Sequenced to match retail's load order (zfar, mat addr, znear, fovy).
-    const f32 zfar = cam->field_0x1f0;
-    const ml::CMat34& mat = cam->field_0x9c;
-    const f32 znear = cam->field_0x1ec;
-    const f32 fovy = cam->field_0x1e0;
+    const f32 zfar = cam->mFarZ;
+    const ml::CMat34& mat = cam->mTransform.mLocalMat;
+    const f32 znear = cam->mNearZ;
+    const f32 fovy = cam->mFovY;
     gx->setPerspective(mat, fovy, znear, zfar);
     return 1;
 }

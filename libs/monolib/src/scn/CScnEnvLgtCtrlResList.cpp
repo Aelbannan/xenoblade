@@ -171,7 +171,7 @@ u32 CScnEnvLgtCtrlResList::scnLgtStepLightItems() {
 // when they return nonzero), and backward dispatching v10(env,
 // &camItem->field_0x10C) on active items.
 void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
-    CScnCameraItem* camView =
+    CScnItemCamera* camView =
         mOwner->mCamWork->findItem(
         mOwner->mCamWork->mCamId);
     ml::CCol4 v18;   // sp+0x18 ring-walk colour (declared first -> higher slot)
@@ -202,7 +202,7 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     while (node != base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtApplyAmbColor(env,
-                                             &camView->mPos);
+                                             &camView->mTransform.mPrevPos);
         }
         node = node->mPrev;
     }
@@ -579,7 +579,7 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
         return;
     }
     CScnCameraMan* cam = this->mOwner->mCamWork;
-    CScnCameraItem* camera = cam->findItem(cam->mCamId);
+    CScnItemCamera* camera = cam->findItem(cam->mCamId);
     flag = 0;
     if (this->flags & 0x80) {
         CScnVirtualLight* mgr = this->mOwner->mVirtualLight;
@@ -589,9 +589,9 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
             base.x = 0.0f;
             base.y = 1.0f;
             base.z = 0.0f;
-            v.x = camera->mPos.x + base.x;
-            v.y = camera->mPos.y + base.y;
-            v.z = camera->mPos.z + base.z;
+            v.x = camera->mTransform.mPrevPos.x + base.x;
+            v.y = camera->mTransform.mPrevPos.y + base.y;
+            v.z = camera->mTransform.mPrevPos.z + base.z;
             ml::CVec3 req;
             req.x = v.x;
             req.y = v.y;
@@ -678,11 +678,11 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
 // the camera item through vtable slot 0x10.
 void CScnEnvLgtCtrlResList::scnLgtBindCamera() {
     CScnCameraMan* cam = this->mOwner->mCamWork;
-    CScnCameraItem* camView = cam->findItem(cam->mCamId);
+    CScnItemCamera* camView = cam->findItem(cam->mCamId);
     CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
     while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtBlendCurveSlots(&camView->mPos);
+            node->mItem->scnLgtBlendCurveSlots(&camView->mTransform.mPrevPos);
         }
         node = node->mNext;
     }

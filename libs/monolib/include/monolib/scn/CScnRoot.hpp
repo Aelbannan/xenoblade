@@ -7,6 +7,7 @@ class IScnRender;
 class IScnRenderPair;
 class CScnBloomView;
 class CScnItemCamera;
+class CScnItemModel;
 
 // Scene-root base (size 0xC). Polymorphic: __vt__8CScnRoot (CScnRoot.cpp
 // .data) = [rtti, 0, dtor, 7 pure slots, getGroupHandle, getBaseHandle,
@@ -19,7 +20,7 @@ class CScnRoot {
 public:
     CScnRoot(CScn* scn);
     virtual ~CScnRoot();
-    virtual void RemoveId(u32 id) = 0;                  // +0x0C
+    virtual void RemoveId(CScnItemModel* model) = 0;     // +0x0C
     virtual void ApplyCamera(CScnItemCamera* cam) = 0;  // +0x10
     virtual void UpdateFrame() = 0;                     // +0x14
     virtual void DrawFrame() = 0;                       // +0x18

@@ -44,7 +44,7 @@ struct CColiEntry12 {
     u8 field_0x01;    // 0x01 - flags (bit 0: the vertical flag pass takes the volume)
     u16 field_0x02;   // 0x02 - bit flags (word = >>5, bit = & 0x1F); triangle count for the debug render
     u32 field_0x04;   // 0x04 - element index (ColiQuerySphere)
-    u32 field_0x08;   // 0x08 - byte offset of its CColiMover run in the IDDE file
+    u32 field_0x08;   // 0x08 - byte offset of its CColiFace run in the IDDE file
 };
 
 
@@ -82,17 +82,15 @@ struct CColiOutEntry {
     ml::CVec3 aabbMin;     // 0xD4 - translation - radius
 };
 
-// Query/mover object: scalar offset at +0x00, three u16 vertex indices into
-// the object's float vertex table at +0x04, a u16 index into the half-float
-// triple-3 table at +0x0A, half-float table index at +0x10.
-struct CColiMover {
-    f32 field_0x00;             // 0x00 - scalar (offset along ray)
-    u16 field_0x04[3];          // 0x04 - vertex indices (float vertex table)
-    u16 field_0x0A;             // 0x0A - index into the triple-3 table
-    u8 colorIdx[3];             // 0x0C - per-vertex palette index (chunk 0x10 table; debug render)
-    u8 field_0x0F;              // 0x0F
-    u16 field_0x10;             // 0x10 - index into the half-float triple table
-    u16 field_0x12;             // 0x12 - category id (index into the flag table)
+// One collision triangle (chunk 1, and the runs of the volumes). The names are guesses.
+struct CColiFace {
+    f32 planeDist;   // 0x00 - distance of its plane from the origin along the normal
+    u16 vertIdx[3];  // 0x04 - corners (vertex table)
+    u16 edgeIdx;     // 0x0A - record of its three edge normals
+    u8 colorIdx[3];  // 0x0C - palette index of each corner
+    u8 field_0x0F;   // 0x0F
+    u16 normalIdx;   // 0x10 - normal (packed normal table)
+    u16 category;    // 0x12 - index into the category flag table
 };
 
 // Chunk 1 of the IDDE file: a 0x20-byte header, then the static triangles
@@ -101,7 +99,7 @@ struct ColiTriChunk {
     u32 field_0x00;
     u32 rootIndex;       // 0x04 - triangle-tree element the queries start from
     u8 field_0x08[0x18];
-    CColiMover tris[1];  // 0x20
+    CColiFace tris[1];  // 0x20
 };
 
 // Chunk 0xA: offsets, from the start of the IDDE file, of the triangle tree's
@@ -151,7 +149,7 @@ public:
 
 class CColiMoverState : public CColiTriTree {
 public:
-    typedef void (CColiMoverState::*TriCb)(CColiMover* tri);
+    typedef void (CColiMoverState::*TriCb)(CColiFace* tri);
     typedef void (CColiMoverState::*QueryCb)(CColiQuery* query);
     typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, ml::CVec3* nrm);
     typedef void (CColiMoverState::*ListCb)(u16* list, int count);
@@ -173,14 +171,14 @@ public:
     s16 (*field_0x20 ALIGN(4))[3][3];
     ml::CVec3* field_0x24;         // 0x24 - second float vertex table (chunk 0x10)
     u32* field_0x28;               // 0x28 - category flag table (chunk 8)
-    CColiMover* field_0x2C;        // 0x2C - default triangle table (chunk 1)
-    CColiMover* field_0x30;        // 0x30 - current triangle table (chunk 1)
+    CColiFace* field_0x2C;        // 0x2C - default triangle table (chunk 1)
+    CColiFace* field_0x30;        // 0x30 - current triangle table (chunk 1)
     ColiTriChunk* mTriChunk;       // 0x34 - chunk 1 itself
     CColiEntry12* field_0x38;      // 0x38 - 12-byte entry table (chunk 2)
     CColiQuery* field_0x3C;        // 0x3C - query record table (chunk 0xB)
     CColiVolEntry* field_0x40;     // 0x40 - 0x80-byte volume entry table (chunk 0xC)
     CColiInEntry* field_0x44;      // 0x44 - input entry array, 0x3C-byte stride (chunk 0x13)
-    u8* field_0x48;                // 0x48 - chunk 0xD
+    void* field_0x48;              // 0x48 - chunk 0xD, never read
     f32* field_0x4C;               // 0x4C - per-entry scale pair table (chunk 0x12)
     nw4r::math::VEC3* field_0x50;  // 0x50 - segment vertex table (chunk 0x11)
     ml::CVec3* field_0x54;         // 0x54 - ray vertex table (chunk 0x11)
@@ -200,6 +198,12 @@ public:
     ListCb field_0xAC;             // 0xAC - triangle-list registrar
     GateCb field_0xB8;             // 0xB8 - height gate
 
+    // Triangles of a volume. (name-guess) Retail loads mFile before the offset, which
+    // ScnIdFile::getData does not give.
+    CColiFace* getFaces(const CColiEntry12* run) const {
+        return (CColiFace*)((u8*)mFile + run->field_0x08);
+    }
+
     void initColiMover();
     void DispatchRegCb(u16* entry, u16 value);
     void setSeenBitLst(u16* list, int count);
@@ -207,13 +211,13 @@ public:
     void installRayTables(ColiRayChunk* chunk);
     u32 hasRayTable();
 
-    void Coli_Noop_5B34(CColiMover* tri);
-    void samplePlaneAbs(CColiMover* tri);
-    void sampleCastRay(CColiMover* tri);
-    void sampleInFront(CColiMover* tri);
-    void sampleGateRay(CColiMover* tri);
-    void samplePlaneOk(CColiMover* tri);
-    void clipTri6Plane(CColiMover* tri);
+    void Coli_Noop_5B34(CColiFace* tri);
+    void samplePlaneAbs(CColiFace* tri);
+    void sampleCastRay(CColiFace* tri);
+    void sampleInFront(CColiFace* tri);
+    void sampleGateRay(CColiFace* tri);
+    void samplePlaneOk(CColiFace* tri);
+    void clipTri6Plane(CColiFace* tri);
     void resolveHitFwd();
     void resolveHitBwd();
 

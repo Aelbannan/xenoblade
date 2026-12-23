@@ -7017,13 +7017,19 @@ monolib/src/scn/CScnBloomView.cpp:
 	.sdata2     start:0x8066D2E8 end:0x8066D308
 
 monolib/src/scn/CScnCameraMan.cpp:
-	extab       start:0x8001F374 end:0x8001F42C
-	extabindex  start:0x80036E00 end:0x80036EB4
-	.text       start:0x8049ACBC end:0x8049B994
+	extab       start:0x8001F374 end:0x8001F414
+	extabindex  start:0x80036E00 end:0x80036E90
+	.text       start:0x8049ACBC end:0x8049B59C
 	.rodata     start:0x80527A00 end:0x80527A30
 	.data       start:0x80572288 end:0x80572320
 	.sdata      start:0x80666328 end:0x80666338
-	.sdata2     start:0x8066D308 end:0x8066D330
+	.sdata2     start:0x8066D308 end:0x8066D310
+
+monolib/src/scn/code_8049F680.cpp:
+	extab       start:0x8001F414 end:0x8001F42C
+	extabindex  start:0x80036E90 end:0x80036EB4
+	.text       start:0x8049B59C end:0x8049B994
+	.sdata2     start:0x8066D310 end:0x8066D330
 
 monolib/src/scn/CScnEffectActNw4r.cpp:
 	extab       start:0x8001F42C end:0x8001F48C

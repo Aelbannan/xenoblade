@@ -705,9 +705,9 @@ void EffectNode::EffFxPushPolyPass() {
     }
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
-    CScnCameraItem* m =
-        (CScnCameraItem*)this->mSchedule->field_0x10->findCamera(-1);
-    GXLoadPosMtxImm(m->mMtx, 0);
+    CScnItemCamera* m =
+        this->mSchedule->field_0x10->findCamera(-1);
+    GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
     q = this->mOwner->mColorData;
     u16 b2 = q ? *(u16*)((u8*)q - 0x1a) : 0;
     switch (b2) {

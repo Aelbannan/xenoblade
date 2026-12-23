@@ -7269,3 +7269,21 @@ Counts are from that day's source. Don't change these without new evidence.
 - Kept because they match, not proven natural: `a += -0x6F` in the relate functions, the own-page pointer in SetPage, `last` in
   SetMapAllBits, `diagonal` in RevealMinimapArea.
 - Open: TickRise, placeKizMarker (float registers), buildTabEntries (one register), CMakeCrystalWin and CMCCrystalInfo OnFileEvent.
+
+## 2026-12-23: views, effect and scene file splits (w9 round 1); battle menus (w7 round 1)
+
+- File cuts from repeated .sdata2 constants (a file never stores one twice): code_804F0258 is six files, code_804BD8E8
+  and code_804C8718 two each. File names are inferred. `-ipa off` and `-inline noauto` were not needed after the cuts.
+- CView::getScreenFramePos keeps one `const_cast`: retail reads mParent twice in getParentView, and only a const caller matches.
+- `CMat44::operator*` goes through a static `multiply` (retail needs one more inline level); name inferred.
+- Function-local statics replace five globals and their guard bytes in code_804F3988.
+- Retail has the nw4r accessor asserts in `g3d_res*_ac.h`; those headers now exist, hand-made copies are removed.
+- `CMcaFile::getResFile()` is a reconstructed dead-stripped member (evidence: that unit owns the first copy of the ResFile
+  assert strings with no surviving user). Name guessed.
+- `getUnk80664658()->findPosByRow` in CMenuSymbolMark uses w3's `ml::CVec3` type.
+- Open: CMenuEnemyState::Move, CMenuBattlePlayerState::Move (constant colours; lead `hpRatio = 0.0f`), two CMenuSymbolMark
+  functions; EffRoot_AddSchedReq; CView::updateMsg; code_804BE62C ground-height reset steps.
+- w2 round 5: CActorParam `testActorStatus` is `||` lists of calls to itself and returns bool. CtrlMovePC planner conditions
+  and flag masks corrected from retail's branches. CfMapItemManager `tickRespawn` is an ordinary member (its spare copy is
+  dead-stripped), which restores retail's constant order there. CItem name buffers and lengths are function-local statics.
+- CCharEffect has a private `IObjectInfo` base: consistent with the RTTI, not proven. `ensureTask` is a guessed name.

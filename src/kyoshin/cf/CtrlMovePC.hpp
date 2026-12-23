@@ -50,6 +50,7 @@ public:
     void func_8019A9C4();
     int updateWalk();
     int enterApproach();
+    inline bool ensureTask();
     int updateApproach();
     int updateTop();
     int steerToGoal();

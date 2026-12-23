@@ -274,7 +274,7 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
 // ===========================================================================
 void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
     LodStateFlags |= 0x3;
-    LodCurrentResFile = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
+    LodCurrentResFile = (nw4r::g3d::ResFile*)((u32*)LodObjectRecords + index * 3 + 2);
 
     LodCacheObj* obj = (LodCacheObj*)((u32*)LodObjectRecords + index * 3)[3];
     u8* addr824 = (u8*)obj + obj->f24;

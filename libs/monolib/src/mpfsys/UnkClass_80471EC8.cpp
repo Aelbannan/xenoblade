@@ -35,8 +35,6 @@ extern const u32 MpfBillboardIndexMask = 0x1F;
 extern const f32 MpfBillboardInvCount = 0.03125f;
 
 // Panic file-name / message strings (retail rodata).
-extern const char sG3dResfileAcFileName[];
-extern const char sNw4rAssertAlign32Msg[];
 
 // Per-view render state shared by the layer draw path. MpfMapResFile holds
 // the active map ResFile handle table (indexed by texture slot),
@@ -138,10 +136,6 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
     if (d->field_0x0 == 0x4D504646 && d->field_0x4 == 0x3EA) {
         if (d->field_0x18 != 0) {
             nw4r::g3d::ResFile resFile((u8*)data + d->field_0x14);
-            // ResFile data must be 32-byte aligned.
-            if ((u32)resFile.ptr() & 0x1F) {
-                nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
-            }
             if (!resFile.CheckRevision()) {
                 return false;
             }

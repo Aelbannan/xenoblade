@@ -205,7 +205,7 @@ kyoshin/cf/CMcaFile.cpp:
 	extabindex  start:0x800228B8 end:0x800228D0
 	.text       start:0x80058A7C end:0x80058BE4
 
-	.data        start:0x80526348 end:0x80526354
+	.data        start:0x80526348 end:0x80526390
 	.rodata        start:0x804fb088 end:0x804fb098
 	.sdata        start:0x806619c0 end:0x806619c8
 kyoshin/cf/CTaskEnvironment.cpp:
@@ -215,7 +215,7 @@ kyoshin/cf/CTaskEnvironment.cpp:
 	.ctors      start:0x804F9FD0 end:0x804F9FD4
 
 	.bss        start:0x80570830 end:0x805708D0
-	.data        start:0x80526354 end:0x80526418
+	.data        start:0x80526390 end:0x80526418
 	.rodata        start:0x804fb098 end:0x804fb0c8
 	.sbss        start:0x80663d58 end:0x80663d60
 	.sdata        start:0x806619c8 end:0x806619d8
@@ -699,7 +699,7 @@ kyoshin/menu/CMenuBattlePlayerState.cpp:
 	.ctors      start:0x804FA004 end:0x804FA008
 
 	.data        start:0x8052c330 end:0x8052c438
-	.rodata        start:0x804fd6e0 end:0x804fd720
+	.rodata        start:0x804fd6e0 end:0x804FDB68
 	.sbss        start:0x80663f30 end:0x80663f50
 	.sdata        start:0x80661e18 end:0x80661e28
 	.sdata2        start:0x80666f90 end:0x80666fe8
@@ -711,7 +711,7 @@ kyoshin/menu/CMenuEnemyState.cpp:
 
 	.bss        start:0x80573a60 end:0x80573a70
 	.data        start:0x8052c438 end:0x8052c540
-	.rodata        start:0x804fd720 end:0x804fde98
+	.rodata        start:0x804FDB68 end:0x804fde98
 	.sbss        start:0x80663f50 end:0x80663fa0
 	.sdata        start:0x80661e28 end:0x80661e38
 	.sdata2     start:0x80666fe8 end:0x80667058
@@ -761,7 +761,7 @@ kyoshin/menu/CMenuSymbolMark.cpp:
 	.text       start:0x8011DDD4 end:0x80122C40
 
 	.data        start:0x8052cca8 end:0x8052CF80
-	.rodata        start:0x804fe528 end:0x804fe710
+	.rodata        start:0x804fe528 end:0x804FE808
 	.sbss        start:0x80663fc8 end:0x80663fd0
 	.sdata        start:0x80661E78 end:0x80661EB8
 	.sdata2     start:0x806670d0 end:0x80667138
@@ -771,7 +771,7 @@ kyoshin/CQuestWindow.cpp:
 	.text       start:0x80122C40 end:0x801250C8
 
 	.data        start:0x8052CF80 end:0x8052D278
-	.rodata        start:0x804fe710 end:0x804fef98
+	.rodata        start:0x804FE808 end:0x804fef98
 	.sbss        start:0x80663fd0 end:0x80663fd8
 	.sdata        start:0x80661EB8 end:0x80661ED8
 	.sdata2        start:0x80667138 end:0x80667180
@@ -6615,7 +6615,7 @@ monolib/src/lod/LODMemMan.cpp:
 	.sdata2     start:0x8066a6c0 end:0x8066a718
 monolib/src/lod/code_80471450.cpp:
 	.rodata	start:0x80523D90 end:0x80523D98
-	.sbss	start:0x80665830 end:0x80665860
+	.sbss	start:0x80665830 end:0x80665838
 	.text	start:0x80475420 end:0x80475E98
 	.sdata2     start:0x8066a718 end:0x8066a728
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
@@ -6626,7 +6626,7 @@ monolib/src/mpfsys/UnkClass_80471EC8.cpp:
 monolib/src/mpfsys/code_804774D0.cpp:
 	.bss	start:0x80658458 end:0x80658488
 	.ctors	start:0x804FA14C end:0x804FA150
-	.sbss	start:0x80665860 end:0x80665888
+	.sbss	start:0x80665838 end:0x80665888
 	.sdata      start:0x80663858 end:0x80663868
 	.text	start:0x804774D0 end:0x80478F50
 	.sdata2     start:0x8066a7a0 end:0x8066a7e0
@@ -6979,22 +6979,27 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.bss	start:0x8065F418 end:0x8065F428
 	.ctors	start:0x804FA17C end:0x804FA180
 	.data	start:0x8056F8F0 end:0x8056F940
-	.sbss	start:0x80665968 end:0x8066597C
 	.text	start:0x804C0B48 end:0x804C1AA8
 	.sdata2     start:0x8066af10 end:0x8066af20
+	.sbss       start:0x80665968 end:0x80665970
 monolib/src/scn/code_804BD8E8.cpp:
-	.bss	start:0x8065F428 end:0x8065FA40
-	.ctors	start:0x804FA180 end:0x804FA184
-	.sbss	start:0x8066597C end:0x806659A0
-	.sdata	start:0x80663AD8 end:0x80663AE0
-	.text	start:0x804C1AA8 end:0x804C36F8
-	.sdata2     start:0x8066af24 end:0x8066af80
+	.text       start:0x804C1AA8 end:0x804C2788
+	.sdata2     start:0x8066AF24 end:0x8066AF38
+
+monolib/src/scn/code_804BE62C.cpp:
+	.text       start:0x804C2788 end:0x804C36F8
+	.ctors      start:0x804FA180 end:0x804FA184
+	.bss        start:0x8065F428 end:0x8065FA40
+	.sdata      start:0x80663AD8 end:0x80663AE0
+	.sbss       start:0x80665970 end:0x80665998
+	.sdata2     start:0x8066AF38 end:0x8066AF80
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x800200F8 end:0x80020184
 	extabindex  start:0x8003802C end:0x80038080
 	.text       start:0x804C36F8 end:0x804C43DC
 	.data       start:0x8056F940 end:0x8056F950
 	.sdata2     start:0x8066af80 end:0x8066afa8
+	.sbss       start:0x80665998 end:0x806659A0
 
 monolib/src/scn/CLight.cpp:
 	extab       start:0x80020184 end:0x800201BC
@@ -7031,10 +7036,14 @@ monolib/src/effect/code_804C8684.cpp:
 	.text	start:0x804CC7E0 end:0x804CC874
 	.sdata2        start:0x8066B088 end:0x8066B0A0
 monolib/src/effect/code_804C8718.cpp:
-	.ctors	start:0x804FA18C end:0x804FA190
-	.rodata	start:0x805244E0 end:0x80524500
-	.text	start:0x804CC874 end:0x804D0414
-	.sdata2     start:0x8066b0a0 end:0x8066b0d8
+	.text       start:0x804CC874 end:0x804CFB50
+	.sdata2     start:0x8066B0A0 end:0x8066B0C8
+
+monolib/src/effect/EffectRoot.cpp:
+	.text       start:0x804CFB50 end:0x804D0414
+	.ctors      start:0x804FA18C end:0x804FA190
+	.rodata     start:0x805244E0 end:0x80524500
+	.sdata2     start:0x8066B0C8 end:0x8066B0D8
 monolib/src/effect/code_804CC2B8.cpp:
 	.data	start:0x8056FC10 end:0x8056FC40
 	.sbss	start:0x806659A8 end:0x806659BC
@@ -7237,15 +7246,40 @@ monolib/src/util/CErrorWii.cpp:
 	.text       start:0x804F25B0 end:0x804F2AB4
 
 monolib/src/core/code_804EE558.cpp:
-	.bss	start:0x80661748 end:0x80661850
 	.ctors	start:0x804FA1AC end:0x804FA1B0
 	.data	start:0x80570248 end:0x80570328
 	.text	start:0x804F2AB4 end:0x804F47B4
 	.sdata2     start:0x8066b400 end:0x8066b440
+	.bss        start:0x80661748 end:0x806617C0
 monolib/src/core/code_804F0258.cpp:
-	.sbss	start:0x80665A68 end:0x80665A90
-	.text	start:0x804F47B4 end:0x804F92D8
-	.sdata2     start:0x8066b440 end:0x8066b528
+	.text       start:0x804F47B4 end:0x804F5488
+	.sdata2     start:0x8066B440 end:0x8066B478
+
+monolib/src/core/code_804F0F2C.cpp:
+	.text       start:0x804F5488 end:0x804F6474
+	.bss        start:0x806617C0 end:0x806617F0
+	.sbss       start:0x80665A68 end:0x80665A80
+	.sdata2     start:0x8066B478 end:0x8066B4B0
+
+monolib/src/core/code_804F1F18.cpp:
+	.text       start:0x804F6474 end:0x804F6FE8
+	.sdata2     start:0x8066B4B0 end:0x8066B4E0
+
+monolib/src/core/CAnimPlayerRef.cpp:
+	.text       start:0x804F6FE8 end:0x804F73A0
+	.sdata2     start:0x8066B4E0 end:0x8066B4F0
+
+monolib/src/core/code_804F2E44.cpp:
+	.text       start:0x804F73A0 end:0x804F7EE4
+	.bss        start:0x806617F0 end:0x80661800
+	.sbss       start:0x80665A80 end:0x80665A88
+	.sdata2     start:0x8066B4F0 end:0x8066B508
+
+monolib/src/core/code_804F3988.cpp:
+	.text       start:0x804F7EE4 end:0x804F92D8
+	.bss        start:0x80661800 end:0x80661850
+	.sbss       start:0x80665A88 end:0x80665A90
+	.sdata2     start:0x8066B508 end:0x8066B528
 monolib/src/nand/CNReqtaskSaveBanner.cpp:
 	.bss	start:0x80661850 end:0x80661874
 	.ctors	start:0x804FA1B0 end:0x804FA1B4

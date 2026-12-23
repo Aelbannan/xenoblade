@@ -7163,17 +7163,23 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.data       start:0x80573138 end:0x80573188
 	.sdata      start:0x806663F0 end:0x806663F8
 	.sbss       start:0x80668240 end:0x80668248
-	.sdata2     start:0x8066D6C0 end:0x8066D708
+	.sdata2     start:0x8066D6C0 end:0x8066D6D4
 
 monolib/src/scn/code_804BD8E8.cpp:
-	extab       start:0x8001FF4C end:0x8001FF94
-	extabindex  start:0x80037CA0 end:0x80037D0C
-	.text       start:0x804BD94C end:0x804BF59C
+	extab       start:0x8001FF4C end:0x8001FF74
+	extabindex  start:0x80037CA0 end:0x80037CDC
+	.text       start:0x804BD94C end:0x804BE62C
+	.sdata2     start:0x8066D6D4 end:0x8066D6E8
+
+monolib/src/scn/code_804BE62C.cpp:
+	extab       start:0x8001FF74 end:0x8001FF94
+	extabindex  start:0x80037CDC end:0x80037D0C
+	.text       start:0x804BE62C end:0x804BF59C
 	.ctors      start:0x804F5ABC end:0x804F5AC0
 	.bss        start:0x80662168 end:0x80662300
 	.sdata      start:0x806663F8 end:0x80666400
 	.sbss       start:0x80668248 end:0x80668270
-	.sdata2     start:0x8066D708 end:0x8066D730
+	.sdata2     start:0x8066D6E8 end:0x8066D730
 
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x8001FF94 end:0x80020020
@@ -7213,12 +7219,18 @@ monolib/src/effect/code_804C8684.cpp:
 	.sdata2     start:0x8066D838 end:0x8066D850
 
 monolib/src/effect/code_804C8718.cpp:
-	extab       start:0x800202E8 end:0x800203B8
-	extabindex  start:0x80038114 end:0x8003824C
-	.text       start:0x804C8718 end:0x804CC2B8
+	extab       start:0x800202E8 end:0x80020350
+	extabindex  start:0x80038114 end:0x800381B0
+	.text       start:0x804C8718 end:0x804CB9F4
+	.sdata2     start:0x8066D850 end:0x8066D878
+
+monolib/src/effect/EffectRoot.cpp:
+	extab       start:0x80020350 end:0x800203B8
+	extabindex  start:0x800381B0 end:0x8003824C
+	.text       start:0x804CB9F4 end:0x804CC2B8
 	.ctors      start:0x804F5AC8 end:0x804F5ACC
 	.rodata     start:0x80527E08 end:0x80527E20
-	.sdata2     start:0x8066D850 end:0x8066D888
+	.sdata2     start:0x8066D878 end:0x8066D888
 
 monolib/src/effect/code_804CC2B8.cpp:
 	extab       start:0x800203B8 end:0x80020518
@@ -7471,12 +7483,46 @@ monolib/src/core/code_804EE558.cpp:
 	.sdata2     start:0x8066DBA8 end:0x8066DBE8
 
 monolib/src/core/code_804F0258.cpp:
-	extab       start:0x80020F2C end:0x80020FBC
-	extabindex  start:0x800390BC end:0x80039194
-	.text       start:0x804F0258 end:0x804F4D7C
-	.bss        start:0x806640C8 end:0x80664158
-	.sbss       start:0x80668340 end:0x80668368
-	.sdata2     start:0x8066DBE8 end:0x8066DCD0
+	extab       start:0x80020F2C end:0x80020F3C
+	extabindex  start:0x800390BC end:0x800390D4
+	.text       start:0x804F0258 end:0x804F0F2C
+	.sdata2     start:0x8066DBE8 end:0x8066DC20
+
+monolib/src/core/code_804F0F2C.cpp:
+	extab       start:0x80020F3C end:0x80020F54
+	extabindex  start:0x800390D4 end:0x800390F8
+	.text       start:0x804F0F2C end:0x804F1F18
+	.bss        start:0x806640C8 end:0x806640F8
+	.sbss       start:0x80668340 end:0x80668358
+	.sdata2     start:0x8066DC20 end:0x8066DC58
+
+monolib/src/core/code_804F1F18.cpp:
+	extab       start:0x80020F54 end:0x80020F64
+	extabindex  start:0x800390F8 end:0x80039110
+	.text       start:0x804F1F18 end:0x804F2A8C
+	.sdata2     start:0x8066DC58 end:0x8066DC88
+
+monolib/src/core/CAnimPlayerRef.cpp:
+	extab       start:0x80020F64 end:0x80020F84
+	extabindex  start:0x80039110 end:0x80039140
+	.text       start:0x804F2A8C end:0x804F2E44
+	.sdata2     start:0x8066DC88 end:0x8066DC98
+
+monolib/src/core/code_804F2E44.cpp:
+	extab       start:0x80020F84 end:0x80020F94
+	extabindex  start:0x80039140 end:0x80039158
+	.text       start:0x804F2E44 end:0x804F3988
+	.bss        start:0x806640F8 end:0x80664108
+	.sbss       start:0x80668358 end:0x80668360
+	.sdata2     start:0x8066DC98 end:0x8066DCB0
+
+monolib/src/core/code_804F3988.cpp:
+	extab       start:0x80020F94 end:0x80020FBC
+	extabindex  start:0x80039158 end:0x80039194
+	.text       start:0x804F3988 end:0x804F4D7C
+	.bss        start:0x80664108 end:0x80664158
+	.sbss       start:0x80668360 end:0x80668368
+	.sdata2     start:0x8066DCB0 end:0x8066DCD0
 
 monolib/src/nand/CNReqtaskSaveBanner.cpp:
 	extab       start:0x80020FBC end:0x80020FD4

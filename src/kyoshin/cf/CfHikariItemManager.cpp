@@ -17,10 +17,6 @@
 class CView;
 extern CView* gmCurrentView;
 
-// nw4r assert strings (file + message) for the ResFile alignment check.
-extern char sNw4rAssertAlign32Msg[];
-extern char sG3dResfileAcFileName[];
-
 static cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 
 cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
@@ -35,9 +31,6 @@ cf::CfHikariItemManager::CfHikariItemManager() {
     StaticDataHandle handle;
     if (CLibStaticData::getStaticFileData("HIKARI", &handle, 0)) {
         nw4r::g3d::ResFile resFile(handle.data);
-        if ((u32)handle.data & 0x1F) {
-            nw4r::db::Panic(sG3dResfileAcFileName, 0x3c, sNw4rAssertAlign32Msg);
-        }
         resFile.Init();
         // off is the byte offset into the +0x1114 tex-object region.  The two
         // GX calls deliberately index differently (i*0x20 vs off) so MWCC does

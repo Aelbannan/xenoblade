@@ -68,7 +68,7 @@ CFontLayer* CDeviceFont::getFontLayer() {
 // Loop locals declared first (see queueLineMode): MWCC allocates in
 // declaration order, and retail keeps child/candidate in r7, the walk node
 // in r8 and the start sentinel in r9 (r4-r6 hold the passed-through args).
-void CDeviceFont::queueText(CFontLayer* owner, s16 x, s16 y, const char* str) {
+void CDeviceFont::queueText(CFontLayer* owner, int x, int y, const char* str) {
     CDeviceFontLayer* layer;
     CDeviceFontLayer* child;
     CDeviceFontLayer* candidate;

@@ -13,7 +13,7 @@ public:
     CFontLayer();
     virtual ~CFontLayer();
 
-    void print(s16 x, s16 y, const char* fmt, ...);
+    void print(int x, int y, const char* fmt, ...);
     u32 getScaledTextHeight();
     void setBackgroundColor(const ml::CCol4* col);
     void setFontScale(f32 scaleX, f32 scaleY);

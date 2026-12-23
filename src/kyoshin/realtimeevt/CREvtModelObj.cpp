@@ -41,9 +41,6 @@ extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int su
 
 extern int labs(int);
 
-// Shared strings owned by other units.
-extern char sG3dResfileAcFileName[];   // nw4r assert file
-extern char sNw4rAssertAlign32Msg[];   // nw4r assert message
 }
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);
@@ -478,9 +475,7 @@ void CREvtModelObj::stepSetup() {
                 }
             }
 
-            if ((u32)data & 0x1F) {
-                nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
-            }
+            nw4r::g3d::ResFile resFile(data);
 
             if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
                 KypEntry* entry = reinterpret_cast<KypEntry*>(data + 0x10);

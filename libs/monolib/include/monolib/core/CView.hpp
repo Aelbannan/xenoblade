@@ -10,22 +10,29 @@
 
 class CSplitFrame;
 
-struct CView_UnkStruct1 {
-    s16 unk0;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    s16 unkE;
-    s16 unk10;
-    s16 unk12;
-};
-
 //size: 0x470
 class CView : public CWorkThread, public CFontLayer {
 public:
+    // unk278
+    enum StateFlags {
+        STATE_FIT_PARENT = 1 << 0,     // fills the parent view, no frame
+        STATE_1 = 1 << 1,              // no frame either
+        STATE_NO_COLOR_CLEAR = 1 << 2, // clears depth only
+        STATE_3 = 1 << 3,              // does not become current at login
+        STATE_KEEP_BOUNDS = 1 << 4,
+        STATE_SPLIT_FIXED = 1 << 5,
+        STATE_HIDDEN = 1 << 6
+    };
+
+    // unk27C
+    enum StyleFlags {
+        STYLE_FRAME = 1 << 0,
+        STYLE_TITLE = 1 << 1,
+        STYLE_MOVE_ANYWHERE = 1 << 7,
+        STYLE_NO_RESIZE = 1 << 8,
+        STYLE_NO_MOVE = 1 << 9
+    };
+
     CView(const char* pName, CWorkThread* pParent);
     virtual ~CView();
     
@@ -38,31 +45,31 @@ public:
     // Virtuals appended after the CWorkThread/IWorkEvent slots land in the
     // CFontLayer secondary sub-vtable (retail: 0xAC..0xCC, see the retail
     // vtable at .data:0x8056B5E0+0xA0).
-    virtual int CView_UnkVirtualFunc1(CWorkThread* pThread);
-    virtual void CView_UnkVirtualFunc2(CWorkThread* pThread);
+    virtual int CView_UnkVirtualFunc1(const CViewPointer* pointer);
+    virtual int CView_UnkVirtualFunc2(const CViewPointer* pointer);
     virtual bool detachRenderWork(CWorkThread* pThread);
     virtual bool CView_UnkVirtualFunc4(IWorkEvent* event);
     virtual bool CView_UnkVirtualFunc5();
     virtual bool CView_UnkVirtualFunc6();
     virtual void CView_UnkVirtualFunc7();
-    virtual void CView_UnkVirtualFunc8();
-    virtual int CView_UnkVirtualFunc9(CWorkThread* pThread);
+    virtual int CView_UnkVirtualFunc8();
+    virtual int CView_UnkVirtualFunc9(const CViewPointer* pointer);
 
     static void setDefaultFrameColor(const ml::CCol4& color);
     static CView* getCurrentView();
     void setRect(const ml::CRect16& rect);
     bool attachRenderWork(CWorkThread* pThread);
     void setDisp(bool show, bool dropCurrent);
-    s16 getSplitLine();
+    s16 getSplitLine() const;
     void setSplitLine(s16 line);
     void setCurrent();
     bool hasCurrent() const;
     void updateMsg();
     void renderView();
-    void updateViewRect(ml::CRect16* rect);
+    void updateViewRect(const ml::CRect16& rect);
     bool enqueueContextMsg(u32 param);
     void sortChildViews();
-    u8 getSplitFrameFlag();
+    s32 getSplitFrameFlag();
     CView* checkSplitActive();
     s32 hasSplitViews() const;
     // Inline split-frame helpers (defined in CView.cpp): whether both panes
@@ -70,7 +77,22 @@ public:
     inline u32 isSplitView() const;
     inline CView* getSplitView1() const;
     inline CView* getSplitView2() const;
-    CView* updateViewState();
+    CView* getParentView();
+    float getAlpha() const { return mAlpha; }
+    ml::CRect16 getFrameRect() const { return mFrame.getFrameRect(); }
+    s16 getFrameWidth() const { return mFrame.getFrameRect().mSize.x; }
+    s16 getFrameHeight() const { return mFrame.getFrameRect().mSize.y; }
+
+    // The frame is drawn only while the view is not fitted to its parent.
+    bool isFrameVisible() const {
+        return (unk27C & STYLE_FRAME) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+    }
+    bool isTitleVisible() const {
+        return (unk27C & STYLE_TITLE) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+    }
+    bool isMoveAnywhere() const {
+        return (unk27C & STYLE_MOVE_ANYWHERE) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+    }
 
     static ml::CCol4 sSplitBorderColor;  // split-line colour (CViewFrame::drawSplitBorder)
     static ml::CCol4 sFrameColor;
@@ -98,6 +120,12 @@ public:
         rect.mSize.x = mRectData.mViewSize.x;
         rect.mSize.y = mRectData.mViewSize.y;
     }
+
+    // Positions and rects on the screen: every parent's offset is added.
+    ml::CPnt16 getScreenFramePos() const;
+    ml::CRect16 getScreenFrameRect() const;
+    ml::CPnt16 getScreenPos() const;
+    ml::CRect16 getScreenRect() const;
 
     WORK_ID getFirstWorkID() const {
         return mWorkIDList.front();
@@ -133,10 +161,6 @@ public:
     // Rect helpers: retail passes the target rect in r3 and the source view in
     // r4, so they are class-scope statics (no `this`).
     static void fitRectToView(ml::CRect& rect, CView* other);
-    static void accumRectToView(ml::CRect& rect, CView* other);
-    static void clipRectToView(ml::CRect& rect, CView* other);
-    static void adjustRectForView(ml::CRect& rect, CView* other);
-    static void applyRectToView(ml::CRect& rect, CView* other);
     static void insetRectToView(ml::CRect& rect, CView* other);
 
     //0x0: vtable 1

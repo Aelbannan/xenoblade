@@ -2,24 +2,8 @@
 
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
-#include <nw4r/db/db_assert.h>
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/util/FixStr.hpp>
-
-// Panic file/format strings used by the alignment assert (retail
-// linker names; global-scope names are not mangled by MWCC).
-extern char sG3dResfileAcFileName[];          // file (ResFile alignment assert, line 0x3c)
-extern char sNw4rAssertAlign32Msg[];          // fmt
-
-// nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
-// constructor asserts 32-byte alignment (line 60), which the repo's release
-// nw4r header leaves out.
-class ResFileAC : public nw4r::g3d::ResFile {
-public:
-    explicit ResFileAC(void* p) : nw4r::g3d::ResFile(p) {
-        (void)(!((u32)p & 0x1f) || (nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg), 0));
-    }
-};
 
 // Name embedded in a character animation.
 inline const char* ResAnmChrName(const nw4r::g3d::ResAnmChr chr) {
@@ -34,7 +18,7 @@ inline const char* ResAnmChrName(const nw4r::g3d::ResAnmChr chr) {
 class CScnItemAnim : public CScnItem {
 public:
     CScnItemAnim(CScn* pScn, nw4r::g3d::ResFileData* data)
-        : CScnItem(pScn, 2), mResFile(data), mName(true), mResFileCopy(data) {
+        : CScnItem(pScn, 2), mResFile(data), mName(true), mResData(data) {
         mName = ResAnmChrName(mResFile.GetResAnmChr(0));
     }
     virtual ~CScnItemAnim();
@@ -46,9 +30,9 @@ public:
     nw4r::g3d::ResAnmChr getChr(int index);
     int getChrNum() const { return mResFile.GetResAnmChrNumEntries(); }
 
-    ResFileAC mResFile;              // 0x0C
+    nw4r::g3d::ResFile mResFile;         // 0x0C
     ml::FixStr<64> mName;            // 0x10
-    nw4r::g3d::ResFile mResFileCopy; // 0x54
+    void* mResData;              // 0x54
 }; // 0x58
 
 

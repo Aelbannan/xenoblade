@@ -207,96 +207,72 @@ void cf::CActorState::dispatchItemLoad(u32 id) {
     unk4->applyStateFlags(id);
 }
 
-//  - id >= 0xfff or outside the [0x800,0x807] category window: raw bitmask
-//    AND test.
-//  - otherwise: per-category dispatch (retail jump table jumptable_eu_80531710);
-//    each category ORs range equalities, category 3 mixes in recursive
-//    sub-category probes.
-s32 testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
-    s32 hit;
-    if (id <= 0x3f) {
-        u32 v = flags[0] & 0x3F;
-        return (v - id) == 0;
-    }
-    if (id <= 0x7bf) {
-        u32 v = flags[0] & 0x7C0;
-        return (v - id) == 0;
-    }
-
-    // Category dispatch: each body loads the flag word once, masks the
-    // relevant field, and tests membership via the subtract-and-test-zero
-    // idiom.
-    switch (id) {
-    case 0x800: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 0xd) == 0 || (low6 - 0xe) == 0 || (low6 - 0xf) == 0;
-    }
-    case 0x801: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 9) == 0 || (low6 - 0xa) == 0 || (low6 - 0xb) == 0;
-    }
-    case 0x802: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 3) == 0 || (low6 - 4) == 0 || (low6 - 8) == 0 ||
-               (low6 - 0xe) == 0 || (low6 - 5) == 0;
-    }
-    case 0x803: {
-        // Long guarded chain: range tests mixed with recursive probes.
-        u32 low6 = flags[0] & 0x3F;
-        s32 hit = (low6 - 6) == 0;
-        if (!hit) hit = (low6 - 7) == 0;
-        if (!hit) hit = ((flags[0] & 0x7C0) - 0x1c0) == 0;
-        if (!hit) {
-            hit = testActorStatus(obj, flags, 9);
-            if (!hit) hit = testActorStatus(obj, flags, 0xa);
-            if (!hit) hit = testActorStatus(obj, flags, 0xb);
+// Ids below 0x3f compare the flag word's low field, ids below 0x7c0 its middle
+// field; 0x800..0x807 name groups of ids and any other id is a bit mask.
+bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
+    if (id < 0x3f) {
+        return id == (*flags & 0x3f);
+    } else if (id < 0x7c0) {
+        return id == (*flags & 0x7c0);
+    } else if (id < 0xfff) {
+        switch (id) {
+        case 0x800:
+            return testActorStatus(obj, flags, 0xd)
+               || testActorStatus(obj, flags, 0xe)
+               || testActorStatus(obj, flags, 0xf);
+        case 0x801:
+            return testActorStatus(obj, flags, 0x9)
+               || testActorStatus(obj, flags, 0xa)
+               || testActorStatus(obj, flags, 0xb);
+        case 0x802:
+            return testActorStatus(obj, flags, 0x3)
+               || testActorStatus(obj, flags, 0x4)
+               || testActorStatus(obj, flags, 0x8)
+               || testActorStatus(obj, flags, 0xe)
+               || testActorStatus(obj, flags, 0x5);
+        case 0x803:
+            return testActorStatus(obj, flags, 0x6)
+               || testActorStatus(obj, flags, 0x7)
+               || testActorStatus(obj, flags, 0x1c0)
+               || testActorStatus(obj, flags, 0x801)
+               || testActorStatus(obj, flags, 0x13)
+               || testActorStatus(obj, flags, 0x12)
+               || testActorStatus(obj, flags, 0x14)
+               || testActorStatus(obj, flags, 0x805)
+               || testActorStatus(obj, flags, 0x15)
+               || testActorStatus(obj, flags, 0x18)
+               || testActorStatus(obj, flags, 0x19)
+               || testActorStatus(obj, flags, 0x1a)
+               || testActorStatus(obj, flags, 0x1b)
+               || testActorStatus(obj, flags, 0x10)
+               || testActorStatus(obj, flags, 0xd)
+               || testActorStatus(obj, flags, 0xf)
+               || testActorStatus(obj, flags, 0x1f);
+        case 0x806:
+            return testActorStatus(obj, flags, 0x10)
+               || testActorStatus(obj, flags, 0x11);
+        case 0x804:
+            return testActorStatus(obj, flags, 0x1)
+               || testActorStatus(obj, flags, 0x2);
+        case 0x805:
+            return testActorStatus(obj, flags, 0x16)
+               || testActorStatus(obj, flags, 0x17)
+               || testActorStatus(obj, flags, 0xf);
+        case 0x807:
+            return testActorStatus(obj, flags, 0x80)
+               || testActorStatus(obj, flags, 0xc0)
+               || testActorStatus(obj, flags, 0x100)
+               || testActorStatus(obj, flags, 0x140)
+               || testActorStatus(obj, flags, 0x180)
+               || testActorStatus(obj, flags, 0x1c0)
+               || testActorStatus(obj, flags, 0x200)
+               || testActorStatus(obj, flags, 0x240)
+               || testActorStatus(obj, flags, 0x280)
+               || testActorStatus(obj, flags, 0x2c0)
+               || testActorStatus(obj, flags, 0x300);
         }
-        if (!hit) {
-            hit = testActorStatus(obj, flags, 0x16);
-            if (!hit) hit = testActorStatus(obj, flags, 0x17);
-            if (!hit) hit = testActorStatus(obj, flags, 0xf);
-        }
-        // Re-read the flag word after the recursive probes.
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x13) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x12) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x14) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x15) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x18) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x19) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x1a) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x1b) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x10) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0xd) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0xf) == 0;
-        if (!hit) hit = ((flags[0] & 0x3F) - 0x1f) == 0;
-        return hit;
     }
-    case 0x806: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 0x10) == 0 || (low6 - 0x11) == 0;
-    }
-    case 0x804: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 1) == 0 || (low6 - 2) == 0;
-    }
-    case 0x805: {
-        u32 low6 = flags[0] & 0x3F;
-        return (low6 - 0x16) == 0 || (low6 - 0x17) == 0 || (low6 - 0xf) == 0;
-    }
-    case 0x807: {
-        // Coarse granularity list (0x80 steps of the 0x7c0 field).
-        u32 mid = flags[0] & 0x7C0;
-        return (mid - 0x80) == 0 || (mid - 0xc0) == 0 || (mid - 0x100) == 0 ||
-               (mid - 0x140) == 0 || (mid - 0x180) == 0 || (mid - 0x1c0) == 0 ||
-               (mid - 0x200) == 0 || (mid - 0x240) == 0 || (mid - 0x280) == 0 ||
-               (mid - 0x2c0) == 0 || (mid - 0x300) == 0;
-    }
-    default:
-        // Raw bitmask test for every other id.
-        return (flags[0] & id) != 0;
-    }
-#undef MID
-#undef LOW6
+    return (*flags & id) != 0;
 }
 
 // The +0x70 flag bytes are an array of byte records with their own ctor, so

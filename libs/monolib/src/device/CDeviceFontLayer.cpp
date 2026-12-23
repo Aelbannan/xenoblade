@@ -55,7 +55,7 @@ inline void CDeviceFontLayer::pushCommand(const LAYER_QUE* cmd) {
 }
 
 // Queue a text-draw command (cmd 0) with an inline string payload.
-void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
+void CDeviceFontLayer::queueText(int x, int y, const char* str) {
     reserveQueue();
 
     LAYER_QUE_TEXT* cmd = static_cast<LAYER_QUE_TEXT*>(allocCommand(sizeof(LAYER_QUE_TEXT)));

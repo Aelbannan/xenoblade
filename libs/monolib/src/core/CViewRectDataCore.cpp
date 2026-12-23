@@ -6,8 +6,7 @@
 // Copies the framebuffer width/height into both mViewSize and mBoundsSize,
 // then zeroes all scroll/inset fields. Calls getRenderModeObj on each access
 // to match retail register allocation rather than caching the pointer.
-// @return Pointer to this CViewRectDataCore instance for chaining.
-CViewRectDataCore* CViewRectDataCore::initViewRect() {
+CViewRectDataCore::CViewRectDataCore() {
     s16 efbHeight;
     s16 zero = 0;
 
@@ -23,7 +22,6 @@ CViewRectDataCore* CViewRectDataCore::initViewRect() {
     mInsetTop = zero;
     mInsetRight = zero;
     mInsetBottom = zero;
-    return this;
 }
 
 // Recalculates scroll offsets after the viewport |size| changes.

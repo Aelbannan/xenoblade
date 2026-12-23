@@ -331,18 +331,14 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
 // then collect the per-category impl counts (vtable slots 0x4C/0x80/0x78/
 // 0x08) plus the packed field_07 bits and hand them to CItem_buildSortName.
 const char* cf::ItemCrystalImpl::getName(CItemData* rec) {
-    if (!sItemSortBufInit) {
-        sItemSortBuf.mStr[0] = 0;
-        sItemSortBuf.mLen = 0;
-        sItemSortBufInit = 1;
-    }
+    static ml::FixStr<64> sName;
     u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
     u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
-    u32 v27 = (rec->field_07 >> 24) & 0x3F;
+    u32 v27 = (rec->field_07 >> 2) & 0x3F;
     u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
-    u32 v4 = CItem_initItemImplInstances(rec)->getRank(rec);
-    sItemSortBuf.buildSortName(rec->field_07 & 3, (u16)v4, (u16)v3, v27, (u16)v2, (u16)v1);
-    return sItemSortBuf.mStr;
+    CItem_buildSortName(sName, rec->field_07 & 3,
+                  (u16)CItem_initItemImplInstances(rec)->getRank(rec), (u16)v3, v27, (u16)v2, (u16)v1);
+    return sName.c_str();
 }
 
 u32 cf::ItemImpl::getEnemyId(CItemData* item) { return 0; }
@@ -360,39 +356,29 @@ const char* cf::ItemCrystalImpl::getQuestName(CItemData* item) { return getName(
 // bits and hand them to CItem_buildSortName. Same shape as CItem_sortBuf but with
 // its own guard/buffer pair.
 const char* cf::ItemDropCrystalImpl::getName(CItemData* rec) {
-    if (!sItemSortBufAInit) {
-        sItemSortBufA.mStr[0] = 0;
-        sItemSortBufA.mLen = 0;
-        sItemSortBufAInit = 1;
-    }
+    static ml::FixStr<64> sName;
     u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
     u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
     u32 v27 = (rec->field_07 >> 2) & 0x3F;
     u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
-    sItemSortBufA.buildSortName(rec->field_07 & 3,
+    CItem_buildSortName(sName, rec->field_07 & 3,
                   (u16)CItem_initItemImplInstances(rec)->getRank(rec),
                   (u16)v3, v27, (u16)v2, (u16)v1);
-    return sItemSortBufA.mStr;
+    return sName.c_str();
 }
 
-// Same lazy-init sort-scratch helper as CItemData_fillSortBufA with its own guard
-// (sItemSortBufBInit) and buffer (sItemSortBufB).
 const char* cf::ItemPurifyCrystalImpl::getName(CItemData* rec) {
-    if (!sItemSortBufBInit) {
-        sItemSortBufB.mStr[0] = 0;
-        sItemSortBufB.mLen = 0;
-        sItemSortBufBInit = 1;
-    }
+    static ml::FixStr<64> sName;
     u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
     u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
     u32 v27 = (rec->field_07 >> 2) & 0x3F;
     u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
     // Inlining the last vf call in the argument list fuses its (u16)
     // truncation into the arg move (rlwinm r5,r3 instead of or+rlwinm).
-    sItemSortBufB.buildSortName(rec->field_07 & 3,
+    CItem_buildSortName(sName, rec->field_07 & 3,
                   (u16)CItem_initItemImplInstances(rec)->getRank(rec),
                   (u16)v3, v27, (u16)v2, (u16)v1);
-    return sItemSortBufB.mStr;
+    return sName.c_str();
 }
 
 // Byte-identical twin of CItemRec_lookup88 (same column pointer).
@@ -1977,164 +1963,52 @@ void CItem_lookupNameColumns(BdatHeader* h, u32 row) {
     getBdatStringColumnValue(h, "qst_name", row);
 }
 
-void CItemSortBuf::buildSortName(u32 a,
-                                                    u32 b, u32 c, u32 d,
-                                                    u32 e, u32 f) {
-    CItemSortBuf* buf = this;
-    CItemNameBuf s1;      // 0x628
-    CItemNameBuf s2;      // 0x5e4
-    CItemNameBuf s3;      // 0x5a0
-    CItemNameBuf prefix;  // 0x55c
-    CItemNameBuf t0[2];   // 0x4d4 (lang 0)
-    CItemNameBuf t2[3];   // 0x408 (lang 2)
-    CItemNameBuf t16[4];  // 0x2f8 (lang 1/6)
-    CItemNameBuf t3[4];   // 0x1e8 (lang 3)
-    CItemNameBuf t5[3];   // 0x11c (lang 5)
-    CItemNameBuf t4[4];   // 0x0c (lang 4)
-    BdatValue tmp;  // 0x08
-    buf->mStr[0] = 0;
-    buf->mLen = 0;
-    s1.mStr[0] = 0;
-    s1.mLen = 0;
-    s2.mStr[0] = 0;
-    s2.mLen = 0;
-    s3.mStr[0] = 0;
-    s3.mLen = 0;
-    prefix.mLen = (s32)strlen(sItemSortNamePrefix);
-    strcpy(prefix.mStr, sItemSortNamePrefix);
-    if (b - 1 > 5) b = 1;
-    if (d < 4 || b >= 11) d = 4;
-    BdatHeader* h170 = ::cf::CfBdat::spMnuItemFileData;
-    const char* s = (const char*)getBdatStringColumnValue(h170, "name", b + 0x94);
-    s1.mLen = (s32)strlen(s);
-    strcpy(s1.mStr, s);
-    if (a == 2) {
-        if (c != 0) {
-            s = (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlSkillListFileData, "cylinder_name", f);
+void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 grade, u32 cylinder, u32 skillId) {
+    out.clear();
+    ml::FixStr<64> rankName;
+    ml::FixStr<64> baseName;
+    ml::FixStr<64> typeName;
+    ml::FixStr<64> sep = sItemSortNamePrefix;
+    if (rank - 1 > 5) rank = 1;
+    if (grade < 4 || rank >= 11) grade = 4;
+    BdatHeader* names = ::cf::CfBdat::spMnuItemFileData;
+    rankName = (const char*)getBdatStringColumnValue(names, "name", rank + 0x94);
+    BdatHeader* enemies = ::cf::CfBdat::spBtlEneListFileData;
+    BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* crystals = ::cf::CfBdat::spBtlCrystalNameListFileData;
+    if (kind == 2) {
+        if (cylinder != 0) {
+            baseName = (const char*)getBdatStringColumnValue(skills, "cylinder_name", skillId);
         } else {
-            tmp.w = getBdatStringColumnValue(::cf::CfBdat::spBtlEneListFileData, "c_name_id", c);
-            s = (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlCrystalNameListFileData, "name", tmp.b);
+            BdatValue nameId;
+            nameId.w = getBdatStringColumnValue(enemies, "c_name_id", enemyId);
+            baseName = (const char*)getBdatStringColumnValue(crystals, "name", nameId.b);
         }
-        s2.mLen = (s32)strlen(s);
-        strcpy(s2.mStr, s);
-    } else if (a == 3) {
-        s = (const char*)getBdatStringColumnValue(h170, "name", d + 0x8b);
-        s2.mLen = (s32)strlen(s);
-        strcpy(s2.mStr, s);
+    } else if (kind == 3) {
+        baseName = (const char*)getBdatStringColumnValue(names, "name", grade + 0x8b);
     } else {
-        s = (const char*)getBdatStringColumnValue(h170, "name", d + 0x8b);
-        s2.mLen = (s32)strlen(s);
-        strcpy(s2.mStr, s);
+        baseName = (const char*)getBdatStringColumnValue(names, "name", grade + 0x8b);
     }
-    s = (const char*)getBdatStringColumnValue(h170, "name", e + 0x9a);
-    s3.mLen = (s32)strlen(s);
-    strcpy(s3.mStr, s);
-    u8 lang = CDeviceSC::getLanguage();
-    switch (lang) {
-    case 2:  // s1 + prefix + s2 + s3
-        t2[0].mLen = strlen(s1.mStr);
-        strcpy(t2[0].mStr, s1.mStr);
-        strcat(t2[0].mStr, prefix.mStr);
-        t2[0].mLen += strlen(prefix.mStr);
-        t2[1].mLen = strlen(t2[0].mStr);
-        strcpy(t2[1].mStr, t2[0].mStr);
-        strcat(t2[1].mStr, s2.mStr);
-        t2[1].mLen += strlen(s2.mStr);
-        t2[2].mLen = strlen(t2[1].mStr);
-        strcpy(t2[2].mStr, t2[1].mStr);
-        strcat(t2[2].mStr, s3.mStr);
-        t2[2].mLen += strlen(s3.mStr);
-        buf->mLen = (u32)strlen(t2[2].mStr);
-        strcpy(buf->mStr, t2[2].mStr);
+    typeName = (const char*)getBdatStringColumnValue(names, "name", cylinder + 0x9a);
+    switch ((u8)CDeviceSC::getLanguage()) {
+    default:
+        out = rankName + baseName + typeName;
+        break;
+    case 2:
+        out = rankName + sep + baseName + typeName;
         break;
     case 1:
-    case 6:  // s1 + prefix + s2 + prefix + s3
-        t16[0].mLen = strlen(s1.mStr);
-        strcpy(t16[0].mStr, s1.mStr);
-        strcat(t16[0].mStr, prefix.mStr);
-        t16[0].mLen += strlen(prefix.mStr);
-        t16[1].mLen = strlen(t16[0].mStr);
-        strcpy(t16[1].mStr, t16[0].mStr);
-        strcat(t16[1].mStr, s2.mStr);
-        t16[1].mLen += strlen(s2.mStr);
-        t16[2].mLen = strlen(t16[1].mStr);
-        strcpy(t16[2].mStr, t16[1].mStr);
-        strcat(t16[2].mStr, prefix.mStr);
-        t16[2].mLen += strlen(prefix.mStr);
-        t16[3].mLen = strlen(t16[2].mStr);
-        strcpy(t16[3].mStr, t16[2].mStr);
-        strcat(t16[3].mStr, s3.mStr);
-        t16[3].mLen += strlen(s3.mStr);
-        buf->mLen = (u32)strlen(t16[3].mStr);
-        strcpy(buf->mStr, t16[3].mStr);
+    case 6:
+        out = rankName + sep + baseName + sep + typeName;
         break;
-    case 3:  // s3 + prefix + s2 + prefix + s1
-        t3[0].mLen = strlen(s3.mStr);
-        strcpy(t3[0].mStr, s3.mStr);
-        strcat(t3[0].mStr, prefix.mStr);
-        t3[0].mLen += strlen(prefix.mStr);
-        t3[1].mLen = strlen(t3[0].mStr);
-        strcpy(t3[1].mStr, t3[0].mStr);
-        strcat(t3[1].mStr, s2.mStr);
-        t3[1].mLen += strlen(s2.mStr);
-        t3[2].mLen = strlen(t3[1].mStr);
-        strcpy(t3[2].mStr, t3[1].mStr);
-        strcat(t3[2].mStr, prefix.mStr);
-        t3[2].mLen += strlen(prefix.mStr);
-        t3[3].mLen = strlen(t3[2].mStr);
-        strcpy(t3[3].mStr, t3[2].mStr);
-        strcat(t3[3].mStr, s1.mStr);
-        t3[3].mLen += strlen(s1.mStr);
-        buf->mLen = (u32)strlen(t3[3].mStr);
-        strcpy(buf->mStr, t3[3].mStr);
+    case 3:
+        out = typeName + sep + baseName + sep + rankName;
         break;
-    case 5:  // s1 + s3 + prefix + s2
-        t5[0].mLen = strlen(s1.mStr);
-        strcpy(t5[0].mStr, s1.mStr);
-        strcat(t5[0].mStr, s3.mStr);
-        t5[0].mLen += strlen(s3.mStr);
-        t5[1].mLen = strlen(t5[0].mStr);
-        strcpy(t5[1].mStr, t5[0].mStr);
-        strcat(t5[1].mStr, prefix.mStr);
-        t5[1].mLen += strlen(prefix.mStr);
-        t5[2].mLen = strlen(t5[1].mStr);
-        strcpy(t5[2].mStr, t5[1].mStr);
-        strcat(t5[2].mStr, s2.mStr);
-        t5[2].mLen += strlen(s2.mStr);
-        buf->mLen = (u32)strlen(t5[2].mStr);
-        strcpy(buf->mStr, t5[2].mStr);
+    case 5:
+        out = rankName + typeName + sep + baseName;
         break;
-    case 4:  // s3 + prefix + s2 + prefix + s1
-        t4[0].mLen = strlen(s3.mStr);
-        strcpy(t4[0].mStr, s3.mStr);
-        strcat(t4[0].mStr, prefix.mStr);
-        t4[0].mLen += strlen(prefix.mStr);
-        t4[1].mLen = strlen(t4[0].mStr);
-        strcpy(t4[1].mStr, t4[0].mStr);
-        strcat(t4[1].mStr, s2.mStr);
-        t4[1].mLen += strlen(s2.mStr);
-        t4[2].mLen = strlen(t4[1].mStr);
-        strcpy(t4[2].mStr, t4[1].mStr);
-        strcat(t4[2].mStr, prefix.mStr);
-        t4[2].mLen += strlen(prefix.mStr);
-        t4[3].mLen = strlen(t4[2].mStr);
-        strcpy(t4[3].mStr, t4[2].mStr);
-        strcat(t4[3].mStr, s1.mStr);
-        t4[3].mLen += strlen(s1.mStr);
-        buf->mLen = (u32)strlen(t4[3].mStr);
-        strcpy(buf->mStr, t4[3].mStr);
-        break;
-    default:  // lang 0: s1 + s2 + s3
-        t0[0].mLen = strlen(s1.mStr);
-        strcpy(t0[0].mStr, s1.mStr);
-        strcat(t0[0].mStr, s2.mStr);
-        t0[0].mLen += strlen(s2.mStr);
-        t0[1].mLen = strlen(t0[0].mStr);
-        strcpy(t0[1].mStr, t0[0].mStr);
-        strcat(t0[1].mStr, s3.mStr);
-        t0[1].mLen += strlen(s3.mStr);
-        buf->mLen = (u32)strlen(t0[1].mStr);
-        strcpy(buf->mStr, t0[1].mStr);
+    case 4:
+        out = typeName + sep + baseName + sep + rankName;
         break;
     }
 }
@@ -2161,12 +2035,9 @@ void CItemData::initSlot(u32 family, u32 row, u16 kind) {
 s32 CItemFour::rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e) {
     CItemFour* block = this;
     CItemData local;
-    if (sTwoColPickLenInit == 0) {
-        sTwoColPickLen = strlen(sTwoColPickColumnA) - 1;
-        sTwoColPickLenInit = 1;
-    }
+    static int sLen = strlen(sTwoColPickColumnA) - 1;
     memset(&local, 0, 0x34);
-    s32 idx = sTwoColPickLen;
+    s32 idx = sLen;
     for (s32 i = 0; i < 2; i++) {
         char* colA = sTwoColPickColumnA;
         char* colB = sTwoColPickColumnB;
@@ -2208,12 +2079,9 @@ void cf::ItemImpl::setDropRow(CItemData* item, u32 row) {}
 s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
-    if (sThreeColLenInit == 0) {
-        sThreeColLen = strlen(sThreeColColumnA) - 1;
-        sThreeColLenInit = 1;
-    }
+    static int sLen = strlen(sThreeColColumnA) - 1;
     memset(&local, 0, 0x34);
-    s32 idx = sThreeColLen;
+    s32 idx = sLen;
     for (s32 i = 0; i < 4; i++) {
         char* col1 = sThreeColColumnA;
         char* col2 = sThreeColColumnB;
@@ -2244,6 +2112,39 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
     return 0;
 }
 
+// Roll a random item in the kind list: mutate the two column-name strings
+// with the iteration digit, read the BDAT name columns for the family/row,
+// and on a successful roll initialise the 52-byte scratch record, append it
+// to block's record array and copy the record out. Returns 1 on success.
+s32 CItemFour::rollTwoCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
+    CItemFour* block = this;
+    CItemData local;
+    static int sLen = strlen(sTwoColColumnA) - 1;
+    memset(&local, 0, 0x34);
+    s32 idx = sLen;
+    for (s32 i = 0; i < 8; i++) {
+        char* col1 = sTwoColColumnA;
+        char* col2 = sTwoColColumnB;
+        int ch = 0x31 + i;
+        col1[idx] = ch;
+        col2[idx] = ch;
+        BdatValue id;
+        id.w = getBdatStringColumnValue(c, col1, a);
+        BdatValue rate;
+        rate.w = getBdatStringColumnValue(c, sTwoColColumnB, a);
+        int chance = rate.b;
+        int r = ml::math::mtRand(100);
+        if (id.h != 0 && r < chance) {
+            (&local)->initFromFamily(id.h, 1);
+            CItem_initItemImplInstances(&local)->setup(&local);
+            local.mWord.mLow = d;
+            block->Append(&local);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // Roll a random item in the kind list (three-column variant): mutate the
 // three column-name strings with the iteration digit, read the BDAT name/
 // percent columns, and on a successful roll initialise the 52-byte scratch
@@ -2252,12 +2153,9 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
 s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
-    if (sThreeColAltLenInit == 0) {
-        sThreeColAltLen = strlen(sThreeColAltColumnA) - 1;
-        sThreeColAltLenInit = 1;
-    }
+    static int sLen = strlen(sThreeColAltColumnA) - 1;
     memset(&local, 0, 0x34);
-    s32 idx = sThreeColAltLen;
+    s32 idx = sLen;
     for (s32 i = 0; i < 4; i++) {
         char* col1 = sThreeColAltColumnA;
         char* col2 = sThreeColAltColumnB;
@@ -2288,54 +2186,14 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
     return 0;
 }
 
-// Roll a random item in the kind list: mutate the two column-name strings
-// with the iteration digit, read the BDAT name columns for the family/row,
-// and on a successful roll initialise the 52-byte scratch record, append it
-// to block's record array and copy the record out. Returns 1 on success.
-s32 CItemFour::rollTwoCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
-    CItemFour* block = this;
-    CItemData local;
-    if (sTwoColLenInit == 0) {
-        sTwoColLen = strlen(sTwoColColumnA) - 1;
-        sTwoColLenInit = 1;
-    }
-    memset(&local, 0, 0x34);
-    s32 idx = sTwoColLen;
-    for (s32 i = 0; i < 8; i++) {
-        char* col1 = sTwoColColumnA;
-        char* col2 = sTwoColColumnB;
-        int ch = 0x31 + i;
-        col1[idx] = ch;
-        col2[idx] = ch;
-        BdatValue id;
-        id.w = getBdatStringColumnValue(c, col1, a);
-        BdatValue rate;
-        rate.w = getBdatStringColumnValue(c, sTwoColColumnB, a);
-        int chance = rate.b;
-        int r = ml::math::mtRand(100);
-        if (id.h != 0 && r < chance) {
-            (&local)->initFromFamily(id.h, 1);
-            CItem_initItemImplInstances(&local)->setup(&local);
-            local.mWord.mLow = d;
-            block->Append(&local);
-            return 1;
-        }
-    }
-    return 0;
-}
-
 // Same item-roll helper as CItem_rollTwoCol but operating on the
-// sTwoColAltColumnA/sTwoColAltColumnB column strings and the
-// sTwoColAltLen/sTwoColAltLenInit cache pair.
+// sTwoColAltColumnA/sTwoColAltColumnB column strings.
 s32 CItemFour::rollTwoColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
-    if (sTwoColAltLenInit == 0) {
-        sTwoColAltLen = strlen(sTwoColAltColumnA) - 1;
-        sTwoColAltLenInit = 1;
-    }
+    static int sLen = strlen(sTwoColAltColumnA) - 1;
     memset(&local, 0, 0x34);
-    s32 idx = sTwoColAltLen;
+    s32 idx = sLen;
     for (s32 i = 0; i < 8; i++) {
         char* col1 = sTwoColAltColumnA;
         char* col2 = sTwoColAltColumnB;

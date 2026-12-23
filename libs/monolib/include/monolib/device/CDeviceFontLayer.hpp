@@ -49,7 +49,7 @@ public:
     virtual void wkUpdate();
     virtual bool wkStandbyLogout();
 
-    void queueText(s16 x, s16 y, const char* str);
+    void queueText(int x, int y, const char* str);
     static u32 measureTextWidth(const char* str, u32 fontId, f32 scale);
     u32 getScaledTextHeight();
     void setBackgroundColor(const ml::CCol4* col);

@@ -3,6 +3,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <nw4r/g3d/res/g3d_resfile.h>
 #include "nw4r/math/math_types.h"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
@@ -60,7 +61,7 @@ extern u8* LodTexCoordArray;                // texcoord array (stride 8)
 extern u8* LodColorArray;                   // colour array (stride 4)
 extern u8* LodDrawRecords18;                // draw records (stride 0x18)
 extern u8* LodDrawRecords48;                // draw records (stride 0x48)
-extern u8* LodCurrentResFile;               // current object record + 8 (bound ResFile)
+extern nw4r::g3d::ResFile* LodCurrentResFile;             // current object record + 8 (bound ResFile)
 extern u8* LodObjectRecords;                // object records (stride 0xC)
 extern u32 LodMatrixIndexTable;             // matrix-index pointer table base
 extern u32 LodMatrixDataTable;              // matrix-data pointer table base

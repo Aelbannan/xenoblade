@@ -358,11 +358,8 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
 #pragma use_lmw_stmw on
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sbss] 0x80665968-0x8066597C (0x14, align 8).
+// [.sbss] 0x80665968-0x80665970.
 __declspec(align(8)) CScnColiHandle sScnHandleObj;
-u32 sScnResRefPosPtr;
-u32 sScnIndexCount;
-u32 sScnRmObjCounter;
 
 // (.data 0x8056F940 onward: the falloff curve is code_804BF59C.cpp's, the
 //  CLight vtable CLight.cpp's, the reslist<IScnEnvCtl*> tables CScnEnvLgtCtrl.cpp's.)

@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
+#include <nw4r/g3d/res/g3d_resfile.h>
 
 class CScn;
 class CScnItemAnim;
@@ -14,6 +15,8 @@ public:
 #else
     virtual ~CMcaFile() {}
 #endif
+
+    nw4r::g3d::ResFile getResFile() const;
 
     // 0x00: vtable
     u8 mFlag;       // 0x04

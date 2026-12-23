@@ -1772,23 +1772,19 @@ void cf::CtrlMoveEne::initMove() {
         // (retail: ori r0, <zero reg>, 0x40).
         this->mStateFlags |= 0x40;
     }
-    BdatValue row53;
-    row53.w = obj->getEneBdatColumn("snap");
-    if (row53.b == 0) {
+    if (BdatValue::toU8(obj->getEneBdatColumn("snap")) == 0) {
         this->mMoveFlags |= 1;
     }
     if (active != 0) {
         // Battle state active: pick the hook / init path from the flags.
         if ((this->mStateFlags & 0x40u) != 0) {
             this->startMoveHeading();
-            this->mMoveFlags &= ~0x80000u;
+            this->mMoveFlags &= ~0x800u;
         } else {
-            BdatValue row58;
-            row58.w = obj->getEneBdatColumn("pop_type");
-            u8 v58 = row58.b;
-            if ((v58 & 1) != 0) {
+            u8 poposY = BdatValue::toU8(obj->getEneBdatColumn("pop_type"));
+            if ((poposY & 1) != 0) {
                 this->InitMoveHook();
-            } else if ((v58 & 4) != 0) {
+            } else if ((poposY & 4) != 0) {
                 this->InitMoveList();
             } else {
                 this->startMoveHeading();
@@ -1810,7 +1806,7 @@ void cf::CtrlMoveEne::initMove() {
                     f32 h = player->CfObject_getMoveHeadAngle();
                     obj->CfObject_setMoveHeadAngle(h);
                 }
-                u16 esc = obj->field_0x45c4;
+                int esc = obj->field_0x45c4;
                 if (esc == 0) esc = 1;
                 f32 spawnDist = b89->mField8C;
                 u32 seedOrCount = obj->field_0x45c6;
@@ -1850,9 +1846,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     // Shared tail: resolve the mode byte and the scale values.
     this->mPartsMode = 0;
-    BdatValue row61;
-    row61.w = obj->getEneBdatColumn("posATR");
-    u8 mode = row61.b;
+    u32 mode = BdatValue::toU8(obj->getEneBdatColumn("posATR"));
     if ((obj->unk3374 & 0x100u) != 0) {
         this->mMoveFlags |= 0x8;
         s16 m = (s16)this->mMoveMode;
@@ -1866,22 +1860,15 @@ void cf::CtrlMoveEne::initMove() {
                 else this->mPartsMode = 3;
             }
         }
-        BdatValue conv160;
-        conv160.w = obj->getEneBdatColumn("p_type");
-        f32 f160 = (f32)conv160.s;
-        this->mTargetHeight = f160;
-        if (mode == 1) this->mTargetHeight = f160 * 0.10000000149011612f;
-        else if (mode == 2) this->mTargetHeight = f160 * 0.009999999776482582f;
+        this->mTargetHeight = BdatValue::toS16(obj->getEneBdatColumn("posY"));
+        if (mode == 1) this->mTargetHeight *= 0.1f;
+        else if (mode == 2) this->mTargetHeight *= 0.01f;
         this->mApproachHeight = this->mTargetHeight;
     }
     if (mode == 5) this->mMoveFlags |= 0x200;
     if ((obj->unk3374 & 0x10000u) != 0) this->mMoveFlags |= 0x40;
     BdatHeader* fp = getFP(obj->mObjectName);
-    u32 bval = getBdatStringColumnValue(fp, "avoid",
-                                        obj->unk8C_3);
-    BdatValue rowC;
-    rowC.w = bval;
-    u8 v = rowC.b;
+    u8 v = BdatValue::toU8(getBdatStringColumnValue(fp, "avoid", obj->unk8C_3));
     this->mAvoidDistSq = (f32)v;
     if (mode == 3 || v == 0xFF) this->mMoveFlags |= 0x2;
     else if (v == 0xFE) this->mMoveFlags |= 0x4;
@@ -1900,12 +1887,9 @@ void cf::CtrlMoveEne::initMove() {
     if ((obj->unk3374 & 0x400u) != 0) this->mMoveFlags |= 0x20;
     this->field_0x00 = *obj->CfObject_getPosVector();
     if ((this->mMoveFlags & 0x40) != 0) {
-        BdatValue conv4;
-        conv4.w = obj->getEneBdatColumn("p_type");
-        f32 pType = (f32)conv4.s;
-        this->field_0x00.y = pType;
-        if (mode == 1) this->field_0x00.y = pType * 0.10000000149011612f;
-        else if (mode == 2) this->field_0x00.y = pType * 0.009999999776482582f;
+        this->field_0x00.y = BdatValue::toS16(obj->getEneBdatColumn("posY"));
+        if (mode == 1) this->field_0x00.y *= 0.1f;
+        else if (mode == 2) this->field_0x00.y *= 0.01f;
     }
     this->mVec144 = this->field_0x00;
     if (mode == 4) {

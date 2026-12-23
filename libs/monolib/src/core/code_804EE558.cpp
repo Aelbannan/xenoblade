@@ -45,7 +45,7 @@ extern void* cacheInstance__9CDeviceGX;
 
 } // extern "C"
 
-// [.bss] 0x80661748-0x80661850 (0x108 = 264B).
+// [.bss] 0x80661748-0x806617C0.
 // Marker-fan vertex texcoords (centre + ring), constructed by the TU's __sinit.
 ml::CVec3 sMarkerFanVertexColors[10] = {
     ml::CVec3(0.5f, 0.5f, 0.0f),
@@ -59,14 +59,6 @@ ml::CVec3 sMarkerFanVertexColors[10] = {
     ml::CVec3(1.0f, 0.0f, 0.0f),
     ml::CVec3(0.5f, 0.5f, 0.0f),
 };
-// [.bss] 0x806617C0-0x80661850 (0x90 = 144B): remaining zero-fill blocks
-// (filled lazily by code_804F0258).
-f32 sMarkerGradientRamp[12];
-f32 sDefaultDrawQuad[4];
-f32 sTexScaleParams[4];
-f32 sTexScaleMatrix[12];
-f32 sTexScaleOutput[4];
-
 namespace {
 
 // The retail SDK takes channel colors by pointer; this repo's header

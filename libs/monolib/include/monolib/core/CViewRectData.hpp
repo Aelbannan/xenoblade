@@ -6,10 +6,14 @@
 // CViewRectDataCore: viewport rectangle state at CView::mRectData (size 0x14).
 class CViewRectDataCore {
 public:
+    CViewRectDataCore();
     ~CViewRectDataCore() {}
-    CViewRectDataCore* initViewRect();
     void updateScrollForSize(const ml::CPnt16& size);
     void setBoundsSize(const ml::CPnt16& maxSize);
+
+    bool isBoundsEmpty() const {
+        return mBoundsSize.x <= 0 && mBoundsSize.y <= 0;
+    }
 
     // Viewport rect data: first two pairs are CPnt16 structs for lwz/stw copies.
     ml::CPnt16 mViewSize;      // offset 0x00 - current viewport size (x=width, y=height)

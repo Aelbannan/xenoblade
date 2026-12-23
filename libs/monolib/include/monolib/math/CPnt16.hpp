@@ -29,6 +29,18 @@ namespace ml {
             return CPnt16(sumX, sumY);
         }
 
+        CPnt16 operator-(const CPnt16& rhs) const {
+            s16 diffX = x - rhs.x;
+            s16 diffY = y - rhs.y;
+            return CPnt16(diffX, diffY);
+        }
+
+        CPnt16& operator+=(const CPnt16& rhs) {
+            x += rhs.x;
+            y += rhs.y;
+            return *this;
+        }
+
         /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
         which is more efficient than lhz/sth. */
         struct{

@@ -13,7 +13,6 @@
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
-extern const f32 sBpsZero;
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
@@ -53,9 +52,9 @@ struct CMenuBattlePlayerStateSlot {
         mMaxHp = 0;
         mSecondCurrency = 0;
         mPrevSecondCurrency = 0;
-        mHpRatio = sBpsZero;
-        mTension = sBpsZero;
-        mTensionMax = sBpsZero;
+        mHpRatio = 0.0f;
+        mTension = 0.0f;
+        mTensionMax = 0.0f;
         mDisplayedTension = -1.0f;
         mMode = 0;
         mPrevMode = 0;
@@ -70,7 +69,7 @@ struct CMenuBattlePlayerStateSlot {
         mPartyGaugeState = 0xb;
         mSlotIndex = index;
         mJingleGate = 0;
-        mArtsIconTimer = sBpsZero;
+        mArtsIconTimer = 0.0f;
         mLastArtsIconCursor = 0;
         mLastLevelIconCursor = 0;
     }
@@ -121,16 +120,16 @@ struct CMenuBattlePlayerStateSlot {
     f32 mTension; // +0x224: tension-like A
     f32 mTensionMax; // +0x228: tension-like B
     f32 mDisplayedTension; // +0x22C: displayed tension A
-    u32 mMode; // +0x230
-    u32 mPrevMode; // +0x234: previous mMode (mode snapshot)
-    u32 mMode2; // +0x238
-    u32 mPrevMode2; // +0x23C: previous mMode2
+    int mMode; // +0x230
+    int mPrevMode; // +0x234: previous mMode (mode snapshot)
+    int mMode2; // +0x238
+    int mPrevMode2; // +0x23C: previous mMode2
     u8 mDirtyFlag; // +0x240: dirty / in-combat gate
-    u32 mState; // +0x244: per-slot state (0 activate, 1 transition, 2 refresh, 3 rewind)
+    int mState; // +0x244: per-slot state (0 activate, 1 transition, 2 refresh, 3 rewind)
     u32 unk248; // +0x248: ctor default 4
     u32 mQuantizedTensionWidth; // +0x24C: quantized gauge width / anim scratch
-    u32 mTensionAnimState; // +0x250: ctor default 6
-    u32 mPartyGaugeState; // +0x254: ctor default 0xb
+    int mTensionAnimState; // +0x250: ctor default 6
+    int mPartyGaugeState; // +0x254: ctor default 0xb
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
     u8 mJingleGate; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
@@ -159,6 +158,15 @@ public:
     u8 mAnimDoneFlag;                        // 0x28 anim-done flag
     u8 mSelectedRow;                        // 0x29 selected row
     s32 mState;                       // 0x2C state word
+
+    // name-guesses for the inlined helpers (the linker strips their own copies)
+    void build();
+    void stepShow();
+    void stepLoop();
+    void stepHide();
+    void stepDecide();
+    void updatePosition();
+    void update();
 
     void activate();
     void toState3();
@@ -199,10 +207,12 @@ public:
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
+    // name-guesses: inlined into the two functions above
+    void refreshLevelText(CMenuBattlePlayerStateSlot* slot);
+    void refreshHpText(CMenuBattlePlayerStateSlot* slot);
+    void updateTensionGauge(CMenuBattlePlayerStateSlot* slot);
     void updateHpGauge(CMenuBattlePlayerStateSlot* slot);
-    // Default mode: the BpsStateRefreshSlot caller passes no third argument
-    // (retail leaves r5 stale from an earlier callee), so the parameter defaults.
-    void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01);
+    void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode);
     // Set by UIBattleReleaseAll before the menu is unlinked.
     void setSkipRender();
 };
@@ -217,8 +227,6 @@ CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn);
 
 // BDAT message-table pointer: declared by cf/object/CBattleState.hpp as
 // `extern u8* ::cf::CfBdat::spBtlBuffListFileData;`.
-// Per-level HP-gauge width table indexed by the quantized gauge value.
-extern f32 sBpsHpGaugeWidths[5];
 
 struct CMenuBattleDamageQueue;
 

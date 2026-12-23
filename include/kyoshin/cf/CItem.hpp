@@ -109,25 +109,6 @@ extern char* sItemSingleColumn;
 extern char* sTwoColPickColumnA;
 extern char* sTwoColPickColumnB;
 
-// Lazy strlen-1 cache + init flag for the CItem_rollTwoCol / CItem_rollTwoColAlt
-// column-string mutation (computed once from the BC/D0 strings).
-extern s32 sTwoColLen;
-extern s8 sTwoColLenInit;
-extern s32 sTwoColAltLen;
-extern s8 sTwoColAltLenInit;
-
-// Lazy strlen-1 cache + init flag for the CItem_rollThreeCol / CItem_rollThreeColAlt
-// column-string mutation (computed once from the B0/C4 strings).
-extern s32 sThreeColLen;
-extern s8 sThreeColLenInit;
-extern s32 sThreeColAltLen;
-extern s8 sThreeColAltLenInit;
-
-// Lazy strlen-1 cache + init flag for the CItem_rollTwoColPick column-string
-// mutation (computed once from the A8/AC strings).
-extern s32 sTwoColPickLen;
-extern s8 sTwoColPickLenInit;
-
 // ---------------------------------------------------------------------------
 // Item data types (unit kyoshin/cf/CItem)
 // ---------------------------------------------------------------------------
@@ -417,23 +398,8 @@ extern CItemBlock* spItemBlock;
 // u16 flag table compared against the item kind by CItem_famFlag.
 extern u16 sItemFamFlagTable[];
 
-// Lazy-init guard flag and shared sort scratch buffer used by
-// ItemCrystalImpl::getName / CItem_buildSortName (name string + its length).
-extern s8 sItemSortBufInit;
-struct CItemSortBuf {
-    /* 0x00 */ char mStr[0x40];  // built display name (crystal getName result)
-    /* 0x40 */ u32 mLen;
-
-    void buildSortName(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-};
-extern CItemSortBuf sItemSortBuf;
-
-// Lazy-init guard/buffer pairs used by ItemDropCrystalImpl::getName / ItemPurifyCrystalImpl::getName
-// (same layout as CItemSortBuf).
-extern s8 sItemSortBufAInit;
-extern s8 sItemSortBufBInit;
-extern CItemSortBuf sItemSortBufA;
-extern CItemSortBuf sItemSortBufB;
+// Build a crystal's display name from its rank, cylinder, enemy and skill names.
+void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 grade, u32 cylinder, u32 skillId);
 
 // Item-implementation classes returned by CItem_initItemImplInstances.
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -453,14 +419,6 @@ inline int CItemData::getSkillValue() {
     return CItem_initItemImplInstances(this)->getSkillValue(this);
 }
 
-
-// 68-byte string slot used by CItem_buildSortName's name building: a 0x40-byte
-// string buffer plus a running length (the retail zeroes mStr[0]/mLen at the
-// top of the function, then fills each slot via strlen/strcpy/strcat).
-struct CItemNameBuf {
-    /* 0x00 */ char mStr[0x40];
-    /* 0x40 */ s32 mLen;
-};
 
 // Console language id (0..6): CDeviceSC::getLanguage from
 // monolib/device/CDeviceSC.hpp.

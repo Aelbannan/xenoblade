@@ -13,9 +13,6 @@
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
 
-// Retail data labels referenced by the CfObjectPc methods.
-extern const char lbl_eu_804FC5EC[];    // .rodata column-name string table
-
 namespace cf { class CfResPcImpl; }
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 

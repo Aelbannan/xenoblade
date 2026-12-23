@@ -93,9 +93,6 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     // ResFile wrapper (alignment-panics on the raw data pointer).
     nw4r::g3d::ResFile resFile(resFileData);
-    if ((u32)resFile.ptr() & 0x1F) {
-        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
-    }
 
     // MEMAllocator adapter at +0x16A4: an 8-byte funcs table (alloc/free)
     // followed by the nw4r MEMAllocator whose funcs point back at the table
@@ -1739,9 +1736,6 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
-    if ((u32)resFile.ptr() & 0x1F) {
-        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
-    }
     if (resFile.ptr() == 0) {
         return 0;
     }
@@ -1796,9 +1790,6 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFile
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
-    if ((u32)resFileData & 0x1F) {
-        nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
-    }
     if (resFile.ptr() == 0) {
         return 0;
     }

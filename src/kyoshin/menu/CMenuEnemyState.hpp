@@ -10,9 +10,15 @@
 
 // Forward decl: full view is TU-local in CMenuEnemyState.cpp (only the
 // pointer is needed for the memberized EneSt_ScanSlotHighlight declaration).
-namespace cf { class CfObjectActor; }
+namespace cf { class CfObject; class CfObjectActor; }
 
-extern const f32 sEnemyPanelAnimMarker; // .sdata2 anim-state marker value
+// Which of a panel's name panes is shown (EneSt_HighlightPane).
+enum MenuEnemyHighlight {
+    HIGHLIGHT_NONE,
+    HIGHLIGHT_PC,      // "nul_pc"
+    HIGHLIGHT_ENEMY,   // "nul_enemmy"
+    HIGHLIGHT_TARGET,
+};
 
 // Panel entry in the 24-slot panel array at offset 0xA4, each 0x4C bytes.
 // Initialised in the ctor do-while loop.  The entry-pointer trick
@@ -48,7 +54,7 @@ struct MenuEnemyPanel {
 
     MenuEnemyPanel()
         : actorId(0), layout1(NULL), unk08(0), layout2(NULL), unk10(0),
-          drawLayout0Flag(0), visible(0), animMarker(sEnemyPanelAnimMarker), unk1C(0),
+          drawLayout0Flag(0), visible(0), animMarker(0.0f), unk1C(0),
           unk1D(0), unk1E(0), unk1F(0), unk20(0), unk21(0), unk22(0), unk24(0),
           panelType(0), unk29(1), obj1(NULL), obj2(NULL), obj3(NULL), unk38(0),
           unk3C(0), unk40(0), unk44(0), unk48(0) {}
@@ -77,8 +83,14 @@ public:
     nw4r::lyt::Pane* field3C;        // +0x3C
     u8 byte40;                       // +0x40
     u8 byte41;                       // +0x41
-    u32 field44;                     // +0x44
+    int field44;                     // +0x44 show/hide state
 
+    // name-guesses: inlined into CMenuEnemyState::Move, their own copies are
+    // stripped by the linker (their constants still lead the .sdata2 pool).
+    void stepShow();
+    void stepHide();
+    void stepDecide();
+    void update();
     void EneSt_CursorBuild();
     void EneSt_CursorUpdate();
     void activate();
@@ -166,12 +178,13 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC3* posA, nw4r::math::VEC3* posB);
+    void EneSt_PositionPanel(MenuEnemyPanel* panel, ml::CVec3& pos, ml::CVec3& basePos);
     void EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel);
     void EneSt_HighlightPane(MenuEnemyPanel* panel, int which);
     void EneSt_RefreshNameColor(MenuEnemyPanel* panel);
     void EneSt_RefreshMenu();
     void EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2);
+    void pulseTarget(cf::CfObject* obj, u32 targetId);
     void registerPanel(u32 actorId);
     void markUnk54();
     void scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c);

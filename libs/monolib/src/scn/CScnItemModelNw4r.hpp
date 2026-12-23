@@ -410,10 +410,6 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, con
 
 // scnImN4UpdateShadowMtx shadow-math constants (.sdata2).
 
-// scnImN4CreateModel ResFile-alignment panic strings (.data).
-extern char sG3dResfileAcFileName[];
-extern char sNw4rAssertAlign32Msg[];
-
 // ===========================================================================
 // Constructor cross-TU callees. extern "C" keeps the call-site reloc names
 // verbatim.

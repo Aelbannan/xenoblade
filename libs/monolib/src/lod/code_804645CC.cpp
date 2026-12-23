@@ -183,14 +183,6 @@ void selectLodTexCoord(s32 value) {
 // Imports used by the Fv-named draw entry points below.
 // ---------------------------------------------------------------------------
 
-// Panic message strings (nw4r asserts inside the texture loader).
-extern const char sTexPaletteFileName[];
-extern const char sNw4rTexLoaderFileName[];
-extern const char sNw4rAssertTexLoaderMsg[];
-extern const char sSymbolMarkPanicFunc[];
-extern const char sNw4rPanicFileStr[];
-extern const char sPanicRefStr[];
-
 
 // reloadChildGxLights is a real LOD::LODG3dMgr member (UnkClass_8046D144.hpp).
 
@@ -441,14 +433,10 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
                 (nw4r::g3d::ResTexPlttInfo*)sLodTexPlttInfo;
             tex = infos[idxA].GetResTex();
         } else {
-            tex = nw4r::g3d::ResFile((void*)LodCurrentResFile).GetResTex(0);
+            tex = LodCurrentResFile->GetResTex(0);
         }
     } else {
-        tex = nw4r::g3d::ResFile((void*)LodCurrentResFile).GetResTex(idxA);
-    }
-    if (tex.ptr() == NULL) {
-        nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName,
-                        sNw4rPanicFileStr, "ref");
+        tex = LodCurrentResFile->GetResTex(idxA);
     }
 
     GXTexObj texObj;
@@ -479,24 +467,8 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
                              &maxLod, &mipMap);
         u32 tlutName = (ciFmt == GX_TF_C14X2) ? 0x10 : 0;
 
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
-                            sPanicRefStr, "ref");
-        }
-        u16 numEntries = pltt.ref().numEntries;
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
-                            sPanicRefStr, "ref");
-        }
-        GXTlutFmt tlutFmt = pltt.ref().fmt;
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a, sSymbolMarkPanicFunc,
-                            sPanicRefStr, "ref");
-        }
-
         GXTlutObj tlutObj;
-        GXInitTlutObj(&tlutObj, pltt.ofs_to_ptr<void>(pltt.ref().toPlttData),
-                      tlutFmt, numEntries);
+        GXInitTlutObj(&tlutObj, pltt.GetPlttData(), pltt.GetFmt(), pltt.GetNumEntries());
         GXLoadTlut(&tlutObj, tlutName);
 
         GXInitTexObjCI(&texObj, image, width, height, (GXTexFmt)ciFmt,

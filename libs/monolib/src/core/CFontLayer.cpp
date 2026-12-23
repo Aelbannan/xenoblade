@@ -20,7 +20,7 @@ CFontLayer::~CFontLayer() {
 }
 
 // Format the text into a stack buffer and queue it at (x, y).
-void CFontLayer::print(s16 x, s16 y, const char* fmt, ...) {
+void CFontLayer::print(int x, int y, const char* fmt, ...) {
     char buffer[0x200];
     va_list args;
     va_start(args, fmt);

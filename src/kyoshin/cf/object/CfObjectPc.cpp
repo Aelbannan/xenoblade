@@ -62,7 +62,6 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         // Declared here for register coloring; the first call references
         // the label directly so MWCC splits the @ha/@l address formation
         // around the call like retail.
-        const char* names;
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data;
         int col;
@@ -73,18 +72,10 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
         }
-        // Union memory round-trip (same shape as CBattleState): MWCC homes
-        // each union local to the stack, emitting stw/lbz pairs.
-        union { u32 w; u8 b; } u0, u1, u2, u3;
-        u0.w = getBdatStringColumnValue(file, lbl_eu_804FC5EC, col);
-        this->unk1629 = u0.b;
-        names = lbl_eu_804FC5EC;
-        u1.w = getBdatStringColumnValue(file, names + 7, col);
-        this->unk162A = u1.b;
-        u2.w = getBdatStringColumnValue(file, names + 0xF, col);
-        this->unk162B = u2.b;
-        u3.w = getBdatStringColumnValue(file, names + 0x19, col);
-        this->unk162C = u3.b;
+        this->unk1629 = BdatValue::toU8(getBdatStringColumnValue(file, "tp_atk", col));
+        this->unk162A = BdatValue::toU8(getBdatStringColumnValue(file, "tp_arts", col));
+        this->unk162B = BdatValue::toU8(getBdatStringColumnValue(file, "tp_atkdmg", col));
+        this->unk162C = BdatValue::toU8(getBdatStringColumnValue(file, "tp_artsdmg", col));
         data->syncParamFromActorEx(1);
     }
 }
@@ -258,7 +249,7 @@ void cf::CfObjectPc::setupActionTable() {
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
             unk8C_3);
         u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            lbl_eu_804FC5EC + 0x24, artsData->field_02[5]);
+            "wpn_type", artsData->field_02[5]);
         if (*(s8*)&val == 1) {
         installArts(0x70, 0xd);
             return;
@@ -354,7 +345,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
                 dispatchItemLoad(3);
                 this->CObjectParam_signalActionEnd(0);
                 this->cf::CfObjectModel::CfObjectModel_bindModelTo(0,
-                    lbl_eu_804FC5EC + 0x2D);
+                    "JUhead");
             }
         }
     }
@@ -408,7 +399,7 @@ int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
     u32 idx = this->CActorParam_getArtsLevel() + 1;
     if (idx > 0x63) return 1;
     u32 sval = getBdatStringColumnValue(bdat,
-        lbl_eu_804FC5EC + 0x34, idx);
+        "level_exp", idx);
     return sval - this->CActorParam_getSpentCurrency();
 }
 
@@ -504,38 +495,32 @@ int cf::CfObjectPc::refreshGauge(int flag) {
         }
         if ((this->mTarget[0]->field4EC & 0x100) != 0 &&
             this->CActorParam_isBattleLocked() == 0) {
-            cf::CBattleManager* bm =
-                static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-            u8 phase = bm->mChain.mHead.field_2;
-            if (phase >= cf::CHAIN_STATE_LINK_SCAN && phase <= cf::CHAIN_STATE_RELINK_18) {
+            if (cf::CBattleManager::getInstance()->mChain.isBattleType()) {
                 return 0;
             }
-            if (bm->mSuddenCommu.isStateActive()) {
+            if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
                 return 0;
             }
-            bm = static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-            if (bm->unk20C8.field_0 != 0) {
+            if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
                 return 0;
             }
-            u32 fourB0 = this->mTarget[0]->field4B0;
-            // Current map key: area id * 100 + area sub-id.
-            int channel = gmGlobalFlag44 + gmGlobalFlag42 * 100;
+            s32 key = this->mTarget[0]->field4B0;
+            BdatHeader* bdat;
+            int channel = gmGlobalFlag42 * 100 + gmGlobalFlag44;
             Bdat_GetTable_AA34();
-            void* mgr = ::cf::CfBdat::spFldDmObjListFileData;
-            int i = Bdat_GetRowBase_B41C(mgr);
-            int end = i + Bdat_GetMaxRow_B1EC(mgr);
-            const char* names = lbl_eu_804FC5EC;
-            for (; i < end; i++) {
-                if (BdatValue::toU8(getBdatStringColumnValue(mgr, names + 0x3E, i)) != fourB0) continue;
-                if (channel != BdatValue::toU16(getBdatStringColumnValue(mgr, names + 0x45, i))) continue;
-                u32 vC = getBdatStringColumnValue(mgr, names + 0x49, i);
-                float sv = this->CfObject_getMoveSpeedRate();
-                float newGauge = gmScene->getFrameDelta() * sv +
-                    this->mDamageTimer;
-                this->mDamageTimer = newGauge;
-                if (newGauge < (float)((u8)vC * 30)) return 1;
-                u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
-                float dmg = 0.01f * ((float)(u8)vD * this->CActorParam_getDamageScale());
+            bdat = ::cf::CfBdat::spFldDmObjListFileData;
+            int first = Bdat_GetRowBase_B41C(bdat);
+            int endRow = first + Bdat_GetMaxRow_B1EC(bdat);
+            for (int row = first; row < endRow; row++) {
+                u8 material = BdatValue::toU8(getBdatStringColumnValue(bdat, "mat_no", row));
+                if (material != key) continue;
+                if (channel != BdatValue::toU16(getBdatStringColumnValue(bdat, "map", row))) continue;
+                u8 interval = BdatValue::toU8(getBdatStringColumnValue(bdat, "interval", row));
+                CScn* scene = gmScene;
+                this->mDamageTimer += scene->getFrameDelta() * this->CfObject_getMoveSpeedRate();
+                if (this->mDamageTimer >= interval * 30) {
+                f32 baseDamage = BdatValue::toU8(getBdatStringColumnValue(bdat, "dmg", row));
+                f32 dmg = 0.01f * (baseDamage * this->CActorParam_getDamageScale());
                 if (this->CBattleState_isStatusActive(0xE9)) {
                     cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->CBattleState_findStatusEntry(0xE9));
                     dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
@@ -549,11 +534,12 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                             1.0f;
                     }
                 }
-                if (dv != 0.0f) {
+                if (dv) {
                     this->CActorParam_addHp(-dv);
                     cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
                 }
                 this->mDamageTimer = 0.0f;
+                }
                 return 1;
             }
         }
@@ -578,8 +564,3 @@ int cf::CfObjectPc::refreshGauge(int flag) {
 void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
 
 void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
-
-__attribute__((used, aligned(4)))
-const char lbl_eu_804FC5EC[0x5C] = "tp_atk\0tp_arts\0tp_atkdmg\0tp_artsdmg\0wpn_type\0JUhead\0level_exp\0mat_no\0map\0interval\0dmg";
-
-

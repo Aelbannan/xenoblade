@@ -1,36 +1,44 @@
 #pragma once
 
 #include <types.h>
-#include <revolution/MTX.h>
-#include <nw4r/math/math_types.h>
-#include <monolib/math/CVec3.hpp>
-
+#include <nw4r/lyt.h>
+#include "monolib/math/CMat34.hpp"
+#include "monolib/math/CVec3.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
-#include "monolib/scn/CScnItemCamera.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // BdatHeader, getFP (owner)
-
+#include "kyoshin/cf/object/CfObject.hpp"
 
 class CProcess;
-class CScn;
 class CArrow3D;
-namespace nw4r { namespace lyt { class Layout; } }
 
 struct SymbolMarkEntry {
-    u32 kindId;   // 0x00 marker kind id (SymMark_Store id arg; name-guess: evidenced by kindId macro arg and values 5/7/9/10/0x15-0x18)
-    u32 nameId;   // 0x04 dedup/lookup key: actor name word (field_0x74) or measured id, resolving via findObjectById (name-guess)
-    u8* layout; // 0x08
-    u8 flag0;     // 0x0C
-    u8 flag1;     // 0x0D
-    u8 flag2;     // 0x0E
-    u8 pad0F;     // 0x0F
-    f32 worldX;   // 0x10
-    f32 worldY;   // 0x14
-    f32 worldZ;   // 0x18
-    ml::CMat34* posSample; // 0x1C actor pose (CfObject_getPosSample), null: use world*
+    SymbolMarkEntry() {
+        kindId = 0;
+        nameId = 0;
+        layout = nullptr;
+        visible = false;
+        trackObject = false;
+        scaleByDistance = false;
+        pos = ml::CVec3();
+        posSample = nullptr;
+    }
+
+    // Releases the mark; the layout and its texture stay for the next one.
+    void clear();
+
+    u32 kindId;                 // 0x00 row of SYS_iconlist (icon texture)
+    u32 nameId;                 // 0x04 object handle, landmark id or marker row the mark stands for
+    nw4r::lyt::Layout* layout;  // 0x08
+    bool visible;               // 0x0C drawn by cbRenderBefore
+    bool trackObject;           // 0x0D nameId is an object handle: follow the object
+    u8 scaleByDistance;         // 0x0E placed in the world and scaled, else slid along the screen
+    ml::CVec3 pos;              // 0x10
+    ml::CMat34* posSample;      // 0x1C actor pose (CfObject_getPosSample), null: use pos
 };
 
 class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {
@@ -47,32 +55,6 @@ public:
 
     static CMenuSymbolMark* sInstance;
 
-    /* 0x60 */ CScn* mScn; // owning scene
-    UnkClass_8045F564 mUnkClass; // 0x64 (size 0x10)
-
-    SymbolMarkEntry mEntries[16]; // 0x74-0x273
-
-    u8 mInitialized; // 0x274 (name-guess: cleared by ctor, set by Init after layouts are built)
-    u8 mEntryCount; // 0x275
-    u8 _pad276[2]; // 0x276
-    f32 mTimer; // 0x278
-    BdatHeader* mArchiveFP; // 0x27C
-    BdatHeader* mSomeFP; // 0x280
-    u8* mAnotherFP; // 0x284
-    void* mSomeValue; // 0x288
-    u32 mSomeValue2; // 0x28C
-    u32 mSomeValue3; // 0x290
-    u32 mSomeValue4; // 0x294
-    u32 mBuffer[0x80]; // 0x298-0x497
-    u32 mBufferCount; // 0x498 (entries used in mBuffer)
-    f32 mBufferTimer; // 0x49C (accumulates sMarkStep toward sMarkTimerLimit)
-    u32 mArray4A0[0x80]; // 0x4A0-0x69F
-    u32 mIdsACount; // 0x6A0 (entries used in mArray4A0)
-    f32 mIdsATimer; // 0x6A4 (accumulates sMarkStep toward sMarkTimerLimit)
-    u32 mArray6A8[0x80]; // 0x6A8-0x8A7
-    u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
-    f32 mIdsBTimer; // 0x8AC (accumulates sMarkStep toward sMarkTimerLimit)
-    CArrow3D* mRenderItem; // 0x8B0
     void SymMark_RebuildEntryBuf();
     void SymMark_RebuildIdsA();
     void SymMark_RebuildIdsB();
@@ -81,180 +63,61 @@ public:
     void SymMark_AddKindMarks();
     void SymMark_SyncBufMarks();
     void SymMark_AddRangeMarks();
-    void SymMark_Store(u32 id, ml::CVec3* pos, ml::CMat34* posSample, u32 argD, u32 argE);
-    void SymMark_Place(SymbolMarkEntry* entry, nw4r::math::VEC3* worldIn, ml::CMat34* posSrc, u32 flag);
+    void SymMark_Store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject, bool raised);
+    void SymMark_Place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* posSrc, bool raised);
+
+private:
+    // False when a mark already stands for this id.
+    bool isNewMark(u32 nameId) {
+        for (u8 i = 0; i < mEntryCount; i++) {
+            SymbolMarkEntry& entry = mEntries[i];
+            if (entry.nameId == nameId) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Stores the mark only while the player is within 30 units.
+    void storeNear(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject);
+
+    // Is the point inside the camera's view cone?
+    int isInView(const ml::CVec3& pos) const;
+
+    void addMapIconMarks();
+    void addShopMarks();
+    void addTargetMarks();
+
+    void clearEntries() {
+        mEntryCount = 0;
+        for (u8 i = 0; i < 16; i++) {
+            mEntries[i].clear();
+        }
+    }
+
+    /* 0x60 */ CScn* mScn; // owning scene
+    UnkClass_8045F564 mUnkClass; // 0x64 (size 0x10)
+
+    SymbolMarkEntry mEntries[16]; // 0x74-0x273
+
+    u8 mInitialized; // 0x274 (name-guess: cleared by ctor, set by Init after layouts are built)
+    u8 mEntryCount; // 0x275
+    float mTimer; // 0x278
+    BdatHeader* mMarkerFP; // 0x27C this map's markerlistNNNN
+    BdatHeader* mScMarkerFP; // 0x280 scmarkerlist
+    BdatHeader* mIconFP; // 0x284 SYS_iconlist
+    BdatHeader* mQuestFP; // 0x288 this map's quest table
+    u32 mMarkerMaxRow; // 0x28C last row of mMarkerFP
+    u32 mQuestFirstRow; // 0x290
+    u32 mQuestEndRow; // 0x294
+    u32 mMarkerRows[0x80]; // 0x298 rows of mMarkerFP whose conditions hold
+    u32 mMarkerRowCount; // 0x498
+    float mMarkerTimer; // 0x49C frames since the last rebuild
+    u32 mArray4A0[0x80]; // 0x4A0 handles of the getReslistB68 objects
+    u32 mIdsACount; // 0x6A0 (entries used in mArray4A0)
+    float mIdsATimer; // 0x6A4 frames since the last rebuild
+    u32 mArray6A8[0x80]; // 0x6A8 handles of the getReslistBC8 points in view
+    u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
+    float mIdsBTimer; // 0x8AC frames since the last rebuild
+    CArrow3D* mRenderItem; // 0x8B0
 };
-
-// Header of the arrow resource blob held by CArrow3D::mDataPtr: offsets are
-// measured from the start of the aligned resource handle.
-struct ArrowResourceHeader {
-    u32 arrPosOff;   // 0x00: vertex array for attr 9 (stride 0xC)
-    u32 arrUvOff;    // 0x04: attr 0xA (stride 0xC)
-    u32 arrColOff;   // 0x08: attr 0xB (stride 4)
-    u32 arrIdxOff;   // 0x0C: attr 0xD index array (stride 8), 0 = none
-    u8 pad10[4];
-    u32 dlListOff;   // 0x10: display-list entry table offset
-    u32 dlCount;     // 0x14: number of display-list entries
-};
-
-// Layout holder at CArrow3D+0x70 (name-guess). Evidence: the retail extab of
-// ~CArrow3D destroys a member at +0x70 with the empty deleting dtor that
-// opens this TU (.text+0x0, 0x40 bytes); retail ~CArrow3D itself makes no
-// call for it (the out-of-line empty dtor is auto-inlined). The next function
-// (.text+0x40) takes &item->+0x70 in r3 and never reads it: a member function
-// of the same class that does not touch its object.
-class CSymbolMarkLayout {
-public:
-    CSymbolMarkLayout() : mLayout(0) {}
-    ~CSymbolMarkLayout();
-
-    int isNew();
-
-    nw4r::lyt::Layout* mLayout; // 0x0
-};
-
-class CArrow3D : public CTTask<CArrow3D>, public IScnRender {
-public:
-    // Retail: the CTTask base ctor installs the move/draw ptmfs and both
-    // interface vtables, then the layout/data words are cleared.
-    CArrow3D() : mAlignedData(0) {}
-    virtual void Init();
-    virtual void Term();
-    virtual void Move();
-    virtual void cbRenderBefore(CScn* scene);
-    virtual ~CArrow3D();
-
-    // 0x00-0x54: CTTask<CArrow3D>
-    // 0x54: IScnRender secondary base
-    u8* mDataHandle; // 0x58
-    u8* mDataPtr; // 0x5C
-    ml::CVec3 mPos; // 0x60 anchor position (struct-copied from the marked object)
-    u8 mFlag6C; // 0x6C
-    u8 _pad6D[3]; // 0x6D
-    CSymbolMarkLayout mMarkLayout; // 0x70
-    u8 mVisible; // 0x74 marker panes shown (mirrors mFlag6C after the unlock test)
-    u8 _pad75[3]; // 0x75
-    u8* mAlignedData; // 0x78
-};
-
-// ---- imports folded from the former CMenuSymbolMarkImports.hpp ----
-#include "kyoshin/menu/CMenuSymbolMark.hpp"
-
-#include <types.h>
-// KEEP (blockers-A 2026-10-23): 32-bit view of BdatGetU16Direct (canonical u16 in
-// kyoshin/code_80135FDC_Bdat.hpp); the u16 form adds clrlwi and moves the
-// callers here further from retail.
-#include "monolib/lib/UnkClass_8045F564.hpp"
-#include "monolib/work/CProcess.hpp"
-#include "monolib/work/CTTask.hpp"
-#include "kyoshin/IUICf.hpp"
-#include "monolib/work/IWorkEvent.hpp"
-#include "monolib/scn/IScnRender.hpp"
-#include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/object/CActorParam.hpp"
-
-
-
-// Scene interface used by Term (retail removeRenderCB__4CScnFP10IScnRender).
-#include <nw4r/lyt.h>
-
-#include "monolib/scn/CScn.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-
-// Global float constant pool (SDA-relative float loads). Declared const so
-// MWCC treats the loads as constants and hoists them above the frame stores.
-extern const f32 sMarkZero;
-extern const f32 sMarkResetB;
-extern const f32 sMarkResetC;
-extern const f32 sMarkTimerLimit;
-extern const f32 sMarkTimerExpired;
-extern const f32 sMarkStep;
-extern const f32 sMarkRangeLimitSq;
-extern const f32 sMarkFarYOffset;
-extern const f32 sWideScaleFactor;
-extern const f32 sMarkScaleBase;
-extern const f32 sMarkCenterX;
-extern const f32 sMarkCenterY;
-extern const f32 sMarkSlideRate;
-extern const f32 sMarkSlideMin;
-extern f32 sMarkSlideMax;
-// Magic int-to-float conversion bias (MWCC 0x4330/xoris idiom).
-extern const f64 sS16ToF64Bias;
-
-
-
-
-// CDeviceVI is the real monolib class; included above the folded imports.
-#include "monolib/device/CDeviceVI.hpp"
-
-// Field view over actor objects reached through findObjectById: measured-id
-// halfword at +0x8C, dispatch-kind byte at +0x91, marker name word at +0x74.
-
-
-
-
-// Current map/area id global (read by SymMark_Store's state gate).
-extern u32 gCurFldMapRow;
-
-// Pointer-to-member-function triple (copied as a struct so MWCC lowers the
-// assignment with its load-ahead schedule).
-struct PtmfTriple {
-    u32 thisDelta;
-    u32 vtblOffset;
-    u32 func;
-};
-
-
-// CfActorView pad deleted: use cf::CfObject / cf::CfObjectMove for 0xAC/0x12C/0x160 and CfObjectMove extended 0x228, and cf::CActorParam for 0x128 hp gate
-
-
-#include "kyoshin/cf/CfGameManager.hpp" // getPlayer
-#include "kyoshin/cf/CPartsChange.hpp" // landmark table (CPartsChangeMan)
-
-// Static-file loader (retail CLibStaticData::getStaticFileData).
-struct StaticDataHandle;
-class CLibStaticData {
-public:
-    static bool getStaticFileData(const char* path, StaticDataHandle* out,
-                                  u32* outSize);
-};
-
-// Aligned-binary descriptor returned through getStaticFileData: offset of the
-// 32-byte-aligned payload lives at +0x18.
-struct StaticDataObj {
-    u8 pad00[0x18];
-    u32 dataOffset; // +0x18
-};
-
-namespace nw4r {
-namespace db {
-void Panic(const char* file, int line, const char* msg, ...);
-void Warning(const char* file, int line, const char* msg, ...);
-} // namespace db
-} // namespace nw4r
-
-// Real ArcResourceAccessor provides GetResource at 0xC (replaces ArcAccessorView pad)
-
-
-// Extra float constant pool entries used by CArrow3D::cbRenderBefore.
-extern const f32 sArrowAngleScale;
-extern const f32 sFidxUnitScale;
-extern const f32 sArrowProjNear;
-extern const f32 sArrowProjFar;
-extern const f32 sArrowLightScale;
-extern const f32 sArrowLightZ;
-extern const f32 sArrowLodBias;
-
-// Real CActorParam provides CActorParam_getHp at 0x128 (replaces PlayerHpGate pad)
-
-struct ArrowDLEntry {
-    u32 dlOff;
-    u32 dlSize;     // 0x04: display list byte size
-    u16 texIdx;     // 0x08: texture index
-    u16 pltIdx;     // 0x0A: palette index
-    u32 flags;      // 0x0C: bit0 selects the per-entry Z mode (second pass)
-};
-
-// Scene camera-item lookup (monolib CScn.cpp; unified on void*(void*, int)).

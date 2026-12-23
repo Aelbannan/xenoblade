@@ -35,49 +35,9 @@ struct ResTexData {
     s32 toResUserData; // at 0x34
 };
 
-class ResTex : public ResCommon<ResTexData> {
-public:
-    static const u32 SIGNATURE = FOURCC('T', 'E', 'X', '0');
-    static const int REVISION = 1;
-
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResTex);
-
-    void Init();
-
-    u32 GetRevision() const {
-        return ref().revision;
-    }
-
-    bool CheckRevision() const;
-
-    ResFile GetParent();
-
-    bool GetTexObjParam(void** ppTexData, u16* pWidth, u16* pHeight,
-                        GXTexFmt* pFormat, f32* pMinLod, f32* pMaxLod,
-                        GXBool* pMipMap) const;
-
-    bool GetTexObjCIParam(void** ppTexData, u16* pWidth, u16* pHeight,
-                          GXCITexFmt* pFormatCI, f32* pMinLod, f32* pMaxLod,
-                          GXBool* pMipMap) const;
-
-    bool IsCIFmt() const {
-        return ref().flag & ResTexData::FLAG_CIFMT;
-    }
-
-    u16 GetWidth() const {
-        return ref().width;
-    }
-    u16 GetHeight() const {
-        return ref().height;
-    }
-
-    const void* GetTexData() const {
-        return ofs_to_ptr<void>(ref().toTexData);
-    }
-};
-
 } // namespace g3d
 } // namespace nw4r
+
+#include <nw4r/g3d/res/g3d_restex_ac.h>
 
 #endif

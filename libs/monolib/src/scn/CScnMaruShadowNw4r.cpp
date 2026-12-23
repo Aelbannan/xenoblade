@@ -102,9 +102,6 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
         float maxLod;
         float minLod;
         void* imgPtr;
-        if (((u32)resFile.ptr() & 0x1F) != 0) {
-            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
-        }
         resFile.Init();
         nw4r::g3d::ResTex resTex = resFile.GetResTex(sMaruShadowTexName);
         resTex.GetTexObjParam(

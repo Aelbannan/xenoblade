@@ -42,7 +42,7 @@ struct LODG3dSlot {
 
 /** One child-manager slot of the sub-manager (0xC bytes). */
 struct LODChildEntry {
-    /* 0x00 */ nw4r::g3d::ResFileData* mResData; // child resource file data
+    /* 0x00 */ nw4r::g3d::ResFile mResFile; // child resource file data
     /* 0x04 */ u8* mBlock;                  // pool block holding the child manager
     /* 0x08 */ s16 mId;                     // element id (-1 while the slot is free)
     /* 0x0A */ u16 mFlags;                  // bit 0: bound
@@ -67,13 +67,7 @@ struct LODChildLight {
  */
 class LODG3dMgr {
 public:
-    // The member-init / body split below is what retail's store order requires:
-    // the ctor emits mResFile first, then the child-state walk, then mGroup.
-    LODG3dMgr() : mResFile(0) {
-        LODChildEntry* e = mChildren;
-        do {
-            e->mResData = 0;
-        } while (++e < mChildren + 16);
+    LODG3dMgr() {
         mGroup = 0;
         for (int i = 0; i < 16; i++) mChildren[i].mBlock = 0;
         for (int i = 0; i < 16; i++) mSlots[i].mObject = 0;

@@ -391,7 +391,7 @@ void CCharEffect::updateSlot(u32 idx) {
                 applyEffect(eff, idx, mApplyFlags[idx]);
                 eff->setTargetObj_(mTargets[idx]);
                 eff->CfObject_pushRefreshValue(mManager->CfObject_getMoveSpeedRate());
-                eff->mFieldB0 = reinterpret_cast<IObjectInfo*>(this);
+                eff->mFieldB0 = this;
                 if (mIntervals[idx] != 0 && eff->mChildEff != NULL) {
                     eff->mChildEff->SetStepIntervals((f32)mIntervals[idx], 1.0f);
                 }

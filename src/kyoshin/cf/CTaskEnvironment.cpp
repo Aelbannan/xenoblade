@@ -17,20 +17,14 @@
 
 // ---------------------------------------------------------------------------
 // Retail data-slice definitions owned by this TU (splits.txt: .data
-// 0x80526354-0x80526418, .rodata 0x804FB098-0x804FB0C8, .sdata
+// 0x80526390-0x80526418, .rodata 0x804FB098-0x804FB0C8, .sdata
 // 0x806619C8-0x806619D8, .sbss 0x80663D58-0x80663D60). MWCC emits no data
 // for this TU (the C++ vtable key functions are free-function entry
-// points), so the assert strings, vtables/base tables, RTTI names, typeinfo
+// points), so the vtables/base tables, RTTI names, typeinfo
 // pairs and manager pointer are defined here explicitly in retail order.
 // Unspeakable CTTask<> template slots are zero here and injected by
 // UNIT_RULES["CTaskEnvironment.o"] inject_relocs (CTaskManager precedent).
 // ---------------------------------------------------------------------------
-
-// .data: NW4R assert strings.
-__attribute__((aligned(8))) __attribute__((used))
-char sNw4rAssertAlign32Msg[] = "NW4R:Failed assertion !((u32)p & 0x1f)";
-__attribute__((used))
-char sG3dResfileAcFileName[] = "g3d_resfile_ac.h";
 
 // .sbss: global environment manager pointer (CTaskManager.cpp precedent:
 // the zero initializer makes this the definition, zero-fill -> .sbss).

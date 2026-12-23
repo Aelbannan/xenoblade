@@ -1003,7 +1003,7 @@ u8* LodTexCoordArray;
 u8* LodColorArray;
 u8*  LodDrawRecords18;
 u8* LodDrawRecords48;
-u8* LodCurrentResFile;
+nw4r::g3d::ResFile* LodCurrentResFile;
 u8* LodObjectRecords;
 u32  LodMatrixIndexTable;
 u32  LodMatrixDataTable;

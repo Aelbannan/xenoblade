@@ -521,9 +521,6 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // Optional aligned ResFile block appended to the shared buffer.
     if (bh->field_0x44 != 0) {
         u8* resBuf = field_0x5C + bh->field_0x40;
-        if ((u32)resBuf & 0x1F) {
-            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
-        }
         field_0x5C = resBuf;
         mResFile = nw4r::g3d::ResFile(resBuf);
         mResFile.Init();
@@ -959,7 +956,7 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
     LOD::UnkClass_804645CC::setupLodTexFog(mView_1C, &mG3dMgr);
 
     LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60 + field_0xBC;
-    LodCurrentResFile = (u8*)&mResFile;
+    LodCurrentResFile = &mResFile;
     u8* indTexMtx = field_0x5C + buf->field_0x5C;
     u8* texSel = field_0x5C + buf->field_0x28;
     u8* state = field_0x5C + buf->field_0x20;
@@ -2533,10 +2530,6 @@ void LOD::LODG3dMgr::initSceneGroup(u8* resBuf, CScn* scene) {
     nw4r::g3d::ScnGroup* group = getScnGroupChild(scene, 7);
     group->PushBack(grp);
     if (resBuf != 0) {
-        // The resource base must be 32-byte aligned.
-        if ((u32)resBuf & 0x1F) {
-            nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
-        }
         mResFile = nw4r::g3d::ResFile(resBuf);
         mResFile.Init();
         mResFile.Bind(mResFile);
@@ -2596,12 +2589,9 @@ s32 LOD::LODG3dMgr::acquireResFileSlot(LOD::LODMemMan* pool, s32 id, s32* out) {
                 mChildren[j].mId = (s16)id;
                 mChildren[j].mBlock = block;
                 mChildren[j].mFlags |= 1;
-                u32 end = (u32)block + ((LODPoolBlock*)block)->field_0x14;
-                if (end & 0x1F) {
-                    nw4r::db::Panic(sG3dResfileAcFileName, 0x3c, sNw4rAssertAlign32Msg);
-                }
-                mChildren[j].mResData = (nw4r::g3d::ResFileData*)end;
-                ((nw4r::g3d::ResFile*)&mChildren[j].mResData)->Init();
+                // The child's resource file follows the block.
+                mChildren[j].mResFile = nw4r::g3d::ResFile(block + ((LODPoolBlock*)block)->field_0x14);
+                mChildren[j].mResFile.Init();
                 break;
             }
         } else {

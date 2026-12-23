@@ -51,7 +51,7 @@ nw4r::g3d::ResAnmChr CScnItemAnim::getChr(int index) {
 // and registers it back into the pool. Returns the item, or null when the
 // file has no chr-anm data.
 extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name) {
-    ResFileAC resFile(data);
+    nw4r::g3d::ResFile resFile(data);
     if (!resFile.HasResAnmChr()) {
         return 0;
     }
@@ -67,4 +67,4 @@ extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data
 
 const char* CScnItemAnim::getName() { return mName.c_str(); }
 
-void* CScnItemAnim::getResData() { return mResFileCopy.ptr(); }
+void* CScnItemAnim::getResData() { return mResData; }

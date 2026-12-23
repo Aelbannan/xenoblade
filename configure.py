@@ -536,7 +536,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
             Object(NonMatching, "kyoshin/CMainMenu.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuArtsSelect.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuBattleDamage.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuBattleDamage.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuEnemyState.cpp"),
             Object(Matching, "kyoshin/menu/CMenuFade.cpp"),
@@ -2024,7 +2024,8 @@ config.libs = [
             Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),
             Object(Matching, "monolib/src/coli/code_804BAE10.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BC9EC.cpp"),
-            Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 28/36, default 26/36
+            Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp"),
+            Object(NonMatching, "monolib/src/scn/code_804BE62C.cpp"),
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
@@ -2035,7 +2036,8 @@ config.libs = [
             }),
             Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/code_804C8684.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804C8718.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/effect/code_804C8718.cpp"),
+            Object(NonMatching, "monolib/src/effect/EffectRoot.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces 50 never_inline/DECOMP_DONT_INLINE attributes (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
@@ -2069,6 +2071,11 @@ config.libs = [
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F0258.cpp"),
+            Object(NonMatching, "monolib/src/core/code_804F0F2C.cpp"),
+            Object(NonMatching, "monolib/src/core/code_804F1F18.cpp"),
+            Object(NonMatching, "monolib/src/core/CAnimPlayerRef.cpp"),
+            Object(NonMatching, "monolib/src/core/code_804F2E44.cpp"),
+            Object(NonMatching, "monolib/src/core/code_804F3988.cpp"),
             Object(Matching, "monolib/src/nand/CNReqtaskSaveBanner.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNBanner.cpp"),
             Object(Matching, "monolib/src/nand/CNReqtaskCreatedir.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # EU/US only

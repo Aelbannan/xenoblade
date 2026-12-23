@@ -1,3 +1,4 @@
+#include "nw4r_g3d.mch"
 // monolib/src/mpfsys/code_804774D0: second half of the UnkClass_80471EC8
 // methods (map texture/layer draw + GX state helpers). Its own TU in retail: the
 // .sdata2 pool restarts at 0x8066A7A0 (0.0/0.5/2.0/255 pooled again).
@@ -43,19 +44,6 @@ extern ml::CMat34 sMpfIdentityMatrix; // identity matrix (defined at the bottom 
 // sdata2 constants used by the five functions below.
 // Random-scale float constants (defined at the bottom of this TU).
 
-// nw4r assertion strings for setupMapTexture.
-extern const char sTexPaletteFileName[];
-extern const char sNw4rTexLoaderFileName[];
-extern const char sNw4rAssertTexLoaderMsg[];
-extern const char sSymbolMarkPanicFunc[];
-extern const char sMpfPlttFileName[];
-extern const char sPlttPanicFuncName[];
-extern const char sNw4rPanicFileStr[4];
-extern const char sPanicRefStr[4];
-extern char sMpfRefTag0[4];
-extern char sMpfRefTag1[4];
-extern char sMpfRefTag2[4];
-
 // Retail-named imports. These resolve against retail symbols (Scn_HasCamItem is
 // defined in scn/CScn.cpp, func_80477F80 in MPFDrawDisplayList.cpp,
 // pushLayerDraw is still retail at 0x80474064); extern "C" keeps the call-site
@@ -98,66 +86,30 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
     // Resolve the active map's texture dictionary entry.
     nw4r::g3d::ResTex tex =
         MpfMapResFile->GetResTex(texIndex);
-    if (tex.ptr() == NULL) {
-        nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName, sNw4rPanicFileStr,
-                        sMpfRefTag0);
-    }
 
     GXTexObj texObj;
     f32 minLod;
     f32 maxLod;
     u8 mipmap;
-    if (tex.ref().flag & nw4r::g3d::ResTexData::FLAG_CIFMT) {
-        if (tex.ptr() == NULL) {
-            nw4r::db::Panic(sTexPaletteFileName, 0x26, sNw4rTexLoaderFileName, sNw4rPanicFileStr,
-                            sMpfRefTag0);
-        }
-        // Palette name: relative offset resolved against the tex data (null
-        // when the offset is 0).
-        const char* plttName = (tex.ref().name != 0)
-                                   ? (const char*)tex.ptr() + tex.ref().name
-                                   : NULL;
-
+    if (tex.IsCIFmt()) {
         void* imgData;
         GXCITexFmt ciFmt;
 
         u16 width;
         u16 height;
-        nw4r::g3d::ResPltt pltt = tex.GetParent().GetResPltt(plttName);
+        // The palette shares the texture's name.
+        nw4r::g3d::ResPltt pltt = tex.GetParent().GetResPltt(tex.GetName());
         tex.GetTexObjCIParam(&imgData, &width, &height, &ciFmt, &minLod,
                              &maxLod, &mipmap);
 
-        u16 numEntries;
-        GXTlutFmt plttFmt;
         // C14X2 entries use the 0x10-entry TLUT slot.
         u32 tlutName = 0;
         if (ciFmt == (GXCITexFmt)0xA) {
             tlutName = 0x10;
         }
 
-        // Palette entries / format / data offset, each access guarded by an
-        // assertion on the resolved ResPltt.
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2A, sSymbolMarkPanicFunc, sPanicRefStr,
-                            sMpfRefTag2);
-        }
-        numEntries = pltt.ref().numEntries;
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2A, sSymbolMarkPanicFunc, sPanicRefStr,
-                            sMpfRefTag2);
-        }
-        plttFmt = pltt.ref().fmt;
-        if (pltt.ptr() == NULL) {
-            nw4r::db::Panic(sMpfPlttFileName, 0x2A, sPlttPanicFuncName, sPanicRefStr,
-                            sMpfRefTag1);
-        }
-        u32 tblOfs = pltt.ref().toPlttData;
-        const void* table = (tblOfs != 0)
-                                ? (const char*)pltt.ptr() + tblOfs
-                                : NULL;
-
         GXTlutObj tlutObj;
-        GXInitTlutObj(&tlutObj, (void*)table, plttFmt, numEntries);
+        GXInitTlutObj(&tlutObj, pltt.GetPlttData(), pltt.GetFmt(), pltt.GetNumEntries());
         GXLoadTlut(&tlutObj, tlutName);
         GXInitTexObjCI(&texObj, imgData, width, height, (GXTexFmt)ciFmt,
                        (GXTexWrapMode)1, (GXTexWrapMode)1, (GXBool)mipmap,
@@ -899,16 +851,24 @@ void mpfsys::UnkClass_80471EC8::enableZMode() {
 
 
 
-// [.sdata] 0x80663858-0x80663868
+// [.sdata] 0x80663858-0x8066385C
 GXColor sMpfKeyColor = { 0xFF, 0xFF, 0xFF, 0xFF }; // name-guess: shared TEV key color whose alpha setKeyAlpha overwrites
-char sMpfRefTag0[4] = {'r', 'e', 'f', '\0'}; // name-guess: "ref" Panic vararg at setupMapTexture check 1
-char sMpfRefTag1[4] = {'r', 'e', 'f', '\0'}; // name-guess: adjacent "ref" string, no remaining code ref
-char sMpfRefTag2[4] = {'r', 'e', 'f', '\0'}; // name-guess: adjacent "ref" string, no remaining code ref
 
 // [.bss]
 ml::CMat34 sMpfIdentityMatrix; // name-guess: (empty inline ctor -> empty TU static initializer) 0x30 matrix passed as the PSMTXConcat identity operand
 
-// [.sbss] 0x80665860-0x80665888 (0x28 = 40B) zero-fill
+// [.sbss] 0x80665838-0x80665888
+mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
+u32 sMpfsysUnusedWord; // name-guess: retail reserves the word but nothing reads or writes it
+u8* sMpfDrawDataBase;
+u8* sDispListPtrTableBase;
+nw4r::g3d::ResFile* MpfMapResFile;
+Vec* sBillboardCornerTable;
+u16* sBillboardTexCoordTable;
+s32 MpfTevSetupState;
+s16 MpfBoundTextureIndex;
+s16 MpfGfxMode;
+s16 MpfFogIndex;
 u32 sLastBillDrawData;
 u32* sMpfDispListBitMaskTable;
 u32 MpfTevEntryTable;

@@ -2024,7 +2024,7 @@ void EffectScene::EffFxRenderType5Walk(void* res) {
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->field_0x19c.getTranslation();
     drawGradBands(this->mSchedule->field_0x10, &pos, &this->mRandVec.mVec,
-                  (TexDrawSize*)&this->field_0x1cc, additive, &src);
+                  (ml::CCol4*)&this->field_0x1cc, additive, &src);
 }
 void EffectScene::EffFxRenderType6Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2050,7 +2050,7 @@ void EffectScene::EffFxRenderType6Walk(void* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     blitTexQuad(this->mSchedule->field_0x10, &pos,
-                (TexDrawSize*)&this->field_0x1cc, alpha, alphaMax, additive, &src);
+                (ml::CCol4*)&this->field_0x1cc, alpha, alphaMax, additive, &src);
 }
 void EffectScene::EffFxRenderType4Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2085,7 +2085,7 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
         TexMtxSrc src;
         EffFxInitTexMtxSrc(this, &src, res);
         drawMarkerEntry(this->mSchedule->field_0x10, alpha, &pos,
-                        (const TexDrawSize*)&this->field_0x1cc, (const f32*)(s16)mode,
+                        (const ml::CCol4*)&this->field_0x1cc, (s16)mode,
                         additive, &src, this->field_0x334);
     }
 }
@@ -2109,7 +2109,7 @@ void EffectScene::EffFxRenderType7Walk(void* res) {
             s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
-            drawGradQuad(this->mSchedule->field_0x10, (DrawQuad*)&this->field_0x1cc,
+            drawGradQuad(this->mSchedule->field_0x10, (ml::CCol4*)&this->field_0x1cc,
                          mode, additive, &src);
         }
     }

@@ -4,6 +4,7 @@
 
 class CScnItemModel;
 
+#include "kyoshin/cf/object/IObjectInfo.hpp"
 namespace cf {
 class CfObjectActor;
 class CfObjectEff;
@@ -29,11 +30,13 @@ struct CCharEffectSlotBits {
 //   +0x18 getObj (pure in the base), +0x1C applyEffect.
 // CCharEffectEne/Npc/Obj/Pc override getObj (Pc also applyEffect); their
 // RTTI records list CCharEffect as the only base. CCharEffect's own RTTI
-// record has no base list, so it is a root class: the +0x0C slot has the
-// IObjectInfo::releaseEffect shape, but CCharEffect does not derive from it.
+// record has no base list, which rules out a public base but not a private
+// one: IObjectInfo is private here because CfGameManager registers the effect
+// as an IObjectInfo and the first two slots are that interface's. Consistent
+// with the retail RTTI, not proven by it.
 // The destructors are inline (the out-of-line copies sit in CfGameManager's
 // text, where the CfObjectImpl constructors first need them).
-class CCharEffect {
+class CCharEffect : IObjectInfo {
 public:
     CCharEffect();
     virtual ~CCharEffect() {}

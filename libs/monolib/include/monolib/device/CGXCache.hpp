@@ -123,7 +123,7 @@ public:
     void makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ);
     int scaleRingWidth(int param);
     CGXCacheViewportRect* getViewRectGX();
-    u32 getWhiteColor();
+    static u32 getWhiteColor();
     void disableTexGen();
     void resetMtxState();
     void resetTevState();

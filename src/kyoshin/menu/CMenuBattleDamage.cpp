@@ -1,20 +1,13 @@
 #define CTTASK_INLINE_DTOR
 
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuBattleDamage
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
-
-#include <nw4r/lyt.h>
-#include <nw4r/math.h>
-
-#include "kyoshin/menu/CMenuBattleDamage.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -31,13 +24,10 @@
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-
-// Defined below in this TU (damage-slot enqueue; also called by BtlDmg_NotifyDamage).
-// (memberized: BtlDmg_SpawnPopup -> CMenuBattleDamage::BtlDmg_SpawnPopup; declaration moved into class CMenuBattleDamage)
-//
+CMenuBattleDamage* spBattleDamageMenu;
 
 CMenuBattleDamage::CMenuBattleDamage(CScn* scene) : mScn(scene) {
-    mDamageType = CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT;
+    mDamageType = BATTLE_DAMAGE_TYPE_HIT;
     mDamageDir = 0;
     mActiveCount = 0;
     mByte777 = 0;
@@ -52,7 +42,7 @@ CMenuBattleDamage::~CMenuBattleDamage() {}
 
 void CMenuBattleDamage::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mMemRegion.createRegion(handle, 0x53000, lbl_eu_804FD524, 0);
+    mMemRegion.createRegion(handle, 0x53000, "CMenuBattleDamage", 0);
     Class_8045F858 scoped(&mMemRegion);
 
     for (u8 i = 0; i < 0x20; i++) {
@@ -60,13 +50,13 @@ void CMenuBattleDamage::Init() {
         nw4r::lyt::ArcResourceAccessor* acc;
 
         acc = CUICfManager_getArcResourceAccessor();
-        buildLayout(&e.mLayout0, acc, lbl_eu_804FD524 + 0x12);
+        buildLayout(&e.mLayout0, acc, "mf71_battle15_damege.brlyt");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim0, acc, lbl_eu_804FD524 + 0x2d);
+        bindLayoutAnimTransform(e.mLayout0, &e.mAnim0, acc, "mf71_battle15_damege_dot.brlan");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim1, acc, lbl_eu_804FD524 + 0x4c);
+        bindLayoutAnimTransform(e.mLayout0, &e.mAnim1, acc, "mf71_battle15_damege_def.brlan");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim2, acc, lbl_eu_804FD524 + 0x6b);
+        bindLayoutAnimTransform(e.mLayout0, &e.mAnim2, acc, "mf71_battle15_damege_cri.brlan");
 
         {
             nw4r::lyt::Pane* root = e.mLayout0->GetRootPane();
@@ -76,9 +66,9 @@ void CMenuBattleDamage::Init() {
         e.mLayout0->UnbindAllAnimation();
 
         acc = CUICfManager_getArcResourceAccessor();
-        buildLayout(&e.mLayout1, acc, lbl_eu_804FD524 + 0x8a);
+        buildLayout(&e.mLayout1, acc, "mf71_battle16_buf.brlyt");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout1, &e.mAnim3, acc, lbl_eu_804FD524 + 0xa2);
+        bindLayoutAnimTransform(e.mLayout1, &e.mAnim3, acc, "mf71_battle16_buf_status_in.brlan");
 
         {
             nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
@@ -120,23 +110,11 @@ void CMenuBattleDamage::Term() {
 // Per-frame damage-popup update: for each active entry, project the actor's
 // position to screen space, move the popup and advance/expire its animation.
 void CMenuBattleDamage::Move() {
-    // Retail gate: `bne done` (guard 1) then the branch-over-branch
-    // `beq body; b done` (guard 2) - reproduced by the ||-chain early return
-    // (same shape as the matched CMenuLvUp::Move).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!IsMenuState621F0()) return;
     if (mActiveCount == 0) return;
-
-    // Constant pool values cached in callee-saved FPRs (retail f29..f31,
-    // f26..f28 load order).
-    const f32 xoff = 320.0f;
-    const f32 one = 1.0f;
-    const f32 zero = 0.0f;
-    const f32 dirmod = 25.0f;
-    const f32 yscale = -1.0f;
-    const f32 yoff = 224.0f;
 
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& e = mEntries[i];
@@ -144,50 +122,30 @@ void CMenuBattleDamage::Move() {
             continue;
         }
 
-        // MWCC allocates locals in reverse declaration order to ascending
-        // slots: screen +0x20, world +0x14, tmp +0x08.
-        ml::CVec3 screen;        // 0x20
-        nw4r::math::VEC3 world;  // 0x14
-        nw4r::math::VEC3 tmp;    // 0x08 (vfn12C strided components)
-        screen.y = e.mScreenY;
-        screen.x = e.mScreenX;
-        screen.z = zero;
-
-        CMenuBattleDamageActor* actor = (CMenuBattleDamageActor*)findObjectById((int)e.mActorId);
-        if (actor != 0) {
-            const nw4r::math::VEC3* src;
-            CMenuBattleDamageObjPos* obj = actor->vfn12C(0xfa);
-            if (obj != 0) {
-                // Load the strided components in retail's z,y,x order.
-                tmp.x = obj->mPosX;
-                tmp.y = obj->mPosY;
-                tmp.z = obj->mPosZ;
-                src = &tmp;
-            } else {
-                src = actor->vfnAC();
+        ml::CVec3 screen(e.mScreenX, e.mScreenY, 0.0f);
+        cf::CfObject* actor = findObjectById(e.mActorId);
+        if (actor != NULL) {
+            const ml::CMat34* bone = actor->CfObject_getPosSample(0xfa);
+            ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->CfObject_getPosVector();
+            if (bone == NULL) {
+                world.y += 1.0f;
             }
-            world.x = src->x;
-            world.y = src->y;
-            world.z = src->z;
-            if (obj == 0) {
-                world.y += one;
-            }
-
-            CScnItemCamera* pose = mScn->findCamera(-1);
-            CamMan_ProjectToScreen(&screen, pose, &world);
-
-            screen.z = zero;
-            screen.y = (screen.y - yoff) * yscale;
-            screen.x = screen.x - xoff;
-
-            if (e.mDirection == 1) {
-                screen.x -= dirmod;
-            } else if (e.mDirection == 2) {
-                screen.x += dirmod;
+            CScnItemCamera* camera = mScn->findCamera(-1);
+            CamMan_ProjectToScreen(&screen, camera, world);
+            screen.x -= 320.0f;
+            screen.y -= 224.0f;
+            screen.y *= -1.0f;
+            screen.z = 0.0f;
+            switch (e.mDirection) {
+            case 1:
+                screen.x -= 25.0f;
+                break;
+            case 2:
+                screen.x += 25.0f;
+                break;
             }
             e.mScreenX = screen.x;
-            // Retail quirk: the y used for the pane translate is re-read
-            // from the entry, discarding the projected value.
+            // Only the horizontal position follows the actor.
             screen.y = e.mScreenY;
         }
 
@@ -203,12 +161,12 @@ void CMenuBattleDamage::Move() {
 
         layout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
-        if (e.mLifetime >= zero) {
+        if (e.mLifetime >= 0.0f) {
             // Count down the popup lifetime.
-            e.mLifetime -= one;
+            e.mLifetime -= 1.0f;
         } else {
             // Lifetime expired: show the pane, and free the slot once the
-            // anim finishes. Retail re-derives the root pane here.
+            // anim finishes.
             layout->GetRootPane()->SetVisible(true);
             if (advanceAnimTransform(anim, 1.0f) != 0) {
                 e.mActive = 0;
@@ -224,24 +182,11 @@ void CMenuBattleDamage::Move() {
 }
 
 void CMenuBattleDamage::cbRenderBefore(CScn*) {
-    CTaskGame::getInstance();
-    // Retail: guard 1 folds to `bne done`; guard 2 (rlwinm. bit test) is the
-    // branch-over-branch `beq body; b done` - reproduced by the &&-chain
-    // gate (first condition folds, second becomes the gate).
-    if (CTaskGame::isFlag01Set() == 0 &&
-        (gmPauseFlags & 0x200000) == 0) {
-        goto body;
-    }
-    goto done;
-done:
-    return;
-body:
-    if (!IsMenuState621F0()) {
-        goto done;
-    }
-    if (mActiveCount == 0) {
-        goto done;
-    }
+    if (CTaskGame::getInstance()->isFlag01Set() ||
+        (gmPauseFlags & 0x200000))
+        return;
+    if (!IsMenuState621F0()) return;
+    if (mActiveCount == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -254,30 +199,25 @@ body:
         order[i] = i;
     }
     for (u8 i = 0; i < 0x1f; i++) {
-        u8 swapped = 0;
+        bool swapped = false;
         for (u8 j = 0; j < 0x1f - i; j++) {
-            u8 a = order[j];
-            u8 b = order[j + 1];
-            CMenuBattleDamageEntry& ea = mEntries[a];
-            CMenuBattleDamageEntry& eb = mEntries[b];
-            if (ea.mActive != 0) {
-                if (eb.mActive != 0) {
-                    if (ea.mZOrder > eb.mZOrder) {
-                        // u8 temp swap: MWCC emits the retail xor-swap form
-                        u8 tmp = order[j];
-                        order[j] = order[j + 1];
-                        order[j + 1] = tmp;
-                        swapped = 1;
-                    }
+            CMenuBattleDamageEntry& entry = mEntries[order[j]];
+            CMenuBattleDamageEntry& next = mEntries[order[j + 1]];
+            if (entry.mActive && next.mActive) {
+                if (entry.mZOrder > next.mZOrder) {
+                    order[j] ^= order[j + 1];
+                    order[j + 1] ^= order[j];
+                    order[j] ^= order[j + 1];
+                    swapped = true;
                 }
-            } else if (eb.mActive != 0) {
-                u8 tmp = order[j];
-                order[j] = order[j + 1];
-                order[j + 1] = tmp;
-                swapped = 1;
+            } else if (!entry.mActive && next.mActive) {
+                order[j] ^= order[j + 1];
+                order[j + 1] ^= order[j];
+                order[j] ^= order[j + 1];
+                swapped = true;
             }
         }
-        if (swapped == 0) {
+        if (!swapped) {
             break;
         }
     }
@@ -292,10 +232,6 @@ body:
         drawLayout(layout, &drawInfo, 0, 1);
     }
 }
-
-void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
-void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
-void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
 // Battle-damage singleton factory. Returns null when one already exists;
 // otherwise allocates the 0x77c-byte object from the work-thread region,
@@ -331,30 +267,32 @@ extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     }
     if (flags & 0x8) {
         char* s = BdatGetPtrDirect(::cf::CfBdat::spBtlPssListFileData,
-                                lbl_eu_804FD524 + 0xc4, value);
-        if (strcmp(s, lbl_eu_804FD524 + 0xc9) == 0) {
+                                "name", value);
+        if (strcmp(s, "") == 0) {
             return;
         }
     } else if ((flags & 1) != 0 || (flags & 2) != 0 ||
                (flags & 0x20) != 0 || (flags & 4) != 0) {
         const char* s = getTelopString(value);
-        if (strcmp(s, lbl_eu_804FD524 + 0xc9) == 0) {
+        if (strcmp(s, "") == 0) {
             return;
         }
     }
     spBattleDamageMenu->BtlDmg_SpawnPopup(actorId, value, flags);
 }
 
+void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
+void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
+void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
-
-// Spawn a battle-damage popup. Finds a free slot (first 8 only), picks the
+// Spawn a battle-damage popup. Finds a free slot, picks the
 // next z-order, projects the actor's position to screen space, then builds
 // either the big damage layout (flags == 0) or the small label layout
 // (flags != 0), chaining the animation start frame to a previous entry of
 // the same actor so popups don't overlap.
 void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     s8 found = -1;
-    for (u8 i = 0; i < 8; i++) {
+    for (u8 i = 0; i < 0x20; i++) {
         if (this->mEntries[i].mActive == 0) {
             found = (s8)i;
             break;
@@ -365,18 +303,18 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     }
 
     // Count live same-action actors and the highest z-order in use.
-    u32 aliveCount = 0;
-    u8 maxZ = 0;
+    int aliveCount = 0;
+    int maxZ = 0;
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& o = this->mEntries[i];
         if (o.mActive != 0) {
-            CMenuBattleDamageActor* a = (CMenuBattleDamageActor*)findObjectById((int)o.mActorId);
-            if (a != 0 && (a->mActionSourceFlag & 2) != 0) {
+            cf::CfObject* a = findObjectById(o.mActorId);
+            if (a != NULL && (a->unk64 & 2)) {
                 aliveCount++;
             }
-        }
-        if (o.mZOrder > maxZ) {
-            maxZ = o.mZOrder;
+            if (o.mZOrder > maxZ) {
+                maxZ = o.mZOrder;
+            }
         }
     }
 
@@ -387,54 +325,43 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     e.mDirection = this->mDamageDir;
     e.mZOrder = maxZ + 1;
 
-    nw4r::math::VEC3 tmp;    // 0x10 (vfn12C strided components)
-    nw4r::math::VEC3 world;  // 0x1c
-    ml::CVec3 screen;        // 0x28
-    screen.x = 0.0f;
-    screen.y = 0.0f;
-    screen.z = 0.0f;
-
-    CMenuBattleDamageActor* actor = (CMenuBattleDamageActor*)findObjectById((int)e.mActorId);
-    u32 dirFlag = 0;
-    if (actor != 0) {
-        const nw4r::math::VEC3* src;
-        CMenuBattleDamageObjPos* obj = actor->vfn12C(0xfa);
-        if (obj != 0) {
-            // Load the strided components in retail's z,y,x order.
-            f32 az = obj->mPosZ;
-            f32 ay = obj->mPosY;
-            f32 ax = obj->mPosX;
-            tmp.x = ax;
-            tmp.y = ay;
-            tmp.z = az;
-            src = &tmp;
-        } else {
-            src = actor->vfnAC();
-        }
-        world.x = src->x;
-        world.y = src->y;
-        world.z = src->z;
-        if (obj == 0) {
+    ml::CVec3 screen(0.0f, 0.0f, 0.0f);
+    bool fromParty = false;
+    cf::CfObject* actor = findObjectById(e.mActorId);
+    if (actor != NULL) {
+        const ml::CMat34* bone = actor->CfObject_getPosSample(0xfa);
+        ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->CfObject_getPosVector();
+        if (bone == NULL) {
             world.y += 1.0f;
         }
-
-        CScnItemCamera* pose = this->mScn->findCamera(-1);
-        CamMan_ProjectToScreen(&screen, pose, &world);
-
-        screen.y = (screen.y - 224.0f) * -1.0f;
+        CScnItemCamera* camera = mScn->findCamera(-1);
+        CamMan_ProjectToScreen(&screen, camera, world);
+        screen.x -= 320.0f;
+        screen.y -= 224.0f;
+        screen.y *= -1.0f;
         screen.z = 0.0f;
-        screen.x = screen.x - 320.0f;
-
-        // Direction: actors with the "action source" bit cycle the popup
-        // direction through the live-actor count modulo 3.
-        dirFlag = (actor->mActionSourceFlag >> 1) & 1;
-        if (dirFlag != 0) {
-            e.mDirection = aliveCount % 3;
+        // Actors with bit 1 spread their popups left and right by the number already shown.
+        fromParty = (actor->unk64 & 2) != 0;
+        if (fromParty) {
+            switch (aliveCount % 3) {
+            case 0:
+                e.mDirection = 0;
+                break;
+            case 1:
+                e.mDirection = 1;
+                break;
+            case 2:
+                e.mDirection = 2;
+                break;
+            }
         }
-        if (e.mDirection == 1) {
+        switch (e.mDirection) {
+        case 1:
             screen.x -= 25.0f;
-        } else if (e.mDirection == 2) {
+            break;
+        case 2:
             screen.x += 25.0f;
+            break;
         }
     }
 
@@ -447,63 +374,57 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         nw4r::lyt::Pane* pane = e.mLayout0->GetRootPane();
         pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
-        switch (this->mDamageType) {
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT:
+        switch (mByte777) {
+        case 0:
+            sprintf(buf8, "");
+            break;
+        case 1:
             sprintf(buf8, "*");
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT:
-            sprintf(buf8, "*");
-            break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE:
+        case 2:
             sprintf(buf8, "**");
             break;
         }
 
         ml::FixStr<32> buf; // 0x34
         switch (this->mDamageType) {
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT:
+        case BATTLE_DAMAGE_TYPE_HIT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT:
+        case BATTLE_DAMAGE_TYPE_DOT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE:
+        case BATTLE_DAMAGE_TYPE_SPIKE:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY:
+        case BATTLE_DAMAGE_TYPE_RECOVERY:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_4:
+        case BATTLE_DAMAGE_TYPE_4:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xb));
+                       BdatTouchStringCell("MNU_battle", "name", 0xb));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_5:
+        case BATTLE_DAMAGE_TYPE_5:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xc));
+                       BdatTouchStringCell("MNU_battle", "name", 0xc));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_6:
+        case BATTLE_DAMAGE_TYPE_6:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xe));
+                       BdatTouchStringCell("MNU_battle", "name", 0xe));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_7:
+        case BATTLE_DAMAGE_TYPE_7:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xd));
+                       BdatTouchStringCell("MNU_battle", "name", 0xd));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_8:
+        case BATTLE_DAMAGE_TYPE_8:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xe));
+                       BdatTouchStringCell("MNU_battle", "name", 0xe));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_9:
+        case BATTLE_DAMAGE_TYPE_9:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle",
-                                     "MNU_battle", 0xd));
+                       BdatTouchStringCell("MNU_battle", "name", 0xd));
             break;
-        case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD:
+        case BATTLE_DAMAGE_TYPE_ADD:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
         }
@@ -532,17 +453,17 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(false);
 
         const char* animName = "txt_hit";
-        if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY) {
+        if (this->mDamageType == BATTLE_DAMAGE_TYPE_RECOVERY) {
             animName = "txt_recovery";
-        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT) {
+        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_DOT) {
             animName = "txt_dot";
-        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE) {
+        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_SPIKE) {
             animName = "txt_spike";
-        } else if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD) {
+        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_ADD) {
             animName = "txt_add";
         } else {
             animName = "txt_hit";
-            if (dirFlag != 0) {
+            if (fromParty) {
                 animName = "txt_damage";
             }
         }
@@ -551,7 +472,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(true);
         LayoutSetTextBoxFmtValue(e.mLayout0, animName, buf.c_str(), 0);
 
-        if (this->mByte777 != 0) {
+        if (this->mByte778 != 0) {
             e.mLayout0->GetRootPane()
                 ->FindPaneByName("pic_efct", true)
                 ->SetVisible(true);
@@ -561,9 +482,9 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         // numeric types, mAnim2 when the extra style flag is set.
         e.mUseBigLayout = 1;
         e.mSelectedAnim = e.mAnim1;
-        if (this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE ||
-            this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT ||
-            this->mDamageType == CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD) {
+        if (this->mDamageType == BATTLE_DAMAGE_TYPE_SPIKE ||
+            this->mDamageType == BATTLE_DAMAGE_TYPE_DOT ||
+            this->mDamageType == BATTLE_DAMAGE_TYPE_ADD) {
             e.mSelectedAnim = e.mAnim0;
         }
         if (this->mSelectAnim2Flag != 0) {
@@ -587,14 +508,11 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             if (p.mActorId != e.mActorId) {
                 continue;
             }
-            // Chain the start frame to the previous popup of this actor so
-            // they don't overlap: prev + (frameSize - 1)*scale - frame.
-            f32 mf = p.mSelectedAnim->GetFrame();
-            u16 fs = p.mSelectedAnim->GetFrameSize();
-            e.mLifetime = p.mLifetime +
-                         ((static_cast<f64>(fs) - 1.0f) *
-                              0.5f -
-                          mf);
+            // Wait until the previous popup of this actor is half way through its animation.
+            f32 frame = p.mSelectedAnim->GetFrame();
+            f32 halfTime = p.mSelectedAnim->GetFrameSize() - 1.0f;
+            halfTime *= 0.5f;
+            e.mLifetime = p.mLifetime + (halfTime - frame);
             if (e.mLifetime < 0.0f) {
                 e.mLifetime = 0.0f;
             }
@@ -607,15 +525,15 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         // Pick the label text for the small layout by flag bits.
         const char* text = getTelopString(value);
-        if (flags & 0x8) {
+        if (flags & 0x4) {
             text = BdatGetPtrDirect(
                 reinterpret_cast<const void*>(::cf::CfBdat::spBtlBuffListFileData),
-                "MNU_battle", value);
-        } else if (flags & 0x10) {
+                "name", value);
+        } else if (flags & 0x8) {
             text = BdatGetPtrDirect(
                 ::cf::CfBdat::spBtlPssListFileData,
-                "MNU_battle", value);
-        } else if (flags & 0x20) {
+                "name", value);
+        } else if (flags & 0x10) {
             switch (value) {
             case 1:
                 text = getErrMesText12();
@@ -649,23 +567,23 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         // Bind a "timg" resource to the small layout (name depends on the
         // flag bits), then set the fixed label string if one was found.
-        u8* res = static_cast<u8*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
             0x74696D67, "mf71_btl16_bufmk02.tpl", 0));
-        if (flags & 0x8) {
-            res = static_cast<u8*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        if (flags & 0x4) {
+            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf71_btl16_bufmk01.tpl", 0));
-        } else if (flags & 0x10) {
-            res = static_cast<u8*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        } else if (flags & 0x8) {
+            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf71_btl16_bufmk00.tpl", 0));
-        } else if (flags & 0x20) {
-            res = static_cast<u8*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        } else if (flags & 0x10) {
+            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf00_com00_dmy.tpl", 0));
-        } else if (flags & 0x40) {
-            res = static_cast<u8*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        } else if (flags & 0x20) {
+            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
         if (res != 0) {
-            PaneSetTexPaletteByName(e.mLayout1, "pic_ic", (TPLPalette*)res);
+            PaneSetTexPaletteByName(e.mLayout1, "pic_ic", res);
         }
 
         e.mUseBigLayout = 0;
@@ -684,12 +602,10 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             if (p.mActorId != e.mActorId) {
                 continue;
             }
-            f32 mf = p.mAnim3->GetFrame();
-            u16 fs = p.mAnim3->GetFrameSize();
-            e.mLifetime = p.mLifetime +
-                         ((static_cast<f64>(fs) - 1.0f) *
-                              0.5f -
-                          mf);
+            f32 frame = p.mAnim3->GetFrame();
+            f32 halfTime = p.mAnim3->GetFrameSize() - 1.0f;
+            halfTime *= 0.5f;
+            e.mLifetime = p.mLifetime + (halfTime - frame);
             if (e.mLifetime < 0.0f) {
                 e.mLifetime = 0.0f;
             }

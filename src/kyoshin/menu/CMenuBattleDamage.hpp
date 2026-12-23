@@ -53,13 +53,13 @@ struct CMenuBattleDamageEntry {
     u32 mActorId;                     // 0x24 actor/target id
     f32 mScreenX;                     // 0x28 x position
     f32 mScreenY;                     // 0x2C y position
-    s8 mDirection;                    // 0x30 direction (signed in retail comparisons)
+    u8 mDirection;                    // 0x30 0 = centred, 1 = left, 2 = right
     u8 mZOrder;                       // 0x31 z-order (cbRenderBefore sort key)
     u8 mUseBigLayout;                 // 0x32 which layout to draw (1 = mLayout0)
     f32 mLifetime;                    // 0x34 popup lifetime countdown (anim frames)
 };
 
-// Battle damage-popup singleton. Retail vtable lbl_eu_8052C230:
+// Battle damage-popup singleton. Bases:
 // CTTask<IUIBattle> primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x77C.
 class CMenuBattleDamage : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
@@ -100,105 +100,6 @@ public:
 // CPcSelectCursor01 (embedded at CMenuBattlePlayerState+0x7CC) and its
 // helpers live in the CMenuBattlePlayerState TU (CMenuBattlePlayerState.hpp).
 
-// Opaque view of the findObjectById(id) actor object (the real class lives in
-// the retail module that owns it). The two dispatched virtuals sit at +0xac
-// (slot 43) and +0x12c (slot 75): declaring them as real virtuals makes MWCC
-// emit the retail dispatch shape (`lwz r12,0(r3); lwz r12,slot(r12)`); a
-// cast-and-call helper allocates a temp register instead. mActionSourceFlag bit 1 is
-// the actor's "action source" flag read by Move/BtlDmg_SpawnPopup. Never
-// instantiated - only called through.
-struct CMenuBattleDamageObjPos;
-class CMenuBattleDamageActor {
-public:
-    virtual void vfn00() = 0;
-    virtual void vfn01() = 0;
-    virtual void vfn02() = 0;
-    virtual void vfn03() = 0;
-    virtual void vfn04() = 0;
-    virtual void vfn05() = 0;
-    virtual void vfn06() = 0;
-    virtual void vfn07() = 0;
-    virtual void vfn08() = 0;
-    virtual void vfn09() = 0;
-    virtual void vfn0A() = 0;
-    virtual void vfn0B() = 0;
-    virtual void vfn0C() = 0;
-    virtual void vfn0D() = 0;
-    virtual void vfn0E() = 0;
-    virtual void vfn0F() = 0;
-    virtual void vfn10() = 0;
-    virtual void vfn11() = 0;
-    virtual void vfn12() = 0;
-    virtual void vfn13() = 0;
-    virtual void vfn14() = 0;
-    virtual void vfn15() = 0;
-    virtual void vfn16() = 0;
-    virtual void vfn17() = 0;
-    virtual void vfn18() = 0;
-    virtual void vfn19() = 0;
-    virtual void vfn1A() = 0;
-    virtual void vfn1B() = 0;
-    virtual void vfn1C() = 0;
-    virtual void vfn1D() = 0;
-    virtual void vfn1E() = 0;
-    virtual void vfn1F() = 0;
-    virtual void vfn20() = 0;
-    virtual void vfn21() = 0;
-    virtual void vfn22() = 0;
-    virtual void vfn23() = 0;
-    virtual void vfn24() = 0;
-    virtual void vfn25() = 0;
-    virtual void vfn26() = 0;
-    virtual void vfn27() = 0;
-    virtual void vfn28() = 0;
-    virtual nw4r::math::VEC3* vfnAC() = 0;          // slot 43 (+0xac)
-    virtual void vfn44() = 0;
-    virtual void vfn45() = 0;
-    virtual void vfn46() = 0;
-    virtual void vfn47() = 0;
-    virtual void vfn48() = 0;
-    virtual void vfn49() = 0;
-    virtual void vfn4A() = 0;
-    virtual void vfn4B() = 0;
-    virtual void vfn4C() = 0;
-    virtual void vfn4D() = 0;
-    virtual void vfn4E() = 0;
-    virtual void vfn4F() = 0;
-    virtual void vfn50() = 0;
-    virtual void vfn51() = 0;
-    virtual void vfn52() = 0;
-    virtual void vfn53() = 0;
-    virtual void vfn54() = 0;
-    virtual void vfn55() = 0;
-    virtual void vfn56() = 0;
-    virtual void vfn57() = 0;
-    virtual void vfn58() = 0;
-    virtual void vfn59() = 0;
-    virtual void vfn5A() = 0;
-    virtual void vfn5B() = 0;
-    virtual void vfn5C() = 0;
-    virtual void vfn5D() = 0;
-    virtual void vfn5E() = 0;
-    virtual void vfn5F() = 0;
-    virtual void vfn60() = 0;
-    virtual void vfn61() = 0;
-    virtual void vfn62() = 0;
-    virtual CMenuBattleDamageObjPos* vfn12C(int index) = 0; // slot 75 (+0x12c)
-    u8 _04[0x64 - 0x04];                            // +0x04..0x63
-    u32 mActionSourceFlag;                            // +0x64 (bit 1 = "action source")
-};
-
-// Position components read from the actor->vfn12C(0xfa) result (0x10-byte
-// stride: +0x0c / +0x1c / +0x2c).
-struct CMenuBattleDamageObjPos {
-    u8 _00[0x0c];
-    f32 mPosX; // +0x0c
-    u8 _10[0x1c - 0x10];
-    f32 mPosY; // +0x1c
-    u8 _20[0x2c - 0x20];
-    f32 mPosZ; // +0x2c
-};
-
 // Cast-only mirror of the font object returned by
 // CDeviceFont::getFontInfo. With RTTI on, MWCC
 // places two hidden slots before the first declared virtual, so the 8th
@@ -227,6 +128,4 @@ const char* getTelopString(int index);
 
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
-extern char lbl_eu_804FD524[];
-extern u32 lbl_eu_80535AD0[3]; // retail name of the null PMF triple
 extern u32 gmPauseFlags;

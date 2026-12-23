@@ -58,7 +58,7 @@ public:
     // Per-owner font layers: each CFontLayer owns one CDeviceFontLayer child
     // thread, looked up by owner (null selects the device's own layer).
     static u32 createLayer(CFontLayer* owner);
-    static void queueText(CFontLayer* owner, s16 x, s16 y, const char* str);
+    static void queueText(CFontLayer* owner, int x, int y, const char* str);
     static u32 getScaledTextHeight(CFontLayer* owner);
     static void setBackgroundColor(CFontLayer* owner, const ml::CCol4* col);
     static void setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY);

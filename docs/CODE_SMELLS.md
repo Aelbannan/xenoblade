@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 2151 |
-| extern "C" declarations (non-lbl_*, imports) | 666 |
-| extern "C" definitions (forced names) | 153 |
+| extern "C" (total lines) | 2138 |
+| extern "C" declarations (non-lbl_*, imports) | 663 |
+| extern "C" definitions (forced names) | 152 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 319 |
 | `self`/register-style params | 32 |
-| `void*` (params + locals) | 1742 |
+| `void*` (params + locals) | 1740 |
 | raw pointer offset arithmetic | 124 |
 | deref-through-cast arithmetic | 14 |
 | inline asm / `register` | 122 |
@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN/fN-named locals | 49 |
 | goto | 571 |
 | member functions written as free `Owner_name(Owner*)` functions | 59 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 747 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 745 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 1148 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 1010 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 120 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13820 | 2604756 |
-| **clean** | 5850 | 1107580 |
+| accepted | 13827 | 2611956 |
+| **clean** | 5851 | 1108032 |
 | accepted but dirty | 1193 | 392720 |
-| accepted, body unlocated | 6777 | 1104456 |
+| accepted, body unlocated | 6783 | 1111204 |
 
 - Clean TUs (every target clean): **71** / 691
 
@@ -634,10 +634,10 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfAward.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfBdat.hpp | 2 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCam.cpp | 6 | 9 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfCam.cpp | 6 | 9 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCam.hpp | 36 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.hpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
+| src/kyoshin/cf/CfCamEvent_1.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CfChainPick.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGameManager.cpp | 6 | 2 | 3 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 10 | 8 | 7 | 1 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmick.cpp | 8 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 | 3 | 12 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -21374,10 +21374,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 4,
+  "reinterpret_cast": 2,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 7
+  "void_ptr": 6
  },
  "src/kyoshin/cf/CfCam.hpp": {
   "asm_insn_shim": 0,
@@ -21534,8 +21534,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 1,
   "extern_cpp_decl": 0,
   "goto_count": 9,
   "hand_libc_extern": 0,
@@ -21553,7 +21551,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/cf/CfCamEvent_1.hpp": {
   "asm_insn_shim": 0,

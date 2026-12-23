@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #include <nw4r/math/math_triangular.h>
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -75,7 +76,7 @@ FxParams cfCamEventWeightTable[12] = {
 // Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
 __attribute__((used)) char sCfCamEventCamName1[0xA] = "cam_name1";
 __declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) char cfCamEventSdaFloat[8] = "rate1";
-extern "C" { CfCamDataTable cfCamEventDataTable; }
+CfCamDataTable cfCamEventDataTable;
 
 // Collision-query ABI: retail passes four GPR args then two FP args
 // (f1/f2). Declared per-TU with incompatible C++ signatures elsewhere,
@@ -83,24 +84,8 @@ extern "C" { CfCamDataTable cfCamEventDataTable; }
 typedef int (*CamGroundQueryFn)(void*, u32, u32, u32, f32, f32);
 typedef void (*CamGroundRecordFn)(void*, int);
 
-// bdat column byte read: the (u8) truncation of the u32 column value, which
-// MWCC lowers through a stack temp (stw + lbz) when inlined via a helper
-// (same shape as CfGimmickElv.cpp's getCol8/getCol16 helpers).
-static inline u8 getCol8(void* table, const char* col, int row) {
-    return (u8)getBdatStringColumnValue(table, col, row);
-}
-
 // Outlined helpers defined further down in this TU are declared in
-// CfCamEvent_1.hpp; declaring them before any use keeps MWCC from inlining
-// Word region of a camera-vector triplet: retail copies the slot accessor
-// results as raw GPR words (load pair high+low, store low/high, then the
-// single), so the snapshot block goes through this POD region instead of
-// ml::CVec3::operator= (which would emit an out-of-line __as__ call).
-// CamEventVecWords itself is defined in CfCamEvent_1.hpp.
-
-// Memory-resident triplet locals (POD: ml::CVec3 would emit default ctor
-// calls). Used by CamEvtBuildFollowState's column reads and CamEvtCreateSlotObj's out
-// vectors.
+// CfCamEvent_1.hpp; declaring them before any use keeps MWCC from inlining them.
 
 // Re-seat a cam slot. Categorises `first` into a 0/1/2 slot index via
 // CamEvtClassId; when the slot at that index does not already hold the
@@ -212,8 +197,6 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
             if (sixth != 0) {
                 // Stack temporaries declared low-to-high to mirror retail's
                 // stack map (out vectors at 0x08..0x2C, table at 0x38).
-                // Plain POD triplets: ml::CVec3 locals would emit default
-                // ctor calls that retail does not have.
                 ml::CVec3 toutD;
                 ml::CVec3 toutC;
                 ml::CVec3 toutB;
@@ -625,9 +608,7 @@ void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObject* src) {
     // duplicated follow-snap block from being tail-merged.
     if (body != nullptr) {
         // Named float temps pin the register allocation to retail's
-        // right-to-left schedule (z -> f0, y -> f1, x -> f2). All vector
-        // staging is member-wise on POD regions: ml::CVec3 methods emit
-        // out-of-line __ct__/set/__as__ calls that retail inlined.
+        // right-to-left schedule (z -> f0, y -> f1, x -> f2).
         ml::CVec3 pos;
         pos.x = body->m[0][3];
         pos.y = body->m[1][3];
@@ -1767,12 +1748,6 @@ void CamEvtSearchStateVal(int val) {
     g->mFxList->reset(val);
 }
 
-// bdat column reads as function-like macros: MWCC ignores inline hints for
-// these helpers under the TU flags, and retail emits the truncated read
-// (call + stw/lbz or stw/lhz stack temp) directly at each site.
-#define getColH(table, col, row) ((u16)getBdatStringColumnValue(table, col, row))
-#define getColB(table, col, row) ((u8)getBdatStringColumnValue(table, col, row))
-
 // Snapshot a cam slot's four camera vectors into the raw 0x28-byte block
 // layout retail builds on the stack before calling CamEvtDispatchState.
 // Accessor order (0x10 / 0x34 / 0x1C / 0x58) matches retail.
@@ -1804,22 +1779,19 @@ void CamEvtProgramEventCam(int idx) {
     if (idx > Bdat_GetMaxRow_B1EC(mgr)) return;
 
 
-    // Probe chain: each deeper column is only read while all shallower ones
-    // came back empty; `b` set means every probe column was empty.
-    int b = 0, c = 0, d = 0, e = 0, f = 0;
-    if (getBdatStringColumnValue(mgr, "pos1X", idx) == 0 &&
-        getBdatStringColumnValue(mgr, "pos1Y", idx) == 0)
-        f = 1;
-    if (f && getBdatStringColumnValue(mgr, "pos1Z", idx) == 0) e = 1;
-    if (e && getBdatStringColumnValue(mgr, "look1X", idx) == 0) d = 1;
-    if (d && getBdatStringColumnValue(mgr, "look1Y", idx) == 0) c = 1;
-    if (c && getBdatStringColumnValue(mgr, "look1Z", idx) == 0) b = 1;
+    // A row with no position or look-at target only shakes the camera.
+    bool shakeOnly = getBdatStringColumnValue(mgr, "pos1X", idx) == 0 &&
+                     getBdatStringColumnValue(mgr, "pos1Y", idx) == 0 &&
+                     getBdatStringColumnValue(mgr, "pos1Z", idx) == 0 &&
+                     getBdatStringColumnValue(mgr, "look1X", idx) == 0 &&
+                     getBdatStringColumnValue(mgr, "look1Y", idx) == 0 &&
+                     getBdatStringColumnValue(mgr, "look1Z", idx) == 0;
 
-    if (b) {
+    if (shakeOnly) {
         // Seed a single cam-table entry from the deep columns.
-        u8 v = getColB(mgr, "shake1Type", idx);
-        u16 h3c = getColH(mgr, "shake1Stime", idx);
-        u16 h38 = getColH(mgr, "shake1Etime", idx);
+        u8 v = BdatValue::toU8(getBdatStringColumnValue(mgr, "shake1Type", idx));
+        u16 h3c = BdatValue::toU16(getBdatStringColumnValue(mgr, "shake1Stime", idx));
+        u16 h38 = BdatValue::toU16(getBdatStringColumnValue(mgr, "shake1Etime", idx));
         // Retail quirk: v == 0 and v == 0xfffa both bail out.
         if (v == 0 || (u16)(v + 6) == 0 || h38 == 0) return;
 
@@ -1839,20 +1811,20 @@ void CamEvtProgramEventCam(int idx) {
 
     // Program the event-cam mode from column 0x19 (mode 2 forces the flag).
     cf::CfGameManager::getCamManagerData(8);
-    u8 mode = getColB(mgr, "cammove", idx);
+    u8 mode = BdatValue::toU8(getBdatStringColumnValue(mgr, "cammove", idx));
     cfCamEventManagerPtr->field_0x47 = 0;
     if (mode == 2) cfCamEventManagerPtr->field_0x47 = 1;
     cf::CfGameManager::notifyBattleSystem(8, mode, 0, 0, 0);
 
     // Mirror the dynamic-cast target's "busy" flag byte.
-    u8 dynFlag = (getColB(mgr, "collision", idx) != 0);
+    u8 dynFlag = (BdatValue::toU8(getBdatStringColumnValue(mgr, "collision", idx)) != 0);
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
     cf::CfCamEvent* casted = dynamic_cast<cf::CfCamEvent*>(gm);
     if (casted != 0)
         casted->field_0x294 = dynFlag;
 
     u32 angle = 0;
-    if (getColB(mgr, "startCutChange", idx) == 1) {
+    if (BdatValue::toU8(getBdatStringColumnValue(mgr, "startCutChange", idx)) == 1) {
         CfCamEventManager* m = cfCamEventManagerPtr;
         cf::CfCam* slot0 = m->slots[0];
         if (slot0 != 0) {
@@ -1862,30 +1834,21 @@ void CamEvtProgramEventCam(int idx) {
             slotSnapRaw(snap, slot0);
             m->dispatchState(0, 1, &snap, 0);
         }
-        angle = getColH(mgr, "startFrame", idx);
+        angle = BdatValue::toU16(getBdatStringColumnValue(mgr, "startFrame", idx));
     }
 
-    // Runtime-built column-name buffers. A single POD struct of 11 raw
-    // FixStr-shaped slots so every access folds to a fixed sp offset
-    // (retail never materialises pointers to them) and no implicit ctor is
-    // generated; cleared field-by-field like retail.
-    struct ColNameRaw { char s[16]; int len; };
-    struct {
-        ColNameRaw a, b, c, d, e, f2, g, h, i2, j, k;
-    } nm;
-    // Cast helper: region a raw slot as the real FixStr<16> for format().
-    #define COLN(m) (*(ml::FixStr<16>*)&nm.m)
-    nm.a.s[0] = 0; nm.a.len = 0;
-    nm.b.s[0] = 0; nm.b.len = 0;
-    nm.c.s[0] = 0; nm.c.len = 0;
-    nm.d.s[0] = 0; nm.d.len = 0;
-    nm.e.s[0] = 0; nm.e.len = 0;
-    nm.f2.s[0] = 0; nm.f2.len = 0;
-    nm.g.s[0] = 0; nm.g.len = 0;
-    nm.h.s[0] = 0; nm.h.len = 0;
-    nm.i2.s[0] = 0; nm.i2.len = 0;
-    nm.j.s[0] = 0; nm.j.len = 0;
-    nm.k.s[0] = 0; nm.k.len = 0;
+    // Column names of the current row, built at run time.
+    ml::FixStr<16> posXCol;
+    ml::FixStr<16> posYCol;
+    ml::FixStr<16> posZCol;
+    ml::FixStr<16> lookXCol;
+    ml::FixStr<16> lookYCol;
+    ml::FixStr<16> lookZCol;
+    ml::FixStr<16> fovCol;
+    ml::FixStr<16> camTimeCol;
+    ml::FixStr<16> shakeTypeCol;
+    ml::FixStr<16> shakeStartCol;
+    ml::FixStr<16> shakeEndCol;
 
     // The two aim triplets live across iterations in stack memory (retail
     // keeps them at sp+0x50 / sp+0x44); their addresses go to isEffectReady so
@@ -1897,36 +1860,36 @@ void CamEvtProgramEventCam(int idx) {
     // Walk the six per-frame rows. Loop exits early once row i (>1) has a
     // zero first-column value.
     for (int i = 1; i <= 6; i++) {
-        COLN(a).format("pos%dX", i);
-        COLN(b).format("pos%dY", i);
-        COLN(c).format("pos%dZ", i);
-        COLN(d).format("look%dX", i);
-        COLN(e).format("look%dY", i);
-        COLN(f2).format("look%dZ", i);
-        COLN(g).format("fov%d", i);
-        COLN(h).format("cam%dTime", i);
-        COLN(i2).format("shake%dType", i);
-        COLN(j).format("shake%dStime", i);
-        COLN(k).format("shake%dEtime", i);
+        posXCol.format("pos%dX", i);
+        posYCol.format("pos%dY", i);
+        posZCol.format("pos%dZ", i);
+        lookXCol.format("look%dX", i);
+        lookYCol.format("look%dY", i);
+        lookZCol.format("look%dZ", i);
+        fovCol.format("fov%d", i);
+        camTimeCol.format("cam%dTime", i);
+        shakeTypeCol.format("shake%dType", i);
+        shakeStartCol.format("shake%dStime", i);
+        shakeEndCol.format("shake%dEtime", i);
 
-        u16 colA = getColH(mgr, COLN(h).mString, idx);
+        u16 colA = BdatValue::toU16(getBdatStringColumnValue(mgr, camTimeCol.mString, idx));
         int haveNext = 1;
         if (i < 6) {
             // Peek at row i+1's follow column to pick the blend mode.
-            COLN(h).format("cam%dTime", i + 1);
-            u16 colNext = getColH(mgr, COLN(h).mString, idx);
+            camTimeCol.format("cam%dTime", i + 1);
+            u16 colNext = BdatValue::toU16(getBdatStringColumnValue(mgr, camTimeCol.mString, idx));
             haveNext = (colNext == 0);
         }
         if (i > 1 && colA == 0) break;
 
-        // Two scaled aim triplets (sdata2 factor x signed halfword column).
-        tripA.x = 0.01f * (f32)(s16)getColH(mgr, COLN(a).mString, idx);
-        tripA.y = 0.01f * (f32)(s16)getColH(mgr, COLN(b).mString, idx);
-        tripA.z = 0.01f * (f32)(s16)getColH(mgr, COLN(c).mString, idx);
-        tripB.x = 0.01f * (f32)(s16)getColH(mgr, COLN(d).mString, idx);
-        tripB.y = 0.01f * (f32)(s16)getColH(mgr, COLN(e).mString, idx);
-        tripB.z = 0.01f * (f32)(s16)getColH(mgr, COLN(f2).mString, idx);
-        u8 colAc = getColB(mgr, COLN(g).mString, idx);
+        // Position and look-at columns hold hundredths of a unit.
+        tripA.x = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, posXCol.mString, idx);
+        tripA.y = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, posYCol.mString, idx);
+        tripA.z = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, posZCol.mString, idx);
+        tripB.x = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, lookXCol.mString, idx);
+        tripB.y = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, lookYCol.mString, idx);
+        tripB.z = 0.01f * (f32)(s32)getBdatStringColumnValue(mgr, lookZCol.mString, idx);
+        u8 colAc = BdatValue::toU8(getBdatStringColumnValue(mgr, fovCol.mString, idx));
         lift = (f32)colAc;
         int nextMode = (haveNext != 0) ? 4 : 0;
 
@@ -1941,9 +1904,9 @@ void CamEvtProgramEventCam(int idx) {
 
         // Optional per-row cam-table entry (follow column w70 -> index,
         // w5c -> duration).
-        u8 w84 = getColB(mgr, COLN(i2).mString, idx);
-        u16 w70 = getColH(mgr, COLN(j).mString, idx);
-        u16 w5c = getColH(mgr, COLN(k).mString, idx);
+        u8 w84 = BdatValue::toU8(getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx));
+        u16 w70 = BdatValue::toU16(getBdatStringColumnValue(mgr, shakeStartCol.mString, idx));
+        u16 w5c = BdatValue::toU16(getBdatStringColumnValue(mgr, shakeEndCol.mString, idx));
         u16 nextIdx = angle + w70;
         if (w84 != 0 && (u16)(w84 + 6) != 0 && w5c != 0) {
             FxParams* e2 = &cfCamEventWeightTable[(u16)(w84 + 5)];
@@ -1960,10 +1923,10 @@ void CamEvtProgramEventCam(int idx) {
     }
 
     // Tail: program the final blend from the last row's values.
-    u8 col1c5 = getColB(mgr, "endCutChange", idx);
+    u8 col1c5 = BdatValue::toU8(getBdatStringColumnValue(mgr, "endCutChange", idx));
     CfCamEventManager* g = cfCamEventManagerPtr;
     g->field_0x42 = (col1c5 != 0);
-    g->field_0x44 = getColH(mgr, "resetFrame", idx);
+    g->field_0x44 = BdatValue::toU16(getBdatStringColumnValue(mgr, "resetFrame", idx));
     g->field_0x46 = 1;
     if (g->field_0x42 != 0 && g->field_0x44 != 0) {
         cf::CfGameManager::isEffectReady((u32)(u16)angle,

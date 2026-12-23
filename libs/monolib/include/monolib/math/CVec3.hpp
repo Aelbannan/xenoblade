@@ -84,7 +84,7 @@ namespace ml {
         }
 
         CVec3& operator+=(const CVec3& rhs) {
-            add(*this, *this, rhs);
+            nw4r::math::VEC3Add(*this, *this, rhs);
             return *this;
         }
         CVec3& operator-=(const CVec3& rhs) {
@@ -92,7 +92,7 @@ namespace ml {
             return *this;
         }
         CVec3& operator*=(float x) {
-            scale(*this, *this, x);
+            nw4r::math::VEC3Scale(*this, *this, x);
             return *this;
         }
         CVec3& operator/=(float x) {
@@ -116,12 +116,13 @@ namespace ml {
         }
 
         //Unofficial
-        void normalizeSub(){
+        CVec3& normalizeSub(){
             if(x*x + y*y + z*z == 0.0f){
                 setZero();
             }else {
                 PSVECNormalize(*this,*this);
             }
+            return *this;
         }
         
         //Unofficial

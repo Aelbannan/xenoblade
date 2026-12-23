@@ -90,9 +90,9 @@ public:
     // null) / restore it from src; both act on CfCamEventManager's active cam.
     static void copySavedState(CfCamSaveState* dst);
     static void pushStateToActive(CfCamSaveState* src);
-    bool isClassicPad(float input);
+    bool isClassicPad();
     void updateHead(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
-    void updateYaw(const ml::CVec3* arg2, float* out1, float* out2, int flag);
+    void updateYaw(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
 
     // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
     // slot, +0x10..+0x70 and +0x168..+0x1D4).

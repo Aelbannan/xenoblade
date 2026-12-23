@@ -557,7 +557,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
             Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
-            Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
+            Object(Matching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/CFlagBuffer.cpp"),
             Object(Matching, "kyoshin/cf/CfBdat.cpp"),
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),

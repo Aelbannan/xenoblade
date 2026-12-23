@@ -7166,3 +7166,17 @@ Counts are from that day's source. Don't change these without new evidence.
 - w6 round 4 (CriWare): `-ipa file` is set per unit on adx_tlk, lsc, mwsfdsl, mwsfdply and sfd_pl2, each because retail inlines a function it defines after the caller. It may be a
   library-wide flag: cri_cvfs improves slightly under it. Variable names follow the JP symbol map. mwsfdset keeps aligned(8) on its message struct from before: it keeps mwPlyGetTime
   matching, and what turned the optimizer off in retail is unknown. Bodies of dead functions in adx_tlk/adx_tlk2 are guesses named by their own error texts. eu config edited, not built.
+
+## 2026-12-23: w5 round 3 (CfCam, CfCamEvent_1, CUIWindowManager)
+
+- **CfCam has no file-wide inlining switch.** Retail expands inline functions inside CfCam's own code (nw4r FSqrt in
+  cfCam_xzLength, `operator=` in setPos, the rotations in cfCam_buildDirFrame, FixStr in cfCam_reloadDefaults) and calls the
+  CVec3/CMat34 members elsewhere. `-inline off` would break 52 matching functions. No flag, no region, and the out-of-line
+  members keep their present names. The proposed member for each name is in the round 3 notes; calls are all-or-none per
+  function, which looks like an inline budget running out.
+- **weak_dedup re-pads every object behind a cut** at its own alignment. Five sections changed; CTaskREvtSequence `.data` went
+  from 532 to 540 differing bytes (it did not match before either).
+- Spellings kept because they match, not because retail proves them: `range` in CfCamFollow::frameUpdate, `shortBlend` in
+  blendCamHistory, `row` declared at the top of correctCamGround.
+- Open in CfCam: frameDriver (branchless ring index), selectCamTarget (r30/r31), __sinit (shake table base), selectDistance,
+  quatSlerp, scaleClamp, nop2194. spawnMaskedObject and CamEvtProgramEventCam look IRO-off in retail; trigger unknown.

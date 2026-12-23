@@ -1214,8 +1214,7 @@ int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
     return 0;
 }
 
-// noinline: retail calls this from steerAnimHead; inlined copies would
-// duplicate the FSqrt warning block into the caller.
+// Retail calls this from steerAnimHead.
 // extern "C": retail symbol is the unmangled safeFSqrt.
 extern "C" f32 safeFSqrt(f32 value) {
     // nw4r FSqrt semantics: warn on negative input, then x<=0 ? 0 : x*FrSqrt(x).
@@ -1741,27 +1740,8 @@ void CActParamAnim::shiftAnimPos() {
 // its target, then rotates the move direction (+0x408) toward the desired
 // heading (turn / strafe / counter-turn modes) and commits the resulting
 // rotation quaternion to the attached sub-object.
-// Open-item packet (best 689 mismatch / 645 structural / 44 reg-swap,
-// decomp 2796B vs retail 2156B, frame 0x1B0 vs retail 0x1A0):
-// - All same-TU helper inlining is now eliminated via __declspec(noinline)
-//   on normVec3/CC68/CC74/EC78/504BC/B3F0/CB80/B75C/B738/B0B0/B0B4/
-//   52584/526C0/5274C/52780/527B0; those definitions also needed extern "C"
-//   (unmangled retail symbols). Do NOT revert these - reverting regresses
-//   size by ~1000B and reintroduces mangled reloc names.
-// - Retail call structure reproduced: BC28 wraps on all three clamp
-//   else-branches, dead getTurnTarget tail calls, wrapper trig (cosAnimFIdx/
-//   CC68), signed s16 counter (lha/subi/sth).
-// - Ruled out: removing the flagp local (neutral, MWCC CSEs &s->field0C);
-//   direct nw4r::math trig calls (wrong relocs); macro with setCounter param
-//   (retail sets field4DC=0xF only in the turn branch).
-// - Remaining residual: ~640B excess concentrated in the three COMMIT_QUAT
-//   expansions and two n-normalization blocks (MWCC emits larger shapes than
-//   retail's tail-merged ones) plus prologue coloring (retail: stw r31/r30
-//   spills then `or r30,r3,r3`; ours parks self in r31 first).
-// - Next experiments: (1) shrink COMMIT locals (unitYCopy may cost the extra
-//   0x10 frame slot); (2) hoist the shared n-normalization into a noinline
-//   helper to force one copy; (3) reduce live locals across the early section
-//   so self colors into r30 post-spill like retail.
+// Unmatched: retail calls every CVec3/CQuat member and math helper here (52 calls),
+// MWCC inlines them all.
 // Commit helper: normalize-or-replace the move direction (+0x408), build the
 // shortest-arc quaternion toward it, pre-multiply by the angle rotation, and
 // push the result to the attached sub-object.
@@ -1769,21 +1749,18 @@ void CActParamAnim::shiftAnimPos() {
     do {                                                                          \
         if (iv->mVec408.x == 0.0f && iv->mVec408.y == 0.0f && \
             iv->mVec408.z == 0.0f) {                                     \
-            copyVec3Words(&iv->mVec408, &ml::CVec3::unitY);                         \
+            iv->mVec408 = ml::CVec3::unitY; \
         } else {                                                                  \
-            normVec3(&iv->mVec408);            \
+            iv->mVec408.normalizeSub();            \
         }                                                                         \
-        ml::CVec3 unitYCopy;                                                      \
-        copyVec3f(&unitYCopy, &ml::CVec3::unitY);                                 \
+        ml::CVec3 unitYCopy(ml::CVec3::unitY); \
         ml::CQuat qa;                                                             \
         ml::CQuat qb;                                                             \
-        noopAnimQuat(&qa);                                                       \
-        noopAnimQuat(&qb);                                                       \
         quatFromToVec(qa, ml::CVec3::unitY,                                       \
                       iv->mVec408);                \
         makeAxisAngleQ(qb, ml::CVec3::unitY,                                      \
                       turnAngle);                                                     \
-        mulQuatSelf(qa, qb);                                                    \
+        qa *= qb;                                                    \
         if (s->mModel != 0) {                                                  \
             storeAnimQuat(s->mModel->getLeafActData(), &qa);                       \
         }                                                                         \
@@ -1860,14 +1837,13 @@ void CActParamAnim::steerAnimHead() {
     if (turnMode) {
         // Turn mode: converge the move direction onto the desired heading.
         if (testAnimMoveBit(this) != 0) {
-            ml::CVec3 n;
-            copyVec3f(&n, &iv->mVec3D8);
+            ml::CVec3 n(iv->mVec3D8);
             if (iv->mVec3D8.y < 0.707099974155426f) {
-                f32 root = safeFSqrt(iv->mVec3D8.z * iv->mVec3D8.z +
+                f32 root = ml::math::sqrt(iv->mVec3D8.z * iv->mVec3D8.z +
                                          iv->mVec3D8.x * iv->mVec3D8.x);
                 if (root != 0.0f) {
                     f32 k = 1.0f / root;
-                    f32 t = safeFSqrt(1.0f -
+                    f32 t = ml::math::sqrt(1.0f -
                                           0.707099974155426f * 0.707099974155426f);
                     n.x = iv->mVec3D8.x * k * t;
                     n.y = 0.707099974155426f;
@@ -1875,38 +1851,28 @@ void CActParamAnim::steerAnimHead() {
                 }
             }
             if (this->mData.takeAnimBit18() != 0) {
-                copyVec3Words(&iv->mVec408.x, &n.x);
+                iv->mVec408 = n;
             } else {
-                nw4r::math::VEC3 d;
-                subVec3f(&d.x, &n.x, &iv->mVec408.x);
-                nw4r::math::VEC3 d2;
-                scaleVec3f(&d2.x, &d.x, 0.10000000149011612f);
-                addVec3f(&iv->mVec408.x, &d2.x);
+                iv->mVec408 += (n - iv->mVec408) * 0.10000000149011612f;
             }
         } else {
-            nw4r::math::VEC3 fwd;
-            writeVec3f(&fwd, 0.0f, 1.0f,
+            ml::CVec3 fwd(0.0f, 1.0f,
                           0.0f);
-            nw4r::math::VEC3 d;
-            subVec3f(&d.x, &fwd.x, &iv->mVec408.x);
-            nw4r::math::VEC3 d2;
-            scaleVec3f(&d2.x, &d.x, 0.10000000149011612f);
-            addVec3f(&iv->mVec408.x, &d2.x);
+            iv->mVec408 += (fwd - iv->mVec408) * 0.10000000149011612f;
         }
         COMMIT_QUAT();
         s->field4DC = 0xF;
     } else if (testFlagMask(&s->field0C, 0x4000) != 0) {
         // Strafe/dash mode: orbit the heading around the radial direction.
         if (testAnimMoveBit(this) != 0) {
-            ml::CVec3 n;
-            copyVec3f(&n, &iv->mVec3D8);
+            ml::CVec3 n(iv->mVec3D8);
             if (iv->mVec3D8.y < 0.707099974155426f) {
-                f32 root = safeFSqrt(iv->mVec3D8.z * iv->mVec3D8.z +
+                f32 root = ml::math::sqrt(iv->mVec3D8.z * iv->mVec3D8.z +
                                          iv->mVec3D8.x * iv->mVec3D8.x);
                 if (root != 0.0f) {
                     f32 k = 1.0f / root;
                     n.y = 0.0f;
-                    f32 t = safeFSqrt(1.0f -
+                    f32 t = ml::math::sqrt(1.0f -
                                           0.707099974155426f * 0.707099974155426f);
                     n.x = iv->mVec3D8.x * k * t;
                     n.z = iv->mVec3D8.z * k * t;
@@ -1916,51 +1882,33 @@ void CActParamAnim::steerAnimHead() {
             if (mag == 0.0f) {
                 mag = 1.0f;
             }
-            ml::CVec3 radial;
-            writeVec3f(&radial.x, cosAnimFIdx(turnAngle), 0.0f,
-                          sinAnimFIdx(turnAngle));
+            ml::CVec3 radial(ml::math::cos(turnAngle), 0.0f,
+                          ml::math::sin(turnAngle));
             // Remove the component along n so the radial stays on the plane.
-            radial.y -= dotVec3f(&radial.x, &n.x) / mag;
-            normVec3(&radial);
-            f32 ang2 = ml::halfpi + atan2AnimFIdx(radial.x, radial.z);
-            nw4r::math::VEC3 dir;
-            writeVec3f(&dir.x, cosAnimFIdx(ang2), 0.0f,
-                          sinAnimFIdx(ang2));
-            nw4r::math::VEC3 axis;
-            noopAnimVec3(&axis);
+            radial.y -= ml::CVec3::dot(radial, n) / mag;
+            radial.normalizeSub();
+            f32 ang2 = ml::halfpi + ml::math::atan2Rad(radial.x, radial.z);
+            ml::CVec3 dir(ml::math::cos(ang2), 0.0f,
+                          ml::math::sin(ang2));
+            ml::CVec3 axis;
             crossVec3(radial, axis, dir);
-            nw4r::math::VEC3 d;
-            subVec3f(&d.x, &axis.x, &iv->mVec408.x);
-            nw4r::math::VEC3 d2;
-            scaleVec3f(&d2.x, &d.x, 0.10000000149011612f);
-            addVec3f(&iv->mVec408.x, &d2.x);
+            iv->mVec408 += (axis - iv->mVec408) * 0.10000000149011612f;
         } else {
-            nw4r::math::VEC3 fwd;
-            writeVec3f(&fwd.x, 0.0f, 1.0f,
+            ml::CVec3 fwd(0.0f, 1.0f,
                           0.0f);
-            nw4r::math::VEC3 d;
-            subVec3f(&d.x, &fwd.x, &iv->mVec408.x);
-            nw4r::math::VEC3 d2;
-            scaleVec3f(&d2.x, &d.x, 0.10000000149011612f);
-            addVec3f(&iv->mVec408.x, &d2.x);
+            iv->mVec408 += (fwd - iv->mVec408) * 0.10000000149011612f;
         }
         COMMIT_QUAT();
     } else {
         if (s->field4DC > 0) {
             // Counter-turn mode: slow drift toward unit Y while the counter
             // runs down (signed halfword, retail lha/subi/sth).
-            nw4r::math::VEC3 d;
-            subVec3f(&d.x, &ml::CVec3::unitY.x,
-                          &iv->mVec408.x);
-            nw4r::math::VEC3 d2;
-            scaleVec3f(&d2.x, &d.x, 0.20000000298023224f);
-            addVec3f(&iv->mVec408.x, &d2.x);
+            iv->mVec408 += (ml::CVec3::unitY - iv->mVec408) * 0.20000000298023224f;
             COMMIT_QUAT();
             s->field4DC = s->field4DC - 1;
         } else if (s->mModel != 0) {
             if (this->getAnimChild()->testAnimBit13() == 0) {
-                ml::CVec3 v;
-                writeVec3f(&v, 0.0f, turnAngle, 0.0f);
+                ml::CVec3 v(0.0f, turnAngle, 0.0f);
                 storeObjVec3(s->mModel->getLeafActData(), &v);
             }
         }
@@ -1983,8 +1931,7 @@ void CActParamAnim::steerAnimHead() {
 // Shortest-arc rotation quaternion taking vector a to vector b. The dot is
 // computed with the nw4r paired-single helper; vectors within the antiparallel
 // threshold fall back to a fixed 180-degree Y rotation.
-// noinline + extern "C": retail calls this (unmangled quatFromToVec) from
-// steerAnimHead; without it MWCC absorbs the body (Warning/FrSqrt block).
+// Retail calls this (unmangled quatFromToVec) from steerAnimHead.
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b) {
     f32 dot = nw4r::math::VEC3Dot(reinterpret_cast<const nw4r::math::VEC3*>(a),
                                   reinterpret_cast<const nw4r::math::VEC3*>(b));

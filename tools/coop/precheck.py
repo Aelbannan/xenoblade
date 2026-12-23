@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT))
 from tools.coop.land import compare as cmp, ledger, runner, snapshot  # noqa: E402
 
 FULL_BUILD_LOCK = Path("/tmp/xb/full-build.lock")
+MEASURE_LOCK = FULL_BUILD_LOCK.with_name("measure.lock")
 SEED = Path("/tmp/xb/precheck-seed.json")
 BASELINE = ROOT / "build" / "precheck_baseline.json"
 GATES = ("text-order-gate", "jump-table-gate")
@@ -161,23 +162,26 @@ def save_seed() -> None:
 
 
 @contextlib.contextmanager
-def full_build_lock():
-    FULL_BUILD_LOCK.parent.mkdir(parents=True, exist_ok=True)
-    with open(FULL_BUILD_LOCK, "a+") as fh:
+def machine_lock(path: Path, what: str):
+    """Hold a lock shared by every worktree on this machine."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+") as fh:
         try:
             fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            print("waiting for another full build ...", file=sys.stderr, flush=True)
+            print(f"waiting for another {what} ...", file=sys.stderr, flush=True)
             fcntl.flock(fh, fcntl.LOCK_EX)
         yield
 
 
 def measure(jobs: int) -> dict:
-    with full_build_lock():
+    with machine_lock(FULL_BUILD_LOCK, "full build"):
         built, link = runner.locked_build(link=True, root=ROOT)
         # The jump-table gate reads which functions match from the report.
         subprocess.run([str(ROOT / "ninja"), "-k", "0", "build/us/report.json"], cwd=ROOT, capture_output=True, check=False)
-    snap = snapshot.take(jobs=jobs, build_ok=built.returncode == 0, root=ROOT)
+    # Several measurements at once only slow each other down.
+    with machine_lock(MEASURE_LOCK, "measurement"):
+        snap = snapshot.take(jobs=jobs, build_ok=built.returncode == 0, root=ROOT)
     if link is not None:
         snap["link"] = link
     if built.returncode:

@@ -560,3 +560,51 @@ class KeepAlignmentTest(unittest.TestCase):
         ranges, zero = W._keep_alignment(self.fake([4, 4, 4]), {1: [(0xC, 0x18)]})
         self.assertEqual(ranges[1], [(0xC, 0x18)])
         self.assertEqual(zero, {})
+
+
+class RepackTest(unittest.TestCase):
+    """Every object behind a cut is placed at its own alignment, as mwld does."""
+
+    def fake(self, objs, size, typ=OBJECT):
+        """objs: (offset, size, alignment); section 1 = .rodata."""
+        import types
+        syms = [(0, 0, 0, 0, 0, 0)] + [(0, a, n, typ, 0, 1) for a, n, _ in objs]
+        comment = b"CodeWarrior".ljust(0x2C, b"\0") + bytes(8)
+        comment += b"".join(struct.pack(">I", al) + bytes(4) for *_, al in objs)
+        contents = bytearray(size)
+        for a, n, _ in objs:
+            contents[a:a + n] = b"\xAA" * n
+        return types.SimpleNamespace(names=["", ".rodata", ".comment"], syms=syms, shnum=3,
+                                     sh=[(0, 0), (0, 1), (0, 1)],
+                                     contents=[b"", bytes(contents), comment])
+
+    def test_padding_no_longer_needed_is_removed(self):
+        # A 4-byte cut at 0x0: the object at 0x4 moves to 0x0 and the 8-aligned one at 0x20
+        # (4 bytes of padding in front) then packs at 0x18, not 0x1C.
+        f = self.fake([(0x0, 4, 4), (0x4, 0x18, 4), (0x20, 8, 8)], 0x28)
+        cuts, inserts = W._repack(f, {1: [(0x0, 0x4)]})
+        self.assertEqual(cuts[1], [(0x0, 0x4), (0x1C, 0x20)])
+        self.assertEqual(inserts, {})
+
+    def test_padding_newly_needed_is_inserted(self):
+        # The same cut with the 8-aligned object directly behind: it needs 4 new bytes, and the
+        # object after it moves along.
+        f = self.fake([(0x0, 4, 4), (0x4, 0x14, 4), (0x18, 8, 8), (0x20, 8, 8)], 0x28)
+        cuts, inserts = W._repack(f, {1: [(0x0, 0x4)]})
+        self.assertEqual(cuts[1], [(0x0, 0x4)])
+        self.assertEqual(inserts, {1: [(0x18, 4)]})
+        m = W._mapper(cuts[1], inserts[1])
+        self.assertEqual([m(o) for o in (0x4, 0x18, 0x20, 0x28)], [0x0, 0x18, 0x20, 0x28])
+
+    def test_nonzero_gap_is_not_removed(self):
+        f = self.fake([(0x0, 4, 4), (0x4, 0x18, 4), (0x20, 8, 8)], 0x28)
+        raw = bytearray(f.contents[1])
+        raw[0x1C:0x20] = b"data"
+        f.contents[1] = bytes(raw)
+        cuts, inserts = W._repack(f, {1: [(0x0, 0x4)]})
+        self.assertEqual(cuts[1], [(0x0, 0x4)])
+        self.assertEqual(inserts, {1: [(0x20, 4)]})
+
+    def test_aligned_cut_changes_nothing(self):
+        f = self.fake([(0x0, 8, 8), (0x8, 8, 8), (0x10, 8, 8)], 0x18)
+        self.assertEqual(W._repack(f, {1: [(0x0, 0x8)]}), ({1: [(0x0, 0x8)]}, {}))

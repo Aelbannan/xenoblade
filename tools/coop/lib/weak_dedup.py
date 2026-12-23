@@ -777,9 +777,9 @@ def _merge(rs: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
-def _mapper(rs: list[tuple[int, int]]):
+def _mapper(rs: list[tuple[int, int]], inserts: list[tuple[int, int]] = ()):
     def m(off: int) -> int:
-        cut = 0
+        cut = -sum(n for at, n in inserts if off >= at)
         for a, b in rs:
             if off >= b:
                 cut += b - a
@@ -890,6 +890,48 @@ def _keep_alignment(elf: _Elf, excl: dict[int, list[tuple[int, int]]]):
     return out, zero
 
 
+def _repack(elf: _Elf, cuts: dict[int, list[tuple[int, int]]]
+            ) -> tuple[dict[int, list[tuple[int, int]]], dict[int, list[tuple[int, int]]]]:
+    """Re-pad the objects behind a cut: (ranges to cut, section -> [(offset, zero bytes to insert)]).
+
+    mwld places each surviving object at its own alignment, so a cut that is not a multiple of 8
+    changes the padding in front of every later 8-aligned object, not only the first one behind
+    it.  Padding is removed only where the compiler's was exactly alignment padding.
+    """
+    aligns = _sym_aligns(elf)
+    out = {sec: list(rs) for sec, rs in cuts.items()}
+    inserts: dict[int, list[tuple[int, int]]] = {}
+    for sec, rs in cuts.items():
+        if elf.names[sec] == ".text" or not rs:
+            continue
+        objs = sorted((sy[1], sy[1] + sy[2], aligns.get(i, 1)) for i, sy in enumerate(elf.syms)
+                      if sy[5] == sec and sy[2] and (sy[3] & 0xF) not in (STT_SECTION, STT_FILE)
+                      and not _in(rs, sy[1]))
+        nobits = elf.sh[sec][1] == SHT_NOBITS
+        cut = _mapper(rs)
+        first = min(a for a, _ in rs)
+        extra = 0  # bytes this function has inserted (+) or removed (-) so far
+        prev_end = None
+        for a, b, al in objs:
+            if prev_end is not None and a < prev_end:  # a label inside the previous object
+                prev_end = max(prev_end, b)
+                continue
+            if prev_end is not None and a > first and al > 1:
+                new = cut(a) + extra
+                want = -(-(cut(prev_end) + extra) // al) * al
+                plain = a == -(-prev_end // al) * al and not any(x < a and y > prev_end for x, y in rs)
+                if new > want and plain and (nobits or not any(elf.contents[sec][prev_end:a])):
+                    out[sec].append((a - (new - want), a))
+                    extra -= new - want
+                elif new % al:
+                    pad = (-new) % al
+                    inserts.setdefault(sec, []).append((a, pad))
+                    extra += pad
+            prev_end = b
+        out[sec] = _merge(out[sec])
+    return out, inserts
+
+
 def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
             holes: dict[int, list[tuple[int, int]]] | None = None) -> bytes:
     full = excl
@@ -898,7 +940,8 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
         elf, {sec: [r for r in rs if r not in holes.get(sec, ())] for sec, rs in excl.items()})
     for sec, rs in holes.items():
         zero.setdefault(sec, []).extend(rs)
-    maps = {sec: _mapper(rs) for sec, rs in excl.items()}
+    excl, inserts = _repack(elf, excl)
+    maps = {sec: _mapper(rs, inserts.get(sec, ())) for sec, rs in excl.items()}
     contents = list(elf.contents)
     for sec, zs in zero.items():
         if elf.sh[sec][1] != SHT_NOBITS:
@@ -909,12 +952,13 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
     sizes = [h[5] for h in elf.sh]
     for sec, rs in excl.items():
         removed = sum(b - a for a, b in rs)
-        sizes[sec] -= removed
+        sizes[sec] += sum(n for _, n in inserts.get(sec, ())) - removed
         if elf.sh[sec][1] != SHT_NOBITS:
             src = contents[sec]
             keep, pos = [], 0
-            for a, b in rs:
-                keep.append(src[pos:a])
+            for a, b, n in sorted([(a, b, 0) for a, b in rs]
+                                  + [(at, at, n) for at, n in inserts.get(sec, ())]):
+                keep.append(src[pos:a] + bytes(n))
                 pos = b
             keep.append(src[pos:])
             contents[sec] = b"".join(keep)
@@ -979,7 +1023,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "11:unused-data"
+_REWRITE_VERSION = "12:repack"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

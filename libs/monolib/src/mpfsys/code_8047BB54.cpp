@@ -127,7 +127,7 @@ extern f32 sColiProbeCoefVec[3];
 // (same pattern as CNBanner.cpp).
 
 void UnkClass_8047BB54::setMpfFloatParam(float value) {
-    mSub.mLod1[1] = value;
+    mSub.field_0x2DF0 = value;
 }
 
 void UnkClass_8047BB54::forwardMpfCallA(int mode) {

@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include "monolib/math/CVec3.hpp"
 
 extern const s32 MpfBillboardCount;
 // Billboard slot index mask (MpfBillboardCount - 1) and per-slot depth step
@@ -18,28 +19,13 @@ typedef struct _GXColor GXColor;
 class CScn;
 namespace nw4r { namespace g3d { class ResFile; } }
 
-// Per-layer animation record laid out by initLayerRecords (stride 0xB4).
-// Uses a trivial POD vector so member copies stay inline word copies
-// (retail never calls the ml::CVec3 assignment operator here).
-struct MpfsysVec3 {
-    // Empty inline ctor: the member arrays below make owners emit an
-    // (empty) element-construct loop over mLayers, as retail does.
-    MpfsysVec3() {}
-    union {
-        struct {
-            f32 x;
-            f32 y;
-            f32 z;
-        };
-        u32 w[3];
-    };
-};
+// One chain of three points: the first is fixed, the other two swing.
 struct MpfsysLayerRec {
-    MpfsysVec3 chain[3];  // +0x00 point chain (simulateLayer P[])
-    MpfsysVec3 target[3]; // +0x24 target points (simulateLayer Q[])
-    MpfsysVec3 dir;   // +0x48
-    Mtx mtxA;         // +0x54
-    Mtx mtxB;         // +0x84
+    ml::CVec3 mPos[3];  // 0x00
+    ml::CVec3 mVel[3];  // 0x24
+    ml::CVec3 mDir;     // 0x48  random unit direction of the push
+    Mtx mMtxA;          // 0x54  orientation from point 0 to point 2
+    Mtx mMtxB;          // 0x84  orientation from point 0 to point 1
 };
 
 // Billboard corner offsets (12-byte Vec records) for the current map
@@ -98,9 +84,13 @@ public:
         // publishes it as sMpfDispListBitMaskTable.
         u32 mFlags[8];
     };
-    // name-guess: LOD constant triples reset by initLayerRecords.
-    f32 mLod0[3];             // +0x2DE0
-    f32 mLod1[4];             // +0x2DEC
+    f32 field_0x2DE0;         // +0x2DE0 random part of mPushScale
+    f32 field_0x2DE4;         // +0x2DE4 constant part of mPushScale
+    f32 mPushScale;           // +0x2DE8 strength of the random push
+    f32 mTimeStep;            // +0x2DEC
+    f32 field_0x2DF0;         // +0x2DF0 time scale
+    f32 field_0x2DF4;         // +0x2DF4 longest time until mPushScale changes
+    f32 field_0x2DF8;         // +0x2DF8 time left until mPushScale changes
 
     // Written by setLayerScale and read by mpfCullMarkLayers.
     f32 mLayerScale;          // +0x2DFC

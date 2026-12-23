@@ -11,168 +11,173 @@
 #include "monolib/scn/ScnResWork.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// Begin a registration pass over the scene resources. select picks between
-// the default matrix configuration pass (beginColiPass) and the linked-
-// object/default-table swapping pass (beginLinkPass).
-// Begin a registration pass over the scene resources.
-//
-// Sets up the shared crossing state (anchor position, thresholds, flags),
-// quantizes the movement vector via ScnRes_QuantizeVecSteps, then walks every enabled
-// resource entry (push pass + resolve pass), recording height crossings into
-// the history table and finally re-resolving the ground height against the
-// recorded data.
-// NOTE: partial reconstruction - the tail of retail is not fully visible in
-// the reference listing; control flow here follows the visible structure.
+// Moves a standing character by `move` and resolves it against the scene: `pos` is the
+// foot position, and a sphere of radius t1 whose centre lies t1 + t5 above it is pushed out
+// of every hit on the way. t2 is the character's height, t3 how far below the feet the
+// ground is searched, t4 the smallest normal y that counts as walkable. Returns 1 when
+// the way was blocked.
 extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
                                           s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5) {
-    ScnWork* w = (ScnWork*)sColiHitList;
-    // Retail calls this helper with the entry index; the TU-local definition
-    // is declared without parameters, so go through a typed pointer.
-    s32 (*recordCrossing)(s32) = (s32 (*)(s32))&ScnRes_DispatchCrossCb_EEEC;
-
-    // Publish the anchor and thresholds into the shared state block.
-    w->anchor[0] = anchor->x;
-    w->anchor[1] = anchor->y;
-    w->anchor[2] = anchor->z;
+    ScnResAnchorArray.dir = ml::CVec3(*anchor);
     ScnResHeightThreshold = t4;
     ScnResMoveThreshold = t1;
     ScnResGroundCrossFlag = 0;
     ScnResCrossNotifyFlag = 0;
     ScnResFlatCrossFlag = 0;
 
-    // Working copy of the current position, offset by the second threshold.
-    ml::CVec3 cur;
-    cur.x = pos->x;
-    cur.y = pos->y;
-    cur.z = pos->z;
-    ml::CVec3 base;
-    base.x = pos->x;
-    base.y = pos->y + t2;
-    base.z = pos->z;
-
-    // Quantize the step length of the working vector.
+    f32 startTop = pos->y + t2;
+    ml::CVec3 move(*anchor);
+    ml::CVec3 start(*pos);
     f32 stepLen;
-    s32 steps = ScnRes_QuantizeVecSteps(&cur.x, &stepLen, pushMode != 0 ? 1 : 0, t5);
-    (void)steps;
-
-    f32 dy = t1 * t1;
-    f32 moveY = t1 + t5;
+    s32 steps = ScnRes_QuantizeVecSteps(&move.x, &stepLen, pushMode, t1);
+    f32 radiusSq = t1 * t1;
     s32 crossed = 0;
 
-    // Pass 1: walk every enabled entry, accumulate crossings.
-    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
-        ScnResourceEntry* e = &w->entries[i];
-        e->mid.x += cur.x;
-        e->mid.y += cur.y;
-        e->mid.z += cur.z;
-        e->mid.y += moveY;
-        sColiMoverState.beginColiPass(base, 0, 1, t1);
-        if (sColiHitCount == 0) {
-            continue;
+    for (s32 step = 0; step < steps; step++) {
+        *pos += move;
+        ml::CVec3 center(*pos);
+        center.y += t1 + t5;
+        sColiMoverState.beginColiPass(center, filterA, filterB, t1);
+        if (sColiHitCount == 0) continue;
+
+        s32 pushed = 0;
+        ml::CVec3 push(0.0f, 0.0f, 0.0f);
+        ml::CVec3 diff;
+        sScnIndexCount = 0;
+        sScnRmObjCounter = 0;
+        ScnResFlatCrossFlag = 0;
+        sScnResRefPosPtr = &center;
+
+        // Faces: along their normal.
+        for (s32 i = 0; i < sColiHitCount; i++) {
+            if ((1 << i) & sColiHitMask) continue;
+            nw4r::math::VEC3Sub(diff, center, sColiHitList[i].head);
+            f32 distSq = ml::CVec3::dot(diff, diff);
+            if (distSq <= radiusSq) {
+                f32 dist = nw4r::math::FSqrt(distSq);
+                if (flag) {
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].mid, t1 - dist);
+                    center += diff;
+                } else if (t4 < sColiHitList[i].mid.y) {
+                    center.y += diff.y * (1.0f / dist) * (t1 - dist);
+                } else {
+                    ScnResCrossNotifyFlag = 1;
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].mid, t1 - dist);
+                    center += diff;
+                    if (sColiHitList[i].mid.y < 0.0f) flag = 1;
+                }
+                if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                pushed++;
+            }
         }
-        s32 count = 0;
-        for (s32 j = 0; j < (s32)sColiHitCount; ++j) {
-            if (!((1 << j) & sColiHitMask)) {
-                continue;
+
+        // Edges: away from the hit position, level when it lies above the centre.
+        if (sColiHitMask != 0) {
+            for (s32 i = 0; i < sColiHitCount; i++) {
+                if (!((1 << i) & sColiHitMask)) continue;
+                if (center.y > sColiHitList[i].head.y) {
+                    nw4r::math::VEC3Sub(diff, center, sColiHitList[i].head);
+                    f32 distSq = ml::CVec3::dot(diff, diff);
+                    if (distSq <= radiusSq) {
+                        f32 dist = nw4r::math::FSqrt(distSq);
+                        f32 scale = (1.0f / dist) * (t1 - dist);
+                        diff *= scale;
+                        center += diff;
+                        ScnResCrossNotifyFlag = 1;
+                        pushed++;
+                        if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                    }
+                } else {
+                    diff.x = center.x - sColiHitList[i].head.x;
+                    diff.z = center.z - sColiHitList[i].head.z;
+                    f32 distSq = diff.x * diff.x + diff.z * diff.z;
+                    if (distSq <= radiusSq) {
+                        f32 dist = nw4r::math::FSqrt(distSq);
+                        f32 scale = (1.0f / dist) * (t1 - dist);
+                        diff.x *= scale;
+                        diff.z *= scale;
+                        center.x += diff.x;
+                        center.z += diff.z;
+                        ScnResCrossNotifyFlag = 1;
+                        pushed++;
+                        if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                    }
+                }
             }
-            // Distance from the tracked point to entry j's position.
-            f32 dx = base.x - w->entries[j].mid.x;
-            f32 dyy = base.y - w->entries[j].mid.y;
-            f32 dz2 = base.z - w->entries[j].mid.z;
-            f32 distSq = dx * dx + dyy * dyy + dz2 * dz2;
-            if (distSq >= dy) {
-                continue;
-            }
-            f32 inv = nw4r::math::FSqrt(distSq);
-            f32 scale = 1.0f / inv;
-            if (pushMode != 0) {
-                w->entries[j].mid.x += (t1 - scale) * dx;
-                w->entries[j].mid.y += (t1 - scale) * dyy;
-                w->entries[j].mid.z += (t1 - scale) * dz2;
-                base.x += scale * dx / t1;
-                base.y += scale * dyy / t1;
-                base.z += scale * dz2 / t1;
-            } else {
-                w->entries[j].mid.y -= scale * dyy;
-                ScnResCrossNotifyFlag = 1;
-            }
-            ++count;
         }
-        if (crossed == 0) {
-            crossed = recordCrossing(i);
+
+        if (pushed) {
+            pos->x = center.x;
+            pos->z = center.z;
+            pos->y = center.y - (t1 + t5);
         }
     }
 
-    // Pass 2: resolve remaining collisions against the recorded history.
-    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
-        if (!((1 << i) & sColiHitMask)) {
-            continue;
-        }
-        ScnResourceEntry* e = &w->entries[i];
-        f32 dx = base.x - e->mid.x;
-        f32 dyy = base.y - e->mid.y;
-        f32 dz2 = base.z - e->mid.z;
-        if (base.y > e->mid.y) {
-            f32 distSq = dx * dx + dyy * dyy + dz2 * dz2;
-            if (distSq >= dy) {
-                continue;
+    // Do not end up behind a wall.
+    if (ScnResValidateCrossingEnabled) {
+        sColiMoverState.segVolumePass(start + ml::CVec3(0.0f, 0.5f * t2, 0.0f),
+                                      *pos + ml::CVec3(0.0f, 0.5f * t2, 0.0f), filterA, filterB, 0);
+        if (sColiHitCount != 0) {
+            ml::CVec3 moved = *pos - start;
+            if (ml::CVec3::dot(moved, sColiHitList[0].mid) <= 0.0f) {
+                *pos = start;
             }
-            f32 inv = nw4r::math::FSqrt(distSq);
-            f32 scale = 1.0f / inv;
-            f32 push = scale * (t1 - scale);
-            w->entries[i].mid.x += push * dx;
-            w->entries[i].mid.y += push * dyy;
-            w->entries[i].mid.z += push * dz2;
-            ScnResCrossNotifyFlag = 1;
-            if (crossed == 0) {
-                crossed = recordCrossing(i);
-            }
-        } else {
-            f32 distSq = dx * dx + dz2 * dz2;
-            if (distSq >= dy) {
-                continue;
-            }
-            f32 inv = nw4r::math::FSqrt(distSq);
-            f32 scale = 1.0f / inv;
-            w->entries[i].mid.y += scale * dyy;
-            ScnResCrossNotifyFlag = 1;
         }
     }
 
-    // Final vertical clamp: find the highest entry surface below the point.
-    f32 bestY = base.y;
-    s32 found = 0;
-    for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
-        ScnResourceEntry* e = &w->entries[i];
-        if (e->mid.y < 0.0f && e->mid.y > pos->y && e->mid.y < bestY) {
-            bestY = e->mid.y;
-            found = 1;
-        }
+    // Search the ground from the top of the head.
+    f32 rayLen = -t2;
+    move.set(pos->x, pos->y + t2, pos->z);
+    if (anchor->y <= 0.0f && t3) {
+        rayLen += t3 - 0.05f;
+        if (startTop < move.y) rayLen += startTop - move.y;
+    } else if (startTop < move.y) {
+        f32 raised = move.y - startTop;
+        if (raised > 2.0f * anchor->y) rayLen -= raised;
     }
+    sColiMoverState.updownRayPass(move, filterA, filterB, 1, rayLen, 0.0f);
+    if (sColiHitCount != 0) {
+        // The lowest ceiling above the feet, then the highest ground below it.
+        f32 y = pos->y;
+        f32 ceiling = move.y;
+        bool hasCeiling = false;
+        for (s32 i = 0; i < sColiHitCount; i++) {
+            if (sColiHitList[i].mid.y < 0.0f && sColiHitList[i].head.y > pos->y && sColiHitList[i].head.y < ceiling) {
+                ceiling = sColiHitList[i].head.y;
+                hasCeiling = true;
+                y = ceiling - t2;
+            }
+        }
+        bool isLow = false;
+        if (hasCeiling && move.y - ceiling >= 0.5f * t2) isLow = true;
 
-    s32 result = crossed;
-    if (found != 0 && bestY - base.y <= 0.5f * t2) {
-        f32 lowest = bestY - 0.5f * t2;
-        f32 hi = 0.0f;
-        s32 seen = 0;
-        for (s32 i = 0; i < (s32)sColiHitCount; ++i) {
-            ScnResourceEntry* e = &w->entries[i];
-            if (e->mid.y > 0.0f && base.y - e->mid.y > lowest) {
-                continue;
-            }
-            if (e->mid.y < hi || seen == 0) {
-                hi = e->mid.y;
-                seen = 1;
-            }
-            if (e->mid.y > t4) {
-                result = 1;
+        bool hasGround = false;
+        bool isWalkable = false;
+        for (s32 i = 0; i < sColiHitCount; i++) {
+            if (sColiHitList[i].mid.y > 0.0f && move.y - sColiHitList[i].head.y >= 0.5f * t2) {
+                if (sColiHitList[i].head.y < ceiling) {
+                    if (hasGround) {
+                        if (sColiHitList[i].head.y > y) y = sColiHitList[i].head.y;
+                    } else {
+                        y = sColiHitList[i].head.y;
+                        hasGround = true;
+                    }
+                    if (sColiHitList[i].mid.y > t4) isWalkable = true;
+                } else if (isLow) {
+                    if (hasGround) {
+                        if (sColiHitList[i].head.y > y) y = sColiHitList[i].head.y;
+                    } else {
+                        y = sColiHitList[i].head.y;
+                        hasGround = true;
+                    }
+                    if (sColiHitList[i].mid.y > t4) isWalkable = true;
+                }
             }
         }
-        if (seen != 0) {
-            w->anchor[1] = hi;
-        }
+        pos->y = y;
+        return (isWalkable | crossed) != 0;
     }
-    return result;
+    return crossed;
 }
 
 // Begin a registration pass over the scene resources.
@@ -239,27 +244,25 @@ s32 ScnRes_GetEntryCount_E4AC() {
 
 // Copy the 12-byte header of resource entry [index] into dst.
 void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
-    *dst = entries[index].head;
+    *dst = sColiHitList[index].head;
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
 void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
-    *dst = entries[index].mid;
+    *dst = sColiHitList[index].mid;
 }
 
-ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)sColiHitList)[idx].head; }
+ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &sColiHitList[idx].head; }
 
 ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
-    return &((ScnResourceEntry*)sColiHitList)[index].mid;
+    return &sColiHitList[index].mid;
 }
 
 s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
 
 // Fetch the scale/pair table row referenced by resource entry [index].
 s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
-    u8 code = ((ScnResourceEntry*)sColiHitList)[index].tri->field_0x0F;
+    u8 code = sColiHitList[index].tri->field_0x0F;
     if (code != 0) {
         s32 sel = code - 1;
         dst[0] = sColiMoverState.field_0x4C[sel * 2];
@@ -289,7 +292,7 @@ int ScnRes_GetCrossFlagB_E5C0() { return ScnResCrossNotifyFlag; }
 // Scan the resource entries for one whose info selects an enabled mask bit.
 s32 ScnRes_AnyEntryValued_E5C8() {
     s32 count = sColiHitCount;
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
+    const ScnResourceEntry* entries = sColiHitList;
     for (; count > 0; --count) {
         if (entries->value != 0) {
             return 1;
@@ -300,8 +303,7 @@ s32 ScnRes_AnyEntryValued_E5C8() {
 }
 
 int ScnRes_IsEntryValued_E604(int index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
-    return entries[index].value != 0;
+    return sColiHitList[index].value != 0;
 }
 
 void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }

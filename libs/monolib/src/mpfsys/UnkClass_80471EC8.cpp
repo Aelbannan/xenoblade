@@ -5,6 +5,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "monolib/math/CQuat.hpp"
 #include <harness_catalog.h>
 
 #include <revolution/GX.h>
@@ -325,13 +326,6 @@ struct MpfsysDlRefSrc {
 };
 
 // Scene object tail consumed by the env-light refresh in drawMapLayer.
-// Simulation constants tail of UnkClass_80471EC8 (simulateLayer).
-struct MpfsysSimState {
-    u8 pad[0x2DE8];
-    f32 field_2DE8; // wobble amplitude
-    f32 field_2DEC; // time scale
-};
-
 void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
     MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)this;
     f32 limit = 8.0f;
@@ -433,63 +427,19 @@ void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog)
 }
 
 void mpfsys::UnkClass_80471EC8::initLayerRecords() {
-    // Anchor-row Y heights as ints: retail converts these at runtime
-    // (li/xoris/magic-double path), never folding them to float literals.
-    const u32* zw = (const u32*)&ml::CVec3::zero;
-    MpfsysLayerRec* rec = (MpfsysLayerRec*)this;
-    // Anchor-row heights as int locals: MWCC emits the runtime int->double
-    // conversion (xoris/slot-store/lfd/fsubs) rather than folding literals.
-    int row0 = 0;
-    int row1 = 1;
-    int row2 = 2;
+    MpfsysLayerRec* rec = mLayers;
     for (int i = 0; i < 0x40; i++) {
-        rec->chain[0].x = 0.0f;
-        rec->chain[0].y = (f32)row0;
-        rec->chain[0].z = 0.0f;
-        // Zero-vector copies: retail hoists the +4 word load into a temp
-        // ahead of the +0 load/store pair, so mirror that evaluation order.
-        u32 z1a = zw[1];
-        rec->target[0].w[0] = zw[0];
-        rec->target[0].w[1] = z1a;
-        rec->target[0].w[2] = zw[2];
-        rec->chain[1].x = 0.0f;
-        rec->chain[1].y = (f32)row1;
-        rec->chain[1].z = 0.0f;
-        u32 z1b = zw[1];
-        rec->target[1].w[0] = zw[0];
-        rec->target[1].w[1] = z1b;
-        rec->target[1].w[2] = zw[2];
-        rec->chain[2].x = 0.0f;
-        rec->chain[2].y = (f32)row2;
-        rec->chain[2].z = 0.0f;
-        u32 z1c = zw[1];
-        rec->target[2].w[0] = zw[0];
-        rec->target[2].w[1] = z1c;
-        rec->target[2].w[2] = zw[2];
-        PSMTXIdentity(rec->mtxA);
-        PSMTXIdentity(rec->mtxB);
-        // Direction vector: two random draws scaled into [-c, c]. The first
-        // draw lands on Z and is held in an FPR across the second call.
-        f32 dz = 0.01f * (f32)(rand() % 100) - 0.5f;
-        rec->dir.x = 0.01f * (f32)(rand() % 100) - 0.5f;
-        rec->dir.y = 0.0f;
-        rec->dir.z = dz;
-        if (rec->dir.x == 0.0f && rec->dir.y == 0.0f &&
-            rec->dir.z == 0.0f) {
-            rec->dir.x = 0.0f;
-            rec->dir.y = 0.0f;
-            rec->dir.z = 1.0f;
+        for (int j = 0; j < 3; j++) {
+            rec->mPos[j].set(0.0f, j, 0.0f);
+            rec->mVel[j] = ml::CVec3::zero;
+        }
+        PSMTXIdentity(rec->mMtxA);
+        PSMTXIdentity(rec->mMtxB);
+        rec->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
+        if (rec->mDir.x || rec->mDir.y || rec->mDir.z) {
+            rec->mDir.normalizeSub();
         } else {
-            f32 lenSq = rec->dir.z * rec->dir.z +
-                        (rec->dir.x * rec->dir.x + rec->dir.y * rec->dir.y);
-            if (lenSq == 0.0f) {
-                u32 z1d = zw[1];
-                rec->dir.w[0] = zw[0];
-                rec->dir.w[1] = z1d;
-                rec->dir.w[2] = zw[2];
-            } else {
-                PSVECNormalize((Vec*)&rec->dir, (Vec*)&rec->dir);
-            }
+            rec->mDir.set(0.0f, 0.0f, 1.0f);
         }
         rec++;
     }
@@ -552,298 +502,117 @@ void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
 // distance constraints along the P-chain, randomised jitter, clamps the
 // targets, integrates positions, and re-derives both orientation quaternions
 // from the point chain.
-void mpfsys::UnkClass_80471EC8::simulateLayer(
-    MpfsysLayerRec* rec, f32 arg) {
-    MpfsysSimState* st = (MpfsysSimState*)this;
-    // Trivial POD view of the shared zero vector so copies stay inline word
-    // copies (retail never emits a struct assignment operator call).
-    const u32* zw = (const u32*)&ml::CVec3::zero;
-    f32 dt = st->field_2DEC * arg;
-    f32 scaledDt = dt;
-    MpfsysVec3* P = rec->chain;  // chain points   (+0x00, +0x0C, +0x18)
-    MpfsysVec3* Q = rec->target; // target points  (+0x24, +0x30, +0x3C)
+void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
+    ml::CVec3 dir;
+    ml::CVec3 rnd;
+    ml::CVec3 diff;
+    ml::CVec3 velDiff;
+    ml::CVec3 force;
+    ml::CQuat quat;
+    ml::CVec3 axis;
 
-    // When amplitude is at its floor and dt is exactly 1, soften the
-    // constraint response; the gate reads the PREVIOUS frame's tip target
-    // Q[2] (still holding its integrated value at this point).
-    if (st->field_2DE8 <= 0.3f && arg == 1.0f) {
-        f32 lsq = Q[2].z * Q[2].z + (Q[2].x * Q[2].x + Q[2].y * Q[2].y);
-        if (lsq <= 0.0001f) {
-            scaledDt = dt * 0.5f;
-        }
+    f32 step = mTimeStep * rate;
+    f32 strength = step;
+    // Half the force on a full-rate layer that is nearly at rest.
+    if (mPushScale <= 0.3f && rate == 1.0f && ml::CVec3::dot(rec->mVel[2], rec->mVel[2]) <= 0.0001f) {
+        strength = step * 0.5f;
     }
+    f32 push = mPushScale * (sMpfWobbleScale * (rand() % 500));
+    rnd.set(mTimeStep * (0.4f * (sMpfWobbleScale * (rand() % 500) - 0.5f)),
+            0.0f,
+            mTimeStep * (0.4f * (sMpfWobbleScale * (rand() % 500) - 0.5f)));
+    nw4r::math::VEC3Add(rec->mDir, rec->mDir, rnd);
+    rec->mDir.normalizeSub();
+    dir.y = rec->mDir.y * push;
+    dir.x = rec->mDir.x * push;
+    dir.z = rec->mDir.z * push;
 
-    // Randomised jitter: wobble scalar from draw 1, Z jitter from draw 2,
-    // Y jitter from draw 3; the X component always adds zero.
-    f32 wob = st->field_2DE8 * (sMpfWobbleScale * (f32)(rand() % 500));
-    f32 jz = st->field_2DEC *
-             (0.4f *
-              (sMpfWobbleScale * (f32)(rand() % 500) - 0.5f));
-    rec->dir.x += 0.0f;
-    rec->dir.z += jz;
-    f32 jy = st->field_2DEC *
-             (0.4f *
-              (sMpfWobbleScale * (f32)(rand() % 500) - 0.5f));
-    rec->dir.y += jy;
-
-    {
-        f32 lsq = rec->dir.z * rec->dir.z +
-                  (rec->dir.x * rec->dir.x + rec->dir.y * rec->dir.y);
-        if (lsq == 0.0f) {
-            u32 z1 = zw[1];
-            rec->dir.w[0] = zw[0];
-            rec->dir.w[1] = z1;
-            rec->dir.w[2] = zw[2];
-        } else {
-            PSVECNormalize((Vec*)&rec->dir, (Vec*)&rec->dir);
-        }
-    }
-
-    MpfsysVec3 vel;
-    vel.x = rec->dir.x * wob;
-    vel.y = rec->dir.y * wob;
-    vel.z = rec->dir.z * wob;
-
-    // Loop-pinned sdata2 constants: reading them into locals lets MWCC hold
-    // them in callee-saved FPRs across the PSVEC calls (retail behaviour).
-    f32 rest = 1.0f;
-    f32 gain = 0.4f;
-    f32 eps = 0.0001f;
-    f32 damp = 0.5f;
-
-    // Distance constraints between consecutive chain points: the correction
-    // blends the strain term with the dot of the P-difference and the
-    // Q-difference, all scaled by the softened step.
+    // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        MpfsysVec3 d;
-        d.x = P[i].x - P[i + 1].x;
-        d.y = P[i].y - P[i + 1].y;
-        d.z = P[i].z - P[i + 1].z;
-        f32 mag = PSVECMag((Vec*)&d);
-        f32 strain = mag - rest;
-        MpfsysVec3 e;
-        e.x = Q[i].x - Q[i + 1].x;
-        e.y = Q[i].y - Q[i + 1].y;
-        e.z = Q[i].z - Q[i + 1].z;
-        f32 dot = d.x * e.x + d.y * e.y + d.z * e.z;
-        f32 inv = (mag >= eps) ? rest / mag : 10000.0f;
-        f32 k = -(gain * strain + damp * dot * inv) * scaledDt;
-        MpfsysVec3 push;
-        push.x = d.x * inv * k;
-        push.y = d.y * inv * k;
-        push.z = d.z * inv * k;
-        Q[i].x += push.x;
-        Q[i].y += push.y;
-        Q[i].z += push.z;
-        Q[i + 1].x -= push.x;
-        Q[i + 1].y -= push.y;
-        Q[i + 1].z -= push.z;
-    }
-
-    // Pull targets 1/2 toward the mirrored anchor (-j on Y).
-    for (int j = 1; j < 3; j++) {
-        MpfsysVec3 v;
-        v.x = -P[j].x;
-        v.y = (f32)(-(f64)j) - P[j].y;
-        v.z = -P[j].z;
-        f32 mag = PSVECMag((Vec*)&v);
-        if (mag >= eps) {
-            f32 inv = rest / mag;
-            f32 k = 0.13f * mag * scaledDt;
-            Q[j].x += v.x * inv * k;
-            Q[j].y += v.y * inv * k;
-            Q[j].z += v.z * inv * k;
-        }
-    }
-
-    // Tip velocity term lands in Q[2]; the randomised drift (draws mod 100
-    // offset by 100) folds into Q[1], while Q[2] shrinks toward the origin.
-    f32 vk = 0.033333335f * scaledDt;
-    f32 dx = vel.x * vk;
-    f32 dy = vel.y * vk;
-    f32 dz = vel.z * vk;
-    dx *= sMpfJitterScale * (f32)(rand() % 100 + 100);
-    dy *= sMpfJitterScale * (f32)(rand() % 100 + 100);
-    f32 shrink = 1.0f - 0.02f * dt;
-    dz *= sMpfJitterScale * (f32)(rand() % 100 + 100);
-    Q[1].x += dx;
-    Q[1].y += dy;
-    Q[1].z += dz;
-
-    // Clamp Q[1] into [min, max] (all highs first, then all lows).
-    if (Q[1].x > 0.3f) {
-        Q[1].x = 0.3f;
-    }
-    if (Q[1].y > 0.3f) {
-        Q[1].y = 0.3f;
-    }
-    if (Q[1].z > 0.3f) {
-        Q[1].z = 0.3f;
-    }
-    if (Q[1].x < (-0.3f)) {
-        Q[1].x = (-0.3f);
-    }
-    if (Q[1].y < (-0.3f)) {
-        Q[1].y = (-0.3f);
-    }
-    if (Q[1].z < (-0.3f)) {
-        Q[1].z = (-0.3f);
-    }
-
-    Q[2].x *= shrink;
-    Q[2].y *= shrink;
-    Q[2].z *= shrink;
-    if (Q[2].x > 0.3f) {
-        Q[2].x = 0.3f;
-    }
-    if (Q[2].y > 0.3f) {
-        Q[2].y = 0.3f;
-    }
-    if (Q[2].z > 0.3f) {
-        Q[2].z = 0.3f;
-    }
-    if (Q[2].x < (-0.3f)) {
-        Q[2].x = (-0.3f);
-    }
-    if (Q[2].y < (-0.3f)) {
-        Q[2].y = (-0.3f);
-    }
-    if (Q[2].z < (-0.3f)) {
-        Q[2].z = (-0.3f);
-    }
-
-    // Integrate chain points by the scaled targets.
-    P[1].x += Q[1].x * dt;
-    P[1].y += Q[1].y * dt;
-    P[1].z += Q[1].z * dt;
-    P[2].x += Q[2].x * dt;
-    P[2].y += Q[2].y * dt;
-    P[2].z += Q[2].z * dt;
-
-    // Re-derive both orientation quaternions from the point chain (tip-first
-    // for the A matrix, mid-first for B). Retail inlines this block twice,
-    // so keep it duplicated.
-    Quaternion quat;
-    {
-        MpfsysVec3 n;
-        n.x = P[2].x - P[0].x;
-        n.y = P[2].y - P[0].y;
-        n.z = P[2].z - P[0].z;
-        f32 lsq = n.z * n.z + (n.x * n.x + n.y * n.y);
-        if (lsq == 0.0f) {
-            u32 z1 = zw[1];
-            n.w[0] = zw[0];
-            n.w[1] = z1;
-            n.w[2] = zw[2];
+        nw4r::math::VEC3Sub(diff, rec->mPos[i], rec->mPos[i + 1]);
+        f32 len = PSVECMag(diff);
+        f32 stretch = 0.4f * (len - 1.0f);
+        nw4r::math::VEC3Sub(velDiff, rec->mVel[i], rec->mVel[i + 1]);
+        f32 dot = ml::CVec3::dot(velDiff, diff);
+        f32 inv;
+        if (len >= 0.0001f) {
+            inv = 1.0f / len;
         } else {
-            PSVECNormalize((Vec*)&n, (Vec*)&n);
+            inv = 10000.0f;
         }
-        f32 dot = ml::CVec3::unitY.x * n.x + ml::CVec3::unitY.y * n.y +
-                  ml::CVec3::unitY.z * n.z;
-        if (dot < (-0.9999f)) {
-            quat.x = 0.0f;
-            quat.y = 1.0f;
-            quat.z = 0.0f;
-            quat.w = 0.0f;
-        } else {
-            Vec axis;
-            PSVECCrossProduct((Vec*)&ml::CVec3::unitY, (Vec*)&n, &axis);
-            f32 m = 2.0f * (1.0f + dot);
-            // Degenerate case falls back to m itself (not zero).
-            f32 s4 = m;
-            s4 = nw4r::math::FSqrt(m);
-            f32 scale = 1.0f / s4;
-            quat.x = axis.x * scale;
-            quat.y = axis.y * scale;
-            quat.z = axis.z * scale;
-            quat.w = 0.5f * s4;
-        }
+        f32 drag = inv * (0.5f * dot);
+        nw4r::math::VEC3Scale(force, diff, inv);
+        nw4r::math::VEC3Scale(force, force, -(stretch + drag) * strength);
+        nw4r::math::VEC3Add(rec->mVel[i], rec->mVel[i], force);
+        nw4r::math::VEC3Sub(rec->mVel[i + 1], rec->mVel[i + 1], force);
     }
-    PSMTXQuat(rec->mtxA, &quat);
-    {
-        MpfsysVec3 n;
-        n.x = P[1].x - P[0].x;
-        n.y = P[1].y - P[0].y;
-        n.z = P[1].z - P[0].z;
-        f32 lsq = n.z * n.z + (n.x * n.x + n.y * n.y);
-        if (lsq == 0.0f) {
-            u32 z1 = zw[1];
-            n.w[0] = zw[0];
-            n.w[1] = z1;
-            n.w[2] = zw[2];
-        } else {
-            PSVECNormalize((Vec*)&n, (Vec*)&n);
-        }
-        f32 dot = ml::CVec3::unitY.x * n.x + ml::CVec3::unitY.y * n.y +
-                  ml::CVec3::unitY.z * n.z;
-        if (dot < (-0.9999f)) {
-            quat.x = 0.0f;
-            quat.y = 1.0f;
-            quat.z = 0.0f;
-            quat.w = 0.0f;
-        } else {
-            Vec axis;
-            PSVECCrossProduct((Vec*)&ml::CVec3::unitY, (Vec*)&n, &axis);
-            f32 m = 2.0f * (1.0f + dot);
-            // Degenerate case falls back to m itself (not zero).
-            f32 s4 = m;
-            s4 = nw4r::math::FSqrt(m);
-            f32 scale = 1.0f / s4;
-            quat.x = axis.x * scale;
-            quat.y = axis.y * scale;
-            quat.z = axis.z * scale;
-            quat.w = 0.5f * s4;
-        }
-    }
-    PSMTXQuat(rec->mtxB, &quat);
 
-    // Reset the first point/target pair.
-    u32 z1 = zw[1];
-    P[0].w[0] = zw[0];
-    P[0].w[1] = z1;
-    P[0].w[2] = zw[2];
-    u32 z2 = zw[1];
-    Q[0].w[0] = zw[0];
-    Q[0].w[1] = z2;
-    Q[0].w[2] = zw[2];
+    // Pull the two moving points back to their rest positions.
+    for (int i = 1; i < 3; i++) {
+        diff.set(-rec->mPos[i].x, i - rec->mPos[i].y, -rec->mPos[i].z);
+        f32 len = PSVECMag(diff);
+        if (len >= 0.0001f) {
+            f32 pull = 0.13f * len;
+            nw4r::math::VEC3Scale(force, diff, 1.0f / len);
+            nw4r::math::VEC3Scale(force, force, pull * strength);
+            nw4r::math::VEC3Add(rec->mVel[i], rec->mVel[i], force);
+        }
+    }
+
+    // Push the end point along the random direction, and the middle one by a random part of it.
+    nw4r::math::VEC3Scale(force, dir, 0.033333335f * strength);
+    nw4r::math::VEC3Add(rec->mVel[2], rec->mVel[2], force);
+    force.x *= sMpfJitterScale * (rand() % 100 + 100);
+    force.y *= sMpfJitterScale * (rand() % 100 + 100);
+    force.z *= sMpfJitterScale * (rand() % 100 + 100);
+    nw4r::math::VEC3Add(rec->mVel[1], rec->mVel[1], force);
+
+    f32 damp = 1.0f - 0.02f * step;
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(rec->mVel[i], rec->mVel[i], damp);
+        rec->mVel[i].clamp(0.3f);
+    }
+
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale(dir, rec->mVel[i], step);
+        nw4r::math::VEC3Add(rec->mPos[i], rec->mPos[i], dir);
+    }
+
+    // Orient both matrices along the lines from the fixed point.
+    nw4r::math::VEC3Sub(axis, rec->mPos[2], rec->mPos[0]);
+    axis.normalizeSub();
+    quat.setFromTo(ml::CVec3::unitY, axis);
+    PSMTXQuat(rec->mMtxA, quat);
+
+    nw4r::math::VEC3Sub(axis, rec->mPos[1], rec->mPos[0]);
+    axis.normalizeSub();
+    quat.setFromTo(ml::CVec3::unitY, axis);
+    PSMTXQuat(rec->mMtxB, quat);
+
+    rec->mPos[0].setZero();
+    rec->mVel[0].setZero();
 }
-
-// Randomised animation-state overlay for the tail of UnkClass_80471EC8
-// (offsets recovered from func_80473394).
-struct MpfsysRandState {
-    u8 pad[0x2DE0];
-    f32 field_0x2DE0;
-    f32 field_0x2DE4;
-    f32 field_0x2DE8;
-    f32 field_0x2DEC;
-    f32 field_0x2DF0;
-    f32 field_0x2DF4;
-    f32 field_0x2DF8;
-};
 
 // Scene-side time-step provider (returns a scalar in f1).
 
 #pragma push
 void mpfsys::UnkClass_80471EC8::updateLayers() {
-    MpfsysResState* res = (MpfsysResState*)this;
-    MpfsysRandState* st = (MpfsysRandState*)this;
-
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
-    f32 decay = st->field_0x2DF0 * res->field_0x2E08->getFrameDelta();
-    st->field_0x2DEC = decay;
-    f32 next = st->field_0x2DF8 - decay;
-    st->field_0x2DF8 = next;
+    f32 decay = field_0x2DF0 * mCamera->getFrameDelta();
+    mTimeStep = decay;
+    f32 next = field_0x2DF8 - decay;
+    field_0x2DF8 = next;
     if (next <= 0.0f) {
         f32 t = (f32)(rand() % 1000) / 1000.0f;
-        st->field_0x2DF8 = st->field_0x2DF4 * t;
+        field_0x2DF8 = field_0x2DF4 * t;
         f32 u = (f32)(rand() % 20) / 20.0f;
-        st->field_0x2DE8 = st->field_0x2DE0 * u + st->field_0x2DE4;
+        mPushScale = field_0x2DE0 * u + field_0x2DE4;
     }
 
     // Step all 64 layer records: the first half at unit rate, the second half
     // (base + 0x1680) at the scaled rate.
-    MpfsysLayerRec* rec = (MpfsysLayerRec*)this;
+    MpfsysLayerRec* rec = mLayers;
     for (int i = 0; i < 0x20; i++) {
         simulateLayer(
             rec, 1.0f);

@@ -14,15 +14,11 @@ extern ml::CVec3 sLodCameraEyePos;
 
 namespace LOD {
 
-struct LodMatEntry {
-    ml::CMat34 mtx;
-    u8 pad_30[0x48 - 0x30];
-};
 
 void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj) {
     setLodDepthScale(obj->field_0x3C);
 
-    if ((rec->field_0x24 & lbl_eu_8066A5F0) != 0) {
+    if ((rec->field_0x24 & sLodMask) != 0) {
         if ((rec->field_0x24 & 2) != 0) {
             if (applyLodRangeFade(rec->field_0x1E * 60, rec->field_0x20 * 60,
                                   rec->field_0x22 * 60, rec->field_0x23 * 60) != 0) {
@@ -65,9 +61,9 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj)
         ml::CVec3 dir;
         ml::CVec3 drawPos;
         if ((obj->field_0x44 & 0x20) != 0) {
-            const LodMatEntry* mat = (const LodMatEntry*)LodMatrixDataTable;
-            mat += ((u16*)LodMatrixIndexTable)[LodMatrixSlotBias];
-            ml::CVec3 matPos = mat->mtx.getTranslation();
+            const LODOut48* mat = LodMatrixDataTable;
+            mat += LodMatrixIndexTable[LodMatrixSlotBias];
+            ml::CVec3 matPos = mat->mMtx.getTranslation();
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, matPos);
             dir.normalizeSub();
             nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
@@ -85,10 +81,10 @@ void UnkClass_804645CC::drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj)
             GXTexCoord1x8(rec->field_0x04[i]);
         }
     } else if ((obj->field_0x44 & 0x20) != 0) {
-        u16 idx = ((u16*)LodMatrixIndexTable)[LodMatrixSlotBias];
-        const LodMatEntry* mat = &((const LodMatEntry*)LodMatrixDataTable)[idx];
+        u16 idx = LodMatrixIndexTable[LodMatrixSlotBias];
+        const LODOut48* mat = &LodMatrixDataTable[idx];
         for (int i = 0; i < 4; i++) {
-            GXPosition3f32(mat->mtx.m[0][3] + v[i].x, mat->mtx.m[1][3] + v[i].y, mat->mtx.m[2][3] + v[i].z);
+            GXPosition3f32(mat->mMtx.m[0][3] + v[i].x, mat->mMtx.m[1][3] + v[i].y, mat->mMtx.m[2][3] + v[i].z);
             GXColor1x16(rec->field_0x1C);
             GXTexCoord1x8(rec->field_0x04[i]);
         }

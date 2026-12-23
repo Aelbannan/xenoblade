@@ -287,21 +287,4 @@ void UnkClass_8047D02C::freeGlobalHeap() {
     sWalkNodeStorage = 0;
 }
 
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x80658540-0x80658648 (0x108 = 264B): node-pool manager object
-// (0x20) + scene-manager block (0xA8) + two tail objects (0x30 / 0x10).
-UnkClass_8047D02C sWalkTableLocator;  // node pool (0x20)
-UnkClass_8047E110 sUnkSceneMgrBlock; // walk-graph scene manager (0xA8)
-u8 sWalkWaypointTable[0x30];
-f32 sMaruShadowCenter[4];
-// NOTE: retail's split carries no FORCEACTIVE functions for this TU, and
-// every bss symbol below is a non-static definition, so nothing can be
-// dead-stripped.
-
-
-// [.sbss] 0x806658C8-0x806658D8 (0x10 = 16B): owned-allocation slot (used
-// as a 4-byte pointer) + pad to the retail 8-byte symbol + the 8-byte
-// partner slot.
-u32 lbl_eu_806658C8x;     // retail symbol tail (unused)
-u8 sWalkWaypointInitFlags[8];
+UnkClass_8047D02C sWalkTableLocator; // the global walk-node pool

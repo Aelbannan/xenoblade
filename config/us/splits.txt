@@ -6580,13 +6580,14 @@ monolib/src/lod/CTaskLOD.cpp:
 	.sdata2        start:0x8066A5B8 end:0x8066A5C0
 monolib/src/lod/CLODCacheManagerS.cpp:
 	.data	start:0x8056D700 end:0x8056D71C
-	.sbss	start:0x80665738 end:0x8066576C
+	.sbss	start:0x80665738 end:0x80665768
 	.text	start:0x80467090 end:0x8046773C
 	.sdata2     start:0x8066a5c0 end:0x8066a5e8
 monolib/src/lod/UnkClass_8046368C.cpp:
 	.ctors	start:0x804FA140 end:0x804FA144
 	.data	start:0x8056D71C end:0x8056D728
 	.bss	start:0x80657FB0 end:0x80658348
+	.sbss	start:0x80665768 end:0x806657D0
 	.text	start:0x8046773C end:0x8046859C
 	.sdata2     start:0x8066A5E8 end:0x8066A608
 monolib/src/lod/code_8046859C.cpp:
@@ -6609,12 +6610,13 @@ monolib/src/lod/code_804645CC.cpp:
 	.sdata      start:0x80663808 end:0x80663818
 	.ctors      start:0x804FA144 end:0x804FA148
 	.data       start:0x8056D728 end:0x8056D980
+	.bss        start:0x80658348 end:0x806583E0
+	.sbss       start:0x806657D0 end:0x80665828
 
 monolib/src/lod/code_80468434.cpp:
-	.bss	start:0x80658348 end:0x80658458
+	.bss	start:0x806583E0 end:0x80658458
 	.ctors	start:0x804FA148 end:0x804FA14C
 	.data	start:0x8056D980 end:0x8056D9C0
-	.sbss	start:0x8066576C end:0x80665828
 	.text	start:0x8046C404 end:0x8046E500
 	.sdata2     start:0x8066a648 end:0x8066a658
 monolib/src/lod/code_8046A530.cpp:
@@ -6622,14 +6624,15 @@ monolib/src/lod/code_8046A530.cpp:
 	.text	start:0x8046E500 end:0x80470FB0
 	.sdata2     start:0x8066a658 end:0x8066a6c0
 monolib/src/lod/LODMemMan.cpp:
-	.data	start:0x8056D9C0 end:0x8056DBA0
-	.rodata	start:0x80523D80 end:0x80523D90
+	.data	start:0x8056D9C0 end:0x8056DB08
 	.sbss	start:0x80665828 end:0x80665830
-	.sdata      start:0x80663828 end:0x80663850
+	.sdata      start:0x80663828 end:0x80663848
 	.text	start:0x80470FB0 end:0x80475420
 	.sdata2     start:0x8066a6c0 end:0x8066a718
 monolib/src/lod/code_80471450.cpp:
-	.rodata	start:0x80523D90 end:0x80523D98
+	.data	start:0x8056DB08 end:0x8056DBA0
+	.sdata      start:0x80663848 end:0x80663850
+	.rodata	start:0x80523D80 end:0x80523D98
 	.sbss	start:0x80665830 end:0x80665838
 	.text	start:0x80475420 end:0x80475E98
 	.sdata2     start:0x8066a718 end:0x8066a728
@@ -6688,9 +6691,9 @@ monolib/src/mpfsys/code_8047CA88.cpp:
 	.text	start:0x80480A58 end:0x80480CDC
 	.sdata2     start:0x8066a870 end:0x8066a878
 monolib/src/scn/UnkClass_8047CD0C.cpp:
-	.bss	start:0x80658540 end:0x80658648
+	.bss	start:0x80658540 end:0x80658560
 	.ctors	start:0x804FA154 end:0x804FA158
-	.sbss	start:0x806658C8 end:0x806658D8
+	.sbss	start:0x806658C8 end:0x806658D0
 	.text	start:0x80480CDC end:0x8048127C
 monolib/src/scn/code_8047D2AC.cpp:
 	extab       start:0x8001E27C end:0x8001E2B4
@@ -6703,6 +6706,8 @@ monolib/src/scn/UnkClass_8047E110.cpp:
 	.data	start:0x8056DC68 end:0x8056DC90
 	.text	start:0x804820E0 end:0x80485E3C
 	.sdata2     start:0x8066a890 end:0x8066a8c0
+	.bss        start:0x80658560 end:0x80658638
+	.sbss       start:0x806658D0 end:0x806658D8
 monolib/src/scn/CScnItemCameraNw4r.cpp:
 	extab       start:0x8001E35C end:0x8001E37C
 	extabindex  start:0x80036490 end:0x800364C0
@@ -6737,7 +6742,7 @@ monolib/src/scn/CScnItemModel.cpp:
 	.sdata2     start:0x8066a8c0 end:0x8066a8d0
 monolib/src/scn/CScnItemModelNw4r.cpp:
 	.data	start:0x8056DE50 end:0x8056E488
-	.sbss	start:0x806658D8 end:0x806658E8
+	.sbss	start:0x806658D8 end:0x806658E0
 	.text	start:0x8048A0DC end:0x8048FE08
 	.sdata2     start:0x8066a8e0 end:0x8066a930
 	.sdata        start:0x806638D0 end:0x80663938
@@ -6759,6 +6764,8 @@ monolib/src/scn/CScnMaruShadowNw4r.cpp:
 	.sdata2     start:0x8066A940 end:0x8066A9D8
 	.rodata        start:0x80523F68 end:0x80523F98
 	.sdata        start:0x80663968 end:0x80663978
+	.bss        start:0x80658638 end:0x80658648
+	.sbss       start:0x806658E0 end:0x806658E8
 monolib/src/scn/CScnMem.cpp:
 	.data	start:0x8056E5B8 end:0x8056E5C8
 	.rodata	start:0x80523F98 end:0x80523FA0
@@ -7008,7 +7015,7 @@ monolib/src/scn/code_804BD8E8.cpp:
 	.sdata2     start:0x8066AF24 end:0x8066AF38
 
 monolib/src/scn/code_804BE62C.cpp:
-	.text       start:0x804C2788 end:0x804C36F8
+	.text       start:0x804C2788 end:0x804C36FC
 	.ctors      start:0x804FA180 end:0x804FA184
 	.bss        start:0x8065F428 end:0x8065FA40
 	.sdata      start:0x80663AD8 end:0x80663AE0
@@ -7017,7 +7024,7 @@ monolib/src/scn/code_804BE62C.cpp:
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x800200F8 end:0x80020184
 	extabindex  start:0x8003802C end:0x80038080
-	.text       start:0x804C36F8 end:0x804C43DC
+	.text       start:0x804C36FC end:0x804C43DC
 	.data       start:0x8056F940 end:0x8056F950
 	.sdata2     start:0x8066af80 end:0x8066afa8
 	.sbss       start:0x80665998 end:0x806659A0

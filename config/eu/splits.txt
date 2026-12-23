@@ -5149,13 +5149,13 @@ monolib/src/scn/code_804BD8E8.cpp:
 monolib/src/scn/code_804BE62C.cpp:
 	extab       start:0x800200D8 end:0x800200F8
 	extabindex  start:0x80037FFC end:0x8003802C
-	.text       start:0x804C2788 end:0x804C36F8
+	.text       start:0x804C2788 end:0x804C36FC
 	.ctors      start:0x804FA180 end:0x804FA184
 
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x800200F8 end:0x80020184
 	extabindex  start:0x8003802C end:0x80038080
-	.text       start:0x804C36F8 end:0x804C43DC
+	.text       start:0x804C36FC end:0x804C43DC
 
 monolib/src/scn/CLight.cpp:
 	extab       start:0x80020184 end:0x800201BC

@@ -16,15 +16,6 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include <nw4r/g3d/g3d_state.h>
 
-// ---------------------------------------------------------------------------
-// FULL_MATCH: No-op default constructor for trivial sub-object arrays.
-//
-// Used as a constructor callback by __construct_array in sinit_804BF540
-// to initialize a BSS array of 32 objects (0x24 bytes each) at sColiHitList.
-// Since BSS provides zero-initialization, runtime construction is a no-op.
-// ---------------------------------------------------------------------------
-void ScnEnvLgt_noopF59C(void) {}
-
 // Puts the light set into its empty state: every LightObj is cleared, disabled
 // and handed to its CLight, and the ambient output, both base colours and the
 // active-light count are zeroed (ClearLights resets the same state later on).

@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CMat34.hpp"
 
 // Forward declaration: LODMemMan is defined in LODMemMan.hpp, which includes
 // this header.  Only pointer/reference access is needed here.
@@ -26,8 +27,8 @@ struct LODElement_8046A530 {
     ml::CVec3 mPos[3];  // 0x00
     ml::CVec3 mVel[3];  // 0x24
     ml::CVec3 mDir;     // 0x48  random unit direction of the push
-    Mtx mMtxA;          // 0x54  orientation from point 0 to point 2
-    Mtx mMtxB;          // 0x84  orientation from point 0 to point 1
+    ml::CMat34 mMtxA;          // 0x54  orientation from point 0 to point 2
+    ml::CMat34 mMtxB;          // 0x84  orientation from point 0 to point 1
 };
 
 /**
@@ -49,9 +50,10 @@ public:
     /* 8046FAB0 */ void updateLodBatch1(LODElement_8046A530* e, f32 rate);
     /* 80470550 */ void updateLodBatch2(LODElement_8046A530* e, f32 rate);
 
-private:
     LODWalkElem_8046A530 mWalks[8]; // 0x000..0x11f
-    LODElement_8046A530 mElems[24]; // 0x120..0x11ff
+    LODElement_8046A530 mElems[24]; // 0x120..0x11ff  three sets of eight, by record type
+
+private:
     f32 field_0x1200;               // 0x1200
     f32 field_0x1204;               // 0x1204
     f32 field_0x1208;               // 0x1208

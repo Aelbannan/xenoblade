@@ -39,7 +39,7 @@ public:
 
 
 
-    NW4R_G3D_RESOURCE_FUNC_DEF_AC(ResPltt, 0x3);
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC(ResPltt, 0x1f);
 
     void Init() {
         DCStore(false);

@@ -3,7 +3,9 @@
 #include <types.h>
 #include <revolution/GX.h>                  // GXLightObj members
 #include <nw4r/g3d/res/g3d_resfile.h>
+#include <nw4r/g3d/res/g3d_resmat.h>
 #include <nw4r/math/math_types.h>          // nw4r::math::VEC3 members        // nw4r::g3d::ResFile member
+#include "monolib/math/CCol4.hpp"
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/UnkClass_8046A530.hpp"
 
@@ -11,11 +13,11 @@ class CEventFile;   // global (retail mangles P10CEventFile)
 class CFileHandle;
 class CScn;
 class CScnItem;
-struct LODVec3f;      // TU-local 3-float vector (LODMemMan.cpp)
 struct LODElem20;     // TU-local element record (LODMemMan.cpp)
 struct LODTypeDesc18; // TU-local type descriptor (LODMemMan.cpp)
 struct LODRec1C;      // TU-local per-element record (LODMemMan.cpp)
 struct LODDesc74;     // TU-local type descriptor (LODMemMan.cpp)
+struct LODTypedElem;  // TU-local list entry (LODMemMan.cpp)
 struct LODBoxElem;    // TU-local box element (LODMemMan.cpp)
 
 namespace nw4r {
@@ -51,7 +53,7 @@ struct LODChildEntry {
 /** Per-child GX light block of the sub-manager (0x28C bytes). */
 struct LODChildLight {
     /* 0x000 */ GXLightObj mLightObjs[8];  // light objects loaded per slot
-    /* 0x200 */ f32        mDirScales[8][4]; // per-slot direction/scale words
+    /* 0x200 */ ml::CCol4  mSlotColors[8];   // per-slot light colour, scaled by its intensity
     /* 0x280 */ s32        mSlotCount;     // slots in use
     /* 0x284 */ u32        mUsedMask;      // per-slot bound mask
     /* 0x288 */ u32        mDoneMask;      // per-slot initialised mask
@@ -158,11 +160,11 @@ public:
     void updateSubObject(int type);
     void updateViewLayers(LODBoxElem* boxes);
     void updateBoxElement(LODBoxElem* box);
-    void refreshGroupFromList(u16 value, u8* data);
+    void refreshGroupFromList(u16 count, LODTypedElem* list);
     void updateElementsByDesc();
     void refreshPaletteBinding();
     void unlinkElement(LODElem20* elem);
-    void linkElementToChains(LODElem20* elem, u16 id, const LODVec3f* v);
+    void linkElementToChains(LODElem20* elem, u16 id, const ml::CVec3* v);
     void rebuildElementChains(int count);
     void updateElementLod(LODElem20* elem);
     void updateLodFrame();
@@ -174,13 +176,13 @@ public:
     /* 0x000 */ nw4r::g3d::ResFile mResFile;       // ResFile block of the shared buffer
     /* 0x004 */ LODElem20* field_0x4;             // 0x20-strided element list
     /* 0x008 */ LODElem20** mPairs;               // { elem, next } chain pairs (rebuildElementChains)
-    /* 0x00C */ u8* field_0xC;                    // descriptor/pool region
+    /* 0x00C */ LODOut48* field_0xC;              // animated elements, in descriptor order
     /* 0x010 */ LODElem20* field_0x10;            // index-list head
     /* 0x014 */ LODElem20* field_0x14;            // index-list tail
     /* 0x018 */ s32 mCount_18;                    // element count
     /* 0x01C */ CScn* mView_1C;                   // owning scene
-    /* 0x020 */ nw4r::math::VEC3 mViewPos;       // view position (view matrix translation)
-    /* 0x02C */ nw4r::math::VEC3 mViewDir;       // view direction (view rotation * {0,0,-1})
+    /* 0x020 */ ml::CVec3 mViewPos;       // view position (view matrix translation)
+    /* 0x02C */ ml::CVec3 mViewDir;       // view direction (view rotation * {0,0,-1})
     /* 0x038 */ f32 field_0x38;                   // plane distance scale
     /* 0x03C */ LODElem20* mHeadClr[3];           // chain heads of bit0-clear elements
     /* 0x048 */ LODElem20* mHeadSet[3];           // chain heads of bit0-set elements
@@ -206,7 +208,7 @@ public:
     /* 0x0A4 */ s32 field_0xA4;                   // type-descriptor count
     /* 0x0A8 */ nw4r::g3d::ScnProc* field_0xA8;    // scene proc (destroyed on reset)
     /* 0x0AC */ nw4r::g3d::ScnProc* field_0xAC;    // scene proc (destroyed on reset)
-    /* 0x0B0 */ u32 field_0xB0;                   // cleared on reset
+    /* 0x0B0 */ nw4r::g3d::ResTexPlttInfo* field_0xB0; // texture/palette block per texture name (refreshPaletteBinding)
     /* 0x0B4 */ CScnItem* field_0xB4;             // model item whose palette is bound (attachSceneObjects)
     /* 0x0B8 */ u16 field_0xB8;                   // time param (setTimeParams)
     /* 0x0BA */ u16 field_0xBA;                   // time param

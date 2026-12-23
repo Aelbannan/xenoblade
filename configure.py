@@ -1958,11 +1958,11 @@ config.libs = [
             Object(Matching, "monolib/src/lib/inftrees.cpp"),
             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
             Object(Matching, "monolib/src/lod/CLODCacheManagerS.cpp"),
-            Object(NonMatching, "monolib/src/lod/UnkClass_8046368C.cpp"),
+            Object(Matching, "monolib/src/lod/UnkClass_8046368C.cpp"),
             Object(Matching, "monolib/src/lod/code_8046859C.cpp"),
             Object(Matching, "monolib/src/lod/code_80468B54.cpp"),
             Object(NonMatching, "monolib/src/lod/code_804645CC.cpp"),
-            Object(NonMatching, "monolib/src/lod/code_80468434.cpp"),
+            Object(Matching, "monolib/src/lod/code_80468434.cpp"),
             Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/lod/code_80471450.cpp", extra_cflags=["-inline noauto"]),
@@ -2001,7 +2001,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CVirtualLightObj.cpp"),
             Object(NonMatching, "monolib/src/scn/CLightEnv.cpp"),
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
-            Object(NonMatching, "monolib/src/scn/CScn_80496B0C.cpp"),
+            Object(Matching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
             Object(Matching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
@@ -2043,7 +2043,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804C8684.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804C8718.cpp"),
             Object(NonMatching, "monolib/src/effect/EffectRoot.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces 50 never_inline/DECOMP_DONT_INLINE attributes (hexdiff --all byte-identical)
+            Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(Matching, "monolib/src/effect/CETrailLight.cpp"),
@@ -2075,12 +2075,12 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp"),
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
-            Object(NonMatching, "monolib/src/core/code_804F0258.cpp"),
+            Object(Matching, "monolib/src/core/code_804F0258.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F0F2C.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F1F18.cpp"),
-            Object(NonMatching, "monolib/src/core/CAnimPlayerRef.cpp"),
-            Object(NonMatching, "monolib/src/core/code_804F2E44.cpp"),
-            Object(NonMatching, "monolib/src/core/code_804F3988.cpp"),
+            Object(Matching, "monolib/src/core/CAnimPlayerRef.cpp"),
+            Object(Matching, "monolib/src/core/code_804F2E44.cpp"),
+            Object(Matching, "monolib/src/core/code_804F3988.cpp"),
             Object(Matching, "monolib/src/nand/CNReqtaskSaveBanner.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNBanner.cpp"),
             Object(Matching, "monolib/src/nand/CNReqtaskCreatedir.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # EU/US only

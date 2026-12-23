@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/lod/LODMemMan
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
@@ -34,6 +35,8 @@
 #include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
+#include "libs/monolib/src/scn/CScnItemLight.hpp"
 
 // The g3d sub-manager's record types.
 using LOD::LODChildEntry;
@@ -48,25 +51,10 @@ using LOD::LODG3dSlot;
 // The IWorkEvent-derived LOD::LODMemMan vtable + RTTI records are emitted by
 // MWCC in this TU (the out-of-line virtual dtor makes it the key function).
 // ---------------------------------------------------------------------------
-// .data: Panic file-name string.
-char sG3dResmatAcFileNameB[16] __attribute__((aligned(8))) = "g3d_resmat_ac.h";
-
-
-// .sdata: sentinel pair {0xFFFF, 0}, 90.0f divisor, three "ref" strings,
-// flag word and trailing pad.
 // name-guess: index-list sentinel pair used by every LOD element link
-__declspec(section ".sdata") u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
+u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
 // name-guess: fixed 90.0 divisor used by the per-frame LOD scale update
-__declspec(section ".sdata") f32 sLodScaleDivisor = 90.0f;
-// "" (the LODMemMan ctor's name re-seed source).  Retail keeps it as a
-// local .sdata object in TU order; an inline-ctor "" literal is emitted weak
-// at the section tail instead (see MWCC_CASES LODMemMan note).
-// (Declared as a zero word: a zero-initialized char array is moved to .sbss.)
-extern __declspec(section ".sdata") const u32 sEmptyCString = 0;
-extern __declspec(section ".sdata") const char sRefStrLodA[4] = {'r', 'e', 'f', '\0'};
-extern __declspec(section ".sdata") const char sLodRefStr[4] = {'r', 'e', 'f', '\0'};
-extern __declspec(section ".sdata") const char sLodPanicRefStr3[4] = {'r', 'e', 'f', '\0'};
-extern "C" __declspec(section ".sdata") const u32 gap_09_80663844_sdata = 0;
+f32 sLodScaleDivisor = 90.0f;
 
 // .sbss 0x80665828..0x80665830: cached scale / flag byte (the persistent
 // buffer handle and the slots after it belong to the code_80471450 TU).
@@ -112,26 +100,6 @@ struct LODTexGroup {
 
 
 
-// 0x18-strided LOD type descriptor (array base at LODMemMan+0x94).  The u16
-// at +0x04 gates the element-chain link bits; the f32 at +0x10 is the
-// distance threshold used by linkElementToChains.
-struct LODTypeDesc18 {
-    u32 field_0x0;       // 0x00 resource index
-    u16 mFlags;          // 0x04
-    u16 field_0x6;       // 0x06 kind (1: direct model, 0x8000 flag on +4: ResFile)
-    u8  mPad_08[0x0C - 0x08];
-    f32 field_0xC;       // 0x0C activation distance
-    f32 mThreshold;      // 0x10
-    u8  mPad_14[0x18 - 0x14];
-};
-
-// 3-float vector handed to the element update (delta / squared-length input).
-struct LODVec3f {
-    f32 x;   // 0x00
-    f32 y;   // 0x04
-    f32 z;   // 0x08
-};
-
 // 0x74-byte per-type descriptor (array base at LODMemMan+0x9C).  The u16 at
 // +0x04 is the referenced-element count, +0x18 the u16-group offset into the
 // shared buffer, +0x24 flag bits (bit 0: skip the value update) and the
@@ -154,30 +122,11 @@ struct LODDesc74 {
     u8  mPad_48[0x74 - 0x48];  // 0x48..0x73 (retail stride is 0x74)
 };
 
-// 0x48-byte output record (array base at LODMemMan+0xC).  The words at
-// 0x30..0x38 hold raw float bits of the updated position.
-struct LODOut48 {
-    u8  mPad_00[0x30];
-    u32 field_0x30;            // 0x30 position x bits
-    u32 field_0x34;            // 0x34 position y bits
-    u32 field_0x38;            // 0x38 position z bits
-    f32 field_0x3C;            // 0x3c
-    f32 field_0x40;            // 0x40 current value
-    f32 field_0x44;            // 0x44 output value
+// Entry of a box's element list: an element and the type it is drawn as.
+struct LODTypedElem {
+    u16 mType;                 // 0x00 index into the +0x94 array
+    u16 mElem;                 // 0x02 index into the +0x4 and +0x90 arrays
 };
-
-// View of the 0x48-byte output record used by updateElementsByDesc: the leading
-// 12 floats are the element's world matrix and the words at 0x30..0x38 hold
-// the position consumed as the matrix translation column.
-struct LODOutRec {
-    f32 mMtx[12];              // 0x00..0x2f world matrix
-    f32 mPos[3];               // 0x30..0x38 position
-    f32 field_0x3C;
-    f32 mValue;                // 0x40
-    f32 mOutput;               // 0x44
-};
-
-
 
 // View frame returned by Scn_HasCamItem; +0x9C is handed to the LOD layer
 // updates and +0x1E0 holds the scale (mirrors UnkViewFrame in
@@ -280,18 +229,12 @@ inline LOD::LODMemMan::LODMemMan() : mName(true) {
     mSecondaryData = 0;
     mFlags = 0;
     mFile = 0;
-    mName = (const char*)&sEmptyCString;
+    mName = "";
 }
 
 LOD::UnkClass_8046D144::UnkClass_8046D144() : mResFile(0) {
     resetFrameFields();
 }
-
-// Out-of-line virtual dtor: the key function, so the LODMemMan vtable and
-// RTTI are emitted in this TU (retail __dt__Q23LOD9LODMemManFv and
-// __vt__Q23LOD9LODMemMan are scope:global in the JP map, at 0x804710D4 right
-// after this ctor and .data 0x8056DB08).
-inline LOD::LODMemMan::~LODMemMan() {}
 
 // Complete destructor (address-anchored retail symbol __dt__8046D144):
 // releases both g3d objects (+0xA8/+0xAC) from their scene groups, tears down
@@ -390,7 +333,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // Clear per-frame state and adopt the new shared buffer.
     field_0xA8 = 0;
     field_0xAC = 0;
-    field_0xB0 = 0;
+    field_0xB0 = NULL;
     field_0x10 = 0;
     field_0x14 = 0;
     mHeadClr[2] = 0;
@@ -425,9 +368,8 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
         field_0xA4 = bh->field_0x6C;
 
         LODDesc74* d = field_0x9C;
-        for (u32 i = bh->field_0x6C; i != 0; i--) {
+        for (int i = 0; i < bh->field_0x6C; i++, d++) {
             total += d->field_0x4;
-            d++;
         }
     } else {
         field_0x9C = 0;
@@ -435,15 +377,15 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
         field_0xA4 = 0;
     }
 
-    // Flag word: bit 0x2000 mirrors the buffer's bit-4 flag, bits 18/19 are
-    // cleared on either path.  The loaded word is not dead: it becomes the
-    // fifth argument of allocSecondaryBuffers below (retail keeps it in r7).
+    // Bit 0x2000: the buffer has a texture-name group.  Bit 0x1000 (names
+    // resolved) is cleared either way; the group's size goes to
+    // allocSecondaryBuffers below.
     u32 accArg = 0;
     if (bh->field_0x8 & 0x10) {
         accArg = *(u32*)(field_0x5C + bh->field_0x70);
-        field_0x6C = (field_0x6C | 0x2000) & ~0x80000u;
+        field_0x6C = (field_0x6C | 0x2000) & ~0x1000u;
     } else {
-        field_0x6C &= ~0xC0000u;
+        field_0x6C &= ~0x3000u;
     }
 
     // Allocate the secondary buffers: count20 elements, count18 0x18-byte
@@ -452,14 +394,14 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     this->mMemMan.allocSecondaryBuffers(
         bh->field_0x34, bh->field_0x1C,
         total, accArg, (u8**)&field_0x4, (u8**)&mPairs,
-        (&field_0xC), (u8**)&field_0xB0);
+        (u8**)&field_0xC, (u8**)&field_0xB0);
     this->mMemMan.adjustBufferOffsets(
         bh->field_0x34, bh->field_0x1C, bh->field_0x14);
 
     // Per-element init pass.
-    for (int i = 0; i < (int)bh->field_0x34; i++) {
-        LODElem20* rec = field_0x4 + i;
-        LODElem48* e = field_0x90 + i;
+    LODElem48* e = field_0x90;
+    LODElem20* rec = field_0x4;
+    for (int i = 0; i < bh->field_0x34; i++, rec++, e++) {
         rec->field_0x1A = i;
         rec->field_0x4 = 0.0f;
         rec->field_0x0 = 0;
@@ -501,11 +443,11 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // f26=E8, f27=C4, f30=C0, f31=D8, f28=D0, f29=C8.
     if (field_0xA4 != 0) {
         LODDesc74* d = field_0x9C;
-        LODOut48* o = (LODOut48*)field_0xC;
+        LODOut48* o = field_0xC;
         for (int di = 0; di < field_0xA4; di++, d++) {
             int n1000 = (int)d->field_0x44 * 1000;
             for (int j = 0; j < d->field_0x4; j++, o++) {
-                if (d->field_0x24 & 1) {
+                if (d->field_0x24 & 2) {
                     o->field_0x40 = 0.001f * ml::math::mtRand(n1000);
                     o->field_0x3C = 1.2f - 0.004 * ml::math::mtRand(100);
                 } else {
@@ -520,43 +462,36 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
 
     // Optional aligned ResFile block appended to the shared buffer.
     if (bh->field_0x44 != 0) {
-        u8* resBuf = field_0x5C + bh->field_0x40;
-        field_0x5C = resBuf;
-        mResFile = nw4r::g3d::ResFile(resBuf);
+        mResFile = nw4r::g3d::ResFile(field_0x5C + bh->field_0x40);
         mResFile.Init();
     }
 
     // Build the two scene procs (opaque / translucent draw callbacks).
-    CScn* scene = mView_1C;
-    u32 sz1;
+    u32 size;
     field_0xA8 = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(scene), &sz1, 
+        getScnRoot45C(mView_1C), &size,
         (nw4r::g3d::ScnProc::DrawProc)&LOD::UnkClass_8046D144::dispatchViewUpdate,
         true, false, 0);
-    field_0xA8->SetUserData(this);
-    u32 sz2;
     field_0xAC = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(scene), &sz2, 
+        getScnRoot45C(mView_1C), &size,
         (nw4r::g3d::ScnProc::DrawProc)&LOD::LODMemMan::handleViewUpdate,
         false, true, 0);
+    field_0xA8->SetUserData(this);
     field_0xAC->SetUserData(this);
 
     // Register both procs in the scene groups.
-    getScnGroupChild(scene, 7)->PushBack(field_0xA8);
-    getScnGroupChild(scene, 8)->PushBack(field_0xAC);
+    getScnGroupChild(mView_1C, 6)->PushBack(field_0xA8);
+    getScnGroupChild(mView_1C, 8)->PushBack(field_0xAC);
 
     mSubObject.initLodState();
 
-    // Tail: reset the distance/scale state and enable flags 1|2.  Retail
-    // reloads both constants here (the loop-scoped copies have died).
-    u32 fl = field_0x6C | 6;
     mFloat_7C = 1.0f;
     field_0x70 = 0;
     mChannels[2] = 0.0f;
     mChannels[1] = 0.0f;
     mChannels[0] = 0.0f;
     field_0xBE = 0;
-    field_0x6C = fl;
+    field_0x6C |= 6;
 }
 
 // ---------------------------------------------------------------------------
@@ -594,7 +529,7 @@ bool LOD::UnkClass_8046D144::resetAndReload(u32 arg, CScn* view) {
     field_0x5C = 0;
     field_0xA8 = 0;
     field_0xAC = 0;
-    field_0xB0 = 0;
+    field_0xB0 = NULL;
     field_0x84 = 1.0f;
     mHeadClr[2] = 0;
     mHeadClr[1] = 0;
@@ -738,8 +673,8 @@ void LOD::UnkClass_8046D144::updateLodTick() {
         field_0x6C |= 0x80;
         LOLDBufHdr* buf = (LOLDBufHdr*)field_0x5C;
         LOD::CLODCacheManagerS::initLodTables(field_0x5C + buf->field_0x58);
-        LodDrawRecords18 = (u8*)field_0x94;
-        sLodCacheTailFlag = field_0x5C;
+        LodDrawRecords18 = field_0x94;
+        LodBufferBase = field_0x5C;
         if (field_0x10 != 0) {
             // Walk the index-linked element chain until the sentinel.
             int idx = field_0x10->field_0x1A;
@@ -785,119 +720,85 @@ extern "C" u8* Coli_GetBitTable_5A68();           // bitmap allocator
 // resets the used-element bitmap, rebuilds the element chains and refreshes
 // texture bindings.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 scale) {
-    u32 flags = field_0x6C;
-    if ((flags & 1) == 0) return;
-    if ((flags & 0x100) == 0) return;
+void LOD::UnkClass_8046D144::updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 fovy) {
+    if ((field_0x6C & 1) == 0) return;
+    if ((field_0x6C & 0x80) == 0) return;
 
     f32 step = field_0x80 * field_0x84;
-
-    if ((flags & 0x200) == 0) {
-        mChannels[0] -= step; if (mChannels[0] < 0.0f) mChannels[0] = 0.0f;
-        mChannels[1] -= step; if (mChannels[1] < 0.0f) mChannels[1] = 0.0f;
-        mChannels[2] -= step; if (mChannels[2] < 0.0f) mChannels[2] = 0.0f;
+    if (field_0x6C & 0x100) {
+        // Fade in the kind selected by the mode, and the kind both modes show.
+        for (int i = 0; i < 2; i++) {
+            if (i == field_0xBE) {
+                mChannels[i] += step;
+                if (mChannels[i] > 1.0f) mChannels[i] = 1.0f;
+            } else {
+                mChannels[i] -= step;
+                if (mChannels[i] < 0.0f) mChannels[i] = 0.0f;
+            }
+        }
+        mChannels[2] += step;
+        if (mChannels[2] > 1.0f) mChannels[2] = 1.0f;
     } else {
-        // Exactly one channel grows: the one selected by the mode byte.
-        s16 mode = field_0xBE;
-        if (mode == 0) { mChannels[0] += step; if (mChannels[0] > 1.0f) mChannels[0] = 1.0f; }
-        else           { mChannels[0] -= step; if (mChannels[0] < 0.0f) mChannels[0] = 0.0f; }
-        if (mode == 1) { mChannels[1] += step; if (mChannels[1] > 1.0f) mChannels[1] = 1.0f; }
-        else           { mChannels[1] -= step; if (mChannels[1] < 0.0f) mChannels[1] = 0.0f; }
-        mChannels[2] += step; if (mChannels[2] > 1.0f) mChannels[2] = 1.0f;
+        for (int i = 0; i < 3; i++) {
+            mChannels[i] -= step;
+            if (mChannels[i] < 0.0f) mChannels[i] = 0.0f;
+        }
     }
 
-    // Transform {0,0,c} by the rotation-only copy of the view matrix.
+    LOLDBufHdr* buf = (LOLDBufHdr*)field_0x5C;
     field_0x70 = 0;
-    u8* buf = field_0x5C;
-    const f32* vf = viewMtx->m[0];
-    mViewPos.x = vf[3];
-    mViewPos.y = vf[7];
-    mViewPos.z = vf[11];
-    Mtx m;
-    // Load every view word before storing: mirrors the retail scheduler and
-    // raises register pressure onto the callee-saved set.
-    f32 a00 = vf[0];
-    f32 a01 = vf[1];
-    f32 a02 = vf[2];
-    f32 a10 = vf[4];
-    f32 a11 = vf[5];
-    f32 a12 = vf[6];
-    f32 a20 = vf[8];
-    f32 a21 = vf[9];
-    f32 a22 = vf[10];
-    m[0][0] = a00;
-    m[0][1] = a01;
-    m[0][2] = a02;
-    m[1][0] = a10;
-    m[1][1] = a11;
-    m[1][2] = a12;
-    m[2][0] = a20;
-    m[2][1] = a21;
-    m[2][2] = a22;
-    m[0][3] = 0.0f;
-    m[1][3] = 0.0f;
-    m[2][3] = 0.0f;
-    mViewDir.x = 0.0f;
-    mViewDir.y = 0.0f;
-    mViewDir.z = -1.0f;
-    PSMTXMultVec(m, (Vec*)&mViewDir, (Vec*)&mViewDir);
+    mViewPos.x = viewMtx->_03;
+    mViewPos.y = viewMtx->_13;
+    mViewPos.z = viewMtx->_23;
+    nw4r::math::MTX34 rot = *viewMtx;
+    rot._03 = 0.0f;
+    rot._13 = 0.0f;
+    rot._23 = 0.0f;
+    mViewDir.set(0.0f, 0.0f, -1.0f);
+    PSMTXMultVec(rot, mViewDir, mViewDir);
+    field_0x38 = 1.0f / ml::CVec3::dot(mViewDir, mViewDir);
 
-    f32 lenSq = mViewDir.x * mViewDir.x + mViewDir.y * mViewDir.y
-              + mViewDir.z * mViewDir.z;
-    field_0x38 = 1.0f / lenSq;
-
-    f32 s = ml::math::sin(0.5f * ml::math::degToRad(scale));
-    field_0x74 = 2.0f * s;
-    f32 rest = 90.0f - scale;
+    // Slopes of the view cone that refreshGroupFromList culls against.
+    field_0x74 = 2.0f * ml::math::sin(0.5f * ml::math::degToRad(fovy));
+    f32 rest = 90.0f - fovy;
     if (rest > 0.0f) {
-        f32 tv = nw4r::math::TanRad(ml::math::degToRad(rest));
-        f32 t = 1.0f / tv;
-        field_0x78 = nw4r::math::FSqrt(t * t + 1.0f);
+        f32 cot = 1.0f / nw4r::math::TanRad(ml::math::degToRad(rest));
+        field_0x78 = ml::math::sqrt(cot * cot + 1.0f);
     } else {
         field_0x78 = 100.0f;
     }
 
-    LOLDBufHdr* bh = (LOLDBufHdr*)buf;
-    field_0x60 = (LODBoxElem*)(buf + bh->field_0x38);
+    field_0x60 = (LODBoxElem*)(field_0x5C + buf->field_0x38);
     field_0x64 = (u32*)Coli_GetBitTable_5A68();
-    memset(field_0x64, 0, (((mCount_18 >> 5) + 1) << 2));
-    memset(mPairs, 0, bh->field_0x1C * 0x18);
-    mHeadClr[2] = 0;
-    mHeadClr[1] = 0;
-    mHeadClr[0] = 0;
-    mHeadSet[2] = 0;
-    mHeadSet[1] = 0;
-    mHeadSet[0] = 0;
-    if ((field_0x6C & 0x10) == 0) {
-        this->updateViewLayers(field_0x60);
+    memset(field_0x64, 0, ((mCount_18 >> 5) + 1) * sizeof(u32));
+    memset(mPairs, 0, buf->field_0x1C * (6 * sizeof(LODElem20*)));
+    mHeadClr[0] = mHeadClr[1] = mHeadClr[2] = 0;
+    mHeadSet[0] = mHeadSet[1] = mHeadSet[2] = 0;
+    if ((field_0x6C & 0x8) == 0) {
+        updateViewLayers(field_0x60);
     }
-    this->rebuildElementChains(bh->field_0x1C);
-    this->mG3dMgr.teardownSubEntries(&this->mMemMan);
-    if ((field_0x68 & 0x10) == 0) {
-        // Publish the buffer/time bookkeeping globals.
-        LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60
-                        + field_0xBC;
-        sLodCacheTailFlag = field_0x5C;
-        LodObjectIndex = field_0x68;
-    }
+    rebuildElementChains(buf->field_0x1C);
+    mG3dMgr.teardownSubEntries(&mMemMan);
 
-    // Walk the pending-element chain starting from the node cached at +0x44
-    // until an active model is found (then raise the scene gate byte).
-    if (mHeadClr[2] != 0) {
-        int idx = mHeadClr[2]->field_0x1A;
-        while (true) {
-            LODElem20* e = &field_0x4[idx];
-            LODTypeDesc18* td = &field_0x94[e->field_0x18];
-            if (LOD::UnkClass_8046368C::dispatchLodPick((const LodPickObj*)td) != 0) {
-                CScnRootNw4r* root = getScnRootPtr(mView_1C);
-                root->mInBloomPass = 1;
-                break;
+    // Tell the scene when an element of the third chain needs the bloom pass.
+    if (field_0x68 & 0x8) {
+        LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60 + field_0xBC;
+        LodBufferBase = field_0x5C;
+        LodObjectIndex = 2;
+        if (mHeadClr[2] != 0) {
+            int link = mHeadClr[2]->field_0x1A;
+            while (link != sLodLinkSentinel[0]) {
+                LODElem20* elem = &field_0x4[link];
+                if (LOD::UnkClass_8046368C::dispatchLodPick(&field_0x94[elem->field_0x18])) {
+                    CScnRootNw4r* root = getScnRootPtr(mView_1C);
+                    root->mRedrawReq = 1;
+                    break;
+                }
+                link = (u16)elem->mLinks[2];
             }
-            idx = e->field_0x16;
-            if (idx == (int)sLodLinkSentinel[0]) break;
         }
     }
-    this->refreshPaletteBinding();
+    refreshPaletteBinding();
 }
 
 // ---------------------------------------------------------------------------
@@ -920,12 +821,13 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
         if (field_0x68 & 0x8) {
             chain = 2;
             if (field_0x6C & 0x600) {
-                u16 kind;
+                s32 value;
                 if (field_0x6C & 0x200) {
-                    kind = 255.0f * (field_0x88 / field_0x8C);
+                    value = 255.0f * (field_0x88 / field_0x8C);
                 } else {
-                    kind = 255.0f * ((field_0x8C - field_0x88) / field_0x8C);
+                    value = 255.0f * ((field_0x8C - field_0x88) / field_0x8C);
                 }
+                u16 kind = value;
                 if (mShrinkElems[0] != 0) {
                     savedKind0 = mShrinkElems[0]->field_0xE;
                     mShrinkElems[0]->field_0xE = kind;
@@ -949,10 +851,10 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
 
     OSSetGQR5(OS_GQR_TYPE_S16, 14);
     mG3dMgr.initLightScales();
-    sLodCacheTailFlag = field_0x5C;
+    LodBufferBase = field_0x5C;
     LOD::UnkClass_8046368C::setupLodFrame(
-        &viewMtx->m, (u8*)field_0x94, (u8*)&mG3dMgr, field_0x5C + buf->field_0x48,
-        field_0x5C + buf->field_0x50, (u8*)&mSubObject, (u8*)field_0x90, (u32)field_0xC, (u32)field_0xA0);
+        &viewMtx->m, field_0x94, &mG3dMgr, field_0x5C + buf->field_0x48,
+        field_0x5C + buf->field_0x50, &mSubObject, field_0x90, field_0xC, (u16*)field_0xA0);
     LOD::UnkClass_804645CC::setupLodTexFog(mView_1C, &mG3dMgr);
 
     LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60 + field_0xBC;
@@ -960,9 +862,9 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
     u8* indTexMtx = field_0x5C + buf->field_0x5C;
     u8* texSel = field_0x5C + buf->field_0x28;
     u8* state = field_0x5C + buf->field_0x20;
-    LodStateRecords = state;
-    LodTexSelRecords = texSel;
-    LodIndTexMtxRecords = indTexMtx;
+    LodStateRecords = (LodStateRec*)state;
+    LodTexSelRecords = (LodTexSel*)texSel;
+    LodIndTexMtxRecords = (LodIndTexMtxEntry*)indTexMtx;
     if ((field_0x6C & 0x2000) && (field_0x6C & 0x1000)) {
         sLodTexPlttInfo = field_0xB0;
     }
@@ -1624,8 +1526,8 @@ void LOD::UnkClass_8046D144::updateViewLayers(LODBoxElem* view) {
     }
     if (view->field_0x1C != 0) {
         u8* group = field_0x5C + view->field_0x1C;
-        u16 value = *(u16*)group;
-        refreshGroupFromList(value, group + 2);
+        u16 count = *(u16*)group;
+        refreshGroupFromList(count, (LODTypedElem*)(group + 2));
     }
     updateElementsByDesc();
 }
@@ -1656,291 +1558,194 @@ void LOD::UnkClass_8046D144::updateBoxElement(LODBoxElem* box) {
     }
     if (box->field_0x1C != 0) {
         u8* group = field_0x5C + box->field_0x1C;
-        u16 value = *(u16*)group;
-        refreshGroupFromList(value, group + 2);
+        u16 count = *(u16*)group;
+        refreshGroupFromList(count, (LODTypedElem*)(group + 2));
     }
 }
 
-// refreshGroupFromList: per-pair element update driven by a { type, index }
-// group list.  `value` counts the 4-byte pairs at `data` (u16 type index at
-// +0x0, u16 element index at +0x2).  A per-element bitmap at +0x64 skips
-// already-processed elements (and records the bit-0x2-flagged ones); every
-// other element goes through the shared distance / type-match / plane-cull
-// core (same shape as updateElementsByDesc): direct-model types bind through
-// the scene, ResFile types resolve a slot, and survivors link into the
-// element chains unless the Notify gate or the kind check stops them.
-// The Fv retail symbol carries (value, data) in r4/r5; C linkage keeps the
-// exact name while exposing the register args (cf. updateElementsByDesc).
-// There are no member-form callers, so the member declaration is satisfied
-// by this definition.
-static inline f32 LODVecLenSq(const LODVec3f* v);
-// Chain-hoist pinning (MWCC_PATTERNS mpv fix): retail recomputes the
-// (u8*)self+0x20/0xCC/0xA44 derives at each use site, but the O4 scheduler
-// speculatively hoists them into prologue saved regs.  scheduling-off pins
-// advances to program order and stops the hoist.
-void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
-    f32 cZero = 0.0f;
-    LODVec3f delta;
-    LODVec3f work;
-    for (int i = 0; i < value; i++, data += 4) {
-        u16 idx = ((u16*)data)[1];
-        if (field_0x64[idx >> 5] & (1u << (idx & 31))) {
+// refreshGroupFromList: links every element of a box's list that is near enough
+// and inside the view cone into the draw chains.  The bitmap at field_0x64
+// keeps an element that several boxes list from being handled twice.
+void LOD::UnkClass_8046D144::refreshGroupFromList(u16 count, LODTypedElem* list) {
+    ml::CVec3 delta;
+    ml::CVec3 side;
+    for (int i = 0; i < count; i++, list++) {
+        u16 idx = list->mElem;
+        if (field_0x64[idx >> 5] & (1 << (idx & 0x1F))) {
             continue;
         }
-        LODElem20* elem = &field_0x4[idx];
-        if (elem->field_0x0 & 2) {
-            field_0x64[idx >> 5] |= (1u << (idx & 31));
+        if (field_0x4[idx].field_0x0 & 2) {
+            field_0x64[idx >> 5] |= 1 << (idx & 0x1F);
             continue;
         }
-        u16 t = ((u16*)data)[0];
-        LODTypeDesc18* td = &field_0x94[t];
-        LODElem48* ed = &field_0x90[idx];
-        // Paired-single SDK helpers (cf. MWCC_PATTERNS §1g): scalar f32 math
-        // never fuses into the retail psq_l/ps_sub/ps_sum0 sequences.
-        nw4r::math::VEC3Sub(
-            (nw4r::math::VEC3*)&delta,
-            ed->mPos,
-            &mViewPos);
-        f32 distSq = nw4r::math::VEC3Dot(
-            (const nw4r::math::VEC3*)&delta,
-            (const nw4r::math::VEC3*)&delta);
-        f32 lim = td->field_0xC;
-        lim *= lim;
-        if (!(distSq < lim)) {
+        LODElem48* desc = &field_0x90[idx];
+        LODTypeDesc18* type = &field_0x94[list->mType];
+        nw4r::math::VEC3Sub(delta, desc->mPos, mViewPos);
+        f32 distSq = ml::CVec3::dot(delta, delta);
+        if (!(type->field_0xC * type->field_0xC > distSq)) {
             continue;
         }
-        if (td->field_0x6 == 1) {
-            field_0x64[idx >> 5] |= (1u << (idx & 31));
-            mG3dMgr.bindResMdl(mView_1C,
-                td->field_0x0, idx, (const f32*)ed);
+        if (type->field_0x6 == 1) {
+            field_0x64[list->mElem >> 5] |= 1 << (list->mElem & 0x1F);
+            mG3dMgr.bindResMdl(mView_1C, type->field_0x0, idx, (const f32*)desc);
             continue;
         }
-        LODElem20* rec = &field_0x4[idx];
+        LODElem20* elem = &field_0x4[list->mElem];
         s32 slot;
-        if (td->mFlags & 0x8000) {
-            if (mG3dMgr.acquireResFileSlot(&mMemMan, td->field_0x0,
-                    &slot) == 0) {
+        if (type->mFlags & 0x8000) {
+            if (!mG3dMgr.acquireResFileSlot(&mMemMan, type->field_0x0, &slot)) {
                 continue;
             }
-            rec->field_0x0 |= 1;
+            elem->field_0x0 |= 1;
         } else {
-            slot = t;
-            rec->field_0x0 &= ~1u;
+            slot = list->mType;
+            elem->field_0x0 &= ~1;
         }
-        field_0x64[idx >> 5] |= (1u << (idx & 31));
-        f32 rad = ed->field_0x38;
-        f32 rad2 = rad * rad;
-        if (rad2 < distSq) {
-            f32 proj = nw4r::math::VEC3Dot(
-                &mViewDir,
-                (const nw4r::math::VEC3*)&delta);
-            f32 g = proj * field_0x38;
-            if (proj <= cZero && rad2 < g * g) {
-                continue;
+        field_0x64[list->mElem >> 5] |= 1 << (list->mElem & 0x1F);
+        f32 radiusSq = desc->field_0x38 * desc->field_0x38;
+        if (radiusSq < distSq) {
+            f32 depth = nw4r::math::VEC3Dot(mViewDir, delta);
+            if (depth <= 0.0f) {
+                f32 along = depth * field_0x38;
+                if (radiusSq < along * along) {
+                    continue;
+                }
+                nw4r::math::VEC3Scale(side, mViewDir, along);
+                nw4r::math::VEC3Sub(side, delta, side);
+                f32 limit = along * field_0x74 + desc->field_0x38 * field_0x78;
+                if (ml::CVec3::dot(side, side) > limit * limit) {
+                    continue;
+                }
+            } else {
+                f32 along = depth * field_0x38;
+                nw4r::math::VEC3Scale(side, mViewDir, along);
+                nw4r::math::VEC3Sub(side, delta, side);
+                f32 limit = along * field_0x74 + desc->field_0x38 * field_0x78;
+                if (ml::CVec3::dot(side, side) > limit * limit) {
+                    continue;
+                }
             }
-            nw4r::math::VEC3Scale(
-                (nw4r::math::VEC3*)&work,
-                &mViewDir, g);
-            nw4r::math::VEC3Sub(
-                (nw4r::math::VEC3*)&work,
-                (const nw4r::math::VEC3*)&delta,
-                (const nw4r::math::VEC3*)&work);
-            f32 limv = g * field_0x74 + rad * field_0x78;
-            f32 workSq = nw4r::math::VEC3Dot(
-                (const nw4r::math::VEC3*)&work,
-                (const nw4r::math::VEC3*)&work);
-            if (!(workSq < limv * limv)) {
-                continue;
-            }
-        }
-        if (field_0x68 & 0x10) {
-            if (ed->field_0x44 & 1) {
-                if (ScnRes_Notify2Word_E458(&mViewPos, ed)) {
+            if ((field_0x68 & 0x10) && (desc->field_0x44 & 1)) {
+                if (ScnRes_Notify2Word_E458(&mViewPos, desc)) {
                     continue;
                 }
             }
         }
-        if (rec->field_0xE == 0) {
-            continue;
+        if (elem->field_0xE != 0) {
+            elem->field_0x18 = slot;
+            linkElementToChains(elem, list->mType, &delta);
         }
-        rec->field_0x18 = (u16)slot;
-        linkElementToChains(rec, t, &delta);
     }
 }
 
-// Squared length of *v.
-// memory-resident, mirroring retail's store/reload shape.
-static inline f32 LODVecLenSq(const LODVec3f* v) {
-    return v->x * v->x + v->y * v->y + v->z * v->z;
-}
-
 // ---------------------------------------------------------------------------
-// updateElementsByDesc: per-descriptor element pass.  For every type descriptor the
-// shared-buffer u16 index list selects elements; each active element gets its
-// distance to the manager computed, is matched against the descriptor's type
-// table (direct model / ResFile slot / id-only paths), culled against the
-// manager plane pair, and finally updated through linkElementToChains with an
-// optional rotation matrix built from SinFIdx/CosFIdx.
+// updateElementsByDesc: the same pass for the animated elements, which can be
+// anywhere and are not in a box.  Each takes the first type of its descriptor
+// that is near enough, and gets the matrix it is drawn with.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::updateElementsByDesc() {
     if (field_0xA4 == 0) {
         return;
     }
-    f32 cZero = 0.0f;
-    f32 cAng = ml::deg2rad;
-    f32 cFIdx = 40.743664f;
-    f32 cOne = 1.0f;
-    LODOutRec* out = (LODOutRec*)field_0xC;
-    LODVec3f delta;
-    LODVec3f work;
+    LODOut48* out = field_0xC;
     LODDesc74* d = field_0x9C;
-
-    for (int di = 0; di < field_0xA4; di++, d++) {
-        u16* words = (u16*)(field_0x5C + d->field_0x18);
-        u16 tcount = d->field_0x6;
-        for (int k = 0; k < d->field_0x4; k++, out++) {
-            u16 idx = words[k];
-            LODElem20* rec = field_0x4 + idx;
-            if (rec->field_0x0 & 2) {
+    ml::CVec3 delta;
+    ml::CVec3 side;
+    for (int i = 0; i < field_0xA4; i++, d++) {
+        int typeCount = d->field_0x6;
+        u16* elems = (u16*)(field_0x5C + d->field_0x18);
+        for (int j = 0; j < d->field_0x4; j++, out++) {
+            LODElem20* elem = &field_0x4[elems[j]];
+            if (elem->field_0x0 & 2) {
                 continue;
             }
-            LODElem48* ed = field_0x90 + idx;
-
-            // Delta between the output position and the manager position.
-            LODVec3f delta;
-            delta.x = out->mPos[0] - mViewPos.x;
-            delta.y = out->mPos[1] - mViewPos.y;
-            delta.z = out->mPos[2] - mViewPos.z;
-            f32 distSq = delta.x * delta.x + delta.y * delta.y +
-                         delta.z * delta.z;
-
-            // One stack slot backs the resolved bind id: the ResFile path
-            // fills it through the callee's out-pointer.
-            s32 slot = 0;
-            for (int j = 0; j < tcount; j++) {
-                u16 t = d->mTypes[j];
-                LODTypeDesc18* tbl = &field_0x94[t];
-                f32 lim = tbl->field_0xC * tbl->field_0xC;
-                if (!(distSq < lim)) {
+            LODElem48* desc = &field_0x90[elems[j]];
+            nw4r::math::VEC3Sub(delta, out->mPos, mViewPos);
+            f32 distSq = ml::CVec3::dot(delta, delta);
+            for (int k = 0; k < typeCount; k++) {
+                LODTypeDesc18* type = &field_0x94[d->mTypes[k]];
+                if (!(type->field_0xC * type->field_0xC > distSq)) {
                     continue;
                 }
-                if (tbl->field_0x6 == 1) {
-                    // Direct model reference.
-                    mG3dMgr.bindResMdl(mView_1C,
-                        tbl->field_0x0, idx, (const f32*)ed);
+                s32 slot;
+                if (type->field_0x6 == 1) {
+                    mG3dMgr.bindResMdl(mView_1C, type->field_0x0, elems[j], (const f32*)desc);
                     break;
-                } else if (tbl->mFlags & 0x8000) {
-                    // ResFile slot path; on failure keep scanning types.
-                    if (mG3dMgr.acquireResFileSlot(&mMemMan, tbl->field_0x0,
-                            &slot) == 0) {
+                }
+                if (type->mFlags & 0x8000) {
+                    if (!mG3dMgr.acquireResFileSlot(&mMemMan, type->field_0x0, &slot)) {
                         continue;
                     }
-                    rec->field_0x0 |= 1;
+                    elem->field_0x0 |= 1;
                 } else {
-                    slot = t;
-                    rec->field_0x0 &= ~1u;
+                    slot = d->mTypes[k];
+                    elem->field_0x0 &= ~1;
                 }
-
-                // Plane culling against the manager's radius planes.
-                // The culling radius sits at ed+0x38.
-                f32 rad = ed->field_0x38;
-                f32 rad2 = rad * rad;
-                if (rad2 < distSq) {
-                    f32 proj = mViewDir.x * delta.x + mViewDir.y * delta.y +
-                               mViewDir.z * delta.z;
-                    f32 g = proj * field_0x38;
-                    if (proj <= cZero && rad2 < g * g) {
-                        continue;
-                    }
-                    work.x = delta.x - mViewDir.x * g;
-                    work.y = delta.y - mViewDir.y * g;
-                    work.z = delta.z - mViewDir.z * g;
-                    f32 limv = g * field_0x74 + rad * field_0x78;
-                    if (LODVecLenSq(&work) > limv * limv) {
-                        continue;
+                f32 radiusSq = desc->field_0x38 * desc->field_0x38;
+                if (radiusSq < distSq) {
+                    f32 depth = nw4r::math::VEC3Dot(mViewDir, delta);
+                    if (depth <= 0.0f) {
+                        f32 along = depth * field_0x38;
+                        if (radiusSq < along * along) {
+                            continue;
+                        }
+                        nw4r::math::VEC3Scale(side, mViewDir, along);
+                        nw4r::math::VEC3Sub(side, delta, side);
+                        f32 limit = along * field_0x74 + desc->field_0x38 * field_0x78;
+                        if (ml::CVec3::dot(side, side) > limit * limit) {
+                            continue;
+                        }
+                    } else {
+                        f32 along = depth * field_0x38;
+                        nw4r::math::VEC3Scale(side, mViewDir, along);
+                        nw4r::math::VEC3Sub(side, delta, side);
+                        f32 limit = along * field_0x74 + desc->field_0x38 * field_0x78;
+                        if (ml::CVec3::dot(side, side) > limit * limit) {
+                            continue;
+                        }
                     }
                 }
-
-                // Apply: record the resolved bind id and update the chain.
-                if (rec->field_0xE == 0) {
+                if (elem->field_0xE == 0) {
                     continue;
                 }
-                rec->field_0x18 = (u16)slot;
-                linkElementToChains(rec, t, &delta);
+                elem->field_0x18 = slot;
+                linkElementToChains(elem, d->mTypes[k], &delta);
                 if (d->field_0x24 & 0x1C) {
-                    // Rotation path: refresh the record's 3x3 from the
-                    // element descriptor, then post-multiply the enabled
-                    // axis rotations in bit order Y/X/Z.
-                    f32* om = out->mMtx;
-                    f32 scaleV = out->mOutput;
-                    bool built = false;
-                    f32 rm[12];
-                    om[0] = ed->mMtx[0]; om[1] = ed->mMtx[1];
-                    om[2] = ed->mMtx[2]; om[3] = cZero;
-                    om[4] = ed->mMtx[3]; om[5] = ed->mMtx[4];
-                    om[6] = ed->mMtx[5]; om[7] = cZero;
-                    om[8] = ed->mMtx[6]; om[9] = ed->mMtx[7];
-                    om[10] = ed->mMtx[8]; om[11] = cZero;
-                    if (d->field_0x24 & 0x04) {
-                        f32 prod = scaleV * d->field_0x34 * cAng;
-                        f32 s = nw4r::math::SinFIdx(cFIdx * prod);
-                        f32 c = nw4r::math::CosFIdx(cFIdx * prod);
-                        rm[0] = cOne; rm[1] = cZero; rm[2] = cZero; rm[3] = cZero;
-                        rm[4] = cZero; rm[5] = c;    rm[6] = -s;    rm[7] = cZero;
-                        rm[8] = cZero; rm[9] = s;    rm[10] = c;    rm[11] = cZero;
-                        built = true;
+                    f32 angle = out->field_0x44;
+                    bool rotated = false;
+                    ml::CMat34 rot;
+                    out->mMtx.set(
+                        desc->mMtx[0], desc->mMtx[1], desc->mMtx[2], 0.0f,
+                        desc->mMtx[3], desc->mMtx[4], desc->mMtx[5], 0.0f,
+                        desc->mMtx[6], desc->mMtx[7], desc->mMtx[8], 0.0f);
+                    if (d->field_0x24 & 0x4) {
+                        rot.setRotX(ml::math::degToRad(angle * d->field_0x34));
+                        rotated = true;
                     }
-                    if (d->field_0x24 & 0x08) {
-                        f32 prod = scaleV * d->field_0x38 * cAng;
-                        f32 s = nw4r::math::SinFIdx(cFIdx * prod);
-                        f32 c = nw4r::math::CosFIdx(cFIdx * prod);
-                        if (built) {
-                            f32 tm[12];
-                            tm[0] = c;     tm[1] = cZero; tm[2] = s;     tm[3] = cZero;
-                            tm[4] = cZero; tm[5] = cOne;  tm[6] = cZero; tm[7] = cZero;
-                            tm[8] = -s;    tm[9] = cZero; tm[10] = c;    tm[11] = cZero;
-                            PSMTXConcat((f32(*)[4])tm, (f32(*)[4])rm, (f32(*)[4])rm);
+                    if (d->field_0x24 & 0x8) {
+                        if (rotated) {
+                            rot.addRotY(ml::math::degToRad(angle * d->field_0x38));
                         } else {
-                            rm[0] = c;     rm[1] = cZero; rm[2] = s;     rm[3] = cZero;
-                            rm[4] = cZero; rm[5] = cOne;  rm[6] = cZero; rm[7] = cZero;
-                            rm[8] = -s;    rm[9] = cZero; rm[10] = c;    rm[11] = cZero;
-                            built = true;
+                            rot.setRotY(ml::math::degToRad(angle * d->field_0x38));
+                            rotated = true;
                         }
                     }
                     if (d->field_0x24 & 0x10) {
-                        f32 prod = scaleV * d->field_0x3C * cAng;
-                        f32 s = nw4r::math::SinFIdx(cFIdx * prod);
-                        f32 c = nw4r::math::CosFIdx(cFIdx * prod);
-                        if (built) {
-                            f32 tm[12];
-                            tm[0] = c;     tm[1] = -s;    tm[2] = cZero; tm[3] = cZero;
-                            tm[4] = s;     tm[5] = c;     tm[6] = cZero; tm[7] = cZero;
-                            tm[8] = cZero; tm[9] = cZero; tm[10] = cOne;  tm[11] = cZero;
-                            PSMTXConcat((f32(*)[4])tm, (f32(*)[4])rm, (f32(*)[4])rm);
+                        if (rotated) {
+                            rot.addRotZ(ml::math::degToRad(angle * d->field_0x3C));
                         } else {
-                            rm[0] = c;     rm[1] = -s;    rm[2] = cZero; rm[3] = cZero;
-                            rm[4] = s;     rm[5] = c;     rm[6] = cZero; rm[7] = cZero;
-                            rm[8] = cZero; rm[9] = cZero; rm[10] = cOne;  rm[11] = cZero;
-                            built = true;
+                            rot.setRotZ(ml::math::degToRad(angle * d->field_0x3C));
                         }
                     }
-                    PSMTXConcat((f32(*)[4])om, (f32(*)[4])rm, (f32(*)[4])om);
-                    // Restore the record's own translation column.
-                    om[3] = out->mPos[0];
-                    om[7] = out->mPos[1];
-                    om[11] = out->mPos[2];
+                    ml::CMat34::mul(out->mMtx, rot, out->mMtx);
+                    out->mMtx.m[0][3] = out->mPos.x;
+                    out->mMtx.m[1][3] = out->mPos.y;
+                    out->mMtx.m[2][3] = out->mPos.z;
                 } else {
-                    // No rotation: plain copy keeping the record translation.
-                    f32 px = out->mPos[0];
-                    f32 py = out->mPos[1];
-                    f32 pz = out->mPos[2];
-                    f32* dst = out->mMtx;
-                    dst[0] = ed->mMtx[0]; dst[1] = ed->mMtx[1];
-                    dst[2] = ed->mMtx[2]; dst[3] = px;
-                    dst[4] = ed->mMtx[3]; dst[5] = ed->mMtx[4];
-                    dst[6] = ed->mMtx[5]; dst[7] = py;
-                    dst[8] = ed->mMtx[6]; dst[9] = ed->mMtx[7];
-                    dst[10] = ed->mMtx[8]; dst[11] = pz;
+                    out->mMtx.set(
+                        desc->mMtx[0], desc->mMtx[1], desc->mMtx[2], out->mPos.x,
+                        desc->mMtx[3], desc->mMtx[4], desc->mMtx[5], out->mPos.y,
+                        desc->mMtx[6], desc->mMtx[7], desc->mMtx[8], out->mPos.z);
                 }
                 break;
             }
@@ -1967,58 +1772,30 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
     for (_reslist_node<CScnItem*>* node = anchor->mNext; node != anchor; node = node->mNext) {
         if (node->mItem != field_0xB4) continue;
         notFound = false;
-        if (!(field_0x6C & 0x1000)) field_0x6C |= 0x1000;
-        // Texture-name table resolved ahead of the downcast (both pointers
-        // stay live across the RTTI helper call).
+        if (field_0x6C & 0x1000) break;
+        field_0x6C |= 0x1000;
         u8* buf = field_0x5C;
         LODTexGroup* group = (LODTexGroup*)(buf + ((LOLDBufHdr*)buf)->field_0x70);
-        u32* entries = group->mOffsets;
-        // Downcast the scene item to the nw4r model wrapper.
-        CScnItemModelNw4r* mdlItem =
-            dynamic_cast<CScnItemModelNw4r*>(node->mItem);
-        if (mdlItem == NULL) break;
-        nw4r::g3d::ResMdl resMdl(mdlItem->field_0x146C);
-        u32 numEntries = resMdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
+        u32* names = group->mOffsets;
+        CScnItemModelNw4r* model = dynamic_cast<CScnItemModelNw4r*>(node->mItem);
+        if (model == NULL) break;
+        nw4r::g3d::ResMdl mdl(model->field_0x146C);
+        int numEntries = mdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
         int count = group->mCount;
-        int outIdx = 0;
-        for (int i = 0; i < count; i++, outIdx++, entries++) {
-            const char* name = (const char*)((u8*)group + *entries);
-            for (int j = 0; j < (int)numEntries; j++) {
-                nw4r::g3d::ResTexPlttInfo info =
-                    resMdl.GetResTexPlttInfoOffsetFromTexName(j);
-                if (info.ptr() == NULL)
-                    nw4r::db::Panic(sG3dRestexpltinfoAcFileName, 0x20, sLodObjectNotValidFmt,
-                                    sResTexPlttInfoOffsetStr, &sLodRefStr);
-                if (*(u32*)info.ptr() == 0)
-                    nw4r::db::Panic(sG3dRestexplttinfoAcFileName, 0x26, sLodMemInfoNullMsg);
-                if (info.ptr() == NULL)
-                    nw4r::db::Panic(sG3dRestexplttinfoAcFileNameB, 0x20, sLodMemPanicFuncName,
-                                    sResTexPlttInfoOffsetStr, &sRefStrLodA);
-                // Follow the palette offset (+0x08); result must stay aligned.
-                u8* tex = (u8*)info.ptr();
-                if (*(u32*)(tex + 8) != 0) {
-                    tex += *(u32*)(tex + 8);
-                    if ((u32)tex & 3)
-                        nw4r::db::Panic(sG3dResmatAcFileName, 0x230, sLodMemManAlign4AssertMsg);
-                } else {
-                    tex = 0;
-                }
-                // Store/reload the resolved pointer through +0xB0 (retail
-                // re-reads the base for the null check).
-                ((u32*)field_0xB0)[outIdx] = (u32)tex;
-                if (((u32*)field_0xB0)[outIdx] == 0)
-                    nw4r::db::Panic(sG3dResmatAcFileNameB, 0x230, sObjectNotValidFmt,
-                                    sLodMemPanicMsgB, &sLodPanicRefStr3);
-                const char* texName =
-                    tex ? (const char*)(tex + *(u32*)tex) : 0;
-                if (strcmp(texName, name) == 0) break;
+        for (int i = 0; i < count; i++) {
+            const char* name = (const char*)group + names[i];
+            for (int j = 0; j < numEntries; j++) {
+                nw4r::g3d::ResTexPlttInfoOffset offset =
+                    mdl.GetResTexPlttInfoOffsetFromTexName((u32)j);
+                field_0xB0[i] = offset.GetResTexPlttInfo(0);
+                if (strcmp(field_0xB0[i].GetName(), name) == 0) break;
             }
         }
         break;
     }
     if (notFound) {
-        field_0xB4 = 0;
         field_0x6C &= ~0x1800u;
+        field_0xB4 = 0;
     }
 }
 
@@ -2074,7 +1851,7 @@ void LOD::UnkClass_8046D144::unlinkElement(LODElem20* elem) {
 // 0..0xff range based on the squared horizontal length of `v`.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::linkElementToChains(
-    LODElem20* elem, u16 id, const LODVec3f* v)
+    LODElem20* elem, u16 id, const ml::CVec3* v)
 {
 
     LODTypeDesc18* desc = &field_0x94[id];
@@ -2233,7 +2010,7 @@ void LOD::UnkClass_8046D144::rebuildElementChains(int count) {
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
     if ((elem->field_0x0 & 0x1000) && (elem->field_0x0 & 0x2000)) {
-        u8 cnt = elem->field_0x1C;
+        s32 cnt = elem->field_0x1C;
         if (cnt + 1 >= 0x5A) {
             // Expired element: clear the enable bit; unlink when idle.
             elem->field_0x0 &= ~0x2000;
@@ -2329,7 +2106,7 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                 }
                 if (rec->field_0x0 & 1) {
                     LOD::UnkClass_80468434::submitLodBillMtx(
-                        rec->field_0x8, (const f32*)desc, elem->field_0x1D);
+                        rec->field_0x8, desc, elem->field_0x1D);
                     if (changed) {
                         CScnColiHandle* p = getScnHandle();
                         p->clearOutFlag(elem->field_0x1D);
@@ -2379,7 +2156,7 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
     int countA4 = field_0xA4;
     if (countA4 == 0) return;
     LODDesc74* desc = field_0x9C;
-    LODOut48* out = (LODOut48*)field_0xC;
+    LODOut48* out = field_0xC;
     nw4r::math::VEC3 tmp;
     u8* ps = (u8*)desc + countA4 * 0x74;  // PS vector stream after descriptors
     for (int i = 0; i < field_0xA4; i++, desc++) {
@@ -2420,8 +2197,7 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
                 nw4r::math::VEC3Scale(&tmp, &desc->field_0x28,
                                       f3 * out->field_0x40);
             }
-            ml::CVec3 pos(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
-            *(ml::CVec3*)&out->field_0x30 = pos;
+            out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
             out->field_0x44 = f2 * out->field_0x40 * 360.0f * out->field_0x3C;
         }
     }
@@ -2444,39 +2220,24 @@ void LOD::UnkClass_8046D144::bindLodChildren(const nw4r::math::MTX34* viewMtx) {
     mG3dMgr.resetChildMasks();
     mG3dMgr.resetLightColor();
 
-    // Group table: view -> +0x64 -> +0x8, plus the leading 0x14 skip.
-    int* flagA = sLodAttnFnTable;
-    int* flagB = sLodDiffuseFnTable;
-    // Group table: view -> +0x64 -> +0x8, plus the leading 0x14 skip.
-    u8* view = (u8*)mView_1C;
-    u8* tbl = *(u8**)(view + 0x64);
-    tbl = *(u8**)(tbl + 8);
-    u8* grp = tbl + 0x14;
-    int g = 0;
-    do {
-        *flagA = 2;
+    CLightEnv& env = mView_1C->mLightMan->mLight->mEnv;
+    for (int g = 0; g < 3; g++) {
+        sLodAttnFnTable[g] = 2;
+        CLight* d = env.mSlotPtrs[g + 1];
+        s32 count = env.mSlotCounts[g + 1];
         int seen = 0;
-        int i = 0;
-        CLight* d = *(CLight**)(grp + 0x1144);
-        s32 count = *(s32*)(grp + 0x1154);
-        while (i < count) {
+        for (int i = 0; i < count; i++, d++) {
             if (d->unk30 & 0x10000) {
                 mG3dMgr.registerChildSlot(d, mtx, g);
                 seen++;
             }
-            i++;
-            d++;
         }
         if (seen != 0) {
-            *flagB = 2;
+            sLodDiffuseFnTable[g] = 2;
         } else {
-            *flagB = 0;
+            sLodDiffuseFnTable[g] = 0;
         }
-        grp += 4;
-        flagB++;
-        flagA++;
-        g++;
-    } while (g < 3);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2589,8 +2350,8 @@ s32 LOD::LODG3dMgr::acquireResFileSlot(LOD::LODMemMan* pool, s32 id, s32* out) {
                 mChildren[j].mId = (s16)id;
                 mChildren[j].mBlock = block;
                 mChildren[j].mFlags |= 1;
-                // The child's resource file follows the block.
-                mChildren[j].mResFile = nw4r::g3d::ResFile(block + ((LODPoolBlock*)block)->field_0x14);
+                mChildren[j].mResFile =
+                    nw4r::g3d::ResFile(block + ((LODPoolBlock*)block)->field_0x14);
                 mChildren[j].mResFile.Init();
                 break;
             }
@@ -2794,14 +2555,9 @@ kind34:
 otherKind:
     p->mUsedMask |= 1 << p->mSlotCount;
 floatsDone:
-    f32* dst = p->mDirScales[p->mSlotCount];
     f32 s = light->mIntensity;
-    ml::CCol4 col;
-    col.r = light->mColor.r * s;
-    col.g = light->mColor.g * s;
-    col.b = light->mColor.b * s;
-    col.a = light->mColor.a;
-    *(ml::CCol4*)dst = col;
+    ml::CCol4 col = light->getScaledColor(s);
+    p->mSlotColors[p->mSlotCount] = col;
     light->initGXLight(&p->mLightObjs[p->mSlotCount], mtx);
     p->mDoneMask |= 1 << p->mSlotCount;
     p->mSlotCount++;

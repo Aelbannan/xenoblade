@@ -1,6 +1,5 @@
 #pragma once
 
-#include <monolib/scn/MaruShadowData.hpp>
 #include <monolib/util/MemManager.hpp>
 
 struct UnkClass_8047E064; // 0x28-byte walk node (code_8047D2AC.cpp)

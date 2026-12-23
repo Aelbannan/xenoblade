@@ -86,10 +86,3 @@ public:
 // sets the float defaults, disables every LightObj and wires each CLight to
 // its LightObj. ~CScnEnvLgtData() destroys the two arrays. Both are defined
 // in code_804BF59C.cpp; CScnItemModel embeds one at +0x31C.
-
-// ---------------------------------------------------------------------------
-// No-op constructor for trivial sub-object initialization via __construct_array.
-// Used by sinit_804BF540 to construct an array of 32 objects (0x24 bytes each)
-// at sColiHitList. Since BSS zero-init suffices, the constructor body is empty.
-// ---------------------------------------------------------------------------
-extern "C" void ScnEnvLgt_noopF59C(void);

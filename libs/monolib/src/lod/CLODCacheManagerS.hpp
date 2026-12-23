@@ -11,12 +11,14 @@ struct LodTexSel;
 struct LodStateRec;
 struct LODElem20;
 struct LODElem48;
-struct LodPickObj;
+struct LODTypeDesc18;
+struct LODOut48;
 
 void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c);
 
 namespace LOD {
 class LODG3dMgr;
+class UnkClass_8046A530;
 
 // One table reference in the LOD cache file header: byte offset from the file
 // base and the table's element count.
@@ -98,10 +100,10 @@ public:
     static void dispatchLodPair(Mtx mtx, s32 index);
     static void setLodRotation(Mtx mtx, f32 angle);
     static f32 getLodCacheObject(s32 index);
-    static void setupLodFrame(const Mtx* input, u8* records78, u8* records84, u8* texBase70, u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88);
+    static void setupLodFrame(const Mtx* input, LODTypeDesc18* types, LODG3dMgr* g3dMgr, u8* texBase70, u8* clrBase74, UnkClass_8046A530* swings, LODElem48* elems, LODOut48* outs, const u16* outIndices);
     static void dispatchLodDraw(LODElem20* p);
     static void bindLodCache(u32 index, u32 value, f32 scale);
-    static s32 dispatchLodPick(const LodPickObj* obj);
+    static s32 dispatchLodPick(const LODTypeDesc18* obj);
     static s32 isRangeActive(const LodDrawHeader* obj);
 };
 

@@ -421,44 +421,6 @@ struct ResTexPlttInfoData {
     u8 PADDING_0x33;        // at 0x33
 };
 
-class ResTexPlttInfo : public ResCommon<ResTexPlttInfoData> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResTexPlttInfo);
-
-    bool Bind(const ResFile file, ResTexObj texObj, ResTlutObj tlutObj);
-    void Release(ResTexObj texObj, ResTlutObj tlutObj);
-
-    ResName GetTexResName() const {
-        const ResTexPlttInfoData& r = ref();
-
-        if (r.nameTex != 0) {
-            return NW4R_G3D_OFS_TO_RESNAME(&r, r.nameTex);
-        }
-
-        return ResName(NULL);
-    }
-
-    ResTex GetResTex() const;
-
-    ResName GetPlttResName() const {
-        const ResTexPlttInfoData& r = ref();
-
-        if (r.namePltt != 0) {
-            return NW4R_G3D_OFS_TO_RESNAME(&r, r.namePltt);
-        }
-
-        return ResName(NULL);
-    }
-
-    bool IsCIFmt() const {
-        return ref().namePltt != 0;
-    }
-
-private:
-    void BindTex_(const ResTex tex, ResTexObj texObj);
-    void BindPltt_(const ResPltt pltt, ResTlutObj tlutObj);
-};
-
 /******************************************************************************
  *
  * ResMat

@@ -7333,3 +7333,17 @@ either zero and unrelocated in retail or present there at its raw offset. A whol
   17.6), logged in attempts.jsonl. Wrong tables and byte order in mpv_vlc and mpv_umc corrected.
 - `pib` in mwsfdcre is our name for a word that US has and JP does not.
 - Open: StartCharge/CModelDispMakeCrystal merge (w8 round 3), the three price functions' register order, CTaskREvent::Move.
+
+## 2026-12-23: LOD, scene walk and CScn_80496B0C (w1 round 5), views and scene resources (w9 round 2)
+
+- Finished: UnkClass_8046368C, code_80468434, CScn_80496B0C, code_804F0258, code_804F2E44, code_804F3988, CAnimPlayerRef.
+- code_804CC2B8 loses `-inline noauto`: its helpers are `inline`, which puts the callers over the inline budget as in retail.
+  No code calls the CMat34 constructor by name any more, so MathCalls.hpp drops it.
+- Real static objects replace hand-written initialisers (CMat34 arrays, ScnResourceEntry array, sUnkSceneMgrBlock in its owner).
+- CScn_80496B0C: crossfade end tests were inverted, and slot 1's weight was added twice. LOD: wrong wrap bits, masks and one missing
+  indirection in LodCurrentResFile. Corrected from retail's branches.
+- `getNodeCenter` (UnkClass_8047E110) is a reconstructed dead-stripped member: retail pools 0.25 before a constant no
+  surviving earlier function uses. Name guessed. Also guessed: CVec3::clamp, isLinked, isCandidatesDisjoint, isOpaqueWhite.
+- ResTex/ResPltt alignment asserts test 0x1f, from retail's assert strings.
+- Lead: `python tools/coop/link_gate.py` run directly prints nothing; use `python -m tools.coop.run link-gate`.
+- Open: ScnRes_ResolveGroundHeight, ScnRes_ProjectTracked; the weak-copy comparison in code_804645CC (w1 round 6).

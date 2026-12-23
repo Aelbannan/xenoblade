@@ -294,9 +294,9 @@
   "libs/monolib/include/monolib/math/MTRand.hpp": {},
   "libs/monolib/include/monolib/math/Main.hpp": {},
   "libs/monolib/include/monolib/math/MathCalls.hpp": {
-   "extern_c_nonlbl_decl": 14,
-   "self_params": 12,
-   "void_ptr": 12
+   "extern_c_nonlbl_decl": 13,
+   "self_params": 11,
+   "void_ptr": 11
   },
   "libs/monolib/include/monolib/math/MathConstants.hpp": {},
   "libs/monolib/include/monolib/math/Random.hpp": {},
@@ -408,7 +408,6 @@
   "libs/monolib/include/monolib/scn/ExtendedTexObj.hpp": {},
   "libs/monolib/include/monolib/scn/ICulling.hpp": {},
   "libs/monolib/include/monolib/scn/IScnRender.hpp": {},
-  "libs/monolib/include/monolib/scn/MaruShadowData.hpp": {},
   "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {},
   "libs/monolib/include/monolib/scn/ScnResWork.hpp": {},
   "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp": {},
@@ -421,9 +420,7 @@
    "extern_c_nonlbl_decl": 14,
    "void_ptr": 4
   },
-  "libs/monolib/include/monolib/scn/code_804BF59C.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/include/monolib/scn/code_804BF59C.hpp": {},
   "libs/monolib/include/monolib/util.hpp": {},
   "libs/monolib/include/monolib/util/BoolUtils.hpp": {},
   "libs/monolib/include/monolib/util/CChildListNode.hpp": {},
@@ -521,7 +518,7 @@
   },
   "libs/monolib/src/coli/code_804A7878.cpp": {
    "c_style_prim_ptr_cast": 10,
-   "c_style_ptr_cast": 31,
+   "c_style_ptr_cast": 23,
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
@@ -631,12 +628,8 @@
   "libs/monolib/src/core/code_804F0258.cpp": {
    "reinterpret_cast": 1
   },
-  "libs/monolib/src/core/code_804F0F2C.cpp": {
-   "reinterpret_cast": 23
-  },
-  "libs/monolib/src/core/code_804F1F18.cpp": {
-   "reinterpret_cast": 2
-  },
+  "libs/monolib/src/core/code_804F0F2C.cpp": {},
+  "libs/monolib/src/core/code_804F1F18.cpp": {},
   "libs/monolib/src/core/code_804F2E44.cpp": {},
   "libs/monolib/src/core/code_804F3988.cpp": {},
   "libs/monolib/src/device/CDevice.cpp": {
@@ -820,48 +813,33 @@
    "void_ptr": 2
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
-   "c_style_prim_ptr_cast": 41,
+   "c_style_prim_ptr_cast": 23,
    "c_style_ptr_cast": 29,
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 2,
-   "extern_cpp_decl": 4,
+   "extern_c_nonlbl_decl": 1,
    "goto_count": 3,
-   "ptr_arith": 9,
-   "ptr_to_int_cast": 2,
+   "ptr_arith": 6,
    "reg_local": 4,
    "void_ptr": 1
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 6,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 5,
    "extern_cpp_decl": 3,
-   "ptr_arith": 1,
    "reg_local": 5
   },
   "libs/monolib/src/lod/code_804645CC.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_def": 1,
-   "goto_count": 7,
-   "ptr_to_int_cast": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/lod/code_80468434.cpp": {
-   "c_style_prim_ptr_cast": 29,
-   "c_style_ptr_cast": 13,
-   "deref_arith": 2,
-   "ptr_arith": 18,
-   "ptr_pun_deref": 2,
-   "reinterpret_cast": 12
+   "c_style_prim_ptr_cast": 15,
+   "c_style_ptr_cast": 14,
+   "ptr_arith": 10,
+   "ptr_pun_deref": 1,
+   "reinterpret_cast": 10
   },
-  "libs/monolib/src/lod/code_8046859C.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 2
-  },
-  "libs/monolib/src/lod/code_80468B54.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 2
-  },
+  "libs/monolib/src/lod/code_8046859C.cpp": {},
+  "libs/monolib/src/lod/code_80468B54.cpp": {},
   "libs/monolib/src/lod/code_8046A530.cpp": {
    "extern_cpp_decl": 3,
    "reg_local": 1
@@ -913,7 +891,7 @@
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 21,
+   "c_style_ptr_cast": 16,
    "extern_cpp_decl": 6,
    "ptr_arith": 1,
    "ptr_pun_deref": 4,
@@ -1134,12 +1112,7 @@
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_decl": 2
   },
-  "libs/monolib/src/scn/CScn_80496B0C.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 16,
-   "ptr_arith": 13,
-   "void_ptr": 1
-  },
+  "libs/monolib/src/scn/CScn_80496B0C.cpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {},
@@ -1148,13 +1121,10 @@
    "c_style_ptr_cast": 13
   },
   "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
-   "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 18,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 6,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 3,
-   "goto_count": 20,
-   "ptr_to_int_cast": 10,
+   "ptr_to_int_cast": 8,
    "reg_local": 1,
    "void_ptr": 1
   },
@@ -1171,19 +1141,13 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
-   "c_style_ptr_cast": 8,
    "extern_c_nonlbl_decl": 1,
    "pseudo_member": 4,
    "void_ptr": 4
   },
   "libs/monolib/src/scn/code_804BE62C.cpp": {
-   "c_style_ptr_cast": 7,
-   "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 1,
-   "hand_vptr_call": 1,
-   "ptr_arith": 1,
-   "ptr_pun_deref": 1,
-   "ptr_to_int_cast": 3
+   "c_style_ptr_cast": 1,
+   "ptr_arith": 1
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -7135,6 +7099,14 @@
    "to": 12,
    "date": "2026-12-23",
    "reason": "the CMat34 constructor declaration moved here from code_804CC2B8.hpp, it goes away when code_804CC2B8 and UnkClass_8046368C use real CMat34 objects"
+  },
+  {
+   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 13,
+   "to": 14,
+   "date": "2026-12-23",
+   "reason": "typed LOD records replace byte pointers, the primitive pointer casts fall from 34 to 16 in the same change"
   }
  ]
 }

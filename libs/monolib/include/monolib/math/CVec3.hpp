@@ -62,6 +62,16 @@ namespace ml {
             z = vec.z;
         }
 
+        // name-guess: limits each component to [-limit, limit].
+        void clamp(float limit){
+            if(x > limit) x = limit;
+            if(y > limit) y = limit;
+            if(z > limit) z = limit;
+            if(x < -limit) x = -limit;
+            if(y < -limit) y = -limit;
+            if(z < -limit) z = -limit;
+        }
+
         void setZero(){
             *this = zero;
         }

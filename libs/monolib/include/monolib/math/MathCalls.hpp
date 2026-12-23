@@ -20,7 +20,6 @@ extern "C" {
     void __ct__Q22ml5CQuatFv(void* self);
     void* __ct__Q22ml5CCol4FRCQ22ml5CCol4(void* self, const void* col);
     void setFromTo__Q22ml5CQuatFRCQ22ml5CVec3RCQ22ml5CVec3(void* self, const void* from, const void* to);
-    void __ct__Q22ml6CMat34Fv(void* self);
     float degToRad__Q22ml4mathFf(float deg);
     float sqrt__Q22ml4mathFf(float x);
 }

@@ -16,7 +16,7 @@
 
 // [.sbss] 0x80665738-0x8066576C (52B) - definitions (address order mirrors the
 // retail symbol layout: 7x4B pointers, f32, u16+pad (8B span), fnptr+pad (8B
-// span), tail global).
+// span).
 LOD::CLODCacheManagerS* sLodCacheRecords;  // cache records, stride 0xC
 LOD::LODDistEntry* sLodDistTable;   // distance table, stride 8
 LOD::LODLevelEntry* sLodLevelTable;   // level table, stride 0x10
@@ -27,7 +27,6 @@ u16* sLodPairTable;   // pair table, stride 2
 f32 sLodThresholdDist;     // LOD threshold distance
 u16 sLodEntryKeyThreshold;     // per-entry distance key threshold (8B retail span)
 LOD::LODRecordFn sLodRecordLookupFn __attribute__((aligned(8)));  // active record lookup fn (8B retail span)
-__declspec(align(8)) u32 sLodCacheTailFlag;  // retail tail global (aligns .sbss 8)
 extern void (*sLodRecordDispatchTable[])(Mtx, f32);  // .data dispatch
 
 using namespace LOD;

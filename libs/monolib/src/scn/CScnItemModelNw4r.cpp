@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "nw4r_g3d.mch"
+#include "monolib/math/CQuat.hpp"
 #include <harness_catalog.h>
 #include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
@@ -91,7 +92,6 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         this->field_0x16C0 = 7;
     }
 
-    // ResFile wrapper (alignment-panics on the raw data pointer).
     nw4r::g3d::ResFile resFile(resFileData);
 
     // MEMAllocator adapter at +0x16A4: an 8-byte funcs table (alloc/free)
@@ -2121,7 +2121,6 @@ void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* worldMtxBase) {
     if (scale > 1.0f) {
         scale = 1.0f;
     }
-    nw4r::math::VEC3 tmpVec;   // shared slot: direction, then kept translation
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4rShadowNode* node = &shadowNodes[i];
         if (node->id == -1) {
@@ -2203,48 +2202,24 @@ void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* worldMtxBase) {
         if (diff.x != 0.0f || diff.z != 0.0f) {
             // Build a rotation tilting the -Y axis toward the horizontal
             // direction of the offset.
-            nw4r::math::VEC3& dir = tmpVec;
+            ml::CVec3 dir;
             dir.x = diff.x;
             dir.z = diff.z;
             dir.y = -1.0f;
             f32 dlen = dir.y * dir.y + dir.x * dir.x + dir.z * dir.z;
             if (dlen == 0.0f) {
-                dir = *(nw4r::math::VEC3*)&ml::CVec3::zero;
+                dir = ml::CVec3::zero;
             } else {
-                PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
+                PSVECNormalize(dir, dir);
             }
-            nw4r::math::VEC3 up;
-            up.x = 0.0f;
-            up.y = -1.0f;
-            up.z = 0.0f;
-            f32 dot = up.x * dir.x + up.y * dir.y + up.z * dir.z;
-            nw4r::math::VEC3 quat;
-            quat.x = 0.0f;
-            quat.y = 1.0f;
-            quat.z = 0.0f;
-            f32 quatW = 0.0f;
-            if (dot >= -0.9999f) {
-                nw4r::math::VEC3 cross;
-                PSVECCrossProduct((const Vec*)&up, (const Vec*)&dir,
-                                  (Vec*)&cross);
-                f32 sinH = nw4r::math::FSqrt((1.0f + dot) * 2.0f);
-                f32 invSin = 1.0f / sinH;
-                quat.x = cross.x * invSin;
-                quat.y = cross.y * invSin;
-                quat.z = cross.z * invSin;
-                quatW = 0.5f * sinH;
-            }
-            // Quaternion -> rotation matrix (w kept separate, retail layout).
-            Quaternion q;
-            q.x = quat.x;
-            q.y = quat.y;
-            q.z = quat.z;
-            q.w = quatW;
-            PSMTXQuat(rotMtx.m, &q);
+            ml::CVec3 up(0.0f, -1.0f, 0.0f);
+            ml::CQuat q;
+            q.setFromTo(up, dir);
+            PSMTXQuat(rotMtx.m, q);
         } else {
             PSMTXIdentity(rotMtx.m);
         }
-        nw4r::math::VEC3& keep = tmpVec;
+        ml::CVec3 keep;
         keep.x = worldMtx->m[0][3];
         keep.y = worldMtx->m[1][3];
         keep.z = worldMtx->m[2][3];
@@ -2805,9 +2780,5 @@ u32 sNw4rFailedIsValidMsg[170] = {
     0x00000000, 0x00000000,
 };
 
-
-// [.sbss] 0x806658D8-0x806658E8 (16B): one-shot allocator-switch byte
-// (hpp: extern u8) + 7 pad bytes, then the second 8-byte zero-fill slot.
+// one-shot allocator switch
 u8 gScnImN4AllocPathFlag;
-u32 gScnImN4AllocPathFlag_pad;
-f32 sMaruShadowDepthScale[2];

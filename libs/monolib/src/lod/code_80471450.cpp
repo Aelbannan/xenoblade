@@ -5,7 +5,7 @@
 // TU boundary evidence (docs/design/float_pool.md 4.1/S5): retail
 // .sdata2 0x8066A718..0x8066A728 (1.0f, 0x000000FF, 255.0f) duplicates the
 // LODMemMan pool's 1.0f/255 and is used only from initLightScales on; that
-// text alone references .rodata 0x80523D90 and .sbss 0x80665830
+// text alone references .rodata 0x80523D90 (the empty name) and .sbss 0x80665830
 // (LodMemPersistentBuffer), while everything before it references only
 // .sdata2 ..0x8066A714, the vtable and the RTTI name string.
 
@@ -20,11 +20,8 @@
 using LOD::LODChildLight;
 using LOD::LODG3dMgr;
 
-// .rodata zeroed reset-name slot ("" seeded into the name buffer by the
-// reset/init paths).
-extern "C" __declspec(section ".rodata") const char lbl_eu_80523D90[8] = {0};
-
-// .sbss 0x80665830..0x80665838: shared persistent buffer handle.
+// .sbss 0x80665830..0x80665838: shared persistent buffer handle and an
+// unreferenced word.
 int LodMemPersistentBuffer;
 u32 lbl_eu_80665834;
 
@@ -96,9 +93,9 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
     GXColor baseColor = {0, 0, 0, 255};
     for (; i < p->mSlotCount; i++) {
         if (p->mUsedMask & (1 << i)) {
-            f32 c0 = mLightScale * (limit * p->mDirScales[i][0]);
-            f32 c1 = mLightScale * (limit * p->mDirScales[i][1]);
-            f32 c2 = mLightScale * (limit * p->mDirScales[i][2]);
+            f32 c0 = mLightScale * (limit * p->mSlotColors[i].r);
+            f32 c1 = mLightScale * (limit * p->mSlotColors[i].g);
+            f32 c2 = mLightScale * (limit * p->mSlotColors[i].b);
             if (c0 > limit) c0 = limit;
             if (c1 > limit) c1 = limit;
             if (c2 > limit) c2 = limit;
@@ -286,16 +283,11 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
             }
         }
     }
-    // Two-step local alias forces MWCC to materialise the full string
-    // address into r31 up front (lis@ha + addi@l adjacent) and reuse it via
-    // mr for both calls (same recipe as clearFlagAndResetName).
-    const char* src = (const char*)&lbl_eu_80523D90;
-    const char* name = src;
     mElementList = 0;
     mFlags = 1;
     mView_1C = (u8*)size;
     mFile = 0;
-    mName = name;
+    mName = "";
 }
 
 // ---------------------------------------------------------------------------
@@ -328,13 +320,7 @@ void LOD::LODMemMan::resetManagerState() {
     }
     mElementList = 0;
     mFlags = 0;
-    const char* name = static_cast<const char*>(
-        static_cast<const void*>(lbl_eu_80523D90));
-    // Reset-name re-seed.  NOTE (open item): retail coalesces &lbl_eu_80523D90
-    // into r31 (lis@ha + addi@l adjacent, reused via mr); the Wii backend
-    // always splits it (ha-base in r31 + per-use @l folds), one instruction
-    // short - the documented adx_fsvr lis/addi coalescing ceiling.
-    mName = name;
+    mName = "";
 }
 
 // ---------------------------------------------------------------------------
@@ -357,20 +343,11 @@ void LOD::LODMemMan::cancelFileAndRelease() {
 }
 
 // ---------------------------------------------------------------------------
-// clearFlagAndResetName: clear flag bit 2 of the +0x20 word, then re-seed the reset-
-// time name string: store strlen(lbl_eu_80523D90) into +0x74 and copy the
-// string into +0x34 (retail hoists the string address into r31 up front).
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// clearFlagAndResetName: clear flag bit 2 of the +0x20 word, then re-seed the reset-
-// time name string: store strlen(lbl_eu_80523D90) into +0x74 and copy the
-// string into +0x34 (retail hoists the string address into r31 up front).
+// clearFlagAndResetName: clear flag bit 2 of the +0x20 word and empty the name.
 // ---------------------------------------------------------------------------
 void LOD::LODMemMan::clearFlagAndResetName() {
-    const char* src = (const char*)&lbl_eu_80523D90;
-    const char* name = src;
     mFlags &= ~4u;
-    mName = name;
+    mName = "";
 }
 
 // ---------------------------------------------------------------------------

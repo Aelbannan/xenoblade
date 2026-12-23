@@ -95,11 +95,8 @@ extern "C" void ScnRes_XCrossCbThunk_E628(s32 flag);
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset);
 int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
-void ScnRes_DispatchCrossCb_EEEC();
+s32 ScnRes_DispatchCrossCb_EEEC(s32 index);
 extern "C" s32 ScnRes_ValidateCrossing(s32 idx);
 s32 ScnRes_RecordCrossing(s32 index);
 void ScnRes_InstallCrossCb_F3B4(s32 flag);
 s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale);
-
-// Static initializer emitted by this TU.
-void sinit_804BF540();

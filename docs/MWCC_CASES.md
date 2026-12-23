@@ -8607,11 +8607,11 @@ Also: **`-O4,p -O4,s` in the same cflags line — MWCC honors the LAST -O flag**
 
 **Shared-header prerequisite:** GC/3.0a5.2 (__MWERKS__=0x4199) rejects `__attribute__((never_inline))` (error 10358) — `DECOMP_DONT_INLINE` in include/decomp.h is now guarded `__MWERKS__ >= 0x4300` (empty for GC-family). Wii/1.1 (0x4302) keeps the attribute; no current GC unit expands it, so the guard is inert today.
 
-### monolib LOD code_80468434 — func_8046A224 spawn-spread kernel (Wii/1.1): spec-encoded ps_sel via dc.l, and SDA21 without a modifier
+### monolib LOD code_80468434 — func_8046A224 misread paired singles, and SDA21 without a modifier
 
-`libs/monolib/include/monolib/lod/code_80468434_ps.inl`, `func_8046A224` (0x5C, **FULL_MATCH 100%**, semantic certificate). A nofralloc kernel mixing SDA21 global loads, scalar FP, psq_l/psq_st pairs+singles, and four `ps_sel` selects. Two new reusable findings:
+Superseded: the function is plain C++ (`UnkClass_80468434::copySpawnPos`: `VEC3Scale` + `CVec3::operator+=`) and the raw kernel is gone.
 
-1. **Retail ps_sel can use the spec encoding (XO=12) that NO MWCC assembles.** The LOD retail words (`ps_sel f1,f2,f0,f0` = `0x10220018`) encode XO5=12 (PowerPC spec). Every MWCC line assembles `ps_sel` with XO5=23 (Wii/1.x: correct fields + 0x2E tail; GC 3.0a3-a5.2: shifted field layout + 0x2E). Neither reproduces the retail bytes, so the four ps_sel words are emitted as raw `dc.l 0x10220018` / `0x10600890` / `0x1003002A` / `0x1001002A` inside the asm-void PS kernel with the intended mnemonic in a comment. (`dc.l`, `dc.w`, `dc.b`, `.long`, `.4byte` all assemble raw words; `.word` is rejected with err 33134.) Also note the hexdiff opcode-4 display ("ps_cmpo0 fN, fM") is a rough fallback, not a correct decode — trust raw bytes, not the display, for ps opcodes.
+1. **The "spec-encoded ps_sel" words were misread.** `0x10220018` is `ps_muls0 f1,f2,f0` (XO5=12), `0x10600890` is `ps_mr f3,f1`, `0x1003002A` and `0x1001002A` are `ps_add` (XO5=21): the nw4r vector inlines. The hexdiff display of opcode-4 words ("ps_cmpo0 fN, fM") is not a decode; decode XO before calling a word unassemblable. The dead stores of the first result stay only when the source record is reached through a non-const pointer.
 
 2. **MWCC inline-asm SDA21: no modifier, not `@sda21` and not `@l`.** `@sda21` is rejected (err 33135, "expected @h/@ha/@l/@loword/@hiword"). `@l` assembles (ADDR16_LO) but the reloc-TYPE drift (4 vs 109) blocks the `full-instruction-match` certificate in `_byte_identical_with_relocs` (compares (offset,type) multisets) — the cycle lands at COMPILES/0% even when hexdiff shows 100%. Plain `lwz r0, lbl_eu_806657A0(r0)` (no modifier) makes the assembler default to **EMB_SDA21 (type 109)** for small-data externs — byte-identical AND reloc-type-identical, so the FULL_MATCH certificate issues. Prefer no-modifier over `@l` in any PS/SDA asm body.
 

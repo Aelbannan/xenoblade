@@ -25,35 +25,6 @@ extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity cons
 using LOD::LODElement_8046A530;
 using LOD::LODWalkElem_8046A530;
 
-// name-guess: limits each component to [-limit, limit]; retail applies it to both moving points.
-static inline void clampComponents(ml::CVec3& vec, f32 limit) {
-    if (vec.x > limit) vec.x = limit;
-    if (vec.y > limit) vec.y = limit;
-    if (vec.z > limit) vec.z = limit;
-    if (vec.x < -limit) vec.x = -limit;
-    if (vec.y < -limit) vec.y = -limit;
-    if (vec.z < -limit) vec.z = -limit;
-}
-
-// name-guess: shortest rotation taking `up` onto the unit vector `axis`; a half turn about Y when they
-// are opposite. Both orientation matrices of all three batches use it (retail builds a new `up`
-// temporary for each of updateLodBatch1's two uses).
-static inline void setRotationBetween(ml::CQuat& quat, const ml::CVec3& up, const ml::CVec3& axis) {
-    f32 dot = ml::CVec3::dot(up, axis);
-    if (dot < -0.9999f) {
-        quat.set(0.0f, 1.0f, 0.0f, 0.0f);
-    } else {
-        ml::CVec3 cross;
-        PSVECCrossProduct(up, axis, cross);
-        f32 w = nw4r::math::FSqrt(2.0f * (1.0f + dot));
-        f32 inv = 1.0f / w;
-        quat.x = cross.x * inv;
-        quat.y = cross.y * inv;
-        quat.z = cross.z * inv;
-        quat.w = 0.5f * w;
-    }
-}
-
 /**
  * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
  * `addi r3, r3, 0xa44; b LODMemMan::initElementBuffers`).  Called from the
@@ -111,8 +82,8 @@ void LOD::UnkClass_8046A530::initLodState() {
     // Identity matrices and a random horizontal direction.
     for (int i = 0; i < 24; i++) {
         LODElement_8046A530* e = &mElems[i];
-        PSMTXIdentity(e->mMtxA);
-        PSMTXIdentity(e->mMtxB);
+        e->mMtxA.setUnit();
+        e->mMtxB.setUnit();
         e->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
         if (e->mDir.x || e->mDir.y || e->mDir.z) {
             e->mDir.normalizeSub();
@@ -335,7 +306,7 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     f32 damp = 1.0f - 0.02f * step;
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
-        clampComponents(e->mVel[i], 0.3f);
+        e->mVel[i].clamp(0.3f);
     }
 
     for (int i = 1; i < 3; i++) {
@@ -346,13 +317,13 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     // Orient both matrices along the lines from the fixed point.
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3::unitY, axis);
-    PSMTXQuat(e->mMtxA, quat);
+    quat.setFromTo(ml::CVec3::unitY, axis);
+    e->mMtxA.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3::unitY, axis);
-    PSMTXQuat(e->mMtxB, quat);
+    quat.setFromTo(ml::CVec3::unitY, axis);
+    e->mMtxB.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }
@@ -424,7 +395,7 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     f32 damp = 1.0f - 0.02f * step;
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
-        clampComponents(e->mVel[i], 0.3f);
+        e->mVel[i].clamp(0.3f);
     }
 
     for (int i = 1; i < 3; i++) {
@@ -435,13 +406,13 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     // Orient both matrices along the lines from the fixed point.
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3(0.0f, -1.0f, 0.0f), axis);
-    PSMTXQuat(e->mMtxA, quat);
+    quat.setFromTo(ml::CVec3(0.0f, -1.0f, 0.0f), axis);
+    e->mMtxA.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3(0.0f, -1.0f, 0.0f), axis);
-    PSMTXQuat(e->mMtxB, quat);
+    quat.setFromTo(ml::CVec3(0.0f, -1.0f, 0.0f), axis);
+    e->mMtxB.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }
@@ -512,7 +483,7 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     f32 damp = 1.0f - 0.02f * step;
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(e->mVel[i], e->mVel[i], damp);
-        clampComponents(e->mVel[i], 0.3f);
+        e->mVel[i].clamp(0.3f);
     }
 
     for (int i = 1; i < 3; i++) {
@@ -523,13 +494,13 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     // Orient both matrices along the lines from the fixed point.
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3::unitX, axis);
-    PSMTXQuat(e->mMtxA, quat);
+    quat.setFromTo(ml::CVec3::unitX, axis);
+    e->mMtxA.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
-    setRotationBetween(quat, ml::CVec3::unitX, axis);
-    PSMTXQuat(e->mMtxB, quat);
+    quat.setFromTo(ml::CVec3::unitX, axis);
+    e->mMtxB.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }

@@ -231,12 +231,12 @@ ResTev ResMdl::GetResTev(u32 idx) const {
 
 /******************************************************************************
  *
- * ResTexPlttInfo
+ * ResTexPlttInfoOffset
  *
  ******************************************************************************/
 // Not in retail (only the FUl overload exists) - inline.
-inline ResTexPlttInfo ResMdl::GetResTexPlttInfoOffsetFromTexName(int idx) const {
-    return ResTexPlttInfo(
+inline ResTexPlttInfoOffset ResMdl::GetResTexPlttInfoOffsetFromTexName(int idx) const {
+    return ResTexPlttInfoOffset(
         ofs_to_obj<ResDic>(ref().toResTexNameToTexPlttInfoDic)[idx]);
 }
 
@@ -259,8 +259,8 @@ u32 ResMdl::GetResShpNumEntries() const {
 
 
 
-ResTexPlttInfo ResMdl::GetResTexPlttInfoOffsetFromTexName(unsigned long idx) const {
-    return ResTexPlttInfo(
+ResTexPlttInfoOffset ResMdl::GetResTexPlttInfoOffsetFromTexName(unsigned long idx) const {
+    return ResTexPlttInfoOffset(
         ofs_to_obj<ResDic>(ref().toResTexNameToTexPlttInfoDic)[idx]);
 }
 

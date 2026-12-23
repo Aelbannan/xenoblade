@@ -16,7 +16,6 @@
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include <monolib/scn/MaruShadowData.hpp>
 #include "monolib/math/CAttrTransform.hpp"
 #include <nw4r/g3d/res/g3d_resuser.h>
 #include <nw4r/g3d/res/g3d_resdict.h>
@@ -31,6 +30,11 @@
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float radius, float depth, u32 unk);
+
+// Set by MaruShadowDrawQuad for its MaruShadowStreamVerts callback (name-guess):
+// where the shadow is centred, and one over its width (texture units per world unit).
+static ml::CVec3 sMaruShadowCenter;
+static f32 sMaruShadowDepthScale;
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
 
@@ -345,8 +349,8 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
     GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, (u16)count);
 
     u8* walk = (u8*)entries;
-    const float* bnd = sMaruShadowCenter;
-    f32 ds = sMaruShadowDepthScale[0];
+    const ml::CVec3& centre = sMaruShadowCenter;
+    f32 ds = sMaruShadowDepthScale;
     f32 eps = 0.005f;
     f32 half = 0.5f;
 
@@ -365,20 +369,20 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
         f32 p0y = eps + v0y;
         f32 p0z = t[2] + v0z;
         GXPosition3f32(p0x, p0y, p0z);
-        GXTexCoord2f32(ds * (v0x - bnd[0]) + half, ds * (v0z - bnd[2]) + half);
+        GXTexCoord2f32(ds * (v0x - centre.x) + half, ds * (v0z - centre.z) + half);
         // Vertex 1.
         f32 p1x = t[0] + v1x;
         f32 p1y = eps + v1y;
         f32 p1z = t[2] + v1z;
         GXPosition3f32(p1x, p1y, p1z);
-        GXTexCoord2f32(ds * (v1x - bnd[0]) + half, ds * (v1z - bnd[2]) + half);
+        GXTexCoord2f32(ds * (v1x - centre.x) + half, ds * (v1z - centre.z) + half);
     }
     if ((count & 1) != 0) {
         f32 vx = *(f32*)(walk + 0);
         f32 vy = *(f32*)(walk + 4);
         f32 vz = *(f32*)(walk + 8);
         GXPosition3f32(t[0] + vx, eps + vy, t[2] + vz);
-        GXTexCoord2f32(ds * (vx - bnd[0]) + half, ds * (vz - bnd[2]) + half);
+        GXTexCoord2f32(ds * (vx - centre.x) + half, ds * (vz - centre.z) + half);
     }
 }
 
@@ -396,12 +400,9 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
         float sx = *(float*)(rec + 0xC);
         float ty = *(float*)(rec + 0x2C);
         float tzOff = *(float*)(rec + 0x1C);
-        float* gvec = sMaruShadowCenter;
         float depthScale = 1.0f / (2.0f * radius);
-        gvec[0] = sx;
-        gvec[1] = ty;
-        gvec[2] = tzOff - 0.5f * depth;
-        sMaruShadowDepthScale[0] = depthScale;
+        sMaruShadowCenter.set(sx, ty, tzOff - 0.5f * depth);
+        sMaruShadowDepthScale = depthScale;
 
         ml::CMat34 mtx(1.0f, 0.0f, 0.0f, sx,
                        0.0f, 1.0f, 0.0f, ty,

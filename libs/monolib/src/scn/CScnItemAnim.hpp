@@ -30,9 +30,9 @@ public:
     nw4r::g3d::ResAnmChr getChr(int index);
     int getChrNum() const { return mResFile.GetResAnmChrNumEntries(); }
 
-    nw4r::g3d::ResFile mResFile;         // 0x0C
+    nw4r::g3d::ResFile mResFile;     // 0x0C
     ml::FixStr<64> mName;            // 0x10
-    void* mResData;              // 0x54
+    nw4r::g3d::ResFileData* mResData; // 0x54
 }; // 0x58
 
 

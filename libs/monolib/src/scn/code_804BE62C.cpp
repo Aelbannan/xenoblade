@@ -1,18 +1,14 @@
 // Scene collision results: edge projection, crossing records and the result table.
 
 #include <harness_catalog.h>
-#include "monolib/math/MathCalls.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
-#include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include <nw4r/db/db_assert.h>
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "monolib/scn/ScnResWork.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
-
-extern "C" void ScnEnvLgt_noopF59C(void);
 
 // Project the tracked height position onto the triangle of resource entry 0,
 // resolving the closest point across the three edge pairs. Returns 1 when a
@@ -22,12 +18,12 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
         return 0;
     }
 
-    ScnResourceEntry* e = (ScnResourceEntry*)sColiHitList;
-    ScnTriInfo* info = e->tri;
+    ScnResourceEntry* e = &sColiHitList[0];
+    CColiMover* info = e->tri;
     CColiMoverState* st = &sColiMoverState;
 
     // Vertex 0 lives in an s16 buffer (1/16384 fixed point).
-    const s16* sv = st->field_0x1C[info->vtxIdx];
+    const s16* sv = st->field_0x1C[info->field_0x10];
     ml::CVec3 pos;
     pos.x = (f32)sv[0] * 6.1035156e-05f;
     pos.y = (f32)sv[1] * 6.1035156e-05f;
@@ -55,11 +51,11 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
         cb = 1;
     }
 
-    const ml::CVec3* va = &st->field_0x18[info->idxA];
-    const ml::CVec3* vb = &st->field_0x18[info->idxB];
-    const ml::CVec3* vc = &st->field_0x24[info->idxC];
-    const ml::CVec3* vd = &st->field_0x24[info->idxD];
-    const ml::CVec3* ve = &st->field_0x24[info->idxE];
+    const ml::CVec3* va = &st->field_0x18[info->field_0x04[0]];
+    const ml::CVec3* vb = &st->field_0x18[info->field_0x04[2]];
+    const ml::CVec3* vc = &st->field_0x24[info->colorIdx[0]];
+    const ml::CVec3* vd = &st->field_0x24[info->colorIdx[1]];
+    const ml::CVec3* ve = &st->field_0x24[info->colorIdx[2]];
 
     // Component deltas of each triangle corner against q on both axes.
     f32 ax[3] = { va->x, va->y, va->z };
@@ -169,28 +165,24 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
     return 1;
 }
 
-#pragma push
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = entries[index].tri->field_0x12;
+    u32 sel = sColiHitList[index].tri->field_0x12;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
         return 1;
     }
     return 0;
 }
-#pragma pop
 
-#pragma push
 // Scan every active resource entry; report 1 when any entry's info selects a
 // mask bit enabled by 'flags'.
 int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
-        ScnResourceEntry* p = (ScnResourceEntry*)sColiHitList;
+        ScnResourceEntry* p = sColiHitList;
         u32* table = sColiMoverState.field_0x28;
         for (; count > 0; --count) {
             u32 sel = p->tri->field_0x12;
@@ -202,190 +194,154 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
     }
     return 0;
 }
-#pragma pop
 
-#pragma push
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one like retail).
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
-    ScnResourceEntry* entries = (ScnResourceEntry*)sColiHitList;
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = entries[index].tri->field_0x12;
+    u32 sel = sColiHitList[index].tri->field_0x12;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
-#pragma pop
 
-// Dissolved monolibdata2 sdata slot: word 0 is the ScnRes_RecordCrossing pointer
-// called by ScnRes_DispatchCrossCb_EEEC (retail loads the data word, not the address).
-extern "C" u32 ScnResCrossCallback[2];
+// Crossing test of the ground resolve (ScnRes_InstallCrossCb_F3B4 replaces it).
+s32 (*ScnResCrossCallback)(s32 index) = ScnRes_RecordCrossing;
 
-void ScnRes_DispatchCrossCb_EEEC() {
-    ((void (*)())*(u32*)&ScnResCrossCallback)();
+// Hits of the last query.
+ScnResourceEntry sColiHitList[32];
+ScnResAnchor ScnResAnchorArray;
+ml::CVec3 ScnResHistoryRecords[32];
+
+const ml::CVec3* sScnResRefPosPtr;
+s32 sScnIndexCount;
+s32 sScnRmObjCounter;
+u8 ScnResGroundCrossFlag;
+u8 ScnResCrossNotifyFlag;
+u8 ScnResFlatCrossFlag;
+u8 ScnResValidateCrossingEnabled;
+f32 ScnResHeightThreshold;
+f32 ScnResMoveThreshold;
+s32 sColiHitCount;
+u32 sColiHitMask;
+u32 sSceneResRegMaskCounts;
+
+s32 ScnRes_DispatchCrossCb_EEEC(s32 index) {
+    return ScnResCrossCallback(index);
 }
 
-// Validate the height-crossing direction for resource entry [idx]: build the
-// normalized offset between the tracked position and the entry position, run
-// the threshold ladder, project onto the crossing-history table and flag the
-// ground/anchor crossings.
+// Crossing test for spheres pushed out of the ground: a hit whose sColiHitMask bit is
+// set counts with the direction from its position to the reference position, the others
+// with their normal. Returns 1 when the way is blocked: a second hit straight below or
+// above, or two hits facing each other.
 s32 ScnRes_ValidateCrossing(s32 idx) {
-    ScnWork* w = (ScnWork*)sColiHitList;
-    ml::CVec3* ref;
-    s32 crossing;
-    ml::CVec3 dir;
-    ml::CVec3 diff;
-    ml::CVec3* pos = (ml::CVec3*)(&w->entries[0] + idx);
-    s32 mask = 1 << idx;
-    mask &= sColiHitMask;
-    ref = pos;
+    u32 mask = (1 << idx) & sColiHitMask;
+    const ScnResourceEntry& hit = sColiHitList[idx];
+    const ml::CVec3* dir = &hit.mid;
+    ml::CVec3 normal;
+    ml::CVec3 offset;
+    bool isEdge;
 
-    if (mask != 0) {
-        crossing = 1;
-        ml::CVec3* cur = (ml::CVec3*)sScnResRefPosPtr;
-        ml::CVec3* dchk = &diff;
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)cur, (const nw4r::math::VEC3*)pos);
-        if (dchk->x == 0.0f && dchk->y == 0.0f && dchk->z == 0.0f) {
-            dir.x = 0.0f;
-            dir.y = 1.0f;
-            dir.z = 0.0f;
+    if (mask) {
+        isEdge = true;
+        nw4r::math::VEC3Sub(offset, *sScnResRefPosPtr, hit.head);
+        if (offset.x || offset.y || offset.z) {
+            normal = offset;
+            normal.normalizeSub();
         } else {
-            dir = diff;
-            f32 mag2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-            if (mag2 == 0.0f) {
-                dir = ml::CVec3::zero;
-            } else {
-                PSVECNormalize((const Vec*)&dir, (Vec*)&dir);
-            }
+            normal.set(0.0f, 1.0f, 0.0f);
         }
-        ref = &dir;
+        dir = &normal;
     } else {
-        crossing = 0;
+        isEdge = false;
     }
 
-    if (ref->y >= -0.05f) {
-        if (ref->y >= ScnResHeightThreshold) {
-            if (crossing != 0) {
-                f32 flat = diff.z * diff.z + diff.x * diff.x;
-                if (flat <= 0.040000003f) {
+    if (dir->y >= -0.05f) {
+        if (dir->y >= ScnResHeightThreshold) {
+            if (isEdge) {
+                if (offset.x * offset.x + offset.z * offset.z <= 0.2f * 0.2f) {
                     ScnResFlatCrossFlag = 1;
                 } else {
                     sScnRmObjCounter++;
                 }
             } else {
                 sScnRmObjCounter++;
-                if (ref->y >= 0.98f) {
-                    return 0;
-                }
+                if (dir->y >= 0.98f) return 0;
             }
-        } else {
-            if (ref->y < 0.5f) {
-                sScnRmObjCounter++;
-            }
-        }
-
-        if (ScnResFlatCrossFlag != 0) {
-            if (sScnIndexCount >= 1) {
-                return 1;
-            }
-        }
-
-        s32 n = sScnIndexCount;
-        Rec12* slot = &w->recs[n];
-        slot->x = ref->x;
-        slot->z = ref->z;
-        f32 mag2 = slot->z * slot->z + slot->x * slot->x;
-        f32 inv = nw4r::math::FSqrt(mag2);
-        f32 scale = 1.0f / inv;
-        slot->x *= scale;
-        slot->z *= scale;
-        if (sScnRmObjCounter != 0) {
-            for (s32 i = 0; i < sScnRmObjCounter; ++i) {
-                if (slot->x * w->recs[i].x + slot->z * w->recs[i].z <
-                    -0.4f) {
-                    return 1;
-                }
-            }
-        }
-        sScnIndexCount++;
-    }
-
-    if (ScnResGroundCrossFlag == 0) {
-        bool check;
-        if (ref->y < ScnResHeightThreshold) {
-            check = true;
-        } else if (crossing != 0 && ref->y <= 0.9f) {
-            check = true;
-        } else {
-            check = false;
-        }
-        if (check) {
-            f32 t = w->anchor[2] * ref->z + w->anchor[0] * ref->x;
-            if (t < 0.0f) {
-                ScnResGroundCrossFlag = 1;
-            }
-        }
-    }
-    return 0;
-}
-
-// Record a height crossing for resource entry [index] into the history
-// table and project it against previously recorded positions. Returns 1
-// when the projected position dips below the active threshold.
-s32 ScnRes_RecordCrossing(s32 index) {
-    ScnWork* w = (ScnWork*)sColiHitList;
-    ScnResourceEntry* e = &w->entries[index];
-    f32 y = e->mid.y;
-    if (y >= -0.05f) {
-        if (y >= 0.5f) {
+        } else if (dir->y >= 0.5f) {
             sScnRmObjCounter++;
         }
-        // Upper-threshold flag is captured before the walk; the loop picks
-        // the comparison limit based on the crossing counter.
-        bool geUpper = y >= 0.1f;
-        s32 n = sScnIndexCount;
-        Rec12* slot = &w->recs[n];
-        // The projection math rounds the coordinates to single precision
-        // while the history record keeps the raw field values.
-        double xd = e->mid.x;
-        double zd = e->mid.z;
-        slot->x = e->mid.x;
-        slot->z = e->mid.z;
-        s32 cnt = sScnRmObjCounter;
-        const Rec12* it = w->recs;
-        for (s32 i = n; i > 0; --i) {
-            f32 v = (f32)xd * it->x + (f32)zd * it->z;
-            if (cnt != 0) {
-                if (v < -0.4f) {
-                    return 1;
+
+        if (ScnResFlatCrossFlag) {
+            if (sScnIndexCount >= 1) return 1;
+        } else {
+            ml::CVec3& record = ScnResHistoryRecords[sScnIndexCount];
+            record.x = dir->x;
+            record.z = dir->z;
+            f32 scale = 1.0f / nw4r::math::FSqrt(record.x * record.x + record.z * record.z);
+            record.x *= scale;
+            record.z *= scale;
+            if (sScnRmObjCounter != 0) {
+                for (s32 i = 0; i < sScnIndexCount; i++) {
+                    if (record.x * ScnResHistoryRecords[i].x + record.z * ScnResHistoryRecords[i].z < -0.4f) {
+                        return 1;
+                    }
                 }
-            } else if (geUpper && v < -0.79f) {
-                return 1;
             }
-            ++it;
         }
         sScnIndexCount++;
     }
-    if (ScnResGroundCrossFlag == 0 && e->mid.y < ScnResHeightThreshold) {
-        f32 t = w->anchor[2] * e->mid.z + w->anchor[0] * e->mid.x;
-        if (t < 0.0f) {
+
+    if (!ScnResGroundCrossFlag && (dir->y < ScnResHeightThreshold || (isEdge && dir->y <= 0.9f))) {
+        if (dir->x * ScnResAnchorArray.dir.x + dir->z * ScnResAnchorArray.dir.z < 0.0f) {
             ScnResGroundCrossFlag = 1;
         }
     }
     return 0;
 }
 
-#pragma push
+// Crossing test by the hit normals alone. Returns 1 when two hits face each other.
+s32 ScnRes_RecordCrossing(s32 index) {
+    const ScnResourceEntry& hit = sColiHitList[index];
+
+    if (hit.mid.y >= -0.05f) {
+        if (hit.mid.y >= 0.5f) {
+            sScnRmObjCounter++;
+        }
+        bool isSlope = hit.mid.y >= 0.1f;
+
+        ScnResHistoryRecords[sScnIndexCount].x = hit.mid.x;
+        ScnResHistoryRecords[sScnIndexCount].z = hit.mid.z;
+        const ml::CVec3& record = ScnResHistoryRecords[sScnIndexCount];
+        const ml::CVec3* other = ScnResHistoryRecords;
+        for (s32 i = 0; i < sScnIndexCount; i++, other++) {
+            f32 dot = record.x * other->x + record.z * other->z;
+            if (sScnRmObjCounter != 0) {
+                if (dot < -0.4f) return 1;
+            } else if (isSlope && dot < -0.79f) {
+                return 1;
+            }
+        }
+        sScnIndexCount++;
+    }
+
+    if (!ScnResGroundCrossFlag && hit.mid.y < ScnResHeightThreshold) {
+        if (ScnResAnchorArray.dir.x * hit.mid.x + ScnResAnchorArray.dir.z * hit.mid.z < 0.0f) {
+            ScnResGroundCrossFlag = 1;
+        }
+    }
+    return 0;
+}
+
 // Install the active crossing-record callback (ScnRes_ValidateCrossing when enabled,
 // ScnRes_RecordCrossing otherwise) and its enabled flag.
 void ScnRes_InstallCrossCb_F3B4(s32 flag) {
     if (flag != 0) {
-        ScnResCrossCallback[0] = (u32)&ScnRes_ValidateCrossing;
+        ScnResCrossCallback = ScnRes_ValidateCrossing;
         ScnResValidateCrossingEnabled = 1;
     } else {
-        ScnResCrossCallback[0] = (u32)&ScnRes_RecordCrossing;
+        ScnResCrossCallback = ScnRes_RecordCrossing;
         ScnResValidateCrossingEnabled = 0;
     }
 }
-#pragma pop
 
 // Quantize the vector length: snap v onto a grid derived from 'scale' and
 // report the step count through the return value (1 = zero vector, 2 =
@@ -429,38 +385,3 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
     }
     return result;
 }
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Construct the 32 resource-entry records and the 32 history slots.
-extern u8 ScnResHistoryRecords[384];
-void sinit_804BF540() {
-    __construct_array(sColiHitList, (ConstructorDestructor)ScnEnvLgt_noopF59C,
-                      NULL, 0x24, 32);
-    __construct_array(ScnResHistoryRecords, (ConstructorDestructor)__ct__Q22ml5CVec3Fv,
-                      NULL, 12, 32);
-}
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// ScnRes_RecordCrossing is defined in this TU above (plain C++ linkage, unmangled name)
-
-// [.sdata] 0x80663AD8-0x80663AE0 (8B). (__RTTI__6CLight follows; CLight.cpp emits it.)
-u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
-
-// [.bss] 0x8065F428-0x8065FA40 (0x618 = 1560B) zero-fill
-u8 sColiHitList[1152];
-u8 ScnResAnchorArray[24];
-u8 ScnResHistoryRecords[384];
-
-// [.sbss] 0x80665970-0x80665998
-u32 sScnResRefPosPtr;
-s32 sScnIndexCount;
-s32 sScnRmObjCounter;
-u8 ScnResGroundCrossFlag;
-u8 ScnResCrossNotifyFlag;
-u8 ScnResFlatCrossFlag;
-u8 ScnResValidateCrossingEnabled;
-f32 ScnResHeightThreshold;
-f32 ScnResMoveThreshold;
-u32 sColiHitCount;
-u32 sColiHitMask;
-u32 sSceneResRegMaskCounts;

@@ -1,5 +1,5 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScn_80496B0C
-// Replace stubs with high-level C/C++ during decomp.
+// Chr animation blending of a scene model: two animation chains ("children")
+// feeding one nw4r AnmObjChrBlend, cross-faded into each other.
 
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
@@ -17,42 +17,288 @@
 
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
-// The accessor helpers return 0.0f when the target object chain is missing.
-
-// Default-constructible stand-in with nw4r::g3d::ResCommon's exact layout
-// (single data pointer). Used so a ResDic home can be declared without an
-// initializer store while still occupying the first frame slot.
-struct ResDicSlot {
-    void* mpData;
-};
-
 // Model listener registered in CScn80496B0C::field_0x1DC; slot +0x0C is told
-// the new counter stamp whenever a chain node is (re)bound.
+// the counter stamp of the binding a new animation replaces.
 struct CScnChrAnmListener {
     virtual void v0() = 0;
     virtual void OnBind(CScnItemModelNw4r* model, u32 stamp, u32 flag) = 0; // +0x0C
 };
 
-// Root object the free accessors below operate on: two child pointers.
-struct CScnChild80496B0C;
-struct CScnNode80496B0C;
-struct CScn80496B0C;
-class CScn;
+// Takes the record's animation object out of the chr blend and destroys it.
+inline void CScnChild80496B0C::releaseNode(CScnNode80496B0C* node) {
+    if (node->field_0x10 != NULL) {
+        field_0x98->Detach(field_0x90 * 3 + node->field_0x0);
+        field_0x92--;
+        node->field_0x10->Release();
+        node->field_0x10->Destroy();
+        node->field_0x10 = NULL;
+    }
+    node->field_0x18 = NULL;
+}
 
+// Evaluates node `name` of the animation at `frame`.
+inline void CScnNode80496B0C::getAnmResult(nw4r::g3d::ChrAnmResult* pResult, const char* name,
+                                           f32 frame) const {
+    nw4r::g3d::ResAnmChr anm = field_0x10->GetResAnm();
+    anm.GetAnmResult(pResult, anm.GetNodeAnmIndex(name), frame);
+}
 
+inline void CScnChild80496B0C::releaseAll() {
+    for (u32 i = 0; i < 3; i++) {
+        if (field_0x84[i] != NULL) {
+            releaseNode(field_0x84[i]);
+            field_0x84[i] = NULL;
+            field_0x9C = ml::CVec3::zero;
+        }
+    }
+}
 
-// In-unit helpers (bodies recovered later; noinline keeps the call sites as
-// real `bl` relocs).
+inline f32 CScnChild80496B0C::getFrame() const {
+    return field_0x84[0] != NULL ? field_0x84[0]->field_0x10->GetFrame() : 0.0f;
+}
 
-// Scene lookup used by the blend-weight updates (retail free function).
-// Character-animation setup helper (retail keeps an unmangled linker name,
-// so it is declared and defined with C linkage).
+inline void CScnChild80496B0C::setFrame(f32 frame) {
+    if (field_0x84[0] != NULL) {
+        field_0x84[0]->field_0x10->SetFrame(frame);
+    }
+}
 
-// Imports from other monolib TUs (retail free functions). C linkage keeps the
-// retail reloc names verbatim (MWCC would otherwise mangle them).
+// Takes the model node `nodeId` (and the nodes below it) out of the newest binding.
+inline void CScnChild80496B0C::unbindModelNode(u32 nodeId) {
+    if (nodeId != 0xFFFFFFFF) {
+        for (int i = 0; i < 3; i++) {
+            if (field_0x84[i] != NULL) {
+                field_0x84[i]->field_0x10->Release(nw4r::g3d::ResMdl(field_0xA8), nodeId,
+                                                   nw4r::g3d::AnmObjChr::BIND_PARTIAL);
+                break;
+            }
+        }
+    }
+}
+
+// Gives the model node `nodeId` back to the newest binding.
+inline void CScnChild80496B0C::bindModelNode(u32 nodeId) {
+    if (nodeId != 0xFFFFFFFF) {
+        for (int i = 0; i < 3; i++) {
+            if (field_0x84[i] != NULL) {
+                field_0x84[i]->field_0x10->Bind(nw4r::g3d::ResMdl(field_0xA8), nodeId,
+                                                nw4r::g3d::AnmObjChr::BIND_PARTIAL);
+                break;
+            }
+        }
+    }
+}
+
+inline void CScnChild80496B0C::setUpdateRate(f32 rate) {
+    for (int i = 0; i < 3; i++) {
+        if (field_0x84[i] == NULL) break;
+        field_0x84[i]->field_0x10->SetUpdateRate(rate);
+    }
+}
+
+inline void CScnChild80496B0C::setUpdateRateInt(int rate) {
+    for (int i = 0; i < 3; i++) {
+        if (field_0x84[i] == NULL) break;
+        field_0x84[i]->field_0x10->SetUpdateRate(rate);
+    }
+}
+
+// Drops the bindings behind the head.
+inline void CScnChild80496B0C::releaseTail() {
+    for (int i = 2; i >= 1; i--) {
+        if (field_0x84[i] != NULL) {
+            releaseNode(field_0x84[i]);
+            field_0x84[i] = NULL;
+        }
+    }
+}
+
+// Tells the listeners that the binding stamped `stamp` was replaced.
+inline void CScn80496B0C::notifyReplaced(u32 stamp, u32 secondChild) {
+    for (u32 i = 0; i < 4; i++) {
+        if (field_0x1DC[i] != NULL) {
+            field_0x1DC[i]->OnBind(field_0x4, stamp, secondChild);
+        }
+    }
+}
+
+CScn80496B0C::CScn80496B0C()
+    : field_0x0(0), field_0x4(0), field_0x8(0), field_0xC(0),
+      field_0x170(0.0f), field_0x174(0.0f), field_0x178(1.0f),
+      field_0x17C(0), field_0x17E(0), field_0x1CC(0), field_0x1D4(0),
+      field_0x1D8(-1) {
+    for (int i = 0; i < 4; i++) {
+        field_0x1DC[i] = 0;
+    }
+    field_0x8 = &field_0x10;
+    field_0xC = &field_0xC0;
+}
+
+CScn80496B0C::~CScn80496B0C() {}
+
+// Releases every binding of both children and the chr blend itself.
+void CScn80496B0C::ReleaseChildren() {
+    field_0x10.releaseAll();
+    field_0xC0.releaseAll();
+    if (this->field_0x1CC != 0) {
+        this->field_0x1CC->Destroy();
+        this->field_0x1CC = 0;
+    }
+}
+
+// Sets up both child slots from the model: stores the scene/model handles,
+// copies the ResMdl and animation object out of the model, constructs the
+// chr-blend with the scene allocator, then wires both children to it.
+void CScn80496B0C::SetupChildren(CScn* scn, CScnItemModelNw4r* model, u16 slot) {
+    this->field_0x0 = scn;
+    this->field_0x4 = model;
+    nw4r::g3d::ResMdl resMdl(model->field_0x146C);
+    this->field_0x1D0 = resMdl;
+    this->field_0x1D4 = model->field_0x147C;
+    u32 size;
+    nw4r::g3d::AnmObjChrBlend* blend =
+        nw4r::g3d::AnmObjChrBlend::Construct(
+            getScnRootSel47C(scn), &size, resMdl, 6);
+    this->field_0x1CC = blend;
+    nw4r::g3d::ResMdlData* resData = this->field_0x1D0.ptr();
+    CScnChild80496B0C* a = this->field_0x8;
+    a->field_0xAC = this;
+    a->field_0x98 = blend;
+    a->field_0x94 = slot;
+    a->field_0x90 = 0;
+    a->field_0xA8 = resData;
+    CScnChild80496B0C* b;
+    nw4r::g3d::AnmObjChrBlend* bBlend;
+    nw4r::g3d::ResMdlData* bResData;
+    bBlend = this->field_0x1CC;
+    bResData = this->field_0x1D0.ptr();
+    b = this->field_0xC;
+    b->field_0xAC = this;
+    b->field_0x98 = bBlend;
+    b->field_0x94 = slot;
+    b->field_0x90 = 1;
+    b->field_0xA8 = bResData;
+}
+
+// Evaluates node `name` of the head's animation at `frame`. The result stays in
+// field_0x180; without a head it is the one of the last call.
+nw4r::g3d::ChrAnmResult* CScn80496B0C::FindChrAnm(const char* name, f32 frame) {
+    if (this->field_0x8 == NULL) {
+        return NULL;
+    }
+    if (this->field_0x8->HasHead()) {
+        this->field_0x8->field_0x84[0]->getAnmResult(&this->field_0x180, name, frame);
+    }
+    return &this->field_0x180;
+}
+
+// Binds the model's named ResNode id into the root (or -1 when the name is
+// NULL, 0 when the node is absent).
+void CScn80496B0C::SetNodeIdByName(const char* name) {
+    if (name != 0) {
+        nw4r::g3d::ResNode node = this->field_0x1D0.GetResNode(name);
+        this->field_0x1D8 = node.GetID();
+    } else {
+        this->field_0x1D8 = -1;
+    }
+}
+
+// Returns bit 1 of the +0x02 flag word on the node reached via
+// root->field_0x8->field_0x84, or 0 when that chain is absent.
+u32 CScn80496B0C::IsNodeFlagBit() {
+    CScnChild80496B0C* child = this->field_0x8;
+    if (child == 0) return 0;
+    CScnNode80496B0C* node = child->field_0x84[0];
+    if (node == 0) return 0;
+    return (node->field_0x2 >> 1) & 1;
+}
+
+// Binds chr animation `index` of `anim` to the first child and, while a
+// cross-fade is running, to the second one as well. Returns both stamps (the
+// second child's in the high half).
+u32 CScn80496B0C::BindChrAnmPack(CScnItemAnim* anim, int index, u32 c, u32 d, u32 e, u32 f) {
+    u32 result = 0;
+    if (this->field_0x1D8 != 0xFFFFFFFF && this->field_0xC->HasHead() && e != 0) {
+        result = SetupChrAnim(this->field_0xC, anim, anim->getChr(index), c, 0, f) << 16;
+    }
+    result |= SetupChrAnim(this->field_0x8, anim, anim->getChr(index), c, d, f) & 0xFFFF;
+    if (this->field_0xC->HasHead()) {
+        this->field_0x8->unbindModelNode(this->field_0x1D8);
+    }
+    return result;
+}
+
+// Starts the animation at the head of `src` on `dst` too, without blending in.
+inline u32 CScn80496B0C::copyHead(CScnChild80496B0C* dst, CScnChild80496B0C* src) {
+    return SetupChrAnim(dst, src->getHeadAnim(), src->getHeadResAnm(), 0, 0, -1);
+}
+
+// Cross-fades to chr animation `index` of `anim` over `frame` frames. The
+// animation playing on the first child is moved over to the second one first.
+u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int frame, u32 g) {
+    u32 result = 0;
+    this->field_0x170 = (f32)frame;
+
+    if (this->field_0x1D8 != 0xFFFFFFFF && !this->field_0xC->HasHead() &&
+        this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
+        result = copyHead(this->field_0xC, this->field_0x8) << 16;
+        this->field_0xC->setFrame(this->field_0x8->getFrame());
+        this->field_0x8->unbindModelNode(this->field_0x1D8);
+        this->field_0x170 = 0.0f;
+    }
+
+    // A head that was not stepped yet keeps playing on the first child, so the
+    // new one goes to the second.
+    if (this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
+        result = SetupChrAnim(this->field_0xC, anim, anim->getChr(index), frame, 0, g) << 16;
+    } else {
+        result |= SetupChrAnim(this->field_0x8, anim, anim->getChr(index), frame, 0, g) & 0xFFFF;
+        if (this->field_0x8->HasHead()) {
+            this->field_0x8->field_0x84[0]->field_0x2 |= 4;
+        }
+    }
+    return result;
+}
+
+// Builds the animation object for `anmRes`, binds it to the model (the second
+// child only drives the part below node field_0x1D8) and hands it to `child`.
+// f == 0 starts at the last frame, f > 0 at frame f.
+u32 CScn80496B0C::SetupChrAnim(CScnChild80496B0C* child, CScnItemAnim* anim,
+                               nw4r::g3d::ResAnmChr anmRes, u32 c, u32 e, int f) {
+    u32 size;
+    nw4r::g3d::AnmObjChrRes* anmObj = nw4r::g3d::AnmObjChrRes::Construct(
+        getScnRootSel47C(this->field_0x0), &size, anmRes, this->field_0x1D0, false);
+
+    if (child->field_0x90 != 0) {
+        if (this->field_0x1D8 != 0xFFFFFFFF) {
+            anmObj->Bind(this->field_0x1D0, this->field_0x1D8,
+                         nw4r::g3d::AnmObjChr::BIND_PARTIAL);
+        } else {
+            anmObj->Bind(this->field_0x1D0);
+        }
+    } else {
+        anmObj->Bind(this->field_0x1D0);
+    }
+
+    u32 result = child->BindChrAnim(anmRes, anmObj, anim, c, e);
+
+    if (this->field_0x17E == 0) {
+        this->field_0x1D4->SetAnmObj(this->field_0x1CC, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
+        this->field_0x17E = 1;
+    }
+
+    if (f == 0) {
+        f32 frameNum = child->getHeadFrameNum();
+        if (child->HasHead()) {
+            child->field_0x84[0]->field_0x10->SetFrame(frameNum - 1.0f);
+        }
+    } else if (f > 0) {
+        child->setFrame(f);
+    }
+    return result;
+}
 
 void CScn80496B0C::SetFloat178(float val) { this->field_0x178 = val; }
-
 
 // Returns the virtual value at vtable offset 0x20 of the object at
 // root->field_0x8->field_0x84->field_0x10, or the default constant when
@@ -64,9 +310,6 @@ f32 CScn80496B0C::GetChild1V6() {
     if (node != 0) return node->field_0x10->GetFrame();
     return 0.0f;
 }
-
-// Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
-// (type definitions live at the top of the file)
 
 void CScn80496B0C::CallChild1V5(f32 frame) {
     CScnChild80496B0C* child = this->field_0x8;
@@ -131,32 +374,16 @@ u32 CScn80496B0C::ChildIdsDiffer() {
 
 // Returns whether both chains are complete (nodes present, no +0x88 child),
 // the two nodes share a +0x18 tag and play the same animation.
-u32 CScn80496B0C::IsComplete() {
-    CScnChild80496B0C* a = this->field_0x8;
-    CScnChild80496B0C* b = this->field_0xC;
-    CScnNode80496B0C* na;
-    CScnNode80496B0C* nb;
-    if ((na = a->field_0x84[0]) == 0 || (nb = b->field_0x84[0]) == 0) return 0;
-    if (a->field_0x84[1] != 0 || b->field_0x84[1] != 0) return 0;
-    if (nb->field_0x18 != na->field_0x18) return 0;
-    return nb->GetResAnm() == na->GetResAnm();
-}
+u32 CScn80496B0C::IsComplete() { return this->field_0x8->isSameAnim(this->field_0xC); }
 
 u32 CScn80496B0C::HasChild2Node() { return this->field_0xC->field_0x84[0] != 0; }
 
-// Refreshes the child's TRS outputs from the model node selected by nodeIdx:
-// the translate output receives the node's position (or zero when the node is
-// absent), and the other two outputs are zeroed. When a node is already bound,
-// the child is released instead and the outputs are left untouched.
+// Translation of model node `nodeIdx` as the first child animates it (see
+// AdvanceChrAnims), or its rest translation while nothing is bound.
 void CScn80496B0C::RefreshTRS(ml::CVec3* outA, ml::CVec3* outB, ml::CVec3* outC, u32 nodeIdx) {
-    // Volatile view of field_0x8: forces the second read (below the calls)
-    // to be a fresh load, matching retail.
-    CScnChild80496B0C* volatile& childRef =
-        (CScnChild80496B0C*&)this->field_0x8;
-    if (childRef->field_0x84[0] == 0) {
+    if (!HasChild1Node()) {
         nw4r::g3d::ResNode node = this->field_0x1D0.GetResNode(nodeIdx);
         if (node.IsValid()) {
-            // Member-wise float copy into a VEC3 temp, then a word copy out.
             nw4r::math::VEC3 t(node.GetTranslate());
             *outC = *(ml::CVec3*)&t;
         } else {
@@ -166,773 +393,54 @@ void CScn80496B0C::RefreshTRS(ml::CVec3* outA, ml::CVec3* outB, ml::CVec3* outC,
         outB->set(0.0f, 0.0f, 0.0f);
         return;
     }
-    // Retail re-reads field_0x8 here instead of reusing the earlier load.
-    childRef->AdvanceChrAnims(outA, outB, outC, nodeIdx);
+    this->field_0x8->AdvanceChrAnims(outA, outB, outC, nodeIdx);
 }
 
-// Dead-stripped float-pool prefix: retail pools 1.0f then the u32/s32
-// conversion magics before the cross-fade's 0.5f literal.
-f32 Scn80496PoolPrefix(u32 u, s32 s) {
-    f32 x = 1.0f;
-    x = x + (f32)u;
-    x = x + (f32)s;
-    return x;
-}
-
-// Per-frame cross-fade update: advances both children's animations toward the
-// shared frame counter, then when the two heads belong to the same item anim
-// releases the fading child completely and re-arms the model release.
+// Per-frame update: sets every binding's rate to the scene's frame step, moves
+// the cross-fade forward and, once both children play the same animation again,
+// drops the second child's bindings.
 void CScn80496B0C::UpdateCrossfade() {
-    // No scene local: MWCC keeps the first load in a volatile reg and
-    // rematerializes this->field_0x0 after intervening calls.
     if (this->field_0x0 == NULL) {
         return;
     }
-    if (this->field_0x8->field_0x84[0] == NULL) {
+    if (!this->field_0x8->HasHead()) {
         return;
     }
     if (this->field_0x4->flags7A4 & 0x2000) {
-        // Quantized mode: round the scaled frame to an integer and feed the
-        // same quantized frame to every bound animation object. The int->float
-        // narrowing goes through the shared 0x4330 magic double (retail
-        // rematerializes the whole conversion per loop).
-        s32 frames =
-            (s32)(this->field_0x178 * this->field_0x0->getFrameDelta() +
-                  0.5f);
-        CScnChild80496B0C* walk = this->field_0x8;
-        for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
-            CScnNode80496B0C* n = walk->field_0x84[0];
-            if (n == NULL) {
-                continue;
-            }
-            n->field_0x10->SetUpdateRate((f32)frames);
-        }
-        walk = this->field_0xC;
-        for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
-            CScnNode80496B0C* n = walk->field_0x84[0];
-            if (n == NULL) {
-                continue;
-            }
-            n->field_0x10->SetUpdateRate((f32)frames);
-        }
+        // Whole frames only.
+        int frames = this->field_0x178 * this->field_0x0->getFrameDelta() + 0.5f;
+        this->field_0x8->setUpdateRateInt(frames);
+        this->field_0xC->setUpdateRateInt(frames);
     } else {
-        f32 s = this->field_0x178 * this->field_0x0->getFrameDelta();
-        CScnChild80496B0C* walk = this->field_0x8;
-        for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
-            CScnNode80496B0C* n = walk->field_0x84[0];
-            if (n == NULL) {
-                continue;
-            }
-            n->field_0x10->SetUpdateRate(s);
-        }
-        // Retail re-reads the scene pointer here (volatile calls clobbered
-        // the cached register).
-        s = this->field_0x178 * this->field_0x0->getFrameDelta();
-        walk = this->field_0xC;
-        for (u32 i = 0; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
-            CScnNode80496B0C* n = walk->field_0x84[0];
-            if (n == NULL) {
-                continue;
-            }
-            n->field_0x10->SetUpdateRate(s);
-        }
+        this->field_0x8->setUpdateRate(this->field_0x178 * this->field_0x0->getFrameDelta());
+        this->field_0xC->setUpdateRate(this->field_0x178 * this->field_0x0->getFrameDelta());
     }
 
-    // Advance the fade weight on the second child. The fading child stays
-    // cached in a callee-saved register from here to the end of the update.
-    CScnChild80496B0C* fade = this->field_0xC;
     f32 weight = 1.0f;
-    if (fade->field_0x84[0] != NULL) {
-        // No accumulator local: retail re-reads field_0x174 around the rate
-        // call, keeping the running sum only in volatile registers. prev is
-        // also read after the call so nothing floats across it.
-        this->field_0x174 =
-            this->field_0x174 +
-            this->field_0x178 * this->field_0x0->getFrameDelta();
-        f32 prev = this->field_0x170;
-        if (prev > this->field_0x174) {
-            // Fade finished backwards: ease the weight toward the floor.
-            weight = 0.5f +
-                     0.5f *
-                         ((prev - this->field_0x174) / prev);
-        } else {
-            // Fade progressing normally: drop to half, and when the fade has
-            // regressed past the previous mark, release the head binding.
+    if (this->field_0xC->HasHead()) {
+        this->field_0x174 += this->field_0x178 * this->field_0x0->getFrameDelta();
+        if (this->field_0x170 <= this->field_0x174) {
             weight = 0.5f;
-            if (prev > this->field_0x174 -
-                           this->field_0x178 *
-                               this->field_0x0->getFrameDelta()) {
-                int nodeId = this->field_0x1D8;
-                if (((u32)nodeId + 0x10000) != 0xFFFF) {
-                    // Countdown scan over child1's slots; first bound slot
-                    // wins. Compiled as mtctr/bdnz.
-                    CScnChild80496B0C* wk = this->field_0x8;
-                    for (int k = 3; k != 0; k--) {
-                        if (wk->field_0x84[0] != NULL) {
-                            nw4r::g3d::ResMdl mdl(this->field_0x8->field_0xA8);
-                            wk->field_0x84[0]->field_0x10->Release(mdl, nodeId, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
-                            break;
-                        }
-                        wk = (CScnChild80496B0C*)((u8*)wk + 4);
-                    }
-                }
+            // The fade ended during this step.
+            if (this->field_0x170 >
+                this->field_0x174 - this->field_0x178 * this->field_0x0->getFrameDelta()) {
+                this->field_0x8->unbindModelNode(this->field_0x1D8);
             }
+        } else {
+            weight = 0.5f + 0.5f * ((this->field_0x170 - this->field_0x174) / this->field_0x170);
         }
     }
-
     this->field_0x8->StepBlendWeight(weight);
 
-    // When both heads reference the same item anim, retire the fading child.
-    CScnNode80496B0C* h2 = fade->field_0x84[0];
-    if (h2 != NULL && (h2->field_0x2 & 8)) {
-        return;
+    if (!this->field_0xC->isHeadFlag8() && this->field_0xC->isSameAnim(this->field_0x8)) {
+        this->field_0xC->releaseAll();
+        this->field_0x8->bindModelNode(this->field_0x1D8);
     }
-    bool same = false;
-    if (h2 != NULL) {
-        CScnNode80496B0C* h1 = this->field_0x8->field_0x84[0];
-        if (h1 != NULL && fade->field_0x84[1] == NULL &&
-            this->field_0x8->field_0x84[1] == NULL &&
-            h1->field_0x18 == h2->field_0x18) {
-            same = h2->GetResAnm() == h1->GetResAnm();
-        }
-    }
-    if (!same) {
-        return;
-    }
-
-    // Retire every binding on the fading child (walking-pointer scan).
-    CScnChild80496B0C* walk2 = fade;
-    u32 i = 0;
-    while (i < 3) {
-        CScnNode80496B0C* node = walk2->field_0x84[0];
-        if (node != NULL) {
-            if (node->field_0x10 != NULL) {
-                fade->field_0x98->Detach(fade->field_0x90 * 3 + node->field_0x0);
-                fade->field_0x92--;
-                node->field_0x10->Release();
-                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                node->field_0x10 = NULL;
-            }
-            node->field_0x18 = NULL;
-            walk2->field_0x84[0] = NULL;
-            fade->field_0x9C = ml::CVec3::zero;
-        }
-        i++;
-        walk2 = (CScnChild80496B0C*)((u8*)walk2 + 4);
-    }
-
-    // Re-arm the model-node release on the surviving child's head binding.
-    if (((u32)this->field_0x1D8 + 0x10000) != 0xFFFF) {
-        int nodeId = this->field_0x1D8;
-        CScnChild80496B0C* wk = this->field_0x8;
-        for (int k = 3; k != 0; k--) {
-            if (wk->field_0x84[0] != NULL) {
-                nw4r::g3d::ResMdl mdl(this->field_0x8->field_0xA8);
-                wk->field_0x84[0]->field_0x10->Bind(mdl, nodeId, nw4r::g3d::AnmObjChr::BIND_ONE);
-                break;
-            }
-            wk = (CScnChild80496B0C*)((u8*)wk + 4);
-        }
-    }
-    fade->StepBlendWeight(1.0f - weight);
-}
-
-// Child-object destructor: detaches the three bound nodes from the chr-blend,
-// releases their animation objects, and zeroes the anim state; frees the
-// object itself when the MWCC delete flag is set (`flags > 0`).
-inline CScnChild80496B0C::~CScnChild80496B0C() {
-    u32 i;
-    CScnChild80496B0C* it;
-    CScnNode80496B0C* node;
-    it = this;
-    i = 0;
-    do {
-        node = it->field_0x84[0];
-        if (node != 0) {
-            if (node->field_0x10 != 0) {
-                field_0x98->Detach(field_0x90 * 3 + node->field_0x0);
-                field_0x92--;
-                node->field_0x10->Release();
-                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                node->field_0x10 = 0;
-            }
-            node->field_0x18 = 0;
-            it->field_0x84[0] = 0;
-            field_0x9C = ml::CVec3::zero;
-        }
-        i++;
-        it = (CScnChild80496B0C*)((u8*)it + 4);
-    } while (i < 3);
-}
-
-// Removes the binding whose item-anim tag matches (or, when tag is 0, the
-// first bound slot) from the child's slot stack: releases its animation
-// object, then shifts the remaining slots down and zeroes the tail. On a
-// match the cursor does NOT advance -- the shift pulls the next binding into
-// the current slot, so it is re-examined on the next pass.
-void CScnChild80496B0C::RefreshTag(CScnItemAnim* tag) {
-    CScnNode80496B0C* node;
-    u32 i;
-    i = 0;
-    while (i < 3) {
-        node = this->field_0x84[i];
-        if (node == 0) {
-            return;
-        }
-        if (node->field_0x18 == tag || tag == 0) {
-            if (node->field_0x10 != 0) {
-                this->field_0x98->Detach(this->field_0x90 * 3 + node->field_0x0);
-                this->field_0x92--;
-                node->field_0x10->Release();
-                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                node->field_0x10 = 0;
-            }
-            node->field_0x18 = 0;
-            // Shift the remaining bindings down; empty when i == 2.
-            for (u32 k = i; k < 2; k++) {
-                this->field_0x84[k] = this->field_0x84[k + 1];
-                this->field_0x84[k + 1] = 0;
-            }
-        } else {
-            i++;
-        }
-    }
-}
-
-// Binds a chr animation into the child's free slot: tears down stale
-// bindings, evicts the oldest overflow binding when full, fills the slot from
-// the animation resource, attaches it to the chr blend, then shifts the
-// slot-stack and notifies the model listeners.
-u32 CScnChild80496B0C::BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjChrRes* pAnmObj, CScnItemAnim* tag, u32 value, u32 flag) {
-    if (value == 0) {
-        // Release every current binding of this child. The slot view is a
-        // walking pointer advanced by one word per iteration (retail shape).
-        u32 i;
-        CScnChild80496B0C* walk;
-        for (i = 0, walk = this; i < 3; i++, walk = (CScnChild80496B0C*)((u8*)walk + 4)) {
-            CScnNode80496B0C* node = walk->field_0x84[0];
-            if (node == NULL) {
-                continue;
-            }
-            if (node->field_0x10 != NULL) {
-                this->field_0x98->Detach(this->field_0x90 * 3 + node->field_0x0);
-                this->field_0x92--;
-                node->field_0x10->Release();
-                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                node->field_0x10 = NULL;
-            }
-            node->field_0x18 = NULL;
-            walk->field_0x84[0] = NULL;
-            this->field_0x9C = ml::CVec3::zero;
-        }
-    }
-
-    // Count occupied slots.
-    int count = 0;
-    if (this->field_0x84[0] != NULL) {
-        count = 1;
-        if (this->field_0x84[1] != NULL) {
-            count = 2;
-            if (this->field_0x84[2] != NULL) {
-                count = 3;
-            }
-        }
-    }
-
-    if (count >= this->field_0x94) {
-        // Full: evict the newest occupied overflow binding (slot 2, else 1).
-        CScnChild80496B0C* view = (CScnChild80496B0C*)((u8*)this + 8);
-        for (int k = 2; k >= 1; view = (CScnChild80496B0C*)((u8*)view - 4), k--) {
-            if (this->field_0x84[k] == NULL) {
-                continue;
-            }
-            CScnNode80496B0C* node = this->field_0x84[k];
-            if (node->field_0x10 != NULL) {
-                this->field_0x98->Detach(this->field_0x90 * 3 + node->field_0x0);
-                this->field_0x92--;
-                node->field_0x10->Release();
-                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                node->field_0x10 = NULL;
-            }
-            node->field_0x18 = NULL;
-            this->field_0x84[k] = NULL;
-            break;
-        }
-    }
-
-    // Find the first free binding record (index recomputed after the scan,
-    // matching the retail mulli-based address formation).
-    CScnNode80496B0C* rec = NULL;
-    for (u32 freeIdx = 0; freeIdx < 3; freeIdx++) {
-        if (this->elems[freeIdx].field_0x10 == NULL) {
-            rec = &this->elems[freeIdx];
-            break;
-        }
-    }
-
-    rec->mResAnm = chr;
-    rec->field_0x10 = pAnmObj;
-    rec->field_0x18 = tag;
-    // Plain int->float casts: MWCC emits its own 0x4330-magic sequence
-    // (lis/stw punning + single-precision fsubs + stfs).
-    rec->field_0x4 = (f32)value;
-    rec->field_0x8 = 0.0f;
-    rec->field_0xC = 1.0f;
-    rec->field_0x20 = 0.0f;
-    nw4r::g3d::ResAnmChr anm = pAnmObj->GetResAnm();
-    rec->field_0x1C = (f32)(s16)anm.GetNumFrame();
-    rec->field_0x2 = 0;
-    if (flag != 0) {
-        rec->field_0x2 |= 1;
-    } else {
-        rec->field_0x2 &= ~1;
-    }
-    rec->field_0x24 = 0.0f;
-
-    if (anm.GetAnmPolicy() == nw4r::g3d::ANM_POLICY_LOOP) {
-        rec->field_0x2 |= 2;
-    } else {
-        rec->field_0x2 &= ~2;
-    }
-
-    // Stamp the record with the model-wide rotating counter (0 is reserved).
-    CScn80496B0C* root = this->field_0xAC;
-    root->field_0x17C = root->field_0x17C + 1;
-    if (root->field_0x17C == 0) {
-        root->field_0x17C = 1;
-    }
-    rec->field_0x28 = root->field_0x17C;
-
-    // Swap the record into the chr blend slot for this child.
-    nw4r::g3d::AnmObjChrBlend* blend = this->field_0x98;
-    int bindIdx = (int)blend->Detach(this->field_0x90 * 3 + rec->field_0x0);
-    blend->Attach(bindIdx, pAnmObj);
-
-    CScnNode80496B0C* prev = this->field_0x84[0];
-    this->field_0x96 = flag;
-    this->field_0x92++;
-    if (prev != NULL && !(prev->field_0x2 & 2)) {
-        prev->field_0x10->SetUpdateRate(0.0f);
-    }
-
-    // Shift the slot stack down one level (re-reads slot 0, as in retail).
-    this->field_0x84[2] = this->field_0x84[1];
-    this->field_0x84[1] = this->field_0x84[0];
-
-    if (prev != NULL) {
-        // Notify each model listener with the evicted binding's stamp; the
-        // flag mirrors the sign of the child's base index.
-        u16 stamp = prev->field_0x28;
-        u32 neg = (u32)(((u32)(-(s32)this->field_0x90) |
-                         (u32)(s32)this->field_0x90) >>
-                        31);
-        u32 li;
-        CScn80496B0C* walk;
-        for (li = 0, walk = root; li < 4; li++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-            CScnChrAnmListener* listener = walk->field_0x1DC[0];
-            if (listener != NULL) {
-                listener->OnBind(root->field_0x4, stamp, neg);
-            }
-        }
-    }
-
-    this->field_0x84[0] = rec;
-    return rec->field_0x28;
-}
-
-// Cross-fade weight step: recomputes the head binding's blend factor from its
-// growth state, sorts the two overflow bindings by weight, redistributes the
-// remaining weight over them, and pushes the per-slot weights into the chr
-// blend scaled by `rate`.
-void CScnChild80496B0C::StepBlendWeight(f32 rate) {
-    CScnNode80496B0C* node = this->field_0x84[0];
-    if (node == NULL) {
-        return;
-    }
-
-    f32 w;
-    if (node != NULL) {
-        w = node->field_0x10->GetFrame();
-    } else {
-        w = 0.0f;
-    }
-    this->field_0x84[0]->field_0x24 = w;
-
-    // Single bubble pass: keep the two overflow bindings sorted ascending by
-    // their normalized weight.
-    bool swapped;
-    do {
-        swapped = false;
-        CScnNode80496B0C* b = this->field_0x84[2];
-        if (b != NULL) {
-            CScnNode80496B0C* a = this->field_0x84[1];
-            if (a->field_0xC < b->field_0xC) {
-                this->field_0x84[2] = a;
-                swapped = true;
-                this->field_0x84[1] = b;
-            }
-        }
-    } while (swapped);
-
-    CScnNode80496B0C* head = this->field_0x84[0];
-    CScnNode80496B0C* n;
-    CScnNode80496B0C** slot;
-    s32 k;
-    if (head->field_0x8 < head->field_0x4) {
-        // Growing: advance toward the target by the scene-reported step.
-        // Double fabs before the f32 narrowing pins retail's fabs+frsp pair.
-        f32 step = (f32)__fabs(head->field_0x18->mParent->getFrameDelta());
-        head->field_0x8 = head->field_0x8 + step;
-        if (head->field_0x8 > head->field_0x4) {
-            head->field_0x8 = head->field_0x4;
-        }
-        head->field_0xC = head->field_0x8 / head->field_0x4;
-        if (!(head->field_0x8 >= head->field_0x4)) {
-            // Still growing: drop the overflow bindings (slots 2 -> 1).
-            for (slot = &this->field_0x84[2], k = 2; k >= 1; k--) {
-                n = this->field_0x84[k];
-                if (n != NULL) {
-                    if (n->field_0x10 != NULL) {
-                        this->field_0x98->Detach(this->field_0x90 * 3 +
-                                                 n->field_0x0);
-                        this->field_0x92--;
-                        n->field_0x10->Release();
-                        ((nw4r::g3d::G3dObj*)n->field_0x10)->Destroy();
-                        n->field_0x10 = NULL;
-                    }
-                    n->field_0x18 = NULL;
-                    this->field_0x84[k] = NULL;
-                }
-            }
-        }
-    } else if (!(head->field_0x4 <= 0.0001f)) {
-        // Fully grown past the threshold: drop the overflow bindings too.
-        for (slot = &this->field_0x84[2], k = 2; k >= 1; k--) {
-            n = this->field_0x84[k];
-            if (n != NULL) {
-                if (n->field_0x10 != NULL) {
-                    this->field_0x98->Detach(this->field_0x90 * 3 +
-                                             n->field_0x0);
-                    this->field_0x92--;
-                    n->field_0x10->Release();
-                    ((nw4r::g3d::G3dObj*)n->field_0x10)->Destroy();
-                    n->field_0x10 = NULL;
-                }
-                n->field_0x18 = NULL;
-                this->field_0x84[k] = NULL;
-            }
-        }
-    }
-
-    // Redistribute: the head keeps its share of the fixed total; the rest is
-    // split over the surviving overflow bindings by their weights.
-    f32 base = head->field_0xC;
-    if ((s16)this->field_0x92 == 1) {
-        base = 1.0f;
-    }
-    head->field_0x20 = base;
-    // Double round-trip pins the retail frsp on the running total.
-    f32 total = (f32)(f64)base;
-    f32 rem = 1.0f - base;
-
-    if (this->field_0x84[1] != NULL) {
-        this->field_0x84[1]->field_0x20 = rem * this->field_0x84[1]->field_0xC;
-        total += this->field_0x84[1]->field_0x20;
-    }
-    if (this->field_0x84[2] != NULL) {
-        this->field_0x84[2]->field_0x20 = rem * this->field_0x84[2]->field_0xC;
-        total += this->field_0x84[1]->field_0x20;
-    }
-    if (total > 0.0f) {
-        if (this->field_0x84[0] != NULL) {
-            this->field_0x84[0]->field_0x20 /= total;
-        }
-        if (this->field_0x84[1] != NULL) {
-            this->field_0x84[1]->field_0x20 /= total;
-        }
-        if (this->field_0x84[2] != NULL) {
-            this->field_0x84[2]->field_0x20 /= total;
-        }
-    }
-
-    // Push each live slot's weight into the chr blend, front to back.
-    for (u32 i = 0; i < 3; i++) {
-        CScnNode80496B0C* n = this->field_0x84[i];
-        if (n == NULL) {
-            break;
-        }
-        this->field_0x98->SetWeight(this->field_0x90 * 3 + n->field_0x0,
-                                    rate * n->field_0x20);
-    }
-}
-
-// Advances each bound node's chr animation by one frame: fetches the animated
-// result, scales its translate by the node's +0x20 factor, and accumulates it
-// into vecB/vecC. Slot 0 accumulates x/z into vecB and y into vecC; later
-// slots only accumulate y into vecC (nodes flagged +0x2 bit0) or the full
-// translate otherwise. Finally produces a delta against the stored position
-// when the first slot's node is flagged.
-void CScnChild80496B0C::AdvanceChrAnims(ml::CVec3* outDelta, ml::CVec3* vecB, ml::CVec3* vecC, u32 arg) {
-    nw4r::g3d::ChrAnmResult result;
-    nw4r::math::VEC3 t;
-    outDelta->x = 0.0f;
-    outDelta->y = 0.0f;
-    outDelta->z = 0.0f;
-    vecB->x = 0.0f;
-    vecB->y = 0.0f;
-    vecB->z = 0.0f;
-    vecC->x = 0.0f;
-    vecC->y = 0.0f;
-    vecC->z = 0.0f;
-    // Each access re-reads the slot: the virtual call forces MWCC to
-    // reload the binding record around it (retail keeps the base+off
-    // view pointer in a register).
-    u32 i = 0;
-    nw4r::math::VEC3* pT = &t;
-    do {
-        if (this->field_0x84[i] == NULL)
-            break;
-        this->field_0x84[i]->field_0x10->GetResult(&result, arg);
-        result.GetTranslate(pT);
-        f32 scale = this->field_0x84[i]->field_0x20;
-        pT->x *= scale;
-        pT->y *= scale;
-        pT->z *= scale;
-        if (i == 0) {
-            if (this->field_0x84[i]->field_0x2 & 1) {
-                vecB->x += t.x;
-                vecC->y += t.y;
-                vecB->z += t.z;
-            } else {
-                vecC->x += t.x;
-                vecC->y += t.y;
-                vecC->z += t.z;
-            }
-        } else {
-            if (this->field_0x84[i]->field_0x2 & 1) {
-                vecC->y += t.y;
-            } else {
-                vecC->x += t.x;
-                vecC->y += t.y;
-                vecC->z += t.z;
-            }
-        }
-        i++;
-    } while (i < 3);
-
-    // Delta bookkeeping on the first bound slot.
-    CScnNode80496B0C* node = this->field_0x84[0];
-    if (node != 0 && (node->field_0x2 & 1)) {
-        if (this->field_0x96 != 0) {
-            this->field_0x96 = 0;
-            this->field_0x9C = *vecB;
-        } else {
-            outDelta->x = vecB->x - this->field_0x9C.x;
-            outDelta->z = vecB->z - this->field_0x9C.z;
-            this->field_0x9C = *vecB;
-        }
-    }
-}
-
-// Inlined node-release sequence shared by the teardown paths: detaches the
-// bound node from the chr-blend, releases its animation object, and zeroes
-// the anim state.
-inline void CScnChild80496B0C::ReleaseNode(CScnChild80496B0C* walk, CScnNode80496B0C* node) {
-    if (node->field_0x10 != 0) {
-        this->field_0x98->Detach(this->field_0x90 * 3 + node->field_0x0);
-        this->field_0x92--;
-        node->field_0x10->Release();
-        ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-        node->field_0x10 = 0;
-    }
-    node->field_0x18 = 0;
-    walk->field_0x84[0] = 0;
-    this->field_0x9C = ml::CVec3::zero;
-}
-
-// Root-object destructor: tears down both embedded children's node bindings
-// (the +0xC0 child first, the +0x10 child second) and frees the object
-// itself when flags > 0.
-CScn80496B0C::~CScn80496B0C() {}
-
-// Tears down both children's node bindings (same release sequence as the child
-// destructor, inlined for the two embedded children) and destroys the shared
-// chr-blend object.
-void CScn80496B0C::ReleaseChildren() {
-    // Locals declared so MWCC allocates node/walk/counter to r26/r27/r28.
-    CScnNode80496B0C* node;
-    CScn80496B0C* walk;
-    u32 i;
-    for (i = 0, walk = this; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-        node = walk->field_0x10.field_0x84[0];
-        if (node != 0) {
-            this->field_0x10.ReleaseNode(&walk->field_0x10, node);
-        }
-    }
-    for (i = 0, walk = this; i < 3; i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-        node = walk->field_0xC0.field_0x84[0];
-        if (node != 0) {
-            this->field_0xC0.ReleaseNode(&walk->field_0xC0, node);
-        }
-    }
-    if (this->field_0x1CC != 0) {
-        this->field_0x1CC->Destroy();
-        this->field_0x1CC = 0;
-    }
-}
-
-// Evaluates the chr animation named by name into the embedded result buffer
-// and returns it. The ResAnmChr resource is fetched from the bound node's
-// animation object (+0x2C); the node-name dictionary is resolved through the
-// resource's toChrDataDic offset (asserted 4-aligned).
-nw4r::g3d::ChrAnmResult* CScn80496B0C::FindChrAnm(const char* name, f32 frame) {
-    CScnChild80496B0C* child = this->field_0x8;
-    if (child == 0) {
-        return 0;
-    }
-    CScnNode80496B0C* node = child->field_0x84[0];
-    if (node != 0) {
-        nw4r::g3d::ResAnmChr anm = node->field_0x10->GetResAnm();
-        s32 idx = anm.GetNodeAnmIndex(name);
-        anm.GetAnmResult((nw4r::g3d::ChrAnmResult*)this->field_0x180, idx,
-                         frame);
-    }
-    return (nw4r::g3d::ChrAnmResult*)this->field_0x180;
-}
-// Returns bit 1 of the +0x02 flag word on the node reached via
-// root->field_0x8->field_0x84, or 0 when that chain is absent.
-u32 CScn80496B0C::IsNodeFlagBit() {
-    CScnChild80496B0C* child = this->field_0x8;
-    if (child == 0) return 0;
-    CScnNode80496B0C* node = child->field_0x84[0];
-    if (node == 0) return 0;
-    return (node->field_0x2 >> 1) & 1;
-}
-// Binds the chr animation from the item-anim to the child (child2 with a
-// forced zero flag, child1 with the caller's), packing the two results into
-// a u32 (high word from child2, low word from child1); then re-arms the model
-// node release for the first bound slot.
-//
-// Virtual dispatch surface used by this helper only (AnmObjChrRes layout):
-// +0x1C SetFrame(f32), +0x30 Bind(mdl), +0x34 Attach(obj, idx), +0x50
-// Bind(mdl, chr, opt).
-struct AnmObjResVt80497544 {
-    virtual void q0() = 0;  // +0x08
-    virtual void q1() = 0;  // +0x0C
-    virtual void q2() = 0;  // +0x10
-    virtual void q3() = 0;  // +0x14
-    virtual void q4() = 0;  // +0x18
-    virtual void setFrame(f32 frame) = 0;        // +0x1C
-    virtual void q6() = 0;  // +0x20
-    virtual void q7() = 0;  // +0x24
-    virtual void q8() = 0;  // +0x28
-    virtual void q9() = 0;  // +0x2C
-    virtual bool bindMdl(nw4r::g3d::ResMdl mdl) = 0;        // +0x30
-    virtual void attachObj(nw4r::g3d::AnmObjChrBlend* blend, int idx) = 0;  // +0x34
-    virtual void q12() = 0;  // +0x38
-    virtual void q13() = 0;  // +0x3C
-    virtual void q14() = 0;  // +0x40
-    virtual void q15() = 0;  // +0x44
-    virtual void q16() = 0;  // +0x48
-    virtual void q17() = 0;  // +0x4C
-    // Bind with target node id: retail passes the ResMdl copy, the raw
-    // node-id word and option 1.
-    virtual bool bind3(nw4r::g3d::ResMdl mdl, u32 target,
-                       nw4r::g3d::AnmObjChr::BindOption opt) = 0;  // +0x50
-};
-
-
-
-u32 CScn80496B0C::SetupChrAnim(CScnChild80496B0C* child, CScnItemAnim* anim, nw4r::g3d::ResAnmChr* anmRes, u32 c, u32 e, int f) {
-    u32 size;
-    nw4r::g3d::AnmObjChrRes* anmObj = nw4r::g3d::AnmObjChrRes::Construct(
-        getScnRootSel47C(this->field_0x0), &size, *anmRes,
-        this->field_0x1D0, false);
-
-    if (child->field_0x90 != 0) {
-        // Retail compiles the != -1 test as addis/cmplwi: (id + 0x10000)
-        // == 0xFFFF holds exactly when id == -1. Keeping the id in a local
-        // lets MWCC reuse the test-time register for the Bind call argument.
-        int nodeId = this->field_0x1D8;
-        if (((u32)nodeId + 0x10000) != 0xFFFF) {
-            anmObj->Bind(this->field_0x1D0, nodeId,
-                         nw4r::g3d::AnmObjChr::BIND_PARTIAL);
-        } else {
-            anmObj->Bind(this->field_0x1D0);
-        }
-    } else {
-        anmObj->Bind(this->field_0x1D0);
-    }
-
-    u32 result = child->BindChrAnim(*anmRes, anmObj, anim, c, e);
-
-    if (this->field_0x17E == 0) {
-        this->field_0x1D4->SetAnmObj(this->field_0x1CC, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
-        this->field_0x17E = 1;
-    }
-
-    if (f == 0) {
-        CScnNode80496B0C* node = child->field_0x84[0];
-        f32 frame = (node != NULL) ? node->field_0x1C : 0.0f;
-        if (node != NULL) {
-            ((AnmObjResVt80497544*)node->field_0x10)->setFrame(frame - 1.0f);
-        }
-    } else if (f > 0) {
-        CScnNode80496B0C* node = child->field_0x84[0];
-        if (node != NULL) {
-            // Retail lowers this int->float conversion through the shared
-            // sdata2 magic double (lbl_eu_8066AAD0); our TU's anonymous pool
-            // copy of the same bytes is what MWCC emits here.
-            ((AnmObjResVt80497544*)node->field_0x10)->setFrame((f32)(s32)f);
-        }
-    }
-    return result;
-}
-
-u32 CScn80496B0C::BindChrAnmPack(CScnItemAnim* anim, int index, u32 c, u32 d, u32 e, u32 f) {
-    u32 result = 0;
-    if (this->field_0x1D8 != 0xFFFFFFFF && this->field_0xC->field_0x84[0] != 0 &&
-        e != 0) {
-        nw4r::g3d::ResAnmChr t = anim->getChr(index);
-        result = SetupChrAnim(this->field_0xC, anim, &t, c, 0, f) << 16;
-    }
-    nw4r::g3d::ResAnmChr t2 = anim->getChr(index);
-    result |= SetupChrAnim(this->field_0x8, anim, &t2, c, d, f) & 0xFFFF;
-    if (this->field_0xC->field_0x84[0] != 0) {
-        CScnChild80496B0C* child = this->field_0x8;
-        u32 target = this->field_0x1D8;
-        if (target != 0xFFFFFFFF) {
-            for (u32 i = 0; i < 3; i++) {
-                if (child->field_0x84[i] == 0) {
-                    continue;
-                }
-                nw4r::g3d::ResMdl mdl(child->field_0xA8);
-                child->field_0x84[i]->field_0x10->Release(mdl, target, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
-                break;
-            }
-        }
-    }
-    return result;
-}
-
-// Root-object constructor: zeroes the header, initializes both embedded
-// child objects, fills the anim/scale state, then caches the child
-// addresses in field_0x8/field_0xC.
-CScn80496B0C::CScn80496B0C()
-    : field_0x0(0), field_0x4(0), field_0x8(0), field_0xC(0),
-      field_0x170(0.0f), field_0x174(0.0f), field_0x178(1.0f),
-      field_0x17C(0), field_0x17E(0), field_0x1CC(0), field_0x1D4(0),
-      field_0x1D8(-1) {
-    for (int i = 0; i < 4; i++) {
-        field_0x1DC[i] = 0;
-    }
-    field_0x8 = &field_0x10;
-    field_0xC = &field_0xC0;
+    this->field_0xC->StepBlendWeight(1.0f - weight);
 }
 
 // Child-object initializer: zeroes the three node-binding slots and the
-// anim/scale state, then stamps the per-slot ids 0/1/2. C linkage keeps the
-// retail reloc name verbatim (the ctor call sites use the unmangled name).
+// anim/scale state, then stamps the per-slot ids 0/1/2.
 CScnChild80496B0C::CScnChild80496B0C() {
     field_0x90 = 0;
     field_0x92 = 0;
@@ -951,102 +459,204 @@ CScnChild80496B0C::CScnChild80496B0C() {
     elems[2].field_0x0 = 2;
 }
 
-// Binds the model's named ResNode id into the root (or -1 when the name is
-// NULL, 0 when the node is absent).
-void CScn80496B0C::SetNodeIdByName(const char* name) {
-    if (name != 0) {
-        nw4r::g3d::ResNode node = this->field_0x1D0.GetResNode(name);
-        this->field_0x1D8 = node.GetID();
-    } else {
-        this->field_0x1D8 = -1;
+CScnChild80496B0C::~CScnChild80496B0C() { releaseAll(); }
+
+// Drops the bindings made from item-anim `tag` (all of them when it is NULL);
+// the bindings behind a dropped one move up.
+void CScnChild80496B0C::RefreshTag(CScnItemAnim* tag) {
+    u32 i = 0;
+    while (i < 3) {
+        if (this->field_0x84[i] == NULL) {
+            return;
+        }
+        if (this->field_0x84[i]->field_0x18 == tag || tag == NULL) {
+            releaseNode(this->field_0x84[i]);
+            for (u32 k = i; k < 2; k++) {
+                this->field_0x84[k] = this->field_0x84[k + 1];
+                this->field_0x84[k + 1] = NULL;
+            }
+        } else {
+            i++;
+        }
     }
 }
 
-// Sets up both child slots from the model: stores the scene/model handles,
-// copies the ResMdl and animation object out of the model, constructs the
-// chr-blend with the scene allocator, then wires both children to it.
-void CScn80496B0C::SetupChildren(CScn* scn, CScnItemModelNw4r* model, u16 slot) {
-    this->field_0x0 = scn;
-    this->field_0x4 = model;
-    nw4r::g3d::ResMdl resMdl(model->field_0x146C);
-    this->field_0x1D0 = resMdl;
-    this->field_0x1D4 = model->field_0x147C;
-    u32 size;
-    nw4r::g3d::AnmObjChrBlend* blend =
-        nw4r::g3d::AnmObjChrBlend::Construct(
-            getScnRootSel47C(scn), &size, resMdl, 6);
-    this->field_0x1CC = blend;
-    nw4r::g3d::ResMdlData* resData = this->field_0x1D0.ptr();
-    CScnChild80496B0C* a = this->field_0x8;
-    a->field_0xAC = this;
-    a->field_0x98 = blend;
-    a->field_0x94 = slot;
-    a->field_0x90 = 0;
-    a->field_0xA8 = resData;
-    CScnChild80496B0C* b;
-    nw4r::g3d::AnmObjChrBlend* bBlend;
-    nw4r::g3d::ResMdlData* bResData;
-    bBlend = this->field_0x1CC;
-    bResData = this->field_0x1D0.ptr();
-    b = this->field_0xC;
-    b->field_0xAC = this;
-    b->field_0x98 = bBlend;
-    b->field_0x94 = slot;
-    b->field_0x90 = 1;
-    b->field_0xA8 = bResData;
-}
+// Makes a new animation object the head binding. `value` is the number of
+// frames to blend in over; 0 drops the bindings made so far.
+u32 CScnChild80496B0C::BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjChrRes* pAnmObj,
+                                   CScnItemAnim* tag, u32 value, u32 flag) {
+    if (value == 0) {
+        releaseAll();
+    }
 
-// Cross-fade step: when the second child is still free, evaluates the chr anim
-// into it (phase 1), then re-evaluates the active child (phase 2) and packs
-// both setup results into the returned u32. Marks the newly bound node with
-// flag bit 2.
-u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int frame, u32 g) {
-    u32 result = 0;
-    this->field_0x170 = (f32)frame;
-
-    // Phase 1: move the playing animation over to the free second child.
-    if (this->field_0x1D8 != 0xFFFFFFFF && !this->field_0xC->HasHead() &&
-        this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
-        CScnItemAnim* item = this->field_0x8->field_0x84[0]->field_0x18;
-        nw4r::g3d::ResAnmChr resAnm = this->field_0x8->field_0x84[0]->GetResAnm();
-        result = SetupChrAnim(this->field_0xC, item, &resAnm, 0, 0, -1) << 16;
-
-        // Sync the new chain to the old chain's current frame.
-        CScnNode80496B0C* head = this->field_0x8->field_0x84[0];
-        f32 headFrame = head != NULL ? head->field_0x10->GetFrame() : 0.0f;
-        if (this->field_0xC->field_0x84[0] != NULL) {
-            this->field_0xC->field_0x84[0]->field_0x10->SetFrame(headFrame);
-        }
-
-        // Release the model node from the first bound slot of the old chain.
-        u32 target = this->field_0x1D8;
-        CScnChild80496B0C* child1 = this->field_0x8;
-        if (target != 0xFFFFFFFF) {
-            for (u32 i = 0; i < 3; i++) {
-                if (child1->field_0x84[i] == NULL) {
-                    continue;
-                }
-                nw4r::g3d::ResMdl mdl(child1->field_0xA8);
-                child1->field_0x84[i]->field_0x10->Release(mdl, target, nw4r::g3d::AnmObjChr::BIND_PARTIAL);
+    int count;
+    for (count = 0; count < 3; count++) {
+        if (this->field_0x84[count] == NULL) break;
+    }
+    if (count >= this->field_0x94) {
+        // Full: drop the oldest binding behind the head.
+        for (int i = 2; i >= 1; i--) {
+            if (this->field_0x84[i] != NULL) {
+                releaseNode(this->field_0x84[i]);
+                this->field_0x84[i] = NULL;
                 break;
             }
         }
-        this->field_0x170 = 0.0f;
     }
 
-    // Phase 2: bind the incoming animation. A head that was not stepped yet
-    // keeps playing on the first child, so the new one goes to the second.
-    if (this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
-        nw4r::g3d::ResAnmChr resAnm = anim->getChr(index);
-        result = SetupChrAnim(this->field_0xC, anim, &resAnm, frame, 0, g) << 16;
-    } else {
-        nw4r::g3d::ResAnmChr resAnm = anim->getChr(index);
-        result |= SetupChrAnim(this->field_0x8, anim, &resAnm, frame, 0, g) & 0xFFFF;
-        CScnNode80496B0C* head = this->field_0x8->field_0x84[0];
-        if (head != NULL) {
-            head->field_0x2 |= 4;
+    CScnNode80496B0C* rec = NULL;
+    for (int i = 0; i < 3; i++) {
+        if (this->elems[i].field_0x10 == NULL) {
+            rec = &this->elems[i];
+            break;
         }
     }
-    return result;
+
+    rec->mResAnm = chr;
+    rec->field_0x10 = pAnmObj;
+    rec->field_0x18 = tag;
+    rec->field_0x4 = value;
+    rec->field_0x8 = 0.0f;
+    rec->field_0xC = 1.0f;
+    rec->field_0x20 = 0.0f;
+    rec->field_0x1C = pAnmObj->GetResAnm().GetNumFrame();
+    rec->field_0x2 = 0;
+    if (flag != 0) {
+        rec->field_0x2 |= 1;
+    } else {
+        rec->field_0x2 &= ~1;
+    }
+    rec->field_0x24 = 0.0f;
+    if (pAnmObj->GetResAnm().GetAnmPolicy() == nw4r::g3d::ANM_POLICY_LOOP) {
+        rec->field_0x2 |= 2;
+    } else {
+        rec->field_0x2 &= ~2;
+    }
+
+    rec->field_0x28 = this->field_0xAC->nextStamp();
+
+    nw4r::g3d::AnmObjChrBlend* blend = this->field_0x98;
+    int idx = this->field_0x90 * 3 + rec->field_0x0;
+    blend->SetWeight(idx, 0.0f);
+    blend->Attach(idx, pAnmObj);
+    this->field_0x92++;
+    this->field_0x96 = flag;
+
+    if (this->field_0x84[0] != NULL && !(this->field_0x84[0]->field_0x2 & 2)) {
+        this->field_0x84[0]->field_0x10->SetUpdateRate(0.0f);
+    }
+    for (int i = 2; i > 0; i--) {
+        this->field_0x84[i] = this->field_0x84[i - 1];
+    }
+    if (this->field_0x84[0] != NULL) {
+        this->field_0xAC->notifyReplaced(this->field_0x84[0]->field_0x28, this->field_0x90 != 0);
+    }
+    this->field_0x84[0] = rec;
+    return rec->field_0x28;
 }
 
+// Moves the head's blend-in forward and spreads the blend weights over the
+// bindings; `rate` is this child's share of the cross-fade.
+void CScnChild80496B0C::StepBlendWeight(f32 rate) {
+    if (this->field_0x84[0] == NULL) {
+        return;
+    }
+    this->field_0x84[0]->field_0x24 = getFrame();
+
+    // Keep the bindings behind the head sorted by weight, heaviest first.
+    bool swapped;
+    do {
+        swapped = false;
+        for (int i = 1; i < 2; i++) {
+            if (this->field_0x84[i + 1] != NULL &&
+                this->field_0x84[i]->field_0xC < this->field_0x84[i + 1]->field_0xC) {
+                CScnNode80496B0C* node = this->field_0x84[i + 1];
+                this->field_0x84[i + 1] = this->field_0x84[i];
+                this->field_0x84[i] = node;
+                swapped = true;
+            }
+        }
+    } while (swapped);
+
+    CScnNode80496B0C* head = this->field_0x84[0];
+    if (head->field_0x8 < head->field_0x4) {
+        head->field_0x8 += ml::math::abs(head->field_0x18->mParent->getFrameDelta());
+        if (head->field_0x8 > head->field_0x4) {
+            head->field_0x8 = head->field_0x4;
+        }
+        head->field_0xC = head->field_0x8 / head->field_0x4;
+        if (head->field_0x8 >= head->field_0x4) {
+            releaseTail();
+        }
+    } else if (head->field_0x4 <= 0.0001f) {
+        releaseTail();
+    }
+
+    f32 weight = head->field_0xC;
+    if (this->field_0x92 == 1) {
+        weight = 1.0f;
+    }
+    head->field_0x20 = weight;
+    f32 total = head->field_0x20;
+    f32 rest = 1.0f - weight;
+    for (int i = 1; i < 3; i++) {
+        if (this->field_0x84[i] == NULL) break;
+        this->field_0x84[i]->field_0x20 = rest * this->field_0x84[i]->field_0xC;
+        total += this->field_0x84[i]->field_0x20;
+    }
+    if (total > 0.0f) {
+        for (int i = 0; i < 3; i++) {
+            if (this->field_0x84[i] == NULL) break;
+            this->field_0x84[i]->field_0x20 /= total;
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        CScnNode80496B0C* node = this->field_0x84[i];
+        if (node == NULL) break;
+        this->field_0x98->SetWeight(this->field_0x90 * 3 + node->field_0x0, rate * node->field_0x20);
+    }
+}
+
+// Sums the bindings' weighted translation of model node `arg`: into vecB (x/z of
+// a head that moves the model) or vecC. For a moving head outDelta receives
+// how far it moved since the last call.
+void CScnChild80496B0C::AdvanceChrAnims(ml::CVec3* outDelta, ml::CVec3* vecB, ml::CVec3* vecC, u32 arg) {
+    outDelta->set(0.0f, 0.0f, 0.0f);
+    vecB->set(0.0f, 0.0f, 0.0f);
+    vecC->set(0.0f, 0.0f, 0.0f);
+
+    for (int i = 0; i < 3; i++) {
+        if (this->field_0x84[i] == NULL) break;
+        nw4r::g3d::ChrAnmResult result;
+        ml::CVec3 trans;
+        this->field_0x84[i]->field_0x10->GetResult(&result, arg);
+        result.GetTranslate(trans);
+        nw4r::math::VEC3Scale(trans, trans, this->field_0x84[i]->field_0x20);
+        if (i == 0) {
+            if (this->field_0x84[i]->field_0x2 & 1) {
+                vecB->x += trans.x;
+                vecC->y += trans.y;
+                vecB->z += trans.z;
+            } else {
+                *vecC += trans;
+            }
+        } else {
+            if (this->field_0x84[i]->field_0x2 & 1) {
+                vecC->y += trans.y;
+            } else {
+                *vecC += trans;
+            }
+        }
+    }
+
+    if (this->field_0x84[0] != NULL && (this->field_0x84[0]->field_0x2 & 1)) {
+        if (this->field_0x96 != 0) {
+            this->field_0x96 = 0;
+            this->field_0x9C = *vecB;
+        } else {
+            outDelta->x = vecB->x - this->field_0x9C.x;
+            outDelta->z = vecB->z - this->field_0x9C.z;
+            this->field_0x9C = *vecB;
+        }
+    }
+}

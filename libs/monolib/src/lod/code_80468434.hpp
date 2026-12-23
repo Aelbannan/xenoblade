@@ -2,6 +2,10 @@
 #include "monolib/math/CMat34.hpp"
 
 #include <types.h>
+#include <nw4r/g3d/res/g3d_resfile.h>
+#include <nw4r/g3d/res/g3d_resmat.h>
+#include "monolib/math/CCol4.hpp"
+#include "monolib/math/CMat34.hpp"
 #include <revolution/MTX.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include "nw4r/math/math_types.h"
@@ -27,44 +31,75 @@ void bindLodVertexArrays(s32 count);
 // C linkage so the 0-arg call emits the retail name unmangled (a C++ 0-arg
 // declaration would mangle to getScnHandle__Fv__Fv).
 
-namespace LOD {
+// LOD renderer state shared by the LOD TUs: defined in UnkClass_8046368C.cpp
+// (record tables, matrices), code_804645CC.cpp (GX state) and
+// code_80468434.cpp (LodFixedMatrixTable).
 
-// Shared LOD spawn-direction table entry (retail stride 0x24).  The direction
-// vector lives at +0x0C; copySpawnPos spreads a spawn position along it.
-struct LodDirEntry {
-    u8 pad_00[0x0C];
-    nw4r::math::VEC3 dir;   // 0x0C direction
-    f32 field_0x18;         // 0x18
-    u8 pad_1C[0x24 - 0x1C];
+// Per-record render-state entry (stride 0x2C) consumed by applyLodRecState.
+struct LodStateRec {
+    u16 field_0x00;  // texture-selector table index
+    u16 field_0x02;  // texture/stage count
+    u8 field_0x04;   // blend-mode table select
+    u8 field_0x05;   // cull mode
+    u8 field_0x06;   // channel-control table select
+    u8 field_0x07;   // fog id
+    u8 field_0x08;   // TEV scale for the extra combiner stage
+    u8 field_0x09;   // texcoord handler index
+    u8 field_0x0A;   // texture / light index
+    u16 field_0x0C;  // flags: 0x40 fade update, 0x20 colour dirty, 0x02 z-test
+    u8 pad_0E[0x10 - 0x0E];
+    GXColor field_0x10;  // material colour
+    GXColor field_0x14;  // ambient colour
+    f32 field_0x18;  // texture LOD bias
+    u16 field_0x1C;  // indirect-texture matrix index
+    u16 field_0x1E;  // fade-distance cache index
+    u8 pad_20[0x2C - 0x20];
 };
 
-// LOD renderer state defined in code_80468434.cpp (.bss 0x80658348, .sbss
-// 0x8066576C).  Every LOD TU reads these through this one declaration.
-}  // namespace LOD
+// Indirect-texture matrix entry (stride 0x24).
+struct LodIndTexMtxEntry {
+    f32 field_0x00;
+    f32 field_0x04;
+    u8 pad_08[0x24 - 0x08];
+};
+
+// Texture selector record consumed by buildLodTexObj.
+struct LodTexSel {
+    u16 field_0x00;  // texture index
+    u16 field_0x02;  // palette index
+    u8 field_0x04;   // render-state dispatch index
+    u8 field_0x05;   // TEV stage setup index
+    u8 field_0x06;   // TEV constant-colour select
+    u8 field_0x07;   // bits: 0x20 = cached indices, 0x10 = pltt-info array,
+                     // 0x40 = indirect, 0x03/0x0C = wrap modes
+    u16 pad_08;
+    u16 field_0x0A;
+};
+
 // [.bss]
 extern ml::CMat34 sLodFixedViewMatrix;          // fixed LOD view matrix
 extern ml::CMat34 LodViewMatrix;            // shared view matrix
 extern f32 LodFadeScalars[4];               // per-group fade scalars
-extern f32 LodMatrixWorkArea[8][3][4];      // per-record matrix work area
-extern f32 LodBillboardMatrixTable[8][3][4]; // billboard matrix table
-extern f32 sAmbientScaleLut[4];             // head of the tex-mtx work area
-extern f32 sAmbientAltScaleLut[4];          // per-channel ambient scale LUT (written by sinit)
+extern ml::CMat34 LodMatrixWorkArea[8];      // per-record matrix work area
+extern ml::CMat34 LodBillboardMatrixTable[8]; // billboard matrix table
+extern ml::CCol4 sAmbientScaleLut;          // active light colour 1
+extern ml::CCol4 sAmbientAltScaleLut;       // active light colour 3
 extern int sLodAttnFnTable[3];              // per-light GXAttnFn
 extern int sLodDiffuseFnTable[3];           // per-light GXDiffuseFn
-extern f32 sLodFogRamp[12];                 // fog/colour ramp (written by sinit)
-extern f32 sLodFixedTexMtx[3][4];           // fixed texture matrix
-extern f32 LodFixedMatrixTable[3][4];       // fixed LOD matrix
+extern ml::CMat34 sLodFogRamp;                 // fog/colour ramp (written by sinit)
+extern ml::CMat34 sLodFixedTexMtx;          // camera projection texture matrix
+extern ml::CMat34 LodFixedMatrixTable;       // fixed LOD matrix
 extern f32 sBillboardViewMatrix[3][4];
 // [.sbss]
 extern u8* LodCurrentObject;                // most recent object pointer
 extern u8* LodTexCoordArray;                // texcoord array (stride 8)
 extern u8* LodColorArray;                   // colour array (stride 4)
-extern u8* LodDrawRecords18;                // draw records (stride 0x18)
-extern u8* LodDrawRecords48;                // draw records (stride 0x48)
-extern nw4r::g3d::ResFile* LodCurrentResFile;             // current object record + 8 (bound ResFile)
-extern u8* LodObjectRecords;                // object records (stride 0xC)
-extern u32 LodMatrixIndexTable;             // matrix-index pointer table base
-extern u32 LodMatrixDataTable;              // matrix-data pointer table base
+extern LODTypeDesc18* LodDrawRecords18;     // type descriptors
+extern LODElem48* LodDrawRecords48;         // element descriptors
+extern nw4r::g3d::ResFile* LodCurrentResFile;               // current object record + 8 (bound ResFile)
+extern LOD::LODG3dMgr* LodObjectRecords;                // object records (stride 0xC)
+extern const u16* LodMatrixIndexTable;      // element index -> LodMatrixDataTable index
+extern LODOut48* LodMatrixDataTable;        // animated elements
 extern s32 LodTexcoordHighWater;            // texcoord array high-water mark
 extern s32 LodObjectIndex;                  // object index / record selector
 extern s32 LodMatrixCacheSlot;              // cached matrix slot
@@ -72,7 +107,7 @@ extern const Mtx* LodMatrixCachePtr;        // cached matrix pointer
 extern s32 LodMatrixSlotBias;               // spawn-direction table index bias
 extern f32 LodCachedDistance;               // cached LOD distance value
 extern s32 LodFadeAlpha;
-extern LOD::LodDirEntry* LodMatrixRecordBase; // matrix records (stride 0xB4)
+extern LOD::UnkClass_8046A530* LodMatrixRecordBase; // swinging and wandering points
 extern u32 LodStateFlags;                   // LOD dirty flags
 extern u32 LodCurrentRecordId;
 extern s32 LodDistanceLimit;
@@ -81,58 +116,44 @@ extern u32 LodFadeGroupB;
 extern u32 LodFadeGroupValue;
 extern s16 LodNormalStride;                 // vertex-array stride
 extern s32 sLastTexCoordSel;                // last selectLodTexCoord value
-extern u32 sLastStateRec;                   // last applied state record
-extern u32 sLastBlendRec;                   // last applied blend record
-extern u32 sLastColorChanMode;
-extern u32 sLastAlphaChanMode;
+extern s32 sLastStateRec;                   // last applied state record
+extern s32 sLastBlendRec;                   // last applied blend record
+extern s32 sLastColorChanMode;
+extern s32 sLastAlphaChanMode;
 extern f32 sAmbientIntensityScale;
 extern u32 sLodDrawFlags;                   // bit0 arrays bound, bit1 faded
 extern u32 sLodLightMask0;
 extern u32 sLodLightMask1;
 extern u32 sLodLightMask2;
 extern u32 sLodTevStageMask;                // indirect TEV stages in use
-extern u32 sLastFogIndex;
+extern s32 sLastFogIndex;
 extern f32 sLastLodDistance;
 extern u32 sLodTexCoordFnBase;              // texcoord handler table base (0 or 6)
 extern f32 sAmbientAlphaScale;
-extern u32 sLodTexPlttInfo;                 // bound ResTexPlttInfo
-extern u32 sLodG3dMgr;                      // current LODG3dMgr
-extern u32 sAmbientAlpha;
+extern const nw4r::g3d::ResTexPlttInfo* sLodTexPlttInfo;                 // bound ResTexPlttInfo
+extern LOD::LODG3dMgr* sLodG3dMgr;                      // current LODG3dMgr
+extern s32 sAmbientAlpha;
 extern s32 sCachedCurrentMtx;
-extern u8* LodStateRecords;                 // state records (stride 0x2C)
-extern u8* LodTexSelRecords;                // texture-select records
-extern u8* LodIndTexMtxRecords;             // indirect tex-mtx records (stride 0x24)
-// [.data] nw4r g3d assertion strings (refreshPaletteBinding in LODMemMan.cpp)
-extern char sResTexPlttInfoOffsetStr[0x18];
-extern char sLodMemPanicFuncName[0x20];
-extern char sG3dRestexplttinfoAcFileNameB[0x18];
-extern char sLodObjectNotValidFmt[0x20];
-extern char sG3dRestexpltinfoAcFileName[0x18];
-extern char sLodMemInfoNullMsg[0x30];
-extern char sG3dRestexplttinfoAcFileName[0x18];
-extern char sLodMemManAlign4AssertMsg[0x28];
-extern char sG3dResmatAcFileName[0x10];
-extern char sLodMemPanicMsgB[0x10];
-extern char sObjectNotValidFmt[0x20];
+extern LodStateRec* LodStateRecords;                 // state records (stride 0x2C)
+extern LodTexSel* LodTexSelRecords;                // texture-select records
+extern LodIndTexMtxEntry* LodIndTexMtxRecords;             // indirect tex-mtx records (stride 0x24)
 namespace LOD {
 class UnkClass_80468434;
 
-// Per-type LOD pointer tables: sLodCacheTailFlag / LodDrawRecords18 are the
+// Per-type LOD pointer tables: LodBufferBase / LodDrawRecords18 are the
 // first entries; the helpers index them at stride 0x18 with byte arithmetic.
 extern "C" {
-extern const f32 lbl_eu_8066A650;    // spawn spread scale
-extern const u32 lbl_eu_8066A5F0;    // visibility flag mask
-extern u8* sLodCacheTailFlag;          // per-type pointer table base (stride 0x18)
-extern const f32 lbl_eu_8066A64C;    // 0.0f
-extern const f32 lbl_eu_8066A648;    // 1.0f
+extern const u32 sLodMask;           // visibility flag mask
+extern u8* LodBufferBase;          // base of the current LOD shared buffer
 }
 
-// Per-record draw dispatch table (target drawLodBillView1C): entry index is the
-// record's field_0x29; called with (r3, r4, r5, r6).
-typedef void (*LodD9B0Fn)(void*, void*, void*, u32);
+// Moves a billboard with the swinging and wandering points
+// (sLodBillboardPosFuncTable, indexed by the record's field_0x29).
+struct LodDrawRec;
+typedef void (*LodD9B0Fn)(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
 
 // Record-draw dispatch table (target dispatchLodRecord): called with the
-// stream command; returns the next command (retail ignores it).
+// stream command; returns the next command.
 typedef UnkClass_80468434* (*LodD980Fn)(UnkClass_80468434* cmd);
 
 // Cross-TU LOD/scene entry points referenced by the record-draw helpers.
@@ -145,9 +166,25 @@ void ColiLodBuildRecordMatrix(void* mtx, void* record);
 // through the per-type pointer tables).
 struct LodRec1 {      // stride 0x68
     u16 field_0x0;    // 0x00 flags (bit 2 = concat + submit)
-    u16 field_0x2;    // 0x02 (unused by this helper)
+    u8  field_0x2;    // 0x02 transform type (sColiXformDispatch index)
+    u8  field_0x3;    // 0x03 matrix slot
     u16 field_0x4;    // 0x04 parent matrix index (1-based; 0 = none)
     u8  pad_06[0x68 - 0x06];
+};
+
+// Header of a draw object in the LOD buffer. The arrays with three entries are
+// indexed by LodObjectIndex (one command stream per draw pass).
+struct LodDrawObject {
+    u16 mFlags;              // 0x00 bit 4: has record matrices, bits 0-3: texture matrix
+    u16 mTexCount;           // 0x02 texcoord arrays
+    u16 mRecordCount;        // 0x04
+    u16 mCommandCounts[3];   // 0x06
+    u32 mPosOffset;          // 0x0C vertex arrays, 0 = absent
+    u32 mNrmOffset;          // 0x10
+    u32 mTexOffset;          // 0x14
+    u32 mClrOffset;          // 0x18
+    u32 mCommandOffsets[3];  // 0x1C
+    u32 mRecordOffset;       // 0x28 LodRec1 array
 };
 
 
@@ -191,9 +228,7 @@ struct LodDrawHeader {
 // / +0x48 record views).  The same memory is also addressed through
 // LodRenderRecord's byte/word fields by the cull helpers.
 struct LodDrawRec {
-    f32 field_0x0;    // 0x00
-    f32 field_0x4;    // 0x04
-    f32 field_0x8;    // 0x08
+    ml::CVec3 mPos;   // 0x00
     f32 field_0xC;    // 0x0C
     f32 field_0x10;   // 0x10
     f32 field_0x14;   // 0x14
@@ -249,7 +284,7 @@ public:
     // (sLodBatchDrawFuncTable / sLodCullFuncTable), so every handler is a
     // static function taking the command and returning the next one.
     static UnkClass_80468434* drawLodBillDual(UnkClass_80468434* cmd);
-    static s32 dispatchLodRecords(u8* obj);
+    static s32 dispatchLodRecords(LodDrawObject* obj);
     static UnkClass_80468434* drawLodBillNorm(UnkClass_80468434* cmd);
     static UnkClass_80468434* drawLodBillView1C(UnkClass_80468434* cmd);
     static UnkClass_80468434* drawLodBillView48(UnkClass_80468434* cmd);
@@ -259,10 +294,11 @@ public:
     static UnkClass_80468434* cullLodRecordB(UnkClass_80468434* cmd, u8* visible);
     static UnkClass_80468434* cullLodEntry(UnkClass_80468434* cmd, u8* visible);
     static UnkClass_80468434* cullLodEntryAlt(UnkClass_80468434* cmd, u8* visible);
-    static void transformSpawnPos(Vec* out, Vec* vec, const Vec* src, s32 idx);
-    static void transformSpawnPosAlt(Vec* out, Vec* vec, const Vec* src, s32 idx);
-    static void submitLodBillMtx(u32 idx, const f32* srcMtx, u8 arg2);
-    static void dispatchLodRecord(UnkClass_80468434* obj, u8* viewSrc);
+    static void copySpawnPos(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
+    static void transformSpawnPos(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
+    static void transformSpawnPosAlt(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
+    static void submitLodBillMtx(u32 idx, const LODElem48* elem, u8 arg2);
+    static void dispatchLodRecord(LodDrawObject* obj, LODElem48* elem);
 };
 
 } // namespace LOD

@@ -324,7 +324,6 @@ void scnImN4DynStop(CScnItemModelNw4r* model, const ml::CVec3& offset);
 // getScnRoot44C). Owned by monolibdata2.o.
 extern u8 gScnImN4AllocPathFlag;
 
-#include <monolib/scn/MaruShadowData.hpp>
 
 // .sdata2 constants used by the ctor: 30.0f (radius flag threshold) and the
 // 2^52 u32->double conversion magic.

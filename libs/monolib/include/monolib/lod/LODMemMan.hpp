@@ -3,6 +3,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CMat34.hpp"
 
 class CEventFile;
 class CFileHandle;
@@ -50,6 +51,29 @@ struct LODElem48 {
     u8  field_0x47;                // 0x47 record index into the +0x98 array
 };
 
+// 0x18-byte LOD type descriptor (LOD::UnkClass_8046D144::field_0x94, LodDrawRecords18).  The u16
+// at +0x04 gates the element-chain link bits; the f32 at +0x10 is the
+// distance threshold used by linkElementToChains.
+struct LODTypeDesc18 {
+    u32 field_0x0;       // 0x00 resource index, or offset of the draw object in the shared buffer
+    u16 mFlags;          // 0x04
+    u16 field_0x6;       // 0x06 kind (1: direct model, 0x8000 flag on +4: ResFile)
+    u8  mPad_08[0x0C - 0x08];
+    f32 field_0xC;       // 0x0C activation distance
+    f32 mThreshold;      // 0x10
+    u8  mPad_14[0x18 - 0x14];
+};
+
+// 0x48-byte record of one animated element (also LodMatrixDataTable): the
+// matrix it is drawn with and the state updateLodFrame animates.
+struct LODOut48 {
+    ml::CMat34 mMtx;           // 0x00 world matrix
+    ml::CVec3 mPos;            // 0x30 world position
+    f32 field_0x3C;            // 0x3c speed factor of field_0x44 (random)
+    f32 field_0x40;            // 0x40 time in the cycle (up to LODDesc74::field_0x44)
+    f32 field_0x44;            // 0x44 rotation angle in degrees
+};
+
 // 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).
 struct LODPoolBlock {
     u32 mFlags;              // 0x00 (bit 0: in use, bit 1: ready)
@@ -75,7 +99,8 @@ class UnkClass_8046D144;
 /**
  * LOD file / element-pool manager.  0x78 bytes, IWorkEvent-derived; the retail
  * RTTI record at 0x80663848 (name string "LOD::LODMemMan", base list
- * IWorkEvent) belongs to this object's vtable (retail .data 0x8056DB08).
+ * IWorkEvent) belongs to this object's vtable (retail .data 0x8056DB08), which
+ * code_80471450.cpp emits with OnFileEvent, the first out-of-line virtual.
  *
  * It is embedded at LOD::UnkClass_8046D144 +0xA44 and drives the asynchronous
  * archive read (CDeviceFile callbacks + OnFileEvent) and the per-id pool
@@ -85,7 +110,7 @@ class UnkClass_8046D144;
 class LODMemMan : public IWorkEvent {
 public:
     LODMemMan();
-    virtual ~LODMemMan();
+    virtual ~LODMemMan() {}
     virtual bool OnFileEvent(CEventFile* evt);
 
     void initElementBuffers(u32 handle, u32 size);

@@ -6633,6 +6633,7 @@ monolib/src/lod/UnkClass_8046368C.cpp:
 	.text       start:0x8046368C end:0x804645CC
 	.ctors      start:0x804F5A7C end:0x804F5A80
 	.data       start:0x80570F58 end:0x80570F70
+	.bss        start:0x8065A868 end:0x8065AC00
 	.sbss       start:0x80668038 end:0x806680A8
 	.sdata2     start:0x8066CDA8 end:0x8066CDC8
 
@@ -6653,7 +6654,7 @@ monolib/src/lod/code_804645CC.cpp:
 	extabindex  start:0x800356FC end:0x80035978
 	.text       start:0x8046513C end:0x80468434
 	.data       start:0x80570F70 end:0x805711C8
-	.bss        start:0x8065A868 end:0x8065AC98
+	.bss        start:0x8065AC00 end:0x8065AC98
 	.sdata      start:0x80666128 end:0x80666138
 	.sbss       start:0x806680A8 end:0x80668100
 	.sdata2     start:0x8066CDD8 end:0x8066CE08
@@ -6768,7 +6769,6 @@ monolib/src/scn/code_8047D2AC.cpp:
 	extab       start:0x8001E130 end:0x8001E168
 	extabindex  start:0x80036044 end:0x80036098
 	.text       start:0x8047D2AC end:0x8047E110
-	.bss        start:0x8065AE18 end:0x8065AEC0
 	.sdata2     start:0x8066D038 end:0x8066D050
 
 monolib/src/scn/UnkClass_8047E110.cpp:
@@ -6777,7 +6777,7 @@ monolib/src/scn/UnkClass_8047E110.cpp:
 	.text       start:0x8047E110 end:0x80481E6C
 	.ctors      start:0x804F5A94 end:0x804F5A98
 	.data       start:0x805714B0 end:0x805714D8
-	.bss        start:0x8065AEC0 end:0x8065AEF0
+	.bss        start:0x8065AE18 end:0x8065AEF0
 	.sbss       start:0x806681A8 end:0x806681B0
 	.sdata2     start:0x8066D050 end:0x8066D080
 
@@ -7195,7 +7195,7 @@ monolib/src/scn/code_804BD8E8.cpp:
 monolib/src/scn/code_804BE62C.cpp:
 	extab       start:0x8001FF74 end:0x8001FF94
 	extabindex  start:0x80037CDC end:0x80037D0C
-	.text       start:0x804BE62C end:0x804BF59C
+	.text       start:0x804BE62C end:0x804BF5A0
 	.ctors      start:0x804F5ABC end:0x804F5AC0
 	.bss        start:0x80662168 end:0x80662300
 	.sdata      start:0x806663F8 end:0x80666400
@@ -7205,7 +7205,7 @@ monolib/src/scn/code_804BE62C.cpp:
 monolib/src/scn/code_804BF59C.cpp:
 	extab       start:0x8001FF94 end:0x80020020
 	extabindex  start:0x80037D0C end:0x80037D60
-	.text       start:0x804BF59C end:0x804C0280
+	.text       start:0x804BF5A0 end:0x804C0280
 	.data       start:0x80573188 end:0x80573198
 	.sbss       start:0x80668270 end:0x80668278
 	.sdata2     start:0x8066D730 end:0x8066D758

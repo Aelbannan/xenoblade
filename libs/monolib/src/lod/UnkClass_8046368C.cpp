@@ -19,6 +19,7 @@
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "monolib/lod/code_804645CC.hpp"
 #include "monolib/lod/LODMemMan.hpp"
+#include "monolib/lod/UnkClass_8046D144.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "monolib/math/MathCalls.hpp"
@@ -30,11 +31,35 @@ extern const LodSdata2F32 sLodScale = { 40.743664f };
 __attribute__((section(".sdata2"), used))
 extern const f32 sLodPad = 0.0f;
 __attribute__((section(".sdata2"), used))
-extern const LodSdata2U32 sLodMask = { 0x000000FEu };
+extern const u32 sLodMask = 0xFE;
 
 // sbss state globals (small data, r13-relative).
 // ---------------------------------------------------------------------------
-extern "C" u8* sLodCacheTailFlag;  // vertex pool base (def: u32 in CLODCacheManagerS.cpp)
+u8* LodBufferBase;  // base of the current LOD shared buffer
+u8* LodCurrentObject;
+u8* LodTexCoordArray;
+u8* LodColorArray;
+LODTypeDesc18* LodDrawRecords18;
+LODElem48* LodDrawRecords48;
+nw4r::g3d::ResFile* LodCurrentResFile;
+LOD::LODG3dMgr* LodObjectRecords;
+const u16* LodMatrixIndexTable;
+LODOut48* LodMatrixDataTable;
+s32 LodTexcoordHighWater;
+s32 LodObjectIndex;
+s32 LodMatrixCacheSlot;
+const Mtx* LodMatrixCachePtr;
+s32 LodMatrixSlotBias;
+f32 LodCachedDistance;
+s32 LodFadeAlpha;
+LOD::UnkClass_8046A530* LodMatrixRecordBase;
+u32 LodStateFlags;
+u32 LodCurrentRecordId;
+s32 LodDistanceLimit;
+u32 LodFadeGroupA;
+u32 LodFadeGroupB;
+u32 LodFadeGroupValue;
+s16 LodNormalStride;
 
 // ---------------------------------------------------------------------------
 // [.bss] 0x80657FB0-0x80658348 (0x398): camera basis, view matrices and the
@@ -46,8 +71,8 @@ ml::CVec3 sLodCameraEyePos;          // camera position
 ml::CMat34 sLodFixedViewMatrix;      // inverse of the camera matrix
 ml::CMat34 LodViewMatrix;
 f32 LodFadeScalars[4];
-f32 LodMatrixWorkArea[8][3][4];
-f32 LodBillboardMatrixTable[8][3][4]; // normal matrices of the current record
+ml::CMat34 LodMatrixWorkArea[8];
+ml::CMat34 LodBillboardMatrixTable[8]; // normal matrices of the current record
 
 // ---------------------------------------------------------------------------
 // Retail dispatch tables (.data).
@@ -57,13 +82,6 @@ typedef s32 (*LodPickFn)(void*);
 // ---------------------------------------------------------------------------
 // Small record layouts.
 // ---------------------------------------------------------------------------
-typedef struct LodRec18 {
-    u32 id;      // 0x00
-    u16 f04;     // 0x04
-    u16 kind;    // 0x06
-    u8 gap08[0x10];
-} LodRec18; // stride 0x18
-
 typedef struct LodCacheObj {
     u32 f00;
     u32 f04;
@@ -76,12 +94,6 @@ typedef struct LodCacheObj {
     u32 f20;
     u32 f24;
 } LodCacheObj;
-
-typedef struct LodPickObj {
-    u32 off;     // 0x00
-    u16 f04;     // 0x04
-    u16 kind;    // 0x06
-} LodPickObj;
 
 // [.data] 0x8056D71C-0x8056D728 (12B): retail pick-dispatch table.  Retail
 // split object's .data section is align 4; MWCC would otherwise emit align 8
@@ -132,22 +144,22 @@ static inline void normalizeLodAxis(ml::CVec3& axis) {
 // us-804677e4  setupLodFrame  (frame setup: matrices, vertex formats, GX)
 // ===========================================================================
 void LOD::UnkClass_8046368C::setupLodFrame(
-    const Mtx* input, u8* records78, u8* records84, u8* texBase70,
-    u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88) {
-    LodDrawRecords18 = records78;
+    const Mtx* input, LODTypeDesc18* types, LODG3dMgr* g3dMgr, u8* texBase70,
+    u8* clrBase74, UnkClass_8046A530* swings, LODElem48* elems, LODOut48* outs, const u16* outIndices) {
+    LodDrawRecords18 = types;
     LodStateFlags = 0;
     sLodFixedViewMatrix = *(const ml::CMat34*)input;
-    LodObjectRecords = records84;
+    LodObjectRecords = g3dMgr;
     LodTexCoordArray = texBase70;
     LodColorArray = clrBase74;
-    LodMatrixRecordBase = (LOD::LodDirEntry*)matsAC;
-    LodDrawRecords48 = records7C;
-    LodMatrixIndexTable = val88;
-    LodMatrixDataTable = val8C;
+    LodMatrixRecordBase = swings;
+    LodDrawRecords48 = elems;
+    LodMatrixIndexTable = outIndices;
+    LodMatrixDataTable = outs;
 
     sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
     GXSetCurrentMtx(0);
-    LodVtxPool* pool = (LodVtxPool*)sLodCacheTailFlag;
+    LodVtxPool* pool = (LodVtxPool*)LodBufferBase;
     LOD::UnkClass_8046368C::selectLinearLookup();
 
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
@@ -210,21 +222,21 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
         return;
     }
 
-    u8* record = (u8*)LodMatrixRecordBase + slot * 0xB4;
-    Mtx work[3];
-    PSMTXConcat(LodViewMatrix.mtx, *mtx, work[0]);
-    PSMTXConcat(work[0], *(const Mtx*)(record + 0x1A4), work[1]);
-    PSMTXConcat(work[0], *(const Mtx*)(record + 0x174), work[2]);
+    const LOD::LODElement_8046A530* record = &LodMatrixRecordBase->mElems[slot];
+    ml::CMat34 work[3];
+    PSMTXConcat(LodViewMatrix.mtx, *mtx, work[0].mtx);
+    ml::CMat34::mul(work[1], record->mMtxB, work[0]);
+    ml::CMat34::mul(work[2], record->mMtxA, work[0]);
 
     u32 mtxId = 6;
-    for (s32 i = 0; i < 3; ++i) {
-        Mtx& normal = LodBillboardMatrixTable[i];
-        Mtx t;
-        PSMTXConcat(sLodFixedViewMatrix.mtx, work[i], t);
-        GXLoadPosMtxImm(t, mtxId);
-        PSMTXInverse(t, normal);
-        PSMTXTranspose(normal, t);
-        GXLoadNrmMtxImm(t, mtxId);
+    for (int i = 0; i < 3; i++) {
+        ml::CMat34 t;
+        ml::CMat34::mul(t, work[i], sLodFixedViewMatrix);
+        GXLoadPosMtxImm(t.mtx, mtxId);
+        ml::CMat34& normal = LodBillboardMatrixTable[i];
+        PSMTXInverse(t.mtx, normal.mtx);
+        PSMTXTranspose(normal.mtx, t.mtx);
+        GXLoadNrmMtxImm(t.mtx, mtxId);
         mtxId += 3;
     }
 
@@ -237,9 +249,9 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
 // us-80467d14  dispatchLodDraw  (per-record draw dispatch)
 // ===========================================================================
 void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
-    LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->field_0x18 * 0x18);
+    LODTypeDesc18* rec = &LodDrawRecords18[p->field_0x18];
 
-    if (LodCurrentRecordId != rec->id) {
+    if (LodCurrentRecordId != rec->field_0x0) {
         LodStateFlags |= 0x01;
         LodStateFlags &= ~0xC2;
     } else {
@@ -257,17 +269,17 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
             LodFadeGroupValue = p->field_0x1C;
             LodStateFlags |= 0x40;
         }
-        LodDrawDispatchTable[rec->kind - 2](sLodCacheTailFlag + rec->id,
-                                       LodDrawRecords48 + p->field_0x1A * 0x48);
+        LodDrawDispatchTable[rec->field_0x6 - 2](LodBufferBase + rec->field_0x0,
+                                       &LodDrawRecords48[p->field_0x1A]);
         if ((LodStateFlags & 0x40) && !(LodStateFlags & 0x80)) {
             p->field_0x0 &= ~0x2000u;
         }
     } else {
-        LodDrawDispatchTable[rec->kind - 2](sLodCacheTailFlag + rec->id,
-                                       LodDrawRecords48 + p->field_0x1A * 0x48);
+        LodDrawDispatchTable[rec->field_0x6 - 2](LodBufferBase + rec->field_0x0,
+                                       &LodDrawRecords48[p->field_0x1A]);
     }
 
-    LodCurrentRecordId = rec->id;
+    LodCurrentRecordId = rec->field_0x0;
 }
 
 // ===========================================================================
@@ -275,27 +287,27 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
 // ===========================================================================
 void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
     LodStateFlags |= 0x3;
-    LodCurrentResFile = (nw4r::g3d::ResFile*)((u32*)LodObjectRecords + index * 3 + 2);
+    LodCurrentResFile = &LodObjectRecords->mChildren[index].mResFile;
 
-    LodCacheObj* obj = (LodCacheObj*)((u32*)LodObjectRecords + index * 3)[3];
+    LodCacheObj* obj = (LodCacheObj*)LodObjectRecords->mChildren[index].mBlock;
     u8* addr824 = (u8*)obj + obj->f24;
     u8* addr820 = (u8*)obj + obj->f0C;
     u8* addr81C = (u8*)obj + obj->f04;
-    LodStateRecords = addr81C;
-    LodTexSelRecords = addr820;
-    LodIndTexMtxRecords = addr824;
+    LodStateRecords = (LodStateRec*)addr81C;
+    LodTexSelRecords = (LodTexSel*)addr820;
+    LodIndTexMtxRecords = (LodIndTexMtxEntry*)addr824;
 
     LOD::CLODCacheManagerS::initLodTables((u8*)obj + obj->f20);
 
     LodMatrixSlotBias = value;
-    LodDrawDispatchTable[1]((u8*)obj + obj->f1C, LodDrawRecords48 + value * 0x48);
+    LodDrawDispatchTable[1]((u8*)obj + obj->f1C, &LodDrawRecords48[value]);
 }
 
 // ===========================================================================
 // us-80467f30  func_80463F60  (pick dispatch, tail call)
 // ===========================================================================
-s32 LOD::UnkClass_8046368C::dispatchLodPick(const LodPickObj* obj) {
-    return LodPickDispatchTable[obj->kind - 2](sLodCacheTailFlag + obj->off);
+s32 LOD::UnkClass_8046368C::dispatchLodPick(const LODTypeDesc18* obj) {
+    return LodPickDispatchTable[obj->field_0x6 - 2](LodBufferBase + obj->field_0x0);
 }
 
 // ===========================================================================
@@ -501,17 +513,4 @@ s32 isLodRangeStraddlesLimit(s32 a, s32 b) {
         }
     }
     return 0;
-}
-
-// ===========================================================================
-// us-8046853c  static initializer  (construct the two 8x0x30 BSS work arrays)
-// ===========================================================================
-namespace {
-struct LodMatrixTableInit {
-    LodMatrixTableInit() {
-        __construct_array(LodMatrixWorkArea, (ConstructorDestructor)__ct__Q22ml6CMat34Fv, NULL, 0x30, 8);
-        __construct_array(LodBillboardMatrixTable, (ConstructorDestructor)__ct__Q22ml6CMat34Fv, NULL, 0x30, 8);
-    }
-};
-LodMatrixTableInit sLodMatrixTableInit;
 }

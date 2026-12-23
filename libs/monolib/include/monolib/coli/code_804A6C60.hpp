@@ -61,8 +61,8 @@ struct CColiObject {
             u32 field_0x40;            // 0x40 shape kind
         };
     };
-    VEC3 field_0x44;          // 0x44
-    VEC3 field_0x50;          // 0x50
+    ml::CVec3 field_0x44;     // 0x44 first point
+    ml::CVec3 field_0x50;     // 0x50 second point
     union {
         u8 _5c[0x150 - 0x5c]; struct { u8 _5c_pad[0x10]; Mtx field_0x6c; }; // 0x5c..0x14f
         struct {
@@ -102,7 +102,7 @@ struct CColiObject {
 
     // Shape constructors, one per kind (+0x40).
     CColiObject(const VEC3* in, f32 radius, CColiProc* proc);           // kind 0x00
-    CColiObject(const VEC3* spec, double radius, double height,
+    CColiObject(const VEC3* spec, f32 radius, f32 height,
                 CColiProc* proc = NULL);                                 // kind 0x05
     CColiObject(const VEC3* a, const VEC3* b, CColiProc* proc);         // kind 0x0a
     CColiObject(const VEC3* point, CColiProc* proc = NULL);             // kind 0x0f

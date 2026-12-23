@@ -58,7 +58,7 @@ public:
     void refreshChrAnim();
     bool spawnEffect();
     void updateEffects();
-    void initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* bind);
+    void initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind);
 
     // CScheduleChild subobject at 0x14
     /* 0x18 */ void* mPtr18;
@@ -66,7 +66,7 @@ public:
     /* 0x20 */ CScnItemModel* mModel;  // built by scnImN4BuildByIdx
     /* 0x24 */ void* mMaterial;
     /* 0x28 */ void* mAnim28;
-    /* 0x2C */ EvtSeqEffectBind* mBind;
+    /* 0x2C */ const EvtSeqEffectBind* mBind;
     /* 0x30 */ void* mEffects[32];    // effect pointer array
     /* 0xB0 */ s32 mEffectCount;
     /* 0xB4 */ void* mNodeB4;

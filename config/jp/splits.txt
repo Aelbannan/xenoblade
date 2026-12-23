@@ -2782,13 +2782,18 @@ kyoshin/cf/code_802B371C.cpp:
 	.sdata2     start:0x8066B6F8 end:0x8066B7B8
 
 kyoshin/CUIErrMesWin.cpp:
-	extab       start:0x8001B954 end:0x8001BAD8
-	extabindex  start:0x800334B8 end:0x80033608
-	.text       start:0x802B48A0 end:0x802B5DEC
+	extab       start:0x8001B954 end:0x8001BA44
+	extabindex  start:0x800334B8 end:0x80033584
+	.text       start:0x802B48A0 end:0x802B5148
 	.rodata     start:0x8050C9E0 end:0x8050CA18
 	.data       start:0x8053E5C8 end:0x8053E7D0
 	.sdata      start:0x80665768 end:0x80665778
 	.sbss       start:0x80667508 end:0x80667510
+
+kyoshin/CErrMesSub.cpp:
+	extab       start:0x8001BA44 end:0x8001BAD8
+	extabindex  start:0x80033584 end:0x80033608
+	.text       start:0x802B5148 end:0x802B5DEC
 	.sdata2     start:0x8066B7B8 end:0x8066B7D0
 
 kyoshin/menu/CMenuTitle.cpp:

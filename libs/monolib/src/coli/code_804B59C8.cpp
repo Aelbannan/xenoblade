@@ -64,7 +64,7 @@ extern "C" u32* Coli_GetBitTable_5A68(void) {
     return spColiSeenBits;
 }
 
-void* Coli_GetWorkBase_5A70(void){ return (void*)&sColiSeenBitTable; }
+u32* Coli_GetWorkBase_5A70(){ return sColiSeenBitTable; }
 
 // Base dtor: emitted out of line here and auto-inlined into the derived
 // dtor below (hence its second `this` test).

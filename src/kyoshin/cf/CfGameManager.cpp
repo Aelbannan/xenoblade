@@ -3140,10 +3140,10 @@ void cf::CfGameManager::notifyCameraManager() {
 }
 
 
-void cf::CfGameManager::isEffectReady(int first, ml::CVec3* second, ml::CVec3* third,
-                                      int fourth, f32 value) {
+void cf::CfGameManager::isEffectReady(u16 first, ml::CVec3* second, ml::CVec3* third,
+                                      f32 value, int mode) {
     cf::CfGameManager::getInstance()->unkB4->pushCamEntry(first, second, third,
-                         fourth, 0, value);
+                         mode, 0, value);
 }
 
 

@@ -81,7 +81,7 @@ struct CMCrystalDispSub {
     cf::CActParamAnimGame mAnim; // +0x08 inline act-param anim object (ends 0x544)
     u32 mCrystalVals[8];       // +0x544 (retail __as__ block-copies 8 words)
     CMCrySubBuf mSubBufs[6];   // +0x564 (six 0xc sub-buffers; [5] holds the model file handle pair)
-    u8 field_5ac;              // +0x5ac state (character index; signed when used as an index)
+    s8 field_5ac;              // +0x5ac character index (-1: none)
     ml::CVec3 mPos1;           // +0x5b0 leaf position (copied to CAttrTransform::mPos)
     ml::CVec3 mPos2;           // +0x5bc leaf rotation (copied to CAttrTransform::mRot)
     u8 field_5c8;              // +0x5c8 built flag
@@ -144,7 +144,7 @@ public:
     void StateResultPrompt();
     void ReadResultInput();
     void StateConfirmDone();
-    void ReleaseAnimObj(u8* obj);
+    void ReleaseAnimObj(CMCrystalDispSub* sub);
     void ResetSlotList(u8 arg4);
     void RefreshSlotEntries();
     void DispatchState();
@@ -153,7 +153,7 @@ public:
     void SetupDispBuffers();
     void BuildCrystalList(CMCrystalDispSub* sub);
     void RebuildSubStruct(CMCrystalDispSub* sub);
-    void UnlinkFileSlot(u8 slotA, u8 slotB);
+    void UnlinkFileSlot(int slotA, int slotB);
     int GetPromptState();
     void TrySlots();
     void AdvanceSlotEntries();
@@ -227,8 +227,16 @@ public:
 };
 
 
-extern u8 sCrystalProbState[0x8]; // name-guess: crystal-probability state bytes at sbss 0x80664718
-void initCrystalData(u8* p); // clears the sCrystalProbState bytes (defined after the sinit that calls it)
+// name-guess: result of the last charge draw. StartCharge copies the character's
+// row of sCrystalColorTable into mRates; TickRise draws mColor from them.
+struct CMCCrystalProb {
+    u8 mRates[3]; // +0x0 chance of each colour, in percent
+    u8 mColor;    // +0x3 colour drawn last (0, 1 or 2)
+    u8 mStreak;   // +0x4 times in a row that colour was drawn
+    u8 mActive;   // +0x5 set once the rates are loaded
+};
+extern CMCCrystalProb sCrystalProbState;
+void initCrystalData(CMCCrystalProb* p); // clears sCrystalProbState (defined after the sinit that calls it)
 // Color table: rows of 3 bytes, indexed by character state - 1.
 struct CMCryColorRow { u8 c[3]; };
 extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte

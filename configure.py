@@ -572,7 +572,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CCharEffectNpc.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffectObj.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffectPc.cpp"),
-            Object(NonMatching, "kyoshin/CCol6System.cpp"),
+            Object(Matching, "kyoshin/CCol6System.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskREvent.cpp"),
             Object(Matching, "kyoshin/cf/CInfoCf.cpp"),
             Object(Matching, "kyoshin/menu/CMenuItem.cpp"),
@@ -653,7 +653,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CItemBoxLine.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # Promoted (cat2): code 100% + linked-view data/extab/split PASS (PLAN §17.8 weak dedup).
             Object(Matching, "kyoshin/CScrollBar.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/code_801F3BE0.cpp"),
+            Object(Matching, "kyoshin/code_801F3BE0.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGimmickObject.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
@@ -806,7 +806,8 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
             Object(Matching, "kyoshin/cf/CfHikariItemManager.cpp"),
             Object(Matching, "kyoshin/cf/code_802B371C.cpp"),
-            Object(NonMatching, "kyoshin/CUIErrMesWin.cpp"),
+            Object(Matching, "kyoshin/CUIErrMesWin.cpp"),
+            Object(NonMatching, "kyoshin/CErrMesSub.cpp"),
             Object(Matching, "kyoshin/menu/CMenuTitle.cpp"),
             Object(Matching, "kyoshin/CTitle.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # TU-final 2026: 7/7 FULL_MATCH, split 0x12C exact. All symbols.txt

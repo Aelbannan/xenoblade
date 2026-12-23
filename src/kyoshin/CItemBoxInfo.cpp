@@ -420,7 +420,7 @@ inline void CItemBoxPage::Clear() {
 // renders the base panel, derives the item id (or the candidate's own), then
 // dispatches on the item category to the per-category renderers. Ends by formatting a
 // header string into a FixStr and pushing it to the layout.
-void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u16 arg4) {
+void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u32 arg4) {
     mPage.Clear();
     if (mKind == 4) {
         SetupDetail(arg2, arg3, arg4);

@@ -413,7 +413,7 @@ int CfT_SelectDisplayMode(u16 a, u16 b) {
 // Truncated frame counts of the two play-time rates, passed to the
 // file-event entry matcher as u16 pairs. The intermediate fmod against
 // the 43200.0 period is a discarded calibration call kept for side effects.
-u32 CfT_DispatchFrameCounts() {
+int CfT_DispatchFrameCounts() {
     int a = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     int b = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     fmod(gCfTPlayClockSeconds, 43200.0);

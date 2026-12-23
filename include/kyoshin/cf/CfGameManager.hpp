@@ -260,7 +260,7 @@ public:
     static void updateBattleEffectState(u32 first, u32 third);
     static void notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
     static void notifyCameraManager();
-    static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
+    static void isEffectReady(u16 add, ml::CVec3* pos, ml::CVec3* aim, f32 value, int mode);
     static bool isCameraReady();
     static void getCamManagerData(u32 mode);
     static CfCam* getCameraDataBlock();

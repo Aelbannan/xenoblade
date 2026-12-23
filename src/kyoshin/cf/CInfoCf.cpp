@@ -34,7 +34,7 @@ u32 InfoCfGetUnk0C() { return gpInfoCfInstance->mField0C; }
 u32 InfoCfGetUnk10() { return gpInfoCfInstance->mField10; }
 
 // FULL_MATCH - no-op virtual function (vtable slot 2).  Immediately returns.
-void InfoCfNoopVirt() {
+void cf::CInfoCf::InfoCfNoopVirt() {
 }
 
 // Toggle bits of the UI-state singleton's flag word: set bit 0x2, then

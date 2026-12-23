@@ -104,7 +104,8 @@ extern char lbl_eu_804FA890[];
 // Error-window singleton creator: ErrWin_Create, declared by CUIErrMesWin.hpp.
 
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
-extern u32 sErrMesWinActiveFlag;
+class CUIErrMesWin;
+extern CUIErrMesWin* sErrMesWinActiveFlag;
 
 // Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /

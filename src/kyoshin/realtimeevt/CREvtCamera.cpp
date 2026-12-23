@@ -231,7 +231,7 @@ void cf::CREvtCamera::vfunc_08() {
 // ============================================================================
 // CREvtCamera::setupEvent (0x80181A60, size 0x2DC)
 // ============================================================================
-void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBind* bind) {
+void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind) {
     // Mirror the event-file descriptor's flag word into mFieldA5.
     if (mField88) {
         mFieldA5 = mField88->mFlags != 0;

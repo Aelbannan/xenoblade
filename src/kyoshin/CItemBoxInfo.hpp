@@ -78,6 +78,12 @@ public:
         }
         return 0;
     }
+    u8 GetFlag(u8 index) {
+        return index < 12 ? mBytesB4[index] : 0;
+    }
+    s16 GetValue(u8 index) {
+        return index < 12 ? mValues[index] : 0;
+    }
     nw4r::math::VEC3 GetPos(u8 index) {
         if (index < 12) {
             return static_cast<const nw4r::math::VEC3&>(mPos[index]);
@@ -89,6 +95,19 @@ public:
     // bounds-checked store (CItemBoxInfo, CMenuGetItemMulti 0x801B933C).
     void SetPos(u8 index, nw4r::math::VEC3 pos) {
         if (index < 12) {
+            static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
+        }
+    }
+
+    // name-guess: copies one slot of another page when it holds an item.
+    void CopySlot(u8 index, CItemBoxPage& other) {
+        u16 id = other.GetItemId(index);
+        if (id != 0) {
+            mItemIds[index] = id;
+            mBytesA8[index] = other.GetKind(index);
+            mBytesB4[index] = other.GetFlag(index);
+            mValues[index] = other.GetValue(index);
+            nw4r::math::VEC3 pos = other.GetPos(index);
             static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
         }
     }
@@ -117,10 +136,18 @@ public:
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
     u32 GetState();
+    // name-guess: copies the filled slots of another page (inlined in
+    // CItemBoxLine::RefreshPageList and CEquipItemBox::refreshEIBItemList).
+    void SetPage(CItemBoxPage& page) {
+        for (u32 i = 0; i < 12; i++) {
+            CItemBoxPage* own = &mPage;
+            own->CopySlot(i, page);
+        }
+    }
     void Open();
     void Close();
     void HidePanes(u16 category);
-    void SetItem(u16 arg2, CItemData* arg3, u16 arg4);
+    void SetItem(u16 arg2, CItemData* arg3, u32 arg4);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u32 index);
     void SetCounts(u8 arg2, u8 arg3);
@@ -215,6 +242,14 @@ public:
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
     u32 GetState();
+    // name-guess: copies the filled slots of another page (inlined in
+    // CItemBoxLine::RefreshPageList and CEquipItemBox::refreshEIBItemList).
+    void SetPage(CItemBoxPage& page) {
+        for (u32 i = 0; i < 12; i++) {
+            CItemBoxPage* own = &mPage;
+            own->CopySlot(i, page);
+        }
+    }
     void Open();
     void Close();
     void SetItem(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5);

@@ -1,4 +1,5 @@
 #include <nw4r/math.h>
+#include <nw4r/math/math_capsule.h>
 
 #include <algorithm>
 
@@ -234,16 +235,6 @@ bool IntersectionAABB(const AABB* pA, const AABB* pB) {
     return true;
 }
 
-
-struct SEGMENT3 {
-    VEC3 a;
-    VEC3 b;
-};
-
-struct CAPSULE {
-    SEGMENT3 segment;
-    f32 radius;
-};
 
 struct SPHERE {
     VEC3 center; // at 0x0

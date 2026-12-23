@@ -32,9 +32,9 @@ public:
 
     u16 m0;   // +0x00 crystal id
     u16 m2;   // +0x02 quantity
-    u16 m4;   // +0x04 spare
+    u16 m4;   // +0x04 amount last added to m2 (setSlotCount)
     u8  m6;   // +0x06 flag
-    u8  m7;   // +0x07 flag
+    u8  m7;   // +0x07 set by setSlotCount, cleared by sortSlots
 };
 
 // Selected-crystal table at CMCCrystalBox+0x2D6 (retail ctor 0x80215BCC,
@@ -51,6 +51,10 @@ public:
     }
     ~CMCCrystalParamTable() {}
 
+    // name-guess: slot by u16 index, as clearSlot takes it.
+    CMCCrystalBoxParam& getSlot(u16 idx) { return mSlots[idx]; }
+
+    void setSlotCount(u16 idx, u16 count, u16 added);
     void clearSlot(u16 idx);
     void refreshCount();
     void sortSlots();

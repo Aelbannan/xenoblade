@@ -59,43 +59,22 @@ struct CTaskREventDataEntry {
     u32 field_0x28;         // +0x28 parse flag (1 = parse)
 };
 
-// Character/party data blob behind CtrlRemote_GetFileEventIds (recovered layout; only the
-// regions this TU reads are declared). Byte rows at +0x388B are
-// [index][row][col] (8 rows of 5 bytes, row 0 unused), word rows
-// at +0x3D8C are [index][row], then per-index byte flags and halfwords.
-struct CEventCharBlob {
-    u8 field_0x00[0x388B];
-    u8 mByteRows[32][8][5];   // +0x388B ([index][row][col])
-    u8 field_0x3D8B;          // +0x3D8B
-    u32 mWordRows[32][8];     // +0x3D8C (32 x 0x20)
-    u8 field_0x418C[0x4190 - 0x418C];
-    u8 mByteFlags[32];        // +0x4190
-    u16 mHalfSlots[32];       // +0x41B0
-};
-
-// CtrlRemote_GetFileEventIds returns the CtrlObjectParamWork buffer; this TU
-// walks its event-table region (+0x3890) through this offset view, funnelled
-// through one cast helper until the CEventDataTable layout is recovered.
-inline CEventCharBlob* evtCharBlob() {
-    return reinterpret_cast<CEventCharBlob*>(CtrlRemote_GetFileEventIds());
-}
-
 // Data symbols (retail linker names - global scope, no extern "C" needed)
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
 extern u16 gmGlobalFlag42; // OnFileEvent expected event-id halfword
 extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
-// Event-name table blob (retail .data:0x80530300): byte table at +0x130
-// indexes the pointer table at +0x98; the +0x158 pointer table is indexed
-// directly by the event id.
-extern u8 sCTaskREventSubtitleTable[];
+// Clock key of an event in the shuffled list (name guess).
+struct EvtClockKey {
+    s32 mTime;   // 0x00 time of day in ms, -1 ends the list
+    s32 mFrames; // 0x04 frames to reach it
+};
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
-extern u32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
+extern s32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
 // Frame-target word: getTargetFramerate() * 300 (ctor + syncBusyDimming/80166150).
-extern u32 gEventFrameCounter[2];
+extern s32 gEventFrameCounter[2];
 extern u32 gmPauseFlags; // event flag word (bit7 tested by isEventPending)
-extern const char lbl_eu_80503008[];  // Init: base string copied into each entry
 // Init: 0xAE suffix strings appended to each entry (walked by pointer).
 extern const char* sCTaskREventNameSuffixes[];
 // Event-name suffix table walked by evtLookupEntryWord (32 const char* entries).
@@ -119,7 +98,7 @@ extern "C" {
     // linkage and emit the retail unmangled symbol names).
     int evtIsActiveSeq();
     void evtUpdateSequenceKick();
-    int evtLookupEntryWord(const char* key, int slot);
+    int evtLookupEntryWord(const char* key, u32 slot);
     int evtBeginShuffledSeq();
     // Event-file load kick (C linkage keeps the retail unmangled symbol).
     int evtStartSeqFromPath(const char* path, int arg1, int arg2);

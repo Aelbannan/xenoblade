@@ -13,7 +13,6 @@
 #include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-#include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 
@@ -89,6 +88,11 @@ public:
     void Win2Interact_378C();
     virtual void cbRenderBefore(CScn* scene);
     virtual ~CCol6System();
+
+    void placeCursor();
+    void showCursor(CCur18& cursor);
+    void openJoinBanner();
+    void finishRewards();
 
     /* 0x74 */ UnkClass_8045F564 mMemRegion;    // UnkClass_8045F564 scratch region
     /* 0x84 */ CScn* mScn;                      // owning scene (render-CB receiver)

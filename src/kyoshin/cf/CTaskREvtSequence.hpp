@@ -57,7 +57,6 @@ extern u32 gEventSequenceFlags;
 
 // String pool used by EvtSeqCheckRegionStatus: name string at +0x5D passed to
 // EvtSeqResolveAnmChr (retail .data:0x80503098).
-extern char lbl_eu_80503098[];
 
 // Imports for the event-sequence batch targets (flat retail names, declared
 // per this header's existing C-linkage pattern).
@@ -274,6 +273,8 @@ public:
     void PumpCxStream();
     void StartSequence();
     void UpdateSeqAlt();
+    // Tests of the 0x5C flag word.
+    bool isFlag(u32 mask) const { return field_0x5C & mask; }
     void UpdateSequence();
     void FinishSequence();
     void AdvanceSequence(u32 idx);

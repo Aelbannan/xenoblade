@@ -19,10 +19,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// PS kernels defined further down in this TU.
-extern "C" void kizAddVec3(float* dst, const float* a, const float* b);
-extern "C" void kizScaleVec3(float* dst, const float* src, float scale);
-
 
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
     : mArg(arg), mField08(0), mField0C(0), mField10(0) {}
@@ -253,10 +249,8 @@ void CKizunaLine::buildKizLineLayout() {
         delta.x = (f32)vx;
         delta.y = (f32)vy;
         delta.z = 0.0f;
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&posB.x,
-                            (const nw4r::math::VEC3*)&posB.x,
-                            (const nw4r::math::VEC3*)&delta.x);
-        kizAddVec3(&posA.x, &posA.x, &posB.x);
+        posB -= delta;
+        posA += posB;
 
         resA = rootP->FindPaneByName("nul_scroll", true);
         resA->SetTranslate(posA);
@@ -304,12 +298,12 @@ void CKizunaLine::buildKizLineLayout() {
         nw4r::lyt::Pane* resAdd =
             res->FindPaneByName("pic_pcbs", true);
         nw4r::math::VEC3 posAdd = resAdd->GetTranslate();
-        kizAddVec3(&posBase.x, &posBase.x, &posAdd.x);
+        posBase += posAdd;
         nw4r::lyt::Pane* resScale =
             res->FindPaneByName("pic_pcbs", true);
         nw4r::lyt::Size scalePair = resScale->GetSize();
         nw4r::math::VEC3 scaled;
-        kizScaleVec3(&scaled.x, &posBase.x, -1.0f);
+        nw4r::math::VEC3Scale(&scaled, &posBase, -1.0f);
         field18 = scaled;
         this->field24 = 1;
         (void)posCur;
@@ -456,53 +450,6 @@ void CKizunaLine::buildKizLineLayout() {
     }
 }
 
-// Paired-single VEC3 kernels (dst = a + b, dst = src * scale). Retail bodies are pure
-// psq_l/ps_add|ps_muls0/psq_st with no frame (r3=dst, r4=a/src, r5=b, f1=scale), which
-// scalar C++ cannot produce. Isolated Gekko paired-single backend (PLAN.md 17.6).
-// Retail places them directly after buildKizLineLayout, their first caller, which is
-// where MWCC emits an uninlined weak inline - see followups.
-#if defined(__MWERKS__) && !defined(NONMATCHING)
-extern "C" asm void kizAddVec3(register float* dst, register const float* a,
-                                  register const float* b) {
-    nofralloc
-    psq_l f0, 0(r4), 0, 0
-    psq_l f1, 0(r5), 0, 0
-    ps_add f2, f0, f1
-    psq_l f0, 8(r4), 1, 0
-    psq_l f1, 8(r5), 1, 0
-    psq_st f2, 0(r3), 0, 0
-    ps_add f2, f0, f1
-    psq_st f2, 8(r3), 1, 0
-    blr
-}
-#else
-extern "C" void kizAddVec3(float* dst, const float* a, const float* b) {
-    dst[0] = a[0] + b[0];
-    dst[1] = a[1] + b[1];
-    dst[2] = a[2] + b[2];
-}
-#endif
-
-#if defined(__MWERKS__) && !defined(NONMATCHING)
-extern "C" asm void kizScaleVec3(register float* dst, register const float* src,
-                                  register float scale) {
-    nofralloc
-    psq_l f0, 0(r4), 0, 0
-    ps_muls0 f2, f0, f1
-    psq_l f0, 8(r4), 1, 0
-    psq_st f2, 0(r3), 0, 0
-    ps_muls0 f2, f0, f1
-    psq_st f2, 8(r3), 1, 0
-    blr
-}
-#else
-extern "C" void kizScaleVec3(float* dst, const float* src, float scale) {
-    dst[0] = src[0] * scale;
-    dst[1] = src[1] * scale;
-    dst[2] = src[2] * scale;
-}
-#endif
-
 void CKizunaLine::tickLineState() {
     if (this->field0C != 0) {
         if (buildKizEntryPanes()) {
@@ -647,18 +594,15 @@ int CKizunaLine::tickKizMarker() {
         // retail materializes the item position copy (@0x6c) before the
         // delta temp (@0x48), then adds into work in place
         nw4r::math::VEC3 itemPos = cur->GetTranslate();
-        nw4r::math::VEC3 delta;
-        kizAddVec3(&delta.x, &tagPos.x, &itemPos.x);
-        kizAddVec3(&work.x, &work.x, &delta.x);
+        work += tagPos + itemPos;
         // retail negates y before x
         f32 ny = -work.y;
         f32 nx = -work.x;
         f32 distSq = ny * ny + nx * nx;
         if (distSq <= nearThr) {
+            cur->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
             nw4r::math::VEC3 scaled;
-            nw4r::math::VEC2 snapA(1.0f, 1.0f);
-            cur->SetScale(snapA);
-            kizScaleVec3(&scaled.x, &work.x, -1.0f);
+            nw4r::math::VEC3Scale(&scaled, &work, -1.0f);
             this->field18 = scaled;
             // threshold recomputed from the constant at the use site
             // (retail does not cache it across the loop)
@@ -672,8 +616,7 @@ int CKizunaLine::tickKizMarker() {
             }
             return 1;
         } else {
-            nw4r::math::VEC2 far_(0.5f, 0.5f);
-            cur->SetScale(far_);
+            cur->SetScale(nw4r::math::VEC2(0.5f, 0.5f));
             cur++;
         }
     }
@@ -683,14 +626,14 @@ int CKizunaLine::tickKizMarker() {
     nw4r::math::VEC3 eased = linePos;
     nw4r::lyt::Pane* reg1 = linePane->FindPaneByName("pic_pcbs", true);
     nw4r::math::VEC3 regPos = reg1->GetTranslate();
-    kizAddVec3(&eased.x, &eased.x, &regPos.x);
+    eased += regPos;
     nw4r::lyt::Pane* reg2 = linePane->FindPaneByName("pic_pcbs", true);
     nw4r::lyt::Size sz = reg2->GetSize();
     f32 rad = 0.5f * (sz.width - 96.0f);
     f32 distSq2 = -eased.y * -eased.y + -eased.x * -eased.x;
     if (distSq2 <= (rad + rad) * (rad + rad)) {
         nw4r::math::VEC3 scaled;
-        kizScaleVec3(&scaled.x, &eased.x, -1.0f);
+        nw4r::math::VEC3Scale(&scaled, &eased, -1.0f);
         this->field18 = scaled;
         u8 played = this->field3C;
         this->field24 = 1;
@@ -798,7 +741,7 @@ void CKizunaLine::resetKizPaneTags() {
 
 // Fade the line in; at the end switch to mode 2 and play the scale animation.
 void CKizunaLine::lineCountUp() {
-    this->field40 = this->field40 + 1.0f;
+    this->field40 += 1.0f;
     if (this->field40 >= 5.0f) {
         this->field14 = 2;
         this->field15 = 1;
@@ -815,7 +758,7 @@ void CKizunaLine::lineCountUp() {
 
 // Fade the line out; at the end switch to mode 4.
 void CKizunaLine::lineCountDown() {
-    this->field40 = this->field40 - 1.0f;
+    this->field40 -= 1.0f;
     if (this->field40 <= 0.0f) {
         this->field14 = 4;
         this->field15 = 1;
@@ -1101,9 +1044,8 @@ void CKizunaLine::lineStartSelect() {
 }
 
 void CKizunaLine::lineTickSelIn() {
-    f32 f = this->field38 + 1.0f;
-    this->field38 = f;
-    if (f >= 17.0f) {
+    this->field38 += 1.0f;
+    if (this->field38 >= 17.0f) {
         this->field34 = 2;
         this->field38 = 0.0f;
         rewriteKizEntryText(1);
@@ -1115,9 +1057,8 @@ void CKizunaLine::lineTickSelIn() {
 }
 
 void CKizunaLine::lineTickSelOut() {
-    f32 f = this->field38 + 1.0f;
-    this->field38 = f;
-    if (f >= 9.0f) {
+    this->field38 += 1.0f;
+    if (this->field38 >= 9.0f) {
         this->field34 = 1;
         this->field38 = 0.0f;
         rewriteKizEntryText(0);

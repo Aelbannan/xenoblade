@@ -130,7 +130,7 @@ public:
     void SetPaneVisible(u32 index, bool visible);
     void RebuildTabList();
     void BindSlotTexture(u8 kind, u32 index);
-    u32 RefreshLineState();
+    void RefreshLineState();
     void RefreshPageList();
     void RefreshTabLabels(unsigned int dir);
     void RefreshLineRows();

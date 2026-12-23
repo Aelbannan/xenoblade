@@ -1895,12 +1895,10 @@ void CamEvtProgramEventCam(int idx) {
 
         // First frame of mode-1 runs an extra blend at mode 0.
         if (mode == 1 && i == 1) {
-            cf::CfGameManager::isEffectReady((u32)(u16)angle,
-                                                  &tripA, &tripB, 0, lift);
+            cf::CfGameManager::isEffectReady(angle, &tripA, &tripB, lift, 0);
             angle += 1;
         }
-        cf::CfGameManager::isEffectReady((u32)(u16)angle,
-                                              &tripA, &tripB, nextMode, lift);
+        cf::CfGameManager::isEffectReady(angle, &tripA, &tripB, lift, nextMode);
 
         // Optional per-row cam-table entry (follow column w70 -> index,
         // w5c -> duration).
@@ -1929,8 +1927,7 @@ void CamEvtProgramEventCam(int idx) {
     g->field_0x44 = BdatValue::toU16(getBdatStringColumnValue(mgr, "resetFrame", idx));
     g->field_0x46 = 1;
     if (g->field_0x42 != 0 && g->field_0x44 != 0) {
-        cf::CfGameManager::isEffectReady((u32)(u16)angle,
-                                              &tripA, &tripB, 4, lift);
+        cf::CfGameManager::isEffectReady(angle, &tripA, &tripB, lift, 4);
         CfCamEventManager* m = cfCamEventManagerPtr;
         cf::CfCam* slot0 = m->slots[0];
         angle += m->field_0x44;
@@ -1941,8 +1938,7 @@ void CamEvtProgramEventCam(int idx) {
             m->dispatchState((u16)angle, 4, &snap, 0);
         }
     } else {
-        cf::CfGameManager::isEffectReady((u32)(u16)angle,
-                                              &tripA, &tripB, 0, lift);
+        cf::CfGameManager::isEffectReady(angle, &tripA, &tripB, lift, 0);
     }
     cf::CfGameManager::notifyCameraManager();
 }

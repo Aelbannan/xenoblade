@@ -57,17 +57,6 @@ struct CPartyStateFiveFloats {
     float f[5];
 };
 
-// 7-byte seed blob copied from .sdata2 constants (word + halfword + byte),
-// mixed into the slot table by rebuildPartySelect.
-union PartyStateSeed {
-    u8 bytes[7];
-    struct {
-        u32 w;  // 0x0
-        u16 h;  // 0x4
-        u8 b;   // 0x6
-    } f;
-};
-
 /* Vtable-dispatch view of the embedded cursor. MWCC puts two implicit dtor
    slots at the start of every polymorphic vtable, so checkDeactivate (retail
    cursor slot 3) is declared as the SECOND virtual to land at vtable offset
@@ -136,7 +125,7 @@ void refreshPartyCursor(CPartyState*);
 void rebuildPartySelect(CPartyState*);
 void confirmPartySelect(CPartyState*);
 void cancelPartySelect(CPartyState*);
-void positionPartyPane(CPartyState*, float, float, u32, u32);
+void positionPartyPane(CPartyState*, float, float, u32, const char*);
 
 #include <stdio.h>
 
@@ -153,18 +142,6 @@ void positionPartyPane(CPartyState*, float, float, u32, u32);
 // Pane translate accumulation (code_80135FDC.cpp, retail unmangled).
 
 // Pane size/position copy helpers (retail unmangled).
-
-// Party-state panel math constants (.sdata2).
-extern const float lbl_eu_80668230;
-extern const float lbl_eu_80668234;
-extern const float lbl_eu_80668240;
-extern const float lbl_eu_80668244;
-extern const float lbl_eu_80668248;
-
-// Party-state seed blob constants (.sdata2).
-extern const u16 lbl_eu_8066821C;
-extern const u8 lbl_eu_8066821E;
-extern const u32 lbl_eu_80668220;
 
 // CPartyState vtable (.data) - stored at +0 by the constructor. Declared as
 // an array so MWCC uses full 32-bit (lis/addi) addressing like the retail.

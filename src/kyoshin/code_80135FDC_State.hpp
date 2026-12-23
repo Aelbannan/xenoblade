@@ -97,7 +97,7 @@ u32 CheckEntryConditions(void* bdat, u32 id);
 void ItemBlockSetDefaultFlags();
 
 // --- affinity (relate) table ---
-u16 LookupRelateValue(u16 a, u16 b);
+u16 LookupRelateValue(int a, int b);
 void AdjustRelateValue(int a, int b, s8 delta);
 void FetchRelatePair(u8* outA, u8* outB, int idx);
 

@@ -52,7 +52,7 @@ public:
     virtual void vfunc_08();  // release the animation handle at +0x24
     virtual CScnItemModel* vfunc_0C();   // returns the scene model (mField1C)
     virtual void vfunc_1C();  // per-frame update from the scene model animation
-    void setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBind* bind);
+    void setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind);
 
     bool hasRegisteredTask(s16 taskID) {
         for (s32 j = 0; j < (s32)mTaskCount434; j++) {
@@ -80,7 +80,7 @@ public:
     f32 mMatrix58[3][4];
 
     // +0x88: the step's camera bind entry (set in setupEvent)
-    EvtSeqCamBind* mField88;
+    const EvtSeqCamBind* mField88;
     f32 mField8C;
     // +0x90: scene-item handle (set by REvtCam_SetupSceneModel)
     u32 mField90;

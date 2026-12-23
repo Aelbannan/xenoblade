@@ -66,6 +66,8 @@ struct CColiMgr {
 extern "C" u8 sColiWorkArea[0x2000];
 extern "C" u32 sColiSeenBitTable[10];
 extern "C" CColiMgr sColiQueryState;
+// The seen-bit table (sColiSeenBitTable).
+u32* Coli_GetWorkBase_5A70();
 extern "C" u16 sScnResourceCategoryList[0x10];
 
 // .sdata: seen-bit / zeroing-window bases (start of sColiWorkArea) and the

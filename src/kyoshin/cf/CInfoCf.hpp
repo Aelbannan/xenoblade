@@ -34,6 +34,7 @@ public:
     virtual ~CInfoCf();
 
     void refreshSettings();
+    void InfoCfNoopVirt();
 
     u32 mFlags;     // 0x04
     u32 mField08;   // 0x08
@@ -52,5 +53,4 @@ u32 InfoCfGetUiFlags();
 
 }
 
-void InfoCfNoopVirt();
 void InfoCfSetBit2ClearBit1();

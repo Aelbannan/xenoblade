@@ -268,6 +268,9 @@
   "libs/monolib/include/monolib/math/CAABB.hpp": {},
   "libs/monolib/include/monolib/math/CAttrTransform.hpp": {},
   "libs/monolib/include/monolib/math/CCamUtil.hpp": {},
+  "libs/monolib/include/monolib/math/CCapsule.hpp": {
+   "reinterpret_cast": 1
+  },
   "libs/monolib/include/monolib/math/CCol3.hpp": {},
   "libs/monolib/include/monolib/math/CCol4.hpp": {},
   "libs/monolib/include/monolib/math/CFrustum.hpp": {},
@@ -543,7 +546,7 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
    "ptr_arith": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/coli/code_804BAE10.cpp": {},
   "libs/monolib/src/core/CDesktop.cpp": {
@@ -1744,8 +1747,12 @@
    "void_ptr": 1
   },
   "src/kyoshin/CErrMes.hpp": {},
-  "src/kyoshin/CErrMesEntry.hpp": {
-   "void_ptr": 1
+  "src/kyoshin/CErrMesEntry.hpp": {},
+  "src/kyoshin/CErrMesSub.cpp": {
+   "extern_c_nonlbl_def": 1
+  },
+  "src/kyoshin/CErrMesSubImports.hpp": {
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
@@ -1811,12 +1818,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CKizunagram.cpp": {
-   "asm_code": 4,
    "c_style_prim_ptr_cast": 8,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 2,
-   "rn_params": 10,
-   "self_params": 10,
    "void_ptr": 5
   },
   "src/kyoshin/CKizunagram.hpp": {},
@@ -1873,8 +1875,8 @@
   "src/kyoshin/COption.hpp": {},
   "src/kyoshin/CPartyMemBudget.hpp": {},
   "src/kyoshin/CPartyState.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 3,
    "void_ptr": 1
@@ -2132,15 +2134,8 @@
   "src/kyoshin/CUICfManager_Res.hpp": {
    "extern_c_nonlbl_decl": 3
   },
-  "src/kyoshin/CUIErrMesWin.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_def": 1,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 2
-  },
-  "src/kyoshin/CUIErrMesWin.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CUIErrMesWin.cpp": {},
+  "src/kyoshin/CUIErrMesWin.hpp": {},
   "src/kyoshin/CUIWindowManager.cpp": {
    "c_style_ptr_cast": 1,
    "pre_include_define": 1,
@@ -2292,19 +2287,18 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvent.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 1,
    "goto_count": 1,
    "pre_include_define": 1,
-   "reinterpret_cast": 7
+   "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {
    "extern_c_nonlbl_decl": 17,
-   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 4,
    "goto_count": 1,
    "reinterpret_cast": 6,
@@ -3196,17 +3190,14 @@
   },
   "src/kyoshin/code_800B06A4Api.hpp": {},
   "src/kyoshin/code_80135FDC.cpp": {
-   "c_style_prim_ptr_cast": 10,
-   "c_style_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 8,
    "deref_arith": 1,
    "goto_count": 7,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 15,
-   "void_ptr": 37
+   "void_ptr": 24
   },
-  "src/kyoshin/code_80135FDC.hpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/code_80135FDC.hpp": {},
   "src/kyoshin/code_80135FDC_Bdat.hpp": {
    "void_ptr": 5
   },
@@ -3233,14 +3224,8 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/code_801A929C.hpp": {},
-  "src/kyoshin/code_801F3BE0.cpp": {
-   "c_style_ptr_cast": 14,
-   "extern_cpp_decl": 1,
-   "ptr_pun_deref": 1
-  },
-  "src/kyoshin/code_801F3BE0.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/code_801F3BE0.cpp": {},
+  "src/kyoshin/code_801F3BE0.hpp": {},
   "src/kyoshin/code_802405F4.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
@@ -3388,7 +3373,6 @@
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 24,
-   "goto_count": 2,
    "reinterpret_cast": 1,
    "void_ptr": 10
   },
@@ -3408,13 +3392,12 @@
    "void_ptr": 1
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 1,
+   "c_style_prim_ptr_cast": 3,
    "extern_c_nonlbl_decl": 3,
-   "ptr_pun_deref": 2,
+   "ptr_pun_deref": 1,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 32,
-   "void_ptr": 11
+   "reinterpret_cast": 24,
+   "void_ptr": 9
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "extern_c_nonlbl_decl": 1,

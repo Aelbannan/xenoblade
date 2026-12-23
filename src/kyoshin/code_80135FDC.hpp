@@ -34,14 +34,6 @@ class CScn;
 // - the slot-0x7C string setter is nw4r::lyt::TextBox::SetString.
 
 
-// BDAT filename pointer tables copied to the stack by RevealMinimapArea. Retail
-// copies them with inline mtctr/lwzu/stwu 8-byte loops; struct assignment is
-// the only source shape that makes MWCC emit those loops (memcpy would emit
-// bl memcpy).
-struct XBMapTable1 { const char* w[35]; };   // 140 B -> 17x8 loop + tail word
-struct XBMapTable2 { const char* w[31]; };   // 124 B -> 15x8 loop + tail word
-struct XBMapTable3 { const char* w[34]; };   // 136 B -> 17x8 loop, no tail
-
 // Pane colour / material dispatches (PaneSetVtxColorByName and siblings) go through
 // real nw4r virtuals: slot 0x28 is Pane::SetVtxColor, slot 0x3C is
 // Pane::FindPaneByName, slot 0x68 is Pane::GetMaterial, slots 0x58/0x64/0x6C
@@ -79,21 +71,7 @@ extern u32 gSjisTablePtr;
 // Defined in cf/CfBdat.cpp.
 extern u32 gCurFldMapRow;
 
-// Face pane names (defined in code_80135FDC.cpp .rodata; declared here so the
-// .sdata2 pointer table can precede them in TU layout).
-extern const char sFacePaneN01[0x0C];
-extern const char sFacePaneM01[0x0C];
-extern const char sFacePaneN02[0x0C];
-extern const char sFacePaneM02[0x0C];
-
 extern const u8 sSjisWordTable[];
-// Minimap pointer tables: heterogeneous (strings + NULLs); entries are relocs.
-extern const void* const sMinimapPtrTablePlain[32];
-extern const void* const sMinimapPtrTable34[34];
-// 13-entry float table copied wholesale to the stack by GetFloatTableEntry.
-struct FloatTable13 { f32 w[13]; };
-extern const FloatTable13 sRankFloatTable;
-
 struct Table_80500188;
 extern const Table_80500188 sThresholdPairTable;
 

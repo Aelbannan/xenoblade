@@ -202,7 +202,7 @@ void CMCCrystalBox::setCrystalNameLabel() {
     LayoutSetTextBoxFmtValue(this->mLayout,
                   sMakeCrystalStrings + 0x18e, name, 0);
     if (this->crystalInfo.isActive() != 0) {
-        if ((s8)this->cursorRow < 3) {
+        if (this->cursorRow < 3) {
             // Retail evaluates MakeCrystal_GetItemObject before MakeCrystal_GetSubCategory and keeps
             // the object pointer result in a saved register across the second
             // call.
@@ -598,23 +598,20 @@ void CMCCrystalBox::enterCrystalBoxState13() {
 void CMCCrystalBox::stepCrystalBoxCursorPrev() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) {
-        u8 v = this->gridCursorRow - 1;
-        this->gridCursorRow = v;
-        if ((s8)v >= 0) {
+        this->gridCursorRow--;
+        if (this->gridCursorRow >= 0) {
             // still inside the row block
         } else {
             this->gridCursorRow = 0;
-            u8 w = this->gridCursorCol - 1;
-            this->gridCursorCol = w;
-            if ((s8)w < 0) {
-                if ((s8)this->gridCount >= 8) {
+            this->gridCursorCol--;
+            if (this->gridCursorCol < 0) {
+                if (this->gridCount >= 8) {
                     this->gridCursorRow = 7;
                     this->gridCursorCol = this->gridCount - 8;
                 } else {
-                    u8 t = this->gridCount - 1;
-                    this->gridCursorRow = t;
+                    this->gridCursorRow = this->gridCount - 1;
                     this->gridCursorCol = 0;
-                    if ((s8)t < 0) {
+                    if (this->gridCursorRow < 0) {
                         this->gridCursorRow = 0;
                     }
                 }
@@ -622,7 +619,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
+        this->mScrollBar.PlaceThumb(this->gridCursorCol);
         playUISound(1);
     } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: scroll up one entry and move the cursor.
@@ -634,30 +631,28 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
         playUISound(1);
     } else {
         if (this->windowKindActive != 0) return;
-        // One guard condition wrapping the step body: retail's short-circuit
-        // chain jumps into the step code (beq/blt) or over it to the exit
-        // (the trailing `b`), so the guards must share a single `if`.
-        if (this->data.count == 0 ||
-            (this->mSelTable.mCount != 8 && getCrystalSelTopCount() == 0 &&
-             (this->mSelTable.mCount < 2 || this->data.allFlagsSet() == 0))) {
-            // Step the item cursor down, wrapping -3 back to 2.
-            s8 v = this->cursorRow - 1;
-            this->cursorRow = v;
-            if ((s8)this->cursorRow < -2) {
-                this->cursorRow = 2;
-            }
-            if (this->mSelTable.mCount >= 2) {
-                if ((s8)this->cursorRow == -1) this->cursorRow = -2;
-            } else if (this->mSelTable.mCount >= 1) {
-                if ((s8)this->cursorRow < 0) this->cursorRow = 2;
-            } else {
-                if ((s8)this->cursorRow == -2) this->cursorRow = 2;
-            }
-            refreshCrystalBoxCursors();
-            setCrystalNameLabel();
-            rebuildCrystalGridTable();
-            playUISound(1);
+        if (this->data.count != 0 &&
+            (this->mSelTable.mCount == 8 || getCrystalSelTopCount() ||
+             (this->mSelTable.mCount >= 2 && this->data.allFlagsSet()))) {
+            return;
         }
+        // Step the item cursor down, wrapping -3 back to 2.
+        s8 v = this->cursorRow - 1;
+        this->cursorRow = v;
+        if (this->cursorRow < -2) {
+            this->cursorRow = 2;
+        }
+        if (this->mSelTable.mCount >= 2) {
+            if (this->cursorRow == -1) this->cursorRow = -2;
+        } else if (this->mSelTable.mCount >= 1) {
+            if (this->cursorRow < 0) this->cursorRow = 2;
+        } else {
+            if (this->cursorRow == -2) this->cursorRow = 2;
+        }
+        refreshCrystalBoxCursors();
+        setCrystalNameLabel();
+        rebuildCrystalGridTable();
+        playUISound(1);
     }
 }
 
@@ -671,29 +666,27 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
 void CMCCrystalBox::stepCrystalBoxCursorNext() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) {
-        s8 limit = (s8)this->gridCount;
+        s8 limit = this->gridCount;
         if (limit >= 8) {
-            u8 v = (u8)(this->gridCursorRow + 1);
-            this->gridCursorRow = v;
-            if ((s8)v >= 8) {
+            this->gridCursorRow++;
+            if (this->gridCursorRow >= 8) {
                 this->gridCursorRow = 7;
                 this->gridCursorCol = this->gridCursorCol + 1;
-                if ((s8)this->gridCursorCol > limit - 8) {
+                if (this->gridCursorCol > limit - 8) {
                     this->gridCursorRow = 0;
                     this->gridCursorCol = 0;
                 }
             }
         } else {
-            u8 v = (u8)(this->gridCursorRow + 1);
-            this->gridCursorRow = v;
-            if ((s8)v >= limit) {
+            this->gridCursorRow++;
+            if (this->gridCursorRow >= limit) {
                 this->gridCursorRow = 0;
                 this->gridCursorCol = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
+        this->mScrollBar.PlaceThumb(this->gridCursorCol);
         playUISound(1);
     } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: scroll down one entry and move the cursor.
@@ -702,30 +695,29 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
         this->mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
-        // All guards share one condition: retail's short-circuit chain jumps
-        // into the step code (beq/blt) or over it to the exit (trailing `b`).
-        if (this->windowKindActive == 0 &&
-            (this->data.count == 0 ||
-             (this->mSelTable.mCount != 8 && getCrystalSelTopCount() == 0 &&
-              (this->mSelTable.mCount < 2 || this->data.allFlagsSet() == 0)))) {
-            // Step the item cursor (s8 cursorRow), wrapping at 2.
-            s8 v = this->cursorRow + 1;
-            this->cursorRow = v;
-            if ((s8)this->cursorRow > 2) {
-                this->cursorRow = -2;
-            }
-            if (this->mSelTable.mCount >= 2) {
-                if ((s8)this->cursorRow == -1) this->cursorRow = 0;
-            } else if (this->mSelTable.mCount >= 1) {
-                if ((s8)this->cursorRow == -2) this->cursorRow = 0;
-            } else {
-                if ((s8)this->cursorRow == -2) this->cursorRow = -1;
-            }
-            refreshCrystalBoxCursors();
-            setCrystalNameLabel();
-            rebuildCrystalGridTable();
-            playUISound(1);
+        if (this->windowKindActive != 0) return;
+        if (this->data.count != 0 &&
+            (this->mSelTable.mCount == 8 || getCrystalSelTopCount() ||
+             (this->mSelTable.mCount >= 2 && this->data.allFlagsSet()))) {
+            return;
         }
+        // Step the item cursor (s8 cursorRow), wrapping at 2.
+        s8 v = this->cursorRow + 1;
+        this->cursorRow = v;
+        if (this->cursorRow > 2) {
+            this->cursorRow = -2;
+        }
+        if (this->mSelTable.mCount >= 2) {
+            if (this->cursorRow == -1) this->cursorRow = 0;
+        } else if (this->mSelTable.mCount >= 1) {
+            if (this->cursorRow == -2) this->cursorRow = 0;
+        } else {
+            if (this->cursorRow == -2) this->cursorRow = -1;
+        }
+        refreshCrystalBoxCursors();
+        setCrystalNameLabel();
+        rebuildCrystalGridTable();
+        playUISound(1);
     }
 }
 
@@ -738,15 +730,12 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
 void CMCCrystalBox::stepCrystalBoxPageBack() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) {
-        if ((s8)this->gridCount >= 8) {
-            u8 w = (u8)(this->gridCursorCol - 8);
-            this->gridCursorCol = w;
-            if ((s8)w < 0) {
-                // keep w+7 as an int expression: retail stores the unmasked
-                // sum and only masks for the sign test
-                this->gridCursorRow = w + 7;
+        if (this->gridCount >= 8) {
+            this->gridCursorCol = this->gridCursorCol - 8;
+            if (this->gridCursorCol < 0) {
+                this->gridCursorRow = this->gridCursorCol + 7;
                 this->gridCursorCol = 0;
-                if ((s8)(u8)(w + 7) < 0) {
+                if (this->gridCursorRow < 0) {
                     this->gridCursorRow = 0;
                 }
             }
@@ -756,7 +745,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)this->gridCursorColS);
+        this->mScrollBar.PlaceThumb(this->gridCursorCol);
         playUISound(1);
     } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: page up one page and move the cursor.
@@ -804,8 +793,8 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
             // Item cursor path: skip the -2 sentinel; at -1 the countdown
             // reloads the whole list (no sound), otherwise -0x2CC counts
             // down to 9.
-            if ((s8)this->cursorRow == -2) return;
-            if ((s8)this->cursorRow == -1) {
+            if (this->cursorRow == -2) return;
+            if (this->cursorRow == -1) {
                 tickCrystalBoxPageBack();
                 refreshCrystalBoxCursors();
             } else {
@@ -838,29 +827,26 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
 void CMCCrystalBox::pageCrystalBoxCursorFwd() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) {
-        s8 lim = (s8)this->gridCount;
+        s8 lim = this->gridCount;
         if (lim >= 8) {
-            u8 w = (u8)(this->gridCursorCol + 8);
-            this->gridCursorCol = w;
-            if ((s8)w > lim - 8) {
-                u8 t = (u8)((u8)w - (lim - 8));
-                this->gridCursorRow = t;
-                this->gridCursorCol = (u8)(this->gridCount - 8);
-                if ((s8)t >= 8) {
+            this->gridCursorCol = this->gridCursorCol + 8;
+            if (this->gridCursorCol > lim - 8) {
+                this->gridCursorRow = this->gridCursorCol - (lim - 8);
+                this->gridCursorCol = this->gridCount - 8;
+                if (this->gridCursorRow >= 8) {
                     this->gridCursorRow = 7;
                 }
             }
         } else {
-            u8 t = (u8)(this->gridCount - 1);
-            this->gridCursorRow = t;
+            this->gridCursorRow = this->gridCount - 1;
             this->gridCursorCol = 0;
-            if ((s8)t < 0) {
+            if (this->gridCursorRow < 0) {
                 this->gridCursorRow = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
+        this->mScrollBar.PlaceThumb(this->gridCursorCol);
         playUISound(1);
     } else if (this->sortMenuOpen != 0) {
         // Sort sub-menu active: page down one page and move the cursor.
@@ -869,36 +855,12 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
         this->mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
-        if (this->windowKindActive == 0) {
-            // Item cursor path: at -1 reload the list, otherwise -0x2CC
-            // counts up and wraps at 10.
-            if ((s8)this->cursorRow == -2) return;
-            if ((s8)this->cursorRow != -1) {
-                u8 c = this->cursorCol;
-                if (c == 9) {
-                    this->cursorCol = 0;
-                    confirmCrystalSelect();
-                    refreshCrystalBoxCursors();
-                } else {
-                    u8 v = (u8)(c + 1);
-                    this->cursorCol = v;
-                    if ((s8)v >= 10) {
-                        this->cursorCol = 0;
-                    }
-                    refreshCrystalBoxCursors();
-                    setCrystalNameLabel();
-                    rebuildCrystalGridTable();
-                }
-                playUISound(1);
-            } else {
-                tickCrystalBoxPageFwd();
-                refreshCrystalBoxCursors();
-            }
-        } else {
+        if (this->windowKindActive != 0) {
             // Window-kind path: kindPhase 0 increments -0x2D4 (wrapping at g);
             // kindPhase 1 increments -0x2D5 (also wrapping) and re-syncs the
             // pair when equal, then enters state 11 and plays animation 12.
-            if (this->kindPhase == 2) return;
+            int phase = this->kindPhase;
+            if (phase == 2) return;
             u8 g = code80135FDC_getByte_64077();
             if ((s8)this->kindPhase == 0) {
                 u8 v = (u8)(this->kindA + 1);
@@ -915,10 +877,8 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
                 if ((s8)v >= (u8)g) {
                     this->kindB = 0;
                 }
-                s8 d5 = (s8)this->kindB;
-                s8 d4 = (s8)this->kindA;
-                if (d5 == d4) {
-                    u8 v2 = (u8)(d5 + 1);
+                if ((s8)this->kindB == (s8)this->kindA) {
+                    u8 v2 = (u8)(this->kindB + 1);
                     this->kindB = v2;
                     if ((s8)v2 >= (u8)g) {
                         this->kindB = 0;
@@ -929,6 +889,31 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
                 playCrystalAnim12();
                 playUISound(1);
             }
+        } else {
+            // Item cursor path: at -1 reload the list, otherwise -0x2CC
+            // counts up and wraps at 10.
+            if (this->cursorRow == -2) return;
+            if (this->cursorRow == -1) {
+                tickCrystalBoxPageFwd();
+                refreshCrystalBoxCursors();
+            } else {
+                int c = this->cursorCol;
+                if (c == 9) {
+                    this->cursorCol = 0;
+                    confirmCrystalSelect();
+                    refreshCrystalBoxCursors();
+                } else {
+                    u8 v = c + 1;
+                    this->cursorCol = v;
+                    if ((s8)v >= 10) {
+                        this->cursorCol = 0;
+                    }
+                    refreshCrystalBoxCursors();
+                    setCrystalNameLabel();
+                    rebuildCrystalGridTable();
+                }
+                playUISound(1);
+            }
         }
     }
 }
@@ -937,7 +922,7 @@ void CMCCrystalBox::confirmCrystalSelect() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->sortMenuOpen != 0) return;
     if (this->windowKindActive != 0) return;
-    if ((s8)this->cursorRow == -2) return;
+    if (this->cursorRow == -2) return;
 
     this->data.nextPage();
     updateCrystalBoxRows();
@@ -950,7 +935,7 @@ void CMCCrystalBox::confirmCrystalUnselect() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->sortMenuOpen != 0) return;
     if (this->windowKindActive != 0) return;
-    if ((s8)this->cursorRow == -2) return;
+    if (this->cursorRow == -2) return;
 
     this->data.prevPage();
     updateCrystalBoxRows();
@@ -967,7 +952,7 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
     if (this->sysWin.isOpened() != 0) return;
     if (this->gridActive != 0) return;
     if (this->windowKindActive != 0) return;
-    if ((s8)this->cursorRow == -2) return;
+    if (this->cursorRow == -2) return;
     if (this->sortMenuOpen != 0) {
         if (this->sortMenu.IsIdle() == 0) return;
         refreshCrystalBoxCursors();
@@ -1250,7 +1235,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
             data->sortKeyOrder();
         }
         cursorCol = 0;
-        if ((s8)cursorRow > 0) {
+        if (cursorRow > 0) {
             cursorRow = 0;
         }
         refreshCrystalBoxCursors();
@@ -1286,7 +1271,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
         }
         playUISound(3);
     } else {
-        s8 sel = (s8)cursorRow;
+        s8 sel = cursorRow;
         CMCCrystalSelTable* table;
         if (sel == -1) return;
         if (sel != -2) {
@@ -1604,7 +1589,7 @@ void CMCCrystalBox::initCrystalPageLabels() {
 // stmw r30 frame is the -O4,s shape (unit flag).
 void CMCCrystalBox::updateCrystalBoxSysWin() {
     if (this->sortMenu.IsOpen() != 0) return;
-    if ((s8)this->cursorRow == -1) return;
+    if (this->cursorRow == -1) return;
 
     if (this->mSelTable.mCount == 0) {
         if (this->sysWin.isOpened() != 0) {
@@ -1668,8 +1653,8 @@ int CMCCrystalBox::getCrystalBoxAction() {
     if (this->sysWin.isOpened() != 0) return 0x0;
     if (this->sortMenu.IsOpen() != 0) return 0x32;
     if (this->gridActive != 0) return 0x36;
-    if ((s8)this->cursorRow == -1) return 0x35;
-    if ((s8)this->cursorRow == -2) return 0x34;
+    if (this->cursorRow == -1) return 0x35;
+    if (this->cursorRow == -2) return 0x34;
     u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
     if (this->data.getFlag(idx) != 0) return 0x33;
     return 0x30 + (this->mSelTable.mCount != 0);
@@ -2271,7 +2256,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char buf50[0x20];   // window-kind >=2 sprintf
     bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
     if (this->gridActive != 0) {
-        this->mCur18B.setRootPaneTranslate(&this->crystalInfo.GetListPanePos(static_cast<u32>(this->gridCursorRow)));
+        this->mCur18B.setRootPaneTranslate(&this->crystalInfo.GetListPanePos((u8)this->gridCursorRow));
         this->mCur18B.SetVisible(1);
         this->mCur07.SetVisible(0);
         this->mCur16.SetVisible(0);
@@ -2279,7 +2264,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     } else {
         this->mCur18B.SetVisible(0);
         if (this->windowKindActive == 0) {
-            if ((s8)this->cursorRow == -2) {
+            if (this->cursorRow == -2) {
                 // sort-menu path: page label + the two panes into +0xCC.
                 sprintf(bufD0, sMakeCrystalStrings + 0x197);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufD0, 1);
@@ -2287,7 +2272,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 this->mCur16.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
                 this->mCur16.SetVisible(1);
                 this->mCur07.SetVisible(0);
-            } else if ((s8)this->cursorRow == -1) {
+            } else if (this->cursorRow == -1) {
                 // countdown path: ticker + 1 into +0x6C.
                 sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->pageIndex + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufB0, 1);
@@ -2298,7 +2283,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             } else {
                 // normal path: the current crystal index + 1 into +0x6C.
                 sprintf(buf90, sMakeCrystalStrings + 0xe7,
-                        (s8)this->cursorCol + (s8)this->cursorRow * 10 + 1);
+                        (s8)this->cursorCol + this->cursorRow * 10 + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf90, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
                 this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
@@ -2399,7 +2384,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
 
     // Merge the selected crystal (row cursorRow, column cursorCol); its records are
     // marked with flag=1 so they sort after the plain aggregates.
-    if ((s8)this->cursorRow >= 0) {
+    if (this->cursorRow >= 0) {
         CMCCrystalData* d = &this->data;
         u8 idx = this->cursorCol + this->cursorRow * 10;
         if (d->getFlag(idx) == 0) {
@@ -2461,18 +2446,18 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     this->crystalInfo.ClearSlots();
     this->cursorCrystalId = 0;
     for (i = 0; i < 8; i++) {
-        int idx = i + (s8)this->gridCursorCol;
+        int idx = i + this->gridCursorCol;
         if (idx >= (int)count) {
             break;
         }
         CMCCrystalGridRec* e = &table[idx];
-        if ((int)i == (int)(s8)this->gridCursorRow) {
+        if ((int)i == (int)this->gridCursorRow) {
             this->cursorCrystalId = e->m0;
         }
         this->crystalInfo.FillSlot(i, e->m0, e->m2, e->m4);
     }
     this->mScrollBar.UpdateThumb(8, count);
-    this->mScrollBar.PlaceThumb((u16)(s8)this->gridCursorCol);
+    this->mScrollBar.PlaceThumb(this->gridCursorCol);
     this->gridCount = count;
 }
 
@@ -2666,7 +2651,7 @@ void CMCCrystalBox::showCrystalBoxStatus() {
 // (first pair count - 100). The s32 prototype is load-bearing: the s64 view
 // made callers compare the high result word and cost the sort-menu caller 100%.
 // stmw r26 frame is the -O4,s shape (unit flag).
-s32 CMCCrystalBox::getCrystalSelTopCount() {
+bool CMCCrystalBox::getCrystalSelTopCount() {
     // Register-coloring notes (retail): z:r31 is 0 through the init pass and
     // becomes the outer loop counter; n:r30; tableBase:r29 (the init-pass
     // index k dies before tableBase is computed and shares its register);
@@ -2735,7 +2720,7 @@ s32 CMCCrystalBox::getCrystalSelTopCount() {
         }
     }
 
-    return (s64)pairs[0].count - 100;
+    return pairs[0].count >= 100;
 }
 
 

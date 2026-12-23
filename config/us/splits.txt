@@ -983,21 +983,21 @@ kyoshin/CCol6System.cpp:
 	extabindex  start:0x80028C18 end:0x80028E1C
 	.text       start:0x8015E188 end:0x801652B8
 
-	.data        start:0x8052fe98 end:0x80530430
+	.data        start:0x8052fe98 end:0x80530300
 	.rodata        start:0x80502008 end:0x805024F0
 	.sbss        start:0x80664230 end:0x80664240
 	.sdata        start:0x80662358 end:0x80662380
-	.sdata2        start:0x80667540 end:0x80667628
+	.sdata2        start:0x80667540 end:0x80667588
 kyoshin/cf/CTaskREvent.cpp:
 	extab       start:0x8000DB18 end:0x8000DD78
 	extabindex  start:0x80028E1C end:0x80028F78
 	.text       start:0x801652B8 end:0x801678C0
 
-	.data        start:0x80530430 end:0x805309b0
+	.data        start:0x80530300 end:0x805309b0
 	.rodata        start:0x805024F0 end:0x80503020
 	.sbss        start:0x80664240 end:0x80664250
 	.sdata        start:0x80662380 end:0x80662398
-	.sdata2        start:0x80667628 end:0x80667650
+	.sdata2        start:0x80667588 end:0x80667650
 kyoshin/cf/CInfoCf.cpp:
 	extab       start:0x8000DD78 end:0x8000DD88
 	extabindex  start:0x80028F78 end:0x80028F90
@@ -2787,15 +2787,21 @@ kyoshin/cf/code_802B371C.cpp:
 	.sdata2     start:0x80668EF8 end:0x80668FB8
 
 kyoshin/CUIErrMesWin.cpp:
-	extab       start:0x8001BA00 end:0x8001BB18
-	extabindex  start:0x80033778 end:0x80033880
-	.text       start:0x802B7310 end:0x802B8638
+	extab       start:0x8001BA00 end:0x8001BAF0
+	extabindex  start:0x80033778 end:0x80033844
+	.text       start:0x802B7310 end:0x802B7BB8
 
 	.data        start:0x8053aeb0 end:0x8053b040
 	.rodata        start:0x805135b8 end:0x805135f0
 	.sbss        start:0x80664c28 end:0x80664c30
 	.sdata        start:0x80662e40 end:0x80662e50
+
+kyoshin/CErrMesSub.cpp:
+	extab       start:0x8001BAF0 end:0x8001BB18
+	extabindex  start:0x80033844 end:0x80033880
+	.text       start:0x802B7BB8 end:0x802B8638
 	.sdata2     start:0x80668fb8 end:0x80668fd0
+
 kyoshin/menu/CMenuTitle.cpp:
 	extab       start:0x8001BB18 end:0x8001BC00
 	extabindex  start:0x80033880 end:0x80033940

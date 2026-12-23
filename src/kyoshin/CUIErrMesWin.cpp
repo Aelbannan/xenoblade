@@ -1,7 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CUIErrMesWin
-// Replace stubs with high-level C/C++ during decomp.
-
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -17,281 +13,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <revolution/gx/GXPixel.h>
 
-// Forward declarations (retail functions defined later in this TU).
-// ErrWin_ClearSubIfActive is declared extern "C" + noinline in CUIErrMesWin.hpp so its
-// call sites stay out-of-line. ErrWin_PlayVoice_5254 is a noinline stub (matched in a
-// separate session) so ErrWin_UpdateSub_515C's call stays a direct `bl ErrWin_PlayVoice_5254`.
-// All three keep C linkage so call-site relocs emit the retail unmangled names.
-// (memberized: ErrWin_UpdateSub_515C -> CErrMesSub::Win_UpdateSub; declaration moved into class CErrMesSub)
-// (memberized: ErrWin_ClearAllLists_58A4 -> CErrMesSub::Win_ClearAllLists; declaration moved into class CErrMesSub)
-// ErrWin_PickOwnerRand_5AC8 is defined later in this TU; forward-declared so ErrWin_PlayBattleVoice_5970
-// (defined before it) can call it. C linkage: the retail symbol is the
-// unmangled global name ErrWin_PickOwnerRand_5AC8.
-int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c);
-
-// ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then hand the
-// embedded sub-object to ErrWin_ClearSubIfActive. Defined BEFORE
-// ErrWin_ClearSubIfActive's body so MWCC keeps the call out-of-line
-// (retail emits `bl ErrWin_ClearSubIfActive`; placing it after the stub
-// definition would inline the empty stub away).
-void CErrMesEntry::resetRecord() {
-    CErrMesEntry* entry = this;
-    cf::CfGameManager::lookupEffectForResource(0, 0, 0);
-    entry->field_0 = 0;
-    entry->field_4 = 0;
-    entry->field_8 = 0;
-    entry->sub.clearSubIfActive();
-}
-
-// Dispatch the window-state ptmf table (lbl_eu_8053AEB0, indexed by the state
-// byte), then advance the embedded system window.
-void CUIErrMesWin::Move() {
-    (this->*lbl_eu_8053AEB0[field_0x9C])();
-    mSysWin.dispatchPhase();
-}
-
-// CUIErrMesWin::Init (us-802b770c) - attach the render callback, then build
-// the embedded system window layout via its vtable slot 34 (+0x88).
-void CUIErrMesWin::Init() {
-    mScene->addRenderCB(this, 0xd, 1);
-    mSysWin.loadSystemArc();
-}
-
-// CUIErrMesWin::Term (us-802b7768) - detach the render callback, release the
-// system window, and clear the global active flag.
-void CUIErrMesWin::Term() {
-    mScene->removeRenderCB(this);
-    mSysWin.termLayout();
-    sErrMesWinActiveFlag = 0;
-}
-
-// CUIErrMesWin::cbRenderBefore (us-802b7804) - disable Z testing and draw
-// the embedded system window with a layout DrawInfo.
-
-void CUIErrMesWin::cbRenderBefore(CScn*) {
-    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
-    nw4r::lyt::DrawInfo drawInfo;
-    SetWideLocAdjust(&drawInfo);
-    mSysWin.drawLayout(&drawInfo);
-}
-
-// ErrWin_Create (us-802b7864) - CUIErrMesWin singleton creator. Returns 0 when the window already
-// exists; otherwise allocates the 0xA4-byte window on the work heap, runs the
-// (inlined) constructor and registers it under `parent`. Regist is called even
-// when the allocation failed, matching retail.
-CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
-    if (sErrMesWinActiveFlag != 0) {
-        return 0;
-    }
-    CUIErrMesWin* obj =
-        new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(scene, msgId, kind);
-    sErrMesWinActiveFlag = (u32)obj;
-    obj->Regist(parent, false);
-    return (CUIErrMesWin*)sErrMesWinActiveFlag;
-}
-
-void CUIErrMesWin::setState1() { field_0x9C = 1; }
-
-// ErrWin_MarkReady_4F00 (us-802b7970) - once the embedded CSysWin is ready, mark the
-// window state byte as "ready" (2).
-void CUIErrMesWin::markReady() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isReady()) {
-        win->field_0x9C = 2;
-    }
-}
-
-// ErrWin_LoadText_4F40 (us-802b79b0) - load the error message text for field_0x9E
-// from the string pool, hand it to the embedded CSysWin with the window kind
-// from field_0xA0, open it and advance the state byte to 3.
-void CUIErrMesWin::loadText() {
-    CUIErrMesWin* win = this;
-    char* msg = BdatTouchStringCell(lbl_eu_805135E0, lbl_eu_805135E0 + 0xb, win->field_0x9E);
-    win->mSysWin.setKindContent(msg, 0);
-    win->mSysWin.applyKind(win->field_0xA0);
-    win->mSysWin.openPhase1();
-    win->field_0x9C = 3;
-}
-
-// ErrWin_MarkActive4_4FA8 (us-802b7a18) - once the embedded CSysWin is active, mark the
-// window state byte as "active" (4).
-void CUIErrMesWin::markActive4() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isActive()) {
-        win->field_0x9C = 4;
-    }
-}
-
-// ErrWin_OnConfirm_4FE8 (us-802b7a58) - on a confirm press (A on Wii pads / X on the
-// classic controller mask when isClassicController reports classic), close the
-// embedded CSysWin and advance the state byte to 5.
-void CUIErrMesWin::onConfirm() {
-    CUIErrMesWin* win = this;
-    CPad* pad = cf::CfGameManager::getCurrentPad();
-    // Classic-controller button bit is 0x200000 (retail lis r3, 0x20).
-    if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? 0x200000 : 0x10)) {
-        win->mSysWin.advancePhase3();
-        win->field_0x9C = 5;
-    }
-}
-
-void CUIErrMesWin::markActive6() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isActive()) {
-        win->field_0x9C = 6;
-    }
-}
-
-// CProcess::mIsRemove is the +0x39 byte this retail helper sets.
-void ErrWin_SetFlag39_5094(CProcess* proc) { proc->SetRemove(); }
-
-// ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
-// update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
-// name-guess: named for the Win_ClearAllLists() call gated on isActive.
-__declspec(noinline) void CErrMesSub::clearSubIfActive() {
-    CErrMesSub* sub = this;
-    if (sub->isActive != 0) {
-        sub->Win_ClearAllLists();
-    }
-}
-
-// ErrWin_UpdateSub_515C (us-802b7bcc) - per-frame error-message sub-object update.
-// With a non-zero `flag`, resolve the player's current action source and, when
-// a valid candidate is found, play its voice (ErrWin_PlayVoice_5254); otherwise reset
-// the active records (ErrWin_ClearAllLists_58A4). With flag == 0, reset when the
-// sub-object is active.
-void CErrMesSub::Win_UpdateSub(int flag) {
-    if (flag != 0) {
-        void* d80 = CfRes_getScene()->findCamera(-1);
-        cf::CfObjectActor* p1 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* p2 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* candidate;
-        if (p2 == 0) {
-            candidate = 0;
-        } else {
-            BOOL id = p2->CObjectParam_getSelfObjectId();
-            if (id == 0) {
-                candidate = 0;
-            } else {
-                cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(id));
-                if (src != 0) {
-                    candidate = src;
-                } else {
-                    candidate = 0;
-                }
-            }
-        }
-        if (p1 != 0 && candidate != 0) {
-            this->playVoice(p1, candidate, d80);
-        } else {
-            this->Win_ClearAllLists();
-        }
-    } else {
-        if (this->isActive != 0) {
-            this->Win_ClearAllLists();
-        }
-    }
-}
-
-// ErrWin_PlayVoice_5254 (us-802b7cc4) - play the error-message voice. Stub (matched in
-// a separate session); noinline keeps ErrWin_UpdateSub_515C's call a direct bl.
-__declspec(noinline) void CErrMesSub::playVoice(cf::CfObjectActor* player,
-                                                    cf::CfObjectActor* candidate, void* d80) {
-    CErrMesSub* sub = this;}
-// ErrWin_ClearAllLists_58A4 (us-802b8314) - clear the active flag on every live record in
-// the voice/actor list, the gimmick list and the enemy list, then clear this
-// sub-object's own active flag. The actor-list items point at the embedded
-// +0x3E9C sub-object, so the record base is recovered by subtracting 0x3E9C.
-void CErrMesSub::Win_ClearAllLists() {
-    reslist<cf::CfObject*>* list = getListB28();
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
-    }
-    reslist<cf::CfObject*>* glist = getReslistB48();
-    for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
-        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
-    }
-
-    reslist<cf::CfObject*>* elist = getReslistC08();
-    for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
-        static_cast<cf::CfObjectMove*>(*it)->_6F4 = 0;
-    }
-
-    this->isActive = 0;
-}
-
-// ErrWin_PlayBattleVoice_5970 (us-802b83e0) - play an error-message voice for a battle
-// triple (owner, attacker, target). Resolves both actors' action sources,
-// requires both to exist and be voice-idle, picks a voice id via
-// ErrWin_PickOwnerRand_5AC8, verifies the arts-state gate (testActorStatus, mode 0x803)
-// and allocates a 0xA0 voice handle before playing through the attacker's
-// embedded +0x3E9C sub-object. Always returns null (the caller queues the result).
-extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
-    cf::CfObjectActor* hA = MapFx_ResolveOwner(findObjectById(actorA));
-    cf::CfObjectActor* hB = MapFx_ResolveOwner(findObjectById(actorB));
-    if (hA == 0 || hB == 0) return 0;
-    if (hA->CActorParam_isBattleLocked() != 0) return 0;
-    if (hB->CActorParam_isBattleLocked() != 0) return 0;
-    int voiceId = ErrWin_PickOwnerRand_5AC8(owner, hA, hB);
-    if (voiceId <= 0) return 0;
-
-    // Query the attacker's arts-state word and gate on it.
-    u32 val = *hA->cf::CActorState::unk4->getStateData();
-    if (testActorStatus(hA, &val, 0x803) == 0) return 0;
-    if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
-
-    RequestVoicePlayback(static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
-    return 0;
-}
-
-// ErrWin_PickOwnerRand_5AC8 (us-802b8538) - pick the error-message voice id for a
-// battle-relevant triple (owner/attacker/target flag words). Requires the
-// attacker flag bit 2 and both other flag bit 1, plus a 25% random gate;
-// then maps the two actors' battle states (HpVoice_MapSubState) to a voice id
-// (0x900..0x902) or -1. C linkage so the definition emits the retail
-// unmangled name ErrWin_PickOwnerRand_5AC8.
-int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
-    if (!(a->unk64 & 0x4)) return -1;
-    if (!(b->unk64 & 0x2)) return -1;
-    if (!(c->unk64 & 0x2)) return -1;
-    if (ml::math::mtRand(100) >= 25) return -1;
-    int x = HpVoice_MapSubState(b);
-    int y = HpVoice_MapSubState(c);
-    if (x == 1 && y == 3) return 0x900;
-    if (x == 1 && y == 2) return 0x901;
-    if (x == 1 && y == 4) return 0x902;
-    if (x == 3 && y == 2) return 0x901;
-    return -1;
-}
-
-// CUIErrMesWin::~CUIErrMesWin (us-802b769c) - destroy the embedded CSysWin,
-// then the CProcess base (CTTask's empty dtor inlines down to CProcess), then
-// conditional operator delete when the deleting flag is set.
-CUIErrMesWin::~CUIErrMesWin() {
-    
-}
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CTTask<T> is declared in kyoshin/CTaskGameEff.hpp (via harness_catalog.hpp);
-// specializations below emit the retail Move/Draw/dtor symbols.
-// Test the ptmf hook at +0x3C / +0x48 and dispatch through __ptmf_scall if
-// non-null (static_cast mirrors CTTask.hpp's inline body).
-// CTTask<CUIErrMesWin>::~CTTask (us-802b7644) - empty body; MWCC emits the
-// null check, CProcess base dtor call, and conditional operator delete.
-template<>
-CTTask<CUIErrMesWin>::~CTTask() {}
-
-template<> void CTTask<CUIErrMesWin>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CUIErrMesWin*>(this)->*mMoveFunc)();
-    }
-}
-
-template<> void CTTask<CUIErrMesWin>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CUIErrMesWin*>(this)->*mDrawFunc)();
-    }
-}
 // us-802b7310 - reset an error-message record, then hand the embedded
 // sub-object to ErrWin_ClearSubIfActive.
 void CErrMesEntry::clear() {
@@ -406,5 +127,152 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
         } else {
             cf::CfGameManager::createBattleEffect(0x25, owner);
         }
+    }
+}
+
+// ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then
+// clear the embedded sub-object.
+void CErrMesEntry::resetRecord() {
+    CErrMesEntry* entry = this;
+    cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+    entry->field_0 = 0;
+    entry->field_4 = 0;
+    entry->field_8 = 0;
+    entry->sub.clearSubIfActive();
+}
+
+// CTTask<CUIErrMesWin>::~CTTask (us-802b7644) - empty body; MWCC emits the
+// null check, CProcess base dtor call, and conditional operator delete.
+template<>
+CTTask<CUIErrMesWin>::~CTTask() {}
+
+// CUIErrMesWin::~CUIErrMesWin (us-802b769c) - destroy the embedded CSysWin,
+// then the CProcess base (CTTask's empty dtor inlines down to CProcess), then
+// conditional operator delete when the deleting flag is set.
+CUIErrMesWin::~CUIErrMesWin() {}
+
+CUIErrMesWin* sErrMesWinActiveFlag;
+
+void (CUIErrMesWin::*CUIErrMesWin::sStateFuncs[7])() = {
+    &CUIErrMesWin::setState1,
+    &CUIErrMesWin::markReady,
+    &CUIErrMesWin::loadText,
+    &CUIErrMesWin::markActive4,
+    &CUIErrMesWin::onConfirm,
+    &CUIErrMesWin::markActive6,
+    &CUIErrMesWin::close,
+};
+
+// CUIErrMesWin::Init (us-802b770c) - attach the render callback, then build
+// the embedded system window layout via its vtable slot 34 (+0x88).
+void CUIErrMesWin::Init() {
+    mScene->addRenderCB(this, 0xd, 1);
+    mSysWin.loadSystemArc();
+}
+
+// CUIErrMesWin::Term (us-802b7768) - detach the render callback, release the
+// system window, and clear the global active flag.
+void CUIErrMesWin::Term() {
+    mScene->removeRenderCB(this);
+    mSysWin.termLayout();
+    sErrMesWinActiveFlag = 0;
+}
+
+// Dispatch the window-state ptmf table (sStateFuncs, indexed by the state
+// byte), then advance the embedded system window.
+void CUIErrMesWin::Move() {
+    (this->*sStateFuncs[field_0x9C])();
+    mSysWin.dispatchPhase();
+}
+
+// CUIErrMesWin::cbRenderBefore (us-802b7804) - disable Z testing and draw
+// the embedded system window with a layout DrawInfo.
+
+void CUIErrMesWin::cbRenderBefore(CScn*) {
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    mSysWin.drawLayout(&drawInfo);
+}
+
+// ErrWin_Create (us-802b7864) - CUIErrMesWin singleton creator. Returns 0 when the window already
+// exists; otherwise allocates the 0xA4-byte window on the work heap, runs the
+// (inlined) constructor and registers it under `parent`. Regist is called even
+// when the allocation failed, matching retail.
+CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
+    if (sErrMesWinActiveFlag != 0) {
+        return 0;
+    }
+    CUIErrMesWin* obj =
+        new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(scene, msgId, kind);
+    sErrMesWinActiveFlag = obj;
+    obj->Regist(parent, false);
+    return sErrMesWinActiveFlag;
+}
+
+void CUIErrMesWin::setState1() { field_0x9C = 1; }
+
+// ErrWin_MarkReady_4F00 (us-802b7970) - once the embedded CSysWin is ready, mark the
+// window state byte as "ready" (2).
+void CUIErrMesWin::markReady() {
+    CUIErrMesWin* win = this;
+    if (win->mSysWin.isReady()) {
+        win->field_0x9C = 2;
+    }
+}
+
+// ErrWin_LoadText_4F40 (us-802b79b0) - load the error message text for field_0x9E
+// from the string pool, hand it to the embedded CSysWin with the window kind
+// from field_0xA0, open it and advance the state byte to 3.
+void CUIErrMesWin::loadText() {
+    CUIErrMesWin* win = this;
+    char* msg = BdatTouchStringCell("MNU_sysmes", "name", win->field_0x9E);
+    win->mSysWin.setKindContent(msg, 0);
+    win->mSysWin.applyKind(win->field_0xA0);
+    win->mSysWin.openPhase1();
+    win->field_0x9C = 3;
+}
+
+// ErrWin_MarkActive4_4FA8 (us-802b7a18) - once the embedded CSysWin is active, mark the
+// window state byte as "active" (4).
+void CUIErrMesWin::markActive4() {
+    CUIErrMesWin* win = this;
+    if (win->mSysWin.isActive()) {
+        win->field_0x9C = 4;
+    }
+}
+
+// ErrWin_OnConfirm_4FE8 (us-802b7a58) - on a confirm press (A on Wii pads / X on the
+// classic controller mask when isClassicController reports classic), close the
+// embedded CSysWin and advance the state byte to 5.
+void CUIErrMesWin::onConfirm() {
+    CUIErrMesWin* win = this;
+    CPad* pad = cf::CfGameManager::getCurrentPad();
+    // Classic-controller button bit is 0x200000 (retail lis r3, 0x20).
+    if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? 0x200000 : 0x10)) {
+        win->mSysWin.advancePhase3();
+        win->field_0x9C = 5;
+    }
+}
+
+void CUIErrMesWin::markActive6() {
+    CUIErrMesWin* win = this;
+    if (win->mSysWin.isActive()) {
+        win->field_0x9C = 6;
+    }
+}
+
+// Last state: remove the window's process.
+void CUIErrMesWin::close() { SetRemove(); }
+
+template<> void CTTask<CUIErrMesWin>::Move() {
+    if (mMoveFunc) {
+        (static_cast<CUIErrMesWin*>(this)->*mMoveFunc)();
+    }
+}
+
+template<> void CTTask<CUIErrMesWin>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<CUIErrMesWin*>(this)->*mDrawFunc)();
     }
 }

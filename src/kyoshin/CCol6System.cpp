@@ -1,7 +1,5 @@
 #define IUIWINDOW_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
-// Auto-scaffolded catalog TU for kyoshin/CCol6System
-// Cleaned-up C++ for CCol6CheckBat; other stubs pending decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
@@ -10,7 +8,6 @@
 #include "monolib/core/CPadManager.hpp"  // CPad (getCurrentPad result)
 #include "kyoshin/cf/CfPadData.hpp"  // cf::CfPadData layout (getCfPadData result)
 #include "kyoshin/cf/CItem.hpp"  // canonical CItemImpl instances accessor
-#include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -24,6 +21,7 @@ namespace cf {
 class CfGameManager;
 }
 #include "kyoshin/CCol6System.hpp"
+#include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -66,9 +64,8 @@ void col6HintInput(CCol6Hint* hint);
 CCol6CheckBat* CCol6CheckBat::sInstance;
 CCol6Hint* CCol6Hint::sInstance;
 CCol6System* CCol6System::sInstance;
-int sCol6QueuedWindowId = -1;
-
 char* sCol6ArcPath = "menu/jp/Col6Sys.arc"; // .sdata arc-path pointer
+int sCol6QueuedWindowId = -1;
 
 void Col6_ClearGlobals_D0B8() {
     CCol6CheckBat::sInstance = NULL;
@@ -738,6 +735,62 @@ void col6HintInput(CCol6Hint* hint) {
 }
 
 
+// name-guess: puts the cursor on the current choice, in window 1 while it is
+// open, otherwise on the current player's label. Every use is auto-inlined, so the
+// linker drops this copy (PLAN 17.8).
+void CCol6System::placeCursor() {
+    if (mSysWin1.isOpened() != 0) {
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
+        mCur2.setRootPaneTranslate(&pos);
+    } else {
+        char buf[0x20];
+        if (mFieldA4 >= COL6_SYS_STATE_6) {
+            sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
+        } else {
+            sprintf(buf, "txt_%02d", mCurPlayer + 1);
+        }
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
+        mCur1.setRootPaneTranslate(&pos);
+    }
+}
+
+// Shows a cursor and puts it on the current choice.
+void CCol6System::showCursor(CCur18& cursor) {
+    cursor.SetVisible(1);
+    placeCursor();
+}
+
+// State 27: once the camera has stopped, opens window 2 with the banner for the
+// current player count. Inlined into Move, like finishRewards.
+void CCol6System::openJoinBanner() {
+    if (cf::CfGameManager::isCameraReady() != 0) return;
+    mFieldA4 = CCol6System::COL6_SYS_STATE_32;
+    u8 cnt = CtrlRemote_TouchBitByArg(0x802);
+    char* s1 = BdatTouchStringCell("MNU_col6", "name", cnt + 0x67);
+    char* s2 = BdatTouchStringCell("MNU_col6", "name", cnt + 0x6c);
+    ml::FixStr<128> buf;
+    buf.format("%s<n>%s", s1, s2);
+    mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
+    mSysWin2.openPhase1();
+    cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
+}
+
+// State 38: once the reward window has closed, reserves the item boxes that the
+// player count has unlocked and fades out.
+void CCol6System::finishRewards() {
+    if (GetItemMulti_IsActiveFlag() != 0) return;
+    if (Col6_ScanItemSlots_D310() != 0) {
+        Col6_ReserveBoxSlot_D3A0();
+        mFieldA4 = CCol6System::COL6_SYS_STATE_21;
+        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    } else {
+        mFieldA4 = CCol6System::COL6_SYS_STATE_21;
+        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    }
+}
+
 static void initCol6VecPair(ml::CVec3& dstA, ml::CVec3& dstB) {
     dstA = ml::CVec3(0.0f, 0.0f, 0.0f);
     dstB = ml::CVec3(0.0f, 0.0f, 0.0f);
@@ -860,22 +913,7 @@ void CCol6System::Move() {
         // In anim finished: position the player-selection cursor.
         if (advanceAnimTransform(mAnim94, 1.0f) == 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_3;
-        mCur1.SetVisible(1);
-        if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
-            mCur2.setRootPaneTranslate(&pos);
-        } else {
-            char buf[0x20];
-            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-            mCur1.setRootPaneTranslate(&vec);
-        }
+        showCursor(mCur1);
         break;
 
     case CCol6System::COL6_SYS_STATE_3:
@@ -911,22 +949,7 @@ void CCol6System::Move() {
         mLayout->SetAnimationEnable(mAnim98, 0);
         mLayout->SetAnimationEnable(mAnim9C, 1);
         mCurPlayer = 0;
-        mCur1.SetVisible(1);
-        if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
-            mCur2.setRootPaneTranslate(&pos);
-        } else {
-            char buf[0x20];
-            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-            mCur1.setRootPaneTranslate(&vec);
-        }
+        showCursor(mCur1);
         break;
 
     case CCol6System::COL6_SYS_STATE_7:
@@ -945,22 +968,7 @@ void CCol6System::Move() {
         if (AnimRewindFrame(mAnim98, 1.0f) == 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_3;
         mCurPlayer = 0;
-        mCur1.SetVisible(1);
-        if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
-            mCur2.setRootPaneTranslate(&pos);
-        } else {
-            char buf[0x20];
-            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-            mCur1.setRootPaneTranslate(&vec);
-        }
+        showCursor(mCur1);
         break;
 
     case CCol6System::COL6_SYS_STATE_10:
@@ -968,22 +976,7 @@ void CCol6System::Move() {
         if (mSysWin1.isActive() == 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_11;
         mPadA5_1 = 0;
-        mCur2.SetVisible(1);
-        if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
-            mCur2.setRootPaneTranslate(&pos);
-        } else {
-            char buf[0x20];
-            if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-            mCur1.setRootPaneTranslate(&vec);
-        }
+        showCursor(mCur2);
         break;
 
     case CCol6System::COL6_SYS_STATE_11:
@@ -1000,22 +993,7 @@ void CCol6System::Move() {
             SyncBoxSlot_0EE4(mCurPlayer);
         } else {
             mFieldA4 = CCol6System::COL6_SYS_STATE_7;
-            mCur1.SetVisible(1);
-            if (mSysWin1.isOpened() != 0) {
-                nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
-                mCur2.setRootPaneTranslate(&pos);
-            } else {
-                char buf[0x20];
-                if (mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                    sprintf(buf, "nul_sel%02d", mCurPlayer + 1);
-                } else {
-                    sprintf(buf, "txt_%02d", mCurPlayer + 1);
-                }
-                nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-                nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-                nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-                mCur1.setRootPaneTranslate(&vec);
-            }
+            showCursor(mCur1);
         }
         break;
 
@@ -1037,8 +1015,7 @@ void CCol6System::Move() {
         CUICfManager_queueFadeMenu(2, 0, -1.0f, -1.0f,
                       -1.0f);
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
-        cf::CfGameManager::isEffectReady(
-            0, &mCamPos, &mCamLookAt, 0, 0.0f);
+        cf::CfGameManager::isEffectReady(0, &mCamPos, &mCamLookAt, 0.0f, 0);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1046,9 +1023,7 @@ void CCol6System::Move() {
         mFieldA4 = CCol6System::COL6_SYS_STATE_17;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField180, mField184, 0);
-        cf::CfGameManager::isEffectReady(
-            (u16)mField180, &mVec168, &mVec174, mField184,
-            0.0f);
+        cf::CfGameManager::isEffectReady(mField180, &mVec168, &mVec174, 0.0f, mField184);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1061,8 +1036,7 @@ void CCol6System::Move() {
         if (cf::CfGameManager::isCameraReady() != 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_19;
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
-        cf::CfGameManager::isEffectReady(
-            0, &mVec188, &mVec194, 0, 0.0f);
+        cf::CfGameManager::isEffectReady(0, &mVec188, &mVec194, 0.0f, 0);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1071,9 +1045,7 @@ void CCol6System::Move() {
         mFieldA4 = CCol6System::COL6_SYS_STATE_20;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField1B8, mField1BC, 0);
-        cf::CfGameManager::isEffectReady(
-            (u16)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
-            0.0f);
+        cf::CfGameManager::isEffectReady(mField1B8, &mVec1A0, &mVec1AC, 0.0f, mField1BC);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1102,9 +1074,7 @@ void CCol6System::Move() {
         mFieldA4 = CCol6System::COL6_SYS_STATE_24;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField180, mField184, 0);
-        cf::CfGameManager::isEffectReady(
-            (u16)mField180, &mVec168, &mVec174, mField184,
-            0.0f);
+        cf::CfGameManager::isEffectReady(mField180, &mVec168, &mVec174, 0.0f, mField184);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1117,8 +1087,7 @@ void CCol6System::Move() {
         if (cf::CfGameManager::isCameraReady() != 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_26;
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
-        cf::CfGameManager::isEffectReady(
-            0, &mVec188, &mVec194, 0, 0.0f);
+        cf::CfGameManager::isEffectReady(0, &mVec188, &mVec194, 0.0f, 0);
         cf::CfGameManager::notifyCameraManager();
         break;
 
@@ -1127,28 +1096,12 @@ void CCol6System::Move() {
         mFieldA4 = CCol6System::COL6_SYS_STATE_27;
         cf::CfGameManager::notifyBattleSystem(
             9, 0, (s32)mField1B8, mField1BC, 0);
-        cf::CfGameManager::isEffectReady(
-            (u16)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
-            0.0f);
+        cf::CfGameManager::isEffectReady(mField1B8, &mVec1A0, &mVec1AC, 0.0f, mField1BC);
         cf::CfGameManager::notifyCameraManager();
         break;
 
     case CCol6System::COL6_SYS_STATE_27:
-        // Window-2 join banner for the current player count.
-        if (cf::CfGameManager::isCameraReady() != 0) break;
-        mFieldA4 = CCol6System::COL6_SYS_STATE_32;
-        {
-            u8 cnt = (u8)CtrlRemote_TouchBitByArg(0x802);
-            char* s1 = BdatTouchStringCell("MNU_col6", "name",
-                                     cnt + 0x67);
-            char* s2 = BdatTouchStringCell("MNU_col6", "name",
-                                     cnt + 0x6c);
-            ml::FixStr<128> buf;
-            buf.format("%s<n>%s", s1, s2);
-            mSysWin2.setKindContent(reinterpret_cast<char*>(buf.mString), 0);
-            mSysWin2.openPhase1();
-            cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
-        }
+        openJoinBanner();
         break;
 
     case CCol6System::COL6_SYS_STATE_28:
@@ -1235,15 +1188,7 @@ void CCol6System::Move() {
         break;
 
     case CCol6System::COL6_SYS_STATE_38:
-        if (GetItemMulti_IsActiveFlag() != 0) break;
-        if (Col6_ScanItemSlots_D310()) {
-            Col6_ReserveBoxSlot_D3A0();
-            mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-            CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
-            break;
-        }
-        mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+        finishRewards();
         break;
 
     case CCol6System::COL6_SYS_STATE_39:
@@ -1545,7 +1490,8 @@ void CCol6System::fillSlots(s32 playerIdx) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_comment", str, 0);
 
         if (f < 5) {
-            f = f + playerIdx * 5 + 1;
+            int row = f + playerIdx * 5;
+            f = row + 1;
             setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", f) * 100);
             char* s3 = BdatTouchStringCell("MNU_item",
@@ -1769,49 +1715,13 @@ void col6PadHandle(CCol6System* sys) {
         // Player index down (wrap to 2).
         sys->mCurPlayer = sys->mCurPlayer - 1;
         if (sys->mCurPlayer < 0) sys->mCurPlayer = 2;
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     } else if (confirm != 0) {
         // Player index up (wrap to 0).
         sys->mCurPlayer = sys->mCurPlayer + 1;
         if (sys->mCurPlayer > 2) sys->mCurPlayer = 0;
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     }
 }
@@ -1822,7 +1732,6 @@ void col6PadHandle(CCol6System* sys) {
 void col6SwitchBox(CCol6System* sys) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
-    nw4r::lyt::Pane* pane1;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
         confirm = ((pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8)) != 0;
@@ -1888,50 +1797,14 @@ void col6SwitchBox(CCol6System* sys) {
         sys->mCurPlayer = sys->mCurPlayer - 1;
         if (sys->mCurPlayer < 0) sys->mCurPlayer = 4;
         sys->fillSlots(sys->mCurPlayer);
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     } else if (confirm != 0) {
         // Player index up (wrap to 0) and refresh the box.
         sys->mCurPlayer = sys->mCurPlayer + 1;
         if (sys->mCurPlayer > 4) sys->mCurPlayer = 0;
         sys->fillSlots(sys->mCurPlayer);
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     }
 }
@@ -1958,49 +1831,13 @@ void col6WinScroll(CCol6System* sys) {
         // Scroll the slot counter down (wrap to 1), reposition the cursor.
         sys->mPadA5_1 = sys->mPadA5_1 - 1;
         if ((s8)sys->mPadA5_1 < 0) sys->mPadA5_1 = 1;
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     } else if (confirm != 0) {
         // Scroll the slot counter up (wrap to 0).
         sys->mPadA5_1 = sys->mPadA5_1 + 1;
         if ((s8)sys->mPadA5_1 > 1) sys->mPadA5_1 = 0;
-        if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
-            sys->mCur2.setRootPaneTranslate(
-                &pos);
-        } else {
-            char buf[0x20];
-            if (sys->mFieldA4 >= CCol6System::COL6_SYS_STATE_6) {
-                sprintf(buf, "nul_sel%02d",
-                        sys->mCurPlayer + 1);
-            } else {
-                sprintf(buf, "txt_%02d", sys->mCurPlayer + 1);
-            }
-            nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec = ScalePaneWorldPos(
-                pane1, pane2,
-                sys->mLayout->GetRootPane());
-            sys->mCur1.setRootPaneTranslate(&vec);
-        }
+        sys->placeCursor();
         playUISound(1);
     } else if (up) {
         // Open the box for the current player (reset cursor 2).
@@ -2353,8 +2190,7 @@ void CCol6System::OpenBox_2DB4() {
     f32 vol = -1.0f;
     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
     cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
-    cf::CfGameManager::isEffectReady(
-        0, &mCamPos, &mCamLookAt, 0, 0.0f);
+    cf::CfGameManager::isEffectReady(0, &mCamPos, &mCamLookAt, 0.0f, 0);
     cf::CfGameManager::notifyCameraManager();
 
     cf::CfObjectMap* gm;

@@ -21,7 +21,6 @@ public:
     void Init();
     void Term();
     void Move();
-    void Draw();
     virtual ~CCol6CheckBat();
 
     /* 0x70 */ u8 mFlag70;        // byte flag, init 0

@@ -322,7 +322,7 @@ void cf::CREvtEffect::updateEffects() {
 // Initializes with model and bdat data
 // r3 = this, r4 = src, r5 = bind
 // ============================================================================
-void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* bind) {
+void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
     if (mMaterial != 0) {
         // Release the previous animation resource (virtual, vtable[4]).
         vfunc_08();

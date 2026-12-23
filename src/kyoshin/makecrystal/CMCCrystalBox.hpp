@@ -167,7 +167,7 @@ public:
     void playCrystalAnim13();
     void playCrystalAnim14();
     void showCrystalBoxStatus();
-    s32 getCrystalSelTopCount();
+    bool getCrystalSelTopCount();
 
     UnkClass_8045F564 mMemRegion1;      // +0x04
     UnkClass_8045F564 mMemRegion2;      // +0x14
@@ -218,12 +218,9 @@ public:
     u8 pageIndex;                      // +0x14F2: current page index/ticker
     nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
     u8 gridActive;                         // +0x1500: crystal-grid cursor active
-    u8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
-    union {                             // +0x1502 (signed alias view)
-        u8 gridCursorCol;                     // +0x1502: 8x8 grid cursor column / scroll offset
-        s8 gridCursorColS;                    // +0x1502 (signed)
-    };
-    u8 gridCount;                         // +0x1503: grid table row count
+    s8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
+    s8 gridCursorCol;                         // +0x1502: 8x8 grid cursor column / scroll offset
+    s8 gridCount;                         // +0x1503: grid table row count
     u16 cursorCrystalId;                        // +0x1504: crystal id under the grid cursor row
     u8 sortCursor;                      // +0x1506: saved sort-menu cursor
     u8 sortTop;                      // +0x1507: saved sort-menu top
@@ -265,9 +262,6 @@ u16 CItemBlock_getFlag120EC(int);
 // retail names. copyCrystalParamRet returns its first argument (callers chain it as
 // the copy source for copyCrystalBoxParam); its definition lives in this TU under
 // the name copyCrystalParamRet (linked by address via symbols.txt).
-// getCrystalSelTopCount's s32 prototype is load-bearing: an s64 return made
-// callers compare the high result word (r3/r4 swap) and lost a full match.
-// No casts are needed at the use sites.
 
 // initCrystalBoxResources (ctor-style copy-init) imports.
 #include "kyoshin/KyoshinHeap.hpp"

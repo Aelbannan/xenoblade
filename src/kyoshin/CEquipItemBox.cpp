@@ -2978,34 +2978,10 @@ void CEquipItemBox::refreshEIBItemList() {
         LayoutSetTextBoxFmtValue(field_38, "txt_name", grid->fmtEIBItemName(idx), 0);
     }
     if (mpItemBoxInfo->GetState() == 0) return;
-    CItemData* item;
-    if ((s8)unk_1f5 == -1) item = 0;
-    else item = grid->getEIBItemObj(idx);
-    mpItemBoxInfo->SetItem(unk_1fc, item, grid->getEIBByte6(idx));
+    mpItemBoxInfo->SetItem(unk_1fc, (s8)unk_1f5 == -1 ? 0 : grid->getEIBItemObj(idx), grid->getEIBByte6(idx));
     mpItemBoxInfo->SetNamedText(1, grid->fmtEIBItemName(idx));
-    if ((s8)unk_1f5 == -1) item = 0;
-    else item = grid->getEIBItemObj(idx);
-    u16 kind;
-    if ((s8)unk_1f5 == -1) kind = 0;
-    else kind = grid->getEIBItemKind(idx);
-    dispatchEIBKind(kind, item);
-    CItemBoxPage* list = &mpItemBoxInfo->mPage;
-    for (u32 i = 0; i < 0xc; i++) {
-                u16 v = mPage.GetItemId((u8)i);
-        if (v == 0) continue;
-        list->mItemIds[(u8)i] = v;
-        list->mBytesA8[(u8)i] = mPage.GetKind((u8)i);
-        u8 b;
-        if ((u8)i < 0xc) b = mPage.mBytesB4[(u8)i];
-        else b = 0;
-        list->mBytesB4[(u8)i] = b;
-        s16 s;
-        if ((u8)i < 0xc) s = mPage.mValues[(u8)i];
-        else s = 0;
-        list->mValues[(u8)i] = s;
-        nw4r::math::VEC3 tmp = mPage.GetPos((u8)i);
-        static_cast<nw4r::math::VEC3&>(list->mPos[(u8)i]) = tmp;
-    }
+    dispatchEIBKind((s8)unk_1f5 == -1 ? 0 : (u16)grid->getEIBItemKind(idx), (s8)unk_1f5 == -1 ? 0 : grid->getEIBItemObj(idx));
+    mpItemBoxInfo->SetPage(mPage);
 }
 
 // Rebuild the cursor target after a page/item change. With no active syswin

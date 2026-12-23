@@ -12,6 +12,7 @@
 #include <types.h>
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <string.h>
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -30,6 +31,84 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+
+// Clock keys of the shuffled event list: the time of day the event starts at
+// (ms on the 24 h clock) and the frames taken to reach it, -1 terminated.
+const EvtClockKey sEvtClockKeys00[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys01[] = {{16000, 0}, {17000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys02[] = {{16000, 0}, {19000, 450}, {27000, 90}, {30000, 300}, {-1, -1}};
+const EvtClockKey sEvtClockKeys03[] = {{17000, 0}, {19000, 390}, {27000, 90}, {30000, 300}, {-1, -1}};
+const EvtClockKey sEvtClockKeys04[] = {{17000, 0}, {19000, 330}, {27000, 60}, {30000, 300}, {-1, -1}};
+const EvtClockKey sEvtClockKeys05[] = {{15000, 0}, {19000, 480}, {27000, 60}, {30000, 240}, {-1, -1}};
+const EvtClockKey sEvtClockKeys06[] = {{20000, 0}, {21000, 480}, {27000, 60}, {30000, 240}, {-1, -1}};
+const EvtClockKey sEvtClockKeys07[] = {{16000, 0}, {17000, 300}, {18805, 300}, {20300, 300}, {-1, -1}};
+const EvtClockKey sEvtClockKeys08[] = {{21000, 0}, {22000, 60}, {-1, -1}};
+const EvtClockKey sEvtClockKeys09[] = {{21000, 0}, {22000, 60}, {-1, -1}};
+const EvtClockKey sEvtClockKeys10[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys11[] = {{16000, 0}, {17000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys12[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys13[] = {{18000, 0}, {18500, 300}, {20000, 120}, {27000, 30}, {30000, 330}, {-1, -1}};
+const EvtClockKey sEvtClockKeys14[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys15[] = {{16000, 0}, {19000, 360}, {27000, 60}, {30000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys16[] = {{16000, 0}, {17000, 360}, {-1, -1}};
+const EvtClockKey sEvtClockKeys17[] = {{5500, 0}, {29500, 6500}, {-1, -1}};
+
+// Shuffled event list: clock keys and names, indexed through gEventShuffleOrder.
+const EvtClockKey* sEvtShuffleClockKeys[38] = {
+    sEvtClockKeys17, sEvtClockKeys00, sEvtClockKeys17, sEvtClockKeys01,
+    sEvtClockKeys17, sEvtClockKeys02, sEvtClockKeys17, sEvtClockKeys03,
+    sEvtClockKeys17, sEvtClockKeys03, sEvtClockKeys17, sEvtClockKeys04,
+    sEvtClockKeys17, sEvtClockKeys05, sEvtClockKeys17, sEvtClockKeys06,
+    sEvtClockKeys17, sEvtClockKeys07, sEvtClockKeys17, sEvtClockKeys08,
+    sEvtClockKeys17, sEvtClockKeys09, sEvtClockKeys17, sEvtClockKeys10,
+    sEvtClockKeys17, sEvtClockKeys11, sEvtClockKeys17, sEvtClockKeys12,
+    sEvtClockKeys17, sEvtClockKeys13, sEvtClockKeys17, sEvtClockKeys14,
+    sEvtClockKeys17, sEvtClockKeys15, sEvtClockKeys17, sEvtClockKeys15,
+    sEvtClockKeys17, sEvtClockKeys16,
+};
+const char* sEvtShuffleNames[38] = {
+    "title0", "ma0101", "title0", "ma0201", "title0", "ma0301", "title0", "ma0401",
+    "title0", "ma0402", "title0", "ma0501", "title0", "ma0601", "title0", "ma0701",
+    "title0", "ma1001", "title0", "ma1101", "title0", "ma1201", "title0", "ma1301",
+    "title0", "ma1401", "title0", "ma1501", "title0", "ma1601", "title0", "ma1701",
+    "title0", "ma1901", "title0", "ma2001", "title0", "demo01",
+};
+u8 gEventShuffleOrder[38] = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+    19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+};
+
+// Every event name ("vs" + entry), and the 32 events that have a character table entry.
+const char* sCTaskREventNameSuffixes[174] = {
+    "01000000", "01040100", "01050100", "01090010", "01110100", "01140100", "01170100", "01180100",
+    "01230100", "01240050", "01270100", "01290100", "02010100", "02100100", "02140100", "02160100",
+    "02180100", "02190100", "02200100", "02220100", "02240100", "02250100", "02290150", "02300100",
+    "03010100", "03060150", "03070150", "03100100", "03120100", "04010070", "04040010", "04060100",
+    "04110120", "04130100", "04140100", "04150100", "05010100", "05030050", "05060100", "05110100",
+    "05130100", "05150100", "05170100", "05200100", "05210100", "06030100", "06050050", "06060100",
+    "06090100", "07010100", "07020100", "07030150", "07040100", "07050100", "07060100", "07070100",
+    "07090100", "07110100", "07150150", "07160100", "07170100", "07210100", "08010050", "08040100",
+    "08060050", "08130100", "08190150", "08200150", "08220100", "08230100", "08250100", "09010100",
+    "09040100", "09060100", "09070150", "09080100", "09120100", "09150100", "09170150", "09190100",
+    "09220100", "09230150", "09240100", "09260100", "09280100", "09300100", "10030100", "10090100",
+    "10100100", "10120110", "10150100", "10160100", "11010100", "11020100", "11080100", "11100100",
+    "11120150", "11130100", "11160100", "11170100", "12010100", "12020100", "12030100", "12040100",
+    "12060100", "12070150", "12090100", "12140100", "12210100", "12220060", "13050100", "13080100",
+    "13100100", "13110150", "13130050", "13130100", "13140100", "13150100", "13160100", "14010100",
+    "14020100", "14030100", "14040100", "14050160", "14060100", "14070050", "14080100", "14100160",
+    "14120100", "14130100", "14140100", "14150150", "14160100", "14170100", "15010100", "15070100",
+    "15080100", "15090100", "15090160", "15100100", "15110100", "15120150", "15140100", "15150100",
+    "16010100", "16030100", "16040100", "16060100", "16070100", "16080100", "16090100", "16110100",
+    "17010100", "17030100", "17030160", "17040100", "17050100", "17060100", "17070100", "17080100",
+    "17100010", "17100050", "17100100", "17110100", "17130150", "17140100", "17150100", "17160100",
+    "17170050", "17190100", "17200100", "17210100", "17220100", "17240100",
+};
+const char* sEvtCmdWordSuffixTable[32] = {
+    "01040100", "01110100", "01170100", "01180100", "02240100", "03100100", "05170100", "05210100",
+    "06030100", "07160100", "09260100", "09280100", "11100100", "12040100", "14160100", "15150100",
+    "16010100", "06090100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100",
+    "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100",
+};
 
 // name-guess: retail .rodata:0x80502F90 is a 32-entry event-id table walked by cf::CTaskREvent::FlagEvent1.
 extern const s16 sEventIdTable[0x20] = {
@@ -143,30 +222,22 @@ void setAutoSleep(u32 arg) {
 // extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
 // words, then the id halfword (getClockTime output) and a flag byte.
 void evtFillCharEntry(u32 index) {
-    // Rows 1..7 are filled (row 0 unused).
-    for (int row = 1; row < 8; row++) {
+    // Rows and columns are numbered from 1 in the table; column 5 is the word.
+    for (u32 row = 1; row < 8; row++) {
         for (int col = 0; col <= 4; col++) {
-            // Retail order: call getBdatEntryColumn, narrow to a byte while it
-            // lives in a callee-saved reg, then fetch the blob for the store.
-            u8 b = (u8)((cf::CfGameManager::getBdatEntryColumn(row, col) >> 10) & 0xFF);
-            evtCharBlob()->mByteRows[index][row][col] = b;
+            u8 value = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
+            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = value;
         }
-        u32 w = cf::CfGameManager::getBdatEntryColumn(row, 5);
-        CEventCharBlob* blobW = evtCharBlob();
-        blobW->mWordRows[index][row] = w;
+        u32 word = cf::CfGameManager::getBdatEntryColumn(row, 5);
+        CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
     }
-    // One callee-saved temp holds every narrowed value (byte rows, id
-    // halfword, flag byte), matching the retail register lifetime.
-    u32 v = 0;
     u16 hi = 0xC;
     u16 lo = 0;
     cf::CfGameManager::getClockTime(&hi, &lo);
-    v = (u16)((hi << 8) | lo);
-    evtCharBlob()->mHalfSlots[index] = v;
-    v = (u8)getReloadParam0();
-    // Swapped subscript reproduces the retail add operand order
-    // (index register first, base register second).
-    index[evtCharBlob()->mByteFlags] = v;
+    u16 time = (hi << 8) | lo;
+    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = time;
+    u8 flag = getReloadParam0();
+    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = flag;
 }
 
 // Walks the 32-entry event-id table; for each entry strictly above `lower`
@@ -195,80 +266,40 @@ void CEventDataTable::init() {
     }
 }
 
-// Local string-build workspace shared by the event-name table walkers: buf at
-// +0x00, running total at +0x20. The `len` member is volatile because the
-// retail keeps the strlen-derived combined length in a stack slot that is
-// never read again (a dead store the retail compiler did not eliminate).
-struct CTaskREventNameBuf {
-    char buf[0x20];
-    volatile int len;
-};
-
-// Non-volatile twin of CTaskREventNameBuf for evtStartSeqFromPath's path buffer:
-// retail CSEs the strlen result into a register copy (no forced reloads).
-struct CTaskREventPathBuf {
-    char buf[0x20];
-    int len;
-};
-
-// Walks the 32-entry event-name table; for each entry builds the
-// "lbl_eu_80503008" + suffix string and compares it with `key`. On a match
-// reads the [idx][type][slot] byte from the character blob (0x388A base,
-// 0x28-per-index rows of 5-byte entries), clamps it to 1, and packs it into
-// an event command word: slot | (value << 10) | (type << 20) | 0x10000000.
+// Finds the character-table entry named "vs" + suffix == `key` and packs its
+// [type][slot] byte (1 when out of range) into an event command word:
+// slot | (value << 10) | (type << 20) | 0x10000000.
 // Called from CREvtModelPc.cpp with (name, entryId, slot).
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
-    CTaskREventNameBuf sb;
-    const char* base;
-    const char* const* pSuf = sEvtCmdWordSuffixTable;
     int idx = -1;
-    u32 i;
-    base = lbl_eu_80503008;
-    for (i = 0; i < 0x20; i++, pSuf++) {
-        sb.len = strlen(base);
-        strcpy(sb.buf, base);
-        int len2 = strlen(*pSuf);
-        strcat(sb.buf, *pSuf);
-        sb.len += len2;
-        if (strcmp(sb.buf, key) == 0) {
-            idx = (int)i;
+    for (u32 i = 0; i < 0x20; i++) {
+        ml::FixStr<32> name("vs");
+        name += sEvtCmdWordSuffixTable[i];
+        if (strcmp(name.c_str(), key) == 0) {
+            idx = i;
             break;
         }
     }
-    u32 v = evtCharBlob()->field_0x00[0x388A + slot + idx * 0x28 + type * 5];
+    u32 v = CtrlRemote_GetFileEventIds()->eventTable.mBytes[idx][type - 1][slot - 1];
     if (v == 0) v = 1;
     if (v > 0x63) v = 1;
     if (type == 8 && v == 1) v = 4;
-    return slot | (v << 10) | ((type << 20) | 0x10000000);
+    return (type << 20) | 0x10000000 | (v << 10) | slot;
 }
 
-// Walks the 32-entry event-name table: for each entry builds the
-// "lbl_eu_80503008" + suffix string and compares it with `key`. On a match
-// returns the per-index word at blob->mWordRows[idx][slot], else 0. The
-// strlen-derived combined length is kept in the shared CTaskREventNameBuf
-// workspace (dead store reproduced via the volatile member, see above).
-int evtLookupEntryWord(const char* key, int slot) {
-    CTaskREventNameBuf sb;
-    const char* base;
-    const char* entry;
-    const char* const* pSuf = sEvtCmdWordSuffixTable;
+// Same search; returns the entry's word for `slot`, 0 when the name is unknown.
+int evtLookupEntryWord(const char* key, u32 slot) {
     int idx = -1;
-    base = lbl_eu_80503008;
-    for (u32 i = 0; i < 0x20; i++, pSuf++) {
-        sb.len = strlen(base);
-        strcpy(sb.buf, base);
-        int len2 = strlen(entry = *pSuf);
-        strcat(sb.buf, entry);
-        sb.len += len2;
-        if (strcmp(sb.buf, key) == 0) {
-            idx = (int)i;
+    for (u32 i = 0; i < 0x20; i++) {
+        ml::FixStr<32> name("vs");
+        name += sEvtCmdWordSuffixTable[i];
+        if (strcmp(name.c_str(), key) == 0) {
+            idx = i;
             break;
         }
     }
     if (idx < 0) return 0;
-    // Residual: retail adds slot*4 last (add r3,r4,r0); the member
-    // subscript adds the row first.
-    return evtCharBlob()->mWordRows[idx][slot];
+    return CtrlRemote_GetFileEventIds()->eventTable.mWords[idx][slot - 1];
 }
 
 u32 isEventPending() {
@@ -332,7 +363,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     mgr->mInfoCf.refreshSettings();
     cf::CTaskREvent* m2 = gEventMgr;
     if ((m2->mInfoCf.mFlags & 1) == 0) {
-        InfoCfNoopVirt();
+        m2->mInfoCf.InfoCfNoopVirt();
         return 0;
     }
     if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
@@ -349,39 +380,18 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
             EvtSeqSetStateBit9();
         }
         gEventMgr->field_0x6C |= 1;
-        const char* file = ml::CPathUtil::getFilePtrFromPath(path);
-        // The name-match workspace is declared before the path workspace: MWCC
-        // assigns automatic storage in declaration order from the top of the
-        // frame, and the retail places the path buffer below the loop workspace.
-        CTaskREventNameBuf sb;
-        CTaskREventNameBuf pathBuf;
-        pathBuf.len = strlen(file);
-        strcpy(pathBuf.buf, file);
-        // Retail shape: load len once for the min (r0 -> mr), then re-load
-        // from the stack home for the terminator-store tail.
-        int len = pathBuf.len;
+        ml::FixStr<32> file(ml::CPathUtil::getFilePtrFromPath(path));
         int trim = 4;
-        if (len < 4) trim = len;
+        if (file.size() < 4) trim = file.size();
         if (trim > 0) {
-            int nl = pathBuf.len - trim;
-            pathBuf.len = nl;
-            pathBuf.buf[nl] = '\0';
+            file.mLength -= trim;
+            file.mString[file.mLength] = '\0';
         }
-        const char* base;
-        const char* entry;
-        const char* const* pSuf = sEvtCmdWordSuffixTable;
-        base = lbl_eu_80503008;
-        for (u32 i = 0; i < 0x20; i++, pSuf++) {
-            sb.len = strlen(base);
-            strcpy(sb.buf, base);
-            entry = *pSuf;
-            int sufLen = strlen(entry);
-            strcat(sb.buf, entry);
-            sb.len += sufLen;
-            // Booleanized compare reproduces the cntlzw/srwi./beq idiom
-            int match = (strcmp(pathBuf.buf, sb.buf) == 0);
-            if (match) {
-                evtFillCharEntry((int)i);
+        for (u32 i = 0; i < 0x20; i++) {
+            ml::FixStr<32> name("vs");
+            name += sEvtCmdWordSuffixTable[i];
+            if (file == name.c_str()) {
+                evtFillCharEntry(i);
                 break;
             }
         }
@@ -474,12 +484,12 @@ void evtUpdateSequenceKick() {
 }
 
 // Builds the 0x1400-byte string table: 0xAE entries of 0x14 bytes, each
-// "lbl_eu_80503008" + suffix from sCTaskREventNameSuffixes. The entry index lives in
+// "vs" + suffix from sCTaskREventNameSuffixes. The entry index lives in
 // mIdx (reloaded per use - the calls may clobber memory).
 void cf::CTaskREvent::Init() {
     this->mBuf = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1400, 4);
     for (u32 i = 0; i < 0xAE; i++) {
-        strcpy((char*)(this->mBuf + this->mIdx * 0x14), lbl_eu_80503008);
+        strcpy((char*)(this->mBuf + this->mIdx * 0x14), "vs");
         strcat((char*)(this->mBuf + this->mIdx * 0x14), sCTaskREventNameSuffixes[i]);
         this->mIdx++;
     }
@@ -607,16 +617,15 @@ void cf::CTaskREvent::Term() {
 // the pointer-table entry for the current sequence index, resets the
 // per-subtitle floats and derives the scroll rate from the +8/+C words.
 inline void cf::CTaskREvent::setupSubtitle() {
-    u32* entry = reinterpret_cast<u32*>(
-        sCTaskREventSubtitleTable + sCTaskREventSubtitleTable[0x130 + this->field_0x1D8] * 4);
-    double d0 = (double)entry[0];
+    const EvtClockKey* keys = sEvtShuffleClockKeys[gEventShuffleOrder[this->field_0x1D8]];
+    double d0 = (double)keys[0].mTime;
     this->field_0x1EC = 0;
     this->field_0x1E8 = 0.0f;
     this->field_0x1EC = 1;
     this->field_0x1E4 = (f32)d0;
-    if ((s32)entry[3] > 0) {
-        this->field_0x1E8 = (f32)(((double)entry[2] - (double)entry[3]) /
-                                  (double)entry[3]);
+    if (keys[1].mFrames > 0) {
+        this->field_0x1E8 = (f32)(((double)keys[1].mTime - (double)keys[1].mFrames) /
+                                  (double)keys[1].mFrames);
     }
 }
 
@@ -629,7 +638,7 @@ inline void cf::CTaskREvent::pushSubtitle() {
     s32 idx = sec - (sec / 384) * 24;
     // Both scaled products stay live across the presenter calls (retail
     // re-converts `a` after each call, keeping f30/f31 callee-saved).
-    f32 a = 0.06f * (f32)(u32)(t % 1000);
+    f32 a = 0.06f * (f32)(t % 1000);
     f32 b = 60.0f * (a - (f32)(s32)a);
     // Retail leaves r5 unset here (this TU saw an older 2-arg prototype);
     // the real callee takes 3 ints, so pass the 0 every other caller passes.
@@ -675,27 +684,24 @@ void cf::CTaskREvent::Move() {
             this->field_0x1B4 = strlen(base);
             strcpy(this->mNameBuf, base);
             if ((gmPauseFlags & 0x01000000) != 0) {
-                const char* mid = lbl_eu_80503008 + 3;
+                const char* mid = "vs00";
                 s32 midLen = strlen(mid);
                 strcat(this->mNameBuf, mid);
                 this->field_0x1B4 += midLen;
-                const char* suf = *(const char**)(
-                    sCTaskREventSubtitleTable + 0x98 +
-                    sCTaskREventSubtitleTable[0x130 + this->field_0x1D4] * 4);
+                const char* suf = sEvtShuffleNames[gEventShuffleOrder[this->field_0x1D4]];
                 s32 sufLen = strlen(suf);
                 strcat(this->mNameBuf, suf);
                 this->field_0x1B4 += sufLen;
             } else {
-                strcat(this->mNameBuf, lbl_eu_80503008);
-                this->field_0x1B4 += strlen(lbl_eu_80503008);
-                const char* suf = *(const char**)(
-                    sCTaskREventSubtitleTable + 0x158 + this->field_0x1D4 * 4);
+                strcat(this->mNameBuf, "vs");
+                this->field_0x1B4 += strlen("vs");
+                const char* suf = sCTaskREventNameSuffixes[this->field_0x1D4];
                 s32 sufLen = strlen(suf);
                 strcat(this->mNameBuf, suf);
                 this->field_0x1B4 += sufLen;
             }
-            strcat(this->mNameBuf, lbl_eu_80503008 + 8);
-            this->field_0x1B4 += strlen(lbl_eu_80503008 + 8);
+            strcat(this->mNameBuf, ".rev");
+            this->field_0x1B4 += strlen(".rev");
             this->field_0x1D8 = this->field_0x1D4;
             s32 next = this->field_0x1D4 + 1;
             if ((gmPauseFlags & 0x01000000) != 0) {
@@ -703,7 +709,7 @@ void cf::CTaskREvent::Move() {
                 if (next >= 0x26) {
                     // Wrap the byte-table index and reshuffle odd slots.
                     gEventMgr->field_0x1D4 = 0;
-                    u8* tbl = sCTaskREventSubtitleTable + 0x130;
+                    u8* tbl = gEventShuffleOrder;
                     for (u32 i = 0; i < 0x26; i++, tbl++) {
                         if ((i & 1) != 0) {
                             u8 v = *tbl;
@@ -776,7 +782,7 @@ void cf::CTaskREvent::Move() {
             }
             // Reset the name buffer to the idle base string and re-arm.
             {
-                const char* idle = lbl_eu_80503008 + 0xd;
+                const char* idle = "";
                 this->field_0x1B4 = strlen(idle);
                 strcpy(this->mNameBuf, idle);
                 this->field_0x6C = this->field_0x6C & ~0x10;
@@ -919,25 +925,30 @@ void cf::CTaskREvent::Draw() {
 // bitfields (and the task game state), syncs the task's +0x6C bit5 to it,
 // then runs the dimming/auto-sleep countdowns and refreshes the camera
 // object's position when the game manager is idle.
+// True when any bit of `mask` is set in a flag word.
+static inline bool anyFlag(const u32& flags, u32 mask) {
+    return (flags & mask) != 0;
+}
+
 void cf::CTaskREvent::updateBusyDimming(int arg) {
-    int busy = (gmGameFlags & 0x02440000) != 0;
-    if ((gmPauseFlags & 0x00001000) != 0) {
+    int busy = anyFlag(gmGameFlags, 0x02440000);
+    if (anyFlag(gmPauseFlags, 0x00001000)) {
         busy = 0;
     }
-    if ((gmPauseFlags & 0x01000000) != 0) {
+    if (anyFlag(gmPauseFlags, 0x01000000)) {
         busy = CTaskGame::isMoveFuncActive();
     }
     if (busy != 0) {
-        if ((gmGameFlags & 0x00040000) != 0 &&
+        if (anyFlag(gmGameFlags, 0x00040000) &&
             Class_80296898::getInstance()->mConfigData[0x20] == 0) {
             busy = 0;
         }
-        if ((gmGameFlags & 0x02040000) == 0 &&
-            (gmGameFlags & 0x00400000) != 0 &&
-            (gmGameFlags & 0x10000000) != 0) {
+        if (!anyFlag(gmGameFlags, 0x02040000) &&
+            anyFlag(gmGameFlags, 0x00400000) &&
+            anyFlag(gmGameFlags, 0x10000000)) {
             busy = 0;
         }
-        if ((gmPauseFlags & 0x20000000) != 0 || TalkWin_IsActive_CD24() != 0) {
+        if (anyFlag(gmPauseFlags, 0x20000000) || TalkWin_IsActive_CD24() != 0) {
             busy = 0;
         }
     }
@@ -996,7 +1007,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
             if (mgrFlag == 0) {
                 CScnItemCamera* obj = cf::CfGameManager::getCameraDataBlock()->mCamera;
                 obj->mNearZ = 0.1f;
-                obj->mFarZ = 100000.0f;
+                obj->mFarZ = 85000.0f;
                 obj->depthUp();
             }
         }
@@ -1183,7 +1194,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                             // (clrlwi) before the shared-header call.
                             cf::CfGameManager::queueSceneEventA(
                                 (u32)(u16)out1, (u32)(u16)out2,
-                                &v, &lbl_eu_80503008[0xe], f);
+                                &v, "abcd", f);
                             gmPauseFlags &= ~0x00100000;
                             this->field_0x1D0 = EVENT_FILE_STATE_LOADED;
                         }
@@ -1202,7 +1213,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                 return true;
             }
         } else {
-            s = lbl_eu_80503008 + 0xd;
+            s = "";
             this->field_0x1B4 = strlen(s);
             strcpy(this->mNameBuf, s);
             this->field_0x1D0 = EVENT_FILE_STATE_IDLE;
@@ -1243,14 +1254,8 @@ void CTTask<cf::CTaskREvent>::Draw() {
 }
 
 cf::CTaskREvent* gEventMgr;
-u32 gAutoSleepState;
-u32 gEventFrameCounter[2];
-
-u8 gEventShuffleOrder[0x28] = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-    0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B,
-    0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0, 0,
-};
+s32 gAutoSleepState;
+s32 gEventFrameCounter[2];
 
 const char* gpEventBaseName =
     "/ev/realtime/";

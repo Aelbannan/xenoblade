@@ -31,14 +31,5 @@ public:
     /* 0x74 */ u8 mField74;       // init 0
 };
 
-
-// The null pointer-to-member-function constant is three words wide; its
-// canonical declaration lives in CCol6System.hpp (u32[3]).
-struct PtmfNullWords {
-    u32 w0;
-    u32 w1;
-    u32 w2;
-};
-
 // Standalone string formatting helper (C++ linkage).
 void Col6FormatBufferString(char* buffer, const char* format, ...);

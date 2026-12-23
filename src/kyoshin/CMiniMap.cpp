@@ -2413,14 +2413,14 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             bool hit = false;
             for (u32 k = 1; k <= rowCount; k++) {
                 s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                CGimmickVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
+                const ml::CVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
                 if ((f64)v > p->y) {
                     if (band == k) hit = true;
                     break;
                 }
             }
             if (!hit) break;
-            CGimmickVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
+            const ml::CVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
             u32 cnt = view->mLiveRowCount;
             view->mRowPositions[cnt].x = p->x;
             view->mRowPositions[cnt].y = p->y;

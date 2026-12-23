@@ -352,8 +352,7 @@ int keyAdd(VMThread* pThread) {
     cam.lookat.z = (f32)fixed6 / 4096.0f;
 
     cf::CfGameManager::isEffectReady(
-        (u32)first & 0xFFFF, &cam.pos, &cam.lookat, extraArg,
-        (f32)seventh / 4096.0f);
+        first, &cam.pos, &cam.lookat, (f32)seventh / 4096.0f, extraArg);
     return 0;
 }
 

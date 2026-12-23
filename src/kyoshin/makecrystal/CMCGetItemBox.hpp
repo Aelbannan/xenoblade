@@ -28,35 +28,21 @@ class Layout;
 class Pane;
 } }
 
-/* FixStr-shaped name buffers of CMCItemBoxSub (same layout and same
-   strlen/strcpy copy as ml::FixStr, but no constructor: the index table is
-   initialised by initMCItemSub, and retail's default temporary is not
-   constructed, so a constructor here would add calls retail does not have). */
-struct CMCSubFixStr64 {
-    char mString[64];
-    int mLength;
-    void operator=(const CMCSubFixStr64& str) {
-        mLength = std::strlen(str.mString);
-        std::strcpy(mString, str.mString);
-    }
-};
-struct CMCSubFixStr128 {
-    char mString[128];
-    int mLength;
-    void operator=(const CMCSubFixStr128& str) {
-        mLength = std::strlen(str.mString);
-        std::strcpy(mString, str.mString);
-    }
-};
-
 /* Item-box index structure at +0x314 of CMCGetItemBox.
    An s16 offset table, count, counter and backing entry array.
    The FixStr<64> at +0x108 and FixStr<128> at +0x14C are the short/long
    item-name buffers (mLength at +0x148 / +0x1CC). */
 struct CMCItemBoxSub {
+    // Position in the entry array; -1 marks an unused place.
+    struct Index {
+        s16 value;
+
+        Index() : value(-1) {}
+    };
+
+    CMCItemBoxSub();
     ~CMCItemBoxSub() {}
 
-    void initMCItemSub();
     void refillMCItemSubTable(u16 type, CItemData* list, u8 num);
     void nextMCItemSubPage();
     void prevMCItemSubPage();
@@ -66,13 +52,13 @@ struct CMCItemBoxSub {
     char* getMCItemSubName(u16 index);
     char* getMCItemSubText(u16 index);
 
-    s16 table[0x80];                // 0x000-0x0FF: offset table
+    Index table[0x80];              // 0x000-0x0FF: offset table
     u16 count;                      // 0x100: number of entries
     u8  pad_102;                    // 0x102 (also read as an index source)
     u8  limit;                      // 0x103
     u8  counter;                    // 0x104
-    CMCSubFixStr64 shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
-    CMCSubFixStr128 name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
+    ml::FixStr<64> shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
+    ml::FixStr<128> name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
     CItemData* listBase;      // 0x1D0: 52-byte Entry array base
     u8  field_1D4;                  // 0x1D4
 };

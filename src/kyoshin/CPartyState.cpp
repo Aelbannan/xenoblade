@@ -343,65 +343,54 @@ void swapPartyMembers(CPartyState* partyState) {
 // table (0x4F/0x56), then format each member slot's panes (name, level, HP,
 // face texture) and the party-list tail slots.
 void rebuildPartySelect(CPartyState* partyState) {
-    // Local order mirrors the retail frame: buf78@0x78, buf58@0x58, buf38@0x38,
-    // buf18@0x18, dst[7]@0x10, seed blob@0x08 (word+halfword+byte).
     char buf78[0x20];
     char buf58[0x20];
     char buf38[0x20];
     char buf18[0x20];
-    u8 dst[7] = {0};
-    PartyStateSeed seed;
-
-    seed.f.h = lbl_eu_8066821C;
-    seed.f.b = lbl_eu_8066821E;
-    seed.f.w = lbl_eu_80668220;
+    // Pane numbers of the three front slots and the four reserve slots.
+    u8 frontPanes[3] = {1, 2, 3};
+    u8 reservePanes[4] = {4, 5, 6, 7};
     memset(partyState->field_0x4F, 0, 7);
     partyState->mSlotWriteCount = 0;
-    u8 j = 0;
+    u8 emptyPanes[7] = {0};
+    u8 emptyCount = 0;
 
     u8 count = code80135FDC_getByte_64077();
-    for (u32 i = 0; i < 3; i++) {
-        if ((u32)(u8)i >= count) {
-            dst[j++] = seed.bytes[4 + i];
+    for (u8 i = 0; i < 3; i++) {
+        if (i >= count) {
+            emptyPanes[emptyCount++] = frontPanes[i];
         } else {
-            partyState->field_0x4F[partyState->mSlotWriteCount] = seed.bytes[4 + i];
-            partyState->mSlotWriteCount++;
+            partyState->field_0x4F[partyState->mSlotWriteCount++] = frontPanes[i];
         }
     }
-    s8 lim = (s8)(4 - (count - 3));
-    if (lim < 0) lim = 0;
-    for (u32 i = 0; i < 4; i++) {
-        if ((s32)(u8)i < lim) {
-            dst[j++] = seed.bytes[i];
+    s8 emptyReserve = 4 - (count - 3);
+    if (emptyReserve < 0) emptyReserve = 0;
+    for (u8 i = 0; i < 4; i++) {
+        if (i < emptyReserve) {
+            emptyPanes[emptyCount++] = reservePanes[i];
         } else {
-            partyState->field_0x4F[partyState->mSlotWriteCount] = seed.bytes[i];
-            partyState->mSlotWriteCount++;
+            partyState->field_0x4F[partyState->mSlotWriteCount++] = reservePanes[i];
         }
     }
-    if (j > 0) {
-        for (u32 k = 0; k < j; k++) {
-            partyState->field_0x4F[partyState->mSlotWriteCount] = dst[k];
-            partyState->mSlotWriteCount++;
-        }
+    for (u8 i = 0; i < emptyCount; i++) {
+        partyState->field_0x4F[partyState->mSlotWriteCount++] = emptyPanes[i];
     }
 
-
-    for (u32 i = 0; i < 7; i++) {
-        u8 slotByte = partyState->field_0x4F[i];
-        sprintf(buf78, "nul_pc%02d", slotByte);
-        if ((u32)i >= count) {
+    for (u8 i = 0; i < 7; i++) {
+        sprintf(buf78, "nul_pc%02d", partyState->field_0x4F[i]);
+        if (i >= count) {
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
             setPaneVisible(pane, 0);
             continue;
         }
-        u8 member = GetCollectedFlagByte(i);
+        u32 member = GetCollectedFlagByte(i);
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(member);
         cf::CActorParam* s = &data->mParam;
         s32 v0 = s->CActorParam_getActorLevel();
         s32 v1 = (int)s->CActorParam_getHp();
         s32 v2 = (int)s->CActorParam_getDamageScale();
-        u32 v3 = s->CActorParam_getSpentCurrency();
-        u32 v4 = s->CActorParam_getLevelExp();
+        s32 v3 = s->CActorParam_getSpentCurrency();
+        s32 v4 = s->CActorParam_getLevelExp();
         char* v5 = (char*)s->CObjectParam_getParamPtr();
 
         sprintf(buf58, "%02d", v0);
@@ -411,50 +400,48 @@ void rebuildPartySelect(CPartyState* partyState) {
         }
         if (v1 > 0x270f) v1 = 0x270f;
         if (v2 > 0x270f) v2 = 0x270f;
-        sprintf(buf78, "txt_pc%02dvalue700", slotByte);
+        sprintf(buf78, "txt_pc%02dvalue700", partyState->field_0x4F[i]);
         LayoutSetTextBoxText(partyState->mLayout, buf78, buf58, 0);
-        sprintf(buf78, "txt_pc%02dvalue703", slotByte);
+        sprintf(buf78, "txt_pc%02dvalue703", partyState->field_0x4F[i]);
         setLayoutTextBoxNumber(partyState->mLayout, buf78, v1);
-        sprintf(buf78, "txt_pc%02dvalue704", slotByte);
+        sprintf(buf78, "txt_pc%02dvalue704", partyState->field_0x4F[i]);
         setLayoutTextBoxNumber(partyState->mLayout, buf78, v2);
-        sprintf(buf78, "txt_pc%02dpara705", slotByte);
+        sprintf(buf78, "txt_pc%02dpara705", partyState->field_0x4F[i]);
         LayoutSetTextBoxFmtValue(partyState->mLayout, buf78, v5, 0);
-        sprintf(buf78, "pic_gage_skl%02d", slotByte);
+        sprintf(buf78, "pic_gage_skl%02d", partyState->field_0x4F[i]);
         scalePartySlotPane(partyState, member, buf78);
-        sprintf(buf78, "pic_gage_exp%02d", slotByte);
-        // Retail converts the two counters via unsigned-int-to-float.
-        positionPartyPane(partyState, (float)v3, (float)v4, member, (u32)buf78);
+        sprintf(buf78, "pic_gage_exp%02d", partyState->field_0x4F[i]);
+        positionPartyPane(partyState, (float)v3, (float)v4, member, buf78);
 
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
-            char* name = MakeTplNameSysFile((u16)id);
-            u32 tex = (u32)partyState->mArcResAcc->GetResource(0x74696D67, name, 0);
-            if (tex != 0) {
-                sprintf(buf78, "pic_face%02d", slotByte);
-                PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf78, (TPLPalette*)tex);
+            char* name = MakeTplNameSysFile(id);
+            TPLPalette* tex = static_cast<TPLPalette*>(partyState->mArcResAcc->GetResource(0x74696D67, name, 0));
+            if (tex != NULL) {
+                sprintf(buf78, "pic_face%02d", partyState->field_0x4F[i]);
+                PaneSetTexPaletteByName(partyState->mLayout, buf78, tex);
             }
         } else {
             cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(member);
-            u32 next = i + 1;
-            sprintf(buf78, "nul_sklcat%02d", next);
+            sprintf(buf78, "nul_sklcat%02d", i + 1);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
-            if (data2->mParam.unk15F0 == 1 || CtrlRemote_TouchBitByArg(0x3356) == 0) {
+            if (data2->mParam.unk15F0 == 1 || isSkillLocked()) {
                 setPaneVisible(pane, 0);
             } else {
                 setPaneVisible(pane, 1);
                 sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.field_0x89C + 1);
-                u32 tex = (u32)partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0);
-                if (tex != 0) {
-                    sprintf(buf78, "pic_sklcat%02d", next);
-                    PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf78, (TPLPalette*)tex);
+                TPLPalette* tex = static_cast<TPLPalette*>(partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0));
+                if (tex != NULL) {
+                    sprintf(buf78, "pic_sklcat%02d", i + 1);
+                    PaneSetTexPaletteByName(partyState->mLayout, buf78, tex);
                 }
             }
         }
     }
 
     u8 count2 = code80135FDC_getByte_6407E();
-    for (u32 k = 0; k < 3; k++) {
-        if ((u32)(u8)k >= count2) {
+    for (u8 k = 0; k < 3; k++) {
+        if (k >= count2) {
             sprintf(buf38, "pic_guest%02d_bs", k + 1);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf38, true);
             setPaneVisible(pane, 0);
@@ -463,11 +450,11 @@ void rebuildPartySelect(CPartyState* partyState) {
         u8 m2 = GetCollectedFlagWord8(k);
         if (m2 == 0) continue;
         u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", m2);
-        char* name = MakeTplNameSysFile((u16)id);
-        u32 tex = (u32)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0);
-        if (tex != 0) {
+        char* name = MakeTplNameSysFile(id);
+        TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0));
+        if (tex != NULL) {
             sprintf(buf18, "pic_guest%02d_face", k + 1);
-            PaneSetTexPaletteByName(partyState->mLayout, (const char*)buf18, (TPLPalette*)tex);
+            PaneSetTexPaletteByName(partyState->mLayout, buf18, tex);
         }
     }
 }
@@ -494,21 +481,27 @@ void refreshPartyHeader(CPartyState* partyState) {
 // [0, 1] and applied to the pane X translate.
 void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* paneName) {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(memberIdx);
-    u8 slot = (u8)data->mStatusTable.field_0x89C;
-    s32 cur = data->mStatusTable.data888[slot];
-    u32 found = 0;
-    for (u8 i = 1; i <= 5; i++) {
-        if (data->mStatusTable.slots[slot].entries[i].word == 0) {
-            found = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
-                                  (u8)(i + slot * 5 + (memberIdx - 1) * 0x19)) * 100;
+    cf::CActorParamStatusTable* table = &data->mStatusTable;
+    u32 required = 0;
+    u8 slot = table->field_0x89C;
+    s32 cur = table->getSp(slot);
+    for (int i = 1; i <= 5; i++) {
+        if (table->getEntry(slot, i).word == 0) {
+            required = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
+                                  (u8)(i + slot * 5 + (memberIdx - 1) * 0x19));
+            required *= 100;
             break;
         }
     }
     float fCur = (float)cur;
-    float fFound = (float)found;
+    float fRequired = (float)required;
+    bool valid = false;
+    if (fCur && fRequired) {
+        valid = true;
+    }
     float ratio;
-    if (fCur != 0.0f && fFound != 0.0f) {
-        ratio = fCur / fFound;
+    if (valid) {
+        ratio = fCur / fRequired;
     } else {
         ratio = 0.0f;
     }
@@ -517,8 +510,9 @@ void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* pane
     }
     nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(paneName, true);
     if (pane != NULL) {
+        float width = 82.0f * ratio;
         nw4r::lyt::Size tmp = pane->GetSize();
-        tmp.width = lbl_eu_80668234 * ratio;
+        tmp.width = width;
         pane->SetSize(tmp);
     }
 }
@@ -526,22 +520,22 @@ void scalePartySlotPane(CPartyState* partyState, u32 memberIdx, const char* pane
 // Position a party panel pane by name: compute a ratio (0 when either input
 // is zero), index a 5-float position table by it, and write the pane's X
 // translate (Y/Z kept from the pane's size field). arg4 is unused.
-void positionPartyPane(CPartyState* partyState, float f1, float f2, u32 arg4, u32 name) {
+void positionPartyPane(CPartyState* partyState, float f1, float f2, u32 arg4, const char* name) {
     u32 flag = 0;
-    if (f1 != lbl_eu_80668230 && f2 != lbl_eu_80668230) {
+    if (f1 && f2) {
         flag = 1;
     }
     float ratio;
     if (flag != 0) {
         ratio = f1 / f2;
     } else {
-        ratio = lbl_eu_80668230;
+        ratio = 0.0f;
     }
-    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName((const char*)name, true);
+    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
-        int idx = (int)((lbl_eu_80668244 * ratio) * lbl_eu_80668240);
+        int idx = (int)((10.0f * ratio) * 0.5f);
         CPartyStateFiveFloats table = sPartyPanePositions;
-        float value = lbl_eu_80668248 * ratio + table.f[(u8)idx];
+        float value = 14.0f * ratio + table.f[(u8)idx];
         nw4r::lyt::Size tmp = pane->GetSize();
         tmp.width = value;
         pane->SetSize(tmp);

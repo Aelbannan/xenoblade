@@ -57,33 +57,9 @@ void* sItemMesTable = 0;
 
 // Same-unit helper functions (retail relocs are unmangled -> C linkage).
 
-// Initialise a CMCItemBoxSub: clear the offset table to 0xFFFF, zero the
-// counters and index fields, then reset the whole table again.
-
-// -O4,s keeps both passes rolled (pointer-walk + mtctr/bdnz sthx) as in retail.
-// C linkage: retail symbol is the plain name (reloc-site gate).
-void CMCItemBoxSub::initMCItemSub() {
-    // Retail walks a pointer over the table (cmplw loop); the inline bound is
-    // CSE-hoisted as an r0 temp, matching retail coloring. Known residual:
-    // retail emits the hoisted addi before the param copy; every tested shape
-    // keeps the copy first (see attempts stall note us-8029917c).
-    s16* p = table;
-    do {
-        *p++ = -1;
-    } while (p < table + 0x80);
-    count = 0;
-    pad_102 = 0;
-    limit = 0;
-    counter = 0;
-    shortName.mString[0] = 0;
-    shortName.mLength = 0;
-    name.mString[0] = 0;
-    name.mLength = 0;
-    listBase = 0;
-    field_1D4 = 0;
-    // Second pass over the same table: u16 index drives an mtctr/bdnz loop.
-    // -O4,s keeps MWCC from unrolling it (retail stays rolled).
-    for (u16 i = 0; i < 0x80; i++) table[i] = -1;
+CMCItemBoxSub::CMCItemBoxSub()
+    : count(0), pad_102(0), limit(0), counter(0), listBase(0), field_1D4(0) {
+    for (u16 i = 0; i < 0x80; i++) table[i].value = -1;
 }
 
 // Rebuild the item-box index table: store the entry base/type, reset the
@@ -95,7 +71,7 @@ void CMCItemBoxSub::refillMCItemSubTable(u16 type, CItemData* list, u8 num) {
     field_1D4 = num;
     count = 0;
     pad_102 = type;
-    for (u16 i = 0; i < 0x80; i++) table[i] = -1;
+    for (u16 i = 0; i < 0x80; i++) table[i].value = -1;
     // Cached byte limit lets MWCC hoist the bound out of the loop (retail).
     u8 entryCount = field_1D4;
     for (u16 i = 0; i < entryCount; i++) {
@@ -105,7 +81,7 @@ void CMCItemBoxSub::refillMCItemSubTable(u16 type, CItemData* list, u8 num) {
             if (pad_102 == (int)((e->field_00 >> 16) & 0xF)) {
                 u16 c = count;
                 count = c + 1;
-                table[c] = i;
+                table[c].value = i;
             }
         }
     }
@@ -142,7 +118,7 @@ u16 CMCItemBoxSub::getMCItemSubItemId(u32 index) {
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        s16 off = table[idx];
+        s16 off = table[idx].value;
         CItemData* p = base + off;
         if (p != 0) {
             return p->field_00 >> 20;
@@ -156,7 +132,7 @@ s8 CMCItemBoxSub::getMCItemSubKind(u32 index) {
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        CItemData* p = base + table[idx];
+        CItemData* p = base + table[idx].value;
         if (p != 0) {
             CItemImpl* inst = CItem_initItemImplInstances(p);
             u32 r = inst->getRank(p);
@@ -174,18 +150,17 @@ char* CMCItemBoxSub::getMCItemSubName(u16 index) {
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        CItemData* p = base + table[idx];
+        CItemData* p = base + table[idx].value;
         if (p != 0) {
-            ((ml::FixStr<64>*)&shortName)->format("%s", CItem_initItemImplInstances(p)->getName(p));
+            shortName.format("%s", CItem_initItemImplInstances(p)->getName(p));
             if (pad_102 == 3) {
                 // Gems get their rank's name appended.
                 u8 rank = CItem_initItemImplInstances(p)->getRank(p);
                 char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
-                CMCSubFixStr64 name;
-                name = shortName;
-                ((ml::FixStr<64>*)&shortName)->format("%s%s", name.mString, rankName);
+                ml::FixStr<64> name = shortName;
+                shortName.format("%s%s", name.mString, rankName);
             }
-            return (char*)&shortName;
+            return shortName.mString;
         }
     }
     return 0;
@@ -202,30 +177,31 @@ char* CMCItemBoxSub::getMCItemSubText(u16 index) {
     // Retail sign-extends the page counter, scales by 30 and folds the u16
     // clamp into an unsigned compare against count.
     u16 idx = (u16)(index + (s8)counter * 30);
-    if (idx >= count) goto fail;
-    // The s16 table offset sign-extends before the *52 scale.
-    CItemData* p = base + table[idx];
-    if (p == 0) goto fail;
+    if (idx < count) {
+    CItemData* p = base + table[idx].value;
+    if (p != 0) {
     if (p->IsKind9State2() != 0) {
         u32 v = CItem_initItemImplInstances(p)->getDropRow(p);
         char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
-        ((ml::FixStr<128>*)&name)->format("%s", s);
+        name.format("%s", s);
     } else if ((p)->IsKind9State3()) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
-        ((ml::FixStr<128>*)&name)->format("%s", s);
-    } else if (pad_102 == 3) {
+        name.format("%s", s);
+    } else {
+    u16 itemId = p->field_00 >> 20;
+    if (pad_102 == 3) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
         void* skills = (void*)::cf::CfBdat::spBtlSkillListFileData;
         u16 skill = CItem_initItemImplInstances(p)->getSkillId(p);
         u8 rank = CItem_initItemImplInstances(p)->getRank(p);
-        CMCSubFixStr128 text;
+        ml::FixStr<128> text(false);
         char tailBuf[0x80];
         char buf[0x20];
         char tmp[0x20];
         sprintf(buf, "%d", CItem_initItemImplInstances(p)->getSkillValue(p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
-        ((ml::FixStr<128>*)&name)->format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+        name.format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
         text = name;
         u8 is_jp = 1;
         if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
@@ -286,12 +262,14 @@ char* CMCItemBoxSub::getMCItemSubText(u16 index) {
         // Non-gem slot: pick the text table by slot kind, then format.
         void* tbl2 = sCrystalMesTable;
         if ((u8)(pad_102 + 0xFC) <= 5 || pad_102 == 2) tbl2 = sCrystalItemTable;
-        u32 n = BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "comment", p->field_00 >> 20);
+        u32 n = BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "comment", itemId);
         char* s = BdatGetPtrDirect(tbl2, "comment", (u16)n);
-        ((ml::FixStr<128>*)&name)->format("%s", s);
+        name.format("%s", s);
     }
-    return (char*)&name;
-fail:
+    }
+    return name.mString;
+    }
+    }
     return 0;
 }
 
@@ -330,8 +308,6 @@ CMCGetItemBox::CMCGetItemBox()
       mField303(0),
       field_304(0),
       field_305(0) {
-    sub_314.initMCItemSub();
-
     // Default item-box info -> embedded member (whole-object assignment).
     itemBox = CItemBoxInfo(0, 0);
 
@@ -342,11 +318,7 @@ CMCGetItemBox::CMCGetItemBox()
     sCrystalItemTable = 0;
     sCrystalMesTable = 0;
     sItemMesTable = 0;
-    {
-        CMCItemBoxSub subTmp;
-        subTmp.initMCItemSub();
-        sub_314 = subTmp;
-    }
+    sub_314 = CMCItemBoxSub();
 }
 
 // Destructor: destroy the embedded widgets in reverse declaration order, then
@@ -712,7 +684,7 @@ CItemData* CMCItemBoxSub::getMCItemSubEntry(u32 index) {
     if (base == 0) return 0;
     u32 idx = (u16)(index + (s8)counter * 30);
     if (idx < count) {
-        s16 off = table[(u16)idx];
+        s16 off = table[(u16)idx].value;
         CItemData* p = base + off;
         if (p != 0) return p;
     }

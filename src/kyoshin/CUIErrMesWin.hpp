@@ -22,9 +22,6 @@
 
 // Pane-name format helper (code_80135FDC.cpp, retail unmangled name).
 
-// String pool used by ErrWin_LoadText_4F40's error message.
-extern char lbl_eu_805135E0[];
-
 
 // cf::CfGameManager helper. Retail names it with the no-arg Fv suffix, but the
 // call site passes three zero args; declare the retail symbol verbatim under
@@ -35,46 +32,16 @@ extern char lbl_eu_805135E0[];
 // the call site binds to the retail symbol (same pattern as lookupEffectForResource).
 namespace cf { class CfObjectMove; class CfObjectActor; }
 
-// Capsule geometry types used by ErrWin_PlayVoice_5254. nw4r defines these in
-// math_geometry.cpp (not in the shipped headers); identical layout here so the
-// IntersectionCapsule call binds to the retail mangled symbol.
-namespace nw4r {
-namespace math {
-struct SEGMENT3 {
-    VEC3 a;  // 0x00
-    VEC3 b;  // 0x0C
-};
-struct CAPSULE {
-    SEGMENT3 segment;  // 0x00
-    f32 radius;        // 0x18
-};
-bool IntersectionCapsule(const CAPSULE* pCapsule0, const CAPSULE* pCapsule1);
-}  // namespace math
-}  // namespace nw4r
-
 // Global window-active flags cleared by the Term functions (.sbss words).
-extern u32 sErrMesWinActiveFlag;
+class CUIErrMesWin;
+extern CUIErrMesWin* sErrMesWinActiveFlag;  // the open window
 
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.
 
-// C-ABI imports used by the error-window state machine (retail-unmangled
-// names; C linkage stops MWCC appending a __F<argtypes> suffix).
-extern "C" {
-
-int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}
 class CScn;
-CScn* CfRes_getScene();
-int CCharVoiceMan_DispatchById(int priority, int mode);
-namespace cf { class CVS_THREAD; }
 
-
-// State-dispatch ptmf tables (retail .data). Indexed by the window state byte
-// (field_0x9C / field_0xE8); each entry is a 12-byte ptmf.
-class CUIErrMesWin;
-extern void (CUIErrMesWin::*const lbl_eu_8053AEB0[])();
 
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -104,6 +71,10 @@ public:
     void markActive4();
     void onConfirm();
     void markActive6();
+    void close();
+
+    // Per-frame handler of each window state (indexed by field_0x9C).
+    static void (CUIErrMesWin::*sStateFuncs[7])();
 
     /* 0x5C */ CScn* mScene;         // +0x5C - owning scene
     /* 0x60 */ CSysWin mSysWin;      // +0x60 - embedded system window

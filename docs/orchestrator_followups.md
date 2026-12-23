@@ -7249,3 +7249,23 @@ Counts are from that day's source. Don't change these without new evidence.
 - Checkpoint exception for this batch: `sdata2-prefix` reported three drops, accepted. CfGameManager and CScnVirtualLight are
   false alarms: the extra constant is used only by weak copies the linker drops (the linked view excludes it), but the
   ratchet reads the raw object. CfMapItemManager is the real swap described above. TODO: measure the ratchet on the linked view.
+
+## 2026-12-23: w3 round 4 (event sequence, error window, party state)
+
+- CUIErrMesWin is two source files in retail, cut at us 0x802B7BB8: the weak template members and thunks that end a unit
+  sit there. The name CErrMesSub.cpp is a guess from the class.
+- CTaskREvent owns the subtitle table and the data after it; its shuffle, event and table names are written out.
+- `math_capsule.h` is separate from `math_geometry.h`: in the latter it renumbers names and costs snd_SoundPlayer two marks.
+- Guessed names: EvtClockKey, ml::CCapsule, CGimmickGlobal::pushRefreshValue/updateGimmicks/releaseAll.
+- `anyFlag(const u32&, u32)` in CTaskREvent matches ten flag tests; not proven natural.
+- CREvtLight::setResource takes `(void*, const EvtSeqLightBind*)`: w4's buffer type and w3's const together.
+
+## 2026-12-23: w8 round 1 (CCol6System, item boxes, crystal, kizunagram, code_80135FDC)
+
+- The us/eu splits gave the end of CCol6System's .data and .sdata2 to the wrong file; CTaskREvent owns it (sCTaskREventSubtitleTable).
+- CKizunagram's two paired-single copies are nw4r VEC3Add and VEC3Scale emitted out of line by the compiler.
+- code_80135FDC: name tables are initializers of local arrays, not globals; the whole .rodata still matches.
+- Guessed names: ReplaceLineMarks, placeCursor, showCursor, openJoinBanner, finishRewards, SetPage, CopySlot, CMCCrystalProb fields.
+- Kept because they match, not proven natural: `a += -0x6F` in the relate functions, the own-page pointer in SetPage, `last` in
+  SetMapAllBits, `diagonal` in RevealMinimapArea.
+- Open: TickRise, placeKizMarker (float registers), buildTabEntries (one register), CMakeCrystalWin and CMCCrystalInfo OnFileEvent.

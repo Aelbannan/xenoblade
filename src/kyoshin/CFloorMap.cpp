@@ -1674,7 +1674,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 6: {
             if (CheckState2CC8Active(rowId)) continue;
-            foundPos = *(nw4r::math::VEC3*)getUnk80664658()->findPosByRow(rowId);
+            foundPos = *(const nw4r::math::VEC3*)getUnk80664658()->findPosByRow(rowId);
             placed = 1;
             sprintf(buf, "pic_gmk%d", i + 1);
             break;

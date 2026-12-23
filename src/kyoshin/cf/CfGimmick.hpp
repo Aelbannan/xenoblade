@@ -199,7 +199,9 @@ int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CV
 int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const CfGimmickObject* obj);
+void CfGimmick_ApplyPartyMoveSpeed(float value);
 void CfGimmick_ApplyPartyMoveSpeedGated(float value);
+void CfGimmick_UpdatePartyAnchorState(const CfGimmickObject* partyId, s32 flagA, s32 flagB);
 int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
 CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);

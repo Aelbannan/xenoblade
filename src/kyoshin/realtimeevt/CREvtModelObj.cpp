@@ -32,7 +32,7 @@ extern "C" {
 
 
 
-extern int evtLookupEntryWord(const char* key, int slot);
+extern int evtLookupEntryWord(const char* key, u32 slot);
 
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 

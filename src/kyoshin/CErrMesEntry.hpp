@@ -5,6 +5,7 @@
 namespace cf {
 class CfObjectActor;
 }
+class CScnItemCamera;
 
 // Sub-object embedded at CErrMesEntry +0x09, managed by the
 // ErrWin_ClearSubIfActive / ErrWin_UpdateSub_515C /
@@ -15,7 +16,7 @@ struct CErrMesSub {
     void Win_UpdateSub(int flag);
     void Win_ClearAllLists();
     void clearSubIfActive();
-    void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, void* d80);
+    void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
 };
 
 // Error-message record (embedded in cf::CChain at +0x1F14).

@@ -1804,13 +1804,13 @@ void CItemBoxLine::RebuildTabList() {
 // different retail objects), so they are called through their C-linkage
 // declarations to keep the relocs external.
 // ============================================================================
-u32 CItemBoxLine::RefreshLineState() {
+void CItemBoxLine::RefreshLineState() {
     u8 sel = GetCollectedFlagByte(field39F);
     unk3A4.buildTabEntries(tabEntries[(s8)field6D],
                   field394, (u8)sel);
     RefreshTabPanes();
     RefreshPageList();
-    return mInfo2.GetState();
+    mInfo2.GetState();
 }
 
 
@@ -1883,31 +1883,15 @@ void CItemBoxLine::RefreshTabPanes() {
 // position data from the page tables into the +0x180 page region.
 // ============================================================================
 void CItemBoxLine::RefreshPageList() {
+    u8 idx = unk38C + unk38E;
     CIBLTab* tabs = &unk3A4;
-    u8 idx = (u8)(unk38C + unk38E);
-    char* name = tabs->formatDisplayName(idx);
-    LayoutSetTextBoxFmtValue(field40, "txt_comment", name,
-                  field54);
+    LayoutSetTextBoxFmtValue(field40, "txt_comment", tabs->formatDisplayName(idx), field54);
     if (mInfo2.GetState() != 0) {
-        bool ready = tabs->getTabEntryReady(idx);
-        mInfo2.SetItem(tabs->getTabEntryItem(idx), 0, field39F, ready);
-        char* tabName = reinterpret_cast<char*>(
-            tabs->formatTabEntryName(idx));
-        mInfo2.SetNamedText(0, tabName);
+        mInfo2.SetItem(tabs->getTabEntryItem(idx), 0, field39F, tabs->getTabEntryReady(idx));
+        mInfo2.SetNamedText(0, reinterpret_cast<char*>(tabs->formatTabEntryName(idx)));
         u16 item = tabs->getTabEntryItem(idx);
         SetInfo2Item(item);
-        CItemBoxPage* page = &mInfo2.mPage;
-        for (u32 i = 0; i < 12; i++) {
-            u16 v = mPage.GetItemId((u8)i);
-            if (v != 0) {
-                page->mItemIds[(u8)i] = v;
-                page->mBytesA8[(u8)i] = mPage.GetKind((u8)i);
-                page->mBytesB4[(u8)i] = (u8)i < 12 ? mPage.mBytesB4[(u8)i] : 0;
-                page->mValues[(u8)i] = (u8)i < 12 ? mPage.mValues[(u8)i] : 0;
-                nw4r::math::VEC3 vec = mPage.GetPos((u8)i);
-                static_cast<nw4r::math::VEC3&>(page->mPos[(u8)i]) = vec;
-            }
-        }
+        mInfo2.SetPage(mPage);
     }
 }
 // ============================================================================

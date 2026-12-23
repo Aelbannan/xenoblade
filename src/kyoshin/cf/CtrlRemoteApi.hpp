@@ -12,6 +12,9 @@
 // consumed by callers (e.g. checkArtsFull compares it against 0x108/0x116).
 extern "C" u32 CtrlRemote_TouchBitByArg(int arg);
 
+// Skill charts stay locked until shared bit 0x3356 is set.
+inline bool isSkillLocked() { return CtrlRemote_TouchBitByArg(0x3356) == 0; }
+
 struct CtrlRemoteBuf;
 
 u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);

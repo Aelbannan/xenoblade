@@ -1372,7 +1372,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (CheckState2CC8Active((u16)id) != 0) {
                 break;
             }
-            CGimmickVec3 rec = *getUnk80664658()->findPosByRow((u16)id);
+            ml::CVec3 rec = *getUnk80664658()->findPosByRow((u16)id);
             ml::CVec3 recPos;
             recPos.x = rec.x;
             recPos.y = rec.y;

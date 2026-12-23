@@ -1,8 +1,9 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdrsc
-// Replace stubs with high-level C/C++ during decomp.
+// Decoder resources shared with the game, nothing to do on this target.
+// libs/CriWare/src/sofdec/mwply/mwsfdrsc.c
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 
-void mwPlySaveRsc() {}
+void mwPlySaveRsc(void) {}
 
-void mwPlyRestoreRsc() {}
+void mwPlyRestoreRsc(void) {}

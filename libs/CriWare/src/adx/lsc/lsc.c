@@ -1,410 +1,344 @@
+// Link stream controller: handles and the ring of entered files.
+// libs/CriWare/src/adx/lsc/lsc.c
+
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/lsc/lsc.h"
 
-extern void LSC_Enter(void);
-extern void LSC_Leave(void);
-extern void LSC_LockCrs(void *);
-extern void LSC_UnlockCrs(void *);
-extern void LSC_CallErrFunc_(const char *, ...);
-extern void *LSC_CallStatFunc(void *);
-extern void lsc_ExecHndl(u8 *);
-extern int ADXSTM_StopNw(void *);
-extern void ADXSTM_Stop(void *);
-extern int ADXSTM_Start(void *);
-extern int ADXSTM_GetStat(void *);
-extern int ADXSTM_ReleaseFileNw(void *);
+static LSC* lsc_Create(SJ sj);
+static void lsc_ResetEntry(LSC* lsc);
+static s32 lsc_EntryFileRange(LSC* lsc, char* fname, void* dir, s32 ofst, s32 nsct);
 
-extern const char lsc_mes[];
-extern u8 lsc_obj[];
+LSC* LSC_Create(SJ sj) {
+    LSC* lsc;
 
-#define LSE_MAX   0x20
-#define LSE_SIZE  0x238
-
-void *lsc_Create(void *);
-
-void *LSC_Create(void *handle) {
-    void *r;
     LSC_Enter();
-    r = lsc_Create(handle);
+    lsc = lsc_Create(sj);
     LSC_Leave();
-    return r;
+    return lsc;
 }
 
-typedef struct LscStm {
-    void *hndl;             /* +0x00 */
-    char pad[0x20 - 4];     /* +0x04 */
-} LscStm;
-
-/* Per-file slot record (0x20 bytes each, 16 slots at entry + 0x38) */
-typedef struct LscSlot {
-    s32         cnt;    /* +0x00 playback counter, wraps at 0x7FFFFFFF */
-    char        *fname;  /* +0x04 */
-    s32         sum;    /* +0x08 checksum: sum of fname bytes */
-    s32         f44;    /* +0x0C */
-    s32         f48;    /* +0x10 */
-    s32         f4c;    /* +0x14 */
-    void       *hndl;   /* +0x18 (cleared by lsc_Create) */
-    s32         f54;    /* +0x1C */
-} LscSlot;
-
-typedef struct LscEntry {
-    u8     flag;            /* +0x00 */
-    s8     stat;            /* +0x01 */
-    u8     pause;           /* +0x02 */
-    u8     loop;            /* +0x03 */
-    u8     dummy;           /* +0x04 */
-    char   pad5[3];         /* +0x05 */
-    void  *hndl;            /* +0x08 */
-    char   padc[0x14 - 0x0C]; /* +0x0C */
-    s32    limit;           /* +0x14 */
-    s32    total;           /* +0x18 */
-    s32    cur;             /* +0x1C */
-    s32    idx;             /* +0x20 */
-    s32    num;             /* +0x24 */
-    void  *stm;             /* +0x28 */
-    s32    f2c;             /* +0x2C */
-    char   pad30[0x34 - 0x30]; /* +0x30 */
-    s32    f34;             /* +0x34 */
-    LscSlot slots[16];      /* +0x38 */
-} LscEntry;
-
-void LSC_Stop(LscEntry *);
-
-int lsc_EntryFileRange(LscEntry *, char *, int, int, int);
-
-void *lsc_Create(void *handle) {
+static LSC* lsc_Create(SJ sj) {
     s32 crs;
-    s32 size1, size2, total;
-    int i;
-    u8 *p;
-    LscEntry *entry;
+    LSC* lsc;
+    s32 i;
+    LSC* p;
 
-    if (handle == NULL) {
-        LSC_CallErrFunc_(lsc_mes);
+    if (sj == NULL) {
+        LSC_CallErrFunc_("E2005012801: Invalid parameter=sj (LSC_Create)\n");
         return NULL;
     }
-
     LSC_LockCrs(&crs);
-
-    entry = NULL;
-    for (i = 0, p = lsc_obj; i < LSE_MAX; p += LSE_SIZE, i++) {
-        if ((s8)p[0] == 0) {
-            entry = (LscEntry *)&lsc_obj[i * LSE_SIZE];
+    lsc = NULL;
+    for (i = 0, p = lsc_obj; i < LSC_MAX_OBJ; p++, i++) {
+        if (p->used == 0) {
+            lsc = &lsc_obj[i];
             break;
         }
     }
-
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x30));
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012802: Not enough instance (LSC_Create)\n");
     } else {
-        memset(entry, 0, LSE_SIZE);
-        entry->hndl = handle;
-        entry->stat = 0;
-
-        size1 = ((s32 (**)(void *, int))(*(void **)handle))[9](handle, 1);
-        size2 = ((s32 (**)(void *, int))(*(void **)handle))[9](handle, 0);
-        total = size2 + size1;
-        entry->total = total;
-        entry->limit = (total * 8) / 10;
-
-        for (i = 0; i < 0x10; i++)
-            entry->slots[i].hndl = NULL;
-
-        entry->flag = 1;
-    }
-
-    LSC_UnlockCrs(&crs);
-    return entry;
-}
-
-void LSC_Destroy(LscEntry *entry) {
-    LSC_Enter();
-    if (entry != NULL) {
-        LSC_Enter();
-        if (entry == NULL) {
-            LSC_CallErrFunc_((lsc_mes + 0x5F));
-        } else {
-            if (entry->stm != NULL) {
-                ADXSTM_Stop(entry->stm);
-                entry->pause = 0;
-            }
-            if ((s8)entry->stat != 0) {
-                entry->stat = 0;
-                entry->f2c = 0;
-                LSC_Enter();
-                if (entry == NULL) {
-                    LSC_CallErrFunc_((lsc_mes + 0x88));
-                } else if ((s8)entry->stat == 0) {
-                    entry->cur = 0;
-                    entry->idx = 0;
-                    entry->num = 0;
-                }
-                LSC_Leave();
-                entry->f34 = 0;
-            }
+        memset(lsc, 0, sizeof(LSC_OBJ));
+        lsc->sj = sj;
+        lsc->stat = LSC_STAT_STOP;
+        lsc->bufSiz = sj->vtbl->GetNumData(sj, SJ_FREE) + sj->vtbl->GetNumData(sj, SJ_DATA);
+        lsc->flowLimit = lsc->bufSiz * 8 / 10;
+        for (i = 0; i < LSC_MAX_STM; i++) {
+            lsc->stm[i].stat = LSC_STM_STAT_WAIT;
         }
-        LSC_Leave();
-        entry->flag = 0;
-        memset(entry, 0, LSE_SIZE);
+        lsc->used = 1;
+    }
+    LSC_UnlockCrs(&crs);
+    return lsc;
+}
+
+void LSC_Destroy(LSC* lsc) {
+    LSC_Enter();
+    if (lsc != NULL) {
+        LSC_Stop(lsc);
+        lsc->used = 0;
+        memset(lsc, 0, sizeof(LSC_OBJ));
     }
     LSC_Leave();
 }
 
-void LSC_SetStmHndl(LscEntry *entry, void *stm) {
+void LSC_SetStmHndl(LSC* lsc, ADXSTM* stm) {
     LSC_Enter();
-    entry->stm = stm;
+    lsc->adxstm = stm;
     LSC_Leave();
 }
 
-int LSC_EntryFname(void *entry, const char *fname) {
-    int r;
+s32 LSC_EntryFname(LSC* lsc, char* fname) {
+    s32 id;
+
     LSC_Enter();
-    r = lsc_EntryFileRange(entry, (char *)fname, 0, 0, 0x100000 - 1);
+    id = lsc_EntryFileRange(lsc, fname, NULL, 0, 0xFFFFF);
     LSC_Leave();
-    return r;
+    return id;
 }
 
-int LSC_EntryFileRange(void *entry, const char *fname, int off_lo, int off_hi, int size) {
-    int r;
+s32 LSC_EntryFileRange(LSC* lsc, char* fname, void* dir, s32 ofst, s32 nsct) {
+    s32 id;
+
     LSC_Enter();
-    r = lsc_EntryFileRange(entry, (char *)fname, off_lo, off_hi, size);
+    id = lsc_EntryFileRange(lsc, fname, dir, ofst, nsct);
     LSC_Leave();
-    return r;
+    return id;
 }
 
-int lsc_EntryFileRange(LscEntry *e, char *fname, int off_lo, int off_hi, int size) {
-    LscSlot *slot;
-    int cnt;
-    int i;
-    u32 j;
+static s32 lsc_EntryFileRange(LSC* lsc, char* fname, void* dir, s32 ofst, s32 nsct) {
+    LSC_STM* stm;
+    s32 id;
+    u32 i;
     u32 len;
 
-    if (e == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0xB1));
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012803: Invalid parameter lsc=NULL\n");
         return -1;
     }
-    if (e->num >= 0x10)
-        return -1;
+    if (lsc->numStm >= LSC_MAX_STM) return -1;
     if (fname == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0xDA));
+        LSC_CallErrFunc_("E2005012804: Invalid parameter fname=%s\n");
         return -1;
     }
 
-    /* Slots form a ring; the new slot inherits the previous slot's counter. */
-    i = (e->cur + 15) % 16;
-    cnt = e->slots[i].cnt;
-    cnt = (cnt == 0x7FFFFFFF) ? 0 : cnt + 1;
-    slot = &e->slots[e->cur];
-    slot->cnt = cnt;
-    slot->fname = fname;
-
+    id = lsc->stm[(lsc->wrIdx + LSC_MAX_STM - 1) % LSC_MAX_STM].id;
+    id = (id == 0x7FFFFFFF) ? 0 : id + 1;
+    stm = &lsc->stm[lsc->wrIdx];
+    stm->id = id;
+    stm->fname = fname;
     len = strlen(fname);
-    slot->sum = 0;
-    for (j = 0; j < len; j++) {
-        slot->sum += (u8)fname[j];
+    stm->sum = 0;
+    for (i = 0; i < len; i++) {
+        stm->sum += (u8)fname[i];
     }
-
-    slot->f48 = off_hi;
-    slot->f4c = size;
-    slot->f44 = off_lo;
-    slot->hndl = NULL;
-    slot->f54 = 0;
-
-    e->num++;
-    e->cur = (e->cur + 1) % 16;
-    if (e->stat == 1)
-        e->stat = 2;
-    return cnt;
+    stm->ofst = ofst;
+    stm->nsct = nsct;
+    stm->dir = dir;
+    stm->stat = LSC_STM_STAT_WAIT;
+    stm->rdSct = 0;
+    lsc->numStm++;
+    lsc->wrIdx = (lsc->wrIdx + 1) % LSC_MAX_STM;
+    if (lsc->stat == LSC_STAT_WAIT) lsc->stat = LSC_STAT_EXEC;
+    return id;
 }
 
-void LSC_Start(LscEntry *entry) {
+/* Forget the entered files of a stopped controller */
+static void lsc_ResetEntry(LSC* lsc) {
+    LSC_Enter();
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012805: Invalid parameter lsc=NULL\n");
+    } else if (lsc->stat == LSC_STAT_STOP) {
+        lsc->wrIdx = 0;
+        lsc->rdIdx = 0;
+        lsc->numStm = 0;
+    }
+    LSC_Leave();
+}
+
+void LSC_Start(LSC* lsc) {
     s32 crs;
 
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x103));
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012806: Invalid parameter lsc=NULL\n");
     } else {
         LSC_LockCrs(&crs);
-        if (entry->stat != 0) {
-            LSC_Enter();
-            if (entry == NULL) {
-                LSC_CallErrFunc_((lsc_mes + 0x5F));
-            } else {
-                if (entry->stm != NULL) {
-                    ADXSTM_Stop(entry->stm);
-                    entry->pause = 0;
-                }
-                if (entry->stat != 0) {
-                    entry->stat = 0;
-                    entry->f2c = 0;
-                    LSC_Enter();
-                    if (entry == NULL) {
-                        LSC_CallErrFunc_((lsc_mes + 0x88));
-                    } else if (entry->stat == 0) {
-                        entry->cur = 0;
-                        entry->idx = 0;
-                        entry->num = 0;
-                    }
-                    LSC_Leave();
-                    entry->f34 = 0;
-                }
-            }
-            LSC_Leave();
+        if (lsc->stat != LSC_STAT_STOP) {
+            LSC_Stop(lsc);
         }
-        if (entry->num > 0)
-            entry->stat = 2;
-        else
-            entry->stat = 1;
+        if (lsc->numStm > 0) {
+            lsc->stat = LSC_STAT_EXEC;
+        } else {
+            lsc->stat = LSC_STAT_WAIT;
+        }
         LSC_UnlockCrs(&crs);
     }
     LSC_Leave();
 }
 
-void LSC_Stop(LscEntry *entry) {
+void LSC_Stop(LSC* lsc) {
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x5F));
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012807: Invalid parameter lsc=NULL\n");
     } else {
-        if (entry->stm != NULL) {
-            ADXSTM_Stop(entry->stm);
-            entry->pause = 0;
+        if (lsc->adxstm != NULL) {
+            ADXSTM_Stop(lsc->adxstm);
+            lsc->rdFlag = 0;
         }
-        if (entry->stat != 0) {
-            entry->stat = 0;
-            entry->f2c = 0;
-            LSC_Enter();
-            if (entry == NULL) {
-                LSC_CallErrFunc_((lsc_mes + 0x88));
-            } else if (entry->stat == 0) {
-                entry->cur = 0;
-                entry->idx = 0;
-                entry->num = 0;
-            }
-            LSC_Leave();
-            entry->f34 = 0;
+        if (lsc->stat != LSC_STAT_STOP) {
+            lsc->stat = LSC_STAT_STOP;
+            lsc->nsct = 0;
+            lsc_ResetEntry(lsc);
+            lsc->field_0x34 = 0;
         }
     }
     LSC_Leave();
 }
 
-void LSC_Pause(LscEntry *entry, int pause) {
+void LSC_Pause(LSC* lsc, s32 sw) {
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x12C));
-    } else if (pause == 1) {
-        entry->dummy = 1;
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012808: Invalid parameter lsc=NULL\n");
+    } else if (sw == 1) {
+        lsc->pause = 1;
     } else {
-        entry->dummy = 0;
+        lsc->pause = 0;
     }
     LSC_Leave();
 }
 
 void LSC_ExecServer(void) {
-    int i;
-    s8 *e;
-    void *crs;
+    s32 crs;
+    s32 i;
+    LSC* lsc;
 
     LSC_Enter();
     LSC_LockCrs(&crs);
-
-    e = (s8 *)lsc_obj;
-    for (i = 0; i < LSE_MAX; i++, e += LSE_SIZE) {
-        if (e[0x00] == 1)
-            lsc_ExecHndl((u8 *)e);
+    lsc = lsc_obj;
+    for (i = 0; i < LSC_MAX_OBJ; i++, lsc++) {
+        if (lsc->used == 1) {
+            lsc_ExecHndl(lsc);
+        }
     }
-
     LSC_UnlockCrs(&crs);
     LSC_Leave();
 }
 
-int LSC_GetStat(LscEntry *entry) {
-    int r;
+s32 LSC_GetStat(LSC* lsc) {
+    s32 stat;
+
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x155));
-        r = -1;
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012809: Invalid parameter lsc=NULL\n");
+        stat = -1;
     } else {
-        r = entry->stat;
+        stat = lsc->stat;
     }
     LSC_Leave();
-    return r;
+    return stat;
 }
 
-int LSC_GetNumStm(LscEntry *entry) {
-    int r;
+s32 LSC_GetNumStm(LSC* lsc) {
+    s32 num;
+
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x17E));
-        r = -1;
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012810: Invalid parameter lsc=NULL\n");
+        num = -1;
     } else {
-        r = entry->num;
+        num = lsc->numStm;
     }
     LSC_Leave();
-    return r;
+    return num;
 }
 
-void LSC_SetFlowLimit(LscEntry *entry, int limit) {
+// name-guess: LSC_GetStmId to LSC_GetStmRdSct and LSC_GetFlowLimit are not
+// linked into the game, only their error texts are.
+s32 LSC_GetStmId(LSC* lsc, s32 no) {
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012811: Invalid parameter lsc=NULL\n");
+        return -1;
+    }
+    if (no < 0 || no >= lsc->numStm) {
+        LSC_CallErrFunc_("E2005012812: Invalid parameter no=%d\n", no);
+        return -1;
+    }
+    return lsc->stm[(lsc->rdIdx + no) % LSC_MAX_STM].id;
+}
+
+static LSC_STM* lsc_SearchStm(LSC* lsc, s32 id) {
+    s32 i;
+
+    for (i = 0; i < LSC_MAX_STM; i++) {
+        if (lsc->stm[i].id == id) return &lsc->stm[i];
+    }
+    return NULL;
+}
+
+const char* LSC_GetStmFname(LSC* lsc, s32 id) {
+    LSC_STM* stm;
+
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012813: Invalid parameter lsc=NULL\n");
+        return NULL;
+    }
+    stm = lsc_SearchStm(lsc, id);
+    if (stm == NULL) {
+        LSC_CallErrFunc_("E2005012814: Can not find stream ID =%d\n", id);
+        return NULL;
+    }
+    return stm->fname;
+}
+
+s32 LSC_GetStmStat(LSC* lsc, s32 id) {
+    LSC_STM* stm;
+
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012815: Invalid parameter lsc=NULL\n");
+        return -1;
+    }
+    stm = lsc_SearchStm(lsc, id);
+    if (stm == NULL) {
+        LSC_CallErrFunc_("E2005012816: Can not find stream ID =%d\n", id);
+        return -1;
+    }
+    return stm->stat;
+}
+
+s32 LSC_GetStmRdSct(LSC* lsc, s32 id) {
+    LSC_STM* stm;
+
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012817: Invalid parameter lsc=NULL\n");
+        return -1;
+    }
+    stm = lsc_SearchStm(lsc, id);
+    if (stm == NULL) {
+        LSC_CallErrFunc_("E2005012818: Can not find stream ID =%d\n", id);
+        return -1;
+    }
+    return stm->rdSct;
+}
+
+void LSC_SetFlowLimit(LSC* lsc, s32 min) {
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x2EC));
-    } else if (limit < 0 || limit > entry->total) {
-        LSC_CallErrFunc_((lsc_mes + 0x315), limit);
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012819: Invalid parameter lsc=NULL\n");
+    } else if (min < 0 || min > lsc->bufSiz) {
+        LSC_CallErrFunc_("E2005012820: Invalid parameter min_val=%d\n", min);
     } else {
-        entry->limit = limit;
+        lsc->flowLimit = min;
     }
     LSC_Leave();
 }
 
-u32 lsc_stat_hook[4];
-
-// LSC_CallStatFunc: dispatch to the stat hook. The void* return + `return h`
-// null path are REQUIRED for retail codegen: the return-value liveness keeps
-// the address base in r4 (retail lis r4; addi r4; lwz r12,0(r4)), and
-// `#pragma peephole off` blocks MWCC's lwzu fold of the addi+lwz pair
-// (peephole on always emits `lwzu r12, LO(r4)` -- 0x24 vs retail 0x28).
-// The final `return fn(a1,a2)` passes the callee's r3 through (retail
-// bctrl; blr with no extra move).
-#pragma peephole off
-void *LSC_CallStatFunc(void *h) {
-    u32 *p = (u32 *)lsc_stat_hook;
-    u32 fn = p[0];
-    if (fn == 0)
-        return h;
-    return ((void *(*)(u32, u32))fn)(p[1], p[2]);
+s32 LSC_GetFlowLimit(LSC* lsc) {
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012821: Invalid parameter lsc=NULL\n");
+        return -1;
+    }
+    return lsc->flowLimit;
 }
-#pragma peephole on
 
-void LSC_SetLpFlg(LscEntry *entry, int flag) {
+/* Called when every entered file has been read */
+void (*lsc_stat_func)(void* obj, void* arg);
+void* lsc_stat_obj1;
+void* lsc_stat_obj2;
+
+void LSC_CallStatFunc(void) {
+    if (lsc_stat_func != NULL) {
+        lsc_stat_func(lsc_stat_obj1, lsc_stat_obj2);
+    }
+}
+
+void LSC_SetLpFlg(LSC* lsc, s32 flg) {
     LSC_Enter();
-    if (entry == NULL) {
-        LSC_CallErrFunc_((lsc_mes + 0x369));
+    if (lsc == NULL) {
+        LSC_CallErrFunc_("E2005012822: Invalid parameter lsc=NULL\n");
     } else {
-        entry->loop = (u8)flag;
+        lsc->lpFlag = flg;
     }
     LSC_Leave();
 }
-
-__attribute__((aligned(8))) const char lsc_mes[] =
-    "E2005012801: Invalid parameter=sj (LSC_Create)\n\0"
-    "E2005012802: Not enough instance (LSC_Create)\n\0"
-    "E2005012807: Invalid parameter lsc=NULL\n\0"
-    "E2005012805: Invalid parameter lsc=NULL\n\0"
-    "E2005012803: Invalid parameter lsc=NULL\n\0"
-    "E2005012804: Invalid parameter fname=%s\n\0"
-    "E2005012806: Invalid parameter lsc=NULL\n\0"
-    "E2005012808: Invalid parameter lsc=NULL\n\0"
-    "E2005012809: Invalid parameter lsc=NULL\n\0"
-    "E2005012810: Invalid parameter lsc=NULL\n\0"
-    "E2005012811: Invalid parameter lsc=NULL\n\0"
-    "E2005012812: Invalid parameter no=%d\n\0"
-    "E2005012813: Invalid parameter lsc=NULL\n\0"
-    "E2005012814: Can not find stream ID =%d\n\0"
-    "E2005012815: Invalid parameter lsc=NULL\n\0"
-    "E2005012816: Can not find stream ID =%d\n\0"
-    "E2005012817: Invalid parameter lsc=NULL\n\0"
-    "E2005012818: Can not find stream ID =%d\n\0"
-    "E2005012819: Invalid parameter lsc=NULL\n\0"
-    "E2005012820: Invalid parameter min_val=%d\n\0"
-    "E2005012821: Invalid parameter lsc=NULL\n\0"
-    "E2005012822: Invalid parameter lsc=NULL\n\0"
-    "\0\0\0\0\0";

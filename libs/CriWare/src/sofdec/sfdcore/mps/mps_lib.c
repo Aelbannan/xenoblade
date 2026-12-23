@@ -3,12 +3,7 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
-int UTY_MemsetDword(u32* dst, u32 val, int num);
-void MPSDEC_Init(void);
-void MPSDEC_Finish(void);
-void MPSGET_Init(void);
-void MPSGET_Finish(void);
-s32 MPSDEC_DecHdMpeg1(void* self, u8* buf, s32 size, s32* out_size, u32* out_flag);
+void UTY_MemsetDword(void* dst, u32 val, u32 num);
 
 #define MPS_ERR_SETERRFN 0xFF020101
 #define MPS_ERR_DESTROY  0xFF020103
@@ -50,7 +45,7 @@ static inline void mpslib_InitErr(MPS_ERRINF* inf) {
     inf->err = 0;
 }
 
-s32 MPS_Init(s32 num, void* work) {
+s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
     union {
         u32 val;
         u8 byte[4];
@@ -66,7 +61,7 @@ s32 MPS_Init(s32 num, void* work) {
     }
 
     MPSLIB_libwork = work;
-    UTY_MemsetDword(work, 0, (sizeof(MPS_LIBWORK) + (num - 1) * sizeof(MPS_WORK)) / 4);
+    UTY_MemsetDword(work, 0, MPS_WORK_SIZE(num) / 4);
     mpslib_InitErr(&MPSLIB_libwork->err);
     MPSLIB_libwork->numHn = num;
     hn = MPSLIB_libwork->hn;
@@ -102,12 +97,12 @@ s32 MPSLIB_SetErr(MPS_WORK* hn, s32 err) {
     return mpslib_SetErr(hn, err);
 }
 
-static inline void mpslib_SetErrFn(MPS_ERRINF* inf, void (*fn)(void* obj, s32 err), void* obj) {
+static inline void mpslib_SetErrFn(MPS_ERRINF* inf, mps_err_fn fn, void* obj) {
     inf->fn = fn;
     inf->obj = obj;
 }
 
-s32 MPS_GetErrInf(MPS_WORK* hn, void (*fn)(void* obj, s32 err), void* obj) {
+s32 MPS_GetErrInf(MPS_WORK* hn, mps_err_fn fn, void* obj) {
     if (hn == NULL) {
         mpslib_SetErrFn(&MPSLIB_libwork->err, fn, obj);
     } else {
@@ -177,7 +172,7 @@ MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
     hn->pket.mpeg1_pts = -1;
     hn->pket.payload = -1;
     hn->field_0xd0 = 0;
-    hn->dec_fn = (mps_dechd_fn)MPSDEC_DecHdMpeg1;
+    hn->dec_fn = MPSDEC_DecHdMpeg1;
     for (i = 0; i < 3; i++) {
         hn->field_0xd8[i] = 0;
     }

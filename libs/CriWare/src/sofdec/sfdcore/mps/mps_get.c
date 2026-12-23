@@ -27,34 +27,11 @@ s32 MPS_GetPackHd(MPS_WORK *work, MPS_PACKHD *hd) {
     return 0;
 }
 
-/* Retail copies the four saved system-header words two at a time from
- * work + index * 0x20 (the 0x48 slot offset stays a load displacement), which
- * only reproduces from the byte view: every struct-typed variant of this copy
- * re-colours the entry pointer (r4 instead of r5) and is a pure reg swap. */
-s32 MPS_GetSysHd(void *handle, void *out, u32 index) {
-    u32 hi0, lo0, hi1, lo1, hi2, lo2, hi3, lo3;
-    u8 *entry;
-    u32 *hd = (u32 *)out;
-    if (MPSLIB_CheckHn(handle)) {
+s32 MPS_GetSysHd(MPS_WORK *work, MPS_SYSHDR *hd, s32 idx) {
+    if (MPSLIB_CheckHn(work)) {
         return MPSLIB_SetErr(NULL, 0xFF020202);
     }
-    entry = (u8 *)handle + (index << 5);
-    hi0 = *(u32 *)(entry + 0x48);
-    lo0 = *(u32 *)(entry + 0x4C);
-    hd[1] = lo0;
-    hd[0] = hi0;
-    hi1 = *(u32 *)(entry + 0x50);
-    lo1 = *(u32 *)(entry + 0x54);
-    hd[3] = lo1;
-    hd[2] = hi1;
-    hi2 = *(u32 *)(entry + 0x58);
-    lo2 = *(u32 *)(entry + 0x5C);
-    hd[5] = lo2;
-    hd[4] = hi2;
-    hi3 = *(u32 *)(entry + 0x60);
-    lo3 = *(u32 *)(entry + 0x64);
-    hd[7] = lo3;
-    hd[6] = hi3;
+    *hd = work->sys_save[idx];
     return 0;
 }
 

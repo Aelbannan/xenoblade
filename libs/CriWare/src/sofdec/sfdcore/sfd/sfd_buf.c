@@ -11,8 +11,6 @@ __attribute__((aligned(8))) const void * sfbuf_sjrbf_uuid; // bss off 0x0 (scala
 const void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
 
 /* External function declarations */
-extern SJ SJRBF_Create(void *pool_mem, s32 buf_size, s32 xtr_size);
-extern SJ SJMEM_Create(void *pool_mem, s32 size);
 extern s32 SJRBF_GetFlowCnt(SJ sj, s32 id, s32 reset);
 extern s32 SJMEM_GetBufSize(SJ sj);
 extern s32 SFTRN_IsSetup(SfdHandle *self, s32 idx);
@@ -44,7 +42,7 @@ s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id);
  * the temporary objects.
  */
 void SFBUF_Init(void *work) {
-    void *pool[2];
+    u8 pool[8];
     SJ obj;
 
     /* Create ring buffer and get its handle */
@@ -519,7 +517,7 @@ s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id) {
             ring->wTot += size;
         }
     }
-    self->field_0x0050 = 1;
+    self->execFlg = 1;
     return ret;
 }
 
@@ -701,7 +699,7 @@ int SFBUF_VfrmAddRead(SfdHandle *self, s32 idx, s32 size, s32 flags) {
                                    (s32 *)size, savedFlags);
     }
 
-    self->field_0x0050 = 1;
+    self->execFlg = 1;
     return result;
 }
 

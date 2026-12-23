@@ -290,7 +290,7 @@ void adxsjd_decexec_start(ADXSJD* sjd) {
         s32 trapNum = sjd->trapNumSmpl;
         if (trapNum >= 0 && sjd->trapCnt >= trapNum) {
             if (sjd->trapFunc != NULL) {
-                sjd->trapFunc(sjd->trapObj, trapNum);
+                sjd->trapFunc(sjd->trapObj);
             }
         }
     }
@@ -589,8 +589,8 @@ void ADXSJD_SetLnkSw(ADXSJD* self, s32 val) {
     ADXB_SetLnkSw(self->adxb, val);
 }
 
-void ADXSJD_SetDefFmt(ADXSJD* self) {
-    ADXB_SetDefFmt(self->adxb);
+void ADXSJD_SetDefFmt(ADXSJD* self, void* fmt) {
+    ADXB_SetDefFmt(self->adxb, fmt);
 }
 
 void ADXSJD_EntryFltFunc(ADXSJD* self, ADXSJD_FLTFUNC func, void* obj) {
@@ -654,7 +654,7 @@ s32 ADXSJD_GetLpEndOfst(ADXSJD* self) {
     return ADXB_GetLpEndOfst(self->adxb);
 }
 
-s32 ADXSJD_GetDefOutVol(ADXSJD* self) {
+s16 ADXSJD_GetDefOutVol(ADXSJD* self) {
     if (ADXB_GetAinfLen(self->adxb) > 0) {
         if (self->status == 2 || self->status == 3) {
             return ADXB_GetDefOutVol(self->adxb);
@@ -663,7 +663,7 @@ s32 ADXSJD_GetDefOutVol(ADXSJD* self) {
     return 0;
 }
 
-s32 ADXSJD_GetDefPan(ADXSJD* self, s32 pan) {
+s16 ADXSJD_GetDefPan(ADXSJD* self, s32 pan) {
     if (ADXB_GetAinfLen(self->adxb) > 0) {
         if (self->status == 2 || self->status == 3) {
             return ADXB_GetDefPan(self->adxb, pan);

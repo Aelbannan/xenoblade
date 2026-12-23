@@ -1,11 +1,12 @@
 #include <harness_catalog.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
 /* 17.6 goto-gate: retail lays out a linear beq dispatch (cmpi B9/BA/BB) with
  * all five return blocks outlined after it plus a trailing `b` to the
  * >=0xBC check. Plain if/else-if inlines the returns (bne chain) and a
  * switch binary-searches the 3 consecutive cases (BA pivot) - neither
  * reaches FULL_MATCH. Gotos for multi-exit control-flow gates are OK. */
-int MPS_CheckDelim(const u8 *buf) {
+s32 MPS_CheckDelim(const u8 *buf) {
     int v;
     if (buf[0] != 0) goto ret0;
     if (buf[1] != 0) goto ret0;

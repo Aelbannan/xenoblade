@@ -1,7 +1,7 @@
 // sfd_adxt.c - Sofdec audio decode transfer module on top of the ADXT decoder
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tst.h"
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
@@ -9,46 +9,9 @@
 #define SFADXT_BLK_SIZ 0x12  /* bytes of one ADX block */
 #define SFADXT_BLK_SMPL 32   /* samples of one ADX block */
 
-/* adx_tlk.c, adx_tsvr.c */
-void ADXT_Init(void);
-void ADXT_Finish(void);
-ADXT_OBJ_* ADXT_Create(s32 maxNumChan, u8* work, s32 workSiz);
-void ADXT_Destroy(ADXT_OBJ_* adxt);
-void ADXT_StartSj(ADXT_OBJ_* adxt, SJ sj);
-void ADXT_Stop(ADXT_OBJ_* adxt);
-void ADXT_Pause(ADXT_OBJ_* adxt, s32 flg);
-void ADXT_TermSupply(ADXT_OBJ_* adxt);
-s32 ADXT_GetStat(ADXT_OBJ_* adxt);
-s32 ADXT_GetErrCode(ADXT_OBJ_* adxt);
-void ADXT_GetTime(ADXT_OBJ_* adxt, s32* time, s32* unit);
-s32 ADXT_GetSfreq(ADXT_OBJ_* adxt);
-s32 ADXT_GetNumSmpl(ADXT_OBJ_* adxt);
-s32 ADXT_GetNumChan(ADXT_OBJ_* adxt);
-void ADXT_SetOutPan(ADXT_OBJ_* adxt, s32 ch, s32 pan);
-s32 ADXT_GetOutPan(ADXT_OBJ_* adxt, s32 ch);
-void ADXT_SetOutVol(ADXT_OBJ_* adxt, s32 vol);
-s32 ADXT_GetOutVol(ADXT_OBJ_* adxt);
-void ADXT_SetTranspose(ADXT_OBJ_* adxt, s32 transpose, s32 cent);
-void ADXT_SetSvrFreq(ADXT_OBJ_* adxt, s32 freq);
-void ADXT_SetAutoRcvr(ADXT_OBJ_* adxt, s32 flg);
-void ADXT_SetTimeOfst(ADXT_OBJ_* adxt, u32 ofst);
-void ADXT_EntryFltFunc(ADXT_OBJ_* adxt, void* fn, void* arg);
-s32 ADXT_DiscardSmpl(ADXT_OBJ_* adxt, s32 num);
-s32 ADXT_InsertSilence(ADXT_OBJ_* adxt, s32 nchan, s32 nsmpl);
-s32 ADXT_IsHeader(u8* buf, s32 size, s32* hdrSiz);
-s32 ADXT_IsEndcode(u8* buf, s32 size, s32* endSiz);
-void criware_eu_803878BC(ADXT_OBJ_* adxt, void* fmt);
 void SFA_Init(void);
 void SFA_Finish(void);
-/* sj_rbf.c, sj_utl.c */
-SJ SJRBF_Create(u8* buf, s32 size, s32 extra);
-void SJ_SplitChunk(SJCK* ck, s32 size, SJCK* ck1, SJCK* ck2);
-/* sofdec */
-s32 SFLIB_SetErr(SfdHandle* self, u32 err_code);
-s32 SFSET_GetCond(SfdHandle* self, u32 idx);
-void SFSET_SetCond(SfdHandle* self, s32 idx, s32 val);
 int SFHDS_GetMuxVerNum(SfdHandle* self);
-s32 SFPLY_GetResetFlg(void);
 s32 SFCON_WriteTotSmplQue(SfdHandle* self, s32 lastSmpl, s32 value);
 int SFTIM_ChkRegularTime(SfdHandle* self, int* time, int* unit);
 void SFTIM_SetTimeFn(SfdHandle* self, SfdGetTimeFn fn, u32 idx);
@@ -56,18 +19,12 @@ void SFTIM_GetTimeOneFrmVideo(SfdHandle* self, int* time, int* unit);
 s32 SFTIM_GetAudioStartSample(SfdTim* tim, s32 sampleRate);
 s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 sampleRate, s32* fixed);
 void SFTIM_SetStartTime(SfdTim* tim, u32 time, u32 unit);
-int UTY_MemsetDword(u32* dst, u32 val, int num);
-int UTY_MulDiv(int a, int b, int c);
 u64 UTY_GetTmr(void);
 u64 UTY_GetTmrUnit(void);
-void UTY_InitTmr(s32 id);
 void UTY_FinishTmr(void);
-void MEM_Copy(void* dst, const void* src, u32 size);
 int memcmp(const void* s1, const void* s2, u32 size);
 double log(double x);
 
-extern SfdSys sSfdGlob;
-extern SfdTraceCtx* gpSfdCoreTraceCb;
 extern SfdTrcRec sTraceSfadxtExecServer;
 
 int SFADXT_Init(void);
@@ -109,7 +66,7 @@ SfdAdxtPara sfadxt_para;
 s32 sfadxt_adxterr;
 s32 sfadxt_stat;
 /* name-guess: the JP map has only lbl_8060A2C4 */
-static void (*sfadxt_seekfn)(ADXT_OBJ_* adxt, s32 numChan, s32 sfreq, s32 numSmpl);
+static void (*sfadxt_seekfn)(ADXT* adxt, s32 numChan, s32 sfreq, s32 numSmpl);
 
 void SFADXT_SetOutPan(SfdHandle* self, s32 ch, s32 pan) {
     ADXT_SetOutPan(((SfdAdxtInf*)self->trn[3].hdr)->adxt, ch, pan);
@@ -130,7 +87,7 @@ s32 SFADXT_GetOutVol(SfdHandle* self) {
 /* Plays at num / den of the recorded speed by transposing the decoder */
 void SFADXT_SetSpeed(SfdHandle* self, s32 speed, s32 base) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
     int transpose;
     int cent;
 
@@ -188,8 +145,8 @@ int SFADXT_Finish(void) {
 }
 
 /* ADXT filter hook: tells the concatenation control how much was decoded */
-void criware_803BD518(SfdHandle* self, void* arg1, void* arg2, s32 value, s32 lastSmpl) {
-    SFCON_WriteTotSmplQue(self, lastSmpl, value);
+void criware_803BD518(void* obj, s32 fmt, s32 nch, s32 sfreq, s32 nsmpl) {
+    SFCON_WriteTotSmplQue(obj, nsmpl, sfreq);
 }
 
 static void sfadxt_UpdateFlow(SfdHandle* self) {
@@ -200,11 +157,11 @@ static void sfadxt_UpdateFlow(SfdHandle* self) {
 
     SFBUF_RingGetSj(self, self->trn[3].bufIdx, &sj);
     SFBUF_GetFlowCnt(sj, &readCnt, &writeCnt);
-    self->flowSrcRead = SFBUF_UpdateFlowCnt((u32)(self->flowSrcRead >> 32), (u32)self->flowSrcRead, readCnt);
-    self->flowSrcWrite = SFBUF_UpdateFlowCnt((u32)(self->flowSrcWrite >> 32), (u32)self->flowSrcWrite, writeCnt);
+    self->plyInf.flowSrcRead = SFBUF_UpdateFlowCnt((u32)(self->plyInf.flowSrcRead >> 32), (u32)self->plyInf.flowSrcRead, readCnt);
+    self->plyInf.flowSrcWrite = SFBUF_UpdateFlowCnt((u32)(self->plyInf.flowSrcWrite >> 32), (u32)self->plyInf.flowSrcWrite, writeCnt);
     SFBUF_GetFlowCnt(w->sj, &readCnt, &writeCnt);
-    self->flowAdxtRead = SFBUF_UpdateFlowCnt((u32)(self->flowAdxtRead >> 32), (u32)self->flowAdxtRead, readCnt);
-    self->flowAdxtWrite = SFBUF_UpdateFlowCnt((u32)(self->flowAdxtWrite >> 32), (u32)self->flowAdxtWrite, writeCnt);
+    self->plyInf.flowAdxtRead = SFBUF_UpdateFlowCnt((u32)(self->plyInf.flowAdxtRead >> 32), (u32)self->plyInf.flowAdxtRead, readCnt);
+    self->plyInf.flowAdxtWrite = SFBUF_UpdateFlowCnt((u32)(self->plyInf.flowAdxtWrite >> 32), (u32)self->plyInf.flowAdxtWrite, writeCnt);
 }
 
 /* Hands the next piece of the input ring to the stream handler */
@@ -266,7 +223,7 @@ static void sfadxt_ChkPrepFlg(SfdHandle* self) {
 
 static void sfadxt_UpdateSvrFreq(SfdHandle* self) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
     s32 freq = SFSET_GetCond(self, 0x1b);
 
     if (w->svrFreq != freq) {
@@ -296,9 +253,9 @@ s32 SFADXT_ExecServer(SfdHandle* self) {
         sfadxt_UpdateSvrFreq(self);
     }
     if (gpSfdCoreTraceCb != NULL) {
-        sTraceSfadxtExecServer.exit.args[0].value = &self->flowSrcRead;
-        sTraceSfadxtExecServer.exit.args[1].value = &self->flowSrcWrite;
-        sTraceSfadxtExecServer.exit.args[2].value = &self->flowSkip;
+        sTraceSfadxtExecServer.exit.args[0].value = &self->plyInf.flowSrcRead;
+        sTraceSfadxtExecServer.exit.args[1].value = &self->plyInf.flowSrcWrite;
+        sTraceSfadxtExecServer.exit.args[2].value = &self->plyInf.flowSkip;
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfadxtExecServer.exit);
     }
     return ret;
@@ -442,7 +399,7 @@ void sfadxt_AdjustSync(SfdHandle* self, u8* buf, s32 size, s32* used) {
         }
     }
     *used = cut;
-    self->flowSkip += cut;
+    self->plyInf.flowSkip += cut;
 }
 
 /* Stream handler: drops the ADX header */
@@ -462,7 +419,7 @@ void sfadxt_ExcludeHdr(SfdHandle* self, u8* buf, s32 size, s32* used) {
         }
         w->feed = sfadxt_AdjustSync;
         *used = skip;
-        self->flowSkip += skip;
+        self->plyInf.flowSkip += skip;
     }
 }
 
@@ -534,7 +491,7 @@ void sfadxt_ExcludeSilence(SfdHandle* self, u8* buf, s32 size, s32* used) {
         buf += SFADXT_BLK_SIZ;
     }
     *used = skip;
-    self->flowSkip += skip;
+    self->plyInf.flowSkip += skip;
     if (sfadxt_GetFmt(self, &numChan, &sfreq) == 0) {
         w->silenceSmpl += skip / (numChan * SFADXT_BLK_SIZ) * SFADXT_BLK_SMPL;
     }
@@ -543,7 +500,7 @@ void sfadxt_ExcludeSilence(SfdHandle* self, u8* buf, s32 size, s32* used) {
 void sfadxt_ChkTermFlg(SfdHandle* self, s32 readLen) {
     s32 stat;
     SfdAdxtInf* w;
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
     s32 err;
     SfdTst* tst;
 
@@ -590,7 +547,7 @@ void sfadxt_ChkTermFlg(SfdHandle* self, s32 readLen) {
 }
 
 /* Whether the decoder has read the ADX header */
-static s32 sfadxt_IsDecInfo(ADXT_OBJ_* adxt) {
+static s32 sfadxt_IsDecInfo(ADXT* adxt) {
     return (u32)ADXT_GetStat(adxt) > 1;
 }
 
@@ -598,7 +555,7 @@ static s32 sfadxt_IsDecInfo(ADXT_OBJ_* adxt) {
 void sfadxt_SetAdxtHd(SfdHandle* self) {
     SfdAdxtInf* w = self->trn[3].hdr;
     SfdAdxtSync* sync = sfadxt_GetSync(self);
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
 
     if (sync == NULL) {
         return;
@@ -623,7 +580,7 @@ void sfadxt_SetAdxtHd(SfdHandle* self) {
 /* Keeps the decoder silent until SFADXT_Start() */
 static void sfadxt_WaitStart(SfdHandle* self) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
 
     w->waitStart = 1;
     ADXT_Pause(adxt, 1);
@@ -632,7 +589,7 @@ static void sfadxt_WaitStart(SfdHandle* self) {
 
 s32 SFADXT_Create(SfdHandle* self) {
     SfdAdxtInf* inf;
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
     SJ sj;
     s32 ret;
     SfdAoapIf* ao;
@@ -650,7 +607,7 @@ s32 SFADXT_Create(SfdHandle* self) {
         adxt = ADXT_Create(inf->para.maxNumChan, inf->para.work, inf->para.workSiz);
     } else {
         /* the decoder was kept over the reset */
-        adxt = sSfdGlob.adxt;
+        adxt = SFLIB_libwork.adxt;
     }
     if (adxt == NULL) {
         adxt = NULL;
@@ -735,7 +692,7 @@ s32 sfadxt_InitInf(SfdHandle* self, SfdAdxtInf* inf) {
 
 s32 sfadxt_GetTime(SfdHandle* self, s32* time, s32* unit) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
     SfdTst* tst = &self->tim.tst;
 
     if (SFTIM_ChkRegularTime(self, (int*)time, (int*)unit) == 0) {
@@ -769,7 +726,7 @@ s32 sfadxt_GetTime(SfdHandle* self, s32* time, s32* unit) {
     return 0;
 }
 
-static s32 sfadxt_DestroyAdxt(SfdHandle* self, ADXT_OBJ_* adxt) {
+static s32 sfadxt_DestroyAdxt(SfdHandle* self, ADXT* adxt) {
     SfdAdxtInf* w;
 
     if (SFPLY_GetResetFlg() != 1) {
@@ -779,13 +736,13 @@ static s32 sfadxt_DestroyAdxt(SfdHandle* self, ADXT_OBJ_* adxt) {
     /* keep the decoder for the player the reset creates */
     w = self->trn[3].hdr;
     ADXT_Stop(w->adxt);
-    sSfdGlob.adxt = adxt;
+    SFLIB_libwork.adxt = adxt;
     return 0;
 }
 
 s32 SFADXT_Destroy(SfdHandle* self) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
     SJ sj = w->sj;
     s32 ret;
 
@@ -804,13 +761,13 @@ int SFADXT_RequestStop(void) {
 }
 
 s32 SFADXT_Start(SfdHandle* self) {
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
     SfdAdxtInf* w = self->trn[3].hdr;
     SfdTst* tst = &self->tim.tst;
 
     adxt = w->adxt;
     w->waitStart = 0;
-    if (self->field_0x005c != 1) {
+    if (self->pause != 1) {
         ADXT_Pause(adxt, 0);
         SFTST_Pause(tst, 0);
     }
@@ -828,7 +785,7 @@ s32 SFADXT_Stop(SfdHandle* self) {
 static void sfadxt_Resume(SfdHandle* self) {
     SfdTst* tst = &self->tim.tst;
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
 
     adxt = w->adxt;
     if (w->waitStart != 1) {
@@ -840,7 +797,7 @@ static void sfadxt_Resume(SfdHandle* self) {
 /* mode: 0 = play on, 1 = pause, 2 = step one frame */
 s32 SFADXT_Pause(SfdHandle* self, s32* mode) {
     SfdAdxtInf* w = self->trn[3].hdr;
-    ADXT_OBJ_* adxt = w->adxt;
+    ADXT* adxt = w->adxt;
 
     switch (*mode) {
     case 0:
@@ -893,7 +850,7 @@ s32 SFADXT_AddRead(SfdHandle* self) {
 s32 SFADXT_Seek(SfdHandle* self) {
     SfdAdxtInf* w = self->trn[3].hdr;
     SfdAdxtSync* sync = sfadxt_GetSync(self);
-    ADXT_OBJ_* adxt;
+    ADXT* adxt;
 
     if (sync == NULL) {
         return 0;

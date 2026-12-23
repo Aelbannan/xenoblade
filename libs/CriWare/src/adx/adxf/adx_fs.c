@@ -1,141 +1,17 @@
+// ADXF library: files and archives.
+// libs/CriWare/src/adx/adxf/adx_fs.c
+
 #include <harness_catalog.h>
-
+#include <string.h>
+#include "libs/CriWare/src/adx/adxf/adxf.h"
 #include "libs/CriWare/src/adx/adxf/adxf_mes.h"
+#include "libs/CriWare/src/adx/adxf/adx_fcch.h"
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
 
-#define ADX_FS_WORK  adxf_workarea
-#define ADX_FS_FLAG  adxf_pt_stat
+char* CRICRW_Strncpy(char* dst, s32 size, const char* src, s32 len);
 
-extern void ADXCRS_Enter(void);
-extern void ADXCRS_Leave(void);
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-extern void ADXERR_CallErrFunc1_(const char *);
-extern int ADXSTM_IsOpened(void *);
-extern s32 ADXSTM_IsOpenReq(void *);
-extern u32 ADXSTM_GetFileLen(void *);
-
-extern void *ADXSTM_Create(void *, int);
-extern void ADXSTM_Destroy(void *);
-extern void ADXSTM_BindFileNw(void *, void *, u32, u32, s64);
-extern void ADXSTM_ReleaseFile(void *);
-extern s32 ADXSTM_GetStat(void *);
-extern int ADXSTM_Seek(void *, int);
-extern s32 ADXSTM_Tell(void *);
-extern u32 ADXSTM_GetFileSct(void *);
-extern s32 ADXSTM_Start2(void *, u32);
-extern void ADXSTM_Stop(void *);
-extern void ADXSTM_SetEos(void *, s32);
-extern s32 ADXSTM_SetReqRdSize(void *, u32);
-extern s64 ADXSTM_GetFileLen64(void *);
-extern void ADXSTM_SetPause(void *, u32);
-extern void ADXSTM_SetSj(void *, void *);
-extern void ADXF_Ocbi(const void *, u32);
-extern void *SJRBF_Create(void *pool_mem, u32 buf_size, u32 xtr_size);
-extern void *memset(void *, int, unsigned long);
-extern int memcmp(const void *, const void *, unsigned long);
-
-void ADXT_ExecFsSvr(void);
-void adxt_ExecFsSvr(void);
-
-/* ADX file partition / work-item structure.
- * Shared header layout: flag at 0x0, signed status at 0x1, ADXSTM handle at
- * 0x4, sector count at 0x8. Work items are 0x34 bytes each. */
-struct AdxFsCb;
-
-struct AdxFsWork {
-    s8    flag;      /* 0x00 */
-    s8    status;    /* 0x01 */
-    s8    b2;        /* 0x02 */
-    s8    b3;        /* 0x03 */
-    void* fstm;      /* 0x04 */
-    struct AdxFsCb *sj; /* 0x08 SJRBF sector cache of a pending adxf_ReadNw32 */
-    u32   field_0C;  /* 0x0C */
-    u32   field_10;  /* 0x10 */
-    u32   field_14;  /* 0x14 */
-    u32   field_18;  /* 0x18 */
-    u32   field_1C;  /* 0x1C */
-    void *rdbuf;     /* 0x20 caller's read buffer (cache flush range) */
-    u32   rdsize;    /* 0x24 */
-    u32   field_28;  /* 0x28 */
-    u32   field_2C;  /* 0x2C */
-    u32   field_30;  /* 0x30 */
-};  /* size 0x34 */
-
-
-/* ADX FS request-queue entry (16 slots). */
-struct AdxFsReq {
-    s8    flag;   /* 0x00 request type */
-    s8    status; /* 0x01 */
-    u16   seq;    /* 0x02 */
-    void *work;   /* 0x04 */
-    s32   p1;     /* 0x08 */
-    s32   p2;     /* 0x0C */
-};  /* size 0x10 */
-
-
-/* ADX partition (pointed to by adxf_pttbl[ptid]). Shares the 0x10-byte
- * header with AdxFsWork; the partition name and file table follow. The file
- * table tail at 0x118 is read either as a 32-bit total length + per-file u32
- * lengths (word mode, field_0F==1) or as a u16 length + per-file u16 sector
- * offsets (halfword mode), depending on the flag at 0x0F. */
-struct AdxFsPt {
-    s8    flag;          /* 0x00 */
-    s8    status;        /* 0x01 */
-    s8    b2;            /* 0x02 */
-    s8    b3;            /* 0x03 */
-    void* fstm;          /* 0x04 */
-    s32   sectCnt;       /* 0x08 */
-    union {
-        u32   field_0C;  /* 0x0C */
-        u16   hw_0C;     /* 0x0C */
-        struct {
-            u8  b0C;     /* 0x0C */
-            u8  b0D;     /* 0x0D */
-            s8  b0E;     /* 0x0E */
-            s8  b0F;     /* 0x0F */
-        } b;
-    } hdr;               /* 0x0C */
-    char  name[0x100];   /* 0x10 */
-    u32   field_110;     /* 0x110 */
-    u32   field_114;     /* 0x114 */
-    union {
-        s32   total;     /* 0x118 word-mode total length */
-        struct {
-            u16   len;   /* 0x118 */
-            u16   offs[1]; /* 0x11A */
-        } hw;             /* halfword mode */
-    } file;              /* 0x118 */
-    s32   field_11C[1];  /* 0x11C word-mode per-file lengths */
-};
-
-extern char *CRICRW_Strncpy(char *dst, void *ignored, const char *src, size_t n);
-
-/* SJ object vtable - the first word of every SJRBF/SJMEM object points to
- * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
- * Slot names come from the retail vtable relocations: slot 3 = Destroy,
- * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
- * 9 = get-avail (SJRBF_GetNumData / SJMEM GetNumData), 10 = IsGetChunk,
- * 11 = EntryErrFunc. Slots 0-2 are NULL in retail (reserved base-object
- * methods). */
-struct SjObjVtbl {
-    void (*reserved0)(void *self);                               /* 0x00 NULL in retail */
-    void (*reserved1)(void *self);                               /* 0x04 NULL in retail */
-    void (*reserved2)(void *self);                               /* 0x08 NULL in retail */
-    void (*destroy)(void *self);                                 /* 0x0C SJRBF_Destroy */
-    void *(*getUuid)(void *self);                                /* 0x10 SJRBF_GetUuid */
-    void (*reset)(void *self);                                   /* 0x14 SJRBF_Reset */
-    int (*getChunk)(void *self, int mode, int size, void *out);  /* 0x18 SJRBF_GetChunk */
-    int (*ungetChunk)(void *self, int mode, void *chunk);        /* 0x1C SJRBF_UngetChunk */
-    int (*putChunk)(void *self, int mode, void *chunk);          /* 0x20 SJRBF_PutChunk */
-    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF_GetNumData */
-    int (*isGetChunk)(void *self, int mode, int size, int *out); /* 0x28 SJRBF_IsGetChunk */
-    void (*entryErrFunc)(void *self, void *cb, void *arg);       /* 0x2C SJRBF_EntryErrFunc */
-};
-
-/* Sector-cache flush callback: while a read is pending, work->sj
- * stashes the SJRBF used as the read cache (retail adxf_ReadNw32 calls
- * SJRBF_Create and stores the handle at work+0x08); flushing the cache
- * calls its destroy slot. */
 __attribute__((aligned(8))) const ADXF_MES adxf_mes = {
     "E9040801:partition ID is range outside.(adxf_ChkPrmPt)",
     "E9040802:'ptinfo' is NULL.(adxf_ChkPrmPt)",
@@ -186,102 +62,79 @@ __attribute__((aligned(8))) const ADXF_MES adxf_mes = {
 };
 
 
-/* The named error strings live in the ADXF_MES object above. */
-/* Retail .bss objects (defined at the end of the file). */
-extern unsigned char adxf_ptwork[0x340];        /* 0x000 partition work areas (16 x AdxFsWork) */
-extern struct AdxFsPt *adxf_pttbl[256];                    /* 0x340 partition table */
-extern struct AdxFsReq adxf_reqslot[16];         /* 0x740 request slots */
-extern u16 adxf_reqseq[16];                     /* 0x840 request sequence state */
-extern s32 adxf_reqidx;                         /* 0x860 signed request index (retail uses a signed %16) */
-extern s32 adxf_obci_flag;                         /* 0x864 */
-extern u32 adxf_ftbl_idx;                         /* 0x868 */
-extern struct AdxFsPt* adxf_curpt;             /* 0x86C current partition */
-extern s32 adxf_pt_id;                         /* 0x870 */
-extern s32 adxf_pt_stat;                         /* 0x874 */
-extern u32 adxf_ftbl_buf;                         /* 0x878 */
-extern u32 adxf_ftbl_nsct;                         /* 0x87C */
-extern unsigned char adxf_workarea[0x2080];       /* 0x880 work area */
+/* .bss of this unit, defined at the end of the file */
+extern u8* adxf_ldpt_buf;          /* where the header of the archive is read to ... */
+extern s32 adxf_ldpt_rdsct;         /* ... and its size */
+extern u8 adxf_ldpt_work[0x2080];
 
-struct AdxFsCb {
-    struct SjObjVtbl *vt;   /* 0x00 */
-};  /* size 0x4 */
+s32 adxf_LoadPtBothNw(s32 ptid, s32 srcPtid, s32 srcFlid, const char* fname, void* dir, s32 ofst, s32 nsct,
+                      ADXF_PTINFO* ptinfo, u8* tmpbuf, s32 tbsize, s32 type);
+s32 adxf_GetPtStat(s32 ptid);
+ADXF* adxf_CreateAdxFs(void);
+s32 adxf_ReadNw32(ADXF* adxf, s32 nsct, void* buf);
+s32 adxf_Stop(ADXF* adxf);
+void adxf_ExecOne(ADXF* adxf);
+s32 adxf_Seek(ADXF* adxf, s32 pos, s32 type);
+s32 adxf_GetFnameRangeEx(s32 ptid, s32 flid, char* fname, void** dir, s32* ofst, s32* nsct, s32* size);
 
-/* internal stubs */
-int adxf_LoadPtBothNw(s32 ptid, int src_ptid, int src_flid, const char *fname, u32 dir, int ofst, int nsct, struct AdxFsPt *ptinfo, u32 tmpbuf, int tbsize, int mode);
-int adxf_GetPtStat(int a);
-void *adxf_CreateAdxFs(void);
-int adxf_ReadNw32(struct AdxFsWork *work, int nsct, void *buf);
-int adxf_Stop(void *a);
-void adxf_ExecOne(struct AdxFsWork *work);
-int adxf_Seek(void *a, int b, int c);
-int adxf_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d);
+static inline void adxf_PutLog(u8 cmd, u8 end, const void* obj, s32 prm1, s32 prm2) {
+    ADXF_LOG* log = &adxf_cmd_hstry[adxf_hstry_no % ADXF_MAX_LOG];
 
-static inline void adxf_PutLog(u8 flag, u8 status, void *work, s32 p1, s32 p2) {
-    struct AdxFsReq *req = &adxf_reqslot[adxf_reqidx % 16];
-    if (status == 0) {
-        adxf_reqseq[flag]++;
-    }
-    req->flag = flag;
-    req->status = status;
-    req->seq = adxf_reqseq[flag];
-    req->work = work;
-    req->p1 = p1;
-    req->p2 = p2;
-    adxf_reqidx = (adxf_reqidx % 16) + 1;
+    if (end == 0) adxf_cmd_ncall[cmd]++;
+    log->cmd = cmd;
+    log->end = end;
+    log->cnt = adxf_cmd_ncall[cmd];
+    log->obj = obj;
+    log->prm1 = prm1;
+    log->prm2 = prm2;
+    adxf_hstry_no = adxf_hstry_no % ADXF_MAX_LOG + 1;
 }
 
-static int adxf_IsOpened(struct AdxFsWork *work) {
-    if (work == NULL) {
+static s32 adxf_IsOpened(ADXF* adxf) {
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e2005121504);
         return 0;
     }
-    return ADXSTM_IsOpened(work->fstm);
+    return ADXSTM_IsOpened(adxf->stm);
 }
 
-static int adxf_GetStat(struct AdxFsWork *work) {
-    if (work == NULL) {
+static s32 adxf_GetStat(ADXF* adxf) {
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040832);
         return -3;
     }
-    return work->status;
+    return adxf->stat;
 }
 
-/* Run the file server until the open request finishes or is dropped. */
-static void adxf_WaitOpen(struct AdxFsWork *work) {
+/* Runs the file server until the file has been opened or the request dropped */
+static void adxf_WaitOpen(ADXF* adxf) {
     while (1) {
-        if (adxf_IsOpened(work) == 1) {
-            break;
-        }
-        if (ADXSTM_IsOpenReq(work->fstm) == 0) {
-            break;
-        }
+        if (adxf_IsOpened(adxf) == 1) break;
+        if (ADXSTM_IsOpenReq(adxf->stm) == 0) break;
         ADXT_ExecFsSvr();
     }
 }
 
-/* Wait for a pending open, stop and release the stream, then clear the handle. */
-static inline void adxf_Close(struct AdxFsWork *work) {
-    void *stm;
+static inline void adxf_Close(ADXF* adxf) {
+    ADXSTM* stm;
 
-    adxf_PutLog(3, 0, work, -1, -1);
-    if (work != NULL) {
-        adxf_WaitOpen(work);
-        if (work->status == 2) {
-            adxf_Stop(work);
-        }
-        if (work->fstm != NULL) {
-            work->flag = 0;
-            stm = work->fstm;
-            work->fstm = NULL;
+    adxf_PutLog(ADXF_CMD_CLOSE, 0, adxf, -1, -1);
+    if (adxf != NULL) {
+        adxf_WaitOpen(adxf);
+        if (adxf->stat == ADXF_STAT_READING) adxf_Stop(adxf);
+        if (adxf->stm != NULL) {
+            adxf->used = 0;
+            stm = adxf->stm;
+            adxf->stm = NULL;
             ADXSTM_ReleaseFile(stm);
             ADXSTM_Destroy(stm);
         }
-        memset(work, 0, 0x34);
-        adxf_PutLog(3, 1, work, -1, -1);
+        memset(adxf, 0, sizeof(ADXF));
+        adxf_PutLog(ADXF_CMD_CLOSE, 1, adxf, -1, -1);
     }
 }
 
-static int adxf_ReadNw(struct AdxFsWork *adxf, int nsct, void *buf) {
+static s32 adxf_ReadNw(ADXF* adxf, s32 nsct, void* buf) {
     if ((u32)buf & 0x1F) {
         ADXERR_CallErrFunc1_(adxf_mes.e0120401);
         return -3;
@@ -289,57 +142,59 @@ static int adxf_ReadNw(struct AdxFsWork *adxf, int nsct, void *buf) {
     return adxf_ReadNw32(adxf, nsct, buf);
 }
 
-/* Close the partition's stream handle and forget the load in progress. */
+/* Ends the loading of an archive */
 static inline void adxf_ClosePt(void) {
-    adxf_Close((struct AdxFsWork *)adxf_curpt);
-    adxf_curpt = NULL;
-    adxf_ftbl_idx = 0;
-    adxf_ftbl_nsct = 0;
+    adxf_Close(adxf_ldptnw_hn);
+    adxf_ldptnw_hn = NULL;
+    adxf_flno = 0;
+    adxf_ldpt_rdsct = 0;
 }
 
-/* ADXF_LoadPartitionNw - external wrapper */
-s32 ADXF_LoadPartitionNw(s32 ptid, const char *fname, u32 dir, struct AdxFsPt *ptinfo) {
-    u32 work;
-    s32 r;
-    ADXCRS_Enter();
-    work = ((u32)&adxf_workarea + 0x1F) & ~0x1Fu;
-    r = adxf_LoadPtBothNw(ptid, 0, 0, fname, dir, 0, 0xFFFFF, ptinfo, work, 0x800, 0);
-    ADXCRS_Leave();
-    return r;
-}
-
-/* adxf_LoadPtBothNw - internal implementation */
-int adxf_LoadPtBothNw(s32 ptid, int src_ptid, int src_flid, const char *fname, u32 dir, int ofst, int nsct, struct AdxFsPt *ptinfo, u32 tmpbuf, int tbsize, int mode) {
-    struct AdxFsWork *work;
+s32 ADXF_LoadPartitionNw(s32 ptid, const char* fname, void* dir, ADXF_PTINFO* ptinfo) {
+    u8* tmpbuf;
     s32 ret;
-    u32 rng2_b, rng2_c, rng2_d;
-    u32 rng_b, rng_c, rng_d, rng_a;
 
-    if ((s32)adxf_pt_stat == 2) {
+    ADXCRS_Enter();
+    tmpbuf = (u8*)(((u32)adxf_ldpt_work + 0x1F) & ~0x1F);
+    ret = adxf_LoadPtBothNw(ptid, 0, 0, fname, dir, 0, ADXF_NSCT_ALL, ptinfo, tmpbuf, ADXF_SCT_SIZE, 0);
+    ADXCRS_Leave();
+    return ret;
+}
+
+/* Begins to load an archive: the file `fname`, or file `srcFlid` of the archive `srcPtid` */
+s32 adxf_LoadPtBothNw(s32 ptid, s32 srcPtid, s32 srcFlid, const char* fname, void* dir, s32 ofst, s32 nsct,
+                      ADXF_PTINFO* ptinfo, u8* tmpbuf, s32 tbsize, s32 type) {
+    ADXF* adxf;
+    s32 ret;
+    s32 ptOfst, ptNsct, ptSize;
+    s32 srcOfst, srcNsct, srcSize;
+    void* srcDir;
+
+    if (adxf_ldptnw_last_stat == ADXF_STAT_READING) {
         ADXERR_CallErrFunc1_(adxf_mes.e20040917);
         return -1;
     }
 
-    if (adxf_curpt != NULL) {
-        adxf_Close((struct AdxFsWork *)adxf_curpt);
-        adxf_curpt = NULL;
+    if (adxf_ldptnw_hn != NULL) {
+        adxf_Close(adxf_ldptnw_hn);
+        adxf_ldptnw_hn = NULL;
     }
 
-    adxf_pt_id = -1;
-    adxf_pt_stat = 1;
+    adxf_ldptnw_ptid = -1;
+    adxf_ldptnw_last_stat = ADXF_STAT_STOP;
 
-    if (tmpbuf == 0) {
+    if (tmpbuf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e1110701);
-        adxf_pt_stat = 4;
+        adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
         return -3;
     }
     if (tbsize <= 0) {
         ADXERR_CallErrFunc1_(adxf_mes.e1110702);
-        adxf_pt_stat = 4;
+        adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
         return -3;
     }
 
-    if ((u32)ptid > 0xFF) {
+    if ((u32)ptid > ADXF_MAX_PT - 1) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040801);
         ret = -3;
     } else if (ptinfo == NULL) {
@@ -349,386 +204,353 @@ int adxf_LoadPtBothNw(s32 ptid, int src_ptid, int src_flid, const char *fname, u
         ret = 0;
     }
     if (ret < 0) {
-        adxf_pt_stat = 4;
+        adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
         return ret;
     }
 
-    if ((s32)adxf_pt_id >= 0) {
+    if (adxf_ldptnw_ptid >= 0) {
         ADXERR_CallErrFunc1_(adxf_mes.e0042401);
-        adxf_pt_stat = 4;
+        adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
         return -1;
     }
 
-    adxf_pt_stat = 2;
-    adxf_pt_id = ptid;
-    adxf_ftbl_idx = 0;
+    adxf_ldptnw_last_stat = ADXF_STAT_READING;
+    adxf_ldptnw_ptid = ptid;
+    adxf_flno = 0;
     memset(ptinfo, 0, 0x11C);
-    adxf_pttbl[ptid] = ptinfo;
-    *(u32 *)ptinfo = 0;
+    adxf_ptinfo[ptid] = ptinfo;
+    ptinfo->field_0x00 = 0;
 
     if (fname == NULL) {
-        adxf_PutLog(2, 0, (void *)src_ptid, src_flid, -1);
-        work = (struct AdxFsWork *)adxf_CreateAdxFs();
-        if (work != NULL) {
-            if (adxf_GetFnameRangeEx(src_ptid, src_flid, NULL, &rng_a, &rng_b, &rng_c, &rng_d) >= 0) {
-                work->field_2C = rng_b;
-                work->field_30 = rng_a;
-                work->field_10 = 0;
-                {
-                    struct AdxFsPt *src_pt = adxf_pttbl[src_ptid];
-                    work->field_0C = rng_c;
-                    ADXSTM_BindFileNw(work->fstm, src_pt->name, work->field_30, rng_b, (s64)(s32)rng_d);
-                }
+        adxf_PutLog(ADXF_CMD_OPENAFS, 0, (void*)srcPtid, srcFlid, -1);
+        adxf = adxf_CreateAdxFs();
+        if (adxf != NULL) {
+            if (adxf_GetFnameRangeEx(srcPtid, srcFlid, NULL, &srcDir, &srcOfst, &srcNsct, &srcSize) >= 0) {
+                ADXF_PTINFO* src;
+
+                adxf->ofst = srcOfst;
+                adxf->dir = srcDir;
+                adxf->pos = 0;
+                src = adxf_ptinfo[srcPtid];
+                adxf->fnsct = srcNsct;
+                ADXSTM_BindFileNw(adxf->stm, src->fname, adxf->dir, srcOfst, (s64)srcSize);
             }
         }
-        adxf_PutLog(2, 1, (void *)src_ptid, src_flid, -1);
-        adxf_curpt = (struct AdxFsPt *)work;
-        if (work == NULL) {
+        adxf_PutLog(ADXF_CMD_OPENAFS, 1, (void*)srcPtid, srcFlid, -1);
+        adxf_ldptnw_hn = adxf;
+        if (adxf == NULL) {
             ADXERR_CallErrFunc1_(adxf_mes.e9040804);
-            adxf_pt_stat = 4;
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             return -1;
         }
-        ret = adxf_GetFnameRangeEx(src_ptid, src_flid, ptinfo->name, &dir, &rng2_b, &rng2_c, &rng2_d);
+        ret = adxf_GetFnameRangeEx(srcPtid, srcFlid, ptinfo->fname, &dir, &ptOfst, &ptNsct, &ptSize);
         if (ret < 0) {
-            adxf_pt_stat = 4;
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             return ret;
         }
-        ptinfo->field_114 = rng2_b;
+        ptinfo->ofst = ptOfst;
     } else {
-        u32 d;
-        CRICRW_Strncpy(ptinfo->name, (void *)0x100, fname, 0x100);
-        d = dir;
-        adxf_PutLog(1, 0, ptinfo->name, (s32)d, -1);
-        work = (struct AdxFsWork *)adxf_CreateAdxFs();
-        if (work != NULL) {
-            work->field_2C = ofst;
-            work->field_30 = d;
-            work->field_10 = 0;
-            work->field_0C = nsct;
-            ADXSTM_BindFileNw(work->fstm, ptinfo->name, d, ofst, (s64)nsct << 11);
+        void* fdir;
+
+        CRICRW_Strncpy(ptinfo->fname, 0x100, fname, 0x100);
+        fdir = dir;
+        adxf_PutLog(ADXF_CMD_OPEN, 0, ptinfo->fname, (s32)fdir, -1);
+        adxf = adxf_CreateAdxFs();
+        if (adxf != NULL) {
+            adxf->ofst = ofst;
+            adxf->dir = fdir;
+            adxf->pos = 0;
+            adxf->fnsct = nsct;
+            ADXSTM_BindFileNw(adxf->stm, ptinfo->fname, fdir, ofst, (s64)nsct << 11);
         }
-        adxf_PutLog(1, 1, ptinfo->name, (s32)d, -1);
-        adxf_curpt = (struct AdxFsPt *)work;
-        if (work == NULL) {
+        adxf_PutLog(ADXF_CMD_OPEN, 1, ptinfo->fname, (s32)fdir, -1);
+        adxf_ldptnw_hn = adxf;
+        if (adxf == NULL) {
             ADXERR_CallErrFunc1_(adxf_mes.e9040804);
-            adxf_pt_stat = 4;
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             return -1;
         }
-        ptinfo->field_114 = ofst;
+        ptinfo->ofst = ofst;
     }
 
-    ptinfo->field_110 = dir;
-    ptinfo->hdr.b.b0E = 0;
-    ptinfo->hdr.b.b0F = (s8)mode;
-    adxf_ftbl_buf = tmpbuf;
-    adxf_ftbl_nsct = tbsize / 0x800;
-    ptinfo->sectCnt = 0;
+    ptinfo->dir = dir;
+    ptinfo->field_0x0e = 0;
+    ptinfo->type = type;
+    adxf_ldpt_buf = tmpbuf;
+    adxf_ldpt_rdsct = tbsize / ADXF_SCT_SIZE;
+    ptinfo->nfile = 0;
     return 0;
 }
 
-int ADXF_GetPtStat(int a) {
-    int r;
+s32 ADXF_GetPtStat(s32 ptid) {
+    s32 stat;
+
     ADXCRS_Enter();
-    r = adxf_GetPtStat(a);
+    stat = adxf_GetPtStat(ptid);
     ADXCRS_Leave();
-    return r;
+    return stat;
 }
 
-/* 32-bit field read used by the ADX partition table parser (byte 0 of the
- * field ends up in the low byte of the result, matching retail codegen). */
-#define ADX_RD32(p) ((u32)(p)[0] | ((u32)(p)[1] << 8) | ((u32)(p)[2] << 16) | ((u32)(p)[3] << 24))
+/* AFS files are little endian */
+#define ADXF_GET_LE32(p) ((u32)(p)[0] | ((u32)(p)[1] << 8) | ((u32)(p)[2] << 16) | ((u32)(p)[3] << 24))
 
-/* adxf_GetPtStat - report/refresh the status of the current ADX partition.
- * ptid must equal the registered partition count (adxf_pt_id). For an
- * open partition (status==1) this queues a 32-sector-aligned buffered read of
- * the file table; for a loaded partition (status==3) it (re)builds the
- * in-memory file table from the read buffer - a word table when the mode flag
- * at 0x0F is 1, a halfword sector table otherwise. */
-int adxf_GetPtStat(int ptid) {
-    struct AdxFsPt *pt;
-    u8 *buf;
-    int ofs;
-    struct AdxFsPt *cur;
-    int nfiles;
-    int opened;
-    struct AdxFsWork *work;
-    int val;
-    int sct;
-    u16 *htot;
-    u8 *p;
-    u16 *htbl;
-    u32 *wtot;
-    int i;
-    int cnt;
-    u32 *wtbl;
-    s8 status;
+/* Goes on with the loading of archive `ptid`: "AFS\0", the number of files, then the
+ * offset and the size of every file */
+s32 adxf_GetPtStat(s32 ptid) {
+    ADXF_PTINFO* pt;
+    u8* buf;
+    s32 ofs;
+    ADXF* cur;
+    s32 nfiles;
+    s32 opened;
+    ADXF* adxf;
+    s32 val;
+    s32 sct;
+    u16* sctTop;
+    u8* p;
+    u16* sctSize;
+    s32* byteTop;
+    s32 i;
+    s32 cnt;
+    s32* byteSize;
+    s8 stat;
 
-    htbl = NULL;
-    htot = NULL;
-    wtbl = NULL;
-    wtot = NULL;
+    sctSize = NULL;
+    sctTop = NULL;
+    byteSize = NULL;
+    byteTop = NULL;
 
-    if (ptid != adxf_pt_id) {
+    if (ptid != adxf_ldptnw_ptid) {
         ADXERR_CallErrFunc1_(adxf_mes.e0041303);
         return -3;
     }
-    cur = adxf_curpt;
-    if (cur == NULL && adxf_pt_id != -1) {
-        return adxf_pt_stat;
+    cur = adxf_ldptnw_hn;
+    if (cur == NULL && adxf_ldptnw_ptid != -1) return adxf_ldptnw_last_stat;
+
+    stat = adxf_GetStat(adxf_ldptnw_hn);
+    if (stat == ADXF_STAT_ERROR) {
+        adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
+        return ADXF_STAT_ERROR;
     }
-    status = adxf_GetStat((struct AdxFsWork *)adxf_curpt);
-    if (status == 4) {
-        adxf_pt_stat = 4;
-        return 4;
-    }
-    work = (struct AdxFsWork *)adxf_curpt;
+    adxf = adxf_ldptnw_hn;
     ADXCRS_Enter();
-    opened = adxf_IsOpened(work);
+    opened = adxf_IsOpened(adxf);
     ADXCRS_Leave();
-    if (opened == 0) {
-        return adxf_pt_stat;
-    }
+    if (opened == 0) return adxf_ldptnw_last_stat;
 
-    if (status == 1) {
-        /* partition open: issue a buffered read of the file table */
-        if (adxf_ReadNw((struct AdxFsWork *)adxf_curpt, adxf_ftbl_nsct, (void *)adxf_ftbl_buf) < 0) {
-            adxf_Close((struct AdxFsWork *)adxf_curpt);
-            adxf_pt_stat = 4;
-            return 4;
+    if (stat == ADXF_STAT_STOP) {
+        if (adxf_ReadNw(adxf_ldptnw_hn, adxf_ldpt_rdsct, adxf_ldpt_buf) < 0) {
+            adxf_Close(adxf_ldptnw_hn);
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
+            return ADXF_STAT_ERROR;
         }
-        return adxf_pt_stat;
+        return adxf_ldptnw_last_stat;
     }
 
-    adxf_pt_stat = status;
-    if (status != 3) {
-        return status;
-    }
+    adxf_ldptnw_last_stat = stat;
+    if (stat != ADXF_STAT_READEND) return stat;
 
-    /* a chunk of the AFS header has been read: append it to the file table */
-    pt = adxf_pttbl[ptid];
-    if (pt->hdr.b.b0F == 1) {
-        wtot = (u32 *)&pt->file;
-        wtbl = wtot + 1;
+    pt = adxf_ptinfo[ptid];
+    if (pt->type == 1) {
+        byteTop = &pt->tbl.byte.top;
+        byteSize = byteTop + 1;
     } else {
-        htot = (u16 *)&pt->file;
-        htbl = htot + 1;
+        sctTop = &pt->tbl.sct.top;
+        sctSize = sctTop + 1;
     }
-    if (pt->sectCnt == 0) {
-        buf = (u8 *)adxf_ftbl_buf;
+    if (pt->nfile == 0) {
+        buf = adxf_ldpt_buf;
         if (memcmp(buf, adxf_mes.afs, 3) != 0) {
             ADXERR_CallErrFunc1_(adxf_mes.e0040701);
-            adxf_pt_stat = 4;
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             adxf_ClosePt();
-            return adxf_pt_stat;
+            return adxf_ldptnw_last_stat;
         }
-        nfiles = ADX_RD32(buf + 4);
+        nfiles = ADXF_GET_LE32(buf + 4);
         if (nfiles > 0x10000) {
             ADXERR_CallErrFunc1_(adxf_mes.e0040702);
-            adxf_pt_stat = 4;
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             adxf_ClosePt();
-            return adxf_pt_stat;
+            return adxf_ldptnw_last_stat;
         }
-        pt->hdr.hw_0C = nfiles;
-        pt->sectCnt = pt->hdr.hw_0C;
-        if (pt->hdr.b.b0F == 1) {
-            pt->fstm = (void *)((((u32)pt->sectCnt + 1) * 4 + 0x11C) & ~3u);
+        pt->nentry = nfiles;
+        pt->nfile = pt->nentry;
+        if (pt->type == 1) {
+            pt->size = ((pt->nfile + 1) * 4 + 0x11C) & ~3;
         } else {
-            pt->fstm = (void *)((((u32)pt->sectCnt + 1) * 2 + 0x11A) & ~3u);
+            pt->size = ((pt->nfile + 1) * 2 + 0x11A) & ~3;
         }
-        if (pt->hdr.b.b0F == 1) {
-            *wtot = ADX_RD32((u8 *)adxf_ftbl_buf + 8);
+        if (pt->type == 1) {
+            *byteTop = ADXF_GET_LE32(adxf_ldpt_buf + 8);
         } else {
-            *htot = (int)ADX_RD32((u8 *)adxf_ftbl_buf + 8) / 0x800;
+            *sctTop = (s32)ADXF_GET_LE32(adxf_ldpt_buf + 8) / ADXF_SCT_SIZE;
         }
         i = 3;
     } else {
         i = 1;
     }
 
-    cnt = (int)(adxf_ftbl_nsct * 0x800) / 4;
+    cnt = adxf_ldpt_rdsct * ADXF_SCT_SIZE / 4;
     for (ofs = i * 4; i < cnt; ofs += 8, i += 2) {
-        if (pt->hdr.b.b0F == 1) {
-            /* word table: one 32-bit length per file */
-            wtbl[adxf_ftbl_idx++] = ADX_RD32((u8 *)adxf_ftbl_buf + ofs);
+        if (pt->type == 1) {
+            byteSize[adxf_flno++] = ADXF_GET_LE32(adxf_ldpt_buf + ofs);
         } else {
-            /* halfword table: file lengths rounded up to sectors */
-            p = (u8 *)adxf_ftbl_buf + ofs;
-            val = ADX_RD32(p);
-            sct = val / 0x800;
-            if (val % 0x800 > 0) {
-                sct++;
-            }
+            p = adxf_ldpt_buf + ofs;
+            val = ADXF_GET_LE32(p);
+            sct = val / ADXF_SCT_SIZE;
+            if (val % ADXF_SCT_SIZE > 0) sct++;
             if ((sct & 0xFFFF0000) != 0) {
                 ADXERR_CallErrFunc1_(adxf_mes.e2122501);
-                adxf_pt_stat = 4;
+                adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
                 adxf_ClosePt();
-                return adxf_pt_stat;
+                return adxf_ldptnw_last_stat;
             }
-            htbl[adxf_ftbl_idx++] = sct;
+            sctSize[adxf_flno++] = sct;
         }
-        if ((s32)adxf_ftbl_idx >= pt->sectCnt) {
-            adxf_pt_stat = 3;
+        if (adxf_flno >= pt->nfile) {
+            adxf_ldptnw_last_stat = ADXF_STAT_READEND;
             adxf_ClosePt();
             break;
         }
     }
     if (i >= cnt) {
-        /* read the next chunk of the file table */
-        if (adxf_ReadNw((struct AdxFsWork *)adxf_curpt, adxf_ftbl_nsct, (void *)adxf_ftbl_buf) < 0) {
-            adxf_pt_stat = 4;
+        /* the header goes on */
+        if (adxf_ReadNw(adxf_ldptnw_hn, adxf_ldpt_rdsct, adxf_ldpt_buf) < 0) {
+            adxf_ldptnw_last_stat = ADXF_STAT_ERROR;
             adxf_ClosePt();
         } else {
-            adxf_pt_stat = adxf_GetStat((struct AdxFsWork *)adxf_curpt);
+            adxf_ldptnw_last_stat = adxf_GetStat(adxf_ldptnw_hn);
         }
     }
-    return adxf_pt_stat;
+    return adxf_ldptnw_last_stat;
 }
 
-/* adxf_CreateAdxFs - find a free work slot, allocate its stream handle, and
- * mark it busy. Returns the work pointer, or NULL on failure. */
-void *adxf_CreateAdxFs(void) {
-    int i;
-    struct AdxFsWork *p;
-    struct AdxFsWork *work = NULL;
-    for (p = (struct AdxFsWork*)adxf_ptwork, i = 0; i < 16; p++, i++) {
-        if (p->flag == 0) {
-            work = (struct AdxFsWork*)(adxf_ptwork + (i)*52);
+ADXF* adxf_CreateAdxFs(void) {
+    s32 i;
+    ADXF* p;
+    ADXF* adxf = NULL;
+
+    for (p = adxf_obj, i = 0; i < ADXF_MAX_HN; p++, i++) {
+        if (p->used == 0) {
+            adxf = &adxf_obj[i];
             break;
         }
     }
-    if (work == NULL) {
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e04041201);
         return NULL;
     }
-    work->fstm = ADXSTM_Create(NULL, 0x100);
-    if (work->fstm == NULL) {
+    adxf->stm = ADXSTM_Create(NULL, 0x100);
+    if (adxf->stm == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e02111001);
         return NULL;
     }
-    work->status = 1;
-    work->field_14 = 0;
-    work->field_18 = 0;
-    work->field_1C = 0;
-    work->field_28 = 0x200;
-    work->b2 = 0;
-    work->sj = 0;
-    work->b3 = 0;
-    work->flag = 1;
-    return work;
+    adxf->stat = ADXF_STAT_STOP;
+    adxf->rdPos = 0;
+    adxf->reqSct = 0;
+    adxf->rdSct = 0;
+    adxf->reqRdSct = 0x200;
+    adxf->sjFlg = 0;
+    adxf->sj = NULL;
+    adxf->stopReq = 0;
+    adxf->used = 1;
+    return adxf;
 }
 
-/* ADXF_OpenNw - external open wrapper */
-struct AdxFsWork *ADXF_OpenNw(void *fname, u32 nfile) {
-    struct AdxFsWork *work;
+ADXF* ADXF_OpenNw(const char* fname, void* dir) {
+    ADXF* adxf;
 
     ADXCRS_Enter();
     if (fname == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e2005121503);
-        work = NULL;
+        adxf = NULL;
     } else {
-        adxf_PutLog(1, 0, fname, (s32)nfile, -1);
-
-        work = (struct AdxFsWork *)adxf_CreateAdxFs();
-        if (work != NULL) {
+        adxf_PutLog(ADXF_CMD_OPEN, 0, fname, (s32)dir, -1);
+        adxf = adxf_CreateAdxFs();
+        if (adxf != NULL) {
             if (fname == NULL) {
                 ADXERR_CallErrFunc1_(adxf_mes.e2005121501);
             } else {
-                work->field_30 = nfile;
-                work->field_10 = 0;
-                work->field_0C = 0xFFFFF;
-                ADXSTM_BindFileNw(work->fstm, fname, nfile, 0, 0x7FFFF800LL);
+                adxf->dir = dir;
+                adxf->pos = 0;
+                adxf->fnsct = ADXF_NSCT_ALL;
+                ADXSTM_BindFileNw(adxf->stm, fname, dir, 0, (s64)ADXF_NSCT_ALL * ADXF_SCT_SIZE);
             }
         }
-
-        adxf_PutLog(1, 1, fname, (s32)nfile, -1);
+        adxf_PutLog(ADXF_CMD_OPEN, 1, fname, (s32)dir, -1);
     }
     ADXCRS_Leave();
-    return work;
+    return adxf;
 }
 
-int ADXF_IsOpened(void *adxf) {
-    int r;
+s32 ADXF_IsOpened(ADXF* adxf) {
+    s32 ret;
+
     ADXCRS_Enter();
-    r = adxf_IsOpened((struct AdxFsWork *)adxf);
+    ret = adxf_IsOpened(adxf);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-/* ADXF_Close - close one handle: wait for pending I/O, stop and release the
- * stream, then clear the work slot. */
-void ADXF_Close(void *adxf) {
+void ADXF_Close(ADXF* adxf) {
     ADXCRS_Enter();
-    adxf_Close((struct AdxFsWork *)adxf);
+    adxf_Close(adxf);
     ADXCRS_Leave();
 }
 
-/* ADXF_CloseAll - close every busy handle. */
 void ADXF_CloseAll(void) {
-    int i;
-    struct AdxFsWork *work;
+    s32 i;
+    ADXF* adxf;
 
     ADXCRS_Enter();
-    for (i = 0, work = (struct AdxFsWork*)adxf_ptwork; i < 16; i++, work++) {
-        if (work->flag == 1) {
-            adxf_Close(work);
-        }
+    for (i = 0, adxf = adxf_obj; i < ADXF_MAX_HN; i++, adxf++) {
+        if (adxf->used == 1) adxf_Close(adxf);
     }
     ADXCRS_Leave();
 }
 
-/* adxf_read_sj32 - start a sequential (sj) read of n sectors; clamps to the
- * remaining sector budget and returns the number of sectors actually queued. */
-int adxf_read_sj32(void *adxf, int n, void *sj) {
-    struct AdxFsWork *work = (struct AdxFsWork *)adxf;
-    int len;
-    int r;
+/* Begins to read `nsct` sectors into `sj`; returns how many there are */
+s32 adxf_read_sj32(ADXF* adxf, s32 nsct, SJ sj) {
+    s32 len;
+    s32 ret;
 
-    if (ADXSTM_GetStat(work->fstm) != 1) {
-        ADXSTM_Stop(work->fstm);
-    }
+    if (ADXSTM_GetStat(adxf->stm) != ADXSTM_STAT_STOP) ADXSTM_Stop(adxf->stm);
+
     ADXCRS_Lock();
-
-    s32 cur;
-
-    work->field_14 = work->field_2C + work->field_10;
-    len = work->field_0C - work->field_10;
-    if (n < len) {
-        len = n;
-    }
-    work->field_18 = len;
-    work->field_1C = 0;
+    adxf->rdPos = adxf->ofst + adxf->pos;
+    len = adxf->fnsct - adxf->pos;
+    if (nsct < len) len = nsct;
+    adxf->reqSct = len;
+    adxf->rdSct = 0;
 
     if (len == 0) {
-        work->status = 3;
-        r = 0;
+        adxf->stat = ADXF_STAT_READEND;
+        ret = 0;
     } else {
-        ADXSTM_SetEos(work->fstm, -1);
-        ADXSTM_SetSj(work->fstm, sj);
-        ADXSTM_SetReqRdSize(work->fstm, work->field_28);
-        work->status = 2;
-        work->b3 = 0;
-        ADXSTM_SetPause(work->fstm, 0);
-        ADXSTM_Seek(work->fstm, work->field_10);
-        ADXSTM_Start2(work->fstm, work->field_18);
-        r = work->field_18;
+        ADXSTM_SetEos(adxf->stm, -1);
+        ADXSTM_SetSj(adxf->stm, sj);
+        ADXSTM_SetReqRdSize(adxf->stm, adxf->reqRdSct);
+        adxf->stat = ADXF_STAT_READING;
+        adxf->stopReq = 0;
+        ADXSTM_SetPause(adxf->stm, 0);
+        ADXSTM_Seek(adxf->stm, adxf->pos);
+        ADXSTM_Start2(adxf->stm, adxf->reqSct);
+        ret = adxf->reqSct;
     }
     ADXCRS_Unlock();
-    return r;
+    return ret;
 }
-/* adxf_ReadNw32 - queue a non-waiting sector read. Allocates an SJRBF ring
- * buffer over the caller's memory, binds it as the sector cache, and kicks
- * off adxf_read_sj32 under lock. Note the request is enqueued before the
- * parameter checks (matching retail). */
-int adxf_ReadNw32(struct AdxFsWork *work, int nsct, void *buf) {
+
+s32 adxf_ReadNw32(ADXF* adxf, s32 nsct, void* buf) {
     s32 size;
-    void *sj;
-    int r;
-    s32 openreq;
+    SJ sj;
+    s32 ret;
+    s32 openReq;
     s32 opened;
 
-    adxf_PutLog(4, 0, work, nsct, (s32)buf);
+    adxf_PutLog(ADXF_CMD_READ, 0, adxf, nsct, (s32)buf);
 
-    if (work == NULL) {
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040816);
         return -3;
     }
@@ -744,452 +566,353 @@ int adxf_ReadNw32(struct AdxFsWork *work, int nsct, void *buf) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040818);
         return -3;
     }
-    if (work->status == 2) {
-        return 0;
-    }
+    if (adxf->stat == ADXF_STAT_READING) return 0;
 
     ADXCRS_Lock();
-    openreq = ADXSTM_IsOpenReq(work->fstm);
-    opened = adxf_IsOpened(work);
+    openReq = ADXSTM_IsOpenReq(adxf->stm);
+    opened = adxf_IsOpened(adxf);
     ADXCRS_Unlock();
-    if (openreq == 0 && opened == 0) {
-        work->status = 4;
+    if (openReq == 0 && opened == 0) {
+        adxf->stat = ADXF_STAT_ERROR;
         return -1;
     }
 
     ADXCRS_Lock();
-    if (work->sj != 0) {
+    if (adxf->sj != NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040821);
         ADXCRS_Unlock();
         return -1;
     }
     ADXCRS_Unlock();
 
-    size = nsct << 11;
+    size = nsct * ADXF_SCT_SIZE;
     sj = SJRBF_Create(buf, size, 0);
-    if (sj == NULL) {
-        return -2;
-    }
+    if (sj == NULL) return -2;
 
     ADXCRS_Lock();
-    work->rdbuf = buf;
-    work->rdsize = size;
-    work->sj = sj;
-    if (adxf_obci_flag == 1) {
-        ADXF_Ocbi(buf, size);
-    }
-    /* retail reloads the cache handle from the work item for the call */
-    r = adxf_read_sj32(work, nsct, work->sj);
-    if (r <= 0) {
-        /* read failed: flush the just-created sector cache */
+    adxf->buf = buf;
+    adxf->bufSize = size;
+    adxf->sj = sj;
+    if (adxf_ocbi_fg == 1) ADXF_Ocbi(buf, size);
+    ret = adxf_read_sj32(adxf, nsct, adxf->sj);
+    if (ret <= 0) {
         ADXCRS_Lock();
-        if (work->sj != 0) {
-            (work->sj)->vt->destroy(work->sj);
-            work->sj = 0;
+        if (adxf->sj != NULL) {
+            adxf->sj->vtbl->Destroy(adxf->sj);
+            adxf->sj = NULL;
         }
         ADXCRS_Unlock();
     }
-    work->b2 = 0;
+    adxf->sjFlg = 0;
     ADXCRS_Unlock();
 
-    adxf_PutLog(4, 1, work, nsct, (s32)buf);
-    return r;
+    adxf_PutLog(ADXF_CMD_READ, 1, adxf, nsct, (s32)buf);
+    return ret;
 }
 
-int ADXF_ReadNw(void *adxf, int nsct, void *buf) {
-    int r;
+s32 ADXF_ReadNw(ADXF* adxf, s32 nsct, void* buf) {
+    s32 ret;
+
     ADXCRS_Enter();
-    r = adxf_ReadNw(adxf, nsct, buf);
+    ret = adxf_ReadNw(adxf, nsct, buf);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-/* ADXF_Stop - external stop wrapper */
-int ADXF_Stop(void *adxf) {
-    int r;
+s32 ADXF_Stop(ADXF* adxf) {
+    s32 ret;
+
     ADXCRS_Enter();
-    r = adxf_Stop(adxf);
+    ret = adxf_Stop(adxf);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-/* adxf_Stop - stop a stream: enqueue a stop request, flush the sector cache
- * callback if present, and return the position where playback stopped. */
-int adxf_Stop(void *adxf) {
-    void *obj;
-    struct AdxFsWork *work = (struct AdxFsWork *)adxf;
+/* Destroys the ring of the last read */
+static inline void adxf_CloseSj(ADXF* adxf) {
+    SJ sj;
 
-    adxf_PutLog(5, 0, adxf, -1, -1);
+    if (adxf->sj != NULL && adxf->sjFlg == 0) {
+        if (adxf_ocbi_fg == 1) ADXF_Ocbi(adxf->buf, adxf->bufSize);
+        sj = adxf->sj;
+        adxf->sj = NULL;
+        sj->vtbl->Destroy(sj);
+    }
+}
 
-    if (work == NULL) {
+s32 adxf_Stop(ADXF* adxf) {
+    adxf_PutLog(ADXF_CMD_STOP, 0, adxf, -1, -1);
+
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040822);
         return -3;
     }
-    if (work->status == 1) {
-        return (int)work->field_10;
+    if (adxf->stat == ADXF_STAT_STOP) return adxf->pos;
+    if (adxf->stat == ADXF_STAT_READEND) {
+        adxf->stat = ADXF_STAT_STOP;
+        return adxf->pos;
     }
-    if (work->status == 3) {
-        work->status = 1;
-        return (int)work->field_10;
-    }
-    if (work->fstm == NULL) {
+    if (adxf->stm == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040823);
         return -1;
     }
 
-    ADXSTM_Stop(work->fstm);
+    ADXSTM_Stop(adxf->stm);
     ADXCRS_Lock();
-    work->field_1C = ADXSTM_Tell(work->fstm) - work->field_10;
-    if (work->sj != 0 && work->b2 == 0) {
-        if (adxf_obci_flag == 1) {
-            ADXF_Ocbi(work->rdbuf, work->rdsize);
-        }
-        obj = work->sj;
-        work->sj = 0;
-        ((struct AdxFsCb *)obj)->vt->destroy(obj);
-    }
-    work->status = 1;
+    adxf->rdSct = ADXSTM_Tell(adxf->stm) - adxf->pos;
+    adxf_CloseSj(adxf);
+    adxf->stat = ADXF_STAT_STOP;
     ADXCRS_Unlock();
 
-    adxf_PutLog(5, 1, adxf, -1, -1);
-
-    return (int)work->field_10;
+    adxf_PutLog(ADXF_CMD_STOP, 1, adxf, -1, -1);
+    return adxf->pos;
 }
 
-/* adxf_ExecOne - service one busy work item: flush the sector-cache callback
- * when the stream errors out (stat==4), run end-of-file / position
- * bookkeeping while reading (status==2), and rearm after a finished
- * sequential read (b3 set once the last block was queued). */
-void adxf_ExecOne(struct AdxFsWork *work) {
-    struct AdxFsCb *cb;
-    s32 base;
-    s32 tell;
-    if (ADXSTM_GetStat(work->fstm) == 4) {
-        if (work->sj != 0 && work->b2 == 0) {
-            if (adxf_obci_flag == 1) {
-                ADXF_Ocbi(work->rdbuf, work->rdsize);
-            }
-            cb = work->sj;
-            work->sj = 0;
-            cb->vt->destroy(cb);
-        }
-        work->status = 4;
+/* Follows the state of the stream */
+void adxf_ExecOne(ADXF* adxf) {
+    if (ADXSTM_GetStat(adxf->stm) == ADXSTM_STAT_ERR) {
+        adxf_CloseSj(adxf);
+        adxf->stat = ADXF_STAT_ERROR;
         return;
     }
-    if (work->status == 2) {
-        if (work->field_0C == 0xFFFFFu && ADXSTM_IsOpened(work->fstm) != 0 &&
-            (s32)ADXSTM_GetFileSct(work->fstm) <= (s32)work->field_14) {
-            work->status = 3;
-            if (work->sj != 0 && work->b2 == 0) {
-                if (adxf_obci_flag == 1) {
-                    ADXF_Ocbi(work->rdbuf, work->rdsize);
-                }
-                cb = work->sj;
-                work->sj = 0;
-                cb->vt->destroy(cb);
-            }
+    if (adxf->stat == ADXF_STAT_READING) {
+        s8 stat;
+        s32 tell;
+
+        if (adxf->fnsct == ADXF_NSCT_ALL && ADXSTM_IsOpened(adxf->stm) != 0 &&
+            ADXSTM_GetFileSct(adxf->stm) <= adxf->rdPos) {
+            adxf->stat = ADXF_STAT_READEND;
+            adxf_CloseSj(adxf);
             return;
         }
-        work->status = ADXSTM_GetStat(work->fstm);
-        {
-            u8 sdiff;
-            tell = ADXSTM_Tell(work->fstm);
-            /* materialize the range-check temp before the base load: MWCC
-             * allocates temps last-created-first, so this lands in r5 and
-             * field_10 in r4, matching retail */
-            sdiff = (u8)((u8)work->status - 3);
-            base = work->field_10;
-            work->field_1C = tell - base;
-            if (sdiff > 1) {
-                goto l70skip;
-            }
-            work->field_10 += work->field_1C;
-                if (work->sj != 0 && work->b2 == 0) {
-                    if (adxf_obci_flag == 1) {
-                        ADXF_Ocbi(work->rdbuf, work->rdsize);
-                    }
-                    cb = work->sj;
-                    work->sj = 0;
-                    cb->vt->destroy(cb);
-                }
-            l70skip:;
+        adxf->stat = ADXSTM_GetStat(adxf->stm);
+        tell = ADXSTM_Tell(adxf->stm);
+        stat = adxf->stat;
+        adxf->rdSct = tell - adxf->pos;
+        if (stat == ADXF_STAT_READEND || stat == ADXF_STAT_ERROR) {
+            adxf->pos += adxf->rdSct;
+            adxf_CloseSj(adxf);
         }
     }
-    if (work->b3 == 1) {
-        if (ADXSTM_GetStat(work->fstm) == 1) {
-            s32 tell = ADXSTM_Tell(work->fstm);
-            work->field_1C = tell - work->field_10;
-            if (work->sj != 0 && work->b2 == 0) {
-                if (adxf_obci_flag == 1) {
-                    ADXF_Ocbi(work->rdbuf, work->rdsize);
-                }
-                cb = work->sj;
-                work->sj = 0;
-                cb->vt->destroy(cb);
-            }
-            work->status = 1;
-            work->b3 = 0;
+    if (adxf->stopReq == 1) {
+        if (ADXSTM_GetStat(adxf->stm) == ADXSTM_STAT_STOP) {
+            adxf->rdSct = ADXSTM_Tell(adxf->stm) - adxf->pos;
+            adxf_CloseSj(adxf);
+            adxf->stat = ADXF_STAT_STOP;
+            adxf->stopReq = 0;
         }
     }
 }
 
 void ADXF_ExecServer(void) {
+    s32 i;
+    ADXF* adxf;
+
     ADXCRS_Enter();
     ADXCRS_Lock();
-    {
-        int i;
-        struct AdxFsWork *work = (struct AdxFsWork *)adxf_ptwork;
-        for (i = 0; i < 16; i++) {
-            if (work->flag == 1) {
-                adxf_ExecOne(work);
-            }
-            work++;
-        }
+    adxf = adxf_obj;
+    for (i = 0; i < ADXF_MAX_HN; i++) {
+        if (adxf->used == 1) adxf_ExecOne(adxf);
+        adxf++;
     }
     ADXCRS_Unlock();
     ADXCRS_Leave();
 }
 
-int ADXF_Seek(void *adxf, int offset, int origin) {
-    int r;
+s32 ADXF_Seek(ADXF* adxf, s32 pos, s32 type) {
+    s32 ret;
+
     ADXCRS_Enter();
-    r = adxf_Seek(adxf, offset, origin);
+    ret = adxf_Seek(adxf, pos, type);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-int adxf_Seek(void *a, int b, int c);
-/* adxf_Seek - enqueue a seek request and update the cached position.
- * Resolves an unknown file length (0xFFFFF) once by querying the stream,
- * then applies the seek relative to the requested origin and clamps to
- * [0, file length in sectors]. */
-int adxf_Seek(void *a, int b, int c) {
-    s32 size;
+/* Size of a file in sectors, -1 = too large */
+static s32 adxf_GetFsizeSct(ADXF* adxf) {
+    s32 nsct;
 
-    if (a == NULL) {
+    if (adxf == NULL) {
+        ADXERR_CallErrFunc1_(adxf_mes.e9040828);
+        return -3;
+    }
+    nsct = adxf->fnsct;
+    if (nsct == ADXF_NSCT_ALL) {
+        adxf_WaitOpen(adxf);
+        adxf->fnsct = (ADXSTM_GetFileLen64(adxf->stm) + (ADXF_SCT_SIZE - 1)) / ADXF_SCT_SIZE;
+        nsct = adxf->fnsct;
+        if (nsct >= ADXF_NSCT_ALL) nsct = -1;
+    }
+    return nsct;
+}
+
+s32 adxf_Seek(ADXF* adxf, s32 pos, s32 type) {
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040825);
         return -3;
     }
 
-    adxf_PutLog(6, 0, a, b, c);
+    adxf_PutLog(ADXF_CMD_SEEK, 0, adxf, pos, type);
 
-    {
-        size = (s32)((struct AdxFsWork *)a)->field_0C;
-        if (size == 0xFFFFF) {
-            /* file size unknown: drain pending I/O, then fetch it once */
-            if (a == NULL) {
-                ADXERR_CallErrFunc1_(adxf_mes.e9040828);
-                size = -3;
-            } else if (((struct AdxFsWork *)a)->field_0C == 0xFFFFF) {
-                adxf_WaitOpen((struct AdxFsWork *)a);
-                ((struct AdxFsWork *)a)->field_0C = (u32)((ADXSTM_GetFileLen64(((struct AdxFsWork *)a)->fstm) + 0x7FF) / 0x800);
-                size = (s32)((struct AdxFsWork *)a)->field_0C;
-                if (size >= 0xFFFFF) {
-                    size = -1;
-                }
-            }
-            ((struct AdxFsWork *)a)->field_0C = (u32)size;
-        }
-    }
-    {
-        struct AdxFsWork *w = (struct AdxFsWork *)a;
-        u32 fsize;  // name-guess: cached field_0C, file size in sectors
-        if (w->status == 2) {
-            adxf_Stop(a);
-        }
-        if (c == 0) {
-            w->field_10 = (u32)b;
-        } else if (c == 1) {
-            w->field_10 = w->field_10 + b;
-        } else if (c == 2) {
-            w->field_10 = w->field_0C + b;
-        } else {
-            ADXERR_CallErrFunc1_(adxf_mes.e9040826);
-            return -3;
-        }
-        if ((s32)w->field_10 < 0) {
-            w->field_10 = 0;
-        } else {
-            fsize = w->field_0C;
-            if ((s32)w->field_10 > (s32)fsize) {
-                w->field_10 = fsize;
-            }
-        }
-    }
+    if (adxf->fnsct == ADXF_NSCT_ALL) adxf->fnsct = adxf_GetFsizeSct(adxf);
+    if (adxf->stat == ADXF_STAT_READING) adxf_Stop(adxf);
 
-    adxf_PutLog(6, 1, a, b, c);
-    return (int)((struct AdxFsWork *)a)->field_10;
-}
-
-/* ADXF_GetFsizeSct - cached file size in sectors (0xFFFFF = not yet known). */
-int ADXF_GetFsizeSct(void *adxf) {
-    struct AdxFsWork *work = (struct AdxFsWork *)adxf;
-    int r;
-
-    ADXCRS_Enter();
-    if (work == NULL) {
-        ADXERR_CallErrFunc1_(adxf_mes.e9040828);
-        r = -3;
+    if (type == ADXF_SEEK_SET) {
+        adxf->pos = pos;
+    } else if (type == ADXF_SEEK_CUR) {
+        adxf->pos = adxf->pos + pos;
+    } else if (type == ADXF_SEEK_END) {
+        adxf->pos = adxf->fnsct + pos;
     } else {
-        r = (int)work->field_0C;
-        if ((u32)r == 0xFFFFFu) {
-            adxf_WaitOpen(work);
-            {
-                /* round up to sectors; MWCC emits an inline 64-bit div here */
-                work->field_0C = (u32)((ADXSTM_GetFileLen64(work->fstm) + 0x7FF) / 0x800);
-                r = (int)work->field_0C;
-            }
-            if (r >= 0xFFFFF) {
-                r = -1;
-            }
-        }
+        ADXERR_CallErrFunc1_(adxf_mes.e9040826);
+        return -3;
     }
-    ADXCRS_Leave();
-    return r;
+
+    if (adxf->pos < 0) {
+        adxf->pos = 0;
+    } else {
+        s32 fnsct = adxf->fnsct;
+
+        if (adxf->pos > fnsct) adxf->pos = fnsct;
+    }
+
+    adxf_PutLog(ADXF_CMD_SEEK, 1, adxf, pos, type);
+    return adxf->pos;
 }
 
-int ADXF_GetFsizeByte(void *adxf) {
-    struct AdxFsWork *work = (struct AdxFsWork *)adxf;
-    int r;
+s32 ADXF_GetFsizeSct(ADXF* adxf) {
+    s32 nsct;
+
     ADXCRS_Enter();
-    if (work == 0) {
+    nsct = adxf_GetFsizeSct(adxf);
+    ADXCRS_Leave();
+    return nsct;
+}
+
+s32 ADXF_GetFsizeByte(ADXF* adxf) {
+    s32 size;
+
+    ADXCRS_Enter();
+    if (adxf == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e2005101910);
-        r = -3;
+        size = -3;
     } else {
-        adxf_WaitOpen(work);
-        {
-            u32 len = ADXSTM_GetFileLen(work->fstm);
-            r = -1;
-            if ((s32)len < (s32)0x7FFFF800) {
-                r = (int)len;
-            }
-        }
+        s32 len;
+
+        adxf_WaitOpen(adxf);
+        len = ADXSTM_GetFileLen(adxf->stm);
+        size = -1;
+        if (len < 0x7FFFF800) size = len;
     }
     ADXCRS_Leave();
-    return r;
+    return size;
 }
 
-int ADXF_GetNumReqSct(void *adxf) {
-    int r;
+s32 ADXF_GetNumReqSct(ADXF* adxf) {
+    s32 ret;
+
     ADXCRS_Enter();
-    r = adxf_GetStat((struct AdxFsWork *)adxf);
+    ret = adxf_GetStat(adxf);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-int adxf_ChkPrmGfr(int prm, int sect) {
-    struct AdxFsPt *pt;
-    int r = 0;
-    if ((u32)prm > 0xFF) {
+s32 adxf_ChkPrmGfr(s32 ptid, s32 flid) {
+    ADXF_PTINFO* pt;
+    s32 ret = 0;
+
+    if ((u32)ptid > ADXF_MAX_PT - 1) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040828_2);
-        r = -3;
+        ret = -3;
     } else {
-        pt = adxf_pttbl[prm];
-        if (pt == 0) {
+        pt = adxf_ptinfo[ptid];
+        if (pt == NULL) {
             ADXERR_CallErrFunc1_(adxf_mes.e9040828_2);
-            r = -3;
-        } else if (pt->sectCnt <= 0) {
+            ret = -3;
+        } else if (pt->nfile <= 0) {
             ADXERR_CallErrFunc1_(adxf_mes.e2008110501);
-            r = -3;
-        } else if (sect < 0 || sect >= (int)pt->sectCnt) {
+            ret = -3;
+        } else if (flid < 0 || flid >= pt->nfile) {
             ADXERR_CallErrFunc1_(adxf_mes.e9040828_3);
-            r = -3;
+            ret = -3;
         } else {
-            r = 0;
+            ret = 0;
         }
     }
-    return r;
+    return ret;
 }
 
-int ADXF_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c) {
-    int r;
-    u32 tmp;
+s32 ADXF_GetFnameRangeEx(s32 ptid, s32 flid, char* fname, void** dir, s32* ofst, s32* nsct) {
+    s32 ret;
+    s32 size;
+
     ADXCRS_Enter();
-    r = adxf_GetFnameRangeEx(ptid, flid, namebuf, a, b, c, &tmp);
+    ret = adxf_GetFnameRangeEx(ptid, flid, fname, dir, ofst, nsct, &size);
     ADXCRS_Leave();
-    return r;
+    return ret;
 }
 
-/* adxf_GetFnameRangeEx - report the byte range of one file inside a loaded
- * partition. The partition's file table is either a word table (field_0F==1:
- * u32 total length at 0x118, per-file u32 lengths at 0x11C) or a halfword
- * table (u16 length at 0x118, per-file u16 sector offsets at 0x11A). */
-/* Round a byte length up to sectors (2048-byte units). */
-static s32 adxf_SctRoundW(s32 v) {
-    s32 q = v / 0x800;
-    if (v % 0x800 > 0) {
-        q++;
-    }
-    return q;
+/* Bytes to sectors, rounded up */
+static s32 adxf_ByteToSct(s32 size) {
+    s32 nsct = size / ADXF_SCT_SIZE;
+    if (size % ADXF_SCT_SIZE > 0) nsct++;
+    return nsct;
 }
 
-int adxf_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d) {
-    struct AdxFsPt *pt;
+/* Where file `flid` of the archive `ptid` lies */
+s32 adxf_GetFnameRangeEx(s32 ptid, s32 flid, char* fname, void** dir, s32* ofst, s32* nsct, s32* size) {
+    ADXF_PTINFO* pt;
     s32 sum;
-    int i;
-    s32 *tbl;
-    int r = adxf_ChkPrmGfr(ptid, flid);
-    if (r < 0) {
-        if (namebuf != NULL) {
-            *namebuf = 0;
-        }
-        *a = 0;
-        *b = -1;
-        *c = -1;
-        *d = -1;
-        return r;
+    s32 i;
+    s32* byteSize;
+    s32 ret = adxf_ChkPrmGfr(ptid, flid);
+
+    if (ret < 0) {
+        if (fname != NULL) *fname = '\0';
+        *dir = NULL;
+        *ofst = -1;
+        *nsct = -1;
+        *size = -1;
+        return ret;
     }
-    pt = adxf_pttbl[ptid];
-    if (pt->hdr.b.b0F == 1) {
-        /* word table: per-file byte lengths, rounded up to sectors */
-        sum = pt->file.total / 0x800;
-        if (pt->file.total % 0x800 > 0) {
-            sum++;
+    pt = adxf_ptinfo[ptid];
+    if (pt->type == 1) {
+        sum = pt->tbl.byte.top / ADXF_SCT_SIZE;
+        if (pt->tbl.byte.top % ADXF_SCT_SIZE > 0) sum++;
+        byteSize = pt->tbl.byte.size;
+        for (i = 0; i < flid; i++) {
+            sum += adxf_ByteToSct(byteSize[i]);
         }
-        {
-            /* word table: per-file byte lengths, each rounded up to sectors */
-            tbl = pt->field_11C;
-            for (i = 0; i < flid; i++) {
-                sum += adxf_SctRoundW(tbl[i]);
-            }
-            *c = adxf_SctRoundW(tbl[flid]);
-            *d = tbl[flid];
-        }
+        *nsct = adxf_ByteToSct(byteSize[flid]);
+        *size = byteSize[flid];
     } else {
-        /* halfword table: sector offsets */
-        sum = pt->file.hw.len;
-        {
-            u16 *offs = pt->file.hw.offs;
-            for (i = 0; i < flid; i++) {
-                sum += offs[i];
-            }
-            *c = offs[flid];
-            *d = (u32)offs[flid] << 11;
+        u16* sctSize;
+
+        sum = pt->tbl.sct.top;
+        sctSize = pt->tbl.sct.size;
+        for (i = 0; i < flid; i++) {
+            sum += sctSize[i];
         }
+        *nsct = sctSize[flid];
+        *size = sctSize[flid] * ADXF_SCT_SIZE;
     }
-    if (namebuf != NULL) {
-        CRICRW_Strncpy(namebuf, (void *)0x100, pt->name, 0x100);
-    }
-    *a = pt->field_110;
-    *b = pt->field_114 + sum;
-    return r;
+    if (fname != NULL) CRICRW_Strncpy(fname, 0x100, pt->fname, 0x100);
+    *dir = pt->dir;
+    *ofst = pt->ofst + sum;
+    return ret;
 }
 
-char *ADXF_GetFnameFromPt(int idx) {
-    char *p;
+char* ADXF_GetFnameFromPt(s32 ptid) {
+    char* fname;
+
     ADXCRS_Enter();
-    p = adxf_pttbl[idx]->name;
+    fname = adxf_ptinfo[ptid]->fname;
     ADXCRS_Leave();
-    return p;
+    return fname;
 }
 
 /* .bss: defined after the code, so every function addresses these through
- * their own @ha/@l symbol (no section anchor), as retail does. MWCC emits
- * .bss objects in reverse definition order. */
-unsigned char adxf_workarea[0x2080];       /* 0x880 work area */
-// name-guess: 0x87C is the AFS file-table sector count: adxf_GetPtStat
-// shifts it left by 11 to form the copy loop bound and clears it on read failure.
-u32 adxf_ftbl_nsct;                         /* 0x87C */
-// name-guess: 0x878 is the base of the AFS file-table buffer: it is passed to
-// memcmp(buf, adxf_mes.afs, 3) and read as ADX_RD32(base + i * 4).
-u32 adxf_ftbl_buf;                         /* 0x878 */
+ * their own symbol, as retail does.  MWCC emits them in reverse order. */
+u8 adxf_ldpt_work[0x2080];
+s32 adxf_ldpt_rdsct;
+u8* adxf_ldpt_buf;

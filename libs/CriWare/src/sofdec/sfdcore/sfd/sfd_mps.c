@@ -1,79 +1,43 @@
-// Decompiled CriWare sfd_mps TU - high-level C reconstruction
-// Matches retail assembly at 0x803C3798..0x803C570C
+// Program stream demuxer transport.
+// libs/CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-int SFD_SetElementOutSj(SfdHandle* self, s32 idx, SJ sj, void (*notify)(void* arg, s32 stmId), void* notifyArg);
-int SFMPS_Init(void);
-int SFMPS_Finish(void);
+s32 SFMPS_Init(void);
+s32 SFMPS_Finish(void);
 s32 SFMPS_ExecServer(SfdHandle* self);
-int sfmps_DecodeSomeUnit(SfdHandle* self);
-int criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total);
-int sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag, s32 a5);
-void sfmps_pesfn(SfdHandle* self, u8 stream_kind, s32 arg3, s32 arg4);
+s32 sfmps_DecodeSomeUnit(SfdHandle* self);
+s32 criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total);
+s32 sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag, s32 a5);
+void sfmps_pesfn(void* obj, u8 id, s64 pts);
 void sfmps_SkipNext(SfdHandle* self, u8* buf, s32 size, s32* out_size);
-int sfmps_CopyPketData(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag);
-int sfmps_CopyAudio(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
-int sfmps_CopyVideo(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
-int sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size);
-int sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size);
-int sfmps_CopyPadding(void);
-int sfmps_CopyDstBuft(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
-int sfmps_ChkSupply(SfdHandle* self, u8* buf, s32 size, s32 a5);
+s32 sfmps_CopyPketData(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag);
+s32 sfmps_CopyAudio(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
+s32 sfmps_CopyVideo(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
+s32 sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size);
+s32 sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size);
+s32 sfmps_CopyPadding(void);
+s32 sfmps_CopyDstBuft(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts);
+s32 sfmps_ChkSupply(SfdHandle* self, u8* buf, s32 size, s32 a5);
 void sfmps_GetStmNum(SfdHandle* self, s32* out_a, s32* out_b);
 void sfmps_SetMvInf(SfdHandle* self);
 void sfmps_SetMpsHd(SfdHandle* self);
 void sfmps_SetMpsRaw(SfdHandle* self, MPS_WORK* mps_work, u8* buf, s32 size);
 s32 SFMPS_Create(SfdHandle* self);
 void sfmps_InitInf(SfdMps* inf);
-s32 sfmps_ErrFn(SfdHandle* h, u32 err_code);
-int SFMPS_Destroy(SfdHandle* self);
-int SFMPS_Seek(SfdHandle* self);
+void sfmps_ErrFn(void* obj, s32 err);
+s32 SFMPS_Destroy(SfdHandle* self);
+s32 SFMPS_Seek(SfdHandle* self);
 
-// External symbols
-extern SfdTraceCtx* gpSfdCoreTraceCb;
-extern SfdTrcRec sTraceSfmpsExecServer;
-extern u32 sfd_mps_underrun_count;
-extern u8 sfmps_work_buf[];
-typedef int (*SfmpsCopyPketFn)(); /* name-guess */
+#define SFMPS_MAX_HN 8
+s32 sfmps_libwork[MPS_WORK_SIZE(SFMPS_MAX_HN) / 4] = {0};
+u32 copy_sj_error = 0;
+
+typedef s32 (*SfmpsCopyPketFn)(); /* name-guess */
 extern const SfmpsCopyPketFn sfmps_CopyPketFn[4];
-extern s32 (*SFPLY_SetPtsInfo)(SfdPtsBlk* blk, SfdPtsInf* inf);
 
-// External function declarations
-s32 SFLIB_CheckHn(SfdHandle* h);
-s32 SFLIB_SetErr(SfdHandle* h, u32 err_code);
-// 4-byte wrapper thunk at .text:0x803C34F8 that SFMPS_Init's error path
-// calls (retail symbol fn_803C34F8; SFLIB_SetErr proper sits at +4).
-extern s32 fn_803C34F8(SfdHandle* h, u32 err_code);
-void SFSET_SetCond(void* self, u32 idx, u32 val);
-u32 SFSET_GetCond(void* self, u32 idx);
-
-void SFTRN_SetTermFlg(void* self, u32 idx, u32 val);
-s32 SFCON_IsEndcodeSkip(void* h);
-s32 SFCON_IsSystemEndcodeSkip(void* h);
-s32 SFHDS_SetHdr(void* self, s32 kind, void* buf, s32 size, void* out);
-void SFHDS_ReprocessHdr(void* self);
-void MEM_Copy(void* dst, const void* src, u32 size);
-
-MPS_WORK* MPS_Create(void);
-s32 MPS_Destroy(MPS_WORK* mps);
-int MPS_Init(int max_streams, void* work_buf);
-void MPS_Finish(void);
-void MPS_SetSystemFn(MPS_WORK* mps, void* fn, void* arg);
-void MPS_SetPsMapFn(MPS_WORK* mps, void* fn, void* arg);
-void MPS_SetPesFn(MPS_WORK* mps, void* pes_fn, void* pes_obj);
-int MPS_DecHd(MPS_WORK* mps, u8* buf, int size, int* out_size, int* out_flag);
-int MPS_CheckDelim(const u8* buf);
-s32 MPS_GetPketHd(MPS_WORK* mps, MPS_PKETHD* hd);
-s32 MPS_GetSysHd(MPS_WORK* mps, MPS_SYSHDR* hd, u32 index);
-s32 MPS_GetPackHd(MPS_WORK* mps, MPS_PACKHD* hd);
-s32 MPS_GetLastSysHd(MPS_WORK* mps, MPS_SYSHDR* hd);
-int MPS_GetErrInf(MPS_WORK* mps, void* cb, void* arg);
-
-int SFD_SetElementOutSj(SfdHandle* self, s32 idx, SJ sj, void (*notify)(void* arg, s32 stmId), void* notifyArg) {
+s32 SFD_SetElementOutSj(SfdHandle* self, s32 idx, SJ sj, void (*notify)(void* arg, s32 stmId), void* notifyArg) {
     SfdMps* mps;
 
     if (SFLIB_CheckHn(self)) {
@@ -89,16 +53,16 @@ int SFD_SetElementOutSj(SfdHandle* self, s32 idx, SJ sj, void (*notify)(void* ar
     return 0;
 }
 
-int SFMPS_Init(void) {
-    int ret = MPS_Init(8, sfmps_work_buf);
+s32 SFMPS_Init(void) {
+    s32 ret = MPS_Init(SFMPS_MAX_HN, (MPS_LIBWORK*)sfmps_libwork);
     if (ret) {
         return fn_803C34F8(NULL, 0xff000d01);
     }
-    sfd_mps_underrun_count = 0;
+    copy_sj_error = 0;
     return 0;
 }
 
-int SFMPS_Finish(void) {
+s32 SFMPS_Finish(void) {
     MPS_Finish();
     return 0;
 }
@@ -204,9 +168,9 @@ s32 SFMPS_ExecServer(SfdHandle* self) {
     }
 
     if (gpSfdCoreTraceCb != NULL) {
-        sTraceSfmpsExecServer.exit.args[0].value = &self->supplied;
-        sTraceSfmpsExecServer.exit.args[1].value = &self->consumed;
-        sTraceSfmpsExecServer.exit.args[2].value = &self->discarded;
+        sTraceSfmpsExecServer.exit.args[0].value = &self->plyInf.mpsSupplied;
+        sTraceSfmpsExecServer.exit.args[1].value = &self->plyInf.mpsConsumed;
+        sTraceSfmpsExecServer.exit.args[2].value = &self->plyInf.mpsDiscarded;
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfmpsExecServer.exit);
     }
 
@@ -217,12 +181,12 @@ static s32 sfmps_AddRead(SfdHandle* sfd, s32 add_size) {
     s32 ret = SFBUF_RingAddRead(sfd, sfd->trn[1].bufIdx, add_size);
     if (ret != 0)
         return ret;
-    sfd->writeTotal += add_size;
+    sfd->writeHook.total += add_size;
     return 0;
 }
 
-int sfmps_DecodeSomeUnit(SfdHandle* self) {
-    int ret = 0;
+s32 sfmps_DecodeSomeUnit(SfdHandle* self) {
+    s32 ret = 0;
     s32 limit = self->field_0x002c;
     s32 cond_val = SFSET_GetCond(self, 0x4b);
     s32 total = 0;
@@ -242,8 +206,8 @@ int sfmps_DecodeSomeUnit(SfdHandle* self) {
         if (ret != 0) break;
 
         /* 64-byte-read and 64-byte-skip counters are hi/lo pairs */
-        self->consumed += out_size;
-        self->discarded += out_flag;
+        self->plyInf.mpsConsumed += out_size;
+        self->plyInf.mpsDiscarded += out_flag;
 
         if (out_size == 0)
             break;
@@ -258,12 +222,12 @@ int sfmps_DecodeSomeUnit(SfdHandle* self) {
     }
 
     SFBUF_GetFlowCnt(self->buf[0].u.ring.sup.sj, &flow_r, &flow_w);
-    self->supplied = SFBUF_UpdateFlowCnt((u32)(self->supplied >> 32), (u32)self->supplied, flow_r);
+    self->plyInf.mpsSupplied = SFBUF_UpdateFlowCnt((u32)(self->plyInf.mpsSupplied >> 32), (u32)self->plyInf.mpsSupplied, flow_r);
 
     return ret;
 }
 
-int criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total) {
+s32 criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total) {
     s32 ret;
     s32 bufIdx = self->trn[1].bufIdx;
     s32 len;
@@ -282,31 +246,31 @@ int criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* tota
 
     /* report every 0x800-byte sector the demuxer reaches */
     len = *size;
-    if (len >= 0x800 && *adr != self->notifyAddr && (self->writeTotal & 0x7ff) == 0) {
-        void (*notify)(void* arg, u8* adr, s32 size) = self->writeNotify;
-        void* arg = self->writeNotifyArg;
+    if (len >= 0x800 && *adr != self->writeHook.adr && (self->writeHook.total & 0x7ff) == 0) {
+        void (*notify)(void* arg, u8* adr, s32 size) = self->writeHook.fn;
+        void* arg = self->writeHook.obj;
 
         if (notify != NULL)
             notify(arg, *adr, len);
-        self->notifyAddr = *adr;
+        self->writeHook.adr = *adr;
     }
     return 0;
 }
 
 void criware_803C1570(SfdHandle* self, void (*notify)(void* arg, u8* adr, s32 size), void* arg) {
     if (self == NULL) return;
-    self->writeNotify = notify;
-    self->writeNotifyArg = arg;
+    self->writeHook.fn = notify;
+    self->writeHook.obj = arg;
 }
 
-int sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag, s32 a5) {
-    int ret = 0;
+s32 sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag, s32 a5) {
+    s32 ret = 0;
     SfdMps* mps_sub;
     MPS_WORK* mps_work;
-    int has_delim;
-    int flags2;
-    int flags;
-    int cond_val;
+    s32 has_delim;
+    s32 flags2;
+    s32 flags;
+    s32 cond_val;
 
     *out_size = 0;
     *out_flag = 0;
@@ -336,7 +300,7 @@ int sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* 
     }
 
     cond_val = SFSET_GetCond(self, 0x56);
-    if (self->writeNotify != 0)
+    if (self->writeHook.fn != 0)
         cond_val = 0x800;
 
     /* endcode flag check is an exact equality test against 0x80000;
@@ -371,7 +335,7 @@ int sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* 
             }
         }
     } else if (!(flags2 & 0x40000)) {
-        int term;
+        s32 term;
         if (SFBUF_GetTermFlg(self, self->trn[1].bufIdx) == 1) {
             SFTRN_SetTermFlg(self, 1, 1);
             if (self->trn[1].vidIdx != 8)
@@ -414,27 +378,16 @@ int sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* 
 // pair of reads forces MWCC to keep BOTH loads in source order (s0 first) and
 // hoist them ahead of the stores -- byte-identical to retail. (Volatile is
 // safe here: self+0x9a0/0x9a4 are state fields read once; no aliasing in scope.)
-void sfmps_pesfn(SfdHandle* self, u8 stream_kind, s32 arg3, s32 arg4) {
-    void (*cb)(s32, void*, s32, s32);
-    struct {
-        u8 kind;         /* sp+8  */
-        u32 pad;         /* sp+0xc */
-        s32 args[2];     /* sp+0x10 */
-        s32 stm_info[2]; /* sp+0x18 */
-    } inf;
-    cb = self->usrPesFn;
-    if (cb == NULL) return;
-    inf.kind = stream_kind;
-    inf.args[1] = arg4;
-    inf.args[0] = arg3;
-    // consumed is the SFD server-thread byte snapshot (genuinely shared); the
-    // raw half reads keep the qualifier at the use because declaring the field
-    // volatile in sfd_types.h is a library-wide header change.
-    s32 st0 = *(volatile s32*)&self->consumed;  // volatile-ok: server-thread snapshot
-    s32 st1 = *((volatile s32*)&self->consumed + 1);  // volatile-ok: server-thread snapshot
-    inf.stm_info[1] = st1;
-    inf.stm_info[0] = st0;
-    cb(self->usrPesFnArg, &inf, st1, arg4);
+void sfmps_pesfn(void* obj, u8 id, s64 pts) {
+    SfdHandle* self = obj;
+    SfdUsrPesFn fn = self->usrPesFn;
+    SfdPesInf inf;
+
+    if (fn == NULL) return;
+    inf.id = id;
+    inf.pts = pts;
+    inf.pos = self->plyInf.mpsConsumed;
+    fn(self->usrPesFnArg, &inf);
 }
 
 /* Whether the first size bytes are all zero */
@@ -533,7 +486,7 @@ static s32 sfmps_CopySj(SJ sj, u8* buf, s32 size) {
     if (size > 0) {
         sfmps_CopyChunk(sj, buf, size, &ck2);
         if (ck2.len != size) {
-            sfd_mps_underrun_count++;
+            copy_sj_error++;
         }
     }
     return 1;
@@ -551,8 +504,8 @@ static s32 sfmps_CopyElementSj(SfdMps* mps, SJ sj, s32 stmId, u8* buf, s32 size)
     return ret;
 }
 
-int sfmps_CopyPketData(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag) {
-    int ret = 0;
+s32 sfmps_CopyPketData(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag) {
+    s32 ret = 0;
     MPS_PKETHD hd;
     s32 work[12];
     SfdMps* mps;
@@ -628,7 +581,7 @@ static s32 sfmps_IsNextRound(SfdHandle* self, s32 stmId, s32* prv, s32* first) {
     return stmId == *first;
 }
 
-int sfmps_CopyAudio(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts) {
+s32 sfmps_CopyAudio(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts) {
     SfdMps* mps;
     s32 cond;
 
@@ -694,7 +647,7 @@ static s32 sfmps_IsSeqGop(u8* buf, s32 size) {
     return buf[3] == 0xb8;
 }
 
-int sfmps_CopyVideo(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts) {
+s32 sfmps_CopyVideo(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts) {
     SfdMps* mps;
     s32 cond;
 
@@ -727,7 +680,7 @@ int sfmps_CopyVideo(SfdHandle* self, s32 stream_kind, u8* buf, s32 size, s64 pts
 }
 
 
-int sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size) {
+s32 sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size) {
     s32 hdr_out;
 
     if (SFHDS_SetHdr(self, kind, buf, size, &hdr_out)) {
@@ -740,7 +693,7 @@ int sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size) {
     return sfmps_CopyUsrSj(self, kind, buf, size);
 }
 
-int sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size) {
+s32 sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size) {
     SfdUoch uoch;
     SJ sj;
     void (*fn)(SfdHandle* self, s32 ch);
@@ -769,11 +722,11 @@ int sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size) {
     return ret;
 }
 
-int sfmps_CopyPadding(void) {
+s32 sfmps_CopyPadding(void) {
     return 1;
 }
 
-int sfmps_CopyDstBuft(SfdHandle* self, s32 bufIdx, u8* buf, s32 size, s64 pts) {
+s32 sfmps_CopyDstBuft(SfdHandle* self, s32 bufIdx, u8* buf, s32 size, s64 pts) {
     SfdRingInf inf;
     u8* adr;
     s32 len;
@@ -846,10 +799,10 @@ static s32 sfmps_IsEndcode(SfdHandle* sfd, s32 delim) {
 }
 
 
-int sfmps_ChkSupply(SfdHandle* self, u8* buf, s32 size, s32 a5) {
+s32 sfmps_ChkSupply(SfdHandle* self, u8* buf, s32 size, s32 a5) {
     SfdMps* mps_sub;
     s32 stream_idx;
-    int delim;
+    s32 delim;
 
     mps_sub = self->trn[1].hdr;
     stream_idx = self->trn[1].bufIdx;
@@ -901,7 +854,7 @@ void sfmps_GetStmNum(SfdHandle* self, s32* out_a, s32* out_b) {
     SfdMps* mps_sub;
     MPS_WORK* mps_work;
     s32 max_a = 0, max_b = 0;
-    int i;
+    s32 i;
     MPS_SYSHDR sys;
 
     mps_sub = self->trn[1].hdr;
@@ -1037,10 +990,10 @@ s32 SFMPS_Create(SfdHandle* self) {
     }
 
     mps_sub->mps = mps;
-    self->writeNotify = NULL;
-    self->writeNotifyArg = NULL;
-    self->writeTotal = 0;
-    self->notifyAddr = NULL;
+    self->writeHook.fn = NULL;
+    self->writeHook.obj = NULL;
+    self->writeHook.total = 0;
+    self->writeHook.adr = NULL;
 
     return 0;
 }
@@ -1069,11 +1022,9 @@ void sfmps_InitInf(SfdMps* inf) {
     inf->pketPos = -1;
 }
 
-s32 sfmps_ErrFn(SfdHandle* h, u32 err_code) {
-    return SFLIB_SetErr(h, err_code);
-}
+void sfmps_ErrFn(void* obj, s32 err) { SFLIB_SetErr(obj, err); }
 
-int SFMPS_Destroy(SfdHandle* self) {
+s32 SFMPS_Destroy(SfdHandle* self) {
     SfdMps* mps_sub = self->trn[1].hdr;
     MPS_WORK* mps = mps_sub->mps;
 
@@ -1083,10 +1034,10 @@ int SFMPS_Destroy(SfdHandle* self) {
     return 0;
 }
 
-int SFMPS_RequestStop(void) { return 0; }
-int SFMPS_Start(void) { return 0; }
-int SFMPS_Stop(void) { return 0; }
-int SFMPS_Pause(void) { return 0; }
+s32 SFMPS_RequestStop(void) { return 0; }
+s32 SFMPS_Start(void) { return 0; }
+s32 SFMPS_Stop(void) { return 0; }
+s32 SFMPS_Pause(void) { return 0; }
 
 s32 SFMPS_GetWrite(SfdHandle* h) {
     return SFLIB_SetErr(h, 0xff000d0b);
@@ -1104,13 +1055,13 @@ s32 SFMPS_AddRead(SfdHandle* h) {
     return SFLIB_SetErr(h, 0xff000d0b);
 }
 
-int SFMPS_Seek(SfdHandle* self) {
+s32 SFMPS_Seek(SfdHandle* self) {
     SfdAvp* avplay = self->see.avplay;
     SfdMpsHd* mpsHd;
     SfdMpsRaw* raw;
     MPS_WORK* mps;
     SfdMps* mps_sub;
-    int out1, out2;
+    s32 out1, out2;
     s32 ret1, ret2;
     s32 err;
 
@@ -1156,7 +1107,7 @@ u32 SFMPS_GetConcatCnt(SfdHandle* self) {
 }
 
 /* JP map: SFD_tr_sd_mps (MPEG system-stream demux transfer module interface) */
-int SFMPS_RequestStop(void); int SFMPS_Start(void); int SFMPS_Stop(void); int SFMPS_Pause(void);
+s32 SFMPS_RequestStop(void); s32 SFMPS_Start(void); s32 SFMPS_Stop(void); s32 SFMPS_Pause(void);
 s32 SFMPS_GetWrite(SfdHandle* h); s32 SFMPS_AddWrite(SfdHandle* h); s32 SFMPS_GetRead(SfdHandle* h); s32 SFMPS_AddRead(SfdHandle* h);
 const SfdTrIf SFD_tr_sd_mps = {
     SFMPS_Init, SFMPS_Finish, SFMPS_ExecServer, SFMPS_Create,

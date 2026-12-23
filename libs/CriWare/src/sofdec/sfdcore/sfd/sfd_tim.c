@@ -13,7 +13,7 @@ extern s32 UTY_MulDiv(s32 a, s32 b, s32 c);
 extern s32 UTY_CmpTime(s32 a, s32 b, s32 c, s32 d);
 
 /* External globals */
-extern SfdSys sSfdGlob;   /* SFD work area */
+extern SfdSys SFLIB_libwork;   /* SFD work area */
 extern SfdTraceCtx* gpSfdCoreTraceCb;
 /* JP map: SFTIM_prate (0x28) */
 const s32 SFTIM_prate[10] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
@@ -74,7 +74,7 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
 void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7);
 
 void SFTIM_Init(SfdTimCtx *sftim, int val) {
-    sftim->field_0x00 = 0;
+    sftim->vsyncCnt = 0;
     sftim->field_0x04 = 0;
     sftim->field_0x08 = val;
     if (val % 10 == 0) {
@@ -174,10 +174,10 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     tim->ptsBlk1.field_0x00 = 0;
     tim->ptsBlk1.field_0x04 = 0;
     tim->ptsBlk1.field_0x08 = 0;
-    tim->field_0x5e8 = 0;
-    tim->field_0x5ec = 0;
-    tim->field_0x5f0 = 0;
-    tim->field_0x5f4 = 0;
+    tim->cyc.num = 0;
+    tim->cyc.den = 0;
+    tim->cyc.field_0x08 = 0;
+    tim->cyc.field_0x0c = 0;
     tim->limitTime = -1;
 }
 
@@ -257,7 +257,7 @@ s32 SFTIM_GetNextItime(SfdTim* tim, s32 time) {
 }
 
 void SFTIM_VbIn(void) {
-    SfdSys* sys = &sSfdGlob;
+    SfdSys* sys = &SFLIB_libwork;
     s32 delta;
     SfdHandle** hn;
     s32 i;
@@ -268,7 +268,7 @@ void SFTIM_VbIn(void) {
     u32 csA;
 
     hn = sys->hn;
-    sys->tim.field_0x00++;
+    sys->tim.vsyncCnt++;
 
     for (i = 0; i < 8; i++, hn++) {
         h = *hn;
@@ -282,20 +282,20 @@ void SFTIM_VbIn(void) {
             s32 playing;
             if (h->errorState != 4) {
                 playing = 0;
-            } else if (h->field_0x005c != 0) {
+            } else if (h->pause != 0) {
                 playing = 0;
             } else {
-                playing = (h->field_0x0980 == 0);
+                playing = (h->plyInf.bpa == 0);
             }
 
             if (playing) {
                 h->tim.vsyncTime += delta;
-                if (h->tim.field_0x5ec != 0) {
+                if (h->tim.cyc.den != 0) {
                     SFLIB_LockCs(&csA);
-                    if (h->tim.field_0x5f4 != -1) {
-                        h->tim.field_0x5f4 += 1;
-                        if (h->tim.field_0x5f4 >= h->tim.field_0x5ec) {
-                            h->tim.field_0x5f0 = h->tim.field_0x5f4 = 0;
+                    if (h->tim.cyc.field_0x0c != -1) {
+                        h->tim.cyc.field_0x0c += 1;
+                        if (h->tim.cyc.field_0x0c >= h->tim.cyc.den) {
+                            h->tim.cyc.field_0x08 = h->tim.cyc.field_0x0c = 0;
                         }
                     }
                     SFLIB_UnlockCs(&csA);
@@ -346,7 +346,7 @@ void SFTIM_VbIn(void) {
                     gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sSfdTimTraceData.entry);
                 }
             }
-            h->field_0x0050 = 1;
+            h->execFlg = 1;
         }
     }
 }
@@ -367,7 +367,7 @@ s32 SFTIM_IsStagnant(SfdHandle* h) {
 
             if (SFSET_GetCond(h, 0x47) == 1) {
                 num = h->tim.vsyncTime - h->tim.field_0x2d8;
-                den = sSfdGlob.tim.field_0x0c;
+                den = SFLIB_libwork.tim.field_0x0c;
             } else {
                 num = h->tim.extTime - h->tim.field_0x2d8;
                 den = h->tim.extTimeUnit;
@@ -501,7 +501,7 @@ check:
         return 0;
     }
     *out1 = h->tim.vsyncTime;
-    *out2 = sSfdGlob.tim.field_0x0c;
+    *out2 = SFLIB_libwork.tim.field_0x0c;
     return 0;
 }
 
@@ -573,10 +573,10 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
             s32 playing;
             if (h->errorState != 4) {
                 playing = 0;
-            } else if (h->field_0x005c != 0) {
+            } else if (h->pause != 0) {
                 playing = 0;
             } else {
-                playing = (h->field_0x0980 == 0);
+                playing = (h->plyInf.bpa == 0);
             }
 
             if (playing) {
@@ -777,7 +777,7 @@ void SFTIM_Pause(SfdHandle* h, s32 mode) {
         }
 
         {
-            s32 delta = UTY_MulDiv(sSfdGlob.tim.field_0x0c, num, den);
+            s32 delta = UTY_MulDiv(SFLIB_libwork.tim.field_0x0c, num, den);
             s32 t;
             SFLIB_LockCs(&cs1);
             t = h->tim.vsyncTime;
@@ -866,7 +866,7 @@ s32 SFTIM_IsGetFrmTimeTunit(SfdHandle* h, s32 cmpA, s32 cmpB) {
 }
 
 void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7) {
-    SfdSys* sys = &sSfdGlob;
+    SfdSys* sys = &SFLIB_libwork;
     s32 mode = h->cond[15];
 
     if (mode == 0) {
@@ -930,10 +930,10 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
         s32 playing;
         if (h->errorState != 4) {
             playing = 0;
-        } else if (h->field_0x005c != 0) {
+        } else if (h->pause != 0) {
             playing = 0;
         } else {
-            playing = (h->field_0x0980 == 0);
+            playing = (h->plyInf.bpa == 0);
         }
 
         if (!playing) {
@@ -951,7 +951,7 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
             s32 threshold = 0;
             s32 counter = h->tim.field_0x2c4;
 
-            if (sSfdGlob.tim.field_0x08 == 59940) {
+            if (SFLIB_libwork.tim.field_0x08 == 59940) {
                 if (h->picInf.rateIndex <= 2) {
                     if (h->tim.speedNum == h->tim.speedDen) {
                         threshold = 1;
@@ -977,7 +977,7 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
 }
 
 s32 SFTIM_IsVideoTerm(SfdHandle* h) {
-    s32 cond = h->field_0x0960;
+    s32 cond = h->plyInf.decPic;
     s32 v1018 = h->tim.curTime;
     s32 v101C = h->tim.curTimeUnit;
 
@@ -1009,10 +1009,10 @@ s32 SFD_SetCyclicFrameOutput(SfdHandle* h, s32 num, s32 den) {
     {
         char cs[8];
         SFLIB_LockCs(cs);
-        h->tim.field_0x5e8 = num;
-        h->tim.field_0x5ec = den;
+        h->tim.cyc.num = num;
+        h->tim.cyc.den = den;
         if (den != 0) {
-            h->tim.field_0x5f4 = -1;
+            h->tim.cyc.field_0x0c = -1;
         }
         SFLIB_UnlockCs(cs);
     }
@@ -1022,20 +1022,20 @@ s32 SFD_SetCyclicFrameOutput(SfdHandle* h, s32 num, s32 den) {
 s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
     s32 result;
 
-    if (h->tim.field_0x5ec != 0) {
+    if (h->tim.cyc.den != 0) {
         char cs[8];
         SFLIB_LockCs(cs);
-        if (h->tim.field_0x5f4 == -1) {
-            h->tim.field_0x5f4 = 0;
-            h->tim.field_0x5f0 = 0;
+        if (h->tim.cyc.field_0x0c == -1) {
+            h->tim.cyc.field_0x0c = 0;
+            h->tim.cyc.field_0x08 = 0;
         }
         {
-            s32 counter = h->tim.field_0x5f0;
-            s32 den = h->tim.field_0x5ec;
-            s32 idx = h->tim.field_0x5f4;
-            s32 num = h->tim.field_0x5e8;
+            s32 counter = h->tim.cyc.field_0x08;
+            s32 den = h->tim.cyc.den;
+            s32 idx = h->tim.cyc.field_0x0c;
+            s32 num = h->tim.cyc.num;
             if (counter * den <= idx * num) {
-                h->tim.field_0x5f0 = counter + 1;
+                h->tim.cyc.field_0x08 = counter + 1;
                 result = 1;
             } else {
                 result = 0;
@@ -1052,7 +1052,7 @@ void SFD_CalcCycleFromFps(s32 fps, s32* out1, s32* out2) {
     /* The playback cycle is picked from the ratio of the vsync interval to the
      * frame duration; MWCC pools the ten thresholds and the 0x4330000080000000
      * s32->f32 magic double right after the tc2time jump table in .rodata. */
-    f32 ratio = (f32)sSfdGlob.tim.field_0x08 / (f32)fps;
+    f32 ratio = (f32)SFLIB_libwork.tim.field_0x08 / (f32)fps;
 
     if (ratio < 0.4f) {
         *out1 = (s32)(0.5f + 1.0f / ratio);

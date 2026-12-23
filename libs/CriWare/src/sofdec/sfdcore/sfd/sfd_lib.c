@@ -1,23 +1,13 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_lib
-// Replace stubs with high-level C/C++ during decomp.
+// SFD library: initialisation, error handling and trace records.
+// libs/CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-
-/* Forward declarations for external functions */
-extern void UTY_InitTmr(s32 enable);
-extern void SJRBF_Init(void);
-extern void SFPLY_Init(void);
-extern void SFHDS_Init(void);
-extern void criware_803BFD20(void);
-extern void UTY_MemsetDword(void* dst, u32 val, u32 count);
-extern void MEM_Copy(void* dst, const void* src, u32 size);
-extern s32 SFTIM_Init(void* ctx, u32 param);
-extern SfdErr SFTRN_Init(void* ctx, u32 param);
-extern const s32 SFPLY_cond_dfl[];
+/* svm.c, sj_rbf.c */
+void SVM_Lock(void);
+void SVM_Unlock(void);
+void SJRBF_Init(void);
 
 const char SFLIB_version_str[] = "\nCRI SFD/WII Ver.2.119 Build:Oct 28 2009 11:37:54\n\0Append: MW4302 WII30Jul2008Patch04\n";
 
@@ -209,189 +199,136 @@ SfdTrcRecIn sSfdTimTraceData = {
     { 0, 3, { { NULL, 0xB, sTrArg_sfdhn }, { NULL, 0x4, sTrArg_vtime }, { NULL, 0x4, sTrArg_vtunit } } },
 };
 
-extern u32 sfd_lib_ctx_table[];
-extern SfdSys sSfdGlob;
-extern void* sfd_last_check_handle;
+SfdErrInf sfd_lib_ctx_table = {0}; /* error callback used without a player */
+SfdTraceCtx* gpSfdCoreTraceCb = NULL;
+SfdSys SFLIB_libwork = {0};
+s32 sflib_sizeof_sfdhn = 0;
+static const char* cri_verstr_ptr = NULL;
+SfdHandle* sfd_hn_last = NULL;
 
-s32 SFLIB_SetErr(s32 val, u32 err_code);
-s32 SFLIB_CheckHn(void* h);
-SfdErr fn_803C3400(void* cfg);
+SfdErr fn_803C3400(SfdInitCfg* cfg);
 
-u32 SFD_IsVersionCompatible(void* self, u32 version) {
-    return (version == 0x39b0) ? 1 : 0;
-}
+s32 SFD_IsVersionCompatible(const char* ver, s32 hnSize) { return (hnSize == sizeof(SfdHandle)) ? 1 : 0; }
 
-s32 fn_803C3320(void* cfg) {
-    u32* ctx = sfd_lib_ctx_table;
-    s32 result;
+s32 fn_803C3320(SfdInitCfg* cfg) {
+    s32 err;
 
-    /* Notify listener object (virtual call: vtable method at +0x24) with event block */
-    if (ctx[5] != 0) {
-        u32* obj = (u32*)ctx[5];
-        sTraceSfdInit.entry.args[0].value = (u8*)cfg + 4;
-        (*(void (**)(void*, void*))((u8*)*obj + 0x24))(obj, &sTraceSfdInit.entry);
+    if (gpSfdCoreTraceCb != NULL) {
+        sTraceSfdInit.entry.args[0].value = &cfg->vsyncRate;
+        gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdInit.entry);
     }
-
-    ctx[0xCD] = 0x39B0;
-    ctx[0xCE] = (u32)SFLIB_version_str;
-
+    sflib_sizeof_sfdhn = sizeof(SfdHandle);
+    cri_verstr_ptr = SFLIB_version_str;
     UTY_InitTmr(1);
     SJRBF_Init();
-
-    result = fn_803C3400(cfg);
-    if (result == 0) {
+    err = fn_803C3400(cfg);
+    if (err == 0) {
         SFPLY_Init();
         SFHDS_Init();
         criware_803BFD20();
     }
-
-    /* Second notification carries the init result pointer */
-    if (ctx[5] != 0) {
-        u32* obj = (u32*)ctx[5];
-        sTraceSfdInit.exit.args[0].value = &result;
-        (*(void (**)(void*, void*))((u8*)*obj + 0x24))(obj, &sTraceSfdInit.exit);
+    if (gpSfdCoreTraceCb != NULL) {
+        sTraceSfdInit.exit.args[0].value = &err;
+        gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdInit.exit);
     }
-
-    return result;
+    return err;
 }
 
-SfdErr fn_803C3400(void* cfg) {
-    SfdSys* sys = &sSfdGlob;
-    SfdErr trnResult;
-    u32 maxHn;
-    u32 freq;
+SfdErr fn_803C3400(SfdInitCfg* cfg) {
+    SfdSys* sys = &SFLIB_libwork;
+    SfdErr err;
+    s32 field_0x00;
+    s32 vsyncRate;
 
-    UTY_MemsetDword(sys, 0, 0xC7);
-    MEM_Copy(sys, SFPLY_cond_dfl, 0x190);
-    maxHn = *(u32*)cfg;
-    freq = ((u32*)cfg)[1];
-    sys->field_0x190 = maxHn;
-    sys->field_0x194 = freq;
+    UTY_MemsetDword(sys, 0, sizeof(*sys) / 4);
+    MEM_Copy(sys->cond, SFPLY_cond_dfl, sizeof(sys->cond));
+    field_0x00 = cfg->field_0x00;
+    vsyncRate = cfg->vsyncRate;
+    sys->field_0x190 = field_0x00;
+    sys->field_0x194 = vsyncRate;
     sys->field_0x198 = 0;
     sys->field_0x1f8 = 0x5A5A5A5A;
-
-    SFTIM_Init(&sys->tim, freq);
+    SFTIM_Init(&sys->tim, vsyncRate);
     SFBUF_Init(&sys->field_0x1b0);
-
     sys->field_0x1f0 = 0;
     sys->adxt = NULL;
-    sys->hn[0] = 0;
-    sys->hn[1] = 0;
-    sys->hn[2] = 0;
-    sys->hn[3] = 0;
-    sys->hn[4] = 0;
-    sys->hn[5] = 0;
-    sys->hn[6] = 0;
-    sys->hn[7] = 0;
-
-    trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
-    if (trnResult != SFD_ERR_OK) {
-        return trnResult;
-    }
-    return SFD_ERR_OK;
+    sys->hn[0] = NULL;
+    sys->hn[1] = NULL;
+    sys->hn[2] = NULL;
+    sys->hn[3] = NULL;
+    sys->hn[4] = NULL;
+    sys->hn[5] = NULL;
+    sys->hn[6] = NULL;
+    sys->hn[7] = NULL;
+    err = SFTRN_Init(sys->trn, cfg->field_0x00);
+    if (err != 0) return err;
+    return 0;
 }
 
-typedef struct SfdErrorState {
-    u32 field00;
-    u32 field04;
-    u32 field08;
-    u32 field0C;
-    u32 field10;
-} SfdErrorState;
-
-void fn_803C34DC(void* self) {
-    SfdErrorState* state = (SfdErrorState*)self;
-    state->field00 = 0;
-    state->field04 = 0;
-    state->field08 = 0;
-    state->field0C = 0;
-    state->field10 = 0;
+void fn_803C34DC(SfdErrInf* inf) {
+    inf->fn = NULL;
+    inf->obj = NULL;
+    inf->code = 0;
+    inf->field_0x0c = 0;
+    inf->field_0x10 = 0;
 }
 
-s32 SFLIB_SetErr(s32 val, u32 err_code);
-s32 fn_803C34F8(s32 val, u32 err_code) {
-    return SFLIB_SetErr(val, err_code);
-}
+s32 fn_803C34F8(SfdHandle* self, s32 err) { return SFLIB_SetErr(self, err); }
 
-extern void* gpSfdCoreTraceCb;
-
-s32 SFLIB_SetErr(s32 val, u32 err_code) {
-    void (*fn)(void*, void*);
-
-    if (err_code == 0) {
-        return 0;
-    }
-
+s32 SFLIB_SetErr(SfdHandle* self, s32 err) {
+    if (err == 0) return 0;
     if (gpSfdCoreTraceCb != NULL) {
-        sTraceSflibSetErr.entry.args[0].value = (void*)val;
-        sTraceSflibSetErr.entry.args[1].value = &err_code;
-        fn = *(void (**)(void*, void*))((u8*)*(u32*)gpSfdCoreTraceCb + 0x24);
-        fn(gpSfdCoreTraceCb, &sTraceSflibSetErr.entry);
+        sTraceSflibSetErr.entry.args[0].value = self;
+        sTraceSflibSetErr.entry.args[1].value = &err;
+        gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSflibSetErr.entry);
     }
+    if (self == NULL) {
+        s32 code = err;
 
-    if (val == 0) {
-        u32 err = err_code;
-        if (sfd_lib_ctx_table[2] == 0) {
-            sfd_lib_ctx_table[2] = err;
-        }
-        if (err != 0) {
-            void (*cb)(u32, u32) = (void (*)(u32, u32))sfd_lib_ctx_table[0];
-            if (cb != NULL) {
-                cb(sfd_lib_ctx_table[1], err);
-            }
+        if (sfd_lib_ctx_table.code == 0) sfd_lib_ctx_table.code = code;
+        if (code != 0) {
+            SfdErrFn fn = sfd_lib_ctx_table.fn;
+
+            if (fn != NULL) fn(sfd_lib_ctx_table.obj, code);
         }
     } else {
-        SfdHandle* handle = (SfdHandle*)val;
-        u32 last = handle->errCode;
-        u32 err = err_code;
-        if (last == 0) {
-            handle->errCode = err;
+        s32 code = err;
+
+        if (self->err.code == 0) self->err.code = code;
+        if (code != 0) {
+            SfdErrFn fn = self->err.fn;
+
+            if (fn != NULL) fn(self->err.obj, code);
         }
-        if (err != 0 && handle->errFn != NULL) {
-            handle->errFn(handle->errFnArg, err);
-        }
-        if (handle->errorState > 0) {
-            handle->errorState = -handle->errorState;
+        if (self->errorState > 0) {
+            self->errorState = -self->errorState;
         }
     }
-
     if (gpSfdCoreTraceCb != NULL) {
-        fn = *(void (**)(void*, void*))((u8*)*(u32*)gpSfdCoreTraceCb + 0x24);
-        fn(gpSfdCoreTraceCb, &sTraceSflibSetErr.exit);
+        gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSflibSetErr.exit);
     }
-
-    return err_code;
+    return err;
 }
 
-s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg) {
-    SfdHandle* h = (SfdHandle*)handle;
-
-    if (h == NULL) {
-        sfd_lib_ctx_table[0] = (u32)errFn;
-        sfd_lib_ctx_table[1] = errArg;
+s32 criware_803C0D94(SfdHandle* self, SfdErrFn fn, void* obj) {
+    if (self == NULL) {
+        sfd_lib_ctx_table.fn = fn;
+        sfd_lib_ctx_table.obj = obj;
     } else {
-        s32 ret = SFLIB_CheckHn(h);
-        if (ret != 0)
-            return SFLIB_SetErr(0, 0xFF000101);
-        h->errFn = errFn;
-        h->errFnArg = errArg;
+        if (SFLIB_CheckHn(self) != 0) return SFLIB_SetErr(NULL, 0xFF000101);
+        self->err.fn = fn;
+        self->err.obj = obj;
     }
     return 0;
 }
 
-s32 SFLIB_CheckHn(void* h) {
-    if (h == NULL) return -1;
-    if (((SfdHandle*)h)->errorState == 0) return -1;
-    sfd_last_check_handle = h;
+s32 SFLIB_CheckHn(SfdHandle* self) {
+    if (self == NULL) return -1;
+    if (self->errorState == 0) return -1;
+    sfd_hn_last = self;
     return 0;
 }
 
-void SVM_Lock(void);
-void SFLIB_LockCs(void* cs) {
-    SVM_Lock();
-}
+void SFLIB_LockCs(s32* cs) { SVM_Lock(); }
 
-void SVM_Unlock(void);
-void SFLIB_UnlockCs(void* cs) {
-    SVM_Unlock();
-}
+void SFLIB_UnlockCs(s32* cs) { SVM_Unlock(); }

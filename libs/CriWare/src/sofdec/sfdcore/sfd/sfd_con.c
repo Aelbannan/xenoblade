@@ -1,53 +1,35 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_con
-// Replace stubs with high-level C/C++ during decomp.
+// Concatenated playback: end code handling and the time queues.
+// libs/CriWare/src/sofdec/sfdcore/sfd/sfd_con.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-s32 SFLIB_CheckHn(void* h);
-s32 SFLIB_SetErr(s32 val, u32 code);
-void SFSET_SetCond(void* h, u32 cond, u32 sw);
-s32 SFD_SetConcatPlay(void* h) {
-    if (SFLIB_CheckHn(h) != 0) {
-        return SFLIB_SetErr(0, 0xFF000000u + 0x161u);
+/* condition words */
+#define SFCON_COND_CONCAT  0x31
+#define SFCON_COND_SYS_END 0x38 /* 1 = go on after an end code of the system stream */
+#define SFCON_COND_VID_END 0x39 /* 1 = the same for the video stream */
+
+s32 SFD_SetConcatPlay(SfdHandle* self) {
+    if (SFLIB_CheckHn(self) != 0) {
+        return SFLIB_SetErr(NULL, 0xFF000161);
     }
-    SFSET_SetCond(h, 0x31, 1);
+    SFSET_SetCond(self, SFCON_COND_CONCAT, 1);
     return 0;
 }
 
-s32 SFSET_GetCond(void* h, u32 cond);
-s32 SFCON_IsEndcodeSkip(void* h) {
-    return SFSET_GetCond(h, 0x31) ? 1 : 0;
-}
+s32 SFCON_IsEndcodeSkip(SfdHandle* self) { return SFSET_GetCond(self, SFCON_COND_CONCAT) ? 1 : 0; }
 
-s32 SFSET_GetCond(void* h, u32 cond);
-s32 SFCON_IsSystemEndcodeSkip(void* h) {
-    s32 r = SFSET_GetCond(h, 0x31);
-    if (r != 0) goto ret1;
-    r = SFSET_GetCond(h, 0x38);
-    if (r == 0) goto ret0;
-ret1:
-    return 1;
-ret0:
+s32 SFCON_IsSystemEndcodeSkip(SfdHandle* self) {
+    if (SFSET_GetCond(self, SFCON_COND_CONCAT) != 0 || SFSET_GetCond(self, SFCON_COND_SYS_END) != 0) return 1;
     return 0;
 }
 
-s32 SFSET_GetCond(void* h, u32 cond);
-s32 SFCON_IsVideoEndcodeSkip(void* h) {
-    s32 r = SFSET_GetCond(h, 0x31);
-    if (r != 0) goto ret1;
-    r = SFSET_GetCond(h, 0x39);
-    if (r == 0) goto ret0;
-ret1:
-    return 1;
-ret0:
+s32 SFCON_IsVideoEndcodeSkip(SfdHandle* self) {
+    if (SFSET_GetCond(self, SFCON_COND_CONCAT) != 0 || SFSET_GetCond(self, SFCON_COND_VID_END) != 0) return 1;
     return 0;
 }
-
-void SFLIB_LockCs(void* cs);
-void SFLIB_UnlockCs(void* cs);
 void SFCON_UpdateConcatTime(SfdHandle* h, s32 delta) {
-    u32 cs;
+    s32 cs;
     SfdTim* tim = &h->tim;
     SFLIB_LockCs(&cs);
     s32 idx = tim->concat.idx;
@@ -60,10 +42,8 @@ void SFCON_UpdateConcatTime(SfdHandle* h, s32 delta) {
     SFLIB_UnlockCs(&cs);
 }
 
-void SFLIB_LockCs(void* cs);
-void SFLIB_UnlockCs(void* cs);
 s32 SFCON_WriteTotSmplQue(SfdHandle* h, s32 lastSmpl, s32 value) {
-    u32 cs;
+    s32 cs;
     SfdTim* tim = &h->tim;
     s32 rd;
     s32 wr;
@@ -85,10 +65,8 @@ s32 SFCON_WriteTotSmplQue(SfdHandle* h, s32 lastSmpl, s32 value) {
     return r;
 }
 
-void SFLIB_LockCs(void* cs);
-void SFLIB_UnlockCs(void* cs);
 s32 SFCON_ReadTotSmplQue(SfdHandle* h, s32* lastSmpl, s32* value) {
-    u32 cs;
+    s32 cs;
     SfdTim* tim = &h->tim;
     s32 rd;
     s32 wr;

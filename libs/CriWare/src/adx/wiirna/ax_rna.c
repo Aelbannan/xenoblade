@@ -1,4 +1,5 @@
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/wiirna/ax_rna.h"
 
 const char lbl_eu_80519120[] = "\nAXRNA Ver.1.15 Build:Oct 28 2009 21:11:24\n";
 
@@ -28,37 +29,6 @@ __attribute__((aligned(4))) u32 axrna_pan_table[0x1F] = { // name-guess: MIX pan
 
 
 typedef struct {
-    unsigned char* ptr;
-    int size;
-} SJ_CHUNK;
-
-/* SJ object vtable - the first word of every SJRBF/SJMEM object points to
- * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
- * Slot names come from the retail vtable relocations: slot 3 = Destroy,
- * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
- * 9 = get-avail (SJRBF_GetNumData / SJMEM GetNumData), 10 = IsGetChunk,
- * 11 = EntryErrFunc. Slots 0-2 are NULL in retail (reserved base-object
- * methods). Slot 9 is also invoked with a 3-arg list at one call site
- * (retail passes the vtable as the 3rd arg). */
-struct SjObjVtbl {
-    void (*reserved0)(void *self);                               /* 0x00 NULL in retail */
-    void (*reserved1)(void *self);                               /* 0x04 NULL in retail */
-    void (*reserved2)(void *self);                               /* 0x08 NULL in retail */
-    void (*destroy)(void *self);                                 /* 0x0C SJRBF_Destroy */
-    void *(*getUuid)(void *self);                                /* 0x10 SJRBF_GetUuid */
-    void (*reset)(void *self);                                   /* 0x14 SJRBF_Reset */
-    int (*getChunk)(void *self, int mode, int size, void *out);  /* 0x18 SJRBF_GetChunk */
-    int (*ungetChunk)(void *self, int mode, void *chunk);        /* 0x1C SJRBF_UngetChunk */
-    int (*putChunk)(void *self, int mode, void *chunk);          /* 0x20 SJRBF_PutChunk */
-    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF_GetNumData */
-    int (*isGetChunk)(void *self, int mode, int size, int *out); /* 0x28 SJRBF_IsGetChunk */
-    void (*entryErrFunc)(void *self, void *cb, void *arg);       /* 0x2C SJRBF_EntryErrFunc */
-};
-
-/* Fetch an SJ object's method table (its first word). */
-#define SJ_VT(obj) (*(struct SjObjVtbl **)(obj))
-
-typedef struct {
     u16 loopFlag;
     u16 format;
     u16 loopAddressHi;
@@ -82,7 +52,7 @@ typedef struct {
  * per-channel state lives in parallel arrays indexed by the channel number,
  * which is why every server walk uses one pointer per array (stride 4 for the
  * object/voice/flag slots, 8 for the chunk pairs). */
-typedef struct AXRNA_OBJ {
+struct AXRNA_OBJ {
     u8 enable;           /* 0x000 1 = handle in use */
     u8 sw;               /* 0x001 bit0 transfer running, bit1 playback running */
     s8 numChan;          /* 0x002 decoded channel count (1 = mono, 2 = stereo) */
@@ -93,10 +63,10 @@ typedef struct AXRNA_OBJ {
     u32 bufSmpl;         /* 0x018 ring capacity in samples */
     s32 sfreq;           /* 0x01c sampling frequency */
     u8 _pad0x20[8];      /* 0x020 */
-    void* sjIn[2];       /* 0x028 memory journals handed in by the caller */
-    void* sjPlay[2];     /* 0x030 playback journals created here */
-    SJ_CHUNK chunkB[2];  /* 0x038 transfer source chunks */
-    SJ_CHUNK chunkA[2];  /* 0x048 transfer staging chunks */
+    SJ sjIn[2];       /* 0x028 memory journals handed in by the caller */
+    SJ sjPlay[2];     /* 0x030 playback journals created here */
+    SJCK chunkB[2];  /* 0x038 transfer source chunks */
+    SJCK chunkA[2];  /* 0x048 transfer staging chunks */
     s32 transBusy[2];    /* 0x058 1 = transfer of this channel in progress */
     s32 halfFeedPos;     /* 0x060 last fed block size in samples */
     s32 feedTotal;       /* 0x064 samples fed so far */
@@ -122,11 +92,11 @@ typedef struct AXRNA_OBJ {
     s32 tsSrcLen;        /* 0x0bc Time Stretch input length in samples */
     s32 tsRatio;         /* 0x0c0 Time Stretch output/input ratio in percent */
     s32 tsSkipCnt;       /* 0x0c4 consecutive skipped feeds */
-    void* sjTs[2];       /* 0x0c8 Time Stretch output journals */
+    SJ sjTs[2];       /* 0x0c8 Time Stretch output journals */
     s32 fader[4];        /* 0x0d0 remote faders (AXRNA_SetMain) */
     u8 rmtSw;            /* 0x0e0 remote-control flags */
     u8 _pad0xe1[3];      /* 0x0e1 */
-} AXRNA_OBJ;             /* 0x0e4 */
+};                       /* 0x0e4 */
 
 extern u32 axrna_refcount;
 extern u32 axrna_work_flags;
@@ -148,8 +118,6 @@ extern void MIXRmtSetVolumes(void* chanInfo, u32 mask, s32 v0, s32 v1, s32 v2, s
                              s32 v4, s32 v5, s32 v6, s32 v7);
 extern void MIXInitChannel(void* vpb, u32 flags, s32 input, s32 auxA, s32 auxB, s32 pan,
                            s32 panL, s32 panR, s32 fader);
-extern void* SJRBF_Create(void* pool_mem, u32 buf_size, u32 xtr_size);
-extern void SJ_SplitChunk(const SJ_CHUNK* src, int size, SJ_CHUNK* dst1, SJ_CHUNK* dst2);
 extern void* AXAcquireVoice(u32 prio, void* callback, u32 userContext);
 extern void AXFreeVoice(void* vpb);
 extern void AXSetVoiceAddr(void* vpb, AXPBADDR* addr);
@@ -160,13 +128,9 @@ extern void AXSetVoiceRmtOn(void* vpb, u16 on);
 extern void DCFlushRange(void* addr, u32 nbytes);
 extern void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len);
 
-void AXRNA_EntryErrFunc(void* fn) { RNAERR_EntryErrFunc(fn); }
+void AXRNA_EntryErrFunc(void (*func)(void* obj, const char* msg), void* obj) { RNAERR_EntryErrFunc(func, obj); }
 
 void axrna_voice_drop(void* voice);
-void AXRNA_Destroy(AXRNA_OBJ* self);
-void AXRNA_SetTransSw(AXRNA_OBJ* self, s32 sw);
-void AXRNA_SetPlaySw(AXRNA_OBJ* self, s32 sw);
-void AXRNA_SetSfreq(AXRNA_OBJ* self, s32 sfreq);
 void AXRNA_SetMain(void* self, u32 index, s32 val);
 void criware_8039A8E0(AXRNA_OBJ* self, u32 flags);
 void axrna_update_play(AXRNA_OBJ* self);
@@ -213,9 +177,9 @@ void axrna_voice_drop(void* voice) {
     }
 }
 
-AXRNA_OBJ* AXRNA_Create(void* obj_arr, s32 maxnch, u8* buf) {
+AXRNA_OBJ* AXRNA_Create(SJ* obj_arr, s32 maxnch, u8* buf) {
     AXRNA_OBJ* slot;
-    void* sj;
+    SJ sj;
     void* vpb;
     u32 j;
     u32 n;
@@ -293,7 +257,7 @@ AXRNA_OBJ* AXRNA_Create(void* obj_arr, s32 maxnch, u8* buf) {
     for (i = 0; i < slot->numChan; i++) {
         *(u32*)(ch + 0x10) = (u32)bufp;
         slot->bufSmpl = 0x1000;
-        sj = SJRBF_Create(*(void**)(ch + 0x10), 0x2000, 0);
+        sj = SJRBF_Create(*(u8**)(ch + 0x10), 0x2000, 0);
         *(u32*)(ch + 0x30) = (u32)sj;
         if (sj == NULL) {
             RNAERR_CallErrFunc((const char*)(lbl_eu_80519150 + 0x97));
@@ -397,9 +361,9 @@ void AXRNA_Destroy(AXRNA_OBJ* self) {
     AXRNA_SetPlaySw(self, 0);
     AXRNA_SetTransSw(self, 0);
     for (i = 0; i < self->numChan; i++) {
-        void* sj = self->sjPlay[i];
+        SJ sj = self->sjPlay[i];
         if (sj != NULL) {
-            SJ_VT(sj)->destroy(sj);
+            sj->vtbl->Destroy(sj);
         }
         GCRNA_LockCs();
         {
@@ -418,8 +382,8 @@ void AXRNA_SetTransSw(AXRNA_OBJ* self, s32 sw) {
     /* Declaration order drives MWCC callee-saved assignment (retail:
      * ch=r29, p38=r28, p48=r27, loop counter=r26). */
     u8* ch;
-    SJ_CHUNK* p38;
-    SJ_CHUNK* p48;
+    SJCK* p38;
+    SJCK* p48;
     s32 cur;
     s32 i, j, k;
     if (self == NULL)
@@ -437,13 +401,13 @@ void AXRNA_SetTransSw(AXRNA_OBJ* self, s32 sw) {
         p38 = &self->chunkB[0];
         p48 = &self->chunkA[0];
         for (i = 0; i < (s8)self->chanNum; i++) {
-            void* sj = *(void**)(ch + 0x30);
-            SJ_VT(sj)->reset(sj);
+            SJ sj = *(SJ*)(ch + 0x30);
+            sj->vtbl->Reset(sj);
             memset(p38, 0, sizeof(*p38));
             memset(p48, 0, sizeof(*p48));
             if (self->streamMode == 1) {
-                void* sj2 = *(void**)(ch + 0xc8);
-                SJ_VT(sj2)->reset(sj2);
+                SJ sj2 = *(SJ*)(ch + 0xc8);
+                sj2->vtbl->Reset(sj2);
             }
             *(s32*)(ch + 0x58) = 0;
             ch += 4;
@@ -566,24 +530,21 @@ void AXRNA_SetPlaySw(AXRNA_OBJ* self, s32 sw) {
 }
 
 s32 AXRNA_GetNumData(AXRNA_OBJ* self) {
+    SJ sj;
+
     if (self == NULL)
         return -1;
-    {
-        void* p = self->sjPlay[self->chanNum - 1];
-        struct SjObjVtbl *q = SJ_VT(p);
-        /* Slot 9 in its 3-arg (avail) shape. */
-        return 0x1000 - (s32)(((u32)((s32 (*)(void*, s32, void*))q->getAvail)(p, 0, q)) >> 1)
-               - self->flashTotal;
-    }
+    sj = self->sjPlay[self->chanNum - 1];
+    return 0x1000 - ((u32)sj->vtbl->GetNumData(sj, SJ_FREE) >> 1) - self->flashTotal;
 }
 
-int AXRNA_GetNumRoom(AXRNA_OBJ* rna) {
-    void *obj;
+s32 AXRNA_GetNumRoom(AXRNA_OBJ* rna) {
+    SJ obj;
     if (rna == NULL) {
         return -1;
     }
     obj = rna->sjPlay[rna->chanNum - 1];
-    return (unsigned int)SJ_VT(obj)->getAvail(obj, 0) >> 1;
+    return (unsigned int)obj->vtbl->GetNumData(obj, 0) >> 1;
 }
 
 void axrna_update_play(AXRNA_OBJ* self) {
@@ -622,15 +583,13 @@ void axrna_update_play(AXRNA_OBJ* self) {
     }
     delta = (delta / 0x800) * 0x800;
     if (delta > 0) {
-        SJ_CHUNK out;
+        SJCK out;
         s32 bytes = delta * 2;
         for (i = 0; i < self->chanNum; i++) {
             /* NB: keep the un-hoisted object load; hoisting it here shifts
              * register allocation on this function (baseline diff profile). */
-            ((void(*)(void*, s32, s32, void*))((*(void***)self->sjPlay[i])[6]))(
-                self->sjPlay[i], 1, bytes, &out);
-            ((void(*)(void*, s32, void*))((*(void***)self->sjPlay[i])[8]))(
-                self->sjPlay[i], 0, &out);
+            self->sjPlay[i]->vtbl->GetChunk(self->sjPlay[i], 1, bytes, &out);
+            self->sjPlay[i]->vtbl->PutChunk(self->sjPlay[i], 0, &out);
         }
         {
             s32 v = self->playPos + delta;
@@ -648,12 +607,12 @@ void axrna_start_trans(AXRNA_OBJ* self) {
      * staging chunks (stride 8) and the channel slots (stride 4) advance
      * separately. */
     s32 i;
-    void* sj;
-    void* obj;
-    SJ_CHUNK chunkB;
-    SJ_CHUNK chunkD;
-    SJ_CHUNK chunkA;
-    SJ_CHUNK chunkC;
+    SJ sj;
+    SJ obj;
+    SJCK chunkB;
+    SJCK chunkD;
+    SJCK chunkA;
+    SJCK chunkC;
     s32 size;
 
     for (i = 0; i < self->chanNum; i++) {
@@ -662,33 +621,33 @@ void axrna_start_trans(AXRNA_OBJ* self) {
         if (self->transBusy[i] != 0)
             goto next;
         sj = self->sjPlay[i];
-        SJ_VT(sj)->getChunk(sj, 0, 0x2000, &chunkA);
+        sj->vtbl->GetChunk(sj, 0, 0x2000, &chunkA);
         obj = self->sjIn[i];
-        SJ_VT(obj)->getChunk(obj, 1, chunkA.size, &chunkB);
+        obj->vtbl->GetChunk(obj, 1, chunkA.len, &chunkB);
         /* signed truncating divide-by-32 round-down (srawi/addze in retail) */
-        size = ((chunkB.size < chunkA.size) ? chunkB.size : chunkA.size) / 0x20
+        size = ((chunkB.len < chunkA.len) ? chunkB.len : chunkA.len) / 0x20
                * 0x20;
         SJ_SplitChunk(&chunkA, size, &chunkA, &chunkC);
         sj = self->sjPlay[i];
-        SJ_VT(sj)->ungetChunk(sj, 0, &chunkC);
+        sj->vtbl->UngetChunk(sj, 0, &chunkC);
         SJ_SplitChunk(&chunkB, size, &chunkB, &chunkD);
         obj = self->sjIn[i];
-        SJ_VT(obj)->ungetChunk(obj, 1, &chunkD);
+        obj->vtbl->UngetChunk(obj, 1, &chunkD);
         if (size == 0)
             return;
         self->chunkB[i] = chunkB;
         self->chunkA[i] = chunkA;
         /* logical shift right here (srwi in retail), unlike start_flash */
         self->halfFeedPos = (u32)size >> 1;
-        DCFlushRange(self->chunkB[i].ptr, (u32)self->chunkB[i].size);
+        DCFlushRange(self->chunkB[i].data, (u32)self->chunkB[i].len);
         self->transBusy[i] = 1;
-        memcpy(chunkA.ptr, chunkB.ptr, size);
-        DCFlushRange(chunkA.ptr, size);
+        memcpy(chunkA.data, chunkB.data, size);
+        DCFlushRange(chunkA.data, size);
         if (self->transBusy[i] == 1) {
             obj = self->sjIn[i];
-            SJ_VT(obj)->putChunk(obj, 0, &self->chunkB[i]);
+            obj->vtbl->PutChunk(obj, 0, &self->chunkB[i]);
             obj = self->sjPlay[i];
-            SJ_VT(obj)->putChunk(obj, 1, &self->chunkA[i]);
+            obj->vtbl->PutChunk(obj, 1, &self->chunkA[i]);
             self->transBusy[i] = 0;
             if (i == self->chanNum - 1) {
                 self->feedTotal += self->halfFeedPos;
@@ -713,11 +672,11 @@ void criware_80399F4C(AXRNA_OBJ* _this) {
     s32 dst_len;
     s32 m;
     s32 c4;
-    SJ_CHUNK chunk2;
-    SJ_CHUNK out;
-    SJ_CHUNK split1;
-    SJ_CHUNK chunk1;
-    SJ_CHUNK split2;
+    SJCK chunk2;
+    SJCK out;
+    SJCK split1;
+    SJCK chunk1;
+    SJCK split2;
 
     src_len = _this->tsSrcLen;
     dst_len = (src_len * _this->tsRatio / 100) & ~3;
@@ -732,11 +691,11 @@ void criware_80399F4C(AXRNA_OBJ* _this) {
     for (i = 0; i < _this->chanNum; i++) {
         /* NB: every SJ access reloads the object pointer from the slot,
          * matching retail (no caching across the opaque vtable calls). */
-        if ((u32)SJ_VT(chp->sjTs[0])->getAvail(chp->sjTs[0], 0)
+        if ((u32)chp->sjTs[0]->vtbl->GetNumData(chp->sjTs[0], 0)
             < (u32)dstx2) {
             goto tail;
         }
-        if ((u32)SJ_VT(_this->sjIn[0])->getAvail(_this->sjIn[0], 1)
+        if ((u32)_this->sjIn[0]->vtbl->GetNumData(_this->sjIn[0], 1)
             < (u32)srcx2) {
             c4 = _this->tsSkipCnt;
             if (c4 <= 2) {
@@ -744,55 +703,55 @@ void criware_80399F4C(AXRNA_OBJ* _this) {
             }
         }
         /* resample src_len input samples into a dst_len-sample chunk */
-        SJ_VT(chp->sjTs[0])->getChunk(chp->sjTs[0], 0, dstx2, &chunk1);
-        if ((u32)chunk1.size < (u32)dstx2) {
+        chp->sjTs[0]->vtbl->GetChunk(chp->sjTs[0], 0, dstx2, &chunk1);
+        if ((u32)chunk1.len < (u32)dstx2) {
             RNAERR_CallErrFunc((const char*)(lbl_eu_80519150 + 0x488));
             /* retail recomputes this slot from the base (+i*4), not chp */
-            SJ_VT(_this->sjTs[i])->ungetChunk(_this->sjTs[i], 0, &chunk1);
+            _this->sjTs[i]->vtbl->UngetChunk(_this->sjTs[i], 0, &chunk1);
             return;
         }
-        SJ_VT(chp->sjIn[0])->getChunk(chp->sjIn[0], 1, srcx2, &chunk2);
-        memcpy(axrna_chunk_pool, chunk2.ptr, chunk2.size);
-        SJ_VT(chp->sjIn[0])->putChunk(chp->sjIn[0], 0, &chunk2);
-        m = (u32)chunk2.size >> 1;
+        chp->sjIn[0]->vtbl->GetChunk(chp->sjIn[0], 1, srcx2, &chunk2);
+        memcpy(axrna_chunk_pool, chunk2.data, chunk2.len);
+        chp->sjIn[0]->vtbl->PutChunk(chp->sjIn[0], 0, &chunk2);
+        m = (u32)chunk2.len >> 1;
         if (m < src_len) {
             /* ring wrapped: pull the remainder, zero-fill any shortfall */
-            SJ_VT(chp->sjIn[0])->getChunk(chp->sjIn[0], 1, (src_len - m) * 2,
+            chp->sjIn[0]->vtbl->GetChunk(chp->sjIn[0], 1, (src_len - m) * 2,
                                           &chunk2);
-            memcpy((char*)axrna_chunk_pool + m * 2, chunk2.ptr, chunk2.size);
-            SJ_VT(chp->sjIn[0])->putChunk(chp->sjIn[0], 0, &chunk2);
-            m += (u32)chunk2.size >> 1;
+            memcpy((char*)axrna_chunk_pool + m * 2, chunk2.data, chunk2.len);
+            chp->sjIn[0]->vtbl->PutChunk(chp->sjIn[0], 0, &chunk2);
+            m += (u32)chunk2.len >> 1;
             if (m < src_len) {
                 memset((char*)axrna_chunk_pool + m * 2, 0, (src_len - m) * 2);
             }
         }
-        criware_8039B4E0((s16*)axrna_chunk_pool, src_len, (s16*)chunk1.ptr,
+        criware_8039B4E0((s16*)axrna_chunk_pool, src_len, (s16*)chunk1.data,
                          dst_len);
-        SJ_VT(chp->sjTs[0])->putChunk(chp->sjTs[0], 1, &chunk1);
+        chp->sjTs[0]->vtbl->PutChunk(chp->sjTs[0], 1, &chunk1);
         _this->tsSkipCnt = 0;
         goto tail;
     skip_inc:
         _this->tsSkipCnt = c4 + 1;
     tail:
         /* mirror one aligned chunk from the output ring to the playback ring */
-        SJ_VT(chp->sjPlay[0])->getChunk(chp->sjPlay[0], 0, 0x2000, &out);
-        SJ_VT(chp->sjTs[0])->getChunk(chp->sjTs[0], 1, out.size, &chunk1);
+        chp->sjPlay[0]->vtbl->GetChunk(chp->sjPlay[0], 0, 0x2000, &out);
+        chp->sjTs[0]->vtbl->GetChunk(chp->sjTs[0], 1, out.len, &chunk1);
         /* signed round-to-multiple-of-32 of the smaller chunk size */
         {
-            s32 n = out.size;
-            if (chunk1.size < n) {
-                n = chunk1.size;
+            s32 n = out.len;
+            if (chunk1.len < n) {
+                n = chunk1.len;
             }
             m = n / 0x20 * 0x20;
         }
         SJ_SplitChunk(&out, m, &out, &split1);
-        SJ_VT(chp->sjPlay[0])->ungetChunk(chp->sjPlay[0], 0, &split1);
+        chp->sjPlay[0]->vtbl->UngetChunk(chp->sjPlay[0], 0, &split1);
         SJ_SplitChunk(&chunk1, m, &chunk1, &split2);
-        SJ_VT(chp->sjTs[0])->ungetChunk(chp->sjTs[0], 1, &split2);
-        memcpy(out.ptr, chunk1.ptr, m);
-        DCFlushRange(out.ptr, m);
-        SJ_VT(chp->sjTs[0])->putChunk(chp->sjTs[0], 0, &chunk1);
-        SJ_VT(chp->sjPlay[0])->putChunk(chp->sjPlay[0], 1, &out);
+        chp->sjTs[0]->vtbl->UngetChunk(chp->sjTs[0], 1, &split2);
+        memcpy(out.data, chunk1.data, m);
+        DCFlushRange(out.data, m);
+        chp->sjTs[0]->vtbl->PutChunk(chp->sjTs[0], 0, &chunk1);
+        chp->sjPlay[0]->vtbl->PutChunk(chp->sjPlay[0], 1, &out);
         _this->halfFeedPos = (u32)m >> 1;
         if (i == _this->chanNum - 1) {
             _this->feedTotal += (u32)m >> 1;
@@ -807,34 +766,34 @@ void criware_80399F4C(AXRNA_OBJ* _this) {
 void axrna_start_flash(AXRNA_OBJ* self) {
     s32 i;
     s32 size;
-    SJ_CHUNK out;
-    SJ_CHUNK split;
+    SJCK out;
+    SJCK split;
 
     for (i = 0; i < self->chanNum; i++) {
         if (self->flashBusy[i] != 0)
             goto next;
         {
-            void* sj = self->sjPlay[i];
-            SJ_VT(sj)->getChunk(sj, 0, 0x2000, &out);
+            SJ sj = self->sjPlay[i];
+            sj->vtbl->GetChunk(sj, 0, 0x2000, &out);
         }
         /* signed round-to-zero divide by 32 (srawi/addze in retail) */
-        size = (out.size / 0x20) * 0x20;
+        size = (out.len / 0x20) * 0x20;
         SJ_SplitChunk(&out, size, &out, &split);
         {
-            void* sj = self->sjPlay[i];
-            SJ_VT(sj)->ungetChunk(sj, 0, &split);
+            SJ sj = self->sjPlay[i];
+            sj->vtbl->UngetChunk(sj, 0, &split);
         }
         if (size == 0)
             return;
         self->chunkA[i] = out;
         self->flashPos = (s32)((u32)size >> 1);
         self->flashBusy[i] = 1;
-        memset(out.ptr, 0, size);
-        DCFlushRange(out.ptr, size);
+        memset(out.data, 0, size);
+        DCFlushRange(out.data, size);
         if (self->flashBusy[i] == 1) {
-            void* obj;
+            SJ obj;
             obj = self->sjPlay[i];
-            SJ_VT(obj)->putChunk(obj, 1, &self->chunkA[i]);
+            obj->vtbl->PutChunk(obj, 1, &self->chunkA[i]);
             self->flashBusy[i] = 0;
             if (i == self->chanNum - 1) {
                 self->flashTotal += self->flashPos;
@@ -887,7 +846,7 @@ void AXRNA_ExecServer(void) {
     GCRNA_UnlockCs();
 }
 
-void AXRNA_SetNumChan(AXRNA_OBJ* self, u8 numChan) {
+void AXRNA_SetNumChan(AXRNA_OBJ* self, s32 numChan) {
     if (self != NULL) {
         self->chanNum = numChan;
     }
@@ -978,15 +937,15 @@ void AXRNA_SetOutPan(AXRNA_OBJ* self, s32 index, s32 pan) {
     GCRNA_UnlockCs();
 }
 
-void AXRNA_SetBitPerSmpl(AXRNA_OBJ* self, u32 val) {
+void AXRNA_SetBitPerSmpl(AXRNA_OBJ* self, s32 val) {
     if (self != NULL) {
         self->bitPerSmpl = val;
     }
 }
 
-int AXRNA_SetStmHdInfo(void) { return 0x0; }
+s32 AXRNA_SetStmHdInfo(AXRNA_OBJ* self, u8* info) { return 0; }
 
-int AXRNA_DiscardData(void) { return 0x0; }
+s32 AXRNA_DiscardData(AXRNA_OBJ* self, s32 nsmpl) { return 0; }
 
 void AXRNA_SetMain(void* self, u32 index, s32 val) {
     s32* p;

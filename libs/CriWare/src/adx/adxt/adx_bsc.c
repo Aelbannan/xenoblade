@@ -319,7 +319,7 @@ s32 ADXB_DecodeHeaderAdx(ADXB* self, u8* data, s32 size) {
     return hp;
 }
 
-void ADXB_SetDefFmt(ADXB* self) {
+void ADXB_SetDefFmt(ADXB* self, void* fmt) {
     self->fmt = 0;
 }
 
@@ -447,9 +447,9 @@ s32 ADXB_GetLpEndOfst(ADXB* self) { return self->lpEndOfst; }
 
 s32 ADXB_GetAinfLen(ADXB* self) { return self->ainfLen; }
 
-s32 ADXB_GetDefOutVol(ADXB* self) { return self->defOutVol; }
+s16 ADXB_GetDefOutVol(ADXB* self) { return self->defOutVol; }
 
-s32 ADXB_GetDefPan(ADXB* self, s32 ch) {
+s16 ADXB_GetDefPan(ADXB* self, s32 ch) {
     return self->defPan[ch];
 }
 

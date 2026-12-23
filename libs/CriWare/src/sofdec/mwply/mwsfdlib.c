@@ -1,7 +1,11 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdlib
-// Replace stubs with high-level C/C++ during decomp.
+// Library initialisation, error handling and trace records of the movie player.
+// libs/CriWare/src/sofdec/mwply/mwsfdlib.c
 
 #include <harness_catalog.h>
+#include <stdio.h>
+#include <string.h>
+#include "libs/CriWare/src/adx/lsc/lsc.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 
 /* Real CriWare rodata objects (JP map names, global linkage). */
@@ -38,10 +42,6 @@ __attribute__((aligned(8))) static const struct { char s0[0x14]; char s1[0x18]; 
 __attribute__((aligned(4))) static const struct { char s0[0x18]; char s1[0x18]; char s2[0x14]; } sMWSFSVR_IdleThrdProc_2CC = {{"MWSFSVR_IdleThrdProc"},{"MWSFSVR_DecodeServer"},{"mwsfd_ExecSvrHndl"}};
 __attribute__((aligned(8))) static const struct { char name[0xC]; } sMwSfdVsyncPool = {{"mwSfdVsync"}};
 
-
-/* ------------------------------------------------------------------ */
-/* Type definitions                                                    */
-/* ------------------------------------------------------------------ */
 
 /* Real .data trace records (0x805660D8..0x80567168, 20 * 0xD4 = 0x1090 bytes). */
 __attribute__((aligned(8))) SfdTrcRec sTraceInitSfdFx = {
@@ -141,93 +141,36 @@ SfdTrcRec mwsfdsvr_player_server_slot = {
 
 /* Real .bss globals (0x805FF398..0x806029F0, total 0x3658 bytes). */
 __attribute__((aligned(8))) u32 mwsfd_global = 0;       /* +0x0000 */
-u32 mwply_vsync_enabled = 0;                             /* +0x0004 */
+s32 mwply_vsync_enabled = 0;                             /* +0x0004 */
 SfdTraceCtx* gpMwPlyTraceCb = NULL;                      /* +0x0008 */
 static u32 sMwsfdBssPad_0C = 0;                          /* +0x000C */
 MWSFDLibWork sMwsfdLibWork = {0};                        /* +0x0010 .. +0x3507 */
 static const void* sMwsfdVerPtr = NULL;                  /* +0x3508 */
-static void* sMwsfdErrHndl = NULL;                       /* +0x350C */
-static void* sMwsfdErrSfdHn = NULL;                      /* +0x3510 */
-static u32 sMwsfdErrCount = 0;                           /* +0x3514 */
-static u32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 */
+static MWSFDPLY* sMwsfdErrHndl = NULL;                       /* +0x350C */
+static SfdHandle* sMwsfdErrSfdHn = NULL;                      /* +0x3510 */
+static s32 sMwsfdErrCount = 0;                           /* +0x3514 */
+static s32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 */
 static char sMwsfdErrMsg[0x100];                         /* +0x3558 .. +0x3657 */
 
-/* Movie-player handle (MWSFDPLY) fields read by the error formatter. */
-typedef struct MWSFDHndl {
-    u8 _00[0xE0];
-    s32 field_0xE0;      /* 0xE0 */
-    u8 _E4[0xE8 - 0xE4];
-    s32 field_0xE8;      /* 0xE8 */
-    s32 field_0xEC;      /* 0xEC */
-} MWSFDHndl;
-
-/* SFD init parameters; the caller (CLibCriMoviePlay) fills [0] with the
- * frame rate and [3] with a flag; the rest are SFD "init prm" fields. */
-typedef struct {
-    float fps;          /* 0x00 */
-    u32 a;              /* 0x04 */
-    u32 b;              /* 0x08 */
-    u32 c;              /* 0x0C */
-    u32 field_0x10;     /* 0x10 */
-    u32 field_0x14;     /* 0x14 */
-    u32 field_0x18;     /* 0x18 */
-    u32 field_0x1C;     /* 0x1C */
-} MWSFDINITPRM;
-
-/* ------------------------------------------------------------------ */
-/* External symbols                                                    */
-/* ------------------------------------------------------------------ */
-
+/* mwsfdsvr.c */
 extern u32 mwsfd_tick_count_b;
 
-extern void MWSFSVM_Error(const char*, ...);
-extern void MWSFSVM_Init(void);
-extern void MWSFSVM_EntryIdVfunc(void* fn, void* a, void* b, void* c);
-extern void MWSFSVM_EntryMainFunc(int fn, int a, int b);
-extern void MWSFSVM_EntryIdleFunc(void* fn, void* a, void* b);
+void ADXT_Init(void);
+void SJRBF_Init(void);
+void SJMEM_Init(void);
+void SJUNI_Init(void);
 
-extern s32 SFD_IsVersionCompatible(void* self, u32 version);
-extern s32 fn_803C3320(void* cfg);
-extern s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg);
-extern void* fn_803C3300(void);
-extern void MWSFD_SetCond(void* self, u32 sw, u32 val);
-extern void* mwPlyGetSfdHn(void* self);
+static void mwsflib_InitLibWork(MwsfdInitPrm* prm);
+s32 mwPlySfdInit(s32 vsyncRate);
 
-extern void ADXT_Init(void);
-extern void SJRBF_Init(void);
-extern void SJMEM_Init(void);
-extern void SJUNI_Init(void);
-extern int MWSTM_SetTrSct(void);
-extern void LSC_Init(void);
-extern void LSC_EntryErrFunc(void (*cb)(void*, int), void* ctx);
-extern void MWSFSFX_Init(void);
+MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void) { return &sMwsfdLibWork; }
 
-extern void MWSFSVR_VsyncThrdProc(void);
-extern void MWSFSVR_MainThrdProc(void);
-extern void criware_803A2908(void* self);
-
-extern void MWSFSVR_SetMwsfdSvrFlg(int);
-
-extern int sprintf(char* str, const char* fmt, ...);
-extern void* memset(void* dst, int val, size_t n);
-
-/* Forward declarations for intra-TU calls made before the definition. */
-void mwsflib_InitLibWork(MWSFDINITPRM* prm);
-s32 mwPlySfdInit(void* self);
-void MWSFLIB_SfdErrFunc(u32 hndl, u32 err);
-
-/* ------------------------------------------------------------------ */
-/* Functions (in retail address order)                                 */
-/* ------------------------------------------------------------------ */
-
-void* MWSFLIB_GetLibWorkPtr(void) { return &sMwsfdLibWork; }
-
-void mwsflib_LscErrFunc(void* context, int code) { MWSFSVM_Error((const char*)code); }
+void mwsflib_LscErrFunc(void* obj, const char* msg) { MWSFSVM_Error(msg); }
 
 /* Initialize the Sofdec movie playback system. Called once (refcounted via
  * the control block); the prm supplies the frame rate and SFD init fields. */
-void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
-    MWSFDINITPRM initPrm;
+void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
+    MwsfdInitPrm initPrm;
     s32 v;
 
     if (prm == NULL) {
@@ -240,20 +183,20 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
     memset(&initPrm, 0, sizeof(initPrm));
     initPrm.fps = prm->fps;
     {
-        MWSFDINITPRM* pInit = &initPrm;
-        initPrm.a = 1;
-        initPrm.b = 1;
-        initPrm.c = prm->c;
+        MwsfdInitPrm* pInit = &initPrm;
+        initPrm.dispCycle = 1;
+        initPrm.dispLatency = 1;
+        initPrm.decSvr = prm->decSvr;
         initPrm.field_0x10 = prm->field_0x10;
         initPrm.field_0x14 = prm->field_0x14;
         initPrm.field_0x18 = prm->field_0x18;
-        initPrm.field_0x1C = prm->field_0x1C;
+        initPrm.field_0x1c = prm->field_0x1c;
         sMwsfdVerPtr = &mwsfd_ver_str;
         MWSFSVM_Init();
 
-        initPrm.b = initPrm.b - 2;
-        if ((s32)initPrm.b < 0)
-            initPrm.b = 0;
+        initPrm.dispLatency = initPrm.dispLatency - 2;
+        if (initPrm.dispLatency < 0)
+            initPrm.dispLatency = 0;
 
         if (mwsfd_global == 0) {
             ADXT_Init();
@@ -267,21 +210,18 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
             mwsflib_InitLibWork(pInit);
             mwsfd_tick_count_b = 0;
             v = (s32)(1000.0f * initPrm.fps + 0.5f);
-            if (mwPlySfdInit((void*)v) != 0) {
+            if (mwPlySfdInit(v) != 0) {
                 MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
             }
             mwply_vsync_enabled = 1;
-            MWSFD_SetCond(0, 0x1B, (s32)initPrm.fps);
-            MWSFD_SetCond(0, 7, 1);
+            MWSFD_SetCond(NULL, 0x1B, (s32)initPrm.fps);
+            MWSFD_SetCond(NULL, 7, 1);
             LSC_Init();
             LSC_EntryErrFunc(mwsflib_LscErrFunc, NULL);
             MWSFSFX_Init();
-            MWSFSVM_EntryIdVfunc((void*)2, (void*)MWSFSVR_VsyncThrdProc, (void*)0,
-                                "MWSFSVR_VsyncThrdProc");
-            MWSFSVM_EntryMainFunc((int)MWSFSVR_MainThrdProc, 0,
-                                  (int)("MWSFSVR_MainThrdProc"));
-            MWSFSVM_EntryIdleFunc((void*)criware_803A2908, (void*)0,
-                                  "MWSFSVR_IdleThrdProc");
+            MWSFSVM_EntryIdVfunc(2, MWSFSVR_VsyncThrdProc, NULL, "MWSFSVR_VsyncThrdProc");
+            MWSFSVM_EntryMainFunc(MWSFSVR_MainThrdProc, NULL, "MWSFSVR_MainThrdProc");
+            MWSFSVM_EntryIdleFunc(criware_803A2908, NULL, "MWSFSVR_IdleThrdProc");
         }
     }
     mwsfd_global++;
@@ -290,60 +230,50 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
     }
 }
 
-void mwsflib_InitLibWork(MWSFDINITPRM *prm) {
-    MWSFDLibWork *w = &sMwsfdLibWork;
-    memset(w, 0, 0x34F8);
+static void mwsflib_InitLibWork(MwsfdInitPrm* prm) {
+    MWSFDLibWork* w = &sMwsfdLibWork;
+    memset(w, 0, sizeof(*w));
     MWSFSVR_SetMwsfdSvrFlg(0);
-    w->field_0x5c = 0;
+    w->vsyncFlg = 0;
     if (prm != NULL) {
         w->fps = prm->fps;
-        w->dispCycle = prm->a;
-        w->dispLatency = prm->b;
-        w->field_0x10 = prm->c;
+        w->dispCycle = prm->dispCycle;
+        w->dispLatency = prm->dispLatency;
+        w->decSvr = prm->decSvr;
     } else {
         w->fps = 59.94f;
         w->dispCycle = 1;
         w->dispLatency = 1;
-        w->field_0x10 = 0;
+        w->decSvr = 0;
     }
     w->usePicUsr = 1;
     w->pauseBdr = 0;
-    w->field_0x34f0 = 0;
+    w->prohibitSvr = 0;
 }
 
-u32 MWSFD_GetUsePicUsr(void) {
+s32 MWSFD_GetUsePicUsr(void) {
     return sMwsfdLibWork.usePicUsr;
 }
 
-u32 MWSFD_GetPauseBdr(void) {
+s32 MWSFD_GetPauseBdr(void) {
     return sMwsfdLibWork.pauseBdr;
 }
 
-u32 MWSFLIB_SetErrCode(u32 code) {
-    u32 lz = __cntlzw(code);
-    u32 bit = (lz >> 5) & 1;
+s32 MWSFLIB_SetErrCode(s32 code) {
     sMwsfdLibWork.errCode = code;
-    return code & ~(0 - bit);
+    if (code == 0) return 0;
+    return code;
 }
 
-/* Config block passed to the SFD core init (fn_803C3320). */
-typedef struct MWSFDCfg {
-    u32 version;   /* 0x00 */
-    u32 self;      /* 0x04 */
-} MWSFDCfg;
-
-/* One-time SFD library init. Initializes the config block (handle + library
- * version) up front, verifies the SFD core version, installs the shared error
- * callback, then hands the config block to fn_803C3320. Errors are recorded
- * in the lib work errCode slot and returned. */
-s32 mwPlySfdInit(void* self) {
-    MWSFDCfg cfg = {mwsfd_initsfdpara[0], (u32)self};
+/* Returns 0 or an error code, which is also recorded in the library work */
+s32 mwPlySfdInit(s32 vsyncRate) {
+    SfdInitCfg cfg = {mwsfd_initsfdpara[0], vsyncRate};
 
     if (SFD_IsVersionCompatible("2.119", 0x39B0) != 1) {
         MWSFSVM_Error("E011081 mwPlySfdInit: Not compatible SFD Version.");
         return -1;
     }
-    if (criware_803C0D94(0, MWSFLIB_SfdErrFunc, 0) != 0) {
+    if (criware_803C0D94(NULL, MWSFLIB_SfdErrFunc, NULL) != 0) {
         sMwsfdLibWork.errCode = -303;
         return -303;
     }
@@ -356,10 +286,10 @@ s32 mwPlySfdInit(void* self) {
 
 /* SFD error callback: records the error in the ring buffer and formats a
  * message (per error code) for the SVM error hook. */
-void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
-    MWSFDHndl* h = (MWSFDHndl*)hndl;
-    u32 c;
-    void* sfdhn;
+void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
+    MWSFDPLY* h = obj;
+    s32 c;
+    SfdHandle* sfdhn;
 
     if (h != NULL) {
         sfdhn = mwPlyGetSfdHn(h);
@@ -367,16 +297,17 @@ void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
         sMwsfdErrSfdHn = sfdhn;
     } else {
         h = NULL;
+        sfdhn = NULL;
         sMwsfdErrHndl = h;
-        sMwsfdErrSfdHn = h;
+        sMwsfdErrSfdHn = sfdhn;
     }
     if (err != 0) {
         c = sMwsfdErrCount;
         sMwsfdErrStack[c] = err;
-        if ((int)c < 0xF)
+        if (c < 0xF)
             sMwsfdErrCount = c + 1;
     }
-    switch ((s32)err) {
+    switch (err) {
     case -3:
     case -2:
         sprintf(sMwsfdErrMsg, "DATA ERROR(%08X)", err);
@@ -390,9 +321,9 @@ void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
         s32 validSize = 0;
         s32 width = 0;
         s32 height = 0;
-        if (h != NULL && h->field_0xE0 == 1) {
-            width = h->field_0xE8;
-            height = h->field_0xEC;
+        if (h != NULL && h->frmFx[0].state == 1) {
+            width = h->frmFx[0].elemW;
+            height = h->frmFx[0].elemH;
             if (width > 0 && height > 0)
                 validSize = 1;
         }

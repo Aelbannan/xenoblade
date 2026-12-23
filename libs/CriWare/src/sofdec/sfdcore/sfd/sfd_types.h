@@ -69,6 +69,12 @@ typedef struct SfdTimTtu {
 /* Frame records                                                             */
 /* ------------------------------------------------------------------------- */
 
+/* User data of one picture */
+typedef struct SfdPicUsrBand {
+    u8* adr;               /* 0x00 address the user data is copied to */
+    s32 siz;               /* 0x04 its size */
+} SfdPicUsrBand;           /* 0x08 */
+
 /* Application-visible frame information.  SFMPVF_GetRead() hands a pointer to
  * one of these to the caller of the movie API and SFMPVF_AddRead() gets the
  * same pointer back (sfmpv_SetFrmInf() fills in the picture fields). */
@@ -77,17 +83,17 @@ typedef struct SfdFrmInfo {
     u32 field_0x04;        /* 0x04 picture height */
     u32 field_0x08;        /* 0x08 */
     u32 field_0x0c;        /* 0x0c */
-    u32 field_0x10;        /* 0x10 picture type */
+    s32 field_0x10;        /* 0x10 picture type */
     s32 time;              /* 0x14 frame time */
     s32 timeUnit;          /* 0x18 frame time unit */
     s32 codecId;           /* 0x1c handle+0x40 */
-    u32 field_0x20;        /* 0x20 picture buffer */
+    u8* picBuf;            /* 0x20 picture buffer */
     s32 field_0x24;        /* 0x24 */
     s32 field_0x28;        /* 0x28 */
     s32 field_0x2c;        /* 0x2c picture order */
     s32 field_0x30;        /* 0x30 */
     s32 field_0x34;        /* 0x34 */
-    s32 field_0x38;        /* 0x38 */
+    SfdPicUsrBand* picUsr; /* 0x38 user data of the picture */
     s32 field_0x3c;        /* 0x3c */
     s32 field_0x40;        /* 0x40 */
     u8  field_0x44[0x04];  /* 0x44 */
@@ -100,9 +106,9 @@ typedef struct SfdFrmInfo {
     s32 field_0x64;        /* 0x64 */
     s16 field_0x68;        /* 0x68 */
     s16 field_0x6a;        /* 0x6a */
-    u8  field_0x6c;        /* 0x6c */
-    u8  field_0x6d;        /* 0x6d */
-    u8  field_0x6e;        /* 0x6e */
+    s8  field_0x6c;        /* 0x6c */
+    s8  field_0x6d;        /* 0x6d */
+    s8  field_0x6e;        /* 0x6e */
     u8  field_0x6f;        /* 0x6f */
     u8  field_0x70;        /* 0x70 */
     u8  field_0x71;        /* 0x71 */
@@ -191,12 +197,6 @@ typedef struct SfdRingInf {
     SJCK ck[2];            /* 0x00 */
     s32 field_0x10[3];     /* 0x10 always 0 */
 } SfdRingInf;              /* 0x1c */
-
-/* One 16-line band of the picture user buffer */
-typedef struct SfdPicUsrBand {
-    u32 top;               /* 0x00 address the user data is copied to */
-    u32 bottom;            /* 0x04 */
-} SfdPicUsrBand;           /* 0x08 */
 
 /* Decoder frame record; the handle owns 16 of them. */
 typedef struct SfdFrame {
@@ -351,12 +351,12 @@ typedef struct SfdTsum {
 /* Geometry of the application picture buffer requested by SFD_SetPicUsrBuf().
  * The 16 bands address the buffer in 16-line steps (top/bottom field). */
 typedef struct SfdPicUsrBuf {
-    u32 width;             /* 0x00 */
-    u32 height;            /* 0x04 */
-    u32 stride;            /* 0x08 */
-    u32 curWidth;          /* 0x0c */
-    u32 field_0x10;        /* 0x10 */
-    SfdPicUsrBand band[16]; /* 0x14 */
+    u8* buf;               /* 0x00 buf1Siz bytes the decoder fills, then one block per frame record */
+    s32 bufNum;            /* 0x04 blocks in buf */
+    s32 buf1Siz;           /* 0x08 size of a block */
+    u8* decBuf;            /* 0x0c block of the picture being decoded */
+    s32 decSiz;            /* 0x10 bytes the decoder put there */
+    SfdPicUsrBand band[16]; /* 0x14 one per frame record */
 } SfdPicUsrBuf;            /* 0x94 */
 
 /* ------------------------------------------------------------------------- */
@@ -572,9 +572,18 @@ typedef struct SfdRepFld {
 
 struct SfdHandle;
 
+typedef void (*SfdHeaderFn)(void* arg, u8* header, s32 size);
 typedef s32 (*SfdGetTimeFn)(struct SfdHandle* h, s32* time, s32* unit);
 typedef s32 (*SfdUsrTimeFn)(void* arg, s32* time, s32* unit);
 typedef void (*SfdExtClockFn)(void* arg, s32* time, s32* unit);
+
+/* SFD_SetCyclicFrameOutput(): show num of den frames */
+typedef struct SfdCycFrm {
+    s32 num;               /* 0x00 */
+    s32 den;               /* 0x04 0 = off */
+    s32 field_0x08;        /* 0x08 */
+    s32 field_0x0c;        /* 0x0c counts up to den */
+} SfdCycFrm;               /* 0x10 */
 
 /* Per-handle time controller at handle+0xd98 (the SFTIM context): the
  * pluggable clock getters, the time-code blocks the decoder rotates, the
@@ -633,10 +642,7 @@ typedef struct SfdTim {
     SfdRepFld repFld[64];  /* 0x4d0 by temporal reference modulo 64 */
     SfdPtsBlk ptsBlk0;     /* 0x5d0 audio block handed to SFPLY_SetPtsInfo */
     SfdPtsBlk ptsBlk1;     /* 0x5dc video block handed to SFPLY_SetPtsInfo */
-    s32 field_0x5e8;       /* 0x5e8 */
-    s32 field_0x5ec;       /* 0x5ec */
-    s32 field_0x5f0;       /* 0x5f0 */
-    s32 field_0x5f4;       /* 0x5f4 */
+    SfdCycFrm cyc;         /* 0x5e8 */
     s32 limitTime;         /* 0x5f8 SFD_SetLimitTime */
     s32 field_0x5fc;       /* 0x5fc */
 } SfdTim;                  /* 0x600 */
@@ -695,11 +701,11 @@ typedef struct SfdAdxtPara {
     u8* work;              /* 0x18 ADXT_Create() */
 } SfdAdxtPara;             /* 0x1c */
 
-struct ADXT_OBJ_;
+struct ADXT;
 
 /* Created by SFADXT_Create() at handle+0x25c0 and parked in transport 3. */
 typedef struct SfdAdxtInf {
-    struct ADXT_OBJ_* adxt; /* 0x00 decoder */
+    struct ADXT* adxt; /* 0x00 decoder */
     SJ  sj;                /* 0x04 ring buffer the decoder reads */
     SfdAdxtPara para;      /* 0x08 setup it was created with */
     s32 time;              /* 0x24 last time reported */
@@ -944,20 +950,38 @@ typedef struct SfdTrIf {          /* name-guess */
 /* System work area                                                          */
 /* ------------------------------------------------------------------------- */
 
+/* called with the obj given to criware_803C0D94() and the error code */
+typedef void (*SfdErrFn)(void* obj, s32 err);
+
+/* Error callback and first error, of the library or of a player */
+typedef struct SfdErrInf {
+    SfdErrFn fn;           /* 0x00 */
+    void* obj;             /* 0x04 */
+    s32 code;              /* 0x08 first error code reported */
+    s32 field_0x0c;        /* 0x0c */
+    s32 field_0x10;        /* 0x10 */
+} SfdErrInf;               /* 0x14 */
+
+/* Library parameters, see mwPlySfdInit() */
+typedef struct SfdInitCfg {
+    s32 field_0x00;        /* 0x00 */
+    s32 vsyncRate;         /* 0x04 vertical syncs per 1000 seconds */
+} SfdInitCfg;              /* 0x08 */
+
 /* Time-unit context of the global work area, set up by SFTIM_Init(). */
 typedef struct SfdTimCtx {
-    s32 field_0x00;        /* 0x00 */
+    volatile s32 vsyncCnt; /* 0x00 counted by SFTIM_VbIn() in the vsync server; volatile-ok: SFTMR_GetTmrUnit() loads it without using it */
     s32 field_0x04;        /* 0x04 */
     s32 field_0x08;        /* 0x08 clock unit handed to the callers */
     s32 field_0x0c;        /* 0x0c tick divisor */
     s32 field_0x10;        /* 0x10 */
 } SfdTimCtx;               /* 0x14 */
 
-/* Process-wide SFD work area (sSfdGlob): the configuration image the
+/* Process-wide SFD work area (SFLIB_libwork): the configuration image the
  * first created player copies in, plus the shared time/buffer/transport
  * contexts and the library version word. */
 typedef struct SfdSys {
-    u8  field_0x000[0x190];/* 0x000 configuration image */
+    s32 cond[100];         /* 0x000 condition words a new player starts with */
     s32 field_0x190;       /* 0x190 */
     s32 field_0x194;       /* 0x194 */
     s32 field_0x198;       /* 0x198 */
@@ -965,36 +989,11 @@ typedef struct SfdSys {
     u8  field_0x1b0[0x04]; /* 0x1b0 buffer context scratch */
     u8  trn[0x3c];         /* 0x1b4 transport setup table */
     s32 field_0x1f0;       /* 0x1f0 */
-    struct ADXT_OBJ_* adxt; /* 0x1f4 decoder kept over a reset */
+    struct ADXT* adxt; /* 0x1f4 decoder kept over a reset */
     s32 field_0x1f8;       /* 0x1f8 */
     struct SfdHandle* hn[8]; /* 0x1fc open players */
-} SfdSys;                  /* 0x21c */
-
-/* ------------------------------------------------------------------------- */
-/* SJ buffer object                                                          */
-/* ------------------------------------------------------------------------- */
-
-/* Method table of an SJ ring/memory buffer object (its first word points
- * here): slot 3 destroys it, slot 9 reports the available bytes, slot 11
- * installs the error callback. */
-typedef struct SfdSjVtbl {
-    void (*field_0x00)(void* self);                             /* 0x00 */
-    void (*field_0x04)(void* self);                             /* 0x04 */
-    void (*field_0x08)(void* self);                             /* 0x08 */
-    void (*destroy)(void* self);                                /* 0x0c */
-    void* (*getUuid)(void* self);                               /* 0x10 */
-    void (*reset)(void* self);                                  /* 0x14 */
-    int (*getChunk)(void* self, int mode, int size, void* out); /* 0x18 */
-    int (*ungetChunk)(void* self, int mode, void* chunk);       /* 0x1c */
-    int (*putChunk)(void* self, int mode, void* chunk);         /* 0x20 */
-    int (*getAvail)(void* self, int mode);                      /* 0x24 */
-    int (*isGetChunk)(void* self, int mode, int size, int* out);/* 0x28 */
-    void (*entryErrFunc)(void* self, void* cb, void* arg);      /* 0x2c */
-} SfdSjVtbl;
-
-typedef struct SfdSjObj {
-    SfdSjVtbl* vtbl;       /* 0x00 */
-} SfdSjObj;
+    char decErrMsg[0x100]; /* 0x21c detail of the last decode error */
+} SfdSys;                  /* 0x31c */
 
 /* ------------------------------------------------------------------------- */
 /* Sofdec handle                                                             */
@@ -1018,6 +1017,56 @@ typedef struct SfdPicInf {
     u8  field_0x30[0x10];  /* 0x30 */
 } SfdPicInf;               /* 0x40 */
 
+/* Playback counters, passed as a whole to the picture hooks */
+typedef struct SfdPlyInf {
+    s32 decPic;            /* 0x00 pictures decoded */
+    s32 skipPic;           /* 0x04 pictures skipped */
+    s32 dctCnt;            /* 0x08 see MPV_GetDctCnt() */
+    s32 field_0x0c;        /* 0x0c */
+    s32 emptyB;            /* 0x10 empty B pictures */
+    s32 field_0x14;        /* 0x14 */
+    s32 getFrm;            /* 0x18 frames handed out by SFD_GetFrm() */
+    s32 relFrm;            /* 0x1c frames given back */
+    s32 bpa;               /* 0x20 1 = paused until the buffers have filled up */
+    s32 bpaCnt;            /* 0x24 times that happened */
+    s32 field_0x28;        /* 0x28 */
+    s32 field_0x2c;        /* 0x2c */
+    s32 field_0x30;        /* 0x30 */
+    u8  field_0x34[0x04];  /* 0x34 */
+    u64 mpsSupplied;       /* 0x38 bytes handed to the demuxer */
+    s64 mpsConsumed;       /* 0x40 */
+    s64 mpsDiscarded;      /* 0x48 */
+    u64 mpvSupplied;       /* 0x50 bytes handed to the video decoder */
+    s64 mpvConsumed;       /* 0x58 */
+    s64 mpvDiscarded;      /* 0x60 */
+    u64 flowSrcRead;       /* 0x68 bytes read from the ring the demuxer fills */
+    u64 flowSrcWrite;      /* 0x70 bytes written to it */
+    s64 flowSkip;          /* 0x78 samples excluded by the seek/skip path */
+    u64 flowAdxtRead;      /* 0x80 bytes read from the ring of the decoder */
+    u64 flowAdxtWrite;     /* 0x88 bytes written to it */
+    s64 field_0x90;        /* 0x90 */
+    u8  field_0x98[0x10];  /* 0x98 */
+} SfdPlyInf;               /* 0xa8 */
+
+/* Told about the data the player reads, criware_803C1570() */
+typedef struct SfdWriteHook {
+    void (*fn)(void* obj, u8* adr, s32 size); /* 0x00 */
+    void* obj;             /* 0x04 */
+    u32 total;             /* 0x08 bytes written so far */
+    u8* adr;               /* 0x0c address reported last */
+} SfdWriteHook;            /* 0x10 */
+
+/* One packet of the program stream */
+typedef struct SfdPesInf {
+    u8  id;                /* 0x00 stream id */
+    s64 pts;               /* 0x08 */
+    s64 pos;               /* 0x10 bytes the demuxer had consumed before */
+} SfdPesInf;               /* 0x18 */
+
+typedef void (*SfdUsrPesFn)(void* obj, SfdPesInf* inf);
+
+typedef void (*SfdPicFn)(void* obj, void* pic, SfdPlyInf* inf);
+
 typedef struct SfdHandle {
     const SfdTrIf* const* trTbl; /* 0x0000 transfer module of each transport */
     s32 field_0x0004;       /* 0x0004 */
@@ -1028,11 +1077,11 @@ typedef struct SfdHandle {
     u8  field_0x0034[0x0c]; /* 0x0034 */
     s32 field_0x0040;       /* 0x0040 codec id of the current picture */
     u8  field_0x0044[0x0c]; /* 0x0044 */
-    s32 field_0x0050;       /* 0x0050 */
+    s32 execFlg;            /* 0x0050 1 = something happened, SFD_ExecOne() has work */
     s32 errorState;         /* 0x0054 0 = handle not open (SFLIB_CheckHn) */
     s32 substatus;          /* 0x0058 player sub-state (sfply_StatPrep) */
-    s32 field_0x005c;       /* 0x005c */
-    s32 field_0x0060;       /* 0x0060 */
+    s32 pause;              /* 0x005c SFD_Pause() switch */
+    s32 pauseCnt;           /* 0x0060 pause requests in force */
     s32 field_0x0064;       /* 0x0064 */
     s32 field_0x0068;       /* 0x0068 play mode, 2 = playing */
     s32 displayCount;       /* 0x006c */
@@ -1042,53 +1091,25 @@ typedef struct SfdHandle {
     SfdFhd fhd;             /* 0x0088 header work area */
     SfdPicInf picInf;       /* 0x091c */
     u8  field_0x095c[0x04]; /* 0x095c */
-    s32 field_0x0960;       /* 0x0960 */
-    s32 field_0x0964;       /* 0x0964 */
-    s32 field_0x0968;       /* 0x0968 decoded DCT count */
-    s32 field_0x096c;       /* 0x096c */
-    s32 field_0x0970;       /* 0x0970 empty-B frames */
-    s32 field_0x0974;       /* 0x0974 */
-    s32 field_0x0978;       /* 0x0978 */
-    s32 field_0x097c;       /* 0x097c */
-    s32 field_0x0980;       /* 0x0980 */
-    u8  field_0x0984[0x04]; /* 0x0984 */
-    s32 field_0x0988;       /* 0x0988 */
-    s32 field_0x098c;       /* 0x098c */
-    u64 field_0x0990;       /* 0x0990 */
-    u64 supplied;           /* 0x0998 bytes handed to the MPS demuxer */
-    s64 consumed;           /* 0x09a0 bytes the demuxer consumed */
-    s64 discarded;          /* 0x09a8 bytes the demuxer skipped */
-    u64 field_0x09b0;       /* 0x09b0 flow counter block ("supplied") */
-    s64 field_0x09b8;       /* 0x09b8 consumed bytes */
-    s64 field_0x09c0;       /* 0x09c0 "discarded" */
-    u64 flowSrcRead;        /* 0x09c8 bytes read from the ring the demuxer fills */
-    u64 flowSrcWrite;       /* 0x09d0 bytes written to it */
-    s64 flowSkip;           /* 0x09d8 samples excluded by the seek/skip path */
-    u64 flowAdxtRead;       /* 0x09e0 bytes read from the ring of the decoder */
-    u64 flowAdxtWrite;      /* 0x09e8 bytes written to it */
-    u8  field_0x09f0[0x18]; /* 0x09f0 */
-    void (*errFn)(u32 arg, u32 code); /* 0x0a08 per-handle error callback */
-    u32 errFnArg;           /* 0x0a0c */
-    u32 errCode;            /* 0x0a10 first error code reported */
-    s32 field_0x0a14;       /* 0x0a14 */
-    s32 field_0x0a18;       /* 0x0a18 */
-    u32 cond[100];          /* 0x0a1c player condition words (SFSET_GetCond) */
-    u32 condBak[100];       /* 0x0bac condition words saved across a seek */
-    void* hdrCb;            /* 0x0d3c SFD_SetSfdHeaderFn callback */
+    SfdPlyInf plyInf;       /* 0x0960 */
+    SfdErrInf err;          /* 0x0a08 */
+    s32 cond[100];          /* 0x0a1c player condition words (SFSET_GetCond) */
+    s32 condBak[100];       /* 0x0bac condition words saved across a seek */
+    SfdHeaderFn hdrCb;      /* 0x0d3c SFD_SetSfdHeaderFn callback */
     void* hdrCbArg;         /* 0x0d40 */
     void* field_0x0d44;     /* 0x0d44 */
     void* field_0x0d48;     /* 0x0d48 */
     void* field_0x0d4c;     /* 0x0d4c */
     void* field_0x0d50;     /* 0x0d50 */
     u8  field_0x0d54[0x08]; /* 0x0d54 */
-    void (*usrPesFn)(s32 arg, void* inf, s32 a, s32 b); /* 0x0d5c */
-    s32 usrPesFnArg;        /* 0x0d60 */
+    SfdUsrPesFn usrPesFn;   /* 0x0d5c told about every packet */
+    void* usrPesFnArg;      /* 0x0d60 */
     void (*delimCb)(void* arg, u8* adr, s32 size); /* 0x0d64 demux delimiter callback */
     void* delimCbArg;       /* 0x0d68 */
-    void (*field_0x0d6c)(void*, void*, u32*); /* 0x0d6c decoded-picture hook */
-    void* field_0x0d70;     /* 0x0d70 decoded-picture hook arg */
-    void (*field_0x0d74)(void*, void*, u32*); /* 0x0d74 skipped-picture hook */
-    void* field_0x0d78;     /* 0x0d78 skipped-picture hook arg */
+    SfdPicFn decPicFn;      /* 0x0d6c decoded-picture hook */
+    void* decPicObj;        /* 0x0d70 */
+    SfdPicFn skipPicFn;     /* 0x0d74 skipped-picture hook */
+    void* skipPicObj;       /* 0x0d78 */
     s32 (*chkImageSize)(void*); /* 0x0d7c */
     void* chkImageSizeArg;  /* 0x0d80 */
     u32 field_0x0d84;       /* 0x0d84 multi-buffer callback enable */
@@ -1129,8 +1150,5 @@ typedef struct SfdHandle {
     u32 audNoChanStat;      /* 0x3994 // name-guess: mwsffrm_ChangeSettingSyncPlayback checks it for channel mode 0 */
     u32 field_0x3998;       /* 0x3998 */
     u32 field_0x399c;       /* 0x399c */
-    void (*writeNotify)(void* arg, u8* adr, s32 size); /* 0x39a0 sector-read hook */
-    void* writeNotifyArg;   /* 0x39a4 */
-    u32 writeTotal;         /* 0x39a8 bytes written so far */
-    u8* notifyAddr;         /* 0x39ac address reported last */
+    SfdWriteHook writeHook; /* 0x39a0 */
 } SfdHandle;                /* 0x39b0 */

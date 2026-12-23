@@ -35,6 +35,11 @@ typedef struct SJ_OBJ {
 #define SJ_FREE 0
 #define SJ_DATA 1
 
+/* sj_rbf.c, sj_mem.c, sj_uni.c */
+SJ SJRBF_Create(u8* buf, s32 size, s32 extra);
+SJ SJMEM_Create(u8* buf, s32 size);
+SJ SJUNI_Create(s32 mode, u8* work, s32 size);
+
 /* sj_utl.c */
 void SJ_SplitChunk(SJCK* ck, s32 size, SJCK* ck1, SJCK* ck2);
 u8* SJ_SearchTag(SJCK* ck, const char* tag, const char* endTag, SJCK* out);

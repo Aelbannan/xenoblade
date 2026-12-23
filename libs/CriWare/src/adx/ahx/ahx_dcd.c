@@ -4,15 +4,8 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 #include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
+#include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
-s32 AHXBSR_GetBitStm(void* bsr, s32 bits);
-s32 AHXBSR_SearchSync(void* bsr);
-s32 AHXBSR_IsDataAvailable(void* bsr, s32 bits);
-void AHXSBF_Init(void);
-void AHXSBF_Finish(void);
-void* AHXSBF_Create(void* work, s32 size);
-void AHXSBF_Destroy(void* sbf);
-void AHXSBF_Synthesize(void* sbf, f32* pcm, s32 ch, s16* out);
 
 #define AHXDCD_SBF_SIZE 0x101C
 #define AHXDCD_ALIGN(p, n) (((u32)(p) + (n) - 1) & ~((n) - 1))
@@ -109,7 +102,7 @@ AHXDCD* AHXDCD_Create(void* work, s32 size) {
 }
 
 void AHXDCD_Destroy(AHXDCD* dcd) {
-    void* sbf = dcd->sbf;
+    AHXSBF* sbf = dcd->sbf;
 
     if (sbf != NULL) {
         dcd->sbf = NULL;
@@ -120,7 +113,7 @@ void AHXDCD_Destroy(AHXDCD* dcd) {
 
 void AHXDCD_Reset(AHXDCD* dcd) {
     void* work = dcd->sbf;
-    void* sbf;
+    AHXSBF* sbf;
 
     memset(&dcd->bhdr, 0, sizeof(dcd->bhdr));
     memset(&dcd->inf, 0, sizeof(dcd->inf));
@@ -140,14 +133,14 @@ void AHXDCD_Reset(AHXDCD* dcd) {
     }
 }
 
-void AHXDCD_SetBsr(AHXDCD* dcd, void* bsr) {
+void AHXDCD_SetBsr(AHXDCD* dcd, AHXBSR* bsr) {
     AHXDCD_Reset(dcd);
     dcd->bsr = bsr;
 }
 
 /* Reads the ADX header in front of the frames. */
 void AHXDCD_DecodeHeader(AHXDCD* dcd) {
-    void* bsr = dcd->bsr;
+    AHXBSR* bsr = dcd->bsr;
     ADXHDR hdr;
     s32 hdrSize;
     u8* p;
@@ -189,12 +182,12 @@ void AHXDCD_DecodeHeader(AHXDCD* dcd) {
     }
 }
 
-s32 AHXDCD_DecodeBhdr(void* bsr, AHXDCD_BHDR* bhdr);
+s32 AHXDCD_DecodeBhdr(AHXBSR* bsr, AHXDCD_BHDR* bhdr);
 void AHXDCD_BhdrToDinf(AHXDCD_BHDR* bhdr, AHXDCD_INF* inf);
-void AHXDCD_DecodeBitalloc2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV]);
-void AHXDCD_DecodeScale2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
+void AHXDCD_DecodeBitalloc2(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV]);
+void AHXDCD_DecodeScale2(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
                          s32 (*scfsi)[AHXDCD_NUM_LEV], s32 (*scale)[3][AHXDCD_NUM_LEV]);
-void AHXDCD_GetSample_Dequantize_Denormalize(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
+void AHXDCD_GetSample_Dequantize_Denormalize(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
                                              s32 (*scale)[3][AHXDCD_NUM_LEV], s32 part,
                                              f32 (*pcm)[3][AHXDCD_NUM_LEV], f32* mtbl);
 
@@ -244,7 +237,7 @@ s32 AHXDCD_GetTotalNumSmpl(AHXDCD* dcd) {
 
 void AHXDCD_SetExtPrm(AHXDCD* dcd, s16* key) { memcpy(dcd->extPrm, key, sizeof(dcd->extPrm)); }
 
-s32 AHXDCD_DecodeBhdr(void* bsr, AHXDCD_BHDR* bhdr) {
+s32 AHXDCD_DecodeBhdr(AHXBSR* bsr, AHXDCD_BHDR* bhdr) {
     bhdr->field_0x00 = AHXBSR_GetBitStm(bsr, 1);
     bhdr->field_0x04 = 4 - AHXBSR_GetBitStm(bsr, 2);
     bhdr->field_0x08 = !AHXBSR_GetBitStm(bsr, 1);
@@ -284,7 +277,7 @@ void AHXDCD_BhdrToDinf(AHXDCD_BHDR* bhdr, AHXDCD_INF* inf) {
     }
 }
 
-void AHXDCD_DecodeBitalloc2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV]) {
+void AHXDCD_DecodeBitalloc2(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV]) {
     s32 i, c;
     s32 maxLev, numCh, bound;
     ATblEntry* atbl;
@@ -311,7 +304,7 @@ void AHXDCD_DecodeBitalloc2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_N
     }
 }
 
-void AHXDCD_DecodeScale2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
+void AHXDCD_DecodeScale2(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
                          s32 (*scfsi)[AHXDCD_NUM_LEV], s32 (*scale)[3][AHXDCD_NUM_LEV]) {
     s32 maxLev = inf->maxLev;
     s32 numCh = inf->numCh;
@@ -377,7 +370,7 @@ void AHXDCD_DecodeScale2(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_
     }
 }
 
-void AHXDCD_GetSample_Dequantize_Denormalize(void* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
+void AHXDCD_GetSample_Dequantize_Denormalize(AHXBSR* bsr, AHXDCD_INF* inf, s32 (*bitalloc)[AHXDCD_NUM_LEV],
                                              s32 (*scale)[3][AHXDCD_NUM_LEV], s32 part,
                                              f32 (*pcm)[3][AHXDCD_NUM_LEV], f32* mtbl) {
     static u32 mskptn[10] = {

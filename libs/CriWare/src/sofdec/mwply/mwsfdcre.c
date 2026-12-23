@@ -2,16 +2,13 @@
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
-#include "libs/CriWare/src/adx/sj/sj.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 
 #define ALIGN16(n) (((n) + 15) / 16 * 16)
 #define ALIGN32(n) (((n) + 31) / 32 * 32)
 
 /* work of the SFX layer when additional information is read from the stream */
 #define MWSFCRE_AINF_SIZ 0x20000
-
-extern SfdTrcRec sTraceCreateSofdec;
-extern SfdTrcRec sTraceDestroy;
 
 /* .bss globals (retail 0x805FF2E0..0x805FF398, 0xB8 bytes). */
 s32 sSfdWorkArea = 0;       /* +0x00 */
@@ -33,28 +30,7 @@ extern SfdCreateCfg sSfdCondTblMode1;
 extern SfdCreateCfg sSfdCondTblMode2;
 extern SfdCreateCfg sSfdCondTblMode3;
 
-extern void MWSFSVM_Error(const char* message, ...);
-extern u32 MWSFLIB_SetErrCode(u32 code);
-extern MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void);
-extern s32 MWSFD_GetUsePicUsr(void);
-extern void MWSFD_SetProhibitServer(s32 val);
-extern void MWSFLIB_SfdErrFunc(u32 hndl, u32 err);
-
-extern s32 SFD_Stop(SfdHandle* sfd);
-extern s32 SFD_Destroy(SfdHandle* sfd);
-extern s32 SFD_SetSupplySj(SfdHandle* sfd, SfdSupplySj* sup);
-extern void SFD_SetPicUsrBuf(SfdHandle* sfd, void* buf, s32 height, s32 siz1);
-extern void SFD_SetCond(SfdHandle* sfd, u32 cond, u32 val);
-extern void SFD_SetMpvCond(SfdHandle* sfd, u32 cond, u32 val);
-extern void SFD_SetMpvParaTbl(SfdMpvPara* para, u8** rfb, u8** ta);
-extern void SFD_SetAdxtPara(SfdAdxtPara* para);
-extern SfdHandle* SFD_Create(SfdCreateCfg* cfg, void* extra);
-extern s32 SFD_GetSofdecHeader(SfdHandle* sfd, s32 arg, u32* out);
-/* SFD_SetErrFn() in the error texts */
-extern s32 criware_803C0D94(SfdHandle* sfd, void (*errFn)(u32, u32), u32 errArg);
-
-extern void fn_803A537C(MWSFDPLY* self);
-extern s32 mwSfdStopDec(MWSFDPLY* self);
+extern void MWSFLIB_SfdErrFunc(void* obj, s32 err);
 
 extern s32 MWSFSFX_CalcHnWorkSiz(s32 width, s32 height);
 extern struct SFXHandle* MWSFSFX_Create(void* work, u32 size, s32 width, s32 height);
@@ -63,21 +39,6 @@ extern void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 mode);
 extern s32 MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm);
 extern SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self);
 extern void MWSFTAG_DestroyAinfSj(MWSFDPLY* self);
-extern s32 MWSFTAG_SetAinfSj(MWSFDPLY* self);
-extern void MWSFTAG_InitTagInf(MWSFDPLY* self);
-extern void LSC_Destroy(void* lsc);
-extern void* LSC_Create(SJ sj);
-extern void LSC_SetStmHndl(void* lsc, void* stm);
-extern void MWSTM_Destroy(void* stm);
-extern void* MWSTM_Create(SJ sj);
-extern void MWSST_Destroy(MwsfSstHn* sst);
-extern SJ SJRBF_Create(u8* buf, s32 siz, s32 ext);
-extern SJ SJUNI_Create(s32 mode, u8* work, s32 siz);
-extern void MWSFPLY_SetFlowLimit(MWSFDPLY* self);
-extern void MWSFFRM_InitSfhInfTable(MWSFDPLY* self);
-extern void MWSFFRM_SetShfCbFn(MWSFDPLY* self);
-extern void MWSFSVR_SetHnMwplySvrFlg(MWSFDPLY* self, s32 flg);
-extern void MWSFSVR_SetHnSfdSvrFlg(MWSFDPLY* self, s32 flg);
 
 extern int sprintf(char* buf, const char* fmt, ...);
 extern void* memset(void* dst, int val, size_t n);
@@ -522,7 +483,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         MWSFSVM_Error("E20010703C mwPlyCreateSofdec: create error");
         return NULL;
     }
-    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, (u32)self) != 0) {
+    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, self) != 0) {
         MWSFLIB_SetErrCode(-0x12f);
         MWSFSVM_Error("E20010703D mwPlyCreateSofdec: set errcb");
         return NULL;
@@ -533,41 +494,46 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         MWSFSVM_Error("E410142 mwPlyCreateSofdec: can't skghn.");
         return NULL;
     }
-    self->field_0x4e8 = work100;
-    self->field_0x4ec = 0x100;
+    self->fname = (char*)work100;
+    self->fnameSiz = 0x100;
     self->picUsr.buf = picUsr;
     self->picUsr.size = 0x800;
     self->picUsr.count = 0x40;
     self->picUsrTgt = &self->picUsr;
-    self->field_0x638 = 0;
-    self->field_0x678 = 0;
-    self->field_0x67c = 0;
-    self->field_0x680 = 0;
+    self->frmApi = 0;
+    self->stopReq = 0;
+    self->startObj = NULL;
+    self->startFn = NULL;
     return sfd;
 }
 
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail keeps these helpers out of line; -inline noauto loses MWSFCRE_ResetSfdHn
 void mwsfcre_AttachPicUsrBuf(MWSFDPLY* self) {
-    MwsfPicUsrBuf* tgt = self->picUsrTgt;
-    if (tgt == NULL) {
+    MwsfPicUsrBuf* pub = self->picUsrTgt;
+    void* buf;
+    s32 siz;
+    s32 siz1;
+    s32 numFrm;
+    s32 use;
+    s32 need;
+
+    if (pub == NULL) {
         MWSFSVM_Error("E02120501 Internal Error: mwsfcre_AttachPicUsrBuf().");
-    } else {
-        void* buf;
-        s32 count;
-        s32 size;
-        s32 h = self->prm.numFrm;
-        count = tgt->count;
-        size = tgt->size;
-        buf = tgt->buf;
-        if (size < (h + 3) * count) {
-            MWSFSVM_Error("E02120502 mwsfcre_AttachPicUsrBuf(): usrdatbuf is short.");
-        } else if (MWSFD_GetUsePicUsr() == 1) {
-            SFD_SetPicUsrBuf(self->sfd, buf, h + 3, count);
-        }
+        return;
+    }
+    numFrm = self->prm.numFrm;
+    buf = pub->buf;
+    siz = pub->size;
+    siz1 = pub->count;
+    need = (numFrm + 3) * siz1;
+    if (siz < need) {
+        MWSFSVM_Error("E02120502 mwsfcre_AttachPicUsrBuf(): usrdatbuf is short.");
+        return;
+    }
+    use = MWSFD_GetUsePicUsr();
+    if (use == 1) {
+        SFD_SetPicUsrBuf(self->sfd, buf, numFrm + 3, siz1);
     }
 }
-#pragma pop
 
 // name-guess: retail string E02120503 names mwPlyAttachPicUsrBuf().
 void mwPlyAttachPicUsrBuf(MWSFDPLY* self) {
@@ -625,7 +591,7 @@ s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
         return -1;
     }
     self->sfd = sfd;
-    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, (u32)self)) {
+    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, self)) {
         MWSFLIB_SetErrCode(-0x12F);
         MWSFSVM_Error("E0203262 MWSFCRE_ResetSfdHn: SFD_SetErrFn() failed.");
         return -1;
@@ -660,7 +626,7 @@ MWSFDPLY* criware_8039FF34(MwsfdCrePrm* prm) {
 
 /* Destroys a player, traced */
 static void mwsfcre_Destroy(MWSFDPLY* self) {
-    fn_803A537C(self);
+    mwPlyRequestStop(self);
     if (gpMwPlyTraceCb != NULL) {
         sTraceDestroy.entry.args[0].value = self;
         gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceDestroy.entry);
@@ -672,8 +638,6 @@ static void mwsfcre_Destroy(MWSFDPLY* self) {
     MWSFLIB_GetLibWorkPtr()->numPly--;
 }
 
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail keeps these helpers out of line; -inline noauto loses MWSFCRE_ResetSfdHn
 /* Creates a full movie player in a free library slot: allocates the slot,
  * copies the user parameters in, then brings up the SFD core, ring buffers,
  * stream/sound handlers and tag/SFX layers. */
@@ -685,7 +649,7 @@ MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     void* lsc;
     struct SFXHandle* sfx;
     s32 outA, outB, outC, outD, outE, outF;
-    u32 hdr;
+    u8* hdr;
     s32 slot;
     s32 i;
 
@@ -790,21 +754,21 @@ MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     ply->compoMode = prm->compoMode;
     ply->curCompoMode = prm->compoMode;
     if (SFD_GetSofdecHeader(sfd, 3, &hdr)) {
-        ply->field_0x60 = 0;
+        ply->field_0x60 = NULL;
     } else {
         ply->field_0x60 = hdr;
     }
-    ply->field_0x88 = 1;
-    ply->field_0x8c = 1;
-    ply->field_0x90 = 0;
-    ply->field_0x91 = 0;
-    ply->field_0x92 = 0;
+    ply->videoSw = 1;
+    ply->audioSw = 1;
+    ply->linkSw = 0;
+    ply->linkEnd = 0;
+    ply->pause = 0;
     ply->field_0x93 = 0;
-    ply->field_0x78 = 0;
+    ply->sleepFlg = 0;
     MWSFSVR_SetHnMwplySvrFlg(ply, 0);
     MWSFSVR_SetHnSfdSvrFlg(ply, 0);
     ply->field_0x70 = 1;
-    ply->field_0xa4 = 0;
+    ply->skipFrmCnt = 0;
 
     stm = MWSTM_Create(ply->rbf);
     ply->stm = stm;
@@ -816,7 +780,7 @@ MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     MWSFPLY_SetFlowLimit(ply);
     lsc = LSC_Create(ply->rbf);
     ply->lsc = lsc;
-    ply->field_0x94 = 0;
+    ply->entryNum = 0;
     LSC_SetStmHndl(lsc, ply->stm);
     if (mwsfcre_MallocCompoWork(ply) == -1) {
         mwsfcre_Destroy(ply);
@@ -844,20 +808,19 @@ MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     MWSFFRM_InitSfhInfTable(ply);
     MWSFFRM_SetShfCbFn(ply);
     ply->enable = 1;
-    ply->field_0x64c = 0;
-    ply->field_0x63c = 0;
-    ply->field_0x640 = 0;
-    ply->field_0x644 = 0;
-    ply->field_0x664 = 0;
-    ply->field_0x660 = -1;
+    ply->lpStat = 0;
+    ply->lpSw = 0;
+    ply->lpStart = 0;
+    ply->lpRestart = 0;
+    ply->lpCnt = 0;
+    ply->lpTime = -1;
     ply->field_0x668 = 0;
-    ply->field_0x66c = 0;
+    ply->cycleFrmOut = 0;
     ply->field_0x670 = 0;
     ply->field_0x674 = 0;
     lib->numPly++;
     return ply;
 }
-#pragma pop
 
 
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
@@ -952,7 +915,7 @@ void* mwPlyGetHdrAudioDetail(void* sfd, void* dst, u32 size) {
         MWSFSVM_Error("E7060502 mwPlyGetHdrAudioDetail(): bsize is too small.");
         return NULL;
     }
-    if (SFD_GetSofdecHeader(sfd, 3, (u32*)dst) != 0) {
+    if (SFD_GetSofdecHeader(sfd, 3, (u8**)dst) != 0) {
         MWSFSVM_Error("E7060503 SFH_Create return NULL.");
         return NULL;
     }

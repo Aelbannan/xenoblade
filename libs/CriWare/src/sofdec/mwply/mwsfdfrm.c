@@ -1,93 +1,134 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdfrm
-// Replace stubs with high-level C/C++ during decomp.
+// Current frame of a player and its frame information, Sofdec header records.
+// libs/CriWare/src/sofdec/mwply/mwsfdfrm.c
 
 #include <harness_catalog.h>
-
+#include <string.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-extern s32 MWSFD_GetUsePicUsr();
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
-/* ---- Frame-info conversion (mwl_convFrmInfFromSFD) ----
- * The player's frame table at +0xE0 holds 0x38-byte entries describing each
- * multiplexed frame; a frame index from the SFD stream header selects one. */
+s32 UTY_MulDiv(s32 a, s32 b, s32 c);
+s32 SUD_AnalyTypeDivField(const char* buf, s32 len);
+void SUD_SearchSudDat(char* data, s32 len, char** sud, s32* sudLen);
 
-typedef struct MwlSfdInfSub {
-    u8 _00[0x10];            /* 0x48..0x58 */
-    s32 field_0x58;
-    u8 _5c[0x10];            /* 0x5c..0x6c */
-    s8 field_0x6c;
-    u8 _6d[0x13];            /* 0x6d..0x80 */
-} MwlSfdInfSub;              /* 0x38 */
+#define MWSFFRM_VIDEO_ID 0xE0
+#define MWSFFRM_AUDIO_ID 0xC0
 
-typedef struct MwlSfdInfo {
-    s32 field_0x00;
-    s32 field_0x04;
-    s32 field_0x08;
-    s32 field_0x0c;
-    s32 field_0x10;
-    u8 _14[0x04];
-    s32 field_0x18;
-    s32 field_0x1c;
-    s32 field_0x20;
-    s32 field_0x24;
-    s32 field_0x28;
-    s32 field_0x2c;
-    s32 field_0x30;
-    s32 field_0x34;
-    void* picInf;           /* 0x38 picture/SUD information from the SFD header */
-    u8 _3c[0x0c];
-    MwlSfdInfSub sub;        /* 0x48..0x80 */
-} MwlSfdInfo;
-
-extern s32 SFD_GetFps(void* self, s32* out);
-extern int UTY_MulDiv(int a, int b, int c);
-extern s32 mwPlyFxGetCompoMode(void* self);
-extern int MWSFD_GetFxType(void* self, int idx);
-extern void MWSFSVM_Error(const char* fmt, ...);
-extern s32 SUD_AnalyTypeDivField(const char* buf, s32 len);
-
-/* Picture-size and SUD records reached through the SFD header info. */
-typedef struct MwsfPicDat {
-    s32 w;
-    s32 h;
-} MwsfPicDat;
-
-typedef struct MwsfSudDat {
-    void* ptr;
-    s32 size;
-} MwsfSudDat;
-
-void mwsffrm_SetPicUsrInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out);
-void mwsffrm_SetSudDatInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out);
+void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out);
+void mwsffrm_SetPicUsrInf(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out);
+void mwsffrm_SetSudDatInf(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out);
+void mwsffrm_CallbackAnalyzeSofdecHeader(void* arg, u8* header, s32 size);
+void mwsffrm_AnalyAudioInfo(MWSFDPLY* self, SFHContext* sfh);
+void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self);
+void criware_8039CD7C(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH);
 
 // name-guess: these public mwPly entry points are named by their error
 // strings; the parameter lists and checks below are inferred from the
 // neighbouring playback APIs. MWLD dead-strips them from the game link.
-void mwPlySetFrmSync(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E1122629 mwPlySetFrmSync: handle is invalid.");
+void mwPlySetFrmSync(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E1122629 mwPlySetFrmSync: handle is invalid.");
 }
 
-void mwPlyGetFrmSync(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E2010801 mwPlyGetFrmSync: handle is invalid.");
+void mwPlyGetFrmSync(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E2010801 mwPlyGetFrmSync: handle is invalid.");
 }
 
-void mwPlyGetFrm(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E410131 mwPlyGetFrm: handle is invalid.");
+void mwPlyGetFrm(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E410131 mwPlyGetFrm: handle is invalid.");
 }
 
-void mwPlyCheckFrmApi(int api) {
-    if (api == 0) MWSFSVM_Error("E4110902 Don't use another type get/rel frame API together.");
+static void mwsffrm_ChkFrmApi(MWSFDPLY* self) {
+    if (self->frmApi == 0) {
+        self->frmApi = 1;
+    } else if (self->frmApi != 1) {
+        MWSFSVM_Error("E4110902 Don't use another type get/rel frame API together.");
+    }
 }
 
-void mwPlyGetCurFrm() {
-    MWSFSVM_Error("E1122614 mwPlyGetCurFrm: handle is invalid.");
+static inline s32 mwsffrm_IsNextFrmReady(MWSFDPLY* self) {
+    SfdHandle* sfd;
+
+    if (MWSFD_IsEnableHndl(self) != 1) {
+        MWSFSVM_Error("E1122618 mwPlyIsNextFrmReady: handle is invalid.");
+        return 0;
+    }
+    sfd = mwPlyGetSfdHn(self);
+    if (sfd == NULL) return 0;
+    return SFD_IsNextFrmReady(sfd);
 }
 
-void mwPlyIsNextFrmReady(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E1122618 mwPlyIsNextFrmReady: handle is invalid.");
+static void mwsffrm_SetPicAtr(MWSFDPLY* self, SfdFrmInfo* info) {
+    self->picStruct = info->field_0x58;
+    self->chromaFmt = info->field_0x5c;
+    self->field_0xb0 = info->field_0x6c;
+    self->field_0xb4 = info->field_0x6d;
+    self->field_0xb8 = info->field_0x6e;
+    self->chromaPosX = info->field_0x3c;
+    self->chromaPosY = info->field_0x40;
+    self->field_0xc4 = 0;
 }
 
-void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) {
+void mwPlyGetCurFrm(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    SfdFrmInfo* info;
+    s32 zmax;
+    s32 zmin;
+    SfdHandle* sfd;
+    s32 i;
+    s32 num;
+
+    if (MWSFD_IsEnableHndl(self) != 1) {
+        MWSFSVM_Error("E1122614 mwPlyGetCurFrm: handle is invalid.");
+        memset(frm, 0, sizeof(MwlSfdFrmInf));
+        frm->bufAdr = NULL;
+        return;
+    }
+    mwsffrm_ChkFrmApi(self);
+    sfd = mwPlyGetSfdHn(self);
+    if (sfd == NULL) {
+        memset(frm, 0, sizeof(MwlSfdFrmInf));
+        frm->bufAdr = NULL;
+        return;
+    }
+
+    SFD_GetFrm(sfd, &info);
+    if (info != NULL && self->field_0x70 == 0) {
+        num = self->prm.numFrm;
+        for (i = 0; i < num; i++) {
+            if (mwsffrm_IsNextFrmReady(self) != 1) break;
+            SFD_RelFrm(sfd, info);
+            self->skipFrmCnt++;
+            SFD_GetFrm(sfd, &info);
+        }
+    }
+    if (info != NULL) {
+        self->getFrmCnt++;
+        self->curFrm = info;
+        mwsffrm_SetPicAtr(self, info);
+        mwl_convFrmInfFromSFD(self, info, frm);
+        frm->field_0x04 = frm->field_0x2c;
+        self->frmIdx = frm->field_0x38;
+        if (self->tagState < frm->field_0x38) {
+            MWSFTAG_UpdateTagInf(self);
+        }
+        self->tagState = frm->field_0x38;
+        if (MWSFD_IsColAdjFile(self, frm->field_0x38) == 1) {
+            frm->colAdjType = 6;
+        } else if (MWSFD_IsColAdjFrame(self, frm) == 1) {
+            frm->colAdjType = 2;
+        } else {
+            frm->colAdjType = 1;
+        }
+        MWSFD_GetZfrmRange(self, frm, &zmin, &zmax);
+        frm->zmin = zmin;
+        frm->zmax = zmax;
+    } else {
+        frm->bufAdr = NULL;
+    }
+}
+
+s32 mwPlyIsNextFrmReady(MWSFDPLY* self) { return mwsffrm_IsNextFrmReady(self); }
+
+void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) {
     /* Local declaration order drives MWCC's callee-saved register colours:
      * first colorable local -> r14, then r18..r31 (params keep r15-r17).
      * Retail: f0c/r14, sfd/r18, picH/r19, picW/r20, frmIdx/r21, f28/r22,
@@ -95,17 +136,17 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
      * frmKind/r29, picKind/r30, res1/r31.  The four stack locals keep
      * slots 0x08/0x0c/0x10/0x14 in declaration order. */
     s32 fps;      /* 0x08: SFD_GetFps output */
-    s32 f20;      /* 0x0c: info->field_0x20 */
+    u8* f20;      /* 0x0c: info->picBuf */
     s32 f08;      /* 0x10: info->field_0x08 */
     s32 res2;     /* 0x14 */
     s32 f0c;      /* r14: info->field_0x0c */
-    s32 sfd;      /* r18: self->field_0x58 */
-    s32 picKind;  /* r19: info->field_0x1c (colored in reverse decl order) */
+    SfdHandle* sfd; /* r18 */
+    s32 picKind;  /* r19: info->codecId (colored in reverse decl order) */
     s32 frmKind;  /* r20: info->field_0x10 */
     s32 picW0;    /* r21: info->field_0x00 */
     s32 picH0;    /* r22: info->field_0x04 */
     s32 f34;      /* r23: info->field_0x34 */
-    s32 frmCnt;   /* r24: info->field_0x18 */
+    s32 frmCnt;   /* r24: info->timeUnit */
     s32 f30;      /* r25: info->field_0x30 */
     s32 f24;      /* r26: info->field_0x24 */
     s32 f28;      /* r27: info->field_0x28 */
@@ -122,9 +163,9 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     s32 v58;
     s32 fx;
 
-    sfd = (s32)self->sfd;
-    f20 = info->field_0x20;
-    switch (info->field_0x1c) {
+    sfd = self->sfd;
+    f20 = info->picBuf;
+    switch (info->codecId) {
     case 1: picKind = 1; break;
     case 2: picKind = 2; break;
     case 3: picKind = 3; break;
@@ -146,13 +187,13 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     }
 
     f34 = info->field_0x34;
-    frmCnt = info->field_0x18;
+    frmCnt = info->timeUnit;
     f30 = info->field_0x30;
     frmIdx = info->field_0x2c;
     f24 = info->field_0x24;
     f28 = info->field_0x28;
 
-    if (SFD_GetFps((void*)sfd, &fps) != 0) {
+    if (SFD_GetFps(sfd, &fps) != 0) {
         MWSFSVM_Error("E201301 MWSFD: GetFps failed.");
     }
 
@@ -219,7 +260,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
         }
     }
 
-    out->bufAdr = (u8*)f20;
+    out->bufAdr = f20;
     out->bufFmt = picKind;
     out->width = picW0;
     out->height = picH0;
@@ -243,7 +284,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     mwsffrm_SetPicUsrInf(self, info, out);
     mwsffrm_SetSudDatInf(self, info, out);
 
-    v58 = info->sub.field_0x58;
+    v58 = info->field_0x58;
     useFrm2 = 0;
     sud1 = out->sudLen;
     sud0 = out->sudDat;
@@ -251,7 +292,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
      * trivial cases share one tail block. */
     switch (v58) {
     case 3:
-        if (info->sub.field_0x6c == 0) {
+        if (info->field_0x6c == 0) {
             useFrm2 = 2;
         }
         break;
@@ -267,63 +308,58 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
         useFrm2 = 2;
     }
     out->field_0x54 = useFrm2;
-    memcpy(out->field_0x68, &info->sub, 0x38);
+    memcpy(out->field_0x68, &info->field_0x48, 0x38);
 }
 
 // name-guess: message owners and checks inferred from the error text.
-void mwl_convPtypeToSFD(int ptype) {
+void mwl_convPtypeToSFD(s32 ptype) {
     if (ptype < 0) MWSFSVM_Error("E05111911 mwl_convPtypeToSFD : Invalid Ptype");
 }
 
-void mwPlyRelFrm(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E410132 mwPlyRelFrm: handle is invalid.");
+void mwPlyRelFrm(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E410132 mwPlyRelFrm: handle is invalid.");
 }
 
-void mwsffrm_SetPicUsrInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
-    MwsfPicDat* inf = (MwsfPicDat*)b->picInf;
-    s32 v = inf->w;
-    s32 w = inf->h;
-    void* picadr = &a->picUsr;
-    void* pic = a->picUsrTgt;
-    if (MWSFD_GetUsePicUsr(a) != 1) {
-        out->field_0x4c = 0;
-        out->field_0x50 = 0;
+void mwsffrm_SetPicUsrInf(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) {
+    u8* adr = info->picUsr->adr;
+    s32 siz = info->picUsr->siz;
+    MwsfPicUsrBuf* own = &self->picUsr;
+    MwsfPicUsrBuf* tgt = self->picUsrTgt;
+
+    if (MWSFD_GetUsePicUsr() != 1) {
+        out->picUsr = NULL;
+        out->picUsrSiz = 0;
         return;
     }
-    if (pic == picadr) {
-        out->field_0x4c = 0;
-        out->field_0x50 = 0;
+    if (tgt == own) {
+        out->picUsr = NULL;
+        out->picUsrSiz = 0;
         return;
     }
-    if (v != 0 && w > 4) {
-        v += 4;
-        w -= 4;
+    if (adr != NULL && siz > 4) {
+        adr += 4;
+        siz -= 4;
     }
-    out->field_0x4c = v;
-    out->field_0x50 = w;
+    out->picUsr = adr;
+    out->picUsrSiz = siz;
 }
 
-extern void SUD_SearchSudDat(char* data, s32 len, char** outDat, s32* outSize);
+void mwsffrm_SetSudDatInf(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) {
+    char* sud = NULL;
+    s32 sudLen = 0;
+    char* adr = (char*)info->picUsr->adr;
+    s32 siz = info->picUsr->siz;
 
-void mwsffrm_SetSudDatInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
-    char* dat = NULL;
-    s32 len = 0;
-    MwsfSudDat* sud = (MwsfSudDat*)b->picInf;
-    char* p = (char*)sud->ptr;
-    s32 q = sud->size;
     out->sudDat = NULL;
     out->sudLen = 0;
-    if (p != NULL && q > 4) {
-        SUD_SearchSudDat(p + 4, q - 4, &dat, &len);
+    if (adr != NULL && siz > 4) {
+        SUD_SearchSudDat(adr + 4, siz - 4, &sud, &sudLen);
     }
-    if (dat != NULL && len > 0) {
-        out->sudDat = dat;
-        out->sudLen = len;
+    if (sud != NULL && sudLen > 0) {
+        out->sudDat = sud;
+        out->sudLen = sudLen;
     }
 }
-
-/* sfd_mpvf.c */
-void SFD_CalcYccPlane(u8* base, s32 width, s32 height, SfdYccPlane* ycc);
 
 void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out) {
     SfdYccPlane ycc;
@@ -337,125 +373,241 @@ void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out) {
     out->crpitch = ycc.cpitch;
 }
 
-extern s32 MWSFD_IsEnableHndl(MWSFDPLY* self);
-extern int SFD_RelFrm(void* self, void* frm);
-extern void* mwPlyGetSfdHn(void* self);
-void mwPlyRelCurFrm(MWSFDPLY* hndl) {
-    void* curFrm;
-    s32 cnt9c;
-    s32 cntA0;
-    void* sfdHn;
-    if (MWSFD_IsEnableHndl(hndl) != 1) {
+void mwPlyRelCurFrm(MWSFDPLY* self) {
+    SfdFrmInfo* curFrm;
+    s32 getCnt;
+    s32 relCnt;
+    SfdHandle* sfd;
+
+    if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E1122615 mwPlyRelCurFrm: handle is invalid.");
         return;
     }
-    curFrm = hndl->field_0x98;
-    cnt9c = hndl->field_0x9c;
-    cntA0 = hndl->field_0xa0;
-    if (hndl->field_0x638 == 0) {
-        hndl->field_0x638 = 1;
-    } else if (hndl->field_0x638 != 1) {
-        MWSFSVM_Error("E4110902 Don't use another type get/rel frame API together.");
-    }
-    sfdHn = mwPlyGetSfdHn(hndl);
-    if (cnt9c > cntA0) {
-        SFD_RelFrm(sfdHn, curFrm);
-        hndl->field_0x9c = ++hndl->field_0xa0;
+    curFrm = self->curFrm;
+    getCnt = self->getFrmCnt;
+    relCnt = self->relFrmCnt;
+    mwsffrm_ChkFrmApi(self);
+    sfd = mwPlyGetSfdHn(self);
+    if (getCnt > relCnt) {
+        SFD_RelFrm(sfd, curFrm);
+        self->getFrmCnt = ++self->relFrmCnt;
     }
 }
 
 // name-guess: message owners and checks inferred from the error text.
-void mwPlyGetNextPicUsr(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E3122201 mwPlyGetNextPicUsr: handle is invalid.");
+void mwPlyGetNextPicUsr(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E3122201 mwPlyGetNextPicUsr: handle is invalid.");
 }
 
-void mwPlyGetNumSkipDisp(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E202231 mwPlyGetNumSkipDisp: handle is invalid.");
+void mwPlyGetNumSkipDisp(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E202231 mwPlyGetNumSkipDisp: handle is invalid.");
 }
 
-void mwPlyCreateSfh(void) {
-    MWSFSVM_Error("E7060504 SFH_Create return NULL.");
-    MWSFSVM_Error("E7060505 SFH_Create return NULL.");
+s32 mwPlyGetTotalFrmNum(MWSFDPLY* self) {
+    MwlSfdFrame* ent = &self->frmFx[self->frmIdx % 8];
+
+    if (ent->state != 1) return 0;
+    return ent->maxFrmNum;
 }
 
-void mwPlyGetNumRemainFrm(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E409171 mwPlyGetNumRemainFrm: handle is invalid.");
+void MWSFFRM_InitSfhInfTable(MWSFDPLY* self) {
+    s32 i;
+
+    self->sfhCnt = 0;
+    self->frmIdx = 0;
+    self->sfhWrIdx = 0;
+    for (i = 0; i < 8; i++) {
+        self->frmFx[i].state = 0;
+        self->frmFx[i].sfhNo = 0;
+        self->frmFx[i].colAdj = 0;
+        self->frmFx[i].colAdjFile = 0;
+        self->frmFx[i].maxFrmNum = 0;
+        self->frmFx[i].fxType = 0x11;
+    }
+    self->audInfEnable = 0;
+    for (i = 0; i < 32; i++) {
+        self->audInf[i].used = 0;
+        self->audInf[i].codec = 0;
+        self->audInf[i].chNum = 0;
+        self->audInf[i].smpHz = 0;
+    }
 }
 
-void mwPlyGetPlayingHdrInf(void *hndl) {
-    if (hndl == NULL) MWSFSVM_Error("E602201 mwPlyGetPlayingHdrInf: handle is invalid.");
-}
-
-
-int mwPlyGetTotalFrmNum(MWSFDPLY* self) {
-    int index = self->frmIdx % 8;
-    if (self->frmFx[index].state != 1) return 0;
-    return self->frmFx[index].field_0x20;
-}
-
-void MWSFFRM_InitSfhInfTable() {}
-
-void SFD_SetSfdHeaderFn(void* a, void* cb, void* ctx);
-void mwsffrm_CallbackAnalyzeSofdecHeader();
 void MWSFFRM_SetShfCbFn(MWSFDPLY* self) {
     SFD_SetSfdHeaderFn(self->sfd, mwsffrm_CallbackAnalyzeSofdecHeader, self);
 }
 
-void mwsffrm_CallbackAnalyzeSofdecHeader() {}
+/* E7060504: another user of SFH_Create() between mwPlyGetNumSkipDisp and here, dead-stripped */
+void mwPlyCreateSfh(void) { MWSFSVM_Error("E7060504 SFH_Create return NULL."); }
 
-extern s32 SFH_AnlyElemCodecAud(const void* sfd, s32 idx, s32* out);
-extern s32 SFH_AnlyElemChNum(const void* sfd, s32 idx, s32* out);
-extern s32 SFH_AnlyElemSmpHz(const void* sfd, s32 idx, s32* out);
-extern s32 SFH_IsExistStmId(const void* sfd, s32 idx, s32* out);
-extern s32 SFH_AnlyElemPicSz(const void* sfd, s32 idx, s32* sz, s32* rate);
-extern s32 SFH_AnlyFtrNetWidth(const void* sfd, s32 idx, s32* out);
-extern s32 SFH_AnlyFtrNetHeight(const void* sfd, s32 idx, s32* out);
+static s32 mwsffrm_IsColType(SFHContext* sfh, s32 type) {
+    s32 exist;
+    s32 colType;
+    s32 ret = 0;
 
-void mwsffrm_AnalyAudioInfo(MWSFDPLY* self, void* sj) {
-    s32 i;
-    s32 out;
-    if (self->audInfEnable != 1) return;
-    for (i = 0; i < 32; i++) {
-        MwsfSndInf* ent = &self->audInf[i];
-        s32 idx = (i + 0xC0) & 0xFF;
-        ent->used = 0;
-        ent->ch = 0;
-        ent->rate = 0;
-        ent->stmId = 0;
-        if (SFH_AnlyElemCodecAud(sj, idx, &out) == 1 && out == 1) {
-            ent->used = 1;
-            if (SFH_AnlyElemChNum(sj, idx, &out) == 1) {
-                s32 ch = out;
-                if ((u32)(ch - 2) > 3) {
-                    ent->ch = 2;
-                } else if (ch == 1) {
-                    ent->ch = 1;
-                } else if (ch == 6) {
-                    ent->ch = 3;
-                } else if (ch == 7) {
-                    ent->ch = 4;
-                } else if (ch == 8) {
-                    ent->ch = 5;
-                } else {
-                    ent->ch = 0;
-                }
-            }
-            if (SFH_AnlyElemSmpHz(sj, idx, &out) == 1) {
-                ent->rate = out;
-            }
-            if (SFH_IsExistStmId(sj, idx, &out) == 1) {
-                ent->stmId = out;
-            }
-        }
+    if (SFH_IsExistStmId(sfh, MWSFFRM_VIDEO_ID, &exist) != 1 || exist != 1) {
+        ret = 0;
+    } else if (SFH_AnlyFtrColType(sfh, MWSFFRM_VIDEO_ID, &colType) != 1) {
+        ret = 0;
+    } else if (colType == type) {
+        ret = 1;
+    }
+    return ret;
+}
+
+static s32 mwsffrm_GetMaxFrmNum(SFHContext* sfh) {
+    s32 num;
+
+    if (SFH_AnlyMaxFrmNum(sfh, &num) != 1) return -1;
+    return num;
+}
+
+static s32 mwsffrm_GetFxType(SFHContext* sfh) {
+    s32 type;
+
+    if (SFH_AnlyFtrFxType(sfh, MWSFFRM_VIDEO_ID, &type) != 1) return 0x11;
+    switch (type) {
+    case 1: return 0x21;
+    case 3: return 0x51;
+    case 6: return 0x61;
+    default: return 0x11;
     }
 }
 
-extern void* mwPlyGetSfdHn(void* self);
-extern void MWSFD_SetSstCh(void* self, s32 idx, s32 ch);
-extern void criware_803A326C(void* self, s32 idx);
-extern s32 SFD_GetCond(void* self, u32 idx, s32* out);
-extern void MWSFD_SetAudioSw(void* self, u32 sw);
-extern void MWSFD_SetCond(void* self, u32 sw, u32 unk);
+static s32 mwsffrm_GetBitRate(SFHContext* sfh) {
+    s32 rate;
+
+    if (SFH_AnlyByteRate(sfh, &rate) != 1) return 0;
+    return rate * 8;
+}
+
+static s32 mwsffrm_GetMaxPicSiz(SFHContext* sfh) {
+    s32 siz;
+
+    if (SFH_AnlyMaxPicSiz(sfh, &siz) != 1) return 0;
+    return siz;
+}
+
+static s64 mwsffrm_GetDiffTime(SFHContext* sfh) {
+    s64 time;
+
+    if (SFH_AnlyDiffTime(sfh, &time) != 1) {
+        time = 0;
+    }
+    return time;
+}
+
+void mwsffrm_CallbackAnalyzeSofdecHeader(void* arg, u8* header, s32 size) {
+    MWSFDPLY* self = arg;
+    SFHContext work;
+    s64 diffTime;
+    s32 valid;
+    s32 elemW, elemH, netW, netH;
+    s32 maxPicSiz;
+    s32 bitRate;
+    s32 fxType;
+    s32 maxFrmNum;
+    s32 colAdjFile;
+    s32 colAdj;
+    SFHContext* sfh;
+    MwlSfdFrame* ent;
+
+    self->sfhCnt++;
+    if (size < 0x800 || header == NULL) return;
+    sfh = SFH_Create(header, size, &work);
+    if (sfh == NULL) {
+        MWSFSVM_Error("E7060505 SFH_Create return NULL.");
+        return;
+    }
+    if (SFH_IsSfdHeader(sfh, &valid) != 1 || valid != 1) {
+        SFH_Destroy(sfh);
+        return;
+    }
+
+    colAdj = mwsffrm_IsColType(sfh, 3);
+    colAdjFile = mwsffrm_IsColType(sfh, 9);
+    maxFrmNum = mwsffrm_GetMaxFrmNum(sfh);
+    fxType = mwsffrm_GetFxType(sfh);
+    bitRate = mwsffrm_GetBitRate(sfh);
+    maxPicSiz = mwsffrm_GetMaxPicSiz(sfh);
+    criware_8039CD7C(sfh, &elemW, &elemH, &netW, &netH);
+    diffTime = mwsffrm_GetDiffTime(sfh);
+    mwsffrm_AnalyAudioInfo(self, sfh);
+
+    ent = &self->frmFx[self->sfhWrIdx];
+    ent->sfhNo = self->sfhCnt - 1;
+    ent->colAdj = colAdj;
+    ent->colAdjFile = colAdjFile;
+    ent->maxFrmNum = maxFrmNum;
+    ent->fxType = fxType;
+    ent->bitRate = bitRate;
+    ent->maxPicSiz = maxPicSiz;
+    ent->elemW = elemW;
+    ent->elemH = elemH;
+    ent->picW = netW;
+    ent->picH = netH;
+    ent->diffTime = diffTime;
+    ent->state = 1;
+    self->sfhWrIdx = (self->sfhWrIdx + 1) % 8;
+    SFH_Destroy(sfh);
+}
+
+// name-guess: message owners and checks inferred from the error text.
+void mwPlyGetNumRemainFrm(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E409171 mwPlyGetNumRemainFrm: handle is invalid.");
+}
+
+void mwPlyGetPlayingHdrInf(MWSFDPLY* self) {
+    if (MWSFD_IsEnableHndl(self) != 1) MWSFSVM_Error("E602201 mwPlyGetPlayingHdrInf: handle is invalid.");
+}
+
+static s32 mwsffrm_CnvAudCodec(s32 codec) {
+    switch (codec) {
+    case 1: return 1;
+    case 2:
+    case 3:
+    case 4:
+    case 5: return 2;
+    case 6: return 3;
+    case 7: return 4;
+    case 8: return 5;
+    default: return 0;
+    }
+}
+
+void mwsffrm_AnalyAudioInfo(MWSFDPLY* self, SFHContext* sfh) {
+    u8 id;
+    MwsfSndInf* ent;
+    u32 i;
+    s32 exist;
+    s32 codec;
+    s32 chNum;
+    s32 smpHz;
+
+    if (self->audInfEnable == 1) return;
+    for (i = 0; i < 32; i++) {
+        id = i + MWSFFRM_AUDIO_ID;
+        ent = &self->audInf[(u8)i];
+        ent->used = 0;
+        ent->codec = 0;
+        ent->chNum = 0;
+        ent->smpHz = 0;
+        if (SFH_IsExistStmId(sfh, id, &exist) == 1 && exist == 1) {
+            ent->used = 1;
+            if (SFH_AnlyElemCodecAud(sfh, id, &codec) == 1) {
+                ent->codec = mwsffrm_CnvAudCodec(codec);
+            }
+            if (SFH_AnlyElemChNum(sfh, id, &chNum) == 1) {
+                ent->chNum = chNum;
+            }
+            if (SFH_AnlyElemSmpHz(sfh, id, &smpHz) == 1) {
+                ent->smpHz = smpHz;
+            }
+        }
+    }
+    self->audInfEnable = 1;
+    mwsffrm_ChangeSettingSyncPlayback(self);
+}
 
 void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
     SfdHandle* hn;
@@ -466,14 +618,14 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
     s32 ch2;
     s32 found;
     s32 i;
-    hn = (SfdHandle*)mwPlyGetSfdHn(self);
+    hn = mwPlyGetSfdHn(self);
     mode1 = 0;
     ch1 = -1;
     if (self->sst[0].state == 1) {
         if (self->sst[0].enable == 1) {
             ch1 = self->sst[0].ch;
             if (self->audInf[ch1].used == 1) {
-                if (self->audInf[ch1].ch == 5) {
+                if (self->audInf[ch1].codec == 5) {
                     MWSFD_SetSstCh(self, 0, ch1);
                     mode1 = 1;
                 }
@@ -512,7 +664,7 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
         }
     }
     if (found != -1 && found != ch1 && found != ch2) {
-        s32 st = self->audInf[found].ch;
+        s32 st = self->audInf[found].codec;
         if (st == 1) {
             flag = 1;
         }
@@ -535,25 +687,25 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
     }
 }
 
-void criware_8039CD7C(void* a, s32* out1, s32* out2, s32* out3, s32* out4) {
+void criware_8039CD7C(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH) {
     s32 stm;
     s32 sz;
     s32 rate;
-    *out1 = 0;
-    *out2 = 0;
-    *out3 = 0;
-    *out4 = 0;
-    if (SFH_IsExistStmId(a, 0xE0, &stm) != 1 || stm != 1) {
+    *w = 0;
+    *h = 0;
+    *netW = 0;
+    *netH = 0;
+    if (SFH_IsExistStmId(sfh, 0xE0, &stm) != 1 || stm != 1) {
         return;
     }
-    if (SFH_AnlyElemPicSz(a, 0xE0, &sz, &rate) == 1) {
-        *out1 = sz;
-        *out2 = rate;
-        if (SFH_AnlyFtrNetWidth(a, 0xE0, &sz) != 0) {
-            *out3 = sz;
+    if (SFH_AnlyElemPicSz(sfh, 0xE0, &sz, &rate) == 1) {
+        *w = sz;
+        *h = rate;
+        if (SFH_AnlyFtrNetWidth(sfh, 0xE0, &sz) != 0) {
+            *netW = sz;
         }
-        if (SFH_AnlyFtrNetHeight(a, 0xE0, &rate) != 0) {
-            *out4 = rate;
+        if (SFH_AnlyFtrNetHeight(sfh, 0xE0, &rate) != 0) {
+            *netH = rate;
         }
     }
 }

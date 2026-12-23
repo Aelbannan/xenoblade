@@ -7163,3 +7163,6 @@ Counts are from that day's source. Don't change these without new evidence.
   code_800A34C8 (heap block list) is its own TU; its class still has the historical CtrlObjectParamArtsList name. CtrlObjectParamArtsState is a packed union: retail copies a
   pair with one halfword at an odd stride. Unsure spellings: two stripped prints in scanRows, static updateWeaponPower/raiseArtsLevelIfDue taking self, and in functions still open the
   `if (count < val)` guard in rampArtsLevel (kept only because it scores better), `2 < diff` ranges, and the lvColumn local in the enemy setup.
+- w6 round 4 (CriWare): `-ipa file` is set per unit on adx_tlk, lsc, mwsfdsl, mwsfdply and sfd_pl2, each because retail inlines a function it defines after the caller. It may be a
+  library-wide flag: cri_cvfs improves slightly under it. Variable names follow the JP symbol map. mwsfdset keeps aligned(8) on its message struct from before: it keeps mwPlyGetTime
+  matching, and what turned the optimizer off in retail is unknown. Bodies of dead functions in adx_tlk/adx_tlk2 are guesses named by their own error texts. eu config edited, not built.

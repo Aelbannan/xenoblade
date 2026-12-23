@@ -1,5 +1,5 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdsfx
-// Replace stubs with high-level C/C++ during decomp.
+// Conversion of decoded frames through SFX and the tag information.
+// libs/CriWare/src/sofdec/mwply/mwsfdsfx.c
 
 #include <harness_catalog.h>
 
@@ -7,15 +7,9 @@
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
-
-
-
-/* mwsfdsvr.c, mwsfdsvm.c, mwsfdcre.c, sfd_uo.c, sj_rbf.c */
-int MWSFD_IsEnableHndl(MWSFDPLY* self);
-void MWSFSVM_Error(const char* msg, ...);
+/* mwsfdcre.c, sfd_uo.c, sj_rbf.c */
 void criware_803A09B4(MWSFDPLY* self);
 s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32 ch));
-SJ SJRBF_Create(u8* buf, s32 size, s32 extra);
 
 void mwsfsfx_SfxErrCbFn(void* obj, const char* msg);
 void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf);
@@ -165,8 +159,27 @@ static s32 mwsfsfx_GetCompoMode(MWSFDPLY* self, MwlSfdFrmInf* frm) {
     return compoMode;
 }
 
+/* Attributes of the pictures, from the sequence header */
+static void mwsfsfx_SetPicInf(MWSFDPLY* self, SFXStmInf* inf) {
+    inf->picStruct = mwsfsfx_CnvPicStruct(self->picStruct);
+    inf->chromaFmt = mwsfsfx_CnvChromaFmt(self->chromaFmt);
+    inf->field_0x68 = self->field_0xb0;
+    inf->field_0x6c = self->field_0xb4;
+    inf->field_0x70 = self->field_0xb8;
+    inf->chromaPosX = mwsfsfx_CnvChromaPos(self->chromaPosX);
+    inf->chromaPosY = mwsfsfx_CnvChromaPos(self->chromaPosY);
+}
+
+/* User data of the frame and what it says about its colours */
+static void mwsfsfx_SetColInf(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
+    inf->sudDat = frm->sudDat;
+    inf->sudLen = frm->sudLen;
+    inf->colAdj = mwsfsfx_IsColAdjFrame(self, frm);
+    inf->fxType = mwsfsfx_GetFxType(self, frm->field_0x38);
+}
+
 /* Describes the frame frm to the SFX library */
-static inline void mwsfsfx_CnvFrmInf(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
+void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
     s32 tagSize;
     u8* tagData;
 
@@ -179,22 +192,9 @@ static inline void mwsfsfx_CnvFrmInf(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmIn
     inf->tag.len = tagSize;
     inf->field_0x58 = 0;
     inf->field_0x5c = 0;
-    inf->picStruct = mwsfsfx_CnvPicStruct(self->picStruct);
-    inf->chromaFmt = mwsfsfx_CnvChromaFmt(self->chromaFmt);
-    inf->field_0x68 = self->field_0xb0;
-    inf->field_0x6c = self->field_0xb4;
-    inf->field_0x70 = self->field_0xb8;
-    inf->chromaPosX = mwsfsfx_CnvChromaPos(self->chromaPosX);
-    inf->chromaPosY = mwsfsfx_CnvChromaPos(self->chromaPosY);
-    inf->sudDat = frm->sudDat;
-    inf->sudLen = frm->sudLen;
-    inf->colAdj = mwsfsfx_IsColAdjFrame(self, frm);
-    inf->fxType = mwsfsfx_GetFxType(self, frm->field_0x38);
+    mwsfsfx_SetPicInf(self, inf);
+    mwsfsfx_SetColInf(self, frm, inf);
     SFX_SetCompoMode(self->sfx, mwsfsfx_GetCompoMode(self, frm));
-}
-
-void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
-    mwsfsfx_CnvFrmInf(self, frm, inf);
 }
 
 // name-guess: pool text "E2011911 mwPlyFxCnvFrmZ16: ..." names this API.
@@ -303,7 +303,7 @@ void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 compoMode) {
 }
 
 
-u32 mwPlyFxGetCompoMode(MWSFDPLY* self) {
+s32 mwPlyFxGetCompoMode(MWSFDPLY* self) {
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E2011915 mwPlyFxGetCompoMode: handle is invalid.");
         return 0;
@@ -566,6 +566,6 @@ void MWSFD_GetZfrmRange(MWSFDPLY* self, MwlSfdFrmInf* frm, s32* zmin, s32* zmax)
     SFXHandle* sfx = self->sfx;
     SFXStmInf inf;
 
-    mwsfsfx_CnvFrmInf(self, frm, &inf);
+    MWSFD_CnvFrmInfToSfx(self, frm, &inf);
     SFX_GetZfrmRange(sfx, &inf, zmin, zmax);
 }

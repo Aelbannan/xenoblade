@@ -4,9 +4,6 @@
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
-/* mwsfdsfx.c */
-void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf);
-
 /* y and c receive the luma and the chroma texture */
 void mwPlyFxCnvFrmY84C44(MWSFDPLY* self, MwlSfdFrmInf* frm, u8* y, u8* c) {
     SFXHandle* sfx = self->sfx;

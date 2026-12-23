@@ -9,7 +9,7 @@
 void MPSDEC_Init(void) {}
 void MPSDEC_Finish(void) {}
 
-void MPS_SetSystemFn(MPS_WORK* hn, void* fn, void* obj) {
+void MPS_SetSystemFn(MPS_WORK* hn, mps_sys_fn fn, void* obj) {
     if (MPSLIB_CheckHn(hn) == 0) {
         hn->sys_fn = fn;
         hn->sys_obj = obj;
@@ -23,72 +23,35 @@ void MPS_SetPsMapFn(MPS_WORK* hn, void* fn, void* obj) {
     }
 }
 
-void MPS_SetPesFn(MPS_WORK *hn, void *pes_fn, void *pes_obj) {
+void MPS_SetPesFn(MPS_WORK *hn, mps_pes_fn fn, void *obj) {
     if (MPSLIB_CheckHn(hn) == 0) {
-        hn->pes_fn = pes_fn;
-        hn->pes_obj = pes_obj;
+        hn->pes_fn = fn;
+        hn->pes_obj = obj;
     }
 }
 
 
-int MPS_CheckDelim(const u8 *buf);
 void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out);
 void mpsdec_DecPackHd(MPS_WORK *hn, const u8 *src, u32 *size_out);
 void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, s32 count);
 
-/* PES callback installed via MPS_SetPesFn: (obj, stream_id, pts_lo, pts_hi) */
-typedef void (*mps_pes_fn)(void *obj, u8 stream_id, u32 pts_lo, u32 pts_hi);
-
-/* System-header callback argument: first 12 bytes are the callback payload,
- * count + descs are stream descriptors collected while scanning. */
-typedef struct MPS_DESC {
-    u8  stream_id;
-    u8  flag;
-    u16 size;
-} MPS_DESC;
-
-typedef struct MPS_SYS_CB {
-    u32      rate;   /* 0x00: mux rate (sys.w1) */
-    u8       b0;     /* 0x04: sys.w2 */
-    u8       b1;     /* 0x05: sys.w4 */
-    u8       b2;     /* 0x06: sys.w5 */
-    u8       b3;     /* 0x07: sys.w6 */
-    u8       b4;     /* 0x08: sys.w7 */
-    u8       b5;     /* 0x09: sys.w3 */
-    u8       b6;     /* 0x0A: (ext >> 24) & 1 */
-    u8       b7;     /* 0x0B: ext & 0x7F */
-    u32      count;  /* 0x0C */
-    MPS_DESC descs[50]; /* 0x10: per-stream descriptors */
-} MPS_SYS_CB;
-
-typedef void (*mps_sys_fn)(void *obj, void *cb);
-
-void MPS_DecHd(MPS_WORK *handle, void *arg1, void *arg2, void *out1, void *out2) {
-    mps_dechd_fn fn;
-
-    *(int *)out1 = 0;
-    *(int *)out2 = 0;
-
-    if (MPSLIB_CheckHn(handle)) {
-        MPSLIB_SetErr(NULL, 0xFF020301);
-        return;
-    }
-
-    fn = handle->dec_fn;
-    fn(handle, arg1, arg2, out1, out2);
+s32 MPS_DecHd(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag) {
+    *used = 0;
+    *flag = 0;
+    if (MPSLIB_CheckHn(hn) != 0) return MPSLIB_SetErr(NULL, 0xFF020301);
+    return hn->dec_fn(hn, buf, size, used, flag);
 }
 
 /* MPEG demux dispatch: checks the start-code delimiter and routes the stream
  * to the pack / system / packet header decoder, then notifies the PES handler. */
 s32 mpsdec_DecOneHd(MPS_WORK *self, const u8 *buf, s32 size, s32 *used, s32 *flag);
 
-s32 MPSDEC_DecHdMpeg1(void* self, u8* buf, s32 size, s32* out_size, u32* out_flag) {
-    MPS_WORK *hn = (MPS_WORK *)self;
+s32 MPSDEC_DecHdMpeg1(MPS_WORK *hn, u8 *buf, s32 size, s32 *out_size, s32 *out_flag) {
     while (size >= 4) {
         s32 flg;
         s32 used;
         s32 ret = mpsdec_DecOneHd(hn, buf, size, &used, &flg);
-        *out_flag |= (u32)flg;
+        *out_flag |= flg;
         buf += used;
         size -= used;
         *out_size += used;
@@ -175,8 +138,7 @@ sys_hd:
 pket_hd:
     mpsdec_DecPketHd(self, buf, (u32 *)used, self->field_0x10);
     if (self->pes_fn != NULL) {
-        ((mps_pes_fn)self->pes_fn)(self->pes_obj, (u8)self->pket.stream_id,
-                                   self->pket.pts_lo, self->pket.pts_hi);
+        self->pes_fn(self->pes_obj, self->pket.stream_id, self->pket.pts);
     }
 done:
     return ret;
@@ -340,7 +302,7 @@ void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out) {
         cb.b5 = (u8)hn->sys.w3;
         cb.b6 = (u8)((ext >> 7) & 1);
         cb.b7 = (u8)(ext & 0x7F);
-        ((mps_sys_fn)hn->sys_fn)(hn->sys_obj, &cb);
+        hn->sys_fn(hn->sys_obj, &cb);
     }
 }
 

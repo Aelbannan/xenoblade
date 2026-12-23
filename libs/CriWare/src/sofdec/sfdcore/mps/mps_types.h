@@ -15,8 +15,36 @@
  * `field_0x....` spelling with their offset recorded.
  */
 
-typedef void (*mps_dechd_fn)(void *obj, void *arg1, void *arg2,
-                             void *out1, void *out2);
+struct MPS_WORK;
+
+/* Decodes the headers at buf: used gets their size, flag what was found */
+typedef s32 (*mps_dechd_fn)(struct MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
+
+/* One stream named by a system header */
+typedef struct MPS_DESC {
+    u8  stream_id;
+    u8  flag;
+    u16 size;
+} MPS_DESC;
+
+/* System header as the MPS_SetSystemFn() callback gets it */
+typedef struct MPS_SYS_CB {
+    u32      rate;       /* 0x00 mux rate (sys.w1) */
+    u8       b0;         /* 0x04 sys.w2 */
+    u8       b1;         /* 0x05 sys.w4 */
+    u8       b2;         /* 0x06 sys.w5 */
+    u8       b3;         /* 0x07 sys.w6 */
+    u8       b4;         /* 0x08 sys.w7 */
+    u8       b5;         /* 0x09 sys.w3 */
+    u8       b6;         /* 0x0A (ext >> 24) & 1 */
+    u8       b7;         /* 0x0B ext & 0x7F */
+    u32      count;      /* 0x0C */
+    MPS_DESC descs[50];  /* 0x10 */
+} MPS_SYS_CB;
+
+typedef void (*mps_sys_fn)(void *obj, MPS_SYS_CB *sys);
+typedef void (*mps_pes_fn)(void *obj, u8 stream_id, s64 pts);
+typedef void (*mps_err_fn)(void *obj, s32 err);
 
 /* MPS pack header, decoded by mpsdec_DecPackHd (work + 0x18) */
 typedef struct MPS_PACKHD {
@@ -69,7 +97,7 @@ typedef struct MPS_PKETHD {
 
 /* Error callback and the last error */
 typedef struct MPS_ERRINF {
-    void     (*fn)(void *obj, s32 err); /* 0x00 */
+    mps_err_fn fn;               /* 0x00 */
     void      *obj;              /* 0x04 */
     s32        err;              /* 0x08 */
 } MPS_ERRINF;
@@ -90,11 +118,11 @@ typedef struct MPS_WORK {
     s32        field_0xd0;       /* 0xD0 */
     mps_dechd_fn dec_fn;         /* 0xD4 MPS_DecHd callback */
     s32        field_0xd8[3];    /* 0xD8 */
-    void      *sys_fn;           /* 0xE4 MPS_SetSystemFn hook */
+    mps_sys_fn sys_fn;           /* 0xE4 MPS_SetSystemFn hook */
     void      *sys_obj;          /* 0xE8 */
     void      *psmap_fn;         /* 0xEC MPS_SetPsMapFn hook */
     void      *psmap_obj;        /* 0xF0 */
-    void      *pes_fn;           /* 0xF4 MPS_SetPesFn hook */
+    mps_pes_fn pes_fn;           /* 0xF4 MPS_SetPesFn hook */
     void      *pes_obj;          /* 0xF8 */
     s32        field_0xfc;       /* 0xFC */
     u8         field_0x100[0x30]; /* 0x100 */
@@ -107,6 +135,33 @@ typedef struct MPS_LIBWORK {
     s32        numHn;            /* 0x0C */
     MPS_WORK   hn[1];            /* 0x10 numHn handles */
 } MPS_LIBWORK;
+#define MPS_WORK_SIZE(num) (sizeof(MPS_LIBWORK) + ((num) - 1) * sizeof(MPS_WORK))
 
+/* mps_lib.c; functions returning s32 return 0 or an error code */
+s32 MPS_Init(s32 num, MPS_LIBWORK *work);
+void MPS_Finish(void);
+MPS_WORK *MPS_Create(void);
+s32 MPS_Destroy(MPS_WORK *hn);
+s32 MPS_GetErrInf(MPS_WORK *hn, mps_err_fn fn, void *obj); /* installs the callback */
 s32 MPSLIB_CheckHn(MPS_WORK *hn);
 s32 MPSLIB_SetErr(MPS_WORK *hn, s32 err);
+
+/* mps_dec.c */
+void MPSDEC_Init(void);
+void MPSDEC_Finish(void);
+void MPS_SetSystemFn(MPS_WORK *hn, mps_sys_fn fn, void *obj);
+void MPS_SetPsMapFn(MPS_WORK *hn, void *fn, void *obj);
+void MPS_SetPesFn(MPS_WORK *hn, mps_pes_fn fn, void *obj);
+s32 MPS_DecHd(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
+s32 MPSDEC_DecHdMpeg1(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
+
+/* mps_del.c */
+s32 MPS_CheckDelim(const u8 *buf);
+
+/* mps_get.c */
+void MPSGET_Init(void);
+void MPSGET_Finish(void);
+s32 MPS_GetPackHd(MPS_WORK *hn, MPS_PACKHD *hd);
+s32 MPS_GetSysHd(MPS_WORK *hn, MPS_SYSHDR *hd, s32 idx);
+s32 MPS_GetLastSysHd(MPS_WORK *hn, MPS_SYSHDR *hd);
+s32 MPS_GetPketHd(MPS_WORK *hn, MPS_PKETHD *hd);

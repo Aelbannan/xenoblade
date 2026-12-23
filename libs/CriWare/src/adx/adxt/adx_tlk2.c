@@ -1,77 +1,108 @@
+// ADXT library: playing files.
+// libs/CriWare/src/adx/adxt/adx_tlk2.c
+
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
+#include "libs/CriWare/src/adx/adxf/adxf.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
 
-extern void ADXCRS_Enter(void);
-extern void ADXCRS_Leave(void);
-extern void ADXT_Stop(void *);
-extern int ADXF_GetFnameRangeEx(int ptid, int flid, char *fname, u32 *ofst, u32 *fnsct, u32 *nsct);
-extern void ADXERR_CallErrFunc1_(const char *);
-extern void ADXERR_CallErrFunc2_(const char *, const char *);
-extern void ADXERR_ItoA2(int, int, char *, int);
-extern char *CRICRW_Strcpy(char *, int, const char *);
-extern void ADXT_SetLnkSw(void *, int);
+char* CRICRW_Strcpy(char* dst, s32 size, const char* src);
 
-__attribute__((aligned(8))) const char lbl_eu_805161A0[304] = {0x45,0x30,0x32,0x30,0x38,0x30,0x38,0x31,0x31,0x20,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x41,0x66,0x73,0x3A,0x20,0x70,0x61,0x72,0x61,0x6D,0x65,0x74,0x65,0x72,0x20,0x65,0x72,0x72,0x6F,0x72,0x00,0x45,0x38,0x31,0x30,0x31,0x32,0x30,0x32,0x20,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x41,0x66,0x73,0x3A,0x20,0x63,0x61,0x6E,0x27,0x74,0x20,0x6F,0x70,0x65,0x6E,0x20,0x00,0x45,0x30,0x32,0x30,0x38,0x30,0x38,0x30,0x37,0x20,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x46,0x6E,0x61,0x6D,0x65,0x52,0x61,0x6E,0x67,0x65,0x3A,0x20,0x70,0x61,0x72,0x61,0x6D,0x65,0x74,0x65,0x72,0x20,0x65,0x72,0x72,0x6F,0x72,0x00,0x45,0x30,0x32,0x30,0x38,0x30,0x38,0x30,0x39,0x20,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x4D,0x65,0x6D,0x32,0x3A,0x20,0x70,0x61,0x72,0x61,0x6D,0x65,0x74,0x65,0x72,0x20,0x65,0x72,0x72,0x6F,0x72,0x00,0x45,0x38,0x31,0x30,0x31,0x32,0x30,0x37,0x3A,0x20,0x63,0x61,0x6E,0x27,0x74,0x20,0x63,0x72,0x65,0x61,0x74,0x65,0x20,0x73,0x6A,0x20,0x28,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x4D,0x65,0x6D,0x29,0x00,0x45,0x30,0x32,0x30,0x38,0x30,0x38,0x31,0x30,0x20,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x4D,0x65,0x6D,0x49,0x64,0x78,0x3A,0x20,0x70,0x61,0x72,0x61,0x6D,0x65,0x74,0x65,0x72,0x20,0x65,0x72,0x72,0x6F,0x72,0x00,0x45,0x38,0x31,0x30,0x31,0x32,0x30,0x37,0x3A,0x20,0x63,0x61,0x6E,0x27,0x74,0x20,0x63,0x72,0x65,0x61,0x74,0x65,0x20,0x73,0x6A,0x20,0x28,0x61,0x64,0x78,0x74,0x5F,0x53,0x74,0x61,0x72,0x74,0x4D,0x65,0x6D,0x49,0x64,0x78,0x29,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
+#define ADXT_FNAME_LEN 0x100
+#define ADXT_NSCT_ALL 0xFFFFF    /* up to the end of the file */
 
-void adxt_StartAfs(ADXT_OBJ_ *handle, int patid, int fid);
-
-void ADXT_StartAfs(ADXT_OBJ_ *handle, int patid, int fid) {
+void ADXT_StartAfs(ADXT* adxt, s32 ptid, s32 flid) {
     ADXCRS_Enter();
-    adxt_StartAfs(handle, patid, fid);
+    adxt_StartAfs(adxt, ptid, flid);
     ADXCRS_Leave();
 }
 
-void adxt_StartAfs(ADXT_OBJ_ *handle, int patid, int fid) {
-    char tmp[16];
-    u32 range_end, range_size, range_start;
+void adxt_StartAfs(ADXT* adxt, s32 ptid, s32 flid) {
+    char buf[16];
+    s32 ofst;
+    s32 nsct;
+    void* dir;
 
-    if (handle == NULL) {
-        ADXERR_CallErrFunc1_(lbl_eu_805161A0);
+    if (adxt == NULL) {
+        ADXERR_CallErrFunc1_("E02080811 adxt_StartAfs: parameter error");
         return;
     }
-
-    ADXT_Stop(handle);
-
-    if (ADXF_GetFnameRangeEx(patid, fid, handle->sjTail,
-        &range_start, &range_end, &range_size) != 0)
-        return;
-
-    if (handle->stm == NULL) {
-        ADXERR_ItoA2(patid, fid, tmp, 16);
-        ADXERR_CallErrFunc2_(lbl_eu_805161A0 + 0x29, tmp);
-        handle->f60 = -1;
-        handle->stat = 0x06;
+    ADXT_Stop(adxt);
+    if (ADXF_GetFnameRangeEx(ptid, flid, adxt->fnameBuf, &dir, &ofst, &nsct) != 0) return;
+    if (adxt->stm == NULL) {
+        ADXERR_ItoA2(ptid, flid, buf, 16);
+        ADXERR_CallErrFunc2_("E8101202 adxt_StartAfs: can't open ", buf);
+        adxt->errCode = -1;
+        adxt->stat = ADXT_STAT_ERROR;
         return;
     }
-
-    handle->fname = handle->sjTail;
-    handle->sctOfst = range_start;
-    handle->sctLen = range_end;
-    handle->startNumChan = range_size;
-    handle->stat = 1;
-    handle->fA8 = 1;
-    handle->mode = 1;
-    ADXT_SetLnkSw(handle, 0);
+    adxt->fname = adxt->fnameBuf;
+    adxt->dir = dir;
+    adxt->ofst = ofst;
+    adxt->nsct = nsct;
+    adxt->stat = ADXT_STAT_DECINFO;
+    adxt->stmReq = 1;
+    adxt->mode = ADXT_MODE_AFS;
+    ADXT_SetLnkSw(adxt, 0);
 }
 
-int ADXT_StartFnameRange(ADXT_OBJ_ *handle, const char *fname) {
-    ADXCRS_Enter();
-
-    if (handle == NULL || fname == NULL) {
-        ADXERR_CallErrFunc1_(lbl_eu_805161A0 + 0x4D);
-    } else {
-        ADXT_Stop(handle);
-        CRICRW_Strcpy(handle->sjTail, 0x100, fname);
-        handle->fname = handle->sjTail;
-        handle->sctOfst = 0;
-        handle->sctLen = 0;
-        handle->startNumChan = 0x000FFFFF;
-        handle->stat = 1;
-        handle->fA8 = 1;
-        handle->mode = 0;
-        ADXT_SetLnkSw(handle, 0);
+void adxt_StartFnameRange(ADXT* adxt, const char* fname, void* dir, s32 ofst, s32 nsct) {
+    if (adxt == NULL || fname == NULL) {
+        ADXERR_CallErrFunc1_("E02080807 adxt_StartFnameRange: parameter error");
+        return;
     }
+    ADXT_Stop(adxt);
+    CRICRW_Strcpy(adxt->fnameBuf, ADXT_FNAME_LEN, fname);
+    adxt->fname = adxt->fnameBuf;
+    adxt->dir = dir;
+    adxt->ofst = ofst;
+    adxt->nsct = nsct;
+    adxt->stat = ADXT_STAT_DECINFO;
+    adxt->stmReq = 1;
+    adxt->mode = ADXT_MODE_FNAME;
+    ADXT_SetLnkSw(adxt, 0);
+}
 
+/* The whole file, in spite of the name */
+void ADXT_StartFnameRange(ADXT* adxt, const char* fname) {
+    ADXCRS_Enter();
+    adxt_StartFnameRange(adxt, fname, NULL, 0, ADXT_NSCT_ALL);
     ADXCRS_Leave();
 }
 
+/* Dropped by the linker: only the names in the error texts are known, the
+ * bodies are guesses. */
+void adxt_StartMem2(ADXT* adxt, void* data, s32 size) {
+    SJ sj;
+
+    if (adxt == NULL || data == NULL) {
+        ADXERR_CallErrFunc1_("E02080809 adxt_StartMem2: parameter error");
+        return;
+    }
+    ADXT_Stop(adxt);
+    sj = SJMEM_Create(data, size);
+    if (sj == NULL) {
+        ADXERR_CallErrFunc1_("E8101207: can't create sj (adxt_StartMem)");
+        return;
+    }
+    adxt->mode = ADXT_MODE_MEM;
+    adxt_start_sj(adxt, sj);
+}
+
+void adxt_StartMemIdx(ADXT* adxt, void* acx, s32 no) {
+    SJ sj;
+
+    if (adxt == NULL || acx == NULL) {
+        ADXERR_CallErrFunc1_("E02080810 adxt_StartMemIdx: parameter error");
+        return;
+    }
+    ADXT_Stop(adxt);
+    sj = SJMEM_Create(acx, no);
+    if (sj == NULL) {
+        ADXERR_CallErrFunc1_("E8101207: can't create sj (adxt_StartMemIdx)");
+        return;
+    }
+    adxt->mode = ADXT_MODE_MEM;
+    adxt_start_sj(adxt, sj);
+}

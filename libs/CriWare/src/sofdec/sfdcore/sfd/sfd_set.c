@@ -1,112 +1,82 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_set
-// Replace stubs with high-level C/C++ during decomp.
+// State and condition words of a player.
+// libs/CriWare/src/sofdec/sfdcore/sfd/sfd_set.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-s32 SFLIB_CheckHn(void* h);
-s32 SFLIB_SetErr(s32 val, u32 err_code);
-u32 SFD_GetHnStat(SfdHandle* self) {
+s32 SFD_GetHnStat(SfdHandle* self) {
     if (SFLIB_CheckHn(self))
-        SFLIB_SetErr(0, 0xff000111);
+        SFLIB_SetErr(NULL, 0xff000111);
     return self->errorState;
 }
 
-extern u32 sSfdGlob[]; /* SFD work area */
+/* Whether the word can take the value: 5 and 6 switch the sound and the
+ * picture on, for which the player must have a decoder */
+static s32 sfset_IsCondValid(SfdHandle* self, s32 id, s32 val) {
+    if (id == 6 && val == 1 && SFTRN_IsSetup(self, 3) == 0) return 0;
+    if (id == 5 && val == 1 && SFTRN_IsSetup(self, 2) == 0) return 0;
+    return 1;
+}
 
-s32 SFD_SetCond(SfdHandle* self, s32 idx, s32 val) {
+/* Set the word of every open player and the one new players start with */
+static void sfset_SetCondAll(s32 id, s32 val) {
+    SfdHandle** p;
+    s32 i;
+    SfdHandle* hn;
+
+    p = SFLIB_libwork.hn;
+    for (i = 0; i < 8; i++, p++) {
+        hn = *p;
+        if (SFLIB_CheckHn(hn) != 0) continue;
+        if (sfset_IsCondValid(hn, id, val)) hn->cond[id] = val;
+    }
+    SFLIB_libwork.cond[id] = val;
+}
+
+s32 SFD_SetCond(SfdHandle* self, s32 id, s32 val) {
     if (self == NULL) {
-        s32 ok;
-        void* h;
-        s32 i;
-        u32* p = sSfdGlob + 0x7F;
-        s32 off = idx * 4;
-        for (i = 0; i < 8; i++, p++) {
-            h = (void*)*p;
-            if (SFLIB_CheckHn(h) != 0)
-                continue;
-            if (idx == 6 && val == 1 && SFTRN_IsSetup(h, 3) == 0)
-                ok = 0;
-            else if (idx == 5 && val == 1 && SFTRN_IsSetup(h, 2) == 0)
-                ok = 0;
-            else
-                ok = 1;
-            if (ok)
-                *(u32*)((u8*)h + (off + 0xA1C)) = val;
-        }
-        *(u32*)((u8*)sSfdGlob + off) = val;
-        } else {
-        if (SFLIB_CheckHn(self) != 0)
-            return SFLIB_SetErr(0, 0xFF000112);
-
-        {
-            s32 ok;
-            if (idx == 6 && val == 1 && SFTRN_IsSetup(self, 3) == 0)
-                ok = 0;
-            else if (idx == 5 && val == 1 && SFTRN_IsSetup(self, 2) == 0)
-                ok = 0;
-            else
-                ok = 1;
-            if (ok)
-                self->cond[idx] = val;
-        }
-        {
-            s32 ok;
-            if (idx == 6 && val == 1 && SFTRN_IsSetup(self, 3) == 0)
-                ok = 0;
-            else if (idx == 5 && val == 1 && SFTRN_IsSetup(self, 2) == 0)
-                ok = 0;
-            else
-                ok = 1;
-            if (ok)
-                self->condBak[idx] = val;
-        }
+        sfset_SetCondAll(id, val);
+    } else {
+        if (SFLIB_CheckHn(self) != 0) return SFLIB_SetErr(NULL, 0xFF000112);
+        if (sfset_IsCondValid(self, id, val)) self->cond[id] = val;
+        if (sfset_IsCondValid(self, id, val)) self->condBak[id] = val;
     }
     return 0;
 }
 
-void SFSET_SetCond(SfdHandle* self, s32 idx, s32 val) {
-    s32 ok;
-    if (idx == 6 && val == 1 && SFTRN_IsSetup(self, 3) == 0)
-        ok = 0;
-    else if (idx == 5 && val == 1 && SFTRN_IsSetup(self, 2) == 0)
-        ok = 0;
-    else
-        ok = 1;
-    if (ok)
-        self->cond[idx] = val;
+void SFSET_SetCond(SfdHandle* self, s32 id, s32 val) {
+    if (sfset_IsCondValid(self, id, val)) self->cond[id] = val;
 }
 
-s32 SFD_GetCond(SfdHandle* self, u32 idx, s32* out) {
+s32 SFD_GetCond(SfdHandle* self, s32 id, s32* val) {
     if (self == NULL) {
-        *out = (s32)sSfdGlob[idx];
+        *val = SFLIB_libwork.cond[id];
     } else {
         if (SFLIB_CheckHn(self) != 0)
-            return SFLIB_SetErr(0, 0xFF000113);
-        *out = self->cond[idx];
+            return SFLIB_SetErr(NULL, 0xFF000113);
+        *val = self->cond[id];
     }
     return 0;
 }
 
-u32 SFSET_GetCond(SfdHandle* self, u32 idx) {
-    return self->cond[idx];
+s32 SFSET_GetCond(SfdHandle* self, s32 id) {
+    return self->cond[id];
 }
 
-void SFD_SetSfdHeaderFn(SfdHandle* self, void* fn, void* ctx) {
-    self->hdrCbArg = ctx;
+void SFD_SetSfdHeaderFn(SfdHandle* self, SfdHeaderFn fn, void* arg) {
+    self->hdrCbArg = arg;
     self->hdrCb = fn;
 }
 
-s32 SFD_GetSofdecHeader(SfdHandle* self, s32 idx, void** out) {
-    if (SFLIB_CheckHn(self) != 0)
-        return SFLIB_SetErr(0, 0xFF000117);
-    {
-        void* hdr = self->trn[idx].hdr;
-        if (hdr == NULL) {
-            *out = NULL;
-        } else {
-            *out = *(void**)hdr;
-        }
+s32 SFD_GetSofdecHeader(SfdHandle* self, s32 no, u8** header) {
+    u8** hdr;
+
+    if (SFLIB_CheckHn(self) != 0) return SFLIB_SetErr(NULL, 0xFF000117);
+    hdr = self->trn[no].hdr;
+    if (hdr == NULL) {
+        *header = NULL;
+    } else {
+        *header = *hdr;
     }
     return 0;
 }

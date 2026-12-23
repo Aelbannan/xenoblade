@@ -1,9 +1,11 @@
 #ifndef CRIWARE_AHX_DCD_H
 #define CRIWARE_AHX_DCD_H
 
+#include "libs/CriWare/src/adx/ahx/ahx_bsr.h"
 #include <types.h>
 #include "libs/CriWare/src/adx/ahx/adx_hdr.h"
 #include "libs/CriWare/src/adx/ahx/ahx_atbl.h"
+#include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
 #define AHXDCD_MAX_CH 2
 #define AHXDCD_NUM_LEV 32
@@ -46,8 +48,8 @@ typedef struct AHXDCD {
     u8 field_0x34a;                /* 0x34A */
     s8 outBps;                     /* 0x34B */
     s32 part;                      /* 0x34C granule of the frame, 12 = end */
-    void* bsr;                     /* 0x350 AHXBSR */
-    void* sbf;                     /* 0x354 AHXSBF */
+    AHXBSR* bsr;                   /* 0x350 */
+    AHXSBF* sbf;                   /* 0x354 */
     AHXDCD_BHDR bhdr;              /* 0x358 */
     AHXDCD_INF inf;                /* 0x388 */
     s32 bitalloc[AHXDCD_MAX_CH][AHXDCD_NUM_LEV];  /* 0x3C4 */
@@ -63,8 +65,6 @@ void AHXSJD_SetupFtbl(f32* tbl, s32 size);
 void AHXSJD_SetupWtbl(f32* tbl, s32 size);
 
 void AHXDCD_SetupAtbl(ATblEntry* tbl, s32 size);
-void AHXDCD_SetupFtbl(f32* tbl, s32 size);
-void AHXDCD_SetupWtbl(f32* tbl, s32 size);
 s32 AHXCMN_SetAlcInfTbl(s32 no, ATblEntry** atbl);
 
 void AHXDCD_Init(void);
@@ -72,7 +72,7 @@ void AHXDCD_Finish(void);
 AHXDCD* AHXDCD_Create(void* work, s32 size);
 void AHXDCD_Destroy(AHXDCD* dcd);
 void AHXDCD_Reset(AHXDCD* dcd);
-void AHXDCD_SetBsr(AHXDCD* dcd, void* bsr);
+void AHXDCD_SetBsr(AHXDCD* dcd, AHXBSR* bsr);
 void AHXDCD_DecodeHeader(AHXDCD* dcd);
 s32 AHXDCD_DecodeFrmHdr(AHXDCD* dcd);
 s32 AHXDCD_IsEof(AHXDCD* dcd);

@@ -90,7 +90,7 @@ int SFSEEKI_IsSkip(SfdHandle* hn, u32* outSkipCount) {
         return 0;
     }
 
-    if (hn->field_0x0964 < hn->seeki.targetEnd) {
+    if (hn->plyInf.skipPic < hn->seeki.targetEnd) {
         /* seek target not reached yet: keep dropping frames */
         if (gpSfdCoreTraceCb != NULL) {
             sTraceSfdIsSkip.hn = hn;
@@ -100,7 +100,7 @@ int SFSEEKI_IsSkip(SfdHandle* hn, u32* outSkipCount) {
         return 1;
     }
 
-    if (hn->field_0x0960 >= hn->seeki.targetTime) {
+    if (hn->plyInf.decPic >= hn->seeki.targetTime) {
         /* seek target passed: keep dropping frames */
         if (gpSfdCoreTraceCb != NULL) {
             sTraceSfdIsSkip.hn = hn;

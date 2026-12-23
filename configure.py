@@ -1478,7 +1478,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/adx/adxt/adx_sjd.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/adxt/adx_stmc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_tlk2.c", mw_version = "Wii/1.1"),  # retail adx_tlk2 is Wii/1.1-built: adxt_StartAfs 96.8% soft-cap (3 structural, ~50 GC experiments incl all 9 GC compilers) -> 100% byte-identical on Wii/1.1 (MWCC_CASES 7d2-style store schedule); unit 3/3 FULL_MATCH, 0 regressions
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_tlk.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_tlk.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # adxt_Destroy inlines adxt_Stop, which retail defines after it
             Object(Matching, "CriWare/src/adx/adxt/adx_tsvr.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_xpnd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_amp.c", mw_version = "Wii/1.1"),
@@ -1492,7 +1492,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/adx_errs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_ftbl.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_link.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/ahx/ahx_mflt_c.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_mflt_c.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_mwin2_c.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_sbf2.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_sbf.c", mw_version = "Wii/1.1"),
@@ -1510,7 +1510,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/lsc/lsc_err.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_ini.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/lsc/lsc_svr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/lsc/lsc.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # LSC_Destroy and LSC_Start inline LSC_Stop, which retail defines after them
             Object(Matching, "CriWare/src/adx/lsc/lsc_crs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/mfci/mfci.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/sj/sj_mem.c", mw_version = "Wii/1.1"),
@@ -1537,17 +1537,17 @@ config.libs = [
         [
             Object(NonMatching, "CriWare/src/sofdec/cft/srcgc/cftyp422_ppc.c"),
             Object(Matching, "CriWare/src/sofdec/cft/cft_common.c"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdfrm.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdfrm.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrna.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrsc.c"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsl.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsl.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # mwPlyStartSeamless inlines mwPlyLinkStm, which retail defines after it
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvm.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwstm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsee.c"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdsfx.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsfx.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # mwPlyStop inlines mwPlyRequestStop, and mwPlyStartFname inlines mwSfdStopDec; retail defines both after their callers
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdset.c", mw_version="Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvr.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c", mw_version = "Wii/1.1"),
@@ -1571,7 +1571,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_slice.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_ac.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ac.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_isr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ver.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/memcpy/mcp_not.c"),
@@ -1590,7 +1590,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # SFD_Pause inlines SFPL2_Pause, which retail defines after it
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_see.c", mw_version = "Wii/1.1"),

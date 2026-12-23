@@ -3745,12 +3745,14 @@ CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c:
 
 CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c:
 	.text       start:0x803C3310 end:0x803C36E8
+	.bss        start:0x80606E20 end:0x80607160
 
 CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c:
 	.text       start:0x803C36E8 end:0x803C3798
 
 CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c:
 	.text       start:0x803C3798 end:0x803C570C
+	.bss        start:0x80607160 end:0x80607AF8
 
 CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c:
 	.text       start:0x803C570C end:0x803CA4A0

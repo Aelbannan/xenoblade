@@ -1,9 +1,12 @@
-// Decompiled ADXT initialization/finalization module.
-// Matches retail ADXT_Init, ADXT_Finish, adxini_rnaerr_cbfn, adxini_lscerr_cbfn.
+// ADXT library: start and end.
+// libs/CriWare/src/adx/adxt/adx_inis.c
 
 #include <harness_catalog.h>
 #include <string.h>
-#include <adx/adxt/adx_inis.hpp>
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
+#include "libs/CriWare/src/adx/adxf/adxf.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
 
 s32 adxini_ctx = 0;
 static s32 adxini_pad_04 = 0;
@@ -13,7 +16,7 @@ static s32 adxini_fssvr_id = 0;
 s32 adxt_tlk_tick_count = 0;
 static const char* adxini_build_ptr = NULL;
 static s32 adxini_pad_1c = 0;
-struct AdxInisHandle adxt_handle_table[16] = {{0}};
+ADXT adxt_handle_table[ADXT_MAX_HN] = {{0}};
 // JP map name adxt_build (.rodata, size 0x54, align 8) owns this pair of build stamps.
 __attribute__((aligned(8))) const struct { char build[0x30]; char append[0x24]; } adxt_build = {
     {"\nADXT/WII Ver.10.94 Build:Oct 28 2009 21:11:20\n"},
@@ -29,51 +32,19 @@ void SVM_CallErr1(const char* str);
 void SVM_Init(void);
 void SVM_Finish(void);
 
-// Forward declarations for ADX subsystem init/finish
-void ADXCRS_Init(void);
-void ADXCRS_Finish(void);
-void ADXCRS_Lock(void);
-void ADXCRS_Unlock(void);
 void SJUNI_Init(void);
 void SJUNI_Finish(void);
 void SJRBF_Init(void);
 void SJRBF_Finish(void);
 void SJMEM_Init(void);
 void SJMEM_Finish(void);
-void ADXERR_Init(void);
-void ADXERR_Finish(void);
-void ADXERR_CallErrFunc1_(void* param);
-void ADXSTM_Init(void);
-void ADXSTM_Finish(void);
-void ADXSJD_Init(void);
-void ADXSJD_Finish(void);
-void ADXF_Init(void);
-void ADXF_Finish(void);
-void ADXRNA_Init(void);
-void ADXRNA_Finish(void);
-void ADXRNA_EntryErrFunc(void (*cb)(void*, void*), void* ctx);
-void LSC_Init(void);
-void LSC_Finish(void);
-void LSC_EntryErrFunc(void (*cb)(void*, void*), void* ctx);
-void ADXT_DestroyAll(void);
-void ADXT_Destroy(ADXT_Tsvr* hndl);
-void ADXT_SetDefSvrFreq(s32 freq);
 char* criCrw_GetVersion(void);
-void ADXT_ExecServer(void);
 void ADXT_ExecLscSvr(void);
-void ADXT_ExecFsSvr(void);
 
-// Callback for ADXRNA error handling.
-// Forwards the error param to ADXERR_CallErrFunc1_; ctx is unused.
-void adxini_rnaerr_cbfn(void* ctx, void* param) {
-    ADXERR_CallErrFunc1_(param);
-}
+// Errors of the libraries below are reported as errors of this one.
+void adxini_rnaerr_cbfn(void* obj, const char* msg) { ADXERR_CallErrFunc1_(msg); }
 
-// Callback for LSC error handling.
-// Forwards the error param to ADXERR_CallErrFunc1_; ctx is unused.
-void adxini_lscerr_cbfn(void* ctx, void* param) {
-    ADXERR_CallErrFunc1_(param);
-}
+void adxini_lscerr_cbfn(void* obj, const char* msg) { ADXERR_CallErrFunc1_(msg); }
 
 int adxt_exec_main_thrd(void) {
     ADXT_ExecLscSvr();
@@ -132,7 +103,7 @@ void ADXT_Init(void) {
 
     adxt_tlk_tick_count = 0;
     adxt_default_pan_disabled = 0;
-    ADXT_SetDefSvrFreq(0x3c);
+    ADXT_SetDefSvrFreq(60);
     ADXCRS_Unlock();
     }
 
@@ -141,7 +112,7 @@ void ADXT_Init(void) {
 
 // Tears down all ADX subsystems when refcount reaches zero.
 void ADXT_Finish(void) {
-    struct AdxInisHandle* hndl;
+    ADXT* adxt;
     s32 i;
 
     // If refcount is already zero, report error and return.
@@ -174,13 +145,13 @@ void ADXT_Finish(void) {
     ADXCRS_Unlock();
     ADXCRS_Finish();
 
-    // Destroy any active handles that remain in the array.
-    hndl = adxt_handle_table;
-    for (i = 0; i < 16; i++) {
-        if (hndl->flag != 0) {
+    // ADXT_DestroyAll() has emptied the table; whatever is left is a bug.
+    adxt = adxt_handle_table;
+    for (i = 0; i < ADXT_MAX_HN; i++) {
+        if (adxt->used != 0) {
             SVM_CallErr1("E2005041230: ADXT handle is still active.");
-            ADXT_Destroy((ADXT_Tsvr*)hndl);
+            ADXT_Destroy(adxt);
         }
-        hndl++;
+        adxt++;
     }
 }

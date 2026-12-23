@@ -1,128 +1,73 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdsvm
-// SVM server API glue for the Sofdec movie player (MWSFSVM).
+// Server registration and error output of the movie player.
+// libs/CriWare/src/sofdec/mwply/mwsfdsvm.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-__attribute__((aligned(4))) u32 mwsfSvmCbSpare; // name-guess: 0x805FF1D0
-__attribute__((aligned(4))) u32 mwsfSvmIdCbFunc; // name-guess: 0x805FF1D4
-__attribute__((aligned(4))) u32 mwsfSvmIdleSvrId; // name-guess: 0x805FF1D8
-__attribute__((aligned(4))) u32 mwsfSvmMainSvrId; // name-guess: 0x805FF1DC
-__attribute__((aligned(8))) char mwsfSvmErrMsg[256]; // name-guess: 0x805FF1E0
-
-#include <string.h>
 #include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 
-/* ---- SVM server API (src/adx/svm/svm.c) ---- */
-
+/* svm.c */
 void SVM_Init(void);
-s32 SVM_SetCbSvrWithString(u32 svrId, void* fn, void* ctx, const char* name);
-void SVM_SetCbSvrIdWithString(u32 svrId, u32 idx, void* fn, void* ctx, const char* name);
-s32 SVM_TestAndSet(u32* p);
-void SVM_GotoSvrBorder(s32 idx);
+s32 SVM_SetCbSvrWithString(u32 svrId, void* fn, void* obj, const char* name);
+void SVM_SetCbSvrIdWithString(u32 svrId, u32 slot, void* fn, void* obj, const char* name);
+s32 SVM_TestAndSet(s32* flg);
+void SVM_GotoSvrBorder(s32 svrId);
 void SVM_CallErr1(const char* msg);
 
-/* Registered callback slots shared with mwsfdlib.c, zeroed by
- * MWSFSVM_Init: +0x00 spare, +0x04 id-callback function,
- * +0x08 idle callback svr id, +0x0C main callback svr id. */
+/* Server slots this library has taken.  name-guess: no symbol survives. */
+s32 mwsfSvmCbSpare; /* only cleared */
+s32 mwsfSvmIdCbFunc;
+s32 mwsfSvmIdleSvrId;
+s32 mwsfSvmMainSvrId;
+__declspec(align(8)) char mwsfSvmErrMsg[256];
 
-/* Zero the SVM server callback table after bringing up the server. */
 void MWSFSVM_Init(void) {
-    u32* base;
-    base = (u32*)&mwsfSvmCbSpare;
     SVM_Init();
-    base[0] = 0;
-    base[1] = 0;
-    base[2] = 0;
-    base[3] = 0;
+    mwsfSvmCbSpare = 0;
+    mwsfSvmIdCbFunc = 0;
+    mwsfSvmIdleSvrId = 0;
+    mwsfSvmMainSvrId = 0;
 }
 
-/* Register the movie-server id callback: hand it to SVM and remember it
- * in the callback table (+0x04). */
-void MWSFSVM_EntryIdVfunc(void* self, void* a, void* b, void* c) {
-    SVM_SetCbSvrIdWithString(2, (u32)self, a, b, c);
-    mwsfSvmIdCbFunc = (u32)self;
+void MWSFSVM_EntryIdVfunc(s32 no, s32 (*fn)(void* obj), void* obj, const char* name) {
+    SVM_SetCbSvrIdWithString(2, no, fn, obj, name);
+    mwsfSvmIdCbFunc = no;
 }
 
-/* Register the idle server callback; SVM returns its assigned svr id,
- * stored in the callback table (+0x08). */
-void MWSFSVM_EntryIdleFunc(void* p1, void* p2, void* p3) {
-    mwsfSvmIdleSvrId = SVM_SetCbSvrWithString(6, p1, p2, p3);
+void MWSFSVM_EntryIdleFunc(s32 (*fn)(void* obj), void* obj, const char* name) {
+    mwsfSvmIdleSvrId = SVM_SetCbSvrWithString(6, fn, obj, name);
 }
 
-/* Register the main server callback; SVM returns its assigned svr id,
- * stored in the callback table (+0x0C). */
-void MWSFSVM_EntryMainFunc(int arg1, int arg2, int arg3) {
-    int result = SVM_SetCbSvrWithString(5, (void*)arg1, (void*)arg2, (void*)arg3);
-    mwsfSvmMainSvrId = result;
+void MWSFSVM_EntryMainFunc(s32 (*fn)(void* obj), void* obj, const char* name) {
+    mwsfSvmMainSvrId = SVM_SetCbSvrWithString(5, fn, obj, name);
 }
-/* Test-and-set passthrough on an SVM flag word (used by mwsfdsvr.c to
- * claim per-worker state). */
-s32 MWSFSVM_TestAndSet(void* p) { return SVM_TestAndSet(p); }
 
-/* ---- SVM trace callback infrastructure ----
- * gpMwPlyTraceCb is the canonical SfdTraceCtx with the trace hook at +0x24;
- * sTraceSvmError is this module's error data record (entry +0x04, exit +0x6c). */
+s32 MWSFSVM_TestAndSet(s32* flg) { return SVM_TestAndSet(flg); }
 
-/* Error data record. Entry sub-record at +0x04, exit at +0x6c; the
- * formatted message pointer is stashed at +0x0c. */
-typedef struct TraceRec TraceRec;
-struct TraceRec {
-    u32 field_0x00;     /* 0x00 */
-    u32 entry;          /* 0x04 (entry sub-record) */
-    u32 field_0x08;     /* 0x08 */
-    u32 self;           /* 0x0c (message pointer) */
-    u8  pad_0x10[0x5c]; /* 0x10..0x6b */
-    u32 exit;           /* 0x6c (exit sub-record) */
-};
-
-extern SfdTraceCtx* gpMwPlyTraceCb;
-extern TraceRec sTraceSvmError;
-
-/* Shared 256-byte scratch buffer for formatted error messages. */
-
-/* Format a message into the shared scratch buffer and report it:
- * enter-trace -> SVM error hook -> exit-trace.
- * NB: residual 2 reg-swaps (va_info stw 0x68/0x6c order) are compiler-version
- * intrinsic: retail CriWare is Wii/1.1-built; this TU still builds under the
- * criwareLib GC/3.0a5.2 default which swaps the two va_list field stores.
- * OPEN-ITEM packet: status BLOCKED-at-99.8% (structural 0, 2 reg-swaps, relocs
- * clean, size PASS). Ruled out: va_start before memset (frame +0x10/r29),
- * vsprintf prototype visibility, char* vs const char* fmt, va_end, fmt local
- * copy. Next experiments: (1) mw_version="Wii/1.1" on the configure.py Object
- * + unit-wide regression scan; (2) alternate stdarg builtin if one exists;
- * (3) re-test after any MWCC toolchain change. See MWCC_CASES svm.c entry
- * fact 0 for the version-intrinsic store-order evidence. */
 void MWSFSVM_Error(const char* fmt, ...) {
     va_list ap;
 
-    memset(mwsfSvmErrMsg, 0, 256);
+    memset(mwsfSvmErrMsg, 0, sizeof(mwsfSvmErrMsg));
     va_start(ap, fmt);
     vsprintf(mwsfSvmErrMsg, fmt, ap);
     if (gpMwPlyTraceCb != NULL) {
-        sTraceSvmError.self = (u32)mwsfSvmErrMsg;
-        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb,
-            &sTraceSvmError.entry);
+        sTraceSvmError.entry.args[0].value = mwsfSvmErrMsg;
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceSvmError.entry);
     }
     SVM_CallErr1(mwsfSvmErrMsg);
     if (gpMwPlyTraceCb != NULL) {
-        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb,
-            &sTraceSvmError.exit);
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceSvmError.exit);
     }
 }
 
-/* Idle-border trace record for MWSFSVM_GotoIdleBorder. */
-extern TraceRec sTraceGotoIdleBorder;
-
-/* Jump the server thread to its idle border, bracketing the transition
- * with enter/exit trace records like MWSFSVM_Error. */
+/* Wait until the idle server is between two calls */
 void MWSFSVM_GotoIdleBorder(void) {
-    SfdTraceCtx* cb = gpMwPlyTraceCb;
-    if (cb != NULL) {
-        cb->vtbl->trace(cb, &sTraceGotoIdleBorder.entry);
+    if (gpMwPlyTraceCb != NULL) {
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceGotoIdleBorder.entry);
     }
     SVM_GotoSvrBorder(6);
-    cb = gpMwPlyTraceCb;
-    if (cb != NULL) {
-        cb->vtbl->trace(cb, &sTraceGotoIdleBorder.exit);
+    if (gpMwPlyTraceCb != NULL) {
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceGotoIdleBorder.exit);
     }
 }

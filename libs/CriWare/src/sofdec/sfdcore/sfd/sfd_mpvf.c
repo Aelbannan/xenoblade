@@ -9,9 +9,9 @@ s32 SFTIM_ExecCyclicFrameOutput(void* self);
 SfdMpvPara sfmpv_para;
 s32 sfmpv_rfb_adr_tbl[2];
 s32 sfmpv_ta_adr_tbl[16];
-u32 sfmpv_picusr_pbuf;
-u32 sfmpv_picusr_bufnum;
-u32 sfmpv_picusr_buf1siz;
+u8* sfmpv_picusr_pbuf;
+s32 sfmpv_picusr_bufnum;
+s32 sfmpv_picusr_buf1siz;
 
 void* memset(void* dst, int val, size_t n);
 void* memcpy(void* dst, const void* src, size_t n);
@@ -81,9 +81,9 @@ void SFMPVF_WriteGlobalMpvPara(SfdHandle* self) {
     sfmpv_para = self->para.para;
     memcpy(sfmpv_rfb_adr_tbl, self->para.rfbAdr, sizeof(sfmpv_rfb_adr_tbl));
     memcpy(sfmpv_ta_adr_tbl, self->para.frmAdr, sizeof(sfmpv_ta_adr_tbl));
-    sfmpv_picusr_pbuf = self->picUsr.width;
-    sfmpv_picusr_bufnum = self->picUsr.height;
-    sfmpv_picusr_buf1siz = self->picUsr.stride;
+    sfmpv_picusr_pbuf = self->picUsr.buf;
+    sfmpv_picusr_bufnum = self->picUsr.bufNum;
+    sfmpv_picusr_buf1siz = self->picUsr.buf1Siz;
 }
 
 void SFD_CalcYccPlane(u8* base, s32 width, s32 height, SfdYccPlane* ycc) {
@@ -99,43 +99,43 @@ void SFD_CalcYccPlane(u8* base, s32 width, s32 height, SfdYccPlane* ycc) {
     ycc->cr = ycc->cb + (h / 2) * cpitch;
 }
 
-s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride);
+s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u8* buf, s32 bufNum, s32 buf1Siz);
 
-s32 SFD_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
+s32 SFD_SetPicUsrBuf(SfdHandle* self, u8* buf, s32 bufNum, s32 buf1Siz) {
     if (SFLIB_CheckHn(self) != 0) {
         return SFLIB_SetErr(0, 0xff000185);
     }
-    return sfmpvf_SetPicUsrBuf(self, w, h, stride);
+    return sfmpvf_SetPicUsrBuf(self, buf, bufNum, buf1Siz);
 }
 
 s32 SFMPVF_ResetPicUsrBuf(SfdHandle* self) {
     return sfmpvf_SetPicUsrBuf(self, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
 }
 
-s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
+s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u8* buf, s32 bufNum, s32 buf1Siz) {
     SfdPicUsrBuf* usr = &self->picUsr;
     s32 i;
 
-    if (w == 0 || h == 0 || stride == 0) {
+    if (buf == NULL || bufNum == 0 || buf1Siz == 0) {
         for (i = 0; i < 37; i++) {
             ((u32*)usr)[i] = 0;
         }
         return 0;
     }
-    if ((s32)h < self->field_0x0030 + 3) {
+    if (bufNum < self->field_0x0030 + 3) {
         return SFLIB_SetErr(self, 0xff000f1d);
     }
     {
-        u32 cur = w + stride;
-        usr->width = w;
-        usr->height = h;
-        usr->stride = stride;
-        usr->curWidth = w;
-        usr->field_0x10 = 0;
-        for (i = 0; i < ((s32)(h - 1) >= 16 ? 16 : (s32)(h - 1)); i++) {
-            usr->band[i].top = cur;
-            usr->band[i].bottom = 0;
-            cur += stride;
+        u8* cur = buf + buf1Siz;
+        usr->buf = buf;
+        usr->bufNum = bufNum;
+        usr->buf1Siz = buf1Siz;
+        usr->decBuf = buf;
+        usr->decSiz = 0;
+        for (i = 0; i < (bufNum - 1 >= 16 ? 16 : bufNum - 1); i++) {
+            usr->band[i].adr = cur;
+            usr->band[i].siz = 0;
+            cur += buf1Siz;
         }
     }
     return 0;
@@ -178,7 +178,7 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb
     SfdVfrm* vfrm;
     s32 v;
 
-    if (SFSET_GetCond(self, 0xf) == 0 && self->field_0x005c == 1) {
+    if (SFSET_GetCond(self, 0xf) == 0 && self->pause == 1) {
         *out = NULL;
         return 0;
     }

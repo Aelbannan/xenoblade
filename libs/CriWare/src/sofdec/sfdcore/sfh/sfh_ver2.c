@@ -2,19 +2,11 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include <string.h>
 #include <decomp.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
-extern int SFHLOCAL_GetSizeofMember(int, int);
-extern int SFHLOCAL_GetNbyteB(const void *, int);
-extern u64 SFHLOCAL_GetNbyteB64(const void *, int);
-extern int memcmp(const void *, const void *, unsigned long);
-extern void *memset(void *, int, unsigned long);
-extern void *memcpy(void *, const void *, unsigned long);
-extern char *strstr(const char *, const char *);
-extern int SFH_AnlyNumElemAud(void *, int *);
-extern int SFH_AnlyNumElemVid(void *, int *);
 
 u8 *searchStmId(SFHContext *work, u32 stm_id);
 
@@ -22,7 +14,7 @@ u8 *searchStmId(SFHContext *work, u32 stm_id);
    number and its terminator (see VER1_ParseVerNum). */
 static inline void VER2_ParseVerNum(char **pp, u32 *out) {
     u32 isDigit;
-    int c;
+    s32 c;
     char *p = *pp;
 
     *out = 0;
@@ -45,7 +37,7 @@ static inline void VER2_ParseVerNum(char **pp, u32 *out) {
 }
 
 /* Read the "Ver.<major>.<minor>" tool version out of the header's tool string. */
-static inline int readToolVer(SFHContext *work, u32 *major, u32 *minor) {
+static inline s32 readToolVer(SFHContext *work, u32 *major, u32 *minor) {
     char buf[0x40];
     char *p;
 
@@ -63,7 +55,7 @@ static inline int readToolVer(SFHContext *work, u32 *major, u32 *minor) {
     return 1;
 }
 
-static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
+static inline s32 anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
     u32 major;
     u32 minor;
 
@@ -77,7 +69,7 @@ static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
     return 1;
 }
 
-int VER2_IsSfdHeader(SFHContext *work, int *out) {
+s32 VER2_IsSfdHeader(SFHContext* work, s32* out) {
     u32 major;
     u32 minor;
     u32 v1;
@@ -102,7 +94,7 @@ int VER2_IsSfdHeader(SFHContext *work, int *out) {
     return 1;
 }
 
-int VER2_IsExistStmId(void *work, u32 stm_id, u32 *out) {
+s32 VER2_IsExistStmId(SFHContext* work, s32 stm_id, s32* out) {
     *out = 0;
     if (searchStmId(work, stm_id) != 0) {
         *out = 1;
@@ -112,8 +104,8 @@ int VER2_IsExistStmId(void *work, u32 stm_id, u32 *out) {
     return *out;
 }
 
-int VER2_IsEffFtrInf(void *work, int stm_id, u32 *out) {
-    int kind;
+s32 VER2_IsEffFtrInf(SFHContext* work, s32 stm_id, s32* out) {
+    s32 kind;
     u8 *f;
 
     *out = 0;
@@ -142,13 +134,13 @@ u8 *searchStmId(SFHContext *work, u32 stm_id) {
     u8 *base;
     u8 *cur;
     u8 *found;
-    int n_aud;
-    int n_vid;
+    s32 n_aud;
+    s32 n_vid;
     u32 kind;
     u32 index;
     u32 id;
     u32 is_v2;
-    int i;
+    s32 i;
 
     base = work->header;
     if ((s32)work->sfhVer < 0xCA) {
@@ -233,7 +225,7 @@ done:
     return found;
 }
 
-int VER2_AnlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
+s32 VER2_AnlyHdrToolVer(SFHContext* work, s32* out1, s32* out2) {
     u32 major;
     u32 minor;
 
@@ -246,8 +238,8 @@ int VER2_AnlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
     *out2 = minor;
     return 1;
 }
-int VER2_AnlyHdrSfhVer(SFHContext* work, unsigned int* out1, unsigned int* out2) {
-    int sz;
+s32 VER2_AnlyHdrSfhVer(SFHContext* work, s32* out1, s32* out2) {
+    s32 sz;
     *out1 = 0;
     *out2 = 0;
     sz = SFHLOCAL_GetSizeofMember(0x38, 0x39);
@@ -257,8 +249,8 @@ int VER2_AnlyHdrSfhVer(SFHContext* work, unsigned int* out1, unsigned int* out2)
     return 1;
 }
 
-int VER2_AnlyHdrModuleVer(SFHContext* work, unsigned int* out1, unsigned int* out2) {
-    int sz;
+s32 VER2_AnlyHdrModuleVer(SFHContext* work, s32* out1, s32* out2) {
+    s32 sz;
     *out1 = 0;
     *out2 = 0;
     sz = SFHLOCAL_GetSizeofMember(0x3a, 0x3b);
@@ -269,88 +261,88 @@ int VER2_AnlyHdrModuleVer(SFHContext* work, unsigned int* out1, unsigned int* ou
 }
 
 
-int VER2_AnlyHdrSiz(const unsigned int *hdr, int *out_size) {
-    int sz;
+s32 VER2_AnlyHdrSiz(SFHContext* hdr, s32* out_size) {
+    s32 sz;
     *out_size = 0;
     sz = SFHLOCAL_GetSizeofMember(0x12, 0x14);
-    *out_size = SFHLOCAL_GetNbyteB((const unsigned char *)hdr[1] + 0x12, sz);
+    *out_size = SFHLOCAL_GetNbyteB(hdr->header + 0x12, sz);
     return 1;
 }
 
-u32 VER2_AnlyPackType(void* self, u32* out) {
+s32 VER2_AnlyPackType(SFHContext* self, s32* out) {
     *out = 0;
     return 1;
 }
 
-u32 VER2_AnlyPketSizLen(void* self, u32* out) {
+s32 VER2_AnlyPketSizLen(SFHContext* self, s32* out) {
     *out = 2;
     return 1;
 }
 
-int VER2_AnlyPackSiz(void *work, int *out) {
+s32 VER2_AnlyPackSiz(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0x12, SFHLOCAL_GetSizeofMember(0x12, 0x14));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0x12, SFHLOCAL_GetSizeofMember(0x12, 0x14));
     return 1;
 }
 
-int VER2_AnlyNumElemTot(char *work, int *out) {
+s32 VER2_AnlyNumElemTot(SFHContext* work, s32* out) {
     *out = 0;
-    int size = SFHLOCAL_GetSizeofMember(0xc0, 0xc1);
-    *out = SFHLOCAL_GetNbyteB(*(char **)(work + 4) + 0xc0, size);
+    s32 size = SFHLOCAL_GetSizeofMember(0xc0, 0xc1);
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xc0, size);
     return 1;
 }
 
-int VER2_AnlyNumElemAud(void *work, int *out) {
+s32 VER2_AnlyNumElemAud(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xC1, SFHLOCAL_GetSizeofMember(0xC1, 0xC2));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xC1, SFHLOCAL_GetSizeofMember(0xC1, 0xC2));
     return 1;
 }
 
 
-int VER2_AnlyNumElemVid(unsigned char **ctx, int *out) {
+s32 VER2_AnlyNumElemVid(SFHContext* ctx, s32* out) {
     *out = 0;
-    int size = SFHLOCAL_GetSizeofMember(0xc2, 0xc3);
-    *out = SFHLOCAL_GetNbyteB(ctx[1] + 0xc2, size);
+    s32 size = SFHLOCAL_GetSizeofMember(0xc2, 0xc3);
+    *out = SFHLOCAL_GetNbyteB(ctx->header + 0xc2, size);
     return 1;
 }
 
-int VER2_AnlyNumElemPrv(void *work, int *out) {
+s32 VER2_AnlyNumElemPrv(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xC3, SFHLOCAL_GetSizeofMember(0xC3, 0xC4));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xC3, SFHLOCAL_GetSizeofMember(0xC3, 0xC4));
     return 1;
 }
 
-int VER2_AnlyByteRate(unsigned char **work, int *out) {
+s32 VER2_AnlyByteRate(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(work[1] + 0xc4, SFHLOCAL_GetSizeofMember(0xc4, 0xc8));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xc4, SFHLOCAL_GetSizeofMember(0xc4, 0xc8));
     return 1;
 }
 
-int VER2_AnlyMaxPlyLenAud(void *work, int *out) {
+s32 VER2_AnlyMaxPlyLenAud(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xC8, SFHLOCAL_GetSizeofMember(0xC8, 0xCC));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xC8, SFHLOCAL_GetSizeofMember(0xC8, 0xCC));
     return 1;
 }
 
-int VER2_AnlyMaxPlyLenVid(void *work, int *out) {
+s32 VER2_AnlyMaxPlyLenVid(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xCC, SFHLOCAL_GetSizeofMember(0xCC, 0xD0));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xCC, SFHLOCAL_GetSizeofMember(0xCC, 0xD0));
     return 1;
 }
 
-int VER2_AnlyMaxFrmNum(void *work, int *out) {
+s32 VER2_AnlyMaxFrmNum(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xD0, SFHLOCAL_GetSizeofMember(0xD0, 0xD4));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xD0, SFHLOCAL_GetSizeofMember(0xD0, 0xD4));
     return 1;
 }
 
-int VER2_AnlyMaxPicSiz(void *work, int *out) {
+s32 VER2_AnlyMaxPicSiz(SFHContext* work, s32* out) {
     *out = 0;
-    *out = SFHLOCAL_GetNbyteB(((u8 **)work)[1] + 0xD4, SFHLOCAL_GetSizeofMember(0xD4, 0xD8));
+    *out = SFHLOCAL_GetNbyteB(work->header + 0xD4, SFHLOCAL_GetSizeofMember(0xD4, 0xD8));
     return 1;
 }
 
-int VER2_AnlyDiffTime(SFHContext *work, u64 *out) {
+s32 VER2_AnlyDiffTime(SFHContext* work, s64* out) {
     *out = 0;
     if ((s32)work->sfhVer < 0xCB) {
         return 0;
@@ -359,9 +351,9 @@ int VER2_AnlyDiffTime(SFHContext *work, u64 *out) {
     return 1;
 }
 
-int VER2_AnlyElemCodecAud(SFHContext *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemCodecAud(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
-    int codec;
+    s32 codec;
     u32 result;
 
     *out = 0;
@@ -403,7 +395,7 @@ int VER2_AnlyElemCodecAud(SFHContext *work, u32 stm_id, u32 *out) {
     *out = result;
     return 1;
 }
-int VER2_AnlyElemLayer(SFHContext *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemLayer(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 layer;
     u32 result;
@@ -435,7 +427,7 @@ int VER2_AnlyElemLayer(SFHContext *work, u32 stm_id, u32 *out) {
     *out = result;
     return 1;
 }
-int VER2_AnlyElemChNum(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemChNum(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 result;
 
@@ -450,7 +442,7 @@ int VER2_AnlyElemChNum(void *work, u32 stm_id, u32 *out) {
 }
 
 
-int VER2_AnlyElemSmpHz(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemSmpHz(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -464,7 +456,7 @@ int VER2_AnlyElemSmpHz(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyElemCodecVid(SFHContext *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemCodecVid(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 codec;
 
@@ -507,7 +499,7 @@ int VER2_AnlyElemCodecVid(SFHContext *work, u32 stm_id, u32 *out) {
     *out = codec;
     return 1;
 }
-int VER2_AnlyElemAvrBitRate(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemAvrBitRate(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -524,7 +516,7 @@ int VER2_AnlyElemAvrBitRate(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyElemPicSz(void *work, u32 stm_id, u32 *width, u32 *height) {
+s32 VER2_AnlyElemPicSz(SFHContext* work, s32 stm_id, s32* width, s32* height) {
     u8 *f;
 
     *width = 0;
@@ -538,7 +530,7 @@ int VER2_AnlyElemPicSz(void *work, u32 stm_id, u32 *width, u32 *height) {
     return 1;
 }
 
-int VER2_AnlyElemPicRate(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyElemPicRate(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
 
     *out = 0;
@@ -550,7 +542,7 @@ int VER2_AnlyElemPicRate(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrColType(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrColType(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
 
     *out = 0;
@@ -562,7 +554,7 @@ int VER2_AnlyFtrColType(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrPicType(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrPicType(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
 
     *out = 0;
@@ -574,7 +566,7 @@ int VER2_AnlyFtrPicType(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrFixFlg(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrFixFlg(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -588,7 +580,7 @@ int VER2_AnlyFtrFixFlg(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrShcFixFlg(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrShcFixFlg(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -602,7 +594,7 @@ int VER2_AnlyFtrShcFixFlg(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrExpand(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrExpand(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
 
     *out = 0;
@@ -614,7 +606,7 @@ int VER2_AnlyFtrExpand(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrGopN(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrGopN(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -631,7 +623,7 @@ int VER2_AnlyFtrGopN(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrGopM(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrGopM(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -648,7 +640,7 @@ int VER2_AnlyFtrGopM(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrFxType(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrFxType(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
 
     *out = 0;
@@ -660,7 +652,7 @@ int VER2_AnlyFtrFxType(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrNetWidth(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrNetWidth(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 
@@ -678,7 +670,7 @@ int VER2_AnlyFtrNetWidth(void *work, u32 stm_id, u32 *out) {
     return 1;
 }
 
-int VER2_AnlyFtrNetHeight(void *work, u32 stm_id, u32 *out) {
+s32 VER2_AnlyFtrNetHeight(SFHContext* work, s32 stm_id, s32* out) {
     u8 *f;
     u32 val;
 

@@ -4,7 +4,7 @@
 #include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
-typedef void (*ADXSJD_TRAPFUNC)(void* obj, s32 ntrap);
+typedef void (*ADXSJD_TRAPFUNC)(void* obj);
 typedef void (*ADXSJD_FLTFUNC)(void* obj, s32 fmt, s32 nch, s32 sfreq, s32 nsmpl);
 typedef void (*ADXSJD_DATACB)(void* obj, s32 ch, u8* data, s32 nbyte);
 
@@ -62,7 +62,7 @@ s32 ADXSJD_GetDecDtLen(ADXSJD* self);
 s32 ADXSJD_GetDecNumSmpl(ADXSJD* self);
 void ADXSJD_SetDecPos(ADXSJD* self, s32 pos);
 void ADXSJD_SetLnkSw(ADXSJD* self, s32 sw);
-void ADXSJD_SetDefFmt(ADXSJD* self);
+void ADXSJD_SetDefFmt(ADXSJD* self, void* fmt);
 void ADXSJD_EntryFltFunc(ADXSJD* self, ADXSJD_FLTFUNC func, void* obj);
 void ADXSJD_EntryTrapFunc(ADXSJD* self, ADXSJD_TRAPFUNC func, void* obj);
 void ADXSJD_SetTrapNumSmpl(ADXSJD* self, s32 nsmpl);
@@ -79,8 +79,8 @@ s32 ADXSJD_GetLpStartPos(ADXSJD* self);
 s32 ADXSJD_GetLpStartOfst(ADXSJD* self);
 s32 ADXSJD_GetLpEndPos(ADXSJD* self);
 s32 ADXSJD_GetLpEndOfst(ADXSJD* self);
-s32 ADXSJD_GetDefOutVol(ADXSJD* self);
-s32 ADXSJD_GetDefPan(ADXSJD* self, s32 ch);
+s16 ADXSJD_GetDefOutVol(ADXSJD* self);
+s16 ADXSJD_GetDefPan(ADXSJD* self, s32 ch);
 u8* ADXSJD_GetSpsdInfo(ADXSJD* self);
 void ADXSJD_TakeSnapshot(ADXSJD* self);
 void ADXSJD_RestoreSnapshot(ADXSJD* self);

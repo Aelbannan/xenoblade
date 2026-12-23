@@ -3,40 +3,17 @@
 
 #include <harness_catalog.h>
 #include <string.h>
-#include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
+#include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
 #include "libs/CriWare/src/adx/ahx/ahx_ftbl.h"
 #include "libs/CriWare/src/adx/ahx/ahx_wtbl.h"
 
-typedef struct AHXSJD {
-    /*0x00*/ AHXDCD* dcd;
-    /*0x04*/ void* bsr;
-    /*0x08*/ u8 initialized;
-    /*0x09*/ s8 status;
-    /*0x0A*/ u8 numChannels;
-    /*0x0B*/ u8 pad;
-    /*0x0C*/ u32 termSupply;
-    /*0x10*/ void* streamObj;
-    /*0x14*/ u32 chanInfo[8];
-    /*0x34*/ u32 decSmpl;
-    /*0x38*/ u32 lnkSw;
-    /*0x3C*/ u32 decSmplLim;
-    /*0x40*/ u32 outSmplOfst;
-    /*0x44*/ u32 outSmplTotal;
-    /*0x48*/ u32 pad2;
-    /*0x4C*/ u32 decCallback;
-    /*0x50*/ u32 decCallbackPrm;
-    /*0x54*/ void* fltFunc;
-    /*0x58*/ void* fltCtx;
-} AHXSJD;
+/* Sizes the decoder checks the work area against */
+#define AHXBSR_WORK_SIZE 0x34
+#define AHXDCD_WORK_SIZE 0x1BF0
 
 // CRI build-banner idiom: AHXSJD_Init touches the banner pointer so the linker keeps it.
 extern const char* const volatile ahxsjd_build;  // volatile-ok: CRI *_build banner pointer; dead reads are retail (0xac), plain form DCEs them (0xa0)
 s32 ahxsjd_init_cnt;
-
-extern void* AHXBSR_Create(void*, void*, s32);
-extern void AHXBSR_Destroy(void*);
-extern void AHXBSR_Restruct(void*, void*);
-extern s32 AHXBSR_Tell(void*);
 
 void AHXSJD_Init(void) {
     f32* tbl;
@@ -67,281 +44,196 @@ void AHXSJD_Finish(void) {
     ahxsjd_init_cnt--;
 }
 
-void* AHXSJD_Create(void* allocator, s32 numChannels, void* chanInfo, s32 bufSize, s32 extraSize) {
-    // Offsets-as-pointers style: the struct "base" is the rounded work-area size.
-    AHXSJD* sjd = (AHXSJD*)ROUND_UP(bufSize, 8);
-    u32 bsrOfst, bsrEnd, dcdOfst;
-    s32 total = bufSize + extraSize;
+static void ahxsjd_ResetCnt(AHXSJD* sjd) {
+    sjd->termSupply = 0;
+    sjd->field_0x1c = 0;
+    sjd->decTotal = 0;
+    sjd->decDtLen = 0;
+    sjd->decNumSmpl = 0;
+    sjd->lnkNumSmpl = 0;
+    sjd->field_0x30 = 0;
+    sjd->maxDecSmpl = 0x7FFFFFFF;
+    sjd->trapNumSmpl = -1;
+    sjd->trapCnt = 0;
+    sjd->field_0x44 = 0;
+}
+
+AHXSJD* AHXSJD_Create(SJ inSj, s32 numChan, SJ* outSj, void* work, s32 workSize) {
+    AHXSJD* sjd;
+    u8* bsrWork;
+    u8* dcdWork;
+    u8* end = (u8*)work + workSize;
     s32 i;
 
-    memset(sjd, 0, 0x5C);
+    sjd = (AHXSJD*)ROUND_UP_PTR(work, 8);
+    memset(sjd, 0, sizeof(AHXSJD));
 
-    // Layout check: [sjd 0x5C][pad->8][bsr 0x34][pad->8][dcd 0x1BF0] must fit.
-    bsrOfst = ROUND_UP((u32)sjd + 0x5C, 8);
-    bsrEnd = bsrOfst + 0x34;
-    if (bsrEnd > (u32)total) {
-        return NULL;
-    }
+    /* the bit reader and the decoder live behind the handle */
+    bsrWork = (u8*)ROUND_UP_PTR(sjd + 1, 8);
+    dcdWork = bsrWork + AHXBSR_WORK_SIZE;
+    if (dcdWork > end) return NULL;
+    sjd->bsr = AHXBSR_Create(inSj, bsrWork, AHXBSR_WORK_SIZE);
+    if (sjd->bsr == NULL) return NULL;
 
-    sjd->bsr = AHXBSR_Create(allocator, (void*)bsrOfst, 0x34);
-    if (sjd->bsr == NULL) {
-        return NULL;
-    }
-
-    dcdOfst = ROUND_UP(bsrEnd, 8);
-    if (dcdOfst + 0x1BF0 > (u32)total) {
-        // Reload from the struct like retail (keeps bsr out of the regalloc pool)
+    dcdWork = (u8*)ROUND_UP_PTR(dcdWork, 8);
+    if (dcdWork + AHXDCD_WORK_SIZE > end) {
         AHXBSR_Destroy(sjd->bsr);
         return NULL;
     }
-
-    sjd->dcd = AHXDCD_Create((void*)dcdOfst, 0x1BF0);
+    sjd->dcd = AHXDCD_Create(dcdWork, AHXDCD_WORK_SIZE);
     if (sjd->dcd == NULL) {
-        // Reload from the struct like retail (keeps handles out of regalloc)
         AHXBSR_Destroy(sjd->bsr);
         return NULL;
     }
 
-    sjd->numChannels = numChannels;
-    sjd->streamObj = allocator;
-    // Indexed access: MWCC's -O4 unroll emits the 8x mtctr block plus an
-    // index-recomputed remainder loop.
-    for (i = 0; i < numChannels; i++) {
-        sjd->chanInfo[i] = ((u32*)chanInfo)[i];
+    sjd->numChan = numChan;
+    sjd->inSj = inSj;
+    for (i = 0; i < numChan; i++) {
+        sjd->outSj[i] = outSj[i];
     }
-
-    sjd->status = 0;
-    sjd->termSupply = 0;
-    sjd->chanInfo[2] = 0;
-    sjd->chanInfo[3] = 0;
-    sjd->chanInfo[4] = 0;
-    sjd->chanInfo[5] = 0;
-    sjd->chanInfo[6] = 0;
-    sjd->chanInfo[7] = 0;
-    sjd->decSmpl = 0x7FFFFFFF;
-    sjd->decSmplLim = -1;
-    sjd->outSmplOfst = 0;
-    sjd->outSmplTotal = 0;
-    sjd->decCallback = 0;
-    sjd->decCallbackPrm = 0;
+    sjd->stat = 0;
+    ahxsjd_ResetCnt(sjd);
+    sjd->trapFunc = NULL;
+    sjd->trapObj = NULL;
     sjd->fltFunc = NULL;
-    sjd->fltCtx = NULL;
-    sjd->initialized = 1;
-
+    sjd->fltObj = NULL;
+    sjd->used = 1;
     return sjd;
 }
 
-void AHXSJD_Destroy(void* self) {
-    AHXSJD* sjd = (AHXSJD*)self;
-    void* bsr;
-    AHXDCD* dcd;
-
+void AHXSJD_Destroy(AHXSJD* sjd) {
     if (sjd == NULL) return;
-
-    bsr = sjd->bsr;
-    if (bsr != NULL) {
+    if (sjd->bsr != NULL) {
+        AHXBSR* bsr = sjd->bsr;
         sjd->bsr = NULL;
         AHXBSR_Destroy(bsr);
     }
-
-    dcd = sjd->dcd;
-    if (dcd != NULL) {
+    if (sjd->dcd != NULL) {
+        AHXDCD* dcd = sjd->dcd;
         sjd->dcd = NULL;
         AHXDCD_Destroy(dcd);
     }
-
-    memset(sjd, 0, 0x5C);
+    memset(sjd, 0, sizeof(AHXSJD));
 }
 
-s32 AHXSJD_GetStat(void* self) {
-    return ((AHXSJD*)self)->status;
-}
+s32 AHXSJD_GetStat(AHXSJD* sjd) { return sjd->stat; }
 
-void AHXSJD_SetInSj(void* self, void* val) {
-    ((AHXSJD*)self)->streamObj = val;
-}
+void AHXSJD_SetInSj(AHXSJD* sjd, SJ sj) { sjd->inSj = sj; }
 
-void AHXSJD_Start(void* self) {
-    AHXSJD* sjd = (AHXSJD*)self;
-    void* stream;
-
-    sjd->termSupply = 0;
-    sjd->chanInfo[2] = 0;
-    sjd->chanInfo[3] = 0;
-    sjd->chanInfo[4] = 0;
-    sjd->chanInfo[5] = 0;
-    sjd->chanInfo[6] = 0;
-    sjd->chanInfo[7] = 0;
-    sjd->decSmpl = 0x7FFFFFFF;
-    sjd->decSmplLim = -1;
-    sjd->outSmplOfst = 0;
-    sjd->outSmplTotal = 0;
-
-    stream = sjd->streamObj;
-    AHXBSR_Restruct(sjd->bsr, stream);
+void AHXSJD_Start(AHXSJD* sjd) {
+    ahxsjd_ResetCnt(sjd);
+    AHXBSR_Restruct(sjd->bsr, sjd->inSj);
     AHXDCD_SetBsr(sjd->dcd, sjd->bsr);
-    sjd->status = 1;
+    sjd->stat = 1;
 }
 
-void AHXSJD_Stop(void* self) {
-    AHXSJD* sjd = (AHXSJD*)self;
+void AHXSJD_Stop(AHXSJD* sjd) {
     AHXDCD_Reset(sjd->dcd);
-    sjd->status = 0;
+    sjd->stat = 0;
 }
 
-// Streaming decode step: request one frame's worth of data from the stream,
-// decode it, run the optional filter, then update all progress bookkeeping.
-// chan_info[] doubles as decoder state:
-//   [0]=stream obj  [3]=accumulated decoded  [4]=byte pos/8
-//   [5]=outSmplOfst [6]=outSmplTotal         [7]=callback accumulator
+/* Decodes one frame into the output joint */
 void criware_8038CB9C(AHXSJD* sjd) {
+    s32 total;
     s32 outSmpl;
     AHXDCD* dcd;
-    s32 bytesPerSmpl;
-    void* stream;
-    s32 avail;
+    s32 bps;
+    s32 decoded;
+    s32 num;
+    s32 nbyte;
+    SJCK ck;
+    SJCK rest;
 
     dcd = sjd->dcd;
     outSmpl = AHXDCD_GetOutSmpl(dcd);
-    bytesPerSmpl = AHXDCD_GetOutBps(sjd->dcd) / 8;
-
-    stream = (void*)sjd->chanInfo[0];
-    avail = ((s32 (*)(void*, s32))(*(u32***)stream)[9])(stream, 0);
-    if (avail / bytesPerSmpl < outSmpl) {
-        return;
-    }
+    bps = AHXDCD_GetOutBps(sjd->dcd) / 8;
+    if (sjd->outSj[0]->vtbl->GetNumData(sjd->outSj[0], SJ_FREE) / bps < outSmpl) return;
 
     if (AHXDCD_IsEof(dcd)) {
-        s32 result = AHXDCD_DecodeFrmHdr(dcd);
-        if (result == 1) {
+        s32 ret = AHXDCD_DecodeFrmHdr(dcd);
+
+        if (ret == 1) {
             if (sjd->lnkSw == 0) {
-                sjd->status = 3;
+                sjd->stat = 3;
                 return;
             }
-            // Linked stream: roll the pending offset into the total and restart.
-            sjd->chanInfo[6] += sjd->chanInfo[5];
-            sjd->chanInfo[3] = 0;
-            sjd->chanInfo[5] = 0;
-            return;
-        } else if (result == -1) {
+            sjd->lnkNumSmpl += sjd->decNumSmpl;
+            sjd->decTotal = 0;
+            sjd->decNumSmpl = 0;
             return;
         }
+        if (ret == -1) return;
     }
 
-    u32 outBuf[2];
-    u32 tmpBuf[2];
-    ((void (*)(void*, s32, s32, u32*))(*(u32***)sjd->chanInfo[0])[6])((void*)sjd->chanInfo[0], 0, outSmpl * bytesPerSmpl, outBuf);
-
-    if (outSmpl != (s32)outBuf[1] / bytesPerSmpl) {
-        ((void (*)(void*, s32, u32*))(*(u32***)sjd->chanInfo[0])[7])((void*)sjd->chanInfo[0], 0, outBuf);
+    sjd->outSj[0]->vtbl->GetChunk(sjd->outSj[0], SJ_FREE, outSmpl * bps, &ck);
+    if (outSmpl != ck.len / bps) {
+        sjd->outSj[0]->vtbl->UngetChunk(sjd->outSj[0], SJ_FREE, &ck);
         return;
     }
+    decoded = AHXDCD_DecodeData(dcd, (s16*)ck.data, 0, outSmpl);
 
-    s32 decoded = AHXDCD_DecodeData(dcd, (s16*)outBuf[0], 0, outSmpl);
+    /* the first 480 samples are the delay of the filter bank */
+    num = (sjd->decTotal < 480) ? 0 : decoded;
+    total = AHXDCD_GetTotalNumSmpl(sjd->dcd);
+    if (num + sjd->decNumSmpl > total) num = total - sjd->decNumSmpl;
 
-    // Warm-up gate: no counted output until 480 samples have accumulated.
-    s32 decCount = ((s32)sjd->chanInfo[3] < 0x1E0) ? 0 : decoded;
-
-    s32 totalSmpl = AHXDCD_GetTotalNumSmpl(sjd->dcd);
-    if (decCount + (s32)sjd->chanInfo[5] > totalSmpl) {
-        decCount = totalSmpl - (s32)sjd->chanInfo[5];
-    }
-
-    // Clamp the returned byte count to the (possibly trimmed) sample count;
-    // tmpBuf describes the leftover tail of the buffer.
-    s32 need = decCount * bytesPerSmpl;
-    tmpBuf[1] = outBuf[1];
-    if ((s32)outBuf[1] > need) {
-        outBuf[1] = need;
-    }
-    tmpBuf[1] -= outBuf[1];
-    if (tmpBuf[1] == 0) {
-        tmpBuf[0] = 0;
+    nbyte = num * bps;
+    rest.len = ck.len;
+    if (ck.len > nbyte) ck.len = nbyte;
+    rest.len -= ck.len;
+    if (rest.len == 0) {
+        rest.data = NULL;
     } else {
-        tmpBuf[0] = outBuf[0] + outBuf[1];
+        rest.data = ck.data + ck.len;
     }
 
-    if (sjd->fltFunc != NULL && decCount > 0) {
-        ((void (*)(void*, s32, u32, u32))sjd->fltFunc)(sjd->fltCtx, 0, outBuf[0], outBuf[1]);
+    if (sjd->fltFunc != NULL && num > 0) sjd->fltFunc(sjd->fltObj, 0, ck.data, ck.len);
+    sjd->outSj[0]->vtbl->PutChunk(sjd->outSj[0], SJ_DATA, &ck);
+    sjd->outSj[0]->vtbl->UngetChunk(sjd->outSj[0], SJ_FREE, &rest);
+
+    sjd->decTotal += decoded;
+    sjd->decDtLen = (AHXBSR_Tell(sjd->bsr) + 7) / 8;
+    sjd->decNumSmpl += num;
+    sjd->field_0x30 += decoded;
+    sjd->trapCnt += decoded;
+    if (sjd->trapNumSmpl >= 0 && sjd->trapCnt >= sjd->trapNumSmpl) {
+        if (sjd->trapFunc != NULL) sjd->trapFunc(sjd->trapObj);
     }
-
-    ((void (*)(void*, s32, u32*))(*(u32***)sjd->chanInfo[0])[8])((void*)sjd->chanInfo[0], 1, outBuf);
-
-    ((void (*)(void*, s32, u32*))(*(u32***)sjd->chanInfo[0])[7])((void*)sjd->chanInfo[0], 0, tmpBuf);
-
-    sjd->chanInfo[3] += decoded;
-
-    s32 bytes = (AHXBSR_Tell(sjd->bsr) + 7) / 8;
-    s32 decSmplLim = sjd->decSmplLim;
-
-    sjd->chanInfo[4] = bytes;
-    sjd->chanInfo[5] += decCount;
-    sjd->chanInfo[7] += decoded;
-    sjd->outSmplOfst += decoded;
-
-    if (decSmplLim >= 0 && (s32)sjd->outSmplOfst >= decSmplLim) {
-        if (sjd->decCallback != 0) {
-            ((void (*)(u32))sjd->decCallback)(sjd->decCallbackPrm);
-        }
-    }
-
-    if (sjd->lnkSw == 0 && (s32)sjd->chanInfo[5] >= totalSmpl) {
-        sjd->status = 3;
-    }
+    if (sjd->lnkSw == 0 && sjd->decNumSmpl >= total) sjd->stat = 3;
 }
 
-void AHXSJD_ExecHndl(void* self) {
-    AHXSJD* sjd = (AHXSJD*)self;
-    s32 status = sjd->status;
-
-    if (status == 2) {
+void AHXSJD_ExecHndl(AHXSJD* sjd) {
+    if (sjd->stat == 2) {
         criware_8038CB9C(sjd);
-    } else if (status == 1) {
-        void* stream = sjd->streamObj;
-        u32** vt = *(u32***)stream;
-        s32 avail = ((s32 (*)(void*, s32))vt[9])(stream, 1);
-        if (avail >= 0x24) {
+    } else if (sjd->stat == 1) {
+        if (sjd->inSj->vtbl->GetNumData(sjd->inSj, SJ_DATA) >= 0x24) {
             AHXDCD_DecodeHeader(sjd->dcd);
             AHXDCD_DecodeFrmHdr(sjd->dcd);
-            sjd->status = 2;
+            sjd->stat = 2;
         }
     }
 }
 
-u32 AHXSJD_GetDecDtLen(void* self) {
-    // Retail reads offset 0x24, which is the decode-data-length slot
-    // (chan_info[4]); dec_smpl@0x34 is set via AHXSJD_SetDecSmpl instead.
-    return ((AHXSJD*)self)->chanInfo[4];
+s32 AHXSJD_GetDecDtLen(AHXSJD* sjd) { return sjd->decDtLen; }
+
+s32 AHXSJD_GetDecNumSmpl(AHXSJD* sjd) { return sjd->lnkNumSmpl + sjd->decNumSmpl; }
+
+void AHXSJD_EntryFltFunc(AHXSJD* sjd, AHXSJD_FLTFUNC func, void* obj) {
+    sjd->fltFunc = func;
+    sjd->fltObj = obj;
 }
 
-u32 AHXSJD_GetDecNumSmpl(void* self) {
-    AHXSJD* sjd = (AHXSJD*)self;
-    // Retail: lwz 0x2C; lwz 0x28; add -- chan_info[6] + chan_info[5].
-    return sjd->chanInfo[6] + sjd->chanInfo[5];
-}
+void AHXSJD_SetExtPrm(AHXSJD* sjd, s16* key) { AHXDCD_SetExtPrm(sjd->dcd, key); }
 
-void AHXSJD_EntryFltFunc(void* self, void* func, void* ctx) {
-    ((AHXSJD*)self)->fltFunc = func;
-    ((AHXSJD*)self)->fltCtx = ctx;
-}
+void AHXSJD_SetDecSmpl(AHXSJD* sjd, s32 nsmpl) { sjd->maxDecSmpl = nsmpl; }
 
-void AHXSJD_SetExtPrm(void* self, s16* key) {
-    AHXDCD_SetExtPrm(((AHXSJD*)self)->dcd, key);
-}
+void AHXSJD_TermSupply(AHXSJD* sjd) { sjd->termSupply = 1; }
 
-void AHXSJD_SetDecSmpl(void* self, u32 val) {
-    ((AHXSJD*)self)->decSmpl = val;
-}
-
-void AHXSJD_TermSupply(void* self) {
-    ((AHXSJD*)self)->termSupply = 1;
-}
-
-void AHXSJD_SetLnkSw(void* self, s32 val) {
-    if (val == 0) {
-        ((AHXSJD*)self)->lnkSw = 0;
+void AHXSJD_SetLnkSw(AHXSJD* sjd, s32 sw) {
+    if (sw == 0) {
+        sjd->lnkSw = 0;
     } else {
-        ((AHXSJD*)self)->lnkSw = 1;
+        sjd->lnkSw = 1;
     }
 }
 

@@ -1,39 +1,15 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_hds
-// Replace stubs with high-level C/C++ during decomp.
+// Analysis of the Sofdec header of a player.
+// libs/CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c
 
 #include <harness_catalog.h>
 #include <string.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
-extern SFHContext* SFH_Create(u32 base, s32 size, SFHContext* ctx);
-extern s32 SFH_Destroy(SFHContext* ctx);
-extern s32 SFH_IsSfdHeader(SFHContext* hdr, s32* outValid);
-extern s32 SFH_AnlyHdrToolVer(SFHContext* hdr, s32* outMajor, s32* outMinor);
-extern s32 SFH_AnlyByteRate(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyHdrSiz(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyPackType(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyPketSizLen(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyPackSiz(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyNumElemTot(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyNumElemAud(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyNumElemVid(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyNumElemPrv(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyMaxPlyLenAud(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyMaxPlyLenVid(SFHContext* hdr, s32* out);
-extern s32 SFH_AnlyMaxFrmNum(SFHContext* hdr, s32* out);
-extern s32 SFH_IsExistStmId(SFHContext* hdr, u8 id, s32* out);
-extern s32 SFH_AnlyElemCodecAud(SFHContext* hdr, u8 id, s32* out);
-extern s32 SFH_AnlyElemLayer(SFHContext* hdr, u8 id, s32* out);
-extern s32 SFH_AnlyElemChNum(SFHContext* hdr, u8 id, s32* out);
-extern s32 SFH_AnlyElemSmpHz(SFHContext* hdr, u8 id, s32* out);
-extern void MEM_Copy(void* dst, void* src, u32 size);
-extern void SFH_Init(void);
 extern s32 SFMPS_GetConcatCnt(SfdHandle* self);
-extern s32 SFLIB_SetErr(s32 val, u32 err_code);
 
 void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out);
-void sfhds_AnlyVideo(void* self, u32 a, s32* out);
+void sfhds_AnlyVideo(SFHContext* self, u32 a, s32* out);
 
 void SFHDS_Init(void) { SFH_Init(); }
 
@@ -70,13 +46,13 @@ static inline s32 sfhds_ReadBe32(const u8* p) {
  * marker (at buf-6 or buf-8), validates it via a throwaway SFHContext,
  * notifies the registered callback, copies up to 0x800 bytes into the
  * in-object header buffer and runs the analyzer over it. */
-s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
+s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, s32 size, s32* outFlag) {
     SFHContext probeCtx;
     SFHContext ctx;
     SFHContext* sfh;
     SfdFhd* fhd;
     s32 copySize;
-    u8* stop;
+    s32 hdrSize;
     u8* start;
     s32 valid;
     s32 flag;
@@ -86,16 +62,16 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
         return 0;
 
     start = buf - 6;
-    stop = end + 6;
+    hdrSize = size + 6;
     if (sfhds_ReadBe32(start) != 0x1BF) {
         /* retry two bytes further back */
         start -= 2;
-        stop += 2;
+        hdrSize += 2;
         if (sfhds_ReadBe32(start) != 0x1BF)
             return 0;
     }
 
-    sfh = SFH_Create((u32)(start - 0xC), (s32)(stop + 0xC), &probeCtx);
+    sfh = SFH_Create(start - 0xC, hdrSize + 0xC, &probeCtx);
     {
         s32 isHdr;
         if (sfh == NULL) {
@@ -111,24 +87,24 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
     }
 
     {
-        void (*fn)(void*, u8*, u8*) = (void (*)(void*, u8*, u8*))self->hdrCb;
-        void* arg = (void*)self->hdrCbArg;
+        SfdHeaderFn fn = self->hdrCb;
+        void* arg = self->hdrCbArg;
         if (fn != NULL)
-            fn(arg, start - 0xC, stop + 0xC);
+            fn(arg, start - 0xC, hdrSize + 0xC);
     }
 
     if (self->fhd.info.active != 0) {
         flag = 0;
     } else {
         copySize = 0x800;
-        if ((s32)(stop + 0xC) < 0x800)
-            copySize = (s32)(stop + 0xC);
+        if (hdrSize + 0xC < 0x800)
+            copySize = hdrSize + 0xC;
         MEM_Copy(self->fhd.hdrBuf, start - 0xC, copySize);
         self->fhd.hdrSize = copySize;
 
-        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
+        sfh = SFH_Create(self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
         if (sfh == NULL) {
-            SFLIB_SetErr(0, 0xFF000232);
+            SFLIB_SetErr(NULL, 0xFF000232);
         } else {
             sfhds_DoProcessHdr(sfh, &self->fhd.info);
             SFH_Destroy(sfh);
@@ -173,9 +149,9 @@ void SFHDS_ReprocessHdr(SfdHandle* self) {
 
     if (fhd != NULL) {
         self->fhd = *fhd;
-        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
+        sfh = SFH_Create(self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
         if (sfh == NULL) {
-            SFLIB_SetErr(0, 0xFF000232);
+            SFLIB_SetErr(NULL, 0xFF000232);
         } else {
             sfhds_DoProcessHdr(sfh, &self->fhd.info);
             SFH_Destroy(sfh);
@@ -190,7 +166,7 @@ void SFHDS_ReprocessHdr(SfdHandle* self) {
 static inline s32 sfhds_FindStmId(SFHContext* hdr, s32 start, s32 end, s32* exist) {
     s32 i;
     for (i = start; i <= end; i++) {
-        if (SFH_IsExistStmId(hdr, (u8)i, exist) != 0 && *exist != 0)
+        if (SFH_IsExistStmId(hdr, i, exist) != 0 && *exist != 0)
             return i;
     }
     return 0;
@@ -327,25 +303,25 @@ void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
 
     if (out->audElemId != 0) {
         id = out->audElemId;
-        if (SFH_AnlyElemCodecAud(hdr, (u8)id, &elemCodecAud) == 0)
+        if (SFH_AnlyElemCodecAud(hdr, id, &elemCodecAud) == 0)
             v = -1;
         else
             v = elemCodecAud;
         out->elemCodecAud = v;
 
-        if (SFH_AnlyElemLayer(hdr, (u8)id, &elemLayer) == 0)
+        if (SFH_AnlyElemLayer(hdr, id, &elemLayer) == 0)
             v = -1;
         else
             v = elemLayer;
         out->elemLayer = v;
 
-        if (SFH_AnlyElemChNum(hdr, (u8)id, &elemChNum) == 0)
+        if (SFH_AnlyElemChNum(hdr, id, &elemChNum) == 0)
             v = -1;
         else
             v = elemChNum;
         out->elemChNum = v;
 
-        if (SFH_AnlyElemSmpHz(hdr, (u8)id, &elemSmpHz) == 0)
+        if (SFH_AnlyElemSmpHz(hdr, id, &elemSmpHz) == 0)
             v = -1;
         else
             v = elemSmpHz;
@@ -356,89 +332,77 @@ void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
     out->active = 1;
 }
 
-extern s32 SFH_AnlyElemCodecVid(void*, u8, s32*);
-extern s32 SFH_AnlyElemBitRate(void*, u8, s32*);
-extern s32 SFH_AnlyElemPicSz(void*, u8, s32*, s32*);
-extern s32 SFH_AnlyElemPicRate(void*, u8, s32*);
-extern s32 SFH_IsEffFtrInf(void*, u8, s32*);
-extern s32 SFH_AnlyFtrColType(void*, u8, s32*);
-extern s32 SFH_AnlyFtrPicType(void*, u8, s32*);
-extern s32 SFH_AnlyFtrFixFlg(void*, u8, s32*);
-extern s32 SFH_AnlyFtrShcFixFlg(void*, u8, s32*);
-extern s32 SFH_AnlyFtrExpand(void*, u8, s32*);
-extern s32 SFH_AnlyFtrGopN(void*, u8, s32*);
-extern s32 SFH_AnlyFtrGopM(void*, u8, s32*);
 
-void sfhds_AnlyVideo(void* self, u32 a, s32* out) {
+void sfhds_AnlyVideo(SFHContext* self, u32 a, s32* out) {
     s32 tEff, tCodec, tBitRate, tPicRate, tColType, tPicType, tFixFlg, tShcFixFlg, tExpand, tGopN, tGopM;
     s32 v;
 
-    if (SFH_AnlyElemCodecVid(self, (u8)a, &tCodec) == 0)
+    if (SFH_AnlyElemCodecVid(self, a, &tCodec) == 0)
         v = -1;
     else
         v = tCodec;
     out[0] = v;
 
-    if (SFH_AnlyElemBitRate(self, (u8)a, &tBitRate) == 0)
+    if (SFH_AnlyElemBitRate(self, a, &tBitRate) == 0)
         v = -1;
     else
         v = tBitRate;
     out[1] = v;
 
-    if (SFH_AnlyElemPicSz(self, (u8)a, &out[2], &out[3]) == 0) {
+    if (SFH_AnlyElemPicSz(self, a, &out[2], &out[3]) == 0) {
         out[2] = -1;
         out[3] = -1;
     }
 
-    if (SFH_AnlyElemPicRate(self, (u8)a, &tPicRate) == 0)
+    if (SFH_AnlyElemPicRate(self, a, &tPicRate) == 0)
         v = -1;
     else
         v = tPicRate;
     out[4] = v;
 
-    if (SFH_IsEffFtrInf(self, (u8)a, &tEff) == 0)
+    if (SFH_IsEffFtrInf(self, a, &tEff) == 0)
         tEff = 0;
     out[5] = (tEff != 0);
     if (tEff == 0)
         return;
 
-    if (SFH_AnlyFtrColType(self, (u8)a, &tColType) == 0)
+    if (SFH_AnlyFtrColType(self, a, &tColType) == 0)
         v = -1;
     else
         v = tColType;
     out[6] = v;
 
-    if (SFH_AnlyFtrPicType(self, (u8)a, &tPicType) == 0)
+    if (SFH_AnlyFtrPicType(self, a, &tPicType) == 0)
         v = -1;
     else
         v = tPicType;
     out[7] = v;
 
-    if (SFH_AnlyFtrFixFlg(self, (u8)a, &tFixFlg) == 0)
+    if (SFH_AnlyFtrFixFlg(self, a, &tFixFlg) == 0)
         v = -1;
     else
         v = tFixFlg;
     out[8] = v;
 
-    if (SFH_AnlyFtrShcFixFlg(self, (u8)a, &tShcFixFlg) == 0)
+    if (SFH_AnlyFtrShcFixFlg(self, a, &tShcFixFlg) == 0)
         v = -1;
     else
         v = tShcFixFlg;
     out[9] = v;
 
-    if (SFH_AnlyFtrExpand(self, (u8)a, &tExpand) == 0)
+    if (SFH_AnlyFtrExpand(self, a, &tExpand) == 0)
         v = -1;
     else
         v = tExpand;
     out[10] = v;
 
-    if (SFH_AnlyFtrGopN(self, (u8)a, &tGopN) == 0)
+    if (SFH_AnlyFtrGopN(self, a, &tGopN) == 0)
         v = -1;
     else
         v = tGopN;
     out[11] = v;
 
-    if (SFH_AnlyFtrGopM(self, (u8)a, &tGopM) == 0)
+    if (SFH_AnlyFtrGopM(self, a, &tGopM) == 0)
         v = -1;
     else
         v = tGopM;
@@ -460,7 +424,4 @@ int SFHDS_GetColType(SfdHandle* self) {
     return -1;
 }
 
-extern char sSfdGlob[];
-void* fn_803C3300(void) {
-    return sSfdGlob + 0x21c;
-}
+const char* fn_803C3300(void) { return SFLIB_libwork.decErrMsg; }

@@ -4,11 +4,10 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
 
-// Absorbed from criware_data (retail bytes) - generated
-__attribute__((aligned(8))) unsigned char __bss_fill_0[0xCD8]; // filler gap at 0x0 for .bss
-u32 sfmpv_work; // bss off 0xCD8 (MPV work area, spec 0x12020)
-unsigned char __bss_fill_1[0x1201C]; // filler gap at 0xCDC for .bss
-u32 sfmpv_discard_wsiz; // bss off 0x12CF8
+#define SFMPV_WORK_SIZE 0x12020 /* work of MPV_Init() for 8 handles */
+
+u32 sfmpv_work[SFMPV_WORK_SIZE / 4] = {0};
+u32 sfmpv_discard_wsiz = 0;
 
 // ---------------------------------------------------------------------------
 // External declarations
@@ -30,10 +29,10 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 numMb);
 s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 numMb);
 u8* MPV_SearchDelim(const u8* buf, s32 size, s32 mask);
 u8* MPV_BsearchDelim(const u8* buf, s32 size, s32 mask);
-void MPV_SetPicUsrBuf(void* self, void* a, void* b);
+void MPV_SetPicUsrBuf(void* self, u8* buf, s32 bufSiz);
 s32 MPV_DecodePicAtrSj(void* mpv, SJ sj);
 s32 MPV_GetPicAtr(void* handle, void* out);
-void MPV_GetPicUsr(void* self, u32* out_top, u32* out_bot);
+void MPV_GetPicUsr(void* self, u8** buf, s32* siz);
 s32 MPV_SkipFrmSj(void* mpv, SJ sj);
 s32 MPV_DecodeFrmSj(void* mpv, SJ sj, void* out);
 void MPV_GetDctCnt(void* self, u32* out1, u32* out2);
@@ -241,7 +240,7 @@ s32 SFMPV_Init(void) {
     if (MPV_SetErrFunc(0, sfmpv_ErrFn, 0) != 0) {
         return SFLIB_SetErr(0, 0xff000f0b);
     }
-    r = MPV_Init(8, &sfmpv_work);
+    r = MPV_Init(8, sfmpv_work);
     if (r != 0) {
         return fn_803C34F8(0, ((u32)r + 0xfd0000 == 0xff05) ? 0xff000f13 : 0xff000f01);
     }
@@ -264,7 +263,7 @@ static s32 sfmpv_IsEndDec(SfdHandle* sfd, s32 numFrm) {
             return 1;
         }
         if (sfd->field_0x0068 == 1 && numFrm == 1 &&
-            sfd->field_0x0978 > sfd->field_0x097c) {
+            sfd->plyInf.getFrm > sfd->plyInf.relFrm) {
             return 1;
         }
     }
@@ -319,7 +318,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
     {
         SFBUF_RingGetSj(self, self->trn[2].bufIdx, &sj);
         SFBUF_GetFlowCnt(sj, &readCnt, &writeCnt);
-        self->field_0x09b0 = SFBUF_UpdateFlowCnt((u32)(self->field_0x09b0 >> 32), (u32)self->field_0x09b0, readCnt);
+        self->plyInf.mpvSupplied = SFBUF_UpdateFlowCnt((u32)(self->plyInf.mpvSupplied >> 32), (u32)self->plyInf.mpvSupplied, readCnt);
         ch = self->trn[2].termIdx;
         idx = self->trn[2].bufIdx;
         if (SFBUF_GetPrepFlg(self, ch) != 1 && SFBUF_GetPrepFlg(self, idx) == 1) {
@@ -337,7 +336,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
                 }
                 s32 numFrm = SFMPVF_GetNumFrm(self);
                 if (self->field_0x0068 == 2) {
-                    numFrm += self->field_0x0978;
+                    numFrm += self->plyInf.getFrm;
                 }
                 if (numFrm >= idx && sfmpv_IsVbvEnough(self) != 0) {
                     r = 1;
@@ -359,14 +358,14 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
             break;
     }
     SFBUF_SetTermFlg(self, self->trn[2].termIdx, 1);
-    if (self->field_0x0960 == 0) {
+    if (self->plyInf.decPic == 0) {
         SFSET_SetCond(self, 5, 0);
     }
     } while (0);
     if (gpSfdCoreTraceCb != NULL) {
-        sTraceSfmpvExecServer.exit.args[0].value = &self->field_0x09b0;
-        sTraceSfmpvExecServer.exit.args[1].value = &self->field_0x09b8;
-        sTraceSfmpvExecServer.exit.args[2].value = &self->field_0x09c0;
+        sTraceSfmpvExecServer.exit.args[0].value = &self->plyInf.mpvSupplied;
+        sTraceSfmpvExecServer.exit.args[1].value = &self->plyInf.mpvConsumed;
+        sTraceSfmpvExecServer.exit.args[2].value = &self->plyInf.mpvDiscarded;
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfmpvExecServer.exit);
     }
     return ret;
@@ -708,9 +707,9 @@ u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
 // ---------------------------------------------------------------------------
 static void sfmpv_AddRtot(SfdHandle* self, s32 len) {
     SFBUF_AddRtotSj(self, self->trn[2].bufIdx, len);
-    self->field_0x09b8 += len;
+    self->plyInf.mpvConsumed += len;
     if (len > 0) {
-        self->field_0x0050 = 1;
+        self->execFlg = 1;
     }
 }
 
@@ -763,7 +762,7 @@ static s32 sfmpv_IsLimit(SfdHandle* self) {
     s32 maxPic = SFSET_GetCond(self, 0x4c);
     s32 maxPts = SFSET_GetCond(self, 0x4d);
 
-    if (maxPic != -1 && self->field_0x0960 >= maxPic) {
+    if (maxPic != -1 && self->plyInf.decPic >= maxPic) {
         return 1;
     }
     if (maxPts != -1 && shc->pts > maxPts) {
@@ -803,7 +802,7 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
     s32 stat;
 
     *out = 0;
-    self->field_0x0988 = 0;
+    self->plyInf.field_0x28 = 0;
     shc = self->trn[2].hdr;
     bufIdx = self->trn[2].bufIdx;
     if (shc->pattern != 0xcc || shc->field_0x0f8 == 0) {
@@ -829,7 +828,7 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
     } else if (nextDlm == 0 && sfmpv_IsTerm(self, siz, dlm) != 0) {
         SFMPVF_TermDec(self);
     } else if (nextDlm == 0 && siz <= 4) {
-        self->field_0x0988 = 1;
+        self->plyInf.field_0x28 = 1;
         if (gpSfdCoreTraceCb != NULL) {
             sTraceSfdWaitSupply.entry.args[0].value = self;
             gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdWaitSupply.entry);
@@ -1066,8 +1065,8 @@ s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
     s32 flow;
     u8* delim;
 
-    self->picUsr.field_0x10 = 0;
-    MPV_SetPicUsrBuf(mpv, (void*)self->picUsr.curWidth, (void*)self->picUsr.stride);
+    self->picUsr.decSiz = 0;
+    MPV_SetPicUsrBuf(mpv, self->picUsr.decBuf, self->picUsr.buf1Siz);
     flow = SJRBF_GetFlowCnt(sj, 0, 1);
     if (gpSfdCoreTraceCb != NULL) {
         sTraceDecodePicAtr.entry.args[0].value = mpv;
@@ -1114,7 +1113,7 @@ s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
             }
         }
     }
-    MPV_GetPicUsr(mpv, 0, &self->picUsr.field_0x10);
+    MPV_GetPicUsr(mpv, NULL, &self->picUsr.decSiz);
     if (shc->pts != atr->field_0x30) {
         shc->pts = atr->field_0x30;
         shc->repFld = 1;
@@ -1724,7 +1723,7 @@ s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
         s32 r = MPV_IsEmptyBpic(ck->data, ck->len,
                                 self->picInf.field_0x08 * self->picInf.field_0x0c);
         if (r != 0) {
-            self->field_0x0970 += 1;
+            self->plyInf.emptyB += 1;
         }
         return r;
     }
@@ -1732,7 +1731,7 @@ s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
         s32 r = MPV_IsEmptyPpic(ck->data, ck->len,
                                 self->picInf.field_0x08 * self->picInf.field_0x0c);
         if (r != 0) {
-            self->field_0x0974 += 1;
+            self->plyInf.field_0x14 += 1;
         }
         return r;
     }
@@ -1844,8 +1843,8 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     fn_803C9948(self, shc, &refA, &refB);
     {
         SfdPicUsrBand* band = frm->band;
-        memcpy((void*)band->top, (void*)self->picUsr.curWidth, self->picUsr.field_0x10);
-        band->bottom = self->picUsr.field_0x10;
+        memcpy(band->adr, self->picUsr.decBuf, self->picUsr.decSiz);
+        band->siz = self->picUsr.decSiz;
     }
     sfmpv_SetStartTtu(self);
     tmr = SFTMR_GetTmr(self);
@@ -1867,8 +1866,8 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceDecodeFrm.exit);
     }
     SFTMR_AddTsum(&self->decTsum[atr->type], SFTMR_GetTmr(self) - tmr);
-    self->field_0x0a14 += para.decoded;
-    self->field_0x0a18 += para.field_0x3c;
+    self->err.field_0x0c += para.decoded;
+    self->err.field_0x10 += para.field_0x3c;
     ret = sfmpv_ChkMpvErr(self, ret, len, 0xff000f06);
     sfmpv_AddRtot(self, len);
     if (ret != 0) {
@@ -1898,11 +1897,11 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
             } else {
                 SFMPVF_StbyFrm(frm);
             }
-            MPV_GetDctCnt(mpv, (u32*)&self->field_0x0968, (u32*)&self->field_0x096c);
+            MPV_GetDctCnt(mpv, (u32*)&self->plyInf.dctCnt, (u32*)&self->plyInf.field_0x0c);
             shc->field_0x00c = 0;
         }
         SFPLY_AddDecPic(self, 1, atr->type);
-        self->field_0x0050 = 1;
+        self->execFlg = 1;
     } else {
         if (shc->cur == NULL) {
             SFMPVF_FreeFrm(frm);
@@ -1922,7 +1921,7 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     } else {
         *out = SFMPVF_AllocFrm(self);
         if (*out == NULL) {
-            self->field_0x098c = 1;
+            self->plyInf.field_0x2c = 1;
             if (gpSfdCoreTraceCb != NULL) {
                 sTraceSfdWaitRelFrm.entry.args[0].value = self;
                 gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdWaitRelFrm.entry);
@@ -1985,7 +1984,7 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     para->decoded = 0;
     para->field_0x3c = 0;
     para->field_0x40 = 0;
-    self->field_0x098c = 0;
+    self->plyInf.field_0x2c = 0;
     return 0;
 }
 
@@ -2114,9 +2113,9 @@ s32 sfmpv_GoDdelim(SfdHandle* self, SJ sj, u32 mask) {
         }
     }
     if (found != 0) {
-        self->field_0x09c0 += n;
+        self->plyInf.mpvDiscarded += n;
     }
-    self->field_0x09b8 += n;
+    self->plyInf.mpvConsumed += n;
     return n;
 }
 
@@ -2309,17 +2308,17 @@ void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->field_0x04 = frm->picAtr.height;
     info->field_0x08 = frm->picAtr.field_0x08;
     info->field_0x0c = frm->picAtr.field_0x0c;
-    info->field_0x10 = (u32)frm->picAtr.type;
+    info->field_0x10 = frm->picAtr.type;
     info->time = frm->time;
     info->timeUnit = frm->timeUnit;
     info->codecId = self->field_0x0040;
-    info->field_0x20 = (u32)frm->picBuf;
+    info->picBuf = frm->picBuf;
     info->field_0x24 = frm->field_0x4c;
     info->field_0x28 = frm->field_0x50;
     info->field_0x2c = frm->order;
     info->field_0x30 = frm->field_0x58;
     info->field_0x34 = frm->field_0x5c;
-    info->field_0x38 = (u32)frm->band;
+    info->picUsr = frm->band;
     info->field_0x3c = frm->picAtr.field_0x40;
     info->field_0x40 = frm->picAtr.field_0x44;
     if (frm->picAtr.field_0x40 == 0) {

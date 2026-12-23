@@ -2,79 +2,47 @@
 // libs/CriWare/src/adx/ahx/ahx_link.c
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/adx/adxt/adx_sjd.h"
-
-// AHX Streaming Jingle Decoder (defined in ahx_sjd.c; opaque here).
-typedef struct AHXSJD AHXSJD;
-
-// AHX streaming sub-objects owned by an ADXT handle.
-typedef struct ADXT_ {
-    u32 field_0x00;
-    ADXSJD* info;  /* 0x04 */
-    u32 field_0x08;
-    u32 field_0x0C;
-    SJ inSj;             /* 0x10 */
-    u32 field_0x14;
-    u32 chanInfo[8];     /* 0x18 */
-} ADXT_;
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
+#include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
 
 // AHX link callbacks registered by ADXT_AttachAhx.
-extern void (*ahxlink_detach_fn)(ADXT_*);          /* detach */
 extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
 extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
 extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
 extern void (*adxb_ahx_in_sj)(AHXSJD*, SJ); /* set input sj */
 
-extern void ADXERR_CallErrFunc1_(const char* msg);
-extern void ADXT_Stop(ADXT_* handle);
-extern void ADXM_Lock(void);
-extern void ADXM_Unlock(void);
-extern void AHXSJD_Init(void);
-extern AHXSJD* AHXSJD_Create(SJ allocator, s32 numChannels, u32* chanInfo,
-                             s32 bufSize, s32 extraSize);
-extern void AHXSJD_EntryFltFunc(AHXSJD* self, void* func, void* ctx);
-extern void AHXSJD_SetInSj(AHXSJD* self, SJ val);
-extern void AHXSJD_SetExtPrm(AHXSJD* self, s16* key);
-extern void AHXSJD_Stop(AHXSJD* sjd);
-extern void AHXSJD_Destroy(AHXSJD* sjd);
-extern void AHXSJD_Finish(void);
-extern void AHXSJD_Start(AHXSJD* sjd);
-extern void AHXSJD_ExecHndl(AHXSJD* sjd);
-extern s32 AHXSJD_GetStat(AHXSJD* sjd);
-extern s32 AHXSJD_GetDecNumSmpl(AHXSJD* sjd);
-extern s32 AHXSJD_GetDecDtLen(AHXSJD* sjd);
-extern void AHXSJD_SetLnkSw(AHXSJD* sjd, s32 val);
-extern void AHXSJD_SetDecSmpl(AHXSJD* sjd, s32 val);
-extern void AHXSJD_TermSupply(AHXSJD* sjd);
+void ADXM_Lock(void);
+void ADXM_Unlock(void);
 
-void AHXLINK_DetachAhx(ADXT_* handle);
+void AHXLINK_DetachAhx(ADXT* handle);
 void AHXLINK_ExecOneAhx(ADXB* handle);
 void AHXLINK_TermSupply(AHXSJD* sjd);
 void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 val);
 
-void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
+void ADXT_AttachAhx(ADXT* adxt, void* work, s32 workSize) {
     ADXSJD* info;
     ADXB* ahx;
     AHXSJD* sjd;
 
-    if (adxt == NULL || bufSize == 0) {
+    if (adxt == NULL || work == NULL) {
         ADXERR_CallErrFunc1_("E2005092203 : NULL pointer is passed.");
         return;
     }
-    if (extraSize < 0x2000) {
+    if (workSize < 0x2000) {
         ADXERR_CallErrFunc1_("E2005092204 : Work area size is too short.");
         return;
     }
 
     ADXT_Stop(adxt);
-    if (ahxlink_detach_fn != NULL) {
-        ahxlink_detach_fn(adxt);
+    if (ahxdetachfunc != NULL) {
+        ahxdetachfunc(adxt);
     }
 
     AHXSJD_Init();
-    info = adxt->info;
+    info = adxt->sjd;
     ahx = info->adxb;
-    sjd = AHXSJD_Create(adxt->inSj, 1, adxt->chanInfo, bufSize, extraSize);
+    sjd = AHXSJD_Create(adxt->stmSj, 1, adxt->outSj, work, workSize);
     if (sjd == NULL) {
         ADXERR_CallErrFunc1_("E2005092202 : AHXSJD_Create function failed.");
         return;
@@ -82,7 +50,7 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
 
     ADXM_Lock();
     ahx->ahxsjd = sjd;
-    ahxlink_detach_fn = AHXLINK_DetachAhx;
+    ahxdetachfunc = AHXLINK_DetachAhx;
     adxb_ahx_exec_one = AHXLINK_ExecOneAhx;
     adxb_ahx_term_supply = AHXLINK_TermSupply;
     adxb_ahx_dec_smpl = AHXLINK_SetDecSmpl;
@@ -93,13 +61,13 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
 }
 
 // Forward the detach to the currently-registered AHX link detach callback.
-void ADXT_DetachAhx(ADXT_* adxt) {
-    if (ahxlink_detach_fn != NULL) {
-        ahxlink_detach_fn(adxt);
+void ADXT_DetachAhx(ADXT* adxt) {
+    if (ahxdetachfunc != NULL) {
+        ahxdetachfunc(adxt);
     }
 }
 
-void AHXLINK_DetachAhx(ADXT_* handle) {
+void AHXLINK_DetachAhx(ADXT* handle) {
     ADXSJD* info;
     ADXB* ahx;
     AHXSJD* sjd;
@@ -110,7 +78,7 @@ void AHXLINK_DetachAhx(ADXT_* handle) {
     }
 
     ADXT_Stop(handle);
-    info = handle->info;
+    info = handle->sjd;
     ahx = info->adxb;
     sjd = ahx->ahxsjd;
 

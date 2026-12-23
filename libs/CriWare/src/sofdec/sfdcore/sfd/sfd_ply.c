@@ -2,215 +2,111 @@
 // High-level C reconstruction for MWCC matching.
 
 #include <types.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <stdio.h>
 #include <string.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
+
 /* JP map: SFPLY_cond_dfl */
 const s32 SFPLY_cond_dfl[101] = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, -3, 1, -4, 1, 0, 4, 4096, 0, 1, 60, 1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 0, -30000, -14000, 8000, 59940, 4000, 4000, 41, 0, 0, 0, 0, 5, 0, 5, -1, 0, 0, 0, 2147483647, 0, 0, 1, 10, 16683, 200000, 0, 0, 1, 66732, 133464, 512000, 1, 1, 0, 0, -1, -1, -1, 1, 1, 1, -1, -1, 0, 0, 0, 4, 0, 1515870810, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 
 
+/* Values copied as a block over a reset, see sfply_ResetHn() */
 typedef struct SfdBlk5C {
     u32 w[0x17];
 } SfdBlk5C;
 
-typedef struct SfdBlk10 {
-    u32 w[4];
-} SfdBlk10;
-
-
-void sfply_ExecOne(void* self);
-int sfply_StatPrep(SfdHandle* self, int canExec);
-int fn_803CC170(void* self);
-void fn_803CC238(void* self);
-int sfply_IsBpaOn(void* self);
-int sfply_IsBpaOff(void* self);
-int sfply_IsEtrg(void* self);
-int criware_803C9FC0(void* self);
-int sfply_IsPlayTimeAutoStop(void* self);
-void criware_803CA124(void* self, int fpsArg);
-void* sfply_InitHn(SfdCreateCfg* config, void* extra);
-void sfply_InitPlyInf(void* self);
-SfdErr sfply_ResetHn(SfdHandle* hn);
-
-// External functions
-extern int SFLIB_CheckHn(void* hn);
-extern SfdErr SFLIB_SetErr(void* hn, u32 errCode);
-extern void SFLIB_LockCs(void* cs);
-extern void SFLIB_UnlockCs(void* cs);
-extern void SFTIM_VbIn(void);
-extern s32 SFTIM_GetTime(SfdHandle* hn, s32* time, s32* unit);
-extern s32 SFTIM_GetTimeSub(SfdHandle* hn, s32* time, s32* unit);
-extern int SFTIM_IsStagnant(void* hn);
-extern void SFTIM_InitHn(SfdHandle* hn, SfdTim* tim);
-extern u64 SFTMR_GetTmr(void* hn);
-extern u64 SFTMR_GetTmrUnit(void* hn);
-extern void SFTMR_AddTsum(SfdTsum* tsum, s64 delta);
-extern void SFTMR_InitTsum(SfdTsum* tsum);
-extern SfdErr SFTRN_CallTrtTrif(void* hn, int a, int b, void* c, void* d);
-extern int SFTRN_CallTrSetup(void* hn, int type);
-extern int SFTRN_GetPrepFlg(void* hn, int track);
-extern int SFTRN_GetTermFlg(void* hn, int track);
-extern int SFTRN_IsSetup(void* hn, int track);
-extern void SFTRN_InitHn(void* hn, void* area, void* cfg, void* extra);
-extern void SFSEE_ExecServer(void* hn);
-extern void SFSEEKI_InitHn(void* area);
-extern void SFSEE_InitHn(SfdSee* area);
-extern int SFSET_GetCond(void* hn, int condId);
-extern void SFSET_SetCond(void* hn, int condId, int val);
-extern void SFHDS_InitFhd(SfdFhd* area);
-extern void SFHDS_FinishFhd(SfdFhd* area);
-extern int SFPL2_Pause(void* hn, int pause);
-extern int SFPL2_Standby(void* hn);
-extern void SFD_GetLimitTime(void* hn, int* out);
-extern void SFD_SetMbCb(void* hn, void* cb, u32 arg1, u32 arg2);
-extern void SFD_SetUsrTimeFn(void* hn, void* fn, u32 arg);
-extern void SFD_SetExtClockFn(void* hn, void* fn, u32 arg1, u32 arg2);
-extern void SFD_SetUsrIsSkipFn(void* hn, void* fn);
-extern void SFD_SetSpeedRational(void* hn, u32 num, u32 den);
-extern void SFD_SetCyclicFrameOutput(void* hn, void* fn, u32 arg);
-extern void SFD_SetLimitTime(void* hn, int val);
-extern void SFD_EntrySeek(void* hn, void* seekData);
-extern void SFD_SetByteRate(void* hn, int rate);
-extern void SFD_SetFileSize(void* hn, int size);
-extern void SFD_SetTotTime(void* hn, int sec, int frac);
-extern void SFD_SetSeekPos(void* hn, int pos);
-extern int SFMPV_SaveCond(void* hn, void* buf, int size);
-extern void SFMPV_RestoreCond(void* hn, void* buf, int result);
-extern void SFSEE_FixAvPlay(void* hn, int videoFlag, int audioFlag);
-extern int UTY_CmpTime(int sec1, int frac1, int sec2, int frac2);
-extern int UTY_MulDiv(int a, int b, int c);
-extern int UTY_IsTmrVoid(void);
-extern void UTY_MemsetDword(void* dst, int val, int count);
-extern void MEM_Copy(void* dst, void* src, int size);
-extern int fn_803C1CAC(void* hn);
-extern void criware_803C0D94(void* hn, void* val, u32 arg);
-extern void criware_803C1570(void* hn, void* data, u32 arg);
-extern void fn_803C34DC(void* area);
-extern int sprintf(char* str, const char* fmt, ...);
+void sfply_ExecOne(SfdHandle* self);
+s32 sfply_StatPrep(SfdHandle* self, s32 term);
+s32 fn_803CC170(SfdHandle* self);
+void fn_803CC238(SfdHandle* self);
+s32 sfply_IsBpaOn(SfdHandle* self);
+s32 sfply_IsBpaOff(SfdHandle* self);
+s32 sfply_IsEtrg(SfdHandle* self);
+s32 sfply_IsPlayTimeAutoStop(SfdHandle* self);
+void criware_803CA124(SfdHandle* self, s32 unit);
+SfdHandle* sfply_InitHn(SfdCreateCfg* cfg, u8* mpvWork);
+void sfply_InitPlyInf(SfdPlyInf* inf);
+s32 sfply_ResetHn(SfdHandle* self);
 
 // Global data
-void (*SFPLY_recordgetfrm)(void*, void*);
+void (*SFPLY_recordgetfrm)(SfdHandle* self, SfdFrmInfo* frm);
 u32 sfply_last_hnctrl_wksiz;
 void (*SFPLY_ResetPtsm)(SfdPtsBlk* blk);
 s32 (*SFPLY_SetPtsInfo)(SfdPtsBlk* blk, SfdPtsInf* inf);
-extern void* gpSfdCoreTraceCb;
-extern u8 sSfdGlob[];
-extern SfdTrcRec sTraceSfdExecOne;
-extern SfdTrcRec sTraceSfdCreate;
-extern SfdTrcRec sTraceSfdDestroy;
-extern SfdTrcRec sTraceSfdStart;
-extern SfdTrcRec sTraceSfdStop;
-extern SfdTrcRec sTraceSfdRequestStop;
-extern SfdTrcRec sTraceSfdTermSupply;
-extern SfdTrcRec sTraceSfdGetFrm;
-extern SfdTrcRec sTraceSfdRelFrm;
-extern SfdTrcRecIn sTraceAdjustPrepEnd;
-
-// Field access helper
-#define FIELD(type, base, off) (*((type*)((u8*)(base) + (off))))
-
-// SofDec global work area (sSfdGlob): canonical process context from sfd_types.h
-#define SFD_GLOB ((SfdSys*)sSfdGlob)
-
-// Trace helper - calls ctx->vtable[9](ctx, traceblock + offset)
-static void traceCall(void* traceBlock, int offset) {
-    void* ctx = gpSfdCoreTraceCb;
-    if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, (u8*)traceBlock + offset);
+static s32 sfply_StopTrt(SfdHandle* self) {
+    if (self->errorState == 4) {
+        s32 err = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
+        if (err != 0) return err;
     }
+    self->errorState = 1;
+    self->substatus = 1;
+    return 0;
 }
 
-static SfdErr sfply_StopTrt(void* self) {
-    if (FIELD(int, self, 0x54) == 4) {
-        SfdErr err = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
-        if (err != SFD_ERR_OK) return err;
-    }
-    FIELD(int, self, 0x54) = 1;
-    FIELD(int, self, 0x58) = 1;
-    return SFD_ERR_OK;
-}
-
-// ---------------------------------------------------------------------------
-// SFPLY_Init
-// ---------------------------------------------------------------------------
 void SFPLY_Init(void) {
     SFPLY_recordgetfrm = NULL;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_VbIn
-// ---------------------------------------------------------------------------
 void SFD_VbIn(void) {
-    void* cs;
+    s32 cs;
     SFLIB_LockCs(&cs);
     SFTIM_VbIn();
     SFLIB_UnlockCs(&cs);
 }
 
-// ---------------------------------------------------------------------------
-// SFD_IsHnSvrWait
-// ---------------------------------------------------------------------------
-int SFD_IsHnSvrWait(void* self) {
-    int status = FIELD(int, self, 0x54);
-    if ((unsigned int)(status - 1) > 3) return 1;
-    if (FIELD(int, self, 0x64) == 1) return 1;
-    return (FIELD(int, self, 0x50) == 0) ? 1 : 0;
+s32 SFD_IsHnSvrWait(SfdHandle* self) {
+    s32 status = self->errorState;
+    if ((u32)(status - 1) > 3) return 1;
+    if (self->field_0x0064 == 1) return 1;
+    return (self->execFlg == 0) ? 1 : 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_ExecOne
-// ---------------------------------------------------------------------------
-int SFD_ExecOne(void* self) {
-    void* ctx;
+s32 SFD_ExecOne(SfdHandle* self) {
+    SfdTraceCtx* ctx;
 
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000138);
+        return SFLIB_SetErr(NULL, 0xff000138);
     } else {
         ctx = gpSfdCoreTraceCb;
         if (ctx) {
             sTraceSfdExecOne.entry.args[0].value = self;
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdExecOne.entry);
+            ctx->vtbl->trace(ctx, &sTraceSfdExecOne.entry);
         }
 
         sfply_ExecOne(self);
 
         ctx = gpSfdCoreTraceCb;
         if (ctx) {
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdExecOne.exit);
+            ctx->vtbl->trace(ctx, &sTraceSfdExecOne.exit);
         }
         return 0;
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfply_ExecOne - main player state machine
-// ---------------------------------------------------------------------------
-static s32 sfply_StopPlay(void* self) {
+static s32 sfply_StopPlay(SfdHandle* self) {
     s32 tr = sfply_StopTrt(self);
     if (tr != 0) return tr;
     {
         /* park in sub-state 6 and refresh the frame-rate estimate */
         u64 unit;
         s64 diff;
-        FIELD(s32, self, 0x58) = 6;
-        FIELD(u64, self, 0x2768) = SFTMR_GetTmr(self);
+        self->substatus = 6;
+        self->field_0x2768 = SFTMR_GetTmr(self);
         unit = SFTMR_GetTmrUnit(self);
-        diff = (s64)(FIELD(u64, self, 0x2768) - FIELD(u64, self, 0x2760));
-        FIELD(u64, self, 0x2770) = unit;
-        FIELD(s32, self, 0x2778) = FIELD(s32, self, 0x978);
+        diff = (s64)(self->field_0x2768 - self->field_0x2760);
+        self->field_0x2770 = unit;
+        self->field_0x2778 = self->plyInf.getFrm;
         if (diff != 0) {
-            FIELD(f32, self, 0x277C) =
-                (f32)(FIELD(s32, self, 0x2778) * (s64)FIELD(u64, self, 0x2770)) /
+            self->field_0x277c =
+                (f32)(self->field_0x2778 * (s64)self->field_0x2770) /
                 (f32)diff;
         }
     }
     return 0;
 }
 
-void sfply_ExecOne(void* self) {
+void sfply_ExecOne(SfdHandle* self) {
     u64 startTmr;
     s32 canExec;
     s32 pauseErr;
@@ -219,22 +115,22 @@ void sfply_ExecOne(void* self) {
     s32 limSec;
     s32 status;
     s32 result;
-    void* cs;
+    s32 cs;
     s32 timeUsec, timeSec;
 
-    status = FIELD(s32, self, 0x54);
+    status = self->errorState;
     if ((u32)(status - 1) > 3) return;
-    if (FIELD(s32, self, 0x50) == 0) return;
+    if (self->execFlg == 0) return;
 
-    FIELD(s32, self, 0x50) = 0;
+    self->execFlg = 0;
     if (!fn_803C1CAC(self)) return;
 
     {
-        s32 term = SFBUF_GetTermFlg(self, FIELD(s32, self, 0x1FEC));
+        s32 term = SFBUF_GetTermFlg(self, self->trn[0].termIdx);
         canExec = (term != 0);
     }
 
-    if (FIELD(s32, self, 0x64) == 1) return;
+    if (self->field_0x0064 == 1) return;
 
     startTmr = SFTMR_GetTmr(self);
 
@@ -244,10 +140,10 @@ void sfply_ExecOne(void* self) {
         SFSEE_ExecServer(self);
     }
 
-    result = FIELD(s32, self, 0x54);
+    result = self->errorState;
     switch (result) {
     case 1: {
-        s32 ss = FIELD(s32, self, 0x58);
+        s32 ss = self->substatus;
         if ((u32)(ss - 2) <= 2 || ss == 6) {
             result = 2;
         }
@@ -257,7 +153,7 @@ void sfply_ExecOne(void* self) {
         result = sfply_StatPrep(self, canExec);
         break;
     case 3: {
-        s32 nextSub = FIELD(s32, self, 0x58);
+        s32 nextSub = self->substatus;
         next = result;
         switch (nextSub) {
         case 2: next = 2; break;
@@ -265,10 +161,10 @@ void sfply_ExecOne(void* self) {
         case 4: case 6: {
             /* any stall condition or user event forces a transport teardown */
             s32 shouldStop;
-            if (!FIELD(s32, self, 0xA54)) shouldStop = 1;
-            else if (!FIELD(s32, self, 0xA30)) shouldStop = 1;
-            else if (FIELD(s32, self, 0x1050)) shouldStop = 1;
-            else if (FIELD(s32, self, 0x106C) >= FIELD(s32, self, 0xAD0)) shouldStop = 1;
+            if (!self->cond[14]) shouldStop = 1;
+            else if (!self->cond[5]) shouldStop = 1;
+            else if (self->tim.field_0x2b8) shouldStop = 1;
+            else if (self->tim.field_0x2d4 >= self->cond[45]) shouldStop = 1;
             else {
                 s32 etrg = sfply_IsEtrg(self);
                 shouldStop = (etrg != 0);
@@ -289,8 +185,8 @@ void sfply_ExecOne(void* self) {
            stagnation and auto-stop; otherwise service pause requests */
         s32 reached;
         s32 tr;
-        limSec = FIELD(s32, self, 0xA6C);
-        limUsec = FIELD(s32, self, 0xA70);
+        limSec = self->cond[20];
+        limUsec = self->cond[21];
         if (limSec == -4) {
             reached = 0;
         } else {
@@ -309,14 +205,14 @@ void sfply_ExecOne(void* self) {
         }
         {
             s32 stag;
-            if (FIELD(s32, self, 0x54) != 4 || FIELD(s32, self, 0x5C) == 1 ||
-                FIELD(s32, self, 0x980) == 1) {
+            if (self->errorState != 4 || self->pause == 1 ||
+                self->plyInf.bpa == 1) {
                 stag = 0;
             } else {
                 s32 s = SFTIM_IsStagnant(self);
                 stag = (s != 0);
             }
-            if (stag || sfply_IsPlayTimeAutoStop(self) || FIELD(s32, self, 0x70) != 0) {
+            if (stag || sfply_IsPlayTimeAutoStop(self) || self->field_0x0070 != 0) {
             stop_path:
                 tr = sfply_StopPlay(self);
             } else {
@@ -324,50 +220,47 @@ void sfply_ExecOne(void* self) {
             }
         }
         if (tr != 0) {
-            result = FIELD(s32, self, 0x54);
+            result = self->errorState;
             break;
         }
         /* pause servicing under the player critical section */
         SFLIB_LockCs(&cs);
         pauseErr = 0;
-        if (FIELD(s32, self, 0x980) == 0) {
+        if (self->plyInf.bpa == 0) {
             if (sfply_IsBpaOn(self)) {
-                FIELD(s32, self, 0x980) = 1;
-                FIELD(s32, self, 0x984) = FIELD(s32, self, 0x984) + 1;
+                self->plyInf.bpa = 1;
+                self->plyInf.bpaCnt = self->plyInf.bpaCnt + 1;
                 pauseErr = SFPL2_Pause(self, 1);
             }
         } else {
             if (sfply_IsBpaOff(self)) {
-                FIELD(s32, self, 0x980) = 0;
+                self->plyInf.bpa = 0;
                 pauseErr = SFPL2_Pause(self, 0);
             }
         }
         SFLIB_UnlockCs(&cs);
         if (pauseErr != 0) {
-            result = FIELD(s32, self, 0x54);
+            result = self->errorState;
         } else {
-            result = FIELD(s32, self, 0x54);
-            if (FIELD(s32, self, 0x58) == 6) {
+            result = self->errorState;
+            if (self->substatus == 6) {
                 result = 6;
             }
         }
         break;
     }
     case 6:
-        result = FIELD(s32, self, 0x54);
+        result = self->errorState;
         break;
     default:
         break;
     }
 
-    FIELD(s32, self, 0x54) = result;
-    SFTMR_AddTsum(&((SfdHandle*)self)->execTsum, (s64)(SFTMR_GetTmr(self) - startTmr));
+    self->errorState = result;
+    SFTMR_AddTsum(&self->execTsum, (s64)(SFTMR_GetTmr(self) - startTmr));
 }
 
-// ---------------------------------------------------------------------------
-// sfply_StatPrep
-// ---------------------------------------------------------------------------
-int sfply_StatPrep(SfdHandle* self, int canExec) {
+s32 sfply_StatPrep(SfdHandle* self, s32 canExec) {
     s32 origStatus = self->errorState; /* 0x54 */
     s32 origSub = self->substatus;     /* 0x58 */
     s32 newState;
@@ -375,22 +268,22 @@ int sfply_StatPrep(SfdHandle* self, int canExec) {
     if (!fn_803CC170(self)) return origStatus;
 
     /* clear a pending pause request once its buffer queue has fully drained */
-    if ((s32)self->cond[5] == 1) {
+    if (self->cond[5] == 1) {
         if (SFBUF_GetWTot(self, 1) == 0 && SFBUF_GetRTot(self, 1) == 0)
             self->cond[5] = 0;
     }
-    if ((s32)self->cond[6] == 1) {
+    if (self->cond[6] == 1) {
         if (SFBUF_GetWTot(self, 2) == 0 && SFBUF_GetRTot(self, 2) == 0)
             self->cond[6] = 0;
     }
 
-    SFSEE_FixAvPlay(self, (s32)self->cond[5], (s32)self->cond[6]);
+    SFSEE_FixAvPlay(self, self->cond[5], self->cond[6]);
 
-    if (!(s32)self->cond[6] && (s32)self->cond[15] == 2)
+    if (!self->cond[6] && self->cond[15] == 2)
         SFSET_SetCond(self, 0xF, 1);
-    if (!(s32)self->cond[5] && (s32)self->cond[15] == 1)
+    if (!self->cond[5] && self->cond[15] == 1)
         SFSET_SetCond(self, 0xF, 2);
-    if ((s32)self->cond[15] == 1) {
+    if (self->cond[15] == 1) {
         if (self->tim.extClockFn)
             SFSET_SetCond(self, 0xF, 5);
         else
@@ -402,7 +295,7 @@ int sfply_StatPrep(SfdHandle* self, int canExec) {
     /* Trace: stash handle + pause/mode field pointers into the static record,
        then invoke the debug context's vtable entry */
  {
-        void* ctx = gpSfdCoreTraceCb;
+        SfdTraceCtx* ctx = gpSfdCoreTraceCb;
         if (ctx) {
             sTraceAdjustPrepEnd.entry.args[0].value = self;
             sTraceAdjustPrepEnd.entry.args[1].value = &self->cond[5];
@@ -410,7 +303,7 @@ int sfply_StatPrep(SfdHandle* self, int canExec) {
             sTraceAdjustPrepEnd.entry.args[3].value = &self->cond[15];
             sTraceAdjustPrepEnd.entry.args[4].value = &self->cond[0x19];
             {
-                ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceAdjustPrepEnd.entry);
+                ctx->vtbl->trace(ctx, &sTraceAdjustPrepEnd.entry);
             }
         }
     }
@@ -422,10 +315,10 @@ int sfply_StatPrep(SfdHandle* self, int canExec) {
     case 6: {
         /* decide whether playback should stop (any stall condition or user event) */
         s32 shouldStop;
-        if (!(s32)self->cond[14]) shouldStop = 1;
-        else if (!(s32)self->cond[5]) shouldStop = 1;
+        if (!self->cond[14]) shouldStop = 1;
+        else if (!self->cond[5]) shouldStop = 1;
         else if (self->tim.field_0x2b8) shouldStop = 1;
-        else if (self->tim.field_0x2d4 >= (s32)self->cond[45]) shouldStop = 1;
+        else if (self->tim.field_0x2d4 >= self->cond[45]) shouldStop = 1;
         else {
             s32 etrg = sfply_IsEtrg(self);
             shouldStop = (etrg != 0);
@@ -443,23 +336,20 @@ int sfply_StatPrep(SfdHandle* self, int canExec) {
     return newState;
 }
 
-// ---------------------------------------------------------------------------
-// fn_803CC170
-// ---------------------------------------------------------------------------
-int fn_803CC170(void* self) {
-    int ready5, ready6;
+s32 fn_803CC170(SfdHandle* self) {
+    s32 ready5, ready6;
     if (!SFSET_GetCond(self, 5)) {
         ready5 = 1;
     } else {
-        int p = SFTRN_GetPrepFlg(self, 6);
-        int t = SFTRN_GetTermFlg(self, 6);
+        s32 p = SFTRN_GetPrepFlg(self, 6);
+        s32 t = SFTRN_GetTermFlg(self, 6);
         ready5 = p | t;
     }
     if (!SFSET_GetCond(self, 6)) {
         ready6 = 1;
     } else {
-        int p = SFTRN_GetPrepFlg(self, 7);
-        int t = SFTRN_GetTermFlg(self, 7);
+        s32 p = SFTRN_GetPrepFlg(self, 7);
+        s32 t = SFTRN_GetTermFlg(self, 7);
         ready6 = p | t;
     }
     if (!ready5) goto ret0;
@@ -470,14 +360,11 @@ ret1:
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// fn_803CC238
-// ---------------------------------------------------------------------------
-void fn_803CC238(void* self) {
-    int avFlags = 0;
-    int cond;
-    if (FIELD(int, self, 0xA34) == 1) avFlags |= 1;
-    if (FIELD(int, self, 0xA30) == 1) avFlags |= 2;
+void fn_803CC238(SfdHandle* self) {
+    s32 avFlags = 0;
+    s32 cond;
+    if (self->cond[6] == 1) avFlags |= 1;
+    if (self->cond[5] == 1) avFlags |= 2;
 
     if (avFlags == 1) goto case1;
     if (avFlags == 2) goto case2;
@@ -503,20 +390,17 @@ setCond:
     SFSET_SetCond(self, 0x19, cond);
 }
 
-// ---------------------------------------------------------------------------
-// sfply_IsBpaOn
-// ---------------------------------------------------------------------------
-int sfply_IsBpaOn(void* self) {
-    int flag;
-    int i;
+s32 sfply_IsBpaOn(SfdHandle* self) {
+    s32 flag;
+    s32 i;
     s32 sec, usec;
-    int playSec;
-    int playFrac;
+    s32 playSec;
+    s32 playFrac;
 
     if (!SFSET_GetCond(self, 0x43)) return 0;
     if (!SFSET_GetCond(self, 0xF)) return 0;
-    if (FIELD(int, self, 0x5C)) return 0;
-    if (FIELD(int, self, 0x54) != 4) return 0;
+    if (self->pause) return 0;
+    if (self->errorState != 4) return 0;
 
     /* any active transport/buffer still terminating disqualifies BPA-on */
     if (SFSET_GetCond(self, 5) && SFTRN_GetTermFlg(self, 6)) {
@@ -535,18 +419,18 @@ flagDone:;
     }
     if (flag) return 0;
 
-    if (SFSET_GetCond(self, 5) == 1 && FIELD(int, self, 0x988) == 0) return 0;
+    if (SFSET_GetCond(self, 5) == 1 && self->plyInf.field_0x28 == 0) return 0;
     if (SFSET_GetCond(self, 6) == 1 && SFBUF_RingGetDataSiz(self, 2) > 0) return 0;
     if (SFTRN_IsSetup(self, 1) && SFBUF_RingGetDataSiz(self, 0) > 0) return 0;
 
     if (SFSET_GetCond(self, 5) == 1) {
         /* video track fill level: obj->vtable[9](obj, 1) vs field*80/100 and
            the configured cap; over-full means BPA cannot engage */
-        u8* trk = (u8*)self + FIELD(int, self, 0x2070) * 0x74;
-        void* obj = FIELD(void*, trk, 0x13CC);
-        int result = ((SfdSjObj*)obj)->vtbl->getAvail(obj, 1);
-        int thr = FIELD(int, trk, 0x13D4) * 80 / 100;
-        int over;
+        SfdBuf* buf = &self->buf[self->trn[2].bufIdx];
+        SJ sj = buf->u.ring.sup.sj;
+        s32 result = sj->vtbl->GetNumData(sj, SJ_DATA);
+        s32 thr = buf->u.ring.sup.size * 80 / 100;
+        s32 over;
 
         if (result >= thr || result >= SFSET_GetCond(self, 0x46)) {
             over = 1;
@@ -558,23 +442,20 @@ flagDone:;
 
     {
         SFTIM_GetTime(self, &sec, &usec);
-        playSec = FIELD(int, self, 0x1020);
-        playFrac = FIELD(int, self, 0x1024);
+        playSec = self->tim.maxTime;
+        playFrac = self->tim.maxTimeUnit;
         playSec -= UTY_MulDiv(SFSET_GetCond(self, 0x44), playFrac, 1000000);
         if (sec <= 0 || playSec <= 0) return 0;
         return !UTY_CmpTime(sec, usec, playSec, playFrac);
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfply_IsBpaOff
-// ---------------------------------------------------------------------------
-int sfply_IsBpaOff(void* self) {
-    int i;
-    int ended;
+s32 sfply_IsBpaOff(SfdHandle* self) {
+    s32 i;
+    s32 ended;
     s32 timeSec, timeUsec;
-    int playStartSec, playStartFrac;
-    int limitVal, scaled;
+    s32 playStartSec, playStartFrac;
+    s32 limitVal, scaled;
 
     /* any transport/buffer still running counts as BPA-active */
     if (SFSET_GetCond(self, 5) && SFTRN_GetTermFlg(self, 6)) {
@@ -596,12 +477,11 @@ check_ended:
     if (ended) return 1;
 
     if (SFSET_GetCond(self, 5) == 1) {
-        u8* trackPtr = (u8*)self + FIELD(int, self, 0x2070) * 0x74;
-        void* obj = FIELD(void*, trackPtr, 0x13CC);
-        int result = ((SfdSjObj*)obj)->vtbl->getAvail(obj, 1);
-        int over;
-        /* field_0x13D4 fill level compared against an 80% threshold */
-        if (result >= FIELD(int, trackPtr, 0x13D4) * 80 / 100 ||
+        SfdBuf* buf = &self->buf[self->trn[2].bufIdx];
+        SJ sj = buf->u.ring.sup.sj;
+        s32 result = sj->vtbl->GetNumData(sj, SJ_DATA);
+        s32 over;
+        if (result >= buf->u.ring.sup.size * 80 / 100 ||
             result >= SFSET_GetCond(self, 0x46)) {
             over = 1;
         } else {
@@ -611,15 +491,15 @@ check_ended:
     }
 
     if (SFSET_GetCond(self, 6) == 1) {
-        u8* trackPtr = (u8*)self + FIELD(int, self, 0x20B4) * 0x74;
-        void* obj = FIELD(void*, trackPtr, 0x13CC);
-        int result = ((SfdSjObj*)obj)->vtbl->getAvail(obj, 1);
-        if (result >= FIELD(int, trackPtr, 0x13D4) * 80 / 100) return 1;
+        SfdBuf* buf = &self->buf[self->trn[3].bufIdx];
+        SJ sj = buf->u.ring.sup.sj;
+        s32 result = sj->vtbl->GetNumData(sj, SJ_DATA);
+        if (result >= buf->u.ring.sup.size * 80 / 100) return 1;
     }
 
     SFTIM_GetTime(self, &timeSec, &timeUsec);
-    playStartSec = FIELD(int, self, 0x1020);
-    playStartFrac = FIELD(int, self, 0x1024);
+    playStartSec = self->tim.maxTime;
+    playStartFrac = self->tim.maxTimeUnit;
     limitVal = SFSET_GetCond(self, 0x45);
     playStartSec -= UTY_MulDiv(limitVal, playStartFrac, 1000000);
     if (UTY_CmpTime(timeSec, timeUsec, playStartSec, playStartFrac))
@@ -627,13 +507,10 @@ check_ended:
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfply_IsEtrg
-// ---------------------------------------------------------------------------
-int sfply_IsEtrg(void* self) {
-    int vf, af, tf, c19;
-    int result;
-    if (!FIELD(int, self, 0xA34) && !FIELD(int, self, 0xA30)) return 1;
+s32 sfply_IsEtrg(SfdHandle* self) {
+    s32 vf, af, tf, c19;
+    s32 result;
+    if (!self->cond[6] && !self->cond[5]) return 1;
     result = 0;
     vf = SFTRN_GetTermFlg(self, 6);
     af = SFTRN_GetTermFlg(self, 7);
@@ -663,14 +540,11 @@ ret1:
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// criware_803C9FC0
-// ---------------------------------------------------------------------------
-int criware_803C9FC0(void* self) {
-    int result = 0;
+s32 criware_803C9FC0(SfdHandle* self) {
+    s32 result = 0;
     if (SFTRN_IsSetup(self, 1)) {
-        int st = FIELD(int, self, 0x54);
-        if ((unsigned int)(st - 2) <= 2) goto callBlock;
+        s32 st = self->errorState;
+        if ((u32)(st - 2) <= 2) goto callBlock;
         if (st == 6) goto set1;
         goto set0;
 callBlock:
@@ -686,15 +560,12 @@ end:;
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// sfply_IsPlayTimeAutoStop
-// ---------------------------------------------------------------------------
-int sfply_IsPlayTimeAutoStop(void* self) {
+s32 sfply_IsPlayTimeAutoStop(SfdHandle* self) {
     s32 timeSec, timeUsec;
-    int limitTime;
-    if (FIELD(int, self, 0x54) != 4) goto ret0;
-    if (FIELD(int, self, 0x5C) == 1) goto ret0;
-    if (FIELD(int, self, 0x980) != 1) goto cont;
+    s32 limitTime;
+    if (self->errorState != 4) goto ret0;
+    if (self->pause == 1) goto ret0;
+    if (self->plyInf.bpa != 1) goto cont;
 ret0:
     return 0;
 cont:
@@ -706,12 +577,9 @@ cont:
     return (UTY_CmpTime(limitTime, 1000, timeSec, timeUsec) != 0);
 }
 
-// ---------------------------------------------------------------------------
-// criware_803CA124
-// ---------------------------------------------------------------------------
-void criware_803CA124(void* self, int fpsArg) {
-    int limit;
-    int condF;
+void criware_803CA124(SfdHandle* self, s32 fpsArg) {
+    s32 limit;
+    s32 condF;
 
     if (SFSET_GetCond(self, 0x36) != -1) return;
     if (fpsArg == 1) return;
@@ -722,9 +590,9 @@ void criware_803CA124(void* self, int fpsArg) {
         limit = 0x7FFFFFFF - 1000;
     }
 
-    if (FIELD(int, self, 0xDD4)) {
-        int limit2;
-        fpsArg = FIELD(int, self, 0xDFC);
+    if (self->tim.ttuBase.flag) {
+        s32 limit2;
+        fpsArg = self->tim.ttuBase.unit;
         if (fpsArg != 1) {
             if (fpsArg >= 1000) limit2 = (1 - (0x7FFFFFFF / fpsArg)) * -1000;
             else limit2 = 0x7FFFFFFF - 1000;
@@ -734,8 +602,8 @@ void criware_803CA124(void* self, int fpsArg) {
 
     condF = SFSET_GetCond(self, 0xF);
     if (condF == 2) {
-        int gf = ((SfdSys*)sSfdGlob)->tim.field_0x08;
-        int gl;
+        s32 gf = SFLIB_libwork.tim.field_0x08;
+        s32 gl;
         if (gf >= 1000) gl = (1 - (0x7FFFFFFF / gf)) * -1000;
         else gl = 0x7FFFFFFF - 1000;
         if (limit > gl) limit = gl;
@@ -743,87 +611,60 @@ void criware_803CA124(void* self, int fpsArg) {
     SFSET_SetCond(self, 0x36, limit);
 }
 
-static int sfply_FindFreeSlot(void) {
-    int i;
+static s32 sfply_ChkCreateCfg(SfdCreateCfg* cfg) {
+    if (cfg->stmBuf == NULL) return SFLIB_SetErr(NULL, 0xFF000204);
+    if (cfg->workSize < sizeof(SfdHandle) + 0x20) return SFLIB_SetErr(NULL, 0xFF000205);
+    return 0;
+}
+
+static s32 sfply_SearchFreeHn(void) {
+    s32 i;
+
     for (i = 0; i < 8; i++) {
-        if (SFD_GLOB->hn[i] == 0) {
-            return i;
-        }
+        if (SFLIB_libwork.hn[i] == NULL) return i;
     }
     return -1;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_Create - create a player handle from the given config, register it in
-// the global handle table, tracing entry/exit through the debug context.
-// ---------------------------------------------------------------------------
-int SFD_Create(void* config, void* extra) {
-    char buf[0x200];
-    void** hnTable;
-    int err;
-    int slot;
-    int hn;
+static SfdHandle* sfply_Create(SfdCreateCfg* cfg, u8* mpvWork) {
+    SfdHandle** tbl = SFLIB_libwork.hn;
+    SfdHandle* hn;
+    s32 no;
 
-    /* trace-enter: dump the config through sprintf into the scratch buffer */
+    if (sfply_ChkCreateCfg(cfg) != 0) return NULL;
+    no = sfply_SearchFreeHn();
+    if (no == -1) {
+        SFLIB_SetErr(NULL, 0xFF000206);
+        return NULL;
+    }
+    hn = sfply_InitHn(cfg, mpvWork);
+    tbl[no] = hn;
+    return hn;
+}
+
+SfdHandle* SFD_Create(SfdCreateCfg* cfg, u8* mpvWork) {
+    char msg[0x200];
+    SfdHandle* hn;
+
     if (gpSfdCoreTraceCb != NULL) {
-        sprintf(buf, "%p, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %d, %p, %ld",
-                FIELD(u32, config, 0x04), FIELD(u32, config, 0x08),
-                FIELD(u32, config, 0x0C), FIELD(u32, config, 0x10),
-                FIELD(u32, config, 0x14), FIELD(u32, config, 0x18),
-                FIELD(u32, config, 0x1C), FIELD(u32, config, 0x20),
-                FIELD(u32, config, 0x24), FIELD(u32, config, 0x2C),
-                FIELD(u32, config, 0x30), FIELD(u32, config, 0x38),
-                FIELD(u32, config, 0x3C), FIELD(u32, config, 0x40),
-                FIELD(u32, config, 0x44), FIELD(u32, config, 0x48));
-
-        /* sprintf is an external call, so the ctx global is re-checked */
+        sprintf(msg, "%p, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %ld, %d, %p, %ld",
+                cfg->stmBuf, cfg->bufSiz[0], cfg->bufSiz[1], cfg->bufSiz[2], cfg->bufSiz[3],
+                cfg->bufSiz[4], cfg->bufSiz[5], cfg->bufSiz[6], cfg->bufSiz[7], cfg->packSiz,
+                cfg->field_0x30, cfg->width, cfg->height, cfg->modeIdx, cfg->work, cfg->workSize);
         if (gpSfdCoreTraceCb != NULL) {
-            void* ctx = gpSfdCoreTraceCb;
-            sTraceSfdCreate.entry.args[0].value = buf;
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdCreate.entry);
+            sTraceSfdCreate.entry.args[0].value = msg;
+            gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdCreate.entry);
         }
     }
-
-    hnTable = (void**)(sSfdGlob + 0x1FC);
-
-    /* validate config: stream type and minimum work size */
-    if (FIELD(u32, config, 0x04) == 0) {
-        err = SFLIB_SetErr(0, 0xFF000204);
-    } else if (FIELD(u32, config, 0x48) < 0x39D0) {
-        err = SFLIB_SetErr(0, 0xFF000205);
-    } else {
-        err = 0;
-    }
-
-    if (err != 0) {
-        hn = 0;
-    } else {
-        slot = sfply_FindFreeSlot();
-
-        if (slot == -1) {
-            SFLIB_SetErr(0, 0xFF000206);
-            hn = 0;
-        } else {
-            hn = (int)sfply_InitHn(config, extra);
-            hnTable[slot] = (void*)hn;
-        }
-    }
-
-    /* trace-exit */
-    {
-        void* ctx = gpSfdCoreTraceCb;
-        if (ctx != NULL) {
-            sTraceSfdCreate.exit.args[0].value = (void*)hn;
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdCreate.exit);
-        }
+    hn = sfply_Create(cfg, mpvWork);
+    if (gpSfdCoreTraceCb != NULL) {
+        sTraceSfdCreate.exit.args[0].value = hn;
+        gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdCreate.exit);
     }
     return hn;
 }
 
-// ---------------------------------------------------------------------------
-// sfply_InitHn
-// ---------------------------------------------------------------------------
-void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
+SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
     u8* work = config->work;
     u32 size = config->workSize;
     /* evaluated before the guards in retail: MWCC keeps it at decl point */
@@ -831,7 +672,7 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
 
     if (work == NULL) return NULL;
     if ((s32)size <= 0 || size > 0x73A0) return NULL;
-    if ((int)sfply_last_hnctrl_wksiz != 0 && (int)sfply_last_hnctrl_wksiz != (int)size) return NULL;
+    if ((s32)sfply_last_hnctrl_wksiz != 0 && (s32)sfply_last_hnctrl_wksiz != (s32)size) return NULL;
     sfply_last_hnctrl_wksiz = size;
 
     UTY_MemsetDword(work, 0, words);
@@ -839,7 +680,7 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
     {
         SfdHandle* hn;
         f32 fps;
-        int i;
+        s32 i;
 
         hn = (SfdHandle*)(((u32)work + 0x1F) & ~0x1F);
 
@@ -850,9 +691,9 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
         config->stmBuf = (void*)((((u32)config->stmBuf) + 0x1F) & ~0x1F);
         *(SfdCreateCfg*)hn = *config;
 
-        hn->field_0x0050 = 1;
-        hn->field_0x005c = 0;
-        hn->field_0x0060 = 0;
+        hn->execFlg = 1;
+        hn->pause = 0;
+        hn->pauseCnt = 0;
         hn->field_0x0064 = 0;
         hn->field_0x0068 = 0;
         hn->displayCount = 0;
@@ -874,7 +715,7 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
         hn->picInf.field_0x28 = -1;
         hn->picInf.field_0x2c = -1;
 
-        sfply_InitPlyInf(&hn->field_0x0960);
+        sfply_InitPlyInf(&hn->plyInf);
 
         UTY_MemsetDword(hn->decTsum, 0, 0x38);
         {
@@ -893,16 +734,16 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
         hn->field_0x2778 = 0;
         hn->field_0x277c = fps;
 
-        fn_803C34DC(&hn->errFn);
-        MEM_Copy(hn->cond, sSfdGlob, 0x190);
-        MEM_Copy(hn->condBak, sSfdGlob, 0x190);
+        fn_803C34DC(&hn->err);
+        MEM_Copy(hn->cond, SFLIB_libwork.cond, sizeof(hn->cond));
+        MEM_Copy(hn->condBak, SFLIB_libwork.cond, sizeof(hn->condBak));
         memset(&hn->hdrCb, 0, 0x5C);
         hn->field_0x0d8c = (void*)0x7FFFFFFF;
         SFTIM_InitHn(hn, &hn->tim);
 
         if (SFBUF_InitHn(hn, hn->buf, config)) return NULL;
 
-        SFTRN_InitHn(hn, hn->trn, config, extra);
+        SFTRN_InitHn(hn, hn->trn, config, mpvWork);
         SFSEEKI_InitHn(&hn->seeki);
         SFSEE_InitHn(&hn->see);
         if (SFTRN_CallTrSetup(hn, 3)) return NULL;
@@ -913,251 +754,219 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfply_InitPlyInf
-// ---------------------------------------------------------------------------
-// TEMP EXPERIMENT: renamed to test IPA-inlining hypothesis
-void sfply_InitPlyInf(void* self) {
-    u32 zero = 0;
-    UTY_MemsetDword(self, 0, 0x2A);
-    FIELD(u32, self, 0x00) = zero;
-    FIELD(u32, self, 0x04) = zero;
-    FIELD(u32, self, 0x08) = zero;
-    FIELD(u32, self, 0x0C) = zero;
-    FIELD(u32, self, 0x10) = zero;
-    FIELD(u32, self, 0x18) = zero;
-    FIELD(u32, self, 0x1C) = zero;
-    FIELD(u32, self, 0x20) = zero;
-    FIELD(u32, self, 0x24) = zero;
-    FIELD(u32, self, 0x28) = zero;
-    FIELD(u32, self, 0x2C) = zero;
-    FIELD(u32, self, 0x30) = zero;
-    FIELD(s64, self, 0x38) = 0;
-    FIELD(s64, self, 0x40) = 0;
-    FIELD(s64, self, 0x48) = 0;
-    FIELD(s64, self, 0x50) = 0;
-    FIELD(s64, self, 0x58) = 0;
-    FIELD(s64, self, 0x60) = 0;
-    FIELD(s64, self, 0x68) = 0;
-    FIELD(s64, self, 0x70) = 0;
-    FIELD(s64, self, 0x78) = 0;
-    FIELD(s64, self, 0x80) = 0;
-    FIELD(s64, self, 0x88) = 0;
-    FIELD(s64, self, 0x90) = 0;
+void sfply_InitPlyInf(SfdPlyInf* inf) {
+    UTY_MemsetDword(inf, 0, sizeof(*inf) / 4);
+    inf->decPic = 0;
+    inf->skipPic = 0;
+    inf->dctCnt = 0;
+    inf->field_0x0c = 0;
+    inf->emptyB = 0;
+    inf->getFrm = 0;
+    inf->relFrm = 0;
+    inf->bpa = 0;
+    inf->bpaCnt = 0;
+    inf->field_0x28 = 0;
+    inf->field_0x2c = 0;
+    inf->field_0x30 = 0;
+    inf->mpsSupplied = 0;
+    inf->mpsConsumed = 0;
+    inf->mpsDiscarded = 0;
+    inf->mpvSupplied = 0;
+    inf->mpvConsumed = 0;
+    inf->mpvDiscarded = 0;
+    inf->flowSrcRead = 0;
+    inf->flowSrcWrite = 0;
+    inf->flowSkip = 0;
+    inf->flowAdxtRead = 0;
+    inf->flowAdxtWrite = 0;
+    inf->field_0x90 = 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFPLY_AddDecPic
-// ---------------------------------------------------------------------------
-void SFPLY_AddDecPic(void* self, int delta, void* param) {
-    /* decoded-picture counter bump + optional notify callback */
-    SfdHandle* hn = (SfdHandle*)self;
-    void (*cb)(void*, void*, u32*) = hn->field_0x0d6c;
-    hn->field_0x0960 += delta;
-    if (cb != NULL) {
-        cb(hn->field_0x0d70, param, (u32*)&hn->field_0x0960);
+void SFPLY_AddDecPic(SfdHandle* self, s32 num, void* pic) {
+    SfdPicFn fn = self->decPicFn;
+
+    self->plyInf.decPic += num;
+    if (fn != NULL) {
+        fn(self->decPicObj, pic, &self->plyInf);
     }
 }
 
-// ---------------------------------------------------------------------------
-// SFPLY_AddSkipPic
-// ---------------------------------------------------------------------------
-void SFPLY_AddSkipPic(void* self, int delta, void* param) {
-    SfdHandle* hn = (SfdHandle*)self;
-    void (*cb)(void*, void*, u32*) = hn->field_0x0d74;
-    u32 count = hn->field_0x0964 + delta;
-    hn->field_0x0964 = count;
-    if (cb != NULL) {
-        cb(hn->field_0x0d78, param, (u32*)&hn->field_0x0960);
+void SFPLY_AddSkipPic(SfdHandle* self, s32 num, void* pic) {
+    SfdPicFn fn = self->skipPicFn;
+
+    self->plyInf.skipPic += num;
+    if (fn != NULL) {
+        fn(self->skipPicObj, pic, &self->plyInf);
     }
 }
 
 /* Shared body of SFD_Stop and SFD_Destroy: an idle handle only cancels its
  * pending buffer term; otherwise the transports are stopped and the handle reset. */
-static SfdErr sfply_StopHn(void* self) {
-    SfdErr err;
+static SfdErr sfply_StopHn(SfdHandle* self) {
+    s32 err;
 
-    if (FIELD(int, self, 0x54) == 1) {
-        SFBUF_SetTermFlg(self, FIELD(int, self, 0x1FEC), 0);
-        return SFD_ERR_OK;
+    if (self->errorState == 1) {
+        SFBUF_SetTermFlg(self, self->trn[0].termIdx, 0);
+        return 0;
     }
     err = sfply_StopTrt(self);
-    if (err != SFD_ERR_OK) return err;
-    FIELD(int, self, 0x58) = 0;
-    FIELD(int, self, 0x54) = 0;
-    SFD_GLOB->field_0x1f0 = 1;
+    if (err != 0) return err;
+    self->substatus = 0;
+    self->errorState = 0;
+    SFLIB_libwork.field_0x1f0 = 1;
     err = sfply_ResetHn(self);
-    SFD_GLOB->field_0x1f0 = 0;
-    if (err != SFD_ERR_OK) return err;
-    return SFD_ERR_OK;
+    SFLIB_libwork.field_0x1f0 = 0;
+    if (err != 0) return err;
+    return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_Destroy
-// ---------------------------------------------------------------------------
-int SFD_Destroy(void* self) {
-    int result;
-    void* ctx;
-    void* cs2;
-    void* cs1;
+s32 SFD_Destroy(SfdHandle* self) {
+    s32 result;
+    SfdTraceCtx* ctx;
+    s32 cs2;
+    s32 cs1;
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000131);
+        return SFLIB_SetErr(NULL, 0xff000131);
     }
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdDestroy.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdDestroy.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdDestroy.entry);
     }
 
     sfply_StopHn(self);
-    SFHDS_FinishFhd(&((SfdHandle*)self)->fhd);
+    SFHDS_FinishFhd(&self->fhd);
     SFBUF_DestroySj(self);
     SFLIB_LockCs(&cs1);
-    FIELD(int, self, 0x54) = 0;
-    FIELD(int, self, 0x58) = 0;
+    self->errorState = 0;
+    self->substatus = 0;
     SFLIB_UnlockCs(&cs1);
     result = SFTRN_CallTrSetup(self, 4);
     SFLIB_LockCs(&cs2);
     {
         /* clear any handle-table slot still pointing at us */
-        int i;
-        void** p = (void**)SFD_GLOB->hn;
+        s32 i;
+        SfdHandle** p = SFLIB_libwork.hn;
         for (i = 0; i < 8; i++, p++) {
-            if (*p == self) *p = 0;
+            if (*p == self) *p = NULL;
         }
     }
     SFLIB_UnlockCs(&cs2);
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdDestroy.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdDestroy.exit);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_Start
-// ---------------------------------------------------------------------------
-int SFD_Start(void* self) {
-    int result;
-    void* ctx;
+s32 SFD_Start(SfdHandle* self) {
+    s32 result;
+    SfdTraceCtx* ctx;
 
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000132);
+        return SFLIB_SetErr(NULL, 0xff000132);
     }
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdStart.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdStart.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdStart.entry);
     }
 
     if (SFSET_GetCond(self, 0x2F) == 1) {
         result = SFPL2_Standby(self);
     } else {
-        FIELD(int, self, 0x58) = 4;
+        self->substatus = 4;
         result = 0;
     }
-    FIELD(int, self, 0x50) = 1;
+    self->execFlg = 1;
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdStart.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdStart.exit);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// fn_803CD484
-// ---------------------------------------------------------------------------
-int fn_803CD484(void* self) {
-    int result = SFTRN_CallTrtTrif(self, 2, 6, 0, 0);
-    int ret = 0;
+s32 fn_803CD484(SfdHandle* self) {
+    s32 result = SFTRN_CallTrtTrif(self, 2, 6, 0, 0);
+    s32 ret = 0;
     if (result != 0) {
         ret = result;
     }
     return ret;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_Stop
-// ---------------------------------------------------------------------------
-SfdErr SFD_Stop(void* self) {
-    void* ctx;
+SfdErr SFD_Stop(SfdHandle* self) {
+    SfdTraceCtx* ctx;
     SfdErr result;
 
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000133);
+        return SFLIB_SetErr(NULL, 0xff000133);
     }
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdStop.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdStop.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdStop.entry);
     }
 
     result = sfply_StopHn(self);
-    FIELD(int, self, 0x50) = 1;
+    self->execFlg = 1;
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdStop.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdStop.exit);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// SFPLY_GetResetFlg
-// ---------------------------------------------------------------------------
-int SFPLY_GetResetFlg(void) {
-    return SFD_GLOB->field_0x1f0;
+s32 SFPLY_GetResetFlg(void) {
+    return SFLIB_libwork.field_0x1f0;
 }
 
-// ---------------------------------------------------------------------------
-// sfply_ResetHn - tear the player handle down and rebuild it in place,
-// carrying over every user-configured callback/setting from the old handle.
-// ---------------------------------------------------------------------------
-SfdErr sfply_ResetHn(SfdHandle* hn) {
+s32 sfply_ResetHn(SfdHandle* hn) {
     /* snapshot of the original config header (bytes 0x00..0x4F), reused as
        the config for the rebuilt handle */
     SfdCreateCfg cfgHdr;
     /* output blocks for the transport 'treat' callbacks */
     u32 trifOut[8];
-    void* cs;
+    s32 cs;
     s32 newTermId;
     s32 oldTermId;
     /* saved media-processor condition buffer */
-    u8 mpvCond[0x40];
+    s32 mpvCond[16];
     /* temp copy of the 0x190-byte info block */
-    u8 tmpInfo[0x190];
+    s32 tmpInfo[100];
 
     s32 mpvRet;
     s32 hadTrk;
     s32 savTermId = 0;
     s32 sav0x64;
-    u32 savA0C;
-    u32 sav1078;
-    u32 sav108C;
-    u32 sav1090;
-    void* pA08;
-    void* p1074;
-    void* p107C;
+    void* savA0C;
+    void* sav1078;
+    s32 sav108C;
+    void* sav1090;
+    SfdErrFn pA08;
+    SfdUsrTimeFn p1074;
+    SfdExtClockFn p107C;
     void* pDB0;
     s32 spdNum;
     s32 spdDen;
     s32 limitTime;
-    void* seekData;
-    u32 skByRate;
-    u32 skFileSize;
-    u32 skTotSec;
-    u32 skTotFrac;
-    u32 skPos;
+    SfdAvp* seekData;
+    s32 skByRate;
+    s32 skFileSize;
+    s32 skTotSec;
+    s32 skTotFrac;
+    s32 skPos;
     SfdPtsEntry* vPts;
     s32 vPtsType;
     SfdBlk5C blkD38;
     SfdPtsBlk cbGrp1;
     SfdPtsBlk cbGrp2;
-    SfdBlk10 cycGrp;
-    SfdBlk10 tfGrp;
+    SfdCycFrm cycGrp;
+    SfdWriteHook hook;
 
     cfgHdr = *(SfdCreateCfg*)hn;
     hadTrk = hn->cond[8];
@@ -1178,11 +987,11 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
     {
         sav0x64 = hn->field_0x0064;
         blkD38 = *(SfdBlk5C*)&hn->hdrCb;
-        savA0C = hn->errFnArg;
-        sav1078 = (u32)hn->tim.usrTimeFnArg;
+        savA0C = hn->err.obj;
+        sav1078 = hn->tim.usrTimeFnArg;
         sav108C = hn->tim.extClockWrap;
-        sav1090 = (u32)hn->tim.extClockArg;
-        pA08 = (void*)hn->errFn;
+        sav1090 = hn->tim.extClockArg;
+        pA08 = hn->err.fn;
         p1074 = hn->tim.usrTimeFn;
         p107C = hn->tim.extClockFn;
         pDB0 = hn->tim.field_0x018;
@@ -1192,13 +1001,13 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
         cbGrp2 = hn->tim.ptsBlk1;
         limitTime = hn->tim.limitTime;
         seekData = hn->see.avplay;
-        cycGrp = *(SfdBlk10*)&hn->tim.field_0x5e8;
+        cycGrp = hn->tim.cyc;
         if (seekData != NULL) {
-            skByRate = FIELD(u32, seekData, 0xDD0);
-            skFileSize = FIELD(u32, seekData, 0xDC4);
-            skTotSec = FIELD(u32, seekData, 0xDC8);
-            skTotFrac = FIELD(u32, seekData, 0xDCC);
-            skPos = FIELD(u32, seekData, 0xDD4);
+            skByRate = seekData->setByteRate;
+            skFileSize = seekData->fileSize;
+            skTotSec = seekData->totalSize;
+            skTotFrac = seekData->totalTime;
+            skPos = seekData->seekPos;
         } else {
             skPos = 0;
             skTotFrac = 0;
@@ -1208,28 +1017,28 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
         }
         vPts = hn->buf[1].u.ring.pts.entries;
         vPtsType = hn->buf[1].u.ring.pts.maxIdx * sizeof(SfdPtsEntry);
-        tfGrp = *(SfdBlk10*)&hn->writeNotify;
-        mpvRet = SFMPV_SaveCond(hn, mpvCond, 0x40);
+        hook = hn->writeHook;
+        mpvRet = SFMPV_SaveCond(hn, mpvCond, sizeof(mpvCond));
         SFLIB_LockCs(&cs);
         hn->errorState = 0;
         hn->substatus = 0;
         SFLIB_UnlockCs(&cs);
 
         {
-            int tr = SFTRN_CallTrSetup(hn, 4);
+            s32 tr = SFTRN_CallTrSetup(hn, 4);
             if (tr != 0) return tr;
         }
 
-        MEM_Copy(tmpInfo, hn->condBak, 0x190);
+        MEM_Copy(tmpInfo, hn->condBak, sizeof(tmpInfo));
 
         {
-            hn = (SfdHandle*)sfply_InitHn(&cfgHdr, NULL);
+            hn = sfply_InitHn(&cfgHdr, NULL);
             if (hn == NULL) {
                 return SFLIB_SetErr(NULL, 0xFF000202);
             }
 
-            MEM_Copy(hn->cond, tmpInfo, 0x190);
-            MEM_Copy(hn->condBak, tmpInfo, 0x190);
+            MEM_Copy(hn->cond, tmpInfo, sizeof(tmpInfo));
+            MEM_Copy(hn->condBak, tmpInfo, sizeof(tmpInfo));
             SFMPV_RestoreCond(hn, mpvCond, mpvRet);
 
             if (hadTrk != 0) {
@@ -1252,10 +1061,10 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
 
                 /* trace-enter */
                 {
-                    void* ctx = gpSfdCoreTraceCb;
+                    SfdTraceCtx* ctx = gpSfdCoreTraceCb;
                     if (ctx) {
                         sTraceSfdTermSupply.entry.args[0].value = hn;
-                        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdTermSupply.entry);
+                        ctx->vtbl->trace(ctx, &sTraceSfdTermSupply.entry);
                     }
                 }
 
@@ -1265,15 +1074,15 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
                     s32 termId = hn->trn[0].termIdx;
                     if (SFBUF_GetTermFlg(hn, termId) != 1) {
                         SFBUF_SetTermFlg(hn, termId, 1);
-                        hn->field_0x0050 = 1;
+                        hn->execFlg = 1;
                     }
                 }
 
                 /* trace-exit */
                 {
-                    void* ctx = gpSfdCoreTraceCb;
+                    SfdTraceCtx* ctx = gpSfdCoreTraceCb;
                     if (ctx) {
-                        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdTermSupply.exit);
+                        ctx->vtbl->trace(ctx, &sTraceSfdTermSupply.exit);
                     }
                 }
             }
@@ -1304,7 +1113,7 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
                 if (fp != NULL) fp(&cbGrp2);
             }
 
-            if (cycGrp.w[1] != 0) SFD_SetCyclicFrameOutput(hn, (void*)cycGrp.w[0], cycGrp.w[1]);
+            if (cycGrp.den != 0) SFD_SetCyclicFrameOutput(hn, cycGrp.num, cycGrp.den);
             if (limitTime != -1) SFD_SetLimitTime(hn, limitTime);
             if (seekData != NULL) {
                 SFD_EntrySeek(hn, seekData);
@@ -1314,87 +1123,78 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
                 SFD_SetSeekPos(hn, skPos);
             }
             if (vPts != NULL) SFD_SetVideoPts(hn, vPts, vPtsType);
-            if (tfGrp.w[0] != 0) criware_803C1570(hn, (void*)tfGrp.w[0], tfGrp.w[1]);
+            if (hook.fn != NULL) criware_803C1570(hn, hook.fn, hook.obj);
         }
     }
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_RequestStop
-// ---------------------------------------------------------------------------
-void SFD_RequestStop(void* self) {
-    void* ctx;
+void SFD_RequestStop(SfdHandle* self) {
+    SfdTraceCtx* ctx;
 
     if (SFLIB_CheckHn(self)) {
-        SFLIB_SetErr(0, 0xff00013C);
+        SFLIB_SetErr(NULL, 0xff00013C);
         return;
     }
-    if (FIELD(int, self, 0x54) == 1) return;
+    if (self->errorState == 1) return;
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdRequestStop.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdRequestStop.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdRequestStop.entry);
     }
 
-    FIELD(int, self, 0x70) = 1;
+    self->field_0x0070 = 1;
     SFTRN_CallTrtTrif(self, 1, 5, 0, 0);
     SFTRN_CallTrtTrif(self, 2, 5, 0, 0);
     SFTRN_CallTrtTrif(self, 3, 5, 0, 0);
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdRequestStop.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdRequestStop.exit);
     }
 }
 
-// ---------------------------------------------------------------------------
-// SFD_TermSupply
-// ---------------------------------------------------------------------------
-int SFD_TermSupply(void* self) {
-    void* ctx;
-    int bufId;
-    int result;
+s32 SFD_TermSupply(SfdHandle* self) {
+    SfdTraceCtx* ctx;
+    s32 bufId;
+    s32 result;
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdTermSupply.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdTermSupply.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdTermSupply.entry);
     }
 
     if (SFLIB_CheckHn(self)) {
-        result = SFLIB_SetErr(0, 0xff00013D);
+        result = SFLIB_SetErr(NULL, 0xff00013D);
         goto out;
     }
-    bufId = FIELD(int, self, 0x1FEC);
+    bufId = self->trn[0].termIdx;
     if (SFBUF_GetTermFlg(self, bufId) == 1) {
         result = 0;
         goto out;
     }
     SFBUF_SetTermFlg(self, bufId, 1);
-    FIELD(int, self, 0x50) = 1;
+    self->execFlg = 1;
     result = 0;
 out:
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdTermSupply.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdTermSupply.exit);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_GetFrm
-// ---------------------------------------------------------------------------
-int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
-    int result = 0;
-    void* ctx;
-    int frmState;
-    int gc;
+s32 SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
+    s32 result = 0;
+    SfdTraceCtx* ctx;
+    s32 frmState;
+    s32 gc;
 
     *outFrm = NULL;
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000136);
+        return SFLIB_SetErr(NULL, 0xff000136);
     }
 
     frmState = self->field_0x0068;
@@ -1411,25 +1211,25 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         sTraceSfdGetFrm.entry.args[0].value = self;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdGetFrm.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdGetFrm.entry);
     }
 
     result = SFTRN_CallTrtTrif(self, 6, 0xB, outFrm, 0);
 
     if (*outFrm) {
-        gc = self->field_0x0978;
-        if (gc == self->field_0x097c) {
+        gc = self->plyInf.getFrm;
+        if (gc == self->plyInf.relFrm) {
             if (gc == 0) {
                 self->field_0x2760 = SFTMR_GetTmr(self);
             }
-            self->field_0x0978++;
+            self->plyInf.getFrm++;
         }
         ctx = gpSfdCoreTraceCb;
         if (ctx) {
             sTraceSfdGetFrm.exit.args[0].value = *outFrm;
             sTraceSfdGetFrm.exit.args[1].value = &(*outFrm)->time;
             sTraceSfdGetFrm.exit.args[2].value = &(*outFrm)->field_0x10;
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
+            ctx->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
         }
     } else {
         ctx = gpSfdCoreTraceCb;
@@ -1437,7 +1237,7 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
             sTraceSfdGetFrm.exit.args[0].value = NULL;
             sTraceSfdGetFrm.exit.args[1].value = NULL;
             sTraceSfdGetFrm.exit.args[2].value = NULL;
-            ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
+            ctx->vtbl->trace(ctx, &sTraceSfdGetFrm.exit);
         }
     }
 
@@ -1447,21 +1247,18 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_RelFrm
-// ---------------------------------------------------------------------------
-int SFD_RelFrm(void* self, void* frm) {
-    int result;
-    void* ctx;
+s32 SFD_RelFrm(SfdHandle* self, SfdFrmInfo* frm) {
+    s32 result;
+    SfdTraceCtx* ctx;
 
     if (SFLIB_CheckHn(self)) {
-        return SFLIB_SetErr(0, 0xff000137);
+        return SFLIB_SetErr(NULL, 0xff000137);
     }
 
     {
-        int frmState = FIELD(int, self, 0x68);
+        s32 frmState = self->field_0x0068;
         if (frmState == 0) {
-            FIELD(int, self, 0x68) = 1;
+            self->field_0x0068 = 1;
             result = 0;
         } else if (frmState == 1) {
             result = 0;
@@ -1475,13 +1272,13 @@ int SFD_RelFrm(void* self, void* frm) {
     if (ctx) {
         sTraceSfdRelFrm.entry.args[0].value = self;
         sTraceSfdRelFrm.entry.args[1].value = frm;
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdRelFrm.entry);
+        ctx->vtbl->trace(ctx, &sTraceSfdRelFrm.entry);
     }
 
     {
-        int rc = FIELD(int, self, 0x97C);
-        if (rc < FIELD(int, self, 0x978)) {
-            FIELD(int, self, 0x97C) = rc + 1;
+        s32 rc = self->plyInf.relFrm;
+        if (rc < self->plyInf.getFrm) {
+            self->plyInf.relFrm = rc + 1;
         }
     }
 
@@ -1489,14 +1286,11 @@ int SFD_RelFrm(void* self, void* frm) {
 
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
-        ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdRelFrm.exit);
+        ctx->vtbl->trace(ctx, &sTraceSfdRelFrm.exit);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// SFD_SetSupplySj
-// ---------------------------------------------------------------------------
 s32 SFD_SetSupplySj(SfdHandle* self, SfdSupplySj* sup) {
     if (SFLIB_CheckHn(self)) {
         return SFLIB_SetErr(NULL, 0xff000139);

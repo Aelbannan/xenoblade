@@ -1,65 +1,49 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/srcwii/adx_rnawii
-// Replace stubs with high-level C/C++ during decomp.
+// ADXRNA: sound output of the ADXT library, done by AXRNA on this platform.
+// libs/CriWare/src/adx/adxt/srcwii/adx_rnawii.c
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/adxt/adx_rna.h"
+#include "libs/CriWare/src/adx/wiirna/ax_rna.h"
 
-void ADXRNA_Init(void) {
-    AXRNA_Init();
+void ADXRNA_Init(void) { AXRNA_Init(); }
+
+void ADXRNA_Finish(void) { AXRNA_Finish(); }
+
+void ADXRNA_EntryErrFunc(void (*func)(void* obj, const char* msg), void* obj) { AXRNA_EntryErrFunc(func, obj); }
+
+ADXRNA* ADXRNA_Create(SJ* sj, s32 maxChan, u8* work) { return AXRNA_Create(sj, maxChan, work); }
+
+void ADXRNA_Destroy(ADXRNA* rna) {
+    AXRNA_SetPlaySw(rna, 0);
+    AXRNA_SetTransSw(rna, 0);
+    AXRNA_Destroy(rna);
 }
 
-void ADXRNA_Finish(void) {
-    AXRNA_Finish();
-}
+void ADXRNA_SetTransSw(ADXRNA* rna, s32 sw) { AXRNA_SetTransSw(rna, sw); }
 
-void ADXRNA_EntryErrFunc(void) {
-    AXRNA_EntryErrFunc();
-}
+void ADXRNA_SetPlaySw(ADXRNA* rna, s32 sw) { AXRNA_SetPlaySw(rna, sw); }
 
-void ADXRNA_Create(void) {
-    AXRNA_Create();
-}
+s32 ADXRNA_GetNumData(ADXRNA* rna) { return AXRNA_GetNumData(rna); }
 
-void ADXRNA_Destroy(void* self) {
-    AXRNA_SetPlaySw(self, 0);
-    AXRNA_SetTransSw(self, 0);
-    AXRNA_Destroy(self);
-}
+s32 ADXRNA_GetNumRoom(ADXRNA* rna) { return AXRNA_GetNumRoom(rna); }
 
-void ADXRNA_SetTransSw(void) {
-    AXRNA_SetTransSw();
-}
+void ADXRNA_ExecServer(void) { AXRNA_ExecServer(); }
 
-void ADXRNA_SetPlaySw(void) {
-    AXRNA_SetPlaySw();
-}
+void ADXRNA_SetNumChan(ADXRNA* rna, s32 nch) { AXRNA_SetNumChan(rna, nch); }
 
-void ADXRNA_GetNumData(void) {
-    AXRNA_GetNumData();
-}
+void ADXRNA_SetSfreq(ADXRNA* rna, s32 sfreq) { AXRNA_SetSfreq(rna, sfreq); }
 
-void ADXRNA_GetNumRoom(void) {
-    AXRNA_GetNumRoom();
-}
+void ADXRNA_SetOutVol(ADXRNA* rna, s32 vol) { AXRNA_SetOutVol(rna, vol); }
 
-void ADXRNA_ExecServer(void) {
-    AXRNA_ExecServer();
-}
+void ADXRNA_SetOutPan(ADXRNA* rna, s32 ch, s32 pan) { AXRNA_SetOutPan(rna, ch, pan); }
 
-void ADXRNA_SetNumChan(void) { AXRNA_SetNumChan(); }
+void ADXRNA_SetBitPerSmpl(ADXRNA* rna, s32 bps) { AXRNA_SetBitPerSmpl(rna, bps); }
 
-void ADXRNA_SetSfreq(void) { AXRNA_SetSfreq(); }
+s32 ADXRNA_DiscardData(ADXRNA* rna, s32 nsmpl) { return AXRNA_DiscardData(rna, nsmpl); }
 
-void ADXRNA_SetOutVol(void) { AXRNA_SetOutVol(); }
+void ADXRNA_SetTotalNumSmpl(ADXRNA* rna, s32 nsmpl) {}
 
-void ADXRNA_SetOutPan(void) { AXRNA_SetOutPan(); }
-
-void ADXRNA_SetBitPerSmpl(void) { AXRNA_SetBitPerSmpl(); }
-
-void ADXRNA_DiscardData(void) { AXRNA_DiscardData(); }
-
-void ADXRNA_SetTotalNumSmpl() {}
-
-int ADXRNA_SetStmHdInfo(void) {
-    AXRNA_SetStmHdInfo();
+s32 ADXRNA_SetStmHdInfo(ADXRNA* rna, u8* info) {
+    AXRNA_SetStmHdInfo(rna, info);
     return 0;
 }

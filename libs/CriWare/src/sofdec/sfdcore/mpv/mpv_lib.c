@@ -289,7 +289,7 @@ void MPVCMC_InitObj(void* self);
 void MPVSL_Create(void* self);
 int MPVM2V_Create(void* self);
 void MPV_SetUsrSj(void* self, u32 idx, u32 a, u32 b, u32 c);
-void MPV_SetPicUsrBuf(void* self, void* a, void* b);
+void MPV_SetPicUsrBuf(void* self, u8* buf, s32 bufSiz);
 
 void* mpvlib_InitHn(void* self) {
     MpvHn* hn = (MpvHn*)self;
@@ -346,7 +346,7 @@ void* mpvlib_InitHn(void* self) {
     for (j = 0; j < 4; j++) {
         MPV_SetUsrSj(self, j, 0, 0, 0);
     }
-    MPV_SetPicUsrBuf(self, 0, 0);
+    MPV_SetPicUsrBuf(self, NULL, 0);
     *(u32*)(b + 0xDA8) = 0;
     MPVSL_Create(self);
     *(u32*)(b + 0xD54) = (u32)MPVM2V_Create(self);

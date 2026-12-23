@@ -1,21 +1,23 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/ahx/ahx_sbf
-// Replace stubs with high-level C/C++ during decomp.
+// AHX synthesis filter bank: tables and handles.
+// libs/CriWare/src/adx/ahx/ahx_sbf.c
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
-u32 ahxsbf_synthesis_filter_table2;
-u32 ahxsbf_synthesis_window_table2;
-u32 ahxsbf_init_cnt;
-u32 ahxsbf_filter_flg;
-u32 ahxsbf_ftbl; // name-guess: JP local labels 0x805E9AF8/0x805E9AFC (AHXDCD_SetupFtbl/Wtbl sources)
-u32 ahxsbf_wtbl;
-void AHXDCD_SetupFtbl(u32 val) { ahxsbf_ftbl = val; }
+#define AHXSBF_ALIGN32(p) (((u32)(p) + 31) & ~31)
 
-void AHXDCD_SetupWtbl(u32 val) { ahxsbf_wtbl = val; }
-
-extern const float ahxsbf_scale_table[];
+f32* ahxsbf_synthesis_filter_table2 = NULL;  /* aligned copy inside ahxsbf_ftbl's area */
+f32* ahxsbf_synthesis_window_table2 = NULL;  /* aligned copy inside ahxsbf_wtbl's area */
+s32 ahxsbf_init_cnt = 0;
+s32 ahxsbf_filter_flg = 0;
+f32* ahxsbf_ftbl = NULL;
+f32* ahxsbf_wtbl = NULL;
 
 void ahxsbf_init_filter(void);
+
+void AHXDCD_SetupFtbl(f32* tbl, s32 size) { ahxsbf_ftbl = tbl; }
+
+void AHXDCD_SetupWtbl(f32* tbl, s32 size) { ahxsbf_wtbl = tbl; }
 
 void AHXSBF_Init(void) {
     if (ahxsbf_init_cnt == 0) {
@@ -24,75 +26,46 @@ void AHXSBF_Init(void) {
     ahxsbf_init_cnt++;
 }
 
-/* SBF filter workspace (bss @ 0x805E64A8).
- * +0x00 dstF: aligned copy of the filter table (0x2000 bytes)
- * +0x04 dstW: aligned copy of the synthesis window table (0x800 bytes)
- * +0x0C flag: set once the tables have been prepared
- * +0x10 ftbl: source filter table (set via AHXDCD_SetupFtbl)
- * +0x14 wtbl: source window table (set via AHXDCD_SetupWtbl)
- */
-typedef struct AhxSbfWork {
-    void* dstF;
-    void* dstW;
-    u32 unk08;
-    u32 flag;
-    void* ftbl;
-    void* wtbl;
-} AhxSbfWork;
-
+/* Moves both tables up to a 32-byte boundary, once, and scales the window to 32-bit samples. */
 void ahxsbf_init_filter(void) {
-    AhxSbfWork* w = (AhxSbfWork*)&ahxsbf_synthesis_filter_table2;
-    u8* dst;
-    u8* adst;
-    u8* src;
+    s8* src;
+    s8* dst;
     s32 i;
-    s32 j;
 
-    if (w->flag != 0) {
-        return;
+    if (ahxsbf_filter_flg != 0) return;
+
+    src = (s8*)ahxsbf_wtbl;
+    ahxsbf_synthesis_window_table2 = (f32*)AHXSBF_ALIGN32(src);
+    dst = (s8*)ahxsbf_synthesis_window_table2;
+    for (i = AHXSBF_WTBL_LEN * 4; i >= 0; i--) {
+        dst[i] = src[i];
+    }
+    for (i = 0; i < AHXSBF_WTBL_LEN; i++) {
+        ahxsbf_synthesis_window_table2[i] *= 2147483648.0f;
     }
 
-    /* Copy the synthesis window table to a 32-byte aligned scratch buffer,
-     * then normalize it in place (MWCC keeps the scale factor in f1). */
-    src = (u8*)w->wtbl;
-    w->dstW = (u8*)(((u32)src + 0x1F) & ~0x1F);
-    dst = (u8*)w->dstW;
-    for (i = 0x800; i >= 0; i--) {
+    src = (s8*)ahxsbf_ftbl;
+    ahxsbf_synthesis_filter_table2 = (f32*)AHXSBF_ALIGN32(src);
+    dst = (s8*)ahxsbf_synthesis_filter_table2;
+    for (i = AHXSBF_FTBL_LEN * 4; i >= 0; i--) {
         dst[i] = src[i];
     }
 
-    /* Scale factor comes from MWCC's literal pool (ahxsbf_scale_table). */
-    for (j = 0; j < 0x200; j++) {
-        ((float*)w->dstW)[j] *= ahxsbf_scale_table[0];
-    }
-
-    /* Copy the filter table to its aligned scratch buffer. */
-    src = (u8*)w->ftbl;
-    w->dstF = (u8*)(((u32)src + 0x1F) & ~0x1F);
-    adst = (u8*)w->dstF;
-    for (j = 0x2000; j >= 0; j--) {
-        adst[j] = src[j];
-    }
-
-    w->flag = 1;
+    ahxsbf_filter_flg = 1;
 }
 
-void AHXSBF_Finish(void) {
-    ahxsbf_init_cnt--;
+void AHXSBF_Finish(void) { ahxsbf_init_cnt--; }
+
+AHXSBF* AHXSBF_Create(void* work, s32 size) {
+    AHXSBF* sbf = work;
+
+    memset(sbf, 0, size);
+    sbf->pos[1] = 64;
+    sbf->pos[0] = 64;
+    sbf->wtbl = ahxsbf_synthesis_window_table2;
+    sbf->ftbl = ahxsbf_synthesis_filter_table2;
+    sbf->used = 1;
+    return sbf;
 }
 
-AhxSbfWork* AHXSBF_Create(AhxSbfWork* self, u32 size) {
-    memset(self, 0, size);
-    self->unk08 = 64;
-    self->dstW = (void*)64;
-    self->ftbl = (void*)ahxsbf_synthesis_window_table2;
-    self->flag = ahxsbf_synthesis_filter_table2;
-    *(u8*)self = 1;
-    return self;
-}
-
-void AHXSBF_Destroy(void* self) { memset(self, 0, 0x1014); }
-
-/* SBF synthesis scale factor. */
-const f32 ahxsbf_scale_table[2] = { 2147483648.0f, 0.0f };
-
+void AHXSBF_Destroy(AHXSBF* sbf) { memset(sbf, 0, sizeof(AHXSBF)); }

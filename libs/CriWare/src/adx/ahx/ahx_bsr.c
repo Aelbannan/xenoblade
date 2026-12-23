@@ -3,58 +3,26 @@
 
 #include <harness_catalog.h>
 #include <string.h>
-
-/* Stream-joint chunk (CRI SJCK). */
-typedef struct AHXBSR_Chunk {
-    /*0x00*/ u8* data;
-    /*0x04*/ s32 len;
-} AHXBSR_Chunk;
-
-// CRI I/O object vtable (index 6-9 are the streaming queries used here).
-typedef struct AHXBSR_IoVtbl {
-    void (*field_0x00)();
-    void (*field_0x04)();
-    void (*field_0x08)();
-    void (*field_0x0C)();
-    void (*field_0x10)();
-    void (*field_0x14)();
-    void (*field_0x18)(void* self, s32 mode, s32 sizeWords, AHXBSR_Chunk* ck); /* 0x18 */
-    void (*field_0x1C)(void* self, s32 mode, AHXBSR_Chunk* ck);                /* 0x1C */
-    void (*seek)(void* self, s32 mode, AHXBSR_Chunk* ck);                      /* 0x20 */
-    s32 (*field_0x24)(void* self, s32 idx);                                    /* 0x24 */
-} AHXBSR_IoVtbl;
-
-typedef struct AHXBSR {
-    /*0x00*/ s32 initialized;
-    /*0x04*/ void* streamObj;
-    /*0x08*/ s32 bitBuf;
-    /*0x0C*/ s32 bitCnt;
-    /*0x10*/ s32 position;
-    /*0x14*/ s32 bufSize;
-    /*0x18*/ s32 bufSizeWords;
-    /*0x1C*/ AHXBSR_Chunk ck;
-    /*0x24*/ s32 dataRemain;
-    /*0x28*/ u8* dataPtr;
-} AHXBSR;
+#include "libs/CriWare/src/adx/ahx/ahx_bsr.h"
 
 extern const u32 ahxbsr_bit_masks[];
 
-void* AHXBSR_Create(void* allocator, void* buf, s32 minSize) {
+AHXBSR* AHXBSR_Create(SJ sj, void* buf, s32 size) {
     AHXBSR* bsr;
     s32 size0, size1;
 
-    if (minSize < 0x34) {
+    if (size < 0x34) {
         return NULL;
     }
 
     bsr = (AHXBSR*)ROUND_UP_PTR(buf, 8);
-    memset(bsr, 0, 0x2C);
+    memset(bsr, 0, sizeof(AHXBSR));
 
-    bsr->streamObj = allocator;
+    bsr->sj = sj;
     bsr->position = 0;
 
-    size0 = ((AHXBSR_IoVtbl*)*(void**)allocator)->field_0x24(allocator, 0);
-    size1 = ((AHXBSR_IoVtbl*)*(void**)allocator)->field_0x24(allocator, 1);
+    size0 = sj->vtbl->GetNumData(sj, SJ_FREE);
+    size1 = sj->vtbl->GetNumData(sj, SJ_DATA);
 
     bsr->bufSize = size1 + size0;
     bsr->bufSizeWords = bsr->bufSize / 4;
@@ -63,27 +31,27 @@ void* AHXBSR_Create(void* allocator, void* buf, s32 minSize) {
     bsr->ck.data = NULL;
     bsr->ck.len = 0;
     bsr->dataPtr = NULL;
-    bsr->initialized = 1;
+    bsr->used = 1;
 
     return bsr;
 }
 
-void AHXBSR_Destroy(void* self) {
-    if (self == NULL) return;
-    memset(self, 0, 0x2C);
+void AHXBSR_Destroy(AHXBSR* bsr) {
+    if (bsr == NULL) return;
+    memset(bsr, 0, sizeof(AHXBSR));
 }
 
-void AHXBSR_Restruct(AHXBSR* bsr, void* allocator) {
+void AHXBSR_Restruct(AHXBSR* bsr, SJ sj) {
     u32 size0, size1;
 
     if (bsr == NULL) return;
 
-    memset(bsr, 0, 0x2C);
-    bsr->streamObj = allocator;
+    memset(bsr, 0, sizeof(AHXBSR));
+    bsr->sj = sj;
     bsr->position = 0;
 
-    size0 = ((AHXBSR_IoVtbl*)*(void**)allocator)->field_0x24(allocator, 0);
-    size1 = ((AHXBSR_IoVtbl*)*(void**)allocator)->field_0x24(allocator, 1);
+    size0 = sj->vtbl->GetNumData(sj, SJ_FREE);
+    size1 = sj->vtbl->GetNumData(sj, SJ_DATA);
 
     bsr->bufSize = size1 + size0;
     bsr->bufSizeWords = bsr->bufSize / 4;
@@ -91,7 +59,7 @@ void AHXBSR_Restruct(AHXBSR* bsr, void* allocator) {
     bsr->ck.data = NULL;
     bsr->ck.len = 0;
     bsr->dataPtr = NULL;
-    bsr->initialized = 1;
+    bsr->used = 1;
 }
 
 static void ahxbsr_get_data(AHXBSR* bsr) {
@@ -101,8 +69,8 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
     u32 val;
 
     if (bsr->dataRemain < 4) {
-        AHXBSR_Chunk ck1;
-        AHXBSR_Chunk ck2;
+        SJCK ck1;
+        SJCK ck2;
         ck1 = bsr->ck;
 
         if (ck1.len != 0) {
@@ -119,11 +87,11 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
             } else {
                 ck2.data = ck1.data + ck1.len;
             }
-            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->seek(bsr->streamObj, 0, &ck1);
-            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x1C(bsr->streamObj, 1, &ck2);
+            bsr->sj->vtbl->PutChunk(bsr->sj, SJ_FREE, &ck1);
+            bsr->sj->vtbl->UngetChunk(bsr->sj, SJ_DATA, &ck2);
         }
 
-        ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x18(bsr->streamObj, 1, bsr->bufSizeWords, &bsr->ck);
+        bsr->sj->vtbl->GetChunk(bsr->sj, SJ_DATA, bsr->bufSizeWords, &bsr->ck);
 
         bsr->dataPtr = bsr->ck.data;
         bsr->dataRemain = bsr->ck.len;
@@ -185,7 +153,7 @@ s32 AHXBSR_IsDataAvailable(AHXBSR* bsr, s32 bits) {
     return 1;
 }
 
-u32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
+s32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     s32 shift;
     s32 result;
 
@@ -206,7 +174,7 @@ u32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     result &= ahxbsr_bit_masks[bits];
     bsr->bitCnt -= bits;
     bsr->position += bits;
-    return (u32)result;
+    return result;
 }
 
 s32 AHXBSR_Tell(AHXBSR* bsr) {
@@ -215,7 +183,7 @@ s32 AHXBSR_Tell(AHXBSR* bsr) {
 
 // name-guess: ahxbsr_is_eos (dead-stripped after inlining into AHXBSR_SearchSync)
 static s32 ahxbsr_is_eos(AHXBSR* bsr) {
-    if (((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x24(bsr->streamObj, 1) == 0 &&
+    if (bsr->sj->vtbl->GetNumData(bsr->sj, SJ_DATA) == 0 &&
         bsr->bitCnt == 0 && bsr->dataRemain == 0) {
         return 1;
     }

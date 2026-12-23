@@ -134,9 +134,9 @@ typedef struct MpvHdec {
     u8  padD3C[0xD58 - 0xD3C];
     s32 d58;                  /* 0xD58: active user-data slot count */
     MpvUdEntry ud[4];         /* 0xD5C: one record per codec slot */
-    void* d8c;                /* 0xD8C */
-    void* d90;                /* 0xD90 */
-    s32 d94;                  /* 0xD94 */
+    u8* usrBuf;               /* 0xD8C */
+    s32 usrBufSiz;            /* 0xD90 */
+    s32 usrSiz;               /* 0xD94 */
     u8  padD98[0xD9C - 0xD98];
     s32 d9c;                  /* 0xD9C */
     s32 da0;                  /* 0xDA0 */
@@ -204,20 +204,20 @@ void MPV_SetUsrSj(void* self, u32 idx, u32 a, u32 b, u32 c) {
     h->ud[idx].ctx = (void*)(intptr_t)c;
 }
 
-void MPV_SetPicUsrBuf(void* self, void* a, void* b) {
+void MPV_SetPicUsrBuf(void* self, u8* buf, s32 bufSiz) {
     MpvHdec* h = (MpvHdec*)self;
-    h->d8c = a;
-    h->d90 = b;
-    h->d94 = 0;
+    h->usrBuf = buf;
+    h->usrBufSiz = bufSiz;
+    h->usrSiz = 0;
 }
 
-void MPV_GetPicUsr(void* self, u32* out_top, u32* out_bot) {
+void MPV_GetPicUsr(void* self, u8** buf, s32* siz) {
     MpvHdec* h = (MpvHdec*)self;
-    if (out_top != NULL) {
-        *out_top = (u32)(intptr_t)h->d8c;
+    if (buf != NULL) {
+        *buf = h->usrBuf;
     }
-    if (out_bot != NULL) {
-        *out_bot = (u32)h->d94;
+    if (siz != NULL) {
+        *siz = h->usrSiz;
     }
 }
 
@@ -296,7 +296,7 @@ s32 MPV_DecodePicAtrSj(MpvHdec* self, void* sj) {
     s32 ret;
     if (MPVLIB_CheckHn(self))
         return MPVERR_SetCode(0, 0xFF03020C);
-    self->d94 = 0;
+    self->usrSiz = 0;
     MPV_SJ_VT(sj)->getChunk(sj, 1, 0x7FFFFFFF, &st);
     MPV_SJ_VT(sj)->ungetChunk(sj, 1, &st);
     gc = st;
@@ -757,13 +757,13 @@ s32 mpvhdec_AnalyUd(void* self, const u8* p, s32 size) {
         }
     }
     if (codec == 3) {
-        if (h->d8c != NULL) {
+        if (h->usrBuf != NULL) {
             /* snapshot at most i bytes of the user data into the picture-user buffer */
-            s32 n = (s32)h->d90;
+            s32 n = h->usrBufSiz;
             if (i < n)
                 n = i;
-            h->d94 = n;
-            memcpy(h->d8c, p, n);
+            h->usrSiz = n;
+            memcpy(h->usrBuf, p, n);
         }
     }
     if (ret != 0)

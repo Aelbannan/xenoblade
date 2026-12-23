@@ -1,6 +1,5 @@
 #include "nw4r_g3d.mch"
 
-#define CTTASK_INLINE_DTOR // retail emits ~CTTask<CArrow3D> weakly after its first use
 
 // CMenuSymbolMark: the quest / landmark marks drawn over the field, and CArrow3D, the arrow model that
 // points at the current touch-mark target.
@@ -107,22 +106,6 @@ public:
     nw4r::lyt::Layout* mLayout; // 0x0
     bool mDistanceVisible;      // 0x4
 };
-
-// Generic bodies of the task callbacks. Retail emits CTTask<CArrow3D>'s copies
-// weakly at the end of this TU, so they are implicit instances.
-template <typename TDerived>
-void CTTask<TDerived>::Move() {
-    if (mMoveFunc) {
-        (static_cast<TDerived*>(this)->*mMoveFunc)();
-    }
-}
-
-template <typename TDerived>
-void CTTask<TDerived>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<TDerived*>(this)->*mDrawFunc)();
-    }
-}
 
 class CArrow3D : public CTTask<CArrow3D>, public IScnRender {
 public:
@@ -400,7 +383,7 @@ void CSymbolMarkLayout::setDistance(int distance) {
     if (mLayout == nullptr) {
         return;
     }
-    if (static_cast<int>(gCurFldMapRow) == 26) {
+    if (gCurFldMapRow == 26) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", 0);
     } else {
         setLayoutTextBoxNumber(mLayout, "txt_km", distance);

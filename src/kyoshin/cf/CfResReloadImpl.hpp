@@ -129,7 +129,6 @@ int CfRes_tryResolveType0(int a, int b, int c);
 extern u32 gmPauseFlags;
 
 // BDAT table pointer and cached row index read by testReloadSub / updateReloadP1.
-extern u32 gCurFldMapRow;     // cached BDAT row index (read as u16)
 
 // Reload-state globals owned by this unit (.sbss / .sdata2). Global-scope
 // declarations keep the retail symbol names unmangled.

@@ -1,5 +1,3 @@
-#define CTTASK_INLINE_DTOR
-#define IUIWINDOW_INLINE_DTOR
 
 // kyoshin/menu/CMenuLandTelop - land-telop (area-name popup) screen process.
 //

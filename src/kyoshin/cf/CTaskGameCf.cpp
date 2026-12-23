@@ -19,10 +19,6 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// NOTE: function definitions in this TU are ordered to mirror the retail
-// .text layout (ctor first, CTTask<...> Move/Draw template specializations
-// last). MWCC emits functions in definition order, so keeping this order
-// aligns decomp .text offsets with the retail split object.
 
 
 // local const form conflicts (10563)
@@ -46,11 +42,6 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
         mFlags = 0;
     }
 }
-
-// Retail __dt__26CTTask<Q22cf11CTaskGameCf>Fv is 0x50 (stmw r30 frame).
-// Placed immediately after the ctor to mirror the retail .text layout.
-template<>
-CTTask<cf::CTaskGameCf>::~CTTask() {}
 
 namespace cf{
     CTaskGameCf* CTaskGameCf::spInstance;
@@ -275,22 +266,4 @@ cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int arg2) {
 
     task->Regist(pParent, false);
     return task;
-}
-
-// --- CTTask<cf::CTaskGameCf> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw/dtor symbols.
-// Kept LAST to match the retail .text layout (they sit after create()).
-template<>
-void CTTask<cf::CTaskGameCf>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CTaskGameCf*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CTaskGameCf>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CTaskGameCf*>(this)->*mDrawFunc)();
-    }
 }

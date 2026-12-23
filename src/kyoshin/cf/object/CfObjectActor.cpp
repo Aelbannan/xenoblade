@@ -388,8 +388,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
                     f = 0.01f * ((float)ep->field_0x10 * g);
-                    cf::CBattleManager::getInstance();
-                    f *= calcBattleDamage(0, this, 0);
+                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0xFC);
                     cf::CBattleManager::getInstance()->unk194.addClamped(0x32);
@@ -403,8 +402,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
                     f = 0.01f * ((float)ep->field_0x10 * g);
-                    cf::CBattleManager::getInstance();
-                    f *= calcBattleDamage(0, this, 0);
+                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
                     CBattleState_clearStatusId(0x100);
                     this->CActorParam_addArtsGauge(50.0f);

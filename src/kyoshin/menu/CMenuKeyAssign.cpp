@@ -108,7 +108,7 @@ inline void CMenuKeyAssign::updateKeyAssign() {
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != 0) {
             u8 phase = chain->mHead.field_2;
-            bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
+            bool inRange = cf::CHAIN_STATE_START <= phase && phase <= cf::CHAIN_STATE_END_VOICES;
             if (inRange) {
                 if (CMenuArtsSelect_IsAvailable() != 0) {
                     openKeyAssignColumns(0x19, 1, 0);
@@ -288,7 +288,7 @@ inline void CMenuKeyAssign::updateKeyAssign() {
     cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
     if (chain != 0) {
         u8 phase = chain->mHead.field_2;
-        bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
+        bool inRange = cf::CHAIN_STATE_START <= phase && phase <= cf::CHAIN_STATE_END_VOICES;
         if (inRange) {
             if (CMenuArtsSelect_IsAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);

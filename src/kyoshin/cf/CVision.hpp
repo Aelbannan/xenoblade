@@ -6,10 +6,10 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
-#include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "monolib/core/CSchedule.hpp"
 
 namespace cf{
@@ -39,44 +39,6 @@ namespace cf{
         f32 b;   // 0x04
         u32 c;   // 0x08
     };
-
-
-
-    // Enumeration element dispatched by teardownVisionFx through vtable slot
-    // 0x190 (declared index 98 -> (98+2)*4). Never instantiated -> no
-    // vtable emitted.
-    class CVisionEnumElem {
-    public:
-        virtual void s00();   virtual void s04();   virtual void s08();   virtual void s0C();
-        virtual void s10();   virtual void s14();   virtual void s18();   virtual void s1C();
-        virtual void s20();   virtual void s24();   virtual void s28();   virtual void s2C();
-        virtual void s30();   virtual void s34();   virtual void s38();   virtual void s3C();
-        virtual void s40();   virtual void s44();   virtual void s48();   virtual void s4C();
-        virtual void s50();   virtual void s54();   virtual void s58();   virtual void s5C();
-        virtual void s60();   virtual void s64();   virtual void s68();   virtual void s6C();
-        virtual void s70();   virtual void s74();   virtual void s78();   virtual void s7C();
-        virtual void s80();   virtual void s84();   virtual void s88();   virtual void s8C();
-        virtual void s90();   virtual void s94();   virtual void s98();   virtual void s9C();
-        virtual void sA0();   virtual void sA4();   virtual void sA8();   virtual void sAC();
-        virtual void sB0();   virtual void sB4();   virtual void sB8();   virtual void sBC();
-        virtual void sC0();   virtual void sC4();   virtual void sC8();   virtual void sCC();
-        virtual void sD0();   virtual void sD4();   virtual void sD8();   virtual void sDC();
-        virtual void sE0();   virtual void sE4();   virtual void sE8();   virtual void sEC();
-        virtual void sF0();   virtual void sF4();   virtual void sF8();   virtual void sFC();
-        virtual void s100();  virtual void s104();  virtual void s108();  virtual void s10C();
-        virtual void s110();  virtual void s114();  virtual void s118();  virtual void s11C();
-        virtual void s120();  virtual void s124();  virtual void s128();  virtual void s12C();
-        virtual void s130();  virtual void s134();  virtual void s138();  virtual void s13C();
-        virtual void s140();  virtual void s144();  virtual void s148();  virtual void s14C();
-        virtual void s150();  virtual void s154();  virtual void s158();  virtual void s15C();
-        virtual void s160();  virtual void s164();  virtual void s168();  virtual void s16C();
-        virtual void s170();  virtual void s174();  virtual void s178();  virtual void s17C();
-        virtual void s180();  virtual void s184();
-        virtual void vf190(u32 a);  // declared index 98 -> vtable 0x190
-    };
-
-
-
 
 
 

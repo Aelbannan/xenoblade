@@ -23,9 +23,6 @@ extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfOb
 
 #include "monolib/scn/CScn.hpp"
 
-// CRTP task base - canonical monolib template (declared-only members so the
-// owning unit cpp can emit the retail out-of-line Move/Draw/dtor symbols via
-// explicit `template<>` specializations).
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/reslist.hpp"
 

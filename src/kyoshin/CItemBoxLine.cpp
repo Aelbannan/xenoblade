@@ -33,7 +33,6 @@
 // Tab entry accessors are declared in kyoshin/CItemBoxLine.hpp.
 
 // Retail data labels owned by this TU / sibling merged units.
-extern u32 gCurFldMapRow;
 
 // Plain C-ABI helpers used by this TU.
 #include "kyoshin/KyoshinHeap.hpp"

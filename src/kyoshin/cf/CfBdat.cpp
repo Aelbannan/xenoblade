@@ -233,8 +233,8 @@ BdatHeader* cf::CfBdat::spMnuEveStartFileData;
 BdatHeader* cf::CfBdat::spMnuEveTableFileData;
 CFileHandle* cf::CfBdat::spEveBdatHandle;
 void* gEveBdatData;
-u32 gCurFldMapRow;
-u32 gCachedFldMapRow;
+int gCurFldMapRow;
+int gCachedFldMapRow;
 float gFldMapRowTimer;
 cf::CfBdat* cf::CfBdat::spInstance;
 // The singleton the event BDAT read reports to. Built by the static

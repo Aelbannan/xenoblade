@@ -189,8 +189,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
                 if (other->CActorParam_isBattleLocked() == 0) {
-                    cf::CBattleManager::getInstance();
-                    f32 res = calcBattleDamage(0, other, 0);
+                    f32 res = cf::CBattleManager::getInstance()->calcBattleDamage(0, other, 0);
                     f32 w = res * (prod * other->CActorParam_getDamageScale()) + 0.01f;
                     // Truncate -> back-to-float -> truncate -> back-to-float.
                     s32 i2 = (s32)w;

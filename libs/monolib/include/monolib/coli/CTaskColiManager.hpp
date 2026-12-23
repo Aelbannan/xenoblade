@@ -5,9 +5,6 @@
  *
  * Manages collision processing as a process task.
  * Inherits from CTTask<CTaskColiManager> (CRTP) for Move/Draw dispatch.
- * CTTask's Move/Draw/dtor are declared-only; the owning TU
- * (CTaskColiManager.cpp) emits the explicit specializations, so including
- * this header elsewhere emits nothing.
  */
 
 #include <types.h>
@@ -29,15 +26,7 @@ extern "C" CTaskColiManager* sEneColiProbe;
 
 class CTaskColiManager : public CTTask<CTaskColiManager> {
 public:
-    // Inlined into create(): the scene/view arguments, an empty node list, a
-    // cleared contact, the MEM1 heap handle, then the shared probe pointer.
-    CTaskColiManager(CScn* scene, CView* view)
-        : mpScene(scene), mpView(view), mHead(0), mFlags(0),
-          mHeap(mtl::MemManager::getHandleMEM1()) {
-        mHitPos.set(0.0f, 0.0f, 0.0f);
-        mHitNormal.set(0.0f, 0.0f, 0.0f);
-        sEneColiProbe = this;
-    }
+    CTaskColiManager(CScn* scene, CView* view);
 
     // Overrides from CProcess (pure virtual)
     void Init() override;

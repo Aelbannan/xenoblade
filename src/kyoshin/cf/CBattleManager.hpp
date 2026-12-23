@@ -155,9 +155,14 @@ namespace cf{
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
             u8 phase = mChain.mHead.field_2;
-            bool active = (cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18);
+            bool active = (cf::CHAIN_STATE_START <= phase && phase <= cf::CHAIN_STATE_END_VOICES);
             return active;
         }
+
+        // Cumulative status/chain/arts damage multiplier (obj = attacker, target = defender,
+        // source = move record). Static: retail callers outside the class fetch the instance
+        // and drop it before the call, which passes no this.
+        static float calcBattleDamage(CfObjectActor* obj, CfObjectActor* target, CActorParam_UnkStruct1* source);
 
         // name-guess: whether the actor can't take part in the running chain.
         static bool isOutOfChain(CfObjectActor* actor) {

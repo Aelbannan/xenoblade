@@ -151,9 +151,9 @@ public:
         field04 = reinterpret_cast<u32>(receiver);
         mData.mEvent = receiver;
     }
-    void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u32 param);
+    void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* mca);
     void releaseAnimObj(CScnItemAnim* anim);
-    void pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node);
+    void pushAnimNode(CScnItemAnim* anim, u8* mca);
     void tickAnimFrame();
     void setAnimOwner(CActInput* val);
     u32 getAnimModelId();

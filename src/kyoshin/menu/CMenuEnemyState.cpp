@@ -5,6 +5,7 @@
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mSubObj98 flags7A4
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -60,14 +61,6 @@ CColorS10 sEnemyColorQuad4(84, 67, 0, 0);
 CColorS10 sEnemyColorQuad5(255, 255, 0, 0);
 CColorS10 sEnemyColorQuad6(0, 35, 110, 0);
 CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
-
-// Enemy animation-state byte at object +0x91. CfObjectModel.hpp types
-// +0x90 as a u8* resource handle, which this byte contradicts; until that
-// member is resolved the byte is read through this one-field view.
-struct ObjAnimStateView {
-    u8 gap00[0x91];
-    u8 animState;         // +0x91
-};
 
 // ---------------------------------------------------------------------------
 // CMenuEnemyState dtor (us-8010fe9c): retail D0/D1/D2-merged dtor. The
@@ -717,8 +710,9 @@ void CMenuEnemyState::Move() {
             ml::CVec3 posB = *handle->CfObject_getPosVector();
 
             if (handle->isKind(0x4000) || handle->isKind(0x8000)) {
+                // Map icons sit one unit higher.
                 if (handle != NULL
-                    && static_cast<int>(reinterpret_cast<const ObjAnimStateView*>(handle)->animState) == 6) {
+                    && static_cast<cf::CfObjectPoint*>(handle)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
                     posA.y += 1.0f;
                 }
             }
@@ -1679,11 +1673,11 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
             panel->unk20 = fv;
         }
         if (panel->unk1F != 0 && panel->unk20 == 0 && obj != NULL) {
-            switch (reinterpret_cast<const ObjAnimStateView*>(obj)->animState) {
-            case 0xC:
+            switch (static_cast<cf::CfObjectPoint*>(obj)->mFlag91) {
+            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
                 panel->unk21 = 1;
                 break;
-            case 0xE:
+            case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
                 panel->unk22 = 1;
                 break;
             }

@@ -1,5 +1,4 @@
 #include "nw4r_g3d.mch"
-#define CTTASK_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvtSequence
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -37,9 +36,6 @@
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
-// CTaskGameEffAfter.hpp pre-declares the retail __ptmf_test runtime helper
-// with C linkage (the out-of-line Move specialization below dispatches its
-// callback through it).
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 // CfGameManager::func_80086B5C (static) is called by EvtSeqPublishIdHalfwords.
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -2135,23 +2131,4 @@ int EvtSeqCheckWalkGate(cf::CTaskREvtSequence* p) {
         return 0;
     }
     return 1;
-}
-
-// Out-of-line CTTask<cf::CTaskREvtSequence> specialization: dispatch the
-// +0x3C move callback (tested through the retail __ptmf_test helper) via the
-// __ptmf_scall machinery.
-template<>
-void CTTask<cf::CTaskREvtSequence>::Move() {
-    if (__ptmf_test(&mMoveFunc)) {
-        (static_cast<cf::CTaskREvtSequence*>(this)->*mMoveFunc)();
-    }
-}
-
-// Dispatch the +0x48 draw callback through __ptmf_test/__ptmf_scall (retail
-// Draw__32CTTask<Q22cf17CTaskREvtSequence>Fv, same shape as Move at +0x3C).
-template<>
-void CTTask<cf::CTaskREvtSequence>::Draw() {
-    if (__ptmf_test(&mDrawFunc)) {
-        (static_cast<cf::CTaskREvtSequence*>(this)->*mDrawFunc)();
-    }
 }

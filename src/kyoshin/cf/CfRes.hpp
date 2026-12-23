@@ -60,7 +60,7 @@ struct CfResSlot {
     u32 field_04;   // 0x04 - refcount
     u32 field_08;   // 0x08
 
-    CfResSlot();
+    CfResSlot() : field_00(0), field_04(0), field_08(0) {}
     void init();
     u32 getHandle();
     u32 getField4();
@@ -107,7 +107,7 @@ public:
         PRIORITY_LOW = 5
     };
 
-    CfRes();
+    CfRes() {}
     virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
     bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
@@ -179,14 +179,15 @@ public:
 class CfResTask : public CTTask<CfResTask> {
 public:
     CfResTask(CScn* scene);
-    // Create the task under `parent` and publish it in gCfResManager.
-    static CfResTask* create(CProcess* parent, CScn* scene);
     virtual ~CfResTask();
     void Term();
 
     virtual void Init();
     virtual void Move();
     virtual void Draw();
+
+    // Create the task under `parent` and publish it in gCfResManager.
+    static CfResTask* create(CProcess* parent, CScn* scene);
 
     /* 0x54 */ CfRes mRes;
 };

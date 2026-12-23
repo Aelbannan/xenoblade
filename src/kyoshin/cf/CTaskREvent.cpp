@@ -2,7 +2,6 @@
 // here: retail ~CTaskREvent calls CProcess's dtor directly, and the weak
 // __dt__26CTTask<Q22cf11CTaskREvent>Fv copy is emitted after the ctor (its
 // first user, through the EH cleanup records).
-#define CTTASK_INLINE_DTOR
 
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvent
 // Replace stubs with high-level C/C++ during decomp.
@@ -1159,24 +1158,6 @@ cf::CTaskREvent* cf::CTaskREvent::create(CProcess* pParent, CScnNw4r* pScene, CV
 void CDeviceVICb::viAfterDrawDone() {}
 
 void CDeviceVICb::viBeforeDrawDone() {}
-
-// --- CTTask<cf::CTaskREvent> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw symbols (placed
-// where retail emits them, after the CDeviceVICb inline virtuals).
-template<>
-void CTTask<cf::CTaskREvent>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CTaskREvent*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CTaskREvent>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CTaskREvent*>(this)->*mDrawFunc)();
-    }
-}
 
 cf::CTaskREvent* gEventMgr;
 s32 gAutoSleepState;

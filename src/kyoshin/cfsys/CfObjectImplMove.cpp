@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/action/CActInput.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -21,6 +22,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CQuat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfObjectEnumList.hpp" // canonical nw4r warning-string decls
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -29,10 +31,8 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/code_8028130C.hpp"   // SysWinLog_GateOwner
 #include "kyoshin/menu/code_8018C5FC.hpp" // UnkClass_8018C5FC::setClamped
+#include "kyoshin/cf/object/CfObjectModelInline.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
-
-// Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
-// groundProbeB ground probes.
 
 // name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
 const char* sMoveNeckJoint = "JUneck";
@@ -1033,11 +1033,11 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
             0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
         return;
     }
-    case 0:
-        linked = 0;
-        break;
     case 1:
         linked = 1;
+        break;
+    case 0:
+        linked = 0;
         break;
     }
     if (bone != nullptr) {
@@ -1138,199 +1138,135 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         // item carries a live state halfword, raise it on this object.
         if (mActor->CActorParam_getStatsEntry(0)->unk50 != nullptr) {
             if (mActor->CActorParam_getStatsEntry(0)->unk50->unk48 != 0) {
-                gatePresent(
-                    mActor->CActorParam_getStatsEntry(0)->unk50->unk48);
+                CActorParam_UnkStruct1* entry = mActor->CActorParam_getStatsEntry(0);
+                gatePresent(entry->unk50->unk48);
             }
         }
         if ((mActor->CActorParam_getStatsEntry(0)->mFlagsArray[1].flags & 0x400) != 0) {
             if (mActor->CActorParam_getStatsSlot() == 0) {
-                CfObjectImplMove::gateEventCmd(mActor->CActorParam_getStatsEntry(0)->unk50->unk48);
+                CActorParam_UnkStruct1* entry = mActor->CActorParam_getStatsEntry(0);
+                CfObjectImplMove::gateEventCmd(entry->unk50->unk48);
             }
         }
         mActor->CfObject_pushRefreshExtra(1.0f);
-        if (kind == 2 || kind == 0x11) {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
-                mActor->CActorParam_resetStatsSlot();
-            }
-        } else {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
+        if (kind != 2 && kind != 0x11) {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 if (kind == 0x2d) {
-                    u32 prev = (mActor->CActorParam_getMoveRecord())->unk48;
-                    if (mActor->CActorParam_getStagingStats()->unk48 == prev) {
+                    s32 prev = mActor->CActorParam_getMoveRecord()->unk48;
+                    s32 staged = mActor->CActorParam_getStagingStats()->unk48;
+                    if (staged == prev) {
                         mActor->CActorParam_reinitBattleStats();
                     }
                 } else {
                     mActor->CActorParam_reinitBattleStats();
                 }
             }
+        } else {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+                mActor->CActorParam_resetStatsSlot();
+            }
         }
     }
     if (kind == 0x31) {
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == nullptr) {
-            mActor->CActorParam_reinitBattleStats();
-        } else if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x800) == 0) {
-            mActor->CActorParam_reinitBattleStats();
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+            if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == nullptr ||
+                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0) {
+                mActor->CActorParam_reinitBattleStats();
+            }
         }
     }
     switch (kind) {
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 0xc:
-    case 0xf:
-    case 0x11:
-    case 0x17:
-    case 0x1b:
-    case 0x1e:
-    case 0x20:
-    case 0x21:
-    case 0x22:
-    case 0x23:
-    case 0x24:
-    case 0x25:
-    case 0x26:
-    case 0x27:
-    case 0x28:
-    case 0x29:
-    case 0x2a:
-    case 0x2b:
-    case 0x2c:
-    case 0x2d:
-    case 0x2e:
-    case 0x2f:
-    case 0x30: {
-        // Shared interrupt/cancel body: battle-gated vision refresh, then a
-        // sweep over the bound event object's state word.
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr &&
-            cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00 == mActor->field_0x74 &&
-            mActor->CBattleState_isStatusActive(0xf) == 0 &&
-            mActor->CBattleState_isStatusActive(9) == 0 &&
-            mActor->CBattleState_isStatusActive(0xc) == 0 &&
-            mActor->CBattleState_isStatusActive(0xb) == 0 &&
-            (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x800) == 0) {
-            cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->reset();
+    case 0x31:
+        // Leaving the move: end the vision this actor holds, then settle as for 1.
+        mActor->CfObjectMove_setEffectSlotBit(0);
+        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            if (vision->isOwner(mActor->field_0x74) &&
+                mActor->CBattleState_isStatusActive(0xf) == 0 &&
+                mActor->CBattleState_isStatusActive(9) == 0 &&
+                mActor->CBattleState_isStatusActive(0xc) == 0 &&
+                mActor->CBattleState_isStatusActive(0xb) == 0 &&
+                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0) {
+                cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->reset();
+            }
         }
-        cf::CfObjectActor* ac2 = mActor;
-        cf::CActParamAnimGame* evt = ac2->mTarget[0];
-        u32 t = (evt != nullptr) ? evt->field374 : 0;
-        if (t >= 0xb) {
-            t = (evt != nullptr) ? evt->field374 : 0;
-            if (t <= 0xf) {
-                t = (evt != nullptr) ? evt->field374 : 0;
-                if (t == 0xf && ac2->unk8C_3 >= 0x9c5 &&
-                    ac2->unk8C_3 <= 0x9c7) {
-                    ac2->dispatchItemLoad(0x10);
-                    goto tail;
+        // fall through
+    case 1: {
+        cf::CfObjectActor* actor = mActor;
+        if (actor->getMoveState() >= 0xb && actor->getMoveState() <= 0xf) {
+            if (actor->getMoveState() == 0xf && 0x9c5 <= actor->unk8C_3 && actor->unk8C_3 <= 0x9c7) {
+                actor->dispatchItemLoad(0x10);
+                break;
+            }
+            if (cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
+                cf::CfObjectActor* member = mActor;
+                if ((member->unk3374 & 0x08000000) == 0 &&
+                    actorHasStatus(member, 0x1d) == 0 &&
+                    actorHasStatus(mActor, 8) == 0 &&
+                    mActor->checkStateFlags(0x200) == 0) {
+                    cf::CBattleManager::getInstance()->registerBattleActor(mActor);
                 }
-                if (cf::CBattleManager::getInstance()->listHasValue(ac2) == 0) {
-                    cf::CfObjectActor* ac3 = mActor;
-                    if ((ac3->unk3374 & 8) == 0) {
-                        u32 v1d = *ac3->CActorState::unk4->getStateData();
-                        if (testActorStatus(ac3, &v1d, 0x1d) == 0) {
-                            cf::CfObjectActor* ac4 = mActor;
-                            u32 v8 = *ac4->CActorState::unk4->getStateData();
-                            if (testActorStatus(ac4, &v8, 8) == 0) {
-                                cf::CfObjectActor* ac5 = mActor;
-                                ac5->setStateBitMask(0x200);
-                                cf::CBattleManager::getInstance()->registerBattleActor(mActor);
-                            }
-                        }
-                    }
-                }
-                mActor->CfObjectMove_transferSlotBits(0x100);
-                mActor->dispatchItemLoad(6);
-                goto tail;
             }
-        }
-        t = (evt != nullptr) ? evt->field374 : 0;
-        if (t == 4) {
-            mActor->dispatchItemLoad(0x17);
-            goto tail;
-        }
-        t = (evt != nullptr) ? evt->field374 : 0;
-        if (t == 5) {
-            mActor->dispatchItemLoad(0x15);
-            goto tail;
-        }
-        t = (evt != nullptr) ? evt->field374 : 0;
-        if (t == 1) {
-            mActor->dispatchItemLoad(0x11);
-            goto tail;
-        }
-        t = (evt != nullptr) ? evt->field374 : 0;
-        if (t == 0xa) {
-            mActor->dispatchItemLoad(0x10);
-            goto tail;
-        }
-        {
-            cf::CfObjectActor* ac6 = mActor;
-            u32 v1 = *ac6->CActorState::unk4->getStateData();
-            if (testActorStatus(ac6, &v1, 1) != 0) {
-                goto tail;
-            }
-            cf::CfObjectActor* ac7 = mActor;
-            u32 v2 = *ac7->CActorState::unk4->getStateData();
-            if (testActorStatus(ac7, &v2, 2) != 0) {
-                goto tail;
-            }
-            mActor->CfObjectMove_transferSlotBits(0x200);
+            mActor->setStateBitFlag(0x100);
+            mActor->dispatchItemLoad(6);
+        } else if (actor->getMoveState() == 4) {
+            actor->dispatchItemLoad(0x17);
+        } else if (actor->getMoveState() == 5) {
+            actor->dispatchItemLoad(0x15);
+        } else if (actor->getMoveState() == 1) {
+            actor->dispatchItemLoad(0x11);
+        } else if (actor->getMoveState() == 0xa) {
+            actor->dispatchItemLoad(0x10);
+        } else if (actorHasStatus(actor, 1) == 0 && actorHasStatus(mActor, 2) == 0) {
+            mActor->setStateBitFlag(0x200);
             mActor->dispatchItemLoad(3);
         }
         break;
     }
-    case 7:
+    case 0x12:
         mActor->dispatchItemLoad(7);
-        mActor->CfObjectMove_transferSlotBits(0x100);
-        mActor->CfObjectMove_transferSlotBits(0x200);
+        mActor->setStateBitFlag(0x100);
+        mActor->setStateBitFlag(0x200);
         mActor->setStateBitMask(4);
         cf::CBattleManager::getInstance()->registerBattleActor(mActor);
         break;
-    case 0x1f:
+    case 0x1b:
         mActor->dispatchItemLoad(0x1f);
         break;
-    case 8: {
+    case 7:
         // Full teardown: clear counters, reset the move buffer state and hand
         // the actor back to the battle/voice managers.
+        mActor->CfObjectMove_setEffectSlotBit(0);
+        mActor->CfObjectMove_setEffectSlotBit(2);
         mActor->dispatchItemLoad(8);
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
-        mActor->CfObjectMove_attachEffectSlot(2, 0, -1, 0, 0);
-        mActor->CfObjectMove_transferSlotBits(0x200);
-        mActor->CfObjectMove_transferSlotBits(0x100);
-        cf::CfObjectActor* a4 = mActor;
-        a4->ring.queue.mSize = 0;
-        a4->ring.queue.mFront = 0;
+        mActor->setStateBitFlag(0x200);
+        mActor->setStateBitFlag(0x100);
+        mActor->ring.queue.clear();
         rebindHandler(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
         CCharVoiceMan_FlushPendingActorVoice(mActor);
         break;
-    }
-    case 0x10:
+    case 0x11:
         mActor->dispatchItemLoad(0x10);
         mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
         break;
-    case 0x16:
+    case 0xb:
         mActor->clearStateWord4();
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
-        mActor->CfObjectMove_attachEffectSlot(2, 0, -1, 0, 0);
+        mActor->CfObjectMove_setEffectSlotBit(0);
+        mActor->CfObjectMove_setEffectSlotBit(2);
         mActor->dispatchItemLoad(0x16);
         break;
-    case 0x15:
+    case 0xc:
         mActor->clearStateWord4();
         mActor->dispatchItemLoad(0x15);
         break;
-    case 0x18:
+    case 0x30:
         mActor->dispatchItemLoad(0x18);
         break;
-    case 0x19: {
-        // Release the presentation handler set unless either flag-word bit 30
-        // pair is live, in which case refresh vision first.
+    case 0x1d:
         mActor->clearStateWord4();
-        cf::CfObjectActor* a9 = mActor;
-        cf::CActParamAnimGame* e9 = a9->mTarget[0];
-        if ((a9->unk64 & 2) == 0 || (e9->field4EC & 2) == 0) {
-            e9->setAnimCount(0xb);
+        if ((mActor->unk64 & 2) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
+            mActor->mTarget[0]->setAnimCount(0xb);
             mActor->dispatchItemLoad(0x19);
         }
         mActor->CBattleState_clearStatusId(0x10);
@@ -1338,13 +1274,10 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->CBattleState_clearStatusId(0xf0);
         mActor->CBattleState_clearStatusId(0xf1);
         break;
-    }
-    case 0x1a: {
+    case 0x1e:
         mActor->clearStateWord4();
-        cf::CfObjectActor* aa = mActor;
-        cf::CActParamAnimGame* ea = aa->mTarget[0];
-        if ((aa->unk64 & 2) == 0 || (ea->field4EC & 2) == 0) {
-            ea->setAnimCount(0xb);
+        if ((mActor->unk64 & 2) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
+            mActor->mTarget[0]->setAnimCount(0xb);
             mActor->dispatchItemLoad(0x1a);
         }
         mActor->CBattleState_clearStatusId(0x10);
@@ -1353,127 +1286,90 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->CBattleState_clearStatusId(0xf0);
         mActor->CBattleState_clearStatusId(0xf1);
         break;
-    }
-    case 0x1c:
-    case 0x31: {
-        // Reset body: clear both request words and the embedded handlers,
-        // then re-arm the move buffer bookkeeping.
+    case 5:
+        // Reset body: drop the effect slots and the queued actions.
         mActor->mTarget[0]->setAnimCount(0xb);
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
-        mActor->CfObjectMove_attachEffectSlot(1, 0, -1, 0, 0);
-        mActor->CfObjectMove_attachEffectSlot(2, 0, -1, 0, 0);
+        mActor->CfObjectMove_setEffectSlotBit(0);
+        mActor->CfObjectMove_setEffectSlotBit(1);
+        mActor->CfObjectMove_setEffectSlotBit(2);
         mActor->clearStateWord4();
-        cf::CfObjectActor* ab = mActor;
-        ab->ring.queue.mSize = 0;
-        ab->ring.queue.mFront = 0;
+        mActor->ring.queue.clear();
         mActor->dispatchItemLoad(0x1c);
         mActor->unkB18 = 0;
         mActor->ring.unk4 &= ~0x10;
         break;
-    }
-    case 0x1d:
-        mActor->CActorState::unk4->clearStateFlags8(0x200000);
-        mActor->CActorState::unk4->clearStateFlags8(0x400000);
+    case 0x2f:
+        mActor->CActorState::unk4->clearStateFlags8(0x02000000);
+        mActor->CActorState::unk4->clearStateFlags8(0x04000000);
         mActor->dispatchItemLoad(0x1d);
         break;
-    case 9:
-    case 0xa:
-    case 0xb: {
-        // Knockback-strength scaling: the registered probe gates the float
-        // dance driven by the slot-0x218 signed halfword.
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
+    case 2: {
+        // Under status 9 the refresh rate follows the actor's field_28 percentage.
+        mActor->CfObjectMove_setEffectSlotBit(0);
         cf::CBattleManager::getInstance()->initBattleActorState(mActor, extraParam);
-        if (mActor->CActorParam_getBattleStats()->unk48 >= 0x10) {
+        if ((s32)mActor->CActorParam_getBattleStats()->unk48 >= 0x10) {
             mActor->dispatchItemLoad(0xa);
-        } else if (mActor->CActorParam_getBattleStats()->unk48 >= 7) {
+        } else if ((s32)mActor->CActorParam_getBattleStats()->unk48 >= 7) {
             mActor->dispatchItemLoad(0xb);
         } else {
             mActor->dispatchItemLoad(9);
         }
-        cf::CfObjectActor* aT = mActor;
-        u32 v9 = *aT->CActorState::unk4->getStateData();
-        if (testActorStatus(aT, &v9, 9) == 0) {
-            f32 val = ((CfVf218Result*)mActor->CActorParam_UnkVirtualFunc97())->field_28;
+        if (actorHasStatus(mActor, 9) != 0) {
+            f32 val = mActor->CActorParam_UnkVirtualFunc97()->field_28;
             if (val > 0.0f) {
                 mActor->CfObject_pushRefreshExtra(1.0f + val / 100.0f);
             } else {
-                mActor->CfObject_pushRefreshExtra(1.0f /
-                    (1.0f + (-val / 100.0f)));
+                mActor->CfObject_pushRefreshExtra(1.0f / (1.0f + -val / 100.0f));
             }
-            if (mActor->CfObject_readRefreshValue() == 0.0f) {
+            if (0.0f == mActor->CfObject_readRefreshValue()) {
                 mActor->CfObject_pushRefreshExtra(1.0f);
             }
         }
         break;
     }
-    case 0xd:
-    case 0xe: {
-        cf::CfObjectActor* ad = mActor;
-        u32 v802 = *ad->CActorState::unk4->getStateData();
-        if (testActorStatus(ad, &v802, 0x802) != 0) {
+    case 4:
+        if (actorHasStatus(mActor, 0x802) != 0) {
             mActor->dispatchItemLoad(0xe);
             mActor->setStateBitMask(0x100);
-            goto tail;
+        } else if (actorHasStatus(mActor, 0x805) != 0) {
+            mActor->dispatchItemLoad(0xf);
+        } else {
+            mActor->dispatchItemLoad(0xd);
         }
-        cf::CfObjectActor* ae = mActor;
-        u32 v805 = *ae->CActorState::unk4->getStateData();
-        if (testActorStatus(ae, &v805, 0x805) != 0) {
-            mActor->setStateBitMask(0x100);
-        }
-        mActor->dispatchItemLoad(0xd);
         break;
-    }
-    case 0x12: {
-        cf::CfObjectActor* af = mActor;
-        u32 v802 = *af->CActorState::unk4->getStateData();
-        if (testActorStatus(af, &v802, 0x802) != 0) {
+    case 0x2c:
+        if (actorHasStatus(mActor, 0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x12);
         break;
-    }
-    case 0x13: {
-        cf::CfObjectActor* ag = mActor;
-        u32 v802 = *ag->CActorState::unk4->getStateData();
-        if (testActorStatus(ag, &v802, 0x802) != 0) {
+    case 0x2e:
+        if (actorHasStatus(mActor, 0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x13);
         break;
-    }
-    case 0x14: {
-        cf::CfObjectActor* ah = mActor;
-        u32 v802 = *ah->CActorState::unk4->getStateData();
-        if (testActorStatus(ah, &v802, 0x802) != 0) {
+    case 0x2d:
+        if (actorHasStatus(mActor, 0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x14);
         break;
     }
-    default:
-        break;
-    }
-tail:
+
     // Partner forward: when this actor links a partner (mActionSrcHandle), swap
     // the bound move objects through slot 0x110 and replay the transition on
     // the partner actor; otherwise clear the link.
-    {
-        if (mActor->mActionSrcHandle != 0) {
-            cf::CfObjectActor* other =
-                MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
-            if (other != nullptr && other->mTarget[0] != 0) {
-                void* moved = ((CfBoundObj*)mActor->CfObject_getCurrentTarget())->field_0x18;
-                ((CfBoundObj*)other->CfObject_getCurrentTarget())->field_0x18 = moved;
-                u32 xfer = mActor->CfObjectActor_getActionSrcId();
-                other->CfObjectMove_setTargetC4Arg(xfer);
-                cf::CActParamAnimGame* oEvt = other->mTarget[0];
-                cf::CActParamAnimGame* sEvt = mActor->mTarget[0];
-                oEvt->setAnimCount((sEvt != nullptr) ? sEvt->field374 : 0);
-                other->setAnimModeArgs(kind, 0, -1, 1);
-                mActor->CfObjectActor_clearActionSrcId();
-            } else {
-                mActor->mActionSrcHandle = 0;
-            }
+    if (mActor->mActionSrcHandle != 0) {
+        cf::CfObjectActor* other = MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
+        if (other != nullptr && other->mTarget[0] != nullptr) {
+            other->CfObject_getCurrentTarget()->mField18 = mActor->CfObject_getCurrentTarget()->mField18;
+            other->CfObjectMove_setTargetC4Arg(mActor->CfObjectActor_getActionSrcId());
+            other->mTarget[0]->setAnimCount(mActor->getMoveState());
+            other->setAnimModeArgs(kind, 0, -1, 1);
+            mActor->CfObjectActor_clearActionSrcId();
+        } else {
+            mActor->mActionSrcHandle = 0;
         }
     }
 }
@@ -1742,10 +1638,9 @@ void cf::CfObjectImplMove::presentEffect() {
     cf::CfObjectEff* mgr =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
     mgr->CfObject_setMoveTargetVec(&vec);
-    CScnItemModelNw4r* evp = mDriver->mSubObj98;
-    f32 epos[4] = {evp->mEnvLight.mAmbMul.x, evp->mEnvLight.mAmbMul.y, evp->mEnvLight.mAmbMul.z,
-        lbl_eu_80666C64};
-    mgr->setChildV40__(epos);
+    ml::CCol4 color;
+    mDriver->getAmbientColor(color);
+    mgr->setChildV40__(&color);
     if (flag == 0) {
         f32 vol = gmScene->getFadeColor()->a;
         CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
@@ -1754,449 +1649,248 @@ void cf::CfObjectImplMove::presentEffect() {
     mField24 = 14.0f;
 }
 
-// Contact/move-start driver: transforms the contact point into world space,
-// runs the screen-edge checks, then either fires the fixed 0xce presentation
-// chain or selects tiered move/sound ids from the move state (+0x4ac) and
-// drives the effect-manager orientation update (quaternion decomposition of
-// the surface-relative direction into the slot-0xbc angle triple).
+// name-guess: contact sound at the actor, faded with the screen; silent while a
+// splash is still sounding.
+inline void cf::CfObjectImplMove::playContactSound(int sndId) {
+    if (sMoveImplEffectCooldown != 0) {
+        return;
+    }
+    u32 handle = mDriver->field_0x74;
+    CfSoundMan_PlayActorParam(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
+}
+
+// Footstep contact: finds the ground under the contact point, then plays the
+// effect and sound that go with the ground attribute (field4AC of the driver's
+// anim params). Above water the splash takes over.
 void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
-    if (mDriver->mSubObj98 == 0) {
+    cf::CfObjectMove* driver = mDriver;
+    if (driver->mSubObj98 == nullptr) {
         return;
     }
-    if (mDriver->mTarget[0] == 0) {
+    if (driver->mTarget[0] == nullptr) {
         return;
     }
-    if ((mDriver->mTarget[0]->field0C & 2) == 0) {
+    if ((driver->mTarget[0]->field0C & 2) == 0) {
         return;
     }
 
-    // World-space transform of the contact point (matrix from the driver or
-    // the shared presentation matrix + 0x48).
-    void* mtx;
-    if ((s8)param->field_1C == 0) {
-        mtx = &mDriver->mSubObj98->getLeafActData()->mLocalMat;
+    // The contact point is local to the named node, or to the model itself.
+    ml::CMat34* mtx;
+    if (param->boneName[0] == '\0') {
+        mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
     } else {
-        mtx = mDriver->CfObject_findNodeMatrix((const char*)&param->field_1C);
+        mtx = reinterpret_cast<ml::CMat34*>(driver->CfObject_findNodeMatrix(param->boneName));
     }
     if (mtx == nullptr) {
         return;
     }
-    ml::CVec3 world;
-    PSMTXMultVec((const f32(*)[4])mtx, (Vec*)&param->field_10[0], world);
+    ml::CVec3 pos;
+    mtx->mul(pos, param->mPos);
 
-    // Lift by the constant Y offset, run the screen probe on a copy of the
-    // lifted point; the normal buffer is filled by ScnRes_CopyEntryMid.
-    if (ScnRes_VertRayForward_E398(&(world + ml::CVec3(0.0f, 0.3f, 0.0f)), -1.0f, 0.0f, 0, 0, 0) == 0) {
+    if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -1.0f, 0.0f) == 0) {
         return;
     }
-    ScnRes_CopyEntryHead(&world, 0);
-    ml::CVec3 nrm;
-    ScnRes_CopyEntryMid(&nrm, 0);
+    ScnRes_CopyEntryHead(&pos, 0);
+    ml::CVec3 normal;
+    ScnRes_CopyEntryMid(&normal, 0);
 
-    // Only assigned on the early path; the orientation block below reads the
-    // stack slot stale on the tier-selection path (matches retail).
-    f32 timer98;
     if (mDriver->mTarget[0]->field4F8 > 0.0f) {
+        // In water.
         if (mDriver->mTarget[0]->field4AC == 8) {
             return;
         }
-        if (param->field_0xA == 0x13 &&
-            mDriver->mTarget[0]->field4F8 >= 0.1f) {
+        if (param->field_0xA == 0x13 && mDriver->mTarget[0]->field4F8 >= 0.1f) {
             presentEffect();
             return;
         }
         if (!(mDriver->mTarget[0]->field4F8 <= 0.6f)) {
             return;
         }
-        // Early presentation path: attach effect 0x15 at the contact point
-        // and fire the fixed 0xce sound chain.
-        timer98 = 0.01f +
-                  mDriver->mTarget[0]->field4FC;
-        cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
-        mgr->CfObject_setMoveTargetVec(&world);
-        CScnItemModelNw4r* evt = mDriver->mSubObj98;
-        f32 epos[4] = {evt->mEnvLight.mAmbMul.x, evt->mEnvLight.mAmbMul.y, evt->mEnvLight.mAmbMul.z,
-            lbl_eu_80666C64};
-        mgr->setChildV40__(epos);
-        if (sMoveImplEffectCooldown != 0) {
-            return;
-        }
-        f32 vol = gmScene->getFadeColor()->a;
-        u32 handle = mDriver->field_0x74;
-        CfSoundMan_PlayActorParam(0, 0xce, handle,
-            0.3f * (1.0f - vol), 30.0f);
+        f32 waterY = mDriver->mTarget[0]->field4FC;
+        pos.y = 0.01f + waterY;
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
+        eff->CfObject_setMoveTargetVec(&pos);
+        ml::CCol4 color;
+        mDriver->getAmbientColor(color);
+        eff->setChildV40__(&color);
+        playContactSound(0xce);
         return;
     }
 
-    // Tier selection: map (request mode byte, move state) to an effect id
-    // (effId, -1 = skip) and a sound id (sndId, -1 = none).
+    // Effect and sound by ground attribute; -1 = none.
     int effId = -1;
-    u32 sndId = (u32)-1;
-    u32 state = mDriver->mTarget[0]->field4AC;
-    u8 sel = param->field_0xA;
-    if (sel == 0) {
-        if (state == 4) {
-            sndId = state + 0xc9;
+    int sndId = -1;
+    s32 attr = mDriver->mTarget[0]->field4AC;
+    if (param->field_0xA == 0) {
+        sndId = attr + 0xc9;
+        if (attr == 4) {
             effId = 0x17;
-        } else if (state == 5) {
+        } else if (attr == 5) {
             sndId = 0xcf;
             effId = 0x18;
-            if ((mDriver->unk64 & 2) != 0 &&
-            mDriver->unk8C_3 == 6) {
+            if ((mDriver->unk64 & 2) != 0 && mDriver->unk8C_3 == 6) {
                 effId = 0x1a;
             }
-        } else if (state == 6) {
+        } else if (attr == 6) {
             effId = 0x19;
             sndId = 0xd1;
-        } else if (state == 7) {
+        } else if (attr == 7) {
             sndId = 0xd2;
         }
-    } else if (sel == 0x13) {
-        sndId = state + 0xd3;
-        if (state <= 3) {
+    } else if (param->field_0xA == 0x13) {
+        sndId = attr + 0xd3;
+        if (attr >= 0 && attr <= 3) {
             effId = 0x2b;
-        } else if (state == 4) {
+        } else if (attr == 4) {
             effId = 0x29;
-        } else if (state == 5) {
+        } else if (attr == 5) {
             effId = 0x32;
             sndId = 0xda;
         }
         if (mDriver->mTarget[0]->field39C < -6.0f) {
             effId += 1;
         }
-        if (state == 6) {
+        if (attr == 6) {
             effId = 0x19;
             sndId = 0xdb;
-        } else if (state == 7) {
+        } else if (attr == 7) {
             sndId = 0xd3;
         }
     }
 
-    if (effId >= 0 && state != 1 && state != 2 &&
-        (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
-        // Orientation update: spawn the tiered effect, rebuild its rotation
-        // from the move direction (quaternion toward the surface normal),
-        // then decompose into the angle triple.
-        cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
-        timer98 += 0.05f;
-        if (state == 5) {
-            timer98 += 0.04f;
+    if (effId >= 0 && attr != 1 && attr != 2 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
+        pos.y += 0.05f;
+        if (attr == 5) {
+            pos.y += 0.04f;
         }
-        mgr->CfObject_setMoveTargetVec(&world);
-        cf::CActParamAnimGame* mv = mDriver->mTarget[0];
-        f32 ang = 0.5f * mv->field444;
-        f32 k = 40.743664f * ang;
-        (void)nw4r::math::SinFIdx(ang);
-        Quaternion dirq;
-        dirq.x = ml::CVec3::unitY.x * k;
-        dirq.y = ml::CVec3::unitY.y * k;
-        dirq.z = ml::CVec3::unitY.z * k;
-        f32 k2 = 40.743664f * ang;
-        dirq.w = k2;
-        (void)nw4r::math::CosFIdx(k2);
-        f32 d = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&ml::CVec3::unitY,
-                                    (const nw4r::math::VEC3*)&nrm);
+        eff->CfObject_setMoveTargetVec(&pos);
 
-        // Rotation quaternion from unitY toward the surface normal.
-        Quaternion q;
-        if (d < -0.9999f) {
-            q.x = 0.0f;
-            q.y = 1.0f;
-            q.z = 0.0f;
-            q.w = 0.0f;
-        } else {
-            Vec cross;
-            PSVECCrossProduct((const Vec*)&ml::CVec3::unitY,
-                              (const Vec*)&nrm, &cross);
-            f32 m = 2.0f * (1.0f + d);
-            f32 norm = nw4r::math::FSqrt(m);
-            f32 inv = 1.0f / norm;
-            q.x = cross.x * inv;
-            q.y = cross.y * inv;
-            q.z = cross.z * inv;
-            q.w = 0.5f * norm;
-        }
-        PSQUATMultiply(&q, &dirq, &q);
-
-        // Quaternion -> angle triple (pitch clamped to +/-pi/2; the doubled
-        // clamp sequence mirrors retail).
-        f32 dy2 = q.y + q.y;
-        f32 dz2 = q.z + q.z;
-        f32 dx2 = q.x + q.x;
-        f32 pitch = q.w * dy2 - q.x * dz2;
-        if (pitch >= 1.0f) {
-            pitch = 1.0f;
-        } else if (pitch <= -1.0f) {
-            pitch = -1.0f;
-        }
-        if (pitch < -1.0f) {
-            pitch = -1.0f;
-        }
-        if (pitch > 1.0f) {
-            pitch = 1.0f;
-        }
-        pitch = nw4r::math::AsinRad(pitch);
-        f32 axd = q.x * dx2;
-        f32 axy = q.x * dy2;
-        f32 azd = q.z * dz2;
-        f32 awd = q.w * dz2;
-        f32 angs[3];
-        f32 lim = ml::halfpi;
-        if (pitch < lim) {
-            if (pitch > -lim) {
-                f32 ayd = q.y * dy2;
-                f32 awx = q.w * dx2;
-                angs[0] = 0.024543693f *
-                          nw4r::math::Atan2FIdx(
-                              q.y * dz2 + awx,
-                              1.0f - (axd + ayd));
-                angs[2] = 0.024543693f *
-                          nw4r::math::Atan2FIdx(
-                              axy + awd,
-                              1.0f - (ayd + azd));
-            } else {
-                angs[2] = 0.0f;
-                angs[0] = -(0.024543693f *
-                            nw4r::math::Atan2FIdx(
-                                axy - awd,
-                                1.0f - (axd + azd)));
-            }
-        } else {
-            angs[2] = 0.0f;
-            angs[0] = 0.024543693f *
-                      nw4r::math::Atan2FIdx(
-                          axy - awd,
-                          1.0f - (axd + azd));
-        }
-        mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
-        CScnItemModelNw4r* evt2 = mDriver->mSubObj98;
-        f32 epos2[4] = {evt2->mEnvLight.mAmbMul.x, evt2->mEnvLight.mAmbMul.y, evt2->mEnvLight.mAmbMul.z,
-            lbl_eu_80666C64};
-        mgr->setChildV40__(epos2);
+        // Turn to the driver's heading, then tilt onto the ground.
+        ml::CQuat heading;
+        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->field444);
+        ml::CQuat quat;
+        quat.setFromTo(ml::CVec3::unitY, normal);
+        quat *= heading;
+        ml::CVec3 rot;
+        quat.getRotXYZ(&rot);
+        eff->CfObject_setRotVec(&rot);
+        ml::CCol4 color;
+        mDriver->getAmbientColor(color);
+        eff->setChildV40__(&color);
     }
 
-    // Tail: tiered impact sound.
-    if ((int)sndId >= 0 && sMoveImplEffectCooldown == 0) {
-        f32 vol = gmScene->getFadeColor()->a;
-        u32 handle = mDriver->field_0x74;
-        CfSoundMan_PlayActorParam(0, sndId, handle,
-            0.3f * (1.0f - vol), 30.0f);
+    if (sndId >= 0) {
+        playContactSound(sndId);
     }
 }
 
-// Impact-effect spawner: transforms the incoming contact point into world
-// space, runs the screen/ground probes, then either fires the fixed 0x2d dust
-// effect (short-timer path) or rebuilds the effect orientation from the move
-// direction (quaternion decomposition into the slot-0xbc angle triple) before
-// the tiered impact sound.
+// Landing contact of a large body: same ground search as groundProbeA with a
+// longer ray; the sound (and the effect size of enemies) follows the model's
+// bounding radius.
 void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
-    cf::CfObjectMove* drv = mDriver;
-    if (drv->mSubObj98 == 0)
+    cf::CfObjectMove* driver = mDriver;
+    if (driver->mSubObj98 == nullptr) {
         return;
-    if (drv->mTarget[0] == 0)
-        return;
-    if ((drv->mTarget[0]->field0C & 2) == 0)
-        return;
-
-    // Contact point -> world space: driver matrix (slot 0x120) or the shared
-    // presentation matrix + 0x48.
-    void* mtx;
-    if ((s8)param->field_1C != 0) {
-        mtx = drv->CfObject_findNodeMatrix((const char*)&param->field_1C);
-    } else {
-        mtx = &drv->mSubObj98->getLeafActData()->mLocalMat;
     }
-    if (mtx == nullptr)
+    if (driver->mTarget[0] == nullptr) {
         return;
-
-    ml::CVec3 world;
-    PSMTXMultVec((const f32(*)[4])mtx, (Vec*)&param->field_10[0],
-                 world);
-
-    // Lift to presentation height and run the screen/ground probes; the
-    // probe buffer at +0xa0 receives the surface normal used below.
-    if (ScnRes_VertRayForward_E398(&(world + ml::CVec3(0.0f, 0.3f, 0.0f)), -3.0f, 0.0f, 0, 0, 0) == 0)
+    }
+    if ((driver->mTarget[0]->field0C & 2) == 0) {
         return;
-    ScnRes_CopyEntryHead(&world, 0);
-    ml::CVec3 nrm;
-    ScnRes_CopyEntryMid(&nrm, 0);
+    }
 
-    f32 scale =
-        mDriver->mSubObj98->mBoundRadius;   // f26
-    f32 timer = mDriver->mTarget[0]->field4F8;
-    // NOTE: retail only initializes t on the short-timer path; the long path
-    // reads the stack slot stale and adds its offsets to garbage.
-    f32 t;
-    u32 sndId;
-    if (timer > 0.0f) {
-        if (timer > 0.6f)
+    ml::CMat34* mtx;
+    if (param->boneName[0] == '\0') {
+        mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
+    } else {
+        mtx = reinterpret_cast<ml::CMat34*>(driver->CfObject_findNodeMatrix(param->boneName));
+    }
+    if (mtx == nullptr) {
+        return;
+    }
+    ml::CVec3 pos;
+    mtx->mul(pos, param->mPos);
+
+    if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -3.0f, 0.0f) == 0) {
+        return;
+    }
+    ScnRes_CopyEntryHead(&pos, 0);
+    ml::CVec3 normal;
+    ScnRes_CopyEntryMid(&normal, 0);
+
+    f32 radius = mDriver->mSubObj98->mBoundRadius;
+    if (mDriver->mTarget[0]->field4F8 > 0.0f) {
+        // In water.
+        if (!(mDriver->mTarget[0]->field4F8 <= 0.6f)) {
             return;
-        t = 0.01f +
-            mDriver->mTarget[0]->field4FC;
-        cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
-        if (mgr == nullptr)
-            return;
-        mgr->CfObject_setMoveTargetVec(&world);
-        f32 epos[4];
-        epos[0] = mDriver->mSubObj98->mEnvLight.mAmbMul.x;
-        epos[1] = mDriver->mSubObj98->mEnvLight.mAmbMul.y;
-        epos[2] = mDriver->mSubObj98->mEnvLight.mAmbMul.z;
-        epos[3] = 1.0f;
-        mgr->setChildV40__(epos);
-        if ((mDriver->unk64 & 0x10) != 0) {
-            ml::CVec3 sv;
-            sv.x = 0.6f * scale;
-            sv.y = sv.x;
-            sv.z = sv.x;
-            mgr->setChild34Sc_(&sv);
         }
-        sndId = 0x19a;
-        if (scale > 12.0f)
+        f32 waterY = mDriver->mTarget[0]->field4FC;
+        pos.y = 0.01f + waterY;
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
+        eff->CfObject_setMoveTargetVec(&pos);
+        ml::CCol4 color;
+        mDriver->getAmbientColor(color);
+        eff->setChildV40__(&color);
+        if ((mDriver->unk64 & 4) != 0) {
+            eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
+        }
+        int sndId = 0x19a;
+        if (radius > 12.0f) {
             sndId = 0x19d;
-        else if (scale > 8.0f)
+        } else if (radius > 8.0f) {
             sndId = 0x19c;
-        else if (scale > 2.0f)
+        } else if (radius > 2.0f) {
             sndId = 0x19b;
-    } else {
-        u32 state = mDriver->mTarget[0]->field4AC;
-        int effId = 0x2b;
-        if (state == 4)
-            effId = 0x29;
-        else if (state == 5)
-            effId = 0x32;
-        else if (state == 6)
-            effId = 0x18;
-        effId++;
-        if (effId >= 0 && state != 1 &&
-            (mDriver->mTarget[0]->field4EC &
-             0x01000000) == 0) {
-            // Orientation update: rebuild the effect rotation from the move
-            // direction. dirQuat is unitY scaled by k with w = k.
-            t += 0.05f;
-            if (state == 5)
-                t += 0.04f;
-            cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(
-                cf::CfGameManager::createNpcActor(effId));
-            mgr->CfObject_setMoveTargetVec(&world);
-            f32 ang = 0.5f *
-                      mDriver->mTarget[0]->field444;
-            f32 k = 40.743664f * ang;
-            f32 sy = nw4r::math::SinFIdx(k);
-            Quaternion dirq;
-            dirq.x = ml::CVec3::unitY.x * k;
-            dirq.y = ml::CVec3::unitY.y * k;
-            dirq.z = ml::CVec3::unitY.z * k;
-            f32 cy = nw4r::math::CosFIdx(k);
-            dirq.w = k;
-            (void)sy;
-            (void)cy;
-            f32 d = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&dirq,
-                                        (const nw4r::math::VEC3*)&nrm);
-
-            // Rotation quaternion from unitY toward the surface normal,
-            // then compose with the direction quaternion.
-            Quaternion q;
-            if (d < -0.9999f) {
-                q.x = 0.0f;
-                q.y = 1.0f;
-                q.z = 0.0f;
-                q.w = 0.0f;
-            } else {
-                Vec cross;
-                PSVECCrossProduct((const Vec*)&ml::CVec3::unitY,
-                                  (const Vec*)&nrm, &cross);
-                f32 m = 2.0f * (1.0f + d);
-                f32 norm = nw4r::math::FSqrt(m);
-                f32 inv = 1.0f / norm;
-                q.x = cross.x * inv;
-                q.y = cross.y * inv;
-                q.z = cross.z * inv;
-                q.w = 0.5f * norm;
-            }
-            PSQUATMultiply(&q, &dirq, &q);
-
-            // Quaternion -> angle triple for the effect's slot-0xbc setter.
-            f32 dx = q.x + q.x;
-            f32 dy = q.y + q.y;
-            f32 dz = q.z + q.z;
-            f32 sp = -(q.x * dz - q.w * dy);
-            if (sp > 1.0f)
-                sp = 1.0f;
-            else if (sp <= -1.0f)
-                sp = -1.0f;
-            if (sp < -1.0f)
-                sp = -1.0f;
-            if (sp > 1.0f)
-                sp = 1.0f;
-            f32 pitch = asin(sp);
-            f32 lim = ml::halfpi;
-            f32 axd = q.x * dx;
-            f32 axy = q.x * dy;
-            f32 azdz = q.z * dz;
-            f32 awdz = q.w * dz;
-            f32 angs[3];
-            angs[1] = pitch;
-            if (pitch < lim) {
-                if (pitch > -lim) {
-                    f32 aydy = q.y * dy;
-                    f32 aydz = q.y * dz;
-                    f32 awdx = q.w * dx;
-                    angs[0] = 0.024543693f *
-                              nw4r::math::Atan2FIdx(
-                                  aydz + awdx,
-                                  1.0f - (axd + aydy));
-                    angs[2] = 0.024543693f *
-                              nw4r::math::Atan2FIdx(
-                                  axy + awdz,
-                                  1.0f - (aydy + azdz));
-                } else {
-                    angs[2] = 0.0f;
-                    angs[0] = -(0.024543693f *
-                                nw4r::math::Atan2FIdx(
-                                    axy - awdz,
-                                    1.0f - (axd + azdz)));
-                }
-            } else {
-                angs[2] = 0.0f;
-                angs[0] = 0.024543693f *
-                          nw4r::math::Atan2FIdx(
-                              axy - awdz,
-                              1.0f - (axd + azdz));
-            }
-            mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
-            f32 epos[4];
-            epos[0] = mDriver->mSubObj98->mEnvLight.mAmbMul.x;
-            epos[1] = mDriver->mSubObj98->mEnvLight.mAmbMul.y;
-            epos[2] = mDriver->mSubObj98->mEnvLight.mAmbMul.z;
-            epos[3] = 1.0f;
-            mgr->setChildV40__(epos);
-            if ((mDriver->unk64 & 0x10) != 0) {
-                ml::CVec3 sv;
-                sv.x = 0.6f * scale;
-                sv.y = sv.x;
-                sv.z = sv.x;
-                mgr->setChild34Sc_(&sv);
-            }
         }
-        sndId = 0x196;
-        if (scale > 12.0f)
-            sndId = 0x199;
-        else if (scale > 8.0f)
-            sndId = 0x198;
-        else if (scale > 2.0f)
-            sndId = 0x197;
-    }
-    // Shared tail: tiered impact sound at the scene volume.
-    if (sMoveImplEffectCooldown != 0)
+        playContactSound(sndId);
         return;
-    u32 handle = mDriver->field_0x74;
-    f32 vol = gmScene->getFadeColor()->a;
-    CfSoundMan_PlayActorParam(0, sndId, handle,
-                  0.3f * (1.0f - vol),
-                  30.0f);
+    }
+
+    s32 attr = mDriver->mTarget[0]->field4AC;
+    int effId = 0x2b;
+    if (attr == 4) {
+        effId = 0x29;
+    } else if (attr == 5) {
+        effId = 0x32;
+    }
+    effId += 1;
+    if (attr == 6) {
+        effId = 0x19;
+    }
+    if (effId >= 0 && attr != 1 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
+        pos.y += 0.05f;
+        if (attr == 5) {
+            pos.y += 0.04f;
+        }
+        eff->CfObject_setMoveTargetVec(&pos);
+
+        ml::CQuat heading;
+        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->field444);
+        ml::CQuat quat;
+        quat.setFromTo(ml::CVec3::unitY, normal);
+        quat *= heading;
+        ml::CVec3 rot;
+        quat.getRotXYZ(&rot);
+        eff->CfObject_setRotVec(&rot);
+        ml::CCol4 color;
+        mDriver->getAmbientColor(color);
+        eff->setChildV40__(&color);
+        if ((mDriver->unk64 & 4) != 0) {
+            eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
+        }
+    }
+
+    int sndId = 0x196;
+    if (radius > 12.0f) {
+        sndId = 0x199;
+    } else if (radius > 8.0f) {
+        sndId = 0x198;
+    } else if (radius > 2.0f) {
+        sndId = 0x197;
+    }
+    playContactSound(sndId);
 }
 
 void cf::CfObjectImplMove::releaseEffect(CfObjectEff* eff) {

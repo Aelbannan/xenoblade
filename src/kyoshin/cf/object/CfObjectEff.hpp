@@ -112,7 +112,7 @@ public:
     void setChildB59__(s8 val);
     void setChildScl__(float first, float second);
     void setChildF50G_(float v);
-    void setChildV40__(const f32* src);
+    void setChildV40__(const ml::CCol4* src);
     void setChild5CFl_(int flag);
     void setChild34Sc_(const ml::CVec3* scale);
     void bindPartnerO_(CfObjectModel* object, IEffectAct* partner);

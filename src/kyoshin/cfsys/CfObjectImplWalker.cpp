@@ -307,7 +307,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
             goto L35D8;
         }
         u8 b = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
-        bool ok = (cf::CHAIN_STATE_LINK_SCAN <= b && b <= cf::CHAIN_STATE_RELINK_18);
+        bool ok = (cf::CHAIN_STATE_START <= b && b <= cf::CHAIN_STATE_END_VOICES);
         if (ok) {
             if (mActor->CActorParam_getBattleStats()->unk4 != 0) goto L35D8;
         }

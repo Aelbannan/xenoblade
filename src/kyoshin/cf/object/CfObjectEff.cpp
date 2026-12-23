@@ -208,7 +208,7 @@ void cf::CfObjectEff::setChildF50G_(float v) {
     if (child != nullptr) child->field_0x50 = v;
 }
 
-void cf::CfObjectEff::setChildV40__(const f32* src) {
+void cf::CfObjectEff::setChildV40__(const ml::CCol4* src) {
     CSchedule* child = mChildEff;
     if (child == nullptr) return;
     // Retail moves the tint as four interleaved 32-bit words (lwz r0/stw r0

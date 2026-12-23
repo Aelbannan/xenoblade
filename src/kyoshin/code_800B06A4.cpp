@@ -94,7 +94,7 @@ extern const float gmFieldCountdownStart = 180.0f;
 
 void loadLayoutScales() {
     void* tbl = ::cf::CfBdat::spFldMapListFileData;
-    u32 row = gCurFldMapRow;
+    int row = gCurFldMapRow;
     sFactoryEventReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_disp_r", row));
     sTboxReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_release_h", row));
     sTboxBaseReslistSize = BdatValue::toU8(getBdatStringColumnValue(tbl, "ene_release_r", row));
@@ -532,7 +532,7 @@ void UnkClass_805764CC::rebuildReslistC28() {
 
     for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
         cf::CfObject* data = *it;
-        s32 type = static_cast<cf::CfObjectModel*>(data)->field_0x94;
+        s32 type = static_cast<cf::CfObjectColl*>(data)->field_0x94;
         if (type == 1 || type == 6) {
             poolInsertThunk(&field_0xC28, data);
         }
@@ -3511,7 +3511,7 @@ void UnkClass_805764CC::fillReslistC28(int id) {
 
     for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
         cf::CfObject* data = *it;
-        cf::CfObjectModel* payload = static_cast<cf::CfObjectModel*>(data);
+        cf::CfObjectColl* payload = static_cast<cf::CfObjectColl*>(data);
         s32 type = payload->field_0x94;
         if (type == 5 && id == (u16)payload->field_0x9C) {
             poolInsertThunk(&field_0xC28, data);

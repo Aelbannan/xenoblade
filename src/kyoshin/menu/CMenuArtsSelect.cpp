@@ -1,4 +1,3 @@
-#define CTTASK_INLINE_DTOR
 #define IWORK_EVENT_INLINE_DTOR
 
 // The base classes are declared in this order (IScnRender last): MWCC emits their RTTI
@@ -2349,19 +2348,4 @@ void CMenuArtsSelect::bindEntryPanes() {
     unk26C[4] = unk80->GetRootPane()->FindPaneByName("pic_messwin04", true);
     unk26C[5] = unk80->GetRootPane()->FindPaneByName("txt_suject", true);
     unk26C[6] = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
-}
-
-// CTTask<IUIBattle> members: retail has them after the class's own functions.
-template<>
-void CTTask<IUIBattle>::Move() {
-    if (mMoveFunc) {
-        (static_cast<IUIBattle*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<IUIBattle>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<IUIBattle*>(this)->*mDrawFunc)();
-    }
 }

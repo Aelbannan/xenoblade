@@ -55,9 +55,6 @@ union F64Conv {
 // Retail global manager pointer (unmangled at global scope - no extern "C").
 extern CTaskEnvGlobal* spTaskEnvironmentManager;
 
-// CRTP task base (canonical monolib template). CTaskEnvironment derives from
-// CTTask<CTaskEnvironment>; the out-of-line Move/Draw/dtor specializations are
-// emitted in the unit cpp, and the derived Move/Draw overrides live here.
 #include "monolib/work/CTTask.hpp"
 
 class CTaskEnvironment : public CTTask<CTaskEnvironment> {

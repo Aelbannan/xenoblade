@@ -93,7 +93,7 @@ void cf::CfResPcImpl::CfResObj_noop28() {
     CfModel_ReattachTrg(field_00);
     field_00->CfObjectModel_releaseModelSub();
     field_00->field_0x90 = 0;
-    field_00->field_0x94 = 0;
+    field_00->mMcaRes94 = 0;
     field_00->mField704 = 0;
     field_00->resetAnimModeArgs();
     field_38 = -1;
@@ -484,7 +484,7 @@ void cf::CfResPcImpl::CfResObj_noop40(int arg2) {
         CfModel_ReattachTrg(field_00);
         field_00->CfObjectModel_releaseModelSub();
         field_00->field_0x90 = 0;
-        field_00->field_0x94 = 0;
+        field_00->mMcaRes94 = 0;
         field_00->mField704 = 0;
         field_38 = -1;
         field_3A = -1;
@@ -524,7 +524,7 @@ void cf::CfResPcImpl::reload() {
     field_00->CfObjectMove_releaseSlotById(0);
     field_00->CfObjectMove_releaseSlotById(1);
     field_00->field_0x90 = 0;
-    field_00->field_0x94 = 0;
+    field_00->mMcaRes94 = 0;
     field_38 = -1;
     field_3A = -1;
     field_3C = -1;
@@ -827,17 +827,17 @@ void cf::CfResPcImpl::advance() {
         ml::FixStr<64> name(true);
         if (field_00->field_0x9C == 0) {
             Tok_FormatStr(name, b->field_0x04, 1, 0);
-            field_00->field_0x94 = (s32)(b->field_0x2C)->getResourceBase(b, slot);
+            field_00->mMcaRes94 = (u8*)(b->field_0x2C)->getResourceBase(b, slot);
             field_00->field_0x9C = initMcaFile(CfRes_getScene(),
-                                                         (u8*)field_00->field_0x94,
+                                                         field_00->mMcaRes94,
                                                          name.c_str());
         }
         if (field_00->field_0x6C & 0x10000) {
             if (field_00->mField6D4 == 0) {
                 Tok_FormatStr(name, f->field_0x04, 1, 0);
-                field_00->mField708 = (u32)(f->field_0x2C)->getResourceBase(f, slot);
+                field_00->mField708 = (u8*)(f->field_0x2C)->getResourceBase(f, slot);
                 field_00->mField6D4 = initMcaFile(CfRes_getScene(),
-                                                              (u8*)field_00->mField708,
+                                                              field_00->mField708,
                                                               name.c_str());
             }
         }
@@ -1025,8 +1025,8 @@ void cf::CfResPcImpl::open() {
         if ((field_00->field_0x6C & 0x20000) && field_00->mField6D8 == 0) {
             ml::FixStr<64> buf(true);
             Tok_FormatStr(buf, entry_e->field_0x04, 1, 0);
-            field_00->mField704 = (entry_e->field_0x2C)->getResourceBase(entry_e, slot);
-            CMcaFile mca((u8*)field_00->mField704);
+            field_00->mField704 = (u8*)(entry_e->field_0x2C)->getResourceBase(entry_e, slot);
+            CMcaFile mca(field_00->mField704);
             field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
             field_00->ensureAnimTargets();
         }

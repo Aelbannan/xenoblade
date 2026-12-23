@@ -30,28 +30,6 @@ CRootProc* spRootProcRealTime = 0;
 CRootProc* spRootProcScn = 0;
 CRootProc* spRootProcUnknown = 0;
 
-// --- CTTask<CRootProc> out-of-line specializations ---
-// CRootProc is anonymous-namespace-local (no retail counterpart); the
-// canonical declared-only template emits no bodies, so these provide the
-// definitions referenced by the emitted interim CTTask<CRootProc> vtable.
-// (MWCC accepts these inside the unnamed namespace only because the template
-// members are declared-only; inline bodies would raise 10333 redefined.)
-// Move/Draw are inline specializations: MWCC defers them to the TU's weak tail,
-// after CRootProc's inline virtuals, which is the retail .text order.
-template<>
-inline void CTTask<CRootProc>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CRootProc*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-inline void CTTask<CRootProc>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CRootProc*>(this)->*mDrawFunc)();
-    }
-}
-
 } // namespace
 
 void CTaskManager::Create() {
@@ -60,10 +38,6 @@ void CTaskManager::Create() {
 
     Start();
 }
-
-// Retail .text places the CTTask<CRootProc> dtor right after Create.
-template<>
-CTTask<CRootProc>::~CTTask() {}
 
 // Inline: retail inlines Start into Create/Reset (both 0x23C bodies contain
 // the full registration sequence) and emits NO standalone Start symbol.

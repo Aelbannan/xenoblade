@@ -14,11 +14,6 @@ CTaskGameEffAfter* CTaskGameEffAfter::create(CProcess* parent) {
 }
 
 
-// Base destructor: destruct CProcess and free the block if the delete flag is set.
-// Retail __dt__27CTTask<17CTTaskGameEffAfter>Fv is 0x50 (stmw r30 frame).
-template<>
-CTTask<CTaskGameEffAfter>::~CTTask() {}
-
 // ============================================================================
 // CTaskGameEffAfter methods.
 // ============================================================================
@@ -30,23 +25,3 @@ void CTaskGameEffAfter::Init() {}
 // Empty derived dtor: the compiler inlines the (empty) CTTask base dtor, which
 // itself null-checks `this` again - reproducing retail's dead second beq.
 CTaskGameEffAfter::~CTaskGameEffAfter() {}
-
-// ============================================================================
-// CTTask<CTaskGameEffAfter> template specializations (out-of-line).
-// ============================================================================
-
-// Dispatch the move callback if it is non-null.
-template<>
-void CTTask<CTaskGameEffAfter>::Move() {
-    if (__ptmf_test(&mMoveFunc)) {
-        (static_cast<CTaskGameEffAfter*>(this)->*mMoveFunc)();
-    }
-}
-
-// Dispatch the draw callback if it is non-null.
-template<>
-void CTTask<CTaskGameEffAfter>::Draw() {
-    if (__ptmf_test(&mDrawFunc)) {
-        (static_cast<CTaskGameEffAfter*>(this)->*mDrawFunc)();
-    }
-}

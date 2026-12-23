@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CMiniMap
-// Replace stubs with high-level C/C++ during decomp.
-#define CTTASK_INLINE_DTOR
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 
@@ -25,6 +22,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -40,13 +38,12 @@ u16 sMiniMapRowIds[0x24] = {
 
 // Retail pane-name tables.  The strings are emitted in this order by MWCC,
 // ahead of the RTTI name strings and the ordinary code string pool.
-extern "C" char lbl_eu_80667088[];  // retail "txt_obj" sentinel in .sdata2
 const char* sMiniMapClockPaneNames[12] = {
-    lbl_eu_80667088, "txt_land", "txt_map_jump", "txt_crystal", "txt_commu",
+    "txt_obj", "txt_land", "txt_map_jump", "txt_crystal", "txt_commu",
     "txt_shop", "txt_qst1", "txt_qst2", "txt_navi", "txt_qst3", "txt_scene", 0,
 };
 const char* sMiniMapCleanupPaneNames[12] = {
-    lbl_eu_80667088, "txt_map_jump", "txt_crystal", "txt_commu", "txt_shop",
+    "txt_obj", "txt_map_jump", "txt_crystal", "txt_commu", "txt_shop",
     "txt_qst1", "txt_qst2", "txt_navi", "txt_qst3", "txt_scene", 0, 0,
 };
 const char* sMiniMapLayoutNames[28] = {
@@ -63,103 +60,514 @@ const char* sMiniMapLayoutNames[28] = {
 // CfScript.cpp (retail symbol format__Q22ml10FixStr<128>FPCce).
 template <> void ml::FixStr<128>::format(const char* fmt, ...);
 #include <revolution/gx/GXPixel.h>
+#include <stdio.h>
 #include "kyoshin/CfEnumListHolder.hpp"
-
-
-// Named .sdata2 conversion magics (defined in another TU; see CMiniMap.hpp).
-// Declared extern only: a local const definition lets MWCC const-fold reads
-// into anonymous @N pool labels instead of emitting retail-symbol relocs.
-// 80667098 = signed int->float magic (2^52 + 2^31), 806670A8 unsigned (2^52).
-
-CMMTex::~CMMTex() {}
-
-bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
-    if (mFileHandle == pEventFile->mFileHandle) {
-        mData = static_cast<TPLPalette*>(mFileHandle->getData());
-        mReady = 1;
-        mFileHandle = 0;
-        return true;
-    }
-    return false;
-}
-// (constructor defined below, after the retail data/helper declarations)
-// mScratchHeap is auto-destroyed; MWCC emits the null-this guard and the
-// deleting-flag tail (cmpwi flag / ble / operator delete) for the virtual dtor.
-CMMClock::~CMMClock() {}
-
-CMMClock::CMMClock()
-    : mFileHandle(0), mAccessor(0), mLayout(0), mAnimTrans0(0),
-      mAnimTrans1(0), mState(0), mTransDone(1), mReady(0), pad_0x1B(0) {}
-
-// (destructor defined below, after the retail data/helper declarations)
-
-// Real complete-object destructor: the real CMiniMap/CMMClock members and
-// IWorkEvent/IScnRender bases are destroyed implicitly in reverse order; the
-// IWorkEvent base is inline-empty, and CProcess is reached through IUICf.
-CMenuMiniMap2::~CMenuMiniMap2() {}
-
-// MiniMapUpdateSubobject - per-frame minimap subobject update (called from Move with
-// &mMiniMap). Body defined below, after MiniMapUpdateMapView.
-
-#include <nw4r/lyt.h>
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_801862C0.hpp"  // Bdat_GetMaxRow_B1EC
-#include <stdio.h>
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// ---- retail data symbols (small-data / absolute addressing per retail) ----
 CMenuMiniMap2* spMiniMap2;
-f32 sClockFrameBase;
-float sClockFrameStep = 0.2f;
-void* spMiniMapBdat;        // current BDAT table pointer
-s32 sMiniMapFrameCounter;          // frame counter (periodic cleanup gate)
-extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
+float sClockFrameStep = 0.2f;                               // clock-hand frames per game minute
+f32 sClockFrameBase = 11.0f * (60.0f * sClockFrameStep);   // the dial starts at 11:00
+BdatHeader* spMiniMapBdat;   // current map's "minimaplist%04d" floor table
+s32 sMiniMapFrameCounter;   // frame counter (periodic cleanup gate)
 
 
-
-// ============================================================================
-// MiniMapUpdateMapIcons - CMiniMap marker/map-icon update (retail symbol unmangled).
-// Reconstructed from retail ASM; high-level C++ only.
-// ============================================================================
-
-// Inlined into CMiniMap's ctor: zero the loader fields, then resolve the
-// current map's "minimaplist%04d" BDAT table into spMiniMapBdat.
-CMMTex::CMMTex() : mFileHandle(0), mData(0), mReady(0), mRow(0), mMode(0) {
-    spMiniMapBdat = 0;
-    char buf[0x20];
-    sprintf(buf, "minimaplist%04d", sMiniMapRowIds[gCurFldMapRow - 1u]);
-    spMiniMapBdat = getFP(buf);
+// Create the marker picture for a SYS_iconlist icon at (x, y); NULL when the
+// icon, the name or its texture is missing.
+static inline nw4r::lyt::Pane* MiniMapCreatePicture(u32 iconId, const char* name, f32 x, f32 y, u32 color) {
+    if (!iconId) return NULL;
+    if (!name) return NULL;
+    char* texName = MakeIconTplName(iconId);
+    TPLPalette* tpl = static_cast<TPLPalette*>(
+        CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL));
+    if (tpl == NULL) return NULL;
+    nw4r::lyt::Pane* pane = CLibLayout::createPicture(tpl);
+    pane->SetName(name);
+    pane->SetTranslate(nw4r::math::VEC3(x, y, 0.0f));
+    PaneSetVtxColorAll(pane, color);
+    pane->SetVisible(true);
+    return pane;
 }
 
-// CMiniMap constructor.
-// Zeroes the load-state block, builds the +0x2C loader subobject, resolves the
-// localized map name via sprintf+getFP into the global BDAT cache, then
-// initializes the marker/gimmick tables and pulls the per-row pane ids/scale
-// from the current BDAT row.
-CMiniMap::CMiniMap()
-  : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
-    mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mFlag1B(0),
-    mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0) {
-
-    // u32->f32 via the shared 0x4330 double-magic idiom (textual reference
-    // keeps MWCC's pool on the retail lbl_eu name instead of an @N label).
-    char* bdat = (char*)::cf::CfBdat::spFldMapListFileData;
-    u32 row = (u8)gCurFldMapRow;
-    mMinimapX = BdatGetS16Direct(bdat, "minimap_x", row);
-    mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
-    mMarkerScale = (f32)BdatGetU8Direct(bdat, "minimap_rate", row) * 0.1f;
-    mMarkerListTable = (char*)getFP("scmarkerlist");
-    mGimmickTable = getFP(sMiniMapLayoutNames[gCurFldMapRow - 1u]);
+// Pull a marker offset back to the edge of the visible circle.
+inline void CMiniMapGimmickData::ClampToRadius(ml::CVec3& v, f32 radius) {
+    if (PSVECMag(v) > radius) {
+        f32 k = radius / nw4r::math::FSqrt(nw4r::math::VEC3LenSq(v));
+        v.x *= k;
+        v.z *= k;
+    }
 }
 
-// m834 then m824 destroyed in reverse construction order by their real members.
-CMiniMap::~CMiniMap() {}
+// Unlink a named pane from its parent and destroy it.
+static inline void MiniMapDeletePane(nw4r::lyt::Layout* layout, const char* name) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane != NULL && pane->GetParent() != NULL) {
+        pane->GetParent()->RemoveChild(pane);
+        // Destroyed in place; CLibLayout owns the storage and frees it.
+        pane->~Pane();
+        CLibLayout::deleteTextboxOrPicture(pane);
+    }
+}
 
+// Destroy every child of a pane of the minimap layout.
+inline void CMiniMap::DeleteChildren(nw4r::lyt::Pane* parent) {
+    nw4r::lyt::PaneList& children = parent->GetChildList();
+    nw4r::lyt::Layout* layout = mLayout0C;
+    for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter(); it != children.GetEndIter();) {
+        nw4r::lyt::PaneList::Iterator next = it;
+        ++next;
+        MiniMapDeletePane(layout, it->GetName());
+        it = next;
+    }
+}
+
+
+MiniMapTable::MiniMapTable() {
+    f32 zero = 0.0f;
+    mTable = 0;
+    mLayout = 0;
+    mScale = zero;
+    mMarkerParentPane = 0;
+    Bdat_GetTable_AA34();
+    mLandmarkTable = getFP("landmarklist");
+    // The two flag columns are flat, so they are indexed through a running row offset.
+    u32 idx = 0;
+    for (u32 i = 0; i < 3; i++) {
+        for (u32 j = 0; j < 5; j++) {
+            mMarkerIds[i][j] = 0;
+            mMarkerPanes[i][j] = 0;
+            field_2E[idx + j] = 0;
+            mPaneAttached[idx + j] = 0;
+        }
+        idx += 5;
+    }
+}
+
+// Build one marker picture pane per landmark row of the current map (at most 15).
+void MiniMapTable::BuildMarkerPanes(void* table, nw4r::lyt::Layout* layout, f32 scale) {
+    mLayout = layout;
+    mTable = table;
+    mScale = scale;
+    mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_land", true);
+
+    Bdat_GetTable_AA34();
+    u16 count = Bdat_GetMaxRow_B1EC(mLandmarkTable);
+    u8 n = 0;
+    for (u16 i = 1; i <= count; i++) {
+        int mapId = BdatGetU8Direct(mLandmarkTable, "mapID", i);
+        if (mapId != gCurFldMapRow)
+            continue;
+        if (BdatGetU8Direct(mLandmarkTable, "category", i) == 2)
+            continue;
+
+        char buf[0x20];
+        sprintf(buf, "pic_land%d", i);
+        nw4r::lyt::Pane* pane = MiniMapCreatePicture(14, buf, 0.0f, 0.0f, -1);
+        if (pane != NULL) {
+            mMarkerPanes[0][n] = pane;
+            mMarkerIds[0][n] = i;
+            ml::CVec3 pos;
+            bdatGetPosXYZ(pos, i);
+            mMarkerPositions[0][n] = pos;
+            mPaneAttached[n] = 0;
+            n++;
+            if (n >= 15) break;
+        }
+    }
+}
+
+// Attach each unlocked landmark marker that is in range and on the player's
+// floor, and pin it to its grid cell.
+void MiniMapTable::PlaceMarkers(u32 row) {
+    if (mLayout == NULL) return;
+
+    cf::CfObjectActor* player =
+        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+    if (player == NULL) return;
+
+    BdatHeader* bdat = spMiniMapBdat;
+    u8 count = Bdat_GetMaxRow_B1EC(bdat);
+    u8 best = 0;
+    for (u8 i = 1; i <= count; i++) {
+        s16 height = BdatGetS16Direct(bdat, "height", i);
+        if (height > player->CfObject_getPosVector()->y) {
+            best = i;
+            break;
+        }
+    }
+
+    f32 range = 45.0f * mScale;
+    f32 rangeSq = range * range;
+    for (u8 j = 0; j < 15; j++) {
+        u16 markerId = mMarkerIds[0][j];
+        if (markerId == 0) break;
+        if (mMarkerPanes[0][j] == NULL) continue;
+        if (CtrlRemote_TouchBitByArg(markerId + 0x20c8) == 0) continue;
+
+        bool found = false;
+        for (u8 k = 1; k <= count; k++) {
+            s16 height = BdatGetS16Direct(bdat, "height", k);
+            if (height > mMarkerPositions[0][j].y) {
+                if (best == k) found = true;
+                break;
+            }
+        }
+
+        ml::CVec3 diff = *player->CfObject_getPosVector() - mMarkerPositions[0][j];
+        if (diff.lenSq() > rangeSq || !found) {
+            if (mPaneAttached[j] != 0) {
+                mMarkerParentPane->RemoveChild(mMarkerPanes[0][j]);
+                mPaneAttached[j] = 0;
+            }
+        } else {
+            if (mPaneAttached[j] == 0) {
+                mMarkerParentPane->PrependChild(mMarkerPanes[0][j]);
+                mMarkerPanes[0][j]->SetVisible(true);
+                mPaneAttached[j] = 1;
+            }
+            s32 gx = (s32)(diff.x / mScale);
+            s32 gz = (s32)(diff.z / mScale);
+            gx *= -1;
+            mMarkerPanes[0][j]->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+        }
+    }
+}
+
+CMiniMapGimmickData::CMiniMapGimmickData() {
+    f32 zero = 0.0f;
+    mBdatTable = 0;
+    u32 off = 0;
+    mLayout = 0;
+    mScale = zero;
+    mRowCount = 0;
+    mFillCursor = 0;
+    mMarkerParentPane = 0;
+    mEnableTableIndex = 0;
+    mLiveRowCount = 0;
+    // Byte-offset cursor; trip count stays 25.
+    for (u32 k = 0; k < 25; k++, off += 8) {
+        mEnableTableA[off + 0] = 0;
+        mEnableTableB[off + 0] = 0;
+        mEnableTableA[off + 1] = 0;
+        mEnableTableB[off + 1] = 0;
+        mEnableTableA[off + 2] = 0;
+        mEnableTableB[off + 2] = 0;
+        mEnableTableA[off + 3] = 0;
+        mEnableTableB[off + 3] = 0;
+        mEnableTableA[off + 4] = 0;
+        mEnableTableB[off + 4] = 0;
+        mEnableTableA[off + 5] = 0;
+        mEnableTableB[off + 5] = 0;
+        mEnableTableA[off + 6] = 0;
+        mEnableTableB[off + 6] = 0;
+        mEnableTableA[off + 7] = 0;
+        mEnableTableB[off + 7] = 0;
+    }
+}
+
+// Bind the gimmick marker list and layout, then cache each row's type, marker
+// id, quest genre and enable state.
+void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale) {
+    mBdatTable = table;
+    mLayout = layout;
+    mScale = scale;
+    mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_qst3", true);
+    mRowCount = Bdat_GetMaxRow_B1EC(table);
+
+    for (s32 i = 0; i < mRowCount; i++) {
+        mRowTypes[i] = BdatGetU8Direct(mBdatTable, "type", i + 1);
+        if (mRowTypes[i] == 0) continue;
+        mMarkerIds[i] = BdatGetU16Direct(mBdatTable, "marker", i + 1);
+        u16 id = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
+        const void* entry = GetQuestTable(id);
+        mQuestValidFlags[i] = BdatGetU8Direct(entry, "qst_genre", id) == 1;
+        if (!mQuestValidFlags[i]) {
+            u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
+            if (relate != 0) {
+                mQuestValidFlags[i] = BdatGetU8Direct(entry, "qst_genre", relate) == 1;
+            }
+        }
+    }
+
+    for (s32 j = 0; j < mRowCount; j++) {
+        u8 res = func_80138574(mBdatTable, j + 1);
+        mEnableTableA[j] = res;
+        mEnableTableB[j] = res;
+    }
+}
+
+// MiniMapFillMarkerEntry - fill one marker-visibility table entry per call; returns 1
+// when the row budget ran out (the result is only used as a bool).
+u32 CMiniMapGimmickData::FillMarkerEntry() {
+    // Declaration order tuned for MWCC reverse-declaration reg allocation
+    // (ret=r30, end=r29, i=r28).
+    u32 ret = 0;
+    s32 end;
+    s32 count = this->mRowCount;
+    s32 i = this->mFillCursor;
+    if (i >= count) {
+        ret = 1;
+    } else {
+        u8* tab = ((this->mEnableTableIndex != 0) ? this->mEnableTableA
+                                            : this->mEnableTableB);
+        end = i + count;
+        while (i < end) {
+            *(tab + i) = (u8)func_80138574(this->mBdatTable, i + 1);
+            this->mFillCursor += 1;
+            if (this->mFillCursor >= this->mRowCount) {
+                ret = 1;
+                break;
+            }
+            i++;
+        }
+    }
+    UpdateGimmickRows();
+    return ret;
+}
+
+// Re-place every live gimmick marker relative to the player. Quest markers are
+// clamped to the edge of the map; the others are hidden once out of range.
+void CMiniMapGimmickData::UpdateGimmickRows() {
+    cf::CfObjectActor* player =
+        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+    if (player == NULL) return;
+
+    ml::CVec3 ppos = *player->CfObject_getPosVector();
+    f32 radius = 60.0f * mScale;
+    f32 rangeSq = (45.0f * mScale) * (45.0f * mScale);
+
+    for (s32 i = 0; i < mLiveRowCount; i++) {
+        ml::CVec3 diff = ppos - mRowPositions[i];
+
+        if (mUpdateFlags[i] != 0) {
+            ClampToRadius(diff, radius);
+        } else if (diff.lenSq() > rangeSq) {
+            mMarkerPanes[i]->SetVisible(false);
+            continue;
+        }
+
+        s32 gx = (s32)(diff.x / mScale);
+        s32 gz = (s32)(diff.z / mScale);
+        gx *= -1;
+        mMarkerPanes[i]->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+    }
+}
+
+// Rebuild the gimmick markers: for every enabled row find the quest object the
+// row points at, and when it is on the player's floor give it a marker picture.
+void CMiniMapGimmickData::RebuildGimmickPanes() {
+    if (mLayout == NULL) return;
+
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    if (player == NULL) return;
+
+    mFillCursor = 0;
+    mEnableTableIndex = !mEnableTableIndex;
+    mLiveRowCount = 0;
+
+    nw4r::lyt::Pane* scene = mLayout->GetRootPane()->FindPaneByName("txt_scene", true);
+    if (scene != NULL) scene->SetVisible(true);
+
+    BdatHeader* bdat = spMiniMapBdat;
+    u8 count = Bdat_GetMaxRow_B1EC(bdat);
+    u8 best = 0;
+    for (u8 i = 1; i <= count; i++) {
+        s16 height = BdatGetS16Direct(bdat, "height", i);
+        if (height > player->CfObject_getPosVector()->y) {
+            best = i;
+            break;
+        }
+    }
+
+    for (s32 i = 0; i < mRowCount; i++) {
+        const u8* enabled = mEnableTableIndex ? mEnableTableB : mEnableTableA;
+        if (enabled[i] == 0) continue;
+        if (mRowTypes[i] == 0) continue;
+
+        char name[0x20];
+        u32 id = mMarkerIds[i];
+        bool found = false;
+        switch (mRowTypes[i]) {
+        case 1: {
+            reslist<cf::CfObject*>* list = getReslistB68();
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                cf::CfObject* obj = *it;
+                if (id != obj->unk8C_3) continue;
+                if (!mQuestValidFlags[i] && !obj->CfObject_checkSubReady()) continue;
+                bool onFloor = false;
+                for (u8 k = 1; k <= count; k++) {
+                    s16 height = BdatGetS16Direct(bdat, "height", k);
+                    if (height > obj->CfObject_getPosVector()->y) {
+                        if (best == k) onFloor = true;
+                        break;
+                    }
+                }
+                if (onFloor) {
+                    mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
+                    found = true;
+                    sprintf(name, "pic_obj%d", obj->field_0x74);
+                }
+                break;
+            }
+            break;
+        }
+        case 2: {
+            reslist<cf::CfObject*>* list = getReslistBC8();
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                cf::CfObject* obj = *it;
+                if (!(obj->unk64 & 0x4000) && !(obj->unk64 & 0x8000)) continue;
+                if (id != obj->unk8C_3) continue;
+                if (!mQuestValidFlags[i] && !obj->CfObject_checkSubReady()) continue;
+                bool onFloor = false;
+                for (u8 k = 1; k <= count; k++) {
+                    s16 height = BdatGetS16Direct(bdat, "height", k);
+                    if (height > obj->CfObject_getPosVector()->y) {
+                        if (best == k) onFloor = true;
+                        break;
+                    }
+                }
+                if (onFloor) {
+                    mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
+                    found = true;
+                    sprintf(name, "pic_point%d", obj->field_0x74);
+                }
+                break;
+            }
+            break;
+        }
+        case 3: {
+            cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
+            CfPartsElem4C* end = parts->mElems + parts->mElemCount;
+            for (CfPartsElem4C* pop = parts->mElems; pop != end; pop++) {
+                if (pop->field_1C != id) continue;
+                bool onFloor = false;
+                for (u8 k = 1; k <= count; k++) {
+                    s16 height = BdatGetS16Direct(bdat, "height", k);
+                    if (height > pop->mPos.y) {
+                        if (best == k) onFloor = true;
+                        break;
+                    }
+                }
+                if (onFloor) {
+                    mRowPositions[mLiveRowCount] = pop->mPos;
+                    found = true;
+                    sprintf(name, "pic_pop%d", pop->field_1C);
+                }
+                break;
+            }
+            break;
+        }
+        case 4: {
+            bool onFloor = false;
+            for (u8 k = 1; k <= count; k++) {
+                s16 height = BdatGetS16Direct(bdat, "height", k);
+                ml::CVec3 landPos;
+                bdatGetPosXYZ(landPos, id);
+                f32 landY = landPos.y;
+                if (height > landY) {
+                    if (best == k) onFloor = true;
+                    break;
+                }
+            }
+            if (onFloor) {
+                ml::CVec3 pos;
+                bdatGetPosXYZ(pos, id);
+                mRowPositions[mLiveRowCount] = pos;
+                found = true;
+                sprintf(name, "pic_land%d", i + 1);
+            }
+            break;
+        }
+        case 5: {
+            BdatHeader* valpop = getFP("FLD_valpoplist");
+            BdatGetU16Direct(valpop, "itm1ID", id);
+            if (CtrlRemote_TouchBitByArg(id + 0x2b9c) != 0) break;
+            s16 x = BdatGetS16Direct(valpop, "posX", id);
+            s16 y = BdatGetS16Direct(valpop, "posY", id);
+            s16 z = BdatGetS16Direct(valpop, "posZ", id);
+            bool onFloor = false;
+            for (u8 k = 1; k <= count; k++) {
+                s16 height = BdatGetS16Direct(bdat, "height", k);
+                if (height > y) {
+                    if (best == k) onFloor = true;
+                    break;
+                }
+            }
+            if (onFloor) {
+                ml::CVec3 pos;
+                *static_cast<nw4r::math::VEC3*>(pos) = nw4r::math::VEC3(x, y, z);
+                mRowPositions[mLiveRowCount] = pos;
+                found = true;
+                sprintf(name, "pic_val%d", id);
+            }
+            break;
+        }
+        case 6: {
+            if (CheckState2CC8Active(id)) break;
+            bool onFloor = false;
+            for (u8 k = 1; k <= count; k++) {
+                s16 height = BdatGetS16Direct(bdat, "height", k);
+                if (height > getUnk80664658()->findPosByRow(id)->y) {
+                    if (best == k) onFloor = true;
+                    break;
+                }
+            }
+            if (onFloor) {
+                mRowPositions[mLiveRowCount] = *getUnk80664658()->findPosByRow(id);
+                found = true;
+                sprintf(name, "pic_gmk%d", id);
+            }
+            break;
+        }
+        }
+        if (!found) continue;
+
+        // The active quest gets its own icon; story quests use the scene icon.
+        u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
+        u32 icon = 9;
+        field_0x4C8[mLiveRowCount] = 0;
+        if (quest == CtrlObjectParam_GetWorkField50()) {
+            icon = 8;
+            field_0x4C8[mLiveRowCount] = 1;
+        }
+
+        mUpdateFlags[mLiveRowCount] = mQuestValidFlags[i];
+        if (mQuestValidFlags[i]) {
+            icon = 5;
+            if (scene != NULL) scene->SetVisible(false);
+        } else {
+            u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
+            if (relate != 0 && (u8)CtrlRemote_TouchBitByArg(relate + 0x220) == 0) icon = 10;
+        }
+
+        if (mMarkerParentPane->FindPaneByName(name, true) != NULL) continue;
+        nw4r::lyt::Pane* pane = MiniMapCreatePicture(icon, name, 0.0f, 0.0f, -1);
+        if (pane != NULL) {
+            mMarkerParentPane->PrependChild(pane);
+            mMarkerPanes[mLiveRowCount++] = pane;
+        }
+    }
+
+    UpdateGimmickRows();
+}
+
+CMMClock::CMMClock()
+    : mFileHandle(0), mAccessor(0), mLayout(0), mAnimTrans0(0),
+      mAnimTrans1(0), mState(0), mTransDone(1), mReady(0) {}
+
+CMMClock::~CMMClock() {}
+
+// Request the clock layout archive.
+void CMMClock::Load() {
+    if (mReady == 0) {
+        mFileHandle = CDeviceFile::readFile(
+            mtl::MemManager::getHandleMEM2(), "menu/jp/mmClock.arc", this, 0, 0);
+    }
+}
 
 // ============================================================================
 // CMMClock::OnFileEvent - build the clock layout + animations once the arc
@@ -169,14 +577,14 @@ CMiniMap::~CMiniMap() {}
 bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mScratchHeap.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
-                            &lbl_eu_804FE1FC[0xE0], 0);
+                            "CMMClock", 0);
         Class_8045F858 guard(&mScratchHeap);
         u8* data = (u8*)mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
-        mAccessor->Attach(data, &lbl_eu_804FE1FC[0xE9]);
-        buildLayout(&mLayout, mAccessor, &lbl_eu_804FE1FC[0xED]);
-        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, &lbl_eu_804FE1FC[0x105]);
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor, &lbl_eu_804FE1FC[0x126]);
+        mAccessor->Attach(data, "arc");
+        buildLayout(&mLayout, mAccessor, "mf70_cf30_clock00.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, "mf70_cf30_clock00_clock_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor, "mf70_cf30_clock00_time_all.brlan");
         mLayout->SetAnimationEnable(mAnimTrans1, false);
         mLayout->SetAnimationEnable(mAnimTrans0, true);
         mLayout->Animate(0);
@@ -188,13 +596,307 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// ---- local SI types for retail virtual calls (fake SI iface pattern) ----
+// Opening animation played backwards.
+void CMMClock::FadeOut() {
+    if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
+        mState = 0;
+        mTransDone = 1;
+    }
+}
+
+// Clock state machine: fade in, then track the play time, then fade out.
+inline void CMMClock::Move() {
+    if (mLayout == NULL) return;
+    switch (mState) {
+    case 1:
+        if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
+            mState = 2;
+            mTransDone = 1;
+            mLayout->SetAnimationEnable(mAnimTrans0, false);
+            mLayout->SetAnimationEnable(mAnimTrans1, true);
+            mLayout->Animate(0);
+            SyncHand();
+        }
+        break;
+    case 2:
+        SyncHand();
+        break;
+    case 3:
+        FadeOut();
+        break;
+    }
+    mLayout->Animate(0);
+}
+
+// Snap the clock hand animation to the current play time.
+void CMMClock::SyncHand() {
+    u16 hour = 0;
+    u16 minute = 0;
+    CfT_GetPlayClock(&hour, &minute);
+    f32 frame = sClockFrameStep * (f32)(hour * 60 + minute) + sClockFrameBase;
+    f32 maxFrame = mAnimTrans1->GetFrameSize();
+    if (frame > maxFrame) frame -= maxFrame;
+    mAnimTrans1->SetFrame(frame);
+}
+
+CMMTex::CMMTex() : mFileHandle(0), mData(0), mReady(0), mRow(0), mMode(0) {
+    spMiniMapBdat = 0;
+    char buf[0x20];
+    sprintf(buf, "minimaplist%04d", sMiniMapRowIds[gCurFldMapRow - 1]);
+    spMiniMapBdat = getFP(buf);
+}
+
+CMMTex::~CMMTex() {}
+
+// Floor row of spMiniMapBdat the player stands on (0 = none).
+static inline u8 MiniMapGetPlayerRow() {
+    u8 row = 0;
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    if (player == NULL) return 0;
+    ml::CVec3 pos = *player->CfObject_getPosVector();
+    u8 count = Bdat_GetMaxRow_B1EC(spMiniMapBdat);
+    for (u8 i = 1; i <= count; i++) {
+        s16 height = BdatGetS16Direct(spMiniMapBdat, "height", i);
+        if (height > pos.y) {
+            row = i;
+            break;
+        }
+    }
+    return row;
+}
+
+// Is a height on the same floor as the player?
+static inline bool MiniMapIsOnPlayerFloor(f32 y) {
+    u8 row = MiniMapGetPlayerRow();
+    bool onFloor = false;
+    u8 count = Bdat_GetMaxRow_B1EC(spMiniMapBdat);
+    for (u8 i = 1; i <= count; i++) {
+        s16 height = BdatGetS16Direct(spMiniMapBdat, "height", i);
+        if (height > y) {
+            if (i == row) onFloor = true;
+            break;
+        }
+    }
+    return onFloor;
+}
+
+// Middle of a map jump's trigger.
+inline ml::CVec3 CMiniMap::GetMapJumpPos(cf::CfObjectColl* jump) {
+    ml::CVec3 pos;
+    CollObjScaledVecSum(&pos, jump);
+    return pos;
+}
+
+// Which of the floor's images the scenario ("sflag") and quest ("qflag1")
+// progress unlock.
+static inline int MiniMapGetUnlockMode(int row) {
+    u16 sflag = BdatGetU16Direct(spMiniMapBdat, "sflag", row);
+    u16 qflag = BdatGetU16Direct(spMiniMapBdat, "qflag1", row);
+    u8 val = BdatGetU8Direct(spMiniMapBdat, "val1", row);
+    if (sflag != 0 && CtrlRemote_TouchBitByArg(0x20) >= sflag) {
+        if (qflag != 0) {
+            if (CtrlRemote_TouchBitByArg(qflag + 0x220) >= val) return 2;
+            return 1;
+        }
+        return 1;
+    }
+    if (qflag != 0 && CtrlRemote_TouchBitByArg(qflag + 0x220) >= val) return 1;
+    return 0;
+}
+
+// The loaded image no longer fits the player's floor or progress.
+bool CMMTex::IsOutdated() const {
+    u8 playerRow = MiniMapGetPlayerRow();
+    int row = mRow;
+    if (row != playerRow) return true;
+    return MiniMapGetUnlockMode(row) != mMode;
+}
+
+// Drop the previous map image and request the one for the player's floor and
+// the current unlock state.
+void CMMTex::RequestMapImage() {
+    Release();
+
+    mRow = MiniMapGetPlayerRow();
+    if (mRow == 0) mRow = 1;
+
+    const char* column = NULL;
+    mMode = MiniMapGetUnlockMode(mRow);
+    switch (mMode) {
+    case 0:
+        column = "mapimg";
+        break;
+    case 1:
+        column = "mapimg1";
+        break;
+    case 2:
+        column = "mapimg2";
+        break;
+    }
+
+    char* name = MakeTplNameSysFile(BdatGetU16Direct(spMiniMapBdat, column, mRow));
+    ml::FixStr<128> path;
+    path.format("menu/jp/tpl/%s", name);
+    mFileHandle = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), path.mString, this, 0, 0);
+    mReady = 0;
+}
+
+bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
+    if (mFileHandle == pEventFile->mFileHandle) {
+        mData = static_cast<TPLPalette*>(mFileHandle->getData());
+        mReady = 1;
+        mFileHandle = 0;
+        return true;
+    }
+    return false;
+}
+
+CMiniMap::CMiniMap()
+  : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
+    mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mFlag1B(0),
+    mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0) {
+    void* bdat = cf::CfBdat::spFldMapListFileData;
+    u8 row = gCurFldMapRow;
+    mMinimapX = BdatGetS16Direct(bdat, "minimap_x", row);
+    mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
+    mMarkerScale = BdatGetU8Direct(bdat, "minimap_rate", row);
+    mMarkerScale *= 0.1f;
+    mMarkerListTable = getFP("scmarkerlist");
+    mGimmickTable = getFP(sMiniMapLayoutNames[gCurFldMapRow - 1]);
+}
+
+CMiniMap::~CMiniMap() {}
+
+// Request the current map's minimap archive and its map image.
+void CMiniMap::Load() {
+    if (mReady == 0) {
+        mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+        mtl::MemManager::getHandleMEM2();
+        m824.createRegion(handle, 0x4000, "MiniMap2", 0);
+        m834.createRegion(handle, 0x8000, "MiniMap2_ObjM", 0);
+
+        char path[0x80];
+        sprintf(path, "menu/jp/mm%04d.arc", sMiniMapRowIds[gCurFldMapRow - 1]);
+        mFileHandle = CDeviceFile::readFile(
+            mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
+
+        mSub = CMMTex();
+        mSub.RequestMapImage();
+    }
+}
+
+// ============================================================================
+// CMiniMap::UpdateSubobject - per-frame minimap subobject update: while visible (states
+// 2/5/7) recompute the player's floor-height band and the row's unlock flags,
+// run the layout fade state machine on mState, then refresh the markers.
+// ============================================================================
+void CMiniMap::UpdateSubobject() {
+    if (mLayout0C == NULL) return;
+
+    u8 state = mState;
+    if (state == CMiniMap::MINIMAP_STATE_VISIBLE ||
+        state == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
+        state == CMiniMap::MINIMAP_STATE_WAIT_IMAGE) {
+        if (mSub.IsOutdated()) {
+            mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
+        }
+    }
+
+    switch (mState) {
+    case CMiniMap::MINIMAP_STATE_FADE_IN:
+        // Fade-in done -> switch to the loop animation.
+        if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
+            mState = CMiniMap::MINIMAP_STATE_VISIBLE;
+            mTransDone = 1;
+            mLayout0C->SetAnimationEnable(mAnimTrans0, false);
+            mLayout0C->SetAnimationEnable(mAnimTrans1, true);
+            mLayout0C->Animate(0);
+        }
+        break;
+    case CMiniMap::MINIMAP_STATE_FADE_OUT:
+        // Fade-out done -> idle.
+        if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
+            mState = CMiniMap::MINIMAP_STATE_IDLE;
+            mTransDone = 1;
+        }
+        break;
+    case CMiniMap::MINIMAP_STATE_REFRESH_IN:
+        // Fade-in finished: bind the shared 'timg' picture onto 'pic_map'.
+        if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
+            mState = CMiniMap::MINIMAP_STATE_LOAD_IMAGE;
+            TPLPalette* res = static_cast<TPLPalette*>(
+                mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
+            if (res != NULL) {
+                PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
+            }
+        }
+        break;
+    case CMiniMap::MINIMAP_STATE_REFRESH_OUT:
+        if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
+            mState = CMiniMap::MINIMAP_STATE_VISIBLE;
+        }
+        break;
+    case CMiniMap::MINIMAP_STATE_LOAD_IMAGE:
+        // Kick off the map-image load request for the current row.
+        mState = CMiniMap::MINIMAP_STATE_WAIT_IMAGE;
+        mSub.RequestMapImage();
+        break;
+    case CMiniMap::MINIMAP_STATE_WAIT_IMAGE:
+        // Map image ready -> show it (uses the cached timg when present).
+        if (mSub.mReady == 0) break;
+        mState = CMiniMap::MINIMAP_STATE_REFRESH_OUT;
+        {
+            TPLPalette* res = mSub.mData;
+            if (res == NULL) {
+                TPLPalette* dummy = static_cast<TPLPalette*>(mAccessor->GetResource(0x74696D67,
+                                                   "mf00_com00_dmy.tpl", 0));
+                if (dummy == NULL) break;
+                res = dummy;
+            }
+            PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
+        }
+        break;
+    }
+
+    UpdateMapIcons();
+    UpdateMapView();
+    mLayout0C->Animate(0);
+}
+
+// Release the panes, layout, archives and heaps of the minimap.
+void CMiniMap::TeardownMarkerPanes() {
+    mReady = 0;
+    closeFileHandle(&mFileHandle);
+    if (mLayout0C != NULL) {
+        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != NULL; i++) {
+            DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
+        }
+    }
+    if (mLayout0C != NULL) {
+        MiniMapDeletePane(mLayout0C, "pic_cam");
+        MiniMapDeletePane(mLayout0C, "txt_rot");
+        MiniMapDeletePane(mLayout0C, "pic_pc");
+        DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName("pic_map", true));
+    }
+
+    mMarkerTable.Clear();
+    mGimmickData.Clear();
+    if (mLayout0C != NULL) {
+        delete mLayout0C;
+        mLayout0C = NULL;
+    }
+    releaseArcResourceAccessor(mAccessor);
+    m824.deleteRegion();
+    m834.deleteRegion();
+    mSub.Release();
+}
 
 // ============================================================================
 // CMiniMap::OnFileEvent - build the minimap layout + animations once the arc
 // file (mFileHandle) reports it is loaded, then seed the clock textboxes and
 // the shared 'timg' picture onto the layout root and hand the tables to the
-// per-frame marker routines (MiniMapBuildMarkerPanes / MiniMapInitGimmickTables).
+// per-frame marker routines.
 // ============================================================================
 bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
@@ -207,7 +909,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mAccessor->Attach(data, "arc");
 
         // Resolve the per-row layout/animation names from the row table.
-        s32 rowIdx = (s32)gCurFldMapRow - 1;
+        s32 rowIdx = gCurFldMapRow - 1;
         u16 row = sMiniMapRowIds[rowIdx];
         char buf[0x40];
         sprintf(buf, "mf75_minimap00_ma%04d_f01.brlyt", row);
@@ -221,7 +923,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mLayout0C->SetAnimationEnable(mAnimTrans0, true);
         mLayout0C->Animate(0);
 
-        // Clock label textboxes, attached to the 'panemapmark' pane.
+        // Clock label textboxes, attached to the 'pic_map' pane.
         nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
             "pic_map", true);
         if (parent != 0) {
@@ -233,55 +935,18 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             }
         }
 
-        // Shared 'timg' picture pinned to the origin.
-        nw4r::lyt::Pane* pic;
-        if ("pic_cam" == 0) {
-            pic = 0;
-        } else {
-            const char* texName = MakeIconTplName(2);
-            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-            if (tpl == 0) {
-                pic = 0;
-            } else {
-                pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
-                pic->SetName("pic_cam");
-                pic->SetTranslate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
-                PaneSetVtxColorAll(pic, -1);
-                pic->SetVisible(true);
-            }
-        }
-
-        // Scale the map-name textbox from the shared picture's size; retail
-        // reads these fields even when the picture failed to load.
+        nw4r::lyt::Pane* pic = MiniMapCreatePicture(2, "pic_cam", 0.0f, 0.0f, -1);
         nw4r::lyt::Size size = pic->GetSize();
         pic->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
 
-        nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
-        tb->SetName("txt_rot");
-        tb->SetVisible(true);
-        parent = mLayout0C->GetRootPane()->FindPaneByName("pic_map", true);
-        parent->AppendChild(tb);
-        tb->AppendChild(pic);
+        nw4r::lyt::Pane* rot = CLibLayout::createTextbox();
+        rot->SetName("txt_rot");
+        rot->SetVisible(true);
+        mLayout0C->GetRootPane()->FindPaneByName("pic_map", true)->AppendChild(rot);
+        rot->AppendChild(pic);
 
-        // Clock-face 'timg' picture.
-        nw4r::lyt::Pane* clockPic;
-        if ("pic_pc" == 0) {
-            clockPic = 0;
-        } else {
-            const char* texName = MakeIconTplName(1);
-            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-            if (tpl == 0) {
-                clockPic = 0;
-            } else {
-                clockPic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
-                clockPic->SetName("pic_pc");
-                clockPic->SetTranslate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
-                PaneSetVtxColorAll(clockPic, -1);
-                clockPic->SetVisible(true);
-            }
-        }
-        parent = mLayout0C->GetRootPane()->FindPaneByName("nul_all", true);
-        parent->AppendChild(clockPic);
+        nw4r::lyt::Pane* pc = MiniMapCreatePicture(1, "pic_pc", 0.0f, 0.0f, -1);
+        mLayout0C->GetRootPane()->FindPaneByName("nul_all", true)->AppendChild(pc);
 
         mMarkerTable.BuildMarkerPanes(spMiniMapBdat, mLayout0C, mMarkerScale);
         mGimmickData.InitGimmickTables(mGimmickTable, mLayout0C, mMarkerScale);
@@ -294,1224 +959,437 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-
-// ============================================================================
-// MiniMapRequestMapImage - map-image loader request (retail symbol unmangled).
-// Cancels any pending load and frees the previous buffer, selects the BDAT row
-// whose floor height is above the player's y, resolves the unlock-gated
-// resource variant, then requests the formatted image path into MEM2.
-// (Body defined below, after the MiniMapSubObj view declaration.)
-// ============================================================================
-
-
-
-// Per-row marker-pane teardown (runs when the minimap layout is torn down).
-// Clears every registered marker/clock pane, drops the fixed clock labels,
-// resets the marker/gimmick tables, releases the layout + accessor + UnkClass
-// scratch regions, and frees the cached 'timg' resource.
-void CMiniMap::TeardownMarkerPanes() {
-    mReady = 0;
-    closeFileHandle(&mFileHandle);
-    if (mLayout0C != 0) {
-        nw4r::lyt::Pane::PaneList* list;
-        nw4r::lyt::Pane::PaneList::Iterator it;
-        nw4r::lyt::Layout* lay;
-        nw4r::lyt::Pane* pane;
-        // Registered marker lists (per-row pane-name table).
-        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
-            list = &mLayout0C->GetRootPane()->FindPaneByName(
-                sMiniMapCleanupPaneNames[i], true)->GetChildList();
-            it = list->GetBeginIter();
-            lay = mLayout0C;
-            while (it != list->GetEndIter()) {
-                nw4r::lyt::Pane::PaneList::Iterator next = it;
-                ++next;
-                pane = lay->GetRootPane()->FindPaneByName(it->GetName(), true);
-                if (pane && pane->GetParent()) {
-                    pane->GetParent()->RemoveChild(
-                        pane);
-                    pane->~Pane();
-                    CLibLayout::deleteTextboxOrPicture(pane);
-                }
-                it = next;
-            }
-        }
-        // Fixed clock-label textboxes created by OnFileEvent.
-        pane = mLayout0C->GetRootPane()->FindPaneByName("pic_cam", true);
-        if (pane && pane->GetParent()) {
-            pane->GetParent()->RemoveChild(
-                pane);
-            pane->~Pane();
-            CLibLayout::deleteTextboxOrPicture(pane);
-        }
-        pane = mLayout0C->GetRootPane()->FindPaneByName("txt_rot", true);
-        if (pane && pane->GetParent()) {
-            pane->GetParent()->RemoveChild(
-                pane);
-            pane->~Pane();
-            CLibLayout::deleteTextboxOrPicture(pane);
-        }
-        pane = mLayout0C->GetRootPane()->FindPaneByName("pic_pc", true);
-        if (pane && pane->GetParent()) {
-            pane->GetParent()->RemoveChild(
-                pane);
-            pane->~Pane();
-            CLibLayout::deleteTextboxOrPicture(pane);
-        }
-        // 'panemapmark' holder list (layout pointer hoisted like retail).
-        list = &mLayout0C->GetRootPane()->FindPaneByName("pic_map", true)->GetChildList();
-        it = list->GetBeginIter();
-        lay = mLayout0C;
-        while (it != list->GetEndIter()) {
-            nw4r::lyt::Pane::PaneList::Iterator next = it;
-            ++next;
-            pane = lay->GetRootPane()->FindPaneByName(it->GetName(), true);
-            if (pane && pane->GetParent()) {
-                pane->GetParent()->RemoveChild(
-                    pane);
-                pane->~Pane();
-                CLibLayout::deleteTextboxOrPicture(pane);
-            }
-            it = next;
-        }
-
-        // Reset marker-table and gimmick-view working state.
-        MiniMapTable* table = &mMarkerTable;
-        CMiniMapGimmickData* view = &mGimmickData;
-        table->field_00 = 0;
-        table->mMarkerParentPane = 0;
-        table->mLayout = 0;
-        table->mScale = 0.0f;
-        view->mBdatTable = 0;
-        view->mLayout = 0;
-        view->mScale = 0.0f;
-        view->mMarkerParentPane = 0;
-        view->mRowCount = 0;
-        view->mFillCursor = 0;
-        view->mEnableTableIndex = 0;
-        view->mLiveRowCount = 0;
-
-        // Release the layout (delete emits its own null-check, giving the
-        // retail dead double-beq shape).
-        if (mLayout0C != 0) {
-            delete mLayout0C;
-            mLayout0C = 0;
-        }
-    }
-    releaseArcResourceAccessor(mAccessor);
-    (&m824)->deleteRegion();
-    (&m834)->deleteRegion();
-    closeFileHandle(&mSub.mFileHandle);
-    if (mSub.mData != NULL) {
-        mtl::MemManager::deallocate(mSub.mData);
-        mSub.mData = NULL;
-    }
-}
-
-// Shared marker-placement tail (inlined twice by retail with distinct locals).
-// copy #1: diff1 @ sp+636, name1 @ sp+872, pane parent "panemapmark".
-// copy #2: diff2 @ sp+624, name2 @ sp+840.
+// Refresh the map icons: the scenario goal, map-icon points, quest givers, shops,
+// targets, other objects, map jumps and landmarks on the player's floor.
 void CMiniMap::UpdateMapIcons() {
-    cf::CfObjEnumList* list;
-    cf::CfObjectPc* obj;
-    f32 clamp;
-    u8 type;
-    u16 mapId;
-    u32 gimmickRowsDone;
-    f32 zero;
-    ml::CVec3 diff1;
-    ml::CVec3 diff2;
-    char name1[32];
-    char name2[32];
-    char buf3[32];
-    char buf4[32];
-    char buf5[32];
-    char buf6[32];
-    char buf7[32];
-    char buf8[32];
+    if (mLayout0C == NULL) return;
+    if (cf::CfGameManager::getPlayer(0) == NULL) return;
+    cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
 
-    if (!mLayout0C) return;
-    if (!cf::CfGameManager::getPlayer(0)) return;
-    obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     CfEnumListHolder holder;
-    list = holder.get();
-    list->startEnumObjects(0xB00, 0);
-    {
-        ml::CVec3* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
-        holder.get()->filterInRange(playerPos, 0, 36.0f * mMarkerScale);
-    }
+    holder.get()->startEnumObjects(0xB00, 0);
+    holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->CfObject_getPosVector(), 0, 36.0f * mMarkerScale);
+
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;
-        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
-            nw4r::lyt::Pane::PaneList& clist =
-                mLayout0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true)->GetChildList();
-            for (nw4r::lyt::Pane::PaneList::Iterator it = clist.GetBeginIter(); it != clist.GetEndIter();) {
-                nw4r::lyt::Pane::PaneList::Iterator next = it;
-                ++next;
-                nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(it->GetName(), true);
-                if (pane && pane->GetParent()) {
-                    pane->GetParent()->RemoveChild(
-                        pane);
-                    pane->~Pane();
-                    CLibLayout::deleteTextboxOrPicture(pane);
-                }
-                it = next;
-            }
+        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != NULL; i++) {
+            DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
         }
         mGimmickData.RebuildGimmickPanes();
         m834.clearFrmHeap();
     }
-    {
-        Class_8045F858 guard(&m834);
-        {
-            u16 row = (u16)CtrlRemote_TouchBitByArg(32);
-            if (row != 0) {
-                if (BdatGetU8Direct(mMarkerListTable, "map", row) ==
-                    (u8)gCurFldMapRow) {
-                    clamp = 60.0f * mMarkerScale;
-                    zero = 0.0f;
-                    type = BdatGetU8Direct(mMarkerListTable, "type", row);
-                    mapId = BdatGetU16Direct(mMarkerListTable, "marker", row);
-                    if (mapId == 0) {
-                        diff1.x = 0.0f;
-                        name1[0] = 0;
-                        diff1.y = 0.0f;
-                        diff1.z = 0.0f;
-                        if ((int)type == 1) {
-                            reslist<cf::CfObject*>* glist = prepareReslistArg(1);
-                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
-                                 node != glist->mStartNodePtr; node = node->mNext) {
-                                cf::CfObject* g = node->mItem;
-                                f32 objY = g->CfObject_getPosVector()->y;
-                                u8 rowA = 0;
-                                if (cf::CfObjectMove* player =
-                                        cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-                                    ml::CVec3 ppos;
-                                    ppos.x = pposPtr->x;
-                                    ppos.y = pposPtr->y;
-                                    ppos.z = pposPtr->z;
-                                    f32 playerY = ppos.y;
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 i = 1; i <= count; i++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", i);
-                                        if ((f64)v > playerY) { rowA = i; break; }
-                                    }
-                                }
-                                int found = 0;
-                                {
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 j = 1; j <= count; j++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", j);
-                                        if ((f64)v > objY) {
-                                            if (j == rowA) found = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (found) {
-                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
-                                    ml::CVec3* selfPos =
-                                        obj->CfObject_getPosVector();
-                                    ml::CVec3 diff = *selfPos - *otherPos;
-                                    f32 dx = diff.x;
-                                    f32 dy = diff.y;
-                                    f32 dz = diff.z;
-                                    diff1 = diff;
-                                    sprintf(name1, "pic_attr%d", g->unk8C_3);
-                                }
-                            }
+
+    Class_8045F858 guard(&m834);
+
+    // Where the current scenario step wants the player to go.
+    u16 scenario = CtrlRemote_TouchBitByArg(0x20);
+    if (scenario != 0) {
+        u8 mapRow = gCurFldMapRow;
+        u8 goalMap = BdatGetU8Direct(mMarkerListTable, "map", scenario);
+        if (goalMap == mapRow) {
+            f32 radius = 60.0f * mMarkerScale;
+            u8 type = BdatGetU8Direct(mMarkerListTable, "type", scenario);
+            u16 id = BdatGetU16Direct(mMarkerListTable, "marker", scenario);
+            if (id == 0) {
+                char name[0x20];
+                name[0] = '\0';
+                ml::CVec3 diff(0.0f, 0.0f, 0.0f);
+                switch (type) {
+                case 1: {
+                    reslist<cf::CfObject*>* list = prepareReslistArg(1);
+                    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        cf::CfObject* o = *it;
+                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
+                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                            sprintf(name, "pic_attr%d", o->unk8C_3);
                         }
-                        if (name1[0] != 0) {
-                            f32 len2 = nw4r::math::VEC3LenSq(diff1);
-                            if (len2 > clamp * clamp) {
-                                f32 len = nw4r::math::FSqrt(len2);
-                                f32 k = clamp / len;
-                                diff1.x *= k;
-                                diff1.z *= k;
-                            }
-                            s32 gx = (s32)(-diff1.x / mMarkerScale);
-                            s32 gz = (s32)(diff1.z / mMarkerScale);
-                            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name1, true);
-                            if (pane) {
-                                pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            } else {
-                                nw4r::lyt::Pane* pic = 0;
-                                const char* texName = MakeIconTplName(7);
-                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                                if (tpl) {
-                                    pic = CLibLayout::createPicture(tpl);
-                                    pic->SetName(name1);
-                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                    PaneSetVtxColorAll(pic, -1);
-                                    pic->SetVisible(true);
-                                }
-                                if (pic) {
-                                    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                        "txt_scene", true);
-                                    parent->AppendChild(pic);
-                                }
-                            }
-                        }
+                    }
+                    break;
+                }
+                }
+                if (name[0] != '\0') {
+                    f32 lenSq = diff.lenSq();
+                    if (lenSq > radius * radius) {
+                        f32 k = radius / nw4r::math::FSqrt(lenSq);
+                        diff.x *= k;
+                        diff.z *= k;
+                    }
+                    s32 gx = (s32)(diff.x / mMarkerScale);
+                    s32 gz = (s32)(diff.z / mMarkerScale);
+                    gx *= -1;
+                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                    if (pane != NULL) {
+                        pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                     } else {
-                        name2[0] = 0;
-                        diff2.x = 0.0f;
-                        diff2.y = 0.0f;
-                        diff2.z = 0.0f;
-                        switch (type) {
-                        case 2: {
-                            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-                            s32 count = table->mElemCount;
-                            for (CfPartsElem4C* el = table->mElems; el < table->mElems + count; el++) {
-                                if (el->field_1C != mapId) continue;
-                                f32 objY = el->mPos.y;
-                                u8 rowA = 0;
-                                if (cf::CfObjectMove* player =
-                                        cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-                                    ml::CVec3 ppos;
-                                    ppos.x = pposPtr->x;
-                                    ppos.y = pposPtr->y;
-                                    ppos.z = pposPtr->z;
-                                    f32 playerY = ppos.y;
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 i = 1; i <= count; i++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", i);
-                                        if ((f64)v > playerY) { rowA = i; break; }
-                                    }
-                                }
-                                int found = 0;
-                                {
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 j = 1; j <= count; j++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", j);
-                                        if ((f64)v > objY) {
-                                            if (j == rowA) found = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (found) {
-                                    ml::CVec3 other = ml::CVec3(el->mPos.x, el->mPos.y, el->mPos.z);
-                                    ml::CVec3* selfPos =
-                                        obj->CfObject_getPosVector();
-                                    ml::CVec3 diff = *selfPos - other;
-                                    f32 dx = diff.x;
-                                    f32 dy = diff.y;
-                                    f32 dz = diff.z;
-                                    diff2 = diff;
-                                    sprintf(name2, "pic_pop%d", el->field_1C);
-                                    break;
-                                }
-                            }
+                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
+                        if (pic != NULL) {
+                            mLayout0C->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
+                        }
+                    }
+                }
+            } else {
+                char name[0x20];
+                name[0] = '\0';
+                ml::CVec3 diff(0.0f, 0.0f, 0.0f);
+                switch (type) {
+                case 2: {
+                    cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
+                    for (CfPartsElem4C* pop = parts->mElems; pop != parts->mElems + parts->mElemCount; pop++) {
+                        if (pop->field_1C != id) continue;
+                        if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
+                            diff = *obj->CfObject_getPosVector() - pop->mPos;
+                            sprintf(name, "pic_pop%d", pop->field_1C);
                             break;
                         }
-                        case 3: {
-                            reslist<cf::CfObject*>* glist = getReslistBC8();
-                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
-                                 node != glist->mStartNodePtr; node = node->mNext) {
-                                cf::CfObject* g = node->mItem;
-                                if ((g->unk64 & 0x4000) == 0 && (g->unk64 & 0x8000) == 0)
-                                    continue;
-                                if (g->unk8C_3 != mapId) continue;
-                                f32 objY = g->CfObject_getPosVector()->y;
-                                u8 rowA = 0;
-                                if (cf::CfObjectMove* player =
-                                        cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-                                    ml::CVec3 ppos;
-                                    ppos.x = pposPtr->x;
-                                    ppos.y = pposPtr->y;
-                                    ppos.z = pposPtr->z;
-                                    f32 playerY = ppos.y;
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 i = 1; i <= count; i++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", i);
-                                        if ((f64)v > playerY) { rowA = i; break; }
-                                    }
-                                }
-                                int found = 0;
-                                {
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 j = 1; j <= count; j++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", j);
-                                        if ((f64)v > objY) {
-                                            if (j == rowA) found = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (found) {
-                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
-                                    ml::CVec3* selfPos =
-                                        obj->CfObject_getPosVector();
-                                    ml::CVec3 diff = *selfPos - *otherPos;
-                                    f32 dx = diff.x;
-                                    f32 dy = diff.y;
-                                    f32 dz = diff.z;
-                                    diff2 = diff;
-                                    sprintf(name2, "pic_point%d", g->field_0x74);
-                                    break;
-                                }
-                            }
+                    }
+                    break;
+                }
+                case 3: {
+                    reslist<cf::CfObject*>* list = getReslistBC8();
+                    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        cf::CfObject* o = *it;
+                        if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
+                        if (id != o->unk8C_3) continue;
+                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
+                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                            sprintf(name, "pic_point%d", o->field_0x74);
                             break;
                         }
-                        case 4: {
-                            reslist<cf::CfObject*>* glist = getReslistB68();
-                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
-                                 node != glist->mStartNodePtr; node = node->mNext) {
-                                cf::CfObject* g = node->mItem;
-                                if (g->unk8C_3 != mapId) continue;
-                                f32 objY = g->CfObject_getPosVector()->y;
-                                u8 rowA = 0;
-                                if (cf::CfObjectMove* player =
-                                        cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-                                    ml::CVec3 ppos;
-                                    ppos.x = pposPtr->x;
-                                    ppos.y = pposPtr->y;
-                                    ppos.z = pposPtr->z;
-                                    f32 playerY = ppos.y;
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 i = 1; i <= count; i++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", i);
-                                        if ((f64)v > playerY) { rowA = i; break; }
-                                    }
-                                }
-                                int found = 0;
-                                {
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 j = 1; j <= count; j++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", j);
-                                        if ((f64)v > objY) {
-                                            if (j == rowA) found = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (found) {
-                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
-                                    ml::CVec3* selfPos =
-                                        obj->CfObject_getPosVector();
-                                    ml::CVec3 diff = *selfPos - *otherPos;
-                                    f32 dx = diff.x;
-                                    f32 dy = diff.y;
-                                    f32 dz = diff.z;
-                                    diff2 = diff;
-                                    sprintf(name2, "pic_objnpc%d", g->field_0x74);
-                                    break;
-                                }
-                            }
+                    }
+                    break;
+                }
+                case 4: {
+                    reslist<cf::CfObject*>* list = getReslistB68();
+                    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        cf::CfObject* o = *it;
+                        if (id != o->unk8C_3) continue;
+                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
+                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                            sprintf(name, "pic_objnpc%d", o->field_0x74);
                             break;
                         }
-                        case 5: {
-                            reslist<cf::CfObject*>* glist = getReslistB68();
-                            for (_reslist_node<cf::CfObject*>* node = glist->mStartNodePtr->mNext;
-                                 node != glist->mStartNodePtr; node = node->mNext) {
-                                cf::CfObject* g = node->mItem;
-                                if (g->unk8C_3 != mapId) continue;
-                                f32 objY = g->CfObject_getPosVector()->y;
-                                u8 rowA = 0;
-                                if (cf::CfObjectMove* player =
-                                        cf::CfGameManager::getPlayer(0)) {
-                                                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-                                    ml::CVec3 ppos;
-                                    ppos.x = pposPtr->x;
-                                    ppos.y = pposPtr->y;
-                                    ppos.z = pposPtr->z;
-                                    f32 playerY = ppos.y;
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 i = 1; i <= count; i++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", i);
-                                        if ((f64)v > playerY) { rowA = i; break; }
-                                    }
-                                }
-                                int found = 0;
-                                {
-                                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                                    for (u8 j = 1; j <= count; j++) {
-                                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                              "height", j);
-                                        if ((f64)v > objY) {
-                                            if (j == rowA) found = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (found) {
-                                    ml::CVec3* otherPos = g->CfObject_getPosVector();
-                                    ml::CVec3* selfPos =
-                                        obj->CfObject_getPosVector();
-                                    ml::CVec3 diff = *selfPos - *otherPos;
-                                    f32 dx = diff.x;
-                                    f32 dy = diff.y;
-                                    f32 dz = diff.z;
-                                    diff2 = diff;
-                                    sprintf(name2, "pic_objpcnpc%d", g->field_0x74);
-                                    break;
-                                }
-                            }
+                    }
+                    break;
+                }
+                case 5: {
+                    reslist<cf::CfObject*>* list = getReslistB68();
+                    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        cf::CfObject* o = *it;
+                        if (id != o->unk8C_3) continue;
+                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
+                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                            sprintf(name, "pic_objpcnpc%d", o->field_0x74);
                             break;
                         }
-                        default:
-                            break;
-                        }
-                        if (name2[0] != 0) {
-                            f32 len2 = nw4r::math::VEC3LenSq(diff2);
-                            if (len2 > clamp * clamp) {
-                                f32 len = nw4r::math::FSqrt(len2);
-                                f32 k = clamp / len;
-                                diff2.x *= k;
-                                diff2.z *= k;
-                            }
-                            s32 gx = (s32)(-diff2.x / mMarkerScale);
-                            s32 gz = (s32)(diff2.z / mMarkerScale);
-                            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name2, true);
-                            if (pane) {
-                                pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            } else {
-                                nw4r::lyt::Pane* pic = 0;
-                                const char* texName = MakeIconTplName(7);
-                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                                if (tpl) {
-                                    pic = CLibLayout::createPicture(tpl);
-                                    pic->SetName(name2);
-                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                    PaneSetVtxColorAll(pic, -1);
-                                    pic->SetVisible(true);
-                                }
-                                if (pic) {
-                                    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                        "txt_scene", true);
-                                    parent->AppendChild(pic);
-                                }
-                            }
+                    }
+                    break;
+                }
+                }
+                if (name[0] != '\0') {
+                    f32 lenSq = diff.lenSq();
+                    if (lenSq > radius * radius) {
+                        f32 k = radius / nw4r::math::FSqrt(lenSq);
+                        diff.x *= k;
+                        diff.z *= k;
+                    }
+                    s32 gx = (s32)(diff.x / mMarkerScale);
+                    s32 gz = (s32)(diff.z / mMarkerScale);
+                    gx *= -1;
+                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                    if (pane != NULL) {
+                        pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+                    } else {
+                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
+                        if (pic != NULL) {
+                            mLayout0C->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
                         }
                     }
                 }
             }
         }
-
-        // ---- mode-32 section ----
-        {
-            gimmickRowsDone = mGimmickData.FillMarkerEntry();
-            {
-                bool off = CtrlRemote_TouchBitByArg(0x3354) == 0;
-                if (off) {
-                for (u32 i = 0;
-                     i < holder.get()->mObjList.mCount; i++) {
-                                        u32 id = holder.get()->getObjectIdAt(i);
-                                        cf::CfObject* o = findObjectById((s32)id);
-                    if (!o) continue;
-                    if (!o->CfObject_checkSubReady()) continue;
-                    if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
-                    f32 objY = o->CfObject_getPosVector()->y;
-                    u8 rowA = 0;
-                    if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                                ml::CVec3 ppos;
-
-                                                ppos.x = pposPtr->x;
-
-                                                ppos.y = pposPtr->y;
-
-                                                ppos.z = pposPtr->z;
-
-                                                f32 playerY = ppos.y;
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 i = 1; i <= count; i++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", i);
-                            if ((f64)v > playerY) { rowA = i; break; }
-                        }
-                    }
-                    int found = 0;
-                    {
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 j = 1; j <= count; j++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", j);
-                            if ((f64)v > objY) {
-                                if (j == rowA) found = 1;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) continue;
-                    {
-                        ml::CVec3* otherPos = o->CfObject_getPosVector();
-                        ml::CVec3* selfPos =
-                            obj->CfObject_getPosVector();
-                        ml::CVec3 diff = *selfPos - *otherPos;
-                        f32 dx = diff.x;
-                        f32 dy = diff.y;
-                        f32 dz = diff.z;
-                        sprintf(buf3, "pic_point%d", id);
-                        s32 gx = (s32)(-dx / mMarkerScale);
-                        s32 gz = (s32)(dz / mMarkerScale);
-                        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf3, true);
-                        if (pane) {
-                            pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                        } else if (static_cast<cf::CfObjectColl*>(o)->mFlag91 == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
-                            nw4r::lyt::Pane* pic = 0;
-                            const char* texName = MakeIconTplName(15);
-                            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                            if (tpl) {
-                                pic = CLibLayout::createPicture(tpl);
-                                pic->SetName(buf3);
-                                pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                PaneSetVtxColorAll(pic, -1);
-                                pic->SetVisible(true);
-                            }
-                            if (pic) {
-                                nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                    "txt_commu", true);
-                                parent->AppendChild(pic);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ---- row-table section ----
-        {
-            u8 rowB = (u8)gCurFldMapRow;
-            void* bdat2 = (void*)GetU16PairEntry(rowB);
-            void* bdatEntry = gQuestBdatTables[rowB - 1];
-            u16 rowCount = (u16)Bdat_GetMaxRow_B1EC(bdatEntry);
-            if (gimmickRowsDone != 0) {
-                for (u32 i = 0;
-                     i < holder.get()->mObjList.mCount; i++) {
-                                        cf::CfObject* o = findObjectById(holder.get()->getObjectIdAt(i));
-                    if (!o) continue;
-                    if ((o->unk64 & 0x8) == 0) continue;
-                    f32 objY = o->CfObject_getPosVector()->y;
-                    u8 rowA = 0;
-                    if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                                ml::CVec3 ppos;
-
-                                                ppos.x = pposPtr->x;
-
-                                                ppos.y = pposPtr->y;
-
-                                                ppos.z = pposPtr->z;
-
-                                                f32 playerY = ppos.y;
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 i = 1; i <= count; i++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", i);
-                            if ((f64)v > playerY) { rowA = i; break; }
-                        }
-                    }
-                    int found = 0;
-                    {
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 j = 1; j <= count; j++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", j);
-                            if ((f64)v > objY) {
-                                if (j == rowA) found = 1;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) continue;
-                    for (u16 k = (u16)rowB;
-                         (s32)k < (s32)((u16)rowB + rowCount); k++) {
-                        if (BdatGetU16Direct(bdat2, "npc_id", k) !=
-                            o->unk8C_3)
-                            continue;
-                        if (!CheckEntryConditions(bdat2, (u32)k)) continue;
-                        {
-                            ml::CVec3* otherPos = o->CfObject_getPosVector();
-                            ml::CVec3* selfPos =
-                                obj->CfObject_getPosVector();
-                            ml::CVec3 diff = *selfPos - *otherPos;
-                            f32 dx = diff.x;
-                            f32 dy = diff.y;
-                            f32 dz = diff.z;
-                            sprintf(buf4, "pic_obj%d", o->field_0x74);
-                            s32 gx = (s32)(-dx / mMarkerScale);
-                            s32 gz = (s32)(dz / mMarkerScale);
-                            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf4, true);
-                            if (pane) {
-                                pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            } else {
-                                nw4r::lyt::Pane* pic = 0;
-                                const char* texName = MakeIconTplName(10);
-                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                                if (tpl) {
-                                    pic = CLibLayout::createPicture(tpl);
-                                    pic->SetName(buf4);
-                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                    PaneSetVtxColorAll(pic, -1);
-                                    pic->SetVisible(true);
-                                }
-                                if (pic) {
-                                    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                        "txt_qst1", true);
-                                    parent->AppendChild(pic);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ---- sub-actor section (vt228()==3) ----
-            for (u32 i = 0;
-                 i < holder.get()->mObjList.mCount; i++) {
-                                    u32 id = holder.get()->getObjectIdAt(i);
-                                    cf::CfObject* o = findObjectById((s32)id);
-                if (!o) continue;
-                if (!o->CfObject_checkSubReady()) continue;
-                if ((o->unk64 & 0x8) == 0) continue;
-                if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getSelfIfActive())->getIconType() != 3) continue;
-                f32 objY = o->CfObject_getPosVector()->y;
-                u8 rowA = 0;
-                if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                        ml::CVec3 ppos;
-
-                                        ppos.x = pposPtr->x;
-
-                                        ppos.y = pposPtr->y;
-
-                                        ppos.z = pposPtr->z;
-
-                                        f32 playerY = ppos.y;
-                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                    for (u8 i = 1; i <= count; i++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                              "height", i);
-                        if ((f64)v > playerY) { rowA = i; break; }
-                    }
-                }
-                int found = 0;
-                {
-                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                    for (u8 j = 1; j <= count; j++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                              "height", j);
-                        if ((f64)v > objY) {
-                            if (j == rowA) found = 1;
-                            break;
-                        }
-                    }
-                }
-                if (!found) continue;
-                {
-                    ml::CVec3* otherPos = o->CfObject_getPosVector();
-                    ml::CVec3* selfPos =
-                        obj->CfObject_getPosVector();
-                    ml::CVec3 diff = *selfPos - *otherPos;
-                    f32 dx = diff.x;
-                    f32 dy = diff.y;
-                    f32 dz = diff.z;
-                    sprintf(buf5, "pic_obj%d", id);
-                    s32 gx = (s32)(-dx / mMarkerScale);
-                    s32 gz = (s32)(dz / mMarkerScale);
-                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf5, true);
-                    if (pane) {
-                        pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                    } else {
-                        nw4r::lyt::Pane* pic = 0;
-                        const char* texName = MakeIconTplName(12);
-                        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                        if (tpl) {
-                            pic = CLibLayout::createPicture(tpl);
-                            pic->SetName(buf5);
-                            pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            PaneSetVtxColorAll(pic, -1);
-                            pic->SetVisible(true);
-                        }
-                        if (pic) {
-                            nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                "txt_shop", true);
-                            parent->AppendChild(pic);
-                        }
-                    }
-                }
-            }
-
-            // ---- m91==12 section ----
-            for (u32 i = 0;
-                 i < holder.get()->mObjList.mCount; i++) {
-                                    u32 id = holder.get()->getObjectIdAt(i);
-                                    cf::CfObject* o = findObjectById((s32)id);
-                if (!o) continue;
-                if (!o->CfObject_checkSubReady()) continue;
-                if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
-                if (static_cast<cf::CfObjectColl*>(o)->mFlag91 != cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) continue;
-                f32 objY = o->CfObject_getPosVector()->y;
-                u8 rowA = 0;
-                if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                        ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                        ml::CVec3 ppos;
-
-                                        ppos.x = pposPtr->x;
-
-                                        ppos.y = pposPtr->y;
-
-                                        ppos.z = pposPtr->z;
-
-                                        f32 playerY = ppos.y;
-                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                    for (u8 i = 1; i <= count; i++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                              "height", i);
-                        if ((f64)v > playerY) { rowA = i; break; }
-                    }
-                }
-                int found = 0;
-                {
-                    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                    for (u8 j = 1; j <= count; j++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                              "height", j);
-                        if ((f64)v > objY) {
-                            if (j == rowA) found = 1;
-                            break;
-                        }
-                    }
-                }
-                if (!found) continue;
-                {
-                    ml::CVec3* otherPos = o->CfObject_getPosVector();
-                    ml::CVec3* selfPos =
-                        obj->CfObject_getPosVector();
-                    ml::CVec3 diff = *selfPos - *otherPos;
-                    f32 dx = diff.x;
-                    f32 dy = diff.y;
-                    f32 dz = diff.z;
-                    sprintf(buf6, "pic_point%d", id);
-                    s32 gx = (s32)(-dx / mMarkerScale);
-                    s32 gz = (s32)(dz / mMarkerScale);
-                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf6, true);
-                    if (pane) {
-                        pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                    } else {
-                        nw4r::lyt::Pane* pic = 0;
-                        const char* texName = MakeIconTplName(16);
-                        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                        if (tpl) {
-                            pic = CLibLayout::createPicture(tpl);
-                            pic->SetName(buf6);
-                            pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            PaneSetVtxColorAll(pic, -1);
-                            pic->SetVisible(true);
-                        }
-                        if (pic) {
-                            nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                "txt_crystal", true);
-                            parent->AppendChild(pic);
-                        }
-                    }
-                }
-            }
-
-            // ---- type-dispatch section (17/18/20) ----
-            if (gimmickRowsDone != 0) {
-                for (u32 i = 0;
-                     i < holder.get()->mObjList.mCount; i++) {
-                                        u32 id = holder.get()->getObjectIdAt(i);
-                                        cf::CfObject* o = findObjectById((s32)id);
-                    if (!o) continue;
-                    if (!o->CfObject_checkSubReady()) continue;
-                    f32 objY = o->CfObject_getPosVector()->y;
-                    u8 rowA = 0;
-                    if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                                ml::CVec3 ppos;
-
-                                                ppos.x = pposPtr->x;
-
-                                                ppos.y = pposPtr->y;
-
-                                                ppos.z = pposPtr->z;
-
-                                                f32 playerY = ppos.y;
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 i = 1; i <= count; i++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", i);
-                            if ((f64)v > playerY) { rowA = i; break; }
-                        }
-                    }
-                    int found = 0;
-                    {
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 j = 1; j <= count; j++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", j);
-                            if ((f64)v > objY) {
-                                if (j == rowA) found = 1;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) continue;
-                    {
-                        ml::CVec3* otherPos = o->CfObject_getPosVector();
-                        ml::CVec3* selfPos =
-                            obj->CfObject_getPosVector();
-                        ml::CVec3 diff = *selfPos - *otherPos;
-                        f32 dx = diff.x;
-                        f32 dy = diff.y;
-                        f32 dz = diff.z;
-                        sprintf(buf7, "pic_obj%d", id);
-                        s32 gx = (s32)(-dx / mMarkerScale);
-                        s32 gz = (s32)(dz / mMarkerScale);
-                        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf7, true);
-                        if (pane) {
-                            pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                        } else {
-                            s32 type2 = 0;
-                            u32 arg2 = 0xFFFFFFFF;
-                            if ((__cntlzw(o->unk64 & 0x80000000) >> 5) == 0) {
-                                type2 = 17;
-                                arg2 = 0xFF8C1EFF;
-                            } else if ((__cntlzw(o->unk64 & 0x8) >> 5) == 0) {
-                                int mode = static_cast<cf::CfObjectNpc*>(o)->getIconType();
-                                if (mode == 2) {
-                                    type2 = 18;
-                                    arg2 = 0x3232C8FF;
-                                } else if (mode == 9 || mode == 13) {
-                                    type2 = 17;
-                                    arg2 = 0xFF8C1EFF;
-                                }
-                            } else if ((__cntlzw(o->unk64 & 0x10) >> 5) == 0) {
-                                type2 = 20;
-                                arg2 = 0xEE1100FF;
-                            }
-                            nw4r::lyt::Pane* pic = 0;
-                            if (type2 != 0) {
-                                const char* texName = MakeIconTplName(type2);
-                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                                if (tpl) {
-                                    pic = CLibLayout::createPicture(tpl);
-                                    pic->SetName(buf7);
-                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                    PaneSetVtxColorAll(pic, arg2);
-                                    pic->SetVisible(true);
-                                }
-                            }
-                            if (pic) {
-                                nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                    "txt_obj", true);
-                                parent->AppendChild(pic);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ---- reslist section ----
-            {
-                reslist<cf::CfObject*>* rlist = prepareReslistC28();
-                for (_reslist_node<cf::CfObject*>* node = rlist->mStartNodePtr->mNext;
-                     node != rlist->mStartNodePtr; node = node->mNext) {
-                    cf::CfObject* o = node->mItem;
-                    f32 objY = o->CfObject_getPosVector()->y;
-                    u8 rowA = 0;
-                    if (cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0)) {
-                                                ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-                                                ml::CVec3 ppos;
-
-                                                ppos.x = pposPtr->x;
-
-                                                ppos.y = pposPtr->y;
-
-                                                ppos.z = pposPtr->z;
-
-                                                f32 playerY = ppos.y;
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 i = 1; i <= count; i++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", i);
-                            if ((f64)v > playerY) { rowA = i; break; }
-                        }
-                    }
-                    int found = 0;
-                    {
-                        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-                        for (u8 j = 1; j <= count; j++) {
-                            s16 v = BdatGetS16Direct(spMiniMapBdat,
-                                                  "height", j);
-                            if ((f64)v > objY) {
-                                if (j == rowA) found = 1;
-                                break;
-                            }
-                        }
-                    }
-                    if (!found) continue;
-                    {
-                        f32 radius = 36.0f * mMarkerScale;
-                        ml::CVec3 pos;
-                        CollObjScaledVecSum(&pos, static_cast<cf::CfObjectColl*>(o));
-                        ml::CVec3* selfPos =
-                            obj->CfObject_getPosVector();
-                        ml::CVec3 diff = *selfPos - pos;
-                        f32 dx = diff.x;
-                        f32 dy = diff.y;
-                        f32 dz = diff.z;
-                        f32 len2 = nw4r::math::VEC3LenSq(diff);
-                        if (len2 > radius * radius) {
-                            s32 gx = (s32)(-dx / mMarkerScale);
-                            s32 gz = (s32)(dz / mMarkerScale);
-                            sprintf(buf8, "pic_map_jump%d", o->field_0x74);
-                            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(buf8, true);
-                            if (pane) {
-                                pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                            } else {
-                                nw4r::lyt::Pane* pic = 0;
-                                const char* texName = MakeIconTplName(3);
-                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-                                if (tpl) {
-                                    pic = CLibLayout::createPicture(tpl);
-                                    pic->SetName(buf8);
-                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-                                    PaneSetVtxColorAll(pic, -1);
-                                    pic->SetVisible(true);
-                                }
-                                if (pic) {
-                                    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-                                        "txt_map_jump", true);
-                                    parent->PrependChild(pic);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        mMarkerTable.PlaceMarkers(gCurFldMapRow);
     }
+
+    u32 filled = mGimmickData.FillMarkerEntry();
+
+    // Map-icon points, once unlocked.
+    bool locked = CtrlRemote_TouchBitByArg(0x3354) == 0;
+    if (!locked) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+            u32 objId = holder.get()->getObjectIdAt(i);
+            cf::CfObject* o = findObjectById(objId);
+            if (o == NULL) continue;
+            if (!o->CfObject_checkSubReady()) continue;
+            if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
+            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+            char name[0x20];
+            ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+            s32 gx = (s32)(diff.x / mMarkerScale);
+            s32 gz = (s32)(diff.z / mMarkerScale);
+            gx *= -1;
+            sprintf(name, "pic_point%d", objId);
+            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+            if (pane != NULL) {
+                pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+            } else if (static_cast<cf::CfObjectPoint*>(o)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
+                nw4r::lyt::Pane* pic = MiniMapCreatePicture(15, name, gx, gz, -1);
+                if (pic != NULL) {
+                    mLayout0C->GetRootPane()->FindPaneByName("txt_commu", true)->AppendChild(pic);
+                }
+            }
+        }
+    }
+
+    // Characters offering one of the map's quests.
+    u8 mapId = gCurFldMapRow;
+    u16 firstQuest = GetU16PairEntry(mapId);
+    void* quests = gQuestBdatTables[mapId - 1];
+    u16 questCount = Bdat_GetMaxRow_B1EC(quests);
+    if (filled) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+            cf::CfObject* o = findObjectById(holder.get()->getObjectIdAt(i));
+            if (o == NULL) continue;
+            if ((o->unk64 & 8) == 0) continue;
+            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+            for (u16 quest = firstQuest; quest < firstQuest + questCount; quest++) {
+                u16 npc = BdatGetU16Direct(quests, "npc_id", quest);
+                if (npc != o->unk8C_3) continue;
+                if (!CheckEntryConditions(quests, quest)) continue;
+
+                char name[0x20];
+                ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                s32 gx = (s32)(diff.x / mMarkerScale);
+                s32 gz = (s32)(diff.z / mMarkerScale);
+                gx *= -1;
+                sprintf(name, "pic_obj%d", o->field_0x74);
+                nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                if (pane != NULL) {
+                    pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+                } else {
+                    nw4r::lyt::Pane* pic = MiniMapCreatePicture(10, name, gx, gz, -1);
+                    if (pic != NULL) {
+                        mLayout0C->GetRootPane()->FindPaneByName("txt_qst1", true)->AppendChild(pic);
+                    }
+                }
+            }
+        }
+    }
+
+    // Shops.
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+        u32 objId = holder.get()->getObjectIdAt(i);
+        cf::CfObject* o = findObjectById(objId);
+        if (o == NULL) continue;
+        if (!o->CfObject_checkSubReady()) continue;
+        if ((o->unk64 & 8) == 0) continue;
+        if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getSelfIfActive())->getIconType() != 3) continue;
+        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+        char name[0x20];
+        ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+        s32 gx = (s32)(diff.x / mMarkerScale);
+        s32 gz = (s32)(diff.z / mMarkerScale);
+        gx *= -1;
+        sprintf(name, "pic_obj%d", objId);
+        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        if (pane != NULL) {
+            pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+        } else {
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(12, name, gx, gz, -1);
+            if (pic != NULL) {
+                mLayout0C->GetRootPane()->FindPaneByName("txt_shop", true)->AppendChild(pic);
+            }
+        }
+    }
+
+    // Targets.
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+        u32 objId = holder.get()->getObjectIdAt(i);
+        cf::CfObject* o = findObjectById(objId);
+        if (o == NULL) continue;
+        if (!o->CfObject_checkSubReady()) continue;
+        if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
+        if (static_cast<cf::CfObjectPoint*>(o)->getKind() != cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) continue;
+        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+        char name[0x20];
+        ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+        s32 gx = (s32)(diff.x / mMarkerScale);
+        s32 gz = (s32)(diff.z / mMarkerScale);
+        gx *= -1;
+        sprintf(name, "pic_point%d", objId);
+        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        if (pane != NULL) {
+            pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+        } else {
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(16, name, gx, gz, -1);
+            if (pic != NULL) {
+                mLayout0C->GetRootPane()->FindPaneByName("txt_crystal", true)->AppendChild(pic);
+            }
+        }
+    }
+
+    // Everything else, by object kind.
+    if (filled) {
+        for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+            u32 objId = holder.get()->getObjectIdAt(i);
+            cf::CfObject* o = findObjectById(objId);
+            if (o == NULL) continue;
+            if (!o->CfObject_checkSubReady()) continue;
+            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+            char name[0x20];
+            ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+            s32 gx = (s32)(diff.x / mMarkerScale);
+            s32 gz = (s32)(diff.z / mMarkerScale);
+            gx *= -1;
+            sprintf(name, "pic_obj%d", objId);
+            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+            if (pane != NULL) {
+                pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+            } else {
+                u32 icon = 0;
+                u32 color = -1;
+                if (o->isKind(0x80000000)) {
+                    icon = 17;
+                    color = 0xFF8C1EFF;
+                } else if (o->isKind(8)) {
+                    switch (static_cast<cf::CfObjectNpc*>(o)->getIconType()) {
+                    case 2:
+                        icon = 18;
+                        color = 0x3232C8FF;
+                        break;
+                    case 9:
+                    case 13:
+                        icon = 17;
+                        color = 0xFF8C1EFF;
+                        break;
+                    }
+                } else if (o->isKind(4)) {
+                    icon = 20;
+                    color = 0xEE1100FF;
+                }
+                nw4r::lyt::Pane* pic = MiniMapCreatePicture(icon, name, gx, gz, color);
+                if (pic != NULL) {
+                    mLayout0C->GetRootPane()->FindPaneByName("txt_obj", true)->AppendChild(pic);
+                }
+            }
+        }
+    }
+
+    // Map jumps.
+    reslist<cf::CfObject*>* jumps = prepareReslistC28();
+    for (reslist<cf::CfObject*>::iterator it = jumps->begin(); it != jumps->end(); ++it) {
+        cf::CfObject* o = *it;
+        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+
+        f32 range = 36.0f * mMarkerScale;
+        ml::CVec3 diff = *obj->CfObject_getPosVector() - GetMapJumpPos(static_cast<cf::CfObjectColl*>(o));
+        if (diff.lenSq() > range * range) continue;
+
+        char name[0x20];
+        s32 gx = (s32)(diff.x / mMarkerScale);
+        s32 gz = (s32)(diff.z / mMarkerScale);
+        gx *= -1;
+        sprintf(name, "pic_map_jump%d", o->field_0x74);
+        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        if (pane != NULL) {
+            pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
+        } else {
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(3, name, gx, gz, -1);
+            if (pic != NULL) {
+                mLayout0C->GetRootPane()->FindPaneByName("txt_map_jump", true)->PrependChild(pic);
+            }
+        }
+    }
+
+    mMarkerTable.PlaceMarkers(gCurFldMapRow);
 }
-}
 
-// ============================================================================
-// MiniMapUpdateMapView - per-frame map-view content update: position the map
-// material's texture SRT at the player, then orient/scale the clock panes.
-// Reconstructed from retail ASM (setup -> SRT math -> pane loops).
-// ============================================================================
-
-// Material view: flags word at +0x3C (bits 4-7 and bit 28 are validated with
-// Panic before use); the SRT/TexMap arrays are reached via nw4r::lyt types.
-struct MiniMapB05CMat {
-    u8 pad_00[0x3C];                 // 0x00..0x3C
-    u32 field_3C;                    // 0x3C - flags (bits 4-7, bit 28)
-};
-
-
-
-// +0x3C FindPaneByName(const char*, bool) on the root pane at Layout+0x10
-// and +0x68 GetMaterial() on a child pane.)
-
-// Best-effort reconstruction (elided retail loop body).
+// Scroll the map image to the player, then turn the player arrow, the map and
+// the icons to match the "rotate map" option.
 void CMiniMap::UpdateMapView() {
-    // 'panemapmark' holder pane + its material (pane via root-pane
-    // FindPaneByName -> GetMaterial at vt+0x68).
-    nw4r::lyt::Pane* pane =
-        mLayout0C->GetRootPane()->FindPaneByName("pic_map", true);
-    MiniMapB05CMat* mat = (MiniMapB05CMat*)pane->GetMaterial();
-    const nw4r::lyt::Material* matC = (const nw4r::lyt::Material*)mat;
+    nw4r::lyt::Pane* map = mLayout0C->GetRootPane()->FindPaneByName("pic_map", true);
+    nw4r::lyt::Material* material = map->GetMaterial();
+    nw4r::lyt::TexSRT srt = material->GetTexSRT(0);
+    nw4r::lyt::TexMap texture = material->GetTexture(0);
+    nw4r::lyt::Size size = texture.GetSize();
 
-    if (((mat->field_3C >> 24) & 0xF) == 0) {
-        nw4r::db::Panic(sMiniMapFileName, 0x9C, sMiniMapPanicFuncName);
-    }
-
-    // Snapshot the map material's texture SRT and TexMap into locals; the SRT
-    // is written back after the position math below.
-    nw4r::lyt::TexSRT srt = *matC->GetTexSRTAry();
-
-    if ((mat->field_3C >> 28) == 0) {
-        nw4r::db::Panic(sMiniMapPanicFileB, 0x79, sCMiniMapAssertField3C28Msg);
-    }
-    nw4r::lyt::TexMap tmap = *matC->GetTexMapAry();
-    nw4r::lyt::Size tsize = tmap.GetSize();
-
-    f64 scale = 0.0f;
+    f32 heading = 0.0f;
     ml::CVec3 pos;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != NULL) {
-        pos = *(player->CfObject_getPosVector());
-        scale = 180.0f *
-                player->CfObject_getMoveHeadAngle() / ml::pi;
+        pos = *player->CfObject_getPosVector();
+        heading = 180.0f * player->CfObject_getMoveHeadAngle() / ml::pi;
     } else {
         pos.set(0.0f, 0.0f, 0.0f);
     }
 
-    // Map the player position into texture space. m1C/m1E are per-axis grid
-    // scales and m20 the marker grid size; retail computes this with a
-    // fctiwz/fmadds block over truncated grid coordinates.
-    f32 ex = pos.x / mMarkerScale;
-    f64 rotE = (f64)mMinimapY;
-    f32 ez = pos.z / mMarkerScale;
-    f64 rotC = (f64)mMinimapX;
-    s32 gxi = (s32)ex;
-    s32 gzi = (s32)ez;
-    s32 twi = (s32)tsize.width;
-    s32 thi = (s32)tsize.height;
+    // Offset of the player and of the map origin from the image centre.
+    srt.translate.x = 1.0f / size.width * (0.5f * size.width + mMinimapX) - 0.5f;
+    srt.translate.y = 1.0f / size.height * (0.5f * size.height + mMinimapY) - 0.5f;
+    s32 x = (s32)(pos.x / mMarkerScale);
+    s32 z = (s32)(pos.z / mMarkerScale);
+    s32 width = (s32)size.width;
+    s32 height = (s32)size.height;
+    srt.translate.x += 1.0f / width * (0.5f * width + x) - 0.5f;
+    srt.translate.y += 1.0f / height * (0.5f * height + z) - 0.5f;
+    material->SetTexSRT(0, srt);
 
-    if (((mat->field_3C >> 4) & 0xF) == 0) {
-        nw4r::db::Panic(sMiniMapPanicFileA, 0xA2, sCMiniMapAssertField3C4Msg);
-    }
-    srt.translate.x =
-        (1.0f / tsize.width *
-             (0.5f * tsize.width + (f32)rotC) -
-         0.5f) +
-        (1.0f / (f32)rotC *
-             (0.5f * (f32)twi + (f32)gxi) -
-         0.5f);
-    srt.translate.y =
-        (1.0f / tsize.height *
-             (0.5f * tsize.height + (f32)rotE) -
-         0.5f) +
-        (1.0f / (f32)thi *
-             (0.5f * (f32)thi + (f32)gzi) -
-         0.5f);
-
-    nw4r::lyt::TexSRT* dst = ((nw4r::lyt::Material*)mat)->GetTexSRTAry();
-    dst->translate = srt.translate;
-    dst->rotate = srt.rotate;
-    dst->scale = srt.scale;
-
-    // Clock pane group: reposition it, then sweep the clock label panes'
-    // child lists (either the idle layout or the battle-target tracking one).
-    nw4r::lyt::Pane* group =
-        mLayout0C->GetRootPane()->FindPaneByName("pic_pc", true);
-    nw4r::math::VEC3 gv(0.0f, 0.0f, scale);
-
+    nw4r::lyt::Pane* arrow = mLayout0C->GetRootPane()->FindPaneByName("pic_pc", true);
+    nw4r::math::VEC3 rot(0.0f, 0.0f, heading);
     if (GetSysStateFlag11() == 0) {
-        gv.z = scale + 180.0f;
-        group->SetRotate(gv);
-        pane->SetRotate(nw4r::math::VEC3(
-            0.0f, 0.0f, 0.0f));
-        for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
-            nw4r::lyt::Pane* p =
-                pane->FindPaneByName(sMiniMapClockPaneNames[i], true);
-            if (p == NULL) continue;
-            nw4r::lyt::PaneList& children = p->GetChildList();
-            for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter();
-                 it != children.GetEndIter(); ++it) {
-                nw4r::math::VEC3 tmp(0.0f, 0.0f,
-                                     0.0f);
-                it->SetRotate(tmp);
+        rot.z += 180.0f;
+        arrow->SetRotate(rot);
+        map->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
+        for (u8 i = 0; sMiniMapClockPaneNames[i] != NULL; i++) {
+            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapClockPaneNames[i], true);
+            if (group == NULL) continue;
+            nw4r::lyt::PaneList& icons = group->GetChildList();
+            for (nw4r::lyt::PaneList::Iterator it = icons.GetBeginIter(); it != icons.GetEndIter(); ++it) {
+                it->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
             }
         }
-    } else if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
-        // Battle target present: pin the clock panes to the target position.
-        cf::CfCam* tgt = cf::CfGameManager::getInstance()->getCameraDataBlock();
-        f32 ty = tgt->getDir()->y;
-        f64 t = 180.0f * ty / ml::pi;
-        f32 zz = 180.0f + (scale - t);
-        group->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, zz));
-        pane->SetRotate(nw4r::math::VEC3(gv.x, gv.y, -(f32)t));
-        gv.z = (f32)(-t) * -1.0f;
-        for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
-            nw4r::lyt::Pane* p =
-                pane->FindPaneByName(sMiniMapClockPaneNames[i], true);
-            if (p == NULL) continue;
-            nw4r::lyt::PaneList& children = p->GetChildList();
-            for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter();
-                 it != children.GetEndIter(); ++it) {
-                it->SetRotate(gv);
+    } else {
+        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCameraDataBlock()->getDir()->y / ml::pi;
+        arrow->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, rot.z - angle + 180.0f));
+        rot.z = -angle;
+        map->SetRotate(rot);
+        rot.z *= -1.0f;
+        for (u8 i = 0; sMiniMapClockPaneNames[i] != NULL; i++) {
+            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapClockPaneNames[i], true);
+            if (group == NULL) continue;
+            nw4r::lyt::PaneList& icons = group->GetChildList();
+            for (nw4r::lyt::PaneList::Iterator it = icons.GetBeginIter(); it != icons.GetEndIter(); ++it) {
+                it->SetRotate(rot);
             }
         }
     }
 
-    // Minimap 'timg' pane: pin to the current battle target position.
-    nw4r::lyt::Pane* pic =
-        mLayout0C->GetRootPane()->FindPaneByName("txt_rot", true);
-    if (pic != NULL) {
-        if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
-            cf::CfCam* tgt = cf::CfGameManager::getInstance()->getCameraDataBlock();
-            f32 ty = tgt->getDir()->y;
-            f32 t = 180.0f * ty / ml::pi;
-            pic->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, t));
-        }
+    // The camera marker keeps pointing where the camera looks.
+    nw4r::lyt::Pane* camera = mLayout0C->GetRootPane()->FindPaneByName("txt_rot", true);
+    if (camera != NULL && cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
+        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCameraDataBlock()->getDir()->y / ml::pi;
+        camera->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, angle));
     }
-    mFlag1B = (mSub.mReady != 0) ? 1 : 0;
+
+    if (mSub.mReady != 0) {
+        mFlag1B = 1;
+    } else {
+        mFlag1B = 0;
+    }
 }
 
+CMenuMiniMap2::~CMenuMiniMap2() {}
 
-// Init: register the IScnRender subobject as a scene render callback, build
-// fresh CMMClock/CMiniMap temps on the stack and copy them over the process
-// members (retail assigns whole objects - MWCC elides the vtable words), then
-// request the clock arc / minimap arc files into MEM2 and re-seed the loader
-// subobject before asking it for the map image.
 void CMenuMiniMap2::Init() {
-    // Buffers/subobject temps declared up front; filled at their use sites.
-    char nameBuf[0x40];
-
-    // `this` converts to the IScnRender secondary base at +0x5C; MWCC emits
-    // the mr/beq/addi adjusted-this sequence for the non-primary base cast.
     mScn->addRenderCB(this, 0xA, 0);
 
-    // Real CMMClock temp; MWCC emits its vptr and member construction.
-    CMMClock clockInit;
-
-    // Whole-object member copy into mClock (vtable word skipped).
-    mClock.mFileHandle = clockInit.mFileHandle;
-    mClock.mAccessor = clockInit.mAccessor;
-    mClock.mLayout = clockInit.mLayout;
-    mClock.mAnimTrans0 = clockInit.mAnimTrans0;
-    mClock.mAnimTrans1 = clockInit.mAnimTrans1;
-    mClock.mState = clockInit.mState;
-    mClock.mTransDone = clockInit.mTransDone;
-    mClock.mReady = clockInit.mReady;
-    mClock.mScratchHeap = clockInit.mScratchHeap;
-
-    if (mClock.mReady == 0) {
-        mClock.mFileHandle = CDeviceFile::readFile(
-            mtl::MemManager::getHandleMEM2(), "menu/jp/mmClock.arc",
-            (IWorkEvent*)&mClock, 0, 0);
-    }
-
-    // Reset to a fresh minimap: temporary construct, member-wise copy (vtable
-    // words skipped), temporary destroy.
+    mClock = CMMClock();
+    mClock.Load();
     mMiniMap = CMiniMap();
-
-    if (mMiniMap.mReady == 0) {
-        mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-        // Retail issues a second, unused MEM2 probe before the regions.
-        mtl::MemManager::getHandleMEM2();
-        mMiniMap.m824.createRegion(
-            handle, 0x4000, "MiniMap2", 0);
-        mMiniMap.m834.createRegion(
-            handle, -0x8000, "MiniMap2_ObjM", 0);
-
-        sprintf(nameBuf, "menu/jp/mm%04d.arc", sMiniMapRowIds[gCurFldMapRow - 1u]);
-        mMiniMap.mFileHandle = CDeviceFile::readFile(
-            mtl::MemManager::getHandleMEM2(), nameBuf,
-            (IWorkEvent*)&mMiniMap, 0, 0);
-
-        // Re-seed the loader subobject from a fresh temporary (its inline ctor
-        // refreshes spMiniMapBdat for the current row), then request the map
-        // image.
-        mMiniMap.mSub = CMMTex();
-        mMiniMap.mSub.RequestMapImage();
-    }
+    mMiniMap.Load();
 }
 
 // Term: detach the render callback, wait for the VI draw to finish, cancel the
@@ -1539,145 +1417,10 @@ void CMenuMiniMap2::Term() {
     spMiniMap2 = 0;
 }
 
-// ============================================================================
-// MiniMapUpdateSubobject - per-frame minimap subobject update: while visible (states
-// 2/5/7) recompute the player's floor-height band and the row's unlock flags,
-// run the layout fade state machine on mState, then refresh the markers.
-// ============================================================================
-void CMiniMap::UpdateSubobject() {
-    if (mLayout0C == NULL) return;
-
-    u8 state = mState;
-    if (state == CMiniMap::MINIMAP_STATE_VISIBLE ||
-        state == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
-        state == CMiniMap::MINIMAP_STATE_WAIT_IMAGE) {
-        // Player's height band = first BDAT floor-threshold row above player y.
-        u8 band = 0;
-        cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
-        if (player == NULL) {
-            band = 0;
-        } else {
-            ml::CVec3 ppos = *player->CfObject_getPosVector();
-            u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-            f32 py = ppos.y;
-            for (u8 i = 1; i <= count; i++) {
-                s16 v = BdatGetS16Direct(spMiniMapBdat, "height", i);
-                if ((f64)v > py) {
-                    band = i;
-                    break;
-                }
-            }
-        }
-        u8 curBand = mSub.mRow;
-        if (band != curBand) {
-            // Band changed -> re-run the fade-in to rebuild markers.
-            mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
-        } else {
-            // Unlock-gated display flags for the current band; any change vs
-            // the cached flag also kicks a fade-in.
-            u16 unlockA = BdatGetU16Direct(spMiniMapBdat, "sflag",
-                                         curBand);
-            u16 unlockB = BdatGetU16Direct(spMiniMapBdat, "qflag1",
-                                         curBand);
-            u8 gateC = BdatGetU8Direct(spMiniMapBdat,
-                                         "val1", curBand);
-            u8 newFlag;
-            if (unlockA != 0 && CtrlRemote_TouchBitByArg(0x20) >= unlockA) {
-                if (unlockB == 0) {
-                    newFlag = 1;
-                } else if (CtrlRemote_TouchBitByArg(unlockB + 0x220) >= gateC) {
-                    newFlag = 2;
-                } else {
-                    newFlag = 1;
-                }
-            } else if (unlockB == 0) {
-                newFlag = 0;
-            } else if (CtrlRemote_TouchBitByArg(unlockB + 0x220) >= gateC) {
-                newFlag = 1;
-            } else {
-                newFlag = 0;
-            }
-            if (newFlag != mSub.mMode) {
-                mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
-            }
-        }
-    }
-
-    switch (mState) {
-    case CMiniMap::MINIMAP_STATE_FADE_IN:
-        // Fade-in done -> switch to the loop animation.
-        if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
-            mState = CMiniMap::MINIMAP_STATE_VISIBLE;
-            mTransDone = 1;
-            mLayout0C->SetAnimationEnable(mAnimTrans0, false);
-            mLayout0C->SetAnimationEnable(mAnimTrans1, true);
-            mLayout0C->Animate(0);
-        }
-        break;
-    case CMiniMap::MINIMAP_STATE_FADE_OUT:
-        // Fade-out done -> idle.
-        if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
-            mState = CMiniMap::MINIMAP_STATE_IDLE;
-            mTransDone = 1;
-        }
-        break;
-    case CMiniMap::MINIMAP_STATE_REFRESH_IN:
-        // Fade-in finished: bind the shared 'timg' picture onto 'panemapmark'.
-        if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
-            mState = CMiniMap::MINIMAP_STATE_LOAD_IMAGE;
-            TPLPalette* res = static_cast<TPLPalette*>(
-                mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
-            if (res != NULL) {
-                PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
-            }
-        }
-        break;
-    case CMiniMap::MINIMAP_STATE_REFRESH_OUT:
-        if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
-            mState = CMiniMap::MINIMAP_STATE_VISIBLE;
-        }
-        break;
-    case CMiniMap::MINIMAP_STATE_LOAD_IMAGE:
-        // Kick off the map-image load request for the current row.
-        mState = CMiniMap::MINIMAP_STATE_WAIT_IMAGE;
-        mSub.RequestMapImage();
-        break;
-    case CMiniMap::MINIMAP_STATE_WAIT_IMAGE:
-        // Map image ready -> show it (uses the cached timg when present).
-        if (mSub.mReady == 0) break;
-        mState = CMiniMap::MINIMAP_STATE_REFRESH_OUT;
-        {
-            TPLPalette* res = mSub.mData;
-            if (res == NULL) {
-                res = static_cast<TPLPalette*>(mAccessor->GetResource(0x74696D67,
-                                                   "mf00_com00_dmy.tpl", 0));
-                if (res == NULL) break;
-            }
-            PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
-        }
-        break;
-    }
-
-    UpdateMapIcons();
-    UpdateMapView();
-    mLayout0C->Animate(0);
-}
-
 // Move: per-frame minimap process update. Early-exit gate chain, then a
 // four-state machine on mDisplayState (0 off / 1 fade-in / 2 active / 3 fade-out)
 // that arms the clock+minimap animations, followed by the clock layout state
 // machine (mClock.mState) that advances the clock hand to the game time.
-// Snap the clock hand animation to the current play time.
-static inline void SyncClockHand(CMMClock& clock) {
-    u16 a = 0;
-    u16 b = 0;
-    CfT_GetPlayClock(&a, &b);
-    f32 frame = sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
-    f32 maxF = (f32)(clock.mAnimTrans1->GetFrameSize());
-    if (frame > maxF) frame -= maxF;
-    clock.mAnimTrans1->SetFrame(frame);
-}
-
 void CMenuMiniMap2::Move() {
     // Gate chain: game is rendering, no menu overlay, no cutscene - two
     // short-circuit OR guards so MWCC emits the retail branch alternation
@@ -1747,37 +1490,7 @@ void CMenuMiniMap2::Move() {
         break;
     }
 
-    // Clock layout animation state machine (only while the clock layout is
-    // attached). State 1 fades in and snaps the hand to the game time,
-    // state 2 keeps the hand tracking time, state 3 fades out. The advance
-    // body is hand-duplicated (retail inlines it twice, each copy with its
-    // own u16 a/b stack pair: case 1 at sp+8/0xa, case 2 at sp+0xc/0xe).
-    if (mClock.mLayout != 0) {
-        switch (mClock.mState) {
-        case 1: {
-            if (advanceAnimTransform(mClock.mAnimTrans0, 1.0f) != 0) {
-                mClock.mState = 2;
-                mClock.mTransDone = 1;
-                mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 0);
-                mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 1);
-                mClock.mLayout->Animate(0);
-                SyncClockHand(mClock);
-            }
-            break;
-        }
-        case 2:
-            SyncClockHand(mClock);
-            break;
-        case 3:
-            if (AnimRewindFrame(mClock.mAnimTrans0, 1.0f) != 0) {
-                mClock.mState = 0;
-                mClock.mTransDone = 1;
-            }
-            break;
-        }
-        mClock.mLayout->Animate(0);
-    }
-
+    mClock.Move();
     mMiniMap.UpdateSubobject();
     if (gmGameFlags & 0xBFE40000) return;
     if (isVisionAnimating()) return;
@@ -1874,677 +1587,10 @@ void MiniMapResetLayoutAnims(void) {
     }
 }
 
-// (The former MiniMapIf pad -- vt+2C/38 -- was retail's unmangled
-// nw4r::lyt::Layout virtuals SetAnimationEnable/Animate: layout+0x2C = 0,
-// anim enable at +0x20, animate at +0x38.)
-
 void MiniMapSetActiveFlag()
 {
     if (spMiniMap2 != 0)
     {
         spMiniMap2->mField54 = 1;
     }
-}
-
-
-// Retail .ctors initializer for sClockFrameBase (11:00 clock-hand frame).
-// FLOOR: the shape-correct `f32 sClockFrameBase = 11.0f * (60.0f * sClockFrameStep);`
-// emits byte-identical __sinit_ code but moves the 11.0f .sdata2 constant
-// behind the weak IUICf RTTI string (linked-address mismatch), so the stub stays.
-extern "C" void sinit_8011C418() {
-    sClockFrameBase = 11.0f * (60.0f * sClockFrameStep);
-}
-
-// MiniMapInitTable3x5 - initialize the 3x5 minimap table object (retail unmangled
-// name). Sets the scalar head/tail fields, resolves the BDAT table pointer via
-// getFP, then zeroes the u16/u32/byte columns row by row (inner 5-wide loops
-// fully unrolled by MWCC, outer 3-row loop kept as the counted loop).
-static const char sLandmarkList[] = "landmarklist";
-
-MiniMapTable::MiniMapTable() {
-    MiniMapTable* table = this;
-    f32 zero = 0.0f;
-    table->field_00 = 0;
-    table->mLayout = 0;
-    table->mScale = zero;
-    table->mMarkerParentPane = 0;
-    Bdat_GetTable_AA34();
-    table->mBdatTable = getFP(sLandmarkList);
-    // Inner 5-wide sweep: the two flat flag columns share one running byte
-    // row offset, so MWCC recomputes their address as base+index with the
-    // column delta in the displacement, while the u16/pane rows get pointer
-    // induction vars (+0xA / +0x14 per row).
-    u32 idx = 0;
-    for (u32 i = 0; i < 3; i++) {
-        for (u32 j = 0; j < 5; j++) {
-            table->mMarkerIds[i][j] = 0;
-            table->mMarkerPanes[i][j] = 0;
-            table->field_2E[idx + j] = 0;
-            table->mPaneAttached[idx + j] = 0;
-        }
-        idx += 5;
-    }
-}
-// ============================================================================
-// MiniMapBuildMarkerPanes - build one marker picture pane per BDAT row whose 'map kind'
-// column matches the current row index: resolve its texture, create/name the
-// picture, reset its SRT to the zero constant, then record pane/id/position/
-// flag into the marker tables (max 15 entries; hitting 16 ends the scan).
-// ============================================================================
-void MiniMapTable::BuildMarkerPanes(void* table, nw4r::lyt::Layout* layout, f32 scale) {
-    this->mLayout = layout;
-    this->mBdatTable = table;
-    this->mScale = scale;
-
-    // Marker parent pane, looked up once through the layout's pane manager.
-    this->mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_land", true);
-
-    Bdat_GetTable_AA34();
-    u16 count = Bdat_GetMaxRow_B1EC(this->mBdatTable);
-    // Loaded after the row count (retail keeps the constant off the fast path).
-    f32 zero = 0.0f;
-    u8 n = 0;
-    for (u16 i = 1; i <= count; i++) {
-        if ((int)gCurFldMapRow != (int)BdatGetU8Direct(this->mBdatTable,
-                                   "mapID", i))
-            continue;
-        if (BdatGetU8Direct(this->mBdatTable,
-                              "category", i) == 2)
-            continue;
-
-        char buf[0x20];
-        sprintf(buf, "pic_land%d", (u32)i);
-        const char* texName = MakeIconTplName(0xe);
-        nw4r::lyt::Pane* pane;
-        ml::CVec3 pos;
-        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-        if (tpl == 0) {
-            pane = 0;
-        } else {
-            pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
-            pane->SetName(buf);
-            pane->SetTranslate(nw4r::math::VEC3(zero, zero, zero));
-            PaneSetVtxColorAll(pane, -1);            pane->SetVisible(true);
-        }
-        if (pane == 0) continue;
-        this->mMarkerPanes[0][n] = pane;
-        this->mMarkerIds[0][n] = i;
-        bdatGetPosXYZ(pos, i);
-        this->mMarkerPositions[0][n] = pos;
-        this->mPaneAttached[n] = 0;
-        if (n >= 15) return;
-        n++;
-    }
-}
-// MiniMapPlaceMarkers - per-frame marker placement: for each live MiniMapTable
-// marker decide (by the player height band vs the marker band) whether the
-// marker pane is attached to the layout root, then pin it to its grid cell.
-// Retail keeps the player as (container-0x3E9C) so the CfObjectMove subobject
-// at +0x3E9C is addressed with a constant displacement.
-void MiniMapTable::PlaceMarkers(u32 row) {
-    MiniMapTable* table = this;
-    if (table->mLayout == 0) return;
-
-    cf::CfObjectActor* player =
-        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player == 0) return;
-
-    // Find the player's height band (first row whose threshold exceeds it).
-    u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-    u8 best = 0;
-    for (u8 i = 1; i <= count; i++) {
-        s16 v = BdatGetS16Direct(spMiniMapBdat, "height", i);
-        if ((f32)v > player->CfObject_getPosVector()->y) {
-            best = i;
-            break;
-        }
-    }
-
-    f32 scale = 45.0f * table->mScale;
-    for (u8 j = 0; j < 16; j++) {
-        u16 markerId = table->mMarkerIds[0][j];
-        if (markerId == 0) return;
-        if (table->mMarkerPanes[0][j] == 0) continue;
-        if (CtrlRemote_TouchBitByArg(markerId + 0x20c8) == 0) continue;
-
-        // Marker in the player's band -> the pane is shown and positioned.
-        bool found = false;
-        for (u8 k = 1; k <= count; k++) {
-            s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-            if ((f32)v > table->mMarkerPositions[0][j].y) {
-                if (best == k) found = true;
-                break;
-            }
-        }
-
-        // diff via operator-: VEC3Sub temp + set() copy, so MWCC allocates the
-        // temp as a temporary (retail: temp@sp+8, out@sp+0x20).
-        ml::CVec3 diff = *player->CfObject_getPosVector() -
-                         table->mMarkerPositions[0][j];
-        f32 lenSq = nw4r::math::VEC3LenSq(diff);
-        if (lenSq > scale * scale || !found) {
-            // Out of range: detach the marker pane from the root.
-            if (table->mPaneAttached[j] != 0) {
-                table->mMarkerParentPane->RemoveChild(table->mMarkerPanes[0][j]);
-                table->mPaneAttached[j] = 0;
-            }
-        } else {
-            // In range: attach the pane on first use, then place it.
-            if (table->mPaneAttached[j] == 0) {
-                table->mMarkerParentPane->PrependChild(table->mMarkerPanes[0][j]);
-                table->mMarkerPanes[0][j]->SetVisible(true);
-                table->mPaneAttached[j] = 1;
-            }
-            nw4r::lyt::Pane* pane = table->mMarkerPanes[0][j];
-            s32 gx = -(s32)(diff.x / table->mScale);
-            s32 gz = (s32)(diff.z / table->mScale);
-            pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
-        }
-    }
-}
-// ============================================================================
-// MiniMapInitGimmickTables - initialize the gimmick-view tables (minimap+0x17C) from the
-// BDAT gimmick table: stash table/layout/scale, resolve the marker parent pane
-// via the layout's pane manager (+0x10), then fill the per-row enable/id/valid
-// entries for rows 1..count and seed both name-lookup tables.
-// ============================================================================
-void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale) {
-    this->mBdatTable = table;
-    this->mLayout = layout;
-    this->mScale = scale;
-
-    // Marker parent pane, looked up once through the layout's pane manager.
-    this->mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_qst3", true);
-
-    this->mRowCount = (s32)Bdat_GetMaxRow_B1EC((void*)table);
-
-    for (s32 i = 0; i < this->mRowCount; i++) {
-        this->mRowTypes[i] = BdatGetU8Direct(this->mBdatTable,
-                                            "type", i + 1);
-        if (this->mRowTypes[i] != 0) {
-            this->mMarkerIds[i] = BdatGetU16Direct(this->mBdatTable,
-                                                "marker", i + 1);
-            u16 id = BdatGetU16Direct(this->mBdatTable,
-                                   "quest_no", i + 1);
-            void* entry = gQuestBdatTables[SearchThresholdIdx(id)];
-            u8 valid = (BdatGetU8Direct(entry, "qst_genre", id) != 0);
-            this->mQuestValidFlags[i] = valid;
-            if (!valid) {
-                // Reassign id from the alternate column and retry the same
-                // entry lookup (retail reuses the masked register).
-                id = BdatGetU16Direct(this->mBdatTable,
-                                   "relate_no", i + 1);
-                if (id != 0) {
-                    this->mQuestValidFlags[i] =
-                        (BdatGetU8Direct(entry, "qst_genre", id) != 0);
-                }
-            }
-        }
-    }
-
-    for (s32 j = 0; j < this->mRowCount; j++) {
-        u8 res = (u8)func_80138574(this->mBdatTable, j + 1);
-        this->mEnableTableA[j] = res;
-        this->mEnableTableB[j] = res;
-    }
-}
-// ============================================================================
-// MiniMapUpdateGimmickRows - update gimmick-view marker rows from the player's position.
-// For each live row: diff = player pos - row pos. Rows with the update flag
-// set are radius-clamped (Warning/FrSqrt idiom shared with the Move sections);
-// rows without it just drop out of range (clear the entry's enable bit).
-// Both paths then store integer-truncated grid coords into the pane record.
-// ============================================================================
-// MiniMapRequestMapImage - map-image loader request (retail symbol unmangled).
-// Cancels any pending load and frees the previous buffer, selects the BDAT row
-// whose floor height is above the player's y, resolves the unlock-gated
-// resource variant, then requests the formatted image path into MEM2.
-// ============================================================================
-void CMMTex::RequestMapImage() {
-    closeFileHandle(&this->mFileHandle);
-    if (this->mData != NULL) {
-        mtl::MemManager::deallocate(this->mData);
-        this->mData = NULL;
-    }
-
-    u8 best = 0;
-    cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
-    if (player == NULL) {
-        best = 0;
-    } else {
-        ml::CVec3 ppos = *player->CfObject_getPosVector();
-        u8 count = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-        f32 py = ppos.y;
-        for (u8 i = 1; i <= count; i++) {
-            s16 v = BdatGetS16Direct(spMiniMapBdat, "height", i);
-            // Compare the s16 BDAT height directly as f64.
-            if ((f64)v > py) {
-                best = i;
-                break;
-            }
-        }
-    }
-    this->mRow = best;
-    if (best == 0) {
-        this->mRow = 1;
-    }
-
-    u8 row = this->mRow;
-    u16 va = BdatGetU16Direct(spMiniMapBdat, "sflag", row);
-    u16 vb = BdatGetU16Direct(spMiniMapBdat, "qflag1", row);
-    u8 vc = BdatGetU8Direct(spMiniMapBdat, "val1", row);
-
-    // Unlock-gated resource variant: 2 needs both progress caps met,
-    // 1 only the second, 0 neither.
-    s32 mode;
-    if (va != 0 && CtrlRemote_TouchBitByArg(0x20) >= va) {
-        if (vb == 0 || CtrlRemote_TouchBitByArg(vb + 0x220) < vc) {
-            mode = 1;
-        } else {
-            mode = 2;
-        }
-    } else {
-        if (vb != 0 && CtrlRemote_TouchBitByArg(vb + 0x220) >= vc) {
-            mode = 1;
-        } else {
-            mode = 0;
-        }
-    }
-
-    const char* variant;
-    switch (mode) {
-    case 1:
-        variant = "mapimg1";
-        break;
-    case 2:
-        variant = "mapimg2";
-        break;
-    default:
-        variant = "mapimg";
-        break;
-    }
-
-    u16 nameId = BdatGetU16Direct(spMiniMapBdat, variant, this->mRow);
-    ml::FixStr<128> path;
-    path.format("menu/jp/tpl/%s", MakeTplNameSysFile(nameId));
-
-    this->mFileHandle = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), path.mString, this, 0, 0);
-    this->mReady = 0;
-}
-
-void CMiniMapGimmickData::UpdateGimmickRows() {
-    // The player is the CfObjectMove base of a CfObjectActor; retail
-    // null-tests the downcast actor pointer before dereferencing.
-    cf::CfObjectActor* player =
-        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player == NULL) {
-        return;
-    }
-
-    ml::CVec3* pposPtr = player->CfObject_getPosVector();
-
-    // Retail computes the scale-derived constants between the position fetch
-    // and the copy into locals.
-    f32 gridStep = mScale * 45.0f;   // one grid cell (world units)
-
-    f32 radius = mScale * 60.0f;     // clamp radius (flagged rows)
-
-    ml::CVec3 ppos;
-    ppos.x = pposPtr->x;
-    ppos.y = pposPtr->y;
-    ppos.z = pposPtr->z;
-
-    for (u32 i = 0; i < mLiveRowCount; i++) {
-        ml::CVec3 diff = ppos - mRowPositions[i];
-
-        if (mUpdateFlags[i] != 0) {
-            f32 mag = PSVECMag((const Vec*)&diff);
-            if (mag > radius) {
-                f32 len2 = nw4r::math::VEC3LenSq(diff);
-                // Negated form compiles to the cror/beq branch shape.
-                f32 len = nw4r::math::FSqrt(len2);
-                f32 k = radius / len;
-                diff.x *= k;
-                diff.z *= k;
-            }
-        } else if (nw4r::math::VEC3LenSq(diff) > gridStep * gridStep) {
-            // Row fell off the visible grid: hide its pane record and skip.
-            field_0x594_entries[i]->SetVisible(false);
-            continue;
-        }
-
-        nw4r::lyt::Pane* entry = field_0x594_entries[i];
-        s32 gx = (s32)(diff.x / mScale);
-        s32 gz = (s32)(diff.z / mScale);
-        f32 fgx = (f32)gx;
-        f32 fgz = (f32)gz;
-        entry->SetTranslate(nw4r::math::VEC2(fgx, fgz));
-    }
-}
-// MiniMapRebuildGimmickPanes - rebuild the gimmick-view marker panes each frame. For every
-// enabled row (enable array selected by mEnableTableIndex) dispatch on its type byte:
-// scan the matching object source (two global lists, the case-2 element array,
-// a BDAT position probe, or the global gimmick table), find the first entry
-// whose id and height band match the player's band, and record its position.
-// For rows that produced a record, create/name a 'timg' picture pane (kind
-// selects the resource name; 0 skips creation) and prepend it to the layout.
-void CMiniMapGimmickData::RebuildGimmickPanes() {
-    CMiniMapGimmickData* view = this;
-    if (view->mLayout == 0) return;
-
-    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) return;
-
-    u32 collapsed = view->mEnableTableIndex;
-    view->mFillCursor = 0;
-    view->mEnableTableIndex = (collapsed == 0);
-    view->mLiveRowCount = 0;
-
-    // Clock pane lookup through the BDAT table object's pane manager
-    // (vtable+0x3C); flag it visible up front.
-    nw4r::lyt::Pane* clockPane = view->mLayout->GetRootPane()->FindPaneByName("txt_scene", true);
-    if (clockPane != NULL) {
-        clockPane->SetVisible(true);
-    }
-
-    // Player height band: first row whose threshold exceeds the player's y.
-    u8 rowCount = (u8)Bdat_GetMaxRow_B1EC(spMiniMapBdat);
-    u32 band = 0;
-    for (u32 k = 1; k <= rowCount; k++) {
-        s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-        ml::CVec3* pppos = player->CfObject_getPosVector();
-        if ((f64)v > pppos->y) {
-            band = k;
-            break;
-        }
-    }
-
-    char buf[0x20];
-    for (s32 i = 0; i < view->mRowCount; i++) {
-        u8* enArr = (view->mEnableTableIndex != 0) ? view->mEnableTableB : view->mEnableTableA;
-        if (enArr[i] == 0) continue;
-        if (view->mRowTypes[i] == 0) continue;
-
-        s16 dispId = view->mMarkerIds[i];
-        bool found = false;
-        switch (view->mRowTypes[i]) {
-        case 1: {
-            // Global move-object list: match display id (+ valid check when
-            // the row is flagged), then require the object to sit in the
-            // player's height band.
-            reslist<cf::CfObject*>* list = getReslistB68();
-            for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
-                 node = node->mNext) {
-                cf::CfObject* o = node->mItem;
-                if (o->unk8C_3 != (u16)dispId) continue;
-                if (view->mQuestValidFlags[i] != 0 || o->CfObject_checkSubReady() != 0) {
-                    ml::CVec3* opos;
-                    bool hit = false;
-                    for (u32 k = 1; k <= rowCount; k++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                        opos = o->CfObject_getPosVector();
-                        if ((f64)v > opos->y) {
-                            if (band == k) hit = true;
-                            break;
-                        }
-                    }
-                    if (!hit) break;
-                    u32 cnt = view->mLiveRowCount;
-                    view->mRowPositions[cnt].x = opos->x;
-                    view->mRowPositions[cnt].y = opos->y;
-                    view->mRowPositions[cnt].z = opos->z;
-                    sprintf(buf, "pic_obj%d", o->field_0x74);
-                    found = true;
-                    break;
-                }
-            }
-            break;
-        }
-        case 2: {
-            // Second list, filtered by flags bits 0x10000/0x20000.
-            reslist<cf::CfObject*>* list = getReslistBC8();
-            for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
-                 node = node->mNext) {
-                cf::CfObject* o = node->mItem;
-                u32 flg = o->unk64;
-                if (!(flg & 0x20000) && !(flg & 0x10000)) continue;
-                if (o->unk8C_3 != (u16)dispId) continue;
-                if (view->mQuestValidFlags[i] != 0 || o->CfObject_checkSubReady() != 0) {
-                    ml::CVec3* opos;
-                    bool hit = false;
-                    for (u32 k = 1; k <= rowCount; k++) {
-                        s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                        opos = o->CfObject_getPosVector();
-                        if ((f64)v > opos->y) {
-                            if (band == k) hit = true;
-                            break;
-                        }
-                    }
-                    if (!hit) break;
-                    u32 cnt = view->mLiveRowCount;
-                    view->mRowPositions[cnt].x = opos->x;
-                    view->mRowPositions[cnt].y = opos->y;
-                    view->mRowPositions[cnt].z = opos->z;
-                    sprintf(buf, "pic_point%d", o->field_0x74);
-                    found = true;
-                    break;
-                }
-            }
-            break;
-        }
-        case 3: {
-            // Fixed-stride element array (count word at base+0x9800).
-            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            s32 count = table->mElemCount;
-            for (CfPartsElem4C* el = table->mElems; el < table->mElems + count; el++) {
-                if (el->field_1C != (u16)dispId) continue;
-                bool hit = false;
-                for (u32 k = 1; k <= rowCount; k++) {
-                    s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                    if ((f64)v > el->mPos.y) {
-                        if (band == k) hit = true;
-                        break;
-                    }
-                }
-                if (!hit) break;
-                u32 cnt = view->mLiveRowCount;
-                view->mRowPositions[cnt].x = el->mPos.x;
-                view->mRowPositions[cnt].y = el->mPos.y;
-                view->mRowPositions[cnt].z = el->mPos.z;
-                sprintf(buf, "pic_pop%d", el->field_1C);
-                found = true;
-                break;
-            }
-            break;
-        }
-        case 4: {
-            // BDAT position probe: band test against the probed y.
-            bool hit = false;
-            ml::CVec3 probe;
-            for (u32 k = 1; k <= rowCount; k++) {
-                s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                bdatGetPosXYZ(probe, dispId);
-                if ((f64)v > probe.y) {
-                    if (band == k) hit = true;
-                    break;
-                }
-            }
-            if (!hit) break;
-            ml::CVec3 pos;
-            bdatGetPosXYZ(pos, dispId);
-            u32 cnt = view->mLiveRowCount;
-            view->mRowPositions[cnt].x = pos.x;
-            view->mRowPositions[cnt].y = pos.y;
-            view->mRowPositions[cnt].z = pos.z;
-            sprintf(buf, "pic_land%d", i + 1);
-            found = true;
-            break;
-        }
-        case 5: {
-            // Per-row BDAT table: three coordinate columns compared against
-            // the band threshold column.
-            char* tbl = (char*)getFP("FLD_valpoplist");
-            if (BdatGetU16Direct(tbl, "itm1ID", dispId) == 0) break;
-            s32 cx = BdatGetS16Direct(tbl, "posX", dispId);
-            s32 cy = BdatGetS16Direct(tbl, "posY", dispId);
-            s32 cz = BdatGetS16Direct(tbl, "posZ", dispId);
-            bool hit = false;
-            for (u32 k = 1; k <= rowCount; k++) {
-                s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                if (v > cy) {
-                    if (band == k) hit = true;
-                    break;
-                }
-            }
-            if (!hit) break;
-            u32 cnt = view->mLiveRowCount;
-            // int -> float via the shared 0x4330 double-magic constant.
-            view->mRowPositions[cnt].x = (f32)cx;
-            view->mRowPositions[cnt].y = (f32)cy;
-            view->mRowPositions[cnt].z = (f32)cz;
-            sprintf(buf, "pic_val%d", dispId);
-            found = true;
-            break;
-        }
-        case 6: {
-            // Global gimmick table position (skipped entirely for filtered ids).
-            if (CheckState2CC8Active(dispId)) break;
-            bool hit = false;
-            for (u32 k = 1; k <= rowCount; k++) {
-                s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                const ml::CVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
-                if ((f64)v > p->y) {
-                    if (band == k) hit = true;
-                    break;
-                }
-            }
-            if (!hit) break;
-            const ml::CVec3* p = getUnk80664658()->findPosByRow((u16)dispId);
-            u32 cnt = view->mLiveRowCount;
-            view->mRowPositions[cnt].x = p->x;
-            view->mRowPositions[cnt].y = p->y;
-            view->mRowPositions[cnt].z = p->z;
-            sprintf(buf, "pic_gmk%d", dispId);
-            found = true;
-            break;
-        }
-        default:
-            break;
-        }
-        if (!found) continue;
-
-        // Create the marker picture: pane name from the layout table, kind
-        // selects the resource-name lookup (0 = skip creation entirely).
-        u16 nameId = BdatGetU16Direct(view->mBdatTable, "quest_no", i + 1);
-        u32 cnt = view->mLiveRowCount;
-        u32 kind = 9;
-        view->field_0x4C8[cnt] = 0;
-        if ((u16)(u16)nameId == CtrlObjectParam_GetWorkField50()) {
-            kind = 8;
-            view->field_0x4C8[cnt] = 1;
-        }
-
-        view->mUpdateFlags[cnt] = view->mQuestValidFlags[i];
-        if (view->mQuestValidFlags[i] == 0) {
-            // Row inactive: hide the stale pane unless its resource is gone.
-            u16 pid = BdatGetU16Direct(view->mBdatTable, "relate_no", i + 1);
-            if (pid != 0 && CtrlRemote_TouchBitByArg(pid + 0x220) == 0) kind = 0xa;
-        } else {
-            if (clockPane == NULL) {
-                kind = 5;
-            } else {
-                clockPane->SetVisible(true);
-            }
-        }
-
-        // Skip if a pane with this name already exists under the root.
-        nw4r::lyt::Pane* root = (nw4r::lyt::Pane*)view->mMarkerParentPane;
-        if (root->FindPaneByName(buf, true) != NULL) continue;
-
-        nw4r::lyt::Pane* pane = NULL;
-        f32 zero = 0.0f;
-        if (kind != 0) {
-            char* texName = MakeIconTplName(kind);
-            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
-            if (tpl == NULL) {
-                kind = 0;
-            } else {
-                pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
-                pane->SetName(buf);
-                pane->SetTranslate(nw4r::math::VEC2(zero, zero));
-                PaneSetVtxColorAll(pane, -1);
-                pane->SetVisible(true);
-            }
-        }
-        if (pane == NULL) continue;
-        root->PrependChild(pane);
-        view->field_0x594_entries[cnt] = pane;
-        view->mLiveRowCount = cnt + 1;
-    }
-
-    view->UpdateGimmickRows();
-}
-
-// MiniMapResetGimmickTables - reset the minimap gimmick-view tables (retail unmangled
-// name; the CMiniMapGimmickData subobject sits at minimap+0x17C).
-CMiniMapGimmickData::CMiniMapGimmickData() {
-    f32 zero = 0.0f;
-    mBdatTable = 0;
-    u32 off = 0;
-    mLayout = 0;
-    mScale = zero;
-    mRowCount = 0;
-    mFillCursor = 0;
-    mMarkerParentPane = 0;
-    mEnableTableIndex = 0;
-    mLiveRowCount = 0;
-    // Byte-offset cursor; trip count stays 25.
-    for (u32 k = 0; k < 25; k++, off += 8) {
-        mEnableTableA[off + 0] = 0;
-        mEnableTableB[off + 0] = 0;
-        mEnableTableA[off + 1] = 0;
-        mEnableTableB[off + 1] = 0;
-        mEnableTableA[off + 2] = 0;
-        mEnableTableB[off + 2] = 0;
-        mEnableTableA[off + 3] = 0;
-        mEnableTableB[off + 3] = 0;
-        mEnableTableA[off + 4] = 0;
-        mEnableTableB[off + 4] = 0;
-        mEnableTableA[off + 5] = 0;
-        mEnableTableB[off + 5] = 0;
-        mEnableTableA[off + 6] = 0;
-        mEnableTableB[off + 6] = 0;
-        mEnableTableA[off + 7] = 0;
-        mEnableTableB[off + 7] = 0;
-    }
-}
-
-// MiniMapFillMarkerEntry - fill one marker-visibility table entry per call; returns 1
-// when the row budget ran out (MiniMapUpdateMapIcons uses the result as a bool).
-u32 CMiniMapGimmickData::FillMarkerEntry() {
-    // Declaration order tuned for MWCC reverse-declaration reg allocation
-    // (ret=r30, end=r29, i=r28).
-    u32 ret = 0;
-    s32 end;
-    s32 count = this->mRowCount;
-    s32 i = this->mFillCursor;
-    if (i >= count) {
-        ret = 1;
-    } else {
-        u8* tab = ((this->mEnableTableIndex != 0) ? this->mEnableTableA
-                                            : this->mEnableTableB);
-        end = i + count;
-        while (i < end) {
-            *(tab + i) = (u8)func_80138574(this->mBdatTable, i + 1);
-            this->mFillCursor += 1;
-            if (this->mFillCursor >= this->mRowCount) {
-                ret = 1;
-                break;
-            }
-            i++;
-        }
-    }
-    UpdateGimmickRows();
-    return ret;
 }

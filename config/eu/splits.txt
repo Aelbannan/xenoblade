@@ -1265,10 +1265,15 @@ kyoshin/menu/CMenuLvUp.cpp:
 	extabindex  start:0x80030F28 end:0x80030FAC
 	.text       start:0x80277E4C end:0x802790B4
 
+kyoshin/cf/chain/CChainVoice.cpp:
+	extab       start:0x80018758 end:0x80018780
+	extabindex  start:0x80030FAC end:0x80030FE8
+	.text       start:0x802790B4 end:0x802795F8
+
 kyoshin/cf/chain/CChain.cpp:
-	extab       start:0x80018758 end:0x8001887C
-	extabindex  start:0x80030FAC end:0x800310B4
-	.text       start:0x802790B4 end:0x8027BFA8
+	extab       start:0x80018780 end:0x8001887C
+	extabindex  start:0x80030FE8 end:0x800310B4
+	.text       start:0x802795F8 end:0x8027BFA8
 
 kyoshin/cf/chain/CChainActor.cpp:
 	extab       start:0x8001887C end:0x800188C4

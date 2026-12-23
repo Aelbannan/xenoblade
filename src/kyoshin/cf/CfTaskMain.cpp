@@ -4,13 +4,11 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/MemManager.hpp"
 
-// CTTask<cf::CfTaskMain> out-of-line specializations (see CTTask.hpp).
-template<>
-CTTask<cf::CfTaskMain>::~CTTask() {}
-
 extern u32 gmPauseFlags;
 
 namespace cf {
+
+CfTaskMain::CfTaskMain(CScn* scene) : mScene(scene) {}
 
 CfTaskMain::~CfTaskMain() {}
 
@@ -37,17 +35,3 @@ CfTaskMain* CfTaskMain::create(CProcess* parent, CScn* scene) {
 }
 
 } // namespace cf
-
-template<>
-void CTTask<cf::CfTaskMain>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CfTaskMain*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CfTaskMain>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CfTaskMain*>(this)->*mDrawFunc)();
-    }
-}

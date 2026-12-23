@@ -1,5 +1,3 @@
-#define IUIWINDOW_INLINE_DTOR
-#define CTTASK_INLINE_DTOR
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"

@@ -27,7 +27,7 @@ extern "C" u32 hasOptionMenu();   // option menu active (CMenuOption.cpp)
 extern "C" u32 CMenuTutorialList_IsActive();   // tutorial-list active (CMenuTutorialList.cpp)
 u32 isSaveMenuActive();   // save-menu active (CMenuSave.cpp)
 u32 SkipTimer_IsActiveFlag();   // update menu active (CMenuUpdate.cpp)
-extern "C" int CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager.cpp)
+extern "C" bool CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager.cpp)
 u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
 u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 

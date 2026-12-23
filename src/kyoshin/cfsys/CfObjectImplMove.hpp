@@ -41,14 +41,13 @@ struct CfMoveVec3f {
     f32 x, y, z;
 };
 
-// Contact parameter block handed to CfObjectImplMove::groundProbeB.
+// Contact parameter block handed to CfObjectImplMove::groundProbeA / groundProbeB.
 struct CfMoveContact {
     u8 _00_09[0xa];
     u8 field_0xA;                 // 0xa (request mode byte)
     u8 _0B_0F[5];
-    f32 field_10[3];              // 0x10 local-space contact point
-    u8 field_1C;                  // 0x1c flag byte
-    u8 _1D_20[3];
+    ml::CVec3 mPos;               // 0x10 contact point, local to the node below
+    char boneName[4];             // 0x1c (NUL-terminated; empty = the model's own matrix)
 };
 
 

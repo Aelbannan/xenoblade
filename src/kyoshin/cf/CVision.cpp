@@ -1,8 +1,6 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CVision
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8028130C.hpp"
@@ -15,96 +13,27 @@
 #include "monolib/scn/CScn.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include <new>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-// Forward decl: CfGameManager.hpp's `static cf::CfGameManager* init(...)` relies
-// on the class name being declared before its include chain is entered.
-namespace cf { class CfGameManager; }
-// Shield-clearing note (H3): the enum-list helper family (__ct__16CfEnumListHolderFv /
-// get__16CfEnumListHolderFv / getObjectAt / __dt__16CfEnumListHolderFv / startEnumObjects) carries
-// ONE identical extern "C" void* form on every header in this TU's include
-// chain now -- CAIAction.hpp, CVision.hpp and CfObjectImplMove.hpp all agree
-// (return types, parameter lists and linkage) -- so the former
-// #define-sym-...Unused rename shields ahead of harness_catalog.hpp are gone.
-// The typed C++-linkage variants that used to clash under MWCC 10197 were
-// converted to the canonical forms by earlier H3 header-ownership passes.
-// MapFx_ResolveOwner likewise has a single extern "C" void*(void*) form across
-// the chain (CAIAction.hpp / CChainTimer.hpp / CfObjectImplMove.hpp); the
-// int-id view this TU used to keep behind a guard was a stale-r3 dual-arity
-// artifact, and its id-passing call sites below now cast their args to
-// (void*) instead of redeclaring the symbol with an int parameter.
-// CVisionSub::getSubObject (code_800F42AC.cpp) is a real member; the old
-// free-function CfCode_GetSubObject declarations and their TU-local no-arg
-// copy in CfObjectImplMove.cpp are gone.
-// (Region line count preserved: MWCC -ipa file codegen is line-sensitive.)
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CTaskGameApi.hpp"
-// (CUIWindowManagerApi.hpp omitted: conflicts with this TU's closure.)
-
-
-// The BFC38/BFE8C shields are gone: all headers in this TU's chain now share
-// one extern "C" form per symbol (BFC38 unified on the u16-returning
-// flat-name form; BFE8C on void(u32,u32,u32)).
-
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/cf/CVision.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"  // getObjectAt
-
-// findObjectById(int) comes from kyoshin/cf/CfSoundMan.hpp.
-
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-
-
-// ---------------------------------------------------------------------------
-// Include-order workarounds (CMenuArtsSelect.cpp idiom: rename the later
-// header's symbols so its C-linkage decls don't overload-conflict with the
-// chain headers pulled in by CBattleManager.hpp).
-//
-// CSuddenCommu.hpp's imports now match the chain headers (see CSuddenCommu.hpp);
-// the symbols this TU uses (gmGameFlags,
-// CScn::getFrameDelta, isGlobalCamFlagSet__Fi) resolve to the
-// chain-header / local declarations instead.
-//
-// MapFx_ResolveOwner's single canonical extern "C" void*(void*) chain form comes
-// from CAIAction.hpp / CChainTimer.hpp (identical copies); this TU no longer
-// pre-includes them under a rename nor keeps a divergent (int id)
-// redeclaration -- id-passing call sites cast to (void*) at the call.
 #include "kyoshin/cf/object/CAIActionApi.hpp"
-// The former CtrlObjectParam_GetCharEntry / getBdatStringColumnValue / getArtsSlotRC /
-// getArtsParamRC2 renames are gone: CAIAction.hpp no longer redeclares
-// CtrlObjectParam_GetCharEntry, its getBdatStringColumnValue shim is type-identical to the
-// ocBdat.hpp owner decl, and getArtsSlotRC/getArtsParamRC2 live only on
-// chain/CChainActorList.hpp (canonical int/const-void* forms).
-// CAIAction.hpp declares testActorStatus as void(const void*,void*,int), which
-// conflicts with CSuddenCommu.hpp's int(void*,int*,int) form (MWCC 10197).
-// This TU uses the CSuddenCommu form; rename the other out of the way.
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
-// CBattleManager.hpp pulls CfObjectActor.hpp; its declarations of the
-// enum-list family and MapFx_ResolveOwner no longer diverge from
-// the canonical extern "C" void* forms, so the former #undef/rename
-// epilogue after this include is gone entirely.
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/chain/CChainImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
+#include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
-// The explicit extern "C" declarations below stay: they are identical
-// duplicates of the chain-header forms (legal redeclaration) and act as
-// this TU's visible import anchors.
-// Removed here: #undef MapFx_ResolveOwner, #undef (old sub-object getter), #undef __ct__16CfEnumListHolderFv,
-// #undef get__16CfEnumListHolderFv, #undef getObjectAt, #undef __dt__16CfEnumListHolderFv, #undef startEnumObjects.
-// Region line count preserved: MWCC -ipa file codegen in this TU is
-// sensitive to downstream source line numbers (CMenuPTGauge case).
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-
-
 
 using namespace cf;
 
@@ -330,16 +259,15 @@ void CVision::openVisionPairEngage() {
             CfEnumListHolder vdlist;
             vdlist.get()->startEnumObjects(0x328, 0);
             u32 i = 0;
-            while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = vdlist.get()->getObjectAt(i);
-                void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
+            while (i < vdlist.get()->mObjList.mCount) {
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
                 }
-                u32 id = static_cast<cf::CfObjectModel*>(obj)->field_0x74;
+                u32 id = obj->field_0x74;
                 if (sub->field_00 != id && sub->field_04 != id) {
-                    ((CVisionEnumElem*)obj)->vf190(1);
+                    obj->CfObjectModel_setMono(1);
                 }
                 i++;
             }
@@ -431,16 +359,15 @@ void CVision::openVisionForPairs() {
             CfEnumListHolder vdlist;
             vdlist.get()->startEnumObjects(0x328, 0x1);
             u32 i = 0;
-            while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = vdlist.get()->getObjectAt(i);
-                void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
+            while (i < vdlist.get()->mObjList.mCount) {
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
                 }
-                u32 id = static_cast<cf::CfObjectModel*>(obj)->field_0x74;
+                u32 id = obj->field_0x74;
                 if (sub->field_00 != id && sub->field_04 != id) {
-                    ((CVisionEnumElem*)obj)->vf190(1);
+                    obj->CfObjectModel_setMono(1);
                 }
                 i++;
             }
@@ -764,14 +691,13 @@ void CVision::runVisionResetWindows() {
             // Flag every matching player object; bail out with teardownVisionFx(1) if the
             // cast fails mid-iteration.
             u32 i = 0;
-            while (i < *(u32*)((u8*)vdlist.get() + 0x620)) {
-                void* elem = vdlist.get()->getObjectAt(i);
-                void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
+            while (i < vdlist.get()->mObjList.mCount) {
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
                 }
-                ((CVisionEnumElem*)obj)->vf190(0);
+                obj->CfObjectModel_setMono(0);
                 i++;
             }
         }
@@ -1082,18 +1008,6 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     return 1;
 }
 
-
-static inline CVisionSub* findOwned(CVision* v, cf::CfObjectActor* obj) {
-    if (obj->field_0x74 == 0) {
-        return 0;
-    }
-    for (int i = 0; i < 4; i++) {
-        if (obj->field_0x74 == v->sub[i].field_00) {
-            return &v->sub[i];
-        }
-    }
-    return 0;
-}
 int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     if (obj == 0) {
         this->teardownVisionFx(1);
@@ -1156,8 +1070,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-            void* elem = vdlist.get()->getObjectAt(i);
-            cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
+            cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
             if (actor != obj && actor != obj2) {
                 actor->ring.unk4 &= ~0x8u;
                 Vision_CopyEngageActor(actor, &this->unk20D4[i + 2]);
@@ -1250,8 +1163,7 @@ void CVision::driveVisionFxUpdates() {
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-            void* elem = vdlist.get()->getObjectAt(i);
-            cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
+            cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
             if (obj == p1 || obj == p2) {
                 continue;
             }
@@ -1285,8 +1197,7 @@ void CVision::driveVisionFxUpdates() {
     CfEnumListHolder vdlist2;
     vdlist2.get()->startEnumObjects(0x80000, 0);
     for (u32 i = 0; i < vdlist2.get()->mObjList.mCount; i++) {
-        void* elem = vdlist2.get()->getObjectAt(i);
-        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(elem));
+        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(vdlist2.get()->getObjectAt(i)));
         if (obj == 0) {
             this->teardownVisionFx(1);
             return;
@@ -1307,14 +1218,13 @@ void CVision::teardownVisionFx(int releaseFx) {
     CfEnumListHolder vdlist;
     vdlist.get()->startEnumObjects(0x328, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-        void* elem = vdlist.get()->getObjectAt(i);
-        void* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(elem));
+        cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
         if (obj == 0) {
             this->teardownVisionFx(1);
             return;
         }
         // Virtual dispatch through vtable slot 0x190.
-        ((CVisionEnumElem*)obj)->vf190(0);
+        obj->CfObjectModel_setMono(0);
     }
     if (getGlobalSda() != 0) {
         u8* sda = getGlobalSda();
@@ -1341,9 +1251,8 @@ void CVision::teardownVisionFx(int releaseFx) {
         sub->reset();
     }
     vdlist.get()->startEnumObjects(0x20, 0);
-    for (u32 i = 0; i < *(u32*)((u8*)vdlist.get() + 0x620); i++) {
-        void* elem = vdlist.get()->getObjectAt(i);
-        cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
+    for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
+        cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
         actor->ring.unk4 &= 0xFFFD;
         actor->CActorState::unk4->clearStateFlags8(0x4000);
     }

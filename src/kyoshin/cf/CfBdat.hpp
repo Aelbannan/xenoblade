@@ -17,8 +17,8 @@ extern "C" int lookupExwpTag(const char* tag);
 
 // Retail sbss bdat file-pointer globals (anonymous lbl_eu_* labels in retail).
 // The CfBdat static members are kept for the file-data assignment functions.
-extern u32 gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
-extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
+extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
+extern int gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
 extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)

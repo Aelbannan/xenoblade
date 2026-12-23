@@ -55,9 +55,7 @@ class CScn;
 // list names them; MWCC emits the two secondary vtables itself.
 class CUIErrMesWin : public CTTask<CUIErrMesWin>, public IWorkEvent, public IScnRender {
 public:
-    // No out-of-line ctor in retail (only ErrWin_Create's inlined copy).
-    CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
-        : mScene(scene), mSysWin(0), field_0x9C(0), field_0x9E(msgId), field_0xA0(kind) {}
+    CUIErrMesWin(CScn* scene, u16 msgId, u8 kind);
 
     virtual ~CUIErrMesWin();
     virtual void Init();

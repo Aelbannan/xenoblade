@@ -43,9 +43,6 @@ struct CDrawGXFlagWord {
     u32 mFlags; // 0x0
 };
 
-// Generic task wrapper - canonical monolib template (declared-only members so
-// the unit cpp can emit the retail out-of-line Move/Draw/dtor symbols via
-// explicit `template<>` specializations).
 #include "monolib/work/CTTask.hpp"
 
 // Private interface bases: retail's RTTI base list names only the CTTask chain

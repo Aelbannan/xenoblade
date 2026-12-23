@@ -6,8 +6,6 @@
 // The retail CMenuBattleChain destructor calls __dt__8CProcessFv directly: the
 // IUIWindow / CTTask<IUIWindow> / IWorkEvent destructor bodies are inlined into
 // this TU (cs. CSysWinBuff / CTalkWindow).
-#define CTTASK_INLINE_DTOR
-#define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/menu/CMenuBattleChain.hpp"

@@ -46,16 +46,13 @@ namespace cf {
         virtual int hasStock() const { return 0; }            // +0x4C
         virtual void clearStock() const {}                    // +0x50
         virtual int getSlotType() { return 0; }         // +0x54
-        inline virtual int getCharaId();                // +0x58 (CChainActorInline.hpp)
+        virtual int getCharaId();                       // +0x58
         virtual int isEnabled() { return 0; }           // +0x5C
         virtual int isAlwaysValid() { return 0; }       // +0x60
         virtual void releaseEffect(int obj) {}          // +0x64
-        // The three slots below and getCharaId dereference the battle object,
-        // so their inline bodies live in CChainActorInline.hpp (included by
-        // the chain TUs that see the full cf::CfObjectActor).
-        inline virtual int getRunKey();                 // +0x68
-        inline virtual void setRunKey(int key);         // +0x6C
-        inline virtual int isBusy();                    // +0x70
+        virtual int getRunKey();                        // +0x68
+        virtual void setRunKey(int key);                // +0x6C
+        virtual int isBusy();                           // +0x70
         virtual int isLocked() { return 0; }            // +0x74
 
         // Inlined into the checks above (CChainActor.cpp). name-guess: all four.

@@ -46,14 +46,6 @@ namespace cf {
 
 }
 
-// --- CTTask<cf::CfPadTask> dtor specialization ---
-// The canonical declared-only template emits no body; this explicit
-// specialization produces the retail standalone dtor symbol. Placed before
-// the CfPadTask definitions so the emitted order matches retail (dtors
-// first); the Move/Draw specializations sit at the end of the TU.
-template<>
-CTTask<cf::CfPadTask>::~CTTask() {}
-
 namespace cf{
     u32 CfPadTask::sMainPadChannel = -1;
     u8 CfPadTask::sMainPadExtension;
@@ -500,19 +492,4 @@ void CfPadTask::wpadGetInfoCallback(s32 chan, s32 result){
     }
 }
 
-}
-
-// --- CTTask<cf::CfPadTask> Move/Draw specializations (retail TU tail) ---
-template<>
-void CTTask<cf::CfPadTask>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CfPadTask*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CfPadTask>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CfPadTask*>(this)->*mDrawFunc)();
-    }
 }

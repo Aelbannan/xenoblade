@@ -69,7 +69,6 @@ extern u8 gMenuSubStateFlag;
 extern u8 gMenuDepth[8];
 extern const wchar_t* gSjisTablePtr;
 // Defined in cf/CfBdat.cpp.
-extern u32 gCurFldMapRow;
 
 // (Bdat_GetMaxRow_B1EC / CtrlRemote_SetSharedBit stay inline in
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp

@@ -21,9 +21,21 @@ namespace cf {
         CChainMember() { Clear(); }
         virtual ~CChainMember() {}
 
+        s16 getCount() const { return mCount; }  // name-guess
         CChainActor* getActor(int index) { return index < (int)mCount ? mActors[index] : 0; }
         // Index after @p index, wrapping to the first.
         int getNext(int index) const { return index + 1 < (int)mCount ? index + 1 : 0; }
+        // Index after @p index, or before it, wrapping around. name-guess
+        s8 stepIndex(s8 index, u8 backward) const {
+            if (backward == 0) {
+                index++;
+                if (!(getCount() > index)) index = 0;
+            } else {
+                index--;
+                if (index < 0) index = getCount() - 1;
+            }
+            return index;
+        }
         void Clear();
         // name-guess: releases the effects of every member.
         void releaseEffects(int param) {
@@ -32,6 +44,13 @@ namespace cf {
                 actor->releaseEffect(param);
             }
         }
+        // name-guess: points every member at the same target.
+        void setRunKeys(int key) {
+            for (int i = 0; i < (int)mCount; i++) {
+                mActors[i]->setRunKey(key);
+            }
+        }
+        inline void clearStatus(u32 status);
         void SweepDead();
         void UpdateAll();
         void PushBack(cf::CChainActor* p);
@@ -42,4 +61,12 @@ namespace cf {
         int CheckCondition(int target, int check);
         void LinkList(int target, int index);
     };
+
+    // name-guess: locks or frees every listed actor and keeps the state.
+    inline void CChainActorList::setMoveLocks(int lock) {
+        for (reslist<CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
+            (*it)->setMoveLock(lock);
+        }
+        unk1DA8[0] = lock;
+    }
 }

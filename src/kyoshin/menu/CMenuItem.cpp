@@ -206,7 +206,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
  */
 CMenuItem* CMenuItem::sInstance;
 
-CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u8 loadBdatFiles) {
+CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u32 loadBdatFiles) {
     if (sInstance != nullptr) {
         return nullptr;
     }

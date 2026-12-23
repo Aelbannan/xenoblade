@@ -67,9 +67,6 @@ CScn::CScn() {
     unk_3E9 = 0;
 }
 
-template<>
-CTTask<CScn>::~CTTask() {}
-
 // CScn::~CScn() (retail __dt__4CScnFv). MWCC repoints both vtable pointers
 // (+0x10 primary, +0x54 IWorkEvent) at __vt__4CScn, destroys the +0x88
 // subobject, then runs the ~CProcess base dtor directly (the empty ~CTTask
@@ -546,22 +543,4 @@ CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 arg, u32 hand
 
 void CScn::setPalFixFlag(u8 flag) {
     unk_3E9 = flag;
-}
-
-// --- CTTask<CScn> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move__13CTTask<4CScn>Fv /
-// Draw__13CTTask<4CScn>Fv / __dt__13CTTask<4CScn>Fv symbols.
-template<>
-void CTTask<CScn>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CScn*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<CScn>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CScn*>(this)->*mDrawFunc)();
-    }
 }

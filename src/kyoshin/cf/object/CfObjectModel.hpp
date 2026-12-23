@@ -59,8 +59,8 @@ namespace cf {
         // Wave-62: promote behavior aliases to the virtual decls. Hand-built
         // vtables / Fv free-function bodies keep the Unk mangled linker names;
         // Unk* below are non-virtual same-arity aliases.
-        virtual void* CfObjectModel_getAnimState();  //0x184
-        virtual u32 CfObjectModel_getAnimFlags();  //0x188
+        virtual u8* CfObjectModel_getAnimState();  //0x184
+        virtual u8* CfObjectModel_getAnimFlags();  //0x188
         virtual void* CfObjectModel_checkTargetNode(void* arg);  //0x18C (retail returns a pointer)
         virtual void CfObjectModel_setMono(u32 enable);  //0x190 red-mono flag, forwarded to the sub model's vfuncB4
         virtual u32 CfObjectModel_getSubFlag04();   //0x194 (bit 4 of sub +0x7A4)
@@ -85,8 +85,8 @@ namespace cf {
         // dispatch. Fv linker bodies / hand-built vtables keep Unk mangled names.
         // UVF1: out-of-line non-virtual (def in .cpp) = retail Fv body + Move
         // Class:: call target; must NOT be an inline alias (would recolor Move).
-        void* CfObjectModel_UnkVirtualFunc4() { return CfObjectModel_getAnimState(); } //0x184
-        u32 CfObjectModel_UnkVirtualFunc5() { return CfObjectModel_getAnimFlags(); } //0x188
+        u8* CfObjectModel_UnkVirtualFunc4() { return CfObjectModel_getAnimState(); } //0x184
+        u8* CfObjectModel_UnkVirtualFunc5() { return CfObjectModel_getAnimFlags(); } //0x188
         void CfObjectModel_UnkVirtualFunc12(float value) { CfObjectModel_setModelRate(value); } //0x1A4
         void CfObjectModel_UnkVirtualFunc13(const ml::CVec3* pos) { CfObjectModel_aimAtPosition(pos); } //0x1A8
         void CfObjectModel_UnkVirtualFunc14(cf::CfObject* other, const char* name) { CfObjectModel_bindModelTo(other, name); } //0x1AC
@@ -102,17 +102,15 @@ namespace cf {
         u32 CfObjectModel_UnkVirtualFunc17() { return CfObjectModel_getBindSource(); } //0x1B8
         u32 CfObjectModel_UnkVirtualFunc20() { return CfObjectModel_getModelVisible(); } //0x1C4
 
+        // name-guess: ambient light colour of the model with full alpha, the tint of the
+        // effects spawned for it (inline, cfsys/CfObjectImplMove.hpp).
+        inline void getAmbientColor(ml::CCol4& color) const;
+
         //0x0: vtable
         // CfObject ends at 0x90 (0x70-0x8F: mTarget70 / field_0x74 actor id /
         // mObjectName / mObjectNameLen / unk8C_3 / field_0x8E).
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
-        // 0x94-0x97: motion (mca) resource of the reload/obj impls
-        // (lookupNameSlot1 -> initMcaFile); code_800B06A4 reads the same word
-        // as a type id through CfObject list payloads.
-        union {
-            s32 field_0x94;
-            u8* mMcaRes94;
-        };
+        u8* mMcaRes94;               // 0x94-0x97: motion (.mca) file data, turned into field_0x9C by initMcaFile
         CScnItemModelNw4r* mSubObj98; // 0x98 model
         CScnItemAnim* field_0x9C;    // 0x9C-0x9F: anim item (initMcaFile result)
         float field_A0;              // 0xA0-0xA3

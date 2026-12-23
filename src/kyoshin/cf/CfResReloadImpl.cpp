@@ -237,7 +237,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     CfModel_ReattachTrg(field_00);
     field_00->CfObjectModel_releaseModelSub();
     field_00->field_0x90 = 0;
-    field_00->field_0x94 = 0;
+    field_00->mMcaRes94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }

@@ -395,9 +395,9 @@ void cf::CfObjectModel::CfObjectModel_setModelVisible(int arg) {
         mFlags68 &= ~0x200000;
 }
 
-u32 cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
+u8* cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
 
-void* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
+u8* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
 
 
 void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {

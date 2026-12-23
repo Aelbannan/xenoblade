@@ -120,6 +120,14 @@ namespace cf {
         u16 unk4;
         u16 unk6;
         CBattleStateEntryList mStatus;     // +0x08..+0x1527
+        // name-guess: ends the status whose id unk1528 holds, if any (inlined in
+        // CfObjectImplPc::onBattleChange).
+        void clearHeldStatus() {
+            if (unk1528 != 0) {
+                CBattleState_clearStatusId(unk1528);
+            }
+        }
+
         u32 unk1528;
         CBattleStateArtsTable unk152C;
         u32 unk15AC[(0x15D4 - 0x15AC) / 4];

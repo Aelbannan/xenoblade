@@ -47,7 +47,6 @@ extern u16 gmGlobalFlag44;
 // current time value from the shared scene object. extern "C" keeps the
 // call-site reloc at the unmangled retail name (docs/MWCC_CASES.md sec 2).
 // Retail sbss bdat globals used by CfObjectMove_initAnimTarget.
-extern u32 gCurFldMapRow;     // cached fld-map row index
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
 // in kyoshin/action/CActParamAnim.cpp). Retail CfObject_setMoveTargetVec
 // calls it with only r3 set. C linkage keeps the retail unmangled name.
@@ -104,6 +103,8 @@ namespace cf {
             }
         }
         CActParamAnimGame* getSubAnimTarget(int i) { return mTarget[i + 1]; }
+        // name-guess: move state of the object's own anim target (0 when it has none).
+        s32 getMoveState() const { return mTarget[0] != 0 ? mTarget[0]->field374 : 0; }
         // One of the two attached part models, NULL when absent.
         ::CScnItemModel* getAttachModel(int i) { return mField6F8[i]; }
         // Primary anim target present with its sub-object A 0x100000 hold bit
@@ -168,8 +169,8 @@ namespace cf {
         virtual void CfObject_syncModelRate(float value);               //0x168
         virtual void CfObjectModel_releaseModelSub();                   //0x178
         virtual void CfObjectModel_releaseModelList();                  //0x17C
-        virtual void* CfObjectModel_getAnimState();                     //0x184
-        virtual u32 CfObjectModel_getAnimFlags();                       //0x188
+        virtual u8* CfObjectModel_getAnimState();                       //0x184
+        virtual u8* CfObjectModel_getAnimFlags();                       //0x188
         virtual void* CfObjectModel_checkTargetNode(void* arg);         //0x18C
         virtual void CfObjectModel_detachEffectSlot(void* arg);         //0x1BC
         virtual void CfObjectModel_setModelVisible(int flag);           //0x1C0
@@ -302,8 +303,8 @@ namespace cf {
         u8 _6F5[3];             // 0x6F5-0x6F7
         ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_UnkVirtualFunc19)
         nw4r::g3d::ResFileData* mField700; // 0x700 accessory model ResFile (ctor stores 0)
-        void* mField704;         // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
-        u32 mField708;           // 0x708-0x70B (ctor stores 0)
+        u8* mField704;           // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
+        u8* mField708;           // 0x708-0x70B (ctor stores 0)
         u16 field_70C[2];        // 0x70C-0x70F (bdat id array written by CfObject_UnkVirtualFunc45)
         u16 field_710[2];        // 0x710-0x713 (bdat index array read by CfObjectMove_getBdatNameCol7 / CfObjectMove_getBdatNameCol11)
         u8 _714;                 // 0x714

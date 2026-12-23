@@ -55,7 +55,6 @@ int CMainMenu_CheckOpenState();
 extern u32 gmGameFlags;
 
 // External data (retail linker symbols)
-extern u32 gCurFldMapRow;
 
 // Set by CfGameManager; read by updateMapItems.
 u8 gFixedMapItemFlag;
@@ -330,7 +329,7 @@ void CfValueItemManager::collectItems() {
 
     while (row < end) {
         int mapId = BdatValue::toU8(getBdatStringColumnValue(table, "mapID", row));
-        if (mapId == (int)gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
+        if (mapId == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
             u32 count = BdatValue::toU8(getBdatStringColumnValue(table, "popNum", row));
             CfMapItem buf;
             for (u16 i = 0; i < count; i++) {

@@ -47,8 +47,13 @@ void CTaskLOD::bindTaskToLOD(CScnItem* item) {
 
 // --- Remaining harness stubs (empty bodies) ---
 
-template<>
-CTTask<CTaskLOD>::~CTTask() {}
+CTaskLOD::CTaskLOD(CScn* scn, CView* view, u32 handle, u32 size)
+    : mScn(scn), mView(view), mpSecondaryLOD(0), mpActiveLOD(&mLODMemMan) {
+    if (size) {
+        LOD::LODMemMan::allocPersistentBuffer(handle, size);
+    }
+    mpActiveLOD->initElementBuffers(handle, size);
+}
 
 // Destroy the embedded LODMemMan member (retail calls its address-named dtor
 // __dt__8046D144 with the member-dtor flag -1); the base CProcess dtor call
@@ -83,14 +88,6 @@ void CTaskLOD::Move() { mpActiveLOD->updateLodTick(); }
 // (the vtable slot targets CTTask<CTaskLOD>::Draw) and nothing calls it, so
 // defining the empty override would add a 4-byte function retail lacks.
 // (declaration stays in the class; the virtual is never odr-used)
-
-inline CTaskLOD::CTaskLOD(CScn* scn, CView* view, u32 handle, u32 size)
-    : mScn(scn), mView(view), mpSecondaryLOD(0), mpActiveLOD(&mLODMemMan) {
-    if (size) {
-        LOD::LODMemMan::allocPersistentBuffer(handle, size);
-    }
-    mpActiveLOD->initElementBuffers(handle, size);
-}
 
 CTaskLOD* CTaskLOD::create(CProcess* parent, CScn* scn, CView* view, u32 handle, u32 size) {
     CTaskLOD* t = new (CWorkThreadSystem::getWorkMem()) CTaskLOD(scn, view, handle, size);
@@ -324,22 +321,5 @@ f32 CTaskLOD::getLODLevel(int id) {
 void CTaskLOD::getLODOrSelf(int id) {
     if (spInstance) {
         spInstance->mpActiveLOD->updateSingleElement(id);
-    }
-}
-
-// Out-of-line specialisations of the CTTask<CTaskLOD> Move/Draw slots.  These
-// emit the retail `Move__17CTTask<8CTaskLOD>Fv` / `Draw__17CTTask<8CTaskLOD>Fv`
-// bodies: __ptmf_test on the member-ptr slot (0x3C / 0x48) then __ptmf_scall.
-template<>
-void CTTask<CTaskLOD>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskLOD*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<CTaskLOD>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskLOD*>(this)->*mDrawFunc)();
     }
 }

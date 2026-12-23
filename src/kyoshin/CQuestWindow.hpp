@@ -21,10 +21,7 @@
 
 // Window base class (kyoshin/IUIWindow.hpp): CRTP task object whose Move/Draw
 // behavior is dispatched through the +0x3C/+0x48 pointer-to-member-function
-// hooks. This TU owns its key function (the out-of-line ~IUIWindow below) plus
-// the CTTask<IUIWindow> destructor / Move / Draw specialisations, which is why
-// the retail __vt__9IUIWindow and __vt__18CTTask<9IUIWindow> live in
-// CQuestWindow.o.
+// hooks.
 #include "kyoshin/IUIWindow.hpp"
 
 #include "monolib/scn/CScn.hpp"
@@ -44,14 +41,6 @@ public:
 // IWorkEvent at +0x6C, IScnRender at +0x70 - so the window fields start at
 // +0x74, and retail's __vt__12CQuestWindow carries the +0x24 (IWorkEvent) and
 // +0xAC (IScnRender) sub-vtables.
-//
-// Deriving for real is what makes this TU the owner of the whole window base
-// chain: it already defines ~IUIWindow (the class's key function), so the
-// compiler emits __vt__9IUIWindow, __vt__18CTTask<9IUIWindow> (the inlined
-// CTTask<>/IUIWindow constructors store that vptr before the derived ctor body
-// writes the composite table - the retail ctor's two vptr stores), the
-// composite __vt__12CQuestWindow and all their RTTI records here, exactly as
-// retail's CQuestWindow.o carries them.
 // ---------------------------------------------------------------------------
 class CQuestWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -183,7 +172,6 @@ extern "C" {
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // ~UnkClass_8045F564 is a real C++ dtor; MWCC emits its call from the owner.
-// ~IUIWindow is declared in kyoshin/IUIWindow.hpp and defined in this TU.
 
 // CProcess::CProcess is declared in monolib/work/CProcess.hpp.
 // UnkClass_8045F564::UnkClass_8045F564 is declared in its own header.

@@ -231,8 +231,10 @@ public:
     TexMap* GetTexturePtr(u8 idx) {
         return &GetTexMapAry()[idx];
     }
-    const TexMap& GetTexture(u8 idx) const {
-        return GetTexMapAry()[idx];
+    const TexMap& GetTexture(u8 texMapIdx) const {
+#line 121 "material.h"
+        NW4R_ASSERT(texMapIdx < mGXMemNum.texMap);
+        return GetTexMapAry()[texMapIdx];
     }
     void GetTexture(GXTexObj* pTexObj, u8 idx) const {
         GetTexMapAry()[idx].Get(pTexObj);
@@ -241,11 +243,15 @@ public:
         GetTexMapAry()[idx].SetNoWrap(rTexMap);
     }
 
-    const TexSRT& GetTexSRT(u32 idx) const {
-        return GetTexSRTAry()[idx];
+    const TexSRT& GetTexSRT(u32 texSRTIdx) const {
+#line 156 "material.h"
+        NW4R_ASSERT(texSRTIdx < mGXMemNum.texSRT);
+        return GetTexSRTAry()[texSRTIdx];
     }
-    void SetTexSRT(const TexSRT& rTexSRT, u32 idx) {
-        GetTexSRTAry()[idx] = rTexSRT;
+    void SetTexSRT(u32 texSRTIdx, const TexSRT& rTexSRT) {
+#line 162 "material.h"
+        NW4R_ASSERT(texSRTIdx < mGXMemNum.texSRT);
+        GetTexSRTAry()[texSRTIdx] = rTexSRT;
     }
 
     void SetTexSRTElement(u32 srt, u32 idx, f32 value) {

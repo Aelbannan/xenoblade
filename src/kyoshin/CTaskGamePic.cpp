@@ -24,11 +24,6 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
       mColTo(0.0f, 0.0f, 0.0f, 0.0f),
       param_C0(0), param_C4(0) {}
 
-// CTTask<CTaskGamePic> out-of-line Move/Draw/dtors (retail emits these as
-// standalone functions; the inline CTTask header copy would mark them inline).
-template <>
-CTTask<CTaskGamePic>::~CTTask() {}
-
 CTaskGamePic::~CTaskGamePic() {}
 
 // ---------------------------------------------------------------------------
@@ -256,17 +251,3 @@ CTaskGamePic* CTaskGamePic::create(CProcess* pParent, CScn* scene) {
 
 // Preserve empty Draw member (retail 4-byte body).
 void CTaskGamePic::Draw() {}
-
-template <>
-void CTTask<CTaskGamePic>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskGamePic*>(this)->*mMoveFunc)();
-    }
-}
-
-template <>
-void CTTask<CTaskGamePic>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskGamePic*>(this)->*mDrawFunc)();
-    }
-}

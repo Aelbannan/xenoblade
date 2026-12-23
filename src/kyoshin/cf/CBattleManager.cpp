@@ -770,8 +770,8 @@ f32 CBattleMan_ApplyStatusRate(cf::CfObjectActor* obj, cf::CActorParam_UnkStruct
 }
 
 // Calculates the cumulative damage multiplier from status / chain / arts bonuses.
-float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
-                       cf::CActorParam_UnkStruct1* source) {
+float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
+                                           cf::CActorParam_UnkStruct1* source) {
     float result = 1.0f;
     s32 v;
     cf::CAttackParam* src;
@@ -1026,7 +1026,7 @@ namespace cf {
             setPartyMaskFlag(1, 1);
             // Clear the bit-28 global state flag (rlwinm mask 29..27).
             gmPauseFlags &= ~0x8;
-            CChain_ForwardVoiceClear(&mChain);
+            mChain.discardVoice();
 
             resetEnumeratedBattleActors();
         }
@@ -1153,7 +1153,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
 
     // Clear global flag (rlwinm mask 29..27 clears bit 28)
     gmPauseFlags &= ~0x8;
-    CChain_ForwardVoiceClear(&mChain);
+    mChain.discardVoice();
 
     resetEnumeratedBattleActors();
 }
@@ -8658,7 +8658,7 @@ void cf::CBattleManager::markList3ActorsFlag40() {
 
 void cf::CBattleManager::refreshChainEnum() {
     // Chain maintenance
-    CChain_ForwardVoiceClear(&mChain);
+    mChain.discardVoice();
 
     // Setup enum list holder
     {

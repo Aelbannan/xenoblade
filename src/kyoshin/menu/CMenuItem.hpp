@@ -28,7 +28,7 @@ public:
         MENU_ITEM_STATE_CLOSED = 4
     };
 
-    CMenuItem(CScn* scene, u8 category, u8 loadBdatFiles)
+    CMenuItem(CScn* scene, u8 category, u32 loadBdatFiles)
         : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
         mState = MENU_ITEM_STATE_INIT;
         mItemCategory = category;
@@ -40,7 +40,7 @@ public:
     virtual void Move();
     void cbRenderBefore(CScn* scene);
 
-    static CMenuItem* create(CProcess* parent, CScn* scene, u8 category, u8 loadBdatFiles);
+    static CMenuItem* create(CProcess* parent, CScn* scene, u8 category, u32 loadBdatFiles);
 
     static CMenuItem* sInstance;
 

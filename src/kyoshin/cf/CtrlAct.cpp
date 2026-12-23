@@ -739,7 +739,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     if (isBattleEventKind3(atk->unk48) != 0) {
         if (this->mPlayer->unk1528 != 0) {
             u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
-            bool chaining = cf::CHAIN_STATE_LINK_SCAN <= v && v <= cf::CHAIN_STATE_RELINK_18;
+            bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
             if (!chaining &&
                 (this->mPlayer->trailer.entry.flags & 0x1000) == 0) {
                 if (this->mPlayer->unk1528 == atk->unk48) {

@@ -1,7 +1,5 @@
 // kyoshin/CSysWinBuff - system window "buff" process (singleton).
 
-#define CTTASK_INLINE_DTOR
-#define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical setPresentationFlag decl

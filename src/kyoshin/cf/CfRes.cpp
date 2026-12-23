@@ -2240,9 +2240,10 @@ int CfResSlot::incField8() {
     return ++field_08;
 }
 
-// `inline`, because retail inlines this base destructor into ~CfResTask.
-template <>
-inline CTTask<cf::CfResTask>::~CTTask() {}
+inline cf::CfResTask::CfResTask(CScn* scene) {
+    gCfResInstance = &mRes;
+    mRes.initArchiveTables(scene);
+}
 
 cf::CfResTask::~CfResTask() {}
 
@@ -2269,35 +2270,6 @@ cf::CfResTask* cf::CfResTask::create(CProcess* parent, CScn* scene) {
 
 void cf::CfResTask::Draw() {}
 
-inline CfResSlot::CfResSlot() : field_00(0), field_04(0), field_08(0) {}
-
-inline cf::CfRes::CfRes() {}
-
-inline cf::CfResTask::CfResTask(CScn* scene) {
-    gCfResInstance = &mRes;
-    mRes.initArchiveTables(scene);
-}
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CTTask<CfResTask> is declared in kyoshin/cf/CfRes.hpp; the out-of-line
-// specializations below emit the retail Move/Draw/dtor symbols. Move/Draw
-// dispatch the +0x3C/+0x48 ptmf hooks through __ptmf_test/__ptmf_scall.
-
-// CTTask<cf::CfResTask>::Move - test PTMF at +0x3C, call if non-null
-template<>
-void CTTask<cf::CfResTask>::Move() {
-    if (__ptmf_test(&mMoveFunc)) {
-        (static_cast<cf::CfResTask*>(this)->*mMoveFunc)();
-    }
-}
-
-// CTTask<cf::CfResTask>::Draw - test PTMF at +0x48, call if non-null
-template<>
-void CTTask<cf::CfResTask>::Draw() {
-    if (__ptmf_test(&mDrawFunc)) {
-        (static_cast<cf::CfResTask*>(this)->*mDrawFunc)();
-    }
-}
 
 char* CfRes_strcatAppend(char* buffer, const char* suffix) {
     unsigned int length = (unsigned int)strlen(suffix);

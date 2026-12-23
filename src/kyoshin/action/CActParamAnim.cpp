@@ -199,11 +199,11 @@ f32 CActParamAnim::getTurnTarget() {
     return anim->field444;
 }
 
-void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u32 param) {
+void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* mca) {
     this->mModel = model;
     this->mAnim = anim;
     this->field0C |= 8;
-    this->mData.initActParamData(this, this, anim, reinterpret_cast<ActParamStackNode*>(param));
+    this->mData.initActParamData(this, this, anim, reinterpret_cast<ActParamStackNode*>(mca));
     startAnimSlot(this, 1, 0, -1, 0);
 }
 
@@ -2281,9 +2281,9 @@ u32 CActParamAnim::getAnimEff() {
     return this->field4C0;
 }
 
-void CActParamAnim::pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node) {
+void CActParamAnim::pushAnimNode(CScnItemAnim* anim, u8* mca) {
     if (this->mAnim != 0) {
-        this->mData.pushParamNode(anim, node);
+        this->mData.pushParamNode(anim, reinterpret_cast<ActParamStackNode*>(mca));
     }
 }
 

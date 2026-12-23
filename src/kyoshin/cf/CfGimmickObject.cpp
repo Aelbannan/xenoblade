@@ -45,17 +45,6 @@ cf::CfGimmickObjectPMF cf::CfGimmickObject::sStepStateHandlers[6] = {
     &cf::CfGimmickObject::GimObjTickSpawnSteps,
     &cf::CfGimmickObject::GimObjRefreshStepState,
 };
-__attribute__((used))
-char* gGimObjAreaColumnNames[8] = { // name-guess: eight per-area bdat column-name slots
-    "r1_quest_FLG", "r1_quest_STFLG", "r1_S_FLG_MIN", "r1_S_FLG_MAX",
-    "r1_gimID", "r1_named_FLG", "r1_item", "r1_item_lost",
-};
-__attribute__((used))
-char* gGimObjStepColumnNames[10] = { // name-guess: ten per-step bdat column-name slots
-    "s1pcwait", "s1camID", "s1ACT", "s1LODtype",
-    "s1LODsub", "s1EF", "s1EFATR", "s1SE",
-    "s1SEATR", "s1LODSTOP",
-};
 
 
 
@@ -148,45 +137,52 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     field_165 = ctorCol8(holder, "nextqstFLG", row);
     field_150 = ctorCol16(holder, "nextwait", row);
 
-    // Per-area tables: the shared column-name slots get the slot digit
-    // ('1'/'2') stamped in before each batch of eight columns is read.
-    // (Scaffold note: retail keeps 34F00 as pointers to shared strings;
-    // the stamp writes through to the shared slot.)
+    // Per-area tables: the digit in the column names is patched before each
+    // batch of eight columns is read. A function-local static: retail does not
+    // reload the name pointers after the char stores.
+    static char* areaColumns[8] = {
+        "r1_quest_FLG", "r1_quest_STFLG", "r1_S_FLG_MIN", "r1_S_FLG_MAX",
+        "r1_gimID", "r1_named_FLG", "r1_item", "r1_item_lost",
+    };
     for (int i = 0; i < 2; ++i) {
         char digit = (char)('1' + i);
         for (int k = 0; k < 8; ++k)
-            gGimObjAreaColumnNames[k][1] = digit;
-        field_84[i].field_00 = ctorCol16(holder, gGimObjAreaColumnNames[0], row);
-        field_84[i].field_02 = ctorCol16(holder, gGimObjAreaColumnNames[1], row);
-        field_84[i].field_04 = ctorCol16(holder, gGimObjAreaColumnNames[2], row);
-        field_84[i].field_06 = ctorCol16(holder, gGimObjAreaColumnNames[3], row);
-        field_84[i].field_08 = ctorCol16(holder, gGimObjAreaColumnNames[4], row);
-        field_84[i].field_0A = ctorCol16(holder, gGimObjAreaColumnNames[5], row);
-        field_84[i].field_0C = ctorCol16(holder, gGimObjAreaColumnNames[6], row);
-        field_84[i].field_0E = ctorCol8(holder, gGimObjAreaColumnNames[7], row);
+            areaColumns[k][1] = digit;
+        field_84[i].field_00 = ctorCol16(holder, areaColumns[0], row);
+        field_84[i].field_02 = ctorCol16(holder, areaColumns[1], row);
+        field_84[i].field_04 = ctorCol16(holder, areaColumns[2], row);
+        field_84[i].field_06 = ctorCol16(holder, areaColumns[3], row);
+        field_84[i].field_08 = ctorCol16(holder, areaColumns[4], row);
+        field_84[i].field_0A = ctorCol16(holder, areaColumns[5], row);
+        field_84[i].field_0C = ctorCol16(holder, areaColumns[6], row);
+        field_84[i].field_0E = ctorCol8(holder, areaColumns[7], row);
     }
 
     field_152 = ctorCol16(holder, "s2lockPC", row);
 
     // Per-step entries (5 x 16 bytes). Only steps 2..4 (i = 1..3) carry a
     // first column; steps 1 and 5 hard-code field_00 to 0.
+    static char* stepColumns[10] = {
+        "s1pcwait", "s1camID", "s1ACT", "s1LODtype", "s1LODsub",
+        "s1EF", "s1EFATR", "s1SE", "s1SEATR", "s1LODSTOP",
+    };
     for (int i = 0; i < 5; ++i) {
         char digit = (char)('1' + i);
         for (int k = 0; k < 10; ++k)
-            gGimObjStepColumnNames[k][1] = digit;
+            stepColumns[k][1] = digit;
         if (i >= 1 && i <= 3)
-            field_A4[i].field_00 = ctorCol16(holder, gGimObjStepColumnNames[0], row);
+            field_A4[i].field_00 = ctorCol16(holder, stepColumns[0], row);
         else
             field_A4[i].field_00 = 0;
-        field_A4[i].field_02 = ctorCol16(holder, gGimObjStepColumnNames[1], row);
-        field_A4[i].field_04 = ctorCol8(holder, gGimObjStepColumnNames[2], row);
-        field_A4[i].field_05 = ctorCol8(holder, gGimObjStepColumnNames[3], row);
-        field_A4[i].field_06 = ctorCol8(holder, gGimObjStepColumnNames[4], row);
-        field_A4[i].field_07 = ctorCol8(holder, gGimObjStepColumnNames[5], row);
-        field_A4[i].field_08 = ctorCol8(holder, gGimObjStepColumnNames[6], row);
-        field_A4[i].field_0A = ctorCol16(holder, gGimObjStepColumnNames[7], row);
-        field_A4[i].field_0E = ctorCol8(holder, gGimObjStepColumnNames[8], row);
-        field_A4[i].field_0C = ctorCol16(holder, gGimObjStepColumnNames[9], row);
+        field_A4[i].field_02 = ctorCol16(holder, stepColumns[1], row);
+        field_A4[i].field_04 = ctorCol8(holder, stepColumns[2], row);
+        field_A4[i].field_05 = ctorCol8(holder, stepColumns[3], row);
+        field_A4[i].field_06 = ctorCol8(holder, stepColumns[4], row);
+        field_A4[i].field_07 = ctorCol8(holder, stepColumns[5], row);
+        field_A4[i].field_08 = ctorCol8(holder, stepColumns[6], row);
+        field_A4[i].field_0A = ctorCol16(holder, stepColumns[7], row);
+        field_A4[i].field_0E = ctorCol8(holder, stepColumns[8], row);
+        field_A4[i].field_0C = ctorCol16(holder, stepColumns[9], row);
     }
 
     // Register both configured LOD tasks unless their shared flag bit is
@@ -195,9 +191,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         u8 lod = mLod[i];
         if (lod == 0)
             continue;
-        u32 bit = 1u << (lod & 31);
-        u32* word = &flagWords[lod >> 5];
-        if ((*word & bit) != 0)
+        if ((flagWords[lod >> 5] & (1 << (lod & 31))) != 0)
             continue;
         if ((field_161 & 0x2) != 0) {
             CTaskLOD::setLODEnable(lod, 0);
@@ -209,7 +203,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         CTaskLOD::attachLODObject(lod, 0);
         CTaskLOD::removeLODEntry(lod, 0.0f);
         CTaskLOD::refreshLOD(lod, 1.0f);
-        *word |= bit;
+        flagWords[lod >> 5] |= 1 << (lod & 31);
     }
 
     if ((field_C9 & 0x40) != 0)
@@ -252,9 +246,9 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             field_74 &= ~0x8200u;
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
-            int lod = mLod[0];
             int uniq = 1;
-            if (lod != 0) {
+            if (mLod[0] != 0) {
+                int lod = mLod[0];
                 for (int j = 0; j < count; ++j) {
                     if (lod != tail[j]->mLod[0])
                         continue;
@@ -889,10 +883,10 @@ void cf::CfGimmickObject::GimObjApplyLodFrame(u8 lod, const CfGimmickLodFrame* f
                     if (*id != 0) {
                         f32 dist = CTaskLOD::getLODDistance(*id);
                         f32 level = CTaskLOD::getLODLevel(*id);
-                        f32 next = dist + 1.0f;
-                        if (level <= next)
-                            next -= level;
-                        CTaskLOD::removeLODEntry(*id, next);
+                        dist += 1.0f;
+                        if (level <= dist)
+                            dist -= level;
+                        CTaskLOD::removeLODEntry(*id, dist);
                     }
                 }
             }
@@ -1167,7 +1161,7 @@ int cf::CfGimmickObject::GimObjTickStepCountdown() {
 // GimObjCleanupStepMachine - step-machine cleanup: resolves the +0x6A area registration
 // (CfGimmickReg::UpdateProximity / CfGimmickReg::UnregisterSpawnedObject), runs the +0x180 effect countdown
 // (CScn::getFrameDelta delta; on expiry notify CfGimmick_ClearManagerBinding, otherwise scale the
-// remaining time into setChildV40__'s position vector), and plays / refreshes
+// remaining time into the effect's alpha), and plays / refreshes
 // the step sound selected by field_192 (playActorSound for kind 3,
 // CfGimmick_PlaySoundAtPosScaled for kinds 2/1, CfGimmick_PlaySoundAtPos otherwise). The sound-slot
 // volume (CfSoundMan_TouchSlotById +0x1C) is forced to 0/1 by the global 0x8 flag.
@@ -1186,12 +1180,7 @@ void cf::CfGimmickObject::GimObjCleanupStepMachine() {
                 this->field_180 = 0.0f;
                 this->clearManagerBinding();
             } else {
-                f32 v[4];
-                v[3] = this->field_180 / 30.0f;
-                v[0] = 1.0f;
-                v[1] = 1.0f;
-                v[2] = 1.0f;
-                this->field_78->setChildV40__(v);
+                this->field_78->setChildV40__(&ml::CCol4(1.0f, 1.0f, 1.0f, this->field_180 / 30.0f));
             }
         } else {
             this->field_180 = 0.0f;

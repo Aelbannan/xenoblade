@@ -1,7 +1,5 @@
 // Auto-scaffolded catalog TU for kyoshin/CSysWinScenarioLog
 
-#define CTTASK_INLINE_DTOR
-#define IUIWINDOW_INLINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

@@ -211,8 +211,8 @@ void CModelDisp::updateSlots() {
                     break;
                 }
             }
-            if (actor->field_0x94 == 0 ||
-                static_cast<u8*>(actor->CfObjectModel_getAnimState()) == 0)
+            if (actor->mMcaRes94 == 0 ||
+                actor->CfObjectModel_getAnimState() == 0)
                 ok = false;
             ResInfoEntry* e = CfRes_getArrayElem18Idx(idx);
             if (e->field_0x2C->getResourceBase(e, 0) == NULL)
@@ -243,14 +243,14 @@ void CModelDisp::updateSlots() {
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;
                 }
             }
-            h->mMcaAnim = initMcaFile(mInitParam, (u8*)actor->field_0x94,
+            h->mMcaAnim = initMcaFile(mInitParam, actor->mMcaRes94,
                                           "BBB");
             h->mStateAnim = initMcaFile(
                 mInitParam,
-                static_cast<u8*>(actor->CfObjectModel_getAnimState()), "FFF");
+                actor->CfObjectModel_getAnimState(), "FFF");
             static_cast<CActParamAnim&>(h->actParam).initAnimState();
-            h->actParam.attachAnimObj(h->mModel, h->mStateAnim, reinterpret_cast<u32>(actor->CfObjectModel_getAnimState()));
-            h->actParam.pushAnimNode(h->mMcaAnim, reinterpret_cast<ActParamStackNode*>(actor->field_0x94));
+            h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->CfObjectModel_getAnimState());
+            h->actParam.pushAnimNode(h->mMcaAnim, actor->mMcaRes94);
             // Clear act-param flag bit 8, then restart its chain buffer.
             h->actParam.field0C &= ~0x100;
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
@@ -311,7 +311,7 @@ void CModelDisp::updateSlots() {
             }
             if (actor->field_0x6C & 0x20000 &&
                 actor->CfObjectModel_getAnimFlags() != 0) {
-                CMcaFile mca((u8*)actor->CfObjectModel_getAnimFlags());
+                CMcaFile mca(actor->CfObjectModel_getAnimFlags());
                 h->unk_55C = mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];

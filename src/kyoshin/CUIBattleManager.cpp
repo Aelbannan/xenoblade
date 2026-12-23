@@ -12,49 +12,10 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"  // evtIsActiveSeq
-// --- CTTask<CUIBattleManager> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw/dtor symbols.
-template<>
-void CTTask<CUIBattleManager>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CUIBattleManager*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<CUIBattleManager>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CUIBattleManager*>(this)->*mDrawFunc)();
-    }
-}
-
-template<>
-CTTask<CUIBattleManager>::~CTTask() {}
-
-// Retail __dt__34CTTask<Q216CUIBattleManager5CTest>Fv: empty body; MWCC emits
-// the CProcess dtor call + deleting-flag delete (0x58-byte shape).
-template<>
-CTTask<CUIBattleManager::CTest>::~CTTask() {}
-
 // Retail __dt__Q216CUIBattleManager5CTestFv. Empty body; MWCC inlines the
 // CTTask<CTest> dtor above (CProcess dtor + delete), reusing the outer null
 // check's CR0 for the inlined guard -> the retail double-beq shape.
 CUIBattleManager::CTest::~CTest() {}
-
-template<>
-void CTTask<CUIBattleManager::CTest>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CUIBattleManager::CTest*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<CUIBattleManager::CTest>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CUIBattleManager::CTest*>(this)->*mDrawFunc)();
-    }
-}
 
 // CfGameManager.hpp and CAIAction.hpp (via CfObjectPc.hpp) declare clashing
 // return types for this import; the single canonical copy now lives in

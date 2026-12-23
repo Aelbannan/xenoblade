@@ -7370,3 +7370,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   unit's helpers `inline` pushes the caller over the inline budget and brings the calls back, with one call too many.
 - Open: goto dispatch in walkParamType9/walkParamRecords, NandSaveBuild, NandApplySave, gmGameFlags/gmPauseFlags as flag words.
 - CfCam's `dont_inline` region turns CFlags members into real calls, so the 0x4EC and 0x530 getters there read `mBits` directly.
+
+## 2026-12-23: maps, menu manager and chain attack (w7 round 2, w2 round 7)
+
+- `CTTask<T>::Move/Draw/~CTTask` have one generic body. The per-unit switches and explicit specialisations are gone; five units define
+  their constructor where retail emits the implicit destructor.
+- CChain.cpp is two retail files: CChainVoice.cpp starts where the float pool restarts in .sdata2.
+- Chain states were numbered one too low. The jump table sends 0 to the exit and the bodies are 1..26.
+- `CfObjectModel::mMcaRes94` is `u8*` and goes to attachAnimObj / pushAnimNode as such.
+- CfGimmickObject's column-name tables are statics of its constructor (reload and string-pool order).
+- Inferred, no retail copy to compare: CMMClock::FadeOut and SyncHand (pool order), CUICfSlotList::Reset, CMenuItem::create's u32 flag,
+  CMiniMapGimmickData::ClampToRadius, CBattleState::clearHeldStatus, CfObjectMove::getMoveState, CfObjectModel::getAmbientColor.
+- Open: CUICfManager Move, openSaveMenu, dispatchFreeSlot; CMiniMap OnFileEvent and UpdateMapIcons; CFloorMap PlacePlayerMarker;
+  checkVoice; CVision setupVisionEngagement; CfObjectImplMove groundProbeB.
+- Tool: `_uncut_holes` declines when a weak vtable was dropped by dead-strip and not by dedup (CVision .data is equal byte for byte).

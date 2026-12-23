@@ -43,7 +43,7 @@ void CfResTboxImpl::ResTbox_OpenResource() {
     field_00->CfObjectModel_releaseModelSub();
     field_00->field_0x90 = 0;
     cf::CfObjectMove* parent = field_00;
-    parent->field_0x94 = 0;
+    parent->mMcaRes94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
@@ -70,11 +70,11 @@ void CfResTboxImpl::ResTbox_OpenResource() {
             u32 handle0 = ResObj_GetWork_CCBC(0);
             Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = ResObj_GetWork_CCBC(1);
-            field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
-            field_00->field_0x94 =
-                (s32)CfRes_lookupStrTable((char*)field_00->field_0x94, 1, (void**)&out8);
+            field_00->mMcaRes94 = CfRes_findEntryById(entry, handle1);
+            field_00->mMcaRes94 =
+                (u8*)CfRes_lookupStrTable((char*)field_00->mMcaRes94, 1, (void**)&out8);
             field_00->field_0x9C = initMcaFile(
-                CfRes_getScene(), (u8*)field_00->field_0x94, (const char*)buf64);
+                CfRes_getScene(), field_00->mMcaRes94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);

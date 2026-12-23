@@ -52,9 +52,6 @@ namespace cf{
 
 } //namespace cf
 
-template<>
-CTTask<cf::CTaskCulling>::~CTTask() {}
-
 namespace cf{
     CTaskCulling::~CTaskCulling(){
         spInstance = nullptr;
@@ -164,17 +161,3 @@ void CTaskCulling::cbRenderBefore(CScn*){}
     }
 
 } //namespace cf
-
-template<>
-void CTTask<cf::CTaskCulling>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CTaskCulling*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CTaskCulling>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CTaskCulling*>(this)->*mDrawFunc)();
-    }
-}

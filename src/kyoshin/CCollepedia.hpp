@@ -264,7 +264,6 @@ extern "C" void* gpClpItemMsgTable;
 // Imports used by OnFileEvent / buildPages
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
 #include "kyoshin/cf/CItemBlockApi.hpp"
-extern "C" u32 gCurFldMapRow;                          // default category id
 
 // import must keep C++ linkage (MWCC appends __Fv).
 // Verbatim-mangled import: the real retail CfGameManager controller-type check

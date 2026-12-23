@@ -464,7 +464,6 @@ int CTaskGame_hasLoadScreen();
 
 extern "C" u32 gEventSequenceFlags;
 
-extern u32 gCurFldMapRow;
 extern u8 gFixedMapItemFlag;
 
 

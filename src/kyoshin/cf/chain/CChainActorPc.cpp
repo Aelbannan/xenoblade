@@ -143,8 +143,7 @@ void CChainActorPc::setChainMode(u32 arg) {
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (actor->CActorParam_isBattleLocked() == 0) {
-                            cf::CBattleManager::getInstance();
-                            float damage = calcBattleDamage(0, actor, 0);
+                            float damage = cf::CBattleManager::getInstance()->calcBattleDamage(0, actor, 0);
                             float dmg = healRate * actor->CActorParam_getDamageScale();
                             actor->CActorParam_addHp(dmg * damage);
                         }

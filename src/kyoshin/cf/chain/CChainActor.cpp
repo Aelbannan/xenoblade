@@ -193,6 +193,10 @@ int cf::CChainActor::checkReady(int target) {
     return unk0->checkStateFlags(0x200) == 0;
 }
 
+int cf::CChainActor::isBusy() {
+    return unk0->CActorParam_isBattleLocked();
+}
+
 // Whether any art can be chosen: options 0 behind the arts menu, 0x20 without it,
 // and all but 0x20 outside chain mode.
 int cf::CChainActor::checkArtsUsable(int menuGated) {

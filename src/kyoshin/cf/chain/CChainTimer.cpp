@@ -375,8 +375,8 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
         // constant-first `1 <= v` keeps retail's two standalone cmplwi
         // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
         int inRange = 0;
-        if (cf::CHAIN_STATE_LINK_SCAN <= v) {
-            if (v <= cf::CHAIN_STATE_RELINK_18)
+        if (cf::CHAIN_STATE_START <= v) {
+            if (v <= cf::CHAIN_STATE_END_VOICES)
                 inRange = 1;
         }
         if (inRange != 0) {

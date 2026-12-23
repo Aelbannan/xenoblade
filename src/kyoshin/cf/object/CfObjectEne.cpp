@@ -1134,10 +1134,10 @@ float cf::CfObjectModel::CfObjectModel_getModelFloatA8() { return this->mMoveRat
 
 
 
-u32 cf::CfObjectMove::CfObjectModel_getAnimFlags() { return (u32)this->mField704; }
+u8* cf::CfObjectMove::CfObjectModel_getAnimFlags() { return this->mField704; }
 
 
-void* cf::CfObjectMove::CfObjectModel_getAnimState() { return (void*)this->mField708; }
+u8* cf::CfObjectMove::CfObjectModel_getAnimState() { return this->mField708; }
 
 
 

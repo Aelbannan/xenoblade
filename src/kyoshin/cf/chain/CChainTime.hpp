@@ -24,6 +24,12 @@ namespace cf {
         virtual ~CChainTime();
         
         void resetChainTime();
+        // name-guess: time scale for the coming ticks; tickChainTimer applies it.
+        void setTime(f32 timer, u8 enabled) {
+            mTimer = timer;
+            mEnabled = enabled;
+            mPaused = 1;
+        }
     };
 }
 

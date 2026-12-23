@@ -7,6 +7,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cfsys/CfObjectImplTbox.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -18,6 +19,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 #include <nw4r/math/math_types.h>
+#include "kyoshin/cf/object/CfObjectModelInline.hpp"
 
 class CScn;
 
@@ -43,15 +45,6 @@ void cf::CfObjectImplTbox::syncChildState(s16 state) {
     }
 }
 
-// Environment light colour of the driver's model, as an RGBA effect tint.
-static inline void getDriverColor(f32* color, cf::CfObjectMove* driver) {
-    CScnItemModelNw4r* model = driver->mSubObj98;
-    color[0] = model->mEnvLight.mAmbMul.x;
-    color[1] = model->mEnvLight.mAmbMul.y;
-    color[2] = model->mEnvLight.mAmbMul.z;
-    color[3] = 1.0f;
-}
-
 // Spawn the box's opening effect just above `pos` and play its sound. The
 // low-value variant (45/216) is used when either target timer is still high.
 // Retail inlines it into tickState0 and dead-strips this copy, but its floats
@@ -60,8 +53,8 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
     if (impl->mDriver != nullptr) {
         int type = 46;
         int mode = 217;
-        if (((UnkTargetData*)impl->mDriver->mTarget[0])->field_0x3C4 > -4.0f ||
-            ((UnkTargetData*)impl->mDriver->mTarget[0])->field_0x4F8 < 0.9f) {
+        if (impl->mDriver->mTarget[0]->mVec3C0.y > -4.0f ||
+            impl->mDriver->mTarget[0]->field4F8 < 0.9f) {
             type = 45;
             mode = 216;
         }
@@ -69,11 +62,10 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
         cf::CfObjectEff* eff =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
         if (eff != nullptr) {
-            f32 color[4];
-            ml::CVec3 out = *pos + ml::CVec3(0.0f, 0.01f, 0.0f);
-            eff->CfObject_setMoveTargetVec(&out);
-            getDriverColor(color, impl->mDriver);
-            eff->setChildV40__(color);
+            ml::CCol4 color;
+            eff->CfObject_setMoveTargetVec(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
+            impl->mDriver->getAmbientColor(color);
+            eff->setChildV40__(&color);
         }
 
         CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos,
@@ -104,9 +96,9 @@ static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
     eff->CfObject_setObjScale(impl->mDriver->CfObject_getObjScale());
     impl->syncChildState(2);
 
-    f32 color[4];
-    getDriverColor(color, impl->mDriver);
-    eff->setChildV40__(color);
+    ml::CCol4 color;
+    impl->mDriver->getAmbientColor(color);
+    eff->setChildV40__(&color);
 }
 
 // State 0 handler: waits for the box to open (spawning the opening effect),
@@ -116,22 +108,22 @@ void cf::CfObjectImplTbox::tickState0() {
     if (obj->mTarget[0] == nullptr) {
         return;
     }
-    UnkTargetData* target = (UnkTargetData*)obj->mTarget[0];
+    cf::CActParamAnimGame* target = obj->mTarget[0];
 
-    if (target->field_0x4EC & 2) {
+    if (target->field4EC & 2) {
         mState++;
 
-        if (target->field_0x3C4 < 0.001f) {
+        if (target->mVec3C0.y < 0.001f) {
             // The static type is CfObject* so the call binds the real virtual
             // (CfObjectModel/CfObjectMove declare a non-virtual homonym).
             spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
         }
 
         if (mDriver->field_0x90 != 0) {
-            target->field_0x504 = 0.1f;
-            target->field_0x50C = 0.4f;
+            target->field504 = 0.1f;
+            target->field50C = 0.4f;
         }
-    } else if (target->field_0xC & 2) {
+    } else if (target->field0C & 2) {
         attachChildEffect(this);
     }
 }

@@ -19,7 +19,6 @@
 #include "kyoshin/cf/CVision.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cfsys/CfObjectImplTbox.hpp"  // UnkTargetData (CfObjectMove::mTargetC4 pointee)
 #include "kyoshin/code_8028130C.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
@@ -525,7 +524,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
     bool flag = true;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0 == 0) {
         u8 b = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2;
-        bool ok = (b >= cf::CHAIN_STATE_LINK_SCAN && b <= cf::CHAIN_STATE_RELINK_18);
+        bool ok = (b >= cf::CHAIN_STATE_START && b <= cf::CHAIN_STATE_END_VOICES);
         if (!ok) flag = false;
     }
     SysWinLog_LatchOneShot(this);
@@ -596,8 +595,7 @@ unk28_done:
                 else if (cl > 3) cl = 3;
                 double rate = 0.15 * (double)cl;
                 a = (int)((double)a - (double)a * rate);
-                cf::CBattleManager::getInstance();
-                float f = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
+                float f = cf::CBattleManager::getInstance()->calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                 a = (int)((float)a * f);
                 if (a > 0) this->CActorParam_addHp((float)a);
                 break;
@@ -941,11 +939,7 @@ unk28_done:
             case 0x10: {
                 if (!this->CBattleState_getOwner()) break;
                 if (this->CBattleState_getOwner()->mTarget[0] == 0) break;
-                // mTargetC4 points at the move-target data (UnkTargetData,
-                // declared by CfObjectImplTbox.cpp).
-                UnkTargetData* target = (UnkTargetData*)
-                    this->CBattleState_getOwner()->mTarget[0];
-                if (!(target->field_0x4EC & 2)) break;
+                if (!(this->CBattleState_getOwner()->mTarget[0]->field4EC & 2)) break;
                 if (!(this->CBattleState_getOwner()->unk64 & 2)) break;
                 this->CBattleState_applyEventEntry(e);
                 break;
@@ -2062,7 +2056,7 @@ void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
 void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     cf::CBattleManager* bm = (cf::CBattleManager*)cf::CBattleManager::getInstance();
     u8 ch = bm->mChain.mHead.field_2;
-    if (ch >= cf::CHAIN_STATE_LINK_SCAN && ch <= cf::CHAIN_STATE_RELINK_18) return;
+    if (ch >= cf::CHAIN_STATE_START && ch <= cf::CHAIN_STATE_END_VOICES) return;
     int sum4 = 0;
     int sum5 = 0;
     cf::CBattleStateEntry* es = static_cast<cf::CBattleState&>(*this).mStatus.entries;
@@ -2226,9 +2220,7 @@ void cf::CActorParam::CActorParam_applyStatusHeal(CActorParam11Arg* arg) {
     if ((arg->field_0x74 & 0x100) == 0) return;
     s32 val;
     if (this->CActorParam_getStatusTable()->GetSum(0x45, &val) == 0) return;
-    cf::CBattleManager::getInstance();
-    cf::CfObjectActor* actor = this->CBattleState_getOwner();
-    float a = calcBattleDamage(this->CBattleState_getOwner(), actor, NULL);
+    float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->CBattleState_getOwner(), this->CBattleState_getOwner(), NULL);
     float b = this->CActorParam_getDamageScale();
     float v = a * (0.01f * ((float)val * b));
     int iv = (int)v;
@@ -2298,8 +2290,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                 float dmgScale = this->CActorParam_getDamageScale();
                 if (this->CActorParam_getHp() != dmgScale) {
                     s32 unk10 = e->unk10;
-                    cf::CBattleManager::getInstance();
-                    float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
+                    float rate = cf::CBattleManager::getInstance()->calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                     int v = (int)((float)unk10 * rate);
                     cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, this->CBattleState_getOwner()->field_0x74);
                     this->CActorParam_addHp((float)v);
@@ -2332,8 +2323,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                     }
                     if (arg->field_0xA8 % 100 < unk1A) {
                         s32 unk10 = e37->unk10;
-                        cf::CBattleManager::getInstance();
-                        float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
+                        float rate = cf::CBattleManager::getInstance()->calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                         int v = (int)((float)unk10 * rate);
                         this->CActorParam_addHp((float)v);
                     }
@@ -2349,8 +2339,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                 float dmgScale = this->CActorParam_getDamageScale();
                 if (this->CActorParam_getHp() != dmgScale) {
                     int v = (int)((float)e->unk14 * this->CActorParam_getDamageScale() / 100.0f);
-                    cf::CBattleManager::getInstance();
-                    float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
+                    float rate = cf::CBattleManager::getInstance()->calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                     cf::CBattleManager::getInstance()->broadcastBattleDamage(this->CBattleState_getOwner(), (int)(1.5f * (float)v), 0, 0, 1, this->CBattleState_getOwner()->field_0x74);
                     this->CActorParam_addHp((float)v);
                     if (e->unk10 > 0) {
@@ -2387,8 +2376,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                                     // truncation: vv = conv(v)*(Func38/scale), vv2 = conv(vv)*rate.
                                     int vv = (int)((float)v *
                                                    (this->CActorParam_getDamageScale() / 100.0f));
-                                    cf::CBattleManager::getInstance();
-                                    float rate = calcBattleDamage(0, this->CBattleState_getOwner(), 0);
+                                    float rate = cf::CBattleManager::getInstance()->calcBattleDamage(0, this->CBattleState_getOwner(), 0);
                                     int vv2 = (int)((float)vv * rate);
                                     this->CActorParam_addHp((float)vv2);
                                     break;

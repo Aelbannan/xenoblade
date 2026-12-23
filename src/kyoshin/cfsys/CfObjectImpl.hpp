@@ -111,6 +111,7 @@ public:
     // name-guess: getJointMtx. Inline joint lookup through the actor's model
     // (+0x3f34), caching the joint index in mField20.
     inline ml::CMat34* getJointMtx(const char* name);
+    inline void playContactSound(int sndId); // CfObjectImplMove.cpp
     void groundProbeA(const CfMoveContact* contact);
     void groundProbeB(const CfMoveContact* contact);
 
@@ -177,8 +178,6 @@ public:
     void battleStartEffects();
     int battleActorRecount();
     void forwardVf0C(int a, u32 b, int c, u16 d, u8 e);
-    // onBattleChange's per-mode arts replay + setup-effect table (inlined there).
-    inline void updateModeArts();
 
     CCharEffectPc mEffect;         // 0x68
     CfChainPickResult mChainPick;  // 0x368 CfCmd_PickChain record (mode / vision pick / target actor)

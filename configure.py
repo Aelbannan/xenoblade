@@ -728,7 +728,10 @@ config.libs = [
             Object(Matching, "kyoshin/cf/ICamControl.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
             Object(Matching, "kyoshin/menu/CMenuLvUp.cpp"),
-            Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
+            # Own TU: CChain calls its tiny functions out of line; its .data ends 8-aligned
+            # before CChain's jump table. File name is a guess.
+            Object(Matching, "kyoshin/cf/chain/CChainVoice.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChain.cpp"),
             # Own TU: a second 0.0f and an 8-byte restart in .sdata2; the CChainActor
             # string, RTTI and vtable close CChain's old sections.
             Object(NonMatching, "kyoshin/cf/chain/CChainActor.cpp"),

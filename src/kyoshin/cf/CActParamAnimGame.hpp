@@ -10,7 +10,6 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/coli/CColiNode.hpp"
 
 namespace cf {

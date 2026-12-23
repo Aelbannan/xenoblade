@@ -107,9 +107,6 @@ public:
 // Cursor position helper: fill output with the point derived from two panes.
 // Grid-text helpers / cursor construction (C-ABI retail symbols).
 #include <stdio.h>
-// BDAT map-table pointers (.sbss, sda21-relative).
-// Current map id (.sbss) - initial grid selection target.
-extern u32 gCurFldMapRow;
 // Canonical AnimRewindFrame (nw4r::lyt::AnimTransform*, float) is declared in
 // code_80135FDC.hpp. CMapSel.cpp includes that header and passes proper
 // AnimTransform* pointers; the guard below stays for TUs that include both

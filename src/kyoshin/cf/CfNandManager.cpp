@@ -1395,18 +1395,6 @@ void cf::CfNandManager::Move() {
     if (mMoveHook != nullptr) (this->*mMoveHook)();
 }
 
-template<>
-void CTTask<cf::CfNandManager>::Move() {
-    cf::CfNandManager* mgr = static_cast<cf::CfNandManager*>(this);
-    if (mMoveFunc != nullptr) (mgr->*mMoveFunc)();
-}
-
-template<>
-void CTTask<cf::CfNandManager>::Draw() {
-    cf::CfNandManager* mgr = static_cast<cf::CfNandManager*>(this);
-    if (mDrawFunc != nullptr) (mgr->*mDrawFunc)();
-}
-
 // True while the save-image capture buffer (+0x5C) is present.
 u32 NandImageLive() {
     return gpCfNandManager != 0
@@ -1487,12 +1475,7 @@ void NandTeardown() {
 extern "C" void sinit_802405F0() {}
 // LLM-HARNESS-END: us-802427a8
 
-// The retail virtual destructor unregisters the render callback, frees the
-// capture buffer and clears the manager's global state before the base-class
-// teardown emitted by the compiler runs.
-template<>
-CTTask<cf::CfNandManager>::~CTTask() {}
-
+// Unregisters the render callback, frees the capture buffer and clears the manager's global state.
 cf::CfNandManager::~CfNandManager() {
     ::CScn* scn = CfRes_getScene();
     if (scn != 0) {

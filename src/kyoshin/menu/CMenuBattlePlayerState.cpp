@@ -1,4 +1,3 @@
-#define CTTASK_INLINE_DTOR
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"

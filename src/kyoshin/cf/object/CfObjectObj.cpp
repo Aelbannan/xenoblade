@@ -49,7 +49,7 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     CfObjectModel_releaseModelSub();
     // Clear the resource handle / object type pair.
     field_0x90 = 0;
-    field_0x94 = 0;
+    mMcaRes94 = 0;
     // vtable+0x144 helper dispatch (CfObject_setAnimSlotEntry, retail
     // 2-arg slot); genuine virtual dispatch reproduces the r12
     // double-load with args-then-dispatch ordering.

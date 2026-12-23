@@ -173,12 +173,6 @@ public:
 
 } // namespace cf
 
-// Area-table column-name slots: 8 pointers to shared name strings (retail
-// .data gGimObjAreaColumnNames). The ctor stamps each slot's second byte with the
-// 1-based digit through the pointer (shared-buffer shape, as retail).
-extern char* gGimObjAreaColumnNames[8];   // area-table column names (8 slots)
-extern char* gGimObjStepColumnNames[10];  // step-table column names (5 slots x 10)
-
 // Gimmick sub-object initializers (CfGimmick.cpp family; holder receives
 // &ctor-local bdat handle slot like the sibling gimmick ctors).
 

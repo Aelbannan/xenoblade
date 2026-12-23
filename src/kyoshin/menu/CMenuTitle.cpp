@@ -25,10 +25,13 @@ struct CfPadDataLocal {
     u8 mTimers[0x20];           // 0x108
 };
 
-// CTTask<CMenuTitle>::~CTTask (us-802b8638) - empty body; MWCC emits the null
-// check, CProcess base dtor call and conditional operator delete.
-template<>
-CTTask<CMenuTitle>::~CTTask() {}
+CMenuTitle::CMenuTitle(CScn* scene, CTitleAction* action) : mScene(scene) {
+    mState = 0;
+    mInputEnable = 1;
+    mInputLock = 1;
+    mProgress = 10.0f;
+    mTitle.field_0x20 = action;
+}
 
 // CMenuTitle::~CMenuTitle (us-802b8690) - the CTitle member and the CProcess
 // base are destroyed implicitly.
@@ -69,16 +72,6 @@ void CMenuTitle::cbRenderBefore(CScn*) {
         SetWideLocAdjust(&drawInfo);
         mTitle.draw(&drawInfo);
     }
-}
-
-// Constructor (retail: the single allocating function, i.e. create()). Defined
-// inline here, used only by create().
-inline CMenuTitle::CMenuTitle(CScn* scene, CTitleAction* action) : mScene(scene) {
-    mState = 0;
-    mInputEnable = 1;
-    mInputLock = 1;
-    mProgress = 10.0f;
-    mTitle.field_0x20 = action;
 }
 
 CMenuTitle* CMenuTitle::sInstance;
@@ -242,20 +235,3 @@ CMenuTitle::StateFunc CMenuTitle::sStateFuncs[10] = {
     &CMenuTitle::stateOnAnimDone9,
     &CMenuTitle::stateNoop,
 };
-
-// --- CTTask<CMenuTitle> out-of-line specializations ---
-// MWCC lowers the PTMF dispatch to the retail __ptmf_test / __ptmf_scall calls
-// (r3=this, r12=&ptmf); static_cast mirrors CTTask.hpp's inline body.
-template<>
-void CTTask<CMenuTitle>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CMenuTitle*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<CMenuTitle>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CMenuTitle*>(this)->*mDrawFunc)();
-    }
-}

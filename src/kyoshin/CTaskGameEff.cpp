@@ -1,6 +1,4 @@
 // CTaskGameEff: battle effect task (kyoshin/CTaskGameEff)
-// Retail ~CTaskGameEff calls __dt__8CProcessFv directly (CTTask dtor inline).
-#define CTTASK_INLINE_DTOR
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -208,21 +206,3 @@ void unregisterEffectScene(CScn* scene) {
 }
 
 void CTaskGameEff::Draw() {}
-
-// --- CTTask<CTaskGameEff> out-of-line Move/Draw (template specializations) ---
-
-// CTTask<CTaskGameEff>::Move - test PTMF at +0x3C, call if non-null
-template<>
-void CTTask<CTaskGameEff>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskGameEff*>(this)->*mMoveFunc)();
-    }
-}
-
-// CTTask<CTaskGameEff>::Draw - test PTMF at +0x48, call if non-null
-template<>
-void CTTask<CTaskGameEff>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskGameEff*>(this)->*mDrawFunc)();
-    }
-}

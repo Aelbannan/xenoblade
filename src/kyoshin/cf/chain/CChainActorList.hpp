@@ -22,6 +22,7 @@ namespace cf {
         CChainActorList();
         virtual ~CChainActorList();
         inline CChainActor* findActor(CfObjectActor* obj);
+        inline void setMoveLocks(int lock);
         void ClearAll();
         void SweepDeadActors();
         void RebuildLinks();

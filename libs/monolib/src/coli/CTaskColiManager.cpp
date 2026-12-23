@@ -69,8 +69,12 @@ CColiManCall sColiWalkState;
 
 
 
-// --- Explicit template specializations for CTTask<CTaskColiManager> ---
-template<> CTTask<CTaskColiManager>::~CTTask() {}
+CTaskColiManager::CTaskColiManager(CScn* scene, CView* view)
+    : mpScene(scene), mpView(view), mHead(0), mFlags(0), mHeap(mtl::MemManager::getHandleMEM1()) {
+    mHitPos.set(0.0f, 0.0f, 0.0f);
+    mHitNormal.set(0.0f, 0.0f, 0.0f);
+    sEneColiProbe = this;
+}
 
 // Reset the shared walk flag then invoke the base (CProcess) destructor path.
 CTaskColiManager::~CTaskColiManager() {
@@ -456,18 +460,6 @@ CTaskColiManager* CTaskColiManager::create(CProcess* parent, CScn* scene, CView*
     CTaskColiManager* obj = new (CWorkThreadSystem::getWorkMem()) CTaskColiManager(scene, view);
     obj->Regist(parent, false);
     return obj;
-}
-
-template<> void CTTask<CTaskColiManager>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskColiManager*>(this)->*mMoveFunc)();
-    }
-}
-
-template<> void CTTask<CTaskColiManager>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskColiManager*>(this)->*mDrawFunc)();
-    }
 }
 
 // The shared collision walk object. Its static initializer

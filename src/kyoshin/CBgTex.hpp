@@ -9,7 +9,6 @@
 #include <nw4r/lyt.h>
 
 // SDA globals (retail names; defined in common/sbss splits).
-extern u32 gCurFldMapRow;
 extern s32 sBgTexRefCount;
 extern nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor;
 

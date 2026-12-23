@@ -671,11 +671,11 @@ void cf::CfObjectMove::initAnimTarget() {
             // stay live across it (retail colours them into r28/r29).
             CScnItemAnim* field6D4 = mField6D4;
             CScnItemModel* sub98 = mSubObj98;
-            void* anim = CfObjectModel_getAnimState();
-            mTarget[0]->attachAnimObj(sub98, field6D4, (u32)anim);
-            mTarget[0]->pushAnimNode(field_0x9C, reinterpret_cast<ActParamStackNode*>(field_0x94));
+            u8* anim = CfObjectModel_getAnimState();
+            mTarget[0]->attachAnimObj(sub98, field6D4, anim);
+            mTarget[0]->pushAnimNode(field_0x9C, mMcaRes94);
         } else {
-            mTarget[0]->attachAnimObj(mSubObj98, field_0x9C, (u32)field_0x94);
+            mTarget[0]->attachAnimObj(mSubObj98, field_0x9C, mMcaRes94);
         }
     }
     if (isFlagSet(0x10)) {
@@ -803,7 +803,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
             }
             if (mTarget[i + 1] != 0) {
                 ((cf::CActParamAnimGame*)mTarget[i + 1])->setStateFlags();
-                u32 anim = reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
+                u8* anim = CfObjectModel_getAnimFlags();
                 (mTarget[i + 1])->attachAnimObj(slot, mField6D8, anim);
                 if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
@@ -1849,7 +1849,7 @@ int cf::CfObjectMove::CfObject_resetAnimSlots(u32 arg) {
     CfObjectMove_releaseSlotById(0);
     CfObjectMove_releaseSlotById(1);
     field_0x90 = 0;
-    field_0x94 = 0;
+    mMcaRes94 = 0;
     return (int)CfObjectModel_checkTargetNode((void*)arg);  // vtable +0x18C
 }
 } // namespace cf
@@ -1860,7 +1860,7 @@ namespace cf {
 // and forwards the argument to the +0xB0 sub-object's vtable slot +0x4C.
 int cf::CfObjectMove::CfObject_clearAnimEntry(u32 arg) {
     CfObjectModel_releaseModelList();
-    field_0x94 = 0;
+    mMcaRes94 = 0;
     return mSubObjB0->CfResObj_unk4C(arg);
 }
 } // namespace cf

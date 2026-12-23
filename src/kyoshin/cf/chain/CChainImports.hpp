@@ -16,54 +16,15 @@ struct CBattleChainMenuState;
 struct CErrMesEntry;
 namespace cf { class CfObjectMove; }
 
-// CChain_PickVoiceId is defined in this TU (C linkage inherited from the extern
-// "C" block below, so both the definition and the call reloc stay unmangled).
-// Its battle-object params use cf::CfObjectActor (field_3F28 chain type).
-
-// Chain-voice data symbols (.sdata float / .sbss byte).
-extern float lbl_eu_80668A44;
-extern float lbl_eu_80668A48;
-extern float lbl_eu_80668A50;
-extern float lbl_eu_80668A54;
 extern u8 visionSharedStateFlags;
 // Battle-manager mode-flag word (.sbss) probed by CChain::TickChain's chain-start
 // gate (bit 22). Same declaration as CBattleManager.hpp's extern "C" row.
-
-// Voice-timing threshold compared against the voice sub-object's slot-0x110
-// result by CChainActor::checkVoice (.sdata2 float; const lets MWCC schedule the
-// pool load at retail's position, cf. MWCC_CASES SDA-pool hoist).
-extern const f32 lbl_eu_80668A60;
-
-// Chain facing-gate constants used by CChainActor::checkFacing (.sdata2 floats): the
-// Atan2FIdx scale, the +/- normalization window around the gauge angle, and
-// the two factors of the facing tolerance product.
-extern const f32 lbl_eu_80668A58;
-extern const f32 lbl_eu_80668A5C;
-
-// Chain-voice global state (retail .sdata lbl_eu_80662A20): -1 is the
-// "not loaded" sentinel. The func_80276C*/func_8027715* helpers probe it with
-// the unsigned (value + 0x10000) == 0xffff sentinel test (MWCC addis/cmplwi
-// idiom, cf. CfCmd_Fwd16IfItem in code_8018F8D8.cpp).
-extern s32 lbl_eu_80662A20;
-
-// Chain-voice id tables picked by CChain_PickVoiceId (.sdata int arrays -> sda21
-// addressing; lbl_eu_805381C8 is a 3-entry .data table -> lis/addi).
-extern int lbl_eu_80662A24[1];
-extern int lbl_eu_80662A28[2];
-extern int lbl_eu_80662A30[2];
-extern int lbl_eu_80662A38[2];
-extern int lbl_eu_805381C8[3];
 
 // C-linkage callees (retail symbols are unmangled globals - C linkage keeps
 // the call relocs verbatim). Voice-manager helpers are defined in
 // kyoshin/cf/voice/CCharVoiceMan.cpp; the chain-actor-list helpers in
 // CChainActorList.cpp; the chain-menu / err-mes helpers in
 // CMenuBattleChain.cpp / CUIErrMesWin.cpp.
-
-// Gauge-delta literals consumed by CChain::RegisterCombo (.sdata float / doubles).
-extern float lbl_eu_80668A30;
-extern double lbl_eu_80668A20;
-extern double lbl_eu_80668A28;
 
 // CfGameManager mode-flag word (.sbss; sda21 access).
 extern u32 gmPauseFlags;
@@ -74,13 +35,13 @@ namespace cf { class CfObjectActor; }
 extern "C" {
 
     int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
-    // Same-TU voice reset helper (defined in CChain.cpp); C linkage keeps
+    // Voice helper (CChainVoice.cpp); C linkage keeps
     // the call reloc from CChain_UpdatePerFrame verbatim.
     void CChain_RetireVoiceId();
     // Presentation/event flag-bit probe (code_800F42AC.cpp; retail symbol
     // carries the Fi suffix) and battle-manager sub-check (CBattleManager).
     bool func_8006EF04__Fi(int mask);
-    // Same-TU chain-voice reset (defined in CChain.cpp); used by the ctor.
+    // Chain-voice reset (CChainVoice.cpp).
     void CChain_ResetVoiceMgr();
 
 }

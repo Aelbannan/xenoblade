@@ -141,10 +141,8 @@ void CErrMesEntry::resetRecord() {
     entry->sub.clearSubIfActive();
 }
 
-// CTTask<CUIErrMesWin>::~CTTask (us-802b7644) - empty body; MWCC emits the
-// null check, CProcess base dtor call, and conditional operator delete.
-template<>
-CTTask<CUIErrMesWin>::~CTTask() {}
+CUIErrMesWin::CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
+    : mScene(scene), mSysWin(0), field_0x9C(0), field_0x9E(msgId), field_0xA0(kind) {}
 
 // CUIErrMesWin::~CUIErrMesWin (us-802b769c) - destroy the embedded CSysWin,
 // then the CProcess base (CTTask's empty dtor inlines down to CProcess), then
@@ -264,15 +262,3 @@ void CUIErrMesWin::markActive6() {
 
 // Last state: remove the window's process.
 void CUIErrMesWin::close() { SetRemove(); }
-
-template<> void CTTask<CUIErrMesWin>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CUIErrMesWin*>(this)->*mMoveFunc)();
-    }
-}
-
-template<> void CTTask<CUIErrMesWin>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CUIErrMesWin*>(this)->*mDrawFunc)();
-    }
-}

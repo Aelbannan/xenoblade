@@ -27,13 +27,6 @@ struct CTagProcessor;
  *   0x67       mField67     - pending flag, initialised to 1
  *   0x68       mField68     - window id
  *
- * The vtable is __vt__9IUIWindow (9 words: the CProcess slots) and is owned by
- * the TU that defines the key function ~IUIWindow (retail: CQuestWindow.cpp,
- * next to the CTTask<IUIWindow> destructor/Move/Draw specialisations). The
- * constructor is defined inline here: retail has an out-of-line weak
- * __ct__9IUIWindowFv copy in the CMenuUpdate unit (compiled -inline off) and an
- * inlined body in CQuestWindow's own constructor.
- *
  * Init/Term stay pure (inherited from CProcess), which is why the retail
  * IUIWindow vtable has null entries in slots 2 and 3.
  */
@@ -43,18 +36,7 @@ public:
         : mLayout(NULL), mField58(0), mTagProc(0), mField60(-1), mField64(0), mField65(0),
           mField66(0), mField67(1), mField68(0) {}
 
-#ifdef IUIWINDOW_INLINE_DTOR
-    // Some TUs compile the window base dtor inline: their retail derived
-    // destructor calls `__dt__8CProcessFv` directly, with the double null
-    // check MWCC emits when the IUIWindow/CTTask<IUIWindow> dtor bodies are
-    // inlined (CSysWinBuff/CSysWinSave/CSysWinScenarioLog/CSysWinSelect/
-    // CSystemWindow/CTalkWindow/CSimpleEveTalkWin). The TUs that call the
-    // out-of-line copy (CQuestWindow/CMenuUpdate/CMenuItemExchange, where
-    // CQuestWindow.cpp owns the key function) leave this undefined.
     virtual ~IUIWindow() {}
-#else
-    virtual ~IUIWindow();
-#endif
 
     nw4r::lyt::Layout* mLayout; // 0x54
     void* mField58;             // 0x58

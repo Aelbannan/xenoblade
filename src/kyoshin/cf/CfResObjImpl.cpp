@@ -74,7 +74,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     this->field_00->CfObjectModel_releaseModelSub();
     this->field_00->field_0x90 = 0;
     cf::CfObjectMove* parent = this->field_00;
-    parent->field_0x94 = 0;
+    parent->mMcaRes94 = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     ResInfoEntry* entry = CfRes_getInstPtr170();
     int ok = 1;
@@ -106,9 +106,9 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
             u32 handle0 = this->ResObj_GetWork_CCBC(0);
             Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = this->ResObj_GetWork_CCBC(0);
-            this->field_00->field_0x94 = (s32)CfRes_findEntryById(entry, handle1);
+            this->field_00->mMcaRes94 = CfRes_findEntryById(entry, handle1);
             this->field_00->field_0x9C = initMcaFile(
-                CfRes_getScene(), (u8*)this->field_00->field_0x94, (const char*)buf64);
+                CfRes_getScene(), this->field_00->mMcaRes94, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);

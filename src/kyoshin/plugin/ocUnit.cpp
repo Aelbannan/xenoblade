@@ -1590,7 +1590,7 @@ int attr(VMThread* pThread, int handle, int retType) {
     int param = vmArgIntGet(3, ptr2);
     cf::CfObject* battleMgr = cf::CfGameManager::createBdatCollisionObj();
     if (battleMgr) {
-        ((cf::CfObjectModel*)battleMgr)->field_0x94 = 5;
+        static_cast<cf::CfObjectColl*>(battleMgr)->field_0x94 = 5;
         static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);
         battleMgr->setPointEnabled(0);
     }

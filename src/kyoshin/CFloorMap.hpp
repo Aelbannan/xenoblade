@@ -15,7 +15,6 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Forward declarations for types used in CFloorMap
-class CScrollBar;
 class CSysWin;
 class CFileHandle;
 class CEventFile;
@@ -98,7 +97,6 @@ public:
 // current floor/page/row, 16 floor entries and the four row cursors.
 // name-guess: CFloorMapCursor / Init (retail keeps no name for the class;
 // its ctor is the unnamed __ct__80244F50).
-class CScrollBar;
 class CFloorMapCursor {
 public:
     CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor);
@@ -106,6 +104,8 @@ public:
     void Init();
     void UpdateFloorCur();
     void SetCurToFloorPane(CFloorCur& cur);
+    // name-guess: GetCurFloor (entry of the floor being shown)
+    CFloorMapFloorEntry& GetCurFloor() { return mEntries[field_09]; }
     // name-guess: GetCurFloorId (current floor entry's 1-based floor id)
     u8 GetCurFloorId() { return mEntries[field_09].mFloorId; }
     // name-guess: GetCurRowId. Row id under the cursor (0 when no page).
@@ -132,6 +132,18 @@ public:
     void CursorPageDown();
     void CursorPageUp();
     void UpdateLandCur();
+    // name-guess: ResetScrollBar. Puts the row scroll bar in place, sizes its
+    // thumb for the current floor's rows and rewinds it. Inlined by every
+    // caller; retail RebuildMarkers keeps its position local below the
+    // caller's own temporaries.
+    void ResetScrollBar() {
+        if (field_3134) {
+            nw4r::math::VEC3 pos(-120.0f, -50.0f, 0.0f);
+            field_3134->InitRootPane(&pos);
+            field_3134->UpdateThumb(5, mEntries[field_09].mRowCount);
+            field_3134->PlaceThumb(0);
+        }
+    }
     void SetCursorState(u16 val);
     void RefreshFloorRows();
     void RebuildMarkers();
@@ -227,7 +239,7 @@ public:
     void PlaceNpcMarkers();
     void PlaceTypedMarkers();
     void ReleaseMarkers();
-    void ReloadMarkerPanes(u8 arg2, TPLPalette* arg3, f32 arg4);
+    void ReloadMarkerPanes(u8 floorId);
     u32 PickMarkerRow();
     void PlaceMarkers();
     void PlaceLandmarks();
@@ -439,7 +451,6 @@ extern GXColorS10 sFloorRowColor0;
 extern GXColorS10 sFloorRowColor1;
 extern GXColorS10 sFoundRowColor0;
 extern GXColorS10 sFoundRowColor1;
-extern u32 gCurFldMapRow;   // current world/map id (full word)
 
 // Current floor BDAT table (getFP("minimaplistNNNN")), set per map id.
 extern void* spFloorDataTable;

@@ -33,7 +33,7 @@ namespace {
 // (unit move rates, field_BD = 1).
 cf::CfObjectModel::CfObjectModel() {
     field_0x90 = 0;
-    field_0x94 = 0;
+    mMcaRes94 = 0;
     mSubObj98 = 0;
     field_0x9C = 0;
     field_A0 = 0.0f;
@@ -99,7 +99,7 @@ void cf::CfObjectModel::CfObject_releaseMoveTargets() {
     u32 flags = mFlags68;
     field_0x90 = 0;
     flags &= 0x40100000;
-    field_0x94 = 0;
+    mMcaRes94 = 0;
     this->mTarget70 = 0;
     mFlags68 = flags;
 }
@@ -118,7 +118,7 @@ void CfModel_ReleaseAll(cf::CfObjectModel* model) {
     model->CfObjectModel_releaseModelList();  // vtable +0x17C
     model->CfObjectModel_releaseModelSub();  // vtable +0x178
     model->field_0x90 = 0;
-    model->field_0x94 = 0;
+    model->mMcaRes94 = 0;
 }
 
 // Replaces the +0x38 driver impl: reset and delete the old one, store the

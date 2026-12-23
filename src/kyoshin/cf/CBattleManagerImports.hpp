@@ -29,10 +29,4 @@ struct BattleTableEntry {
 
 
 
-// Same-TU / shared battle helpers with retail-unmangled names (declared in
-// CBattleManager.hpp so call sites in this unit emit the retail reloc names
-// instead of a namespace-mangled C++ form).
-extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
-
-
 // Formerly reached through kyoshin/cf/CVisionImports.hpp.

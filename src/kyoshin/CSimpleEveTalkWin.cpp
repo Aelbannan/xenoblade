@@ -1,5 +1,3 @@
-#define CTTASK_INLINE_DTOR
-#define IUIWINDOW_INLINE_DTOR
 
 // CSimpleEveTalkWin - simple event-talk window process (singleton factory
 // eveTalkWinCreateRegister). See CSimpleEveTalkWin.hpp for the layout notes.

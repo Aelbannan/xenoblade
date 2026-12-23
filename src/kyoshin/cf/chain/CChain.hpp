@@ -15,33 +15,33 @@
 namespace cf {
 
     enum CChainHeadState {
-        CHAIN_STATE_IDLE = 0,
-        CHAIN_STATE_LINK_SCAN = 1,
-        CHAIN_STATE_LINK_CHECK = 2,
-        CHAIN_STATE_ADVANCE_LINK = 3,
-        CHAIN_STATE_TRY_EXTEND = 4,
-        CHAIN_STATE_EXTEND = 5,
-        CHAIN_STATE_LINK_ACCEPT = 6,
-        CHAIN_STATE_LINK_TIMER_A = 7,
-        CHAIN_STATE_LINK_TIMER_B = 8,
-        CHAIN_STATE_SET_TIMERS = 9,
-        CHAIN_STATE_DRIVE_EXTEND = 10,
-        CHAIN_STATE_WAIT_VOICE = 11,
-        CHAIN_STATE_MEMBER_ADVANCE = 12,
-        CHAIN_STATE_MEMBER_RELINK = 13,
-        CHAIN_STATE_MEMBER_SWITCH = 14,
-        CHAIN_STATE_CHANCE_ROLL = 15,
-        CHAIN_STATE_ACTION_SELECT = 16,
-        CHAIN_STATE_TIMER_11 = 17,
-        CHAIN_STATE_TARGET_STATUS = 18,
-        CHAIN_STATE_ACTION_CHECK = 19,
-        CHAIN_STATE_ARTS_CHECK = 20,
-        CHAIN_STATE_COUNTER_DRAIN = 21,
-        CHAIN_STATE_CANCEL = 22,
-        CHAIN_STATE_RELINK_17 = 23,
-        CHAIN_STATE_RELINK_18 = 24,
-        CHAIN_STATE_TEARDOWN = 25,
-        CHAIN_STATE_END = 26
+        CHAIN_STATE_IDLE = 0, // no chain running
+        CHAIN_STATE_START = 1,
+        CHAIN_STATE_LINK_SCAN = 2,
+        CHAIN_STATE_LINK_CHECK = 3,
+        CHAIN_STATE_ADVANCE_LINK = 4,
+        CHAIN_STATE_TRY_EXTEND = 5,
+        CHAIN_STATE_EXTEND = 6,
+        CHAIN_STATE_LINK_ACCEPT = 7,
+        CHAIN_STATE_LINK_TIMER_A = 8,
+        CHAIN_STATE_LINK_TIMER_B = 9,
+        CHAIN_STATE_SET_TIMERS = 10,
+        CHAIN_STATE_DRIVE_EXTEND = 11,
+        CHAIN_STATE_WAIT_VOICE = 12,
+        CHAIN_STATE_MEMBER_ADVANCE = 13,
+        CHAIN_STATE_MEMBER_RELINK = 14,
+        CHAIN_STATE_MEMBER_SWITCH = 15,
+        CHAIN_STATE_CHANCE_ROLL = 16,
+        CHAIN_STATE_ACTION_SELECT = 17,
+        CHAIN_STATE_TALENT_TIMER = 18,
+        CHAIN_STATE_TARGET_STATUS = 19,
+        CHAIN_STATE_ACTION_CHECK = 20,
+        CHAIN_STATE_ARTS_CHECK = 21,
+        CHAIN_STATE_COUNTER_DRAIN = 22,
+        CHAIN_STATE_CANCEL = 23,
+        CHAIN_STATE_END_VOICES = 24,
+        CHAIN_STATE_END_VOICES_LAST = 25,
+        CHAIN_STATE_TEARDOWN = 26,
     };
 
     //size: 0x1F0C?
@@ -53,7 +53,20 @@ namespace cf {
         void AccumGaugeDelta(cf::CChainFlag* flag, float f1);
         void StartArtsCombo(cf::CfObjectActor* target);
         void TickChain();
+        // name-guess: the inline helpers of TickChain.
+        CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.field_0); }
+        CfObjectActor* getMemberObject(int index) {
+            CChainActor* actor = mChainMember.getActor(index);
+            return actor != 0 ? actor->unk0 : 0;
+        }
+        CfObjectActor* getCurrentObject() { return getMemberObject(mHead.field_0); }
+        s8 getNextIndex() { return mChainMember.stepIndex(mHead.field_0, mHead.field_5); }
+        // Points every member at the actor's target.
+        void setRunKeys(CChainActor* actor) { mChainMember.setRunKeys(actor->getRunKey()); }
+        inline int isChainBroken();
+        inline void endChain();
         void AdvanceChainLink();
+        void discardVoice();
         void TryExtend();
         void DriveChainExtend();
         int TryActivateChain(cf::CfObjectActor* param);
@@ -65,8 +78,8 @@ namespace cf {
         // Battle chain types: 1..0x18.
         int isBattleType() {
             int ok = 0;
-            if (cf::CHAIN_STATE_LINK_SCAN <= mHead.field_2 &&
-                mHead.field_2 <= cf::CHAIN_STATE_RELINK_18) {
+            if (cf::CHAIN_STATE_START <= mHead.field_2 &&
+                mHead.field_2 <= cf::CHAIN_STATE_END_VOICES) {
                 ok = 1;
             }
             return ok;
@@ -122,14 +135,6 @@ namespace cf {
     // cf::CfObjectActor; call sites use its real bases (CActorParam,
     // CBattleState, CAIAction, CfObjectMove) directly.
 
-
-    // 32-byte table entry probed by CChain_DriveChainExtend at +0xD (signed: retail
-    // compares the byte with cmpwi).
-    class CChainArt214Entry {
-    public:
-        u8 field_0[0xD];
-        s8 field_0xD;              // 0xD
-    };
 
 }
 

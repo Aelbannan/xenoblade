@@ -2238,13 +2238,19 @@ kyoshin/menu/CMenuLvUp.cpp:
 	.sbss        start:0x80664900 end:0x80664908
 	.sdata        start:0x80662A18 end:0x80662A20
 	.sdata2        start:0x80668a00 end:0x80668a18
+kyoshin/cf/chain/CChainVoice.cpp:
+	extab       start:0x80018758 end:0x80018780
+	extabindex  start:0x80030FAC end:0x80030FE8
+	.text       start:0x802790B4 end:0x802795F8
+	.data       start:0x805381c8 end:0x80538200
+	.sdata      start:0x80662a20 end:0x80662A40
 kyoshin/cf/chain/CChain.cpp:
-	extab       start:0x80018758 end:0x8001887C
-	extabindex  start:0x80030FAC end:0x800310B4
-	.text       start:0x802790B4 end:0x8027BFA8
+	extab       start:0x80018780 end:0x8001887C
+	extabindex  start:0x80030FE8 end:0x800310B4
+	.text       start:0x802795F8 end:0x8027BFA8
 	.rodata     start:0x8050ED18 end:0x8050ED58
-	.data       start:0x805381c8 end:0x80538290
-	.sdata      start:0x80662a20 end:0x80662A58
+	.data       start:0x80538200 end:0x80538290
+	.sdata      start:0x80662A40 end:0x80662A58
 	.sdata2     start:0x80668a18 end:0x80668A50
 kyoshin/cf/chain/CChainActor.cpp:
 	extab       start:0x8001887C end:0x800188C4

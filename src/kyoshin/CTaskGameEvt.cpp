@@ -16,10 +16,6 @@ void evtClearSeqStateBit9();
 
 CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}
 
-// CTTask<CTaskGameEvt> out-of-line specializations (see CTTask.hpp).
-template <>
-CTTask<CTaskGameEvt>::~CTTask() {}
-
 CTaskGameEvt::~CTaskGameEvt() {}
 
 void CTaskGameEvt::clearSeqState() { evtClearSeqStateBit9(); }
@@ -60,17 +56,3 @@ CTaskGameEvt* CTaskGameEvt::create(CProcess* parent, CScn* scene) {
 }
 
 void CTaskGameEvt::Draw() {}
-
-template <>
-void CTTask<CTaskGameEvt>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskGameEvt*>(this)->*mMoveFunc)();
-    }
-}
-
-template <>
-void CTTask<CTaskGameEvt>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskGameEvt*>(this)->*mDrawFunc)();
-    }
-}

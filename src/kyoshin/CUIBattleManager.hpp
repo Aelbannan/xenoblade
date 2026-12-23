@@ -63,10 +63,7 @@ public:
     void UIBattleMoveNoopMember();
     void cancelPendingLoads();
 
-    // Battle-UI child task type (retail nested class). The CTTask<CTest>
-    // out-of-line Move/Draw specializations are emitted in CUIBattleManager.cpp
-    // (mangling Q216CUIBattleManager5CTest); CTest's vtable is emitted from
-    // these real member functions.
+    // Battle-UI child task type (retail nested class).
     class CTest : public CTTask<CTest> {
     public:
         ~CTest();
@@ -127,4 +124,3 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
 // 3-word member-function-pointer pool in retail .data (split1 unit).
 // parkMoveHandler copies this pmf ({0, -1, no-op member}) into mMoveFunc.
 extern CUIBattleManager::MoveFunc UIBattleParkMovePmf;
-

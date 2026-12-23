@@ -366,12 +366,12 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
 ((u32)actor->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
                 }
-                holder->mMcaAnim = initMcaFile(this->somePtr, (u8*)actor->field_0x94, "BBB");
+                holder->mMcaAnim = initMcaFile(this->somePtr, actor->mMcaRes94, "BBB");
                 holder->mStateAnim = initMcaFile(this->somePtr,
-                    static_cast<u8*>(actor->CfObjectModel_getAnimState()), "FFF");
+                    actor->CfObjectModel_getAnimState(), "FFF");
                 holder->actParam.initAnimState();
-                holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, reinterpret_cast<u32>(actor->CfObjectModel_getAnimState()));
-                holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(actor->field_0x94));
+                holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->CfObjectModel_getAnimState());
+                holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMcaRes94);
                 holder->actParam.field0C &= ~0x100;
                 setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
@@ -399,7 +399,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 // getAnimFlags() so the two beqs skip the loop as well.
                 if ((actor->field_0x6C & 0x20000) != 0) {
                     if (actor->CfObjectModel_getAnimFlags() != 0) {
-                        CMcaFile mca((u8*)actor->CfObjectModel_getAnimFlags());
+                        CMcaFile mca(actor->CfObjectModel_getAnimFlags());
                         holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
@@ -628,8 +628,8 @@ void CModelDispEquip::BuildEquipModel() {
     holder->mMcaAnim = initMcaFile(this->somePtr, mcaData, "BBB");
     holder->mStateAnim = initMcaFile(this->somePtr, stateData, "FFF");
     holder->actParam.initAnimState();
-    holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, reinterpret_cast<u32>(stateData));
-    holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(mcaData));
+    holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
+    holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
     holder->actParam.field0C &= ~0x100;
     setAnimSubPos(&holder->actParam, &ml::CVec3(0.2f, 0.0f, 0.0f));
     holder->actParam.field0C |= 0x160;
@@ -647,7 +647,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (am != 0 && holder->unk_55C != 0) {
             holder->actParams[i].field378 = i;
             holder->actParams[i].setStateFlags();
-            holder->actParams[i].attachAnimObj(am, holder->unk_55C, reinterpret_cast<u32>(itemAnimData));
+            holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
             startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
         }
     }

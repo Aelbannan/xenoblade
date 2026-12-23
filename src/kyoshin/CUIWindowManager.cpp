@@ -1,4 +1,3 @@
-#define CTTASK_INLINE_DTOR
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
@@ -40,21 +39,6 @@
 CUIWindowManager* CUIWindowManager::spInstance;
 u16 sUiWinTimer;
 void CtrlRemote_ResetSlotArrayObj(void* obj);
-
-// Both tasks of this unit (the manager and its CTest child) use these bodies.
-template <typename TDerived>
-void CTTask<TDerived>::Move() {
-    if (mMoveFunc) {
-        (static_cast<TDerived*>(this)->*mMoveFunc)();
-    }
-}
-
-template <typename TDerived>
-void CTTask<TDerived>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<TDerived*>(this)->*mDrawFunc)();
-    }
-}
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
 typedef _reslist_node<IUIWindow*> WindowNode;

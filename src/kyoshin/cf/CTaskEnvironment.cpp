@@ -355,21 +355,3 @@ CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg) {
     obj->Regist(parent, false);
     return obj;
 }
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CTTask<T> is declared in kyoshin/CTaskGameEff.hpp (pulled in via
-// harness_catalog.hpp); the out-of-line specializations below emit the retail
-// Move/Draw/dtor symbols. Do not define a local CTTask here - it would clash
-// with the template from CTaskGameEff.hpp.
-template<> CTTask<CTaskEnvironment>::~CTTask() {}
-template<> void CTTask<CTaskEnvironment>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CTaskEnvironment*>(this)->*mMoveFunc)();
-    }
-}
-
-template<> void CTTask<CTaskEnvironment>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CTaskEnvironment*>(this)->*mDrawFunc)();
-    }
-}

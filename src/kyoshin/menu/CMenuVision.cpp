@@ -1,4 +1,3 @@
-#define CTTASK_INLINE_DTOR
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>

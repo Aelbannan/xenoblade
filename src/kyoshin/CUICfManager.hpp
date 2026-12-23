@@ -29,7 +29,7 @@ class CSysWinBuff;
 // (getInstance__11CSysWinBuffFv replaced by CSysWinBuff::getInstance)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
 bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
-extern char lbl_8066DCF8[4];     // .sbss2 font-name blob (address used as pName)
+extern const char lbl_8066DCF8[4];  // empty glyph-group string (CDeviceFontInfoExt.cpp)
 // C-library delete operators (flat retail symbols; shared runtime helpers).
 // Canonical void-return form - MUST match the ~100 other __dl__FPv decls
 // (mixed void*/void spellings trip MWCC 10505 when headers co-occur).
@@ -60,36 +60,12 @@ class CTaskGame;
 extern "C" bool isQuestLogMenuActive();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
-// Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
-// __ct__16CfEnumListHolderFUlUl takes the holder itself (declared in the .cpp next to the
-// CUICfEnumListHolder type).
-// .sdata slot-list format strings (4-byte entries, sda21 li loads).
-extern char sSlotFmtStrE6[4];
-extern char sUICfSlotFmtB[4];
 
 // 0x40-byte string buffer inside a swap record (struct assignment makes
 
 struct CUICfSwapStr {
     char b[0x40];
 };
-
-// CUICfManager_checkMenuOpenGate now reaches both actors through real
-// classes. The player's embedded CfObjectMove is at actor +0x3E9C; the
-// static_cast<cf::CfObjectActor*> from that CfObjectMove* emits the subi.
-// CfObjectMove::mTargetC4 is the +0x3F60 battle-object pointer, and the
-// pointee is a real cf::CActParamAnimGame (declared in CActParamAnimGame.hpp):
-//   field530 (+0x530) bit 0, field4EC (+0x4EC) bits 1/8/15.
-// The two former overlay structs duplicated exactly those three offsets
-// and were removed without changing any call-site instruction.
-// The vtable slot-0x128 call still takes the actor-base pointer, which
-// the layout cast recovers from getPlayer(0)'s CfObjectMove*.
-// Keeping these declarations as comments preserves -ipa-file line numbers
-// for the other matched functions in this TU.
-// No data members were lost: the overlays carried no objects of their own.
-// (CfObjectActor = CActorParam + CAIAction + CfObjectMove, size 0x45C0.)
-// The flag meanings are documented on CActParamAnimGame's fields.
-
-
 
 // Quest-window request argument; copied as one 4-byte block.
 struct CUICfQuestArg {
@@ -136,6 +112,14 @@ struct CUICfSwapSlot {
 // suppresses the re-sort after a claim (+0xB40, manager +0xC8C).
 struct CUICfSlotList {
     ~CUICfSlotList();
+    // Free every slot.
+    void Reset() {
+        for (u8 i = 0; i < 8; i++) {
+            CUICfSwapSlot& slot = mSlots[i];
+            slot = CUICfSwapSlot();
+        }
+    }
+    bool hasQuestSlot() const;
     CUICfSwapSlot mSlots[8];     // +0x000
     u8 mNoSort;                  // +0xB40
 }; // size 0xB44
@@ -144,12 +128,6 @@ class IUICf;
 
 // Pool node of the menu queue (reslist<IUICf*>, manager +0x124).
 typedef _reslist_node<IUICf*> CUICfListNode;
-
-// 27-entry, 0-terminated id table copied onto the stack by eventDispatch
-// (retail: sp+0x28..0x5D, matches lbl_eu_804FFFDC minus its trailing entry).
-struct CUICfIdTable {
-    u16 ids[27];
-};
 
 class CUICfManager;
 

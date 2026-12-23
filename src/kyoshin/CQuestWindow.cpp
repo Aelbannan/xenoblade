@@ -805,33 +805,6 @@ bool CQuestWindow::OnFileEvent(CEventFile* pEventFile) {
     return onQuestFileEvent(pEventFile);
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CTTask<T> is declared in kyoshin/CTaskGameEff.hpp (via harness_catalog.hpp);
-// specializations below emit the retail Move/Draw/dtor symbols.
-// Test the +0x3C/+0x48 ptmf hook and dispatch through __ptmf_scall when
-// non-null; the dtor body is empty (MWCC emits the null check, CProcess
-// base-dtor call and conditional operator delete).
-template<> CTTask<IUIWindow>::~CTTask() {}
-
-// Retail ~IUIWindow: this TU owns the class's key function (retail
-// __dt__9IUIWindowFv sits at 0x80122E38, inside this split), which is also why
-// __vt__9IUIWindow, __vt__18CTTask<9IUIWindow> and their RTTI data are emitted
-// here. The empty CTTask<IUIWindow> base dtor (same TU) is inlined, so the only
-// call is the direct ~CProcess; the double null-guard around it is the
-// D2-inlined-into-D1 MWCC artifact (CSimpleEveTalkWin pattern) plus the
-// deleting-wrapper check.
-IUIWindow::~IUIWindow() {}
-
-template<> void CTTask<IUIWindow>::Move() {
-    if (mMoveFunc) {
-        (static_cast<IUIWindow*>(this)->*mMoveFunc)();
-    }
-}
-template<> void CTTask<IUIWindow>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<IUIWindow*>(this)->*mDrawFunc)();
-    }
-}
 
 // Retail: lwz spQuestWindow@sda21; null-check; lbz +0xDA; addic/subfe
 // setnz (byte != 0). Returns 1 while the quest-window state byte is non-zero.

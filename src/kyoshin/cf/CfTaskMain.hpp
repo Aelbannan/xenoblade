@@ -11,7 +11,7 @@ namespace cf {
 // Game-root task that drives CfGameManager once per frame.
 class CfTaskMain : public CTTask<CfTaskMain>, public IWorkEvent {
 public:
-    CfTaskMain(::CScn* scene) : mScene(scene) {}
+    CfTaskMain(::CScn* scene);
     virtual ~CfTaskMain();
 
     virtual void Init();

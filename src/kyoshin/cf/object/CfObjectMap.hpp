@@ -54,7 +54,6 @@ u32 getReloadParam1();
 // ---- data symbols
 extern CView* gmCurrentView;     // global scene object (secondary)
 extern u32 gmPauseFlags;        // global flag word
-extern u32 gCurFldMapRow;        // bdat row index
 
 namespace cf {
     //size: 0x2F50

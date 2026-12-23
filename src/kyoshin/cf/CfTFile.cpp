@@ -333,7 +333,7 @@ int CfT_FrameCountC() {
 
 extern "C" void CfT_FrameCounterStore(int val) { gCfTFrameCounter[0] = val; }
 
-u16 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
+u32 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
 
 // Resolve the current clock time from the bdat table: the column names for
 // the given mode are picked from the string table, the cells read back as

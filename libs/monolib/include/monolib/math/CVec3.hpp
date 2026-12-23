@@ -204,8 +204,9 @@ namespace ml {
         }
 
         //Writes straight into this vector (no copy through a temporary as in the static sub).
-        void sub(const CVec3& lhs, const CVec3& rhs){
+        CVec3& sub(const CVec3& lhs, const CVec3& rhs){
             nw4r::math::VEC3Sub(*this, lhs, rhs);
+            return *this;
         }
         void add(const CVec3& lhs, const CVec3& rhs){
             nw4r::math::VEC3Add(*this, lhs, rhs);

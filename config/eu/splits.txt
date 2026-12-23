@@ -241,14 +241,14 @@ kyoshin/cf/CtrlMoveBase.cpp:
 	.ctors      start:0x804F9FE8 end:0x804F9FEC
 
 kyoshin/cf/CtrlMoveEne.cpp:
-	extab       start:0x80008C1C end:0x80008D24
-	extabindex  start:0x800243E8 end:0x80024574
-	.text       start:0x8008AADC end:0x80094070
+	extab       start:0x80008C1C end:0x80008D1C
+	extabindex  start:0x800243E8 end:0x80024568
+	.text       start:0x8008AADC end:0x80093FF0
 
 kyoshin/cf/CtrlNpc.cpp:
-	extab       start:0x80008D24 end:0x80008E04
-	extabindex  start:0x80024574 end:0x80024688
-	.text       start:0x80094070 end:0x80097274
+	extab       start:0x80008D1C end:0x80008E04
+	extabindex  start:0x80024568 end:0x80024688
+	.text       start:0x80093FF0 end:0x80097274
 
 kyoshin/cf/CtrlPc.cpp:
 	extab       start:0x80008E04 end:0x80008F00

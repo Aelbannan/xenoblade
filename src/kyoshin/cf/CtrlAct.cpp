@@ -296,287 +296,263 @@ void cf::CtrlAct::aimVoiceOwner() {
     this->mPlayer->dispatchItemLoad(1);
 }
 
-// Target us-800d29f4. Per-frame action driver for the controlled actor.
-// Gate phase: usable-gate virtual (slot 0x2BC), control word 0x2000, the
-// action-container id probes 15/9 and the 0x805 command gate feeding the
-// voice-height probe into aiActionUpdateEntriesDelta. Then a cascade of testActorStatus
-// command gates - any match (or a non-empty battle ring) runs the body. The
-// body fetches a 0x20-byte action entry via aiFetchAction and either rebuilds
-// the +0x2A4 action-state block or dispatches the entry's kind byte through a
-// 25-way switch; the no-entry path re-checks the current state instead.
+// Runs the actor's next AI action. While no status locks the actor, its arts gauges advance first.
+// An entry with flag 0x20 starts an arts directly; any other entry is dispatched by its type.
+// Without an entry the pending action is cancelled, restarted or handed to the new target.
 void cf::CtrlAct::parseActEntry() {
-    // NOTE: no cached mPlayer local - retail reloads 0x5c(r30) at every use.
-    // Typed virtuals keep retail's register flow (no temp-register copies).
-    if (this->mPlayer->CActorParam_isBattleLocked() != 0) {
+    if (mPlayer->CActorParam_isBattleLocked() != 0) {
         return;
     }
-    if (this->mPlayer->unk3374 & 0x2000) {
+    if (mPlayer->unk3374 & 0x2000) {
         return;
     }
 
-    if (this->mPlayer->CBattleState_isStatusActive(0xf) == 0 &&
-        this->mPlayer->CBattleState_isStatusActive(9) == 0) {
-        u32 cmd805 = *(this->mPlayer->CActorState::unk4)->getStateData();
-        if (testActorStatus(this->mPlayer, &cmd805, 0x805) == 0) {
-            f32 h = this->mPlayer->CfObject_getMoveSpeedRate();
-            if (h != 0.0f) {
-                if (gmScene->getFrameDelta() != 0.0f) {
-                    f32 scale = gmScene->getFrameDelta();
-                    f32 h2 = this->mPlayer->CfObject_getMoveSpeedRate();
-                    this->mPlayer->updateEntriesDelta(h2 * scale / 30.0f);
-                }
-            }
-        }
+    if (mPlayer->CBattleState_isStatusActive(0xf) == 0 && mPlayer->CBattleState_isStatusActive(9) == 0 &&
+        mPlayer->hasActorStatus(0x805) == 0 && mPlayer->CfObject_getMoveSpeedRate() != 0.0f &&
+        gmScene->getFrameDelta() != 0.0f) {
+        f32 delta = gmScene->getFrameDelta();
+        f32 rate = mPlayer->CfObject_getMoveSpeedRate();
+        mPlayer->updateEntriesDelta(rate * delta / 30.0f);
     }
 
-    // Command gate cascade: evaluated sequentially like retail - any match
-    // runs the body; otherwise only a non-empty battle ring does.
-    // Branch-only cascade like retail (no materialized bool): any match
-    // breaks to the body; falling through all gates with an empty ring
-    // returns.
-    {
-        // Retail pins mPlayer in r29 across this whole cascade.
-        cf::CfObjectActor* p = this->mPlayer;
-        u32 gate9 = *(p->CActorState::unk4)->getStateData();
-        if (testActorStatus(p, &gate9, 9) == 0) {
-            u32 gateA = *(p->CActorState::unk4)->getStateData();
-            if (testActorStatus(p, &gateA, 0xa) == 0) {
-                u32 gateB = *(p->CActorState::unk4)->getStateData();
-                if (testActorStatus(p, &gateB, 0xb) == 0) {
-                    u32 gate6 = *(p->CActorState::unk4)->getStateData();
-                    if (testActorStatus(p, &gate6, 6) == 0) {
-                        u32 gate806 = *(p->CActorState::unk4)->getStateData();
-                        if (testActorStatus(p, &gate806, 0x806) == 0) {
-                            u32 gate14 = *(p->CActorState::unk4)->getStateData();
-                            if (testActorStatus(p, &gate14, 0x14) == 0) {
-                                u32 gate1F = *(p->CActorState::unk4)->getStateData();
-                                if (testActorStatus(p, &gate1F, 0x1f) == 0 &&
-                                    p->ring.queue.mSize == 0) {
-                                    return;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    if (mPlayer->hasActorStatus(9) == 0 && mPlayer->hasActorStatus(0xa) == 0 && mPlayer->hasActorStatus(0xb) == 0 &&
+        mPlayer->hasActorStatus(6) == 0 && mPlayer->hasActorStatus(0x806) == 0 && mPlayer->hasActorStatus(0x14) == 0 &&
+        mPlayer->hasActorStatus(0x1f) == 0 && mPlayer->ring.queue.mSize == 0) {
+        return;
     }
 
     cf::CAIActionSlot entry;
     // Retail constructs (and never reads) a second action record here.
     cf::CAIActionEntry unusedEntry;
 
-    if (this->mPlayer->fetchAction(&entry) == 0) {
-        // No fresh entry: re-validate the current action state.
-        if (!(entry.entry.flags & 0x20)) {
-            // L_3460: compare the owner's id probe against the stale entry.
-            if (this->mPlayer->CObjectParam_getSelfObjectId() != (int)entry.unk00) {
-                if (entry.entry.flags & 0x400) {
-                    this->mPlayer->mSubObj38->rebindHandler(entry.unk00);
-                }
+    if (mPlayer->fetchAction(&entry) != 0) {
+        if (entry.entry.flags & 0x20) {
+            if (entry.unk1C == 2) {
+                return;
             }
-            return;
-        }
-        u32 st = entry.unk1C;
-        if ((st - 4 <= 2 || st == 0xa)) {
-            // L_3370: cancel the action.
-            this->mPlayer->trailer.entry.flags &= ~0x20;
-            entry.unk18->unk7C = 0.0f;
-            this->mPlayer->setAnimModeArgs(0x31, 0, -1, 1);
-            this->mPlayer->clearTrailer();
-        } else if (st == 2) {
-            // L_33B8: restart via command gates 0x806/0x10/0x18.
-            u32 c1 = *(this->mPlayer->CActorState::unk4)->getStateData();
-            if (testActorStatus(this->mPlayer, &c1, 0x806) == 0 &&
-                this->mPlayer->CBattleState_isStatusActive(0x10) == 0) {
-                u32 c2 = *(this->mPlayer->CActorState::unk4)->getStateData();
-                if (testActorStatus(this->mPlayer, &c2, 0x18) == 0) {
-                    this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
-                }
-            }
-        }
-        return;
-    }
-
-    if (entry.entry.flags & 0x20) {
-        if (entry.unk1C == 2) {
-            return;
-        }
-        // Rebuild the +0x2A4 action-state block from the entry.
-        cf::CActorParam_UnkStruct1* sub = this->mPlayer->CActorParam_getMoveRecord();
-        sub->init();
-        sub->unk4 = entry.unk00;
-        sub->unk50 = entry.unk18;
-
-        cf::CAttackParam* ap = sub->unk50;
-        if (this->mPlayer->unk64 & 2) {
-            if (entry.entry.b9 >= cf::CAIActionEntry::AI_ACTION_TYPE_5 &&
+            cf::CActorParam_UnkStruct1* move = mPlayer->CActorParam_getMoveRecord();
+            move->init();
+            move->unk4 = entry.unk00;
+            move->unk50 = entry.unk18;
+            if ((mPlayer->unk64 & 2) && cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry.entry.b9 &&
                 entry.entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
-                sub->unk48 = ap->unk76 + 7;
-                sub->mFlagsArray[1].flags |= 0x40000800;
+                move->unk48 = move->unk50->unk76 + 7;
+                move->mFlagsArray[1].flags |= 0x40000800;
             } else {
-                sub->unk48 = ap->unk76 + 0x10;
-                if ((this->mPlayer->unk64 & 4) && ap->unk42 == 1) {
-                    sub->mFlagsArray[1].flags |= 0x40000800;
+                move->unk48 = move->unk50->unk76 + 0x10;
+                if ((mPlayer->unk64 & 4) && move->unk50->getArtsType() == 1) {
+                    move->mFlagsArray[1].flags |= 0x40000800;
                 } else {
-                    sub->mFlagsArray[1].flags |= 0x40000400;
+                    move->mFlagsArray[1].flags |= 0x40000400;
                 }
             }
-        } else {
-            sub->unk48 = ap->unk76 + 0x10;
-            if ((this->mPlayer->unk64 & 4) && ap->unk42 == 1) {
-                sub->mFlagsArray[1].flags |= 0x40000800;
-            } else {
-                sub->mFlagsArray[1].flags |= 0x40000400;
+            if (move->unk50->unk78 & 0x8000) {
+                mPlayer->CfObjectMove_setTargetC4Arg(1);
             }
+            if (mPlayer->hasActorStatus(0x806) == 0) {
+                mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
+                entry.unk18->unk7C = entry.unk18->unk2C;
+                cf::CBattleManager::getInstance()->CBattleMan_TickVision(mPlayer, move);
+            }
+            return;
         }
-        if (ap->unk78 & 0x8000) {
-            this->mPlayer->CfObjectMove_setTargetC4Arg(1);
-        }
-        u32 g806 = *(this->mPlayer->CActorState::unk4)->getStateData();
-        if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
-            this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
-            cf::CAttackParam* eo = entry.unk18;
-            eo->unk7C = eo->unk2C;
-            cf::CBattleManager::getInstance()->CBattleMan_TickVision(this->mPlayer, sub);
-        }
-        return;
-    }
 
-    if (entry.entry.b9 > cf::CAIActionEntry::AI_ACTION_TYPE_88) {
-        return;
-    }
-    switch (entry.entry.b9) {
-    case cf::CAIActionEntry::AI_ACTION_TYPE_0:
-    case cf::CAIActionEntry::AI_ACTION_TYPE_1:
-        this->dispatchEntry(&entry);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_2:
-    case cf::CAIActionEntry::AI_ACTION_TYPE_3:
-        this->runArtsAttack(&entry);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_4:
-        MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        this->mPlayer->setAnimModeArgs(0x1b, 0, 4, 1);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_5: {
-        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        this->mPlayer->setAnimModeArgs(0x1b, 0, 1, 1);
-        CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_6: {
-        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        this->mPlayer->setAnimModeArgs(0x1b, 0, 0, 1);
-        CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_7: {
-        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        this->mPlayer->setAnimModeArgs(0x1b, 0, 2, 1);
-        CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_8:
-        this->mPlayer->dispatchItemLoad(0x80);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_9:
-        this->mPlayer->dispatchItemLoad(0xc0);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE, entry.entry.b9);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_10:
-        this->mPlayer->dispatchItemLoad(0x100);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_11:
-        this->mPlayer->dispatchItemLoad(0x140);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 5);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_12:
-        this->mPlayer->dispatchItemLoad(0x180);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0xa);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_13:
-        this->mPlayer->dispatchItemLoad(0x1c0);
-        if (this->mPlayer->CBattleState_isStatusActive(0xb) != 0) {
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4, 0);
-        } else {
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0);
-        }
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_14:
-        this->mPlayer->dispatchItemLoad(0x200);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_15:
-        this->mPlayer->dispatchItemLoad(0x240);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_16:
-        this->mPlayer->dispatchItemLoad(0x280);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_17:
-        this->mPlayer->dispatchItemLoad(0x2c0);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_18:
-        this->mPlayer->dispatchItemLoad(0x300);
-        ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER, 0);
-        break;
-    case cf::CAIActionEntry::AI_ACTION_TYPE_19: {
-        void* t = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
-        if (t != NULL) {
-            ((cf::CfObjectActor*)t)->ring.unk4 |= 8;
-        }
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_20: {
-        cf::CBattleStateEntry req;
-        memset(&req, 0, sizeof(req));
-        req.unk20 = 60.0f;
-        req.unk0C = 0x111;
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent(this->mPlayer, &req, 0);
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_21: {
-        cf::CBattleStateEntry req;
-        memset(&req, 0, sizeof(req));
-        req.unk20 = 60.0f;
-        req.unk0C = 0x112;
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->runBattleEvent(this->mPlayer, &req, 0);
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_22: {
-        cf::CArtsSet* base = this->mPlayer->CActorParam_getArtsSet();
-        cf::CAttackParam* p = base->getArtsParamByIdx(entry.unk12);
-        p->unk80 = p->getArtsGaugeMax();
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_23: {
-        if ((this->mPlayer->unk64 & 4) == 0) {
+        switch (entry.entry.b9) {
+        case cf::CAIActionEntry::AI_ACTION_TYPE_2:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_3:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_84:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_85:
+            dispatchEntry(&entry);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_86:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_87:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_88:
+            dispatchEntry(&entry);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_4:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_5:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_6:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_7:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_8:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_9:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_10:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_11:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_12:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_13:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_14:
+            runArtsAttack(&entry);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_17:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_18:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_19:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_20:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_21:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_22:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_23:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_24:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_25:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_26:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_27:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_28:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_29:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_30:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_31:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_32:
+            runArtsAttack(&entry);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_53:
+            MapFx_ResolveOwner(findObjectById(entry.unk00));
+            mPlayer->setAnimModeArgs(0x1b, 0, 4, 1);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_54: {
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            mPlayer->setAnimModeArgs(0x1b, 0, 1, 1);
+            CCharVoiceMan_EnqueueCtrlActVoiceA(mPlayer, src);
             break;
         }
-        cf::CfObjectEne* obj = getEffOwner__(this->mPlayer);
-        cf::CPartsChangeMan* o2 = CPartsChange_GetActorTable();
-        if (o2->FindActorById(obj->field_0x45c0) != NULL) {
-            ((CtrlActChainObj*)o2)->mFieldA0 |= 2;
-        }
-        break;
-    }
-    case cf::CAIActionEntry::AI_ACTION_TYPE_24: {
-        if ((this->mPlayer->unk64 & 4) == 0) {
+        case cf::CAIActionEntry::AI_ACTION_TYPE_55: {
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            mPlayer->setAnimModeArgs(0x1b, 0, 0, 1);
+            CCharVoiceMan_EnqueueCtrlActVoiceB(mPlayer, src);
             break;
         }
-        void* bm = cf::CBattleManager::getInstance();
-        (*(&((cf::CBattleManager*)bm)->mChain)).TryActivateChain(this->mPlayer);
-        break;
-    }
-    default:
-        break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_59: {
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            mPlayer->setAnimModeArgs(0x1b, 0, 2, 1);
+            CCharVoiceMan_EnqueueCtrlActVoiceC(mPlayer, src);
+            break;
+        }
+        case cf::CAIActionEntry::AI_ACTION_TYPE_39:
+            mPlayer->dispatchItemLoad(0x80);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_40:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_41:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_42:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_43:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_44:
+            mPlayer->dispatchItemLoad(0xc0);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE, entry.entry.b9);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_45:
+            mPlayer->dispatchItemLoad(0x100);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_46:
+            mPlayer->dispatchItemLoad(0x140);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 5);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_47:
+            mPlayer->dispatchItemLoad(0x180);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0xa);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_48:
+            mPlayer->dispatchItemLoad(0x1c0);
+            if (mPlayer->CBattleState_isStatusActive(0xb) != 0) {
+                ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4, 0);
+            } else {
+                ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0);
+            }
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_49:
+            mPlayer->dispatchItemLoad(0x200);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_50:
+            mPlayer->dispatchItemLoad(0x240);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_51:
+            mPlayer->dispatchItemLoad(0x280);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_52:
+            mPlayer->dispatchItemLoad(0x2c0);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_83:
+            mPlayer->dispatchItemLoad(0x300);
+            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
+            cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            if (target != nullptr) {
+                target->ring.unk4 |= 8;
+            }
+            break;
+        }
+        case cf::CAIActionEntry::AI_ACTION_TYPE_61: {
+            cf::CBattleStateEntry req;
+            memset(&req, 0, sizeof(req));
+            req.unk00 = 0;
+            req.unk04 = 0;
+            req.unk0C = 0x111;
+            req.unk20 = 60.0f;
+            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
+            break;
+        }
+        case cf::CAIActionEntry::AI_ACTION_TYPE_62: {
+            cf::CBattleStateEntry req;
+            memset(&req, 0, sizeof(req));
+            req.unk00 = 0;
+            req.unk04 = 0;
+            req.unk0C = 0x112;
+            req.unk20 = 60.0f;
+            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
+            break;
+        }
+        case cf::CAIActionEntry::AI_ACTION_TYPE_73:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_74:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_75:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_76:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_77:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_78:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_79:
+        case cf::CAIActionEntry::AI_ACTION_TYPE_80: {
+            cf::CAttackParam* arts = mPlayer->CActorParam_getArtsSet()->getArtsParamByIdx(entry.unk12);
+            arts->unk80 = arts->getArtsGaugeMax();
+            break;
+        }
+        case cf::CAIActionEntry::AI_ACTION_TYPE_81:
+            if (mPlayer->unk64 & 4) {
+                cf::CfObjectEne* enemy = getEffOwner__(mPlayer);
+                cf::CfPartyInfo* info = CPartsChange_GetActorTable()->FindActorById(enemy->field_0x45c0);
+                if (info != nullptr) {
+                    info->mFieldA0 |= 2;
+                }
+            }
+            break;
+        case cf::CAIActionEntry::AI_ACTION_TYPE_82:
+            if (mPlayer->unk64 & 4) {
+                cf::CBattleManager* manager = cf::CBattleManager::getInstance();
+                manager->mChain.TryActivateChain(mPlayer);
+            }
+            break;
+        }
+    } else if (entry.entry.flags & 0x20) {
+        switch (entry.unk1C) {
+        case 4:
+        case 5:
+        case 6:
+        case 10:
+            mPlayer->trailer.entry.flags &= ~0x20;
+            entry.unk18->unk7C = 0.0f;
+            mPlayer->setAnimModeArgs(0x31, 0, -1, 1);
+            mPlayer->clearTrailer();
+            break;
+        case 2:
+            if (mPlayer->hasActorStatus(0x806) == 0 && mPlayer->CBattleState_isStatusActive(0x10) == 0 &&
+                mPlayer->hasActorStatus(0x18) == 0) {
+                mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
+            }
+            break;
+        }
+    } else {
+        u32 id = entry.unk00;
+        u32 self = mPlayer->CObjectParam_getSelfObjectId();
+        if (self != id && (entry.entry.flags & 0x400)) {
+            mPlayer->mSubObj38->rebindHandler(id);
+        }
     }
 }
 
@@ -724,7 +700,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         int count = atk->unk76 + 0x10;
         this->mField18 = count;
         sub->unk48 = count;
-        if ((this->mPlayer->unk64 & 4) && (s32)atk->unk42 == 1) {
+        if ((this->mPlayer->unk64 & 4) && atk->getArtsType() == 1) {
             sub->mFlagsArray[1].flags |= 0x40000800;
         } else {
             sub->mFlagsArray[1].flags |= 0x40000400;

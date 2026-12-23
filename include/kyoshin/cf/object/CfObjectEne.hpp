@@ -2,6 +2,7 @@
 #define CF_OBJECT_ENE_HPP
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
@@ -37,7 +38,7 @@ public:
     virtual void CActorParam_UnkVirtualFunc167(); //0x330 (attack-set loader)
 
     void applyEnemyReward();
-    u32 getEneBdatColumn(const char* column);
+    BdatValue getEneBdatColumn(const char* column);
     u32 getEneBdatByIndex(const char* col, u32 index);
     u16 get_u16_45C0();
     void SetField45C4(u16 val) { field_0x45c4 = val; }

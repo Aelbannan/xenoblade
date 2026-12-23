@@ -11,7 +11,7 @@ float VecMath_SafeSqrtF(float x);
 void VecMath_WrapAnglesPi(ml::CVec3* v);
 bool VecMath_IsTurnLeftXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
 float VecMath_LengthXZ(const ml::CVec3& v);
-bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b, const nw4r::math::VEC3& c, float r2);
+bool VecMath_IsNearSegXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float r2);
 // Closest point on segment ab to c: writes the segment parameter to outT and the
 // point to out, returns the squared distance.
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float* outT, ml::CVec3* out);

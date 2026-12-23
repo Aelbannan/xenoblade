@@ -382,7 +382,7 @@ public:
     static u32 getControllerWordA37C();
     static int getControllerWordA3BC();
     static void resetControllerState(int speed);
-    static u16 clearControllerState();
+    static u32 clearControllerState();
     static u32 getFieldD90Value();
     static u32 getCurrentSlotIndex();
     static void setInputMaskByAmount(float amount);

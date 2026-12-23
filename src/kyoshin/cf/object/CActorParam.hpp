@@ -115,12 +115,12 @@ namespace cf {
         }
 
         // One bit of the first flag word (Flags_74).
-        bool testFlag(u32 bit) const {
+        u32 testFlag(u32 bit) const {
             return mFlagsArray[0].flags & bit;
         }
 
         // One bit of the second flag word.
-        bool testFlag1(u32 bit) const {
+        u32 testFlag1(u32 bit) const {
             return mFlagsArray[1].flags & bit;
         }
 
@@ -230,7 +230,7 @@ namespace cf {
         s16 field_28; s16 field_2A; s16 field_2C; s16 field_2E;
         s16 field_30; s16 field_32; s16 field_34; s16 field_36;
         s16 field_38; s16 field_3A; s16 field_3C;
-        u32 field_3E; u32 field_42; u32 field_46; u32 field_4A;
+        s16 field_3E[8]; // copied as word pairs, like CActorParam_UnkStruct3::field_60..6E
         CActorParam_UnkStruct6 unk4E[4];
     };
 #pragma pack(pop)
@@ -299,7 +299,33 @@ namespace cf {
             u32 field_60w[4];
         };
         CActorParam_UnkStruct6 unk70[4];
-        u32 field_74;
+        CActorParam_Bitflags field_74;
+
+        int getValue3C() const { return field_3C; }
+
+        // Adds the bonus values of a second block.
+        void add(const CActorParam_UnkStruct3& bonus) {
+            field_00 += bonus.field_00;
+            field_1C += bonus.field_1C;
+            field_1E += bonus.field_1E;
+            field_20 += bonus.field_20;
+            field_36 += bonus.field_36;
+            field_34 += bonus.field_34;
+            field_55 += bonus.field_55;
+            field_56 += bonus.field_56;
+            field_57 += bonus.field_57;
+            field_60 += bonus.field_60;
+            field_62 += bonus.field_62;
+            field_2E += bonus.field_2E;
+            field_32 += bonus.field_32;
+        }
+
+        // Keeps the three main stats above a share of the base values.
+        void keepMinimum(const CActorParam_UnkStruct3& base) {
+            if (field_1C < 0.7f * base.field_1C) field_1C = 0.7f * base.field_1C;
+            if (field_20 < 0.7f * base.field_20) field_20 = 0.7f * base.field_20;
+            if (field_1E < 0.5f * base.field_1E) field_1E = 0.5f * base.field_1E;
+        }
     };
 
     //size: 0x18
@@ -345,86 +371,10 @@ namespace cf {
     // The declared layout below matches retail field for field (verified with
     // an offsetof probe against every retail displacement).
 
-    // Argument passed through the CActorParam_UnkVirtualFunc179 slot (retail
-    // ABI r4): u16 dispatch id at +0xC (same shape as CfActorParamArg in
-    // CfObjectActor.hpp, whose override calls this base with the same arg).
-    struct CActorParam179Arg {
-        u8 _pad[0xC];
-        u16 field_0xC;
-    };
-
     // u32<->double conversion helper: pins the 0x4330000080000000 magic to
     // the named sdata2 constant instead of an MWCC-synthesised pool entry
     // (same convention as F64Conv in CtrlAct.hpp). Used by
     // CActorParam_applyStatusHeal.
-    union CActorParamF64Conv {
-        u32 w[2];
-        double d;
-    };
-
-    // Argument passed through the CActorParam_UnkVirtualFunc180 slot (retail
-    // ABI r4): u16 dispatch id at +0xC, target actor id at +0x10, s16 at
-    // +0x14 (same arg family as CActorParam179Arg).
-    struct CActorParam180Arg {
-        u8 _pad[0xC];
-        u16 field_0xC;
-        u8 _padE[2];
-        void* field_0x10;
-        s16 field_0x14;
-    };
-
-    // Argument passed through the CActorParam_applyEventStatus slot (retail
-    // ABI r4): flags block at +0x50, u16 dispatch id at +0x80, int roll value
-    // at +0xA8 (fed to the signed %100 magic-division).
-    struct CActorParam12Arg {
-        u8 _pad[0x50];
-        void* field_0x50; // 0x50: CActorParam12Flags*
-        u8 _pad54[0x80 - 0x54];
-        u16 field_0x80; // 0x80: u16 dispatch id
-        u8 _pad82[0xA8 - 0x82];
-        int field_0xA8; // 0xA8: roll value (signed % 100)
-    };
-
-    // Flags block reachable through CActorParam12Arg::field_0x50.
-    struct CActorParam12Flags {
-        u8 _pad[0x78];
-        u32 field_0x78; // 0x78: flags (bit 30 = enhanced path, bit 14 = skip byte)
-    };
-
-    // NOTE: the old foreign-actor view for Func12's target reads (flags at
-    // 0x3F00, actor id at 0x3F10, state id at 0x3F28) was folded into raw
-    // absolute loads at the call sites; the actor's owning class is out of
-    // scope for this header.
-
-    // Argument passed through the CActorParam_applyStatusHeal slot (retail
-    // ABI r4): u32 status word at +0x74 (bit 0x100 gate).
-    struct CActorParam11Arg {
-        u8 _pad[0x74];
-        u32 field_0x74;
-    };
-
-
-    // Argument passed through the CActorParam_applyTargetEvent slot (retail
-    // ABI r4): target-object pointer at +0x50, status word at +0x74 (bit 0
-    // gate).
-    struct CActorParam10Arg {
-        u8 _pad[0x50];
-        void* field_0x50; // 0x50: CActorParam10Target*
-        u8 _pad54[0x74 - 0x54];
-        u32 field_0x74; // 0x74: status word (bit 0 gate)
-    };
-
-    // Object reachable through CActorParam10Arg::field_0x50. The embedded
-    // cf::CAttackParam arts-row object (vptr at +0x84 after its
-    // members, slot 0xC is getArtsFlagByte) is
-    // dispatched via the real base virtual at the call site, so no member
-    // is declared for the tail past +0x78.
-    struct CActorParam10Target {
-        u8 _pad[0x44];
-        u8 field_0x44; // 0x44: mode byte (1 skips the Func133 gate)
-        u8 _pad45[0x78 - 0x45];
-        u32 field_0x78; // 0x78: flags (0x40000000 / 0x4000 / 0x20)
-    };
 
     //size: 0x3384
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
@@ -443,9 +393,9 @@ namespace cf {
         virtual void CActorParam_setupActorState();   //0xB0
         virtual void CActorParam_resetArtsMatrix();   //0xB4
         virtual void CActorParam_refreshBattleStatus();   //0xB8
-        virtual void CActorParam_applyTargetEvent(CActorParam10Arg* arg);  //0xBC
-        virtual void CActorParam_applyStatusHeal(CActorParam11Arg* arg);  //0xC0
-        virtual void CActorParam_applyEventStatus(CActorParam12Arg* arg);  //0xC4
+        virtual void CActorParam_applyTargetEvent(const CActorParam_UnkStruct1* move);  //0xBC
+        virtual void CActorParam_applyStatusHeal(const CActorParam_UnkStruct1* move);  //0xC0
+        virtual void CActorParam_applyEventStatus(const CActorParam_UnkStruct1* move);  //0xC4
         virtual void CActorParam_resetGaugesAndRefresh();  //0xC8
         virtual void CActorParam_setStatByte(u8 val);  //0xCC
         virtual u8 CActorParam_UnkVirtualFunc15();  //0xD0
@@ -652,7 +602,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     float CActorParam_getArtsScale() { return CActorParam_UnkVirtualFunc50(); } //0x15C: +0x17FC arts-scale (/100 at call sites)
     void CActorParam_pushBattleStats() { CActorParam_UnkVirtualFunc137(); } //0x2B8: advance slot idx, inherit previous
     u32 CActorParam_getGradeByte() { return CActorParam_UnkVirtualFunc110(); } //0x24C: byte at +0x183B, rank gate
-    bool CActorParam_isGradeBelow(s32 limit) { return (s32)CActorParam_UnkVirtualFunc110() < limit; } // grade gate; compare stays materialized
+    bool CActorParam_isRollBelowGrade(s32 roll) { return roll < (s32)CActorParam_UnkVirtualFunc110(); } // the move's 0-99 roll against the byte at +0x183B
     void CActorParam_UnkVirtualFunc134() { CActorParam_resetStatsSlot(); } //0x2AC: legacy Unk spelling
     void CActorParam_UnkVirtualFunc148() { CActorParam_resetGaugeEntries(); } //0x2E4: legacy Unk spelling
     float CActorParam_getHitCenter() { return CActorParam_UnkVirtualFunc170(); } //0x33C: pi - hit range, window center
@@ -660,7 +610,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     void CActorParam_updateTick(int arg, float delta);
     void CActorParam_addHitCharge(float val) { CActorParam_UnkVirtualFunc42(val); } //0x13C: clamped add to +0x17EC charge
     u32 CActorParam_getRankByte() { return CActorParam_UnkVirtualFunc109(); } //0x248: byte at +0x183A, rank gate
-    bool CActorParam_isRankBelow(s32 limit) { return (s32)CActorParam_UnkVirtualFunc109() < limit; } // rank gate; compare stays materialized
+    bool CActorParam_isRollBelowRank(s32 roll) { return roll < (s32)CActorParam_UnkVirtualFunc109(); } // the move's 0-99 roll against the byte at +0x183A
     float CActorParam_getGaugeRateA() { return CActorParam_UnkVirtualFunc66(); } //0x19C: rate at +0x1610, pairs with setGaugeRateA (Func65)
     float CActorParam_getGaugeRateB() { return CActorParam_UnkVirtualFunc69(); } //0x1A8: rate at +0x1618, pairs with setGaugeRateB (Func68)
     void CActorParam_setGauge(int val) { CActorParam_UnkVirtualFunc53(val); } //0x168: store gauge current at +0x160C (base impl in CfObjectEne.cpp)
@@ -779,6 +729,54 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     // Name accessor spelled for callers that want the string type.
     const char* CActorParam_getActorName() { return (const char*)CObjectParam_getParamPtr(); }
     };
+
+// Resistance value of the status categories 4..9 (classifyBattleCommand).
+inline s16 value16(const cf::CActorParam_UnkStruct3* bs, int cat) {
+    switch (cat) {
+        case 4: return bs->field_64;
+        case 5: return bs->field_66;
+        case 6: return bs->field_68;
+        case 7: return bs->field_6A;
+        case 8: return bs->field_6C;
+        case 9: return bs->field_6E;
+        default: return 0;
+    }
+}
+// Plain-bit form of resistBit/resistCheck (updateBattleAction's copy of the
+// counter-status loop tests the bits without the u8 narrowing).
+inline bool resistBitPlain(const cf::CActorParam_UnkStruct3* bs, int idx, int cat) {
+    switch (cat) {
+    case 1: case 2: case 3: return (bs->unk70[idx].unk0 & 0x80) != 0;
+    case 4: return (bs->unk70[idx].unk0 & 0x01) != 0;
+    case 5: return (bs->unk70[idx].unk0 & 0x02) != 0;
+    case 6: return (bs->unk70[idx].unk0 & 0x04) != 0;
+    case 7: return (bs->unk70[idx].unk0 & 0x08) != 0;
+    case 8: return (bs->unk70[idx].unk0 & 0x10) != 0;
+    case 9: return (bs->unk70[idx].unk0 & 0x20) != 0;
+    default: return false;
+    }
+}
+inline int resistTest(const cf::CActorParam_UnkStruct3* bs, int idx, int cat, int threshold) {
+    switch (cat) {
+    case 1: case 2: case 3: return resistBitPlain(bs, idx, cat);
+    case 0: return 0;
+    default:
+        if (value16(bs, cat) >= threshold) return 1;
+        return resistBitPlain(bs, idx, cat);
+    }
+}
+// Effect bound to an actor hit by a status of categories 4..9.
+inline u32 effectClass(int cat) {
+    switch (cat) {
+        case 4: return 0x42;
+        case 5: return 0x4C;
+        case 6: return 0x44;
+        case 7: return 0x46;
+        case 8: return 0x4A;
+        case 9: return 0x48;
+        default: return 0;
+    }
+}
 
 inline u32 cf::CActorParam::CActorParam_getActorType() { return unk15EC; }
 inline u32 cf::CActorParam::CActorParam_getActorLevel() { return *(u32*)&unk17E4; }

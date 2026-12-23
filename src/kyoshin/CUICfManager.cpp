@@ -671,8 +671,7 @@ void CUICfManager::Move() {
         // Give every enemy in view a state bar.
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x130, 0);
-        ml::CVec3* playerPos = cf::CfGameManager::getPlayer(0)->CfObject_getPosVector();
-        holder.get()->filterInRange(playerPos, 0, 100.0f);
+        holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->CfObject_getPosVector(), 0, 100.0f);
 
         CScnItemCamera* camera = unk11C->findCamera(-1);
         ml::CVec3 camPos = camera->mTransform.mPrevPos;
@@ -698,7 +697,7 @@ void CUICfManager::Move() {
     }
 
     // Remove the finished menus from the queue.
-    reslist<IUICf*>::iterator pending[18];
+    reslist<IUICf*>::iterator pending[16];
     int pendingCount = 0;
     bool needWait = true;
     for (reslist<IUICf*>::iterator it = mEventQueue.begin(); it != mEventQueue.end(); ++it) {

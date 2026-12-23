@@ -32,6 +32,13 @@ namespace cf {
     struct CBattleStateArtsTable {
         CBattleStateArtsTable() { memset(entries, 0, sizeof(entries)); }
 
+        bool isEmpty() const {
+            for (int i = 0; i < 8; i++) {
+                if (entries[i].unk04 != 0) return false;
+            }
+            return true;
+        }
+
         CBattleStateSrcEntry entries[8];
     };
 

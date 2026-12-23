@@ -7485,3 +7485,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CfRes stays unpromoted: the extab order of its three destructors is not explained.
 - Open: the goto dispatch in walkParamType9 / walkParamRecords. A switch in `for (;;)` gives retail's compares, but at the loop top.
 - CtrlObjectParam_GetCharEntry and the CItemBoxInfo condition getters take u16 ids.
+
+## 2026-12-24: std::sort, item and party code (w7 round 3); actor params, battle manager, NPC control (w2 round 8)
+
+- code_800B06A4's five sort functions are `std::sort` instantiations. `__selection_sort` is a plain template (not `inline`): this unit calls
+  it out of line, CItem, CPartsChangeMan and g3d get it through auto-inlining.
+- A 4-byte union returned by value comes back in r3 and is stored to an expression temporary: `getEneBdatColumn` returns BdatValue.
+  getBdatStringColumnValue may be the same; not tried.
+- `CVec3::sub` returns `*this`. CBattleManager's by-value helper `actorOffset` is a guessed name; the same body in operator- loses
+  other units, so both shapes exist in retail.
+- CTensionGauge::setScale and `roundToInt` are rebuilt from their constants in .sdata2 (inlined everywhere and dropped by the linker). They
+  add two extabindex records that retail lacks; not explained.
+- updateBattleAction keeps an unread `isArtsHit` local for a dead test in retail. An inline call with an unused result would explain it too.
+- Behaviour fixed in scanAcquireTarget, gatherSpeedEntries, checkAudibleDistance, func_800DCB54, the rank/grade rolls (compared the wrong
+  way round), updateStatusEntries, resetArtsStatus and others. commitHeadAngle belongs to CtrlNpc.

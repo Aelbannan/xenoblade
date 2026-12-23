@@ -81,3 +81,10 @@ evidence for new names or types, `HEADER-REQUEST`s, and what you ruled out.
 
 Your final message goes to the lander. Keep it under 300 words: units ready to promote, functions gained, units not finished and
 why, and anything you did not check. Report failures plainly.
+
+## Finding wrong behaviour
+
+- `tools/coop/behaviour_diff_check.py [unit] [--summary] [--aligned]`: unmatched functions whose branch targets, conditions, calls or constants differ
+  in a way registers do not explain. hexdiff's "0 structural" does not show a wrong branch target. Run it on your units first.
+- `tools/coop/switch_case_check.py [unit] [--summary]`: compares the case range, default and grouping of table switches with retail.
+  Both are diagnostic and need a fresh build.

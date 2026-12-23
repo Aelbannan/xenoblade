@@ -308,6 +308,8 @@ struct CItemFour {
     CItemFour() : mCount(0) {}
 
     CItemData& getItem(int i) { return mItems[i]; }
+    // name-guess: const read; retail reloads the count before decrementing it.
+    u32 getCount() const { return mCount; }
 
     // Appends a copy of the category-sized prefix of rec.
     void Append(const CItemData* rec) {

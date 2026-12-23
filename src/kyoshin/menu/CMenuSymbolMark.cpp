@@ -1131,20 +1131,20 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 BdatHeader* popFP = getFP("FLD_valpoplist");
                 BdatGetU16Direct(popFP, "itm1ID", marker);
                 if (CtrlRemote_TouchBitByArg(marker + 0x2B9C) == 0) {
-                    Vec rec;
+                    nw4r::math::VEC3 rec;
                     rec.x = BdatGetS16Direct(popFP, "posX", marker);
                     rec.y = BdatGetS16Direct(popFP, "posY", marker);
                     rec.z = BdatGetS16Direct(popFP, "posZ", marker);
-                    if (isInView(ml::CVec3(rec.x, rec.y, rec.z))) {
+                    if (isInView(rec)) {
                         mEntries[mEntryCount].nameId = row;
                         if (isStory) {
-                            SymMark_Store(5, ml::CVec3(rec.x, rec.y, rec.z), nullptr, false, false);
+                            SymMark_Store(5, rec, nullptr, false, false);
                         } else {
                             u32 kind = 9;
                             if (isRelateNew) {
                                 kind = 10;
                             }
-                            storeNear(kind, ml::CVec3(rec.x, rec.y, rec.z), nullptr, false);
+                            storeNear(kind, rec, nullptr, false);
                         }
                     }
                 }
@@ -1152,17 +1152,17 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             break;
         case 6:
             if (isNewMark(row) && !CheckState2CC8Active(marker)) {
-                ml::CVec3 rec = *getUnk80664658()->findPosByRow(marker);
-                if (isInView(ml::CVec3(rec.x, rec.y, rec.z))) {
+                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(*getUnk80664658()->findPosByRow(marker));
+                if (isInView(rec)) {
                     mEntries[mEntryCount].nameId = row;
                     if (isStory) {
-                        SymMark_Store(5, ml::CVec3(rec.x, rec.y, rec.z), nullptr, false, false);
+                        SymMark_Store(5, rec, nullptr, false, false);
                     } else {
                         u32 kind = 9;
                         if (isRelateNew) {
                             kind = 10;
                         }
-                        storeNear(kind, ml::CVec3(rec.x, rec.y, rec.z), nullptr, false);
+                        storeNear(kind, rec, nullptr, false);
                     }
                 }
             }

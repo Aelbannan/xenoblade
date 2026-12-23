@@ -79,8 +79,7 @@ public:
     f32 mMoveFactor;               // 0xD8 name-guess: movement progress/speed factor fed to the character (CfObject_getMoveFactor mirror)
     u16 mArrivedFlag;              // 0xDC name-guess: set in setAction when within range of the saved position; forces clock carry in restartMoveTimer
     s16 field_DE;                  // 0xDE
-    ml::CVec3 mTargets[8];         // 0xE0..0x13F movement targets (waypoints)
-    u8 _padF8[0x158 - 0x140];      // 0x140..0x157
+    ml::CVec3 mTargets[10];        // 0xE0..0x157 waypoints
     f32 mEndHeading;               // 0x158 name-guess: final heading in degrees (360 = unspecified sentinel)
     u16 mTargetCount;              // 0x15C name-guess: waypoint count in mTargets
     u8 _pad15E[0x160 - 0x15E];     // 0x15E..0x15F
@@ -106,28 +105,10 @@ namespace cf { class CfObject; }
 namespace cf { class CtrlMoveNpc; }
 
 
-// Unsigned-int -> double conversion scratch (MWCC 0x4330 idiom): build the
-// 0x43300000-prefixed double on the stack, then subtract the magic constant
-// lbl_eu_806666E8 instead of letting the compiler pool its own cookie.
-union CtrlNpcCvtDbl {
-    u32 w[2];   // w[0] = high word (big-endian)
-    f64 d;
-};
-
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-// Addressable raw-column holder for CtrlNpc::updateTalk: full-word store of the
-// getBdatStringColumnValue result, punned u8/u16 read on reload (retail's
-// stw-then-lbz/lhz pairs around the column calls; same convention as
-// CfEneColNarrow in CfObjectEne.hpp).
-union NpcColNarrow {
-    u32 w;
-    u16 h;
-    u8 b;
-};
 
 // bdat tables / strings used by CtrlNpc::updateTalk.
 // The page-hint halfwords sprintf'd into the bdat file name.
@@ -137,15 +118,6 @@ extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
 extern const char* gNpcTimeColumnNames[];     // per-row column names (index / 3)
 extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index / 3)
 
-// Talk/page helper: takes the character object's mTarget0 word, returns a
-// page id (unsigned compare at the call site).
-
-// CfGameManager helpers: the retail symbols keep the Fv suffix but the real
-// call sites pass arguments / read the return (same scheme as CTaskREvent.hpp),
-// so C linkage emits the literal retail names at the call sites.
-
-// nw4r FSqrt warning strings (rodata).
-// Global flags word (sbss) read by canAdvanceAction.
 
 // Per-action busy-state handler tables used by CtrlNpc::updateAction.
 extern cf::CtrlNpc::Handler gNpcActionState1Handlers[4];   // actions 1..2

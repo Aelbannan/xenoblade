@@ -22,6 +22,11 @@ namespace ml{
         return nw4r::math::FSqrt(x);
     }
 
+    //Smaller of the two; keeps b when they are equal (CBattleManager::updateBattleAction, processBattleMove).
+    inline float min(float a, float b) {
+        return a < b ? a : b;
+    }
+
     inline float clamp(float x, float min, float max) {
         if (x < min) x = min;
         else if(x > max) x = max;

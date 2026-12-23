@@ -100,6 +100,9 @@ namespace cf {
                 }
             }
         }
+        // Inline read of the primary anim target: CtrlMovePC adjusts to this class first and then
+        // loads mTarget[0] (addi 0x3E9C; lwz 0xC4). getAnimTarget above is the out-of-line one.
+        CActParamAnimGame* getMainAnimTarget() const { return mTarget[0]; }
         CActParamAnimGame* getSubAnimTarget(int i) { return mTarget[i + 1]; }
         // name-guess: move state of the object's own anim target (0 when it has none).
         s32 getMoveState() const { return mTarget[0] != 0 ? mTarget[0]->field374 : 0; }

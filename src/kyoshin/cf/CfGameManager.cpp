@@ -4770,7 +4770,7 @@ int cf::CfGameManager::getControllerWordA3BC() { return CfT_FrameCountC(); }
 void cf::CfGameManager::resetControllerState(int speed) { CfT_FrameCounterStore(speed); }
 
 
-u16 cf::CfGameManager::clearControllerState() { return CfT_FrameCounterLoad(); }
+u32 cf::CfGameManager::clearControllerState() { return CfT_FrameCounterLoad(); }
 
 
 u32 cf::CfGameManager::getFieldD90Value() { return gCfTEventFrameCounter; }

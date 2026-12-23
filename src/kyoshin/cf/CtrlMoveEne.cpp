@@ -183,7 +183,7 @@ inline int cf::CtrlMoveEne::checkStationary(f32 frameStep) {
 
 // Kills an enemy that fell out of the map; nonzero while it is falling.
 inline int cf::CtrlMoveEne::checkFallDeath(CfObjectEne* obj, CActParamAnimGame* anim) {
-    if ((anim->field4EC & 0x80) != 0 && (anim->field4EC & 0x40000) != 0) {
+    if ((anim->getFlags4EC() & 0x80) != 0 && (anim->getFlags4EC() & 0x40000) != 0) {
         obj->CActorParam_addHp(-obj->CActorParam_getHp());
         return 1;
     }
@@ -1399,8 +1399,7 @@ f32* cf::CfObjectMove::CfObject_getMoveRateScale() { return &this->mField6E4; }
 void cf::CtrlMoveEne::InitMoveHook() {
     cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mpDataPtr->mField28);
     mRateFlags = 0;
-    BdatValue row;
-    row.w = ene->getEneBdatColumn("move_type");
+    BdatValue row = ene->getEneBdatColumn("move_type");
     int state = row.b;
     if (state >= 15) {
         state -= 15;
@@ -1425,8 +1424,7 @@ void cf::CtrlMoveEne::InitMoveHook() {
     }
     mRateTimer = 0;
     mRate = getMoveRate();
-    BdatValue row2;
-    row2.w = ene->getEneBdatColumn("rndwalkR");
+    BdatValue row2 = ene->getEneBdatColumn("rndwalkR");
     if (row2.h != 0) {
         mProbeRadius = (f32)row2.h;
     } else {
@@ -1444,15 +1442,13 @@ void cf::CtrlMoveEne::InitMoveList() {
     cf::CtrlMoveEne* view = this;
     cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mpDataPtr->mField28);
     startMoveList();
-    BdatValue match;
-    match.w = ene->getEneBdatColumn("routeID");
-    int matchId = match.h;
+    int matchId = ene->getEneBdatColumn("routeID").h;
     view->mMoveEntryCount = 0;
     view->mCurrMoveEntryIndex = 0;
     view->field_0x70 = 0;
     view->field_0x64 = 0.0f;
     view->field_0x68 = 0.0f;
-    int state = BdatValue::toU8(ene->getEneBdatColumn("move_type"));
+    int state = ene->getEneBdatColumn("move_type").b;
     if (state >= 0xF) {
         state = 0;
     }
@@ -1546,7 +1542,7 @@ void cf::CtrlMoveEne::initMove() {
         // (retail: ori r0, <zero reg>, 0x40).
         this->mStateFlags |= 0x40;
     }
-    if (BdatValue::toU8(obj->getEneBdatColumn("snap")) == 0) {
+    if (obj->getEneBdatColumn("snap").b == 0) {
         this->mMoveFlags |= 1;
     }
     if (active != 0) {
@@ -1555,10 +1551,10 @@ void cf::CtrlMoveEne::initMove() {
             this->startMoveHeading();
             this->mMoveFlags &= ~0x800u;
         } else {
-            u8 poposY = BdatValue::toU8(obj->getEneBdatColumn("pop_type"));
-            if ((poposY & 1) != 0) {
+            BdatValue popType = obj->getEneBdatColumn("pop_type");
+            if ((popType.b & 1) != 0) {
                 this->InitMoveHook();
-            } else if ((poposY & 4) != 0) {
+            } else if ((popType.b & 4) != 0) {
                 this->InitMoveList();
             } else {
                 this->startMoveHeading();
@@ -1619,7 +1615,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     // Shared tail: resolve the mode byte and the scale values.
     this->mPartsMode = 0;
-    u32 mode = BdatValue::toU8(obj->getEneBdatColumn("posATR"));
+    u32 mode = obj->getEneBdatColumn("posATR").b;
     if ((obj->unk3374 & 0x100u) != 0) {
         this->mMoveFlags |= 0x8;
         s16 m = (s16)this->mMoveMode;
@@ -1633,7 +1629,7 @@ void cf::CtrlMoveEne::initMove() {
                 else this->mPartsMode = 3;
             }
         }
-        this->mTargetHeight = BdatValue::toS16(obj->getEneBdatColumn("posY"));
+        this->mTargetHeight = obj->getEneBdatColumn("posY").s;
         if (mode == 1) this->mTargetHeight *= 0.1f;
         else if (mode == 2) this->mTargetHeight *= 0.01f;
         this->mApproachHeight = this->mTargetHeight;
@@ -1660,7 +1656,7 @@ void cf::CtrlMoveEne::initMove() {
     if ((obj->unk3374 & 0x400u) != 0) this->mMoveFlags |= 0x20;
     this->field_0x00 = *obj->CfObject_getPosVector();
     if ((this->mMoveFlags & 0x40) != 0) {
-        this->field_0x00.y = BdatValue::toS16(obj->getEneBdatColumn("posY"));
+        this->field_0x00.y = obj->getEneBdatColumn("posY").s;
         if (mode == 1) this->field_0x00.y *= 0.1f;
         else if (mode == 2) this->field_0x00.y *= 0.01f;
     }
@@ -2893,20 +2889,6 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(s32* out1, f32* out2) {
             *out2 = result;
         }
         *out1 = 0x12C;
-    }
-}
-
-// Stores a heading value, forwards it to the movement sub-object's vtable
-// +0xC4 slot, and raises the battle-state event while the +0x74 slot reports
-// active.
-void cf::CtrlBase::commitHeadAngle(f32 f) {
-    mFieldC = f;
-    cf::CfObject* sub = mField28;
-    if (sub) {
-        sub->CfObject_setMoveHeadAngle(f);
-        if (mField28->CfObject_isMoveActiveNow() != 0) {
-            mField28->setAnimModeArgs(3, 0, -1, 1);
-        }
     }
 }
 

@@ -361,7 +361,7 @@
   "main/kyoshin/cf/code_800C17DC": 1,
   "main/kyoshin/cf/code_8016F2E0": 1,
   "main/kyoshin/cf/object/CAIAction": 2,
-  "main/kyoshin/cf/object/CActorParam": 9,
+  "main/kyoshin/cf/object/CActorParam": 4,
   "main/kyoshin/cf/object/CBattleState": 4,
   "main/kyoshin/cf/object/CfObjectActor": 6,
   "main/kyoshin/cf/object/CfObjectModel": 8,

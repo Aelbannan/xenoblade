@@ -100,6 +100,10 @@ namespace cf {
     // the 6 reserve members (slot type 2). Membership tests walk arr1 then
     // arr2 (two loops). Menus copy the whole 0x30 block by value.
     struct CtrlObjectParamPartyIds {
+        // Row id `index`, counted through both groups. The index is unsigned: retail loops
+        // add a separate byte offset to the base instead of walking a pointer.
+        int getId(u32 index) const { return arr1[index]; } // name-guess
+
         int arr1[3];      // +0x00..0x0B
         int arr2[6];      // +0x0C..0x23
         int arr3[3];      // +0x24..0x2F (trailing ids, BuildSlotItemLists listC)
@@ -155,6 +159,8 @@ namespace cf {
     // Equipped item indices (-1 = empty; [5] = arts item) and their stats
     // blocks (CtrlObjectParamEntry::equip at +0x1C).
     struct CtrlObjectParamEquipStats {
+        // Is an item equipped in slot `idx`?
+        bool hasItem(int idx) const { return items[idx] > -1; } // name-guess
         // Item instance of slot `idx` (category idx+4, or 2 for the weapon slot 5);
         // NULL when the slot is empty.
         CItemData* getItem(int idx);
@@ -269,6 +275,8 @@ namespace cf {
         void bumpArtsCounter(int arg4);
         // Re-apply the arts set after learning; non-zero when anything changed.
         int reapplyArtsSet();
+        // Copy the skill chart into character `type`'s entry.
+        void mirrorChart(int type); // name-guess
         // Run the actor/param init chain for the character row.
         void activateCharRow();
         // Low halfword of the arts data block's first word (arts level).
@@ -287,6 +295,8 @@ namespace cf {
         // fixed slot (setEquipSlot4 also learns arts for character 8).
         void removeEquipSlot(int index);
         void writeEquipSlot(int index, int value);
+        // Copy the common arts to the row of another weapon type.
+        void carryArtsOver(int newType, int oldType); // name-guess
         void setEquipSlot0(s32 item);
         void setEquipSlot1(s32 item);
         void setEquipSlot4(s32 item);

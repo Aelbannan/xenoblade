@@ -772,7 +772,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
                     (cf::CfObjectImpl*)mActor->mSubObj38);
                 if (dc == 0) {
-                    break;
+                    return;
                 }
                 cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380()));
                 if (obj == 0) {

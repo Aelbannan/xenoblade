@@ -8,6 +8,16 @@ template <typename TArg, typename TResult> struct unary_function {
     typedef TResult result_type;
 };
 
+template <typename TArg1, typename TArg2, typename TResult> struct binary_function {
+    typedef TArg1 first_argument_type;
+    typedef TArg2 second_argument_type;
+    typedef TResult result_type;
+};
+
+template <typename T> struct less : public binary_function<T, T, bool> {
+    bool operator()(const T& x, const T& y) const { return x < y; }
+};
+
 template <typename S, typename T> class mem_fun_ref_t : public unary_function<T, S> {
 public:
     explicit mem_fun_ref_t(S (T::*p)()) : f_(p) {}

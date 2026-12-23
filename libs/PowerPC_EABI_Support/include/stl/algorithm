@@ -63,18 +63,18 @@ inline TIt min_element(TIt first, TIt last, TCompare compare) {
     return it;
 }
 
+// Not `inline`: code_800B06A4 (-inline noauto) calls it out of line, while CItem,
+// CPartsChangeMan and g3d get it through auto-inlining.
 template <typename TCompare, typename TIt>
-inline void __selection_sort(TIt first, TIt last, TCompare compare) {
-    if (first == last) {
-        return;
-    }
+void __selection_sort(TIt first, TIt last, TCompare compare) {
+    if (first != last) {
+        TIt j = last;
+        for (--j; first != j; ++first) {
+            TIt i = min_element<TIt, TCompare&>(first, last, compare);
 
-    TIt j = last;
-    for (--j; first != j; ++first) {
-        TIt i = min_element<TIt, TCompare&>(first, last, compare);
-
-        if (i != first) {
-            swap(*i, *first);
+            if (i != first) {
+                swap(*i, *first);
+            }
         }
     }
 }

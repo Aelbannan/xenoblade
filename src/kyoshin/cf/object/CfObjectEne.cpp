@@ -530,11 +530,13 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
 
 // us-800b00b0: bdat lookup helper. Reads the u16 row id at self+0x456C
 // (shifted right 4) and looks up the column value in the BDAT table returned
-// by getGlobalPtr6409C. Returns whatever getBdatStringColumnValue produced (the
-// retail leaves it in r3).
-u32 cf::CfObjectEne::getEneBdatColumn(const char* column) {
-    return getBdatStringColumnValue((void*)cf::CfGameManager::getGlobalPtr6409C(), column,
-                                    mGroupId >> 4);
+// by getGlobalPtr6409C. The cell is returned as a union by value: callers store
+// r3 to an expression temporary and read the narrow column from it.
+BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
+    BdatValue value;
+    value.w = getBdatStringColumnValue((void*)cf::CfGameManager::getGlobalPtr6409C(), column,
+                                       mGroupId >> 4);
+    return value;
 }
 
 

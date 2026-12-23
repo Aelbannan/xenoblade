@@ -65,6 +65,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     void SetCursorToSelection();
+    void SetCursorToWindowPane();
     void FitPanes();
     void RefreshList();
     void ShowDetail(int arg2, CItemData* arg3);
@@ -96,12 +97,12 @@ public:
     CItemFour mItems;                        // +0xA0 (count at +0x170)
     CCur18 mCursor;                          // +0x174
     CSysWin mSystemWindow;                   // +0x18C
-    u8 mMaxVisibleItems;                     // +0x1C8
+    s8 mMaxVisibleItems;                     // +0x1C8
     u8 mHasSpecialItem;                      // +0x1C9
     bool mPaneVisible[6];                    // +0x1CA
     CItemData* mVisibleEntries[6]; // +0x1D0
     u16 mVisibleItemIds[6];                  // +0x1E8
-    u8 mWindowPaneIndex;  // name-guess: +0x1F4 selected CSysWin pane (0/1); passed to CSysWin::getPaneScreenPos, left/right wraps it in the window pad handlers
+    s8 mWindowPaneIndex;  // name-guess: +0x1F4 selected CSysWin pane (0/1); passed to CSysWin::getPaneScreenPos, left/right wraps it in the window pad handlers
     u8 mConfirmPending;   // name-guess: +0x1F5 set by HandleWindowPadOnce up-branch when pane index is 0; Move case 7 consumes it to queue the pause item menu
     u8 mHasItemData;      // name-guess: +0x1F6 ctor arg; Init/Term test it alongside mItems.mCount for the presentation-flag set/counter increment
     u8 field_1F7;
@@ -113,8 +114,8 @@ public:
     CFileHandle* mFileHandle;
     u8* mLoadedFileData;  // name-guess: +0x208 loaded file buffer stolen from mFileHandle in OnFileEvent, freed in Term
     u8 mSlotCursorActive; // name-guess: +0x20C set when A picks the first filled rank slot; gates slot-grid left/right/down navigation in HandlePad
-    u8 mSlotCursorRow;    // name-guess: +0x20D rank-slot cursor row (sel / 4)
-    u8 mSlotCursorCol;    // name-guess: +0x20E rank-slot cursor column (sel % 4), scanned left/right
+    s8 mSlotCursorRow;    // name-guess: +0x20D rank-slot cursor row (sel / 4)
+    s8 mSlotCursorCol;    // name-guess: +0x20E rank-slot cursor column (sel % 4), scanned left/right
     u8 mInitialSpecialItem;// name-guess: +0x20F ctor byte arg (also seeds mHasSpecialItem); re-applied to mHasSpecialItem in RefreshList
     // Item page (ids, positions, rank flags, selection, name text) shared with
     // CItemBoxInfo/CItemBoxLine/CEquipItemBox; its empty inline dtor is the

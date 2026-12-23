@@ -372,9 +372,9 @@ kyoshin/cf/CtrlMoveBase.cpp:
 	.sdata2     start:0x80668E20 end:0x80668E48
 
 kyoshin/cf/CtrlMoveEne.cpp:
-	extab       start:0x80008BBC end:0x80008CC4
-	extabindex  start:0x800241B8 end:0x80024344
-	.text       start:0x8008A104 end:0x80093698
+	extab       start:0x80008BBC end:0x80008CBC
+	extabindex  start:0x800241B8 end:0x80024338
+	.text       start:0x8008A104 end:0x80093618
 	.rodata     start:0x804F7238 end:0x804F72C8
 	.data       start:0x8052B000 end:0x8052B218
 	.bss        start:0x80575008 end:0x80575040
@@ -382,9 +382,9 @@ kyoshin/cf/CtrlMoveEne.cpp:
 	.sdata2     start:0x80668E48 end:0x80668F20
 
 kyoshin/cf/CtrlNpc.cpp:
-	extab       start:0x80008CC4 end:0x80008DA4
-	extabindex  start:0x80024344 end:0x80024458
-	.text       start:0x80093698 end:0x8009689C
+	extab       start:0x80008CBC end:0x80008DA4
+	extabindex  start:0x80024338 end:0x80024458
+	.text       start:0x80093618 end:0x8009689C
 	.rodata     start:0x804F72C8 end:0x804F7438
 	.data       start:0x8052B218 end:0x8052B3D8
 	.sdata      start:0x80664538 end:0x80664540

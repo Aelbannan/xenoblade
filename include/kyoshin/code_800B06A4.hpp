@@ -157,7 +157,7 @@ public:
     u32 field_0xD08;    // 0xD08..0xD0B
     u16 _pad_D0C;       // 0xD0C..0xD0D
     u16 field_0xD0E;    // 0xD0E
-    u16 field_0xD10;    // 0xD10
+    s16 field_0xD10;    // 0xD10
 };
 
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
@@ -169,7 +169,6 @@ struct SortEntry {
     cf::CfObject* mPointer; // +0x00
     float mValue;           // +0x04
 };
-typedef int (*SortEntryCompare)(SortEntry*, SortEntry*);
 
 // Stack scratch of the speed pass, owned by tickSpeedPass: 0xE0 (object,
 // weight) records with the count at +0x700. A fixed container with no ctor:
@@ -194,17 +193,7 @@ struct SpeedIdBuffer {
     void push_back(const u32& value);
 };
 
-// --- batch targets: introsort family / ring buffer (us-800b58a8 etc.) ---
-// The sort helpers take the comparator by reference: every call loads the
-// function word through the argument pointer (lwz r12,0(rN); bctrl), and the
-// plain-pointer driver qsortEntries passes its parameter's home slot.
-void qsortEntriesIndirect(SortEntry* first, SortEntry* last, SortEntryCompare& cmp);
 s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr);
-
-// Pivot-jitter statics rotated by the sort drivers (retail .data).
-extern int sQsortDirectPivotJitter;
-extern int sQsortIndirectPivotJitter;
-
 
 // Global factory-manager singleton defined in this TU (retail getInstance__Fv).
 UnkClass_805764CC* getInstance();
@@ -229,13 +218,6 @@ extern float sTboxReslistSize;
 // BDAT table/row globals used by func_800B06C8 (see CfBdat.cpp).
 // getBdatStringColumnValue comes from kyoshin/plugin/ocBdat.hpp via the
 // include chain (canonical u32(void*, const char*, s32) decl).
-
-// u32 word-pair / f64 view for MWCC's 0x43300000 unsigned->float conversion
-// (CfObjectImplMove.hpp convention).
-union B6C8F64Conv {
-    u32 w[2];
-    f64 d;
-};
 
 // Object type-id / trigger helpers (CfObjectMove.cpp).
 u16 CfObjectMove_getSubB0FieldC(void* obj);
@@ -284,8 +266,7 @@ extern float sReslistGaugeBSq;
 
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
-int cmpFloatAt4(SortEntry* a, SortEntry* b);
-void qsortEntries(SortEntry* first, SortEntry* last, SortEntryCompare cmp);
+int cmpFloatAt4(const SortEntry& a, const SortEntry& b);
 unsigned short getGlobalU16_4314();
 void CfRes_callFunc_68078();
 
@@ -318,8 +299,8 @@ void refreshCamItems(UnkClass_805764CC* mgr);
 #include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
 
-u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
-                             const nw4r::math::VEC3* posB, int modeNear, int modeScale,
+u32 checkAudibleDistance(int modeY, float scale, const ml::CVec3& posA,
+                             const ml::CVec3& posB, int modeNear, int modeScale,
                              float* outDist, u8* outHit);
 u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
@@ -330,8 +311,6 @@ u32 CfRes_getHeapHandle();
 
 // Manager list / pool helpers (this unit).
 void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
-void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
-void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
 void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 namespace cf { class CfObjectTbox; }
 #endif

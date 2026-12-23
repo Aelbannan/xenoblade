@@ -20,6 +20,7 @@ struct CTensionGauge {
     s16 add(int delta);
     void resetToMid();
     void setThresholds(u8 lv1, u8 lv2, u8 lv3);
+    void setScale(f32 scale);
 
     // Gauge length of the current stage.
     s32 getStageLength() const { return (s32)(mScale * (f32)(u32)mThresholds[mLevel]); }

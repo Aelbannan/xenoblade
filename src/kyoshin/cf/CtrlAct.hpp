@@ -31,9 +31,6 @@ class CActorParamStatusTable;
 struct CActorParam_UnkStruct1;
 struct CActorParam_UnkStruct3;
 struct CActorParam_UnkStruct4;
-struct CActorParam10Arg;
-struct CActorParam11Arg;
-struct CActorParam12Arg;
 } // namespace cf
 using cf::CBattleState;
 using cf::CBattleStateEntry;
@@ -42,9 +39,6 @@ using cf::CActorParamStatusTable;
 using cf::CActorParam_UnkStruct1;
 using cf::CActorParam_UnkStruct3;
 using cf::CActorParam_UnkStruct4;
-using cf::CActorParam10Arg;
-using cf::CActorParam11Arg;
-using cf::CActorParam12Arg;
 
 // 4-byte flag word at cf::CtrlAct+0x58. MWCC lays bitfields out MSB-first:
 // the first-declared field occupies the most significant bits, so
@@ -186,12 +180,6 @@ struct CtrlActRotFrame {
 
 
 
-
-// Chain-object view for the getEffOwner path of parseActEntry.
-struct CtrlActChainObj {
-    u8 _00[0xA0];
-    u16 mFieldA0;            // 0xA0 (bit 1 latch)
-};
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

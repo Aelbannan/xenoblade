@@ -643,7 +643,7 @@ void CVision::forwardVisionShowRequests() {
     if (isStateTimeReached(0.0f)) {
         f32 scl = 8.0f;
         if (sub->getSubObject() != 0) {
-            if ((s32)sub->getSubObject()->unk42 == 1) {
+            if (sub->getSubObject()->getArtsType() == 1) {
                 scl = 12.0f;
             }
         }

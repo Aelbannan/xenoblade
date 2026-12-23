@@ -114,7 +114,7 @@ bool CfT_FrameInWindow();
 int CfT_FrameCountA();
 int CfT_FrameCountB();
 int CfT_FrameCountC();
-u16 CfT_FrameCounterLoad();
+u32 CfT_FrameCounterLoad();
 int CfT_DispatchFrameCounts();
 void CfT_AdvanceFrameTimer();
 u32 CfT_FrameTimerGet();

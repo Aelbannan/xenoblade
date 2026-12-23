@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <functional>
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfRes.hpp"
@@ -391,75 +393,57 @@ void cf::IFactoryEvent::FactoryEvent1(cf::CfObject* obj) {}
 // payload's first word into entry.data, then links the entry after the
 // sentinel's prev node. The count and pool base are re-read from self inside
 // the search loop (retail reloads them each iteration).
-// Sorted circular-buffer insertion ordered by the element's sort key at
-
-// element; otherwise binary-searches the insertion point and shifts the
-// shorter side (front shift advances the head, back shift does not).
-// Field reads stay spelled out through `self` so retail's per-iteration
-// reloads of afc/af8/b04 (invalidated by the buf stores) are reproduced.
-void ringInsertSorted(UnkClass_800B0AD8* ring, cf::CfObject** item_ptr, void* flagOut) {
-    (void)flagOut;
-    u32 count = ring->unkB00;
-
-    if (count == 0) {
-        // Empty ring: drop the item straight into the head slot.
-        ring->unkAF8[ring->unkAFC] = *item_ptr;
-        ring->unkB00 += 1;
-    } else {
-        // head/item/cap/buf are store-free here, so retail caches them.
-        u32 head = ring->unkAFC;
-        cf::CfObject* item = *item_ptr;
-        u32 total = head + count;
-        u32 cap = ring->unkB04;
-        cf::CfObject** buf = ring->unkAF8;
-        u32 lastIdx = (total - 1) % cap;
-
-        // Append fast path: new key >= last element's key.
-        if (buf[lastIdx]->field_0x74 <= item->field_0x74) {
-            buf[total % cap] = item;
-            ring->unkB00 += 1;
+// Sorted insertion into the circular buffer. A new largest sort key (field_0x74)
+// is appended; otherwise the insertion point is searched and the shorter side
+// is shifted. The search compares the object pointers, not the sort keys: retail
+// does the same.
+// name-guess: ringLowerBound, a lower_bound over the ring (inlined in retail). Retail
+// reads *item again on every step, as a comparator taking references does.
+static inline u32 ringLowerBound(UnkClass_800B0AD8* ring, cf::CfObject* const* item) {
+    if (ring->unkB00 == 0) {
+        return 0;
+    }
+    s32 len = ring->unkB00;
+    u32 lo = 0;
+    while (len > 0) {
+        s32 half = len / 2;
+        u32 mid = lo + half;
+        if (std::less<cf::CfObject*>()(ring->unkAF8[(ring->unkAFC + mid) % ring->unkB04], *item)) {
+            lo = mid + 1;
+            len -= half + 1;
         } else {
-            // Binary search: number of existing entries whose key < new key.
-            // The redundant count re-test reuses the entry compare (cr1).
-            u32 lo = 0;
-            if (count != 0) {
-                s32 range = count;
-                while (range > 0) {
-                    s32 mid = range / 2;
-                    u32 probe = lo + mid;
-                    u32 idx = (head + probe) % cap;
-                    if (buf[idx]->field_0x74 < (*item_ptr)->field_0x74) {
-                        lo = probe + 1;
-                        range -= mid + 1;
-                    } else {
-                        range = mid;
-                    }
-                }
-            }
-
-            if (lo < count / 2) {
-                // Front-shift [0, lo) down one slot, then retreat the head
-                // (frees the slot just below the insertion point).
-                for (s32 i = 0; i < (s32)lo; i++) {
-                    u32 src = (ring->unkAFC + i) % ring->unkB04;
-                    cf::CfObject* v = ring->unkAF8[src];
-                    ring->unkAF8[(src - 1) % ring->unkB04] = v;
-                }
-                ring->unkAFC = (ring->unkAFC - 1) % ring->unkB04;
-            } else {
-                // Back-shift (lo, count-1] up one slot.
-                for (s32 i = count - 1; i > (s32)lo; i--) {
-                    u32 src = (ring->unkAFC + i) % ring->unkB04;
-                    cf::CfObject* v = ring->unkAF8[src];
-                    ring->unkAF8[(src + 1) % ring->unkB04] = v;
-                }
-            }
-
-            u32 pos = ring->unkAFC + lo;
-            ring->unkB00 += 1;
-            ring->unkAF8[pos % ring->unkB04] = *item_ptr;
+            len = half;
         }
     }
+    return lo;
+}
+void ringInsertSorted(UnkClass_800B0AD8* ring, cf::CfObject** item_ptr, void* flagOut) {
+    (void)flagOut;
+    if (ring->unkB00 == 0) {
+        ring->unkAF8[ring->unkAFC] = *item_ptr;
+        ring->unkB00 += 1;
+        return;
+    }
+    if ((*item_ptr)->field_0x74 >= ring->unkAF8[(ring->unkAFC + ring->unkB00 - 1) % ring->unkB04]->field_0x74) {
+        ring->unkAF8[(ring->unkAFC + ring->unkB00) % ring->unkB04] = *item_ptr;
+        ring->unkB00 += 1;
+        return;
+    }
+    u32 lo = ringLowerBound(ring, item_ptr);
+    if (lo < ring->unkB00 / 2) {
+        for (s32 i = 0; i < (s32)lo; i++) {
+            u32 src = (ring->unkAFC + i) % ring->unkB04;
+            ring->unkAF8[(src - 1) % ring->unkB04] = ring->unkAF8[src];
+        }
+        ring->unkAFC = (ring->unkAFC - 1) % ring->unkB04;
+    } else {
+        for (s32 i = ring->unkB00 - 1; i >= (s32)lo; i--) {
+            u32 src = (ring->unkAFC + i) % ring->unkB04;
+            ring->unkAF8[(src + 1) % ring->unkB04] = ring->unkAF8[src];
+        }
+    }
+    ring->unkB00++;
+    ring->unkAF8[(ring->unkAFC + lo) % ring->unkB04] = *item_ptr;
 }
 u32 cf::CfObject::get_u32_74(){return field_0x74;}
 
@@ -979,38 +963,6 @@ UnkClass_805764CC::~UnkClass_805764CC() {
 
 
 // Entry swap through a float-view temp: the value word moves via lfs/stfs.
-static inline void swapSortEntries(SortEntry* x, SortEntry* y) {
-    SortEntry tmp = *x;
-    *x = *y;
-    *y = tmp;
-}
-
-// us-800b6178 - selectSortEntries
-// Selection sort over a [start,end) array of 8-byte SortEntry pairs using an
-// indirect comparator; the best entry each pass is swapped into place.
-void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare) {
-    if (start == end) {
-        return;
-    }
-    SortEntry* last = end - 1;
-    while (start != last) {
-        // Inlined min_element: empty-range guard, then scan from start+1.
-        SortEntry* it;
-        SortEntry* best = start;
-        if (start != end) {
-            for (it = start + 1; it != end; it++) {
-                if (compare(it, best) != 0) {
-                    best = it;
-                }
-            }
-        }
-        if (best != start) {
-            swapSortEntries(best, start);
-        }
-        start++;
-    }
-}
-
 // us-800b7a1c - walkListByItemId
 // Raises CfObjectPc::setupFrame on every listed player object whose data index
 // matches itemId.
@@ -1488,35 +1440,6 @@ void UnkClass_805764CC::fileObjIntoReslist(cf::CfObject* obj) {
     }
 }
 
-// us-800b6008 - insertSortTriple
-// Three-entry insertion step of a sort: order (a,b,c) according to the
-// indirect comparator. Both probe results are taken up front; when exactly
-// one reports equality the entries are rotated via compare(b,a).
-// Swaps go member-wise with a struct-copy temp: MWCC holds the temp's words
-// in GPRs and round-trips the value word through the temp's home slot.
-// Interleaved member-wise swap, written out at each site: views pin
-// retail's save/overwrite interleave; the temp's value word rides a GPR until
-// the final float store round-trips it through the temp's home slot.
-void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare) {
-    bool ca = compare(c, a) == 0;
-    bool bc = compare(b, c) == 0;
-    if (ca && bc) {
-        return;
-    }
-    if (!ca && !bc) {
-        swapSortEntries(a, b);
-        return;
-    }
-    if (compare(b, a) != 0) {
-        swapSortEntries(a, b);
-    }
-    if (ca) {
-        swapSortEntries(b, c);
-    } else {
-        swapSortEntries(a, c);
-    }
-}
-
 // us-800b8cc8 - refreshPartyStatus
 // Per-party-member status refresh: for each occupied slot with a valid id,
 // copy the source word into the status controller and either reset it (when
@@ -1598,15 +1521,15 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
         break;
 
     case 0x2: {
-        cf::CfObjectMove* move = NULL;
         if (res != NULL) {
             if (record->h24 != 0) {
-                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
+                obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
             } else {
-                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
+                obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
             }
         }
         u32 pcId = (dataId >> 20) & 0x7f;
+        cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
         if (move == NULL) break;
 
         // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
@@ -1693,9 +1616,9 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
             }
             advanceObjectSerial(this);
         } else if (needSlot) {
-            if (move != NULL) {
-                delete move;
-                move = NULL;
+            if (obj != NULL) {
+                delete obj;
+                obj = NULL;
             }
         } else {
             move->setSubB0FieldC(hash);
@@ -1706,20 +1629,18 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
             mask = 0x80000008;
             advanceObjectSerial(this);
         }
-        obj = move;
         break;
     }
 
     case 0x4:
     case 0x8:
         if (res != NULL) {
-            cf::CfObjectMove* move;
             if (kind == 0x4) {
-                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectEne();
+                obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectEne();
             } else {
-                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(0);
+                obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(0);
             }
-            obj = move;
+            cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
             if (move != NULL) {
                 move->setSubB0FieldC(0);
                 move->setSubB0FieldA(-1);
@@ -1757,11 +1678,10 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
 
     case 0x20:
         if (res != NULL) {
-            cf::CfObjectEff* effect = NULL;
             if (field_0xBE8.size() < field_0xBE8.capacity()) {
-                effect = new ((unsigned long)CfRes_getAllocHandle()) cf::CfObjectEff();
+                obj = new ((unsigned long)CfRes_getAllocHandle()) cf::CfObjectEff();
             }
-            obj = effect;
+            cf::CfObjectEff* effect = static_cast<cf::CfObjectEff*>(obj);
             if (effect != NULL) {
                 const char* name = "";
                 effect->mObjectNameLen = strlen(name);
@@ -1814,32 +1734,32 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
     return obj;
 }
 
+// name-guess: isLineBlocked (inlined in retail)
+static inline u32 isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
+                                int modeNear) {
+    int mode = 2;
+    if (modeNear != 0) {
+        mode = 1;
+    }
+    return culling->isRayOccluded(start, end, mode);
+}
+
 // us-800b50a4 - checkAudibleDistance
-// Distance/audibility test between two positions: copies posB, subtracts
-// posA, computes the horizontal (x/z) magnitude (with a degenerate-magnitude
-// warning and FrSqrt), applies the tuned scale factors, early-outs on the
-// absolute Y delta against the tuned limit, feeds y-shifted endpoints to the
-// listener callback (its hit id switches the limit factor), then reports
-// whether *outDist is under the scaled limit.
-u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
-                             const nw4r::math::VEC3* posB, int modeNear, int modeScale,
+// True when posB is within scale of posA horizontally and within the vertical
+// limit. The range shrinks when scenery blocks the line between the two points;
+// *outDist gets the horizontal distance and *outHit whether the line is blocked.
+u32 checkAudibleDistance(int modeY, float scale, const ml::CVec3& posA,
+                             const ml::CVec3& posB, int modeNear, int modeScale,
                              float* outDist, u8* outHit) {
-    // Struct copy of *posB; component subtracts.
-    // NOTE: retail emits paired-single ops here (psq_l/ps_sub/ps_add). Scalar
-    // source does not trigger MWCC's PS vectorizer, and inline ASM kernels
-    // regress overall scheduling because MWCC allocates
-    // the kernel temps into callee-saved FPRs. Open item for next pass.
-    nw4r::math::VEC3 delta = *posB;
-    delta -= *posA;
+    ml::CVec3 delta;
+    delta = posB;
+    nw4r::math::VEC3Sub(delta, delta, posA);
     if (modeScale != 0) {
         scale *= 3.0f;
     }
-    // Horizontal magnitude only (x/z); warns on a negative square sum.
-    float distSq = delta.x * delta.x + delta.z * delta.z;
-    float dist;
-    dist = nw4r::math::FSqrt(distSq);
-    *outDist = dist;
-    float absY = (float)__fabs((double)delta.y);
+    // Horizontal distance only (x/z).
+    *outDist = nw4r::math::FSqrt(delta.x * delta.x + delta.z * delta.z);
+    float absY = ml::math::abs(delta.y);
     float yLimit = sReslistGaugeB;
     if (modeY != 0) {
         yLimit *= 0.75f;
@@ -1847,43 +1767,26 @@ u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
     if (*outDist >= scale || absY >= yLimit) {
         return 0;
     }
-    // Feed the y-shifted endpoints (+0,+1,+0) to the listener; its hit id is
-    // both stored out and switches the limit factor below.
+    // The line runs one unit above both points.
     u32 hit = 0;
-    if (gmScene->unkB4 != 0) {
-        nw4r::math::VEC3 offA(0.0f, 1.0f, 0.0f);
-        nw4r::math::VEC3 offB(0.0f, 1.0f, 0.0f);
-        nw4r::math::VEC3 endA;
-        nw4r::math::VEC3 endB;
-        endA = *posA + offA;
-        endB = *posB + offB;
-        int mode = 2;
-        if (modeNear != 0) {
-            mode = 1;
-        }
-        // The VEC3 sums go straight to the culler's CVec3 references (same layout).
-        hit = gmScene->unkB4->isRayOccluded(reinterpret_cast<const ml::CVec3&>(endA),
-                                            reinterpret_cast<const ml::CVec3&>(endB), mode);
-        if (outHit != 0) {
-            *outHit = (u8)hit;
-        }
+    CScn* scene = gmScene;
+    if (scene->unkB4 != 0) {
+        hit = isLineBlocked(scene->unkB4, posB + ml::CVec3(0.0f, 1.0f, 0.0f),
+                            posA + ml::CVec3(0.0f, 1.0f, 0.0f), modeNear);
     }
-    float lim = modeNear != 0 ? 0.5f : 0.4f;
-    return *outDist < scale * (hit != 0 ? lim : 1.0f);
+    if (outHit != 0) {
+        *outHit = hit;
+    }
+    float rate = modeNear != 0 ? 0.5f : 0.4f;
+    return *outDist < scale * (hit != 0 ? rate : 1.0f);
 }
 
 
 // us-800b6290 - gatherSpeedEntries
-// Speed-of-play scaling pass: computes a per-frame speed multiplier from a
-// stack of global mode flags (testResInfoFlag masks 0x10/0x20/0x40, resource
-// flags, battle state), maintains the D04/D10 ramp counters, then walks the
-// CfGameManager object iterator and applies the multiplier to each eligible
-// entry (fade setters / BC3B0 boosts / event emission via emitSpeedEvent).
-//
-// Two retail callees are prototyped with fewer parameters than this call
-// site passes (the extra argument registers are ignored by their bodies);
-// route those sites through explicitly-typed function pointers so the
-// second argument is emitted.
+// Picks the range at which objects of the list are shown from the global flags,
+// then appends every object inside its range to the sort buffer with its weight
+// (distance, height difference, party boosts). Models fade over the last two units
+// of the range; enemies out of range are removed or marked for reload.
 #pragma dont_inline on  // noinline-ok: retail calls the inline CfObject flag helpers (setObj6Cbit0/1, getBit2_64, testObj68mask, testObj6Cmask) and the CVec3 ctor out of line here (removing the pair changes code)
 void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
                    SpeedSortBuffer* listSrc, float speed) {
@@ -1891,34 +1794,31 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
         return;
     }
 
-    ml::CVec3 base30;               // sp+0x30 anchor position
+    ml::CVec3 basePos;
     if (anchor != 0) {
-        base30 = *anchor->CfObject_getPosVector();
+        basePos = *anchor->CfObject_getPosVector();
     }
 
-    float baseSpeed = speed + sTboxBaseReslistSize;   // scaled base speed
-    float speedMul = baseSpeed;                        // current multiplier
+    float baseRange = speed + sTboxBaseReslistSize;
+    float curRange = baseRange;
     cf::CfGameManager::isTimerActive();
 
-    s32 gFlag20 = gflagHasMask(0x20);
-    int camFlag200 = (cf::CfGameManager::isGlobalCamFlagSet(0x200) != 0);
-    int resFlag10 = (testResInfoFlag(0x10) != 0);
-    int resFlag40 = (testResInfoFlag(0x40) != 0);
-    u32 camBit15 = 0;
-    if (getUnk80664658() != 0) {
-        camBit15 = getUnk80664658()->testFlag15();
-    }
+    int gFlag20 = gflagHasMask(0x20);
+    int camFlag = cf::CfGameManager::isGlobalCamFlagSet(0x02000000) != 0;
+    gflagNandMask(0x20);
+    int resFlag10 = testResInfoFlag(0x10) != 0;
+    int resFlag40 = testResInfoFlag(0x40) != 0;
+    int camBit15 = getUnk80664658() != 0 ? getUnk80664658()->testFlag15() : 0;
     int scaleBase = scaleAboveZero();
-    int resFlag20 = (testResInfoFlag(0x20) != 0);
+    int resFlag20 = testResInfoFlag(0x20) != 0;
     int resE24 = cf::CfGameManager::getE24Bit22();
 
-    // Ramp counter: counts up while the speed-up gates hold, then drains
-    // driving the reslist speed side effects.
-    if ((resFlag10 != 0 && resFlag40 == 0) || resFlag20 != 0) {
-        u32 d04 = field_0xD04 + 1;
-        field_0xD04 = d04;
-        if ((s32)d04 > 4 && field_0xD10 == 0) {
-            field_0xD10 = 0xa;
+    // After more than four frames under these flags, start the ten frame
+    // countdown that drops cached resources.
+    if ((resFlag10 && resFlag40) || (resFlag20 && gflagGateMask8() != 0)) {
+        field_0xD04++;
+        if (field_0xD04 > 4 && field_0xD10 == 0) {
+            field_0xD10 = 10;
         }
     } else {
         field_0xD04 = 0;
@@ -1938,259 +1838,186 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
         }
     }
 
-    // Multiplier selection ladder.
-    if (resFlag10 != 0 && resFlag40 != 0) {
-        speedMul = 10.0f;
+    if (resFlag10 && resFlag40) {
+        curRange = 10.0f;
     } else if (scaleBase != 0) {
-        speedMul = 30.0f;
+        curRange = 30.0f;
     } else if (camBit15 != 0) {
-        speedMul = baseSpeed * 0.5f;
-    } else if (resFlag10 != 0) {
-        speedMul = baseSpeed * 0.5f;
-    } else if (resFlag20 != 0 && resFlag40 != 0) {
-        speedMul = 30.0f;
-    } else if (resFlag20 != 0) {
-        speedMul = baseSpeed * 0.5f;
+        curRange *= 0.5f;
+    } else if (resFlag10) {
+        curRange *= 0.5f;
+    } else if (resFlag20 && resFlag40) {
+        curRange = 30.0f;
+    } else if (resFlag20) {
+        curRange *= 0.5f;
     }
 
-    reslist<cf::CfObject*>::iterator it = list->begin();
-    while (it != list->end()) {
-        cf::CfObject* cfObj = *it;
-        cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(cfObj);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end();) {
+        bool hidden;
+        cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
         it++;
-        if (cfObj->testObj68bit6() == 0) {
-            float range = speedMul;
-            float rateDist = speedMul;
-            int boosted = 0, bit8Flag = 0, bit2Flag = 0, atMaxLevel = 0;
+        if (obj->testObj68bit6() != 0) {
+            continue;
+        }
+        float range = curRange;
+        float fadeRange = curRange;
+        bool boosted = false;
+        bool bit10Flag = false;
+        bool bit40Flag = false;
+        hidden = false;
 
-            if (cfObj->testFlag64b3() != 0) {
-                if (obj->CfObject_getProgressHigh() == 0.0f) {
-                    atMaxLevel = 1;
+        if (obj->testFlag64b3() != 0 && obj->CfObject_getProgressHigh() == 0.0f) {
+            hidden = true;
+        }
+        if (obj->getBit2_64() != 0) {
+            int type = static_cast<cf::CfObjectEne*>(obj)->getEneBdatColumn("ene_type").b;
+            if (!resFlag10) {
+                fadeRange = range;
+                if ((type & 0x04) != 0 && !resFlag10) {
+                    fadeRange *= 3.0f;
+                    boosted = true;
+                    range = fadeRange;
                 }
             }
-            if (cfObj->getBit2_64() != 0) {
-                // Name-probe on the owning enemy (CfObjectMove base at +0x3e9c);
-                // bits 4/3/1 of the result select the per-object branches.
-                u8 b18 = (u8)static_cast<cf::CfObjectEne*>(cfObj)->getEneBdatColumn("ene_type");
-                if (resFlag10 == 0) {
-                    rateDist = range;
-                    if ((b18 & 0x10) != 0) {
-                        rateDist = speedMul * 3.0f;
-                        boosted = 1;
-                        range = rateDist;
-                    }
-                }
-                if ((b18 & 0x08) != 0) {
-                    bit8Flag = 1;
-                }
-                if ((b18 & 0x02) != 0) {
-                    bit2Flag = 1;
-                }
+            if ((type & 0x10) != 0) {
+                bit10Flag = true;
             }
-            if (cfObj->testObj68mask(8) != 0 || cfObj->testObj64bit16() != 0) {
-                cfObj->setObj6Cbit0();
-                goto next;
+            if ((type & 0x40) != 0) {
+                bit40Flag = true;
             }
-            if (camFlag200 != 0) {
-                if (cfObj->andObj6Cmask(2) != 0) {
-                    goto next;
-                }
-                cfObj->setObj6Cbit1();
-                goto next;
+        }
+        if (obj->testObj68mask(8) != 0 || obj->testObj64bit16() != 0) {
+            obj->setObj6Cbit0();
+            continue;
+        }
+        if (camFlag) {
+            if (obj->andObj6Cmask(2) == 0) {
+                obj->setObj6Cbit1();
             }
-            if (anchor == 0) {
-                goto next;
-            }
-            int sel = (bit8Flag != 0 || bit2Flag != 0) ? 1 : 0;
-            float pickedSpeed = (bit8Flag != 0 || bit2Flag != 0) ? baseSpeed : speedMul;
-            s32 df = cfObj->getBit2_64();
-            float tmp20 = 0;               // sp+0x20 out-param of checkAudibleDistance
-            s32 audible = checkAudibleDistance(0, pickedSpeed, base30, *obj->CfObject_getPosVector(),
-                                               df, boosted, &tmp20, 0);
-            if (bit8Flag != 0) {                audible = 1;
-            } else if (bit2Flag != 0) {
-                ml::CVec3* pos2 = obj->CfObject_getPosVector();
-                if (ml::math::abs(base30.y - pos2->y) < sReslistGaugeB) {
-                    audible = 1;
+            continue;
+        }
+        if (anchor == 0) {
+            continue;
+        }
+
+        float dist;
+        bool special = bit10Flag || bit40Flag;
+        float testRange = special ? baseRange : curRange;
+        u32 inRange = checkAudibleDistance(0, testRange, basePos, *obj->CfObject_getPosVector(),
+                                           obj->getBit2_64(), boosted, &dist, 0);
+        if (bit10Flag) {
+            inRange = 1;
+        } else if (bit40Flag) {
+            float limit = sReslistGaugeB;
+            inRange = ml::math::abs(basePos.y - obj->CfObject_getPosVector()->y) < limit;
+        }
+        if (hidden) {
+            inRange = 0;
+        }
+
+        if (inRange != 0) {
+            if (!obj->testFlags(0x00100000)) {
+                if (obj->andObj6Cmask(2) == 0) {
+                    obj->setObj6Cbit1();
                 }
-            }
-            if (atMaxLevel != 0) {
-                audible = 0;
-            }
-            if (audible != 0) {
-                goto big15;
-            }
-            // r15==0 path: controller-view status walk.
-            if (cfObj->testFlags(0x800)) {
-                goto ctrl_tail;
-            }
-            if (cfObj->getBit2_64() == 0 || audible != 0) {
-                goto ctrl_tail;
-            }
-            {
-                // The enemy owning this CfObjectMove base (+0x3e9c).
-                cf::CfObjectEne* ctrl = static_cast<cf::CfObjectEne*>(cfObj);
-                int slotBusy = 0;
-                if (ctrl->CActorParam_isBattleLocked() != 0 ||
-                    ctrl->testObj6Cbit27() != 0) {
-                    slotBusy = 1;
-                }
-                if (slotBusy != 0) {
-                    goto loop_end;
-                }
-                if (resFlag10 != 0 && resFlag40 != 0) {
-                    if (testMode15F0Range(ctrl) == 0) {
-                        goto bc8;
-                    }
-                    if (cfObj->testObj6Cmask(2) != 0) {
-                        goto loop_end;
-                    }
-                    if (cfObj->testObj6Cmask(0x400) != 0) {
-                        cfObj->setObj6Cbit0();
-                        goto loop_end;
-                    }
-                    cfObj->setObj6Cbit1();
-                    cfObj->orObj6Cmask(0x400);
-                    goto loop_end;
-                }
-            bc8:
-                slotBusy = hudCtrlSlot46(ctrl);
-                if (slotBusy != 0) {
-                    goto loop_end;
-                }
-                if (ctrl->get_u16_45C0() != 0) {
-                    cf::CfObjectMove* obj2 = &static_cast<cf::CfObjectMove&>(*ctrl);
-                    if (obj2->testObj64bit26() != 0) {
-                        removeManagedObject(obj2);
-                    } else if (lookupCA0BySelf(static_cast<cf::CfObjectEne*>(obj2)) == 0) {
-                        removeManagedObject(obj2);
-                    }
-                    goto loop_end;
-                }
-                if (slotBusy != 0) {
-                    goto loop_end;
-                }
-                if (resE24 != 0) {
-                    removeManagedObject(&static_cast<cf::CfObjectMove&>(*ctrl));
-                } else {
-                    cfObj->orObj68bits5_6();
-                }
-                goto loop_end;
-            }
-        big15:
-            // r15!=0 path: emit the {object, weight} event record.
-            if (!cfObj->testFlags(0x10)) {
-                if (cfObj->andObj6Cmask(2) != 0) {
-                    goto next;
-                }
-                cfObj->setObj6Cbit1();
-                goto next;
-            }
-            {
-                // Retail reuses the dead base-position slot (sp+0x30) as the
-                // B4B88 scratch record.
-                if (evtTypeSlot80(static_cast<cf::CfObjectMove*>(cfObj), &base30, range) != 0) {
-                    cfObj->setObj6Cbit1();
-                    goto next;
-                }
-                if (cfObj->testObj6Cmask(1) == 0) {
-                    if (bit8Flag != 0 || bit2Flag != 0) {
-                        cfObj->setObj6Cbit0();
-                    }
+            } else if (evtTypeSlot80(obj, &basePos, range) != 0) {
+                obj->setObj6Cbit1();
+            } else {
+                if (obj->testObj6Cmask(1) == 0 && (bit10Flag || bit40Flag)) {
+                    obj->setObj6Cbit0();
                 }
                 SortEntry rec;
-                rec.mPointer = cfObj;
-                if (bit8Flag != 0 || bit2Flag != 0) {
+                rec.mPointer = obj;
+                if (bit10Flag || bit40Flag) {
                     rec.mValue = 0.1f;
-                } else if (boosted != 0) {
-                    ml::CVec3* p = obj->CfObject_getPosVector();
-                    float bv = ml::math::abs(p->y - base30.y);
-                    rec.mValue = (tmp20 + bv) / 3.0f;
+                } else if (boosted) {
+                    rec.mValue =
+                        (dist + ml::math::abs(obj->CfObject_getPosVector()->y - basePos.y)) / 3.0f;
                 } else {
-                    ml::CVec3* p = obj->CfObject_getPosVector();
-                    float bv = ml::math::abs(p->y - base30.y);
-                    rec.mValue = 4.0f * bv + tmp20;
+                    rec.mValue =
+                        dist + 4.0f * ml::math::abs(obj->CfObject_getPosVector()->y - basePos.y);
                 }
                 cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
-                if (owner != 0 &&
-                    testMode15F0Range(static_cast<cf::CfObjectEne*>(owner)) != 0) {
+                if (owner != 0 && testMode15F0Range(static_cast<cf::CfObjectEne*>(owner)) != 0) {
                     rec.mValue *= 0.6f;
-                    if (static_cast<cf::CfObjectMove&>(*owner).relaySubB0Slot68() != 0) {
-                        if (static_cast<cf::CfObjectMove&>(*owner).relaySubB0Slot68() >= 5 &&
+                    if (owner->relaySubB0Slot68() != 0) {
+                        if (owner->relaySubB0Slot68() >= 5 &&
                             testMode15F0Eq(static_cast<cf::CfObjectEne*>(owner), 5) != 0) {
-                            rec.mValue = rec.mValue / 10.0f;
-                            goto emit;
+                            rec.mValue /= 10.0f;
+                        } else {
+                            rec.mValue /= owner->relaySubB0Slot68();
                         }
-                        // Raw 64-bit bit-cast of {r27, fc7c-result} minus D0.
-                        B6C8F64Conv conv;
-                        conv.w[0] = (u32)(unsigned long)scaleBase;
-                        conv.w[1] = static_cast<cf::CfObjectMove&>(*owner).relaySubB0Slot68();
-                        rec.mValue = rec.mValue / (float)conv.w[1];
                     }
                 }
-            emit:
                 listSrc->push_back(rec);
             }
-            goto next;
-        ctrl_tail:
-            // Controller tail (.L_800B6C7C): slot-0x74 probe selects whether
-            // the removal flag path runs; slot-0x7C gates it otherwise.
-            if (obj->CfObject_isMoveActiveNow() != 0) {
-                if (cfObj->andObj6Cmask(2) == 0) {
-                    cfObj->setObj6Cbit1();
-                }
-                goto loop_end;
-            }
-            if (obj->CfObject_notifyMemberRemoved() == 0) {
-                goto loop_end;
-            }
-            if (cfObj->andObj6Cmask(2) != 0) {
-                goto loop_end;
-            }
-            cfObj->setObj6Cbit1();
-            goto loop_end;
-        next:
-            // Fade/level application driven by the residual speed delta.
-            if (cfObj->testObj68mask(0xc00) != 0) {
-                goto loop_end;
-            }
-            if (cfObj->testObj68mask(0x10) == 0) {
-                goto loop_end;
-            }
-            if (cf::CfGameManager::isGlobalCamFlagSet(0x980) != 0) {
-                goto loop_end;
-            }
-            {
-                float distDelta = rateDist - tmp20;
-                if (gFlag20 != 0 && cfObj->getBit2_64() != 0 && obj->CfObject_isMoveActiveNow() != 0) {
-                    static_cast<cf::CfObjectMove*>(obj)->setMoveSpeedGated(20.0f);
-                    goto loop_end;
-                }
-                if (bit8Flag != 0 || bit2Flag != 0) {
-                    if (cfObj->getBit2_64() != 0 &&
-                        obj->CfObject_getProgressLow() > 0.0f) {
-                        static_cast<cf::CfObjectMove*>(obj)->setMoveSpeedGated(20.0f);
+
+            // Fade the model out over the last two units of its range.
+            if (obj->testObj68mask(0xc00) == 0 && obj->testObj68mask(0x00100000) != 0 &&
+                cf::CfGameManager::isGlobalCamFlagSet(0x09800000) == 0) {
+                float remaining = fadeRange - dist;
+                if (gFlag20 != 0 && obj->getBit2_64() != 0 && obj->CfObject_isMoveActiveNow() != 0) {
+                    obj->setMoveSpeedGated(20.0f);
+                } else if (bit10Flag || bit40Flag) {
+                    if (obj->getBit2_64() != 0 && obj->CfObject_getProgressLow() > 0.0f) {
+                        obj->setMoveSpeedGated(20.0f);
                     }
-                    if (obj->getSubModel() == 0) {
-                        goto loop_end;
+                    if (obj->getSubModel() != 0) {
+                        obj->getSubModel()->vfunc88(0);
                     }
-                    obj->getSubModel()->vfunc88(0);
-                    goto loop_end;
-                }
-                if (distDelta > 2.0f) {
+                } else if (remaining <= 2.0f) {
+                    float blend = 0.5f * (2.0f - remaining);
+                    if (blend < 0.0f) {
+                        blend = 0.0f;
+                    } else if (blend > 1.0f) {
+                        blend = 1.0f;
+                    }
+                    obj->CfObjectModel_setModelRate(1.0f - blend);
+                } else if (remaining > 2.0f) {
                     obj->CfObjectModel_setModelRate(1.0f);
-                    goto loop_end;
                 }
-                float blend = 2.0f - distDelta;
-                blend *= 0.5f;
-                if (blend < 0.0f) {
-                    blend = 0.0f;
-                } else if (blend > 1.0f) {
-                    blend = 1.0f;
-                }
-                obj->CfObjectModel_setModelRate(1.0f - blend);
             }
-        loop_end:;
+        } else if (!obj->testFlags(0x08000000) && obj->getBit2_64() != 0 && inRange == 0) {
+            cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(obj);
+            int busy = 0;
+            if (enemy->CActorParam_isBattleLocked() != 0 || enemy->testObj6Cbit27() != 0) {
+                busy = 1;
+            }
+            if (busy != 0) {
+                continue;
+            }
+            if (resFlag10 && resFlag40 && testMode15F0Range(enemy) != 0) {
+                if (obj->testObj6Cmask(2) == 0) {
+                    if (obj->testObj6Cmask(0x04000000) != 0) {
+                        obj->setObj6Cbit0();
+                    } else {
+                        obj->setObj6Cbit1();
+                        obj->orObj6Cmask(0x04000000);
+                    }
+                }
+                continue;
+            }
+            busy = hudCtrlSlot46(enemy);
+            if (busy != 0) {
+                continue;
+            }
+            if (enemy->get_u16_45C0() != 0) {
+                if (enemy->testObj64bit26() != 0) {
+                    removeManagedObject(enemy);
+                } else if (lookupCA0BySelf(enemy) == 0) {
+                    removeManagedObject(enemy);
+                }
+            } else if (busy == 0) {
+                if (resE24 != 0) {
+                    removeManagedObject(enemy);
+                } else {
+                    obj->orObj68bits5_6();
+                }
+            }
+        } else if (obj->CfObject_isMoveActiveNow() != 0 || obj->CfObject_notifyMemberRemoved() != 0) {
+            if (obj->andObj6Cmask(2) == 0) {
+                obj->setObj6Cbit1();
+            }
         }
     }
 }
@@ -2216,10 +2043,7 @@ void UnkClass_805764CC::reloadMatchingItems(reslist<cf::CfObject*>* list) {
             cf::CfObjectEne* p = static_cast<cf::CfObjectEne*>(*it);
             it++;
             if (p->testObj68bit6() == 0) {
-                // Retail narrows the column word through a stack word (lbz).
-                BdatValue col;
-                col.w = p->getEneBdatColumn("POP_TIME");
-                u8 matched = col.b;
+                u8 matched = p->getEneBdatColumn("POP_TIME").b;
                 if (matched != 0 && CPartsChange_CheckReloadGate(ctx, matched) == 0 &&
                     p->hasActorStatus(0x802) != 0) {
                     CfObjectMove_setRegionAttached(&static_cast<cf::CfObjectMove&>(*p), 0);
@@ -2277,7 +2101,7 @@ void scanTboxByXY() {
 
 // us-800b5680 - processSortedBuffer
 // Post-processing pass over the sorted scratch buffer built by gatherSpeedEntries:
-// sort it (qsortEntries with the cmpFloatAt4 comparator), run the
+// sort it by weight (std::sort with cmpFloatAt4), run the
 // resource-flag side effects once, then walk the entries. Each live entry is
 // either flagged via setObj6Cbit1/setObj6Cbit0 (depending on the D10 gate
 // and the running count), and its id (+0x70 value) is appended to the local
@@ -2285,14 +2109,14 @@ void scanTboxByXY() {
 // weight from CfObjectMove::relaySubB0Slot68.
 void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
     SortEntry* end = buf->end();
-    qsortEntries(buf->begin(), end, cmpFloatAt4);
+    std::sort(buf->begin(), end, cmpFloatAt4);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
     if (getUnk80664658() != 0) {
         getUnk80664658()->testFlag15();
     }
     testResInfoFlag(0x20);
-    bool hasVal = (s16)field_0xD10 != 0;
+    bool hasVal = field_0xD10 != 0;
     bool lateFlag = gflagGateMask8() != 0 && getGlobalU16_4314() >= 4;
     // Dedup list + count cursor; push_back writes the count at +0x380, so the
     // scratch must span that far (retail frame: spill @ sp+0x8, it @ sp+0xc).
@@ -2831,19 +2655,21 @@ u32 UnkClass_805764CC::fileObjectIntoPools(cf::CfObject* obj) {
 
 // ------------------------------------------------------------------
 // us-800b4660 - removeRingEntry
+// Index of the entry equal to *itemPtr, searched from the tail, or -1.
+static inline s32 findRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) { // name-guess
+    for (s32 i = ring->unkB00 - 1; i >= 0; i--) {
+        if (ring->unkAF8[(ring->unkAFC + i) % ring->unkB04] == *itemPtr) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 // Remove the entry equal to *itemPtr from the sorted ring buffer,
 // compacting from whichever side of the removal point is closer.
 // Returns the removed index, or -1 when not found.
 s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) {
-    s32 idx;
-    for (idx = ring->unkB00 - 1; idx >= 0; idx--) {
-        cf::CfObject** buf = ring->unkAF8;
-        if (buf[(ring->unkAFC + idx) % ring->unkB04] == *itemPtr) {
-            goto found;
-        }
-    }
-    idx = -1;
-found:
+    s32 idx = findRingEntry(ring, itemPtr);
     if (idx == -1) {
         return idx;
     }
@@ -2869,267 +2695,61 @@ found:
     return idx;
 }
 
-// ------------------------------------------------------------------
-// us-800b5c58 - qsortEntriesIndirect
-// Quicksort driver over 8-byte SortEntry pairs. `cmp` points at a word
-// holding the comparison callable (vtable slot 0 for functors). Pivots are
-// dithered by a rotating static so equal-key ranges split irregularly;
-// ranges of <=20 entries fall back to the insertion-sort finisher.
-// Retail prologue calls _savegpr_25/_restgpr_25 runtime helpers (MSL-style
-// object compiled without -use_lmw_stmw).
-void qsortEntriesIndirect(SortEntry* first, SortEntry* last, SortEntryCompare& cmp) {
-    for (;;) {
-        s32 count = last - first;
-        if (count <= 1) {
-            return;
-        }
-        if (count <= 20) {
-            selectSortEntries(first, last, cmp);
-            return;
-        }
-        int j = sQsortIndirectPivotJitter;
-        SortEntry* p1 = first + (count / 4 + j % 5);
-        int k = j + 1;
-        if (k >= 5) {
-            k -= 5;
-        }
-        SortEntry* p2 = first + (3 * count / 4 + k % 5);
-        int nextJ = k + 1;
-        if (nextJ >= 5) {
-            sQsortIndirectPivotJitter = -4;
-        } else {
-            sQsortIndirectPivotJitter = nextJ;
-        }
-        // Median-of-3 anchor: the slot just below `last`, reused as the
-        // partition sentinel.
-        SortEntry* end = last - 1;
-        insertSortTriple(p1, p2, end, cmp);
-
-        // Hoare partition with the median element parked at last-1.
-        SortEntry* piv = end;
-        SortEntry* hi = end;
-        SortEntry* lo = first;
-        while (cmp(lo, piv) != 0) {
-            ++lo;
-        }
-        do {
-            --hi;
-            if (lo == hi) {
-                break;
-            }
-        } while (cmp(hi, piv) == 0);
-        if (lo < hi) {
-            // First partition iteration peeled; the trailing loop shares one
-            // scan-pair copy (matches retail's two swap bodies / two scans).
-            {
-                swapSortEntries(lo, hi);
-            }
-            for (;;) {
-                do {
-                    ++lo;
-                } while (cmp(lo, piv) != 0);
-                do {
-                    --hi;
-                } while (cmp(hi, piv) == 0);
-                if (lo >= hi) {
-                    break;
-                }
-                swapSortEntries(lo, hi);
-            }
-        }
-
-        if (lo == first) {
-            // Nothing sorted below lo: swap the stuck first element with
-            // the pivot slot, then re-scan comparing everything to *first.
-            swapSortEntries(lo, piv);
-            ++lo;
-            hi = last - 1;
-            while (lo != last && cmp(first, lo) == 0) {
-                ++lo;
-            }
-            if (lo < hi) {
-                swapSortEntries(lo, hi);
-            }
-            while (lo < hi) {
-                // Unguarded rescan: retail drops the lo!=last check here.
-                while (cmp(first, lo) == 0) {
-                    ++lo;
-                }
-                do {
-                    --hi;
-                } while (cmp(first, hi) != 0);
-                if (lo >= hi) {
-                    break;
-                }
-                swapSortEntries(lo, hi);
-                ++lo;
-            }
-            first = lo;
-        } else {
-            // Recurse into the smaller half; loop on the larger one.
-            s32 leftCnt = lo - first;
-            s32 rightCnt = last - lo;
-            if (leftCnt >= rightCnt) {
-                qsortEntriesIndirect(lo, last, cmp);
-                last = lo;
-            } else {
-                qsortEntriesIndirect(first, lo, cmp);
-                first = lo;
-            }
+// True when any object of the C08 list is inside the collision volume.
+// name-guess: inlined in retail
+static inline bool collHitsPooledObject(cf::CfObjectColl* coll) {
+    reslist<cf::CfObject*>* list = getReslistC08();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        if (coll->loadResourceTimed(*it, 0, 0.0f)) {
+            return true;
         }
     }
+    return false;
 }
 
-// ------------------------------------------------------------------
-// us-800b58a8 - qsortEntries
-// Same driver as qsortEntriesIndirect but with a plain function-pointer compare;
-// the callee takes its address (a stack slot) instead of the value.
-// Floor: this group (qsortEntries, qsortEntriesIndirect, insertSortTriple,
-// selectSortEntries) is retail's MSL std::sort<SortEntry*, cmp> instantiation
-// (sort<F>, sort<F&>, __sort132, __selection_sort). Written out by hand because
-// retail calls __selection_sort out of line here while CPartsChange (same
-// -inline noauto flags) inlines it, and no single stl/algorithm header lets
-// both TUs match. std::sort with this header is otherwise instruction-identical.
-void qsortEntries(SortEntry* first, SortEntry* last, SortEntryCompare cmp) {
-    for (;;) {
-        s32 count = last - first;
-        if (count <= 1) {
-            return;
-        }
-        if (count <= 20) {
-            selectSortEntries(first, last, cmp);
-            return;
-        }
-        int j = sQsortDirectPivotJitter;
-        SortEntry* p1 = first + (count / 4 + j % 5);
-        int k = j + 1;
-        if (k >= 5) {
-            k -= 5;
-        }
-        SortEntry* p2 = first + (3 * count / 4 + k % 5);
-        int nextJ = k + 1;
-        if (nextJ >= 5) {
-            sQsortDirectPivotJitter = -4;
-        } else {
-            sQsortDirectPivotJitter = nextJ;
-        }
-        // Median-of-3 anchor: the slot just below `last`, reused as both
-        // the partition pivot and the descending cursor.
-        SortEntry* end = last - 1;
-        insertSortTriple(p1, p2, end, cmp);
-
-        SortEntry* hi = end;
-        SortEntry* lo = first;
-        while (cmp(lo, end) != 0) {
-            ++lo;
-        }
-        do {
-            --hi;
-            if (lo == hi) {
-                break;
-            }
-        } while (cmp(hi, end) == 0);
-        while (lo < hi) {
-            SortEntry t = *lo;
-            *lo = *hi;
-            *hi = t;
-            do {
-                ++lo;
-            } while (cmp(lo, end) != 0);
-            do {
-                --hi;
-            } while (cmp(hi, end) == 0);
-        }
-
-        if (lo == first) {
-            // Nothing sorted below lo: swap the stuck first element with
-            // the pivot slot, then re-scan comparing everything to *first.
-            SortEntry t = *lo;
-            *lo = *end;
-            *end = t;
-            ++lo;
-            hi = last - 1;
-            while (lo != last && cmp(first, lo) == 0) {
-                ++lo;
-            }
-            if (lo < hi) {
-                SortEntry t2 = *lo;
-                *lo = *hi;
-                *hi = t2;
-            }
-            while (lo < hi) {
-                while (lo != last && cmp(first, lo) == 0) {
-                    ++lo;
-                }
-                do {
-                    --hi;
-                } while (cmp(first, hi) != 0);
-                if (lo >= hi) {
-                    break;
-                }
-                SortEntry t3 = *lo;
-                *lo = *hi;
-                *hi = t3;
-                ++lo;
-            }
-            first = lo;
-        } else {
-            s32 leftCnt = lo - first;
-            s32 rightCnt = last - lo;
-            if (leftCnt >= rightCnt) {
-                qsortEntriesIndirect(lo, last, cmp);
-                last = lo;
-            } else {
-                qsortEntriesIndirect(first, lo, cmp);
-                first = lo;
-            }
-        }
-    }
+// Squared horizontal length.
+// name-guess: inlined in retail
+static inline float lenXZSq(const ml::CVec3& v) {
+    return v.x * v.x + v.z * v.z;
 }
 
 // ------------------------------------------------------------------
 // Per-frame scan over the object reslist (getReslistBC8): find the closest
 // object matching the caller's acquisition request and drive the global
 // event flags / sequence counters accordingly.
-// extern "C": retail exports this entry under the unmangled name.
 s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
-    u32 flags = gmGameFlags;
-    u8 b64 = 0, b63 = 0, b62 = 0, b61 = 0;
-    int flagR20 = 0;
-    int flagR19 = 0;
-
-    // Gate-bit ladder over the flag word. Kept as three separate masked
-    // temps (bit6, bit13, bit9-record-test) so MWCC cannot fold them into a
-    // single andis. like retail never does.
-    u32 mA = flags & 0x02000000;
-    u32 mB = flags & 0x00040000;
-    int t9 = (flags & 0x00400000) != 0;
-    u32 gate69 = ((mA | (flags & 0x00400000)) != 0) ? 1 : 0;
-    u32 gate13 = (mB != 0) ? 1 : 0;
-    u8 eligible = 1;
-    {
-        int cond = 1;
-        if (!t9 && gate13 == 0) {
-            cond = 0;
-        }
-        if (cond == 0 && gate69 == 0) {
-            eligible = 0;
-        }
-    }
-    u8 b65 = (flags & 0x40) == 0 ? 1 : 0;
-    int gateBits = ((flags & 0x80000) | (flags & 0x4)) != 0 ? 1 : 0;
-
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
-    u32 sp68 = cf::CfGameManager::isSceneActive();
+    bool b64 = false;
+    bool b63 = false;
+    bool flagR20 = false;
+    bool flagR19 = false;
+    bool b62 = false;
+    bool b61 = false;
+
+    int gate69 = (gmGameFlags & 0x02000400) != 0;
+    u32 mask13 = gmGameFlags & 0x00040000;
+    int gate13 = mask13 != 0;
+    int eligible = 1;
+    int inEvent = 1;
+    if ((gmGameFlags & 0x00400000) == 0 && gate13 == 0) {
+        inEvent = 0;
+    }
+    if (inEvent == 0 && gate69 == 0) {
+        eligible = 0;
+    }
+    bool b65 = cf::CfGameManager::checkUnkFlag(6);
+    bool gateBits = (gmGameFlags & 0x00080004) != 0;
+
+    u32 sp68 = gm->isSceneActive();
     u32 sp6C = gm->isSceneReadyForInput();
 
     if (arg == 0 || !arg->CfObject_isMoveActiveNow()) {
         return 0;
     }
-    if ((gmGameFlags & 0x80) == 0) {   // retail reloads the flag word here
+    if ((gmGameFlags & 0x80) == 0) {
         return 0;
     }
-    if (gateBits != 0) {
+    if (gateBits) {
         return 0;
     }
 
@@ -3138,7 +2758,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     reslist<cf::CfObject*>::iterator node = list->begin();
     ml::CVec3 accum;
     accum.setZero();
-    u8 b60 = 0;
+    bool b60 = false;
 
     // A running chain attack suppresses acquisition candidates.
     if (cf::CBattleManager::getInstance() != 0) {
@@ -3156,75 +2776,67 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
         statusObj = 0;
     }
 
-    float minDistSq = 1e+07f;
     u32 inEventRange = cf::CfGameManager::isPlayerInEventRange(0);
+    float minDistSq = 1e+07f;
     cf::CfObjectColl* bestObj = 0;
-    int found = 0;
+    bool found = false;
 
     while (node != list->end()) {
         cf::CfObjectColl* item = static_cast<cf::CfObjectColl*>(*node);
         if ((item->unk64 & 0x4000) == 0) {
             ml::CVec3 pos = *item->CfObject_getPosVector();
-            int keep = 1;
-            s32 t = item->field_0x94;
-            if (t == 4) {
-                if (inEventRange == 0) {
-                    keep = 0;
-                }
-            } else if (t == 5) {
-                keep = 0;
+            bool keep = true;
+            if (item->field_0x94 == 4 && inEventRange == 0) {
+                keep = false;
+            } else if (item->field_0x94 == 5) {
+                keep = false;
                 if ((u16)item->field_0x9C == 1) {
                     if (item->loadResourceTimed(arg, 0, 0.0f)) {
                         minDistSq = 0.0f;
                         bestObj = item;
-                        found = 1;
-                        flagR19 = 1;
-                    } else {
-                        if (statusObj == 0 && item->loadResourceTimed(arg, 0, 75.0f)) {
-                            ml::CVec3 diff = *arg->CfObject_getPosVector() - *item->CfObject_getPosVector();
-                            // Horizontal (XZ) distance: y is never squared.
-                            float d = diff.z * diff.z + diff.x * diff.x;
-                            if (d < minDistSq) {
-                                minDistSq = d;
-                                bestObj = item;
-                            }
+                        found = true;
+                        flagR19 = true;
+                    } else if (statusObj == 0 && item->loadResourceTimed(arg, 0, 75.0f)) {
+                        float d = lenXZSq(*arg->CfObject_getPosVector() - *item->CfObject_getPosVector());
+                        if (d < minDistSq) {
+                            minDistSq = d;
+                            bestObj = item;
                         }
                         if (statusObj == 0 && item->loadResourceTimed(arg, 0, 10.0f)) {
-                            if (eligible == 0 && sp6C != 0) {
-                                flagR19 = 1;
+                            if (!eligible && sp6C != 0) {
+                                flagR19 = true;
                             }
                         }
                     }
                 }
             }
-            if (b60 != 0) {
-                keep = 0;
+            if (b60) {
+                keep = false;
             }
             // Retail issues this probe even when the candidate is rejected.
             int ab = item->loadResourceTimed(arg, 0, 0.0f);
-            if (keep != 0 && ab != 0) {
-                b64 = 1;
+            if (keep && ab != 0) {
+                b64 = true;
                 u32 f9c = item->field_0x9C;
-                s32 ty = item->field_0x94;
-                if (ty == 3) {
-                    if (eligible == 0) {
+                if (item->field_0x94 == 3) {
+                    if (!eligible) {
                         cf::CfGameManager::func_8008372C(
                             item->mNames[0].c_str(), item->mNames[1].c_str(), item->field_0x74);
                     }
-                    b62 = 1;
+                    b62 = true;
                 }
-                ty = item->field_0x94;
-                if (ty == 4 && eligible == 0 && sp68 == 0 && inEventRange != 0 && found == 0) {
-                    if ((item->mFlags68 & 0x80000) == 0) {
+                s32 ty = item->field_0x94;
+                if (ty == 4 && !eligible && sp68 == 0 && inEventRange != 0 && !found) {
+                    if (!item->isFlagSet(0x80000)) {
                         item->mFlags68 |= 0x80000;
-                        if ((item->field_0x158 & 0x300) == 0) {
-                            CtrlRemote_SetSharedBit(0x3f, f9c >> 16);
+                        if ((item->field_0x158 & 0x300) != 0) {
+                            CtrlRemote_SetSharedBit(0x3f, item->field_0x9C >> 16);
                         }
                         if (item->testResIdReady() != 0) {
-                            UIWin_Create44EE4Win(f9c >> 16, 1);
+                            UIWin_Create44EE4Win(item->field_0x9C >> 16, 1);
                         } else {
                             item->setResIdReady(1);
-                            if ((item->field_0x158 & 0x200) != 0) {
+                            if ((item->field_0x158 & 0x300) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
                                 u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;
                                 cf::CfGameManager::setEventManagerValue(0x61, n);
@@ -3239,67 +2851,49 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                                 } else if (n == 0x96) {
                                     cf::CfGameManager::queueEventId(0x65);
                                 }
-                                if ((item->field_0x158 & 0x400) != 0) {
-                                    n = cf::CfGameManager::getEventValue40(0x66) + 1;
-                                    cf::CfGameManager::setEventManagerValue(0x66, n);
-                                    if (n == 1) {
-                                        cf::CfGameManager::queueEventId(0x66);
-                                    } else if (n == 6) {
-                                        cf::CfGameManager::queueEventId(0x67);
-                                    } else if (n == 0xc) {
-                                        cf::CfGameManager::queueEventId(0x68);
-                                    }
+                            }
+                            if ((item->field_0x158 & 0x200) != 0) {
+                                u32 n = cf::CfGameManager::getEventValue40(0x66) + 1;
+                                cf::CfGameManager::setEventManagerValue(0x66, n);
+                                if (n == 1) {
+                                    cf::CfGameManager::queueEventId(0x66);
+                                } else if (n == 6) {
+                                    cf::CfGameManager::queueEventId(0x67);
+                                } else if (n == 0xc) {
+                                    cf::CfGameManager::queueEventId(0x68);
                                 }
                             }
                         }
                     }
-                    b61 = 1;
-                    cf::CfGameManager::setEventCounterA(f9c >> 16);
+                    b61 = true;
+                    cf::CfGameManager::setEventCounterA(item->field_0x9C >> 16);
                 } else if (f9c != 0) {
                     u32 lo = (f9c >> 20) & 0x7f;
                     u32 hi = (f9c >> 10) & 0x3ff;
                     u32 id = f9c & 0x3ff;
                     if (ty == 2) {
                         cf::CfGameManager::toggleFlag10(lo, hi, id);
-                        flagR20 = 1;
-                    } else if (ty == 0) {
-                        if (gate69 == 0 && gate13 == 0 &&
-                            (gmGameFlags & 0x400) == 0 &&
-                            flagR20 == 0 && flagR19 == 0 &&
-                            (gmGameFlags & 0x40) == 0) {
+                        flagR20 = true;
+                    } else if (ty == 0 && !gate69 && !gate13) {
+                        if ((gmGameFlags & 0x400) == 0 && !flagR20 && !flagR19 &&
+                            (gmGameFlags & 0x20) == 0) {
                             CfRes_runUpdatePipeline();
                             cf::CfGameManager::clearGlobalState(lo, hi, 0);
-                            b63 = 1;
+                            b63 = true;
                         }
-                    } else if (ty == 1) {
-                        if (gate69 == 0 && gate13 == 0) {
-                            ml::CVec3 out30;
-                            CollObjLerpVecPair(&out30, item);
+                    } else if (ty == 1 && !gate69 && !gate13) {
+                        ml::CVec3 out30;
+                        CollObjLerpVecPair(&out30, item);
+                        cf::CfGameManager::queueSceneEventB(lo, hi, &out30, item->mNames[0].c_str(),
+                                                            item->field_0x148);
+                    } else if (ty == 6 && !gate69 && !gate13) {
+                        if (!collHitsPooledObject(item) && (gmGameFlags & 0x00200000) == 0) {
+                            ml::CVec3 out24;
+                            CollObjLerpVecPair(&out24, item);
                             float fv = item->field_0x148;
-                            cf::CfGameManager::queueSceneEventB(
-                                lo, hi, &out30, item->mNames[0].c_str(), fv);
-                        }
-                    } else if (ty == 6) {
-                        if (gate69 == 0 && gate13 == 0) {
-                            reslist<cf::CfObject*>* lst = getReslistC08();
-                            int found = 0;
-                            // Quirk: retail passes each node's payload as the
-                            // probe's second argument on this path.
-                            for (reslist<cf::CfObject*>::iterator n2 = lst->begin(); n2 != lst->end(); ++n2) {
-                                if (item->loadResourceTimed(*n2, 0, 0.0f)) {
-                                    found = 1;
-                                    break;
-                                }
-                            }
-                            if (!found && (gmGameFlags & 0x400) == 0) {
-                                ml::CVec3 out24;
-                                CollObjLerpVecPair(&out24, item);
-                                float fv = item->field_0x148;
-                                cf::CfGameManager::queueSceneEventC(
-                                    lo, hi, &out24, item->mNames[0].c_str(),
-                                    item->field_0x15C, item->field_0x15A, item->field_0x160, item->field_0x15E,
-                                    fv);
-                            }
+                            cf::CfGameManager::queueSceneEventC(
+                                lo, hi, &out24, item->mNames[0].c_str(), item->field_0x15C,
+                                item->field_0x15A, item->field_0x160, item->field_0x15E, fv);
                         }
                     }
                 } else {
@@ -3309,10 +2903,8 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                     }
                 }
             } else {
-                // Rejected candidate: type-4 objects get their trigger bits
-                // masked down to 0x700000 (bits 16-18 kept).
                 if (item->field_0x94 == 4 && ab == 0) {
-                    item->mFlags68 &= 0x700000;
+                    item->mFlags68 &= ~0x80000;
                 }
             }
         }
@@ -3325,29 +2917,28 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
         arg->CfObject_syncMoveTarget(&accum);
     }
 
-    int fired = 0;
-    if (b63 == 0 && eligible == 0 && sp6C != 0 && bestObj != 0) {
+    bool fired = false;
+    if (!b63 && !eligible && sp6C != 0 && bestObj != 0) {
         gm->func_8008360C();
-        fired = 1;
+        fired = true;
     }
-    if (fired == 0) {
-        // Retail masks the word down to bits 9-11 rather than clearing one.
-        gmPauseFlags = gmPauseFlags & 0xe00;
+    if (!fired) {
+        gmPauseFlags &= ~0x400;
     }
-    if (b61 == 0 && eligible == 0 && sp68 == 0) {
+    if (!b61 && !eligible && sp68 == 0) {
         cf::CfGameManager::setEventCounterA(0);
     }
-    if (b63 == 0) {
-        gmGameFlags = gmGameFlags & 0x38000000;
+    if (!b63) {
+        gmGameFlags &= ~0x10;
     }
-    if (flagR20 == 0) {
-        gmGameFlags = gmGameFlags & 0x1c000000;
+    if (!flagR20) {
+        gmGameFlags &= ~0x20;
     }
-    if (b62 == 0) {
+    if (!b62) {
         gm->clearFieldFlagsA();
-    if (b65 != 0) {
-        gmGameFlags |= 8;
-    }
+        if (b65) {
+            gmGameFlags |= 8;
+        }
     }
     return b64;
 }
@@ -3363,7 +2954,7 @@ s32 scanBattleObjects() {
     // Retail expands the getInstance singleton-init sequence inline here.
     UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
     // Bit 25 of the shared event-flag word gates the pause shortcut.
-    if ((gmPauseFlags & 0x40) != 0 && mgr == 0 && (s16)inst->field_0xD10 == 0) {
+    if ((gmPauseFlags & 0x40) != 0 && mgr == 0 && inst->field_0xD10 == 0) {
         return 1;
     }
     float dt = CfT_PlayRateGet();
@@ -3456,8 +3047,8 @@ SortEntry* SpeedSortBuffer::end() {
 u32& SpeedIdBuffer::operator[](u32 index) {
     return mItems[index];
 }
-int cmpFloatAt4(SortEntry* a, SortEntry* b) {
-    return a->mValue < b->mValue;
+int cmpFloatAt4(const SortEntry& a, const SortEntry& b) {
+    return a.mValue < b.mValue;
 }
 
 int scaleAboveZero() {

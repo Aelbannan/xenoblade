@@ -407,95 +407,53 @@ const char* cf::ItemKessyouImpl::getQuestName(CItemData* rec) {
     return result;
 }
 
-// Refresh an item slot: reset the four u16 entry flags and the count, then
-// when the packed word has a family id resolve the per-kind BDAT handle
-// (kind 2 / 4..8), re-derive the item-name byte, and rebuild the 8-byte
-// records at field_08 from the +0x4A/+0x51 columns ('1'.. suffixed name
-// column).
-void cf::ItemEquipImpl::setup(CItemData* data) {
-    CItemData* item = data;
-    u32 w1 = item->field_00;
+// name-guess (inferred inlines): per-category id and rank of an item from the
+// item master table; row 0 is "no item".
+static inline u16 CItem_getMasterItemId(u32 row) {
+    BdatHeader* items = ::cf::CfBdat::spItmItemListFileData;
+    if (row != 0) {
+        return BdatValue::toU16(getBdatStringColumnValue(items, "itemID", row));
+    }
+    return 0;
+}
+static inline u8 CItem_getMasterRank(u32 row) {
+    return BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "rankType", row));
+}
+
+// Set up a weapon or armour piece: empty its gem slots, recount them, then
+// fill the gem records from the family's "jwl_skill1".. columns (three for a
+// weapon, one for armour).
+void cf::ItemEquipImpl::setup(CItemData* item) {
     item->mEntries[0] = -1;
     item->mEntries[1] = -1;
     item->mEntries[2] = -1;
     item->mEntries[3] = -1;
-    item->mCount = 0;
-    if ((w1 >> 20) != 0) {
-        BdatHeader* h = 0;
-        u32 kind = (w1 >> 16) & 0xF;
-        s32 flag = 0;
-        if (kind == 2) {
-            h = ::cf::CfBdat::spItmWpnListFileData;
-        } else {
-            // Materialized boolean keeps the retail's two separate cmplwi
-            // compares.
-            if (kind >= 4) {
-                if (kind <= 8) {
-                    flag = 1;
-                }
-            }
-        }
-        if (flag != 0) {
-            h = ::cf::CfBdat::spItmEquipListFileData;
-        }
-        if (h != 0) {
-            BdatValue t;
-            // Fresh field_00 read here: retail reloads the word from memory
-            // before extracting the row id for this call.
-            t.w = getBdatStringColumnValue(h, "jwl_slot",
-                                           (item->field_00 >> 5) & 0x7FF);
-            item->mCount = t.b;
-        }
-    }
-    if ((item->field_00 >> 20) != 0) {
-        // No cached column pointer: retail re-loads the global on every
-        // use (strlen, per-iteration mutation, and the lookup call).
+    item->reCount();
+    if (item->mWord.mId != 0) {
         s32 idx = strlen(sItemSingleColumn) - 1;
-        u32 w2 = item->field_00;
-        u32 kind = (w2 >> 16) & 0xF;
-        u32 row = (w2 >> 5) & 0x7FF;
-        BdatHeader* handle = 0;
+        u32 kind = item->mWord.mKind;
+        u32 row = item->mWord.mRow;
         s32 bound = 0;
-        s32 flag = 0;
+        BdatHeader* handle = 0;
         if (kind == 2) {
             handle = ::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
         } else {
-            if (4 <= kind) {
-                if (kind <= 8) {
-                    flag = 1;
-                }
+            bool isArmor = 4 <= kind && kind <= 8;
+            if (isArmor) {
+                handle = ::cf::CfBdat::spItmEquipListFileData;
+                bound = 1;
             }
         }
-        if (flag != 0) {
-            handle = ::cf::CfBdat::spItmEquipListFileData;
-            bound = 1;
-        }
         if (bound != 0) {
-            CItemRec* rec = item->mGems;
             for (s32 i = 0; i < bound; i++) {
-                sItemSingleColumn[idx] = (char)(0x31 + i);
+                char* col = sItemSingleColumn;
+                col[idx] = '1' + i;
                 BdatValue t;
-                t.w = getBdatStringColumnValue(handle, sItemSingleColumn, row);
-                u16 v = t.h;
-                if (v != 0) {
-                    // Retail re-tests the row value before the name-column
-                    // lookup.
-                    u16 v2 = 0;
-                    if (t.h != 0) {
-                        BdatValue t3;
-                        t3.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData,
-                                                        "itemID",
-                                                        t.h);
-                        v2 = t3.h;
-                    }
-                    BdatValue t4;
-                    t4.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData,
-                                                    "rankType",
-                                                    t.h);
-                    rec->packFromBdat(v, v2, 1, t4.b);
+                t.w = getBdatStringColumnValue(handle, col, row);
+                if (t.h != 0) {
+                    item->mGems[i].packFromBdat(t.h, CItem_getMasterItemId(t.h), 1, CItem_getMasterRank(t.h));
                 }
-                rec++;
             }
         }
     }
@@ -960,25 +918,16 @@ u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
 // for each of the 11 slots.
 s32 CItem_slotCnt(u32 kind) {
     s32 count = 0;
-    u32 i = 1;
-    do {
+    for (u32 i = 1; i <= 11; i++) {
         if (kind == 3) {
-            CItemBlock* blk = spItemBlock;
-            s32 n8 = (i - 1) * 8;
-            const CItemGemOwner* tbl = blk->mGemOwners;
-            if (tbl[n8 + 0].mSlot > 0) count++;
-            if (tbl[n8 + 1].mSlot > 0) count++;
-            if (tbl[n8 + 2].mSlot > 0) count++;
-            if (tbl[n8 + 3].mSlot > 0) count++;
-            if (tbl[n8 + 4].mSlot > 0) count++;
-            if (tbl[n8 + 5].mSlot > 0) count++;
-            if (tbl[n8 + 6].mSlot > 0) count++;
-            if (tbl[n8 + 7].mSlot > 0) count++;
+            for (int j = 0; j < 8; j++) {
+                CItemGemOwner* owner = CItemBlock_getGemOwner(i, j);
+                if (owner->mSlot > 0) count++;
+            }
         } else if (CItemBlock_testKindFlag(i, kind) != 0) {
             count++;
         }
-        i++;
-    } while (i <= 11);
+    }
     return count;
 }
 
@@ -2340,7 +2289,7 @@ void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
         }
         // Two picks of the same item family in a row: drop the newer one.
         if ((s32)count > 1 && added > 1) {
-            s32 last = (s32)mCount - 1;
+            s32 last = getCount() - 1;
             if (last >= 1 && mItems[last].mWord.mId == mItems[last - 1].mWord.mId) {
                 added--;
                 mCount--;
@@ -2382,7 +2331,7 @@ void CItemFour::rollWeighted4B(u32 item, u32 count) {
         }
         // Two picks of the same item family in a row: drop the newer one.
         if ((s32)count > 1 && added > 1) {
-            s32 last = (s32)mCount - 1;
+            s32 last = getCount() - 1;
             if (last >= 1 && mItems[last].mWord.mId == mItems[last - 1].mWord.mId) {
                 added--;
                 mCount--;
@@ -2455,18 +2404,12 @@ void CItem_clearSharedBox() {
 // and a free slot. Returns whether the block's record count changed.
 s32 CItem_rollBoxEntry(s32 type, u32 row) {
     CItemFour* blk = &sCItemFourSharedBlock;
-    u32 oldCount = blk->mCount;
+    u32 oldCount = blk->getCount();
     if (oldCount >= 4) return 0;
-    void* handle = ::cf::CfBdat::spCurBtlEneListFileData;
-    BdatValue t0;   // 0x10
-    BdatValue t1;   // 0x0c
-    BdatValue t2;   // 0x08
-    t0.w = getBdatStringColumnValue(handle, "drop_nml", row);
-    t1.w = getBdatStringColumnValue(handle, "drop_rar", row);
-    t2.w = getBdatStringColumnValue(handle, "drop_spr", row);
-    u8 a = t0.b;
-    u8 b = t1.b;
-    u8 c = t2.b;
+    BdatHeader* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    u32 a = ItemColByte(handle, "drop_nml", row);
+    u32 b = ItemColByte(handle, "drop_rar", row);
+    u32 c = ItemColByte(handle, "drop_spr", row);
     if (a == 0 || b == 0 || c == 0) return 0;
     if (type == 1) {
         blk->rollForced(a, 1, 0, 1, 0);
@@ -2475,7 +2418,7 @@ s32 CItem_rollBoxEntry(s32 type, u32 row) {
     } else if (type == 3) {
         blk->rollWeighted4B(c, 1);
     }
-    return blk->mCount != oldCount;
+    return blk->mCount > oldCount;
 }
 
 // Create the item box contents for the given box id: scan the +0x13A name

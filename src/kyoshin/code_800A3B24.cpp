@@ -271,8 +271,7 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
     return ml::CVec3::dot(ac, ac) - dot * *outT;
 }
 
-bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
-                  const nw4r::math::VEC3& c, float r2) {
+bool VecMath_IsNearSegXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float r2) {
     float dot, len2, t;
     // Project c onto the XZ line through a-b and test whether the closest
     // point lies within the squared radius r2 (all vectors flattened to y=0).

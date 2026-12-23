@@ -140,8 +140,11 @@ namespace cf {
         virtual void setArtsFlagByte(int val); // +0x10
         virtual float getArtsGaugeMax();     // +0x14
 
+        // BDAT column "arts_type". Retail compares it as an int everywhere.
+        int getArtsType() const { return unk42; }
+
         // One bit of the arts flag word (unk78).
-        bool testFlag(u32 bit) const { return unk78 & bit; }
+        u32 testFlag(u32 bit) const { return unk78 & bit; }
 
         float getLevelRate() { return unk50 + unk6C[2] / 10.0f * (getArtsFlagByte() - 1); }
         int getLevelValue() { return unk4A + unk6C[3] * (getArtsFlagByte() - 1); }

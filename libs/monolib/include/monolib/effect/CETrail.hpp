@@ -45,7 +45,7 @@ public:
     struct CURVE {
         void set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next);
         // `h`: the four weights of one row of the cubic table.
-        ml::CVec3 eval(const f32* h) const;
+        void eval(ml::CVec3& out, const f32* h) const;
 
         ml::CVec3 m_pos[2]; // 0x00
         ml::CVec3 m_tan[2]; // 0x18
@@ -58,11 +58,20 @@ public:
             m_verts = nullptr;
         }
 
-        void build(reslist<POINT>& points, const u8* color, bool fade, bool textured,
+        bool create(s32 count, s32 segCount);
+        void build(reslist<POINT>& points, u8* color, bool fade, bool textured,
                    const ml::CVec4& texOfs, const ml::CVec4& texScale);
+        void setCurves(reslist<POINT>::iterator* near);
+        void evalCurves(s16 i);
         bool getNeighbours(reslist<POINT>& points, reslist<POINT>::iterator it,
                            reslist<POINT>::iterator& prev, reslist<POINT>::iterator& cur,
                            reslist<POINT>::iterator& next, reslist<POINT>::iterator& next2);
+
+        // Scrolled and scaled texture coordinates of a vertex, for texture 0 and 1.
+        f32 getU0(s16 i) const { return m_texScale.x * (m_texOfs.x + m_verts[i].m_u); }
+        f32 getV0(s16 i) const { return m_texScale.y * (m_texOfs.y + m_verts[i].m_v); }
+        f32 getU1(s16 i) const { return m_texScale.z * (m_texOfs.z + m_verts[i].m_u); }
+        f32 getV1(s16 i) const { return m_texScale.w * (m_texOfs.w + m_verts[i].m_v); }
 
         s16 m_segCount;           // 0x00
         CETrailVertex* m_verts;   // 0x04
@@ -79,7 +88,7 @@ public:
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* color, const ml::CVec4* scale);
     void releaseLinks();
-    void drawStrip(s32 mode, const u8* color);
+    void drawStrip(s32 mode, u8* color);
     void updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f);
 
     // By-reference convenience overload: updateGeom passes CVec3 results

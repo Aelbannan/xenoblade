@@ -2046,9 +2046,9 @@ config.libs = [
             }),
             Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/code_804C8684.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804C8718.cpp"),
+            Object(Matching, "monolib/src/effect/code_804C8718.cpp"),
             Object(NonMatching, "monolib/src/effect/EffectRoot.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp"),
+            Object(Matching, "monolib/src/effect/code_804CC2B8.cpp"),
             Object(Matching, "monolib/src/effect/code_804D3F60.cpp"),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(Matching, "monolib/src/effect/CETrailLight.cpp"),
@@ -2071,7 +2071,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CResEntry.cpp"),
             Object(Matching, "monolib/src/core/code_804DEDA8.cpp"),
-            Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
+            Object(Matching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
             Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(Matching, "monolib/src/core/ScheduleList.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMaterial.cpp"),

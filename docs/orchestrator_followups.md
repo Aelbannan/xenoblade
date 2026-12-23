@@ -7597,3 +7597,14 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - getScnCounter and updateScnCounter belong to CScnTexWorkMan: they follow the thunks that end CScnRootNw4r, and use only that unit's variables.
 - The tex-gen functions take (GXTexCoordID, const LodTexSel*); the fake class pointer that carried the coordinate number is gone.
 - The home menu's diagonal cursor speed uses 0.7071f, not 1/sqrt(2) in full precision.
+
+## 2026-12-24: vector operators, effect units (w1 801, w8 round 6)
+
+- One rule for ml::CVec3: members hand their vectors to the nw4r functions with plain casts, not through the conversion operators. Each conversion is one more
+  inline call, and the depth decides the register numbers of the paired-single inlines. The same rule improves about ten open functions and breaks none,
+  so the per-function conflict noted before (rotateActPose against updateFollow) is gone. CMat34::invert follows it too.
+- ALIGN settled for the effect code: the aligned type is the halfword of the effect resource tables (`EffResU16`), not EffectScene::field_0x10.
+  Checked with 1.3 compiler copies that have the IR optimizer forced on or off: retail has it off exactly in the functions that read those tables.
+- An argument read through a getter gets its own temporary, in another order than a direct member read.
+- A dead compare after an allocation is an inlined `bool create()` whose result the caller ignores (CETrail constructor).
+- The script VM's copyArg takes a const source: the compiler does not merge a const with a non-const load, which explains the reload. No volatile.

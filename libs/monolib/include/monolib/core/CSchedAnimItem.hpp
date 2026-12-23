@@ -17,12 +17,7 @@ struct HueSplitOut {
 
 // Parameter block stored immediately before an entry blob. The blob pointer
 // the anim items take points just past it, at the first entry element; each
-// kind has its own block layout (below), read through SchedEntryParamsOf.
-template <typename T>
-inline const T* SchedEntryParamsOf(const u8* blob) {
-    return (const T*)blob - 1;
-}
-
+// kind has its own block layout (below).
 // Every reader goes through a null-checking getter: retail repeats the test
 // inside blocks that already know the blob exists. A missing block reads as
 // "no deviation"; -1 marks a channel that follows the first one.
@@ -33,10 +28,10 @@ struct CSchedFrame2Params {
     f32 mRangeB; // blob - 0x04: channel B (mRate10 / mSlot0C)
 
     static f32 getRangeA(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedFrame2Params>(blob)->mRangeA : 0.0f;
+        return blob != NULL ? ((const CSchedFrame2Params*)blob)[-1].mRangeA : 0.0f;
     }
     static f32 getRangeB(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedFrame2Params>(blob)->mRangeB : 0.0f;
+        return blob != NULL ? ((const CSchedFrame2Params*)blob)[-1].mRangeB : 0.0f;
     }
 };
 
@@ -49,10 +44,10 @@ struct CSchedSplineParams {
     u8 _08[8];     // blob - 0x08
 
     static u8 getVary(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedSplineParams>(blob)->mVary : 1;
+        return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mVary : 1;
     }
     static f32 getDevScale(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedSplineParams>(blob)->mDevScale : 0.0f;
+        return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mDevScale : 0.0f;
     }
 };
 
@@ -61,7 +56,7 @@ struct CSchedScalarParams {
     f32 mRange; // blob - 0x04
 
     static f32 getRange(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedScalarParams>(blob)->mRange : 0.0f;
+        return blob != NULL ? ((const CSchedScalarParams*)blob)[-1].mRange : 0.0f;
     }
 };
 
@@ -74,22 +69,22 @@ struct CSchedRandVecParams {
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static f32 getScaleX(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[0] : 1.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mScale[0] : 1.0f;
     }
     static f32 getScaleY(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[1] : 1.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mScale[1] : 1.0f;
     }
     static f32 getScaleZ(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mScale[2] : 1.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mScale[2] : 1.0f;
     }
     static f32 getRangeX(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[0] : 0.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeY(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[1] : -1.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mRange[1] : -1.0f;
     }
     static f32 getRangeZ(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedRandVecParams>(blob)->mRange[2] : -1.0f;
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mRange[2] : -1.0f;
     }
 };
 
@@ -102,25 +97,25 @@ struct CSchedPosDirParams {
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static int getMode(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mMode : 0;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mMode : 0;
     }
     static f32 getVelX(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[0] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mVel[0] : 0.0f;
     }
     static f32 getVelY(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[1] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mVel[1] : 0.0f;
     }
     static f32 getVelZ(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mVel[2] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mVel[2] : 0.0f;
     }
     static f32 getRangeX(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[0] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeY(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[1] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mRange[1] : 0.0f;
     }
     static f32 getRangeZ(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedPosDirParams>(blob)->mRange[2] : 0.0f;
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mRange[2] : 0.0f;
     }
 };
 
@@ -130,16 +125,16 @@ struct CSchedColorParams {
     u8 _10[4];     // blob - 0x04
 
     static f32 getRangeR(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[0] : 0.0f;
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeG(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[1] : -1.0f;
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[1] : -1.0f;
     }
     static f32 getRangeB(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[2] : -1.0f;
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[2] : -1.0f;
     }
     static f32 getRangeA(const u8* blob) {
-        return blob != NULL ? SchedEntryParamsOf<CSchedColorParams>(blob)->mRange[3] : 0.0f;
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[3] : 0.0f;
     }
 };
 

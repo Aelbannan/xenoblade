@@ -20,17 +20,6 @@ class CETrail;
 struct CETrailLight;
 class CERandomizerSimple;
 
-// Transforms a point (the effect units pass the matrix as a plain Mtx here).
-static inline ml::CVec3 EffFxMtxMulVec(const Mtx m, const ml::CVec3& v) {
-    Vec out;
-    PSMTXMultVec(m, v, &out);
-    ml::CVec3 ret;
-    ret.x = out.x;
-    ret.y = out.y;
-    ret.z = out.z;
-    return ret;
-}
-
 // Emission packet: built by EffObj_EmitUpdate, applied to a node by
 // EffFxSetupSceneXforms.
 struct SrcMtx {
@@ -84,9 +73,7 @@ struct EffectScene {
     };
     CSchedule* mSchedule;    // 0x08: owning schedule
     CEffectObj* field_0x0c; // effect object the node was spawned from
-    // The alignment is inferred: retail compiles most of its readers (EffObj_Update,
-    // EffObj_EmitUpdate, EffFxInitSceneFromSrc) without the IR optimizer.
-    f32 field_0x10 ALIGN(4); // 0x10 scene time
+    f32 field_0x10;          // 0x10 scene time
     f32 field_0x14;          // 0x14 time scale (randomized by the tone table)
     f32 field_0x18;
     f32 field_0x1c;          // 0x1c fade countdown

@@ -304,6 +304,30 @@ void CSchedAnimFrame2::RerollSlots(u8* base) {
     }
 }
 
+// Advance the item's two color channels: lerp the selected 8-stride entry
+// element's two u16 values toward their run-end targets at the current rate,
+// scaling channel A by the item's 0x14 factor (stored to slot +0x0E) and
+// channel B by its 0x10 factor, rounded to 0.1 steps (stored to slot +0x0C).
+void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 step,
+                   CSchedule* sched) {
+    CSchedEntryFrame2* ret =
+        static_cast<CSchedEntryFrame2*>(ResolveElem(entries, 8, sched, step));
+    if (ret != NULL) {
+        f32 rate = FrameRate(entries, 8);
+        if (!(rate < 0.0f)) {
+            // Channel A: lerped toward the run-end element and scaled.
+            f32 a = lerp(ret->mA, ret[mField06 - mField05].mA, rate);
+            mSlot0E = __OSf32tou16(a * mRate14);
+            // Channel B: lerped, scaled and rounded to 0.1 steps. Retail keeps
+            // the quantized value in a stack slot it never reads back.
+            f32 v = lerp(ret->mB, ret[mField06 - mField05].mB, rate);
+            v *= mRate10;
+            volatile u16 q;
+            mSlot0C = 0.1f * (q = __OSf32tou16(10.0f * (0.001f + v)));
+        }
+    }
+}
+
 // Blend the two u16 frame values of an 8-stride entry element toward their
 // run-end targets using random factors derived from two mtRand draws scaled
 // by the floats preceding the blob (-8 / -4); results land in the item's rate
@@ -329,30 +353,6 @@ void CSchedAnimFrame2::BlendFrameU16(u8* base) {
     v = ret->mB * mRate10;
     if ((u16)v != 0) {
         mSlot0C = v;
-    }
-}
-
-// Advance the item's two color channels: lerp the selected 8-stride entry
-// element's two u16 values toward their run-end targets at the current rate,
-// scaling channel A by the item's 0x14 factor (stored to slot +0x0E) and
-// channel B by its 0x10 factor, rounded to 0.1 steps (stored to slot +0x0C).
-void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 step,
-                   CSchedule* sched) {
-    CSchedEntryFrame2* ret =
-        static_cast<CSchedEntryFrame2*>(ResolveElem(entries, 8, sched, step));
-    if (ret != NULL) {
-        f32 rate = FrameRate(entries, 8);
-        if (!(rate < 0.0f)) {
-            // Channel A: lerped toward the run-end element and scaled.
-            f32 a = lerp(ret->mA, ret[mField06 - mField05].mA, rate);
-            mSlot0E = __OSf32tou16(a * mRate14);
-            // Channel B: lerped, scaled and rounded to 0.1 steps. Retail keeps
-            // the quantized value in a stack slot it never reads back.
-            f32 v = lerp(ret->mB, ret[mField06 - mField05].mB, rate);
-            v *= mRate10;
-            volatile u16 q;
-            mSlot0C = 0.1f * (q = __OSf32tou16(10.0f * (0.001f + v)));
-        }
     }
 }
 

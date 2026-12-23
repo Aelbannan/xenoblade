@@ -33,7 +33,11 @@ namespace ml {
             z = vec.z;
         }
 
-        //Conversion functions for converting to the SDK/NW4R vector types.
+        /* Conversion functions for converting to the SDK/NW4R vector types.
+        The members below (except add) cast their operands for nw4r functions instead: each
+        conversion is one more inline call, and the depth decides the register numbers of
+        the paired-single inlines (scale: CtrlAct::rotateActPose; dot: updateElementsByDesc;
+        lenSq: CMdlDynamics::pushSphere). */
         operator Vec*(){
             return reinterpret_cast<Vec*>(this);
         }
@@ -99,8 +103,9 @@ namespace ml {
             return out;
         }
         CVec3 operator/(float x) const {
-            float r = 1/x;
-            return *this * r;
+            CVec3 out;
+            scale(out, *this, 1/x);
+            return out;
         }
 
         CVec3& operator+=(const CVec3& rhs) {
@@ -108,7 +113,7 @@ namespace ml {
             return *this;
         }
         CVec3& operator-=(const CVec3& rhs) {
-            nw4r::math::VEC3Sub(*this, *this, rhs);
+            nw4r::math::VEC3Sub((nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&rhs);
             return *this;
         }
         CVec3& operator*=(float x) {
@@ -179,13 +184,13 @@ namespace ml {
             return nw4r::math::VEC3Dot((const nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&rhs);
         }
         static float dot(const CVec3& lhs, const CVec3& rhs) {
-            return nw4r::math::VEC3Dot(lhs, rhs);
+            return nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
         }
         CVec3& cross(CVec3& out, const CVec3& rhs) const {
             PSVECCrossProduct(*this, rhs, out);
             return out;
         }
-        float lenSq() const { return nw4r::math::VEC3LenSq(*this); }
+        float lenSq() const { return nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)this); }
 
         //Unofficial. Length on the ground plane.
         float getLengthXZ() const {
@@ -207,7 +212,7 @@ namespace ml {
 
         //Writes straight into this vector (no copy through a temporary as in the static sub).
         CVec3& sub(const CVec3& lhs, const CVec3& rhs){
-            nw4r::math::VEC3Sub(*this, lhs, rhs);
+            nw4r::math::VEC3Sub((nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
             return *this;
         }
         void add(const CVec3& lhs, const CVec3& rhs){
@@ -241,7 +246,7 @@ namespace ml {
         static void scale(CVec3& outVec, const CVec3& vec, float scale){
             Vec* out = (Vec*)&outVec;
             CVec3 temp;
-            nw4r::math::VEC3Scale(temp, vec, scale);
+            nw4r::math::VEC3Scale(temp, (const nw4r::math::VEC3*)&vec, scale);
             out->x = temp.x;
             out->y = temp.y;
             out->z = temp.z;
@@ -249,7 +254,7 @@ namespace ml {
 
         static void cross(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             CVec3 temp;
-            nw4r::math::VEC3Cross(temp, lhs, rhs);
+            nw4r::math::VEC3Cross(temp, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
             outVec.set(temp);
         }
         

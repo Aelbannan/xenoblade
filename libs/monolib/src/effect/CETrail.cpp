@@ -58,22 +58,39 @@ extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
 // Out-of-line vertex ctor: the array-new ctor pointer of the strip vertices.
 CETrailVertex::CETrailVertex() {}
 
-void CETrail::CURVE::set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next) {
+inline void CETrail::CURVE::set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next) {
     ml::CVec3 before;
     before = prev;
     m_pos[0] = p0;
     m_pos[1] = p1;
-    m_tan[0] = (m_pos[1] - before) * 0.5f;
     ml::CVec3 after;
     after = next;
+    m_tan[0] = (m_pos[1] - before) * 0.5f;
     m_tan[1] = (after - m_pos[0]) * 0.5f;
 }
 
-ml::CVec3 CETrail::CURVE::eval(const f32* h) const {
-    return m_pos[0] * h[0] + m_tan[0] * h[1] + m_tan[1] * h[2] + m_pos[1] * h[3];
+inline void CETrail::CURVE::eval(ml::CVec3& out, const f32* h) const {
+    const ml::CVec3* pos = m_pos;
+    const ml::CVec3* tan = m_tan;
+    out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
 }
 
+
 typedef reslist<CETrail::POINT> TrailPoints;
+
+// Runs both edge curves through the four points around a segment.
+inline void CETrail::STRIP::setCurves(TrailPoints::iterator* near) {
+    m_curveA.set(near[0]->m_posA, near[1]->m_posA, near[2]->m_posA, near[3]->m_posA);
+    m_curveB.set(near[0]->m_posB, near[1]->m_posB, near[2]->m_posB, near[3]->m_posB);
+}
+
+// Writes the next vertex of each edge: row `i` of the cubic table.
+inline void CETrail::STRIP::evalCurves(s16 i) {
+    CETrailVertex& a = m_verts[m_numVerts];
+    CETrailVertex& b = m_verts[m_numVerts + 1];
+    m_curveA.eval(a.m_pos, &m_buffer[i * 4]);
+    m_curveB.eval(b.m_pos, &m_buffer[i * 4]);
+}
 
 // us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
 // Signature recovered from the CETrail::drawStrip call site:
@@ -85,15 +102,15 @@ typedef reslist<CETrail::POINT> TrailPoints;
 // curve per edge (control points cur/next, Catmull-Rom tangents) with the
 // basis table from EffFxAllocCubicTable; otherwise it copies the points as-is.
 // Vertex alpha fades with the point age; texture u follows the age.
-void CETrail::STRIP::build(TrailPoints& points, const u8* color, bool fade, bool textured,
+void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textured,
                            const ml::CVec4& texOfs, const ml::CVec4& texScale) {
     // A bool local: retail tests it as neg/or/srwi.
     bool ok = (m_buffer == nullptr) ? false : true;
     if (ok) {
         f32 invSeg = 1.0f / m_segCount;
         f32 frontAge = points.front().m_age;
-        f32 invAge = 1.0f / frontAge;
         f32 fadeRate = fade / frontAge;
+        f32 invAge = 1.0f / frontAge;
         m_texOfs = texOfs;
         m_texScale = texScale;
         m_numVerts = 0;
@@ -101,11 +118,9 @@ void CETrail::STRIP::build(TrailPoints& points, const u8* color, bool fade, bool
             for (TrailPoints::iterator it = points.begin(); it != points.end(); ++it) {
                 TrailPoints::iterator near[4];
                 bool last = getNeighbours(points, it, near[0], near[1], near[2], near[3]);
-                m_curveA.set(near[0]->m_posA, near[1]->m_posA, near[2]->m_posA, near[3]->m_posA);
-                m_curveB.set(near[0]->m_posB, near[1]->m_posB, near[2]->m_posB, near[3]->m_posB);
+                setCurves(near);
                 for (s16 i = 0; i < m_segCount; i++) {
-                    m_verts[m_numVerts].m_pos = m_curveA.eval(&m_buffer[i * 4]);
-                    m_verts[m_numVerts + 1].m_pos = m_curveB.eval(&m_buffer[i * 4]);
+                    evalCurves(i);
                     f32 age = near[1]->m_age + (i * invSeg) * (near[2]->m_age - near[1]->m_age);
                     u8 shade = color[3] * (1.0f - fadeRate * age);
                     m_verts[m_numVerts].m_shade = shade;
@@ -172,6 +187,32 @@ bool CETrail::STRIP::getNeighbours(TrailPoints& points, TrailPoints::iterator it
     return false;
 }
 
+// Two vertices for every segment of every point; null when the effect heap is too full.
+static inline CETrailVertex* Trail_AllocVerts(s32 count, s32 segCount) {
+    CETrailVertex* verts;
+    if (segCount * sizeof(CETrailVertex) * (count * 2) <=
+        mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
+        verts = new (gEffectSystem.allocHandle) CETrailVertex[segCount * count * 2];
+    } else {
+        verts = nullptr;
+    }
+    if (verts == nullptr) return nullptr;
+    return verts;
+}
+
+// Drops the old buffers and allocates the cubic table and the vertices for `count` points.
+// False when the vertices did not fit; the trail ctor ignores it.
+inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
+    DELETE_ARRAY(m_verts);
+    DELETE_ARRAY(m_buffer);
+    m_segCount = segCount;
+    DELETE_ARRAY(m_buffer);
+    m_buffer = EffFxAllocCubicTable(&m_buffer, segCount);
+    m_verts = Trail_AllocVerts(count, segCount);
+    if (m_verts == nullptr) return false;
+    return true;
+}
+
 // ---------------------------------------------------------------------------
 // CETrail
 // ---------------------------------------------------------------------------
@@ -183,23 +224,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
     m_points.reserve(gEffectSystem.allocHandle, count);
     m_points.clear();
 
-    DELETE_ARRAY(m_strip.m_verts);
-    DELETE_ARRAY(m_strip.m_buffer);
-    m_strip.m_segCount = segCount;
-    DELETE_ARRAY(m_strip.m_buffer);
-    m_strip.m_buffer = EffFxAllocCubicTable(&m_strip.m_buffer, segCount);
-
-    CETrailVertex* verts;
-    if (segCount * sizeof(CETrailVertex) * (count * 2) <=
-        mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
-        verts = new (gEffectSystem.allocHandle) CETrailVertex[segCount * count * 2];
-    } else {
-        verts = nullptr;
-    }
-    if (verts == nullptr) {
-        verts = nullptr;
-    }
-    m_strip.m_verts = verts;
+    m_strip.create(count, segCount);
 
     const char* payloadA;
     if (dataA != nullptr) {
@@ -251,10 +276,15 @@ void CETrail::releaseLinks() {
     m_link1.refreshPlayer();
 }
 
+// Sends one vertex position.
+static inline void Trail_SendPos(const ml::CVec3& pos) {
+    GXPosition3f32(pos.x, pos.y, pos.z);
+}
+
 // ---------------------------------------------------------------------------
 // CETrail::drawStrip: draw the trail strip
 // ---------------------------------------------------------------------------
-void CETrail::drawStrip(s32 mode, const u8* color) {
+void CETrail::drawStrip(s32 mode, u8* color) {
     // Gate: retail materializes the flag per branch and negates a  test
     // (cror + cntlzw), with the alpha converted to f32 (fsubs).
     bool draw;
@@ -277,28 +307,25 @@ void CETrail::drawStrip(s32 mode, const u8* color) {
     default:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
         for (s16 i = 0; i < m_strip.m_numVerts; i++) {
-            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            Trail_SendPos(m_strip.m_verts[i].m_pos);
             GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
         }
         break;
     case 1:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
         for (s16 i = 0; i < m_strip.m_numVerts; i++) {
-            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            Trail_SendPos(m_strip.m_verts[i].m_pos);
             GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(m_strip.m_texScale.x * (m_strip.m_texOfs.x + m_strip.m_verts[i].m_u),
-                           m_strip.m_texScale.y * (m_strip.m_texOfs.y + m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(m_strip.getU0(i), m_strip.getV0(i));
         }
         break;
     case 2:
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
         for (s16 i = 0; i < m_strip.m_numVerts; i++) {
-            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            Trail_SendPos(m_strip.m_verts[i].m_pos);
             GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(m_strip.m_texScale.x * (m_strip.m_texOfs.x + m_strip.m_verts[i].m_u),
-                           m_strip.m_texScale.y * (m_strip.m_texOfs.y + m_strip.m_verts[i].m_v));
-            GXTexCoord2f32(m_strip.m_texScale.z * (m_strip.m_texOfs.z + m_strip.m_verts[i].m_u),
-                           m_strip.m_texScale.w * (m_strip.m_texOfs.w + m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(m_strip.getU0(i), m_strip.getV0(i));
+            GXTexCoord2f32(m_strip.getU1(i), m_strip.getV1(i));
         }
         break;
     }

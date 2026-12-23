@@ -27,7 +27,6 @@ void EffFxReleaseScene(EffectScene* scene);
 void EffFxEmptyStub();
 
 // C-linkage imports
-extern "C" f32 lbl_eu_8066B0D8;
 // .sdata2 pools: code_804CC2B8 owns 0x8066B0D8..0x8066B140, code_804D3F60
 // 0x8066B140..0x8066B158; 0x8066B158.. is CETrail's (all literals).
 extern const s8 sEffectPosPalette0[] ALIGN(32);

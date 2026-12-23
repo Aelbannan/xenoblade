@@ -23,29 +23,35 @@ struct EffObjFlags {
     u16 mLow:5;
 };
 
+// Halfword of the effect resource tables. The alignment is inferred: exactly the
+// functions that read these tables are compiled without the IR optimizer in retail
+// (EffObj_Update, Obj_Construct, EffFxUpdateNodeToneLight, EffFxInitSceneFromSrc,
+// EffFxUpdateSceneAim), which an aligned type in the expression causes.
+typedef u16 EffResU16 ALIGN(2);
+
 // Alpha fade distances (CEffectObj::mFadeTable): alpha rises over the near band
 // and falls over the far band.
 struct EffFadeTable {
-    u16 mNearEnd;   // 0x00
-    u16 mNearStart; // 0x02
-    u16 mFarStart;  // 0x04
-    u16 mFarEnd;    // 0x06
+    EffResU16 mNearEnd;   // 0x00
+    EffResU16 mNearStart; // 0x02
+    EffResU16 mFarStart;  // 0x04
+    EffResU16 mFarEnd;    // 0x06
 };
 
 // Spawn-count falloff by camera distance (CEffectObj::mRangeTable).
 struct EffRangeTable {
-    u16 mPercent; // 0x00: count left at mFar, in percent
-    u16 mNear;    // 0x02
-    u16 mFar;     // 0x04
+    EffResU16 mPercent; // 0x00: count left at mFar, in percent
+    EffResU16 mNear;    // 0x02
+    EffResU16 mFar;     // 0x04
 };
 
 // Tone/fade table bound at CEffectObj::mToneTable: a frame count, the reseed
 // gate byte, the reseed frame count and a random scale spread.
 struct ToneTable {
-    u16 mFadeFrames;   // 0x00: fade frame count
+    EffResU16 mFadeFrames;   // 0x00: fade frame count
     u8 mReseedMask;    // 0x02: reseed gate bits (bit n-1 selects material shift n)
     u8 pad_0x03;
-    u16 mReseedFrames; // 0x04: reseed frame count
+    EffResU16 mReseedFrames; // 0x04: reseed frame count
     u8 pad_0x06[0x08 - 0x06];
     f32 mScaleSpread;  // 0x08: random scale spread
 };
@@ -118,6 +124,8 @@ struct CEffectObj {
         return true;
     }
 
+    u8* GetAnimAData() const { return mAnimAData; }
+    u8* GetAnimAExt() const { return mAnimAExt; }
     bool isAlive() const { return mObjFlags.mAlive; }
     bool isEmitType() const { return mObjFlags.mEmitType; }
     bool isBlob0F() const { return mObjFlags.mBlob0F; }

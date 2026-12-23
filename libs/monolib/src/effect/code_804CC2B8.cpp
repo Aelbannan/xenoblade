@@ -31,10 +31,6 @@
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 
-// Float constant 0.0f and the 0x4330000000000000 double magic, shared in this TU
-extern f32 lbl_eu_8066B0DC;
-// Quad-render scale/divisor constants and cross-TU helpers used by the
-// EffFxRenderSceneQuad / EffFxRenderChainStrip render pair (retail C-linkage names).
 struct CTexLoader;
 void SysCacheStoreIdentityMat(ml::CMat34* out);
 extern "C" void cerandRotateX90Wrapper(Mtx mtx);
@@ -60,56 +56,6 @@ struct CCA64VirtObj {
 struct IVec3 {
     u32 x, y, z;
 };
-// Split word/double-word view: member-wise copy emits the pipelined
-// load-x, load-y/z, store order seen in EffFxTransformStoredDir.
-struct VecWords {
-    u32 x;
-    u64 yz;
-};
-
-// EffFxUpdateLightColor helper imports (retail C-linkage names; no shared header
-// declares them). Color scale + falloff constants and light-source helpers.
-
-// u32 view of the flag word pair at 0x04/0x06; the 0x06 halfword's bits are
-// bits 16..31 of this container.
-struct SceneFlags32 {
-    u32 pad_04 : 16;
-    u32 b16 : 1;
-    u32 b17 : 1;
-    u32 : 14;
-};
-
-// s32 -> float through the shared 0x4330000000000000 magic constant.
-inline f32 s32ToF_b170(s32 v) {
-    return (f32)v;
-}
-
-// s16 -> float through the magic constant 0x4330000080000000 (2^52 + 2^31,
-// the signed-conversion pool entry). Retail EffFxAccumToneVec references
-// that pool entry for its s16 tone-node conversions.
-inline f32 s16ToF_b0f0(s16 v) {
-    return (f32)(s32)v;
-}
-
-// u8/u32 -> float through the 2^52 magic constant.
-// Used by EffFxBuildScaleMatrix's byte-scale fallback conversions.
-inline f32 u8ToF_b0e8(u32 v) {
-    return (f32)v;
-}
-
-// s32 -> float through the 2^52 + 2^31 magic constant.
-// (EffFxBuildScaleMatrix converts its i5/i6 params with this entry.)
-inline f32 s32ToF_b0f0(s32 v) {
-    return (f32)v;
-}
-
-// u16 -> float through the shared 0x4330000000000000 magic constant.
-inline f32 u16ToF_b0e8(u16 v) {
-    return (f32)(u32)v;
-}
-
-
-
 
 
 // (memberized: TrailLight_Drive -> CETrailLight::Drive; declaration moved into class CETrailLight)
@@ -216,7 +162,7 @@ static inline BOOL EffFxAlignToGround(const CEffectObj* sub, Vec* pos, ml::CMat3
     if (sub->mRandVecData == NULL) return FALSE;
     if (EffResParam(sub->mPosDirData, -0x1a, 0) == 0) return FALSE;
     f32 reach = EffResParamF(sub->mRandVecData, -0x18, 1.0f);
-    if (!ScnRes_VertRayForward_E398(pos, -reach, lbl_eu_8066B0DC, 0x4801, 0, 0)) return FALSE;
+    if (!ScnRes_VertRayForward_E398(pos, -reach, 0.0f, 0x4801, 0, 0)) return FALSE;
     ml::CVec3 hit;
     ScnRes_CopyEntryMid(&hit, 0);
     Vec ang;
@@ -226,7 +172,7 @@ static inline BOOL EffFxAlignToGround(const CEffectObj* sub, Vec* pos, ml::CMat3
     f32 len = sqrt(lenSq);
     f32 pitch = atan2f(hit.y, len);
     ang.x = 1.57f + -pitch;
-    ang.z = lbl_eu_8066B0DC;
+    ang.z = 0.0f;
     CERotEulerXYZ(out, &ang);
     return TRUE;
 }
@@ -249,32 +195,6 @@ static inline BOOL EffFxCameraBasis(EffectScene* scene, s32 type, Mtx out) {
 // Types 4, 5 and 10 keep their own orientation in the local frame.
 static inline bool EffFxTypeKeepsLocal(s32 type) {
     return type == 4 || type == 5 || type == 10;
-}
-
-static inline bool EffFxMtxIsIdentity(const Mtx m) {
-    bool t11 = false;
-    bool t10 = false;
-    bool t9 = false;
-    bool t8 = false;
-    bool t7 = false;
-    bool t6 = false;
-    bool t5 = false;
-    bool t4 = false;
-    bool t3 = false;
-    bool t2 = false;
-    bool t1 = false;
-    if ((f32)ml::math::fabs(m[0][0] - ml::CMat34::identity.m[0][0]) <= ml::epsilon && (f32)ml::math::fabs(m[0][1] - ml::CMat34::identity.m[0][1]) <= ml::epsilon) t1 = true;
-    if (t1 && (f32)ml::math::fabs(m[0][2] - ml::CMat34::identity.m[0][2]) <= ml::epsilon) t2 = true;
-    if (t2 && (f32)ml::math::fabs(m[0][3] - ml::CMat34::identity.m[0][3]) <= ml::epsilon) t3 = true;
-    if (t3 && (f32)ml::math::fabs(m[1][0] - ml::CMat34::identity.m[1][0]) <= ml::epsilon) t4 = true;
-    if (t4 && (f32)ml::math::fabs(m[1][1] - ml::CMat34::identity.m[1][1]) <= ml::epsilon) t5 = true;
-    if (t5 && (f32)ml::math::fabs(m[1][2] - ml::CMat34::identity.m[1][2]) <= ml::epsilon) t6 = true;
-    if (t6 && (f32)ml::math::fabs(m[1][3] - ml::CMat34::identity.m[1][3]) <= ml::epsilon) t7 = true;
-    if (t7 && (f32)ml::math::fabs(m[2][0] - ml::CMat34::identity.m[2][0]) <= ml::epsilon) t8 = true;
-    if (t8 && (f32)ml::math::fabs(m[2][1] - ml::CMat34::identity.m[2][1]) <= ml::epsilon) t9 = true;
-    if (t9 && (f32)ml::math::fabs(m[2][2] - ml::CMat34::identity.m[2][2]) <= ml::epsilon) t10 = true;
-    if (t10 && (f32)ml::math::fabs(m[2][3] - ml::CMat34::identity.m[2][3]) <= ml::epsilon) t11 = true;
-    return t11;
 }
 
 // Light tint under `pos`: probe the scene's light grid, scale by the
@@ -451,12 +371,12 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
             world = view;
             node->mtx = world;
         } else if (EffFxSubScreenSpace(scene->field_0x0c)) {
-            if (EffResParam(scene->field_0x0c->mAnimAData, -0x10, 0) == 0x10) {
+            if (EffResParam(scene->field_0x0c->GetAnimAData(), -0x10, 0) == 0x10) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
                 node->mtx.m[0][3] *= ratio;
-            } else if (EffResParam(scene->field_0x0c->mAnimAData, -0x10, 0) == 0x11) {
+            } else if (EffResParam(scene->field_0x0c->GetAnimAData(), -0x10, 0) == 0x11) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
-                Vec scale = {ratio, lbl_eu_8066B0D8, lbl_eu_8066B0D8};
+                ml::CVec3 scale(ratio, 1.0f, 1.0f);
                 // Destination through its own reference: retail moves it into r4
                 // before the source into r3.
                 ml::CMat34& out = node->mtx;
@@ -635,7 +555,8 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
         // class 0xe never fades
         out->flags.b14 = 0;
     }
-    if (EffFxSubHasTarget(out->field_0x0c)) {
+    bool hasTarget = EffFxSubHasTarget(out->field_0x0c);
+    if (hasTarget) {
         CSchedule* obj = out->mSchedule;
         CScn* scn = obj->field_0x10;
         out->field_0x32c = SchedRes_ResetAnimViaTable((CResEntry*)obj->field_0x0c, scn, (s32)out->mSlots.mSlot0C);
@@ -649,8 +570,8 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
             if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CETrail)) {
                 trail = new (gEffectSystem.allocHandle) CETrail((s32)out->mRandVec.mVec.y,
                                                        (s32)out->mRandVec.mVec.z, out->mSchedule,
-                                                       out->field_0x0c->mAnimAData,
-                                                       out->field_0x0c->mAnimAExt, out->flags.b13, NULL);
+                                                       out->field_0x0c->GetAnimAData(),
+                                                       out->field_0x0c->GetAnimAExt(), out->flags.b13, NULL);
             } else {
                 trail = NULL;
             }
@@ -683,12 +604,12 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     // Tone-scale tail driven by the sub-object's tone table.
     ToneTable* tbl = out->field_0x0c->mToneTable;
     if (tbl != NULL) {
-        out->field_0x1c = u16ToF_b0e8(tbl->mFadeFrames);
+        out->field_0x1c = tbl->mFadeFrames;
         if (0.0f < out->field_0x1c) {
             out->flags.b14 = 0;
         }
         ToneTable* tb = out->field_0x0c->mToneTable;
-        f32 rnd = s32ToF_b0f0((s32)ml::math::mtRand()) / 2147483600.0f - 0.5f;
+        f32 rnd = (f32)(s32)ml::math::mtRand() / 2147483600.0f - 0.5f;
         out->field_0x14 = rnd * tb->mScaleSpread + 1.0f;
         // a non-positive scale falls back to 1
         if (out->field_0x14 <= 0.0f) {
@@ -706,17 +627,17 @@ s32 CEffectObj::GetType() const { return mType; }
 void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
     this->field_0x130 = src->mPosMtx;
     this->field_0x160 = src->mTargetMtx;
-    Mtx inv;
-    PSMTXInverse(this->field_0x130.mtx, inv);
-    ml::CVec3 pos = EffFxMtxMulVec(inv, src->mPos);
+    ml::CMat34 inv;
+    this->field_0x130.invert(&inv);
+    ml::CVec3 pos = inv * src->mPos;
     this->field_0xa0 = pos;
     this->field_0xac = pos;
     this->field_0x124 = pos;
     // Direction: rotate only.
-    inv[0][3] = inv[1][3] = inv[2][3] = 0.0f;
-    this->field_0xd0 = EffFxMtxMulVec(inv, src->mDir);
-    PSMTXInverse(this->field_0x160.mtx, inv);
-    this->field_0xc4 = EffFxMtxMulVec(inv, src->mTarget);
+    inv.m[0][3] = inv.m[1][3] = inv.m[2][3] = 0.0f;
+    this->field_0xd0 = inv * src->mDir;
+    this->field_0x160.invert(&inv);
+    this->field_0xc4 = inv * src->mTarget;
     CEffectObj* sub = this->field_0x0c;
     u8* pf = sub->mSplineData;
     const char* c = pf ? (const char*)(pf - 8) : 0;
@@ -741,7 +662,7 @@ void EffFxUpdateNodeToneLight(EffectScene* node, f32 f) {
 
     // Tone-gate refresh: when the owner's 0x40 flag (restart tone countdown)
     // is set, release the gate and reset the accumulated value.
-    bool restart = node->mSchedule->field_0x00.b6;
+    bool restart = node->mSchedule->isRestarting();
     if (restart) {
         node->flags.b14 = 0;
         node->field_0x1c = 0.0f;
@@ -757,7 +678,7 @@ void EffFxUpdateNodeToneLight(EffectScene* node, f32 f) {
             s8 cnt = node->mSchedule->mChannel;
             if (cnt > 0 && ((1 << (cnt - 1)) & sel)) {
                 node->flags.b14 = 0;
-                node->field_0x1c = u16ToF_b0e8(sub->mToneTable->mReseedFrames);
+                node->field_0x1c = sub->mToneTable->mReseedFrames;
                 node->flags.b12 = 1;
             }
         }
@@ -880,7 +801,7 @@ void EffectScene::EffFxSceneTickDispatch() {
     this->EffFxAccumToneVec();
     this->EffFxAccumSubObjDir(stackB);
     this->EffFxTransformStoredDir((Vec*)&stackA);
-    if (lbl_eu_8066B0D8 < *(const f32*)&this->field_0x10) {
+    if (1.0f < this->field_0x10) {
         this->EffFxTestSegmentRegionA(stackB, stackA);
         this->EffFxTestSegmentRegionB(stackB, stackA);
     }
@@ -930,18 +851,17 @@ static inline void EffFxAimScene(EffectScene* scene) {
     if (scene->field_0x0c->mSplineData != NULL) {
         ml::CVec3 diff = vecB - vecA;
         f32 blend = scene->mSpline.mPos.z;
-        if (!(blend <= lbl_eu_8066B0DC || lbl_eu_8066B0D8 <= blend)) {
+        if (!(blend <= 0.0f || 1.0f <= blend)) {
             EffFxPullAnchors(scene, vecA, vecB, blend);
         }
         scene->field_0x124 = (vecB - vecA) * blend + vecA;
         ml::CVec3 ofs;
         ofs.x = scene->mSpline.mPos.x * scene->mSpline.mValue;
         ofs.y = scene->mSpline.mPos.y * scene->mSpline.mValue;
-        ofs.z = lbl_eu_8066B0DC;
+        ofs.z = 0.0f;
         ml::CVec3 ang;
-        ang.y = -(nw4r::math::Atan2FIdx(diff.x, -diff.z) * 0.024543693f);
-        ang.x = nw4r::math::Atan2FIdx(diff.y, nw4r::math::FSqrt(diff.x * diff.x + diff.z * diff.z)) *
-                    0.024543693f;
+        ang.y = -ml::math::atan2Rad(diff.x, -diff.z);
+        ang.x = ml::math::atan2Rad(diff.y, diff.getLengthXZ());
         ml::CMat34 rot;
         CERotXMatrix(rot.mtx, ang.x);
         CERotYConcat(&rot, ang.y);
@@ -951,9 +871,9 @@ static inline void EffFxAimScene(EffectScene* scene) {
         // No aim object: ease from vecA to vecB over the table's frame count.
         ToneTable* tbl = scene->field_0x0c->mToneTable;
         if (tbl != NULL) {
-            if (lbl_eu_8066B0DC < scene->field_0x1c && tbl->mFadeFrames != 0) {
-                f32 t = scene->field_0x1c / u16ToF_b0e8(tbl->mFadeFrames);
-                scene->field_0xac = (vecB - vecA) * (lbl_eu_8066B0D8 - t) + vecA;
+            if (0.0f < scene->field_0x1c && tbl->mFadeFrames != 0) {
+                f32 t = 1.0f - scene->field_0x1c / tbl->mFadeFrames;
+                scene->field_0xac = (vecB - vecA) * t + vecA;
             } else {
                 scene->field_0xac = vecB;
             }
@@ -971,13 +891,12 @@ static inline void EffFxAimScene(EffectScene* scene) {
 // Non-aim update: accumulate the scaled sub-object direction into field_0xac.
 static inline void EffFxDriftScene(EffectScene* scene) {
     f32 scale = scene->mScalar.mValue * scene->field_0x18;
-    if (scale != lbl_eu_8066B0DC) {
-        CSchedule* mf = scene->mSchedule;
+    if (scale) {
         ml::CVec3 v = scene->field_0xd0 * scale;
-        if (mf->HasScale()) {
-            v.x *= mf->mScale.x;
-            v.y *= mf->mScale.y;
-            v.z *= mf->mScale.z;
+        if (scene->mSchedule->HasScale()) {
+            v.x *= scene->mSchedule->mScale.x;
+            v.y *= scene->mSchedule->mScale.y;
+            v.z *= scene->mSchedule->mScale.z;
         }
         nw4r::math::VEC3Add(scene->field_0xac, scene->field_0xac, v);
     }
@@ -1002,7 +921,7 @@ inline void EffectScene::EffFxAccumToneVec() {
     ToneNode* t = (ToneNode*)sub->mSampleData;
     if (t) {
         f32 scale = this->field_0x18 * (t->field_0x08 / 30.0f);
-        if (scale != lbl_eu_8066B0DC) {
+        if (scale) {
             ml::CVec3 v;
             v.x = scale * t->field_0x00;
             v.y = scale * t->field_0x02;
@@ -1012,7 +931,7 @@ inline void EffectScene::EffFxAccumToneVec() {
                                       this->field_0x10);
             }
             CSchedule* m = this->mSchedule;
-            bool scaled = m->field_0x00.b11;
+            bool scaled = m->HasScale();
             if (scaled) {
                 v.x *= m->mScale.x;
                 v.y *= m->mScale.y;
@@ -1025,39 +944,36 @@ inline void EffectScene::EffFxAccumToneVec() {
     }
 }
 
+// Refreshes the node's scene bind from the spline entry: the mode byte picks matrix (bit 1) and
+// translation (bit 0). A stopped node refreshes nothing, a node in its first frame both.
+static inline void EffFxRefreshBind(EffectScene* scene, const u8* spline) {
+    u8 mode = spline ? spline[-0xf] : 0;
+    if (scene->field_0x18 <= 0.0f) mode = 0;
+    if (scene->field_0x10 <= 1.0f) mode = 3;
+    scene->mBind.refreshPlayer();
+    if (mode != 0) {
+        EffectScene* node = SchedNode_FetchByIndex(scene->field_0x04);
+        if (mode & 2) scene->mBind.refreshMatrix(node);
+        if (mode & 1) scene->mBind.refreshTrans(node);
+    }
+}
+
 // Target 9: pull a sub-object's aligned direction, scale it and fold into b8.
 inline void EffectScene::EffFxAccumSubObjDir(const ml::CVec3& prev) {
-    // Declared first (C style): retail gives the node r30 and the refresh mode r29.
-    EffectScene* node;
     CEffectObj* sub = this->field_0x0c;
     if (EffFxIsAimClass(sub)) return;
     u8* pf = sub->mSplineData;
     if (!pf) return;
-    u8 r = pf ? *(volatile u8*)(pf - 0xf) : 0;
-    if (this->field_0x18 <= lbl_eu_8066B0DC) r = 0;
-    if (this->field_0x10 <= lbl_eu_8066B0D8) r = 3;
-    this->mBind.refreshPlayer();
-    if (r != 0) {
-        node = SchedNode_FetchByIndex((s16)this->field_0x04);
-        if (r & 2) this->mBind.refreshMatrix(node);
-        if (r & 1) this->mBind.refreshTrans(node);
-    }
+    EffFxRefreshBind(this, pf);
     f32 gain = this->mSpline.mValue * this->field_0x18;
-    if (gain == lbl_eu_8066B0DC) return;
-    ml::CVec3 pos = EffFxMtxMulVec(this->mBind.mMtx.mtx, this->mSpline.mPos);
+    if (!gain) return;
+    ml::CVec3 pos = this->mBind.mMtx * this->mSpline.mPos;
     if (pos == prev) return;
-    ml::CVec3 step;
-    ml::CVec3 dir = pos - prev;
-    // Through a reference: retail keeps &dir in a saved register across the
-    // normalize call and reuses it for the scale.
-    ml::CVec3& d = dir;
-    d.normalizeSub();
-    ml::CVec3::scale(step, d, gain);
-    nw4r::math::VEC3Add(this->field_0xb8, this->field_0xb8, step);
+    this->field_0xb8 += (pos - prev).normalizeSub() * gain;
 }
 inline void EffectScene::EffFxTestSegmentRegionA(const ml::CVec3& from, const ml::CVec3& to) {
     if (this->flags.b8) return;
-    ml::CVec3 res = EffFxMtxMulVec(this->field_0x160.mtx, this->field_0xc4);
+    ml::CVec3 res = this->field_0x160 * this->field_0xc4;
     if (!EffFxSegmentRegionTest(from, to, res)) return;
     this->field_0x06 = (u16)(this->field_0x06 | 0x300);
     u32* sub = (u32*)this->field_0x0c;
@@ -1075,7 +991,7 @@ inline void EffectScene::EffFxTestSegmentRegionB(const ml::CVec3& from, const ml
     if (fo == 0) return;
     u8 b = fo ? *(fo - 0xd) : 0;
     if (!b) return;
-    ml::CVec3 res = EffFxMtxMulVec(this->mBind.mMtx.mtx, this->mSpline.mPos);
+    ml::CVec3 res = this->mBind.mMtx * this->mSpline.mPos;
     if (!EffFxSegmentRegionTest(from, to, res)) return;
     this->flags.b14 = 0;
     this->field_0x1c = 0.0f;
@@ -1115,7 +1031,7 @@ s32 EffectScene::EffFxSegmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, 
 // A bitfield clear reproduces the exact wrap mask (same pattern as
 // CScheduleFlags::b15 in code_804E36DC.cpp).
 inline void EffectScene::EffFxCondClearFlag15() {
-    if (lbl_eu_8066B0DC < this->field_0x1c) return;
+    if (0.0f < this->field_0x1c) return;
     this->flags.b15 = 0;
 }
 
@@ -1128,7 +1044,7 @@ inline void EffectScene::EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CV
     if (out.x < -0.0001f || 0.0001f < out.x ||
         out.y < -0.0001f || 0.0001f < out.y ||
         out.z < -0.0001f || 0.0001f < out.z) {
-        if (out.x * out.x + out.y * out.y + out.z * out.z == lbl_eu_8066B0DC) {
+        if (out.x * out.x + out.y * out.y + out.z * out.z == 0.0f) {
             out = ml::CVec3::zero;
         } else {
             PSVECNormalize((const Vec*)&out, (Vec*)&out);
@@ -1147,7 +1063,7 @@ void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     this->EffFxSetupAxisRotation(&stackA, type, p3);
     this->EffFxComputeInheritDir((Vec*)&stackB, type);
     this->EffFxUpdateLightColor(&this->mCurColor.r, p1);
-    this->flags.b10 = this->mCurColor.a != lbl_eu_8066B0DC;
+    this->flags.b10 = this->mCurColor.a ? 1 : 0;
     this->EffFxSetupMatrixPair(&this->field_0x19c, &this->field_0x1dc, type, p1,
                   &stackA, (Vec*)&stackB);
     if (this->field_0x32c) {
@@ -1175,7 +1091,7 @@ inline void EffectScene::EffFxDriveAttachedLight(Vec* p) {
 // Target 5: us-804d255c - if field_0x328 != 0 and field_0x18 > 0.0f, set bit 6 (0x40) of field_0x06
 inline void EffectScene::EffFxArmNodeFlag40() {
     if (this->field_0x328 == 0) return;
-    if (this->field_0x18 <= lbl_eu_8066B0DC) return;
+    if (this->field_0x18 <= 0.0f) return;
     this->field_0x06 |= 0x40;
 }
 inline void EffectScene::EffFxTransformStoredDir(Vec* out) {
@@ -1283,13 +1199,13 @@ inline void EffectScene::EffFxComputeInheritDir(Vec* out, u32 type) {
                 out->x = out->x * (f32)ib;
                 out->y = out->y * (f32)ia;
             }
-            out->z = lbl_eu_8066B0DC;
+            out->z = 0.0f;
         }
         break;
     }
     case 8: {
         // One constant load, three stores (retail CSEs the lfs).
-        f32 v = lbl_eu_8066B0D8;
+        f32 v = 1.0f;
         out->x = v;
         out->y = v;
         out->z = v;
@@ -1304,7 +1220,7 @@ inline void EffectScene::EffFxComputeInheritDir(Vec* out, u32 type) {
     }
     CSchedule* mat = this->mSchedule;
     if (mat->HasScale()) {
-        u8* m = this->field_0x0c->mAnimAData;
+        u8* m = this->field_0x0c->GetAnimAData();
         s32 b = m ? m[-0xe] : 0;
         if (b != 0xb) {
             out->x *= mat->mScale.x;
@@ -1365,7 +1281,7 @@ inline void EffectScene::EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 
         if (EffResParam(this->field_0x0c->mScaleData, -4, 0) == 0) {
             CSchedule* mat = this->mSchedule;
             if (mat->field_0x00.b11 &&
-                EffResParam(this->field_0x0c->mAnimAData, -0xe, 0) != 0xb) {
+                EffResParam(this->field_0x0c->GetAnimAData(), -0xe, 0) != 0xb) {
                 ofs.x *= mat->mScale.x;
                 ofs.y *= mat->mScale.y;
                 ofs.z *= mat->mScale.z;
@@ -1379,12 +1295,12 @@ inline void EffectScene::EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 
         a->mtx[1][3] += ofs.y;
         a->mtx[2][3] += ofs.z;
     }
-    if (!EffFxMtxIsIdentity(spA->mtx)) {
+    if (!spA->isIdentity()) {
         ml::CMat34 tmp;
         PSMTXConcat(spA->mtx, a->mtx, tmp.mtx);
         *a = tmp;
     }
-    if (grounded && !EffFxMtxIsIdentity(ground.mtx)) {
+    if (grounded && !ground.isIdentity()) {
         ml::CMat34 tmp;
         PSMTXConcat(ground.mtx, a->mtx, tmp.mtx);
         *a = tmp;
@@ -1465,7 +1381,7 @@ inline void EffectScene::EffFxUpdateLightColor(f32* out, Vec* p1) {
 // [-1, 1] and read the XYZ euler angles.
 static inline void EffFxMtxToRot(const ml::CMat34* a, ml::CVec3& rot) {
     ml::CMat34 m = *a;
-    if (!EffFxMtxIsIdentity(m.mtx)) {
+    if (!m.isIdentity()) {
         m.normalizeAxes();
     }
     if (m.m[2][0] > 1.0f || m.m[2][0] < -1.0f) {
@@ -1547,10 +1463,10 @@ void EffectScene::EffFxRenderSceneQuad(void* res) {
     EffFxApplyNodeSpace(this, node);
 
     RenderNode* node2 = SchedNode_FetchSlotPtr(this->mIndex);
-    f32 c0 = lbl_eu_8066B0D8;
-    f32 c1 = lbl_eu_8066B0D8;
-    f32 c2 = lbl_eu_8066B0D8;
-    f32 c3 = lbl_eu_8066B0D8;
+    f32 c0 = 1.0f;
+    f32 c1 = 1.0f;
+    f32 c2 = 1.0f;
+    f32 c3 = 1.0f;
     texgens = EffFxLoadSceneTextures(this, (CTexLoader*)res);
     if (texgens == 0) return;
 
@@ -1796,10 +1712,10 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
     if (this->field_0x328 != 0 && this->flags.b6) {
         // Rebuild the trail from four tone bytes hanging before the sample
         // table (each converted to float minus one), evaluated last to first.
-        f32 w = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -1, 1) - lbl_eu_8066B0D8;
-        f32 z = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -2, 1) - lbl_eu_8066B0D8;
-        f32 y = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -3, 1) - lbl_eu_8066B0D8;
-        f32 x = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -4, 1) - lbl_eu_8066B0D8;
+        f32 w = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -1, 1) - 1.0f;
+        f32 z = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -2, 1) - 1.0f;
+        f32 y = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -3, 1) - 1.0f;
+        f32 x = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -4, 1) - 1.0f;
         ml::CVec4 v(x, y, z, w);
         this->field_0x328->releaseLinks();
         this->field_0x328->updateGeom(&this->field_0x19c.mtx,
@@ -1907,7 +1823,7 @@ void EffectScene::EffFxRenderTypeCWalk(void* res) {
     } else {
         ang = -3.0f * this->field_0x10;
     }
-    while (ang < lbl_eu_8066B0DC) ang += 360.0f;
+    while (ang < 0.0f) ang += 360.0f;
     while (360.0f <= ang) ang -= 360.0f;
 
     s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
@@ -1970,7 +1886,7 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
     // tone table is bound.
     if (this->field_0x334 != NULL && this->field_0x0c->mRandVecData != NULL) {
         f32 t = this->field_0x18;
-        if (lbl_eu_8066B0DC < this->mRandVec.mVec.z) {
+        if (0.0f < this->mRandVec.mVec.z) {
             t = t / this->mRandVec.mVec.z;
         }
         this->field_0x334->execute(t);

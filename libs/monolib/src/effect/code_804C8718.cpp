@@ -31,30 +31,30 @@
 struct EffInitBlob {
     s16 field_0x00;          // 0x00
     s16 field_0x02;          // 0x02
-    u16 field_0x04;          // 0x04
-    u16 field_0x06;          // 0x06
+    EffResU16 field_0x04;          // 0x04
+    EffResU16 field_0x06;          // 0x06
     u8 field_0x08;           // 0x08 (2 flag bits -> flags1 bits 8-9)
     u8 pad_0x09[0x0d - 0x09];
     u8 field_0x0d;           // 0x0d
     u8 field_0x0e;           // 0x0e (bit -> flags1 bit 7)
     u8 field_0x0f;           // 0x0f (bit -> flags1 bit 6)
-    u16 field_0x10;          // 0x10
-    u16 field_0x12;          // 0x12
+    EffResU16 field_0x10;          // 0x10
+    EffResU16 field_0x12;          // 0x12
 };
 
 // u16 offset table read through the resolved p04/p06 pointers.
 struct EffOffList {
-    u16 field_0x00;          // 0x00
-    u16 field_0x02;          // 0x02
-    u16 field_0x04;          // 0x04
-    u16 field_0x06;          // 0x06
-    u16 field_0x08;          // 0x08
-    u16 field_0x0a;          // 0x0a
-    u16 field_0x0c;          // 0x0c
-    u16 field_0x0e;          // 0x0e
-    u16 field_0x10;          // 0x10
-    u16 field_0x12;          // 0x12
-    u16 field_0x14;          // 0x14
+    EffResU16 field_0x00;          // 0x00
+    EffResU16 field_0x02;          // 0x02
+    EffResU16 field_0x04;          // 0x04
+    EffResU16 field_0x06;          // 0x06
+    EffResU16 field_0x08;          // 0x08
+    EffResU16 field_0x0a;          // 0x0a
+    EffResU16 field_0x0c;          // 0x0c
+    EffResU16 field_0x0e;          // 0x0e
+    EffResU16 field_0x10;          // 0x10
+    EffResU16 field_0x12;          // 0x12
+    EffResU16 field_0x14;          // 0x14
 };
 // Cross-TU imports.
 extern "C" {
@@ -217,16 +217,14 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
     this->mObjFlags.mSelect = data->field_0x08;
     this->mObjFlags.mBlob0E = data->field_0x0e;
     this->mObjFlags.mBlob0F = data->field_0x0f;
-    s32 type = this->mType;
-    if (type == 0xc || type == 4 || type == 5 || type == 6 || type == 7) {
+    if (this->mType == 0xc || this->mType == 4 || this->mType == 5 || this->mType == 6 || this->mType == 7) {
         this->mObjFlags.mTypeSet = 1;
     } else {
         this->mObjFlags.mTypeSet = 0;
     }
 
-    u8* animA2 = this->mAnimAData;
-    if (animA2 != 0) {
-        u32 v = animA2 ? animA2[-0x10] : 0;
+    if (this->mAnimAData != 0) {
+        u32 v = this->mAnimAData ? this->mAnimAData[-0x10] : 0;
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
         this->mObjFlags.mEmitType = b;
     }
@@ -244,9 +242,8 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
                   this->mAnimBData ? (const char*)(this->mAnimBData - 8) : 0,
                   this->mType == 0xe);
 
-    u8* slots2 = this->mSlotsData;
-    if (slots2 != 0) {
-        this->mBlendMode = slots2[-1];
+    if (this->mSlotsData != 0) {
+        this->mBlendMode = this->mSlotsData ? this->mSlotsData[-1] : 0;
     }
     if (this->mBlendMode >= 6 && this->mBlendMode <= 10) {
         this->mObjFlags.mBit10 = 1;
@@ -257,15 +254,12 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
     if (this->mType == 6) {
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
-    u8* posDir = this->mPosDirData;
-    if (posDir != 0) {
-        this->mRotOrder = CERot_RemapIndex(posDir ? posDir[-0x1c] : 2);
+    if (this->mPosDirData != 0) {
+        this->mRotOrder = CERot_RemapIndex(this->mPosDirData ? this->mPosDirData[-0x1c] : 2);
     }
-    u8* quad = this->mQuadData;
-    if (quad != 0) {
-        this->mTexWrap0 = quad ? quad[-8] : 0;
-        u8* quad2 = this->mQuadData;
-        if (quad2 != 0) this->mTexWrap1 = quad2[-7];
+    if (this->mQuadData != 0) {
+        this->mTexWrap0 = this->mQuadData ? this->mQuadData[-8] : 0;
+        this->mTexWrap1 = this->mQuadData ? this->mQuadData[-7] : 0;
     }
     this->mNodeHead.EffFxStoreNodeParams(sched, this);
     return 1;
@@ -596,6 +590,31 @@ static inline void setDirection(ml::CVec3& dir, const ml::CVec3& to, const ml::C
     }
 }
 
+// Emit point of one emitter: a random vector picked by the entry blob's mode and
+// extent, moved into the emitter's space and, for ground effects, dropped to
+// the ground below it.
+static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, const CSchedAnimVec3x3& item,
+                               const ml::CMat34& mtx, bool isGround) {
+    s32 mode = anim ? anim[-0xe] : 0;
+    s32 scale = anim ? *(const u16*)(anim - 0xc) : 100;
+    ml::CVec3 ofs;
+    obj->PickEmitVec(&ofs, mode, scale, &item.mVecPos, obj->mSchedule->getScale());
+    pos = mtx * ofs;
+    if (isGround) {
+        f32 height;
+        if (mode != 0) {
+            height = item.mVecPos.y;
+        } else {
+            height = 2.0f * ofs.y;
+        }
+        if (ScnRes_VertRayForward_E398(&pos, -height, 0.0f, 0x4801, 0, 0)) {
+            ScnRes_CopyEntryHead(&pos, 0);
+        } else {
+            pos.y -= height;
+        }
+    }
+}
+
 // EffObj_EmitUpdate: effect-object emission update. When the scene node index is
 // valid, refreshes the six anim records with (nodeTime - 1.0), then
 // emits two emission vectors (mode/scale from the anim A/B entry headers), builds a
@@ -629,33 +648,8 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
     }
 
     SrcMtx data;
-    bool isGround = obj->mType == 0xe;
-    const u8* anim = obj->mAnimAData;
-    s32 mode = anim ? anim[-0xe] : 0;
-    s32 scale = anim ? *(const u16*)(anim - 0xc) : 100;
-    ml::CVec3 ofs;
-    obj->PickEmitVec(&ofs, mode, scale, &obj->mAnimA.mVecPos, obj->mSchedule->getScale());
-    data.mPos = EffFxMtxMulVec(m1.mtx, ofs);
-    if (isGround) {
-        // Drop the point to the ground below it.
-        f32 height;
-        if (mode != 0) {
-            height = obj->mAnimA.mVecPos.y;
-        } else {
-            height = 2.0f * ofs.y;
-        }
-        if (ScnRes_VertRayForward_E398(&data.mPos, -height, 0.0f, 0x4801, 0, 0)) {
-            ScnRes_CopyEntryHead(&data.mPos, 0);
-        } else {
-            data.mPos.y -= height;
-        }
-    }
-    const u8* animB = obj->mAnimBData;
-    s32 modeB = animB ? animB[-0xe] : 0;
-    s32 scaleB = animB ? *(const u16*)(animB - 0xc) : 100;
-    ml::CVec3 ofsB;
-    obj->PickEmitVec(&ofsB, modeB, scaleB, &obj->mAnimB.mVecPos, obj->mSchedule->getScale());
-    data.mTarget = EffFxMtxMulVec(m2.mtx, ofsB);
+    calcEmitPos(data.mPos, obj, obj->mAnimAData, obj->mAnimA, m1, obj->mType == 0xe);
+    calcEmitPos(data.mTarget, obj, obj->mAnimBData, obj->mAnimB, m2, false);
     if ((obj->mAnimBData ? obj->mAnimBData[-0xe] : 0) != 1) {
         setDirection(data.mDir, data.mTarget, data.mPos);
     } else {

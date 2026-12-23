@@ -221,7 +221,7 @@ namespace ml {
         }
 
         void invert(CMat34* outMat){
-            PSMTXInverse(mtx, outMat->mtx);
+            nw4r::math::MTX34Inv((nw4r::math::MTX34*)outMat, (const nw4r::math::MTX34*)this);
         }
 
         //Unofficial. Inverts a rotation plus translation: transposes the rotation and turns the translation back.

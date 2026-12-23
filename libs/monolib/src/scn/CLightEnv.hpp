@@ -42,6 +42,7 @@ public:
     // Out-of-line copies: scnVlGetSlotFld / scnVlGetSlotPtr / scnVlSetSlotFld in CScnVirtualLight.
     u32 getSlotField(int idx) const { return mSlotFields[idx]; }
     CLight* getSlotPtr(int idx) const { return mSlotPtrs[idx]; }
+    nw4r::g3d::LightSet getLightSet(u32 idx) { return mLightSetting.GetLightSet(idx); }
     void setSlotField(u32 val, int idx) { mSlotFields[idx] = val; }
 
     nw4r::g3d::LightObj mGxLights[0x20];          // +0x000..0x880

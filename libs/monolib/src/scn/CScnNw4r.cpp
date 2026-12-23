@@ -15,12 +15,12 @@ CScnNw4r::~CScnNw4r() {}
 // ScnGroup, else NULL.
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
     return nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>(
-        (*static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot)[idx]);
+        (*static_cast<CScnRootNw4r*>(scn->mRoot)->getScnRoot())[idx]);
 }
 
 CScnRootNw4r* getScnRootPtr(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot); }
 
-nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot; }
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getScnRoot(); }
 
 MEMAllocator* getScnRoot44C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc0(); }
 

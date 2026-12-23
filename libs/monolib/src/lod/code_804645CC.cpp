@@ -76,7 +76,7 @@ LodIndTexMtxEntry* LodIndTexMtxRecords;
 // setupLodTev). Definition order is the pool order.
 typedef void (*LodCallFn)();
 typedef u32 (*LodTevStageFn)(GXTevStageID, GXTevRegID, GXTevScale, GXTevKColorSel);
-typedef void (*LodTexGenFn)(u32, LodTexSel*);
+typedef void (*LodTexGenFn)(GXTexCoordID, const LodTexSel*);
 typedef void (*LodAmbColorFn)(GXColor*);
 
 // Vertex-descriptor setup per texcoord layout (selectLodTexCoord).
@@ -125,12 +125,12 @@ static LodCallFn sLodAlphaCompareTable[4] = {
 
 // Tex-gen setup per texture selector (setupLodTev).
 static LodTexGenFn sLodTexGenTable[6] = {
-    (LodTexGenFn)&UnkClass_80466348::setTexGenMtx2x4Field,
-    (LodTexGenFn)&UnkClass_80466348::setTexGenMtx3x4Nrm,
-    (LodTexGenFn)&UnkClass_80466348::setTexGenMtx3x4Nrm,
-    (LodTexGenFn)&UnkClass_80466348::setTexGenMtx3x4Nrm,
-    (LodTexGenFn)&UnkClass_80466348::setTexGenMtx3x4Pos,
-    (LodTexGenFn)&UnkClass_80466348::loadTexMtxAndSetGen
+    &UnkClass_80466348::setTexGenMtx2x4Field,
+    &UnkClass_80466348::setTexGenMtx3x4Nrm,
+    &UnkClass_80466348::setTexGenMtx3x4Nrm,
+    &UnkClass_80466348::setTexGenMtx3x4Nrm,
+    &UnkClass_80466348::setTexGenMtx3x4Pos,
+    &UnkClass_80466348::loadTexMtxAndSetGen
 };
 
 // Blend mode per record (applyLodRecState).
@@ -529,12 +529,12 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
         LodIndTexMtxEntry* ind = &LodIndTexMtxRecords[rec->field_0x1C];
         s32 i = 0;
         if (count > 1) {
-            LodTexSel* cur = tex;
-            for (i = 0; i <= count - 2; i++, cur++) {
+            s32 last = count - 2;
+            for (i = 0; i <= last; i++) {
                 if ((tex[i].field_0x07 & 0x40) != 0) {
                     GXSetIndTexOrder((GXIndTexStageID)numIndStages,
                                      (GXTexCoordID)i, (GXTexMapID)i);
-                    sLodTexGenTable[tex[i].field_0x04](i, cur);
+                    sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
                     sLodTevStageMask |= 1u << (numTevStages - 1);
                     GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
@@ -553,12 +553,12 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
                     numIndStages++;
                     ind++;
                 } else {
-                    sLodTexGenTable[tex[i].field_0x04](i, cur);
+                    sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
                     GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                                   (GXTexMapID)i, GX_COLOR0A0);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
                     if ((tex[i + 1].field_0x07 & 0x40) != 0) {
-                        if (i == count - 2 &&
+                        if (i == last &&
                             (rec->field_0x0C & 0x8) == 0) {
                             LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
                             numTevStages +=
@@ -590,7 +590,7 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
         if ((tex[i].field_0x07 & 0x40) != 0) {
             GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i,
                              (GXTexMapID)i);
-            sLodTexGenTable[tex[i].field_0x04](i, &tex[i]);
+            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
             GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1,
                                   GX_ITS_1);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
@@ -631,7 +631,7 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
             GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
                             GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
             numTevStages++;
-            sLodTexGenTable[tex[i].field_0x04](i, &tex[i]);
+            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                           (GXTexMapID)i, GX_COLOR0A0);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
@@ -645,7 +645,7 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
                    (GXTevScale)rec->field_0x08,
                    (GXTevKColorSel)tex[i].field_0x06);
         } else {
-            sLodTexGenTable[tex[i].field_0x04](i, &tex[i]);
+            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                           (GXTexMapID)i, GX_COLOR0A0);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
@@ -1183,34 +1183,28 @@ void LOD::UnkClass_80466348::setBlendModeSubtract() {
     GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx2x4Field(UnkClass_80466348* texCoordId) {
-    // Tex-gen: mtx2x4; the texcoord id is `texCoordId` and the source is the
-    // address of field_0x4.
-    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x3C, GX_DISABLE, 0x7D);
+void LOD::UnkClass_80466348::setTexGenMtx2x4Field(GXTexCoordID coord, const LodTexSel* sel) {
+    // The texture coordinate of the same number.
+    GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx3x4Nrm(UnkClass_80466348* texCoordId) {
-    // Tex-gen: normal source, mtx3x4, normalized (texcoord id in `texCoordId`).
-    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX3x4, GX_TG_NRM, 0x1E, GX_ENABLE, 0x40);
+void LOD::UnkClass_80466348::setTexGenMtx3x4Nrm(GXTexCoordID coord, const LodTexSel* sel) {
+    // The normal, normalized, then through the first post-transform matrix.
+    GXSetTexCoordGen2(coord, GX_TG_MTX3x4, GX_TG_NRM, GX_TEXMTX0, GX_TRUE, GX_PTTEXMTX0);
 }
 
-void LOD::UnkClass_80466348::setTexGenMtx3x4Pos(UnkClass_80466348* texCoordId) {
-    // Fixed tex-gen setup; the texcoord id is carried in via `texCoordId` (as in
-    // setTexGenMtx2x4Field/BC which pass `texCoordId` straight to GXSetTexCoordGen2).
-    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX3x4, GX_TG_POS, 0x1E, GX_DISABLE, 0x7D);
+void LOD::UnkClass_80466348::setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTexSel* sel) {
+    // Projection of the position.
+    GXSetTexCoordGen2(coord, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
 }
 
 // Matrix-upload helper: build the LOD pair matrix via the record dispatcher,
 // upload it as tex-mtx 0x21, and bind tex-gen with the caller's texcoord id.
-void LOD::UnkClass_80466348::loadTexMtxAndSetGen(UnkClass_80466348* texCoordId,
-                                                   const UnkClass_8046368C* arg) {
-    // Build the LOD matrix in a scratch buffer, upload it, and bind tex-gen.
-    s32 index = arg->field_0x8;
+void LOD::UnkClass_80466348::loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel) {
     Mtx mtx;
-    UnkClass_8046368C::dispatchLodPair(mtx, index);
-    GXLoadTexMtxImm(mtx, 0x21, GX_MTX_2x4);
-    GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x21,
-                      GX_DISABLE, 0x7D);
+    UnkClass_8046368C::dispatchLodPair(mtx, sel->field_0x08);
+    GXLoadTexMtxImm(mtx, GX_TEXMTX1, GX_MTX_2x4);
+    GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
 }
 
 void LOD::UnkClass_80466348::loadTexMtxImmPos() { GXLoadTexMtxImm((const float(*)[4])this, 30, GX_MTX_3x4); }

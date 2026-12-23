@@ -141,6 +141,10 @@ public:
         return mChildren.front();
     }
 
+    CWorkThread* wkGetParent() const {
+        return mParent;
+    }
+
     bool isException() const {
         return checkFlag(THREAD_FLAG_EXCEPTION) ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
     }

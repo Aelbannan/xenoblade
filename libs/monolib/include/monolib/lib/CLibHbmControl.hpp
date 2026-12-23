@@ -23,8 +23,9 @@ public:
 
     inline void updateController(int index);
 
-    f32& getCursorX(int i) { return mHBMControllerData.wiiCon[i].pos.x; }
-    f32& getCursorY(int i) { return mHBMControllerData.wiiCon[i].pos.y; }
+    KPADStatus*& getKpad(u32 i) { return mHBMControllerData.wiiCon[i].kpad; }
+    f32& getCursorX(u32 i) { return mHBMControllerData.wiiCon[i].pos.x; }
+    f32& getCursorY(u32 i) { return mHBMControllerData.wiiCon[i].pos.y; }
 
     //0x0: vtable
     //0x0-1ec: CProc

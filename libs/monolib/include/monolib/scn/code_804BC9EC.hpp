@@ -30,7 +30,7 @@ public:
     CColiMtx* getOutMatrix(int idx);
     void clearOutFlag(int idx);
     int getMoverEntry(int idx);
-    void render(ml::CMat34* viewMtx, ml::CMat44* projMtx);
+    void render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx);
 
     u32 field_0x00;
     u32 field_0x04;

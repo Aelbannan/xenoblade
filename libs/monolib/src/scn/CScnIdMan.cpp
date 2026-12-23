@@ -43,6 +43,6 @@ void CScnIdMan::cbRenderBefore(CScn*) {
         ml::CMat44 proj;
         CamMan_BuildPerspective(proj.mtx, camItem);
         ml::CMat34* camMtx = mScn->getCameraMtx(-1);
-        getScnHandle()->render(camMtx, &proj);
+        getScnHandle()->render(*camMtx, proj);
     }
 }

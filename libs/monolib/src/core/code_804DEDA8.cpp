@@ -1,5 +1,5 @@
-// Auto-scaffolded catalog TU for monolib/src/core/code_804DEDA8
-// Replace stubs with high-level C/C++ during decomp.
+// Pools of the effect system: schedule resources, elements, items, effects and nodes.
+// The code of a single schedule resource entry is CResEntry.cpp.
 
 #include <harness_catalog.h>
 
@@ -11,6 +11,7 @@
 #include "monolib/effect/EffectScene.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CResEntry.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"  // EffFxReleaseScene
@@ -22,81 +23,8 @@
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <revolution/GX.h>
+#include <revolution/TPL.h>
 
-
-// Import: random unit-ish vector generator (monolib/src/effect/CERand.cpp,
-// retail symbol randVec__6CERandFPQ22ml5CVec3).
-
-
-extern RenderNode* spEffectNodeWork; // .sbss pointer slot (4 bytes)
-
-struct CResEntry;
-void SchedRes_ZeroEntry(CResEntry* pEntry);
-
-// Release one schedule-resource entry: free its lookup arrays and the MemManager
-// block, then zero the entry. The definition sits below SchedRes_ReleaseEntries,
-// which reloads the pool globals after every call.
-void SchedRes_ReleaseEntry(CResEntry* entry);
-
-// Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
-// (SchedRes_EntryByIndex reads the same object's res-table pointer at +0x10).
-struct ResTable;  // defined below; only the pointer at +0x10 is read here.
-struct CResLookupEntry {
-    const char* mValue; // 0x00: node name (SchedResChunk::mName)
-    void* mKey;   // 0x04
-};
-
-// One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
-// 32-byte boundaries (the payload can be a ResFile). Inferred: retail compiles
-// SchedRes_BindEntry, the only reader of these fields, without the IR optimizer,
-// as it does for functions that use an aligned member.
-struct SchedResChunk {
-    u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
-    u16 mType;       // 0x04 chunk kind (0 = end of chain)
-    u8 _06[2];       // 0x06
-    char mName[0x18]; // 0x08 node name (lookup value)
-    u8 mBody[1];     // 0x20 payload (lookup key / ResFile / res table)
-
-    SchedResChunk* next() { return (SchedResChunk*)((u8*)this + mSize); }
-};
-
-// Schedule resource data: table counts, then the chunk chain at 0x20.
-struct SchedResData {
-    u8 _00[6];
-    u8 mNodeCount;        // 0x06 number of type-3 node chunks
-    u8 mTableCount;       // 0x07 number of type-4 ResFile chunks
-    u8 _08[0x18];
-    SchedResChunk mChain; // 0x20
-};
-
-// One 0x18-byte schedule-resource entry: the bound resource data (key at
-// 0x04) plus the lookup tables built from its chunk chain by
-// SchedRes_BindEntry: {value,key} node pairs at 0x08, model ResFiles at 0x0C and
-// the res-table chunk at 0x10.
-struct CResEntry {
-    u8 mField00;                     // 0x00
-    u8 mHeapFlag : 1;                // 0x01 bit 7: bound while the MEM1 heap was active
-    u8 : 7;
-    u8 mCount;                       // 0x02 number of {value,key} entries
-    u8 mTableCount;                  // 0x03 number of model ResFiles
-    SchedResData* mKey;              // 0x04 resource data (also the lookup key)
-    CResLookupEntry* mEntries;       // 0x08 {value,key} entries, 8-byte stride
-    nw4r::g3d::ResFileData** mTable; // 0x0C index -> model ResFile
-    ResTable* mResTable;             // 0x10 res-table chunk
-    u32 mField14;                    // 0x14
-};
-
-// Indexed key accessor: index must be < 0x100 and within the entry count.
-// extern "C" keeps the call-site reloc name matching retail.
-DECOMP_DONT_INLINE u32 SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index) {  // noinline-ok: retail bl 0x804E3AE4 targets this in-TU copy; -ipa off, -inline noauto (loses 3 *_ReleaseHandle), -O4,s (loses AdvanceVec28/B), `static` all tried
-    if (index >= 0x100) {
-        return 0;
-    }
-    if (lookup->mCount <= index) {
-        return 0;
-    }
-    return (u32)lookup->mEntries[index].mKey;
-}
 
 struct CTexLoader;
 
@@ -109,46 +37,19 @@ struct CTexLoadCacheEntry {
 };
 
 // Per tex-map-slot load cache (.bss), cleared by SchedRes_ClearBuf60.
-extern CTexLoadCacheEntry sTexLoadCache[8];
+CTexLoadCacheEntry sTexLoadCache[8];
 
 // Zero a 0x60-byte global buffer (tail call to memset).
 void SchedRes_ClearBuf60() {
     memset(sTexLoadCache, 0, sizeof(sTexLoadCache));
 }
 
-// Texture-loader manager: resource object pointer at +0x10.
+// Texture-loader manager. Its palette is a TPL file as loaded: the pointers inside are still
+// offsets from its start.
 // name-guess: CTexLoader (no retail type name; recovered from SchedTexLoadCached).
 struct CTexLoader {
-    u8 _00[0x10]; // 0x00
-    u8* mResObj;  // 0x10
-};
-
-// name-guess: CTexResourceObject (custom archive imaged by SchedTexLoadCached).
-struct CTexResourceObject {
-    u8 _00[8];        // 0x00
-    u32 mOffsetTable; // 0x08: byte offset of the TexOfsEntry array
-};
-
-// name-guess: CTexOffsetEntry (8-byte offset-table entry).
-struct CTexOffsetEntry {
-    u32 mOffset; // byte offset of the TexInfo within the res object
-    u32 mPad;    // entries are 8 bytes apart
-};
-
-// One texture record inside the resource object.
-// name-guess: CTexInfo (layout recovered from the GXInitTexObj fields).
-struct CTexInfo {
-    u16 mHeight;  // 0x00
-    u16 mWidth;   // 0x02
-    u32 mFmt;     // 0x04: GXTexFmt
-    u32 mImgOfs;  // 0x08: image data byte offset (from the res object)
-    u8 _0C[8];    // 0x0C
-    u32 mMinFilt; // 0x14: GXTexFilter (min)
-    u32 mMagFilt; // 0x18: GXTexFilter (mag)
-    f32 mLodBias; // 0x1C
-    u8 mEdgeLod;  // 0x20
-    u8 mMinLod;   // 0x21
-    u8 mMaxLod;   // 0x22
+    u8 _00[0x10];         // 0x00
+    TPLPalette* mPalette; // 0x10
 };
 
 // Load texture `index` of `mgr` into tex map slot `texMap` with wrap mode
@@ -158,21 +59,21 @@ void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
                    GXTexWrapMode wrapMode) {
     if (!(sTexLoadCache[texMap].mMgr == mgr && index == sTexLoadCache[texMap].mKey &&
           wrapMode == sTexLoadCache[texMap].mWrap)) {
-        CTexResourceObject* resObj = (CTexResourceObject*)mgr->mResObj;
-        CTexOffsetEntry* offsets =
-            (CTexOffsetEntry*)((u8*)resObj + resObj->mOffsetTable);
-        CTexInfo* info = (CTexInfo*)((u8*)resObj + offsets[index].mOffset);
-        bool mipmapped = info->mMinLod != info->mMaxLod;
+        TPLPalette* pal = mgr->mPalette;
+        TPLDescriptor* desc = (TPLDescriptor*)((u8*)pal + (u32)pal->descriptorArray) + index;
+        TPLHeader* tex = (TPLHeader*)((u8*)pal + (u32)desc->textureHeader);
+        void* data = (u8*)pal + (u32)tex->data;
+        GXBool mipMap;
+        if (tex->minLOD == tex->maxLOD) {
+            mipMap = GX_FALSE;
+        } else {
+            mipMap = GX_TRUE;
+        }
         GXTexObj obj;
-        GXInitTexObj(&obj, (u8*)resObj + info->mImgOfs, info->mWidth,
-                     info->mHeight, (GXTexFmt)info->mFmt, wrapMode, wrapMode,
-                     mipmapped);
-        if (mipmapped) {
-            f32 minLod = (f32)info->mMinLod;
-            f32 maxLod = (f32)info->mMaxLod;
-            GXInitTexObjLOD(&obj, (GXTexFilter)info->mMinFilt,
-                            (GXTexFilter)info->mMagFilt, minLod, maxLod,
-                            info->mLodBias, false, info->mEdgeLod, GX_ANISO_1);
+        GXInitTexObj(&obj, data, tex->width, tex->height, (GXTexFmt)tex->format, wrapMode, wrapMode, mipMap);
+        if (mipMap) {
+            GXInitTexObjLOD(&obj, tex->minFilter, tex->magFilter, tex->minLOD, tex->maxLOD, tex->LODBias, GX_FALSE,
+                            tex->edgeLODEnable, GX_ANISO_1);
         }
         GXLoadTexObj(&obj, texMap);
         sTexLoadCache[texMap].mMgr = mgr;
@@ -245,28 +146,6 @@ void* SchedRes_AllocEntries(u32 mem, u32 count) {
     return (void*)mem;
 }
 
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail calls it from the loop in SchedRes_AllocEntries
-void SchedRes_ZeroEntry(CResEntry* pEntry) {
-    pEntry->mField00 = 0;
-    pEntry->mCount = 0;
-    pEntry->mTableCount = 0;
-    pEntry->mKey = 0;
-    pEntry->mEntries = 0;
-    pEntry->mResTable = 0;
-    pEntry->mTable = 0;
-}
-#pragma pop
-
-// Bind a resource to an entry (dtk placeholder name __dt__804DEDCC; not a
-// destructor). The definition sits below SchedRes_FindOrClaim so MWCC's
-// same-TU IPA cannot inline it into the free-slot scan. Allocates the
-// entry's node/index arrays from the resource descriptor's count bytes,
-// walks the chunked resource chain at entry+0x20 building free lists,
-// then conditionally tears down. Returns 0 only on full teardown.
-struct SchedResData;
-int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit);
-
 // True when a live entry in the `n`-entry table `p` already holds `key`
 // (retail inlines this scan as a bool-returning helper: li 1 / li 0 + test).
 static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, void* key) {
@@ -301,107 +180,6 @@ s32 SchedRes_FindOrClaim(void* key) {
         }
     }
     return 0;
-}
-
-// Free the entry's lookup arrays and, while the MEM1 heap is active, its
-// resource block; then clear every field (same stores as SchedRes_ZeroEntry).
-static inline void SchedRes_FreeEntry(CResEntry* entry) {
-    if (entry->mEntries != NULL) {
-        delete[] entry->mEntries;
-        entry->mEntries = NULL;
-    }
-    if (entry->mTable != NULL) {
-        delete[] entry->mTable;
-        entry->mTable = NULL;
-    }
-    bool memAlloc = gEffectSystem.mFlags.mNoScene;
-    if (memAlloc) {
-        if (entry->mKey != 0) {
-            mtl::MemManager::deallocate(entry->mKey);
-            entry->mKey = 0;
-        }
-    } else {
-        entry->mKey = 0;
-    }
-    entry->mField00 = 0;
-    entry->mCount = 0;
-    entry->mTableCount = 0;
-    entry->mKey = 0;
-    entry->mEntries = NULL;
-    entry->mResTable = NULL;
-    entry->mTable = NULL;
-}
-
-// Bind `res` to the entry: allocate the {value,key} and ResFile tables from
-// the resource's count bytes, then walk its chunk chain filling them (type 1
-// = res table, 3 = node, 4 = model ResFile, optionally followed by a type-5
-// chunk that is skipped). An entry that ends up with nothing to look up is
-// freed again; returns 1 only when it was kept.
-int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
-    if (res == NULL) {
-        return 0;
-    }
-    if (res->mNodeCount != 0) {
-        u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
-        u32 size = res->mNodeCount * sizeof(CResLookupEntry);
-        CResLookupEntry* entries;
-        if (size <= max) {
-            entries = (CResLookupEntry*)::operator new[](size, gEffectSystem.allocHandle);
-        } else {
-            entries = NULL;
-        }
-        entry->mEntries = entries;
-    }
-    if (res->mTableCount != 0) {
-        u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
-        u32 size = res->mTableCount * sizeof(nw4r::g3d::ResFileData*);
-        nw4r::g3d::ResFileData** table;
-        if (size <= max) {
-            table = (nw4r::g3d::ResFileData**)::operator new[](size, gEffectSystem.allocHandle);
-        } else {
-            table = NULL;
-        }
-        entry->mTable = table;
-    }
-    SchedResChunk* chunk = &res->mChain;
-    while (chunk->mType != 0) {
-        switch (chunk->mType) {
-        case 1:
-            entry->mResTable = (ResTable*)chunk->mBody;
-            chunk = chunk->next();
-            break;
-        case 4: {
-            if (entry->mTable != NULL) {
-                entry->mTable[entry->mTableCount] = (nw4r::g3d::ResFileData*)chunk->mBody;
-                entry->mTableCount++;
-            }
-            SchedResChunk* next = chunk->next();
-            if (next->mType == 5) {
-                chunk = next;
-            }
-            chunk = chunk->next();
-            break;
-        }
-        case 3:
-            if (entry->mEntries != NULL) {
-                entry->mEntries[entry->mCount].mValue = chunk->mName;
-                entry->mEntries[entry->mCount].mKey = chunk->mBody;
-                entry->mCount++;
-            }
-            chunk = chunk->next();
-            break;
-        case 5:
-            break;
-        }
-    }
-    entry->mKey = res;
-    entry->mField00 = 0;
-    entry->mHeapFlag = flagBit;
-    if (entry->mCount == 0 && entry->mResTable == NULL && entry->mTableCount == 0) {
-        SchedRes_FreeEntry(entry);
-        return 0;
-    }
-    return 1;
 }
 
 // Release schedule-resource entries (retail SchedRes_ReleaseEntries):
@@ -441,14 +219,6 @@ s32 SchedRes_ReleaseEntries(void* key) {
     }
     return 0;
 }
-
-// Definition moved below SchedRes_ReleaseEntries (see prototype above).
-#pragma push
-#pragma auto_inline off  // noinline-ok: retail calls it from SchedRes_ReleaseEntries
-void SchedRes_ReleaseEntry(CResEntry* entry) {
-    SchedRes_FreeEntry(entry);
-}
-#pragma pop
 
 // Look up a schedule-resource entry by key; resolve its value through the
 // entry's lookup table (SchedRes_LookupKeyIndexed) and report the entry/value pointers.
@@ -568,7 +338,8 @@ struct CEffectPool {
         return NULL;
     }
 };
-extern CEffectPool sEffectPool;
+CScheduleItemPool sScheduleItemPool;
+CEffectPool sEffectPool;
 
 // Effect-node pool at sEffectNodePool (node stride 0x338), looked up via
 // SchedNode_FetchByIndex(index). Cross-TU callers treat nodes as EffectNode*.
@@ -599,7 +370,8 @@ struct CEffectNodePool {
         return NULL;
     }
 };
-extern CEffectNodePool sEffectNodePool;
+CEffectNodePool sEffectNodePool;
+RenderNode* spEffectNodeWork;
 
 
 // Re-initialize the schedule resource tables: clear both element arrays and
@@ -961,13 +733,4 @@ RenderNode* SchedNode_FetchSlotPtr(s32 arg) {
     return &spEffectNodeWork[arg];
 }
 
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x806616B8-0x80661748 (0x90 = 144B) zero-fill
-CTexLoadCacheEntry sTexLoadCache[8];
-CScheduleItemPool sScheduleItemPool;
-CEffectPool sEffectPool;
-CEffectNodePool sEffectNodePool;
-// [.sbss] 0x80665A20-0x80665A50 (48B) zero-fill (80665A20..80665A40 already defined above)
-RenderNode* spEffectNodeWork;
 GXColor sSchedScratch;

@@ -672,7 +672,7 @@ s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32
 // repeatedly taking a visited neighbour with a smaller distance; the
 // backward-front one goes at out[end] and is walked on to the backward seed
 // through visited neighbours still at 10000 or more. Returns the path length.
-s32 UnkClass_8047E110::seedPathTable(u16* out, const u16* dist,
+s32 UnkClass_8047E110::seedPathTable(u16* out, u16* dist,
     const u32* bits, s32, s32, s32 from, s32 to, s32 depth) {
     s32 back;
     s32 fwd;

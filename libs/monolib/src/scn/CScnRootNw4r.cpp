@@ -273,7 +273,7 @@ s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
     }
 
     s16 idx = model->field_0x16C0;
-    nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*mScnRoot)[idx]);
+    nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
     if (model->field_0x1470 != NULL) {
         if (group->Insert(group->Size(), model->field_0x1470)) {
@@ -294,7 +294,7 @@ s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
 // on model->field_0x1470 being set. Returns 1 when a removal happened.
 s32 CScnRootNw4r::DetachCamChild(CScnItemModelNw4r* model) {
     s16 idx = model->field_0x16C0;
-    nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*mScnRoot)[idx]);
+    nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
     if (model->field_0x1470 != NULL) {
         if (group->Remove(model->field_0x1470)) {
@@ -550,18 +550,4 @@ u32 CScnRootNw4r::getAllocHandle() {
         result = getBaseHandle();
     }
     return result;
-}
-
-mtl::ALLOC_HANDLE getScnCounter() {
-    extern u32 sScnTexWorkMemHandle;
-    return sScnTexWorkMemHandle;
-}
-
-void updateScnCounter(u32 busy) {
-    extern u32 sScnTexWorkBusyCount;
-    if (busy) {
-        sScnTexWorkBusyCount += 1;
-    } else {
-        sScnTexWorkBusyCount -= 1;
-    }
 }

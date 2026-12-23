@@ -72,7 +72,7 @@ struct LodTexSel {
     u8 field_0x06;   // TEV constant-colour select
     u8 field_0x07;   // bits: 0x20 = cached indices, 0x10 = pltt-info array,
                      // 0x40 = indirect, 0x03/0x0C = wrap modes
-    u16 pad_08;
+    u16 field_0x08;  // texture matrix index (UnkClass_8046368C::dispatchLodPair)
     u16 field_0x0A;
 };
 

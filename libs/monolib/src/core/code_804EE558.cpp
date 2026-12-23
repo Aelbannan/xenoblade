@@ -381,10 +381,12 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
 
+        const ml::CVec3* fan = verts;
+        const ml::CVec3* uv = tex;
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 10);
         for (s16 i = 0; i < 10; i++) {
-            GXPosition3f32(verts[i].x, verts[i].y, verts[i].z);
-            GXTexCoord2f32(tex[i].x, tex[i].y);
+            GXPosition3f32(fan[i].x, fan[i].y, fan[i].z);
+            GXTexCoord2f32(uv[i].x, uv[i].y);
         }
     } else {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
@@ -405,11 +407,14 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX1, GX_DIRECT);
 
+        const ml::CVec3* fan = verts;
+        const ml::CVec3* uv = tex;
+        const ml::CVec3* uv2 = tex2;
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT1, 10);
         for (s16 i = 0; i < 10; i++) {
-            GXPosition3f32(verts[i].x, verts[i].y, verts[i].z);
-            GXTexCoord2f32(tex[i].x, tex[i].y);
-            GXTexCoord2f32(tex2[i].x, tex2[i].y);
+            GXPosition3f32(fan[i].x, fan[i].y, fan[i].z);
+            GXTexCoord2f32(uv[i].x, uv[i].y);
+            GXTexCoord2f32(uv2[i].x, uv2[i].y);
         }
     }
 }

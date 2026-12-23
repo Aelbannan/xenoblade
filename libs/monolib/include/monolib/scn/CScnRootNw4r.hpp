@@ -111,6 +111,7 @@ public:
                                          nw4r::g3d::ScnObj* obj, u32 param,
                                          void* info);
 
+    nw4r::g3d::ScnRoot* getScnRoot() const { return mScnRoot; }
     s32 AttachCamOne(CScnItemModelNw4r* model);
     s32 DetachCamChild(CScnItemModelNw4r* model);
     void DrawDispatch(int flag);

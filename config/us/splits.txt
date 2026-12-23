@@ -6797,13 +6797,13 @@ monolib/src/scn/CScnRootNw4r.cpp:
 	.rodata	start:0x80523FD0 end:0x80524010
 	.sdata	start:0x806639A0 end:0x806639A8
 	.sdata2	start:0x8066a9e8 end:0x8066aa00
-	.text	start:0x80492E5C end:0x80494130
+	.text	start:0x80492E5C end:0x8049410C
 monolib/src/scn/CScnTexWorkMan.cpp:
 	.data	start:0x8056E7D0 end:0x8056E7F8
 	.rodata	start:0x80524010 end:0x80524030
-	.sdata	start:0x806639B0 end:0x806639B8
+	.sdata	start:0x806639A8 end:0x806639B8
 	.sbss	start:0x806658E8 end:0x80665908
-	.text	start:0x80494130 end:0x8049442C
+	.text	start:0x8049410C end:0x8049442C
 monolib/src/scn/CScnUtilNw4r.cpp:
 	.data	start:0x8056E7F8 end:0x8056E868
 	.sdata	start:0x806639B8 end:0x806639C0
@@ -7220,12 +7220,16 @@ monolib/src/work/CWorkSystemPack.cpp:
 	.sbss       start:0x80665A10 end:0x80665A20
 	.sdata      start:0x80663BC8 end:0x80663C08
 	.text       start:0x804E1C0C end:0x804E3244
+monolib/src/core/CResEntry.cpp:
+	.text	start:0x804E3244 end:0x804E35EC
+	extab       start:0x80020AFC end:0x80020B0C
+	extabindex  start:0x80038D04 end:0x80038D1C
 monolib/src/core/code_804DEDA8.cpp:
 	.bss	start:0x806616B8 end:0x80661748
 	.sbss	start:0x80665A20 end:0x80665A50
-	.text	start:0x804E3244 end:0x804E4624
-	extab       start:0x80020AFC end:0x80020B94
-	extabindex  start:0x80038D04 end:0x80038DE8
+	.text	start:0x804E35EC end:0x804E4624
+	extab       start:0x80020B0C end:0x80020B94
+	extabindex  start:0x80038D1C end:0x80038DE8
 	.sdata2     start:0x8066b288 end:0x8066b290
 monolib/src/core/CSchedAnimItem.cpp:
 	.text	start:0x804E4624 end:0x804E7730

@@ -262,14 +262,13 @@ CView* CViewRoot::getRootView(CView* view) {
     if (spInstance == nullptr) {
         return nullptr;
     }
-    CWorkThread* parent = view->mParent;
-    if (parent == spInstance) {
+    if (spInstance == view->wkGetParent()) {
         return nullptr;
     }
-    if (parent == CDesktop::getView()) {
+    if (CDesktop::getView() == view->wkGetParent()) {
         return view;
     }
-    return getRootView(CView::convertToView(view->mParent));
+    return getRootView(CView::convertToView(view->wkGetParent()));
 }
 
 void CViewRoot::renderView() {

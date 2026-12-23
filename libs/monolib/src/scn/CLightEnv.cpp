@@ -33,7 +33,7 @@ void CLightEnv::blendSlotAmbient(const ml::CCol4* color) {
     mSlotColors[mField117C].g = blend * ((f32)mField1180 * mSlotColors[mField117C].g) + color->g * blend;
     mSlotColors[mField117C].b = blend * ((f32)mField1180 * mSlotColors[mField117C].b) + color->b * blend;
 
-    nw4r::g3d::AmbLightObj* amb = mLightSetting.GetLightSet(mField117C).GetAmbLightObj();
+    nw4r::g3d::AmbLightObj* amb = getLightSet(mField117C).GetAmbLightObj();
     amb->r = (u8)(255.0f * mSlotColors[mField117C].r);
     amb->g = (u8)(255.0f * mSlotColors[mField117C].g);
     amb->b = (u8)(255.0f * mSlotColors[mField117C].b);
@@ -75,7 +75,7 @@ void CLightEnv::init() {
 
     int lightIdx = 0;
     for (int slot = 0; slot < 4; slot++) {
-        nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
+        nw4r::g3d::LightSet lightSet = getLightSet(slot);
         CLight* light = mSlotPtrs[slot];
         for (u32 i = 0; i < mSlotCounts[slot]; i++) {
             lightSet.SelectLightObj(i, lightIdx);
@@ -193,7 +193,7 @@ void CLightEnv::upload(int idx) {
         pLight++;
         lightIdx++;
     }
-    nw4r::g3d::G3DState::SetAmbLightObj(*mLightSetting.GetLightSet(idx).GetAmbLightObj(), idx);
+    nw4r::g3d::G3DState::SetAmbLightObj(*getLightSet(idx).GetAmbLightObj(), idx);
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +211,7 @@ void CLightEnv::exportSlotLights(CScnEnvLgtData* data, int slot) {
     data->mAmbColorBase[1] = mSlotColors[slot].g;
     data->mAmbColorBase[2] = mSlotColors[slot].b;
 
-    nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
+    nw4r::g3d::LightSet lightSet = getLightSet(slot);
     int count = 0;
     for (int i = 0; i < 8; i++) {
         if (lightSet.GetLightObj(i)->IsEnable()) {

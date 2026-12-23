@@ -1951,7 +1951,7 @@ config.libs = [
             # CDeviceGX's own vtable.
             Object(Matching, "monolib/src/lib/CLibG3d.cpp", extra_cflags=["-i libs/monolib/src/lib"]),
             Object(Matching, "monolib/src/lib/CLibHbm.cpp"),
-            Object(NonMatching, "monolib/src/lib/CLibHbmControl.cpp"),
+            Object(Matching, "monolib/src/lib/CLibHbmControl.cpp"),
             Object(NonMatching, "monolib/src/lib/CLibLayout.cpp"),
             Object(Matching, "monolib/src/lib/Class_8045F858.cpp"),
             Object(Matching, "monolib/src/lib/CLibStaticData.cpp"),
@@ -1964,7 +1964,7 @@ config.libs = [
             Object(Matching, "monolib/src/lod/UnkClass_8046368C.cpp"),
             Object(Matching, "monolib/src/lod/code_8046859C.cpp"),
             Object(Matching, "monolib/src/lod/code_80468B54.cpp"),
-            Object(NonMatching, "monolib/src/lod/code_804645CC.cpp"),
+            Object(Matching, "monolib/src/lod/code_804645CC.cpp"),
             Object(Matching, "monolib/src/lod/code_80468434.cpp"),
             Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),
@@ -1995,7 +1995,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnMem.cpp"),
             Object(Matching, "monolib/src/scn/CScnNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnRoot.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnRootNw4r.cpp"),
+            Object(Matching, "monolib/src/scn/CScnRootNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnUtilNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
@@ -2003,7 +2003,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightObj.cpp"),
-            Object(NonMatching, "monolib/src/scn/CLightEnv.cpp"),
+            Object(Matching, "monolib/src/scn/CLightEnv.cpp"),
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
             Object(Matching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
@@ -2069,7 +2069,8 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804DB938.cpp"),
             Object(Matching, "monolib/src/effect/code_804DD754.cpp"),  # retail split: pool restarts at 0x8066b278 (second int->float magic)
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
+            Object(Matching, "monolib/src/core/CResEntry.cpp"),
+            Object(Matching, "monolib/src/core/code_804DEDA8.cpp"),
             Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
             Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(Matching, "monolib/src/core/ScheduleList.cpp"),
@@ -2080,7 +2081,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
             Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp"),
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
-            Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
+            Object(Matching, "monolib/src/core/code_804EE558.cpp"),
             Object(Matching, "monolib/src/core/code_804F0258.cpp"),
             Object(Matching, "monolib/src/core/code_804F0F2C.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F1F18.cpp"),

@@ -11,6 +11,7 @@ void scaleLodFadeAlpha(f32 scale);
 void setLodColorFactor(s32 value);
 
 // LOD material/vertex-format state setters (defined in code_804645CC.cpp).
+struct LodTexSel;
 namespace LOD {
 class UnkClass_8046368C;
 struct UnkClass_80466348 {
@@ -18,7 +19,6 @@ struct UnkClass_80466348 {
     u8 field_0x1;   // ambient color G
     u8 field_0x2;   // ambient color B
     u8 field_0x3;   // unknown; unused by this TU
-    u32 field_0x4;  // unknown; its address is used as the tex-gen source
     static void setColorChanRegReg1();
     static void setColorChanRegReg2();
     static void setColorChanRegVtx1();
@@ -64,10 +64,10 @@ struct UnkClass_80466348 {
     static void setBlendModeAdd();
     static void setBlendModeReplace();
     static void setBlendModeSubtract();
-    static void setTexGenMtx2x4Field(UnkClass_80466348* texCoordId);
-    static void setTexGenMtx3x4Nrm(UnkClass_80466348* texCoordId);
-    static void setTexGenMtx3x4Pos(UnkClass_80466348* texCoordId);
-    static void loadTexMtxAndSetGen(UnkClass_80466348* texCoordId, const UnkClass_8046368C* arg);
+    static void setTexGenMtx2x4Field(GXTexCoordID coord, const LodTexSel* sel);
+    static void setTexGenMtx3x4Nrm(GXTexCoordID coord, const LodTexSel* sel);
+    static void setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTexSel* sel);
+    static void loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel);
     void loadTexMtxImmPos();
     void loadTexMtxConcat();
     static void setAmbColorScaled1(GXColor* color);

@@ -182,7 +182,7 @@ public:
         return true;
     }
     s32 queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4);
-    s32 seedPathTable(u16* out, const u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
+    s32 seedPathTable(u16* out, u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
     void stepToBestNeighbor(u16* out, const u16* weights, const u32* bits, s32 start, s32 count, const ScnNodeRef& region);
     s32 findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx);
     s32 findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB);

@@ -7586,3 +7586,14 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - The definition order of a .cpp decides its extab order: CBattleState and CtrlMovePC match since their functions follow retail's order.
 - Open: InitMoveList has the stack layout of an inlined helper after `routeID`, but every form tried swaps registers. Not used.
 - Open: in CBattleManager retail emits the reslist destructors before the constructor. The extra IObjectInfo destructor has no reference and would be stripped.
+
+## 2026-12-24: scene root, light environment, monolib core (w4 round 10, w6 round 9)
+
+- An `int` index passed through a `u32` parameter, and a pointer passed as `const T*`, put the address in another CSE class: retail recomputes it at every use.
+  That finished setupLodTev, CLightEnv::init and CLibHbmControl::wkUpdate.
+- A matrix copied from a `const T&` is loaded whole and then stored; through a pointer it is copied in pairs of words. CScnColiHandle::render takes references.
+- code_804DEDA8 starts with four small functions that retail calls out of line. In a file of their own (CResEntry, our name) they match without any
+  no-inline marker. The end of the cut is the earliest possible one; ClearBuf60 and what follows could belong to either side.
+- getScnCounter and updateScnCounter belong to CScnTexWorkMan: they follow the thunks that end CScnRootNw4r, and use only that unit's variables.
+- The tex-gen functions take (GXTexCoordID, const LodTexSel*); the fake class pointer that carried the coordinate number is gone.
+- The home menu's diagonal cursor speed uses 0.7071f, not 1/sqrt(2) in full precision.

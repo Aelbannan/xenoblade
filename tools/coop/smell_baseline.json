@@ -123,6 +123,11 @@
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/core/CProcRoot.hpp": {},
+  "libs/monolib/include/monolib/core/CResEntry.hpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
+   "void_ptr": 1
+  },
   "libs/monolib/include/monolib/core/CRsrc.hpp": {
    "void_ptr": 5
   },
@@ -567,6 +572,9 @@
   },
   "libs/monolib/src/core/CProc.cpp": {},
   "libs/monolib/src/core/CProcRoot.cpp": {},
+  "libs/monolib/src/core/CResEntry.cpp": {
+   "c_style_ptr_cast": 1
+  },
   "libs/monolib/src/core/CRsrc.cpp": {
    "extern_c_nonlbl_decl": 2,
    "reinterpret_cast": 2,
@@ -607,9 +615,8 @@
    "void_ptr": 2
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 12,
-   "c_style_ptr_cast": 16,
-   "extern_cpp_decl": 4,
+   "c_style_prim_ptr_cast": 11,
+   "c_style_ptr_cast": 13,
    "pseudo_member": 2,
    "reinterpret_cast": 1,
    "void_ptr": 7
@@ -1045,13 +1052,11 @@
   },
   "libs/monolib/src/scn/CScnRootNw4r.cpp": {
    "c_style_ptr_cast": 8,
-   "extern_cpp_decl": 2,
    "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 2
+   "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/CScnUtilNw4r.cpp": {
    "extern_c_nonlbl_decl": 1,

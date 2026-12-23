@@ -45,6 +45,7 @@ static inline void moveAxis(f32& pos, f32 distance){
 // Gives the menu the state of one remote. The D-pad and the left stick of a classic
 // controller move its cursor; otherwise the remote points at the screen.
 inline void CLibHbmControl::updateController(int index){
+    bool moved;
     u8 devType = CDeviceRemotePad::getWpadStatus(index)->dev_type;
     mHBMControllerData.wiiCon[index].kpad = nullptr;
     mHBMControllerData.wiiCon[index].use_devtype = devType;
@@ -52,16 +53,15 @@ inline void CLibHbmControl::updateController(int index){
     if(!CDeviceRemotePad::isConnected(index)) return;
     if(devType > WPAD_DEV_CLASSIC && devType != WPAD_DEV_FUTURE) return;
 
-    mHBMControllerData.wiiCon[index].kpad = CDeviceRemotePad::getWpadStatus(index);
-    bool moved = false;
+    getKpad(index) = CDeviceRemotePad::getWpadStatus(index);
+    moved = false;
     CPad* pad = CPadManager::getPad(index);
 
     if(devType == WPAD_DEV_CLASSIC){
-        f32 speed = 0.03515625f;
-
         u32 direction = pad->mHeldButtonFlags & PAD_INPUT_FLAG_DPAD;
         if(direction != 0){
-            f32 diagonal = 0.70710677f * speed;
+            f32 speed = 0.03515625f;
+            f32 diagonal = 0.7071f * speed;
             f32 y, x;
             y = x = 0.0f;
             switch(direction){
@@ -110,9 +110,8 @@ inline void CLibHbmControl::updateController(int index){
     }
 
     if(!moved && pad->mWpadData.mDpdValidFg > 0){
-        const Vec2& pos = mHBMControllerData.wiiCon[index].kpad->pos;
-        getCursorX(index) = pos.x;
-        getCursorY(index) = pos.y;
+        getCursorX(index) = getKpad(index)->pos.x;
+        getCursorY(index) = getKpad(index)->pos.y;
     }
 }
 
@@ -221,6 +220,12 @@ void CLibHbmControl::wkRender(){
     CViewRoot::updateViewRoot();
 }
 
+CLibHbmControl* CLibHbmControl::create() {
+    CLibHbmControl* control = CLibHbmControl::create("CLibHbmControl", CLibHbm::getInstance());
+    control->unk1E4 = CDesktop::getView()->mWorkID;
+    return control;
+}
+
 bool CLibHbmControl::wkStandbyLogin() {
     CView* view = pssCreateView(mName.c_str(), CDesktop::getView(), 0);
     view->mContextMsg.enqueue(4);
@@ -244,10 +249,4 @@ bool CLibHbmControl::wkStandbyLogout() {
         return CProc::wkStandbyLogout();
     }
     return false;
-}
-
-CLibHbmControl* CLibHbmControl::create() {
-    CLibHbmControl* control = CLibHbmControl::create("CLibHbmControl", CLibHbm::getInstance());
-    control->unk1E4 = CDesktop::getView()->mWorkID;
-    return control;
 }

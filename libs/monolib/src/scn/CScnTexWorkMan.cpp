@@ -15,14 +15,26 @@
 #include "monolib/scn/ExtendedTexObj.hpp"
 
 // Texture-work memory-pool state (retail .sdata/.sbss).
-extern u32 sScnTexWorkMemHandle;       // memory handle (owned by auto_09 .sdata split)
-extern u32 sTexWorkMemPoolSize;   // memory-pool size (owned by auto_09 .sdata split)
+u32 sScnTexWorkMemHandle = mtl::INVALID_HANDLE; // memory handle
+u32 sTexWorkMemPoolSize = 0xFFFFFFFF;    // memory-pool size
 s32 sTexWorkInstanceCount = 0;    // live-instance count (retail bgt: signed)
 u32 sTexWorkRegionBase = 0;       // allocatable-region base
 u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
 u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
 ExtendedTexObj* sTexWorkLastObject = 0; // last allocated texture-work object
+
+mtl::ALLOC_HANDLE getScnCounter() {
+    return sScnTexWorkMemHandle;
+}
+
+void updateScnCounter(u32 busy) {
+    if (busy) {
+        sScnTexWorkBusyCount++;
+    } else {
+        sScnTexWorkBusyCount--;
+    }
+}
 
 CScnTexWorkMan::CScnTexWorkMan(u32 param1, u32 param2, u32 param3) {
     this->field_0x4 = param1;

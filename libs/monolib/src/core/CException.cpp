@@ -248,9 +248,8 @@ void CException::drawExceptionText(const char* message) {
     if (!CLibHbm::isHbmControlInitialized()) {
         spExceptionInstance->mFrameCounter++;
     }
-    CException* exception = spExceptionInstance;
-    if (exception->mFrameCounter >= CDeviceVI::getTargetFramerate() * 4) {
-        exception->mFrameCounter = 0;
+    if (spExceptionInstance->mFrameCounter >= CDeviceVI::getTargetFramerate() * 4) {
+        spExceptionInstance->mFrameCounter = 0;
     } else if (spExceptionInstance->mFrameCounter >= CDeviceVI::getTargetFramerate() * 3) {
         f32 rate = CDeviceVI::getTargetFramerate();
         alpha = 0.5f + 0.5f * ((f32)(spExceptionInstance->mFrameCounter - CDeviceVI::getTargetFramerate() * 3) / rate);
@@ -290,7 +289,6 @@ void CException::drawExceptionText(const char* message) {
         writer.SetFont(*getFontInfo__11CDeviceFontFUl(1)->getFont());
     }
 
-    f32 width;
     f32 centerX = 0.5f * CDeviceVI::getRenderModeObj()->fbWidth;
     f32 centerY = 0.5f * CDeviceVI::getRenderModeObj()->efbHeight;
     writer.SetupGX();
@@ -298,7 +296,7 @@ void CException::drawExceptionText(const char* message) {
     PSMTXIdentity(mtx);
     GXLoadPosMtxImm(mtx, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
-    width = CDeviceVI::getRenderModeObj()->fbWidth;
+    f32 width = CDeviceVI::getRenderModeObj()->fbWidth;
     C_MTXOrtho(mtx, 0.0f, CDeviceVI::getRenderModeObj()->efbHeight, 0.0f, width, 0.0f, -16777216.0f);
     GXSetProjection(mtx, GX_ORTHOGRAPHIC);
 
@@ -331,6 +329,7 @@ void CException::drawExceptionText(const char* message) {
     u32 lineIdx;
     bool blink = false;
     lineIdx = 0;
+    f32 x = centerX;
     f32 y = centerY - lineCount * 28 / 2;
     for (;;) {
         line[0] = 0;
@@ -364,22 +363,22 @@ void CException::drawExceptionText(const char* message) {
         }
         if (!blink || (blink && ((sExceptionDrawCount >> 7) & 1) == lineIdx)) {
             writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
-            writer.SetCursor(centerX - 1.0f, y - 1.0f, -1.0f);
+            writer.SetCursor(x - 1.0f, y - 1.0f, -1.0f);
             writer.Print(line);
-            writer.SetCursor(1.0f + centerX, y - 1.0f, -1.0f);
+            writer.SetCursor(1.0f + x, y - 1.0f, -1.0f);
             writer.Print(line);
-            writer.SetCursor(centerX - 1.0f, 1.0f + y, -1.0f);
+            writer.SetCursor(x - 1.0f, 1.0f + y, -1.0f);
             writer.Print(line);
-            writer.SetCursor(1.0f + centerX, 1.0f + y, -1.0f);
+            writer.SetCursor(1.0f + x, 1.0f + y, -1.0f);
             writer.Print(line);
             f32 grey = 255.0f * alpha;
             writer.SetTextColor(nw4r::ut::Color(grey, grey, grey, 255));
-            writer.SetCursor(centerX, y, 0.0f);
+            writer.SetCursor(x, y, 0.0f);
             writer.Print(line);
             if (!smallFont) {
-                writer.SetCursor(centerX, y, 0.0f);
+                writer.SetCursor(x, y, 0.0f);
                 writer.Print(line);
-                writer.SetCursor(centerX, y, 0.0f);
+                writer.SetCursor(x, y, 0.0f);
                 writer.Print(line);
             }
         }

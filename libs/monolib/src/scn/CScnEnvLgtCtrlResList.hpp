@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/util/CFlag.hpp"
 #include "monolib/util/reslist.hpp"
 
 class CLightEnv;
@@ -37,10 +38,7 @@ struct CScnEnvLgtCtrlResList {
     CScnEnvLgtCtrlResList(CScn* owner);
     ~CScnEnvLgtCtrlResList();
 
-    union {
-        u32 mCount;                        // +0x00 interface vtable slot / count
-        u32 flags;                         // +0x00 flags view (bit 3 = blend/bloom pair)
-    };
+    CFlag32 mFlags;                    // +0x00 bit 3 = filters are set up, bit 7 = roof test on
     CScn* mOwner;                      // +0x04 owning scene
     reslist<IScnEnvCtl*> base;         // +0x08 embedded reslist<IScnEnvCtl*>
     CScnBlend* field_0x28;             // +0x28 blend filter (scnLgtSetBlendBloom allocates it)
@@ -49,14 +47,14 @@ struct CScnEnvLgtCtrlResList {
     f32 field_0x34;                    // +0x34 slot-blend weight (scnLgtPushSlotBlend)
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)
     int field_0x3C;                    // +0x3C light bound word (scnLgtBindLightArg)
-    u32 field_0x40;                    // +0x40 flash step counter (scnLgtUpdateSceneLights)
+    int field_0x40;                    // +0x40 flash step counter (scnLgtUpdateSceneLights)
     IScnEnvCtl* scnLgtCreateEnvController(void* data, s32 lightCap);
     void scnLgtRemoveLgtItem(IScnEnvCtl* target);
     void scnLgtPushLgtValue(s32 flag, float f);
     void dispatchEnv(CLightEnv* env);
     void scnLgtSetBlendBloom(int init);
     void scnLgtSetSinkBit1(int flag);
-    bool isSinkBit1() const { return (flags & 2) != 0; }
+    bool isSinkBit1() const { return mFlags.test(2); }
     void scnLgtSetParamIdle(int flag);
     u32 scnLgtStepLightItems();
     void scnLgtGatherLights(CScnEnvLgtData* data, const ml::CVec3* pos, float f);

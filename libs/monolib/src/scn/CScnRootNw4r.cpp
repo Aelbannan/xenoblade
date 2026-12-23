@@ -360,8 +360,7 @@ void CScnRootNw4r::DrawFrame() {
 
     ICulling* culling = mpScn->unkB4;
     if (culling != NULL) {
-        culling->update(
-            (ml::CFrustum*)mpScn->findCamera(-1));
+        culling->update(mpScn->findCamera(-1));
     }
 
     mpScn->mLgtCtrl->scnLgtUpdateSceneLights();

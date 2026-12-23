@@ -639,8 +639,7 @@ void CMdlDynamics::solveElem(CMdlDynElem* elem, ml::CMat34* matrices) {
 // The push helpers move pos to the surface when it is inside the shape and
 // return 0.7 times the movement in push.
 bool CMdlDynamics::pushSphere(ml::CVec3& pos, ml::CVec3& push, CMdlDynShape* shape, ml::CMat34* matrices) {
-    u32 nodeId = shape->mNodeId;
-    nw4r::g3d::ResNode node = mModel->getResMdl().GetResNode(nodeId);
+    nw4r::g3d::ResNode node = mModel->getResMdl().GetResNode(shape->mNodeId);
     ml::CMat34* mtx = &matrices[node.GetMtxID()];
     ml::CVec3 center = mtx->getTranslation();
     ml::CVec3 diff = pos - center;

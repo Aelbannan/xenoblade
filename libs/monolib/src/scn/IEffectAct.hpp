@@ -13,6 +13,8 @@ struct MTX34;
 } // namespace math
 } // namespace nw4r
 
+class IScnItemModelCallback;
+
 // Retail effect-act interface (__RTTI__10IEffectAct at 0x80663A28; no
 // IEffectAct vtable survives, so it is novtable). CScnEffectActNw4r is the
 // only implementation; owners such as CSchedule and the effect managers call
@@ -38,8 +40,8 @@ public:
     virtual u32 EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const = 0;         // 0x48
     virtual u32 EffectActNw4rGetActCount() = 0;                                       // 0x4C
     virtual ml::CMat34* EffectActNw4rFindActIndexed(u32 idx) const = 0;        // 0x50
-    virtual void EffectActNw4rPushWordBuf(u32 word) = 0;                              // 0x54
-    virtual void EffectActNw4rRemoveWordBuf(u32 word) = 0;                            // 0x58
+    virtual void EffectActNw4rAddCallback(IScnItemModelCallback* callback) = 0;                              // 0x54
+    virtual void EffectActNw4rRemoveCallback(IScnItemModelCallback* callback) = 0;                            // 0x58
     virtual void EffectActNw4rPushXform() = 0;                                        // 0x5C
     virtual u32 EffectActNw4rCheckRange() = 0;                                        // 0x60
     virtual u32 EffectActNw4rHasDirectAct() = 0;                                      // 0x64

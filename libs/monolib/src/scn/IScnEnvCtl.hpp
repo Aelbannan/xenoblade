@@ -50,7 +50,7 @@ public:
     virtual void scnLgtSetFlag30(int flag) = 0;                                                                           // slot 27 (+0x6C)
     virtual void scnLgtSetLightBit(int bit, int clear) = 0;                                                               // slot 28 (+0x70)
     virtual void scnLgtStartFlash(int slot, int dir, float duration) = 0;                                                       // slot 29 (+0x74)
-    virtual void scnLgtGetFogCount(u32* out, int flag) = 0;                                                               // slot 30 (+0x78)
+    virtual void scnLgtGetFogCount(u32* out) = 0;                                                               // slot 30 (+0x78)
     virtual int scnLgtGetFlag28() = 0;                                                                                    // slot 31 (+0x7C)
     virtual u32 scnLgtGetFlag29() = 0;                                                                                    // slot 32 (+0x80)
     virtual void scnLgtSetSlotBits(int set, int bit) = 0;                                                                 // slot 33 (+0x84)

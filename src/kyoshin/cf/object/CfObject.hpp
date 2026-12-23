@@ -314,6 +314,10 @@ namespace cf {
         void clearFlags(u32 mask);
         // Distance / facing-sector queries against another object (defined in
         // CREvtLight.cpp; called by CAIAction's target filters).
+        // name-guess: one coordinate of the position.
+        f32 getPosX() { return CfObject_getPosVector()->x; }
+        f32 getPosY() { return CfObject_getPosVector()->y; }
+        f32 getPosZ() { return CfObject_getPosVector()->z; }
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const;

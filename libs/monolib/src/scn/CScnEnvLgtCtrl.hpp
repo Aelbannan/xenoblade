@@ -25,6 +25,21 @@ namespace nw4r { namespace g3d { class ScnRoot; } }
 // Resource blob ('STGL'). Offsets inside the blob count from its first byte.
 // ---------------------------------------------------------------------------
 
+// The records of the blob are plain structs, without base classes or members that have a constructor:
+// only then does the compiler treat a `const` pointer parameter's target as read-only, as retail does.
+
+// Three floats of a record, a position or a direction. (name-guess)
+struct CScnEnvLgtCtrlVec {
+    f32 x, y, z;
+    operator const ml::CVec3&() const { return reinterpret_cast<const ml::CVec3&>(*this); }
+};
+
+// Three floats of a record, a colour. (name-guess)
+struct CScnEnvLgtCtrlCol {
+    f32 r, g, b;
+    operator const ml::CCol3&() const { return reinterpret_cast<const ml::CCol3&>(*this); }
+};
+
 // One element of the blob: a type word and the offset of its control block.
 struct CScnEnvLgtCtrlCtorElem {
     u32 mType;    // +0x00 (1 lights, 2 fog, 3 timeline, 5 filters, 6 blend rows)
@@ -45,7 +60,7 @@ struct CScnEnvLgtCtrlLgtEntry {
     u16 id;            // +0x00 bit index into the controller's off-bits
     u16 _02;
     u32 flags;         // +0x04
-    ml::CCol3 mColor;  // +0x08 default colour
+    CScnEnvLgtCtrlCol mColor;  // +0x08 default colour
     f32 weight;        // +0x14 default intensity
     u16 start;         // +0x18 first key (mLgtKeys)
     u16 count;         // +0x1A key count
@@ -54,37 +69,43 @@ struct CScnEnvLgtCtrlLgtEntry {
     u16 sel20;         // +0x20 current item (mItems)
     u16 sel22;         // +0x22 saved item (mPrevItems)
     u32 rowBase;       // +0x24 first word in mBlendRows
+    u32 getRowBase() const { return rowBase; }
 };
 
 // Ambient light (0x30 bytes).
-struct CScnEnvLgtCtrlLgtEntry30 : CScnEnvLgtCtrlLgtEntry {
+struct CScnEnvLgtCtrlLgtEntry30 {
+    CScnEnvLgtCtrlLgtEntry mLight; // +0x00
     u8 _28[0x08];
 };
 
 // Directional light (0x3C bytes).
-struct CScnEnvLgtCtrlLgtEntry3C : CScnEnvLgtCtrlLgtEntry {
+struct CScnEnvLgtCtrlLgtEntry3C {
+    CScnEnvLgtCtrlLgtEntry mLight; // +0x00
     u8 _28[0x08];
-    ml::CVec3 mDir;    // +0x30
+    CScnEnvLgtCtrlVec mDir;    // +0x30
 };
 
 // Common front of the point and spot lights.
-struct CScnEnvLgtCtrlLgtPosEntry : CScnEnvLgtCtrlLgtEntry {
+struct CScnEnvLgtCtrlLgtPosEntry {
+    CScnEnvLgtCtrlLgtEntry mLight; // +0x00
     u8 _28[0x08];
-    ml::CVec3 mPos;    // +0x30
+    CScnEnvLgtCtrlVec mPos;    // +0x30
     f32 outer;         // +0x3C outer radius
     f32 inner;         // +0x40 inner radius
 };
 
 // Point light (0x50 bytes).
-struct CScnEnvLgtCtrlLgtEntry50 : CScnEnvLgtCtrlLgtPosEntry {
+struct CScnEnvLgtCtrlLgtEntry50 {
+    CScnEnvLgtCtrlLgtPosEntry mPoint; // +0x00
     GXDistAttnFn attnFn; // +0x44
     f32 attnRef;         // +0x48 ref distance
     f32 attnRefBright;   // +0x4C ref brightness
 };
 
 // Spot light (0x64 bytes).
-struct CScnEnvLgtCtrlLgtEntry64 : CScnEnvLgtCtrlLgtPosEntry {
-    ml::CVec3 mDir;      // +0x44
+struct CScnEnvLgtCtrlLgtEntry64 {
+    CScnEnvLgtCtrlLgtPosEntry mPoint; // +0x00
+    CScnEnvLgtCtrlVec mDir;      // +0x44
     GXDistAttnFn attnFn; // +0x50
     f32 attnRef;         // +0x54
     f32 attnRefBright;   // +0x58
@@ -117,7 +138,7 @@ struct CScnEnvLgtCtrlCtorCtl {
 
 // Key of a light's colour track (0x20 bytes); times are in seconds (* 60 frames).
 struct CScnEnvLgtCtrlScanRow {
-    ml::CCol3 mColor;  // +0x00
+    CScnEnvLgtCtrlCol mColor;  // +0x00
     f32 f;             // +0x0C intensity
     u16 mTime;         // +0x10
     u16 mFade;         // +0x12 fade-in time
@@ -127,7 +148,7 @@ struct CScnEnvLgtCtrlScanRow {
 
 // Bounding sphere over point / spot lights and child spheres (0x20 bytes).
 struct CScnEnvLgtCtrlLgtGate {
-    ml::CVec3 mCenter;  // +0x00
+    CScnEnvLgtCtrlVec mCenter;  // +0x00
     f32 mRadius;        // +0x0C
     u32 mChildStart;    // +0x10 first child sphere id (u16 index into the id table)
     s32 mChildCount;    // +0x14
@@ -163,10 +184,11 @@ struct CScnEnvLgtCtrlFogEnt {
     u16 idxSrc;     // +0x10 current row (mFogRows)
     u16 idxDst;     // +0x12 saved row (mPrevFogRows)
     u32 colBase;    // +0x14 first word in mBlendRows
+    u32 getColBase() const { return colBase; }
     u16 field_0x18; // +0x18
     u16 _1A;
     u8 _1C[0x08];
-    ml::CCol3 color;  // +0x24 default colour
+    CScnEnvLgtCtrlCol color;  // +0x24 default colour
     f32 start;      // +0x30 default start
     f32 end;        // +0x34 default end
     u16 fogIdx;     // +0x38 scene fog id
@@ -175,7 +197,7 @@ struct CScnEnvLgtCtrlFogEnt {
 
 // Fog key (0x24 bytes).
 struct CScnEnvLgtCtrlFogKey {
-    ml::CCol3 color;  // +0x00
+    CScnEnvLgtCtrlCol color;  // +0x00
     f32 start;        // +0x0C
     f32 end;          // +0x10
     u16 time;         // +0x14
@@ -263,6 +285,9 @@ struct CScnEnvLgtCtrlRow1C {
 
 // Animated light (0x40 bytes), rebuilt every frame by scnLgtPushControlRows.
 struct CScnEnvLgtCtrlWorkDst40 {
+    f32 getAttnRef() const { return mAttnRef; }
+    f32 getAttnRefBright() const { return mAttnRefBright; }
+
     ml::CVec3 mPos;        // +0x00
     ml::CVec3 mDir;        // +0x0C
     ml::CCol3 mColor;      // +0x18
@@ -319,7 +344,7 @@ public:
     virtual void scnLgtSetFlag30(int flag);
     virtual void scnLgtSetLightBit(int bit, int clear);
     virtual void scnLgtStartFlash(int slot, int dir, float duration);
-    virtual void scnLgtGetFogCount(u32* out, int flag);
+    virtual void scnLgtGetFogCount(u32* out);
     virtual int scnLgtGetFlag28();
     virtual u32 scnLgtGetFlag29();
     virtual void scnLgtSetSlotBits(int set, int bit);

@@ -273,7 +273,6 @@
   },
   "libs/monolib/include/monolib/math/CCol3.hpp": {},
   "libs/monolib/include/monolib/math/CCol4.hpp": {},
-  "libs/monolib/include/monolib/math/CFrustum.hpp": {},
   "libs/monolib/include/monolib/math/CMat33.hpp": {},
   "libs/monolib/include/monolib/math/CMat34.hpp": {
    "reinterpret_cast": 3
@@ -405,6 +404,7 @@
   "libs/monolib/include/monolib/scn/CVirtualLightSpot.hpp": {},
   "libs/monolib/include/monolib/scn/ExtendedTexObj.hpp": {},
   "libs/monolib/include/monolib/scn/ICulling.hpp": {},
+  "libs/monolib/include/monolib/scn/IScnItemModelCallback.hpp": {},
   "libs/monolib/include/monolib/scn/IScnRender.hpp": {},
   "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -1017,7 +1017,7 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
-   "c_style_ptr_cast": 11,
+   "c_style_ptr_cast": 10,
    "extern_c_nonlbl_def": 1,
    "ptr_pun_deref": 6,
    "reinterpret_cast": 5,
@@ -1097,7 +1097,6 @@
    "void_ptr": 4
   },
   "libs/monolib/src/scn/code_804BE62C.cpp": {
-   "c_style_ptr_cast": 1,
    "ptr_arith": 1
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
@@ -2441,9 +2440,7 @@
   "src/kyoshin/cf/CtrlBase.hpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CtrlEnemy.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CtrlEnemy.cpp": {},
   "src/kyoshin/cf/CtrlEnemy.hpp": {},
   "src/kyoshin/cf/CtrlMoveBase.cpp": {
    "c_style_ptr_cast": 1
@@ -2656,7 +2653,7 @@
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "c_style_prim_ptr_cast": 11,
+   "c_style_prim_ptr_cast": 10,
    "memset_this": 1,
    "ptr_arith": 6,
    "ptr_pun_deref": 1,
@@ -2939,9 +2936,8 @@
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "c_style_ptr_cast": 3,
-   "ptr_to_int_cast": 3,
-   "reinterpret_cast": 1,
-   "void_ptr": 2
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 1
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {
    "void_ptr": 1

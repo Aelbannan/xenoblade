@@ -172,168 +172,113 @@ float cf::CfObjectMove::CfObject_getMoveFactor() {
     return mField6EC;
 }
 
-// Retail CtrlEnemy_UnkFunc_80087EEC (0x80087EEC): pick an enemy action
-// target. Gates on the battle state word (vtable 0x258), the global gimmick
-// flags and the battle manager, builds a state-filtered candidate list, then
-// scans it for the nearest eligible enemy (distance / arts-power wall) and
-// returns its id.
+// Picks an enemy to attack on sight: lists the candidates for the actor's way
+// of noticing (cone of view, hearing, arts use, low health) and returns the id
+// of the first one that is alive, close enough in level and not hidden by a
+// range-reducing status.
 int cf::CtrlEnemy::pickNearestEnemy() {
-    // Anchor-position buffers. Declaration order mirrors the retail frame
-    // (MWCC allocates locals downward): u32 cmdWord @0x08, holder @0x10,
-    // diff @0x18, sumTmp @0x24, distSqTmp @0x30, lifted @0x3c, upVec @0x48,
-    // probePos @0x54, anchor @0x60, powTmp @0x70.
-    u32 cmdWord;
-    f32 diff[3];
-    f32 sumTmp[3];
-    f32 distSqTmp[3];
-    f32 lifted[3];
-    f32 upVec[3];
-    f32 probePos[3];
-    ml::CVec3 anchor;
-    f64 powTmp;
-    int i;
-    int id;
-    cf::CfObjectActor* obj;
-    ml::CVec3* pos;
-    void* sub;
-    cf::CfObjectActor* actor;
+    if (*this->field_0x80->CActorParam_UnkVirtualFunc113() == 0 || getUnk80664658()->mFlags & 0x20000) {
+        return 0;
+    }
+    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) != 0) {
+        return 0;
+    }
 
-    if (*this->field_0x80->CActorParam_UnkVirtualFunc113() == 0 ||
-        getUnk80664658()->mFlags & 0x20000) {
-        return 0;
-    }
-    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(
-            0x1000) != 0) {
-        return 0;
-    }
-    {
-        // Anchor position: slot 0x12C probe (arg 0x64) yields a ready
-        // position block; otherwise lift the slot-0xAC position by (0,1,0).
-        f32* src;
-        ml::CMat34* probe = this->field_0x80->CfObject_getPosSample(0x64);
-        if (probe != 0) {
-            probePos[0] = probe->m[0][3];
-            probePos[1] = probe->m[1][3];
-            probePos[2] = probe->m[2][3];
-            src = &probePos[0];
-        } else {
-            upVec[0] = 0.0f;
-            upVec[1] = 1.0f;
-            upVec[2] = 0.0f;
-            cf::CtrlEnemyPos4* base =
-                (cf::CtrlEnemyPos4*)this->field_0x80->CfObject_getPosVector();
-            sumTmp[0] = base->e0 + upVec[0];
-            sumTmp[1] = base->e1 + upVec[1];
-            sumTmp[2] = base->e2 + upVec[2];
-            lifted[0] = sumTmp[0];
-            lifted[1] = sumTmp[1];
-            lifted[2] = sumTmp[2];
-            src = &lifted[0];
-        }
-        anchor.x = src[0];
-        anchor.y = src[1];
-        anchor.z = src[2];
-    }
+    // Eye position: the head sample, else one unit above the actor.
+    ml::CMat34* head = this->field_0x80->CfObject_getPosSample(0x64);
+    ml::CVec3 eye;
+    eye.set(head != 0 ? head->getTranslation()
+                      : *this->field_0x80->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
+
     CfEnumListHolder holder;
+    f32 range;
+    f32 cone;
+    f32 angle;
     switch (*this->field_0x80->CActorParam_UnkVirtualFunc113()) {
-    case 1:
+    case 1: {
         holder.get()->startEnumObjects(0x20, 0x900);
-        pos = this->field_0x80->CfObject_getPosVector();
-        powTmp = this->field_0x80->CfObject_getMoveHeadAngle();
-        {
-            f32 f270 = *this->field_0x80->CActorParam_UnkVirtualFunc119();
-            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-            holder.get()->rebuildByDistanceCone(pos, 0, f268, f270, (f32)powTmp);
-        }
-        holder.get()->filterLineOfSight(&anchor, 0);
+        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        angle = this->field_0x80->CfObject_getMoveHeadAngle();
+        cone = *this->field_0x80->CActorParam_UnkVirtualFunc119();
+        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
+        holder.get()->rebuildByDistanceCone(pos, 0, range, cone, angle);
+        holder.get()->filterLineOfSight(&eye, 0);
         break;
-    case 2:
+    }
+    case 2: {
         holder.get()->startEnumObjects(0x20, 0xa00);
-        pos = this->field_0x80->CfObject_getPosVector();
-        {
-            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-            holder.get()->filterInRange(pos, 0, f268);
-        }
-        holder.get()->filterLineOfSight(&anchor, 0);
+        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
+        holder.get()->filterInRange(pos, 0, range);
+        holder.get()->filterLineOfSight(&eye, 0);
         break;
-    case 3:
+    }
+    case 3: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        pos = this->field_0x80->CfObject_getPosVector();
-        {
-            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-            holder.get()->filterInRange(pos, 0, f268);
-        }
+        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
+        holder.get()->filterInRange(pos, 0, range);
         holder.get()->filterArtsKind(0);
-        holder.get()->filterLineOfSight(&anchor, 0);
+        holder.get()->filterLineOfSight(&eye, 0);
         break;
-    case 4:
+    }
+    case 4: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        pos = this->field_0x80->CfObject_getPosVector();
-        {
-            f32 f268 = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-            holder.get()->filterInRange(pos, 0, f268);
-        }
+        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
+        holder.get()->filterInRange(pos, 0, range);
         holder.get()->filterValueBelow(0, 0.15f);
         break;
     }
-    // Scan candidates: nearest eligible enemy wins.
-    for (i = 0; i < (int)holder.get()->mObjList.mCount; i++) {
+    }
+
+    int id;
+    for (int i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        obj = MapFx_ResolveOwner(findObjectById(id));
-        if (obj->mTarget[0] != 0 &&
-            (((cf::CtrlEnemySubFlag*)obj->mTarget[0])->field_530 & 1) != 0) {
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
+        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->field530 & 1)) {
             continue;
         }
-        sub = static_cast<cf::CfObjectMove*>(obj);
-        if (sub != cf::CfGameManager::getPlayer(0)) {
-            cmdWord = *obj->CActorState::unk4->getStateData();
-            if (testActorStatus(obj, &cmdWord, 0x802) != 0) {
-                continue;
-            }
-        }
-        actor = this->field_0x80;
-        if (actor->unk15F0 == 0 && (int)(obj->CActorParam_getActorLevel() - actor->CActorParam_getActorLevel()) >= 6) {
+        if (obj != cf::CfGameManager::getPlayer(0) && obj->hasActorStatus(0x802)) {
             continue;
         }
-        // Squared distance from the anchor to the candidate.
-        {
-            cf::CtrlEnemyPos4* pa = (cf::CtrlEnemyPos4*)actor->CfObject_getPosVector();
-            cf::CtrlEnemyPos4* pb = (cf::CtrlEnemyPos4*)obj->CfObject_getPosVector();
-            diff[0] = pb->e0 - pa->e0;
-            diff[1] = pb->e1 - pa->e1;
-            diff[2] = pb->e2 - pa->e2;
+        // Enemies without a name ignore anyone six or more levels above them.
+        cf::CfObjectActor* actor = this->field_0x80;
+        if (actor->unk15F0 == 0
+            && (int)(obj->CActorParam_getActorLevel() - actor->CActorParam_getActorLevel()) >= 6) {
+            continue;
         }
-        {
-            u32 flags = actor->unk3374;
-            // Arts-category probe picked from the actor's flags.
-            int artId;
-            if (flags & 0x10000) {
-                artId = 0xba;
-            } else if (flags & 0x100) {
-                artId = 0xbb;
-            } else {
-                artId = 0xb9;
+
+        f32 distSq = (*obj->CfObject_getPosVector() - *this->field_0x80->CfObject_getPosVector()).lenSq();
+        // The status against this enemy's way of noticing shortens its range.
+        if (this->field_0x80->unk3374 & 0x10000) {
+            if (obj->CBattleState_isStatusActive(0xba)) {
+                cf::CBattleStateEntry* entry = obj->CBattleState_findStatusEntry(0xba);
+                f32 range = (100 - entry->unk10) * *this->field_0x80->CActorParam_UnkVirtualFunc117() / 100.0f;
+                if (range * range < distSq) {
+                    continue;
+                }
             }
-            distSqTmp[0] = diff[0];
-            distSqTmp[1] = diff[1];
-            f32 distSq = diff[2];
-            distSq = distSqTmp[0] * distSqTmp[0] + distSqTmp[1] * distSqTmp[1] +
-                     distSq * distSq;
-            if (obj->CBattleState_isStatusActive(artId) != 0) {
-                cf::CBattleStateEntry* info =
-                    obj->CBattleState_findStatusEntry(artId);
-                // Remaining-power ratio, squared, as a distance wall.
-                f32 scale = *actor->CActorParam_UnkVirtualFunc117();
-                f32 reach = (f32)(0x64 - info->unk10) * scale / 100.0f;
-                if (reach * reach < distSq) {
+        } else if (this->field_0x80->unk3374 & 0x100) {
+            if (obj->CBattleState_isStatusActive(0xbb)) {
+                cf::CBattleStateEntry* entry = obj->CBattleState_findStatusEntry(0xbb);
+                f32 range = (100 - entry->unk10) * *this->field_0x80->CActorParam_UnkVirtualFunc117() / 100.0f;
+                if (range * range < distSq) {
+                    continue;
+                }
+            }
+        } else {
+            if (obj->CBattleState_isStatusActive(0xb9)) {
+                cf::CBattleStateEntry* entry = obj->CBattleState_findStatusEntry(0xb9);
+                f32 range = (100 - entry->unk10) * *this->field_0x80->CActorParam_UnkVirtualFunc117() / 100.0f;
+                if (range * range < distSq) {
                     continue;
                 }
             }
         }
-        if (obj->CActorParam_isBattleLocked() != 0) {
-            continue;
+        if (obj->CActorParam_isBattleLocked() == 0) {
+            return id;
         }
-        return id;
     }
     return 0;
 }

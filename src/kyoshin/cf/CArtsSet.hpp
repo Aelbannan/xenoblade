@@ -143,6 +143,9 @@ namespace cf {
         // BDAT column "arts_type". Retail compares it as an int everywhere.
         int getArtsType() const { return unk42; }
 
+        // name-guess: arts gauge the art uses up. Retail keeps the value in a temporary of its own.
+        int getGaugeCost() const { return unk34; }
+
         // One bit of the arts flag word (unk78).
         u32 testFlag(u32 bit) const { return unk78 & bit; }
 

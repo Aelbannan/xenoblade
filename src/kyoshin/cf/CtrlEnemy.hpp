@@ -17,19 +17,6 @@ namespace cf {
 
 class CtrlMoveBase;
 
-// 16-byte position block returned by sub-object vtable slot 0xAC (paired
-// (x,y) then (z,w) - PS math reads the full 16 bytes).
-struct CtrlEnemyPos4 {
-    f32 e0, e1, e2, e3;            // +0, +4, +8, +C
-};
-
- 
-// Battle-actor +0x3F60 target: u16 flag word at +0x530 (bit 0 probed).
-struct CtrlEnemySubFlag {
-    u8 _pad00[0x530];                // 0x00-0x52F
-    u16 field_530;                   // 0x530
-};
-
 // Enemy action controller: the CtrlAct whose aim/probe slots forward to the
 // embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x224.
 class CtrlEnemy : public CtrlAct {

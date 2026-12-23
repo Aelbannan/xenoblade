@@ -6,6 +6,7 @@ class CScnItemAnim;
 #include <monolib/scn/CScnItem.hpp>
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
+#include "monolib/scn/IScnItemModelCallback.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include "monolib/math/CAABB.hpp"
 #include "monolib/math/CAttrTransform.hpp"
@@ -21,14 +22,6 @@ class CScnItemPool;
 class CScnItemModel;
 
 class CScnItemModelNw4r;
-
-// Object registered in a model's callback list (pushWordToBuf), called once per frame while the
-// model calculates its world matrices. Names are guesses.
-class IScnItemModelCallback {
-public:
-    virtual ~IScnItemModelCallback() {}
-    virtual void execCallback(CScnItemModelNw4r* model) = 0; // 0x0C
-};
 
 // Node entry of a scene model: a model resource node that has a bounding volume,
 // with its visibility flags.
@@ -165,8 +158,8 @@ public:
     nw4r::g3d::ResFileData* mResFileData; // 0x7E4 - the .brres this model was built from
     u32 value7E8;                  // 0x7E8
     IScnPolyShadow* mPolyShadow;   // 0x7EC shadow (CScnItemModelNw4r::vfunc50 points it at mMaruShadow)
-    u32 field_0x7F0[0xC];          // 0x7F0..0x820
-    int count820;                  // 0x820 (signed: retail cmpw/cmpwi compares)
+    IScnItemModelCallback* mCallbacks[0xC]; // 0x7F0..0x820
+    int mCallbackCount;            // 0x820 (signed: retail cmpw/cmpwi compares)
     resvector<CScnItemModelNode> mNodes; // 0x824..0x834
     CScnItemModel* slots834[4];    // 0x834..0x844 (second reference list, iterated by simNotifyReadyTree)
     ml::CMat34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
@@ -196,8 +189,8 @@ public:
     void setFlag1Tree(u32 enable);
     // Set/clear flags7A8 bits 0 (a) and 1 (b).
     void setFlags7A8_12(u32 a, u32 b);
-    void pushWordToBuf(u32 value);
-    void removeWordFromBuf(u32 value);
+    void addCallback(IScnItemModelCallback* callback);
+    void removeCallback(IScnItemModelCallback* callback);
     void setFlag2OnTree(u32 enable);
     void setLeafDist7B0(f32 value);
     f32 getLeafDist7B0();

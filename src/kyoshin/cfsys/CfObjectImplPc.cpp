@@ -395,12 +395,12 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     }
 }
 
-void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
+void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 {
     if (mField378 != 0 && mActor->field_0x90 != 0) {
         mField378->update();
     }
-    CfObjectImplMove::runEffectVirtuals(arg);
+    CfObjectImplMove::execCallback(model);
 }
 
 // Arts-command feedback: when the battle-id gate passes and the 0x400000

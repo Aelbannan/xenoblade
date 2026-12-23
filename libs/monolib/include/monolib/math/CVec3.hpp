@@ -77,7 +77,9 @@ namespace ml {
         }
         
         CVec3 operator-() const {
-            return CVec3(-x, -y, -z);
+            CVec3 out;
+            scale(out, *this, -1.0f);
+            return out;
         }
 
         CVec3 operator+(const CVec3& rhs) const {

@@ -810,15 +810,6 @@ namespace cf {
     // vtables live in CChain.o / CChainEffect.o); their weak copies land here
     // like CChainCombo's.
 
-    inline CChainTime::~CChainTime() {
-        // MWCC emits the +0x14 vptr store for the virtual destructor
-        // (__vt__Q22cf10CChainTime); the body only resets the timer.
-        resetChainTime();
-    }
-
-    inline CChainState::~CChainState() {
-    }
-
     CBattleManager::~CBattleManager(){
         // Deregister from the holder. MWCC emits the vptr store from the
         // virtual destructor declaration (retail symbol

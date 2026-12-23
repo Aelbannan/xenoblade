@@ -136,6 +136,8 @@ namespace cf {
         }
 
         u32 unk1528;
+        // name-guess
+        bool isStatusCue(u32 id) const { return unk1528 == id; }
         CBattleStateArtsTable unk152C;
         u32 unk15AC[(0x15D4 - 0x15AC) / 4];
     };

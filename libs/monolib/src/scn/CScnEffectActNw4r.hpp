@@ -45,8 +45,8 @@ public:
     virtual u32 EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const;
     virtual u32 EffectActNw4rGetActCount();
     virtual ml::CMat34* EffectActNw4rFindActIndexed(u32 idx) const;
-    virtual void EffectActNw4rPushWordBuf(u32 word);
-    virtual void EffectActNw4rRemoveWordBuf(u32 word);
+    virtual void EffectActNw4rAddCallback(IScnItemModelCallback* callback);
+    virtual void EffectActNw4rRemoveCallback(IScnItemModelCallback* callback);
     virtual void EffectActNw4rPushXform();
     virtual u32 EffectActNw4rCheckRange();
     virtual u32 EffectActNw4rHasDirectAct();

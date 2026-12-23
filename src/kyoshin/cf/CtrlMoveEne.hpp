@@ -191,11 +191,6 @@ public:
     int CheckKeepMoving();
 };
 
-
- // Proximity threshold table (retail .data floats indexed by the +0x17C
-// mode bits in CtrlMoveEne_UpdateBattleAI).
-extern const f32 lbl_eu_804FB9C8[];
-
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {

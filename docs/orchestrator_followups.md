@@ -7538,3 +7538,28 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - `EffectScene::field_0x10` carries the ALIGN(4) that was on field_0x1c. It fits most readers; AccumSubObjDir contradicts it. Not settled.
 - Trail strips are `CETrail::STRIP` with two `CURVE` members. EffFade and EffRange tables are typed.
 - Behaviour fixed in code_804C8718: the spawn count uses the camera distance factor, spawn timers sit at node+0x20, range table 0xe0, fade table 0xdc.
+
+## 2026-12-24: movement controllers and AI actions (w2 round 9)
+
+- An inline setter or getter keeps the object pointer in a register of its own (`mpDataPtr->setMoveRate(0.0f)`, `mColi.setLevel(x)`,
+  `getFloat508() * 0.5f`). `diff.sub(a, b).lenSq()` is one expression in retail. A run of float locals takes its saved registers in order.
+- `CVec3::operator-()` goes through the static `scale` with -1.0f: retail has the paired multiply at the CtrlMovePC sites.
+- CActorParam::unk161C is signed: its readers and three switches in CMenuEnemyState compare it that way.
+- ~CChainTime and ~CChainState are defined in their headers: retail emits them with the other weak chain destructors.
+- Behaviour fixed in CtrlMoveBase::updateMove: ground filter 0x44A05 (was 0x4A05), and no ground probe for a zero direction.
+- Not settled: CfObject::getPosX/Y/Z next to `getPos()`; one of the two may be the wrong form of the same accessor.
+- CtrlEnemy has all functions but is not promoted: inline virtuals are emitted in the order the source first names them, and in
+  pickNearestEnemy retail names the range getter before the cone getter while calling it after. So the three getters are arguments of one
+  call (evaluated right to left), probably of an inlined helper. Assignments inside the argument list reproduce it; not used, contrived.
+- CBattleManager's extra extab record is the weak IObjectInfo destructor, which retail's object does not emit.
+- `sPartyRangeSq` {1600, 10000, 3600} belongs to CtrlMoveEne, not CtrlMoveBase: only that unit uses it and the JP split starts there. US split corrected.
+- CEffectObj::buildEmitMtx negates Euler angles by component; it is not `operator-()`, which retail multiplies by -1.0f elsewhere.
+
+## 2026-12-24: culling camera, model callbacks, light control records (w4 round 9)
+
+- `ml::CFrustum` is gone: the name was ours and every user passes a CScnItemCamera.
+- `IScnItemModelCallback` is the +0xC base of CfObjectImplMove and the element type of the model's callback list. Names are guesses.
+- Loads through a `const T*` parameter move above the prologue's register saves only when T is a plain struct: no base class, no constructor,
+  no member whose class has one. When retail reads a record between the prologue's stores, make the record plain first.
+- `a.add(a, b)` and `a += b` take the operand addresses in a different order, which decides saved registers for loop-invariant addresses.
+- Behaviour fixed in scnLgtUpdateSceneLights: the 0x200 flag follows only a ray hit, the frame counter is signed, scnLgtGetFogCount has one argument.

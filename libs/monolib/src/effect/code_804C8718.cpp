@@ -450,7 +450,7 @@ inline void CEffectObj::buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const 
                                      const ml::CVec3& pos) {
     ml::CMat34 rotMtx;
     ml::CVec3 ofs;
-    ml::CVec3 angle = -rot;
+    ml::CVec3 angle(-rot.x, -rot.y, -rot.z);
     CERotEulerOrder(&rotMtx.mtx, angle, this->mRotOrder);
     mtx = rotMtx;
     mtx.addTranslation(pos);

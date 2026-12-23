@@ -231,7 +231,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
                     mFlags.set(0x40);
                     mDirColorBase2 = *pos;
                 } else {
-                    outdoor = (Scn_GetCurrentScene()->mLgtCtrl->flags >> 2) & 1;
+                    outdoor = Scn_GetCurrentScene()->mLgtCtrl->mFlags.bit(2);
                     mDirColorMul = mAmbMul;
                     mFlags.reset(0x40);
                 }

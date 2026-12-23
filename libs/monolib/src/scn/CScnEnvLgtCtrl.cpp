@@ -190,26 +190,26 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
     if (this->mLgtCtl != NULL && this->mOffBits != NULL) {
         const CScnEnvLgtCtrlLgtEntry30* lightA = (const CScnEnvLgtCtrlLgtEntry30*)(this->mResource + this->mLgtCtl->mBaseA);
         for (u32 i = 0; i < this->mLgtCtl->mCountA; i++, lightA++) {
-            if (lightA->flags & 0x4000) {
-                setLightOff(lightA->id);
+            if (lightA->mLight.flags & 0x4000) {
+                setLightOff(lightA->mLight.id);
             }
         }
         const CScnEnvLgtCtrlLgtEntry3C* lightB = (const CScnEnvLgtCtrlLgtEntry3C*)(this->mResource + this->mLgtCtl->mBaseB);
         for (u32 i = 0; i < this->mLgtCtl->mCountB; i++, lightB++) {
-            if (lightB->flags & 0x4000) {
-                setLightOff(lightB->id);
+            if (lightB->mLight.flags & 0x4000) {
+                setLightOff(lightB->mLight.id);
             }
         }
         const CScnEnvLgtCtrlLgtEntry50* lightC = (const CScnEnvLgtCtrlLgtEntry50*)(this->mResource + this->mLgtCtl->mBaseC);
         for (u32 i = 0; i < this->mLgtCtl->mCountC; i++, lightC++) {
-            if (lightC->flags & 0x4000) {
-                setLightOff(lightC->id);
+            if (lightC->mPoint.mLight.flags & 0x4000) {
+                setLightOff(lightC->mPoint.mLight.id);
             }
         }
         const CScnEnvLgtCtrlLgtEntry64* lightD = (const CScnEnvLgtCtrlLgtEntry64*)(this->mResource + this->mLgtCtl->mBaseD);
         for (u32 i = 0; i < this->mLgtCtl->mCountD; i++, lightD++) {
-            if (lightD->flags & 0x4000) {
-                setLightOff(lightD->id);
+            if (lightD->mPoint.mLight.flags & 0x4000) {
+                setLightOff(lightD->mPoint.mLight.id);
             }
         }
     }
@@ -376,18 +376,18 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlotColors(CLightEnv* env) {
             (const CScnEnvLgtCtrlLgtEntry30*)(this->mResource + this->mLgtCtl->mBaseA);
         ml::CCol4 sum(0.0f, 0.0f, 0.0f, 1.0f);
         for (u32 j = 0; j < this->mLgtCtl->mCountA; j++, item++) {
-            if (isLightOff(item->id)) continue;
-            if (!(item->flags & bit)) continue;
-            if (item->flags & 0x8000) {
-                sum += ml::CCol4(this->mRows[item->entry40].mColor, 1.0f);
-            } else if (item->flags & 0x10000) {
-                const CScnEnvLgtCtrlLgtItem20* row = &this->mItems[item->sel20];
+            if (isLightOff(item->mLight.id)) continue;
+            if (!(item->mLight.flags & bit)) continue;
+            if (item->mLight.flags & 0x8000) {
+                sum += ml::CCol4(this->mRows[item->mLight.entry40].mColor, 1.0f);
+            } else if (item->mLight.flags & 0x10000) {
+                const CScnEnvLgtCtrlLgtItem20* row = &this->mItems[item->mLight.sel20];
                 f32 scale = row->f;
                 sum += ml::CCol4(row->mColor * scale, 1.0f);
             } else {
-                sum.r += item->mColor.r * item->weight;
-                sum.g += item->mColor.g * item->weight;
-                sum.b += item->mColor.b * item->weight;
+                sum.r += item->mLight.mColor.r * item->mLight.weight;
+                sum.g += item->mLight.mColor.g * item->mLight.weight;
+                sum.b += item->mLight.mColor.b * item->mLight.weight;
             }
         }
         sum.a = 1.0f;
@@ -414,15 +414,15 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlotColors(CLightEnv* env) {
 // matches the stored +0xBC slot (else by 1.0).
 int CScnEnvLgtCtrl::scnLgtApplyLightCmd(CLight* view,
                   const CScnEnvLgtCtrlLgtEntry3C* ctl) {
-    u16 index = ctl->id;
+    u16 index = ctl->mLight.id;
     if (isLightOff(index)) {
         return 0;
     }
     ml::CCol4 out;
-    if (ctl->flags & 0x8000) {
-        CScnEnvLgtCtrlWorkDst40* entry = &this->mRows[ctl->entry40];
+    if (ctl->mLight.flags & 0x8000) {
+        CScnEnvLgtCtrlWorkDst40* entry = &this->mRows[ctl->mLight.entry40];
         view->setAttnMode(1);
-        if (ctl->id == this->field_0xBC) {
+        if (ctl->mLight.id == this->field_0xBC) {
             ml::CCol4 col;
             ml::CCol3 tmp = entry->mColor * this->field_0xB8;
             col.set(tmp.r, tmp.g, tmp.b, 1.0f);
@@ -440,16 +440,16 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmd(CLight* view,
         return 1;
     }
     f32 scale;
-    if (ctl->id == this->field_0xBC) {
+    if (ctl->mLight.id == this->field_0xBC) {
         scale = this->field_0xB8;
     } else {
         scale = 1.0f;
     }
-    if (scnLgtFillLightVec4(&out, ctl, scale)) {
+    if (scnLgtFillLightVec4(&out, &ctl->mLight, scale)) {
         out.a = 1.0f;
         view->setAttnMode(1);
         view->setColor(&out);
-        view->setDir(&ctl->mDir);
+        view->setDir(&static_cast<const ml::CVec3&>(ctl->mDir));
         view->setEnable(1);
         return 1;
     }
@@ -463,7 +463,7 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmd(CLight* view,
 // +0x1E), scaling their vec3 by intensity.
 int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
                   const CScnEnvLgtCtrlLgtEntry50* ctl, float intensity) {
-    u16 index = ctl->id;
+    u16 index = ctl->mPoint.mLight.id;
     if (isLightOff(index)) {
         return 0;
     }
@@ -471,25 +471,25 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
         intensity *= this->field_0xB8;
     }
     ml::CCol4 out;
-    if (ctl->flags & 0x8000) {
+    if (ctl->mPoint.mLight.flags & 0x8000) {
         CScnEnvLgtCtrlWorkDst40* entry =
-            &this->mRows[ctl->entry40];
+            &this->mRows[ctl->mPoint.mLight.entry40];
         view->setAttnMode(3);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * intensity;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         view->setColor(&col);
         view->setPos(&entry->mPos);
-        view->initDistAttn(entry->mAttnRef, entry->mAttnRefBright,
+        view->initDistAttn(entry->getAttnRef(), entry->getAttnRefBright(),
                              entry->mAttnFn);
         view->setEnable(1);
         return 1;
     }
-    if (scnLgtFillLightVec4(&out, ctl, intensity)) {
+    if (scnLgtFillLightVec4(&out, &ctl->mPoint.mLight, intensity)) {
         out.a = 1.0f;
         view->setAttnMode(3);
         view->setColor(&out);
-        view->setPos(&ctl->mPos);
+        view->setPos(&static_cast<const ml::CVec3&>(ctl->mPoint.mPos));
         view->initDistAttn(ctl->attnRef, ctl->attnRefBright, ctl->attnFn);
         view->setEnable(1);
         return 1;
@@ -504,7 +504,7 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
 // set or scnLgtFillLightVec4 rejects the control.
 int CScnEnvLgtCtrl::scnLgtApplyLightCmdEx(CLight* view,
                   const CScnEnvLgtCtrlLgtEntry64* ctl, float intensity) {
-    u16 index = ctl->id;
+    u16 index = ctl->mPoint.mLight.id;
     if (isLightOff(index)) {
         return 0;
     }
@@ -512,8 +512,8 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdEx(CLight* view,
         intensity *= this->field_0xB8;
     }
     ml::CCol4 out;
-    if (ctl->flags & 0x8000) {
-        CScnEnvLgtCtrlWorkDst40* entry = &this->mRows[ctl->entry40];
+    if (ctl->mPoint.mLight.flags & 0x8000) {
+        CScnEnvLgtCtrlWorkDst40* entry = &this->mRows[ctl->mPoint.mLight.entry40];
         view->setAttnMode(4);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * intensity;
@@ -521,18 +521,18 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdEx(CLight* view,
         view->setColor(&col);
         view->setPos(&entry->mPos);
         view->setDir(&entry->mDir);
-        view->initDistAttn(entry->mAttnRef, entry->mAttnRefBright,
+        view->initDistAttn(entry->getAttnRef(), entry->getAttnRefBright(),
                              entry->mAttnFn);
         view->initSpot(entry->mCutoff, entry->mSpotFn);
         view->setEnable(1);
         return 1;
     }
-    if (scnLgtFillLightVec4(&out, ctl, intensity)) {
+    if (scnLgtFillLightVec4(&out, &ctl->mPoint.mLight, intensity)) {
         out.a = 1.0f;
         view->setAttnMode(4);
         view->setColor(&out);
-        view->setPos(&ctl->mPos);
-        view->setDir(&ctl->mDir);
+        view->setPos(&static_cast<const ml::CVec3&>(ctl->mPoint.mPos));
+        view->setDir(&static_cast<const ml::CVec3&>(ctl->mDir));
         view->initDistAttn(ctl->attnRef, ctl->attnRefBright, ctl->attnFn);
         view->initSpot(ctl->cutoff, ctl->spotFn);
         view->setEnable(1);
@@ -635,8 +635,8 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
                 this->mLgtCtl->mBaseA);
              i < this->mLgtCtl->mCountA;
              i++, p++) {
-            if (p->flags & 0x10000) {
-                scnLgtRefreshEntryFade(p);
+            if (p->mLight.flags & 0x10000) {
+                scnLgtRefreshEntryFade(&p->mLight);
             }
         }
         }
@@ -646,8 +646,8 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
                 this->mLgtCtl->mBaseB);
              i < this->mLgtCtl->mCountB;
              i++, p++) {
-            if (p->flags & 0x10000) {
-                scnLgtRefreshEntryFade(p);
+            if (p->mLight.flags & 0x10000) {
+                scnLgtRefreshEntryFade(&p->mLight);
             }
         }
         }
@@ -657,8 +657,8 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
                 this->mLgtCtl->mBaseC);
              i < this->mLgtCtl->mCountC;
              i++, p++) {
-            if (p->flags & 0x10000) {
-                scnLgtRefreshEntryFade(p);
+            if (p->mPoint.mLight.flags & 0x10000) {
+                scnLgtRefreshEntryFade(&p->mPoint.mLight);
             }
         }
         }
@@ -668,8 +668,8 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
                 this->mLgtCtl->mBaseD);
              i < this->mLgtCtl->mCountD;
              i++, p++) {
-            if (p->flags & 0x10000) {
-                scnLgtRefreshEntryFade(p);
+            if (p->mPoint.mLight.flags & 0x10000) {
+                scnLgtRefreshEntryFade(&p->mPoint.mLight);
             }
         }
         }
@@ -852,7 +852,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
                     }
                 }
                 const f32* cell;
-                const f32* rows = &this->mBlendRows[item->rowBase + n * 16];
+                const f32* rows = &this->mBlendRows[item->getRowBase() + n * 16];
                 cell = &rows[row * 4];
                 color.r = cell[0];
                 color.g = cell[1];
@@ -975,9 +975,7 @@ void CScnEnvLgtCtrl::scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent) {
             color.set(cur->color.r, cur->color.g, cur->color.b);
             start = cur->start * u;
             end = cur->end * u;
-            color.b *= u;
-            color.r *= u;
-            color.g *= u;
+            color *= u;
             if (prev != NULL) {
                 color.r += prev->color.r * t;
                 color.g += prev->color.g * t;
@@ -1021,7 +1019,7 @@ void CScnEnvLgtCtrl::scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent) {
                     }
                 }
                 scnLgtBlendRow5(&color.r, &start, &end, t, u,
-                                ent->colBase + n * 20, row);
+                                ent->getColBase() + n * 20, row);
                 this->field_0x04 |= 0x20;
                 blended = 1;
             }
@@ -1394,7 +1392,7 @@ void CScnEnvLgtCtrl::scnLgtStartFlash(int slot, int dir, float duration) {
 }
 
 
-void CScnEnvLgtCtrl::scnLgtGetFogCount(u32* out, int flag) {
+void CScnEnvLgtCtrl::scnLgtGetFogCount(u32* out) {
     const CScnEnvLgtCtrlFogGate* gate = this->mFogCtl;
     if (gate == nullptr) return;
     if (!(gate->mFlags & 1)) return;
@@ -1513,8 +1511,8 @@ void CScnEnvLgtCtrl::scnLgtToggleItemBit(int set) {
             (const CScnEnvLgtCtrlLgtEntry3C*)(this->mResource + off);
         u32 count = ctl->mCountB;
         for (u32 i = 0; i < count; i++, p++) {
-            if (p->flags & 0x10000) {
-                u32 idx = p->sel20;
+            if (p->mLight.flags & 0x10000) {
+                u32 idx = p->mLight.sel20;
                 CScnEnvLgtCtrlLgtItem20* item =
                     &this->mItems[idx];
                 item->mFlags.set(2);
@@ -1527,8 +1525,8 @@ void CScnEnvLgtCtrl::scnLgtToggleItemBit(int set) {
             (const CScnEnvLgtCtrlLgtEntry3C*)(this->mResource + off);
         u32 count = ctl->mCountB;
         for (u32 i = 0; i < count; i++, p++) {
-            if (p->flags & 0x10000) {
-                u32 idx = p->sel20;
+            if (p->mLight.flags & 0x10000) {
+                u32 idx = p->mLight.sel20;
                 CScnEnvLgtCtrlLgtItem20* item =
                     &this->mItems[idx];
                 item->mFlags.reset(2);
@@ -1555,9 +1553,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshLightRows() {
     if (this->mLgtCtl != NULL) {
         const CScnEnvLgtCtrlLgtEntry30* eA = (const CScnEnvLgtCtrlLgtEntry30*)(this->mResource + this->mLgtCtl->mBaseA);
         for (u32 i = 0; i < this->mLgtCtl->mCountA; i++, eA++) {
-            if (eA->flags & 0x003C0000) {
-                dst = &this->mPrevItems[eA->sel22];
-                src = &this->mItems[eA->sel20];
+            if (eA->mLight.flags & 0x003C0000) {
+                dst = &this->mPrevItems[eA->mLight.sel22];
+                src = &this->mItems[eA->mLight.sel20];
                 *dst = *src;
                 if (src->mFlags.test(2)) {
                     this->mColor9C = this->mColor90;
@@ -1566,9 +1564,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshLightRows() {
         }
         const CScnEnvLgtCtrlLgtEntry3C* eB = (const CScnEnvLgtCtrlLgtEntry3C*)(this->mResource + this->mLgtCtl->mBaseB);
         for (u32 i = 0; i < this->mLgtCtl->mCountB; i++, eB++) {
-            if (eB->flags & 0x003C0000) {
-                dst = &this->mPrevItems[eB->sel22];
-                src = &this->mItems[eB->sel20];
+            if (eB->mLight.flags & 0x003C0000) {
+                dst = &this->mPrevItems[eB->mLight.sel22];
+                src = &this->mItems[eB->mLight.sel20];
                 *dst = *src;
                 if (src->mFlags.test(2)) {
                     this->mColor9C = this->mColor90;
@@ -1577,9 +1575,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshLightRows() {
         }
         const CScnEnvLgtCtrlLgtEntry50* eC = (const CScnEnvLgtCtrlLgtEntry50*)(this->mResource + this->mLgtCtl->mBaseC);
         for (u32 i = 0; i < this->mLgtCtl->mCountC; i++, eC++) {
-            if (eC->flags & 0x003C0000) {
-                dst = &this->mPrevItems[eC->sel22];
-                src = &this->mItems[eC->sel20];
+            if (eC->mPoint.mLight.flags & 0x003C0000) {
+                dst = &this->mPrevItems[eC->mPoint.mLight.sel22];
+                src = &this->mItems[eC->mPoint.mLight.sel20];
                 *dst = *src;
                 if (src->mFlags.test(2)) {
                     this->mColor9C = this->mColor90;
@@ -1588,9 +1586,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshLightRows() {
         }
         const CScnEnvLgtCtrlLgtEntry64* eD = (const CScnEnvLgtCtrlLgtEntry64*)(this->mResource + this->mLgtCtl->mBaseD);
         for (u32 i = 0; i < this->mLgtCtl->mCountD; i++, eD++) {
-            if (eD->flags & 0x003C0000) {
-                dst = &this->mPrevItems[eD->sel22];
-                src = &this->mItems[eD->sel20];
+            if (eD->mPoint.mLight.flags & 0x003C0000) {
+                dst = &this->mPrevItems[eD->mPoint.mLight.sel22];
+                src = &this->mItems[eD->mPoint.mLight.sel20];
                 *dst = *src;
                 if (src->mFlags.test(2)) {
                     this->mColor9C = this->mColor90;
@@ -1626,9 +1624,9 @@ u32 CScnEnvLgtCtrl::scnLgtRecomputeSlotField(CLight* light, u32 slot,
                                    this->mLgtCtl->mBaseB);
     for (u32 i = 0; i < this->mLgtCtl->mCountB;
          i++, ent++) {
-        int idx = ent->id;
+        int idx = ent->mLight.id;
         if (this->mOffBits[idx >> 5] & (1 << (idx & 31))) continue;
-        if (!(ent->flags & this->field_0xDC)) continue;
+        if (!(ent->mLight.flags & this->field_0xDC)) continue;
         if (scnLgtApplyLightCmd(light, ent)) {
             this->field_0x130[this->field_0xE4] = 0.0f;
             light++;
@@ -1652,22 +1650,22 @@ u32 CScnEnvLgtCtrl::scnLgtRecomputeSlotField(CLight* light, u32 slot,
                 const CScnEnvLgtCtrlLgtEntry64* row = &rows64[this->field_0x150[i]];
                 f32 d2 = this->field_0x110[i];
                 f32 scale = 1.0f;
-                f32 inner = this->field_0xEC + row->inner;
+                f32 inner = this->field_0xEC + row->mPoint.inner;
                 if (inner * inner < d2) {
                     f32 dist = nw4r::math::FSqrt(d2);
-                    scale = (row->outer + this->field_0xEC - dist) /
-                            (row->outer - row->inner);
+                    scale = (row->mPoint.outer + this->field_0xEC - dist) /
+                            (row->mPoint.outer - row->mPoint.inner);
                 }
                 if (scnLgtApplyLightCmdEx(light, row, scale)) light++;
             } else {
                 const CScnEnvLgtCtrlLgtEntry50* row = &rows50[this->field_0x150[i]];
                 f32 d2 = this->field_0x110[i];
                 f32 scale = 1.0f;
-                f32 inner = this->field_0xEC + row->inner;
+                f32 inner = this->field_0xEC + row->mPoint.inner;
                 if (inner * inner < d2) {
                     f32 dist = nw4r::math::FSqrt(d2);
-                    scale = (row->outer + this->field_0xEC - dist) /
-                            (row->outer - row->inner);
+                    scale = (row->mPoint.outer + this->field_0xEC - dist) /
+                            (row->mPoint.outer - row->mPoint.inner);
                 }
                 if (scnLgtApplyLightCmdScaled(light, row, scale)) light++;
             }
@@ -1688,17 +1686,17 @@ void CScnEnvLgtCtrl::scnLgtRankGateLights(const CScnEnvLgtCtrlLgtGate* gate) {
         for (int i = 0; i < gate->mLightCount; i++, ids++) {
             const CScnEnvLgtCtrlLgtPosEntry* row;
             if (ids->sel != 0) {
-                row = &((const CScnEnvLgtCtrlLgtEntry64*)(this->mResource + this->mLgtCtl->mBaseD))[ids->idx];
+                row = &((const CScnEnvLgtCtrlLgtEntry64*)(this->mResource + this->mLgtCtl->mBaseD))[ids->idx].mPoint;
             } else {
-                row = &((const CScnEnvLgtCtrlLgtEntry50*)(this->mResource + this->mLgtCtl->mBaseC))[ids->idx];
+                row = &((const CScnEnvLgtCtrlLgtEntry50*)(this->mResource + this->mLgtCtl->mBaseC))[ids->idx].mPoint;
             }
-            if (row->flags & 0x10000) {
-                if (this->mItems[row->sel20].mFlags.test(1)) continue;
+            if (row->mLight.flags & 0x10000) {
+                if (this->mItems[row->mLight.sel20].mFlags.test(1)) continue;
             }
-            if (row->flags & 0x8000) {
-                if (this->mRows[row->entry40].mFlags & 1) continue;
+            if (row->mLight.flags & 0x8000) {
+                if (this->mRows[row->mLight.entry40].mFlags & 1) continue;
             }
-            if (!(row->flags & this->field_0xDC) && (row->flags & 0xF) != this->field_0xE0) continue;
+            if (!(row->mLight.flags & this->field_0xDC) && (row->mLight.flags & 0xF) != this->field_0xE0) continue;
             ml::CVec3 diff;
             diff.sub(this->mPos, row->mPos);
             f32 d2 = diff.lenSq();

@@ -21,7 +21,7 @@ namespace cf {
         //0x14: vtable
 
         CChainTime();
-        virtual ~CChainTime();
+        virtual ~CChainTime() { resetChainTime(); }
         
         void resetChainTime();
         // name-guess: time scale for the coming ticks; tickChainTimer applies it.

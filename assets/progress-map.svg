@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="7200" height="2220" viewBox="0 0 7200 2220" font-family="ui-sans-serif, system-ui, sans-serif">
 <rect x="0" y="0" width="7200" height="2220" fill="#ffffff"/>
 <text x="96" y="252" font-size="144" font-weight="700" fill="#24292f">Xenoblade Chronicles (Wii) — code section progress</text>
-<text x="7104" y="252" font-size="114" fill="#57606a" text-anchor="end">18904/19302 accepted (97.9%)</text>
+<text x="7104" y="252" font-size="114" fill="#57606a" text-anchor="end">18920/19302 accepted (98.0%)</text>
 <rect x="0" y="450" width="7200" height="1260" fill="#ffffff" stroke="#57606a" stroke-width="6"/>
 <rect x="0.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="12.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -161,7 +161,7 @@
 <rect x="789.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="792.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="795.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="801.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="801.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="804.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="813.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="816.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -578,14 +578,14 @@
 <rect x="2301.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2304.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2307.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="2313.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="2313.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2316.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="2319.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="2322.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="2322.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2325.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="2328.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="2328.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2331.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="2334.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="2334.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2337.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2340.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="2343.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -2123,11 +2123,11 @@
 <text x="5782.799999999999" y="1860" font-size="78" fill="#57606a" text-anchor="middle">0x80400000</text>
 <text x="7104" y="1860" font-size="78" fill="#57606a" text-anchor="end">0x804F9FA4</text>
 <rect x="96" y="1980" width="120" height="120" rx="18" fill="#1f883d"/>
-<text x="252" y="2061" font-size="108" fill="#24292f">FULL_MATCH · 18904</text>
+<text x="252" y="2061" font-size="108" fill="#24292f">FULL_MATCH · 18920</text>
 <rect x="1560" y="1980" width="120" height="120" rx="18" fill="#0969da"/>
 <text x="1716" y="2061" font-size="108" fill="#24292f">EQUIVALENT_MATCH · 0</text>
 <rect x="3149" y="1980" width="120" height="120" rx="18" fill="#d4a72c"/>
-<text x="3305" y="2061" font-size="108" fill="#24292f">in progress · 391</text>
+<text x="3305" y="2061" font-size="108" fill="#24292f">in progress · 376</text>
 <rect x="4550" y="1980" width="120" height="120" rx="18" fill="#6e7681"/>
-<text x="4706" y="2061" font-size="108" fill="#24292f">not started · 7</text>
+<text x="4706" y="2061" font-size="108" fill="#24292f">not started · 6</text>
 </svg>

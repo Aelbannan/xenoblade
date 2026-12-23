@@ -26,11 +26,10 @@ const char* getTelopDbgString(int index) {
 // Resolve the bdat string for the given row: read the "name" column; when
 // it is missing or empty, return the empty string.
 const char* getTelopString(int index) {
-    const char* s =
-        (const char*)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
-                                              "name", index);
-    if (s != 0 && std::strcmp(s, "") != 0) {
-        return s;
+    BdatValue name;
+    name.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "name", index);
+    if (name.str != 0 && std::strcmp(name.str, "") != 0) {
+        return name.str;
     }
     return "";
 }
@@ -1121,15 +1120,9 @@ void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
 // unk0C = id and unk30 bit 0 set, then dispatches through vt+0x18
 // (enterStatusEntry) to enter the new status.
 int classifyBattleCommand(int index) {
-    // Low-byte of the bdat column value: retail truncates via stw/lbz (a
-    // memory round-trip), which MWCC only emits for a union member read -
-    // a plain (u8) cast compiles to rlwinm instead.
-    union {
-        u32 w;
-        u8 b;
-    } u;
-    u.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index);
-    return u.b;
+    BdatValue elem;
+    elem.w = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index);
+    return elem.b;
 }
 void cf::CBattleState::CBattleState_setBattleParam(int id) {
     if ((u32)id >= 0x12f) {

@@ -10,6 +10,7 @@ class CActInput;
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/scn/IScnItemModelCallback.hpp"
 #include "kyoshin/cf/CfChainPick.hpp"
 
 namespace ml { struct CMat34; }
@@ -20,7 +21,7 @@ namespace cf { class CfObjectActor; }
 // come from the retail vtables and RTTI records:
 //
 //   CfObjectImpl : IActParamEvent                       (RTTI in CfGameManager)
-//   CfObjectImplMove : CfObjectImpl, private CfObjectImplEffectIntf (+0xC),
+//   CfObjectImplMove : CfObjectImpl, private IScnItemModelCallback (+0xC),
 //                      public IObjectInfo (+0x10)       (vtable 0xF0)
 //     CfObjectImplPc   : Move   (CCharEffectPc @0x68)   (vtable 0x100)
 //       CfObjectImplWalker : Pc                         (vtable 0x108)
@@ -31,8 +32,8 @@ namespace cf { class CfObjectActor; }
 //     CfObjectImplTbox : Move
 //
 // Move's RTTI base list names IObjectInfo, IActParamEvent and CfObjectImpl
-// only, so the +0xC base is private (its name is not recorded; the slot-1
-// thunk forwards to runEffectVirtuals, hence the name-guess).
+// only, so the +0xC base is private (its name is not recorded). It is the
+// object pushEventId registers in the actor's model.
 //
 // The constructors are inline (retail emits their out-of-line copies in the
 // creating TUs: CfGameManager and code_800B06A4), and so are the destructors
@@ -52,18 +53,8 @@ struct CBattleStateEntry;
 struct CfObjectSub54;
 class IPcEffect;
 
-// name-guess (private base: no RTTI name recorded). Slot 1 is overridden by
-// CfObjectImplMove::runEffectVirtuals. It takes one argument: Pc's override
-// keeps r4 alive across its own call and hands it to the Move body (the arg's
-// type is a guess; Move and Ene ignore it).
-class __declspec(novtable) CfObjectImplEffectIntf {
-public:
-    virtual ~CfObjectImplEffectIntf() {}
-    virtual void runEffectVirtuals(u32 arg) = 0;
-};
-
 class CfObjectImplMove : public CfObjectImpl,
-                         private CfObjectImplEffectIntf,
+                         private IScnItemModelCallback,
                          public IObjectInfo {
 public:
     CfObjectImplMove() : mDriver(0), mActor(0), mLinkEff(0) {}
@@ -100,7 +91,7 @@ public:
     virtual void noopDC();                          // +0xDC
     virtual void repositionEffect();                // +0xE0
     virtual CCharEffect* getCharEffect() = 0;       // +0xE4
-    virtual void runEffectVirtuals(u32 arg);        // +0xE8
+    virtual void execCallback(CScnItemModelNw4r* model);        // +0xE8
     virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
     // name-guess: non-virtual helpers.
@@ -149,7 +140,7 @@ public:
     virtual void resetFull();                        // +0xAC
     virtual void onBattleChange();                   // +0xD4
     virtual void sweepMoveEffects();                 // +0xD8
-    virtual void runEffectVirtuals(u32 arg);         // +0xE8
+    virtual void execCallback(CScnItemModelNw4r* model);         // +0xE8
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index); // +0x0C
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);       // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param); // +0x18
@@ -283,14 +274,14 @@ public:
     virtual void resetFull();                       // +0xAC
     virtual void onBattleChange();                  // +0xD4
     virtual CCharEffect* getCharEffect();           // +0xE4
-    virtual void runEffectVirtuals(u32 arg);        // +0xE8
+    virtual void execCallback(CScnItemModelNw4r* model);        // +0xE8
     // New primary slots, in declaration order: scanTimelineCount (name-guess)
     // at +0x100, then the direct entry of the CScheduleChild override at
     // +0x104 (its thunk sits in the +0x68 table at +0xFC).
     virtual int scanTimelineCount();                // +0x100
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x104
 
-    // name-guess: non-virtual helper shared by updateState and runEffectVirtuals.
+    // name-guess: non-virtual helper shared by updateState and execCallback.
     int syncTargetArrow(int flag);
 
     CCharEffectEne mEffect;   // 0x6C

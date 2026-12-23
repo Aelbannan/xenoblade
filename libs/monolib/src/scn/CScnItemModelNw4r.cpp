@@ -1211,7 +1211,8 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
             out->SetTranslate(trans);
             nw4r::math::VEC3TransformNormal(this->mDeltaTrans, getLeafActData()->mLocalMat, this->mDeltaTrans);
             nw4r::math::VEC3TransformNormal(this->mDeltaRot, getLeafActData()->mLocalMat, this->mDeltaRot);
-            getLeafActData()->mPos += this->mDeltaTrans;
+            ml::CVec3& pos = getLeafActData()->mPos;
+            pos.add(pos, this->mDeltaTrans);
         }
         if (!this->flags7A4.test(0x20) && this->field_854 == 0) {
             ml::CAttrTransform* t = getLeafActData();
@@ -1330,8 +1331,8 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
             }
         }
     }
-    for (int i = 0; i < this->count820; i++) {
-        ((IScnItemModelCallback*)this->field_0x7F0[i])->execCallback(this);
+    for (int i = 0; i < this->mCallbackCount; i++) {
+        this->mCallbacks[i]->execCallback(this);
     }
     if (this->field_0x14AC != 0) {
         ml::CMat34* src = this->field_0x14AC;

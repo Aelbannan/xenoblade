@@ -517,35 +517,35 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
     const CScnEnvLgtCtrlLgtEntry30* pA =
         (const CScnEnvLgtCtrlLgtEntry30*)(blob->mResource + data->mBaseA);
     for (u32 i = 0; i < data->mCountA; i++, pA++) {
-        if (pA->flags & 0x8000) {
-            scnLgtSolveRowDirection(blob, &dst[pA->entry40],
-                          pA,
+        if (pA->mLight.flags & 0x8000) {
+            scnLgtSolveRowDirection(blob, &dst[pA->mLight.entry40],
+                          &pA->mLight,
                           1.0f);
         }
     }
     const CScnEnvLgtCtrlLgtEntry3C* pB =
         (const CScnEnvLgtCtrlLgtEntry3C*)(blob->mResource + data->mBaseB);
     for (u32 i = 0; i < data->mCountB; i++, pB++) {
-        if (pB->flags & 0x8000) {
+        if (pB->mLight.flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                &dst[pB->entry40];
+                &dst[pB->mLight.entry40];
             blob->setRot(pB->mDir);
             d->mDir = blob->mRot;
-            scnLgtSolveRowDirection(blob, d, pB,
+            scnLgtSolveRowDirection(blob, d, &pB->mLight,
                           1.0f);
         }
     }
     const CScnEnvLgtCtrlLgtEntry50* pC =
         (const CScnEnvLgtCtrlLgtEntry50*)(blob->mResource + data->mBaseC);
     for (u32 i = 0; i < data->mCountC; i++, pC++) {
-        if (pC->flags & 0x8000) {
+        if (pC->mPoint.mLight.flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                &dst[pC->entry40];
-            d->mPos = pC->mPos;
+                &dst[pC->mPoint.mLight.entry40];
+            d->mPos = pC->mPoint.mPos;
             d->mAttnRef = pC->attnRef;
             d->mAttnRefBright = pC->attnRefBright;
             d->mAttnFn = pC->attnFn;
-            scnLgtSolveRowDirection(blob, d, pC,
+            scnLgtSolveRowDirection(blob, d, &pC->mPoint.mLight,
                           1.0f);
         }
     }
@@ -555,18 +555,18 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
         (const CScnEnvLgtCtrlLgtEntry64*)(blob->mResource + data->mBaseD);
     u32 j = 0;
     while (j < data->mCountD) {
-        if (pD->flags & 0x8000) {
+        if (pD->mPoint.mLight.flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
-                &dst[pD->entry40];
+                &dst[pD->mPoint.mLight.entry40];
             blob->setRot(pD->mDir);
-            d->mPos = pD->mPos;
+            d->mPos = pD->mPoint.mPos;
             d->mDir = blob->mRot;
             d->mAttnRef = pD->attnRef;
             d->mAttnRefBright = pD->attnRefBright;
             d->mCutoff = pD->cutoff;
             d->mAttnFn = pD->attnFn;
             d->mSpotFn = pD->spotFn;
-            scnLgtSolveRowDirection(blob, d, pD,
+            scnLgtSolveRowDirection(blob, d, &pD->mPoint.mLight,
                           -1.0f);
         }
         j++;

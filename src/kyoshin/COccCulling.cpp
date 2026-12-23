@@ -1,4 +1,5 @@
 #include "kyoshin/COccCulling.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 using namespace ml;
@@ -113,8 +114,8 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     }
 }
 
-bool COccCulling::update(CFrustum* viewFrustum){
-    unk24 = viewFrustum;
+bool COccCulling::update(CScnItemCamera* camera){
+    unk24 = camera;
 
     for(CCullFrustum** it = mFrustumList1.begin(); it != mFrustumList1.end(); it++){
         CCullFrustum* frustum = *it;
@@ -181,8 +182,8 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
 
     if(!(pFrustum->mFlags & CCullFrustum::FLAGS_01)){
         for(int i = 1; i < 6; i++){
-            CFrustum* frustum = unk24;
-            CPlane* plane = &frustum->unk258[i];
+            CScnItemCamera* camera = unk24;
+            CPlane* plane = &camera->mPlanes[i];
 
             bool b = true;
 
@@ -201,24 +202,24 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
     pFrustum->mInFirstList = false;
 
     CVec3 r1_20;
-    unk24->unkCC.mul(r1_20, pFrustum->mPos);
+    unk24->mTransform.mLocalMatInv.mul(r1_20, pFrustum->mPos);
     pFrustum->unk124 = -r1_20.z;
 
-    CFrustum* view = unk24;
-    float dot = CVec3::dot(pFrustum->mDir, view->unk10C - pFrustum->mPos);
+    CScnItemCamera* view = unk24;
+    float dot = CVec3::dot(pFrustum->mDir, view->mTransform.mPrevPos - pFrustum->mPos);
 
     if(dot < 0.0f){
         pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);
-        pFrustum->mPlane1.set(unk24->unk10C, pFrustum->unk90[0], pFrustum->unk90[1]);
-        pFrustum->mPlane2.set(unk24->unk10C, pFrustum->unk90[1], pFrustum->unk90[2]);
-        pFrustum->mPlane3.set(unk24->unk10C, pFrustum->unk90[2], pFrustum->unk90[3]);
-        pFrustum->mPlane4.set(unk24->unk10C, pFrustum->unk90[3], pFrustum->unk90[0]);
+        pFrustum->mPlane1.set(unk24->mTransform.mPrevPos, pFrustum->unk90[0], pFrustum->unk90[1]);
+        pFrustum->mPlane2.set(unk24->mTransform.mPrevPos, pFrustum->unk90[1], pFrustum->unk90[2]);
+        pFrustum->mPlane3.set(unk24->mTransform.mPrevPos, pFrustum->unk90[2], pFrustum->unk90[3]);
+        pFrustum->mPlane4.set(unk24->mTransform.mPrevPos, pFrustum->unk90[3], pFrustum->unk90[0]);
     }else{
         pFrustum->mPlane0.set(pFrustum->unk90[2], pFrustum->unk90[1], pFrustum->unk90[0]);
-        pFrustum->mPlane1.set(unk24->unk10C, pFrustum->unk90[1], pFrustum->unk90[0]);
-        pFrustum->mPlane2.set(unk24->unk10C, pFrustum->unk90[2], pFrustum->unk90[1]);
-        pFrustum->mPlane3.set(unk24->unk10C, pFrustum->unk90[3], pFrustum->unk90[2]);
-        pFrustum->mPlane4.set(unk24->unk10C, pFrustum->unk90[0], pFrustum->unk90[3]);
+        pFrustum->mPlane1.set(unk24->mTransform.mPrevPos, pFrustum->unk90[1], pFrustum->unk90[0]);
+        pFrustum->mPlane2.set(unk24->mTransform.mPrevPos, pFrustum->unk90[2], pFrustum->unk90[1]);
+        pFrustum->mPlane3.set(unk24->mTransform.mPrevPos, pFrustum->unk90[3], pFrustum->unk90[2]);
+        pFrustum->mPlane4.set(unk24->mTransform.mPrevPos, pFrustum->unk90[0], pFrustum->unk90[3]);
     }
 }
 

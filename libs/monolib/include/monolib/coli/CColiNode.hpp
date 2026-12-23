@@ -64,6 +64,8 @@ public:
     CColiNode();
     ~CColiNode();
 
+    void setLevel(u16 level) { mLevel = level; }  // name-guess
+
     void ResetAll();
     void SetTarget(CColiProcTarget* target);
     void SetKind(CScnItemModel* model);

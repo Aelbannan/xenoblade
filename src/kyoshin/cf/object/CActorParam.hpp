@@ -500,7 +500,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual u32 CActorParam_UnkVirtualFunc110(); //0x24C
         virtual int CActorParam_UnkVirtualFunc111(); //0x250
         virtual void CActorParam_setParam161C(u32 val); //0x254 (was UnkVirtualFunc112)
-        virtual u32* CActorParam_UnkVirtualFunc113(); //0x258
+        virtual s32* CActorParam_UnkVirtualFunc113(); //0x258
         virtual void CActorParam_setFlag1628(u8 val); //0x25C (was UnkVirtualFunc114)
         virtual bool CActorParam_UnkVirtualFunc115(); //0x260
         virtual void CActorParam_setGaugeFloat(float val); //0x264
@@ -633,7 +633,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     // the mark slot-type texture (1/2/3); 0x260 is the mark visibility flag
     // OR'd into the panel highlight bit. Same arity; MWCC inlines them into
     // the identical virtual dispatch.
-    u32* CActorParam_getMarkKindPtr() { return CActorParam_UnkVirtualFunc113(); } //0x258
+    s32* CActorParam_getMarkKindPtr() { return CActorParam_UnkVirtualFunc113(); } //0x258
     bool CActorParam_isMarkVisible() { return CActorParam_UnkVirtualFunc115(); } //0x260
     // Wave-40 UnkVirtual mop-up alias (non-virtual, inline): same-slot
     // forwarder for the ocUnit dispWeapon call site (booleanized flag in
@@ -681,7 +681,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         s16 unk1614;
         s16 unk1616;
         float unk1618;
-        u32 unk161C;
+        s32 unk161C;          // 0x161C way of noticing (1 = cone of view, 2 = 0xA00 list in range, 3 = arts use, 4 = low health)
         float unk1620;
         float unk1624;
         u8 unk1628;
@@ -780,7 +780,7 @@ inline u32 effectClass(int cat) {
 
 inline u32 cf::CActorParam::CActorParam_getActorType() { return unk15EC; }
 inline u32 cf::CActorParam::CActorParam_getActorLevel() { return *(u32*)&unk17E4; }
-inline u32* cf::CActorParam::CActorParam_UnkVirtualFunc113() { return &unk161C; }
+inline s32* cf::CActorParam::CActorParam_UnkVirtualFunc113() { return &unk161C; }
 inline bool cf::CActorParam::CActorParam_UnkVirtualFunc115() { return !!unk1628; }
 inline float* cf::CActorParam::CActorParam_UnkVirtualFunc117() { return &unk1620; }
 inline float* cf::CActorParam::CActorParam_UnkVirtualFunc119() { return &unk1624; }

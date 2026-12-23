@@ -104,4 +104,4 @@ s32 ScnRes_DispatchCrossCb_EEEC(s32 index);
 extern "C" s32 ScnRes_ValidateCrossing(s32 idx);
 s32 ScnRes_RecordCrossing(s32 index);
 void ScnRes_InstallCrossCb_F3B4(s32 flag);
-s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale);
+s32 ScnRes_QuantizeVecSteps(ml::CVec3& v, f32* outLen, s32 flag, f32 scale);

@@ -352,28 +352,20 @@ void ScnRes_InstallCrossCb_F3B4(s32 flag) {
     }
 }
 
-// Quantize the vector length: snap v onto a grid derived from 'scale' and
-// report the step count through the return value (1 = zero vector, 2 =
-// sub-step clamped, else the quantized step count).
-s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
+// Cuts the movement v into steps no longer than `scale` (half of that with `flag`): v becomes
+// one step, outLen the inverse of the old length (0.5 when a short v is only halved, 1 for a
+// zero vector). Returns the number of steps.
+s32 ScnRes_QuantizeVecSteps(ml::CVec3& v, f32* outLen, s32 flag, f32 scale) {
     s32 result = 1;
-    outLen[0] = 1.0f;
-    // Single-exit shape: retail branches straight to the epilogue for the
-    // zero-vector early out (no `li r3, 1` materialisation).
-    f32 zero = 0.0f;
-    if (v[0] != zero || v[1] != zero ||
-        v[2] != zero) {
-        f32 mag = PSVECMag((const Vec*)v);
-        f32 zero2 = 0.0f;
-        if (mag != zero2) {
+    *outLen = 1.0f;
+    if (v.x || v.y || v.z) {
+        f32 mag = v.length();
+        if (mag) {
             result = (s32)(mag / scale);
             if (result == 0) {
                 if (flag != 0) {
-                    // Too short to quantise: halve it in place.
-                    outLen[0] = 0.5f;
-                    nw4r::math::VEC3Scale((nw4r::math::VEC3*)v,
-                                          (const nw4r::math::VEC3*)v,
-                                          0.5f);
+                    *outLen = 0.5f;
+                    v *= 0.5f;
                     result = 2;
                 } else {
                     result = 1;
@@ -383,12 +375,9 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale) {
                 if (flag != 0) {
                     result <<= 1;
                 }
-                outLen[0] = 1.0f / mag;
-                nw4r::math::VEC3Scale((nw4r::math::VEC3*)v,
-                                      (const nw4r::math::VEC3*)v, outLen[0]);
-                nw4r::math::VEC3Scale((nw4r::math::VEC3*)v,
-                                      (const nw4r::math::VEC3*)v,
-                                      mag / (f32)(s32)result);
+                *outLen = 1.0f / mag;
+                v *= *outLen;
+                v *= mag / (f32)result;
             }
         }
     }

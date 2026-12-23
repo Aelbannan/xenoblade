@@ -168,7 +168,7 @@ void CTaskEnvironment::BuildLights() {
 void CTaskEnvironment::Init() {
     BuildLights();
     mScene->getLgtCtrl()->scnLgtSetBlendBloom(1);
-    mScene->getLgtCtrl()->flags |= 0x80;
+    mScene->getLgtCtrl()->mFlags.set(0x80);
 }
 
 void CTaskEnvironment::Term() {

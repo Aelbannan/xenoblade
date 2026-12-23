@@ -687,9 +687,8 @@ void CMenuEnemyState::Move() {
                     panel.obj1->SetVisible(true);
                     panel.obj2->SetVisible(false);
 
-                    u32* r = actor2->CActorParam_getMarkKindPtr();
-                    u32 v = *r;
-                    if (v - 1 <= 3) {
+                    s32 kind = *actor2->CActorParam_getMarkKindPtr();
+                    if (kind >= 1 && kind <= 4) {
                         panel.obj2->SetVisible(true);
                     }
 
@@ -971,7 +970,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     // Slot-type texture by the vt[0x258] value (1/2/3 select a name offset).
     TPLPalette* tex = NULL;
-    switch (static_cast<int>(*actor2->CActorParam_getMarkKindPtr())) {
+    switch (*actor2->CActorParam_getMarkKindPtr()) {
     case 1:
         tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
@@ -1732,7 +1731,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
                 TPLPalette* tex = NULL;
-                switch (static_cast<int>(*actor2->CActorParam_getMarkKindPtr())) {
+                switch (*actor2->CActorParam_getMarkKindPtr()) {
                 case 1:
                     tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
                               ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
@@ -1851,7 +1850,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
                 TPLPalette* tex2 = NULL;
-                switch (static_cast<int>(*actor2->CActorParam_getMarkKindPtr())) {
+                switch (*actor2->CActorParam_getMarkKindPtr()) {
                 case 1:
                     tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
                                ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));

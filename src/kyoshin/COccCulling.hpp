@@ -3,6 +3,7 @@
 #include "types.h"
 #include "monolib/util.hpp"
 #include "monolib/math.hpp"
+#include "monolib/monolib_types.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -57,7 +58,7 @@ public:
     DECOMP_DONT_INLINE void clear();
     int addFrustum(const ml::CVec3& pos, const ml::CVec3& rot, const ml::CVec3& scale, u32 flags);
     void setFrustum(CCullFrustum* pFrustum);
-    bool update(ml::CFrustum* viewFrustum);
+    bool update(CScnItemCamera* camera);
     void func_801A1188(CCullFrustum* pFrustum);
     bool isOccluded(const ml::CVec3& vec, float distance);
     bool isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& rayEndPos, UNKWORD flagBits);
@@ -67,7 +68,7 @@ public:
     //0x0: vtable
     resvector<CCullFrustum*> mFrustumList1; //0x4
     resvector<CCullFrustum*> mFrustumList2; //0x14
-    ml::CFrustum* unk24;
+    CScnItemCamera* unk24;
     mtl::ALLOC_HANDLE unk28;
     bool unk2C;
     u8 unk2D;

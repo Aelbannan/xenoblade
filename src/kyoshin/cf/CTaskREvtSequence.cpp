@@ -1187,10 +1187,10 @@ void cf::CTaskREvtSequence::DispatchObjs() {
     // 8-11 of the object flag word. Retail re-reads the flag word into a
     // scratch register for each test (no cached local).
     if (entry->field_0x38 & 1) {
-        gmScene->mLgtCtrl->flags |= 4;
+        gmScene->mLgtCtrl->mFlags.set(4);
     }
     if (entry->field_0x38 & 2) {
-        gmScene->mLgtCtrl->flags &= ~4u;
+        gmScene->mLgtCtrl->mFlags.reset(4);
     }
     if (0.0f != entry->field_0x3C) {
         MaruShadowStoreGlobalFloat(entry->field_0x3C);

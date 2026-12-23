@@ -496,7 +496,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlMoveBase.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlMoveBase.cpp"),
             # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail
             # .data 0x805278F0-0x80527920 holds a second copy of the MoveHeading/Pursuit/
             # StepMoveList/FleeWander/RunMoveStateMachine ptmf constants, emitted by the
@@ -1988,7 +1988,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnItemLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemModel.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnItemModelNw4r.cpp"),
+            Object(Matching, "monolib/src/scn/CScnItemModelNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemPool.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnLightMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnMaruShadowNw4r.cpp"),

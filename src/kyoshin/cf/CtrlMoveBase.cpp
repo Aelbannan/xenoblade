@@ -111,147 +111,103 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
 // ============================================================================
 // moveBaseUpdate - main per-frame move update (0x734 bytes)
 // ============================================================================
-int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, int flagB) {
-    // Declared up front so MWCC assigns the lazy-init locals the low
-    // callee-saved slots (retail reuses them for src/flagB after init).
-    cf::CfObjectMap* gm;
-    UnkClass_8047CD0C* p;
+int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround) {
+    mFlagsU16_1 &= ~0x2;
 
-    this->mFlagsU16_1 &= ~0x2;
-
-    // Lazy-create the per-object move instance through the manager's
-    // +0x2F2C sub-object.
-    if (this->mpSomePtr == 0) {
-        gm = cf::CfGameManager::getGameSubManager();
-        if (gm != 0) {
-            p = &gm->field_0x2F2C;
-            if (p != 0) {
-                if (p->mData == 0) {
-                    // Manager not ready: steer straight toward src.
+    if (mpSomePtr == 0) {
+        cf::CfObjectMap* map = cf::CfGameManager::getGameSubManager();
+        if (map != 0) {
+            UnkClass_8047CD0C* pool = &map->field_0x2F2C;
+            if (pool != 0) {
+                if (pool->mData == 0) {
+                    // No walk data yet: head straight for the goal.
                     *out = *src - *getPos(this);
-                    if (out->x != 0.0f || out->y != 0.0f || out->z != 0.0f) {
-                        if (0.0f == out->x * out->x + out->y * out->y
-                                + out->z * out->z) {
-                            *out = ml::CVec3::zero;
-                        } else {
-                            PSVECNormalize(*out, *out);
-                        }
+                    if (out->x || out->y || out->z) {
+                        out->normalizeSub();
                     }
-                    this->mVelocity = *out;
+                    mVelocity = *out;
                     return 1;
                 }
-                this->mpSomePtr = p->allocFreeNode();
-                this->mVelocity = ml::CVec3::zero;
+                mpSomePtr = pool->allocFreeNode();
+                mVelocity.set(0.0f, 0.0f, 0.0f);
             }
         }
-        if (this->mpSomePtr == 0) {
-            *out = ml::CVec3::zero;
+        if (mpSomePtr == 0) {
+            out->set(0.0f, 0.0f, 0.0f);
             return 0;
         }
     }
 
     int result = 0;
-    // Redundant re-test is in the retail binary (kept verbatim).
-    if (this->mpSomePtr != 0) {
-        if (this->mFlagsU16_2 != 0) {
-            this->mFlagsU16_2--;
-            *out = this->mVelocity;
+    if (mpSomePtr != 0) {
+        // Keep the last detour for a while.
+        if (mFlagsU16_2 != 0) {
+            mFlagsU16_2--;
+            *out = mVelocity;
             return 1;
         }
 
-        int r = this->mpSomePtr->runWalkerTick(out, getPos(this),
-            0.0f, this->mFloatParam1, src);
-        if (r == 0) {
+        int state = mpSomePtr->runWalkerTick(out, getPos(this), 0.0f, mFloatParam1, src);
+        if (state == 0) {
             result = 1;
-            if (flagA != 0) {
-                this->mVelocity.x = this->mFloatParam2 * (out->x - this->mVelocity.x) + this->mVelocity.x;
-                this->mVelocity.z = this->mFloatParam2 * (out->z - this->mVelocity.z) + this->mVelocity.z;
-                if (flagB != 0) {
-                    // Walk direction: export the lerped velocity, then run the
-                    // ground/water probes ahead of the entity.
-                    ml::CVec3 dir;
-                    dir.x = this->mVelocity.x;
-                    dir.y = this->mVelocity.y;
-                    dir.z = this->mVelocity.z;
-                    if (dir.x != 0.0f || dir.y != 0.0f || dir.z != 0.0f) {
-                        if (0.0f == dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) {
-                            dir = ml::CVec3::zero;
-                        } else {
-                            PSVECNormalize(dir, dir);
-                        }
-                    }
-                    f32 gz = dir.z + getPos(this)->z;
-                    f32 gy = 1.0f + getPos(this)->y;
-                    f32 gx = dir.x + getPos(this)->x;
-                    ml::CVec3 goal;
-                    goal.y = gy;
-                    goal.z = gz;
-                    goal.x = gx;
-                    if (ScnRes_VertRayForward_E398(&goal, -2.0f, 0.0f, 0x4a05, 0, 0) == 0) {
-                        this->mFlagsU16_1 |= 0x2;
-                        this->mVelocity = *out;
-                        return 1;
-                    }
-                    ml::CVec3 probeHi;
-                    ScnRes_CopyEntryMid(&probeHi, 0);
-                    if (probeHi.y > ScnRes_slopeCos45) {
-                        *out = dir;
-                    } else {
-                        ml::CVec3 probeLo;
-                        ScnRes_CopyEntryHead(&probeLo, 0);
-                        if (probeLo.y >= getPos(this)->y) {
-                            *out = dir;
-                        } else {
-                            this->mFlagsU16_1 |= 0x2;
-                            this->mVelocity = *out;
+            if (lerp != 0) {
+                mVelocity.x += mFloatParam2 * (out->x - mVelocity.x);
+                mVelocity.z += mFloatParam2 * (out->z - mVelocity.z);
+                if (probeGround != 0) {
+                    // Test the ground one step ahead of the walker.
+                    ml::CVec3 dir(mVelocity);
+                    if (dir.x || dir.y || dir.z) {
+                        dir.normalizeSub();
+                        ml::CVec3 goal(dir.x + mpDataPtr->mField28->getPosX(), 1.0f + mpDataPtr->mField28->getPosY(), dir.z + mpDataPtr->mField28->getPosZ());
+                        if (ScnRes_VertRayForward_E398(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
+                            mFlagsU16_1 |= 0x2;
+                            mVelocity = *out;
                             return 1;
                         }
+                        ml::CVec3 normal;
+                        ScnRes_CopyEntryMid(&normal, 0);
+                        if (normal.y <= ScnRes_slopeCos45) {
+                            ml::CVec3 ground;
+                            ScnRes_CopyEntryHead(&ground, 0);
+                            if (ground.y < mpDataPtr->mField28->getPosY()) {
+                                mVelocity = *out;
+                                mFlagsU16_1 |= 0x2;
+                                return 1;
+                            }
+                        }
+                    }
+                    *out = dir;
+                } else {
+                    *out = mVelocity;
+                    if (out->x || out->y || out->z) {
+                        out->normalizeSub();
                     }
                 }
             } else {
-                *out = this->mVelocity;
-                if (out->x != 0.0f || out->y != 0.0f || out->z != 0.0f) {
-                    if (0.0f == out->x * out->x + out->y * out->y + out->z * out->z) {
-                        *out = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(*out, *out);
-                    }
-                }
+                mVelocity = *out;
             }
-        } else if (r == 1) {
-            // Pathing cached a result: replay it for 30 frames (+0x42).
-            this->mVelocity = *out;
-            this->mFlagsU16_2 = 30;
+        } else if (state == 1) {
+            mVelocity = *out;
+            mFlagsU16_2 = 30;
             result = 1;
         } else {
-            // Fallback: steer straight toward the source point.
             *out = *src - *getPos(this);
-            if (out->x != 0.0f || out->y != 0.0f || out->z != 0.0f) {
-                if (0.0f == out->x * out->x + out->y * out->y + out->z * out->z) {
-                    *out = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(*out, *out);
-                }
+            if (out->x || out->y || out->z) {
+                out->normalizeSub();
             }
-            if (flagA != 0) {
-                // flagB is intentionally unused on this path (retail never
-                // tests r7 once r > 1).
-                this->mVelocity.x = this->mFloatParam2 * (out->x - this->mVelocity.x) + this->mVelocity.x;
-                this->mVelocity.z = this->mFloatParam2 * (out->z - this->mVelocity.z) + this->mVelocity.z;
-                *out = this->mVelocity;
-                if (out->x != 0.0f || out->y != 0.0f || out->z != 0.0f) {
-                    if (0.0f == out->x * out->x + out->y * out->y + out->z * out->z) {
-                        *out = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(*out, *out);
-                    }
+            if (lerp != 0) {
+                mVelocity.x += mFloatParam2 * (out->x - mVelocity.x);
+                mVelocity.z += mFloatParam2 * (out->z - mVelocity.z);
+                *out = mVelocity;
+                if (out->x || out->y || out->z) {
+                    out->normalizeSub();
                 }
             } else {
-                this->mVelocity = *out;
+                mVelocity = *out;
             }
         }
     } else {
-        *out = ml::CVec3::zero;
+        out->set(0.0f, 0.0f, 0.0f);
     }
     return result;
 }
@@ -452,70 +408,48 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f3
 // moveBaseSway - wobbly move update: timer re-roll + angle jitter (0x364)
 // ============================================================================
 int CtrlMoveBase::swayMove(ml::CVec3* out) {
-    // Declared up front so MWCC assigns it the low stack slot (retail
-    // layout: up@0x14, goal@0x20, tmp@0x2c).
-    ml::CVec3 up;
-    // u8 local + signed cast at the test: MWCC computes the decrement on the
-    // raw byte (subi) and sign-extends only the compared value.
-    u8 timer = this->mByte2;
-    this->mByte2 = timer - 1;
-    if ((s8)timer <= 0) {
+    if ((s8)mByte2-- <= 0) {
         int r = ml::math::mtRand(0x20);
-        this->mByte2 = (u8)(r + 0x10);
-        if ((r & 1) != 0) {
-            this->mFlagsU16_1 &= ~0x8;
+        mByte2 = r + 0x10;
+        if (r & 1) {
+            mFlagsU16_1 &= ~0x8;
         } else {
-            this->mFlagsU16_1 |= 0x8;
+            mFlagsU16_1 |= 0x8;
         }
     }
 
-    // Two-step product-then-add per branch blocks MWCC's fp-contract
-    // fusion, keeping retail's separate fmuls + fadds/fsubs.
-    f32 angle = 0.024543693f * nw4r::math::Atan2FIdx(this->mVelocity.x, this->mVelocity.z);
-    f32 wobble;
-    if ((this->mFlagsU16_1 & 0x8) != 0) {
-        f32 off = 40.0f * ml::deg2rad;
-        wobble = angle + off;
+    // Head 40 degrees to one side of the current course.
+    f32 yaw = mVelocity.getYaw();
+    if (mFlagsU16_1 & 0x8) {
+        f32 turn = 40.0f * ml::deg2rad;
+        yaw += turn;
     } else {
-        f32 off = 40.0f * ml::deg2rad;
-        wobble = angle - off;
+        f32 turn = 40.0f * ml::deg2rad;
+        yaw -= turn;
     }
-    ml::CVec3 tmp;
-    tmp.x = nw4r::math::SinFIdx(40.743664f * wobble);
-    tmp.z = nw4r::math::CosFIdx(40.743664f * wobble);
+    ml::CVec3 dir;
+    dir.x = ml::math::sin(yaw);
+    dir.z = ml::math::cos(yaw);
 
-    this->mVelocity.x = 0.1f * (tmp.x - this->mVelocity.x) + this->mVelocity.x;
-    this->mVelocity.y = 0.0f;
-    this->mVelocity.z = 0.1f * (tmp.z - this->mVelocity.z) + this->mVelocity.z;
-    // Whole-struct copy: retail moves the three words with lwz/stw pairs.
-    tmp = this->mVelocity;
-    if (!(tmp.x == 0.0f && tmp.y == 0.0f && tmp.z == 0.0f)) {
-        if (tmp.x * tmp.x + tmp.y * tmp.y + tmp.z * tmp.z == 0.0f) {
-            tmp = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(tmp, tmp);
-        }
+    mVelocity.x += (dir.x - mVelocity.x) * 0.1f;
+    mVelocity.z += (dir.z - mVelocity.z) * 0.1f;
+    mVelocity.y = 0.0f;
+    dir = mVelocity;
+    if (dir.x || dir.y || dir.z) {
+        dir.normalizeSub();
     } else {
-        tmp.x = 0.0f;
-        tmp.y = 0.0f;
-        tmp.z = 1.0f;
+        dir.set(0.0f, 0.0f, 1.0f);
     }
 
-    ml::CVec3* pos = getPos(this);
-    ml::CVec3 goal = *pos + tmp;
-
+    ml::CVec3 goal = *getPos(this) + dir;
     if (walkToward(&goal, 1)) {
-        *out = tmp;
+        *out = dir;
         return 1;
     }
 
-    up.x = 0.0f;
-    up.y = 1.0f;
-    up.z = 0.0f;
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&goal, (nw4r::math::VEC3*)&goal,
-                        (nw4r::math::VEC3*)&up);
+    goal += ml::CVec3(0.0f, 1.0f, 0.0f);
     if (ScnRes_VertRayForward_E398(&goal, -4.0f, 0.7071f, 0x4a05, 0, 0) != 0) {
-        *out = tmp;
+        *out = dir;
         return 1;
     }
     return 0;

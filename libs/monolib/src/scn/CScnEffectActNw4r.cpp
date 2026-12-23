@@ -230,10 +230,12 @@ ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const {
     return 0;
 }
 
-void CScnEffectActNw4r::EffectActNw4rPushWordBuf(u32 word) { this->mpMgr->pushWordToBuf(word); }
+void CScnEffectActNw4r::EffectActNw4rAddCallback(IScnItemModelCallback* callback) {
+    this->mpMgr->addCallback(callback);
+}
 
-void CScnEffectActNw4r::EffectActNw4rRemoveWordBuf(u32 word) {
-    this->mpMgr->removeWordFromBuf(word);
+void CScnEffectActNw4r::EffectActNw4rRemoveCallback(IScnItemModelCallback* callback) {
+    this->mpMgr->removeCallback(callback);
 }
 
 void CScnEffectActNw4r::EffectActNw4rPushXform() {

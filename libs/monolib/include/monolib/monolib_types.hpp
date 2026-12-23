@@ -29,11 +29,11 @@ namespace ml {
     struct CCol3;
     struct CCol4;
     struct CMat34;
-    struct CFrustum;
 } //namespace ml
 
 //Scene
 class CScn;
+class CScnItemCamera;
 class CScnNw4r;
 class IScnRender;
 class ICulling;

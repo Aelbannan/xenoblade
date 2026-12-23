@@ -74,9 +74,9 @@ void CTaskCulling::setOccDisabled(unsigned long disable){
         return spInstance->unk94;
     }
 
-    bool CTaskCulling::update(ml::CFrustum* frustum){
+    bool CTaskCulling::update(CScnItemCamera* camera){
         if(spInstance == nullptr) return false;
-        return mOccCulling.update(frustum);
+        return mOccCulling.update(camera);
     }
 
 bool CTaskCulling::isOccluded(const ml::CVec3& intersectPoint, float distance){

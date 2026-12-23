@@ -23,7 +23,7 @@ namespace cf{
         virtual void Move();
         virtual void Draw();
 
-        virtual bool update(ml::CFrustum* frustum);
+        virtual bool update(CScnItemCamera* camera);
         virtual bool isOccluded(const ml::CVec3& intersectPoint, float distance);
         virtual bool isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& rayEndPos, int flags);
         virtual void cbRenderBefore(CScn* scene);

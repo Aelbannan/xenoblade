@@ -29,12 +29,12 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     ml::CVec3 move(*anchor);
     ml::CVec3 start(*pos);
     f32 stepLen;
-    s32 steps = ScnRes_QuantizeVecSteps(&move.x, &stepLen, pushMode, t1);
+    s32 steps = ScnRes_QuantizeVecSteps(move, &stepLen, pushMode, t1);
     f32 radiusSq = t1 * t1;
     s32 crossed = 0;
 
     for (s32 step = 0; step < steps; step++) {
-        *pos += move;
+        pos->add(*pos, move);
         ml::CVec3 center(*pos);
         center.y += t1 + t5;
         sColiMoverState.beginColiPass(center, filterA, filterB, t1);

@@ -24,7 +24,7 @@ CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
       mPos(0.0f, 0.0f, 0.0f), value7AC(0.0f), value7B0(1.0f),
       field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),
       mDeltaRot(0.0f, 0.0f, 0.0f),
-      mResFileData(resData), value7E8(1), mPolyShadow(0), count820(0), field_854(0),
+      mResFileData(resData), value7E8(1), mPolyShadow(0), mCallbackCount(0), field_854(0),
       value858(-1.0f), field_85C(0), field_860(0) {
     mTransform.clear();
     for (int i = 0; i < 4; i++) {
@@ -88,22 +88,22 @@ void CScnItemModel::SetFlag1MTree(u32 enable) {
     }
 }
 
-void CScnItemModel::pushWordToBuf(u32 val) {
-    field_0x7F0[count820++] = val;
+void CScnItemModel::addCallback(IScnItemModelCallback* callback) {
+    mCallbacks[mCallbackCount++] = callback;
 }
 
-// removeWordFromBuf: remove the first field_0x7F0 element equal to `value` by
-// shifting the tail down one slot and decrementing count820. count820 is
+// Removes the first mCallbacks element equal to `callback` by
+// shifting the tail down one slot and decrementing mCallbackCount. mCallbackCount is
 // read fresh inside the shift loop (retail reloads it each iteration).
-void CScnItemModel::removeWordFromBuf(u32 value) {
-    int count = count820;
+void CScnItemModel::removeCallback(IScnItemModelCallback* callback) {
+    int count = mCallbackCount;
     for (int i = 0; i < count; i++) {
-        u32 item = field_0x7F0[i];
-        if (item == value) {
-            for (int j = i; j < count820 - 1; j++) {
-                field_0x7F0[j] = field_0x7F0[j + 1];
+        IScnItemModelCallback* item = mCallbacks[i];
+        if (item == callback) {
+            for (int j = i; j < mCallbackCount - 1; j++) {
+                mCallbacks[j] = mCallbacks[j + 1];
             }
-            count820 = count820 - 1;
+            mCallbackCount = mCallbackCount - 1;
             return;
         }
     }

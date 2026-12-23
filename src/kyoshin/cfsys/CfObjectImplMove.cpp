@@ -71,8 +71,7 @@ void cf::CfObjectImplMove::updateState() {
 void cf::CfObjectImplMove::resetFull() {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && actor->mSubObj98 != 0) {
-        void* src = static_cast<CfObjectImplEffectIntf*>(this);
-        actor->mSubObj98->removeWordFromBuf((u32)src);
+        actor->mSubObj98->removeCallback(this);
     }
     if (getCharEffect() != 0) {
         getCharEffect()->detachAllSlots();
@@ -86,13 +85,11 @@ void cf::CfObjectImplMove::resetFull() {
 }
 
 void cf::CfObjectImplMove::pushEventId() {
-    // Dispatch the sub-object's event id to the callback source (this+0xc).
     CScnItemModelNw4r* model = mDriver->mSubObj98;
     if (model == 0) {
         return;
     }
-    void* src = static_cast<CfObjectImplEffectIntf*>(this);
-    model->pushWordToBuf((u32)src);
+    model->addCallback(this);
 }
 
 void cf::CfObjectImplMove::onBattleChange() {}
@@ -1580,7 +1577,7 @@ void cf::CfObjectImplMove::syncEffectState(bool param) {
 
 // When the +0x18 actor and its +0x3F2C flag are present, run the vfE4 and
 // vf14 virtuals (retail dispatches 0xE4 first, then 0x14).
-void cf::CfObjectImplMove::runEffectVirtuals(u32 arg) {
+void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {
     if (mActor == 0)
         return;
     struct Actor3F2CView {

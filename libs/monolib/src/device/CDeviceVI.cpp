@@ -9,24 +9,6 @@
 
 using namespace ml;
 
-inline bool CWorkThread::isRunning() const {
-    bool exception;
-    if (mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        exception = mMsgQueue.find(EVT_EXCEPTION) >= 0;
-    }
-
-    bool result = false;
-    if (!exception) {
-        bool stateOK = mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN;
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
-}
-
 
 
 

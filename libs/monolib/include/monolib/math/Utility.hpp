@@ -1,6 +1,7 @@
 #pragma once
 
 #include <nw4r/math.h>
+#include <stdlib.h>
 #include "monolib/math/MathConstants.hpp"
 
 #define PI 3.14159265f
@@ -16,6 +17,10 @@ namespace ml{
 
     inline float abs(const float& x){
         return fabs(x);
+    }
+
+    inline s8 abs(const s8& x){
+        return ::abs(x);
     }
 
     inline float sqrt(float x){

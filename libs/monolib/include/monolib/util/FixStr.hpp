@@ -84,16 +84,15 @@ namespace ml{
             std::strcpy(mString, str);
         }
 
-        void operator+=(const FixStr<N>& str){
-            int strLength = std::strlen(str.mString);
-            std::strcat(mString, str.mString);
-            mLength += strLength;
-        }
-
-        void operator+=(const char* str){
+        FixStr<N>& operator+=(const char* str){
             int strLength = std::strlen(str);
             std::strcat(mString, str);
             mLength += strLength;
+            return *this;
+        }
+
+        FixStr<N>& operator+=(const FixStr<N>& str){
+            return *this += str.c_str();
         }
 
         bool operator==(const char* str) const {

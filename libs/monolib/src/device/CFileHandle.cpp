@@ -81,7 +81,7 @@ void CFileHandle::addFallbackHandle(unsigned long handle) {
 static inline u32 roundUp(u32 size, u32 unit) {
     u32 rem = size % unit;
     if (rem != 0) {
-        size = size + unit - rem;
+        return size + unit - rem;
     }
     return size;
 }

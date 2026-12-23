@@ -141,8 +141,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     // View-sized rect: narrow it to 3/4 width (centred) on 16:9.
     // (s16) casts on the u16 render-mode fields fold the sign extension
     // into lha loads, matching retail.
-    ml::CRect rectA;
-    CView::fitRectToView(rectA, view);
+    ml::CRect16 rectA = view->getClientRect();
     if (CDeviceVI::isWideAspectRatio()) {
         // Signed /2 (round toward zero): MWCC lowers to srawi+addze.
         rectA.mPos.x = (rectA.mSize.x - (s32)(tex->mTextureHeader.width * 75 / 100)) / 2;
@@ -168,8 +167,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         col.b = 1.0f;
         dgx0.setCol(col);
         reinterpret_cast<CDrawGXFlagWord*>(&dgx0)->mFlags &= ~0x10u;
-        ml::CRect16 rectB;
-        CView::fitRectToView(*(ml::CRect*)&rectB, view);
+        ml::CRect16 rectB = view->getClientRect();
         dgx0.renderRect(rectB);
         dgx0.setTex(&mTexObj, tex->mTextureHeader.width, tex->mTextureHeader.height);
         dgx0.begin(6, 4);
@@ -195,7 +193,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx1.setZWriteEnable(0);
         dgx1.setCol(mColCur);
         dgx1.begin(9, 1);
-        ml::CRect rectC;
+        ml::CRect16 rectC;
         s16 h = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
         s16 w = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
         rectC.mSize.x = w;
@@ -210,8 +208,8 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
 }
 
 // Returns int (not s16) so callers re-sign-extend the result like retail.
-// Bottom edge of an ml::CRect (mPos.y + mSize.y).
-s16 GamePicRectBottom(const ml::CRect* r) {
+// Bottom edge of an ml::CRect16 (mPos.y + mSize.y).
+s16 GamePicRectBottom(const ml::CRect16* r) {
     return (s16)(r->mPos.y + r->mSize.y);
 }
 // ---------------------------------------------------------------------------

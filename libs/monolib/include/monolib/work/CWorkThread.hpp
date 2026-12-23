@@ -145,9 +145,15 @@ public:
         return checkFlag(THREAD_FLAG_EXCEPTION) ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
     }
 
-    bool isRunning() const;
+    // Logged in and not stopped by an exception.
+    bool isRunning() const {
+        bool exception = isException();
+        return !exception && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
+    }
 
-    bool isEvent3() const;
+    bool isEvent3() const {
+        return checkFlag(THREAD_FLAG_EVT3) ? true : mMsgQueue.find(EVT_3) >= 0;
+    }
     
     bool isNoEvent() const {
         return checkFlag(THREAD_FLAG_NO_EVENT);

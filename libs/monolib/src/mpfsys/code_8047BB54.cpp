@@ -41,7 +41,7 @@ UnkSceneDataObj* UnkClass_8047BB54::spInstance;
 int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* view) {
     clear();
     if (mSub.tryAttach(
-            desc, (MpfsysResFileHandle*)&mResFile, cscn, (u32)view) != 0) {
+            desc, &mResFile, cscn, view)) {
         field_0xC = desc;
         field_0x10 = 0x15;
         allocMpfBuffer(0x96000, 0x64000);
@@ -97,8 +97,7 @@ void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
         field_0x1C = (u8*)field_0x14 + (sizeA - headerSize);
         ((UnkBuf8047BB54*)field_0x1C)->field_0x0 = 0x80;
         field_0x18 = (u8*)field_0x14 + sizeA;
-        mSub.buildDisplayList((MpfsysMapHead*)field_0xC,
-            (MpfsysDlBuf*)((u8*)field_0x14 + sizeA), sizeB);
+        mSub.buildDisplayList(field_0xC, (MPFDrawCfg*)((u8*)field_0x14 + sizeA), sizeB);
     }
 }
 

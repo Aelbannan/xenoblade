@@ -68,13 +68,13 @@ void CTaskGameCf::startMode2Con() {
     mMoveFunc = &CTaskGameCf::startContinue;
 }
 
-    void CTaskGameCf::startMission(s16 arg1, s16 arg2, ml::FixStr<32>& arg3, s16 arg4){
-        mMapId = arg1;
-        mMapSub = arg2;
+    void CTaskGameCf::startMission(u16 mapId, u16 mapSub, const char* scriptName, s16 scriptNameIndex){
+        mMapId = mapId;
+        mMapSub = mapSub;
         mClockHour = 12;
         mClockMinute = 0;
-        mScriptName = arg3;
-        mScriptNameIndex = arg4;
+        mScriptName = scriptName;
+        mScriptNameIndex = scriptNameIndex;
         mMoveFunc = &CTaskGameCf::chainNextMove;
     }
 

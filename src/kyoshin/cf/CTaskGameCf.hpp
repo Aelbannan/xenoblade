@@ -38,7 +38,7 @@ namespace cf{
         void reqExit();
         void startMode1New();
         void startMode2Con();
-        void startMission(s16 arg1, s16 arg2, ml::FixStr<32>& arg3, s16 arg4);
+        void startMission(u16 mapId, u16 mapSub, const char* scriptName, s16 scriptNameIndex);
 
         void startNewGame();
         void initNewGame();

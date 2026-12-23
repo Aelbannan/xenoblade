@@ -57,9 +57,16 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
     restoreTexCursor(desktop);
 }
 
-// A distance on the screen, as a part of half the screen's size.
-static inline f32 toHalfScreens(f32 distance, f32 size) {
-    return distance / (0.5f * size);
+// Distance from pos to the near and the far edge of the screen, in halves of its size.
+static inline f32 nearSide(f32 pos, f32 size) {
+    f32 out;
+    f32 half = 0.5f * size;
+    out = pos / half;
+    return out;
+}
+
+static inline f32 farSide(f32 pos, f32 size) {
+    return (size - pos) / (0.5f * size);
 }
 
 // Draws draw's texture as a stack of fans around pos, tinted by color. Every layer
@@ -80,10 +87,10 @@ void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml:
     v = pos->y / bottom;
 
     // Each edge moves in proportion to its distance from the centre.
-    f32 leftDist = toHalfScreens(pos->x, right);
-    f32 rightDist = toHalfScreens(right - pos->x, right);
-    f32 topDist = toHalfScreens(pos->y, bottom);
-    f32 bottomDist = toHalfScreens(bottom - pos->y, bottom);
+    f32 leftDist = nearSide(pos->x, right);
+    f32 rightDist = farSide(pos->x, right);
+    f32 topDist = nearSide(pos->y, bottom);
+    f32 bottomDist = farSide(pos->y, bottom);
     GXColor col = *color;
 
     left = 0.0f;

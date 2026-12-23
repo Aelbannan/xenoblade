@@ -958,26 +958,6 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
     }
 }
 
-// Whether `pos` lies within `range` of `origin` and inside the sector of width
-// `cone` around the heading `angle`.
-static inline bool isInCone(
-                            const ml::CVec3& pos, const ml::CVec3& origin, float range,
-                            float cone, float angle) {
-    ml::CVec3 diff = pos - origin;
-    float dist = PSVECMag(diff);
-    float ang = ml::math::atan2Rad(diff.x, diff.z) - angle;
-    while (ml::pi <= ang) {
-        ang -= ml::tau;
-    }
-    while (ang < -ml::pi) {
-        ang += ml::tau;
-    }
-    if (range >= dist && -(cone / 2.0f) <= ang && ang <= cone / 2.0f) {
-        return true;
-    }
-    return false;
-}
-
 // us-800fbd58 | rebuildByDistanceCone: rebuild the list by distance + facing cone from
 // spot.  dist = PSVECMag(obj->CfObject_getPosVector() - spot); the heading is wrapped into
 // [-pi, pi] and must fall inside +-cone*0.5f of angleOffset (arg3) while

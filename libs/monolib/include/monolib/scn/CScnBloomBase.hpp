@@ -3,7 +3,7 @@
 #include <types.h>
 #include <revolution/GX.h>
 #include "monolib/math/CCol4.hpp"
-#include "monolib/core/CViewFrame.hpp" // ml::CRect
+#include "monolib/math/CRect16.hpp"
 
 class CScnTexWorkMan;
 struct ExtendedTexObj;
@@ -17,7 +17,7 @@ public:
     ~CScnBloomBase();
 
     void initParams();
-    int extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs, const ml::CRect* rect,
+    int extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs, const ml::CRect16* rect,
                       u32 flag);
 
     ml::CCol4 mColor;       // 0x00

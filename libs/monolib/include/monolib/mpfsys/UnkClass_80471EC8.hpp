@@ -11,19 +11,17 @@ extern const s32 MpfBillboardCount;
 extern const u32 MpfBillboardIndexMask;
 extern const f32 MpfBillboardInvCount;
 
-struct MpfsysResFileHandle;
-struct MpfsysMapHead;
-struct MpfsysDlBuf;
+struct MPFDrawCfg;
 
 // Map descriptor. Most fields are offsets from the descriptor itself.
 struct UnkDesc8047BB54 {
-    u32 field_0x0;        // +0x00 magic / id
-    u32 field_0x4;        // +0x04
+    u32 field_0x0;        // +0x00 magic 'MPFF'
+    u32 field_0x4;        // +0x04 revision (0x3EA)
     u32 field_0x8;        // +0x08 relative offset -> obj->field_0x10
     u32 field_0xC;        // +0x0C element count
-    u32 field_0x10;       // +0x10 display-list sub-count
-    u32 field_0x14;       // +0x14
-    u32 field_0x18;       // +0x18
+    u32 field_0x10;       // +0x10 relative offset of the scatter-billboard arena (MPFDrawNode), 0: none
+    u32 field_0x14;       // +0x14 relative offset of the ResFile
+    u32 field_0x18;       // +0x18 ResFile gate (0: none)
     u32 field_0x1C;       // +0x1C relative offset of the word that locates the texcoord array
     u32 field_0x20;       // +0x20
     u32 field_0x24;       // +0x24 relative offset of MpfsysVtxTables
@@ -43,6 +41,7 @@ struct MpfsysVtxTables {
 struct UnkSceneDataObj;
 typedef struct _GXColor GXColor;
 class CScn;
+class CView;
 namespace nw4r { namespace g3d { class ResFile; } }
 
 // One chain of three points: the first is fixed, the other two swing.
@@ -63,10 +62,10 @@ namespace mpfsys {
 
 class UnkClass_80471EC8 {
 public:
-    bool tryAttach(void* data, MpfsysResFileHandle* resHandle, void* scene, u32 view);
+    bool tryAttach(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
     void update();
     void submitDraw(UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode);
-    void buildDisplayList(MpfsysMapHead* src, MpfsysDlBuf* out, u32 total);
+    void buildDisplayList(UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 size);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
     void setFlag(int index);
@@ -126,8 +125,7 @@ public:
     // name-guess: scene/camera pointer stored by tryAttach; callers use it
     // as the CScn argument of getScnGroupChild/getScnRootPtr.
     CScn* mCamera;            // +0x2E08
-    // name-guess: second pointer passed with mCamera to Scn_HasCamItem.
-    void* mView;              // +0x2E0C
+    CView* mView;             // +0x2E0C
 
     // markDirty sets this byte and submitDraw clears it.
     u8 mDirty;                // +0x2E10

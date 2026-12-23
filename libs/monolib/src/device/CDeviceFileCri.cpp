@@ -7,10 +7,6 @@
 // Name-guess: 0x806576C8, constructed by this unit and never read.
 static ml::FixStr<128> sFileCriState;
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
     mState = 0;

@@ -38,46 +38,8 @@ CDeviceClock* CDeviceClock::getInstance(){
     return spInstance;
 }
 
-// Mirror view over the singleton's thread flag / message-queue tail fields
-// (the private CMsgParam<8> members mArrayPtr/mFront/mSize/mCapacity sit at
-// 0x1A4..0x1B0 inside CWorkThread::mMsgQueue). The retail inlines
-// CWorkThread::isRunning() + CMsgParam<8>::find(EVT_EXCEPTION) here, so we
-// scan the queue directly (same shape as CDeviceSC::isInitialized).
-class CDeviceClockFields {
-public:
-    u8 field_0x0[0x48];              //0x0
-    int mState;                      //0x48 (CWorkThread::ThreadState)
-    u8 field_0x4C[0x7C - 0x4C];      //0x4C
-    u32 mThreadFlags;                //0x7C (CWorkThread::ThreadFlags)
-    u8 field_0x80[0x1A4 - 0x80];     //0x80..0x1A4 (queue vtable + entries)
-    CMsgParamEntry* mMsgArray;       //0x1A4 (CMsgParam::mArrayPtr)
-    u32 mMsgFront;                   //0x1A8 (CMsgParam::mFront)
-    u32 mMsgSize;                    //0x1AC (CMsgParam::mSize)
-    u32 mMsgCapacity;                //0x1B0 (CMsgParam::mCapacity)
-};
-
 bool CDeviceClock::isInitialized(){
-    const CDeviceClockFields* self = (const CDeviceClockFields*)spInstance;
-    bool busy;
-    if (self->mThreadFlags & CWorkThread::THREAD_FLAG_EXCEPTION) {
-        busy = true;
-    } else {
-        int i;
-        int foundIndex;
-        for (i = 0; i < self->mMsgSize; i++) {
-            if (self->mMsgArray[(self->mMsgFront + i) % self->mMsgCapacity].command == CWorkThread::EVT_EXCEPTION) {
-                foundIndex = i;
-                goto done;
-            }
-        }
-        foundIndex = -1;
-    done:
-        busy = foundIndex >= 0;
-    }
-
-    return !busy
-        && (self->mState == CWorkThread::THREAD_STATE_LOGIN ||
-            self->mState == CWorkThread::THREAD_STATE_RUN);
+    return spInstance->isRunning();
 }
 
 s64 CDeviceClock::getTimeNow(){

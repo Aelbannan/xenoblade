@@ -319,6 +319,8 @@ namespace cf {
         bool testFlags(u32 mask) const;
         // name-guess: inline kind-mask test (unk64).
         bool isKind(u32 mask) const { return unk64 & mask; }
+        // name-guess: the position by reference (what the virtual getter points at).
+        const ml::CVec3& getPos() { return *CfObject_getPosVector(); }
         // name-guess: inline mFlags68 test (testFlags above is the out-of-line one).
         bool isFlagSet(u32 mask) const { return mFlags68 & mask; }
         void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);

@@ -458,7 +458,7 @@ bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
             pushed.field_0x8c |= 0x10;
             for (int i = 0; i < count; i++) {
                 if (hits[i]->DispatchMoveSegment(push, &pushed, (int)mLevel == (int)hits[i]->mLevel ? 0.5f : 1.0f)) {
-                    nw4r::math::VEC3Add(pushSum, pushSum, push);
+                    pushSum += push;
                     hit = true;
                 }
             }
@@ -468,7 +468,7 @@ bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
                         // Opposing pushes: drop the part of `out` along the new one.
                         ml::CVec3 dir(pushSum);
                         dir.normalizeSub();
-                        nw4r::math::VEC3Scale(dir, dir, nw4r::math::VEC3Dot(dir, *out));
+                        nw4r::math::VEC3Scale(dir, dir, dir.dot(*out));
                         nw4r::math::VEC3Sub(*out, *out, dir);
                         nw4r::math::VEC3Add(*out, *out, pushSum);
                     } else {

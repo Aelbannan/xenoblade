@@ -19,9 +19,13 @@ struct CGXBlendParam{
     };
 };
 
-// One queued message: a command id and up to 31 bytes of payload. The payload is a
-// byte array: retail copies it as a 31-byte block, and the entry is 0x24 bytes with
-// the type tag in its last byte.
+// Payload of a queued message: up to 31 bytes, read and written as the type the tag names.
+struct CMsgParamData{
+    u8 bytes[31]; //0x0
+};
+
+// One queued message: command, payload and the payload's type tag. Retail copies the
+// three members one by one (the payload as a 31-byte block).
 struct CMsgParamEntry{
     // Payload type stamped by the setters (names inferred from the values stored).
     enum TYPE{
@@ -44,16 +48,16 @@ struct CMsgParamEntry{
 
     template <typename T>
     T& get(){
-        return *reinterpret_cast<T*>(data);
+        return *reinterpret_cast<T*>(data.bytes);
     }
 
     template <typename T>
     const T& get() const{
-        return *reinterpret_cast<const T*>(data);
+        return *reinterpret_cast<const T*>(data.bytes);
     }
 
     u32 command; //0x0
-    u8 data[31]; //0x4
+    CMsgParamData data; //0x4
     u8 type; //0x23
 };
 
@@ -123,7 +127,10 @@ public:
         entry.command = msg;
         entry.type = CMsgParamEntry::TYPE_NONE;
 
-        mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity] = entry;
+        CMsgParamEntry& slot = mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity];
+        slot.command = entry.command;
+        slot.data = entry.data;
+        slot.type = entry.type;
         mRing.mSize++;
         mRing.field6 = mRing.mSize - 1;
     }

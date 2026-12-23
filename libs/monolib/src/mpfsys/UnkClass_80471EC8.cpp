@@ -1,122 +1,37 @@
-// Auto-scaffolded catalog TU for monolib/src/mpfsys/UnkClass_80471EC8
-// Replace stubs with high-level C/C++ during decomp.
-
+// State of the map part file system: the bound map, the swaying layer records and the
+// display-list buffer.
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "libs/monolib/src/scn/CScnItemLight.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CQuat.hpp"
-#include <harness_catalog.h>
-
+#include "monolib/math/CVec3.hpp"
 #include <revolution/GX.h>
-#include <revolution/mtx/mtx.h>
 #include <revolution/mtx/vec.h>
 #include <revolution/os/OSCache.h>
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <nw4r/db/db_assert.h>
-#include <nw4r/g3d/g3d_state.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
-#include <nw4r/g3d/res/g3d_restex.h>
-#include "monolib/math/CVec3.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// mpfsys render-state globals (SDA-relative linker symbols). Plain
-// global-scope externs - MWCC does not mangle global-scope variable names,
-// so they emit the exact retail lbl_eu_* symbols without extern "C".
-// Ambient-color / key-color globals used by func_80474E24/E68/74DAC. The
-// effective compiled header (libs/monolib/include/...) does not declare
-// these, so they are declared here like the other lbl_* externs in this file.
-
-// [.sdata2] 0x8066A728: shared billboard corner count (retail value 32).
-// Definition: the canonical declaration lives in the owning mpfsys header.
+// Shared billboard corner count, its index mask and its inverse.
 extern const s32 MpfBillboardCount = 32;
 extern const u32 MpfBillboardIndexMask = 0x1F;
 extern const f32 MpfBillboardInvCount = 0.03125f;
 
-// Panic file-name / message strings (retail rodata).
-
-// sdata2 constants used by the five functions below.
-// Random-scale float constants (defined at the bottom of this TU).
+// Random-scale constants (defined at the bottom of this TU).
 extern f32 sMpfWobbleScale;
 extern f32 sMpfJitterScale;
 
-// nw4r assertion strings for setupMapTexture.
-
-// Retail-named imports. These resolve against retail symbols (Scn_HasCamItem is
-// defined in scn/CScn.cpp, func_80477F80 in MPFDrawDisplayList.cpp,
-// pushLayerDraw is still retail at 0x80474064); extern "C" keeps the call-site
-// relocs verbatim (MWCC would otherwise re-mangle the `__` names with the
-// parameter encoding).
-// Current-scene getter (scn TU) and its env-light controller push.
-// Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
-// on the map descriptor with (frame+0x9C, slotChain, drawCfg, scale) from submitDraw.
-
-
-
-
-
-// ResFile/camera state tail of UnkClass_80471EC8 (offsets recovered from
-// func_80471FCC / func_80471EC8). The compiled class header has no fields.
-class CView;
-struct MpfsysResState {
-    u8 field_0x0[0x2E08];
-    CScn* field_0x2E08; // scene (CScn::findViewCamera receiver)
-    CView* field_0x2E0C; // view (CScn::findViewCamera arg)
-    u8 field_0x2E10;
-};
-
-// ResFile container header: magic ('MPFF'), revision, and the relative
-// offset + sub-count that gate the ResFile bind.
-struct MpfsysResDesc {
-    u32 field_0x0; // +0x00 magic
-    u32 field_0x4; // +0x04 revision
-    u8 field_0x8[0x14 - 0x8];
-    u32 field_0x14; // +0x14 relative offset to ResFile data
-    u32 field_0x18; // +0x18 sub-count gate
-};
-
-// Local layout overlay for the tail of UnkClass_80471EC8 (offsets recovered
-// from func_8047230C). The class header shipped with the scaffold has no
-// fields, so the layer-scale state is described here instead.
-struct MpfsysLayerScaleState {
-    u8 field_0x0[0x2DFC];
-    f32 field_0x2DFC;
-    f32 field_0x2E00;
-};
-
-// Local layout overlay for the layer-colour triple at 0x2DE0 and the mode
-// field at 0x2E04 (offsets recovered from func_80472870). Same rationale as
-// MpfsysLayerScaleState: the compiled class header has no fields.
-struct MpfsysLayerColorState {
-    u8 field_0x0[0x2DE0];
-    f32 field_0x2DE0;
-    f32 field_0x2DE4;
-    f32 field_0x2DE8;
-    u8 field_0x2DEC[0x18];
-    s32 field_0x2E04;
-};
-
-// Stack ResFile handle: nw4r::g3d::ResFile is a single pointer wrapper
-// (ResCommon<ResFileData>). The retail code builds the wrapper directly on
-// the stack without emitting ctor calls, so we model the layout with a POD
-// handle and reference the retail-named method symbols below.
-struct MpfsysResFileHandle {
-    void* mpData;
-};
-
-
-// Map attach: validate the descriptor magic/revision, then bind the embedded
-// ResFile (alignment-panic, revision/tex checks, Init) and stash the camera /
-// view pair, before refreshing the layer state. Returns 1 on success.
+// Attaches a map: checks the descriptor, binds the ResFile embedded in it and keeps the
+// scene and view, then resets the layer records.
 bool mpfsys::UnkClass_80471EC8::tryAttach(
-    void* data, MpfsysResFileHandle* resHandle, void* scene, u32 view) {
-    MpfsysResDesc* d = (MpfsysResDesc*)data;
-    if (d->field_0x0 == 0x4D504646 && d->field_0x4 == 0x3EA) {
-        if (d->field_0x18 != 0) {
-            nw4r::g3d::ResFile resFile((u8*)data + d->field_0x14);
+    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
+    if (desc->field_0x0 == 'MPFF' && desc->field_0x4 == 0x3EA) {
+        if (desc->field_0x18 != 0) {
+            nw4r::g3d::ResFile resFile((u8*)desc + desc->field_0x14);
             if (!resFile.CheckRevision()) {
                 return false;
             }
@@ -124,14 +39,11 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
                 return false;
             }
             resFile.Init();
-            // Memberwise copy: struct assignment would emit an out-of-line
-            // copy-assignment operator call that retail does not have.
-            resHandle->mpData = resFile.ptr();
-            MpfsysResState* s = (MpfsysResState*)this;
-            s->field_0x2E08 = (CScn*)scene;
-            s->field_0x2E0C = (CView*)view;
+            *outFile = resFile;
+            mCamera = scene;
+            mView = view;
         }
-        this->initLayerRecords();
+        initLayerRecords();
         return true;
     }
     return false;
@@ -144,7 +56,7 @@ void mpfsys::UnkClass_80471EC8::submitDraw(
     UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
     if (desc->field_0x10 != 0) {
-        CScnItemCamera* camera = mCamera->findViewCamera((CView*)mView);
+        CScnItemCamera* camera = mCamera->findViewCamera(mView);
         f32 fovY = camera->mFovY;
         pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
         MPFDrawDisplayList::getInstance()->paintDrawNode(
@@ -153,99 +65,69 @@ void mpfsys::UnkClass_80471EC8::submitDraw(
     mDirty = 0;
 }
 
-// Map header / tail overlays used by the display-list builder.
-struct MpfsysMapHead {
-    u8 field_0x0[0x10];
-    s32 field_0x10; // byte offset to the tail record, also the item-count gate
-};
-struct MpfsysMapTail {
-    u32 blkOfs;    // +0 relative offset to the first source block
-    u32 itemCount; // +4 number of 0x300-byte records to emit
-};
-// Output buffer: 0x20-byte header followed by the packed GX command stream.
-struct MpfsysDlBuf {
-    u8 field_0x0[8];
-    u16 field_08;
-    u16 pad;
-    u32 field_0C;
-    u32 field_10; // end pointer of the emitted region
-    u8 pad2[0xC];
-    u8 data[0xE00];
-};
-
-// Builds the packed primitive display list consumed by MPFDrawDisplayList:
-// for each of the tail's items a 0x300-byte record is emitted into out+0x20
-// - a 3-byte command header (81 00 FC) followed by 63 twelve-byte chunks
-// interleaving two running index counters with the block's four palette
-// bytes, then zero fill up to the 0x300 boundary. Finally the whole region
-// is flushed from the data cache.
+// Prepares the display-list buffer: the header, then for every item a template list of
+// 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
 void mpfsys::UnkClass_80471EC8::buildDisplayList(
-    MpfsysMapHead* src, MpfsysDlBuf* out, u32 total) {
-    s32 cnt = src->field_0x10;
-    out->field_08 = 0;
-    out->field_0C = 0;
-    if (cnt == 0) {
+    UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 total) {
+    u32 nodeOffset = desc->field_0x10;
+    cfg->flags = 0;
+    cfg->capacity = 0;
+    if (nodeOffset == 0) {
         return;
     }
-    MpfsysMapTail* tail = (MpfsysMapTail*)((u8*)src + cnt);
-    const u8* blk = (u8*)src + tail->blkOfs;
-    u8* data = out->data;
-    u32 size = tail->itemCount * 0xF00 + 0x20;
-    out->field_10 = (u32)((u8*)out + size);
-    out->field_0C = (total - size) / 0x1980;
-    u32 ofs = 0;
+    MPFDrawNode* node = (MPFDrawNode*)((u8*)desc + nodeOffset);
+    MPFDrawItem* item = (MPFDrawItem*)((u8*)desc + node->itemOffset);
+    u8* lists = cfg->displayLists;
+    // The template and two double-buffered cut lists of each item.
+    u32 size = node->itemCount * 0xF00 + 0x20;
+    cfg->entries = (MPFDispEntry*)((u8*)cfg + size);
+    cfg->capacity = (total - size) / (sizeof(MPFDispEntry) * 2);
 
-    for (u32 item = 0; item < tail->itemCount; ofs += 0x300, item++, blk += 0x4C) {
-        u8* p = data + ofs;
-        p[0] = 0x81;
-        p[1] = 0;
-        p[2] = 0xFC;
-        int index = 0;
+    u32 offset = 0;
+    for (u32 i = 0; i < node->itemCount; offset += 0x300, i++, item++) {
+        u8* list = lists + offset;
+        list[0] = 0x81; // GX_QUADS, vertex format 1
+        list[1] = 0;
+        list[2] = MPFDispEntry::VERTEX_MAX;
+        int vertex = 0;
         int pos = 3;
-        u8 c0 = blk[12];
-        u8 c1 = blk[13];
-        u8 c2 = blk[14];
-        u8 c3 = blk[15];
-        for (int row = 0; row < 63; row++) {
-            // One quad: position/normal index, matrix row and the four palette bytes.
-            p[pos] = index++;
-            p[pos + 1] = row;
-            p[pos + 2] = c0;
-            p[pos + 3] = index++;
-            p[pos + 4] = row;
-            p[pos + 5] = c1;
-            p[pos + 6] = index++;
-            p[pos + 7] = row;
-            p[pos + 8] = c2;
-            p[pos + 9] = index++;
-            p[pos + 10] = row;
-            p[pos + 11] = c3;
+        u8 c0 = item->texCoord[0];
+        u8 c1 = item->texCoord[1];
+        u8 c2 = item->texCoord[2];
+        u8 c3 = item->texCoord[3];
+        for (int quad = 0; quad < MPFDispEntry::VERTEX_MAX / 4; quad++) {
+            list[pos] = vertex++;
+            list[pos + 1] = quad;
+            list[pos + 2] = c0;
+            list[pos + 3] = vertex++;
+            list[pos + 4] = quad;
+            list[pos + 5] = c1;
+            list[pos + 6] = vertex++;
+            list[pos + 7] = quad;
+            list[pos + 8] = c2;
+            list[pos + 9] = vertex++;
+            list[pos + 10] = quad;
+            list[pos + 11] = c3;
             pos += 12;
         }
-        // Clear the rest of the 0x300-byte list.
-        for (int i = pos; i < 0x300; i++) {
-            p[i] = 0;
+        // Clear the rest of the list.
+        for (int j = pos; j < 0x300; j++) {
+            list[j] = 0;
         }
     }
-    DCStoreRange(data, tail->itemCount * 0x300);
+    DCStoreRange(lists, node->itemCount * 0x300);
 }
 
 void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
-    MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)this;
     f32 limit = 8.0f;
-    state->field_0x2DFC = scale;
+    mLayerScale = scale;
     if (scale < limit) {
-        state->field_0x2E00 = scale - 0.25f * scale;
+        mFoldedLayerScale = scale - 0.25f * scale;
     } else {
-        state->field_0x2E00 = scale - 2.0f;
+        mFoldedLayerScale = scale - 2.0f;
     }
 }
 
-// Bit-array flag accessors. The retail symbols are annotated Fv but the
-// functions take (self, index) - the index arrives in r4 (see callers in
-// code_8047BB54.cpp). The literal mangled names are kept (MWCC emits
-// `__`-containing identifiers verbatim), matching the func_8047230C
-// precedent in this file.
 void mpfsys::UnkClass_80471EC8::clearFlag(int index) {
     if (index > 0xFF) {
         index = 0xFF;
@@ -260,72 +142,11 @@ void mpfsys::UnkClass_80471EC8::setFlag(int index) {
     mFlags[index >> 5] |= 1 << (index & 31);
 }
 
-// Colour quads owned by the bound animation object: two RGBA f32 quads at
-// +0x11A8 / +0x11C8 behind the pointer chain self->0x2E08 -> +0x64 -> +0x8.
-struct MpfsysColorBlock {
-    u8 field_0x0[0x11A8];
-    f32 quad0[4]; // 0x11A8
-    u8 gap[0x11C8 - 0x11B8];
-    f32 quad1[4]; // 0x11C8
-};
-struct MpfsysColorSrcPtr {
-    u8 field_0x0[0x8];
-    MpfsysColorBlock* field_0x8;
-};
-struct MpfsysAnimObj64 {
-    u8 field_0x0[0x64];
-    MpfsysColorSrcPtr* field_0x64;
-};
-
-// Scale one RGBA f32 quad by `scale` and truncate each component to a byte.
-// Written as a by-value-returning helper so MWCC inlines it with the retail
-// return-temp shape (bytes built in a local, returned in r3).
-static inline GXColor ColorFromQuad(const f32* quad, f32 scale) {
-    GXColor c;
-    c.r = (u8)(scale * quad[0]);
-    c.g = (u8)(scale * quad[1]);
-    c.b = (u8)(scale * quad[2]);
-    c.a = (u8)(scale * quad[3]);
-    return c;
-}
-
+// Reads two slot colours of the scene's light as opaque GX colours.
 void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog) {
-    // Build two GXColors from the animation object's colour quads; both alphas
-    // are forced to 0xFF only after both colours have been copied out.
-    MpfsysResState* s = (MpfsysResState*)this;
-    MpfsysAnimObj64* obj = (MpfsysAnimObj64*)s->field_0x2E08;
-    MpfsysColorSrcPtr* src = obj->field_0x64;
-    MpfsysColorBlock* cb = src->field_0x8;
-    f32 scale = 255.0f;
-
-    // Copies are named ahead of their sources so MWCC places each colour copy
-    // above its byte-built source on the stack (retail layout); the copy
-    // itself goes through a u32 pun so no operator= call is emitted.
-    GXColor matC;
-    GXColor fogC;
-    GXColor mat;
-    GXColor fog;
-
-    mat.r = (u8)(scale * cb->quad0[0]);
-    mat.g = (u8)(scale * cb->quad0[1]);
-    mat.b = (u8)(scale * cb->quad0[2]);
-    mat.a = (u8)(scale * cb->quad0[3]);
-    *(u32*)&matC = *(u32*)&mat;
-    outMat->r = matC.r;
-    outMat->g = matC.g;
-    outMat->b = matC.b;
-    outMat->a = matC.a;
-
-    fog.r = (u8)(scale * cb->quad1[0]);
-    fog.g = (u8)(scale * cb->quad1[1]);
-    fog.b = (u8)(scale * cb->quad1[2]);
-    fog.a = (u8)(scale * cb->quad1[3]);
-    *(u32*)&fogC = *(u32*)&fog;
-    outFog->r = fogC.r;
-    outFog->g = fogC.g;
-    outFog->b = fogC.b;
-    outFog->a = fogC.a;
-
+    CScnItemLight* light = mCamera->mLightMan->mLight;
+    *outMat = light->mEnv.mSlotColors[1];
+    *outFog = light->mEnv.mSlotColors[3];
     outMat->a = 0xFF;
     outFog->a = 0xFF;
 }
@@ -367,35 +188,32 @@ void mpfsys::UnkClass_80471EC8::initLayerRecords() {
     memset(mFlags, 0, sizeof(mFlags));
 }
 
-void mpfsys::UnkClass_80471EC8::markDirty() { ((MpfsysResState*)this)->field_0x2E10 = 1; }
+void mpfsys::UnkClass_80471EC8::markDirty() { mDirty = 1; }
 
 void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
-    // Layer colour-mode setter: mode is stored at 0x2E04 and selects one of
-    // three fixed RGB colours written to the f32 triple at 0x2DE0.
-    MpfsysLayerColorState* state = (MpfsysLayerColorState*)this;
-    state->field_0x2E04 = mode;
+    mLayerColorMode = mode;
     if (mode == 0) {
         f32 f = 0.0f;
-        state->field_0x2DE0 = f;
-        state->field_0x2DE4 = f;
-        state->field_0x2DE8 = f;
+        field_0x2DE0 = f;
+        field_0x2DE4 = f;
+        mPushScale = f;
     } else if (mode == 1) {
         // Reused component held in a named local, single-use component read
         // directly (matches the retail f1/f0 split).
         f32 f = 0.3f;
-        state->field_0x2DE0 = f;
-        state->field_0x2DE4 = 0.1f;
-        state->field_0x2DE8 = f;
+        field_0x2DE0 = f;
+        field_0x2DE4 = 0.1f;
+        mPushScale = f;
     } else if (mode == 2) {
         f32 f = 0.5f;
-        state->field_0x2DE0 = f;
-        state->field_0x2DE4 = 0.1f;
-        state->field_0x2DE8 = f;
+        field_0x2DE0 = f;
+        field_0x2DE4 = 0.1f;
+        mPushScale = f;
     } else {
         f32 f = 1.5f;
-        state->field_0x2DE0 = f;
-        state->field_0x2DE4 = 0.5f;
-        state->field_0x2DE8 = f;
+        field_0x2DE0 = f;
+        field_0x2DE4 = 0.5f;
+        mPushScale = f;
     }
 }
 

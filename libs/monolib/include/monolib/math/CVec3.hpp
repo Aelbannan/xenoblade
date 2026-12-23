@@ -174,7 +174,7 @@ namespace ml {
         //TODO: properly figure out these asm inlines
 
         float dot(const CVec3& rhs) const {
-            return dot(*this, rhs);
+            return nw4r::math::VEC3Dot((const nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&rhs);
         }
         static float dot(const CVec3& lhs, const CVec3& rhs) {
             return nw4r::math::VEC3Dot(lhs, rhs);

@@ -143,6 +143,36 @@ void CMainMenu::Term() {
 
 static const s16 sCursorPosX[] = {-192, -128, -64, 0, 64, 128, 192};
 
+// Show the name and help text of a menu entry (0: none).
+void CMainMenu::updateText(int id) {
+    if (id > 0) {
+        char* name = BdatTouchStringCell("MNU_main", "name", id);
+        char* help = BdatTouchStringCell("MNU_main", "help", id);
+        LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", name, 0);
+        LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", help, 0);
+    } else {
+        LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", "", 0);
+    }
+}
+
+// Show the text of the selected main entry.
+void CMainMenu::updateMainText() {
+    updateText(field_0xC0 + 1);
+}
+
+// Move the main cursor to the selected entry and show its text.
+void CMainMenu::updateMainCursor() {
+    nw4r::lyt::Pane* pane = mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
+    nw4r::math::VEC3 vec; // left unset when the pane is missing, as in retail
+    if (pane != NULL) {
+        vec = pane->GetTranslate();
+    }
+    vec.x = sCursorPosX[field_0xC0];
+    mMainCur.setRootPaneTranslate(&vec);
+    updateMainText();
+}
+
 // First move function: wait until the layout archive has been consumed by
 // OnFileEvent, then switch to the main update.
 void CMainMenu::moveWaitLoad() {
@@ -195,26 +225,9 @@ void CMainMenu::moveMain() {
         if (advanceAnimTransform(field_0x80, 1.0f) == 0) {
             break;
         }
-        // Strings hoisted above the branch like retail; MWCC colors the
-        // temps across both arms.
-        {
-            char* s1;
-            char* s2;
-            int n = field_0xC0 + 1;
-            if (n > 0) {
-                s1 = BdatTouchStringCell("MNU_main", "name", n);
-                s2 = BdatTouchStringCell("MNU_main", "help", n);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", s1, 0);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", s2, 0);
-            } else {
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject",
-                              "", 0);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess",
-                              "", 0);
-            }
-            mMainCur.SetVisible(1);
-            field_0xE0 = 2;
-        }
+        updateMainText();
+        mMainCur.SetVisible(1);
+        field_0xE0 = 2;
         break;
     case 2:
         // Cursor-active: run the input handler for the selected menu.
@@ -253,24 +266,8 @@ void CMainMenu::moveMain() {
         if (advanceAnimTransform(field_0x8C, 1.0f) == 0) {
             break;
         }
-        // Strings hoisted above the branch like case 1.
-        {
-            char* s1;
-            char* s2;
-            int n = field_0xC0 + 1;
-            if (n > 0) {
-                s1 = BdatTouchStringCell("MNU_main", "name", n);
-                s2 = BdatTouchStringCell("MNU_main", "help", n);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", s1, 0);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess", s2, 0);
-            } else {
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject",
-                              "", 0);
-                LayoutSetTextBoxFmtValue(field_0x7C, "txt_helpmess",
-                              "", 0);
-            }
-            field_0xE0 = 2;
-        }
+        updateMainText();
+        field_0xE0 = 2;
         break;
     case 8:
         this->dispatchMenuState();
@@ -435,35 +432,17 @@ void CMainMenu::requestClose() {
     mField54 = 1;
 }
 
-// Pane-flag setter used by the sub-menu open blocks: find the named pane
-// through a fresh layout-root load (retail reloads it every lookup) and
-// rewrite its enable bit (mFlag bit0). All lookups recurse except the last.
-// Chained FindPaneByName→SetVisible so MWCC keeps the pane in r3 for the
-// mFlag lbz/rlwinm/ori/stb sequence. Literal true/false arms constant-fold
-// SetBit (false = rlwinm only; true adds ori 1).
-#define MENU_SET_PANE_FLAG(menu_, name_, on_, rec_)                              \
-    do {                                                                         \
-        if (on_) {                                                               \
-            (menu_)->field_0x7C->GetRootPane()                                      \
-                ->FindPaneByName((name_), (rec_))                                \
-                ->SetVisible(true);                                              \
-        } else {                                                                 \
-            (menu_)->field_0x7C->GetRootPane()                                      \
-                ->FindPaneByName((name_), (rec_))                                \
-                ->SetVisible(false);                                             \
-        }                                                                        \
-    } while (0)
-
-static void updateSubCursorPos(CMainMenu* menu) {
+// Move the sub-cursor to the selected entry of the open page.
+void CMainMenu::updateSubCursorPos() {
     char buf[0x20];
-    sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
+    sprintf(buf, "pic_base%02d_%02d", field_0xC0 + 1, field_0xC4 + 1);
     nw4r::lyt::Pane* pane1 =
-        menu->field_0x7C->GetRootPane()->FindPaneByName(buf, true);
+        field_0x7C->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 =
-        menu->field_0x7C->GetRootPane()->FindPaneByName("nul_proportion", true);
+        field_0x7C->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
-                  menu->field_0x7C->GetRootPane());
-    menu->mSubCur.setRootPaneTranslate(&vec);
+                  field_0x7C->GetRootPane());
+    mSubCur.setRootPaneTranslate(&vec);
 }
 
 static void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7);
@@ -532,25 +511,7 @@ void CMainMenu::dispatchState() {
         if (idx < 0) {
             menu->field_0xC0 = 6;
         }
-        nw4r::lyt::Pane* pane =
-            menu->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
-        nw4r::math::VEC3 vec;
-        if (pane != NULL) {
-            vec = pane->GetTranslate();
-        }
-        vec.x = sCursorPosX[menu->field_0xC0];
-        menu->mMainCur.setRootPaneTranslate(&vec);
-        // Refresh the "N" counter panes for the new cursor index.
-        int n = menu->field_0xC0 + 1;
-        if (n > 0) {
-            char* s1 = BdatTouchStringCell("MNU_main", "name", n);
-            char* s2 = BdatTouchStringCell("MNU_main", "help", n);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
-        } else {
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
-        }
+        updateMainCursor();
         playUISound(0x6a);
         return;
     }
@@ -559,24 +520,7 @@ void CMainMenu::dispatchState() {
         if (++menu->field_0xC0 > 6) {
             menu->field_0xC0 = 0;
         }
-        nw4r::lyt::Pane* pane =
-            menu->mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
-        nw4r::math::VEC3 vec;
-        if (pane != NULL) {
-            vec = pane->GetTranslate();
-        }
-        vec.x = sCursorPosX[menu->field_0xC0];
-        menu->mMainCur.setRootPaneTranslate(&vec);
-        int n = menu->field_0xC0 + 1;
-        if (n > 0) {
-            char* s1 = BdatTouchStringCell("MNU_main", "name", n);
-            char* s2 = BdatTouchStringCell("MNU_main", "help", n);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
-        } else {
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
-        }
+        updateMainCursor();
         playUISound(0x6a);
         return;
     }
@@ -584,7 +528,7 @@ void CMainMenu::dispatchState() {
     if (aPressed != 0) {
         // Confirm: reject unavailable entries, otherwise open the selected menu.
         s32 sel = menu->field_0xC0;
-        if (menu->field_0xC8[sel] != 0) {
+        if (menu->mItemLocked[sel] != 0) {
             playUISound(5);
             return;
         }
@@ -711,24 +655,13 @@ void CMainMenu::advanceIdle() {
                 cond = 1;
             } else {
             math:
-                // Retail booleanizes this bound check arithmetically
-                // (subi/orc/srwi/subf/srwi idiom for unsigned >=).
                 cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
             }
         }
         if (cond != 0) idx = 0x16;
     }
-    updateSubCursorPos(menu);
-    if (idx > 0) {
-        char* s2;
-        char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
-        s2 = BdatTouchStringCell("MNU_main", "help", idx);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
-    } else {
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
-    }
+    updateSubCursorPos();
+    updateText(idx);
     menu->mMainCur.SetVisible(0);
     menu->mSubCur.SetVisible(1);
     menu->field_0xE0 = 6;
@@ -784,26 +717,27 @@ void CMainMenu::handleSubInput() {
             return;
         }
     }
-    u32 down, up, aPressed, bPressed, confirm;
+    u32 bPressed, t, p, down, up, aPressed, confirm;
     // Second mode query picks the button extraction.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        u32 p = pad->mPressedButtonFlags;
-        u32 t = pad->mTurboPressButtonFlags;
-        int c = ((p >> 22) & 1) | ((p >> 10) & 1);
+        p = pad->mPressedButtonFlags;
+        t = pad->mTurboPressButtonFlags;
+        u32 cHi = p & 0x400000;
         aPressed = (p >> 21) & 1;
+        u32 cLo = p & 0x400;
         down = t & 1;
-        confirm = c != 0;
+        confirm = (cHi | cLo) != 0;
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
-        u32 p = pad->mPressedButtonFlags;
-        u32 t = pad->mTurboPressButtonFlags;
-        int c = p & 0x420;
-        aPressed = (p >> 4) & 1;
-        down = t & 1;
+        u32 t2 = pad->mTurboPressButtonFlags;
+        u32 p2 = pad->mPressedButtonFlags;
+        u32 c = p2 & 0x420;
+        aPressed = (p2 >> 4) & 1;
+        down = t2 & 1;
         confirm = c != 0;
-        up = (t >> 1) & 1;
-        bPressed = (p >> 12) & 1;
+        up = (t2 >> 1) & 1;
+        bPressed = (p2 >> 12) & 1;
     }
 
     if (down != 0) {
@@ -825,7 +759,7 @@ void CMainMenu::handleSubInput() {
             if (--menu->field_0xC4 < 0) menu->field_0xC4 = 2;
             break;
         }
-        updateSubCursorPos(menu);
+        updateSubCursorPos();
         playUISound(0x6a);
         goto tail;
     }
@@ -848,23 +782,22 @@ void CMainMenu::handleSubInput() {
             if (++menu->field_0xC4 > 2) menu->field_0xC4 = 0;
             break;
         }
-        updateSubCursorPos(menu);
+        updateSubCursorPos();
         playUISound(0x6a);
         goto tail;
     }
     if (aPressed != 0) {
         // Confirm: reject blocked items with a buzz, otherwise open the
         // selected sub-screen (party state for the special "free roam" item).
-        u32 idx;
+        u8 idx = 0;
         switch (menu->field_0xC0) {
-        case 1: idx = (u8)menu->field_0xC4; break;
-        case 2: idx = (u8)(menu->field_0xC4 + 3); break;
-        case 4: idx = (u8)(menu->field_0xC4 + 5); break;
-        case 5: idx = (u8)(menu->field_0xC4 + 9); break;
-        case 6: idx = (u8)(menu->field_0xC4 + 0xb); break;
-        default: idx = 0; break;
+        case 1: idx = menu->field_0xC4; break;
+        case 2: idx = menu->field_0xC4 + 3; break;
+        case 4: idx = menu->field_0xC4 + 5; break;
+        case 5: idx = menu->field_0xC4 + 9; break;
+        case 6: idx = menu->field_0xC4 + 0xb; break;
         }
-        if (menu->field_0xC8[(u8)idx + 7] != 0) {
+        if (menu->mSubItemLocked[idx] != 0) {
             playUISound(5);
             return;
         }
@@ -926,10 +859,7 @@ tail:
                     cond = 1;
                 } else {
                 math:
-                    u32 x = CtrlRemote_TouchBitByArg(0x20);
-                    u32 a = x | ~0x18E;
-                    u32 b = (x - 0x18E) >> 1;
-                    cond = (a - b) >> 31;
+                    cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
                 }
             }
             if (cond != 0) idx = 0x16;
@@ -939,16 +869,7 @@ tail:
         }
         break;
     }
-    if (idx > 0) {
-        char* s2;
-        char* s1 = BdatTouchStringCell("MNU_main", "name", idx);
-        s2 = BdatTouchStringCell("MNU_main", "help", idx);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", s1, 0);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", s2, 0);
-    } else {
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(menu->field_0x7C, "txt_helpmess", "", 0);
-    }
+    updateText(idx);
 }
 
 void CMainMenu::dispatchMenuState() {
@@ -1035,14 +956,14 @@ void CMainMenu::refreshFlags() {
     CMainMenu* menu = this;
     // Menu availability refresh: recompute cursor flags, sub-menu flags and
     // pane positions/colors from the current game state.
-    menu->field_0xC8[0] = 0;
-    menu->field_0xC8[1] = 0;
-    menu->field_0xC8[2] = 0;
-    menu->field_0xC8[3] = 0;
-    menu->field_0xC8[4] = 0;
-    menu->field_0xC8[5] = 0;
-    menu->field_0xC8[6] = 0;
-    menu->field_0xC8[7] = 0;
+    menu->mItemLocked[0] = 0;
+    menu->mItemLocked[1] = 0;
+    menu->mItemLocked[2] = 0;
+    menu->mItemLocked[3] = 0;
+    menu->mItemLocked[4] = 0;
+    menu->mItemLocked[5] = 0;
+    menu->mItemLocked[6] = 0;
+    menu->mSubItemLocked[0] = 0;
 
     // hasSave: a save-slot count other than 0xFE always enables the save
     // entry; the 0xFE case consults the shared save flag byte. The boolean is
@@ -1056,17 +977,17 @@ void CMainMenu::refreshFlags() {
         BuildSlotItemLists(1);
         d0 = code80135FDC_getByte_64077() < 2;
     }
-    menu->field_0xD0 = d0;
+    menu->mSubItemLocked[1] = d0;
 
-    menu->field_0xD1 = CtrlRemote_TouchBitByArg(0x337c) == 0 ? 1 : 0;
-    menu->field_0xD2 = CtrlRemote_TouchBitByArg(0x3355) == 0 ? 1 : 0;
-    menu->field_0xD3 = CtrlRemote_TouchBitByArg(0x3356) == 0 ? 1 : 0;
-    menu->field_0xD4 = CtrlRemote_TouchBitByArg(0x337f) == 0 ? 1 : 0;
-    menu->field_0xD5 = CtrlRemote_TouchBitByArg(0x337a) == 0 ? 1 : 0;
-    menu->field_0xD6 = CtrlRemote_TouchBitByArg(0x3380) == 0 ? 1 : 0;
-    menu->field_0xD7 = 0;
-    menu->field_0xD8 = 0;
-    menu->field_0xD9 = 0;
+    menu->mSubItemLocked[2] = CtrlRemote_TouchBitByArg(0x337c) == 0 ? 1 : 0;
+    menu->mSubItemLocked[3] = CtrlRemote_TouchBitByArg(0x3355) == 0 ? 1 : 0;
+    menu->mSubItemLocked[4] = CtrlRemote_TouchBitByArg(0x3356) == 0 ? 1 : 0;
+    menu->mSubItemLocked[5] = CtrlRemote_TouchBitByArg(0x337f) == 0 ? 1 : 0;
+    menu->mSubItemLocked[6] = CtrlRemote_TouchBitByArg(0x337a) == 0 ? 1 : 0;
+    menu->mSubItemLocked[7] = CtrlRemote_TouchBitByArg(0x3380) == 0 ? 1 : 0;
+    menu->mSubItemLocked[8] = 0;
+    menu->mSubItemLocked[9] = 0;
+    menu->mSubItemLocked[10] = 0;
 
     // Free-roam gate (same expression shape as CMainMenu_AdvanceIdle).
     int cond;
@@ -1083,23 +1004,20 @@ void CMainMenu::refreshFlags() {
             cond = 1;
         } else {
         math:
-            // Odd free-roam gate computed from the player-state resource
-            // (retail bit-twiddling reproduced verbatim: subi/orc/srwi/subf).
-            u32 x = CtrlRemote_TouchBitByArg(0x20);
-            cond = (x >= 0x18Eu);
+            cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
         }
     }
-    menu->field_0xDA = cond;
+    menu->mSubItemLocked[11] = cond;
 
-    menu->field_0xDB = (gmPauseFlags >> 30) & 1;
-    menu->field_0xDC = 0;
+    menu->mSubItemLocked[12] = (gmPauseFlags >> 30) & 1;
+    menu->mSubItemLocked[13] = 0;
 
     // Main cursor items 0..6: pane name is sprintf'ed, position is bright
     // when available ({0x3c,0x32,0x1e}) else dim ({0xff,0xff,0xff}).
     char buf[0x20];
     for (u32 i = 0; i < 7; i++) {
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
-        if (menu->field_0xC8[(u8)i] != 0) {
+        if (menu->mItemLocked[(u8)i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;
@@ -1116,8 +1034,7 @@ void CMainMenu::refreshFlags() {
         }
     }
 
-    // Sub-menu items 0..13: fixed pane names copied into a stack table;
-    // availability flag bytes live at 0xCF+i (field_0xC8[7+i]).
+    // Sub-menu items 0..13: fixed pane names copied into a stack table.
     const char* names[14] = {
         "pic_icon02_01", "pic_icon02_02", "pic_icon02_03", "pic_icon03_01",
         "pic_icon03_02", "pic_icon05_01", "pic_icon05_02", "pic_icon05_03",
@@ -1125,7 +1042,7 @@ void CMainMenu::refreshFlags() {
         "pic_icon07_02", "pic_icon07_03",
     };
     for (u32 i = 0; i < 14; i++) {
-        if (menu->field_0xC8[(u8)i + 7] != 0) {
+        if (menu->mSubItemLocked[(u8)i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;

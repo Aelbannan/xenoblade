@@ -26,6 +26,7 @@ static const char sPartyStateArcPath[] = "menu/jp/PartyState.arc";
 static const char* sPartyStateArcPathPtr = sPartyStateArcPath;
 // name-guess: five-entry pane-position table (retail lbl_eu_80507D20).
 static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f, 51.0f, 68.0f } };
+
 // Sets the vtable, builds the scratch memory region, zeroes the panel state
 // fields, constructs the embedded cursor, and initializes the byte flags.
 CPartyState::CPartyState()
@@ -38,13 +39,150 @@ CPartyState::CPartyState()
     mIsPartyReady = 0;
 }
 
-int CPartyState::isPartySettled() { return mIsPartySettled; }
+// The cursor and scratch-memory sub-objects are real members, so their
+// destructors run implicitly in reverse declaration order.
+CPartyState::~CPartyState() {
+}
 
+// Start the async read of the party-state layout arc. The alloc region is
+// picked by file size: MEM1 when small, the common-archive MEM2 region for
+// mid sizes, plain MEM2 otherwise.
+void loadPartyLayoutArc(CPartyState* partyState) {
+    int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
+    int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
+    int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
+    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+    if (fileSize < mem1Max - 0x10000) {
+        handle = mtl::MemManager::getHandleMEM1();
+    } else if (fileSize < mem2Max - 0x80000) {
+        handle = gmScene->getBaseHandle();
+    }
+    partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
+        reinterpret_cast<IWorkEvent*>(partyState), 0, 0);
+    CDeviceFile::setHandleFlag1(partyState->mFileHandle);
+}
+
+// Party-state panel advance: dispatch the per-state animation step, then
+// re-animate the layout and update the embedded cursor.
+void advancePartyPanel(CPartyState* partyState) {
+    if (partyState->mPanelActive != 0) {
+        refreshPartyHeader(partyState);
+        switch (partyState->mPanelState) {
+        case 1:
+            stepPartyOpenAnim(partyState);
+            break;
+        case 2:
+            finishPartyIntroAnim(partyState);
+            break;
+        case 4:
+            stepPartyCloseAnim(partyState);
+            break;
+        case 5:
+            finishPartyPanelClose(partyState);
+            break;
+        }
+        partyState->mLayout->Animate(0);
+        partyState->mCur22.Update();
+    }
+}
+
+// Layout render (retail mangled name; declared per code_80135FDC.hpp). The
+// cursor draw helper is declared in CEquipItemBox.hpp.
+
+// Render the party list when the visible flag is set: draw the bound layout
+// with the given draw info (projection off, calc mtx on), then draw the
+// embedded cursor.
+void drawPartyState(CPartyState* partyState, nw4r::lyt::DrawInfo* drawInfo) {
+    if (partyState->mPanelActive != 0) {
+        drawLayout(partyState->mLayout, drawInfo, 0, 1);
+        partyState->mCur22.DrawLayout(drawInfo);
+    }
+}
+
+// Teardown: release the file handle, destroy the bound layout, release the
+// arc accessor, stop the embedded cursor, and tear down the scratch memory
+// region. The double null-check below is retail: `delete` re-checks the
+// pointer (see the matched CBgTex::BgTex_Release_3D9C for the same shape).
+void termPartyState(CPartyState* partyState) {
+    closeFileHandle(&partyState->mFileHandle);
+    nw4r::lyt::Layout* layout = partyState->mLayout;
+    partyState->mPanelActive = 0;
+    if (layout != 0) {
+        delete layout;
+        partyState->mLayout = 0;
+    }
+    releaseArcResourceAccessor(partyState->mArcResAcc);
+    reinterpret_cast<CPartyStateCur*>(&partyState->mCur22)->checkDeactivate();
+    partyState->mMemRegion.deleteRegion();
+}
+
+int CPartyState::isPartySettled() { return mIsPartySettled; }
 
 int CPartyState::isPartyIdle() { return mIsPartyIdle; }
 
 int CPartyState::isPartyReady() { return mIsPartyReady; }
 
+// One-time member-list setup: skip if the advance/state word is already
+// active; otherwise mark it active, clear the panel flags, and run the shared
+// slot-table refresh.
+void setupPartySelect(CPartyState* partyState) {
+    if (partyState->mPanelState != 0)
+        return;
+    partyState->mPanelState = 1;
+    partyState->mIsPartyIdle = 0;
+    partyState->mCloseRequested = 0;
+    rebuildPartySelect(partyState);
+}
+
+// Advance the party-state panel out of state 3: set state 4, hide the cursor,
+// and play the cancel sound unless the +0x4E flag is set.
+void startPartyPanelClose(CPartyState* partyState) {
+    if (partyState->mPanelState == 3) {
+        partyState->mPanelState = 4;
+        partyState->mIsPartyIdle = 0;
+        partyState->mCur22.HighlightPane(0xff);
+        if (partyState->mCloseRequested == 0) {
+            playUISound(6);
+        }
+    }
+}
+
+// Selection change: wrap the current selection by one step based on the party
+// member count, then run the shared refresh and play the cursor sound.
+void stepPartySelectBack(CPartyState* partyState) {
+    u8 memberCount = code80135FDC_getByte_64077();
+    u8 cur = partyState->mPartySelectIndex;
+    s8 s = (s8)cur;
+    u8 next = (u8)(memberCount - 1);
+    if ((u32)(s - 4) > 2u) {
+        if (s == 3) {
+            partyState->mPartySelectIndex = next;
+        }
+    } else {
+        partyState->mPartySelectIndex = (u8)(cur - 1);
+    }
+    refreshPartyCursor(partyState);
+    playUISound(1);
+}
+
+// Selection advance: if the current member index is within the party range,
+// step forward by one (clamping to 3 once it passes the last member), then
+// run the shared refresh and play the confirm sound.
+void stepPartySelectFwd(CPartyState* partyState) {
+    u8 memberCount = code80135FDC_getByte_64077();
+    u8 cur = partyState->mPartySelectIndex;
+    s8 s = (s8)cur;
+    u8 next = (u8)(memberCount - 1);
+    if ((u32)(s - 3) <= 3u) {
+        if (s < next) {
+            partyState->mPartySelectIndex = (u8)(cur + 1);
+        } else {
+            partyState->mPartySelectIndex = 3;
+        }
+    }
+    refreshPartyCursor(partyState);
+    playUISound(1);
+}
 
 // Selection page-down / left input: clamp the current member index against
 // the party size (2/3-per-row page clamp), then refresh and cue the cursor.
@@ -202,35 +340,6 @@ void confirmPartySelect(CPartyState* partyState) {
     playUISound(6);
 }
 
-// Refresh the party-select cursor: format each slot's pane name, look up the
-// pane, accumulate its translate, and move the cursor sub-panes onto it.
-void refreshPartyCursor(CPartyState* partyState) {
-    char buf[0x28];
-    sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mPartySelectIndex]);
-    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::math::VEC3 tmp = AccumPaneWorldPos(pane);
-    if ((s8)partyState->mPartySelectIndex < 3) {
-        partyState->mCur22.PlacePaneByIndex(&tmp, 2);
-        partyState->mCur22.HighlightPane(2);
-    } else {
-        partyState->mCur22.PlacePaneByIndex(&tmp, 3);
-        partyState->mCur22.HighlightPane(3);
-    }
-    if ((s8)partyState->mHighlightIndex >= 0) {
-        sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mHighlightIndex]);
-        nw4r::lyt::Pane* pane2 = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
-        nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
-        tmp = tmp2;
-        if ((s8)partyState->mHighlightIndex < 3) {
-            partyState->mCur22.PlacePaneByIndex(&tmp, 0);
-            partyState->mCur22.ShowPane(0, 1);
-        } else {
-            partyState->mCur22.PlacePaneByIndex(&tmp, 1);
-            partyState->mCur22.ShowPane(1, 1);
-        }
-    }
-}
-
 // Party-state panel advance (opening): when the +0x20 anim transform reaches
 // the target frame, bind the panel anims and move to state 2.
 // : retail calls these helpers through real `bl`s from
@@ -242,25 +351,6 @@ void stepPartyOpenAnim(CPartyState* partyState) {
         partyState->mLayout->SetAnimationEnable(partyState->mAnimTrans0, true);
         partyState->mPanelState = 2;
     }
-}
-
-// Party-state advance: when the +0x1C gate is set, refresh the shared cursor
-// sound state, rebuild the state panel, and reset the visibility flags.
-// : retail calls these helpers through real `bl`s; -inline
-// auto would otherwise inline them into OnFileEvent and blow the split.
-void refreshPartyPanel(CPartyState* partyState) {
-    if (partyState->mLayout != 0) {
-        BuildSlotItemLists(0);
-        rebuildPartySelect(partyState);
-        partyState->mIsPartySettled = 1;
-        partyState->mPanelActive = 1;
-        partyState->mPartySelectIndex = 0;
-    }
-}
-
-// The cursor and scratch-memory sub-objects are real members, so their
-// destructors run implicitly in reverse declaration order.
-CPartyState::~CPartyState() {
 }
 
 // Intro-animation finish handler: when the +0x24 anim transform reaches the
@@ -294,49 +384,47 @@ void finishPartyPanelClose(CPartyState* partyState) {
     }
 }
 
-// Advance the party-state panel out of state 3: set state 4, hide the cursor,
-// and play the cancel sound unless the +0x4E flag is set.
-void startPartyPanelClose(CPartyState* partyState) {
-    if (partyState->mPanelState == 3) {
-        partyState->mPanelState = 4;
-        partyState->mIsPartyIdle = 0;
-        partyState->mCur22.HighlightPane(0xff);
-        if (partyState->mCloseRequested == 0) {
-            playUISound(6);
-        }
+// Party-state advance: when the +0x1C gate is set, refresh the shared cursor
+// sound state, rebuild the state panel, and reset the visibility flags.
+// : retail calls these helpers through real `bl`s; -inline
+// auto would otherwise inline them into OnFileEvent and blow the split.
+void refreshPartyPanel(CPartyState* partyState) {
+    if (partyState->mLayout != 0) {
+        BuildSlotItemLists(0);
+        rebuildPartySelect(partyState);
+        partyState->mIsPartySettled = 1;
+        partyState->mPanelActive = 1;
+        partyState->mPartySelectIndex = 0;
     }
 }
 
-// Selection change: wrap the current selection by one step based on the party
-// member count, then run the shared refresh and play the cursor sound.
-void stepPartySelectBack(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = partyState->mPartySelectIndex;
-    s8 s = (s8)cur;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 4) > 2u) {
-        if (s == 3) {
-            partyState->mPartySelectIndex = next;
-        }
+// Refresh the party-select cursor: format each slot's pane name, look up the
+// pane, accumulate its translate, and move the cursor sub-panes onto it.
+void refreshPartyCursor(CPartyState* partyState) {
+    char buf[0x28];
+    sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mPartySelectIndex]);
+    nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::math::VEC3 tmp = AccumPaneWorldPos(pane);
+    if ((s8)partyState->mPartySelectIndex < 3) {
+        partyState->mCur22.PlacePaneByIndex(&tmp, 2);
+        partyState->mCur22.HighlightPane(2);
     } else {
-        partyState->mPartySelectIndex = (u8)(cur - 1);
+        partyState->mCur22.PlacePaneByIndex(&tmp, 3);
+        partyState->mCur22.HighlightPane(3);
     }
-    refreshPartyCursor(partyState);
-    playUISound(1);
-}
-
-// Selection confirm: swap the party member at the highlight slot (0x4D) with
-// the selected member (0x4C), reset the highlight, refresh, and mark ready.
-void swapPartyMembers(CPartyState* partyState) {
-    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
-    // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
-    u8 slotA = (u8)GetCollectedFlagByte((u8)partyState->mHighlightIndex);
-    party->swapValues(slotA, GetCollectedFlagByte(partyState->mPartySelectIndex));
-    BuildSlotItemLists(0);
-    cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
-    rebuildPartySelect(partyState);
-    partyState->mHighlightIndex = -1;
-    partyState->mIsPartyReady = 1;
+    if ((s8)partyState->mHighlightIndex >= 0) {
+        sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mHighlightIndex]);
+        nw4r::lyt::Pane* pane2 = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
+        tmp = tmp2;
+        if ((s8)partyState->mHighlightIndex < 3) {
+            partyState->mCur22.PlacePaneByIndex(&tmp, 0);
+            partyState->mCur22.ShowPane(0, 1);
+        } else {
+            partyState->mCur22.PlacePaneByIndex(&tmp, 1);
+            partyState->mCur22.ShowPane(1, 1);
+        }
+    }
 }
 
 // Rebuild the party-select screen: mix the .sdata2 seed bytes into the slot
@@ -459,6 +547,20 @@ void rebuildPartySelect(CPartyState* partyState) {
     }
 }
 
+// Selection confirm: swap the party member at the highlight slot (0x4D) with
+// the selected member (0x4C), reset the highlight, refresh, and mark ready.
+void swapPartyMembers(CPartyState* partyState) {
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+    // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
+    u8 slotA = (u8)GetCollectedFlagByte((u8)partyState->mHighlightIndex);
+    party->swapValues(slotA, GetCollectedFlagByte(partyState->mPartySelectIndex));
+    BuildSlotItemLists(0);
+    cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
+    rebuildPartySelect(partyState);
+    partyState->mHighlightIndex = -1;
+    partyState->mIsPartyReady = 1;
+}
+
 // Refresh the party-state header text: format the frame-timer counters and
 // bind them to the panel's text panes. The timer >> 12 is the minute counter
 // (clamped to 99/999); the low field (raw >> 6 & 0x3f, max 59) is the seconds.
@@ -472,7 +574,9 @@ void refreshPartyHeader(CPartyState* partyState) {
         sprintf(buf, "%02d", (t > 0x63) ? 0x63 : t);
     }
     LayoutSetTextBoxText(partyState->mLayout, "txt_othval02", buf, 0);
-    sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : ((raw >> 6) & 0x3f));
+    CfFrameTimer timer;
+    timer.raw = raw;
+    sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : timer.sec);
     LayoutSetTextBoxText(partyState->mLayout, "txt_othval03", buf, 0);
 }
 
@@ -621,107 +725,4 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         return true;
     }
     return false;
-}
-
-// Start the async read of the party-state layout arc. The alloc region is
-// picked by file size: MEM1 when small, the common-archive MEM2 region for
-// mid sizes, plain MEM2 otherwise.
-void loadPartyLayoutArc(CPartyState* partyState) {
-    int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
-    int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
-    int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
-    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    if (fileSize < mem1Max - 0x10000) {
-        handle = mtl::MemManager::getHandleMEM1();
-    } else if (fileSize < mem2Max - 0x80000) {
-        handle = gmScene->getBaseHandle();
-    }
-    partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
-        reinterpret_cast<IWorkEvent*>(partyState), 0, 0);
-    CDeviceFile::setHandleFlag1(partyState->mFileHandle);
-}
-
-// Party-state panel advance: dispatch the per-state animation step, then
-// re-animate the layout and update the embedded cursor.
-void advancePartyPanel(CPartyState* partyState) {
-    if (partyState->mPanelActive != 0) {
-        refreshPartyHeader(partyState);
-        switch (partyState->mPanelState) {
-        case 1:
-            stepPartyOpenAnim(partyState);
-            break;
-        case 2:
-            finishPartyIntroAnim(partyState);
-            break;
-        case 4:
-            stepPartyCloseAnim(partyState);
-            break;
-        case 5:
-            finishPartyPanelClose(partyState);
-            break;
-        }
-        partyState->mLayout->Animate(0);
-        partyState->mCur22.Update();
-    }
-}
-
-// Layout render (retail mangled name; declared per code_80135FDC.hpp). The
-// cursor draw helper is declared in CEquipItemBox.hpp.
-
-// Render the party list when the visible flag is set: draw the bound layout
-// with the given draw info (projection off, calc mtx on), then draw the
-// embedded cursor.
-void drawPartyState(CPartyState* partyState, nw4r::lyt::DrawInfo* drawInfo) {
-    if (partyState->mPanelActive != 0) {
-        drawLayout(partyState->mLayout, drawInfo, 0, 1);
-        partyState->mCur22.DrawLayout(drawInfo);
-    }
-}
-
-// One-time member-list setup: skip if the advance/state word is already
-// active; otherwise mark it active, clear the panel flags, and run the shared
-// slot-table refresh.
-void setupPartySelect(CPartyState* partyState) {
-    if (partyState->mPanelState != 0)
-        return;
-    partyState->mPanelState = 1;
-    partyState->mIsPartyIdle = 0;
-    partyState->mCloseRequested = 0;
-    rebuildPartySelect(partyState);
-}
-
-// Selection advance: if the current member index is within the party range,
-// step forward by one (clamping to 3 once it passes the last member), then
-// run the shared refresh and play the confirm sound.
-void stepPartySelectFwd(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
-    u8 cur = partyState->mPartySelectIndex;
-    s8 s = (s8)cur;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 3) <= 3u) {
-        if (s < next) {
-            partyState->mPartySelectIndex = (u8)(cur + 1);
-        } else {
-            partyState->mPartySelectIndex = 3;
-        }
-    }
-    refreshPartyCursor(partyState);
-    playUISound(1);
-}
-
-// Teardown: release the file handle, destroy the bound layout, release the
-// arc accessor, stop the embedded cursor, and tear down the scratch memory
-// region. The double null-check below is retail: `delete` re-checks the
-// pointer (see the matched CBgTex::BgTex_Release_3D9C for the same shape).
-void termPartyState(CPartyState* partyState) {
-    closeFileHandle(&partyState->mFileHandle);
-    nw4r::lyt::Layout* layout = partyState->mLayout;
-    partyState->mPanelActive = 0;
-    if (layout != 0) {
-        delete layout;
-        partyState->mLayout = 0;
-    }
-    releaseArcResourceAccessor(partyState->mArcResAcc);
-    reinterpret_cast<CPartyStateCur*>(&partyState->mCur22)->checkDeactivate();
-    partyState->mMemRegion.deleteRegion();
 }

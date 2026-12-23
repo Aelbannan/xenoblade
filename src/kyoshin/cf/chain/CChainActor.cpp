@@ -139,9 +139,9 @@ inline int cf::CChainActor::isInRange(int target) {
     if (obj == 0) return 0;
     ml::CVec3 diff = *unk0->CfObject_getPosVector() - *obj->CfObject_getPosVector();
     if ((unk6C & 1) == 0) {
-        if (1225.0f <= diff.dot(diff)) return 0;
+        if (1225.0f <= nw4r::math::VEC3Dot(diff, diff)) return 0;
     } else {
-        if (1600.0f <= diff.dot(diff)) return 0;
+        if (1600.0f <= nw4r::math::VEC3Dot(diff, diff)) return 0;
     }
     return 1;
 }

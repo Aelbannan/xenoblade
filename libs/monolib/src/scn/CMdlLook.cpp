@@ -241,7 +241,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
             for (int i = 0; i < 2; i++) {
                 // Project the direction onto the plane the axis turns in.
                 ml::CVec3 flat =
-                    dir - mHeadAxes[i] * ml::CVec3::dot(mHeadAxes[i], dir);
+                    dir - mHeadAxes[i] * mHeadAxes[i].dot(dir);
                 if (flat.isZero()) {
                     continue;
                 }

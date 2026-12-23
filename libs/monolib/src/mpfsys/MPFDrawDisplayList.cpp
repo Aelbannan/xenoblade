@@ -1011,7 +1011,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         if (item->heightSpread) {
             s32 count = MpfBillboardCount;
             f32 step = MpfBillboardInvCount;
-            for (s32 i = 0; i < count; i++) {
+            for (int i = 0; i < count; i++) {
                 f32 y = item->height *
                         (i * (2.0f * item->heightSpread) * step + 1.0f - item->heightSpread);
                 left.set(-item->halfWidth, y, 0.0f);
@@ -1026,7 +1026,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
             *countOut = count;
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
                 top = &corners[2];
-                for (s32 i = 0; i < MpfBillboardCount; i++) {
+                for (int i = 0; i < MpfBillboardCount; i++) {
                     top[0].y = -top[0].y;
                     top[1].y = -top[1].y;
                     top += 2;
@@ -1038,7 +1038,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
             s32 count = MpfBillboardCount;
-            for (s32 i = 0; i < count; i++) {
+            for (int i = 0; i < count; i++) {
                 PSMTXMultVec(layer->mMtxA.mtx, left, top[0]);
                 PSMTXMultVec(layer->mMtxA.mtx, right, top[1]);
                 top += 2;
@@ -1047,7 +1047,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
             *countOut = count;
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
                 top = &corners[2];
-                for (s32 i = 0; i < MpfBillboardCount; i++) {
+                for (int i = 0; i < MpfBillboardCount; i++) {
                     top[0].y = -top[0].y;
                     top[1].y = -top[1].y;
                     top += 2;
@@ -1061,7 +1061,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
         top = &corners[2];
-        for (s32 i = 0; i < 10; i++) {
+        for (int i = 0; i < 10; i++) {
             f32 y = item->height * (0.1f * (i % 10 * (2.0f * item->heightSpread)) + 1.0f - item->heightSpread);
             left.set(-item->halfWidth, y, 0.0f);
             right.set(item->halfWidth, y, 0.0f);
@@ -1072,7 +1072,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         *countOut = 10;
         *maskOut = -1;
         if (item->flags & MPFDrawItem::FLAG_FLIP) {
-            for (s32 i = 0; i < 20; i++) {
+            for (int i = 0; i < 20; i++) {
                 corners[2 + i].y = -corners[2 + i].y;
             }
         }
@@ -1194,7 +1194,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                         continue;
                     }
                     nw4r::math::VEC3Sub(diff, probe->pos, sMpfProbeRefVec3);
-                    f32 depth = nw4r::math::VEC3Dot(sColiProbeCoefVec, diff);
+                    f32 depth = sColiProbeCoefVec.dot(diff);
                     if (depth <= 0.0f) {
                         probe->fade = 0;
                         continue;
@@ -1203,7 +1203,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     f32 radius = depth * sBillboardProbeScaleB + nearRange;
                     nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
                     nw4r::math::VEC3Sub(side, diff, side);
-                    if (nw4r::math::VEC3Dot(side, side) >= radius * radius) {
+                    if (ml::CVec3::dot(side, side) >= radius * radius) {
                         probe->fade = 0;
                         continue;
                     }
@@ -1212,10 +1212,10 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     slot->flags |= MPFDrawSlot::FLAG_FADING;
                 } else {
                     nw4r::math::VEC3Sub(diff, probe->pos, sMpfProbeRefVec3);
-                    distSq = nw4r::math::VEC3Dot(diff, diff);
+                    distSq = ml::CVec3::dot(diff, diff);
                     if (rangeSq > distSq) {
                         if (nearRange < distSq) {
-                            f32 depth = nw4r::math::VEC3Dot(sColiProbeCoefVec, diff);
+                            f32 depth = sColiProbeCoefVec.dot(diff);
                             if (depth <= 0.0f) {
                                 probe->fade = 15;
                                 continue;
@@ -1224,7 +1224,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                             f32 radius = depth * sBillboardProbeScaleB + nearRange;
                             nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
                             nw4r::math::VEC3Sub(side, diff, side);
-                            if (nw4r::math::VEC3Dot(side, side) >= radius * radius) {
+                            if (ml::CVec3::dot(side, side) >= radius * radius) {
                                 probe->fade = 15;
                                 continue;
                             }
@@ -1245,7 +1245,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                         if (probe->fade == 0) {
                             continue;
                         }
-                        f32 depth = nw4r::math::VEC3Dot(sColiProbeCoefVec, diff);
+                        f32 depth = sColiProbeCoefVec.dot(diff);
                         if (depth <= 0.0f) {
                             probe->fade = 0;
                             continue;
@@ -1254,7 +1254,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                         f32 radius = depth * sBillboardProbeScaleB + nearRange;
                         nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
                         nw4r::math::VEC3Sub(side, diff, side);
-                        if (nw4r::math::VEC3Dot(side, side) >= radius * radius) {
+                        if (ml::CVec3::dot(side, side) >= radius * radius) {
                             probe->fade = 0;
                             continue;
                         }
@@ -1300,7 +1300,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                 s32 green = probe->color.g;
                 s32 blue = probe->color.b;
                 u32 color = (((alpha >> 2) << 8) | ((blue >> 2) << 14)) | (((red >> 2) << 26) | ((green >> 2) << 20));
-                s32 seed = red + blue + (green + i);
+                s32 seed = blue + red + (green + i);
                 s32 variant = (variantMask & (seed % variantCount * 2)) + 2;
                 if (seed & 1) {
                     nw4r::math::VEC3Add(entry->nextPosition[3], probe->pos, corners[0]);

@@ -57,41 +57,28 @@ cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
 // Routes the pad state through the sub-objects, applies target-lock flags,
 // and computes the facing angle toward the locked target.
 void cf::CtrlPad::updateAim() {
-    u32 v1, v2, v3;
-    int lock;
-    int unlock;
-    int aimOn;
-    int aimOff;
-    cf::CfCam* gmSub;
-    cf::CfObjectMove* vh;
-    cf::CfObjectActor* p;
+    CfGameManager::getInstance();
+    CfCam* cam = CfGameManager::getCameraDataBlock();
+    CfObjectMove* target =
+        (CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
 
-    cf::CfGameManager::getInstance();
-    gmSub = cf::CfGameManager::getCameraDataBlock();
-    cf::CfObjectSelectorData* g = Selector_GetInstance();
-    vh = (cf::CfObjectMove*)findObjectById((int)g->mPrimary.mResult);
-    p = player();
-    v1 = *(p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v1, 1) != 0) {
+    if (player()->hasActorStatus(1) || player()->hasActorStatus(2)) {
         return;
     }
-    p = player();
-    v2 = *(p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v2, 2) != 0) {
-        return;
-    }
-    lock = 0;
-    unlock = 0;
-    aimOn = 0;
-    aimOff = 0;
+    int lock = 0;
+    int unlock = 0;
+    int aimOn = 0;
+    int aimOff = 0;
     player()->mSubObj38->toggleObjectMask8(0x400, 1);
     if (isHeld(getPadConfigEntry(0x12))) {
-        if (vh == 0 || isHeld(3)) {
+        if (target != 0 && !isHeld(3)) {
+            if (isLongHeld(getPadConfigEntry(0x12))) {
+                lock = 1;
+            }
+        } else {
             unlock = 1;
-        } else if (isLongHeld(getPadConfigEntry(0x12))) {
-            lock = 1;
         }
-    } else if ((gmSub->mFlags.mBits & 0x10) != 0) {
+    } else if ((cam->mFlags.mBits & 0x10) != 0) {
         unlock = 1;
     }
     // Clear the lock-on request when its button is released.
@@ -100,28 +87,28 @@ void cf::CtrlPad::updateAim() {
     }
     if (unlock != 0) {
         player()->mSubObj38->toggleObjectMask8(0x2000, 1);
-        if ((gmSub->mFlags.mBits & 0x10) != 0) {
-            gmSub->clearFlag(0x10);
+        if ((cam->mFlags.mBits & 0x10) != 0) {
+            cam->clearFlag(0x10);
             if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
             }
         }
     }
     if (lock != 0) {
-        if ((gmSub->mFlags.mBits & 0x10) == 0) {
+        if ((cam->mFlags.mBits & 0x10) == 0) {
             if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
-                gmSub->setFlag(0x10, 1);
+                cam->setFlag(0x10, 1);
                 aimOn = 1;
             }
         }
     }
-    if ((gmSub->mFlags.mBits & 0x10) != 0) {
-        gmSub->setLookatSrc(vh->CfObject_getPosVector());
+    if ((cam->mFlags.mBits & 0x10) != 0) {
+        cam->setLookatSrc(target->CfObject_getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
-        gmSub->setFlag(0x20, 1);
+        cam->setFlag(0x20, 1);
     }
-    gmSub->setFlag(3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
+    cam->setFlag(3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
     if (isPressed(getPadConfigEntry(0x14))) {
         int on = player()->mSubObj38->hasAnyFlags(0x1000);
         if (on != 0) {
@@ -133,22 +120,16 @@ void cf::CtrlPad::updateAim() {
     }
     // Facing-angle sync: aim the player at the lock-on target.
     if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-        if (vh != 0) {
+        if (target != 0) {
             ml::CVec3* p1 = player()->CfObject_getPosVector();
-            ml::CVec3* p2 = vh->CfObject_getPosVector();
-            ml::CVec3 diff;
-            diff.x = p2->x - p1->x;
-            diff.y = p2->y - p1->y;
-            diff.z = p2->z - p1->z;
-            ml::CVec3 d = diff;
+            ml::CVec3* p2 = target->CfObject_getPosVector();
+            ml::CVec3 d = *p2 - *p1;
             mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
             aimOff = 1;
         }
     }
-    p = player();
-    v3 = *(p->CActorState::unk4)->getStateData();
-    if (testActorStatus(p, &v3, 3) != 0) {
+    if (player()->hasActorStatus(3)) {
         aimOff = 1;
         aimOn = 0;
     }
@@ -395,15 +376,10 @@ void cf::CtrlPc::handleMenuSelect() {
 // lockable target (mFieldC bit 1) and in neither state 0x19 nor 0x1A.
 void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
-        u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
-        // Commuted second compare keeps retail's two cmplwi branches (avoids
-        // subi/cmpli range-check fusion).
-        int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
-        if (inBattle != 0 ||
-            cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
+        if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
+            cf::CBattleManager::getInstance()->unk20C8.isRunning()) {
             player()->mTarget[0]->field4EC |= 4;
         } else {
-            // rlwinm keep-range with wraparound == clearing a single bit.
             player()->mTarget[0]->field4EC &= ~4;
         }
 
@@ -428,7 +404,7 @@ int cf::CtrlPc::isPadIdle() {
     if (battleState >= 1 && 0x18 >= battleState) {
         inBattle = 1;
     }
-    chainActive = (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0);
+    chainActive = cf::CBattleManager::getInstance()->unk20C8.isRunning();
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
@@ -484,7 +460,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
 
     u16 artsBase = this->player()->CActorParam_getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
-    u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1800 : 0x804;
+    u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1800 : 0x804;
 
     if (arg2 != -1) {
         CfEnumListHolder holder;
@@ -529,7 +505,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
 void cf::CtrlPc::dispatchPadAction(s8 arg) {
     if (arg == 5) {
         cf::CAIActionSlot slot;
-        u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1000 : 4;
+        u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1000 : 4;
         if (this->player()->unk8C_3 == 4) {
             if ((s32)this->player()->CActorParam_getBattleStats()->unk48 >= 7 &&
                 (s32)this->player()->CActorParam_getBattleStats()->unk48 <= 9) {

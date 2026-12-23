@@ -80,16 +80,17 @@ void CDeviceFontLayer::queueText(int x, int y, const char* str) {
 // Width of one line of text. Glyphs of every font but the ROM font (id 0) are
 // spaced by 2 more pixels.
 static inline int measureLine(const char* str, u32 fontId, f32 scale) {
+    const char* cur = str;
     IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
     if (info == NULL) {
         return 0;
     }
 
     int width = 0;
-    while (*str != 0) {
+    while (*cur != 0) {
         void* tex;
         u32 texX, texY, glyphWidth;
-        str = info->getCharGlyph(str, &tex, &texX, &texY, &glyphWidth);
+        cur = info->getCharGlyph(cur, &tex, &texX, &texY, &glyphWidth);
         if (fontId != 0) {
             glyphWidth += 2;
         }
@@ -333,6 +334,8 @@ void* CDeviceFontLayer::getFontSlotData(u32 index) {
 void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                                     s16 x, s16 y, f32 scaleX, f32 scaleY,
                                     const ml::CCol4* col, u8 flag) {
+    int lineY;
+    const char* curStr;
     IDeviceFontInfo* info =
         static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
     if (info == 0) {
@@ -344,9 +347,9 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
 
     if (col != 0) {
         draw->setCol(*col);
-        if (1.0f != col->a) {
-            // Semi-transparent text: draw a background rect sized by the
-            // measured text width and the scaled line height.
+        if (0.0f != col->a) {
+            // A visible background: draw it as a rect sized by the measured
+            // text width and the scaled line height.
             u32 w = measureTextWidth(str, fontId, scaleX);
             IDeviceFontInfo* info2 =
                 static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
@@ -368,16 +371,17 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     ml::CCol4 lineCol[2];
     lineCol[0] = drawCol;
     if (flag != 0) {
-        lineCol[0].set(1.0f, 1.0f, 1.0f, drawCol.a);
+        // First pass: a black shadow, offset by 2 pixels.
+        lineCol[0].set(0.0f, 0.0f, 0.0f, drawCol.a);
         lineCol[1] = drawCol;
     }
 
     int lineCount = 1 + (flag != 0);
     for (int i = 0; i < lineCount; i++) {
-        const char* curStr = str;
+        curStr = str;
         draw->setCol(lineCol[i]);
         int advance = (lineCount - 1 - i) * 2;
-        int lineY = y + advance;
+        lineY = y + advance;
 
         while (*curStr != 0) {
             void* tex;
@@ -394,10 +398,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                 GXTexFmt format = (GXTexFmt)info->getBufferSize();
                 GXTexObj texObj;
                 if (format >= GX_TF_C4 && format <= GX_TF_C14X2) {
-                    u32 tlutName = GX_TLUT0;
-                    if (format == GX_TF_C14X2) {
-                        tlutName = GX_BIGTLUT0;
-                    }
+                    GXTlut tlutName = format == GX_TF_C14X2 ? GX_BIGTLUT0 : GX_TLUT0;
                     GXTlutObj tlut;
                     GXInitTlutObj(&tlut, NULL, GX_TL_IA8, 0);
                     GXLoadTlut(&tlut, tlutName);

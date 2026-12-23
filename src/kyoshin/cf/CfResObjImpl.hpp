@@ -10,7 +10,6 @@ class CScnItemModel; // fwd; real owner of parent+0x98 model (hot header)
 namespace cf {
 
 class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def in object/CfObjectMove.hpp)
-class CScn;              // fwd; shared scene (CfObjectMove.hpp declares gmScene as CScn*)
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.

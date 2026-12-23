@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include <revolution/gx.h>
-#include "monolib/core/CViewFrame.hpp"  // ml::CRect
+#include "monolib/math/CRect16.hpp"
 
 // name-guess: ExtendedTexObj. 0x2C-byte texture-work buffer: created by
 // CScnTexWorkMan::allocBuffer (new (work mem) ExtendedTexObj) and deleted by
@@ -14,8 +14,8 @@ struct ExtendedTexObj {
     ~ExtendedTexObj();
 
     // Copy the EFB rect (rounded to even pixels) into the texture image.
-    void copyRect(const ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear);
-    void blitRect(ml::CRect* rect, GXBool mipmap, GXBool clear);
+    void copyRect(const ml::CRect16* rect, u16 w, u16 h, GXBool mipmap, GXBool clear);
+    void blitRect(ml::CRect16* rect, GXBool mipmap, GXBool clear);
     void blitViewRect(GXBool mipmap, GXBool clear);
 
     GXTexObj mTexObj; // +0x00 (GXInitTexObj target)

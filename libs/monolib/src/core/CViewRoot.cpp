@@ -54,16 +54,7 @@ bool CViewRoot::isInitialized() {
     if (spInstance == nullptr) {
         return false;
     }
-    // Inlined CWorkThread::isRunning() body (see CWorkRoot.cpp).
-    bool exception = spInstance->isException();
-    bool result = false;
-    if (!exception) {
-        bool stateOK = (spInstance->mState == THREAD_STATE_LOGIN || spInstance->mState == THREAD_STATE_RUN);
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
+    return spInstance->isRunning();
 }
 
 CView* CViewRoot::getCurrent() {
@@ -105,7 +96,8 @@ void CViewRoot::setCurrent(CView* view) {
         return;
     }
 
-    CProc* proc = CProc::convertToProc(CWorkUtil::getWorkThread(view->getFirstWorkID()));
+    const reslist<WORK_ID>& workIds = view->mWorkIDList;
+    CProc* proc = CProc::convertToProc(CWorkUtil::getWorkThread(*workIds.begin()));
     CProc* rootProc = CProc::pssGetRoot(proc);
     if (proc == nullptr) {
         return;
@@ -123,17 +115,13 @@ void CViewRoot::setCurrent(CView* view) {
     spInstance->mAttachedProc0 = proc;
 
     WORK_ID id = view->mWorkID;
-    if (spInstance->mViewHistory.find(id) == spInstance->mViewHistory.end()) {
+    reslist<WORK_ID>::iterator last = spInstance->mViewHistory.end();
+    if (std::find(spInstance->mViewHistory.begin(), last, id) == last) {
         spInstance->mViewHistory.push_back(id);
     }
 }
 
-// Remove the current view's history entry, then promote the history entry
-// whose view has the lowest unk460 value to be the new current view. The
-// per-entry view lookup is CViewRoot::getView inlined by retail (children
-// scan calling CWorkUtil::getWorkThread until it hits, then convertToView).
-// workId is assigned before the history-sentinel load so MWCC colors it
-// ahead of the walk node (retail: id=r3, sentinel=r4, node=r5).
+// Takes the view out of the history; the view with the lowest unk460 in the rest becomes current.
 void CViewRoot::invalidCurrent(CView* view) {
     if (spInstance == nullptr) {
         return;
@@ -147,7 +135,7 @@ void CViewRoot::invalidCurrent(CView* view) {
 
     if (spInstance->mViewHistory.size() != 0) {
         reslist<WORK_ID>::iterator best = spInstance->mViewHistory.begin();
-        for (reslist<WORK_ID>::iterator it = spInstance->mViewHistory.begin(); it != spInstance->mViewHistory.end(); ++it) {
+        for (reslist<WORK_ID>::iterator it = best; it != spInstance->mViewHistory.end(); ++it) {
             CView* cur = getView(*it);
             if (cur->unk460 <= getView(*best)->unk460) {
                 best = it;
@@ -159,18 +147,8 @@ void CViewRoot::invalidCurrent(CView* view) {
     }
 }
 
-// Walk view's child tree looking for `current`. Retail unrolls three levels
-// then recurses. Mid-level gates are lbl/current only (bne + found=0 + b);
-// no child/grand null checks before descending.
+// True if `current` is somewhere below `view`.
 bool CViewRoot::isCurrentChild(const CView* view, const CView* current) {
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* gnode;
-    _reslist_node<CWorkThread*>* hnode;
-    CView* child;
-    CView* grand;
-    CView* great;
-    int found;
-
     if (spInstance == nullptr) {
         return false;
     }
@@ -178,66 +156,14 @@ bool CViewRoot::isCurrentChild(const CView* view, const CView* current) {
         return false;
     }
 
-    node = view->mChildren.mStartNodePtr->mNext;
-    while (node != view->mChildren.mStartNodePtr) {
-        child = CView::convertToView(node->mItem);
+    for (reslist<CWorkThread*>::const_iterator it = view->mChildren.begin(); it != view->mChildren.end(); ++it) {
+        CView* child = CView::convertToView(*it);
         if (current == child) {
             return true;
         }
-
-        if (spInstance == nullptr) {
-            found = 0;
-            goto after_l1;
-        }
-        if (current == nullptr) {
-            found = 0;
-            goto after_l1;
-        }
-
-        gnode = child->mChildren.mStartNodePtr->mNext;
-        while (gnode != child->mChildren.mStartNodePtr) {
-            grand = CView::convertToView(gnode->mItem);
-            if (current == grand) {
-                found = 1;
-                goto after_l1;
-            }
-
-            if (spInstance == nullptr) {
-                found = 0;
-                goto after_l2;
-            }
-            if (current == nullptr) {
-                found = 0;
-                goto after_l2;
-            }
-
-            hnode = grand->mChildren.mStartNodePtr->mNext;
-            while (hnode != grand->mChildren.mStartNodePtr) {
-                great = CView::convertToView(hnode->mItem);
-                if (current == great) {
-                    found = 1;
-                    goto after_l2;
-                }
-                if (isCurrentChild(great, current)) {
-                    found = 1;
-                    goto after_l2;
-                }
-                hnode = hnode->mNext;
-            }
-            found = 0;
-        after_l2:
-            if (found != 0) {
-                found = 1;
-                goto after_l1;
-            }
-            gnode = gnode->mNext;
-        }
-        found = 0;
-    after_l1:
-        if (found != 0) {
+        if (isCurrentChild(child, current)) {
             return true;
         }
-        node = node->mNext;
     }
     return false;
 }
@@ -259,110 +185,29 @@ bool CViewRoot::isCurrent(const CView* view) {
 }
 
 CView* CViewRoot::getFullScreenView() {
-    s16 viewWidth;
-    s16 viewHeight;
-    CView* childView;
-    _reslist_node<CWorkThread*>* walkNode;
-
-    u32 viewFlags;
-    u32 msgQualified;
-    u32 keepGoing;
-    bool loginRunKeep;
-    int rState;
-    s16 posSumY;
-    s16 posSumX;
-    GXRenderModeObj* renderMode;
-    CView* desktopView;
-
     if (spInstance == nullptr) {
         return nullptr;
     }
-
-    desktopView = CDesktop::getView();
-
+    CView* desktopView = CDesktop::getView();
     if (desktopView == nullptr) {
         return nullptr;
     }
 
-    walkNode = desktopView->mChildren.mStartNodePtr->mNext;
-
-    while (walkNode != desktopView->mChildren.mStartNodePtr) {
-        childView = CView::convertToView((CWorkThread*)walkNode->mItem);
-
-        // One flags load into viewFlags (retail r7) for EXCEPTION + later NO_EVENT.
-        viewFlags = childView->mFlags;
-        if (viewFlags & THREAD_FLAG_EXCEPTION) {
-            msgQualified = true;
-        } else {
-            msgQualified = (childView->mMsgQueue.find(EVT_EXCEPTION) >= 0);
+    for (reslist<CWorkThread*>::iterator it = desktopView->mChildren.begin(); it != desktopView->mChildren.end(); ++it) {
+        CView* view = CView::convertToView(*it);
+        if (!view->isRunning() || view->isNoEvent()) {
+            continue;
+        }
+        if ((view->unk278 & CView::STATE_FIT_PARENT) != 0) {
+            return view;
         }
 
-        // keepGoing=0 before the branch: retail cmpwi/li/bne shape.
-        keepGoing = 0;
-        if (msgQualified != 0) {
-        } else {
-            loginRunKeep = 1;
-            rState = childView->mState;
-            if (rState == THREAD_STATE_LOGIN) {
-            } else if (rState == THREAD_STATE_RUN) {
-            } else {
-                loginRunKeep = 0;
-            }
-            if (loginRunKeep != 0) {
-                keepGoing = 1;
-            }
+        ml::CRect16 rect = view->getRect();
+        if ((view->unk278 & CView::STATE_NO_COLOR_CLEAR) == 0 && rect.mPos.x == 0 && rect.mPos.y == 0 &&
+            rect.mSize.x == CDeviceVI::getRenderModeObj()->fbWidth && rect.mSize.y == CDeviceVI::getRenderModeObj()->efbHeight) {
+            return view;
         }
-        if (keepGoing == 0) {
-            goto getFullScreenView_next;
-        }
-
-        if ((viewFlags & THREAD_FLAG_NO_EVENT) != 0) {
-            goto getFullScreenView_next;
-        }
-
-        if ((childView->unk278 & 1) != 0) {
-            return childView;
-        }
-
-        {
-            ml::CPnt16 frameOffset = childView->mFrame.getFrame2ViewOffset();
-
-            posSumY = childView->mFrame.mContent.x + frameOffset.x;
-            posSumX = childView->mFrame.mContent.y + frameOffset.y;
-            viewWidth = childView->mRectData.mViewSize.x;
-            viewHeight = childView->mRectData.mViewSize.y;
-        }
-
-        if ((childView->unk278 & 4) != 0) {
-            goto getFullScreenView_next;
-        }
-
-        if (posSumY != 0) {
-            goto getFullScreenView_next;
-        }
-
-        if (posSumX != 0) {
-            goto getFullScreenView_next;
-        }
-
-        renderMode = CDeviceVI::getRenderModeObj();
-
-        if (viewWidth != renderMode->fbWidth) {
-            goto getFullScreenView_next;
-        }
-
-        renderMode = CDeviceVI::getRenderModeObj();
-
-        if (viewHeight != renderMode->efbHeight) {
-            goto getFullScreenView_next;
-        }
-
-        return childView;
-
-getFullScreenView_next:
-        walkNode = walkNode->mNext;
     }
-
     return desktopView;
 }
 
@@ -397,26 +242,17 @@ void CViewRoot::updateViewRoot() {
 }
 
 CView* CViewRoot::getView(WORK_ID id) {
-    CViewRoot* root = spInstance;
-
-    if(root == nullptr){
+    if(spInstance == nullptr){
         return nullptr;
     }
 
-    _reslist_node<CWorkThread*>* sentinel = root->mChildren.mStartNodePtr;
-    _reslist_node<CWorkThread*>* node = sentinel->mNext;
     CWorkThread* thread = nullptr;
-
-    while(node != spInstance->mChildren.mStartNodePtr){
+    for(reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); ++it){
         thread = CWorkUtil::getWorkThread(id);
-
         if(thread != nullptr){
             break;
         }
-
-        node = node->mNext;
     }
-
     return CView::convertToView(thread);
 }
 
@@ -453,22 +289,11 @@ void CViewRoot::renderView() {
         return;
     }
 
-    _reslist_node<CWorkThread*>* walkNode = spInstance->mChildren.mStartNodePtr->mNext;
-
-    while (walkNode != spInstance->mChildren.mStartNodePtr) {
-        CView* childView = CView::convertToView(walkNode->mItem);
-
-        int exception = childView->isException();
-
-        // Render non-exceptional children that are logged-in/running.
-        int doRender =
-            exception == 0 &&
-            (childView->mState == THREAD_STATE_LOGIN || childView->mState == THREAD_STATE_RUN);
-
-        if (doRender != 0) {
-            childView->renderView();
+    for (reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); ++it) {
+        CView* view = CView::convertToView(*it);
+        if (view->isRunning()) {
+            view->renderView();
         }
-        walkNode = walkNode->mNext;
     }
 }
 

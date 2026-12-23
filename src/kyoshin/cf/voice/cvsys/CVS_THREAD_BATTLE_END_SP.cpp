@@ -8,14 +8,13 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
+#include <stdlib.h>
 
 // TU-local helper declarations (moved from CVS_THREAD_BATTLE_END_SP.hpp).
 // The handle is-active check is cf::CActorParam::CActorParam_isBattleLocked
 // (vtable +0x2BC), dispatched through the real class.
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-extern "C" int labs(int n);
-
 
 // Voice command tables scanned by create(). Each set is a NULL-terminated
 // array: [0] is the id record (byte 0 = required active count, bytes

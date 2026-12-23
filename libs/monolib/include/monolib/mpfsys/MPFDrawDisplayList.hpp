@@ -72,7 +72,8 @@ struct MPFDrawItem {
 
     f32 halfWidth;     // 0x00
     f32 height;        // 0x04
-    u8 field_0x8[8];   // 0x08
+    u8 field_0x8[4];   // 0x08
+    u8 texCoord[4];    // 0x0C texture coordinate index of each corner
     u32 flags;         // 0x10
     s16 texIndex;      // 0x14
     u8 density;        // 0x16

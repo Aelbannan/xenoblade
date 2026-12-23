@@ -385,8 +385,7 @@ void cf::CfObjectImplWalker::noopDC() {
         ml::CVec3* pos = mActor->CfObject_getPosVector();
         holder.get()->filterInRange(pos, 1, 15.0f);
         holder.get()->filterOnScreen(gmScene, 1);
-        ml::CRect rect;
-        CView::insetRectToView(rect, gmScene->getView(-1));
+        ml::CRect16 rect = gmScene->getView(-1)->getScreenClientRect();
         s32 found = 0;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(i);

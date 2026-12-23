@@ -42,6 +42,9 @@ namespace cf {
         int Tmr_IsUsable(CfObjectActor* obj);
         int Tmr_ScanUsable(CfObjectActor* obj, int flag);
 
+        // name-guess: whether a chain is running (state 0 is idle).
+        bool isRunning() const { return field_0 != 0; }
+
         s16 field_0;                // 0x0 state id
         u8 unk2[2];                 // 0x2
         CfObjectActor* field_4;     // 0x4 battle object 1

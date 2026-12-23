@@ -50,7 +50,7 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
     f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
     UnkDrawEntry* sub;
 
-    for (int i = 0; i < (s32)count; view++, i++) {
+    for (int i = 0; i < (s32)count; i++) {
         UnkDrawEntry* entry = &field_0x10[view->field_0x0];
         u8 group = entry->field_0x1C;
         if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
@@ -77,7 +77,7 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
             nw4r::math::VEC3Sub(diff, *pos, sMpfProbeRefVec3);
             f32 dist2 = ml::CVec3::dot(diff, diff);
             if (dist2 > radiusSq) {
-                f32 dot = nw4r::math::VEC3Dot(sColiProbeCoefVec, diff);
+                f32 dot = sColiProbeCoefVec.dot(diff);
                 if (dot < 0.0f) continue;
                 ml::CVec3 offset;
                 f32 spread;
@@ -134,6 +134,7 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
                 break;
             }
         }
+        view++; // retail does not advance past a hidden group's run
     }
 }
 

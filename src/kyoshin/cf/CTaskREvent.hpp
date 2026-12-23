@@ -9,7 +9,7 @@ class CScnItemCamera;
 
 #include "monolib/work/CTTask.hpp"
 #include "monolib/lib/CLibCri.hpp"
-#include "monolib/core/CViewFrame.hpp" // ml::CRect
+#include "monolib/math/CRect16.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/scn/CScn.hpp"

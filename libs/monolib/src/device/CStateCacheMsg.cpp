@@ -2,7 +2,7 @@
 
 // Passes a queued command and its payload to the owner.
 void CStateCacheMsg::dispatchCmdGX(u32 cmd) {
-    mOwner->execGXCmd(cmd, mMsg.mRing[findCmd(cmd)].data);
+    mOwner->execGXCmd(cmd, mMsg.mRing[findCmd(cmd)].data.bytes);
 }
 
 u32* CStateCacheMsg::getCmdPayload(u32 cmd) {

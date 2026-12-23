@@ -39,7 +39,6 @@ extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int su
 
 
 
-extern int labs(int);
 
 }
 extern int EvtSeqGetStateBit14(void);

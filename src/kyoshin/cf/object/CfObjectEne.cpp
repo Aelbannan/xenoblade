@@ -131,7 +131,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
 // RE-LOADED before every column read (the bdat calls may modify it - retail
 // emits one lhz per call), so it is never cached in a local.
 void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
-    // arts-table pointer is materialised before the getFP call (retail r25)
+    BdatHeader* levelTable;
     BdatHeader* bdatArts = ::cf::CfBdat::spBtlEneListFileData;
     BdatHeader* bdat = getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
@@ -207,7 +207,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         char* lvColumn = eneLvColumn;
         lvColumn[3] = grade + '0';
         eneScaleColumn[3] = grade + '0';
-        BdatHeader* levelTable = static_cast<BdatHeader*>(gpBdatFetchCache);
+        levelTable = static_cast<BdatHeader*>(gpBdatFetchCache);
         s8 levelUp = (s8)BdatValue::toU8(getBdatStringColumnValue(levelTable, lvColumn, (u16)level));
         s8 scaleUp = BdatValue::toU8(getBdatStringColumnValue(levelTable, eneScaleColumn, (u16)level));
         u8 baseScale = BdatValue::toU8(getBdatStringColumnValue(bdat, "scale", this->unk8C_3));
@@ -558,6 +558,8 @@ u32 cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 // through the primary vtable +0x11C slot before clearing field_0x45CC and
 // returning on the first hit.
 void cf::CfObjectEne::applyEnemyReward() {
+    CScn* scene;
+    BdatHeader* bdat;
     if ((unk3374 & 0x100000) != 0) return;
     if ((gmGameFlags & 0xAFA40000) != 0) return;
     if (mTarget[0] == NULL) return;
@@ -572,7 +574,7 @@ void cf::CfObjectEne::applyEnemyReward() {
     s32 key = mTarget[0]->field4B0;
     int channel = gmGlobalFlag42 * 100 + gmGlobalFlag44;
     Bdat_GetTable_AA34();
-    BdatHeader* bdat = ::cf::CfBdat::spFldDmObjListFileData;
+    bdat = ::cf::CfBdat::spFldDmObjListFileData;
     int first = (int)Bdat_GetRowBase_B41C(bdat);
     int endRow = first + (int)Bdat_GetMaxRow_B1EC(bdat);
     for (int row = first; row < endRow; row++) {
@@ -580,9 +582,8 @@ void cf::CfObjectEne::applyEnemyReward() {
         if (material != key) continue;
         if (channel != BdatValue::toU16(getBdatStringColumnValue(bdat, "map", row))) continue;
         u8 interval = BdatValue::toU8(getBdatStringColumnValue(bdat, "interval", row));
-        CScn* scene = gmScene;
-        f32 rate = CfObject_getMoveSpeedRate();
-        field_0x45cc += rate * scene->getFrameDelta();
+        scene = gmScene;
+        field_0x45cc += scene->getFrameDelta() * CfObject_getMoveSpeedRate();
         if (field_0x45cc >= (f32)(interval * 30)) {
             f32 damage = BdatValue::toU8(getBdatStringColumnValue(bdat, "dmg", row));
             f32 amount = 0.01f * (damage * CActorParam_getDamageScale());

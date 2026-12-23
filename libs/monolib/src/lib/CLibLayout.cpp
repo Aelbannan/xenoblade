@@ -17,10 +17,6 @@ CLibLayout* CLibLayout::spInstance;
 
 #include <decomp.h>
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 CLibLayout::CLibLayout(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mAllocHandle(mtl::INVALID_HANDLE), mRangeStart(0),
       mRangeEnd(0), mRegionCount(0) {

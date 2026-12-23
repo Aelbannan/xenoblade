@@ -72,22 +72,16 @@ public:
     CSubCur mSubCur;                           // 0xA8
     s32 field_0xC0;                            // 0xC0 - cursor index
     s32 field_0xC4;                            // 0xC4 - sub-index
-    u8 field_0xC8[8];                          // 0xC8-0xCF - cursor availability flags
-    u8 field_0xD0;                             // 0xD0 - flag: hasSave
-    u8 field_0xD1;
-    u8 field_0xD2;
-    u8 field_0xD3;
-    u8 field_0xD4;
-    u8 field_0xD5;
-    u8 field_0xD6;
-    u8 field_0xD7;
-    u8 field_0xD8;
-    u8 field_0xD9;
-    u8 field_0xDA;
-    u8 field_0xDB;
-    u8 field_0xDC;
+    u8 mItemLocked[7];                         // 0xC8 - main entries that cannot be opened
+    u8 mSubItemLocked[14];                     // 0xCF - sub entries, all pages in a row (3, 2, 4, 2, 3)
     s32 field_0xE0;                            // 0xE0 - state
 
+    // name-guess: retail has only inlined copies of these; the string and
+    // constant pool order shows bodies before moveMain and before dispatchState.
+    void updateText(int id);
+    void updateMainText();
+    void updateMainCursor();
+    void updateSubCursorPos();
     void dispatchState();
     void advanceIdle();
     void handleSubInput();

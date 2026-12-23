@@ -30,8 +30,7 @@ void initEffectDrawCtx(CDrawCtx* draw) {
 //       the target texture size from the owning view's rect.
 int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
     CView* view = desktop->getView(desktop->findCamera(-1)->mIndex);
-    ml::CRect rect;
-    CView::insetRectToView(rect, view);
+    ml::CRect16 rect = view->getScreenClientRect();
     draw->mScene = desktop;
     draw->mHalfRes = (u8)halfRes;
     if (halfRes == 0) {
@@ -61,8 +60,7 @@ void releaseEffectDrawTex(CDrawCtx* draw) {
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
 void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
     CView* view = draw->mScene->getView(draw->mScene->findCamera(-1)->mIndex);
-    ml::CRect rect;
-    CView::insetRectToView(rect, view);
+    ml::CRect16 rect = view->getScreenClientRect();
     s32 w = rect.mSize.x;
     s32 h = rect.mSize.y;
     if (p3 != 0) {
@@ -72,7 +70,7 @@ void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
         if (h & 1) h = (s16)(h + 1);
     }
     GXLoadTexObj(&draw->mTexBuf->mTexObj, p2);
-    ml::CRect local;
+    ml::CRect16 local;
     local.mPos.x = rect.mPos.x;
     local.mPos.y = rect.mPos.y;
     local.mSize.x = (s16)w;

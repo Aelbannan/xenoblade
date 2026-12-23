@@ -74,8 +74,7 @@ void CScnBlend::setHalfSize(u32 enable) {
 // ============================================================================
 void CScnBlend::drawFilter(CScn* scene) {
     CScnBlend* ths = this;
-    ml::CRect rect;
-    CView::insetRectToView(rect, CView::getCurrentView());
+    ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     if (ths->mRect.color.a) {
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);

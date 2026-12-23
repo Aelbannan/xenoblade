@@ -8,11 +8,6 @@ class CDrawGX;
 
 #include "monolib/math/CRect16.hpp"
 
-namespace ml {
-// Distinct from CRect16 in MWCC mangling (Q22ml5CRect); same 8-byte layout.
-struct CRect : public CRect16 {};
-} // namespace ml
-
 // Pointer state handed to the frame's press / drag / shape handlers (name is a guess).
 struct CViewPointer {
     ml::CPnt16 mPos; // 0x0

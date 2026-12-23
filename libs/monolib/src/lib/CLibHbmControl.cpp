@@ -3,6 +3,7 @@
 #include "monolib/device.hpp"
 #include "monolib/core.hpp"
 #include "monolib/work.hpp"
+#include <revolution/os/OSFastCast.h>
 
 CLibHbmControl* CLibHbmControl::spInstance;
 
@@ -29,29 +30,107 @@ bool CLibHbmControl::isActive(){
     return hbmControl->mHbmPhase == 3;
 }
 
-// Advances the HBM (Home Button Menu) state machine each frame.
-// Phase 0: load arc file   → 1
-// Phase 1: wait for file I/O, countdown timer, then → 2 (or back to 0 on error)
-// Phase 2: init HBM system  → 3
-// Phase 3: active - polls WPAD controllers, processes HBM button selections
+// Keeps a cursor coordinate on the screen.
+static inline f32 clampToScreen(f32 pos){
+    if(pos > 1.0f) pos = 1.0f;
+    else if(pos < -1.0f) pos = -1.0f;
+    return pos;
+}
+
+// Moves a cursor along one axis.
+static inline void moveAxis(f32& pos, f32 distance){
+    pos = clampToScreen(distance + pos);
+}
+
+// Gives the menu the state of one remote. The D-pad and the left stick of a classic
+// controller move its cursor; otherwise the remote points at the screen.
+inline void CLibHbmControl::updateController(int index){
+    u8 devType = CDeviceRemotePad::getWpadStatus(index)->dev_type;
+    mHBMControllerData.wiiCon[index].kpad = nullptr;
+    mHBMControllerData.wiiCon[index].use_devtype = devType;
+
+    if(!CDeviceRemotePad::isConnected(index)) return;
+    if(devType > WPAD_DEV_CLASSIC && devType != WPAD_DEV_FUTURE) return;
+
+    mHBMControllerData.wiiCon[index].kpad = CDeviceRemotePad::getWpadStatus(index);
+    bool moved = false;
+    CPad* pad = CPadManager::getPad(index);
+
+    if(devType == WPAD_DEV_CLASSIC){
+        f32 speed = 0.03515625f;
+
+        u32 direction = pad->mHeldButtonFlags & PAD_INPUT_FLAG_DPAD;
+        if(direction != 0){
+            f32 diagonal = 0.70710677f * speed;
+            f32 y, x;
+            y = x = 0.0f;
+            switch(direction){
+                case PAD_INPUT_FLAG_LEFT:
+                    x = -speed;
+                    break;
+                case PAD_INPUT_FLAG_RIGHT:
+                    x = speed;
+                    break;
+                case PAD_INPUT_FLAG_UP:
+                    y = -speed;
+                    break;
+                case PAD_INPUT_FLAG_DOWN:
+                    y = speed;
+                    break;
+                case PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_UP:
+                    x = -diagonal;
+                    y = -diagonal;
+                    break;
+                case PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_UP:
+                    x = diagonal;
+                    y = -diagonal;
+                    break;
+                case PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_DOWN:
+                    x = -diagonal;
+                    y = diagonal;
+                    break;
+                case PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_DOWN:
+                    x = diagonal;
+                    y = diagonal;
+                    break;
+            }
+            moveAxis(getCursorX(index), x);
+            moveAxis(getCursorY(index), y);
+            moved = true;
+        }
+
+        if(pad->mLStickXRaw != 0.0f || pad->mLStickYRaw != 0.0f){
+            f32 x = pad->mLStickXRaw / 16.0f;
+            f32 y = pad->mLStickYRaw / 16.0f;
+            moveAxis(getCursorX(index), x);
+            f32& pos = getCursorY(index);
+            pos = clampToScreen(pos - y);
+            moved = true;
+        }
+    }
+
+    if(!moved && pad->mWpadData.mDpdValidFg > 0){
+        const Vec2& pos = mHBMControllerData.wiiCon[index].kpad->pos;
+        getCursorX(index) = pos.x;
+        getCursorY(index) = pos.y;
+    }
+}
+
+// Runs the Home Button Menu: loads its files, starts it, then feeds it the remotes and
+// carries out the chosen button.
 void CLibHbmControl::wkUpdate(){
     switch(mHbmPhase){
         case 0:
             CLibHbm::loadHbmArcFile();
-            mWaitTimer = 0xD2;
             mHbmPhase++;
+            mWaitTimer = 210;
             break;
         case 1:
-            if(!CDeviceFileCri::getInstance()->isException()){
-                mWaitTimer--;
-                if(mWaitTimer <= 0){
-                    wkSetEvent(CWorkThread::EVT_NONE);
-                }
-
+            // Give up when the files do not arrive in time.
+            if(!CDeviceFileCri::getInstance()->isException() && --mWaitTimer <= 0){
+                wkSetEvent(CWorkThread::EVT_NONE);
                 break;
             }
-
-            wkSetEvent(CWorkThread::EVT_NONE);
 
             if(CLibHbm::checkFlag6()){
                 mHbmPhase = 0;
@@ -64,51 +143,83 @@ void CLibHbmControl::wkUpdate(){
             mHbmPhase++;
             break;
         case 3:
-            for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
-                CWpadStatus* wpadStatus = CDeviceRemotePad::getWpadStatus(i);
+            for(u32 i = 0; i < WPAD_MAX_CONTROLLERS; i++){
+                updateController(i);
+            }
 
+            HBMUpdateSound();
+
+            switch(HBMCalc(&mHBMControllerData)){
+                case HBM_SELECT_HOMEBTN:
+                    wkSetEvent(CWorkThread::EVT_NONE);
+                    break;
+                case HBM_SELECT_BTN1:
+                    CWorkSystem::callExitFunc();
+                    VISetBlack(TRUE);
+                    VIFlush();
+                    VIWaitForRetrace();
+                    VIWaitForRetrace();
+                    OSReturnToMenu();
+                    break;
+                case HBM_SELECT_BTN2:
+                    CWorkSystem::callExitFunc();
+                    VISetBlack(TRUE);
+                    VIFlush();
+                    VIWaitForRetrace();
+                    VIWaitForRetrace();
+                    OSRestart(0);
+                    break;
             }
             break;
-        default:
-            break;
-    }
-
-    HBMUpdateSound();
-
-    HBMSelectBtnNum selectBtnNum = HBMCalc(&mHBMControllerData);
-
-    switch(selectBtnNum){
-        case HBM_SELECT_HOMEBTN:
-            wkSetEvent(CWorkThread::EVT_NONE);
-            break;
-        case HBM_SELECT_BTN1:
-            CWorkSystem::callExitFunc();
-            VIWaitForRetrace();
-            VIWaitForRetrace();
-            VIWaitForRetrace();
-            VIWaitForRetrace();
-            OSReturnToMenu();
-            break;
-        case HBM_SELECT_BTN2:
-            CWorkSystem::callExitFunc();
-            VISetBlack(1);
-            VIFlush();
-            VIWaitForRetrace();
-            VIWaitForRetrace();
-            OSRestart(0);
-            break;
-        default:
-            break;
     }
 }
 
+// Darkens the view and draws the menu over it.
 void CLibHbmControl::wkRender(){
-    
+    CDeviceGX::getCacheInstance()->resetGXStateA();
+
+    CDrawGX draw;
+    draw.setZCompare(0);
+    draw.setZWriteEnable(0);
+    draw.setCol(ml::CCol4(0.0f, 0.0f, 0.0f, 0.6f));
+    draw.begin(PRIM_QUADS, 1);
+    draw.add(CView::getCurrentView()->getClientRect());
+    draw.end();
+
+    if(isActive()){
+        GXClearVtxDesc();
+        GXSetVtxAttrFmt(GX_VTXFMT4, GX_VA_POS, GX_POS_XY, GX_F32, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT4, GX_VA_CLR0, GX_CLR_RGB, GX_RGB8, 0);
+        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+        GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+        GXSetNumChans(1);
+        GXSetNumTexGens(0);
+        GXSetNumTevStages(1);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+        GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+        GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
+        GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+        GXSetCurrentMtx(GX_PNMTX1);
+
+        Mtx44 proj;
+        if(!CDeviceVI::isWideAspectRatio()){
+            f32 x = CDeviceVI::getRenderModeObj()->viWidth / 670.0f;
+            f32 y = 1.0f;
+            C_MTXOrtho(proj, 228.0f * y, 228.0f * -y, 304.0f * -x, 304.0f * x, 0.0f, 500.0f);
+        }else{
+            f32 x = CDeviceVI::getRenderModeObj()->viWidth / 686.0f;
+            f32 y = 1.0f;
+            C_MTXOrtho(proj, 228.0f * y, 228.0f * -y, 416.0f * -x, 416.0f * x, 0.0f, 500.0f);
+        }
+        GXSetProjection(proj, GX_ORTHOGRAPHIC);
+
+        OSInitFastCast();
+        HBMDraw();
+    }
+
+    CDeviceGX::getCacheInstance()->resetGXStateA();
+    CViewRoot::updateViewRoot();
 }
-
-
-
-/* create disabled */
 
 bool CLibHbmControl::wkStandbyLogin() {
     CView* view = pssCreateView(mName.c_str(), CDesktop::getView(), 0);

@@ -17,28 +17,6 @@
 // ---------------------------------------------------------------------------
 extern "C" {
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-
-
-// TU-local view of CREvtEffect.hpp's CEffectInst (only fields touched here).
-// Copied verbatim for layout; CREvtEffect.hpp itself is not includable here
-// (its __ptmf_null clashes with CVision.hpp's when co-visible).
-struct CEffectInst {
-    /* 0x00 */ u16 mFlags;
-    /* 0x02 */ u8 mPad2[0x12];
-    /* 0x14 */ void* mParent;
-    /* 0x18 */ u8 mPad18[0x4];
-    /* 0x1C */ s32 mRot[3];
-    /* 0x28 */ s32 mRotScaled[3];
-    /* 0x34 */ s32 mScale[3];
-    /* 0x40 */ s32 mScale2[3];
-    /* 0x4C */ s32 mFloat4C;
-    /* 0x50 */ f32 mPosX;
-    /* 0x54 */ u8 mPad54[0x4];
-    /* 0x58 */ u8 mPriority;
-    /* 0x59 */ u8 mField59;
-    /* 0x5A */ u8 mPad5A[0x2];
-    /* 0x5C */ s32 mMode;
-};
 }
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 

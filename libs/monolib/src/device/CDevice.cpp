@@ -14,10 +14,6 @@ using namespace ml;
 // in this TU (vtables, RTTI records, base lists and type-name strings) is
 // emitted by MWCC from the real CDevice / CDeviceException hierarchy.
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 
 // Retail keeps this class TU-local (anonymous namespace).
 namespace {

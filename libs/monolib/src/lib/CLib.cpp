@@ -18,29 +18,6 @@ CLib* CLib::getInstance(){
     return spInstance;
 }
 
-// Inline copy of CWorkThread::isRunning() visible only in this TU (same trick
-// as CLibVM.cpp / CDeviceGX.cpp): the retail isInitialized inlines the member
-// call with the this-arg bound to the instance, which births the global load
-// before the find-loop index (inst=r6 / index=r7). CWorkRoot.cpp keeps the
-// strong out-of-line definition.
-inline bool CWorkThread::isRunning() const {
-    bool exception;
-    if (mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        exception = mMsgQueue.find(EVT_EXCEPTION) >= 0;
-    }
-
-    bool result = false;
-    if (!exception) {
-        bool stateOK = mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN;
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
-}
-
 bool CLib::isInitialized(){
     if(!spInstance->isRunning()) return false;
     if(CLibHbm::getInstance() == nullptr) return false;

@@ -922,6 +922,8 @@ int totalItem(VMThread* pThread) {
 // defaults -1), then for each equip slot 0..4 syncs the character record and
 // (for party characters 1-11) the inventory entry.
 int equipItem(VMThread* vmThread) {
+    CItemData* slotRec;
+    bool keepCurrent;
     int idx = 2;
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
 
@@ -935,6 +937,7 @@ int equipItem(VMThread* vmThread) {
         return 0;
     }
 
+    int changed = 0;
     int slots[5];
     slots[0] = id0;
     slots[1] = id1;
@@ -945,10 +948,9 @@ int equipItem(VMThread* vmThread) {
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
     cf::CtrlObjectParamSlots* mgrData = CtrlObjectParam_GetSlotTableBase();
     int inParty = mgrData->hasValue(charId);
-    int changed = 0;
 
     for (int slot = 0; slot <= 4; slot++) {
-        CItemData* slotRec = charData->equip.getItem(slot);
+        slotRec = charData->equip.getItem(slot);
         int itemId = slots[slot];
         int requested = itemId;
         int act = 0;
@@ -962,7 +964,7 @@ int equipItem(VMThread* vmThread) {
                 act = 1;
             }
         } else {
-            bool keepCurrent = itemId < 0;
+            keepCurrent = itemId < 0;
             if (keepCurrent) {
                 // Negative id: read back the currently equipped id
                 itemId = charData->field_02[(u16)slot];
@@ -1022,6 +1024,7 @@ int equipItem(VMThread* vmThread) {
 
 // --- equipWeapon (us-8004a608) ---
 int equipWeapon(VMThread* pThread) {
+    CItemData* weaponSlot;
     int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int weaponId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
@@ -1030,7 +1033,7 @@ int equipWeapon(VMThread* pThread) {
     }
 
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)charId);
-    CItemData* weaponSlot = charData->equip.getItem(5);
+    weaponSlot = charData->equip.getItem(5);
 
     if (weaponSlot != NULL) {
         if (weaponId != (int)(weaponSlot->field_00 >> 20)) {

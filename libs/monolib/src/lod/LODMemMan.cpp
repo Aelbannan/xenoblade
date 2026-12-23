@@ -805,8 +805,7 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
 
     LOLDBufHdr* buf = (LOLDBufHdr*)field_0x5C;
     int chain;
-    s16 savedKind0;
-    s16 savedKind1;
+    s16 savedKind[2];
     if (getScnRootPtr(mView_1C)->mInBloomPass != 0) {
         if (opaque == 0) return;
         if (field_0x68 & 0x8) {
@@ -819,13 +818,10 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
                     value = 255.0f * ((field_0x8C - field_0x88) / field_0x8C);
                 }
                 u16 kind = value;
-                if (mShrinkElems[0] != 0) {
-                    savedKind0 = mShrinkElems[0]->field_0xE;
-                    mShrinkElems[0]->field_0xE = kind;
-                    if (mShrinkElems[1] != 0) {
-                        savedKind1 = mShrinkElems[1]->field_0xE;
-                        mShrinkElems[1]->field_0xE = kind;
-                    }
+                for (int i = 0; i < 2; i++) {
+                    if (mShrinkElems[i] == 0) break;
+                    savedKind[i] = mShrinkElems[i]->field_0xE;
+                    mShrinkElems[i]->field_0xE = kind;
                 }
             }
         } else {
@@ -868,26 +864,29 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
     setLodFadeScalars(field_0xBE, mChannels[0], mChannels[1], mChannels[2]);
 
     if (mHeadClr[chain] != 0) {
-        LodObjectIndex = chain;
-        int idx = mHeadClr[chain]->field_0x1A;
-        while (idx != sLodLinkSentinel[0]) {
-            LODElem20* elem = &field_0x4[idx];
-            if (!(elem->field_0x0 & (4 << chain))) {
-                f32 dist = elem->field_0x4;
-                sLodThresholdDist = dist;
-                sLodEntryKeyThreshold = (s16)dist;
-                if (elem->field_0x0 & (0x200 << chain)) {
-                    LodObjectIndex = chain - 1;
-                    LOD::UnkClass_8046368C::dispatchLodDraw(elem);
-                    LodObjectIndex = chain;
-                    if (elem->field_0x0 & 0x4000) {
+        // Retail tests the head a second time here.
+        if (mHeadClr[chain] != 0) {
+            LodObjectIndex = chain;
+            int idx = mHeadClr[chain]->field_0x1A;
+            while (idx != sLodLinkSentinel[0]) {
+                LODElem20* elem = &field_0x4[idx];
+                if (!(elem->field_0x0 & (4 << chain))) {
+                    f32 dist = elem->field_0x4;
+                    sLodThresholdDist = dist;
+                    sLodEntryKeyThreshold = (s16)dist;
+                    if (elem->field_0x0 & (0x200 << chain)) {
+                        LodObjectIndex = chain - 1;
+                        LOD::UnkClass_8046368C::dispatchLodDraw(elem);
+                        LodObjectIndex = chain;
+                        if (elem->field_0x0 & 0x4000) {
+                            LOD::UnkClass_8046368C::dispatchLodDraw(elem);
+                        }
+                    } else {
                         LOD::UnkClass_8046368C::dispatchLodDraw(elem);
                     }
-                } else {
-                    LOD::UnkClass_8046368C::dispatchLodDraw(elem);
                 }
+                idx = (u16)elem->mLinks[chain];
             }
-            idx = (u16)elem->mLinks[chain];
         }
     }
     if (mHeadSet[chain] != 0) {
@@ -905,10 +904,10 @@ void LOD::UnkClass_8046D144::updateSubViewFrame(const nw4r::math::MTX34* viewMtx
     LOD::UnkClass_804645CC::updateLodState();
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 
-    if (chain == 2 && (field_0x6C & 0x600) && mShrinkElems[0] != 0) {
-        mShrinkElems[0]->field_0xE = savedKind0;
-        if (mShrinkElems[1] != 0) {
-            mShrinkElems[1]->field_0xE = savedKind1;
+    if (chain == 2 && (field_0x6C & 0x600)) {
+        for (int i = 0; i < 2; i++) {
+            if (mShrinkElems[i] == 0) break;
+            mShrinkElems[i]->field_0xE = savedKind[i];
         }
     }
 }
@@ -1595,7 +1594,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 count, LODTypedElem* list)
         field_0x64[list->mElem >> 5] |= 1 << (list->mElem & 0x1F);
         f32 radiusSq = desc->field_0x38 * desc->field_0x38;
         if (radiusSq < distSq) {
-            f32 depth = nw4r::math::VEC3Dot(mViewDir, delta);
+            f32 depth = mViewDir.dot(delta);
             if (depth <= 0.0f) {
                 f32 along = depth * field_0x38;
                 if (radiusSq < along * along) {
@@ -1674,7 +1673,7 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
                 }
                 f32 radiusSq = desc->field_0x38 * desc->field_0x38;
                 if (radiusSq < distSq) {
-                    f32 depth = nw4r::math::VEC3Dot(mViewDir, delta);
+                    f32 depth = mViewDir.dot(delta);
                     if (depth <= 0.0f) {
                         f32 along = depth * field_0x38;
                         if (radiusSq < along * along) {

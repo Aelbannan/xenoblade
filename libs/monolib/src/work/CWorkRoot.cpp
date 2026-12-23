@@ -111,27 +111,16 @@ void CWorkRoot::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepen
     }
 }
 
-// Out-of-line definition to match retail bytecode.
-// Calls the standalone CMsgParam<8>::find symbol (like isEvent3) instead of
-// letting -ipa fold the find loop into this body.
-bool CWorkThread::isRunning() const {
-    bool exception;
-    if (mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        exception = (mMsgQueue.find(EVT_EXCEPTION) >= 0);
-    }
+// Updates one running thread; paused threads only when they take no events.
+static void updateThread(CWorkThread* pThread){
+    if(pThread->isRunning()){
+        bool busy = pThread->isPaused() || pThread->isEvent7() || pThread->isAppException();
 
-    bool result = false;
-    if (!exception) {
-        bool stateOK = (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-        if (stateOK) {
-            result = true;
+        if(!busy || pThread->checkFlag(CWorkThread::THREAD_FLAG_NO_EVENT)){
+            pThread->wkUpdate();
         }
     }
-    return result;
 }
-
 
 void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     reslist<CWorkThread*>* children = &pThread->mChildren;
@@ -176,30 +165,12 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     } while (foundShutdownThread);
 }
 
-// Out-of-line isEvent3: retail calls mMsgQueue.find rather than inlining it;
-// the header body would fold the find loop into callers.
-bool CWorkThread::isEvent3() const {
-    if (mFlags & THREAD_FLAG_EVT3)
-        return true;
-    return mMsgQueue.find(EVT_3) >= 0;
-}
-
-// Uses the out-of-line extern forms of isEvent3/isRunning (like standbyWork):
-// the header/TU bodies would fold under -ipa instead of emitting retail's bl.
-// -O4,s: reproduces the retail stmw/lmw r29 save/restore style.
 void CWorkRoot::updateWork(CWorkThread* pThread, bool arg1){
     // Early-return form: makes MWCC emit retail's xor./bne exit test.
     if(arg1 ^ pThread->isEvent3()){
         return;
     }
-    if(pThread->isRunning()){
-            // Idle threads and no-event-flagged threads tick themselves.
-            bool busy = pThread->isPaused() || pThread->isEvent7() || pThread->isAppException();
-
-            if(!busy || pThread->checkFlag(CWorkThread::THREAD_FLAG_NO_EVENT)){
-                pThread->wkUpdate();
-            }
-    }
+    updateThread(pThread);
 
     //Recursively call updateWork on this thread's children
     for(reslist<CWorkThread*>::iterator it = pThread->mChildren.begin(); it != pThread->mChildren.end(); it++){

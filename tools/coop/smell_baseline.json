@@ -322,9 +322,7 @@
   "libs/monolib/include/monolib/mpfsys/MPFDrawMdlNoColor.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {
-   "void_ptr": 2
-  },
+  "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047C034.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {
@@ -601,10 +599,7 @@
   },
   "libs/monolib/src/core/CViewFrame.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
-  "libs/monolib/src/core/CViewRoot.cpp": {
-   "c_style_ptr_cast": 1,
-   "goto_count": 15
-  },
+  "libs/monolib/src/core/CViewRoot.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
@@ -632,10 +627,7 @@
   "libs/monolib/src/device/CDevice.cpp": {
    "extern_cpp_decl": 1
   },
-  "libs/monolib/src/device/CDeviceClock.cpp": {
-   "c_style_ptr_cast": 1,
-   "goto_count": 1
-  },
+  "libs/monolib/src/device/CDeviceClock.cpp": {},
   "libs/monolib/src/device/CDeviceFile.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 3,
@@ -668,16 +660,11 @@
   },
   "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
   "libs/monolib/src/device/CDeviceGX.cpp": {
-   "c_style_ptr_cast": 1,
-   "goto_count": 1,
    "ptr_to_int_cast": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/device/CDeviceRemotePad.cpp": {},
-  "libs/monolib/src/device/CDeviceSC.cpp": {
-   "c_style_ptr_cast": 1,
-   "goto_count": 1
-  },
+  "libs/monolib/src/device/CDeviceSC.cpp": {},
   "libs/monolib/src/device/CDeviceVI.cpp": {},
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
   "libs/monolib/src/device/CFileHandle.cpp": {
@@ -773,9 +760,7 @@
    "reinterpret_cast": 2,
    "void_ptr": 14
   },
-  "libs/monolib/src/lib/CLibG3d.cpp": {
-   "goto_count": 1
-  },
+  "libs/monolib/src/lib/CLibG3d.cpp": {},
   "libs/monolib/src/lib/CLibHbm.cpp": {
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1,
@@ -788,12 +773,9 @@
    "reinterpret_cast": 1,
    "void_ptr": 3
   },
-  "libs/monolib/src/lib/CLibStaticData.cpp": {
-   "goto_count": 1
-  },
+  "libs/monolib/src/lib/CLibStaticData.cpp": {},
   "libs/monolib/src/lib/CLibVM.cpp": {
-   "extern_cpp_decl": 2,
-   "goto_count": 1
+   "extern_cpp_decl": 2
   },
   "libs/monolib/src/lib/Class_8045F858.cpp": {},
   "libs/monolib/src/lib/UnkClass_80460308.cpp": {
@@ -888,10 +870,8 @@
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 12,
-   "extern_cpp_decl": 5,
-   "ptr_pun_deref": 4,
-   "void_ptr": 2
+   "c_style_ptr_cast": 4,
+   "extern_cpp_decl": 5
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -902,8 +882,7 @@
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
    "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 5,
-   "ptr_to_int_cast": 1
+   "c_style_ptr_cast": 4
   },
   "libs/monolib/src/mpfsys/code_8047C034.cpp": {
    "c_style_prim_ptr_cast": 23,
@@ -1959,7 +1938,7 @@
    "extern_cpp_decl": 3,
    "goto_count": 14,
    "reg_local": 1,
-   "reinterpret_cast": 15
+   "reinterpret_cast": 8
   },
   "src/kyoshin/CTaskGame.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -1978,7 +1957,7 @@
   },
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {
-   "extern_c_nonlbl_decl": 9
+   "extern_c_nonlbl_decl": 8
   },
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
@@ -2373,13 +2352,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
-  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 3,
-   "goto_count": 12,
-   "reinterpret_cast": 4,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {},
   "src/kyoshin/cf/CfPadData.hpp": {},
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
@@ -2520,6 +2493,7 @@
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
   "src/kyoshin/cf/CtrlPc.cpp": {
+   "c_style_ptr_cast": 1,
    "extern_cpp_decl": 2,
    "reinterpret_cast": 1
   },
@@ -2529,7 +2503,6 @@
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
-   "goto_count": 1,
    "pseudo_member": 7,
    "ptr_to_int_cast": 1,
    "void_ptr": 7
@@ -2852,7 +2825,6 @@
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "goto_count": 1,
    "ptr_arith": 2,
@@ -2966,13 +2938,11 @@
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
-   "c_style_ptr_cast": 3,
-   "goto_count": 7,
-   "ptr_pun_deref": 6
+   "goto_count": 6
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "c_style_ptr_cast": 3,
@@ -3653,7 +3623,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 2,
    "reinterpret_cast": 9,
    "void_ptr": 2
@@ -7157,6 +7127,14 @@
    "to": 1,
    "date": "2026-12-23",
    "reason": "getData is the one accessor for file start plus stored offset"
+  },
+  {
+   "tu": "src/kyoshin/cf/CtrlPc.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "Not new: the same downcast of findObjectById was written with a cf:: qualifier that the scanner does not count"
   }
  ]
 }

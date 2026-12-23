@@ -27,8 +27,7 @@ CScnBloom::~CScnBloom() {}
 // ============================================================================
 void CScnBloom::drawFilter(CScn* scene) {
     CView* view = CView::getCurrentView();
-    ml::CRect rect;
-    CView::insetRectToView(rect, view);
+    ml::CRect16 rect = view->getScreenClientRect();
 
     if (mColor.a) {
         CScnTexWorkMan* texWork = scene->mTexWorkMan;
@@ -67,13 +66,13 @@ void CScnBloom::drawFilter(CScn* scene) {
             GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)mUnk18, (GXTexFilter)mUnk1C);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
-            ml::CRect rect2;
+            ml::CRect16 rect2;
             rect2.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
             drawTexturedQuad(&rect2, &col2, &col3);
 
             ExtendedTexObj* bufs[10];
             memset(bufs, 0, sizeof(bufs));
-            ml::CRect rc;
+            ml::CRect16 rc;
             rc.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
             int count = extractBright(texWork, bufs, 10, &rc, 1);
 

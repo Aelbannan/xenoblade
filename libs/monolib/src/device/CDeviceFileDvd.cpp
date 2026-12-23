@@ -7,10 +7,6 @@
 #include <revolution/DVD.h>
 #include <string.h>
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 CDeviceFileDvd::CDeviceFileDvd(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
     mState = 0;

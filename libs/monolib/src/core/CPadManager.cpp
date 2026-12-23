@@ -561,4 +561,6 @@ CPad* CPadManager::getMainGCPad(){
     return sPadDataSlots[0]->mMainGCPad;
 }
 
-CPad* CPadManager_GetPadSlot(int index) { return &sPadDataSlots[0]->mPads[index]; }
+CPad* CPadManager::getPad(int index){
+    return &sPadDataSlots[0]->mPads[index];
+}

@@ -59,54 +59,8 @@ CDeviceGX* CDeviceGX::getInstance(){
     return spInstance;
 }
 
-struct DeviceGxMsgQueueData {
-    u8 pad[0x1A4];               // CWorkThread prefix through mMsgQueue.mEntries
-    CMsgParamEntry* mArrayPtr;   // 0x1A4
-    u32 mFront;                  // 0x1A8
-    u32 mSize;                   // 0x1AC
-    u32 mCapacity;               // 0x1B0
-};
-// Mirrors CMsgParam<8>::find (see CWorkRoot.cpp, FULL_MATCH); the scan is
-// written directly in the body with a goto-gate walk (sunk -1, aliased
-// index), reproducing the retail-inlined shape with no bl. Loop index is
-// declared before the queue view it dereferences so MWCC colors inst=r6 /
-// i=r7 as retail does (isInitialized inlined-find family recipe).
-// NOTE: CDeviceBase declares its own mFlags at 0x1C4 shadowing
-// CWorkThread::mFlags at 0x7C -- retail tests bit 4 of the 0x7C word, so the
-// flag read must qualify CWorkThread:: explicitly. Likewise the state read
-// targets CWorkThread::mState (0x48).
-bool CDeviceGX::isInitialized(){
-    const CDeviceGX* inst = spInstance;
-
-    bool exception;
-    if (inst->CWorkThread::mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        const DeviceGxMsgQueueData* queue = (const DeviceGxMsgQueueData*)inst;
-        int found;
-        u32 i = 0;
-        for (; i < queue->mSize; i++) {
-            if (queue->mArrayPtr[(queue->mFront + i) % queue->mCapacity].command == EVT_EXCEPTION) {
-                found = (int)i;
-                goto merged;
-            }
-        }
-        found = -1;
-merged:
-        exception = found >= 0;
-    }
-    bool result = false;
-    if (!exception) {
-        bool stateOK = true;
-        int state = inst->CWorkThread::mState;
-        if (state != THREAD_STATE_LOGIN && state != THREAD_STATE_RUN) {
-            stateOK = false;
-        }
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
+bool CDeviceGX::isInitialized() {
+    return spInstance->isRunning();
 }
 
 void CDeviceGX::setDevicesInitializedFlag(bool state){

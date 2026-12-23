@@ -20,33 +20,7 @@ CLibG3d* CLibG3d::getInstance() {
 }
 
 bool CLibG3d::isInitialized() {
-    // G3D counts as "not initialized" while an exception is pending, or while
-    // an EVT_EXCEPTION message is still queued waiting to be processed.
-    CLibG3d* inst = spInstance;
-    bool busy;
-    if (inst->checkFlag(THREAD_FLAG_EXCEPTION)) {
-        busy = true;
-    } else {
-        // Scan the message queue for a pending EVT_EXCEPTION. Written inline
-        // (mirroring CMsgParam::find()) rather than as a member call so the
-        // scan index stays a direct local - an inlined callee's index would
-        // otherwise win the r6/r7 split and break the retail register layout.
-        CMsgParam<8>* q = &inst->mMsgQueue;
-        int i;
-        int foundIndex;
-        for (i = 0; i < q->mRing.mSize; i++) {
-            if (q->mRing.mArrayPtr[(q->mRing.mFront + i) % q->mRing.mCapacity].command == EVT_EXCEPTION) {
-                foundIndex = i;
-                goto done;
-            }
-        }
-        foundIndex = -1;  // not found
-    done:
-        busy = foundIndex >= 0;
-    }
-    return !busy
-        && (inst->mState == THREAD_STATE_LOGIN
-            || inst->mState == THREAD_STATE_RUN);
+    return spInstance->isRunning();
 }
 
 bool CLibG3d::wkStandbyLogin() {

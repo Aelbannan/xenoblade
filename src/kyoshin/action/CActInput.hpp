@@ -1,5 +1,6 @@
 #pragma once
 #include <types.h>
+#include "monolib/util/flagword.hpp"
 
 // Action-input interface: the controller queried by the action system
 // (cf::CtrlBase and its CtrlAct/CtrlEnemy/CtrlNpc/CtrlPc subclasses).
@@ -43,7 +44,7 @@ public:
     f32 getField14() { return mField14; }
     f32 getMoveAngle() const { return mFieldC; } // name-guess
 
-    u32 mField4;  // 0x04 input flag word (reset every updateInput)
+    ml::CFlags<u32> mField4;  // 0x04 input flag word (reset every updateInput)
     f32 mField8;  // 0x08
     f32 mFieldC;  // 0x0C
     f32 mField10; // 0x10

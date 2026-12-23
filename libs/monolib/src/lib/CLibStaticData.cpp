@@ -27,47 +27,8 @@ CLibStaticData* CLibStaticData::getInstance(){
     return spInstance;
 }
 
-// True once the singleton thread has logged in and started running and no
-// EVT_EXCEPTION is pending -- either flagged in mFlags or still queued in the
-// message ring. The member isRunning() is inlined with 'this' bound to the
-// singleton global.
 bool CLibStaticData::isInitialized(){
-    const CLibStaticData* inst = spInstance;
-
-    bool exception;
-    if (inst->mFlags & THREAD_FLAG_EXCEPTION) {
-        exception = true;
-    } else {
-        // Inlined CMsgParam<8>::find(EVT_EXCEPTION): ring walk over the real queue.
-        const CMsgParam<8>* queue = &inst->mMsgQueue;
-        int found;
-        u32 i = 0;
-        for (; i < queue->mRing.mSize; i++) {
-            if (queue->mRing.mArrayPtr[(queue->mRing.mFront + i) % queue->mRing.mCapacity].command == EVT_EXCEPTION) {
-                found = (int)i;
-                goto merged;
-            }
-        }
-        found = -1;
-merged:
-        exception = found >= 0;
-    }
-
-    // Running once the thread has logged in and started running. Note this
-    // reads CWorkThread::mState (0x48), not the derived-class CLibStaticData
-    // state machine field that shadows it.
-    bool result = false;
-    if (!exception) {
-        bool stateOK = true;
-        int state = inst->CWorkThread::mState;
-        if (state != THREAD_STATE_LOGIN && state != THREAD_STATE_RUN) {
-            stateOK = false;
-        }
-        if (stateOK) {
-            result = true;
-        }
-    }
-    return result;
+    return spInstance->isRunning();
 }
 
 void CLibStaticData::saveStaticFileArray(StaticArcFileData* pList){

@@ -135,14 +135,12 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
     if (CDesktop::getException() != nullptr) {
         WORK_ID viewID = CDesktop::getView()->mWorkID;
         CWorkThread* parent = CDesktop::getException();
-        CException* result = new (CWorkThreadSystem::getWorkMem()) CException("CException", parent);
-        CWorkUtil::entryWork(result, parent, false);
+        CException* result = CException::create("CException", parent);
         result->unk1E4 = viewID;
         exception = result->validateExceptionType();
     } else {
         CWorkThread* parent = CDevice::getException();
-        CException* result = new (CWorkThreadSystem::getWorkMem()) CException("CException", parent);
-        CWorkUtil::entryWork(result, parent, false);
+        CException* result = CException::create("CException", parent);
         exception = result->validateExceptionType();
         CWorkRoot::setException(exception);
     }

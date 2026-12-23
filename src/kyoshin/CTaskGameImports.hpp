@@ -65,7 +65,6 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 void CTaskGame_resetStream();
 // cf::CTaskGameCf::startMode1New is a real member (declared in
 // kyoshin/cf/CTaskGameCf.hpp).
-extern "C" void startMode2Con(cf::CTaskGameCf* instance);
 // Sound-state reset helper (flat retail name; defined in code_80187F14.cpp).
 // Retail CTaskGame_resetStream calls it behind the unk68 bit 0x80 gate.
 
@@ -88,9 +87,6 @@ extern "C" u32 hasOptionMenu();
 extern "C" void DevFile_SetByteA9(u8 value);
 // Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
 // names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
-// Default caption/title string data (.data); setLoadingCaption / CTaskGame::moveSetCaption
-// index into it for the empty-caption fallback (offsets 0x6D / 0x8A).
-extern char lbl_eu_804FA890[];
 
 // cf::CfGameManager controller-type query (flat retail name): the call site
 // must load r3=-1 before the bl, so bind the caller's shape directly (the
@@ -138,23 +134,6 @@ struct CTaskGameFlags68 {
 // vec4 setter call (lbl_eu_80665D6C, .sdata2); the shared zero argument is a
 // source 0.0f literal.
 extern const f32 lbl_eu_80665D6C;
-
-// FixStr<32> view of the caption buffer at CTaskGame +0x104 (mLength at
-// +0x124); CTaskGame::moveSetCaption assigns the default caption through this view.
-// The declared CTaskGame fields at 0x104/0x124 stay byte/u32 so the ctor
-// init list is untouched.
-struct CTaskGameCaptionStr {
-    u8 pad[0x104]; /* 0x00 */
-    ml::FixStr<32> str;   // +0x104 (mLength at +0x124) /* 0x104 */
-};
-
-// FixStr<64> view of the caption buffer at CTaskGame +0x130 (mString at
-// +0x130, mLength at +0x170); CTaskGame_resetStream re-seeds it with the default
-// caption (retail strlen+strcpy shape).
-struct CTaskGameCaption130 {
-    u8 pad[0x130]; /* 0x00 */
-    ml::FixStr<64> str;   // +0x130 (mLength at +0x170) /* 0x130 */
-};
 
 
 
@@ -207,11 +186,6 @@ void DevFile_SubstLangPath(char* str);
 // CTaskREvent.hpp).
 // Global flag word raised to 0x10000000 by retail CTaskGame::moveStartMission after the
 // cf::CTaskGameCf create call.
-// FixStr<32> append helpers (flat retail names; defined later in this TU
-// with C linkage): retail CTaskGame::moveStartMission appends the mission-caption suffix
-// segments through them.
-char* CTaskGame_strAppend(ml::FixStr<32>* str, const char* s);
-char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s);
 
 
 
@@ -222,10 +196,10 @@ class CLoad;
 class CBattery;
 extern CLoad* gLoadScreen;
 extern CBattery* gBatteryDisplay;
-extern u32 gLoadStep;
-extern u32 gLoadIdleCounter;
-extern u32 gLoadTimeoutCounter;
-extern u32 gLoadDelayCounter;
+extern s32 gLoadStep;
+extern s32 gLoadIdleCounter;
+extern s32 gLoadTimeoutCounter;
+extern s32 gLoadDelayCounter;
 extern const f32 lbl_eu_80665D78;
 
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).

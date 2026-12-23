@@ -66,11 +66,10 @@ public:
     // Battle-UI child task type (retail nested class).
     class CTest : public CTTask<CTest> {
     public:
-        ~CTest();
-        void Init();
-        void Term();
-        void Move();
-        void Draw();
+        virtual void Init();
+        virtual void Term();
+        virtual void Move();
+        virtual void Draw();
     };
 
 private:

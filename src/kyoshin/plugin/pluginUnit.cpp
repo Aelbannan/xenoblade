@@ -145,99 +145,6 @@ int getEneHpRate(VMThread* pThread) {
     return 1;
 }
 
-
-/// Script command: check whether the PC actor with the given id is currently
-/// performing an arts attack matching the given arts type. Returns 1 if the
-/// actor is attacking with the specified arts, 2 otherwise. The check queries
-/// the actor's arts-state sub-object (at offset 4) via testActorStatus with
-/// selector 0xa, then compares the matched entry's field_0x77 byte against
-/// the provided arts type.
-int onPcArtsAttack(VMThread* pThread) {
-    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findObjB28ById(id);
-
-    VMArg result;
-    result.type = VM_TYPE_FALSE;
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
-        if (hasEnteredState(actor, 10)) {
-            cf::CAttackParam* attack = actor->CActorParam_getBattleStats()->unk50;
-            if (attack != nullptr && artsType == attack->unk77) {
-                result.type = VM_TYPE_TRUE;
-            }
-        }
-    }
-    vmRetValSet(pThread, &result);
-    return 1;
-}
-
-/// Script command: set a battle-state entry on an enemy actor. Resolves the
-/// actor by id (arg 2) via findObjB48ById (ENE list lookup), then populates a
-/// CBattleStateEntry struct from the remaining optional arguments and
-/// dispatches it to CBattleManager::runBattleEvent.
-int setEneBtlState(VMThread* pThread) {
-    int idx = 3;
-    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int state = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int time = getOptInt(pThread, idx, 0);
-    int value = getOptInt(pThread, idx, 0);
-    int arg6 = getOptInt(pThread, idx, 0);
-    int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
-
-    cf::CfObjectActor* actor = findObjB48ById(id);
-    if (actor != nullptr) {
-        CBattleStateEntry entry;
-        memset(&entry, 0, sizeof(entry));
-        entry.unk00 = actor->getTargetId();
-        entry.unk04 = 0;
-        entry.unk0C = state;
-        entry.unk10 = value;
-        entry.unk14 = arg6;
-        entry.unk20 = time;
-        entry.unk24 = arg7;
-        cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
-    }
-    return 0;
-}
-
-/// Script command: check whether the enemy actor with the given id is
-/// performing an arts attack matching the given arts type. Mirrors
-/// onPcArtsAttack but resolves the actor via findObjB48ById (ENE list lookup)
-/// and includes extra mode-based logic that checks the battle manager's
-/// current target.
-int onEneArtsAttack(VMThread* pThread) {
-    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    // 0: any attack, 1: only the one shown in a vision, 2: only once that vision has bit 0x4000 set.
-    int mode = vmArgOmitChk(pThread, 3) ? 0 : vmArgIntGet(4, vmArgPtrGet(pThread, 3));
-    cf::CfObjectActor* actor = findObjB48ById(id);
-
-    VMArg result;
-    result.type = VM_TYPE_FALSE;
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
-        if (hasEnteredState(actor, 10)) {
-            cf::CAttackParam* attack = actor->CActorParam_getBattleStats()->unk50;
-            if (attack != nullptr && artsType == attack->unk77) {
-                if (mode == 1) {
-                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-                    if (vision != nullptr && vision->getSubObject() == attack) {
-                        result.type = VM_TYPE_TRUE;
-                    }
-                } else if (mode == 2) {
-                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-                    if (vision != nullptr && vision->getSubObject() == attack && (vision->field_824 & 0x4000)) {
-                        result.type = VM_TYPE_TRUE;
-                    }
-                } else {
-                    result.type = VM_TYPE_TRUE;
-                }
-            }
-        }
-    }
-    vmRetValSet(pThread, &result);
-    return 1;
-}
-
 /// Script command: set a battle-state entry on a player character actor.
 /// Resolves the actor by id (arg 2) via findObjB28ById (PC list lookup),
 /// then populates a CBattleStateEntry struct and dispatches it to
@@ -271,6 +178,49 @@ int setPcBtlState(VMThread* pThread) {
     return 0;
 }
 
+// Script command: clear a battle-state flag on a player actor. Resolves the
+// actor by id (arg 2) and, if the actor exists, dispatches the clear to the
+// battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
+int clearPcBtlState(VMThread* pThread) {
+    int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    cf::CfObjectActor* actor = findObjB28ById(id1);
+    if (actor != nullptr) {
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        bm->clearActorStatus(actor, (u32)id2);
+    }
+    return 0;
+}
+
+/// Script command: set a battle-state entry on an enemy actor. Resolves the
+/// actor by id (arg 2) via findObjB48ById (ENE list lookup), then populates a
+/// CBattleStateEntry struct from the remaining optional arguments and
+/// dispatches it to CBattleManager::runBattleEvent.
+int setEneBtlState(VMThread* pThread) {
+    int idx = 3;
+    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int state = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int time = getOptInt(pThread, idx, 0);
+    int value = getOptInt(pThread, idx, 0);
+    int arg6 = getOptInt(pThread, idx, 0);
+    int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+
+    cf::CfObjectActor* actor = findObjB48ById(id);
+    if (actor != nullptr) {
+        CBattleStateEntry entry;
+        memset(&entry, 0, sizeof(entry));
+        entry.unk00 = actor->getTargetId();
+        entry.unk04 = 0;
+        entry.unk0C = state;
+        entry.unk10 = value;
+        entry.unk14 = arg6;
+        entry.unk20 = time;
+        entry.unk24 = arg7;
+        cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
+    }
+    return 0;
+}
+
 // Script command: clear a battle-state flag on an enemy actor. Resolves the
 // actor by id (arg 2) and, if the actor exists, dispatches the clear to the
 // battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
@@ -285,6 +235,70 @@ int clearEneBtlState(VMThread* pThread) {
         bm->clearActorStatus(actor, (u32)id2);
     }
     return 0;
+}
+
+/// Script command: check whether the PC actor with the given id is currently
+/// performing an arts attack matching the given arts type. Returns 1 if the
+/// actor is attacking with the specified arts, 2 otherwise. The check queries
+/// the actor's arts-state sub-object (at offset 4) via testActorStatus with
+/// selector 0xa, then compares the matched entry's field_0x77 byte against
+/// the provided arts type.
+int onPcArtsAttack(VMThread* pThread) {
+    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    cf::CfObjectActor* actor = findObjB28ById(id);
+
+    VMArg result;
+    result.type = VM_TYPE_FALSE;
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
+        if (hasEnteredState(actor, 10)) {
+            cf::CAttackParam* attack = actor->CActorParam_getBattleStats()->unk50;
+            if (attack != nullptr && artsType == attack->unk77) {
+                result.type = VM_TYPE_TRUE;
+            }
+        }
+    }
+    vmRetValSet(pThread, &result);
+    return 1;
+}
+
+/// Script command: check whether the enemy actor with the given id is
+/// performing an arts attack matching the given arts type. Mirrors
+/// onPcArtsAttack but resolves the actor via findObjB48ById (ENE list lookup)
+/// and includes extra mode-based logic that checks the battle manager's
+/// current target.
+int onEneArtsAttack(VMThread* pThread) {
+    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    // 0: any attack, 1: only the one shown in a vision, 2: only once that vision has bit 0x4000 set.
+    int mode = vmArgOmitChk(pThread, 3) ? 0 : vmArgIntGet(4, vmArgPtrGet(pThread, 3));
+    cf::CAttackParam* attack;
+    cf::CfObjectActor* actor = findObjB48ById(id);
+
+    VMArg result;
+    result.type = VM_TYPE_FALSE;
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
+        if (hasEnteredState(actor, 10)) {
+            attack = actor->CActorParam_getBattleStats()->unk50;
+            if (attack != nullptr && artsType == attack->unk77) {
+                if (mode == 1) {
+                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                    if (vision != nullptr && vision->getSubObject() == attack) {
+                        result.type = VM_TYPE_TRUE;
+                    }
+                } else if (mode == 2) {
+                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                    if (vision != nullptr && vision->getSubObject() == attack && (vision->field_824 & 0x4000)) {
+                        result.type = VM_TYPE_TRUE;
+                    }
+                } else {
+                    result.type = VM_TYPE_TRUE;
+                }
+            }
+        }
+    }
+    vmRetValSet(pThread, &result);
+    return 1;
 }
 
 // Script command: synchronize two enemy actors by copying a 4-byte field
@@ -346,18 +360,4 @@ int learnArts(VMThread* pThread) {
 
 void pluginUnitRegist() {
     vmPluginRegist("unit", sPluginUnitCommands);
-}
-
-// Script command: clear a battle-state flag on a player actor. Resolves the
-// actor by id (arg 2) and, if the actor exists, dispatches the clear to the
-// battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
-int clearPcBtlState(VMThread* pThread) {
-    int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findObjB28ById(id1);
-    if (actor != nullptr) {
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearActorStatus(actor, (u32)id2);
-    }
-    return 0;
 }

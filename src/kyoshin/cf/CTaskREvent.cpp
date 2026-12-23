@@ -1023,8 +1023,7 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
         result = CLibCri::isMovieGlobalPaused(mgr->mCri);
     }
     if (result != 0) return;
-    ml::CRect rect;
-    CView::fitRectToView(rect, view);
+    ml::CRect16 rect = view->getClientRect();
     CLibCri::renderMovie(this->mCri, rect);
 }
 

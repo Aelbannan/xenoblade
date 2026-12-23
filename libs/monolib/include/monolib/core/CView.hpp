@@ -158,10 +158,9 @@ public:
         mContextMsg.enqueue(msg);
     }
 
-    // Rect helpers: retail passes the target rect in r3 and the source view in
-    // r4, so they are class-scope statics (no `this`).
-    static void fitRectToView(ml::CRect& rect, CView* other);
-    static void insetRectToView(ml::CRect& rect, CView* other);
+    // Client area (the view without its insets), relative to the view and on the screen.
+    ml::CRect16 getClientRect() const;
+    ml::CRect16 getScreenClientRect() const;
 
     //0x0: vtable 1
     //0x4-1C4: CWorkThread

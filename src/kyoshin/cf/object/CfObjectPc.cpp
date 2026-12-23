@@ -272,85 +272,59 @@ void cf::CfObjectPc::setupActionTable() {
 // C linkage so the first gate probe reads the state pointer straight off
 // the incoming parameter register like retail (lwz r3, 0x4(r3)).
 void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
-    // Two gate probes against the +0x4 sub-object state getter, written as
-    // single expressions (CSuddenCommu idiom): the state word is copied into
-    // a local through the pointer returned by slot 0x30.
-    u32 st1;
-    u32 st2;
-    u32 st3;
-    int chk1 = testActorStatus(this, &(st1 = *CActorState::unk4->getStateData()), 0xE);
-    int chk2 = testActorStatus(this, &(st2 = *CActorState::unk4->getStateData()), 0x803);
-
-    int any = (chk1 | chk2) != 0;
-    int dd = refreshGauge(any);
-    if ((any | dd) != 0) {
-        if (this->CBattleState_isStatusActive(0x35)) {
-            this->CBattleState_clearStatusId(0x35);
-        }
-    } else {
-        // Count entries in the battle-manager list at +0x48.
-        cf::CBattleManager* bm =
-            static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
-        _reslist_node<cf::CfObjectActor*>* head = bm->mActorList3.mStartNodePtr;
-        int count = 0;
-        for (_reslist_node<cf::CfObjectActor*>* n = head->mNext; n != head; n = n->mNext) {
-            count++;
-        }
-        // Busy with any listed action -> clear action 0x35; idle -> install it.
-        if (count != 0 ||
-            this->CBattleState_isStatusActive(0x65) ||
-            this->CBattleState_isStatusActive(0x66) ||
-            this->CBattleState_isStatusActive(0x67) ||
-            this->CBattleState_isStatusActive(0x67) ||
-            this->CBattleState_isStatusActive(0x69) ||
-            this->CBattleState_isStatusActive(0x6a) ||
-            this->CBattleState_isStatusActive(0x6b) ||
-            this->CBattleState_isStatusActive(0x6c) ||
-            this->CBattleState_isStatusActive(0x6d)) {
-            if (this->CBattleState_isStatusActive(0x35)) {
-                this->CBattleState_clearStatusId(0x35);
-            }
-        } else {
+    // Status 0x35 is on while the player is idle outside of battle.
+    bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
+    busy |= refreshGauge(busy);
+    if (!busy) {
+        if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
+            !this->CBattleState_isStatusActive(0x65) &&
+            !this->CBattleState_isStatusActive(0x66) &&
+            !this->CBattleState_isStatusActive(0x67) &&
+            !this->CBattleState_isStatusActive(0x67) &&
+            !this->CBattleState_isStatusActive(0x69) &&
+            !this->CBattleState_isStatusActive(0x6a) &&
+            !this->CBattleState_isStatusActive(0x6b) &&
+            !this->CBattleState_isStatusActive(0x6c) &&
+            !this->CBattleState_isStatusActive(0x6d)) {
             if (!this->CBattleState_isStatusActive(0x35)) {
                 this->CBattleState_setBattleParam(0x35);
             }
+        } else {
+            if (this->CBattleState_isStatusActive(0x35)) {
+                this->CBattleState_clearStatusId(0x35);
+            }
+        }
+    } else {
+        if (this->CBattleState_isStatusActive(0x35)) {
+            this->CBattleState_clearStatusId(0x35);
         }
     }
 
-    // Gauge scale: slot 0x8C value times the global scale factor.
-    float gauge = this->cf::CfObjectMove::CfObject_getMoveSpeedRate();
-    float scaled = gmScene->getFrameDelta() * gauge;
-    CActorParam_updateTick(1, scaled);
+    CActorParam_updateTick(1, getFrameStep());
 
-    int chkFlag = testActorStatus(this, &(st3 = *CActorState::unk4->getStateData()), 1);
-    if (chkFlag != 0 && mTarget[0] != NULL) {
+    long active = hasActorStatus(1);
+    if (active != 0 && mTarget[0] != NULL) {
         mTarget[0]->field4EC |= 0x1000;
     }
 
-    // Player-only event handling (null-checked adjust to the move sub-object).
     if (this == cf::CfGameManager::getPlayer(0)) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100000)) {
-            // Distinct fake types per +0x3E9C dispatch so MWCC re-materializes
-            // addi r3, r31, 0x3E9C like retail instead of caching one temp.
-            if (chkFlag == 0 && this->checkStateFlags(1) == 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) {
+            if (active == 0 && this->checkStateFlags(1) == 0) {
                 if (mSubObj98 != NULL) {
-                    mSubObj98->flags7A4.set(0x8000);
+                    mSubObj98->flags7A4.set(0x80000000);
                 }
                 this->CfObject_refreshSubB0();
                 this->CfObject_updateMoveRate();
                 return;
             }
         } else {
-            if (chkFlag != 0 && UIWin_HasPendingUpdate(1) == 0) {
+            if (active != 0 && UIWin_HasPendingUpdate(1) == 0) {
                 dispatchItemLoad(3);
                 this->CObjectParam_signalActionEnd(0);
-                this->cf::CfObjectModel::CfObjectModel_bindModelTo(0,
-                    "JUhead");
+                this->CfObjectModel_bindModelTo(0, "JUhead");
             }
         }
     }
-    // Retail: direct bl to CfObjectMove::UnkVirtualFunc4 (alias runMoveUpdate).
-    // Class_ keeps the non-virtual bl; alias virtual-dispatch would grow size.
     this->cf::CfObjectMove::CfObject_UnkVirtualFunc4();
 }
 
@@ -479,6 +453,7 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
 // damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
 // matched row was applied.
 int cf::CfObjectPc::refreshGauge(int flag) {
+    CScn* scene;
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }
@@ -516,7 +491,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                 if (material != key) continue;
                 if (channel != BdatValue::toU16(getBdatStringColumnValue(bdat, "map", row))) continue;
                 u8 interval = BdatValue::toU8(getBdatStringColumnValue(bdat, "interval", row));
-                CScn* scene = gmScene;
+                scene = gmScene;
                 this->mDamageTimer += scene->getFrameDelta() * this->CfObject_getMoveSpeedRate();
                 if (this->mDamageTimer >= interval * 30) {
                 f32 baseDamage = BdatValue::toU8(getBdatStringColumnValue(bdat, "dmg", row));

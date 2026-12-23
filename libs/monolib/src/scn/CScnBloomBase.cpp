@@ -51,8 +51,8 @@ CScnBloomBase::~CScnBloomBase() {}
 // are drawn per tile instead of a single offset tap. Returns the count.
 // ============================================================================
 int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs,
-                                 const ml::CRect* rect, u32 flag) {
-    ml::CRect rc;
+                                 const ml::CRect16* rect, u32 flag) {
+    ml::CRect16 rc;
     rc.set(rect->mPos, rect->mSize);
 
     ExtendedTexObj* tex = work->allocBuffer(rc.mSize.x, rc.mSize.y, 1);

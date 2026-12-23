@@ -173,10 +173,6 @@ void CLibHbm::loadHbmArcFile(){
     }
 }
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 bool CLibHbm::isInitialized(){
     return spInstance->isRunning();
 }

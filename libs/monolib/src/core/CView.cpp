@@ -694,22 +694,11 @@ bool CView::CView_UnkVirtualFunc6() { return 0; }
 bool CView::CView_UnkVirtualFunc5() { return 0; }
 
 
-// us-80441420: rect with zero origin and size = other->mRectData view size
-// minus its insets (left/right, top/bottom). Retail has no `this` use -- the
-// member-scoped name is emitted as a free function (rect=r3, other=r4).
-void CView::fitRectToView(ml::CRect& rect, CView* other) {
-    // Best-known shape: both size chains compound, then the zero origin via
-    // chained assignment. Byte diff vs retail is exactly one scheduler
-    // transposition (retail issues 'sth r0,0(r3)' between the two final
-    // subfs); every statement layout tried keeps either this swap, extsh
-    // insertion, or reg drift.
-    s16 w = other->mRectData.mViewSize.x - other->mRectData.mInsetLeft -
-            other->mRectData.mInsetRight;
-    s16 h = other->mRectData.mViewSize.y - other->mRectData.mInsetTop -
-            other->mRectData.mInsetBottom;
-    rect.mPos.y = rect.mPos.x = 0;
-    rect.mSize.x = w;
-    rect.mSize.y = h;
+// Client area of this view: its size without the insets, with a zero origin.
+ml::CRect16 CView::getClientRect() const {
+    s16 w = mRectData.mViewSize.x - mRectData.mInsetLeft - mRectData.mInsetRight;
+    s16 h = mRectData.mViewSize.y - mRectData.mInsetTop - mRectData.mInsetBottom;
+    return ml::CRect16(0, 0, w, h);
 }
 
 // ------------------------------------------------------------------
@@ -745,36 +734,16 @@ ml::CRect16 CView::getScreenRect() const {
     return rect;
 }
 
-// us-804412c0: like 8043E7CC but the size is shrunk by the view insets and
-// the origin shifted by the left/top insets.
-void CView::insetRectToView(ml::CRect& rect, CView* other) {
-    CView* cur;
-    s16 x = other->mFrame.mContent.x;
-    s16 y = other->mFrame.mContent.y;
-
-    cur = other->getParentView();
-    while (cur != nullptr) {
-        ml::CPnt16 pos = cur->mFrame.getViewPos();
-        x += pos.x;
-        y += pos.y;
-        cur = cur->getParentView();
-    }
-
-    // The origin is the accumulated content origin plus this frame's view
-    // offset, shifted by the left/top insets; the size loses both insets.
-    ml::CPnt16 tail = other->mFrame.getFrame2ViewOffset();
-    s16 py = y + tail.y;
-    s16 px = x + tail.x;
-    s16 posX = px + other->mRectData.mInsetLeft;
-    s16 posY = py + other->mRectData.mInsetTop;
-    s16 sizeX = other->mRectData.mViewSize.x - other->mRectData.mInsetLeft -
-                other->mRectData.mInsetRight;
-    s16 sizeY = other->mRectData.mViewSize.y - other->mRectData.mInsetTop -
-                other->mRectData.mInsetBottom;
-    rect.mPos.x = (s16)posX;
-    rect.mPos.y = (s16)posY;
-    rect.mSize.x = (s16)sizeX;
-    rect.mSize.y = (s16)sizeY;
+// Client area of this view on the screen.
+ml::CRect16 CView::getScreenClientRect() const {
+    ml::CPnt16 viewPos = mFrame.getFrame2ViewPos(getScreenFramePos());
+    s16 x = viewPos.x + mRectData.mInsetLeft;
+    s16 y = viewPos.y + mRectData.mInsetTop;
+    s16 w = mRectData.mViewSize.x - mRectData.mInsetLeft - mRectData.mInsetRight;
+    s16 h = mRectData.mViewSize.y - mRectData.mInsetTop - mRectData.mInsetBottom;
+    ml::CPnt16 pos(x, y);
+    ml::CPnt16 size(w, h);
+    return ml::CRect16(pos, size);
 }
 
 // us-8043f664: recompute this view's rect data from its frame. Bit0 of

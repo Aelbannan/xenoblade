@@ -121,6 +121,11 @@ void scalePartySlotPane(CPartyState*, u16, const char*);
 
 
 // Internal helpers of this unit (unmangled retail symbols).
+void stepPartyOpenAnim(CPartyState*);
+void finishPartyIntroAnim(CPartyState*);
+void stepPartyCloseAnim(CPartyState*);
+void finishPartyPanelClose(CPartyState*);
+void refreshPartyPanel(CPartyState*);
 void refreshPartyCursor(CPartyState*);
 void rebuildPartySelect(CPartyState*);
 void confirmPartySelect(CPartyState*);

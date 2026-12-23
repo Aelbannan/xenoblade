@@ -26,8 +26,7 @@ ExtendedTexObj::~ExtendedTexObj() {}
 void ExtendedTexObj::blitViewRect(GXBool mipmap, GXBool clear) {
     CView* view = CView::getCurrentView();
     if (view != 0) {
-        ml::CRect rect;
-        CView::insetRectToView(rect, view);
+        ml::CRect16 rect = view->getScreenClientRect();
         if (rect.mPos.x & 1) { rect.mPos.x++; rect.mSize.x--; }
         if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }
         if (rect.mSize.x & 1) { rect.mSize.x--; }
@@ -36,11 +35,11 @@ void ExtendedTexObj::blitViewRect(GXBool mipmap, GXBool clear) {
     }
 }
 
-void ExtendedTexObj::blitRect(ml::CRect* rect, GXBool mipmap, GXBool clear) {
+void ExtendedTexObj::blitRect(ml::CRect16* rect, GXBool mipmap, GXBool clear) {
     copyRect(rect, GXGetTexObjWidth(&mTexObj), GXGetTexObjHeight(&mTexObj), mipmap, clear);
 }
 
-void ExtendedTexObj::copyRect(const ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear) {
+void ExtendedTexObj::copyRect(const ml::CRect16* rect, u16 w, u16 h, GXBool mipmap, GXBool clear) {
     s16 x = rect->mPos.x;
     s16 y = rect->mPos.y;
     s16 rw = rect->mSize.x;

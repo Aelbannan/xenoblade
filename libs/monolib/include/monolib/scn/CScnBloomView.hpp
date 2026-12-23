@@ -14,7 +14,7 @@ public:
 
     void renderFullRes();
     void renderCached();
-    void drawBlurPass(ExtendedTexObj* tex, ml::CRect* rect);
+    void drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect);
     void renderHalfRes();
 
     CScn* mScene;           // 0x48 - owning scene

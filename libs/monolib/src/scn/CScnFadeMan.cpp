@@ -82,9 +82,8 @@ void CScnFadeMan::cbRenderBefore(CScn*) {
         draw.setZWriteEnable(0);
         draw.setCol(self->mCurrentColor);
         draw.begin(0x9, 0x1);
-        ml::CRect rect;
-        CView::fitRectToView(rect, CView::getCurrentView());
-        draw.add(*(ml::CRect16*)&rect);
+        ml::CRect16 rect = CView::getCurrentView()->getClientRect();
+        draw.add(rect);
         draw.end();
     }
 }

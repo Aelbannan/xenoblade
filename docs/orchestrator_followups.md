@@ -7510,3 +7510,19 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Lead: ml::CFrustum is a view of CScnItemCamera (matrix, previous position, planes). Users: ICulling, COccCulling, CTaskCulling,
   CScnRootNw4r. It should become the real class.
 - Lead: CfObjectImplEffectIntf is IScnItemModelCallback; the plan is in the lane's notes and needs CfObjectImpl.hpp.
+
+## 2026-12-24: member dot, string and rectangle types (w1 round 7, w3 round 7, w9 step C)
+
+- Inline depth changes the register numbers of an asm inline: the same `VEC3Dot` gets other temporaries depending on how many inline calls
+  (conversion operators included) lie between it and the caller. The member `CVec3::dot` calls VEC3Dot directly, which matches
+  updateElementsByDesc and improves refreshGroupFromList, writeDispList, ResolveMove, mpfCullMarkLayers and CMdlLook::aim.
+  A copy of the asm with permuted temporaries also matched, but that was a fitted order, not a second retail inline.
+  CChainActor::checkReady calls `VEC3Dot` itself. Lead: the same may explain psq register swaps around VEC3Add, VEC3Sub and VEC3Scale.
+- `FixStr::operator+=` is written in the class and returns `FixStr<N>&`; that form fits CfScript (`-inline noauto`) and CTaskGame.
+- CActParamDataSub::mField00 / mField04 are not `ml::CFlags`: its user copy assignment breaks the `__as__` of CMCrystalDispSub and
+  CActParamAnimGame. Plain `CFlag32` is the next thing to try (takeAnimBit18, about 35 users). They stay u32 for now.
+- CRect16 replaces the hand-made CRect. `isRunning` is an inline CWorkThread member. CMsgParamData is the message parameter record.
+- CMainMenu: four functions the linker dropped are rebuilt from the order of their strings and constants; their names are guesses.
+- Behaviour fixed: the mask in decideAction, CfObjectPc flags, the pointer advance in mpfCullMarkLayers, alpha and shadow in CDeviceFontLayer.
+- Double cntlzw is closed on Wii/1.3 for the pad queries: a const helper returning bool with
+  `const CPad* pad = getActivePad(); return pad->field & mask;`. This replaces the open entry of 2026-12-10.

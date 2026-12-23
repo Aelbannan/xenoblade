@@ -528,13 +528,13 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplObj.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
-            Object(NonMatching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
+            Object(Matching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlAct.cpp"),
             Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # RTTI on (2026-11-19): hand-declared CtrlAct/__RTTI__ arrays removed; compiler emits the RTTI.
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
-            Object(NonMatching, "kyoshin/CMainMenu.cpp"),
+            Object(Matching, "kyoshin/CMainMenu.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuArtsSelect.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleDamage.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
@@ -554,7 +554,7 @@ config.libs = [
             Object(Matching, "kyoshin/CSystemWindow.cpp"),
             Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size)
             Object(Matching, "kyoshin/CTalkWindow.cpp"),
-            Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
+            Object(Matching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
             Object(Matching, "kyoshin/code_80135FDC.cpp"),
             Object(Matching, "kyoshin/CUIWindowManager.cpp"),
@@ -598,7 +598,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_801862C0.cpp"),
             Object(Matching, "kyoshin/cf/CfMapObjList.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTGauge.cpp"),
-            Object(NonMatching, "kyoshin/menu/code_80187F14.cpp"),
+            Object(Matching, "kyoshin/menu/code_80187F14.cpp"),
             # Demoted 2026-11-17: the pseudo-constructor calls the cursor ctor through the fake
             # C name __ct__CCur18; retail calls CCur18::CCur18(ArcResourceAccessor*). Re-promote once
             # CMenuSelectShop has a real constructor.
@@ -661,7 +661,7 @@ config.libs = [
             Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/plugin/pluginUnit.cpp"),
+            Object(Matching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfMapMineManager.cpp"),
@@ -1872,7 +1872,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/work/CEvent1.cpp"),
-            Object(NonMatching, "monolib/src/core/CSplitFrame.cpp"),
+            Object(Matching, "monolib/src/core/CSplitFrame.cpp"),
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
             Object(NonMatching, "monolib/src/core/CView.cpp"),
             Object(Matching, "monolib/src/core/CViewFrame.cpp"),
@@ -1924,13 +1924,13 @@ config.libs = [
             Object(Matching, "monolib/src/device/CDeviceFile.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileCri.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileDvd.cpp"),
-            Object(NonMatching, "monolib/src/device/CFileHandle.cpp"),
+            Object(Matching, "monolib/src/device/CFileHandle.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileJob.cpp"),  # vtable + __RTTI__14CDeviceFileJob emitted natively from the real virtual members
             Object(Matching, "monolib/src/device/CDeviceFileJobReadDvd.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceFont.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontInfoExt.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontInfoRom.cpp"),
-            Object(NonMatching, "monolib/src/device/CDeviceFontLayer.cpp"),
+            Object(Matching, "monolib/src/device/CDeviceFontLayer.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontLoader.cpp"),
             Object(Matching, "monolib/src/device/CDeviceGX.cpp"),
             # data-diff MATCH: retail .rodata/.sdata/.data/.sbss dissolved into the TU;

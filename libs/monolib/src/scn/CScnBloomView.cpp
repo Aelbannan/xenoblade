@@ -46,8 +46,7 @@ CScnBloomView::~CScnBloomView() {}
 // mTexFormat), copies the cache clear color and pushes the texture.
 // ============================================================================
 void CScnBloomView::renderFullRes() {
-    ml::CRect rect;
-    CView::insetRectToView(rect, CView::getCurrentView());
+    ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
@@ -109,8 +108,7 @@ void CScnBloomView::renderCached() {
         return;
     CDeviceGX::getCacheInstance()->resetGXStateA();
 
-    ml::CRect rect;
-    CView::insetRectToView(rect, view);
+    ml::CRect16 rect = view->getScreenClientRect();
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
@@ -186,7 +184,7 @@ void CScnBloomView::renderCached() {
     GXSetCurrentMtx(0);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
-    ml::CRect rect2;
+    ml::CRect16 rect2;
     rect2.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
     drawTexturedQuad(&rect2, &col2, &col3);
     GXPixModeSync();
@@ -194,7 +192,7 @@ void CScnBloomView::renderCached() {
 
     ExtendedTexObj* bufs[10];
     memset(bufs, 0, sizeof(bufs));
-    ml::CRect rc;
+    ml::CRect16 rc;
     rc.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
     int count = extractBright(texWork, bufs, 10, &rc, 0);
 
@@ -234,7 +232,7 @@ void CScnBloomView::renderCached() {
 // constant-color stage. The blur scale (mBlurScale, negated * 255) feeds the
 // TEV color; the blur tint color is passed to drawTexturedQuad.
 // ============================================================================
-void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect* rect) {
+void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
     cache->updateCmd1Words(mViewportX, mViewportY, mViewportW, mViewportH, 0);
     GXSetNumTexGens(1);
@@ -271,8 +269,7 @@ void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect* rect) {
 // cache state, loads the identity matrix and draws via drawBlurPass.
 // ============================================================================
 void CScnBloomView::renderHalfRes() {
-    ml::CRect rect;
-    CView::insetRectToView(rect, CView::getCurrentView());
+    ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;

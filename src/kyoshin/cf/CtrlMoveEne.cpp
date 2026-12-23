@@ -340,8 +340,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 anim->field4EC |= 4;
             }
 
-            CScn* scene = gmScene;
-            f32 frameStep = scene->getFrameDelta() * obj->CfObject_getMoveSpeedRate();
+            f32 frameStep = obj->getFrameStep();
             int inAttack = 0;
             if (acting != 0) {
                 obj->mColi.mFlags |= 0x200;
@@ -405,8 +404,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 return;
             }
 
-            scene = gmScene;
-            f32 battleStep = scene->getFrameDelta() * obj->CfObject_getMoveSpeedRate();
+            f32 battleStep = obj->getFrameStep();
             if (battleStep) {
                 battleStep = 1.0f;
             }

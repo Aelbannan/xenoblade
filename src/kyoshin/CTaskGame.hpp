@@ -166,9 +166,7 @@ public:
     s16 unk8A;   // retail CTaskGame_moveStartMission sign-extends it (lha) into the format vararg /* 0x8A */
     s16 unk8C;   // retail lha/sth/extsh (cbRenderBefore frame counter) /* 0x8C */
     s16 unk8E; /* 0x8E */
-    u8 unk90; /* 0x90 */
-    u8 unk91[0xA0 - 0x91]; /* 0x91 */
-    u32 unkA0; /* 0xA0 */
+    ml::FixStr<16> unk90;  // mission script name /* 0x90 */
     ml::FixStr<32> unkA4; /* 0xA4 */
     u8 unkC8; /* 0xC8 */
     u8 unkC9[0xCC - 0xC9]; /* 0xC9 */
@@ -186,14 +184,10 @@ public:
     int unkF8; /* 0xF8 */
     u32 unkFC; /* 0xFC */
     u32 unk100; /* 0x100 */
-    u8 unk104; /* 0x104 */
-    u8 unk105[0x124 - 0x105]; /* 0x105 */
-    u32 unk124; /* 0x124 */
+    ml::FixStr<32> unk104; // mission caption /* 0x104 */
     u32 unk128; /* 0x128 */
     u8 unk12C[0x130 - 0x12C]; /* 0x12C */
-    u8 unk130; /* 0x130 */
-    u8 unk131[0x170 - 0x131]; /* 0x131 */
-    u32 unk170; /* 0x170 */
+    ml::FixStr<64> unk130; // path of the open stream /* 0x130 */
     cf::CfObjEnumList* mEnumLists[4]; /* 0x174 pooled enum lists */
     u8 mEnumListBusy[4]; /* 0x184 */
     u8 unk188; /* 0x188 */

@@ -25,7 +25,7 @@ public:
     /* 0x20 */ nw4r::lyt::AnimTransform* mAnimTrans0;
     /* 0x24 */ nw4r::lyt::AnimTransform* mAnimTrans1;
     /* 0x28 */ u8 mIsLoaded;   // set once the layout was built from the archive
-    /* 0x29 */ u8 field_29;    // draw gate (nonzero = draw allowed)
+    /* 0x29 */ bool field_29;   // draw gate (nonzero = draw allowed)
     /* 0x2A */ u8 mAnimStep;   // animation state machine step (0 idle, 1..3)
     /* 0x2B */ u8 field_2B;
     /* 0x2C */ u8 field_2C;    // clear while an animation runs, set when done

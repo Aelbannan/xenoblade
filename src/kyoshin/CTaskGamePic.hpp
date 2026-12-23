@@ -12,21 +12,10 @@
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "monolib/math/CRect16.hpp"
 
-// cbRenderBefore imports: CView::fitRectToView's retail symbol is the
-// pre-mangled global name (member `this` unused in the body, rect in r3 /
-// view in r4 - see monolib/src/core/CView.cpp); the C++ member declaration
-// in CView.hpp passes this in r3 (wrong call shape), and a plain global
-// declaration would be re-mangled, so the import is pinned with C linkage
-// (same scheme as kyoshin/cf/CTaskREvent.hpp, which uses the raw name).
-class CView;
-namespace ml {
-struct CRect;
-}
-
-
-// Bottom edge of an ml::CRect (retail C-linkage helper defined in this unit).
-s16 GamePicRectBottom(const ml::CRect* r);
+// Bottom edge of an ml::CRect16 (retail C-linkage helper defined in this unit).
+s16 GamePicRectBottom(const ml::CRect16* r);
 
 // Texture/palette file data read by cbRenderBefore: the loaded TPL image is
 // a palette header, its descriptor, and the first texture header.

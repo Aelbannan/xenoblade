@@ -36,11 +36,31 @@ namespace cf{
 
         // Arms a pending request: source object, enum options, result seed.
         void setRequest(CfObjectMove* src, u32 type, u32 filter, u32 seed) {
-            mSource = src;
             mFlags = (mFlags | 1) & 0xFFFFFFF3;
+            mSource = src;
             mResult = seed;
             mEnumType = type;
             mEnumFilter = filter;
+        }
+
+        // Ends the pending request: returns its result and empties the lists.
+        u32 takeResult() {
+            if (!(mFlags & 1)) return 0;
+            u32 result = mResult;
+            mFlags = 0;
+            mResult = 0;
+            mList.mObjList.mCount = 0;
+            mList.mObjInfo.mCount = 0;
+            return result;
+        }
+
+        // While set, a request keeps its result instead of stepping to a neighbour.
+        void setStepLock(u32 lock) {
+            if (lock != 0) {
+                mFlags |= 0x40;
+            } else {
+                mFlags &= ~0x40;
+            }
         }
 
         CfObjEnumList mList;     // 0x0004
@@ -75,6 +95,7 @@ namespace cf{
         bool reissueRequest();
         void resetState();
         void frameUpdate();
+        u32 isStepLocked() const { return mFlags & 0x100; }
         u32 getPrimaryResult() { return mPrimary.mResult; }
 
         CfObjEnumList mList1;        // 0x0000 candidates in range/cone

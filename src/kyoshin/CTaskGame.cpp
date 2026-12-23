@@ -43,6 +43,13 @@ struct CTaskGameScnCreateParam {
 #include "kyoshin/menu/CMenuTitle.hpp"
 
 CTaskGame* gTaskGameInstance;
+CLoad* gLoadScreen;
+CBattery* gBatteryDisplay;
+s32 gLoadStep;
+s32 gLoadIdleCounter;
+u8 gMoveHookFlag;
+s32 gLoadTimeoutCounter;
+s32 gLoadDelayCounter;
 
 
 CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
@@ -59,8 +66,7 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     unk88(0),
     unk8A(0),
     unk8E(0),
-    unk90(0),
-    unkA0(0),
+    unk90(true),
     unkA4(),
     unkC8(initFlag),
     unkCC(0),
@@ -77,11 +83,9 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     unkF8(-1),
     unkFC(0),
     unk100(0),
-    unk104(0),
-    unk124(0),
+    unk104(true),
     unk128(0),
-    unk130(0),
-    unk170(0),
+    unk130(true),
     unk188(0) {
     // Retail calls the out-of-line setter: (u8 0, f32 1.0f, -1, 2, 0, 0, 0).
     unk18C.setVisionParam(0, 1.0f, -1, 2, 0, 0, 0);
@@ -192,7 +196,7 @@ void CTaskGame::Init(){
     cf::CTaskGameCf::create(this, 1);
     cf::CTaskGameCf* gameCf = cf::CTaskGameCf::getInstance();
     gameCf->startMission(
-        0, 0, *reinterpret_cast<ml::FixStr<32>*>(&lbl_eu_804FA890[0]), 0);
+        0, 0, "abcd", 0);
 
     CTaskGameEvt* evt = CTaskGameEvt::create(this, unk74);
     unkD4 = evt;
@@ -207,17 +211,17 @@ void CTaskGame::Init(){
         CTaskGamePic* pic1 = CTaskGamePic::create(this, unk74);
         unkCC = pic1;
         if (CDeviceSC::getLanguage() == 6) {
-            unkCC->startFileLoad(&lbl_eu_804FA890[5]);
+            unkCC->startFileLoad("menu/jp/tpl/strap_a_ned.tpl");
         } else {
-            unkCC->startFileLoad(&lbl_eu_804FA890[0x21]);
+            unkCC->startFileLoad("menu/jp/tpl/strap_a.tpl");
         }
 
         CTaskGamePic* pic2 = CTaskGamePic::create(this, unk74);
         unkD0 = pic2;
         if (CDeviceSC::getLanguage() == 6) {
-            unkD0->startFileLoad(&lbl_eu_804FA890[0x39]);
+            unkD0->startFileLoad("menu/jp/tpl/strap_b_ned.tpl");
         } else {
-            unkD0->startFileLoad(&lbl_eu_804FA890[0x55]);
+            unkD0->startFileLoad("menu/jp/tpl/strap_b.tpl");
         }
 
         mMoveFunc = &CTaskGame::moveWaitReady;
@@ -274,7 +278,7 @@ void CTaskGame::Draw() {
     this->updateStream();
 }
 // Retail setLoadingCaption: set the title/loading text pair (unk86/unk88), copy
-// the caption string (or the default lbl_eu_804FA890[0x6D] when null) into
+// the caption string (or an empty one when null) into
 // the unkA4 FixStr<32> (strlen+strcpy via the inline operator=), then raise
 // the 0x2 unk68 flag, set the 0x128 request code, and when the unkD4 object
 // is live, poke its +0x60 flag word. -O4,s: retail saves r29-r31
@@ -286,12 +290,7 @@ void CTaskGame::setLoadingCaption(u16 titleId, u16 textId, const char* caption, 
     if (caption != nullptr) {
         unkA4 = caption;
     } else {
-        // Hold the default caption in a local: retail materializes the full
-        // &lbl_eu_804FA890[0x6D] address in r31 once and copies it with mr
-        // for strlen/strcpy (an inline expression makes MWCC recompute the
-        // +0x6D addi per call).
-        const char* s = &lbl_eu_804FA890[0x6D];
-        unkA4 = s;
+        unkA4 = "";
     }
     unk8A = capMode;
     unk68 |= 2;
@@ -311,7 +310,6 @@ void CTaskGame::moveWaitReady() {
         mMoveFunc = &CTaskGame::moveFadeOut;
     }
 }
-CLoad* gLoadScreen;
 // Target us-80041110: per-frame tick. Decrement the unk78 frame budget and
 // bump unk100; while the budget is exhausted: mark the unkCC object busy
 // (+0x8C = 1), push the float constants through the vec4 setter into the
@@ -829,7 +827,7 @@ void CTaskGame::moveShowTitle() {
 // when the window-state gate (CTaskGame::windowGate) is clear and the title
 // captions are empty and the play-time gate (CTaskGame_playTimeGate) is closed but
 // the script-time gate (EvtSeqGetStateBit10) opens: start streaming the
-// lbl_eu_804FA890[0x6E] caption with the scene's alloc handle
+// the title music with the scene's alloc handle
 // (CTaskGame_openStream). Pokes the unkD4 event object; then when unk68 bit 0x1000
 // is set: clear bit 0x800, and by unkF4 mode clear the unkF0 object's +0x39
 // busy byte (0), run the CUICfManager_openSaveMenu / CUICfManager_queueOptionMenu pair and store the
@@ -841,7 +839,7 @@ void CTaskGame::moveTitleTick() {
     unk68 |= 0x400000;
     if (windowGate() == 0) {
         if (unk86 == 0 && CTaskGame_playTimeGate() == 0 && EvtSeqGetStateBit10() != 0) {
-            CTaskGame_openStream(0, &lbl_eu_804FA890[0x6E], 1.0f, unk74->getBaseHandle(), 0, 1, 0);
+            CTaskGame_openStream(0, "snd/adx/e02_loop.adx", 1.0f, unk74->getBaseHandle(), 0, 1, 0);
         }
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
@@ -887,7 +885,7 @@ void CTaskGame::moveTitleTick() {
 void CTaskGame::moveLoadCaption() {
     if (unk74->isFadeIdle() != 0) {
         if (unkF4 == 0) {
-            setLoadingCaption(0, 0, &lbl_eu_804FA890[0x6D], 0);
+            setLoadingCaption(0, 0, "", 0);
             mMoveFunc = &CTaskGame::moveExitFade;
         } else if (unkF4 == 1) {
             if (unkF0 != 0) {
@@ -988,12 +986,8 @@ void CTaskGame::moveExitFade() {
 // Target us-800427ec: scene-handoff / mission-start setup. When the scene
 // current-process query (CScn::isFadeIdle) returns non-zero: run the shared
 // reset (CTaskGame_resetStream), set unk68 bits (unk68 & ~3) | 4, and for the
-// unk128 == 3 title path: copy the unk86/unk88 caption pair into
-// unk80/unk82, strlen+strcpy the unkA4 caption into unkA0/unk90, copy the
-// unk8A value into unk84, then build the +0x104 mission caption FixStr<32>
-// from the default caption (lbl_eu_804FA890[0x6D]) plus the unkA4 caption
-// (with the %s/%d suffix segments from lbl_eu_804FA890[0x83..0x87] appended
-// via CTaskGame_strAppend / the FixStr<32> format + CTaskGame_strAppend2), then reset the
+// unk128 == 3 title path: take over the unk86/unk88/unkA4/unk8A request as the
+// current mission (unk80/unk82/unk90/unk84), build its caption and reset the
 // unk86/unk88/unkA4/unk8A title fields. After the title path: disable the
 // Hbm state, create the cf::CTaskGameCf task, raise gmPauseFlags bit
 // 0x10000000, run the per-mode cf::CTaskGameCf start (startMode1New /
@@ -1008,46 +1002,37 @@ void CTaskGame::moveStartMission() {
     // Retail: rlwinm r3,r3,0,31,29 (clear bit 0x2 only)
     unk68 = (unk68 & ~0x2u) | 0x4u;
     if ((int)unk128 == 3) {
-        const char* cap;
-        cap = unkA4.mString;
         unk80 = unk86;
         unk82 = unk88;
-        unkA0 = static_cast<u32>(strlen(cap));
-        strcpy(reinterpret_cast<char*>(&unk90), cap);
+        unk90 = unkA4.c_str();
         unk84 = unk8A;
-        // retail reuses one long-lived local (r29) for both strings
-        cap = &lbl_eu_804FA890[0x6D];
-        ml::FixStr<32> fmt;
-        CTaskGameCaptionStr* cp = reinterpret_cast<CTaskGameCaptionStr*>(this);
-        cp->str.mLength = static_cast<int>(strlen(cap));
-        strcpy(cp->str.mString, cap);
-        if (unkA4.mLength != 0) {
-            cp->str.mLength = static_cast<int>(strlen(unkA4.mString));
-            strcpy(cp->str.mString, unkA4.mString);
-            CTaskGame_strAppend(&cp->str, &lbl_eu_804FA890[0x83]);
+
+        // Caption: "<script>_[0]<index>", or the zero-padded ids without a script.
+        ml::FixStr<32> num;
+        unk104 = "";
+        if (!unkA4.empty()) {
+            unk104 = unkA4;
+            unk104 += "_";
             if (unk80 < 10) {
-                CTaskGame_strAppend(&cp->str, &lbl_eu_804FA890[0x85]);
+                unk104 += "0";
             }
-            fmt.format(&lbl_eu_804FA890[0x87], unk8A);
-            CTaskGame_strAppend2(&cp->str, fmt.mString);
+            num.format("%d", unk8A);
+            unk104 += num;
         } else {
             if (unk80 < 10) {
-                CTaskGame_strAppend(&cp->str, &lbl_eu_804FA890[0x85]);
+                unk104 += "0";
             }
-            fmt.format(&lbl_eu_804FA890[0x87], unk80);
-            CTaskGame_strAppend2(&cp->str, fmt.mString);
+            num.format("%d", unk80);
+            unk104 += num;
             if (unk82 < 10) {
-                CTaskGame_strAppend(&cp->str, &lbl_eu_804FA890[0x85]);
+                unk104 += "0";
             }
-            fmt.format(&lbl_eu_804FA890[0x87], unk82);
-            CTaskGame_strAppend2(&cp->str, fmt.mString);
+            num.format("%d", unk82);
+            unk104 += num;
         }
         unk86 = 0;
         unk88 = 0;
-        // retail rematerializes the default caption from the label here
-        cap = &lbl_eu_804FA890[0x6D];
-        unkA4.mLength = static_cast<int>(strlen(cap));
-        strcpy(unkA4.mString, cap);
+        unkA4 = "";
         unk8A = 0;
     }
     CLibHbm::setHbmActiveFlag(false);
@@ -1057,10 +1042,9 @@ void CTaskGame::moveStartMission() {
         // retail start helper is a cf::CTaskGameCf member
         cf::CTaskGameCf::getInstance()->startMode1New();
     } else if ((int)unk128 == 2) {
-        startMode2Con(cf::CTaskGameCf::getInstance());
+        cf::CTaskGameCf::getInstance()->startMode2Con();
     } else if ((int)unk128 == 3) {
-        cf::CTaskGameCf::getInstance()->startMission(unk80, unk82,
-                                                     *reinterpret_cast<ml::FixStr<32>*>(&unk90), unk84);
+        cf::CTaskGameCf::getInstance()->startMission(unk80, unk82, unk90.c_str(), unk84);
     }
     // 12-byte move-hook ptmf swap (retail emits an unrolled struct copy).
     mMoveFunc = &CTaskGame::moveReqExit;
@@ -1095,8 +1079,7 @@ void CTaskGame::moveSetCaption() {
         cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
         inst->SetRemove();
     }
-    const char* s = &lbl_eu_804FA890[0x6D];
-    reinterpret_cast<CTaskGameCaptionStr*>(this)->str = s;
+    unk104 = "";
     u32 f = unk68;
     unk68 = f & ~0xCu;
     if ((f & 0x2u) != 0) {
@@ -1123,7 +1106,7 @@ void CTaskGame::moveIdle() {}
 void CTaskGame_offerLoadCap() {
     if (getSaveLoadOp() == 2) {
         CTaskGame* taskGame = CTaskGame::getInstance();
-        taskGame->setLoadingCaption(0, 0, &lbl_eu_804FA890[0x8A], 1);
+        taskGame->setLoadingCaption(0, 0, "acbd", 1);
     }
 }
 // __declspec(noinline): retail callers (CTaskGame::moveReqExit) call this out of
@@ -1236,34 +1219,24 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     // ===== Hbm disabled: loading-screen state machine =====
     if (gLoadScreen != 0) {
         gLoadScreen->field_29 = (gCSaveLoadInstance == nullptr);
-        // Pure if/else-if chain (no gotos): MWCC compiles each failed test
-        // as a direct branch to the next test label, matching retail.
-        if (gLoadStep == 0) {
-            if (gLoadScreen->isLoaded() != 0) {
+        if (gLoadStep == 0 && gLoadScreen->isLoaded() != 0) {
+            gLoadStep++;
+            gLoadScreen->startFadeInStep();
+        } else if (gLoadStep == 1 && gLoadScreen->isAnimSettled() != 0) {
+            if (scene->getFadeColor()->a < 0.9f) {
                 gLoadStep++;
-                gLoadScreen->startFadeInStep();
+                gLoadScreen->startRetryStep();
             }
-        } else if (gLoadStep == 1) {
-            if (gLoadScreen->isAnimSettled() != 0) {
-                if (scene->getFadeColor()->a < 0.9f) {
-                    gLoadStep++;
-                    gLoadScreen->startRetryStep();
-                }
-            }
-        } else if (gLoadStep == 2) {
-            if (gLoadScreen->isAnimSettled() != 0) {
-                gLoadStep++;
-            }
+        } else if (gLoadStep == 2 && gLoadScreen->isAnimSettled() != 0) {
+            gLoadStep++;
         } else if (gLoadStep == 3) {
             gLoadScreen->teardownLayout();
             gLoadStep++;
         } else if (gLoadStep == 4) {
             if (gLoadScreen != 0) {
-                // Virtual deleting-dtor dispatch (vt+8, flag 1); the delete
-                // expansion supplies the redundant pointer test (two beq).
                 delete gLoadScreen;
+                gLoadScreen = 0;
             }
-            gLoadScreen = 0;
         }
         this->unk8C = 0;
     } else {
@@ -1275,8 +1248,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             this->unk8C++;
             if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
                 if (this->unk8C > 0x1e) {
-                    if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
-                        scene->getFadeColor()->b == scene->getFadeColor()->g &&
+                    if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
+                        scene->getFadeColor()->g == scene->getFadeColor()->b &&
                         scene->getFadeColor()->r == 0.0f) {
                         gLoadIdleCounter = 1;
                     }
@@ -1296,8 +1269,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
         }
         // Camera at idle pose with non-origin x -> skip the draw.
-        if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
-            scene->getFadeColor()->b == scene->getFadeColor()->g &&
+        if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
+            scene->getFadeColor()->g == scene->getFadeColor()->b &&
             scene->getFadeColor()->r != 0.0f) {
             goto L_8004316C;
         }
@@ -1321,8 +1294,8 @@ L_8004316C:
         if ((int)cf::CfPadTask::getWiimoteBattery() == 1 && (gmGameFlags & 0x02040000) == 0) {
             gLoadTimeoutCounter++;
             if (gLoadTimeoutCounter >= CDeviceVI::getTargetFramerate() * 0x258) {
-                gLoadTimeoutCounter = 0;
                 gLoadDelayCounter = CDeviceVI::getTargetFramerate() * 0xa;
+                gLoadTimeoutCounter = 0;
             }
         }
         if (gLoadDelayCounter > 0) {
@@ -1393,8 +1366,8 @@ L_8004321C:
             }
             gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == nullptr);
             // Camera at idle pose with non-origin x -> D34-gated draw.
-            if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
-                scene->getFadeColor()->b == scene->getFadeColor()->g &&
+            if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
+                scene->getFadeColor()->g == scene->getFadeColor()->b &&
                 scene->getFadeColor()->r != 0.0f) {
                 goto L_80043454;
             }
@@ -1883,7 +1856,7 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
         CTaskGame_resetStream();
         return;
     }
-    reinterpret_cast<CTaskGameCaption130*>(gTaskGameInstance)->str = path;
+    gTaskGameInstance->unk130 = path;
     gTaskGameInstance->unkDC = a4;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         if ((gTaskGameInstance->unk68 & 0x40) == 0) {
@@ -2004,8 +1977,7 @@ void CTaskGame_resetStream() {
         gTaskGameInstance->unkDC = 2;
         gTaskGameInstance->unk68 &= ~0xC0;
         gTaskGameInstance->unkE4 = 0;
-        const char* s = &lbl_eu_804FA890[0x6D];
-        reinterpret_cast<CTaskGameCaption130*>(gTaskGameInstance)->str = s;
+        gTaskGameInstance->unk130 = "";
     }
 }
 // Target us-80044224: after the shared reset (CTaskGame_resetStream), stop the CRI
@@ -2037,41 +2009,6 @@ int CTaskGame_playTimeGate() {
     if (gTaskGameInstance == nullptr) return 0;
     return (gTaskGameInstance->unkD8 + 1) != 0;
 }
-// Retail __dt__80043E88: enum-list holder destructor. When the holder owns a
-// heap list (handle != -1) it virtual-deletes the list (vtable slot +8, flag 1)
-// and nulls the slot; when the list came from the CTaskGame object registry
-// (handle == -1) it returns the slot via CTaskGame::freeEnumList. Deletes the holder
-// itself when flag > 0. The redundant second pointer test mirrors MWCC's
-// `delete` expansion (retail emits two beq against one cmpwi).
-CfEnumListHolder::~CfEnumListHolder() {
-    if (this->handle != 0xFFFFFFFFu) {
-        if (this->list != nullptr) {
-            // Retail `delete list` (virtual deleting-dtor dispatch at vtable+8 with flag 1).
-            delete this->list;
-            this->list = nullptr;
-        }
-    } else {
-        CTaskGame::freeEnumList(this->list);
-    }
-}
-cf::CfObjEnumList* CfEnumListHolder::get() { return list; }
-int CTaskGame_playTimeGate();
-void CProcess::Tail() {}
-// Target us-8004460c: append a C-string to a FixStr<32> (retail call sites
-// pass CTaskGame+0x104): strlen+strcat into mString and bump mLength; return
-// the buffer (mString at +0, so == str). Retail emits the identical body
-// twice under two symbols (CTaskGame_strAppend / CTaskGame_strAppend2). The retail frame
-// is stmw r29 - MWCC merges the 3 callee-saved saves only under
-// -O4,s (same pattern as the CTTask/reslist dtors in this TU).
-char* CTaskGame_strAppend(ml::FixStr<32>* str, const char* s) {
-    str->operator+=(s);
-    return str->mString;
-}
-// Target us-80044660: identical body to CTaskGame_strAppend (second retail symbol).
-char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s) {
-    str->operator+=(s);
-    return str->mString;
-}
 // Retail CTaskGame_enumListCtor: enum-list holder ctor. Seeds +0x00 from the CTaskGame
 // object registry (CTaskGame::allocEnumList); when no slot is free, allocates a fresh
 // CfObjEnumList from the MEM2 region. Zeroes the list's count fields and
@@ -2101,4 +2038,23 @@ CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
     }
     this->list->startEnumObjects(type, filter);
 }
-
+// Retail __dt__80043E88: enum-list holder destructor. When the holder owns a
+// heap list (handle != -1) it virtual-deletes the list (vtable slot +8, flag 1)
+// and nulls the slot; when the list came from the CTaskGame object registry
+// (handle == -1) it returns the slot via CTaskGame::freeEnumList. Deletes the holder
+// itself when flag > 0. The redundant second pointer test mirrors MWCC's
+// `delete` expansion (retail emits two beq against one cmpwi).
+CfEnumListHolder::~CfEnumListHolder() {
+    if (this->handle != 0xFFFFFFFFu) {
+        if (this->list != nullptr) {
+            // Retail `delete list` (virtual deleting-dtor dispatch at vtable+8 with flag 1).
+            delete this->list;
+            this->list = nullptr;
+        }
+    } else {
+        CTaskGame::freeEnumList(this->list);
+    }
+}
+cf::CfObjEnumList* CfEnumListHolder::get() { return list; }
+int CTaskGame_playTimeGate();
+void CProcess::Tail() {}

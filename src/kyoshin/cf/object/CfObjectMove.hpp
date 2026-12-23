@@ -108,9 +108,6 @@ namespace cf {
         s32 getMoveState() const { return mTarget[0] != 0 ? mTarget[0]->field374 : 0; }
         // One of the two attached part models, NULL when absent.
         ::CScnItemModel* getAttachModel(int i) { return mField6F8[i]; }
-        // Primary anim target present with its sub-object A 0x100000 hold bit
-        // set and 0x200000 release bit clear (defined where CActParamAnimGame is complete).
-        inline bool isAnimTargetHeld();
         CfObjectMove();
         virtual ~CfObjectMove();                                        //0x54
 
@@ -126,6 +123,11 @@ namespace cf {
         virtual int CfObject_queryTargetState();                        //0x84
         virtual void CfObject_pushRefreshValue(float value);            //0x88
         virtual float CfObject_getMoveSpeedRate();                      //0x8C
+        // name-guess: frames this update covers, scaled by the object's speed rate.
+        float getFrameStep() {
+            CScn* scene = gmScene;
+            return scene->getFrameDelta() * CfObject_getMoveSpeedRate();
+        }
         virtual void CfObject_pushRefreshExtra(float value);            //0x90
         virtual float CfObject_readRefreshValue();                      //0x94
         virtual int CfObject_checkTargetState();                        //0x98

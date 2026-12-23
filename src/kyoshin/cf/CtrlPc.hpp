@@ -45,13 +45,23 @@ public:
     // First nearby battle object that is not battle-locked (0 if none).
     u32 findSyncSource();
 
-    // Button queries on the active pad. Retail normalises each result to a
-    // bool before testing it (and; cntlzw; srwi; cntlzw; srwi.); the exact
-    // source form of that double normalisation is still open.
-    bool isHeld(u32 mask) { return (getActivePad()->mHeldButtonFlags & mask) != 0; }
-    bool isPressed(u32 mask) { return (getActivePad()->mPressedButtonFlags & mask) != 0; }
-    bool isShortPressed(u32 mask) { return (getActivePad()->mShortPressButtonFlags & mask) != 0; }
-    bool isLongHeld(u32 mask) { return (getActivePad()->mLongHoldButtonFlags & mask) != 0; }
+    // Button queries on the active pad.
+    bool isHeld(u32 mask) const {
+        const CPad* pad = getActivePad();
+        return pad->mHeldButtonFlags & mask;
+    }
+    bool isPressed(u32 mask) const {
+        const CPad* pad = getActivePad();
+        return pad->mPressedButtonFlags & mask;
+    }
+    bool isShortPressed(u32 mask) const {
+        const CPad* pad = getActivePad();
+        return pad->mShortPressButtonFlags & mask;
+    }
+    bool isLongHeld(u32 mask) const {
+        const CPad* pad = getActivePad();
+        return pad->mLongHoldButtonFlags & mask;
+    }
 
     // The player actor at +0x5C (CtrlAct::mPlayer): a cf::CfObjectPc, called
     // through its cf::CfObjectActor interface.

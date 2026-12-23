@@ -25,10 +25,6 @@ int hasPackFile(const char* pName);
 extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
                               u32* outB, u32* outC, u32* outD);
 
-inline bool CWorkThread::isRunning() const {
-    return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
-}
-
 CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 8), field_0x1C8(NULL) {
     spInstance = this;

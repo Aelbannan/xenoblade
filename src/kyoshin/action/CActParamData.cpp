@@ -329,7 +329,7 @@ CActParamHitEffect* CActParamData::getLiveParamPtr() {
 void CActParamData::flushParamPair(u32 sel) {
     CActParamData* paramData = this;
     // Word view of the selected 0x80-byte reset block (A at 0x260, B at 0x2E0).
-    u32* blk = sel != 0 ? (&paramData->mSubB.mField00) : (&paramData->mSubA.mField00);
+    u32* blk = sel != 0 ? &paramData->mSubB.mField00 : &paramData->mSubA.mField00;
     if ((blk[0] & 0x80000) != 0) {
         return;
     }

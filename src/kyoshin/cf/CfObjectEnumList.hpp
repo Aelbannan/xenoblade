@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/math/CVec3.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
 #include "monolib/util/reslist.hpp"
@@ -104,3 +105,20 @@ public:
 // sEneColiProbe / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 
+// Whether `pos` lies within `range` of `origin` and inside the sector of width
+// `cone` around the heading `angle`.
+static inline bool isInCone(const ml::CVec3& pos, const ml::CVec3& origin, float range, float cone, float angle) {
+    ml::CVec3 diff = pos - origin;
+    float dist = PSVECMag(diff);
+    float ang = ml::math::atan2Rad(diff.x, diff.z) - angle;
+    while (ml::pi <= ang) {
+        ang -= ml::tau;
+    }
+    while (ang < -ml::pi) {
+        ang += ml::tau;
+    }
+    if (range >= dist && -(cone / 2.0f) <= ang && ang <= cone / 2.0f) {
+        return true;
+    }
+    return false;
+}

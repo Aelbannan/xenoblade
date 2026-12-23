@@ -201,10 +201,10 @@ struct CPad{
     u8 mButtonHoldTimers[MAX_PAD_INPUT_FLAGS]; //0x38
 
     //Stick/trigger inputs
-    u8 mLStickX; //0x58
-    u8 mLStickY; //0x59
-    u8 mRStickX; //0x5A
-    u8 mRStickY; //0x5B
+    s8 mLStickX; //0x58
+    s8 mLStickY; //0x59
+    s8 mRStickX; //0x5A
+    s8 mRStickY; //0x5B
     u8 mLeftTriggerByte; //0x5C
     u8 mRightTriggerByte; //0x5D
 
@@ -271,6 +271,7 @@ public:
     static CPad* getDummyPad();
     static CPad* getMainPad();
     static CPad* getMainGCPad();
+    static CPad* getPad(int index);
 
     static PadType convertWiiDevType(u32 dev){
        switch(dev){

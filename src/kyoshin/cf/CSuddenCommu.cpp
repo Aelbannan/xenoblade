@@ -154,12 +154,14 @@ __declspec(noinline) int CSuddenCommu::canStart() {
 // the commu state (field_C == 4) or re-arm the partner pairing.
 //
 __declspec(noinline) void CSuddenCommu::tallyParty() {
+    int limit;
+    cf::CActorParamStatusTable* obj;
     u32 total = sSuddenCommuGaugeBase;
 
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == 0) continue;
-        cf::CActorParamStatusTable* obj = player->unk15E0;
+        obj = player->unk15E0;
         if (obj == 0) continue;
 
         s32 stat;
@@ -232,7 +234,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
                 }
             }
         }
-        int limit = 0xA;
+        limit = 0xA;
         if (field_24 & 0x4) limit = 0x1E;
         cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
         if (partner != 0) {

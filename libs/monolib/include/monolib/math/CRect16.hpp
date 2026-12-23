@@ -32,8 +32,16 @@ namespace ml {
             mSize.y = size.y;
         }
     
-        static s16 min(s16 a, s16 b){ return a < b ? a : b; }
-        static s16 max(s16 a, s16 b){ return a > b ? a : b; }
+        static s16 min(s16 a, s16 b){
+            if(a < b) return a;
+            return b;
+        }
+
+        static s16 max(s16 a, s16 b){
+            if(a > b) return a;
+            return b;
+        }
+
         s16 getLeft() const { return mPos.x; }
         s16 getTop() const { return mPos.y; }
         s16 getRight() const { return mPos.x + mSize.x; }

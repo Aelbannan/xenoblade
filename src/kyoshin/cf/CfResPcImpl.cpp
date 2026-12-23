@@ -31,12 +31,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// Resolve ml::FixStr<128>::format calls to the explicit specialization that
-// CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce).  The
-// generic-template call mangles to ...11FixStr... otherwise (reloc-name
-// drift; same convention as pluginSnd.cpp).
-template <> void ml::FixStr<128>::format(const char* fmt, ...);
-
 using namespace cf;
 
 // Retail ctor: writes the parent ref last (after the constant fields),

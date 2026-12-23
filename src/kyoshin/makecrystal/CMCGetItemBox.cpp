@@ -23,10 +23,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// Resolve ml::FixStr<128>::format calls to the explicit specialization that
-// CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce).
-template <> void ml::FixStr<128>::format(const char* fmt, ...);
-
 namespace nw4r { namespace lyt { class AnimTransform; } }
 
 #include "kyoshin/CTagProcessor.hpp"

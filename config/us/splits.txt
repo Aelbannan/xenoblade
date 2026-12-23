@@ -101,8 +101,8 @@ kyoshin/plugin/ocUnit.cpp:
 
 	.data        start:0x80524e50 end:0x80525568
 	.rodata        start:0x804fa4c0 end:0x804fa7e8
-	.sdata        start:0x806618b0 end:0x80661910
-	.sdata2        start:0x80665c30 end:0x80665d6c
+	.sdata        start:0x806618b0 end:0x80661908
+	.sdata2        start:0x80665c30 end:0x80665d68
 kyoshin/CTaskGame.cpp:
 	extab       start:0x80006BEC end:0x80006E78
 	extabindex  start:0x800218E0 end:0x80021C1C
@@ -111,8 +111,8 @@ kyoshin/CTaskGame.cpp:
 	.data        start:0x80525568 end:0x80525AB8
 	.rodata        start:0x804fa7e8 end:0x804fa920
 	.sbss        start:0x80663d18 end:0x80663d38
-	.sdata      start:0x80661910 end:0x80661960
-	.sdata2     start:0x80665d6c end:0x80665d88
+	.sdata      start:0x80661908 end:0x80661960
+	.sdata2     start:0x80665d68 end:0x80665d88
 kyoshin/cf/CTaskGameCf.cpp:
 	extab       start:0x80006E78 end:0x80006ED8
 	extabindex  start:0x80021C1C end:0x80021CAC
@@ -395,33 +395,50 @@ kyoshin/cf/CtrlNpc.cpp:
 	.rodata        start:0x804fba58 end:0x804fbbc8
 	.sdata      start:0x80661C40 end:0x80661C48
 	.sdata2        start:0x80666698 end:0x80666718
+kyoshin/cf/CtrlPad.cpp:
+	extab       start:0x80008E04 end:0x80008E38
+	extabindex  start:0x80024688 end:0x800246B8
+	.text       start:0x80097274 end:0x800979DC
+	.rodata     start:0x804FBBC8 end:0x804FBBF0
+	.data       start:0x80527C08 end:0x80527DB0
+	.sdata      start:0x80661C48 end:0x80661C60
+	.sdata2     start:0x80666718 end:0x80666720
+
 kyoshin/cf/CtrlPc.cpp:
-	extab       start:0x80008E04 end:0x80008F00
-	extabindex  start:0x80024688 end:0x8002476C
-	.text       start:0x80097274 end:0x800995BC
+	extab       start:0x80008E38 end:0x80008EF8
+	extabindex  start:0x800246B8 end:0x80024760
+	.text       start:0x800979DC end:0x8009954C
+	.rodata     start:0x804FBBF0 end:0x804FBC20
+	.data       start:0x80527DB0 end:0x80527E94
+	.sdata      start:0x80661C60 end:0x80661C70
+	.sdata2     start:0x80666720 end:0x80666730
 
-	.rodata     start:0x804fbbc8 end:0x804fbc20
-	.data        start:0x80527c08 end:0x80527f88
-	.sdata      start:0x80661C48 end:0x80661C70
-	.sdata2        start:0x80666718 end:0x80666730
 kyoshin/cf/CtrlRemote.cpp:
-	extab       start:0x80008F00 end:0x8000901C
-	extabindex  start:0x8002476C end:0x80024898
-	.text       start:0x800995BC end:0x8009DFDC
+	extab       start:0x80008EF8 end:0x80008FAC
+	extabindex  start:0x80024760 end:0x800247F0
+	.text       start:0x8009954C end:0x8009D2CC
 
-	.bss        start:0x80571848 end:0x80572aa0
-	.data        start:0x80527f88 end:0x805280d8
-	.rodata        start:0x804fbc20 end:0x804fbc28
-	.sbss        start:0x80663e80 end:0x80663e90
-	.sdata        start:0x80661c70 end:0x80661c78
+	.data        start:0x80527e98 end:0x80528048
 	.sdata2        start:0x80666730 end:0x80666770
+
+kyoshin/cf/code_8009D2CC.cpp:
+	extab       start:0x80008FAC end:0x8000901C
+	extabindex  start:0x800247F0 end:0x80024898
+	.text       start:0x8009D2CC end:0x8009DFD4
+	.rodata     start:0x804FBC20 end:0x804FBC28
+	.data       start:0x80528048 end:0x805280D8
+	.bss        start:0x80571848 end:0x80572AA0
+	.sdata      start:0x80661C70 end:0x80661C78
+	.sbss       start:0x80663E80 end:0x80663E88
+
 kyoshin/cf/CtrlObjectParam.cpp:
 	extab       start:0x8000901C end:0x80009154
 	extabindex  start:0x80024898 end:0x80024A6C
-	.text       start:0x8009DFDC end:0x800A3D90
+	.text       start:0x8009DFD4 end:0x800A3D90
 
 	.data        start:0x805280d8 end:0x80528178
 	.rodata        start:0x804fbc28 end:0x804fbf58
+	.sbss        start:0x80663e88 end:0x80663e90
 	.sdata2        start:0x80666770 end:0x806667d0
 kyoshin/code_800A34C8.cpp:
 	extab       start:0x80009154 end:0x80009184
@@ -1134,7 +1151,7 @@ kyoshin/realtimeevt/CREvtModelMap.cpp:
 	extabindex  start:0x800298F0 end:0x80029974
 	.text       start:0x80181DB4 end:0x80182E64
 
-	.data        start:0x80531d20 end:0x80531e64
+	.data        start:0x80531d20 end:0x80531ef8
 	.rodata        start:0x80503718 end:0x80503748
 	.sbss        start:0x806642b0 end:0x806642b8
 	.sdata        start:0x80662458 end:0x80662460
@@ -1144,7 +1161,7 @@ kyoshin/realtimeevt/CREvtModelObj.cpp:
 	extabindex  start:0x80029974 end:0x80029A10
 	.text       start:0x80182E64 end:0x80184B40
 
-	.data        start:0x80531e64 end:0x80532180
+	.data        start:0x80531ef8 end:0x80532180
 	.rodata        start:0x80503748 end:0x805037a8
 	.sbss        start:0x806642b8 end:0x806642c8
 	.sdata        start:0x80662460 end:0x80662468

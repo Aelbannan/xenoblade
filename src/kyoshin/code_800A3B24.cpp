@@ -294,6 +294,12 @@ int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, 
     return d.lenSq() <= r * r;
 }
 
+// Squared distance between two points.
+static inline float distSq(const ml::CVec3& a, const ml::CVec3& b) {
+    ml::CVec3 d = a - b;
+    return nw4r::math::VEC3Dot(d, d);
+}
+
 // Whether two spheres overlap (VecMath_CircleOverlapXZ in three dimensions).
 static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float r1, float r2) {
     ml::CVec3 d = *a - *b;
@@ -432,6 +438,13 @@ void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::
     }
 }
 
+// name-guess: the point moved onto the plane along the normal. Here mDist is the
+// distance of the plane from the origin, dot(normal, point on it).
+static inline ml::CVec3 projectOnPlane(const ml::CPlane& plane, const ml::CVec3& point) {
+    float dist = nw4r::math::VEC3Dot(plane.mNormal, point) - plane.mDist;
+    return point - plane.mNormal * dist;
+}
+
 int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const ml::CMat34* mat,
                   ml::CVec3* out) {
     // Whether the raised centre (pos + (0,1,0), transformed by mat when given) is in
@@ -456,7 +469,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
     float R = 0.0f;
     VecMath_ClampVecAABB(&d, &min, &max, &clamped);
     // Inside the box iff the clamp left d unchanged.
-    bool cond = ml::CVec3::distSq(clamped, d) <= R * R;
+    bool cond = distSq(clamped, d) <= R * R;
     if (cond && out != 0) {
         // The face the reference direction leaves through.
         ml::CVec3 normal;
@@ -480,9 +493,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
         ml::CPlane plane;
         plane.mNormal = normal;
         plane.mDist = nw4r::math::VEC3Dot(normal, corner);
-        // The centre moved onto the face along its normal.
-        float dist = nw4r::math::VEC3Dot(plane.mNormal, clamped) - plane.mDist;
-        *out = clamped - plane.mNormal * dist;
+        *out = projectOnPlane(plane, clamped);
         out->y = obj->CfObject_getPosVector()->y;
     }
     return cond;

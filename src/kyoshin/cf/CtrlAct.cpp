@@ -1748,6 +1748,7 @@ int cf::CtrlAct::testHeightGap(int flag) {
 // decrements the mParam countdown or re-aims through vf23.
 void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag) {
     u16 level;
+    u16 aheadLevel;
     ml::CVec3* target = pos;
     bool missed;
     if (flag != 0) {
@@ -1821,7 +1822,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         }
     } else {
         // Not on a detour: look ahead for something in the way.
-        level = src->mColi.mLevel;
+        aheadLevel = src->mColi.mLevel;
         src->mColi.mLevel = 1;
         ml::CVec3 dir(nw4r::math::SinRad(this->mPlayer->CfObject_getMoveHeadAngle()), 0.0f,
                       nw4r::math::CosRad(this->mPlayer->CfObject_getMoveHeadAngle()));
@@ -1856,7 +1857,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         } else {
             this->mField7B = 0;
         }
-        src->mColi.mLevel = level;
+        src->mColi.mLevel = aheadLevel;
     }
     if (this->mField74 & 0x1000) {
         // Waiting next to the target.

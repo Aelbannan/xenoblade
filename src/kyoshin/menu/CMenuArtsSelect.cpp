@@ -1855,8 +1855,8 @@ void CMenuArtsSelect::advanceSlotToggle(s32 index) {
 }
 // pc_arts row of the member's talent art. Members 1, 4 and 12 have a second one
 // while their gem row is set; member 8's follows the type of the equipped arms.
-static inline u32 getTalentArtId(u16 memberId) {
-    u32 code = 0;
+static inline void getTalentArtId(u16 memberId, u32& code) {
+    code = 0;
     switch (memberId) {
     case 1:
         if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
@@ -1915,7 +1915,6 @@ static inline u32 getTalentArtId(u16 memberId) {
         break;
     }
     }
-    return code;
 }
 
 // ---------------------------------------------------------------------------
@@ -1929,7 +1928,8 @@ void CMenuArtsSelect::refreshHelpText() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
 
     if (actor != NULL) {
-        u32 code = getTalentArtId(actor->unk8C_3);
+        u32 code;
+        getTalentArtId(actor->unk8C_3, code);
         if (code != 0) {
             BdatGetU16ByTableKey("pc_arts", "name", code);
             char* nameStr = BdatTouchStringCell("pc_arts", "name", code);
@@ -1966,7 +1966,8 @@ void CMenuArtsSelect::refreshPaneTextures() {
     u16 iconId = iconIds[unk328];
 
     if (unk328 == 4) {
-        u32 code = getTalentArtId(move->unk8C_3);
+        u32 code;
+        getTalentArtId(move->unk8C_3, code);
         iconBaseId = BdatGetU16ByTableKey("pc_arts", "icon_base", code);
         iconId = BdatGetU16ByTableKey("pc_arts", "icon", code);
     }

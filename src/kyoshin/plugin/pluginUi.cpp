@@ -492,17 +492,3 @@ void pluginUiRegist() {
     vmPluginRegist("ui",
                    (PluginFuncData*)pluginCommandTable);
 }
-
-// ml::FixStr<64>::format - vsnprintf into a stack buffer, then copy into the
-// fixed string (mString at 0x00, mLength at 0x40 for FixStr<64>).
-template <>
-void ml::FixStr<64>::format(const char* fmt, ...) {
-    char buffer[0x100];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args);
-    va_end(args);
-
-    mLength = (int)std::strlen(buffer);
-    std::strcpy(mString, buffer);
-}

@@ -390,30 +390,45 @@ kyoshin/cf/CtrlNpc.cpp:
 	.sdata      start:0x80664538 end:0x80664540
 	.sdata2     start:0x80668F20 end:0x80668FA0
 
+kyoshin/cf/CtrlPad.cpp:
+	extab       start:0x80008DA4 end:0x80008DD8
+	extabindex  start:0x80024458 end:0x80024488
+	.text       start:0x8009689C end:0x80097004
+	.rodata     start:0x804F7438 end:0x804F7460
+	.data       start:0x8052B3D8 end:0x8052B580
+	.sdata      start:0x80664540 end:0x80664558
+	.sdata2     start:0x80668FA0 end:0x80668FA8
+
 kyoshin/cf/CtrlPc.cpp:
-	extab       start:0x80008DA4 end:0x80008EA0
-	extabindex  start:0x80024458 end:0x8002453C
-	.text       start:0x8009689C end:0x80098BE4
-	.rodata     start:0x804F7438 end:0x804F7490
-	.data       start:0x8052B3D8 end:0x8052B758
-	.sdata      start:0x80664540 end:0x80664568
-	.sdata2     start:0x80668FA0 end:0x80668FB8
+	extab       start:0x80008DD8 end:0x80008E98
+	extabindex  start:0x80024488 end:0x80024530
+	.text       start:0x80097004 end:0x80098B74
+	.rodata     start:0x804F7460 end:0x804F7490
+	.data       start:0x8052B580 end:0x8052B664
+	.sdata      start:0x80664558 end:0x80664568
+	.sdata2     start:0x80668FA8 end:0x80668FB8
 
 kyoshin/cf/CtrlRemote.cpp:
-	extab       start:0x80008EA0 end:0x80008FBC
-	extabindex  start:0x8002453C end:0x80024668
-	.text       start:0x80098BE4 end:0x8009D604
+	extab       start:0x80008E98 end:0x80008F4C
+	extabindex  start:0x80024530 end:0x800245C0
+	.text       start:0x80098B74 end:0x8009C8F4
+	.data       start:0x8052B668 end:0x8052B818
+	.sdata2     start:0x80668FB8 end:0x80668FF8
+
+kyoshin/cf/code_8009D2CC.cpp:
+	extab       start:0x80008F4C end:0x80008FBC
+	extabindex  start:0x800245C0 end:0x80024668
+	.text       start:0x8009C8F4 end:0x8009D5FC
 	.rodata     start:0x804F7490 end:0x804F7498
-	.data       start:0x8052B758 end:0x8052B8B8
+	.data       start:0x8052B818 end:0x8052B8B8
 	.bss        start:0x80575040 end:0x80576298
 	.sdata      start:0x80664568 end:0x80664570
 	.sbss       start:0x80666780 end:0x80666788
-	.sdata2     start:0x80668FB8 end:0x80668FF8
 
 kyoshin/cf/CtrlObjectParam.cpp:
 	extab       start:0x80008FBC end:0x800090F4
 	extabindex  start:0x80024668 end:0x8002483C
-	.text       start:0x8009D604 end:0x800A34C8
+	.text       start:0x8009D5FC end:0x800A34C8
 	.rodata     start:0x804F7498 end:0x804f77c8
 	.data       start:0x8052B8B8 end:0x8052BA70
 	.sbss       start:0x80666788 end:0x80666790

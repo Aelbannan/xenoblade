@@ -72,8 +72,8 @@ char* getErrMesText16();
 
 
 CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
-                                     u32 item2, u32 item3, u32 argF6,
-                                     u32 arg201, bool argSpecial)
+                                     u32 item2, u32 item3, bool argF6,
+                                     bool arg201, bool argSpecial)
     : mScn(scn), mAnim(0), mInitialItem0(item0), mInitialItem1(item1),
       mInitialItem2(item2), mInitialItem3(item3), mVisibleItemCount(0),
       mCursor(NULL), mSystemWindow(0) {
@@ -906,7 +906,7 @@ void CMenuGetItemMulti::cbRenderBefore(CScn*) {
 // returns it, or 0 when one already exists. The 8 ctor arguments are
 // forwarded verbatim (last is a byte flag on the stack).
 CMenuGetItemMulti* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
-                         u32 d, u32 e, u32 f, bool g) {
+                         u32 d, bool e, bool f, bool g) {
     if (gpItemMultiInstance != 0) {
         return 0;
     }

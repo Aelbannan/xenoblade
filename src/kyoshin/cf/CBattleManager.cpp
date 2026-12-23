@@ -525,11 +525,6 @@ static inline int damageFlags(const cf::CActorParam_UnkStruct1* m) {
     flags &= ~0x8000041A;
     return flags;
 }
-// Vector from one actor to another, returned by value.
-static inline ml::CVec3 actorOffset(cf::CfObjectActor* to, cf::CfObjectActor* from) {
-    ml::CVec3 diff;
-    return diff.sub(*to->CfObject_getPosVector(), *from->CfObject_getPosVector());
-}
 
 // ---------------------------------------------------------------------------
 // Small static helpers (semantic clarity; each maps 1:1 to retail code).
@@ -2795,7 +2790,7 @@ post_dispatch:;
         }
 
         if (skillId != 0 && entry->unk14 != 0 &&
-            PSVECMag(actorOffset(attacker, target)) > (f32)entry->unk14) {
+            PSVECMag(ml::CVec3::difference(*attacker->CfObject_getPosVector(), *target->CfObject_getPosVector())) > (f32)entry->unk14) {
             skillId = 0;
         }
         if (skillId == 0) continue;
@@ -3850,7 +3845,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                         case 0x72: case 0x7C:
                             if (!mChain.isBattleType()) {
                                 if (st->unk14 == 0 ||
-                                    PSVECMag(actorOffset(attacker, target)) <= (f32)st->unk14) {
+                                    PSVECMag(ml::CVec3::difference(*attacker->CfObject_getPosVector(), *target->CfObject_getPosVector())) <= (f32)st->unk14) {
                                     cf::CBattleStateEntry ev;
                                     std::memset(&ev, 0, sizeof(ev));
                                     ev.unk00 = attacker->field_0x74;
@@ -3869,7 +3864,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                         }
 
                         if (cat != 0 && st->unk14 != 0 &&
-                            PSVECMag(actorOffset(attacker, target)) > (f32)st->unk14) {
+                            PSVECMag(ml::CVec3::difference(*attacker->CfObject_getPosVector(), *target->CfObject_getPosVector())) > (f32)st->unk14) {
                             cat = 0;
                         }
                         if (cat == 0) continue;
@@ -4259,7 +4254,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                     case 0x72: case 0x7C:
                         if (!mChain.isBattleType()) {
                             if (st->unk14 == 0 ||
-                                PSVECMag(actorOffset(actor, target)) <= (f32)st->unk14) {
+                                PSVECMag(ml::CVec3::difference(*actor->CfObject_getPosVector(), *target->CfObject_getPosVector())) <= (f32)st->unk14) {
                                 cf::CBattleStateEntry ev;
                                 std::memset(&ev, 0, sizeof(ev));
                                 ev.unk00 = actor->field_0x74;
@@ -4278,7 +4273,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                     }
 
                     if (cat != 0 && st->unk14 != 0 &&
-                        PSVECMag(actorOffset(actor, target)) > (f32)st->unk14) {
+                        PSVECMag(ml::CVec3::difference(*actor->CfObject_getPosVector(), *target->CfObject_getPosVector())) > (f32)st->unk14) {
                         cat = 0;
                     }
                     if (cat == 0) continue;

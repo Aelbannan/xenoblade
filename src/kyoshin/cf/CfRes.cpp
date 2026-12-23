@@ -1990,7 +1990,7 @@ int cf::CfRes::resolveSlotF4(int a, int b, int c) {
     if (Tok_FormatStr(str, packed, 1, 1) != 0) {
         ml::FixStr<64> path;
         CfRes_stripExtension(path, CfRes_stub_63ACC(&str)->mString);
-        CfRes_strcatAppend((char*)&path, ".id");
+        path += ".id";
         if (dispatchArchiveRead(vc, packed, CfRes_stub_63ACC(&path), slot, c) == 0) {
             packed = 0;
         }
@@ -2015,7 +2015,7 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     if (Tok_FormatStr(str, packed, 1, 1) != 0) {
         ml::FixStr<64> path;
         CfRes_stripExtension(path, CfRes_stub_63ACC(&str)->mString);
-        CfRes_strcatAppend((char*)&path, ".lod");
+        path += ".lod";
         if (dispatchArchiveRead((void*)a, packed,
                           CfRes_stub_63ACC(&path), slot, d) == 0) {
             packed = 0;
@@ -2267,15 +2267,6 @@ cf::CfResTask* cf::CfResTask::create(CProcess* parent, CScn* scene) {
 }
 
 void cf::CfResTask::Draw() {}
-
-
-char* CfRes_strcatAppend(char* buffer, const char* suffix) {
-    unsigned int length = (unsigned int)strlen(suffix);
-    strcat(buffer, suffix);
-    *(unsigned int*)(buffer + 0x40) += length;
-    return buffer;
-}
-
 
 // .sdata2 archive keys (defined before the .sdata pointers below).
 __declspec(section ".sdata2") __attribute__((aligned(8), used))

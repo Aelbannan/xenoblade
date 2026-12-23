@@ -1,9 +1,9 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
 #include "monolib/core/CSchedule.hpp"
-#include "monolib/work/IWorkEvent.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/CEventFile.hpp"
@@ -37,6 +37,7 @@ public:
     void stepSetup();
     void stepUpdate();
     void scanPlayers();
+    void findPackModel(u8* data, u8*& model);
     // Same-name lookups over the sequence's model list (CTaskREvtSequence.cpp).
     CREvtModelObj* findSameName();
     int isSameNameBusy();
@@ -46,7 +47,7 @@ public:
     /* 0x44 */ s32 mFileState;       // 0 none, 1 evt mem, 2 heap node, 3 file read
     /* 0x48 */ u8* mAllocData;
     /* 0x4C */ s32 mRefCount;        // users borrowing mAllocData
-    /* 0x50 */ u32 mModelType;       // 1 arc, 2 chr, 3 ?
+    /* 0x50 */ s32 mModelType;       // 1 arc, 2 chr, 3 ?
     /* 0x54 */ CREvtModelObj* mRefOwner; // model whose mAllocData we borrow
     /* 0x58 */ s32 mFileId;          // -1 = none
     /* 0x5C */ u32 mResId5C;

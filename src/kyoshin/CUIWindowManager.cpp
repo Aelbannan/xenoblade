@@ -674,14 +674,14 @@ IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
 // entry guard only runs when arg7 is clear. The 9th argument is a byte flag
 // forwarded to the factory (retail reads it from the stack slot's low byte).
 IUIWindow* UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5,
-                                    u32 a6, u32 a7, u32 a8, bool a9) {
+                                    bool a6, bool a7, bool a8, bool a9) {
     // Retail homes the stack byte arg into a callee-saved register with a
     // single lbz at entry and forwards it unmasked.
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (a7 == 0 && CUICfManager_claimSlotByIds(a1, a2, a3, a4, a5)) {
+    if (!a7 && CUICfManager_claimSlotByIds(a1, a2, a3, a4, a5)) {
         return NULL;
     }
     CMenuGetItemMulti* win = GetItemMulti_CreateInstance(

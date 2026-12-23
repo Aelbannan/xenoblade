@@ -56,9 +56,6 @@ const char* sMiniMapLayoutNames[28] = {
     "markerlist2101", "markerlist2201", "markerlist2301", "markerlist2401",
 };
 
-// Resolve ml::FixStr<128>::format to the explicit specialization defined in
-// CfScript.cpp (retail symbol format__Q22ml10FixStr<128>FPCce).
-template <> void ml::FixStr<128>::format(const char* fmt, ...);
 #include <revolution/gx/GXPixel.h>
 #include <stdio.h>
 #include "kyoshin/CfEnumListHolder.hpp"

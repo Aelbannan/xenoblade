@@ -32,20 +32,6 @@ float cf::CfObjEnumList::OBJ_LIST::value(int idx) {
     return mItems[idx]->field_14;
 }
 
-namespace cf {
-    u32 CfObjEnumList::getObjectIdAt(int index) {
-        return mObjList.mItems[index]->objectId;
-    }
-
-    CfObjEnumList::sObjInfo* CfObjEnumList::getEntryAt(int index) {
-        return mObjList.mItems[index];
-    }
-
-    void* CfObjEnumList::getObjectAt(u32 idx) {
-        return mObjList.mItems[idx]->object;
-    }
-}
-
 cf::CfObjEnumList::CfObjEnumList() {
     reserve(mtl::MemManager::getHandleMEM1(), 702);
     field_303C = 0;
@@ -680,23 +666,16 @@ u32 cf::CfObjEnumList::findFirstCleanObjectId() {
     return mObjList.mItems[last]->objectId;
 }
 
-// resortByActorValue: refresh each entry's sort value via the actor's vtable
-// 0x128 float accessor (reached through MapFx_ResolveOwner), then quicksort the
-// embedded sortable list at +0x624 over [0, count-1].  Needs at least two
-// entries to do anything.
-void cf::CfObjEnumList::resortByActorValue() {
-    if (mObjList.mCount < 2) {
-        return;
-    }
-    for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
-        if (actor != NULL) {
-            p->field_14 = actor->CActorParam_getHp();
-        }
-    }
-    mObjList.mReverse = 1;
-    mObjList.sort(0, mObjList.mCount - 1);
+u32 cf::CfObjEnumList::getObjectIdAt(int index) {
+    return mObjList.mItems[index]->objectId;
+}
+
+void* cf::CfObjEnumList::getObjectAt(u32 idx) {
+    return mObjList.mItems[idx]->object;
+}
+
+cf::CfObjEnumList::sObjInfo* cf::CfObjEnumList::getEntryAt(int index) {
+    return mObjList.mItems[index];
 }
 
 // sortEntriesByDistance: recompute each entry's distance from spot (vtable 0xAC
@@ -775,8 +754,27 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        mObjList.push_back(*ctx.get((start + i) % ctx.mCount));
+        mObjList.push_back(ctx.mItems[(start + i) % ctx.mCount]);
     }
+}
+
+// resortByActorValue: refresh each entry's sort value via the actor's vtable
+// 0x128 float accessor (reached through MapFx_ResolveOwner), then quicksort the
+// embedded sortable list at +0x624 over [0, count-1].  Needs at least two
+// entries to do anything.
+void cf::CfObjEnumList::resortByActorValue() {
+    if (mObjList.mCount < 2) {
+        return;
+    }
+    for (u32 i = 0; i < mObjList.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        if (actor != NULL) {
+            p->field_14 = actor->CActorParam_getHp();
+        }
+    }
+    mObjList.mReverse = 1;
+    mObjList.sort(0, mObjList.mCount - 1);
 }
 
 // filterOnScreen: rebuild the list with a visibility test through the scene's

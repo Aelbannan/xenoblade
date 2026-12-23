@@ -997,18 +997,14 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         // Mode 0/4: vision pick, gated on a free vision object, a full
         // party gauge and the vision state machine polling its slots.
         cf::CVision* vision = &cf::CBattleManager::getInstance()->mVision;
-        int ready = 0;
-        int armed = 0;
-        int vacant = 0;
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != NULL &&
-            vision->field_261A4 == 0) {
-            vacant = 1;
-        }
-        if (vacant && cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100) {
-            armed = 1;
-        }
-        if (armed && cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) {
-            ready = 1;
+        cf::CVisionSub* sub = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        bool vacant = false;
+        bool armed = false;
+        bool ready = false;
+        if (sub != NULL && vision->field_261A4 == 0) vacant = true;
+        if (vacant && cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100) armed = true;
+        if (armed) {
+            if (cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) ready = true;
         }
         if (ready) {
             if (count == 0) {

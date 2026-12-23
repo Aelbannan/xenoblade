@@ -242,7 +242,7 @@ bool CGame::wkStandbyLogout() {
     }
 
     if (mShutdownState == SHUTDOWN_STATE_1) {
-        if (!(CTaskGame::getInstance()->unk68 & 0x10)) {
+        if (!CTaskGame::getInstance()->unk68.test(0x10)) {
             return false;
         }
         mShutdownState = SHUTDOWN_STATE_2;

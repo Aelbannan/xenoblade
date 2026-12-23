@@ -13,7 +13,7 @@ class CUIWindowManager;
 struct CItemFour;
 
 // Item-multi window factory (CUIWindowManager.cpp); the 9th argument is a byte flag.
-IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, bool);
+IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, bool, bool, bool, bool);
 
 // C++-linkage helpers owned by CUIWindowManager.cpp (canonical copies in
 // CUIWindowManager.hpp).

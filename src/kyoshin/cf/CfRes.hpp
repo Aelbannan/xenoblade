@@ -16,6 +16,7 @@ class IWorkEvent;
 extern "C" CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event);
 
 class CScn;
+u32 CfRes_getHeapHandle();
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
 
@@ -344,10 +345,6 @@ int CfRes_streq(const char* s1, const char* s2);
 // Same-TU entry helpers (defined in CfRes.cpp; C linkage so call relocs
 // carry the retail unmangled names).
 
-// Same-TU string helper (defined in CfRes.cpp; forward-declared so the later
-// CfRes_resolveSlot130 caller can reference it). C linkage so the call reloc carries
-// the retail unmangled name.
-char* CfRes_strcatAppend(char* buffer, const char* suffix);
 
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp

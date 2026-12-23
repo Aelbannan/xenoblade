@@ -8,21 +8,6 @@
 
 class CFileHandle;
 
-// Retail data labels (.data/.sdata) used by the cf script manager.  Declared
-// at global scope so MWCC keeps the retail names unmangled (no extern "C"
-// needed - global-scope data names are not mangled).
-extern char sCfScriptManagerStorage[];   // .bss  manager instance storage
-extern s8 sCfScriptManagerInitFlag;       // .sdata singleton-init flag
-
-
-extern "C" {
-
-
-
-    // CDeviceFile::cancel is a real static member in
-    // monolib/device/CDeviceFile.hpp; callers bind through the class.
-}
-
 namespace cf {
 
 // Forward declarations
@@ -78,6 +63,7 @@ typedef void (cf::CfScript::*CfScriptPMF)();
 // The array is embedded at offset 0. Singleton accessed via getInstance().
 class CfScriptManager {
 public:
+    CfScriptManager() { init(); }
     static CfScriptManager* getInstance();
     void init();
 

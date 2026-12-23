@@ -55,7 +55,7 @@ class CMenuGetItemMulti : public IUIWindow,
                           public IScnRender {
 public:
     CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1, u32 item2, u32 item3,
-                      u32 argF6, u32 arg201, bool argSpecial);
+                      bool argF6, bool arg201, bool argSpecial);
     CMenuGetItemMulti(CScn* scn, const CItemFour& items);
     virtual ~CMenuGetItemMulti();
     virtual void Init();
@@ -183,10 +183,6 @@ unsigned long ItemMenu_IsPresent();
 namespace cf { class CfObject; }
 // UI sound effect (retail pre-mangled name).
 // Rank-item pane text setter (retail symbol is the C++-mangled name).
-// Retail ctor symbol is the unmangled `__ct__CMenuGetItemMulti` (constructs
-// the singleton stored in gpItemMultiInstance); 8 reg args + a byte on the stack.
-extern "C" u8* __ct__CMenuGetItemMulti(u8* obj, CScn* pScene, u32 a, u32 b, u32 c,
-                                       u32 d, u32 e, u32 f, bool g);
 
 
 
@@ -217,6 +213,6 @@ class CProcess;
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 CMenuGetItemMulti* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene,
-                                       u32 a, u32 b, u32 c, u32 d, u32 e,
-                                       u32 f, bool g);
+                                       u32 a, u32 b, u32 c, u32 d, bool e,
+                                       bool f, bool g);
 CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* pParent, CScn* pScene, CItemFour* pItems);

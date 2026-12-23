@@ -597,16 +597,16 @@ void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
     gmBdatTextEntries[mode].enabled = enabled;
     if (first != 0) {
         BdatHeader* file = getFP("bgmlist");
-        const char* val_a = getBdatStringColumnValue(file, "file_name", first).str;
-        const char* val_b = getBdatStringColumnValue(file, "file_name", second).str;
+        BdatValue textA = getBdatStringColumnValue(file, "file_name", first);
+        BdatValue textB = getBdatStringColumnValue(file, "file_name", second);
         if (mode == 0) {
-            if (gmBdatTextEntries[mode].text != val_a || gmBdatTextEntries[mode].secondaryText != val_b) {
+            if (gmBdatTextEntries[mode].text != textA.str || gmBdatTextEntries[mode].secondaryText != textB.str) {
                 gmGameFlags |= 8;
             }
         }
-        gmBdatTextEntries[mode].text = val_a;
-        if (val_b != 0) {
-            gmBdatTextEntries[mode].secondaryText = val_b;
+        gmBdatTextEntries[mode].text = textA.str;
+        if (textB.str != 0) {
+            gmBdatTextEntries[mode].secondaryText = textB.str;
         } else {
             gmBdatTextEntries[mode].secondaryText.clear();
         }
@@ -637,14 +637,14 @@ void cf::CfGameManager::func_8007C374(u32 first, u32 second, f32 value, u8 enabl
     gmBdatNameEntry.enabled = enabled;
     if (first != 0) {
         BdatHeader* file = getFP("bgmlist");
-        const char* val_a = getBdatStringColumnValue(file, "file_name", first).str;
-        const char* val_b = getBdatStringColumnValue(file, "file_name", second).str;
-        if (gmBdatNameEntry.text != val_a || gmBdatNameEntry.secondaryText != val_b) {
+        BdatValue textA = getBdatStringColumnValue(file, "file_name", first);
+        BdatValue textB = getBdatStringColumnValue(file, "file_name", second);
+        if (gmBdatNameEntry.text != textA.str || gmBdatNameEntry.secondaryText != textB.str) {
             gmGameFlags |= 8;
         }
-        gmBdatNameEntry.text = val_a;
-        if (val_b != 0) {
-            gmBdatNameEntry.secondaryText = val_b;
+        gmBdatNameEntry.text = textA.str;
+        if (textB.str != 0) {
+            gmBdatNameEntry.secondaryText = textB.str;
         } else {
             gmBdatNameEntry.secondaryText.clear();
         }
@@ -1805,9 +1805,9 @@ u32 cf::CfGameManager::getBdatIndexMapping(u32 value) {
 // stashed in the block's gem table; leaving copies each equipped piece back
 // into the block, stashes its gems in the gem table and clears the slot.
 bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
-    int gemSlot = 0;
     void* bdat = ::cf::CfBdat::spBtlPcListFileData;
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(charId);
+    int gemSlot = 0;
     for (int slot = 0; slot <= 5; ++slot) {
         u16 row = entry->field_02[static_cast<u16>(slot)];
         u32 kind = 0;

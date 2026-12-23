@@ -7630,3 +7630,19 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   alignment padding. The SDK's `OSf32tou16` explains the stack slot in CSchedAnimItem, no volatile.
 - `tools/coop/iro_forced.py` (docs/iro_forced_compilers.md) says whether retail had the IR optimizer on for a function. Of 237 open functions, four disagree with our source
   (retail off, ours on): CtrlMoveEne::initMove (exact with it forced off), CPartsChange_SubmitSpawnRequest, writeDispList, stepAnimState (weak). The switch is not found yet.
+
+## 2026-12-24: retail file boundaries, FixStr, camera events (w3 701-707, w2 1101-1110, w5 801-807)
+
+- CtrlPc.cpp was three retail files: CtrlPad.cpp, CtrlPc.cpp and the start of CtrlRemote.cpp; code_8009D2CC.cpp holds the buffer functions. Evidence: .data alternates
+  table and vtable, .sdata2 pools break on 8-byte boundaries, .rodata alignment restarts. GimObjPoolTailZero in CfGimmickObject.cpp may mark another boundary.
+- `ml::FixStr<N>::format` and both `operator+=` are defined outside the class: retail emits each size once, at the end of the first unit that uses it (CTaskGame <32>,
+  pluginUi <64>, CActParamData <16>, CfScript <128>, CfRes). The hand specializations are gone. A separate out-of-class append_back pair fits CTaskGame too; operator+=
+  was kept because it also explains CfRes and CfScript.
+- CfScriptManager::getInstance has a function-local static. `#pragma no_static_dtors` around it, as in CNand.cpp: retail registers no destructor there.
+- CTaskGame inherits its interfaces privately (they are missing from retail's RTTI base list). Including a unit's own header first gives retail's vtable and RTTI order.
+- Equal constant arguments copied with `mr` mean bool or u8 parameters (CMenuSave, CMenuGetItemMulti, CUICfManager).
+- `CVec3::difference(lhs, rhs)` is a guessed name: the by-value difference whose length retail measures (CBattleManager, CAIAction); operator- gives other code there.
+- CCol6System was Matching with two vtable slots swapped; no gate compared the targets of pointer tables. A vtable slot gate follows (w2 1201), with fixes for the other
+  units it finds.
+- Chosen for register numbers only, no evidence against: getTalentArtId's out parameter, one saved-level variable per branch in CtrlMovePC::updateWalk and
+  CtrlAct::tickTargetAct, declarations at the top in a few functions.

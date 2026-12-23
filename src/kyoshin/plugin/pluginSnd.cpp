@@ -16,11 +16,6 @@
 
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
 
-// Resolve ml::FixStr<128>::format calls to the explicit specialization that
-// CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce).  The
-// generic-template call mangles to ...11FixStr... otherwise (reloc-name drift).
-template <> void ml::FixStr<128>::format(const char* fmt, ...);
-
 // Script command: play a BGM track.  Arg 1 is the file name, arg 2 a fixed-
 // point volume (scaled by 4096.0f), arg 3 an optional loop/clear
 // flag that defaults to false when omitted.

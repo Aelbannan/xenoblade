@@ -301,7 +301,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
 
     CActorParam_updateTick(1, getFrameStep());
 
-    long active = hasActorStatus(1);
+    int active = hasActorStatus(1);
     if (active != 0 && mTarget[0] != NULL) {
         mTarget[0]->field4EC |= 0x1000;
     }

@@ -123,17 +123,6 @@ extern UnkClass_805764CC* getInstance();
 extern u8 gMoveHookFlag;
 
 
-// Raw view of the unk68 flag word for stores that must not CSE with earlier
-// gate reads (CTaskGame::moveErrWin56 reloads unk68 fresh before raising bit 0x2000).
-struct CTaskGameFlags68 {
-    u8 pad[0x68]; /* 0x00 */
-    volatile u32 flags;   // +0x68 /* 0x68 */
-};
-
-// Float constant used by retail CTaskGame::moveFadeOut as the 4th arg of the first
-// vec4 setter call (lbl_eu_80665D6C, .sdata2); the shared zero argument is a
-// source 0.0f literal.
-extern const f32 lbl_eu_80665D6C;
 
 
 
@@ -200,7 +189,6 @@ extern s32 gLoadStep;
 extern s32 gLoadIdleCounter;
 extern s32 gLoadTimeoutCounter;
 extern s32 gLoadDelayCounter;
-extern const f32 lbl_eu_80665D78;
 
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).
 // Scene teardown helpers called by Term (retail verbatim symbols).
@@ -217,9 +205,6 @@ CScn* CfRes_setScene(CScn* scene);
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
-// Scene-create name pointer (.sdata; points into .sdata2 string space).
-extern char* sTaskGameSceneName;
-extern const f32 lbl_eu_80665D70;
 int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();
 

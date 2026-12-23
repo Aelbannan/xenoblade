@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstring>
+#include <cstdarg>
 #include <cstdio>
+#include <cstdarg>
 
 namespace ml{
 
@@ -84,16 +86,10 @@ namespace ml{
             std::strcpy(mString, str);
         }
 
-        FixStr<N>& operator+=(const char* str){
-            int strLength = std::strlen(str);
-            std::strcat(mString, str);
-            mLength += strLength;
-            return *this;
-        }
+        void format(const char* format, ...);
 
-        FixStr<N>& operator+=(const FixStr<N>& str){
-            return *this += str.c_str();
-        }
+        FixStr<N>& operator+=(const char* str);
+        FixStr<N>& operator+=(const FixStr<N>& str);
 
         bool operator==(const char* str) const {
             return std::strcmp(c_str(), str) == 0;
@@ -131,10 +127,6 @@ namespace ml{
             return size() == 0;
         }
         
-        // Declared out-of-line: retail emits a standalone
-        // format__Q22ml10FixStr<N>FPCce (resolved via the retail symbol map).
-        void format(const char* format, ...);
-
         //Sets the given string to the first characters of this string, up to the specified length.
         //TODO: This might just be substr, but when the start index is 0?
         const char* substr(int pos = 0, int length = npos) {
@@ -157,8 +149,10 @@ namespace ml{
         }
 
         //also has version with const char& and const FixStr<64>&
-        int append_back(const char* str){
-
+        void append_back(const char* str){
+            int strLength = std::strlen(str);
+            std::strcat(mString, str);
+            mLength += strLength;
         }
 
         int append_front(const char* str){
@@ -219,6 +213,31 @@ namespace ml{
     template <size_t N>
     FixStr<N>::FixStr(){
         clear();
+    }
+
+    // Also defined outside the class: retail emits the copies of these three at the end of the first
+    // unit that uses each size, with the other deferred template members (CTaskGame, CfRes, CfScript).
+    template <size_t N>
+    void FixStr<N>::format(const char* format, ...){
+        char buffer[0x100];
+        std::va_list args;
+        va_start(args, format);
+        std::vsnprintf(buffer, sizeof(buffer), format, args);
+        va_end(args);
+        *this = buffer;
+    }
+
+    template <size_t N>
+    FixStr<N>& FixStr<N>::operator+=(const char* str){
+        int strLength = std::strlen(str);
+        std::strcat(mString, str);
+        mLength += strLength;
+        return *this;
+    }
+
+    template <size_t N>
+    FixStr<N>& FixStr<N>::operator+=(const FixStr<N>& str){
+        return *this += str.c_str();
     }
 
 }

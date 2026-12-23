@@ -210,7 +210,7 @@ extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list) {
         break;
     case 2:
         UIWin_CreateItemMulti(slot->mItemIds[0], slot->mItemIds[1], slot->mItemIds[2], slot->mItemIds[3],
-                      slot->mItemIds[4], 1, 1, 1, 0);
+                      slot->mItemIds[4], true, true, true, false);
         break;
     case 4:
         UIWin_CreateQuestWin(slot->mQuest.id, slot->mQuest.state, 1);
@@ -1258,11 +1258,11 @@ CMenuKizunaTalkList* CUICfManager_queueKizunaTalkMenu() {
 
 // CUICfManager_queueSaveMenu: create the save menu and queue it, forwarding both own args
 // (retail keeps them in r6/r7 across the singleton check for the call).
-CMenuSave* CUICfManager_queueSaveMenu(u32 arg0, u32 arg1) {
+CMenuSave* CUICfManager_queueSaveMenu(bool arg0, bool arg1) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuSave* menu = CMenuSave::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, 0, arg0, arg1);
+    CMenuSave* menu = CMenuSave::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, false, arg0, arg1);
     if (menu == NULL) {
         return NULL;
     }
@@ -1276,7 +1276,7 @@ extern "C" CMenuSave* CUICfManager_openSaveMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuSave* menu = CMenuSave::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, 1, 0, 1);
+    CMenuSave* menu = CMenuSave::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, true, false, true);
     if (menu == NULL) {
         return NULL;
     }

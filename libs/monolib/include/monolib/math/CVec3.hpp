@@ -205,6 +205,13 @@ namespace ml {
             return math::atan2Rad(x, z);
         }
 
+        /* Unofficial. The difference by value; retail measures distances with the length of its result
+        (CBattleManager's actor distances, CAIAction::tagDispatch). operator- gives other code there. */
+        static CVec3 difference(const CVec3& lhs, const CVec3& rhs){
+            CVec3 out;
+            return out.sub(lhs, rhs);
+        }
+
         //Unofficial
         static float distSq(const CVec3& lhs, const CVec3& rhs) {
             return (lhs - rhs).lenSq();

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/util/CFlag.hpp"
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -35,7 +36,15 @@ public:
 };
 
 struct UnkClass_8004041C{
-    void setVisionParam(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7);
+    void setVisionParam(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7) {
+        unk0 = a1;
+        unk4 = a2;
+        unk8 = a3;
+        unkC = a4;
+        unk10 = a5;
+        unk14 = a6;
+        unk18 = a7;
+    }
 
     u8 unk0;
     float unk4; /* 0x04 */
@@ -47,12 +56,13 @@ struct UnkClass_8004041C{
 };
 
 
+// The interfaces are private bases: retail's RTTI base list has only the CTTask chain.
 class CTaskGame : public CTTask<CTaskGame>,
-                  public IWorkEvent,
-                  public IScnRender,
-                  public IGameException,
-                  public ITitleMenu,
-                  public IErrMesWinSel {
+                  IWorkEvent,
+                  IScnRender,
+                  IGameException,
+                  ITitleMenu,
+                  IErrMesWinSel {
 public:
     CTaskGame(CView* pView, CWorkThread* pThread, int initFlag);
     virtual ~CTaskGame();
@@ -152,7 +162,7 @@ public:
     //0x5C: vtable 4 (IGameException)
     //0x60: vtable 5 (ITitleMenu)
     //0x64: vtable 6 (IErrMesWinSel)
-    u32 unk68; /* 0x68 */
+    CFlag32 unk68; /* 0x68 */
     CWorkThread* unk6C; /* 0x6C */
     CView* unk70; /* 0x70 */
     CScnNw4r* unk74; /* 0x74 */

@@ -378,7 +378,7 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
 
 // `offset` adjusted by the event flags: pushed sideways out of the body (3), flattened (5)
 // or lowered by a third of the height (8).
-ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent) {
+ml::CVec3 CfCamEventManager::adjustOffset(ml::CVec3 offset, const ml::CVec3& extent) {
     ml::CVec3 result;
     result = offset;
     if (field_0x4C & 3) {
@@ -399,7 +399,9 @@ ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVe
 // Point at `offset` from the aim point of `obj`, turned by `angle`.
 static inline ml::CVec3 CamEvtObjectPoint(cf::CfObject* obj, ml::CVec3& offset, f32 angle) {
     if (obj != 0) {
-        return cfCam_applyBasis(CamEvtCalcAimPoint(obj), offset, angle);
+        ml::CVec3 aim = CamEvtCalcAimPoint(obj);
+        ml::CVec3 out = cfCam_applyBasis(aim, offset, angle);
+        return out;
     }
     return offset;
 }
@@ -482,13 +484,14 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
                     ground.y += 1.0f;
                     out2.y = ground.y;
                 } else {
-                    out2.y = out2.y + 1.0f;
+                    out2.y += 1.0f;
                 }
             }
         }
     }
-    if (ScnRes_SegQueryForward_E348(&out2, &out1, 0x44a03, 0, 0)) {
-        out1.y = out1.y + 1.0f;
+    bool blocked = ScnRes_SegQueryForward_E348(&out2, &out1, 0x44a03, 0, 0) != 0;
+    if (blocked) {
+        out1.y += 1.0f;
     }
 }
 
@@ -509,19 +512,6 @@ static inline void CamEvtCalcKeys(ml::CVec3* key0, ml::CVec3* key1, const ml::CV
         *key0 = *eye;
         *key1 = *at;
     }
-}
-
-// Eye position of an orbit key around `at`.
-static inline ml::CVec3 CamEvtCalcOrbitEye(const ml::CVec3& at, ml::CVec3& angle) {
-    float dist = ml::math::abs(angle.z);
-    angle.z = 0.0f;
-    ml::CMat33 mat;
-    mat.setRotZ(angle.z);
-    mat.addRotX(angle.x);
-    mat.addRotY(angle.y);
-    ml::CVec3 ofs;
-    ofs = mat * ml::CVec3(0.0f, 0.0f, -dist);
-    return ml::CVec3(at.x - ofs.x, at.y + ofs.y, at.z - ofs.z);
 }
 
 // Per-frame camera-event advance: solve the start/end poses of the running
@@ -600,7 +590,7 @@ int CfCamEventManager::advanceEvent() {
 
 
 // Vector held in three columns of the camera data table, in hundredths of a unit.
-ml::CVec3 CamEvtReadVec(int row, const char* xCol, const char* yCol, const char* zCol) {
+ml::CVec3 CamEvtReadVec(u32 row, const char* xCol, const char* yCol, const char* zCol) {
     BdatHeader* table = cf::CfBdat::spBtlCamDataListFileData;
     ml::CVec3 vec;
     vec.x = 0.01f * (s32)getBdatStringColumnValue(table, xCol, row).w;
@@ -862,7 +852,7 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     u32 row;      // row of the camera data table
     CfCamDataTable tbl;
     cf::CfObjectActor* src = MapFx_ResolveOwner(srcArg);
-    u32 field3F10 = src->field_0x74;
+    u32 field3F10 = src->getTargetId();
     u32 follow = src->CActorParam_getBattleStats()->unk4;
     if (follow == 0)
         follow = field3F10;
@@ -1230,7 +1220,7 @@ int CfCamEventManager::updateFrame() {
             CfCamEventShake& rot = tracks[TRACK_ROT];
             rot.advance(0);
             fov.advance(0);
-            result = (tracks[TRACK_POS].isFinished() | rot.isFinished()) != 0;
+            result = (rot.isFinished() | tracks[TRACK_POS].isFinished()) != 0;
 
             if (field_0x3E == 9) {
                 ml::CVec3 angle(rot.base);
@@ -1246,7 +1236,16 @@ int CfCamEventManager::updateFrame() {
                 } else {
                     ml::CVec3 at(tracks[TRACK_POS].base);
                     ml::CVec3 angle(rot.base);
-                    ml::CVec3 eye = CamEvtCalcOrbitEye(at, angle);
+                    ml::CVec3 eye;
+                    float dist = ml::math::abs(angle.z);
+                    angle.z = 0.0f;
+                    ml::CMat33 rotation;
+                    rotation.setRotZXY(angle);
+                    ml::CVec3 ofs;
+                    ofs = rotation * ml::CVec3(0.0f, 0.0f, -dist);
+                    eye.x = at.x - ofs.x;
+                    eye.z = at.z - ofs.z;
+                    eye.y = at.y + ofs.y;
                     if (mFollowTarget != nullptr) {
                         ml::CVec3* ofs = mFollowTarget->CfObject_getPosVector();
                         nw4r::math::VEC3Add(eye, eye, *ofs);
@@ -1258,7 +1257,16 @@ int CfCamEventManager::updateFrame() {
             } else if (field_0x3E == 10) {
                 ml::CVec3 at(tracks[TRACK_POS].base);
                 ml::CVec3 angle(rot.base);
-                ml::CVec3 eye = CamEvtCalcOrbitEye(at, angle);
+                ml::CVec3 eye;
+                float dist = ml::math::abs(angle.z);
+                angle.z = 0.0f;
+                ml::CMat33 rotation;
+                rotation.setRotZXY(angle);
+                ml::CVec3 ofs;
+                ofs = rotation * ml::CVec3(0.0f, 0.0f, -dist);
+                eye.x = at.x - ofs.x;
+                eye.z = at.z - ofs.z;
+                eye.y = at.y + ofs.y;
                 if (mFollowTarget != nullptr) {
                     cam->setPosOfs(mFollowTarget, &eye, 0);
                     cam->setLookatOfs(mFollowTarget, &at, 0);
@@ -1298,10 +1306,19 @@ int CfCamEventManager::advanceBusy() {
     fov.advance(follow);
 
     ml::CVec3 eye;
+    ml::CVec3 ofs;
     ml::CVec3 at(tracks[TRACK_POS].base);
     ml::CVec3 angle(rot.base);
     if (cfCamEventDataTable.h00 != 0) {
-        eye = CamEvtCalcOrbitEye(at, angle);
+        // Orbit: the look-at point plus angles, with the distance in angle.z.
+        float dist = ml::math::abs(angle.z);
+        angle.z = 0.0f;
+        ml::CMat33 rotation;
+        rotation.setRotZXY(angle);
+        ofs = rotation * ml::CVec3(0.0f, 0.0f, -dist);
+        eye.x = at.x - ofs.x;
+        eye.z = at.z - ofs.z;
+        eye.y = at.y + ofs.y;
     } else {
         eye = tracks[TRACK_POS].base;
         at = rot.base;
@@ -1495,10 +1512,10 @@ void CfCamEventManager::checkAimAngles() {
     bool ending = CamEvtGetFl46();
     int isCut = updateFrame();
     if (isCut != 0 && field_0x3C == 2 && !ending) {
-        CScnItemCamera* camera = slots[field_0x3C]->mCamera;
-        ml::CMat34 before = camera->mTransform.mLocalMat;
+        const ml::CMat34& mat = slots[field_0x3C]->mCamera->mTransform.mLocalMat;
+        ml::CMat34 before = mat;
         slots[field_0x3C]->frameDriver();
-        ml::CMat34 after = camera->mTransform.mLocalMat;
+        ml::CMat34 after = mat;
         f32 cosX = ml::CVec3::dot(before.getRow(0), after.getRow(0));
         f32 cosY = ml::CVec3::dot(before.getRow(1), after.getRow(1));
         if (ml::math::acos(cosX) <= ml::math::degToRad(5.0f) &&

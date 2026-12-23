@@ -250,20 +250,30 @@ kyoshin/cf/CtrlNpc.cpp:
 	extabindex  start:0x80024568 end:0x80024688
 	.text       start:0x80093FF0 end:0x80097274
 
+kyoshin/cf/CtrlPad.cpp:
+	extab       start:0x80008E04 end:0x80008E38
+	extabindex  start:0x80024688 end:0x800246B8
+	.text       start:0x80097274 end:0x800979DC
+
 kyoshin/cf/CtrlPc.cpp:
-	extab       start:0x80008E04 end:0x80008F00
-	extabindex  start:0x80024688 end:0x8002476C
-	.text       start:0x80097274 end:0x800995BC
+	extab       start:0x80008E38 end:0x80008EF8
+	extabindex  start:0x800246B8 end:0x80024760
+	.text       start:0x800979DC end:0x8009954C
 
 kyoshin/cf/CtrlRemote.cpp:
-	extab       start:0x80008F00 end:0x8000901C
-	extabindex  start:0x8002476C end:0x80024898
-	.text       start:0x800995BC end:0x8009DFDC
+	extab       start:0x80008EF8 end:0x80008FAC
+	extabindex  start:0x80024760 end:0x800247F0
+	.text       start:0x8009954C end:0x8009D2CC
+
+kyoshin/cf/code_8009D2CC.cpp:
+	extab       start:0x80008FAC end:0x8000901C
+	extabindex  start:0x800247F0 end:0x80024898
+	.text       start:0x8009D2CC end:0x8009DFD4
 
 kyoshin/cf/CtrlObjectParam.cpp:
 	extab       start:0x8000901C end:0x80009154
 	extabindex  start:0x80024898 end:0x80024A6C
-	.text       start:0x8009DFDC end:0x800A3D90
+	.text       start:0x8009DFD4 end:0x800A3D90
 
 kyoshin/code_800A34C8.cpp:
 	extab       start:0x80009154 end:0x80009184

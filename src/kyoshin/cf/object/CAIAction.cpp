@@ -1415,7 +1415,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     ScnRes_CopyEntryHead(&hit, 0);
                     ml::CVec3 hitMid;
                     ScnRes_CopyEntryMid(&hitMid, 0);
-                    f32 len = (hit - *mOwner->CfObject_getPosVector()).length();
+                    f32 len = ml::CVec3::difference(hit, *mOwner->CfObject_getPosVector()).length();
                     f32 margin = 0.0f;
                     if (dist > len - margin) {
                         in->unk1C = 5;

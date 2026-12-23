@@ -415,19 +415,6 @@ int copyParamFlt14(u32 flags, CActParamData* host, CActParamDataSub* sub, const 
 }
 
 
-// ml::FixStr<N> is defined in monolib/util/FixStr.hpp; emit only the retail
-// specialization owned by this split (format__Q22ml10FixStr<16>FPCce).
-template <>
-void ml::FixStr<16>::format(const char* fmt, ...) {
-    char buffer[256];
-    va_list va;
-    va_start(va, fmt);
-    vsnprintf(buffer, 256, fmt, va);
-    va_end(va);
-    mLength = std::strlen(buffer);
-    std::strcpy(mString, buffer);
-}
-
 // Reset the 0x218 short table to -1 and clear the flag word at 0x258.
 void CActParamData::resetParamShorts() {
     this->mField258 = 0;
@@ -1984,3 +1971,6 @@ int evalParamFloat(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPa
     return 0;
 }
 
+// Retail's copy of FixStr<16>::format comes from this unit, at its end like every deferred template
+// member. The function that called it was dropped by the linker.
+template void ml::FixStr<16>::format(const char* format, ...);

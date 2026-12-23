@@ -1,3 +1,4 @@
+#include "kyoshin/CTaskGame.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -7,7 +8,6 @@
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "kyoshin/CUIErrMesWin.hpp"
-#include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib/CLibCri.hpp"
@@ -42,6 +42,9 @@ struct CTaskGameScnCreateParam {
 #include "kyoshin/CTaskGamePic.hpp"
 #include "kyoshin/menu/CMenuTitle.hpp"
 
+// Name of the game scene.
+static const char* sTaskGameSceneName = "GM";
+
 CTaskGame* gTaskGameInstance;
 CLoad* gLoadScreen;
 CBattery* gBatteryDisplay;
@@ -53,7 +56,6 @@ s32 gLoadDelayCounter;
 
 
 CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
-    unk68(0),
     unk6C(pThread),
     unk70(pView),
     unk74(0),
@@ -87,7 +89,6 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     unk128(0),
     unk130(true),
     unk188(0) {
-    // Retail calls the out-of-line setter: (u8 0, f32 1.0f, -1, 2, 0, 0, 0).
     unk18C.setVisionParam(0, 1.0f, -1, 2, 0, 0, 0);
     gTaskGameInstance = this;
     // Retail zeroes gLoadScreen/D24/D30/D34 (declared in the header; D20/D28 untouched).
@@ -95,21 +96,6 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     gLoadStep = 0;
     gLoadTimeoutCounter = 0;
     gLoadDelayCounter = 0;
-}
-
-// __declspec(noinline): retail callers (the ctor init / CTaskGame::updateStream) call
-// this 32-byte setter out of line; without it MWCC inlines the 7 stores.
-// a5 is u32 (not u8): retail call sites (CTaskGame_openVision) pass the value with
-// a plain mr, no rlwinm truncation; field10 is u8 so the store still emits
-// stb.
-void UnkClass_8004041C::setVisionParam(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7) {
-    unk0 = a1;
-    unk4 = a2;
-    unk8 = a3;
-    unkC = a4;
-    unk10 = a5;
-    unk14 = a6;
-    unk18 = a7;
 }
 
 // Retail dtor saves r30/r31 as stmw/lmw (size-mode prologue) and destroys
@@ -130,7 +116,7 @@ u32 CTaskGame::isFlag2000Set() {
     if (instance == NULL) {
         return 0;
     }
-    return (instance->unk68 >> 13) & 1;
+    return instance->unk68.bit(13);
 }
 
 // Retail Init: allocate the four CfObjEnumList slots, create the scene and
@@ -181,12 +167,7 @@ void CTaskGame::Init(){
     UnkClass_8047BB54::createMpfInstance();
     UnkClass_8047CD0C::refreshPoolMemory();
     cf::CfNandManager::create(this, unk74);
-    // addRenderCB receiver idiom: null-this passes this(0), else this+0x58.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != nullptr) {
-        render = reinterpret_cast<IScnRender*>(reinterpret_cast<char*>(this) + 0x58);
-    }
-    unk74->addRenderCB(render, 0x14, 1);
+    unk74->addRenderCB(this, 0x14, 1);
 
     EffCtl_StoreFlagAndParams(0, 0);
 
@@ -243,12 +224,7 @@ void CTaskGame::Term() {
         unkE8 = -1;
         unkEC = 0;
     }
-    // removeRenderCB receiver idiom: null-this passes this(0), else this+0x58.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != nullptr) {
-        render = &static_cast<IScnRender&>(*this);
-    }
-    unk74->removeRenderCB(render);
+    unk74->removeRenderCB(this);
     CtrlObjectParam_DestroyWork();
     // Dual induction mirrors retail: slot byte counter and u32 offset.
     u32 i = 0;
@@ -293,7 +269,7 @@ void CTaskGame::setLoadingCaption(u16 titleId, u16 textId, const char* caption, 
         unkA4 = "";
     }
     unk8A = capMode;
-    unk68 |= 2;
+    unk68.set(2);
     unk128 = 3;
     if (unkD4 != nullptr) {
         unkD4->teardownSeq();
@@ -496,13 +472,14 @@ void CTaskGame::moveNandReset() {
     CLibHbm::setHbmActiveFlag(false);
     CLibHbm::setHbmStopFlag(true);
     DevFile_SetByteA9(0);
-    unk68 = (unk68 | 0x200000) & 0xFE6030FF;
+    unk68.set(0x200000);
+    unk68.reset(0x19FCF00);
     NandResetMode(0);
     if (NandQueueReset(&CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveSelectErrWin;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -517,16 +494,10 @@ void CTaskGame::moveNandReset() {
 // -O4,s: retail saves r30-r31 with a single stmw (MWCC merges
 // the callee-saved saves only under size optimization).
 void CTaskGame::moveSelectErrWin() {
-    // One load shared by the three flag tests; the big block re-reads
-    // unk68 fresh below (retail shape).
-    u32 flags = unk68;
-    if ((flags & 0x100) == 0) {
-        if ((flags & 0x400) == 0) {
-            if ((flags & 0x8000) != 0) {
-                // Volatile stops MWCC's value CSE from reusing the flag-test
-                // register for the store (retail reloads unk68 fresh here).
-                volatile u32* f68 = &unk68;
-                *f68 = *f68 | 0x12000;
+    if (!unk68.test(0x100)) {
+        if (!unk68.test(0x400)) {
+            if (unk68.test(0x8000)) {
+                unk68.set(0x12000);
                 int code = 0x5F;
                 u32 fc = unkFC;
                 if ((s32)fc == 2) {
@@ -552,7 +523,7 @@ void CTaskGame::moveSelectErrWin() {
 void CTaskGame::moveClrErrWin() {
     if (sErrMesWinActiveFlag == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
-        unk68 &= 0xFFFE5FFF;
+        unk68.reset(0x1A000);
         mMoveFunc = &CTaskGame::moveNandChkFc;
         unkF8 = -1;
     }
@@ -563,12 +534,12 @@ void CTaskGame::moveClrErrWin() {
 // to &CTaskGame::moveErrWin56 (bit 0x100 set) or &CTaskGame::moveShowTitle (bit 0x2000
 // set).
 void CTaskGame::moveNandChkFc() {
-    unk68 &= 0xFFF7FEFF;
+    unk68.reset(0x80100);
     if (NandQueueChkFc(unkFC, &CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -580,16 +551,13 @@ void CTaskGame::moveNandChkFc() {
 // save/load reset-invalid, and switch the move hook to
 // &CTaskGame::moveClrErrWin2.
 void CTaskGame::moveErrWin56() {
-    if ((unk68 & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((unk68 & 0x80000) == 0) {
+    if (!unk68.test(0x80000)) {
         // Error-window creation block stays inline; retail sinks the shorter
         // pool swap out of line at the end (bne from the gate).
-        // The aliasing view forces a fresh unk68 load (retail frees r4 - the
-        // cached flags word - for the unk74 argument) and lets the store sink
-        // below the argument setup, matching retail scheduling.
-        reinterpret_cast<CTaskGameFlags68*>(this)->flags |= 0x2000;
+        unk68.set(0x2000);
         ErrWin_Create(this, unk74, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
@@ -603,12 +571,12 @@ void CTaskGame::moveErrWin56() {
 // to &CTaskGame::moveErrWin56b (bit 0x100 set) or &CTaskGame::moveShowTitle (bit 0x2000
 // set).
 void CTaskGame::moveNandChk860() {
-    unk68 &= 0xFFEFFEFF;
+    unk68.reset(0x100100);
     if (NandQueueChk860(unkFC, &CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56b;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -620,14 +588,12 @@ void CTaskGame::moveNandChk860() {
 // &CTaskGame::moveNandReset (the big block is the fall-through, the short swap is
 // sunk out-of-line at the end).
 void CTaskGame::moveErrWin56b() {
-    if ((unk68 & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((unk68 & 0x100000) == 0) {
+    if (!unk68.test(0x100000)) {
         CScnNw4r* scene = unk74;
-        // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &unk68;
-        *f68 = *f68 | 0x2000;
+        unk68.set(0x2000);
         ErrWin_Create(this, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
@@ -642,12 +608,12 @@ void CTaskGame::moveErrWin56b() {
 // move hook to &CTaskGame::moveErrWin54 (bit 0x100 set) or &CTaskGame::moveShowTitle
 // (bit 0x2000 set).
 void CTaskGame::moveNandChkBA0() {
-    unk68 &= 0xFFF9FCFF;
+    unk68.reset(0x60300);
     if (NandQueueChkBA0(&CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin54;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -660,14 +626,12 @@ void CTaskGame::moveNandChkBA0() {
 // save/load reset-invalid, and switch the move hook to
 // &CTaskGame::moveClrErrWin2.
 void CTaskGame::moveErrWin54() {
-    if ((unk68 & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((unk68 & 0x200) == 0) {
-        // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &unk68;
-        *f68 = *f68 | 0x2000;
-        if ((unk68 & 0x20000) != 0) {
+    if (!unk68.test(0x200)) {
+        unk68.set(0x2000);
+        if (unk68.test(0x20000)) {
             ErrWin_Create(this, unk74, 0x54, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         } else {
@@ -684,12 +648,12 @@ void CTaskGame::moveErrWin54() {
 // whether the reset path applies, then switch the move hook to
 // &CTaskGame::moveErrWin56c (bit 0x100 set) or &CTaskGame::moveShowTitle (bit 0x2000 set).
 void CTaskGame::moveNandChk690() {
-    unk68 &= 0xFFFFF6FF;
+    unk68.reset(0x900);
     if (NandQueueChk690(&CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56c;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -701,14 +665,12 @@ void CTaskGame::moveNandChk690() {
 // otherwise just switch the move hook to &CTaskGame::moveNandChkCCC (big block
 // fall-through, short swap sunk out-of-line at the end).
 void CTaskGame::moveErrWin56c() {
-    if ((unk68 & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((unk68 & 0x800) == 0) {
+    if (!unk68.test(0x800)) {
         CScnNw4r* scene = unk74;
-        // Retail reloads unk68 fresh before the |=.
-        volatile u32* f68 = &unk68;
-        *f68 = *f68 | 0x2000;
+        unk68.set(0x2000);
         ErrWin_Create(this, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
@@ -721,12 +683,12 @@ void CTaskGame::moveErrWin56c() {
 // whether the reset path applies, then switch the move hook to
 // &CTaskGame::moveHook8M (bit 0x100 set) or &CTaskGame::moveShowTitle (bit 0x2000 set).
 void CTaskGame::moveNandChkCCC() {
-    unk68 &= 0xFF7FFEFF;
+    unk68.reset(0x800100);
     if (NandQueueChkCCC(&CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveHook8M;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
@@ -734,11 +696,10 @@ void CTaskGame::moveNandChkCCC() {
 // 0x800000 of unk68 selects &CTaskGame::moveShowTitle, otherwise &CTaskGame::moveNandChk5CC;
 // no-op while bit 0x100 is set.
 void CTaskGame::moveHook8M() {
-    u32 flags = unk68;
-    if ((flags & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((flags & 0x800000) == 0) {
+    if (!unk68.test(0x800000)) {
         mMoveFunc = &CTaskGame::moveNandChk5CC;
     } else {
         mMoveFunc = &CTaskGame::moveShowTitle;
@@ -749,27 +710,24 @@ void CTaskGame::moveHook8M() {
 // the reset path applies, then switch the move hook to
 // &CTaskGame::moveHook24 (bit 0x100 set) or &CTaskGame::moveShowTitle (bit 0x2000 set).
 void CTaskGame::moveNandChk5CC() {
-    unk68 &= 0xFEFFFEFF;
+    unk68.reset(0x1000100);
     if (NandQueueChk5CC(&CTaskGame_nandCallback) != 0) {
-        unk68 |= 0x100;
+        unk68.set(0x100);
         mMoveFunc = &CTaskGame::moveHook24;
     } else {
-        unk68 |= 0x2000;
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
 // Retail CTaskGame::moveHook24: move-hook ptmf swap gated on unk68 bits. Bit 0x100
-// set: no-op. Otherwise with bit 0x01000000 clear: raise bit 0x2000 (retail
-// reloads unk68 fresh before the |=) and copy &CTaskGame::moveShowTitle; with it
+// set: no-op. Otherwise with bit 0x01000000 clear: raise bit 0x2000 and copy &CTaskGame::moveShowTitle; with it
 // set: copy &CTaskGame::moveShowTitle instead.
 void CTaskGame::moveHook24() {
-    u32 flags = unk68;
-    if ((flags & 0x100) != 0) {
+    if (unk68.test(0x100)) {
         return;
     }
-    if ((flags & 0x01000000) == 0) {
-        volatile u32* f68 = &unk68;
-        *f68 = *f68 | 0x2000;
+    if (!unk68.test(0x01000000)) {
+        unk68.set(0x2000);
         mMoveFunc = &CTaskGame::moveShowTitle;
     } else {
         mMoveFunc = &CTaskGame::moveShowTitle;
@@ -800,7 +758,7 @@ void CTaskGame::moveShowTitle() {
     CLibHbm::setHbmStopFlag(false);
     CLibHbm::setHbmActiveFlag(false);
     DevFile_SetByteA9(1);
-    unk68 &= 0xFFDFFFFF;
+    unk68.reset(0x200000);
     gMoveHookFlag = 1;
     if (windowGate() == 0) {
         if (unkCC != 0) {
@@ -836,7 +794,7 @@ void CTaskGame::moveShowTitle() {
 // the move hook to &CTaskGame::moveLoadCaption. Otherwise clear the unkF0
 // object's +0xEA byte.
 void CTaskGame::moveTitleTick() {
-    unk68 |= 0x400000;
+    unk68.set(0x400000);
     if (windowGate() == 0) {
         if (unk86 == 0 && CTaskGame_playTimeGate() == 0 && EvtSeqGetStateBit10() != 0) {
             CTaskGame_openStream(0, "snd/adx/e02_loop.adx", 1.0f, unk74->getBaseHandle(), 0, 1, 0);
@@ -844,14 +802,9 @@ void CTaskGame::moveTitleTick() {
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
         }
-        if ((unk68 & 0x1000) != 0) {
-            // Retail loads unkF4 first and clears the tested 0x1000 bit
-            // (rlwinm 20,18) with a FRESH unk68 read (retail re-loads r0,
-            // 0x68 instead of reusing the test value); the volatile read
-            // stops MWCC's value CSE (same shape as CTaskGame::moveSelectErrWin).
+        if (unk68.test(0x1000)) {
             s32 f4 = unkF4;
-            volatile u32* f68 = &unk68;
-            *f68 = *f68 & ~0x1000;
+            unk68.reset(0x1000);
             if (f4 == 0) {
                 if (unkF0 != 0) {
                     unkF0->SetRemove();
@@ -904,8 +857,7 @@ void CTaskGame::moveLoadCaption() {
 // window-state gate (CTaskGame::windowGate) and the save-menu gate (isSaveMenuActive)
 // are both clear: switch the move hook to &CTaskGame::moveTitleTick, then
 // depending on the unk188 flag run the scene empty-per-frame stub with a vec4
-// (trailing lbl_eu_80665D6C constant when unk188 is set, else all
-// 0.0f) and arg1 0 or framerate/2, clear unk188, set the unkF0
+// (last component 1.0f when unk188 is set, else all 0.0f) and arg1 0 or framerate/2, clear unk188, set the unkF0
 // object's +0xE9 byte, and clear unk68 bit 0x1000.
 void CTaskGame::moveAfterSave() {
     if (windowGate() != 0) {
@@ -925,7 +877,7 @@ void CTaskGame::moveAfterSave() {
     if (unkF0 != 0) {
         unkF0->setInputEnable(1);
     }
-    unk68 &= ~0x1000;
+    unk68.reset(0x1000);
 }
 // Target us-800425c0: window/option-menu gates then move-hook switch. Same
 // shape as CTaskGame::moveAfterSave but gated on hasOptionMenu and pool
@@ -948,7 +900,7 @@ void CTaskGame::moveAfterOpt() {
     if (unkF0 != 0) {
         unkF0->setInputEnable(1);
     }
-    unk68 &= ~0x1000;
+    unk68.reset(0x1000);
 }
 // Target us-800426b4: clear the +0x39 busy bytes and null the unkCC/unkD0/
 // unkF0 objects, run the EffCtl_StoreFlagAndParams reset pair, then when the
@@ -972,7 +924,7 @@ void CTaskGame::moveExitFade() {
     }
     EffCtl_StoreFlagAndParams(1, 0);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
-        unk68 |= 0x8;
+        unk68.set(0x8);
         cf::CTaskGameCf::getInstance()->reqExit();
         mMoveFunc = &CTaskGame::moveSetCaption;
     } else {
@@ -1000,7 +952,8 @@ void CTaskGame::moveStartMission() {
     }
     CTaskGame_resetStream();
     // Retail: rlwinm r3,r3,0,31,29 (clear bit 0x2 only)
-    unk68 = (unk68 & ~0x2u) | 0x4u;
+    unk68.reset(0x2);
+    unk68.set(0x4);
     if ((int)unk128 == 3) {
         unk80 = unk86;
         unk82 = unk88;
@@ -1054,10 +1007,10 @@ void CTaskGame::moveStartMission() {
 // cf::CTaskGameCf exit, set its mFlags bit 0x4 when bit 0x2 is still set, and
 // switch the move hook to &CTaskGame::moveSetCaption.
 void CTaskGame::moveReqExit() {
-    if (CTaskGame::isFlag01Set() || (unk68 & 0x2) != 0) {
-        unk68 |= 0x8;
+    if (CTaskGame::isFlag01Set() || unk68.test(0x2)) {
+        unk68.set(0x8);
         cf::CTaskGameCf::getInstance()->reqExit();
-        if ((unk68 & 0x2) != 0) {
+        if (unk68.test(0x2)) {
             cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
             inst->mFlags |= 0x4;
         }
@@ -1080,9 +1033,8 @@ void CTaskGame::moveSetCaption() {
         inst->SetRemove();
     }
     unk104 = "";
-    u32 f = unk68;
-    unk68 = f & ~0xCu;
-    if ((f & 0x2u) != 0) {
+    unk68.reset(0xC);
+    if (unk68.test(0x2)) {
         mMoveFunc = &CTaskGame::moveExitFade;
     } else {
         mMoveFunc = &CTaskGame::moveResetFx;
@@ -1100,7 +1052,7 @@ void CTaskGame::moveResetFx() {
     Selector_GetInstance()->resetState();
     ::getInstance()->teardownGameMgr();
     mMoveFunc = &CTaskGame::moveIdle;
-    unk68 |= 0x10;
+    unk68.set(0x10);
 }
 void CTaskGame::moveIdle() {}
 void CTaskGame_offerLoadCap() {
@@ -1114,35 +1066,20 @@ void CTaskGame_offerLoadCap() {
 bool CTaskGame::isFlag01Set() {
     extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 1;
-    return gTaskGameInstance->unk68 & 1;
+    return gTaskGameInstance->unk68.bit(0);
 }
 // Retail CTaskGame::checkBusy7C: flag gate over unk7C bits. Returns 1 when either the
 // {0x80,0x40} or the {0x200,!0x100} bit-pair holds, or when bit 0x400 is set;
 // only the all-clear path falls through to 0.
 // Retail CTaskGame::setInitFlag: set the unk68 bit 0x1.
 void CTaskGame::setInitFlag() {
-    unk68 |= 1;
+    unk68.set(1);
 }
 
-// ml::FixStr<32>::format (retail standalone symbol, referenced from other
-// TUs): vsnprintf into a 0x100 stack buffer, then copy into the fixed string
-// (mString at +0, mLength at +0x20). Same shape as the FixStr<128> version in
-// CfScript.cpp. -O4,s: retail saves r29-r31 with a single stmw.
-template <>
-void ml::FixStr<32>::format(const char* fmt, ...) {
-    char buffer[0x100];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args);
-    va_end(args);
-
-    mLength = (int)std::strlen(buffer);
-    std::strcpy(mString, buffer);
-}
 // Retail CTaskGame::requestGameExit: request exit from the cf::CTaskGameCf
 // task (when live), then switch the move hook to &CTaskGame::moveSetCaption.
 void CTaskGame::requestGameExit() {
-    unk68 |= 8;
+    unk68.set(8);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         // Retail calls getInstance twice (no value CSE across the calls).
         cf::CTaskGameCf::getInstance()->reqExit();
@@ -1168,7 +1105,7 @@ u32 CTaskGame::windowGate() {
         mMoveFunc = &CTaskGame::moveSetCaption;
         return 1;
     }
-    if ((unk68 & 0x2) != 0) {
+    if (unk68.test(0x2)) {
         if (unkD4 != nullptr) {
             unkD4->teardownSeq();
             unkD4->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
@@ -1507,11 +1444,11 @@ void CTaskGame::updateStream() {
             CTaskGame_resetStream();
         } else {
             if (cf::CfGameManager::isManagerInitialized() != 0) {
-                if ((unk68 & 0x80) != 0) {
+                if (unk68.test(0x80)) {
                     unk8E--;
                     if (unk8E <= 0) {
                         MenuSnd_ResetFadeTargetB_9C7C();
-                        unk68 &= ~0x80;
+                        unk68.reset(0x80);
                     }
                 }
             }
@@ -1525,7 +1462,7 @@ void CTaskGame::updateStream() {
     }
     if (CTaskGame_playTimeGate() != 0) {
         if (cf::CfGameManager::isManagerInitialized() != 0) {
-            if ((gTaskGameInstance->unk68 & 0x40) == 0) {
+            if (!gTaskGameInstance->unk68.test(0x40)) {
                 // Right-to-left arg evaluation: write the CfGameManager gate
                 // first so EvtSeqGetStateBit19 runs first into r30 (retail
                 // mr r30, r3), then the gate returns in r3 and the OR is
@@ -1596,108 +1533,53 @@ void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
 // IGameException override; reached through the @92@ thunk.
 bool CTaskGame::gameExceptionCB(u32 exceptionCode) { return true; }
 void CTaskGame::setFlag200(u32 a, u32 b) {
-    unsigned int flags = unk68;
-    flags &= ~0x100u;
-    unk68 = flags;
-    if (a != 0) {
-        flags |= 0x200u;
-        unk68 = flags;
-    } else {
-        flags &= ~0x200u;
-        unk68 = flags;
+    unk68.reset(0x100);
+    unk68.set(0x200, a);
+    if (a == 0) {
+        if (b == 1) {
+            unk68.set(0x20000);
+        } else if (b == 2) {
+            unk68.set(0x40000);
+        }
     }
-    if (a != 0)
-        return;
-    if (b == 1u) {
-        flags = unk68;
-        flags |= 0x20000u;
-        unk68 = flags;
-        return;
-    }
-    if (b != 2u)
-        return;
-    flags = unk68;
-    flags |= 0x40000u;
-    unk68 = flags;
 }
 void CTaskGame::setFlag400(u32 a, u32 b, u32 c) {
-    unsigned int flags = unk68;
-    flags &= ~0x100u;
-    unk68 = flags;
-    if (a != 0) {
-        flags |= 0x400u;
-        unk68 = flags;
-    } else {
-        flags &= ~0x400u;
-        unk68 = flags;
+    unk68.reset(0x100);
+    unk68.set(0x400, a);
+    if (a == 0) {
+        if (b == 0) {
+            unk68.set(0x4000);
+        } else if (b == 5 || b == 3) {
+            unkFC = c;
+            unk68.set(0x8000);
+        }
     }
-    if (a != 0)
-        return;
-    if (b == 0) {
-        flags = unk68;
-        flags |= 0x4000u;
-        unk68 = flags;
-        return;
-    }
-    if (b != 5 && b != 3)
-        return;
-    unkFC = c;
-    flags = unk68;
-    flags |= 0x8000u;
-    unk68 = flags;
 }
 
 void CTaskGame::setNandFlag80000(u32 a, u32 b, u32 c) {
-    unk68 &= ~0x00000100;
-    if (a != 0) {
-        unk68 |= 0x00080000;
-    } else {
-        unk68 &= ~0x00080000;
-    }
+    unk68.reset(0x100);
+    unk68.set(0x80000, a);
     unkFC = c;
 }
 // __declspec(noinline): retail CTaskGame_nandCallback tail-calls these out of line;
 // without it MWCC inlines the stub bodies into the dispatcher.
 void CTaskGame::setNandFlag800(u32 a, u32 b, u32 c) {
-    unk68 &= ~0x00000100;
-    if (a != 0) {
-        unk68 |= 0x00000800;
-    } else {
-        unk68 &= ~0x00000800;
-    }
+    unk68.reset(0x100);
+    unk68.set(0x800, a);
     unkFC = c;
 }
 void CTaskGame::setFlag100000(u32 a, u32 b, u32 c) {
-    (void)b;
-    unsigned int flags = unk68;
-    flags &= ~0x00000100u;
-    unk68 = flags;
-    if (a != 0) {
-        flags |= 0x00100000u;
-        unk68 = flags;
-    } else {
-        flags &= ~0x00100000u;
-        unk68 = flags;
-    }
+    unk68.reset(0x100);
+    unk68.set(0x100000, a);
     unkFC = c;
 }
 void CTaskGame::setFlag800000(int enabled) {
-    unsigned int flags = unk68 & ~0x00000100u;
-    unk68 = flags;
-    if (enabled != 0) {
-        unk68 = flags | 0x00800000u;
-    } else {
-        unk68 = flags & ~0x00800000u;
-    }
+    unk68.reset(0x100);
+    unk68.set(0x800000, enabled);
 }
 void CTaskGame::setFlag1000000(u32 enabled) {
-    unsigned int flags = unk68 & ~0x00000100u;
-    unk68 = flags;
-    if (enabled != 0) {
-        unk68 = flags | 0x01000000u;
-    } else {
-        unk68 = flags & ~0x01000000u;
-    }
+    unk68.reset(0x100);
+    unk68.set(0x1000000, enabled);
 }
 // Retail CTaskGame_nandCallback: NAND state-check callback dispatcher. When the
 // CTaskGame singleton is live, tail-calls the per-mode helper with the saved
@@ -1772,13 +1654,12 @@ s32 CTaskGame::isMoveHook() {
 }
 
 void CTaskGame::onTitleMenuSelect(int value) {
-    unsigned int flags = unk68;
-    if ((flags & 0x2000) != 0 && value == 1) return;
+    if (unk68.test(0x2000) && value == 1) {
+        return;
+    }
     CMenuTitle* object = unkF0;
     unkF4 = static_cast<u32>(value);
-    flags = unk68;
-    flags |= 0x1000;
-    unk68 = flags;
+    unk68.set(0x1000);
     if (object != nullptr) {
         object->setInputLock(1);
     }
@@ -1839,17 +1720,17 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
     {
         CTaskGame* inst = gTaskGameInstance;
         if (a5 != 0) {
-            inst->unk68 |= 0x40;
+            inst->unk68.set(0x40);
         } else {
-            inst->unk68 &= ~0x40;
+            inst->unk68.reset(0x40);
         }
     }
     {
         CTaskGame* inst = gTaskGameInstance;
         if (a6 != 0) {
-            inst->unk68 |= 0x80;
+            inst->unk68.set(0x80);
         } else {
-            inst->unk68 &= ~0x80;
+            inst->unk68.reset(0x80);
         }
     }
     if (CTaskGame_playTimeGate() == 0) {
@@ -1859,10 +1740,10 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
     gTaskGameInstance->unk130 = path;
     gTaskGameInstance->unkDC = a4;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
-        if ((gTaskGameInstance->unk68 & 0x40) == 0) {
+        if (!gTaskGameInstance->unk68.test(0x40)) {
             CLibCri::setStreamPause(gTaskGameInstance->unkD8, cf::CfGameManager::isSceneLoading());
         }
-        if ((gTaskGameInstance->unk68 & 0x80) != 0) {
+        if (gTaskGameInstance->unk68.test(0x80)) {
             MenuSnd_ResetFadeTargetA_9C70();
             gTaskGameInstance->unk8E = static_cast<s16>(a6);
         }
@@ -1970,12 +1851,12 @@ void CTaskGame_resetStream() {
             gTaskGameInstance->unkD8 = -1;
         }
         if (cf::CfGameManager::isManagerInitialized() != 0) {
-            if ((gTaskGameInstance->unk68 & 0x80) != 0) {
+            if (gTaskGameInstance->unk68.test(0x80)) {
                 MenuSnd_ResetFadeTargetB_9C7C();
             }
         }
         gTaskGameInstance->unkDC = 2;
-        gTaskGameInstance->unk68 &= ~0xC0;
+        gTaskGameInstance->unk68.reset(0xC0);
         gTaskGameInstance->unkE4 = 0;
         gTaskGameInstance->unk130 = "";
     }

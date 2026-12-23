@@ -458,16 +458,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/CBdat.cpp"),
             Object(Matching, "kyoshin/plugin/ocBdat.cpp"),
             Object(NonMatching, "kyoshin/plugin/ocUnit.cpp"),
-            Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 4"], link_transform={
-                # Thunk-recovery pilot:
-                # really cbRenderBefore (MWCC @88@cbRenderBefore proof), so the
-                # base impl is defined under its true name. The link copy keeps
-                # the historical symbols.txt name (CHelp/CBgTex rename idiom) so
-                # the registry + linked map stay stable.
-                "renames": [
-                    ("cbRenderBefore__10IScnRenderFv", "handleEmptyRender__10IScnRenderFv"),
-                ],
-            }),
+            Object(Matching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CTaskGameCf.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTaskGameEff.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
@@ -488,7 +479,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginPad.cpp"),
             Object(NonMatching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-inline noauto", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/IResInfo.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
@@ -504,8 +495,10 @@ config.libs = [
             # every caller (dead-stripped by mwld).
             Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlNpc.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlPad.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlPc.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "kyoshin/cf/CtrlRemote.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlRemote.cpp"),
+            Object(Matching, "kyoshin/cf/code_8009D2CC.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp"),
             Object(Matching, "kyoshin/code_800A34C8.cpp"),
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
@@ -555,7 +548,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size)
             Object(Matching, "kyoshin/CTalkWindow.cpp"),
             Object(Matching, "kyoshin/CUIBattleManager.cpp"),
-            Object(NonMatching, "kyoshin/CUICfManager.cpp"),
+            Object(Matching, "kyoshin/CUICfManager.cpp"),
             Object(Matching, "kyoshin/code_80135FDC.cpp"),
             Object(Matching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/CFlagBuffer.cpp"),

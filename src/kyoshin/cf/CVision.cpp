@@ -1029,7 +1029,8 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     }
     if (sub == 0) {
         // Claim a free slot. A slot already holding this id cancels instead.
-        CVisionSub* dup = obj->field_0x74 == 0 ? 0 : this->findSub(obj->field_0x74);
+        u32 id = obj->getTargetId();
+        CVisionSub* dup = id == 0 ? 0 : this->findSub(id);
         if (dup != 0) {
             sub = 0;
         } else {

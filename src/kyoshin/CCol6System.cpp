@@ -32,12 +32,6 @@ class CfGameManager;
 // CItem_initItemImplInstances uses its canonical typed decl from
 // include/kyoshin/cf/CItem.hpp; the item pointer is cast at the call site.
 
-// Resolve ml::FixStr<128>::format calls to the explicit specialization that
-// CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce); a
-// plain generic-template call would mangle to ...11FixStr... instead (reloc
-// name drift at the call site).
-template <> void ml::FixStr<128>::format(const char* fmt, ...);
-
 // (No CProcess/CScrollBar destructor imports here: the destroyers below are
 // real class destructors, so their base and sub-object dtor calls are
 // compiler-emitted.)

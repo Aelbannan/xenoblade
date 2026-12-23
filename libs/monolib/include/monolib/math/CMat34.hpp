@@ -226,11 +226,11 @@ namespace ml {
 
         //Unofficial. Inverts a rotation plus translation: transposes the rotation and turns the translation back.
         void invertRigid(){
-            CVec3 t(-m[0][3], -m[1][3], -m[2][3]);
             float tmp;
             tmp = m[0][1]; m[0][1] = m[1][0]; m[1][0] = tmp;
             tmp = m[0][2]; m[0][2] = m[2][0]; m[2][0] = tmp;
             tmp = m[1][2]; m[1][2] = m[2][1]; m[2][1] = tmp;
+            CVec3 t(-m[0][3], -m[1][3], -m[2][3]);
             m[0][3] = m[0][0] * t.x + m[0][1] * t.y + m[0][2] * t.z;
             m[1][3] = m[1][0] * t.x + m[1][1] * t.y + m[1][2] * t.z;
             m[2][3] = m[2][0] * t.x + m[2][1] * t.y + m[2][2] * t.z;

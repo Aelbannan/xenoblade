@@ -1,11 +1,5 @@
-// kyoshin/cf/CtrlPc: the pad controllers cf::CtrlPc, cf::CtrlRemote and
-// cf::CtrlPad (CtrlPc.hpp). This TU emits the CtrlPad and CtrlPc vtables and
-// the pad-bit queries CtrlRemote's vtable shares with CtrlPad.
-//
-// NOTE: this file was rebuilt from session transcripts after an accidental
-// clobber. Functions marked REBUILD-STUB are compilable placeholders whose
-// original drafts must be re-derived; their bodies may regress prior
-// non-target matches.
+// kyoshin/cf/CtrlPc: cf::CtrlPc (CtrlPc.hpp), the pad controller of a party
+// member. Its subclasses have their own files, CtrlPad.cpp and CtrlRemote.cpp.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -16,7 +10,6 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
-#include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -31,140 +24,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
-
-// Imports from code_800F42AC.cpp (TU-local, as in the other callers).
-
-// Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
-// 0x80527C08).
-static u32 sPadMaskDefaults[30] = {
-    0x0, 0x0, 0x10, 0x20, 0x10, 0x8,
-    0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
-    0x1, 0x2, 0x20, 0x8, 0x800, 0x0,
-    0x800, 0x800, 0x80, 0x600, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-};
-
-// Retail 0x80097274. The CtrlRemote base is built with arg 0 (CtrlPad's own
-// arg is unused), then the pad is cached and the default masks installed.
-cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
-    mPad = CfGameManager::getCurrentPad();
-    for (int i = 0; i < 30; i++) {
-        setPadConfigEntry(i, sPadMaskDefaults[i]);
-    }
-}
-
-// Retail 0x8009734C (CtrlPc_UpdateLockOnAim): player auto-pad/aiming handler.
-// Routes the pad state through the sub-objects, applies target-lock flags,
-// and computes the facing angle toward the locked target.
-void cf::CtrlPad::updateAim() {
-    CfGameManager::getInstance();
-    CfCam* cam = CfGameManager::getCameraDataBlock();
-    CfObjectMove* target =
-        (CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
-
-    if (player()->hasActorStatus(1) || player()->hasActorStatus(2)) {
-        return;
-    }
-    int lock = 0;
-    int unlock = 0;
-    int aimOn = 0;
-    int aimOff = 0;
-    player()->mSubObj38->toggleObjectMask8(0x400, 1);
-    if (isHeld(getPadConfigEntry(0x12))) {
-        if (target != 0 && !isHeld(3)) {
-            if (isLongHeld(getPadConfigEntry(0x12))) {
-                lock = 1;
-            }
-        } else {
-            unlock = 1;
-        }
-    } else if ((cam->mFlags.mBits & 0x10) != 0) {
-        unlock = 1;
-    }
-    // Clear the lock-on request when its button is released.
-    if (!isHeld(getPadConfigEntry(0x10))) {
-        player()->mSubObj38->clearObjectMask8(0x2000);
-    }
-    if (unlock != 0) {
-        player()->mSubObj38->toggleObjectMask8(0x2000, 1);
-        if ((cam->mFlags.mBits & 0x10) != 0) {
-            cam->clearFlag(0x10);
-            if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
-                aimOff = 1;
-            }
-        }
-    }
-    if (lock != 0) {
-        if ((cam->mFlags.mBits & 0x10) == 0) {
-            if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
-                cam->setFlag(0x10, 1);
-                aimOn = 1;
-            }
-        }
-    }
-    if ((cam->mFlags.mBits & 0x10) != 0) {
-        cam->setLookatSrc(target->CfObject_getPosVector());
-    }
-    if (isShortPressed(getPadConfigEntry(0x13))) {
-        cam->setFlag(0x20, 1);
-    }
-    cam->setFlag(3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
-    if (isPressed(getPadConfigEntry(0x14))) {
-        int on = player()->mSubObj38->hasAnyFlags(0x1000);
-        if (on != 0) {
-            aimOff = 1;
-        }
-        if (on == 0) {
-            aimOn = 1;
-        }
-    }
-    // Facing-angle sync: aim the player at the lock-on target.
-    if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-        if (target != 0) {
-            ml::CVec3* p1 = player()->CfObject_getPosVector();
-            ml::CVec3* p2 = target->CfObject_getPosVector();
-            ml::CVec3 d = *p2 - *p1;
-            mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
-        } else {
-            aimOff = 1;
-        }
-    }
-    if (player()->hasActorStatus(3)) {
-        aimOff = 1;
-        aimOn = 0;
-    }
-    if (aimOn != 0) {
-        if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
-            player()->mSubObj38->toggleObjectMask8(0x1000, 1);
-        }
-    }
-    if (aimOff != 0) {
-        if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-            player()->mSubObj38->clearObjectMask8(0x1000);
-        }
-    }
-}
-
-// Pad-flag bit queries over mField2C (retail 0x800978C0..0x80097974,
-// `extrwi r3,r0,1,N` for N = 8..23), defined in bit order.
-int cf::CtrlRemote::vfunc54() { return (mField2C >> 23) & 1; }
-int cf::CtrlRemote::vfunc50() { return (mField2C >> 22) & 1; }
-int cf::CtrlRemote::vfunc4C() { return (mField2C >> 21) & 1; }
-int cf::CtrlRemote::vfunc48() { return (mField2C >> 20) & 1; }
-int cf::CtrlRemote::vfunc44() { return (mField2C >> 19) & 1; }
-int cf::CtrlRemote::vfunc40() { return (mField2C >> 18) & 1; }
-int cf::CtrlRemote::vfuncBC() { return (mField2C >> 17) & 1; }
-int cf::CtrlRemote::vfunc38() { return (mField2C >> 16) & 1; }
-int cf::CtrlRemote::vfunc34() { return (mField2C >> 15) & 1; }
-int cf::CtrlRemote::vfunc30() { return (mField2C >> 14) & 1; }
-int cf::CtrlRemote::vfunc2C() { return (mField2C >> 13) & 1; }
-int cf::CtrlRemote::vfunc28() { return (mField2C >> 12) & 1; }
-int cf::CtrlRemote::vfunc24() { return (mField2C >> 11) & 1; }
-int cf::CtrlRemote::vfunc20() { return (mField2C >> 10) & 1; }
-int cf::CtrlRemote::vfunc1C() { return (mField2C >> 9) & 1; }
-int cf::CtrlRemote::vfunc18() { return (mField2C >> 8) & 1; }
-
-cf::CtrlPad::~CtrlPad() {}
+#include "kyoshin/cf/CtrlPc.hpp"
 
 // Retail 0x800979DC.
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
@@ -238,7 +98,7 @@ void cf::CtrlPc::updateInput() {
         mField10 = mFieldC;
         if (player()->CBattleState_isStatusActive(6) != 0 ||
             cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
-            mField14 = lbl_eu_80666720;
+            mField14 = 0.0f;
         }
     }
     updateBattleState();
@@ -258,7 +118,7 @@ void cf::CtrlPc::decideAction() {
         player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
         player()->CBattleState_isStatusActive(0xF) != 0 ||
         player()->CBattleState_isStatusActive(9) != 0) {
-        mField14 = lbl_eu_80666720;
+        mField14 = 0.0f;
         return;
     }
 
@@ -279,7 +139,7 @@ void cf::CtrlPc::decideAction() {
         return;
     }
     if (player()->hasActorStatus(5)) {
-        mField14 = lbl_eu_80666720;
+        mField14 = 0.0f;
     } else if (!player()->hasActorStatus(0x800)) {
         if (obj->hasActorStatus(0x802)) {
             player()->setStateBitMask(0x200);
@@ -290,13 +150,13 @@ void cf::CtrlPc::decideAction() {
     if (player()->hasActorStatus(0x4000) ||
         player()->CBattleState_isStatusActive(6) != 0 ||
         player()->CBattleState_isStatusActive(0xCD) != 0) {
-        mField14 = lbl_eu_80666720;
+        mField14 = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
     if ((player()->hasActorStatus(3) || player()->hasActorStatus(6) ||
          player()->hasActorStatus(0x806)) &&
         player()->checkStateFlags(4) != 0) {
-        mField14 = lbl_eu_80666720;
+        mField14 = 0.0f;
         player()->CfObject_setMoveHeadAngle(mFieldC);
         player()->setAnimModeArgs(3, 0, -1, 1);
         player()->setStateBitFlag(4);
@@ -447,9 +307,6 @@ int cf::CtrlPc::isPadIdle() {
     return !player()->hasActorStatus(2);
 }
 
-// Padding producer for retail's post-0.0245437f word gap.
-extern const float CtrlPc_PoolPadZero = 0.0f;
-
 // Retail 0x80098B6C (installArtsAction): queue an arts action on the
 // player's AI ring. The action's target comes from the enum-list selection
 // (0: the player's current target, 1/2: an object enumeration); with no
@@ -515,7 +372,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                 }
                 slot.entry.b9 = stat - 1;
                 slot.unk12 = 0;
-                slot.unk14 = lbl_eu_80666720;
+                slot.unk14 = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
                     slot.entry.b2 = 6;
@@ -526,7 +383,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             } else {
                 slot.entry.b9 = 5;
                 slot.unk12 = 0;
-                slot.unk14 = lbl_eu_80666720;
+                slot.unk14 = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
                     slot.entry.b2 = 6;
@@ -540,7 +397,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             stats->unk7C = 0;
             slot.entry.b9 = 5;
             slot.unk12 = 0;
-            slot.unk14 = lbl_eu_80666720;
+            slot.unk14 = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
                 slot.entry.b2 = 6;
@@ -551,7 +408,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
         } else {
             slot.entry.b9 = 5;
             slot.unk12 = 0;
-            slot.unk14 = lbl_eu_80666720;
+            slot.unk14 = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
                 slot.entry.b2 = 6;
@@ -720,40 +577,3 @@ CPad* cf::CtrlPc::getPad() { return mPad; }
 
 // Retail 0x80099544.
 int cf::CtrlPc::vfunc10() { return 1; }
-
-// Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
-// controller), indexed by pad action.
-u32 sPadMasks[30] = {
-    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
-    0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
-    0x1, 0x2, 0x20, 0x8, 0x800, 0x0,
-    0x800, 0x800, 0x80, 0x400, 0x20, 0x80,
-    0x1000, 0x10, 0x20, 0x8, 0xF, 0x0,
-};
-u32 sPadMasksClassic[30] = {
-    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
-    0x8, 0x6000000, 0x2000000, 0x4000000, 0x0, 0x4,
-    0x1, 0x2, 0x20, 0x8, 0x81E0000, 0x0,
-    0x8000000, 0x8000000, 0x800000, 0x800000, 0x400000, 0x1000000,
-    0x10000000, 0x4, 0x2, 0x8, 0x0, 0x1E0000,
-};
-
-// Retail getPadConfigEntry: the classic-controller table when one is
-// attached, else the standard table. Index stays in a saved register across
-// the controller probe (retail keeps it in r31).
-u32 getPadConfigEntry(int index) {
-    u32 idx = (u32)index;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        return sPadMasksClassic[idx];
-    }
-    return sPadMasks[idx];
-}
-
-// Retail setPadConfigEntry: store into the standard table (CtrlPad's ctor
-// installs its defaults through here).
-void setPadConfigEntry(int index, u32 value) {
-    sPadMasks[index] = value;
-}
-
-// Trailing zero pad word rounding retail's 0x18-byte .sdata2 section.
-extern const float CtrlPc_PoolTailZero = 0.0f;

@@ -14,17 +14,16 @@
 #include <stdarg.h>
 #include <string.h>
 
-// ml::FixStr<128>::format is an explicit specialization defined at the end of
-// this TU (retail places it after CfScriptManager::resetScripts). It is
-// declared here, before its callers, so member calls bind to the
-// specialization instead of instantiating the generic template.
-namespace ml {
-template <>
-void FixStr<128>::format(const char* fmt, ...);
-} // namespace ml
-
 namespace cf {
 
+// Directory of the event scripts.
+char* CfScriptManager::spDirPointer = "/script/jp/";
+
+// Per-frame handler of the loaded script, indexed by mWaitCount.
+CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript::update };
+
+// Path of the current script (set by InitPath).
+ml::FixStr<64> CfScriptManager::sPathBuffer(CfScriptManager::spDirPointer);
 
 // CfScript_InitPath - initializer for path string
 void CfScript_InitPath(int) {
@@ -268,7 +267,7 @@ bool CfScript::LoadScript(const char* name) {
     ml::FixStr<64> extBuffer = ml::CPathUtil::getNoPathExtName(path.c_str());
     path.format("%s%s", cf::CfScriptManager::sPathBuffer.c_str(), extBuffer.c_str());
 
-    path += ".sb";
+    path.append_back(".sb");
 
     // If the current directory already matches, sanity-check the file exists.
     // Retail materializes the strcmp == 0 test into a named int temp
@@ -376,26 +375,13 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
 }
 
 
-// The retail array helper takes plain function pointers; the real member
-// ctor/dtor are named by their compiler-emitted symbols here (the local
-// aliases are mapped by the rename plan at land time).
-extern "C" void __construct_array(void* ptr, void* ctor, void* dtor, u32 size, u32 n);
-extern "C" void __ct__Q22cf8CfScriptFv(CfScript* self);
-extern "C" void __dt__Q22cf8CfScriptFv(CfScript* self, s16 flags);
-
+// Retail constructs the instance on first use and never registers its destructor.
+#pragma no_static_dtors on
 CfScriptManager* CfScriptManager::getInstance() {
-    if (!sCfScriptManagerInitFlag) {
-        CfScriptManager* mgr = (CfScriptManager*)sCfScriptManagerStorage;
-        // Construct the 3-script array in place at the static manager address
-        // (retail emits __construct_array with CfScript ctor/dtor, size 0x58, count 3).
-        __construct_array(mgr->mScripts, (void*)__ct__Q22cf8CfScriptFv,
-                          (void*)__dt__Q22cf8CfScriptFv, 0x58, 3);
-        mgr->init();
-        sCfScriptManagerInitFlag = 1;
-    }
-
-    return (CfScriptManager*)sCfScriptManagerStorage;
+    static CfScriptManager instance;
+    return &instance;
 }
+#pragma no_static_dtors reset
 
 // CfScript constructor - the IWorkEvent base installs the retail vptr.
 CfScript::CfScript() {
@@ -498,70 +484,3 @@ void CfScriptManager::resetScripts() {
 }
 
 } // namespace cf
-
-// ============================================================================
-// Retail data sections (wave DL class C rebuild, byte-faithful).
-//
-// The retail unit owns .rodata (0x50) / .data (0xB0) / .bss (0x15C) /
-// .sdata (0x18) / .sbss (0x8); the decomp TU previously emitted none of
-// them, so every data label was a link-frontier row. Shapes decoded from
-// the retail object (objdump -dr) and from the consumers:
-// - .data 0x18: the CfScript waitLoad/update PMF pair (2 x 12 bytes:
-//   {0, -1, func}) dispatched by updateScript via __ptmf_scall.
-// - .data 0x88/0x10 tail: the CfScript IWorkEvent vtable and its base
-//   descriptor, both emitted by MWCC from the real class declaration.
-// - .rodata head: "/script/jp/" (sdata pointer target) + the compiler-emitted
-//   "cf::CfScript" typeinfo name, then the 0x34 script-name/extension
-//   literals form the compiler-owned string pool.
-// - .sdata: script-dir string pointer (8-byte slot), compiler-emitted
-//   {name, base} typeinfo pair, the "." literal of CPathUtil::removeExt.
-
-//   camera-default Vec3 (0xC, copied as 3 words into CfCam's 80570A2C by
-//   resetCamConsts).
-// - .sbss: singleton-init flag.
-// - .ctors: {__sinit_\CfScript_cpp} (compiler-emitted for sPathBuffer).
-// ============================================================================
-
-// --- .rodata (retail 0x50): dir prefix + compiler-emitted typeinfo name + pool ---
-// NOTE: no aligned() attributes here: an alignment attribute rounds the
-// object's footprint up. MWCC packs these in source order; the typeinfo name
-// "cf::CfScript" and its base descriptor are emitted from the real class.
-// --- .sdata (retail 0x18) ---
-__declspec(section ".sdata") __attribute__((used, aligned(8)))
-char* cf::CfScriptManager::spDirPointer = "/script/jp/";  // name-guess: pointer to the script directory string
-// --- .data (retail 0xB0) ---
-// PMF dispatch pair selected by mWaitCount (retail bytes {0,-1,func} x2).
-__attribute__((used))
-cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoad, &cf::CfScript::update };  // name-guess: PMF pair indexed by mWaitCount
-// The retail .data 0x88 CfScript vtable (__vt__Q22cf8CfScript) and its 0x10
-// IWorkEvent base descriptor (cf_CfScript_hierarchy) are emitted by MWCC from
-// the real CfScript declaration in CfScript.hpp.
-
-
-// NOTE: no aligned() attribute on the path/manager buffers: an alignment
-// attribute on the definition perturbs MWCC's scheduling of the users
-// (the TU __sinit, CfScript::LoadScript) away from retail.
-// name-guess: current script path buffer, rewritten by InitPath and
-// constructed from spDirPointer by the TU's __sinit.
-ml::FixStr<64> cf::CfScriptManager::sPathBuffer(cf::CfScriptManager::spDirPointer);
-__attribute__((used))
-char sCfScriptManagerStorage[0x108];
-
-// Set once the manager is constructed.
-s8 sCfScriptManagerInitFlag;
-
-// ml::FixStr<128>::format (retail standalone symbol, last in this unit's .text):
-// vsnprintf into a 0x100 stack buffer, then copy into the fixed string.
-namespace ml {
-template <>
-void FixStr<128>::format(const char* fmt, ...) {
-    char buffer[0x100];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args);
-    va_end(args);
-
-    mLength = (int)strlen(buffer);
-    strcpy(mString, buffer);
-}
-} // namespace ml

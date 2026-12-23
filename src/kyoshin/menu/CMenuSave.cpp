@@ -47,13 +47,13 @@ void NandAllocBufs();
  * Constructor. The widgets are built by the initialiser list; the trailing
  * stores and the presentation flag follow.
  */
-CMenuSave::CMenuSave(CProcess* parent, u32 arg208, u32 arg209, u32 arg20A)
+CMenuSave::CMenuSave(CProcess* parent, bool arg208, bool arg209, bool arg20A)
     : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
     mField208 = arg208;
     mField209 = arg209;
     mField20A = arg20A;
     mState = MENU_SAVE_STATE_OPEN;
-    if ((u8)arg20A != 0) {
+    if (mField20A) {
         cf::CfGameManager::setPresentationFlag(1);
     }
 }
@@ -173,8 +173,8 @@ CMenuSave* CMenuSave::sInstance;
  * already exists). The last three args are forwarded to the constructor, with
  * `parentRef` becoming mParentRef.
  */
-CMenuSave* CMenuSave::create(CProcess* parent, CProcess* parentRef, u32 arg208,
-                             u32 arg209, u32 arg20A) {
+CMenuSave* CMenuSave::create(CProcess* parent, CProcess* parentRef, bool arg208,
+                             bool arg209, bool arg20A) {
     if (sInstance != nullptr) {
         return nullptr;
     }

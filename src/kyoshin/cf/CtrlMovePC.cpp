@@ -827,6 +827,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
 // ============================================================================
 int cf::CtrlMovePC::updateWalk() {
     u16 level;
+    u16 pathLevel;
     const ml::CVec3* goal = &mVec54;
 
     if (mFlags4C & 0x02000000u) {
@@ -903,8 +904,8 @@ int cf::CtrlMovePC::updateWalk() {
         mFlags4C &= ~0x10000u;
     } else {
         // ---- direct path: start a detour after 15 blocked ticks ----
-        level = mPlayer->mColi.mLevel;
-        mPlayer->mColi.setLevel(level - 3);
+        pathLevel = mPlayer->mColi.mLevel;
+        mPlayer->mColi.setLevel(pathLevel - 3);
         if (mVec90.x || mVec90.z) {
             ml::CVec3 from(mObject->CfObject_getPosVector()->x,
                            0.5f + mObject->CfObject_getPosVector()->y,
@@ -929,7 +930,7 @@ int cf::CtrlMovePC::updateWalk() {
         } else {
             mArr124[3] = 0;
         }
-        mPlayer->mColi.setLevel(level);
+        mPlayer->mColi.setLevel(pathLevel);
     }
 
     // ---- common tail: follow the route node while one is held ----

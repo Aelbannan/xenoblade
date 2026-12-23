@@ -75,10 +75,10 @@ CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
 
     u32 mode = mPtr1C->mField30;
     if (mode == 0xFFFFFFFF) {
-        mFlags |= 0x50;
+        setFlag(0x50);
         mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
     } else if (mode != 0) {
-        mFlags |= 0x30;
+        setFlag(0x30);
     }
 }
 
@@ -140,7 +140,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
 }
 
 int CREvtModelObj::reset() {
-    if (mFlags & 0x80) {
+    if (isFlag(0x80)) {
         return 0;
     } else if (mRefCount > 0) {
         return 0;
@@ -260,7 +260,7 @@ void CREvtModelObj::stepProbe() {
 
 int CREvtModelObj::vfunc_10() {
     int result = 0;
-    if (mFlags & 0x10) {
+    if (isFlag(0x10)) {
         if (mCallback == static_cast<EvtStep>(&CREvtModelObj::stepProbe) ||
             mCallback == static_cast<EvtStep>(&CREvtModelObj::stepUpdate)) {
             result = 1;
@@ -270,7 +270,7 @@ int CREvtModelObj::vfunc_10() {
 }
 
 // Lets the scene allocator take large requests, falling back to MEM2/MEM1.
-static inline void setFileHeaps(CFileHandle* handle, u32 flags, u32 scnLimit) {
+static inline void setFileHeaps(CFileHandle*& handle, u32 flags, u32 scnLimit) {
     if (flags & 2) {
         if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > scnLimit) {
             CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
@@ -291,9 +291,16 @@ static inline void setFileHeaps(CFileHandle* handle, u32 flags, u32 scnLimit) {
     CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
 }
 
+// Size of the file `path` with the extension `ext` added.
+static inline int getFileSizeWithExt(const ml::FixStr<64>& path, const char* ext) {
+    ml::FixStr<64> fullPath = path;
+    fullPath += ext;
+    return CDeviceFile::getFileSize(fullPath.c_str(), 1);
+}
+
 void CREvtModelObj::stepLoad() {
     scanPlayers();
-    mFlags |= 0x40;
+    setFlag(0x40);
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepSetup);
     mResId5C = mPtr1C->mResId;
 
@@ -320,8 +327,9 @@ void CREvtModelObj::stepLoad() {
 
     ml::FixStr<64> name(true);
     if (Tok_FormatStr(name, mResId5C, 0, 0)) {
-        for (u32 i = 0; i < 5; i++) {
-            if (strstr(name.c_str(), sWeaponNames[i]) != nullptr) {
+        u32 i = 0;
+        for (const char** weapon = sWeaponNames; i < 5; i++, weapon++) {
+            if (strstr(name.c_str(), *weapon) != nullptr) {
                 if (mCount80 == 0) {
                     sWeaponUsers++;
                 }
@@ -348,7 +356,7 @@ void CREvtModelObj::stepLoad() {
 
     if (delegated == 0) {
         ml::FixStr<32> resName(Tok_FormatRes(mResId5C)->c_str());
-        mFlags |= 2;
+        setFlag(2);
         ml::FixStr<32> base(true);
         base = resName;
         ml::CPathUtil::removeExt(base);
@@ -371,12 +379,8 @@ void CREvtModelObj::stepLoad() {
             }
             path += base.c_str();
 
-            ml::FixStr<64> kpPath = path;
-            kpPath += ".kp";
-            int kpSize = CDeviceFile::getFileSize(kpPath.c_str(), 1);
-            ml::FixStr<64> chrPath = path;
-            chrPath += ".chr";
-            int size = CDeviceFile::getFileSize(chrPath.c_str(), 1);
+            int kpSize = getFileSizeWithExt(path, ".kp");
+            int size = getFileSizeWithExt(path, ".chr");
             if (size <= 0) {
                 path += ".kp";
                 size = kpSize;
@@ -385,7 +389,7 @@ void CREvtModelObj::stepLoad() {
             }
 
             if (size < 0) {
-                mFlags |= 4;
+                setFlag(4);
             } else if (isSameNameBusy() == 0) {
                 void* buf = allocEvtMemAligned(size, 0x20, 0);
                 if (buf != nullptr) {
@@ -401,7 +405,8 @@ void CREvtModelObj::stepLoad() {
                 if (buf != nullptr) {
                     mFileHandle = CDeviceFile::readCommonArchiveFile(buf, path.c_str(), this, 0, 0);
                 } else {
-                    mFileHandle = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
+                    mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
+                    mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     if (EvtSeqGetStateBit5()) {
                         CDeviceFile::setHandleParam(mFileHandle, getScnCounter());
                     }
@@ -416,22 +421,22 @@ void CREvtModelObj::stepLoad() {
                 }
 
                 if (mFileHandle == nullptr) {
-                    mFlags |= 4;
+                    setFlag(4);
                 }
             } else {
-                mFlags |= 0x200;
+                setFlag(0x200);
             }
         } else {
-            mFlags |= 4;
+            setFlag(4);
         }
     }
 
     if (mResId60 != 0 && mPtr1C->mKind == 3) {
-        ml::FixStr<64> path(true);
-        path = "/chr/jp/np/";
+        ml::FixStr<64> path("/chr/jp/np/");
         path += mPtr1C->mName;
         path += ".chr";
-        mFileHandle2 = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
+        mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
+        mFileHandle2 = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
         setFileHeaps(mFileHandle2, mPtr1C->mFlags, 0x20000);
         if (mPtr1C->mFlags & 1) {
             CDeviceFile::setHandleFlag1(mFileHandle2);
@@ -442,13 +447,33 @@ void CREvtModelObj::stepLoad() {
     }
 }
 
+// When `data` is an archive ("KYP"), sets `model` to its first model section.
+inline void CREvtModelObj::findPackModel(u8* data, u8*& model) {
+    if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
+        const char** ext;
+        u32 i = 0;
+        KypEntry* entry = reinterpret_cast<KypEntry*>(data + 0x10);
+        for (; i < *reinterpret_cast<u32*>(data + 8); i++, entry++) {
+            const char* name;
+            for (ext = sModelExts; (name = *ext) != nullptr; ext++) {
+                if (memcmp(entry->mName, name, strlen(name)) == 0) {
+                    model = data + entry->mOffset;
+                    break;
+                }
+            }
+            if (model != data) break;
+        }
+        mFlag64 = 1;
+    }
+}
+
 void CREvtModelObj::stepSetup() {
     scanPlayers();
     if (mFileHandle2 != nullptr) return;
 
-    if (mFlags & 2) {
-        if ((mFlags & 0x200) && isSameNameBusy() == 0) {
-            mFlags &= ~0x200;
+    if (isFlag(2)) {
+        if (isFlag(0x200) && isSameNameBusy() == 0) {
+            clrFlag(0x200);
             mCallback = static_cast<EvtStep>(&CREvtModelObj::stepLoad);
             return;
         }
@@ -462,7 +487,7 @@ void CREvtModelObj::stepSetup() {
             if (mFileHandle2 != nullptr) return;
 
             u8* data = mAllocData;
-            mFlags |= 0x11;
+            setFlag(0x11);
             if (data == nullptr) {
                 CREvtModelObj* owner = findSameName();
                 mRefOwner = owner;
@@ -476,19 +501,7 @@ void CREvtModelObj::stepSetup() {
 
             nw4r::g3d::ResFile resFile(data);
 
-            if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
-                KypEntry* entry = reinterpret_cast<KypEntry*>(data + 0x10);
-                for (u32 i = 0; i < *reinterpret_cast<u32*>(data + 8); i++, entry++) {
-                    for (const char** ext = sModelExts; *ext != nullptr; ext++) {
-                        if (memcmp(entry->mName, *ext, strlen(*ext)) == 0) {
-                            mExtractData = entry->mOffset + data;
-                            break;
-                        }
-                    }
-                    if (mExtractData != data) break;
-                }
-                mFlag64 = 1;
-            }
+            findPackModel(data, mExtractData);
 
             if (mExtractData == nullptr) {
                 mExtractData = data;
@@ -544,33 +557,22 @@ void CREvtModelObj::stepSetup() {
                 mModelType = 3;
             }
         } else {
-            if (!(mFlags & 4)) return;
-            mFlags |= 0x11;
+            if (isFlag(4)) {
+                setFlag(0x11);
+            } else {
+                return;
+            }
         }
     } else {
         int resKind;
         u8* data = static_cast<u8*>(CfRes_tryResolveToken(mResId5C, &resKind));
         if (resKind == -1) {
-            mFlags |= 0x11;
+            setFlag(0x11);
         } else {
             if (resKind == 0) return;
-            mFlags |= 0x11;
+            setFlag(0x11);
 
-            u8* base = data;
-            if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
-                u32 count = *reinterpret_cast<u32*>(data + 8);
-                KypEntry* entry = reinterpret_cast<KypEntry*>(data + 0x10);
-                for (u32 i = 0; i < count; i++, entry++) {
-                    for (const char** ext = sModelExts; *ext != nullptr; ext++) {
-                        if (memcmp(entry->mName, *ext, strlen(*ext)) == 0) {
-                            data = data + entry->mOffset;
-                            break;
-                        }
-                    }
-                    if (data != base) break;
-                }
-                mFlag64 = 1;
-            }
+            findPackModel(data, data);
 
             if (mExtractData == nullptr) {
                 mExtractData = data;
@@ -617,7 +619,7 @@ void CREvtModelObj::stepSetup() {
     }
 
     if (mModel != nullptr) {
-        if (mModelType <= 1) {
+        if (mModelType == 0 || mModelType == 1) {
             mModel->vfunc9C(0, 0);
         } else if (mModelType == 2) {
             mModel->vfunc9C(1, 0);
@@ -721,7 +723,7 @@ bool CREvtModelObj::isBusy() {
 int CREvtModelObj::vfunc_20() { return 1; }
 
 void CREvtModelObj::vfunc_24() {
-    mFlags &= ~0x20;
+    clrFlag(0x20);
 }
 
 bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
@@ -730,7 +732,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
             mAllocData = static_cast<u8*>(mFileHandle->getData());
             mFileId = pEvent->field_14;
         } else {
-            mFlags |= 4;
+            setFlag(4);
         }
         mFileHandle = nullptr;
         return true;
@@ -740,7 +742,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
         if (pEvent->unk0 == 1) {
             mAllocData2 = static_cast<u8*>(mFileHandle2->getData());
         } else {
-            mFlags |= 4;
+            setFlag(4);
         }
         mFileHandle2 = nullptr;
         return true;

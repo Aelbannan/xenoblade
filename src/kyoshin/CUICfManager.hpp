@@ -140,7 +140,6 @@ public:
     // at the 30-char mangling); the bodies match CTTask<CUICfManager>.
     class CTest : public CTTask<CTest> {
     public:
-        virtual ~CTest() {}
         virtual void Init() {}
         virtual void Term() {}
         virtual void Move() {}
@@ -255,7 +254,7 @@ CMenuKizunagram* CUICfManager_queueKizunagramMenu(u32 arg);
 CMenuPassiveSkill* CUICfManager_queuePassiveSkillMenu();
 CMenuPlayAward* CUICfManager_queuePlayAwardMenu();
 CMenuKizunaTalkList* CUICfManager_queueKizunaTalkMenu();
-CMenuSave* CUICfManager_queueSaveMenu(u32 arg0, u32 arg1);
+CMenuSave* CUICfManager_queueSaveMenu(bool arg0, bool arg1);
 CMenuGCItem* CUICfManager_queueGCItemMenu(u32 arg);
 CMenuOption* CUICfManager_queueOptionMenu(u32 arg);
 CMenuTutorialList* CUICfManager_queueTutorialListMenu(u32 arg);

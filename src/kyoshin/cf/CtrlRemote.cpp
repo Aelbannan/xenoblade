@@ -1,6 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "monolib/lib/UnkClass_80460C34.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
 // Replace stubs with high-level C/C++ during decomp.
@@ -42,6 +41,35 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
+// Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
+// controller), indexed by pad action.
+u32 sPadMasks[30] = {
+    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
+    0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
+    0x1, 0x2, 0x20, 0x8, 0x800, 0x0,
+    0x800, 0x800, 0x80, 0x400, 0x20, 0x80,
+    0x1000, 0x10, 0x20, 0x8, 0xF, 0x0,
+};
+u32 sPadMasksClassic[30] = {
+    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
+    0x8, 0x6000000, 0x2000000, 0x4000000, 0x0, 0x4,
+    0x1, 0x2, 0x20, 0x8, 0x81E0000, 0x0,
+    0x8000000, 0x8000000, 0x800000, 0x800000, 0x400000, 0x1000000,
+    0x10000000, 0x4, 0x2, 0x8, 0x0, 0x1E0000,
+};
+
+// Pad button mask for action `index` in the active controller's layout.
+u32 getPadConfigEntry(int index) {
+    return cf::CfGameManager::isClassicController(-1) ? sPadMasksClassic[index]
+                                                      : sPadMasks[index];
+}
+
+// Retail setPadConfigEntry: store into the standard table (CtrlPad's ctor
+// installs its defaults through here).
+void setPadConfigEntry(int index, u32 value) {
+    sPadMasks[index] = value;
+}
+
 // Retail 0x800995BC.
 cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int arg) : CtrlPc(owner, arg) {
     mField25C = 0;
@@ -52,11 +80,33 @@ cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int arg) : CtrlPc(owner, arg) {
     CPadManager::updateLongHoldTimerThreshold(0xa);
 }
 
-// Pad button mask for slot `idx` in the active controller's layout.
-static inline u32 padMask(int idx)
+// Stick tilt, clamped to +/-55 and scaled to +/-1.
+f32 cf::CtrlRemote::getStickX()
 {
-    return cf::CfGameManager::isClassicController(-1) ? sPadMasksClassic[idx]
-                                                      : sPadMasks[idx];
+    if (getActivePad()->mConnected == 0) {
+        return 0.0f;
+    }
+    f32 v = getActivePad()->mLStickX;
+    if (v < -55.0f) {
+        v = -55.0f;
+    } else if (v > 55.0f) {
+        v = 55.0f;
+    }
+    return v / 55.0f;
+}
+
+f32 cf::CtrlRemote::getStickY()
+{
+    if (getActivePad()->mConnected == 0) {
+        return 0.0f;
+    }
+    f32 v = getActivePad()->mLStickY;
+    if (v < -55.0f) {
+        v = -55.0f;
+    } else if (v > 55.0f) {
+        v = 55.0f;
+    }
+    return v / 55.0f;
 }
 
 // Target us-80099690. Per-frame remote-control update: when neither the
@@ -97,7 +147,7 @@ void cf::CtrlRemote::updateInput()
         return;
     }
 
-    u32 mask = padMask(21);
+    u32 mask = getPadConfigEntry(21);
     CPad* sub = getActivePad();
     if ((sub->mPressedButtonFlags & mask) != 0) {
         CUICfManager_queueMoveBaseMenu();
@@ -108,7 +158,7 @@ void cf::CtrlRemote::updateInput()
     if ((mField4 & 0x200) == 0) {
         u32 i = mField25C;
         mField25C = i + 1;
-        mFloats1DC[i] = lbl_eu_80666748;
+        mFloats1DC[i] = 100.0f;
     } else {
         u32 i = mField25C;
         mField25C = i + 1;
@@ -229,7 +279,7 @@ void cf::CtrlRemote::decideAction()
             ml::math::abs(getActivePad()->mLStickY) > 10 ||
             ml::math::abs(getActivePad()->mRStickX) > 10 ||
             ml::math::abs(getActivePad()->mRStickY) > 10 ||
-            isPressed(padMask(2))) {
+            isPressed(getPadConfigEntry(2))) {
             mField4.set(0x200);
         }
 
@@ -282,31 +332,8 @@ void cf::CtrlRemote::decideAction()
             }
         }
 
-        // Stick tilt, clamped to +/-55 and scaled to +/-1.
-        f32 stickX;
-        if (getActivePad()->mConnected == 0) {
-            stickX = 0.0f;
-        } else {
-            f32 v = getActivePad()->mLStickX;
-            if (v < -55.0f) {
-                v = -55.0f;
-            } else if (v > 55.0f) {
-                v = 55.0f;
-            }
-            stickX = v / 55.0f;
-        }
-        f32 stickY;
-        if (getActivePad()->mConnected == 0) {
-            stickY = 0.0f;
-        } else {
-            f32 v = getActivePad()->mLStickY;
-            if (v < -55.0f) {
-                v = -55.0f;
-            } else if (v > 55.0f) {
-                v = 55.0f;
-            }
-            stickY = v / 55.0f;
-        }
+        f32 stickX = getStickX();
+        f32 stickY = getStickY();
 
         if (player()->hasActorStatus(0x1c) == 0 &&
             player()->hasActorStatus(0x1d) == 0 &&
@@ -316,27 +343,27 @@ void cf::CtrlRemote::decideAction()
             if (stickX != 0.0f || stickY != 0.0f) {
                 mFieldC = ml::math::atan2Rad(stickX, stickY);
             }
-            if (stickX != 0.0f || stickY != 0.0f) {
-                mField8 = ml::math::atan2Rad(stickX, stickY);
-            }
-            f32 dist = nw4r::math::FSqrt(stickX * stickX + stickY * stickY);
-            if (dist > 1.0f) {
-                dist = 1.0f;
-            }
-            mField14 = dist;
+        }
+        if (stickX != 0.0f || stickY != 0.0f) {
+            mField8 = ml::math::atan2Rad(stickX, stickY);
+        }
+        f32 dist = nw4r::math::FSqrt(stickX * stickX + stickY * stickY);
+        if (dist > 1.0f) {
+            dist = 1.0f;
+        }
+        mField14 = dist;
 
-            if (player()->CBattleState_isStatusActive(0xcd) != 0 ||
-                player()->CBattleState_isStatusActive(0x6) != 0 ||
-                player()->hasActorStatus(0x4000) != 0) {
-                mField14 = 0.0f;
-                if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
-                    if (player()->getAnimTarget() != NULL) {
-                        if ((player()->getAnimTarget()->field530 & 1) == 0) {
-                            player()->CfObject_setMoveHeadAngle(mFieldC);
-                        }
-                    } else {
+        if (player()->CBattleState_isStatusActive(0xcd) != 0 ||
+            player()->CBattleState_isStatusActive(0x6) != 0 ||
+            player()->hasActorStatus(0x4000) != 0) {
+            mField14 = 0.0f;
+            if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
+                if (player()->getAnimTarget() != NULL) {
+                    if ((player()->getAnimTarget()->field530 & 1) == 0) {
                         player()->CfObject_setMoveHeadAngle(mFieldC);
                     }
+                } else {
+                    player()->CfObject_setMoveHeadAngle(mFieldC);
                 }
             }
         }
@@ -420,14 +447,14 @@ void cf::CtrlRemote::pollPadLatchBit()
         flag = false;
     }
     if (flag) {
-        u32 mask = padMask(2);
+        u32 mask = getPadConfigEntry(2);
         u32 mf4 = getActivePad()->mPressedButtonFlags;
         if ((mf4 & mask) != 0) {
             if (cf::CfGameManager::isClassicController(-1) != 0 &&
                 (getActivePad()->mHeldButtonFlags & 0x2000000)) {
                 return;
             }
-            u32 mask2 = padMask(2);
+            u32 mask2 = getPadConfigEntry(2);
             u32 mf4b = getActivePad()->mPressedButtonFlags;
             if ((mf4b & mask2) != 0) {
                 mField4 |= 1;
@@ -458,13 +485,13 @@ void cf::CtrlRemote::updateAim()
     int flagA = 0;
     int flagB = 0;
 
-    u32 mask = padMask(16);
+    u32 mask = getPadConfigEntry(16);
     CPad* sub = getPad();
     player()->mSubObj38->toggleObjectMask8(0x400, (sub->mHeldButtonFlags & mask) != 0);
 
     if (player()->hasActorStatus(0x803) != 0) {
         if (cf::CfGameManager::isClassicController(-1) != 0) {
-            u32 mask2 = padMask(18);
+            u32 mask2 = getPadConfigEntry(18);
             CPad* s2 = getPad();
             if ((s2->mShortPressButtonFlags & mask2) != 0) {
                 if ((gm8->mFlags.mBits & 0x8000) != 0) {
@@ -482,7 +509,7 @@ void cf::CtrlRemote::updateAim()
                     }
                 }
             } else {
-                u32 mask3 = padMask(18);
+                u32 mask3 = getPadConfigEntry(18);
                 CPad* s3 = getPad();
                 if ((s3->mReleasedButtonFlags & mask3) != 0) {
                     if ((gm8->mFlags.mBits & 0x8000) != 0) {
@@ -500,20 +527,20 @@ void cf::CtrlRemote::updateAim()
                         }
                     }
                 } else {
-                    u32 mask4 = padMask(29);
+                    u32 mask4 = getPadConfigEntry(29);
                     CPad* s4 = getPad();
                     if ((s4->mReleasedButtonFlags & mask4) != 0) {
                         gm8->setFlag(0x100, 1);
-                        u32 mask5 = padMask(18);
+                        u32 mask5 = getPadConfigEntry(18);
                         CPad* s5 = getPad();
                         if ((s5->mHeldButtonFlags & mask5) == 0) {
                             player()->mSubObj38->clearObjectMask8(0x2000);
                         }
                     } else {
-                        u32 mask6 = padMask(18);
+                        u32 mask6 = getPadConfigEntry(18);
                         CPad* s6 = getPad();
                         if ((s6->mHeldButtonFlags & mask6) != 0 ||
-                            (getPad()->mHeldButtonFlags & padMask(29)) != 0) {
+                            (getPad()->mHeldButtonFlags & getPadConfigEntry(29)) != 0) {
                             // Either menu-state word is set: clear the
                             // 0x2000 flag range unless the 0x8000 menu bit
                             // is already active.
@@ -536,7 +563,7 @@ void cf::CtrlRemote::updateAim()
                 }
             }
         } else {
-            u32 mask7 = padMask(18);
+            u32 mask7 = getPadConfigEntry(18);
             CPad* s7 = getPad();
             if ((s7->mShortPressButtonFlags & mask7) != 0) {
                 if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
@@ -551,7 +578,7 @@ void cf::CtrlRemote::updateAim()
                 }
                 gm8->clearFlag(0x8000);
             } else {
-                u32 mask8 = padMask(18);
+                u32 mask8 = getPadConfigEntry(18);
                 CPad* s8 = getPad();
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
                     if ((gm8->mFlags.mBits & 0x8000) == 0) {
@@ -562,14 +589,14 @@ void cf::CtrlRemote::updateAim()
                 } else {
                     u32 mf4 = gm8->mFlags.mBits;
                     if ((mf4 & 0x10) != 0) {
-                        u32 mask9 = padMask(18);
+                        u32 mask9 = getPadConfigEntry(18);
                         CPad* s9 = getPad();
                         if ((s9->mHeldButtonFlags & mask9) != 0) {
                             if ((gm8->mFlags.mBits & 0x8000) == 0) {
                                 flagB = 1;
                                 player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                             } else {
-                                u32 maskA = padMask(28);
+                                u32 maskA = getPadConfigEntry(28);
                                 CPad* sA = getPad();
                                 if ((sA->mHeldButtonFlags & maskA) != 0) {
                                     flagB = 1;
@@ -586,7 +613,7 @@ void cf::CtrlRemote::updateAim()
                         } else {
                             flagA = 1;
                         }
-                        u32 maskB = padMask(18);
+                        u32 maskB = getPadConfigEntry(18);
                         CPad* sB = getPad();
                         if ((sB->mHeldButtonFlags & maskB) != 0) {
                             u32 mf4b = gm8->mFlags.mBits;
@@ -633,7 +660,7 @@ void cf::CtrlRemote::updateAim()
     // 0x802 gate: clear the 0x20 flag range when the mask-19 word is set
     // and neither 0x200 nor 0x20 is already active.
     if (player()->hasActorStatus(0x802) != 0) {
-        u32 maskC = padMask(19);
+        u32 maskC = getPadConfigEntry(19);
         CPad* sC = getPad();
         if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->mFlags.mBits & 0x220) == 0) {
             gm8->setFlag(0x20, 1);
@@ -679,17 +706,17 @@ void cf::CtrlRemote::menuBattleSweep()
     // shape.
     if (actionSrc == NULL) {
         // No action source: gate the 0x4000 range purely on the vf37 words.
-        if ((getActivePad()->mHeldButtonFlags & padMask(7)) != 0) {
-            int keep = (getActivePad()->mTurboPressButtonFlags & padMask(8)) != 0 ||
-                       (getActivePad()->mTurboPressButtonFlags & padMask(9)) != 0;
+        if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) {
+            int keep = (getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(8)) != 0 ||
+                       (getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(9)) != 0;
             if (cf::CfGameManager::isClassicController(-1) == 0) {
-                keep = keep || (getActivePad()->mLongHoldButtonFlags & padMask(7)) != 0;
+                keep = keep || (getActivePad()->mLongHoldButtonFlags & getPadConfigEntry(7)) != 0;
             }
             if (keep != 0 && mPlayer->mSubObj38->hasAnyFlags(0x4000) == 0) {
                 flag31 = 1;
             }
         } else {
-            if ((getActivePad()->mShortPressButtonFlags & padMask(7)) != 0) {
+            if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
                 flag31 = 1;
             } else {
                 mPlayer->mSubObj38->clearObjectMask8(0x4000);
@@ -697,7 +724,7 @@ void cf::CtrlRemote::menuBattleSweep()
         }
     } else {
         // Action source present: the 0x10 menu word arms both flags.
-        if ((getActivePad()->mShortPressButtonFlags & padMask(7)) != 0) {
+        if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
             if (cf::CfGameManager::isClassicController(-1) == 0) {
                 flag30 = 1;
                 flag31 = 1;
@@ -706,8 +733,8 @@ void cf::CtrlRemote::menuBattleSweep()
                 flag31 = 1;
             }
         }
-        if (((getActivePad()->mTurboPressButtonFlags & padMask(5)) != 0 &&
-             (getActivePad()->mHeldButtonFlags & padMask(7)) != 0) ||
+        if (((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(5)) != 0 &&
+             (getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) ||
             mPlayer->mSubObj38->hasAnyFlags(0x4000) != 0) {
             // State probe 0x11 either sets flag30 or clears the 0x4000
             // range.
@@ -718,11 +745,11 @@ void cf::CtrlRemote::menuBattleSweep()
                     mPlayer->mSubObj38->clearObjectMask8(0x4000);
                 }
             }
-        } else if ((getActivePad()->mPressedButtonFlags & padMask(1)) != 0) {
+        } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
             // Gate-3 probe plus the 0x04 menu word sets flag30.
             if (mPlayer->hasActorStatus(3) != 0 &&
                 mPlayer->CBattleState_isStatusActive(0x11) == 0) {
-                if ((getActivePad()->mHeldButtonFlags & padMask(16)) == 0) {
+                if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
                     flag30 = 1;
                 }
             }
@@ -735,7 +762,7 @@ void cf::CtrlRemote::menuBattleSweep()
         if (mPlayer->checkStateFlags(0x100) == 0) {
             mPlayer->mSubObj38->toggleObjectMask8(0x4000, 1);
             mField2C |= 0x400;
-            if ((getActivePad()->mHeldButtonFlags & padMask(7)) == 0) {
+            if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
                 mPlayer->mSubObj38->clearObjectMask8(0x4000);
             }
         }
@@ -758,7 +785,7 @@ void cf::CtrlRemote::menuBattleSweep()
     if ((Selector_GetInstance()->mFlags & 2) == 0) {
         return;
     }
-    if ((getActivePad()->mHeldButtonFlags & padMask(7)) == 0) {
+    if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
         return;
     }
     if (mPlayer->hasActorStatus(0x805) != 0 ||
@@ -778,11 +805,11 @@ void cf::CtrlRemote::menuBattleSweep()
     }
     // Mirror the 0x08 menu-word bits into +0x2C (mask idx 9 -> 0x80000,
     // mask idx 8 -> 0x100000).
-    if ((getActivePad()->mTurboPressButtonFlags & padMask(9)) != 0) {
+    if ((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(9)) != 0) {
         mField2C |= 0x80000;
         return;
     }
-    if ((getActivePad()->mTurboPressButtonFlags & padMask(8)) != 0) {
+    if ((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(8)) != 0) {
         mField2C |= 0x100000;
     }
 }
@@ -928,7 +955,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
-    u32 mask = padMask(24);
+    u32 mask = getPadConfigEntry(24);
     u32 mf0 = getPad()->mHeldButtonFlags;
     if ((mf0 & mask) != 0) {
         // Count the battle-manager's circular actor list from its +0x28
@@ -948,7 +975,7 @@ void cf::CtrlRemote::menuComboSweep()
         if (GetZealObjPtr() != 0) {
             return;
         }
-        u32 mask1 = padMask(26);
+        u32 mask1 = getPadConfigEntry(26);
         u32 mf1 = getPad()->mPressedButtonFlags;
         if ((mf1 & mask1) != 0) {
             // Menu-state block 1: clear every actor accessor's combo word and the
@@ -972,7 +999,7 @@ void cf::CtrlRemote::menuComboSweep()
                 CCharVoiceMan_EnqueueOrderVoice1();
             }
         } else {
-            u32 mask2 = padMask(25);
+            u32 mask2 = getPadConfigEntry(25);
             u32 mf2 = getPad()->mPressedButtonFlags;
             if ((mf2 & mask2) != 0) {
                 // Menu-state block 2: restore each accessor's combo word to the
@@ -1001,7 +1028,7 @@ void cf::CtrlRemote::menuComboSweep()
                         static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(handle)));
                 }
             } else {
-                u32 mask3 = padMask(27);
+                u32 mask3 = getPadConfigEntry(27);
                 u32 mf3 = getPad()->mPressedButtonFlags;
                 if ((mf3 & mask3) != 0) {
                     // Menu-state block 3: zero every accessor's combo word and set
@@ -1059,7 +1086,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    mask = padMask(22);
+    mask = getPadConfigEntry(22);
     u32 menuState = getPad()->mPressedButtonFlags;
     if ((menuState & mask) == 0) {
         return;
@@ -1226,7 +1253,7 @@ void cf::CtrlRemote::aimVoiceOwner()
     if (CMainMenu_GetInstancePtr() != 0) {
         return;
     }
-    u32 mask = padMask(16);
+    u32 mask = getPadConfigEntry(16);
     CPad* sub = getPad();
     if ((sub->mHeldButtonFlags & mask) != 0) {
         return;
@@ -1238,13 +1265,13 @@ void cf::CtrlRemote::aimVoiceOwner()
     if (player()->mSubObj38->hasAnyFlags(0x40000) == 0) {
         return;
     }
-    u32 mask2 = padMask(4);
+    u32 mask2 = getPadConfigEntry(4);
     u32 mf4 = getActivePad()->mPressedButtonFlags;
     if ((mf4 & mask2) != 0) {
         mField2C |= 0xA00000;
         return;
     }
-    u32 mask3 = padMask(23);
+    u32 mask3 = getPadConfigEntry(23);
     u32 mf4b = getActivePad()->mPressedButtonFlags;
     if ((mf4b & mask3) != 0) {
         mField2C |= 0x400000;
@@ -1267,484 +1294,3 @@ u32 cf::CtrlRemote::vfunc14()
     }
     return !player()->mSubObj38->hasAnyFlags(0x1000);
 }
-
-// Allocate a*b bytes (4-aligned) from the default heap, zero the first b
-// bytes, and fall back to the MEM2 heap if the first allocation fails.
-// zlib zalloc callback: `opaque` is unused.
-void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
-{
-    u32 total = a * b;
-    u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(CfRes_getHeapHandle(), total, 4));
-    if (p != NULL && b != 0) {
-        memset(p, 0, b);
-    }
-    if (p == NULL) {
-        p = static_cast<u8*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4));
-    }
-    return p;
-}
-
-// zlib zfree callback: free a heap buffer when non-null. The trailing
-// `opaque` guard is a no-op (the function returns anyway) but keeps it live
-// across the deallocate call, reproducing retail's r31 frame.
-void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
-{
-    if (ptr != NULL) {
-        mtl::MemManager::deallocate(ptr);
-    }
-    if (opaque != NULL) {
-        return;
-    }
-}
-
-// Type-1 control-data parser: LZ-style decoder over the payload bytes.
-// Flag bits are consumed LSB-first, one byte at a time (refilled every 8
-// iterations): bit=1 copies one literal byte, bit=0 reads a two-byte LZSS
-// token - 12-bit back-distance ((b1 & 0xF0) << 8 | b0), 0 terminates the
-// stream - and a run length of (b1 & 0xF) + 3 bytes copied from out-dist.
-// Returns the total number of bytes written.
-u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
-{
-    u16 flags = 0;
-    u8* out = static_cast<u8*>(dest);
-    u8* in = buf->mData;
-    u32 total = 0;
-    s32 bits = 1;
-    while (true) {
-        bits--;
-        flags >>= 1;
-        if (bits <= 0) {
-            flags = *in++;
-            bits = 8;
-        }
-        if ((flags & 1) != 0) {
-            *out++ = *in++;
-            total++;
-        } else {
-            u8 lo = in[0];
-            u8 hi = in[1];
-            in += 2;
-            u32 n = lo | ((hi & 0xF0) << 4);
-            if (n == 0) {
-                break;
-            }
-            u8* src = out - n;
-            n = (hi & 0xF) + 3;
-            total += n;
-            for (; n != 0; n--) {
-                *out++ = *src++;
-            }
-        }
-    }
-    return total;
-}
-
-// Type-2 control-data parser: zlib-inflate the payload into `dest` in one
-// Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
-u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
-{
-    z_stream strm;
-    u32 size = buf->mSize;
-    strm.avail_out = size;
-    strm.avail_in = arg;
-    strm.next_out = static_cast<z_uchar*>(dest);
-    strm.zalloc = CtrlRemote_AllocZeroed;
-    strm.zfree = CtrlRemote_FreeBuffer;
-    strm.opaque = 0;
-    strm.next_in = buf->mData;
-    if (inflateInit_(&strm, "1.2.3", sizeof(z_stream)) != Z_OK) {
-        return 0;
-    }
-    s32 v = inflate(&strm, Z_FINISH);
-    if (v != Z_STREAM_END) {
-        inflateEnd(&strm);
-        if (v != Z_OK) {
-            return 0;
-        }
-    }
-    if (inflateEnd(&strm) != Z_OK) {
-        return 0;
-    }
-    return size;
-}
-
-// Type-3 control-data parser: dictionary decoder over the payload.
-//
-// The payload is a sequence of blocks. Each block starts with a table-
-// description section: bytes >0x7f accumulate extra index (idx += b - 0x7f),
-// then (b + 1) pairs of bytes fill tblMain/tblSub side by side starting at
-// idx (even-position bytes go to tblMain, odd-position bytes to tblSub);
-// filling stops early for a position when its tblMain byte equals the
-// position itself, or when idx reaches 0x100. The rest of the block is a
-// 16-bit big-endian count of codes; each code byte is either a literal
-// (byte == tblMain[byte]) written to the output, or expanded by pushing
-// tblSub[byte] and tblMain[byte] onto a small LIFO queue that is drained
-// before further input is consumed.
-// Returns the number of output bytes produced.
-u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
-{
-    // Declared so MWCC's stack layout matches retail:
-    // initTbl@0x228, tblMain@0x128, tblSub@0x28, queue@0x08.
-    u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
-    u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
-    u8 tblSub[0x100];  // secondary dictionary (expansion prefixes)
-    u8 queue[0x20];    // pending expansion output (LIFO)
-    u8* out = static_cast<u8*>(dest);
-    u8* in = buf->mData;
-    u32 size = buf->mSize;
-    u32 pos = 0;
-    u32 total = 0;
-    s32 i;
-    for (i = 0; i < 0x100; i++) {
-        initTbl[i] = i;
-    }
-    while (pos < size) {
-        s32 b = in[pos++];
-        memcpy(tblMain, initTbl, 0x100);
-        s32 idx = 0;
-        while (true) {
-            if (b > 0x7f) {
-                idx += b - 0x7f;
-                b = 0;
-            }
-            if (idx == 0x100) {
-                break;
-            }
-            for (i = 0; i <= b; i++) {
-                s32 c = in[pos++];
-                tblMain[idx] = c;
-                if (idx != c) {
-                    tblSub[idx] = in[pos++];
-                }
-                idx++;
-            }
-            if (idx == 0x100) {
-                break;
-            }
-            b = in[pos++];
-        }
-        s32 rep;
-        s32 sp = 0;
-        s32 code = in[pos++] << 8;
-        code += in[pos++];
-        while (true) {
-            s32 c;
-            if (sp != 0) {
-                c = queue[--sp];
-            } else {
-                if (code-- == 0) {
-                    break;
-                }
-                c = in[pos++];
-            }
-            rep = tblMain[c];
-            if (c == rep) {
-                *out++ = c;
-                total++;
-            } else {
-                queue[sp++] = tblSub[c];
-                queue[sp++] = rep;
-            }
-        }
-    }
-    return total;
-}
-
-// Parse a serialized control buffer into `dest`: type 1/2/3 dispatch to the
-// typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
-{
-    if (type == 1) {
-        return CtrlRemote_DecodeLZSS(dest, src, arg);
-    }
-    if (type == 2) {
-        return CtrlRemote_RunWithHeapCtx(dest, src, arg);
-    }
-    if (type == 3) {
-        return CtrlRemote_DecodeDict(dest, src, arg);
-    }
-    memcpy(dest, src->mData, src->mSize);
-    return src->mSize;
-}
-
-// Clear the shared control-data buffer (initializing it first if needed).
-void CtrlRemote_InitSharedBufVoid()
-{
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-}
-
-// Return a pointer to the shared control-data buffer, initializing it once.
-u32* CtrlRemote_GetSharedBufPtr()
-{
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    return sCtrlRemoteSharedBuf;
-}
-
-int CtrlRemote_GetFixedSize1214() { return 4628; }
-
-u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut);
-
-extern "C" u32 CtrlRemote_TouchBitByArg(int arg)
-{
-	s32 flag = (s8)sCtrlRemoteBufInitialized;
-	if (flag == 0) {
-		memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-		memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-		memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-		sCtrlRemoteBufInitialized = 1;
-	}
-	return CtrlRemote_TestSharedBit(sCtrlRemoteSharedBuf, arg);
-}
-
-// Set a control-data bit: initialize the shared buffer if needed, then write
-// `value` at index `destination` via the retail bit-setter.
-void CtrlRemote_SetSharedBit(u32 destination, u32 value)
-{
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    CtrlRemote_WriteBufBits(sCtrlRemoteSharedBuf, destination, value);
-}
-
-// Return a pointer to the shared control-data buffer, initializing it once.
-u32* CtrlRemote_FetchSharedBufPtr()
-{
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    return sCtrlRemoteSharedBuf;
-}
-
-// Control-index -> (word pointer, type, sub-index) mapper. The four ranges
-// (bits, nibbles, bytes, bit-planes) live in successive regions of the shared
-// buffer; each entry's sub-index and element size select the word and mask.
-// Each arm forms the word pointer before storing the type (retail colours the
-// address ahead of the type constant).
-u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut)
-{
-	s32 v;
-
-	if ((u32)index <= 0x1F) {
-		*idxOut = 0;
-		buffer = &buffer[index];
-		*typeOut = 4;
-		return buffer;
-	}
-
-	v = index - 0x20;
-	if ((u32)v <= 0x1FF) {
-		*idxOut = v;
-		buffer = &buffer[v / 2 + 0x20];
-		*typeOut = 3;
-		return buffer;
-	}
-
-	v = index - 0x220;
-	if ((u32)v <= 0x7FF) {
-		*idxOut = v;
-		buffer = &buffer[v / 4 + 0x120];
-		*typeOut = 2;
-		return buffer;
-	}
-
-	v = index - 0xA20;
-	if ((u32)v <= 0x2CAF) {
-		*idxOut = v;
-		buffer = &buffer[v / 32 + 0x320];
-		*typeOut = 1;
-		return buffer;
-	}
-
-	*idxOut = 0;
-	*typeOut = 0;
-	return NULL;
-}
-
-// Set a control-data field: map `index` to a (word, mask, shift), splice
-// `value` into that word's bit range, then notify every registered callback
-// object with (index, clamped value, extracted old bits). The switch has no
-// default: on an out-of-range type the mask/shift keep their entry values and
-// the word write still happens (matching retail).
-void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
-{
-    s32 type;
-    s32 idx;
-    s32 shift = 0;
-    u32* ptr;
-    u32 word;
-    u32 cleared; // name-guess: old word with the target bit field cleared
-    u32 newBits;
-    u32 mask;
-    u32 bits;
-    s32 i;
-
-    ptr = CtrlRemote_MapDataIndex(buffer, index, &type, &idx);
-    if (ptr != NULL) {
-        switch (type) {
-        case 4:
-            mask = 0xFFFFFFFF;
-            shift = 0;
-            break;
-        case 3:
-            if (value > 0xFFFF) {
-                value = 0xFFFF;
-            }
-            mask = sCtrlRemoteHalfMasks[idx & 1];
-            shift = (idx & 1) << 4;
-            break;
-        case 2:
-            if (value > 0xFF) {
-                value = 0xFF;
-            }
-            mask = sCtrlRemoteByteMasks[idx & 3];
-            shift = (idx & 3) << 3;
-            break;
-        case 1:
-            if (value > 1) {
-                value = 1;
-            }
-            mask = sCtrlRemoteBitMasks[idx & 0x1F];
-            shift = idx & 0x1F;
-            break;
-        }
-
-        // Splice the (masked, shifted) value into the target word.
-        word = *ptr;
-        cleared = word & ~mask;
-        newBits = (value << shift) & mask;
-        bits = (word & mask) >> shift;
-        *ptr = cleared | newBits;
-
-        for (i = 0; i < 8; i++) {
-            CtrlDataSlotObj* obj = (CtrlDataSlotObj*)buffer[0x1234 / 4 + i];
-            if (obj != NULL) {
-                obj->vf03(index, value, bits);
-            }
-        }
-    }
-}
-
-u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index)
-{
-	s32 shift;
-	s32 type;
-	s32 idx;
-	u32 mask;
-	u32* ptr;
-
-	shift = 0;
-	ptr = CtrlRemote_MapDataIndex(buffer, index, &type, &idx);
-	if (ptr == NULL) {
-		return 0;
-	}
-
-	switch (type) {
-	case 4:
-		mask = 0xFFFFFFFF;
-		shift = 0;
-		break;
-	case 3:
-		mask = sCtrlRemoteHalfMasks[idx & 1];
-		shift = (idx & 1) << 4;
-		break;
-	case 2:
-		mask = sCtrlRemoteByteMasks[idx & 3];
-		shift = (idx & 3) << 3;
-		break;
-	case 1:
-		mask = sCtrlRemoteBitMasks[idx & 0x1F];
-		shift = idx & 0x1F;
-		break;
-	}
-
-	return (*ptr & mask) >> shift;
-}
-
-// Register a control callback object into one of the 8 shared control-data
-// slots (buf + 0x1234 + 4*i). The shared buffer is lazily zero-initialized
-// once. NOTE: guard1 reads the global directly (not the local) - MWCC hoists
-// that loop-invariant load into the preheader and coalesces it with the
-// `flag` local, so the retail's pre-loop lbz + per-iteration extsb. + the
-// `li r0,1` after the first init all come out naturally. Removing the local
-// or reading it in the guard regresses the bytes.
-void CtrlRemote_ResetSlotArrayObj(void* obj)
-{
-    s8 flag = sCtrlRemoteBufInitialized;
-    for (s32 i = 0; i < 8; i++) {
-        if ((s8)sCtrlRemoteBufInitialized == 0) {
-            memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-            memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-            memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-            sCtrlRemoteBufInitialized = 1;
-            flag = 1;
-        }
-        if (sCtrlRemoteSharedBuf[0x1234 / 4 + i] == 0) {
-            if ((s8)sCtrlRemoteBufInitialized == 0) {
-                memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-                memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-                memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-                sCtrlRemoteBufInitialized = 1;
-                flag = 1;
-            }
-            sCtrlRemoteSharedBuf[0x1234 / 4 + i] = (u32)obj;
-            break;
-        }
-    }
-}
-
-// Clear a control-data slot: ensure the shared buffer is initialized once
-// (the retail keeps the flag in a local across the whole loop, so both init
-// guards survive), then find the slot holding `index` and clear it.
-// Each lazy-init block re-reads the buffer base into its own local so the
-// allocator keeps one pointer copy per block, as in retail.
-void CtrlRemote_ResetSlotArrayByIndex(u32 index)
-{
-    s32 flag = sCtrlRemoteBufInitialized;
-    u32* slot = sCtrlRemoteSharedBuf;
-    for (s32 i = 0; i < 8; i++) {
-        if ((s8)sCtrlRemoteBufInitialized == 0) {
-            u32* b = sCtrlRemoteSharedBuf;
-            memset(b, 0, 0x1214);
-            memset(&b[0x1234 / 4], 0, 0x20);
-            memset(&b[0x1214 / 4], 0, 0x20);
-            sCtrlRemoteBufInitialized = 1;
-            flag = 1;
-        }
-        if (slot[0x1234 / 4] == index) {
-            if ((s8)sCtrlRemoteBufInitialized == 0) {
-                u32* b = sCtrlRemoteSharedBuf;
-                memset(b, 0, 0x1214);
-                memset(&b[0x1234 / 4], 0, 0x20);
-                memset(&b[0x1214 / 4], 0, 0x20);
-                sCtrlRemoteBufInitialized = 1;
-                flag = 1;
-            }
-            slot[0x1234 / 4] = 0;
-        }
-        slot += 1;
-    }
-}
-
-// Returns the CtrlObjectParam work buffer (lwz r3, spCtrlObjectParamWork@sda21; blr).
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }

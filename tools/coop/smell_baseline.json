@@ -1931,7 +1931,7 @@
    "extern_cpp_decl": 3,
    "goto_count": 14,
    "reg_local": 1,
-   "reinterpret_cast": 8
+   "reinterpret_cast": 3
   },
   "src/kyoshin/CTaskGame.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -2397,11 +2397,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfScript.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 3,
-   "self_params": 2,
-   "void_ptr": 1
+   "c_style_prim_ptr_cast": 3
   },
   "src/kyoshin/cf/CfScript.hpp": {},
   "src/kyoshin/cf/CfSoundMan.cpp": {
@@ -2466,6 +2462,7 @@
    "self_params": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
+   "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 4,
    "self_params": 2,
    "void_ptr": 2
@@ -2474,24 +2471,17 @@
    "extern_c_nonlbl_decl": 3
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
+  "src/kyoshin/cf/CtrlPad.cpp": {
+   "c_style_ptr_cast": 1
+  },
   "src/kyoshin/cf/CtrlPc.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 2,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CtrlPc.hpp": {},
   "src/kyoshin/cf/CtrlPlayerObj.hpp": {},
-  "src/kyoshin/cf/CtrlRemote.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "pseudo_member": 7,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 7
-  },
+  "src/kyoshin/cf/CtrlRemote.cpp": {},
   "src/kyoshin/cf/CtrlRemote.hpp": {
-   "extern_c_nonlbl_decl": 8,
-   "void_ptr": 5
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2578,6 +2568,13 @@
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
   "src/kyoshin/cf/chain/CChainVoice.cpp": {},
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
+  "src/kyoshin/cf/code_8009D2CC.cpp": {
+   "c_style_ptr_cast": 1,
+   "extern_c_nonlbl_decl": 8,
+   "pseudo_member": 7,
+   "ptr_to_int_cast": 1,
+   "void_ptr": 12
+  },
   "src/kyoshin/cf/code_800C17DC.cpp": {},
   "src/kyoshin/cf/code_800F42AC.cpp": {
    "void_ptr": 1
@@ -3258,7 +3255,6 @@
    "void_ptr": 9
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuItem.cpp": {
@@ -3591,7 +3587,7 @@
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 2,
-   "reinterpret_cast": 9,
+   "reinterpret_cast": 7,
    "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.hpp": {
@@ -7117,6 +7113,14 @@
    "to": 10,
    "date": "2026-12-24",
    "reason": "const source casts replace the volatile argument in copyArg"
+  },
+  {
+   "tu": "src/kyoshin/cf/CtrlObjectParam.cpp",
+   "metric": "extern_c_nonlbl_def",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "CtrlRemote_GetFileEventIds moved here from CtrlRemote.cpp with the retail file boundary, its definition is unchanged"
   }
  ]
 }

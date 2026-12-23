@@ -75,6 +75,10 @@ static inline bool isPartyMember(int type) {
 
 // CtrlObjectParam_ResetWorkBuffer is now cf::CtrlObjectParamWork::resetWorkBuffer().
 
+cf::CtrlObjectParamWork* spCtrlObjectParamWork;
+
+extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }
+
 void __ct__8009D604() {
     // Build the shared work buffer once (MEM1), then reset it; the buffer's
     // own constructor already ran one reset.

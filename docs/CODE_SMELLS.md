@@ -17,7 +17,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | ad-hoc C++ `extern` declarations in `.cpp` | 156 |
 | `self`/register-style params | 18 |
 | `void*` (params + locals) | 1525 |
-| raw pointer offset arithmetic | 56 |
+| raw pointer offset arithmetic | 50 |
 | deref-through-cast arithmetic | 12 |
 | inline asm / `register` | 117 |
 | rN-named params | 6 |
@@ -26,8 +26,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | member functions written as free `Owner_name(Owner*)` functions | 56 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 462 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 757 |
-| C-style primitive-pointer casts `(u32*)x` (project C++) | 606 |
-| inline pointer-cast type-punning (`*(u32*)&x`) | 42 |
+| C-style primitive-pointer casts `(u32*)x` (project C++) | 597 |
+| inline pointer-cast type-punning (`*(u32*)&x`) | 41 |
 | manual vtable / indirect fn-ptr call casts | 0 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 166 |
 | `const_cast` | 96 |
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 2 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 928 |
+| #pragma | 922 |
 
 ## Top offenders (by cleanable severity)
 
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14472 | 3284720 |
-| **clean** | 6079 | 1396652 |
-| accepted but dirty | 1121 | 456020 |
-| accepted, body unlocated | 7272 | 1432048 |
+| accepted | 14477 | 3299184 |
+| **clean** | 6080 | 1402448 |
+| accepted but dirty | 1120 | 450224 |
+| accepted, body unlocated | 7277 | 1446512 |
 
 - Clean TUs (every target clean): **81** / 708
 
@@ -77,9 +77,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 442 |
+| void* | 443 |
 | c-ptr-cast | 218 |
-| c-prim-ptr | 176 |
+| c-prim-ptr | 174 |
 | reint-cast | 155 |
 | extC-def | 101 |
 | ptr-to-int | 61 |
@@ -87,10 +87,10 @@ Dirty accepted functions by smell family (a function can hit several):
 | const-cast | 45 |
 | pseudo-member | 33 |
 | extC-decl | 23 |
-| ptr-arith | 22 |
 | extCpp-decl | 21 |
+| ptr-arith | 21 |
 | asm | 15 |
-| ptr-pun | 14 |
+| ptr-pun | 13 |
 | cpp-undef | 8 |
 | reg-local | 6 |
 | hex-esc-str | 5 |
@@ -119,19 +119,19 @@ Top TUs by accepted-but-dirty bytes:
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 12 | 6344 | 5 | 1628 |
 | src/kyoshin/code_80135FDC.cpp | 21 | 6264 | 86 | 18032 |
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 60 | 18756 |
-| src/kyoshin/cf/object/CBattleState.cpp | 3 | 6148 | 16 | 4188 |
+| src/kyoshin/CUICfManager.cpp | 18 | 6100 | 44 | 10316 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 207  |  inside accepted functions: **116**  |  unmatched: 91
+- expression sites: 201  |  inside accepted functions: **110**  |  unmatched: 91
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 136 | 81 |
+| `cast_byte_ptr_arith` | 132 | 77 |
 | `reinterpret_arith` | 19 | 9 |
-| `ptr_offset_deref` | 17 | 10 |
+| `ptr_offset_deref` | 15 | 8 |
 | `cast_byte_offset_deref` | 15 | 8 |
 | `subscript_on_cast` | 13 | 4 |
 | `cast_int_arith` | 7 | 4 |
@@ -146,7 +146,6 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 8 |
 | libs/monolib/src/core/code_804DEDA8.cpp | 7 |
 | libs/monolib/src/lod/LODMemMan.cpp | 7 |
-| src/kyoshin/cf/object/CBattleState.cpp | 6 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 5 |
 | src/kyoshin/cf/CItem.cpp | 5 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp | 5 |
@@ -155,6 +154,7 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/scn/CScn.cpp | 3 |
 | src/kyoshin/cf/CTaskREvent.cpp | 3 |
 | src/kyoshin/cf/CfNandManager.cpp | 3 |
+| src/kyoshin/cf/object/CfObjectActor.cpp | 3 |
 
 ## TU-local view structs (debt audit)
 
@@ -702,7 +702,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/object/CAIActionSlot.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.cpp | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CBattleState.cpp | 0 | 0 | 0 | 0 | 2 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 6 |
+| src/kyoshin/cf/object/CBattleState.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CBattleState.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CObjectParam.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CObjectState.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -25656,7 +25656,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/object/CBattleState.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 9,
+  "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
   "const_cast": 0,
@@ -25670,10 +25670,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "memset_this": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 6,
-  "ptr_pun_deref": 1,
-  "ptr_sites": 6,
-  "ptr_sites_accepted": 6,
+  "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,

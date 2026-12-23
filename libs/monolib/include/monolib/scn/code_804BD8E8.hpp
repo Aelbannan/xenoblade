@@ -44,8 +44,8 @@ extern f32 ScnRes_slopeCos45;
 
 // name-guess: vertical probe for ground that is flat enough to stand on. The
 // limit is read inside: retail loads it after the other arguments.
-inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 filterA) {
-    return ScnRes_VertRayForward_E398(&pos, rayLen, ScnRes_slopeCos45, filterA, 0, 1);
+inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 filterA, u32 flag = 1) {
+    return ScnRes_VertRayForward_E398(&pos, rayLen, ScnRes_slopeCos45, filterA, 0, flag);
 }
 
 // Oriented-box query over the box `mtx` (translation = centre) scaled by

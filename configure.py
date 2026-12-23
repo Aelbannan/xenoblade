@@ -495,7 +495,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfCam.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveBase.cpp"),
             # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail
             # .data 0x805278F0-0x80527920 holds a second copy of the MoveHeading/Pursuit/

@@ -162,15 +162,6 @@ void cf::CtrlMovePC::resetState() {
     this->releaseWalkNode();
 }
 
-// releaseTaskReset - release active task, reset base (0x60 bytes)
-// ============================================================================
-void cf::CtrlMovePC::releaseTaskReset() {
-    releaseTask();
-    this->releaseWalkNode();
-}
-
-
-
 // topTickDispatch - top-level tick: query object, gate on battle state, run the
 // state-machine dispatch loop (0xAC).
 // ============================================================================
@@ -196,6 +187,12 @@ void cf::CtrlMovePC::topTickDispatch() {
     }
     while ((this->*mStateFunc)()) {
     }
+}
+
+// Drops the active task and the walk node.
+void cf::CtrlMovePC::releaseTaskReset() {
+    releaseTask();
+    this->releaseWalkNode();
 }
 
 // Zero the 18-short array at 0x124..0x146 (retail emits 18 explicit sth).

@@ -191,33 +191,27 @@ int cf::CtrlEnemy::pickNearestEnemy() {
                       : *this->field_0x80->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
 
     CfEnumListHolder holder;
-    f32 range;
-    f32 cone;
-    f32 angle;
     switch (*this->field_0x80->CActorParam_UnkVirtualFunc113()) {
     case 1: {
         holder.get()->startEnumObjects(0x20, 0x900);
         ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
-        angle = this->field_0x80->CfObject_getMoveHeadAngle();
-        cone = *this->field_0x80->CActorParam_UnkVirtualFunc119();
-        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-        holder.get()->rebuildByDistanceCone(pos, 0, range, cone, angle);
+        holder.rebuildByDistanceCone(pos, 0, *this->field_0x80->CActorParam_UnkVirtualFunc117(),
+                                     *this->field_0x80->CActorParam_UnkVirtualFunc119(),
+                                     this->field_0x80->CfObject_getMoveHeadAngle());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 2: {
         holder.get()->startEnumObjects(0x20, 0xa00);
         ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
-        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-        holder.get()->filterInRange(pos, 0, range);
+        holder.filterInRange(pos, 0, *this->field_0x80->CActorParam_UnkVirtualFunc117());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 3: {
         holder.get()->startEnumObjects(0x20, 0x800);
         ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
-        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-        holder.get()->filterInRange(pos, 0, range);
+        holder.filterInRange(pos, 0, *this->field_0x80->CActorParam_UnkVirtualFunc117());
         holder.get()->filterArtsKind(0);
         holder.get()->filterLineOfSight(&eye, 0);
         break;
@@ -225,8 +219,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     case 4: {
         holder.get()->startEnumObjects(0x20, 0x800);
         ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
-        range = *this->field_0x80->CActorParam_UnkVirtualFunc117();
-        holder.get()->filterInRange(pos, 0, range);
+        holder.filterInRange(pos, 0, *this->field_0x80->CActorParam_UnkVirtualFunc117());
         holder.get()->filterValueBelow(0, 0.15f);
         break;
     }

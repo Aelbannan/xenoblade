@@ -6,14 +6,12 @@
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <cstring>
-
 #include <string.h>
 
-// sdata2 float constants used by CBattleState_enterStatusEntry
 #pragma push
 #pragma section sdata_type ".sdata" ".sdata"
 u8 sBattleStateParamBlock[8] = {0};
-#pragma pop      // .sdata object; CBattleState_UnkVirtualFunc3 returns its address
+#pragma pop      // .sdata object; CObjectParam_getParamPtr returns its address
 
 // name-guess: getTelopDbgString. Debug sibling of getTelopString reading the
 // "name_dbg" column; its stripped out-of-line copy is why retail pools
@@ -33,212 +31,702 @@ const char* getTelopString(int index) {
     return "";
 }
 
-namespace cf {
-
-CBattleState::CBattleState() : unk4(0), unk6(0) {
+cf::CBattleState::CBattleState() : unk4(0), unk6(0) {
     memset(this, 0, 0x15D4);
 }
 
-// Batch 2026-07-14j: battlestate-vfunc29 owns CBattleState_clearStagingEntries
-// exclusively. Do not touch the ctor / other vfuncs.
-//
-// True Fv (r3=this only). Clears the 8 CBattleStateEntry slots at +0x1388;
-// for each prior id, if it is still present among the 0x68 entries at +0x8
-// (13x8 halfword scan) the this+0x15AC status bit stays; otherwise cleared.
-// Ids >= 0x12f always clear (skip the scan). Ends with memset(+0x152C,0,0x80).
-//
-// findBattleEntry is a static search helper inlined via -ipa file: the
-// return-based form reproduces the retail's exact mtctr/bdnz loop with the
-// dead +(checks-1)=+7 shadow counter (MWCC_CASES sect.inlined search
-// helpers), indexing entries[j] straight from `this` so the +0x8 array base
-// folds into the load displacements (0x14, 0x48, ...) and the scan base
-// stays `this` (retail mr r4, r26).
-static int findBattleEntry(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleState* v;
-    int j;
+// Kind of a status id: 0, 1 and 3 are the listed groups, 2 is everything else.
+// The entry array has one 32-slot window each for kinds 0, 1 and the rest.
+static inline int getEnterStatusKind(int value) {
+    int kind;
 
-    v = btlState;
-    for (j = 0; j < 0x68; j++) {
-        if (id == v->mStatus.entries[j].unk0C) {
+    switch (value) {
+    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
+    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
+    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
+    case 0xf7: case 0x11e: case 0x12d:
+        kind = 0;
+        break;
+    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
+    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
+    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
+    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
+    case 0xe0: case 0xe1: case 0xe2: case 0x117:
+        kind = 1;
+        break;
+    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
+    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
+    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
+    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
+        kind = 3;
+        break;
+    default:
+        kind = 2;
+        break;
+    }
+    return kind;
+}
+
+// Whether any status slot still holds the id.
+static int hasStatusEntry(cf::CBattleState* state, u32 id) {
+    if (id >= 0x12f) {
+        return 0;
+    }
+    for (int i = 0; i < 0x68; i++) {
+        if (state->mStatus.entries[i].unk0C == id) {
             return 1;
         }
     }
     return 0;
 }
 
-// Duplicate of findBattleEntry for CBattleState_clearEntriesByMask: a separate
-// static body lets -ipa inline it there independently without perturbing
-// clearStagingEntries's codegen.
-static int isBattleIdLive(cf::CBattleState* btlState, u32 id, int groups) {
-    cf::CBattleState* v;
-    int j;
-
-    v = btlState;
-    for (j = 0; j < groups * 8; j++) {
-        if (id == v->mStatus.entries[j].unk0C) {
-            return 1;
-        }
-    }
-    return 0;
+// Element column ("elem") of a status row.
+int classifyBattleCommand(int index) {
+    return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
 }
 
-void CBattleState::CBattleState_clearStagingEntries() {
-    CBattleStateEntry* entry;
+bool isBattleEventKind3(int value) {
+    return getEnterStatusKind(value) == 3;
+}
+
+bool isBattleStatusKind1(int value) { return getEnterStatusKind(value) == 1; }
+
+bool isBattleEventKind1(int value) {
+    if (value - 0xf <= 1u) {
+        return 0;
+    }
+    return getEnterStatusKind(value) == 1;
+}
+
+bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == 0; }
+
+// With the flag set only three ids pass; without it, a 64-bit mask over
+// 0xD5..0x107 picks them.
+int isArtsUsable(u32 id, u32 flag) {
+    if (flag != 0) {
+        int r = 0;
+
+        if (id == 0xd5 || id == 0x107 || id == 0xdd) {
+            r = 1;
+        }
+        return r;
+    } else {
+        int r = 0;
+
+        if (id - 0xd5 <= 0x32) {
+            if ((1ULL << (id - 0xd5)) & 0x0004000000001D01ULL) {
+                r = 1;
+            }
+        }
+        return r;
+    }
+}
+
+bool isBattleStatusValid(unsigned int value) { return value - 0x125u <= 5u; }
+
+void cf::CBattleState::CBattleState_UnkVirtualFunc19() {}
+
+// Puts a new status in place: defaults per id, the status bit, the damage
+// notification for its kind, then either a merge into the slot of the same id
+// and owner or a copy into a free slot of the kind's window.
+void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg) {
+    // Defaults per id.
+    {
+        u32 id = arg->unk0C;
+
+        switch (id) {
+        case 0x2c: case 0x2d:
+            if (arg->unk10 == 0) {
+                arg->unk10 = 0x64;
+            }
+            break;
+        case 0x35:
+            arg->unk24 = 1.0f;
+            break;
+        case 6: case 9: case 0xb: case 0xc: case 0xf:
+            arg->unk04 = 0;
+            arg->unk00 = 0;
+            break;
+        case 0x10:
+            arg->unk04 = 0;
+            arg->unk00 = 0;
+            if (this->CBattleState_getOwner()->unk3374 & 0x20) {
+                arg->unk20 *= 0.5f;
+            } else if (this->CBattleState_getOwner()->unk3374 & 0x40) {
+                arg->unk20 *= 1.5;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+
+    // Bit 0: the status has no duration.
+    if (0.0f == arg->unk20) {
+        arg->unk30 |= 1;
+    } else {
+        arg->unk30 &= ~1u;
+    }
+
+    if (isBattleEventKind3(arg->unk0C)) {
+        this->unk1528 = arg->unk0C;
+    }
+
+    {
+        u32 bitId = arg->unk0C;
+        unk15AC[bitId >> 5] |= 1 << (bitId & 0x1F);
+    }
+
+    int kind = getEnterStatusKind(arg->unk0C);
+
+    // Damage notification by source (unk08) and kind.
+    if ((arg->unk08 == 0x2000 || arg->unk08 == 0x4000 || arg->unk08 == 0x8000) && !(arg->unk30 & 0x800)) {
+        if (isBattleStatusKind0(arg->unk0C)) {
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 5);
+        } else if (isBattleStatusKind1(arg->unk0C)) {
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 6);
+        } else {
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 4);
+        }
+        UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+    } else {
+        if (isBattleStatusKind0(arg->unk0C) && !(arg->unk30 & 0x800)) {
+            u32 flags = arg->unk30;
+            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
+                CfObjectActor* owner = this->CBattleState_getOwner();
+                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
+                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+            }
+        } else if (isBattleStatusKind1(arg->unk0C) && !(arg->unk30 & 0x800)) {
+            u32 flags = arg->unk30;
+            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
+                if (flags & 0x20000) {
+                    CfObjectActor* owner = this->CBattleState_getOwner();
+                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 0x20);
+                } else {
+                    CfObjectActor* owner = this->CBattleState_getOwner();
+                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 2);
+                }
+                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+            }
+        } else if (isBattleEventKind3(arg->unk0C)) {
+            if (!(arg->unk30 & 0x800)) {
+                CfObjectActor* owner = this->CBattleState_getOwner();
+                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
+                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+            }
+        }
+    }
+
+    {
+        u32 entryId = arg->unk0C;
+
+        // Most ids run the slot scan below; the listed ids skip it.
+        switch (entryId) {
+        default:
+        {
+            for (int i = 0; i < 0x68; i++) {
+                cf::CBattleStateEntry* slot = &this->mStatus.entries[i];
+                if (slot->unk0C != entryId)
+                    continue;
+                if (slot->unk00 != arg->unk00)
+                    continue;
+                if (slot->unk04 != arg->unk04)
+                    continue;
+                if (slot->unk08 != arg->unk08)
+                    continue;
+
+                if (entryId - 0xf <= 1u) {
+                    f32 old28 = slot->unk28;
+                    f32 old20 = slot->unk20;
+                    f32 old1C = slot->unk1C;
+                    *slot = *arg;
+                    slot->unk28 += old28;
+                    slot->unk20 += old20;
+                    slot->unk1C += old1C;
+                    slot->unk30 |= 8;
+                    this->CBattleState_notifyEntryUpdated(slot);
+                    return;
+                }
+
+                if ((slot->unk30 & 4) && (arg->unk30 & 4)) {
+                    f32 old28 = slot->unk28;
+                    s32 old10 = slot->unk10;
+                    *slot = *arg;
+                    slot->unk10 += old10;
+                    if (slot->unk18 < slot->unk10) {
+                        slot->unk10 = slot->unk18;
+                    }
+                    slot->unk1C = slot->unk20;
+                    slot->unk28 = old28;
+                    slot->unk30 |= 8;
+                    this->CBattleState_notifyEntryUpdated(slot);
+                    return;
+                }
+
+                if (slot->unk10 > arg->unk10) {
+                    if (!(slot->unk20 <= arg->unk20))
+                        return;
+                }
+                {
+                    f32 old28 = slot->unk28;
+                    *slot = *arg;
+                    slot->unk1C = slot->unk20;
+                    slot->unk28 = old28;
+                    slot->unk30 |= 8;
+                    this->CBattleState_notifyEntryUpdated(slot);
+                    return;
+                }
+            }
+        }
+
+        {
+            for (int i = 0; i < 0x20; i++) {
+                cf::CBattleStateEntry* dst;
+                if (kind == 0) {
+                    dst = &this->mStatus.entries[i];
+                } else if (kind == 1) {
+                    dst = &(&this->mStatus.entries[0x20])[i];
+                } else {
+                    dst = &(&this->mStatus.entries[0x40])[i];
+                }
+                if (dst->unk0C == 0) {
+                    *dst = *arg;
+                    dst->unk1C = dst->unk20;
+                    if (0.0f == dst->unk28) {
+                        dst->unk28 = 0.9f * dst->unk24;
+                    }
+                    this->CBattleState_notifyEntryUpdated(dst);
+                    return;
+                }
+            }
+        }
+            break;
+        case 0x99: case 0xd4: case 0xd5: case 0xd6: case 0xd8: case 0xd9: case 0xda:
+        case 0xdb: case 0xdc: case 0xdd: case 0xde: case 0xdf: case 0xe0: case 0xe1:
+        case 0xe2: case 0xe3: case 0x107: case 0x108: case 0x10d: case 0x118:
+        case 0x119: case 0x11b: case 0x11c: case 0x11d: case 0x11f: case 0x124:
+            break;
+        }
+    }
+}
+
+cf::CfObjectActor* cf::CBattleState::CBattleState_getOwner() { return 0; }
+
+void cf::CBattleState::CBattleState_notifyEntryUpdated(CBattleStateEntry* entry) {}
+
+void cf::CBattleState::CBattleState_setBattleParam(int id) {
+    if ((u32)id >= 0x12f) {
+        return;
+    }
+    if (id == 0) {
+        return;
+    }
+
+    cf::CBattleStateEntry entry;
+    memset(&entry, 0, sizeof(entry));
+    entry.unk0C = (u16)id;
+    entry.unk30 |= 1;
+    this->CBattleState_enterStatusEntry(&entry);
+}
+
+// Merges the entry into the staging slot with the same id (highest value,
+// clamped), or copies it into a free staging slot.
+void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) {
+    u32 id = arg->unk0C;
+    unk15AC[id >> 5] |= 1 << (id & 0x1F);
+    cf::CBattleStateEntry* entries = &this->mStatus.entries[0x60];
+
+    cf::CBattleStateEntry* p = entries;
+    for (int i = 0; i < 8; i++, p++) {
+        if (p->unk0C == arg->unk0C) {
+            if (p->unk10 < arg->unk10) {
+                p->unk10 = arg->unk10;
+            }
+            if (arg->unk18 != 0 && p->unk10 > arg->unk18) {
+                p->unk10 = arg->unk18;
+            }
+            this->CBattleState_notifyEntryUpdated(p);
+            return;
+        }
+    }
+
+    p = entries;
+    for (int i = 0; i < 8; i++, p++) {
+        if (p->unk0C == 0) {
+            *p = *arg;
+            p->unk1C = p->unk20;
+            p->unk28 = 0.9f * p->unk24;
+            this->CBattleState_notifyEntryUpdated(p);
+            return;
+        }
+    }
+}
+
+// Stage the non-empty records of an 8-entry arts table as staging entries
+// (0x2000 type, 0x4000 when the record's top flag bit is set), then keep a
+// verbatim copy of the table.
+void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntry* src) {
+    this->CBattleState_clearStagingEntries();
+
+    for (int i = 0; i < 8; i++) {
+        bool empty = false;
+        if (src[i].unk00 == 0 && src[i].unk02 == 0 && src[i].unk04 == 0) {
+            empty = true;
+        }
+        if (!empty) {
+            cf::CBattleStateEntry entry;
+            memset(&entry, 0, sizeof(entry));
+            entry.unk0C = src[i].unk04;
+            entry.unk08 = 0x2000;
+            entry.unk10 = src[i].unk08;
+            entry.unk14 = src[i].unk0A;
+            entry.unk18 = src[i].unk0C;
+            entry.unk1A = src[i].unk06;
+            entry.unk30 |= 1;
+            if (src[i].flag) {
+                entry.unk08 = 0x4000;
+            }
+            this->CBattleState_addStagingEntry(&entry);
+        }
+    }
+
+    this->unk152C = *(const cf::CBattleStateArtsTable*)src;
+}
+
+// Clears the 8 staging slots and the status bits nothing else needs.
+void cf::CBattleState::CBattleState_clearStagingEntries() {
+    cf::CBattleStateEntry* entry = &this->mStatus.entries[0x60];
+    for (int i = 0; i < 8; i++, entry++) {
+        u32 id = entry->unk0C;
+        memset(entry, 0, sizeof(*entry));
+        if (!hasStatusEntry(this, id)) {
+            this->unk15AC[id >> 5] &= ~(1 << (id & 0x1F));
+        }
+    }
+    memset(&unk152C, 0, sizeof(unk152C));
+}
+
+// Ends a status: removes the slots tied to its key, then the slots with its id
+// (and the same owner words, unless bit 0x200 is set).
+void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry) {
+    if (isBattleEventKind3(entry->unk0C)) {
+        this->unk1528 = 0;
+    }
+
+    this->CBattleState_removeKeyedEntries(entry);
+
+    cf::CBattleStateEntry* slot = this->mStatus.entries;
+    for (int i = 0; i < 0x68; i++, slot++) {
+        if (slot->unk0C != entry->unk0C) {
+            continue;
+        }
+
+        if ((entry->unk30 & 0x200) == 0) {
+            if (slot->unk00 != entry->unk00) {
+                continue;
+            }
+            if (slot->unk04 != entry->unk04) {
+                continue;
+            }
+            if (slot->unk08 != entry->unk08) {
+                continue;
+            }
+            if (slot->unk2E != entry->unk2E) {
+                continue;
+            }
+        }
+
+        cf::CBattleStateEntry saved = *slot;
+        memset(slot, 0, 0x34);
+
+        this->CBattleState_removeKeyedEntries(&saved);
+
+        u16 savedId = saved.unk0C;
+        if (!hasStatusEntry(this, savedId)) {
+            this->unk15AC[savedId >> 5] &= ~(1 << (savedId & 0x1F));
+        }
+        this->CBattleState_getLinkedActorId(&saved);
+
+        if (entry->unk0C == 0) {
+            break;
+        }
+    }
+}
+
+void cf::CBattleState::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {}
+
+// Remove every status slot sharing arg's unk2E key (and, unless unk30 bit
+// 0x200 is set, the same unk00/04/08 owner words).
+void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* arg) {
+    if (arg->unk2E == 0) {
+        return;
+    }
+
+    cf::CBattleStateEntry key = *arg;
+    cf::CBattleStateEntry* slot = this->mStatus.entries;
+    u16 keyId = key.unk2E;
+    u32 anyOwner = key.unk30 & 0x200;
+    u32 key04 = key.unk04;
+    u32 key08 = key.unk08;
+    for (int i = 0; i < 0x68; i++, slot++) {
+        if (slot->unk2E != keyId) {
+            continue;
+        }
+        if (anyOwner == 0) {
+            if (slot->unk00 != key.unk00 || slot->unk04 != key04 || slot->unk08 != key08) {
+                continue;
+            }
+        }
+
+        if (isBattleEventKind3(slot->unk0C)) {
+            this->unk1528 = 0;
+        }
+
+        cf::CBattleStateEntry saved = *slot;
+        memset(slot, 0, sizeof(*slot));
+        u16 savedId = saved.unk0C;
+        if (!hasStatusEntry(this, savedId)) {
+            this->unk15AC[savedId >> 5] &= ~(1 << (savedId & 0x1F));
+        }
+        this->CBattleState_getLinkedActorId(&saved);
+    }
+}
+
+void cf::CBattleState::CBattleState_reapplyStatusEntry(int id) {
+    cf::CBattleStateEntry entry = mStatus.entries[id];
+    this->CBattleState_applyEventEntry(&entry);
+}
+
+void cf::CBattleState::CBattleState_clearStatusId(u32 id) {
+    cf::CBattleStateEntry entry;
+
+    if (id >= 0x12f) {
+        return;
+    }
+    if (id == 0) {
+        return;
+    }
+    if (this->CBattleState_isStatusActive(id) == 0) {
+        return;
+    }
+
+    memset(&entry, 0, sizeof(entry));
+    entry.unk0C = id;
+    entry.unk30 |= 0x200;
+    entry.unk2E = id;
+    this->CBattleState_applyEventEntry(&entry);
+}
+
+void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
+    if (id >= 0x12f) {
+        return;
+    }
+    if (id == 0) {
+        return;
+    }
+
+    cf::CBattleStateEntry* entry = &this->mStatus.entries[0x60];
+    for (u32 i = 0; i < 8; i++, entry++) {
+        if (entry->unk0C == id) {
+            memset(entry, 0, 0x34);
+            return;
+        }
+    }
+}
+
+// Removes every slot whose flag word meets the mask.
+void cf::CBattleState::CBattleState_clearEntriesByMask(u32 mask) {
+    for (int i = 0; i < 0x68; i++) {
+        cf::CBattleStateEntry* entry = &this->mStatus.entries[i];
+        if (entry->unk30 & mask) {
+            this->CBattleState_getLinkedActorId(entry);
+            u32 id = entry->unk0C;
+            memset(entry, 0, sizeof(*entry));
+            if (!hasStatusEntry(this, id)) {
+                this->unk15AC[id >> 5] &= ~(1 << (id & 0x1F));
+            }
+        }
+    }
+}
+
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusSlot(int index) {
+    return &mStatus.entries[index];
+}
+
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusSlot(unsigned long index) {
+    return &mStatus.entries[index];
+}
+
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEventSlot(unsigned long index) {
+    return &(&mStatus.entries[0x20])[index];
+}
+
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_readStatusSlot(int index) {
+    return &(&mStatus.entries[0x40])[index];
+}
+
+// Tests a status bit. Ids from 0x12F on are queries over all statuses:
+//   0x131 / 0x132  any of kind 0 / 1
+//   0x133..0x138   any of one element
+//   0x139..0x13E   any of kind 0 of one element
+//   0x13F..0x144   any of kind 1 of one element
+int cf::CBattleState::CBattleState_isStatusActive(u32 id) {
     int i;
 
-    entry = &this->mStatus.entries[0x60];
-    for (i = 0; i < 8; i++, entry++) {
-        u32 id;
-        int found;
-
-        id = entry->unk0C;
-        memset(entry, 0, 0x34);
-
-        if (id >= 0x12f) {
-            found = 0;
-        } else {
-            found = findBattleEntry(this, id);
+    if (id >= 0x12f) {
+        switch (id) {
+        case 0x131:
+            for (i = 1; i < 0x12f; i++) {
+                if (isBattleStatusKind0(i) && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
+        case 0x132:
+            for (i = 1; i < 0x12f; i++) {
+                if (isBattleStatusKind1(i) && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
+        case 0x133:
+        case 0x134:
+        case 0x135:
+        case 0x136:
+        case 0x137:
+        case 0x138:
+            for (i = 1; i < 0x12f; i++) {
+                if (id - 0x139 == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
+        case 0x139:
+        case 0x13a:
+        case 0x13b:
+        case 0x13c:
+        case 0x13d:
+        case 0x13e:
+            for (i = 1; i < 0x12f; i++) {
+                if (isBattleStatusKind0(i) &&
+                    id - 0x139 == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
+        case 0x13f:
+        case 0x140:
+        case 0x141:
+        case 0x142:
+        case 0x143:
+        case 0x144:
+            for (i = 1; i < 0x12f; i++) {
+                if (isBattleStatusKind1(i) &&
+                    id - 0x13f == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
         }
-
-        if (!found) {
-            unk15AC[id >> 5] &= ~(1u << (id & 0x1F));
-        }
+        return 0;
     }
-
-    memset(&unk152C, 0, 0x80);
+    return ((1u << (id & 0x1F)) & this->unk15AC[id >> 5]) != 0;
 }
 
-} // namespace cf
+int cf::CBattleState::CBattleState_countStatusEntries(u32 id) {
+    if (id >= 0x12f) {
+        return 0;
+    }
+    int count = 0;
+    for (int i = 0; i < 0x68; i++) {
+        if (mStatus.entries[i].unk0C == id) {
+            count++;
+        }
+    }
+    return count;
+}
 
-// Batch 2026-07-14g: battlestate-vfunc6 owns CBattleState_addStagingEntry
-// exclusively. Do not touch CBattleState::CBattleState() above.
-//
-// symbols.txt mangles Fv, but retail leaves the entry arg in r4 (same
-// pattern as cf::CAIAction's UnkVirtualFunc1/2 -- see
-// docs/MWCC_CASES.md).
-//
-// symbols.txt mangles Fv, but retail leaves the id in r4. This lookup reads
-// the independent halfword state at +0x6 (twin of slot 0x80 getEventMask,
-// which reads +0x4).
-int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
-    u16 mask;
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_findStatusEntry(u32 id) {
+    if (id >= 0x12f) {
+        return 0;
+    }
+
+    for (u32 i = 0; i < 0x68; i++) {
+        if (mStatus.entries[i].unk0C == id) {
+            return &mStatus.entries[i];
+        }
+    }
+    return 0;
+}
+
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_lookupStatusEntry(u32 id) {
+    if (id >= 0x12f) {
+        return 0;
+    }
+
+    for (u32 i = 0; i < 0x68; i++) {
+        if (mStatus.entries[i].unk0C == id) {
+            return &mStatus.entries[i];
+        }
+    }
+    return 0;
+}
+
+// The slot with this id and the highest unk10.
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id) {
+    int best;
+    u32 i;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    mask = 0;
-
-    switch (id) {
-    case 0x4:
-        mask = 0x1;
-        break;
-    case 0x7:
-        mask = 0x2;
-        break;
-    case 0x6:
-        mask = 0x4;
-        break;
-    case 0x11:
-        mask = 0x8;
-        break;
-    case 0x9:
-        mask = 0x10;
-        break;
-    case 0x13:
-        mask = 0x20;
-        break;
-    case 0xb:
-        mask = 0x40;
-        break;
-    case 0xc:
-        mask = 0x80;
-        break;
-    case 0xdc:
-        mask = 0x100;
-        break;
-    case 0x12:
-        mask = 0x200;
-        break;
-    case 0x3c:
-        mask = 0x400;
-        break;
-    case 0x3d:
-        mask = 0x800;
-        break;
-    case 0x52:
-        mask = 0x1000;
-        break;
-    case 0x53:
-        mask = 0x2000;
-        break;
-    case 0x54:
-        mask = 0x4000;
-        break;
-    case 0x117:
-        mask = 0x8000;
-        break;
-    }
-
-    return (unk6 & mask) != 0;
-}
-
-// vt+0x4C tail-call: this->CBattleState_getLinkedActorId() (retail Fv: no arg in r4).
-
-// Batch battlestate-vfunc11 owns CBattleState_clearEntriesByMask
-// exclusively. Do not touch the ctor / vfunc6 / other vfuncs above.
-//
-// symbols.txt mangles Fv, but retail leaves the caller's mask in r4 (same
-// ABI pattern as CBattleState_addStagingEntry). Walks the this+0x8 entry
-// array (stride 0x34, count 0x68 == sizeof(entries)/0x34) and, for any slot
-// whose unk30 flags intersect the mask: fires the vt+0x4C callback
-// (UnkVirtualFunc18) with that slot, remembers its id, then clears the
-// slot. If another live entry still shares that id (scan of the same
-// array, 13 groups of 8, matching MWCC's fixed-trip-count unroll), the
-// this+0x15AC status bit for that id is left alone; otherwise it's
-// cleared (ids >= 0x12f always clear, skipping the scan).
-void cf::CBattleState::CBattleState_clearEntriesByMask(u32 mask) {
-    cf::CBattleStateEntry* entry = this->mStatus.entries;
-    u32 one = 1;
-    int thirteen = 0xd;
-    u32 id;
-    int stillActive;
-    int i;
-    i = 0;
-    do {
-        if ((entry->unk30 & mask) != 0) {
-            this->CBattleState_getLinkedActorId(entry);
-            id = entry->unk0C;
-            memset(entry, 0, 0x34);
-
-            if (id >= 0x12f) {
-                stillActive = 0;
+    best = -1;
+    for (i = 0; i < 0x68; i++) {
+        if (mStatus.entries[i].unk0C == id) {
+            if (best >= 0) {
+                if (mStatus.entries[i].unk10 > mStatus.entries[best].unk10) {
+                    best = i;
+                }
             } else {
-                // Inlined static scan (see isBattleIdLive): reproduces the
-                // retail 13x8 mtctr/bdnz unroll with the dead +7 shadow
-                // counter, scan base `this`, offsets folded.
-                stillActive = isBattleIdLive(this, id, thirteen);
-            }
-
-            if (!stillActive) {
-                this->unk15AC[id >> 5] &= ~(one << (id & 0x1F));
+                best = i;
             }
         }
+    }
 
-        i++;
-        entry++;
-    } while (i < 0x68);
+    if (best >= 0) {
+        return &mStatus.entries[best];
+    }
+    return 0;
 }
 
-// Batch 2026-07-14h: battlestate-vfunc31 owns CBattleState_getEventMask
-// exclusively. Do not touch ctor / addStagingEntry / other vfuncs above.
-//
-// symbols.txt mangles Fv, but retail leaves the id in r4 (same fake-Fv ABI
-// as addStagingEntry -- see docs/MWCC_CASES.md).
-//
-// Leaf / no stack frame: maps specific ids to single-bit masks (or 0 for
-// unmapped ids), then returns (this->unk4 & mask) != 0 via the standard
-// MWCC branchless neg/or/srwi boolify idiom (see MWCC_CASES section 8c9).
+// The slot with this id and owner words; c == 0 matches any unk08.
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
+    unsigned int i;
+
+    if (id >= 0x12f) {
+        return 0;
+    }
+
+    for (i = 0; i < 0x68; i++) {
+        if (mStatus.entries[i].unk0C == id && mStatus.entries[i].unk00 == a && mStatus.entries[i].unk04 == b && (c == 0 || mStatus.entries[i].unk08 == c)) {
+            return &mStatus.entries[i];
+        }
+    }
+    return 0;
+}
+
+void cf::CBattleState::CBattleState_addStatusBits4(u32 flags) {
+    unk4 = (u16)(unk4 | flags);
+}
+
 int cf::CBattleState::CBattleState_getEventMask(u32 id) {
     u16 mask;
 
@@ -302,999 +790,73 @@ int cf::CBattleState::CBattleState_getEventMask(u32 id) {
     return (unk4 & mask) != 0;
 }
 
-// Stage the non-empty records of an 8-entry arts table as staging entries
-// (0x2000 type, 0x4000 when the record's top flag bit is set), then keep a
-// verbatim copy of the table.
-void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntry* src) {
-    this->CBattleState_clearStagingEntries();
-
-    for (int i = 0; i < 8; i++) {
-        bool empty = false;
-        if (src[i].unk00 == 0 && src[i].unk02 == 0 && src[i].unk04 == 0) {
-            empty = true;
-        }
-        if (!empty) {
-            cf::CBattleStateEntry entry;
-            memset(&entry, 0, sizeof(entry));
-            entry.unk0C = src[i].unk04;
-            entry.unk08 = 0x2000;
-            entry.unk10 = src[i].unk08;
-            entry.unk14 = src[i].unk0A;
-            entry.unk18 = src[i].unk0C;
-            entry.unk1A = src[i].unk06;
-            entry.unk30 |= 1;
-            if (src[i].flag) {
-                entry.unk08 = 0x4000;
-            }
-            this->CBattleState_addStagingEntry(&entry);
-        }
-    }
-
-    this->unk152C = *(const cf::CBattleStateArtsTable*)src;
-}
-
-// Batch 2026-07-14j: battlestate-vfunc8 owns CBattleState_applyEventEntry
-// exclusively. Do not touch ctor / other vfuncs above.
-//
-// symbols.txt mangles Fv, but retail leaves the entry arg in r4 (same
-// fake-Fv ABI as addStagingEntry). Nested cmpwi on entry->unk0C picks a
-// kind; kind==3 clears this+0x1528. Calls vt+0x2C (removeKeyedEntries) with
-// the arg, then walks this+0x8 entries (stride 0x34, count 0x68): matching
-// id (+ optional field eq unless unk30 bit 0x200) -> stack-copy/clear ->
-// vt+0x2C -> id-dup scan / clear unk15AC bit -> vt+0x4C; stop early if
-// arg->unk0C == 0.
-//
-// Duplicate of findBattleEntry for CBattleState_applyEventEntry: a separate
-// static body lets -ipa inline it there independently.
-static int isBattleIdUsed(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleState* v;
-    int j;
-
-    v = btlState;
-    for (j = 0; j < 0x68; j++) {
-        if (id == v->mStatus.entries[j].unk0C) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-// vt+0x2C/+0x48/+0x4C dispatches are direct member calls:
-// CBattleState_removeKeyedEntries / 17 / 18.
-
-void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry) {
-    // Function-scope slot/i reserve r31/r30 so Chaitin parks this/entry in
-    // r28/r29 and one/thirteen in r26/r27 (block-local slot/i stole r27/r28).
-    cf::CBattleStateEntry* slot;
-    int i;
-    int one;
-    int thirteen;
-    int id;
-    int kind;
-
-    id = entry->unk0C;
-
-    switch (id) {
-    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-    case 0xf7: case 0x11e: case 0x12d:
-        kind = 0;
-        break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-    case 0xe0: case 0xe1: case 0xe2: case 0x117:
-        kind = 1;
-        break;
-    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-        kind = 3;
-        break;
-    default:
-        kind = 2;
-        break;
-    }
-
-    if (kind == 3) {
-        this->unk1528 = 0;
-    }
-
-    this->CBattleState_removeKeyedEntries(entry);
-
-    // Retail init order after the first vt+0x2C call:
-    //   slot=this+8, i=0, then one=1 / thirteen=13 into r26/r27.
-    slot = this->mStatus.entries;
-    i = 0;
-    one = 1;
-    thirteen = 0xd;
-
-    for (; i < 0x68; i++, slot++) {
-        u32 savedId;
-        int stillActive;
-        u32 savedWords[0x34 / 4];
-        u32* s;
-        u32 a;
-        u32 b;
-        int trip;
-        int g;
-        cf::CBattleState* v;
-
-        if (slot->unk0C != entry->unk0C) {
-            continue;
-        }
-
-        if ((entry->unk30 & 0x200) == 0) {
-            if (slot->unk00 != entry->unk00) {
-                continue;
-            }
-            if (slot->unk04 != entry->unk04) {
-                continue;
-            }
-            if (slot->unk08 != entry->unk08) {
-                continue;
-            }
-            if (slot->unk2E != entry->unk2E) {
-                continue;
-            }
-        }
-
-        // Retail schedules memset args into the first pair of the
-        // word-copy (lwz r6/r0, mr dest, li val/len, stw pair hi/lo).
-        s = (u32*)slot;
-        b = s[0];
-        a = s[1];
-        savedWords[1] = a;
-        savedWords[0] = b;
-        a = s[2];
-        b = s[3];
-        savedWords[3] = b;
-        savedWords[2] = a;
-        a = s[4];
-        b = s[5];
-        savedWords[5] = b;
-        savedWords[4] = a;
-        a = s[6];
-        b = s[7];
-        savedWords[7] = b;
-        savedWords[6] = a;
-        a = s[8];
-        b = s[9];
-        savedWords[9] = b;
-        savedWords[8] = a;
-        a = s[10];
-        b = s[11];
-        savedWords[11] = b;
-        savedWords[10] = a;
-        savedWords[12] = s[12];
-        memset(slot, 0, 0x34);
-
-        this->CBattleState_removeKeyedEntries(
-            (cf::CBattleStateEntry*)savedWords);
-
-        // Load halfword id into a wide local first (retail lhz -> r5).
-        savedId = *(u16*)&savedWords[3];
-        if (savedId >= 0x12f) {
-            stillActive = 0;
-        } else {
-            // Inlined static scan (see isBattleIdUsed): reproduces the
-            // retail 13x8 mtctr/bdnz unroll with the dead +7 shadow counter.
-            stillActive = isBattleIdUsed(this, savedId);
-        }
-
-        if (stillActive == 0) {
-            // u16 shift: retail rlwinm MB=19 (11-bit field) not MB=3.
-            u16 bitOff = (u16)savedId;
-            this->unk15AC[bitOff >> 5] &= ~(one << (savedId & 0x1F));
-        }
-
-        this->CBattleState_getLinkedActorId((cf::CBattleStateEntry*)savedWords);
-
-        if (entry->unk0C == 0) {
-            break;
-        }
-    }
-}
-
-// Remove every status slot sharing arg's unk2E key (and, unless unk30 bit
-// 0x200 is set, the same unk00/04/08 owner words). Each removed slot is
-// copied out, cleared, its id bit dropped from unk15AC when no other slot
-// still uses the id, then passed to vt+0x4C.
-void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* arg) {
-    if (arg->unk2E == 0) {
-        return;
-    }
-
-    cf::CBattleStateEntry key = *arg;
-    cf::CBattleStateEntry* slot = this->mStatus.entries;
-    u16 keyId = key.unk2E;
-    u32 anyOwner = key.unk30 & 0x200;
-    u32 key04 = key.unk04;
-    u32 key08 = key.unk08;
-    for (int i = 0; i < 0x68; i++, slot++) {
-        int id;
-        int kind;
-
-        if (slot->unk2E != keyId) {
-            continue;
-        }
-        if (anyOwner == 0) {
-            if (slot->unk00 != key.unk00 || slot->unk04 != key04 || slot->unk08 != key08) {
-                continue;
-            }
-        }
-
-        id = slot->unk0C;
-
-        switch (id) {
-        case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-        case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-        case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-        case 0xf7: case 0x11e: case 0x12d:
-            kind = 0;
-            break;
-        case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-        case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-        case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-        case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-        case 0xe0: case 0xe1: case 0xe2: case 0x117:
-            kind = 1;
-            break;
-        case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-        case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-        case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-        case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-            kind = 3;
-            break;
-        default:
-            kind = 2;
-            break;
-        }
-
-        if (kind == 3) {
-            this->unk1528 = 0;
-        }
-
-        cf::CBattleStateEntry saved = *slot;
-        memset(slot, 0, sizeof(*slot));
-        u16 savedId = saved.unk0C;
-        int used;
-        if (savedId >= 0x12f) {
-            used = 0;
-        } else {
-            used = isBattleIdUsed(this, savedId);
-        }
-        if (!used) {
-            this->unk15AC[savedId >> 5] &= ~(1 << (savedId & 0x1F));
-        }
-        this->CBattleState_getLinkedActorId(&saved);
-    }
-}
-
-// Batch 2026-07-16: battlestate-vfunc5 owns CBattleState_enterStatusEntry
-// exclusively. Do not touch ctor / other vfuncs.
-//
-// symbols.txt mangles Fv, but retail leaves the entry arg in r4 (same
-// fake-Fv ABI as addStagingEntry). Core battle-state-machine: id-specific
-// init, kind-based routing through vfunc1/2 helpers + sound/event dispatch,
-// then slot scan + copy/accumulate for entries sharing the same id/keys.
-//
-// getEnterStatusKind: the status-id classifier (kind 0/1/2/3) behind every isBattle*Kind*
-// predicate and CBattleState_isStatusActive (one cmpwi/beq/bge tree per use). Force-inlined so r3 stays the id at each site
-// (auto-inline refuses the tree as too large).
-#pragma inline_max_size(10000)
-#pragma inline_max_total_size(100000)
-static __inline int getEnterStatusKind(int value) {
-    int kind;
-
-    switch (value) {
-    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-    case 0xf7: case 0x11e: case 0x12d:
-        kind = 0;
-        break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-    case 0xe0: case 0xe1: case 0xe2: case 0x117:
-        kind = 1;
-        break;
-    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-        kind = 3;
-        break;
-    default:
-        kind = 2;
-        break;
-    }
-    return kind;
-}
-#pragma inline
-
-void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg) {
-
-    // -- Phase 1: id-specific init. `id` is block-scoped so it dies at the
-    //   end of this block and does not steal an extra callee-saved GPR
-    //   (retail is r29-r31).
-    {
-        u32 id = arg->unk0C;
-
-        switch (id) {
-        case 0x2c: case 0x2d:
-            if (arg->unk10 == 0) {
-                arg->unk10 = 0x64;
-            }
-            break;
-        case 0x35:
-            arg->unk24 = 1.0f;
-            break;
-        case 6: case 9: case 0xb: case 0xc: case 0xf:
-            arg->unk04 = 0;
-            arg->unk00 = 0;
-            break;
-        case 0x10:
-            arg->unk04 = 0;
-            arg->unk00 = 0;
-            {
-                u8* obj = (u8*)this->CBattleState_getOwner();
-                if (*(u32*)(obj + 0x3374) & 0x20) {
-                    arg->unk20 *= 0.5f;
-                } else {
-                    obj = (u8*)this->CBattleState_getOwner();
-                    if (*(u32*)(obj + 0x3374) & 0x40) {
-                        arg->unk20 *= 1.5;
-                    }
-                }
-            }
-            break;
-        default:
-            break;
-        }
-    }
-
-    // -- Phase 2: set unk30 bit 0 based on unk20 vs constant ---------
-    if (0.0f == arg->unk20) {
-        arg->unk30 |= 1;
-    } else {
-        arg->unk30 &= ~1u;
-    }
-
-    // -- Phase 3: kind == 3 writes the id into this+0x1528 -----------
-    if (getEnterStatusKind(arg->unk0C) == 3) {
-        this->unk1528 = arg->unk0C;
-    }
-
-    // -- Phase 4: set bitfield at this+0x15AC ------------------------
-    {
-        u32 one = 1;
-        u32 bitId = arg->unk0C;
-        unk15AC[bitId >> 5] |= one << (bitId & 0x1F);
-    }
-
-    // -- Phase 5: kind kept in r31 for the empty-slot scan -----------
-    int kind2 = getEnterStatusKind(arg->unk0C);
-
-    // -- Phase 6: choose Branch A or B based on arg->unk08 -----------
-    if ((arg->unk08 == 0x2000 || arg->unk08 == 0x4000 || arg->unk08 == 0x8000) && !(arg->unk30 & 0x800)) {
-        if (getEnterStatusKind(arg->unk0C) == 0) {
-            CfObjectActor* owner = this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 5);
-        } else if (getEnterStatusKind(arg->unk0C) == 1) {
-            CfObjectActor* owner = this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 6);
-        } else {
-            CfObjectActor* owner = this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 4);
-        }
-        UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-    } else {
-        // -- Branch B ------------------------------------------------
-        if (getEnterStatusKind(arg->unk0C) == 0 && !(arg->unk30 & 0x800)) {
-            u32 flags = arg->unk30;
-            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
-                CfObjectActor* owner = this->CBattleState_getOwner();
-                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-            }
-        } else if (getEnterStatusKind(arg->unk0C) == 1 && !(arg->unk30 & 0x800)) {
-            u32 flags = arg->unk30;
-            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
-                if (flags & 0x20000) {
-                    CfObjectActor* owner = this->CBattleState_getOwner();
-                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 0x20);
-                } else {
-                    CfObjectActor* owner = this->CBattleState_getOwner();
-                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 2);
-                }
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-            }
-        } else if (getEnterStatusKind(arg->unk0C) == 3) {
-            if (!(arg->unk30 & 0x800)) {
-                CfObjectActor* owner = this->CBattleState_getOwner();
-                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-            }
-        }
-    }
-
-    {
-        u32 entryId = arg->unk0C;
-
-        // Most ids run the slot scan below; the listed ids skip it.
-        switch (entryId) {
-        default:
-        {
-            cf::CBattleStateEntry* slot;
-            int count;
-
-            slot = (cf::CBattleStateEntry*)((u8*)this + 0x8);
-            for (count = 0x68; count != 0; count--, slot++) {
-                if (slot->unk0C != entryId)
-                    continue;
-                if (slot->unk00 != arg->unk00)
-                    continue;
-                if (slot->unk04 != arg->unk04)
-                    continue;
-                if (slot->unk08 != arg->unk08)
-                    continue;
-
-                if (entryId - 0xf <= 1u) {
-                    f32 sum1C, sum20, sum28;
-                    f32 old28 = slot->unk28;
-                    f32 old20 = slot->unk20;
-                    f32 old1C = slot->unk1C;
-                    {
-                        struct WordPrefix { u32 a, b, c; };
-                        *(struct WordPrefix*)slot = *(struct WordPrefix*)arg;
-                    }
-                    slot->unk0C = arg->unk0C;
-                    slot->unk10 = arg->unk10;
-                    slot->unk14 = arg->unk14;
-                    slot->unk16 = arg->unk16;
-                    slot->unk18 = arg->unk18;
-                    slot->unk1A = arg->unk1A;
-                    {
-                        sum1C = arg->unk1C;
-                        slot->unk1C = sum1C;
-                        sum20 = arg->unk20;
-                        slot->unk20 = sum20;
-                        slot->unk24 = arg->unk24;
-                        sum28 = arg->unk28;
-                        slot->unk28 = sum28;
-                        slot->unk2C = arg->unk2C;
-                        slot->unk2E = arg->unk2E;
-                        u32 flags = arg->unk30;
-                        slot->unk28 = sum28 + old28;
-                        flags |= 8;
-                        slot->unk20 = sum20 + old20;
-                        slot->unk1C = sum1C + old1C;
-                        slot->unk30 = flags;
-                    }
-                    this->CBattleState_notifyEntryUpdated(slot);
-                    return;
-                }
-
-                if ((slot->unk30 & 4) && (arg->unk30 & 4)) {
-                    f32 old28 = slot->unk28;
-                    s32 old10 = slot->unk10;
-                    {
-                        struct WordPrefix { u32 a, b, c; };
-                        *(struct WordPrefix*)slot = *(struct WordPrefix*)arg;
-                    }
-                    slot->unk0C = arg->unk0C;
-                    {
-                        s32 raw10 = arg->unk10;
-                        slot->unk10 = raw10;
-                        slot->unk14 = arg->unk14;
-                        slot->unk16 = arg->unk16;
-                        slot->unk18 = arg->unk18;
-                        slot->unk1A = arg->unk1A;
-                        slot->unk1C = arg->unk1C;
-                        slot->unk20 = arg->unk20;
-                        slot->unk24 = arg->unk24;
-                        slot->unk28 = arg->unk28;
-                        slot->unk2C = arg->unk2C;
-                        slot->unk2E = arg->unk2E;
-                        slot->unk30 = arg->unk30;
-                        slot->unk10 = raw10 + old10;
-                        if (slot->unk18 < slot->unk10)
-                            slot->unk10 = slot->unk18;
-                    }
-                    slot->unk1C = slot->unk20;
-                    slot->unk28 = old28;
-                    slot->unk30 |= 8;
-                    this->CBattleState_notifyEntryUpdated(slot);
-                    return;
-                }
-
-                if (slot->unk10 > arg->unk10) {
-                    if (!(slot->unk20 <= arg->unk20))
-                        return;
-                }
-                {
-                    f32 old28 = slot->unk28;
-                    *slot = *arg;
-                    slot->unk1C = slot->unk20;
-                    slot->unk28 = old28;
-                    slot->unk30 |= 8;
-                    this->CBattleState_notifyEntryUpdated(slot);
-                    return;
-                }
-            }
-        }
-
-        {
-            u8* base1 = (u8*)this + 0x8;
-            u8* base2 = (u8*)this + 0x688;
-            u8* base3 = (u8*)this + 0xD08;
-            int trip;
-
-            for (trip = 0x20; trip != 0; trip--) {
-                cf::CBattleStateEntry* dst;
-
-                if (kind2 == 0)
-                    dst = (cf::CBattleStateEntry*)base1;
-                else if (kind2 == 1)
-                    dst = (cf::CBattleStateEntry*)base2;
-                else
-                    dst = (cf::CBattleStateEntry*)base3;
-
-                if (dst->unk0C == 0) {
-                    dst->unk00 = arg->unk00;
-                    dst->unk04 = arg->unk04;
-                    dst->unk08 = arg->unk08;
-                    dst->unk0C = arg->unk0C;
-                    dst->unk10 = arg->unk10;
-                    dst->unk14 = arg->unk14;
-                    dst->unk16 = arg->unk16;
-                    dst->unk18 = arg->unk18;
-                    dst->unk1A = arg->unk1A;
-                    dst->unk1C = arg->unk1C;
-                    dst->unk20 = arg->unk20;
-                    dst->unk24 = arg->unk24;
-                    dst->unk28 = arg->unk28;
-                    dst->unk2C = arg->unk2C;
-                    dst->unk2E = arg->unk2E;
-                    dst->unk30 = arg->unk30;
-                    dst->unk1C = dst->unk20;
-                    if (0.0f == dst->unk28) {
-                        dst->unk28 = 0.9f * dst->unk24;
-                    }
-                    this->CBattleState_notifyEntryUpdated(dst);
-                    return;
-                }
-
-                base1 += 0x34;
-                base2 += 0x34;
-                base3 += 0x34;
-            }
-        }
-            break;
-        case 0x99: case 0xd4: case 0xd5: case 0xd6: case 0xd8: case 0xd9: case 0xda:
-        case 0xdb: case 0xdc: case 0xdd: case 0xde: case 0xdf: case 0xe0: case 0xe1:
-        case 0xe2: case 0xe3: case 0x107: case 0x108: case 0x10d: case 0x118:
-        case 0x119: case 0x11b: case 0x11c: case 0x11d: case 0x11f: case 0x124:
-            break;
-        }
-    }
-
-}
-
-// vt+0x48 tail-call: this->CBattleState_notifyEntryUpdated(entry).
-void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) {
-    u32 id = arg->unk0C;
-    unk15AC[id >> 5] |= 1 << (id & 0x1F);
-    cf::CBattleStateEntry* entries = &this->mStatus.entries[0x60];
-
-    cf::CBattleStateEntry* p = entries;
-    for (int i = 0; i < 8; i++, p++) {
-        if (p->unk0C == arg->unk0C) {
-            if (p->unk10 < arg->unk10) {
-                p->unk10 = arg->unk10;
-            }
-            if (arg->unk18 != 0 && p->unk10 > arg->unk18) {
-                p->unk10 = arg->unk18;
-            }
-            this->CBattleState_notifyEntryUpdated(p);
-            return;
-        }
-    }
-
-    p = entries;
-    for (int i = 0; i < 8; i++, p++) {
-        if (p->unk0C == 0) {
-            *p = *arg;
-            p->unk1C = p->unk20;
-            p->unk28 = 0.9f * p->unk24;
-            this->CBattleState_notifyEntryUpdated(p);
-            return;
-        }
-    }
-}
-#pragma inline_max_size(256)
-#pragma inline_max_total_size(800)
-#pragma auto_inline on
-
-// isBattleEventKind3: r3 = status id. Classifies the id through the same
-// cmpwi/beq/bge decision tree as CBattleState_applyEventEntry (kind 0/1/2/3)
-// and returns (kind == 3) via the branchless subi/cntlzw/srwi boolify.
-bool isBattleEventKind3(int value) {
-    return getEnterStatusKind(value) == 3;
-}
-bool isBattleStatusKind1(int value) { return getEnterStatusKind(value) == 1; }
-// isBattleEventKind1: r3 = status id. Ids 0xf/0x10 return 0 immediately (retail
-// subi/cmplwi/bgt guard); everything else is classified through the same
-// cmpwi/beq/bge decision tree as isBattleEventKind3 (kind 0/1/2/3) and the result
-// is (kind == 1) via the branchless subi/cntlzw/srwi boolify.
-bool isBattleEventKind1(int value) {
-    if (value - 0xf <= 1u) {
-        return 0;
-    }
-    return getEnterStatusKind(value) == 1;
-}
-bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == 0; }
-bool isBattleStatusValid(unsigned int value) { return value - 0x125u <= 5u; }
-void cf::CBattleState::CBattleState_UnkVirtualFunc19() {}
-cf::CfObjectActor* cf::CBattleState::CBattleState_getOwner() { return 0; }
-void cf::CBattleState::CBattleState_notifyEntryUpdated(CBattleStateEntry* entry) {}
-void cf::CBattleState::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {}
-
-// Batch 2026-08: battlestate-vfunc12 owns CBattleState_clearStagingEntry
-// exclusively. The decl above carries the behavior name; the def below keeps
-// the legacy Fv symbol (same decl-only pattern as vfunc4/9: the hand-built
-// vtable in CREvtModel.cpp + symbols.txt spell it). Retail callers leave the
-// status id in r4 (fake-Fv ABI, same as addStagingEntry/7/9). extern "C" +
-// explicit self/id params emits the exact Fv symbol (MWCC_CASES sect.3908).
-// Walks the 8-entry array at self+0x1388 (stride 0x34); on an id match,
-// whole slot via a tail-call to memset (retail `b memset`).
-void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
-    if (id >= 0x12f) {
-        return;
-    }
-    if (id == 0) {
-        return;
-    }
-
-    cf::CBattleStateEntry* entry = &this->mStatus.entries[0x60];
-    for (u32 i = 0; i < 8; i++, entry++) {
-        if (entry->unk0C == id) {
-            memset(entry, 0, 0x34);
-            return;
-        }
-    }
-}
-// Slot 0x38: int-indexed reader for the base status array at +0x8.
-// Primitive behind slot 0x54 (getEntryByIndex), which tail-calls here.
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusSlot(int index) {
-    return &mStatus.entries[index];
-}
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusSlot(unsigned long index) {
-    return &mStatus.entries[index];
-}
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEventSlot(unsigned long index) {
-    return &(&mStatus.entries[0x20])[index];
-}
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_readStatusSlot(int index) {
-    return &(&mStatus.entries[0x40])[index];
-}
-// countBattleStatusEntries: r3 = self, r4 = id. Counts the 0x68 status slots at
-// self+0x8 (stride 0x34) whose unk0C halfword equals id; ids >= 0x12f
-// return 0 immediately. Retail keeps the count as a 13x8 unrolled
-// mtctr/bdnz loop with a dead +7 trip counter.
-// Inlined count helper: the -ipa file-inline of a static helper reproduces
-// the retail 13x8 mtctr/bdnz unroll with the dead +7 shadow counter (same
-// mechanism as findBattleEntry in clearStagingEntries).
-static int countBattleEntries(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleState* v = btlState;
-    int j;
-    int count = 0;
-
-    for (j = 0; j < 0x68; j++) {
-        if (id == v->mStatus.entries[j].unk0C) {
-            count++;
-        }
-    }
-    return count;
-}
-
-int cf::CBattleState::CBattleState_countStatusEntries(u32 id) {
-    int count;
-
-    if (id >= 0x12f) {
-        return 0;
-    }
-
-    count = countBattleEntries(this, id);
-    return count;
-}
-
-// Batch 2026-08: battlestate-idx-find owns findBattleStatusEntry / lookupBattleStatusEntry
-// (byte-identical siblings). Bare retail symbols -> extern "C" free
-// functions. The caller leaves the status id in r4; this scans the 0x68
-// entry slots at self+8 (stride 0x34) and returns &slot whose unk0C id
-// matches, else 0. Retail keeps a compact mtctr/bdnz loop with the return
-// recomputed from the index (`mulli`/`add`/`addi`), so the body indexes
-// base[i] rather than walking a pointer.
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_findStatusEntry(u32 id) {
-    if (id >= 0x12f) {
-        return 0;
-    }
-
-    cf::CBattleState* v = this;
-    for (unsigned int i = 0; i < 0x68; i++) {
-        if (v->mStatus.entries[i].unk0C == id) {
-            return &v->mStatus.entries[i];
-        }
-    }
-    return 0;
-}
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_lookupStatusEntry(u32 id) {
-    if (id >= 0x12f) {
-        return 0;
-    }
-
-    cf::CBattleState* v = this;
-    for (unsigned int i = 0; i < 0x68; i++) {
-        if (v->mStatus.entries[i].unk0C == id) {
-            return &v->mStatus.entries[i];
-        }
-    }
-    return 0;
-}
-// findTopBattleStatusEntry: r3 = self, r4 = id. Walks the 0x68 status slots at
-// self+0x8 (stride 0x34) and returns the slot whose unk0C halfword equals
-// id with the MAXIMUM unk10 (s32). ids >= 0x12f return 0 immediately;
-// no match also returns 0. Retail keeps the scan as an mtctr/bdnz loop
-// (26 groups x 4 entries) with the return recomputed from the running
-// index (mulli/add/addi -- same convention as findBattleStatusEntry).
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id) {
-    int best;
-    unsigned int i;
-
-    if (id >= 0x12f) {
-        return 0;
-    }
-
-    best = -1;
-    cf::CBattleState* v = this;
-    for (i = 0; i < 0x68; i++) {
-        if (v->mStatus.entries[i].unk0C == id) {
-            if (best >= 0) {
-                if (v->mStatus.entries[i].unk10 > v->mStatus.entries[best].unk10) {
-                    best = i;
-                }
-            } else {
-                best = i;
-            }
-        }
-    }
-
-    if (best >= 0) {
-        return &v->mStatus.entries[best];
-    }
-    return 0;
-}
-// CBattleState_matchStatusEntry: r4 = id, r5 = a, r6 = b, r7 = c. Scans the
-// 0x68 status slots at this+0x8 (stride 0x34) for the first slot whose
-// unk0C == id, unk00 == a, unk04 == b and (c == 0 || unk08 == c); returns
-// &slot or 0. ids >= 0x12f return 0. Retail keeps an mtctr/bdnz loop
-// (26 groups x 4 entries) with a running entry index recomputed via
-// mulli/add/addi on success.
-cf::CBattleStateEntry* cf::CBattleState::CBattleState_matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
-    unsigned int i;
-
-    if (id >= 0x12f) {
-        return 0;
-    }
-
-    for (i = 0; i < 0x68; i++) {
-        if (mStatus.entries[i].unk0C == id && mStatus.entries[i].unk00 == a && mStatus.entries[i].unk04 == b && (c == 0 || mStatus.entries[i].unk08 == c)) {
-            return &mStatus.entries[i];
-        }
-    }
-    return 0;
-}
-void cf::CBattleState::CBattleState_addStatusBits4(u32 flags) {
-    unk4 = (u16)(unk4 | flags);
-}
 void cf::CBattleState::CBattleState_addStatusBits6(u32 flags) {
     unk6 = (u16)(unk6 | flags);
 }
-void* cf::CBattleState::CObjectParam_getParamPtr() { return &sBattleStateParamBlock; }
-void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
 
-// Batch 2026-08: battlestate-vfunc4 owns CBattleState_setBattleParam
-// exclusively. Retail symbol mangles Fv but the caller leaves the status id
-// in r4 (fake-Fv ABI). The decl above carries the behavior name; the def
-// below keeps the legacy Fv symbol (same decl-only pattern as vfunc9:
-// the hand-built vtable in CREvtModel.cpp + symbols.txt spell it).
-// Builds a zeroed CBattleStateEntry on the stack with
-// unk0C = id and unk30 bit 0 set, then dispatches through vt+0x18
-// (enterStatusEntry) to enter the new status.
-int classifyBattleCommand(int index) {
-    return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
-}
-void cf::CBattleState::CBattleState_setBattleParam(int id) {
-    if ((u32)id >= 0x12f) {
-        return;
-    }
-    if (id == 0) {
-        return;
-    }
-
-    cf::CBattleStateEntry entry;
-    memset(&entry, 0, sizeof(entry));
-    entry.unk0C = (u16)id;
-    entry.unk30 |= 1;
-    this->CBattleState_enterStatusEntry(&entry);
-}
-// isArtsUsable: r3 = id, r4 = flag. When flag != 0 the three always-on ids
-// 0xd5/0x107/0xdd return true. When flag == 0, ids in [0xd5, 0x107] are
-// checked against a 64-bit bitmask: (1ULL << (id - 0xd5)) must land on bit
-// 0, 8, 10, 11, 12 or 50 (mask 0x0004000000001D01 -- lo word andi 0x1D01,
-// hi word bit 18 folded into retail's rlwimi r0,r3,0,13,13). Two separate
-// result locals so the no-call path stays in r0 while the __shl2i path
-// uses r31 (live across bl).
-int isArtsUsable(u32 id, u32 flag) {
-    if (flag != 0) {
-        int r = 0;
-
-        if (id == 0xd5 || id == 0x107 || id == 0xdd) {
-            r = 1;
-        }
-        return r;
-    } else {
-        int r = 0;
-
-        if (id - 0xd5 <= 0x32) {
-            if ((1ULL << (id - 0xd5)) & 0x0004000000001D01ULL) {
-                r = 1;
-            }
-        }
-        return r;
-    }
-}
-
-// Batch 2026-08: battlestate-vfunc9 owns CBattleState_reapplyStatusEntry
-// exclusively. Retail symbol mangles Fv but the caller leaves the slot
-// index in r4 (fake-Fv ABI, same as UnkVirtualFunc7/12). Copies the
-// 0x34-byte status slot at self + 0x8 + id*0x34 to a stack entry
-// (13-word copy) and dispatches it through vt+0x24 (UnkVirtualFunc8).
-// No bounds check on id in retail. extern "C" + explicit self/id params
-// emits the exact Fv symbol (vfunc12 precedent). The retail copy is a raw
-// 13-word block (lwz/stw pairs): struct assignment would emit per-field
-// widths (lhz/lha) and memcpy would call out -- explicit u32-pair copies
-// reproduce the word copy (same convention as vfunc8/10).
-void cf::CBattleState::CBattleState_reapplyStatusEntry(int id) {
-    // Pure-u32 block view: a struct copy of this shape makes MWCC's block
-    // copy backend emit the paired lwz/stw schedule with retail's r5/r0
-    // allocation (a struct copy of CBattleStateEntry itself would emit
-    // per-field-width lhz/lha copies instead).
-    struct WordBlock {
-        u32 w[13];
-    };
-    cf::CBattleStateEntry entry;
-    WordBlock* dst = (WordBlock*)&entry;
-    const WordBlock* src =
-        (const WordBlock*)&mStatus.entries[id];
-
-    *dst = *src;
-    this->CBattleState_applyEventEntry(&entry);
-}
-
-// Batch 2026-08: battlestate-vfunc7 owns CBattleState_clearStatusId
-// exclusively. Retail symbol mangles Fv but the caller leaves the status id
-// in r4 (fake-Fv ABI, same as UnkVirtualFunc9/12). Guards: id >= 0x12f,
-// id == 0, and isBattleStatusActive(self, id) == 0 all bail early. Otherwise
-// builds a zeroed CBattleStateEntry (unk0C = id, unk30 |= 0x200,
-// unk2E = id) and dispatches it through vt+0x24 (UnkVirtualFunc8).
-void cf::CBattleState::CBattleState_clearStatusId(u32 id) {
-    cf::CBattleStateEntry entry;
+int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
+    u16 mask;
 
     if (id >= 0x12f) {
-        return;
-    }
-    if (id == 0) {
-        return;
-    }
-    if (this->CBattleState_isStatusActive(id) == 0) {
-        return;
-    }
-
-    memset(&entry, 0, sizeof(entry));
-    entry.unk0C = id;
-    entry.unk30 |= 0x200;
-    entry.unk2E = id;
-    this->CBattleState_applyEventEntry(&entry);
-}
-
-// isBattleStatusActive: r3 = self, r4 = status id. Returns whether status `id` is
-// active per the this+0x15AC bitfield (bit = id & 0x1F, word offset =
-// (id >> 3) & ~3). ids < 0x12f test the bit directly (branchless boolify);
-// ids >= 0x12f scan candidate statuses 1..0x12e for a match:
-//   id == 0x131         -> kind(i) == 0 and bit i set
-//   id == 0x132         -> kind(i) == 1 and bit i set
-//   id in [0x133,0x138] -> bdat column value(i) low-byte - 4 == id - 0x139
-//                          and bit i set
-//   id in [0x139,0x13e] -> kind(i) == 0 and bdat match (id - 0x139)
-//   id in [0x13f,0x144] -> kind(i) == 1 and bdat match (id - 0x13f)
-//   else                -> 0
-// (kind = the same 0/1/2/3 decision tree as isBattleEventKind1, inlined once per
-// loop; bdat column-value low-byte truncation is the stw/lbz union trick
-// from classifyBattleCommand.)
-int cf::CBattleState::CBattleState_isStatusActive(u32 id) {
-    int i;
-
-    if (id >= 0x12f) {
-        switch (id) {
-        case 0x131:
-            for (i = 1; i < 0x12f; i++) {
-                if (getEnterStatusKind(i) == 0 && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
-                    return 1;
-                }
-            }
-            break;
-        case 0x132:
-            for (i = 1; i < 0x12f; i++) {
-                if (getEnterStatusKind(i) == 1 && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
-                    return 1;
-                }
-            }
-            break;
-        case 0x133:
-        case 0x134:
-        case 0x135:
-        case 0x136:
-        case 0x137:
-        case 0x138:
-            for (i = 1; i < 0x12f; i++) {
-                if (id - 0x139 == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
-                    return 1;
-                }
-            }
-            break;
-        case 0x139:
-        case 0x13a:
-        case 0x13b:
-        case 0x13c:
-        case 0x13d:
-        case 0x13e:
-            for (i = 1; i < 0x12f; i++) {
-                if (getEnterStatusKind(i) == 0 &&
-                    id - 0x139 == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
-                    return 1;
-                }
-            }
-            break;
-        case 0x13f:
-        case 0x140:
-        case 0x141:
-        case 0x142:
-        case 0x143:
-        case 0x144:
-            for (i = 1; i < 0x12f; i++) {
-                if (getEnterStatusKind(i) == 1 &&
-                    id - 0x13f == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
-                    return 1;
-                }
-            }
-            break;
-        }
         return 0;
     }
-    return ((1u << (id & 0x1F)) & this->unk15AC[id >> 5]) != 0;
+
+    mask = 0;
+
+    switch (id) {
+    case 0x4:
+        mask = 0x1;
+        break;
+    case 0x7:
+        mask = 0x2;
+        break;
+    case 0x6:
+        mask = 0x4;
+        break;
+    case 0x11:
+        mask = 0x8;
+        break;
+    case 0x9:
+        mask = 0x10;
+        break;
+    case 0x13:
+        mask = 0x20;
+        break;
+    case 0xb:
+        mask = 0x40;
+        break;
+    case 0xc:
+        mask = 0x80;
+        break;
+    case 0xdc:
+        mask = 0x100;
+        break;
+    case 0x12:
+        mask = 0x200;
+        break;
+    case 0x3c:
+        mask = 0x400;
+        break;
+    case 0x3d:
+        mask = 0x800;
+        break;
+    case 0x52:
+        mask = 0x1000;
+        break;
+    case 0x53:
+        mask = 0x2000;
+        break;
+    case 0x54:
+        mask = 0x4000;
+        break;
+    case 0x117:
+        mask = 0x8000;
+        break;
+    }
+
+    return (unk6 & mask) != 0;
 }
 
-// absorb: split1 retail data sections
-// generated from retail spec (fixed pointers to zero for reloc)
+void* cf::CBattleState::CObjectParam_getParamPtr() { return &sBattleStateParamBlock; }
 
+void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }

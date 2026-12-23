@@ -7576,3 +7576,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Not settled: in PushOutBoxMtx retail very likely had a plane projection inline (99.8 with it, 92.1 without), but no second user or name is known.
 - Not settled: CtrlAct testFacingGap wants `CMat33::operator*` to build its result directly, CfObjectEnumList filterInSweep wants it through `mul`.
 - `CfModel_GetSpeedRate` had C linkage only because our name for it did; it is declared in CfObjectModel.hpp now.
+
+## 2026-12-24: CtrlEnemy, enemy movement, battle state (w2 round 10)
+
+- CfEnumListHolder has inline methods that forward to `get()`: the arguments are evaluated before the call, and the inline virtuals come out in retail's order.
+  That was the missing cause for CtrlEnemy, now promoted. The method names are guesses.
+- An inline helper with `const CVec3&` parameters is not the same as `&(a + b)` passed to a pointer parameter (`checkSegment`, `probeFloor`).
+- Table constants are read in place (`distSq < sPartyRangeSq[0]`); the loop optimiser hoists them. `int x = a || b;` differs from the if form.
+- The definition order of a .cpp decides its extab order: CBattleState and CtrlMovePC match since their functions follow retail's order.
+- Open: InitMoveList has the stack layout of an inlined helper after `routeID`, but every form tried swaps registers. Not used.
+- Open: in CBattleManager retail emits the reslist destructors before the constructor. The extra IObjectInfo destructor has no reference and would be stripped.

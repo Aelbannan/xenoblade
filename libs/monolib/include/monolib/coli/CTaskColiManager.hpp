@@ -53,6 +53,10 @@ public:
     int walkSegment(CColiNode* owner, const ml::CVec3* a, const ml::CVec3* b,
                     u32 mask, int arg, CColiProc* proc);
     int sweepSegNodes(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 flag);
+    // name-guess: walkSegment with the end points bound to references (CtrlMoveEne passes temporaries).
+    int checkSegment(CColiNode* owner, const ml::CVec3& a, const ml::CVec3& b, u32 mask, int arg, CColiProc* proc) {
+        return walkSegment(owner, &a, &b, mask, arg, proc);
+    }
     int walkReport(ml::CVec3* out1, ml::CVec3* out2, const ml::CVec3* a,
                    const ml::CVec3* b);
 

@@ -2635,10 +2635,7 @@
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "c_style_prim_ptr_cast": 9,
    "memset_this": 1,
-   "ptr_arith": 6,
-   "ptr_pun_deref": 1,
    "void_ptr": 2
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {

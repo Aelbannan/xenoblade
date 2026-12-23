@@ -7135,3 +7135,7 @@ Counts are from that day's source. Don't change these without new evidence.
 - w4 round 3: CGXCache question above is answered: dispatchCmdGX, getCmdPayload and findRingEntry are a separate TU (CStateCacheMsg.cpp, name ours), so `-ipa off`
   is gone and the three constructors match. A large constructor exhausts the inliner, so retail calls even empty constructors after it. CViewRoot 18/21: setCurrent and
   invalidCurrent use the real reslist and are 4 bytes off. CSplitFrame's last two differ in 6 registers. CException wkStandbyLogin is still open (operator= stays a call).
+- w6 round 3: ADXSTM_Create and ADXSJD_ExecServer both need retail's missing loop strength reduction; `-opt nostrength` over the library loses 56 functions, so the
+  cause is per TU and unknown (an aligned object would do it, but nothing supports one). ADXSJD_ExecServer went 34 -> 44 instructions off with the typed loop.
+  mps_lib MPS_Init: retail keeps two dead branches of an inlined init helper. MWSFD_CnvFrmInfToSfx: try GetZfrmRange in its own TU. Left untyped: adx_tlk, adx_tsvr,
+  adx_fs, lsc, lsc_svr and mwstm still declare ADXSTM/ADXSJD functions with void*. SKG_GenerateKey is two static copies that differ in retail.

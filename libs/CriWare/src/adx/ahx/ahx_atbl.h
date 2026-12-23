@@ -3,16 +3,18 @@
 
 #include <types.h>
 
-typedef struct ATblSubEntry{
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
-    float unk10;
-    float unk14;
-} ATblSubEntry;
+/* Quantiser picked by one bit allocation index */
+typedef struct ATblSubEntry {
+    s32 nlev;    /* 0x00 number of quantiser steps */
+    s32 nbits;   /* 0x04 bits per code; in entry 0, of the bit allocation itself */
+    s32 numCode; /* 0x08 codes per triplet: 3, or 1 when the triplet is grouped */
+    s32 index;   /* 0x0C */
+    f32 mul;     /* 0x10 */
+    f32 add;     /* 0x14 */
+} ATblSubEntry;  /* 0x18 */
 
-typedef struct ATblEntry{
+/* Quantisers of one level */
+typedef struct ATblEntry {
     ATblSubEntry entries[16];
 } ATblEntry;
 

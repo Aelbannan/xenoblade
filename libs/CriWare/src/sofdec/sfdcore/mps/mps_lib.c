@@ -1,267 +1,200 @@
+// MPS library: MPEG program stream demuxer handles.
+// libs/CriWare/src/sofdec/sfdcore/mps/mps_lib.c
 #include <harness_catalog.h>
-extern const char MPSLIB_version_str[];
-__attribute__((aligned(4))) u32 sMpsVersionString; // name-guess: MPS_Init stores the CRI MPS version string address (.rodata:0x8051C488) here; no other TU xrefs
-__attribute__((aligned(4))) u32 sMpsWorkBase[1]; // name-guess: work-buffer base pointer written by MPS_Init and reloaded by the MPS handle/error routines
-__attribute__((aligned(4))) u32 sMpsLastHandle[2]; // name-guess: handle cached by MPSLIB_CheckHn and the MPS_Finish error path; retail size 0x8
+#include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
+int UTY_MemsetDword(u32* dst, u32 val, int num);
+void MPSDEC_Init(void);
+void MPSDEC_Finish(void);
+void MPSGET_Init(void);
+void MPSGET_Finish(void);
+s32 MPSDEC_DecHdMpeg1(void* self, u8* buf, s32 size, s32* out_size, u32* out_flag);
 
-extern int UTY_MemsetDword(u32 *, u32, int);
-extern void MPSDEC_Init(void);
-extern void MPSGET_Init(void);
-extern void MPSDEC_Finish(void);
-extern void MPSGET_Finish(void);
-extern int MPSDEC_DecHdMpeg1(void);
+#define MPS_ERR_SETERRFN 0xFF020101
+#define MPS_ERR_DESTROY  0xFF020103
 
-void *mpslib_InitHn(u32 *entry);
+const char MPSLIB_version_str[] = "\nCRI MPS/WII Ver.2.067 Build:Oct 28 2009 11:37:53\n\0Append: MW4302 WII30Jul2008Patch04\n";
 
+const char* mpslib_version = NULL;
+MPS_LIBWORK* MPSLIB_libwork = NULL;
+MPS_WORK* mpslib_hn_last = NULL;
 
-/* MPS global state:
- *   sMpsVersionString: default error handler (set by MPS_Init)
- *   sMpsWorkBase[0]: work buffer pointer
- *   sMpsLastHandle[0]: last validated handle
- * Work buffer layout:
- *   +0x00: error callback
- *   +0x04: error callback arg
- *   +0x08: global error code
- *   +0x0C: max streams
- *   +0x10: stream entries[0..max-1] (each 0x130 bytes)
- */
+MPS_WORK* mpslib_InitHn(MPS_WORK* hn);
 
-#define MPS_ENTRY_SIZE 0x130
+static inline s32 mpslib_CheckHn(MPS_WORK* hn) {
+    if (hn == NULL) return -1;
+    if (hn->stat == MPS_STAT_FREE) return -1;
+    mpslib_hn_last = hn;
+    return 0;
+}
 
-/* One stream entry inside the work buffer (0x130 bytes) */
-typedef struct {
-    u32 field_0x00; /* 0x00: state (1 = free) */
-    u8  pad[0x12C];
-} MPS_STREAM;
+static inline void mpslib_SetErrInf(MPS_ERRINF* inf, s32 err) {
+    inf->err = err;
+    if (err != 0 && inf->fn != NULL) {
+        inf->fn(inf->obj, err);
+    }
+}
 
-typedef struct {
-    void (*errCb)(u32, u32); /* 0x00 */
-    u32 errArg;              /* 0x04 */
-    u32 errCode;             /* 0x08 */
-    s32 maxStreams;          /* 0x0C */
-    MPS_STREAM streams[1];   /* 0x10 */
-} MPS_WORK;
+static inline s32 mpslib_SetErr(MPS_WORK* hn, s32 err) {
+    if (hn == NULL) {
+        mpslib_SetErrInf(&MPSLIB_libwork->err, err);
+    } else {
+        mpslib_SetErrInf(&hn->err, err);
+    }
+    return err;
+}
 
-int MPS_Init(int max_streams, void *work_buf) {
-    int i;
-    MPS_STREAM *streams;
-    u32 magic;
+static inline void mpslib_InitErr(MPS_ERRINF* inf) {
+    inf->fn = NULL;
+    inf->obj = NULL;
+    inf->err = 0;
+}
 
-    /* endianness check: first byte of 0x01020304 must be 0x01 (big-endian);
-     * the default-handler store is scheduled below the check */
-    sMpsVersionString = (u32)MPSLIB_version_str;
-    magic = 0x01020304;
-    if (((u8 *)&magic)[0] != 1) {
+s32 MPS_Init(s32 num, void* work) {
+    union {
+        u32 val;
+        u8 byte[4];
+    } order;
+    MPS_WORK* hn;
+    s32 i;
+
+    mpslib_version = MPSLIB_version_str;
+    /* the library is built for one byte order */
+    order.val = 0x01020304;
+    if (order.byte[0] != 1) {
         for (;;) ((void (*)(void))-1)();
     }
 
-    sMpsWorkBase[0] = (u32)work_buf;
-
-    /* Clear the work buffer: (max_streams - 1) * 0x130 + 0x140 bytes */
-    UTY_MemsetDword((u32 *)work_buf, 0,
-                    (u32)((max_streams - 1) * MPS_ENTRY_SIZE + 0x140) / 4);
-
-    /* Initialize work buffer header. */
-    {
-        MPS_WORK *w = (MPS_WORK *)sMpsWorkBase[0];
-        w->errCb = NULL;
-        w->errArg = 0;
-        w->errCode = 0;
-        w->maxStreams = max_streams;
-        streams = w->streams;
+    MPSLIB_libwork = work;
+    UTY_MemsetDword(work, 0, (sizeof(MPS_LIBWORK) + (num - 1) * sizeof(MPS_WORK)) / 4);
+    mpslib_InitErr(&MPSLIB_libwork->err);
+    MPSLIB_libwork->numHn = num;
+    hn = MPSLIB_libwork->hn;
+    for (i = 0; i < num; i++) {
+        hn[i].stat = MPS_STAT_FREE;
     }
-    for (i = 0; i < max_streams; i++, streams++) {
-        streams->field_0x00 = 1;
-    }
-
     MPSDEC_Init();
     MPSGET_Init();
     return 0;
 }
 
+s32 MPS_Destroy(MPS_WORK* hn);
+
 void MPS_Finish(void) {
-    u8 *entry = (u8 *)sMpsWorkBase[0] + 0x10;
-    int i = 0;
-    int count = ((u32 *)sMpsWorkBase[0])[3];
+    MPS_WORK* hn = MPSLIB_libwork->hn;
+    s32 i;
+    s32 num = MPSLIB_libwork->numHn;
 
-    for (; i < count; entry += MPS_ENTRY_SIZE, i++) {
-        u32 *cur = (u32 *)entry;
-        u32 err;
-
-        /* Skip free entries (state == 1) */
-        if (((s32 *)cur)[0] == 1) continue;
-
-        /* Validate entry */
-        if (cur == NULL) {
-            err = (u32)-1;
-        } else if (((s32 *)cur)[0] == 1) {
-            err = (u32)-1;
-        } else {
-            sMpsLastHandle[0] = (u32)cur;
-            err = 0;
-        }
-
-        if (err != 0) {
-            u32 *gbase = (u32 *)sMpsWorkBase[0];
-            gbase[2] = 0xFF020103;
-            if (gbase[0]) {
-                ((void (*)(u32, u32))gbase[0])(gbase[1], 0xFF020103);
+    for (i = 0; i < num; hn++, i++) {
+        if (hn->stat != MPS_STAT_FREE) {
+            if (mpslib_CheckHn(hn) != 0) {
+                mpslib_SetErr(NULL, MPS_ERR_DESTROY);
+            } else {
+                hn->stat = MPS_STAT_FREE;
             }
-        } else {
-            cur[0] = 1;
         }
     }
-
     MPSDEC_Finish();
     MPSGET_Finish();
 }
 
-int MPSLIB_SetErr(void *handle, u32 err_code) {
-    if (handle == NULL) {
-        u32 *base = (u32 *)sMpsWorkBase[0];
-        base[2] = err_code;
-        if (err_code && base[0]) {
-            ((void (*)(u32, u32))base[0])(base[1], err_code);
-        }
+s32 MPSLIB_SetErr(MPS_WORK* hn, s32 err) {
+    return mpslib_SetErr(hn, err);
+}
+
+static inline void mpslib_SetErrFn(MPS_ERRINF* inf, void (*fn)(void* obj, s32 err), void* obj) {
+    inf->fn = fn;
+    inf->obj = obj;
+}
+
+s32 MPS_GetErrInf(MPS_WORK* hn, void (*fn)(void* obj, s32 err), void* obj) {
+    if (hn == NULL) {
+        mpslib_SetErrFn(&MPSLIB_libwork->err, fn, obj);
     } else {
-        ((u32 *)handle)[3] = err_code;
-        if (err_code) {
-            u32 *hb = (u32 *)handle;
-            if (hb[1]) {
-                ((void (*)(u32, u32))hb[1])(hb[2], err_code);
-            }
+        if (mpslib_CheckHn(hn) != 0) {
+            return mpslib_SetErr(NULL, MPS_ERR_SETERRFN);
         }
-    }
-    return err_code;
-}
-
-int MPS_GetErrInf(void *handle, void *cb, void *arg) {
-    if (handle == NULL) {
-        u32 *base = (u32 *)sMpsWorkBase[0];
-        base[0] = (u32)cb;
-        base[1] = (u32)arg;
-    } else {
-        int err = 0;
-
-        if (handle == NULL) {
-            err = -1;
-        } else if (((s32 *)handle)[0] == 1) {
-            err = -1;
-        } else {
-            sMpsLastHandle[0] = (u32)handle;
-            err = 0;
-        }
-
-        if (err) {
-            u32 *base = (u32 *)sMpsWorkBase[0];
-            base[2] = 0xFF020101;
-            if (base[0]) {
-                ((void (*)(u32, u32))base[0])(base[1], 0xFF020101);
-            }
-            return 0xFF020101;
-        }
-
-        ((u32 *)handle)[1] = (u32)cb;
-        ((u32 *)handle)[2] = (u32)arg;
+        mpslib_SetErrFn(&hn->err, fn, obj);
     }
     return 0;
 }
 
-int MPSLIB_CheckHn(void *handle) {
-    if (handle == NULL) return -1;
-    if (((s32 *)handle)[0] == 1) return -1;
-    sMpsLastHandle[0] = (u32)handle;
+s32 MPSLIB_CheckHn(MPS_WORK* hn) {
+    if (hn == NULL) return -1;
+    if (hn->stat == MPS_STAT_FREE) return -1;
+    mpslib_hn_last = hn;
     return 0;
 }
 
-// Scan the MPS entry table for a free slot (type == 1). Kept as a same-TU
-// helper that MWCC inlines so the match loop emits the retail's
-// branch-over-branch shape (`bne continue; b found`); the direct goto form
-// folds to a single `beq` (MWCC_CASES: btm_bda_to_acl pattern).
-static __inline u32 *mps_find_free(u32 *base, int count) {
-    u32 *entry;
-    int i;
-    for (i = 0, entry = base + 4; i < count; i++, entry += MPS_ENTRY_SIZE / 4) {
-        if (((s32 *)entry)[0] == 1) {
-            return entry;
-        }
+static inline MPS_WORK* mpslib_SearchFreeHn(void) {
+    MPS_WORK* hn = MPSLIB_libwork->hn;
+    s32 num = MPSLIB_libwork->numHn;
+    s32 i;
+
+    for (i = 0; i < num; i++, hn++) {
+        if (hn->stat == MPS_STAT_FREE) return hn;
     }
+    return NULL;
+}
+
+MPS_WORK* MPS_Create(void) {
+    MPS_WORK* hn = mpslib_SearchFreeHn();
+    if (hn == NULL) return NULL;
+    return mpslib_InitHn(hn);
+}
+
+static inline void mpslib_InitSysHd(MPS_SYSHDR* hd) {
+    hd->w0 = -1;
+    hd->w1 = -1;
+    hd->w2 = -1;
+    hd->w3 = -1;
+    hd->w4 = -1;
+    hd->w5 = -1;
+    hd->w6 = -1;
+    hd->w7 = -1;
+}
+
+MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
+    s32 i;
+
+    UTY_MemsetDword((u32*)hn, 0, sizeof(MPS_WORK) / 4);
+    hn->stat = MPS_STAT_USED;
+    mpslib_InitErr(&hn->err);
+    hn->field_0x10 = 2;
+    hn->pack.scr = -1;
+    hn->pack.flag = -1;
+    hn->pack.rate = -1;
+    mpslib_InitSysHd(&hn->sys);
+    for (i = 0; i < 3; i++) {
+        mpslib_InitSysHd(&hn->sys_save[i]);
+    }
+    hn->pket.pts = -1;
+    hn->pket.dts = -1;
+    hn->pket.stream_id = -1;
+    hn->pket.type = -1;
+    hn->pket.sub = -1;
+    hn->pket.length = -1;
+    hn->pket.mpeg1_pts = -1;
+    hn->pket.payload = -1;
+    hn->field_0xd0 = 0;
+    hn->dec_fn = (mps_dechd_fn)MPSDEC_DecHdMpeg1;
+    for (i = 0; i < 3; i++) {
+        hn->field_0xd8[i] = 0;
+    }
+    hn->sys_fn = NULL;
+    hn->sys_obj = NULL;
+    hn->psmap_fn = NULL;
+    hn->psmap_obj = NULL;
+    hn->pes_fn = NULL;
+    hn->pes_obj = NULL;
+    hn->field_0xfc = 0;
+    return hn;
+}
+
+s32 MPS_Destroy(MPS_WORK* hn) {
+    if (mpslib_CheckHn(hn) != 0) {
+        return mpslib_SetErr(NULL, MPS_ERR_DESTROY);
+    }
+    hn->stat = MPS_STAT_FREE;
     return 0;
 }
-
-void *MPS_Create(void) {
-    u32 *base = (u32 *)sMpsWorkBase[0];
-    int count = base[3];
-    u32 *entry = mps_find_free(base, count);
-    if (entry == NULL) {
-        return NULL;
-    }
-    return mpslib_InitHn(entry);
-}
-
-void *mpslib_InitHn(u32 *entry) {
-    int i;
-
-    UTY_MemsetDword(entry, 0, 0x4C);
-
-    entry[0] = 2;     /* +0x00: state = active */
-    entry[1] = 0;     /* +0x04: callback = NULL */
-    entry[2] = 0;     /* +0x08: callback arg = NULL */
-    entry[3] = 0;     /* +0x0C: error code = 0 */
-    entry[4] = 2;     /* +0x10: type = 2 */
-
-    /* +0x18: s64 = -1LL (stored lo then hi on big-endian PPC) */
-    entry[6] = 0xFFFFFFFF;
-    entry[7] = 0xFFFFFFFF;
-    /* +0x20..+0xA4: s32 fields = -1 */
-    for (i = 8; i <= 41; i++) {
-        entry[i] = (u32)-1;
-    }
-    /* +0xA8, +0xB0: two s64 fields = -1LL */
-    entry[42] = 0xFFFFFFFF;
-    entry[43] = 0xFFFFFFFF;
-    entry[44] = 0xFFFFFFFF;
-    entry[45] = 0xFFFFFFFF;
-    /* +0xB8..+0xCC: s32 fields = -1 */
-    for (i = 46; i <= 51; i++) {
-        entry[i] = (u32)-1;
-    }
-
-    entry[52] = 0;                       /* +0xD0 */
-    entry[53] = (u32)MPSDEC_DecHdMpeg1;  /* +0xD4: dec_hd function */
-
-    /* Clear +0xD8..+0xFC */
-    for (i = 54; i <= 63; i++) {
-        entry[i] = 0;
-    }
-
-    return entry;
-}
-
-int MPS_Destroy(void *handle) {
-    u32 err;
-
-    if (handle == NULL) {
-        err = (u32)-1;
-    } else if (((s32 *)handle)[0] == 1) {
-        err = (u32)-1;
-    } else {
-        sMpsLastHandle[0] = (u32)handle;
-        err = 0;
-    }
-
-    if (err) {
-        u32 *base = (u32 *)sMpsWorkBase[0];
-        base[2] = 0xFF020103;
-        if (base[0]) {
-            ((void (*)(u32, u32))base[0])(base[1], 0xFF020103);
-        }
-        return 0xFF020103;
-    }
-
-    ((u32 *)handle)[0] = 1;
-    return 0;
-}
-
-const char MPSLIB_version_str[] = "\nCRI MPS/WII Ver.2.067 Build:Oct 28 2009 11:37:53\n\0Append: MW4302 WII30Jul2008Patch04\n";

@@ -5,8 +5,6 @@
 
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
-extern s32 MPSLIB_CheckHn(void *handle);
-extern s32 MPSLIB_SetErr(void *handle, u32 err_code);
 
 void MPSGET_Init(void) {}
 

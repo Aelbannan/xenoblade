@@ -4,11 +4,6 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_sjd.h"
 
-// CRI streaming I/O object backing the AHX work buffer. Opaque here: it is
-// only passed through to the AHXSJD layer; the object itself exposes the
-// AHXBSR_IoVtbl vtable (see ahx_bsr.c).
-typedef struct AHXIO_ AHXIO;
-
 // AHX Streaming Jingle Decoder (defined in ahx_sjd.c; opaque here).
 typedef struct AHXSJD AHXSJD;
 
@@ -18,7 +13,7 @@ typedef struct ADXT_ {
     ADXSJD* info;  /* 0x04 */
     u32 field_0x08;
     u32 field_0x0C;
-    AHXIO* allocator;    /* 0x10 */
+    SJ inSj;             /* 0x10 */
     u32 field_0x14;
     u32 chanInfo[8];     /* 0x18 */
 } ADXT_;
@@ -28,19 +23,18 @@ extern void (*ahxlink_detach_fn)(ADXT_*);          /* detach */
 extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
 extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
 extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
-extern void (*adxb_ahx_in_sj)(AHXSJD*, AHXIO*); /* set input sj */
-extern void (*ahxsetextfunc)(AHXSJD*);         /* set ext prm */
+extern void (*adxb_ahx_in_sj)(AHXSJD*, SJ); /* set input sj */
 
 extern void ADXERR_CallErrFunc1_(const char* msg);
 extern void ADXT_Stop(ADXT_* handle);
 extern void ADXM_Lock(void);
 extern void ADXM_Unlock(void);
 extern void AHXSJD_Init(void);
-extern AHXSJD* AHXSJD_Create(AHXIO* allocator, s32 numChannels, u32* chanInfo,
+extern AHXSJD* AHXSJD_Create(SJ allocator, s32 numChannels, u32* chanInfo,
                              s32 bufSize, s32 extraSize);
 extern void AHXSJD_EntryFltFunc(AHXSJD* self, void* func, void* ctx);
-extern void AHXSJD_SetInSj(AHXSJD* self, AHXIO* val);
-extern void AHXSJD_SetExtPrm(AHXSJD* self);
+extern void AHXSJD_SetInSj(AHXSJD* self, SJ val);
+extern void AHXSJD_SetExtPrm(AHXSJD* self, s16* key);
 extern void AHXSJD_Stop(AHXSJD* sjd);
 extern void AHXSJD_Destroy(AHXSJD* sjd);
 extern void AHXSJD_Finish(void);
@@ -80,21 +74,21 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
     AHXSJD_Init();
     info = adxt->info;
     ahx = info->adxb;
-    sjd = AHXSJD_Create(adxt->allocator, 1, adxt->chanInfo, bufSize, extraSize);
+    sjd = AHXSJD_Create(adxt->inSj, 1, adxt->chanInfo, bufSize, extraSize);
     if (sjd == NULL) {
         ADXERR_CallErrFunc1_("E2005092202 : AHXSJD_Create function failed.");
         return;
     }
 
     ADXM_Lock();
-    ahx->ainf = sjd;
+    ahx->ahxsjd = sjd;
     ahxlink_detach_fn = AHXLINK_DetachAhx;
     adxb_ahx_exec_one = AHXLINK_ExecOneAhx;
     adxb_ahx_term_supply = AHXLINK_TermSupply;
     adxb_ahx_dec_smpl = AHXLINK_SetDecSmpl;
     adxb_ahx_in_sj = AHXSJD_SetInSj;
     ahxsetextfunc = AHXSJD_SetExtPrm;
-    AHXSJD_EntryFltFunc(sjd, info->dataCb, info->dataCbCtx);
+    AHXSJD_EntryFltFunc(sjd, info->dataCb, info->dataCbObj);
     ADXM_Unlock();
 }
 
@@ -118,14 +112,14 @@ void AHXLINK_DetachAhx(ADXT_* handle) {
     ADXT_Stop(handle);
     info = handle->info;
     ahx = info->adxb;
-    sjd = ahx->ainf;
+    sjd = ahx->ahxsjd;
 
     if (sjd == NULL) return;
 
     ADXM_Lock();
     AHXSJD_Stop(sjd);
     AHXSJD_Destroy(sjd);
-    ahx->ainf = NULL;
+    ahx->ahxsjd = NULL;
     ADXM_Unlock();
     AHXSJD_Finish();
 }
@@ -147,7 +141,7 @@ void AHXLINK_ExecOneAhx(ADXB* handle) {
     s32 delta;
 
     ADXM_Lock();
-    sjd = handle->ainf;
+    sjd = handle->ahxsjd;
 
     stat = AHXSJD_GetStat(sjd);
     if (stat == 0) {
@@ -156,7 +150,7 @@ void AHXLINK_ExecOneAhx(ADXB* handle) {
         AHXSJD_Stop(sjd);
     }
 
-    if ((s32)handle->stat == 1) {
+    if (handle->stat == 1) {
         if (handle->lnkSw == 0) {
             AHXSJD_SetLnkSw(sjd, 0);
         } else {
@@ -165,8 +159,8 @@ void AHXLINK_ExecOneAhx(ADXB* handle) {
         handle->readSmpl = 0;
         AHXSJD_Start(sjd);
         handle->stat = 2;
-    } else if ((s32)handle->stat == 2) {
-        for (i = 0; i < (s32)handle->field_0xc0; i++) {
+    } else if (handle->stat == 2) {
+        for (i = 0; i < handle->ahxNumExec; i++) {
             AHXSJD_ExecHndl(sjd);
         }
         handle->decNumSmpl = AHXSJD_GetDecNumSmpl(sjd) - handle->readSmpl;

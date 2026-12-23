@@ -1,6 +1,6 @@
 #include <harness_catalog.h>
 
-extern char lbl_eu_80519120[];
+const char lbl_eu_80519120[] = "\nAXRNA Ver.1.15 Build:Oct 28 2009 21:11:24\n";
 
 // CRI build-banner pointer: AXRNA_Init touches it so the linker retains the version banner.
 __attribute__((section(".rodata"), aligned(1))) const char * const volatile axrna_build = lbl_eu_80519120; // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)
@@ -13,9 +13,6 @@ __attribute__((section(".rodata"), aligned(1))) const char lbl_eu_805196A0[0x2D]
     0x0A, 0x41, 0x44, 0x58, 0x57, 0x49, 0x49, 0x20, 0x56, 0x65, 0x72, 0x2E, 0x31, 0x2E, 0x30, 0x35, 0x20, 0x42, 0x75, 0x69, 0x6C, 0x64, 0x3A, 0x4F, 0x63, 0x74, 0x20, 0x32, 0x38, 0x20, 0x32, 0x30, 0x30, 0x39, 0x20, 0x32, 0x31, 0x3A, 0x31, 0x31, 0x3A, 0x32, 0x35, 0x0A, 0x00
 };
 
-__attribute__((section(".rodata"), aligned(1))) const unsigned char gap_06_805196CD_rodata[3] = {
-    0x00, 0x00, 0x00
-};
 
 __attribute__((aligned(8))) u32 axrna_src_type = 1; // name-guess: copied into AXRNA_OBJ::srcType at handle creation; value matches AX_SRC_TYPE_LINEAR
 

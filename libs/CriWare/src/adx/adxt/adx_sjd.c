@@ -2,127 +2,82 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 #include "libs/CriWare/src/adx/adxt/adx_sjd.h"
 
-/* External function declarations */
-void ADXB_Init(void);
-void* ADXB_Create(void* ctx, void* buf, u32 size, u32 totalSize);
-void ADXB_Destroy(void* self);
-void ADXB_Stop(void* self);
-void ADXB_Start(void* self);
-void ADXB_Reset(void* self);
-void ADXB_ExecHndl(void* self);
-s32 ADXB_GetStat(void* self);
-s32 ADXB_GetFormat(void* self);
-u32 ADXB_GetSfreq(void* self);
-s32 ADXB_GetNumChan(void* self);
-u32 ADXB_GetBlkSmpl(void* self);
-u32 ADXB_GetTotalNumSmpl(void* self);
-s32 ADXB_GetFmtBps(void* self);
-u32 ADXB_GetDecDtLen(void* self);
-u32 ADXB_GetDecNumSmpl(void* self);
-u32 ADXB_GetOutBps(void* self);
-s16 ADXB_GetNumLoop(void* self);
-u32 ADXB_GetLpStartPos(void* self);
-u32 ADXB_GetLpStartOfst(u32 val);
-u32 ADXB_GetLpEndPos(void* self);
-u32 ADXB_GetLpEndOfst(void* self);
-s32 ADXB_GetAinfLen(void* self);
-s32 ADXB_GetDefOutVol(void* self);
-s32 ADXB_GetDefPan(void* self, s32 pan);
-void ADXB_GetPcmBuf(void* self);
-void ADXB_EntryData(void* self, void* data, u32 len);
-void ADXB_EntryGetWrFunc(void* self, void* func, void* ctx);
-void ADXB_SetLnkSw(void* self, u32 val);
-void ADXB_SetDefFmt(void* self);
-void ADXB_SetDefPrm(void* self);
-void ADXB_SetAhxInSj(void* self);
-void ADXB_SetAhxDecSmpl(void* self, u32 val);
-void ADXB_AhxTermSupply(void* self);
-s32 ADXB_DecodeHeader(void* self, void* data);
-s32 ADXB_GetDecErrMode(void);
-void ADXB_TakeSnapshot(void* self);
-void ADXB_RestoreSnapshot(void* self);
-
-void* SJRBF_GetBufPtr(void* self);
-s32 SJRBF_GetBufSize(void* self);
-s32 SJRBF_GetXtrSize(void* self);
-void SJ_SplitChunk(void* src, s32 size, void* dst1, void* dst2);
-s32 ADX_DecodeFooter(u8* data, s32 maxLen, s16* outLen);
+s16* SJRBF_GetBufPtr(SJ sj);
+s32 SJRBF_GetBufSize(SJ sj);
+s32 SJRBF_GetXtrSize(SJ sj);
 
 void ADXCRS_Lock(void);
 void ADXCRS_Unlock(void);
-void ADXERR_CallErrFunc2_(void* a, void* b);
-void criware_eu_8038A864(void* self);
+void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
+void criware_eu_8038A864(ADXB* self);
 
-extern volatile u32 adxsjd_init_cnt[5];              // JP map names word 0; US retail groups the adjacent 0x14 state words
-extern u8 adxsjd_obj[0xB40];                  // real JP-map name for the 0xB40 work area
-extern u32 adxsjd_link_sw_cb;                 // name-guess: 4-byte state word holding a global callback pointer
+/* The JP map names these. */
+volatile s32 adxsjd_init_cnt = 0;
+void (*adxsjd_svr_start_cb)(void* obj) = NULL;
+void* adxsjd_svr_start_cb_obj = NULL;
+void (*adxsjd_svr_end_cb)(void* obj) = NULL;
+void* adxsjd_svr_end_cb_obj = NULL;
+void (*pl2setsfreqfunc)(ADXB* adxb, s32 sfreq) = NULL;
+ADXSJD adxsjd_obj[16] = {0};
 
 /* Forward declarations */
 void adxsjd_decode_prep(ADXSJD* self);
-void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap);
+s16* adxsjd_get_wr(void* obj, s32* wpos, s32* nroom, s32* ntrap);
 void adxsjd_decexec_end(ADXSJD* self);
 void adxsjd_insert_proc(ADXSJD* self);
 void adxsjd_discard_proc(ADXSJD* self);
 void ADXSJD_ExecServer(void);
 
-/* Helper: call virtual function from C-style vtable at offset 0x0 of object */
-/* The SJ/ADXB objects use a "class" pointer at +0x0 with function pointers at word offsets */
-
 void ADXSJD_Init(void) {
-    if (adxsjd_init_cnt[0] == 0) {
+    if (adxsjd_init_cnt == 0) {
         ADXB_Init();
-        memset(adxsjd_obj, 0, 0xB40);
+        memset(adxsjd_obj, 0, sizeof(adxsjd_obj));
     }
-    adxsjd_init_cnt[0]++;
+    adxsjd_init_cnt++;
 }
 
 void ADXSJD_Finish(void) {
-    adxsjd_init_cnt[0]--;
-    if (adxsjd_init_cnt[0] == 0) {
-        memset(adxsjd_obj, 0, 0xB40);
+    adxsjd_init_cnt--;
+    if (adxsjd_init_cnt == 0) {
+        memset(adxsjd_obj, 0, sizeof(adxsjd_obj));
     }
 }
 
-void* ADXSJD_Create(void* stream, s32 numChan, void* sjArray) {
-    void* bufPtr;
-    void* sj0;
+ADXSJD* ADXSJD_Create(SJ inSj, s32 numChan, SJ* chan) {
+    s16* bufPtr;
+    SJ sj0;
     ADXSJD* sjd;
-    ADXSJD* p;
     s32 i;
     s32 j;
     s32 halfBuf;
     ADXB* adxb;
 
-    /* Find a free slot in the 16-entry work area (0xB4 bytes per entry) */
-    p = (ADXSJD*)adxsjd_obj;
-    sj0 = *(void**)sjArray;
+    /* Find a free slot in the 16-entry work area */
+    sj0 = chan[0];
     for (i = 0; i < 16; i++) {
-        if (p->inUse == 0) break;
-        p++;
+        if (adxsjd_obj[i].inUse == 0) break;
     }
     if (i == 16) return NULL;
-    sjd = (ADXSJD*)adxsjd_obj + i;
+    sjd = &adxsjd_obj[i];
 
     bufPtr = SJRBF_GetBufPtr(sj0);
     halfBuf = SJRBF_GetBufSize(sj0) / 2;
-    sjd->adxb = ADXB_Create((void*)numChan, bufPtr, halfBuf,
-                                             halfBuf + SJRBF_GetXtrSize(sj0) / 2);
+    sjd->adxb = ADXB_Create(numChan, bufPtr, halfBuf, halfBuf + SJRBF_GetXtrSize(sj0) / 2);
     adxb = sjd->adxb;
     if (adxb == NULL) return NULL;
 
     ADXB_EntryGetWrFunc(adxb, adxsjd_get_wr, sjd);
-    sjd->inSj = stream;
-    sjd->numChan = (s8)numChan;
+    sjd->inSj = inSj;
+    sjd->numChan = numChan;
 
-    /* Copy channel SJ pointers */
     for (j = 0; j < numChan; j++) {
-        sjd->chan[j] = (void*)((u32*)sjArray)[j];
+        sjd->chan[j] = chan[j];
     }
 
-    /* Initialize state fields */
-    sjd->status = 0;          /* status */
+    sjd->status = 0;
     sjd->hdrLen = 0;
     sjd->totalSmpl = 0;
     sjd->totalDtLen = 0;
@@ -134,11 +89,11 @@ void* ADXSJD_Create(void* stream, s32 numChan, void* sjArray) {
     sjd->ahxFlag = 0;
     sjd->insertCnt = 0;
     sjd->discardCnt = 0;
-    sjd->trapFunc = 0;
-    sjd->trapCtx = 0;
-    sjd->dataCb = 0;
-    sjd->dataCbCtx = 0;
-    sjd->inUse = 1;          /* inUse */
+    sjd->trapFunc = NULL;
+    sjd->trapObj = NULL;
+    sjd->dataCb = NULL;
+    sjd->dataCbObj = NULL;
+    sjd->inUse = 1;
 
     return sjd;
 }
@@ -154,20 +109,20 @@ void ADXSJD_Destroy(ADXSJD* self) {
     }
 
     ADXCRS_Lock();
-    memset(self, 0, 0xB4);
+    memset(self, 0, sizeof(*self));
     ADXCRS_Unlock();
 }
 
-int ADXSJD_GetStat(ADXSJD* self) {
-    return (s32)self->status;
+s32 ADXSJD_GetStat(ADXSJD* self) {
+    return self->status;
 }
 
-void ADXSJD_SetInSj(ADXSJD* self, void* sj) {
+void ADXSJD_SetInSj(ADXSJD* self, SJ sj) {
     self->inSj = sj;
-    ADXB_SetAhxInSj(self->adxb);
+    ADXB_SetAhxInSj(self->adxb, sj);
 }
 
-void ADXSJD_SetMaxDecSmpl(ADXSJD* self, u32 val) {
+void ADXSJD_SetMaxDecSmpl(ADXSJD* self, s32 val) {
     self->maxDecSmpl = val;
     ADXB_SetAhxDecSmpl(self->adxb, val);
 }
@@ -182,7 +137,7 @@ void ADXSJD_Start(ADXSJD* self) {
     self->totalDtLen = 0;
     self->decPos = 0;
     self->maxDecSmpl = 0x7FFFFFFF;
-    self->trapNumSmpl = (u32)-1;
+    self->trapNumSmpl = -1;
     self->trapCnt = 0;
     self->trapDtLen = 0;
     self->ahxFlag = 0;
@@ -198,26 +153,26 @@ void ADXSJD_Stop(ADXSJD* self) {
 
 void adxsjd_decode_prep(ADXSJD* self) {
     ADXB* adxb = self->adxb;
-    void* inSj = self->inSj;
+    SJ inSj = self->inSj;
     struct {
-        SjChunk tail; /* sp+0x08: remainder chunk */
-        SjChunk head; /* sp+0x10: chunk consumed by the decoder */
+        SJCK tail; /* sp+0x08: remainder chunk */
+        SJCK head; /* sp+0x10: chunk consumed by the decoder */
     } chk;
     s32 hdrLen;
     s32 fmt;
 
     /* Read one chunk from the input SJ (vtable slot 6 takes a size limit) */
-    ((void (*)(void*, s32, s32, void*))(*(void***)inSj)[6])(inSj, 1, 0xC800, &chk.head);
+    inSj->vtbl->GetChunk(inSj, 1, 0xC800, &chk.head);
 
     /* Empty chunk: give it back */
     if (chk.head.len <= 0) {
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
+        inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
         return;
     }
 
     /* Fresh non-AHX stream: skip zero padding before the header */
     if (adxb->defFmt == 0 && adxb->fmt != 0x0D) {
-        s8* p = (s8*)chk.head.ptr;
+        s8* p = (s8*)chk.head.data;
         s32 idx;
         /* Condition-first loop: idx starts at 0 so the body never runs
          * (matches retail, which guards with a constant-false test) */
@@ -226,21 +181,21 @@ void adxsjd_decode_prep(ADXSJD* self) {
             p++;
         }
         SJ_SplitChunk(&chk.head, idx, &chk.tail, &chk.head);
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &chk.tail);
+        inSj->vtbl->PutChunk(inSj, 0, &chk.tail);
         if (chk.head.len < 0x10) {
             /* Too small to hold a header */
-            ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
+            inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
             return;
         }
     }
 
     if (adxb->defFmt == 0 && adxb->fmt != 0x0D) {
-        hdrLen = ADXB_DecodeHeader(adxb, (s8*)chk.head.ptr);
+        hdrLen = ADXB_DecodeHeader(adxb, chk.head.data, chk.head.len);
         if (hdrLen == 0 || hdrLen > chk.head.len) {
-            ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
+            inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
             return;
         } else if (hdrLen < 0) {
-            ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
+            inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
             /* NOTE: retail emits no argument setup here */
             if (ADXB_GetDecErrMode() == 0) {
                 ADXERR_CallErrFunc2_("E03010901 ADXB_DecodeHeader: ", "Can not decode this file format.");
@@ -261,13 +216,12 @@ void adxsjd_decode_prep(ADXSJD* self) {
     self->hdrLen = hdrLen;
 
     /* Notify the registered filter callback with the stream properties */
-    if ((u32)self->fltFunc != 0) {
+    if (self->fltFunc != NULL) {
         s32 fltFmt = ADXB_GetFormat(adxb);
         s32 fltCh = ADXB_GetNumChan(adxb);
         s32 fltSfreq = ADXB_GetSfreq(adxb);
-        u32 fltTotal = ADXB_GetTotalNumSmpl(adxb);
-        ((void (*)(void*, s32, s32, s32, u32))(u32)self->fltFunc)(
-            self->fltCtx, fltFmt, fltCh, fltSfreq, fltTotal);
+        s32 fltTotal = ADXB_GetTotalNumSmpl(adxb);
+        self->fltFunc(self->fltObj, fltFmt, fltCh, fltSfreq, fltTotal);
     }
 
     /* AHX streams set a dedicated flag */
@@ -277,130 +231,97 @@ void adxsjd_decode_prep(ADXSJD* self) {
 
     /* Format 2 carries inline SPSD info right after the header */
     if (ADXB_GetFormat(adxb) == 2) {
-        memcpy(&self->spsd[0], chk.head.ptr,
+        memcpy(&self->spsd[0], chk.head.data,
                (chk.head.len < 0x40) ? chk.head.len : 0x40);
     }
 
     fmt = ADXB_GetFormat(adxb);
     if ((u32)(fmt - 0xA) <= 3 || fmt == 0x14 || fmt == 0xF) {
         /* These formats re-read everything themselves */
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
+        inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
     } else {
         /* Consume the header, queue the remainder for decoding */
         SJ_SplitChunk(&chk.head, hdrLen, &chk.head, &chk.tail);
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &chk.head);
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.tail);
+        inSj->vtbl->PutChunk(inSj, 0, &chk.head);
+        inSj->vtbl->UngetChunk(inSj, 1, &chk.tail);
     }
 
-    /* Link-switch hook, registered globally */
-    if (adxb->field_0xe0 != 0) {
-        void (*cb)(void*, u32) = *(void (**)(void*, u32))&adxsjd_link_sw_cb;
-        if (cb != NULL) {
-            cb(adxb, adxb->sfreq);
+    /* The Pro Logic II encoder wants to know the sampling rate */
+    if (adxb->pl2 != NULL) {
+        if (pl2setsfreqfunc != NULL) {
+            pl2setsfreqfunc(adxb, adxb->sfreq);
         }
     }
 
     self->status = 2;
 }
 
-void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap) {
-    ADXSJD* sjd = self;
-    u8* wr;
-    u8* p;
-    /* Channel 0 SJ kept live across the loop: reused for the buffer-pointer query */
-    void* chan0;
-    int i;
-    p = (u8*)sjd;
-    wr = (u8*)&sjd->chanChunk[0];
-    i = 0;
-    chan0 = sjd->chan[0];
+s16* adxsjd_get_wr(void* obj, s32* wpos, s32* nroom, s32* ntrap) {
+    ADXSJD* self = obj;
+    SJ sj = self->chan[0];
+    s32 i;
 
-    for (; i < ADXB_GetNumChan(sjd->adxb); i++) {
-        void* chan = *(void**)(p + 0x0C);
-        void (*getBufFn)(void*, s32, s32, void*) =
-            (void (*)(void*, s32, s32, void*))(*(void***)chan)[6];
-        getBufFn(chan, 0, 0x4000, wr);
-        wr += 8;
-        p += 4;
+    for (i = 0; i < ADXB_GetNumChan(self->adxb); i++) {
+        self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_FREE, 0x4000, &self->chanChunk[i]);
     }
 
-    /* outHalf = distance of chanChunk[0].ptr from the channel buffer start, halved */
-    {
-        s32 diff = (u32)sjd->chanChunk[0].ptr - (u32)SJRBF_GetBufPtr(chan0);
-        *(s32*)outHalf = diff / 2;
+    *wpos = (self->chanChunk[0].data - (u8*)SJRBF_GetBufPtr(sj)) / 2;
+    *nroom = (self->chanChunk[0].len / 2 < self->maxDecSmpl) ? self->chanChunk[0].len / 2 : self->maxDecSmpl;
+    if (self->trapNumSmpl >= 0) {
+        *ntrap = self->trapNumSmpl - self->trapCnt;
+    } else {
+        *ntrap = 0x1FFFFFFF;
     }
 
-    /* outNumSmpl = min(chanChunk[0].len / 2, maxDecSmpl) */
-    {
-        s32 half = sjd->chanChunk[0].len / 2;
-        u32 maxSmpl = sjd->maxDecSmpl;
-        if (half < (s32)maxSmpl) {
-            maxSmpl = (u32)half;
-        }
-        *(u32*)outNumSmpl = maxSmpl;
-    }
-
-    /* outTrap = remaining samples until trap, or a large sentinel */
-    {
-        s32 trapNum = sjd->trapNumSmpl;
-        if (trapNum >= 0) {
-            *(u32*)outTrap = (u32)(trapNum - (s32)sjd->trapCnt);
-        } else {
-            *(u32*)outTrap = 0x1FFFFFFF;
-        }
-    }
-
-    ADXB_GetPcmBuf(sjd->adxb);
+    return ADXB_GetPcmBuf(self->adxb);
 }
 
-/* Round-half-up signed division by 2, as emitted by MWCC for s32 x / 2:
- * (x + (u32)x >> 31) >> 1 */
 void adxsjd_decexec_start(ADXSJD* sjd) {
     ADXB* adxb = sjd->adxb;
-    void* inSj = sjd->inSj;
+    SJ inSj = sjd->inSj;
     s32 flg = 0; /* end-of-stream flag; also holds the read-limit constant */
-    SjChunk tail;   /* sp+0x18: remainder chunk given back to the input SJ */
-    SjChunk mid;    /* sp+0x10: scratch chunk for the PCM truncation split */
+    SJCK tail;   /* sp+0x18: remainder chunk given back to the input SJ */
+    SJCK mid;    /* sp+0x10: scratch chunk for the PCM truncation split */
     s16 footerLen;  /* sp+0x08 */
     s32 totalSmpl;
 
     /* Trap callback: fires once the decoded-sample counter reaches the trap point */
     {
         s32 trapNum = sjd->trapNumSmpl;
-        if (trapNum >= 0 && (s32)sjd->trapCnt >= trapNum) {
+        if (trapNum >= 0 && sjd->trapCnt >= trapNum) {
             if (sjd->trapFunc != NULL) {
-                ((void (*)(void*, s32))sjd->trapFunc)(sjd->trapCtx, trapNum);
+                sjd->trapFunc(sjd->trapObj, trapNum);
             }
         }
     }
 
     /* AHX stream: stop once its dedicated server drained the input */
     if (sjd->ahxFlag == 1) {
-        if (((s32 (*)(void*, s32))(*(void***)inSj)[9])(inSj, 1) == 0) {
+        if (inSj->vtbl->GetNumData(inSj, 1) == 0) {
             sjd->status = 3;
             return;
         }
     }
 
     /* Pull the next chunk into the handle's persistent chunk */
-    ((void (*)(void*, s32, s32, void*))(*(void***)inSj)[6])(inSj, 1, 0x7FFFFFFF,
+    inSj->vtbl->GetChunk(inSj, 1, 0x7FFFFFFF,
                                                             &sjd->chunk);
 
     /* Format not yet determined: sniff for an AHX footer tag */
     if (ADXB_GetFormat(adxb) == 0) {
-        if ((s32)sjd->chunk.len >= 4) {
-            if (*(u16*)sjd->chunk.ptr == 0x8001) {
+        if (sjd->chunk.len >= 4) {
+            if (*(u16*)sjd->chunk.data == 0x8001) {
                 sjd->status = 3;
-                if (ADX_DecodeFooter((u8*)sjd->chunk.ptr, (s32)sjd->chunk.len, &footerLen) == 0) {
-                    if ((s32)footerLen > (s32)sjd->chunk.len) {
+                if (ADX_DecodeFooter(sjd->chunk.data, sjd->chunk.len, &footerLen) == 0) {
+                    if ((s32)footerLen > sjd->chunk.len) {
                         /* Not enough data for the footer yet: give the chunk back */
-                        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &sjd->chunk);
+                        inSj->vtbl->UngetChunk(inSj, 1, &sjd->chunk);
                         return;
                     }
                     /* Consume the footer, queue the rest for decoding */
                     SJ_SplitChunk(&sjd->chunk, footerLen, &sjd->chunk, &tail);
-                    ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &sjd->chunk);
-                    ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &tail);
+                    inSj->vtbl->PutChunk(inSj, 0, &sjd->chunk);
+                    inSj->vtbl->UngetChunk(inSj, 1, &tail);
                 }
 
                 /* Link switch: drain leading zero padding between linked streams */
@@ -410,16 +331,16 @@ void adxsjd_decexec_start(ADXSJD* sjd) {
 
                     flg = (s32)0x80000000; /* read-limit constant */
                     do {
-                        ((void (*)(void*, s32, s32, void*))(*(void***)inSj)[6])(
+                        inSj->vtbl->GetChunk(
                             inSj, 1, (u32)flg - 1, &sjd->chunk);
                         dataLen = sjd->chunk.len;
                         if (dataLen == 0) break;
                         for (skip = 0; skip < (s32)dataLen; skip++) {
-                            if (((s8*)sjd->chunk.ptr)[skip] != 0) break;
+                            if (((s8*)sjd->chunk.data)[skip] != 0) break;
                         }
                         SJ_SplitChunk(&sjd->chunk, skip, &sjd->chunk, &tail);
-                        ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &sjd->chunk);
-                        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &tail);
+                        inSj->vtbl->PutChunk(inSj, 0, &sjd->chunk);
+                        inSj->vtbl->UngetChunk(inSj, 1, &tail);
                     } while (skip >= (s32)dataLen);
                 }
                 return;
@@ -429,9 +350,9 @@ void adxsjd_decexec_start(ADXSJD* sjd) {
 
     /* End-of-stream detection */
     totalSmpl = ADXB_GetTotalNumSmpl(sjd->adxb);
-    if ((s32)sjd->decPos >= totalSmpl) {
+    if (sjd->decPos >= totalSmpl) {
         /* Looping PCM streams never end here */
-        if (ADXB_GetFormat(adxb) != 1 || (s32)sjd->pcmLoop != 1) {
+        if (ADXB_GetFormat(adxb) != 1 || sjd->pcmLoop != 1) {
             flg = 1;
         }
     } else if (ADXB_GetFormat(adxb) == 0xA) {
@@ -449,33 +370,33 @@ void adxsjd_decexec_start(ADXSJD* sjd) {
 
     if (flg != 0) {
         sjd->status = 3;
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &sjd->chunk);
+        inSj->vtbl->UngetChunk(inSj, 1, &sjd->chunk);
         return;
     }
 
     /* Wait until channel 0 has room for a whole block of samples */
     {
         u32 blkSmpl = ADXB_GetBlkSmpl(sjd->adxb);
-        void* sj0 = sjd->chan[0];
-        s32 freeSize = ((s32 (*)(void*, s32))(*(void***)sj0)[9])(sj0, 0);
+        SJ sj0 = sjd->chan[0];
+        s32 freeSize = sj0->vtbl->GetNumData(sj0, 0);
         s32 avail = freeSize / 2;
         if (avail < (s32)blkSmpl) {
-            ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &sjd->chunk);
+            inSj->vtbl->UngetChunk(inSj, 1, &sjd->chunk);
             return;
         }
     }
 
     /* Non-looping 16-bit PCM: trim the final partial block */
-    if ((s32)sjd->pcmLoop != 1 && ADXB_GetFormat(adxb) == 1) {
+    if (sjd->pcmLoop != 1 && ADXB_GetFormat(adxb) == 1) {
         if (ADXB_GetFmtBps(adxb) == 0x10) {
             s32 nch = ADXB_GetNumChan(sjd->adxb);
-            s32 half = ((s32)sjd->chunk.len / nch) / 2;
+            s32 half = (sjd->chunk.len / nch) / 2;
             s32 decPos = sjd->decPos;
             if (decPos + half > totalSmpl) {
                 s32 remain = totalSmpl - decPos;
                 u32 byteLen = nch * remain * 2;
                 SJ_SplitChunk(&sjd->chunk, byteLen, &sjd->chunk, &mid);
-                ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &mid);
+                inSj->vtbl->UngetChunk(inSj, 1, &mid);
             }
         } else {
             ADXERR_CallErrFunc2_("E07021901 adxsjd_decexec_start: ", "8 or 4bit WAV file can't playback continuously.");
@@ -484,25 +405,22 @@ void adxsjd_decexec_start(ADXSJD* sjd) {
 
     /* AHX: the decoder re-reads everything itself, give the chunk back */
     if (ADXB_GetFormat(adxb) == 0xA) {
-        ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &sjd->chunk);
+        inSj->vtbl->UngetChunk(inSj, 1, &sjd->chunk);
     }
 
-    ADXB_EntryData(adxb, sjd->chunk.ptr, sjd->chunk.len);
+    ADXB_EntryData(adxb, sjd->chunk.data, sjd->chunk.len);
     ADXB_Start(adxb);
 }
 
 void adxsjd_decexec_end(ADXSJD* self) {
-    s32 decDtLen;
-    s32 decNumSmpl;
-    u8* wr;
-    void** chanP;
-    s32 smplBytes;
     ADXB* adxb;
     s32 totalSmpl;
+    s32 decDtLen;
+    s32 decNumSmpl;
     s32 i;
-    void* inSj;
-    SjChunk headChunk;   /* sp+0x10: first split result */
-    SjChunk tailChunk;   /* sp+0x08: second split result */
+    SJ inSj;
+    SJCK headChunk;
+    SJCK tailChunk;
 
     inSj = self->inSj;
     adxb = self->adxb;
@@ -511,54 +429,22 @@ void adxsjd_decexec_end(ADXSJD* self) {
     decNumSmpl = ADXB_GetDecNumSmpl(adxb);
 
     /* Limit decoded samples unless looping PCM playback */
-    if (ADXB_GetFormat(adxb) != 1 || (s32)self->pcmLoop != 1) {
-        s32 remaining = totalSmpl - self->decPos;
-        if (decNumSmpl < remaining) {
-            remaining = decNumSmpl;
-        }
-        decNumSmpl = remaining;
+    if (ADXB_GetFormat(adxb) != ADXB_FMT_WAV || self->pcmLoop != 1) {
+        decNumSmpl = (decNumSmpl < totalSmpl - self->decPos) ? decNumSmpl : totalSmpl - self->decPos;
     }
 
     SJ_SplitChunk(&self->chunk, decDtLen, &headChunk, &tailChunk);
+    inSj->vtbl->PutChunk(inSj, SJ_FREE, &headChunk);
+    inSj->vtbl->UngetChunk(inSj, SJ_DATA, &tailChunk);
 
-    {
-        void** vtbl = *(void***)inSj;
-        void (*commitFn)(void*, s32, void*) = (void (*)(void*, s32, void*))vtbl[8];
-        commitFn(inSj, 0, &headChunk);
-    }
-    {
-        void** vtbl = *(void***)inSj;
-        void (*unreadFn)(void*, s32, void*) = (void (*)(void*, s32, void*))vtbl[7];
-        unreadFn(inSj, 1, &tailChunk);
-    }
-
-    /* Per-channel: split decoded samples, notify callback, commit to channel SJ */
-    chanP = (void**)self;
-    wr = (u8*)&self->chanChunk[0];
-    smplBytes = decNumSmpl * 2;
+    /* Per channel: split off the decoded samples, notify the callback, commit */
     for (i = 0; i < ADXB_GetNumChan(self->adxb); i++) {
-        SJ_SplitChunk(wr, smplBytes, &headChunk, &tailChunk);
-
+        SJ_SplitChunk(&self->chanChunk[i], decNumSmpl * 2, &headChunk, &tailChunk);
         if (self->dataCb != NULL) {
-            void (*cbFn)(void*, s32, void*, u32) =
-                (void (*)(void*, s32, void*, u32))self->dataCb;
-            cbFn(self->dataCbCtx, i, headChunk.ptr, headChunk.len);
+            self->dataCb(self->dataCbObj, i, headChunk.data, headChunk.len);
         }
-
-        {
-            void* chan = chanP[3];
-            void** vtbl = *(void***)chan;
-            void (*commitFn)(void*, s32, void*) = (void (*)(void*, s32, void*))vtbl[8];
-            commitFn(chan, 1, &headChunk);
-        }
-        {
-            void* chan = chanP[3];
-            void** vtbl = *(void***)chan;
-            void (*unreadFn)(void*, s32, void*) = (void (*)(void*, s32, void*))vtbl[7];
-            unreadFn(chan, 0, &tailChunk);
-        }
-        wr += 8;
-        chanP++;
+        self->chan[i]->vtbl->PutChunk(self->chan[i], SJ_DATA, &headChunk);
+        self->chan[i]->vtbl->UngetChunk(self->chan[i], SJ_FREE, &tailChunk);
     }
 
     self->totalSmpl += decNumSmpl;
@@ -620,134 +506,85 @@ void ADXSJD_ExecHndl(ADXSJD* sjd) {
 }
 
 void adxsjd_insert_proc(ADXSJD* self) {
-    u32 wrBuf[2];
-    void** p;
+    SJCK ck;
     s32 i;
-    s32 maxInsert;
+    s32 nbyte;
     s32 half;
 
-    p = (void**)self;
-    i = 0;
-    /* Pending insert samples converted to byte count */
-    maxInsert = (u32)self->insertCnt * 2;
+    nbyte = self->insertCnt * 2;
 
-    /* Phase 1: query free space per channel and take the minimum */
-    for (; i < (s32)self->numChan; i++) {
-        ((void (*)(void*, s32, s32, void*))(*(void***)p[3])[6])(
-            p[3], 0, 0x7FFFFFFF, wrBuf);
-        maxInsert = (maxInsert < (s32)wrBuf[1]) ? maxInsert : (s32)wrBuf[1];
-        {
-            void* chan = p[3];
-            ((void (*)(void*, s32, void*))(*(void***)chan)[7])(chan, 0, wrBuf);
-        }
-        p++;
+    /* The smallest chunk any channel can take or give */
+    for (i = 0; i < self->numChan; i++) {
+        self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_FREE, 0x7FFFFFFF, &ck);
+        nbyte = (nbyte < ck.len) ? nbyte : ck.len;
+        self->chan[i]->vtbl->UngetChunk(self->chan[i], SJ_FREE, &ck);
     }
 
-    /* Guard uses the same halving as below; MWCC folds (/2)*2 onto the
-     * sign-biased intermediate */
-    half = maxInsert / 2;
-    maxInsert = half * 2;
-    if (maxInsert <= 0) return;
+    half = nbyte / 2;
+    nbyte = half * 2;
+    if (nbyte <= 0) return;
 
-    /* Phase 2: insert silence of the aligned byte count into every channel */
-    p = (void**)self;
-    for (s32 j = 0; j < (s32)self->numChan; j++) {
-        ((void (*)(void*, s32, s32, void*))(*(void***)p[3])[6])(
-            p[3], 0, maxInsert, wrBuf);
-        memset((void*)wrBuf[0], 0, maxInsert);
-        {
-            void* chan = p[3];
-            ((void (*)(void*, s32, void*))(*(void***)chan)[8])(chan, 1, wrBuf);
-        }
-        p++;
+    for (i = 0; i < self->numChan; i++) {
+        self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_FREE, nbyte, &ck);
+        memset(ck.data, 0, nbyte);
+        self->chan[i]->vtbl->PutChunk(self->chan[i], SJ_DATA, &ck);
     }
 
     self->insertCnt -= half;
 }
 
 void adxsjd_discard_proc(ADXSJD* self) {
-    SjChunk chunk;
-    void** chanP;
+    SJCK ck;
     s32 i;
-    s32 maxDiscard;
+    s32 nbyte;
     s32 half;
 
-    chanP = (void**)self;
-    i = 0;
-    maxDiscard = self->discardCnt * 2;
+    nbyte = self->discardCnt * 2;
 
-    /* Phase 1: query free space per channel and take the minimum */
-    for (; i < (s32)self->numChan; i++) {
-        ((void (*)(void*, s32, s32, void*))(*(void***)chanP[3])[6])(
-            chanP[3], 1, 0x7FFFFFFF, &chunk);
-        maxDiscard = (maxDiscard < (s32)chunk.len) ? maxDiscard : (s32)chunk.len;
-        {
-            void* chan = chanP[3];
-            ((void (*)(void*, s32, void*))(*(void***)chan)[7])(chan, 1, &chunk);
-        }
-        chanP++;
+    /* The smallest chunk any channel can take or give */
+    for (i = 0; i < self->numChan; i++) {
+        self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_DATA, 0x7FFFFFFF, &ck);
+        nbyte = (nbyte < ck.len) ? nbyte : ck.len;
+        self->chan[i]->vtbl->UngetChunk(self->chan[i], SJ_DATA, &ck);
     }
 
-    /* Guard uses the same halving as below; MWCC folds (/2)*2 onto the
-     * sign-biased intermediate */
-    half = maxDiscard / 2;
-    maxDiscard = half * 2;
-    if (maxDiscard <= 0) return;
+    half = nbyte / 2;
+    nbyte = half * 2;
+    if (nbyte <= 0) return;
 
-    /* Phase 2: discard the aligned byte count from every channel */
-    chanP = (void**)self;
-    for (s32 j = 0; j < (s32)self->numChan; j++) {
-        void* chan = chanP[3];
-        ((void (*)(void*, s32, s32, void*))(*(void***)chan)[6])(chan, 1, maxDiscard, &chunk);
-        {
-            void* chan2 = chanP[3];
-            ((void (*)(void*, s32, void*))(*(void***)chan2)[8])(chan2, 0, &chunk);
-        }
-        chanP++;
+    for (i = 0; i < self->numChan; i++) {
+        self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_DATA, nbyte, &ck);
+        self->chan[i]->vtbl->PutChunk(self->chan[i], SJ_FREE, &ck);
     }
 
     self->discardCnt -= half;
 }
 
 void ADXSJD_ExecServer(void) {
-    u8* work = (u8*)adxsjd_init_cnt;
-    int i;
+    s32 i;
 
-    /* Pre-server callback (indirect through stored function pointer) */
-    {
-        void (**preCb)(void*) = (void (**)(void*))(work + 0x04);
-        if (*preCb != NULL) {
-            (*preCb)(*(void**)(work + 0x08));
+    if (adxsjd_svr_start_cb != NULL) {
+        adxsjd_svr_start_cb(adxsjd_svr_start_cb_obj);
+    }
+
+    for (i = 0; i < 16; i++) {
+        if (adxsjd_obj[i].inUse == 1) {
+            adxsjd_exec_hndl(&adxsjd_obj[i]);
         }
     }
 
-    /* Process each handle slot */
-    {
-        ADXSJD* arr = (ADXSJD*)(work + 0x18);
-        for (i = 0; i < 16; i++) {
-            ADXSJD* sjd = &arr[i];
-            if (arr[i].inUse == 1) {
-                adxsjd_exec_hndl(sjd);
-            }
-        }
-    }
-
-    /* Post-server callback */
-    {
-        void (**postCb)(void*) = (void (**)(void*))(work + 0x0C);
-        if (*postCb != NULL) {
-            (*postCb)(*(void**)(work + 0x10));
-        }
+    if (adxsjd_svr_end_cb != NULL) {
+        adxsjd_svr_end_cb(adxsjd_svr_end_cb_obj);
     }
 }
 
-u32 ADXSJD_GetDecDtLen(ADXSJD* self) { return self->totalDtLen; }
+s32 ADXSJD_GetDecDtLen(ADXSJD* self) { return self->totalDtLen; }
 
-u32 ADXSJD_GetDecNumSmpl(ADXSJD* self) { return self->totalSmpl; }
+s32 ADXSJD_GetDecNumSmpl(ADXSJD* self) { return self->totalSmpl; }
 
-void ADXSJD_SetDecPos(ADXSJD* self, u32 val) { self->decPos = val; }
+void ADXSJD_SetDecPos(ADXSJD* self, s32 val) { self->decPos = val; }
 
-void ADXSJD_SetLnkSw(ADXSJD* self, u32 val) {
+void ADXSJD_SetLnkSw(ADXSJD* self, s32 val) {
     self->lnkSw = val;
     ADXB_SetLnkSw(self->adxb, val);
 }
@@ -756,71 +593,70 @@ void ADXSJD_SetDefFmt(ADXSJD* self) {
     ADXB_SetDefFmt(self->adxb);
 }
 
-void ADXSJD_EntryFltFunc(ADXSJD* self, void* func, void* ctx) {
+void ADXSJD_EntryFltFunc(ADXSJD* self, ADXSJD_FLTFUNC func, void* obj) {
     self->fltFunc = func;
-    self->fltCtx = ctx;
+    self->fltObj = obj;
 }
 
-void ADXSJD_EntryTrapFunc(ADXSJD* self, void* func, void* ctx) {
+void ADXSJD_EntryTrapFunc(ADXSJD* self, ADXSJD_TRAPFUNC func, void* obj) {
     self->trapFunc = func;
-    self->trapCtx = ctx;
+    self->trapObj = obj;
 }
 
-void ADXSJD_SetTrapNumSmpl(ADXSJD* self, u32 val) { self->trapNumSmpl = val; }
+void ADXSJD_SetTrapNumSmpl(ADXSJD* self, s32 val) { self->trapNumSmpl = val; }
 
-void ADXSJD_SetTrapCnt(ADXSJD* self, u32 val) { self->trapCnt = val; }
+void ADXSJD_SetTrapCnt(ADXSJD* self, s32 val) { self->trapCnt = val; }
 
-void ADXSJD_SetTrapDtLen(ADXSJD* self, u32 val) { self->trapDtLen = val; }
+void ADXSJD_SetTrapDtLen(ADXSJD* self, s32 val) { self->trapDtLen = val; }
 
 s32 ADXSJD_GetFormat(ADXSJD* self) {
     return ADXB_GetFormat(self->adxb);
 }
 
-u32 ADXSJD_GetSfreq(ADXSJD* self) {
+s32 ADXSJD_GetSfreq(ADXSJD* self) {
     return ADXB_GetSfreq(self->adxb);
 }
 
-void ADXSJD_GetNumChan(ADXSJD* self) {
-    ADXB_GetNumChan(self->adxb);
+s32 ADXSJD_GetNumChan(ADXSJD* self) {
+    return ADXB_GetNumChan(self->adxb);
 }
 
-void ADXSJD_GetOutBps(ADXSJD* self) {
-    ADXB_GetOutBps(self->adxb);
+s32 ADXSJD_GetOutBps(ADXSJD* self) {
+    return ADXB_GetOutBps(self->adxb);
 }
 
-u32 ADXSJD_GetBlkSmpl(ADXSJD* self) {
+s32 ADXSJD_GetBlkSmpl(ADXSJD* self) {
     return ADXB_GetBlkSmpl(self->adxb);
 }
 
-u32 ADXSJD_GetTotalNumSmpl(ADXSJD* self) {
+s32 ADXSJD_GetTotalNumSmpl(ADXSJD* self) {
     return ADXB_GetTotalNumSmpl(self->adxb);
 }
 
-s16 ADXSJD_GetNumLoop(ADXSJD* self) {
+s32 ADXSJD_GetNumLoop(ADXSJD* self) {
     return ADXB_GetNumLoop(self->adxb);
 }
 
-u32 ADXSJD_GetLpStartPos(ADXSJD* self) {
+s32 ADXSJD_GetLpStartPos(ADXSJD* self) {
     return ADXB_GetLpStartPos(self->adxb);
 }
 
-u32 ADXSJD_GetLpStartOfst(ADXSJD* self) {
+s32 ADXSJD_GetLpStartOfst(ADXSJD* self) {
     if (self == NULL) return 0;
-    return ADXB_GetLpStartOfst((u32)self->adxb);
+    return ADXB_GetLpStartOfst(self->adxb);
 }
 
-u32 ADXSJD_GetLpEndPos(ADXSJD* self) {
+s32 ADXSJD_GetLpEndPos(ADXSJD* self) {
     return ADXB_GetLpEndPos(self->adxb);
 }
 
-u32 ADXSJD_GetLpEndOfst(ADXSJD* self) {
+s32 ADXSJD_GetLpEndOfst(ADXSJD* self) {
     return ADXB_GetLpEndOfst(self->adxb);
 }
 
 s32 ADXSJD_GetDefOutVol(ADXSJD* self) {
     if (ADXB_GetAinfLen(self->adxb) > 0) {
-        u8 st = (u8)self->status;
-        if ((u8)(st - 2) <= 1) {
+        if (self->status == 2 || self->status == 3) {
             return ADXB_GetDefOutVol(self->adxb);
         }
     }
@@ -829,15 +665,14 @@ s32 ADXSJD_GetDefOutVol(ADXSJD* self) {
 
 s32 ADXSJD_GetDefPan(ADXSJD* self, s32 pan) {
     if (ADXB_GetAinfLen(self->adxb) > 0) {
-        u8 st = (u8)self->status;
-        if ((u8)(st - 2) <= 1) {
+        if (self->status == 2 || self->status == 3) {
             return ADXB_GetDefPan(self->adxb, pan);
         }
     }
     return -128;
 }
 
-void* ADXSJD_GetSpsdInfo(ADXSJD* self) { return (void*)(&self->spsd[0]); }
+u8* ADXSJD_GetSpsdInfo(ADXSJD* self) { return self->spsd; }
 
 void ADXSJD_TakeSnapshot(ADXSJD* self) {
     ADXB_TakeSnapshot(self->adxb);
@@ -846,8 +681,3 @@ void ADXSJD_TakeSnapshot(ADXSJD* self) {
 void ADXSJD_RestoreSnapshot(ADXSJD* self) {
     ADXB_RestoreSnapshot(self->adxb);
 }
-
-/* .bss: reverse retail order for MWCC emission. */
-u8 adxsjd_obj[0xB40];
-u32 adxsjd_link_sw_cb;                        // name-guess: see forward declaration
-volatile u32 adxsjd_init_cnt[5];

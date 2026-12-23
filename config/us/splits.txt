@@ -4853,7 +4853,7 @@ CriWare/src/adx/adxt/adx_bau.c:
 	.text       start:0x8039B2E8 end:0x8039C310
 
 	.data        start:0x80565e50 end:0x80566050
-	.rodata        start:0x80519110 end:0x8051914c
+	.rodata        start:0x80519110 end:0x80519120
 CriWare/src/adx/wiirna/rna_crs.c:
 	.text       start:0x8039C310 end:0x8039C318
 
@@ -4866,7 +4866,7 @@ CriWare/src/adx/wiirna/ax_rna.c:
 
 	.bss        start:0x805f2c00 end:0x805f3a50
 	.data        start:0x80566050 end:0x805660d0
-	.rodata        start:0x8051914c end:0x805196d0
+	.rodata        start:0x80519120 end:0x805196d0
 CriWare/src/adx/adxt/srcwii/adx_mwii.c:
 	.text       start:0x8039DD7C end:0x8039E5F4
 

@@ -1,795 +1,21 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_bsc
+// ADX basic decoder: decodes one block of ADX, WAV, AIFF, AU, SPSD or AHX data per call.
+// libs/CriWare/src/adx/adxt/adx_bsc.c
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
+#include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 #include "libs/CriWare/src/adx/adxt/adx_xpnd.h"
 
-/* AHX callback pointers at 0x5348..0x5354 now belong to adx_bahx. */
-/* adxb_ahx_in_sj / dec_smpl / term_supply / exec_one are imported there. */
-/* No local storage here; keep these four lines for stable source lines. */
-/* (The callback pool starts at skg_init_count/ahxsetextfunc.)          */
-static u32 skg_init_count;
-extern void (*ahxsetextfunc)(void*, void*);
-extern void (*pl2encodefunc)(void*, s16, void*, void*);
-extern void (*pl2resetfunc)(void*);
-extern unsigned char _pad_805E5368[8];
-extern u32 adxb_err_mode[2];
-extern u8 adxb_obj[0x1000];
-__declspec(section ".data") __attribute__((aligned(8))) u32 adxb_force_flag[2] = {1,0};
-
-
-extern void ADXPD_Init(void);
-extern void* ADXPD_Create(void);
-
-extern void ADXPD_Destroy(void* pd);
-
-extern void ADXPD_Reset(void* pd);
-extern void ADXPD_EntryMono(void* pd, void* data, s32 numBlks, void* dest, void* arg7);
-extern void ADXPD_EntrySte(void* pd, void* data, s32 num, void* dest, void* arg7);
-extern void ADXPD_EntryPl2(void* pd, void* data, s32 num, void* dest, void* arg7);
-extern void ADXPD_Start(void* pd);
-extern int ADXPD_GetStat(void* pd);
-extern int ADXPD_GetNumBlk(void* pd);
-extern void ADXPD_ExecHndl(void* pd);
-extern void ADXPD_GetDly(void* pd, void* out1, void* out2);
-extern void ADXPD_SetDly(void* pd, void* in1, void* in2);
-extern void ADXPD_GetExtPrm(void* pd, void* out1, void* out2, void* out3);
-extern void ADXPD_SetExtPrm(void* pd, s16 v1, s16 v2, s16 v3);
-
-extern s32 ADX_DecodeInfo(void* data, s32 size, void* out_audioOffset,
-    void* out_encoding, void* out_version, void* out_blockSize,
-    void* out_channelCount, void* out_sampleRate,
-    void* out_totalSamples, void* out_samplesPerBlock);
-extern s32 ADX_DecodeInfoExVer(void* data, s32 size, void* out_version, void* out_flags);
-extern s32 ADX_DecodeInfoExADPCM2(void* data, s32 size, void* out);
-extern s32 ADX_DecodeInfoExIdly(void* data, s32 size, void* out1, void* out2);
-extern s32 ADX_DecodeInfoExLoop(void* data, s32 size,
-    void* out1, void* out2, void* out3, void* out4,
-    void* out5, void* out6, void* out7);
-extern s32 ADX_DecodeInfoAinf(void* data, s32 size,
-    void* out1, void* out2, void* out3, void* out4);
-extern void ADXPD_SetCoef(void* pd, u32 sampleRate, s16 coef);
-extern int ADXB_CheckSpsd(void* data);
-extern int ADXB_CheckWav(void* data);
-extern int ADXB_CheckAiff(void* data);
-extern int ADXB_CheckAu(void* data);
-extern s32 ADXB_DecodeHeaderSpsd(void* adxb, void* data, void* out_encoding);
-extern s32 ADXB_DecodeHeaderWav(void* adxb, void* data, void* out_encoding);
-extern s32 ADXB_DecodeHeaderAiff(void* adxb, void* data, void* out_encoding);
-extern s32 ADXB_DecodeHeaderAu(void* adxb, void* data, void* out_encoding);
-extern void ADXB_ExecOneAhx(void* adxb);
-extern void ADXB_ExecOneSpsd(void* adxb);
-extern void ADXB_ExecOneAiff(void* adxb);
-extern void ADXB_ExecOneAu(void* adxb);
-extern void ADXB_ExecOneWav(void* adxb);
-extern void ADXCRS_Lock(void);
-extern void ADXCRS_Unlock(void);
-
-extern void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
-
-extern const s16 ahx_key_table[];
-
-extern const char adxbsc_error_messages[];
-extern void ADXERR_CallErrFunc1_(const char* msg);
-extern void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
-
-
-/* Forward declarations */
-int adxb_get_key(ADXB* adxb, void* data, void* out_key1, void* out_key2, void* out_key3);
-s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding);
-
-static s16 SKG_GenerateKey(u8* data, s16 len, s16* key1, s16* key2, s16* key3) {
-    s16 x1;
-    s16 x2;
-    s16 x3;
-    int i;
-
-    if (skg_init_count == 0) {
-        skg_init_count = skg_init_count + 1;
-    }
-
-    *key1 = 0;
-    *key2 = 0;
-    *key3 = 0;
-
-    if (data == NULL && len <= 0) {
-        return 0;
-    }
-
-    x1 = 0x4A1D;
-    for (i = 0; i < len; i++) {
-        u32 m = (u32)((s32)x1 * (s32)ahx_key_table[0x80 + (s8)data[i]]);
-        u32 b = m << 22;
-        u32 s = m >> 31;
-        u32 t = (b - s);
-        t = (t << 10) | (t >> 22);
-        t = t + s;
-        x1 = ahx_key_table[t];
-    }
-
-    x2 = 0x53FF;
-    for (i = 0; i < len; i++) {
-        u32 m = (u32)((s32)x2 * (s32)ahx_key_table[0x80 + (s8)data[i]]);
-        u32 b = m << 22;
-        u32 s = m >> 31;
-        u32 t = (b - s);
-        t = (t << 10) | (t >> 22);
-        t = t + s;
-        x2 = ahx_key_table[t];
-    }
-
-    x3 = 0x5DC1;
-    for (i = 0; i < len; i++) {
-        u32 m = (u32)((s32)x3 * (s32)ahx_key_table[0x80 + (s8)data[i]]);
-        u32 b = m << 22;
-        u32 s = m >> 31;
-        u32 t = (b - s);
-        t = (t << 10) | (t >> 22);
-        t = t + s;
-        x3 = ahx_key_table[t];
-    }
-
-    *key1 = x1;
-    *key2 = x2;
-    *key3 = x3;
-
-    return 0;
-}
-
-u32 ADXB_GetDecErrMode(void) { return adxb_err_mode[0]; }
-
-void ADXB_Init(void) {
-    u8* p = (u8*)&skg_init_count;
-    ADXPD_Init();
-    (*(volatile u32*)p)++;
-    memset(p + 0x20, 0, 0x1000);
-    *(u32*)(p + 0x18) = 0;
-}
-
-u32 adxb_DefGetWr(ADXB* self, u32* out1, u32* out2, u32* out3) {
-    *out1 = self->decPos;
-    *out2 = (u32)self->workBuf - self->decPos;
-    *out3 = self->totalSmpl - self->readSmpl;
-    return (u32)self->pcmBuf;
-}
-
-void adxb_DefAddWr(ADXB* self, u32 unused, u32 addend) {
-    self->decPos += addend;
-    self->readSmpl += addend;
-}
-
-void* ADXB_Create(void* arg0, void* pcmBuf, void* workBuf, void* workSize) {
-    int i;
-    ADXB* slot;
-    ADXB* p;
-
-    p = (ADXB*)adxb_obj;
-    for (i = 0; i < 16; i++) {
-        if (p->state == 0) break;
-        p++;
-    }
-    if (i == 16) return NULL;
-
-    slot = (ADXB*)adxb_obj + i;
-    memset(slot, 0, 0x100);
-    slot->state = 1;
-
-    {
-        void* pd = ADXPD_Create();
-        slot->pd = pd;
-        if (pd == NULL) {
-            if (slot != NULL) {
-                slot->pd = NULL;
-                ADXPD_Destroy(pd);
-                memset(slot, 0, 0x100);
-                slot->state = 0;
-            }
-            return NULL;
-        }
-    }
-
-    slot->ctx = arg0;
-    slot->pcmBuf = pcmBuf;
-    slot->workBuf = workBuf;
-    slot->workSize = (u32)workSize;
-    slot->getWr = (void*)adxb_DefGetWr;
-    slot->getWrCtx = slot;
-    slot->endCb = (void*)adxb_DefAddWr;
-    slot->endCbCtx = slot;
-    slot->ainfLen = 0;
-    slot->defOutVol = 0;
-    slot->defPan[0] = -0x80;
-    slot->defPan[1] = -0x80;
-    memset(&slot->loopTbl[0], 0, 0x10);
-    return slot;
-}
-
-void ADXB_Destroy(ADXB* self) {
-    void* pd;
-    if (self == NULL) return;
-    pd = self->pd;
-    self->pd = NULL;
-    ADXPD_Destroy(pd);
-    memset(self, 0, 0x100);
-    self->state = 0;
-}
-
-int adxb_get_key(ADXB* adxb, void* data, void* out_key1, void* out_key2, void* out_key3) {
-    ADXB* p = (ADXB*)adxb;
-    s16* k3 = (s16*)out_key3;
-    s16* k2 = (s16*)out_key2;
-    s16* k1 = (s16*)out_key1;
-    s16* defKeys = (s16*)((u8*)&skg_init_count + 0x10);
-
-    if (adxb_force_flag[0] == 0) {
-        if (p->version < 4) {
-            *k1 = 0;
-            *k2 = 0;
-            *k3 = 0;
-        } else if (p->flags >= 0x10) {
-            char buf[16];
-            CRICRW_Sprintf(buf, 16, adxbsc_error_messages + 0xA7, data);
-            SKG_GenerateKey((u8*)buf, 8, k1, k2, k3);
-        } else if (p->flags >= 8) {
-            if (p->key[0] == 0 && p->key[1] == 0 && p->key[2] == 0) {
-                p->key[0] = defKeys[0];
-                p->key[1] = defKeys[1];
-                p->key[2] = defKeys[2];
-            }
-            *k1 = p->key[0];
-            *k2 = p->key[1];
-            *k3 = p->key[2];
-        } else {
-            *k1 = 0;
-            *k2 = 0;
-            *k3 = 0;
-        }
-    } else {
-        if (p->version < 4) {
-            if (p->key[0] == 0 && p->key[1] == 0 && p->key[2] == 0 &&
-                defKeys[0] == 0 && defKeys[1] == 0 && defKeys[2] == 0) {
-                *k1 = 0;
-                *k2 = 0;
-                *k3 = 0;
-                return 0;
-            }
-            *k1 = -0x1000;
-            *k2 = -0x7F24;
-            *k3 = 0x7FFF;
-            ADXERR_CallErrFunc1_(adxbsc_error_messages + 0xAC);
-            return -1;
-        } else {
-            if (p->key[0] == 0 && p->key[1] == 0 && p->key[2] == 0) {
-                p->key[0] = defKeys[0];
-                p->key[1] = defKeys[1];
-                p->key[2] = defKeys[2];
-            }
-            *k1 = p->key[0];
-            *k2 = p->key[1];
-            *k3 = p->key[2];
-        }
-    }
-    return 0;
-}
-
-/* Local declaration order controls MWCC's two-pass stack-slot packing
- * (small scalars backward first, then aggregates/words backward); this
- * order reproduces the retail frame exactly. key[0] is the zero-init
- * scratch passed to the 0x805E535C callback; key[1..3] take the keys. */
-s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding) {
-    ADXB* p = (ADXB*)adxb;
-    s16 key[4];
-    u32 dly1;
-    u32 dly2;
-    s16 hp;
-    s16 l1;
-    s16 l2;
-    s16 l3;
-
-    if (((u32)data & 1) != 0 && adxb_err_mode[0] == 0) {
-        ADXERR_CallErrFunc2_(adxbsc_error_messages, adxbsc_error_messages + 0x1F);
-        return -1;
-    }
-
-    p->hdrDone = 1;
-
-    if (ADX_DecodeInfo(data, (s32)out_encoding, &hp,
-            &p->encoding, &p->bitPerSmpl, &p->blkByte, &p->numChan,
-            &p->sfreq, &p->totalSmpl, &p->blkSmpl) < 0) {
-        return 0;
-    }
-
-    if (p->encoding > 4) {
-        if (p->ainf == NULL) {
-            ADXERR_CallErrFunc2_(adxbsc_error_messages + 0x3E, adxbsc_error_messages + 0x5E);
-            return -1;
-        }
-
-        p->bitPerSmpl = 8;
-        p->blkByte = p->numChan * 192;
-        p->blkSmpl = 96;
-        p->fmt = 10;
-        p->coefPos = 0;
-        p->numLoop = 0;
-        p->lpType = 0;
-        p->lpInsNsmpl = 0;
-        p->lpStartPos = 0;
-        p->lpStartOfst = 0;
-        p->lpEndPos = 0;
-        p->lpEndOfst = 0;
-        p->readSmpl = 0;
-
-        if (ADX_DecodeInfoExVer(data, (s32)out_encoding, &p->version, &p->flags) < 0) {
-            return 0;
-        }
-
-        key[0] = 0;
-
-        if (adxb_get_key(adxb, (void*)p->totalSmpl, &key[1], &key[2], &key[3]) < 0) {
-            return -1;
-        }
-
-        if (ahxsetextfunc != NULL) {
-            ahxsetextfunc(p->ainf, &key[0]);
-        }
-    } else {
-        if (ADX_DecodeInfoExVer(data, (s32)out_encoding, &p->version, &p->flags) < 0) {
-            return 0;
-        }
-
-        if (adxb_get_key(adxb, (void*)p->totalSmpl, &l1, &l2, &l3) < 0) {
-            return -1;
-        }
-
-        ADXPD_SetExtPrm(p->pd, l1, l2, l3);
-
-        if (ADX_DecodeInfoExADPCM2(data, (s32)out_encoding, &p->coefPos) < 0) {
-            return 0;
-        }
-
-        if (ADX_DecodeInfoExIdly(data, (s32)out_encoding, &dly1, &dly2) < 0) {
-            return 0;
-        }
-
-        ADXPD_SetCoef(p->pd, p->sfreq, p->coefPos);
-        ADXPD_SetDly(p->pd, &dly1, &dly2);
-        /* Loop/ainf header info results are intentionally unchecked. */
-        ADX_DecodeInfoExLoop(data, (s32)out_encoding,
-            &p->lpInsNsmpl, &p->numLoop, &p->lpType, &p->lpStartPos,
-            &p->lpStartOfst, &p->lpEndPos, &p->lpEndOfst);
-        ADX_DecodeInfoAinf(data, (s32)out_encoding,
-            &p->ainfLen, &p->loopTbl[0], &p->defOutVol, &p->defPan[0]);
-        p->fmt = 0;
-    }
-
-    p->blkSmplW = p->numChan;
-    p->blkSmplP = p->blkByte;
-    p->blkByteW = p->blkSmpl;
-    p->pcmBase = (u32)p->pcmBuf;
-    p->pcmBufSize = (u32)p->workBuf;
-    p->chByte = p->workSize;
-    p->decPos = 0;
-
-    return hp;
-}
-
-void ADXB_SetDefFmt(ADXB* self) {
-    self->fmt = 0;
-}
-
-void ADXB_SetDefPrm(ADXB* self);
-void criware_eu_8038A864(ADXB* self) {
-    self->fmt = self->defFmt;
-    ADXB_SetDefPrm(self);
-}
-
-void ADXB_SetDefPrm(ADXB* self) {
-    ADXB* p = (ADXB*)self;
-
-    p->hdrDone = 1;
-    p->sfreq = 48000;
-    p->numChan = 2;
-    p->bitPerSmpl = 16;
-    p->totalSmpl = 0x7fffffff;
-    p->blkByte = 0x7f;
-    p->blkSmpl = 0x400;
-    p->blkSmplW = 2;
-    p->blkSmplP = 0x7f;
-    p->blkByteW = 0x400;
-    p->pcmBase = (u32)p->pcmBuf;
-    p->pcmBufSize = (u32)p->workBuf;
-    p->chByte = p->workSize;
-    p->decPos = 0;
-    p->coefPos = 0;
-    p->numLoop = 0;
-    p->lpType = 0;
-    p->lpInsNsmpl = 0;
-    p->lpStartPos = 0;
-    p->lpStartOfst = 0;
-    p->lpEndPos = 0;
-    p->lpEndOfst = 0;
-    p->readSmpl = 0;
-    p->version = 0;
-    p->flags = 0;
-}
-
-s32 ADXB_DecodeHeader(ADXB* adxb, void* data, void* out_encoding) {
-    ADXB* p = (ADXB*)adxb;
-    u8* d = (u8*)data;
-    u16 magic;
-
-    p->ainfLen = 0;
-    p->defOutVol = 0;
-    p->defPan[0] = -128;
-    p->defPan[1] = -128;
-    memset(&p->loopTbl[0], 0, 16);
-
-    magic = (u16)((d[0] << 8) | d[1]);
-
-    if (magic == 0x8000) {
-        return ADXB_DecodeHeaderAdx(adxb, data, out_encoding);
-    }
-    if (ADXB_CheckSpsd(data)) {
-        return ADXB_DecodeHeaderSpsd(adxb, data, out_encoding);
-    }
-    if (ADXB_CheckWav(data)) {
-        return ADXB_DecodeHeaderWav(adxb, data, out_encoding);
-    }
-    if (ADXB_CheckAiff(data)) {
-        return ADXB_DecodeHeaderAiff(adxb, data, out_encoding);
-    }
-    if (ADXB_CheckAu(data)) {
-        return ADXB_DecodeHeaderAu(adxb, data, out_encoding);
-    }
-    return -1;
-}
-
-void ADXB_EntryGetWrFunc(ADXB* self, void* func, void* ctx) {
-    self->getWr = func;
-    self->getWrCtx = ctx;
-}
-
-u32 ADXB_GetPcmBuf(ADXB* self) { return (u32)self->pcmBuf; }
-
-s16 ADXB_GetFormat(ADXB* self) { return self->fmt; }
-
-u32 ADXB_GetSfreq(ADXB* self) { return self->sfreq; }
-
-s32 ADXB_GetNumChan(ADXB* self) {
-    int ch = (u8)self->numChan;
-    if (ch == 1 && self->field_0xe0 != 0)
-        return 2;
-    if (self == NULL) {
-        ADXERR_CallErrFunc1_(adxbsc_error_messages + 0x81);
-        return -1;
-    }
-    return (s8)ch;
-}
-
-s16 ADXB_GetFmtBps(ADXB* self) {
-    return self->bitPerSmpl;
-}
-
-s32 ADXB_GetOutBps(ADXB* self) {
-    s16 val = self->fmt;
-    if (val == 0) return 0x10;
-    if (val == 2) {
-        s16 sub = self->fmtSub;
-        if (sub == 2) return 4;
-        if (sub == 1) return 8;
-        return 0x10;
-    }
-    if (val == 1) {
-        s16 sub = self->fmtSub;
-        if (sub == 2) return 4;
-        return 0x10;
-    }
-    return 0x10;
-}
-
-u32 ADXB_GetBlkSmpl(ADXB* self) { return self->blkSmpl; }
-
-u32 ADXB_GetTotalNumSmpl(ADXB* self) { return self->totalSmpl; }
-
-s16 ADXB_GetNumLoop(ADXB* self) { return self->numLoop; }
-
-u32 ADXB_GetLpStartPos(ADXB* self) { return self->lpStartPos; }
-
-u32 ADXB_GetLpStartOfst(ADXB* self) {
-    if (self == NULL) return 0;
-    return self->lpStartOfst;
-}
-
-u32 ADXB_GetLpEndPos(ADXB* self) { return self->lpEndPos; }
-
-u32 ADXB_GetLpEndOfst(ADXB* self) { return self->lpEndOfst; }
-
-u32 ADXB_GetAinfLen(ADXB* self) { return self->ainfLen; }
-
-s16 ADXB_GetDefOutVol(ADXB* self) { return self->defOutVol; }
-
-s16 ADXB_GetDefPan(ADXB* self, u32 idx) {
-    return self->defPan[idx];
-}
-
-void ADXB_TakeSnapshot(ADXB* self) {
-    ADXPD_GetDly(self->pd, &self->dly[0], &self->dly2[0]);
-    ADXPD_GetExtPrm(self->pd, &self->extPrm[0], &self->extPrm[1], &self->extPrm[2]);
-}
-
-void ADXB_RestoreSnapshot(ADXB* self) {
-    ADXPD_SetDly(self->pd, (u32*)&self->dly[0], (u32*)&self->dly2[0]);
-    ADXPD_SetExtPrm(self->pd,
-        self->extPrm[0],
-        self->extPrm[1],
-        self->extPrm[2]);
-}
-
-void ADXB_SetLnkSw(ADXB* self, int val) {
-    if (val == 0) {
-        self->lnkSw = 0;
-    } else {
-        self->lnkSw = 1;
-    }
-}
-
-u32 ADXB_GetStat(ADXB* self) { return self->stat; }
-
-void ADXB_EntryData(ADXB* self, void* data, int size) {
-    ADXB* p = (ADXB*)self;
-    if (p->fmt == 0) {
-        s32 q;
-        p->data = data;
-        q = size / p->blkByte;
-        p->field_0x74 = 0;
-        p->maxBlks = q;
-    } else {
-        s32 t = p->bitPerSmpl;
-        s32 ch = p->numChan;
-        s32 q = size / ((t / 8) * ch);
-        p->data = data;
-        p->field_0x74 = 0;
-        p->maxBlks = q;
-    }
-    p->decNumSmpl = 0;
-    p->decDtLen = 0;
-    p->field_0xf4 = 0;
-    p->prevDecDtLen = 0;
-}
-
-void ADXB_Start(ADXB* self) {
-    if (self->stat != 0) return;
-    self->stat = 1;
-}
-
-void ADXB_Stop(ADXB* self) {
-    if (self->field_0xe0 != 0) {
-        pl2resetfunc(self);
-    }
-    ADXPD_Stop(self->pd);
-    self->stat = 0;
-}
-
-void ADXB_Reset(ADXB* self) {
-    if ((int)self->stat == 3) {
-        ADXPD_Reset(self->pd);
-        self->decPos = 0;
-        self->stat = 0;
-    }
-}
-
-u32 ADXB_GetDecDtLen(ADXB* self) { return self->decDtLen; }
-
-u32 ADXB_GetDecNumSmpl(ADXB* self) { return self->decNumSmpl; }
-
-void ADXB_EvokeDecode(ADXB* adxb) {
-    s32 blkSize, wrPos, pcmOfst, pcmBufSize, blkSmpl, maxBlks, availWrPos;
-    s32 tmp, numBlks, endAdj, decodeEnd, deSize, availBlks;
-
-    blkSize = adxb->blkByteW;
-    wrPos = adxb->wrPos;
-    pcmOfst = adxb->pcmOfst;
-    pcmBufSize = adxb->pcmBufSize;
-    blkSmpl = adxb->blkSmplW;
-    maxBlks = (s32)adxb->maxBlks;
-    availWrPos = adxb->maxWrPos;
-    numBlks = (wrPos + blkSize - 1) / blkSize;
-    endAdj = (blkSize - 1) - ((wrPos + blkSize - 1) % blkSize);
-    decodeEnd = (pcmBufSize - pcmOfst + blkSize - 1) / blkSize;
-    deSize = decodeEnd * blkSize;
-    maxBlks = maxBlks / blkSmpl;
-
-    if (numBlks < decodeEnd) {
-        if (pcmOfst + deSize - endAdj < pcmBufSize) {
-            decodeEnd++;
-        }
-    }
-
-    if (wrPos < availWrPos) {
-        availWrPos += endAdj;
-    }
-    availBlks = availWrPos / blkSize;
-    if (maxBlks > availBlks) maxBlks = availBlks;
-    if (maxBlks > numBlks) maxBlks = numBlks;
-    if (maxBlks > decodeEnd) maxBlks = decodeEnd;
-
-    if (blkSmpl == 2) {
-        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
-        s16* rbuf = lbuf + adxb->chByte;
-        void* pd = adxb->pd;
-        ADXPD_EntrySte(pd, adxb->data, maxBlks << 1, lbuf, rbuf);
-        ADXPD_Start(pd);
-    } else if ((s32)adxb->field_0xe0 != 0) {
-        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
-        s16* rbuf = lbuf + adxb->chByte;
-        void* pd = adxb->pd;
-        ADXPD_EntryPl2(pd, adxb->data, maxBlks, lbuf, rbuf);
-        ADXPD_Start(pd);
-    } else {
-        s16* lbuf = (s16*)adxb->pcmBase + adxb->pcmOfst;
-        void* pd = adxb->pd;
-        ADXPD_EntryMono(pd, adxb->data, maxBlks, lbuf, NULL);
-        ADXPD_Start(pd);
-    }
-}
-
-void ADXB_EndDecode(ADXB* adxb) {
-    ADXB* p;
-    s32 blkSize, wrPos, numBlkSmpl;
-    u32 pcmOfst, pcmBase;
-    s32 pcmBufSize;
-    u32 workBufSize;
-    s32 tmp, endAdj2, numBlks, numBlkPD, decSmpl, decDtLen, pcmEnd, samplesLeft;
-    int i;
-
-    p = adxb;
-    blkSize = p->blkByteW;
-    wrPos = p->wrPos;
-    numBlkSmpl = p->blkSmplP;
-    pcmOfst = (u32)p->pcmOfst;
-    pcmBase = p->pcmBase;
-    pcmBufSize = (s32)p->workBuf;
-    workBufSize = p->workSize;
-
-    tmp = wrPos + blkSize - 1;
-    endAdj2 = (blkSize - 1) - (tmp % blkSize);
-    numBlks = tmp / blkSize;
-
-    numBlkPD = ADXPD_GetNumBlk(p->pd);
-    decSmpl = (numBlkPD * blkSize) / numBlkSmpl;
-    if (numBlks * (s32)(u32)p->blkSmplW <= numBlkPD) {
-        decSmpl -= endAdj2;
-    }
-    decDtLen = numBlkPD * numBlkSmpl;
-
-    p->decNumSmpl = (u32)decSmpl;
-    p->decDtLen = (u32)decDtLen;
-
-    pcmEnd = pcmOfst + decSmpl;
-    if (pcmEnd < pcmBufSize) return;
-
-    samplesLeft = pcmEnd - pcmBufSize;
-
-    if (p->blkSmplW == 2 || (s32)p->field_0xe0 != 0) {
-        {
-            s16* d = (s16*)pcmBase;
-            const s16* s = (const s16*)(pcmBase + (pcmBufSize << 1));
-            int i;
-            for (i = samplesLeft; i > 0; i--) {
-                *d++ = *s++;
-            }
-        }
-        {
-            s16* d = (s16*)(pcmBase + (workBufSize << 1));
-            const s16* s = (const s16*)(pcmBase + ((workBufSize + pcmBufSize) << 1));
-            int i;
-            for (i = samplesLeft; i > 0; i--) {
-                *d++ = *s++;
-            }
-        }
-    } else {
-        s16* d = (s16*)pcmBase;
-        const s16* s = (const s16*)(pcmBase + (pcmBufSize << 1));
-        int i;
-        for (i = samplesLeft; i > 0; i--) {
-            *d++ = *s++;
-        }
-    }
-}
-
-void ADXB_ExecOneAdx(ADXB* adxb) {
-    ADXB* p = (ADXB*)adxb;
-
-    if ((int)p->stat == 1) {
-        if (ADXPD_GetStat(p->pd) == 0) {
-            void (*getWr)(void*, u32*, u32*, u32*);
-            void* ctx;
-
-            getWr = (void (*)(void*, u32*, u32*, u32*))p->getWr;
-            ctx = p->getWrCtx;
-            getWr(ctx, (u32*)&p->pcmOfst, (u32*)&p->maxWrPos, (u32*)&p->wrPos);
-            ADXB_EvokeDecode(adxb);
-            p->stat = 2;
-        }
-    }
-
-    if ((int)p->stat == 2) {
-        ADXPD_ExecHndl(p->pd);
-        if (ADXPD_GetStat(p->pd) == 3) {
-            if ((int)p->field_0xe0 != 0) {
-                int i;
-                ADXPD* pd2 = p->pd;
-                ADXCRS_Lock();
-                for (i = 0; i < (int)(pd2->numBlk << 5); i++) {
-                    s16* buf1 = pd2->out1;
-                    s16* buf2 = pd2->out2;
-                    pl2encodefunc(adxb,
-                        buf1[i],
-                        (u8*)buf1 + (i << 1), (u8*)buf2 + (i << 1));
-                }
-                ADXCRS_Unlock();
-            }
-            ADXB_EndDecode(adxb);
-            ADXPD_Reset(p->pd);
-            {
-                void (*eosCb)(void*, u32, u32);
-                void* eosCtx;
-                eosCb = (void (*)(void*, u32, u32))p->endCb;
-                eosCtx = p->endCbCtx;
-                eosCb(eosCtx, p->decDtLen, p->decNumSmpl);
-            }
-            p->stat = 3;
-        }
-    }
-}
-
-void ADXB_ExecHndl(ADXB* adxb) {
-    ADXB* p = (ADXB*)adxb;
-    s16 fmt = p->fmt;
-
-    if (fmt == 0) {
-        ADXB_ExecOneAdx(adxb);
-    } else if (fmt == 0xA) {
-        ADXB_ExecOneAhx(adxb);
-    } else if (fmt == 2) {
-        ADXB_ExecOneSpsd(adxb);
-    } else if (fmt == 3) {
-        ADXB_ExecOneAiff(adxb);
-    } else if (fmt == 4) {
-        ADXB_ExecOneAu(adxb);
-    } else if (fmt == 1) {
-        ADXB_ExecOneWav(adxb);
-    }
-
-    {
-        void (*wrCb)(void*, s32, s32);
-        wrCb = (void (*)(void*, s32, s32))p->wrCb;
-        if (wrCb != NULL) {
-            s32 decodedSmpl, dataLen, prevLen, diff;
-            prevLen = (s32)p->prevDecDtLen;
-            dataLen = (s32)p->decDtLen;
-            decodedSmpl = (s32)p->decNumSmpl;
-            diff = dataLen - prevLen;
-            if (diff < 0) {
-                diff = (0x7FFFFFFF - prevLen) + dataLen;
-            }
-            wrCb(p->wrCbCtx, diff, p->numChan * (decodedSmpl << 1));
-            p->prevDecDtLen = p->decDtLen;
-        }
-    }
-}
-
-/* .bss: definitions after the code, reverse retail order for MWCC emission. */
-u8 adxb_obj[0x1000];
-u32 adxb_err_mode[2];
-unsigned char _pad_805E5368[8];
-void (*pl2resetfunc)(void*);
-void (*pl2encodefunc)(void*, s16, void*, void*);
-void (*ahxsetextfunc)(void*, void*);
-
-/* Retail .rodata 0x80516B30..0x80517408: shared AHX key table and
- * ADXB error/version strings, emitted by this TU in link order. */
-const s16 ahx_key_table[] = {
+void ADXCRS_Lock(void);
+void ADXCRS_Unlock(void);
+void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
+void ADXERR_CallErrFunc1_(const char* msg);
+void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
+
+#define ADXB_NUM_HN 16
+
+/* Primes the decode keys are picked from. */
+const s16 skg_prim_tbl[] = {
     16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453, 16477, 16481, 16487, 16493,
     16519, 16529, 16547, 16553, 16561, 16567, 16573, 16603, 16607, 16619, 16631, 16633,
     16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703, 16729, 16741, 16747,
@@ -878,20 +104,651 @@ const s16 ahx_key_table[] = {
     26641, 26647, 26669, 26681,
 };
 
-const char adxbsc_error_messages[0xD8] = {
-    0x45,0x30,0x34,0x31,0x30,0x32,0x35,0x30,0x31,0x20,0x61,0x64,0x78,0x73,0x6A,0x64,
-    0x5F,0x64,0x65,0x63,0x6F,0x64,0x65,0x5F,0x70,0x72,0x65,0x70,0x3A,0x20,0x00,0x54,
-    0x68,0x65,0x20,0x64,0x61,0x74,0x61,0x20,0x61,0x6C,0x69,0x67,0x6E,0x6D,0x65,0x6E,
-    0x74,0x20,0x69,0x73,0x20,0x69,0x6C,0x6C,0x65,0x67,0x61,0x6C,0x2E,0x00,0x45,0x31,
-    0x30,0x36,0x30,0x31,0x30,0x31,0x20,0x41,0x44,0x58,0x42,0x5F,0x44,0x65,0x63,0x6F,
-    0x64,0x65,0x48,0x65,0x61,0x64,0x65,0x72,0x41,0x64,0x78,0x3A,0x20,0x00,0x63,0x61,
-    0x6E,0x27,0x74,0x20,0x70,0x6C,0x61,0x79,0x20,0x41,0x48,0x58,0x20,0x64,0x61,0x74,
-    0x61,0x20,0x62,0x79,0x20,0x74,0x68,0x69,0x73,0x20,0x68,0x61,0x6E,0x64,0x6C,0x65,
-    0x00,0x45,0x32,0x30,0x30,0x35,0x30,0x34,0x32,0x37,0x30,0x31,0x20,0x3A,0x20,0x4E,
-    0x55,0x4C,0x4C,0x20,0x70,0x6F,0x69,0x6E,0x74,0x65,0x72,0x20,0x69,0x73,0x20,0x70,
-    0x61,0x73,0x73,0x65,0x64,0x2E,0x00,0x25,0x30,0x38,0x58,0x00,0x45,0x30,0x39,0x30,
-    0x39,0x30,0x34,0x30,0x20,0x3A,0x20,0x43,0x61,0x6E,0x20,0x6E,0x6F,0x74,0x20,0x70,
-    0x6C,0x61,0x79,0x20,0x74,0x68,0x65,0x20,0x6F,0x6C,0x64,0x20,0x66,0x6F,0x72,0x6D,
-    0x61,0x74,0x2E,0x00,0x00,0x00,0x00,0x00
-};
+/* 1 = decode data of any version with the keys of the handle */
+s32 adxb_force_flag = 1;
 
+static s32 skg_init_count = 0;
+void (*ahxsetextfunc)(struct AHXSJD* ahxsjd, s16* key) = NULL;
+void (*pl2encodefunc)(ADXB* self, s16 smpl, s16* out1, s16* out2) = NULL;
+void (*pl2resetfunc)(ADXB* self) = NULL;
+s16 adxb_def_k0 = 0;
+s16 adxb_def_km = 0;
+s16 adxb_def_ka = 0;
+s32 adxb_dec_err_mode = 0;
+ADXB adxb_obj[ADXB_NUM_HN] = {0};
+
+/* Turns a key string into the three ADX decode keys. */
+static s32 SKG_GenerateKey(const char* str, s32 len, s16* k0, s16* km, s16* ka) {
+    s16 key0;
+    s16 keym;
+    s16 keya;
+    s32 i;
+
+    if (skg_init_count == 0) {
+        skg_init_count++;
+    }
+
+    *k0 = 0;
+    *km = 0;
+    *ka = 0;
+    if (str == NULL && len <= 0) return 0;
+
+    key0 = 0x4A1D;
+    for (i = 0; i < len; i++) {
+        key0 = skg_prim_tbl[(key0 * skg_prim_tbl[0x80 + str[i]]) % SKG_TBL_SIZE];
+    }
+    keym = 0x53FF;
+    for (i = 0; i < len; i++) {
+        keym = skg_prim_tbl[(keym * skg_prim_tbl[0x80 + str[i]]) % SKG_TBL_SIZE];
+    }
+    keya = 0x5DC1;
+    for (i = 0; i < len; i++) {
+        keya = skg_prim_tbl[(keya * skg_prim_tbl[0x80 + str[i]]) % SKG_TBL_SIZE];
+    }
+    *k0 = key0;
+    *km = keym;
+    *ka = keya;
+    return 0;
+}
+
+s32 ADXB_GetDecErrMode(void) { return adxb_dec_err_mode; }
+
+void ADXB_Init(void) {
+    ADXPD_Init();
+    skg_init_count++;
+    memset(adxb_obj, 0, sizeof(adxb_obj));
+    adxb_dec_err_mode = 0;
+}
+
+s16* adxb_DefGetWr(void* obj, s32* wpos, s32* nroom, s32* ntrap) {
+    ADXB* self = obj;
+    *wpos = self->decPos;
+    *nroom = self->pcmBufSmpl - self->decPos;
+    *ntrap = self->totalSmpl - self->readSmpl;
+    return self->pcmBuf;
+}
+
+void adxb_DefAddWr(void* obj, s32 ndata, s32 nsmpl) {
+    ADXB* self = obj;
+    self->decPos += nsmpl;
+    self->readSmpl += nsmpl;
+}
+
+static inline void adxb_Destroy(ADXB* self) {
+    ADXPD* pd;
+    if (self == NULL) return;
+    pd = self->pd;
+    self->pd = NULL;
+    ADXPD_Destroy(pd);
+    memset(self, 0, sizeof(*self));
+    self->used = 0;
+}
+
+ADXB* ADXB_Create(s32 maxChan, s16* pcmBuf, s32 bufSmpl, s32 bufDist) {
+    s32 i;
+    ADXB* self;
+
+    for (i = 0; i < ADXB_NUM_HN; i++) {
+        if (adxb_obj[i].used == 0) break;
+    }
+    if (i == ADXB_NUM_HN) return NULL;
+
+    self = &adxb_obj[i];
+    memset(self, 0, sizeof(*self));
+    self->used = 1;
+    self->pd = ADXPD_Create();
+    if (self->pd == NULL) {
+        adxb_Destroy(self);
+        return NULL;
+    }
+    self->maxChan = maxChan;
+    self->pcmBuf = pcmBuf;
+    self->pcmBufSmpl = bufSmpl;
+    self->pcmBufDist = bufDist;
+    self->getWr = adxb_DefGetWr;
+    self->getWrObj = self;
+    self->addWr = adxb_DefAddWr;
+    self->addWrObj = self;
+    self->ainfLen = 0;
+    self->defOutVol = 0;
+    self->defPan[0] = -128;
+    self->defPan[1] = -128;
+    memset(self->loopTbl, 0, sizeof(self->loopTbl));
+    return self;
+}
+
+void ADXB_Destroy(ADXB* self) {
+    adxb_Destroy(self);
+}
+
+s32 adxb_get_key(ADXB* self, s32 totalSmpl, s16* k0, s16* km, s16* ka);
+
+s32 ADXB_DecodeHeaderAdx(ADXB* self, u8* data, s32 size) {
+    s16 key[4];
+    s16 dly1[2];
+    s16 dly2[2];
+    s16 hp;
+    s16 l1;
+    s16 l2;
+    s16 l3;
+
+    if (((u32)data & 1) != 0 && adxb_dec_err_mode == 0) {
+        ADXERR_CallErrFunc2_("E04102501 adxsjd_decode_prep: ", "The data alignment is illegal.");
+        return -1;
+    }
+
+    self->hdrDone = 1;
+
+    if (ADX_DecodeInfo(data, size, &hp,
+            &self->encoding, &self->bitPerSmpl, &self->blkByte, &self->numChan,
+            &self->sfreq, &self->totalSmpl, &self->blkSmpl) < 0) {
+        return 0;
+    }
+
+    if (self->encoding > 4) {
+        if (self->ahxsjd == NULL) {
+            ADXERR_CallErrFunc2_("E1060101 ADXB_DecodeHeaderAdx: ", "can't play AHX data by this handle");
+            return -1;
+        }
+
+        self->bitPerSmpl = 8;
+        self->blkByte = self->numChan * 192;
+        self->blkSmpl = 96;
+        self->fmt = ADXB_FMT_AHX;
+        self->coefPos = 0;
+        self->numLoop = 0;
+        self->lpType = 0;
+        self->lpInsNsmpl = 0;
+        self->lpStartPos = 0;
+        self->lpStartOfst = 0;
+        self->lpEndPos = 0;
+        self->lpEndOfst = 0;
+        self->readSmpl = 0;
+
+        if (ADX_DecodeInfoExVer(data, size, &self->version, &self->flags) < 0) {
+            return 0;
+        }
+
+        key[0] = 0;
+
+        if (adxb_get_key(self, self->totalSmpl, &key[1], &key[2], &key[3]) < 0) {
+            return -1;
+        }
+
+        if (ahxsetextfunc != NULL) {
+            ahxsetextfunc(self->ahxsjd, key);
+        }
+    } else {
+        if (ADX_DecodeInfoExVer(data, size, &self->version, &self->flags) < 0) {
+            return 0;
+        }
+
+        if (adxb_get_key(self, self->totalSmpl, &l1, &l2, &l3) < 0) {
+            return -1;
+        }
+
+        ADXPD_SetExtPrm(self->pd, l1, l2, l3);
+
+        if (ADX_DecodeInfoExADPCM2(data, size, &self->coefPos) < 0) {
+            return 0;
+        }
+
+        if (ADX_DecodeInfoExIdly(data, size, dly1, dly2) < 0) {
+            return 0;
+        }
+
+        ADXPD_SetCoef(self->pd, self->sfreq, self->coefPos);
+        ADXPD_SetDly(self->pd, dly1, dly2);
+        /* Loop/ainf header info results are intentionally unchecked. */
+        ADX_DecodeInfoExLoop(data, size,
+            &self->lpInsNsmpl, &self->numLoop, &self->lpType, &self->lpStartPos,
+            &self->lpStartOfst, &self->lpEndPos, &self->lpEndOfst);
+        ADX_DecodeInfoAinf(data, size,
+            &self->ainfLen, self->loopTbl, &self->defOutVol, self->defPan);
+        self->fmt = ADXB_FMT_ADX;
+    }
+
+    self->decNumChan = self->numChan;
+    self->decBlkByte = self->blkByte;
+    self->decBlkSmpl = self->blkSmpl;
+    self->decBuf = self->pcmBuf;
+    self->decBufSmpl = self->pcmBufSmpl;
+    self->decBufDist = self->pcmBufDist;
+    self->decPos = 0;
+
+    return hp;
+}
+
+void ADXB_SetDefFmt(ADXB* self) {
+    self->fmt = 0;
+}
+
+void criware_eu_8038A864(ADXB* self) {
+    self->fmt = self->defFmt;
+    ADXB_SetDefPrm(self);
+}
+
+void ADXB_SetDefPrm(ADXB* self) {
+    self->hdrDone = 1;
+    self->sfreq = 48000;
+    self->numChan = 2;
+    self->bitPerSmpl = 16;
+    self->totalSmpl = 0x7fffffff;
+    self->blkByte = 0x7f;
+    self->blkSmpl = 0x400;
+    self->decNumChan = 2;
+    self->decBlkByte = 0x7f;
+    self->decBlkSmpl = 0x400;
+    self->decBuf = self->pcmBuf;
+    self->decBufSmpl = self->pcmBufSmpl;
+    self->decBufDist = self->pcmBufDist;
+    self->decPos = 0;
+    self->coefPos = 0;
+    self->numLoop = 0;
+    self->lpType = 0;
+    self->lpInsNsmpl = 0;
+    self->lpStartPos = 0;
+    self->lpStartOfst = 0;
+    self->lpEndPos = 0;
+    self->lpEndOfst = 0;
+    self->readSmpl = 0;
+    self->version = 0;
+    self->flags = 0;
+}
+
+s32 ADXB_DecodeHeader(ADXB* self, u8* data, s32 size) {
+    u16 magic;
+
+    self->ainfLen = 0;
+    self->defOutVol = 0;
+    self->defPan[0] = -128;
+    self->defPan[1] = -128;
+    memset(self->loopTbl, 0, 16);
+
+    magic = (u16)((data[0] << 8) | data[1]);
+
+    if (magic == 0x8000) {
+        return ADXB_DecodeHeaderAdx(self, data, size);
+    }
+    if (ADXB_CheckSpsd(data)) {
+        return ADXB_DecodeHeaderSpsd(self, data, size);
+    }
+    if (ADXB_CheckWav(data)) {
+        return ADXB_DecodeHeaderWav(self, data, size);
+    }
+    if (ADXB_CheckAiff(data)) {
+        return ADXB_DecodeHeaderAiff(self, data, size);
+    }
+    if (ADXB_CheckAu(data)) {
+        return ADXB_DecodeHeaderAu(self, data, size);
+    }
+    return -1;
+}
+
+void ADXB_EntryGetWrFunc(ADXB* self, ADXB_GETWR func, void* obj) {
+    self->getWr = func;
+    self->getWrObj = obj;
+}
+
+s16* ADXB_GetPcmBuf(ADXB* self) { return self->pcmBuf; }
+
+s32 ADXB_GetFormat(ADXB* self) { return self->fmt; }
+
+s32 ADXB_GetSfreq(ADXB* self) { return self->sfreq; }
+
+s32 ADXB_GetNumChan(ADXB* self) {
+    int ch = (u8)self->numChan;
+    if (ch == 1 && self->pl2 != NULL)
+        return 2;
+    if (self == NULL) {
+        ADXERR_CallErrFunc1_("E2005042701 : NULL pointer is passed.");
+        return -1;
+    }
+    return (s8)ch;
+}
+
+s32 ADXB_GetFmtBps(ADXB* self) {
+    return self->bitPerSmpl;
+}
+
+s32 ADXB_GetOutBps(ADXB* self) {
+    s16 val = self->fmt;
+    if (val == 0) return 0x10;
+    if (val == 2) {
+        s16 sub = self->fmtSub;
+        if (sub == 2) return 4;
+        if (sub == 1) return 8;
+        return 0x10;
+    }
+    if (val == 1) {
+        s16 sub = self->fmtSub;
+        if (sub == 2) return 4;
+        return 0x10;
+    }
+    return 0x10;
+}
+
+s32 ADXB_GetBlkSmpl(ADXB* self) { return self->blkSmpl; }
+
+s32 ADXB_GetTotalNumSmpl(ADXB* self) { return self->totalSmpl; }
+
+s32 ADXB_GetNumLoop(ADXB* self) { return self->numLoop; }
+
+s32 ADXB_GetLpStartPos(ADXB* self) { return self->lpStartPos; }
+
+s32 ADXB_GetLpStartOfst(ADXB* self) {
+    if (self == NULL) return 0;
+    return self->lpStartOfst;
+}
+
+s32 ADXB_GetLpEndPos(ADXB* self) { return self->lpEndPos; }
+
+s32 ADXB_GetLpEndOfst(ADXB* self) { return self->lpEndOfst; }
+
+s32 ADXB_GetAinfLen(ADXB* self) { return self->ainfLen; }
+
+s32 ADXB_GetDefOutVol(ADXB* self) { return self->defOutVol; }
+
+s32 ADXB_GetDefPan(ADXB* self, s32 ch) {
+    return self->defPan[ch];
+}
+
+void ADXB_TakeSnapshot(ADXB* self) {
+    ADXPD_GetDly(self->pd, self->dly, self->dly2);
+    ADXPD_GetExtPrm(self->pd, &self->extPrm[0], &self->extPrm[1], &self->extPrm[2]);
+}
+
+void ADXB_RestoreSnapshot(ADXB* self) {
+    ADXPD_SetDly(self->pd, self->dly, self->dly2);
+    ADXPD_SetExtPrm(self->pd,
+        self->extPrm[0],
+        self->extPrm[1],
+        self->extPrm[2]);
+}
+
+s32 adxb_get_key(ADXB* self, s32 totalSmpl, s16* k0, s16* km, s16* ka) {
+    if (adxb_force_flag == 0) {
+        if (self->version < 4) {
+            *k0 = 0;
+            *km = 0;
+            *ka = 0;
+        } else if (self->flags >= 0x10) {
+            char buf[16];
+            CRICRW_Sprintf(buf, 16, "%08X", totalSmpl);
+            SKG_GenerateKey(buf, 8, k0, km, ka);
+        } else if (self->flags >= 8) {
+            if (self->key[0] == 0 && self->key[1] == 0 && self->key[2] == 0) {
+                self->key[0] = adxb_def_k0;
+                self->key[1] = adxb_def_km;
+                self->key[2] = adxb_def_ka;
+            }
+            *k0 = self->key[0];
+            *km = self->key[1];
+            *ka = self->key[2];
+        } else {
+            *k0 = 0;
+            *km = 0;
+            *ka = 0;
+        }
+    } else {
+        if (self->version < 4) {
+            if (self->key[0] == 0 && self->key[1] == 0 && self->key[2] == 0 &&
+                adxb_def_k0 == 0 && adxb_def_km == 0 && adxb_def_ka == 0) {
+                *k0 = 0;
+                *km = 0;
+                *ka = 0;
+                return 0;
+            }
+            *k0 = -0x1000;
+            *km = -0x7F24;
+            *ka = 0x7FFF;
+            ADXERR_CallErrFunc1_("E0909040 : Can not play the old format.");
+            return -1;
+        } else {
+            if (self->key[0] == 0 && self->key[1] == 0 && self->key[2] == 0) {
+                self->key[0] = adxb_def_k0;
+                self->key[1] = adxb_def_km;
+                self->key[2] = adxb_def_ka;
+            }
+            *k0 = self->key[0];
+            *km = self->key[1];
+            *ka = self->key[2];
+        }
+    }
+    return 0;
+}
+
+void ADXB_SetLnkSw(ADXB* self, s32 sw) {
+    if (sw == 0) {
+        self->lnkSw = 0;
+    } else {
+        self->lnkSw = 1;
+    }
+}
+
+s32 ADXB_GetStat(ADXB* self) { return self->stat; }
+
+void ADXB_EntryData(ADXB* self, const u8* data, s32 size) {
+    if (self->fmt == 0) {
+        s32 q;
+        self->data = data;
+        q = size / self->blkByte;
+        self->field_0x74 = 0;
+        self->maxBlks = q;
+    } else {
+        s32 t = self->bitPerSmpl;
+        s32 ch = self->numChan;
+        s32 q = size / ((t / 8) * ch);
+        self->data = data;
+        self->field_0x74 = 0;
+        self->maxBlks = q;
+    }
+    self->decNumSmpl = 0;
+    self->decDtLen = 0;
+    self->field_0xf4 = 0;
+    self->prevDecDtLen = 0;
+}
+
+void ADXB_Start(ADXB* self) {
+    if (self->stat != 0) return;
+    self->stat = 1;
+}
+
+void ADXB_Stop(ADXB* self) {
+    if (self->pl2 != NULL) {
+        pl2resetfunc(self);
+    }
+    ADXPD_Stop(self->pd);
+    self->stat = 0;
+}
+
+void ADXB_Reset(ADXB* self) {
+    if (self->stat == 3) {
+        ADXPD_Reset(self->pd);
+        self->decPos = 0;
+        self->stat = 0;
+    }
+}
+
+s32 ADXB_GetDecDtLen(ADXB* self) { return self->decDtLen; }
+
+s32 ADXB_GetDecNumSmpl(ADXB* self) { return self->decNumSmpl; }
+
+/* Where the block being decoded goes. */
+static inline s16* adxb_GetWrPtr(const ADXB* self) {
+    return self->decBuf + self->wrPos;
+}
+
+void ADXB_EvokeDecode(ADXB* self) {
+    ADXPD* pd;
+    s32 nblk;
+    s32 over;
+    s32 bufSmpl;
+    s32 numChan;
+    s32 ntrap;
+    s32 trapBlk;
+    s32 nroom;
+    s32 endBlk;
+    s32 wpos;
+    s32 blkSmpl;
+    s32 endSmpl;
+
+    blkSmpl = self->decBlkSmpl;
+    ntrap = self->wrTrap;
+    wpos = self->wrPos;
+    bufSmpl = self->decBufSmpl;
+    numChan = self->decNumChan;
+    nblk = self->maxBlks;
+    nroom = self->wrRoom;
+    trapBlk = (ntrap + blkSmpl - 1) / blkSmpl;
+    over = blkSmpl - 1 - (ntrap + blkSmpl - 1) % blkSmpl;
+    endBlk = (bufSmpl - wpos + blkSmpl - 1) / blkSmpl;
+    nblk /= numChan;
+    endSmpl = endBlk * blkSmpl;
+
+    if (trapBlk < endBlk && wpos + endSmpl - over < bufSmpl) {
+        endBlk++;
+    }
+    if (ntrap < nroom) {
+        nroom += over;
+    }
+    if (nblk > nroom / blkSmpl) nblk = nroom / blkSmpl;
+    if (nblk > trapBlk) nblk = trapBlk;
+    if (nblk > endBlk) nblk = endBlk;
+
+    if (numChan == 2) {
+        s16* out1 = adxb_GetWrPtr(self);
+        s16* out2 = out1 + self->decBufDist;
+        pd = self->pd;
+        ADXPD_EntrySte(pd, self->data, nblk * 2, out1, out2);
+        ADXPD_Start(pd);
+    } else if (self->pl2 != NULL) {
+        s16* out1 = adxb_GetWrPtr(self);
+        s16* out2 = out1 + self->decBufDist;
+        pd = self->pd;
+        ADXPD_EntryPl2(pd, self->data, nblk, out1, out2);
+        ADXPD_Start(pd);
+    } else {
+        s16* out1 = adxb_GetWrPtr(self);
+        pd = self->pd;
+        ADXPD_EntryMono(pd, self->data, nblk, out1, NULL);
+        ADXPD_Start(pd);
+    }
+}
+
+void ADXB_EndDecode(ADXB* self) {
+    s32 blkSmpl = self->decBlkSmpl;
+    s32 ntrap = self->wrTrap;
+    s32 blkByte = self->decBlkByte;
+    s32 wpos = self->wrPos;
+    s16* buf = self->decBuf;
+    s32 bufSmpl = self->pcmBufSmpl;
+    s32 dist = self->pcmBufDist;
+    s32 over = blkSmpl - 1 - (blkSmpl + ntrap - 1) % blkSmpl;
+    s32 trapBlk;
+    s32 nblk;
+    s32 nsmpl;
+
+    nblk = ADXPD_GetNumBlk(self->pd);
+    trapBlk = (blkSmpl + ntrap - 1) / blkSmpl;
+    nsmpl = nblk * blkSmpl / self->decNumChan;
+    if (trapBlk * self->decNumChan <= nblk) {
+        nsmpl -= over;
+    }
+    self->decNumSmpl = nsmpl;
+    self->decDtLen = nblk * blkByte;
+
+    /* The last block may run past the end of the buffer: move that part to the front. */
+    wpos += nsmpl;
+    if (wpos >= bufSmpl) {
+        s32 i;
+        const s16* src;
+        s16* dst;
+
+        wpos -= bufSmpl;
+        if (self->decNumChan == 2 || self->pl2 != NULL) {
+            i = wpos;
+            src = buf + bufSmpl;
+            dst = buf;
+            for (; i > 0; i--) {
+                *dst++ = *src++;
+            }
+            i = wpos;
+            src = buf + (dist + bufSmpl);
+            dst = buf + dist;
+            for (; i > 0; i--) {
+                *dst++ = *src++;
+            }
+        } else {
+            i = wpos;
+            src = buf + bufSmpl;
+            dst = buf;
+            for (; i > 0; i--) {
+                *dst++ = *src++;
+            }
+        }
+    }
+}
+
+void ADXB_ExecOneAdx(ADXB* self) {
+    if (self->stat == ADXB_STAT_START) {
+        if (ADXPD_GetStat(self->pd) == 0) {
+            self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom, &self->wrTrap);
+            ADXB_EvokeDecode(self);
+            self->stat = ADXB_STAT_DECODE;
+        }
+    }
+
+    if (self->stat == ADXB_STAT_DECODE) {
+        ADXPD_ExecHndl(self->pd);
+        if (ADXPD_GetStat(self->pd) == 3) {
+            if (self->pl2 != NULL) {
+                s32 i;
+                ADXPD* pd = self->pd;
+                ADXCRS_Lock();
+                for (i = 0; i < pd->numBlk * 32; i++) {
+                    s16* out1 = pd->out1;
+                    s16* out2 = pd->out2;
+                    pl2encodefunc(self, out1[i], &out1[i], &out2[i]);
+                }
+                ADXCRS_Unlock();
+            }
+            ADXB_EndDecode(self);
+            ADXPD_Reset(self->pd);
+            self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
+            self->stat = ADXB_STAT_END;
+        }
+    }
+}
+
+void ADXB_ExecHndl(ADXB* self) {
+    if (self->fmt == ADXB_FMT_ADX) {
+        ADXB_ExecOneAdx(self);
+    } else if (self->fmt == ADXB_FMT_AHX) {
+        ADXB_ExecOneAhx(self);
+    } else if (self->fmt == ADXB_FMT_SPSD) {
+        ADXB_ExecOneSpsd(self);
+    } else if (self->fmt == ADXB_FMT_AIFF) {
+        ADXB_ExecOneAiff(self);
+    } else if (self->fmt == ADXB_FMT_AU) {
+        ADXB_ExecOneAu(self);
+    } else if (self->fmt == ADXB_FMT_WAV) {
+        ADXB_ExecOneWav(self);
+    }
+
+    if (self->wrCb != NULL) {
+        s32 nsmpl;
+        s32 dtLen;
+        s32 prev;
+        s32 ndata;
+        prev = self->prevDecDtLen;
+        dtLen = self->decDtLen;
+        nsmpl = self->decNumSmpl;
+        ndata = dtLen - prev;
+        if (ndata < 0) {
+            ndata = 0x7FFFFFFF - prev + dtLen;
+        }
+        self->wrCb(self->wrCbObj, ndata, self->numChan * (nsmpl * 2));
+        self->prevDecDtLen = self->decDtLen;
+    }
+}

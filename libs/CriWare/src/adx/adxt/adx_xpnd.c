@@ -2,16 +2,17 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 #include "libs/CriWare/src/adx/adxt/adx_xpnd.h"
 
-void* memset(void* s, int c, size_t n);
+
 ADXPD adxpd_obj[16];
 u32 adxpd_internal_error;
 void ADXPD_Init(void) {
     memset(adxpd_obj, 0, sizeof(adxpd_obj));
 }
 
-void* ADXPD_Create(void) {
+ADXPD* ADXPD_Create(void) {
     ADXPD* p = adxpd_obj;
     s32 count = 0;
 
@@ -27,84 +28,84 @@ void* ADXPD_Create(void) {
         ADXPD* slot = &adxpd_obj[count];
         memset(slot, 0, sizeof(*slot));
         slot->inUse = 1;
-        slot->index = (u32)count;
+        slot->index = count;
         slot->field_0x08 = 0;
         slot->stat = 0;
-        ADX_GetCoefficient((void*)500, (void*)44100, &slot->coef[0], &slot->coef[1]);
-        memset(&slot->dly, 0, 8);
+        ADX_GetCoefficient(500, 44100, &slot->coef[0], &slot->coef[1]);
+        memset(slot->dly, 0, sizeof(slot->dly));
         return slot;
     }
 }
 
-void ADXPD_SetCoef(ADXPD* self, void* tbl, void* idx) {
-    ADX_GetCoefficient(idx, tbl, &self->coef[0], &self->coef[1]);
+void ADXPD_SetCoef(ADXPD* self, s32 sfreq, s16 cutoff) {
+    ADX_GetCoefficient(cutoff, sfreq, &self->coef[0], &self->coef[1]);
 }
 
-void ADXPD_SetDly(ADXPD* self, s16* a, s16* b) {
-    self->dly[0][0] = a[0];
-    self->dly[0][1] = b[0];
-    self->dly[1][0] = a[1];
-    self->dly[1][1] = b[1];
+void ADXPD_SetDly(ADXPD* self, s16* dly1, s16* dly2) {
+    self->dly[0][0] = dly1[0];
+    self->dly[0][1] = dly2[0];
+    self->dly[1][0] = dly1[1];
+    self->dly[1][1] = dly2[1];
 }
 
-void ADXPD_GetDly(ADXPD* self, s16* a, s16* b) {
-    a[0] = self->dly[0][0];
-    b[0] = self->dly[0][1];
-    a[1] = self->dly[1][0];
-    b[1] = self->dly[1][1];
+void ADXPD_GetDly(ADXPD* self, s16* dly1, s16* dly2) {
+    dly1[0] = self->dly[0][0];
+    dly2[0] = self->dly[0][1];
+    dly1[1] = self->dly[1][0];
+    dly2[1] = self->dly[1][1];
 }
 
-void ADXPD_SetExtPrm(ADXPD* self, s16 a, s16 b, s16 c) {
-    self->extPrm[0] = a;
-    self->extPrm[1] = b;
-    self->extPrm[2] = c;
+void ADXPD_SetExtPrm(ADXPD* self, s16 k0, s16 km, s16 ka) {
+    self->extPrm[0] = k0;
+    self->extPrm[1] = km;
+    self->extPrm[2] = ka;
 }
 
-void ADXPD_GetExtPrm(ADXPD* self, s16* out1, s16* out2, s16* out3) {
-    *out1 = self->extPrm[0];
-    *out2 = self->extPrm[1];
-    *out3 = self->extPrm[2];
+void ADXPD_GetExtPrm(ADXPD* self, s16* k0, s16* km, s16* ka) {
+    *k0 = self->extPrm[0];
+    *km = self->extPrm[1];
+    *ka = self->extPrm[2];
 }
 
 void ADXPD_Destroy(ADXPD* self) {
     if (self == NULL) return;
     self->inUse = 0;
-    memset(self, 0, 0x3c);
+    memset(self, 0, sizeof(*self));
 }
 
-u32 ADXPD_GetStat(ADXPD* self) { return self->stat; }
+s32 ADXPD_GetStat(ADXPD* self) { return self->stat; }
 
-int ADXPD_EntryMono(ADXPD* p, int r4, int r5, int r6, int r7) {
-    if ((int)p->stat == 0) {
-        p->mode = 1;
-        p->in = (const u8*)r4;
-        p->blkNum = r5;
-        p->out1 = (s16*)r6;
-        p->out2 = (s16*)r7;
+s32 ADXPD_EntryMono(ADXPD* self, const u8* data, s32 nblk, s16* out1, s16* out2) {
+    if (self->stat == 0) {
+        self->mode = 1;
+        self->in = data;
+        self->blkNum = nblk;
+        self->out1 = out1;
+        self->out2 = out2;
         return 1;
     }
     return 0;
 }
 
-int ADXPD_EntrySte(ADXPD* p, int r4, int r5, int r6, int r7) {
-    if ((int)p->stat == 0) {
-        p->mode = 2;
-        p->in = (const u8*)r4;
-        p->blkNum = r5;
-        p->out1 = (s16*)r6;
-        p->out2 = (s16*)r7;
+s32 ADXPD_EntrySte(ADXPD* self, const u8* data, s32 nblk, s16* out1, s16* out2) {
+    if (self->stat == 0) {
+        self->mode = 2;
+        self->in = data;
+        self->blkNum = nblk;
+        self->out1 = out1;
+        self->out2 = out2;
         return 1;
     }
     return 0;
 }
 
-int ADXPD_EntryPl2(ADXPD* p, int r4, int r5, int r6, int r7) {
-    if ((int)p->stat == 0) {
-        p->mode = 1;
-        p->in = (const u8*)r4;
-        p->blkNum = r5;
-        p->out1 = (s16*)r6;
-        p->out2 = (s16*)r7;
+s32 ADXPD_EntryPl2(ADXPD* self, const u8* data, s32 nblk, s16* out1, s16* out2) {
+    if (self->stat == 0) {
+        self->mode = 1;
+        self->in = data;
+        self->blkNum = nblk;
+        self->out1 = out1;
+        self->out2 = out2;
         return 1;
     }
     return 0;
@@ -116,44 +117,37 @@ void ADXPD_Start(ADXPD* self) {
     self->stat = 1;
 }
 
-void* memset(void* s, int c, size_t n);
 void ADXPD_Stop(ADXPD* self) {
     self->stat = 0;
-    memset(self->dly, 0, 8);
+    memset(self->dly, 0, sizeof(self->dly));
 }
 
 void ADXPD_Reset(ADXPD* self) {
-    if ((s32)self->stat == 3) {
+    if (self->stat == 3) {
         self->stat = 0;
     }
 }
 
-u32 ADXPD_GetNumBlk(ADXPD* self) { return self->numBlk; }
-
-extern int ADX_DecodeMono4(const u8* in, int nblocks, s16* out, s16* prev,
-                           s16 c1, s16 c2, s16* hist, s16 scale, s16 pitch);
-extern int ADX_DecodeSte4(const u8* in, int nblocks, s16* out1, s16* prev1,
-                          s16* out2, s16* prev2, s16 c1, s16 c2,
-                          s16* hist, s16 v1, s16 v2);
+s32 ADXPD_GetNumBlk(ADXPD* self) { return self->numBlk; }
 
 void ADXPD_ExecHndl(ADXPD* self) {
-    if ((s32)self->stat == 1) {
+    if (self->stat == 1) {
         self->stat = 2;
     }
-    if ((s32)self->stat == 2) {
+    if (self->stat == 2) {
         s32 r;
         s32 t;
         s32 sign;
         if (self->mode == 1) {
             s16 pitch = self->extPrm[2];
-            r = ADX_DecodeMono4(self->in, self->blkNum,
+            r = ADX_DecodeMono4((s8*)self->in, self->blkNum,
                                 self->out1, &self->dly[0][0],
                                 self->coef[0], self->coef[1],
                                 &self->extPrm[0], self->extPrm[1],
                                 pitch);
             self->numBlk = r;
         } else {
-            r = ADX_DecodeSte4(self->in, self->blkNum,
+            r = ADX_DecodeSte4((s8*)self->in, self->blkNum,
                                self->out1, &self->dly[0][0],
                                self->out2, &self->dly[1][0],
                                self->coef[0], self->coef[1],

@@ -3,9 +3,12 @@
 
 #include <harness_catalog.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
+#include "libs/CriWare/src/adx/ahx/ahx_ftbl.h"
+#include "libs/CriWare/src/adx/ahx/ahx_wtbl.h"
 
 typedef struct AHXSJD {
-    /*0x00*/ void* dcd;
+    /*0x00*/ AHXDCD* dcd;
     /*0x04*/ void* bsr;
     /*0x08*/ u8 initialized;
     /*0x09*/ s8 status;
@@ -30,48 +33,28 @@ typedef struct AHXSJD {
 extern const char* const volatile ahxsjd_build;  // volatile-ok: CRI *_build banner pointer; dead reads are retail (0xac), plain form DCEs them (0xa0)
 s32 ahxsjd_init_cnt;
 
-extern void AHXTBL_GetAtblInfo(u32*, u32*);
-extern void AHXTBL_GetMtblInfo(u32*, u32*);
-extern void AHXTBL_GetFtblInfo(u32*, u32*);
-extern void AHXTBL_GetWtblInfo(u32*, u32*);
-extern void AHXSJD_SetupAtbl(u32, u32);
-extern void AHXSJD_SetupMtbl(u32, u32);
-extern void AHXSJD_SetupFtbl(u32, u32);
-extern void AHXSJD_SetupWtbl(u32, u32);
-extern void AHXDCD_Init(void);
-extern void AHXDCD_Finish(void);
 extern void* AHXBSR_Create(void*, void*, s32);
 extern void AHXBSR_Destroy(void*);
 extern void AHXBSR_Restruct(void*, void*);
-extern void* AHXDCD_Create(void*, s32);
-extern void AHXDCD_Destroy(void*);
-extern void AHXDCD_Reset(void*);
-extern void AHXDCD_SetBsr(void*, void*);
-extern void AHXDCD_DecodeHeader(void*);
-extern s32 AHXDCD_DecodeFrmHdr(void*);
-extern s32 AHXDCD_IsEof(void*);
-extern s32 AHXDCD_GetOutSmpl(void*);
-extern s32 AHXDCD_GetOutBps(void*);
-extern s32 AHXDCD_DecodeData(void*, void*, s32, s32);
-extern s32 AHXDCD_GetTotalNumSmpl(void*);
-extern void AHXDCD_SetExtPrm(void*);
 extern s32 AHXBSR_Tell(void*);
 
 void AHXSJD_Init(void) {
-    u32 i0, i1;
+    f32* tbl;
+    s32 size;
 
     ahxsjd_build;
     ahxsjd_build;
 
     if (ahxsjd_init_cnt == 0) {
-        AHXTBL_GetAtblInfo(&i0, &i1);
-        AHXSJD_SetupAtbl(i0, i1);
-        AHXTBL_GetMtblInfo(&i0, &i1);
-        AHXSJD_SetupMtbl(i0, i1);
-        AHXTBL_GetFtblInfo(&i0, &i1);
-        AHXSJD_SetupFtbl(i0, i1);
-        AHXTBL_GetWtblInfo(&i0, &i1);
-        AHXSJD_SetupWtbl(i0, i1);
+        /* one pointer serves all four tables in retail */
+        AHXTBL_GetAtblInfo((ATblEntry**)&tbl, &size);
+        AHXSJD_SetupAtbl((ATblEntry*)tbl, size);
+        AHXTBL_GetMtblInfo(&tbl, &size);
+        AHXSJD_SetupMtbl(tbl, size);
+        AHXTBL_GetFtblInfo(&tbl, &size);
+        AHXSJD_SetupFtbl(tbl, size);
+        AHXTBL_GetWtblInfo(&tbl, &size);
+        AHXSJD_SetupWtbl(tbl, size);
         AHXDCD_Init();
     }
     ahxsjd_init_cnt++;
@@ -151,7 +134,7 @@ void* AHXSJD_Create(void* allocator, s32 numChannels, void* chanInfo, s32 bufSiz
 void AHXSJD_Destroy(void* self) {
     AHXSJD* sjd = (AHXSJD*)self;
     void* bsr;
-    void* dcd;
+    AHXDCD* dcd;
 
     if (sjd == NULL) return;
 
@@ -213,7 +196,7 @@ void AHXSJD_Stop(void* self) {
 //   [5]=outSmplOfst [6]=outSmplTotal         [7]=callback accumulator
 void criware_8038CB9C(AHXSJD* sjd) {
     s32 outSmpl;
-    void* dcd;
+    AHXDCD* dcd;
     s32 bytesPerSmpl;
     void* stream;
     s32 avail;
@@ -254,7 +237,7 @@ void criware_8038CB9C(AHXSJD* sjd) {
         return;
     }
 
-    s32 decoded = AHXDCD_DecodeData(dcd, (void*)outBuf[0], 0, outSmpl);
+    s32 decoded = AHXDCD_DecodeData(dcd, (s16*)outBuf[0], 0, outSmpl);
 
     // Warm-up gate: no counted output until 480 samples have accumulated.
     s32 decCount = ((s32)sjd->chanInfo[3] < 0x1E0) ? 0 : decoded;
@@ -342,8 +325,8 @@ void AHXSJD_EntryFltFunc(void* self, void* func, void* ctx) {
     ((AHXSJD*)self)->fltCtx = ctx;
 }
 
-void AHXSJD_SetExtPrm(void* self) {
-    AHXDCD_SetExtPrm(((AHXSJD*)self)->dcd);
+void AHXSJD_SetExtPrm(void* self, s16* key) {
+    AHXDCD_SetExtPrm(((AHXSJD*)self)->dcd, key);
 }
 
 void AHXSJD_SetDecSmpl(void* self, u32 val) {

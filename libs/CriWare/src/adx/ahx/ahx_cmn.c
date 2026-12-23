@@ -1,15 +1,15 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/ahx/ahx_cmn
-// Replace stubs with high-level C/C++ during decomp.
+// Tables shared by the AHX coders.
+// libs/CriWare/src/adx/ahx/ahx_cmn.c
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
 
-// name-guess: `ahx_atbl.c` records `ahxdcd_atbl` as the old name of this
-// selected-table state; JP keeps it as a 4-byte local (lbl_805E9B08).
-static u32 ahxdcd_atbl;
+static ATblEntry* ahxdcd_atbl;
 
-void AHXDCD_SetupAtbl(u32 val) { ahxdcd_atbl = val; }
+void AHXDCD_SetupAtbl(ATblEntry* tbl, s32 size) { ahxdcd_atbl = tbl; }
 
-u32 AHXCMN_SetAlcInfTbl(void* self, u32* out) {
-    *out = ahxdcd_atbl;
-    return 0x1e;
+/* Returns the number of levels the table covers. */
+s32 AHXCMN_SetAlcInfTbl(s32 no, ATblEntry** atbl) {
+    *atbl = ahxdcd_atbl;
+    return 30;
 }

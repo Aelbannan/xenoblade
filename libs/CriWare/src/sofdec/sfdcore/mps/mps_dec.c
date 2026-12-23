@@ -5,7 +5,6 @@
 
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
-int MPSLIB_CheckHn(MPS_WORK*);
 
 void MPSDEC_Init(void) {}
 void MPSDEC_Finish(void) {}
@@ -31,7 +30,6 @@ void MPS_SetPesFn(MPS_WORK *hn, void *pes_fn, void *pes_obj) {
     }
 }
 
-extern int MPSLIB_SetErr(void *, int);
 
 int MPS_CheckDelim(const u8 *buf);
 void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out);

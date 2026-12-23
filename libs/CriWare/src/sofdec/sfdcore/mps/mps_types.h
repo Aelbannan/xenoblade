@@ -67,21 +67,46 @@ typedef struct MPS_PKETHD {
     s32 payload;    /* 0xCC */
 } MPS_PKETHD;
 
+/* Error callback and the last error */
+typedef struct MPS_ERRINF {
+    void     (*fn)(void *obj, s32 err); /* 0x00 */
+    void      *obj;              /* 0x04 */
+    s32        err;              /* 0x08 */
+} MPS_ERRINF;
+
+/* MPS_WORK.stat */
+#define MPS_STAT_FREE 1
+#define MPS_STAT_USED 2
+
 typedef struct MPS_WORK {
-    u8         field_0x00[0x10]; /* 0x00 error hook / handle state */
+    s32        stat;             /* 0x00 MPS_STAT_* */
+    MPS_ERRINF err;              /* 0x04 */
     u32        field_0x10;       /* 0x10 packet-header stream count */
     u8         field_0x14[0x04]; /* 0x14 */
     MPS_PACKHD  pack;             /* 0x18 pack header */
     MPS_SYSHDR   sys;              /* 0x28 current system header */
     MPS_SYSHDR   sys_save[3];      /* 0x48 per-stream saved copies */
     MPS_PKETHD  pket;             /* 0xA8 packet header */
-    u8         field_0xd0[0x04]; /* 0xD0 */
+    s32        field_0xd0;       /* 0xD0 */
     mps_dechd_fn dec_fn;         /* 0xD4 MPS_DecHd callback */
-    u8         field_0xd8[0x0C]; /* 0xD8 */
+    s32        field_0xd8[3];    /* 0xD8 */
     void      *sys_fn;           /* 0xE4 MPS_SetSystemFn hook */
     void      *sys_obj;          /* 0xE8 */
     void      *psmap_fn;         /* 0xEC MPS_SetPsMapFn hook */
     void      *psmap_obj;        /* 0xF0 */
     void      *pes_fn;           /* 0xF4 MPS_SetPesFn hook */
     void      *pes_obj;          /* 0xF8 */
-} MPS_WORK;
+    s32        field_0xfc;       /* 0xFC */
+    u8         field_0x100[0x30]; /* 0x100 */
+} MPS_WORK;                       /* 0x130 */
+
+/* Work of the library: handed to MPS_Init, which sizes it for the number of
+ * handles the caller asks for. */
+typedef struct MPS_LIBWORK {
+    MPS_ERRINF err;              /* 0x00 errors not tied to a handle */
+    s32        numHn;            /* 0x0C */
+    MPS_WORK   hn[1];            /* 0x10 numHn handles */
+} MPS_LIBWORK;
+
+s32 MPSLIB_CheckHn(MPS_WORK *hn);
+s32 MPSLIB_SetErr(MPS_WORK *hn, s32 err);

@@ -4,11 +4,6 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
-extern s32 ADXPD_GetStat(void*);
-
-typedef void (*AdxbGetWrFn)(void*, s32*, s32*, s32*);
-typedef void (*AdxbEndCbFn)(void*, u32, u32);
-
 // Little-endian byte assembly of the (big-endian) chunk fields; the AiffSwap
 // helpers put the numeric ones back into order.
 #define AIFF_LE16(p) ((u16)((p)[0] | ((p)[1] << 8)))
@@ -86,8 +81,8 @@ u8* AIFF_GetInfo(u8* buf, u32* outFreq, u32* outNch, u32* outBps, u32* outNsmpl)
     return ssndPtr;
 }
 
-int ADXB_CheckAiff(void* buf) {
-    if (memcmp(buf, "FORM", 4) == 0 && memcmp((u8*)buf + 8, "AIFF", 4) == 0)
+s32 ADXB_CheckAiff(const u8* buf) {
+    if (memcmp(buf, "FORM", 4) == 0 && memcmp(buf + 8, "AIFF", 4) == 0)
         return 1;
     return 0;
 }
@@ -119,60 +114,58 @@ s32 ADX_DecodeInfoAiff(u8* src, s32 size, s16* outA, s8* outB, s8* outE, u8* out
     return 0;
 }
 
-s32 ADXB_DecodeHeaderAiff(void* obj, u8* src, u32 size) {
-    ADXB* adxb = (ADXB*)obj;
+s32 ADXB_DecodeHeaderAiff(ADXB* self, u8* data, s32 size) {
     s16 outA;
     s32 ret;
-    adxb->hdrDone = 1;
-    ret = ADX_DecodeInfoAiff(src, size, &outA, &adxb->encoding, &adxb->bitPerSmpl,
-                             (u8*)&adxb->blkByte, &adxb->numChan,
-                             (s32*)&adxb->sfreq, (s32*)&adxb->totalSmpl, (s32*)&adxb->blkSmpl);
+    self->hdrDone = 1;
+    ret = ADX_DecodeInfoAiff(data, size, &outA, &self->encoding, &self->bitPerSmpl,
+                             (u8*)&self->blkByte, &self->numChan,
+                             &self->sfreq, &self->totalSmpl, &self->blkSmpl);
     if (ret < 0)
         return 0;
-    adxb->coefPos = 0;
-    adxb->lpType = 0;
-    adxb->numLoop = 0;
-    adxb->lpEndOfst = 0;
-    adxb->lpEndPos = 0;
-    adxb->lpStartOfst = 0;
-    adxb->lpStartPos = 0;
-    adxb->lpInsNsmpl = 0;
-    adxb->blkSmplW = adxb->numChan;
-    adxb->blkSmplP = adxb->blkByte;
-    adxb->blkByteW = (s32)adxb->blkSmpl;
-    adxb->pcmBase = (u32)adxb->pcmBuf;
-    adxb->pcmBufSize = (s32)adxb->workBuf;
-    adxb->chByte = (s32)adxb->workSize;
-    adxb->decPos = 0;
-    adxb->readSmpl = 0;
-    adxb->fmt = 3;
-    if (adxb->bitPerSmpl == 8) {
-        adxb->fmtSub = 1;
+    self->coefPos = 0;
+    self->lpType = 0;
+    self->numLoop = 0;
+    self->lpEndOfst = 0;
+    self->lpEndPos = 0;
+    self->lpStartOfst = 0;
+    self->lpStartPos = 0;
+    self->lpInsNsmpl = 0;
+    self->decNumChan = self->numChan;
+    self->decBlkByte = self->blkByte;
+    self->decBlkSmpl = self->blkSmpl;
+    self->decBuf = self->pcmBuf;
+    self->decBufSmpl = self->pcmBufSmpl;
+    self->decBufDist = self->pcmBufDist;
+    self->decPos = 0;
+    self->readSmpl = 0;
+    self->fmt = 3;
+    if (self->bitPerSmpl == 8) {
+        self->fmtSub = 1;
     } else {
-        adxb->fmtSub = 0;
+        self->fmtSub = 0;
     }
     return outA;
 }
 
-void ADXB_ExecOneAiff16(void* obj) {
-    ADXB* adxb = (ADXB*)obj;
-    u16* src = (u16*)adxb->data;
-    if ((s32)adxb->stat == 1 && ADXPD_GetStat(adxb->pd) == 0) {
+void ADXB_ExecOneAiff16(ADXB* self) {
+    const u16* src = (const u16*)self->data;
+    if (self->stat == 1 && ADXPD_GetStat(self->pd) == 0) {
         u16* dstL;
         u16* dstR;
         s32 i;
         s32 nsmpl;
-        ((AdxbGetWrFn)adxb->getWr)(adxb->getWrCtx, &adxb->pcmOfst, &adxb->maxWrPos, &adxb->wrPos);
-        nsmpl = adxb->pcmBufSize - adxb->pcmOfst;
-        if (nsmpl > adxb->maxWrPos) {
-            nsmpl = adxb->maxWrPos;
+        self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom, &self->wrTrap);
+        nsmpl = self->decBufSmpl - self->wrPos;
+        if (nsmpl > self->wrRoom) {
+            nsmpl = self->wrRoom;
         }
-        if (nsmpl > (s32)adxb->maxBlks) {
-            nsmpl = (s32)adxb->maxBlks;
+        if (nsmpl > self->maxBlks) {
+            nsmpl = self->maxBlks;
         }
-        dstL = (u16*)adxb->pcmBase + adxb->pcmOfst;
-        if (adxb->numChan == 2) {
-            dstR = (u16*)adxb->pcmBase + (adxb->chByte + adxb->pcmOfst);
+        dstL = (u16*)self->decBuf + self->wrPos;
+        if (self->numChan == 2) {
+            dstR = (u16*)self->decBuf + (self->decBufDist + self->wrPos);
             for (i = 0; i < nsmpl; i++) {
                 dstL[i] = src[i * 2];
                 dstR[i] = src[i * 2 + 1];
@@ -182,35 +175,34 @@ void ADXB_ExecOneAiff16(void* obj) {
                 dstL[i] = src[i];
             }
         }
-        adxb->decNumSmpl = nsmpl;
-        adxb->decDtLen = adxb->numChan * (nsmpl * 2);
-        adxb->stat = 2;
+        self->decNumSmpl = nsmpl;
+        self->decDtLen = self->numChan * (nsmpl * 2);
+        self->stat = 2;
     }
-    if ((s32)adxb->stat == 2) {
-        ((AdxbEndCbFn)adxb->endCb)(adxb->endCbCtx, adxb->decDtLen, adxb->decNumSmpl);
-        adxb->stat = 3;
+    if (self->stat == 2) {
+        self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
+        self->stat = 3;
     }
 }
 
-void ADXB_ExecOneAiff8(void* obj) {
-    ADXB* adxb = (ADXB*)obj;
-    u8* src = (u8*)adxb->data;
-    if ((s32)adxb->stat == 1 && ADXPD_GetStat(adxb->pd) == 0) {
+void ADXB_ExecOneAiff8(ADXB* self) {
+    const u8* src = self->data;
+    if (self->stat == 1 && ADXPD_GetStat(self->pd) == 0) {
         u16* dstL;
         u16* dstR;
         s32 i;
         s32 nsmpl;
-        ((AdxbGetWrFn)adxb->getWr)(adxb->getWrCtx, &adxb->pcmOfst, &adxb->maxWrPos, &adxb->wrPos);
-        nsmpl = adxb->pcmBufSize - adxb->pcmOfst;
-        if (nsmpl > adxb->maxWrPos) {
-            nsmpl = adxb->maxWrPos;
+        self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom, &self->wrTrap);
+        nsmpl = self->decBufSmpl - self->wrPos;
+        if (nsmpl > self->wrRoom) {
+            nsmpl = self->wrRoom;
         }
-        if (nsmpl > (s32)adxb->maxBlks) {
-            nsmpl = (s32)adxb->maxBlks;
+        if (nsmpl > self->maxBlks) {
+            nsmpl = self->maxBlks;
         }
-        dstL = (u16*)adxb->pcmBase + adxb->pcmOfst;
-        if (adxb->numChan == 2) {
-            dstR = (u16*)adxb->pcmBase + (adxb->chByte + adxb->pcmOfst);
+        dstL = (u16*)self->decBuf + self->wrPos;
+        if (self->numChan == 2) {
+            dstR = (u16*)self->decBuf + (self->decBufDist + self->wrPos);
             for (i = 0; i < nsmpl; i++) {
                 dstL[i] = (u16)(((u32)src[i * 2] & 0xFF) << 8);
                 dstR[i] = (u16)(((u32)src[i * 2 + 1] & 0xFF) << 8);
@@ -220,21 +212,20 @@ void ADXB_ExecOneAiff8(void* obj) {
                 dstL[i] = (u16)(((u32)src[i] & 0xFF) << 8);
             }
         }
-        adxb->decNumSmpl = nsmpl;
-        adxb->decDtLen = nsmpl * adxb->numChan;
-        adxb->stat = 2;
+        self->decNumSmpl = nsmpl;
+        self->decDtLen = nsmpl * self->numChan;
+        self->stat = 2;
     }
-    if ((s32)adxb->stat == 2) {
-        ((AdxbEndCbFn)adxb->endCb)(adxb->endCbCtx, adxb->decDtLen, adxb->decNumSmpl);
-        adxb->stat = 3;
+    if (self->stat == 2) {
+        self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
+        self->stat = 3;
     }
 }
 
-void ADXB_ExecOneAiff(void* obj) {
-    ADXB* adxb = obj;
-    if ((int)adxb->fmtSub == 1) {
-        ADXB_ExecOneAiff8(adxb);
+void ADXB_ExecOneAiff(ADXB* self) {
+    if (self->fmtSub == 1) {
+        ADXB_ExecOneAiff8(self);
     } else {
-        ADXB_ExecOneAiff16(adxb);
+        ADXB_ExecOneAiff16(self);
     }
 }

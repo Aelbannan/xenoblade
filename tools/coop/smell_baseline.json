@@ -1454,9 +1454,6 @@
    "void_ptr": 6
   },
   "libs/nw4r/src/snd/snd_SoundPlayer.cpp": {},
-  "libs/nw4r/src/snd/snd_SoundPlayerAlloc.cpp": {
-   "void_ptr": 1
-  },
   "libs/nw4r/src/snd/snd_SoundStartable.cpp": {},
   "libs/nw4r/src/snd/snd_SoundSystem.cpp": {
    "void_ptr": 1

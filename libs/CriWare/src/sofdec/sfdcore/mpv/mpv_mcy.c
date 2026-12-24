@@ -314,13 +314,12 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
     u8* src0;
     u8* src1;
     s32 i;
-    u32 v0, v1, v2, v3, v4;
-    u32 w0, w1, w2, w3, w4;
+    u32 v0, w0, v1, w1, v2, w2, v3, w3, v4, w4;
     u32 a0, a1, a2, a3;
     u32 b0, b1, b2, b3;
 
-    src0 = prm->ref0;
     src1 = prm->ref1;
+    src0 = prm->ref0;
     dst = prm->dst;
     pitch = prm->pitch;
     __dcbt(src1, 0);
@@ -388,8 +387,8 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
         src1 -= 2;
         for (i = 0; i < 16; i++) {
             __dcbt(src1, pitch);
-            v0 = ((u32*)src0)[0];
-            w0 = ((u32*)src1)[0];
+            v0 = ((u16*)src0)[1];
+            w0 = ((u16*)src1)[1];
             v1 = ((u32*)src0)[1];
             w1 = ((u32*)src1)[1];
             v2 = ((u32*)src0)[2];

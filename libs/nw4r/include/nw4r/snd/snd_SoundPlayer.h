@@ -8,14 +8,6 @@
 
 #include <revolution/WPAD.h>
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
-// Retail .sdata2 constants used by the ctor pool (lbl_eu_8066A058 = 1.0f,
-// lbl_eu_8066A05C = 0.0f). Declaration only - MWCC emits sda21 relocs with
-// the retail names instead of TU-local @N pool cookies (MWCC_CASES §1b).
-
 namespace nw4r {
 namespace snd {
 

@@ -7883,3 +7883,9 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CTaskREvent::Move matches with a statement in an else that leaves no instruction, such as assigning a float to itself. Not taken: nothing shows which statement it was. The function stays open.
 - w6 round 4: CScnEnvLgtCtrl, code_804F1F18 and code_804BC9EC finished. streamGradStrip has plain named locals (two single-use helpers of ours are gone). `CCol3::set(const float*)`: one user; retail reads the cell z, y, x, the order of call arguments.
 - Doubted: in CScnColiHandle::render one chunk address is computed in place while the other tables come from getData. CColiMoverState::getFaces does the same; why retail has both forms is unexplained.
+
+## Batch 52 (2026-12-24, lane w7 round 2)
+
+- cri_cvfs is built with -ipa file (cvFsOpen 43 to 0 rows, cvFsGetFileSize 21 to 0). sfd_lib of the same library already needs the flag for its function order. `cvfs_init_cnt` is global now: with the flag an unused static is dropped and .bss moves; JP's symbols list it as global.
+- snd_SoundPlayerAlloc.cpp removed: from another SDK version, no caller, no symbol in any region. Its declarations stay in snd_SoundPlayer.h, because removing them changes the number in `__arraydtor$6217`.
+- mpv_umc MPVUMC_Intra matches with the macroblock position passed to mpvumc_CalcOfst. mwsfcre_CreateSfd 138 to 4 (`mwsfcre_CreateSkg` is a guessed name). mpv_mcy OneRefV2 reads the first word of case 2 as a halfword, as mpv_mc does.

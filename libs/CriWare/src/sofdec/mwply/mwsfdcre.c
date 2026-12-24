@@ -364,11 +364,11 @@ static void mwsfcre_SetMpvPara(MwsfdCrePrm* prm, s32 numFrm) {
     s32 width = prm->width;
     s32 height = prm->height;
 
+    sMpvInfo.field_0x00 = ALIGN32(width / 2);
+    sMpvInfo.field_0x04 = height / 2;
     sMpvInfo.width = width;
     sMpvInfo.height = height;
     sMpvInfo.rfbAdr = NULL;
-    sMpvInfo.field_0x00 = ALIGN32(width / 2);
-    sMpvInfo.field_0x04 = height / 2;
     sMpvInfo.field_0x14 = width;
     sMpvInfo.field_0x18 = height;
     sMpvInfo.numFrm = numFrm;
@@ -400,26 +400,35 @@ static s32 mwsfcre_CnvBufFmt(s32 buffmt) {
     return ret;
 }
 
+/* Key generator of the player: a handle placed on the work */
+static s32* mwsfcre_CreateSkg(void* work) {
+    s32* skg = (s32*)work;
+
+    skg[0] = 1;
+    return skg;
+}
+
 /* Allocates the memory of the decoder and creates it */
 SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     SfdCreateCfg cfg;
     u8* tabBuf[16];
     u8* rfbBuf[2];
+    u8* adxtBuf;
+    u8* adxtWork;
     s32 numFrm = prm->numFrm;
     s32 width = prm->width;
     s32 height = prm->height;
-    s32 modeIdx;
-    s32 rfbErr;
-    s32 tabErr;
+    s32* skg;
     u8* bufs;
     u8* stm;
-    u8* adxtBuf;
-    u8* adxtWork;
+    s32 rfbErr;
+    s32 tabErr;
     u8* picUsr;
     u8* work;
-    s32* skg;
     u8* work4e0;
     u8* work100;
+    s32 modeIdx;
+    MwsfPicUsrBuf* pic;
     SfdHandle* sfd;
 
     mwsfcre_CalcWorkStmBuf(prm, &sib, &vib, &aib, &pib,
@@ -494,7 +503,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         MWSFSVM_Error("E20010703D mwPlyCreateSofdec: set errcb");
         return NULL;
     }
-    skg[0] = 1;
+    skg = mwsfcre_CreateSkg(skg);
     self->skg = skg;
     if (skg == NULL) {
         MWSFSVM_Error("E410142 mwPlyCreateSofdec: can't skghn.");
@@ -502,10 +511,11 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     }
     self->fname = (char*)work100;
     self->fnameSiz = 0x100;
-    self->picUsr.buf = picUsr;
-    self->picUsr.size = 0x800;
-    self->picUsr.count = 0x40;
-    self->picUsrTgt = &self->picUsr;
+    pic = &self->picUsr;
+    pic->buf = picUsr;
+    pic->size = 0x800;
+    pic->count = 0x40;
+    self->picUsrTgt = pic;
     self->frmApi = 0;
     self->stopReq = 0;
     self->startObj = NULL;

@@ -1513,7 +1513,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/ahx/ahx_cmn.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_dcd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/cricfg/cfg_lib.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/cvfs/cri_cvfs.c", mw_version = "Wii/1.1"),
+            Object(NonMatching, "CriWare/src/adx/cvfs/cri_cvfs.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # registers of cvFsOpen and cvFsGetFileSize: inlining from the inside out
             Object(Matching, "CriWare/src/adx/gcci/gcci.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_err.c", mw_version = "Wii/1.1"),
@@ -1784,8 +1784,6 @@ config.libs = [
             Object(Matching, "nw4r/src/snd/snd_SoundArchivePlayer.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundHandle.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundPlayer.cpp"),
-            # Alloc* / CheckPlayable / ambient helpers — outside SoundPlayer split.
-            Object(NonMatching, "nw4r/src/snd/snd_SoundPlayerAlloc.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundStartable.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundSystem.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundThread.cpp"),

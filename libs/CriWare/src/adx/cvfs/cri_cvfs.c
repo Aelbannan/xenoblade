@@ -60,7 +60,7 @@ typedef CVFS_IF *(*CVFS_GETIFFN)(void);
 
 static CVFS_ERRFN cvfs_errfn = NULL;
 static void *cvfs_errobj = NULL;
-static s32 cvfs_init_cnt = 0; // the game links nothing that uses it
+s32 cvfs_init_cnt = 0; // the game links nothing that uses it
 static CVFS_HNDL cvfs_obj[CVFS_MAX_HNDL] = {{0}};
 static CVFS_DEV cvfs_tbl[CVFS_MAX_DEV] = {{0}};
 static char cvfs_defdev[CVFS_DEVNAME_LEN] = {0};
@@ -157,7 +157,8 @@ void cvFsCallUsrErrFn(void) {
     ((void (*)(void *))cvfs_errfn)(cvfs_errobj);
 }
 
-static CVFS_IF *cvfs_regDev(const char *name, CVFS_IF *ifn) {
+static CVFS_IF *cvfs_regDev(const char *name, CVFS_GETIFFN getifn) {
+    CVFS_IF *ifn = getifn();
     s32 i;
     if (cvfs_findDev(name) != NULL) {
         return ifn;
@@ -185,8 +186,7 @@ void cvFsAddDev(const char *name, CVFS_GETIFFN getifn) {
         return;
     }
     cvfs_upper((char *)name);
-    ifn = getifn();
-    ifn = cvfs_regDev(name, ifn);
+    ifn = cvfs_regDev(name, getifn);
     if (ifn == NULL) {
         CVFS_ERR("cvFsAddDev #3:can not add device");
         return;
@@ -232,8 +232,7 @@ static inline CVFS_HNDL *cvfs_allocHndl(void) {
     for (i = 0; i < CVFS_MAX_HNDL; i++) {
         if (cvfs_obj[i].work == NULL) break;
     }
-    if (i == CVFS_MAX_HNDL) return NULL;
-    return &cvfs_obj[i];
+    return (i == CVFS_MAX_HNDL) ? NULL : &cvfs_obj[i];
 }
 
 void *cvFsOpen(const char *fname, s32 size, s32 mode) {

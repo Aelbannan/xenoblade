@@ -100,10 +100,9 @@ void MPVUMC_InitOutRfb(MpvHn* hn) {
 
 void MPVUMC_EndOfFrame(MpvHn* hn) {}
 
-/* Offsets of the current macroblock in the chroma and luma planes of rfb */
-static inline void mpvumc_CalcOfst(MpvHn* hn, SfdYccPlane* rfb, s32* ofst) {
-    s32 cy = hn->mbY * 8;
-    s32 cx = hn->mbX * 8;
+/* Offsets of the macroblock at chroma position (cx, cy) in the chroma and luma
+ * planes of rfb */
+static inline void mpvumc_CalcOfst(s32 cx, s32 cy, SfdYccPlane* rfb, s32* ofst) {
     s32 yx = cx * 2;
     s32 yy = cy * 2;
 
@@ -126,9 +125,11 @@ static inline void mpvumc_SetOutBlk(MpvMcOi* oi, SfdYccPlane* rfb, s32* ofst) {
 
 void MPVUMC_Intra(MpvHn* hn) {
     MpvMcOi* oi = &hn->mcOiRt;
+    s32 cx = hn->mbX * 8;
+    s32 cy = hn->mbY * 8;
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_CalcOfst(cx, cy, &hn->outRfb, ofst);
     mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
     mpvumc_OutputIntra6blk((s16*)hn->intraWork, oi, hn->clipTbl);
 }
@@ -209,10 +210,10 @@ void MPVUMC_Forward(MpvHn* hn) {
     MpvMcOi* oi;
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->para.plane[0], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
     oi = &hn->mcOiRt;
-    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->outRfb, ofst);
     mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
     mpvumc_OneMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
@@ -221,10 +222,10 @@ void MPVUMC_Backward(MpvHn* hn) {
     MpvMcOi* oi;
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->para.plane[1], ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->para.plane[1], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[1], &hn->backMv);
     oi = &hn->mcOiRt;
-    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->outRfb, ofst);
     mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
     mpvumc_OneMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
@@ -233,11 +234,11 @@ void MPVUMC_BiDirect(MpvHn* hn) {
     MpvMcOi* oi;
     s32 ofst[2];
 
-    mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->para.plane[0], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
     mpvumc_OneReadMb(hn, hn->mcKernel.src2, ofst, &hn->para.plane[1], &hn->backMv);
     oi = &hn->mcOiRt;
-    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->outRfb, ofst);
     mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
     mpvumc_BiMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
@@ -598,7 +599,7 @@ void MPVUMC_PpicSkipped(MpvHn* hn, s32 n) {
         hn->mbY--;
     }
     while (hn->mbIndex < end) {
-        mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
+        mpvumc_CalcOfst(hn->mbX * 8, hn->mbY * 8, &hn->para.plane[0], ofst);
         mpvumc_PpicSkipMb(ofst, &hn->para.plane[0], &hn->para.plane[1]);
         hn->mbX++;
         if (hn->mbX >= hn->picAtr.mbWidth) {

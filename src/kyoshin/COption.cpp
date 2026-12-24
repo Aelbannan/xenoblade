@@ -1005,7 +1005,7 @@ int COption::isConfigDirty() {
 bool COption::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "COption", 0);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();

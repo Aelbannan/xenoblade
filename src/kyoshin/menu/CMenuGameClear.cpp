@@ -22,7 +22,7 @@
 // clash with the void* forms in CItemBoxInfo.hpp (via CtrlObjectParam.hpp,
 // included by the header); hide them while CSysWin.hpp is processed so the
 // void* forms own the real names (same trick as CItemBoxGrid.cpp). This TU only
-// touches UnkClass_8045F564 storage through the void* free functions.
+// touches CLayoutRegion storage through the void* free functions.
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -131,7 +131,7 @@ void CMenuGameClear::Init() {
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     mSysWin.loadSystemArc();
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGameClear", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     mCursor = CCur18(CUICfManager_getArcResourceAccessor());
     mCursor.initLayout();
     mMemRegion.validateHeap();

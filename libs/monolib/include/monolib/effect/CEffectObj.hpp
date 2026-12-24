@@ -7,7 +7,8 @@
 #include "monolib/effect/EffResType.hpp"
 
 struct CSchedule;
-struct EffInitBlob;
+struct CItemEntry;
+struct ScheduleEntry;
 
 // Effect-object state word at +0x1c (PPC bitfields allocate from the MSB).
 struct EffObjFlags {
@@ -51,10 +52,8 @@ struct ToneTable {
     f32 mScaleSpread;  // 0x08: random scale spread
 };
 
-// Effect object (pool at lbl_eu_80661728, stride 0x22C), looked up via
-// SchedFx_FetchByHandle(handle). Built by Obj_Construct from an effect entry
-// blob: the u16 offsets of the blob resolve into the entry pointers at 0xdc,
-// each of which drives one of the embedded anim records from 0x11c on.
+// Effect object: emits nodes (EffectScene) and draws them. Kept in a pool, see
+// SchedFx_FetchByHandle.
 struct CEffectObj {
     s32 mType;               // 0x00: effect type
     s32 mBlendMode;          // 0x04: blend mode (6..10 = additive, mBit10)
@@ -68,7 +67,7 @@ struct CEffectObj {
         u16 flags1;          // 0x1c
         EffObjFlags mObjFlags;
     };
-    s16 mPoolSlot;           // 0x1e: pool index of the claimed effect slot (negative = free)
+    s16 mPoolIndex;          // 0x1e: index in the pool (negative = free)
     s16 mField20;            // 0x20: parent slot handle
     u8 mTimerSlot;           // 0x22: per-node spawn-timer slot (f32 index into the node)
     s8 mPriority;            // 0x23: signed draw priority
@@ -94,9 +93,9 @@ struct CEffectObj {
     u8* mRandVecData;        // 0x110: entry blob of mRandVec
     u8* mColorData;          // 0x114: entry blob of mColor
     u8* mScaleData;          // 0x118: node CSchedAnimScale blob
-    CSchedAnimVec3x3 mAnimA; // 0x11c: translation / emit extent / rotation
-    CSchedAnimVec3x3 mAnimB; // 0x14c: second emitter vectors
-    CSchedAnimFrame2 mSpawn; // 0x17c: spawn counts
+    CSchedAnimSource mAnimA; // 0x11c: the emitter
+    CSchedAnimTarget mAnimB; // 0x14c: the point its nodes head for
+    CSchedAnimSpawn mSpawn;  // 0x17c: nodes per spawn and frames between spawns
     CSchedAnimRandVec mRandVec; // 0x194
     CSchedAnimPosDir mPosDir;   // 0x1c4
     CSchedAnimColor mColor;     // 0x204
@@ -137,13 +136,13 @@ struct CEffectObj {
     s32 GetType() const;
     s32 GetBlendMode() const;
 
-    s32 Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sched, s32 parent, u8 timerSlot);
+    s32 Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
     void EffRender_PassNoHide();
     void EffRender_PassHideSet();
     s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
     // Lifecycle / render passes (code_804C8718).
-    void EffSys_InitRoot();
-    void EffRoot_InitDefaults();
+    void clear();
+    void release();
     void EffSys_AdvanceChain();
     void EffRender_PassBase();
     void EffRender_PassFlag5();

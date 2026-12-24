@@ -4694,7 +4694,7 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
 bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     if (field_28 == pEventFile->mFileHandle) {
         mRegion08.createRegion(mtl::MemManager::getHandleMEM2(), 0x28000, "CItemBoxGrid", 0);
-        Class_8045F858 guard(&mRegion08);
+        CLayoutRegionScope guard(&mRegion08);
         void* fileBuf = field_28->getData();
         mtl::MemManager::setMemInitFlag(false);
         field_5C = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -4826,7 +4826,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     // Secondary arc resource load (+0x2c slot).
     if (field_2C == pEventFile->mFileHandle) {
         mRegion18.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxGridTex", 0);
-        Class_8045F858 guard(&mRegion18);
+        CLayoutRegionScope guard(&mRegion18);
         void* fileBuf = field_2C->getData();
         mtl::MemManager::setMemInitFlag(false);
         field_40 = CLibLayout::createArcResourceAccessor();

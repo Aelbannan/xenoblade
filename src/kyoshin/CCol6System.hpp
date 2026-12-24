@@ -45,7 +45,7 @@ public:
     virtual bool OnFileEvent(CEventFile* event);
     virtual ~CCol6Hint();
 
-    /* 0x74 */ UnkClass_8045F564 mMemRegion;
+    /* 0x74 */ CLayoutRegion mMemRegion;
     /* 0x84 */ CScn* mScene;               // owning scene (render-CB receiver)
     /* 0x88 */ CFileHandle* mField88;      // loaded arc file handle
     /* 0x8C */ u32 mField8C;               // ArcResourceAccessor*
@@ -94,7 +94,7 @@ public:
     void openJoinBanner();
     void finishRewards();
 
-    /* 0x74 */ UnkClass_8045F564 mMemRegion;    // UnkClass_8045F564 scratch region
+    /* 0x74 */ CLayoutRegion mMemRegion;    // CLayoutRegion scratch region
     /* 0x84 */ CScn* mScn;                      // owning scene (render-CB receiver)
     /* 0x88 */ CFileHandle* mFileHandle;        // loaded arc file handle
     /* 0x8C */ nw4r::lyt::ArcResourceAccessor* mArcAccessor; // arc accessor (Term release)

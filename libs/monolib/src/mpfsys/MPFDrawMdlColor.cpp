@@ -91,35 +91,35 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        mpfsys::UnkClass_80471EC8::setupGfxMode3();
+        mpfsys::MpfDrawState::setupGfxMode3();
         tevStage = 3;
     } else {
-        mpfsys::UnkClass_80471EC8::setupGfxMode1();
+        mpfsys::MpfDrawState::setupGfxMode1();
         tevStage = 0;
     }
 
     if (data->flags & 1) {
-        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
+        mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
-        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
+        mpfsys::MpfDrawState::disableAlphaBlend();
     }
 
-    mpfsys::UnkClass_80471EC8::disableZMode();
+    mpfsys::MpfDrawState::disableZMode();
 
     slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
-        mpfsys::UnkClass_80471EC8::applyMatColor(*slot);
+        mpfsys::MpfDrawState::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::applyMatColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                mpfsys::UnkClass_80471EC8::applyAmbient();
+                mpfsys::MpfDrawState::applyAmbient();
             } else {
-                mpfsys::UnkClass_80471EC8::resetAmbient();
+                mpfsys::MpfDrawState::resetAmbient();
             }
-            mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
+            mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
             GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
             GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
@@ -147,39 +147,39 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     sLastBillDrawData = data;
 
     if (data->flags & 2) {
-        mpfsys::UnkClass_80471EC8::setupGfxMode3();
+        mpfsys::MpfDrawState::setupGfxMode3();
         tevStage = 3;
     } else {
-        mpfsys::UnkClass_80471EC8::setupGfxMode1();
+        mpfsys::MpfDrawState::setupGfxMode1();
         tevStage = 0;
     }
 
-    mpfsys::UnkClass_80471EC8::enableZMode();
-    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
+    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
-        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->alpha);
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
-        mpfsys::UnkClass_80471EC8::applyMatColor(pair->slot);
+        mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
+        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::applyMatColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                mpfsys::UnkClass_80471EC8::applyAmbient();
+                mpfsys::MpfDrawState::applyAmbient();
             } else {
-                mpfsys::UnkClass_80471EC8::resetAmbient();
+                mpfsys::MpfDrawState::resetAmbient();
             }
-            mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
+            mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
             GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
             GXCallDisplayList(sMpfDrawDataBase + poly->dlOff, poly->dlSize);
         }
     }
 
-    mpfsys::UnkClass_80471EC8::loadTevKColor();
+    mpfsys::MpfDrawState::loadTevKColor();
     GXSetCurrentMtx(0);
 }
 
@@ -200,35 +200,35 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        mpfsys::UnkClass_80471EC8::setupGfxMode4();
+        mpfsys::MpfDrawState::setupGfxMode4();
         tevStage = 3;
     } else {
-        mpfsys::UnkClass_80471EC8::setupGfxMode2();
+        mpfsys::MpfDrawState::setupGfxMode2();
         tevStage = 0;
     }
 
-    mpfsys::UnkClass_80471EC8::disableZMode();
+    mpfsys::MpfDrawState::disableZMode();
 
     if (data->flags & 1) {
-        mpfsys::UnkClass_80471EC8::enableAlphaBlend();
+        mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
-        mpfsys::UnkClass_80471EC8::disableAlphaBlend();
+        mpfsys::MpfDrawState::disableAlphaBlend();
     }
 
     slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
-        mpfsys::UnkClass_80471EC8::applyTevColor(*slot);
+        mpfsys::MpfDrawState::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::applyTevColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                mpfsys::UnkClass_80471EC8::applyAmbient();
+                mpfsys::MpfDrawState::applyAmbient();
             } else {
-                mpfsys::UnkClass_80471EC8::resetAmbient();
+                mpfsys::MpfDrawState::resetAmbient();
             }
-            mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
+            mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
             GXSetArray(GX_VA_CLR0, sMpfDrawDataBase + poly->clrOff, 3);
             GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
@@ -257,32 +257,32 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(3);
 
     if (data->flags & 2) {
-        mpfsys::UnkClass_80471EC8::setupGfxMode4();
+        mpfsys::MpfDrawState::setupGfxMode4();
         tevStage = 3;
     } else {
-        mpfsys::UnkClass_80471EC8::setupGfxMode2();
+        mpfsys::MpfDrawState::setupGfxMode2();
         tevStage = 0;
     }
 
-    mpfsys::UnkClass_80471EC8::enableZMode();
-    mpfsys::UnkClass_80471EC8::enableAlphaBlend();
+    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
-        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->alpha);
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
-        mpfsys::UnkClass_80471EC8::applyTevColor(pair->slot);
+        mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
+        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::applyTevColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::UnkClass_80471EC8::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
             if (mats[poly->matIdx].texFlags & 8) {
-                mpfsys::UnkClass_80471EC8::applyAmbient();
+                mpfsys::MpfDrawState::applyAmbient();
             } else {
-                mpfsys::UnkClass_80471EC8::resetAmbient();
+                mpfsys::MpfDrawState::resetAmbient();
             }
-            mpfsys::UnkClass_80471EC8::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
+            mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
             GXSetArray(GX_VA_POS, sMpfDrawDataBase + poly->posOff, 12);
             GXSetArray(GX_VA_CLR0, sMpfDrawDataBase + poly->clrOff, 3);
             GXSetArray(GX_VA_TEX0, sMpfDrawDataBase + poly->texOff, 8);
@@ -290,6 +290,6 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
         }
     }
 
-    mpfsys::UnkClass_80471EC8::loadTevKColor();
+    mpfsys::MpfDrawState::loadTevKColor();
     GXSetCurrentMtx(0);
 }

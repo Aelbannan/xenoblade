@@ -1986,7 +1986,7 @@ void CModelDispMakeCrystal::TeardownUI() {
                 mField14->Retire();
             }
             if (mField1C != nullptr) {
-                arc->EffSched_LookupB(mField1C);
+                arc->EffSched_ReleaseRes(mField1C);
             }
         }
         mField10 = nullptr;
@@ -2305,7 +2305,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     // Case 2: item-source file completed - release the layout-state object.
     if (mFileHandle18 == ev->mFileHandle) {
         mField1C = mFileHandle18->getData();
-        if (&gEffectSystem != nullptr) (&gEffectSystem)->EffSched_LookupA(mField1C);
+        if (&gEffectSystem != nullptr) (&gEffectSystem)->EffSched_LoadRes(mField1C);
         mFileHandle18 = 0;
         return 1;
     }
@@ -2314,7 +2314,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         // Create the layout region and archive accessor.
         mRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2f000,
             "CModelDispMakeCrystal", 0);
-        Class_8045F858 guard(&mRegion);
+        CLayoutRegionScope guard(&mRegion);
         void* fileData = mFileHandle3C->getData();
         mtl::MemManager::setMemInitFlag(false);
         mField40 = CLibLayout::createArcResourceAccessor();

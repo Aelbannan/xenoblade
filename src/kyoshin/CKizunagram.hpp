@@ -166,8 +166,8 @@ public:
     void tickCurByFlag();
 
     u32 mField04;                      // 0x04
-    UnkClass_8045F564 mMemRegionA;      // 0x08
-    UnkClass_8045F564 mMemRegionB;      // 0x18
+    CLayoutRegion mMemRegionA;      // 0x08
+    CLayoutRegion mMemRegionB;      // 0x18
     CFileHandle* field28;              // 0x28 Kizunagram.arc
     CFileHandle* field2C;              // 0x2C KizunaFaceData.arc
     nw4r::lyt::ArcResourceAccessor* field30;  // 0x30

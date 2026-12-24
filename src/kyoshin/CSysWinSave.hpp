@@ -20,12 +20,12 @@
  * Real MI class: IUIWindow at +0x00 (0x6C - brings the CTTask<IUIWindow>
  * ptmf hooks and the IUIWindow state), IWorkEvent at +0x6C and IScnRender at
  * +0x70 (the long-lived render callback subobject), plus an embedded
- * UnkClass_8045F564 region, a CSysWin and a CCur18 cursor:
+ * CLayoutRegion region, a CSysWin and a CCur18 cursor:
  *   0x00  IUIWindow base (destructor chain ends at CProcess)
  *   0x6C  IWorkEvent base
  *   0x70  IScnRender base
  *   0x74  CScn* owning scene
- *   0x78  UnkClass_8045F564 embedded region (0x10 bytes)
+ *   0x78  CLayoutRegion embedded region (0x10 bytes)
  *   0x88  CSysWin storage (0x3C bytes)
  *   0xC4  CCur18 cursor storage (0x18 bytes)
  *   0xDC  flag byte
@@ -62,7 +62,7 @@ public:
     void HandleInput();
 
     CScn* mScene;                  // 0x74 owning scene
-    UnkClass_8045F564 mMemRegion;  // 0x78 embedded scratch region
+    CLayoutRegion mMemRegion;  // 0x78 embedded scratch region
     CSysWin mSysWin;               // 0x88 CSysWin storage (0x3C)
     CCur18 mCur18;                 // 0xC4
     u8  mFlagDC;                   // 0xDC

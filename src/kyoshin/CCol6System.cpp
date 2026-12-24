@@ -330,7 +330,7 @@ void CCol6Hint::Move() {
 bool CCol6Hint::OnFileEvent(CEventFile* event) {
     if (mField88 == event->mFileHandle) {
         // Host is scoped to this block: the fail path below skips the
-        // Class_8045F858 destructor (retail has no dtor call there).
+        // CLayoutRegionScope destructor (retail has no dtor call there).
         // Retail holds three values in callee-saved regs across the body
         // (this r29, detached buffer r30, string-pool base r31); name them
         // as locals. The pool base is materialized after getHandleMEM2.
@@ -338,7 +338,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem, 0x20000, "CCol6Hint", 0);
-        Class_8045F858 host(&mMemRegion);
+        CLayoutRegionScope host(&mMemRegion);
 
         CFileHandle* handle = mField88;
         data = handle->mData;
@@ -1248,7 +1248,7 @@ bool CCol6System::OnFileEvent(CEventFile* event) {
 
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem, 0x20000, "CCol6System", 0);
-        Class_8045F858 host(&mMemRegion);
+        CLayoutRegionScope host(&mMemRegion);
 
         CFileHandle* handle = mFileHandle;
         data = handle->mData;

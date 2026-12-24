@@ -117,7 +117,7 @@ void CPcSelectCursor::update() {
 // ---------------------------------------------------------------------------
 // CPcSelectCursor ctor (us-8010f540): retail stores the vtable address at
 // +0x00 (a plain u32 field in this deliberately non-polymorphic model),
-// zeroes field04, constructs the embedded UnkClass_8045F564 region, zeroes
+// zeroes field04, constructs the embedded CLayoutRegion region, zeroes
 // the rest, sets byte40 and returns this. The vptr store uses the real
 // CPcSelectCursor vtable (__vt__15CPcSelectCursor), emitted by this TU with
 // the out-of-line virtual destructor.
@@ -139,7 +139,7 @@ CPcSelectCursor::CPcSelectCursor()
 }
 
 // ---------------------------------------------------------------------------
-// CPcSelectCursor dtor (us-8010f5c4): the embedded UnkClass_8045F564 member
+// CPcSelectCursor dtor (us-8010f5c4): the embedded CLayoutRegion member
 // at +0x8 is destroyed (MWCC passes -1), then the object is deleted when the
 // incoming delete flag is > 0. Non-polymorphic: no vtable store in retail.
 // ---------------------------------------------------------------------------
@@ -154,7 +154,7 @@ CPcSelectCursor::~CPcSelectCursor() {
 void CPcSelectCursor::EneSt_CursorBuild() {
     this->mem08.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000,
                              "CPcSelectCursor", 0);
-    Class_8045F858 regionGuard(&this->mem08);
+    CLayoutRegionScope regionGuard(&this->mem08);
     mtl::MemManager::setMemInitFlag(false);
 
     // Retail reloads field18 (the arc accessor) and layout1C per call instead
@@ -333,7 +333,7 @@ CMenuEnemyState::CMenuEnemyState(CScn* scn)
 
 // ---------------------------------------------------------------------------
 // CMenuEnemyState dtor (us-8010fe9c): retail D0/D1/D2-merged dtor. The
-// embedded UnkClass_8045F564 regions (+0x7EC = selectCursor.mem08, +0x64) and
+// embedded CLayoutRegion regions (+0x7EC = selectCursor.mem08, +0x64) and
 // the CProcess base are destroyed explicitly because this TU models them as a
 // flat overlay; MWCC inlines the tiny ~CPcSelectCursor (its own null-guard
 // becomes the addic./beq on &selectCursor) and emits the delete-on-flag for
@@ -355,7 +355,7 @@ void CMenuEnemyState::Init() {
     // re-derives this+0x64 at every use - no cached region pointer.
     mem64.createRegion(
         mtl::MemManager::getHandleMEM2(), 0x3EC00, "CMenuEnemyState", 0);
-    Class_8045F858 regionGuard(&mem64);
+    CLayoutRegionScope regionGuard(&mem64);
 
     nw4r::lyt::Layout** pLayout2;
     u8 i;

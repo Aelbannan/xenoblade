@@ -1,11 +1,8 @@
-// zlib 1.2.3 inflate -- see UnkClass_80460C34.hpp for layout/rationale.
+// zlib 1.2.3 inflate.c
 #include "monolib/lib/UnkClass_80460C34.hpp"
 
-// ---------------------------------------------------------------------------
-// inflateReset  (retail resetState__17UnkClass_80460C34Fv, 0x80)
-// ---------------------------------------------------------------------------
-int inflateReset(z_stream* strm) { // name-guess: zlib 1.2.3
-    z_inflate_state* state;
+int inflateReset(z_stream* strm) {
+    inflate_state* state;
 
     if (strm == 0 || strm->state == 0) return Z_STREAM_ERROR;
     state = strm->state;
@@ -19,27 +16,24 @@ int inflateReset(z_stream* strm) { // name-guess: zlib 1.2.3
     state->head = 0;
     state->wsize = 0;
     state->whave = 0;
-    state->wnext = 0;
+    state->write = 0;
     state->hold = 0;
     state->bits = 0;
     state->lencode = state->distcode = state->next = state->codes;
     return Z_OK;
 }
 
-// ---------------------------------------------------------------------------
-// inflateInit2_  (retail ZlibInflateInit2, 0x118)
-// ---------------------------------------------------------------------------
-int ZlibInflateInit2(
+int inflateInit2_(
         z_stream* strm, int windowBits, const char* version, int stream_size) {
-    z_inflate_state* state;
+    inflate_state* state;
 
     if (version == 0 || version[0] != ZLIB_VERSION[0] ||
         stream_size != (int)sizeof(z_stream))
         return Z_VERSION_ERROR;
     if (strm == 0) return Z_STREAM_ERROR;
     strm->msg = 0;
-    state = (z_inflate_state*)(strm->zalloc)(
-        strm->opaque, 1, sizeof(z_inflate_state));
+    state = (inflate_state*)(strm->zalloc)(
+        strm->opaque, 1, sizeof(inflate_state));
     if (state == 0) return Z_MEM_ERROR;
     strm->state = state;
     if (windowBits < 0) {
@@ -54,25 +48,18 @@ int ZlibInflateInit2(
         strm->state = 0;
         return Z_STREAM_ERROR;
     }
-    state->wbits = (z_uint)windowBits;
+    state->wbits = (uInt)windowBits;
     state->window = 0;
     return inflateReset(strm);
 }
 
-// ---------------------------------------------------------------------------
-// inflateInit_  (0x10)
-// ---------------------------------------------------------------------------
 int inflateInit_(
         z_stream* strm, const char* version, int stream_size) {
-    return ZlibInflateInit2(strm, 15, version, stream_size);
+    return inflateInit2_(strm, 15, version, stream_size);
 }
 
-// ---------------------------------------------------------------------------
-// fixedtables: point the state at the fixed literal/length and distance codes.
-// Inlined into inflate; zlib keeps the two tables in inffixed.h.
-// ---------------------------------------------------------------------------
-static void fixedtables(z_inflate_state* state) {
-    static const z_code lenfix[512] = {
+static void fixedtables(inflate_state* state) {
+    static const code lenfix[512] = {
         {96,7,0x0}, {0,8,0x50}, {0,8,0x10}, {20,8,0x73}, {18,7,0x1F}, {0,8,0x70}, {0,8,0x30}, {0,9,0xC0},
         {16,7,0xA}, {0,8,0x60}, {0,8,0x20}, {0,9,0xA0}, {0,8,0x0}, {0,8,0x80}, {0,8,0x40}, {0,9,0xE0},
         {16,7,0x6}, {0,8,0x58}, {0,8,0x18}, {0,9,0x90}, {19,7,0x3B}, {0,8,0x78}, {0,8,0x38}, {0,9,0xD0},
@@ -138,7 +125,7 @@ static void fixedtables(z_inflate_state* state) {
         {16,7,0x9}, {0,8,0x5F}, {0,8,0x1F}, {0,9,0x9F}, {20,7,0x63}, {0,8,0x7F}, {0,8,0x3F}, {0,9,0xDF},
         {18,7,0x1B}, {0,8,0x6F}, {0,8,0x2F}, {0,9,0xBF}, {0,8,0xF}, {0,8,0x8F}, {0,8,0x4F}, {0,9,0xFF},
     };
-    static const z_code distfix[32] = {
+    static const code distfix[32] = {
         {16,5,0x1}, {23,5,0x101}, {19,5,0x11}, {27,5,0x1001}, {17,5,0x5}, {25,5,0x401}, {21,5,0x41}, {29,5,0x4001},
         {16,5,0x3}, {24,5,0x201}, {20,5,0x21}, {28,5,0x2001}, {18,5,0x9}, {26,5,0x801}, {22,5,0x81}, {64,5,0x0},
         {16,5,0x2}, {23,5,0x181}, {19,5,0x19}, {27,5,0x1801}, {17,5,0x7}, {25,5,0x601}, {21,5,0x61}, {29,5,0x6001},
@@ -151,108 +138,101 @@ static void fixedtables(z_inflate_state* state) {
     state->distbits = 5;
 }
 
-// ---------------------------------------------------------------------------
-// updatewindow  (retail local updateState__17UnkClass_80460C34Fv, 0x17C)
-// ---------------------------------------------------------------------------
-int updatewindow(z_stream* strm, z_uint out) { // name-guess: zlib 1.2.3
-    z_inflate_state* state;
-    z_uint copy, dist;
+int updatewindow(z_stream* strm, uInt out) {
+    inflate_state* state;
+    uInt copy, dist;
 
     state = strm->state;
     if (state->window == 0) {
-        state->window = (z_uchar*)(strm->zalloc)(
-            strm->opaque, 1U << state->wbits, sizeof(z_uchar));
+        state->window = (Byte*)(strm->zalloc)(
+            strm->opaque, 1U << state->wbits, sizeof(Byte));
         if (state->window == 0) return 1;
     }
     if (state->wsize == 0) {
         state->wsize = 1U << state->wbits;
-        state->wnext = 0;
+        state->write = 0;
         state->whave = 0;
     }
     copy = out - strm->avail_out;
     if (copy >= state->wsize) {
         memcpy(state->window, strm->next_out - state->wsize, state->wsize);
-        state->wnext = 0;
+        state->write = 0;
         state->whave = state->wsize;
     }
     else {
-        dist = state->wsize - state->wnext;
+        dist = state->wsize - state->write;
         if (dist > copy) dist = copy;
-        memcpy(state->window + state->wnext, strm->next_out - copy, dist);
+        memcpy(state->window + state->write, strm->next_out - copy, dist);
         copy -= dist;
         if (copy) {
             memcpy(state->window, strm->next_out - copy, copy);
-            state->wnext = copy;
+            state->write = copy;
             state->whave = state->wsize;
         }
         else {
-            state->wnext += dist;
-            if (state->wnext == state->wsize) state->wnext = 0;
+            state->write += dist;
+            if (state->write == state->wsize) state->write = 0;
             if (state->whave < state->wsize) state->whave += dist;
         }
     }
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// inflate  (0x1088)
-// zlib 1.2.3 inflate.c, with the retail build's non-gzip compact state set.
-// ---------------------------------------------------------------------------
-#define ZI_LOAD() do { \
+// The inflate loop keeps the stream and the bit buffer in locals.
+#define LOAD() do { \
     put = strm->next_out; \
     left = strm->avail_out; \
     next = strm->next_in; \
     have = strm->avail_in; \
     hold = state->hold; \
-    bit_count = state->bits; \
+    bits = state->bits; \
 } while (0)
-#define ZI_RESTORE() do { \
+#define RESTORE() do { \
     strm->next_out = put; \
     strm->avail_out = left; \
     strm->next_in = next; \
     strm->avail_in = have; \
     state->hold = hold; \
-    state->bits = bit_count; \
+    state->bits = bits; \
 } while (0)
-#define ZI_INITBITS() do { hold = 0; bit_count = 0; } while (0)
-#define ZI_PULLBYTE() do { \
-    if (have == 0) goto inflate_leave; \
+#define INITBITS() do { hold = 0; bits = 0; } while (0)
+#define PULLBYTE() do { \
+    if (have == 0) goto inf_leave; \
     have--; \
-    hold += (z_ulong)(*next++) << bit_count; \
-    bit_count += 8; \
+    hold += (uLong)(*next++) << bits; \
+    bits += 8; \
 } while (0)
-#define ZI_NEEDBITS(n) do { \
-    while (bit_count < (z_uint)(n)) ZI_PULLBYTE(); \
+#define NEEDBITS(n) do { \
+    while (bits < (uInt)(n)) PULLBYTE(); \
 } while (0)
-#define ZI_BITS(n) ((z_uint)hold & ((1U << (n)) - 1))
-#define ZI_DROPBITS(n) do { \
+#define BITS(n) ((uInt)hold & ((1U << (n)) - 1))
+#define DROPBITS(n) do { \
     hold >>= (n); \
-    bit_count -= (z_uint)(n); \
+    bits -= (uInt)(n); \
 } while (0)
-#define ZI_BYTEBITS() do { \
-    hold >>= bit_count & 7; \
-    bit_count -= bit_count & 7; \
+#define BYTEBITS() do { \
+    hold >>= bits & 7; \
+    bits -= bits & 7; \
 } while (0)
-#define ZI_REVERSE(q) ((((q) >> 24) & 0xff) + (((q) >> 8) & 0xff00) + \
+#define REVERSE(q) ((((q) >> 24) & 0xff) + (((q) >> 8) & 0xff00) + \
     (((q) & 0xff00) << 8) + (((q) & 0xff) << 24))
-
 
 int inflate(
         z_stream* strm, int flush) {
-    z_inflate_state* state;
-    z_uchar* next;
-    z_uchar* put;
-    z_uint have, left;
-    z_ulong hold;
-    z_uint bit_count;
-    z_uint in, out;
-    z_uint copy;
-    z_uchar* from;
-    z_code current;
-    z_code last_code;
-    z_uint len;
+    inflate_state* state;
+    Byte* next;
+    Byte* put;
+    uInt have, left;
+    uLong hold;
+    uInt bits;
+    uInt in, out;
+    uInt copy;
+    Byte* from;
+    code current;
+    code last;
+    uInt len;
     int ret;
-    static const z_ushort order[19] = {
+    static const unsigned short order[19] = {
         0x10, 0x11, 0x12, 0x0, 0x8, 0x7, 0x9, 0x6, 0xA, 0x5,
         0xB, 0x4, 0xC, 0x3, 0xD, 0x2, 0xE, 0x1, 0xF,
     };
@@ -263,7 +243,7 @@ int inflate(
 
     state = strm->state;
     if (state->mode == TYPE) state->mode = TYPEDO;
-    ZI_LOAD();
+    LOAD();
     in = have;
     out = left;
     ret = Z_OK;
@@ -275,19 +255,19 @@ int inflate(
                 state->mode = TYPEDO;
                 break;
             }
-            ZI_NEEDBITS(16);
-            if ((((ZI_BITS(8) << 8) + (hold >> 8)) % 31) != 0) {
+            NEEDBITS(16);
+            if ((((BITS(8) << 8) + (hold >> 8)) % 31) != 0) {
                 strm->msg = "incorrect header check";
                 state->mode = BAD;
                 break;
             }
-            if (ZI_BITS(4) != Z_DEFLATED) {
+            if (BITS(4) != Z_DEFLATED) {
                 strm->msg = "unknown compression method";
                 state->mode = BAD;
                 break;
             }
-            ZI_DROPBITS(4);
-            len = ZI_BITS(4) + 8;
+            DROPBITS(4);
+            len = BITS(4) + 8;
             if (len > state->wbits) {
                 strm->msg = "invalid window size";
                 state->mode = BAD;
@@ -297,18 +277,18 @@ int inflate(
             strm->adler = state->check =
                 adler32(0, 0, 0);
             state->mode = (hold & 0x200) ? DICTID : TYPE;
-            ZI_INITBITS();
+            INITBITS();
             break;
 
         case DICTID:
-            ZI_NEEDBITS(32);
-            strm->adler = state->check = ZI_REVERSE(hold);
-            ZI_INITBITS();
+            NEEDBITS(32);
+            strm->adler = state->check = REVERSE(hold);
+            INITBITS();
             state->mode = DICT;
             /* fall through */
         case DICT:
             if (state->havedict == 0) {
-                ZI_RESTORE();
+                RESTORE();
                 return Z_NEED_DICT;
             }
             strm->adler = state->check =
@@ -316,18 +296,18 @@ int inflate(
             state->mode = TYPE;
             /* fall through */
         case TYPE:
-            if (flush == Z_BLOCK) goto inflate_leave;
+            if (flush == Z_BLOCK) goto inf_leave;
             /* fall through */
         case TYPEDO:
             if (state->last) {
-                ZI_BYTEBITS();
+                BYTEBITS();
                 state->mode = CHECK;
                 break;
             }
-            ZI_NEEDBITS(3);
-            state->last = ZI_BITS(1);
-            ZI_DROPBITS(1);
-            switch (ZI_BITS(2)) {
+            NEEDBITS(3);
+            state->last = BITS(1);
+            DROPBITS(1);
+            switch (BITS(2)) {
             case 0:
                 state->mode = STORED;
                 break;
@@ -343,27 +323,27 @@ int inflate(
                 state->mode = BAD;
                 break;
             }
-            ZI_DROPBITS(2);
+            DROPBITS(2);
             break;
 
         case STORED:
-            ZI_BYTEBITS();
-            ZI_NEEDBITS(32);
+            BYTEBITS();
+            NEEDBITS(32);
             if ((hold & 0xffff) != ((hold >> 16) ^ 0xffff)) {
                 strm->msg = "invalid stored block lengths";
                 state->mode = BAD;
                 break;
             }
-            state->length = (z_uint)hold & 0xffff;
-            ZI_INITBITS();
-            state->mode = COPY_;
+            state->length = (uInt)hold & 0xffff;
+            INITBITS();
+            state->mode = COPY;
             /* fall through */
-        case COPY_:
+        case COPY:
             copy = state->length;
             if (copy) {
                 if (copy > have) copy = have;
                 if (copy > left) copy = left;
-                if (copy == 0) goto inflate_leave;
+                if (copy == 0) goto inf_leave;
                 memcpy(put, next, copy);
                 have -= copy;
                 next += copy;
@@ -376,13 +356,13 @@ int inflate(
             break;
 
         case TABLE:
-            ZI_NEEDBITS(14);
-            state->nlen = ZI_BITS(5) + 257;
-            ZI_DROPBITS(5);
-            state->ndist = ZI_BITS(5) + 1;
-            ZI_DROPBITS(5);
-            state->ncode = ZI_BITS(4) + 4;
-            ZI_DROPBITS(4);
+            NEEDBITS(14);
+            state->nlen = BITS(5) + 257;
+            DROPBITS(5);
+            state->ndist = BITS(5) + 1;
+            DROPBITS(5);
+            state->ncode = BITS(4) + 4;
+            DROPBITS(4);
             if (state->nlen > 286 || state->ndist > 30) {
                 strm->msg = "too many length or distance symbols";
                 state->mode = BAD;
@@ -393,9 +373,9 @@ int inflate(
             /* fall through */
         case LENLENS:
             while (state->have < state->ncode) {
-                ZI_NEEDBITS(3);
-                state->lens[order[state->have++]] = (z_ushort)ZI_BITS(3);
-                ZI_DROPBITS(3);
+                NEEDBITS(3);
+                state->lens[order[state->have++]] = (unsigned short)BITS(3);
+                DROPBITS(3);
             }
             while (state->have < 19)
                 state->lens[order[state->have++]] = 0;
@@ -403,7 +383,7 @@ int inflate(
             state->lencode = state->next;
             state->lenbits = 7;
             ret = inflate_table(
-                Z_CODES, state->lens, 19, &state->next,
+                CODES, state->lens, 19, &state->next,
                 &state->lenbits, state->work);
             if (ret) {
                 strm->msg = "invalid code lengths set";
@@ -416,41 +396,41 @@ int inflate(
         case CODELENS:
             while (state->have < state->nlen + state->ndist) {
                 for (;;) {
-                    current = state->lencode[ZI_BITS(state->lenbits)];
-                    if ((z_uint)current.bits <= bit_count) break;
-                    ZI_PULLBYTE();
+                    current = state->lencode[BITS(state->lenbits)];
+                    if ((uInt)current.bits <= bits) break;
+                    PULLBYTE();
                 }
                 if (current.val < 16) {
-                    ZI_NEEDBITS(current.bits);
-                    ZI_DROPBITS(current.bits);
+                    NEEDBITS(current.bits);
+                    DROPBITS(current.bits);
                     state->lens[state->have++] = current.val;
                 }
                 else {
                     if (current.val == 16) {
-                        ZI_NEEDBITS(current.bits + 2);
-                        ZI_DROPBITS(current.bits);
+                        NEEDBITS(current.bits + 2);
+                        DROPBITS(current.bits);
                         if (state->have == 0) {
                             strm->msg = "invalid bit length repeat";
                             state->mode = BAD;
                             break;
                         }
                         len = state->lens[state->have - 1];
-                        copy = 3 + ZI_BITS(2);
-                        ZI_DROPBITS(2);
+                        copy = 3 + BITS(2);
+                        DROPBITS(2);
                     }
                     else if (current.val == 17) {
-                        ZI_NEEDBITS(current.bits + 3);
-                        ZI_DROPBITS(current.bits);
+                        NEEDBITS(current.bits + 3);
+                        DROPBITS(current.bits);
                         len = 0;
-                        copy = 3 + ZI_BITS(3);
-                        ZI_DROPBITS(3);
+                        copy = 3 + BITS(3);
+                        DROPBITS(3);
                     }
                     else {
-                        ZI_NEEDBITS(current.bits + 7);
-                        ZI_DROPBITS(current.bits);
+                        NEEDBITS(current.bits + 7);
+                        DROPBITS(current.bits);
                         len = 0;
-                        copy = 11 + ZI_BITS(7);
-                        ZI_DROPBITS(7);
+                        copy = 11 + BITS(7);
+                        DROPBITS(7);
                     }
                     if (state->have + copy > state->nlen + state->ndist) {
                         strm->msg = "invalid bit length repeat";
@@ -458,7 +438,7 @@ int inflate(
                         break;
                     }
                     while (copy--)
-                        state->lens[state->have++] = (z_ushort)len;
+                        state->lens[state->have++] = (unsigned short)len;
                 }
             }
             if (state->mode == BAD) break;
@@ -466,7 +446,7 @@ int inflate(
             state->lencode = state->next;
             state->lenbits = 9;
             ret = inflate_table(
-                Z_LENS, state->lens, state->nlen, &state->next,
+                LENS, state->lens, state->nlen, &state->next,
                 &state->lenbits, state->work);
             if (ret) {
                 strm->msg = "invalid literal/lengths set";
@@ -476,7 +456,7 @@ int inflate(
             state->distcode = state->next;
             state->distbits = 6;
             ret = inflate_table(
-                Z_DISTS, state->lens + state->nlen, state->ndist,
+                DISTS, state->lens + state->nlen, state->ndist,
                 &state->next, &state->distbits, state->work);
             if (ret) {
                 strm->msg = "invalid distances set";
@@ -487,28 +467,28 @@ int inflate(
             /* fall through */
         case LEN:
             if (have >= 6 && left >= 258) {
-                ZI_RESTORE();
+                RESTORE();
                 inflate_fast(strm, out);
-                ZI_LOAD();
+                LOAD();
                 break;
             }
             for (;;) {
-                current = state->lencode[ZI_BITS(state->lenbits)];
-                if ((z_uint)current.bits <= bit_count) break;
-                ZI_PULLBYTE();
+                current = state->lencode[BITS(state->lenbits)];
+                if ((uInt)current.bits <= bits) break;
+                PULLBYTE();
             }
             if (current.op && (current.op & 0xf0) == 0) {
-                last_code = current;
+                last = current;
                 for (;;) {
-                    current = state->lencode[last_code.val +
-                        (ZI_BITS(last_code.bits + last_code.op) >> last_code.bits)];
-                    if ((z_uint)(last_code.bits + current.bits) <= bit_count)
+                    current = state->lencode[last.val +
+                        (BITS(last.bits + last.op) >> last.bits)];
+                    if ((uInt)(last.bits + current.bits) <= bits)
                         break;
-                    ZI_PULLBYTE();
+                    PULLBYTE();
                 }
-                ZI_DROPBITS(last_code.bits);
+                DROPBITS(last.bits);
             }
-            ZI_DROPBITS(current.bits);
+            DROPBITS(current.bits);
             state->length = current.val;
             if ((int)current.op == 0) {
                 state->mode = LIT;
@@ -523,49 +503,49 @@ int inflate(
                 state->mode = BAD;
                 break;
             }
-            state->extra = (z_uint)current.op & 15;
+            state->extra = (uInt)current.op & 15;
             state->mode = LENEXT;
             /* fall through */
         case LENEXT:
             if (state->extra) {
-                ZI_NEEDBITS(state->extra);
-                state->length += ZI_BITS(state->extra);
-                ZI_DROPBITS(state->extra);
+                NEEDBITS(state->extra);
+                state->length += BITS(state->extra);
+                DROPBITS(state->extra);
             }
             state->mode = DIST;
             /* fall through */
         case DIST:
             for (;;) {
-                current = state->distcode[ZI_BITS(state->distbits)];
-                if ((z_uint)current.bits <= bit_count) break;
-                ZI_PULLBYTE();
+                current = state->distcode[BITS(state->distbits)];
+                if ((uInt)current.bits <= bits) break;
+                PULLBYTE();
             }
             if ((current.op & 0xf0) == 0) {
-                last_code = current;
+                last = current;
                 for (;;) {
-                    current = state->distcode[last_code.val +
-                        (ZI_BITS(last_code.bits + last_code.op) >> last_code.bits)];
-                    if ((z_uint)(last_code.bits + current.bits) <= bit_count)
+                    current = state->distcode[last.val +
+                        (BITS(last.bits + last.op) >> last.bits)];
+                    if ((uInt)(last.bits + current.bits) <= bits)
                         break;
-                    ZI_PULLBYTE();
+                    PULLBYTE();
                 }
-                ZI_DROPBITS(last_code.bits);
+                DROPBITS(last.bits);
             }
-            ZI_DROPBITS(current.bits);
+            DROPBITS(current.bits);
             if (current.op & 64) {
                 strm->msg = "invalid distance code";
                 state->mode = BAD;
                 break;
             }
             state->offset = current.val;
-            state->extra = (z_uint)current.op & 15;
+            state->extra = (uInt)current.op & 15;
             state->mode = DISTEXT;
             /* fall through */
         case DISTEXT:
             if (state->extra) {
-                ZI_NEEDBITS(state->extra);
-                state->offset += ZI_BITS(state->extra);
-                ZI_DROPBITS(state->extra);
+                NEEDBITS(state->extra);
+                state->offset += BITS(state->extra);
+                DROPBITS(state->extra);
             }
             if (state->offset > state->whave + out - left) {
                 strm->msg = "invalid distance too far back";
@@ -575,16 +555,16 @@ int inflate(
             state->mode = MATCH;
             /* fall through */
         case MATCH:
-            if (left == 0) goto inflate_leave;
+            if (left == 0) goto inf_leave;
             copy = out - left;
             if (state->offset > copy) {
                 copy = state->offset - copy;
-                if (copy > state->wnext) {
-                    copy -= state->wnext;
+                if (copy > state->write) {
+                    copy -= state->write;
                     from = state->window + (state->wsize - copy);
                 }
                 else
-                    from = state->window + (state->wnext - copy);
+                    from = state->window + (state->write - copy);
                 if (copy > state->length) copy = state->length;
             }
             else {
@@ -601,15 +581,15 @@ int inflate(
             break;
 
         case LIT:
-            if (left == 0) goto inflate_leave;
-            *put++ = (z_uchar)state->length;
+            if (left == 0) goto inf_leave;
+            *put++ = (Byte)state->length;
             left--;
             state->mode = LEN;
             break;
 
         case CHECK:
             if (state->wrap) {
-                ZI_NEEDBITS(32);
+                NEEDBITS(32);
                 out -= left;
                 strm->total_out += out;
                 state->total += out;
@@ -618,21 +598,21 @@ int inflate(
                         adler32(
                             state->check, put - out, out);
                 out = left;
-                if (ZI_REVERSE(hold) != state->check) {
+                if (REVERSE(hold) != state->check) {
                     strm->msg = "incorrect data check";
                     state->mode = BAD;
                     break;
                 }
-                ZI_INITBITS();
+                INITBITS();
             }
             state->mode = DONE;
             /* fall through */
         case DONE:
             ret = Z_STREAM_END;
-            goto inflate_leave;
+            goto inf_leave;
         case BAD:
             ret = Z_DATA_ERROR;
-            goto inflate_leave;
+            goto inf_leave;
         case MEM:
             return Z_MEM_ERROR;
         default:
@@ -640,8 +620,8 @@ int inflate(
         }
     }
 
-inflate_leave:
-    ZI_RESTORE();
+inf_leave:
+    RESTORE();
     if (state->wsize || (state->mode < CHECK && out != strm->avail_out)) {
         if (updatewindow(strm, out)) {
             state->mode = MEM;
@@ -664,19 +644,6 @@ inflate_leave:
     return ret;
 }
 
-#undef ZI_LOAD
-#undef ZI_RESTORE
-#undef ZI_INITBITS
-#undef ZI_PULLBYTE
-#undef ZI_NEEDBITS
-#undef ZI_BITS
-#undef ZI_DROPBITS
-#undef ZI_BYTEBITS
-#undef ZI_REVERSE
-
-// ---------------------------------------------------------------------------
-// inflateEnd  (0x88)
-// ---------------------------------------------------------------------------
 int inflateEnd(z_stream* strm) {
     if (strm == 0 || strm->state == 0 || strm->zfree == 0)
         return Z_STREAM_ERROR;

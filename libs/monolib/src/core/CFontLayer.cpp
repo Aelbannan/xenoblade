@@ -33,8 +33,8 @@ u32 CFontLayer::getScaledTextHeight() {
     return CDeviceFont::getScaledTextHeight(this);
 }
 
-void CFontLayer::setBackgroundColor(const ml::CCol4* col) {
-    CDeviceFont::setBackgroundColor(this, col);
+void CFontLayer::setTextColor(const ml::CCol4* col) {
+    CDeviceFont::setTextColor(this, col);
 }
 
 void CFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
@@ -45,14 +45,14 @@ void CFontLayer::setFontId(u32 id) {
     CDeviceFont::setFontId(this, id);
 }
 
-void CFontLayer::queueLineMode(u32 mode) {
-    CDeviceFont::queueLineMode(this, mode);
+void CFontLayer::setShadow(u32 mode) {
+    CDeviceFont::setShadow(this, mode);
 }
 
 void CFontLayer::replayQueue(int flush) {
     CDeviceFont::replayQueue(this, flush);
 }
 
-nw4r::ut::Font* CFontLayer::getFontSlotData(u32 index) {
-    return CDeviceFont::getFontSlotData(this, index);
+nw4r::ut::Font* CFontLayer::getFont(u32 index) {
+    return CDeviceFont::getFont(this, index);
 }

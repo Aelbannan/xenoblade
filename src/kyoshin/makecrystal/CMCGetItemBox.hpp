@@ -117,8 +117,8 @@ public:
     void showItem();
     void moveCursor();
 
-    UnkClass_8045F564 mMemRegion;                       // 0x04
-    UnkClass_8045F564 mIconMemRegion;                   // 0x14
+    CLayoutRegion mMemRegion;                       // 0x04
+    CLayoutRegion mIconMemRegion;                   // 0x14
     CFileHandle* mLayoutFile;                           // 0x24
     CFileHandle* mIconFile;                             // 0x28
     CFileHandle* mItemBdatFile;                         // 0x2C

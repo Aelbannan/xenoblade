@@ -7,7 +7,6 @@
 #include <nw4r/db/db_assert.h>
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/scn/ICulling.hpp"
-#include "monolib/core/code_804E36DC.hpp"
 #include "monolib/scn/CScnRoot.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"

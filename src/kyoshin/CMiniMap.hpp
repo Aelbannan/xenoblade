@@ -82,7 +82,7 @@ public:
     u8 mState;                                  // 0x18 - layout animation state
     u8 mTransDone;                              // 0x19 - animation transition finished
     u8 mReady;                                  // 0x1A - load-complete flag
-    UnkClass_8045F564 mScratchHeap;   // 0x1C..0x2C - MEM2 scratch heap for the layout load
+    CLayoutRegion mScratchHeap;   // 0x1C..0x2C - MEM2 scratch heap for the layout load
 };
 
 // Minimap map-image loader (CMiniMap+0x2C). The inline ctor also resolves the
@@ -214,8 +214,8 @@ public:
     CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)
     CMiniMapGimmickData mGimmickData;      // 0x17C..0x824 (gimmick view)
-    UnkClass_8045F564 m824;                // 0x824..0x834 (destroyed last)
-    UnkClass_8045F564 m834;                // 0x834..0x844 (destroyed first)
+    CLayoutRegion m824;                // 0x824..0x834 (destroyed last)
+    CLayoutRegion m834;                // 0x834..0x844 (destroyed first)
 
     enum MiniMapState {
         MINIMAP_STATE_IDLE = 0,

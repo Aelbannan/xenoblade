@@ -3,10 +3,13 @@
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <revolution/TPL.h>
+#include <revolution/gx/GXTypes.h>
 
-// Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
-// (SchedRes_EntryByIndex and SchedTexLoadCached read the same object's textures).
 struct ScheduleEntry;
+class CScn;
+class IEffectAct;
+
+// One schedule of a resource.
 struct CResLookupEntry {
     const char* mValue; // 0x00: node name (SchedResChunk::mName)
     void* mKey;   // 0x04: schedule table (SchedResChunk::mBody)
@@ -14,7 +17,7 @@ struct CResLookupEntry {
 
 // One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
 // 32-byte boundaries (the payload can be a ResFile). Inferred: retail compiles
-// SchedRes_BindEntry, the only reader of these fields, without the IR optimizer,
+// CResEntry::bind, the only reader of these fields, without the IR optimizer,
 // as it does for functions that use an aligned member.
 struct SchedResChunk {
     u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
@@ -35,10 +38,7 @@ struct SchedResData {
     SchedResChunk mChain; // 0x20
 };
 
-// One 0x18-byte schedule-resource entry: the bound resource data (key at
-// 0x04) plus the lookup tables built from its chunk chain by
-// SchedRes_BindEntry: {value,key} node pairs at 0x08, model ResFiles at 0x0C and
-// the textures at 0x10.
+// A loaded schedule resource: its data and the tables bind() builds from the chunk chain.
 struct CResEntry {
     u8 mField00;                     // 0x00
     u8 mHeapFlag : 1;                // 0x01 bit 7: bound while the MEM1 heap was active
@@ -51,16 +51,23 @@ struct CResEntry {
     TPLPalette* mTextures;           // 0x10 textures: a TPL file as loaded, the pointers
                                      // inside are still offsets from its start
     u32 mField14;                    // 0x14
+
+    // Clears every field.
+    void clear();
+    // Binds `res`; returns 0 when it holds nothing to look up.
+    int bind(SchedResData* res, u32 flagBit);
+    // Frees the lookup tables and the resource, then clears the entry.
+    void release();
+    // Schedule `index`, NULL when it is out of range.
+    ScheduleEntry* getSchedule(u32 index);
+    // Name of the schedule that starts at `key`.
+    const char* findName(ScheduleEntry* key);
+    // A new model of the resource in `scene`.
+    IEffectAct* createModel(CScn* scene, int index);
+    TPLHeader* getTexture(int index);
+    // Loads texture `index` into `texMap`, unless it is there already.
+    void loadTexture(s32 index, GXTexMapID texMap, GXTexWrapMode wrapMode);
+
+private:
+    inline void free();
 };
-
-// Clears every field.
-void SchedRes_ZeroEntry(CResEntry* pEntry);
-
-// Binds `res` to the entry; returns 0 when it holds nothing to look up.
-int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit);
-
-// Frees the lookup arrays and the resource block, then clears the entry.
-void SchedRes_ReleaseEntry(CResEntry* entry);
-
-// The schedule table of node `index`, NULL when it is out of range.
-ScheduleEntry* SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index);

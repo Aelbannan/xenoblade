@@ -497,7 +497,7 @@ void CMenuSymbolMark::Init() {
         return;
     }
     mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400, "CMenuSymbolMark", 0);
-    Class_8045F858 regionGuard(&mUnkClass);
+    CLayoutRegionScope regionGuard(&mUnkClass);
     for (u8 i = 0; i < 16; i++) {
         SymbolMarkEntry& entry = mEntries[i];
         buildLayout(&entry.layout, CUICfManager_getArcResourceAccessor(), "mf70_cf10_tagicon.brlyt");

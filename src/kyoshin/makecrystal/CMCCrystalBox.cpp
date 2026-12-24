@@ -2510,7 +2510,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x40000,
             "CMCCrystalBox", 0);
-        Class_8045F858 host(&mMemRegion1);
+        CLayoutRegionScope host(&mMemRegion1);
         char buf[0x20];
         CFileHandle* fh = mFileHandle0;
         void* data = fh->getData();
@@ -2681,7 +2681,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CMCCrystalBoxTex", 0);
-        Class_8045F858 host2(&mMemRegion2);
+        CLayoutRegionScope host2(&mMemRegion2);
         CFileHandle* fh2 = mFileHandle1;
         void* data2 = fh2->getData();
         mtl::MemManager::setMemInitFlag(0);

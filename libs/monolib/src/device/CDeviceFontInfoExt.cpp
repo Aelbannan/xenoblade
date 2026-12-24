@@ -8,10 +8,7 @@
 #include "monolib/util/MemManager.hpp"
 
 extern "C" {
-// .sbss2:0x8066B558 (4B) | lbl_8066DCF8 - font-name blob; its address is passed
-// as the pName/tag to nw4r::ut::PackedFont (retail li r4, lbl_8066DCF8@sda21).
-// Zero-filled const+initializer aggregate lands in .sbss2 (NOBITS) per the
-// MWCC small-data placement rules (docs/MWCC_CASES.md "Data-only TU").
+// Empty glyph group names for nw4r::ut::PackedFont.
 extern const char lbl_8066DCF8[4] = {0, 0, 0, 0};
 }
 
@@ -21,7 +18,7 @@ CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
       mFontInfo(NULL),
       mFontBuffer(pData),
       mPackedFont(),
-      mInitState(0) {
+      mState(0) {
     u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, lbl_8066DCF8, 1.0f);
     void* buf = mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), bufSize, 0x20);
     mPackedFont.Construct(buf, bufSize, mFontBuffer, lbl_8066DCF8);
@@ -33,10 +30,10 @@ CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
 
     nw4r::ut::Glyph glyph;
     static_cast<nw4r::ut::Font*>(&mPackedFont)->GetGlyph(&glyph, 'A');
-    mState = glyph.texWidth;
-    mMode = glyph.texHeight;
-    _14 = glyph.height;
-    mBufferSize = glyph.texFormat;
+    mTexWidth = glyph.texWidth;
+    mTexHeight = glyph.texHeight;
+    mHeight = glyph.height;
+    mTexFormat = glyph.texFormat;
     mLineHeight = glyph.height;
 }
 
@@ -48,9 +45,7 @@ CDeviceFontInfoExt::~CDeviceFontInfoExt() {
     }
 }
 
-// Converts a UTF-8 string into the UTF-16 buffer (same shape as kyoshin's
-// Utf8ToWcsCopyFix). Retail inlines it into getCharGlyph: its two length words sit
-// below every local of the caller in the frame.
+// Converts a UTF-8 string into the UTF-16 buffer. (name-guess)
 static inline void convertUtf8ToUtf16(const char* src, u16* dest, u32 destSize) {
     u32 destLen = destSize;
     u32 srcLen = strlen(src);
@@ -70,8 +65,7 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     ++pStr;
     dest[0] = 0;
     dest[1] = 0;
-    // Lead byte re-read from the buffer keeps the boundary compares on the
-    // loaded value.
+    // The first byte of a two-byte Shift JIS character.
     u8 lead = static_cast<u8>(src[0]);
     switch ((u32)lead) {
     case 0x81:
@@ -147,26 +141,26 @@ CDeviceFontInfoExt* CDeviceFontInfoExt::create(u32 flags, void* pData) {
 }
 
 void CDeviceFontInfoExt::advanceState() {
-    u32 v = mInitState;
-    if (v - 1 <= 1) mInitState = v + 1;
+    u32 v = mState;
+    if (v - 1 <= 1) mState = v + 1;
 }
 void CDeviceFontInfoExt::initState() {
-    u32 v = mInitState;
-    if (v == 0) mInitState = v + 1;
+    u32 v = mState;
+    if (v == 0) mState = v + 1;
 }
 u32 CDeviceFontInfoExt::isStateNonZero() {
-    u32 v = mInitState;
+    u32 v = mState;
     return ((u32)(-(s32)v | (s32)v)) >> 31;
 }
 u32 CDeviceFontInfoExt::isStateReady() {
-    s32 v = (s32)mInitState;
+    s32 v = (s32)mState;
     return v >= 3;
 }
 
 nw4r::ut::Font* CDeviceFontInfoExt::getFont() { return &mPackedFont; }
 const nw4r::ut::Font* CDeviceFontInfoExt::getFontConst() { return &mPackedFont; }
 u16 CDeviceFontInfoExt::getLineHeight() { return mLineHeight; }
-u32 CDeviceFontInfoExt::getBufferSize() { return mBufferSize; }
-u32 CDeviceFontInfoExt::getMode() { return mMode; }
-u32 CDeviceFontInfoExt::getState() { return mState; }
+u32 CDeviceFontInfoExt::getTexFormat() { return mTexFormat; }
+u32 CDeviceFontInfoExt::getTexHeight() { return mTexHeight; }
+u32 CDeviceFontInfoExt::getTexWidth() { return mTexWidth; }
 s32 CDeviceFontInfoExt::getFlags() { return mFlags; }

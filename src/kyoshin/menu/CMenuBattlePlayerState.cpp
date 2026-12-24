@@ -56,7 +56,7 @@ CPcSelectCursor01::~CPcSelectCursor01() {}
 // Load the cursor layout and its three animations into the cursor's own region.
 void CPcSelectCursor01::build() {
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000, "CPcSelectCursor01", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     mtl::MemManager::setMemInitFlag(false);
 
     buildLayout(&mLayout, mAccessor, "mf80_info00_target01_pc.brlyt");
@@ -272,7 +272,7 @@ void CMenuBattlePlayerState::Init() {
     mMemRegion.createRegion(UIBattleGetWordEC(), 0x10E00, "CMenuBattlePlayerState", 0);
 
     {
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
         for (u8 i = 0; i < 3; i++) {
             CMenuBattlePlayerStateSlot& slot = mSlots[i];

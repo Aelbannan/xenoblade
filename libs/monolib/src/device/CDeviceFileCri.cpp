@@ -4,7 +4,7 @@
 #include <revolution/os/OSCache.h>
 #include <string.h>
 
-// Name-guess: 0x806576C8, constructed by this unit and never read.
+// Not used. (name-guess)
 static ml::FixStr<128> sFileCriState;
 
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
@@ -49,10 +49,8 @@ bool CDeviceFileCri::checkDriveStatus() {
         // through to the shared "keep running" tail below.
         CException::logExceptionMessage("FATAL");
     } else if (status == DVD_STATE_WRONG_DISK_ID) {
-        // Recoverable DVD errors: only surface the message when an exception
-        // is not already pending (flag or queued EVT_EXCEPTION), then stay
-        // busy. The message pointers are static pointer VARIABLES (.sdata) -
-        // retail loads their CONTENTS (lwz @sda21), not their addresses.
+        // The drive can recover from these errors: show the message, unless an exception is up
+        // already, and stay busy.
         if (!isException()) {
             CException::createException(this, sNoDiscMessage, 4);
         }
@@ -75,8 +73,6 @@ bool CDeviceFileCri::checkDriveStatus() {
 CDeviceFileCri* CDeviceFileCri::getInstance() { return sInstance; }
 
 void CDeviceFileCri::closeAdxfHandle() {
-    // retail names the singleton pointer sInstance here (same storage as
-    // the static member); reference the C-linkage label to avoid name drift.
     if (sInstance == nullptr) return;
     if (sInstance->mADXFHandle == nullptr) return;
     
@@ -225,8 +221,8 @@ bool CDeviceFileCri::beginRead() {
     if (end > (u32)fileSize) {
         length -= end - fileSize;
     }
-    handle->destroy(length, 0x20, 0x800);
-    if (handle->mFlags & 8) {
+    handle->prepareBuffer(length, 0x20, 0x800);
+    if (handle->mFlags & CFileHandle::FLAG_ALLOC_FAILED) {
         // The buffer could not be allocated.
         handle->call(CBM_3);
         abortRead();
@@ -277,11 +273,11 @@ bool CDeviceFileCri::readChunk() {
         if (size > handle->mLength) {
             size = handle->mLength;
         }
-        memcpy(handle->mData + handle->unk10, mBuffer + offset, size);
-        DCFlushRangeNoSync(handle->mData + handle->unk10, size);
+        memcpy(handle->mData + handle->mReadSize, mBuffer + offset, size);
+        DCFlushRangeNoSync(handle->mData + handle->mReadSize, size);
         handle->advanceReadProgress(size);
 
-        if (handle->unkInline2()) {
+        if (handle->isReadDone()) {
             ADXF_Stop(mADXFHandle);
             ADXF_Close(mADXFHandle);
             mADXFHandle = nullptr;
@@ -309,7 +305,7 @@ inline void CDeviceFileCri::readSectors() {
     CFileHandle* handle = getFirstJob()->mHandle;
     u32 remaining = handle->getRemaining();
     if (remaining > 0x800) {
-        ADXF_ReadNw(mADXFHandle, remaining / 0x800, handle->mData + handle->unk10);
+        ADXF_ReadNw(mADXFHandle, remaining / 0x800, handle->mData + handle->mReadSize);
         mState = 5;
     } else {
         mState = 7;
@@ -327,7 +323,7 @@ bool CDeviceFileCri::advanceSector() {
         u32 remaining = handle->getRemaining();
         handle->advanceReadProgress(remaining / 0x800 * 0x800);
 
-        if (handle->unkInline2()) {
+        if (handle->isReadDone()) {
             ADXF_Stop(mADXFHandle);
             ADXF_Close(mADXFHandle);
             mADXFHandle = nullptr;
@@ -337,7 +333,7 @@ bool CDeviceFileCri::advanceSector() {
             return true;
         }
     } else {
-        job->mHandle->unk10 = 0;
+        job->mHandle->mReadSize = 0;
         job->mHandle->call(CBM_3);
         abortRead();
         return false;
@@ -366,8 +362,8 @@ bool CDeviceFileCri::copyTail() {
         CFileHandle* handle = job->mHandle;
         int remaining = handle->getRemaining();
         if (remaining > 0) {
-            memcpy(handle->mData + handle->unk10, mBuffer, remaining);
-            DCFlushRange(handle->mData + handle->unk10, remaining);
+            memcpy(handle->mData + handle->mReadSize, mBuffer, remaining);
+            DCFlushRange(handle->mData + handle->mReadSize, remaining);
         }
         handle->advanceReadProgress(remaining);
 
@@ -481,8 +477,7 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
     return true;
 }
 
-// IException hook: the fatal-error path stops and closes the ADXF stream.
-// Retail reads the singleton rather than this.
+// Stops and closes the ADXF stream.
 void CDeviceFileCri::onException() {
     if (sInstance != nullptr && sInstance->mADXFHandle != nullptr) {
         ADXF_Stop(sInstance->mADXFHandle);

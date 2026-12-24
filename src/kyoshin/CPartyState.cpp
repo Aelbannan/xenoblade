@@ -59,7 +59,7 @@ void loadPartyLayoutArc(CPartyState* partyState) {
     }
     partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
         reinterpret_cast<IWorkEvent*>(partyState), 0, 0);
-    CDeviceFile::setHandleFlag1(partyState->mFileHandle);
+    CDeviceFile::setHandleTailAlloc(partyState->mFileHandle);
 }
 
 // Party-state panel advance: dispatch the per-state animation step, then
@@ -659,7 +659,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         // the nw4r layout archive, then build the layout + two animations.
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
             mMemRegion.createRegion(mem2, 0x18000, "CPartyState", 1);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
 
         u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);

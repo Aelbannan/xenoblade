@@ -47,7 +47,7 @@ CScrollBar::~CScrollBar() {}
 void CScrollBar::loadLayoutArc() {
     u32 handle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(handle, "menu/jp/ScrollBar.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(mFileHandle);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
 }
 
 /* Per-frame update dispatch: while the bar is ready, step the entering/leaving
@@ -188,7 +188,7 @@ bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
         u32 mem2 = mtl::MemManager::getHandleMEM2();
                 // Open a scratch region for layout allocation behind this event.
         mMemRegion.createRegion(mem2, 0x3000, "CScrollBar", 1);
-        Class_8045F858 sp8 = Class_8045F858(&mMemRegion);
+        CLayoutRegionScope sp8 = CLayoutRegionScope(&mMemRegion);
         void* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(0);
         mAccessor = CLibLayout::createArcResourceAccessor();

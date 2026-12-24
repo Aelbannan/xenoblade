@@ -59,6 +59,6 @@ public:
     static CMenuVision* sInstance;
 
     CScn* mScn;                                   // 0x60
-    UnkClass_8045F564 mLayoutMem;                 // 0x64
+    CLayoutRegion mLayoutMem;                 // 0x64
     CMenuVisionEntry mEntries[6];                 // 0x74, stride 0x30
 };

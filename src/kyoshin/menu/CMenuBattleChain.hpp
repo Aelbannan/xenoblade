@@ -63,7 +63,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     CScn* mScn;                       // 0x74 owning scene
-    UnkClass_8045F564 mRegion;        // 0x78 scratch memory region
+    CLayoutRegion mRegion;        // 0x78 scratch memory region
     nw4r::lyt::AnimTransform* mAnim0; // 0x88
     nw4r::lyt::AnimTransform* mAnim1; // 0x8C
     nw4r::lyt::AnimTransform* mAnim2; // 0x90

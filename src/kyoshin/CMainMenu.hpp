@@ -59,7 +59,7 @@ public:
     // IUICf close-request flag the CUICfManager sweep acts on).
     void requestClose();
 
-    UnkClass_8045F564 mMemRegion;              // 0x60
+    CLayoutRegion mMemRegion;              // 0x60
     CScn* field_0x70;                          // 0x70 - owning scene (from ctor param)
     CFileHandle* field_0x74;                   // 0x74 - file handle
     nw4r::lyt::ArcResourceAccessor* field_0x78; // 0x78 - arc resource accessor

@@ -303,10 +303,10 @@ void CTutorial::Tutorial_RefreshPage() {
  * attaches its archive then refreshes. Returns whether the event was ours. */
 bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle0 == pEventFile->mFileHandle) {
-        // Scratch heap region (RAII Class_8045F858 guard).
+        // Scratch heap region (RAII CLayoutRegionScope guard).
         mRegion0.createRegion(mtl::MemManager::getHandleMEM2(), 0x1800,
                               "CTutorial", 0);
-        Class_8045F858 regionHost(&mRegion0);
+        CLayoutRegionScope regionHost(&mRegion0);
 
         // Take ownership of the loaded arc buffer.
         void* arcData = mFileHandle0->getData();
@@ -358,7 +358,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         // Game data archive: attach to a fresh accessor, then refresh.
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x1000,
                               "CTutorialTex", 0);
-        Class_8045F858 regionHost(&mRegion1);
+        CLayoutRegionScope regionHost(&mRegion1);
 
         void* arcData = mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);

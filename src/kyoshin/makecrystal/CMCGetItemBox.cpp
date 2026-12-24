@@ -930,7 +930,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
     if (mLayoutFile == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000,
                                       "CMCGetItemBox", 0);
-        Class_8045F858 regionGuard1(&mMemRegion);
+        CLayoutRegionScope regionGuard1(&mMemRegion);
 
         void* fileData = mLayoutFile->getData();
         mtl::MemManager::setMemInitFlag(false);
@@ -997,7 +997,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
     } else if (mIconFile == pEventFile->mFileHandle) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CMCGetItemBoxTex", 0);
-        Class_8045F858 regionGuard2(&mIconMemRegion);
+        CLayoutRegionScope regionGuard2(&mIconMemRegion);
 
         void* fileData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);

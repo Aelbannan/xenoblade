@@ -5,26 +5,25 @@
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include <revolution/MTX.h>
 #include <revolution/mtx/vec.h>
-#include "monolib/lod/UnkClass_8046A530.hpp"  // LOD::UnkClass_8046A530 definition
+#include "monolib/lod/UnkClass_8046A530.hpp"  // LOD::LODSwing definition
 #include "monolib/lod/UnkClass_8046D144.hpp"  // enclosing LOD manager
 #include "monolib/lod/LODMemMan.hpp"   // provides full LOD::LODMemMan definition
-#include "monolib/core/code_804E36DC.hpp"  // declares operator delete(C ABI)
 #include "monolib/math/CQuat.hpp"
 #include "monolib/math/CVec3.hpp"      // ml::CVec3 + nw4r math inlines (VEC3*, FrSqrt, Warning)
 
-using LOD::LODElement_8046A530;
-using LOD::LODWalkElem_8046A530;
+using LOD::LODSwingChain;
+using LOD::LODWanderPoint;
 
-LOD::UnkClass_8046A530::UnkClass_8046A530() {
+LOD::LODSwing::LODSwing() {
     this->initLodState();
 }
 
-LOD::UnkClass_8046A530::~UnkClass_8046A530() {}
+LOD::LODSwing::~LODSwing() {}
 
 // Clears the walkers and chain velocities, gives every chain a
 // random horizontal direction, and lays the chains out by batch: up from the
 // origin, down from it, and along X.
-void LOD::UnkClass_8046A530::initLodState() {
+void LOD::LODSwing::initLodState() {
     for (int i = 0; i < 8; i++) {
         mWalks[i].mVel.set(0.0f, 0.0f, 0.0f);
         mWalks[i].mPos.set(0.0f, 0.0f, 0.0f);
@@ -33,7 +32,7 @@ void LOD::UnkClass_8046A530::initLodState() {
 
     // Identity matrices and a random horizontal direction.
     for (int i = 0; i < 24; i++) {
-        LODElement_8046A530* e = &mElems[i];
+        LODSwingChain* e = &mElems[i];
         e->mMtxA.setUnit();
         e->mMtxB.setUnit();
         e->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
@@ -75,9 +74,9 @@ void LOD::UnkClass_8046A530::initLodState() {
     mVariation = 0xa;
 }
 
-void LOD::UnkClass_8046A530::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
+void LOD::LODSwing::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
 
-void LOD::UnkClass_8046A530::setVariation(int type) {
+void LOD::LODSwing::setVariation(int type) {
     mVariation = type;
     if (type == 0) {
         field_0x1200 = 0.0f;
@@ -106,7 +105,7 @@ void LOD::UnkClass_8046A530::setVariation(int type) {
 // out, pick a new countdown and blend factor, then step the walkers and the
 // chain batches that `flags` selects.
 
-void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
+void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
     f32 step = mPlaySpeed * scale;
     field_0x1210 = step;
     f32 counter = field_0x1218 - step;
@@ -141,7 +140,7 @@ void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
 
 // Each walker turns its direction at random, is pushed along it
 // with a damped velocity, and is pulled back when it strays from the origin.
-void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
+void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     ml::CVec3 t;
     ml::CVec3 tmp3;
     ml::CVec3 tmp;
@@ -184,7 +183,7 @@ void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
 // Moves one three-point chain (elements 0-7) that stands on
 // its fixed first point: a random push, two springs, a pull back to the rest
 // positions, then the two orientation matrices against the Y axis.
-void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
+void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
@@ -274,7 +273,7 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
 
 // The same chain hanging down from its fixed first point
 // (elements 8-15); the push is random in all three axes.
-void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
+void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
@@ -363,7 +362,7 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
 }
 
 // The same chain lying along the X axis (elements 16-23).
-void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
+void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;

@@ -3,18 +3,19 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 
-struct UnkLayerRun;
+struct MpfLayerRun;
 struct MpfCullNode;
-struct UnkDesc8047BB54;
+struct MpfFileHeader;
 
 // Finds the leaves of a map's sphere tree that lie in the view cone and marks their elements.
-class UnkClass_8047CA88 {
+// (name-guess)
+class MpfCullQuery {
 public:
-    UnkClass_8047CA88() {}
+    MpfCullQuery() {}
 
-    static UnkClass_8047CA88* getInstance();
+    static MpfCullQuery* getInstance();
     void mpfQueryRadiusNodes(MpfCullNode* node);
-    void mpfRunDescQuery(UnkDesc8047BB54* desc, ml::CVec3* origin, ml::CVec3* dir, f32 length);
+    void mpfRunDescQuery(MpfFileHeader* desc, ml::CVec3* origin, ml::CVec3* dir, f32 length);
 
     // name-guess
     const ml::CVec3& getOrigin() const { return *mOrigin; }
@@ -25,6 +26,6 @@ public:
     f32 mInvAxisSq;             // 0x14
     f32 mLength;                // 0x18
     MpfCullNode* mNodes;        // 0x1C
-    const UnkLayerRun* mRuns;   // 0x20
+    const MpfLayerRun* mRuns;   // 0x20
     const u16* mChildren;       // 0x24
 };

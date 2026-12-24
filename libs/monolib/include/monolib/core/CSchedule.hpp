@@ -7,17 +7,13 @@
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "monolib/effect/EffResType.hpp"
 
-// Forward declarations for functions in other TUs
 class CScn;
 struct CSchedule;
 struct CScheduleChild;
 struct ScheduleEntry;
 struct CResEntry;
 
-s16 SchedItem_ClaimFree(void* base, const ScheduleEntry* data, CSchedule* owner);
-void SchedItem_ReleaseHandle(s16 handle);
-
-// CSchedule::field_0x00 state bits (MWCC allocates bitfields MSB-first).
+// CSchedule::field_0x00 state bits.
 struct CScheduleFlags {
     u16 b15 : 1; // 0x8000: running (cleared when the schedule retires)
     u16 b14 : 1; // 0x4000
@@ -28,7 +24,7 @@ struct CScheduleFlags {
     u16 b9 : 1;  // 0x0200: Init flags_b
     u16 b8 : 1;  // 0x0100: paused
     u16 b7 : 1;  // 0x0080: hidden (effect render passes split on it)
-    u16 b6 : 1;  // 0x0040: set by SchedEntry_ResolveElem on a 0xFF channel byte
+    u16 b6 : 1;  // 0x0040: set by CSchedAnimItem::ResolveElem on a 0xFF channel byte
     u16 : 6;
 };
 
@@ -40,18 +36,14 @@ struct ScheduleEntry {
     EffResU16 mOffset;   // 0x02: item data (0 = none)
 };
 
-// Interface of objects registered on a CSchedule (AttachChild /
-// DetachChild). ~CSchedule calls OnScheduleDelete(this) on every
-// registered child. Implemented (as a private base, so it does not appear in
-// the RTTI base lists) by cf::CREvtEffect (+0x14) and cf::CREvtModelObj (+0x3C).
+// Interface of the objects that belong to a CSchedule; ~CSchedule calls OnScheduleDelete(this) on
+// each of them. cf::CREvtEffect and cf::CREvtModelObj have it as a private base.
 struct CScheduleChild {
     virtual ~CScheduleChild() {}
     virtual void OnScheduleDelete(CSchedule* pSchedule) = 0;
 };
 
-// CSchedule manages a list of schedule entries, resolving each to a handle.
-// MWCC places the vtable pointer after the data members (offset 0xec).
-// Total size: 0xf0.
+// A running effect: the items of one schedule of an effect resource.
 struct CSchedule {
     CScheduleFlags field_0x00; // 0x00: packed flags built from init params
     ScheduleEntry* mEntries; // 0x04: pointer to ScheduleEntry array
@@ -67,7 +59,7 @@ struct CSchedule {
     float field_0x50;        // 0x50
     float field_0x54;        // 0x54
     u8 field_0x58;           // 0x58
-    u8 mChannel;             // 0x59 effect channel (1-based; 0 = none; masked by code_804DEDA8 jump tables)
+    u8 mChannel;             // 0x59 effect channel (1-based; 0 = none)
     u32 field_0x5c;          // 0x5c
     ml::CMat34 mMatrix;      // 0x60: transform matrix (identity by default)
     float field_0x90;        // 0x90
@@ -100,6 +92,4 @@ struct CSchedule {
     // Register / unregister a child in the four child slots.
     void AttachChild(CScheduleChild* child);
     void DetachChild(CScheduleChild* child);
-    // 0xec: vtable pointer (__vt__9CSchedule); MWCC places it at the first
-    // virtual declaration, which follows the data members.
 };

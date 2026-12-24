@@ -33,7 +33,7 @@ struct CTutorialIdTable {
 
 /* CTutorialList -- tutorial list widget (IWorkEvent: receives archive
    completion through OnFileEvent). Retail layout (ctor 802AF55C):
-   +0x00 vptr | +0x04 UnkClass_8045F564 | +0x14 two CFileHandle*, accessor,
+   +0x00 vptr | +0x04 CLayoutRegion | +0x14 two CFileHandle*, accessor,
    layout, two AnimTransform* | +0x2C CCur18 | +0x44 CScrollBar (0x40)
    | +0x84 CSortMenu (0xF0) | +0x174 control bytes | +0x180 id table
    | +0x288 total size (the embedded object in CMenuTutorialList). */
@@ -76,7 +76,7 @@ public:
 
     // Fields are public: the owning menu embeds the widget by value and the
     // retail callers poke the state bytes directly.
-    UnkClass_8045F564 mRegion;            // 0x04: layout build region (0x10000)
+    CLayoutRegion mRegion;            // 0x04: layout build region (0x10000)
     CFileHandle* mFileHandle0;            // 0x14: list layout arc
     CFileHandle* mFileHandle1;            // 0x18: common bdat archive
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x1C

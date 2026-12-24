@@ -11,15 +11,12 @@ namespace ml {
 struct CRect16;
 }
 
-// Singleton instance pointer (retail .sbss: spCLibCriMoviePlayInstance).
-// Declared at global scope so MWCC emits the unmangled retail name.
 class CLibCriMoviePlay;
 extern CLibCriMoviePlay* spCLibCriMoviePlayInstance;
 
 // Movie playback entry (0x124 bytes)
 struct MovieEntry {
-    // The ctor clears only the filename (retail's array-ctor loop stores
-    // +0x5C/+0x9C per slot); the owner then memsets the whole array.
+    // The owner clears the rest.
     MovieEntry() {
         mFilename[0] = '\0';
         mFilenameLen = 0;
@@ -70,7 +67,6 @@ public:
     // IWorkEvent virtual override
     virtual void OnPauseTrigger(bool pause);
 
-    // CDeviceVICb virtual overrides (secondary vtable at object +0x1C4)
     virtual void viBeforeDrawDone();
     virtual void viAfterDrawDone();
 
@@ -93,8 +89,6 @@ public:
 
     static CLibCriMoviePlay* getInstance() { return spCLibCriMoviePlayInstance; }
 
-    // Fields kept public (retail-verified offsets); the retail-name wrappers
-    // below are free functions and need direct access.
     MovieEntry mEntries[4];                // 0x1C8 - four movie playback slots
     u32 mStreamIdCounter;                  // 0x658 - stream ID counter
     bool mPlaybackState;                   // 0x65C - has active playback

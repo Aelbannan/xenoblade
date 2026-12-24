@@ -45,9 +45,9 @@ bool CDeviceFileJobReadDvd::cancel(CFileHandle* pHandle) {
 }
 
 void CDeviceFileJobReadDvd::wkUpdate() {
-    if (mHandle != nullptr && mHandle->unkInline2()) {
+    if (mHandle != nullptr && mHandle->isReadDone()) {
         if (mHandle->getRsrc() != nullptr) {
-            CRsrc::entry(mHandle->getRsrc(), mHandle->mName.c_str(), &mHandle->unk160,
+            CRsrc::entry(mHandle->getRsrc(), mHandle->mName.c_str(), &mHandle->mRsrcPath,
                          mHandle->getData(), mHandle->getLength(), false);
         }
 

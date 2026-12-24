@@ -167,7 +167,7 @@ inline void CMenuArtsSelect::placeCursor(nw4r::lyt::Pane* pane) {
 
 void CMenuArtsSelect::Init() {
     unk6C.createRegion(mtl::MemManager::getHandleMEM2(), 0x17a00, "CMenuArtsSelect", 0);
-    Class_8045F858 regionGuard(&unk6C);
+    CLayoutRegionScope regionGuard(&unk6C);
 
     mtl::MemManager::setMemInitFlag(0);
     unk294 = new (CLibLayout::getAllocHandle()) CTagProcessor();

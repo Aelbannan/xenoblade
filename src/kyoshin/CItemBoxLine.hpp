@@ -146,8 +146,8 @@ public:
     u16 TouchTabEntryItem();
     int ProbeAvailability(u32 key);
 
-    UnkClass_8045F564 mRegion04;        // +0x04: layout scratch region
-    UnkClass_8045F564 mRegion14;        // +0x14: second scratch region
+    CLayoutRegion mRegion04;        // +0x04: layout scratch region
+    CLayoutRegion mRegion14;        // +0x14: second scratch region
     CFileHandle* field24;                                // +0x24: loaded file handle (item-box line arc)
     CFileHandle* field28;                                // +0x28: loaded file handle
     CFileHandle* field2C;                                // +0x2C: common-archive file handle

@@ -32,7 +32,7 @@ CBgTex::~CBgTex() {}
 void CBgTex::BgTex_SetupRegion_3A24() {
     u32 handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(handle, 0x2000, "CBgTexLyt", 1);
-    Class_8045F858 unusedVar(&mMemRegion);
+    CLayoutRegionScope unusedVar(&mMemRegion);
     mtl::MemManager::setMemInitFlag(false);
 
     u8 regionId = static_cast<u8>(gCurFldMapRow);
@@ -115,7 +115,7 @@ bool CBgTex::BgTex_Acquire_3C14() {
     CFileHandle* handle = CDeviceFile::readFile(
         allocHandle, file, this, 0, 0);
     mFileHandle = handle;
-    CDeviceFile::setHandleFlag1(handle);
+    CDeviceFile::setHandleTailAlloc(handle);
     return false;
 }
 

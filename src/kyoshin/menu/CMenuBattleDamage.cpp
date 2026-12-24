@@ -42,7 +42,7 @@ CMenuBattleDamage::~CMenuBattleDamage() {}
 void CMenuBattleDamage::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(handle, 0x53000, "CMenuBattleDamage", 0);
-    Class_8045F858 scoped(&mMemRegion);
+    CLayoutRegionScope scoped(&mMemRegion);
 
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& e = mEntries[i];

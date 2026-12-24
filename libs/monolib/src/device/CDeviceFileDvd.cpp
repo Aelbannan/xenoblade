@@ -117,7 +117,7 @@ bool CDeviceFileDvd::transState0() {
     if (end > fileSize) {
         length -= end - fileSize;
     }
-    handle->destroy(length, 32, 32);
+    handle->prepareBuffer(length, 32, 32);
     mState = 1;
     return true;
 }
@@ -132,18 +132,18 @@ bool CDeviceFileDvd::transState3() {
         u32 transferred = DVDGetTransferredSize(&job->mDvdFileInfo.block);
         // Never report more than was asked for: reads are rounded up.
         u32 progress = transferred - mTransferredSize;
-        u32 remaining = handle->mLength - handle->unk10;
+        u32 remaining = handle->mLength - handle->mReadSize;
         handle->advanceReadProgress(remaining < progress ? remaining : progress);
         mTransferredSize = transferred;
 
-        if (!handle->unkInline2() && !job->isNoEvent()) {
+        if (!handle->isReadDone() && !job->isNoEvent()) {
             return false;
         }
 
         DVDClose(&job->mDvdFileInfo);
         mFileOpen = false;
         if (status != DVD_STATE_IDLE) {
-            handle->unk10 = 0;
+            handle->mReadSize = 0;
             handle->call(CBM_3);
             cancelCurrent();
             return false;
@@ -175,7 +175,7 @@ bool CDeviceFileDvd::transState3() {
             break;
         }
 
-        job->mHandle->unk10 = 0;
+        job->mHandle->mReadSize = 0;
         if (status != DVD_STATE_FATAL) {
             job->mHandle->call(CBM_3);
             cancelCurrent();
@@ -197,7 +197,7 @@ inline bool CDeviceFileDvd::startRead() {
 
     // The DVD library reads multiples of 32 bytes.
     u32 size = handle->mLength;
-    if (!DVDReadAsyncPrio(&job->mDvdFileInfo, handle->mData + handle->unk10,
+    if (!DVDReadAsyncPrio(&job->mDvdFileInfo, handle->mData + handle->mReadSize,
                           size % 32 != 0 ? size + 32 - size % 32 : size,
                           handle->mReadOffset, nullptr, 2)) {
         DVDClose(&job->mDvdFileInfo);
@@ -271,7 +271,7 @@ bool CDeviceFileDvd::wkStandbyLogout() {
 
 bool CDeviceFileDvd::wkStandbyExceptionRetry(WORK_ID param) {
     if (mState == 3) {
-        getFirstJob()->mHandle->unk10 = 0;
+        getFirstJob()->mHandle->mReadSize = 0;
         mState = 4;
     }
     return true;

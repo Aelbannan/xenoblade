@@ -1,56 +1,49 @@
-// One schedule resource entry: binding a resource to it, releasing it and looking up its keys.
-// A file of its own: code_804DEDA8.cpp calls these four functions, small as they are,
-// and they precede everything else there.
+// CResEntry: a loaded schedule resource.
 
 #include "monolib/core/CResEntry.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/util/MemManager.hpp"
 
-void SchedRes_ZeroEntry(CResEntry* pEntry) {
-    pEntry->mField00 = 0;
-    pEntry->mCount = 0;
-    pEntry->mTableCount = 0;
-    pEntry->mKey = 0;
-    pEntry->mEntries = 0;
-    pEntry->mTextures = 0;
-    pEntry->mTable = 0;
+void CResEntry::clear() {
+    mField00 = 0;
+    mCount = 0;
+    mTableCount = 0;
+    mKey = 0;
+    mEntries = 0;
+    mTextures = 0;
+    mTable = 0;
 }
 
-// Free the entry's lookup arrays and, while the MEM1 heap is active, its
-// resource block; then clear every field (same stores as SchedRes_ZeroEntry).
-static inline void SchedRes_FreeEntry(CResEntry* entry) {
-    if (entry->mEntries != NULL) {
-        delete[] entry->mEntries;
-        entry->mEntries = NULL;
+// The resource itself belongs to the entry only while no scene is bound.
+inline void CResEntry::free() {
+    if (mEntries != NULL) {
+        delete[] mEntries;
+        mEntries = NULL;
     }
-    if (entry->mTable != NULL) {
-        delete[] entry->mTable;
-        entry->mTable = NULL;
+    if (mTable != NULL) {
+        delete[] mTable;
+        mTable = NULL;
     }
     bool memAlloc = gEffectSystem.mFlags.mNoScene;
     if (memAlloc) {
-        if (entry->mKey != 0) {
-            mtl::MemManager::deallocate(entry->mKey);
-            entry->mKey = 0;
+        if (mKey != 0) {
+            mtl::MemManager::deallocate(mKey);
+            mKey = 0;
         }
     } else {
-        entry->mKey = 0;
+        mKey = 0;
     }
-    entry->mField00 = 0;
-    entry->mCount = 0;
-    entry->mTableCount = 0;
-    entry->mKey = 0;
-    entry->mEntries = NULL;
-    entry->mTextures = NULL;
-    entry->mTable = NULL;
+    mField00 = 0;
+    mCount = 0;
+    mTableCount = 0;
+    mKey = 0;
+    mEntries = NULL;
+    mTextures = NULL;
+    mTable = NULL;
 }
 
-// Bind `res` to the entry: allocate the {value,key} and ResFile tables from
-// the resource's count bytes, then walk its chunk chain filling them (type 1
-// = res table, 3 = node, 4 = model ResFile, optionally followed by a type-5
-// chunk that is skipped). An entry that ends up with nothing to look up is
-// freed again; returns 1 only when it was kept.
-int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
+// Chunk types: 1 = textures, 3 = schedule, 4 = model, 5 = goes with the model before it.
+int CResEntry::bind(SchedResData* res, u32 flagBit) {
     if (res == NULL) {
         return 0;
     }
@@ -63,7 +56,7 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
         } else {
             entries = NULL;
         }
-        entry->mEntries = entries;
+        mEntries = entries;
     }
     if (res->mTableCount != 0) {
         u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
@@ -74,19 +67,19 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
         } else {
             table = NULL;
         }
-        entry->mTable = table;
+        mTable = table;
     }
     SchedResChunk* chunk = &res->mChain;
     while (chunk->mType != 0) {
         switch (chunk->mType) {
         case 1:
-            entry->mTextures = (TPLPalette*)chunk->mBody;
+            mTextures = (TPLPalette*)chunk->mBody;
             chunk = chunk->next();
             break;
         case 4: {
-            if (entry->mTable != NULL) {
-                entry->mTable[entry->mTableCount] = (nw4r::g3d::ResFileData*)chunk->mBody;
-                entry->mTableCount++;
+            if (mTable != NULL) {
+                mTable[mTableCount] = (nw4r::g3d::ResFileData*)chunk->mBody;
+                mTableCount++;
             }
             SchedResChunk* next = chunk->next();
             if (next->mType == 5) {
@@ -96,10 +89,10 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
             break;
         }
         case 3:
-            if (entry->mEntries != NULL) {
-                entry->mEntries[entry->mCount].mValue = chunk->mName;
-                entry->mEntries[entry->mCount].mKey = chunk->mBody;
-                entry->mCount++;
+            if (mEntries != NULL) {
+                mEntries[mCount].mValue = chunk->mName;
+                mEntries[mCount].mKey = chunk->mBody;
+                mCount++;
             }
             chunk = chunk->next();
             break;
@@ -107,27 +100,26 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
             break;
         }
     }
-    entry->mKey = res;
-    entry->mField00 = 0;
-    entry->mHeapFlag = flagBit;
-    if (entry->mCount == 0 && entry->mTextures == NULL && entry->mTableCount == 0) {
-        SchedRes_FreeEntry(entry);
+    mKey = res;
+    mField00 = 0;
+    mHeapFlag = flagBit;
+    if (mCount == 0 && mTextures == NULL && mTableCount == 0) {
+        free();
         return 0;
     }
     return 1;
 }
 
-void SchedRes_ReleaseEntry(CResEntry* entry) {
-    SchedRes_FreeEntry(entry);
+void CResEntry::release() {
+    free();
 }
 
-// Indexed key accessor: index must be < 0x100 and within the entry count.
-ScheduleEntry* SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index) {
+ScheduleEntry* CResEntry::getSchedule(u32 index) {
     if (index >= 0x100) {
         return NULL;
     }
-    if (lookup->mCount <= index) {
+    if (mCount <= index) {
         return NULL;
     }
-    return static_cast<ScheduleEntry*>(lookup->mEntries[index].mKey);
+    return static_cast<ScheduleEntry*>(mEntries[index].mKey);
 }

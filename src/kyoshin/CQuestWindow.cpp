@@ -107,7 +107,7 @@ CQuestWindow* spQuestWindow;
 // __vt__18CTTask<9IUIWindow> vptr and the window state, and the compiler
 // installs the composite table (with the +0x24 IWorkEvent and +0xAC IScnRender
 // sub-vptrs) once the body starts. The body constructs the embedded
-// UnkClass_8045F564 / CCur18, initialises the scalar fields, bumps the window
+// CLayoutRegion / CCur18, initialises the scalar fields, bumps the window
 // counter and finishes with the initial Move hook (gQuestWindowInitialMoveFunc).
 // ---------------------------------------------------------------------------
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
@@ -275,7 +275,7 @@ void CQuestWindow::updateWindow() {
 // OnFileEvent (us-80123268): quest-window file-event handler, dispatched by
 // CQuestWindow::OnFileEvent with this - 0x6C. The event's file handle picks
 // the branch: the window arc (mpWindowArcFile) builds the whole layout - scratch
-// region (RAII Class_8045F858 guard), tag processor, resource accessor,
+// region (RAII CLayoutRegionScope guard), tag processor, resource accessor,
 // layout + both anim transforms, font bind, tag-processor pane links, cursor
 // rebuild - then refreshes the content (refreshQuestContent). The common archive
 // (mpCommonArcFile) attaches the quest-name file pointer to +0xD0 and refreshes
@@ -285,12 +285,12 @@ void CQuestWindow::updateWindow() {
 bool CQuestWindow::OnFileEvent(CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
     if (mpWindowArcFile == evt) {
-        // Scratch heap region (RAII Class_8045F858 guard), then detach the
+        // Scratch heap region (RAII CLayoutRegionScope guard), then detach the
         // file buffer for the arc resource accessor (CQstLogList idiom).
         // Scratch guard is constructed once the region exists.
         u32 mem2 = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem2, 0x10000, "CQuestWindow", 0);
-        Class_8045F858 guard(&mMemRegion);
+        CLayoutRegionScope guard(&mMemRegion);
 
         u8* fileData = (u8*)mpWindowArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);

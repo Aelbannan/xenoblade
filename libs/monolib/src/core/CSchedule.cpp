@@ -1,12 +1,18 @@
-// Translation unit: monolib/src/core/CSchedule
-// CSchedule manages a list of schedule entries, resolving each to a handle.
+// CSchedule, a running effect, and its items (CScheduleItem).
 
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include <string.h>
+#include <revolution/MTX.h>
+#include "monolib/math/CVec3.hpp"
+#include "monolib/core/CResEntry.hpp"
+#include "monolib/core/CScheduleItem.hpp"
+#include "monolib/core/ScheduleList.hpp"
+#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/effect/CEffectObj.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 
-// CSchedule::CSchedule()
 CSchedule::CSchedule() {
     mEntries = nullptr;
     field_0x08 = nullptr;
@@ -18,7 +24,7 @@ CSchedule::CSchedule() {
     }
 }
 
-// Release resolved handles (inlined into ~CSchedule).
+// Releases the handles in use.
 inline void CSchedule::ReleaseHandles() {
     if (mEntryCount > 0) {
         for (int i = 0; i < 0x20; i++) {
@@ -31,10 +37,8 @@ inline void CSchedule::ReleaseHandles() {
     }
 }
 
-// CSchedule::~CSchedule()
 CSchedule::~CSchedule() {
     if (mEntries != nullptr) {
-        // Notify each registered child
         for (u32 i = 0; i < 4; i++) {
             CScheduleChild* child = mChildren[i];
             if (child != nullptr) {
@@ -50,8 +54,6 @@ CSchedule::~CSchedule() {
     }
 }
 
-// CSchedule::Sched_Init()
-// Full initialization: sets up all fields and resolves schedule entries.
 int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
     if (entries == nullptr) return 0;
     if (data == nullptr) return 0;
@@ -80,7 +82,6 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
     mColor.g = 1.0f;
     mColor.r = 1.0f;
 
-    // Copy identity matrix
     mMatrix = ml::CMat34::identity;
 
     field_0x90 = 0.0f;
@@ -101,13 +102,11 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
     return RebuildHandles();
 }
 
-// CSchedule::Sched_RebuildHandles()
 int CSchedule::RebuildHandles() {
     mEntryCount = 0;
     ScheduleEntry* entry = mEntries;
     s16 count = 0;
     while (entry->mLifetime != 0xFFFF) {
-        // No more room -> bail out success (converges on the post-loop return 1).
         if (count >= 0x20) break;
         if (entry->mOffset == 0 || entry->mOffset >= 0xFFFF) {
             return 0;
@@ -124,31 +123,6 @@ int CSchedule::RebuildHandles() {
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// Second half of the CSchedule TU (retail 0x804E7B78..0x804E87D0, formerly
-// split out as code_804E36DC): Init above and Update below share one .sdata2
-// literal pool.
-//
-// CSchedule runtime (update/step/draw/distance/child management) plus the
-// CScheduleItem pool element methods (setup, entry loading, slot update).
-// CSchedule layout: see monolib/core/CSchedule.hpp. CScheduleItem layout:
-// see CScheduleItem.hpp.
-
-#include <types.h>
-#include <decomp.h>
-#include <revolution/MTX.h>
-#include "monolib/core/CSchedule.hpp"
-#include "monolib/math/CVec3.hpp"
-#include "monolib/core/CScheduleItem.hpp"
-#include "monolib/effect/CEffectObj.hpp"
-#include "monolib/core/code_804E36DC.hpp"
-
-
-// ---------------------------------------------------------------------------
-// CSchedule methods
-// ---------------------------------------------------------------------------
-
-// main update: transform flags, fixed-timestep stepping.
 void CSchedule::Update(f32 dt) {
     if (field_0x00.b8) {
         return;
@@ -190,8 +164,7 @@ void CSchedule::Update(f32 dt) {
         s32 denom = (s32)field_0x94;
         numer = (s32)(step + field_0x90);
         s32 count = numer / denom;
-        s32 rem = numer - count * denom;
-        step = (f32)rem;
+        step = (f32)(numer % denom);
         if (step <= 0) {
             step = (f32)denom;
             count--;
@@ -215,7 +188,7 @@ void CSchedule::Update(f32 dt) {
     StepEntries(step);
 }
 
-// step all resolved entries once; retire when none remain active.
+// The schedule ends when no item is active any more.
 void CSchedule::StepEntries(f32 delta) {
     if (mEntryCount == 0) {
         return;
@@ -236,7 +209,6 @@ void CSchedule::StepEntries(f32 delta) {
     field_0x54 += delta;
 }
 
-// emit/update every resolved item.
 void CSchedule::ReleaseAllItems() {
     if (mEntryCount == 0) {
         return;
@@ -249,7 +221,6 @@ void CSchedule::ReleaseAllItems() {
     }
 }
 
-// compute distance to the schedule target and feed it to items.
 void CSchedule::FeedTargetDist() {
     if (mEntryCount == 0) {
         return;
@@ -273,13 +244,11 @@ void CSchedule::FeedTargetDist() {
     }
 }
 
-// clear the retired flag and notify listeners.
 void CSchedule::Retire() {
     field_0x00.b15 = 0;
     SchedList_DropBoth(this);
 }
 
-// set the fixed-timestep accumulator/interval (non-zero only).
 void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
     if (!accumulator) {
         return;
@@ -291,12 +260,10 @@ void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
     field_0x94 = interval;
 }
 
-// name of the bound resource node.
 const char* CSchedule::FindName() {
-    return SchedRes_FindValueByKey(mResource, mEntries);
+    return mResource->findName(mEntries);
 }
 
-// register a child in the first free child slot.
 void CSchedule::AttachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
         if (mChildren[i] == NULL) {
@@ -306,7 +273,6 @@ void CSchedule::AttachChild(CScheduleChild* child) {
     }
 }
 
-// unregister a child.
 void CSchedule::DetachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
         if (mChildren[i] == child) {
@@ -316,12 +282,7 @@ void CSchedule::DetachChild(CScheduleChild* child) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CScheduleItem methods
-// ---------------------------------------------------------------------------
-
-// initialize a pool item (all slots closed).
-void CScheduleItem::ClearSlots() {
+void CScheduleItem::clear() {
     mEntryData = NULL;
     mOwner = NULL;
     mFlags = 0;
@@ -333,8 +294,7 @@ void CScheduleItem::ClearSlots() {
     }
 }
 
-// release every slot and clear the item.
-void CScheduleItem::ReleaseSlots() {
+void CScheduleItem::release() {
     for (int i = 0; i < 32; i++) {
         SchedFx_ReleaseHandle(mSlots[i]);
         mSlots[i] = -1;
@@ -347,11 +307,10 @@ void CScheduleItem::ReleaseSlots() {
     mCount = 0;
 }
 
-// bind an entry blob slice to the item.
-int CScheduleItem::InitFromData(u8* base, const ScheduleEntry* data, CSchedule* owner) {
+int CScheduleItem::InitFromData(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner) {
     mLifetime = data->mLifetime;
     u16 offset = data->mOffset;
-    u8* entryData = (offset != 0) ? base + offset : NULL;
+    CItemEntry* entryData = (offset != 0) ? (CItemEntry*)((u8*)entries + offset) : NULL;
     mEntryData = entryData;
     mOwner = owner;
     if (entryData == NULL) {
@@ -360,7 +319,6 @@ int CScheduleItem::InitFromData(u8* base, const ScheduleEntry* data, CSchedule* 
     return 1;
 }
 
-// per-frame item step used by CSchedule::StepEntries.
 int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched) {
     if (!((mFlags >> 7) & 1)) {
         LoadSlots(entries, sched);
@@ -375,16 +333,14 @@ int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSc
     return mCount != 0;
 }
 
-
-// load the entry blob into slots (once).
 void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
     s16 slotVal;
     s16 count = 0;
-    CItemEntry* entry = (CItemEntry*)mEntryData;
-    while (entry->mType != 0x4000) {
-        if (entry->mSlotIndex >= 0) {
-            if (entry->mSlotIndex < 32) {
-                slotVal = mSlots[entry->mSlotIndex];
+    CItemEntry* entry = mEntryData;
+    while (entry->mStartFrame != 0x4000) {
+        if (entry->mParentIndex >= 0) {
+            if (entry->mParentIndex < 32) {
+                slotVal = mSlots[entry->mParentIndex];
             } else {
                 slotVal = -1;
             }
@@ -394,7 +350,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
         s16 handle = SchedFx_ClaimConstruct(entries, entry, sched, slotVal, count & 0xFF);
         mSlots[(u32)count] = handle;
         if (mSlots[(u32)count] >= 0) {
-            if (entry->mSlotIndex >= 0) {
+            if (entry->mParentIndex >= 0) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != NULL) {
                     obj = SchedFx_FetchByHandle(slotVal);
@@ -403,7 +359,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
             }
             count++;
         }
-        entry = (CItemEntry*)((u8*)entry + 0x16);
+        entry++;
     }
     mCount = (u8)count;
 }
@@ -419,7 +375,7 @@ inline bool CScheduleItem::IsReferenced(const s16& handle) const {
     return false;
 }
 
-// advance all slots; drop finished objects.
+// An object that has run out stays while another one spawns from its nodes.
 void CScheduleItem::StepSlots(f32 delta) {
     if (mCount == 0) {
         return;
@@ -448,7 +404,6 @@ void CScheduleItem::StepSlots(f32 delta) {
     }
 }
 
-// emit/update all slot objects (two passes).
 void CScheduleItem::ReleaseObjects() {
     if (mCount == 0) {
         return;
@@ -467,7 +422,6 @@ void CScheduleItem::ReleaseObjects() {
     }
 }
 
-// feed distance feedback into renderable slot objects.
 void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {
     if (mCount == 0) {
         return;
@@ -476,7 +430,7 @@ void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {
     for (int i = 0; i < 32; i++) {
         obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL && obj->mNodeHead.mCount > 0) {
-            SchedElem_ClaimNode(sched, obj->EffObj_GetPriority(), obj, delta);
+            EffDrawList_Add(sched, obj->EffObj_GetPriority(), obj, delta);
         }
     }
 }

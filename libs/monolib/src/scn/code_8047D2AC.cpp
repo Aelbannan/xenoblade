@@ -1,12 +1,12 @@
 // Translation unit: monolib/src/scn/code_8047D2AC
 //
 // Two related scene classes sharing an identical 0x28-byte state block:
-//   UnkClass_8047D2AC -- route/path follower state machine ("walker")
-//   UnkClass_8047E064 -- setup/init wrapper
+//   CWalker -- route/path follower state machine ("walker")
+//   CWalkerNode -- setup/init wrapper
 //
-// All methods call the global scene manager at sUnkSceneMgrBlock
-// (UnkClass_8047E110) and the node-pool manager at sWalkTableLocator
-// (UnkClass_8047D02C).
+// All methods call the global scene manager at sWalkGraph
+// (CWalkGraph) and the node-pool manager at sWalkerPool
+// (CWalkerPool).
 
 #include <harness_catalog.h>
 #include <types.h>
@@ -19,7 +19,7 @@
 #include <monolib/scn/UnkClass_8047E110.hpp>
 
 // ------------------------------------------------------------------
-// UnkClass_8047D2AC walker methods
+// CWalker walker methods
 // ------------------------------------------------------------------
 
 // runWalkerTick -- one tick of the route follower: locate the graph nodes under
@@ -27,10 +27,10 @@
 // stored node path while it is still valid (mFlags bit 2; bit 3 = path through
 // several regions) and searches a new one otherwise. Returns 0 when a direction
 // was found, 1 when fetchWalkTarget supplied it, 2 when there is no route.
-s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA,
+s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA,
                                      f32 clearanceB, const ml::CVec3* target) {
     if ((mFlags & 1) && (mFlags & 2)) {
-        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        CWalkGraph* manager = &sWalkGraph;
         manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
@@ -82,7 +82,7 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
                             mSegPos = 0;
                             mField1C = goalNode;
                             if (manager->findPathBfs(&mSegCount, &mNodes[mNodeIdx],
-                                                     sWalkTableLocator.mStride - mNodeIdx, region,
+                                                     sWalkerPool.mStride - mNodeIdx, region,
                                                      node, mNodes[mSegIdx])) {
                                 manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx]);
                                 mStuck = 0;
@@ -98,7 +98,7 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
                         mSegCount = 0;
                         mSegPos = 0;
                         mField1C = goalNode;
-                        if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkTableLocator.mStride,
+                        if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride,
                                                            node, goalNode)) {
                             manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
                             mStuck = 0;
@@ -190,7 +190,7 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
             mFlags &= ~0x7C;
             mField1C = goalNode;
             if (region == goalRegion) {
-                if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkTableLocator.mStride, node,
+                if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride, node,
                                                    goalNode)) {
                     manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
                     mFlags |= 4;
@@ -200,14 +200,14 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
             if (manager->queryWalkTable(&mNodeIdx, mNodes, region, node, goalRegion, goalNode)) {
                 if (mNodeIdx < mLimit) {
                     mNodeIdx = 0;
-                    if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkTableLocator.mStride, node,
+                    if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride, node,
                                                        goalNode)) {
                         manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
                         mFlags |= 4;
                         return 0;
                     }
                 } else if (manager->findPathBfs(&mSegCount, &mNodes[mNodeIdx],
-                                                sWalkTableLocator.mStride - mNodeIdx, region, node,
+                                                sWalkerPool.mStride - mNodeIdx, region, node,
                                                 mNodes[0])) {
                     manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx]);
                     mFlags |= 0xC;
@@ -225,11 +225,11 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f3
 }
 
 // findWalkRoute -- locate the node, search the walk graph and return the contact position
-s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
+s32 CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
                                       f32 range, f32 clearanceA, f32 clearanceB) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
-        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        CWalkGraph* manager = &sWalkGraph;
         manager->rebuildWalkBox(pos, target, range);
         if (manager->searchWalkGraph(local)) {
             *out = manager->contactPos;
@@ -240,11 +240,11 @@ s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const
 }
 
 // updateWalker -- locate the node, then step (stepMode) or search the walk graph
-s32 UnkClass_8047D2AC::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
+s32 CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                                      f32 clearanceB, u32 stepMode) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
-        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        CWalkGraph* manager = &sWalkGraph;
         if (manager->isNodeBlocked(local)) {
             return 0;
         }
@@ -259,15 +259,15 @@ s32 UnkClass_8047D2AC::updateWalker(const ml::CVec3* pos, const ml::CVec3* targe
 }
 
 // dispatchScnCommand -- solveWalkStep without the node result
-s32 UnkClass_8047D2AC::dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+s32 CWalker::dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     s32 local;
     return solveWalkStep(&local, pos, clearanceA, clearanceB);
 }
 
 // solveWalkPair -- locate the node under `pos` and store it as the goal node (mField16/mField1A)
-s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & 1) && (mFlags & 2)) {
-        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        CWalkGraph* manager = &sWalkGraph;
         manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
@@ -295,9 +295,9 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 c
 }
 
 // solveWalkStep -- locate the node under `pos` and store it as the current node (mField14/mField18)
-s32 UnkClass_8047D2AC::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & 1) && (mFlags & 2)) {
-        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        CWalkGraph* manager = &sWalkGraph;
         manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
@@ -326,18 +326,18 @@ s32 UnkClass_8047D2AC::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clea
 }
 
 // ------------------------------------------------------------------
-// UnkClass_8047E064 methods
+// CWalkerNode methods
 // ------------------------------------------------------------------
 
 // attachScnNode -- attach to node pool
-void UnkClass_8047E064::attachScnNode(u32 index) {
-    mNodes = sWalkTableLocator.getNodeBlock(index);
+void CWalkerNode::attachScnNode(u32 index) {
+    mNodes = sWalkerPool.getNodeBlock(index);
     mFlags |= 2;
     mField1E = index;
 }
 
 // initScnDefaults -- initialize defaults
-void UnkClass_8047E064::initScnDefaults() {
+void CWalkerNode::initScnDefaults() {
     mFlags |= 1;
     mNodeIdx = 0;
     mSegIdx = 0;
@@ -351,7 +351,7 @@ void UnkClass_8047E064::initScnDefaults() {
 }
 
 // resetScnState -- clear/reset
-void UnkClass_8047E064::resetScnState() {
+void CWalkerNode::resetScnState() {
     mNodes = 0;
     mFlags = 0;
 }

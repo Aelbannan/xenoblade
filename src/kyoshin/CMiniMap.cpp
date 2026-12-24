@@ -578,7 +578,7 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mScratchHeap.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
                             "CMMClock", 0);
-        Class_8045F858 guard(&mScratchHeap);
+        CLayoutRegionScope guard(&mScratchHeap);
         u8* data = (u8*)mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
@@ -910,7 +910,7 @@ void CMiniMap::createClockPanes() {
 bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         if (pEventFile->unk0 == 1) {
-        Class_8045F858 guard(&m824);
+        CLayoutRegionScope guard(&m824);
         // Take the loaded buffer, then clear the handle's data pointer before
         // building the accessor (retail order).
         void* data = mFileHandle->getData();
@@ -977,7 +977,7 @@ void CMiniMap::UpdateMapIcons() {
         m834.clearFrmHeap();
     }
 
-    Class_8045F858 guard(&m834);
+    CLayoutRegionScope guard(&m834);
 
     // Where the current scenario step wants the player to go.
     u16 scenario = CtrlRemote_TouchBitByArg(0x20);

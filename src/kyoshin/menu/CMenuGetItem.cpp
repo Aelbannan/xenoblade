@@ -58,12 +58,12 @@ CMenuGetItem::~CMenuGetItem() {}
 
 void CMenuGetItem::Init() {
     // Scratch MEM2 region for the layout file data (guarded by the RAII
-    // Class_8045F858 host so the region is released on every exit path).
+    // CLayoutRegionScope host so the region is released on every exit path).
     // The region address is recomputed at each use (this+0x64) - a held
     // pointer local would claim an extra callee-saved register.
     mMemRegion.createRegion(
         (int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGetItem", 0);
-    Class_8045F858 memHost(&mMemRegion);
+    CLayoutRegionScope memHost(&mMemRegion);
 
     mField_90 = CMenuLandTelop::isSideInfo();
 

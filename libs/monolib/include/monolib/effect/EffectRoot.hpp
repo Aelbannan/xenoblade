@@ -51,8 +51,8 @@ struct EffectRoot {
 
     // Schedule-resource lookups and add-requests gated on the singleton flags.
     // The key is the effect resource blob (bdat / model data) the caller owns.
-    s32 EffSched_LookupA(void* key);
-    s32 EffSched_LookupB(void* key);
+    s32 EffSched_LoadRes(void* key);
+    s32 EffSched_ReleaseRes(void* key);
     CSchedule* EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e);
 };                           // size 0x88
 

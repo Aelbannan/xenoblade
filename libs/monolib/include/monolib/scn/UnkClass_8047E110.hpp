@@ -38,8 +38,7 @@ struct ScnWalkNode {
     s16 z;
 };
 
-// Spawn descriptor consumed by func_8047E110 (offsets are rebased against
-// the descriptor address itself).
+// Header of the walk graph data. The offsets are relative to it.
 struct WalkSpawnDesc {
     u32 nodeCount;       // 0x00 walk node count (name-guess)
     u32 offNodes;      // 0x04 relative pointer
@@ -98,11 +97,12 @@ struct ScnRec10 {
     u8 grp[2];
 };
 
-class UnkClass_8047E110;
+class CWalkGraph;
 // walker step callback held in the slot at 0x9C
-typedef bool (UnkClass_8047E110::*ScnWalkFn)(const ScnWalkNode*);
+typedef bool (CWalkGraph::*ScnWalkFn)(const ScnWalkNode*);
 
-class UnkClass_8047E110 {
+// The walk graph of the current map and the searches in it. (name-guess)
+class CWalkGraph {
 public:
     const WalkSpawnDesc* spawnDesc; // 0x00 spawn descriptor (name-guess)
     ScnWalkNode* nodes;   // 0x04 node pool
@@ -205,6 +205,5 @@ public:
     s32 stepWalker(s32 idx);
 };
 
-// The global walk-graph scene manager (defined in UnkClass_8047E110.cpp).
-extern UnkClass_8047E110 sUnkSceneMgrBlock;
+extern CWalkGraph sWalkGraph;
 

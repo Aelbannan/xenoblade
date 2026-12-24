@@ -2,7 +2,6 @@
 #include "monolib/core/CRsrcData.hpp"
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/work/CWorkUtil.hpp"
-#include "monolib/work/UnkStruct_80438AF0.hpp"
 #include "monolib/util/reslist.hpp"
 
 extern "C" {
@@ -98,7 +97,6 @@ CRsrc* CRsrc::getRsrc(u32 id) {
     s16 index;
     u32 off;
 
-    // Decl order: entry before index -> retail r6/r7 coloring.
     index = 0;
     while (index < sRsrcCount) {
         off = (u32)index;
@@ -137,8 +135,7 @@ bool CRsrc::isExistDataLocal(const void* data) {
     CRsrcData* rsrcData;
     int flag;
 
-    for (node = reinterpret_cast<_reslist_node<CWorkThread*>*>(
-             CWorkUtil::getData(reinterpret_cast<UnkStruct_80438AF0*>(&mChildren)));
+    for (node = CWorkUtil::getFirstNode(&mChildren);
          node != mChildren.mStartNodePtr; node = node->mNext) {
         rsrcData = convertToRsrcData(node->mItem);
         if (rsrcData->mCacheData == data) {

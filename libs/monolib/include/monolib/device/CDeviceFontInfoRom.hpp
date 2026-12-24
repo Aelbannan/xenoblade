@@ -4,14 +4,9 @@
 
 #include "monolib/device/CDeviceFont.hpp"
 #include "nw4r/ut/ut_RomFont.h"
+#include <revolution/os/OSFont.h>
 
-/**
- * @brief ROM-based font info provider.
- *
- * CDeviceFontInfoRom loads the system font via OSInitFont and wraps
- * an nw4r::ut::RomFont for rendering. Created as a singleton via create().
- * Size: 0x34.
- */
+// The font of the console's ROM. size: 0x34
 class CDeviceFontInfoRom : public IDeviceFontInfo {
 public:
     CDeviceFontInfoRom();
@@ -20,9 +15,9 @@ public:
     static CDeviceFontInfoRom* create();
 
     virtual s32 getFlags();             // returns mFlags
-    virtual u32 getState();             // OS font sheetWidth
-    virtual u32 getMode();              // OS font sheetHeight
-    virtual u32 getBufferSize();        // OS font sheetFormat
+    virtual u32 getTexWidth();             // OS font sheetWidth
+    virtual u32 getTexHeight();              // OS font sheetHeight
+    virtual u32 getTexFormat();        // OS font sheetFormat
     virtual u16 getLineHeight();        // OS font cellHeight
     virtual const char* getCharGlyph(const char* str, void** texOut, u32* xOut,
                                      u32* yOut, u32* widthOut);
@@ -35,9 +30,9 @@ public:
 
     // 0x00: IDeviceFontInfo base (vptr)
     u32 mFlags;                  // 0x04 - flags word returned by getFlags() (cf. CDeviceFontInfoExt::mFlags)
-    void* mFontData;             // 0x08 - allocated font data buffer
-    void* mFontInfo;             // 0x0C - font info pointer (set if OSInitFont succeeds)
-    u32 mState;                  // 0x10 - state machine value
+    OSFontHeader* mFontData;     // 0x08 - buffer for the system font
+    OSFontHeader* mFontInfo;     // 0x0C - the same, once the font is loaded
+    u32 mState;                  // 0x10 - 0 to 3, 3 is ready
     nw4r::ut::RomFont mRomFont;  // 0x14 - embedded ROM font instance
     void* mFontBuffer;           // 0x30 - allocated buffer for RomFont
 };

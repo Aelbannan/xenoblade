@@ -36,12 +36,12 @@ add_relocations:
 #CLibVM
 - source: .text:0x80460FC4
   type: hi
-  target: '@LOCAL@fixedtables__FP15z_inflate_state@lenfix'
+  target: '@LOCAL@fixedtables__FP13inflate_state@lenfix'
   addend: 0
   
 - source: .text:0x80460FFC
   type: l
-  target: '@LOCAL@fixedtables__FP15z_inflate_state@lenfix'
+  target: '@LOCAL@fixedtables__FP13inflate_state@lenfix'
   addend: 0
 
 #CMdlDynamics

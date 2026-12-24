@@ -9,12 +9,25 @@ class IWorkEvent;
 // size: 0x1A8. Created on the work heap by CDeviceFile's read functions.
 class CFileHandle {
 public:
-    int unk0;               //0x00 (device state)
+    enum Type {
+        TYPE_ALLOC = 0,  // allocates a buffer from mAllocHandle or a fallback
+        TYPE_BUFFER = 1, // reads into the caller's buffer
+        TYPE_RSRC = 2,   // like TYPE_ALLOC, the buffer goes into the resource cache
+        TYPE_4 = 4       // allocates from mAllocHandle only
+    };
+    enum Flag {
+        FLAG_RANGE = 1,        // reads a part of the file
+        FLAG_TAIL = 2,         // allocate from the tail of the region
+        FLAG_OPTIMAL = 4,      // allocate from the best fitting block
+        FLAG_ALLOC_FAILED = 8
+    };
+
+    int mType;              //0x00
     u8* mData;              //0x04 (loaded file buffer)
-    u8* mDest;              //0x08 (read destination buffer; CEventFile::field_10)
-    u32 unkC;               //0x0C (result size)
-    int unk10;              //0x10 (read progress)
-    u32 unk14;              //0x14 (alloc handle)
+    u8* mDest;              //0x08 (loaded file; stays when mData is taken)
+    u32 mAllocSize;         //0x0C
+    int mReadSize;          //0x10 (bytes read so far)
+    u32 mAllocHandle;       //0x14 (a CRsrc work id for TYPE_RSRC)
     u32 mFallbackHandles[4]; //0x18
     IWorkEvent* mEvent;     //0x28 (event receiver)
     u32 unk2C;              //0x2C
@@ -25,9 +38,9 @@ public:
     u32 unk40[2];           //0x40
     u32 mPriority;          //0x48 (current request id / priority)
     u32 unk4C[3];           //0x4C
-    u32 mFlags;             //0x58 (bit0 = ranged read pending)
+    u32 mFlags;             //0x58
     ml::FixStr<256> mName;  //0x5C (full request path)
-    ml::FixStr<32> unk160;  //0x160
+    ml::FixStr<32> mRsrcPath; //0x160 (passed to CRsrc::entry)
     ml::FixStr<32> mPackPath; //0x184 (pack-base path)
 
     // Reads into a buffer allocated from allocHandle.
@@ -64,16 +77,16 @@ public:
         mReadOffset = offset;
         mLength = length;
         if (mReadOffset != 0 || mLength != 0) {
-            mFlags |= 1;
+            mFlags |= FLAG_RANGE;
         }
     }
 
-    inline bool unkInline2() const {
-        return unk10 != 0 && unk10 == mLength;
+    inline bool isReadDone() const {
+        return mReadSize != 0 && mReadSize == mLength;
     }
 
     inline u32 getRemaining() const {
-        return mLength - unk10;
+        return mLength - mReadSize;
     }
 
     inline u32 getLength() const {
@@ -84,6 +97,6 @@ public:
     void releaseBuffer();
     void setBuffer(void* data, u32 size, u32 allocSize);
     void allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, u32 align, int unit);
-    void destroy(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
+    void prepareBuffer(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
 
 };

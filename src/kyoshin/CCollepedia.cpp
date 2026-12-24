@@ -1465,7 +1465,7 @@ void CCollepedia::setPageVis() {
 bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     if (field_24 == pEventFile->mFileHandle) {
         mRegion0.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000, "CCollepedia", 0);
-        Class_8045F858 regionGuard(&mRegion0);
+        CLayoutRegionScope regionGuard(&mRegion0);
 
         // Detach the arc payload from the handle and attach it to the layout
         // resource accessor.
@@ -1533,7 +1533,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
     if (field_28 == pEventFile->mFileHandle) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CCollepediaTex", 0);
-        Class_8045F858 regionGuard(&mRegion1);
+        CLayoutRegionScope regionGuard(&mRegion1);
 
         void* fileData = field_28->getData();
         mtl::MemManager::setMemInitFlag(false);

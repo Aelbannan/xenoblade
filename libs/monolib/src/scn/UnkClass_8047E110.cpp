@@ -21,10 +21,10 @@ static inline void setWalkRect(CVec3& min, CVec3& max, const ScnWalkNode& node) 
     max.z = min.z + 0.5f * (f32)(node.depth + 1);
 }
 
-UnkClass_8047E110 sUnkSceneMgrBlock; // the global walk-graph manager
+CWalkGraph sWalkGraph; // the global walk-graph manager
 
 // init -- bind a spawn descriptor: its offsets become pointers.
-void UnkClass_8047E110::init(WalkSpawnDesc* desc) {
+void CWalkGraph::init(WalkSpawnDesc* desc) {
     spawnDesc = desc;
     nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
     nodeRefs = (ScnNodeRef*)((u32)desc + desc->offEdges);
@@ -43,7 +43,7 @@ void UnkClass_8047E110::init(WalkSpawnDesc* desc) {
 // findNodeContaining -- index of the walk region under `pos`, or -1: check
 // the area bounds, then walk the kd-tree of cell grids down to a leaf and
 // search the region list of the cell for one whose square holds `pos`.
-s32 UnkClass_8047E110::findNodeContaining(const ml::CVec3* pos)
+s32 CWalkGraph::findNodeContaining(const ml::CVec3* pos)
 {
     const WalkDescRef& tree = *boundsBlock;
     if (tree.maxX >= pos->x && pos->x >= tree.minX && tree.maxZ >= pos->z && pos->z >= tree.minZ) {
@@ -87,7 +87,7 @@ s32 UnkClass_8047E110::findNodeContaining(const ml::CVec3* pos)
 // candidate list of record `index` (stride-10 pool at 0x8), apply the box/
 // flag visibility gate, expand each node's s16 rect by `clearance` and track
 // the closest node to `pos`, with a priority scheme for flagged nodes.
-s32 UnkClass_8047E110::findClosestNeighbor(const ml::CVec3* pos,
+s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
     s32 index, f32 clearance) {
     f32 bestDist = 100000.0f;
     f32 loX = pos->x - clearance;
@@ -160,7 +160,7 @@ s32 UnkClass_8047E110::findClosestNeighbor(const ml::CVec3* pos,
 }
 
 // findNode -- the region and the closest node at `pos`; 1 when both exist.
-s32 UnkClass_8047E110::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
+s32 CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
     s32 seg = findNodeContaining(pos);
     *outSeg = seg;
     if (seg != -1) {
@@ -178,7 +178,7 @@ s32 UnkClass_8047E110::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos,
 // linked node whose cell holds `pos`: a closed one only within the height
 // step limits, an open one only when `pos` lies strictly inside. The cell
 // tests allow `clearance` of slack and a vertical gap up to vertClearance.
-s32 UnkClass_8047E110::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
+s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
     f32 clearance) {
     const ScnWalkNode& node = nodes[idx];
     f32 x1 = pos->x + clearance;
@@ -265,7 +265,7 @@ s32 UnkClass_8047E110::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, 
 // slots) matches a's slot for the requested side. Otherwise breadth-first
 // expand from b through EEB0-vetted neighbours until a flagged node yields a
 // filtered sublist.
-s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
+s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
 {
     const u16* fr;
     u16* dst;
@@ -374,7 +374,7 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
 // walk box is inactive only the flag bits decide; otherwise every neighbour of
 // info's edge list (except `value`) must pass a distance test whose threshold
 // slot is selected by `slotSel`.
-bool UnkClass_8047E110::scanNeighbors(const ScnWalkNode* info,
+bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
     s32 value, s32 slotSel) {
     u32 flags = this->flags;
     u16 f8;
@@ -417,7 +417,7 @@ bool UnkClass_8047E110::scanNeighbors(const ScnWalkNode* info,
 // one link at a time towards its own seed front (0x8000 backwards, 0x4000
 // forwards), taking a visited neighbour of the same phase with a smaller
 // distance. Returns the path length, or 0 when it would not fit.
-s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
+s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
 {
     u16* dist = waypointTable;
     u32* bits = (u32*)::Coli_GetBitTable_5A68();
@@ -435,7 +435,7 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
         limit[1] = dist[seed] & 0x3FFF;
         limit[0] = limit[1] + 2;
     }
-    if (len[0] + len[1] + 1 >= sWalkTableLocator.mStride)
+    if (len[0] + len[1] + 1 >= sWalkerPool.mStride)
         return 0;
 
     out[mid] = seed;
@@ -489,7 +489,7 @@ s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 depth)
 
 // getNodeCenter -- the centre of a node's cell, at the node's height. Retail's linker dropped
 // the out-of-line copy: it is why 0.25 comes before computeWalkDirection's 0.0 in .sdata2.
-void UnkClass_8047E110::getNodeCenter(ml::CVec3* out, const ScnWalkNode* node) {
+void CWalkGraph::getNodeCenter(ml::CVec3* out, const ScnWalkNode* node) {
     out->x = 0.5f * (f32)node->x + 0.25f * (f32)(node->width + 1);
     out->z = 0.5f * (f32)node->z + 0.25f * (f32)(node->depth + 1);
     out->y = node->xPos;
@@ -500,7 +500,7 @@ void UnkClass_8047E110::getNodeCenter(ml::CVec3* out, const ScnWalkNode* node) {
 // target is the middle of the edge their cells share, moved to the far cell's
 // side once `pos` already lies within that edge's span; otherwise it is the
 // centre of `to`.
-void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
+void CWalkGraph::computeWalkDirection(ml::CVec3* out,
     const ml::CVec3* pos, s32 from, s32 to) {
     CVec3 target;
     CVec3 fromMax;
@@ -591,7 +591,7 @@ void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
 // fetchWalkTarget -- the way off a closed node `idx` that lies at least 2.0
 // above node `idx2`: the unit direction selected by the node's high flag
 // nibble goes to `out`.
-s32 UnkClass_8047E110::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
+s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 {
     const ScnWalkNode& node = nodes[idx];
 
@@ -621,7 +621,7 @@ s32 UnkClass_8047E110::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 // already-visited link of the other phase is reached the fronts have met and
 // expandWalkPath backfills the path. Returns its result, or 0 once either
 // phase dies out.
-s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
+s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 {
     u16* dist = waypointTable;
     u32* bits = (u32*)::Coli_GetBitTable_5A68();
@@ -692,8 +692,8 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 // queryWalkTable -- query the walk table: fetch two candidate lists via
 // buildCandidateList (modes 0/1), report the first common entry, falling back to
 // floodFillWalkTable when the lists share nothing.
-s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
-    waypointTable = sWalkTableLocator.mWorkTable;
+s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
+    waypointTable = sWalkerPool.mWorkTable;
     tableCursor = waypointTable + spawnDesc->walkTableEntryCount;
     u32 count1 = buildCandidateList(tableCursor, p1, p2, 0);
     if (count1 == 0)
@@ -718,7 +718,7 @@ s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32
 // repeatedly taking a visited neighbour with a smaller distance; the
 // backward-front one goes at out[end] and is walked on to the backward seed
 // through visited neighbours still at 10000 or more. Returns the path length.
-s32 UnkClass_8047E110::seedPathTable(u16* out, u16* dist,
+s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     const u32* bits, s32, s32, s32 from, s32 to, s32 depth) {
     s32 back;
     s32 fwd;
@@ -772,7 +772,7 @@ s32 UnkClass_8047E110::seedPathTable(u16* out, u16* dist,
 // `start` and pick the first neighbour that lies inside the [baseIndex,
 // limit) range, has its bit set in `bits`, and whose weight beats the current
 // node's weight; that neighbour becomes the next start.
-void UnkClass_8047E110::stepToBestNeighbor(u16* out, const u16* weights,
+void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
     const u32* bits, s32 start, s32 count, const ScnNodeRef& info) {
     // per-output greedy step: take the first lighter flagged neighbour of
     // `start` inside [base, base+limit) as the next node.
@@ -797,7 +797,7 @@ void UnkClass_8047E110::stepToBestNeighbor(u16* out, const u16* weights,
 // expand the graph (distance map + visited bitmap in the scratch area, frontier
 // queues in the FE48 work buffer) until `goal` is reached; stepToBestNeighbor
 // backfills the path into outBuf.
-s32 UnkClass_8047E110::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx) {
+s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx) {
     const u16* fr;
     u16* dst;
     u16 start;
@@ -816,7 +816,7 @@ s32 UnkClass_8047E110::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 ke
         return 1;
     }
     const ScnNodeRef& region = nodeRefs[key];
-    u16* dist = sWalkTableLocator.mWorkTable;
+    u16* dist = sWalkerPool.mWorkTable;
     s32 span = region.nodeCount;
     u16* frontier = dist + span;
     u32* bits = (u32*)::Coli_GetBitTable_5A68();
@@ -875,7 +875,7 @@ s32 UnkClass_8047E110::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 ke
 // node reaches an already-visited node of the other front the two meet, and
 // seedPathTable writes the path into outAux; its length goes to *outPath.
 // Fails once the path would exceed `limit` or either front stops growing.
-s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB) {
+s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB) {
     u16* dist;
     u32* bits;
     s32 n;
@@ -886,7 +886,7 @@ s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limi
     cap = total >> 1;
     if (total < 500)
         cap = total;
-    cur = sWalkTableLocator.mWorkTable;
+    cur = sWalkerPool.mWorkTable;
     next = cur + cap;
     dist = next + cap;
     bits = (u32*)::Coli_GetBitTable_5A68();
@@ -967,7 +967,7 @@ s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limi
 // to the centre of node `goal`? Breadth-first over the linked nodes, taking
 // only the shared edges that the straight line crosses (with `clearance` of
 // slack) and that lie farther from `position` than the last crossing.
-bool UnkClass_8047E110::testPortalCrossing(const CVec3* position, s32 start,
+bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
     s32 goal, f32 clearance) {
     if (start == goal)
         return true;
@@ -1138,7 +1138,7 @@ bool UnkClass_8047E110::testPortalCrossing(const CVec3* position, s32 start,
 }
 
 // hasNeighbor -- node `value` is in the link list of node `nodeIndex`.
-s32 UnkClass_8047E110::hasNeighbor(u32 nodeIndex, s32 value) {
+s32 CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
     s32 count = edges[nodes[nodeIndex].edgeOffset];
     const u16* p = &edges[nodes[nodeIndex].edgeOffset + 1];
     for (s32 k = 0; k < count; k++, p++) {
@@ -1150,7 +1150,7 @@ s32 UnkClass_8047E110::hasNeighbor(u32 nodeIndex, s32 value) {
 
 // compareRecords -- links idxA and idxB both reach region `value`, through the
 // same node.
-bool UnkClass_8047E110::compareRecords(s32 value, s32 idxA, s32 idxB)
+bool CWalkGraph::compareRecords(s32 value, s32 idxA, s32 idxB)
 {
     s32 slotA;
     s32 slotB;
@@ -1179,7 +1179,7 @@ bool UnkClass_8047E110::compareRecords(s32 value, s32 idxA, s32 idxB)
 // setWalkBox -- turn the walk box on with the height a step may rise (`rise`)
 // and drop (`drop`), or off when both are zero. `margin` widens the vertical
 // clearance either way.
-void UnkClass_8047E110::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin) {
+void CWalkGraph::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin) {
     if (rise || drop) {
         heightLimit[0] = drop;
         heightLimit[1] = rise;
@@ -1195,7 +1195,7 @@ void UnkClass_8047E110::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32
 // queried grid cell, reject it when it leaves the box (radius 0x7C, direction
 // dot test); otherwise normalize the offset and record either the farthest
 // miss (flags bit 0) or the best forward projection (bit 1).
-bool UnkClass_8047E110::probeWalkerContact(const ScnWalkNode* node) {
+bool CWalkGraph::probeWalkerContact(const ScnWalkNode* node) {
     CVec3 pos;
     getNodeCenter(&pos, node);
     f32 dx = pos.x - boxMax.x;
@@ -1233,7 +1233,7 @@ bool UnkClass_8047E110::probeWalkerContact(const ScnWalkNode* node) {
 
 // isNodeInWalkBox -- the cell of an open node overlaps the walk box, at the
 // height of the box floor.
-bool UnkClass_8047E110::isNodeInWalkBox(const ScnWalkNode* node) {
+bool CWalkGraph::isNodeInWalkBox(const ScnWalkNode* node) {
     if (node->reserved8 & 2)
         return false;
     if (0.5f * node->x <= boxMax.x && 0.5f * (node->x + node->width + 1) >= boxMin.x
@@ -1246,7 +1246,7 @@ bool UnkClass_8047E110::isNodeInWalkBox(const ScnWalkNode* node) {
 }
 
 // isNodeAtPosition -- the point boxMax lies in the cell of `node`, at its height.
-bool UnkClass_8047E110::isNodeAtPosition(const ScnWalkNode* node) {
+bool CWalkGraph::isNodeAtPosition(const ScnWalkNode* node) {
     if (0.5f * node->x <= boxMax.x && 0.5f * (node->x + node->width + 1) >= boxMax.x
         && 0.5f * node->z <= boxMax.z && 0.5f * (node->z + node->depth + 1) >= boxMax.z) {
         f32 dy = ml::math::abs(boxMax.y - node->xPos);
@@ -1259,7 +1259,7 @@ bool UnkClass_8047E110::isNodeAtPosition(const ScnWalkNode* node) {
 // rebuildWalkBox -- rebuild the walk box corners from two points, derive the
 // travel direction (normalized, with degenerate handling), reset the contact
 // flags and make probeWalkerContact the step callback.
-void UnkClass_8047E110::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
+void CWalkGraph::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
     contactFlags = 0;
     boxMin = *cornerA;
     boxMax = *cornerB;
@@ -1271,11 +1271,11 @@ void UnkClass_8047E110::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3
         dir.normalizeSub();
     else
         dir.set(0.0f, 0.0f, 1.0f);
-    callback = &UnkClass_8047E110::probeWalkerContact;
+    callback = &CWalkGraph::probeWalkerContact;
 }
 
 // setWalkBoxCenter -- the walk box reaching 1.0 around `v` in x and z.
-void UnkClass_8047E110::setWalkBoxCenter(const ml::CVec3* v) {
+void CWalkGraph::setWalkBoxCenter(const ml::CVec3* v) {
     contactFlags = 0;
     boxMin.y = v->y;
     boxMax.y = v->y;
@@ -1283,12 +1283,12 @@ void UnkClass_8047E110::setWalkBoxCenter(const ml::CVec3* v) {
     boxMin.z = v->z - 1.0f;
     boxMax.x = 1.0f + v->x;
     boxMax.z = 1.0f + v->z;
-    callback = &UnkClass_8047E110::isNodeInWalkBox;
+    callback = &CWalkGraph::isNodeInWalkBox;
 }
 
 // setWalkBoxBounds -- the walk line from cornerMin to cornerMax for stepWalker:
 // its direction and its slopes in x and z (0 for a line along the other axis).
-void UnkClass_8047E110::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
+void CWalkGraph::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
     contactFlags = 0;
     boxMin = *cornerMin;
     boxMax = *cornerMax;
@@ -1299,7 +1299,7 @@ void UnkClass_8047E110::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::C
         portalScaleX = dir.z / dir.x;
     if (dir.z)
         portalScaleZ = dir.x / dir.z;
-    callback = &UnkClass_8047E110::isNodeAtPosition;
+    callback = &CWalkGraph::isNodeAtPosition;
 }
 
 // searchWalkGraph -- BFS over the walk graph from `startNode`: each pass scans
@@ -1308,7 +1308,7 @@ void UnkClass_8047E110::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::C
 // in a scratch bitmap and swaps double-buffered frontiers (work area comes
 // from the FE48 locator block). Returns 1 when the callback accepts a node or
 // the finish flags are set.
-s32 UnkClass_8047E110::searchWalkGraph(s32 startNode) {
+s32 CWalkGraph::searchWalkGraph(s32 startNode) {
     if ((this->*callback)(&nodes[startNode]))
         return 1;
     u32 total = spawnDesc->nodeCount;
@@ -1321,7 +1321,7 @@ s32 UnkClass_8047E110::searchWalkGraph(s32 startNode) {
     s32 frontierCount;
     s32 pass;
     u16* frontier;
-    frontier = sWalkTableLocator.mWorkTable;
+    frontier = sWalkerPool.mWorkTable;
     bits = (u32*)::Coli_GetBitTable_5A68();
     memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
     frontier[0] = startNode;
@@ -1363,7 +1363,7 @@ s32 UnkClass_8047E110::searchWalkGraph(s32 startNode) {
 }
 
 // isNodeBlocked -- the node is closed.
-s32 UnkClass_8047E110::isNodeBlocked(u32 nodeIndex) {
+s32 CWalkGraph::isNodeBlocked(u32 nodeIndex) {
     return (nodes[nodeIndex].reserved8 & 2) != 0;
 }
 
@@ -1373,7 +1373,7 @@ s32 UnkClass_8047E110::isNodeBlocked(u32 nodeIndex) {
 // passes the per-axis distance threshold (0x88/0x8C scaled, gated by the
 // travel direction at 0x60/0x68); the callback runs on each accepted hop and
 // ends the walk with 1 when it accepts.
-s32 UnkClass_8047E110::stepWalker(s32 idx) {
+s32 CWalkGraph::stepWalker(s32 idx) {
     if ((this->*callback)(&nodes[idx]))
         return 1;
 

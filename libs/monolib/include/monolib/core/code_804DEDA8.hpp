@@ -6,99 +6,137 @@
 #include "monolib/core/CSchedAnimItem.hpp"
 #include <revolution/gx/GXTypes.h>
 #include <revolution/TPL.h>
-#include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 
-namespace ml {
-struct CCol4;
-}
+struct CEffectObj;
+struct CResEntry;
+struct CSchedule;
+struct EffectScene;
+struct EffSrc3;
+struct SchedResData;
+struct ScheduleEntry;
 
-// Schedule item pool (sScheduleItemPool, 0x10 bytes in .bss).
-struct CScheduleItemPool {
-    CScheduleItem* base; // 0x0: item array (stride 0x58)
-    s32 count;           // 0x4
-    s32 freeCount;       // 0x8
-    s32 lastHandle;      // 0xC
+// Fixed pool of effect-system objects, handed out as handles (the index of the object).
+// T has clear(), release() and the handle mPoolIndex, negative while the object is free.
+template <typename T>
+struct CEffectPool {
+    T* mBase;         // 0x0
+    s32 mCount;       // 0x4
+    s32 mActiveCount; // 0x8
+    s32 mNext;        // 0xC: where the search for a free object starts
 
-    // Places `num` items at the arena cursor `mem` (rounded up to 32) and resets each;
-    // returns the cursor past them.
+    // Places `num` objects at the arena cursor `mem` (rounded up to 32 bytes); returns the
+    // cursor past them.
     u32 init(u32 mem, s32 num) {
         u32 aligned = (mem + 0x1f) & ~0x1f;
-        base = (CScheduleItem*)aligned;
-        count = num;
-        freeCount = 0;
-        lastHandle = 0;
+        mBase = (T*)aligned;
+        mCount = num;
+        mActiveCount = 0;
+        mNext = 0;
         for (s32 i = 0; i < num; i++) {
-            base[i].ClearSlots();
+            mBase[i].clear();
         }
-        return aligned + num * sizeof(CScheduleItem);
+        return aligned + num * sizeof(T);
     }
 
-    // Claim the first free item of the ring, starting at the most recently
-    // released handle: clear its slots, stamp its pool index and move the
-    // cursor past it. NULL when the pool is full or every slot is taken.
-    CScheduleItem* claim() {
-        if (freeCount < count) {
-            s32 idx = lastHandle;
+    // The next free object, cleared, or NULL when all of them are taken.
+    T* claim() {
+        if (mActiveCount < mCount) {
+            s32 idx = mNext;
             do {
-                if (base[idx].mPoolIndex < 0) {
-                    base[idx].ClearSlots();
-                    base[idx].mPoolIndex = idx;
-                    lastHandle = (idx + 1) % count;
-                    freeCount++;
-                    return &base[idx];
+                if (mBase[idx].mPoolIndex < 0) {
+                    mBase[idx].clear();
+                    mBase[idx].mPoolIndex = idx;
+                    mNext = (idx + 1) % mCount;
+                    mActiveCount++;
+                    return &mBase[idx];
                 }
-                idx = (idx + 1) % count;
-            } while (idx != lastHandle);
+                idx = (idx + 1) % mCount;
+            } while (idx != mNext);
         }
         return NULL;
     }
+
+    void release(s32 index) {
+        if (index < 0) {
+            return;
+        }
+        if (mCount > index) {
+            mNext = index;
+            mBase[index].release();
+            if (mActiveCount > 0) {
+                mActiveCount--;
+            }
+        }
+    }
+
+    bool isValid(s32 index) const { return index >= 0 && index < mCount; }
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" CScheduleItemPool sScheduleItemPool;
-// (schedReleaseItemSlots is now CScheduleItem::ReleaseSlots; stale decl retired.)
-
-// Effect-node pool allocator defined in this TU. The effect startup code in
-// code_804C8718.cpp includes this header instead of redeclaring it locally.
-u32 SchedNode_AllocPool(u32 mem, s32 count);
-
-// Scratch colour returned by CSchedAnimColor::TintColor ([.sbss], defined in
-// code_804DEDA8.cpp with the effect work areas).
-extern GXColor sSchedScratch;
-
-// Per-node render record (0x34 bytes; spEffectNodeWork holds one per effect
-// node): the node's position matrix and its RGBA colour, read by the
-// quad-render functions (EffFxRenderSceneQuad / EffFxRenderChainStrip).
-struct RenderNode {
-    ml::CMat34 mtx; // 0x00..0x2f
-    GXColor col;    // 0x30
+// Draw list, rebuilt every frame: one group per schedule, in drawing order, each with its
+// effect objects sorted by priority.
+struct CEffectDrawNode {
+    CEffectDrawNode* mNext; // 0x00
+    s32 mPriority;          // 0x04
+    CEffectObj* mObj;       // 0x08
 };
-RenderNode* SchedNode_FetchSlotPtr(s32 arg);
 
-// Schedule resource / item / effect-object pools (code_804DEDA8.cpp).
-struct CResEntry;
-struct CItemEntry;
-struct ScheduleEntry;
-struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
-class CScn;
-class IEffectAct;
-void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta);
+struct CEffectDrawGroup {
+    CEffectDrawGroup* mNext; // 0x00
+    CEffectDrawNode* mNodes; // 0x04
+    f32 mDistance;           // 0x08: from the camera; the far groups of one layer come first
+    CSchedule* mSchedule;    // 0x0C: NULL = unused
+    u16 mScreenCount;        // 0x10: objects drawn in screen space (EffObjFlags::mEmitType)
+};
+
+// First group of the draw list.
+extern CEffectDrawGroup* sEffectDrawList;
+
+void EffDrawList_Alloc(u32 count);
+void EffDrawList_Free();
+// Empties the list and its arrays.
+void EffDrawList_Clear();
+// Empties the list only.
+void EffDrawList_Reset();
+void EffDrawList_Add(CSchedule* sched, s32 priority, CEffectObj* obj, f32 distance);
+
+// Effect resources.
+u32 SchedRes_AllocEntries(u32 mem, u32 count);
+s32 SchedRes_FindOrClaim(SchedResData* key);
+s32 SchedRes_ReleaseEntries(SchedResData* key);
+// Finds schedule `index` of the resource `key`.
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, ScheduleEntry** outValue, SchedResData* key, u32 index);
+
+// Schedule items.
+u32 SchedItem_AllocPool(u32 mem, s32 count);
+s16 SchedItem_ClaimFree(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner);
+void SchedItem_ReleaseHandle(s16 handle);
+CScheduleItem* SchedItem_FetchByHandle(s16 handle);
+
+// Effect objects.
 u32 SchedFx_AllocPool(u32 mem, s32 count);
 s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule* sched, s32 slot, u8 index);
-u32 SchedItem_AllocPool(u32 mem, s32 count);
+void SchedFx_ReleaseHandle(s16 handle);
+CEffectObj* SchedFx_FetchByHandle(s16 handle);
+u32 SchedFx_CountActive();
+u32 SchedFx_CountTotal();
+
+// What the draw functions of a node work on.
+struct RenderNode {
+    ml::CMat34 mtx; // 0x00
+    GXColor col;    // 0x30
+};
+
+// Effect nodes.
+u32 SchedNode_AllocPool(u32 mem, s32 count);
 s32 SchedNode_ClaimActivate(const EffSrc3* src);
-// Effect-node activator run on every claimed pool node (effect/code_804CC2B8.cpp).
-struct EffectScene;
-void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src);
-u32 SchedRes_AllocEntries(u32 mem, u32 count);
-void SchedRes_AllocElemTables(u32 count);
-// Release the arrays SchedRes_AllocElemTables allocated (dtk placeholder name __dt__804DF744).
-void SchedRes_FreeElemTables();
-TPLHeader* SchedRes_EntryByIndex(CResEntry* lookup, int index);
-s32 SchedRes_FindEntryValue(CResEntry** outEntry, ScheduleEntry** outValue, void* key, u32 index);
-s32 SchedRes_FindOrClaim(void* key);
-const char* SchedRes_FindValueByKey(CResEntry* lookup, ScheduleEntry* key);
-s32 SchedRes_ReleaseEntries(void* key);
-IEffectAct* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index);
-void SchedTexLoadCached(CResEntry* res, s32 index, GXTexMapID texMap, GXTexWrapMode wrapMode);
+void SchedNode_ReleaseHandle(s16 handle);
+EffectScene* SchedNode_FetchByIndex(s32 index);
+u32 SchedNode_CountTotal();
+RenderNode* SchedNode_FetchRenderNode(s32 index);
+
+// Forgets which textures are loaded.
+void SchedTex_ClearCache();
+
+// Result of CSchedAnimColor::getTintedColor.
+extern GXColor sSchedScratch;

@@ -5,6 +5,7 @@
 #include <revolution/GX.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "monolib/core/CResEntry.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 
 // Texture-matrix source for the effect draw entry points (drawGradBands,
@@ -12,8 +13,6 @@
 // index (negative: none) and wrap mode, plus the texture scroll/repeat the
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
 // The node-walk renderers in code_804CC2B8 build one on the stack.
-struct CResEntry;
-
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
     void init(CResEntry* res, s8 index) {
@@ -31,7 +30,7 @@ struct TexMtxSrc {
 
     void loadTexture(GXTexMapID map) {
         if (mTex != NULL) {
-            SchedTexLoadCached(mTex, mIndex, map, mWrap);
+            mTex->loadTexture(mIndex, map, mWrap);
         }
     }
 
@@ -44,7 +43,7 @@ struct TexMtxSrc {
 
     CResEntry* mTex; // 0x00 resource the texture belongs to
     s8 mIndex;        // 0x04
-    GXTexWrapMode mWrap; // 0x08 SchedTexLoadCached wrap mode
+    GXTexWrapMode mWrap; // 0x08
     ml::CVec3 mTrans; // 0x0C texture scroll
     ml::CVec3 mScale; // 0x18 texture repeat
     ml::CMat34 mMtx;  // 0x24

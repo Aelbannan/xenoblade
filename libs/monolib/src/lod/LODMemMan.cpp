@@ -10,7 +10,6 @@
 #include "monolib/coli/code_804B59C8.hpp"   // OSSetGQR5
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/core/CView.hpp"           // CView::getCurrentView
-#include "monolib/core/code_804E36DC.hpp"   // CScn::getFrameDelta (frame delta, C ABI)
 #include "nw4r/g3d/g3d_obj.h"               // nw4r::g3d::G3dObj::Destroy
 #include <string.h>                         // strlen / strcpy
 #include <math.h>                           // tan
@@ -480,7 +479,7 @@ void LOD::LODManager::updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f
             int link = mHeadClr[2]->mIndex;
             while (link != sLodLinkSentinel[0]) {
                 LODElem* elem = &mElems[link];
-                if (LOD::UnkClass_8046368C::dispatchLodPick(&mTypes[elem->mSlot])) {
+                if (LOD::LODElemDraw::dispatchLodPick(&mTypes[elem->mSlot])) {
                     CScnRootNw4r* root = getScnRootPtr(mScene);
                     root->mRedrawReq = 1;
                     break;
@@ -536,10 +535,10 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
     OSSetGQR5(OS_GQR_TYPE_S16, 14);
     mG3dMgr.initLightScales();
     LodBufferBase = mFile;
-    LOD::UnkClass_8046368C::setupLodFrame(
+    LOD::LODElemDraw::setupLodFrame(
         &viewMtx->m, mTypes, &mG3dMgr, mFile->getData<u8>(file->mTexCoordOffset),
         mFile->getData<u8>(file->mColorOffset), &mSubObject, mElemDescs, mAnims, mAnimIndices);
-    LOD::UnkClass_804645CC::setupLodTexFog(mScene, &mG3dMgr);
+    LOD::LODBillboard::setupLodTexFog(mScene, &mG3dMgr);
 
     LodTimeOfDay = ((mHour * 60) + mMinute) * 60 + mSecond;
     LodCurrentResFile = &mResFile;
@@ -554,9 +553,9 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
     }
     LOD::LODCurve::initLodTables(mFile->getData<u8>(file->mCurveOffset));
     if (mFlags & 0x40) {
-        LOD::UnkClass_80466348::setTevSwapRedAlpha();
+        LOD::LODGXState::setTevSwapRedAlpha();
     } else {
-        LOD::UnkClass_80466348::setTevSwapIdentity();
+        LOD::LODGXState::setTevSwapIdentity();
     }
     setLodFadeScalars(mFadeMode, mChannels[0], mChannels[1], mChannels[2]);
 
@@ -572,13 +571,13 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
                     sLodFrameInt = (s16)dist;
                     if (elem->mFlags & (0x200 << chain)) {
                         LodObjectIndex = chain - 1;
-                        LOD::UnkClass_8046368C::dispatchLodDraw(elem);
+                        LOD::LODElemDraw::dispatchLodDraw(elem);
                         LodObjectIndex = chain;
                         if (elem->mFlags & 0x4000) {
-                            LOD::UnkClass_8046368C::dispatchLodDraw(elem);
+                            LOD::LODElemDraw::dispatchLodDraw(elem);
                         }
                     } else {
-                        LOD::UnkClass_8046368C::dispatchLodDraw(elem);
+                        LOD::LODElemDraw::dispatchLodDraw(elem);
                     }
                 }
                 idx = (u16)elem->mLinks[chain];
@@ -593,11 +592,11 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
             f32 dist = elem->mFrame;
             sLodFrame = dist;
             sLodFrameInt = (s16)dist;
-            LOD::UnkClass_8046368C::bindLodCache(elem->mSlot, elem->mIndex, 1.0f);
+            LOD::LODElemDraw::bindLodCache(elem->mSlot, elem->mIndex, 1.0f);
             idx = (u16)elem->mLinks[chain];
         }
     }
-    LOD::UnkClass_804645CC::updateLodState();
+    LOD::LODBillboard::updateLodState();
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 
     if (chain == 2 && (mFlags & 0x600)) {
@@ -1593,7 +1592,7 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
                     }
                 }
                 if (rec->mFlags & 1) {
-                    LOD::UnkClass_80468434::submitLodBillMtx(
+                    LOD::LODObjectDraw::submitLodBillMtx(
                         rec->mTypeIndex, desc, elem->mMoverEntry);
                     if (changed) {
                         CScnColiHandle* p = getScnHandle();

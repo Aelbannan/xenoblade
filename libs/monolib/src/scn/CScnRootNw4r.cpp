@@ -113,8 +113,6 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[2].heapParam1 = (u32)this;
     mAlloc[2].heapParam2 = mGroup[2].mHandle;
 
-    // Retail passes the just-created group[2] handle as the heap (r3 is
-    // still holding it at this call in retail asm).
     if (smallPercent > 0.0f) {
         mGroup[3].mHandle =
             mtl::MemManager::create(mGroup[2].mHandle, bufsz / 2, "NW4R Mem(A)");
@@ -150,11 +148,8 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     // Bloom object (handled by the scene-root allocator).
     mBloom = new (getGroupHandle()) CScnBloomView(scn);
 
-    // Ten scn groups attached to the
-    // scene root; the object itself registers as the group callback target.
+    // The draw groups. The object itself gets their callbacks.
     for (u32 i = 0; i < 10; i++) {
-        // Invalid-handle test retail emits as addis+cmplwi (handle + 0x10000
-        // wraps to 0xFFFF exactly when handle == -1).
         MEMAllocator* alloc = ((u32)(mGroup[2].mHandle + 0x10000) == 0xFFFF)
                                   ? &mAlloc[0]
                                   : &mAlloc[2];
@@ -170,14 +165,9 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
 
 // --- CScnRootNw4r helpers ---
 
-// Returns the scene-group alloc handle, resolving it lazily through getBaseHandle when
-// the stored handle is still invalid (-1). The (+ 0x10000) == 0xFFFF test is
-// the invalid-handle check retail emits as addis/cmplwi.
 u32 CScnRootNw4r::getGroupHandle() {
     u32 handle = mGroup[2].mHandle;
     u32 result;
-    // Negated test + cheap-arm-first reproduces retail's beq-forward/b-over
-    // layout (MWCC_PATTERNS 7f).
     if ((u32)(handle + 0x10000) != 0xFFFF) {
         result = handle;
     } else {
@@ -186,10 +176,7 @@ u32 CScnRootNw4r::getGroupHandle() {
     return result;
 }
 
-// us-804933ac: destructor. Drains every remaining child of the nw4r scene
-// root (ScnGroup-derived children are Destroy()ed), tears down the bloom
-// object and releases the four alloc handles that are not the shared MEM2
-// handle; the CScnRoot base dtor and deleting tail are compiler-emitted.
+// Destroys what is still in the scene.
 CScnRootNw4r::~CScnRootNw4r() {
     while (mScnRoot->Size() != 0) {
         nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>(mScnRoot->PopBack())->Destroy();
@@ -225,8 +212,6 @@ CScnRootNw4r::~CScnRootNw4r() {
 
 }
 
-// us-80493544: apply the camera matrices plus the GX viewport/scissor from
-// the GX cache, then select the camera on the nw4r scene root.
 void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     nw4r::g3d::Camera camera = mScnRoot->GetCamera(cam->mIndex);
     camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)&cam->mProjMtx2);
@@ -244,7 +229,6 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
 
-// us-8049363c: takes a model back out of the attach queue.
 void CScnRootNw4r::RemoveId(CScnItemModel* model) {
     u32 count = mIdCount;
     for (u32 i = 0; i < count; i++) {
@@ -258,11 +242,8 @@ void CScnRootNw4r::RemoveId(CScnItemModel* model) {
     }
 }
 
-// us-804936a4: attach one queued camera layout to its ScnGroup. When the
-// scene flag (+0x3E8) is still clear the layout is re-queued for the next
-// pass and 1 is returned; otherwise the camera's registered child object is
-// inserted into the group at the child-array tail, bumping the attach
-// counter. Returns whether an insertion happened.
+// Puts the model into its draw group, or back into the queue while it is not ready. Returns 1
+// unless the group refused it.
 s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
     u8 ready = mpScn->unk_3E8;
     if (ready == 0) {
@@ -288,9 +269,7 @@ s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
     return 0;
 }
 
-// us-8049381c: remove a child from the camera's ScnGroup. The child must be
-// ScnGroup-derived; which of the two candidate pointers is removed depends
-// on model->field_0x1470 being set. Returns 1 when a removal happened.
+// Takes the model out of its draw group. Returns 1 when it was in there.
 s32 CScnRootNw4r::DetachCamChild(CScnItemModelNw4r* model) {
     s16 idx = model->field_0x16C0;
     nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
@@ -309,8 +288,6 @@ s32 CScnRootNw4r::DetachCamChild(CScnItemModelNw4r* model) {
     return 0;
 }
 
-// us-8049395c: update the nw4r scene root (animation/world/material), then
-// flag the frame as drawn.
 void CScnRootNw4r::UpdateFrame() {
     if (mScnRoot == NULL) {
         return;
@@ -332,8 +309,6 @@ void CScnRootNw4r::UpdateFrame() {
     mFrameDone = 1;
 }
 
-// us-80493a08: per-frame draw pass - camera-manager cull, per-manager
-// updates, view calc + gather, then the two callback phases.
 void CScnRootNw4r::DrawFrame() {
     if (mScnRoot == NULL) {
         return;
@@ -344,11 +319,7 @@ void CScnRootNw4r::DrawFrame() {
 
     mpScn->mCamWork->refreshCurrentCamera();
 
-    // Scissor validity gate: computed into a flag local, matching retail's
-    // li/set-branch sequence.
     s32 skip = 0;
-    // The pointer conversion keeps `cache` a real local (no copy propagation),
-    // which gives retail its cache->r4 / skip->r3 colouring.
     CGXCache* cache = (CGXCache*)CDeviceGX::getCacheInstance();
     if (cache->rect4A0.mSize.x <= 0 || cache->rect4A0.mSize.y <= 0) {
         skip = 1;
@@ -376,13 +347,7 @@ void CScnRootNw4r::DrawFrame() {
     mpScn->mLgtCtrl->scnLgtEnterMode20();
 }
 
-// us-80493b1c: two-phase draw dispatch.
-//  phase 0: reset g3d, run the opaque+transparent passes, refresh the GX
-//           cache/view, and - when the scene reports new work - dispatch the
-//           per-model draw hook of every item in the pool's kind-1 list.
-//  phase 1: gated on the bloom object's enable bit; latches redraw requests
-//           from every list item, re-runs the full draw when one is pending,
-//           otherwise runs the half-res bloom path, then clears all flags.
+// Phase 0 draws the scene, phase 1 redraws it when an item asks for it and applies the bloom.
 void CScnRootNw4r::DrawDispatch(int flag) {
     if (flag == 0) {
         mInBloomPass = 0;
@@ -442,11 +407,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
     }
 }
 
-// us-80493cdc (vtable slot vf5): attach every queued camera layout to its
-// ScnGroup.
-// Each queue entry whose scene flag (+0x3E8) is still clear is re-queued for
-// the next pass; otherwise the camera's registered child object is inserted
-// into the group at the child-array tail, bumping the attach counter.
+// Puts the queued models into their draw groups; those not ready yet stay in the queue.
 void CScnRootNw4r::AttachQueued() {
     for (int i = 0; i < mIdCount; i++) {
         AttachCamOne(mIds[i]);
@@ -470,8 +431,7 @@ MEMAllocator* CScnRootNw4r::selectAlloc3() {
 
 MEMAllocator* CScnRootNw4r::getAlloc5() { return &mAlloc[5]; }
 
-// us-80493ea8: allocate `size` bytes from the scene-root allocator.
-// Falls back to the MEM2 region when the current region cannot hold size*2.
+// Falls back to MEM2 when the region is nearly full.
 void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
     CScnRootNw4r* root = (CScnRootNw4r*)alloc->heapParam1;
     u32 handle = alloc->heapParam2;
@@ -488,15 +448,12 @@ void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
     return mtl::MemManager::allocate_head(handle, size, 0x20);
 }
 
-// us-80493f38: deallocate a buffer unless it is null.
 void RootNw4r_FreeBuf(MEMAllocator* alloc, void* p) {
     if (p != 0) {
         mtl::MemManager::deallocate(p);
     }
 }
 
-// us-80493f4c (IScnObjCallback CALC_WORLD override): advance the frame counter and dispatch to every registered
-// (callback, id) pair whose id matches the current frame counter.
 void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                            nw4r::g3d::ScnObj* obj, u32 param,
                                            void* info) {
@@ -517,7 +474,6 @@ void CScnRootNw4r::AddPair(IScnRenderPair* cb, u32 frame) {
     mArrB[mPairCount++] = frame;
 }
 
-// us-80494030: remove the (a, b) pair entry, shifting later entries down.
 void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 frame) {
     u32 count = mPairCount;
     for (u32 i = 0; i < count; i++) {
@@ -535,14 +491,9 @@ void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 frame) {
 
 CScnBloomView* CScnRootNw4r::getBloom() { return mBloom; }
 
-// us-804940b4: return the +0x4B8 alloc handle, creating it lazily through
-// getBaseHandle (vtable+0x2C) when it is still invalid (-1).
 u32 CScnRootNw4r::getAllocHandle() {
     u32 handle = mGroup[1].mHandle;
     u32 result;
-    // Negated invalid-handle test + cheap-arm-first reproduces retail's
-    // beq-forward/b-over layout (MWCC_PATTERNS 7f), as in getGroupHandle.
-    // (handle + 0x10000) == 0xFFFF iff handle is -1 (addis/cmplwi).
     if ((u32)(handle + 0x10000) != 0xFFFF) {
         result = handle;
     } else {

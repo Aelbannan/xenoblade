@@ -133,7 +133,7 @@ public:
     void Refresh();
 
     // vtable pointer at 0x00 (implicit)
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;
+    /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ int field_0x14;  // file handle 1
     /* 0x18 */ int field_0x18;  // file handle 2
     /* 0x1C */ int field_0x1C;  // arc resource accessor

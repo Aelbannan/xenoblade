@@ -20,23 +20,23 @@ public:
     virtual nw4r::ut::Font* getFont();
     virtual const nw4r::ut::Font* getFontConst();
     virtual u16 getLineHeight();
-    virtual u32 getBufferSize();
-    virtual u32 getMode();
-    virtual u32 getState();
+    virtual u32 getTexFormat();
+    virtual u32 getTexHeight();
+    virtual u32 getTexWidth();
     virtual s32 getFlags();
 
     u32 mFlags;
-    void* mFontData;  //written from allocate_tail void*
+    void* mFontData;
     void* mFontInfo;
-    u16 mState;
-    u16 mMode;
-    u16 _14;
+    u16 mTexWidth;
+    u16 mTexHeight;
+    u16 mHeight;
     u16 _16;
     // name-guess: the destructor deallocates this pointer with MemManager.
     void* mFontBuffer;
     nw4r::ut::PackedFont mPackedFont; // 0x1C..0x58
-    u32 mBufferSize;
+    u32 mTexFormat;
     u16 mLineHeight;
     u16 _5E;
-    u32 mInitState;
+    u32 mState;
 };

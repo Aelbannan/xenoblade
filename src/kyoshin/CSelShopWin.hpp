@@ -36,7 +36,7 @@ public:
 
     // +0x00: IWorkEvent vptr
     // +0x04: layout memory region
-    UnkClass_8045F564 mMemRegion;
+    CLayoutRegion mMemRegion;
     // +0x14: file handle for loading arc resources
     CFileHandle* mFileHandle;
     // +0x18: NW4R layout arc resource accessor

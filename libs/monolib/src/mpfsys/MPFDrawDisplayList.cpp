@@ -1379,9 +1379,9 @@ void MPFDrawDisplayList::drawPlainList() {
     }
     if (count == 0) return;
 
-    UnkClass_80471EC8::setupGfxMode5();
-    UnkClass_80471EC8::disableAlphaBlend();
-    UnkClass_80471EC8::disableZMode();
+    MpfDrawState::setupGfxMode5();
+    MpfDrawState::disableAlphaBlend();
+    MpfDrawState::disableZMode();
 
     for (i = 0, offset = 0; i < count; offset += sizeof(MPFDispEntry), i++) {
         MPFDispEntry* entry = (MPFDispEntry*)(entries + offset);
@@ -1389,12 +1389,12 @@ void MPFDrawDisplayList::drawPlainList() {
         positions = offset + offsetof(MPFDispEntry, positions);
         colors = positions + ROUND_UP(sizeof(entry->positions), 32);
         if (!(entry->flags & MPFDispEntry::FLAG_TRANSLUCENT)) {
-            UnkClass_80471EC8::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
-            UnkClass_80471EC8::setFogIndex(items[entry->item].texMap);
+            MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
+            MpfDrawState::setFogIndex(items[entry->item].texMap);
             if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
-                UnkClass_80471EC8::applyAmbient();
+                MpfDrawState::applyAmbient();
             } else {
-                UnkClass_80471EC8::resetAmbient();
+                MpfDrawState::resetAmbient();
             }
             GXSetArray(GX_VA_POS, entries + positions, sizeof(Vec));
             GXSetArray(GX_VA_CLR0, entries + colors, sizeof(MPFDrawCol));
@@ -1423,9 +1423,9 @@ void MPFDrawDisplayList::drawColoredList() {
     }
     if (count == 0) return;
 
-    UnkClass_80471EC8::setupGfxMode5();
-    UnkClass_80471EC8::enableAlphaBlend();
-    UnkClass_80471EC8::enableZMode();
+    MpfDrawState::setupGfxMode5();
+    MpfDrawState::enableAlphaBlend();
+    MpfDrawState::enableZMode();
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
 
     for (i = 0, offset = 0; i < count; offset += sizeof(MPFDispEntry), i++) {
@@ -1434,12 +1434,12 @@ void MPFDrawDisplayList::drawColoredList() {
         positions = offset + offsetof(MPFDispEntry, positions);
         colors = positions + ROUND_UP(sizeof(entry->positions), 32);
         if (entry->flags & MPFDispEntry::FLAG_TRANSLUCENT) {
-            UnkClass_80471EC8::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
-            UnkClass_80471EC8::setFogIndex(items[entry->item].texMap);
+            MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
+            MpfDrawState::setFogIndex(items[entry->item].texMap);
             if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
-                UnkClass_80471EC8::applyAmbient();
+                MpfDrawState::applyAmbient();
             } else {
-                UnkClass_80471EC8::resetAmbient();
+                MpfDrawState::resetAmbient();
             }
             GXSetArray(GX_VA_POS, entries + positions, sizeof(Vec));
             GXSetArray(GX_VA_CLR0, entries + colors, sizeof(MPFDrawCol));

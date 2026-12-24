@@ -139,7 +139,7 @@ u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
     u32 size = buf->mSize;
     strm.avail_out = size;
     strm.avail_in = arg;
-    strm.next_out = static_cast<z_uchar*>(dest);
+    strm.next_out = static_cast<Byte*>(dest);
     strm.zalloc = CtrlRemote_AllocZeroed;
     strm.zfree = CtrlRemote_FreeBuffer;
     strm.opaque = 0;

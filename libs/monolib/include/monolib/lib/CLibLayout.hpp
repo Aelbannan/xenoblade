@@ -12,7 +12,7 @@
 #include <nw4r/lyt/lyt_texMap.h>
 #include <nw4r/lyt/lyt_textBox.h>
 
-class UnkClass_8045F564;
+class CLayoutRegion;
 
 class CLibLayout : public CWorkThread {
 public:
@@ -23,14 +23,12 @@ public:
 
     static bool isInitialized();
     static CLibLayout* getInstance();
-    static CLibLayout* spInstance; // retail .sbss symbol spInstance__10CLibLayout
+    static CLibLayout* spInstance;
     static nw4r::lyt::ArcResourceAccessor* createArcResourceAccessor();
     static nw4r::lyt::Layout* createLayout();
     static nw4r::lyt::TextBox* createTextbox();
-    // r3 is the 'timg' TPL resource (forwarded to TexMap), not `this`.
     static nw4r::lyt::Picture* createPicture(TPLPalette* pTplRes);
     static mtl::ALLOC_HANDLE getAllocHandle();
-    // r3 is the pane block handed back to the layout allocator.
     static void deleteTextboxOrPicture(nw4r::lyt::Pane* pPane);
 
     // Callbacks of mAllocator.
@@ -38,7 +36,7 @@ public:
     static void layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock);
 
     // Stops tracking a region that is being destroyed.
-    static void removeRegion(UnkClass_8045F564* pRegion);
+    static void removeRegion(CLayoutRegion* pRegion);
 
     virtual void wkUpdate() override;  //0x88
     virtual bool wkStandbyLogin();
@@ -49,11 +47,11 @@ public:
     MEMAllocator mAllocator;       // 0x1C4: nw4r layout allocator (0x10)
     MEMAllocatorFuncs mAllocFuncs; // 0x1D4: custom alloc/free fns for mAllocator
     mtl::ALLOC_HANDLE mAllocHandle;   // 0x1DC: the nw4r layout allocation region
-    // Regions made current by Class_8045F858, the last one wins.
-    mtl::fixed_ring<UnkClass_8045F564*, 16> mCurrentRegions;  // 0x1E0
+    // Regions made current by CLayoutRegionScope, the last one wins.
+    mtl::fixed_ring<CLayoutRegion*, 16> mCurrentRegions;  // 0x1E0
     u32 mRangeStart;               // 0x230: address range of the allocation region
     u32 mRangeEnd;                 // 0x234
-    UnkClass_8045F564* mRegions[32]; // 0x238: tracked regions
+    CLayoutRegion* mRegions[32]; // 0x238: tracked regions
     u32 mRegionCount;              // 0x2B8
     u8 pad_2BC[0x4];                   // 0x2BC-0x2BF
 };

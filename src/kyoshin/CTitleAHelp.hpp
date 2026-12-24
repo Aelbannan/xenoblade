@@ -37,7 +37,7 @@ public:
     void stepHiddenAnim();
     virtual bool OnFileEvent(CEventFile* pEventFile) override;
 
-    UnkClass_8045F564 unk4;
+    CLayoutRegion unk4;
     CFileHandle* mFileHandle;                             //0x14
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x18
     nw4r::lyt::Layout* mLayout;                           //0x1c

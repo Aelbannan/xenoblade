@@ -25,46 +25,32 @@
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CSchedule.hpp"
 
-// Init blob (the `data` parameter of CEffectObj::Obj_Construct): two u16
-// offsets into the resource base select the offset tables read for the entry
-// pointers at 0xdc.
-struct EffInitBlob {
-    s16 field_0x00;          // 0x00
-    s16 field_0x02;          // 0x02
-    EffResU16 field_0x04;          // 0x04
-    EffResU16 field_0x06;          // 0x06
-    u8 field_0x08;           // 0x08 (2 flag bits -> flags1 bits 8-9)
-    u8 pad_0x09[0x0d - 0x09];
-    u8 field_0x0d;           // 0x0d
-    u8 field_0x0e;           // 0x0e (bit -> flags1 bit 7)
-    u8 field_0x0f;           // 0x0f (bit -> flags1 bit 6)
-    EffResU16 field_0x10;          // 0x10
-    EffResU16 field_0x12;          // 0x12
+// Offsets of the anim data that describe the emitter of an effect.
+struct EffEmitterOffsets {
+    EffResU16 mAnimA; // 0x00
+    EffResU16 mAnimB; // 0x02
+    EffResU16 mSpawn; // 0x04
 };
 
-// u16 offset table read through the resolved p04/p06 pointers.
-struct EffOffList {
-    EffResU16 field_0x00;          // 0x00
-    EffResU16 field_0x02;          // 0x02
-    EffResU16 field_0x04;          // 0x04
-    EffResU16 field_0x06;          // 0x06
-    EffResU16 field_0x08;          // 0x08
-    EffResU16 field_0x0a;          // 0x0a
-    EffResU16 field_0x0c;          // 0x0c
-    EffResU16 field_0x0e;          // 0x0e
-    EffResU16 field_0x10;          // 0x10
-    EffResU16 field_0x12;          // 0x12
-    EffResU16 field_0x14;          // 0x14
+// Offsets of the anim data that describe the nodes of an effect, and its type.
+struct EffNodeOffsets {
+    EffResU16 mTone;    // 0x00
+    EffResU16 mSpline;  // 0x02
+    EffResU16 mScalar;  // 0x04
+    EffResU16 mSample;  // 0x06
+    EffResU16 _08;      // 0x08
+    EffResU16 mSlots;   // 0x0A
+    EffResU16 mPosDir;  // 0x0C
+    EffResU16 mRandVec; // 0x0E
+    EffResU16 mColor;   // 0x10
+    EffResU16 mScale;   // 0x12
+    EffResU16 mType;    // 0x14
 };
 // Cross-TU imports.
 extern "C" {
 
 void cerandRandArc(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b);
 }
-
-// Cross-TU imports + in-TU C-linkage declarations (retail symbol names -
-// extern "C" keeps the unmangled reloc names; the definitions further down
-// inherit this linkage so their symbols match the retail names).
 
 // ScheduleList.cpp (C++ linkage).
 
@@ -75,15 +61,10 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
 
 }
 void func_804D401C(EffectNode* a, f32 f);
-CEffectObj* SchedFx_FetchByHandle(s16 handle);
 
 // Defined in CETrailLight.cpp with C++ linkage.
 
-// EffSys_InitRoot: effect-object initializer, run over every pool element.
-// Clear the entry pointers (0xdc..0x11c), set the per-effect defaults (spawn
-// timer, -1 pool slot / parent pair, rotation order 4), then chain-init the
-// node head at 0x24 via tail call.
-void CEffectObj::EffSys_InitRoot() {
+void CEffectObj::clear() {
     f32 f = 0.0f;
     u32 zero = 0;
     s16 neg = -1;
@@ -108,18 +89,14 @@ void CEffectObj::EffSys_InitRoot() {
     this->mStartFrame = zero;
     this->mEndFrame = zero;
     this->mSpawnTimer = f;
-    this->mPoolSlot = neg;
+    this->mPoolIndex = neg;
     this->mField20 = neg;
     this->mPriority = zero;
     this->mRotOrder = four;
     this->mNodeHead.EffFxInitNodeHead();
 }
 
-// EffRoot_InitDefaults: effect-object release. Releases the node chain head
-// (0x24), clears the entry pointers (0xdc..0x11c), then resets the per-effect
-// defaults (time 1.0, spawn timer 0, -1 pool slot / parent pair, cleared
-// priority byte).
-void CEffectObj::EffRoot_InitDefaults() {
+void CEffectObj::release() {
     this->mNodeHead.EffFxReleaseNodeChain();
     this->mFadeTable = NULL;
     this->mRangeTable = NULL;
@@ -142,52 +119,48 @@ void CEffectObj::EffRoot_InitDefaults() {
     this->mStartFrame = 0;
     this->mEndFrame = 0;
     this->mSpawnTimer = 0.0f;
-    this->mPoolSlot = -1;
+    this->mPoolIndex = -1;
     this->mField20 = -1;
     this->mPriority = 0;
 }
 
-// CEffectObj::Obj_Construct: effect-object constructor. Resolves the u16
-// offset tables selected by `data` against `base` into the entry pointers at
-// 0xdc, binds the six embedded anim records (0x11c/0x14c/0x17c/0x194/0x1c4/
-// 0x204), builds flags1 from the data byte fields plus the sign of `parent`,
-// then wires the two scene links and the node head. Returns 1 on success, 0
-// when the data is empty.
-s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sched, s32 parent, u8 timerSlot) {
-    if (data->field_0x04 == 0) return 0;
-    if (data->field_0x06 == 0) return 0;
-    const EffOffList* l04 = data->field_0x04 ? (const EffOffList*)(base + data->field_0x04) : 0;
-    const EffOffList* l06 = data->field_0x06 ? (const EffOffList*)(base + data->field_0x06) : 0;
+// Returns 0 when the entry has no data.
+s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot) {
+    if (data->mEmitterOffset == 0) return 0;
+    if (data->mNodeOffset == 0) return 0;
+    u8* base = (u8*)entries;
+    const EffEmitterOffsets* emitter = data->mEmitterOffset ? (const EffEmitterOffsets*)(base + data->mEmitterOffset) : 0;
+    const EffNodeOffsets* nodes = data->mNodeOffset ? (const EffNodeOffsets*)(base + data->mNodeOffset) : 0;
     this->flags1 = 0;
-    this->mType = l06->field_0x14;
+    this->mType = nodes->mType;
     this->mBlendMode = 2;
     this->mTime = 1.0f;
     this->mFrameDelta = 0.0f;
-    this->mStartFrame = data->field_0x00;
-    this->mEndFrame = data->field_0x02;
+    this->mStartFrame = data->mStartFrame;
+    this->mEndFrame = data->mEndFrame;
     this->mSpawnTimer = 0.0f;
     this->mField20 = parent;
-    this->mPriority = data->field_0x0d;
+    this->mPriority = data->mPriority;
     this->mTimerSlot = timerSlot;
     this->mSchedule = sched;
     this->mRotOrder = 4;
     this->mTexWrap0 = 0;
     this->mTexWrap1 = 0;
-    this->mFadeTable = data->field_0x12 ? (EffFadeTable*)(base + data->field_0x12) : 0;
-    this->mRangeTable = data->field_0x10 ? (EffRangeTable*)(base + data->field_0x10) : 0;
+    this->mFadeTable = data->mFadeOffset ? (EffFadeTable*)(base + data->mFadeOffset) : 0;
+    this->mRangeTable = data->mRangeOffset ? (EffRangeTable*)(base + data->mRangeOffset) : 0;
 
-    this->mAnimAData = l04->field_0x00 ? base + l04->field_0x00 : 0;
-    this->mAnimBData = l04->field_0x02 ? base + l04->field_0x02 : 0;
-    this->mSpawnData = l04->field_0x04 ? base + l04->field_0x04 : 0;
-    this->mToneTable = l06->field_0x00 ? (ToneTable*)(base + l06->field_0x00) : 0;
-    this->mSplineData = l06->field_0x02 ? base + l06->field_0x02 : 0;
-    this->mScalarData = l06->field_0x04 ? base + l06->field_0x04 : 0;
-    this->mSampleData = l06->field_0x06 ? base + l06->field_0x06 : 0;
-    this->mSlotsData = l06->field_0x0a ? base + l06->field_0x0a : 0;
-    this->mPosDirData = l06->field_0x0c ? base + l06->field_0x0c : 0;
-    this->mRandVecData = l06->field_0x0e ? base + l06->field_0x0e : 0;
-    this->mColorData = l06->field_0x10 ? base + l06->field_0x10 : 0;
-    this->mScaleData = l06->field_0x12 ? base + l06->field_0x12 : 0;
+    this->mAnimAData = emitter->mAnimA ? base + emitter->mAnimA : 0;
+    this->mAnimBData = emitter->mAnimB ? base + emitter->mAnimB : 0;
+    this->mSpawnData = emitter->mSpawn ? base + emitter->mSpawn : 0;
+    this->mToneTable = nodes->mTone ? (ToneTable*)(base + nodes->mTone) : 0;
+    this->mSplineData = nodes->mSpline ? base + nodes->mSpline : 0;
+    this->mScalarData = nodes->mScalar ? base + nodes->mScalar : 0;
+    this->mSampleData = nodes->mSample ? base + nodes->mSample : 0;
+    this->mSlotsData = nodes->mSlots ? base + nodes->mSlots : 0;
+    this->mPosDirData = nodes->mPosDir ? base + nodes->mPosDir : 0;
+    this->mRandVecData = nodes->mRandVec ? base + nodes->mRandVec : 0;
+    this->mColorData = nodes->mColor ? base + nodes->mColor : 0;
+    this->mScaleData = nodes->mScale ? base + nodes->mScale : 0;
 
     u8* animA = this->mAnimAData;
     if (animA != 0) {
@@ -200,21 +173,19 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
         this->mQuadData = off ? base + off : 0;
     }
 
-    this->mAnimA.InitVec28(this->mAnimAData);
-    this->mAnimB.InitVec28B(this->mAnimBData);
-    this->mSpawn.RerollSlots(this->mSpawnData);
-    this->mRandVec.InitRand3Ch(this->mRandVecData);
-    this->mPosDir.InitPosDir(this->mPosDirData, 0);
-    this->mColor.InitColor10(this->mColorData);
+    this->mAnimA.init(this->mAnimAData);
+    this->mAnimB.init(this->mAnimBData);
+    this->mSpawn.init(this->mSpawnData);
+    this->mRandVec.init(this->mRandVecData);
+    this->mPosDir.init(this->mPosDirData, 0);
+    this->mColor.init(this->mColorData);
 
-    // Pack flags1: 0xC000 base plus sign/type/select bits from the blob via
-    // rlwimi inserts (operand order mirrors retail).
     this->mObjFlags.mAlive = 1;
     this->mObjFlags.mActive = 1;
     this->mObjFlags.mSigned = (parent >= 0);
-    this->mObjFlags.mSelect = data->field_0x08;
-    this->mObjFlags.mBlob0E = data->field_0x0e;
-    this->mObjFlags.mBlob0F = data->field_0x0f;
+    this->mObjFlags.mSelect = data->mSelect;
+    this->mObjFlags.mBlob0E = data->mBlob0E;
+    this->mObjFlags.mBlob0F = data->mBlob0F;
     if (this->mType == 0xc || this->mType == 4 || this->mType == 5 || this->mType == 6 || this->mType == 7) {
         this->mObjFlags.mTypeSet = 1;
     } else {
@@ -283,7 +254,7 @@ inline f32 CEffectObj::getDistanceFactor(const ml::CVec3& pos) {
 
 // The same for the emitter's current position.
 inline f32 CEffectObj::getSpawnFactor() {
-    ml::CVec3 pos = this->mAnimA.mVecScale;
+    ml::CVec3 pos = this->mAnimA.mPos;
     const ml::CMat34& mtx = this->mLink0.mMtx;
     if (!mtx.isIdentity()) {
         pos = mtx * pos;
@@ -298,7 +269,7 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
     u16 i;
     f32 factor = this->getSpawnFactor();
     const u8* anim = this->mAnimAData;
-    u16 count = this->mSpawn.mSlot0E * factor;
+    u16 count = this->mSpawn.mCount * factor;
     u8 mode = anim ? anim[-0xe] : 0;
     bool isPair = mode == 7;
     for (i = 0; i < count; i++) {
@@ -313,7 +284,7 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
             this->mNodeHead.EffFxAppendChainNode(&src);
         }
     }
-    this->mSpawn.BlendFrameU16(this->mSpawnData);
+    this->mSpawn.reroll(this->mSpawnData);
 }
 
 // EffObj_Update: per-frame effect-object update. Steps the anim records, clears
@@ -336,7 +307,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
             if (0.0f < this->mEndFrame && this->mEndFrame <= this->mTime) {
                 this->mObjFlags.mActive = 0;
             }
-            if (this->mSpawn.mFlags.isFinished() && this->mSpawn.mSlot0E == 0) {
+            if (this->mSpawn.mFlags.isFinished() && this->mSpawn.mCount == 0) {
                 this->mObjFlags.mActive = 0;
             }
         } else {
@@ -353,17 +324,17 @@ void CEffectObj::EffObj_Update(f32 delta) {
     if (!this->mObjFlags.mSigned) {
         // ---- free effect: refresh the anim records, then spawn ----
         if (isStarted(this->mStartFrame, this->mTime - 1.0f)) {
-            this->mAnimA.AdvanceVec28(this->mAnimAData, this->mFrameDelta, this->mSchedule);
-            this->mAnimB.AdvanceVec28B(this->mAnimBData, this->mFrameDelta, this->mSchedule);
-            this->mSpawn.AdvanceColor8(this->mSpawnData, this->mFrameDelta, this->mSchedule);
+            this->mAnimA.advance(this->mAnimAData, this->mFrameDelta, this->mSchedule);
+            this->mAnimB.advance(this->mAnimBData, this->mFrameDelta, this->mSchedule);
+            this->mSpawn.advance(this->mSpawnData, this->mFrameDelta, this->mSchedule);
             if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
-                this->mRandVec.LerpVec24(this->mRandVecData, this->mFrameDelta, this->mSchedule);
+                this->mRandVec.advance(this->mRandVecData, this->mFrameDelta, this->mSchedule);
             }
             if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
-                this->mPosDir.AdvanceQuad(this->mPosDirData, this->mFrameDelta, this->mSchedule);
+                this->mPosDir.advance(this->mPosDirData, this->mFrameDelta, this->mSchedule);
             }
             if (this->mColorData ? this->mColorData[-0x18] : 0) {
-                this->mColor.AdvanceColor10(this->mColorData, this->mFrameDelta, this->mSchedule);
+                this->mColor.advance(this->mColorData, this->mFrameDelta, this->mSchedule);
             }
         }
 
@@ -384,7 +355,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
             return;
         }
         this->spawnNodes(-1);
-        this->mSpawnTimer = this->mSpawn.mSlot0C;
+        this->mSpawnTimer = this->mSpawn.mInterval;
     } else {
         // ---- child effect: spawn from every node of the parent effect ----
         if (!this->mObjFlags.mActive) {
@@ -403,28 +374,28 @@ void CEffectObj::EffObj_Update(f32 delta) {
             } else {
                 if (!node->flags.isB9()) continue;
             }
-            this->mAnimA.mField00 = time - 1.0f;
-            this->mAnimA.AdvanceVec28(this->mAnimAData, 1.0f, this->mSchedule);
-            this->mAnimB.mField00 = time - 1.0f;
-            this->mAnimB.AdvanceVec28B(this->mAnimBData, 1.0f, this->mSchedule);
-            this->mSpawn.mField00 = time - 1.0f;
-            this->mSpawn.AdvanceColor8(this->mSpawnData, 1.0f, this->mSchedule);
+            this->mAnimA.mFrame = time - 1.0f;
+            this->mAnimA.advance(this->mAnimAData, 1.0f, this->mSchedule);
+            this->mAnimB.mFrame = time - 1.0f;
+            this->mAnimB.advance(this->mAnimBData, 1.0f, this->mSchedule);
+            this->mSpawn.mFrame = time - 1.0f;
+            this->mSpawn.advance(this->mSpawnData, 1.0f, this->mSchedule);
             if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
-                this->mRandVec.mField00 = time - 1.0f;
-                this->mRandVec.LerpVec24(this->mRandVecData, 1.0f, this->mSchedule);
+                this->mRandVec.mFrame = time - 1.0f;
+                this->mRandVec.advance(this->mRandVecData, 1.0f, this->mSchedule);
             }
             if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
-                this->mPosDir.mField00 = time - 1.0f;
-                this->mPosDir.AdvanceQuad(this->mPosDirData, 1.0f, this->mSchedule);
+                this->mPosDir.mFrame = time - 1.0f;
+                this->mPosDir.advance(this->mPosDirData, 1.0f, this->mSchedule);
             }
             if (this->mColorData ? this->mColorData[-0x18] : 0) {
-                this->mColor.mField00 = time - 1.0f;
-                this->mColor.AdvanceColor10(this->mColorData, 1.0f, this->mSchedule);
+                this->mColor.mFrame = time - 1.0f;
+                this->mColor.advance(this->mColorData, 1.0f, this->mSchedule);
             }
             if (this->EffSys_RebindSceneLinks(1, node) == 0) continue;
-            s16 index = node->mIndex;
+            s16 index = node->mPoolIndex;
             this->spawnNodes(index);
-            node->mSpawnTimers[this->mTimerSlot] = this->mSpawn.mSlot0C;
+            node->mSpawnTimers[this->mTimerSlot] = this->mSpawn.mInterval;
         }
     }
 }
@@ -472,11 +443,11 @@ inline bool CEffectObj::updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat3
     } else {
         EffectScene* parent = SchedNode_FetchByIndex(parentNode);
         if (parent == 0) return false;
-        if (parent->mIndex < 0) return false;
+        if (parent->mPoolIndex < 0) return false;
         if (!this->EffSys_RebindSceneLinks(1, parent)) return false;
     }
-    this->buildEmitMtx(pos, posScaled, this->mLink0.getMtx(), this->mAnimA.mVecColor, this->mAnimA.mVecScale);
-    this->buildEmitMtx(target, targetScaled, this->mLink1.getMtx(), this->mAnimB.mVecColor, this->mAnimB.mVecScale);
+    this->buildEmitMtx(pos, posScaled, this->mLink0.getMtx(), this->mAnimA.mRot, this->mAnimA.mPos);
+    this->buildEmitMtx(target, targetScaled, this->mLink1.getMtx(), this->mAnimB.mRot, this->mAnimB.mPos);
     return true;
 }
 
@@ -591,17 +562,17 @@ static inline void setDirection(ml::CVec3& dir, const ml::CVec3& to, const ml::C
 // Emit point of one emitter: a random vector picked by the entry blob's mode and
 // extent, moved into the emitter's space and, for ground effects, dropped to
 // the ground below it.
-static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, const CSchedAnimVec3x3& item,
+static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, const CSchedAnimEmitter& item,
                                const ml::CMat34& mtx, bool isGround) {
     s32 mode = anim ? anim[-0xe] : 0;
     s32 scale = anim ? *(const u16*)(anim - 0xc) : 100;
     ml::CVec3 ofs;
-    obj->PickEmitVec(&ofs, mode, scale, &item.mVecPos, obj->mSchedule->getScale());
+    obj->PickEmitVec(&ofs, mode, scale, &item.mExtent, obj->mSchedule->getScale());
     pos = mtx * ofs;
     if (isGround) {
         f32 height;
         if (mode != 0) {
-            height = item.mVecPos.y;
+            height = item.mExtent.y;
         } else {
             height = 2.0f * ofs.y;
         }
@@ -625,23 +596,23 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == 0) return;
         f32 time = ref->mTime;
-        obj->mAnimA.mField00 = time - 1.0f;
-        obj->mAnimA.AdvanceVec28(obj->mAnimAData, 0.0f, obj->mSchedule);
-        obj->mAnimB.mField00 = time - 1.0f;
-        obj->mAnimB.AdvanceVec28B(obj->mAnimBData, 0.0f, obj->mSchedule);
-        obj->mSpawn.mField00 = time - 1.0f;
-        obj->mSpawn.AdvanceColor8(obj->mSpawnData, 0.0f, obj->mSchedule);
+        obj->mAnimA.mFrame = time - 1.0f;
+        obj->mAnimA.advance(obj->mAnimAData, 0.0f, obj->mSchedule);
+        obj->mAnimB.mFrame = time - 1.0f;
+        obj->mAnimB.advance(obj->mAnimBData, 0.0f, obj->mSchedule);
+        obj->mSpawn.mFrame = time - 1.0f;
+        obj->mSpawn.advance(obj->mSpawnData, 0.0f, obj->mSchedule);
         if (obj->mRandVecData ? obj->mRandVecData[-0x1c] : 0) {
-            obj->mRandVec.mField00 = time - 1.0f;
-            obj->mRandVec.LerpVec24(obj->mRandVecData, 0.0f, obj->mSchedule);
+            obj->mRandVec.mFrame = time - 1.0f;
+            obj->mRandVec.advance(obj->mRandVecData, 0.0f, obj->mSchedule);
         }
         if (obj->mPosDirData ? obj->mPosDirData[-0x19] : 0) {
-            obj->mPosDir.mField00 = time - 1.0f;
-            obj->mPosDir.AdvanceQuad(obj->mPosDirData, 0.0f, obj->mSchedule);
+            obj->mPosDir.mFrame = time - 1.0f;
+            obj->mPosDir.advance(obj->mPosDirData, 0.0f, obj->mSchedule);
         }
         if (obj->mColorData ? obj->mColorData[-0x18] : 0) {
-            obj->mColor.mField00 = time - 1.0f;
-            obj->mColor.AdvanceColor10(obj->mColorData, 0.0f, obj->mSchedule);
+            obj->mColor.mFrame = time - 1.0f;
+            obj->mColor.advance(obj->mColorData, 0.0f, obj->mSchedule);
         }
     }
 
@@ -658,11 +629,8 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
     node->EffFxSetupSceneXforms(&data);
 }
 
-// EffType_PickEmitVec: fill `out` with a random emission vector selected by `mode`
-// (7/1 = zero, 0 = direction, 2 = box, 4 = arc, 3 = cylinder). The radius
-// (1.0 - r6/maxScale) is computed up front and stays in f1 as the 4th
-// argument of the 4-arg callees (cerandRandArc ignores it). When the object
-// type is 0xe the y component is post-processed.
+// Fills `out` with a random vector: none (modes 1 and 7), along the direction (0), in a box (2),
+// on an arc (4) or on a cylinder (3).
 void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos) {
     f32 radius = 1.0f - emitScale / 100.0f;
     switch (mode) {
@@ -746,7 +714,7 @@ s32 CEffectObj::EffObj_GetPriority() {
         return this->mPriority;
     }
 
-    ml::CVec3 pos = this->mAnimA.mVecScale;
+    ml::CVec3 pos = this->mAnimA.mPos;
     if (!this->mLink0.mMtx.isIdentity()) {
         pos = this->mLink0.mMtx * pos;
     }

@@ -54,7 +54,7 @@ namespace cf {
         ml::CVec3 mPosition;     // 0x0C
         ml::CVec3 mVelocity;     // 0x18
         ml::CVec3 field_0x24;    // 0x24
-        UnkClass_8047E064* mpSomePtr; // 0x30 move node (UnkClass_8047CD0C pool)
+        CWalkerNode* mpSomePtr; // 0x30 move node (CWalkerSet pool)
         CtrlBase* mpDataPtr;      // 0x34 owning controller (ctor param)
         f32 mFloatParam1;        // 0x38
         f32 mFloatParam2;        // 0x3C

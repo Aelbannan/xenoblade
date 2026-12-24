@@ -178,8 +178,8 @@ struct CLPPageInfo {
 
 // CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.
 struct CCollepedia : public IWorkEvent {
-    /* 0x04 */ UnkClass_8045F564 mRegion0;
-    /* 0x14 */ UnkClass_8045F564 mRegion1;
+    /* 0x04 */ CLayoutRegion mRegion0;
+    /* 0x14 */ CLayoutRegion mRegion1;
     /* 0x24 */ CFileHandle* field_24; // file handle 1
     /* 0x28 */ CFileHandle* field_28; // file handle 2
     /* 0x2C */ CFileHandle* field_2C; // archive file handle

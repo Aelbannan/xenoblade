@@ -11,7 +11,6 @@
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include "nw4r/g3d/g3d_scnmdl.h"
 #include <nw4r/db/db_assert.h>
-#include <monolib/core/code_804E36DC.hpp>
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 

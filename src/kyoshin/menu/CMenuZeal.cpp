@@ -36,7 +36,7 @@ CMenuZeal::CMenuZeal(CScn* scene, int a3, float f1)
 }
 
 // ---------------------------------------------------------------------------
-// Dtor: the UnkClass_8045F564 scratch member and the IUICf/IWorkEvent/IScnRender
+// Dtor: the CLayoutRegion scratch member and the IUICf/IWorkEvent/IScnRender
 // bases are destroyed by the compiler.
 // ---------------------------------------------------------------------------
 CMenuZeal::~CMenuZeal() {}
@@ -45,7 +45,7 @@ void CMenuZeal::Init() {
     mLayoutMem.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000, "CMenuZeal", 0);
     // Layout loading runs with the MEM2 region as the current heap.
     {
-        Class_8045F858 regionGuard(&mLayoutMem);
+        CLayoutRegionScope regionGuard(&mLayoutMem);
 
         buildLayout(&mLayout1, CUICfManager_getArcResourceAccessor(),
                     "mf71_battle90_chance_gage.brlyt");

@@ -47,7 +47,7 @@ public:
     // IWorkEvent at +0x6C (size 0x04)
     // IScnRender at +0x70 (size 0x04)
     CScn* mScene; // 0x74
-    UnkClass_8045F564 mMemRegion; // 0x78 (size 0x10)
+    CLayoutRegion mMemRegion; // 0x78 (size 0x10)
     nw4r::lyt::AnimTransform* mAnim1; // 0x88
     nw4r::lyt::AnimTransform* mAnim2; // 0x8C
     nw4r::lyt::AnimTransform* mActiveAnim; // 0x90

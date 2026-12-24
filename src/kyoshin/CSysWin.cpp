@@ -48,7 +48,7 @@ CSysWin::~CSysWin() {}
 void CSysWin::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(mFileHandle);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
     field_28 = 0;
 }
 
@@ -394,12 +394,12 @@ void CSysWin::setupAfterLoad() {
 // file (the mFileHandle match gate). Mirrors the CSelShopWin load path: mem
 // region, tag processor, resource accessor, layout + anim transform, font
 // binding, then hand off to setupAfterLoad and release the handle/region. The
-// Class_8045F858 stack guard destructs at scope end (after validateHeap).
+// CLayoutRegionScope stack guard destructs at scope end (after validateHeap).
 bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         u32 handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x3000, "CSysWin", 1);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
         void* archive = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();

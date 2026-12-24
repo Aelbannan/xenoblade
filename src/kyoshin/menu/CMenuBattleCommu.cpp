@@ -42,7 +42,7 @@ void CMenuBattleCommu::Init() {
     mMemRegion.createRegion(
         handle, 0x14000, "MenuBattleCommu", 0);
     // Scoped region guard - destructor releases the region when Init finishes.
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
     buildLayout(&mLayout, accessor,

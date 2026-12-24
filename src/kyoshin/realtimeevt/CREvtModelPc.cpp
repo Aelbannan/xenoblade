@@ -316,12 +316,12 @@ void CREvtModelPc::loadFiles() {
                         param = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-                    CDeviceFile::setHandleParam(mFileReq[i], param);
+                    CDeviceFile::addHandleFallback(mFileReq[i], param);
                     if (mPtr1C->mFlags & 1) {
-                        CDeviceFile::setHandleFlag1(mFileReq[i]);
+                        CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
                     if (EvtSeqGetStateBit14()) {
-                        CDeviceFile::setHandleFlag2(mFileReq[i]);
+                        CDeviceFile::setHandleOptimalAlloc(mFileReq[i]);
                     }
                     mStatus[i] = 3;
                 }
@@ -355,12 +355,12 @@ void CREvtModelPc::loadFiles() {
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
-            CDeviceFile::setHandleParam(mFileReq[0], param);
+            CDeviceFile::addHandleFallback(mFileReq[0], param);
             if (mPtr1C->mFlags & 1) {
-                CDeviceFile::setHandleFlag1(mFileReq[0]);
+                CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
             if (EvtSeqGetStateBit14()) {
-                CDeviceFile::setHandleFlag2(mFileReq[0]);
+                CDeviceFile::setHandleOptimalAlloc(mFileReq[0]);
             }
             mStatus[0] = 3;
         }
@@ -392,12 +392,12 @@ void CREvtModelPc::loadFiles() {
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
-            CDeviceFile::setHandleParam(mFileReq[5], param);
+            CDeviceFile::addHandleFallback(mFileReq[5], param);
             if (mPtr1C->mFlags & 1) {
-                CDeviceFile::setHandleFlag1(mFileReq[5]);
+                CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
             if (EvtSeqGetStateBit14()) {
-                CDeviceFile::setHandleFlag2(mFileReq[5]);
+                CDeviceFile::setHandleOptimalAlloc(mFileReq[5]);
             }
             mStatus[5] = 3;
         }

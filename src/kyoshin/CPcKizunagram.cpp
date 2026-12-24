@@ -110,7 +110,7 @@ CPcKizunagram::~CPcKizunagram() {}
 void CPcKizunagram::beginFileRead() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", (IWorkEvent*)this, 0, 0);
-    CDeviceFile::setHandleFlag2(mFileHandle);
+    CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
 void CPcKizunagram::updateMainState() {
@@ -562,7 +562,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
                                 "CPcKizunagram", 0);
         // RAII scratch-region guard; typed local so MWCC scopes the dtor like
         // retail (CLoad/CTitle idiom).
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcRes = CLibLayout::createArcResourceAccessor();

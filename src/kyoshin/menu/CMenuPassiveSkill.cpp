@@ -30,7 +30,7 @@ CMenuPassiveSkill::~CMenuPassiveSkill() {}
 // Re-initialise the passive-skill menu screen: rebuild each embedded widget
 // (CBgTex / CTitleAHelp / UI::CPassiveSkill) by constructing a stack temporary
 // and copying its body into the embedded storage (vtable word skipped; mem
-// regions via the UnkClass_8045F564::operator= ABI helper; the 5x5 skill-grid cells through the
+// regions via the CLayoutRegion::operator= ABI helper; the 5x5 skill-grid cells through the
 // counted 8-byte pair loops), then register this screen as a render callback
 // on the owning scene (CMenuCollepedia::Init pattern).
 // ---------------------------------------------------------------------------

@@ -555,7 +555,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x10000,
             "CMCCrystalList", 0);
-        Class_8045F858 regionGuard1(&mMemRegion1);
+        CLayoutRegionScope regionGuard1(&mMemRegion1);
 
         fileData = mFileHandle1->mData;
         mFileHandle1->mData = nullptr;
@@ -612,7 +612,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CItemBoxInfoTex", 0);
-        Class_8045F858 regionGuard2(&mMemRegion2);
+        CLayoutRegionScope regionGuard2(&mMemRegion2);
 
         fileData = mFileHandle2->mData;
         mFileHandle2->mData = nullptr;

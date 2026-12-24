@@ -41,7 +41,7 @@ void* sSysWinScenarioLogBdat;
 // Runs CProcess's ctor, lets the inlined CTTask<IUIWindow>/IUIWindow ctors write
 // the temp vptr + the two null ptmf hooks + the window control words, then the
 // composite table with its +0x24 / +0xAC sub-vptrs, the embedded
-// UnkClass_8045F564 region and the window fields; finally bumps the open-window
+// CLayoutRegion region and the window fields; finally bumps the open-window
 // bookkeeping counters.
 // ---------------------------------------------------------------------------
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
@@ -309,7 +309,7 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle74 == handle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
                                       "CSysWinScenarioLog", 0);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
         u8* fileData = (u8*)mFileHandle74->getData();
         mtl::MemManager::setMemInitFlag(false);
         mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();

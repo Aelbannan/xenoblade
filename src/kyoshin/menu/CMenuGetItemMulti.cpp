@@ -129,7 +129,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
 
 CMenuGetItemMulti::~CMenuGetItemMulti() {
     // CSysWin is raw storage, so its dtor is explicit here; the real CCur18
-    // and UnkClass_8045F564 members are destroyed implicitly in reverse
+    // and CLayoutRegion members are destroyed implicitly in reverse
     // declaration order, followed by the IUIWindow/CProcess base dtor that
     // MWCC emits with the retail double null-check.
 }
@@ -176,7 +176,7 @@ void CMenuGetItemMulti::Init() {
     // hash entry and its automatic dtor releases it after validateHeap().
     // No raw byte storage or flat C-ABI spelling is needed.
     // The real header declares both members (monolib/lib/UnkClass_8045F564.hpp).
-    Class_8045F858 regionHost(&mRegion);
+    CLayoutRegionScope regionHost(&mRegion);
 
     char setupPaneName[32];
     char itemPaneName[32];

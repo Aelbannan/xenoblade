@@ -231,7 +231,7 @@ void CMenuVision::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0x2C000, "MenuVision", 0);
 
-    Class_8045F858 regionGuard(&mLayoutMem);
+    CLayoutRegionScope regionGuard(&mLayoutMem);
 
     const char* paneNames[6] = {"nul_enemmy", "nul_action", "nul_target",
                                 "nul_damage", "nul_timegage", "nul_time"};

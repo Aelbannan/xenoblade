@@ -1,7 +1,4 @@
-// monolib/src/effect/code_804D3F60: effect node chains and the effect render
-// dispatch (EffectNode chain-head walkers and GX material passes). Retail keeps
-// this in its own TU after code_804CC2B8: its .sdata2 pool restarts at
-// 0x8066B140 with its own 0.0/0.9/2.0/1.0/255.0 literals.
+// EffectNode: the nodes of an effect object as a list, and the GX setup before they are drawn.
 
 #include <revolution/GX.h>
 #include "monolib/scn/CScn.hpp"
@@ -22,7 +19,6 @@ void EffFxResetPlacerColors();
 void EffFxAccumNodeWeight(EffectScene* scene);
 
 
-// Target 5: us-804d80d4
 void EffectNode::EffFxInitNodeHead() {
     this->mFirst = -1;
     this->mLast = -1;
@@ -36,9 +32,6 @@ void EffectNode::EffFxInitNodeHead() {
     this->mSwapCache = 0;
 }
 
-// Target 10: us-804d8108 - walk the node chain by index, releasing each node,
-// then clear the head list. old is declared before idx so it takes the higher
-// saved register (retail: old in r31, idx in r30).
 void EffectNode::EffFxReleaseNodeChain() {
     s32 old = 0;
     s32 idx = this->mFirst;
@@ -56,7 +49,6 @@ void EffectNode::EffFxReleaseNodeChain() {
 }
 
 
-// Target 1: us-804d8184 - simple setter: stores two params at offsets 0x10/0x14
 void EffectNode::EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner) {
     this->mSchedule = sched;
     this->mOwner = owner;
@@ -86,9 +78,8 @@ void EffectNode::EffFxProcessNodeChain() {
     }
 }
 
-// Target 6: scan node slots for one matching the pattern in r28; return 0 if a
-// candidate lacks the "linked" bit, else 1. Flag map: 0x2000 gate, 0x8000 slot
-// busy, 0x0800 already-linked.
+// 0 while a node in use still has `target` as its parent; nodes with flag 0x800 are detached
+// from it instead.
 s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
     if (!((owner->mOwner->flags1 >> 13) & 1)) return 1;
     s32 result = 1;
@@ -98,7 +89,7 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
         if (node) {
             u16 nf = node->field_0x06;
             if ((nf >> 15) & 1) {
-                if (node->mParentIndex == target->mIndex) {
+                if (node->mParentIndex == target->mPoolIndex) {
                     if ((nf >> 11) & 1) {
                         node->mParentIndex = -1;
                     } else {
@@ -146,14 +137,7 @@ inline void EffectNode::setSwapMode(s32 mode) {
     }
 }
 
-// Target 1 (us-804d842c): render-dispatch for a linked effect node chain.
-// Guards on the 0x0a frame counter, clears the GX vertex-descriptor state,
-// then switches on the sub-object type at scene+0x14: types 8/0xc/5/6/4/7 run a
-// per-type node walk (each with its own advance helper); the default runs one
-// of two render helpers selected by the sub-mode at +4. Cases 0xc/5/6/4/7
-// refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
-// stale. The final block resets the swap tables when the cache is non-zero and
-// pushes the fog state.
+// Draws the nodes with the function of their type.
 void EffectNode::renderDispatch(CResEntry* res) {
     if (mCount <= 0) return;
     GXClearVtxDesc();
@@ -231,9 +215,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
 }
 
 
-// Target 2 (us-804d92b0): near-twin of EffFxPushPolyPass. Same GX pass but uses
-// a palette array for POS vertex data, no position matrix load, and table
-// based blends.
+// Vertex setup for nodes drawn from the shared position palette.
 void EffectNode::EffFxPushPalettePass() {
     GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
     GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
@@ -279,10 +261,7 @@ void EffectNode::EffFxPushPalettePass() {
     EffFxResetPlacerColors();
 }
 
-// Target 2 (us-804d98d8): push GX state for a polygon/material pass.
-// Sets vertex descs + channel control + ambient color + tex coord gen + blend
-// and TEV swap tables selected by the active sub-mode, then runs the shared
-// texture/finalize helpers.
+// Vertex setup for nodes with their own vertices.
 void EffectNode::EffFxPushPolyPass() {
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
@@ -324,7 +303,6 @@ void EffectNode::EffFxPushPolyPass() {
     EffFxResetPlacerColors();
 }
 
-// Target 8: us-804d9ebc - attach node list entry by index.
 EffectScene* EffectNode::EffFxFetchHeadNode() {
     s32 idx = this->mFirst;
     if (idx >= 0) {
@@ -338,7 +316,6 @@ EffectScene* EffectNode::EffFxFetchHeadNode() {
     return 0;
 }
 
-// Target 9: us-804d9f20 - step to next node slot.
 EffectScene* EffectNode::EffFxStepNextNode() {
     s32 cur = this->mNext;
     if (cur >= 0) {

@@ -45,7 +45,7 @@ public:
 
     virtual bool OnFileEvent(CEventFile* evt);
 
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;
+    /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mFileHandle;
     /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
     /* 0x1C */ nw4r::lyt::Layout* mpLayout;

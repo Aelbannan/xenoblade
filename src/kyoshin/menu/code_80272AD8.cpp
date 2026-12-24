@@ -576,7 +576,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         char buf[0x20];
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CPlayAwardList", 0);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
         // Detach the loaded file buffer and hand it to the layout accessor.
         u8* fileData = (u8*)mFileHandle->getData();

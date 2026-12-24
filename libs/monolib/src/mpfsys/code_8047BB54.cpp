@@ -18,10 +18,10 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
-MPFDrawSlot* UnkClass_8047BB54::spInstance;
+MPFDrawSlot* MpfMapPart::spInstance;
 
 // Attaches a map part file and adds its draw callback to the scene.
-int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* view) {
+int MpfMapPart::initMpfSystem(MpfFileHeader* desc, CScn* cscn, CView* view) {
     clear();
     if (mSub.tryAttach(
             desc, &mResFile, cscn, view)) {
@@ -32,7 +32,7 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             getScnRoot45C(cscn), &size,
-            &UnkClass_8047BB54::initMpfDrawBuffer, true, true, 0);
+            &MpfMapPart::initMpfDrawBuffer, true, true, 0);
         mScnProc = proc;
         proc->SetUserData(this);
         nw4r::g3d::ScnObj* procCopy =
@@ -45,7 +45,7 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
 }
 
 // Moves the swinging parts while the map is visible.
-void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
+void MpfMapPart::checkMpfFlags(ml::CMat34* viewMtx) {
     u32 flags = mFlags;
     if ((flags & FLAG_LOADED) == 0) return;
     if ((flags & FLAG_VISIBLE) == 0) return;
@@ -54,7 +54,7 @@ void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
 
 // Lays the draw buffer out: `sizeA` bytes of slots, with the mark lists at their end, and `sizeB` bytes of
 // display lists.
-void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
+void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
     if (spInstance) {
         mSlots = spInstance;
     } else {
@@ -82,29 +82,29 @@ void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
     }
 }
 
-void UnkClass_8047BB54::setMpfFloatParam(float value) {
+void MpfMapPart::setMpfFloatParam(float value) {
     mSub.field_0x2DF0 = value;
 }
 
-void UnkClass_8047BB54::forwardMpfCallA(int mode) {
+void MpfMapPart::forwardMpfCallA(int mode) {
     mSub.setColorMode(mode);
 }
 
-void UnkClass_8047BB54::forwardMpfCallB(int index) {
+void MpfMapPart::forwardMpfCallB(int index) {
     mSub.clearFlag(index);
 }
 
-void UnkClass_8047BB54::forwardMpfCallC(int index) {
+void MpfMapPart::forwardMpfCallC(int index) {
     mSub.setFlag(index);
 }
 
-void UnkClass_8047BB54::resetMpfInstance(void) { clear(); }
+void MpfMapPart::resetMpfInstance(void) { clear(); }
 
-void UnkClass_8047BB54::flushMpfBuffer() {
+void MpfMapPart::flushMpfBuffer() {
     mSub.markDirty();
 }
 
-void UnkClass_8047BB54::clear() {
+void MpfMapPart::clear() {
     mPos = ml::CVec3::zero;
     mDesc = 0;
     if (mFlags & FLAG_LOADED) {
@@ -132,12 +132,12 @@ void UnkClass_8047BB54::clear() {
 }
 
 // Draw callback of the scene node.
-void UnkClass_8047BB54::initMpfDrawBuffer(
+void MpfMapPart::initMpfDrawBuffer(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     CScnItemCamera* cam;
-    UnkClass_8047BB54* self =
-        (UnkClass_8047BB54*)proc->GetUserData();
+    MpfMapPart* self =
+        (MpfMapPart*)proc->GetUserData();
     if ((self->mFlags & FLAG_LOADED) == 0) return;
     if ((self->mFlags & FLAG_VISIBLE) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
@@ -149,13 +149,13 @@ void UnkClass_8047BB54::initMpfDrawBuffer(
             self->mDesc,
             self->mSlots, self->mDrawCfg, (self->mFlags >> 4) & 1);
         f32 f = cam->mFovY;
-        UnkDrawObj::getInstance()->mpfDrawLayerOpa(
+        MpfLayerDrawer::getInstance()->mpfDrawLayerOpa(
             self->mDesc, self->mSlots,
             self->mDrawCfg, self->mMarks, &self->mResFile,
             cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
     } else {
         f32 f = cam->mFovY;
-        UnkDrawObj::getInstance()->mpfDrawLayerXlu(
+        MpfLayerDrawer::getInstance()->mpfDrawLayerXlu(
             self->mDesc, self->mSlots,
             self->mDrawCfg, self->mMarks, &self->mResFile,
             cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
@@ -163,7 +163,7 @@ void UnkClass_8047BB54::initMpfDrawBuffer(
 }
 
 // Creates the draw buffer that all maps share.
-void UnkClass_8047BB54::createMpfInstance() {
+void MpfMapPart::createMpfInstance() {
     if (spInstance) {
         if (spInstance) {
             operator delete(spInstance);
@@ -174,7 +174,7 @@ void UnkClass_8047BB54::createMpfInstance() {
         0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
 }
 
-void UnkClass_8047BB54::destroyMpfInstance() {
+void MpfMapPart::destroyMpfInstance() {
     if (spInstance) {
         delete spInstance;
     }

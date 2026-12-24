@@ -27,7 +27,7 @@ public:
     static CMenuKeyAssign* sInstance;
 
     /* 0x60 */ CScn* mScn;                 // owning scene (render-callback target)
-    /* 0x64 */ UnkClass_8045F564 mUnkClass; // scratch region
+    /* 0x64 */ CLayoutRegion mUnkClass; // scratch region
     /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore
     /* 0x78 */ s32 mField_78;              // open state (openKeyAssignPlayer: 3 = already open)
 

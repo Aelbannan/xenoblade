@@ -57,7 +57,7 @@ public:
 
     static CMenuLvUp* sInstance;
 
-    /* 0x60 */ UnkClass_8045F564 mMemRegion;
+    /* 0x60 */ CLayoutRegion mMemRegion;
     /* 0x70 */ CScn* mScene;
     /* 0x74 */ CMenuLvUpEntry mEntries[3];
     /* 0x11C */ u8 mMenuActive; // menu-active flag

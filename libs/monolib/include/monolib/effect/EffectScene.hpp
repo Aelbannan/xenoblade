@@ -9,10 +9,6 @@
 #include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/core/CLytBind.hpp"
 
-// Master effect/scene object (0x338 bytes; the node pool in code_804DEDA8 is
-// allocated in 0x338 strides). Field offsets are recovered from the retail
-// accesses in code_804CC2B8 / code_804C8718.
-
 struct CEffectObj;
 struct CSchedule;
 struct CResEntry;
@@ -20,6 +16,7 @@ class IEffectAct;
 class CETrail;
 struct CETrailLight;
 class CERandomizerSimple;
+struct EffSrc3;
 
 // Emission packet: built by EffObj_EmitUpdate, applied to a node by
 // EffFxSetupSceneXforms.
@@ -31,9 +28,7 @@ struct SrcMtx {
     ml::CMat34 mTargetMtx; // 0x54: aim matrix
 };
 
-// Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
-// MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
-// rotate-form rlwinm (extrwi) MWCC uses for bitfield access.
+// Bitfield views of the u16 flag word at offset 0x06.
 struct SceneFlagBits {
     u16 b15 : 1;   // bit 15
     u16 b14 : 1;   // 0x4000
@@ -54,9 +49,10 @@ struct SceneFlagBits {
 };
 
 
-// The names of the scene's own fields are guesses from their use.
+// Node of an effect: one particle, model, trail or light. Kept in a pool, see
+// SchedNode_FetchByIndex. The names of the fields are guesses from their use.
 struct EffectScene {
-    s16 mIndex;              // 0x00: pool index, stamped on claim (-1 = free)
+    s16 mPoolIndex;          // 0x00: index in the pool (-1 = free)
     s16 mNextIndex;
     union {
         struct {
@@ -142,6 +138,9 @@ struct EffectScene {
     void EffFxRenderType4Walk(CResEntry* res);
     void EffFxRenderType7Walk(CResEntry* res);
     s32 EffFxProjectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB);
-    void initStructLinks();
+    void clear();
+    // Deletes what the node owns and frees its place in the pool.
+    void release();
+    void init(const EffSrc3* src);
 };
 

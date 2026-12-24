@@ -32,7 +32,7 @@ CSkipTimer2::~CSkipTimer2() {}
 
 void CSkipTimer2::init() {
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CSkipTimer2", 0);
-    Class_8045F858 regionHost(&mMemRegion);
+    CLayoutRegionScope regionHost(&mMemRegion);
     buildLayout(&mLayout, mAccessor, "mf85_opt00_clock01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnim, mAccessor, "mf85_opt00_clock01_in.brlan");
     bindAnim();
@@ -457,7 +457,7 @@ void CSkipTimer::bindClockAnim() {
 bool CSkipTimer::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CSkipTimer", 0);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();

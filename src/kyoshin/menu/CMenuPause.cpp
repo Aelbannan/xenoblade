@@ -40,7 +40,7 @@ void CMenuPause::Init() {
     // Scoped MEM2 region guard, then build the layout + animations.
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2000,
                             "CMenuPause", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     mtl::MemManager::setMemInitFlag(false);
 
     buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin13.brlyt");

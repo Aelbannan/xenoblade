@@ -19,7 +19,7 @@ class CScn;
  * subobject at 0x58, then the members:
  *   0x58  IScnRender subobject (sub-vtable)
  *   0x5C  CScn* mScene (owning scene)
- *   0x60  UnkClass_8045F564 mMemRegion (0x10)
+ *   0x60  CLayoutRegion mMemRegion (0x10)
  *   0x70  u8 mField70 (screen state / jump-table index)
  *   0x71  s8 mField71 (cursor row, wraps 0..1)
  *   0x74  CSysWin storage (0x3C)
@@ -45,7 +45,7 @@ public:
     static CMenuGameClear* sInstance;
 
     /* 0x5C */ CScn* mScene;
-    /* 0x60 */ UnkClass_8045F564 mMemRegion;
+    /* 0x60 */ CLayoutRegion mMemRegion;
     /* 0x70 */ u8 mField70;
     /* 0x71 */ s8 mField71;
     /* 0x72 */ u8 _72[0x74 - 0x72];

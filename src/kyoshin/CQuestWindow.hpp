@@ -52,7 +52,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
     CScn* mpScn;                           // 0x74 owning scene (removeRenderCB receiver)
-    UnkClass_8045F564 mMemRegion;          // 0x78 embedded scratch region
+    CLayoutRegion mMemRegion;          // 0x78 embedded scratch region
     CFileHandle* mpWindowArcFile;               // 0x88 file handle (readFile)
     CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
     CTagProcessor* mpTagProcessor;             // 0x90 CTagProcessor (OnFileEvent), deleted by Term
@@ -115,16 +115,16 @@ extern "C" {
 // cursor draw
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// ~UnkClass_8045F564 is a real C++ dtor; MWCC emits its call from the owner.
+// ~CLayoutRegion is a real C++ dtor; MWCC emits its call from the owner.
 
 // CProcess::CProcess is declared in monolib/work/CProcess.hpp.
-// UnkClass_8045F564::UnkClass_8045F564 is declared in its own header.
+// CLayoutRegion::CLayoutRegion is declared in its own header.
 //
 
 // Scratch-region RAII guard
-// Class_8045F858 comes from the real monolib/lib/UnkClass_8045F564.hpp.
-// Class_8045F858::Class_8045F858(UnkClass_8045F564*) is its real ctor.
-// Class_8045F858::~Class_8045F858() is its real dtor.
+// CLayoutRegionScope comes from the real monolib/lib/UnkClass_8045F564.hpp.
+// CLayoutRegionScope::CLayoutRegionScope(CLayoutRegion*) is its real ctor.
+// CLayoutRegionScope::~CLayoutRegionScope() is its real dtor.
 
 struct CTagProcessor;
 

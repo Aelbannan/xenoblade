@@ -68,8 +68,8 @@ public:
     void BindAnim4();
 
     /* 0x00 */ // IWorkEvent base (vptr)
-    /* 0x04 */ UnkClass_8045F564 mMemRegion1;
-    /* 0x14 */ UnkClass_8045F564 mMemRegion2;
+    /* 0x04 */ CLayoutRegion mMemRegion1;
+    /* 0x14 */ CLayoutRegion mMemRegion2;
     /* 0x24 */ CFileHandle* mFileHandle1;
     /* 0x28 */ CFileHandle* mFileHandle2;
     /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;

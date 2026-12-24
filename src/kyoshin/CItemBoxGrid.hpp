@@ -342,8 +342,8 @@ public:
     void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
 
     CScn* mMenuScene;                     // +0x04
-    UnkClass_8045F564 mRegion08;          // +0x08
-    UnkClass_8045F564 mRegion18;          // +0x18
+    CLayoutRegion mRegion08;          // +0x08
+    CLayoutRegion mRegion18;          // +0x18
     CFileHandle* field_28;                // +0x28 file handle
     CFileHandle* field_2C;                // +0x2C file handle
     CFileHandle* field_30;                // +0x30 file handle

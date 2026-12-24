@@ -69,7 +69,7 @@ void CMenuUpdate::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(handle, 0x4000, "CMenuUpdate", 0);
 
-    Class_8045F858 stackObj(&mMemRegion);
+    CLayoutRegionScope stackObj(&mMemRegion);
 
     nw4r::lyt::ArcResourceAccessor* accessor =
         CUICfManager_getArcResourceAccessor();

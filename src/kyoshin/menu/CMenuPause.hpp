@@ -28,7 +28,7 @@ public:
     static CMenuPause* sInstance;
 
     /* 0x60 */ CScn* mScene;
-    /* 0x64 */ UnkClass_8045F564 mMemRegion;
+    /* 0x64 */ CLayoutRegion mMemRegion;
     /* 0x74 */ u32 mField74;
     /* 0x78 */ u32 mField78;
     /* 0x7C */ nw4r::lyt::Layout* mLayout;

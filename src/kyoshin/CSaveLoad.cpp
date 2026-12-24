@@ -1306,7 +1306,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(handle, 0x10000, "CSaveLoad", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     void* fileData = mFileHandle->getData();
     mtl::MemManager::setMemInitFlag(false);

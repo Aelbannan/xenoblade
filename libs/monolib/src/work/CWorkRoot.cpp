@@ -14,10 +14,7 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 
-// Emit the standalone reslist<CWorkThread*> constructor for the retail symbol
-// __ct__23reslist<P11CWorkThread>Fv. MWCC else folds the template default-ctor
-// into every call site and never emits a global body; instantiate BEFORE any
-// use so the out-of-line copy is authoritative.
+// Used by other files.
 template reslist<CWorkThread*>::reslist();
 namespace {
     class CWorkRootThread : public CWorkThread {
@@ -47,8 +44,6 @@ namespace {
             return CWorkThread::wkStandbyLogout(); //Call base
         }
 
-        //0x0: vtable
-        //0x0-1C4: CWorkThread
         reslist<CWorkThread*> mThreadList1; //0x1C4
         reslist<CWorkThread*> mThreadList2; //0x1E4
         u32 unk204;
@@ -69,17 +64,6 @@ CException* sWorkRootExceptionHooks[2];
 //Unused in release
 CErrorWii CWorkRoot::sErrorWii;
 
-// -O4,s: gives initialize the retail stmw/lmw r30 save/restore
-// prologue-epilogue style. Calling CWorkRootThread::create with the literal
-// (rather than materialising a named pName in initialize) is the retail
-// source shape: -ipa folds the name argument through the inline and births
-// the string web after the new-expression temporary, which gives r31 to the
-// name and r30 to the object. Keeping the open-coded new with a named pName
-// reversed those two callee-saved colors (13 pure reg swaps, 98.48%).
-// Evidence: docs/evidence/decomp/attempts.jsonl (us-804464a0) records this
-// spelling as hexdiff byte/reloc-exact; other shapes tried were declaration
-// order, const pointer, inline-literal-without-create, and explicit
-// MemManager::allocate plus placement-new.
 void CWorkRoot::initialize(){
     sExitMode = EXIT_PROG_END;
     //Initialize the math library
@@ -87,9 +71,6 @@ void CWorkRoot::initialize(){
     //Initialize VI
     VIInit();
 
-    // Call the static create helper over the literal directly: -ipa folds
-    // the name argument through the inline and reproduces retail's
-    // scheduling and register colors (a named pName local does not).
     CWorkRootThread::create("CWorkRoot", nullptr);
 }
 
@@ -125,9 +106,6 @@ static void updateThread(CWorkThread* pThread){
 void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     reslist<CWorkThread*>* children = &pThread->mChildren;
     
-    //Something is sus here
-    // Empty-then layout: makes MWCC emit "bne past the standby block" like
-    // retail instead of beq-into-it.
     if(!(arg1 ^ pThread->isEvent3())){
         pThread->wkStandby();
 
@@ -138,10 +116,7 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
         }
     }
 
-    // Remove all child threads that are in the shutdown state;
-    // restart the scan from the beginning after each removal.
-    // Declaration order controls register allocation:
-    // sentinel(r3), node(r4), foundShutdownThread(r5).
+    // Removes the threads that have shut down.
     _reslist_node<CWorkThread*>* sentinel;
     _reslist_node<CWorkThread*>* node;
     bool foundShutdownThread;
@@ -166,7 +141,6 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
 }
 
 void CWorkRoot::updateWork(CWorkThread* pThread, bool arg1){
-    // Early-return form: makes MWCC emit retail's xor./bne exit test.
     if(arg1 ^ pThread->isEvent3()){
         return;
     }

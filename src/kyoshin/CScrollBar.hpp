@@ -26,7 +26,7 @@ State machine (mState):
 mActive is 1 when idle/complete, 0 during transitions. */
 class CScrollBar : public IWorkEvent {
 public:
-    UnkClass_8045F564 mMemRegion; // 0x4 - scratch region for layout build
+    CLayoutRegion mMemRegion; // 0x4 - scratch region for layout build
     CFileHandle* mFileHandle; // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x18
     nw4r::lyt::Layout* mLayout; // 0x1C

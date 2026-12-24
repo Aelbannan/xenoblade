@@ -228,8 +228,8 @@ public:
     void showCrystalBoxStatus();
     bool getCrystalSelTopCount();
 
-    UnkClass_8045F564 mMemRegion1;      // +0x04
-    UnkClass_8045F564 mMemRegion2;      // +0x14
+    CLayoutRegion mMemRegion1;      // +0x04
+    CLayoutRegion mMemRegion2;      // +0x14
     CFileHandle* mFileHandle0;          // +0x24 sort-menu archive
     CFileHandle* mFileHandle1;          // +0x28 crystal-info archive
     CFileHandle* mFileHandle2;          // +0x2C common archive

@@ -66,7 +66,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     CScn* mScene;                          // 0x74 owning scene
-    UnkClass_8045F564 mMemRegion;          // 0x78 embedded MEM2 region
+    CLayoutRegion mMemRegion;          // 0x78 embedded MEM2 region
     nw4r::lyt::AnimTransform* mAnim88;     // 0x88
     nw4r::lyt::AnimTransform* mAnim8C;     // 0x8C
     nw4r::lyt::AnimTransform* mAnim90;     // 0x90 currently playing

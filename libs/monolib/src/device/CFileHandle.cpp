@@ -6,14 +6,14 @@
 
 CFileHandle::CFileHandle(const char* pPath, mtl::ALLOC_HANDLE allocHandle, IWorkEvent* pEvent)
     : mFlags(0) {
-    init(0);
-    unk14 = allocHandle;
+    init(TYPE_ALLOC);
+    mAllocHandle = allocHandle;
     mName = pPath;
     mEvent = pEvent;
 }
 
 CFileHandle::CFileHandle(const char* pPath, void* pBuffer, IWorkEvent* pEvent) : mFlags(0) {
-    init(1);
+    init(TYPE_BUFFER);
     mData = static_cast<u8*>(pBuffer);
     mDest = static_cast<u8*>(pBuffer);
     mName = pPath;
@@ -23,7 +23,7 @@ CFileHandle::CFileHandle(const char* pPath, void* pBuffer, IWorkEvent* pEvent) :
 // Frees the file buffer unless it went to the caller through mOutData.
 inline void CFileHandle::releaseBuffer() {
     if (mData != nullptr && mOutData == nullptr) {
-        if (unk0 == 2) {
+        if (mType == TYPE_RSRC) {
             // The resource cache may own the buffer.
             if (!CRsrc::releaseCache(mData) && mData != nullptr) {
                 delete mData;
@@ -37,24 +37,24 @@ inline void CFileHandle::releaseBuffer() {
 }
 
 CFileHandle::~CFileHandle() {
-    if (unk0 == 2 || unk0 == 0) {
+    if (mType == TYPE_RSRC || mType == TYPE_ALLOC) {
         releaseBuffer();
     }
 }
 
 void CFileHandle::init(int type) {
-    unk0 = type;
+    mType = type;
     mLength = 0;
     mData = nullptr;
     mDest = nullptr;
-    unk10 = 0;
-    unk14 = mtl::INVALID_HANDLE;
+    mReadSize = 0;
+    mAllocHandle = mtl::INVALID_HANDLE;
     mFallbackHandles[0] = mtl::INVALID_HANDLE;
     mFallbackHandles[1] = mtl::INVALID_HANDLE;
     mFallbackHandles[2] = mtl::INVALID_HANDLE;
     mFallbackHandles[3] = mtl::INVALID_HANDLE;
     mEvent = nullptr;
-    unkC = 0;
+    mAllocSize = 0;
     unk2C = 0;
     mOutData = nullptr;
     mOutLength = nullptr;
@@ -90,13 +90,12 @@ inline void CFileHandle::setBuffer(void* data, u32 size, u32 allocSize) {
     mLength = size;
     mData = (u8*)data;
     mDest = (u8*)data;
-    unkC = allocSize;
+    mAllocSize = allocSize;
 }
 
-// Flags: 2 = allocate from the tail, 4 = optimal fit, 8 = allocation failed.
 inline void CFileHandle::allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, u32 align, int unit) {
-    mtl::MemManager::setOptimalAlloc((mFlags & 4) != 0);
-    if (mFlags & 2) {
+    mtl::MemManager::setOptimalAlloc((mFlags & FLAG_OPTIMAL) != 0);
+    if (mFlags & FLAG_TAIL) {
         setBuffer(mtl::MemManager::allocate_tail(handle, roundUp(size, unit), align), size,
                   roundUp(size, unit));
     } else {
@@ -104,22 +103,22 @@ inline void CFileHandle::allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, 
                   roundUp(size, unit));
     }
     if (mData == nullptr) {
-        mFlags |= 8;
+        mFlags |= FLAG_ALLOC_FAILED;
     } else {
-        mFlags &= ~8;
+        mFlags &= ~FLAG_ALLOC_FAILED;
     }
     mtl::MemManager::setOptimalAlloc(false);
 }
 
 // Replaces the file buffer by one that holds size bytes.
-void CFileHandle::destroy(u32 size, u32 align, int unit) {
-    switch (unk0) {
-    case 0:
-    case 2: {
+void CFileHandle::prepareBuffer(u32 size, u32 align, int unit) {
+    switch (mType) {
+    case TYPE_ALLOC:
+    case TYPE_RSRC: {
         releaseBuffer();
 
         // Use the first heap with room for the file, else MEM2.
-        mtl::ALLOC_HANDLE handle = unk14;
+        mtl::ALLOC_HANDLE handle = mAllocHandle;
         if (mtl::MemManager::getMaxAllocSize(handle) <= size + 0x100) {
             for (int i = 0; i < 4; i++) {
                 handle = mFallbackHandles[i];
@@ -135,19 +134,19 @@ void CFileHandle::destroy(u32 size, u32 align, int unit) {
         allocBuffer(handle, size, align, unit);
         return;
     }
-    case 1:
+    case TYPE_BUFFER:
         break;
-    case 4:
-        allocBuffer(unk14, size, align, unit);
+    case TYPE_4:
+        allocBuffer(mAllocHandle, size, align, unit);
     default:
         return;
     }
     mLength = size;
-    unkC = unit;
+    mAllocSize = unit;
 }
 
 int CFileHandle::advanceReadProgress(int size) {
-    unk10 += size;
+    mReadSize += size;
     return 1;
 }
 
@@ -167,13 +166,13 @@ bool CFileHandle::call(CBM cbm) {
 }
 
 bool CFileHandle::checkExistRsrc(CBM cbm) {
-    if (unk0 == 2 && CRsrc::getRsrc(unk14) != nullptr) {
+    if (mType == TYPE_RSRC && CRsrc::getRsrc(mAllocHandle) != nullptr) {
         void* data;
         unsigned int length;
-        if (CRsrc::getRsrc(unk14)->isExistFile(mName.c_str(), &data, &length)) {
+        if (CRsrc::getRsrc(mAllocHandle)->isExistFile(mName.c_str(), &data, &length)) {
             u32 fileLength = length;
             mDest = (u8*)data;
-            unkC = mLength = fileLength;
+            mAllocSize = mLength = fileLength;
             mData = nullptr;
             call(cbm);
             return true;
@@ -182,4 +181,4 @@ bool CFileHandle::checkExistRsrc(CBM cbm) {
     return false;
 }
 
-void* CFileHandle::getRsrc() const { return CRsrc::getRsrc(unk14); }
+void* CFileHandle::getRsrc() const { return CRsrc::getRsrc(mAllocHandle); }

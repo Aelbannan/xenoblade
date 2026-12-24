@@ -39,7 +39,7 @@ void CSimpleEveTalkWin::Init() {
     // destroyed at scope exit (the retail extab action for this scope
     // names its dtor). The object is one word, so the SetTranslate VEC3
     // temp below keeps its retail stack slot.
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     mTagProcessor = tagProc;
@@ -265,7 +265,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     // destroyed at scope exit (the retail extab action for this scope
     // names its dtor). The object is one word, so the SetTranslate VEC3
     // temp below keeps its retail stack slot.
-    Class_8045F858 regionGuard(&owner->mMemRegion);
+    CLayoutRegionScope regionGuard(&owner->mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     owner->mTagProcessor = tagProc;

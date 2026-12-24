@@ -62,13 +62,13 @@ CMenuBattleChain::~CMenuBattleChain() {}
  * Build the battle-chain menu: allocate a 0x4000 scratch region from MEM2,
  * load the layout + five anim transforms from the arc, bind the font onto the
  * root pane, bind and play the first anim, register the IScnRender callback
- * at +0x70 on the owning scene and release the region (the Class_8045F858
+ * at +0x70 on the owning scene and release the region (the CLayoutRegionScope
  * guard destructs at scope end, after validateHeap).
  */
 void CMenuBattleChain::Init() {
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     mRegion.createRegion(mem2, 0x4000, "CMenuBattleChain", 0);
-    Class_8045F858 regionGuard(&mRegion);
+    CLayoutRegionScope regionGuard(&mRegion);
 
     buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf54_sideinfo.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnim0, CUICfManager_getArcResourceAccessor(), "mf70_cf54_sideinfo_in.brlan");

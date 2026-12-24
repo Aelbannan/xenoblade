@@ -65,7 +65,7 @@ public:
     void TickDisplay();
 
     /* 0x60 */ CScn* mScn;                 // owning scene (render-callback target)
-    /* 0x64 */ UnkClass_8045F564 mMemRegion; // scratch region for the layout file data
+    /* 0x64 */ CLayoutRegion mMemRegion; // scratch region for the layout file data
     /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore
     /* 0x78 */ nw4r::lyt::AnimTransform* mField_78; // first anim transform
     /* 0x7C */ nw4r::lyt::Pane* mTitlePanes[3]; // pic_title, pic_title01, pic_title02 (one per entry kind)

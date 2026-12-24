@@ -17,10 +17,10 @@ CViewFrame::CViewFrame() {
     mFrameColor.g = 0.5f;
     mFrameColor.b = 0.5f;
     mFrameColor.a = 1.0f;
-    mColor18.r = 0.8f;
-    mColor18.g = 0.8f;
-    mColor18.b = 0.8f;
-    mColor18.a = 1.0f;
+    mTitleColor.r = 0.8f;
+    mTitleColor.g = 0.8f;
+    mTitleColor.b = 0.8f;
+    mTitleColor.a = 1.0f;
     mColor28.r = 0.4f;
     mColor28.g = 0.5f;
     mColor28.b = 0.6f;
@@ -219,8 +219,8 @@ void CViewFrame::drawTitle(CDrawGX* draw) {
     draw->end();
 
     mOwner->setFontId(0);
-    mOwner->queueLineMode(0);
-    mOwner->setBackgroundColor(&mColor18);
+    mOwner->setShadow(0);
+    mOwner->setTextColor(&mTitleColor);
     mOwner->setFontScale(0.7f, 1.0f);
     mOwner->print(getBorder(), getBorder() + TITLE_HEIGHT / 2 - mOwner->getScaledTextHeight() / 2, mOwner->mName.c_str());
     mOwner->replayQueue(1);

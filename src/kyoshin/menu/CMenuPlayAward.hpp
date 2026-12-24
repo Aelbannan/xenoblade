@@ -112,7 +112,7 @@ public:
     void LoadEntries();
 
     // Layout (IWorkEvent base at 0x00-0x03, then members):
-    // 0x04-0x13: UnkClass_8045F564 layout memory region
+    // 0x04-0x13: CLayoutRegion layout memory region
     // 0x14/0x18: CDeviceFile read handles (readFile / readCommonArchiveFile)
     // 0x20:      Layout* render target (drawn by CPlayAwardList::DrawList)
     // 0x24:      AnimTransform* reverse-advance target (CPlayAwardList::FinishCloseAnimB/80271480)
@@ -122,7 +122,7 @@ public:
     // 0x88:      render gate (nonzero enables CPlayAwardList::DrawList) | 0x89: state byte
     // 0x8A/0x8B: flag bytes
     // 0x8C/0x8E: s16 scroll position fields | 0x90: page byte | 0x94: entry array
-    UnkClass_8045F564 mMemRegion;           // 0x04-0x13: layout memory region
+    CLayoutRegion mMemRegion;           // 0x04-0x13: layout memory region
     CFileHandle* mFileHandle;               // 0x14: readFile handle
     CFileHandle* mFileHandle2;              // 0x18: readCommonArchiveFile handle
     nw4r::lyt::ArcResourceAccessor* mArcAccessor1C; // 0x1C: layout arc accessor (freed by CPlayAwardList::ReleaseList)

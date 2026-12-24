@@ -67,7 +67,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     void* bdatData = EvtSeqResolveListEntryAddr(param->mBdatId);
     mBdatData = bdatData;
     if (bdatData != 0) {
-        gEffectSystem.EffSched_LookupA(bdatData);
+        gEffectSystem.EffSched_LoadRes(bdatData);
     }
 }
 
@@ -83,7 +83,7 @@ cf::CREvtEffect::~CREvtEffect() {
 
     // Release the bdat block, material and model
     if (mBdatData != 0) {
-        gEffectSystem.EffSched_LookupB(mBdatData);
+        gEffectSystem.EffSched_ReleaseRes(mBdatData);
     }
     if (mMaterial != 0) {
         Scn_ReleaseItem((CScnItem*)mMaterial);

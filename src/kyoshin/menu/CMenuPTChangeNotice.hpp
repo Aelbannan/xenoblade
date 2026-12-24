@@ -64,7 +64,7 @@ public:
     static u32 isCreated();
     static CMenuPTChangeNotice* sInstance;
 
-    UnkClass_8045F564 mMemRegion;               // 0x74
+    CLayoutRegion mMemRegion;               // 0x74
     CScn* mScene;                               // 0x84
     CFileHandle* mFileHandle;                   // 0x88
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x8C

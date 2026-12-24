@@ -70,7 +70,7 @@ public:
     virtual ~CPcSelectCursor();
 
     CScn* field04;                   // +0x04 owning scene
-    UnkClass_8045F564 mem08;         // +0x08 (16 B: field08..field14)
+    CLayoutRegion mem08;         // +0x08 (16 B: field08..field14)
     nw4r::lyt::ArcResourceAccessor* field18; // +0x18 shared UI arc
     nw4r::lyt::Layout* layout1C;     // +0x1C
     nw4r::lyt::AnimTransform* anim20; // +0x20
@@ -110,8 +110,8 @@ public:
     // ---- fields ----
     // 0x060
     CScn* unk60;
-    // 0x064-0x073  UnkClass_8045F564 (16 B)
-    UnkClass_8045F564 mem64;
+    // 0x064-0x073  CLayoutRegion (16 B)
+    CLayoutRegion mem64;
     // 0x074
     nw4r::lyt::Layout* unk74;
     // 0x078

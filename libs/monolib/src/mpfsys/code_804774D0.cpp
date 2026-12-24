@@ -1,5 +1,5 @@
 #include "nw4r_g3d.mch"
-// monolib/src/mpfsys/code_804774D0: second half of the UnkClass_80471EC8
+// monolib/src/mpfsys/code_804774D0: second half of the MpfDrawState
 
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -84,7 +84,7 @@ static const GXColor sMpfWhiteColor = {0xFF, 0xFF, 0xFF, 0xFF};
 // CI-format textures get their palette loaded as a TLUT first; mipmapped
 // textures receive LOD parameters derived from `lodBias`.
 
-void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
+void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
     // Resolve the active map's texture dictionary entry.
     nw4r::g3d::ResTex tex =
         MpfMapResFile->GetResTex(texIndex);
@@ -137,7 +137,7 @@ void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lo
     GXLoadTexObj(&texObj, (GXTexMapID)texMap);
 }
 
-void mpfsys::UnkClass_80471EC8::bindTexture(int texIndex, f32 texScale) {
+void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 texScale) {
     if (MpfBoundTextureIndex == texIndex) {
         return;
     }
@@ -145,11 +145,11 @@ void mpfsys::UnkClass_80471EC8::bindTexture(int texIndex, f32 texScale) {
         return;
     }
     MpfBoundTextureIndex = texIndex;
-    mpfsys::UnkClass_80471EC8::setupMapTexture(texIndex, 0, texScale);
+    mpfsys::MpfDrawState::setupMapTexture(texIndex, 0, texScale);
 }
 
 // Binds the textures of list `index` to the texture maps, starting at map 0.
-void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
+void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
     MpfsysTevItem* items = (MpfsysTevItem*)(sMpfDrawDataBase + MpfTevEntryTable[index].ofs);
     MpfBoundTextureIndex = -1;
     s32 count = MpfTevEntryTable[index].count;
@@ -174,15 +174,15 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
         }
     }
     for (s32 i = 0; i < count; i++) {
-        mpfsys::UnkClass_80471EC8::setupMapTexture(items[i].id, i, scale);
+        mpfsys::MpfDrawState::setupMapTexture(items[i].id, i, scale);
     }
 }
 
 // Camera setup and full GX state for one map layer pass: publishes the
 // descriptor's tables, configures the fixed TEV/vertex/light pipeline and
 // refreshes the scene fog.
-void mpfsys::UnkClass_80471EC8::drawMapLayer(
-    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain,
+void mpfsys::MpfDrawState::drawMapLayer(
+    MpfFileHeader* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain,
     u8* drawCfg, u32 swapMode, f32 fovScale) {
     MpfMapResFile = texBase;
     setMpfCamera(camera);
@@ -295,8 +295,8 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
 }
 
 // Publishes the camera and the descriptor's tables for the display-list pass.
-void mpfsys::UnkClass_80471EC8::pushLayerDraw(
-    UnkDesc8047BB54* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale) {
+void mpfsys::MpfDrawState::pushLayerDraw(
+    MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale) {
     MpfTevZModeFlags = 0;
     MpfDrawWalkConfig = drawCfg;
     MpfSlotChainHead = slotChain;
@@ -315,7 +315,7 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
 }
 
 // Quads with their own colours, positions and colours direct.
-void mpfsys::UnkClass_80471EC8::setupGfxMode0() {
+void mpfsys::MpfDrawState::setupGfxMode0() {
     if (MpfGfxMode == 0) {
         return;
     }
@@ -340,7 +340,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode0() {
 }
 
 // Models in one colour.
-void mpfsys::UnkClass_80471EC8::setupGfxMode1() {
+void mpfsys::MpfDrawState::setupGfxMode1() {
     if (MpfGfxMode == 1) {
         return;
     }
@@ -363,7 +363,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode1() {
 }
 
 // Models with vertex colours, tinted.
-void mpfsys::UnkClass_80471EC8::setupGfxMode2() {
+void mpfsys::MpfDrawState::setupGfxMode2() {
     if (MpfGfxMode == 2) {
         return;
     }
@@ -391,7 +391,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode2() {
 }
 
 // As mode 1, with a matrix for every vertex.
-void mpfsys::UnkClass_80471EC8::setupGfxMode3() {
+void mpfsys::MpfDrawState::setupGfxMode3() {
     if (MpfGfxMode == 3) {
         return;
     }
@@ -415,7 +415,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode3() {
 }
 
 // As mode 2, with a matrix for every vertex.
-void mpfsys::UnkClass_80471EC8::setupGfxMode4() {
+void mpfsys::MpfDrawState::setupGfxMode4() {
     if (MpfGfxMode == 4) {
         return;
     }
@@ -445,7 +445,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode4() {
 }
 
 // Indexed positions, colours and texture coordinates.
-void mpfsys::UnkClass_80471EC8::setupGfxMode5() {
+void mpfsys::MpfDrawState::setupGfxMode5() {
     if (MpfGfxMode == 5) {
         return;
     }
@@ -470,7 +470,7 @@ void mpfsys::UnkClass_80471EC8::setupGfxMode5() {
 }
 
 // Translucent drawing.
-void mpfsys::UnkClass_80471EC8::enableAlphaBlend() {
+void mpfsys::MpfDrawState::enableAlphaBlend() {
     if (!(MpfTevZModeFlags & 0x2)) {
         GXSetAlphaCompare(GX_GEQUAL, 0x1, GX_AOP_AND, GX_LEQUAL, 0xff);
         GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
@@ -479,7 +479,7 @@ void mpfsys::UnkClass_80471EC8::enableAlphaBlend() {
 }
 
 // Opaque drawing with an alpha test.
-void mpfsys::UnkClass_80471EC8::disableAlphaBlend() {
+void mpfsys::MpfDrawState::disableAlphaBlend() {
     if (MpfTevZModeFlags & 0x2) {
         GXSetAlphaCompare(GX_GEQUAL, 0x80, GX_AOP_AND, GX_LEQUAL, 0xff);
         GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
@@ -494,7 +494,7 @@ static inline u32 getCycleSlot(u32 slot) {
 
 // Matrix of the model at corner `idx` (position matrix 3). With `layerIdx` the matrices of the swinging
 // chain follow in 6 and 9.
-void mpfsys::UnkClass_80471EC8::loadLayerMatrix(int idx, s32 layerIdx,
+void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
                                                    f32 scale, u8 layerSel) {
     const ml::CVec3& corner = sBillboardCornerTable[idx];
     ml::CMat34 model;
@@ -525,13 +525,13 @@ void mpfsys::UnkClass_80471EC8::loadLayerMatrix(int idx, s32 layerIdx,
 }
 
 // Back to full alpha after setKeyAlpha.
-void mpfsys::UnkClass_80471EC8::loadTevKColor() {
+void mpfsys::MpfDrawState::loadTevKColor() {
     GXColor color = sMpfWhiteColor;
     GXSetTevKColor(GX_KCOLOR0, color);
 }
 
 // Tints models without vertex colours with colour `index` of the map.
-void mpfsys::UnkClass_80471EC8::applyMatColor(int index) {
+void mpfsys::MpfDrawState::applyMatColor(int index) {
     u16 rgb565 = sBillboardTexCoordTable[index];
     GXColor color = {0, 0, 0, 0xFF};
     color.r = ((rgb565 >> 11) & 0x1F) << 3;
@@ -541,7 +541,7 @@ void mpfsys::UnkClass_80471EC8::applyMatColor(int index) {
 }
 
 // Tints models with vertex colours.
-void mpfsys::UnkClass_80471EC8::applyTevColor(int index) {
+void mpfsys::MpfDrawState::applyTevColor(int index) {
     u16 rgb565 = sBillboardTexCoordTable[index];
     GXColor color = {0, 0, 0, 0xFF};
     color.r = ((rgb565 >> 11) & 0x1F) << 3;
@@ -551,13 +551,13 @@ void mpfsys::UnkClass_80471EC8::applyTevColor(int index) {
 }
 
 // Alpha of everything drawn next, 0 to 1.
-void mpfsys::UnkClass_80471EC8::setKeyAlpha(f32 value) {
+void mpfsys::MpfDrawState::setKeyAlpha(f32 value) {
     sMpfKeyColor.a = (u8)(s32)(255.0f * value);
     GXColor color = sMpfKeyColor;
     GXSetTevKColor(GX_KCOLOR0, color);
 }
 
-void mpfsys::UnkClass_80471EC8::setFogIndex(u8 fogIdx) {
+void mpfsys::MpfDrawState::setFogIndex(u8 fogIdx) {
     if ((s32)MpfFogIndex == (s32)fogIdx) {
         return;
     }
@@ -569,7 +569,7 @@ void mpfsys::UnkClass_80471EC8::setFogIndex(u8 fogIdx) {
     }
 }
 
-void mpfsys::UnkClass_80471EC8::resetAmbient(void) {
+void mpfsys::MpfDrawState::resetAmbient(void) {
     u32 flags = MpfTevZModeFlags;
     if (flags & 0x20) {
         MpfTevZModeFlags = flags & ~0x20;
@@ -579,7 +579,7 @@ void mpfsys::UnkClass_80471EC8::resetAmbient(void) {
 }
 
 // Second ambient colour, for materials with flag 8.
-void mpfsys::UnkClass_80471EC8::applyAmbient(void) {
+void mpfsys::MpfDrawState::applyAmbient(void) {
     if (!(MpfTevZModeFlags & 0x20)) {
         GXColor color = sMpfAmbientColor1;
         GXSetChanAmbColor(GX_COLOR0, color);
@@ -587,7 +587,7 @@ void mpfsys::UnkClass_80471EC8::applyAmbient(void) {
     }
 }
 
-void mpfsys::UnkClass_80471EC8::resetTevSwap() {
+void mpfsys::MpfDrawState::resetTevSwap() {
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
@@ -595,7 +595,7 @@ void mpfsys::UnkClass_80471EC8::resetTevSwap() {
 }
 
 // Writes depth.
-void mpfsys::UnkClass_80471EC8::disableZMode() {
+void mpfsys::MpfDrawState::disableZMode() {
     if (!(MpfTevZModeFlags & 0x40)) {
         return;
     }
@@ -604,7 +604,7 @@ void mpfsys::UnkClass_80471EC8::disableZMode() {
 }
 
 // Tests depth without writing it.
-void mpfsys::UnkClass_80471EC8::enableZMode() {
+void mpfsys::MpfDrawState::enableZMode() {
     if (MpfTevZModeFlags & 0x40) {
         return;
     }

@@ -32,7 +32,7 @@ CSortMenu::~CSortMenu() {}
 void CSortMenu::Init() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/SortMenu.arc",
                                         this, 0, 0);
-    CDeviceFile::setHandleFlag1(mFileHandle);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
     mScrollBar = CScrollBar(2);
     mScrollBar.loadLayoutArc();
 }
@@ -327,7 +327,7 @@ void CSortMenu::Refresh() {
 bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000, "CSortMenu", 1);
-        Class_8045F858 region = Class_8045F858(&mMemRegion);
+        CLayoutRegionScope region = CLayoutRegionScope(&mMemRegion);
 
         void* fileData = mFileHandle->getData();
 

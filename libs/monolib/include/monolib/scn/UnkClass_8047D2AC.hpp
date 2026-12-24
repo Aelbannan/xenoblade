@@ -7,10 +7,8 @@ namespace ml {
 struct CVec3;
 }
 
-// Route/path follower ("walker") state block, 0x28 bytes (code_8047D2AC.cpp).
-// The walker methods run the global scene manager (UnkClass_8047E110 at
-// sUnkSceneMgrBlock) against this node's segment state.
-struct UnkClass_8047D2AC {
+// Follows a route through the walk graph (sWalkGraph). (name-guess)
+struct CWalker {
     s32 runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB,
                       const ml::CVec3* target);
     s32 findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target, f32 range,
@@ -40,9 +38,8 @@ struct UnkClass_8047D2AC {
     u16 mStuck;     // 0x24
 };
 
-// Pool node (UnkClass_8047CD0C hands these out): the walker block plus its
-// setup/reset entry points.
-struct UnkClass_8047E064 : public UnkClass_8047D2AC {
+// A walker of the pool; CWalkerSet hands them out. (name-guess)
+struct CWalkerNode : public CWalker {
     void resetScnState();
     void initScnDefaults();
     void attachScnNode(u32 index);

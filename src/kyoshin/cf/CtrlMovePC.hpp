@@ -85,7 +85,7 @@ public:
     int (CtrlMovePC::*mStateFunc)();  // 0x108 state dispatch ptmf (12 bytes)
     CfObjectActor* mPlayer;    // 0x114 party leader actor
     CfObjectActor* mObject;    // 0x118 controlled actor
-    UnkClass_8047E064* mTask;  // 0x11C active move task (pool node)
+    CWalkerNode* mTask;  // 0x11C active move task (pool node)
     s16 mShort120;             // 0x120
     s16 mShort122;             // 0x122
     s16 mArr124[18];           // 0x124..0x146

@@ -7,10 +7,11 @@
 #include <revolution/GX.h>
 #include <revolution/os/OSFastCast.h>
 #include "monolib/util/MemManager.hpp"
+#include "monolib/core/CResEntry.hpp"
+#include "monolib/core/ScheduleList.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/effect/CERand.hpp"
 
-void SchedList_StepBoth(f32);
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/core/code_804F0258.hpp"
@@ -24,29 +25,7 @@ void SchedList_StepBoth(f32);
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CSchedule.hpp"
 
-// Registered-effect list used by the render passes: one node type is shared by
-// both levels. Outer nodes chain by 0x00 with the child list head at 0x04;
-// inner nodes chain by 0x00 with the effect object at 0x08.
-// sSchedElemArray is the outer head.
-struct EffectListNode {
-    EffectListNode* next;       // 0x00
-    EffectListNode* field_0x04; // 0x04 (child list head on outer nodes)
-    CEffectObj* obj;            // 0x08 (effect object on inner nodes)
-    u8 pad_0x0c[0x10 - 0x0c];
-    u16 field_0x10;             // 0x10 (child-list enabled flag)
-};
-
-// Cross-TU imports.
 void resolveEffectFog(void);
-u32 SchedFx_CountActive(void);
-void SchedRes_ReinitTables(void);
-void SchedRes_ClearBuf60(void);
-u32 SchedList_TallyBoth(void);
-void SchedList_FindBoth(CScn* scene);
-
-// ScheduleList.cpp (C++ linkage).
-void SchedList_CreateList(int arg);
-void SchedList_ResetBoth();
 
 extern "C" {
 
@@ -54,15 +33,9 @@ void EffCtl_EmptyStub84(CScn* scene);
 
 void CEBuildSinCos(void);
 
-extern EffectListNode* sSchedElemArray;
-
 }
 void EffRender_SetupGX(void);
 void EffCtl_EmptyStub8C(void);
-void SchedRes_ClearLiveCount(void);
-u32 SchedFx_CountTotal(void);
-void SchedList_TeardownAll(u32 x);
-CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* p1, CResEntry* p2, u32 p3, u32 p4, CScn* scene);
 
 // Defined in CETrailLight.cpp with C++ linkage.
 void Trail_SnapFog(CScn* scene);
@@ -73,10 +46,8 @@ EffectRoot gEffectSystem;
 
 u32 EffSys_GetConstBase() { return 0x2FDA00; }
 
-// EffSys_Startup: effect-system init. Reserves four schedule pools at the given
-// arena base (each setup helper returns its input pointer for chaining), arms
-// the GQR fast-cast registers, builds the sin/cos table, seeds the CE random
-// generator, marks the 0x8800 flags, then creates the effect memory region.
+// Starts the effect system: the pools at `memAlloc`, the fast casts, the sine table, the random
+// numbers and the effect heap.
 void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
@@ -99,7 +70,7 @@ void EffectRoot::EffSys_InitScene(CScn* scene, u32 noScene) {
     if (this->mFlags.mEnabled) {
         this->mFlags.mDirty = 1;
         this->mFlags.mNoScene = (noScene == 0);
-        SchedRes_AllocElemTables(SchedFx_CountTotal());
+        EffDrawList_Alloc(SchedFx_CountTotal());
         SchedList_CreateList(0);
         SchedRes_ReleaseEntries(0);
         Trail_SnapFog(scene);
@@ -116,11 +87,8 @@ void EffectRoot::EffSys_DriveRandom(f32 time) {
     }
 }
 
-// EffSys_StepSchedules: per-frame hook on the effect singleton (the body ignores
-// the root) - advance the two global schedule lists, then restore
-// the fog state (retail: two bare bl's in a 16-byte frame).
+// Advances all schedules, then restores the fog.
 void Trail_RestoreFog(void);
-void SchedList_AdvanceBoth(void);
 void EffectRoot::EffSys_StepSchedules() {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
@@ -137,7 +105,7 @@ void EffectRoot::EffSys_PrepareFrame(CScn* scene) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
-                SchedRes_ReinitTables();
+                EffDrawList_Clear();
                 SchedList_FindBoth(scene);
                 sSceneIsActiveRoot = (scene == sActiveSceneRoot);
                 DbgCopyCamProj(this->mProjMtx, scene);
@@ -151,73 +119,67 @@ void EffectRoot::EffSys_PrepareFrame(CScn* scene) {
     }
 }
 
-// EffRender_PassFirst: first render pass. When the 0x4000 flag is set and the
-// registered-effect list exists, refresh the projection from the 0x08 matrix,
-// then run EffRender_PassBase over every registered effect.
+// Draws every registered effect in the perspective view.
 void EffectRoot::EffRender_PassFirst() {
     if (!this->mFlags.mReady) return;
-    if (sSchedElemArray == 0) return;
+    if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
     DbgPushPerspective(this->mProjMtx.mtx);
-    EffectListNode* c;
-    EffectListNode* n;
-    for (n = sSchedElemArray; n != 0; n = n->next) {
-        for (c = n->field_0x04; c != 0; c = c->next) {
-            c->obj->EffRender_PassBase();
+    CEffectDrawNode* c;
+    CEffectDrawGroup* n;
+    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+        for (c = n->mNodes; c != 0; c = c->mNext) {
+            c->mObj->EffRender_PassBase();
         }
     }
 }
 
-// EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
-// EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
-// the bit-7-hide render path (EffRender_PassNoHide) per inner node.
+// Draws the groups that hold screen effects in the orthographic view, then goes back to the
+// perspective one.
 void EffectRoot::EffRender_PassFilteredA() {
     if (!this->mFlags.mReady) return;
-    if (sSchedElemArray == 0) return;
+    if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
-    EffectListNode* c;
-    EffectListNode* n;
-    for (n = sSchedElemArray; n != 0; n = n->next) {
-        if (n->field_0x10 == 0) continue;
-        for (c = n->field_0x04; c != 0; c = c->next) {
-            (c->obj)->EffRender_PassNoHide();
+    CEffectDrawNode* c;
+    CEffectDrawGroup* n;
+    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+        if (n->mScreenCount == 0) continue;
+        for (c = n->mNodes; c != 0; c = c->mNext) {
+            c->mObj->EffRender_PassNoHide();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// EffRender_PassSecond: second render pass (EffRender_PassFlag5 over the registered list),
-// with the projection refreshes in the opposite order (perspective at 0x48
-// first, orthographic at 0x08 last).
+// Draws every registered effect in the orthographic view, then goes back to the perspective one.
 void EffectRoot::EffRender_PassSecond() {
     if (!this->mFlags.mReady) return;
-    if (sSchedElemArray == 0) return;
+    if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
-    EffectListNode* c;
-    EffectListNode* n;
-    for (n = sSchedElemArray; n != 0; n = n->next) {
-        for (c = n->field_0x04; c != 0; c = c->next) {
-            c->obj->EffRender_PassFlag5();
+    CEffectDrawNode* c;
+    CEffectDrawGroup* n;
+    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+        for (c = n->mNodes; c != 0; c = c->mNext) {
+            c->mObj->EffRender_PassFlag5();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
-// path (EffRender_PassHideSet) per inner node over the same filtered list.
+// Like EffRender_PassFilteredA, but calls EffRender_PassHideSet.
 void EffectRoot::EffRender_PassFilteredB() {
     if (!this->mFlags.mReady) return;
-    if (sSchedElemArray == 0) return;
+    if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
-    EffectListNode* c;
-    EffectListNode* n;
-    for (n = sSchedElemArray; n != 0; n = n->next) {
-        if (n->field_0x10 == 0) continue;
-        for (c = n->field_0x04; c != 0; c = c->next) {
-            (c->obj)->EffRender_PassHideSet();
+    CEffectDrawNode* c;
+    CEffectDrawGroup* n;
+    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+        if (n->mScreenCount == 0) continue;
+        for (c = n->mNodes; c != 0; c = c->mNext) {
+            c->mObj->EffRender_PassHideSet();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
@@ -226,7 +188,7 @@ void EffectRoot::EffRender_PassFilteredB() {
 void EffCtl_EmptyStub88();
 void EffectRoot::EffSys_Thunk8688() { EffCtl_EmptyStub88(); }
 
-// name-guess: retail .sdata2 word is the ambient colour 60 60 60 ff.
+// name-guess
 const GXColor sEffectAmbientColor = { 0x60, 0x60, 0x60, 0xff };
 
 // EffRender_SetupGX: set up the GX vertex formats, TEV stage 1, channel/alpha
@@ -257,13 +219,13 @@ void EffRender_SetupGX() {
     GXSetClipMode(GX_CLIP_ENABLE);
     GXSetChanAmbColor(GX_COLOR0A0, sEffectAmbientColor);
     GXSetCurrentMtx(GX_PNMTX0);
-    SchedRes_ClearBuf60();
+    SchedTex_ClearCache();
 }
 
 // EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
 void EffectRoot::EffSys_ResetAlpha() {
-    SchedRes_ClearLiveCount();
+    EffDrawList_Reset();
     this->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
@@ -272,7 +234,7 @@ void EffectRoot::EffSys_ResetAlpha() {
 // flag is set, then mark the alloc handle invalid.
 void EffectRoot::EffSys_Teardown() {
     if (this->mFlags.mDirty) {
-        SchedRes_FreeElemTables();
+        EffDrawList_Free();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_EmptyStub8C();
@@ -282,20 +244,17 @@ void EffectRoot::EffSys_Teardown() {
     }
 }
 
-// EffSched_LookupA/804CC1D8: when the 0x8000 (bit 15) schedule flag is set,
-// forward the key to the matching schedule-list lookup and tail-return its
-// result; otherwise 0. The retail halfword is read once (lhz) and the flag
-// extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
-s32 EffectRoot::EffSched_LookupA(void* key) {
+// Loads a resource file; 0 while the effect system is off.
+s32 EffectRoot::EffSched_LoadRes(void* key) {
     if (this->mFlags.mEnabled) {
-        return SchedRes_FindOrClaim(key);
+        return SchedRes_FindOrClaim(static_cast<SchedResData*>(key));
     }
     return 0;
 }
 
-s32 EffectRoot::EffSched_LookupB(void* key) {
+s32 EffectRoot::EffSched_ReleaseRes(void* key) {
     if (this->mFlags.mEnabled) {
-        return SchedRes_ReleaseEntries(key);
+        return SchedRes_ReleaseEntries(static_cast<SchedResData*>(key));
     }
     return 0;
 }
@@ -307,7 +266,7 @@ CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u3
     if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
     CResEntry* res;
     ScheduleEntry* entries;
-    if (SchedRes_FindEntryValue(&res, &entries, key, index) == 0) return 0;
+    if (SchedRes_FindEntryValue(&res, &entries, static_cast<SchedResData*>(key), index) == 0) return 0;
     if (entries->mOffset == 0) return 0;
     return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, d, e, scene);
 }

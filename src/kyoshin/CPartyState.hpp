@@ -31,7 +31,7 @@ public:
     int isPartyCloseRequested();
     int getPartySelectIndex();
 
-    UnkClass_8045F564 mMemRegion;               // 0x04 (0x10 bytes)
+    CLayoutRegion mMemRegion;               // 0x04 (0x10 bytes)
     CFileHandle* mFileHandle;                   // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x18
     nw4r::lyt::Layout* mLayout;                 // 0x1C

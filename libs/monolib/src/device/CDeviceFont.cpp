@@ -48,7 +48,6 @@ inline CDeviceFontLayer* CDeviceFont::findLayer(CFontLayer* owner) {
     return nullptr;
 }
 
-// ---- CDeviceFont constructor (0x80454FB0) ----
 CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 0x200) {
     mFontLayer = 0;
@@ -113,13 +112,13 @@ u32 CDeviceFont::getScaledTextHeight(CFontLayer* owner) {
     return layer->getScaledTextHeight();
 }
 
-void CDeviceFont::setBackgroundColor(CFontLayer* owner, const ml::CCol4* col) {
+void CDeviceFont::setTextColor(CFontLayer* owner, const ml::CCol4* col) {
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
-    layer->setBackgroundColor(col);
+    layer->setTextColor(col);
 }
 
 void CDeviceFont::setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY) {
@@ -140,25 +139,24 @@ void CDeviceFont::setFontId(CFontLayer* owner, u32 id) {
     layer->setFontId(id);
 }
 
-void CDeviceFont::queueLineMode(CFontLayer* owner, u32 mode) {
+void CDeviceFont::setShadow(CFontLayer* owner, u32 mode) {
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
-    layer->queueLineMode(mode);
+    layer->setShadow(mode);
 }
 
-nw4r::ut::Font* CDeviceFont::getFontSlotData(CFontLayer* owner, u32 index) {
+nw4r::ut::Font* CDeviceFont::getFont(CFontLayer* owner, u32 index) {
     if (spDeviceFont == 0) return 0;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return 0;
-    return layer->getFontSlotData(index);
+    return layer->getFont(index);
 }
 
-// ---- getFontInfo (0x8045580C) ----
 // The usable font with this id, or else the first usable one.
 IDeviceFontInfo* CDeviceFont::getFontInfo(u32 fontId) {
     if (spDeviceFont == nullptr) return nullptr;
@@ -207,7 +205,6 @@ u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     return 1;
 }
 
-// ---- wkUpdate (0x80455AE8) ----
 void CDeviceFont::wkUpdate() {
     for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
         (*it)->advanceState();
@@ -249,15 +246,11 @@ void CDeviceFont::wkUpdate() {
     }
 }
 
-// ---- wkRender (0x80455D2C): draws the exception-layer text ---------------
-// While this device owns the work-root exception, fade in a centered UTF-16
-// string over a shadowed quad (4 offset black passes + alpha-scaled gray
-// center pass) using an orthographic full-screen projection.
+// Draws the text of the exception that this device shows: it fades in, centred on a dark quad,
+// with a black outline.
 
 void CDeviceFont::wkRender() {
-    // Exception handoff: while this device holds the work-root exception,
-    // count frames and release the exception once the counter turns positive
-    // (retail: addic. then ble past the release).
+    // Drops the exception once the counter turns positive.
     if (CDesktop::getInstance() != 0) {
         if (CWorkRoot::getException() == (CException*)this) {
             if ((s32)++sDeviceFontInitCount > 0) {
@@ -306,7 +299,6 @@ void CDeviceFont::wkRender() {
     writer.SetCharSpace(1.0f);
     writer.SetScale(0.8f, 1.0126582f);
 
-    // Fetch the bound font twice like retail (null check + use).
     if (getFontInfo(0)->getFont() == NULL) {
         return;
     }
@@ -348,8 +340,7 @@ void CDeviceFont::wkRender() {
                      -1.0f);
     writer.Print(sDeviceFontUtf16Buf);
 
-    // Center pass: gray level and alpha both follow the fade ramp.
-    // Written blue first, as retail converts them.
+    // Centre pass: gray level and alpha both follow the fade.
     u8 r;
     u8 g;
     u8 b;
@@ -362,24 +353,19 @@ void CDeviceFont::wkRender() {
     writer.Print(sDeviceFontUtf16Buf);
 }
 
-// Register a fresh ROM font-info provider (same push_back as createFontInfo).
-// Inlined into wkStandbyLogin: retail colours its push_back one inline level
-// deeper than createFontInfo's.
+// Adds the font in the console's ROM.
 static inline void addRomFontInfo() {
     if (spDeviceFont == 0) return;
     IDeviceFontInfo* info = CDeviceFontInfoRom::create();
     spDeviceFont->mInfoList.push_back(info);
 }
 
-// ---- wkStandbyLogin (0x804570FC) ----
 bool CDeviceFont::wkStandbyLogin() {
     if (CDevice::isColdStartReady()) {
         CDeviceFontLayer::allocFontHeap();
 
         addRomFontInfo();
 
-        // Allocate the 4-byte font layer and register it as the exception
-        // layer.
         mFontLayer = new (mtl::MemManager::getHandleMEM1()) CFontLayer;
         CWorkRoot::setException((CException*)this);
         return CWorkThread::wkStandbyLogin();
@@ -387,7 +373,6 @@ bool CDeviceFont::wkStandbyLogin() {
     return false;
 }
 
-// ---- wkStandbyLogout (0x804571FC) ----
 bool CDeviceFont::wkStandbyLogout() {
     // Delete the exception font layer (0x1E8) if one was created.
     if (mFontLayer != nullptr) {

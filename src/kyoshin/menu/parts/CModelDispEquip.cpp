@@ -123,7 +123,7 @@ void CModelDispEquip::ResetDisplay() {
     closeFileHandle(&modelFileHandle);
     u8* md = modelData;
     if (md != NULL) {
-        gEffectSystem.EffSched_LookupB(md);
+        gEffectSystem.EffSched_ReleaseRes(md);
         u8* md2 = modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
@@ -321,7 +321,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     closeFileHandle(&modelFileHandle);
     // Nested re-tests: each condition reloads modelData from memory.
     if (modelData != 0) {
-        gEffectSystem.EffSched_LookupB(modelData);
+        gEffectSystem.EffSched_ReleaseRes(modelData);
         u8* md = modelData;
         if (md != 0) {
             mtl::MemManager::deallocate(md);
@@ -510,7 +510,7 @@ void CModelDispEquip::BuildEquipModel() {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, this, 0, 0);
             this->fileSlots[6].handle = fh;
-            CDeviceFile::setHandleFlag1(fh);
+            CDeviceFile::setHandleTailAlloc(fh);
         }
         allLoaded = 0;
     }
@@ -526,7 +526,7 @@ void CModelDispEquip::BuildEquipModel() {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, this, 0, 0);
             this->fileSlots[7].handle = fh;
-            CDeviceFile::setHandleFlag1(fh);
+            CDeviceFile::setHandleTailAlloc(fh);
         }
         allLoaded = 0;
     }
@@ -548,7 +548,7 @@ void CModelDispEquip::BuildEquipModel() {
                 mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
                 CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, this, 0, 0);
                 this->fileSlots[8].handle = fh;
-                CDeviceFile::setHandleFlag1(fh);
+                CDeviceFile::setHandleTailAlloc(fh);
             }
         }
         allLoaded = 0;
@@ -579,7 +579,7 @@ void CModelDispEquip::BuildEquipModel() {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
             fs->handle = fh;
-            CDeviceFile::setHandleFlag1(fh);
+            CDeviceFile::setHandleTailAlloc(fh);
         } else {
             fs->flag = 1;
             fs->data = static_cast<u8*>(CfRes_tryResolveToken(holder->equipPtrs[i], &outType));
@@ -715,7 +715,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
             this->modelFileHandle = fh;
-            CDeviceFile::setHandleFlag1(fh);
+            CDeviceFile::setHandleTailAlloc(fh);
         }
     }
     return 0;
@@ -781,7 +781,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
             modelData = d;
             // Two-arg register call: retail passes the old buffer (d, r4)
             // alongside the manager.
-            gEffectSystem.EffSched_LookupA(d);
+            gEffectSystem.EffSched_LoadRes(d);
         }
         modelFileHandle = 0;
     }

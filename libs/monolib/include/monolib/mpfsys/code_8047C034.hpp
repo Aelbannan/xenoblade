@@ -6,14 +6,14 @@
 struct MPFDrawSlot;
 
 // Elements of one layer in a leaf of the cull tree. (name-guess)
-struct UnkLayerRun {
+struct MpfLayerRun {
     u16 mLayer;  // +0x00
     u16 mCount;  // +0x02
     u32 mFirst;  // +0x04 number of the first corner
 };
 
 // Layer of the map. A layer with levels of detail is followed by them, nearest first. (name-guess)
-struct UnkDrawEntry {
+struct MpfLayer {
     u16 mLevelCount;      // +0x00 levels after this one
     u16 mDrawType;        // +0x02 index into sMpfDrawObjects
     f32 mMaxDistance;     // +0x04
@@ -29,25 +29,25 @@ struct UnkDrawEntry {
 };
 
 // Draws the layers of one map part file: marks the visible elements of each layer and hands them to the
-// draw objects.
-struct UnkDrawObj {
-    static UnkDrawObj* getInstance();
-    void mpfCullMarkLayers(const UnkLayerRun* view, u32 count);
-    void mpfDrawLayerOpa(UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
+// draw objects. (name-guess)
+struct MpfLayerDrawer {
+    static MpfLayerDrawer* getInstance();
+    void mpfCullMarkLayers(const MpfLayerRun* view, u32 count);
+    void mpfDrawLayerOpa(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
                          nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale);
-    void mpfDrawLayerXlu(UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
+    void mpfDrawLayerXlu(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
                          nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale);
 
     // Mark list `i`: the index of its next free word, then the marked elements.
     u32* getMarkList(int i) { return &mMarks[mMarks[0] * i + 1]; }
-    inline void drawLayers(UnkDesc8047BB54* desc);
-    inline void drawFlaggedLayers(UnkDesc8047BB54* desc);
-    inline void drawPairedLayers(UnkDesc8047BB54* desc);
+    inline void drawLayers(MpfFileHeader* desc);
+    inline void drawFlaggedLayers(MpfFileHeader* desc);
+    inline void drawPairedLayers(MpfFileHeader* desc);
 
-    UnkDesc8047BB54* mDesc;  // +0x00
+    MpfFileHeader* mDesc;  // +0x00
     u32* mMarks;             // +0x04 size of a mark list, then the lists
     u16 mLayerCount;         // +0x08
     ml::CVec3* mCorners;     // +0x0C
-    UnkDrawEntry* mLayers;   // +0x10
+    MpfLayer* mLayers;   // +0x10
     u8* mTexCoords;          // +0x14
 };

@@ -76,7 +76,7 @@ public:
     //0x0: vtable
     CView* mOwner; // 0x4
     ml::CCol4 mFrameColor; // 0x8
-    ml::CCol4 mColor18; // 0x18 title text
+    ml::CCol4 mTitleColor; // 0x18 title text
     ml::CCol4 mColor28; // 0x28 title bar
     int mGrabbed; // 0x38 HitPart being dragged
     float unk3C; // 0x3C pointer distance to the right edge

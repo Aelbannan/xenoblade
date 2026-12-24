@@ -48,7 +48,7 @@ public:
     /* 0xA0 */ u8 mField_A0;                     // gates the mLayout3 draw
     /* 0xA1 */ u8 mField_A1;
     /* 0xA2 */ u8 _padA2[2];
-    /* 0xA4 */ UnkClass_8045F564 mLayoutMem;    // scratch region
+    /* 0xA4 */ CLayoutRegion mLayoutMem;    // scratch region
     /* 0xB4 */ f32 mField_B4;
     /* 0xB8 */ u32 mField_B8;
     /* 0xBC */ u8 mField_BC;

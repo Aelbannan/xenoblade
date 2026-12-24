@@ -24,7 +24,7 @@ void CBattery::loadBatteryArchive() {
     mFileHandle = CDeviceFile::readFile(CWorkThreadSystem::getWorkMem(), "menu/jp/Battery.arc",
         this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
-    CDeviceFile::setHandleFlag2(mFileHandle);
+    CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
 void CBattery::updateLayout() {
@@ -98,7 +98,7 @@ bool CBattery::OnFileEvent(CEventFile* pEventFile) {
 
         // Create a region for layout related stuff
         mMemRegion.createRegion(CWorkThreadSystem::getWorkMem(), 0xC00, "CBattery", 0);
-        Class_8045F858 sp8 = Class_8045F858(&mMemRegion);
+        CLayoutRegionScope sp8 = CLayoutRegionScope(&mMemRegion);
         u8* data = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(0);
         mAccessor = CLibLayout::createArcResourceAccessor();

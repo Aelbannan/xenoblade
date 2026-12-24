@@ -213,7 +213,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     // CFontLayer member called through the view (its base at +0x1C4: a
     // this-adjust, no null check).
     const nw4r::ut::Font* font =
-        textStateFontLayer->getFontSlotData(1);
+        textStateFontLayer->getFont(1);
     writer.SetFont(*font);
 
     // Shadow pass: four black copies around the final position.

@@ -8,7 +8,7 @@ struct EffectScene; // pooled chain element (EffectScene.hpp)
 struct CSchedule;
 struct CEffectObj;
 
-// Spawn source of one node (EffFxInitSceneFromSrc reads it).
+// Spawn source of one node (EffectScene::init).
 struct EffSrc3 {
     CSchedule* mSchedule;
     CEffectObj* sub; // effect object the node belongs to

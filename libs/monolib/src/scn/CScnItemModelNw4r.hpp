@@ -56,15 +56,12 @@ struct CScnItemModelNw4rShadowNode {
     s16 id;             // +0x1C (resource node id, -1 = free)
     u16 field_0x1E;     // +0x1E flags (1: start again at the node; cleared when set)
 
-    // Stores the two step rates as percentages (read back as 0.01f * rate).
-    // Out of line in retail: dead-stripped after being auto-inlined into
-    // scnImN4StampShadNd, but its 100.0f keeps its .sdata2 slot right after
-    // the ctor's constants.
+    // Stores the two step rates as percentages (read back as 0.01f * rate). Dead-stripped: its only
+    // caller has it inline.
     void setRates(f32 rateA, f32 rateB);
 };
 
-// The g3d callback interfaces are private bases: retail's RTTI base list
-// (after the vtable) names only CScnItemModel and CScnItem.
+// The g3d callback interfaces are private bases (they are not in the RTTI base list).
 class CScnItemModelNw4r : public CScnItemModel,
                           nw4r::g3d::ICalcWorldCallback,
                           nw4r::g3d::IScnObjCallback {
@@ -73,7 +70,6 @@ public:
                       u32 param, u32 flags);
     virtual ~CScnItemModelNw4r();
 
-    // CScnItem / CScnItemModel slots (retail vtable order).
     virtual void update();                                          // 0x0C
     virtual void apply();                                           // 0x14
     virtual const char* getName();                                  // 0x18
@@ -196,22 +192,7 @@ public:
     void applyMatCull(int show, u32 subIdx);
 };
 
-// Cross-TU C-linkage placeholders (retail symbols are unmangled func_* names
-// until symbol recovery renames them; keep the C linkage to match relocs).
 namespace ml { struct CVec3; }
-// Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
-
-// scnImN4CheckMat / scnImN4LinkGrpA cross-TU imports (defined in CMdlMaterial.cpp
-// / CScnItemModel.cpp). extern "C" keeps the retail func_* names verbatim
-// (MWCC mangles class-typed params). scnImN4SyncMatCol passes a zero-color vec
-// and a mode flag as the trailing args; scnImN4CheckMat forwards its own
-// (vec, flags) pair unchanged (retail emits no argument setup at that call).
-// Model-link registration (defined in CScnItemModel.cpp; rejects an
-// already-linked node). extern "C" keeps the retail func_* name verbatim.
-// Chain-wide 1-arg query (defined in CScnItemModel.cpp; vtable-0x34 on the
-// reference-list models).
-// CMdlLook handle feed (defined in CMdlLook.cpp): (handle, model, frame,
-// param).
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
@@ -256,9 +237,6 @@ extern u8 gScnImN4AllocPathFlag;
 // scnImN4SyncCamFlg): bit-21/bit-8 flag setters (CScnItemModel.cpp) and the
 // camera-hookup helpers (CScnRootNw4r.cpp).
 
-// Reference-list notify (defined in CScnItemModel.cpp): vtable-0x28 on every
-// live model in the 4-slot list and the +0x7C4 link.
-
 // Anim sub-object helpers used by scnImN4PoseHook (defined in
 // CScn_80496B0C.cpp / CMdlAnmUV.cpp / CMdlMouth.cpp).
 
@@ -270,8 +248,7 @@ extern u8 gScnImN4AllocPathFlag;
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.
 
-// scnImN4ScanUserData searched user-data item name (.sdata pointer; the string it
-// points to is .data). Loaded with lwz @sda21, passed to strcmp.
+// Name of the user data scanUserData() looks for.
 
 // Node-buffer setup / owner-memory helpers (defined in CScnItemModel.cpp /
 // CScn.cpp): set the model's working param, resolve the owner's memory
@@ -289,35 +266,13 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, con
 
 
 
-// CopiedMatAccess's retail "Ex" accessors are real members (declared in the
-// shared g3d_scnmdl.h).
-
 // scnImN4SyncMatCol's .sdata2 constant (the mode/color table is defined in
 // CScnItemModelNw4r.cpp, first in its .data).
 
 // scnImN4UpdateXform half-scale constant (.sdata2, 0.5f) used to halve the summed
 // bounding-box extents before scaling by the model scale.
 
-// nw4r FSqrt assert source-file + message (.data) used by scnImN4UpdateBounds's
-// column-normalize Warning (retail file/line of the inlined FSqrt helper).
-
-// Owner memory/nodelist lookup (defined in CScn.cpp): resolve the owner's
-// node at `idx` (-1 = default). scnImN4UpdateXform calls vtable-0x20 on the
-// result.
-// Owner scale getter (defined in CScn.cpp), scnImN4UpdateShadowMtx fade scale input.
-
 // scnImN4UpdateShadowMtx shadow-math constants (.sdata2).
-
-// ===========================================================================
-// Constructor cross-TU callees. extern "C" keeps the call-site reloc names
-// verbatim.
-// ===========================================================================
-
-// Sub-object init hooks (retail unmangled fragment names): CMdlDynamics
-// (MdlDyn_BuildLists), CMdlMaterial (setupFromModel / scanNodeUserData), CMdlMouth
-// (MdlMouthBindModel), CMdlAnmUV (UVAnm_RegisterPairs), CMdlAnmEye (EyeAnm_RegisterMats),
-// CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
-// CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
 
 // Node-table helpers (defined in CScnUtilNw4r.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.

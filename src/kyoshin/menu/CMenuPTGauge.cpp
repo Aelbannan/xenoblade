@@ -77,7 +77,7 @@ CMenuPTGauge::~CMenuPTGauge() {}
 void CMenuPTGauge::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0x1200, "CMenuPTGauge", 0); // 0x1200 = layout region budget
-    Class_8045F858 regionGuard(&mLayoutMem);
+    CLayoutRegionScope regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor;
 

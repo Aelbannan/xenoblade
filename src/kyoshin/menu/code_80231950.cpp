@@ -1580,7 +1580,7 @@ CArtsList::CArtsList()
 }
 
 // Retail dtor (stmw/lmw frame, -O4,s); the four member dtors
-// (+0xE8 CSysWin, +0x74 CArtsInfo, +0x34 CScrollBar, +0x4 UnkClass_8045F564)
+// (+0xE8 CSysWin, +0x74 CArtsInfo, +0x34 CScrollBar, +0x4 CLayoutRegion)
 // are emitted by the auto-generated body now that the member classes declare
 // their destructors.
 CArtsList::~CArtsList() {}
@@ -2458,7 +2458,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     if (field_0x14 == pEventFile->mFileHandle) {
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x16000,
                             "CArtsList", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     u8* fileData = field_0x14->mData;
     field_0x14->mData = 0;
     mtl::MemManager::setMemInitFlag(false);

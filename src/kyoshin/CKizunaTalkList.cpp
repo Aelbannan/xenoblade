@@ -661,7 +661,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         // Create the region backing the base memory area, then scope a guard
         // object so the region is torn down on exit.
         this->mMemRegion.createRegion((int)handle, 0x10000, "CKizunaTalkList", 0);
-        Class_8045F858 regionScope(&this->mMemRegion);
+        CLayoutRegionScope regionScope(&this->mMemRegion);
 
         CFileHandle* fh = this->mFileHandle;
         void* fileData = fh->getData();

@@ -36,7 +36,7 @@ struct CQstLogListEntry {
 
    Layout (from retail ASM):
      +0x00: vtable pointer
-     +0x04: UnkClass_8045F564 sub-object (0x10 bytes)
+     +0x04: CLayoutRegion sub-object (0x10 bytes)
      +0x14: CFileHandle* (readFile result from QstLogList_LoadArc)
      +0x18: ArcResourceAccessor* (texture lookups in QstLogList_DrawRow)
      +0x1C: nw4r layout
@@ -82,7 +82,7 @@ public:
     void FillSortMenu();
     void RefreshHeader();
 
-    UnkClass_8045F564 mMemRegion;    // 0x04..0x13
+    CLayoutRegion mMemRegion;    // 0x04..0x13
     CFileHandle* mFileHandle;        // 0x14 - loaded arc file handle
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x18 - resource accessor
     nw4r::lyt::Layout* mpLayout;     // 0x1C - layout (LayoutSetTextBoxText target)

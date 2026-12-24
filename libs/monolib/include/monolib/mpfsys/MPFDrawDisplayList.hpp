@@ -88,7 +88,7 @@ struct MPFDrawItem {
     f32 range;         // 0x28
     f32 nearRange;     // 0x2C
     f32 fadeEnd;       // 0x30
-    u8 layerFlag;      // 0x34 bit of UnkClass_80471EC8::mFlags that hides the item
+    u8 layerFlag;      // 0x34 bit of MpfDrawState::mFlags that hides the item
     u8 field_0x35[3];  // 0x35
     f32 fadeStart;     // 0x38
     u8 field_0x3C[16]; // 0x3C
@@ -190,7 +190,7 @@ struct MPFDrawCfg {
     u8 displayLists[1];    // 0x20
 };
 
-// Per-view draw walk state, published by UnkClass_80471EC8's draw setup.
+// Per-view draw walk state, published by MpfDrawState's draw setup.
 extern MPFDrawSlot* MpfSlotChainHead;  // global slot-chain head (.sbss)
 // Display-list buffer; starts with an MPFDrawCfg (type inferred: readers convert it). (.sbss)
 extern u8* MpfDrawWalkConfig;

@@ -18,7 +18,7 @@
 class CSysWin;
 class CFileHandle;
 class CEventFile;
-class UnkClass_8045F564;
+class CLayoutRegion;
 
 
 // 0x18-byte map-marker record shared by the local entry table (built by
@@ -344,8 +344,8 @@ public:
     virtual bool OnFileEvent(CEventFile* event);
     int GetActiveFlag58();
 
-    UnkClass_8045F564 mMemRegion04;          // 0x04-0x13
-    UnkClass_8045F564 mMemRegion14;          // 0x14-0x23
+    CLayoutRegion mMemRegion04;          // 0x04-0x13
+    CLayoutRegion mMemRegion14;          // 0x14-0x23
     CFileHandle* field_24;                   // 0x24 floor-list layout archive file
     CFileHandle* field_28;                   // 0x28 current-map layout archive file
     CFileHandle* field_2C;                   // 0x2C per-floor map image file

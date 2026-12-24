@@ -11,7 +11,7 @@ struct MPFDrawSlot;
 class CScn;
 class CView;
 namespace ml { struct CMat34; }
-struct UnkDesc8047BB54;
+struct MpfFileHeader;
 
 namespace nw4r {
 namespace g3d {
@@ -20,20 +20,21 @@ class ScnProc;
 }
 } // namespace nw4r
 
-// The map part file of a field map: its resources, its draw buffer and its place in the scene.
-class UnkClass_8047BB54 {
+// The map part file of a field map: its resources, its draw buffer and its place in the
+// scene. (name-guess)
+class MpfMapPart {
 public:
     // Inline in retail: CfObjectMap's ctor/dtor inline both.
-    UnkClass_8047BB54() : mFlags(0), mSlots(0), mResFile(NULL), mScnProc(NULL) {
+    MpfMapPart() : mFlags(0), mSlots(0), mResFile(NULL), mScnProc(NULL) {
         clear();
     }
-    ~UnkClass_8047BB54() { clear(); }
+    ~MpfMapPart() { clear(); }
 
     // Releases everything.
     void clear();
 
     static MPFDrawSlot* spInstance; // draw buffer shared by all maps
-    int initMpfSystem(UnkDesc8047BB54* desc, CScn* scn, CView* view);
+    int initMpfSystem(MpfFileHeader* desc, CScn* scn, CView* view);
     void checkMpfFlags(ml::CMat34* viewMtx);
     void resetMpfInstance();
     // name-guess: (re)allocates the draw buffer.
@@ -57,12 +58,12 @@ public:
     };
 
     ml::CVec3 mPos;                  // 0x00
-    UnkDesc8047BB54* mDesc;          // 0x0C
+    MpfFileHeader* mDesc;          // 0x0C
     u32 mFlags;                      // 0x10
     MPFDrawSlot* mSlots;             // 0x14 draw buffer: slots, marks and display lists
     u8* mDrawCfg;                    // 0x18 display lists (MPFDrawCfg)
-    u32* mMarks;                     // 0x1C mark lists of UnkDrawObj
+    u32* mMarks;                     // 0x1C mark lists of MpfLayerDrawer
     nw4r::g3d::ResFile mResFile;     // 0x20
-    mpfsys::UnkClass_80471EC8 mSub;  // 0x24
+    mpfsys::MpfDrawState mSub;  // 0x24
     nw4r::g3d::G3dObj* mScnProc;     // 0x2E38
 };

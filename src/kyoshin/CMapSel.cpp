@@ -17,7 +17,7 @@
 #include <nw4r/lyt.h>
 
 /* __ct__CMapSel - Construct the map-selection widget: set the IWorkEvent
-   vtable, construct the sub-objects (UnkClass_8045F564 mem region, scrollbar,
+   vtable, construct the sub-objects (CLayoutRegion mem region, scrollbar,
    cursor), then copy a flag-1 temporary CScrollBar's body over the embedded
    scrollbar (retail skips the +0x00 vtable). Afterwards build the map grid:
    collect the valid maps (ids 2..28, types 10/20/22/26/28 excluded), bubble-
@@ -499,7 +499,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem2, 0x14000, "CMapSel", 0);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();

@@ -34,7 +34,7 @@ bool CDeviceFontLoader::wkStandbyLogin() {
     if (CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()) {
         mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM1(), mFileName, this, 0, 0);
         CDeviceFile::tryUpdateJobPriority(mFileHandle, 0);
-        CDeviceFile::setHandleFlag1(mFileHandle);
+        CDeviceFile::setHandleTailAlloc(mFileHandle);
         return CWorkThread::wkStandbyLogin();
     }
 

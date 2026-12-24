@@ -61,7 +61,7 @@ public:
 
     CScn* mScn; // 0x64
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 UI archive accessor
-    UnkClass_8045F564 unk6C; // 0x6C
+    CLayoutRegion unk6C; // 0x6C
     CArtsSelectState mSelState; // 0x7C confirmed selection
     u8 unk7F;
     nw4r::lyt::Layout* unk80; // 0x80

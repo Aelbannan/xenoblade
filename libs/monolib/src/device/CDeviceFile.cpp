@@ -307,16 +307,16 @@ bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHand
     return false;
 }
 
-void CDeviceFile::setHandleParam(CFileHandle* pHandle, unsigned long param) {
+void CDeviceFile::addHandleFallback(CFileHandle* pHandle, unsigned long param) {
     pHandle->addFallbackHandle(param);
 }
 
-void CDeviceFile::setHandleFlag1(CFileHandle* pFileHandle) {
-    pFileHandle->mFlags |= 2;
+void CDeviceFile::setHandleTailAlloc(CFileHandle* pFileHandle) {
+    pFileHandle->mFlags |= CFileHandle::FLAG_TAIL;
 }
 
-void CDeviceFile::setHandleFlag2(CFileHandle* pFileHandle) {
-    pFileHandle->mFlags |= 4;
+void CDeviceFile::setHandleOptimalAlloc(CFileHandle* pFileHandle) {
+    pFileHandle->mFlags |= CFileHandle::FLAG_OPTIMAL;
 }
 
 bool CDeviceFile::wkStandbyLogin() {
@@ -344,11 +344,8 @@ void CDeviceFile::addLanguagePathTable(const char* const* paths) {
     sSubstLangPathTable[sSubstLangPathCount++] = paths;
 }
 
-// Language-aware filename substitution. Walks the registered filename table
-// (fed by addLanguagePathTable / setLangOverride) and, when the path contains a
-// table entry's search string, overwrites that substring in place with the
-// language-specific variant (each entry is a NULL-terminated string array
-// where [0] is the search text and [lang] the replacement).
+// Replaces a language dependent part of the path: the first string of a table entry is searched
+// for, the others are its versions by language.
 void CDeviceFile::substLangPath(char* pPath) {
     char* found;
     const char* const** pTable;
@@ -400,7 +397,7 @@ int CDeviceFile::isDriveCheck() {
 CEventFile::CEventFile(CBM cbm, CFileHandle* handle) {
     unk0 = cbm;
     mFileHandle = handle;
-    field_08 = handle->unk14;
+    field_08 = handle->mAllocHandle;
     mName = handle->mName.c_str();
     field_10 = handle->mDest;
     field_14 = handle->mLength;
@@ -412,6 +409,5 @@ u8* CEventFile::getFileDataPtr() {
     return static_cast<u8*>(mFileHandle->getData());
 }
 
-// [.bss] 0x806575C0-0x806576C8: unreferenced 256-char path buffer; its
-// constructor is the TU's __sinit.
+// Not used.
 ml::FixStr<256> sDeviceFileStaticState;

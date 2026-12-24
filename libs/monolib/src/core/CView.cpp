@@ -11,33 +11,11 @@
  * (monolib/core.hpp) -- no pre-mangled local spellings needed. */
 
 
-// reslist<IWorkEvent*> / _reslist_base<IWorkEvent*> / CMsgParam<10> vtables are
-// emitted by MWCC itself from the FORCEKEEP construction below (their dtor
-// slots reference template-mangled symbols that cannot be spelled in C++);
-// UNIT_RULES["CView.o"] renames them to lbl_eu_8056B6D8 / lbl_eu_8056B6F0 /
-// lbl_eu_8056B6CC and the __RTTI__ typeinfos to lbl_eu_80663588 / 80663590 /
-// 80663580.
-
 #include "decomp.h"
 
-// === Blob monolibdata1/1d dissolve: CView.cpp owns .rodata 0x805225E0-
-// 0x80522650, .sdata 0x80663578-0x806635A0, .data 0x8056B5C0-0x8056B700,
-// .bss 0x80656EC8-0x80656EE8, .sbss 0x806655C8-0x806655D0. ===
-
-// The CView / CFontLayer / template RTTI locators, class-info and vtables are
-// compiler-emitted (CView's out-of-line destructor is the key function); the
-// template weak vtables keep their retail label wiring through the CView.o
-// UNIT_RULES entry on the link path.
-//
-// CView's reslist<WORK_ID> / reslist<IWorkEvent*> / CMsgParam<10> members are
-// constructed and destroyed by the inlined template code, which odr-uses the
-// weak out-of-line destructors and vtables retail keeps in this slice.
 
 
 
-
-// Real JP name sCurrentView__5CView (retail slot 8 bytes: 4-byte pointer +
-// proven zero tail padding).
 CView* CView::sCurrentView;
 
 inline bool CView::isSplitView() const {
@@ -103,14 +81,7 @@ void CView::setDefaultFrameColor(const ml::CCol4& color) {
     sFrameColor = color;
 }
 
-// us-8044bfc0: walks the work-event list at +0x60 (head node stored at
-// +0x60, nodes are {next; +8 = item}; circular - terminates when the walk
-// returns to the head); for each node calls vtable+0xC4 on the item when its
-// +0x50 code is in [48,53), otherwise on NULL (retail keeps the call for the
-// NULL/invalid case - genuine low-memory read on Wii).
-// Each child goes through CView::convertToView (null + [THREAD_CVIEW,
-// THREAD_CVIEW_MAX) range check); the inline helper's early-return shape
-// gives retail's two raw cmpi's and the separate NULL-arm block.
+// Passes the call on to every child that is a view.
 void CView::CView_UnkVirtualFunc7() {
     _reslist_node<CWorkThread*>* head = mChildren.mStartNodePtr;
     _reslist_node<CWorkThread*>* node = head->mNext;
@@ -125,7 +96,6 @@ void CView::setCurrent() {
     mContextMsg.enqueue(6);
 }
 
-// us-8043CAFC: like CEAC -- returns whether BOTH split-frame views exist.
 s32 CView::hasSplitViews() const {
     return isSplitView();
 }
@@ -153,12 +123,9 @@ void CView::setRect(const ml::CRect16& rect) {
     }
 }
 
-// us-8043f664: recompute this view's rect data from its frame. Bit0 of
-// unk278 selects split-mode (negated view offset as content origin, size
-// from parent or render mode); otherwise size = frame rect extent. Bit4
-// (0x10) skips the setBoundsSize max-size clamp.
+// Recomputes the client rect from the frame. Views in split mode take their origin from the
+// view offset and their size from the parent or the screen.
 void CView::updateViewRect(const ml::CRect16& frame) {
-    // setRect() on the client area of `frame`; retail has it inlined here.
     ml::CRect16 rect = mFrame.getFrame2ViewRect(frame);
 
     if (unk278 & STATE_FIT_PARENT) {
@@ -198,8 +165,6 @@ void CView::setDisp(bool show, bool dropCurrent) {
     }
 }
 
-// us-8043CE90: byte flag at +0x8 of the split-frame object, gated on the
-// split-frame pointer being set.
 s32 CView::getSplitFrameFlag() {
     if (unk45C != nullptr) {
         return unk45C->mVertical;
@@ -207,8 +172,6 @@ s32 CView::getSplitFrameFlag() {
     return 0;
 }
 
-// us-8043CEAC: split-frame view checks with explicit flags -- each condition
-// crosses a subsequent call, so the results live in saved regs in retail.
 CView* CView::checkSplitActive() {
     if (isSplitView()) {
         return this->unk45C->getView2();
@@ -216,11 +179,6 @@ CView* CView::checkSplitActive() {
     return nullptr;
 }
 
-// High-level C++ gate (mirrors setSplitLine's logic: line is returned only
-// when both child views exist). The former whole-function asm was removed
-// 2026-09-17 - PLAN.md §17.6 has no whole-function carve-out (goto gates only).
-// Residual: 78.4% due to the retail prologue interleave (lwz unk45C hoisted
-// before the callee-save stores), a known high-level-C++ cap.
 s16 CView::getSplitLine() const {
     if (isSplitView()) {
         return unk45C->getSplitLine();
@@ -309,16 +267,8 @@ bool CView::attachRenderWork(CWorkThread* pThread) {
     return true;
 }
 
-// us-80440380: same skeleton as UnkVirtualFunc4, but it strips the event's
-// WORK_ID (CWorkThread::mWorkID @0x4C) from the view's work-ID reslist
-// (mWorkIDList), then re-dispatches the event to each split-frame pane through
-// virtual slot 0xB4 and finally to this view via slot 0xB8.
-// Every textual getView1/getView2 occurrence is a fresh call in retail (opaque
-// callee), hence the repeated short-circuit guard/ternary pairs.
+// The split views detach the thread as well.
 bool CView::detachRenderWork(CWorkThread* pThread) {
-    // Unlink every node whose WORK_ID matches, marking removed nodes mNext=NULL
-    // (explicitly expanded reslist<WORK_ID>::remove, statement-ordered to match
-    // retail's register allocation).
     const WORK_ID removedId = pThread->mWorkID;
     _reslist_node<WORK_ID>* head =
         this->mWorkIDList.mStartNodePtr;
@@ -358,19 +308,10 @@ bool CView::enqueueContextMsg(u32 param) {
     return true;
 }
 
-// us-804406b8: remove the given event from this view's attached-event reslist
-// (mEventList), then -- if any split frame has both panes -- re-dispatch the event
-// to pane 1's and pane 2's view through virtual slot 0xB8. Each textual
-// occurrence of getView1/getView2 is a fresh call in retail (opaque callee, no
-// caching), hence the repeated short-circuit conditions.
+// The split views detach the event as well.
 bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
-    // Unlink every node whose item matches, marking removed nodes mNext=NULL
-    // (inlined reslist<IWorkEvent*>::remove).
     this->mEventList.remove(event);
 
-    // Pane 1: retail computes the three-way guard into saved-reg flags,
-    // selects pane 1 through a ternary, tests it, then recomputes the guard
-    // and the pane for the dispatch itself.
     if (getSplitView1() != nullptr) {
         getSplitView1()->CView_UnkVirtualFunc4(event);
     }
@@ -383,9 +324,7 @@ bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
     return 1;
 }
 
-// The parent as a view (nullptr when the parent is the view root). Small and
-// defined early in the TU, so MWCC inlines it into the later parent walks
-// (renderView, the *RectToView family).
+// nullptr when the parent is the view root.
 CView* CView::getParentView() {
     if (CViewRoot::getInstance() == wkGetParent()) {
         return nullptr;
@@ -402,9 +341,8 @@ bool CView::hasCurrent() const {
     return result;
 }
 
-// us-804409a8: three bubble passes over the child-view list, ordering views
-// whose first attached work resolves to this view's proc root ahead of others,
-// then by root priority (unk1E8), then by the view's own unk460.
+// Views of this view's process come first, then by the priority of their process, then by
+// their own.
 void CView::sortChildViews() {
     // Everything is ordered relative to the current view's root process.
     CView* current = CViewRoot::getCurrent();
@@ -485,10 +423,6 @@ void CView::sortChildViews() {
     } while (swapped);
 }
 
-// us-8043E46C: walker that accumulates each ancestor's content origin + view
-// offset straight into rect (no tail-offset application, no size stores).
-// Retail computes dy before dx each iteration and re-reads rect.mPos from
-// memory (no cached start locals), so keep those orderings here.
 ml::CPnt16 CView::getScreenFramePos() const {
     ml::CPnt16 pos;
     pos.x = mFrame.getContent().x;
@@ -499,30 +433,17 @@ ml::CPnt16 CView::getScreenFramePos() const {
     return pos;
 }
 
-// ------------------------------------------------------------------
-// Parent-chain position walkers. All four share the same upward walk:
-// follow mParent while the parent passes the view-type filter and is not
-// the CViewRoot singleton, accumulating each frame's view offset plus its
-// content origin into (x, y). Retail emits the first step unrolled and
-// computes the next node at the END of the loop body (bottom-tested), so
-// each function below duplicates that structure.
-// ------------------------------------------------------------------
+// Position of the view on the screen: the offsets of all the views above it added up.
 
-// View-type filter used by the walkers -- retail uses the inline
-// CView::convertToView predicate (rejects type < THREAD_CVIEW or >= MAX).
-// us-80440f24: accumulated content origin + final frame's view-offset size.
+// Origin on the screen, with the size of the view.
 ml::CRect16 CView::getScreenFrameRect() const {
     return ml::CRect16(getScreenFramePos(), mFrame.getFrameRect().mSize);
 }
 
-// us-80441044: accumulated content origin offset by this frame's own view
-// offset (position only, no size).
 ml::CPnt16 CView::getScreenPos() const {
     return getScreenFramePos() + mFrame.getFrame2ViewOffset();
 }
 
-// us-80441164: provisional rect from this frame's offsets and view size,
-// then the walk recomputes the absolute origin.
 ml::CRect16 CView::getScreenRect() const {
     ml::CRect16 rect = getRect();
     ml::CPnt16 framePos = getScreenFramePos();
@@ -713,10 +634,6 @@ void CView::renderView() {
     }
 }
 
-// us-80442278: standby login. Guards on CLib/CViewRoot init, enqueues a raw
-// tag-6 context-ring message when the split-mode bit (unk278 bit 3) is CLEAR,
-// then forwards to the CWorkThread base login. Bit set skips straight to the
-// base call.
 bool CView::wkStandbyLogin() {
     if (CLib::isInitialized() && CViewRoot::isInitialized()) {
         if ((this->unk278 & 8) == 0) {
@@ -727,11 +644,7 @@ bool CView::wkStandbyLogin() {
     return false;
 }
 
-// us-8044237c: standby logout gate. Logout only proceeds once every child
-// thread is gone, no attached work remains, and any split frame has already
-// been torn down. A stalled logout is reported through the watchdog.
-// (Defined as a retail-named free function: CWorkThread's virtual slot is
-// shared and the member cannot be declared in the read-only shared header.)
+// Logs out once the children, the attached work and the split views are gone.
 bool CView::wkStandbyLogout() {
     // Logout gate: every child thread gone, no attached work IDs left, and
     // any split frame lacking both panes. Stalled logouts hit the watchdog.
@@ -768,8 +681,6 @@ bool CView::CView_UnkVirtualFunc6() { return 0; }
 
 bool CView::CView_UnkVirtualFunc5() { return 0; }
 
-// Retail stubs (0x8 bytes): addi r3,r3,476 (cast to the embedded
-// CViewFrame base) followed by a sibcall 'b' to the base implementation.
 int CView::CView_UnkVirtualFunc1(const CViewPointer* pointer) {
     return mFrame.CView_UnkVirtualFunc1(pointer);
 }

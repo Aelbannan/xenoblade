@@ -38,7 +38,7 @@ namespace lyt {
  *   0x6C  IWorkEvent base (composite vtable + 0x24)
  *   0x70  IScnRender base (composite vtable + 0xAC)
  *   0x74  CScn* owning scene (render-callback target)
- *   0x78  UnkClass_8045F564 storage (0x10 bytes)
+ *   0x78  CLayoutRegion storage (0x10 bytes)
  *   0x88/0x8C  CFileHandle* (talk-list file / shared archive)
  *   0x90  nw4r::lyt::ArcResourceAccessor*
  *   0x94  nw4r::lyt::AnimTransform*
@@ -74,7 +74,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     CScn* mScene;                        // 0x74
-    UnkClass_8045F564 mMemRegion;        // 0x78
+    CLayoutRegion mMemRegion;        // 0x78
     CFileHandle* mFile1;                 // 0x88
     CFileHandle* mFile2;                 // 0x8C
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x90

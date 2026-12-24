@@ -344,7 +344,7 @@ int CMenuLandTelop::consumeEntry() {
     }
     f32 v = 0.0f;
     mAnimTransform = 0;
-    UnkClass_8045F564* mem = &mMemRegion;
+    CLayoutRegion* mem = &mMemRegion;
     mStateTimer = v;
     mem->deleteRegion();
     buildTelopLayout();
@@ -359,7 +359,7 @@ void CMenuLandTelop::buildTelopLayout() {
                                   "CMenuLandTelop", 0);
     // Scratch-region guard: everything allocated below lives in the embedded
     // region and is released as a block by the destructor at scope exit.
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     const char* head;
     const char* land;
     u8 category;

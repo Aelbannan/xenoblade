@@ -165,7 +165,7 @@ CTitleAHelp::~CTitleAHelp() {}
 void CTitleAHelp::CTitleAHelp_load() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/TitleAHelp.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(mFileHandle);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
 }
 
 void CTitleAHelp::updateHelp() {
@@ -426,7 +426,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         u32 allocHandle = mtl::MemManager::getHandleMEM2();
         unk4.createRegion(allocHandle, 0x3200, "CTitleAHelp", 1);
 
-        Class_8045F858 memRegion(&unk4);
+        CLayoutRegionScope memRegion(&unk4);
         u8* data = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(false);
 

@@ -180,7 +180,7 @@ public:
     CScnItemModel* mField20;      // 0x020
     CFileHandle* mFileHandle24;        // 0x024 (CModelDispMakeCrystal::InitFiles readFile slot)
     nw4r::g3d::ResFileData* mField28;// 0x028
-    UnkClass_8045F564 mRegion;    // 0x02C
+    CLayoutRegion mRegion;    // 0x02C
     CFileHandle* mFileHandle3C;        // 0x03C (CModelDispMakeCrystal::InitFiles readFile slot)
     nw4r::lyt::ArcResourceAccessor* mField40;// 0x040
     CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)

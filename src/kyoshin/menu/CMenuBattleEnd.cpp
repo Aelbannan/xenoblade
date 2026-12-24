@@ -44,7 +44,7 @@ void CMenuBattleEnd::Init() {
     nw4r::lyt::ArcResourceAccessor* accessor;
 
     mMemRegion.createRegion((int)handle, 0x4000, "CMenuBattleEnd", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     accessor = CUICfManager_getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf70_cf53_sideinfo.brlyt");

@@ -28,7 +28,7 @@ class CProcess;
  *   0x6C  IWorkEvent base
  *   0x70  IScnRender base (render-callback subobject)
  *   0x74  CScn* owning scene
- *   0x78  UnkClass_8045F564 memory region
+ *   0x78  CLayoutRegion memory region
  *   0x88  CSelShopWin shop window widget
  *   0xB0  CCur18 cursor (0x18 bytes)
  *   0xC8  u8 mState
@@ -57,7 +57,7 @@ public:
     void State2Input();
     void State3Done();
     CScn* mScene;                   // 0x74
-    UnkClass_8045F564 mMemRegion;   // 0x78
+    CLayoutRegion mMemRegion;   // 0x78
     CSelShopWin mSelShop;           // 0x88
     CCur18 mCursor;                 // 0xB0
     u8  mState;                     // 0xC8

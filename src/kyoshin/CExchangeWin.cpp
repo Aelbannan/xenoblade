@@ -29,7 +29,7 @@ CExchangeWin::CExchangeWin() {
 }
 
 // Destructor - compiler handles member destructors automatically.
-// The explicit mMemRegion.~UnkClass_8045F564() call is NOT added here
+// The explicit mMemRegion.~CLayoutRegion() call is NOT added here
 // because MWCC generates it automatically for non-trivial members,
 // and adding it explicitly causes a double call.
 CExchangeWin::~CExchangeWin() {
@@ -165,7 +165,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
         // Locals are declared in reverse stack-slot order (MWCC assigns slots
         // in reverse declaration order) so the layout matches retail:
         // size@0x10, regionGuard@0x8.
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
     void* arcData = mFileHandle->mData;
     mFileHandle->mData = nullptr;

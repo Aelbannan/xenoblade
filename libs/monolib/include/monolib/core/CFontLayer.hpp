@@ -16,10 +16,10 @@ public:
 
     void print(int x, int y, const char* fmt, ...);
     u32 getScaledTextHeight();
-    void setBackgroundColor(const ml::CCol4* col);
+    void setTextColor(const ml::CCol4* col);
     void setFontScale(f32 scaleX, f32 scaleY);
     void setFontId(u32 id);
-    void queueLineMode(u32 mode);
+    void setShadow(u32 mode);
     void replayQueue(int flush);
-    nw4r::ut::Font* getFontSlotData(u32 index);
+    nw4r::ut::Font* getFont(u32 index);
 };

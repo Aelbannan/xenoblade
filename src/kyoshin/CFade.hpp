@@ -27,7 +27,7 @@ public:
     void StepFadeOut();
     void MarkLoaded();
 
-    UnkClass_8045F564 mMemRegion;            // 0x04
+    CLayoutRegion mMemRegion;            // 0x04
     CFileHandle* mFileHandle;                // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x18
     nw4r::lyt::Layout* mLayout;              // 0x1C

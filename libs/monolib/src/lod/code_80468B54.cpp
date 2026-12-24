@@ -9,7 +9,7 @@
 namespace LOD {
 
 
-void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LODElemDesc* obj) {
+void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
     setLodDepthScale(obj->mAmbientScale);
 
     if ((rec->mFlags & sLodMask) != 0) {

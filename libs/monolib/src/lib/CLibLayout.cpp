@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for monolib/src/lib/CLibLayout
-// Replace stubs with high-level C++ during decomp.
-
 #include <harness_catalog.h>
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/core/CProcRoot.hpp"
@@ -11,8 +8,6 @@
 #include <revolution/mem.h>
 #include <nw4r/lyt/lyt_init.h>
 
-// The retail singleton is CLibLayout's static spInstance (the symbol map
-// names it spInstance__10CLibLayout).
 CLibLayout* CLibLayout::spInstance;
 
 #include <decomp.h>
@@ -28,12 +23,10 @@ CLibLayout::~CLibLayout() {
     spInstance = nullptr;
 }
 
-// Returns the handle of the nw4r layout allocation region.
 mtl::ALLOC_HANDLE CLibLayout::getAllocHandle(void) {
     return CLibLayout::spInstance->mAllocHandle;
 }
 
-// Returns the global CLibLayout singleton instance.
 CLibLayout* CLibLayout::getInstance() {
     return CLibLayout::spInstance;
 }
@@ -69,7 +62,6 @@ void CLibLayout::deleteTextboxOrPicture(nw4r::lyt::Pane* pPane) {
     MEMFreeToAllocator(&CLibLayout::spInstance->mAllocator, pPane);
 }
 
-// No-op override; CLibLayout performs no per-frame work.
 void CLibLayout::wkUpdate() {}
 
 bool CLibLayout::wkStandbyLogin() {
@@ -138,10 +130,10 @@ void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
     }
 }
 
-UnkClass_8045F564::UnkClass_8045F564()
+CLayoutRegion::CLayoutRegion()
     : unk0(mtl::INVALID_HANDLE), unk4(nullptr), unk8(0), unkC(0) {}
 
-inline void CLibLayout::removeRegion(UnkClass_8045F564* pRegion) {
+inline void CLibLayout::removeRegion(CLayoutRegion* pRegion) {
     for (u32 i = 0; i < spInstance->mRegionCount; i++) {
         if (spInstance->mRegions[i] == pRegion) {
             while (i < spInstance->mRegionCount - 1) {
@@ -154,7 +146,7 @@ inline void CLibLayout::removeRegion(UnkClass_8045F564* pRegion) {
     }
 }
 
-UnkClass_8045F564::~UnkClass_8045F564() {
+CLayoutRegion::~CLayoutRegion() {
     if (unk0 != mtl::INVALID_HANDLE) {
         if (unk4 != nullptr) {
             MEMDestroyFrmHeap(unk4);
@@ -169,7 +161,7 @@ UnkClass_8045F564::~UnkClass_8045F564() {
     CLibLayout::removeRegion(this);
 }
 
-void UnkClass_8045F564::createRegion(int size1, int size2, const char* name, int flag) {
+void CLayoutRegion::createRegion(int size1, int size2, const char* name, int flag) {
     mtl::MemManager::setMemInitFlag(false);
 
     if (unk0 != mtl::INVALID_HANDLE) {
@@ -196,7 +188,7 @@ void UnkClass_8045F564::createRegion(int size1, int size2, const char* name, int
     unk4 = MEMCreateFrmHeapEx(allocData, size2, 0);
 }
 
-void UnkClass_8045F564::deleteRegion() {
+void CLayoutRegion::deleteRegion() {
     if (unk0 == mtl::INVALID_HANDLE) return;
 
     if (unk4 != nullptr) {
@@ -209,13 +201,13 @@ void UnkClass_8045F564::deleteRegion() {
     unk0 = mtl::INVALID_HANDLE;
 }
 
-void UnkClass_8045F564::clearFrmHeap() {
+void CLayoutRegion::clearFrmHeap() {
     if (unk0 == mtl::INVALID_HANDLE) return;
     if (unk4 == nullptr) return;
     MEMFreeToFrmHeap(unk4, 3);
 }
 
-void UnkClass_8045F564::validateHeap() {
+void CLayoutRegion::validateHeap() {
     mtl::MemManager::setRegionUnk6C(unk0, 1);
     if (unk4 != nullptr) {
         MEMGetAllocatableSizeForFrmHeapEx(unk4, 4);

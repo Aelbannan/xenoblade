@@ -45,7 +45,7 @@ void CMenuBattleMode::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0xd00, "CMenuBattleMode", 0);
     // Scoped region guard - destructor releases the region when Init finishes
-    Class_8045F858 regionGuard(&mLayoutMem);
+    CLayoutRegionScope regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf71_battle40_mark.brlyt");

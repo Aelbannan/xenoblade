@@ -192,8 +192,8 @@ public:
     u32 SumTypeCounts(u16 arg2, u32 itemId);
     u32 CheckGemChain(u16 lookup_key, CItemData* arg3);
 
-    UnkClass_8045F564 mRegion1;                    // 0x04
-    UnkClass_8045F564 mRegion2;                    // 0x14
+    CLayoutRegion mRegion1;                    // 0x04
+    CLayoutRegion mRegion2;                    // 0x14
     CFileHandle* mFileHandle1;                     // 0x24
     CFileHandle* mFileHandle2;                     // 0x28
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;    // 0x2C
@@ -295,8 +295,8 @@ public:
     u32 SumTypeCounts(u16 arg2, u32 itemId);
     bool TestEquip(u16 b, u32 itemKey);
 
-    UnkClass_8045F564 mRegion1;                    // 0x04
-    UnkClass_8045F564 mRegion2;                    // 0x14
+    CLayoutRegion mRegion1;                    // 0x04
+    CLayoutRegion mRegion2;                    // 0x14
     CFileHandle* mFileHandle1;                     // 0x24
     CFileHandle* mFileHandle2;                     // 0x28
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;    // 0x2C

@@ -95,7 +95,7 @@ void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 
 // ---------------------------------------------------------------------------
 // CTalkWindow::Init (us-8012c8a8)
-// Open a scratch region (Class_8045F858 RAII guard), allocate and prime the
+// Open a scratch region (CLayoutRegionScope RAII guard), allocate and prime the
 // tag processor, then dispatch on its +0x814 mode byte. Modes 0 and 8 build the
 // full talk layout (5 animations, font binding, message panes, corner
 // pictures), wires the page panes and registers the render callback.
@@ -103,7 +103,7 @@ void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 void CTalkWindow::Init() {
     mMemRegion.createRegion(
         mtl::MemManager::getHandleMEM2(), 0x4000, "CTalkWindow", 0);
-    Class_8045F858 guard(&mMemRegion);
+    CLayoutRegionScope guard(&mMemRegion);
 
     gTalkWinLiveCount++;
 

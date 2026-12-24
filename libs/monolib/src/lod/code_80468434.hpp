@@ -61,7 +61,7 @@ struct LodTexSel {
     u8 mKonstColor;   // TEV constant-colour select
     u8 mFlags;   // bits: 0x20 = cached indices, 0x10 = pltt-info array,
                      // 0x40 = indirect, 0x03/0x0C = wrap modes
-    u16 mTexMtx;  // texture matrix index (UnkClass_8046368C::dispatchLodPair)
+    u16 mTexMtx;  // texture matrix index (LODElemDraw::dispatchLodPair)
     u16 mTexAnim;
 };
 
@@ -99,7 +99,7 @@ extern const Mtx* LodMatrixCachePtr;
 extern s32 LodMatrixSlotBias;               // index of the element
 extern f32 LodNodeMtxFrame;               // frame of LodMatrixWorkArea
 extern s32 LodFadeAlpha;                    // LODElem::mNearAlpha
-extern LOD::UnkClass_8046A530* LodMatrixRecordBase; // swinging and wandering points
+extern LOD::LODSwing* LodMatrixRecordBase; // swinging and wandering points
 extern u32 LodStateFlags;                   // what has to be set up again, fades
 extern u32 LodCurrentRecordId;
 extern s32 LodTimeOfDay;                    // in seconds
@@ -253,8 +253,8 @@ struct LodMtxBillboardCommand : public LodBillboardCommand {
 };
 
 // Draw object renderer: walks the command stream of a draw object through
-// sLodBatchDrawFuncTable (draw) or sLodCullFuncTable (visibility test).
-class UnkClass_80468434 {
+// sLodBatchDrawFuncTable (draw) or sLodCullFuncTable (visibility test). (name-guess)
+class LODObjectDraw {
 public:
     static LodCommand* drawLodBillDual(LodCommand* cmd);
     static s32 dispatchLodRecords(LodDrawObject* obj);

@@ -432,7 +432,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000,
             "CMCCrystalInfo", 0);
-        Class_8045F858 regionGuard1(&mMemRegion1);
+        CLayoutRegionScope regionGuard1(&mMemRegion1);
 
         u8* fileData = static_cast<u8*>(mFileHandle1->getData());
         mtl::MemManager::setMemInitFlag(false);
@@ -513,7 +513,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         // === crystal info file 2 loaded ===
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxInfoTex", 0);
-        Class_8045F858 regionGuard2(&mMemRegion2);
+        CLayoutRegionScope regionGuard2(&mMemRegion2);
 
         u8* fileData = static_cast<u8*>(mFileHandle2->getData());
         mtl::MemManager::setMemInitFlag(false);

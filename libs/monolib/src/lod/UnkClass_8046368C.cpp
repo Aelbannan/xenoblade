@@ -33,7 +33,7 @@ const Mtx* LodMatrixCachePtr;
 s32 LodMatrixSlotBias;
 f32 LodNodeMtxFrame;
 s32 LodFadeAlpha;
-LOD::UnkClass_8046A530* LodMatrixRecordBase;
+LOD::LODSwing* LodMatrixRecordBase;
 u32 LodStateFlags;
 u32 LodCurrentRecordId;
 s32 LodTimeOfDay;
@@ -56,14 +56,14 @@ typedef s32 (*LodPickFn)(void*);
 
 // By LODTypeDesc::mKind - 2.
 LOD::LodDrawFn LodDrawDispatchTable[3] = {
-    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
-    (LOD::LodDrawFn)&LOD::UnkClass_80468434::dispatchLodRecord,
-    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecord,
+    (LOD::LodDrawFn)&LOD::LODBillboard::drawLodRecordExt,
+    (LOD::LodDrawFn)&LOD::LODObjectDraw::dispatchLodRecord,
+    (LOD::LodDrawFn)&LOD::LODBillboard::drawLodRecord,
 };
 LodPickFn LodPickDispatchTable[3] = {
-    (LodPickFn)&LOD::UnkClass_8046368C::isRecordVisible,
-    (LodPickFn)&LOD::UnkClass_80468434::dispatchLodRecords,
-    (LodPickFn)&LOD::UnkClass_8046368C::isRecordVisible,
+    (LodPickFn)&LOD::LODElemDraw::isRecordVisible,
+    (LodPickFn)&LOD::LODObjectDraw::dispatchLodRecords,
+    (LodPickFn)&LOD::LODElemDraw::isRecordVisible,
 };
 
 // Normalize a view axis; a zero-length axis becomes ml::CVec3::zero.
@@ -76,9 +76,9 @@ static inline void normalizeLodAxis(ml::CVec3& axis) {
 }
 
 // Start of a draw pass.
-void LOD::UnkClass_8046368C::setupLodFrame(
+void LOD::LODElemDraw::setupLodFrame(
     const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords,
-    u8* colors, UnkClass_8046A530* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices) {
+    u8* colors, LODSwing* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices) {
     LodTypeDescs = types;
     LodStateFlags = 0;
     sLodFixedViewMatrix = *(const ml::CMat34*)input;
@@ -93,14 +93,14 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
     GXSetCurrentMtx(0);
     LODFileHeader* file = LodBufferBase;
-    LOD::UnkClass_8046368C::selectLinearLookup();
+    LOD::LODElemDraw::selectLinearLookup();
 
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     if (file->mVersion >= 0x3EE) {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S16, 14);
         LodNormalStride = 6;
         if (file->mVersion >= 0x3EF) {
-            LOD::UnkClass_8046368C::selectCubicLookup();
+            LOD::LODElemDraw::selectCubicLookup();
         }
     } else {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
@@ -154,7 +154,7 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
         return;
     }
 
-    const LOD::LODElement_8046A530* record = &LodMatrixRecordBase->mElems[slot];
+    const LOD::LODSwingChain* record = &LodMatrixRecordBase->mElems[slot];
     ml::CMat34 work[3];
     PSMTXConcat(LodViewMatrix.mtx, *mtx, work[0].mtx);
     ml::CMat34::mul(work[1], record->mMtxB, work[0]);
@@ -178,7 +178,7 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
 }
 
 // Draws an element of the file.
-void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem* p) {
+void LOD::LODElemDraw::dispatchLodDraw(LODElem* p) {
     LODTypeDesc* rec = &LodTypeDescs[p->mSlot];
 
     if (LodCurrentRecordId != rec->mData) {
@@ -213,7 +213,7 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem* p) {
 }
 
 // Draws an element of a block.
-void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
+void LOD::LODElemDraw::bindLodCache(u32 index, u32 value, f32 scale) {
     LodStateFlags |= 0x3;
     LodCurrentResFile = &LodObjectRecords->mChildren[index].mResFile;
 
@@ -231,7 +231,7 @@ void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
     LodDrawDispatchTable[1](block->getData<void>(block->mDrawObjOffset), &LodElemDescs[value]);
 }
 
-s32 LOD::UnkClass_8046368C::dispatchLodPick(const LODTypeDesc* obj) {
+s32 LOD::LODElemDraw::dispatchLodPick(const LODTypeDesc* obj) {
     return LodPickDispatchTable[obj->mKind - 2](LodBufferBase->getData<void>(obj->mData));
 }
 
@@ -251,7 +251,7 @@ void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     LodFadeScalars[2] = c;
 }
 
-s32 LOD::UnkClass_8046368C::isRecordVisible(const LOD::UnkClass_804645CC* rec) {
+s32 LOD::LODElemDraw::isRecordVisible(const LOD::LODBillboard* rec) {
     if (rec->mFlags & 0x2) {
         return isLodTimeInRange(rec->mStartMinute * 60, rec->mEndMinute * 60);
     }
@@ -367,10 +367,10 @@ s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
                 if (a + da > LodTimeOfDay) {
                     setLodFadeAlpha(255 - ((a + da - LodTimeOfDay) * 255) / da);
                 } else {
-                    LOD::UnkClass_804645CC::resetLodFlags();
+                    LOD::LODBillboard::resetLodFlags();
                 }
             } else {
-                LOD::UnkClass_804645CC::resetLodFlags();
+                LOD::LODBillboard::resetLodFlags();
             }
             return 0;
         }
@@ -379,10 +379,10 @@ s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
                 if (b - db < LodTimeOfDay) {
                     setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
                 } else {
-                    LOD::UnkClass_804645CC::resetLodFlags();
+                    LOD::LODBillboard::resetLodFlags();
                 }
             } else {
-                LOD::UnkClass_804645CC::resetLodFlags();
+                LOD::LODBillboard::resetLodFlags();
             }
             return 0;
         }
@@ -395,7 +395,7 @@ s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
             setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
             return 0;
         }
-        LOD::UnkClass_804645CC::resetLodFlags();
+        LOD::LODBillboard::resetLodFlags();
         return 0;
     }
     return 1;

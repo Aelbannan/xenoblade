@@ -9,29 +9,16 @@
 struct CLytBind;
 struct CSchedule;
 
-// Partial layouts for cross-TU data/helpers declared below (retail C-linkage
-// pseudo-imports relocated from code_804CC2B8.cpp). Keep signatures/linkage
-// identical - the names are the retail symbol names.
 #include "monolib/effect/CETrail.hpp"
 
 struct EffectScene;
 
-// Real C++ entry points defined in code_804CC2B8.cpp.
-// Release a pool scene (dtk placeholder name __dt__804CC2E4; not a destructor).
-void EffFxReleaseScene(EffectScene* scene);
 void EffFxEmptyStub();
 
-// C-linkage imports
-// .sdata2 pools: code_804CC2B8 owns 0x8066B0D8..0x8066B140, code_804D3F60
-// 0x8066B140..0x8066B158; 0x8066B158.. is CETrail's (all literals).
 extern const s8 sEffectPosPalette0[] ALIGN(32);
 extern const s8 sEffectPosPalette1[] ALIGN(32);
 extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;
 extern "C" s32 sCachedTexGenCount;
-EffectScene* SchedNode_FetchByIndex(s32 index);
-void SchedNode_ReleaseHandle(s16 index);
-u32 SchedNode_CountTotal(void);
-
 

@@ -63,12 +63,12 @@ inline bool CtrlMoveBase::ensureWalkNode() {
     if (this->mpSomePtr == NULL) {
         cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != NULL) {
-            UnkClass_8047CD0C* pool = &gm->mNodePool;
+            CWalkerSet* pool = &gm->mNodePool;
             if (pool != NULL) {
                 if (pool->mData == NULL) {
                     return false;
                 }
-                UnkClass_8047E064* node = pool->allocFreeNode();
+                CWalkerNode* node = pool->allocFreeNode();
                 this->mpSomePtr = node;
                 if (node == NULL) {
                     return false;
@@ -115,7 +115,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
     if (mpSomePtr == 0) {
         cf::CfObjectMap* map = cf::CfGameManager::getGameSubManager();
         if (map != 0) {
-            UnkClass_8047CD0C* pool = &map->mNodePool;
+            CWalkerSet* pool = &map->mNodePool;
             if (pool != 0) {
                 if (pool->mData == 0) {
                     // No walk data yet: head straight for the goal.
@@ -359,14 +359,14 @@ void CtrlMoveBase::lerpVelocity(ml::CVec3* dir) {
 
 // Clear the walk node's transient state bits (keeps 0x7C).
 void CtrlMoveBase::clearNodeFlags() {
-    UnkClass_8047E064* node = mpSomePtr;
+    CWalkerNode* node = mpSomePtr;
     if (node != 0) {
         node->mFlags &= 0xff83;
     }
 }
 
 void CtrlMoveBase::setNodeSpeed(float speed) {
-    UnkClass_8047E064* node = mpSomePtr;
+    CWalkerNode* node = mpSomePtr;
     if (node) {
         node->mSpeed = speed;
     }

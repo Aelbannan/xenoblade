@@ -7,10 +7,9 @@
 
 #include "monolib/math/CCol4.hpp"
 
-// Result of CSchedAnimItem::SplitHue: hue sector fraction, delta/max and the
-// max channel of a scaled RGB triple.
+// Hue, saturation and value of a colour (CSchedAnimColor::SplitHue).
 struct HueSplitOut {
-    f32 mHue;   // 0x00
+    f32 mHue;   // 0x00: 0 to 1
     f32 mDelta; // 0x04
     f32 mMax;   // 0x08
 };
@@ -18,20 +17,19 @@ struct HueSplitOut {
 // Parameter block stored immediately before an entry blob. The blob pointer
 // the anim items take points just past it, at the first entry element; each
 // kind has its own block layout (below).
-// Every reader goes through a null-checking getter: retail repeats the test
-// inside blocks that already know the blob exists. A missing block reads as
-// "no deviation"; -1 marks a channel that follows the first one.
+// The getters accept a missing block, which reads as "no deviation"; a range of
+// -1 marks a channel that follows the first one.
 
-// CSchedAnimFrame2: random ranges of the two frame channels.
-struct CSchedFrame2Params {
-    f32 mRangeA; // blob - 0x08: channel A (mRate14 / mSlot0E)
-    f32 mRangeB; // blob - 0x04: channel B (mRate10 / mSlot0C)
+// CSchedAnimSpawn: random ranges of the count and the interval.
+struct CSchedSpawnParams {
+    f32 mCountRange;    // blob - 0x08
+    f32 mIntervalRange; // blob - 0x04
 
-    static f32 getRangeA(const u8* blob) {
-        return blob != NULL ? ((const CSchedFrame2Params*)blob)[-1].mRangeA : 0.0f;
+    static f32 getCountRange(const u8* blob) {
+        return blob != NULL ? ((const CSchedSpawnParams*)blob)[-1].mCountRange : 0.0f;
     }
-    static f32 getRangeB(const u8* blob) {
-        return blob != NULL ? ((const CSchedFrame2Params*)blob)[-1].mRangeB : 0.0f;
+    static f32 getIntervalRange(const u8* blob) {
+        return blob != NULL ? ((const CSchedSpawnParams*)blob)[-1].mIntervalRange : 0.0f;
     }
 };
 
@@ -141,8 +139,10 @@ struct CSchedColorParams {
 // Header shared by every entry-blob element: the run's frame limit, a branch
 // target and the channel byte. The kind payload follows at +0x04 and the
 // element stride is the kind's element size.
+enum { SCHED_ENTRY_END = 0x4000 }; // frame limit of a blob's terminator
+
 struct CSchedEntry {
-    u16 mFrame;   // 0x00: frame limit (0x4000 = blob terminator)
+    u16 mFrame;   // 0x00: frame limit, or SCHED_ENTRY_END
     u8 mJump;     // 0x02: branch target element (bit 7 set = none)
     u8 mChannel;  // 0x03: channel mask (jump) / channel select (advance)
 };
@@ -152,54 +152,52 @@ inline CSchedEntry* SchedEntryAt(u8* blob, u32 stride, s32 i) {
     return (CSchedEntry*)(blob + stride * i);
 }
 
-// 0x28-stride element: three vectors (CSchedAnimVec3x3).
-struct CSchedEntryVec3x3 : CSchedEntry {
-    ml::CVec3 mV0; // 0x04
-    ml::CVec3 mV1; // 0x10
-    ml::CVec3 mV2; // 0x1C
+// Emitter element (CSchedAnimSource, CSchedAnimTarget).
+struct CSchedEntryEmitter : CSchedEntry {
+    ml::CVec3 mPos;    // 0x04
+    ml::CVec3 mExtent; // 0x10
+    ml::CVec3 mRot;    // 0x1C
 };
 
-// 8-stride element: two u16 frame lengths (CSchedAnimFrame2).
-struct CSchedEntryFrame2 : CSchedEntry {
-    u16 mA; // 0x04
-    u16 mB; // 0x06
+// Spawn element (CSchedAnimSpawn).
+struct CSchedEntrySpawn : CSchedEntry {
+    u16 mCount;    // 0x04
+    u16 mInterval; // 0x06
 };
 
-// 0x14-stride spline control point: position and scalar (CSchedAnimSpline).
+// Spline control point: position and scalar (CSchedAnimSpline).
 struct CSchedEntrySpline : CSchedEntry {
     ml::CVec3 mPos; // 0x04
     f32 mValue;     // 0x10
 };
 
-// 8-stride element: one float (CSchedAnimScalar).
+// One float (CSchedAnimScalar).
 struct CSchedEntryScalar : CSchedEntry {
     f32 mValue; // 0x04
 };
 
-// 8-stride element: two slot handles (CSchedAnimSlots).
+// Two texture or model indices (CSchedAnimSlots).
 struct CSchedEntrySlots : CSchedEntry {
     s16 mSlotA; // 0x04
     s16 mSlotB; // 0x06
 };
 
-// 0x14-stride element: four floats (CSchedAnimQuad).
+// Four floats (CSchedAnimQuad).
 struct CSchedEntryVec4 : CSchedEntry {
     ml::CVec4 mVec; // 0x04
 };
 
-// 0x10-stride element: one vector (CSchedAnimRandVec, CSchedAnimPosDir,
+// One vector (CSchedAnimRandVec, CSchedAnimPosDir,
 // CSchedAnimScale).
 struct CSchedEntryVec3 : CSchedEntry {
     ml::CVec3 mVec; // 0x04
 };
 
-// 0x10-stride colour element: four u16 channels and the alpha float
-// (CSchedAnimColor).
+// Colour: four u16 channels and the value gain (CSchedAnimColor).
 struct CSchedEntryColor : CSchedEntry {
     u16 mColor[4];   // 0x04..0x0B: RGBA
     f32 mAlpha;      // 0x0C
 };
-
 
 // Anim-item records embedded in the effect object (CEffectObj, 0x11c..0x22c)
 // and in the effect node (EffectScene, 0x20c..0x328). Every kind starts with
@@ -208,14 +206,13 @@ struct CSchedEntryColor : CSchedEntry {
 // record sizes are the gaps between consecutive records in both embedders.
 struct CSchedule;
 
-
-// Flag byte at +0x04 of every anim record (MWCC allocates bitfields MSB-first).
+// Flag byte of an anim record.
 union CSchedAnimFlags {
     u8 raw;
     struct {
         u8 mActive : 1;   // 0x80: run in progress
         u8 mMode : 2;     // 0x60: kind-specific mode (scale/scroll selectors)
-        u8 mBit04 : 1;    // 0x10
+        u8 mRandom : 1;   // 0x10: the random factors are not neutral
         u8 mFinished : 1; // 0x08: run reached its end
         u8 mLow : 3;      // 0x07
     };
@@ -224,145 +221,164 @@ union CSchedAnimFlags {
 };
 
 struct CSchedAnimItem {
-    f32 mField00;   // 0x00
+    f32 mFrame;             // 0x00
     CSchedAnimFlags mFlags; // 0x04
-    u8 mField05;    // 0x05: entry-run start (written by SchedEntry_PickRandom)
-    u8 mField06;    // 0x06
-    u8 mField07;    // 0x07: entry-run tail count (written by SchedEntry_PickRandom)
-    u8 _pad08[4];   // 0x08..0x0B
+    u8 mElem;               // 0x05: current element
+    u8 mNextElem;           // 0x06: element the current one blends into
+    u8 mElemCount;          // 0x07: elements from mElem to the next frame limit
+    u8 _08[4];              // 0x08
 
     // Back to the first frame of a one-element run.
     void reset() {
-        mField00 = 0.0f;
+        mFrame = 0.0f;
         mFlags.raw = 0;
-        mField05 = 0;
-        mField07 = 1;
-        mField06 = 1;
+        mElem = 0;
+        mElemCount = 1;
+        mNextElem = 1;
     }
 
-    // Entry-blob run interpreter: advances the frame by `rate` and returns
-    // the run's first element (NULL while inactive or finished).
+    // Marks the anim active when a frame limit follows the current element, else finished.
+    void start(u8* entries, u32 stride) {
+        u8 idx = mElem + mElemCount;
+        if (SchedEntryAt(entries, stride, idx)->mFrame != SCHED_ENTRY_END) {
+            mFlags.mActive = 1;
+        } else {
+            mFlags.mFinished = 1;
+            mFlags.mActive = 0;
+        }
+    }
+
+    // Advances the frame by `rate` and returns the current element (NULL while
+    // inactive or finished).
     CSchedEntry* ResolveElem(u8* entries, s32 stride, CSchedule* sched, f32 rate);
-    // Interpolation factor of the current frame within the run.
-    f32 FrameRate(u8* entries, s32 index);
+    // How far the current frame is from the current element to the next (0 to 1).
+    f32 FrameRate(u8* entries, s32 stride);
 };
 
-// Three-vector anim (0x28-stride entry blob), 0x30 bytes.
-struct CSchedAnimVec3x3 : CSchedAnimItem {
-    ml::CVec3 mVecScale; // 0x0C
-    ml::CVec3 mVecPos;   // 0x18
-    ml::CVec3 mVecColor; // 0x24
+// Every kind below adds init(), which rolls the first element of its blob, and
+// advance(), which steps the anim by `step` frames.
 
-    void InitVec28(u8* base);
-    void InitVec28B(u8* base);
-    // Per-frame updaters (advance the run by `step`). The float comes before
-    // the schedule: retail callers load step between the r4 and r5 args.
-    void AdvanceVec28(u8* entries, f32 step, CSchedule* sched);
-    void AdvanceVec28B(u8* entries, f32 step, CSchedule* sched);
+// Emitter: where nodes appear, how far around that point, and its rotation.
+// name-guess: the two kinds have the same code but separate copies of it.
+struct CSchedAnimEmitter : CSchedAnimItem {
+    ml::CVec3 mPos;    // 0x0C
+    ml::CVec3 mExtent; // 0x18
+    ml::CVec3 mRot;    // 0x24
 };
 
-// Two-channel frame-length anim (8-stride entry blob), 0x18 bytes.
-struct CSchedAnimFrame2 : CSchedAnimItem {
-    u16 mSlot0C;  // 0x0C: channel B frame length
-    u16 mSlot0E;  // 0x0E: channel A frame length
-    f32 mRate10;  // 0x10: channel B random rate
-    f32 mRate14;  // 0x14: channel A random rate
-
-    void RerollSlots(u8* base);
-    void BlendFrameU16(u8* base);
-    void AdvanceColor8(u8* entries, f32 step, CSchedule* sched);
+// The emitter itself.
+struct CSchedAnimSource : CSchedAnimEmitter {
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Spline-path anim (0x14-stride entry blob), 0x2C bytes.
+// The point the emitted nodes head for.
+struct CSchedAnimTarget : CSchedAnimEmitter {
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
+};
+
+// Node count per spawn and frames between two spawns.
+struct CSchedAnimSpawn : CSchedAnimItem {
+    u16 mInterval;     // 0x0C
+    u16 mCount;        // 0x0E
+    f32 mIntervalRate; // 0x10: random factor
+    f32 mCountRate;    // 0x14: random factor
+
+    void init(u8* base);
+    // Draws new random factors for the next spawn.
+    void reroll(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
+};
+
+// Position on a path, plus a random deviation.
 struct CSchedAnimSpline : CSchedAnimItem {
     u32 mSplineMode;  // 0x0C: effect type (9-11 = spline modes)
     ml::CVec3 mPos;    // 0x10: current position
     ml::CVec3 mDev;    // 0x1C: random deviation added to the position
     f32 mValue;       // 0x28: scalar channel
 
-    void InitRandDir14(u8* base, u32 mode);
-    void UpdateSpline14(u8* entries, f32 step, CSchedule* sched);
-    // Four-point spline window evaluator (`this` unused).
-    void EvalSpline(ml::CVec3* outPos, f32* outVal, s32 mode, CSchedEntrySpline** pts, f32 t);
+    void init(u8* base, u32 mode);
+    void advance(u8* entries, f32 step, CSchedule* sched);
+    // Four-point spline window evaluator.
+    void evalSpline(ml::CVec3* outPos, f32* outVal, s32 mode, CSchedEntrySpline** pts, f32 t);
 };
 
-// Random-scaled scalar anim (8-stride entry blob), 0x14 bytes.
+// Random-scaled scalar anim.
 struct CSchedAnimScalar : CSchedAnimItem {
     f32 mScale;  // 0x0C: random scale factor
     f32 mValue;  // 0x10: scaled element value
 
-    void InitRand08(u8* base);
-    void AdvanceCursor(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Slot-handle pair anim (8-stride entry blob), 0x10 bytes.
+// Model and texture indices.
 struct CSchedAnimSlots : CSchedAnimItem {
-    s16 mSlot0C;  // 0x0C
-    s16 mSlot0E;  // 0x0E
+    s16 mSlotA;  // 0x0C: model or first texture
+    s16 mSlotB;  // 0x0E: second texture
 
-    void InitSlots(u8* base);
-    void RefreshSlotHandles(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Four-float scale anim (0x14-stride entry blob), 0x1C bytes.
+// Texture scroll: xy for the first texture, zw for the second.
 struct CSchedAnimQuad : CSchedAnimItem {
     ml::CVec4 mQuad;  // 0x0C
 
-    void InitQuad14(u8* base);
-    void AdvanceScale4(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Pre-scaled three-channel vector anim (0x10-stride entry blob), 0x30 bytes.
+// Pre-scaled three-channel vector anim.
 struct CSchedAnimRandVec : CSchedAnimItem {
     ml::CVec3 mScale; // 0x0C: channel pre-scales (from the blob header)
     ml::CVec3 mRate;  // 0x18: per-channel random rates
     ml::CVec3 mVec;   // 0x24: scaled element vector
 
-    void InitRand3Ch(u8* base);
-    void LerpVec24(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Position/direction anim (0x10-stride entry blob), 0x40 bytes.
+// Position/direction anim.
 struct CSchedAnimPosDir : CSchedAnimItem {
     u8 mNegate;          // 0x0C: nonzero = mirror the working position
-    u8 _pad0D[3];        // 0x0D..0x0F
+    u8 _0D[3];           // 0x0D
     ml::CVec3 mVel;      // 0x10: per-frame velocity
     ml::CVec3 mRange;    // 0x1C: random ranges (then rates)
     ml::CVec3 mPos;      // 0x28: working position
     ml::CVec3 mMul;      // 0x34: per-channel multipliers
 
-    void InitPosDir(u8* base, u8 negate);
-    void AdvanceQuad(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base, u8 negate);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };
 
-// Colour key of a colour anim: per-channel rates and the RGBA bytes. Copied
-// as one 0x14-byte block (word copies), e.g. when a node snapshots the
-// effect object's colour state.
+// Colour key of a colour anim: per-channel rates and the RGBA bytes.
 struct CSchedColorKey {
     ml::CCol4 mRate; // 0x00: per-channel rates (RGBA)
     GXColor mRgba;   // 0x10: RGBA bytes
 };
 
-// Colour anim (0x10-stride entry blob), 0x28 bytes.
+// Colour anim.
 struct CSchedAnimColor : CSchedAnimItem {
     CSchedColorKey mKey; // 0x0C
-    f32 mAlpha;    // 0x20: value gain (lerped entry alpha)
+    f32 mAlpha;    // 0x20: value gain of the current element
     f32 mGain;     // 0x24: random value gain
 
-    void InitColor10(u8* base);
-    void AdvanceColor10(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
     // Tinted colour of this colour anim item, as bytes in a shared scratch.
-    GXColor* TintColor(const ml::CCol4* tint);
-    // HSV-style channel decomposition of a scaled RGB triple (`this` unused).
+    GXColor* getTintedColor(const ml::CCol4* tint);
+    // HSV-style channel decomposition of a scaled RGB triple.
     void SplitHue(HueSplitOut* out, const ml::CVec3* src, f32 div);
-    // HSV-like -> RGB conversion scaled by `mul` (`this` unused).
+    // HSV-like -> RGB conversion scaled by `mul`.
     void HsvToRgb(ml::CVec3* out, const ml::CVec3* hsv, f32 mul);
 };
 
-// Scale-vector anim (0x10-stride entry blob), 0x18 bytes.
+// Offset of the node in its own space.
 struct CSchedAnimScale : CSchedAnimItem {
-    ml::CVec3 mVecScale;  // 0x0C
+    ml::CVec3 mOffset; // 0x0C
 
-    void InitVec10(u8* base);
-    void RefreshScaleVec(u8* entries, f32 step, CSchedule* sched);
+    void init(u8* base);
+    void advance(u8* entries, f32 step, CSchedule* sched);
 };

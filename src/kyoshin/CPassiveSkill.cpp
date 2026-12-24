@@ -26,13 +26,13 @@
 #include "kyoshin/CKizunagram.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// UnkClass_8045F564 is declared in monolib/lib/UnkClass_8045F564.hpp;
+// CLayoutRegion is declared in monolib/lib/UnkClass_8045F564.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
 // Authority: cf::CActorParamStatusTable owned by CPcKizunagram.hpp (defines TU).
 // Shields for extern "C" drift (retail evidence: this TU uses u8 BdatGetU8Direct,
 
-// void* Class_8045F858 ct/dt vs header spellings).
+// void* CLayoutRegionScope ct/dt vs header spellings).
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -3680,7 +3680,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
     if (field_18 == handle) {
         mUnk8.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
             "CPassiveSkill", 0);
-        Class_8045F858 guard(&mUnk8);
+        CLayoutRegionScope guard(&mUnk8);
         CFileHandle* fh = field_18;
         u8* buf = fh->mData;
         fh->mData = 0;

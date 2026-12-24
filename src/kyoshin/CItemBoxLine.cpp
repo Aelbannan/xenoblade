@@ -2474,7 +2474,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
     if (this->field24 == evt->mFileHandle) {
         mRegion04.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
-        Class_8045F858 host(&mRegion04);
+        CLayoutRegionScope host(&mRegion04);
         void* data = this->field24->getData();
         mtl::MemManager::setMemInitFlag(false);
         this->field54 = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -2623,7 +2623,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
     if (this->field28 == evt->mFileHandle) {
         mRegion14.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
-        Class_8045F858 host2(&mRegion14);
+        CLayoutRegionScope host2(&mRegion14);
         CFileHandle* fh28 = this->field28;
         u8* data28 = (u8*)fh28->getData();
         mtl::MemManager::setMemInitFlag(false);

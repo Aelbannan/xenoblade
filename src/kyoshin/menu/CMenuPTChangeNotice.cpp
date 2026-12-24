@@ -112,7 +112,7 @@ void CMenuPTChangeNotice::Move() {
 bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CMenuPTChangeNotice", 0);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
         char paneName[0x20];
 
         // Take the arc buffer over from the file handle.

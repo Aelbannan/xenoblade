@@ -48,22 +48,12 @@
 const char* spScnImN4UserDataItemName = "bloom";
 const char* spScnImN4NodeName = "move";
 
-// Defined later in this TU (retail text order puts the ctor first).
 void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size);
 void scnImN4AllocFree(MEMAllocator* allocator, void* block);
 void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* other);
 
-// ===========================================================================
-// __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
-// Fragment-function form (the retail symbol is a bare fragment name, like the
-// base __ct__CScnItemModel). Builds the base model, installs the three vtable
-// anchors (+0x0 / +0x1464 / +0x1468), constructs the seven sub-objects
-// (effect-act, maru-shadow, material, mouth, UV-anim, eye-anim, dynamics),
-// then builds the g3d scene tree: the MEMAllocator adapter at +0x16A4, the
-// ScnMdl and its groups, the frame table carved from the +0x864 pool, the anm
-// scene (policy + fog), the per-material tev rewrite, the node tables and the
-// CMdlLook handle.
-// ===========================================================================
+// Builds the g3d scene tree of the model and the parts that animate it. Small buffers come
+// from the static pool of the item while they fit.
 CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                                      nw4r::g3d::ResFileData* resFileData, u32 param, u32 flags)
     : CScnItemModel(pParent, resFileData),
@@ -282,8 +272,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         }
     }
 
-    // Node-name lookup: resolve the frame-table node, register its id and
-    // stash its world-matrix slot for the material sub-object.
+    // Bone the material follows.
     {
         nw4r::g3d::ResNode node = getResMdl().GetResNode(spScnImN4NodeName);
         if (node.IsValid()) {
@@ -297,9 +286,6 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     this->field_0x1700.bindModel(this);
 
-    // CMdlLook: carve 0x74 bytes from the +0x864 pool when it fits, else
-    // allocate from the scene root's MemManager handle. The placement-new
-    // carries retail's exception frame (catch-all __throw).
     if (flags & 0x4) {
         void* buf = allocPool(sizeof(CMdlLook));
         if (buf != 0) {
@@ -381,9 +367,6 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     }
 }
 
-// CScnRootNw4r::getBaseHandle() is emitted weakly right here by MWCC
-// because __ct__17CScnItemModelNw4r calls it through CScnRootNw4r*.
-
 void CScnItemModelNw4rShadowNode::setRates(f32 rateA, f32 rateB) {
     f32 base = 100.0f;
     field_0x18 = (u16)(base * rateA);
@@ -413,12 +396,7 @@ void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
     }
 }
 
-// scnImN4SetShadowNd: set/clear the shadow-node entry matching the resource node
-// named by `name` (node id from ResNodeData.id). Setting fills the first
-// free (id == -1) entry with the id, two zeroed vectors and the 0xA/0x5A
-// pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
-// reflects whether any entry is active (the set path re-checks `enable`,
-// matching retail's kept redundant test).
+// Adds or removes the bone `name` as a bone that casts a shadow.
 void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
     nw4r::g3d::ResNode node =
         model->getResMdl().GetResNode(name);
@@ -465,11 +443,7 @@ void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) 
     }
 }
 
-// scnImN4StampShadNd: resolve `name` to a resource node and stamp its id into the
-// matching +0x17DC shadow-node slot (2 entries), also writing two u16 values
-// derived from the node via (u16)(100.0f * scaleA/B). No-op when
-// the node is absent; the second null test is retail's redundant validity
-// assert reusing the first compare's CR flags.
+// Sets the shadow rates of the bone `name`.
 void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
                         f32 scaleA, f32 scaleB) {
     nw4r::g3d::ResMdl mdl = model->getResMdl();
@@ -534,7 +508,6 @@ void CScnItemModelNw4r::vfuncB8() {
     }
 }
 
-// scnImN4Teardown: teardown of a CScnItemModelNw4r (see retail flow).
 void CScnItemModelNw4r::vfuncCC() {
     this->mChrAnim.ReleaseChildren();
     CScnItemModel::vfuncCC();
@@ -550,7 +523,6 @@ void CScnItemModelNw4r::vfuncCC() {
     } else {
         this->field_0x1494 = 0;
     }
-    // Retail re-reads each slot from memory for every step of the unlink.
     for (u16 i = 0; i < 4; i++) {
         if (this->slots7B4[i] != 0) {
             scnImN4NotifyMat(this, 1, static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
@@ -574,8 +546,6 @@ void CScnItemModelNw4r::vfuncCC() {
             this->field_0x148C);
         this->field_0x148C->Destroy();
     }
-    // Owner handle kept in a local (retail r28) across both getScnG3dRoot
-    // calls.
     CScn* owner = this->mParent;
     if (this->field_0x1484 != 0) {
         if (getScnG3dRoot(owner)->mpAnmScn == this->field_0x1484) {
@@ -631,7 +601,6 @@ void CScnItemModelNw4r::vfuncA4(u32 param) {
     }
     if (mNodes.size() != 0) {
         CScnItemModelNode* it = mNodes.begin();
-        // End recomputed each iteration (retail reloads both fields).
         while (it != mNodes.end()) {
             nw4r::g3d::ScnMdl::CopiedVisAccess access(
                 this->field_0x147C, it->id);
@@ -668,10 +637,8 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
          i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(
             this->field_0x147C, i);
-        // Declared before `tev` to match retail's stack slot order.
         GXTevColorChan chan;
         nw4r::g3d::ResTev tev = access.GetResTevEx();
-        // Retail keeps the four swap-table slots fully unrolled.
         if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP0, &chan, &chan,
                                       &chan, &chan)) {
             tev.GXSetTevSwapModeTable(GX_TEV_SWAP0,
@@ -714,8 +681,6 @@ void CScnItemModelNw4r::vfunc5C(f32 val) { this->field_0x1700.setValue(val); }
 
 u32 CScnItemModelNw4r::vfunc60() { return this->field_0x1700.field_0x08; }
 
-// scnImN4FwdEyeAnim: forward `param` to the chain-last node's vtable-0x64
-// handler (when linked), then to the +0x1770 eye-anim state machine.
 void CScnItemModelNw4r::vfunc64(u32 param) {
     CScnItemModel* node = this->field_0x7C4;
     if (node != 0) {
@@ -771,19 +736,10 @@ inline void CScnItemModelNw4r::updateCulled() {
     }
 }
 
-// scnImN4UpdateVis: per-frame visibility/fade update. Copies the first
-// frame-table entry (low u16) into the scene object's +0x122 slot, resets
-// the +0x16C4 frame counter and refreshes the fade: the fade value comes
-// from the owner's fade-control object (+0x84 sub, +8 float), combined with
-// the fade-walk result (getLeafDist7B0, forced to 1.0 by the +0x7A8 bit-2
-// flag) through the +0x16BC latch, then pushed to the +0x1484 (vtable-0x24)
-// / +0x1488 / +0x148C (vtable-0x28) anim handles. The +0x7A4 bit-16 hidden
-// flag is then re-evaluated from the owner's node-list distance checks, and
-// the bit-4/bit-5 camera-hookup latches are advanced (RootNw4r_DetachCamChild /
-// RootNw4r_AttachCamOne gated by the +0x1000 flag).
+// Fades the model by the distance to the camera, hides it when it is out of range, and
+// attaches or detaches it from the draw groups.
 void CScnItemModelNw4r::update() {
     if (this->mFrameTbl.size() != 0) {
-        // Retail loads the full word and stores the low half.
         this->field_0x147C->SetScnMdlCallbackNodeID(this->mFrameTbl[0]);
     }
     this->field_0x16C4 = 0;
@@ -962,12 +918,7 @@ void* CScnItemModelNw4r::allocPool(u32 size) {
     return p;
 }
 
-// scnImN4BuildNodeA: (re)build the +0x1494 node table. Sets the model's
-// working param (simSetFlag20Link), then sizes the table from the resource's
-// node count (8 bytes per node). When it fits in the +0x864 static pool,
-// carve it out of the +0x860 counter and flag it (0x85C bit 2); otherwise
-// allocate from the owner's heap. The +0x860 reads are volatile (retail
-// reloads the counter for the check and for the carve).
+// Table of the bones shared with `parent`, filled on the first frame.
 void CScnItemModelNw4r::vfuncD4(CScnItemModel* parent) {
     CScnItemModel::vfuncD4(parent);
     u32 size = getResMdl().GetResNodeNumEntries() * 8;
@@ -986,8 +937,6 @@ void CScnItemModelNw4r::vfuncD4(CScnItemModel* parent) {
 // result; 0 when the link was rejected.
 int CScnItemModelNw4r::vfuncB0(CScnItemModel* node) {
     CScnItemModelNw4r* other = static_cast<CScnItemModelNw4r*>(node);
-    // Retail shape: body inside the taken branch, zero-return falls through
-    // to the epilogue path.
     if (CScnItemModel::vfuncB0(node) != 0) {
         nw4r::g3d::ScnGroup* group = this->field_0x1478;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
@@ -997,10 +946,7 @@ int CScnItemModelNw4r::vfuncB0(CScnItemModel* node) {
     return 0;
 }
 
-// scnImN4BuildNodeB: like scnImN4BuildNodeA, but for the +0x1498 node table
-// (simSetFlag100Link setup, 0x85C bit 3 flag). Three-way size/free compare
-// (retail keeps the unreachable exact-fit NULL case); the +0x860 counter is
-// re-read inside the carve (retail reloads it).
+// Table of the bones shared with a linked model, filled on the first frame.
 void CScnItemModelNw4r::vfuncD8(CScnItemModel* node) {
     CScnItemModel::vfuncD8(node);
     u32 size = getResMdl().GetResNodeNumEntries() * 8;
@@ -1045,9 +991,6 @@ void CScnItemModelNw4r::vfunc8C(const f32* rgb) {
     }
 }
 
-// scnImN4CheckMat: when the material sub-object reports activity, OR its
-// status with the chain-wide 2-arg query and return whether either is
-// non-zero (bool-ized via retail's neg/or/srwi setnz).
 int CScnItemModelNw4r::vfunc90(const f32* rgb, s32 lightSet) {
     int v = this->mMaterial.applyAmbientByLight(rgb, lightSet);
     if (v != 0) {
@@ -1061,9 +1004,6 @@ void CScnItemModelNw4r::vfunc94(const ml::CVec3* color) {
     CScnItemModel::vfunc94(color);
 }
 
-// scnImN4OnMatAct: when the material sub-object reports activity
-// (applyAmbientArray), notify the whole model chain (simNotifyReadyTree walks the
-// reference lists calling the vtable-0x98 virtual).
 void CScnItemModelNw4r::vfunc98() {
     if (this->mMaterial.applyAmbientArray()) {
         CScnItemModel::vfunc98();
@@ -1071,7 +1011,7 @@ void CScnItemModelNw4r::vfunc98() {
 }
 
 // Colour of the env light's first directional light by material colour mode (0-2), one table per
-// channel. Not const: retail keeps them in .data.
+// channel.
 static float sMatColorG[3] = {0.7f, 0.5f, 0.5f};
 static float sMatColorA[3] = {0.75f, 1.0f, 1.0f};
 static float sMatColorR[3] = {0.7f, 0.3f, 0.3f};
@@ -1123,8 +1063,6 @@ void CScnItemModelNw4r::vfunc9C(u32 defaultMode, u32 keepState) {
     CScnItemModel::vfunc9C(defaultMode, 1);
 }
 
-// scnImN4ResetAnims: reset both material/anim helpers to 0, then invoke the
-// no-arg vtable-0x98 notify (CScnItemModel::vfunc98) on the model.
 void CScnItemModelNw4r::vfuncA0() {
     setFlag1Tree(0);
     SetFlag1MTree(0);
@@ -1144,8 +1082,6 @@ void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
     do {
         swapped = false;
         u32* q = model->mFrameTbl.begin();
-        // Table base/count are member expressions, re-evaluated by the
-        // condition on every pass (retail reloads both words).
         while (q != model->mFrameTbl.end()) {
             if (q + 1 == model->mFrameTbl.end()) break;
             u32 next = q[1];
@@ -1172,14 +1108,8 @@ void CScnItemModelNw4r::vfunc70(f32 a, f32 b) {
     look->setAngles(a, b);
 }
 
-// scnImN4PoseHook: per-frame model pose hook - resolve the node selected by
-// `frame`'s +6 id against the +0x14A0 node index; when they match, refresh
-// the two +0x7CC/+0x7D8 translate outputs from the anim sub-object at +0xC
-// (scn80496RefreshTRS), rotate them by the act transform's local matrix, fold
-// them into the transform's position, then (unless the bit-5 busy flag or a
-// link id is set) refresh the transform and push it into the scene object.
-// Otherwise fall back to the UV/mouth anim helpers (CMdlAnmUV::PushPairSRT /
-// MdlMouthPollAnim) gated on the vtable-0x74 handled query.
+// Before the bones are calculated: adds the offset and rotation of the root bone to the model,
+// or runs the anims of the materials and the mouth.
 void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* frame) {
     if (this->field_0x14A0 == frame->GetCallbackNodeID()) {
@@ -1210,10 +1140,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
     }
 }
 
-// scnImN4FeedLook: feed the CMdlLook handle (+0x17C8) with the current frame
-// value (retail keeps the u16 slot at out+6), then advance the +0x16C4 u16
-// frame counter; while it stays under the +0x17D0 table count, write the
-// table entry (+0x17CC, u32) into the caller's u16 slot at +6.
+// Looks at the target, then goes on to the next bone that wants a callback.
 void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* out) {
     if (this->field_0x17C8 != 0) {
@@ -1224,21 +1151,8 @@ void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3
     }
 }
 
-// scnImN4SyncShadow: shadow/world-matrix sync. When a chain link (+0x7C4) or a
-// secondary model (+0x7C8) is attached, build its paired matrix-pointer table
-// once (counter == 0) into +0x149E/+0x1498 resp. +0x149C/+0x1494, then copy
-// each pair (PSMTXCopy from the linked model's world matrix into the caller's
-// matrix). Finally refresh the dynamics sub-object with mtxs (MdlDyn_Update)
-// and propagate (scnImN4UpdateShadowMtx).
-// scnImN4SyncShadow: shadow/world-matrix sync (both builds fully inlined, see
-// retail). When a chain link (+0x7C4) or secondary model (+0x7C8) is
-// attached, build its paired matrix-pointer table once (counter == 0):
-// per node index, resolve the same-named node in the other model's resource
-// and append the pair (its ScnMdl world matrix at mtxID, &mtxs[mtxID]) to
-// the table (+0x1498 resp. +0x1494), bumping the u16 counter (+0x149E /
-// +0x149C) after each store. Then PSMTXCopy each pair. Finally refresh the
-// dynamics sub-object (+0x17A0) and propagate. The doubled null checks and
-// re-loaded temporaries mirror retail's inlined nw4r assertion macros.
+// After the bones are calculated: copies the bones shared with the linked models, then runs
+// the swinging parts.
 void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
     CScnItemModelNw4r* coupled = static_cast<CScnItemModelNw4r*>(field_0x7C4);
@@ -1284,19 +1198,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
     }
 }
 
-// scnImN4UpdateBounds: per-frame transform/bounding refresh for the Nw4r model,
-// invoked with mode == 4. When the +0x7A4 bit-30 flag is set, normalize the
-// 3x3 rotation columns of each +0x844 matrix (nw4r FSqrt-style guarded
-// inverse-length with the inlined Warning; zero-length columns skipped),
-// then run every +0x7F0 hook with this model as the arg. The +0x2DC
-// bounding vec is refreshed from the +0x14AC source (translation column +
-// radius * |row0|, plus a copy of the source matrix into the act-data mMtx1
-// with the FLAG_0 raise and update when linked) or from the halved
-// bounding-box sums scaled by the +0x304/+0x308/+0x30C scale triple (max
-// scale * radius), rotated by mLocalMat. Finally the light-env is updated
-// through the owner's virtual light (CScnVirtualLight::update), propagated
-// (simPropagateEnvLgt) and refreshed (ScnEnvLgt_ApplyFalloff) when the visibility flags
-// allow.
+// Updates the bounding sphere and the lights at the end of the world pass.
 void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
                                                 nw4r::g3d::ScnObj* pObj, u32 arg, void* pInfo) {
     if (param != 4) {
@@ -1338,19 +1240,13 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
     }
 }
 
-// Virtual-dispatch view for scnImN4LgtRefresh's r5 callback object: the
-// vtable-0xC slot fires as notify(obj, 6, arg6, arg7).
 struct CScnItemModelNw4rNotifyV0C {
     virtual void v00() = 0;
     virtual void v01(u32 kind, u32 a, u32 b) = 0;   // retail vtable 0xC
 };
 
-// scnImN4LgtRefresh: light-env refresh hook (mode-gated). On mode 1, refresh the
-// env light from the +0x31C sub-object when the +0x7A4 bit-0 flag is set,
-// else refresh the scene light manager outright; then - when the +0x7A4
-// bit-11 latch is armed and the +0x16C2 s16 counter is still zero - bump the
-// counter and fire the r5 callback object's vtable-0xC notify (kind 6)
-// between GX color-update disable/enable.
+// Loads the lights before the opaque pass. With flag 0x800 the model is first drawn once without
+// colour, for the depth buffer.
 void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
                                               nw4r::g3d::ScnObj* obj, u32 param, void* info) {
     if (mode != 1) {
@@ -1388,13 +1284,8 @@ void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
     this->flags7A4.reset(0x280);
 }
 
-// scnImN4BuildByIdx: build a new CScnItemModelNw4r from the `index`-th model of
-// the given ResFile (must be 32-byte aligned) and register it in this
-// model's scene-item pool. When the owner's memory region cannot hold a
-// 0x181C-byte block, fall back to a tail allocation from the MEM2 region
-// (align 0x20). The +0x7A4 0x800000 flag mirrors the ResFile bind result.
-// Returns the new model, or 0 when busy / out of pool space / the file is
-// invalid.
+// New model from model `index` of a resource file (32-byte aligned). NULL when the scene is
+// busy, there is no room for it, or the file is invalid.
 CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param, u32 enable, int index, u32 flags) {
     bool bound;
@@ -1447,11 +1338,8 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
     return model;
 }
 
-// scnImN4CreateModel: build a new CScnItemModelNw4r from the first model of the
-// given ResFile (must be 32-byte aligned) and register it in this model's
-// scene-item pool. The +0x7A4 0x800000 flag mirrors the ResFile bind result;
-// +0x7A8 bit 9 is raised on the new model. Returns its effect-act table, or 0 when
-// busy / out of pool space / the file is invalid.
+// New model from the first model of a resource file (32-byte aligned). NULL when the scene is
+// busy, there is no room for it, or the file is invalid.
 IEffectAct* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
     bool bound;
@@ -1533,10 +1421,7 @@ int CScnItemModelNw4r::vfuncC0(CScnItemModel* node, u32 priority, const ml::CMat
     return pushed;
 }
 
-// scnImN4FwdByName: resolve `name` in the model resource and forward the
-// node's +0xC value to the owner vtable-0xC0 slot (param, nodeVal, arg6);
-// 0 when the owner's +0x3E4 busy flag is set or the node is absent. The
-// second null test is ResNode::GetID's own validity assert.
+// Links `other` to the bone `name`.
 int CScnItemModelNw4r::vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx) {
     if (this->mParent->unk_3E4 != 0) {
         return 0;
@@ -1549,12 +1434,7 @@ int CScnItemModelNw4r::vfuncC4(CScnItemModel* other, const char* name, const ml:
     return vfuncC0(other, node.GetID(), mtx);
 }
 
-// scnImN4UnlinkOth: unlink `other` from this model. Returns false while the
-// owner's busy byte (+0x3E4) is set or the +0x1480 group is absent;
-// otherwise remove other's scene object from the group and, when the removal
-// succeeds, clear the matching +0x834/+0x844 slot pair and other's
-// +0x854/+0x14A8 link fields. The raw removal result is returned (retail
-// never reloads r3 after the virtual call).
+// Unlinks a model linked with vfuncC4.
 int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
     CScnItemModelNw4r* other = static_cast<CScnItemModelNw4r*>(node);
     if (this->mParent->unk_3E4 != 0) {
@@ -1564,9 +1444,6 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
     if (group == 0) {
         return false;
     }
-    // Scan the reference list by index: MWCC keeps the induction pointer at
-    // this+i*4 and folds the 0x834/0x844 displacements into the loads/stores
-    // (retail's exact addressing).
     bool removed = group->Remove(other->field_0x147C);
     if (removed) {
         for (u32 i = 0; i < 4; i++) {
@@ -1582,11 +1459,7 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
     return removed;
 }
 
-// scnImN4ScanUserData: scan the +0x824 node table (walked by 4-byte entries against
-// a reloaded base+count*4 end, retail keeps the reloads). For every node, open
-// its nw4r ResUserData and scan the named items: an item whose name matches
-// the global spScnImN4UserDataItemName target raises the entry's +2 flag bit 1; when its
-// first S32 value is non-zero, the +0x7A4 bit-2 flag is raised on the model.
+// Reads the user data of the bones: marks the bones named in it.
 void CScnItemModelNw4r::scanUserData() {
     for (CScnItemModelNode* entry =
              mNodes.begin();
@@ -1614,17 +1487,8 @@ void CScnItemModelNw4r::scanUserData() {
     }
 }
 
-// scnImN4UpdateMatFade: material fade/colour refresh for the Nw4r model, called with
-// a fade `param`. When field_0x858 already equals param nothing happens.
-// param == 0: when the +0x7A4 bit-10 flag is set, reset every material's
-// blend/alpha state from the copied resource (GX blend + alpha compare), then
-// clear the +0x7A4 bits 0x300000/0x10000 and notify via vtable-0xA4.
-// param >= 1: set the +0x7A4 0x8000 flag and notify. 0 < param < 1: run the
-// material fade loop - per material, re-copy the GX state and write a tev
-// color (or a k-color when the per-material count exceeds 1) computed from
-// param; the +0x7A4 0xC00 bits are raised and bit 0x10000 cleared before the
-// notify. The model's material chain is refreshed with param at the end
-// (simSetAndPropRate).
+// Sets the transparency of the model: 0 draws the materials as they are in the file, up to 1 they
+// fade out.
 void CScnItemModelNw4r::vfunc48(float param) {
     if (value858 == param) {
         return;
@@ -1818,12 +1682,7 @@ void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* mtxs) {
     }
 }
 
-// scnImN4SetNodeHid: set/clear the per-node "hidden" flag (entry flags bit 3)
-// for the node whose name matches `name` in the +0x824 table. Notifies the
-// reference chain (simNotifyVfunc28) first, then scans the table resolving each
-// entry's node (the null assert after the null-continue is ResNode::GetName's
-// ref() check); on a name match,
-// syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
+// Shows or hides the bone `name`, in the linked models too.
 void CScnItemModelNw4r::vfunc28(const char* name, u32 flag) {
     CScnItemModel::vfunc28(name, flag);
     CScnItemModelNode* entry =
@@ -1855,7 +1714,6 @@ int CScnItemModelNw4r::vfunc2C(const char* name) {
         return 1;
     }
     CScnItemModelNode* it = mNodes.begin();
-    // End recomputed each iteration (retail reloads both fields).
     while (it != mNodes.end()) {
         nw4r::g3d::ResNode node =
             getResMdl().GetResNode(it->id);
@@ -1874,7 +1732,6 @@ int CScnItemModelNw4r::vfunc2C(const char* name) {
 // whose resolved node name matches `name`. Always returns 1. The null assert
 // after the null-continue is ResNode::GetName's ref() check.
 int CScnItemModelNw4r::vfunc38(const char* name) const {
-    // End recomputed each iteration (retail reloads both fields).
     for (const CScnItemModelNode* entry = mNodes.begin(); entry != mNodes.end(); ++entry) {
         nw4r::g3d::ResNode node = getResMdl()
                                       .GetResNode(entry->id);
@@ -1898,10 +1755,7 @@ const char* CScnItemModelNw4r::vfunc24(u32 index) const {
     return getResMdl().GetResNode(node.id).GetName();
 }
 
-// scnImN4SetNodeVis: set the visibility bit (entry flags bit 3) for the node at
-// `index`. Propagates (index, value) to the chain first (simNotifyVfunc30);
-// when the new value differs from the current flag (xor test), rewrite the
-// flag and notify via the vtable-0xA4 virtual.
+// Shows or hides bone `index`, in the linked models too.
 void CScnItemModelNw4r::vfunc30(u32 index, u32 value) {
     CScnItemModel::vfunc30(index, value);
     nw4r::g3d::ResNode node = getResMdl()
@@ -2050,9 +1904,6 @@ void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size) {
 }
 
 void scnImN4AllocFree(MEMAllocator* allocator, void* block) {}
-
-// Retail-named float constant (.sdata2) used by scnImN4StampShadNd's u16
-// conversions.
 
 // One-shot allocator switch.
 u8 gScnImN4AllocPathFlag;

@@ -2,7 +2,6 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
-#include "monolib/core/code_804E36DC.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/util/MemManager.hpp"

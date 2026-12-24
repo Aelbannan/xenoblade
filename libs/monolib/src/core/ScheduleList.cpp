@@ -1,17 +1,13 @@
-// Auto-scaffolded catalog TU for monolib/src/core/ScheduleList
-// The ScheduleList / reslist / IScheduleContainer vtables and RTTI are emitted
-// by MWCC from the real polymorphic classes below. Their retail linker labels
-// are mapped to the compiler spellings in config/*/symbols.txt.
 
 #include <harness_catalog.h>
+#include "monolib/core/ScheduleList.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 
 
-// name-guess: the class names are the retail RTTI strings; the member names
-// follow the existing SchedList_* retail entry points at their vtable slots.
+// The class names come from the RTTI strings, the member names are guesses. (name-guess)
 struct __declspec(novtable) IScheduleContainer {
     virtual ~IScheduleContainer() = 0;
 };
@@ -53,8 +49,6 @@ ScheduleList::ScheduleList() {
     mRes.clear();
 }
 
-// ~ScheduleList destroys the schedules and clears the ring; MWCC emits the
-// ScheduleList vptr store and inlines ~reslist after the source body.
 ScheduleList::~ScheduleList() {
     SLNode* iNode;
     CSchedule* item;
@@ -167,14 +161,7 @@ void ScheduleList::sweepMatched(CScn* scene) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SchedList_AddItem: allocate a CSchedule, initialize it with the six forwarded
-// arguments, and push it onto the ring's first free slot.
-//
-// The tail is reslist<CSchedule*>::push_back inlined in place: the sentinel is
-// captured before the free-slot scan, then setItem's try/catch guarded store
-// (which carries the exception-frame sp-save) and the splice onto the sentinel.
-// ---------------------------------------------------------------------------
+// Makes a schedule and adds it to the list.
 CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
                              u32 fa, u32 fb, CScn* scene) {
     CSchedule* p;
@@ -309,8 +296,8 @@ void SchedList_CreateList(int arg) {
     }
 }
 
-void SchedList_TeardownAll(u32 x) {
-    if (x != 0) {
+void SchedList_TeardownAll(u32 both) {
+    if (both != 0) {
         if (sAlternateScheduleList != 0) {
             delete sAlternateScheduleList;
             sAlternateScheduleList = 0;
@@ -322,7 +309,6 @@ void SchedList_TeardownAll(u32 x) {
     }
 }
 
-// SchedList_StepBoth: forward delta to both global schedule lists (vtable 0xc).
 void SchedList_StepBoth(f32 x) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
@@ -334,7 +320,6 @@ void SchedList_StepBoth(f32 x) {
     }
 }
 
-// SchedList_AdvanceBoth: advance both global schedule lists (vtable 0x10).
 void SchedList_AdvanceBoth() {
     SLList* a = sMainScheduleList;
     if (a != 0) {
@@ -346,7 +331,6 @@ void SchedList_AdvanceBoth() {
     }
 }
 
-// SchedList_FindBoth: hand an argument to both global schedule lists (vtable 0x14).
 void SchedList_FindBoth(CScn* scene) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
@@ -391,8 +375,7 @@ void SchedList_ResetBoth() {
     }
 }
 
-// SchedList_DropBoth: forward an argument to both global schedule lists (vtable 0x1c).
-extern "C" void SchedList_DropBoth(CSchedule* sched) {
+void SchedList_DropBoth(CSchedule* sched) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
         a->drop(sched);

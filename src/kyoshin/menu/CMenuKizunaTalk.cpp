@@ -452,7 +452,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
         this->mMemRegion.createRegion(
             mem2, 0x2000, "CMenuKizunaTalk", 0);
-        Class_8045F858 regionHandle(&this->mMemRegion);
+        CLayoutRegionScope regionHandle(&this->mMemRegion);
         void* data = this->mFile1->getData();
         mtl::MemManager::setMemInitFlag(false);
         this->mArcAccessor = CLibLayout::createArcResourceAccessor();

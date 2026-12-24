@@ -65,8 +65,8 @@ namespace cf {
         void* mLodData;                    // 0xE4
         void* mLgtEnvData;                 // 0xE8
         CScnItemId* mIdItem;            // 0xEC map collision item (CScn::createItemId)
-        UnkClass_8047BB54 mMpf;      // 0xF0-0x2F2B
-        UnkClass_8047CD0C mNodePool;    // 0x2F2C-0x2F37 node-pool owner
+        MpfMapPart mMpf;      // 0xF0-0x2F2B
+        CWalkerSet mNodePool;    // 0x2F2C-0x2F37 node-pool owner
         u32 mMapId;                  // 0x2F38 packed map id
         IScnEnvCtl* mEnvLgtCtrl;          // 0x2F3C map env-light controller
         u8 mHasLod;                   // 0x2F40

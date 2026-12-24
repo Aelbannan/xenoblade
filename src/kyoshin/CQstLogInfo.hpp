@@ -74,7 +74,7 @@ public:
     int QstLogInfo_GetReadyMark();
     void QstLogInfo_SetQuestIdSlot(u16 val);
 
-    UnkClass_8045F564 mMemRegion;             // 0x04 - scratch region (0x10 bytes)
+    CLayoutRegion mMemRegion;             // 0x04 - scratch region (0x10 bytes)
     CFileHandle* mFileHandle;                 // 0x14 - loaded quest-log arc handle
     CFileHandle* mCommonArcHandle;               // 0x18 - common-archive handle (readCommonArchiveFile)
     u32 mArcResAcc;                              // 0x1C - ArcResourceAccessor* (raw)

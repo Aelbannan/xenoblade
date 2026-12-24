@@ -278,7 +278,7 @@ void CMainMenu::moveMain() {
 
 // File-event handler: fires when the menu
 // layout arc finished loading. Same shape as COption::OnFileEvent: open a
-// scratch heap region (RAII Class_8045F858 guard), detach the file handle,
+// scratch heap region (RAII CLayoutRegionScope guard), detach the file handle,
 // attach it to a fresh ArcResourceAccessor, build the layout + four
 // animations, bind the device font, reset text panes and animation state,
 // then build both cursors on the stack and copy them into their slots.
@@ -286,7 +286,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
     if (field_0x74 == pEventFile->mFileHandle) {
         mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0xCC00, "CMainMenu", 0);
-        Class_8045F858 memHost(&mMemRegion);
+        CLayoutRegionScope memHost(&mMemRegion);
 
         // Take ownership of the loaded file data (getData clears the handle's
         // data pointer) and release the loader's lock.

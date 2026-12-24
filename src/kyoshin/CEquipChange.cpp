@@ -47,10 +47,10 @@ CEquipChange::~CEquipChange() {}
 void CEquipChange::LoadFiles() {
     field_24 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                                 "menu/jp/EquipChange.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(field_24);
+    CDeviceFile::setHandleTailAlloc(field_24);
     field_28 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                                 "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(field_28);
+    CDeviceFile::setHandleTailAlloc(field_28);
     mItemBoxInfo.LoadFiles();
     mEquipItemBox.loadEIBFiles();
 }
@@ -1297,7 +1297,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         mRegion04.createRegion(memHandle,
                                                  0xE000, "CEquipChange", 1);
-        Class_8045F858 host(&mRegion04);
+        CLayoutRegionScope host(&mRegion04);
         CFileHandle* handle = field_24;
         data = handle->getData();
         mtl::MemManager::setMemInitFlag(false);
@@ -1363,7 +1363,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         mRegion14.createRegion(memHandle,
                                                  0x100, "CEquipChangeTex", 1);
-        Class_8045F858 host(&mRegion14);
+        CLayoutRegionScope host(&mRegion14);
         CFileHandle* handle = field_28;
         scratch = handle->getData();
         mtl::MemManager::setMemInitFlag(false);

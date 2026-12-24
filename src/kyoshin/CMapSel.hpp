@@ -46,7 +46,7 @@ public:
     void requestImage();
     void updateCursor();
 
-    UnkClass_8045F564 mMemRegion;                  // 0x04
+    CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14 - layout archive
     CFileHandle* mFileHandle2;                     // 0x18 - map image
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x1C

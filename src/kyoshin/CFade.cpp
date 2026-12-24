@@ -26,7 +26,7 @@ CFade::~CFade() {}
 void CFade::StartLoad() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
         "menu/jp/Fade.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag2(mFileHandle);
+    CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
 // per-frame update. Drive the fade-in/out animations, then refresh
@@ -117,7 +117,7 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
         // Reserve a scratch region inside the memory handle for the layout build,
         // then RAII-register it with CLibLayout (frees on scope exit).
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x400, "CFade", 0);
-        Class_8045F858 sp8(&mMemRegion);
+        CLayoutRegionScope sp8(&mMemRegion);
 
         // Detach the loaded file buffer for the layout archive.
         u8* data = static_cast<u8*>(mFileHandle->getData());

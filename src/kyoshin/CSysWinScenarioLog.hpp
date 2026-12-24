@@ -51,8 +51,8 @@ public:
 
     CFileHandle* mFileHandle74;  // 0x74 (released by closeFileHandle in Term)
     CFileHandle* mFileHandle78;  // 0x78 (released by closeFileHandle in Term)
-    /* 0x7c: UnkClass_8045F564 embedded region (dtor calls ~UnkClass_8045F564) */
-    UnkClass_8045F564 mMemRegion;
+    /* 0x7c: CLayoutRegion embedded region (dtor calls ~CLayoutRegion) */
+    CLayoutRegion mMemRegion;
     CScn* mScene;              // 0x8C owning scene (ctor param)
     /* 0x90 */ u8 mState;    // Move() state machine
     u8 _91[3];                 // 0x91-0x93

@@ -85,7 +85,7 @@ public:
     // IUIWindow (+0x00..+0x6B), IWorkEvent (+0x6C) and IScnRender (+0x70)
     // are real bases; MWCC emits their vptrs and the composite vtable.
     CScn* mScn;                              // +0x74
-    UnkClass_8045F564 mRegion;               // +0x78 real sub-object (implicit ctor/dtor)
+    CLayoutRegion mRegion;               // +0x78 real sub-object (implicit ctor/dtor)
     nw4r::lyt::AnimTransform* mAnim;         // +0x88
     // Four separate ids (not an array): the ctor's mem-initializer list
     // stores them before mItems is built (retail +0xE0..+0xEC).
@@ -166,7 +166,7 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
 // interacts with are noted on the decl.
-// UnkClass_8045F564's ctor is declared in monolib/lib/UnkClass_8045F564.hpp.
+// CLayoutRegion's ctor is declared in monolib/lib/UnkClass_8045F564.hpp.
 
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).
 // Item removal helpers (item sweeps in GetItemMulti_PruneEntries): release an entry

@@ -25,8 +25,8 @@ inline const f32 getBillboardInvCount() {
 struct MPFDrawCfg;
 struct MPFDrawSlot;
 
-// Map descriptor. Most fields are offsets from the descriptor itself.
-struct UnkDesc8047BB54 {
+// Header of a map part file (name-guess). Most fields are offsets from the descriptor itself.
+struct MpfFileHeader {
     template <typename T>
     T* getData(u32 offset) { return reinterpret_cast<T*>(reinterpret_cast<u8*>(this) + offset); }
 
@@ -54,10 +54,10 @@ struct MpfCullNode {
     f32 radius;     // 0x10
 };
 
-// Tables found through UnkDesc8047BB54::field_0x24. The offsets are relative to the descriptor.
+// Tables found through MpfFileHeader::field_0x24. The offsets are relative to the descriptor.
 struct MpfsysVtxTables {
     u32 ofsCorners;        // +0x00 billboard corner offsets
-    u32 ofsRuns;           // +0x04 UnkLayerRun records of the leaves
+    u32 ofsRuns;           // +0x04 MpfLayerRun records of the leaves
     u32 ofsChildren;       // +0x08 child numbers of the inner nodes
     u32 ofsColors;         // +0x0C RGB565 colours
     f32 mViewDistance;     // +0x10
@@ -86,12 +86,14 @@ extern ml::CVec3* sBillboardCornerTable;
 
 namespace mpfsys {
 
-class UnkClass_80471EC8 {
+// Draw state of one map part: swinging layers, layer flags, view; and the GX state shared by all.
+// (name-guess)
+class MpfDrawState {
 public:
-    bool tryAttach(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
+    bool tryAttach(MpfFileHeader* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
     void update();
-    void submitDraw(UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode);
-    void buildDisplayList(const UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 size);
+    void submitDraw(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode);
+    void buildDisplayList(const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 size);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
     void setFlag(int index);
@@ -103,8 +105,8 @@ public:
     void updateLayers();
     MpfsysLayerRec* getLayerRecord(u8 layerIndex);
     static void setupLayerDraw(s32 index, f32 scale);
-    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
-    static void pushLayerDraw(UnkDesc8047BB54* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale);
+    static void drawMapLayer(MpfFileHeader* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
+    static void pushLayerDraw(MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale);
     static void setupGfxMode0();
     static void setupGfxMode1();
     static void setupGfxMode2();
@@ -167,7 +169,7 @@ public:
 
 // mpfsys render-state globals (.sbss).  Defined in lod/code_80471450.cpp
 // (MpfTevZModeFlags in mpfsys/code_804774D0.cpp).
-extern mpfsys::UnkClass_80471EC8* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
+extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
 extern u8* sMpfDrawDataBase;                       // draw-data arena base
 extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
@@ -180,7 +182,7 @@ extern s16 MpfFogIndex;
 extern void* sLastBillDrawData;                    // data argument of the last MPFDraw call (billboards and models)
 extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag state
 // Defined in mpfsys/code_804774D0.cpp (pushLayerDraw / setupMapView publish them).
-extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (UnkClass_80471EC8::mFlags)
+extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (MpfDrawState::mFlags)
 extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
 extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
 

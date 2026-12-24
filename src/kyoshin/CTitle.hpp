@@ -16,7 +16,7 @@ namespace nw4r { namespace math { struct VEC3; } }
 /*
  * Title-screen UI widget. Layout (0x88 bytes):
  *   +0x00: vtable pointer (__vt__6CTitle, IWorkEvent-derived)
- *   +0x04: UnkClass_8045F564 scratch mem region (0x10)
+ *   +0x04: CLayoutRegion scratch mem region (0x10)
  *   +0x14: CFileHandle* - async load handle
  *   +0x18: ArcResourceAccessor* - built from the loaded arc
  *   +0x1C: u8 - layout-ready flag
@@ -120,7 +120,7 @@ public:
     virtual ~CTitle();
     virtual bool OnFileEvent(CEventFile* pEventFile) override;
 
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;
+    /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mFileHandle;
     /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x1C */ u8 field_0x1C; // 1 once the layout is built

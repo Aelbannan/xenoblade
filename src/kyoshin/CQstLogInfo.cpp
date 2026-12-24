@@ -827,7 +827,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CQstLogInfo", 0);
-        Class_8045F858 guard(&mMemRegion);
+        CLayoutRegionScope guard(&mMemRegion);
         u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();

@@ -73,7 +73,7 @@ CArtsInfo::CArtsInfo()
       mCursor(nullptr) {}
 
 // __dt__9CArtsInfoFv - destructor .text:0xAC, size 0x60. The member dtor
-// destroys the +0x5C CCur18 cursor and the +0x04 UnkClass_8045F564 member;
+// destroys the +0x5C CCur18 cursor and the +0x04 CLayoutRegion member;
 // MWCC adds the deleting-destructor flag branch around operator delete.
 CArtsInfo::~CArtsInfo() {}
 
@@ -2137,7 +2137,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
     if ((u32)field_0x14 == (u32)event->mFileHandle) {
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(),
                                 0x18000, "CArtsInfo", 0);
-        Class_8045F858 host(&mMemRegion);
+        CLayoutRegionScope host(&mMemRegion);
         // NOTE: accessor is re-read from field_0x1C at every use (retail
         // never caches it in a saved register).
         CFileHandle* fh = (CFileHandle*)field_0x14;

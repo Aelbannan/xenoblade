@@ -41,7 +41,7 @@ CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
 // ---------------------------------------------------------------------------
 // CMenuSelectShop::~CMenuSelectShop()  (us-8018b48c)
 // Complete-object dtor with delete flag. Subobjects are destroyed in reverse
-// construction order: CCur18@0xB0, CSelShopWin@0x88, UnkClass_8045F564@0x78,
+// construction order: CCur18@0xB0, CSelShopWin@0x88, CLayoutRegion@0x78,
 // then the IUIWindow base. The nested flag dispatch selects operator delete.
 // ---------------------------------------------------------------------------
 #pragma push
@@ -60,7 +60,7 @@ void CMenuSelectShop::Init() {
 
     // RAII scratch-region guard, destroyed at the end of this scope (retail
     // stack slot sp+0x8).
-    Class_8045F858 region(&mMemRegion);
+    CLayoutRegionScope region(&mMemRegion);
 
     // Rebuild the embedded shop window: construct a temp at sp+0x28, copy its
     // payload (all non-vtable fields), destroy the temp, then start loading

@@ -41,7 +41,7 @@ void CLoad::beginFileRequest() {
     mFileHandle = CDeviceFile::readFile(
         handle, "menu/jp/Load.arc", this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
-    CDeviceFile::setHandleFlag2(mFileHandle);
+    CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
 
@@ -175,7 +175,7 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1400,
                                 "CLoad", 0);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
         // Take ownership of the loaded buffer (inlined CFileHandle::getData),
         // then flush the MEM2 allocator state before building resources.

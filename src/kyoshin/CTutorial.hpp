@@ -70,8 +70,8 @@ public:
     void Tutorial_ReloadTutorialData();
 
     // IWorkEvent vptr (+0x00), then the widget data:
-    UnkClass_8045F564 mRegion0;         // 0x04 - layout build region (0x1800)
-    UnkClass_8045F564 mRegion1;         // 0x14 - data region (0x1000)
+    CLayoutRegion mRegion0;         // 0x04 - layout build region (0x1800)
+    CLayoutRegion mRegion1;         // 0x14 - data region (0x1000)
     CFileHandle* mFileHandle0;          // 0x24 - tutorial layout arc
     CFileHandle* mFileHandle1;          // 0x28 - locale-specific data
     CFileHandle* mFileHandle2;          // 0x2C - game data

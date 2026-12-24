@@ -228,8 +228,8 @@ public:
     int useEIBSelectedItem();
     char* getEIBPageHint();
 
-    UnkClass_8045F564 mRegion04;              // 0x04
-    UnkClass_8045F564 mRegion14;              // 0x14
+    CLayoutRegion mRegion04;              // 0x04
+    CLayoutRegion mRegion14;              // 0x14
     CFileHandle* field_24;                    // 0x24 file handle 1
     CFileHandle* field_28;                    // 0x28 file handle 2
     CFileHandle* field_2C;                    // 0x2C file handle 3

@@ -38,7 +38,7 @@ public:
     void ExWin_AdvanceEnter();
     void ExWin_AdvanceExit();
 
-    UnkClass_8045F564 mMemRegion;                 // 0x04
+    CLayoutRegion mMemRegion;                 // 0x04
     CFileHandle* mFileHandle;                      // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor;     // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C

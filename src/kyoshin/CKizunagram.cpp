@@ -1451,12 +1451,12 @@ void CKizunagram::loadKizBindFiles() {
                                             "menu/jp/tpl/KizunaFaceData.arc",
                                             this, 0, 0);
     field2C = h2;
-    CDeviceFile::setHandleFlag2(h2);
+    CDeviceFile::setHandleOptimalAlloc(h2);
     CFileHandle* h1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             "menu/jp/Kizunagram.arc",
                                             this, 0, 0);
     field28 = h1;
-    CDeviceFile::setHandleFlag2(h1);
+    CDeviceFile::setHandleOptimalAlloc(h1);
 }
 
 
@@ -1780,7 +1780,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
     if (field28 == pEventFile->mFileHandle) {
         mMemRegionA.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
                                  "CKizunagram", 0);
-        Class_8045F858 host(&mMemRegionA);
+        CLayoutRegionScope host(&mMemRegionA);
         void* fileData = field28->getData();
         mtl::MemManager::setMemInitFlag(false);
         // Store the accessor straight into the field and re-load it from there
@@ -1810,7 +1810,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
                                  "CKizunagram_tex", 0);
         // Retail quirk: the branch-2 guard is still constructed against
         // mMemRegionA (r31+8), not the region just created.
-        Class_8045F858 host(&mMemRegionA);
+        CLayoutRegionScope host(&mMemRegionA);
         void* fileData = field2C->getData();
         mtl::MemManager::setMemInitFlag(false);
         field34 = CLibLayout::createArcResourceAccessor();

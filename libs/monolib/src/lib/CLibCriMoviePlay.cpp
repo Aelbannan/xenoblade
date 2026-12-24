@@ -17,8 +17,6 @@
 using namespace mtl;
 using namespace ml;
 
-// Singleton instance pointer (sbss: spCLibCriMoviePlayInstance). Alias keeps the human
-// name in source while MWCC emits the retail linker symbol.
 #define sInstance spCLibCriMoviePlayInstance
 CLibCriMoviePlay* spCLibCriMoviePlayInstance = nullptr;
 
@@ -28,9 +26,6 @@ extern "C" {
     extern f32 identity__Q22ml6CMat34[12]; // ml::CMat34::identity matrix
 }
 
-// ============================================================================
-// Constructor (us-8045dcb0)
-// ============================================================================
 CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mStreamIdCounter(0), mPlaybackState(false), mPauseCounter(0) {
     sInstance = this;
@@ -44,10 +39,6 @@ CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
     mEntries[3].mFlags = 3;
 }
 
-// ============================================================================
-// Destructor (us-8045dd94)
-// CLibCriMoviePlay::~CLibCriMoviePlay()
-// ============================================================================
 CLibCriMoviePlay::~CLibCriMoviePlay() {
     // Clear singleton
     sInstance = nullptr;
@@ -56,13 +47,7 @@ CLibCriMoviePlay::~CLibCriMoviePlay() {
     // order: CDeviceVICb (at 0x1C4) first, then CWorkThread.
 }
 
-// ============================================================================
-// setupMovieGfx (us-8045de04)
-// Sets up the GX TEV pipeline for movie rendering (YUV->RGB).
-// Retail ABI: (r3 = stage-1 tex map, r4 = stage-0/2 tex map); the caller
-// passes (GX_TEXMAP0, GX_TEXMAP1). The TEVREG1/KColor structs are filled
-// with direct word copies from the sdata2 pool.
-// ============================================================================
+// Sets up the TEV stages that convert YUV to RGB.
 void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int texMapStage02) {
     GXSetNumTexGens(2);
 
@@ -111,9 +96,7 @@ void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int tex
     GXSetTevSwapMode(GX_TEVSTAGE3, GX_TEV_SWAP0, GX_TEV_SWAP0);
     GXSetTevKColorSel(GX_TEVSTAGE3, GX_TEV_KCSEL_K3);
 
-    // YUV -> RGB conversion constants.
-    // NOTE: the TEVREG1 enum value in this header tree is off by one from
-    // retail.
+    // YUV to RGB conversion constants
     GXColorS10 tevColor = { -111, 0, -138, 68 };
     GXSetTevColorS10(GX_TEVREG0, tevColor);
 
@@ -135,11 +118,6 @@ void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int tex
     GXSetNumIndStages(0);
 }
 
-// ============================================================================
-// findFreeEntry (us-8045e1c8)
-// CLibCriMoviePlay::findFreeMovieEntry()
-// Returns pointer to first free movie entry, or NULL if none available
-// ============================================================================
 MovieEntry* CLibCriMoviePlay::findFreeMovieEntry() {
     if (sInstance == nullptr) return nullptr;
 
@@ -159,12 +137,7 @@ MovieEntry* CLibCriMoviePlay::findFreeMovieEntry() {
     return nullptr;
 }
 
-// ============================================================================
-// startMovie (us-8045e278)
-// CLibCriMoviePlay::startMovie()
-// Starts movie playback with given parameters
-// Returns stream ID on success, -1 on failure
-// ============================================================================
+// Returns the stream ID, or -1 on failure.
 int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
                                   u32 allocHandle2, bool globalPause,
                                   bool waitFinish) {
@@ -191,7 +164,6 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
         return -1;
     }
 
-    // Create the CRI player and register the movie name
     entry->mPlyHandle = mwPlyCreateSofdec(&entry->mCrePrm);
 
     entry->mFilenameLen = strlen(filename);
@@ -385,7 +357,6 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 
-        // Retail GX_QUADS is 0x98 (vendored enum differs)
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
 
         GXPosition3s16(rect.mPos.x, rect.mPos.y, 0);
@@ -424,11 +395,6 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
     return false;
 }
 
-// ============================================================================
-// wkUpdate (us-8045eb54)
-// CLibCriMoviePlay::wkUpdate()
-// Main update loop - processes movie playback state
-// ============================================================================
 void CLibCriMoviePlay::wkUpdate() {
     bool hasActive = false;
     MovieEntry* entry = &mEntries[0];
@@ -492,10 +458,6 @@ void CLibCriMoviePlay::wkUpdate() {
     mPlaybackState = hasActive;
 }
 
-// ============================================================================
-// wkStandbyLogin (us-8045ed1c)
-// CLibCriMoviePlay::wkStandbyLogin()
-// ============================================================================
 bool CLibCriMoviePlay::wkStandbyLogin() {
     // Initialize SFD effects with the TV-format frame rate
     MwsfdInitPrm prm;
@@ -523,10 +485,6 @@ inline bool CLibCriMoviePlay::hasActiveMovie() {
     return false;
 }
 
-// ============================================================================
-// wkStandbyLogout (us-8045ed88)
-// CLibCriMoviePlay::wkStandbyLogout()
-// ============================================================================
 bool CLibCriMoviePlay::wkStandbyLogout() {
     // Refuse to log out unless this thread has no children left
     if (mChildren.begin() == mChildren.end()) {
@@ -555,11 +513,7 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
     return false;
 }
 
-// ============================================================================
-// updateMovies (us-8045eeb0)
-// CLibCriMoviePlay::viBeforeDrawDone()
-// Updates texture buffers for all active movie entries
-// ============================================================================
+// Updates the textures of the running movies.
 void CLibCriMoviePlay::viBeforeDrawDone() {
     MovieEntry* entry = mEntries;
 
@@ -683,11 +637,6 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
 void CLibCriMoviePlay::viAfterDrawDone() {
 }
 
-// ============================================================================
-// getWorkSize (us-8045f20c)
-// CLibCriMoviePlay::getMovieWorkSize()
-// Calculates required work buffer size for movie playback
-// ============================================================================
 int CLibCriMoviePlay::getMovieWorkSize() {
     MwsfdCrePrm prm;
     memset(&prm, 0, sizeof(prm));
@@ -714,11 +663,6 @@ inline void CLibCriMoviePlay::updatePause(MovieEntry* entry) {
     mwPlyPause(ply, pause);
 }
 
-// ============================================================================
-// OnPauseTrigger (us-8045f27c)
-// CLibCriMoviePlay::OnPauseTrigger(bool pause)
-// Handles pause trigger events
-// ============================================================================
 void CLibCriMoviePlay::OnPauseTrigger(bool pause) {
     if (pause) {
         mPauseCounter++;

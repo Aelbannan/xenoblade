@@ -58,7 +58,7 @@ inline bool cf::CtrlMovePC::ensureTask() {
     if (mTask == NULL) {
         cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != NULL) {
-            UnkClass_8047CD0C* pool = &gm->mNodePool;
+            CWalkerSet* pool = &gm->mNodePool;
             if (pool != NULL && pool->mData != NULL) {
                 mTask = pool->allocFreeNode();
                 if (mTask != NULL) {
@@ -78,7 +78,7 @@ inline void cf::CtrlMovePC::releaseTask() {
     if (mTask != 0) {
         cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            UnkClass_8047CD0C* p = &gm->mNodePool;
+            CWalkerSet* p = &gm->mNodePool;
             if (p != 0) {
                 p->releaseNode(mTask);
             }

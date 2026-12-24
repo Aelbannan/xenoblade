@@ -149,7 +149,7 @@ public:
           mAnim3(NULL), mAnimDoneFlag(1), mState(0) {}
     virtual ~CPcSelectCursor01();
 
-    UnkClass_8045F564 mMemRegion;         // 0x04 scratch region (0x10 bytes)
+    CLayoutRegion mMemRegion;         // 0x04 scratch region (0x10 bytes)
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x14
     nw4r::lyt::Layout* mLayout;           // 0x18
     nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
@@ -197,7 +197,7 @@ public:
 
     // IWorkEvent @0x58; IScnRender @0x5c (extab)
     CScn* mScn; // 0x60
-    UnkClass_8045F564 mMemRegion; // 0x64
+    CLayoutRegion mMemRegion; // 0x64
     CMenuBattlePlayerStateSlot mSlots[3]; // 0x74
     f32 mFullHpTimer; // 0x7c4: full-HP hold timer
     u8 mFullHpSoundPlayed; // 0x7c8: once-guard for playUISound(0x9a)

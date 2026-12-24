@@ -44,7 +44,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    UnkClass_8045F564 mMemRegion;       // 0x74 layout-build region
+    CLayoutRegion mMemRegion;       // 0x74 layout-build region
     CScn* mScene;                       // 0x84 owning scene
     CTagProcessorSE* mTagProcessor;              // 0x88 tag processor (0x840 heap block)
     nw4r::lyt::AnimTransform* mIntroAnim;       // 0x8C window intro animation (_in.brlan)

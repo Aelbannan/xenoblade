@@ -129,9 +129,7 @@
   "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
    "c_style_ptr_cast": 23
   },
-  "libs/monolib/include/monolib/core/CSchedule.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/core/CSchedule.hpp": {},
   "libs/monolib/include/monolib/core/CScheduleItem.hpp": {},
   "libs/monolib/include/monolib/core/CScriptCode.hpp": {},
   "libs/monolib/include/monolib/core/CSplitFrame.hpp": {},
@@ -142,12 +140,9 @@
   "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
   "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
+  "libs/monolib/include/monolib/core/ScheduleList.hpp": {},
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
-   "c_style_ptr_cast": 1,
-   "void_ptr": 3
-  },
-  "libs/monolib/include/monolib/core/code_804E36DC.hpp": {
-   "extern_c_nonlbl_decl": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/include/monolib/core/code_804F0258.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -173,7 +168,7 @@
    "void_ptr": 5
   },
   "libs/monolib/include/monolib/device/CDeviceFontInfoRom.hpp": {
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp": {
    "void_ptr": 1
@@ -234,11 +229,9 @@
   "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/lib/UnkClass_80460308.hpp": {},
   "libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp": {
-   "extern_c_nonlbl_decl": 6,
-   "hand_libc_extern": 1,
-   "void_ptr": 5
+   "extern_c_nonlbl_decl": 5,
+   "void_ptr": 4
   },
   "libs/monolib/include/monolib/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/include/monolib/lod/CTaskLOD.hpp": {
@@ -486,7 +479,6 @@
   "libs/monolib/include/monolib/work/CWorkThreadSystem.hpp": {},
   "libs/monolib/include/monolib/work/CWorkUtil.hpp": {},
   "libs/monolib/include/monolib/work/IWorkEvent.hpp": {},
-  "libs/monolib/include/monolib/work/UnkStruct_80438AF0.hpp": {},
   "libs/monolib/src/coli/CColiProc.cpp": {
    "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 18,
@@ -549,7 +541,6 @@
   },
   "libs/monolib/src/core/CRsrc.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "reinterpret_cast": 2,
    "void_ptr": 5
   },
   "libs/monolib/src/core/CRsrcData.cpp": {
@@ -558,8 +549,7 @@
   "libs/monolib/src/core/CSchedAnimItem.cpp": {},
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 2,
-   "ptr_arith": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/core/CScriptCode.cpp": {
    "c_style_prim_ptr_cast": 5,
@@ -579,16 +569,14 @@
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
-   "extern_c_nonlbl_def": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 10,
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 7,
    "pseudo_member": 2,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 1,
-   "void_ptr": 6
+   "void_ptr": 1
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -624,13 +612,10 @@
    "reinterpret_cast": 1,
    "void_ptr": 3
   },
-  "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {
-   "c_style_ptr_cast": 5
-  },
+  "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {},
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 4,
-   "void_ptr": 5
+   "c_style_prim_ptr_cast": 3,
+   "void_ptr": 6
   },
   "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
   "libs/monolib/src/device/CDeviceGX.cpp": {
@@ -671,7 +656,7 @@
    "extern_cpp_decl": 1
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 5,
    "extern_c_nonlbl_decl": 2
   },
@@ -728,7 +713,7 @@
    "goto_count": 2
   },
   "libs/monolib/src/lib/UnkClass_80460C34.cpp": {
-   "cpp_undef": 9,
+   "c_style_ptr_cast": 1,
    "goto_count": 7
   },
   "libs/monolib/src/lib/inftrees.cpp": {},
@@ -7247,6 +7232,30 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "delegate of the resource object is a packed buffer"
+  },
+  {
+   "tu": "libs/monolib/src/device/CDeviceFontLayer.cpp",
+   "metric": "void_ptr",
+   "from": 5,
+   "to": 6,
+   "date": "2026-12-24",
+   "reason": "allocCommand has a local `void* cmd`, so that it can use push_back of the list instead of a copy of it"
+  },
+  {
+   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 5,
+   "to": 6,
+   "date": "2026-12-24",
+   "reason": "one byte base for the file-relative offsets of an effect entry (EffEmitterOffsets, EffNodeOffsets)"
+  },
+  {
+   "tu": "libs/monolib/src/lib/UnkClass_80460C34.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "zlib's own cast of the zalloc result to inflate_state*, now that the state has its type"
   }
  ]
 }

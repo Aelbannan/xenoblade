@@ -282,7 +282,7 @@ public:
     int thunk1b8_CSysWin_getUnk34();
 
     u8 _pad4[0x4];               // +0x004..0x007
-    UnkClass_8045F564 mUnk8;     // +0x008 - embedded mem-region class (0x10 bytes)
+    CLayoutRegion mUnk8;     // +0x008 - embedded mem-region class (0x10 bytes)
     CFileHandle* field_18;                // +0x018
     CFileHandle* field_1C;                // +0x01C
     nw4r::lyt::ArcResourceAccessor* field_20;                // +0x020

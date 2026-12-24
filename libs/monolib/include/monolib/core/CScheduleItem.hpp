@@ -2,43 +2,52 @@
 
 #include <types.h>
 #include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/EffResType.hpp"
 
 struct CEffectObj; // effect object (monolib/effect/CEffectObj.hpp)
 
-// Forward declarations
 struct CSchedule;
 struct ScheduleEntry;
 
-// Pool-managed schedule item (0x58 bytes, pool at lbl_eu_80661718, stride 0x58).
-// Allocated/looked up via handles through SchedItem_FetchByHandle.
+// Effect object of an item. The offsets count from the schedule table.
+struct CItemEntry {
+    s16 mStartFrame;           // 0x00: first spawn frame (0x4000 = end of the list)
+    s16 mEndFrame;             // 0x02
+    EffResU16 mEmitterOffset;  // 0x04: EffEmitterOffsets
+    EffResU16 mNodeOffset;     // 0x06: EffNodeOffsets
+    u8 mSelect;                // 0x08: EffObjFlags::mSelect
+    u8 _09;                    // 0x09
+    s16 mParentIndex;          // 0x0A: entry whose nodes this effect spawns from (negative = none)
+    u8 _0C;                    // 0x0C
+    u8 mPriority;              // 0x0D
+    u8 mBlob0E;                // 0x0E
+    u8 mBlob0F;                // 0x0F
+    EffResU16 mRangeOffset;    // 0x10: EffRangeTable
+    EffResU16 mFadeOffset;     // 0x12: EffFadeTable
+    u8 _14[2];                 // 0x14
+};
+
+// Item of a schedule: up to 32 effect objects that start together.
+// Kept in a pool, see SchedItem_FetchByHandle.
 struct CScheduleItem {
-    u8* mEntryData;   // 0x00: pointer to entry blob (NULL when free)
+    CItemEntry* mEntryData; // 0x00: one entry per effect object (NULL when free)
     u8 mFlags;        // 0x04: bit 0x80 = entries loaded
-    u8 _pad05;        // 0x05
+    u8 _05;           // 0x05
     u16 mLifetime;    // 0x06: frame lifetime limit (0 = unlimited)
     s16 mSlots[32];   // 0x08: effect object handles
     u8 mCount;        // 0x48: number of active slots
-    u8 _pad49[3];     // 0x49
+    u8 _49[3];        // 0x49
     CSchedule* mOwner;  // 0x4C: owning CSchedule
     s16 mPoolIndex;   // 0x50: index in the pool (-1 = free)
-    u8 _pad52[6];     // 0x52
+    u8 _52[6];        // 0x52
     void LoadSlots(ScheduleEntry* entries, CSchedule* sched);
     void StepSlots(f32 delta);
     // True when a live slot object has the given handle as its parent.
     inline bool IsReferenced(const s16& handle) const;
     int TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched);
     void FeedDistance(f32 delta, CSchedule* sched);
-    void ClearSlots();
-    void ReleaseSlots();
-    int InitFromData(u8* base, const ScheduleEntry* data, CSchedule* owner);
+    void clear();
+    void release();
+    int InitFromData(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner);
     void ReleaseObjects();
 };                  // size 0x58
-
-// One 0x16-byte entry inside an item entry blob. Terminator: mType == 0x4000.
-struct CItemEntry {
-    s16 mType;      // 0x00
-    u8 _pad02[8];   // 0x02
-    s16 mSlotIndex; // 0x0A: referenced slot index (negative = none)
-    u8 _pad0C[0x0A]; // 0x0C
-};                  // size 0x16
-

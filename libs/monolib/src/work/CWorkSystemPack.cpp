@@ -1,6 +1,4 @@
-// Pack / arc file registry: CWorkSystemPack and the two item classes it lists.
-// One retail TU: all three share one string pool (retail @stringBase0, after the
-// typestrs of CArcItem) and the pack work-memory handle.
+// CWorkSystemPack, the registry of pack and arc files, and its two item classes.
 
 #include <harness_catalog.h>
 #include <cstring>
@@ -23,13 +21,8 @@ CWorkSystemPack* sWorkSystemPackInstance;
 const char* const* spPkhFilenamesArray;
 const char* const* spStaticArcFilenames[2];
 
-// Base ctor runs in the init list (retail emits the plain __ct__11CWorkThread
-// bl with capacity 0); the class is novtable so the retail vtable is stored
-// manually (CWorkSystemCache pattern).
 CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0) {
-    // The polymorphic class's vptr is installed by the compiler-generated
-    // prologue; the reslist member ctors then run in declaration order.
     sWorkSystemPackInstance = this;
     mType = CWorkThread::THREAD_CWORKSYSTEMPACK;
 
@@ -37,8 +30,7 @@ CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
     mArcList.reserve(CWorkThreadSystem::getWorkMem(), 1);
     mPackList.reserve(CWorkThreadSystem::getWorkMem(), 16);
 
-    // Register the static arc / pkh filename tables (both NULL-terminated).
-    // 'it = p - 1; while (*++it)' reproduces retail's subi/lwzu walk rotation.
+    // Files that are always registered.
     const char* const* p = spStaticArcFilenames[0];
     if (p != 0) {
         const char* const* it = p - 1;
@@ -62,8 +54,6 @@ CWorkSystemPack::~CWorkSystemPack() {
 // name-guess: CDeviceFileCri::getFileSize() returns the result. Size in bytes of
 // the file pPath, from the arcs or from the pack pName; -1 if neither holds it.
 s32 CWorkSystemPack::getPackFileSize(const char* pName, const char* pPath) {
-    // Declared last-to-first: MWCC assigns stack slots in reverse declaration
-    // order, so this yields retail's 0x8/0xc/0x10/0x14/0x18 slot layout.
     const char* pkbPath; // 0x18
     u32 sector;          // 0x14
     u32 fileId;          // 0x10
@@ -79,10 +69,6 @@ s32 CWorkSystemPack::getPackFileSize(const char* pName, const char* pPath) {
     return -1;
 }
 
-// Walk the pack list, comparing each item's base name against pName. Returns
-// the lookupFile() result (found flag) for the matching item, or 0 if no item
-// matches.
-// Retail's addic/subfe setnz bool tail is the -O4,s (unit flag) signature.
 bool CWorkSystemPack::findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
                                    u32* outEntryId, u32* outIndex, u32* outFileId) {
     PackItemListNode* sentinel;
@@ -103,11 +89,6 @@ bool CWorkSystemPack::findPackFile(const char* pName, const char* pPath, const c
     return false;
 }
 
-// Static lookup: walk the singleton's circular pack-item list (head at
-// +0x1E8, nodes link via +0, item pointer at +8) and forward to the first
-// item's findFileEntry when the list is non-empty.
-// keeps retail's out-of-line bl - without it -inline auto
-// folds this small helper into getPackFileSize above.
 bool CWorkSystemPack::findPackResource(const char* pPath, void** pOutData, u32* pOutSize) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     ArcItemList::iterator it = sys->mArcList.begin();
@@ -127,11 +108,8 @@ void CWorkSystemPack::SaveStaticArcFilenameStringPtr(const char* const* pFilenam
     spStaticArcFilenames[0] = pFilenameStr;
 }
 
-// Register one static pkh filename: pick the lowest partition index not yet
-// used by any pack item, construct the CPackItem, and push it onto the singleton's pack list (first free slot).
+// The item gets the lowest partition index not in use.
 void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
-    // No local singleton copy: retail reloads sWorkSystemPackInstance (SDA) at each
-    // use site, keeping only pName/langOverride/i/newItem in callee-saved regs.
     int i = 0;
     PackItemListNode* sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
     while (true) {
@@ -153,9 +131,6 @@ void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
     sWorkSystemPackInstance->mPackList.push_back(newItem);
 }
 
-// Register one static arc filename: normalize the path through CDeviceFile::substLangPath,
-// construct a CArcItem from the work region, and push it onto the singleton's
-// arc list.
 void CWorkSystemPack::registerArcFile(const char* pPath) {
     ml::FixStr<0x100> str = pPath;
     CDeviceFile::substLangPath(str.mString);
@@ -164,8 +139,6 @@ void CWorkSystemPack::registerArcFile(const char* pPath) {
     sWorkSystemPackInstance->mArcList.push_back(new (CWorkThreadSystem::getWorkMem()) CArcItem(pStr));
 }
 
-// Remove the pack item whose base name matches pName from the pack list,
-// destroying the item (vtable+8 call) and unlinking its node.
 void CWorkSystemPack::removePackFile(const char* pName) {
     PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
     PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
@@ -287,9 +260,6 @@ bool CWorkSystemPack::wkStandbyLogin() {
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogin();
 }
 
-// Logout gate: notify every pack/arc item via its vtable+8 destroy hook (the
-// nested double null-check mirrors the retail source shape), then clear both
-// lists, release their node arrays and the pack work-memory region.
 bool CWorkSystemPack::wkStandbyLogout() {
     PackItemListNode* node = mPackList.mStartNodePtr->mNext;
     while (node != mPackList.mStartNodePtr) {
@@ -318,7 +288,6 @@ bool CWorkSystemPack::wkStandbyLogout() {
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogout();
 }
 
-// optimize_for_size on: retail prologue saves r29-r31 via stmw, not stw
 CPackItem::CPackItem(const char* name, int partitionId, int langOverride) :
 mBaseName(),
 mPkbFilename(),
@@ -381,7 +350,7 @@ void CPackItem::update(){
             }
             
             mFileHandle = CDeviceFile::readFile(sWorkPackMemHandle, mFilePath, this, 0, 0);
-            CDeviceFile::setHandleParam(mFileHandle, mtl::MemManager::getHandleMEM2());
+            CDeviceFile::addHandleFallback(mFileHandle, mtl::MemManager::getHandleMEM2());
             
             if(mLangOverride >= 0){
                 CDeviceFile::clearLangOverride();
@@ -525,7 +494,6 @@ void CPackItem::setupHashTable() {
 bool CPackItem::OnFileEvent(CEventFile* pEventFile){
     if(pEventFile->mFileHandle == mFileHandle){
         if(pEventFile->unk0 == 1){
-            // Local void* is required for matching (R7 overrides R1/R3)
             void* data = mFileHandle->mData;
             mFileHandle->mData = nullptr;
             mPackHeader = static_cast<PackHeader*>(data);
@@ -581,7 +549,6 @@ bool CPackItem::calculatePackFileHash(const char* filename){
     return true;
 }
 
-// Retail prologue saves r30+r31 via stmw (-O4,s unit).
 CArcItem::CArcItem(const char* pFilename) :
 mBaseName(),
 mFileHandle(nullptr),

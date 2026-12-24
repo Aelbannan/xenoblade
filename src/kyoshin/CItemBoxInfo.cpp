@@ -228,16 +228,16 @@ void CItemBoxPage::Reset() {
 CItemBoxInfo::~CItemBoxInfo() {}
 
 
-// The setHandleFlag1 call reuses the readFile result in r3.
+// The setHandleTailAlloc call reuses the readFile result in r3.
 void CItemBoxInfo::LoadFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     CFileHandle* fh1 = CDeviceFile::readFile(handle, "menu/jp/ItemBoxInfo.arc", reinterpret_cast<IWorkEvent*>(this), 0, 0);
     mFileHandle1 = fh1;
-    CDeviceFile::setHandleFlag1(fh1);
+    CDeviceFile::setHandleTailAlloc(fh1);
     handle = mtl::MemManager::getHandleMEM2();
     CFileHandle* fh2 = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", reinterpret_cast<IWorkEvent*>(this), 0, 0);
     mFileHandle2 = fh2;
-    CDeviceFile::setHandleFlag1(fh2);
+    CDeviceFile::setHandleTailAlloc(fh2);
 }
 
 void CItemBoxInfo::UpdateAnims() {
@@ -3362,7 +3362,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
     if (mFileHandle1 == fh) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x14000,
                                       "CItemBoxInfo", 1);
-        Class_8045F858 host(&mRegion1);
+        CLayoutRegionScope host(&mRegion1);
         data = (u8*)mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -3603,7 +3603,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
     if (mFileHandle2 == fh) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfoTex", 1);
-        Class_8045F858 host(&mRegion2);
+        CLayoutRegionScope host(&mRegion2);
         texData = (u8*)mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
@@ -5873,7 +5873,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
     if (mFileHandle1 == fh) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000,
                                       "CItemBoxInfo2", 1);
-        Class_8045F858 host(&mRegion1);
+        CLayoutRegionScope host(&mRegion1);
         data = (u8*)mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -6093,7 +6093,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
     if (mFileHandle2 == fh) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfo2Tex", 1);
-        Class_8045F858 host(&mRegion2);
+        CLayoutRegionScope host(&mRegion2);
         texData = (u8*)mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();

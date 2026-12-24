@@ -7,7 +7,6 @@
 #include "monolib/scn/CScn.hpp"
 #include <string.h>
 #include <monolib/math.hpp>
-#include <monolib/core/code_804E36DC.hpp>
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
 #include <nw4r/g3d/g3d_scnmdl.h>

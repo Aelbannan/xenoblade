@@ -39,7 +39,7 @@ public:
     void PTGaugeIdlAct(s32 partyVal);
 
     CScn* mScn; // 0x60 -- owning scene; addRenderCB target in Init
-    UnkClass_8045F564 mLayoutMem; // 0x64 -- layout memory region
+    CLayoutRegion mLayoutMem; // 0x64 -- layout memory region
     nw4r::lyt::Layout* mLayout; // 0x74 -- layout draw target
     nw4r::lyt::AnimTransform* mAnimDefault; // 0x78 -- main animation (PTGauge_00)
     nw4r::lyt::AnimTransform* mAnimOpen; // 0x7C -- open animation (PTGauge_01)

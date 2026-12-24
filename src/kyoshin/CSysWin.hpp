@@ -42,7 +42,7 @@ public:
     // "nul_proportion" pane.
     static nw4r::math::VEC3 getPaneScreenPos(CSysWin* window, u8 idx);
 
-    UnkClass_8045F564 mMemRegion;     // +0x04 - scratch region for layout build
+    CLayoutRegion mMemRegion;     // +0x04 - scratch region for layout build
     CFileHandle* mFileHandle;         // +0x14 - loaded System.arc file handle
     CTagProcessor* mTagProcessor;     // +0x18 - window tag processor (allocated in OnFileEvent)
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // +0x1C - System.arc resource accessor

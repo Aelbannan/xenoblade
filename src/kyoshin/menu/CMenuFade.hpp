@@ -27,7 +27,7 @@ public:
     static CMenuFade* create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
 
     CScn* mScn;                                 // 0x60
-    UnkClass_8045F564 mLayoutMem;               // 0x64
+    CLayoutRegion mLayoutMem;               // 0x64
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimDefault;     // 0x78
     float mCurrFrame;                           // 0x7c - current animation frame (passed to SetFrame; Init sets it from mState, Move advances it)

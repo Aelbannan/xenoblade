@@ -73,7 +73,7 @@ public:
     static CMenuBattleDamage* create(CProcess* parent, CScn* scene);
 
     CScn* mScn;                   // 0x60 owning scene
-    UnkClass_8045F564 mMemRegion; // 0x64 layout memory region
+    CLayoutRegion mMemRegion; // 0x64 layout memory region
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries
     u8 mDamageType;               // 0x774 (BtlDmg_SetDamageType setter)
     u8 mDamageDir;                // 0x775 (BtlDmg_SetDamageDir setter)

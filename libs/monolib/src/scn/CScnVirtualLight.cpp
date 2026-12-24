@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnVirtualLight
-// Replace stubs with high-level C/C++ during decomp.
+// Like CScnFilterMan, this file was built with inlining off.
 
 #include <harness_catalog.h>
 #include "libs/monolib/src/scn/CScnVirtualLight.hpp"
@@ -14,19 +13,6 @@
 #include "monolib/math/CVec4.hpp"
 #include <new>
 
-// Retail builds this TU with inlining off (like CScnFilterMan): every inline
-// it uses - ml::CCol4(), CLight::~CLight, the reslist<CVirtualLightObj*>
-// members and iterators, std::find - is emitted out of line after its first
-// caller. The reslist dtors / vtables are the kept copies in
-// kyoshin/CTimeLightGrp.cpp.
-
-// CScnVirtualLight constructor: stores the scene pool, seeds the allocation
-// handle to INVALID, default-constructs the four reslists and the three blend
-// colours, arms the enabled byte, then fetches the pool's ALLOC_HANDLE through
-// CScn::getRoot + the vtable+0x2C virtual and creates the manager
-// region. The reslists reserve 8/8/8/2 nodes, the CLight[0x80] / LightObj[0x80]
-// arrays are built with __construct_new_array and cross-linked via setObj, the
-// 128-slot allocation is created, and the lights are initialized by initLights.
 CScnVirtualLight::CScnVirtualLight(CScn* scene)
     : mScene(scene), value08(mtl::INVALID_HANDLE), enabled(1), valueD4(5.0f) {
     this->value08 = mtl::MemManager::create(scene->getRoot()->getBaseHandle(), 0x10000, "VLGT Mem");
@@ -148,13 +134,7 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
     }
 }
 
-// Retail CScnVirtualLight::initLights: reset the manager (CScnVirtualLight::reset), then build the
-// light slots. Each slot is a pair of vector builders - a vec3 direction
-// (the CVec3(x, y, z) ctor) and a vec4 color (ml::CCol4) - feeding
-// CScnVirtualLight::addAmb0C (ambient) / CScnVirtualLight::addDir0C (directional); the +0x4C/+0x2C/
-// +0x6C reslists share the sVlBlendVec vec4 (CScnVirtualLight::addAmb4C/DE0/DFC).
-// Ends by seeding the blend fields (+0x8C/+0x9C/+0xAC) with the AA14 vec4
-// and the +0xBC factor with AA24.
+// Default lights: one ambient and one directional set.
 void CScnVirtualLight::initLights() {
     reset(NULL);
     addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
@@ -184,8 +164,6 @@ void CScnVirtualLight::addAmb0C(const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(this, &res_0C, arg, val);
 }
 
-// scnVlDirFromVec variant: also passes a 3-float `val` (direction) in r6, and an
-// f32 scalar in f1 (see scnVlDirFromVec's own body for how it consumes them).
 void CScnVirtualLight::addDir0C(const ml::CCol4& arg, const ml::CVec3& val, f32 value) {
     scnVlDirFromVec(this, &res_0C, arg, &val, value);
 }
@@ -206,15 +184,8 @@ void CScnVirtualLight::addAmb6C(const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(this, &res_6C, arg, val);
 }
 
-// Retail CScnVirtualLight::initLights2: richer sibling of CScnVirtualLight::initLights - five directional
-// slots built from (vec3 direction times 4 with the CVec3 operators, which
-// -inline off calls out of line, vec4 color via ml::CCol4) before the shared
-// sVlBlendVec vec4 feeds CScnVirtualLight::addAmb4C/DE0/DFC, plus the same blend
-// seed tail.
+// Default lights with five directional ones.
 void CScnVirtualLight::initLights2() {
-    // No named local for the B60C result feeding CScnVirtualLight::addDir2C: as a nested
-    // call temp it gets its own callee-saved register (r31), leaving r30 for
-    // the sVlBlendVec address constant, matching retail.
 
     reset(NULL);
     addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
@@ -246,10 +217,7 @@ void CScnVirtualLight::initLights2() {
     field_0xBC = 0.0f;
 }
 
-// Creates a CVirtualLightAmb for the given light-data field and initializes it
-// from `data` (4 words) and `val`, returning the new light. Wrapper family:
-// CScnVirtualLight::addAmb0C/DD4/DE0/DFC. extern "C" keeps the caller relocs (and the
-// emitted symbol) flat; taking &ptr pins the light to the frame like retail.
+// Adds an ambient light to `list`.
 extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, reslist<CVirtualLightObj*>* list,
                                            const ml::CCol4& data, f32 val) {
     CVirtualLightAmb* ptr;
@@ -260,11 +228,7 @@ extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, reslist<
     return ptr;
 }
 
-// Creates a CVirtualLightDir for the given light-data field and initializes it
-// from `data` (4 words), `val1` and the two direction floats, returning the
-// new light. Sibling of scnVlCreateAmb (amb variant); the if/else phi shape
-// pins the store to the merge point like retail. The bl from
-// scnVlDirFromVec out-of-line (retail calls it).
+// Adds a directional light to `list`.
 CVirtualLightDir* CScnVirtualLight::createDir(reslist<CVirtualLightObj*>* list, const ml::CCol4& data,
                                              f32 val1, f32 val2, f32 val3) {
     CVirtualLightDir* ptr;
@@ -276,13 +240,7 @@ CVirtualLightDir* CScnVirtualLight::createDir(reslist<CVirtualLightObj*>* list, 
     return ptr;
 }
 
-// Same family as scnVlCreateAmb but with the extra 3-float `val` pointer (r6)
-// and the f32 scalar in f1; creates+initializes the light object at `field`.
-// Direction-vector -> dir-light angles (cfCam_vecToAngles family):
-// t1 = mulSda(-atan2(-x, z)), len = sqrt(x*x + z*z) feeds the second atan2
-// as t2 = mulSda(atan2(-y, len)). Passing z/len explicitly is what makes
-// MWCC hoist the z load (f2) up front and keep the fmr f2,f1 of the sqrt
-// result like retail.
+// Adds a directional light that shines along `val`; its angles are taken from the vector.
 extern "C" CVirtualLightDir* scnVlDirFromVec(CScnVirtualLight* lightMgr, reslist<CVirtualLightObj*>* list,
                                             const ml::CCol4& data, const ml::CVec3* val, f32 value) {
     f32 t1 = ml::math::radToDeg(-ml::math::atan2Rad(-val->x, val->z));
@@ -305,13 +263,7 @@ void CScnVirtualLight::applyDir4C(const ml::CCol4* src, f32 value) {
     field_0xAC = field_0x8C;
 }
 
-// Apply `value` and the source vec4 `src` to every armed dir light in the
-// +0x6C reslist (item +0x2C == 1), then copy the scaled vec4 into the +0x9C
-// blend-start field. Iterates the reslist ring with the iterator-helper calls
-// as retail does: begin via scnVlLoadValue + word copy, end re-fetched every
-// iteration (scnVlCopyValue + copy), advance scnVlIterNext, deref scnVlIterItem.
-// The item is re-dereferenced at every use (retail calls scnVlIterItem three
-// times; MWCC cannot CSE the call across the other calls).
+// Sets value and colour of every enabled directional light.
 void CScnVirtualLight::applyDir6C(const ml::CCol4* src, f32 value) {
     for (reslist<CVirtualLightObj*>::const_iterator it = res_6C.begin(); it != res_6C.end(); ++it) {
         if ((*it)->getType() == 1) {
@@ -322,14 +274,7 @@ void CScnVirtualLight::applyDir6C(const ml::CCol4* src, f32 value) {
     field_0x9C = *src * value;
 }
 
-// Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
-// is set, forwards (sub, env) to scnLgtDispatchEnv. Otherwise re-selects each of
-// the four light slots (CLightEnv::selectSlot) and re-dispatches every node of the
-// reslists into the env (CScnVirtualLight::dispatchNode); then - when the manager is armed
-// (mSlotCount) - walks the 128-slot light pool and copies nearby lights into the
-// env's per-slot CLight banks (mSlotPtrs/mSlotCounts/mSlotFields). The local
-// declaration order mirrors the retail stack layout (slot banks at sp+0x68..
-// sp+0x38, then the four reslist-walk value/copy/end triples descending).
+// Hands this frame's lights to `env`: the light lists by slot, then the point lights near it.
 void CScnVirtualLight::pushFrame(CLightEnv* env) {
     u32 slotFields[4];   // env mSlotFields (sp+0x68)
     u32 slotCounts[4];   // env mSlotCounts (sp+0x58)
@@ -430,10 +375,6 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
     }
 }
 
-// Item-destroy helper family used by CScnVirtualLight::pushFrame / CScnVirtualLight::update. The retail
-// `bl` at the CScnVirtualLight::pushFrame call sites stays out-of-line (-inline noauto; the
-// trivial load bodies would otherwise be inlined, dropping the retail call
-// relocs).
 CScnItemCamera* scnVlGetCamera(CScnCameraMan* cam) {
     return (CScnItemCamera*)cam->findItem(cam->mCamId);
 }
@@ -454,7 +395,7 @@ s32 scnVlTestFlags(CLight* light, u32 flags) {
     return light->unk30.test(flags);
 }
 
-// out = a - b. Retail tail-calls nw4r's VEC3Sub, whose copy follows directly.
+// out = a - b
 void scnVlVecSub(const ml::CVec3* a, ml::CVec3* out, const ml::CVec3* b) {
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)a, (const nw4r::math::VEC3*)b);
 }
@@ -469,13 +410,8 @@ float scnVlGetRange(CLight* light) { return light->unk3C; }
 
 void scnVlSetSlotFld(CLightEnv* env, u32 val, u32 idx) { env->mSlotFields[idx] = val; }
 
-// Retail CScnVirtualLight::update: per-frame virtual-light update. Applies the pooled
-// light data (`data`) with the given position/fade inputs, then - when the
-// pool's flag is clear - pushes the environment's slots into the scene data
-// (exportSlotLights). Finally walks the 128 light-handle slots (mLightSlots):
-// every armed slot within range of `vec` gets a CLight record from the
-// data's light array (0x40 stride, at most 8), with distance-based intensity
-// falloff toward AA74 * range.
+// Applies the light data of the map: the slots, then the point lights within range of `vec`
+// (at most 8), which fade with the distance.
 void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 height) {
     u32 enabled = getEnabled();
     CLight* dst;
@@ -483,8 +419,6 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
     if (mScene->getLgtCtrl()->isSinkBit1()) {
         mScene->getLgtCtrl()->scnLgtGatherLights(data, vec, height);
     } else {
-        // Retail default-constructs an unused colour here (the ml::CCol4()
-        // call at the head of this branch).
         ml::CCol4 unused;
         CLightEnv* p = scnVlPtrVal14(scnVlGetHandle(scnVlGetVal64(mScene)));
         if (scnVlTestBit0(data) != 0) {
@@ -494,15 +428,12 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         }
     }
     if (mSlotCount != 0) {
-        // Declaration order drives callee-saved coloring (first -> highest):
-        // retail colors dst>step>count>i>j descending.
         int step;
         int count;
         int i;
         int j;
         f32 f31v;
         CLight* base;
-        // if/else (not ternary): gives step a two-path merged web like retail.
         if (scnVlTestBit0(data) != 0) {
             step = 8;
         } else {
@@ -568,15 +499,8 @@ u32 scnVlGetCount(CScnEnvLgtData* data) { return data->mActiveLightCount; }
 
 CLight* scnVlSlotAt(CScnEnvLgtData* data, u32 idx) { return &data->mLights[idx]; }
 
-// Retail CScnVirtualLight::dispatchNode: switch on the type of the light the
-// reslist iterator points at and bind it into the light environment:
-// 1 = ambient (blendSlotAmbient), 2 = directional with Euler angles
-// (bindOrientedLight), 3 = point (bindAttenuatedLight), 4 = spot
-// (bindSpotLight). Each case dereferences the iterator again (retail calls
-// operator* per case) and passes the light's colour (getColor, by value).
+// Binds the light to `env` by its type.
 void CScnVirtualLight::dispatchNode(CLightEnv* env, reslist<CVirtualLightObj*>::iterator it) {
-    // Function-scope floats in this order give retail's f28-f31 colouring
-    // across the cases (searched over all 5040 declaration orders).
     f32 spotAngleX;
     f32 spotAngleY;
     f32 spotDist;
@@ -640,10 +564,7 @@ float scnVlGetSpotDist(CVirtualLightSpot* light) { return light->mDist; }
 
 float scnVlGetSpotCutoff(CVirtualLightSpot* light) { return light->mCutoff; }
 
-// Allocate a free slot from the 128-slot light pool: find the first handle
-// slot whose pointer is null, link it to the record array entry and bump the
-// slot count, returning the handle. The member
-// re-reads in the success path (mLightSlots / mSlotCount) mirror the retail loads.
+// Takes a free light of the pool, NULL when there is none.
 CLight* CScnVirtualLight::allocSlot() {
     for (int i = 0; i < 128; i++) {
         if (mLightSlots[i] == 0) {
@@ -655,10 +576,6 @@ CLight* CScnVirtualLight::allocSlot() {
     return 0;
 }
 
-// Free a pool slot: find the handle that points at `slot`, reset the light
-// (LightCtlSetAttnMode), clear the handle and decrement the slot count, clamped at
-// 0. The mLightSlots base reload every iteration mirrors the retail aliasing
-// loads around the bl.
 void CScnVirtualLight::freeSlot(CLight* slot) {
     for (int i = 0; i < 128; i++) {
         if (mLightSlots[i] == slot) {
@@ -673,15 +590,9 @@ void CScnVirtualLight::freeSlot(CLight* slot) {
     }
 }
 
-// Advance the light blend: bump the +0xBC factor toward a clamp (add+upper
-// bound when `flag` is set, subtract+lower bound otherwise), then blend the
-// two position vec4s (+0x9C scaled by t, +0x8C scaled by 1-t) into +0xAC
-// (retail CScnVirtualLight::blendStep).
+// Moves the blend one step towards the new colour (`flag` set) or back.
 void CScnVirtualLight::blendStep(int flag) {
     if (flag != 0) {
-        // Declaration order fixes fpr assignment (lim=f0, step=f1,
-        // cur=f2); initializing cur before step puts the member load first
-        // in the instruction stream, as retail.
         f32 lim = 1.0f;
         f32 step;
         f32 cur = field_0xBC;
@@ -706,8 +617,5 @@ void CScnVirtualLight::blendStep(int flag) {
     field_0xAC += field_0x8C * (1.0f - field_0xBC);
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x80658648-0x80658658 (16B): shared vec4 (declared extern in
-// CScnVirtualLight.hpp). Retail's static initializer tail-calls
-// ml::CCol4(f32, f32, f32, f32) on it.
+// Colour shared by the default lights.
 ml::CCol4 sVlBlendVec(0.5f, 0.5f, 0.5f, 1.0f);

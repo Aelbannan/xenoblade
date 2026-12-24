@@ -236,7 +236,7 @@ public:
     void CMenuArtsSet_finishCloseAnim();
     void CMenuArtsSet_markLayoutsReady();
 
-    UnkClass_8045F564 mMemRegion;   // 0x04 (0x10 bytes)
+    CLayoutRegion mMemRegion;   // 0x04 (0x10 bytes)
     CFileHandle* field_0x14;        // 0x14  file handle
     nw4r::lyt::ArcResourceAccessor* field_0x18;  // 0x18 arc accessor
     nw4r::lyt::Layout* field_0x1C;            // 0x1C main layout

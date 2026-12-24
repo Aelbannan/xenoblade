@@ -757,7 +757,7 @@ void CQstLogList::RefreshHeader() {
 bool CQstLogList::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogList", 0);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);

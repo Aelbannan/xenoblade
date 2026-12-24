@@ -2007,7 +2007,7 @@ void CFloorMapBgLayout::BuildBgLayout() {
     buildLayout(&mpLayout, mpArcResAcc, "mf03_map01_bg.brlyt");
 }
 
-// Complete-object constructor. Order: vtable, the two UnkClass_8045F564
+// Complete-object constructor. Order: vtable, the two CLayoutRegion
 // memory regions, the scalar/POD block, the four embedded widgets
 // (scrollbar / cursor / 2 syswins), the layout-slot block (zeroed twice - a
 // whole-array memset plus an explicit per-entry pass, both present in
@@ -3078,7 +3078,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         int mem2 = (int)mtl::MemManager::getHandleMEM2();
         (&this->mMemRegion04)
             ->createRegion(mem2, 0x80000, "CFloorMapLyt", 0);
-        Class_8045F858 guard(&this->mMemRegion04);
+        CLayoutRegionScope guard(&this->mMemRegion04);
 
         CFileHandle* file = this->field_24;
         void* data = file->getData();
@@ -3129,7 +3129,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         (&this->mMemRegion14)
             ->createRegion(mem2, 0x14000, "CFloorMapMap", 0);
         // Retail guards the floor-list region here too, not mMemRegion14.
-        Class_8045F858 guard(&this->mMemRegion04);
+        CLayoutRegionScope guard(&this->mMemRegion04);
 
         CFileHandle* file = this->field_28;
         void* data = file->getData();

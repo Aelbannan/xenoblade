@@ -15,7 +15,7 @@ extern nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor;
 // Background layout texture widget; receives archive completion through IWorkEvent.
 struct CBgTex : public IWorkEvent {
 
-    UnkClass_8045F564 mMemRegion; // 0x4
+    CLayoutRegion mMemRegion; // 0x4
     CFileHandle* mFileHandle; // 0x14
     nw4r::lyt::Layout* mLayout; // 0x18
     bool mLayoutReady; // 0x1C

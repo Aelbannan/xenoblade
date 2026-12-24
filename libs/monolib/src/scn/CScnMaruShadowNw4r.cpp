@@ -36,7 +36,6 @@ static f32 sMaruShadowGlobalFloat = 0.032f;
 // Size of the shadow under each of sMaruShadowJointNames.
 static const f32 MaruShadow_scaleTable[] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
 
-// us-80491238
 CScnMaruShadowNw4r::CScnMaruShadowNw4r() : mFlags(0) {
     mRadiusScale = 0.9f;
     field_0x18 = 1.0f;
@@ -54,24 +53,14 @@ CScnMaruShadowNw4r::CScnMaruShadowNw4r() : mFlags(0) {
     mFlags.set(FLAG_ENABLE);
 }
 
-// us-80491298: ~CScnMaruShadowNw4r (0x40 bytes; non-virtual, no vtable slot)
 CScnMaruShadowNw4r::~CScnMaruShadowNw4r() {}
 
-// us-804912d8: MaruShadowSetupTexturePipe (0x29C bytes)
-// Shadow-texture GX pipeline setup: loads the shadow texture from static data,
-// builds a GXTexObj, configures the fixed-function pipeline (1 TEV stage,
-// alpha blend, texcoord gen), and returns 1 when the path is ready.
+// Returns 1 when the shadow can be drawn.
 int MaruShadowSetupTexturePipe(CScn* scene) {
-    // NOTE: MWCC allocates stack homes per size-class in REVERSE declaration
-    // order; this order reproduces the retail frame layout
-    // (bias@8, w@10, h@12, resTex@16, img@20, minLod@24, maxLod@28,
-    //  fmt@32, resFile@36, handle@40, texObj@48, projMtx@80).
     u8 lodBias;
     u16 texH;
     u16 texW;
     StaticDataHandle handle;
-    // The g3d wrappers are one-pointer handles, constructed in the guard.
-    // Aggregate homes follow the retail frame layout.
     GXTexObj texObj;
     ml::CMat44 projMtx;
 
@@ -172,7 +161,6 @@ inline void CScnMaruShadowNw4r::drawJoint(CScnItemModelNw4r* model, const char* 
     }
 }
 
-// us-80491574: per-frame shadow update and draw.
 void CScnMaruShadowNw4r::update(CScnItemModelNw4r* model) {
     if (!mFlags.test(FLAG_ENABLE)) {
         return;
@@ -269,14 +257,14 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* model) {
     }
 }
 
-// us-80491bcc: takes the ground height for the next update from a position.
+// Takes the ground height for the next update from a position.
 void CScnMaruShadowNw4r::setOffsetFrom(const void* other) {
     mFlags.set(FLAG_GROUND_SET);
     field_0x14 = ((const ml::CVec3*)other)->y;
 }
 
-// us-80491be4: collision callback: draws one ground polygon under the shadow,
-// lifted along its normal. The texture is projected straight down.
+// Collision callback: draws one ground polygon under the shadow, lifted along its normal. The
+// texture is projected straight down.
 void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int count) {
     ml::CVec3 offset = *normal * 0.005f;
 
@@ -290,8 +278,8 @@ void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int 
     }
 }
 
-// us-80491d8c: draws the shadow under one node of the model: projected onto the
-// ground polygons, or as one quad on the ground plane below the node.
+// Draws the shadow under one bone of the model: projected onto the ground polygons, or as one
+// quad on the ground plane below the bone.
 void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth) {
     f32 lift = sMaruShadowGlobalFloat;
     const ml::CMat34* nodeMtx = (const ml::CMat34*)&model->field_0x147C->GetWldMtxArray()[nodeId];
@@ -353,7 +341,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u3
     }
 }
 
-// us-8049236c: draws one quad on the plane the owner has set (position and normal).
+// Draws one quad on the plane the owner has set (position and normal).
 extern "C" void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, f32 radius) {
     f32 lift = sMaruShadowGlobalFloat;
     const ml::CVec3* normal = shadow->mPlaneNormal;
@@ -380,7 +368,6 @@ extern "C" void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemMode
     GXTexCoord2u8(0, 1);
 }
 
-// us-804926f0: MaruShadowPickScale (0x20 bytes)
 void CScnMaruShadowNw4r::pickScale(int condition) {
     if (condition != 0) {
         field_0x1c = 0.1f;
@@ -389,10 +376,7 @@ void CScnMaruShadowNw4r::pickScale(int condition) {
     field_0x1c = -0.1f;
 }
 
-// us-80492710: MaruShadowBuildScaleTable (0x39C bytes)
-// Walks every ResNode of the model, reads each node's user-data dictionary
-// and fills the per-node shadow scale table (up to 8 entries) plus the
-// shadow flag accumulator.
+// Reads the shadow sizes of the bones from their user data (up to 8).
 extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, CScnItemModelNw4r* ctx) {
     int count = 0;
     *flagAcc = 0;
@@ -405,7 +389,6 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
             continue;
         }
 
-        // Per-node shadow scale (F32), up to eight entries.
         nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(sShadowUserDataKeyA);
         if (scale.IsValid()) {
             shadow->entries[count].nodeId = node.GetMtxID();
@@ -432,24 +415,20 @@ done:
     }
 }
 
-// us-80492aac: MaruShadowStoreGlobalFloat (0x8 bytes) -- stores float to sda21 global
 void MaruShadowStoreGlobalFloat(float v){
     sMaruShadowGlobalFloat = v;
 }
 
-// us-80492ab4: MaruShadowLoadGlobalFloat (0x8 bytes) -- loads float from sda21 global
 float MaruShadowLoadGlobalFloat()
 {
     return sMaruShadowGlobalFloat;
 }
 
-// us-80492abc: MaruShadowSetFlag80Store (0x2C bytes) -- sets/clears flag 0x80 in halfword + stores float
 void CScnMaruShadowNw4r::setFlag80(u32 enable, float v) {
     mFlags.set(FLAG_SLOPE_LIMIT, enable);
     field_0x24 = v;
 }
 
-// us-80492ae8: MaruShadowSetFlag100 (0x28 bytes) -- sets/clears flag 0x100 in halfword
 void CScnMaruShadowNw4r::setFlag100(u32 enable) {
     mFlags.set(FLAG_GROUND_FIXED, enable);
 }

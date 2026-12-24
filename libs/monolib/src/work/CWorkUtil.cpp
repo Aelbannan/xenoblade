@@ -2,7 +2,7 @@
 #include "monolib/util.hpp"
 
 CWorkThread* CWorkThread::getWorkThread(const char* name){
-    // Retail tolerates a null `this` (checks r3 before any member access).
+    // May be called on a missing child.
     if(this == NULL){
         return NULL;
     }
@@ -11,8 +11,6 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
         return this;
     }
 
-    // Head pointer is re-read from the member every iteration (retail reloads
-    // it at 0x60(this) since the recursive call may invalidate caches).
     for(_reslist_node<CWorkThread*>* node = mChildren.mStartNodePtr->mNext;
         node != mChildren.mStartNodePtr; node = node->mNext){
         CWorkThread* result = node->mItem->getWorkThread(name);
@@ -25,8 +23,8 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
     return NULL;
 }
 
-UnkStruct_80438AF0_3* CWorkUtil::getData(UnkStruct_80438AF0* pData){
-    return pData->unk4->unk0;
+_reslist_node<CWorkThread*>* CWorkUtil::getFirstNode(reslist<CWorkThread*>* pList){
+    return pList->mStartNodePtr->mNext;
 }
 
 CWorkThread* CWorkUtil::getWorkThread(WORK_ID wid){

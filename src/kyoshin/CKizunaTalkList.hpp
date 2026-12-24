@@ -7,7 +7,7 @@
  *
  * Layout (size 0x1494):
  *   +0x00: IWorkEvent (vtable + virtual event handlers)
- *   +0x04: UnkClass_8045F564 - memory region for entries
+ *   +0x04: CLayoutRegion - memory region for entries
  *   +0x14: mFileHandle - talk-list layout archive handle
  *   +0x18: mBdatHandle - shared BDAT archive handle
  *   +0x1C: mAccessor - layout ArcResourceAccessor
@@ -102,7 +102,7 @@ public:
 // Kizuna (affinity) talk list widget; receives archive completion through IWorkEvent.
 class CKizunaTalkList : public IWorkEvent {
 public:
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;
+    /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mFileHandle;            // talk-list layout archive
     /* 0x18 */ CFileHandle* mBdatHandle;            // shared BDAT archive
     /* 0x1C */ nw4r::lyt::ArcResourceAccessor* mAccessor;

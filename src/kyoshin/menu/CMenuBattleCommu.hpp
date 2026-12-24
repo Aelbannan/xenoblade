@@ -45,7 +45,7 @@ public:
     void advanceAnim80();
 
     CScn* mScene;                   // 0x60: owning scene
-    UnkClass_8045F564 mMemRegion;   // 0x64: MEM2 layout region
+    CLayoutRegion mMemRegion;   // 0x64: MEM2 layout region
     nw4r::lyt::Layout* mLayout;     // 0x74: layout (deleted in Term)
     nw4r::lyt::AnimTransform* mField78;  // 0x78: animation layer
     nw4r::lyt::AnimTransform* mField7C;  // 0x7C: animation layer

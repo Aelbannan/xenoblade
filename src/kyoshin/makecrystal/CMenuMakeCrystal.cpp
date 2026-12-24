@@ -25,7 +25,7 @@ extern "C" {
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
-// CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
+// CBgTex and CLayoutRegion copies use their real C++ declarations.
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Retail symbol keeps its Fv mangling even though it takes the pad index.

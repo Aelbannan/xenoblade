@@ -11,21 +11,16 @@ class CDeviceFontLayer;
 class CFontLayer;
 namespace ml { struct CCol4; }
 
-// IDeviceFontInfo - font-info provider interface (impls CDeviceFontInfoRom /
-// CDeviceFontInfoExt live in the CDeviceFont unit). Retail vtable: RTTI @0x0,
-// 0 @0x4, dtor @0x8, then user virtuals in declaration order. Slot +0x24
-// (getFont) yields the font handle bound into layout panes by
-// ApplyFontToTxtPanes. novtable: tables live in the data blob; the interface is
-// used only through pointers, so no TU emits a vtable for it.
+// A font of the font device: CDeviceFontInfoRom or CDeviceFontInfoExt.
 namespace nw4r { namespace ut { class Font; } }
 
 class __declspec(novtable) IDeviceFontInfo {
 public:
     virtual ~IDeviceFontInfo() {}                                       // 0x8
     virtual s32 getFlags() = 0;                                         // 0xC
-    virtual u32 getState() = 0;                                         // 0x10
-    virtual u32 getMode() = 0;                                          // 0x14
-    virtual u32 getBufferSize() = 0;                                    // 0x18
+    virtual u32 getTexWidth() = 0;                                         // 0x10
+    virtual u32 getTexHeight() = 0;                                          // 0x14
+    virtual u32 getTexFormat() = 0;                                    // 0x18
     virtual u16 getLineHeight() = 0;                                    // 0x1C
     virtual const char* getCharGlyph(const char* str, void** texOut,
                                      u32* xOut, u32* yOut,
@@ -61,13 +56,13 @@ public:
     static u32 createLayer(CFontLayer* owner);
     static void queueText(CFontLayer* owner, int x, int y, const char* str);
     static u32 getScaledTextHeight(CFontLayer* owner);
-    static void setBackgroundColor(CFontLayer* owner, const ml::CCol4* col);
+    static void setTextColor(CFontLayer* owner, const ml::CCol4* col);
     static void setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY);
     static void setFontId(CFontLayer* owner, u32 id);
-    static void queueLineMode(CFontLayer* owner, u32 mode);
+    static void setShadow(CFontLayer* owner, u32 mode);
     static void replayQueue(CFontLayer* owner, int flush);
     static u32 destroyLayer(CFontLayer* owner);
-    static nw4r::ut::Font* getFontSlotData(CFontLayer* owner, u32 index);
+    static nw4r::ut::Font* getFont(CFontLayer* owner, u32 index);
 
     static IDeviceFontInfo* getFontInfo(u32 fontId);
     static IDeviceFontInfo* findFontByDevice(u32 id);

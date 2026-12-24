@@ -198,7 +198,7 @@ public:
     /* 0x0C0 */ f32 mChannels[3];  // alternative looks of the map (0..1)
     /* 0x0CC */ LODG3dMgr mG3dMgr;
     /* 0x0A44 */ LOD::LODMemMan mMemMan;
-    /* 0x0ABC */ LOD::UnkClass_8046A530 mSubObject;  // swinging and wandering points
+    /* 0x0ABC */ LOD::LODSwing mSubObject;  // swinging and wandering points
     /* 0x1CDC */ f32 mColiLeadFrames;  // frames the collision is ahead of the drawing
 };
 

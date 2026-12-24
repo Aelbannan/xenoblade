@@ -105,7 +105,7 @@ CREvtModelObj::~CREvtModelObj() {
         if (sWeaponUsers > 0) {
             if (--sWeaponUsers == 0) {
                 if (sWeaponData != nullptr) {
-                    gEffectSystem.EffSched_LookupB(sWeaponData);
+                    gEffectSystem.EffSched_ReleaseRes(sWeaponData);
                     if (sWeaponData != nullptr) {
                         mtl::MemManager::deallocate(sWeaponData);
                         sWeaponData = nullptr;
@@ -279,22 +279,22 @@ int CREvtModelObj::vfunc_10() {
 static inline void setFileHeaps(CFileHandle*& handle, u32 flags, u32 scnLimit) {
     if (flags & 2) {
         if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > scnLimit) {
-            CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
+            CDeviceFile::addHandleFallback(handle, gmScene->getBaseHandle());
         }
-        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM2());
     } else if (flags & 0x20) {
         if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1()) > 0x40000) {
-            CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
+            CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM1());
         }
-        CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
-        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::addHandleFallback(handle, gmScene->getBaseHandle());
+        CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM2());
     } else {
-        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM2());
         if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > 0x40000) {
-            CDeviceFile::setHandleParam(handle, gmScene->getBaseHandle());
+            CDeviceFile::addHandleFallback(handle, gmScene->getBaseHandle());
         }
     }
-    CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
+    CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM1());
 }
 
 // Size of the file `path` with the extension `ext` added.
@@ -345,7 +345,7 @@ void CREvtModelObj::stepLoad() {
                                                         this, 0, 0);
                     CDeviceFile::tryUpdateJobPriority(sWeaponFile, 3);
                     if (EvtSeqGetStateBit14()) {
-                        CDeviceFile::setHandleFlag2(sWeaponFile);
+                        CDeviceFile::setHandleOptimalAlloc(sWeaponFile);
                     }
                 }
                 break;
@@ -414,14 +414,14 @@ void CREvtModelObj::stepLoad() {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
                     mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     if (EvtSeqGetStateBit5()) {
-                        CDeviceFile::setHandleParam(mFileHandle, getScnCounter());
+                        CDeviceFile::addHandleFallback(mFileHandle, getScnCounter());
                     }
                     setFileHeaps(mFileHandle, mPtr1C->mFlags, 0x40000);
                     if (mPtr1C->mFlags & 1) {
-                        CDeviceFile::setHandleFlag1(mFileHandle);
+                        CDeviceFile::setHandleTailAlloc(mFileHandle);
                     }
                     if (EvtSeqGetStateBit14()) {
-                        CDeviceFile::setHandleFlag2(mFileHandle);
+                        CDeviceFile::setHandleOptimalAlloc(mFileHandle);
                     }
                     mFileState = 3;
                 }
@@ -445,10 +445,10 @@ void CREvtModelObj::stepLoad() {
         mFileHandle2 = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
         setFileHeaps(mFileHandle2, mPtr1C->mFlags, 0x20000);
         if (mPtr1C->mFlags & 1) {
-            CDeviceFile::setHandleFlag1(mFileHandle2);
+            CDeviceFile::setHandleTailAlloc(mFileHandle2);
         }
         if (EvtSeqGetStateBit14()) {
-            CDeviceFile::setHandleFlag2(mFileHandle2);
+            CDeviceFile::setHandleOptimalAlloc(mFileHandle2);
         }
     }
 }
@@ -775,7 +775,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == sWeaponFile) {
         if (pEvent->unk0 == 1) {
             sWeaponData = sWeaponFile->getData();
-            gEffectSystem.EffSched_LookupA(sWeaponData);
+            gEffectSystem.EffSched_LoadRes(sWeaponData);
         }
         sWeaponFile = nullptr;
     }

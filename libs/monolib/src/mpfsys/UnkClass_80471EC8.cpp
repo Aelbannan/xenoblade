@@ -21,12 +21,12 @@ extern const s32 MpfBillboardCount = 32;
 extern const u32 MpfBillboardIndexMask = 0x1F;
 extern const f32 MpfBillboardInvCount = 0.03125f;
 
-mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
+mpfsys::MpfDrawState* sMpfsysDrawState;
 
 // Attaches a map: checks the descriptor, binds the ResFile embedded in it and keeps the
 // scene and view, then resets the layer records.
-bool mpfsys::UnkClass_80471EC8::tryAttach(
-    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
+bool mpfsys::MpfDrawState::tryAttach(
+    MpfFileHeader* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
     if (desc->field_0x0 == 'MPFF' && desc->field_0x4 == 0x3EA) {
         if (desc->field_0x18 != 0) {
             nw4r::g3d::ResFile resFile((u8*)desc + desc->field_0x14);
@@ -47,11 +47,11 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
     return false;
 }
 
-void mpfsys::UnkClass_80471EC8::update(void) { updateLayers(); }
+void mpfsys::MpfDrawState::update(void) { updateLayers(); }
 
 // Draws the display-list part of a map, if it has one.
-void mpfsys::UnkClass_80471EC8::submitDraw(
-    UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
+void mpfsys::MpfDrawState::submitDraw(
+    MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
     if (desc->field_0x10 != 0) {
         CScnItemCamera* camera = mCamera->findViewCamera(mView);
@@ -65,8 +65,8 @@ void mpfsys::UnkClass_80471EC8::submitDraw(
 
 // Prepares the display-list buffer: the header, then for every item a template list of
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
-void mpfsys::UnkClass_80471EC8::buildDisplayList(
-    const UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 total) {
+void mpfsys::MpfDrawState::buildDisplayList(
+    const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 total) {
     u32 nodeOffset = desc->field_0x10;
     cfg->flags = 0;
     cfg->capacity = 0;
@@ -113,7 +113,7 @@ void mpfsys::UnkClass_80471EC8::buildDisplayList(
     DCStoreRange(lists, node->itemCount * 0x300);
 }
 
-void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
+void mpfsys::MpfDrawState::setLayerScale(f32 scale) {
     f32 limit = 8.0f;
     mLayerScale = scale;
     if (scale < limit) {
@@ -123,14 +123,14 @@ void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
     }
 }
 
-void mpfsys::UnkClass_80471EC8::clearFlag(int index) {
+void mpfsys::MpfDrawState::clearFlag(int index) {
     if (index > 0xFF) {
         index = 0xFF;
     }
     mFlags[index >> 5] &= ~(1 << (index & 31));
 }
 
-void mpfsys::UnkClass_80471EC8::setFlag(int index) {
+void mpfsys::MpfDrawState::setFlag(int index) {
     if (index > 0xFF) {
         index = 0xFF;
     }
@@ -138,7 +138,7 @@ void mpfsys::UnkClass_80471EC8::setFlag(int index) {
 }
 
 // Reads two slot colours of the scene's light as opaque GX colours.
-void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog) {
+void mpfsys::MpfDrawState::getLayerColors(GXColor* outMat, GXColor* outFog) {
     CScnItemLight* light = mCamera->mLightMan->mLight;
     *outMat = light->mEnv.mSlotColors[1];
     *outFog = light->mEnv.mSlotColors[3];
@@ -146,7 +146,7 @@ void mpfsys::UnkClass_80471EC8::getLayerColors(GXColor* outMat, GXColor* outFog)
     outFog->a = 0xFF;
 }
 
-void mpfsys::UnkClass_80471EC8::initLayerRecords() {
+void mpfsys::MpfDrawState::initLayerRecords() {
     MpfsysLayerRec* rec = mLayers[0];
     for (int i = 0; i < 0x40; i++) {
         for (int j = 0; j < 3; j++) {
@@ -183,9 +183,9 @@ void mpfsys::UnkClass_80471EC8::initLayerRecords() {
     memset(mFlags, 0, sizeof(mFlags));
 }
 
-void mpfsys::UnkClass_80471EC8::markDirty() { mDirty = 1; }
+void mpfsys::MpfDrawState::markDirty() { mDirty = 1; }
 
-void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
+void mpfsys::MpfDrawState::setColorMode(s32 mode) {
     mLayerColorMode = mode;
     if (mode == 0) {
         f32 f = 0.0f;
@@ -218,7 +218,7 @@ void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
 // distance constraints along the P-chain, randomised jitter, clamps the
 // targets, integrates positions, and re-derives both orientation quaternions
 // from the point chain.
-void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
+void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     static f32 wobbleScale = 0.002f;
     static f32 jitterScale = 0.005f;
     ml::CVec3 dir;
@@ -316,7 +316,7 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 // Scene-side time-step provider (returns a scalar in f1).
 
 #pragma push
-void mpfsys::UnkClass_80471EC8::updateLayers() {
+void mpfsys::MpfDrawState::updateLayers() {
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
     f32 decay = field_0x2DF0 * mCamera->getFrameDelta();
@@ -347,6 +347,6 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
 }
 #pragma pop
 
-MpfsysLayerRec* mpfsys::UnkClass_80471EC8::getLayerRecord(u8 layerIndex) {
+MpfsysLayerRec* mpfsys::MpfDrawState::getLayerRecord(u8 layerIndex) {
     return mLayers[layerIndex];
 }

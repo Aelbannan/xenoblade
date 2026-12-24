@@ -31,14 +31,14 @@ CSysWinSave* CSysWinSave::sInstance = nullptr;
 // Target 3: CSysWinSave::~CSysWinSave (us-802965b4)
 // Complete-object destructor: the compiler emits the subobject destruction in
 // reverse construction order (CCur18@0xC4, CSysWin@0x88,
-// UnkClass_8045F564@0x78), the CProcess base call (through the inlined
+// CLayoutRegion@0x78), the CProcess base call (through the inlined
 // CTTask<IUIWindow>/IUIWindow dtors) and the conditional operator delete.
 // ---------------------------------------------------------------------------
 CSysWinSave::~CSysWinSave() {}
 
 // ---------------------------------------------------------------------------
 // Target 1: CSysWinSave::Init - register the render callback, create the
-// scratch region (guarded by a Class_8045F858 RAII temp), then rebuild the
+// scratch region (guarded by a CLayoutRegionScope RAII temp), then rebuild the
 // embedded CSysWin and CCur18 bodies by constructing stack temps and copying
 // their non-vtable fields into the embedded storage.
 // ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ void CSysWinSave::Init() {
                             "CSysWinSave", 0);
 
     // RAII scratch-region guard, released at the end of this scope.
-    Class_8045F858 guard(&mMemRegion);
+    CLayoutRegionScope guard(&mMemRegion);
 
     // Rebuild the embedded CSysWin: construct a temp (+2), copy its body
     // (non-vtable fields, matching retail's memberwise lwz/stw+lbz/stb), then
@@ -190,7 +190,7 @@ void CSysWinSave::cbRenderBefore(CScn*) {
 // Target 5: CSysWinSave::create (us-80296ad4)
 // Allocate the CSysWinSave singleton (0xE0 bytes) from work memory, run the
 // CProcess ctor, lay out the IUIWindow + Move region by hand, then construct
-// the embedded UnkClass_8045F564 / CSysWin / CCur18 and register as a CProcess
+// the embedded CLayoutRegion / CSysWin / CCur18 and register as a CProcess
 // child of `registerParent`. Returns 0 when the singleton already exists.
 // Regist is called even when the allocation/ctor failed, matching retail.
 // ---------------------------------------------------------------------------

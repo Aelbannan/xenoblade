@@ -8088,3 +8088,12 @@ Open:
 - CfCam finished. selectDistance matches when cfCamTuneScratch3 is const: its load may then pass other stores. The five neighbouring tuning values are not const, so this is a doubt, the only sign is the order of that load.
 - Two stripped functions of CfCam are written back (cfCam_limitLength, CfCamFollow::localToWorld). Evidence: retail's weak functions isZero, abs, length, *= float and CMat34 * CVec3, getLocalMtx stand after initCamConsts and after recomputeEyeTarget, before their first surviving callers. The bodies and names are guesses.
 - ItemImpl::getSlotNum, setSlotNum and CfObjectMove::CfObject_getCurrentTarget are inline class members, as their place in pluginCfs's object shows.
+
+## Batch 77 (2026-12-25, lane w4 round 8, monolib)
+
+- Fonts: the font queue uses the list's push_back instead of copies of it, the commands are an enum, and the font info getters are named after the OS font fields they return (texture width, height and format). Colour setters had each other's meaning: setBackgroundColor sets the text colour.
+- CFileHandle: read types and flags are enums. UnkClass_80460C34 is zlib's inflate with its real state type. Schedules, effects and pools have typed entries.
+- 28 class and variable names replace address names, most used: CLayoutRegion (was UnkClass_8045F564), CLayoutRegionScope, CWalkGraph and CWalker, MpfDrawState, MpfMapPart, LODObjectDraw, LODElemDraw. All are guesses from use. File names are not changed yet, the proposals are in the lane's notes: lib/inflate, lib/CLayoutRegion, core/CEffectPool, lod/LODGXState, lod/LODElemDraw, lod/LODObjectDraw, lod/LODSwing, lod/LODManager, scn/CWalker*, mpfsys/Mpf*.
+- ~MemRegion keeps the assignments inside its condition: retail does not read the handle again, and plain statements do.
+- Odd source that stays: CSchedule::Update walks the handles through s16*, CResEntry::findName walks by byte offset (other forms change registers).
+- The zlib state struct is inflate_state now, so fix_identical_residuals.py and its test look for the new relocation target name.

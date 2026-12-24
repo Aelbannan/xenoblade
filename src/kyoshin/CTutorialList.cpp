@@ -607,7 +607,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         // Layout archive finished loading: rebuild the whole scene.
         mRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                              "CTutorialList", 0);
-        Class_8045F858 regionHost(&mRegion);
+        CLayoutRegionScope regionHost(&mRegion);
 
         // getData() reads and clears the handle's buffer pointer.
         u8* fileData = static_cast<u8*>(mFileHandle0->getData());

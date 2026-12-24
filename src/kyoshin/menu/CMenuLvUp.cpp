@@ -142,13 +142,13 @@ CMenuLvUp::~CMenuLvUp() {}
 // ---------------------------------------------------------------------------
 // Init - allocate the layout region and build the two layout+anim pairs for
 // each of the three entries ("grow" animation first, "shrink" second). The
-// region guard (Class_8045F858) wraps the whole setup and unregisters the
+// region guard (CLayoutRegionScope) wraps the whole setup and unregisters the
 // region on scope exit.
 // ---------------------------------------------------------------------------
 void CMenuLvUp::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion((int)handle, 0x3e00, "CMenuLvUp", 0);
-    Class_8045F858 regionGuard(&mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     f32 resetFrame = 0.0f;
     for (u8 i = 0; i < 3; i++) {

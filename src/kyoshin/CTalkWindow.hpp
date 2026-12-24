@@ -68,7 +68,7 @@ public:
     void driveTalkMessage();
 
     CScn* mScene;                       // 0x74 owning scene
-    UnkClass_8045F564 mMemRegion;       // 0x78 embedded layout-build region
+    CLayoutRegion mMemRegion;       // 0x78 embedded layout-build region
     nw4r::lyt::AnimTransform* mAnimIn;      // 0x88 _in.brlan (state-1 intro)
     nw4r::lyt::AnimTransform* mAnimDefault; // 0x8C _def.brlan (state-2 idle)
     nw4r::lyt::AnimTransform* mAnimOut;     // 0x90 _out.brlan (state-3 page-out)

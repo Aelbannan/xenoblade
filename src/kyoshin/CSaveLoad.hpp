@@ -153,7 +153,7 @@ public:
     void bestSlot();
     static void onFile(int, int, int completed, int msgKind);
 
-    UnkClass_8045F564 mMemRegion;                  // 0x04
+    CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C

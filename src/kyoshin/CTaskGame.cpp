@@ -148,8 +148,8 @@ void CTaskGame::Init(){
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, unk74, unk70, mem2, 0);
     CTaskColiManager::create(CTaskManager::GetRootProcGame(), unk74, unk70);
-    UnkClass_8047BB54::createMpfInstance();
-    UnkClass_8047CD0C::refreshPoolMemory();
+    MpfMapPart::createMpfInstance();
+    CWalkerSet::refreshPoolMemory();
     cf::CfNandManager::create(this, unk74);
     unk74->addRenderCB(this, 0x14, 1);
 
@@ -228,8 +228,8 @@ void CTaskGame::Term() {
             gLoadScreen = nullptr;
         }
     }
-    UnkClass_8047BB54::destroyMpfInstance();
-    UnkClass_8047CD0C::releasePoolMemory();
+    MpfMapPart::destroyMpfInstance();
+    CWalkerSet::releasePoolMemory();
     CLibHbm::setHbmStopFlag(false);
 }
 

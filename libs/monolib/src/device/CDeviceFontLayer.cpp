@@ -21,44 +21,41 @@ typedef CDeviceFontLayer::LAYER_QUE_TEXT LAYER_QUE_TEXT;
 typedef CDeviceFontLayer::LAYER_QUE_COLOR LAYER_QUE_COLOR;
 typedef CDeviceFontLayer::LAYER_QUE_SCALE LAYER_QUE_SCALE;
 typedef CDeviceFontLayer::LAYER_QUE_ARG LAYER_QUE_ARG;
-typedef _reslist_node<const LAYER_QUE*> LayerQueNode;
 
-// Takes size bytes from the shared command buffer.
+// Takes size bytes from the shared command buffer. `cmd` has to be declared first.
 static inline void* allocCommand(u32 size) {
+    void* cmd;
     sFontCommandCursor += size;
-    return (u8*)sFontCommandBuffer + sFontCommandCursor - size;
+    cmd = (u8*)sFontCommandBuffer + sFontCommandCursor - size;
+    return cmd;
 }
 
-// ---- CDeviceFontLayer constructor (0x80457908) ----
 CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mScaleX(1.0f), mScaleY(1.0f),
-      mFontId(0), mOwner(0), mFlag1FC(1) {
+      mFontId(0), mOwner(0), mShadow(1) {
     mFlag2F0 = 0;
     mType = THREAD_CDEVICEFONTLAYER;
     mScaleY = mScaleX = 1.0f;
-    mColor.set(0.0f, 0.0f, 0.0f, 0.0f);
-    mBgColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
+    mBackColor.set(0.0f, 0.0f, 0.0f, 0.0f);
+    mTextColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
     mQueList.clearList();
     mDrawGX.clear();
     mDrawGX.setFlag4();
     mDirty = 0;
 }
 
-// ---- CDeviceFontLayer destructor (0x80457BA4) ----
-// Members (mDrawGX, then mQueList with its inlined _reslist_base teardown)
-// and the CWorkThread base are destroyed implicitly.
 CDeviceFontLayer::~CDeviceFontLayer() {}
 
 inline void CDeviceFontLayer::pushCommand(const LAYER_QUE* cmd) {
     mQueList.push_back(cmd);
 }
 
-// Queue a text-draw command (cmd 0) with an inline string payload.
+// Queue a text; the string is copied behind the command.
 void CDeviceFontLayer::queueText(int x, int y, const char* str) {
     reserveQueue();
 
     LAYER_QUE_TEXT* cmd = static_cast<LAYER_QUE_TEXT*>(allocCommand(sizeof(LAYER_QUE_TEXT)));
-    cmd->mCmd = 0;
+    cmd->mCmd = LAYER_QUE::CMD_TEXT;
     cmd->mX = x;
     cmd->mY = y;
 
@@ -127,10 +124,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
     return maxWidth;
 }
 
-// Look up the font-info record for this layer's font id; when found, query
-// its text length (u16), scale it by mScaleY and return the integer height.
-// The float conversions follow the retail double-trick (u16->f32 via 2^52
-// lfd) and __cvt_fp2unsigned for the final (u32) cast.
+// Line height of the layer's font in pixels.
 u32 CDeviceFontLayer::getScaledTextHeight() {
     IDeviceFontInfo* info = CDeviceFont::getFontInfo(mFontId);
     if (info == 0) {
@@ -140,177 +134,75 @@ u32 CDeviceFontLayer::getScaledTextHeight() {
     return (u32)(mScaleY * (f32)v);
 }
 
-// Queue a background-color change unless the color already matches.
-void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
-    if (mBgColor == *col)
+// Queue a change of the text color unless it already matches.
+void CDeviceFontLayer::setTextColor(const ml::CCol4* col) {
+    if (mTextColor == *col)
         return;
 
     reserveQueue();
 
     LAYER_QUE_COLOR* cmd = static_cast<LAYER_QUE_COLOR*>(allocCommand(sizeof(LAYER_QUE_COLOR)));
-    cmd->mCmd = 1;
+    cmd->mCmd = LAYER_QUE::CMD_TEXT_COLOR;
     cmd->mSize = sizeof(LAYER_QUE_COLOR);
     cmd->mCol = *col;
 
-    // Hand-inlined reslist<const LAYER_QUE*> append (retail walks the slot
-    // array with a count + byte-offset pair, then links the node).
-    reslist<const LAYER_QUE*>* list = &this->mQueList;
-    int i;
-    int byteOff;
-    int capacity;
-    LayerQueNode* sentinel;
-    sentinel = list->mStartNodePtr;
-    capacity = list->mCapacity;
-    for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
-            break;
-        byteOff += sizeof(LayerQueNode);
-    }
-    LayerQueNode* temp = &list->mList[i];
-    const LAYER_QUE** ptr = &temp->mItem;
-    if (ptr != NULL) {
-        try {
-            *ptr = cmd;
-        } catch (...) {
-            throw;
-        }
-    }
-    temp->mNext = sentinel;
-    temp->mPrev = sentinel->mPrev;
-    sentinel->mPrev->mNext = temp;
-    sentinel->mPrev = temp;
+    pushCommand(cmd);
 
-    this->mBgColor = *col;
+    mTextColor = *col;
 }
 
-// Queue a text-scale change;
+// Queue a text-scale change; the layer's own scale is updated immediately.
 void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
     reserveQueue();
 
     LAYER_QUE_SCALE* cmd = static_cast<LAYER_QUE_SCALE*>(allocCommand(sizeof(LAYER_QUE_SCALE)));
-    cmd->mCmd = 3;
+    cmd->mCmd = LAYER_QUE::CMD_SCALE;
     cmd->mSize = sizeof(LAYER_QUE_SCALE);
     cmd->mScaleX = scaleX;
     cmd->mScaleY = scaleY;
 
-    reslist<const LAYER_QUE*>* list = &this->mQueList;
-    int i;
-    int byteOff;
-    int capacity;
-    LayerQueNode* sentinel;
-    sentinel = list->mStartNodePtr;
-    capacity = list->mCapacity;
-    for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
-            break;
-        byteOff += sizeof(LayerQueNode);
-    }
-    LayerQueNode* temp = &list->mList[i];
-    const LAYER_QUE** ptr = &temp->mItem;
-    if (ptr != NULL) {
-        try {
-            *ptr = cmd;
-        } catch (...) {
-            throw;
-        }
-    }
-    temp->mNext = sentinel;
-    temp->mPrev = sentinel->mPrev;
-    sentinel->mPrev->mNext = temp;
-    sentinel->mPrev = temp;
+    pushCommand(cmd);
 
-    this->mScaleX = scaleX;
-    this->mScaleY = scaleY;
+    mScaleX = scaleX;
+    mScaleY = scaleY;
 }
 
 // Queue a font-id change; the layer's own font id is updated immediately.
-// The reslist append follows the CScnItemPool_pushItemToList/CDeviceVI recipe: hand-inlined
-// push_back walk with explicit byteOff + comma-init so the register assignment
-// matches retail (cmd r4, i r5, byteOff r6, capacity r7, sentinel r8).
-void CDeviceFontLayer::setFontId(u32 arg) {
+void CDeviceFontLayer::setFontId(u32 fontId) {
     reserveQueue();
 
-    LAYER_QUE* cmd = static_cast<LAYER_QUE*>(allocCommand(sizeof(LAYER_QUE_ARG)));
-    cmd->mCmd = 5;
+    LAYER_QUE_ARG* cmd = static_cast<LAYER_QUE_ARG*>(allocCommand(sizeof(LAYER_QUE_ARG)));
+    cmd->mCmd = LAYER_QUE::CMD_FONT;
     cmd->mSize = sizeof(LAYER_QUE_ARG);
-    static_cast<LAYER_QUE_ARG*>(cmd)->mArg = arg;
+    cmd->mArg = fontId;
 
-    reslist<const LAYER_QUE*>* list = &this->mQueList;
-    int i;
-    int byteOff;
-    int capacity;
-    LayerQueNode* startNode;
-    startNode = list->mStartNodePtr;
-    capacity = list->mCapacity;
-    for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
-            break;
-        byteOff += sizeof(LayerQueNode);
-    }
-    LayerQueNode* temp = &list->mList[i];
-    _reslist_construct<const LAYER_QUE*>(&temp->mItem, cmd);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    pushCommand(cmd);
 
-    this->mFontId = arg;
+    mFontId = fontId;
 }
 
-// ---------------------------------------------------------------------------
-// queueLineMode (0x80458604) - queue a draw command.
-//
-// Lazily reserves the 0x180-node slot array (8-byte command records in the
-// shared scratch buffer), then appends an {cmd=6, size=8, arg} record to the
-// scratch cursor and links a queue node pointing at it (push_back).
-// ---------------------------------------------------------------------------
-void CDeviceFontLayer::queueLineMode(u32 arg) {
-    // Lazily allocate the slot array via the shared reserve() helper.
+// Queue a change of the text shadow (see drawTextGrid).
+void CDeviceFontLayer::setShadow(u32 on) {
     reserveQueue();
 
-    LAYER_QUE* cmd = static_cast<LAYER_QUE*>(allocCommand(sizeof(LAYER_QUE_ARG)));
-    cmd->mCmd = 6;
+    LAYER_QUE_ARG* cmd = static_cast<LAYER_QUE_ARG*>(allocCommand(sizeof(LAYER_QUE_ARG)));
+    cmd->mCmd = LAYER_QUE::CMD_SHADOW;
     cmd->mSize = sizeof(LAYER_QUE_ARG);
-    static_cast<LAYER_QUE_ARG*>(cmd)->mArg = arg;
+    cmd->mArg = on;
 
-    reslist<const LAYER_QUE*>* list = &this->mQueList;
-    int i;
-    int byteOff;
-    int capacity;
-    LayerQueNode* startNode;
-    startNode = list->mStartNodePtr;
-    capacity = list->mCapacity;
-    for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
-            break;
-        byteOff += sizeof(LayerQueNode);
-    }
-    LayerQueNode* temp = &list->mList[i];
-    _reslist_construct<const LAYER_QUE*>(&temp->mItem, cmd);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    pushCommand(cmd);
 }
 
-
-
-// Font-info lookup + slot-9 dispatch for the given font index.
-nw4r::ut::Font* CDeviceFontLayer::getFontSlotData(u32 index) {
+nw4r::ut::Font* CDeviceFontLayer::getFont(u32 index) {
     IDeviceFontInfo* info = CDeviceFont::getFontInfo(index);
     if (info == 0)
         return 0;
     return info->getFont();
 }
 
-// ---------------------------------------------------------------------------
-// drawTextGrid (0x804587C4) - render a string as a glyph grid.
-//
-// Draws the string at (x, y) with the given scales. When `col` is given and
-// its alpha is not fully opaque, a measurement rect is drawn first. The text
-// is rendered one line at a time (1 or 2 lines depending on `flag`), each
-// glyph as a textured quad via the font-info provider.
-// ---------------------------------------------------------------------------
+// Draws a string at (x, y), one textured quad per glyph. A `col` that is not
+// transparent fills a rectangle behind the text. With `flag` the text is drawn
+// twice, first as a black shadow 2 pixels to the lower right.
 void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                                     s16 x, s16 y, f32 scaleX, f32 scaleY,
                                     const ml::CCol4* col, u8 flag) {
@@ -346,7 +238,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
 
     void* lastTex = NULL;
     int lineHeight = info->getLineHeight();
-    // Copy kept by retail (unused afterwards); mirrors the color layout.
+    // Not used, but its copy is in the original code.
     ml::CCol4 colCopy = drawCol;
     ml::CCol4 lineCol[2];
     lineCol[0] = drawCol;
@@ -373,9 +265,9 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
 
             if (lastTex != tex) {
                 lastTex = tex;
-                u32 texWidth = info->getState();
-                u32 texHeight = info->getMode();
-                GXTexFmt format = (GXTexFmt)info->getBufferSize();
+                u32 texWidth = info->getTexWidth();
+                u32 texHeight = info->getTexHeight();
+                GXTexFmt format = (GXTexFmt)info->getTexFormat();
                 GXTexObj texObj;
                 if (format >= GX_TF_C4 && format <= GX_TF_C14X2) {
                     GXTlut tlutName = format == GX_TF_C14X2 ? GX_BIGTLUT0 : GX_TLUT0;
@@ -388,8 +280,8 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                     GXInitTexObj(&texObj, tex, texWidth, texHeight, format,
                                  GX_CLAMP, GX_CLAMP, GX_FALSE);
                 }
-                u32 height = info->getMode();
-                u32 width = info->getState();
+                u32 height = info->getTexHeight();
+                u32 width = info->getTexWidth();
                 draw->setTex(&texObj, width, height);
             }
 
@@ -406,106 +298,90 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     draw->setCol(drawCol);
 }
 
-// ---------------------------------------------------------------------------
-// replayQueue (0x80458C60) - replay the queued draw commands.
-//
-// Walks the command list (from the current node when dirty), dispatching each
-// command into the draw GX. When `flag` is nonzero the command list is
-// cleared and the state reset afterward.
-// ---------------------------------------------------------------------------
+// Runs the queued commands, from the last position when mDirty is set. With
+// `flag` the queue is emptied and the state reset afterwards.
 void CDeviceFontLayer::replayQueue(int flag) {
-    if (this->mQueList.mCapacity == 0) {
+    if (mQueList.mCapacity == 0) {
         return;
     }
 
-    this->mDrawGX.setZCompare(0);
-    this->mDrawGX.setZWriteEnable(0);
+    mDrawGX.setZCompare(0);
+    mDrawGX.setZWriteEnable(0);
 
-    reslist<const LAYER_QUE*>::const_iterator it = this->mQueList.begin();
-    if (this->mDirty) {
-        it = this->mCurIt;
+    reslist<const LAYER_QUE*>::const_iterator it = mQueList.begin();
+    if (mDirty) {
+        it = mCurIt;
         it++;
-        this->mCurIt = it;
+        mCurIt = it;
     }
-    while (it != this->mQueList.end()) {
+    while (it != mQueList.end()) {
         switch ((*it)->mCmd) {
-        case 3: {
+        case LAYER_QUE::CMD_SCALE: {
             const LAYER_QUE_SCALE* d = static_cast<const LAYER_QUE_SCALE*>(*it);
-            this->mScaleX = d->mScaleX;
-            this->mScaleY = d->mScaleY;
+            mScaleX = d->mScaleX;
+            mScaleY = d->mScaleY;
             break;
         }
-        case 4:
-            this->mDrawGX.setGXCacheId(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
+        case LAYER_QUE::CMD_GX_CACHE:
+            mDrawGX.setGXCacheId(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
             break;
-        case 1:
-            this->mDrawGX.setCol(static_cast<const LAYER_QUE_COLOR*>(*it)->mCol);
+        case LAYER_QUE::CMD_TEXT_COLOR:
+            mDrawGX.setCol(static_cast<const LAYER_QUE_COLOR*>(*it)->mCol);
             break;
-        case 2:
-            this->mColor = static_cast<const LAYER_QUE_COLOR*>(*it)->mCol;
+        case LAYER_QUE::CMD_BACK_COLOR:
+            mBackColor = static_cast<const LAYER_QUE_COLOR*>(*it)->mCol;
             break;
-        case 0: {
+        case LAYER_QUE::CMD_TEXT: {
             const LAYER_QUE_TEXT* d = static_cast<const LAYER_QUE_TEXT*>(*it);
             drawTextGrid(
-                &this->mDrawGX, this->mFontId, d->mText, d->mX, d->mY,
-                this->mScaleX, this->mScaleY, &this->mColor, this->mFlag1FC);
+                &mDrawGX, mFontId, d->mText, d->mX, d->mY,
+                mScaleX, mScaleY, &mBackColor, mShadow);
             break;
         }
-        case 5:
-            this->mFontId = static_cast<const LAYER_QUE_ARG*>(*it)->mArg;
+        case LAYER_QUE::CMD_FONT:
+            mFontId = static_cast<const LAYER_QUE_ARG*>(*it)->mArg;
             break;
-        case 6:
-            this->mFlag1FC = static_cast<const LAYER_QUE_ARG*>(*it)->mArg != 0;
+        case LAYER_QUE::CMD_SHADOW:
+            mShadow = static_cast<const LAYER_QUE_ARG*>(*it)->mArg != 0;
             break;
         }
-        this->mCurIt = it;
+        mCurIt = it;
         it++;
     }
 
-    this->mDirty = 1;
+    mDirty = 1;
     if (flag != 0) {
         // Reset the text and background colors to their constructor defaults.
-        this->mColor.set(0.0f, 0.0f, 0.0f, 0.0f);
-        this->mBgColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
-        this->mQueList.clearList();
-        this->mDrawGX.clear();
-        this->mDrawGX.setFlag4();
-        this->mDirty = 0;
+        mBackColor.set(0.0f, 0.0f, 0.0f, 0.0f);
+        mTextColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
+        mQueList.clearList();
+        mDrawGX.clear();
+        mDrawGX.setFlag4();
+        mDirty = 0;
     }
 
-    this->mDrawGX.setZCompare(1);
-    this->mDrawGX.setZWriteEnable(1);
+    mDrawGX.setZCompare(1);
+    mDrawGX.setZWriteEnable(1);
 }
 
 void CDeviceFontLayer::wkUpdate() {
-    if (this->mFlag2F0 == 0)
+    if (mFlag2F0 == 0)
         return;
     wkSetEvent(EVT_NONE);
 }
 
 bool CDeviceFontLayer::wkStandbyLogout() {
-    if (mChildren.empty() && this->mFlag2F0 != 0)
+    if (mChildren.empty() && mFlag2F0 != 0)
         return CWorkThread::wkStandbyLogout();
     return false;
 }
 
-// Cross-unit helpers (retail mangled names; not included as C++ here).
-
-
-
-
-
-// Lazily allocate the font-layer scratch object once: if the global slot is
-// still null, grab the device heap handle, allocate 0x10000 bytes aligned 16,
-// and reset the adjacent word.
-// The scratch buffer and its write cursor are defined at the top of this TU.
-
+// Allocates the command buffer that all layers share.
 void CDeviceFontLayer::allocFontHeap() {
     if (sFontCommandBuffer != 0)
         return;
     int handle = CDevice::getDevSys1Handle();
-    sFontCommandBuffer = ::operator new[](0x10000,
-                                                                  handle, 16);
+    sFontCommandBuffer = ::operator new[](0x10000, handle, 16);
     sFontCommandCursor = 0;
 }
 
@@ -523,8 +399,6 @@ void CDeviceFontLayer::resetFontCursor() { sFontCommandCursor = 0; }
 
 u32 CDeviceFontLayer::getFontHeapSize() { return 0x10000; }
 
-// .sbss 0x80665690 (0x8) - zero-initialized globals
+// Command buffer shared by all layers, and its write position.
 void* sFontCommandBuffer;
 u32 sFontCommandCursor;
-
-

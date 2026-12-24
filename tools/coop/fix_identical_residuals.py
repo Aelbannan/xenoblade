@@ -340,8 +340,8 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
 CONFIG_YML_FIXES: tuple[tuple[str, str, str], ...] = (
     (
         "UnkClass_80460C34::inflate 0x80464F94 reloc hi -> ha",
-        "#CLibVM\n- source: .text:0x80464F94\n  type: hi\n  target: '@LOCAL@fixedtables__FP15z_inflate_state@lenfix'",
-        "#CLibVM\n- source: .text:0x80464F94\n  type: ha\n  target: '@LOCAL@fixedtables__FP15z_inflate_state@lenfix'",
+        "#CLibVM\n- source: .text:0x80464F94\n  type: hi\n  target: '@LOCAL@fixedtables__FP13inflate_state@lenfix'",
+        "#CLibVM\n- source: .text:0x80464F94\n  type: ha\n  target: '@LOCAL@fixedtables__FP13inflate_state@lenfix'",
     ),
 )
 

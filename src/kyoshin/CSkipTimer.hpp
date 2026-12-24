@@ -42,7 +42,7 @@ public:
     void bindAnim();
     void showPicture(u8 picture);
 
-    UnkClass_8045F564 mMemRegion;               // 0x04
+    CLayoutRegion mMemRegion;               // 0x04
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x14 - owned by CSkipTimer
     nw4r::lyt::Layout* mLayout;                 // 0x18
     nw4r::lyt::AnimTransform* mAnim;            // 0x1C
@@ -102,7 +102,7 @@ public:
     void bindOpenAnim();
     void bindClockAnim();
 
-    UnkClass_8045F564 mMemRegion;               // 0x04
+    CLayoutRegion mMemRegion;               // 0x04
     CFileHandle* mFileHandle;                   // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x18
     nw4r::lyt::Layout* mLayout;                 // 0x1C

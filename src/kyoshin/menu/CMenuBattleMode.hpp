@@ -25,7 +25,7 @@ public:
 
     static CMenuBattleMode* sInstance;
 
-    /* 0x60 */ UnkClass_8045F564 mLayoutMem;   // layout memory region (MEM2 alloc, scoped region guard)
+    /* 0x60 */ CLayoutRegion mLayoutMem;   // layout memory region (MEM2 alloc, scoped region guard)
     /* 0x70 */ CScn* mScn;                     // owning scene; addRenderCB target
     /* 0x74 */ nw4r::lyt::Layout* mLayout;     // layout draw target (hosts animations)
     /* 0x78 */ nw4r::lyt::AnimTransform* mAnimDefault; // default animation (label text, enabled at init)

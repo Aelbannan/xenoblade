@@ -100,7 +100,7 @@ void* IResInfoEffect::getResourceBase(ResInfoEntry* entry, int arg) { return Kyo
 void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
 
 // Lazily resolve the resource base, cache it in field_0x10 and register it
-// with the effect-singleton list (EffSched_LookupA).
+// with the effect-singleton list (EffSched_LoadRes).
 void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
     if (entry->field_0x10 == 0) {
         void* r = entry->field_0x2C->getResourceBase(entry, 0);
@@ -108,7 +108,7 @@ void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
                 entry->field_0x10 = r;
-                fc18->EffSched_LookupA(r);
+                fc18->EffSched_LoadRes(r);
             }
         }
     }
@@ -180,7 +180,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
                 entry->field_0x10 = result;
-                fc18->EffSched_LookupA(result);
+                fc18->EffSched_LoadRes(result);
             }
         }
     }
@@ -294,7 +294,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
             void* r = entry->field_0x2C->getResourceBase(entry, 0);
             if (r != 0 && &gEffectSystem != nullptr) {
                 entry->field_0x10 = r;
-                gEffectSystem.EffSched_LookupA(r);
+                gEffectSystem.EffSched_LoadRes(r);
             }
         }
     } else if (type == 9 && idx >= 0) {
@@ -397,7 +397,7 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
     u8* r = CfRes_findKypEntryA(entry);
     if (entry->field_0x10 == 0 && r != 0 && &gEffectSystem != nullptr) {
         entry->field_0x10 = r;
-        gEffectSystem.EffSched_LookupA(r);
+        gEffectSystem.EffSched_LoadRes(r);
     }
     u32 out;
     u8* data = CfRes_findKypEntryB(entry, &out);
@@ -421,7 +421,7 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
         if (entry->field_0x10 != 0) {
             walkReslistBE8vt(entry->field_0x10);
             if (cleanup) {
-                fc18->EffSched_LookupB(entry->field_0x10);
+                fc18->EffSched_ReleaseRes(entry->field_0x10);
                 entry->field_0x10 = 0;
             }
         }
@@ -578,7 +578,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             gmPauseFlags &= ~0x40;
             if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
                 walkReslistBE8vt(this->field_0x10);
-                gEffectSystem.EffSched_LookupB(this->field_0x10);
+                gEffectSystem.EffSched_ReleaseRes(this->field_0x10);
                 this->field_0x10 = 0;
             }
             u32 id = this->field_0x30;
@@ -598,7 +598,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
     } else if (this->field_0x10 != 0) {
         if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
             walkReslistBE8vt(this->field_0x10);
-            gEffectSystem.EffSched_LookupB(this->field_0x10);
+            gEffectSystem.EffSched_ReleaseRes(this->field_0x10);
             this->field_0x10 = 0;
         }
     }

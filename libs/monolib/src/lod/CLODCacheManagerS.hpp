@@ -18,7 +18,7 @@ void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c);
 
 namespace LOD {
 class LODG3dMgr;
-class UnkClass_8046A530;
+class LODSwing;
 
 // name-guess (all structs of this header): place of a table in the curve data.
 struct LODTableRef {
@@ -37,7 +37,7 @@ struct LODCacheHeader {
     LODTableRef visibleKeys;  // 0x30 LODVisibleKey
 };
 
-struct UnkClass_804645CC;
+struct LODBillboard;
 
 // Key of a linear curve.
 struct LODLinearKey {
@@ -67,8 +67,8 @@ struct LODVisibleKey {
     u16 mFrame;       // 0x02
 };
 
-// Draw code of the elements: dispatch by type, time of day, texture matrices.
-class UnkClass_8046368C {
+// Draw code of the elements: dispatch by type, time of day, texture matrices. (name-guess)
+class LODElemDraw {
 public:
     static void selectCubicLookup();
     static void selectLinearLookup();
@@ -78,16 +78,16 @@ public:
     static void dispatchLodPair(Mtx mtx, s32 index);
     static void setLodRotation(Mtx mtx, f32 angle);
     static f32 getLodCacheObject(s32 index);
-    static void setupLodFrame(const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords, u8* colors, UnkClass_8046A530* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices);
+    static void setupLodFrame(const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords, u8* colors, LODSwing* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices);
     static void dispatchLodDraw(LODElem* p);
     static void bindLodCache(u32 index, u32 value, f32 scale);
     static s32 dispatchLodPick(const LODTypeDesc* obj);
-    static s32 isRecordVisible(const UnkClass_804645CC* rec);
+    static s32 isRecordVisible(const LODBillboard* rec);
 };
 
 // A single billboard, drawn without a command stream; and the GX state of all
-// draw code.
-struct UnkClass_804645CC {
+// draw code. (name-guess)
+struct LODBillboard {
     u16 mStateIndex;
     u16 mTexCoordSel;
     u16 mTexCoords[4];
@@ -105,8 +105,8 @@ struct UnkClass_804645CC {
     u16 mGroup;
     u16 mGroupFadeFrames;
 
-    static void drawLodRecordExt(UnkClass_804645CC* rec, LODElemDesc* obj);
-    static void drawLodRecord(UnkClass_804645CC* rec, LODElemDesc* obj);
+    static void drawLodRecordExt(LODBillboard* rec, LODElemDesc* obj);
+    static void drawLodRecord(LODBillboard* rec, LODElemDesc* obj);
     static void updateLodState();
     static void refreshLodView();
     static void resetLodFlags();

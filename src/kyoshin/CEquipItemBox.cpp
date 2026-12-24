@@ -1303,11 +1303,11 @@ void CEquipItemBox::loadEIBFiles() {
     field_24 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                            "menu/jp/EquipItemBox.arc",
                                            this, 0, 0);
-    CDeviceFile::setHandleFlag1(field_24);
+    CDeviceFile::setHandleTailAlloc(field_24);
     field_28 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                            "menu/jp/tpl/ItemIcon.arc",
                                            this, 0, 0);
-    CDeviceFile::setHandleFlag1(field_28);
+    CDeviceFile::setHandleTailAlloc(field_28);
     field_2C = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(),
                                                         "common/jp/bdat_menu_mes.bin",
                                                         this, 0, 0);
@@ -3671,7 +3671,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     CFileHandle* h = ev->mFileHandle;
     if (field_24 == h) {
         mRegion04.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000, "CEquipItemBox", 1);
-        Class_8045F858 host(&mRegion04);
+        CLayoutRegionScope host(&mRegion04);
         void* buf = field_24->getData();
         mtl::MemManager::setMemInitFlag(false);
         field_30 = CLibLayout::createArcResourceAccessor();
@@ -3778,7 +3778,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     }
     if (field_28 == h) {
         mRegion14.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CEquipItemBoxTex", 1);
-        Class_8045F858 host(&mRegion14);
+        CLayoutRegionScope host(&mRegion14);
         void* buf2 = field_28->getData();
         mtl::MemManager::setMemInitFlag(false);
         field_34 = CLibLayout::createArcResourceAccessor();

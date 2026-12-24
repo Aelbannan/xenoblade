@@ -155,7 +155,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         // Build the shop window layout from the freshly-loaded arc.
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x8000, "CSelShopWin", 0);
-        Class_8045F858 sp8(&mMemRegion);
+        CLayoutRegionScope sp8(&mMemRegion);
         u8* archive = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();

@@ -26,7 +26,7 @@ f32 sMpfCullHeightScale = 1.0f / 3.0f;
 // name-guess
 static inline const f32& getCullHeightScale() { return sMpfCullHeightScale; }
 
-// The draw objects by UnkDrawEntry::mDrawType. (name-guess)
+// The draw objects by MpfLayer::mDrawType. (name-guess)
 mpfsys::MPFDraw* sMpfDrawObjects[6] = {
     mpfsys::MPFDrawBillboard::getInstance(),
     mpfsys::MPFDrawCross::getInstance(),
@@ -36,18 +36,18 @@ mpfsys::MPFDraw* sMpfDrawObjects[6] = {
     mpfsys::MPFDrawBillLayTex::getInstance(),
 };
 // name-guess
-UnkDrawObj sMpfDrawScratch;
+MpfLayerDrawer sMpfDrawScratch;
 
-UnkDrawObj* UnkDrawObj::getInstance() { return &sMpfDrawScratch; }
+MpfLayerDrawer* MpfLayerDrawer::getInstance() { return &sMpfDrawScratch; }
 
 // Marks the visible elements of the runs of a leaf in the list of their layer, or in its fading list. A full list
 // is drawn at once.
-void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
+void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
     f32 layerScale = sMpfsysDrawState->mLayerScale;
     f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
 
     for (int i = 0; i < (s32)count; i++) {
-        UnkDrawEntry* entry = &mLayers[view->mLayer];
+        MpfLayer* entry = &mLayers[view->mLayer];
         u8 group = entry->mGroup;
         if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
 
@@ -134,12 +134,12 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
 }
 
 // Draws the layers that have marked elements. (name-guess)
-inline void UnkDrawObj::drawLayers(UnkDesc8047BB54* desc) {
+inline void MpfLayerDrawer::drawLayers(MpfFileHeader* desc) {
     int count = desc->field_0xC;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i);
         if (list[0] > 1) {
-            UnkDrawEntry* e = &mLayers[i];
+            MpfLayer* e = &mLayers[i];
             if (!(e->mFlags & 1)) {
                 sMpfDrawObjects[e->mDrawType]->draw(mDesc->getData<u8>(e->mDataOffset), list);
             }
@@ -148,12 +148,12 @@ inline void UnkDrawObj::drawLayers(UnkDesc8047BB54* desc) {
 }
 
 // Same for the layers drawn after the plain display lists. (name-guess)
-inline void UnkDrawObj::drawFlaggedLayers(UnkDesc8047BB54* desc) {
+inline void MpfLayerDrawer::drawFlaggedLayers(MpfFileHeader* desc) {
     int count = desc->field_0xC;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i);
         if (list[0] > 1) {
-            UnkDrawEntry* e = &mLayers[i];
+            MpfLayer* e = &mLayers[i];
             if (e->mFlags & 1) {
                 sMpfDrawObjects[e->mDrawType]->draw(mDesc->getData<u8>(e->mDataOffset), list);
             }
@@ -162,27 +162,27 @@ inline void UnkDrawObj::drawFlaggedLayers(UnkDesc8047BB54* desc) {
 }
 
 // Same for the fading elements, whose lists follow the plain ones. (name-guess)
-inline void UnkDrawObj::drawPairedLayers(UnkDesc8047BB54* desc) {
+inline void MpfLayerDrawer::drawPairedLayers(MpfFileHeader* desc) {
     int count = desc->field_0xC;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i + count);
         if (list[0] > 1) {
-            UnkDrawEntry* e = &mLayers[i];
+            MpfLayer* e = &mLayers[i];
             sMpfDrawObjects[e->mDrawType]->drawPaired(mDesc->getData<u8>(e->mDataOffset), list);
         }
     }
 }
 
 // Opaque pass. Fills the mark lists that the translucent pass uses too.
-void UnkDrawObj::mpfDrawLayerOpa(
-    UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
+void MpfLayerDrawer::mpfDrawLayerOpa(
+    MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
     mDesc = desc;
-    mLayers = desc->getData<UnkDrawEntry>(desc->field_0x8);
+    mLayers = desc->getData<MpfLayer>(desc->field_0x8);
     MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->field_0x24);
     mCorners = desc->getData<ml::CVec3>(tables->ofsCorners);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->field_0x1C));
-    mpfsys::UnkClass_80471EC8::drawMapLayer(
+    mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
     if (desc->field_0x28) {
         mMarks = marks;
@@ -192,7 +192,7 @@ void UnkDrawObj::mpfDrawLayerOpa(
         for (int i = 0; i < count; i++) {
             mMarks[mMarks[0] * i + 1] = 1;
         }
-        UnkClass_8047CA88::getInstance()->mpfRunDescQuery(
+        MpfCullQuery::getInstance()->mpfRunDescQuery(
             mDesc,
             &sMpfProbeRefVec3, &sColiProbeCoefVec, tables->mViewDistance);
         drawLayers(desc);
@@ -208,14 +208,14 @@ void UnkDrawObj::mpfDrawLayerOpa(
 }
 
 // Translucent pass: the fading elements.
-void UnkDrawObj::mpfDrawLayerXlu(
-    UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
+void MpfLayerDrawer::mpfDrawLayerXlu(
+    MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
     mDesc = desc;
-    mLayers = desc->getData<UnkDrawEntry>(desc->field_0x8);
+    mLayers = desc->getData<MpfLayer>(desc->field_0x8);
     mCorners = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->field_0x24)->ofsCorners);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->field_0x1C));
-    mpfsys::UnkClass_80471EC8::drawMapLayer(
+    mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
     if (desc->field_0x28) {
         drawPairedLayers(desc);
@@ -225,5 +225,5 @@ void UnkDrawObj::mpfDrawLayerXlu(
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
         dl->setColorDrawNode(mDesc->getData<MPFDrawNode>(dlNode));
     }
-    mpfsys::UnkClass_80471EC8::resetTevSwap();
+    mpfsys::MpfDrawState::resetTevSwap();
 }

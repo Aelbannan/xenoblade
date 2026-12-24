@@ -63,9 +63,9 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
         mSubObj98->setFlag2OnTree(flag);
         if (field_0x6C & 0x8000) {
             if (flag) {
-                mMpf.mFlags |= UnkClass_8047BB54::FLAG_VISIBLE;
+                mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
             } else {
-                mMpf.mFlags &= ~UnkClass_8047BB54::FLAG_VISIBLE;
+                mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
             }
         }
         if (mEnvLgtCtrl) {
@@ -236,7 +236,7 @@ void cf::CfObjectMap::updateEvents() {
             this->mNodePool.initFromConfig(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
         if (this->mMpfData != 0) {
-            if (this->mMpf.initMpfSystem((UnkDesc8047BB54*)this->mMpfData,
+            if (this->mMpf.initMpfSystem((MpfFileHeader*)this->mMpfData,
                                                gmScene, gmCurrentView) != 0) {
                 this->field_0x6C |= 0x8000;
             }
@@ -364,12 +364,12 @@ void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
     if (mSubObj98 != 0) {
         mSubObj98->vfuncB4(enable);
     }
-    UnkClass_8047BB54* sub = &mMpf;
+    MpfMapPart* sub = &mMpf;
     if (sub != 0) {
         if (enable != 0) {
-            sub->mFlags |= UnkClass_8047BB54::FLAG_GREY;
+            sub->mFlags |= MpfMapPart::FLAG_GREY;
         } else {
-            sub->mFlags &= ~UnkClass_8047BB54::FLAG_GREY;
+            sub->mFlags &= ~MpfMapPart::FLAG_GREY;
         }
     }
     CTaskLOD::setLODFilterFlag(enable);

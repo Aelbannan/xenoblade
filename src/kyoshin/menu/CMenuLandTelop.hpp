@@ -41,7 +41,7 @@ struct CLandTelopEntry {
  * IScnRender@0x70. Size 0xE4.
  *
  *   0x74 CScn* owning scene
- *   0x78 UnkClass_8045F564 embedded region (0x10 bytes)
+ *   0x78 CLayoutRegion embedded region (0x10 bytes)
  *   0x88..0xE0 layout-anim / control fields (0x8C u16, 0x8E u8 set from the
  *             ctor args; 0x9A..0xDA the 16-entry queue)
  *   0xE0 bool flag (restored from CMenuQstCnt::isCreated in Init)
@@ -63,7 +63,7 @@ public:
     int consumeEntry();
 
     CScn* mScene;                        // 0x74 owning scene
-    UnkClass_8045F564 mMemRegion;        // 0x78 embedded scratch region (0x10)
+    CLayoutRegion mMemRegion;        // 0x78 embedded scratch region (0x10)
     nw4r::lyt::AnimTransform* mAnimTransform;  // 0x88 layout anim transform (bound in buildTelopLayout)
     u16 mLandmarkId;                           // 0x8C landmarklist row id (ctor opt)
     u8  mTelopMode;                            // 0x8E screen variant/mode (ctor param: 0 syswin, 1 sideinfo)

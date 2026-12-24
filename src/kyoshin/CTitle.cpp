@@ -426,12 +426,12 @@ CTitle::CTitle()
       field_0x25(-1), mCur(0) {}
 
 // Member dtors and operator delete (retail names).
-// UnkClass_8045F564::~UnkClass_8045F564() is declared in
+// CLayoutRegion::~CLayoutRegion() is declared in
 // monolib/lib/UnkClass_8045F564.hpp; the real member call below keeps the
 // retail bl/reloc without a premangled C-linkage import.
 
 // Retail dtor is a plain free function: destroys the +0x70 CCur18 member and
-// the +0x04 UnkClass_8045F564 member, then frees the object when the delete
+// the +0x04 CLayoutRegion member, then frees the object when the delete
 // flag is positive.
 CTitle::~CTitle() {}
 
@@ -440,7 +440,7 @@ CTitle::~CTitle() {}
 void CTitle::startLoad() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/Title.arc", this, 0, 0);
-    CDeviceFile::setHandleFlag1(mFileHandle);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
     if (NandTitleFile(CTitle_fileEventCallback) == 0) {
         field_0x25 = 0;
     }
@@ -617,14 +617,14 @@ void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v) {
 }
 
 // File-event callback: the title layout arc finished loading. Open a scratch
-// region (RAII Class_8045F858 guard), detach the file buffer, attach it to a
+// region (RAII CLayoutRegionScope guard), detach the file buffer, attach it to a
 // fresh ArcResourceAccessor, and build the logo + menu layouts plus the
 // embedded CCur18 cursor (construct on stack, copy the body, destroy).
 bool CTitle::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CTitle", 1);
-        Class_8045F858 regionGuard(&mMemRegion);
+        CLayoutRegionScope regionGuard(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();

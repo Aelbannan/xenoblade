@@ -14,7 +14,8 @@ exactly those registers. Verdicts:
               source says (read through an inline function, assigned twice, declared elsewhere)
   impossible  a value has a register in retail that the graph rules out, whatever the numbers: other statements
   none        nothing found; no proof either way
-  schedule    the instructions differ in more than their registers: nothing to conclude from the registers
+  schedule    the instructions differ in more than their registers. --wide compares those that have a partner in retail, as
+              long as at most 15% have none; its answers are hints, because the graph is not retail's
 
 It says what to try, never that it is right: write the order as source, then check with hexdiff. The simulation assumes
 that moving a declaration changes the numbers only; an initialised declaration cannot be moved without moving its code.
@@ -167,8 +168,34 @@ def drop(regs) -> tuple[str, ...]:
     return tuple(x for x in regs if x not in FIXED)
 
 
-def retail_registers(f: cap.Function, ours: list[Op], retail: list[Op]) -> tuple[dict[tuple[int, int], Counter], int, int]:
-    """{(class, value): votes for its register in retail}, operands placed, operands in all.
+def alongside(ours: list[Op], retail: list[Op]) -> tuple[list[Op | None], int]:
+    """For each of our instructions the one of retail that does the same, or None, and how many have none.
+
+    When only registers differ this is retail as it stands. Otherwise equal stretches are lined up; what is left between
+    two of them is used when it occurs once on both sides (moved instructions). Branch targets do not count."""
+    if len(ours) == len(retail) and all(a.text == b.text for a, b in zip(ours, retail)):
+        return list(retail), 0
+    mine, theirs = ([re.sub(r"\+[0-9a-f]+$", "", o.text) if BRANCH.match(o.text) else o.text for o in x] for x in (ours, retail))
+    out: list[Op | None] = [None] * len(ours)
+    i = j = 0
+    for m in difflib.SequenceMatcher(None, mine, theirs, autojunk=False).get_matching_blocks():
+        if m.size and m.size < STRETCH and (m.a, m.b) != (i, j):
+            continue
+        a, b = Counter(mine[i:m.a]), Counter(theirs[j:m.b])
+        for k in range(i, m.a):
+            if a[mine[k]] == 1 == b[mine[k]]:
+                out[k] = retail[theirs.index(mine[k], j)]
+        out[m.a:m.a + m.size] = retail[m.b:m.b + m.size]
+        i, j = m.a + m.size, m.b + m.size
+    return out, sum(o is None for o in out)
+
+
+WIDE = 0.15         # more instructions without a partner than this: not the same function
+STRETCH = 3         # shorter equal stretches between differences prove nothing
+
+
+def retail_registers(f: cap.Function, ours: list[Op], retail: list[Op | None]) -> tuple[dict[tuple[int, int], Counter], int, int]:
+    """{(class, value): votes for its register in retail}, operands placed, operands in all. `retail` runs along `ours`.
 
     The captured code after colouring still has the values' identity; the object has the final order. Inside a stretch
     without branches the instructions are paired by name, registers and numbers. Several that look the same are only used
@@ -186,7 +213,7 @@ def retail_registers(f: cap.Function, ours: list[Op], retail: list[Op]) -> tuple
                     named.pop()
                 mine.append((i, named))
                 total += len(named)
-        theirs = [(x, y) for x, y in cb if drop(x.regs) and not BRANCH.match(x.text)]
+        theirs = [(x, y) for x, y in cb if y and drop(x.regs) and not BRANCH.match(x.text)]
         for key in (lambda n, r, k: (n, r, k), lambda n, r, k: (n, r), lambda n, r, k: r):
             ga, gb = defaultdict(list), defaultdict(list)
             for i, named in mine:
@@ -203,12 +230,14 @@ def retail_registers(f: cap.Function, ours: list[Op], retail: list[Op]) -> tuple
                     old = before.get(i.p)
                     if old is None or len(old.regs) != len(i.regs) or old.op != i.op or len(x.regs) != len(y.regs):
                         continue
-                    for (at, c, _), t in zip(named, [t for r, t in zip(x.regs, y.regs) if r not in FIXED]):
-                        placed += 1
+                    for (at, c, own), t in zip(named, [t for r, t in zip(x.regs, y.regs) if r not in FIXED]):
                         v, r, seen = old.regs[at][2], last.get(c), set()
                         while r and v in r.coalesced and v not in seen:
                             seen.add(v)
                             v = r.coalesced[v]
+                        if r and r.color.get(v, own) != own:       # changed after colouring in ours: says nothing about the graph
+                            continue
+                        placed += 1
                         if v >= 32 and t[0] == CLASSES[c]:
                             votes[c, v][int(t[1:])] += 1
     return votes, placed, total
@@ -420,12 +449,18 @@ def several_values(p: Problem, tries: int = 6000, seeds: int = 3) -> dict[int, f
 
 # --- one function --------------------------------------------------------------------------------------------------
 
-def analyse(f: cap.Function, ours: list[Op], retail: list[Op], tries: int = 1500) -> dict:
+def analyse(f: cap.Function, ours: list[Op], retail: list[Op], tries: int = 1500, wide: bool = False) -> dict:
     res: dict = dict(function=f.link, size=len(retail))
-    if len(ours) != len(retail) or (n := sum(a.text != b.text for a, b in zip(ours, retail))):
-        return dict(res, verdict="schedule", rows=abs(len(ours) - len(retail)) or n)
-    res["rows"] = sum(a != b for a, b in zip(ours, retail))
-    votes, placed, total = retail_registers(f, ours, retail)
+    res["rows"] = abs(len(ours) - len(retail)) or sum(a != b for a, b in zip(ours, retail))
+    along, unlike = alongside(ours, retail)
+    loose = len(ours) != len(retail) or any(a.text != b.text for a, b in zip(ours, retail))
+    if loose:
+        res["unlike"] = unlike
+        if not wide or unlike > len(ours) * WIDE:
+            return dict(res, verdict="schedule")
+    votes, placed, total = retail_registers(f, ours, along)
+    if loose:       # two registers for one value can come from a wrong partner here: the clear majority, or nothing
+        votes = {k: Counter(dict(m[:1])) for k, c in votes.items() if (m := c.most_common(2)) and (len(m) == 1 or m[0][1] > 2 * m[1][1])}
     res["placed"] = round(placed / max(1, total), 3)
     answers = []
     for cls in CLASSES:
@@ -464,8 +499,13 @@ def analyse(f: cap.Function, ours: list[Op], retail: list[Op], tries: int = 1500
         else:
             answers.append(dict(a, verdict="none", why=[f"best order of the locals leaves {len(left)}: " + ", ".join(p.name(v) for v in left[:8]),
                                                         "no numbering of all values was found either: probably other statements"]))
+    if loose:
+        res["why"] = [f"{unlike} of {len(ours)} instructions have no partner in retail: the graph is not retail's, so this is a hint only"
+                      if unlike else f"retail has {len(retail) - len(ours)} more instruction(s): a hint only" if len(retail) > len(ours)
+                      else "the same instructions in another order: a hint only"]
     if not answers:
-        return dict(res, verdict="none", why=["every placed value has retail's register: the rest changed after colouring"])
+        return dict(res, verdict="none", why=res.get("why", []) + ["every placed value has retail's register: "
+                    + ("look at the instructions, not at the registers" if loose else "the rest changed after colouring")])
     rank = ("impossible", "none", "value", "order")
     return dict(res, verdict=min((a["verdict"] for a in answers), key=rank.index), answers=answers)
 
@@ -521,6 +561,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("unit", nargs="+")
     ap.add_argument("-s", "--symbol", action="append", help="function (default: every open function of the unit)")
+    ap.add_argument("--wide", action="store_true", help="also functions whose instructions differ in places (hints only)")
     ap.add_argument("--check", action="store_true", help="replay the units' matched functions instead")
     ap.add_argument("--trace", type=Path, help="saved capture of the unit (PREFIX.trace of wii13_capture.py -o)")
     ap.add_argument("--root", type=Path, default=REPO, help="tree to compile (see wii13_capture.py)")
@@ -535,7 +576,7 @@ def main() -> int:
             if name not in fns or name not in retail:
                 print(f"{unit} {name}: not in the capture or in retail")
                 continue
-            res = analyse(fns[name], ours[name], retail[name], a.tries)
+            res = analyse(fns[name], ours[name], retail[name], a.tries, a.wide)
             print(show(res, unit), flush=True)
             if a.json:
                 with a.json.open("a") as fh:

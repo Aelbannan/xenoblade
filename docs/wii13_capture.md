@@ -115,8 +115,12 @@ the capture, reads from the two objects which register each value has in retail,
 | `order` | an order of the named locals gives every register | declare them in that order; an initialised one can be declared early and assigned where it was |
 | `value` | no order does, but other values moved in the numbering do; the output says where they belong | among the front end's values: read through an inline function, or assigned twice. Among the temporaries: no variable at all. A local's place for a front-end value: a variable instead of an inlined call |
 | `impossible` | two values that live together here share a register in retail, a value has two registers there, or a lower register was free | other statements; the output names the value |
-| `none` | nothing found | no proof |
-| `schedule` | the instructions differ in more than registers | not a question of registers yet |
+| `none` | nothing found, or every value has retail's register already: then the difference arose after colouring or lies in the instructions | no proof |
+| `schedule` | the instructions differ in more than registers | `--wide`, or not a question of registers yet |
+
+`--wide` also takes functions whose instructions differ in places. It lines up the equal stretches of both sides, adds instructions
+that were only moved, and reads the registers there; above 15% without a partner it gives up. The graph is ours, not retail's, so
+these answers are hints.
 
 The order in which values are taken out of the graph: pass after pass in ascending number, everything with fewer than 29 (FPR 32)
 neighbours left; when a pass finds none, the value with the lowest cost per remaining neighbour goes, the highest number among
@@ -124,17 +128,47 @@ equals. Colouring runs backwards through that. It was checked in three ways:
 
 - The different rounds of 59 units: about 4,090, the same order as the compiler in all but 7. Those 7 belong to five functions;
   in some of them the compiler acts as if there was one register less. Not explained.
-- `regorder.py --check` on four units: 263 matched functions, 19,015 of 19,401 register operands placed, no contradiction.
+- `regorder.py --check` replays matched functions. A few values get another register after colouring (236 of 253,000 operands in
+  47 units). They say nothing about the graph and are left out; the first version counted them and called 11 of 2,180 matched
+  functions `impossible`. Without them a matched function agrees by construction, so the check tests only that the graph gives the
+  compiler's own registers.
 - One declaration moved in each of about 160 matched functions, captured again: in the 81 cases where numbers moved, the old graph
   with the new numbers gave the new registers, also with inlined calls (52) and merged values (55). In these cases a moved
   declaration changed nothing but the numbers. Where the code before colouring changes, the prediction does not apply.
 
 The other way round, with such a changed object in the place of retail's, the tool found the declaration order in 23 of 24 functions.
+With instructions swapped, dropped and added at random in that object, `--wide` found it in 21 of 23 at 1% and at 5% of the
+instructions, and in 20 at 10%, where 3 of about 2,060 values got a wrong register.
 
 Its first two `order` verdicts on open functions, `installArts` and `adjustPartyArtsLevel`, matched when written as source. If the
 order names a local that exists once per loop (`s` in `installArts`), only the right one of them helps: look up its line.
 
 A verdict says what to try. The order must come out of retail's registers, and hexdiff decides.
+
+## Why two instructions are in this order
+
+Wii/1.3 schedules every stretch between branches twice, before and after colouring, with the scheduler of GC 2.x (mwcc-tools' `gc2`,
+`Scheduler.c` and `MachineSimulation750.c`). A port of it gave the compiler's order in 49,100 of 49,135 logged stretches without
+stores. With stores one of four simple guesses about aliasing gave it in 15,932 of 17,428; the log does not say which accesses count as
+independent. Among the instructions that are ready it takes, in this order of importance:
+
+1. one that would delay the end of the stretch if it waited;
+2. the one that lets more waiting instructions go;
+3. the one with the longer chain of results after it;
+4. before colouring only, the one with the lower rank of its opcode;
+5. the one that came first, that is, the source order.
+
+What to do with a pair in the wrong order:
+
+- Nothing but rule 5 decides: retail's source has the two the other way round. Example: `switchSubAnim`, 912(r) before 36(r).
+- A load has moved over a store, or has not: the two accesses count as independent in one build and not in the other. Two offsets
+  from one base are independent, two pointers are not. A load directly through a function's own `const` pointer parameter can be
+  independent of stores to globals: seen in `cfCam_storeFollowD`, `mineLoadFromSave` and `VecMath_BuildFacingMatrix`, all matched.
+  In `evalParamRecord` a `const` parameter did not do it; there the load goes through a pointer computed from the parameter.
+- Both are ready in ours but not in retail: the values come from other instructions, so the statement was another one.
+
+This says why the order differs, not which source gives it. No open function was matched with it: for `evalParamRecord` and
+`allocateImpl` it names the one pair of accesses that decides, and none of the spellings tried gives that pair.
 
 ## A second branch right after a branch
 

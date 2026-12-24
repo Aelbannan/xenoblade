@@ -1,4 +1,5 @@
 """regorder.py on small graphs; no compiler needed."""
+import dataclasses
 import unittest
 
 from tools.coop import regorder as ro
@@ -78,6 +79,38 @@ class RegorderTest(unittest.TestCase):
         f = cap.Function("f__Fv", 0, twice, [i("1", "li", [(4, 2, 5)], (1,)), i("2", "li", [(4, 2, 5)], (1,))], [], [], [])
         votes, placed, _ = ro.retail_registers(f, [ro.Op("li %,1", ("r5",), (1,))] * 2, [ro.Op("li %,1", (x,), (1,)) for x in ("r5", "r6")])
         assert placed == 0 and not votes
+
+    def test_changed_after_colouring(self):
+        """The value was coloured r0 but our object has it in r3 as retail does: no evidence about the graph."""
+        i = lambda reg: cap.Insn("1", 0, "li", 1, [(4, 2, reg)], (1,))
+        r = cap.Round(4, {34: dict(deg=0, flags=0, cost=1, n=[], name="")}, [34], {}, [0, 3], ok=1)
+        r.color = {34: 0}
+        f = cap.Function("f__Fv", 0, [i(34)], [i(3)], [], [r], [])
+        op = [ro.Op("li %,1", ("r3",), (1,))]
+        votes, placed, total = ro.retail_registers(f, op, op)
+        assert not votes and (placed, total) == (0, 1)
+        r.color = {34: 3}
+        assert ro.retail_registers(f, op, [ro.Op("li %,1", ("r4",), (1,))])[0] == {(4, 34): {4: 1}}
+
+    def test_instructions_side_by_side(self):
+        op = lambda text, *regs: ro.Op(text, regs, ())
+        ours = [op("a %", "r3"), op("b %", "r4"), op("c %", "r5"), op("d %", "r6"), op("e %", "r7"), op("f %", "r8"), op("g %", "r9")]
+        other = [dataclasses.replace(o, regs=("r31",)) for o in ours]
+        assert ro.alongside(ours, other) == (other, 0)                                  # registers only
+        assert ro.alongside(ours, other[:3] + [op("x %", "r1")] + other[4:]) == (other[:3] + [None] + other[4:], 1)
+        assert ro.alongside(ours, other[:3] + other[4:]) == (other[:3] + [None] + other[4:], 1)
+        moved = other[:2] + [other[3], other[2]] + other[4:]
+        assert ro.alongside(ours, moved)[0] == other
+        there, here = op("bl +10"), op("bl +14")                                       # the target moves with an added instruction
+        assert ro.alongside(ours + [there], [op("x %", "r1")] + other + [here]) == (other + [here], 0)
+
+    def test_wide(self):
+        f = cap.Function("f__Fv", 0, [], [], [], [], [])
+        ours = [ro.Op(f"{x} %", ("r3",), ()) for x in "abcdefgh"]
+        retail = [ours[1], ours[0], *ours[2:]]
+        assert ro.analyse(f, ours, retail)["verdict"] == "schedule"
+        assert ro.analyse(f, ours, retail, wide=True)["verdict"] == "none"
+        assert ro.analyse(f, ours, retail[:4], wide=True)["verdict"] == "schedule"      # half of it has no partner
 
 
 if __name__ == "__main__":

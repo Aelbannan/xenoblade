@@ -1577,7 +1577,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_slice.c"),

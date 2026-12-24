@@ -572,14 +572,22 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm) {
 }
 
 /* Average of the pixel, the one to the right of it and the two below them */
+/* p and q are the pixels of the two lines, c the sums of a column and t the sums
+ * of two columns (the first column is collected in t0) */
 void MPVMC16_OneRef4p_TuneC(MpvMcPrm* prm) {
-    u32 pitch;
+    u32 c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c16;
+    u8 q0, p1, q1, p3, q3, p2, p4, p16, q13;
+    u32 c15, t15, c13;
+    u8 q4, p6, q6, p5, p9, q9, p10, q10, p12, p11, q12, p13, p14, q16, q14, q11;
+    u8 p15, q15;
+    u32 t0, t4, t3, t6, t5, t9, t10, t2, t1;
+    u8 q2, q5, p7, q7, p8, q8;
+    u32 t8, t12, t11, t7;
+    s32 i;
     u32* dst;
     u8* src0;
     u8* src1;
-    u32 c0, c1, c2, c3, c4, c5, c6, c7;
-    u32 t0, t1, t2, t3, t4, t5, t6, t7;
-    s32 i;
+    u32 pitch;
 
     src0 = prm->ref0;
     src1 = prm->ref1;
@@ -587,51 +595,100 @@ void MPVMC16_OneRef4p_TuneC(MpvMcPrm* prm) {
     pitch = prm->pitch;
     for (i = 0; i < 16; i++) {
         mpv_Dcbt(src1, pitch);
-        c0 = src0[0] + src1[0];
-        c1 = src0[1] + src1[1];
-        t0 = c1 + c0;
-        c2 = src0[2] + src1[2];
+        t0 = *src0++;
+        q0 = *src1++;
+        t0 = q0 + t0;
+        p1 = *src0++;
+        q1 = *src1++;
+        c1 = q1 + p1;
+        t0 = c1 + t0;
+        p2 = *src0++;
+        q2 = *src1++;
+        c2 = q2 + p2;
         t1 = c2 + c1;
-        c3 = src0[3] + src1[3];
+        p3 = *src0++;
+        q3 = *src1++;
+        c3 = q3 + p3;
         t2 = c3 + c2;
-        c4 = src0[4] + src1[4];
+        p4 = *src0++;
+        q4 = *src1++;
+        c4 = q4 + p4;
         t3 = c4 + c3;
-        c5 = src0[5] + src1[5];
+        p5 = *src0++;
+        q5 = *src1++;
+        c5 = q5 + p5;
         t4 = c5 + c4;
-        c6 = src0[6] + src1[6];
+        p6 = *src0++;
+        q6 = *src1++;
+        c6 = q6 + p6;
         t5 = c6 + c5;
-        c7 = src0[7] + src1[7];
+        p7 = *src0++;
+        q7 = *src1++;
+        c7 = q7 + p7;
         t6 = c7 + c6;
-        c0 = src1[8] + src0[8];
-        t7 = c0 + c7;
-        dst[0] = ((t0 + 2) >> 2 & 0xFF) << 24 | ((t1 + 2) >> 2 & 0xFF) << 16 |
-                 ((t2 + 2) >> 2 & 0xFF) << 8 | ((t3 + 2) >> 2 & 0xFF);
-        dst[1] = ((t4 + 2) >> 2 & 0xFF) << 24 | ((t5 + 2) >> 2 & 0xFF) << 16 |
-                 ((t6 + 2) >> 2 & 0xFF) << 8 | ((t7 + 2) >> 2 & 0xFF);
-        c1 = src0[9] + src1[9];
-        t0 = c1 + c0;
-        c2 = src0[10] + src1[10];
-        t1 = c2 + c1;
-        c3 = src0[11] + src1[11];
-        t2 = c3 + c2;
-        c4 = src0[12] + src1[12];
-        t3 = c4 + c3;
-        c5 = src0[13] + src1[13];
-        t4 = c5 + c4;
-        c6 = src0[14] + src1[14];
-        t5 = c6 + c5;
-        c7 = src0[15] + src1[15];
-        t6 = c7 + c6;
-        t7 = src0[16] + c7 + src1[16];
-        dst[0x10] = ((t0 + 2) >> 2 & 0xFF) << 24 | ((t1 + 2) >> 2 & 0xFF) << 16 |
-                 ((t2 + 2) >> 2 & 0xFF) << 8 | ((t3 + 2) >> 2 & 0xFF);
-        dst[0x11] = ((t4 + 2) >> 2 & 0xFF) << 24 | ((t5 + 2) >> 2 & 0xFF) << 16 |
-                 ((t6 + 2) >> 2 & 0xFF) << 8 | ((t7 + 2) >> 2 & 0xFF);
+        p8 = *src0++;
+        q8 = *src1++;
+        c8 = q8 + p8;
+        t7 = c8 + c7;
+        p9 = *src0++;
+        q9 = *src1++;
+        t0 += 2;
+        t1 += 2;
+        t2 += 2;
+        t3 += 2;
+        dst[0] = (t0 >> 2 & 0xFF) << 24 | (t1 >> 2 & 0xFF) << 16 |
+                 (t2 >> 2 & 0xFF) << 8 | (t3 >> 2 & 0xFF);
+        t4 += 2;
+        t5 += 2;
+        t6 += 2;
+        t7 += 2;
+        dst[1] = (t4 >> 2 & 0xFF) << 24 | (t5 >> 2 & 0xFF) << 16 |
+                 (t6 >> 2 & 0xFF) << 8 | (t7 >> 2 & 0xFF);
+        c9 = q9 + p9;
+        t8 = c9 + c8;
+        p10 = *src0++;
+        q10 = *src1++;
+        c10 = q10 + p10;
+        t9 = c10 + c9;
+        p11 = *src0++;
+        q11 = *src1++;
+        c11 = q11 + p11;
+        t10 = c11 + c10;
+        p12 = *src0++;
+        q12 = *src1++;
+        c12 = q12 + p12;
+        t11 = c12 + c11;
+        p13 = *src0++;
+        q13 = *src1++;
+        c13 = q13 + p13;
+        t12 = c13 + c12;
+        p14 = *src0++;
+        q14 = *src1++;
+        p15 = *src0++;
+        q15 = *src1++;
+        c15 = q15 + p15;
+        p16 = *src0++;
+        q16 = *src1++;
+        c16 = p16 + c15;
+        t15 = c16 + q16;
+        t8 += 2;
+        t9 += 2;
+        t10 += 2;
+        t11 += 2;
+        dst[16] = (t8 >> 2 & 0xFF) << 24 | (t9 >> 2 & 0xFF) << 16 |
+                  (t10 >> 2 & 0xFF) << 8 | (t11 >> 2 & 0xFF);
+        t12 += 2;
+        t15 += 2;
+        dst[17] = (t12 >> 2 & 0xFF) << 24 | (((q14 + p14) + (q13 + p13) + 2) >> 2 & 0xFF) << 16 |
+                  (((q15 + p15) + (q14 + p14) + 2) >> 2 & 0xFF) << 8 | (t15 >> 2 & 0xFF);
+        /* back over the 17 pixels, then to the next line */
+        src0 -= 17;
         src0 += pitch;
+        src1 -= 17;
         src1 += pitch;
         dst += 2;
         if (i == 7) {
-            dst += 0x10;
+            dst += 16;
         }
     }
 }

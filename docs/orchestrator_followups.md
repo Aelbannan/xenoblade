@@ -8179,3 +8179,9 @@ Open:
 - The scene collision queries (ScnRes_*) are free C++ functions ScnColi_*. No sign of a class behind them: r3 is never an object.
 - Guessed names, marked in the source: ScnColi_IsOutdoor, ScnColi_TestBlocked*, the sScnColi* state, mRangeStart and mRangeEnd (nothing sets them but the constructor).
 - Next, alone: 29 files with address names get real names (script move-files-round9.py), adler32.c and inffast.c become two files as in zlib.
+
+## Batch 89 (2026-12-25, lane w5, CriWare video)
+
+- mpv_mcy is finished. MPVMC16_OneRef4p_TuneC reads the pixels one after the other through moving pointers. Doubts: the order of the declarations was found by search and is partly irregular, and `src0 -= 17` followed by `src0 += pitch` stays as two statements because retail adds the pitch late.
+- CFT_Ycc420plnToY84C44 stays open. 17612 test compiles over 28 compiler versions give no C form that keeps four separate stfdu, so the vendor probably used inline assembler. No vendor source shows it and the macro alone does not match the function (6 rows left), so it is not used.
+- Unmoved by any compiler version or flag set: cvFsAddDev (18 rows), lsc_StatWait (1).

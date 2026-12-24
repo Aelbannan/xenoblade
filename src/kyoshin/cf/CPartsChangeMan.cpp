@@ -288,7 +288,7 @@ void cf::CPartsChangeMan::LoadBdatTables() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
-    void* curEneList = CfBdat::spCurBtlEneListFileData;
+    BdatHeader* curEneList = CfBdat::spCurBtlEneListFileData;
     FlushChangeList();
     if (bdat == 0) {
         return;
@@ -1717,7 +1717,7 @@ void cf::CfPartyInfo::ResolveSlotReplayIds() {
     } else {
         mField98 = 0;
     }
-    void* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
         if (act != 0) {

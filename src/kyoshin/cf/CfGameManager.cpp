@@ -1439,7 +1439,7 @@ unsigned int packResourceId(unsigned int first, unsigned int second) {
 }
 
 void cf::CfGameManager::func_8007DCB8() {
-    static void* table = ::cf::CfBdat::spBtlPcListFileData;
+    static BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     for (s32 dataId = 1; dataId <= 13; ++dataId) {
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(static_cast<u16>(dataId));
         data->field_00 = static_cast<u16>(dataId);
@@ -1804,7 +1804,7 @@ u32 cf::CfGameManager::getBdatIndexMapping(u32 value) {
 // stashed in the block's gem table; leaving copies each equipped piece back
 // into the block, stashes its gems in the gem table and clears the slot.
 bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
-    void* bdat = ::cf::CfBdat::spBtlPcListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(charId);
     int gemSlot = 0;
     for (int slot = 0; slot <= 5; ++slot) {
@@ -2848,7 +2848,7 @@ cf::CfObject* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
             static_cast<cf::CfObjectMove*>(result), third, fourth);
         textPointer =
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
-        void* file = getFP(static_cast<const char*>(textPointer));
+        BdatHeader* file = getFP(static_cast<const char*>(textPointer));
         s32 first = Bdat_GetRowBase_B41C(file);
         s32 count = Bdat_GetMaxRow_B1EC(file);
         s32 end = first + count;
@@ -3832,7 +3832,7 @@ u16 gmNpcLandmark(u16 npc) {
 // area ids its resource token packs.
 static inline void readLandmarkPose(u16 landmarkId, ml::CVec3* pos, f32* yaw, u16* mapId,
                                     u16* areaId) {
-    void* table = ::cf::CfBdat::spLandmarkListFileData;
+    BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
     s16 x = getBdatStringColumnValue(table, "jump_posX", landmarkId).s;
     s16 y = getBdatStringColumnValue(table, "jump_posY", landmarkId).s;
     s16 z = getBdatStringColumnValue(table, "jump_posZ", landmarkId).s;
@@ -4581,7 +4581,7 @@ void cf::CfGameManager::spawnLandmarkColliders() {
         return;
     }
     Bdat_GetTable_AA34();
-    void* bdat = ::cf::CfBdat::spLandmarkListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spLandmarkListFileData;
     int rowStart = (int)Bdat_GetRowBase_B41C(bdat);
     int rowCount = (int)Bdat_GetMaxRow_B1EC(bdat);
     gmEventFlag35 = 1;

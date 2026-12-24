@@ -15,6 +15,11 @@ namespace ml {
             this->b = b;
         }
 
+        //Unofficial: from three packed floats (scnLgtRefreshEntryFade reads its table this way).
+        void set(const float* p){
+            set(p[0], p[1], p[2]);
+        }
+
         CCol3 operator*(float s) const {
             return CCol3(r * s, g * s, b * s);
         }

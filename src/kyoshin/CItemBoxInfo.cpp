@@ -3801,7 +3801,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
         return rec;
     }
     {
-        void* global = ::cf::CfBdat::spItmWpnListFileData;
+        BdatHeader* global = ::cf::CfBdat::spItmWpnListFileData;
         BdatGetItemType(itemId);
         u16 v2 = BdatGetItemId(itemId);
         rec.s2C = (u16)BdatGetU16Direct(global, "dmg_low", v2);

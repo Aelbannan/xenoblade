@@ -7875,3 +7875,11 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - WUD: the word 0x80010138 in _wudPatchData is thumb code of the controller firmware, not an address; the false relocation is blocked in config/us/config.yml and the patch is one array.
 - Doubted, reconstructed around one leftover string each: `CActorParam_getDefaultText` and `sfadxt_IsHdrEnd` (names and bodies inferred). CInfoCf uses -inline noauto because retail calls a one-line getter of the same file.
 - JP and EU are out of scope (user, 2026-12-24).
+
+## Batch 51 (2026-12-24)
+
+- w3 round 4: ten functions through existing or new getters, exact result types and declaration order; CItem finished. Rule: a local whose type is exactly the call's return type is replaced by the result; another type or a redundant cast keeps the named local.
+- Doubted: `getColiHit` (fixes ScnRes_RecordCrossing only, ScnRes_ValidateCrossing keeps the direct read); getter names getLayerScale, getFoldedLayerScale, getFetchCache, getStatusTable.
+- CTaskREvent::Move matches with a statement in an else that leaves no instruction, such as assigning a float to itself. Not taken: nothing shows which statement it was. The function stays open.
+- w6 round 4: CScnEnvLgtCtrl, code_804F1F18 and code_804BC9EC finished. streamGradStrip has plain named locals (two single-use helpers of ours are gone). `CCol3::set(const float*)`: one user; retail reads the cell z, y, x, the order of call arguments.
+- Doubted: in CScnColiHandle::render one chunk address is computed in place while the other tables come from getData. CColiMoverState::getFaces does the same; why retail has both forms is unexplained.

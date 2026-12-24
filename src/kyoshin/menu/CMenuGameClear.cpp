@@ -82,7 +82,7 @@ void CMenuGameClear::Init() {
     CtrlRemote_SetSharedBit(0x3508, 1);
     CtrlObjectParam_ClearItemSlotsBitmap();
 
-    void* fp = getFP("JNL_playaward");
+    BdatHeader* fp = getFP("JNL_playaward");
     int awardCount = Bdat_GetMaxRow_B1EC(fp);
     for (u8 i = 1; i <= awardCount; i++) {
         bool cleared = BdatGetU8Direct(fp, "clear_flg", i) != 0;

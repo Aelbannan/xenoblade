@@ -181,7 +181,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
             continue;
         }
 
-        CColiFace* tris = file->getData<ColiTriChunk>(entry->offset)->tris;
+        CColiFace* tris = ((ColiTriChunk*)((u8*)file + entry->offset))->tris;
         for (int j = 0; j < entry->count; j++) {
             nw4r::math::VEC3Add(center, verts[tris[j].vertIdx[1]], verts[tris[j].vertIdx[0]]);
             nw4r::math::VEC3Add(center, center, verts[tris[j].vertIdx[2]]);
@@ -298,8 +298,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
             pos.y = out->mtx.m[1][3];
             pos.z = out->mtx.m[2][3];
             nw4r::math::VEC3Sub(pos, camPos, pos);
-            ml::CVec3 diag = out->aabbMax - out->aabbMin;
-            f32 cullDist = sScnCullMarginB + PSVECMag(diag);
+            f32 cullDist = sScnCullMarginB + ml::CVec3::difference(out->aabbMax, out->aabbMin).length();
             if (pos.dot(pos) <= cullDist * cullDist) {
                 Mtx world;
                 PSMTXConcat(view.m, out->mtx.m, world);

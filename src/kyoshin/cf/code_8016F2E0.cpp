@@ -163,7 +163,7 @@ const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
 // radius on the XZ plane and within the radius in height of the area centre.
 // An area with no radius always passes; `shrink` narrows the radius by 10.
 int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
     f32 radius;
@@ -198,7 +198,7 @@ int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
 // 1 when the map's "mapATR" byte lacks the type's bit (4 for type 1, else
 // 0x10), 0 when it has it.
 int isReloadReady(u32 type) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
     u16 min;
@@ -258,7 +258,7 @@ int testReloadSub(u32 type, int sub) {
 // third, to out1. Flags 0x600 with arg2 < 3 instead write a fixed 360/720
 // window and return 100.
 u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     BdatValue popRate = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
     u16 rate = popRate.b;

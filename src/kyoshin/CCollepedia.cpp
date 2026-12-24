@@ -320,8 +320,8 @@ void CLPCatalog::buildPages() {
     }
 
     // One page per map (four maps have none) whose landmark list has a discovered area entry.
-    void* maps = ::cf::CfBdat::spFldMapListFileData;
-    void* landmarks = ::cf::CfBdat::spLandmarkListFileData;
+    BdatHeader* maps = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* landmarks = ::cf::CfBdat::spLandmarkListFileData;
     int numLandmarks = Bdat_GetMaxRow_B1EC(landmarks);
     for (u8 cat = 2; cat <= 0x19; cat++) {
         switch (cat) {

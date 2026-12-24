@@ -585,8 +585,9 @@ int moveTo(VMThread* pThread, int handle) {
     int posX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     int posY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int posZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    int idx = 5;
     int angle;
+    cf::CfObjectMove* obj;
+    int idx = 5;
     if (vmArgOmitChk(pThread, 5)) {
         angle = 360;
         idx = 6;
@@ -595,8 +596,7 @@ int moveTo(VMThread* pThread, int handle) {
         angle = vmArgIntGet(idx, arg);
     }
     int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    cf::CfObjectMove* obj =
-        static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
+    obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
     float distance = frames * CDeviceVI::getSecPerFrame();
     ml::CVec3 pos;
     pos.x = posX / 4096.0f;
@@ -848,9 +848,10 @@ int setActSpd(VMThread* pThread, int handle) {
 // both support it) or directly at its position vector.
 int lookAt(VMThread* pThread, int handle) {
     // Running VM argument index, advanced as each optional argument is consumed.
-    VMArg* targetOC;
-    int idx = 1;
     int snap;
+    cf::CfObjectMove* mover;
+    int idx = 1;
+    VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
         idx = 2;
@@ -866,8 +867,7 @@ int lookAt(VMThread* pThread, int handle) {
         snap = vmArgBoolGet(idx, ptr);
     }
     int rotate = vmArgOmitChk(pThread, idx) ? 1 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    cf::CfObjectMove* mover =
-        static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
+    mover = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
     if (targetOC != 0) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), targetOC->value.uintVal);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);

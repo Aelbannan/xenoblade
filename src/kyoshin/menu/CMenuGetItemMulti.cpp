@@ -297,7 +297,7 @@ void CMenuGetItemMulti::Init() {
     char* collectNameText = BdatTouchStringCell("MNU_collect", "name", 16);
     LayoutSetTextBoxFmtValue(mLayout, "txt_have", collectNameText, 0);
 
-    void* itemFP = getFP("MNU_item");
+    BdatHeader* itemFP = getFP("MNU_item");
     LayoutSetTextBoxFmtValue(mLayout, "txt_para01",
                    BdatGetPtrDirect(itemFP, "name", 10), 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para04",
@@ -2026,7 +2026,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
                                             "percent", id);
                     rankCnt = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                             "rankType", id);
-                    void* skillTbl = ::cf::CfBdat::spBtlSkillListFileData;
+                    BdatHeader* skillTbl = ::cf::CfBdat::spBtlSkillListFileData;
                     u32 skillId = BdatGetItemId(id);
                     switch ((u8)BdatGetU8Direct((const void*)skillTbl, "atr_type", skillId)) {
                     case 0:

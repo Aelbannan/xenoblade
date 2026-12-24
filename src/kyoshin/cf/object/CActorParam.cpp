@@ -2338,7 +2338,7 @@ int cf::CActorParam::CActorParam_getCurrencyBalance() {
 // The bdat pointer is read before the virtual call (retail keeps it in r31
 // across the call).
 u32 cf::CActorParam::CActorParam_getLevelExp() {
-    void* bdat = ::cf::CfBdat::spBtlGrowListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
     u32 row = this->CActorParam_getArtsLevel() + 1;
     if (row > 0x63) {
         return 1;

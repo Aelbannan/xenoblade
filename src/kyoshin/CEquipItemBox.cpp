@@ -1499,7 +1499,7 @@ void CEquipItemBox::eibNavLeft() {
             // Scan backward for next non-empty page. On a hit retail stores
             // pg back into unk_377 INSIDE the loop, and the cursor lookup
             // below uses the combined index unk_376*4 + unk_377.
-            CItemBoxPage* arr = &mpItemBoxInfo->mPage;
+            CItemBoxPage* arr = mpItemBoxInfo->getPage();
             s8 pg = unk_377 - 1;
             while (pg != unk_377) {
                 if (pg < 0) pg = 3;
@@ -1546,7 +1546,7 @@ void CEquipItemBox::eibNavDown() {
     } else if (unk_375 != 0) {
         // Name pane is up: scan the item list forward for the next column
         // (of 4) whose first entry is non-empty and move the cursor there.
-        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
+        CItemBoxPage* arr = mpItemBoxInfo->getPage();
         s8 i = unk_377 + 1;
         while (i != unk_377) {
             if (i >= 4) i = 0;
@@ -1586,7 +1586,7 @@ void CEquipItemBox::eibNavUp() {
     if (unk_375 != 0) {
         // Name pane is up: scan the item list backward for the previous
         // non-empty column (of 3) and move the cursor there.
-        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
+        CItemBoxPage* arr = mpItemBoxInfo->getPage();
         s8 j = unk_376 - 1;
         while (j != unk_376) {
             if (j < 0) j = 2;
@@ -1640,7 +1640,7 @@ void CEquipItemBox::eibNavRight() {
     if (unk_375 != 0) {
         // Name pane is up: scan the item list forward for the next non-empty
         // page (wrapping at 3 pages) and move the selection cursor to it.
-        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
+        CItemBoxPage* arr = mpItemBoxInfo->getPage();
         s8 i = unk_376 + 1;
         while (i != unk_376) {
             if (i >= 3) i = 0;
@@ -2178,9 +2178,8 @@ void CEquipItemBox::handleEIBNamePane() {
                 }
                 return;
             }
-            CItemBoxPage* list =
-                &mpItemBoxInfo->mPage;
             u8 idx = (u8)(unk_377 + unk_376 * 4);
+            CItemBoxPage* list = mpItemBoxInfo->getPage();
             u16 v = list->GetItemId(idx);
             if (v == 0) return;
             void* text;
@@ -2202,9 +2201,9 @@ void CEquipItemBox::handleEIBNamePane() {
         // pair via the 0x4330 magic, move the cursor, mark state.
         if (mSysWin2.isOpened() != 0) return;
         CItemBoxPage* list =
-            &mpItemBoxInfo->mPage;
+            mpItemBoxInfo->getPage();
         if (list->SelectFirstSlot()) {
-            u8 sel = list->mSelSlot;
+            u8 sel = list->getSelSlot();
             unk_375 = 1;
             unk_376 = sel * 0.25f;
             unk_377 = (u8)(sel - unk_376 * 4);
@@ -3283,7 +3282,7 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
     setLayoutTextBoxNumber(field_38, "txt_value22", (u8)nameC);
     // Retail reloads ::cf::CfBdat::spItmEquipListFileData here: the three setLayoutTextBoxNumber calls
     // above are opaque, so the global must not be cached across them.
-    const void* g2 = ::cf::CfBdat::spItmEquipListFileData;
+    const BdatHeader* g2 = ::cf::CfBdat::spItmEquipListFileData;
     u8 v = BdatGetU8Direct(g2, "arm_type", (u16)BdatGetItemId(kind));
     char* str;
     switch (v) {

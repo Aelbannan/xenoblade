@@ -45,8 +45,8 @@ CMapSel::CMapSel()
 
     // Build the map grid from the visited maps, leaving out the ids that are not
     // selectable.
-    void* mapTable = ::cf::CfBdat::spLandmarkListFileData;
-    void* orderTable = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* mapTable = ::cf::CfBdat::spLandmarkListFileData;
+    BdatHeader* orderTable = ::cf::CfBdat::spFldMapListFileData;
     int mapCount = Bdat_GetMaxRow_B1EC(mapTable);
     u8 curMap = gCurFldMapRow;
 

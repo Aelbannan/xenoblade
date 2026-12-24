@@ -848,9 +848,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
                 const f32* cell;
                 const f32* rows = &this->mBlendRows[item->rowBase + n];
                 cell = &rows[row * 4];
-                color.r = cell[0];
-                color.g = cell[1];
-                color.b = cell[2];
+                color.set(cell);
                 weight = cell[3];
                 if (t != 0.0f) {
                     cell = &rows[(row - 1) * 4];
@@ -865,8 +863,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
                 blended = 1;
             }
         }
-        f32 w = this->field_0xC0;
-        if (w >= 1.0f) {
+        if (this->field_0xC0 >= 1.0f) {
             if (!blended) {
                 this->field_0x04 &= ~0x10;
             }
@@ -875,10 +872,12 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
                 dst->mFlags.reset(4);
             }
         } else {
+            f32 w = this->field_0xC0;
             f32 rem = 1.0f - w;
             const CScnEnvLgtCtrlLgtItem20* old = &this->mPrevItems[item->sel22];
+            f32 oldWeight = old->f;
             weight *= w;
-            weight += rem * old->f;
+            weight += rem * oldWeight;
             color *= w;
             color += old->mColor * rem;
             if (dst->mFlags.test(4)) {

@@ -154,14 +154,12 @@ __declspec(noinline) int CSuddenCommu::canStart() {
 // the commu state (field_C == 4) or re-arm the partner pairing.
 //
 __declspec(noinline) void CSuddenCommu::tallyParty() {
-    int limit;
-    cf::CActorParamStatusTable* obj;
     u32 total = sSuddenCommuGaugeBase;
 
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == 0) continue;
-        obj = player->unk15E0;
+        cf::CActorParamStatusTable* obj = player->getStatusTable();
         if (obj == 0) continue;
 
         s32 stat;
@@ -234,8 +232,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
                 }
             }
         }
-        limit = 0xA;
-        if (field_24 & 0x4) limit = 0x1E;
+        int limit = field_24 & 0x4 ? 0x1E : 0xA;
         cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
         if (partner != 0) {
             for (int j = 0; j < 3; j++) {
@@ -486,7 +483,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
     }
     if (type == 2) {
         thresh = sSuddenCommuType2Thresholds[player->CActorParam_getStatusCount()];
-        cf::CActorParamStatusTable* obj = player->unk15E0;
+        cf::CActorParamStatusTable* obj = player->getStatusTable();
         if (obj != 0) {
             s32 v;
             if (obj->GetSum(0x6a, &v) != 0) thresh += v;

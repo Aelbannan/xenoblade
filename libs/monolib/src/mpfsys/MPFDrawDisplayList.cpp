@@ -1138,9 +1138,9 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
     MPFDispEntry* opaque = nullptr;
     MPFDispEntry* translucent = nullptr;
     f32 distSq;
-    f32 minFadeEnd = sMpfsysDrawState->mLayerScale;
+    f32 minFadeEnd = sMpfsysDrawState->getLayerScale();
     MPFDrawSlot* slot = mSlotHead;
-    f32 minFadeStart = sMpfsysDrawState->mFoldedLayerScale;
+    f32 minFadeStart = sMpfsysDrawState->getFoldedLayerScale();
     BOOL canBeOpaque;
     while (slot != nullptr) {
         if (slot->checkProbeRange()) {

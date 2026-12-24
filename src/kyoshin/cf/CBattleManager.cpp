@@ -7700,7 +7700,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 }
 
                 Bdat_GetTable_AA34();
-                void* file = getFP(acc->mObjectName);
+                BdatHeader* file = getFP(acc->mObjectName);
                 // The BDAT columns are 16-bit growth values, read back as
                 // the high half of the stored cell word.
                 BdatValue str, agi, eth;

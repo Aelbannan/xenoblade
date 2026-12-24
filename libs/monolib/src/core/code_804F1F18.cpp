@@ -57,18 +57,6 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
     restoreTexCursor(desktop);
 }
 
-// Distance from pos to the near and the far edge of the screen, in halves of its size.
-static inline f32 nearSide(f32 pos, f32 size) {
-    f32 out;
-    f32 half = 0.5f * size;
-    out = pos / half;
-    return out;
-}
-
-static inline f32 farSide(f32 pos, f32 size) {
-    return (size - pos) / (0.5f * size);
-}
-
 // Draws draw's texture as a stack of fans around pos, tinted by color. Every layer
 // is alphaMax wider than the last and half as opaque, alpha / alphaMax layers in all.
 // With boundFlag >= 0 every vertex carries a second texture coordinate, transformed
@@ -78,19 +66,23 @@ void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml:
     f32 left, right, top, bottom;
     f32 leftStep, rightStep, topStep, bottomStep;
     f32 u, v, layers;
+    f32 halfH, halfW, topDist, leftDist, x;
     right = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     bottom = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
     layers = alpha / alphaMax;
 
     // The centre, as texture coordinates.
-    u = pos->x / right;
+    x = pos->x;
+    u = x / right;
     v = pos->y / bottom;
 
     // Each edge moves in proportion to its distance from the centre.
-    f32 leftDist = nearSide(pos->x, right);
-    f32 rightDist = farSide(pos->x, right);
-    f32 topDist = nearSide(pos->y, bottom);
-    f32 bottomDist = farSide(pos->y, bottom);
+    halfW = 0.5f * right;
+    halfH = 0.5f * bottom;
+    leftDist = x / halfW;
+    f32 rightDist = (right - x) / halfW;
+    topDist = pos->y / halfH;
+    f32 bottomDist = (bottom - pos->y) / halfH;
     GXColor col = *color;
 
     left = 0.0f;

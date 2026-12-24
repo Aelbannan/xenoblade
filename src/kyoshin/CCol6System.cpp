@@ -445,7 +445,7 @@ void col6HintBuild(CCol6Hint* hint) {
     pane->SetVisible(false);
 
     Bdat_GetTable_AA34();
-    void* fp = getFP("CL6_hintlist");
+    BdatHeader* fp = getFP("CL6_hintlist");
     Bdat_GetMaxRow_B1EC(fp);
 
     // Per-bucket hint-row ranges: scan from hi[i] down to lo[i].

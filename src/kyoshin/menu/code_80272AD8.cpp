@@ -62,7 +62,7 @@ void CPlayAwardEntryArray::buildEntries() {
     }
 
     void* bdat = sPlayAwardBdat;
-    void* fp = getFP("JNL_playaward");
+    BdatHeader* fp = getFP("JNL_playaward");
     field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     // Count the award types present in the BDAT award table (row 0x312c +
@@ -511,7 +511,7 @@ void CPlayAwardList::RefreshPageTitles() {
     // Load the two page-title strings ("%s"-style templates from the pool).
     char* s1;
     char* s2;
-    void* fp = getFP("MNU_update");
+    BdatHeader* fp = getFP("MNU_update");
     s1 = BdatGetPtrDirect(fp, "info", 0xa);
     s2 = BdatGetPtrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mLayout20, "txt_cat00",
@@ -606,7 +606,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mLayout20->Animate(0);
 
         // Bind the three page-title/help strings.
-        void* fp = getFP("MNU_update");
+        BdatHeader* fp = getFP("MNU_update");
         LayoutSetTextBoxFmtValue(mLayout20, "txt_cat00",
                       BdatGetPtrDirect(fp, "info", 0xa), 0);
         LayoutSetTextBoxFmtValue(mLayout20, "txt_cat01",

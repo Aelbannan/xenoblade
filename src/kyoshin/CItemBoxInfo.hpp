@@ -61,6 +61,7 @@ public:
         }
         return 0;
     }
+    u8 getSelSlot() { return mSelSlot; } // name-guess
     // name-guess: selects the first filled slot (slot 8 wins when it is
     // filled); false when the page is empty.
     bool SelectFirstSlot() {
@@ -230,6 +231,7 @@ public:
     u16 mMode;                                     // 0xAC
     u8 mFlagAE;                                    // 0xAE
     CItemBoxPage mPage;                            // 0xB0
+    CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
 
 // Shop/exchange item detail popup: same layout as CItemBoxInfo, separate
@@ -331,6 +333,7 @@ public:
     GXColorS10 mColorB;                    // 0xA4
     u16 mMode;                                     // 0xAC
     CItemBoxPage mPage;                            // 0xB0
+    CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
 
 struct CItemBoxInfoEntry {

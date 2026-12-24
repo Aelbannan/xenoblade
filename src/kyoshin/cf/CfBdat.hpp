@@ -95,6 +95,8 @@ namespace cf{
         static BdatHeader* getItmEquipList() { return spItmEquipListFileData; }
         static BdatHeader* getItmCollectList() { return spItmCollectListFileData; }
         static BdatHeader* getItmArtsList() { return spItmArtsListFileData; }
+        static BdatHeader* getBtlEneList() { return spBtlEneListFileData; }
+        static BdatHeader* getFetchCache() { return static_cast<BdatHeader*>(gpBdatFetchCache); } // name-guess
 
         static BdatHeader* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
         static BdatHeader* spCurFieldLockFileData;

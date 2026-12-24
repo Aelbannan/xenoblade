@@ -1026,12 +1026,12 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
         Bdat_GetTable_AA34();
         BdatHeader* fp = getFP("pc_atk");
         for (int i = 0; i < 6; i++) {
-            u16 slot = mParam.CActorParam_getArtsSlotIds()->getArtsId(i);
+            int slot = mParam.CActorParam_getArtsSlotIds()->getArtsId(i);
             cf::CAttackParam* atk = mParam.CActorParam_getArtsSlotIds()->getAtkParam(i);
             if (slot == 0) {
                 atk->clearArtsRecord();
             } else {
-                atk->mName = getBdatStringColumnValue(fp, "name", slot).str;
+                atk->mName = getBdatStringColumnValue(fp, "name", slot).asStr();
                 atk->unk78 = getBdatStringColumnValue(fp, "flag", slot).h;
                 atk->unk2C = 0.0f;
                 atk->unk30 = 0.0f;

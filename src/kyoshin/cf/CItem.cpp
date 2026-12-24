@@ -1897,23 +1897,23 @@ void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u
     if (rank - 1 > 5) rank = 1;
     if (grade < 4 || rank >= 11) grade = 4;
     BdatHeader* names = ::cf::CfBdat::spMnuItemFileData;
-    rankName = getBdatStringColumnValue(names, "name", rank + 0x94).str;
+    rankName = getBdatStringColumnValue(names, "name", rank + 0x94).asStr();
     BdatHeader* enemies = ::cf::CfBdat::spBtlEneListFileData;
     BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
     BdatHeader* crystals = ::cf::CfBdat::spBtlCrystalNameListFileData;
     if (kind == 2) {
         if (cylinder != 0) {
-            baseName = getBdatStringColumnValue(skills, "cylinder_name", skillId).str;
+            baseName = getBdatStringColumnValue(skills, "cylinder_name", skillId).asStr();
         } else {
             BdatValue nameId = getBdatStringColumnValue(enemies, "c_name_id", enemyId);
-            baseName = getBdatStringColumnValue(crystals, "name", nameId.b).str;
+            baseName = getBdatStringColumnValue(crystals, "name", nameId.b).asStr();
         }
     } else if (kind == 3) {
-        baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).str;
+        baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).asStr();
     } else {
-        baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).str;
+        baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).asStr();
     }
-    typeName = getBdatStringColumnValue(names, "name", cylinder + 0x9a).str;
+    typeName = getBdatStringColumnValue(names, "name", cylinder + 0x9a).asStr();
     switch ((u8)CDeviceSC::getLanguage()) {
     default:
         out = rankName + baseName + typeName;

@@ -646,6 +646,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
 
         CObjectParam* unk15DC;
         CActorParamStatusTable* unk15E0;
+        CActorParamStatusTable* getStatusTable() { return unk15E0; } // name-guess
         s32 unk15E4;
         float unk15E8;
         u32 unk15EC;

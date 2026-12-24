@@ -753,7 +753,7 @@ CMiniMap::CMiniMap()
   : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
     mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mFlag1B(0),
     mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0) {
-    void* bdat = cf::CfBdat::spFldMapListFileData;
+    BdatHeader* bdat = cf::CfBdat::spFldMapListFileData;
     u8 row = gCurFldMapRow;
     mMinimapX = BdatGetS16Direct(bdat, "minimap_x", row);
     mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);

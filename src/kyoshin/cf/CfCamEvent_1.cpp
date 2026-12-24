@@ -1219,25 +1219,27 @@ int CfCamEventManager::updateFrame() {
             result = advanceBusy();
         } else {
             tracks[TRACK_POS].advance(0);
-            CfCamEventShake& rot = tracks[TRACK_ROT];
-            rot.advance(0);
+            CfCamEventShake* rot = getTrack(TRACK_ROT);
+            rot->advance(0);
             fov.advance(0);
-            result = (rot.isFinished() | tracks[TRACK_POS].isFinished()) != 0;
+            bool rotDone = rot->isFinished();
+            bool posDone = tracks[TRACK_POS].isFinished();
+            result = (posDone | rotDone) != 0;
 
             if (field_0x3E == 9) {
-                ml::CVec3 angle(rot.base);
+                ml::CVec3 angle(rot->base);
                 VecMath_WrapAnglesPi(&angle);
                 cam->setPos(&tracks[TRACK_POS].base);
                 cam->setDir(&angle);
             } else if (field_0x3E == 8) {
                 if (field_0x47 != 0) {
                     ml::CVec3 at(tracks[TRACK_POS].base);
-                    ml::CVec3 eye(rot.base);
+                    ml::CVec3 eye(rot->base);
                     cam->setPos(&eye);
                     cam->setLookat(&at);
                 } else {
                     ml::CVec3 at(tracks[TRACK_POS].base);
-                    ml::CVec3 angle(rot.base);
+                    ml::CVec3 angle(rot->base);
                     ml::CVec3 eye;
                     float dist = ml::math::abs(angle.z);
                     angle.z = 0.0f;
@@ -1258,7 +1260,7 @@ int CfCamEventManager::updateFrame() {
                 }
             } else if (field_0x3E == 10) {
                 ml::CVec3 at(tracks[TRACK_POS].base);
-                ml::CVec3 angle(rot.base);
+                ml::CVec3 angle(rot->base);
                 ml::CVec3 eye;
                 float dist = ml::math::abs(angle.z);
                 angle.z = 0.0f;

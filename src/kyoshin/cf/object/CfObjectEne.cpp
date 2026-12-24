@@ -131,8 +131,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
 void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
-    BdatHeader* bdatArts = ::cf::CfBdat::spBtlEneListFileData;
-    BdatHeader* levelTable;
+    BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
     BdatHeader* bdat = getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
     CObjectParam_setObjectName(
@@ -206,9 +205,9 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
         // Both column names end in the grade digit.
         sLvCol[3] = grade + '0';
         sScaleCol[3] = grade + '0';
-        levelTable = static_cast<BdatHeader*>(gpBdatFetchCache);
-        s8 levelUp = (s8)getBdatStringColumnValue(levelTable, sLvCol, (u16)level).b;
-        s8 scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, (u16)level).b;
+        BdatHeader* levelTable = ::cf::CfBdat::getFetchCache();
+        int levelUp = getBdatStringColumnValue(levelTable, sLvCol, (u16)level).asS8();
+        int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, (u16)level).asS8();
         u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->unk8C_3).b;
         int hpUp = getBdatStringColumnValue(bdat, "Lv_up_hp", this->unk8C_3).h;
         int strUp = getBdatStringColumnValue(bdat, "Lv_up_str", this->unk8C_3).h;
@@ -480,11 +479,10 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
     Bdat_GetTable_AA34();
     BdatHeader* atkTable = getFP("ene_atk");
     for (int i = 0; i < 6; i++) {
-        u16 atkId = CActorParam_getArtsSlotIds()->getArtsId(i);
+        int atkId = CActorParam_getArtsSlotIds()->getArtsId(i);
         if (atkId == 0) continue;
         cf::CAttackParam* atk = CActorParam_getArtsSlotIds()->getAtkParam(i);
-        char* name = getBdatStringColumnValue(atkTable, "name", atkId).str;
-        atk->mName = name;
+        atk->mName = getBdatStringColumnValue(atkTable, "name", atkId).asStr();
         atk->unk78 = getBdatStringColumnValue(atkTable, "flag", atkId).h;
         atk->unk2C = 0.0f;
         atk->unk30 = 0.0f;

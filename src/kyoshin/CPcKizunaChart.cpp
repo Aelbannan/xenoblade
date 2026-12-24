@@ -143,7 +143,7 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
     }
 
     int active = field_0x89C;
-    void* bdat = cf::CfBdat::spBtlPsvLinkFileData;
+    BdatHeader* bdat = cf::CfBdat::spBtlPsvLinkFileData;
     int row = active + (field_0x86C - 1) * 5 + 1;
     CPcKizunaSlotEntry* entry = &slots[active].entries[0];
     int idx = slots[active].FindFreeEntry();
@@ -200,7 +200,7 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
 
 void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value) {
     ClearEntry(table, slot, idx);
-    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
+    BdatHeader* bdat = cf::CfBdat::spBtlPsvSkillFileData;
     table[slot].entries[idx].word = value;
     table[slot].entries[idx].field04 = getBdatStringColumnValue(bdat, "skill", value).b;
     table[slot].entries[idx].field08 = getBdatStringColumnValue(bdat, "val1", value).b;

@@ -551,7 +551,7 @@ void CFloorMapCursor::RebuildMarkers() {
 
     Bdat_GetTable_AA34();
 
-    void* fp = getFP("landmarklist");
+    BdatHeader* fp = getFP("landmarklist");
     u16 count = (u16)Bdat_GetMaxRow_B1EC(fp);
 
     u16 n = 0;
@@ -691,7 +691,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
     }
 
     Bdat_GetTable_AA34();
-    void* fp = getFP("landmarklist");
+    BdatHeader* fp = getFP("landmarklist");
     u16 count = Bdat_GetMaxRow_B1EC(fp);
     this->count = 0;
 
@@ -911,7 +911,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     ml::CVec3 tmp;
 
     Bdat_GetTable_AA34();
-    void* fp = getFP("landmarklist");
+    BdatHeader* fp = getFP("landmarklist");
     u8 mapId = BdatGetU8Direct(fp, "mapID", idx);
     if (mapId != sCurrentMapId) return;
     if (CtrlRemote_TouchBitByArg(idx + 0x20C8) == 0) return;
@@ -1083,7 +1083,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
 // different map table section: picture panes keyed by "pic_mapjump%d" names are
 // appended under the "ico_mapjump" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersB() {
-    void* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1160,7 +1160,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 // third map table section: picture panes keyed by "pic_mine%d" names are appended
 // under the "ico_mine" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
-    void* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1237,7 +1237,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 // fourth map table section: picture panes keyed by "pic_shop%d" names are
 // appended under the "ico_shop" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
-    void* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1316,7 +1316,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 // not already placed; the picture is appended to the map pane whose name is
 // formatted from the marker index.
 void CFloorMapMarkerLayout::PlaceMarkers() {
-    void* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1402,7 +1402,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
 // this function was dead-stripped. Only its string order is evidenced; the
 // body follows its siblings.
 void CFloorMapMarkerLayout::PlaceNpcMarkers() {
-    void* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
 
@@ -1472,7 +1472,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // the whole marker walk.
     const u8 world = gCurFldMapRow;
     Bdat_GetTable_AA34();
-    void* fp = getFP(markerNameTable[sCurrentMapId - 1]);
+    BdatHeader* fp = getFP(markerNameTable[sCurrentMapId - 1]);
     int count = Bdat_GetMaxRow_B1EC(fp);
 
     for (int i = 0; i < count; i++) {
@@ -1508,7 +1508,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
             // No live object: fall back to the save-point table. The marker
             // shows only when the save point's own visibility checks pass.
-            void* fp2 = getFP("landmarklist");
+            BdatHeader* fp2 = getFP("landmarklist");
             u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", rowId);
             u8 mapId = BdatGetU8Direct(fp2, "mapID", id2);
             if (mapId != world) break;
@@ -1560,7 +1560,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         case 5: {
             // Map-table coordinates: three s16 columns widened with plain
             // casts into a scratch vector.
-            void* fp2 = getFP("FLD_valpoplist");
+            BdatHeader* fp2 = getFP("FLD_valpoplist");
             BdatGetU16Direct(fp2, "itm1ID", rowId);
             if (CtrlRemote_TouchBitByArg(rowId + 0x2B9C) != 0) break;
             getValPopPos(foundPos, fp2, rowId);
@@ -1767,7 +1767,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             if (!found) {
                 // Fallback: resolve the landmark file entry and check whether
                 // it is flagged for display on the current world.
-                void* fp = getFP("landmarklist");
+                BdatHeader* fp = getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;
@@ -1793,7 +1793,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 }
             }
             if (!found) {
-                void* fp = getFP("landmarklist");
+                BdatHeader* fp = getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;

@@ -18,7 +18,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // value is interpolated along both edges, then between the crossings.
 s32 ScnRes_ProjectTracked(ml::CVec3* out) {
     if (sColiHitCount != 0) {
-        const ScnResourceEntry& hit = sColiHitList[0];
+        const ScnResourceEntry& hit = getColiHit(0);
         const CColiFace* tri = hit.tri;
         const s16* packed = sColiMoverState.field_0x1C[tri->normalIdx];
         const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->vertIdx[0]];
@@ -175,7 +175,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = sColiHitList[index].tri->category;
+    u32 sel = getColiHit(index).tri->category;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
         return 1;
@@ -205,7 +205,7 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 // 'flags' (result shifted left by one like retail).
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
     u32* table = sColiMoverState.field_0x28;
-    u32 sel = sColiHitList[index].tri->category;
+    u32 sel = getColiHit(index).tri->category;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
 
@@ -309,7 +309,7 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
 
 // Crossing test by the hit normals alone. Returns 1 when two hits face each other.
 s32 ScnRes_RecordCrossing(s32 index) {
-    const ScnResourceEntry& hit = sColiHitList[index];
+    const ScnResourceEntry& hit = getColiHit(index);
 
     if (hit.normal.y >= -0.05f) {
         if (hit.normal.y >= 0.5f) {

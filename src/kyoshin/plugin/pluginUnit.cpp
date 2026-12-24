@@ -346,7 +346,7 @@ static PluginFuncData sPluginUnitCommands[13] = {
 int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     (void)Bdat_GetTable_AA34();
-    void* fp = getFP("pc_arts");
+    BdatHeader* fp = getFP("pc_arts");
     u8 byte = getBdatStringColumnValue(fp, "pc", id).b;
     CtrlObjectParam_GetCharEntry(byte)->claimArtsSlotRow(id);
     return 0;

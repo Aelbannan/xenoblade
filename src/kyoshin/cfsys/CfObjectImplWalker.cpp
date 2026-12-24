@@ -796,7 +796,7 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
         mField384 = battleId;
     }
     Bdat_GetTable_AA34();
-    void* fp = getFP(tbl[mField388]);
+    BdatHeader* fp = getFP(tbl[mField388]);
     if (fp == 0) goto reset;
     if (probe == 0) goto reset;
     int rowCount = Bdat_GetMaxRow_B1EC(fp);

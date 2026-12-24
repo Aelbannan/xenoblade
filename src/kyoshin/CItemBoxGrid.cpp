@@ -180,7 +180,7 @@ CVisionItem::~CVisionItem() {
 }
 
 void CVisionItem::Rebuild() {
-    void* bdat = getFP("MMU_questeve");
+    BdatHeader* bdat = getFP("MMU_questeve");
     if (!bdat) return;
 
     u16 count = (u16)Bdat_GetMaxRow_B1EC(bdat);

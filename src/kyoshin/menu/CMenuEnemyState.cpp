@@ -533,7 +533,8 @@ void CMenuEnemyState::Term() {
 
 // Fade the selected target's model in and out.
 inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
-    if (obj == NULL) {
+    cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(obj);
+    if (model == NULL) {
         return;
     }
     if (unk834 != 0) {
@@ -566,7 +567,7 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
     pulse.x = size;
     pulse.y = size;
     pulse.z = 1.0f;
-    CfModel_GetSpeedRate(static_cast<cf::CfObjectModel*>(obj), &pulse.x);
+    CfModel_GetSpeedRate(model, &pulse.x);
 }
 
 void CMenuEnemyState::Move() {
@@ -592,7 +593,7 @@ void CMenuEnemyState::Move() {
         cf::CfObjectMove* leader = cf::CfGameManager::getPlayer(0);
         bool noTarget = true;
         if (leader != NULL) {
-            u32 targetId = Selector_GetInstance()->mPrimary.mResult;
+            u32 targetId = Selector_GetInstance()->getTargetId();
             if (targetId != 0) {
                 cf::CfObject* obj = findObjectById(static_cast<int>(targetId));
                 if (obj != NULL && obj->isKind(0x4)) {

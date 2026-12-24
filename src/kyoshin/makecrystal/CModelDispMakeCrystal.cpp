@@ -1895,7 +1895,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     u16 n = entries->mSlots[0].m0;
     u16 count = entries->mSlots[0].m2;
     u8 ch = entries->mItemId;
-    void* g1 = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* g1 = ::cf::CfBdat::spItmItemListFileData;
     // Walk the bdat enum rows backwards to find the row whose column 3
     // value is 3 (the row key for this item source).
     u16 idx = (u16)(Bdat_GetMaxRow_B1EC(g1) - 1);
@@ -1908,7 +1908,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     u8 tier = ch < 1 ? 1 : ch > 6 ? 6 : ch;
     (&item)->initSlot(idx, n, tier);
     (CItem_initItemImplInstances(&item))->setSkillId(&item, n);
-    void* g2 = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* g2 = ::cf::CfBdat::spBtlSkillListFileData;
     u8 value = 0;
     u8 upper = 0;
     switch (tier) {

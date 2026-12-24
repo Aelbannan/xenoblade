@@ -62,11 +62,19 @@ taken by the call's result, which belongs to group 3. It is then coloured before
 `T* x = p->field;` keeps the local's low number. So when retail colours a value too early for a local, the value was read
 through an inline getter (or any other inline function), and when it colours it like a local, it was read directly.
 
-- The types must be equal. With a getter that returns `BdatHeader*` and a local declared `void*` the local stays.
+- The types must be equal. With a getter that returns `BdatHeader*` and a local declared `void*` the local stays. The same
+  goes for integers: `int slot = getArtsId(i)` with a `u16` getter keeps the local, `u16 slot = getArtsId(i)` does not
+  (`initArtsSlotSet`, `CfObjectEne` slot 167, `reapplyArtsSet`), and so does a redundant cast on the initialiser. So when a call's result
+  is coloured too early, look at the declared type of the local.
+- References count too: `const T& hit = getColiHit(i)` against `const T& hit = sColiHitList[i]` (`ScnRes_RecordCrossing`),
+  and `CfCamEventShake* rot = getTrack(TRACK_ROT)` against `CfCamEventShake& rot = tracks[TRACK_ROT]` (`updateFrame`, 49 rows to 8).
 - `const` counts as well: a value read through a `const` getter is not merged with a plain read of the same field
   (`syncSlots` needs the non-const form).
 - A table pointer passed as an argument before a nested call, `f(getTable(), "x", g(id))`, behaves the same way.
 - A loop counter that is coloured too early belongs to a loop in an inlined function.
+- A local that is coloured too late can be declared at the top of the function, before the others, and assigned where it is
+  needed. Moving declarations to the top in the order of the retail registers finished `lookAt` in `ocUnit.cpp`.
+- A dead store does not make a second value: `T x = 0; x = f();` is reduced before the numbering.
 - A variable that is assigned twice counts as two values. The first keeps the local's number, the later one is numbered in
   group 3 (`CTaskREvent::setClock`: `hour = value; hour = hour / 1000 % 24;`; `CfObjectImplPc::dispatchRequest`, where `res`
   and `sub` are used for two unrelated values). So an early colour has two possible causes; look for a variable that is
@@ -78,6 +86,7 @@ Functions that match since the value goes through an inline function, with nothi
 |---|---|
 | `CfBdat` table pointers | `syncSlots`, `buildTabEntries`, `buildKizLineLayout`, `DropItem`, `writeEquipSlot` |
 | id and category of a `CItemData` | `GetItemBasePrice`, `calcEIBCountKey` |
+| string and signed byte columns (`BdatValue::asStr`, `asS8`) | `CItem_buildSortName`, `initArtsSlotSet`, two of `CfObjectEne` |
 | `CfGameManager`'s scene | `CfObjectPc::refreshGauge`; two registers of `CTaskREvent::Move` |
 | fields of `CtrlObjectParam` | `CItem_rebuildBoxTables`, `equipItem`, `FindCharByItemInst`, `learnArtsSlots`, `getAvailFlag` |
 | fields of other objects | `initBattleActorState`, `UpdateFleeWander`, `refreshPage` |
@@ -96,8 +105,14 @@ if (mStepTimer-- <= 0) { ...a long block that ends in a return... } else { retur
 ```
 
 Written as `if (mStepTimer-- > 0) return;` the branch is not there (`CtrlMoveEne::StepMoveList`). With `break` or `goto` in
-the `else` the compiler still removes it; `CTaskREvent::Move` and `CFlagBuffer::updateItemAvail`, where the second branch
-does not go to the end of the function, are one such branch short and open.
+the `else` the compiler still removes it.
+
+When the branch does not go to the end of the function, the block held a statement that the front end keeps and that needs no
+instruction in the end, because source and destination get the same register: `step = step;` with a float
+(`CActParamAnim::func_800504DC`). Assignments of integers and pointers to themselves are removed earlier and leave nothing;
+floats and small classes (`ml::CFlags<u32>`) stay. `CTaskREvent::Move` matches with any such statement in the `else` of
+`if (++field_0x1D4 >= ...)`; which one it was cannot be seen, so the function is still open. In `CFlagBuffer::updateItemAvail`
+a float local gives the branch too but changes the register save, so there it was something else.
 
 ## Which operand comes first
 

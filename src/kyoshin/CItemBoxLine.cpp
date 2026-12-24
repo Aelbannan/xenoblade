@@ -173,7 +173,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         };
         u8 map = (u8)gCurFldMapRow;
         Bdat_GetTable_AA34();
-        void* fp = getFP(lists[map - 1]);
+        BdatHeader* fp = getFP(lists[map - 1]);
         u16 affinity = CtrlRemote_TouchBitByArg((u8)MapValueToRank6(map) + 0x21);
         u16 listRow;
         if (affinity >= 8000) {
@@ -2640,7 +2640,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         CFileHandle* fh2C = this->field2C;
         u8* data2C = (u8*)fh2C->getData();
         Bdat_GetTable_AA34();
-        void* fpA = getFP("MNU_item_mes_a");
+        BdatHeader* fpA = getFP("MNU_item_mes_a");
         if (fpA == 0) {
             CBdat::setBdatEntry(2, data2C);
         }
@@ -2657,7 +2657,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         u8* data30 = (u8*)fh30->getData();
         this->field34 = data30;
         Bdat_GetTable_AA34();
-        void* fpB = getFP("MNU_skill");
+        BdatHeader* fpB = getFP("MNU_skill");
         if (fpB == 0) {
             CBdat::setBdatEntry(5, this->field34);
         }

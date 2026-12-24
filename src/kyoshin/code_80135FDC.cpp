@@ -932,28 +932,14 @@ char* GetBdatNameByNumId(const char* str) {
 }
 
 u8 BdatGetSexFlag(u32 row) {
-    const char* col = "rlt_sex";
-    void* src = ::cf::CfBdat::spFldNpcListFileData;
-    if (src == 0) {
-        return 0;
-    }
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(src, col, row);
-    return result.b;
+    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    return BdatGetU8Direct(list, "rlt_sex", row);
 }
 
 u32 MapSexFlagGroup(u32 row) {
-    const char* column = "rlt_sex";
-    void* data = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
     u32 result = 0;
-    u8 v;
-    if (data == NULL) {
-        v = 0;
-    } else {
-        Bdat_GetTable_AA34();
-        BdatValue value = getBdatStringColumnValue(data, column, row);
-        v = value.b;
-    }
+    u8 v = BdatGetU8Direct(list, "rlt_sex", row);
     switch (v) {
     case 0:
     case 1:
@@ -1107,39 +1093,19 @@ u8 GetCollectedFlagWord8(u32 idx) {
 u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
 
 u16 BdatGetItemType(u32 row) {
-    const char* col = "itemType";
-    void* src = ::cf::CfBdat::spItmItemListFileData;
-    if (src == 0) {
-        return 0;
-    }
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(src, col, row);
-    return result.h;
+    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    return BdatGetU16Direct(list, "itemType", row);
 }
 
 u16 BdatGetItemId(u32 row) {
-    const char* col = "itemID";
-    void* src = ::cf::CfBdat::spItmItemListFileData;
-    if (src == 0) {
-        return 0;
-    }
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(src, col, row);
-    return result.h;
+    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    return BdatGetU16Direct(list, "itemID", row);
 }
 
 BdatHeader* LookupItemTypeTable(u32 row) {
-    const char* column = "itemType";
-    void* data = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
     BdatHeader* result = 0;
-    u16 type;
-    if (data == NULL) {
-        type = 0;
-    } else {
-        Bdat_GetTable_AA34();
-        BdatValue value = getBdatStringColumnValue(data, column, row);
-        type = value.h;
-    }
+    u16 type = BdatGetU16Direct(list, "itemType", row);
     switch (type) {
     case 1: result = ::cf::CfBdat::spItmNullListFileData; break;
     case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;

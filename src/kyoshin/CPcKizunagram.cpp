@@ -237,7 +237,7 @@ void CPcKizunagram::finishClosing() {
 // refreshRows: refresh all 6 affinity rows for the current character.
 void CPcKizunagram::refreshRows() {
     char buf[0x20];
-    void* table = getFP("JNL_PCrelatelist");
+    BdatHeader* table = getFP("JNL_PCrelatelist");
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
     CtrlRemote_TouchBitByArg(0x20);
 

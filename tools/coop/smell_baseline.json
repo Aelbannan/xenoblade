@@ -1069,8 +1069,8 @@
    "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 4,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 5,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
@@ -1578,8 +1578,7 @@
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 6,
    "ptr_arith": 1,
-   "reinterpret_cast": 20,
-   "void_ptr": 1
+   "reinterpret_cast": 20
   },
   "src/kyoshin/CCol6System.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -1590,7 +1589,7 @@
    "c_style_ptr_cast": 3,
    "ptr_arith": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 7
+   "void_ptr": 5
   },
   "src/kyoshin/CCollepedia.hpp": {
    "void_ptr": 1
@@ -1610,7 +1609,7 @@
    "c_style_prim_ptr_cast": 13,
    "goto_count": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 15
+   "void_ptr": 14
   },
   "src/kyoshin/CEquipItemBox.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1643,7 +1642,7 @@
    "goto_count": 2,
    "manual_dtor_call": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 18
+   "void_ptr": 5
   },
   "src/kyoshin/CFloorMap.hpp": {
    "void_ptr": 1
@@ -1654,7 +1653,7 @@
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
    "goto_count": 7,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
    "void_ptr": 1
@@ -1668,7 +1667,7 @@
   "src/kyoshin/CItemBoxInfo.cpp": {
    "c_style_prim_ptr_cast": 6,
    "reinterpret_cast": 4,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/CItemBoxInfo.hpp": {},
   "src/kyoshin/CItemBoxLine.cpp": {
@@ -1678,7 +1677,7 @@
    "extern_cpp_decl": 17,
    "goto_count": 9,
    "reinterpret_cast": 1,
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "src/kyoshin/CItemBoxLine.hpp": {},
   "src/kyoshin/CKizunaTalkList.cpp": {
@@ -1689,7 +1688,7 @@
   },
   "src/kyoshin/CKizunagram.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "void_ptr": 7
+   "void_ptr": 4
   },
   "src/kyoshin/CKizunagram.hpp": {},
   "src/kyoshin/CLoad.cpp": {},
@@ -1701,7 +1700,7 @@
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
    "c_style_ptr_cast": 2,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/CMapSel.hpp": {
    "void_ptr": 1
@@ -1709,7 +1708,7 @@
   "src/kyoshin/CMiniMap.cpp": {
    "c_style_prim_ptr_cast": 1,
    "manual_dtor_call": 1,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/CMiniMap.hpp": {
    "void_ptr": 5
@@ -1759,13 +1758,12 @@
   },
   "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {
-   "extern_c_nonlbl_def": 2,
-   "void_ptr": 2
+   "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/CPcKizunagram.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 7,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/CPcKizunagram.hpp": {
    "void_ptr": 3
@@ -2037,7 +2035,7 @@
    "extern_cpp_decl": 2,
    "goto_count": 60,
    "ptr_to_int_cast": 32,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CBattleManager.hpp": {},
   "src/kyoshin/cf/CBattleManagerApi.hpp": {},
@@ -2085,8 +2083,7 @@
   "src/kyoshin/cf/CPartsChange.hpp": {},
   "src/kyoshin/cf/CPartsChangeMan.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 5,
-   "void_ptr": 2
+   "extern_cpp_decl": 5
   },
   "src/kyoshin/cf/CPcEffect07.cpp": {
    "c_style_ptr_cast": 1,
@@ -2187,7 +2184,7 @@
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
    "reinterpret_cast": 6,
-   "void_ptr": 17
+   "void_ptr": 12
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -2547,7 +2544,7 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 3,
    "goto_count": 5,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
    "reinterpret_cast": 2
@@ -2586,7 +2583,7 @@
    "goto_count": 4,
    "memset_this": 1,
    "pseudo_member": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -2890,7 +2887,7 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "c_style_ptr_cast": 2,
    "goto_count": 48,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
    "extern_c_nonlbl_decl": 5,
@@ -2939,7 +2936,7 @@
    "deref_arith": 1,
    "goto_count": 7,
    "reinterpret_cast": 12,
-   "void_ptr": 17
+   "void_ptr": 12
   },
   "src/kyoshin/code_80135FDC.hpp": {},
   "src/kyoshin/code_80135FDC_Bdat.hpp": {
@@ -3122,7 +3119,7 @@
    "c_style_prim_ptr_cast": 3,
    "extern_c_nonlbl_decl": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -3185,8 +3182,7 @@
   },
   "src/kyoshin/menu/CMenuGCItem.hpp": {},
   "src/kyoshin/menu/CMenuGameClear.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "void_ptr": 1
+   "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/menu/CMenuGameClear.hpp": {},
   "src/kyoshin/menu/CMenuGetItem.cpp": {
@@ -3197,7 +3193,7 @@
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "c_style_prim_ptr_cast": 9,
    "reinterpret_cast": 2,
-   "void_ptr": 9
+   "void_ptr": 7
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {
    "void_ptr": 1
@@ -3361,7 +3357,7 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
    "reinterpret_cast": 5,
-   "void_ptr": 5
+   "void_ptr": 2
   },
   "src/kyoshin/menu/code_802ADB08.cpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
@@ -3462,8 +3458,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {
-   "reinterpret_cast": 8,
-   "void_ptr": 1
+   "reinterpret_cast": 8
   },
   "src/kyoshin/plugin/pluginVoice.cpp": {},
   "src/kyoshin/plugin/pluginVoice.hpp": {},
@@ -7078,6 +7073,22 @@
    "to": 17,
    "date": "2026-12-24",
    "reason": "return type of the shared allocate function behind operator new and new[], an allocator returns void* like the functions beside it"
+  },
+  {
+   "tu": "libs/monolib/src/scn/code_804BC9EC.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 4,
+   "to": 5,
+   "date": "2026-12-24",
+   "reason": "render computes one chunk address in place in retail, the inline accessor of the other sites gives another operand order there"
+  },
+  {
+   "tu": "libs/monolib/src/scn/code_804BC9EC.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "same line: byte offset into the loaded collision file"
   }
  ]
 }

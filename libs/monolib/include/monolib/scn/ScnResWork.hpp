@@ -29,6 +29,9 @@ extern ScnResourceEntry sColiHitList[32];
 extern ScnResAnchor ScnResAnchorArray;
 extern ml::CVec3 ScnResHistoryRecords[32];
 
+// name-guess: hit `index` of the last query.
+inline const ScnResourceEntry& getColiHit(s32 index) { return sColiHitList[index]; }
+
 // [.sbss]
 extern const ml::CVec3* sScnResRefPosPtr;  // current reference position
 extern s32 sScnIndexCount;

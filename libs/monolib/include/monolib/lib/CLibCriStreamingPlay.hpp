@@ -1,5 +1,6 @@
 #pragma once
 
+#include <criware/cri_adxt.h>
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/work/CWorkUtil.hpp"
 #include "monolib/core/CException.hpp"
@@ -12,7 +13,7 @@ struct StreamEntry {
 
     u32 slotId;          // 0x00 (0..4)
     s32 id;              // 0x04 (-1 = unused)
-    u8* adxt;            // 0x08
+    ADXT* adxt;          // 0x08
     u32 allocHandle;     // 0x0C (startStream alloc handle, MemManager heap)
     u32 field_0x10;      // 0x10
     u32 bufSize;         // 0x14

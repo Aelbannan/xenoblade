@@ -184,7 +184,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     // Bind the shared font: root pane first (retail loads it into r29 before
     // the CDeviceFont call).
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     mLayout->SetAnimationEnable(mAnimTransform, true);

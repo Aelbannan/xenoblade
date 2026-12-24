@@ -53,6 +53,6 @@ void CFontLayer::replayQueue(int flush) {
     CDeviceFont::replayQueue(this, flush);
 }
 
-void* CFontLayer::getFontSlotData(u32 index) {
+nw4r::ut::Font* CFontLayer::getFontSlotData(u32 index) {
     return CDeviceFont::getFontSlotData(this, index);
 }

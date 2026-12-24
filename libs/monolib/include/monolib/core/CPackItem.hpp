@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
+#include <criware/cri_adxf.h>
 
 struct PackHeader {
     u32 mMagic;                   // 0x00 - always 0x00FE1200
@@ -26,7 +27,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
     void update();
-    bool lookupFile(const char* filename, char** outPkbPath, u32* outEntryId, u32* outIndex, u32* outFileId);
+    bool lookupFile(const char* filename, const char** outPkbPath, u32* outEntryId, u32* outIndex, u32* outFileId);
     int findHashIndex(int startIndex, int endIndex);
     bool isNotLoaded();
     bool calculatePackFileHash(const char* filename);
@@ -52,8 +53,8 @@ public:
     u16* mFileIds;                   // 0x5C - per-file ID table (indexed by hash entry)
     u32* mFileDataOffsets;           // 0x60 - per-file data offset or partition ID table
     int mAdxPartitionId;             // 0x64
-    u32 field_0x68;                  // 0x68
-    u8* mAhxAdxBuffer;               // 0x6C - work buffer for ADX/AHX load
+    s32 mLangOverride;               // 0x68 - name-guess: language the pack is read in (-1 = the console's)
+    ADXF_PTINFO* mAhxAdxBuffer;      // 0x6C - work buffer for ADX/AHX load
     u32 mHashLowerHalf;              // 0x70
     u32 mHashUpperHalf;              // 0x74
     LoadState mLoadState;            // 0x78
@@ -61,19 +62,7 @@ public:
     u8 mPackHeaderExternal;          // 0x7D - set when pack header owned by work system
     bool mIsAhxAdxFile;              // 0x7E
     u8 unk7F;                        // 0x7F - padding
-    u32 mWorkPackDataPtr;            // 0x80 - pack data pointer from work system
+    void* mWorkPackDataPtr;          // 0x80 - pack data pointer from work system
     u32 mWorkPackDataSize;           // 0x84 - pack data size from work system
     const char* mFilePath;           // 0x88 - full path to the pack file
 };
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
-// Device-file helpers (defined in monolib/src/device/CDeviceFile.cpp).
-// DevFile_SubstLangPath is NOT declared here: its canonical C-linkage declaration
-// lives in monolib/device/CDeviceFileCri.hpp (int, const char*) and the
-// inline copy in CPackItem.cpp drifted (void, char*), breaking the build with
-// "illegal function overloading" - it was deleted instead of relocated.
-void DevFile_SetLangOverride(u8);
-void func_eu_804521B0();

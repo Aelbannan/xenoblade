@@ -14,11 +14,6 @@ struct CSchedule;
 // identical - the names are the retail symbol names.
 #include "monolib/effect/CETrail.hpp"
 
-struct U16Pair {
-    u16 a;
-    u16 b;
-};
-
 struct EffectScene;
 
 // Real C++ entry points defined in code_804CC2B8.cpp.

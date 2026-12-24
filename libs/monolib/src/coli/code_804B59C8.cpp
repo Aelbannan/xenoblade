@@ -567,15 +567,16 @@ void CColiMoverState::resolveHitFwd() {
     pos.set(sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * sColiQueryState.rayT,
             sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * sColiQueryState.rayT,
             sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * sColiQueryState.rayT);
-    s16 (*tri)[3] = this->field_0x20[sColiQueryState.curFace->edgeIdx];
+    s16 (*table)[3][3] = this->field_0x20;
+    s16 (*tri)[3] = table[sColiQueryState.curFace->edgeIdx];
     for (int i = 0; i < 3; i++) {
         // Mover pointer re-read inside the loop: the global may change.
         const ml::CVec3* e =
             &this->field_0x18[sColiQueryState.curFace->vertIdx[i]];
         nw4r::math::VEC3Sub(d, pos, *e);
-        sColiQueryState.samplePoints[i].x = __OSs16tof32(&tri[i][0]);
-        sColiQueryState.samplePoints[i].y = __OSs16tof32(&tri[i][1]);
-        sColiQueryState.samplePoints[i].z = __OSs16tof32(&tri[i][2]);
+        OSs16tof32(&tri[i][0], &sColiQueryState.samplePoints[i].x);
+        OSs16tof32(&tri[i][1], &sColiQueryState.samplePoints[i].y);
+        OSs16tof32(&tri[i][2], &sColiQueryState.samplePoints[i].z);
         if (ml::CVec3::dot(d, sColiQueryState.samplePoints[i]) <= -0.0001f) return;
     }
     (this->*field_0x94)(&pos, &sColiQueryState.sampledNormal);
@@ -594,21 +595,20 @@ void CColiMoverState::resolveHitBwd() {
     ml::CVec3 d[3];
     ml::CVec3 pos;
     const nw4r::math::VEC3* v[4];
-    pos.z = sColiQueryState.rayOrigin.z - sColiQueryState.sampledNormal.z * sColiQueryState.rayT;
-    pos.x = sColiQueryState.rayOrigin.x - sColiQueryState.sampledNormal.x * sColiQueryState.rayT;
-    pos.y = sColiQueryState.rayOrigin.y - sColiQueryState.sampledNormal.y * sColiQueryState.rayT;
-    const CColiFace* mover = sColiQueryState.curFace;
-    const nw4r::math::VEC3* verts = *this->field_0x18;
+    pos.set(sColiQueryState.rayOrigin.x - sColiQueryState.sampledNormal.x * sColiQueryState.rayT,
+            sColiQueryState.rayOrigin.y - sColiQueryState.sampledNormal.y * sColiQueryState.rayT,
+            sColiQueryState.rayOrigin.z - sColiQueryState.sampledNormal.z * sColiQueryState.rayT);
     int i;
     for (i = 0; i < 3; i++) {
-        v[i] = &verts[mover->vertIdx[i]];
-        nw4r::math::VEC3Sub(d[i], pos, v[i]);
+        v[i] = field_0x18[sColiQueryState.curFace->vertIdx[i]];
+        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&d[i], pos, v[i]);
     }
-    s16 (*tri)[3] = this->field_0x20[mover->edgeIdx];
+    s16 (*table)[3][3] = this->field_0x20;
+    s16 (*tri)[3] = table[sColiQueryState.curFace->edgeIdx];
     for (i = 0; i < 3; i++) {
-        sColiQueryState.samplePoints[i].x = __OSs16tof32(&tri[i][0]);
-        sColiQueryState.samplePoints[i].y = __OSs16tof32(&tri[i][1]);
-        sColiQueryState.samplePoints[i].z = __OSs16tof32(&tri[i][2]);
+        OSs16tof32(&tri[i][0], &sColiQueryState.samplePoints[i].x);
+        OSs16tof32(&tri[i][1], &sColiQueryState.samplePoints[i].y);
+        OSs16tof32(&tri[i][2], &sColiQueryState.samplePoints[i].z);
         if (ml::CVec3::dot(d[i], sColiQueryState.samplePoints[i]) <= -1e-05f) break;
     }
     if (i != 3) {

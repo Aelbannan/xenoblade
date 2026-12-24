@@ -49,9 +49,8 @@ extern int sprintf(char* buf, const char* fmt, ...);
 extern void* memset(void* dst, int val, size_t n);
 
 s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm);
-MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm);
+MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm); // name-guess: the body behind the traced API, like mwply_Destroy
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self);
-void criware_803A09B4(MWSFDPLY* self);
 void mwply_Destroy(MWSFDPLY* self);
 
 /* One 4:2:0 picture: luma lines and chroma lines are padded to 32 bytes */
@@ -636,7 +635,7 @@ s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
 }
 
 
-MWSFDPLY* criware_8039FF34(MwsfdCrePrm* prm) {
+MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     MWSFDPLY* ply;
 
     if (gpMwPlyTraceCb != NULL) {
@@ -651,7 +650,7 @@ MWSFDPLY* criware_8039FF34(MwsfdCrePrm* prm) {
             gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceCreateSofdec.entry);
         }
     }
-    ply = mwPlyCreateSofdec(prm);
+    ply = mwply_CreateSofdec(prm);
     if (gpMwPlyTraceCb != NULL) {
         sTraceCreateSofdec.exit.args[0].value = ply;
         gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceCreateSofdec.exit);
@@ -676,7 +675,7 @@ static void mwsfcre_Destroy(MWSFDPLY* self) {
 /* Creates a full movie player in a free library slot: allocates the slot,
  * copies the user parameters in, then brings up the SFD core, ring buffers,
  * stream/sound handlers and tag/SFX layers. */
-MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
+MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     MWSFDLibWork* lib;
     MWSFDPLY* ply;
     SfdHandle* sfd;
@@ -886,7 +885,7 @@ s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
 }
 
 
-void criware_803A09B4(MWSFDPLY* self) { mwsfcre_Destroy(self); }
+void mwPlyDestroy(MWSFDPLY* self) { mwsfcre_Destroy(self); }
 
 
 void mwply_Destroy(MWSFDPLY* self) {

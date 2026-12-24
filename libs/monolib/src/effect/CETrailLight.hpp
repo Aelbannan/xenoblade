@@ -2,26 +2,20 @@
 
 #include <types.h>
 #include <nw4r/g3d/g3d_fog.h>
+#include "monolib/math/CCol4.hpp"
+#include "monolib/math/CVec3.hpp"
 
 // Trail light attachment (CETrailLight.cpp): owns one CLight slot of the
-// parent resource's CScnVirtualLight pool for the lifetime of a trail effect.
-struct CResHolder;
+// scene's CScnVirtualLight pool for the lifetime of a trail effect.
 class CLight;
 class CScn;
 
-struct CETrailLightParam {
-    f32 m_r;         // 0x0
-    f32 m_g;         // 0x4
-    f32 m_b;         // 0x8
-    f32 m_intensity; // 0xC
-};
-
 struct CETrailLight {
-    CResHolder* m_parent; // 0x0
+    CScn* m_scene;        // 0x0
     CLight* m_light;      // 0x4
+    CETrailLight(CScn* scene);
     ~CETrailLight();
-    void Drive(void* arg, s32 mode, const CETrailLightParam* p, f32 refDist, f32 refBright);
-    CETrailLight* Init(CResHolder* parent);
+    void Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright);
 };
 
 // Scene fog fade state (CETrailLight.cpp): Trail_SnapFog / Trail_RestoreFog

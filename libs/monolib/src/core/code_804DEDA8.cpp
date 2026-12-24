@@ -26,12 +26,10 @@
 #include <revolution/TPL.h>
 
 
-struct CTexLoader;
-
 // 12-byte last-loaded-texture cache entry (array at sTexLoadCache).
 // name-guess: CTexLoadCacheEntry (sTexLoadCache element layout).
 struct CTexLoadCacheEntry {
-    CTexLoader* mMgr; // 0x00
+    CResEntry* mRes; // 0x00
     s32 mKey;   // 0x04
     s32 mWrap;  // 0x08
 };
@@ -44,22 +42,14 @@ void SchedRes_ClearBuf60() {
     memset(sTexLoadCache, 0, sizeof(sTexLoadCache));
 }
 
-// Texture-loader manager. Its palette is a TPL file as loaded: the pointers inside are still
-// offsets from its start.
-// name-guess: CTexLoader (no retail type name; recovered from SchedTexLoadCached).
-struct CTexLoader {
-    u8 _00[0x10];         // 0x00
-    TPLPalette* mPalette; // 0x10
-};
-
-// Load texture `index` of `mgr` into tex map slot `texMap` with wrap mode
+// Load texture `index` of `res` into tex map slot `texMap` with wrap mode
 // `wrapMode`, unless that exact combination is already the cached last load
 // (the cache is indexed by tex map slot).
-void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
+void SchedTexLoadCached(CResEntry* res, s32 index, GXTexMapID texMap,
                    GXTexWrapMode wrapMode) {
-    if (!(sTexLoadCache[texMap].mMgr == mgr && index == sTexLoadCache[texMap].mKey &&
+    if (!(sTexLoadCache[texMap].mRes == res && index == sTexLoadCache[texMap].mKey &&
           wrapMode == sTexLoadCache[texMap].mWrap)) {
-        TPLPalette* pal = mgr->mPalette;
+        TPLPalette* pal = res->mTextures;
         TPLDescriptor* desc = (TPLDescriptor*)((u8*)pal + (u32)pal->descriptorArray) + index;
         TPLHeader* tex = (TPLHeader*)((u8*)pal + (u32)desc->textureHeader);
         void* data = (u8*)pal + (u32)tex->data;
@@ -76,31 +66,21 @@ void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
                             tex->edgeLODEnable, GX_ANISO_1);
         }
         GXLoadTexObj(&obj, texMap);
-        sTexLoadCache[texMap].mMgr = mgr;
+        sTexLoadCache[texMap].mRes = res;
         sTexLoadCache[texMap].mKey = index;
         sTexLoadCache[texMap].mWrap = wrapMode;
     }
 }
 
-struct ResTableIndex {
-    u32 offset;
-    u32 size;
-};
-
-struct ResTable {
-    u8 _00[8];
-    u32 indexOffset;
-};
-
-u8* SchedRes_EntryByIndex(CResEntry* lookup, int index) {
-    ResTable* base = lookup->mResTable;
-    ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);
-    return (u8*)base + entries[index].offset;
+TPLHeader* SchedRes_EntryByIndex(CResEntry* lookup, int index) {
+    TPLPalette* pal = lookup->mTextures;
+    TPLDescriptor* desc = (TPLDescriptor*)((u8*)pal + (u32)pal->descriptorArray);
+    return (TPLHeader*)((u8*)pal + (u32)desc[index].textureHeader);
 }
 
 // Look up mTable[index]; a non-zero entry is handed to CScn::createModel.
 // The -1 argument is dead at the callee (createModel passes 8 in r5).
-CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index) {
+IEffectAct* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index) {
     nw4r::g3d::ResFileData* entry = lookup->mTable[index];
     if (entry != 0) {
         return scene->createModel(entry, -1);
@@ -134,7 +114,7 @@ s32 sSchedResLiveCount[2];  // retail object is 8 bytes; only word 0 is written
 
 // Place the schedule-resource table at the arena cursor `mem` (rounded up to 32),
 // zero its entries and return the cursor past the table.
-void* SchedRes_AllocEntries(u32 mem, u32 count) {
+u32 SchedRes_AllocEntries(u32 mem, u32 count) {
     CResEntry* table = (CResEntry*)((mem + 0x1f) & ~0x1f);
     mem = (u32)(table + count);
     sSchedResCount = count;
@@ -143,7 +123,7 @@ void* SchedRes_AllocEntries(u32 mem, u32 count) {
     for (s32 i = 0; i < (s32)count; i++) {
         SchedRes_ZeroEntry(&spSchedResTable[i]);
     }
-    return (void*)mem;
+    return mem;
 }
 
 // True when a live entry in the `n`-entry table `p` already holds `key`
@@ -318,6 +298,20 @@ struct CEffectPool {
     s32 mActiveCount;      // 0x08: currently active objects
     s32 mLastHandle;       // 0x0C: most recently released handle
 
+    // Places `num` items at the arena cursor `mem` (rounded up to 32) and resets each;
+    // returns the cursor past them.
+    u32 init(u32 mem, s32 num) {
+        u32 aligned = (mem + 0x1f) & ~0x1f;
+        mBase = (CEffectObj*)aligned;
+        mCount = num;
+        mActiveCount = 0;
+        mLastHandle = 0;
+        for (s32 i = 0; i < num; i++) {
+            mBase[i].EffSys_InitRoot();
+        }
+        return aligned + num * sizeof(CEffectObj);
+    }
+
     // Claim the first free object of the ring, starting at the most recently
     // released handle: re-initialize it, stamp its pool slot and move the
     // cursor past it. NULL when the pool is full or every slot is taken.
@@ -349,6 +343,20 @@ struct CEffectNodePool {
     s32 mCount;            // 0x04: number of entries
     s32 mField08;          // 0x08: claimed nodes
     s32 mLastHandle;       // 0x0C: most recently released handle
+
+    // Places `num` items at the arena cursor `mem` (rounded up to 32) and resets each;
+    // returns the cursor past them.
+    u32 init(u32 mem, s32 num) {
+        u32 aligned = (mem + 0x1f) & ~0x1f;
+        mBase = (EffectScene*)aligned;
+        mCount = num;
+        mField08 = 0;
+        mLastHandle = 0;
+        for (s32 i = 0; i < num; i++) {
+            mBase[i].initStructLinks();
+        }
+        return aligned + num * sizeof(EffectScene);
+    }
 
     // Claim the first free node of the ring, starting at the most recently
     // released handle: re-initialize it, stamp its index and move the cursor
@@ -482,23 +490,9 @@ static void SchedElem_AddNode(s32 i, s32 prio, CEffectObj* obj) {
 // initialize one pool item (all slots closed).
 // (schedClearItemSlots is now CScheduleItem::ClearSlots; stale decl retired.)
 
-// Allocate/initialize the schedule-item pool: round the byte size up to 32,
-// record base/count, then run the item initializer over each 0x58-byte item.
-u32 SchedItem_AllocPool(u32 size, s32 count) {
-    s32 i;
-    u32 aligned = (size + 0x1f) & ~0x1f;
-    sScheduleItemPool.base = (CScheduleItem*)aligned;
-    sScheduleItemPool.count = count;
-    sScheduleItemPool.freeCount = 0;
-    sScheduleItemPool.lastHandle = 0;
-    i = 0;
-    s32 off = 0;
-    while (i < count) {
-        ((CScheduleItem*)((u8*)sScheduleItemPool.base + off))->ClearSlots();
-        off += 0x58;
-        i++;
-    }
-    return aligned + count * sizeof(CScheduleItem);
+// Set up the schedule-item pool at the arena cursor `mem`; returns the cursor past it.
+u32 SchedItem_AllocPool(u32 mem, s32 count) {
+    return sScheduleItemPool.init(mem, count);
 }
 
 // Entry-blob resolver for allocated schedule items (retail symbol
@@ -561,24 +555,9 @@ CScheduleItem* SchedItem_FetchByHandle(s16 handle) {
 }
 
 
-// Allocate/initialize the effect-object pool: round the byte size up to 32,
-// record base/count, then run the effect-manager init over each 0x22C-byte
-// object.
-u32 SchedFx_AllocPool(u32 size, s32 count) {
-    s32 i;
-    u32 aligned = (size + 0x1f) & ~0x1f;
-    sEffectPool.mBase = (CEffectObj*)aligned;
-    sEffectPool.mCount = count;
-    sEffectPool.mActiveCount = 0;
-    sEffectPool.mLastHandle = 0;
-    i = 0;
-    s32 off = 0;
-    while (i < count) {
-        ((CEffectObj*)((u8*)sEffectPool.mBase + off))->EffSys_InitRoot();
-        off += 0x22c;
-        i++;
-    }
-    return aligned + count * sizeof(CEffectObj);
+// Set up the effect-object pool at the arena cursor `mem`; returns the cursor past it.
+u32 SchedFx_AllocPool(u32 mem, s32 count) {
+    return sEffectPool.init(mem, count);
 }
 
 static void SchedFx_ReleaseIndex(s32 index);
@@ -645,33 +624,14 @@ CEffectObj* SchedFx_FetchByHandle(s16 handle) {
     return NULL;
 }
 
-// Effect-node pool element initializer (monolib/src/effect/code_804CC2B8.cpp).
-// The owning header conflicts with this TU's gEffectSystem view, so use the
-// real C++ declaration locally.
-
-
-// table: round the byte size up twice (32-byte granularity), record the pool
-// base/count, run the node initializer over each element, then zero the
-// follow-on table (returning its end pointer).
-u8* SchedNode_AllocPool(u32 size, s32 count) {
-    s32 i;
-    u32 a = (size + 0x1f) & ~0x1f;
-    u32 base = (a + 0x1f) & ~0x1f;
-    sEffectNodePool.mCount = count;
-    sEffectNodePool.mBase = (EffectScene*)base;
-    sEffectNodePool.mField08 = 0;
-    sEffectNodePool.mLastHandle = 0;
-    i = 0;
-    s32 off = 0;
-    while (i < count) {
-        ((EffectScene*)((u8*)sEffectNodePool.mBase + off))->initStructLinks();
-        off += 0x338;
-        i++;
-    }
-    spEffectNodeWork = (RenderNode*)((base + count * 0x338 + 0x1f) & ~0x1f);
-    s32 sz = count * 0x34;
-    memset(spEffectNodeWork, 0, sz);
-    return (u8*)spEffectNodeWork + sz;
+// Set up the effect-node pool at the arena cursor `mem`, then the zeroed render records
+// (one per node) behind it; returns the cursor past both.
+u32 SchedNode_AllocPool(u32 mem, s32 count) {
+    mem = sEffectNodePool.init((mem + 0x1f) & ~0x1f, count);
+    spEffectNodeWork = (RenderNode*)((mem + 0x1f) & ~0x1f);
+    u32 workSize = count * sizeof(RenderNode);
+    memset(spEffectNodeWork, 0, workSize);
+    return (u32)spEffectNodeWork + workSize;
 }
 
 // Allocate a free effect node from the pool ring: starting past the most

@@ -37,8 +37,6 @@ u32 gSaveLoadOperation = -1;
 CSLData* gCSLDataInstance;
 CSaveLoad* gCSaveLoadInstance;
 
-// DevFile_SetByteA9 is defined in monolib CDeviceFile.cpp.
-extern "C" void DevFile_SetByteA9(u8);
 
 // Global CfAward instance is defined below so MWCC emits __sinit_\CSaveLoad_cpp.
 
@@ -359,7 +357,7 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
 // Cleanup/reset function for CSaveLoad
 void CSaveLoad::reset() {
     CWorkSystem::setSaveLoadInvalidReset(false);
-    DevFile_SetByteA9(1);
+    CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
     closeFileHandle(&mFileHandle);
     mField120 = 0;
@@ -791,7 +789,7 @@ void CSaveLoad::execOp() {
     if (mDeleteMode != 0) {
         // Delete/overwrite path
         CWorkSystem::setSaveLoadInvalidReset(true);
-        DevFile_SetByteA9(0);
+        CDeviceFile::setDriveCheck(0);
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x52);
@@ -826,7 +824,7 @@ void CSaveLoad::execOp() {
         }
 
         CWorkSystem::setSaveLoadInvalidReset(true);
-        DevFile_SetByteA9(0);
+        CDeviceFile::setDriveCheck(0);
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x36);
@@ -919,7 +917,7 @@ void CSaveLoad::tickWindow() {
 
     if (mDeleteMode != 0) {
         CWorkSystem::setSaveLoadInvalidReset(false);
-        DevFile_SetByteA9(1);
+        CDeviceFile::setDriveCheck(1);
         CLibHbm::setHbmStopFlag(false);
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
         mSysWinD4.setKindContent(s1, 0);
@@ -945,7 +943,7 @@ void CSaveLoad::tickWindow() {
     }
 
     CWorkSystem::setSaveLoadInvalidReset(false);
-    DevFile_SetByteA9(1);
+    CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
     s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
     mSysWinD4.setKindContent(s1, 0);

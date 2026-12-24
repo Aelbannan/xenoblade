@@ -22,23 +22,6 @@
 
 // Kept inline (not promoted to CMCEffStart.hpp): see the NOTE in the header.
 
-
-// Minimal abstract mirror of the font object returned by
-// CDeviceFont::getFontInfo. Its slot 9 sits at vtable offset 0x24 and
-// returns the u32 bound into the crystal's font pane. Never instantiated (no
-// ctor), so no vtable is emitted; declaring the call as a genuine virtual
-// member makes MWCC emit retail's native r12 dispatch sequence.
-struct CFontPanel {
-    virtual void sf2() = 0;
-    virtual void sf3() = 0;
-    virtual void sf4() = 0;
-    virtual void sf5() = 0;
-    virtual void sf6() = 0;
-    virtual void sf7() = 0;
-    virtual void sf8() = 0;
-    virtual u32 sf9() = 0;
-};
-
 // The effect classes are real classes: their constructors are the member
 // constructors below and MWCC installs the class vtable (the retail labels
 // __vt__11CMCEffStart / __vt__11CMCEffUpRed / ... own that store).
@@ -417,12 +400,7 @@ void CMCEffCrystal::MCCrystal_BuildLayouts(){
     bindLayoutAnimTransform(mLayout18, &mAnimTrans28, mArcResourceAccessor, "mf10_cry03_crys_out.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout18->GetRootPane();
-    CFontPanel* fontObj =
-        static_cast<CFontPanel*>(CDeviceFont::getFontInfo(1));
-    // Virtual slot 9 (offset 0x24) on the font object yields the u32 the
-    // crystal's font pane is set from.
-    u32 result = fontObj->sf9();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)result);
+    ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
     buildLayout(&mLayout2c, mArcResourceAccessor, "mf10_cry04_lst.brlyt");
     bindLayoutAnimTransform(mLayout2c, &mAnimTrans30, mArcResourceAccessor, "mf10_cry04_lst_roop.brlan");
     bindInAnimTrace();

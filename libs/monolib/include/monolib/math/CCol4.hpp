@@ -47,6 +47,7 @@ namespace ml {
         CCol4 operator*(float s) const { return CCol4(r * s, g * s, b * s, a); }
         CCol4 operator*(const CCol4& o) const { return CCol4(r * o.r, g * o.g, b * o.b, a * o.a); }
         CCol4 operator+(const CCol4& o) const { return CCol4(r + o.r, g + o.g, b + o.b, a + o.a); }
+        bool operator==(const CCol4& o) const { return r == o.r && g == o.g && b == o.b && a == o.a; }
         void operator+=(const CCol4& o) { r += o.r; g += o.g; b += o.b; a += o.a; }
 
         u32 toU32() const {

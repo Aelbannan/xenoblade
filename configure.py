@@ -1866,7 +1866,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas)
-            Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/work/CEvent1.cpp"),
@@ -2038,7 +2038,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp"),
-            Object(Matching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnEnvLgtCtrl.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp", link_transform={
                 # Retail __sinit_ is global; MWCC emits it local.
                 "globalize": [r"__sinit_\CScnEnvLgtWork_cpp"],

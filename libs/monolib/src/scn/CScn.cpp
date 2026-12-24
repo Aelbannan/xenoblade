@@ -101,7 +101,7 @@ CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {
 }
 
 // The caller's third argument is dead: the relay always passes 8.
-CScnItemModel* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
+IEffectAct* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
     return simFwdAnimReset(this, data, 8);
 }
 

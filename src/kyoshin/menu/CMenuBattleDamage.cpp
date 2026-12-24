@@ -72,8 +72,7 @@ void CMenuBattleDamage::Init() {
         {
             nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
             IDeviceFontInfo* fontObj =
-                static_cast<IDeviceFontInfo*>(
-                    CDeviceFont::getFontInfo(1));
+                CDeviceFont::getFontInfo(1);
             ApplyFontToTxtPanes(root, fontObj->getFont());
         }
 

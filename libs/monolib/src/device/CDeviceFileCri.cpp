@@ -21,7 +21,7 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     sInstance = this;
 
     mtl::ALLOC_HANDLE handle = CDevice::getDevSys2Handle();
-    mBuffer = mtl::MemManager::allocate_head(handle, 0x800, 0x20);
+    mBuffer = static_cast<u8*>(mtl::MemManager::allocate_head(handle, 0x800, 0x20));
 
     CException::AddToGlobalArray(this);
 }
@@ -40,31 +40,31 @@ CDeviceFileCri::~CDeviceFileCri() {
 
 bool CDeviceFileCri::checkDriveStatus() {
     if (CWorkSystem::isOff()) return true;
-    if (!DevFile_GetByteA9()) return true;
+    if (!CDeviceFile::isDriveCheck()) return true;
     
     int status = DVDGetDriveStatus();
 
-    if (status == -1) {
+    if (status == DVD_STATE_FATAL) {
         // Fatal DVD error: raise the global exception handler, then fall
         // through to the shared "keep running" tail below.
         CException::logExceptionMessage("FATAL");
-    } else if (status == 6) {
+    } else if (status == DVD_STATE_WRONG_DISK_ID) {
         // Recoverable DVD errors: only surface the message when an exception
         // is not already pending (flag or queued EVT_EXCEPTION), then stay
         // busy. The message pointers are static pointer VARIABLES (.sdata) -
         // retail loads their CONTENTS (lwz @sda21), not their addresses.
         if (!isException()) {
-            CException::createException(this, sCriFilePathA, 4);
+            CException::createException(this, sNoDiscMessage, 4);
         }
         return false;
-    } else if (status == 11) {
+    } else if (status == DVD_STATE_DISK_ERROR) {
         if (!isException()) {
-            CException::createException(this, sCriFilePathB, 4);
+            CException::createException(this, sReadErrorMessage, 4);
         }
         return false;
-    } else if (status == 4) {
+    } else if (status == DVD_STATE_NO_DISK) {
         if (!isException()) {
-            CException::createException(this, sCriFilePathA, 4);
+            CException::createException(this, sNoDiscMessage, 4);
         }
         return false;
     }
@@ -97,7 +97,7 @@ static inline int roundUpToSector(int size) {
 int CDeviceFileCri::getFileSize(const char* pPath, int substLang) {
     ml::FixStr<256> path(pPath);
     if (substLang != 0) {
-        DevFile_SubstLangPath(path.mString);
+        CDeviceFile::substLangPath(path.mString);
     }
 
     // The pack archive is named by the first directory of the path.
@@ -112,7 +112,7 @@ int CDeviceFileCri::getFileSize(const char* pPath, int substLang) {
         name.slice(pos);
     }
 
-    int size = findPackFileId(name.c_str(), pPath);
+    int size = CWorkSystemPack::getPackFileSize(name.c_str(), pPath);
     if (size > -1) return size;
 
     int entrynum = DVDConvertPathToEntrynum(path.c_str());
@@ -201,7 +201,7 @@ bool CDeviceFileCri::beginRead() {
 
     CFileHandle* handle = job->mHandle;
     if (ADXF_IsOpened(mADXFHandle) == 0) {
-        if (ADXF_GetNumReqSct(mADXFHandle) == 4) {
+        if (ADXF_GetNumReqSct(mADXFHandle) == ADXF_STAT_ERROR) {
             handle->call(CBM_3);
             abortRead();
         }
@@ -252,7 +252,7 @@ inline bool CDeviceFileCri::seekToOffset() {
     CFileHandle* handle = getFirstJob()->mHandle;
     u32 sectors = handle->mReadOffset / 0x800;
     if (sectors != 0) {
-        ADXF_Seek(mADXFHandle, sectors, 0);
+        ADXF_Seek(mADXFHandle, sectors, ADXF_SEEK_SET);
     }
     if (handle->mReadOffset % 0x800 != 0) {
         ADXF_ReadNw(mADXFHandle, 1, mBuffer);
@@ -268,16 +268,16 @@ inline bool CDeviceFileCri::seekToOffset() {
 bool CDeviceFileCri::readChunk() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
-    if (status == 1 || status == 2) return false;
+    if (status == ADXF_STAT_STOP || status == ADXF_STAT_READING) return false;
 
-    if (status == 3) {
+    if (status == ADXF_STAT_READEND) {
         CFileHandle* handle = job->mHandle;
         u32 offset = handle->mReadOffset % 0x800;
         u32 size = 0x800 - offset;
         if (size > handle->mLength) {
             size = handle->mLength;
         }
-        memcpy(handle->mData + handle->unk10, static_cast<u8*>(mBuffer) + offset, size);
+        memcpy(handle->mData + handle->unk10, mBuffer + offset, size);
         DCFlushRangeNoSync(handle->mData + handle->unk10, size);
         handle->advanceReadProgress(size);
 
@@ -320,9 +320,9 @@ inline void CDeviceFileCri::readSectors() {
 bool CDeviceFileCri::advanceSector() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
-    if (status == 1 || status == 2) return false;
+    if (status == ADXF_STAT_STOP || status == ADXF_STAT_READING) return false;
 
-    if (status == 3) {
+    if (status == ADXF_STAT_READEND) {
         CFileHandle* handle = job->mHandle;
         u32 remaining = handle->getRemaining();
         handle->advanceReadProgress(remaining / 0x800 * 0x800);
@@ -360,9 +360,9 @@ inline void CDeviceFileCri::readTail() {
 bool CDeviceFileCri::copyTail() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
-    if (status == 1 || status == 2) return false;
+    if (status == ADXF_STAT_STOP || status == ADXF_STAT_READING) return false;
 
-    if (status == 3) {
+    if (status == ADXF_STAT_READEND) {
         CFileHandle* handle = job->mHandle;
         int remaining = handle->getRemaining();
         if (remaining > 0) {
@@ -473,7 +473,7 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
 
     mRetryCounter++;
     if (mRetryCounter < maxRetries) {
-        CException::setGlobalMessage(sCriFilePathC[0]);
+        CException::setGlobalMessage(sRetryMessage[0]);
         return false;
     }
     
@@ -492,14 +492,15 @@ void CDeviceFileCri::onException() {
     }
 }
 
-void CDeviceFileCri::setCriFilePathA(const char* pData) { sCriFilePathA = pData; }
-void CDeviceFileCri::setCriFilePathB(const char* pData) { sCriFilePathB = pData; }
-void CDeviceFileCri::setCriFilePathC(const char* pData) { sCriFilePathC[0] = pData; }
+void CDeviceFileCri::setNoDiscMessage(const char* pData) { sNoDiscMessage = pData; }
+void CDeviceFileCri::setReadErrorMessage(const char* pData) { sReadErrorMessage = pData; }
+void CDeviceFileCri::setRetryMessage(const char* pData) { sRetryMessage[0] = pData; }
 
-// The drive error messages; the game sets them.
-extern "C" const char* sCriFilePathA = "";
-extern "C" const char* sCriFilePathB = "";
-extern "C" const char* sCriFilePathC[2] = { "", NULL };
+// Shown for a missing or wrong disc, for a read error, and while
+// wkStandbyExceptionRetry() waits; the game sets them (name-guesses).
+const char* CDeviceFileCri::sNoDiscMessage = "";
+const char* CDeviceFileCri::sReadErrorMessage = "";
+const char* CDeviceFileCri::sRetryMessage[2] = { "", NULL };
 
 // Text buffer that CDeviceFont prints from. Its storage is in this unit.
 u8 sDeviceFontUtf16Buf[1024];

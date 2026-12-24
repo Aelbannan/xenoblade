@@ -13,17 +13,12 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/CWorkSystem.hpp"
 
-extern "C" bool sStandbyReadyFlag = true;
-u8 sStandbyLoginDoneFlag = 0x01;   // standby-login done flag
+bool sStandbyReadyFlag = true;
+u8 sDriveCheckFlag = 0x01;   // see setDriveCheck()
 s8 sLanguageOverride = -1;     // language override (-1 = auto)
 CDeviceFile* CDeviceFile::spInstance;
 int sSubstLangPathCount;   // filename-substitution table entry count
 const char* const* sSubstLangPathTable[16]; // filename-substitution table
-
-// Pack-archive queries, defined in monolib/src/work/CWorkSystemPack.cpp.
-int hasPackFile(const char* pName);
-extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
-                              u32* outB, u32* outC, u32* outD);
 
 CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 8), field_0x1C8(NULL) {
@@ -110,7 +105,7 @@ CDeviceFileJobReadDvd* CDeviceFile::createReadJob(const char* pPath) {
 CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath,
                                    IWorkEvent* pWorkEvent, int offset, int size) {
     ml::FixStr<256> path(pPath);
-    DevFile_SubstLangPath(path.mString);
+    substLangPath(path.mString);
 
     // The first directory of the path may be a pack archive.
     ml::FixStr<128> packName;
@@ -120,13 +115,13 @@ CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pP
         packName = pPath;
     }
 
-    char* pkbPath = nullptr;
+    const char* pkbPath = nullptr;
     int index = packName.find("/");
     if (index != ml::FixStr<128>::npos) {
         packName.slice(index);
-        if (hasPackFile(packName.c_str())) {
+        if (CWorkSystemPack::hasPackFile(packName.c_str())) {
             u32 fileSector, unused, sectorCount;
-            if (func_804DDD54(packName.c_str(), pPath, &pkbPath, &fileSector, &unused,
+            if (CWorkSystemPack::findPackFile(packName.c_str(), pPath, &pkbPath, &fileSector, &unused,
                               &sectorCount)) {
                 if (size == 0) {
                     size = sectorCount << 11;
@@ -145,7 +140,7 @@ CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pP
     ml::FixStr<256> packPath;
     if (pkbPath != nullptr) {
         packPath = pkbPath;
-        DevFile_SubstLangPath(packPath.mString);
+        substLangPath(packPath.mString);
         pkbPath = packPath.mString;
     }
     if (pkbPath != nullptr) {
@@ -161,7 +156,7 @@ CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pP
 CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath,
                                                 IWorkEvent* pWorkEvent, int offset, int size) {
     ml::FixStr<256> path(pPath);
-    DevFile_SubstLangPath(path.mString);
+    substLangPath(path.mString);
     if (pBuffer == nullptr) {
         return nullptr;
     }
@@ -174,13 +169,13 @@ CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath
         packName = pPath;
     }
 
-    char* pkbPath = nullptr;
+    const char* pkbPath = nullptr;
     int index = packName.find("/");
     if (index != ml::FixStr<128>::npos) {
         packName.slice(index);
-        if (hasPackFile(packName.c_str())) {
+        if (CWorkSystemPack::hasPackFile(packName.c_str())) {
             u32 fileSector, unused, sectorCount;
-            if (func_804DDD54(packName.c_str(), pPath, &pkbPath, &fileSector, &unused,
+            if (CWorkSystemPack::findPackFile(packName.c_str(), pPath, &pkbPath, &fileSector, &unused,
                               &sectorCount)) {
                 if (size == 0) {
                     size = sectorCount << 11;
@@ -199,7 +194,7 @@ CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath
     ml::FixStr<256> packPath;
     if (pkbPath != nullptr) {
         packPath = pkbPath;
-        DevFile_SubstLangPath(packPath.mString);
+        substLangPath(packPath.mString);
         pkbPath = packPath.mString;
     }
     if (pkbPath != nullptr) {
@@ -329,7 +324,7 @@ bool CDeviceFile::wkStandbyLogin() {
         CDeviceFileDvd::create("CDeviceFileDvd", this);
         CDeviceFileCri::create("CDeviceFileCri", this);
 
-        sStandbyLoginDoneFlag = 1;
+        sDriveCheckFlag = 1;
         return CWorkThread::wkStandbyLogin();
     }
     return false;
@@ -350,11 +345,11 @@ void CDeviceFile::addLanguagePathTable(const char* const* paths) {
 }
 
 // Language-aware filename substitution. Walks the registered filename table
-// (fed by addLanguagePathTable / DevFile_SetLangOverride) and, when the path contains a
+// (fed by addLanguagePathTable / setLangOverride) and, when the path contains a
 // table entry's search string, overwrites that substring in place with the
 // language-specific variant (each entry is a NULL-terminated string array
 // where [0] is the search text and [lang] the replacement).
-void DevFile_SubstLangPath(char* pPath) {
+void CDeviceFile::substLangPath(char* pPath) {
     char* found;
     const char* const** pTable;
     int count;
@@ -386,20 +381,20 @@ void DevFile_SubstLangPath(char* pPath) {
     }
 }
 
-void DevFile_SetLangOverride(u8 val) {
-    sLanguageOverride = val;
+void CDeviceFile::setLangOverride(u8 lang) {
+    sLanguageOverride = lang;
 }
 
-void func_eu_804521B0() {
+void CDeviceFile::clearLangOverride() {
     sLanguageOverride = -1;
 }
 
-extern "C" void DevFile_SetByteA9(u8 val) {
-    sStandbyLoginDoneFlag = val;
+void CDeviceFile::setDriveCheck(u8 enable) {
+    sDriveCheckFlag = enable;
 }
 
-int DevFile_GetByteA9() {
-    return sStandbyLoginDoneFlag;
+int CDeviceFile::isDriveCheck() {
+    return sDriveCheckFlag;
 }
 
 CEventFile::CEventFile(CBM cbm, CFileHandle* handle) {

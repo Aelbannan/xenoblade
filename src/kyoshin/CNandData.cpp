@@ -33,6 +33,6 @@ void NandData_SetupBanner_11C0()
     CNandData::sInstance.mNandBanner.setSubtitle(desc);
 
     CNandData::sInstance.mNandBanner.setBannerPath(CNandData::scNandBannerFilename);
-    CNandData::sInstance.mNandBanner.setFileList(CNandData::sNandIconTextureFilenames, CNandData::sNandIconTextureSomething);
+    CNandData::sInstance.mNandBanner.setIcons(CNandData::sNandIconTextureFilenames, CNandData::sNandIconTextureSomething);
     CNandData::sInstance.mNandBanner.mFlags &= ~0x10;
 }

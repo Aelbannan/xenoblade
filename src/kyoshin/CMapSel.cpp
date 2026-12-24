@@ -515,8 +515,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         // its pane, and push it back onto the root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
-                            (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-                                CDeviceFont::getFontInfo(1))->getFont());
+                            CDeviceFont::getFontInfo(1)->getFont());
 
         mLayout->SetAnimationEnable(mAnimTransform2, false);
         mLayout->SetAnimationEnable(mAnimTransform1, true);

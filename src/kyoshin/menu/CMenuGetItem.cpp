@@ -73,7 +73,7 @@ void CMenuGetItem::Init() {
         bindLayoutAnimTransform(mLayout, &mField_78, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
 
         // Bind the font: push the font object's pane back onto the root pane.
-        ApplyFontToTxtPanes(mLayout->GetRootPane(), (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1))->getFont());
+        ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
         mLayout->SetAnimationEnable(mField_78, true);
         mField_78->SetFrame(0.0f);

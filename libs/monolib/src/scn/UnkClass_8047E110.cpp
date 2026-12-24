@@ -265,33 +265,6 @@ s32 UnkClass_8047E110::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, 
 // slots) matches a's slot for the requested side. Otherwise breadth-first
 // expand from b through EEB0-vetted neighbours until a flagged node yields a
 // filtered sublist.
-inline s32 UnkClass_8047E110::collectGroupLinks(u16* out, const u16* list, s32 count,
-    s32 region, s32 node) {
-    // the side group of the link that reaches `node`
-    s32 group;
-    s32 n = 0;
-    for (s32 i = 0; i < count; i++) {
-        if (node == links[list[i]].node[0]) {
-            group = links[list[i]].grp[0];
-            break;
-        }
-        if (node == links[list[i]].node[1]) {
-            group = links[list[i]].grp[1];
-            break;
-        }
-    }
-    // keep the links that leave `region` on that side
-    for (s32 i = 0; i < count; i++) {
-        if (region == links[list[i]].coord[0]) {
-            if (group == links[list[i]].grp[0])
-                out[n++] = list[i];
-        } else if (group == links[list[i]].grp[1]) {
-            out[n++] = list[i];
-        }
-    }
-    return n;
-}
-
 s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
 {
     const u16* fr;
@@ -304,8 +277,31 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     const u16* p = &edges[region.linkList];
     u16 count = *p;
     const u16* list = p + 1;
-    if (nodes[b].reserved8 & 1)
-        return collectGroupLinks(out, list, count, a, b);
+    if (nodes[b].reserved8 & 1) {
+        // the side group of the link that reaches `b`
+        s32 group;
+        s32 found = 0;
+        for (s32 i = 0; i < count; i++) {
+            if (b == links[list[i]].node[0]) {
+                group = links[list[i]].grp[0];
+                break;
+            }
+            if (b == links[list[i]].node[1]) {
+                group = links[list[i]].grp[1];
+                break;
+            }
+        }
+        // keep the links that leave region a on that side
+        for (s32 i = 0; i < count; i++) {
+            if (a == links[list[i]].coord[0]) {
+                if (group == links[list[i]].grp[0])
+                    out[found++] = list[i];
+            } else if (group == links[list[i]].grp[1]) {
+                out[found++] = list[i];
+            }
+        }
+        return found;
+    }
     // breadth-first from b, inside the region, to the first linked node
     other = out + region.nodeCount;
     u32* bits = (u32*)::Coli_GetBitTable_5A68();
@@ -328,17 +324,42 @@ s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
                 s32 c = id - region.nodeBase;
                 if (c < 0 || c >= region.nodeCount)
                     continue;
+                u32* word = &bits[c >> 5];
                 bit = 1 << (c & 31);
-                if (bits[c >> 5] & bit)
+                if (bit & *word)
                     continue;
                 const ScnWalkNode& next = nodes[id];
                 if (!scanNeighbors(&next, *fr, mode))
                     continue;
-                if (next.reserved8 & 1)
-                    return collectGroupLinks(out, list, count, a, id);
+                if (next.reserved8 & 1) {
+                    s32 node = id;
+                    // the side group of the link that reaches `node`
+                    s32 group;
+                    s32 found = 0;
+                    for (s32 i = 0; i < count; i++) {
+                        if (node == links[list[i]].node[0]) {
+                            group = links[list[i]].grp[0];
+                            break;
+                        }
+                        if (node == links[list[i]].node[1]) {
+                            group = links[list[i]].grp[1];
+                            break;
+                        }
+                    }
+                    // keep the links that leave region a on that side
+                    for (s32 i = 0; i < count; i++) {
+                        if (a == links[list[i]].coord[0]) {
+                            if (group == links[list[i]].grp[0])
+                                out[found++] = list[i];
+                        } else if (group == links[list[i]].grp[1]) {
+                            out[found++] = list[i];
+                        }
+                    }
+                    return found;
+                }
                 *dst++ = id;
                 frontierCount++;
-                bits[c >> 5] |= bit;
+                *word |= bit;
             }
             fr++;
         }
@@ -486,6 +507,8 @@ void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
     CVec3 toMax;
     CVec3 fromMin;
     CVec3 toMin;
+    f32 hiX, loX; // the span both cells share, per axis
+    f32 hiZ, loZ;
     const ScnWalkNode& a = nodes[from];
     const ScnWalkNode& b = nodes[to];
     setWalkRect(toMin, toMax, b);
@@ -494,34 +517,58 @@ void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
         setWalkRect(fromMin, fromMax, a);
         target.y = 0.5f * (a.xPos + b.xPos);
         if (fromMax.x == toMin.x) {
-            f32 hi = fromMax.z < toMax.z ? fromMax.z : toMax.z;
-            f32 lo = fromMin.z > toMin.z ? fromMin.z : toMin.z;
-            target.z = 0.5f * (hi + lo);
-            if (lo < pos->z && hi > pos->z)
+            if (fromMax.z < toMax.z)
+                hiZ = fromMax.z;
+            else
+                hiZ = toMax.z;
+            if (fromMin.z > toMin.z)
+                loZ = fromMin.z;
+            else
+                loZ = toMin.z;
+            target.z = 0.5f * (hiZ + loZ);
+            if (loZ < pos->z && hiZ > pos->z)
                 target.x = toMax.x;
             else
                 target.x = fromMax.x;
         } else if (toMax.x == fromMin.x) {
-            f32 hi = fromMax.z < toMax.z ? fromMax.z : toMax.z;
-            f32 lo = fromMin.z > toMin.z ? fromMin.z : toMin.z;
-            target.z = 0.5f * (hi + lo);
-            if (lo < pos->z && hi > pos->z)
+            if (fromMax.z < toMax.z)
+                hiZ = fromMax.z;
+            else
+                hiZ = toMax.z;
+            if (fromMin.z > toMin.z)
+                loZ = fromMin.z;
+            else
+                loZ = toMin.z;
+            target.z = 0.5f * (hiZ + loZ);
+            if (loZ < pos->z && hiZ > pos->z)
                 target.x = toMin.x;
             else
                 target.x = toMax.x;
         } else if (fromMax.z == toMin.z) {
-            f32 hi = fromMax.x < toMax.x ? fromMax.x : toMax.x;
-            f32 lo = fromMin.x > toMin.x ? fromMin.x : toMin.x;
-            target.x = 0.5f * (hi + lo);
-            if (lo < pos->x && hi > pos->x)
+            if (fromMax.x < toMax.x)
+                hiX = fromMax.x;
+            else
+                hiX = toMax.x;
+            if (fromMin.x > toMin.x)
+                loX = fromMin.x;
+            else
+                loX = toMin.x;
+            target.x = 0.5f * (hiX + loX);
+            if (loX < pos->x && hiX > pos->x)
                 target.z = toMax.z;
             else
                 target.z = fromMax.z;
         } else if (toMax.z == fromMin.z) {
-            f32 hi = fromMax.x < toMax.x ? fromMax.x : toMax.x;
-            f32 lo = fromMin.x > toMin.x ? fromMin.x : toMin.x;
-            target.x = 0.5f * (hi + lo);
-            if (lo < pos->x && hi > pos->x)
+            if (fromMax.x < toMax.x)
+                hiX = fromMax.x;
+            else
+                hiX = toMax.x;
+            if (fromMin.x > toMin.x)
+                loX = fromMin.x;
+            else
+                loX = toMin.x;
+            target.x = 0.5f * (hiX + loX);
+            if (loX < pos->x && hiX > pos->x)
                 target.z = toMin.z;
             else
                 target.z = toMax.z;
@@ -646,7 +693,7 @@ s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 // buildCandidateList (modes 0/1), report the first common entry, falling back to
 // floodFillWalkTable when the lists share nothing.
 s32 UnkClass_8047E110::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
-    waypointTable = (u16*)sWalkTableLocator.mField08;
+    waypointTable = sWalkTableLocator.mWorkTable;
     tableCursor = waypointTable + spawnDesc->walkTableEntryCount;
     u32 count1 = buildCandidateList(tableCursor, p1, p2, 0);
     if (count1 == 0)
@@ -769,7 +816,7 @@ s32 UnkClass_8047E110::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 ke
         return 1;
     }
     const ScnNodeRef& region = nodeRefs[key];
-    u16* dist = (u16*)sWalkTableLocator.mField08;
+    u16* dist = sWalkTableLocator.mWorkTable;
     s32 span = region.nodeCount;
     u16* frontier = dist + span;
     u32* bits = (u32*)::Coli_GetBitTable_5A68();
@@ -839,7 +886,7 @@ s32 UnkClass_8047E110::findPathBidirectional(u16* outPath, u16* outAux, s32 limi
     cap = total >> 1;
     if (total < 500)
         cap = total;
-    cur = (u16*)sWalkTableLocator.mField08;
+    cur = sWalkTableLocator.mWorkTable;
     next = cur + cap;
     dist = next + cap;
     bits = (u32*)::Coli_GetBitTable_5A68();
@@ -1274,7 +1321,7 @@ s32 UnkClass_8047E110::searchWalkGraph(s32 startNode) {
     s32 frontierCount;
     s32 pass;
     u16* frontier;
-    frontier = (u16*)sWalkTableLocator.mField08;
+    frontier = sWalkTableLocator.mWorkTable;
     bits = (u32*)::Coli_GetBitTable_5A68();
     memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
     frontier[0] = startNode;

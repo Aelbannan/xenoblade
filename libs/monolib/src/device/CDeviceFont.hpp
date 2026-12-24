@@ -96,7 +96,7 @@ public:
     void setFontScale(f32 scaleX, f32 scaleY);
     void setFontId(u32 id);
     void queueLineMode(u32 mode);
-    void* getFontSlotData(u32 index);
+    nw4r::ut::Font* getFontSlotData(u32 index);
     void replayQueue(int flush);
 
     static void allocFontHeap();  // font-layer unit helper (standby login)

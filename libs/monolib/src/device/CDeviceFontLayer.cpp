@@ -81,7 +81,7 @@ void CDeviceFontLayer::queueText(int x, int y, const char* str) {
 // spaced by 2 more pixels.
 static inline int measureLine(const char* str, u32 fontId, f32 scale) {
     const char* cur = str;
-    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
+    IDeviceFontInfo* info = CDeviceFont::getFontInfo(fontId);
     if (info == NULL) {
         return 0;
     }
@@ -133,7 +133,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
 // The float conversions follow the retail double-trick (u16->f32 via 2^52
 // lfd) and __cvt_fp2unsigned for the final (u32) cast.
 u32 CDeviceFontLayer::getScaledTextHeight() {
-    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(mFontId));
+    IDeviceFontInfo* info = CDeviceFont::getFontInfo(mFontId);
     if (info == 0) {
         return 0;
     }
@@ -143,21 +143,14 @@ u32 CDeviceFontLayer::getScaledTextHeight() {
 
 // Queue a background-color change unless the color already matches.
 void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
-    bool same = this->mBgColor.r == col->r && this->mBgColor.g == col->g &&
-                this->mBgColor.b == col->b && this->mBgColor.a == col->a;
-    if (same)
+    if (mBgColor == *col)
         return;
 
-    LAYER_QUE_COLOR* cmd;
     reserveQueue();
 
-    // Record addressed via its end pointer
-    // end-relative), rebased to the start for the queue append.
-    u32 cursor = sFontCommandCursor + 0x14;
-    sFontCommandCursor = cursor;
-    cmd = (LAYER_QUE_COLOR*)((u8*)sFontCommandBuffer + cursor) - 1;
+    LAYER_QUE_COLOR* cmd = static_cast<LAYER_QUE_COLOR*>(allocCommand(sizeof(LAYER_QUE_COLOR)));
     cmd->mCmd = 1;
-    cmd->mSize = 0x14;
+    cmd->mSize = sizeof(LAYER_QUE_COLOR);
     cmd->mCol = *col;
 
     // Hand-inlined reslist<const LAYER_QUE*> append (retail walks the slot
@@ -192,17 +185,12 @@ void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
 }
 
 // Queue a text-scale change;
-// Single chained record-pointer expression: MWCC forms the end-of-record
-// pointer, writes the leading fields end-relative, then rebases to the
-// record start (subi) for the trailing field and the queue append.
 void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
     reserveQueue();
 
-    u32 cursor = sFontCommandCursor + 0xc;
-    sFontCommandCursor = cursor;
-    LAYER_QUE_SCALE* cmd = (LAYER_QUE_SCALE*)((u8*)sFontCommandBuffer + cursor - 0xc);
+    LAYER_QUE_SCALE* cmd = static_cast<LAYER_QUE_SCALE*>(allocCommand(sizeof(LAYER_QUE_SCALE)));
     cmd->mCmd = 3;
-    cmd->mSize = 0xc;
+    cmd->mSize = sizeof(LAYER_QUE_SCALE);
     cmd->mScaleX = scaleX;
     cmd->mScaleY = scaleY;
 
@@ -243,11 +231,9 @@ void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
 void CDeviceFontLayer::setFontId(u32 arg) {
     reserveQueue();
 
-    u32 cursor = sFontCommandCursor + 8;
-    sFontCommandCursor = cursor;
-    LAYER_QUE* cmd = (LAYER_QUE*)((u8*)sFontCommandBuffer + cursor - 8);
+    LAYER_QUE* cmd = static_cast<LAYER_QUE*>(allocCommand(sizeof(LAYER_QUE_ARG)));
     cmd->mCmd = 5;
-    cmd->mSize = 8;
+    cmd->mSize = sizeof(LAYER_QUE_ARG);
     static_cast<LAYER_QUE_ARG*>(cmd)->mArg = arg;
 
     reslist<const LAYER_QUE*>* list = &this->mQueList;
@@ -283,14 +269,9 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
     // Lazily allocate the slot array via the shared reserve() helper.
     reserveQueue();
 
-    // Append the command record at the scratch-buffer write cursor. The
-    // record is addressed via the end-of-record pointer, one 8-byte header
-    // back (retail keeps the end pointer live and stores at [-1]).
-    u32 cursor = sFontCommandCursor + 8;
-    sFontCommandCursor = cursor;
-    LAYER_QUE* cmd = (LAYER_QUE*)((u8*)sFontCommandBuffer + cursor - 8);
+    LAYER_QUE* cmd = static_cast<LAYER_QUE*>(allocCommand(sizeof(LAYER_QUE_ARG)));
     cmd->mCmd = 6;
-    cmd->mSize = 8;
+    cmd->mSize = sizeof(LAYER_QUE_ARG);
     static_cast<LAYER_QUE_ARG*>(cmd)->mArg = arg;
 
     reslist<const LAYER_QUE*>* list = &this->mQueList;
@@ -316,8 +297,8 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
 
 
 // Font-info lookup + slot-9 dispatch for the given font index.
-void* CDeviceFontLayer::getFontSlotData(u32 index) {
-    IDeviceFontInfo* info = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(index));
+nw4r::ut::Font* CDeviceFontLayer::getFontSlotData(u32 index) {
+    IDeviceFontInfo* info = CDeviceFont::getFontInfo(index);
     if (info == 0)
         return 0;
     return info->getFont();
@@ -337,7 +318,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     int lineY;
     const char* curStr;
     IDeviceFontInfo* info =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
+        CDeviceFont::getFontInfo(fontId);
     if (info == 0) {
         return;
     }
@@ -352,7 +333,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
             // text width and the scaled line height.
             u32 w = measureTextWidth(str, fontId, scaleX);
             IDeviceFontInfo* info2 =
-                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(fontId));
+                CDeviceFont::getFontInfo(fontId);
             u32 h;
             if (info2 == 0) {
                 h = 0;
@@ -487,15 +468,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
         // Reset the text and background colors to their constructor defaults.
         this->mColor.set(0.0f, 0.0f, 0.0f, 0.0f);
         this->mBgColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
-        // Unlink every queued node and reset the list ring to empty.
-        LayerQueNode* n = this->mQueList.mStartNodePtr->mNext;
-        while (n != this->mQueList.mStartNodePtr) {
-            LayerQueNode* done = n;
-            n = n->mNext;
-            done->mNext = NULL;
-        }
-        this->mQueList.mStartNodePtr->mNext = this->mQueList.mStartNodePtr;
-        this->mQueList.mStartNodePtr->mPrev = this->mQueList.mStartNodePtr;
+        this->mQueList.clearList();
         this->mDrawGX.clear();
         this->mDrawGX.setFlag4();
         this->mDirty = 0;

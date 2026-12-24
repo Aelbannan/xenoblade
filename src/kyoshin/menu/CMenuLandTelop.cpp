@@ -483,12 +483,8 @@ void CMenuLandTelop::buildTelopLayout() {
         break;
     }
 
-    // Font handle dispatches through the owning IDeviceFontInfo::getFont
-    // slot (+0x24); the import returns void* and is cast at the call site
-    // (CEquipChange.cpp idiom).
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                   (const nw4r::ut::Font*)((u32)static_cast<IDeviceFontInfo*>(
-                       CDeviceFont::getFontInfo(1))->getFont()));
+                   CDeviceFont::getFontInfo(1)->getFont());
 
     mAnimTransform->SetFrame(0.0f);
     mLayout->Animate();

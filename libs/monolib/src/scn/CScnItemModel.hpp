@@ -224,7 +224,7 @@ public:
 // builds model 0 with fixed flags 0x11.
 CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
                                      u32 enable, int index, u32 flags);
-CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
+IEffectAct* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
 // Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
 void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);

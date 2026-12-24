@@ -5,7 +5,7 @@
 // ends with its RTTI name "CETrail" at 0x8066B190; CETrailLight::Drive loads a
 // second copy of 0/1/3 and the int->float magic from 0x8066B198..0x8066B1B8,
 // which a single TU-wide pool would have deduplicated.  A new extabindex run
-// starts at Init__12CETrailLight (0x804DC1F0).  The fog-fade state
+// starts at the CETrailLight constructor (0x804DC1F0).  The fog-fade state
 // (.bss 0x8065FCA0, .sbss 0x806659B8, .sdata 0x80663B38) is only written by
 // Trail_SnapFog / Trail_RestoreFog here and read by code_804D854C and EffectRoot.
 
@@ -22,28 +22,20 @@
 nw4r::g3d::FogData sTrailFogBackup;
 nw4r::g3d::FogData sTrailFogCur;
 
-struct CResHolder {
-    u8 m_pad00[0x5C];
-    CScnVirtualLight* m_res; // 0x5C light pool owner
-};
-
-
-
 // ---------------------------------------------------------------------------
-// TrailLight_Init: light attachment init
+// Takes a light of the scene and sets it up.
 // ---------------------------------------------------------------------------
-CETrailLight* CETrailLight::Init(CResHolder* parent) {
-    this->m_parent = parent;
-    this->m_light = parent->m_res->allocSlot();
+CETrailLight::CETrailLight(CScn* scene) {
+    this->m_scene = scene;
+    this->m_light = scene->mVirtualLight->allocSlot();
     if (this->m_light == nullptr) {
-        return this;
+        return;
     }
     this->m_light->setAttnMode(3);
     CLight* light = this->m_light;
     light->unk30.reset(0xF);
     light->unk30.set(0xF);
     this->m_light->setEnable(0);
-    return this;
 }
 
 // ---------------------------------------------------------------------------
@@ -51,7 +43,7 @@ CETrailLight* CETrailLight::Init(CResHolder* parent) {
 // ---------------------------------------------------------------------------
 CETrailLight::~CETrailLight() {
     if (m_light != nullptr) {
-        m_parent->m_res->freeSlot(m_light);
+        m_scene->mVirtualLight->freeSlot(m_light);
         m_light = nullptr;
     }
 }
@@ -60,14 +52,14 @@ CETrailLight::~CETrailLight() {
 // TrailLight_Drive: drive the attached light
 // ---------------------------------------------------------------------------
 
-void CETrailLight::Drive(void* arg, s32 mode, const CETrailLightParam* p, f32 refDist, f32 refBright) {
+void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright) {
     // NOTE: this->m_light is re-read for every call (never cached in a local)
     // so MWCC keeps it in a volatile register like retail.
     if (this->m_light == nullptr) {
         return;
     }
 
-    if (p->m_intensity <= 0.0f) {
+    if (color->a <= 0.0f) {
         this->m_light->setEnable(0);
         return;
     }
@@ -91,11 +83,11 @@ void CETrailLight::Drive(void* arg, s32 mode, const CETrailLightParam* p, f32 re
     mode = (s32)fm;
 
     this->m_light->setEnable(1);
-    this->m_light->setPos((const ml::CVec3*)arg);
+    this->m_light->setPos(pos);
     this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)mode);
 
     this->m_light->unk3C = 99999.0f;
-    ml::CCol4 out(p->m_r * p->m_intensity, p->m_g * p->m_intensity, p->m_b * p->m_intensity, 1.0f);
+    ml::CCol4 out(color->r * color->a, color->g * color->a, color->b * color->a, 1.0f);
     this->m_light->setColor(&out);
 }
 

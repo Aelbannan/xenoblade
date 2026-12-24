@@ -1094,7 +1094,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
 
         // Bind the loaded font's pane into the layout root. Retail keeps the
         // root pane in a callee-saved register only across these calls.
-        ApplyFontToTxtPanes(this->layout40->GetRootPane(), static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
+        ApplyFontToTxtPanes(this->layout40->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
         nw4r::ut::PackedFont* font = getPackedFont();
         setLayoutTextBoxFont(this->layout40, "txt_pg00", font);

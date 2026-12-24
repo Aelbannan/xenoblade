@@ -12,7 +12,7 @@ void SchedRes_ZeroEntry(CResEntry* pEntry) {
     pEntry->mTableCount = 0;
     pEntry->mKey = 0;
     pEntry->mEntries = 0;
-    pEntry->mResTable = 0;
+    pEntry->mTextures = 0;
     pEntry->mTable = 0;
 }
 
@@ -41,7 +41,7 @@ static inline void SchedRes_FreeEntry(CResEntry* entry) {
     entry->mTableCount = 0;
     entry->mKey = 0;
     entry->mEntries = NULL;
-    entry->mResTable = NULL;
+    entry->mTextures = NULL;
     entry->mTable = NULL;
 }
 
@@ -80,7 +80,7 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
     while (chunk->mType != 0) {
         switch (chunk->mType) {
         case 1:
-            entry->mResTable = (ResTable*)chunk->mBody;
+            entry->mTextures = (TPLPalette*)chunk->mBody;
             chunk = chunk->next();
             break;
         case 4: {
@@ -110,7 +110,7 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
     entry->mKey = res;
     entry->mField00 = 0;
     entry->mHeapFlag = flagBit;
-    if (entry->mCount == 0 && entry->mResTable == NULL && entry->mTableCount == 0) {
+    if (entry->mCount == 0 && entry->mTextures == NULL && entry->mTableCount == 0) {
         SchedRes_FreeEntry(entry);
         return 0;
     }

@@ -20,7 +20,6 @@ namespace nw4r { namespace lyt {
 }}
 class CScn;
 
-// Mirror of the font object returned by CDeviceFont::getFontInfo. vtable
 // 8-byte quest entry record (used at 0x94 and 0x194 inside CMenuQstCnt).
 struct QstEntry {
     QstEntry(int a = 0, int b = 0, u8 c = 0, u8 d = 0, u8 e = 0);

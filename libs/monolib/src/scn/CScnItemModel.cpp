@@ -728,7 +728,7 @@ extern "C" CScnItemModel* simFwdAnimSetup102(CScn* scene, nw4r::g3d::ResFileData
     return scnImN4BuildByIdx(scene, data, param, enable, index, 102);
 }
 
-extern "C" CScnItemModel* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
+extern "C" IEffectAct* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
     return scnImN4CreateModel(scene, data, param);
 }
 

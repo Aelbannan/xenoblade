@@ -164,9 +164,9 @@ int main(){
     CDeviceFile::addLanguagePathTable(sLanguageFolderPaths);
     CDeviceFile::addLanguagePathTable(languageFolderPaths);
 #endif
-    CDeviceFileCri::setCriFilePathA(getErrMesText01());
-    CDeviceFileCri::setCriFilePathB(getErrMesText02());
-    CDeviceFileCri::setCriFilePathC(getErrMesText03());
+    CDeviceFileCri::setNoDiscMessage(getErrMesText01());
+    CDeviceFileCri::setReadErrorMessage(getErrMesText02());
+    CDeviceFileCri::setRetryMessage(getErrMesText03());
     setGeneralNandErrorMessage(getErrMesText08());
     setSaveNandErrorMessage(getErrMesText09());
     setExtraNandErrorMessage(getErrMesText10());

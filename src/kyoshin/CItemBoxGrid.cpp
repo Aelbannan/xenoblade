@@ -4704,7 +4704,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(field_44, &field_48, field_3C, "mf02_box01_box_in.brlan");
         bindLayoutAnimTransform(field_44, &field_4C, field_3C, "mf02_box01_box_in_info.brlan");
         bindLayoutAnimTransform(field_44, &field_50, field_3C, "mf02_box01_box_slct.brlan");
-        ApplyFontToTxtPanes(field_44->GetRootPane(), static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
+        ApplyFontToTxtPanes(field_44->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
         nw4r::ut::PackedFont* font60 = getPackedFont();
         setLayoutTextBoxFont(field_44, "txt_pg00", font60);
         setLayoutTextBoxFont(field_44, "txt_pg01", font60);

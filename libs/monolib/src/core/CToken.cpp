@@ -26,19 +26,14 @@ u32 CToken::parseHexToken(const char* cursor) {
     u32 value = 0;
     int digits = 2;
     u32 place = 1;
-    int hexLen;
 
-    if (cursor[0] != '0') goto end;
-    if (cursor[1] != 'x') goto end;
+    if (cursor[0] == '0' && cursor[1] == 'x') {
+        while (static_cast<u8>(cursor[digits] - '0') <= 9 ||
+               static_cast<u8>(cursor[digits] - 'a') <= 5) {
+            digits++;
+        }
 
-    while (static_cast<u8>(cursor[digits] - '0') <= 9 ||
-           static_cast<u8>(cursor[digits] - 'a') <= 5) {
-        digits++;
-    }
-
-    {
-        hexLen = digits - 1;
-        for (int i = hexLen; i >= 2; i--) {
+        for (int i = digits - 1; i >= 2; i--) {
             u8 hexDigit = cursor[i];
             u32 digit;
             if (static_cast<u8>(hexDigit - '0') <= 9) {
@@ -50,8 +45,6 @@ u32 CToken::parseHexToken(const char* cursor) {
             place *= 16;
         }
     }
-
-end:
     return value;
 }
 
@@ -184,12 +177,13 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
             break;
         }
         if (static_cast<u8>(formats[i][0]) < 0x20) {
+            CTokenValue& value = m_values[i];
             switch (formats[i][0]) {
                 case TOKEN_FLOAT:
                     if (static_cast<u8>(*extractWordAt(pText, word)) > 0x20) {
-                        *reinterpret_cast<f32*>(m_values[i]) = atof(extractWordAt(pText, word));
+                        value.f[0] = atof(extractWordAt(pText, word));
                         word++;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -198,9 +192,9 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                     break;
                 case TOKEN_INT:
                     if (static_cast<u8>(*extractWordAt(pText, word)) > 0x20) {
-                        *reinterpret_cast<int*>(m_values[i]) = atoi(extractWordAt(pText, word));
+                        value.i = atoi(extractWordAt(pText, word));
                         word++;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -209,9 +203,9 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                     break;
                 case TOKEN_HEX:
                     if (static_cast<u8>(*extractWordAt(pText, word)) > 0x20) {
-                        *reinterpret_cast<u32*>(m_values[i]) = parseHexToken(extractWordAt(pText, word));
+                        value.hex = parseHexToken(extractWordAt(pText, word));
                         word++;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -222,11 +216,11 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                     if (static_cast<u8>(*extractWordAt(pText, word)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 1)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 2)) > 0x20) {
-                        reinterpret_cast<f32*>(m_values[i])[0] = atof(extractWordAt(pText, word));
-                        reinterpret_cast<f32*>(m_values[i])[1] = atof(extractWordAt(pText, word + 1));
-                        reinterpret_cast<f32*>(m_values[i])[2] = atof(extractWordAt(pText, word + 2));
+                        value.f[0] = atof(extractWordAt(pText, word));
+                        value.f[1] = atof(extractWordAt(pText, word + 1));
+                        value.f[2] = atof(extractWordAt(pText, word + 2));
                         word += 3;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -238,12 +232,12 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                         static_cast<u8>(*extractWordAt(pText, word + 1)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 2)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 3)) > 0x20) {
-                        reinterpret_cast<f32*>(m_values[i])[0] = atof(extractWordAt(pText, word));
-                        reinterpret_cast<f32*>(m_values[i])[1] = atof(extractWordAt(pText, word + 1));
-                        reinterpret_cast<f32*>(m_values[i])[2] = atof(extractWordAt(pText, word + 2));
-                        reinterpret_cast<f32*>(m_values[i])[3] = atof(extractWordAt(pText, word + 3));
+                        value.f[0] = atof(extractWordAt(pText, word));
+                        value.f[1] = atof(extractWordAt(pText, word + 1));
+                        value.f[2] = atof(extractWordAt(pText, word + 2));
+                        value.f[3] = atof(extractWordAt(pText, word + 3));
                         word += 4;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -254,11 +248,11 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                     if (static_cast<u8>(*extractWordAt(pText, word)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 1)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 2)) > 0x20) {
-                        reinterpret_cast<f32*>(m_values[i])[0] = atoi(extractWordAt(pText, word));
-                        reinterpret_cast<f32*>(m_values[i])[1] = atoi(extractWordAt(pText, word + 1));
-                        reinterpret_cast<f32*>(m_values[i])[2] = atoi(extractWordAt(pText, word + 2));
+                        value.f[0] = atoi(extractWordAt(pText, word));
+                        value.f[1] = atoi(extractWordAt(pText, word + 1));
+                        value.f[2] = atoi(extractWordAt(pText, word + 2));
                         word += 3;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -270,12 +264,12 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                         static_cast<u8>(*extractWordAt(pText, word + 1)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 2)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 3)) > 0x20) {
-                        reinterpret_cast<f32*>(m_values[i])[0] = atoi(extractWordAt(pText, word));
-                        reinterpret_cast<f32*>(m_values[i])[1] = atoi(extractWordAt(pText, word + 1));
-                        reinterpret_cast<f32*>(m_values[i])[2] = atoi(extractWordAt(pText, word + 2));
-                        reinterpret_cast<f32*>(m_values[i])[3] = atoi(extractWordAt(pText, word + 3));
+                        value.f[0] = atoi(extractWordAt(pText, word));
+                        value.f[1] = atoi(extractWordAt(pText, word + 1));
+                        value.f[2] = atoi(extractWordAt(pText, word + 2));
+                        value.f[3] = atoi(extractWordAt(pText, word + 3));
                         word += 4;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -287,12 +281,12 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                         static_cast<u8>(*extractWordAt(pText, word + 1)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 2)) > 0x20 &&
                         static_cast<u8>(*extractWordAt(pText, word + 3)) > 0x20) {
-                        reinterpret_cast<s16*>(m_values[i])[0] = atoi(extractWordAt(pText, word));
-                        reinterpret_cast<s16*>(m_values[i])[1] = atoi(extractWordAt(pText, word + 1));
-                        reinterpret_cast<s16*>(m_values[i])[2] = atoi(extractWordAt(pText, word + 2));
-                        reinterpret_cast<s16*>(m_values[i])[3] = atoi(extractWordAt(pText, word + 3));
+                        value.rect[0] = atoi(extractWordAt(pText, word));
+                        value.rect[1] = atoi(extractWordAt(pText, word + 1));
+                        value.rect[2] = atoi(extractWordAt(pText, word + 2));
+                        value.rect[3] = atoi(extractWordAt(pText, word + 3));
                         word += 4;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {
@@ -302,9 +296,9 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
                 case TOKEN_STRING: {
                     const char* str = extractWordAt(pText, word);
                     if (static_cast<u8>(*str) > 0x20) {
-                        strncpy(reinterpret_cast<char*>(m_values[i]), str, 0x100);
+                        strncpy(value.str, str, 0x100);
                         word++;
-                        m_data[m_count] = m_values[i];
+                        m_data[m_count] = &value;
                         m_types[m_count] = formats[i][0];
                         m_count++;
                     } else {

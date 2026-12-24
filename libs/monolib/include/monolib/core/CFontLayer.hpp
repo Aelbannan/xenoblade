@@ -3,6 +3,7 @@
 #include <types.h>
 
 namespace ml { struct CCol4; }
+namespace nw4r { namespace ut { class Font; } }
 
 /// Font layer base class (size 0x4: vtable pointer only).
 /// CView inherits from this via multiple inheritance. Each instance owns a
@@ -20,5 +21,5 @@ public:
     void setFontId(u32 id);
     void queueLineMode(u32 mode);
     void replayQueue(int flush);
-    void* getFontSlotData(u32 index);
+    nw4r::ut::Font* getFontSlotData(u32 index);
 };

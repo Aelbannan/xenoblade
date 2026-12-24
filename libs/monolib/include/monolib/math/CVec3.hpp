@@ -5,7 +5,9 @@
 #include <revolution/MTX.h>
 
 namespace ml {
-    //Possibly inherits from nw4r VEC3?
+    /* Not derived from nw4r::math::VEC3: retail has both copy assignments out of line, VEC3's
+    with floats (CTagProcessor) and this one with words (CActParamAnim). A derived class would
+    copy its base with floats too. */
     struct CVec3 {
         static CVec3 zero;
         static CVec3 unitX;

@@ -1,6 +1,7 @@
 #ifndef CRIWARE_ADX_TLK_H
 #define CRIWARE_ADX_TLK_H
 
+#include "libs/CriWare/include/criware/cri_adxt.h"
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/adx/adxt/adx_stmc.h"
 #include "libs/CriWare/src/adx/adxt/adx_sjd.h"
@@ -10,15 +11,6 @@
 
 #define ADXT_MAX_HN 16
 #define ADXT_MAX_CH 2
-
-/* ADXT.stat: ADXT_GetStat() */
-#define ADXT_STAT_STOP 0
-#define ADXT_STAT_DECINFO 1    /* waiting for the header */
-#define ADXT_STAT_PREP 2       /* filling the output buffer */
-#define ADXT_STAT_PLAYING 3
-#define ADXT_STAT_DECEND 4     /* all decoded, still sounding */
-#define ADXT_STAT_PLAYEND 5
-#define ADXT_STAT_ERROR 6
 
 /* ADXT.mode: what is being played */
 #define ADXT_MODE_FNAME 0
@@ -30,7 +22,7 @@
 #define ADXT_PAN_AUTO (-128)
 
 /* One ADXT player, 16 of them in adxt_obj */
-typedef struct ADXT {
+struct ADXT {
     s8 used;               /* 0x00 */
     s8 stat;               /* 0x01 ADXT_STAT_* */
     s8 mode;               /* 0x02 ADXT_MODE_* */
@@ -90,19 +82,15 @@ typedef struct ADXT {
     s32 ofst;              /* 0xB8 */
     s32 nsct;              /* 0xBC */
     s32 stopDtLen;         /* 0xC0 end after this much data: loop turned off */
-} ADXT;                    /* 0xC4 */
+};                         /* 0xC4 */
 
 /* adx_inis.c */
 extern ADXT adxt_obj[ADXT_MAX_HN];
 extern s32 adxt_vsync_cnt;        /* vsyncs */
 extern s32 adxt_output_mono_flag;
-void ADXT_Init(void);
-void ADXT_Finish(void);
 
 /* adx_tlk.c */
-ADXT* ADXT_Create(s32 maxChan, void* work, s32 workSize);
 ADXT* adxt_Create(s32 maxChan, void* work, s32 workSize);
-void ADXT_Destroy(ADXT* adxt);
 void adxt_Destroy(ADXT* adxt);
 void ADXT_DestroyAll(void);
 void adxt_start_sj(ADXT* adxt, SJ sj);
@@ -111,20 +99,14 @@ void ADXT_StartSj(ADXT* adxt, SJ sj);
 void adxt_StopWithoutLsc(ADXT* adxt);
 void adxt_Stop(ADXT* adxt);
 void ADXT_Stop(ADXT* adxt);
-s32 ADXT_GetStat(ADXT* adxt);
 void ADXT_GetTime(ADXT* adxt, s32* time, s32* unit);
 void adxt_GetTime(ADXT* adxt, s32* time, s32* unit);
-s32 ADXT_GetTimeReal(ADXT* adxt);
 s32 ADXT_GetNumSmpl(ADXT* adxt);
 s32 ADXT_GetSfreq(ADXT* adxt);
 s32 ADXT_GetNumChan(ADXT* adxt);
-void ADXT_SetOutPan(ADXT* adxt, s32 ch, s32 pan);
 void adxt_SetOutPan(ADXT* adxt, s32 ch, s32 pan);
 s32 ADXT_GetOutPan(ADXT* adxt, s32 ch);
-void ADXT_SetOutVol(ADXT* adxt, s32 vol);
 s32 ADXT_GetOutVol(ADXT* adxt);
-void ADXT_SetDefSvrFreq(s32 freq);
-void ADXT_SetSvrFreq(ADXT* adxt, s32 freq);
 s32 ADXT_GetNumSctIbuf(ADXT* adxt);
 s32 ADXT_GetNumSmplObuf(ADXT* adxt, s32 ch);
 void ADXT_SetAutoRcvr(ADXT* adxt, s32 mode);
@@ -132,7 +114,6 @@ void ADXT_ExecServer(void);
 void adxt_ExecServer(void);
 s32 ADXT_GetErrCode(ADXT* adxt);
 void adxt_SetLpFlg(ADXT* adxt, s32 flg);
-void ADXT_Pause(ADXT* adxt, s32 sw);
 void adxt_Pause(ADXT* adxt, s32 sw);
 void ADXT_SetTranspose(ADXT* adxt, s32 transpose, s32 cent);
 void ADXT_GetTranspose(ADXT* adxt, s32* transpose, s32* cent);
@@ -147,9 +128,7 @@ s32 ADXT_InsertSilence(ADXT* adxt, s32 nch, s32 nsmpl);
 s32 adxt_InsertSilence(ADXT* adxt, s32 nch, s32 nsmpl);
 
 /* adx_tlk2.c */
-void ADXT_StartAfs(ADXT* adxt, s32 ptid, s32 flid);
 void adxt_StartAfs(ADXT* adxt, s32 ptid, s32 flid);
-void ADXT_StartFnameRange(ADXT* adxt, const char* fname);
 
 /* adx_tsvr.c */
 void criware_eu_803878BC(ADXT* adxt, void* fmt); /* only calls ADXSJD_SetDefFmt() */
@@ -158,8 +137,6 @@ void adxt_ExecHndl(ADXT* adxt);
 
 /* ahx_link.c */
 extern void (*ahxdetachfunc)(ADXT* adxt);
-void ADXT_AttachAhx(ADXT* adxt, void* work, s32 workSize);
-void ADXT_DetachAhx(ADXT* adxt);
 
 /* adx_fsvr.c */
 void ADXT_ExecFsSvr(void);

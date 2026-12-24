@@ -45,7 +45,7 @@ void EffectNode::EffFxReleaseNodeChain() {
     while (idx >= 0) {
         old = idx;
         EffectScene* node = SchedNode_FetchByIndex(idx);
-        idx = node->field_0x02;
+        idx = node->mNextIndex;
         SchedNode_ReleaseHandle((s16)old);
     }
     this->mFirst = -1;
@@ -98,9 +98,9 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
         if (node) {
             u16 nf = node->field_0x06;
             if ((nf >> 15) & 1) {
-                if (node->field_0x04 == target->mIndex) {
+                if (node->mParentIndex == target->mIndex) {
                     if ((nf >> 11) & 1) {
-                        node->field_0x04 = -1;
+                        node->mParentIndex = -1;
                     } else {
                         result = 0;
                     }
@@ -154,7 +154,7 @@ inline void EffectNode::setSwapMode(s32 mode) {
 // refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
 // stale. The final block resets the swap tables when the cache is non-zero and
 // pushes the fog state.
-void EffectNode::renderDispatch(void* arg) {
+void EffectNode::renderDispatch(CResEntry* res) {
     if (mCount <= 0) return;
     GXClearVtxDesc();
     CEffectObj* t = mOwner;
@@ -162,7 +162,7 @@ void EffectNode::renderDispatch(void* arg) {
     case 8: {
         EffFxPushPolyPass();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType8Trail(arg);
+            node->EffFxRenderType8Trail(res);
         }
         break;
     }
@@ -171,7 +171,7 @@ void EffectNode::renderDispatch(void* arg) {
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderTypeCWalk(arg);
+            node->EffFxRenderTypeCWalk(res);
         }
         break;
     }
@@ -180,7 +180,7 @@ void EffectNode::renderDispatch(void* arg) {
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType5Walk(arg);
+            node->EffFxRenderType5Walk(res);
         }
         break;
     }
@@ -189,7 +189,7 @@ void EffectNode::renderDispatch(void* arg) {
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType6Walk(arg);
+            node->EffFxRenderType6Walk(res);
         }
         break;
     }
@@ -198,7 +198,7 @@ void EffectNode::renderDispatch(void* arg) {
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType4Walk(arg);
+            node->EffFxRenderType4Walk(res);
         }
         break;
     }
@@ -207,7 +207,7 @@ void EffectNode::renderDispatch(void* arg) {
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType7Walk(arg);
+            node->EffFxRenderType7Walk(res);
         }
         break;
     }
@@ -215,12 +215,12 @@ void EffectNode::renderDispatch(void* arg) {
         if (t->mBlendMode == 5) {
             EffFxPushPolyPass();
             if (EffFxFetchHeadNode() != 0) {
-                EffFxFetchHeadNode()->EffFxRenderChainStrip((s32)arg);
+                EffFxFetchHeadNode()->EffFxRenderChainStrip(res);
             }
         } else {
             EffFxPushPalettePass();
             for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-                node->EffFxRenderSceneQuad(arg);
+                node->EffFxRenderSceneQuad(res);
             }
         }
         break;
@@ -331,7 +331,7 @@ EffectScene* EffectNode::EffFxFetchHeadNode() {
         EffectScene* node = SchedNode_FetchByIndex(idx);
         this->mPrev = -1;
         this->mCur = this->mFirst;
-        this->mNext = node->field_0x02;
+        this->mNext = node->mNextIndex;
         this->mPos = 0;
         return node;
     }
@@ -345,7 +345,7 @@ EffectScene* EffectNode::EffFxStepNextNode() {
         this->mPrev = this->mCur;
         this->mCur = cur;
         EffectScene* node = SchedNode_FetchByIndex(cur);
-        this->mNext = node->field_0x02;
+        this->mNext = node->mNextIndex;
         this->mPos = this->mPos + 1;
         return node;
     }
@@ -358,7 +358,7 @@ void EffectNode::EffFxAppendChainNode(const EffSrc3* src) {
     SchedNode_FetchByIndex((s16)v);
     if (this->mFirst >= 0) {
         EffectScene* last = SchedNode_FetchByIndex(this->mLast);
-        last->field_0x02 = (s16)v;
+        last->mNextIndex = (s16)v;
         this->mLast = (s16)v;
     } else {
         this->mFirst = (s16)v;
@@ -373,13 +373,13 @@ void EffectNode::EffFxUnlinkChainNode() {
     if (this->mPrev >= 0) {
         EffectScene* nodeA = SchedNode_FetchByIndex(this->mPrev);
         EffectScene* nodeB = SchedNode_FetchByIndex(this->mCur);
-        nodeA->field_0x02 = nodeB->field_0x02;
-        this->mNext = nodeB->field_0x02;
+        nodeA->mNextIndex = nodeB->mNextIndex;
+        this->mNext = nodeB->mNextIndex;
         SchedNode_ReleaseHandle(this->mCur);
         this->mCur = this->mPrev;
     } else {
         EffectScene* node = SchedNode_FetchByIndex(this->mCur);
-        s16 next = node->field_0x02;
+        s16 next = node->mNextIndex;
         this->mNext = next;
         this->mFirst = next;
         SchedNode_ReleaseHandle(this->mCur);

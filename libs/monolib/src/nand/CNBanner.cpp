@@ -10,46 +10,22 @@
 #include <revolution/NAND.h>
 #include <revolution/ENC.h>
 
-// Address-named retail imports (no C++ declarations exist for these yet).
-extern "C" {
-// Releases a registered file path from the CDeviceFile manager
-// (CDeviceFile::func_8044F0E4; header edit out of scope for this session).
-
-// Locale/count selector latch (defined in CDeviceFile.cpp).
-void DevFile_SetByteA9(u8 val);
-}
-
-// Mirror of the NANDBanner block layout as consumed by CNBanner::load. The
-// SDK header declares iconTexture[0x1200][8]; the actual per-icon stride is
-// 0x1200 (8 icons fill the 0xF0A0 block), so this TU uses its own struct.
-struct CNandBannerBlock {
-    u32 magic;                  // 0x000
-    u32 flags;                  // 0x004
-    u16 iconSpeed;              // 0x008
-    u8 padA[0x20 - 0xA];        // 0x00A
-    wchar_t title[32];          // 0x020
-    wchar_t subtitle[32];       // 0x060
-    u8 bannerTexture[0x6000];   // 0x0A0
-    u8 iconTexture[8][0x1200];  // 0x60A0
-};
-
-
 // --- constructor ---------------------------------------------------------
 
 // us-804f96c0: initialise the banner manager. The compiler stores the vtable,
 // default-constructs the FixStr members (inline stb/stw clears plus a counted
 // loop over slots 1..7), then this body zeroes the id array and resets the
-// count/flag fields (mKind armed to 1).
+// count/flag fields (mPrevDriveCheck armed to 1).
 CNBanner::CNBanner() {
-    this->mData = 0;
+    this->mBanner = 0;
     this->mSize = 0;
     this->mFlags = 0;
-    memset(mFileId, 0, sizeof(mFileId));
-    this->mCount = 0;
-    this->mCountRef = 0;
+    memset(mIconSpeeds, 0, sizeof(mIconSpeeds));
+    this->mIconCount = 0;
+    this->mPendingReads = 0;
     this->mBusy = 0;
-    this->mFlag = 0;
-    this->mKind = 1;
+    this->mReadFailed = 0;
+    this->mPrevDriveCheck = 1;
 }
 
 // --- destructor ----------------------------------------------------------
@@ -60,26 +36,26 @@ CNBanner::~CNBanner() {
 
 void CNBanner::setTitle(const char* str) { mTitle.format(str); }
 
-void CNBanner::setSubtitle(const char* str) { mDesc.format(str); }
+void CNBanner::setSubtitle(const char* str) { mSubtitle.format(str); }
 
-void CNBanner::setBannerPath(const char* str) { mPath.format(str); }
+void CNBanner::setBannerPath(const char* str) { mBannerPath.format(str); }
 
-// --- setFileList -------------------------------------------------------
+// --- setIcons -------------------------------------------------------
 
 // us-804f9894: (re)build the banner slot list from a NULL-terminated array of
 // path strings. Copies each name into a FixStr slot, records its id, then
 // fills any remaining slots up to 8 with the empty format string.
-void CNBanner::setFileList(const char** names, int* ids) {
+void CNBanner::setIcons(const char** paths, int* speeds) {
     int i = 0;
-    while (names[i] != 0) {
-        this->mFiles[i].format(names[i]);
-        this->mFileId[i] = ids[i];
+    while (paths[i] != 0) {
+        this->mIconPaths[i].format(paths[i]);
+        this->mIconSpeeds[i] = speeds[i];
         i++;
     }
-    this->mCount = i;
+    this->mIconCount = i;
     while (i < 8) {
-        this->mFiles[i].format("");
-        this->mFileId[i] = 0;
+        this->mIconPaths[i].format("");
+        this->mIconSpeeds[i] = 0;
         i++;
     }
 }
@@ -95,13 +71,12 @@ void CNBanner::setFileList(const char** names, int* ids) {
 // through CDeviceFile. Returns 1 on success, or 0 if the allocation or either
 // encoding conversion failed.
 bool CNBanner::load() {
-    this->mFlag = 0;
+    this->mReadFailed = 0;
 
     // Allocate the NAND banner data block from the MEM2 heap.
-    void* alloc = ::operator new(
-        0xF0A0, mtl::MemManager::getHandleMEM2(), 0x20);
-    this->mData = alloc;
-    if (alloc == 0) {
+    this->mBanner = static_cast<NANDBanner*>(::operator new(
+        sizeof(NANDBanner), mtl::MemManager::getHandleMEM2(), 0x20));
+    if (this->mBanner == 0) {
         return 0;
     }
 
@@ -132,7 +107,7 @@ bool CNBanner::load() {
         return 0;
     }
 
-    str = this->mDesc.c_str();
+    str = this->mSubtitle.c_str();
     subtitleLen = 0x20;
     subtitleSrcLen = strlen(str) * 2;
     s32 subtitleOk;
@@ -147,43 +122,43 @@ bool CNBanner::load() {
         return 0;
     }
 
-    memset((CNandBannerBlock*)this->mData, 0, 0xF0A0);
-    NANDInitBanner((NANDBanner*)this->mData, this->mFlags,
+    memset(mBanner, 0, sizeof(NANDBanner));
+    NANDInitBanner(this->mBanner, this->mFlags,
                    reinterpret_cast<const wchar_t*>(title),
                    reinterpret_cast<const wchar_t*>(subtitle));
 
     // Pack each live slot's file id into the u16 icon-speed bitset (2 bits per
     // slot); the second loop clears the remaining idle slots.
     int i = 0;
-    for (; i < this->mCount; i++) {
-        u16 v = ((CNandBannerBlock*)this->mData)->iconSpeed;
-        ((CNandBannerBlock*)this->mData)->iconSpeed =
-            (u16)((v & ~(3 << (2 * i))) | (this->mFileId[i] << (2 * i)));
+    for (; i < this->mIconCount; i++) {
+        u16 v = this->mBanner->iconSpeed;
+        this->mBanner->iconSpeed =
+            (u16)((v & ~(3 << (2 * i))) | (this->mIconSpeeds[i] << (2 * i)));
     }
     for (; i < 8; i++) {
-        u16 v = ((CNandBannerBlock*)this->mData)->iconSpeed;
-        ((CNandBannerBlock*)this->mData)->iconSpeed =
+        u16 v = this->mBanner->iconSpeed;
+        this->mBanner->iconSpeed =
             (u16)(v & ~(3 << (2 * i)));
     }
 
     // Register the primary banner texture for async load, then each icon.
     this->mBusy = 1;
-    this->mCountRef = 0;
+    this->mPendingReads = 0;
     CDeviceFile::readCommonArchiveFile(
-        ((CNandBannerBlock*)this->mData)->bannerTexture,
-        this->mPath.c_str(), this, 0x40, 0x6000);
-    this->mCountRef++;
+        this->mBanner->bannerTexture,
+        this->mBannerPath.c_str(), this, 0x40, 0x6000);
+    this->mPendingReads++;
 
-    for (int j = 0; j < this->mCount; j++) {
+    for (int j = 0; j < this->mIconCount; j++) {
         CDeviceFile::readCommonArchiveFile(
-            ((CNandBannerBlock*)this->mData)->iconTexture[j],
-            this->mFiles[j].c_str(), this, 0x40, 0x1200);
-        this->mCountRef++;
+            this->mBanner->iconTexture[j],
+            this->mIconPaths[j].c_str(), this, 0x40, 0x1200);
+        this->mPendingReads++;
     }
 
-    this->mKind = (u8)DevFile_GetByteA9();
-    DevFile_SetByteA9(1);
-    this->mSize = this->mCount * 0x1200 + 0x60A0;
+    this->mPrevDriveCheck = CDeviceFile::isDriveCheck();
+    CDeviceFile::setDriveCheck(1);
+    this->mSize = this->mIconCount * 0x1200 + 0x60A0;
     return 1;
 }
 
@@ -194,18 +169,18 @@ bool CNBanner::load() {
 // the object-delete scaffold: it always frees the dynamic buffer alone.
 void CNBanner::unload() {
     if (this->mBusy != 0) {
-        CDeviceFile::cancelJobsForPath(this->mPath.c_str());
-        for (int i = 0; i < this->mCount; i++) {
-            if ((s8)this->mFiles[i].mString[0] != 0) {
-                CDeviceFile::cancelJobsForPath(this->mFiles[i].c_str());
+        CDeviceFile::cancelJobsForPath(this->mBannerPath.c_str());
+        for (int i = 0; i < this->mIconCount; i++) {
+            if ((s8)this->mIconPaths[i].mString[0] != 0) {
+                CDeviceFile::cancelJobsForPath(this->mIconPaths[i].c_str());
             }
         }
         this->mBusy = 0;
-        DevFile_SetByteA9(this->mKind);
+        CDeviceFile::setDriveCheck(this->mPrevDriveCheck);
     }
-    if (this->mData != 0) {
-        ::operator delete(this->mData);
-        this->mData = 0;
+    if (this->mBanner != 0) {
+        ::operator delete(this->mBanner);
+        this->mBanner = 0;
     }
 }
 
@@ -220,27 +195,27 @@ bool CNBanner::OnFileEvent(CEventFile* event) {
     u32 type = (u32)event->unk0;
     u8 notPrimary = (type != 1);
 
-    if (strcmp(name, this->mPath.c_str()) == 0) {
-        s32 c = this->mCountRef - 1;
-        this->mCountRef = c;
+    if (strcmp(name, this->mBannerPath.c_str()) == 0) {
+        s32 c = this->mPendingReads - 1;
+        this->mPendingReads = c;
         s32 busy = (c > 0);
         this->mBusy = (u8)busy;
-        this->mFlag = (u8)((this->mFlag | notPrimary) != 0);
+        this->mReadFailed = (u8)((this->mReadFailed | notPrimary) != 0);
         if (busy == 0) {
-            DevFile_SetByteA9(this->mKind);
+            CDeviceFile::setDriveCheck(this->mPrevDriveCheck);
         }
         return true;
     }
 
-    for (int i = 0; i < this->mCount; i++) {
-        if (strcmp(name, this->mFiles[i].c_str()) == 0) {
-            s32 c = this->mCountRef - 1;
-            this->mCountRef = c;
+    for (int i = 0; i < this->mIconCount; i++) {
+        if (strcmp(name, this->mIconPaths[i].c_str()) == 0) {
+            s32 c = this->mPendingReads - 1;
+            this->mPendingReads = c;
             s32 busy = (c > 0);
             this->mBusy = (u8)busy;
-            this->mFlag = (u8)((this->mFlag | notPrimary) != 0);
+            this->mReadFailed = (u8)((this->mReadFailed | notPrimary) != 0);
             if (busy == 0) {
-                DevFile_SetByteA9(this->mKind);
+                CDeviceFile::setDriveCheck(this->mPrevDriveCheck);
             }
             return true;
         }

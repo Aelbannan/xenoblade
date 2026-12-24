@@ -107,11 +107,11 @@
   },
   "libs/monolib/include/monolib/core/CDrawGX.hpp": {},
   "libs/monolib/include/monolib/core/CException.hpp": {},
-  "libs/monolib/include/monolib/core/CFontLayer.hpp": {
+  "libs/monolib/include/monolib/core/CFontLayer.hpp": {},
+  "libs/monolib/include/monolib/core/CLytBind.hpp": {},
+  "libs/monolib/include/monolib/core/CPackItem.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/core/CLytBind.hpp": {},
-  "libs/monolib/include/monolib/core/CPackItem.hpp": {},
   "libs/monolib/include/monolib/core/CPadManager.hpp": {
    "void_ptr": 2
   },
@@ -140,16 +140,15 @@
   "libs/monolib/include/monolib/core/CScriptCode.hpp": {},
   "libs/monolib/include/monolib/core/CSplitFrame.hpp": {},
   "libs/monolib/include/monolib/core/CTaskManager.hpp": {},
-  "libs/monolib/include/monolib/core/CToken.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/core/CToken.hpp": {},
   "libs/monolib/include/monolib/core/CView.hpp": {},
   "libs/monolib/include/monolib/core/CViewFrame.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
   "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
-   "void_ptr": 4
+   "c_style_ptr_cast": 1,
+   "void_ptr": 3
   },
   "libs/monolib/include/monolib/core/code_804E36DC.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -165,17 +164,14 @@
   "libs/monolib/include/monolib/device/CDeviceFile.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFileCri.hpp": {
-   "extern_c_nonlbl_decl": 9,
-   "void_ptr": 11
-  },
+  "libs/monolib/include/monolib/device/CDeviceFileCri.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp": {
    "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/include/monolib/device/CDeviceFileJob.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFileJobReadDvd.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFont.hpp": {
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/device/CDeviceFontInfo.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp": {
@@ -185,7 +181,7 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/device/CDeviceFontLoader.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceGX.hpp": {
@@ -210,15 +206,11 @@
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
   "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
-  "libs/monolib/include/monolib/effect/EffectNode.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/effect/EffectScene.hpp": {
-   "void_ptr": 8
-  },
+  "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {},
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {},
@@ -230,9 +222,7 @@
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLib.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp": {
-   "extern_c_nonlbl_decl": 16
-  },
+  "libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp": {},
   "libs/monolib/include/monolib/lib/CLibG3d.hpp": {},
   "libs/monolib/include/monolib/lib/CLibHbm.hpp": {
@@ -326,9 +316,7 @@
   "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/nand/CNBanner.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/nand/CNBanner.hpp": {},
   "libs/monolib/include/monolib/nand/CNReqtask.hpp": {
    "void_ptr": 4
   },
@@ -496,10 +484,7 @@
   "libs/monolib/include/monolib/work/CWorkSystem.hpp": {},
   "libs/monolib/include/monolib/work/CWorkSystemCache.hpp": {},
   "libs/monolib/include/monolib/work/CWorkSystemMem.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkSystemPack.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/work/CWorkSystemPack.hpp": {},
   "libs/monolib/include/monolib/work/CWorkThread.hpp": {},
   "libs/monolib/include/monolib/work/CWorkThreadSystem.hpp": {},
   "libs/monolib/include/monolib/work/CWorkUtil.hpp": {},
@@ -556,13 +541,10 @@
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CException.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 4,
    "reinterpret_cast": 2
   },
-  "libs/monolib/src/core/CFontLayer.cpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/src/core/CFontLayer.cpp": {},
   "libs/monolib/src/core/CPadManager.cpp": {
    "void_ptr": 2
   },
@@ -592,9 +574,7 @@
   "libs/monolib/src/core/CSplitFrame.cpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "goto_count": 2,
-   "reinterpret_cast": 22
+   "c_style_prim_ptr_cast": 3
   },
   "libs/monolib/src/core/CView.cpp": {
    "const_cast": 1,
@@ -609,11 +589,12 @@
    "void_ptr": 2
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 11,
-   "c_style_ptr_cast": 13,
+   "c_style_prim_ptr_cast": 7,
+   "c_style_ptr_cast": 10,
    "pseudo_member": 2,
+   "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -630,8 +611,7 @@
   },
   "libs/monolib/src/device/CDeviceClock.cpp": {},
   "libs/monolib/src/device/CDeviceFile.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {},
@@ -642,9 +622,9 @@
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 15,
+   "c_style_ptr_cast": 11,
    "goto_count": 12,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFontInfoExt.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -655,9 +635,9 @@
    "c_style_ptr_cast": 5
   },
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
-   "c_style_prim_ptr_cast": 11,
-   "c_style_ptr_cast": 8,
-   "void_ptr": 6
+   "c_style_prim_ptr_cast": 7,
+   "c_style_ptr_cast": 4,
+   "void_ptr": 5
   },
   "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
   "libs/monolib/src/device/CDeviceGX.cpp": {
@@ -686,9 +666,7 @@
    "reg_local": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/effect/CETrailLight.cpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/src/effect/CETrailLight.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 2,
@@ -705,15 +683,12 @@
    "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 19,
-   "ptr_pun_deref": 5,
-   "void_ptr": 9
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
+   "ptr_pun_deref": 2
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 1
+   "c_style_prim_ptr_cast": 6
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
@@ -728,21 +703,15 @@
   },
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 14,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "raw_hex_escape_str": 5,
    "reinterpret_cast": 2
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 15,
-   "extern_cpp_decl": 2,
-   "reinterpret_cast": 2,
-   "void_ptr": 14
+   "extern_cpp_decl": 2
   },
   "libs/monolib/src/lib/CLibG3d.cpp": {},
   "libs/monolib/src/lib/CLibHbm.cpp": {
@@ -878,10 +847,7 @@
    "ptr_arith": 3
   },
   "libs/monolib/src/nand/CNBanner.cpp": {
-   "c_style_ptr_cast": 8,
-   "extern_c_nonlbl_decl": 1,
-   "reinterpret_cast": 4,
-   "void_ptr": 1
+   "reinterpret_cast": 4
   },
   "libs/monolib/src/nand/CNReqtask.cpp": {
    "void_ptr": 3
@@ -1001,7 +967,7 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
-   "c_style_ptr_cast": 10,
+   "c_style_ptr_cast": 9,
    "extern_c_nonlbl_def": 1,
    "ptr_pun_deref": 6,
    "reinterpret_cast": 5,
@@ -1048,11 +1014,11 @@
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {},
   "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 13
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
    "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 8,
@@ -1119,10 +1085,8 @@
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/work/CWorkThread.cpp": {
@@ -1595,7 +1559,7 @@
   },
   "src/kyoshin/CEquipChange.cpp": {
    "reinterpret_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/CEquipChange.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1662,13 +1626,12 @@
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "reinterpret_cast": 4,
-   "void_ptr": 2
+   "reinterpret_cast": 4
   },
   "src/kyoshin/CItemBoxInfo.hpp": {},
   "src/kyoshin/CItemBoxLine.cpp": {
    "c_style_prim_ptr_cast": 13,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 6,
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 17,
    "goto_count": 9,
@@ -1719,7 +1682,7 @@
   "src/kyoshin/CNandData.cpp": {},
   "src/kyoshin/CNandData.hpp": {},
   "src/kyoshin/CNumSelect.cpp": {
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 3,
    "void_ptr": 1
   },
   "src/kyoshin/CNumSelect.hpp": {},
@@ -1758,7 +1721,7 @@
   },
   "src/kyoshin/CPcKizunagram.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 6,
    "void_ptr": 4
   },
   "src/kyoshin/CPcKizunagram.hpp": {
@@ -1776,7 +1739,7 @@
   "src/kyoshin/CPresentWinClass.hpp": {},
   "src/kyoshin/CQstLogInfo.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 4
+   "c_style_ptr_cast": 3
   },
   "src/kyoshin/CQstLogInfo.hpp": {},
   "src/kyoshin/CQstLogList.cpp": {
@@ -1797,7 +1760,6 @@
   },
   "src/kyoshin/CQuestWindowApi.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CSaveLoad.hpp": {
@@ -1905,7 +1867,7 @@
   },
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {
-   "extern_c_nonlbl_decl": 7
+   "extern_c_nonlbl_decl": 5
   },
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
@@ -2300,7 +2262,7 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2,
    "goto_count": 1,
-   "pseudo_member": 5,
+   "pseudo_member": 3,
    "ptr_arith": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,
@@ -2633,7 +2595,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "goto_count": 4,
    "ptr_to_int_cast": 2,
@@ -3061,8 +3023,7 @@
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {},
   "src/kyoshin/makecrystal/CMCCrystalData.hpp": {},
@@ -3176,7 +3137,6 @@
   },
   "src/kyoshin/menu/CMenuGameClear.hpp": {},
   "src/kyoshin/menu/CMenuGetItem.cpp": {
-   "c_style_ptr_cast": 1,
    "pre_include_define": 1
   },
   "src/kyoshin/menu/CMenuGetItem.hpp": {},
@@ -7204,6 +7164,46 @@
    "to": 3,
    "date": "2026-12-24",
    "reason": "FX work buffer field and parameters, was u32"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CPackItem.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "the pack data pointer, filled by findPackResource(name, void**, size), was u32"
+  },
+  {
+   "tu": "libs/monolib/src/lib/CLibCri.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "handleCriError has the signature of the CRI error callback, the cast at ADXM_SetCbErr is gone"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "init() of the schedule pool moved from the source file into the class"
+  },
+  {
+   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "the cast moved here from its caller in EffectRoot.cpp, the pool functions return the integer arena cursor"
+  },
+  {
+   "tu": "libs/monolib/src/scn/UnkClass_8047CD0C.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-24",
+   "reason": "the block behind the walk nodes is typed u16*, was u32"
   }
  ]
 }

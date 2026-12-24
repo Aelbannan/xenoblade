@@ -474,7 +474,7 @@ void CTaskGame::moveNandReset() {
     CWorkSystem::setSaveLoadInvalidReset(true);
     CLibHbm::setHbmActiveFlag(false);
     CLibHbm::setHbmStopFlag(true);
-    DevFile_SetByteA9(0);
+    CDeviceFile::setDriveCheck(0);
     unk68.set(0x200000);
     unk68.reset(0x19FCF00);
     NandResetMode(0);
@@ -760,7 +760,7 @@ void CTaskGame::moveShowTitle() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CLibHbm::setHbmStopFlag(false);
     CLibHbm::setHbmActiveFlag(false);
-    DevFile_SetByteA9(1);
+    CDeviceFile::setDriveCheck(1);
     unk68.reset(0x200000);
     gMoveHookFlag = 1;
     if (windowGate() == 0) {
@@ -1673,11 +1673,11 @@ void CTaskGame::onErrMesWinSelect(int sel) {
 // Target us-80043cb4: streaming-open helper for voice/presentation files.
 // When the CTaskGame singleton is live and (with the play-time gate open)
 // the unkDC budget is not exceeded: resolve the file extension; when the
-// hasPackFile pack check identifies an archive path (func_804DDD54) the
+// hasPackFile pack check identifies an archive path (findPackFile) the
 // size check is skipped; otherwise getFileSize(path, 1) must be >= 0. Then
 // run the shared reset (CTaskGame_resetStream), pick the alloc handle (CScn::getBaseHandle
 // on gmScene when the caller passed -1), copy the path into a local
-// FixStr<256> (mLength + strcpy; DevFile_SubstLangPath path fix-up for the
+// FixStr<256> (mLength + strcpy; substLangPath path fix-up for the
 // non-archive case), open the CRI stream (dispatchFilePlayback) into unkD8, set the
 // unk68 0x40/0x80 flags from the a5/a6 args, and when the play-time gate
 // re-opens: re-seed the +0x130 caption FixStr<64> with the path, store the
@@ -1698,9 +1698,10 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
     if (ext == 0) {
         return;
     }
-    if (hasPackFile(ext) != 0) {
-        u32 v0, v1, v2, v3;
-        if (func_804DDD54(ext, path, &v0, &v1, &v2, &v3) != 0) {
+    if (CWorkSystemPack::hasPackFile(ext) != 0) {
+        const char* pkbPath;
+        u32 partition, fileId, sectors;
+        if (CWorkSystemPack::findPackFile(ext, path, &pkbPath, &partition, &fileId, &sectors)) {
             found = 1;
         }
     }
@@ -1717,7 +1718,7 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
     filename.mLength = static_cast<int>(strlen(path));
     strcpy(filename.mString, path);
     if (found == 0) {
-        DevFile_SubstLangPath(filename.mString);
+        CDeviceFile::substLangPath(filename.mString);
     }
     gTaskGameInstance->unkD8 = CLibCri::dispatchFilePlayback(filename.mString, a3, a1);
     {

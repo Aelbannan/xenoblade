@@ -3678,7 +3678,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         field_30->Attach(buf, "arc");
         buildLayout(&field_38, field_30, "mf02_eqbox.brlyt");
         bindLayoutAnimTransform(field_38, &field_3C, field_30, "mf02_eqbox_box_in.brlan");
-        ApplyFontToTxtPanes(field_38->GetRootPane(), static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
+        ApplyFontToTxtPanes(field_38->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
         nw4r::ut::PackedFont* font60 = getPackedFont();
         setLayoutTextBoxFont(field_38, "txt_pg00", font60);
         setLayoutTextBoxFont(field_38, "txt_pg01", font60);

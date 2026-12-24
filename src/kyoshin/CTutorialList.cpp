@@ -625,9 +625,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         // Bind the device font onto the layout's root pane. Retail hoists
         // the root-pane fetch (+0x10 raw field) above the font lookup.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1))->getFont();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
         TutorialList_EnableOpenAnims();
         mLayout->Animate(0);

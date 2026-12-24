@@ -2,6 +2,7 @@
 
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/core/CException.hpp"
+#include <criware/cri_adxf.h>
 
 class CDeviceFileJobReadDvd;
 class CFileHandle;
@@ -41,9 +42,10 @@ public:
     bool advanceSector();
     bool copyTail();
 
-    static void setCriFilePathA(const char*);
-    static void setCriFilePathB(const char*);
-    static void setCriFilePathC(const char*);
+    // name-guess: after the drive states the messages are shown for.
+    static void setNoDiscMessage(const char* pMessage);
+    static void setReadErrorMessage(const char* pMessage);
+    static void setRetryMessage(const char* pMessage);
 
 private:
     CDeviceFileJobReadDvd* getFirstJob();
@@ -56,8 +58,8 @@ private:
     u32 mState;                         //0x1C8
     WORK_ID mActiveWorkID;              //0x1CC
     u32 unk1D0;                         //0x1D0
-    void* mADXFHandle;                  //0x1D4 (opaque CRI ADXF handle)
-    void* mBuffer;                      //0x1D8 (written from allocate_head void*)
+    ADXF* mADXFHandle;                  //0x1D4
+    u8* mBuffer;                        //0x1D8 (one sector)
     s32 mIdleCounter;                   //0x1DC
     u32 mRetryCounter;                  //0x1E0
     u8 mExceptionPending;               //0x1E4
@@ -65,49 +67,7 @@ private:
     u32 unk1EC;                         //0x1EC (class size is 0x1F0 from its operator new)
 
     static CDeviceFileCri* sInstance;
+    static const char* sNoDiscMessage;
+    static const char* sReadErrorMessage;
+    static const char* sRetryMessage[2];
 };
-
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" {
-
-    extern const char* sCriFilePathA;
-    extern const char* sCriFilePathB;
-    extern const char* sCriFilePathC[2];
-}
-
-// Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.
-void DevFile_SubstLangPath(char* pPath);
-
-// Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
-s32 findPackFileId(const char* pName, const char* pPath);
-
-
-
-
-
-
-
-
-extern "C" {
-    void ADXF_Stop(void* adxf);
-    int ADXF_GetNumReqSct(void* adxf);
-    void ADXF_Close(void* adxf);
-    int ADXF_IsOpened(void* adxf);
-    int ADXF_GetFsizeByte(void* adxf);
-    int ADXF_GetFsizeSct(void* adxf);
-    void ADXF_ReadNw(void* adxf, int sectors, void* buffer);
-    void* ADXF_OpenNw(const char* filename, int arg);
-    // Used by CDeviceFileCri::wkUpdate state-1 (sector-boundary seek before
-    // the 1-sector read; retail .text 0x804534D8).
-    void ADXF_Seek(void* adxf, u32 sectors, const void* buffer);
-}
-
-
-
-
-
-
-
-
-

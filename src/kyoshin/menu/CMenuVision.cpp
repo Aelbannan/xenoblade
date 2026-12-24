@@ -283,8 +283,7 @@ void CMenuVision::Init() {
 
         // Per-index special setup
         if (i == 1) {
-            IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-                CDeviceFont::getFontInfo(1));
+            IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
             nw4r::ut::Font* devFont = fontObj->getFont();
 
             setLayoutTextBoxFont(e.mLayout, "txt_action_u", devFont);

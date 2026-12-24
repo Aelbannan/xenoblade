@@ -2473,7 +2473,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
                   "mf15_arts30_set_box_info_in.brlan");
     nw4r::lyt::Pane* pane = field_0x1C->GetRootPane();
     nw4r::ut::Font* font =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont();
+        CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(pane, font);
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     if (font9C != 0) {

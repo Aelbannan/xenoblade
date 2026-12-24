@@ -79,10 +79,10 @@ u32 EffSys_GetConstBase() { return 0x2FDA00; }
 // generator, marks the 0x8800 flags, then creates the effect memory region.
 void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     u32 p = memAlloc;
-    p = (u32)SchedRes_AllocEntries(p, 0x80);
+    p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
     p = SchedFx_AllocPool(p, 0x200);
-    p = (u32)SchedNode_AllocPool(p, 0xc80);
+    p = SchedNode_AllocPool(p, 0xc80);
     OSInitFastCast();
     CEBuildSinCos();
     CERand::init();

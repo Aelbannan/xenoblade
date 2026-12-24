@@ -10,44 +10,21 @@
 #include "monolib/work/CWorkUtil.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/work/CWorkSystem.hpp"
+#include "monolib/work/CWorkSystemPack.hpp"
 #include "monolib/lib/CLib.hpp"
 #include <revolution/ax/AX.h>
 #include <revolution/ax/AXOut.h>
 #include <revolution/ai/ai.h>
+#include <revolution/MIX.h>
+#include <criware/cri_adxt.h>
 #include <cstring>
-
-// CRI middleware extern declarations
-extern "C" {
-    void MIXUpdateSettings(void);
-    void MIXInit(void);
-    void MIXQuit(void);
-    void ADXM_SetCbErr(void (*func)(), void* arg);
-    void ADXWII_SetupDvdFs(int mode);
-    void ADXM_SetupFramework(int maxSounds, int reserved);
-    void ADXT_SetDefSvrFreq(int freq);
-    void ADXT_Init(void);
-    void ADXT_Finish(void);
-    void ADXM_ShutdownFramework(void);
-    void ADXM_ExecMain(void);
-    void AXQuit(void);
-}
-
-// CWorkSystemPack stubs
-extern "C" {
-    bool func_804DDD54(const char* ext, const char* filename,
-                       int* out1, int* out2, int* out3, int* out4);
-}
-
-// Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
-int hasPackFile(const char* ext);
 
 // [.sbss] 0x806656D8-0x806656E0: the singleton, then the AX callback that
 // was registered before CLibCri's (name-guess: unnamed in the JP map).
 CLibCri* CLibCri::spInstance;
-extern "C" void (*sOldAXCallback)(void);
-void (*sOldAXCallback)(void);
+AXOutCallback sOldAXCallback;
 
-void handleCriError();
+void handleCriError(void* obj, const char* msg);
 
 // ============================================================================
 // CLibCri AX callback handler
@@ -87,11 +64,12 @@ int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fil
         return -1;
     }
 
-    if (hasPackFile(ext) != 0) {
-        int out1, out2, out3, out4;
-        if (func_804DDD54(ext, filename, &out1, &out2, &out3, &out4) != 0) {
+    if (CWorkSystemPack::hasPackFile(ext) != 0) {
+        const char* pkbPath;
+        u32 partition, fileId, sectors;
+        if (CWorkSystemPack::findPackFile(ext, filename, &pkbPath, &partition, &fileId, &sectors)) {
             bool hasPrefix = (strstr(filename, ".ahx") != nullptr);
-            return CLibCriStreamingPlay::startStream((const char*)out1, allocHandle, fileHandle, out2, out3, hasPrefix);
+            return CLibCriStreamingPlay::startStream(pkbPath, allocHandle, fileHandle, partition, fileId, hasPrefix);
         }
     }
 
@@ -157,9 +135,9 @@ bool CLibCri::wkStandbyLogin() {
     // is not cold-start ready, falling into a shared `li r3, 0` exit.
     bool result;
     if (CDevice::isColdStartReady()) {
-        ADXM_SetCbErr((void (*)())handleCriError, (void*)this);
+        ADXM_SetCbErr(handleCriError, this);
         ADXWII_SetupDvdFs(0);
-        ADXM_SetupFramework(2, 0);
+        ADXM_SetupFramework(ADXM_FRAMEWORK_WII, nullptr);
         ADXT_SetDefSvrFreq(30);
         AIInit(nullptr);
         AXInit();
@@ -187,7 +165,7 @@ bool CLibCri::wkStandbyLogout() {
                 ADXT_Finish();
                 ADXM_ShutdownFramework();
 
-                void (*cb)() = sOldAXCallback;
+                AXOutCallback cb = sOldAXCallback;
                 if (cb != nullptr) {
                     AXRegisterCallback(cb);
                 }
@@ -203,7 +181,7 @@ bool CLibCri::wkStandbyLogout() {
 }
 
 // Empty error callback (free function)
-void handleCriError() {}
+void handleCriError(void* obj, const char* msg) {}
 
 // ============================================================================
 // IErrorWii virtual override

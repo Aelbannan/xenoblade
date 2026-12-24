@@ -329,7 +329,7 @@ void UI::CPassiveSkillInfo::init() {
                   "mf20_skl02_inf_change.brlan");
     // Bind the font handle into the layout's root pane.
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, font->getFont());
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     if (font9C != 0) {
@@ -1065,7 +1065,7 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
     bindLayoutAnimTransform(field_8, &field_14,
                             mArg, "mf20_skl00_slf_roop.brlan");
     nw4r::lyt::Pane* rootPane = field_8->GetRootPane();
-    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, font->getFont());
     field_8->SetAnimationEnable(field_10, 0);
     field_8->SetAnimationEnable(field_14, 0);

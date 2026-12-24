@@ -324,7 +324,6 @@ public:
     static void enableFlag40() { gmGameFlags.mBits |= 0x40; }
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static bool compareFloatVectors(const ml::CCol4& first, const ml::CCol4& second);
     static void disableFlag20() { gmGameFlags.mBits &= ~0x20; }
     static void queueSceneEventA(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void queueSceneEventB(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);

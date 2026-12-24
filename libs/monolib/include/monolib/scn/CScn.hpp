@@ -79,7 +79,7 @@ public:
     // CScnItemAnim creators).
     CScnItemModel* loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable);
     CScnItemModel* loadModel(nw4r::g3d::ResFileData* data);
-    CScnItemModel* createModel(nw4r::g3d::ResFileData* data, int);
+    IEffectAct* createModel(nw4r::g3d::ResFileData* data, int);
     CScnItemAnim* createItemAnim(nw4r::g3d::ResFileData* data, const char* name);
     CScnBloomView* getBloom();
 

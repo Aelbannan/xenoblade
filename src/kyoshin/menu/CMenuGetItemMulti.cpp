@@ -196,8 +196,7 @@ void CMenuGetItemMulti::Init() {
     bindLayoutAnimTransform(mLayout, &mAnim, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin09_in.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    IDeviceFontInfo* fontObject = static_cast<IDeviceFontInfo*>(
-        CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* fontObject = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

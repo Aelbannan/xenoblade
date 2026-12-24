@@ -120,7 +120,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         break;
     case 6:
         if (src != NULL) {
-            mMtx = src->field_0x1dc;
+            mMtx = src->mBindMtx;
         }
         break;
     case 11: {
@@ -180,7 +180,7 @@ void CLytBind::refreshTrans(EffectScene* src) {
     }
     case 6:
         if (src != NULL) {
-            pos = src->field_0x1dc.getTranslation();
+            pos = src->mBindMtx.getTranslation();
         }
         break;
     case 11: {

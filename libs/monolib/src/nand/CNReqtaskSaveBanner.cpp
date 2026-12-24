@@ -37,7 +37,7 @@ int CNReqtaskSaveBanner::update(void* p) {
                 return 2;
             }
         } else if (param->state == 7) {
-            if (banner->mFlag) {
+            if (banner->mReadFailed) {
                 return 2;
             }
         } else if (sResult < 0) {
@@ -102,7 +102,7 @@ int CNReqtaskSaveBanner::update(void* p) {
         param->state = 8;
         break;
     case 8:
-        if (write(param->banner->mData, param->banner->mSize) != 0) {
+        if (write(param->banner->mBanner, param->banner->mSize) != 0) {
             return 2;
         }
         param->state = 9;

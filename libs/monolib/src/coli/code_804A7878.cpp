@@ -1537,32 +1537,30 @@ void CColiObject::SweepTriangle(u16 id) {
         ml::CVec3 P(field_0x2d8.x - dir->x * d,
                field_0x2d8.y - dir->y * d,
                field_0x2d8.z - dir->z * d);
-        const ml::CVec3* pts[4];
+        const nw4r::math::VEC3* pts[4];
         int i;
         for (i = 0; i < 3; i++) {
-            pts[i] = &sColiVertices[rec->vertex[i]];
-            nw4r::math::VEC3Sub(o[i], P, *pts[i]);
+            pts[i] = sColiVertices[rec->vertex[i]];
+            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&o[i], P, pts[i]);
         }
         // Count the edge half-spaces the projected point lies inside.
         int inside;
         const ml::CVec3* edges = sColiQuads + rec->field_0x0a * 3;
         for (inside = 0; inside < 3; inside++) {
-            const ml::CVec3& offset = o[inside];
-            if (ml::CVec3::dot(offset, edges[inside]) <= -0.00001f) break;
+            if (ml::CVec3::dot(o[inside], edges[inside]) <= -0.00001f) break;
         }
         if (inside != 3) {
             // Outside: find the closest point on each edge; P doubles as the
             // scratch vector (edge, then closest point).
             pts[3] = pts[0];
             for (i = 0; i < 3; i++) {
-                const ml::CVec3& offset = o[i];
-                nw4r::math::VEC3Sub(P, *pts[i + 1], *pts[i]);
+                nw4r::math::VEC3Sub(P, pts[i + 1], pts[i]);
                 f32 len2 = ml::CVec3::dot(P, P);
-                f32 t = ml::CVec3::dot(P, offset) / len2;
+                f32 t = ml::CVec3::dot(P, o[i]) / len2;
                 if (0.0f > t) t = 0.0f;
                 if (1.0f < t) t = 1.0f;
                 nw4r::math::VEC3Scale(P, P, t);
-                nw4r::math::VEC3Add(P, *pts[i], P);
+                nw4r::math::VEC3Add(P, pts[i], P);
                 nw4r::math::VEC3Sub(toSelf, field_0x2d8, P);
                 if (ml::CVec3::dot(toSelf, toSelf) < field_0x30c) {
                     if (field_0x2d4 < 0x10) {

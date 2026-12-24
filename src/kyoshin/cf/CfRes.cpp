@@ -773,17 +773,13 @@ void CfRes_initResEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         if (arg <= 6) {
-            (CfRes_getResEntry(inst->mTable7, arg))->init();
+            inst->mTable7[arg].init();
         } else {
             for (u32 i = 0; i < 7; i++) {
-                (CfRes_getResEntry(inst->mTable7, i))->init();
+                inst->mTable7[i].init();
             }
         }
     }
-}
-
-CfResSlot* CfRes_getResEntry(CfResSlot* slots, u32 idx) {
-    return &slots[idx];
 }
 
 // CfRes_initTblEntries: init the single manager table entry slot when the index is
@@ -792,17 +788,13 @@ void CfRes_initTblEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         if (arg <= 2) {
-            (CfRes_getTblEntry(inst->mTable3, arg))->init();
+            inst->mTable3[arg].init();
         } else {
             for (u32 i = 0; i < 3; i++) {
-                (CfRes_getTblEntry(inst->mTable3, i))->init();
+                inst->mTable3[i].init();
             }
         }
     }
-}
-
-CfResSlot* CfRes_getTblEntry(CfResSlot* slots, u32 idx) {
-    return &slots[idx];
 }
 
 u32 CfResSlot::getHandle() { return field_00; }
@@ -813,7 +805,7 @@ int CfRes_findResByHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0 && handle != 0) {
         for (u32 i = 0; i < 7; i++) {
-            if ((u32)handle == (CfRes_getResEntry(inst->mTable7, i))->getHandle()) {
+            if ((u32)handle == inst->mTable7[i].getHandle()) {
                 return (int)i;
             }
         }
@@ -827,7 +819,7 @@ int CfRes_hasTblHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if (handle != 0 && (u32)handle == (CfRes_getTblEntry(inst->mTable3, i))->getHandle()) {
+            if (handle != 0 && (u32)handle == inst->mTable3[i].getHandle()) {
                 return 1;
             }
         }
@@ -847,15 +839,15 @@ int CfRes_registerTblHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if ((u32)handle == (CfRes_getTblEntry(inst->mTable3, i))->getHandle()) {
-                (CfRes_getTblEntry(inst->mTable3, i))->incRefCount();
+            if ((u32)handle == inst->mTable3[i].getHandle()) {
+                inst->mTable3[i].incRefCount();
                 return (int)i;
             }
         }
         for (u32 i = 0; i < 3; i++) {
-            if ((int)(CfRes_getTblEntry(inst->mTable3, i))->getField4() == 0) {
-                (CfRes_getTblEntry(inst->mTable3, i))->setHandle((u32)handle);
-                (CfRes_getTblEntry(inst->mTable3, i))->incRefCount();
+            if ((int)inst->mTable3[i].getField4() == 0) {
+                inst->mTable3[i].setHandle((u32)handle);
+                inst->mTable3[i].incRefCount();
                 result = (int)i;
                 break;
             }
@@ -870,14 +862,14 @@ void CfRes_rolloverResFields() {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 7; i++) {
-            u32 field4 = (CfRes_getResEntry(inst->mTable7, i))->getField4();
-            u32 field8 = (CfRes_getResEntry(inst->mTable7, i))->getField8();
+            u32 field4 = inst->mTable7[i].getField4();
+            u32 field8 = inst->mTable7[i].getField8();
             int diff = (int)field4 - (int)field8;
             if (diff < 0) {
                 diff = 0;
             }
-            (CfRes_getResEntry(inst->mTable7, i))->setField4((u32)diff);
-            (CfRes_getResEntry(inst->mTable7, i))->clearField8();
+            inst->mTable7[i].setField4((u32)diff);
+            inst->mTable7[i].clearField8();
         }
     }
 }
@@ -904,9 +896,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 if (!cf::CfGameManager::initParticleSystem(8)) {
                     idx = CfRes_findResByHandle(8);
                     if (idx >= 0) {
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
+                        inst->mTable7[idx].clearField4();
+                        inst->mTable7[idx].clearField8();
+                        inst->mTable7[idx].setHandle(uid);
                         cfResNopValueSink(0);
                     }
                 } else {
@@ -916,9 +908,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 if (!cf::CfGameManager::initParticleSystem(3)) {
                     idx = CfRes_findResByHandle(3);
                     if (idx >= 0) {
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
-                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
+                        inst->mTable7[idx].clearField4();
+                        inst->mTable7[idx].clearField8();
+                        inst->mTable7[idx].setHandle(uid);
                         cfResNopValueSink(0);
                     }
                 } else {
@@ -929,9 +921,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
 
         if (idx >= 0) {
             if (incRef != 0) {
-                (CfRes_getResEntry(inst->mTable7, (u32)idx))->incRefCount();
+                inst->mTable7[idx].incRefCount();
                 if (incCount != 0) {
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->incField8();
+                    inst->mTable7[idx].incField8();
                 }
             }
             return idx;
@@ -944,12 +936,12 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             if (uid == 8) {
                 slot = 2;
             }
-            if ((CfRes_getResEntry(inst->mTable7, slot))->getField4() == 0) {
-                (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
+            if (inst->mTable7[slot].getField4() == 0) {
+                inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
+                    inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                        inst->mTable7[slot].incField8();
                     }
                 }
                 return (int)slot;
@@ -970,24 +962,24 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             } else if (uid == 13) {
                 slot = 3;
             }
-            if ((CfRes_getResEntry(inst->mTable7, slot))->getField4() == 0) {
-                (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
+            if (inst->mTable7[slot].getField4() == 0) {
+                inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
+                    inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                        inst->mTable7[slot].incField8();
                     }
                 }
                 return (int)slot;
             }
         }
         for (u32 slot = 0; slot < 7; slot++) {
-            if ((CfRes_getResEntry(inst->mTable7, slot))->getField4() == 0) {
-                (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
+            if (inst->mTable7[slot].getField4() == 0) {
+                inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
+                    inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                        inst->mTable7[slot].incField8();
                     }
                 }
                 return (int)slot;
@@ -1002,7 +994,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
 void CfRes_decTblRefByIdx(int idx) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0 && idx >= 0) {
-        (CfRes_getTblEntry(inst->mTable3, idx))->decRefCount();
+        inst->mTable3[idx].decRefCount();
     }
 }
 
@@ -1013,9 +1005,8 @@ void CfRes_decResRefByHandle(int handle) {
         cf::CfRes* inst = CfRes_getInstance();
         if (inst != 0) {
             for (u32 i = 0; i < 7; i++) {
-                if ((u32)handle == (CfRes_getResEntry(inst->mTable7, i))->getHandle()) {
-                    // Re-resolve the entry (retail re-calls getResEntry here).
-                    (CfRes_getResEntry(inst->mTable7, i))->decRefCount();
+                if ((u32)handle == inst->mTable7[i].getHandle()) {
+                    inst->mTable7[i].decRefCount();
                     break;
                 }
             }
@@ -1035,11 +1026,11 @@ void CfRes_stub_63990() {}
 void CfRes_setTblHandle(int a, int b) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
-        if ((u32)b == (CfRes_getTblEntry(inst->mTable3, (u32)a))->getHandle()) {
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->incRefCount();
+        if ((u32)b == inst->mTable3[a].getHandle()) {
+            inst->mTable3[a].incRefCount();
         } else {
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setHandle((u32)b);
-            (CfRes_getTblEntry(inst->mTable3, (u32)a))->setField4(1);
+            inst->mTable3[a].setHandle((u32)b);
+            inst->mTable3[a].setField4(1);
         }
     }
 }

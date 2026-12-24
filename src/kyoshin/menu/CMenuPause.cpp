@@ -70,7 +70,7 @@ void CMenuPause::Init() {
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontInfo =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+        CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
     mLayout->SetAnimationEnable(

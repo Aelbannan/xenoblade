@@ -234,7 +234,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         bindLayoutAnimTransform(mpLayout, &mAnimOn, mArcResAcc, "mf70_cf60_syswin05_on.brlan");
 
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1))->getFont());
+        ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
         setLayoutTextBoxFont(mpLayout, "txt_value", CUICfManager_getPackedFont9C());
         setLayoutTextBoxFont(mpLayout, "txt_total", CUICfManager_getPackedFont9C());
 

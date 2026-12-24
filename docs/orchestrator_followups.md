@@ -7943,3 +7943,19 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - cf::CfObjectMap fields named after the file extensions and functions that take them.
 - Names are guesses except classes and pane or file names; retail keeps no function names.
 - Left because retail has it: the repeated block in CSkipTimer::confirm/cancel, the parameter copies in CSkipTimer2::setTimeText, HeapBlockList::printInfo formatting unread strings, CInfoCf::InfoCfNoopVirt (empty, meaning unknown).
+## Batch 60 (2026-12-24, lane w6 round 6)
+
+- coli resolveHitBwd (82 rows) and SweepTriangle, vm vmc_send, scn computeWalkDirection. Causes: the SDK's two-argument OSs16tof32 instead of `x = __OSs16tof32(..)`, vertex pointers of nw4r's VEC3 type, vmIdPoolGet instead of a cast void*, one variable per axis set with if/else.
+- vmSelectorSearch indexes selectors[i] each time, visible only where it is inlined.
+- UnkClass_8047E110::buildCandidateList has its link-group loops written out twice: retail numbers their values as locals of the function itself, an inline member does not. The member collectGroupLinks was ours and is gone.
+- Doubts: two written-out casts from CVec3 to VEC3 (outputs with a variable index), the `table` local in resolveHitBwd and resolveHitFwd, `line` and `step` in buildDrawItem (still open).
+- Lead: other uses of `x = __OSs16tof32(p)` may be the two-argument form.
+
+Lane w4 round 5 (cleanliness):
+- ml::CVec3 does NOT derive from nw4r::math::VEC3. Retail has both copy assignments out of line: VEC3's copies floats, CVec3's copies words, and a derived class would use its base's. Measured on the whole tree: 0 gained, 108 lost. The casts at call sites stay.
+- Effect scene: CFBC8Target and CCA64VirtObj were hand-written vtables of IEffectAct, CTexLoader is CResEntry, CResHolder is CScn, CETrailLightParam is CCol4, the texture tables are the SDK's TPL types.
+- CDeviceFont::getFontInfo returns IDeviceFontInfo*, getFontSlotData returns nw4r::ut::Font*. About 70 casts and two copies of the interface are gone.
+- CToken values are a union, CfRes slot tables are mtl::fixed_array, CCol4 has operator== (was a CfGameManager function), the walk node pool is typed.
+- CriWare functions used by the game are declared in public headers (cri_adxt.h, cri_adxf.h, cri_mwply.h). CWorkSystemPack and CDeviceFile functions are static members.
+- Units that need -inline noauto: CfSoundMan, code_80471450, CToken, CSchedule, CMCCylinderGauge. CInfoCf and CVS_THREAD_BATTLE_MAIN would only trade it for a pragma.
+- Names guessed from use: attachNodes, the no-disc, read-error and retry messages, drive check, language override, EffectScene fields.

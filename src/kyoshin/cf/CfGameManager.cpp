@@ -454,15 +454,6 @@ inline void cf::CfGameManager::setGlobalByte64298(u32 value) {
     gFixedMapItemFlag = value;
 }
 
-inline bool cf::CfGameManager::compareFloatVectors(const ml::CCol4& first, const ml::CCol4& second) {
-    bool equal = false;
-    if (first.r == second.r && first.g == second.g &&
-        first.b == second.b && first.a == second.a) {
-        equal = true;
-    }
-    return equal;
-}
-
 inline unsigned int packResourceId(unsigned int first, unsigned int second) {
     return (first << 27) | (second << 20);
 }
@@ -3337,7 +3328,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
 
     if (mode == 0) {
         ml::CCol4 color(*CfRes_getGameScene()->getFadeColor());
-        if (cf::CfGameManager::compareFloatVectors(color, ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f))) {
+        if (color == ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f)) {
             cf::CfGameManager::func_8008566C(0x1e, ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1);
         } else {
             cf::CfGameManager::func_8008566C(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
@@ -3345,7 +3336,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
         CfSoundMan_StopAllModes(0);
     } else if (mode == 1) {
         ml::CCol4 color(*CfRes_getGameScene()->getFadeColor());
-        if (cf::CfGameManager::compareFloatVectors(color, ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f))) {
+        if (color == ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f)) {
             cf::CfGameManager::func_8008566C(0x1e, ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1);
         } else {
             cf::CfGameManager::func_8008566C(0x1e, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);

@@ -7,11 +7,6 @@
 class CPackItem;
 class CArcItem;
 
-extern "C" {
-void registerPackFile(const char* pName, int pPartitionId);
-void removePackFile(const char* pName);
-}
-
 // The work system owns the two resource lists; use the real template types so
 // MWCC emits their vtables, RTTI locators and RTTI name strings.
 typedef _reslist_node<CPackItem*> PackItemListNode;
@@ -30,7 +25,16 @@ public:
     DECL_WORKTHREAD_CREATE(CWorkSystemPack);
 
     static bool isPackLoadIdle(CPackItem* pExcept);
-    static bool findPackResource(const char* pName, void* pOut, u32* pFileId);
+    // name-guess: size in bytes of a file in an arc or a pack, -1 if there is none.
+    static s32 getPackFileSize(const char* pName, const char* pPath);
+    // name-guess: forwards to lookupFile() of the pack with that name.
+    static bool findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
+                             u32* outEntryId, u32* outIndex, u32* outFileId);
+    static bool findPackResource(const char* pPath, void** pOutData, u32* pOutSize);
+    static void registerPackFile(const char* pName, int langOverride);
+    static void registerArcFile(const char* pPath);
+    static void removePackFile(const char* pName);
+    static int hasPackFile(const char* pName);
     static bool arePacksLoaded();
     static bool areArcsReady();
     static void SavePkhFilenamesArrayPtr(const char* const[]);

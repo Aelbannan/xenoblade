@@ -54,8 +54,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
 
     ApplyFontToTxtPanes(
         mpLayout->GetRootPane(),
-        (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1))->getFont());
+        CDeviceFont::getFontInfo(1)->getFont());
 
     mpLayout->SetAnimationEnable(mpAnimTrans1, false);
     mpLayout->SetAnimationEnable(mpAnimTrans0, true);

@@ -45,6 +45,14 @@ public:
     // name-guess: registers a null-terminated table of paths that exist once per language.
     static void addLanguagePathTable(const char* const* paths);
 #endif
+    // Puts the language's directory into a path that is in one of those tables.
+    static void substLangPath(char* pPath);
+    static void setLangOverride(u8 lang);
+    static void clearLangOverride();
+    // name-guess: whether CDeviceFileCri stops and shows a message when the disc is
+    // missing or unreadable. Off while the game saves, on while it reads a save banner.
+    static void setDriveCheck(u8 enable);
+    static int isDriveCheck();
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
@@ -57,7 +65,3 @@ public:
 
     static CDeviceFile* spInstance;
 };
-
-extern s8 sLanguageOverride;
-extern u8 sStandbyLoginDoneFlag;
-int DevFile_GetByteA9();

@@ -1,6 +1,7 @@
 #ifndef CRIWARE_ADXF_H
 #define CRIWARE_ADXF_H
 
+#include "libs/CriWare/include/criware/cri_adxf.h"
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/adx/adxt/adx_stmc.h"
 
@@ -12,14 +13,8 @@
 #define ADXF_SCT_SIZE 0x800
 #define ADXF_NSCT_ALL 0xFFFFF      /* size not known yet */
 
-/* ADXF.stat and adxf_ldptnw_last_stat */
-#define ADXF_STAT_STOP 1
-#define ADXF_STAT_READING 2
-#define ADXF_STAT_READEND 3
-#define ADXF_STAT_ERROR 4
-
 /* One open file */
-typedef struct ADXF {
+struct ADXF {
     s8 used;               /* 0x00 */
     s8 stat;               /* 0x01 ADXF_STAT_* */
     s8 sjFlg;              /* 0x02 sj belongs to the caller; the retail code only stores 0 */
@@ -36,10 +31,10 @@ typedef struct ADXF {
     s32 reqRdSct;          /* 0x28 sectors read at once */
     s32 ofst;              /* 0x2C sector the file begins at, in an archive */
     void* dir;             /* 0x30 */
-} ADXF;                    /* 0x34 */
+};                         /* 0x34 */
 
 /* An archive.  The sizes of its files follow, in one of two forms. */
-typedef struct ADXF_PTINFO {
+struct ADXF_PTINFO {
     u32 field_0x00;        /* 0x00 */
     s32 size;              /* 0x04 bytes of this structure in use */
     s32 nfile;             /* 0x08 0 until the first part of the header has been read */
@@ -59,7 +54,7 @@ typedef struct ADXF_PTINFO {
             u16 size[1];   /* 0x11A */
         } sct;
     } tbl;
-} ADXF_PTINFO;             /* 0x120 with one file */
+};                         /* 0x120 with one file */
 
 /* Log of the last calls */
 typedef struct ADXF_LOG {
@@ -78,10 +73,6 @@ typedef struct ADXF_LOG {
 #define ADXF_CMD_STOP 5
 #define ADXF_CMD_SEEK 6
 
-#define ADXF_SEEK_SET 0
-#define ADXF_SEEK_CUR 1
-#define ADXF_SEEK_END 2
-
 /* adx_fini.c */
 extern ADXF adxf_obj[ADXF_MAX_HN];
 extern ADXF_PTINFO* adxf_ptinfo[ADXF_MAX_PT];
@@ -97,19 +88,8 @@ void ADXF_Init(void);
 void ADXF_Finish(void);
 
 /* adx_fs.c */
-s32 ADXF_LoadPartitionNw(s32 ptid, const char* fname, void* dir, ADXF_PTINFO* ptinfo);
-s32 ADXF_GetPtStat(s32 ptid);
-ADXF* ADXF_OpenNw(const char* fname, void* dir);
-s32 ADXF_IsOpened(ADXF* adxf);
-void ADXF_Close(ADXF* adxf);
 void ADXF_CloseAll(void);
-s32 ADXF_ReadNw(ADXF* adxf, s32 nsct, void* buf);
-s32 ADXF_Stop(ADXF* adxf);
 void ADXF_ExecServer(void);
-s32 ADXF_Seek(ADXF* adxf, s32 pos, s32 type);
-s32 ADXF_GetFsizeSct(ADXF* adxf);
-s32 ADXF_GetFsizeByte(ADXF* adxf);
-s32 ADXF_GetNumReqSct(ADXF* adxf); /* the state in spite of the name */
 s32 ADXF_GetFnameRangeEx(s32 ptid, s32 flid, char* fname, void** dir, s32* ofst, s32* nsct);
 char* ADXF_GetFnameFromPt(s32 ptid);
 

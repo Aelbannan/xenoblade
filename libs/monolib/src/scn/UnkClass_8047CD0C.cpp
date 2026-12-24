@@ -14,22 +14,15 @@
 #include <monolib/scn/ScnIdFile.hpp>
 
 
-// ------------------------------------------------------------------
-// Node-pool layout
-// ------------------------------------------------------------------
+UnkClass_8047E064* sWalkNodeStorage; // name-guess: storage kept from createGlobalHeap() to freeGlobalHeap()
 
-
-
-
-// UnkClass_8047CD0C::configurePoolLayout / allocateNodeStorage are declared
-// on the real class above; the compiler emits their C++ names.
-
-// ------------------------------------------------------------------
-// Externals: global node-pool object + owned-allocation slot (retail
-// linker names; plain globals are not mangled so no extern "C" needed).
-// ------------------------------------------------------------------
-
-u8* sWalkNodeStorage;    // name-guess: walk-node storage pointer; owned allocation slot (sbss)
+// name-guess: gives every node its route block. Shared by the two functions below:
+// retail numbers the loop counter as in an inline, not as in a loop written out.
+inline void UnkClass_8047CD0C::attachNodes() {
+    for (s32 i = 0; i < mNodeCount; i++) {
+        mNodes[i].attachScnNode(i);
+    }
+}
 
 // ------------------------------------------------------------------
 // initFromConfig -- constructor from a scene-config blob.
@@ -37,24 +30,16 @@ u8* sWalkNodeStorage;    // name-guess: walk-node storage pointer; owned allocat
 // attach nodes.
 // ------------------------------------------------------------------
 
-void UnkClass_8047CD0C::initFromConfig(u8* config) {
-    s32 i;
-    s32 off;
+void UnkClass_8047CD0C::initFromConfig(ScnWpoiHeader* config) {
     mData = 0;
-    if (((ScnWpoiHeader*)config)->magic != 'WPOI') {
+    if (config->magic != 'WPOI') {
         return;
     }
-    config += sizeof(ScnWpoiHeader);
-    mData = config;
-    sUnkSceneMgrBlock.init((WalkSpawnDesc*)config);
-    sWalkTableLocator.configurePoolLayout((UnkClass_8047D02C*)mData);
-    if (mField08 != 0) {
-        i = 0;
-        off = 0;
-        for (; i < (s32)mField08; i++) {
-            ((UnkClass_8047E064*)(mField04 + off))->attachScnNode(i);
-            off += 0x28;
-        }
+    mData = (WalkSpawnDesc*)(config + 1);
+    sUnkSceneMgrBlock.init(mData);
+    sWalkTableLocator.configurePoolLayout(mData);
+    if (mNodeCount != 0) {
+        attachNodes();
     }
 }
 // ------------------------------------------------------------------
@@ -65,24 +50,13 @@ void UnkClass_8047CD0C::initFromConfig(u8* config) {
 
 void UnkClass_8047CD0C::initNodePool(mtl::ALLOC_HANDLE handle, u32 size,
                                      u32 nodeCount) {
-    mField04 = (u32)sWalkTableLocator.allocateNodeStorage(handle, size, nodeCount);
-    mField08 = nodeCount;
-    s32 i = 0;
-    s32 off = 0;
-    while (i < (s32)mField08) {
-        ((UnkClass_8047E064*)(mField04 + off))->resetScnState();
-        off += 0x28;
-        i++;
+    mNodes = sWalkTableLocator.allocateNodeStorage(handle, size, nodeCount);
+    mNodeCount = nodeCount;
+    for (s32 i = 0; i < mNodeCount; i++) {
+        mNodes[i].resetScnState();
     }
     if (mData) {
-        s32 o;
-        s32 k = 0;
-        o = 0;
-        while (k < (s32)mField08) {
-            ((UnkClass_8047E064*)(mField04 + o))->attachScnNode(k);
-            o += 0x28;
-            k++;
-        }
+        attachNodes();
     }
 }
 
@@ -93,14 +67,11 @@ void UnkClass_8047CD0C::initNodePool(mtl::ALLOC_HANDLE handle, u32 size,
 
 UnkClass_8047E064* UnkClass_8047CD0C::allocFreeNode() {
     if (mData) {
-        for (s32 i = 0; i < (s32)mField08; i++) {
-            // Check via the strength-reduced (accumulated) pointer, but pass a
-            // freshly i*0x28-computed pointer to the call so MWCC materialses
-            // a mulli like retail (keeps i*0x28 in a callee-saved reg).
-            if (!((((UnkClass_8047E064*)(mField04 + i * 0x28))->mFlags) & 1)) {
-                ((UnkClass_8047E064*)(mField04 + i * 0x28))->initScnDefaults();
-                ((UnkClass_8047E064*)(mField04 + i * 0x28))->mFlags &= 0xff83;
-                return (UnkClass_8047E064*)(mField04 + i * 0x28);
+        for (s32 i = 0; i < mNodeCount; i++) {
+            if (!(mNodes[i].mFlags & 1)) {
+                mNodes[i].initScnDefaults();
+                mNodes[i].mFlags &= 0xff83;
+                return &mNodes[i];
             }
         }
     }
@@ -115,17 +86,15 @@ UnkClass_8047E064* UnkClass_8047CD0C::allocFreeNode() {
 void UnkClass_8047CD0C::releaseNode(UnkClass_8047E064* target) {
     if (!mData) return;
     if (target) {
-        // Compare via i*0x28, which MWCC strength-reduces into an advancing
-        // offset; the match path recomputes via mulli (retail's dual cursor).
-        for (s32 i = 0; i < (s32)mField08; i++) {
-            if (target == (UnkClass_8047E064*)(mField04 + i * 0x28)) {
-                ((UnkClass_8047E064*)mField04)[i].mFlags &= ~1;
+        for (s32 i = 0; i < mNodeCount; i++) {
+            if (target == &mNodes[i]) {
+                mNodes[i].mFlags &= ~1;
                 return;
             }
         }
     } else {
-        for (s32 i = 0; i < (s32)mField08; i++) {
-            ((UnkClass_8047E064*)mField04)[i].mFlags &= ~1;
+        for (s32 i = 0; i < mNodeCount; i++) {
+            mNodes[i].mFlags &= ~1;
         }
     }
 }
@@ -143,8 +112,8 @@ void UnkClass_8047CD0C::clearPoolData() {
 // resetPoolState -- hand pool storage over to D1B0/D02C, clear own state
 void UnkClass_8047CD0C::resetPoolState() {
     sWalkTableLocator.freePoolAllocation();
-    mField04 = 0;
-    mField08 = 0;
+    mNodes = 0;
+    mNodeCount = 0;
     mData = 0;
     sWalkTableLocator.clearPoolFlags();
 }
@@ -174,8 +143,8 @@ void UnkClass_8047D02C::clearPoolFlags() {
 // real `bl` to it (retail keeps it a separate function).
 // ------------------------------------------------------------------
 
-u8* UnkClass_8047D02C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
-                                           u32 size, u32 nodeCount) {
+UnkClass_8047E064* UnkClass_8047D02C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
+                                                          u32 size, u32 nodeCount) {
     if (!sWalkNodeStorage) {
         // Nested identical null-tests -> one cmp + two beq (dead second
         // branch), matching retail's double-beq shape.
@@ -185,14 +154,14 @@ u8* UnkClass_8047D02C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
                 mData = 0;
             }
         }
-        mData =
-            (u8*)mtl::MemManager::allocate_head(handle, size, 0x20);
+        mData = static_cast<UnkClass_8047E064*>(
+            mtl::MemManager::allocate_head(handle, size, 0x20));
     } else {
         mData = sWalkNodeStorage;
     }
     mNodeCount = nodeCount;
-    mField04 = size - nodeCount * 0x28;
-    mField08 = (u32)mData + nodeCount * 0x28;
+    mTableSize = size - nodeCount * sizeof(UnkClass_8047E064);
+    mWorkTable = (u16*)(mData + nodeCount);
     mFlags |= 1;
     return mData;
 }
@@ -204,16 +173,16 @@ u8* UnkClass_8047D02C::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
 // noinline so the CD0C constructor emits a real `bl` to it.
 // ------------------------------------------------------------------
 
-void UnkClass_8047D02C::configurePoolLayout(UnkClass_8047D02C* src) {
+void UnkClass_8047D02C::configurePoolLayout(const WalkSpawnDesc* desc) {
     if (!(mFlags & 1)) return;
 
-    u32 cap = (u32)src->mData;
+    u32 cap = desc->nodeCount;
     // count*4 + 0x28 must stay unfolded as slwi+add+addi (retail shape): any
     // single-expression multiply form (count*4, (count*2)*2, count*2+count*2,
     // (count+count)*2) is folded by MWCC into one rlwinm count,2.  Only a
     // compound self-add survives; keeping the doubled value in short-lived t
     // (dead after the +0x28) lets the add reuse t's register in place.
-    u32 t = src->mNodeCount * 2;
+    u32 t = desc->walkTableEntryCount * 2;
     t += t;
     u32 base = t + 0x28;
     // Retail defaults sel to cap>>1 and only overrides with cap when cap < 0x1f4
@@ -224,8 +193,8 @@ void UnkClass_8047D02C::configurePoolLayout(UnkClass_8047D02C* src) {
     }
     base += 0x1f - (base & 0x1f);
 
-    mNodes = (u16*)(mField08 + base);
-    mStride = ((mField04 - base) / mNodeCount) >> 1;
+    mNodes = (u16*)((u8*)mWorkTable + base);
+    mStride = ((mTableSize - base) / mNodeCount) >> 1;
     // Written LAST (with the plain `= |` form) so the mFlags web is born last and
     // colored first (r0) like retail; the scheduler keeps the mFlags store first
     // because the field offsets don't alias.
@@ -269,7 +238,7 @@ void UnkClass_8047D02C::createGlobalHeap() {
             sWalkNodeStorage = 0;
         }
     }
-    sWalkNodeStorage = static_cast<u8*>(
+    sWalkNodeStorage = static_cast<UnkClass_8047E064*>(
         mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x20));
 }
 

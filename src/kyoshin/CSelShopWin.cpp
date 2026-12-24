@@ -164,8 +164,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mLayout, &mAnimTransform, mAccessor, "mf70_cf60_syswin05_in.brlan");
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1));
+        IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
 

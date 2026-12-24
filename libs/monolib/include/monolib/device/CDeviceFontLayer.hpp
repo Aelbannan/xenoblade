@@ -7,6 +7,7 @@
 #include "monolib/math.hpp"
 
 class CFontLayer;
+namespace nw4r { namespace ut { class Font; } }
 
 // Font layer work thread: queues text draw commands (LAYER_QUE records carved
 // from a shared scratch buffer) and replays them into an embedded CDrawGX.
@@ -56,7 +57,7 @@ public:
     void setFontScale(f32 scaleX, f32 scaleY);
     void setFontId(u32 id);
     void queueLineMode(u32 mode);
-    void* getFontSlotData(u32 index);
+    nw4r::ut::Font* getFontSlotData(u32 index);
     static void drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                              s16 x, s16 y, f32 scaleX, f32 scaleY,
                              const ml::CCol4* col, u8 flag);

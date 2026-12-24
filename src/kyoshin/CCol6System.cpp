@@ -416,7 +416,7 @@ void col6HintBuild(CCol6Hint* hint) {
 
     // Bind the device font into the layout's root pane.
     nw4r::lyt::Pane* rootPane = hint->mLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane,
                   fontObj->getFont());
 
@@ -1322,7 +1322,7 @@ void col6SysLayout(CCol6System* sys) {
     // Bind the device font into the layout's root pane.
     nw4r::lyt::Pane* rootPane =
         sys->mLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // If the font value is present, label all 21 count panes with it.

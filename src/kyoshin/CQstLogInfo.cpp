@@ -844,7 +844,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
-            ((IDeviceFontInfo*)CDeviceFont::getFontInfo(1))->getFont());
+            CDeviceFont::getFontInfo(1)->getFont());
 
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         if (font9C != 0) {

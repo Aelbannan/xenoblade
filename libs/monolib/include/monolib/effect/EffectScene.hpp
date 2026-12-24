@@ -15,7 +15,8 @@
 
 struct CEffectObj;
 struct CSchedule;
-class CFBC8Target;   // EffFxApplySceneMatrix target (code_804CC2B8.cpp)
+struct CResEntry;
+class IEffectAct;
 class CETrail;
 struct CETrailLight;
 class CERandomizerSimple;
@@ -53,12 +54,13 @@ struct SceneFlagBits {
 };
 
 
+// The names of the scene's own fields are guesses from their use.
 struct EffectScene {
     s16 mIndex;              // 0x00: pool index, stamped on claim (-1 = free)
-    s16 field_0x02;
+    s16 mNextIndex;
     union {
         struct {
-            s16 field_0x04;
+            s16 mParentIndex;
             union {
                 u16 field_0x06;      // flags bitfield
                 SceneFlagBits flags;
@@ -72,25 +74,25 @@ struct EffectScene {
         };
     };
     CSchedule* mSchedule;    // 0x08: owning schedule
-    CEffectObj* field_0x0c; // effect object the node was spawned from
-    f32 field_0x10;          // 0x10 scene time
-    f32 field_0x14;          // 0x14 time scale (randomized by the tone table)
-    f32 field_0x18;
-    f32 field_0x1c;          // 0x1c fade countdown
+    CEffectObj* mOwner; // effect object the node was spawned from
+    f32 mTime;          // 0x10 scene time
+    f32 mTimeScale;          // 0x14 time scale (randomized by the tone table)
+    f32 mTimeStep;
+    f32 mFadeTime;          // 0x1c fade countdown
     f32 mSpawnTimers[32];    // 0x20: spawn countdown per child effect (CEffectObj::mTimerSlot)
-    ml::CVec3 field_0xa0;    // 0xa0,0xa4,0xa8
-    ml::CVec3 field_0xac;    // 0xac,0xb0,0xb4
-    ml::CVec3 field_0xb8;    // 0xb8,0xbc,0xc0 (CVec3: PS-vector accumulate target)
-    ml::CVec3 field_0xc4;    // 0xc4,0xc8,0xcc
-    ml::CVec3 field_0xd0;    // 0xd0,0xd4,0xd8
+    ml::CVec3 mStartPos;    // 0xa0,0xa4,0xa8
+    ml::CVec3 mPos;    // 0xac,0xb0,0xb4
+    ml::CVec3 mOffset;    // 0xb8,0xbc,0xc0 (CVec3: PS-vector accumulate target)
+    ml::CVec3 mTargetPos;    // 0xc4,0xc8,0xcc
+    ml::CVec3 mDir;    // 0xd0,0xd4,0xd8
     CLytBind mBind;          // 0xdc: spline-path bind (mMtx = bind transform)
-    ml::CVec3 field_0x124;   // 0x124,0x128,0x12c
-    ml::CMat34 field_0x130;  // 0x130..0x160 local matrix
-    ml::CMat34 field_0x160;  // 0x160..0x190 target matrix
-    Vec field_0x190;         // 0x190,0x194,0x198
-    ml::CMat34 field_0x19c;  // 0x19c..0x1cc node matrix
+    ml::CVec3 mCenter;   // 0x124,0x128,0x12c
+    ml::CMat34 mPosMtx;  // 0x130..0x160 local matrix
+    ml::CMat34 mTargetMtx;  // 0x160..0x190 target matrix
+    ml::CVec3 mMoveDir;      // 0x190: direction of the last movement
+    ml::CMat34 mNodeMtx;  // 0x19c..0x1cc node matrix
     ml::CCol4 mCurColor;     // 0x1cc..0x1dc evaluated color
-    ml::CMat34 field_0x1dc;  // 0x1dc..0x20c explicit bind matrix (CLytBind type 6)
+    ml::CMat34 mBindMtx;  // 0x1dc..0x20c explicit bind matrix (CLytBind type 6)
     // Anim records driven by the node tick (EffFxAccumNodeWeight); see
     // CSchedAnimItem.hpp for the record layouts.
     CSchedAnimSpline mSpline;   // 0x20c: emitter path (mSplineData)
@@ -101,13 +103,13 @@ struct EffectScene {
     CSchedAnimPosDir mPosDir;   // 0x2a8: mPos = rotation (radians) for EffFxSetupAxisRotation
     CSchedAnimColor mColor;     // 0x2e8
     CSchedAnimScale mScale;     // 0x310
-    CETrail* field_0x328;            // trail (type 8)
-    void* field_0x32c;
-    CETrailLight* field_0x330;       // attached light (type 0xd)
-    CERandomizerSimple* field_0x334; // randomizer (type 4)
+    CETrail* mTrail;            // trail (type 8)
+    IEffectAct* mAct;        // effect act of the model drawn at the node (type bit 10)
+    CETrailLight* mLight;       // attached light (type 0xd)
+    CERandomizerSimple* mRandomizer; // randomizer (type 4)
     void EffFxSceneTickDispatch();
     void EffFxSetupSceneXforms(const SrcMtx* src);
-    void EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, Vec* d, const f32* c, bool flag);
+    void EffFxApplySceneMatrix(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool flag);
 
     // Per-frame scene helpers (code_804CC2B8).
     void EffFxUpdateSceneAim();
@@ -119,27 +121,27 @@ struct EffectScene {
     s32 EffFxSegmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
     void EffFxCondClearFlag15();
     void EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
-    void EffFxSetupSceneMatrices(Vec* p1, Vec* p3);
-    void EffFxDriveAttachedLight(Vec* p);
+    void EffFxSetupSceneMatrices(ml::CVec3* p1, ml::CVec3* p3);
+    void EffFxDriveAttachedLight(ml::CVec3* p);
     void EffFxArmNodeFlag40();
-    void EffFxTransformStoredDir(Vec* out);
-    void EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3);
-    void EffFxComputeInheritDir(Vec* out, u32 type);
-    void EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, Vec* p1, ml::CMat34* spA, Vec* spB);
-    void EffFxUpdateLightColor(f32* out, Vec* p1);
+    void EffFxTransformStoredDir(ml::CVec3* out);
+    void EffFxSetupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* p3);
+    void EffFxComputeInheritDir(ml::CVec3* out, u32 type);
+    void EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* p1, ml::CMat34* spA, ml::CVec3* spB);
+    void EffFxUpdateLightColor(ml::CCol4* out, const ml::CVec3* pos);
     void EffFxBuildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 
     // Render-dispatch targets (called from renderDispatch, code_804D3F60).
-    void EffFxRenderSceneQuad(void* res);
-    void EffFxRenderChainStrip(s32 index);
+    void EffFxRenderSceneQuad(CResEntry* res);
+    void EffFxRenderChainStrip(CResEntry* res);
     // Per-render-type node draws (code_804CC2B8), called per chain element.
-    void EffFxRenderType8Trail(void* arg);
-    void EffFxRenderTypeCWalk(void* res);
-    void EffFxRenderType5Walk(void* res);
-    void EffFxRenderType6Walk(void* res);
-    void EffFxRenderType4Walk(void* res);
-    void EffFxRenderType7Walk(void* res);
-    s32 EffFxProjectWorldToScreen(Vec* outA, Vec* outB);
+    void EffFxRenderType8Trail(CResEntry* res);
+    void EffFxRenderTypeCWalk(CResEntry* res);
+    void EffFxRenderType5Walk(CResEntry* res);
+    void EffFxRenderType6Walk(CResEntry* res);
+    void EffFxRenderType4Walk(CResEntry* res);
+    void EffFxRenderType7Walk(CResEntry* res);
+    s32 EffFxProjectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB);
     void initStructLinks();
 };
 

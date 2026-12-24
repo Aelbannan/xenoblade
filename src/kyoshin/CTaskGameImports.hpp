@@ -82,7 +82,6 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 // CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
-extern "C" void DevFile_SetByteA9(u8 value);
 // Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
 // names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
 
@@ -162,11 +161,6 @@ void CTaskGame_fadeStream(int frames, float volume);
 extern "C" void CUICfManager_openSaveMenu();
 int formatVoiceFilePath(char* buffer, int index, int value);
 
-// Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
-int hasPackFile(const char* pName);
-extern "C" int func_804DDD54(const char* ext, const char* path, u32* v0, u32* v1, u32* v2, u32* v3);
-// Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.
-void DevFile_SubstLangPath(char* str);
 // cf::CTaskGameCf::create defined with the retail flat name (retail call
 // sites pass the parent + 0; the defining TU emits the Fv symbol).
 // Scene object (alloc-handle source for CScn::getAllocHandle; same symbol as

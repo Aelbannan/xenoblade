@@ -393,7 +393,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
         EffectScene* node;
         EffectNode* chain = &SchedFx_FetchByHandle(this->mField20)->mNodeHead;
         for (node = chain->EffFxFetchHeadNode(); node != 0; node = chain->EffFxStepNextNode()) {
-            f32 time = node->field_0x10;
+            f32 time = node->mTime;
             s16 start = this->mStartFrame;
             if (start != -1) {
                 if (!node->flags.isB15()) continue;
@@ -496,7 +496,7 @@ inline void CEffectObj::updateNodes() {
     for (EffectScene* node = this->mNodeHead.EffFxFetchHeadNode(); node != 0;
          node = this->mNodeHead.EffFxStepNextNode()) {
         if (this->mObjFlags.mSigned) {
-            valid = this->updateEmitMtx(node->field_0x04, pos, posScaled, target, targetScaled);
+            valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
         }
         if (valid) {
             if (!node->flags.b11) {
@@ -507,24 +507,24 @@ inline void CEffectObj::updateNodes() {
                 s32 type = this->mType;
                 if (type != 9 && type != 10 && type != 11) {
                     if (select & 1) {
-                        node->field_0x130.m[0][3] = pos.m[0][3];
-                        node->field_0x130.m[1][3] = pos.m[1][3];
-                        node->field_0x130.m[2][3] = pos.m[2][3];
+                        node->mPosMtx.m[0][3] = pos.m[0][3];
+                        node->mPosMtx.m[1][3] = pos.m[1][3];
+                        node->mPosMtx.m[2][3] = pos.m[2][3];
                     }
                     if (select & 2) {
-                        node->field_0x130.m[0][0] = pos.m[0][0];
-                        node->field_0x130.m[1][0] = pos.m[1][0];
-                        node->field_0x130.m[2][0] = pos.m[2][0];
-                        node->field_0x130.m[0][1] = pos.m[0][1];
-                        node->field_0x130.m[1][1] = pos.m[1][1];
-                        node->field_0x130.m[2][1] = pos.m[2][1];
-                        node->field_0x130.m[0][2] = pos.m[0][2];
-                        node->field_0x130.m[1][2] = pos.m[1][2];
-                        node->field_0x130.m[2][2] = pos.m[2][2];
+                        node->mPosMtx.m[0][0] = pos.m[0][0];
+                        node->mPosMtx.m[1][0] = pos.m[1][0];
+                        node->mPosMtx.m[2][0] = pos.m[2][0];
+                        node->mPosMtx.m[0][1] = pos.m[0][1];
+                        node->mPosMtx.m[1][1] = pos.m[1][1];
+                        node->mPosMtx.m[2][1] = pos.m[2][1];
+                        node->mPosMtx.m[0][2] = pos.m[0][2];
+                        node->mPosMtx.m[1][2] = pos.m[1][2];
+                        node->mPosMtx.m[2][2] = pos.m[2][2];
                     }
                 } else {
-                    if (select & 1) node->field_0x130 = pos;
-                    if (select & 2) node->field_0x160 = target;
+                    if (select & 1) node->mPosMtx = pos;
+                    if (select & 2) node->mTargetMtx = target;
                 }
             }
         }
@@ -621,10 +621,10 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, 
 // EffFxSetupSceneXforms.
 void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
                        const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4) {
-    if (node->field_0x04 >= 0) {
-        EffectScene* ref = SchedNode_FetchByIndex(node->field_0x04);
+    if (node->mParentIndex >= 0) {
+        EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == 0) return;
-        f32 time = ref->field_0x10;
+        f32 time = ref->mTime;
         obj->mAnimA.mField00 = time - 1.0f;
         obj->mAnimA.AdvanceVec28(obj->mAnimAData, 0.0f, obj->mSchedule);
         obj->mAnimB.mField00 = time - 1.0f;

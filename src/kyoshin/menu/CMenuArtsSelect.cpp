@@ -179,7 +179,7 @@ void CMenuArtsSelect::Init() {
 
     {
         nw4r::lyt::Pane* rootPane = unk80->GetRootPane();
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+        IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
     }
 

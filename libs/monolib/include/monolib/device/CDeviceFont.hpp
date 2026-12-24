@@ -66,9 +66,9 @@ public:
     static void queueLineMode(CFontLayer* owner, u32 mode);
     static void replayQueue(CFontLayer* owner, int flush);
     static u32 destroyLayer(CFontLayer* owner);
-    static void* getFontSlotData(CFontLayer* owner, u32 index);
+    static nw4r::ut::Font* getFontSlotData(CFontLayer* owner, u32 index);
 
-    static void* getFontInfo(u32 fontId);
+    static IDeviceFontInfo* getFontInfo(u32 fontId);
     static IDeviceFontInfo* findFontByDevice(u32 id);
     static void setSharedText(const char* text);
     static u32 createFontInfo(u32 id, void* pData);

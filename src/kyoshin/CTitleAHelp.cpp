@@ -441,8 +441,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         // Retail loads the root pane (layout + 0x10) before the font call and
         // keeps it live across ApplyFontToTxtPanes.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        const nw4r::ut::Font* fontHandle = static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1))->getFont();
+        const nw4r::ut::Font* fontHandle = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
 
         mLayout->SetAnimationEnable(mAnimTrans24, false);

@@ -4,6 +4,7 @@
 
 #include "monolib/util/FixStr.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include <revolution/NAND.h>
 
 class CEventFile;
 
@@ -14,7 +15,8 @@ public:
     ~CNBanner();
     // IWorkEvent override: only OnFileEvent is ever specialised here.
     virtual bool OnFileEvent(CEventFile* event);
-    void setFileList(const char** names, int* ids);
+    // name-guess: the icon file of each animation frame and its NAND speed.
+    void setIcons(const char** paths, int* speeds);
     void setTitle(const char* str);
     void setSubtitle(const char* str);
     void setBannerPath(const char* str);
@@ -25,17 +27,18 @@ public:
     // Cancels pending reads and frees the banner block.
     void unload();
 
-    void* mData;               // 0x004 NANDBanner block, allocated by load()
+    // The field names are guesses from load() and OnFileEvent().
+    NANDBanner* mBanner;       // 0x004 allocated by load()
     u32 mSize;                 // 0x008 bytes of the block in use
     u32 mFlags;                // 0x00C NANDInitBanner flags
-    ml::FixStr<64> mTitle;     // 0x010 (title string, mLength at 0x050)
-    ml::FixStr<64> mDesc;      // 0x054 (subtitle string, mLength at 0x094)
-    ml::FixStr<64> mPath;      // 0x098
-    ml::FixStr<64> mFiles[8];  // 0x0DC
-    u32 mFileId[8];            // 0x2FC
-    s32 mCount;                // 0x31C
-    s32 mCountRef;             // 0x320
+    ml::FixStr<64> mTitle;     // 0x010
+    ml::FixStr<64> mSubtitle;  // 0x054
+    ml::FixStr<64> mBannerPath; // 0x098
+    ml::FixStr<64> mIconPaths[8]; // 0x0DC
+    u32 mIconSpeeds[8];        // 0x2FC two bits of NANDBanner::iconSpeed each
+    s32 mIconCount;            // 0x31C
+    s32 mPendingReads;         // 0x320
     u8 mBusy;                  // 0x324
-    u8 mFlag;                  // 0x325
-    u8 mKind;                  // 0x326
+    u8 mReadFailed;            // 0x325
+    u8 mPrevDriveCheck;        // 0x326 CDeviceFile::isDriveCheck() before load()
 };

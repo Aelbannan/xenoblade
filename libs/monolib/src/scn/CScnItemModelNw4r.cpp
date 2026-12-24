@@ -1472,9 +1472,9 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
 // scnImN4CreateModel: build a new CScnItemModelNw4r from the first model of the
 // given ResFile (must be 32-byte aligned) and register it in this model's
 // scene-item pool. The +0x7A4 0x800000 flag mirrors the ResFile bind result;
-// +0x7A8 bit 9 is raised on the new model. Returns the new model, or 0 when
+// +0x7A8 bit 9 is raised on the new model. Returns its effect-act table, or 0 when
 // busy / out of pool space / the file is invalid.
-CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFileData,
+IEffectAct* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
     bool bound;
     CScnItemPool* pool;
@@ -1513,9 +1513,7 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFile
     pool->registerOtherList(model, model->getName());
     model->flags7A4.set(0x800000, bound == 0);
     model->flags7A8.set(0x200);
-    // Tail vtable call: retail returns the callee's r3 directly (the slot
-    // behaves as returning `this`).
-    return (CScnItemModelNw4r*)model->vfuncA8();
+    return model->vfuncA8();
 }
 
 // scnImN4LinkList2: link `other` into this model's second reference list

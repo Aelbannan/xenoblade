@@ -7,41 +7,31 @@
 #include "monolib/scn/code_8049F680.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkControl.hpp"
+#include <revolution/VI.h>
 #include <cstring>
-
-extern "C" {
-    // ADXT streaming functions
-    void* ADXT_Create(int channels, void* buffer, u32 bufSize);
-    void ADXT_Destroy(void* adxt);
-    void ADXT_StartFnameRange(void* adxt, const char* filename);
-    void ADXT_StartAfs(void* adxt, int fileId, int subfileId);
-    void ADXT_Pause(void* adxt, int pause);
-    int ADXT_GetStat(void* adxt);
-    int ADXT_GetTimeReal(void* adxt);
-    void ADXT_SetOutVol(void* adxt, int vol);
-    void ADXT_SetOutPan(void* adxt, int ch, int pan);
-    void ADXT_SetSvrFreq(void* adxt, int freq);
-    void ADXT_AttachAhx(void* adxt, void* data, u32 size);
-    void ADXT_DetachAhx(void* adxt);
-    void ADXM_ExecMain(void);
-    
-    // CRT/OS
-    void VIWaitForRetrace(void);
-    u32 __cvt_fp2unsigned(double);
-    
-    // Global state
-    // name-guess: ADX output-volume lookup table used by the volume helpers
-    extern const int sVolumeDbTable[20];
-}
 
 // name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
 extern CLibCriStreamingPlay* spStreamingPlay;
 // name-guess: MEM2 block allocated by the ctor and freed by the dtor
-extern void* spStreamBuffer;
+extern u8* spStreamBuffer;
 // name-guess: 48 kHz sample-rate constant used by the buffer-size calculation
 u32 sStreamSampleRate = 48000;
 // name-guess: ".ahx" extension pointer used by startStream
 const char* sAhxExtension = ".ahx";
+
+// name-guess: volume in percent and ADX output volume (0.1 dB units), ends with -1.
+const int sVolumeDbTable[20] = {
+    100, 0,
+    70, -30,
+    50, -60,
+    40, -90,
+    30, -120,
+    20, -160,
+    10, -200,
+    5, -300,
+    0, -960,
+    -1, -1,
+};
 
 // A stream is paused while one of its own pause bits is set, the global pause
 // counter is non-zero, or a flow is active.
@@ -138,7 +128,8 @@ CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pPare
     mEntries[4].slotId = 4; mEntries[4].id = -1;
 
     // MEM2 decode buffer shared by the streams (40 KB).
-    spStreamBuffer = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 4);
+    spStreamBuffer = static_cast<u8*>(
+        mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 4));
 
     CException::AddToGlobalArray(this);
 }
@@ -227,11 +218,11 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
     // Create the ADX decoder unless this is a preload-only request (0x10).
     if (!(slot->flags & 0x10)) {
-        slot->adxt = reinterpret_cast<u8*>(ADXT_Create((slot->flags & 0x04) ? 1 : 2, slot->buffer, slot->bufSize));
+        slot->adxt = ADXT_Create((slot->flags & 0x04) ? 1 : 2, slot->buffer, slot->bufSize);
 
         if (slot->flags & 0x04) {
             u32 idx = slot->slotId << 13;
-            ADXT_AttachAhx(slot->adxt, reinterpret_cast<u8*>(spStreamBuffer) + idx, 0x2000);
+            ADXT_AttachAhx(slot->adxt, spStreamBuffer + idx, 0x2000);
             ADXT_SetSvrFreq(slot->adxt, 0x1e);
         }
 
@@ -250,7 +241,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
         // Block until playback actually starts when requested.
         if (loopFlag) {
             int waitCount = 100;
-            while (ADXT_GetStat(slot->adxt) != 3) {
+            while (ADXT_GetStat(slot->adxt) != ADXT_STAT_PLAYING) {
                 ADXM_ExecMain();
                 VIWaitForRetrace();
                 if (--waitCount <= 0) {
@@ -372,7 +363,7 @@ void CLibCriStreamingPlay::wkUpdate() {
 
         // Playback status handling.
         int stat = ADXT_GetStat(entry->adxt);
-        if (stat == 5 || stat == 6) {
+        if (stat == ADXT_STAT_PLAYEND || stat == ADXT_STAT_ERROR) {
             // Stream finished: release it.
             releaseSlot(entry);
             continue;
@@ -383,25 +374,25 @@ void CLibCriStreamingPlay::wkUpdate() {
             ml::FixStr<0x40> status(true);
 
             switch (stat) {
-            case 0:
+            case ADXT_STAT_STOP:
                 status = "停止中";
                 break;
-            case 1:
+            case ADXT_STAT_DECINFO:
                 status = "ADX のヘッダ情報取得中";
                 break;
-            case 2:
+            case ADXT_STAT_PREP:
                 status = "再生準備中";
                 break;
-            case 3:
+            case ADXT_STAT_PLAYING:
                 status = "デコード＆再生中";
                 break;
-            case 4:
+            case ADXT_STAT_DECEND:
                 status = "デコード終了";
                 break;
-            case 5:
+            case ADXT_STAT_PLAYEND:
                 status = "再生終了";
                 break;
-            case 6:
+            case ADXT_STAT_ERROR:
                 status = "エラー発生";
                 break;
             }
@@ -586,20 +577,6 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
 // The vtable, RTTI and status strings are compiler-emitted; what is left are the
 // tables and singletons the code reads.
 
-// dB volume lookup table (.rodata 0x80523050, read by lookupVolume)
-extern "C" const int sVolumeDbTable[20] = {
-    100, 0,
-    70, -30,
-    50, -60,
-    40, -90,
-    30, -120,
-    20, -160,
-    10, -200,
-    5, -300,
-    0, -960,
-    -1, -1,
-};
-
 // Streaming singletons (.sbss 0x806656E8)
 CLibCriStreamingPlay* spStreamingPlay;
-void* spStreamBuffer;
+u8* spStreamBuffer;

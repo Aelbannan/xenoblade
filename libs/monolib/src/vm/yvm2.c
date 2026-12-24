@@ -1011,9 +1011,7 @@ u32 vmSelectorSearch(OCData* pOC, const char* pName){
         int i = 0;
 
         while(pOC->selectors[i].name != NULL){
-            OCSelector* entry = &pOC->selectors[i];
-
-            if (length == entry->nameLength && strcmp(pName, entry->name) == 0) {
+            if (length == pOC->selectors[i].nameLength && strcmp(pName, pOC->selectors[i].name) == 0) {
                 return i;
             }
             i++;
@@ -2160,14 +2158,14 @@ int vmc_send(VMThread* pThread, u8 code){
     int selector;
     OCData* ocData = vmState.ocs[arg->unk2].unk0;
     OCSelectorSendFunc func;
-    const char* name = poolEntryGet(pThread->scriptData->idPoolOfs, no);
+    const char* name = vmIdPoolGet(pThread->scriptData, no);
     selector = vmSelectorSearch(ocData, name);
 
     if(selector < 0){
         //Fall back to the builtin OC's selectors
         OCData* builtin = vmState.builtinOC;
         if(builtin != NULL){
-            name = poolEntryGet(pThread->scriptData->idPoolOfs, no);
+            name = vmIdPoolGet(pThread->scriptData, no);
             selector = vmSelectorSearch(builtin, name);
             if(selector >= 0) func = (OCSelectorSendFunc)builtin->selectors[selector].func;
         }

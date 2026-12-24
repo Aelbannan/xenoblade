@@ -26,7 +26,7 @@ class CView;
 // CamMan_SyncCameraToView / CamMan_GetViewThread are CScnCameraMan members
 // (libs/monolib/src/scn/CScnCameraMan.hpp), called through CScn::mCamWork.
 extern "C" CScnItemModel* simFwdAnimSetup102(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index);
-extern "C" CScnItemModel* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param);
+extern "C" IEffectAct* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param);
 extern "C" CScnItemAnim* __ct__8049E710(CScn* scene, nw4r::g3d::ResFileData* data, const char* name);
 // The former flat imports CamMan_SwapViewParam_AED4, CamMan_FindItemA_B158,
 // CamMan_FindViewItemA and CamMan_FindViewItemB are real CScnCameraMan members

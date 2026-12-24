@@ -2,10 +2,10 @@
 
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
+#include <revolution/TPL.h>
 
 // Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
-// (SchedRes_EntryByIndex reads the same object's res-table pointer at +0x10).
-struct ResTable;
+// (SchedRes_EntryByIndex and SchedTexLoadCached read the same object's textures).
 struct ScheduleEntry;
 struct CResLookupEntry {
     const char* mValue; // 0x00: node name (SchedResChunk::mName)
@@ -38,7 +38,7 @@ struct SchedResData {
 // One 0x18-byte schedule-resource entry: the bound resource data (key at
 // 0x04) plus the lookup tables built from its chunk chain by
 // SchedRes_BindEntry: {value,key} node pairs at 0x08, model ResFiles at 0x0C and
-// the res-table chunk at 0x10.
+// the textures at 0x10.
 struct CResEntry {
     u8 mField00;                     // 0x00
     u8 mHeapFlag : 1;                // 0x01 bit 7: bound while the MEM1 heap was active
@@ -48,7 +48,8 @@ struct CResEntry {
     SchedResData* mKey;              // 0x04 resource data (also the lookup key)
     CResLookupEntry* mEntries;       // 0x08 {value,key} entries, 8-byte stride
     nw4r::g3d::ResFileData** mTable; // 0x0C index -> model ResFile
-    ResTable* mResTable;             // 0x10 res-table chunk
+    TPLPalette* mTextures;           // 0x10 textures: a TPL file as loaded, the pointers
+                                     // inside are still offsets from its start
     u32 mField14;                    // 0x14
 };
 

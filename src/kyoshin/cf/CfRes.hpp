@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfResInstPtr.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
@@ -199,10 +200,10 @@ public:
     }
 
     /* 0x04 */ ResInfoTable mTable;
-    // Handle/refcount tables (CfRes_getTblEntry / CfRes_getResEntry); the
+    // Handle/refcount tables; the
     // object ends at 0x1F50, filling CfResTask's 0x1FA4-byte allocation.
-    /* 0x1ED8 */ CfResSlot mTable3[3];
-    /* 0x1EFC */ CfResSlot mTable7[7];
+    /* 0x1ED8 */ mtl::fixed_array<CfResSlot, 3> mTable3;
+    /* 0x1EFC */ mtl::fixed_array<CfResSlot, 7> mTable7;
 };
 
 // CRTP task base (CTTask<CfResTask>) occupies 0x00-0x54; the embedded CfRes
@@ -323,10 +324,6 @@ void CfRes_rolloverResFields();
 int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
 int CfRes_lookupNameByType(int a, int b, int* out);
 
-// Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
-// relocs carry the retail unmangled names.
-CfResSlot* CfRes_getTblEntry(CfResSlot* slots, u32 idx);
-
 
 // vtable +0x38 dispatch over the resource-entry lookup object (cf::IResInfo::onLoaded at +0x38).
 
@@ -383,7 +380,6 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 void CfRes_callFunc_67E78();
 void CfRes_callFunc_68110(bool param);
 int CfRes_tryResolveSlot1E4(int a, int b, int c);
-CfResSlot* CfRes_getResEntry(CfResSlot* slots, u32 idx);
 inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
     u32 t0 = (c << 10) & 0xFFFFFC00;
     u32 t1 = (b << 20) & 0xFFF00000;

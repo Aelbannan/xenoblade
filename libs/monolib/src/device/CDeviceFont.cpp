@@ -360,7 +360,7 @@ found:
 
 // Same lookup as queueText, tail-calling the layer's getFontSlotData with
 // the passed-through index and returning its result.
-void* CDeviceFont::getFontSlotData(CFontLayer* owner, u32 index) {
+nw4r::ut::Font* CDeviceFont::getFontSlotData(CFontLayer* owner, u32 index) {
     if (spDeviceFont == 0) return 0;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
@@ -401,7 +401,7 @@ found:
 // whose identity query (0xC slot) matches this device and that is available
 // (0x34 slot returns 0); second pass falls back to the first available info
 // regardless of identity. Returns the matching provider or null.
-void* CDeviceFont::getFontInfo(u32 fontId) {
+IDeviceFontInfo* CDeviceFont::getFontInfo(u32 fontId) {
     CDeviceFont* font = spDeviceFont;
     if (font == 0) return 0;
 
@@ -409,14 +409,14 @@ void* CDeviceFont::getFontInfo(u32 fontId) {
     while (node != spDeviceFont->mInfoList.mStartNodePtr) {
         if (node->mItem->isStateNonZero() == 0 &&
             node->mItem->getFlags() == (s32)fontId) {
-            return (IDeviceFontInfo*)node->mItem;
+            return node->mItem;
         }
         node = node->mNext;
     }
     node = spDeviceFont->mInfoList.mStartNodePtr->mNext;
     while (node != spDeviceFont->mInfoList.mStartNodePtr) {
         if (node->mItem->isStateNonZero() == 0) {
-            return (IDeviceFontInfo*)node->mItem;
+            return node->mItem;
         }
         node = node->mNext;
     }
@@ -436,7 +436,7 @@ IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
     while (node != spDeviceFont->mInfoList.mStartNodePtr) {
         if (node->mItem->isStateNonZero() == 0 &&
             node->mItem->getFlags() == (s32)id) {
-            return (IDeviceFontInfo*)node->mItem;
+            return node->mItem;
         }
         node = node->mNext;
     }
@@ -596,10 +596,10 @@ void CDeviceFont::wkRender() {
     writer.SetScale(0.8f, 1.0126582f);
 
     // Fetch the bound font twice like retail (null check + use).
-    if (static_cast<IDeviceFontInfo*>(getFontInfo(0))->getFont() == NULL) {
+    if (getFontInfo(0)->getFont() == NULL) {
         return;
     }
-    writer.SetFont(*static_cast<IDeviceFontInfo*>(getFontInfo(0))->getFont());
+    writer.SetFont(*getFontInfo(0)->getFont());
 
     f32 scaledW = 0.5f * CDeviceVI::getRenderModeObj()->fbWidth;
     f32 scaledH = 0.5f * CDeviceVI::getRenderModeObj()->efbHeight;
@@ -698,7 +698,7 @@ bool CDeviceFont::wkStandbyLogout() {
     // Delete every font-info provider still in the list, then clear the ring.
     CDeviceFontInfoListNode* node = mInfoList.mStartNodePtr->mNext;
     while (node != mInfoList.mStartNodePtr) {
-        IDeviceFontInfo* item = (IDeviceFontInfo*)node->mItem;
+        IDeviceFontInfo* item = node->mItem;
         if (item != 0) {
             delete item;
             node->mItem = 0;

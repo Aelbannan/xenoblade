@@ -8,7 +8,6 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
 /* mwsfdcre.c, sfd_uo.c, sj_rbf.c */
-void criware_803A09B4(MWSFDPLY* self);
 s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32 ch));
 
 void mwsfsfx_SfxErrCbFn(void* obj, const char* msg);
@@ -386,7 +385,7 @@ SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self) {
     sj = SJRBF_Create(self->ainfBuf, self->ainfBufSize, 0);
     if (sj == NULL) {
         MWSFSVM_Error("E201211 mwPlyCreate: can't create AddInfSJ");
-        criware_803A09B4(self);
+        mwPlyDestroy(self);
         return NULL;
     }
     return sj;

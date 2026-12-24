@@ -1308,8 +1308,8 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         bindLayoutAnimTransform(field_34, &field_3C, field_2C, "mf02_eq00_info_in.brlan");
         bindLayoutAnimTransform(field_34, &field_40, field_2C, "mf02_eq00_box_in.brlan");
         nw4r::lyt::Pane* root = field_34->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1);
-        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
+        IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
+        ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

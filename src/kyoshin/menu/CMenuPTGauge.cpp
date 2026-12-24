@@ -100,14 +100,8 @@ void CMenuPTGauge::Init() {
     bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, "mf71_battle70_party00_wait.brlan");
 
     // Retail: layout+0x10 is the root pane (GetRootPane inlines to this load).
-    // CDeviceFont::getFontInfo(1) returns an object whose vt+0x24
-    // (no explicit args) yields the u32 passed to ApplyFontToTxtPanes. The virtual
-    // call through CMenuPTGaugeFont makes MWCC emit retail's r12 dispatch.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    CMenuPTGaugeFont* fontObj =
-        static_cast<CMenuPTGaugeFont*>(CDeviceFont::getFontInfo(1));
-    u32 fontResult = fontObj->sf9();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
     mLayout->Animate(0);
     mLayout->UnbindAllAnimation();

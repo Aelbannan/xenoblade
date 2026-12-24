@@ -137,10 +137,10 @@ void setErrMesLanguage(s32 lang) {
     }
 
     if (changed) {
-        removePackFile("ahx");
-        removePackFile("chr");
+        CWorkSystemPack::removePackFile("ahx");
+        CWorkSystemPack::removePackFile("chr");
         s32 flag = (lang == 0);
-        registerPackFile("ahx/jp/ahx.pkh", flag);
-        registerPackFile("chr/jp/chr.pkh", flag);
+        CWorkSystemPack::registerPackFile("ahx/jp/ahx.pkh", flag);
+        CWorkSystemPack::registerPackFile("chr/jp/chr.pkh", flag);
     }
 }

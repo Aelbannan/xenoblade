@@ -3371,8 +3371,8 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf02_box02_inf_in.brlan");
         bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf02_box02_inf_info_in.brlan");
         nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1);
-        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
+        IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
+        ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
@@ -5882,8 +5882,8 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf02_box02_inf_in.brlan");
         bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf02_box02_inf_info_in.brlan");
         nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1);
-        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
+        IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
+        ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

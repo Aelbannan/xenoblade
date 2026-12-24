@@ -15,7 +15,6 @@
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkSystemPack.hpp"
-#include "monolib/device/CDeviceFileCri.hpp" // DevFile_SubstLangPath
 
 // Pack work-memory region handle.
 static u32 sWorkPackMemHandle = 0xFFFFFFFF;
@@ -23,11 +22,6 @@ static u32 sWorkPackMemHandle = 0xFFFFFFFF;
 CWorkSystemPack* sWorkSystemPackInstance;
 const char* const* spPkhFilenamesArray;
 const char* const* spStaticArcFilenames[2];
-
-extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
-                   u32* outEntryId, u32* outIndex, u32* outFileId);
-extern "C" void registerPackFile(const char* pName, int pPartitionId);
-extern "C" void registerArcFile(const char* pPath);
 
 // Base ctor runs in the init list (retail emits the plain __ct__11CWorkThread
 // bl with capacity 0); the class is novtable so the retail vtable is stored
@@ -65,25 +59,22 @@ CWorkSystemPack::~CWorkSystemPack() {
     sWorkSystemPackInstance = 0;
 }
 
-// Resolve a pack file id for pPath: first via the static lookup, then via the
-// item search (returns the file id << 11). Returns -1 if neither matched.
-// Static lookup: walk the singleton's circular pack-item list (head at
-// +0x1E8, nodes link via +0, item pointer at +8) and forward to the first
-// item's findFileEntry when the list is non-empty (retail unmangled reloc).
-s32 findPackFileId(const char* pName, const char* pPath) {
+// name-guess: CDeviceFileCri::getFileSize() returns the result. Size in bytes of
+// the file pPath, from the arcs or from the pack pName; -1 if neither holds it.
+s32 CWorkSystemPack::getPackFileSize(const char* pName, const char* pPath) {
     // Declared last-to-first: MWCC assigns stack slots in reverse declaration
     // order, so this yields retail's 0x8/0xc/0x10/0x14/0x18 slot layout.
-    u32 v18;  // 0x18
-    u32 v14;  // 0x14
-    u32 v10;  // 0x10
-    u32 vC;   // 0xc - file id
-    u32 v8;   // 0x8
+    const char* pkbPath; // 0x18
+    u32 sector;          // 0x14
+    u32 fileId;          // 0x10
+    u32 size;            // 0xc - bytes in an arc, sectors in a pack
+    void* data;          // 0x8
 
-    if (CWorkSystemPack::findPackResource(pPath, &v8, &vC)) {
-        return (s32)vC;
+    if (findPackResource(pPath, &data, &size)) {
+        return (s32)size;
     }
-    if (func_804DDD54(pName, pPath, (char**)&v18, &v14, &v10, &vC)) {
-        return (s32)(vC << 11);
+    if (findPackFile(pName, pPath, &pkbPath, &sector, &fileId, &size)) {
+        return (s32)(size << 11);
     }
     return -1;
 }
@@ -91,10 +82,9 @@ s32 findPackFileId(const char* pName, const char* pPath) {
 // Walk the pack list, comparing each item's base name against pName. Returns
 // the lookupFile() result (found flag) for the matching item, or 0 if no item
 // matches.
-// Retail symbol is unmangled - this helper has C linkage in the original.
 // Retail's addic/subfe setnz bool tail is the -O4,s (unit flag) signature.
-extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
-                   u32* outEntryId, u32* outIndex, u32* outFileId) {
+bool CWorkSystemPack::findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
+                                   u32* outEntryId, u32* outIndex, u32* outFileId) {
     PackItemListNode* sentinel;
     CPackItem* item;
     PackItemListNode* node;
@@ -117,12 +107,12 @@ extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPk
 // +0x1E8, nodes link via +0, item pointer at +8) and forward to the first
 // item's findFileEntry when the list is non-empty.
 // keeps retail's out-of-line bl - without it -inline auto
-// folds this small helper into findPackFileId below.
-bool CWorkSystemPack::findPackResource(const char* pName, void* pOut, u32* pFileId) {
+// folds this small helper into getPackFileSize above.
+bool CWorkSystemPack::findPackResource(const char* pPath, void** pOutData, u32* pOutSize) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     ArcItemList::iterator it = sys->mArcList.begin();
     if (it != sys->mArcList.end()) {
-        return (*it)->findFileEntry(pName, (void**)pOut, pFileId);
+        return (*it)->findFileEntry(pPath, pOutData, pOutSize);
     }
     return false;
 }
@@ -138,11 +128,10 @@ void CWorkSystemPack::SaveStaticArcFilenameStringPtr(const char* const* pFilenam
 }
 
 // Register one static pkh filename: pick the lowest partition index not yet
-// used by any pack item, construct the CPackItem (CRI partition id from the
-// caller), and push it onto the singleton's pack list (first free slot).
-extern "C" void registerPackFile(const char* pName, int pPartitionId) {
+// used by any pack item, construct the CPackItem, and push it onto the singleton's pack list (first free slot).
+void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
     // No local singleton copy: retail reloads sWorkSystemPackInstance (SDA) at each
-    // use site, keeping only pName/pPartitionId/i/newItem in callee-saved regs.
+    // use site, keeping only pName/langOverride/i/newItem in callee-saved regs.
     int i = 0;
     PackItemListNode* sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
     while (true) {
@@ -159,17 +148,17 @@ extern "C" void registerPackFile(const char* pName, int pPartitionId) {
         i++;
     }
 
-    CPackItem* newItem = new (CWorkThreadSystem::getWorkMem()) CPackItem(pName, i, pPartitionId);
+    CPackItem* newItem = new (CWorkThreadSystem::getWorkMem()) CPackItem(pName, i, langOverride);
 
     sWorkSystemPackInstance->mPackList.push_back(newItem);
 }
 
-// Register one static arc filename: normalize the path through DevFile_SubstLangPath,
+// Register one static arc filename: normalize the path through CDeviceFile::substLangPath,
 // construct a CArcItem from the work region, and push it onto the singleton's
 // arc list.
-extern "C" void registerArcFile(const char* pPath) {
+void CWorkSystemPack::registerArcFile(const char* pPath) {
     ml::FixStr<0x100> str = pPath;
-    DevFile_SubstLangPath(str.mString);
+    CDeviceFile::substLangPath(str.mString);
 
     const char* pStr = str.c_str();
     sWorkSystemPackInstance->mArcList.push_back(new (CWorkThreadSystem::getWorkMem()) CArcItem(pStr));
@@ -177,7 +166,7 @@ extern "C" void registerArcFile(const char* pPath) {
 
 // Remove the pack item whose base name matches pName from the pack list,
 // destroying the item (vtable+8 call) and unlinking its node.
-extern "C" void removePackFile(const char* pName) {
+void CWorkSystemPack::removePackFile(const char* pName) {
     PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
     PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
     while (it != end) {
@@ -212,7 +201,7 @@ bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
 }
 
 // Search the pack list for an item whose base name matches pName.
-int hasPackFile(const char* pName) {
+int CWorkSystemPack::hasPackFile(const char* pName) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     PackItemListNode* sentinel;
     PackItemListNode* node;
@@ -341,13 +330,13 @@ mFileHashTable(nullptr),
 mFileIds(nullptr),
 mFileDataOffsets(nullptr),
 mAdxPartitionId(partitionId),
-field_0x68(langOverride),
+mLangOverride(langOverride),
 mAhxAdxBuffer(nullptr),
 mLoadState(LOAD_STATE_NOT_LOADED),
 mFileReadFailed(0),
 mPackHeaderExternal(0),
 mIsAhxAdxFile(false),
-mWorkPackDataPtr(0),
+mWorkPackDataPtr(nullptr),
 mWorkPackDataSize(0) {
     // Check if the file is an adx/ahx pack file from the filename.
     if(std::strstr(name, "adx") != nullptr || std::strstr(name, "ahx") != nullptr){
@@ -384,18 +373,18 @@ void CPackItem::update(){
 
         if(CWorkSystemPack::findPackResource(mFilePath, &mWorkPackDataPtr, &mWorkPackDataSize) != 0){
             mPackHeaderExternal = 1;
-            mPackHeader = (PackHeader*)mWorkPackDataPtr;
+            mPackHeader = static_cast<PackHeader*>(mWorkPackDataPtr);
             setupHashTable();
         }else{
-            if((s32)field_0x68 >= 0){
-                DevFile_SetLangOverride(field_0x68);
+            if(mLangOverride >= 0){
+                CDeviceFile::setLangOverride(mLangOverride);
             }
             
             mFileHandle = CDeviceFile::readFile(sWorkPackMemHandle, mFilePath, this, 0, 0);
             CDeviceFile::setHandleParam(mFileHandle, mtl::MemManager::getHandleMEM2());
             
-            if((s32)field_0x68 >= 0){
-                func_eu_804521B0();
+            if(mLangOverride >= 0){
+                CDeviceFile::clearLangOverride();
             }
         }
 
@@ -406,7 +395,7 @@ void CPackItem::update(){
         mPkbFilename = mFilePath;
         ml::CPathUtil::removeExt(mPkbFilename);
         mPkbFilename += ".pkb";
-        DevFile_SubstLangPath(mPkbFilename.mString);
+        CDeviceFile::substLangPath(mPkbFilename.mString);
 
         mLoadState = LOAD_STATE_OPENED_PKH_FILE;
     }else if(mLoadState == LOAD_STATE_OPENED_PKH_FILE){
@@ -420,7 +409,7 @@ void CPackItem::update(){
         if(mIsAhxAdxFile){
             if(CWorkSystemPack::isPackLoadIdle(this) == 0) return;
             u32 bufferSize = ((mPackHeader->mFiles + 1) * 2 + 0x11a) & ~3;
-            mAhxAdxBuffer = (u8*)mtl::MemManager::allocate_head(CWorkThreadSystem::getWorkMem(), bufferSize, 4);
+            mAhxAdxBuffer = (ADXF_PTINFO*)mtl::MemManager::allocate_head(CWorkThreadSystem::getWorkMem(), bufferSize, 4);
             ADXF_LoadPartitionNw(mAdxPartitionId, mPkbFilename.c_str(), nullptr, mAhxAdxBuffer);
             mLoadState = LOAD_STATE_LOADING_AHX_ADX_FILE;
         }else{
@@ -435,7 +424,7 @@ void CPackItem::update(){
 
 /* Looks up a file by name in the pack's hash table.
    On success, returns true and fills outPkbPath, outEntryId, outIndex, and outFileId. */
-bool CPackItem::lookupFile(const char* filename, char** outPkbPath, u32* outEntryId, u32* outIndex, u32* outFileId){
+bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* outEntryId, u32* outIndex, u32* outFileId){
     if(mPackHeader == nullptr){
         return false;
     }

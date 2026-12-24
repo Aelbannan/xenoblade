@@ -767,7 +767,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout, &mpAnim0, mArcResAcc, "mf30_qst_all_in.brlan");
         bindLayoutAnimTransform(mpLayout, &mpAnim1, mArcResAcc, "mf30_qst_all_info_in.brlan");
         ApplyFontToTxtPanes(mpLayout->GetRootPane(),
-                            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
+                            CDeviceFont::getFontInfo(1)->getFont());
         ShowOpenAnim();
         mpLayout->Animate(0);
 

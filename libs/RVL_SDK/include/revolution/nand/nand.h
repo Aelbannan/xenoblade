@@ -135,7 +135,7 @@ typedef struct NANDBanner {
     wchar_t title[NAND_BANNER_TITLE_MAX];               // at 0x20
     wchar_t subtitle[NAND_BANNER_TITLE_MAX];            // at 0x60
     u8 bannerTexture[0x6000];                           // at 0xA0
-    u8 iconTexture[0x1200][NAND_BANNER_ICON_MAX_FRAME]; // at 0x60A0
+    u8 iconTexture[NAND_BANNER_ICON_MAX_FRAME][0x1200]; // at 0x60A0
 } NANDBanner;
 
 s32 NANDCreate(const char* path, u8 perm, u8 attr);

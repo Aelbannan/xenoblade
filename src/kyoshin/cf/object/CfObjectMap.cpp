@@ -238,7 +238,7 @@ void cf::CfObjectMap::updateEvents() {
         if (this->mIdData != 0) {
             this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
             this->mNodePool.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
-            this->mNodePool.initFromConfig((u8*)this->mIdData);
+            this->mNodePool.initFromConfig(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
         if (this->mMpfData != 0) {
             if (this->mMpf.initMpfSystem((UnkDesc8047BB54*)this->mMpfData,

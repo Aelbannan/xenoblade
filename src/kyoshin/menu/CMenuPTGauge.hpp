@@ -54,22 +54,6 @@ public:
     s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
 };
 
-// Minimal abstract mirror of the font object returned by
-// CDeviceFont::getFontInfo. Its slot 9 sits at vtable offset 0x24 and
-// returns the u32 bound into the gauge's font pane. Never instantiated (no
-// ctor), so no vtable is emitted; declaring the call as a genuine virtual
-// member makes MWCC emit retail's native r12 dispatch sequence.
-struct CMenuPTGaugeFont {
-    virtual void sf2() = 0;
-    virtual void sf3() = 0;
-    virtual void sf4() = 0;
-    virtual void sf5() = 0;
-    virtual void sf6() = 0;
-    virtual void sf7() = 0;
-    virtual void sf8() = 0;
-    virtual u32 sf9() = 0; // vtable offset 0x24
-};
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Global pointer to the active CMenuPTGauge instance (sda21-relative in retail).
 

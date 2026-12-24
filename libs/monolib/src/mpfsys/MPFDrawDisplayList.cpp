@@ -752,7 +752,8 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                         placed[bit >> 5] |= 1 << (bit & 31);
                     }
                 } else {
-                    s32 bit = (col + slot->part / 10 * squares) * squares + row;
+                    s32 line = (col + slot->part / 10 * squares) * squares;
+                    s32 bit = line + row;
                     placed[bit >> 5] |= 1 << (bit & 31);
                 }
                 f32 reachSq = (slot->range + diagonal) * (slot->range + diagonal);
@@ -774,7 +775,8 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
             f32 squareZ = j * size + baseZ;
             dz = squareZ - viewZ;
             for (s32 level = 0; level < levels; level++) {
-                s32 bit = (i + level * squares) * squares + j;
+                s32 line = (i + level * squares) * squares;
+                s32 bit = line + j;
                 if (placed[bit >> 5] & (1 << (bit & 31))) {
                     continue;
                 }
@@ -831,7 +833,8 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     case MPFDrawItem::SCATTER_GRID:
                     default:
                         for (s32 k = 0; k < num; k++) {
-                            s32 spot = (j + (i + gridSum) + (density * ((density >> 1) + 1) + 1) * (k + first)) % count;
+                            s32 step = density * ((density >> 1) + 1) + 1;
+                            s32 spot = (j + (i + gridSum) + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset;
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset;
                             if (walkDrawCells()) break;
@@ -839,7 +842,8 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                         break;
                     case MPFDrawItem::SCATTER_JITTER:
                         for (s32 k = 0; k < num; k++) {
-                            s32 spot = (j + (i + gridSum) + (density * ((density >> 1) + 1) + 1) * (k + first)) % count;
+                            s32 step = density * ((density >> 1) + 1) + 1;
+                            s32 spot = (j + (i + gridSum) + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset - 0.25f * interval +

@@ -10,12 +10,12 @@
 #include "monolib/math/CRect16.hpp"
 #include "monolib/core/CViewRoot.hpp"
 #include <revolution/GX.h>
+#include <revolution/VI.h>
+#include <criware/cri_adxt.h>
 #include <cstring>
 
 using namespace mtl;
 using namespace ml;
-
-// CRI Sofdec player API (mwPly*) declarations live in CLibCriMoviePlay.hpp.
 
 // Singleton instance pointer (sbss: spCLibCriMoviePlayInstance). Alias keeps the human
 // name in source while MWCC emits the retail linker symbol.
@@ -27,22 +27,6 @@ CLibCriMoviePlay* spCLibCriMoviePlayInstance = nullptr;
 extern "C" {
     extern f32 identity__Q22ml6CMat34[12]; // ml::CMat34::identity matrix
 }
-
-// External function declarations
-extern "C" {
-    // GX cache (typed like CScnBloom / CView -- void* erased at codegen)
-    // CGXCache::setBlendState / CGXCache::resetGXStateA are real members.
-    //
-
-    // Memory manager
-
-    // CDeviceVI::isTvFormatPal: real static member.
-
-
-    // CRT
-
-}
-
 
 // ============================================================================
 // Constructor (us-8045dcb0)
@@ -189,33 +173,26 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     MovieEntry* entry = CLibCriMoviePlay::findFreeMovieEntry();
     if (entry == nullptr) return -1;
 
-    // Fill the inline cprm block (retail zeroes the tail word first, then
-    // writes cprm[0..5] in order). zero/one stay live as shared constants.
-    u32 zero = 0;
-    u32 one = 1;
-    entry->mCprmReserved8 = zero;
-    entry->mCprmMode = one;
-    entry->mCprmFormat = 0x5B8D80;
-    entry->mCprmWidth = 0x280;
-    entry->mCprmHeight = 0x1C8;
-    entry->mCprmType = 2;
-    entry->mCprmFlags = one;
+    entry->mCrePrm.compoMode = 0;
+    entry->mCrePrm.fmt = 1;
+    entry->mCrePrm.maxBps = 6000000;
+    entry->mCrePrm.width = 640;
+    entry->mCrePrm.height = 456;
+    entry->mCrePrm.numFrm = 2;
+    entry->mCrePrm.maxStm = 1;
 
     // Calculate the CRI work area size and allocate it (16-aligned)
-    u32 workSize = mwPlyCalcWorkCprmSfd(&entry->mCprmMode);
-    entry->mWorkSize = workSize;
+    entry->mCrePrm.workSiz = mwPlyCalcWorkCprmSfd(&entry->mCrePrm);
+    entry->mCrePrm.work = static_cast<u8*>(
+        MemManager::allocate_tail(allocHandle, entry->mCrePrm.workSiz, 0x20));
 
-    u8* workBuf = static_cast<u8*>(
-        MemManager::allocate_tail(allocHandle, workSize, 0x20));
-    entry->mWorkBuf = workBuf;
-
-    if (workBuf == nullptr) {
+    if (entry->mCrePrm.work == nullptr) {
         CLibCriMoviePlay::releaseMovieEntry(entry, 0);
         return -1;
     }
 
     // Create the CRI player and register the movie name
-    entry->mPlyHandle = criware_8039FF34(&entry->mCprmMode);
+    entry->mPlyHandle = mwPlyCreateSofdec(&entry->mCrePrm);
 
     entry->mFilenameLen = strlen(filename);
     strcpy(entry->mFilename, filename);
@@ -293,24 +270,24 @@ void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
         if (entry == nullptr || entry == cur) {
             // Destroy CRI player handle
             if (cur->mPlyHandle != nullptr) {
-                criware_803A09B4(cur->mPlyHandle);
+                mwPlyDestroy(cur->mPlyHandle);
                 cur->mPlyHandle = nullptr;
             }
 
             // Handle different action states
             if (cur->mAction == 0 || cur->mAction == 3) {
                 // Free work buffer and save texture state
-                if (cur->mWorkBuf != nullptr) {
-                    MemManager::deallocate(cur->mWorkBuf);
-                    cur->mWorkBuf = nullptr;
+                if (cur->mCrePrm.work != nullptr) {
+                    MemManager::deallocate(cur->mCrePrm.work);
+                    cur->mCrePrm.work = nullptr;
                 }
                 cur->mSavedTexBufY = cur->mTexBufY;
                 cur->mSavedTexBufCbCr = cur->mTexBufCbCr;
             } else if (cur->mAction == 2) {
                 // Free work buffer (alternate-buffer mode)
-                if (cur->mWorkBuf != nullptr) {
-                    MemManager::deallocate(cur->mWorkBuf);
-                    cur->mWorkBuf = nullptr;
+                if (cur->mCrePrm.work != nullptr) {
+                    MemManager::deallocate(cur->mCrePrm.work);
+                    cur->mCrePrm.work = nullptr;
                 }
             }
         }
@@ -521,15 +498,13 @@ void CLibCriMoviePlay::wkUpdate() {
 // ============================================================================
 bool CLibCriMoviePlay::wkStandbyLogin() {
     // Initialize SFD effects with the TV-format frame rate
-    u32 fxData[8];
-    memset(fxData, 0, 0x20);
+    MwsfdInitPrm prm;
+    memset(&prm, 0, sizeof(prm));
 
-    float frameRate = CDeviceVI::isTvFormatPal()
-                      ? 50.0f : 59.94f;
-    *(float*)fxData = frameRate;
-    fxData[3] = 1;
+    prm.fps = CDeviceVI::isTvFormatPal() ? 50.0f : 59.94f;
+    prm.decSvr = 1;
 
-    mwPlyInitSfdFx(fxData);
+    mwPlyInitSfdFx(&prm);
 
     // Call base class login
     return CWorkThread::wkStandbyLogin();
@@ -591,16 +566,15 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
     for (u32 i = 0; i < 4; i++) {
         if (entry->mPlyHandle != nullptr) {
             if (entry->mActive) {
-                // Current frame info block from CRI ([0] = frame tag)
-                u32 frameData[0x28];
-                mwPlyGetCurFrm(entry->mPlyHandle, frameData);
+                MwlSfdFrmInf frame;
+                mwPlyGetCurFrm(entry->mPlyHandle, &frame);
 
-                if (frameData[0] != 0) {
+                if (frame.bufAdr != nullptr) {
                     // Texture setup needed while either plane buffer is missing
                     if (entry->mTexBufCbCr == nullptr || entry->mTexBufY == nullptr) {
                         // Derive texture dimensions: half-resolution planes,
                         // each dimension rounded up to a multiple of 32.
-                        s32 wRaw = frameData[3];
+                        s32 wRaw = frame.width;
                         s32 wRem = (wRaw / 2) & 0x1F;
                         s32 wHalf = wRaw / 2;
                         if (wRem != 0) {
@@ -609,13 +583,13 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                         u32 tRem = (wHalf * 2) & 0x1F;
                         u32 texW = (wHalf * 2) & 0x1FFFF;
                         u32 cw = wHalf & 0xFFFF;
-                        u32 ch = ((s32)frameData[4] / 2) & 0xFFFF;
+                        u32 ch = (frame.height / 2) & 0xFFFF;
                         if (tRem != 0) {
                             texW = texW + 0x20 - tRem;
                         }
 
                         entry->mTexWidth = texW;
-                        entry->mTexHeight = frameData[4];
+                        entry->mTexHeight = frame.height;
 
                         if (entry->mTexBufY == nullptr) {
                             entry->mTexBufYSize = GXGetTexBufferSize(
@@ -691,7 +665,7 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                         if (entry->mTexBufY != nullptr) {
                             mwPlyFxSetOutBufPitchHeight(entry->mPlyHandle,
                                                         entry->mTexWidth, entry->mTexHeight);
-                            mwPlyFxCnvFrmY84C44(entry->mPlyHandle, frameData,
+                            mwPlyFxCnvFrmY84C44(entry->mPlyHandle, &frame,
                                                 entry->mTexBufY, entry->mTexBufCbCr);
                             DCFlushRangeNoSync(entry->mTexBufY, entry->mTexBufYSize);
                             DCFlushRangeNoSync(entry->mTexBufCbCr, entry->mTexBufCbCrSize);
@@ -715,25 +689,24 @@ void CLibCriMoviePlay::viAfterDrawDone() {
 // Calculates required work buffer size for movie playback
 // ============================================================================
 int CLibCriMoviePlay::getMovieWorkSize() {
-    // Set up temporary cprm structure (0x4C bytes on the stack)
-    u32 cprm[0x13];
-    memset(cprm, 0, 0x4C);
+    MwsfdCrePrm prm;
+    memset(&prm, 0, sizeof(prm));
 
-    cprm[8] = 0;
-    cprm[0] = 1;       // format
-    cprm[1] = 0x5B8D80; // mode
-    cprm[2] = 0x280;   // width 640
-    cprm[3] = 0x1C8;   // height 456
-    cprm[4] = 2;       // type
-    cprm[5] = 1;       // flags
+    prm.compoMode = 0;
+    prm.fmt = 1;
+    prm.maxBps = 6000000;
+    prm.width = 640;
+    prm.height = 456;
+    prm.numFrm = 2;
+    prm.maxStm = 1;
 
-    u32 size = mwPlyCalcWorkCprmSfd(cprm);
+    u32 size = mwPlyCalcWorkCprmSfd(&prm);
     return size + 0x100;
 }
 
 // Pauses or resumes one entry's player from its own flags and the global counter.
 inline void CLibCriMoviePlay::updatePause(MovieEntry* entry) {
-    MwPly* ply = entry->mPlyHandle;
+    MWSFDPLY* ply = entry->mPlyHandle;
     int pause = 0;
     if (entry->mPauseOverride || entry->mGlobalPause || sInstance->mPauseCounter != 0) {
         pause = 1;

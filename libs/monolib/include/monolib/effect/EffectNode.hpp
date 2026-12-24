@@ -3,6 +3,7 @@
 #include <types.h>
 
 struct Vec;
+struct CResEntry;
 struct EffectScene; // pooled chain element (EffectScene.hpp)
 struct CSchedule;
 struct CEffectObj;
@@ -41,5 +42,5 @@ struct EffectNode {
     // GX material passes run by the render dispatch before a chain is drawn.
     void EffFxPushPolyPass();
     void EffFxPushPalettePass();
-    void renderDispatch(void* arg);
+    void renderDispatch(CResEntry* res);
 };

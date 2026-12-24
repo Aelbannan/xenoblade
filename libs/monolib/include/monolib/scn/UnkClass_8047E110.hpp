@@ -164,7 +164,6 @@ public:
     s32 findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance);
     s32 resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
     s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
-    s32 collectGroupLinks(u16* out, const u16* list, s32 count, s32 region, s32 node);
     bool scanNeighbors(const ScnWalkNode* node, s32 value, s32 slotSel);
     s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
     void getNodeCenter(ml::CVec3* out, const ScnWalkNode* node); // name-guess; stripped in retail

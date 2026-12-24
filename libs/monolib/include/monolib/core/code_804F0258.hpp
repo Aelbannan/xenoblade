@@ -12,12 +12,12 @@
 // index (negative: none) and wrap mode, plus the texture scroll/repeat the
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
 // The node-walk renderers in code_804CC2B8 build one on the stack.
-struct CTexLoader;
+struct CResEntry;
 
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
-    void init(CTexLoader* tex, s8 index) {
-        mTex = tex;
+    void init(CResEntry* res, s8 index) {
+        mTex = res;
         mIndex = index;
         mWrap = GX_CLAMP;
         mTrans.set(0.0f, 0.0f, 0.0f);
@@ -42,7 +42,7 @@ struct TexMtxSrc {
         return mMtx;
     }
 
-    CTexLoader* mTex; // 0x00
+    CResEntry* mTex; // 0x00 resource the texture belongs to
     s8 mIndex;        // 0x04
     GXTexWrapMode mWrap; // 0x08 SchedTexLoadCached wrap mode
     ml::CVec3 mTrans; // 0x0C texture scroll

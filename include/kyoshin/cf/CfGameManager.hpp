@@ -4,6 +4,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
+#include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
 #include "monolib/mpfsys/code_8047BB54.hpp"
@@ -145,7 +146,7 @@ namespace cf{
         //between CObjectParam - CfObjectMove
         //likely player character object array, seems to always store pointers
         //to CfObjectPc objects except pointing at the 4th vtable
-        CfObjectMove* unk94[3];
+        mtl::fixed_array<CfObjectMove*, 3> unk94;
         CfMapEffectManager* unkA0; // map-effect manager (releaseHandle on map change)
         // opaque widget-list block torn down by func_80186664 (u8* ABI; the
         // func_80186D20 helper also takes void*), so keep the member as u8*.
@@ -166,12 +167,13 @@ public:
     static void queueBdatTextA(u32 first, u32 second, u8 enabled, float value);
     static void queueBdatTextB(u32 first, u32 second, f32 value);
     static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
-    void* getSelf();
     ~CfGameManager();
     void resetManagerState();
     void func_8007C6C0(CScn* scene);
     void* func_8007C8C8();
     static bool isGameFlagEnabled();
+    // Retail callers evaluate getInstance() first, then pass only the mask.
+    static bool isGameFlagMaskSet(u32 mask);
     static void func_8007CBEC();
     void updateCameraState();
     static void updatePresentationTick();
@@ -186,7 +188,6 @@ public:
     static void func_8007DCB8();
     static u32 getBdatEntryColumn(u32 row, u32 column);
     static bool syncBdatDataCache(s32 value, s32* current, u32 size);
-    u32 getField18Value();
     static u32 syncFieldData(u32 value, bool searchEntries);
     static void recoverFieldState(bool alternate);
     static void fadeOutGameEffects();
@@ -195,11 +196,7 @@ public:
     static void clearGameFlagMask(u32 mask);
     static u32 getBdatIndexMapping(u32 value);
     static bool transferMemberEquipment(u16 charId, u32 joining);
-    // Gem-slot access through the item's ItemImpl (count / record / id).
-    static u16 getGemSlotNum(CItemData* item);
     static void resetItemGroupState(u16 dataId);
-    static CItemRec* getGemSlot(CItemData* item, u32 idx);
-    static u32 getGemSlotId(CItemData* item, int idx);
     static void syncItemGroups();
     static void func_8007F1FC(void* inList, s32 mode);
     static void setupBattleCamera(u32 charId, u32 itemId);
@@ -241,10 +238,12 @@ public:
     // Fill a pc spawn record for character `charId` (mode: equip slots vs
     // base part rows; flag: weapon id column).
     static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag);
-    static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
+    static u32 packThreeFieldIds(u32 first, u32 second, u32 third) {
+        return 0x38000000 | (first << 20) | (second << 10) | third;
+    }
     static CfObject* createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth);
     static CfObject* createPlayerEffectInstance(u32 firstKey, u32 secondKey);
-    CfTFile* getManagerObjectA8();
+    CfTFile* getManagerObjectA8() { return mFiles[2]; }
     // Creates the area's work/effect object for a gimmick or effect id (r3);
     // the second argument is always 0 at the call sites.
     static CfObject* createBattleActor(u32 id, u32 mode);
@@ -310,20 +309,23 @@ public:
     static u32 getGlobalWord64184();
     static void setGlobalByte64298(u32 value);
     static void clearGlobalState(u32 first, u32 second, bool special);
-    static bool isFlag20Set();
-    static bool isFlag10Set();
-    static void enableFlag10();
+    static bool isFlag20Set() { return (gmGameFlags.mBits & 0x20) != 0; }
+    static bool isFlag10Set() { return (gmGameFlags.mBits & 0x10) != 0; }
+    static void enableFlag10() { gmGameFlags.mBits |= 0x10; }
     static void toggleFlag10(u32 first, u32 second, u32 third);
-    static void enableFlag20();
+    static void enableFlag20() { gmGameFlags.mBits |= 0x20; }
     static void func_8008360C();
-    static u32 packTwoFieldIds(u32 first, u32 second);
+    static u32 packTwoFieldIds(u32 first, u32 second) {
+        u32 result = first << 20;
+        result |= 0x58000000;
+        return (second << 10) | result;
+    }
     static void func_8008372C(const char* first, const char* second, u32 value);
-    static void enableFlag40();
+    static void enableFlag40() { gmGameFlags.mBits |= 0x40; }
     static void notifyFieldChange(const char* text);
     static void func_800838F4(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static bool compareFloatVectors(const ml::CCol4& first, const ml::CCol4& second);
-    static void setPackedSlotId(CfObjectMove* obj, u16 index, u32 offset);
-    static void disableFlag20();
+    static void disableFlag20() { gmGameFlags.mBits &= ~0x20; }
     static void queueSceneEventA(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void queueSceneEventB(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void queueSceneEventC(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float yaw);
@@ -408,9 +410,3 @@ cf::CfObject* firstObjB68();
 cf::CfObject* nextObjB48(cf::CfObject* obj);
 cf::CfObject* nextObjB68(cf::CfObject* obj);
 
-// Object setup helpers (defined in CfGameManager.cpp).
-bool isGameFlagMaskSet(u32 mask);
-void setObjectFlags64(cf::CfObject* obj, u32 flags);
-void attachObjectText(cf::CfObject* obj, const char* text, u32 value);
-void setObjectItemId(cf::CfObject* obj, u16 value);
-void setObjectFieldA8(cf::CfObjectEff* eff, ResInfoEntry* source);

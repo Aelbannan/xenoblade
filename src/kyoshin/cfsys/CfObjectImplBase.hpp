@@ -27,8 +27,8 @@ public:
         if (enable) mFlags |= mask;
         else mFlags &= ~mask;
     } // +0x30
-    virtual void clearObjectMask8(u32 mask) { mFlags &= ~mask; } // +0x34
-    virtual void clearObjectFlagsAll() { mFlags = 0; } // +0x38
+    virtual void clearObjectFlags(u32 mask) { mFlags &= ~mask; } // +0x34
+    virtual void clearObjectFlags() { mFlags = 0; } // +0x38
     virtual u32 getObjectFlags() { return mFlags; } // +0x3C
     // The weak copy that survives sits after its first caller, in pluginUi.
     virtual bool hasAnyFlags(u32 mask) { return (mFlags & mask) != 0; } // +0x40
@@ -41,8 +41,10 @@ public:
     virtual void dispatchObjectFunc56() { mObject->CfObject_getHeightDiff(); } // +0x5C
     virtual void dispatchObjectFunc46(CActInput* arg) { mObject->CfObject_setMoveTargetPtr(arg); } // +0x60
     virtual void dispatchObjectFunc48() { mObject->CfObject_getCurrentTarget(); } // +0x64
-    virtual void* dispatchObjectFunc52b(const char* name) { return mObject->CfObject_findNodeMatrix(name); } // +0x68
-    virtual void dispatchObjectFunc53(u32 arg) { mObject->CfObject_getIndexedNodeMatrix(arg); } // +0x6C
+    // Two overload sets, this one and clearObjectFlags: retail emits their members in declaration
+    // order, and all other virtuals of the class in reverse. name-guess
+    virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->CfObject_findNodeMatrix(name); } // +0x68
+    virtual ml::CMat34* getNodeMatrix(u32 idx) { return mObject->CfObject_getIndexedNodeMatrix(idx); } // +0x6C
     virtual void rebindHandler(u32 id) = 0; // +0x70
     virtual void startDispatch() = 0; // +0x74
     virtual void sweepReposition() = 0; // +0x78

@@ -76,14 +76,16 @@ namespace ml{
             mLength = 0;
         }
 
-        void operator=(const FixStr<N>& str){
+        FixStr<N>& operator=(const FixStr<N>& str){
             mLength = std::strlen(str.c_str());
             std::strcpy(mString, str.c_str());
+            return *this;
         }
 
-        void operator=(const char* str){
+        FixStr<N>& operator=(const char* str){
             mLength = std::strlen(str);
             std::strcpy(mString, str);
+            return *this;
         }
 
         void format(const char* format, ...);
@@ -113,6 +115,10 @@ namespace ml{
 
         char operator[](int index) {
             return mString[index];
+        }
+
+        operator const char*() const {
+            return mString;
         }
 
         const char* c_str() const {

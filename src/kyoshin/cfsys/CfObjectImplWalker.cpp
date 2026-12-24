@@ -484,7 +484,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     }
                 }
             } else {
-                clearObjectMask8(0x10000);
+                clearObjectFlags(0x10000);
             }
             if (actor->unk64 & 8) {
                 cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
@@ -930,7 +930,7 @@ reset:
         mField38C = 0;
         mField390 = 0;
         mField398 = 0;
-        clearObjectMask8(0x8000);
+        clearObjectFlags(0x8000);
         return 0;
     }
 }
@@ -1108,7 +1108,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
         mField390 = 0;
         mField394 = 0;
         mField398 = 0;
-        clearObjectMask8(0x80000);
+        clearObjectFlags(0x80000);
         break;
     }
     return 1;

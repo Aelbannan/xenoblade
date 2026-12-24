@@ -2,7 +2,9 @@
 
 #include <types.h>
 #include "kyoshin/KyoshinHeap.hpp"
+#include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/FixStr.hpp"
+#include "monolib/vm/yvm2.h"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
@@ -21,8 +23,19 @@ class CfScript : public IWorkEvent {
     friend class CfScriptManager;
 public:
     // 0x00: IWorkEvent vtable pointer, installed by the real constructor.
-    CfScript();
-    virtual ~CfScript();
+    CfScript() {
+        mName[0] = '\0';
+        mNameLen = 0;
+        mFileHandle = nullptr;
+        mFlags = 0;
+        mVmContext = nullptr;
+        mWaitCount = 0;
+    }
+    virtual ~CfScript() {
+        if (this != nullptr) {
+            // Cleanup if needed
+        }
+    }
 
     // Async file-read completion (retail OnFileEvent__8CfScriptFP10CEventFile).
     virtual bool OnFileEvent(CEventFile* event);
@@ -70,31 +83,108 @@ public:
     CfScript mScripts[3]; // 0x00, 0x58, 0xB0 (total 0x108)
 
     // Script loading thunks for each slot.
-    // Retail `bl`-thunks forward this+name to CfScript::LoadScript; `-inline noauto`
-    // keeps them out of line without an explicit per-function directive.
-    bool loadSlotZero(const char* name);  // load slot 0 (this == &mScripts[0])
-    bool CfScript_PutSlot1(const char* name);  // load slot 1 (offset 0x58)
-    bool CfScript_PutSlot2(const char* name);  // load slot 2 (offset 0xB0)
+    bool loadSlotZero(const char* name) {
+        return mScripts[0].LoadScript(name);
+    }
+    bool CfScript_PutSlot1(const char* name) {
+        CfScript* script = &mScripts[1];
+        return script->LoadScript(name);
+    }
+    bool CfScript_PutSlot2(const char* name) {
+        CfScript* script = &mScripts[2];
+        return script->LoadScript(name);
+    }
 
     // Set "ready" flag on each slot
-    void CfScript_SetFlag0();  // set flag on slot 0
-    void CfScript_SetFlag1();  // set flag on slot 1
-    void CfScript_SetFlag2();  // set flag on slot 2
+    void CfScript_SetFlag0() {
+        mScripts[0].mFlags |= 0x4;
+    }
+    void CfScript_SetFlag1() {
+        mScripts[1].mFlags |= 0x4;
+    }
+    void CfScript_SetFlag2() {
+        mScripts[2].mFlags |= 0x4;
+    }
 
     // Sleep VM thread for slot 2 if flag set
-    void CfScript_SleepSlot2();
+    void CfScript_SleepSlot2() {
+        CfScript& script = mScripts[2];
+        if (script.mFlags & 0x20) {
+            if (script.mVmContext != nullptr) {
+                vmThreadSleepAll(script.mVmContext);
+            }
+        }
+    }
 
     // Reset/cleanup functions for each slot
-    void CfScript_ClearSlot0();  // reset slot 0
-    void CfScript_ClearSlot1();  // reset slot 1
-    void CfScript_ClearSlot2();  // reset slot 2
+    void CfScript_ClearSlot0() {
+        CfScript& script = mScripts[0];
+
+        if (script.mFileHandle != nullptr) {
+            CDeviceFile::cancel(script.mFileHandle);
+            script.mFileHandle = nullptr;
+        }
+
+        if (script.mFlags & 0x8) {
+            if (script.mVmContext != nullptr) {
+                vmUnlink(script.mVmContext);
+            }
+        }
+
+        script.mWaitCount = 0;
+        script.mFlags = 0;
+        script.mName[0] = '\0';
+        script.mNameLen = 0;
+    }
+    void CfScript_ClearSlot1() {
+        CfScript& script = mScripts[1];
+
+        if (script.mFileHandle != nullptr) {
+            CDeviceFile::cancel(script.mFileHandle);
+            script.mFileHandle = nullptr;
+        }
+
+        if (script.mFlags & 0x8) {
+            if (script.mVmContext != nullptr) {
+                vmUnlink(script.mVmContext);
+            }
+        }
+
+        script.mWaitCount = 0;
+        script.mFlags = 0;
+        script.mName[0] = '\0';
+        script.mNameLen = 0;
+    }
+    void CfScript_ClearSlot2() {
+        CfScript& script = mScripts[2];
+
+        if (script.mFileHandle != nullptr) {
+            CDeviceFile::cancel(script.mFileHandle);
+            script.mFileHandle = nullptr;
+        }
+
+        if (script.mFlags & 0x8) {
+            if (script.mVmContext != nullptr) {
+                vmUnlink(script.mVmContext);
+            }
+        }
+
+        script.mWaitCount = 0;
+        script.mFlags = 0;
+        script.mName[0] = '\0';
+        script.mNameLen = 0;
+    }
 
     // Main update and exec
     void updateScript();
     void resetScripts();
     // Memberized from the former free CfScript_TestFlags.
     // name-guess: TestFlags
-    u32 TestFlags(int index, int mask);
+    u32 TestFlags(int index, int mask) {
+        CfScript& script = mScripts[index];
+        u32 result = script.mFlags & mask;
+        return result != 0;
+    }
 
     // File-owned state defined in CfScript.cpp.
     static ml::FixStr<64> sPathBuffer;
@@ -104,7 +194,6 @@ public:
 
 // Free entry points defined in CfScript.cpp (they wrap the singleton).
 void CfScript_InitPath(int);
-ml::FixStr<64>* CfScript_CopyName(ml::FixStr<64>* dest, const char* src);
 void CfScript_InitMgr();
 void CfScript_UpdateMgr();
 void CfScript_ResetMgr();

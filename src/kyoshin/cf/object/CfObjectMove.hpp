@@ -291,6 +291,12 @@ namespace cf {
         s8 field_6CE;           // 0x6CE
         s8 field_6CF;            // 0x6CF
         u16 mGroupId;           // 0x6D0-0x6D1 group id (high 12 bits) / slot (low nibble); ctor stores 0
+        // name-guess: group id and slot nibble.
+        void setGroupId(u16 index, u32 slot) {
+            u32 value = index * 16;
+            value += slot;
+            mGroupId = value;
+        }
         u8 _6D2[2];             // 0x6D2-0x6D3
         CScnItemAnim* mField6D4; // 0x6D4-0x6D7 anim item (initMcaFile of mField708)
         CScnItemAnim* mField6D8; // 0x6D8-0x6DB anim item (CScn::createItemAnim)

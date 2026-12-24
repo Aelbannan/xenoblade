@@ -7889,3 +7889,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - cri_cvfs is built with -ipa file (cvFsOpen 43 to 0 rows, cvFsGetFileSize 21 to 0). sfd_lib of the same library already needs the flag for its function order. `cvfs_init_cnt` is global now: with the flag an unused static is dropped and .bss moves; JP's symbols list it as global.
 - snd_SoundPlayerAlloc.cpp removed: from another SDK version, no caller, no symbol in any region. Its declarations stay in snd_SoundPlayer.h, because removing them changes the number in `__arraydtor$6217`.
 - mpv_umc MPVUMC_Intra matches with the macroblock position passed to mpvumc_CalcOfst. mwsfcre_CreateSfd 138 to 4 (`mwsfcre_CreateSkg` is a guessed name). mpv_mcy OneRefV2 reads the first word of case 2 as a halfword, as mpv_mc does.
+
+## Batch 53 (2026-12-24, lane w4 round 4)
+
+- `-inline noauto` was our workaround in 26 units. With the default flags everything matches when about 100 small functions are members or header inlines, where retail has their copies, and the stretches retail compiled with inlining off are marked (CfGameManager 2, CfRes 2, CfScript 1, IResInfo 1). CfRes finished.
+- Retail probably marked single functions rather than stretches: an inline member inside a stretch still expands what it calls. The stretch form is kept because it needs one pragma instead of a hundred.
+- FixStr: both operator= return the string, there is an operator const char*, CPathUtil::removeExt returns bool. Several free helpers were these operators.
+- Doubted: `CFileHandle* none = NULL` compared in two CfRes functions (retail compares with a variable that is zero). `&manager->unk94[0];` as a bare statement in CfGameManager (retail makes the operator call and drops the result).
+- CfGameManager has 352 of 352 functions and stays open: 46 extab bytes, a stripped function between createMapObjectInstance and createPlayerEffectInstance made an object with a CfObjectImplObj driver. No evidence for its body.
+- CriWare -ipa file, measured over 150 units by w7: 9 need it and have it, 21 would lose functions, so it stays a flag per file.

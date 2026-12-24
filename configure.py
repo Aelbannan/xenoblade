@@ -459,7 +459,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/CBdat.cpp"),
             Object(Matching, "kyoshin/plugin/ocBdat.cpp"),
             Object(NonMatching, "kyoshin/plugin/ocUnit.cpp"),
-            Object(Matching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 4"]),
+            Object(Matching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CTaskGameCf.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTaskGameEff.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
@@ -478,16 +478,16 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginCam.cpp"),
             Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginPad.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-inline noauto", "-func_align 4"]),
-            Object(Matching, "kyoshin/cf/IResInfo.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-func_align 4"]),
+            Object(Matching, "kyoshin/cf/IResInfo.cpp"),
+            Object(Matching, "kyoshin/cf/CfScript.cpp"),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(Matching, "kyoshin/cf/CfTime.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/cf/CfGameManager.cpp"),
             Object(Matching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveBase.cpp"),
             # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail
@@ -497,8 +497,8 @@ config.libs = [
             # every caller (dead-stripped by mwld).
             Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlNpc.cpp"),
-            Object(Matching, "kyoshin/cf/CtrlPad.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "kyoshin/cf/CtrlPc.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CtrlPad.cpp"),
+            Object(NonMatching, "kyoshin/cf/CtrlPc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlRemote.cpp"),
             Object(Matching, "kyoshin/cf/code_8009D2CC.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp"),
@@ -509,7 +509,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/object/CfObjectColl.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectEff.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
-            Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.
+            Object(NonMatching, "kyoshin/code_800B06A4.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectMap.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectModel.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectMove.cpp"),
@@ -543,7 +543,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuQuestLog.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/menu/CMenuSymbolMark.cpp"),
-            Object(Matching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
             Object(Matching, "kyoshin/CSystemWindow.cpp"),
@@ -597,11 +597,11 @@ config.libs = [
             # Demoted 2026-11-17: the pseudo-constructor calls the cursor ctor through the fake
             # C name __ct__CCur18; retail calls CCur18::CCur18(ArcResourceAccessor*). Re-promote once
             # CMenuSelectShop has a real constructor.
-            Object(Matching, "kyoshin/menu/CMenuSelectShop.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "kyoshin/menu/CMenuSelectShop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuShopSell.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/menu/CMenuShopBuy.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "kyoshin/menu/CMenuShopBuy.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/code_8018C5FC.cpp"),
-            Object(Matching, "kyoshin/cf/CfResPcImpl.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfResPcImpl.cpp"),
             Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
             Object(NonMatching, "kyoshin/cf/CfChainPick.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
@@ -626,7 +626,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/cf/code_801C1064.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/code_801C1064.cpp"),
             Object(Matching, "kyoshin/cf/CfSoundMan.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CfPadTask.cpp"),
             Object(Matching, "kyoshin/cf/code_801C2C14.cpp"),
@@ -678,7 +678,7 @@ config.libs = [
             Object(Matching, "kyoshin/makecrystal/CMCEffStart.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuQstCnt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16 and costs the split 0x60)
             Object(Matching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSelShopWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CExchangeWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -710,7 +710,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleEnd.cpp"),
-            Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
+            Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
             # Retail CMenuPlayAward .text ends after its @88@ MI adjusting thunks
             # at 0x80272AD8; the CPlayAwardEntry/EntryArray/List widget that
             # follows is the next TU.
@@ -765,7 +765,7 @@ config.libs = [
             Object(Matching, "kyoshin/realtimeevt/CREvtMovie.cpp"),
             Object(Matching, "kyoshin/CTaskGamePic.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTaskGameEvt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/cf/CHelpManager.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CHelpManager.cpp"),
             Object(Matching, "kyoshin/cf/CHelpListHolder.cpp"),
             Object(Matching, "kyoshin/code_80296898.cpp"),
             Object(Matching, "kyoshin/makecrystal/CMCGetItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -779,8 +779,8 @@ config.libs = [
             Object(Matching, "kyoshin/cf/chain/CChainEffect.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoice.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
-            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "kyoshin/cf/voice/cvsys/code_802A3EF0.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp"),
+            Object(Matching, "kyoshin/cf/voice/cvsys/code_802A3EF0.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp"),
@@ -1865,7 +1865,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
-            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
+            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas)
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
@@ -2006,9 +2006,9 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
             Object(Matching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
-            Object(Matching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnBloom.cpp"),
+            Object(Matching, "monolib/src/scn/CScnBloomBase.cpp"),
+            Object(Matching, "monolib/src/scn/CScnBloomView.cpp"),
             Object(Matching, "monolib/src/scn/CScnCameraMan.cpp"),
             Object(Matching, "monolib/src/scn/code_8049F680.cpp"),
             Object(Matching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
@@ -2022,9 +2022,9 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnItemCamera.cpp"),
             Object(NonMatching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
-            Object(Matching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/coli/code_804A6C60.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804A7878.cpp"),
-            Object(Matching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/coli/code_804B06FC.cpp"),
             Object(Matching, "monolib/src/coli/code_804B0924.cpp"),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(Matching, "monolib/src/coli/CColiProc.cpp"),
@@ -2037,9 +2037,9 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/code_804BE62C.cpp"),
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(Matching, "monolib/src/scn/CLight.cpp"),
-            Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={
+            Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp", link_transform={
                 # Retail __sinit_ is global; MWCC emits it local.
                 "globalize": [r"__sinit_\CScnEnvLgtWork_cpp"],
             }),

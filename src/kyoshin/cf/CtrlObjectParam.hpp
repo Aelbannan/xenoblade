@@ -128,6 +128,8 @@ namespace cf {
         int insertValue(int value, int type);
         int clearValue(int value);
         void compact();
+        // The party row ids; callers walk them as one array. name-guess
+        int* getIds() { return ids.all; }
 
         u8  field_00;                // +0x00 (cleared by CtrlObjectParam_Init)
         CtrlObjectParamPartyIds ids; // +0x04..0x33
@@ -253,23 +255,23 @@ namespace cf {
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).
         u32 getSlotRes(u16 slot);
-        u32 getSlotRow(u16 slot) const;
-        // name-guess: the inline read. Its callers narrow the slot to u16, as getSlotRow does, but have no call.
-        u16 getSlotRowId(u16 slot) const { return field_02[slot]; }
-        // Per-slot thunks and raw row reads used by
-        // CfGameManager::fillPcSpawnRecord (out of line in that TU).
-        u32 getSlotRes0();
-        u32 getSlotRes1();
-        u32 getSlotRes2();
-        u32 getSlotRes3();
-        u32 getSlotRes4();
-        u16 getBaseRow0();
-        u16 getBaseRow1();
-        u16 getBaseRow2();
-        u16 getBaseRow3();
-        u16 getBaseRow4();
-        u32 getSlotRes5();
-        u16 getSlotRow5();
+        // Bdat row id of an equip slot.
+        u32 getSlotRowId(u16 slot) const { return field_02[slot]; }
+        // Per-slot forms. Retail's copies stand in the CfGameManager TU, in the order in which
+        // fillPcSpawnRecord uses them (getBaseRow5: after syncBdatDataCache).
+        u32 getSlotRes0() { return getSlotRes(0); }
+        u32 getSlotRes1() { return getSlotRes(1); }
+        u32 getSlotRes2() { return getSlotRes(2); }
+        u32 getSlotRes3() { return getSlotRes(3); }
+        u32 getSlotRes4() { return getSlotRes(4); }
+        u16 getBaseRow0() { return field_0E[0]; }
+        u16 getBaseRow1() { return field_0E[1]; }
+        u16 getBaseRow2() { return field_0E[2]; }
+        u16 getBaseRow3() { return field_0E[3]; }
+        u16 getBaseRow4() { return field_0E[4]; }
+        u32 getSlotRes5() { return getSlotRes(5); }
+        u32 getBaseRow5() { return field_0E[5]; }
+        u16 getSlotRow5() { return field_02[5]; }
         void adjustPartyArtsLevel(int* v1, int* v2, int* v3, int arg5, int arg6, int arg7);
         // Character row refresh from the pc bdat (level, gauges, arts block).
         void refreshCharEntry(u32 arg2);

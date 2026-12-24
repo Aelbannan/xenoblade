@@ -63,6 +63,8 @@ public:
     IEffectAct* mFieldB8;    // 0xB8 - parked partner (detachTrgPrt_)
     CScn* mFieldBC;          // 0xBC - effect scene override (createEffect_)
 
+    void setFieldA8(ResInfoEntry* source) { mFieldA8 = source; } // name-guess
+
     // Per-frame update steps, dispatched through sUpdateFuncs[field_0x8E]
     // while the counter is below 2 (retail ptmf entries {0, -1, fn}: plain
     // non-virtual members).

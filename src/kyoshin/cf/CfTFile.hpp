@@ -19,7 +19,7 @@ public:
     CfTFile();
     virtual ~CfTFile();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    bool isFlag82C();
+    bool isFlag82C() { return (mField82C >> 2) & 1; }
     // Nonzero while the stream has no active file handle (+0x828 == 0).
     u32 isFileIdle();
     void cancelResetNibble();

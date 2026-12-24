@@ -115,8 +115,9 @@ UnkClass_805764CC* getInstance() {
     return UnkClass_805764CC::getInstance();
 }
 
-// Retail keeps every inline call from here to notifyObjCAC
-// out of line; the code before and after inlines the same functions.
+// Four stretches of this file are compiled with inlining off. Retail calls every inline and
+// template function out of line in them, and never inlines their own small functions into the rest
+// of the file; outside them the same functions are inlined, ordinary ones too (listReady45A0).
 #pragma dont_inline on  // noinline-ok: see the comment above
 
 // us-800b1118 - allocFactoryPool
@@ -405,7 +406,7 @@ void setMgrFixStrName(const char* name) {
     UnkClass_805764CC* obj = getInstance();
     obj->resetSubManagers();
     if (name != 0) {
-        cf::CfScript_CopyName(&obj->field_0xCB0, name);
+        obj->field_0xCB0 = name;
         gflagClearMask(2);
         if (strcmp(name, "poptest") == 0) {
             runMgrTeardownSeq();
@@ -492,7 +493,7 @@ void UnkClass_805764CC::notifyObjCAC(){if (field_0xCAC){field_0xCAC->UpdateAll()
 // (flags at +0x64/+0x70/+0x74, fileObjectIntoPools filing, slot 0x58 init hook)
 // and notify every queued factory event (field_0xC80 list, slot 3).
 // Serial number for the next spawned object; never zero.
-static inline void advanceObjectSerial(UnkClass_805764CC* manager) {
+static void advanceObjectSerial(UnkClass_805764CC* manager) {
     u32 serial = manager->field_0xD08 + 1;
     if ((serial & 0x80000000) || serial == 0) {
         serial = 1;
@@ -758,9 +759,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
     return obj;
 }
 
-// Retail keeps every inline call from here to fileObjIntoReslist
-// out of line; the code before and after inlines the same functions.
-#pragma dont_inline on  // noinline-ok: see the comment above
+#pragma dont_inline on  // noinline-ok: see allocFactoryPool
 
 // us-800b3654 - poolInsertThunk
 // Append obj to a CfObject* pool list.
@@ -1007,7 +1006,7 @@ void setFieldD08Hi(UnkClass_805764CC* mgr) {
 }
 
 // Inlined by probeReadyLists once per list (retail emits four copies).
-static inline bool listReady45A0(reslist<cf::CfObject*>* list) {
+static bool listReady45A0(reslist<cf::CfObject*>* list) {
     _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
     while (cur != list->mStartNodePtr) {
         cf::CfObject* data = cur->mItem;
@@ -1041,7 +1040,7 @@ bool probeReadyLists() {
 }
 
 // name-guess: isLineBlocked (inlined in retail)
-static inline u32 isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
+static u32 isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
                                 int modeNear) {
     int mode = 2;
     if (modeNear != 0) {
@@ -1172,9 +1171,7 @@ s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
     return 0;
 }
 
-// Retail keeps every inline call from here to triggerObjsByType
-// out of line; the code before and after inlines the same functions.
-#pragma dont_inline on  // noinline-ok: see the comment above
+#pragma dont_inline on  // noinline-ok: see allocFactoryPool
 
 // us-800b5680 - processSortedBuffer
 // Post-processing pass over the sorted scratch buffer built by gatherSpeedEntries:
@@ -2018,7 +2015,7 @@ void triggerObjsByType(s32 arg) {
 
 // True when any object of the C08 list is inside the collision volume.
 // name-guess: inlined in retail
-static inline bool collHitsPooledObject(cf::CfObjectColl* coll) {
+static bool collHitsPooledObject(cf::CfObjectColl* coll) {
     reslist<cf::CfObject*>* list = getReslistC08();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         if (coll->loadResourceTimed(*it, 0, 0.0f)) {
@@ -2030,7 +2027,7 @@ static inline bool collHitsPooledObject(cf::CfObjectColl* coll) {
 
 // Squared horizontal length.
 // name-guess: inlined in retail
-static inline float lenXZSq(const ml::CVec3& v) {
+static float lenXZSq(const ml::CVec3& v) {
     return v.x * v.x + v.z * v.z;
 }
 
@@ -2640,6 +2637,8 @@ s32 scanBattleObjects() {
     return 1;
 }
 
+#pragma dont_inline on  // noinline-ok: see allocFactoryPool
+
 // us-800b9bd0/us-800b9c5c/us-800b9c80/us-800b9ca4 - one-line manager calls.
 void gmCallInit1120() { getInstance()->buildSingleton(); }
 
@@ -2714,10 +2713,6 @@ cf::CfObject* gmSpawnMask8000() {
     return getInstance()->spawnMaskedObject(0x8000, 0, 0);
 }
 
-// Retail keeps every inline call from here to mapKindToSpawn
-// out of line; the code before and after inlines the same functions.
-#pragma dont_inline on  // noinline-ok: see the comment above
-
 // us-800b9e98 - spawnVoiceActor
 // Spawn a voice/actor object: resolve two resources keyed by the tag, build a
 // scratch record via the CfGameManager setters, create the object through
@@ -2770,8 +2765,6 @@ cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl
     return getInstance()->spawnMaskedObject(mask, record, impl);
 }
 
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
 // us-800ba178: build a scratch spawn record on the stack, seed it from
 // the three arguments, then hand it to
 // mapKindToSpawn.
@@ -2795,6 +2788,8 @@ void setMonoFlag(u32 enable) {
         }
     }
 }
+
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // us-800ba2a0
 u32 cf::CfObjEnumList::getObjCount() { return mObjList.mCount; }

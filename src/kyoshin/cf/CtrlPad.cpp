@@ -77,7 +77,7 @@ void cf::CtrlPad::updateAim() {
     }
     // Clear the lock-on request when its button is released.
     if (!isHeld(getPadConfigEntry(0x10))) {
-        player()->mSubObj38->clearObjectMask8(0x2000);
+        player()->mSubObj38->clearObjectFlags(0x2000);
     }
     if (unlock != 0) {
         player()->mSubObj38->toggleObjectMask8(0x2000, 1);
@@ -134,7 +134,7 @@ void cf::CtrlPad::updateAim() {
     }
     if (aimOff != 0) {
         if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-            player()->mSubObj38->clearObjectMask8(0x1000);
+            player()->mSubObj38->clearObjectFlags(0x1000);
         }
     }
 }

@@ -30,14 +30,14 @@ public:
     virtual const char* getName(CItemData* item) = 0;              // 0x20 ("name" column)
     virtual const char* getQuestName(CItemData* item) = 0;         // 0x24 ("qst_name" column)
     virtual u32 getBdatValue(CItemData* item, const char* col);    // 0x28 (defined in CtrlObjectParam.cpp)
-    virtual CItemRec* getSlotGem(CItemData* item, u32 idx);        // 0x2C (8-byte gem sub-record)
+    virtual CItemRec* getSlotGem(CItemData* item, u32 idx) { return nullptr; } // 0x2C (8-byte gem sub-record)
     virtual u16 getSlotNum(CItemData* item);                       // 0x30 (gem slot count)
     virtual void setSlotNum(CItemData* item, u32 num);             // 0x34
     virtual u8 getEquipPart(CItemData* item);                      // 0x38 (1..5 armour part, 6 weapon)
     virtual void setEquipPart(CItemData* item, u32 part);          // 0x3C
-    virtual u32 getSlotGemId(CItemData* item, int idx);            // 0x40
-    virtual void setSlotGemId(CItemData* item, int idx, s16 id);   // 0x44
-    virtual void clearSlotGems(CItemData* item);                   // 0x48
+    virtual u32 getSlotGemId(CItemData* item, int idx) { return 0; } // 0x40
+    virtual void setSlotGemId(CItemData* item, int idx, s16 id) {} // 0x44
+    virtual void clearSlotGems(CItemData* item) {} // 0x48
     virtual u32 getSlotSkillId(CItemData* item, u32 idx);          // 0x4C
     virtual void setSlotSkill(CItemData* item, int idx, u16 id);   // 0x50 (skill id + its rank)
     virtual u16 getSkillId(CItemData* item);                       // 0x54

@@ -252,15 +252,15 @@ void cf::CfObjectSelectorData::frameUpdate() {
                     mOwner->mSubObj38->toggleObjectMask8(0x40000, found);
                 }
             } else {
-                mOwner->mSubObj38->clearObjectMask8(0x40000);
-                mOwner->mSubObj38->clearObjectMask8(0x20000);
+                mOwner->mSubObj38->clearObjectFlags(0x40000);
+                mOwner->mSubObj38->clearObjectFlags(0x20000);
             }
             mPrevCount = mList2.mObjList.mCount;
         } else {
-            mOwner->mSubObj38->clearObjectMask8(0x40000);
+            mOwner->mSubObj38->clearObjectFlags(0x40000);
         }
     } else {
-        mOwner->mSubObj38->clearObjectMask8(0x40000);
+        mOwner->mSubObj38->clearObjectFlags(0x40000);
     }
 
     setActive(0);

@@ -124,13 +124,13 @@ public:
         }
     }
 
-    u32 testIdBit(u32 id);
+    u32 testIdBit(u32 id) { return TestBit(id); }
     // Inline reads with u8 indices (CPartyState scalePartySlotPane masks the
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return data888[row]; }
     // Per-row SP (data888[idx]).
-    s32 getRowSp(u32 idx) const;
+    s32 getRowSp(u32 idx) const { return data888[idx]; }
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
     void KizunagramClearChartEntry(int a, int b);

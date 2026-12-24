@@ -148,11 +148,10 @@ namespace cf {
         virtual float CfObject_getMoveHeadAngle();     //0xCC (out of line: pluginCfs)
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        // 0xD0/0xD4/0x10C stay out of line in CfGameManager.cpp: retail emits
-        // them there after their virtual callers (func_8007FF6C, ...), which
-        // are not decompiled yet, so an inline body would not be emitted.
-        virtual void CfObject_syncMoveHead(float deg);     //0xD0 (degrees -> setMoveHeadAngle)
-        virtual void CfObject_applyMoveYaw(float amount); //0xD4 (was UnkVirtualFunc33)
+        // 0x10C stays out of line in CfGameManager.cpp: retail emits it there ahead of its first
+        // caller of ours.
+        virtual void CfObject_syncMoveHead(float deg) { mRot.y = deg * ml::deg2rad; } //0xD0 (degrees -> setMoveHeadAngle)
+        virtual void CfObject_applyMoveYaw(float amount) { CfObject_syncMoveHead(amount); } //0xD4 (was UnkVirtualFunc33)
         virtual float CfObject_getScaledAngle() { return mRot.y * ml::rad2deg; } //0xD8
         // Retail setEffScale_ / Coll UVF35: float in f1 -> +0x60.
         virtual void CfObject_setObjScale(float value) { mFloat60 = value; } //0xDC
@@ -316,9 +315,16 @@ namespace cf {
         // Retail requestVoice__Q22cf8CfObjectFiUlff returns the voice
         // dispatch result (0 when no sub-object); callers ignore it.
         bool requestVoice(int, u32, float, float);
-        // mFlags68 helpers (out of line in the CfGameManager TU); clearFlags
-        // never clears bit 30.
-        void clearFlags(u32 mask);
+        // mFlags68 helpers; clearFlags never clears bit 30.
+        void clearFlags(u32 mask) { mFlags68 &= ~(mask & ~0x40000000); }
+        // name-guess: writes the whole unk64 word.
+        void setObj64(u32 value) { unk64 = value; }
+        // name-guess: the bdat name and row the object was made from.
+        void setObjectName(const char* text, u32 row) {
+            mObjectNameLen = strlen(text);
+            strcpy(mObjectName, text);
+            unk8C_3 = row;
+        }
         // Distance / facing-sector queries against another object (defined in
         // CREvtLight.cpp; called by CAIAction's target filters).
         // name-guess: one coordinate of the position.
@@ -327,12 +333,12 @@ namespace cf {
         f32 getPosZ() { return CfObject_getPosVector()->z; }
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
-        bool testFlags(u32 mask) const;
+        bool testFlags(u32 mask) const { return (mFlags68 & mask) != 0; }
         // name-guess: inline kind-mask test (unk64).
         bool isKind(u32 mask) const { return unk64 & mask; }
         // name-guess: the position by reference (what the virtual getter points at).
         const ml::CVec3& getPos() { return *CfObject_getPosVector(); }
-        // name-guess: inline mFlags68 test (testFlags above is the out-of-line one).
+        // name-guess: inline mFlags68 test.
         bool isFlagSet(u32 mask) const { return mFlags68 & mask; }
         void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
 
@@ -348,6 +354,7 @@ namespace cf {
         u32 mFlags68;               // 0x68-0x6B
         u32 field_0x6C;             // 0x6C-0x6F
         u16 getDataIndex() { return unk8C_3; }
+        void setDataIndex(u16 value) { unk8C_3 = value; } // name-guess
 
         // 0x70-0x8F: initialised by the CfObject ctor itself (retail stores
         // them before the slot-0x5C dispatch in every subclass ctor).

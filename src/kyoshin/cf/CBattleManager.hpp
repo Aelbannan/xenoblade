@@ -87,7 +87,7 @@ namespace cf{
 
         static CBattleManager* getInstance();
         CChain* getChain() { return &mChain; }
-        CVision* getVision();
+        CVision* getVision() { return &mVision; }
         // name-guess: isVisionState. Static helper; retail copies the ptmf
         // argument before calling getInstance and folds mVision.mState into
         // one offset (applyDamage).

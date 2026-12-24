@@ -1058,6 +1058,8 @@ void ResInfoTable::updateFlaggedGrid() {
     }
 }
 
+#pragma dont_inline on  // noinline-ok: retail calls the inline flag helpers of this stretch out of line
+
 // ============================================================
 // CfRes_tickIfFlagged (0xD4) - flag handling
 // ============================================================
@@ -1081,14 +1083,6 @@ void ResInfoTable::tickIfFlagged() {
 // ============================================================
 // Flag tests and grid index helpers
 // ============================================================
-
-int ResInfoEntryTable::checkMask(u32 mask) const {
-    return (flags & mask) != 0;
-}
-
-void ResInfoEntryTable::clearMask(u32 mask) {
-    flags &= ~mask;
-}
 
 ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {
     return &entries[a + b + 0x59];
@@ -1198,6 +1192,8 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
     }
     return 0;
 }
+
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // ============================================================
 // CfRes_updateGrids (0x244) - update/resolve

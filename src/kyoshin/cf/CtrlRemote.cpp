@@ -292,12 +292,12 @@ void cf::CtrlRemote::decideAction()
                 }
             } else {
                 if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-                    player()->mSubObj38->clearObjectMask8(0x1000);
+                    player()->mSubObj38->clearObjectFlags(0x1000);
                 }
             }
         } else {
             if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-                player()->mSubObj38->clearObjectMask8(0x1000);
+                player()->mSubObj38->clearObjectFlags(0x1000);
             }
         }
 
@@ -505,7 +505,7 @@ void cf::CtrlRemote::updateAim()
                     } else {
                         flagB = 1;
                         gm8->setFlag(0x100, 1);
-                        player()->mSubObj38->clearObjectMask8(0x2000);
+                        player()->mSubObj38->clearObjectFlags(0x2000);
                     }
                 }
             } else {
@@ -520,7 +520,7 @@ void cf::CtrlRemote::updateAim()
                         if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
                             flagB = 1;
                             gm8->setFlag(0x100, 1);
-                            player()->mSubObj38->clearObjectMask8(0x2000);
+                            player()->mSubObj38->clearObjectFlags(0x2000);
                         } else {
                             flagA = 1;
                             gm8->clearFlag(0x100);
@@ -534,7 +534,7 @@ void cf::CtrlRemote::updateAim()
                         u32 mask5 = getPadConfigEntry(18);
                         CPad* s5 = getPad();
                         if ((s5->mHeldButtonFlags & mask5) == 0) {
-                            player()->mSubObj38->clearObjectMask8(0x2000);
+                            player()->mSubObj38->clearObjectFlags(0x2000);
                         }
                     } else {
                         u32 mask6 = getPadConfigEntry(18);
@@ -573,7 +573,7 @@ void cf::CtrlRemote::updateAim()
                         flagA = 1;
                     }
                 } else {
-                    player()->mSubObj38->clearObjectMask8(0x2000);
+                    player()->mSubObj38->clearObjectFlags(0x2000);
                     gm8->setFlag(0x100, 1);
                 }
                 gm8->clearFlag(0x8000);
@@ -582,7 +582,7 @@ void cf::CtrlRemote::updateAim()
                 CPad* s8 = getPad();
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
                     if ((gm8->mFlags.mBits & 0x8000) == 0) {
-                        player()->mSubObj38->clearObjectMask8(0x2000);
+                        player()->mSubObj38->clearObjectFlags(0x2000);
                         gm8->setFlag(0x100, 1);
                     }
                     gm8->clearFlag(0x8000);
@@ -719,7 +719,7 @@ void cf::CtrlRemote::menuBattleSweep()
             if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
                 flag31 = 1;
             } else {
-                mPlayer->mSubObj38->clearObjectMask8(0x4000);
+                mPlayer->mSubObj38->clearObjectFlags(0x4000);
             }
         }
     } else {
@@ -742,7 +742,7 @@ void cf::CtrlRemote::menuBattleSweep()
                 if (mPlayer->hasActorStatus(3) != 0) {
                     flag30 = 1;
                 } else {
-                    mPlayer->mSubObj38->clearObjectMask8(0x4000);
+                    mPlayer->mSubObj38->clearObjectFlags(0x4000);
                 }
             }
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
@@ -763,14 +763,14 @@ void cf::CtrlRemote::menuBattleSweep()
             mPlayer->mSubObj38->toggleObjectMask8(0x4000, 1);
             mField2C |= 0x400;
             if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
-                mPlayer->mSubObj38->clearObjectMask8(0x4000);
+                mPlayer->mSubObj38->clearObjectFlags(0x4000);
             }
         }
     }
     if (flag31 != 0) {
         // Clear the 0x4000 range, swap +0x2C bit 0x400 for 0x200, and request
         // the camera shake matching the 0x803 gate state.
-        mPlayer->mSubObj38->clearObjectMask8(0x4000);
+        mPlayer->mSubObj38->clearObjectFlags(0x4000);
         mField2C = (mField2C & ~0x400) | 0x200;
         if (mPlayer->hasActorStatus(0x803) == 0) {
             Selector_GetInstance()->setRequestParams( 0x80000004, 0x4802, 0);

@@ -20,6 +20,7 @@ u32 CfRes_getHeapHandle();
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
 
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
 
@@ -36,10 +37,14 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 
 // Helpers used by the CfRes_dispatchLoad load dispatcher (defined across cf TUs;
 // C linkage keeps the call relocs carrying the retail unmangled names).
-void CfRes_clearE28Mask(u32 mask);
-void CfRes_setE28Mask(u32 mask);
-CScn* CfRes_getGameScene();
-int CfRes_getE30();
+inline void CfRes_clearE28Mask(unsigned long mask) {
+    gmPauseFlags.mBits &= ~mask;
+}
+inline void CfRes_setE28Mask(u32 bits) {
+    gmPauseFlags.mBits |= bits;
+}
+inline CScn* CfRes_getGameScene() { return gmScene; }
+inline int CfRes_getE30() { return gmQueuedEventCount; }
 int CfRes_isPackedMarker(u32 packed);
 void CfRes_tryReregisterSlot(int index, u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
@@ -47,7 +52,9 @@ void* CfRes_tryResolveToken(u32 packed, int* out);
 int CfRes_isGridLoadIdle();
 void CfRes_callFunc_67FE0();
 int CfRes_checkFlags_2000400();
-u32 CfRes_packThreeFields(u32 a, u32 b, u32 c);
+inline unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
+    return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
+}
 int CfRes_getPackedFileSize(u32 packed);
 // Size of the file a packed resource token names (-1 when missing).
 int CfRes_getResFileSize(u32 packed);
@@ -62,14 +69,18 @@ struct CfResSlot {
     u32 field_08;   // 0x08
 
     CfResSlot() : field_00(0), field_04(0), field_08(0) {}
-    void init();
+    void init() {
+        field_00 = 0;
+        field_04 = 0;
+        field_08 = 0;
+    }
     u32 getHandle();
-    u32 getField4();
-    void setHandle(u32 val);
-    u32 getField8();
-    void setField4(u32 val);
-    void clearField8();
-    void clearField4();
+    u32 getField4() { return field_04; }
+    void setHandle(u32 val) { field_00 = val; }
+    u32 getField8() { return field_08; }
+    void setField4(u32 val) { field_04 = val; }
+    void clearField8() { field_08 = 0; }
+    void clearField4() { field_04 = 0; }
     int incRefCount();
     int decRefCount();
     int incField8();
@@ -109,7 +120,6 @@ public:
     };
 
     CfRes() {}
-    virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
     bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
     void initArchiveTables(CScn* scene); // name-guess: memberized from CfRes_initArchiveTables
@@ -136,25 +146,41 @@ public:
     // Resource-table accessors (CfRes.cpp, 0x80063444-0x80063900): single
     // category slots entries[2..11], row slots entries[idx * 11 + NN], and
     // the two grid lookups forwarded to the embedded table.
-    ResInfoEntry* getPcGridEntryAt(int a, int b);
-    ResInfoEntry* getArrayElem12(int idx);
-    ResInfoEntry* getArrayElem18(int idx);
-    ResInfoEntry* getArrayElem19(int idx);
-    ResInfoEntry* getArrayElem20(int idx);
-    ResInfoEntry* getArrayElem21(int idx);
-    ResInfoEntry* getArrayElem22(int idx);
-    ResInfoEntry* getEntryPtrAt(int a, int b);
-    ResInfoEntry* getEntry2();
-    ResInfoEntry* getEntry3();
-    ResInfoEntry* getEntry4();
-    ResInfoEntry* getEntry5();
-    ResInfoEntry* getEntry6();
-    ResInfoEntry* getEntry11();
-    ResInfoEntry* getEntry9();
+    ResInfoEntry* getPcGridEntryAt(int a, int b) {
+        return mTable.getEntryPtrGrid(a, b);
+    }
+    ResInfoEntry* getArrayElem12(int idx) {
+        return &mTable.entries[idx * 11 + 12];
+    }
+    ResInfoEntry* getArrayElem18(int idx) {
+        return &mTable.entries[idx * 11 + 18];
+    }
+    ResInfoEntry* getArrayElem19(int idx) {
+        return &mTable.entries[idx * 11 + 19];
+    }
+    ResInfoEntry* getArrayElem20(int idx) {
+        return &mTable.entries[idx * 11 + 20];
+    }
+    ResInfoEntry* getArrayElem21(int idx) {
+        return &mTable.entries[idx * 11 + 21];
+    }
+    ResInfoEntry* getArrayElem22(int idx) {
+        return &mTable.entries[idx * 11 + 22];
+    }
+    ResInfoEntry* getEntryPtrAt(int a, int b) {
+        return mTable.getEntryPtr(a, b);
+    }
+    ResInfoEntry* getEntry2() { return &mTable.entries[2]; }
+    ResInfoEntry* getEntry3() { return &mTable.entries[3]; }
+    ResInfoEntry* getEntry4() { return &mTable.entries[4]; }
+    ResInfoEntry* getEntry5() { return &mTable.entries[5]; }
+    ResInfoEntry* getEntry6() { return &mTable.entries[6]; }
+    ResInfoEntry* getEntry11() { return &mTable.entries[11]; }
+    ResInfoEntry* getEntry9() { return &mTable.entries[9]; }
 
     // Archive-read pipeline: the CfRes is the IWorkEvent the read reports to.
-    int tryLoadFromCache(void* b, u32 c, ml::FixStr<64>* path, int size, ResInfoEntry* e);
-    int dispatchArchiveRead(void* b, u32 c, ml::FixStr<64>* path, ResInfoEntry* e, int f);
+    int tryLoadFromCache(void* b, u32 c, const char* path, int size, ResInfoEntry* e);
+    int dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntry* e, int f);
     int buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e);
     // First entry in [offset, offset + (end - start) * stride) whose id is `value`.
     ResInfoEntry* scanTableById(int value, int start, int end, int stride, int offset);
@@ -165,8 +191,12 @@ public:
     // fallback chain.
     int dispatchLoad(u32 packed, int flag, int kind);
     // Forward to dispatchLoad with flag 1 / 0 and return its result.
-    int delegateOp1(u32 packed, int kind);
-    int delegateOp0(u32 packed, int kind);
+    int delegateOp1(u32 packed, int kind) {
+        return dispatchLoad(packed, 1, kind);
+    }
+    int delegateOp0(u32 packed, int kind) {
+        return dispatchLoad(packed, 0, kind);
+    }
 
     /* 0x04 */ ResInfoTable mTable;
     // Handle/refcount tables (CfRes_getTblEntry / CfRes_getResEntry); the
@@ -304,14 +334,10 @@ CfResSlot* CfRes_getTblEntry(CfResSlot* slots, u32 idx);
 // call relocs carry the retail unmangled name).
 ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
 
-// Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
-// carry the retail unmangled names; the unit's -inline noauto keeps them
-// out-of-line calls (retail calls them).
-
-// Same-TU packed-token repacker and vtable dispatch thunks used by
-// CfRes_resolveTokenEntry (defined in CfRes.cpp; C linkage so the call relocs carry
-// the retail unmangled names). int-returning so callers capture r3.
-unsigned long CfRes_packShift27(unsigned long a, unsigned long b);
+// Packed resource token `a` with its kind (bits 27-31) replaced by `b`.
+inline unsigned long CfRes_packShift27(unsigned long a, unsigned long b) {
+    return (a & 0x7FFFFFF) | (b << 27);
+}
 
 // Packed-token helpers (Tok_ParseFile / Tok_GetPrefix): owner header.
 #include "kyoshin/code_800AA008.hpp"
@@ -327,9 +353,8 @@ unsigned long CfRes_packShift27(unsigned long a, unsigned long b);
 // Same-unit resource resolvers (CfRes.cpp stubs - retail unmangled names so
 // call relocs carry the retail symbol names).
 int CfRes_registerTblHandle(int handle);
-int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
+bool CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
 int CfRes_getDeviceFileSize(const char* path);
-ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 
 // Work-cache list helpers (defined in monolib/src/work/CWorkSystemCache.cpp
 // with C linkage; retail unmangled names). SysCacheCountListNodes counts the cached
@@ -359,7 +384,14 @@ void CfRes_callFunc_67E78();
 void CfRes_callFunc_68110(bool param);
 int CfRes_tryResolveSlot1E4(int a, int b, int c);
 CfResSlot* CfRes_getResEntry(CfResSlot* slots, u32 idx);
-u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
+inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
+    u32 t0 = (c << 10) & 0xFFFFFC00;
+    u32 t1 = (b << 20) & 0xFFF00000;
+    u32 t2 = (a << 27) & 0xF8000000;
+    u32 t3 = d | t0;
+    u32 t4 = t2 | t1;
+    return t3 | t4;
+}
 u32 CfRes_getAddrLow10_64B70(u32 packed);
 void CfRes_callFunc_67F10();
 int CfRes_tryRefreshSlot220(int a, int b);

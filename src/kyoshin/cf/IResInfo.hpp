@@ -194,26 +194,80 @@ struct ResInfoEntry {
     // the inlined call: updateGrids keeps the result in the register an inline
     // function's return value gets.
     void* getResource() { return field_0x2C->getResourceBase(this, 0); }
-    void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size);
-    void setBits1_2();
-    void onRelease();
-    void resetState2();
-    void onLoaded();
+    void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size) {
+        field_0x04 = id;
+        field_0x28 = fileHandle;
+        this->data = static_cast<u32*>(data);
+        field_0x18 = size;
+    }
+    void setBits1_2() {
+        int val = field_0x00;
+        field_0x00 = (val & ~2) | 1;
+    }
+    void onRelease() {
+        cf::IResInfo* lookup = field_0x2C;
+        if (lookup == 0) return;
+        lookup->onRelease(this);
+    }
+    void resetState2() {
+        field_0x00 = (field_0x00 & ~0x51) | 2;
+        field_0x28 = 0;
+    }
+    void onLoaded() {
+        cf::IResInfo* lookup = field_0x2C;
+        if (lookup == 0) return;
+        lookup->onLoaded(this);
+    }
     int isInUse();
     void* getResourceBase(int arg);
-    u8* lookupNameSlot0();
-    u8* lookupNameSlot1();
-    int lookupNameSlot2cached();
-    u8* lookupNameSlot4();
-    void cancelPendingRead();
-    unsigned long isField4Zero();
-    void clear();
-    void orFlags(u32 bits);
-    u32 getLookupFlags();
-    int checkMask(u32 mask);
-    int cmpField4Eq(u32 val);
-    u32 getField18();
-    void setBits11();
+    u8* lookupNameSlot0() {
+        cf::IResInfo* lookup = field_0x2C;
+        return lookup->lookupNameSlot0(this);
+    }
+    u8* lookupNameSlot1() {
+        cf::IResInfo* lookup = field_0x2C;
+        return lookup->lookupNameSlot1(this);
+    }
+    int lookupNameSlot2cached() {
+        cf::IResInfo* lookup = field_0x2C;
+        return lookup->lookupNameSlot2cached(this);
+    }
+    u8* lookupNameSlot4() {
+        cf::IResInfo* lookup = field_0x2C;
+        return lookup->lookupNameSlot4(this);
+    }
+    void cancelPendingRead() {
+        return field_0x2C->cancelPendingRead(this);
+    }
+    unsigned long isField4Zero() {
+        unsigned long v = field_0x04;
+        return v == 0 ? 1 : 0;
+    }
+    void clear() {
+        field_0x04 = 0;
+        this->data = 0;
+        field_0x28 = 0;
+        field_0x00 = 0;
+        field_0x24 = 0;
+        field_0x20 = 0;
+    }
+    void orFlags(u32 bits) {
+        field_0x00 |= bits;
+    }
+    u32 getLookupFlags() { return field_0x2C->getFlags(); }
+    int checkMask(u32 mask) {
+        u32 val = field_0x00;
+        return (val & mask) != 0 ? 1 : 0;
+    }
+    int cmpField4Eq(u32 val) {
+        cf::IResInfo* lookup = field_0x2C;
+        return lookup->cmpField4Eq(this, val);
+    }
+    u32 getField18() { return field_0x18; }
+    void setBits11() {
+        u32 val = field_0x00;
+        field_0x00 = (val & ~0x42) | 0x11;
+    }
     // Per-record state-machine tick (IResInfo.cpp).
     bool update(bool paramLoad, bool paramFade, bool paramCancel);
 };
@@ -250,9 +304,11 @@ struct ResInfoEntryTable {
     ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C
 
     ResInfoEntryTable();
-    void orFlags(u32 bits);
-    int checkMask(u32 mask) const; // name-guess
-    void clearMask(u32 mask);      // name-guess
+    void orFlags(u32 bits) {
+        flags |= bits;
+    }
+    int checkMask(u32 mask) const { return (flags & mask) != 0; } // name-guess
+    void clearMask(u32 mask) { flags &= ~mask; }                  // name-guess
 };
 
 struct ResInfoTable : ResInfoEntryTable {

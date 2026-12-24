@@ -471,9 +471,9 @@ virtual u32 CActorParam_getTotalCurrency();  //0x1E4
         virtual int CActorParam_getCurrencyBalance();  //0x1EC
         virtual u32 CActorParam_getLevelExp();  //0x1F0
         virtual void CActorParam_UnkVirtualFunc88(u32 a, u32 b, u32 c);  //0x1F4
-        virtual void CActorParam_setSecondCurrency(u32 val);  //0x1F8 (was UnkVirtualFunc89)
+        virtual void CActorParam_setSecondCurrency(u32 val) { unk1608 = val; }  //0x1F8 (was UnkVirtualFunc89)
         virtual void CActorParam_addSecondCurrency(u32 val);  //0x1FC
-        virtual u32 CActorParam_getSecondCurrency();  //0x200 (was UnkVirtualFunc91)
+        virtual u32 CActorParam_getSecondCurrency() { return unk1608; }  //0x200 (was UnkVirtualFunc91)
         virtual void CActorParam_UnkVirtualFunc92(const CActorParam_UnkStruct3* src);  //0x204
         virtual CActorParam_UnkStruct3* CActorParam_UnkVirtualFunc93();  //0x208
         virtual CActorParam_UnkStruct3* CActorParam_getArtsDataBlock();  //0x20C
@@ -509,7 +509,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual CAttackSet* CActorParam_getAtkSetBlock(); //0x284 (was UnkVirtualFunc124; +0x2740 block)
         virtual CAttackSet* CActorParam_getArtsSlotIds(); //0x288
         virtual CActorParam* CActorParam_getCopyParam(); //0x28C
-        virtual CActorParamStatusTable* CActorParam_getStatusTable(); //0x290
+        virtual CActorParamStatusTable* CActorParam_getStatusTable() { return unk15E0; } //0x290
         virtual CActorParamStatusTable* CActorParam_UnkVirtualFunc128(); //0x294
         virtual CActorParam_UnkStruct1* CActorParam_getBattleStats(); //0x298
         virtual CActorParam_UnkStruct1* CActorParam_getStatsEntry(int index); //0x29C: indexed entry into unk2A84

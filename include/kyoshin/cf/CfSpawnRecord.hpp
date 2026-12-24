@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string.h>
 #include <types.h>
 
 // Spawn record consumed by spawnMaskedObject (func_800B20B4): packed id,
@@ -18,21 +19,20 @@ struct CfSpawnRecord {
     u16 h22;   // +0x22
     u16 h24;   // +0x24 npc/pc selector
 
-    // Builders used by CfGameManager::fillPcSpawnRecord and the
-    // code_800B06A4 spawners (out of line, emitted in the CfGameManager TU).
-    void clear();
-    void setW04(u32 value);
+    // Retail's copies stand after CfGameManager::fillPcSpawnRecord, in its order of use.
+    void clear() { memset(this, 0, sizeof(*this)); }
+    void setW04(u32 value) { w04 = value; }
     u32 getW04() const { return w04; }
-    void setW08(u32 value);
-    void setW10(u32 value);
-    void setW0C(u32 value);
-    void setW14(u32 value);
-    void setH24(u16 value);
-    void setW00(u32 value);
-    void setW18(u32 value);
-    void setH20(u16 value);
-    void setH22(u16 value);
-    void setH1C(u16 value);
-    void setH1E(u16 value);
+    void setW08(u32 value) { w08 = value; }
+    void setW10(u32 value) { w10 = value; }
+    void setW0C(u32 value) { w0C = value; }
+    void setW14(u32 value) { w14 = value; }
+    void setH24(u16 value) { h24 = value; }
+    void setW00(u32 value) { w00 = value; }
+    void setW18(u32 value) { w18 = value; }
+    void setH20(u16 value) { h20 = value; }
+    void setH22(u16 value) { h22 = value; }
+    void setH1C(u16 value) { h1C = value; }
+    void setH1E(u16 value) { h1E = value; }
 };
 

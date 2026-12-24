@@ -394,10 +394,6 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
     }
     return 1;
 }
-// CfGameManager.cpp has the out-of-line copy (getPlayerSlotPtr).
-static inline cf::CfObjectMove*& playerSlot(cf::CfObjectMove** slots, int index) {
-    return slots[index];
-}
 
 // After a load: put the party back where the save has it, 1 cm above the ground.
 static inline void restorePartyPlacement() {
@@ -468,26 +464,26 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     // The manager pointer is intentionally re-read from this (+0x408) at every
     // use site; retail reloads it each time rather than caching it in one
     // register, which is what fixes the callee-saved register allocation.
-    if (playerSlot(mManager->unk94, 0) != 0) {
+    if (mManager->unk94[0] != 0) {
         CtrlObjectParam_GetSlotTableBase();
         if (gmGameFlags & 0x100000) {
             restorePartyPlacement();
         } else {
             // Line the other members up around the leader.
             for (int i = 1; i < 3; i++) {
-                if (playerSlot(mManager->unk94, i) != 0) {
+                if (mManager->unk94[i] != 0) {
                     ml::CVec3 pos;
-                    cf::CfGameManager::func_8008064C(playerSlot(mManager->unk94, 0), i, &pos);
+                    cf::CfGameManager::func_8008064C(mManager->unk94[0], i, &pos);
                     if (!(gmPauseFlags & 0x80)) {
-                        playerSlot(mManager->unk94, i)->CfObject_syncMoveTarget(&pos);
-                        playerSlot(mManager->unk94, i)->CfObject_setMoveYaw(playerSlot(mManager->unk94, 0)->CfObject_getMoveHeadAngle());
+                        mManager->unk94[i]->CfObject_syncMoveTarget(&pos);
+                        mManager->unk94[i]->CfObject_setMoveYaw(mManager->unk94[0]->CfObject_getMoveHeadAngle());
                     }
                 }
             }
         }
     }
 
-    cf::CfObjectMove* e0 = playerSlot(mManager->unk94, 0);
+    cf::CfObjectMove* e0 = mManager->unk94[0];
     if (e0 != 0 && e0->CfObject_isMoveActiveNow() == 0) {
         pushBackwards(4, a, b, c, d);
         return 1;

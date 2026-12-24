@@ -118,7 +118,7 @@ struct CItemRec {
         CItemSlotFlags mSlot;
     };
 
-    bool isEnabled() const;
+    bool isEnabled() const { return mSlot.lo; }
     void packFromBdat(u32 a, u16 b, u32 c, u32 d);
 };
 
@@ -191,6 +191,11 @@ struct CItemData {
     // Skill id/value through the item's impl (same shape as getRank).
     u16 getSkillId();
     int getSkillValue();
+    // Gem slots through the item's impl. Retail's copies stand in the CfGameManager TU after
+    // the first functions that use them, transferMemberEquipment and resetItemGroupState.
+    u16 getGemSlotNum();
+    CItemRec* getGemSlot(u32 idx);
+    u32 getGemSlotId(int idx);
 
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
     bool IsKind9State1() const {
@@ -225,8 +230,6 @@ struct CItemData {
     void enableFamFlag(u32 family);
     CItemData* lookupOrAlloc(s16* pOut);
     void initSlot(u32 family, u32 row, u16 kind);
-    // Item family id (top 12 bits of the item word); out of line in CfGameManager.cpp.
-    u32 getItemId();
 
     /* 0x00 */ union {
         u32 field_00;
@@ -384,6 +387,18 @@ CItemImpl* CItem_initItemImplInstances(CItemData* rec);
 
 inline u16 CItemData::getRank() {
     return CItem_initItemImplInstances(this)->getRank(this);
+}
+
+inline u16 CItemData::getGemSlotNum() {
+    return CItem_initItemImplInstances(this)->getSlotNum(this);
+}
+
+inline CItemRec* CItemData::getGemSlot(u32 idx) {
+    return CItem_initItemImplInstances(this)->getSlotGem(this, idx);
+}
+
+inline u32 CItemData::getGemSlotId(int idx) {
+    return CItem_initItemImplInstances(this)->getSlotGemId(this, idx);
 }
 
 inline u16 CItemData::getSkillId() {

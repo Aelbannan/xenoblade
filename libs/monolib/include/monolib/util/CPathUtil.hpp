@@ -20,14 +20,15 @@ namespace ml{
         /// Converts an integer to a left-padded zero-digit string, stored in outStr.
         static void itoa(FixStr<16>& outStr, int num, int digits);
 
-        /// Removes the file extension from a fixed string in-place.
+        /// Removes the file extension from a fixed string in-place. False when there is none
+        /// or the string starts with the '.'.
         template <size_t N>
-        static inline void removeExt(FixStr<N>& str){
+        static inline bool removeExt(FixStr<N>& str){
             int length = str.rfind(".", -1);
+            if((u32)length + 1 <= 1) return false;
 
-            if((u32)length + 1 > 1){
-                str = str.substr(0, length);
-            }
+            str = str.substr(0, length);
+            return true;
         }
     };
 

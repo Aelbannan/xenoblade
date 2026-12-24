@@ -11,7 +11,7 @@ void __OSReboot(u32 restartCode, u32 dolOffset){
     OSSetArenaLo((void*)0x81280000);
     OSSetArenaHi((void*)0x812F0000);
     argv[0] = 0;
-    __OSNextPartitionType = *(void**)OSPhysicalToCached(OS_PHYS_BOOT_PARTITION_TYPE);
+    __OSNextPartitionType = *(u32*)OSPhysicalToCached(OS_PHYS_BOOT_PARTITION_TYPE);
     __OSBootDol(dolOffset, restartCode | 0x80000000, argv);
 }
 

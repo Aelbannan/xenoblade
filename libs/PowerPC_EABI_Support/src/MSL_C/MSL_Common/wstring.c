@@ -9,10 +9,6 @@ size_t wcslen(const wchar_t* str) {
     return len;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void wcsnlen_s(){
-//}
-
 wchar_t* wcscpy(wchar_t* dest, const wchar_t* src) {
     const wchar_t* p = src - 1;
     wchar_t* q = dest - 1;
@@ -20,10 +16,6 @@ wchar_t* wcscpy(wchar_t* dest, const wchar_t* src) {
         ;
     return dest;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void wcscpy_s(){
-//}
 
 wchar_t* wcsncpy(wchar_t* dest, const wchar_t* src, size_t num) {
     const wchar_t* p = (const wchar_t*)src - 1;
@@ -45,22 +37,6 @@ wchar_t* wcsncpy(wchar_t* dest, const wchar_t* src, size_t num) {
     return dest;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void wcsncpy_s(){
-//}
-
-//wchar_t* wcscat(wchar_t*, const wchar_t*){
-//}
-
-//void wcscat_s(){
-//}
-
-//void wcsncat(){
-//}
-
-//void wcsncat_s(){
-//}
-
 int wcscmp(const wchar_t* str1, const wchar_t* str2) {
     const wchar_t* p1 = str1 - 1;
     const wchar_t* p2 = str2 - 1;
@@ -70,10 +46,6 @@ int wcscmp(const wchar_t* str1, const wchar_t* str2) {
     }
     return (int)c1 - (int)c2;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void wcsncmp(){
-//}
 
 wchar_t* wcschr(const wchar_t* s, wchar_t c) {
     const wchar_t* p = s - 1;
@@ -85,28 +57,3 @@ wchar_t* wcschr(const wchar_t* s, wchar_t c) {
     }
     return c ? NULL : (wchar_t*)p;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void wcscoll(){
-//}
-
-//void wcsxfrm(){
-//}
-
-//void wcsrchr(){
-//}
-
-//void wcspbrk(){
-//}
-
-//void wcsspn(){
-//}
-
-//void wcscspn(){
-//}
-
-//void wcstok(){
-//}
-
-//void wcsstr(){
-//}

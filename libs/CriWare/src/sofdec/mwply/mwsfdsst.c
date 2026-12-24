@@ -39,7 +39,7 @@ void MWSFD_SetSstCh(MWSFDPLY* self, s32 idx, s32 ch) {
 }
 
 /* Take no sound any more */
-void criware_803A326C(MWSFDPLY* self, s32 idx) {
+void MWSFD_DetachSstCh(MWSFDPLY* self, s32 idx) { /* name-guess */
     MwsfSstHn* sst = &self->sst[idx];
     s32 ch = sst->ch;
 

@@ -328,7 +328,7 @@ s32 SFBUF_SetSupplySj(SfdHandle *self, SfdSupplySj *sup) {
 }
 
 /*
- * fn_803C1CAC - Check transport setup status and supply availability
+ * SFBUF_IsSupplySetup - Check transport setup status and supply availability
  *
  * Checks if any transport (video/audio/subtitle) is set up and has
  * a valid supply buffer configured.
@@ -336,7 +336,7 @@ s32 SFBUF_SetSupplySj(SfdHandle *self, SfdSupplySj *sup) {
  * @param self  Buffer handle
  * @return 1 if supply available, 0 otherwise
  */
-s32 fn_803C1CAC(SfdHandle *self) {
+s32 SFBUF_IsSupplySetup(SfdHandle *self) { /* name-guess */
     SfdBuf *b = &self->buf[sfbuf_GetSupplyIdx(self)];
 
     if (b->valid == 0 || b->u.ring.sup.sj == NULL) {

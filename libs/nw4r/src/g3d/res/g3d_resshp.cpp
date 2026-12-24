@@ -238,7 +238,6 @@ void ResShp::Init() {
 
     GetResShpPrePrim().DCStore(false);
 
-    // TODO(kiwi) Fakematch
     ResShpData& r = ref();
     DC::StoreRangeNoSync(GetPrimDLTag().GetDL(), r.tagPrimDL.bufSize);
 }
@@ -261,8 +260,7 @@ void ResShp::Terminate() {
 }
 
 void ResShp::CallPrePrimitiveDisplayList(bool sync, bool cacheIsSame) const {
-    // TODO(kiwi) Should be non-const, and initialized by value
-    const ResTagDL& rTag = GetPrePrimDLTag();
+    const ResTagDL rTag = GetPrePrimDLTag();
 
     if (cacheIsSame) {
         if (sync) {
@@ -284,8 +282,7 @@ void ResShp::CallPrePrimitiveDisplayList(bool sync, bool cacheIsSame) const {
 }
 
 void ResShp::CallPrimitiveDisplayList(bool sync) const {
-    // TODO(kiwi) Should be non-const, and initialized by value
-    const ResTagDL& rTag = GetPrimDLTag();
+    const ResTagDL rTag = GetPrimDLTag();
 
     if (sync) {
         GXCallDisplayList(const_cast<u8*>(rTag.GetDL()), rTag.GetCmdSize());

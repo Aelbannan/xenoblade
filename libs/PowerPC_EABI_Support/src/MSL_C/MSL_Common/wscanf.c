@@ -4,10 +4,6 @@ static void parse_format() {}
 
 static void __wsformatter() {}
 
-//not present in the retail binary; kept commented out for reference
-//void __wFileRead(){
-//}
-
 wint_t __wStringRead(void* isc, wint_t ch, int Action) {
     wchar_t ret;
     __wInStrCtrl* Iscp = (__wInStrCtrl*)isc;
@@ -35,40 +31,3 @@ wint_t __wStringRead(void* isc, wint_t ch, int Action) {
 
     return 0;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void fwscanf(){
-//}
-
-//void fwscanf_s(){
-//}
-
-//void wscanf(){
-//}
-
-//void wscanf_s(){
-//}
-
-//void vwscanf(){
-//}
-
-//void vwscanf_s(){
-//}
-
-//void vfwscanf(){
-//}
-
-//void vfwscanf_s(){
-//}
-
-//void vswscanf(){
-//}
-
-//void vswscanf_s(){
-//}
-
-//void swscanf(){
-//}
-
-//void swscanf_s(){
-//}

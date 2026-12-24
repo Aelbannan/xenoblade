@@ -201,8 +201,7 @@ s32 MWSFSVR_MainThrdProc(void* obj) {
     return remain;
 }
 
-/* MWSFSVR_IdleThrdProc() in the trace and thread names */
-s32 criware_803A2908(void* obj) {
+s32 MWSFSVR_IdleThrdProc(void* obj) {
     s32 remain;
 
     if (gpMwPlyTraceCb != NULL) {
@@ -373,7 +372,7 @@ s32 mwsfd_ExecSvrHndl(MWSFDPLY* self) {
             }
         }
         if (self->stat != MWSFD_STAT_STOP && self->stat != MWSFD_STAT_PLAYEND) {
-            if (criware_803C9FC0(mwPlyGetSfdHn(self)) == 1) {
+            if (SFD_IsMpsTerm(mwPlyGetSfdHn(self)) == 1) {
                 if (mwPlyGetSstCoreHnByIdx(self, 0) != NULL) MWSST_Create(&self->sst[0]);
                 if (mwPlyGetSstCoreHnByIdx(self, 1) != NULL) MWSST_Create(&self->sst[1]);
             }

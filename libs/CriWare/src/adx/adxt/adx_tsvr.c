@@ -327,7 +327,7 @@ void adxt_stat_prep(ADXT* adxt) {
 
 /* While playing: silence the output when the data has run out, and go on when
  * there is enough again */
-void criware_80385320(ADXT* adxt) {
+void adxt_ChkStarve(ADXT* adxt) { /* name-guess */
     ADXRNA* rna = adxt->rna;
     ADXSJD* sjd = adxt->sjd;
     ADXSTM* stm = adxt->stm;
@@ -381,7 +381,7 @@ void adxt_stat_playing(ADXT* adxt) {
             adxt->stat = ADXT_STAT_DECEND;
         }
     }
-    criware_80385320(adxt);
+    adxt_ChkStarve(adxt);
 }
 
 void ADXT_ExecHndl(ADXT* adxt) {

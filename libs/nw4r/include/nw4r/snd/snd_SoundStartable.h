@@ -75,8 +75,7 @@ public:
         return detail_StartSound(pHandle, id, NULL) == START_SUCCESS;
     }
 #if defined(__MWERKS__)
-    // MWCC: u32 == unsigned long, so these overloads are distinct. clang
-    // (LP64 exact-width) has u32 == unsigned int and would redeclare.
+    // u32 is unsigned long here; elsewhere these would repeat the u32 overload.
     bool StartSound(SoundHandle* pHandle, unsigned int id) {
         return detail_StartSound(pHandle, id, NULL) == START_SUCCESS;
     }

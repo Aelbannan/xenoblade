@@ -3,11 +3,10 @@
 // cvFs keeps a table of registered devices; every device supplies an I/F
 // table (CVFS_IF) of function pointers that cvFs dispatches the API calls to.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
-
-extern void CRICRW_Strcpy(char *dst, s32 maxlen, const char *src);
-extern s32 CRICRW_Sprintf(char *buf, s32 size, const char *fmt, ...);
+#include "libs/CriWare/src/adx/cvfs/cri_cvfs.h"
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 #define CVFS_MAX_DEV 32
 #define CVFS_MAX_HNDL 40
@@ -16,33 +15,6 @@ extern s32 CRICRW_Sprintf(char *buf, s32 size, const char *fmt, ...);
 
 #define CVFS_OP_CHKNAME 0x64
 #define CVFS_OP_RETRY 0x190
-
-typedef void (*CVFS_ERRFN)(void *arg, const char *msg, s32 level);
-
-// Device I/F table.  A device registers a function returning a pointer to one
-// of these (see cvFsAddDev); the entries cvFs itself dispatches are named.
-typedef struct {
-    void (*ExecServer)(void);                              // +0x00
-    void (*EntryErrFunc)(void *fn, void *arg);             // +0x04
-    s32 (*GetFileSize)(const char *fname);                 // +0x08
-    void *unk0C;                                           // +0x0C
-    void *(*Open)(const char *fname, s32 size, s32 mode);  // +0x10
-    void (*Close)(void *work);                             // +0x14
-    s32 (*Seek)(void *work, s32 offset, s32 origin);       // +0x18
-    s32 (*Tell)(void *work);                               // +0x1C
-    s32 (*ReqRd)(void *work, s32 size, void *buf);         // +0x20
-    void *unk24;                                           // +0x24
-    void (*StopTr)(void *work);                            // +0x28
-    s32 (*GetStat)(void *work);                            // +0x2C
-    s32 (*GetSctLen)(void *work);                          // +0x30
-    void (*SetSctLen)(void *work, s32 sctlen);             // +0x34
-    s32 (*GetNumTr)(void *work);                           // +0x38
-    void *unk3C;                                           // +0x3C
-    s32 (*IsExistFile)(const char *fname);                 // +0x40
-    void *unk44[7];                                        // +0x44 .. +0x5C
-    s32 (*OptFn1)(void *work, s32 op, void *p1, void *p2); // +0x60
-    void *unk64;                                           // +0x64
-} CVFS_IF;
 
 // One registered device: the I/F table plus the (upper case) device name.
 typedef struct {
@@ -55,8 +27,6 @@ typedef struct {
     CVFS_IF *ifn;  // +0x00
     void *work;    // +0x04
 } CVFS_HNDL;
-
-typedef CVFS_IF *(*CVFS_GETIFFN)(void);
 
 static CVFS_ERRFN cvfs_errfn = NULL;
 static void *cvfs_errobj = NULL;
@@ -152,9 +122,10 @@ static inline CVFS_IF *cvfs_getIfn(char *devp, char *name, const char *fname) {
     return ifn;
 }
 
-void cvFsCallUsrErrFn(void) {
+// The devices report their errors here.
+void cvFsCallUsrErrFn(void *obj, const char *msg, s32 level) {
     if (cvfs_errfn == NULL) return;
-    ((void (*)(void *))cvfs_errfn)(cvfs_errobj);
+    cvfs_errfn(cvfs_errobj, msg, level);
 }
 
 static CVFS_IF *cvfs_regDev(const char *name, CVFS_GETIFFN getifn) {
@@ -174,7 +145,7 @@ static CVFS_IF *cvfs_regDev(const char *name, CVFS_GETIFFN getifn) {
     return ifn;
 }
 
-void cvFsAddDev(const char *name, CVFS_GETIFFN getifn) {
+void cvFsAddDev(const char *name, CVFS_GETIFFN getifn, void *arg) {
     CVFS_IF *ifn;
 
     if (name == NULL) {
@@ -235,7 +206,7 @@ static inline CVFS_HNDL *cvfs_allocHndl(void) {
     return (i == CVFS_MAX_HNDL) ? NULL : &cvfs_obj[i];
 }
 
-void *cvFsOpen(const char *fname, s32 size, s32 mode) {
+void *cvFsOpen(const char *fname, void *dir, s32 mode) {
     char dev[CVFS_NAME_MAX];
     char name[CVFS_NAME_MAX];
     CVFS_HNDL *hndl;
@@ -266,7 +237,7 @@ void *cvFsOpen(const char *fname, s32 size, s32 mode) {
         return NULL;
     }
     if (hndl->ifn->Open != NULL) {
-        hndl->work = hndl->ifn->Open(name, size, mode);
+        hndl->work = hndl->ifn->Open(name, dir, mode);
     } else {
         cvfs_freeHndl(hndl);
         CVFS_ERR("cvFsOpen #5:vtbl error");

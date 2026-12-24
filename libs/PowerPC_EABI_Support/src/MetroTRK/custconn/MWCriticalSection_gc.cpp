@@ -12,7 +12,4 @@ void MWExitCriticalSection(unsigned int* section) {
     OSRestoreInterrupts(*section);
 }
 
-//not present in the retail binary; kept commented out for reference
-//void MWTerminateCriticalSection(unsigned int* section){
-//}
 }

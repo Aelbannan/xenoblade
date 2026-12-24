@@ -7,16 +7,3 @@ void __msl_runtime_constraint_violation_s(int param1, int param2, int param3) {
         __msl_constraint_handler(param1, param2, param3);
     }
 }
-
-//not present in the retail binary; kept commented out for reference
-//void set_constraint_handler_s(){
-//}
-
-//void abort_handler_s(){
-//}
-
-//void ignore_handler_s(){
-//}
-
-//void strict_handler_s(){
-//}

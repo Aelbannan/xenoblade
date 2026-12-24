@@ -5,23 +5,14 @@
 // sensor-bar calibration.
 
 #include <revolution/WPAD.h>
+#include <revolution/WPAD/WPADEncrypt.h>
 #include <revolution/WPAD/WPADInternal.h>
+#include <revolution/WPAD/debug_msg.h>
+#include <revolution/WUD/WUDInternal.h>
 #include <revolution/OS.h>
 
 #include <math.h>
 #include <string.h>
-
-void DEBUGPrint(const char* pFmt, ...);
-
-int WUDIsLinkedWBC(void);
-int WPADIsEnabledVSM(void);
-int WPADIsEnabledTRN(void);
-int WPADIsEnabledGTR(void);
-int WPADIsEnabledDRM(void);
-void WPADiCreateKey(s32 chan);
-void WPADiCreateKeyFor3rd(s32 chan);
-void WPADiDecode(s32 chan, u8* buf, u32 len, s32 offset);
-
 
 #define PI 3.141592f
 

@@ -68,7 +68,7 @@ s32 ADX_DecodeHeader(u8* data, s32 size, s32* hdrSize, ADXHDR* hdr) {
     p += 4;
 
     if (rest < hdr->numLoop * 20) return 0;
-    /* every loop entry is read from the same 20 bytes, as in retail */
+    /* BUG: p does not advance, so every loop entry is read from the same 20 bytes */
     for (i = 0; i < hdr->numLoop; i++) {
         hdr->loop[i].no = ADXHDR_GET16(p);
         hdr->loop[i].type = ADXHDR_GET16(p + 2);

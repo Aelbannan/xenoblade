@@ -2,10 +2,9 @@
 #define CRI_MFCI_H
 
 #include <types.h>
+#include "libs/CriWare/src/adx/cvfs/cri_cvfs.h"
 
 /* Memory device for cvFs: the file name gives the address and the size */
-struct CVFS_IF;
-
-struct CVFS_IF* mfCiGetInterface(void);
+CVFS_IF* mfCiGetInterface(void);
 
 #endif

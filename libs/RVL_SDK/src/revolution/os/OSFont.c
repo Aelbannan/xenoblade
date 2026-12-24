@@ -259,9 +259,9 @@ static void Decode(u8* src, u8* dst) {
     u32 maskBits;
     u32 mask;
 
-    expandSize = *(s32*)(src + 0x4);
-    linkTblOfs = *(s32*)(src + 0x8);
-    chunksOfs = *(s32*)(src + 0xC);
+    expandSize = ((Yay0Header*)src)->expandSize;
+    linkTblOfs = ((Yay0Header*)src)->linkTblOfs;
+    chunksOfs = ((Yay0Header*)src)->chunksOfs;
 
     i = 0;
     maskBits = 0;

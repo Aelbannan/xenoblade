@@ -6,7 +6,7 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
 
-s32 criware_803D2C98(u32 pic_rate_code);
+s32 ver1_CnvPicRate(u32 pic_rate_code);
 
 /* Stream entries exist from tool version 1.10 on, and in 1.07. */
 static inline u8* ver1_SearchStmId(const SFHContext* work, u32 stm_id) {
@@ -470,7 +470,7 @@ s32 VER1_AnlyElemPicRate(SFHContext* work, u32 stm_id, s32* out) {
         return 0;
     }
     v = (u32)SFHLOCAL_GetNbyteL(found + 0x1F, SFHLOCAL_GetSizeofMember(0x1F, 0x20));
-    *out = (u32)criware_803D2C98(v);
+    *out = (u32)ver1_CnvPicRate(v);
     return 1;
 }
 
@@ -625,7 +625,7 @@ s32 VER1_AnlyFtrNetHeight(SFHContext* work, u32 stm_id, s32* out) {
     return 1;
 }
 
-s32 criware_803D2C98(u32 pic_rate_code) {
+s32 ver1_CnvPicRate(u32 pic_rate_code) { /* name-guess */
     switch (pic_rate_code) {
     case 1: return 23976;
     case 2: return 24000;

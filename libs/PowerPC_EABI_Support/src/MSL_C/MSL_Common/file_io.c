@@ -3,25 +3,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-//not present in the retail binary; kept commented out for reference
-//void remove(){
-//}
-
-//void rename(){
-//}
-
-//void tmpnam(){
-//}
-
-//void tmpnam_s(){
-//}
-
-//void tmpfile(){
-//}
-
-//void tmpfile_s(){
-//}
-
 int fclose(FILE* file) {
     int flush_result, close_result;
 
@@ -84,46 +65,3 @@ int fflush(FILE* file) {
     file->buffer_len = 0;
     return 0;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void fopen(){
-//}
-
-//void fopen_s(){
-//}
-
-//void freopen(){
-//}
-
-//void freopen_s(){
-//}
-
-//void __reopen(){
-//}
-
-//void __handle_open(){
-//}
-
-//void __handle_reopen(){
-//}
-
-//void __get_file_modes(){
-//}
-
-//void __set_ref_con(){
-//}
-
-//void __set_idle_proc(){
-//}
-
-//void __msl_strnicmp(){
-//}
-
-//void __msl_strrev(){
-//}
-
-//void __msl_itoa(){
-//}
-
-//void __msl_strdup(){
-//}

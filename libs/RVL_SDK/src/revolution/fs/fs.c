@@ -146,7 +146,6 @@ static s32 _FSGetUsageCb(s32 result, FSCommandBlock* block);
 static s32 _FSGetFileStatsCb(s32 result, FSCommandBlock* block);
 
 // Not part of MSL, but implemented in IPC.
-size_t strnlen(const char* str, size_t maxlen);
 
 s32 ISFS_OpenLib(void) {
     static void* lo;

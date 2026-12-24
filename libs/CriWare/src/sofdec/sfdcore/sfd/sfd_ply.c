@@ -16,13 +16,13 @@ typedef struct SfdBlk5C {
 
 void sfply_ExecOne(SfdHandle* self);
 s32 sfply_StatPrep(SfdHandle* self, s32 term);
-s32 fn_803CC170(SfdHandle* self);
-void fn_803CC238(SfdHandle* self);
+s32 sfply_IsPrepEnd(SfdHandle* self);
+void sfply_AdjustEtrg(SfdHandle* self);
 s32 sfply_IsBpaOn(SfdHandle* self);
 s32 sfply_IsBpaOff(SfdHandle* self);
 s32 sfply_IsEtrg(SfdHandle* self);
 s32 sfply_IsPlayTimeAutoStop(SfdHandle* self);
-void criware_803CA124(SfdHandle* self, s32 unit);
+void sfply_SetDflLimitTime(SfdHandle* self, s32 unit);
 SfdHandle* sfply_InitHn(SfdCreateCfg* cfg, u8* mpvWork);
 void sfply_InitPlyInf(SfdPlyInf* inf);
 s32 sfply_ResetHn(SfdHandle* self);
@@ -121,7 +121,7 @@ void sfply_ExecOne(SfdHandle* self) {
     if (self->execFlg == 0) return;
 
     self->execFlg = 0;
-    if (!fn_803C1CAC(self)) return;
+    if (!SFBUF_IsSupplySetup(self)) return;
 
     {
         s32 term = SFBUF_GetTermFlg(self, self->trn[0].termIdx);
@@ -263,7 +263,7 @@ s32 sfply_StatPrep(SfdHandle* self, s32 canExec) {
     s32 origSub = self->substatus;     /* 0x58 */
     s32 newState;
 
-    if (!fn_803CC170(self)) return origStatus;
+    if (!sfply_IsPrepEnd(self)) return origStatus;
 
     /* clear a pending pause request once its buffer queue has fully drained */
     if (self->cond[5] == 1) {
@@ -288,7 +288,7 @@ s32 sfply_StatPrep(SfdHandle* self, s32 canExec) {
             SFSET_SetCond(self, 0xF, 1);
     }
 
-    fn_803CC238(self);
+    sfply_AdjustEtrg(self);
 
     /* Trace: stash handle + pause/mode field pointers into the static record,
        then invoke the debug context's vtable entry */
@@ -334,7 +334,7 @@ s32 sfply_StatPrep(SfdHandle* self, s32 canExec) {
     return newState;
 }
 
-s32 fn_803CC170(SfdHandle* self) {
+s32 sfply_IsPrepEnd(SfdHandle* self) { /* name-guess */
     s32 ready5, ready6;
     if (!SFSET_GetCond(self, 5)) {
         ready5 = 1;
@@ -358,7 +358,7 @@ ret1:
     return 1;
 }
 
-void fn_803CC238(SfdHandle* self) {
+void sfply_AdjustEtrg(SfdHandle* self) {
     s32 avFlags = 0;
     s32 cond;
     if (self->cond[6] == 1) avFlags |= 1;
@@ -538,7 +538,7 @@ ret1:
     return 1;
 }
 
-s32 criware_803C9FC0(SfdHandle* self) {
+s32 SFD_IsMpsTerm(SfdHandle* self) { /* name-guess */
     s32 result = 0;
     if (SFTRN_IsSetup(self, 1)) {
         s32 st = self->errorState;
@@ -569,13 +569,13 @@ ret0:
 cont:
     if (SFTIM_GetTimeSub(self, &timeSec, &timeUsec)) return 0;
     if (timeSec < 0) return 0;
-    criware_803CA124(self, timeUsec);
+    sfply_SetDflLimitTime(self, timeUsec);
     SFD_GetLimitTime(self, &limitTime);
     if (limitTime == -1) return 0;
     return (UTY_CmpTime(limitTime, 1000, timeSec, timeUsec) != 0);
 }
 
-void criware_803CA124(SfdHandle* self, s32 fpsArg) {
+void sfply_SetDflLimitTime(SfdHandle* self, s32 fpsArg) { /* name-guess */
     s32 limit;
     s32 condF;
 
@@ -731,7 +731,7 @@ SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
         hn->field_0x2778 = 0;
         hn->field_0x277c = fps;
 
-        fn_803C34DC(&hn->err);
+        SFLIB_InitErrInf(&hn->err);
         MEM_Copy(hn->cond, SFLIB_libwork.cond, sizeof(hn->cond));
         MEM_Copy(hn->condBak, SFLIB_libwork.cond, sizeof(hn->condBak));
         memset(&hn->hdrCb, 0, 0x5C);
@@ -886,7 +886,7 @@ s32 SFD_Start(SfdHandle* self) {
     return result;
 }
 
-s32 fn_803CD484(SfdHandle* self) {
+s32 SFPLY_StartVideo(SfdHandle* self) { /* name-guess */
     s32 result = SFTRN_CallTrtTrif(self, 2, 6, 0, 0);
     s32 ret = 0;
     if (result != 0) {
@@ -1093,7 +1093,7 @@ s32 sfply_ResetHn(SfdHandle* hn) {
                     SFD_SetMbCb(hn, hn->mbCbNum, mbCb, hn->mbCbObj);
                 }
             }
-            if (pA08 != NULL) criware_803C0D94(hn, pA08, savA0C);
+            if (pA08 != NULL) SFD_SetErrFn(hn, pA08, savA0C);
             if (p1074 != NULL) SFD_SetUsrTimeFn(hn, p1074, sav1078);
             if (p107C != NULL) SFD_SetExtClockFn(hn, p107C, sav108C, sav1090);
             if (pDB0 != NULL) SFD_SetUsrIsSkipFn(hn, pDB0);
@@ -1120,7 +1120,7 @@ s32 sfply_ResetHn(SfdHandle* hn) {
                 SFD_SetSeekPos(hn, skPos);
             }
             if (vPts != NULL) SFD_SetVideoPts(hn, vPts, vPtsType);
-            if (hook.fn != NULL) criware_803C1570(hn, hook.fn, hook.obj);
+            if (hook.fn != NULL) SFMPS_SetReadHook(hn, hook.fn, hook.obj);
         }
     }
     return 0;

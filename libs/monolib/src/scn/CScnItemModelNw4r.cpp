@@ -1639,7 +1639,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
                 const nw4r::g3d::ResTev tev = getResMdl().GetResTev(i);
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
                 genMode.GXSetNumTevStages(tev.GetNumTevStages());
-                nw4r::g3d::ResMatPix pix = access.GetResMatIndMtxAndScaleEx();
+                nw4r::g3d::ResMatPix pix = access.GetResMatPixEx();
                 const nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
                 GXBlendMode blendMode;
                 GXBlendFactor srcFactor;
@@ -1681,7 +1681,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
             if (!flags7A4.test(0x400)) {
                 nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
                 genMode.GXSetNumTevStages(tev.GetNumTevStages() + 1);
-                nw4r::g3d::ResMatPix pix = access.GetResMatIndMtxAndScaleEx();
+                nw4r::g3d::ResMatPix pix = access.GetResMatPixEx();
                 if (blendMode != GX_BM_NONE) {
                     pix.GXSetBlendMode(blendMode, srcFactor, dstFactor, logicOp);
                 } else {
@@ -1691,7 +1691,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
                 pix.DCStore(false);
             }
             if (blendMode == GX_BM_NONE || blendMode == GX_BM_BLEND) {
-                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTexCoordGenEx();
+                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTevColorEx();
                 GXColor color;
                 color.r = 255;
                 color.g = 255;
@@ -1700,7 +1700,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
                 tevColor.GXSetTevColor(GX_TEVREG0, color);
                 tevColor.DCStore(false);
             } else {
-                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTexCoordGenEx();
+                nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTevColorEx();
                 tevColor.GXSetTevKColor(GX_KCOLOR3, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f - param));
                 tevColor.DCStore(false);
             }

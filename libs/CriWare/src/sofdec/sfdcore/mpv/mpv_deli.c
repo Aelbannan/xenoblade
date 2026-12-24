@@ -26,7 +26,7 @@ const u8 sMpvDelimTypeTable[0x100] = {
 
 
 /* Build MPEG start code type lookup table */
-void criware_803A5908(u8 *table) {
+void mpvdeli_MakeTypeTbl(u8 *table) { /* name-guess */
     int i;
     for (i = 0; i < 256; i++) {
         u8 type;
@@ -54,9 +54,9 @@ void criware_803A5908(u8 *table) {
     }
 }
 
-s32 criware_803A59B0(void) {
+s32 MPVDELI_CheckTypeTbl(void) { /* name-guess */
     u8 table[256];
-    criware_803A5908(table);
+    mpvdeli_MakeTypeTbl(table);
     return -(memcmp(table, sMpvDelimTypeTable, 256) != 0);
 }
 

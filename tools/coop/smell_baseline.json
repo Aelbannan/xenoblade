@@ -1348,7 +1348,6 @@
   },
   "libs/nw4r/src/snd/snd_NandSoundArchive.cpp": {
    "manual_dtor_call": 1,
-   "ptr_pun_deref": 2,
    "void_ptr": 7
   },
   "libs/nw4r/src/snd/snd_PlayerHeap.cpp": {

@@ -199,10 +199,8 @@ void SFXZ_SetTagInf(SFXZmvSlot* self, u8* data, s32 size);
 void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 frmNo, s32* zmin, s32* zmax);
 void SFXZ_MakeCnvZTbl(SFXZmvSlot* self, s32 frmNo, u8* tbl);
 
-/* sfx_sud.c, sud_lib.c */
+/* sfx_sud.c */
 void SFXSUD_Init(void);
-s32 SUD_AnalyTypeCcs(const char* data, s32 size);
-s32 SUD_AnalyTypeDivField(const char* data, s32 size);
 
 /* cft */
 void CFT_Init(void);

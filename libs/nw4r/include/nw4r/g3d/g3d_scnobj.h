@@ -6,8 +6,6 @@
 
 #include <nw4r/math.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 namespace nw4r {
 namespace g3d {
 

@@ -1,11 +1,7 @@
 #include "PowerPC_EABI_Support/MetroTRK/trk.h"
 #include "PowerPC_EABI_Support/MetroTRK/mem_TRK.h"
 #include "PowerPC_EABI_Support/MetroTRK/dolphin_trk.h"
-// Local declarations from dolphin_trk_glue.h (full header drags in
-// <revolution/OS.h> -> OSFastCast.h statics that retail link-strips).
-int InitMetroTRKCommTable(int);
-void EnableEXI2Interrupts();
-#include <revolution/os/OSInterrupt.h>
+#include "PowerPC_EABI_Support/MetroTRK/dolphin_trk_glue.h"
 #include <revolution/os/OSReset.h>
 #include "PowerPC_EABI_Support/MetroTRK/__exception.h"
 #include "PowerPC_EABI_Support/MetroTRK/mpc_7xx_603e.h"
@@ -40,20 +36,13 @@ static ui32 TRK_ISR_OFFSETS[NUM_EXCEPTIONS] = {
     PPC_THERMAL_MANAGE
 };
 
-enum { HARDWARE_BBA = 2 }; // from dolphin_trk_glue.h (see include note above)
-
 static ui32* lc_base;
 
 /*
- * Wii boot-entry vectors (policy exception, PLAN.md §17.6):
- * InitMetroTRK / InitMetroTRK_BBA are entered by the Wii boot code with a
- * non-standard ABI - no valid stack frame, no return address, hardware ID in
- * r5 - and their retail bodies hand-roll the GPR save/restore (stmw/lmw),
- * MSR/SRR1 and IABR/DABR SPR setup, and a fixed debug-stack switch. MWCC's
- * mandatory frame prologue makes a C reconstruction impossible. The matching
- * build therefore uses whole-function `asm void` + `nofralloc` transcribed
- * from retail for exactly these two boot vectors. Non-MWCC / PC builds select
- * the readable C fallback below (TRK is dead code on PC).
+ * InitMetroTRK / InitMetroTRK_BBA are entered from the boot code without a
+ * stack frame or return address and with the hardware id in r5. They save all
+ * registers, set up MSR/SRR1 and IABR/DABR and switch to the debug stack, so
+ * they are written in assembly (PLAN.md §17.6). Other compilers take the C version.
  */
 #if defined(NONMATCHING) || defined(COMPAT_ANY) || !defined(__MWERKS__)
 
@@ -73,7 +62,7 @@ void InitMetroTRK_BBA(void) {
     InitMetroTRK_Common(HARDWARE_BBA);
 }
 
-#else /* MWCC matching build - boot-entry vectors */
+#else
 
 // r5: hardware id (non-standard boot ABI)
 asm void InitMetroTRK(){
@@ -112,7 +101,7 @@ asm void InitMetroTRK(){
     bl InitMetroTRKCommTable
     cmpwi r3, 1
     bne initCommTableSuccess
-    // BUG (retail): reads the return value of InitMetroTRKCommTable as a
+    // BUG: reads the return value of InitMetroTRKCommTable as a
     // TRKCPUState pointer, returning to a garbage code address.
     lwz r4, 0x84(r3)
     mtlr r4
@@ -158,7 +147,7 @@ asm void InitMetroTRK_BBA(){
     bl InitMetroTRKCommTable
     cmpwi r3, 1
     bne initCommTableSuccess
-    // BUG (retail): see InitMetroTRK.
+    // BUG: see InitMetroTRK.
     lwz r4, 0x84(r3)
     mtlr r4
     lmw r0, 0(r3)
@@ -187,7 +176,7 @@ void* TRKTargetTranslate(ui32* addr) {
     return addr;
 }
 
-void __TRK_copy_vectors(){
+void __TRK_copy_vectors(void) {
     ui32* data_ptr;
     ui32* isrOffsetPtr;
     int i;
@@ -227,6 +216,6 @@ DSError TRKInitializeTarget(){
     return kNoError;
 }
 
-void __TRKreset() {
+void __TRKreset(void) {
     OSResetSystem(0, 0, 0);
 }

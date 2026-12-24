@@ -66,7 +66,6 @@ namespace nw4r
             register u32 stackPointer;
 
             // Get the stack pointer
-            // This feels fake but I can't think of how else it would've been done
             asm
             {
                 lwz stackPointer, 0(r1)

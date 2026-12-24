@@ -147,7 +147,7 @@ s32 mwPlyGetRareStat(MWSFDPLY* self) {
     }
     stat = SFD_GetHnStat(self->sfd);
     if (stat < 0) return MWSFD_STAT_ERROR;
-    if (criware_803A2258(self) != 0) return MWSFD_STAT_ERROR;
+    if (mwsfd_IsSstErr(self) != 0) return MWSFD_STAT_ERROR;
     if (self->stat == MWSFD_STAT_PLAYING) {
         if (stat == 4 || stat == 6) return MWSFD_STAT_PLAYING;
         return MWSFD_STAT_PREP;
@@ -231,7 +231,7 @@ s32 mwPlyGetOutVol(MWSFDPLY* self) {
 }
 
 /* Whether one of the sub streams has failed */
-s32 criware_803A2258(MWSFDPLY* self) {
+s32 mwsfd_IsSstErr(MWSFDPLY* self) { /* name-guess */
     MwsfSstHn* sst;
 
     sst = &self->sst[0];

@@ -20,7 +20,7 @@ void SetTagProcessorImpl(Pane *pPane, ut::TagProcessorBase<wchar_t> *pTagProcess
     }
 }
 
-// Doesnt match DWARF Vars, but matches
+// True if the target pane, or with bDescendingBind one of its parents, is in one of the groups
 bool IsIncludeAnimationGroupRef(
     GroupContainer *pGroupContainer, const AnimationGroupRef *groupRefs, u16 bindGroupNum, bool bDescendingBind,
     Pane *pTargetPane

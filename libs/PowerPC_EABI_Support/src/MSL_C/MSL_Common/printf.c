@@ -1295,16 +1295,6 @@ int vprintf(const char* pFormat, va_list arg) {
     return ret;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void vprintf_s(){
-//}
-
-//void vfprintf(){
-//}
-
-//void vfprintf_s(){
-//}
-
 int vsnprintf(char* s, size_t n, const char* format, va_list arg) {
     int end;
     __OutStrCtrl osc;
@@ -1327,17 +1317,9 @@ int vsnprintf(char* s, size_t n, const char* format, va_list arg) {
     return end;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void vsnprintf_s(){
-//}
-
 int vsprintf(char* s, const char* format, va_list arg) {
     return vsnprintf(s, SIZE_UNLIMITED, format, arg);
 }
-
-//not present in the retail binary; kept commented out for reference
-//void vsprintf_s(){
-//}
 
 int snprintf(char* s, size_t n, const char* format, ...) {
     va_list args;
@@ -1345,16 +1327,8 @@ int snprintf(char* s, size_t n, const char* format, ...) {
     return vsnprintf(s, n, format, args);
 }
 
-//not present in the retail binary; kept commented out for reference
-//void snprintf_s(){
-//}
-
 int sprintf(char* s, const char* format, ...) {
     va_list args;
     va_start(args, format);
     return vsnprintf(s, SIZE_UNLIMITED, format, args);
 }
-
-//not present in the retail binary; kept commented out for reference
-//void sprintf_s(){
-//}

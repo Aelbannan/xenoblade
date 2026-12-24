@@ -10,6 +10,9 @@ void InitMetroTRK_BBA(void);
 
 void EnableMetroTRKInterrupts(void);
 
+void __TRK_copy_vectors(void);
+void __TRKreset(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -41,18 +41,3 @@ BOOL __write_console(__file_handle handle, u8* buffer, size_t* count, __ref_con 
 int __close_console(__file_handle handle) {
     return 0;
 }
-
-//not present in the retail binary; kept commented out so the unit
-//stays within its split budget
-//void __delete_file(){
-//}
-
-//not present in the retail binary; kept commented out so the unit
-//stays within its split budget
-//void __rename_file(){
-//}
-
-//not present in the retail binary; kept commented out so the unit
-//stays within its split budget
-//void __temp_file_name(){
-//}

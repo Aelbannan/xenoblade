@@ -21,10 +21,6 @@ static inline void InitDefaultHeap() {
     OSSetArenaLo(arenaLo = arenaHi);
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __sys_alloc(){
-//}
-
 __declspec(weak) extern void __sys_free(void* ptr) {
     if(__OSCurrHeap == -1) {
         InitDefaultHeap();

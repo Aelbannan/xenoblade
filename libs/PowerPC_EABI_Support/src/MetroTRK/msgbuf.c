@@ -144,9 +144,6 @@ DSError TRK_ReadBuffer(MessageBuffer* buf, void* data, size_t length) {
     return error;
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSError TRKAppendBuffer1_ui16(MessageBuffer* buffer, const ui16 data) {}
-
 DSError TRKAppendBuffer1_ui32(MessageBuffer* buffer, const ui32 data) {
     ui8* bigEndianData;
     ui8* byteData;
@@ -191,9 +188,6 @@ DSError TRKAppendBuffer1_ui64(MessageBuffer* buffer, const ui64 data) {
     return TRK_AppendBuffer(buffer, (const void*)bigEndianData, sizeof(data));
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSError TRKAppendBuffer1_ui128(MessageBuffer* buffer, const ui128 data) {}
-
 DSError TRKAppendBuffer_ui8(MessageBuffer* buffer, const ui8* data, int count) {
     DSError err;
     int i;
@@ -204,9 +198,6 @@ DSError TRKAppendBuffer_ui8(MessageBuffer* buffer, const ui8* data, int count) {
 
     return err;
 }
-
-//not present in the retail binary; kept commented out for reference
-//DSError TRKAppendBuffer_ui16(MessageBuffer* buffer, const ui16* data, int count) {}
 
 DSError TRKAppendBuffer_ui32(MessageBuffer* buffer, const ui32* data, int count) {
     DSError err;
@@ -219,18 +210,9 @@ DSError TRKAppendBuffer_ui32(MessageBuffer* buffer, const ui32* data, int count)
     return err;
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSError TRKAppendBuffer_ui64(MessageBuffer* buffer, const ui64* data, int count) {}
-
-//not present in the retail binary; kept commented out for reference
-//DSError TRKAppendBuffer_ui128(MessageBuffer* buffer, const ui128* data, int count) {}
-
 static inline DSError TRKReadBuffer1_ui8(MessageBuffer* buffer, ui8* data) {
     return TRK_ReadBuffer(buffer, (void*)data, 1);
 }
-
-//not present in the retail binary; kept commented out for reference
-//DSError TRKReadBuffer1_ui16(MessageBuffer* buffer, ui16* data) {}
 
 static inline DSError TRKReadBuffer1_ui32(MessageBuffer* buffer, ui32* data) {
     DSError err;
@@ -290,9 +272,6 @@ DSError TRKReadBuffer1_ui64(MessageBuffer* buffer, ui64* data) {
     return err;
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSError TRKReadBuffer1_ui128(MessageBuffer* buffer, ui128 data) {}
-
 DSError TRKReadBuffer_ui8(MessageBuffer* buffer, ui8* data, int count) {
     DSError err;
     int i;
@@ -304,9 +283,6 @@ DSError TRKReadBuffer_ui8(MessageBuffer* buffer, ui8* data, int count) {
     return err;
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSError TRKReadBuffer_ui16(MessageBuffer* buffer, ui16* data, int count) {}
-
 DSError TRKReadBuffer_ui32(MessageBuffer* buffer, ui32* data, int count) {
     DSError err;
     int i;
@@ -317,9 +293,3 @@ DSError TRKReadBuffer_ui32(MessageBuffer* buffer, ui32* data, int count) {
 
     return err;
 }
-
-//not present in the retail binary; kept commented out for reference
-//DSError TRKReadBuffer_ui64(MessageBuffer* buffer, ui64* data, int count) {}
-
-//not present in the retail binary; kept commented out for reference
-//DSError TRKReadBuffer_ui128(MessageBuffer* buffer, ui128* data, int count) {}

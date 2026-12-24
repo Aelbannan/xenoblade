@@ -12,6 +12,7 @@ void PSQUATAdd(const Quaternion* a, const Quaternion* b, Quaternion* sum);
 void PSQUATMultiply(const Quaternion* a, const Quaternion* b, Quaternion* prod);
 void PSQUATScale(const Quaternion* in, Quaternion* out, f32 scale);
 f32 PSQUATDotProduct(const Quaternion* a, const Quaternion* b);
+void C_QUATNormalize(const Quaternion* in, Quaternion* out);
 void PSQUATNormalize(const Quaternion* in, Quaternion* out);
 void PSQUATInverse(const Quaternion* in, Quaternion* out);
 void C_QUATMtx(Quaternion* quat, const Mtx mtx);

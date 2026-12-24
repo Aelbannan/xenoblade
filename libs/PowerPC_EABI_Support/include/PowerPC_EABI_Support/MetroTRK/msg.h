@@ -9,11 +9,6 @@
 extern "C" {
 #endif
 
-typedef struct TRKPacketSeq {
-    ui16 sequence; //packet sequence counter
-    ui8 pad[6];     //unused; retail .sbss slot is 8 bytes, only the sequence is accessed
-} TRKPacketSeq;
-
 DSError TRK_MessageSend(MessageBuffer*);
 
 #ifdef __cplusplus

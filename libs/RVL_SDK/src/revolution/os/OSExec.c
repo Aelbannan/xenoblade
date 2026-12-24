@@ -29,7 +29,7 @@ int PackArgs(void* addr, s32 argc, char* argv[]) {
     memset(bootInfo2, 0, 0x2000);
 
     if (argc == 0) {
-        *(u32*)&bootInfo2[8] = 0;
+        ((OSBI2*)bootInfo2)->argumentOfs = 0;
     } else {
         numArgs = argc;
         ptr = bootInfo2 + 0x2000;
@@ -49,7 +49,7 @@ int PackArgs(void* addr, s32 argc, char* argv[]) {
 
         ptr -= 4;
         *(s32*)ptr = numArgs;
-        *(u32*)&bootInfo2[8] = (u32)(ptr - bootInfo2);
+        ((OSBI2*)bootInfo2)->argumentOfs = (u32)(ptr - bootInfo2);
     }
 
     return TRUE;
@@ -107,7 +107,7 @@ int PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
     memset(bootInfo2, 0, 0x2000);
 
     if (argc == 0) {
-        *(u32*)&bootInfo2[8] = 0;
+        ((OSBI2*)bootInfo2)->argumentOfs = 0;
     } else {
         numArgs = argc;
         ptr = bootInfo2 + 0x2000;
@@ -138,7 +138,7 @@ int PackInstallerArgs(void* addr, s32 argc, char* argv[]) {
         ptr -= 4;
         *(s32*)ptr = numArgs;
 
-        *(u32*)&bootInfo2[8] = (u32)(ptr - bootInfo2);
+        ((OSBI2*)bootInfo2)->argumentOfs = (u32)(ptr - bootInfo2);
     }
 
     return TRUE;
@@ -179,6 +179,17 @@ void __OSGetExecParams(OSExecParams* out) {
     }
 }
 
+/* Partition tables of a disc: four counts and table offsets at 0x40000, then the tables */
+typedef struct DVDPartitionTable { /* name-guess */
+    u32 numPartitions; // at 0x0
+    u32 offset;        // at 0x4, in words
+} DVDPartitionTable;
+
+typedef struct DVDPartition { /* name-guess */
+    u32 offset; // at 0x0, in words
+    u32 type;   // at 0x4
+} DVDPartition;
+
 volatile u32 DVDLowIntType;
 
 void callback(u32 type) {
@@ -190,20 +201,20 @@ void __OSSetExecParams(){
 }
 
 static s32 apploaderPosition;
-void* __OSNextPartitionType;
+u32 __OSNextPartitionType;
 DVDDiskID id ALIGN(32);
 
 void __OSLaunchNextFirmware(void) {
     u8 i;
     ESTicketView *ticketView;
-    u32 codeStart;
-    u32 codeSize;
-    u8 *entry;
-    u8 *bootInfo;
+    u32 mem2Size;
+    u32 mem2End;
+    DVDPartition *entry;
+    DVDPartitionTable *tables;
     ESTicketView *views;
-    u8 *p2;
+    DVDPartition *cur;
     u64 titleId;
-    u8 *gameTmd;
+    DVDPartition *partitions;
     ESTitleMeta *discTmd;
     s32 err;
     u32 count;
@@ -215,14 +226,14 @@ void __OSLaunchNextFirmware(void) {
     err = -1;
     tmdSize = 0;
 
-    bootInfo = (u8 *)OSAllocFromMEM1ArenaLo(0x20, 0x20);
-    gameTmd = (u8 *)OSAllocFromMEM1ArenaLo(0x800, 0x20);
+    tables = (DVDPartitionTable *)OSAllocFromMEM1ArenaLo(0x20, 0x20);
+    partitions = (DVDPartition *)OSAllocFromMEM1ArenaLo(0x800, 0x20);
     discTmd = (ESTitleMeta *)OSAllocFromMEM1ArenaLo(0x4A00, 0x40);
     ticketView = (ESTicketView *)OSAllocFromMEM1ArenaLo(0xE0, 0x20);
 
     /* When the running title came from the disc, grab its ticket/TMD via ESP
      * and enforce play-time limits before relaunching firmware. */
-    if ((u32)__OSNextPartitionType == OS_BOOT_PARTITION_TYPE &&
+    if (__OSNextPartitionType == OS_BOOT_PARTITION_TYPE &&
         OS_BOOT_PARTITION_OFFSET != 0) {
         err = ESP_InitLib();
         if (err == 0) {
@@ -248,11 +259,10 @@ void __OSLaunchNextFirmware(void) {
     }
 
     if (err == 0) {
-        /* Disc path: stash the current title id at the head of the TMD
-         * buffer so the partition lookup below sees it like the rest. */
-        entry = gameTmd;
-        *(u32 *)(gameTmd + 4) = OS_BOOT_PARTITION_TYPE;
-        *(u32 *)(gameTmd + 0) = OS_BOOT_PARTITION_OFFSET;
+        /* Restarting from the partition that is already running */
+        entry = partitions;
+        partitions->type = OS_BOOT_PARTITION_TYPE;
+        partitions->offset = OS_BOOT_PARTITION_OFFSET;
     } else {
         DVDLowIntType = 0;
         DVDLowClosePartition(callback);
@@ -264,7 +274,7 @@ void __OSLaunchNextFirmware(void) {
         }
 
         DVDLowIntType = 0;
-        DVDLowUnencryptedRead(bootInfo, 0x20, 0x10000, callback);
+        DVDLowUnencryptedRead(tables, 0x20, 0x10000, callback);
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
@@ -273,7 +283,7 @@ void __OSLaunchNextFirmware(void) {
         }
 
         DVDLowIntType = 0;
-        DVDLowUnencryptedRead(gameTmd, 0x800, *(u32 *)(bootInfo + 4),
+        DVDLowUnencryptedRead(partitions, 0x800, tables[0].offset,
                               callback);
         while (DVDLowIntType == 0) {
         }
@@ -282,22 +292,21 @@ void __OSLaunchNextFirmware(void) {
             __OSReturnToMenuForError();
         }
 
-        /* Find the partition whose id matches __OSNextPartitionType: first
-         * in the primary table (bootInfo[0] entries), then in the fallback
-         * table (bootInfo[8] entries at gameTmd+0x20). */
+        /* Find the partition of the wanted type, first in the first table,
+         * then in the second one. */
         entry = NULL;
-        p2 = gameTmd;
-        for (i = 0; i < *(u32 *)bootInfo; i++, p2 += 8) {
-            if (*(u32 *)(p2 + 4) == (u32)__OSNextPartitionType) {
-                entry = p2;
+        cur = partitions;
+        for (i = 0; i < tables[0].numPartitions; i++, cur++) {
+            if (cur->type == __OSNextPartitionType) {
+                entry = cur;
             }
         }
 
         if (entry == NULL) {
-            p2 = gameTmd + 0x20;
-            for (i = 0; i < *(u32 *)(bootInfo + 8); i++, p2 += 8) {
-                if (*(u32 *)(p2 + 4) == (u32)__OSNextPartitionType) {
-                    entry = p2;
+            cur = partitions + 4;
+            for (i = 0; i < tables[1].numPartitions; i++, cur++) {
+                if (cur->type == __OSNextPartitionType) {
+                    entry = cur;
                 }
             }
         }
@@ -307,16 +316,16 @@ void __OSLaunchNextFirmware(void) {
             __OSReturnToMenuForError();
         }
 
-        OS_BOOT_PARTITION_TYPE = *(u32 *)(entry + 4);
-        OS_BOOT_PARTITION_OFFSET = *(u32 *)(entry + 0);
+        OS_BOOT_PARTITION_TYPE = entry->type;
+        OS_BOOT_PARTITION_OFFSET = entry->offset;
 
         DVDLowIntType = 0;
         if (OS_LOCKED_FLAG == 0x80) {
             DVDLowOpenPartitionWithTmdAndTicketView(
-                *(u32 *)(entry + 0), ticketView, tmdSize, discTmd, 0,
+                entry->offset, ticketView, tmdSize, discTmd, 0,
                 NULL, callback);
         } else {
-            DVDLowOpenPartition(*(u32 *)(entry + 0), NULL, 0, NULL,
+            DVDLowOpenPartition(entry->offset, NULL, 0, NULL,
                                 discTmd, callback);
         }
         while (DVDLowIntType == 0) {
@@ -359,11 +368,10 @@ void __OSLaunchNextFirmware(void) {
 
     DVDLowFinalize();
 
-    /* Snapshot the MEM1 arena bounds, flush the OS globals page, launch the
-     * new title, then re-derive the arena/memory-protection state from the
-     * post-launch globals. */
-    codeStart = *(u32 *)0x8000311C;
-    codeSize = *(u32 *)0x80003120;
+    /* Launch the new title. If its firmware reports more MEM2 than before, move
+     * the MEM2 bounds in the OS globals back so that the size stays the same. */
+    mem2Size = OS_SIMULATED_MEM2_SIZE;
+    mem2End = (u32)OS_ACCESSIBLE_MEM2_END;
     DCStoreRange((void *)0x80003100, 0x100);
 
     err = ESP_LaunchTitle(titleId, views);
@@ -376,15 +384,15 @@ void __OSLaunchNextFirmware(void) {
 
     DCInvalidateRange((void *)0x80003100, 0x100);
 
-    if (codeStart < *(u32 *)0x8000311C) {
-        *(u32 *)0x80003120 = codeStart - (*(u32 *)0x8000311C - *(u32 *)0x80003120);
-        *(u32 *)0x80003128 = codeStart - (*(u32 *)0x8000311C - *(u32 *)0x80003128);
-        *(u32 *)0x80003130 = codeStart - (*(u32 *)0x8000311C - *(u32 *)0x80003130);
-        *(u32 *)0x80003134 = codeStart - (*(u32 *)0x8000311C - *(u32 *)0x80003134);
-        *(u32 *)0x8000311C = codeStart;
+    if (mem2Size < OS_SIMULATED_MEM2_SIZE) {
+        OS_ACCESSIBLE_MEM2_END = (void*)(mem2Size - (OS_SIMULATED_MEM2_SIZE - (u32)OS_ACCESSIBLE_MEM2_END));
+        OS_USABLE_MEM2_END = (void*)(mem2Size - (OS_SIMULATED_MEM2_SIZE - (u32)OS_USABLE_MEM2_END));
+        OS_IPC_BUFFER_START = (void*)(mem2Size - (OS_SIMULATED_MEM2_SIZE - (u32)OS_IPC_BUFFER_START));
+        OS_IPC_BUFFER_END = (void*)(mem2Size - (OS_SIMULATED_MEM2_SIZE - (u32)OS_IPC_BUFFER_END));
+        OS_SIMULATED_MEM2_SIZE = mem2Size;
     }
 
-    if (codeSize < *(u32 *)0x80003120) {
+    if (mem2End < (u32)OS_ACCESSIBLE_MEM2_END) {
         __OSInitMemoryProtection();
     }
 
@@ -405,10 +413,10 @@ void __OSLaunchNextFirmware(void) {
     DVDLowIntType = 0;
     if (OS_LOCKED_FLAG == 0x80) {
         DVDLowOpenPartitionWithTmdAndTicketView(
-            *(u32 *)(entry + 0), ticketView, tmdSize, discTmd, 0, NULL,
+            entry->offset, ticketView, tmdSize, discTmd, 0, NULL,
             callback);
     } else {
-        DVDLowOpenPartition(*(u32 *)(entry + 0), NULL, 0, NULL, discTmd,
+        DVDLowOpenPartition(entry->offset, NULL, 0, NULL, discTmd,
                             callback);
     }
     while (DVDLowIntType == 0) {
@@ -504,11 +512,8 @@ typedef struct AppLoaderStruct {
 
 /*
  * name-guess: LoadApploader. Reads the apploader header and image to
- * 0x81200000. Evidence for a nested inline (not inline code in
- * __OSBootDolSimple): retail lays out the four inlined command blocks of
- * these two reads in ascending stack order (sp+0x120/0x150/0x180/0x1B0),
- * the reverse of the direct ReadDisc calls in __OSBootDolSimple itself
- * (sp+0xF0/0xC0/0x90/0x60); only an extra inline level reproduces it.
+ * 0x81200000. The stack order of the command blocks in __OSBootDolSimple shows
+ * that these two reads are in an inlined function of their own.
  */
 static void LoadApploader(AppLoaderStruct* header) {
     ReadDisc(header, sizeof(AppLoaderStruct), GetApploaderPosition());
@@ -542,7 +547,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
 
     OSDisableInterrupts();
     if (__OSInReboot) {
-        __OSNextPartitionType = (void*)OS_BOOT_PARTITION_TYPE;
+        __OSNextPartitionType = OS_BOOT_PARTITION_TYPE;
     }
     __OSRestoreCodeExecOnMEM1(0xBA2CF);
 
@@ -555,7 +560,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
 
     if (!argsUseDefault) {
         params->argsAddr = OSAllocFromMEM1ArenaLo(0x2000, 1);
-        if ((u32)__OSNextPartitionType == 2 && !__OSInReboot) {
+        if (__OSNextPartitionType == 2 && !__OSInReboot) {
             PackInstallerArgs(params->argsAddr, argc, argv);
         } else {
             PackArgs(params->argsAddr, argc, argv);

@@ -291,6 +291,11 @@ BOOL WPADiPopCommand(WPADCommandQueue* pQueue);
 u16 _WPADGetStackBufferStatus(s32 chan);
 u16 _WPADGetModuleBufferStatus(s32 chan);
 
+BOOL WPADIsEnabledVSM(void);
+BOOL WPADIsEnabledTRN(void);
+BOOL WPADIsEnabledGTR(void);
+BOOL WPADIsEnabledDRM(void);
+
 void __WPADShutdown(void);
 void __WPADReconnect(void);
 

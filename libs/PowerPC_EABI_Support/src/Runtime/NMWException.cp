@@ -1,12 +1,9 @@
 #include "PowerPC_EABI_Support/Runtime/NMWException.h"
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"
 #include <exception>
+#include <stdlib.h>
 
 #define ARRAY_HEADER_SIZE 16
-
-extern "C" {
-extern void abort();
-}
 
 namespace std {
 

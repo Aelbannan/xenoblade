@@ -112,7 +112,7 @@ s32 mpvlib_ChkFatal(void) {
     if (MPVDEC_CheckVersion("2.067", 0xdac, 0x80)) {
         return MPVERR_SetCode(NULL, 0xff03ff07);
     }
-    if (criware_803A59B0()) {
+    if (MPVDELI_CheckTypeTbl()) {
         return MPVERR_SetCode(NULL, 0xff03ff09);
     }
     /* endianness self-test: on big-endian (target) the first stored byte is 1 */

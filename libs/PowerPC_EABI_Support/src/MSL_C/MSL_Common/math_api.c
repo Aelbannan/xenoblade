@@ -9,19 +9,6 @@
 
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/math_api.h"
 
-//not present in the retail binary; kept commented out for reference
-//void __msl_generic_count_bits32(){
-//}
-
-//void __msl_generic_count_bits64(){
-//}
-
-//void __msl_relation(){
-//}
-
-//int __signbitf(float x){
-//}
-
 int __fpclassifyf(float x) {
     switch((*(s32*)&x) & FLOAT_EXP_MASK) {
         case FLOAT_EXP_MASK: {

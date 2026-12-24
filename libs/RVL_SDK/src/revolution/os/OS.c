@@ -258,9 +258,7 @@ u32 OSGetConsoleType(void) {
 }
 
 static void MemClear(void* mem, u32 size) {
-    // NOTE: the flush tail must stay left-associative: `(u8*)mem + size - 0x40000`
-    // (parenthesizing the tail changes the register allocation and breaks the
-    // byte match; see the configure.py promotion note).
+    // Only the last 256 KB can still be in the cache
     void* flush = (0x40000 < size) ? (u8*)mem + size - 0x40000 : mem;
     DCZeroRange(mem, size);
     DCFlushRange(flush, 0x40000);

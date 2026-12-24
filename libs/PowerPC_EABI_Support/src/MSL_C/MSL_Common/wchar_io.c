@@ -4,46 +4,6 @@
 
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/wchar_io.h"
 
-//not present in the retail binary; kept commented out for reference
-//void putwc(){
-//}
-
-//void putwchar(){
-//}
-
-//void fputwc(){
-//}
-
-//void getwc(){
-//}
-
-//void __getwc(){
-//}
-
-//void __getwchar(){
-//}
-
-//void fgetwc(){
-//}
-
-//void __fgetwc(){
-//}
-
-//void ungetwc(){
-//}
-
-//void __ungetwc(){
-//}
-
-//void fputws(){
-//}
-
-//void fgetws(){
-//}
-
-//void __fwide(){
-//}
-
 int fwide(FILE* stream, int mode) {
     int orientation;
     int result;

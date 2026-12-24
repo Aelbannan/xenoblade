@@ -29,7 +29,7 @@ typedef struct TRKStepStatus {
     ui32 count; //0x8
     ui32 rangeStart; //0xC
     ui32 rangeEnd; //0x10
-    ui32 padding; //unused tail field (no retail code accesses offset 0x14)
+    ui32 field_0x14; //not used by the game's functions
 } TRKStepStatus;
 
 ProcessorState_PPC gTRKCPUState;

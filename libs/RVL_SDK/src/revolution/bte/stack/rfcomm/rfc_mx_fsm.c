@@ -1,4 +1,4 @@
-// Recovered RFCOMM multiplexer state-machine handlers.
+// State machine of the RFCOMM multiplexer.
 
 #include <types.h>
 #include <string.h>

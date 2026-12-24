@@ -119,10 +119,6 @@ static const unsigned long fix_pool_sizes[] = {4, 12, 20, 36, 52, 68};
 
 #define Block_empty(ths) (_sb = (SubBlock*)((Block*)(ths) + 1)), SubBlock_is_free(_sb) && SubBlock_size(_sb) == Block_size((ths)) - 24
 
-//not present in the retail binary; kept commented out for reference
-//void Block_subBlock(){
-//}
-
 void Block_link(Block* ths, SubBlock* sb) {
     SubBlock** st;
     SubBlock_set_free(sb);
@@ -217,13 +213,6 @@ static Block* __unlink(__mem_pool_obj* pool_obj, Block* bp) {
     return result;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void allocate_from_var_pools(){
-//}
-
-//void soft_allocate_from_var_pools(){
-//}
-
 static void deallocate_from_var_pools(__mem_pool_obj* pool_obj, void* ptr) {
     SubBlock* sb = SubBlock_from_pointer(ptr);
     SubBlock* _sb;
@@ -236,10 +225,6 @@ static void deallocate_from_var_pools(__mem_pool_obj* pool_obj, void* ptr) {
         __sys_free(bp);
     }
 }
-
-//not present in the retail binary; kept commented out for reference
-//void FixBlock_construct(){
-//}
 
 static inline void __init_pool_obj(__mem_pool* pool_obj) {
     memset(pool_obj, 0, sizeof(__mem_pool_obj));
@@ -255,10 +240,6 @@ static __mem_pool* get_malloc_pool(void) {
 
     return &protopool;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void allocate_from_fixed_pools(){
-//}
 
 void deallocate_from_fixed_pools(__mem_pool_obj* pool_obj, void* ptr, unsigned long size) {
     unsigned long i = 0;
@@ -316,28 +297,6 @@ void deallocate_from_fixed_pools(__mem_pool_obj* pool_obj, void* ptr, unsigned l
     }
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __pool_allocate_resize(){
-//}
-
-//void __msize(){
-//}
-
-//void __pool_alloc(){
-//}
-
-//void __allocate_size(){
-//}
-
-//void __allocate(){
-//}
-
-//void __allocate_resize(){
-//}
-
-//void __allocate_expand(){
-//}
-
 static inline void __pool_free(__mem_pool* pool, void* ptr) {
     __mem_pool_obj* pool_obj;
     unsigned long size;
@@ -356,29 +315,6 @@ static inline void __pool_free(__mem_pool* pool, void* ptr) {
     }
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __pool_realloc(){
-//}
-
-//void __pool_alloc_clear(){
-//}
-
-//void malloc(){
-//}
-
 void free(void* ptr) {
     __pool_free(get_malloc_pool(), ptr);
 }
-
-//not present in the retail binary; kept commented out for reference
-//void realloc(){
-//}
-
-//void calloc(){
-//}
-
-//void __pool_free_all(){
-//}
-
-//void __malloc_free_all(){
-//}

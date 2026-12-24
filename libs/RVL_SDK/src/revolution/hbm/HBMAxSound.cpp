@@ -13,9 +13,6 @@
 #include <revolution/hbm/HBMSYN.h>
 #include <revolution/hbm/HBMTypes.h>
 
-// Missing in math.h
-extern "C" double log10(double);
-
 // Messages of the sound thread
 #define MSG_AUDIO_FRAME reinterpret_cast<OSMessage>(1)
 #define MSG_QUIT reinterpret_cast<OSMessage>(8)

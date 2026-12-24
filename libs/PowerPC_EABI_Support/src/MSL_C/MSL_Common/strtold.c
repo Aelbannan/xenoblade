@@ -633,10 +633,6 @@ long double __strtold(int max_width, int (*ReadProc)(void*, int, int), void* Rea
     }
 }
 
-//not present in the retail binary; kept commented out for reference
-//void strtold(){
-//}
-
 double atof(const char* str) {
     double value;
     int overflow, count;
@@ -651,10 +647,3 @@ double atof(const char* str) {
 
     return value;
 }
-
-//not present in the retail binary; kept commented out for reference
-//float strtof(){
-//}
-
-//void atof(){
-//}

@@ -1,5 +1,6 @@
 #include <revolution/ESP.h>
 #include <revolution/NAND.h>
+#include <revolution/NAND/NANDLogging.h>
 #include <revolution/OS.h>
 
 #include <stdio.h>
@@ -146,9 +147,6 @@ BOOL nandIsUnderPrivatePath(const char* path) {
 BOOL nandIsInitialized(void) {
     return s_libState == NAND_LIB_INITIALIZED ? TRUE : FALSE;
 }
-
-typedef void (*NANDLoggingCallback)(BOOL result);
-BOOL NANDLoggingAddMessageAsync(NANDLoggingCallback cb, const char* fmt, ...);
 
 // name-guess: tells the codes between ISFS's internal range (0 to -23) and its
 // public one (-101 down). Retail keeps only the compares: nothing in the release

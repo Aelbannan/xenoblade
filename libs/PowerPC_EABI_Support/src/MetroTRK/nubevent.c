@@ -29,11 +29,6 @@ DSError TRKInitializeEventQueue() {
     return kNoError;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void TRKCopyEvent(void)
-//{
-//}
-
 bool TRKGetNextEvent(NubEvent* ev) {
     bool ret = false;
 

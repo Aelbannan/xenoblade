@@ -158,7 +158,7 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
         MWSFSVM_Error("E7092501 mwPlyCalcWorkCprmSfd: M4V is not support.");
         return 0;
     }
-    if ((prm->fmt == 9 || prm->fmt == 8 || prm->fmt == 11) && fn_803A7328() == 0) {
+    if ((prm->fmt == 9 || prm->fmt == 8 || prm->fmt == 11) && MWSFD_IsSupportH264() == 0) {
         MWSFSVM_Error("E7092502 mwPlyCalcWorkCprmSfd: H264 is not support.");
         return 0;
     }
@@ -286,8 +286,8 @@ s32 mwsfcre_MallocRfb(MWSFDPLY* self, MwsfdCrePrm* prm, u8** rfb) {
         rfb[0] = prm->outerFrmPoolPtr[0];
         rfb[1] = prm->outerFrmPoolPtr[1];
     } else {
-        rfb[0] = criware_803A3AE4(self, siz);
-        rfb[1] = criware_803A3AE4(self, siz);
+        rfb[0] = MWSFD_Malloc(self, siz);
+        rfb[1] = MWSFD_Malloc(self, siz);
     }
 check:
     if (rfb[0] == NULL || rfb[1] == NULL) {
@@ -319,7 +319,7 @@ s32 mwsfcre_MallocTab(MWSFDPLY* self, MwsfdCrePrm* prm, u8** tab) {
         }
     } else {
         for (i = 0; i < numFrm; i++) {
-            tab[i] = criware_803A3AE4(self, siz);
+            tab[i] = MWSFD_Malloc(self, siz);
             if (tab[i] == NULL) {
                 ret = -1;
             }
@@ -329,7 +329,7 @@ s32 mwsfcre_MallocTab(MWSFDPLY* self, MwsfdCrePrm* prm, u8** tab) {
 }
 
 /* Creation parameters for the format and the ring buffer of the reader */
-void criware_eu_803A29E0(s32 fmt, s32 arg1, SfdCreateCfg* cfg, MWSFDPLY* self) {
+void mwsfcre_SetCreateCfg(s32 fmt, s32 arg1, SfdCreateCfg* cfg, MWSFDPLY* self) { /* name-guess */
     switch (fmt) {
     case 1:
         *cfg = sSfdCondTblMode1;
@@ -436,33 +436,33 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     mwsfcre_CalcWorkStmBuf(prm, &sib, &vib, &aib, &pib,
                            &adxibuf, &adxwk);
     mwsfcre_CalcWorkFrmBuf(prm, &rfb, &tab);
-    bufs = criware_803A3AE4(self, vib + aib + pib + 0x20);
-    stm = criware_803A3AE4(self, sib + 0x40);
+    bufs = MWSFD_Malloc(self, vib + aib + pib + 0x20);
+    stm = MWSFD_Malloc(self, sib + 0x40);
     rfbErr = mwsfcre_MallocRfb(self, prm, rfbBuf);
     tabErr = mwsfcre_MallocTab(self, prm, tabBuf);
     if (mwsfcre_IsUseAdxt(prm->fmt) == 1) {
-        adxtBuf = criware_803A3AE4(self, adxibuf);
-        adxtWork = criware_803A3AE4(self, adxwk);
+        adxtBuf = MWSFD_Malloc(self, adxibuf);
+        adxtWork = MWSFD_Malloc(self, adxwk);
     } else {
         adxtBuf = NULL;
         adxtWork = NULL;
     }
-    picUsr = criware_803A3AE4(self, 0x800);
-    work = criware_803A3AE4(self, 0x4000);
-    skg = (s32*)criware_803A3AE4(self, 0x100);
-    work4e0 = criware_803A3AE4(self, 0x4e0);
-    work100 = criware_803A3AE4(self, 0x100);
+    picUsr = MWSFD_Malloc(self, 0x800);
+    work = MWSFD_Malloc(self, 0x4000);
+    skg = (s32*)MWSFD_Malloc(self, 0x100);
+    work4e0 = MWSFD_Malloc(self, 0x4e0);
+    work100 = MWSFD_Malloc(self, 0x100);
     self->uniWorkSiz = 0x120;
-    self->uniWork = criware_803A3AE4(self, 0x120);
+    self->uniWork = MWSFD_Malloc(self, 0x120);
     if (bufs == NULL || stm == NULL || rfbErr != 0 || tabErr != 0 || work == NULL || skg == NULL ||
         picUsr == NULL || work100 == NULL || self->uniWork == NULL || work4e0 == NULL) {
         MWSFSVM_Error("E2053002 not enough work");
-        criware_803A3A48(self);
+        MWSFD_FreeAll(self);
         return NULL;
     }
     if (mwsfcre_IsUseAdxt(prm->fmt) == 1 && (adxtBuf == NULL || adxtWork == NULL)) {
         MWSFSVM_Error("E4041301 not enough work");
-        criware_803A3A48(self);
+        MWSFD_FreeAll(self);
         return NULL;
     }
 
@@ -470,7 +470,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     mwsfcre_SetMpvPara(prm, numFrm);
     sAdxtConfig.buf = adxtBuf;
     sAdxtConfig.work = adxtWork;
-    criware_eu_803A29E0(prm->fmt, prm->field_0x40, &cfg, self);
+    mwsfcre_SetCreateCfg(prm->fmt, prm->field_0x40, &cfg, self);
     cfg.packSiz = sSfdBufAlign;
     if (vib != 0) {
         vib = vib - vib % sSfdBufAlign;
@@ -500,7 +500,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         MWSFSVM_Error("E20010703C mwPlyCreateSofdec: create error");
         return NULL;
     }
-    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, self) != 0) {
+    if (SFD_SetErrFn(sfd, MWSFLIB_SfdErrFunc, self) != 0) {
         MWSFLIB_SetErrCode(-0x12f);
         MWSFSVM_Error("E20010703D mwPlyCreateSofdec: set errcb");
         return NULL;
@@ -604,7 +604,7 @@ s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
         return -1;
     }
     self->sfd = sfd;
-    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, self)) {
+    if (SFD_SetErrFn(sfd, MWSFLIB_SfdErrFunc, self)) {
         MWSFLIB_SetErrCode(-0x12F);
         MWSFSVM_Error("E0203262 MWSFCRE_ResetSfdHn: SFD_SetErrFn() failed.");
         return -1;
@@ -723,7 +723,7 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     ply->heapSiz = prm->workSiz;
     ply->heapPos = prm->work;
     ply->heapUsed = 0;
-    criware_803A3B98(ply);
+    MWSFD_InitMallocNum(ply);
     for (i = 0; i < 32; i++) {
         ply->mallocAdr[i] = NULL;
     }
@@ -837,19 +837,19 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
     MwsfdCrePrm* prm = &self->prm;
     s32 size = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
-    u8* work = criware_803A3AE4(self, size);
+    u8* work = MWSFD_Malloc(self, size);
     if (work == NULL) {
         MWSFSVM_Error("E2053003 not enough work: sfx_wk");
-        criware_803A3A48(self);
+        MWSFD_FreeAll(self);
         return -1;
     }
     self->compoWork = work;
     self->compoWorkSize = size;
     if (MWSFTAG_IsUseAinfSj(prm) == 1) {
-        u8* ainf = criware_803A3AE4(self, MWSFCRE_AINF_SIZ);
+        u8* ainf = MWSFD_Malloc(self, MWSFCRE_AINF_SIZ);
         if (ainf == NULL) {
             MWSFSVM_Error("E2053004 not enough work: ainfsj_buf");
-            criware_803A3A48(self);
+            MWSFD_FreeAll(self);
             return -1;
         }
         self->ainfBuf = ainf;
@@ -898,8 +898,8 @@ void mwply_Destroy(MWSFDPLY* self) {
     }
     MWSST_Destroy(&self->sst[0]);
     MWSST_Destroy(&self->sst[1]);
-    criware_803A3A48(self);
-    if (fn_803A7320(self)) {
+    MWSFD_FreeAll(self);
+    if (MWSFD_GetMallocNum(self)) {
         MWSFSVM_Error("E2053005 forgot free.");
     }
     memset(self, 0, 0x690);
@@ -944,7 +944,7 @@ void* mwPlyGetHdrInf(void* sfd, void* dst, u32 size) {
 }
 
 /* Cuts size bytes off the work area of the player */
-u8* criware_803A0BA8(MWSFDPLY* self, u32 size) {
+u8* MWSFCRE_MallocWork(MWSFDPLY* self, u32 size) { /* name-guess */
     u32 used = self->heapUsed + size;
     u8* ptr;
 
@@ -958,15 +958,15 @@ u8* criware_803A0BA8(MWSFDPLY* self, u32 size) {
     return ptr;
 }
 
-u8* criware_803A0BDC(s32 size) {
+u8* MWSFCRE_MallocUsr(s32 size) { /* name-guess */
     MWSFDLibWork* lib = MWSFLIB_GetLibWorkPtr();
 
     return lib->mallocFn(lib->mallocObj, size);
 }
 
-void criware_803A0C1C(MWSFDPLY* self, u8* ptr) {}
+void MWSFCRE_FreeWork(MWSFDPLY* self, u8* ptr) { /* name-guess */}
 
-void criware_803A0C20(u8* ptr) {
+void MWSFCRE_FreeUsr(u8* ptr) { /* name-guess */
     MWSFDLibWork* lib = MWSFLIB_GetLibWorkPtr();
 
     lib->freeFn(lib->mallocObj, ptr);

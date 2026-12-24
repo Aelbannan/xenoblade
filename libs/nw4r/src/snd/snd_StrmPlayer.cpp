@@ -4,11 +4,6 @@
 #include <climits>
 #include <cstring>
 
-// Retail .sdata2 pool is [0.0f, 2^52 signed, 2^52 unsigned, 1.0f, 127.0f,
-// 63.0f]: a dead-stripped function before InitParam created 0.0f and both
-// int->float magics first. InitParam references the 0.0f/1.0f slots by name
-// so the compiler-built pool (from UpdateVoiceParams) keeps that order.
-
 namespace nw4r {
 namespace snd {
 namespace detail {

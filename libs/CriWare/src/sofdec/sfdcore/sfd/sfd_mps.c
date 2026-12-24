@@ -8,7 +8,7 @@ s32 SFMPS_Init(void);
 s32 SFMPS_Finish(void);
 s32 SFMPS_ExecServer(SfdHandle* self);
 s32 sfmps_DecodeSomeUnit(SfdHandle* self);
-s32 criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total);
+s32 sfmps_GetReadData(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total);
 s32 sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* out_flag, s32 a5);
 void sfmps_pesfn(void* obj, u8 id, s64 pts);
 void sfmps_SkipNext(SfdHandle* self, u8* buf, s32 size, s32* out_size);
@@ -199,7 +199,7 @@ s32 sfmps_DecodeSomeUnit(SfdHandle* self) {
         if (self->field_0x0070 != 0)
             break;
 
-        ret = criware_803C1490(self, &read_adr, &data_size, limit, &dummy);
+        ret = sfmps_GetReadData(self, &read_adr, &data_size, limit, &dummy);
         if (ret != 0) break;
 
         ret = sfmps_DecodeOneUnit(self, read_adr, data_size, &out_size, &out_flag, dummy);
@@ -227,7 +227,7 @@ s32 sfmps_DecodeSomeUnit(SfdHandle* self) {
     return ret;
 }
 
-s32 criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total) {
+s32 sfmps_GetReadData(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* total) { /* name-guess */
     s32 ret;
     s32 bufIdx = self->trn[1].bufIdx;
     s32 len;
@@ -257,7 +257,7 @@ s32 criware_803C1490(SfdHandle* self, u8** adr, s32* size, s32 unused, s32* tota
     return 0;
 }
 
-void criware_803C1570(SfdHandle* self, void (*notify)(void* arg, u8* adr, s32 size), void* arg) {
+void SFMPS_SetReadHook(SfdHandle* self, void (*notify)(void* arg, u8* adr, s32 size), void* arg) { /* name-guess */
     if (self == NULL) return;
     self->writeHook.fn = notify;
     self->writeHook.obj = arg;

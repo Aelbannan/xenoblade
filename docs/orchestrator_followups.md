@@ -8037,3 +8037,12 @@ Open:
 - CfObjectColl::setupVecsState6 takes u32 ids.
 - NandSetTag takes void* and copies it to a typed pointer (a typed parameter costs 78 rows): raw parameter still used after the typed copy, as in other functions.
 - Names showItem, getTable, CmText_FindFirstEntry3, NandPackFlags, NandPackWeather, releaseEmptyParties are guesses. Doubts: `rate = rate * gain` step by step in nop2194, declarations before the loop in releaseEmptyParties.
+## Batch 69 (2026-12-24, lane w7 round 5, library cleanup)
+
+- One public CVFS_IF (device entry points) replaces three private versions in cri_cvfs, gcci and mfci. cvFsAddDev has an unused third parameter: both callers load 0, the callee never reads it.
+- ADX header, loop and AINF parts are structs instead of offsets, gammaSet is VIGammaObj[31], OSExec has its partition tables as structs, GXTexture's eleven named constants are literals, HBMBase destroys its real types.
+- C_QUATNormalize is a reconstructed stripped function: the constant pool has its values in its order before PSQUATNormalize's. The name follows the C_/PS pairs of the header (name-guess).
+- 35 renames. Three from retail texts (MWSFD_Malloc, SFD_SetErrFn, MWSFSVR_IdleThrdProc), three from the JP map, the rest by use (marked). Weakest: SFPLY_StartVideo, SFD_IsMpsTerm.
+- Made-up padding removed, which lowers matched data: gPacketSeq 8 -> 2, signal_funcs 0x20 -> 0x1C, gammaSet 0x420 -> 0x41E, _wpadCheckCnt, _wpadSleepTime and _wpadRegisterShutdownFunc 2 -> 1, float_8066C010 8 -> 4.
+- Not done for lack of evidence: sud_lib's stripped tag writer.
+- Leads: SJRBF_GetFlowCnt into a header, a real file name for code_803A3AE4.c (memory part of the player).

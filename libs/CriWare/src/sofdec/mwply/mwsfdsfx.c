@@ -6,6 +6,7 @@
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
+#include "libs/CriWare/src/sofdec/sud/sud.h"
 
 void mwsfsfx_SfxErrCbFn(void* obj, const char* msg);
 void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf);
@@ -256,7 +257,6 @@ s32 MWSFD_GetFxType(MWSFDPLY* self, s32 frmNo) {
 }
 
 /* mwsfdfrm.c */
-void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out);
 
 void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
     s32 width = frm->width;

@@ -125,13 +125,6 @@ UARTError TRK_WriteUARTN(const void* bytes, ui32 length){
     return ((-r3 | r3) >> 31);
 }
 
-// not present in the retail binary; kept commented out for reference
-//void WriteUARTFlush(){
-//}
-
-//void WriteUART1(){
-//}
-
 void ReserveEXI2Port() {
     gDBCommTable.post_stop_func();
 }

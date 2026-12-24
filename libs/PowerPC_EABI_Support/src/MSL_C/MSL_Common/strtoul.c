@@ -308,10 +308,6 @@ unsigned long strtoul(const char* str, char** end, int base) {
     return value;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void strtoull(){
-//}
-
 static inline long strtol(const char* str, char** end, int base) {
     unsigned long uvalue;
     long svalue;
@@ -337,17 +333,6 @@ static inline long strtol(const char* str, char** end, int base) {
     return svalue;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void strtoll(){
-//}
-
 int atoi(const char* str) {
     return (strtol(str, 0, 10));
 }
-
-//not present in the retail binary; kept commented out for reference
-//void atol(){
-//}
-
-//void atoll(){
-//}

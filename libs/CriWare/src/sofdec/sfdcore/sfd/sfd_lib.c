@@ -205,7 +205,7 @@ s32 sflib_sizeof_sfdhn = 0;
 static const char* cri_verstr_ptr = NULL;
 SfdHandle* sfd_hn_last = NULL;
 
-SfdErr fn_803C3400(SfdInitCfg* cfg);
+SfdErr sflib_InitLibWork(SfdInitCfg* cfg);
 
 s32 SFD_IsVersionCompatible(const char* ver, s32 hnSize) { return (hnSize == sizeof(SfdHandle)) ? 1 : 0; }
 
@@ -220,7 +220,7 @@ s32 SFD_Init(SfdInitCfg* cfg) {
     cri_verstr_ptr = SFLIB_version_str;
     UTY_InitTmr(1);
     SJRBF_Init();
-    err = fn_803C3400(cfg);
+    err = sflib_InitLibWork(cfg);
     if (err == 0) {
         SFPLY_Init();
         SFHDS_Init();
@@ -233,7 +233,7 @@ s32 SFD_Init(SfdInitCfg* cfg) {
     return err;
 }
 
-SfdErr fn_803C3400(SfdInitCfg* cfg) {
+SfdErr sflib_InitLibWork(SfdInitCfg* cfg) {
     SfdSys* sys = &SFLIB_libwork;
     SfdErr err;
 
@@ -259,7 +259,7 @@ SfdErr fn_803C3400(SfdInitCfg* cfg) {
     return 0;
 }
 
-void fn_803C34DC(SfdErrInf* inf) {
+void SFLIB_InitErrInf(SfdErrInf* inf) {
     inf->fn = NULL;
     inf->obj = NULL;
     inf->code = 0;
@@ -304,7 +304,7 @@ s32 SFLIB_SetErr(SfdHandle* self, s32 err) {
     return err;
 }
 
-s32 criware_803C0D94(SfdHandle* self, SfdErrFn fn, void* obj) {
+s32 SFD_SetErrFn(SfdHandle* self, SfdErrFn fn, void* obj) {
     if (self == NULL) {
         sfd_lib_ctx_table.fn = fn;
         sfd_lib_ctx_table.obj = obj;

@@ -18,7 +18,7 @@ typedef void (*SfdSetFrmInfFn)(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info)
 extern SfdErrInf sfd_lib_ctx_table;
 extern SfdTraceCtx* gpSfdCoreTraceCb;
 extern SfdSys SFLIB_libwork;
-void fn_803C34DC(SfdErrInf* inf);
+void SFLIB_InitErrInf(SfdErrInf* inf);
 s32 SFLIB_SetErr(SfdHandle* self, s32 err);
 s32 fn_803C34F8(SfdHandle* self, s32 err); /* only calls SFLIB_SetErr() */
 s32 SFLIB_CheckHn(SfdHandle* self); /* 0 = open player */
@@ -55,7 +55,7 @@ void SFPLY_Init(void);
 s32 SFPLY_GetResetFlg(void);
 void SFPLY_AddDecPic(SfdHandle* self, s32 num, s32 type);
 void SFPLY_AddSkipPic(SfdHandle* self, s32 num, s32 type);
-s32 fn_803CD484(SfdHandle* self);
+s32 SFPLY_StartVideo(SfdHandle* self);
 
 /* sfd_pl2.c */
 s32 SFPL2_Pause(SfdHandle* self, s32 op);
@@ -168,8 +168,8 @@ void SFD_SetMbCb(SfdHandle* self, s32 num, void (*func)(void* obj), void* obj); 
 s32 SFMPV_SaveCond(SfdHandle* self, s32* buf, u32 size);
 void SFMPV_RestoreCond(SfdHandle* self, s32* buf, s32 num);
 void SFAOAP_SetSpeed(SfdHandle* self, s32 num, s32 den);
-s32 fn_803C1CAC(SfdHandle* self); /* 0 = nothing to do yet */
-void criware_803C1570(SfdHandle* self, void (*fn)(void* arg, u8* adr, s32 size), void* arg);
+s32 SFBUF_IsSupplySetup(SfdHandle* self); /* 0 = nothing to do yet */
+void SFMPS_SetReadHook(SfdHandle* self, void (*fn)(void* arg, u8* adr, s32 size), void* arg);
 void criware_803BFD20(void);
 
 #endif

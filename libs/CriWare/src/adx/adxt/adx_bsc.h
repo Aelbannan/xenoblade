@@ -151,7 +151,7 @@ void ADXB_Reset(ADXB* self);
 s32 ADXB_GetDecDtLen(ADXB* self);
 s32 ADXB_GetDecNumSmpl(ADXB* self);
 void ADXB_ExecHndl(ADXB* self);
-void criware_eu_8038A864(ADXB* self);
+void ADXB_ResetFmt(ADXB* self);
 
 /* adx_bahx.c */
 void ADXB_SetAhxInSj(ADXB* self, SJ sj);
@@ -176,5 +176,11 @@ void ADXB_ExecOneAu(ADXB* self);
 /* Primes the decode keys are picked from; the AHX decoder uses them too. */
 #define SKG_TBL_SIZE 1024
 extern const s16 skg_prim_tbl[];
+
+/* adx_bahx.c: entries of the AHX library, set by ADXT_AttachAhx() */
+extern void (*ahxexecfunc)(ADXB* adxb);
+extern void (*ahxtermsupplyfunc)(struct AHXSJD* sjd);
+extern void (*ahxsetdecsmplfunc)(struct AHXSJD* sjd, s32 nsmpl);
+extern void (*ahxsetsjifunc)(struct AHXSJD* sjd, SJ sj);
 
 #endif

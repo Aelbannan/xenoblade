@@ -176,12 +176,12 @@ struct MWSFDPLY {
     SJCK uniCk;             /* 0x530 chunk taken from it */
     s32 uniCkFlg;           /* 0x538 1 = uniCk has to be put back */
     s32 uniCkNum;           /* 0x53c chunks waiting to be read */
-    u8* heapTop;            /* 0x540 prm.work, cut up by criware_803A0BA8() */
+    u8* heapTop;            /* 0x540 prm.work, cut up by MWSFCRE_MallocWork() */
     s32 heapSiz;            /* 0x544 its size */
     u8* heapPos;            /* 0x548 first free byte */
     u32 heapUsed;           /* 0x54c bytes handed out */
     u8 pad_0x550[0x04];     /* 0x550..0x553 */
-    s32 mallocNum;          /* 0x554 blocks allocated by criware_803A3AE4() */
+    s32 mallocNum;          /* 0x554 blocks allocated by MWSFD_Malloc() */
     u8* mallocAdr[32];      /* 0x558 */
     MwsfSstHn sst[2];       /* 0x5d8 stereo stream sub-objects */
     u8 field_0x628[0x08];   /* 0x628 */
@@ -250,15 +250,15 @@ typedef struct MWSFDLibWork {
 extern SfdTraceCtx* gpMwPlyTraceCb;
 
 /* memory of a player (mwsfd_mem part of code_803A3AE4) */
-void criware_803A3A48(MWSFDPLY* self);
-u8* criware_803A3AE4(MWSFDPLY* self, s32 size);
-void criware_803A3B98(MWSFDPLY* self);
-s32 fn_803A7320(MWSFDPLY* self);
-s32 fn_803A7328(void);
-u8* criware_803A0BA8(MWSFDPLY* self, u32 size);
-u8* criware_803A0BDC(s32 size);
-void criware_803A0C1C(MWSFDPLY* self, u8* ptr);
-void criware_803A0C20(u8* ptr);
+void MWSFD_FreeAll(MWSFDPLY* self);
+u8* MWSFD_Malloc(MWSFDPLY* self, s32 size);
+void MWSFD_InitMallocNum(MWSFDPLY* self);
+s32 MWSFD_GetMallocNum(MWSFDPLY* self);
+s32 MWSFD_IsSupportH264(void);
+u8* MWSFCRE_MallocWork(MWSFDPLY* self, u32 size);
+u8* MWSFCRE_MallocUsr(s32 size);
+void MWSFCRE_FreeWork(MWSFDPLY* self, u8* ptr);
+void MWSFCRE_FreeUsr(u8* ptr);
 
 /* mwsfdcre.c */
 void MWSFCRE_SetSupplySj(MWSFDPLY* self);
@@ -312,9 +312,10 @@ s32 MWSFD_IsEnableHndl(MWSFDPLY* self);
 s32 mwPlyGetRareStat(MWSFDPLY* self);
 void MWSFSET_ExecSetCyclicFrameOutput(MWSFDPLY* self);
 void mwPlyGetTime(MWSFDPLY* self, s32* ncount, s32* tscale);
-s32 criware_803A2258(MWSFDPLY* self);
+s32 mwsfd_IsSstErr(MWSFDPLY* self);
 
 /* mwsfdfrm.c */
+void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out);
 void MWSFFRM_InitSfhInfTable(MWSFDPLY* self);
 void MWSFFRM_SetShfCbFn(MWSFDPLY* self);
 s32 mwPlyGetTotalFrmNum(MWSFDPLY* self);
@@ -352,7 +353,7 @@ void MWSFTAG_DestroyAinfSj(MWSFDPLY* self);
 
 /* mwsfdsst.c */
 void MWSFD_SetSstCh(MWSFDPLY* self, s32 idx, s32 ch);
-void criware_803A326C(MWSFDPLY* self, s32 idx);
+void MWSFD_DetachSstCh(MWSFDPLY* self, s32 idx);
 void* mwPlyGetSstCoreHnByIdx(MWSFDPLY* self, s32 idx);
 void MWSST_StartSj(MwsfSstHn* sst);
 void MWSST_Stop(MwsfSstHn* sst);
@@ -377,7 +378,7 @@ s32 MWSFD_IsFsBdr(MWSFDPLY* self);
 void MWSFD_SetProhibitServer(s32 sw);
 s32 MWSFSVR_VsyncThrdProc(void* obj);
 s32 MWSFSVR_MainThrdProc(void* obj);
-s32 criware_803A2908(void* obj);
+s32 MWSFSVR_IdleThrdProc(void* obj);
 
 /* mwstm.c */
 s32 MWSTM_SetTrSct(void);

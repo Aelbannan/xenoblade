@@ -2,26 +2,9 @@
 #include <locale.h>
 #include <string.h>
 
-//not present in the retail binary; kept commented out for reference
-//void mblen(){
-//}
-
-//void is_utf8_complete(){
-//}
-
-//void __utf8_to_unicode(){
-//}
-
 int mbtowc(wchar_t* dest, const char* s, size_t num) {
     return _current_locale.ctype_cmpt_ptr->decode_mb(dest, s, num);
 }
-
-//not present in the retail binary; kept commented out for reference
-//void __unicode_to_UTF8(){
-//}
-
-//void __unicode_to_UTF8_s(){
-//}
 
 int __mbtowc_noconv(wchar_t* dest, const char* src, size_t n) {
     if(src == 0) {
@@ -56,10 +39,6 @@ static inline int wctomb(char* src, wchar_t wchar) {
     return _current_locale.ctype_cmpt_ptr->encode_wc(src, wchar);
 }
 
-//not present in the retail binary; kept commented out for reference
-//void wctomb_s(){
-//}
-
 size_t mbstowcs(wchar_t* dest, const char* src, size_t num) {
     int res;
     char* src_temp;
@@ -93,10 +72,6 @@ size_t mbstowcs(wchar_t* dest, const char* src, size_t num) {
     return count;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void mbstowcs_s(){
-//}
-
 size_t wcstombs(char* src, const wchar_t* pwcs, size_t n) {
     int chars_written = 0;
     int result;
@@ -127,34 +102,3 @@ size_t wcstombs(char* src, const wchar_t* pwcs, size_t n) {
 
     return chars_written;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void wcstombs_s(){
-//}
-
-//void mbrlen(){
-//}
-
-//void mbrtowc(){
-//}
-
-//void wcrtomb(){
-//}
-
-//void wcrtomb_s(){
-//}
-
-//void mbsrtowcs(){
-//}
-
-//void mbsrtowcs_s(){
-//}
-
-//void wcsrtombs(){
-//}
-
-//void wcsrtombs_s(){
-//}
-
-//void mbsinit(){
-//}

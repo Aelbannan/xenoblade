@@ -12,16 +12,16 @@
 /* sfd_lib.c */
 s32 SFD_IsVersionCompatible(const char* ver, s32 build); /* 1 = yes */
 s32 SFD_Init(SfdInitCfg* cfg);
-s32 criware_803C0D94(SfdHandle* self, SfdErrFn fn, void* obj); /* SFD_SetErrFn() in the error texts */
+s32 SFD_SetErrFn(SfdHandle* self, SfdErrFn fn, void* obj);
 
 /* sfd_hds.c */
-const char* fn_803C3300(void);
+const char* SFD_GetDecErrMsg(void);
 
 /* sfd_ply.c */
 void SFD_VbIn(void);
 s32 SFD_IsHnSvrWait(SfdHandle* self);
 s32 SFD_ExecOne(SfdHandle* self);
-s32 criware_803C9FC0(SfdHandle* self);
+s32 SFD_IsMpsTerm(SfdHandle* self);
 SfdHandle* SFD_Create(SfdCreateCfg* cfg, u8* mpvWork);
 s32 SFD_Destroy(SfdHandle* self);
 s32 SFD_Start(SfdHandle* self);

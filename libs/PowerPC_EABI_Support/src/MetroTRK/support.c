@@ -5,13 +5,7 @@
 //Message buffer used for Dolphin file-I/O requests.
 //Header layout (TRK_MSG_HEADER_LENGTH = 0x40 bytes): command[0] is the
 //request opcode, handle carries the DS file handle, length[0] the payload
-//size; replies put the file handle at fData+0x8, the I/O result at
-//fData+0x10, the payload length at fData+0x14 and the file position at
-//fData+0x18.
-#define MSG_REPLY_OFFSET_FILEHANDLE 0x8
-#define MSG_REPLY_OFFSET_IORESULT 0x10
-#define MSG_REPLY_OFFSET_LENGTH 0x14
-#define MSG_REPLY_OFFSET_POSITION 0x18
+//size.
 typedef struct {
     u32 msg_length;
     u8 command[4];
@@ -22,6 +16,19 @@ typedef struct {
     //padding so the message is exactly 64 bytes
     u8 pad[0x2C];
 } msgbuf_t;
+
+//Reply to a file-I/O request
+typedef struct {
+    u32 msg_length;  //0x0
+    u8 command;      //0x4
+    u8 field_0x5[3]; //0x5
+    u32 handle;      //0x8
+    u32 field_0xC;   //0xC
+    u32 io_result;   //0x10
+    u16 length;      //0x14
+    u16 field_0x16;  //0x16
+    u32 position;    //0x18
+} replybuf_t; //name-guess
 
 DSError TRK_SuppAccessFile(ui32 file_handle, ui8* data, size_t* count, DSIOResult* io_result, bool need_reply, bool read) {
     DSError error;
@@ -68,8 +75,8 @@ DSError TRK_SuppAccessFile(ui32 file_handle, ui8* data, size_t* count, DSIOResul
                 if(error == kNoError) {
                     replyBuffer = TRKGetBuffer(replyBufferId);
                 }
-                replyIOResult = (ui8) * (ui32*)&replyBuffer->fData[0x10];
-                replyLength = *(ui16*)&replyBuffer->fData[MSG_REPLY_OFFSET_LENGTH];
+                replyIOResult = (ui8)((replybuf_t*)replyBuffer->fData)->io_result;
+                replyLength = ((replybuf_t*)replyBuffer->fData)->length;
                 if(read && error == kNoError && replyLength <= length) {
                     TRK_SetBufferPosition(replyBuffer, TRK_MSG_HEADER_LENGTH);
                     error = TRKReadBuffer_ui8(replyBuffer, data + i, replyLength);
@@ -178,8 +185,8 @@ DSError HandleOpenFileSupportRequest(const char* path, ui8 replyError, ui32* fil
             tempBuffer = TRKGetBuffer(bufferId2);
         }
 
-        *ioResult = *(ui32*)(tempBuffer->fData + 0x10);
-        *fileId = *(ui32*)(tempBuffer->fData + MSG_REPLY_OFFSET_FILEHANDLE);
+        *ioResult = ((replybuf_t*)tempBuffer->fData)->io_result;
+        *fileId = ((replybuf_t*)tempBuffer->fData)->handle;
         TRK_ReleaseBuffer(bufferId2);
     }
     TRK_ReleaseBuffer(bufferId1);
@@ -213,7 +220,7 @@ DSError HandleCloseFileSupportRequest(int replyError, DSIOResult* ioResult) {
         }
 
         if(error == kNoError) {
-            *ioResult = *(ui32*)(buffer2->fData + 0x10);
+            *ioResult = ((replybuf_t*)buffer2->fData)->io_result;
         }
 
         TRK_ReleaseBuffer(replyBufferId);
@@ -252,8 +259,8 @@ DSError HandlePositionFileSupportRequest(ui32 fileHandle, ui32* position, ui8 se
             buffer2 = TRKGetBuffer(bufferId2);
 
             if(buffer2 != NULL) {
-                *ioResult = *(ui32*)(buffer2->fData + 0x10);
-                *position = *(ui32*)(buffer2->fData + MSG_REPLY_OFFSET_POSITION);
+                *ioResult = ((replybuf_t*)buffer2->fData)->io_result;
+                *position = ((replybuf_t*)buffer2->fData)->position;
             }
         }
 

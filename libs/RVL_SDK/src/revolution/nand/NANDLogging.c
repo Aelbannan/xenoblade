@@ -1,13 +1,12 @@
 #include <revolution/FS.h>
 #include <revolution/NAND.h>
+#include <revolution/NAND/NANDLogging.h>
 #include <revolution/OS.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
-
-typedef void (*NANDLoggingCallback)(BOOL result);
 
 char s_message[256] ALIGN(64);
 

@@ -1,4 +1,5 @@
 #include <revolution/OS.h>
+#include <revolution/VI/i2c.h>
 
 static volatile u32 __i2c_ident_flag = 1;
 static volatile u32 __i2c_ident_first = 0;
@@ -123,7 +124,7 @@ static s32 sendSlaveAddr(u8 slaveAddr) {
     return 1;
 }
 
-s32 __VISendI2CData(u8 slaveAddr, u8* pData, s32 nBytes) {
+BOOL __VISendI2CData(u8 slaveAddr, u8* pData, s32 nBytes) {
     int i;
     u8 data;
     BOOL enabled;

@@ -35,7 +35,7 @@ WPADCB __rvl_wpadcb[WPAD_MAX_CONTROLLERS];
 
 u8 _wpadGameType;
 const char* _wpadGameCode;
-u16 _wpadSleepTime;
+u8 _wpadSleepTime;
 u8 _wpadDpdSense;
 u8 _wpadSensorBarPos;
 u32 _wpadRumbleFlag;
@@ -59,9 +59,9 @@ BOOL _wpadStartup;
 u8 _wpadRumbleCnt[WPAD_MAX_CONTROLLERS];
 u8 _wpadExtCnt[WPAD_MAX_CONTROLLERS];
 u16 _wpadAfhCnt;
-u16 _wpadCheckCnt;
+u8 _wpadCheckCnt;
 u16 _wpadSenseCnt;
-u16 _wpadRegisterShutdownFunc;
+u8 _wpadRegisterShutdownFunc;
 
 s32 _wpadOnReconnect = -1;
 
@@ -80,7 +80,7 @@ static u32 __GetMotorMode(void);
 static u8 __ClampSpeakerVolume(u8 volume);
 static u8 __GetSpeakerVolume(void);
 static s32 __wpadGetStatusSafe(s32 chan);
-static u8 __wpadGetDevHandleSafe(s32 chan);
+static s8 __wpadGetDevHandleSafe(s32 chan);
 static BOOL WPADiSendStreamData(WPADCommandQueue* pQueue, const void* pData, u16 len);
 static BOOL WPADiPushCommand(WPADCommandQueue* pQueue, WPADCommand command);
 static BOOL WPADiGetCommand(const WPADCommandQueue* pQueue, WPADCommand* pCommand);
@@ -97,10 +97,10 @@ BOOL __wpadNoFree(void* pBlock) {
 
     return FALSE;
 }
-int WPADIsEnabledVSM() { return _enabledVSM; }
-int WPADIsEnabledTRN() { return _enabledTRN; }
-int WPADIsEnabledGTR() { return _enabledGTR; }
-int WPADIsEnabledDRM() {
+BOOL WPADIsEnabledVSM(void) { return _enabledVSM; }
+BOOL WPADIsEnabledTRN(void) { return _enabledTRN; }
+BOOL WPADIsEnabledGTR(void) { return _enabledGTR; }
+BOOL WPADIsEnabledDRM(void) {
     return _enabledDRM;
 }
 int WBCSetupCalibration() { return 0; }
@@ -615,7 +615,7 @@ void __wpadCalcControllerData(s32 chan) {
     u8 rxBufIndex;
     u8* pRxBuf;
 
-    if (*(u8*)&_wpadCheckCnt != 5) {
+    if (_wpadCheckCnt != 5) {
         return;
     }
 
@@ -633,11 +633,11 @@ void __wpadCalcControllerData(s32 chan) {
         changed = TRUE;
         p->lastControllerDataUpdate = __OSGetSystemTime();
         memcpy(p->rxBufMain, pRxBuf, RX_BUFFER_SIZE);
-    } else if (*(u8*)&_wpadSleepTime != 0) {
+    } else if (_wpadSleepTime != 0) {
         s32 time =
             (s32)OS_TICKS_TO_SEC(__OSGetSystemTime() - p->lastControllerDataUpdate);
 
-        if (time > *(u8*)&_wpadSleepTime * 60) {
+        if (time > _wpadSleepTime * 60) {
             s32 status = __wpadGetStatusSafe(chan);
 
             if (status != WPAD_ERR_NO_CONTROLLER) {
@@ -678,10 +678,10 @@ static s32 __wpadGetStatusSafe(s32 chan) {
     return st;
 }
 
-static u8 __wpadGetDevHandleSafe(s32 chan) {
+static s8 __wpadGetDevHandleSafe(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
     BOOL enabled = OSDisableInterrupts();
-    u8 devHandle = *(u8*)&p->devHandle;
+    s8 devHandle = p->devHandle;
     OSRestoreInterrupts(enabled);
     return devHandle;
 }
@@ -704,7 +704,7 @@ static inline s32 __wpadSendData(s32 chan, WPADCommand command) {
     if (status == -2) {
         if ((s32)OS_TICKS_TO_SEC(__OSGetSystemTime() -
                                  pCur->lastReportSendTime) > 1 &&
-            *(u8*)&_wpadSleepTime != 0) {
+            _wpadSleepTime != 0) {
             pCur->lastReportSendTime = __OSGetSystemTime();
 
             if (__wpadGetStatusSafe(chan) != WPAD_ERR_NO_CONTROLLER) {
@@ -818,7 +818,7 @@ void __wpadManageHandler(void) {
                 BTA_DmSendHciReset();
                 OSCancelAlarm(&_wpadManageAlarm);
                 WUDSetHidRecvCallback(NULL);
-                ((void (*)(BOOL))WUDShutdown)(onReconnect);
+                WUDShutdown(onReconnect);
             }
 
             skip = TRUE;
@@ -884,7 +884,7 @@ void __wpadManageHandler(void) {
     }
 
     _wpadSenseCnt = _wpadSenseCnt == 10 ? 0 : _wpadSenseCnt + 1;
-    *(u8*)&_wpadCheckCnt = *(u8*)&_wpadCheckCnt == 5 ? 0 : *(u8*)&_wpadCheckCnt + 1;
+    _wpadCheckCnt = _wpadCheckCnt == 5 ? 0 : _wpadCheckCnt + 1;
     _wpadAfhCnt = _wpadAfhCnt == 60000 ? 0 : _wpadAfhCnt + 1;
 
     BTA_HhGetAclQueueInfo();
@@ -1017,7 +1017,7 @@ void __wpadInitSub(void) {
         _wpadRumbleCnt[chan] = 0;
     }
 
-    *(u8*)&_wpadSleepTime = 5;
+    _wpadSleepTime = 5;
     _wpadGameCode = OSGetAppGamename();
     _wpadGameType = OSGetAppType();
     _wpadDpdSense = __GetDpdSensitivity();
@@ -1025,7 +1025,7 @@ void __wpadInitSub(void) {
     _wpadRumbleFlag = __GetMotorMode();
     _wpadSpeakerVol = __GetSpeakerVolume();
     _wpadSenseCnt = 0;
-    *(u8*)&_wpadCheckCnt = 0;
+    _wpadCheckCnt = 0;
     _wpadAfhCnt = 0;
     _wpadShutdownFlag = FALSE;
     _wpadSCSetting = TRUE;
@@ -1058,9 +1058,9 @@ void __wpadInitSub(void) {
 void WPADInit(void) {
     _wpadStartup = TRUE;
 
-    if (!*(u8*)&_wpadRegisterShutdownFunc) {
+    if (!_wpadRegisterShutdownFunc) {
         OSRegisterShutdownFunction(&ShutdownFunctionInfo);
-        *(u8*)&_wpadRegisterShutdownFunc = TRUE;
+        _wpadRegisterShutdownFunc = TRUE;
     }
 
     if (WUDInit()) {
@@ -1418,13 +1418,11 @@ void __wpadDisconnectCallback(s32 chan, s32 status) {
     }
 }
 
-static void __wpadDisconnectControl(s32 chan, u32 offset) {
-    WPADCB* p = *(WPADCB**)((u8*)__rvl_p_wpadcb + offset);
-    BOOL enabled = OSDisableInterrupts();
-    s32 status = p->status;
-    OSRestoreInterrupts(enabled);
+static void __wpadDisconnectControl(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL enabled;
 
-    if (status != WPAD_ERR_NO_CONTROLLER) {
+    if (__wpadGetStatusSafe(chan) != WPAD_ERR_NO_CONTROLLER) {
         enabled = OSDisableInterrupts();
 
         if (p->sleeping) {
@@ -1441,21 +1439,19 @@ static void __wpadDisconnectControl(s32 chan, u32 offset) {
 
 void WPADDisconnect(s32 chan) {
     s32 status;
-    u32 offset;
 
-    offset = chan * sizeof(WPADCB*);
     status = __wpadGetStatusSafe(chan);
 
     if (status != WPAD_ERR_NO_CONTROLLER) {
         WUDSetDeviceHistory(chan, NULL);
-        __wpadDisconnectControl(chan, offset);
+        __wpadDisconnectControl(chan);
     }
 }
 
 void WPADSetAutoSleepTime(int min) {
     BOOL enabled = OSDisableInterrupts();
 
-    *(u8*)&_wpadSleepTime = min;
+    _wpadSleepTime = min;
 
     OSRestoreInterrupts(enabled);
 }
@@ -1885,7 +1881,7 @@ void WPADiExcludeButton(s32 chan) {
 
     u8 rxBufIndex = p->rxBufIndex != 0 ? 0 : 1;
     WPADStatus* pStatus =
-        (WPADStatus*)((u8*)p + rxBufIndex * RX_BUFFER_SIZE + 0xA0);
+        (WPADStatus*)p->rxBufs[rxBufIndex];
 
     if ((pStatus->button & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) ==
         (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {

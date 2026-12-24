@@ -109,8 +109,7 @@ public:
         return LoadGroup(static_cast<u32>(id), pAllocatable, blockSize);
     }
 #if defined(__MWERKS__)
-    // MWCC: u32 == unsigned long, distinct overloads. clang: u32 ==
-    // unsigned int, would redeclare the u32 version above.
+    // u32 is unsigned long here; elsewhere this would repeat the u32 overload.
     bool LoadGroup(unsigned int id, SoundMemoryAllocatable* pAllocatable,
                    u32 blockSize) {
         return LoadGroup(static_cast<u32>(id), pAllocatable, blockSize);

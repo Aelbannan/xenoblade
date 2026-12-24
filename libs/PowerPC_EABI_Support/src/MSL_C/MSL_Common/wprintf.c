@@ -689,7 +689,7 @@ static void round_decimal(decimal* dec, int new_length) {
     if(c == 5) {
         char* q = (char*)dec->sig.text + dec->sig.length;
 
-        //scan back over trailing zeros (MWCC idiom: empty loop body)
+        //scan back over trailing zeros
         while(--q > p && *q == '0')
             ;
         carry = (q == p) ? p[-1] & 1 : 1;
@@ -1255,10 +1255,6 @@ static int __wpformatter(
     return chars_written;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __wFileWrite(){
-//}
-
 void* __wStringWrite(void* wosc, const wchar_t* buffer, size_t numchars) {
     size_t tobewritten;
     void* res;
@@ -1326,10 +1322,3 @@ int vswprintf(wchar_t* s, size_t n, const wchar_t* format, va_list arg) {
 
     return count;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void vswprintf_s(){
-//}
-
-//void vsnwprintf_s(){
-//}

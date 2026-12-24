@@ -20,19 +20,6 @@ DSIOResult __write_file(__file_handle handle, ui8* buffer, size_t* count, __ref_
     return __access_file(handle, buffer, count, ref_con, kDSWriteFile);
 }
 
-//not present in the retail binary; kept commented out for reference
-//DSIOResult __open_file(){
-//}
-
-//DSIOResult __close_file(){
-//}
-
-//int __position_file(){
-//}
-
-//int convertFileMode(){
-//}
-
 DSIOResult __access_file(__file_handle handle, ui8* buffer, size_t* count, __ref_con ref_con, MessageCommandID id) {
     size_t countTemp;
     ui32 result;
@@ -52,7 +39,3 @@ DSIOResult __access_file(__file_handle handle, ui8* buffer, size_t* count, __ref
             return kDSIOError;
     }
 }
-
-//not present in the retail binary; kept commented out for reference
-//int __open_temp_file(){
-//}

@@ -166,10 +166,9 @@ void CalcWorld(
  *
  * CalcSkinning
  *
- * The WEIGHT accumulation is retail paired-single asm (psq_l / ps_merge00 /
- * ps_madds0 / psq_st, identical to zeldaret/ss and OGWS), PLAN.md 17.6.
- * Guard: __MWERKS__ && !NONMATCHING; other builds take the scalar fallback
- * (numerically equivalent, not PS bit identical).
+ * The WEIGHT accumulation is paired-single assembly, as in the original
+ * library (PLAN.md 17.6). Other compilers take the scalar version, which is numerically
+ * equivalent but not bit identical.
  *
  ******************************************************************************/
 void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const ResMdl mdl, const u8 *pByteCode) {

@@ -179,13 +179,6 @@ const char* HomeButton::scBatteryPaneName //
 };
 #undef X
 
-/* Stands in for the layout and animation objects, whose destructor is virtual. */
-struct VtblObj {
-    virtual ~VtblObj();
-    virtual void v1();
-    virtual void v2();
-};
-
 static void initgx() {
     Mtx view_mtx;
 
@@ -270,37 +263,37 @@ HomeButton::HomeButton(const HBMDataInfo* pDataInfo)
 HomeButton::~HomeButton() {
     int i;
 
-    ((VtblObj*)mpResAccessor)->~VtblObj();
+    mpResAccessor->~ArcResourceAccessor();
     HBMFreeMem(mpResAccessor);
 
-    ((VtblObj*)mpLayout)->~VtblObj();
+    mpLayout->~Layout();
     HBMFreeMem(mpLayout);
 
     if (mpHBInfo->cursor == 0) {
         for (i = 0; i < res::eCursorLyt_Max; i++) {
-            ((VtblObj*)mpCursorLayout[i])->~VtblObj();
+            mpCursorLayout[i]->~Layout();
             HBMFreeMem(mpCursorLayout[i]);
         }
     }
 
     for (i = 0; i < mAnmNum; i++) {
-        ((VtblObj*)mpAnmController[i])->~VtblObj();
+        mpAnmController[i]->~GroupAnmController();
         HBMFreeMem(mpAnmController[i]);
     }
 
     for (i = 0; i < res::ePairAnm_Max; i++) {
-        ((VtblObj*)mpPairGroupAnmController[i])->~VtblObj();
+        mpPairGroupAnmController[i]->~GroupAnmController();
         HBMFreeMem(mpPairGroupAnmController[i]);
     }
 
     for (i = 0; i < res::eGrAnimator_Max; i++) {
-        ((VtblObj*)mpGroupAnmController[i])->~VtblObj();
+        mpGroupAnmController[i]->~GroupAnmController();
         HBMFreeMem(mpGroupAnmController[i]);
     }
 
     HBMFreeMem(mpHomeButtonEventHandler);
 
-    ((gui::Manager*)mpPaneManager)->~Manager();
+    mpPaneManager->~PaneManager();
     HBMFreeMem(mpPaneManager);
 
     for (i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
@@ -311,7 +304,7 @@ HomeButton::~HomeButton() {
         HBMFreeMem(mpController[i]);
     }
 
-        mpRemoteSpk->~RemoteSpk();
+    mpRemoteSpk->~RemoteSpk();
     HBMFreeMem(mpRemoteSpk);
     mpRemoteSpk = NULL;
 

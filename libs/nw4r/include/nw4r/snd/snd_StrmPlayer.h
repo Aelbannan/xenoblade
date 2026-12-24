@@ -38,14 +38,14 @@ public:
     virtual void Pause(bool flag); // at 0x14
 
     virtual bool IsActive() const {
-        return *(bool*)((u8*)this + 289);
+        return mActiveFlag;
     } // at 0x18
     virtual bool IsStarted() const {
-        return *(bool*)((u8*)this + 290);
+        return mStartedFlag;
     } // at 0x1C
     virtual bool IsPause() const {
-        return *(bool*)((u8*)this + 295);
-    }; // at 0x20
+        return mPauseFlag;
+    } // at 0x20
 
     virtual void OnUpdateFrameSoundThread() {
         Update();
@@ -180,9 +180,6 @@ private:
     void SetAdpcmLoopContext(int channels, u16* pPredScale);
 
 public:
-    // Retail field map used by the player and its task helpers.
-    // BasicPlayer (0xD4) + SoundThread::PlayerCallback (0xC) put the
-    // stream-specific state at retail offset 0xE0.
     StrmFileReader::StrmInfo mStrmInfo; // at 0xE0
 
     bool mSetupFlag;           // at 0x120

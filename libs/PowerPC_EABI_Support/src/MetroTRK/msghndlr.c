@@ -6,17 +6,15 @@
 #define REGISTER_REPLY_LENGTH 0x468 //register-dump reply size
 #define EXTENDED1_READ_LAST_REG 0x60 //read-registers bound for Extended1; exceeds
                                      //DS_EXTENDED1_MAX_REGISTER_6xx_7xx (0x51), so the
-                                     //request is rejected - matched retail quirk
+                                     //request is rejected
 #include "PowerPC_EABI_Support/MetroTRK/mem_TRK.h"
+#include "PowerPC_EABI_Support/MetroTRK/dolphin_trk.h"
 #include "PowerPC_EABI_Support/MetroTRK/dolphin_trk_glue.h"
 #include "PowerPC_EABI_Support/MetroTRK/nubevent.h"
 #include "PowerPC_EABI_Support/MetroTRK/msg.h"
 #include "PowerPC_EABI_Support/MetroTRK/msgbuf.h"
 #include "PowerPC_EABI_Support/MetroTRK/target_options.h"
 #include <revolution/OS.h>
-
-extern void __TRK_copy_vectors();
-extern void __TRKreset();
 
 static bool IsTRKConnected;
 static ui32 g_CurrentSequence;

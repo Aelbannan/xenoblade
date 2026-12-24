@@ -2,14 +2,8 @@
 
 #include <math.h>
 
-#define MY_EPSILON 1e-5f
+#define QUAT_EPSILON 1e-5f
 
-// Fixes the order of the constants in .sdata2: retail has 1e-5, 1.0 and 0.0 before 0.5 and 3.0.
-static inline void quat_force_literals(void) {
-    (MY_EPSILON, 1.0f, 0.0f);
-}
-
-//TODO: get it to match with a register var instead of f3
 void PSQUATAdd(const register Quaternion* quat1, const register Quaternion* quat2,
                register Quaternion* out) {
     register f32 vv1, vv2, vv3, vv4;
@@ -99,14 +93,33 @@ f32 PSQUATDotProduct(const register Quaternion* quat1,
     return out;
 }
 
+inline f32 mySqrtf(f32 x){
+    return sqrt(x);
+}
+
+// dead-stripped, name-guess: the C version of PSQUATNormalize. Its constants (1e-5, 1.0, 0.0) are in
+// .sdata2 ahead of those of PSQUATNormalize.
+void C_QUATNormalize(const Quaternion* in, Quaternion* out) {
+    f32 mag = in->x * in->x + in->y * in->y + in->z * in->z + in->w * in->w;
+
+    if (mag >= QUAT_EPSILON) {
+        mag = 1.0f / mySqrtf(mag);
+        out->x = in->x * mag;
+        out->y = in->y * mag;
+        out->z = in->z * mag;
+        out->w = in->w * mag;
+    } else {
+        out->x = out->y = out->z = out->w = 0.0f;
+    }
+}
+
 void PSQUATNormalize(register const Quaternion* in, register Quaternion* out) {
     register f32 xy, zw;
     register f32 xy2, dot;
     register f32 work0, work1, work2, work3;
     register f32 c_epsilon, c_half, c_three;
 
-    quat_force_literals();
-    c_epsilon = MY_EPSILON;
+    c_epsilon = QUAT_EPSILON;
     c_half = 0.5f;
     c_three = 3.0f;
 
@@ -147,10 +160,6 @@ void PSQUATNormalize(register const Quaternion* in, register Quaternion* out) {
 }
 
 // unused in Xenoblade retail: PSQUATInverse, C_QUATLerp
-
-inline f32 mySqrtf(f32 x){
-    return sqrt(x);
-}
 
 void C_QUATMtx(Quaternion* quat, const Mtx mtx) {
     f32 root, trace;
@@ -214,7 +223,7 @@ void C_QUATSlerp(const Quaternion* a, const Quaternion* b, Quaternion* out,
         coeffb = -coeffb;
     }
 
-    if (dot <= 1.0f - MY_EPSILON) {
+    if (dot <= 1.0f - QUAT_EPSILON) {
         theta = acosf(dot);
         sintheta = sinf(theta);
 

@@ -28,8 +28,6 @@ static OSAlarm __timeout_alarm;
 #define IPC_RPCBUF_SIZE (((sizeof(IPCRequestEx) + 31) & ~31u))
 static u8 __rpcBuf[IPC_RPCBUF_SIZE] __attribute__((aligned(32)));
 
-size_t strnlen(const char* s, size_t maxlen);
-
 size_t strnlen(const char* s, size_t maxlen) {
     const u8* p = (const u8*)s;
     while (*p && maxlen-- > 0) {

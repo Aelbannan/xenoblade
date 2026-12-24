@@ -2,6 +2,7 @@
 
 #include <revolution/WPAD.h>
 #include <revolution/OS.h>
+#include <revolution/wpad/WPADEncrypt.h>
 #include <revolution/wpad/debug_msg.h>
 #include <string.h>
 

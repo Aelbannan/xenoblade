@@ -7,7 +7,7 @@ namespace detail {
 
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
-// Isolated Gekko paired-single backend (PLAN.md §17.6).
+// Paired-single versions (PLAN.md §17.6)
 #include "nw4r/g3d/detail/g3d_transform_ps.inl"
 
 #else

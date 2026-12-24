@@ -423,4 +423,4 @@ s32 SFHDS_GetColType(SfdHandle* self) {
     return -1;
 }
 
-const char* fn_803C3300(void) { return SFLIB_libwork.decErrMsg; }
+const char* SFD_GetDecErrMsg(void) { /* name-guess */ return SFLIB_libwork.decErrMsg; }

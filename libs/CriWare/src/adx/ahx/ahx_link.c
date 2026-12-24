@@ -7,13 +7,6 @@
 #include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
 #include "libs/CriWare/src/adx/adxt/adxm.h"
 
-// AHX link callbacks registered by ADXT_AttachAhx.
-extern void (*ahxexecfunc)(ADXB*);           /* exec one */
-extern void (*ahxtermsupplyfunc)(AHXSJD*);         /* term supply */
-extern void (*ahxsetdecsmplfunc)(AHXSJD*, s32);    /* set dec sample */
-extern void (*ahxsetsjifunc)(AHXSJD*, SJ); /* set input sj */
-
-
 void AHXLINK_DetachAhx(ADXT* handle);
 void AHXLINK_ExecOneAhx(ADXB* handle);
 void AHXLINK_TermSupply(AHXSJD* sjd);

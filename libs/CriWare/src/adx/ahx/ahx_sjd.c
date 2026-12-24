@@ -23,7 +23,6 @@ void AHXSJD_Init(void) {
     ahxsjd_build;
 
     if (ahxsjd_init_cnt == 0) {
-        /* one pointer serves all four tables in retail */
         AHXTBL_GetAtblInfo((ATblEntry**)&tbl, &size);
         AHXSJD_SetupAtbl((ATblEntry*)tbl, size);
         AHXTBL_GetMtblInfo(&tbl, &size);
@@ -133,7 +132,7 @@ void AHXSJD_Stop(AHXSJD* sjd) {
 }
 
 /* Decodes one frame into the output joint */
-void criware_8038CB9C(AHXSJD* sjd) {
+void ahxsjd_DecodeFrm(AHXSJD* sjd) { /* name-guess */
     s32 total;
     s32 outSmpl;
     AHXDCD* dcd;
@@ -204,7 +203,7 @@ void criware_8038CB9C(AHXSJD* sjd) {
 
 void AHXSJD_ExecHndl(AHXSJD* sjd) {
     if (sjd->stat == 2) {
-        criware_8038CB9C(sjd);
+        ahxsjd_DecodeFrm(sjd);
     } else if (sjd->stat == 1) {
         if (sjd->inSj->vtbl->GetNumData(sjd->inSj, SJ_DATA) >= 0x24) {
             AHXDCD_DecodeHeader(sjd->dcd);
@@ -237,7 +236,7 @@ void AHXSJD_SetLnkSw(AHXSJD* sjd, s32 sw) {
     }
 }
 
-/* Retail build banner (JP: anonymous string + ahxsjd_build pointer). */
+/* Build banner */
 const char ahxsjd_version_string[0x30] = "\nAHX/WII Ver.1.90 Build:Oct 28 2009 21:11:22\n";
 
 const char* const volatile ahxsjd_build = ahxsjd_version_string;  // volatile-ok: CRI *_build banner pointer (see AHXSJD_Init)

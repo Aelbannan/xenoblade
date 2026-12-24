@@ -150,16 +150,6 @@ unsigned long __wcstoul(int base, int max_width, wint_t (*wReadProc)(void*, wint
     return value;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __wcstoull(){
-//}
-
-//void wcstoul(){
-//}
-
-//void wcstoull(){
-//}
-
 long wcstol(const wchar_t* str, wchar_t** end, int base) {
     unsigned long uvalue;
     long svalue;
@@ -182,13 +172,3 @@ long wcstol(const wchar_t* str, wchar_t** end, int base) {
 
     return svalue;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void wcstoll(){
-//}
-
-//void watoi(){
-//}
-
-//void watol(){
-//}

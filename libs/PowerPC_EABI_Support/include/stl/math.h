@@ -43,6 +43,8 @@ inline long double fabsl(long double x) {
     return __fabs((double)x);
 }
 
+double log10(double);
+
 double __ieee754_acos(double);
 double __ieee754_fmod(double, double);
 double __ieee754_log(double);

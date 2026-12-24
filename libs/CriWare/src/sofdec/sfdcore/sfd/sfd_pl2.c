@@ -62,13 +62,13 @@ s32 SFPL2_Pause(SfdHandle* self, s32 op) {
 
 s32 SFD_Standby(SfdHandle* self) {
     if (SFLIB_CheckHn(self) != 0) return SFLIB_SetErr(NULL, 0xFF000143);
-    fn_803CD484(self);
+    SFPLY_StartVideo(self);
     self->substatus = 3;
     return 0;
 }
 
 s32 SFPL2_Standby(SfdHandle* self) {
-    fn_803CD484(self);
+    SFPLY_StartVideo(self);
     self->substatus = 3;
     return 0;
 }

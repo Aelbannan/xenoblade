@@ -4,29 +4,15 @@
 #include "PowerPC_EABI_Support/MetroTRK/mainloop.h"
 #include "PowerPC_EABI_Support/MetroTRK/serpoll.h"
 
-//not present in the retail binary; kept commented out for reference
-//void TRK_HandleRequestEvent(void){
-//}
-
-//void TRKHandleSupportEvent(void){
-//}
-
-//void TRK_Idle(void){
-//}
-
-/*
- * Perhaps the switch case takes TRK CMD defines as inputs?
- * As seen in Dolphin/trk.h
- */
 void TRK_NubMainLoop(void) {
     MessageBuffer* msg;
     NubEvent event;
-    bool var_r31 = false;
-    bool var_r30 = false;
+    bool shutdown = false;
+    bool inputTested = false;
 
-    while(var_r31 == false) {
+    while(shutdown == false) {
         if(TRKGetNextEvent(&event) != false) {
-            var_r30 = false;
+            inputTested = false;
             switch(event.fType) {
                 case kNullEvent:
                     break;
@@ -35,7 +21,7 @@ void TRK_NubMainLoop(void) {
                     TRK_DispatchMessage(msg);
                     break;
                 case kShutdownEvent:
-                    var_r31 = true;
+                    shutdown = true;
                     break;
                 case kBreakpointEvent:
                 case kExceptionEvent:
@@ -46,14 +32,14 @@ void TRK_NubMainLoop(void) {
                     break;
             }
             TRKDestructEvent(&event);
-        } else if(var_r30 == false || *(ui8*)gTRKInputPendingPtr != 0) {
-            var_r30 = true;
+        } else if(inputTested == false || *(ui8*)gTRKInputPendingPtr != 0) {
+            inputTested = true;
             TRKGetInput();
         } else {
             if(TRKTargetStopped() == false) {
                 TRKTargetContinue();
             }
-            var_r30 = false;
+            inputTested = false;
         }
     }
 }

@@ -205,8 +205,7 @@ protected:
     Pane* mpRootPane;                 // at 0x10
     GroupContainer* mpGroupContainer; // at 0x14
     Size mLayoutSize;                 // at 0x18
-    // No mOriginType in this nw4r revision: the retail Layout ctor stores
-    // nothing past 0x18 and CLibLayout::createLayout allocates 0x20 bytes.
+    // Later nw4r revisions have an origin type here; this one ends at 0x20.
 
     static MEMAllocator* mspAllocator;
 };

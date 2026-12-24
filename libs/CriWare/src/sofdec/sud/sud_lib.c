@@ -6,13 +6,15 @@
 
 #include <types.h>
 #include <string.h>
+#include "libs/CriWare/src/sofdec/sud/sud.h"
 
 // Init-once guard counter and the string-table pointer it initialises.
 s32 sud_init_cnt;
 const char* sud_dummy;
 // name-guess
 const char sSudVersion[] = "\nCRI SUD/WII Ver.0.05 Build:Oct 28 2009 11:38:06\n";
-// name-guess: the texts of the library in one object
+// name-guess: the texts of the library in the order of their use. The live functions use "<SUDPS_>", "D", "C" and "<";
+// the others belong to functions that the game does not link.
 const char sSudStrings[36] =
     "<SUDPS_>\0" "<%06X>\0" "02\0" "\n\0" "D\0" "C\0" "I\0" "P\0" "A\0" "<";
 

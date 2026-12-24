@@ -77,7 +77,7 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm);
 void MPVMC16_OneRef4p_TuneC(MpvMcPrm* prm);
 
 /* mpv_deli.c */
-s32 criware_803A59B0(void); /* 0 = the table of start codes is right */
+s32 MPVDELI_CheckTypeTbl(void); /* 0 = the table of start codes is right */
 
 /* mpv_m2v.c: the MPEG-2 decoder is not in this build */
 void MPVM2V_Init(void);

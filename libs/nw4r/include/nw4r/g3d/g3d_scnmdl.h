@@ -29,9 +29,9 @@ public:
 
         ResTexSrt GetResTexSrtEx();
 
-        // The first two return mPix and mTevColor, despite their (guessed) names.
-        ResMatPix GetResMatIndMtxAndScaleEx();
-        ResMatTevColor GetResMatTexCoordGenEx();
+        // name-guess: GetResTexSrtEx is the pattern, the return type gives the rest.
+        ResMatPix GetResMatPixEx();
+        ResMatTevColor GetResMatTevColorEx();
         ResTev GetResTevEx();
 
     private:

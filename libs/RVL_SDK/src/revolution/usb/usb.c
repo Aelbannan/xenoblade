@@ -4,7 +4,6 @@
 
 #include <stdio.h>
 #include <string.h>
-void OSReport(const char* msg, ...);
 
 #define USB_HEAP_SIZE 0x4000
 

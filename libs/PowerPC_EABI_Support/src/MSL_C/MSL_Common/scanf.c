@@ -694,10 +694,6 @@ exit:
     return items_assigned;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void __FileRead(){
-//}
-
 int __StringRead(void* pPtr, int ch, int act) {
     char ret;
     __InStrCtrl* Iscp = (__InStrCtrl*)pPtr;
@@ -734,25 +730,6 @@ int __StringRead(void* pPtr, int ch, int act) {
 //void fscanf(){
 //}
 
-//not present in the retail binary; kept commented out for reference
-//void fscanf_s(){
-//}
-
-//void vscanf(){
-//}
-
-//void scanf(){
-//}
-
-//void scanf_s(){
-//}
-
-//void vfscanf(){
-//}
-
-//void vfscanf_s(){
-//}
-
 static inline int isspace_string(const char* s) {
     int i = 0;
 
@@ -775,17 +752,9 @@ static inline int vsscanf(const char* s, const char* format, va_list arg) {
     return __sformatter(&__StringRead, (void*)&isc, format, arg, 0);
 }
 
-//not present in the retail binary; kept commented out for reference
-//void vsscanf_s(){
-//}
-
 int sscanf(const char* s, const char* pFormat, ...) {
     int ret;
     va_list args;
     va_start(args, pFormat);
     return vsscanf(s, pFormat, args);
 }
-
-//not present in the retail binary; kept commented out for reference
-//void sscanf_s(){
-//}

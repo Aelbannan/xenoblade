@@ -237,17 +237,6 @@ static u8 HW2GXFiltConv[8] = {
     0,                // (NA)
 };
 
-static const f32 float_8066C010[2] = { 16.0f, 0.0f };
-static const f64 double_8066C018 = 4503599627370496.0;
-static const f32 float_8066C020 = -4.0f;
-static const f32 float_8066C024 = 3.99f;
-static const f32 float_8066C028 = 4.0f;
-static const f32 float_8066C02C = 32.0f;
-static const f32 float_8066C030 = 0.0f;
-static const f32 float_8066C034 = 10.0f;
-static const f32 float_8066C038 = 0.0625f;
-static const f32 float_8066C03C = 0.03125f;
-static const f64 double_8066C040 = 4503601774854144.0;
 
 static const u8 GXTexTileRowShift[61] = {
     3, 3, 3, 2, 2, 2, 2, 0, 3, 3, 2, 0, 0, 0, 3, 0, 0, 3, 0, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -441,7 +430,7 @@ void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFm
         }
 
         mode1 = t->mode1;
-        mode1 = __rlwimi(mode1, (s32)(f32)(float_8066C010[0] * (f32)maxLOD), 8, 16, 23);
+        mode1 = __rlwimi(mode1, (s32)(f32)(16.0f * (f32)maxLOD), 8, 16, 23);
         t->mode1 = mode1;
     } else {
         mode0 = __rlwimi(mode0, 4, 5, 24, 26);
@@ -533,13 +522,13 @@ void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, 
     u32 mode1;
     GXTexObjImpl* t = (GXTexObjImpl*)obj;
 
-    if (lod_bias < float_8066C020) {
-        lod_bias = float_8066C020;
-    } else if (lod_bias >= float_8066C028) {
-        lod_bias = float_8066C024;
+    if (lod_bias < -4.0f) {
+        lod_bias = -4.0f;
+    } else if (lod_bias >= 4.0f) {
+        lod_bias = 3.99f;
     }
 
-    mode0 = __rlwimi(t->mode0, (s32)(f32)(float_8066C02C * lod_bias), 9, 15, 22);
+    mode0 = __rlwimi(t->mode0, (s32)(f32)(32.0f * lod_bias), 9, 15, 22);
     mode0 = __rlwimi(mode0, __cntlzw((u32)(mag_filt - 1)), 31, 27, 27);
     t->mode0 = mode0;
 
@@ -550,19 +539,19 @@ void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, 
     mode0 = __rlwimi(mode0, bias_clamp, 21, 10, 10);
     t->mode0 = mode0;
 
-    if (min_lod < float_8066C030) {
-        min_lod = float_8066C030;
-    } else if (min_lod > float_8066C034) {
-        min_lod = float_8066C034;
+    if (min_lod < 0.0f) {
+        min_lod = 0.0f;
+    } else if (min_lod > 10.0f) {
+        min_lod = 10.0f;
     }
-    lmin = (s32)(f32)(float_8066C010[0] * min_lod);
+    lmin = (s32)(f32)(16.0f * min_lod);
 
-    if (max_lod < float_8066C030) {
-        max_lod = float_8066C030;
-    } else if (max_lod > float_8066C034) {
-        max_lod = float_8066C034;
+    if (max_lod < 0.0f) {
+        max_lod = 0.0f;
+    } else if (max_lod > 10.0f) {
+        max_lod = 10.0f;
     }
-    lmax = (s32)(f32)(float_8066C010[0] * max_lod);
+    lmax = (s32)(f32)(16.0f * max_lod);
 
     mode1 = t->mode1;
     mode1 = __rlwimi(mode1, (u32)lmin, 0, 24, 31);

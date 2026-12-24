@@ -18,7 +18,7 @@ void mwsffrm_SetSudDatInf(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out);
 void mwsffrm_CallbackAnalyzeSofdecHeader(void* arg, u8* header, s32 size);
 void mwsffrm_AnalyAudioInfo(MWSFDPLY* self, SFHContext* sfh);
 void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self);
-void criware_8039CD7C(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH);
+void mwsffrm_GetElemPicSz(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH);
 
 // name-guess: these public mwPly entry points are named by their error
 // strings; the parameter lists and checks below are inferred from the
@@ -519,7 +519,7 @@ void mwsffrm_CallbackAnalyzeSofdecHeader(void* arg, u8* header, s32 size) {
     fxType = mwsffrm_GetFxType(sfh);
     bitRate = mwsffrm_GetBitRate(sfh);
     maxPicSiz = mwsffrm_GetMaxPicSiz(sfh);
-    criware_8039CD7C(sfh, &elemW, &elemH, &netW, &netH);
+    mwsffrm_GetElemPicSz(sfh, &elemW, &elemH, &netW, &netH);
     diffTime = mwsffrm_GetDiffTime(sfh);
     mwsffrm_AnalyAudioInfo(self, sfh);
 
@@ -621,7 +621,7 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
             }
             if (mode1 != 1) {
                 ch1 = -1;
-                criware_803A326C(self, 0);
+                MWSFD_DetachSstCh(self, 0);
             }
         }
     }
@@ -636,7 +636,7 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
             }
             if (mode2 != 1) {
                 ch2 = -1;
-                criware_803A326C(self, 1);
+                MWSFD_DetachSstCh(self, 1);
             }
         }
     }
@@ -676,7 +676,7 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
     }
 }
 
-void criware_8039CD7C(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH) {
+void mwsffrm_GetElemPicSz(SFHContext* sfh, s32* w, s32* h, s32* netW, s32* netH) { /* name-guess */
     s32 stm;
     s32 sz;
     s32 rate;

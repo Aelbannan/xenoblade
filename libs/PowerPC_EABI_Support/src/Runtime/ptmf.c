@@ -53,15 +53,6 @@ asm long __ptmf_cmpr(PTMF *ptmf1, PTMF *ptmf2)
     blr
 }
 
-// not present in the retail binary; kept commented out for reference
-//void __ptmf_call(void)
-//{
-//}
-
-//void __ptmf_call4(void)
-//{
-//}
-
 asm void __ptmf_scall(...)
 {
 	nofralloc
@@ -77,12 +68,3 @@ loc_0x20:
 	mtctr r12
 	bctr
 }
-
-// not present in the retail binary; kept commented out for reference
-//void __ptmf_scall4(void)
-//{
-//}
-
-//void __ptmf_cast(void)
-//{
-//}

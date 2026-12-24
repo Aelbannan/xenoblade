@@ -320,7 +320,7 @@ void ADXB_SetDefFmt(ADXB* self, void* fmt) {
     self->fmt = 0;
 }
 
-void criware_eu_8038A864(ADXB* self) {
+void ADXB_ResetFmt(ADXB* self) { /* name-guess */
     self->fmt = self->defFmt;
     ADXB_SetDefPrm(self);
 }

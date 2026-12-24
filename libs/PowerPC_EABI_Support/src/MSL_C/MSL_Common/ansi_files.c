@@ -111,13 +111,6 @@ FILE __files[_STATIC_FILES] = {
     },
 };
 
-//not present in the retail binary; kept commented out for reference
-//void __find_unopened_file(){
-//}
-
-//void __init_file(){
-//}
-
 void __close_all() {
     FILE* p = &__files[0];
     FILE* plast;
@@ -136,10 +129,6 @@ void __close_all() {
         }
     }
 }
-
-//not present in the retail binary; kept commented out for reference
-//void __flush_line_buffered_output_files(){
-//}
 
 u32 __flush_all() {
     u32 retval = 0;

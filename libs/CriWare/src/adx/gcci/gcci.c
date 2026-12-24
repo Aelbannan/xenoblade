@@ -11,14 +11,9 @@
 #include <revolution/OS.h>
 #include "libs/CriWare/src/adx/gcci/gcci.h"
 
-// Not exported by the RVL_SDK headers this unit sees.
-extern s32 DVDGetTransferredSize(DVDFileInfo *info);
-
 #define GCI_MAX_HNDL 40
 #define GCI_SCT_LEN 0x800
 #define GCI_TIMEOUT_MS 2000
-
-typedef void (*GCCI_ERRFN)(void *arg, const char *msg, s32 level);
 
 // Shared cvFs drive status.
 typedef struct {
@@ -46,34 +41,8 @@ typedef struct {
     DVDFileInfo fi;   // +0x28
 } GciHndl;
 
-typedef struct _cvfs_hn *CVFS_HN;
-
-// cvFs device I/F table (only the entries the GCI driver provides are set).
-typedef struct {
-    void (*ExecServer)(void);                              // +0x00
-    void (*EntryErrFunc)(GCCI_ERRFN fn, void *arg);        // +0x04
-    s32 (*GetFileSize)(const char *fname);                 // +0x08
-    void *unk0C;                                           // +0x0C
-    void *(*Open)(const char *fname, s32 size, s32 mode);  // +0x10
-    void (*Close)(GciHndl *hndl);                          // +0x14
-    s32 (*Seek)(GciHndl *hndl, s32 offset, s32 origin);    // +0x18
-    s32 (*Tell)(GciHndl *hndl);                            // +0x1C
-    s32 (*ReqRd)(CVFS_HN hn, s32 size, u8 *buf);           // +0x20
-    void *unk24;                                           // +0x24
-    void (*StopTr)(GciHndl *hndl);                         // +0x28
-    s32 (*GetStat)(GciHndl *hndl);                         // +0x2C
-    s32 (*GetSctLen)(GciHndl *hndl);                       // +0x30
-    void (*SetSctLen)(GciHndl *hndl, s32 sctlen);          // +0x34
-    s32 (*GetNumTr)(GciHndl *hndl);                        // +0x38
-    void *unk3C;                                           // +0x3C
-    s32 (*IsExistFile)(const char *fname);                 // +0x40
-    void *unk44[7];                                        // +0x44 .. +0x5C
-    void *unk60;                                           // +0x60
-    void *unk64;                                           // +0x64
-} GCCI_IF;
-
 static u32 gcg_ci_build_ptr;         // +0x000
-static GCCI_ERRFN gcg_ci_err_func; // +0x004
+static CVFS_ERRFN gcg_ci_err_func; // +0x004
 static void *gcg_ci_err_obj;     // +0x008
 static GciStatus gcg_ci_debug; // +0x00C
 
@@ -98,26 +67,26 @@ static GCCI_WORK gcg_ci_obj;
     } while (0)
 
 #define GCCI_TICKS_TO_MS(ticks)                                              \
-    ((ticks) / ((*(u32 *)0x800000F8 >> 2) / 1000))
+    ((ticks) / ((OS_BUS_CLOCK_SPEED >> 2) / 1000))
 
 void gcCiExecServer(void);
-void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg);
+void gcCiEntryErrFunc(CVFS_ERRFN fn, void *arg);
 s32 gcCiGetFileSize(const char *fname);
-void *gcCiOpen(const char *fname, s32 size, s32 mode);
-void gcCiClose(GciHndl *hndl);
-s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin);
-s32 gcCiTell(GciHndl *hndl);
-s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf);
-void gcCiStopTr(GciHndl *hndl);
-s32 gcCiGetStat(GciHndl *hndl);
-s32 gcCiGetSctLen(GciHndl *hndl);
-void gcCiSetSctLen(GciHndl *hndl, s32 sctlen);
-s32 gcCiGetNumTr(GciHndl *hndl);
+void *gcCiOpen(const char *fname, void *dir, s32 mode);
+void gcCiClose(void *hn);
+s32 gcCiSeek(void *hn, s32 offset, s32 origin);
+s32 gcCiTell(void *hn);
+s32 gcCiReqRd(void *hn, s32 size, void *buf);
+void gcCiStopTr(void *hn);
+s32 gcCiGetStat(void *hn);
+s32 gcCiGetSctLen(void *hn);
+void gcCiSetSctLen(void *hn, s32 sctlen);
+s32 gcCiGetNumTr(void *hn);
 s32 gcCiIsExistFile(const char *fname);
 void gcCiExecHndl(GciHndl *hndl);
 void gcci_rd_cbfn(s32 result, DVDFileInfo *info);
 
-static GCCI_IF gcci_vtbl = {
+static CVFS_IF gcci_vtbl = {
     gcCiExecServer,
     gcCiEntryErrFunc,
     gcCiGetFileSize,
@@ -152,7 +121,7 @@ static inline void gcci_makePath(char *buf, const char *fname) {
     }
 }
 
-struct CVFS_IF *gcCiGetInterface(void) {
+CVFS_IF *gcCiGetInterface(void) {
     volatile u32 t;
 
     t = gcg_ci_build_ptr;
@@ -161,7 +130,7 @@ struct CVFS_IF *gcCiGetInterface(void) {
     gcg_ci_err_func = NULL;
     gcg_ci_err_obj = NULL;
     memset(&gcg_ci_debug, 0, sizeof(GciStatus));
-    return (void *)&gcci_vtbl;
+    return &gcci_vtbl;
 }
 
 void gcCiExecHndl(GciHndl *hndl) {
@@ -204,7 +173,7 @@ void gcCiExecHndl(GciHndl *hndl) {
     }
 
     case 10: {
-        s32 ts = DVDGetTransferredSize(&hndl->fi);
+        s32 ts = DVDGetTransferredSize(&hndl->fi.block);
         s32 nsct;
 
         DCInvalidateRange(hndl->buf, ts);
@@ -229,7 +198,7 @@ void gcCiExecServer(void) {
     }
 }
 
-void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg) {
+void gcCiEntryErrFunc(CVFS_ERRFN fn, void *arg) {
     gcg_ci_err_func = fn;
     gcg_ci_err_obj = arg;
 }
@@ -257,8 +226,9 @@ s32 gcCiGetFileSize(const char *fname) {
     return size;
 }
 
-void *gcCiOpen(const char *fname, s32 size, s32 mode) {
+void *gcCiOpen(const char *fname, void *dir, s32 mode) {
     char buf[GCCI_NAME_MAX];
+    s32 size;
     GciHndl *hndl;
     s32 i;
     GciHndl *p;
@@ -304,7 +274,9 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
     return hndl;
 }
 
-void gcCiClose(GciHndl *hndl) {
+void gcCiClose(void *hn) {
+    GciHndl *hndl = (GciHndl *)hn;
+
     if (hndl == NULL) return;
     gcCiStopTr(hndl);
     DVDClose(&hndl->fi);
@@ -312,7 +284,8 @@ void gcCiClose(GciHndl *hndl) {
     memset(hndl, 0, sizeof(GciHndl));
 }
 
-s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin) {
+s32 gcCiSeek(void *hn, s32 offset, s32 origin) {
+    GciHndl *hndl = (GciHndl *)hn;
     s32 pos;
     s32 max;
 
@@ -335,7 +308,9 @@ s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin) {
     return pos;
 }
 
-s32 gcCiTell(GciHndl *hndl) {
+s32 gcCiTell(void *hn) {
+    GciHndl *hndl = (GciHndl *)hn;
+
     if (hndl == NULL) {
         GCCI_ERR("E0092912:handl is null.");
         return 0;
@@ -353,7 +328,7 @@ static s32 gcci_IsAnyBusy(void) {
     return 0;
 }
 
-s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf) {
+s32 gcCiReqRd(void *hn, s32 size, void *buf) {
     GciHndl *hndl = (GciHndl *)hn;
     s32 nsct;
     s32 offset;
@@ -420,8 +395,9 @@ static s32 gcci_ChkTimeout(u32 start) {
     return ret;
 }
 
-void gcCiStopTr(GciHndl *hndl) {
+void gcCiStopTr(void *hn) {
     u32 start;
+    GciHndl *hndl = (GciHndl *)hn;
     s32 rc;
 
     if (hndl == NULL) {
@@ -453,7 +429,9 @@ void gcCiStopTr(GciHndl *hndl) {
     DVDGetDriveStatus();
 }
 
-s32 gcCiGetStat(GciHndl *hndl) {
+s32 gcCiGetStat(void *hn) {
+    GciHndl *hndl = (GciHndl *)hn;
+
     if (hndl == NULL) {
         GCCI_ERR("E0092912:handl is null.");
         return 0;
@@ -461,7 +439,9 @@ s32 gcCiGetStat(GciHndl *hndl) {
     return hndl->state;
 }
 
-s32 gcCiGetSctLen(GciHndl *hndl) {
+s32 gcCiGetSctLen(void *hn) {
+    GciHndl *hndl = (GciHndl *)hn;
+
     if (hndl == NULL) {
         GCCI_ERR("E0040301:handl is null.");
         return 0;
@@ -469,7 +449,8 @@ s32 gcCiGetSctLen(GciHndl *hndl) {
     return hndl->sctLen;
 }
 
-void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
+void gcCiSetSctLen(void *hn, s32 sctlen) {
+    GciHndl *hndl = (GciHndl *)hn;
     s32 ofs;
 
     if (hndl == NULL) {
@@ -487,7 +468,9 @@ void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
     hndl->transferred = hndl->length * sctlen;
 }
 
-s32 gcCiGetNumTr(GciHndl *hndl) {
+s32 gcCiGetNumTr(void *hn) {
+    GciHndl *hndl = (GciHndl *)hn;
+
     if (hndl == NULL) {
         GCCI_ERR("E0092912:handl is null.");
         return 0;

@@ -26,7 +26,7 @@ typedef void (*tUUSB_CLOSE_CB)(int reason, s8 result); /* name-guess */
 /* UUSB control block (size 0x4C) */
 typedef struct tUUSB_CB {
     IPCResult fd;                 /* 0x00 device file descriptor */
-    u8 field_0x04[0xC];          /* 0x04 unused in matched functions */
+    u8 field_0x04[0xC];          /* 0x04 */
     u8 ep_bulk_out;               /* 0x10 endpoints */
     u8 ep_bulk_in;                /* 0x11 */
     u8 ep_intr_in;                /* 0x12 */

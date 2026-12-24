@@ -2,12 +2,11 @@
 #define CRI_GCCI_H
 
 #include <types.h>
+#include "libs/CriWare/src/adx/cvfs/cri_cvfs.h"
 
 /* Disc device for cvFs */
-struct CVFS_IF;
-
 /* gcci.c */
-struct CVFS_IF* gcCiGetInterface(void);
+CVFS_IF* gcCiGetInterface(void);
 
 /* gcci_sub.c */
 #define GCCI_NAME_MAX 0x100

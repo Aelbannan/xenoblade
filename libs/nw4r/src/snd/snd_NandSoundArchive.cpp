@@ -144,8 +144,7 @@ bool NandSoundArchive::LoadFileHeader() {
 bool NandSoundArchive::LoadHeader(void* pBuffer, u32 size) {
     u32 infoSize = mFileReader.GetInfoChunkSize();
 
-    u32 infoOffsetU = mFileReader.GetInfoChunkOffset();
-    s32 infoOffset = *reinterpret_cast<s32*>(&infoOffsetU);
+    s32 infoOffset = mFileReader.GetInfoChunkOffset();
 
     if (size < infoSize) {
         return false;
@@ -168,8 +167,7 @@ bool NandSoundArchive::LoadHeader(void* pBuffer, u32 size) {
 bool NandSoundArchive::LoadLabelStringData(void* pBuffer, u32 size) {
     u32 labelSize = mFileReader.GetLabelStringChunkSize();
 
-    u32 labelOffsetU = mFileReader.GetLabelStringChunkOffset();
-    s32 labelOffset = *reinterpret_cast<s32*>(&labelOffsetU);
+    s32 labelOffset = mFileReader.GetLabelStringChunkOffset();
 
     if (size < labelSize) {
         return false;

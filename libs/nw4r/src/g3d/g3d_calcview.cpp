@@ -12,15 +12,10 @@ namespace g3d {
  *
  * Paired-single math implementation
  *
- * Isolated Gekko paired-single backend (PLAN.md 17.6). Retail nw4r ships
- * these kernels as paired-single asm (identical to zeldaret/ss's nw4r port):
- * the GetModelLocalAxisY2/Y3 adjugate kernels (psq_l, ps_merge10, ps_mul,
- * ps_msub, ps_madd, ps_abs, ps_cmpo0, fres, ps_add, ps_nmsub, ps_muls0,
- * ps_madds0/1, ps_merge00/11, ps_sum0, fmadds, psq_st plus the lis/addi
- * epsilon load, bge and blr) and the SetMdlViewMtxSR row writers (psq_l,
- * ps_muls0, ps_merge00/01/10/11, ps_neg, ps_mul, psq_st, lfs/fmuls/stfs).
- * Guard: __MWERKS__ && !NONMATCHING; other builds take the scalar fallbacks
- * below (numerically equivalent, not PS bit identical).
+ * The adjugate kernels GetModelLocalAxisY2/Y3 and the row writers of
+ * SetMdlViewMtxSR are paired-single assembly, as in the original library (PLAN.md 17.6).
+ * Other compilers take the scalar versions below, which are numerically
+ * equivalent but not bit identical.
  *
  ******************************************************************************/
 namespace {

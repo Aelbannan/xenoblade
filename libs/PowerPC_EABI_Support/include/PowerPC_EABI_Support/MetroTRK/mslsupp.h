@@ -10,6 +10,7 @@ extern "C" {
 #endif
 
 DSIOResult __read_console(__file_handle, ui8*, size_t*, __ref_con);
+DSIOResult __TRK_write_console(__file_handle, ui8*, size_t*, __ref_con);
 DSIOResult __read_file(__file_handle, ui8*, size_t*, __ref_con);
 DSIOResult __write_file(__file_handle, ui8*, size_t*, __ref_con);
 DSIOResult __access_file(__file_handle, ui8*, size_t*, __ref_con, MessageCommandID);

@@ -1,31 +1,27 @@
 #include <signal.h>
 
-// Retail .bss slice is 0x20 bytes = 8 slots (raise only indexes 0..6; MSL
-// over-allocates one entry).
-sig_func signal_funcs[8];
+#define SIGNAL_MAX 7 // name-guess: number of signals raise() accepts
 
-//not present in the retail binary; kept commented out for reference
-//void signal(){
-//}
+sig_func signal_funcs[SIGNAL_MAX];
 
 int raise(int sig) {
-    sig_func temp_r31;
-    u32 temp_r0;
+    sig_func func;
+    u32 index;
 
-    temp_r0 = sig - 1;
-    if(temp_r0 > 6) {
+    index = sig - 1;
+    if(index > SIGNAL_MAX - 1) {
         return -1;
     }
-    temp_r31 = signal_funcs[temp_r0];
-    if((u32)temp_r31 != 1) {
-        signal_funcs[temp_r0] = 0;
+    func = signal_funcs[index];
+    if(func != SIG_IGN) {
+        signal_funcs[index] = SIG_DFL;
     }
-    if((u32)temp_r31 == 1 || ((int)temp_r31 == 0 && sig == 1)) {
+    if(func == SIG_IGN || (func == SIG_DFL && sig == SIGABRT)) {
         return 0;
     }
-    if((u32)temp_r31 == 0) {
+    if(func == SIG_DFL) {
         exit(0);
     }
-    temp_r31(sig);
+    func(sig);
     return 0;
 }

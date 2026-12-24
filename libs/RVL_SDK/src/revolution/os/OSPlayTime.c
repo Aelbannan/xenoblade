@@ -13,6 +13,10 @@
 #include <revolution/OS/OSAlarm.h>
 #include <revolution/OS/OSError.h>
 
+// The thread that returns to the menu lives at the end of MEM2, below its stack
+#define REBOOT_STACK_SIZE 0x1000
+#define REBOOT_WORK_SIZE (ROUND_UP(sizeof(OSThread), 32) + REBOOT_STACK_SIZE)
+
 // Internal struct for the AI DMA fade double-buffer
 typedef struct FadeAIData {
     u8 buf[0x480];             // 0x000: double-buffered audio data
@@ -189,17 +193,18 @@ void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* ctx) {
     }
 
     // Suspend all active threads
-    thread = *(OSThread**)0x800000DC;
+    thread = OS_THREAD_QUEUE.head;
     while (thread != NULL) {
         OSSuspendThread(thread);
         thread = thread->nextActive;
     }
 
     // Create and start the reboot thread
-    rebootThread = (OSThread*)((u32)OS_USABLE_MEM2_END - 0x1320);
-    created = OSCreateThread((OSThread*)((u32)OS_USABLE_MEM2_END - 0x1320),
-                             (OSThreadFunc)__OSPlayTimeRebootThread,
-                             NULL, (void*)((u32)rebootThread + 0x1320), 0x1000, 0, 0);
+    rebootThread = (OSThread*)((u32)OS_USABLE_MEM2_END - REBOOT_WORK_SIZE);
+    created = OSCreateThread((OSThread*)((u32)OS_USABLE_MEM2_END - REBOOT_WORK_SIZE),
+                             (OSThreadFunc)__OSPlayTimeRebootThread, NULL,
+                             (void*)((u32)rebootThread + REBOOT_WORK_SIZE),
+                             REBOOT_STACK_SIZE, 0, 0);
     if (!created) {
         __OSHotResetForError();
     }
@@ -348,7 +353,7 @@ type_checks:
 
         OSCreateAlarm(&__OSExpireAlarm);
 
-        tick = ((s64)remaining + 20) * (s64)((*(u32*)0x800000F8) >> 2);
+        tick = ((s64)remaining + 20) * (s64)(OS_BUS_CLOCK_SPEED >> 2);
 
         OSSetAlarm(&__OSExpireAlarm, tick, __OSPlayTimeAlarmExpired);
 

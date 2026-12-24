@@ -28,22 +28,21 @@ typedef struct MfCiFile {
 } MfCiFile;           // 0x38 bytes
 
 void mfCiExecServer(void);
-void mfCiEntryErrFunc(void (*func)(void* obj, const char* msg, int level), void* obj);
-int mfCiGetFileSize(const char* name);
-void* mfCiOpen(const char* path, void* dir, int mode);
-void mfCiClose(MfCiFile* sct);
-int mfCiSeek(MfCiFile* sct, int offset, int whence);
-int mfCiTell(MfCiFile* sct);
-int mfCiReqRd(void* hndl, int size, void* buf);
-void mfCiStopTr(MfCiFile* sct);
-int mfCiGetStat(MfCiFile* sct);
-int mfCiGetSctLen(MfCiFile* sct);
-void mfCiSetSctLen(MfCiFile* sct, int sctsize);
-int mfCiGetNumTr(MfCiFile* sct);
-int mfCiOptFn1(MfCiFile* sct, int op);
+void mfCiEntryErrFunc(CVFS_ERRFN func, void* obj);
+s32 mfCiGetFileSize(const char* name);
+void* mfCiOpen(const char* path, void* dir, s32 mode);
+void mfCiClose(void* hndl);
+s32 mfCiSeek(void* hndl, s32 offset, s32 whence);
+s32 mfCiTell(void* hndl);
+s32 mfCiReqRd(void* hndl, s32 size, void* buf);
+void mfCiStopTr(void* hndl);
+s32 mfCiGetStat(void* hndl);
+s32 mfCiGetSctLen(void* hndl);
+void mfCiSetSctLen(void* hndl, s32 sctsize);
+s32 mfCiGetNumTr(void* hndl);
+s32 mfCiOptFn1(void* hndl, s32 op, void* p1, void* p2);
 
-/* struct CVFS_IF */
-void* mfci_vtbl[26] = {
+CVFS_IF mfci_vtbl = {
     mfCiExecServer,
     mfCiEntryErrFunc,
     mfCiGetFileSize,
@@ -59,19 +58,21 @@ void* mfci_vtbl[26] = {
     mfCiGetSctLen,
     mfCiSetSctLen,
     mfCiGetNumTr,
-    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+    NULL,
+    NULL,
+    {NULL, NULL, NULL, NULL, NULL, NULL, NULL},
     mfCiOptFn1,
     NULL
 };
 
-void (*mfci_err_func)(void* obj, const char* msg, int level);
+CVFS_ERRFN mfci_err_func;
 void* mfci_err_obj;
 char mfci_err_str[0x12C];
 MfCiFile mfci_obj[0x28];
 
-struct CVFS_IF* mfCiGetInterface(void) {
+CVFS_IF* mfCiGetInterface(void) {
     mfci_build;
-    return (struct CVFS_IF*)mfci_vtbl;
+    return &mfci_vtbl;
 }
 
 int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {
@@ -98,7 +99,7 @@ int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {
 
 void mfCiExecServer(void) {}
 
-void mfCiEntryErrFunc(void (*func)(void* obj, const char* msg, int level), void* obj) {
+void mfCiEntryErrFunc(CVFS_ERRFN func, void* obj) {
     mfci_err_func = func;
     mfci_err_obj = obj;
 }
@@ -121,13 +122,13 @@ static void mfci_get_adr_size(const char* name, void** adr, int* size) {
     }
 }
 
-int mfCiGetFileSize(const char* name) {
+s32 mfCiGetFileSize(const char* name) {
     int size;
     mfci_get_adr_size(name, NULL, &size);
     return size;
 }
 
-void* mfCiOpen(const char* path, void* dir, int mode) {
+void* mfCiOpen(const char* path, void* dir, s32 mode) {
     MfCiFile* sct;
     int i;
     (void)dir;
@@ -177,7 +178,9 @@ void* mfCiOpen(const char* path, void* dir, int mode) {
     return sct;
 }
 
-void mfCiClose(MfCiFile* sct) {
+void mfCiClose(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         return;
     }
@@ -196,7 +199,9 @@ void mfCiClose(MfCiFile* sct) {
     }
 }
 
-int mfCiSeek(MfCiFile* sct, int offset, int whence) {
+s32 mfCiSeek(void* hndl, s32 offset, s32 whence) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E01100305:handl is null.";
         if (mfci_err_func != NULL)
@@ -222,7 +227,9 @@ int mfCiSeek(MfCiFile* sct, int offset, int whence) {
     return sct->pos;
 }
 
-int mfCiTell(MfCiFile* sct) {
+s32 mfCiTell(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E01100306:handl is null.";
         if (mfci_err_func != NULL)
@@ -239,7 +246,7 @@ static void mfciParseSizeTail(char** pp, unsigned long* outSize) {
         *outSize = strtoul(*pp, pp, 0x10);
 }
 
-int mfCiReqRd(void* hndl, int size, void* buf) {
+s32 mfCiReqRd(void* hndl, s32 size, void* buf) {
     MfCiFile* sct = (MfCiFile*)hndl;
     int size2;
     char* p;
@@ -277,7 +284,7 @@ int mfCiReqRd(void* hndl, int size, void* buf) {
         return 0;
     }
     SVM_Lock();
-    /* clamp read to remaining sectors; retail keeps numTr=0 first */
+    /* clamp read to remaining sectors */
     sct->numTr = 0;
     n = sct->totalSct - sct->pos;
     if (size < n) n = size;
@@ -316,7 +323,9 @@ int mfCiReqRd(void* hndl, int size, void* buf) {
     return sct->trSize;
 }
 
-void mfCiStopTr(MfCiFile* sct) {
+void mfCiStopTr(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
         if (mfci_err_func != NULL)
@@ -328,7 +337,9 @@ void mfCiStopTr(MfCiFile* sct) {
     SVM_Unlock();
 }
 
-int mfCiGetStat(MfCiFile* sct) {
+s32 mfCiGetStat(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
         if (mfci_err_func != NULL)
@@ -338,7 +349,9 @@ int mfCiGetStat(MfCiFile* sct) {
     return (s8)sct->status;
 }
 
-int mfCiGetSctLen(MfCiFile* sct) {
+s32 mfCiGetSctLen(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E0040301:handl is null.";
         if (mfci_err_func != NULL)
@@ -348,7 +361,8 @@ int mfCiGetSctLen(MfCiFile* sct) {
     return sct->sctsize;
 }
 
-void mfCiSetSctLen(MfCiFile* sct, int sctsize) {
+void mfCiSetSctLen(void* hndl, s32 sctsize) {
+    MfCiFile* sct = (MfCiFile*)hndl;
     s32 ofs;
     if (sct == NULL) {
         const char* msg = "E0040302:handl is null.";
@@ -364,7 +378,9 @@ void mfCiSetSctLen(MfCiFile* sct, int sctsize) {
     sct->numTr = sct->trSize * sctsize;
 }
 
-int mfCiGetNumTr(MfCiFile* sct) {
+s32 mfCiGetNumTr(void* hndl) {
+    MfCiFile* sct = (MfCiFile*)hndl;
+
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
         if (mfci_err_func != NULL)
@@ -391,7 +407,8 @@ static inline int mfci_get_fsize(const char* fname) {
     return result;
 }
 
-int mfCiOptFn1(MfCiFile* sct, int op) {
+s32 mfCiOptFn1(void* hndl, s32 op, void* p1, void* p2) {
+    MfCiFile* sct = (MfCiFile*)hndl;
 
     if (sct == NULL) {
         return 0;

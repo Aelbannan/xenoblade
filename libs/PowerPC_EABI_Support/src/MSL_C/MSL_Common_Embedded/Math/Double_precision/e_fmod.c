@@ -39,7 +39,7 @@ double x, y;
 #endif
 {
     int n, hx, hy, hz, ix, iy, sx, i;
-    int shift; //extra temp kept to match retail codegen
+    int shift;
     unsigned lx, ly, lz;
 
     hx = __HI(x);         /* high word of x */

@@ -1,4 +1,4 @@
-// Decompiled CriWare Sofdec SFMPVF (MPV video frame hand-off).
+// Sofdec SFMPVF: hand-off of MPV video frames.
 #include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"

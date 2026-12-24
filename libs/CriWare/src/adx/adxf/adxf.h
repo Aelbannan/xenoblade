@@ -17,7 +17,7 @@
 struct ADXF {
     s8 used;               /* 0x00 */
     s8 stat;               /* 0x01 ADXF_STAT_* */
-    s8 sjFlg;              /* 0x02 sj belongs to the caller; the retail code only stores 0 */
+    s8 sjFlg;              /* 0x02 sj belongs to the caller; only ever set to 0 */
     s8 stopReq;            /* 0x03 becomes STOP once stm has stopped */
     ADXSTM* stm;           /* 0x04 */
     SJ sj;                 /* 0x08 ring over the caller's buffer while reading */

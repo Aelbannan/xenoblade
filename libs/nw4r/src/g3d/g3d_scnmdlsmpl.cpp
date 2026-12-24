@@ -33,8 +33,7 @@ ScnMdlSimple *ScnMdlSimple::Construct(MEMAllocator *pAllocator, u32 *pSize, ResM
 
     u32 viewNrmMtxSize = mdl.GetResMdlInfo().ref().need_nrm_mtx_array ? numView * align32(viewNrmMtxSizeUnit) : 0;
 
-    // TODO: Fakematch
-    u32 viewTexMtxSize = mdl.ref().info.need_tex_mtx_array ? numView * align32(viewPosTexMtxSizeUnit) : 0;
+    u32 viewTexMtxSize = mdl.GetResMdlInfo().ref().need_tex_mtx_array ? numView * align32(viewPosTexMtxSizeUnit) : 0;
 
     u32 worldMtxOfs = align32(simpleSize);
     u32 worldAttrOfs = align32(worldMtxOfs + worldMtxSize);

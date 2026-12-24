@@ -1,5 +1,3 @@
-// Decompiled nw4r g3d ScnMdlExpand.
-//
 // ScnMdlExpand is a ScnGroup that owns a single ScnMdlSimple child
 // (mpScnMdl) and keeps a parallel array of model node IDs (mpNodeIDArray),
 // one entry per child, in lockstep with the ScnGroup child array.

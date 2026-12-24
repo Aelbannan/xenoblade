@@ -8,16 +8,14 @@ volatile s32 adxcrs_init_count = 0;
 void ADXCRS_Init(void) {
     ++adxcrs_init_count;
     if (adxcrs_init_count == 1) {
-        s32 *p = &adxcrs_lvl;
-        *p = 0;
+        adxcrs_lvl = 0;
     }
 }
 
 void ADXCRS_Finish(void) {
     --adxcrs_init_count;
     if (adxcrs_init_count == 0) {
-        s32 *p = &adxcrs_lvl;
-        *p = 0;
+        adxcrs_lvl = 0;
     }
 }
 

@@ -1,23 +1,12 @@
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/buffer_io.h"
 #include <stdio.h>
 
-//not present in the retail binary; kept commented out for reference
-//void __convert_from_newlines(){
-//}
-//
-//void __convert_to_newlines(){
-//}
-
 void __prep_buffer(FILE* file) {
     file->buffer_ptr = file->buffer;
     file->buffer_len = file->buffer_size;
     file->buffer_len -= file->position & file->buffer_alignment;
     file->buffer_pos = file->position;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void __load_buffer(){
-//}
 
 int __flush_buffer(FILE* file, size_t* length) {
     size_t bufferLen;
@@ -42,10 +31,3 @@ int __flush_buffer(FILE* file, size_t* length) {
     file->buffer_pos = file->position;
     return 0;
 }
-
-//not present in the retail binary; kept commented out for reference
-//void setvbuf(){
-//}
-//
-//void setbuf(){
-//}

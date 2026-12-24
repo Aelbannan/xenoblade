@@ -113,6 +113,7 @@ BOOL DVDInquiryAsync(DVDCommandBlock* block, DVDDriveInfo* info,
                      DVDCommandCallback callback);
 s32 DVDGetCommandBlockStatus(const DVDCommandBlock* block);
 s32 DVDGetDriveStatus(void);
+u32 DVDGetTransferredSize(DVDCommandBlock* block); // dvdfs.c
 void DVDPause(void);
 void DVDResume(void);
 BOOL DVDCancelAsync(DVDCommandBlock* block, DVDCommandCallback callback);

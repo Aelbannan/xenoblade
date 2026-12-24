@@ -198,7 +198,7 @@ void adxsjd_decode_prep(ADXSJD* self) {
             ADXB_SetDefPrm(adxb);
             hdrLen = 0;
         } else {
-            criware_eu_8038A864(adxb);
+            ADXB_ResetFmt(adxb);
             hdrLen = 0;
         }
     }

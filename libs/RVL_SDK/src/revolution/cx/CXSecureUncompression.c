@@ -1,6 +1,5 @@
 #include <revolution/cx/CXSecureUncompression.h>
 
-//Doesn't match on the 1.0 compiler
 /* Verify a packed LH (length-head) table. */
 BOOL CXiLHVerifyTable(u16* pTable, u32 shift) {
     u16* pCur = pTable;

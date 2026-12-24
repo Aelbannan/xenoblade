@@ -5,6 +5,47 @@
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 
+// Fixed part of an ADX header
+typedef struct ADXINFO { /* name-guess */
+    u16 sync;       /* 0x00 0x8000 */
+    s16 hdrSize;    /* 0x02 offset of the sound data - 4 */
+    s8 encoding;    /* 0x04 */
+    s8 blkByte;     /* 0x05 */
+    s8 bitPerSmpl;  /* 0x06 */
+    s8 numChan;     /* 0x07 */
+    s32 sfreq;      /* 0x08 */
+    s32 totalSmpl;  /* 0x0C */
+    s16 cutoff;     /* 0x10 */
+    u8 version;     /* 0x12 */
+    u8 flags;       /* 0x13 */
+    u8 field_0x14[4]; /* 0x14 from here on only in version 4 */
+    s16 dly[2][2];  /* 0x18 the two filter delays of both channels */
+} ADXINFO;          /* 0x20 */
+
+// Loop part, behind the fixed part
+typedef struct ADXINFO_LOOP { /* name-guess */
+    s16 insNsmpl;   /* 0x00 */
+    s16 numLoop;    /* 0x02 */
+    s16 no;         /* 0x04 */
+    s16 type;       /* 0x06 */
+    s32 startPos;   /* 0x08 */
+    s32 startOfst;  /* 0x0C */
+    s32 endPos;     /* 0x10 */
+    s32 endOfst;    /* 0x14 */
+} ADXINFO_LOOP;     /* 0x18 */
+
+// "AINF" part, behind the loop part
+typedef struct ADXINFO_AINF { /* name-guess */
+    u8 tag[4];      /* 0x00 */
+    s32 len;        /* 0x04 */
+    u8 id[16];      /* 0x08 */
+    s16 outVol;     /* 0x18 */
+    s16 field_0x1A; /* 0x1A */
+    s16 pan[2];     /* 0x1C */
+} ADXINFO_AINF;     /* 0x20 */
+
+#define ADXINFO_AINF_TAG 0x41494E46
+
 // Coefficients of the prediction filter for a high-pass frequency
 void ADX_GetCoefficient(int highpass_frequency, int sample_rate, s16* coef1_ptr, s16* coef2_ptr)
 {
@@ -65,11 +106,11 @@ int ADX_DecodeInfoExADPCM2(u8* info, int size, s16* cutoff)
 {
     if (size < 0x12)
         return -1;
-    if (*(u16*)info != 0x8000)
+    if (((ADXINFO*)info)->sync != 0x8000)
         return -2;
-    if (*(s16*)(info + 2) < 0xE)
+    if (((ADXINFO*)info)->hdrSize < 0xE)
         return -1;
-    *cutoff = *(s16*)(info + 0x10);
+    *cutoff = ((ADXINFO*)info)->cutoff;
     return 0;
 }
 
@@ -77,16 +118,12 @@ int ADX_DecodeInfoExVer(u8* info, int size, u8* version, u8* flags)
 {
     if (size < 0x14)
         return -1;
-    if (*(u16*)info != 0x8000)
+    if (((ADXINFO*)info)->sync != 0x8000)
         return -2;
-    typedef struct ADXDecodeInfoHeader {
-        u16 format;
-        s16 version;
-    } ADXDecodeInfoHeader;
-    if (((ADXDecodeInfoHeader*)info)->version < 0x10)
+    if (((ADXINFO*)info)->hdrSize < 0x10)
         return -1;
-    *version = info[0x12];
-    *flags = info[0x13];
+    *version = ((ADXINFO*)info)->version;
+    *flags = ((ADXINFO*)info)->flags;
     return 0;
 }
 
@@ -96,12 +133,12 @@ int ADX_DecodeInfoExIdly(u8* info, int size, s16* dly1, s16* dly2)
     u8 ch;
     if (size < 0x14) {
         err = -1;
-    } else if (*(u16*)info != 0x8000) {
+    } else if (((ADXINFO*)info)->sync != 0x8000) {
         err = -2;
-    } else if (*(s16*)(info + 2) < 0x10) {
+    } else if (((ADXINFO*)info)->hdrSize < 0x10) {
         err = -1;
     } else {
-        ch = info[0x12];
+        ch = ((ADXINFO*)info)->version;
         err = 0;
     }
     if (err != 0)
@@ -109,14 +146,14 @@ int ADX_DecodeInfoExIdly(u8* info, int size, s16* dly1, s16* dly2)
     if (ch >= 4) {
         if (size < 0x20)
             return -1;
-        if (*(u16*)info != 0x8000)
+        if (((ADXINFO*)info)->sync != 0x8000)
             return -2;
-        if (*(s16*)(info + 2) < 0x1C)
+        if (((ADXINFO*)info)->hdrSize < 0x1C)
             return -1;
-        *dly1 = *(s16*)(info + 0x18);
-        *dly2 = *(s16*)(info + 0x1A);
-        *(dly1 + 1) = *(s16*)(info + 0x1C);
-        *(dly2 + 1) = *(s16*)(info + 0x1E);
+        *dly1 = ((ADXINFO*)info)->dly[0][0];
+        *dly2 = ((ADXINFO*)info)->dly[0][1];
+        *(dly1 + 1) = ((ADXINFO*)info)->dly[1][0];
+        *(dly2 + 1) = ((ADXINFO*)info)->dly[1][1];
     } else {
         *(dly2 + 1) = 0;
         *(dly1 + 1) = 0;
@@ -136,12 +173,12 @@ int ADX_DecodeInfoExLoop(u8* info, int size, s32* insNsmpl, s16* numLoop,
     *numLoop = 0;
     if (size < 0x14) {
         err = -1;
-    } else if (*(u16*)info != 0x8000) {
+    } else if (((ADXINFO*)info)->sync != 0x8000) {
         err = -2;
-    } else if (*(s16*)(info + 2) < 0x10) {
+    } else if (((ADXINFO*)info)->hdrSize < 0x10) {
         err = -1;
     } else {
-        ch = info[0x12];
+        ch = ((ADXINFO*)info)->version;
         err = 0;
     }
     if (err != 0)
@@ -152,27 +189,25 @@ int ADX_DecodeInfoExLoop(u8* info, int size, s32* insNsmpl, s16* numLoop,
             minSize = 0x3C;
         if (size < minSize)
             return -1;
-        if (*(u16*)info != 0x8000)
+        if (((ADXINFO*)info)->sync != 0x8000)
             return -2;
-        if (*(s16*)(info + 2) < minSize - 4)
+        if (((ADXINFO*)info)->hdrSize < minSize - 4)
             return -1;
         {
             off = 0x14;
             if (ch == 4)
                 off = 0x20;
-            *insNsmpl = *(s16*)(info + off);
-            const u8* p = (u8*)((u32)off + (u32)info);
-            {
-                s16 loop = *(s16*)(p + 2);
-                *numLoop = loop;
-                if (loop != 1)
-                    return -2;
-            }
-            *type = *(s16*)(p + 6);
-            *startPos = *(s32*)(p + 8);
-            *startOfst = *(s32*)(p + 0xC);
-            *endPos = *(s32*)(p + 0x10);
-            *endOfst = *(s32*)(p + 0x14);
+            const ADXINFO_LOOP* loop;
+            *insNsmpl = ((const ADXINFO_LOOP*)(info + off))->insNsmpl;
+            loop = (const ADXINFO_LOOP*)((u32)off + (u32)info);
+            *numLoop = loop->numLoop;
+            if (*numLoop != 1)
+                return -2;
+            *type = loop->type;
+            *startPos = loop->startPos;
+            *startOfst = loop->startOfst;
+            *endPos = loop->endPos;
+            *endOfst = loop->endOfst;
         }
     }
     return 0;
@@ -186,12 +221,12 @@ int ADX_DecodeInfoAinf(u8* info, int size, s32* len, u8* id, s16* outVol, s16* p
     *len = 0;
     if (size < 0x14) {
         err = -1;
-    } else if (*(u16*)info != 0x8000) {
+    } else if (((ADXINFO*)info)->sync != 0x8000) {
         err = -2;
-    } else if (*(s16*)(info + 2) < 0x10) {
+    } else if (((ADXINFO*)info)->hdrSize < 0x10) {
         err = -1;
     } else {
-        ch = info[0x12];
+        ch = ((ADXINFO*)info)->version;
         err = 0;
     }
     if (err != 0)
@@ -202,29 +237,30 @@ int ADX_DecodeInfoAinf(u8* info, int size, s32* len, u8* id, s16* outVol, s16* p
             minSize = 0x48;
         if (size < minSize)
             return -1;
-        if (*(u16*)info != 0x8000)
+        if (((ADXINFO*)info)->sync != 0x8000)
             return -2;
-        if (*(s16*)(info + 2) < minSize - 4)
+        if (((ADXINFO*)info)->hdrSize < minSize - 4)
             return -1;
         {
             int off = 0x14;
             if (ch == 4)
                 off = 0x20;
-            const u8* p = (u8*)((u32)off + (u32)info);
+            const ADXINFO_LOOP* loop = (const ADXINFO_LOOP*)((u32)off + (u32)info);
             off += 4;
-            if (*(s16*)(p + 2) != 0)
+            if (loop->numLoop != 0)
                 off += 0x14;
             {
-                const u8* p2 = info + off;
-                u32 tag = ((u32)p2[0] << 24) | ((u32)p2[1] << 16) | ((u32)p2[2] << 8) | p2[3];
-                if (tag != 0x41494E46)
+                const ADXINFO_AINF* ainf;
+                const u8* p = info + off;
+                u32 tag = ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
+                if (tag != ADXINFO_AINF_TAG)
                     return -2;
-                *len = *(s32*)(p2 + 4);
-                memcpy(id, p2 + 8, 0x10);
-                const u8* tail = (u8*)((u32)off + (u32)info);
-                *outVol = *(s16*)(tail + 0x18);
-                *pan = *(s16*)(tail + 0x1C);
-                *(pan + 1) = *(s16*)(tail + 0x1E);
+                *len = ((const ADXINFO_AINF*)p)->len;
+                memcpy(id, ((const ADXINFO_AINF*)p)->id, 0x10);
+                ainf = (const ADXINFO_AINF*)((u32)off + (u32)info);
+                *outVol = ainf->outVol;
+                *pan = ainf->pan[0];
+                *(pan + 1) = ainf->pan[1];
             }
         }
     }
@@ -233,8 +269,8 @@ int ADX_DecodeInfoAinf(u8* info, int size, s32* len, u8* id, s16* outVol, s16* p
 
 int ADX_DecodeFooter(u8* info, int size, s16* len) {
     if (size < 0x10) return -1;
-    if (*(u16*)info != 0x8001) return -2;
-    *len = *(s16*)(info + 2) + 4;
+    if (((ADXINFO*)info)->sync != 0x8001) return -2;
+    *len = ((ADXINFO*)info)->hdrSize + 4;
     return 0;
 }
 

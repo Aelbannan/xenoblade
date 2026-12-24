@@ -233,7 +233,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
             MWSFSFX_Init();
             MWSFSVM_EntryIdVfunc(2, MWSFSVR_VsyncThrdProc, NULL, "MWSFSVR_VsyncThrdProc");
             MWSFSVM_EntryMainFunc(MWSFSVR_MainThrdProc, NULL, "MWSFSVR_MainThrdProc");
-            MWSFSVM_EntryIdleFunc(criware_803A2908, NULL, "MWSFSVR_IdleThrdProc");
+            MWSFSVM_EntryIdleFunc(MWSFSVR_IdleThrdProc, NULL, "MWSFSVR_IdleThrdProc");
         }
     }
     mwsfd_global++;
@@ -287,7 +287,7 @@ s32 mwPlySfdInit(s32 vsyncRate) {
         MWSFSVM_Error("E011081 mwPlySfdInit: Not compatible SFD Version.");
         return -1;
     }
-    if (criware_803C0D94(NULL, MWSFLIB_SfdErrFunc, NULL) != 0) {
+    if (SFD_SetErrFn(NULL, MWSFLIB_SfdErrFunc, NULL) != 0) {
         sMwsfdLibWork.errCode = -303;
         return -303;
     }
@@ -328,7 +328,7 @@ void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
         break;
     case 0xFF000431:
     case 0xFF000F5B:
-        sprintf(sMwsfdErrMsg, "DEC ERROR(%08X): %s", err, fn_803C3300());
+        sprintf(sMwsfdErrMsg, "DEC ERROR(%08X): %s", err, SFD_GetDecErrMsg());
         break;
     case 0xFF000F17:
     case 0xFF000F18: {

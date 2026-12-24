@@ -10,16 +10,6 @@
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/buffer_io.h"
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/misc_io.h"
 
-//not present in the retail binary; kept commented out for reference
-//void fread(){
-//}
-
-//void __fread(){
-//}
-
-//void fwrite(){
-//}
-
 size_t __fwrite(const void* pPtr, size_t memb_size, size_t num_memb, FILE* file) {
     unsigned char* cur_ptr;
     size_t num_bytes, rem_bytes, bytes_written;

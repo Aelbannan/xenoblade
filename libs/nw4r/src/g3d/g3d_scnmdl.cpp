@@ -43,9 +43,7 @@ ResGenMode ScnMdl::CopiedMatAccess::GetResGenMode(bool markDirty) {
     return ResGenMode(NULL);
 }
 
-// The names of the next two are guesses that do not fit: the first one returns mPix, the second
-// one mTevColor.
-ResMatPix ScnMdl::CopiedMatAccess::GetResMatIndMtxAndScaleEx() {
+ResMatPix ScnMdl::CopiedMatAccess::GetResMatPixEx() {
     if (mpScnMdl != NULL) {
         if (mPix.IsValid()) {
             return mPix;
@@ -56,7 +54,7 @@ ResMatPix ScnMdl::CopiedMatAccess::GetResMatIndMtxAndScaleEx() {
     return ResMatPix(NULL);
 }
 
-ResMatTevColor ScnMdl::CopiedMatAccess::GetResMatTexCoordGenEx() {
+ResMatTevColor ScnMdl::CopiedMatAccess::GetResMatTevColorEx() {
     if (mpScnMdl != NULL) {
         if (mTevColor.IsValid()) {
             return mTevColor;

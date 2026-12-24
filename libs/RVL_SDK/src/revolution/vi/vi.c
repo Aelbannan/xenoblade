@@ -676,7 +676,7 @@ void __VIInit(VITVMode mode) {
     u32 fmt;
     u16 di0h;
 
-    *(volatile u32*)0x800000CC = m4;
+    OS_TV_FORMAT = m4;
     tm = getTiming(mode);
 
     VI_HW_REGS[VI_DCR] = 2;

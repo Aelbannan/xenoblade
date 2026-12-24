@@ -148,9 +148,8 @@ typedef struct SfdFrmInfo {
  * picture.  Two places hold a copy: the decode session keeps the attributes of
  * the picture being decoded (SfdMpvSession::picAtr, filled by MPV_GetPicAtr())
  * and every frame record keeps the block the decoder wrote for it
- * (SfdFrame::picAtr, copied by MPV_DecodeFrmSj()).  Retail's
- * mpvlib_InitPicAtr() seeds the block one field at a time, which is where the
- * field widths below come from. */
+ * (SfdFrame::picAtr, copied by MPV_DecodeFrmSj()).  mpvlib_InitPicAtr() resets
+ * the block field by field. */
 typedef struct SfdMpvPicAtr {
     s32 width;             /* 0x00 picture width in pixels */
     s32 height;            /* 0x04 picture height in lines */
@@ -879,7 +878,7 @@ typedef struct SfdTrcArg {      /* name-guess: CRI type name unknown */
 } SfdTrcArg;                    /* 0x0C */
 
 typedef struct SfdTrcArgs {     /* name-guess */
-    s32 field_0x00;               /* 0x00 always 0 in retail data */
+    s32 field_0x00;               /* 0x00 always 0 */
     s32 count;                    /* 0x04 number of used args */
     SfdTrcArg args[8];          /* 0x08 */
 } SfdTrcArgs;                   /* 0x68 */
@@ -897,7 +896,7 @@ typedef struct SfdTrcRecIn {    /* name-guess: entry-only record */
 
 /* System work area                                                          */
 
-/* called with the obj given to criware_803C0D94() and the error code */
+/* called with the obj given to SFD_SetErrFn() and the error code */
 typedef void (*SfdErrFn)(void* obj, s32 err);
 
 /* Error callback and first error, of the library or of a player */
@@ -992,7 +991,7 @@ typedef struct SfdPlyInf {
     u8  field_0x98[0x10];  /* 0x98 */
 } SfdPlyInf;               /* 0xa8 */
 
-/* Told about the data the player reads, criware_803C1570() */
+/* Told about the data the player reads, SFMPS_SetReadHook() */
 typedef struct SfdWriteHook {
     void (*fn)(void* obj, u8* adr, s32 size); /* 0x00 */
     void* obj;             /* 0x04 */

@@ -45,10 +45,6 @@ int ftell(FILE* stream) {
     return retval;
 }
 
-//not present in the retail binary; kept commented out for reference
-//void fgetpos(){
-//}
-
 int _fseek(FILE* file, u32 offset, int whence) {
     int bufferCode;
     int pos;

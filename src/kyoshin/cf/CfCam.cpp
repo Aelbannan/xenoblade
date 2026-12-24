@@ -996,10 +996,6 @@ void cf::CfCamFollow::updateFollowCam(ml::CVec3* arg) {
         setClear1D4(0x10000000, 0);
     }
 }
-int cf::CfObject::getBit2_64() {
-    return (unk64 >> 2) & 1;
-}
-int cf::CfObject::getBit27_64() { return (unk64 >> 27) & 1; }
 // cfCam_updateHead: follow-camera heading/distance update. Two direction vectors
 // are derived (arg2 - (self+0x28), arg2 - (self+0x10)); out1 gets the
 // sin-dist product (ml::math::atan2Rad of 8.0 * SinFIdx(cfCamTuneScratch0) with the
@@ -1364,13 +1360,6 @@ void cf::CfCamFollow::frameDriver() {
     mHistory[unk250] = source;
     unk22C = histDist;
 }
-
-// CfGameManager::isGlobalCamFlagSet: flag-bit probe.  Retail codegen is the branchless idiom
-// r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
-bool cf::CfGameManager::isGlobalCamFlagSet(int mask) {
-    return (gmGameFlags.mBits & mask) != 0;
-}
-
 
 // CfCamFollow::blendCamHistory: follow-camera per-frame position update. Blends the camera
 // position (+0x4c vec) toward the target using the averaged history samples at

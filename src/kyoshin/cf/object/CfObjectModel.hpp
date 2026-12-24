@@ -163,7 +163,7 @@ namespace cf {
     u32 getFlag7A8();
     void installSub(CScnItemModelNw4r* arg);
     void notifyReady();
-    CScnItemModelNw4r* getSubModel(); // out of line in code_800B06A4.cpp (us-800b6dd8)
+    CScnItemModelNw4r* getSubModel() { return mSubObj98; }
     };
 }
 

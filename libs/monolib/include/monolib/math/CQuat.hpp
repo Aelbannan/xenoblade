@@ -73,7 +73,7 @@ namespace ml {
                 set(0, 1, 0, 0);
             }else{
                 CVec3 axis;
-                from.cross(axis, to);
+                PSVECCrossProduct(from, to, axis);
                 float root = math::sqrt(2.0f * (1.0f + d));
                 float inv = 1.0f / root;
                 x = axis.x * inv;

@@ -73,7 +73,6 @@
    "void_ptr": 1
   },
   "include/kyoshin/code_800B06A4.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 2
   },
   "include/kyoshin/code_802B9064.hpp": {
@@ -2946,9 +2945,9 @@
   "src/kyoshin/code_800B06A4.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 2,
+   "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/code_800B06A4Api.hpp": {},
   "src/kyoshin/code_80135FDC.cpp": {

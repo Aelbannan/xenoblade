@@ -20,7 +20,7 @@ namespace cf {
     virtual void CfObject_UnkVirtualFunc4();
     // name-guess: forwards to the Tbox impl's syncChildState.
     void syncChildState(s16 flag);
-    TboxInfo* getTboxInfo();
+    TboxInfo* getTboxInfo() { return &mTbox; }
     // Box record setters (inline: spawnVoiceActor calls them out of line and
     // retail emits the copies right after it, in call order).
     void setTboxId(u32 id) { mTbox.field_00 = id; }

@@ -32,6 +32,10 @@ namespace mtl {
             return mSize;
         }
 
+        u32 capacity() const {
+            return mCapacity;
+        }
+
         bool empty() const {
             return mSize == 0;
         }

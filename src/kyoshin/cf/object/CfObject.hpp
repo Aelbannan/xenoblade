@@ -24,30 +24,37 @@ namespace cf {
     class CfObject : public CObjectParam {
     public:
         int getBit1_64();  // unk64 bit 1 (out of line in CfCam.cpp)
-        int getBit2_64();  // unk64 bit 2
-        int getBit27_64(); // unk64 bit 27
-        // unk64 / mFlags68 / field_0x6C flag accessors (out of line in code_800B06A4.cpp).
-        int testObj64bit5();
-        int testObj64bit6();
-        u32 testObj64bit7();
-        int testObj64bit8();
-        int testObj64bit9();
-        int testObj64bit14();
-        int testObj64bit15();
-        int testObj64bit16();
-        int testObj64bit26();
-        u32 testObj64bit31();
-        int testFlag64b3();
-        u32 testObj6Cbit27();
-        int testObj6Cmask(u32 mask);
-        int testObj68bit6();
-        int testObj68mask(u32 mask);
-        u32 andObj6Cmask(u32 mask);
-        void setObj6Cbit0();
-        void setObj6Cbit1();
-        void orObj68bit6();
-        void orObj68bits5_6();
-        void orObj6Cmask(u32 mask);
+        int getBit2_64() { return (unk64 >> 2) & 1; }
+        int getBit27_64() { return (unk64 >> 27) & 1; }
+        // unk64 / mFlags68 / field_0x6C flag accessors. Retail emits the copy of the mask
+        // function right after testObj6Cbit27 and setObj6Cbit1, which go through it.
+        int testObj64bit5() { return (unk64 >> 5) & 1; }
+        int testObj64bit6() { return (unk64 >> 6) & 1; }
+        u32 testObj64bit7() { return (unk64 >> 7) & 1; }
+        int testObj64bit8() { return (unk64 >> 8) & 1; }
+        int testObj64bit9() { return (unk64 >> 9) & 1; }
+        int testObj64bit14() { return (unk64 >> 14) & 1; }
+        int testObj64bit15() { return (unk64 >> 15) & 1; }
+        int testObj64bit16() { return (unk64 & 0x10000) != 0; }
+        int testObj64bit26() { return (unk64 >> 26) & 1; }
+        u32 testObj64bit31() { return (unk64 >> 31) & 1; }
+        int testFlag64b3() { return (unk64 >> 3) & 1; }
+        int testObj6Cmask(u32 mask) { return (field_0x6C & mask) != 0; }
+        u32 testObj6Cbit27() { return testObj6Cmask(0x08000000); }
+        int testObj68bit6() { return (mFlags68 >> 6) & 1; }
+        int testObj68mask(u32 mask) { return (mFlags68 & mask) != 0; }
+        u32 andObj6Cmask(u32 mask) { return mask & field_0x6C; }
+        void setObj6Cbit0() {
+            field_0x6C &= ~2u;
+            orObj6Cmask(1);
+        }
+        void setObj6Cbit1() {
+            field_0x6C &= ~1u;
+            orObj6Cmask(2);
+        }
+        void orObj68bit6() { mFlags68 |= 0x40; }
+        void orObj68bits5_6() { mFlags68 |= 0x60; }
+        void orObj6Cmask(u32 mask) { field_0x6C |= mask; }
         // Speed-lock bit (mFlags68 bit 28). A const read: retail reloads +0x68
         // for the later read-modify-write (setMoveSpeedGated).
         bool isSpeedLocked() const { return (mFlags68 & 0x10000000) != 0; }
@@ -347,9 +354,15 @@ namespace cf {
         u32 mTarget70;              // 0x70 packed resource/token word (Eff: type in top 5 bits; Map: resolved link handle)
         u32 field_0x74;             // 0x74 actor id / manager counter snapshot
         u32 getTargetId() const { return field_0x74; }
-        u32 get_u32_74();
-        u32 getTarget70(); // out of line in code_800B06A4
-        void maskField_6C(u32 mask, int enable);
+        u32 get_u32_74() { return field_0x74; }
+        u32 getTarget70() { return mTarget70; }
+        void maskField_6C(u32 mask, int enable) {
+            if (enable) {
+                field_0x6C |= mask;
+            } else {
+                field_0x6C &= ~mask;
+            }
+        }
         // Const flag test: a const-path load is not CSE-merged with a later
         // non-const read-modify-write of the same word (retail reloads +0x6C).
         u32 testFlags6C(u32 mask) const { return field_0x6C & mask; }

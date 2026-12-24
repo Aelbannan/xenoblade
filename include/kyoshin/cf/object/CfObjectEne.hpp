@@ -40,7 +40,7 @@ public:
     void applyEnemyReward();
     BdatValue getEneBdatColumn(const char* column);
     BdatValue getEneBdatByIndex(const char* col, u32 index);
-    u16 get_u16_45C0();
+    u16 get_u16_45C0() { return field_0x45c0; }
     void SetField45C4(u16 val) { field_0x45c4 = val; }
     void SetField45C8(u16 val) { field_0x45c8 = val; }
     u16 GetField45C6() const { return field_0x45c6; }

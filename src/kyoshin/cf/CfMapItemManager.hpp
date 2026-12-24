@@ -92,7 +92,7 @@ public:
 // right after buildSingleton, the only place that constructs one.
 class CfValueItemManager : public CfMapItemManager {
 public:
-    CfValueItemManager();
+    CfValueItemManager() {}
 
     virtual void collectItems();
     virtual int isEventActive();

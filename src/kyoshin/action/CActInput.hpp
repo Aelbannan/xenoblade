@@ -42,6 +42,7 @@ public:
     virtual int vfunc54() { return 0; } // 0x54
 
     void setMoveRate(f32 rate) { mField14 = rate; } // name-guess
+    f32 getField10() { return mField10; }
     f32 getField14() { return mField14; }
     f32 getMoveAngle() const { return mFieldC; } // name-guess
 

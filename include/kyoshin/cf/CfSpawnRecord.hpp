@@ -22,6 +22,7 @@ struct CfSpawnRecord {
     // code_800B06A4 spawners (out of line, emitted in the CfGameManager TU).
     void clear();
     void setW04(u32 value);
+    u32 getW04() const { return w04; }
     void setW08(u32 value);
     void setW10(u32 value);
     void setW0C(u32 value);

@@ -201,8 +201,7 @@ namespace cf {
         virtual void CfObjectMove_advanceNpcTarget(const ml::CVec3* vec); //0x1F4
         virtual void CfObjectMove_commandNpcTarget(int arg); //0x1F8
         virtual void CfObjectMove_restartNpcTarget(int a, int b, int c); //0x1FC
-        // Base body (returns 0) is emitted in code_800B06A4.cpp (retail 0x800B5400).
-        virtual int CfObjectMove_hasActorScale(); //0x200 (tested != 0 in syncReloadObjectNameScale)
+        virtual int CfObjectMove_hasActorScale() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
         virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x204
         virtual void CfObjectMove_setEffectSlotBit(u32 arg); //0x208
         virtual void CfObjectMove_transferSlotBits(u32 flag); //0x20C

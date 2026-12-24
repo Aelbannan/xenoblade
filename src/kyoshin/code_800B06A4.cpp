@@ -4,9 +4,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
-// Auto-scaffolded catalog TU for kyoshin/code_800B06A4
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
@@ -50,20 +47,13 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-void UnkClass_800B0AD8::clearCounters() {
-    unkB00 = 0;
-    unkAFC = 0;
-}
-
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
-
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
 
 // Display and release radii of the current map row (loadLayoutScales).
 float sFactoryEventReslistSize = 90.0f;
@@ -94,15 +84,6 @@ void storeScaleSquare(float a) {
     sReslistGaugeBSq = sq;
 }
 
-
-// us-800b0f94 - loadLayoutScales
-// Reads four numeric columns of the current BDAT table/row (string-table
-// offsets 0x00/0x0b/0x19/0x27) into the layout-scale globals. Each value is
-// an unsigned->float conversion, reproduced with MWCC's 0x43300000 double
-// trick: build 0x43300000_<val> as an f64 bit pattern and subtract the named
-// 2^52 conversion constant so the pool reloc matches retail. Afterwards
-// the values are mirrored into the 80663E__ scratch set (first and last also
-// squared) - the same values as their initializers.
 extern const float gmFieldCountdownStart = 180.0f;
 
 void loadLayoutScales() {
@@ -120,58 +101,204 @@ void loadLayoutScales() {
     sReslistGaugeB = sTboxReslistSize;
     sReslistGaugeBSq = sFactoryEventBaseReslistSize * sFactoryEventBaseReslistSize;
 }
+
+// Function-local singleton: the guard/__register_global_object sequence is
+// the compiler's static-local init, inlined into every direct user.
+inline UnkClass_805764CC* UnkClass_805764CC::getInstance() {
+    static UnkClass_805764CC instance;
+    return &instance;
+}
+
+// us-800b10b4 - getInstance (singleton sinit: init once, then return &singleton)
+// so the -ipa pass folds this body into prepareReslistC28/6CF8's spans.
+UnkClass_805764CC* getInstance() {
+    return UnkClass_805764CC::getInstance();
+}
+
+// Retail keeps every inline call from here to notifyObjCAC
+// out of line; the code before and after inlines the same functions.
+#pragma dont_inline on  // noinline-ok: see the comment above
+
 // us-800b1118 - allocFactoryPool
 // Size a CfObject* pool from the game resource heap.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::reserve out of line here (allocate inlined into it)
 void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count) {
     list->reserve(CfRes_getAllocHandle(), count);
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
+// us-800b128c
+// All members are constructed implicitly in declaration order; the zeroed
+// words at 0xCA0-0xCAC precede the FixStr<64> at 0xCB0, so they are member
+// initializers.
+UnkClass_805764CC::UnkClass_805764CC()
+    : field_0xCA0(0), mMapItemManager(nullptr), mValueItemManager(nullptr), field_0xCAC(0) {
+    field_0xCFC = 0;
+    field_0xD00 = 0;
+    field_0xD04 = 0;
+    field_0xD0E = 0;
+    field_0xD10 = 0;
+    gEventSequenceFlags.clear();
+}
+
+// Target us-800b1780: ~UnkClass_805764CC()
+// Members are destroyed implicitly in reverse declaration order (C80 .. B28,
+// then the +0x20 ring), followed by the reslist<cf::CfObject*> base.
+UnkClass_805764CC::~UnkClass_805764CC() {
+}
 
 // us-800b186c - ensureFactoryPool
-#pragma dont_inline on  // noinline-ok: retail calls reslist<IFactoryEvent*>::capacity and reserve out of line here, emitted right after this caller
 void UnkClass_805764CC::ensureFactoryPool() {
     if (field_0xC80.capacity() == 0) {
         field_0xC80.reserve(CfRes_getAllocHandle(), 4);
     }
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
-// gflagClearAll: zero the global flag word (retail: li r0,0; stw r0,gEventSequenceFlags@sda21)
-void gflagClearAll() { gEventSequenceFlags.clear(); }
-void gflag_setBits(unsigned long flags){gEventSequenceFlags.set(flags);}
-void cf::IFactoryEvent::FactoryEvent3() {}
+
+// us-800b19ec - buildSingleton
+// Singleton construction body: size every reslist pool, build the TboxInfo
+// pool, heap-construct the six optional sub-managers, clear the state words,
+// then drain the IFactoryEvent queue firing each event's slot-5 callback.
+void UnkClass_805764CC::buildSingleton() {
+    allocFactoryPool(&mObjList, 0x2be);
+    allocFactoryPool(&field_0xBA8, 2);
+    allocFactoryPool(&field_0xB28, 9);
+    allocFactoryPool(&field_0xB48, 0x60);
+    allocFactoryPool(&field_0xB68, 0x80);
+    allocFactoryPool(&field_0xB88, 0x40);
+    allocFactoryPool(&field_0xBE8, 0x100);
+    allocFactoryPool(&field_0xBC8, 0x80);
+    allocFactoryPool(&field_0xC08, 0x14);
+    allocFactoryPool(&field_0xC28, 0x80);
+    field_0xC48.reserve(CfRes_getAllocHandle(), 0x14);
+    field_0x20.clear();
+
+    field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
+    mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
+    mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
+    field_0xCFC = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) CGimmickGlobal;
+
+    field_0xD00 =
+        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
+
+    field_0xCAC =
+        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
+
+    field_0xD0E = 0;
+    field_0xD10 = 0;
+    field_0xD04 = 0;
+    sBecListNodeCount = 0;
+    setFieldD08Hi(this);
+    CfRes_initResEntries(-1);
+    CfRes_initTblEntries(-1);
+    gflag_setBits(1);
+    ensureFactoryPool();
+
+    // Drain the IFactoryEvent queue, invoking FactoryEvent3 on each entry.
+    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
+         it != field_0xC80.end(); ++it) {
+        (*it)->FactoryEvent3();
+    }
+}
+
 // Tail-calls reslist<cf::CfObject*>::destroy(), which MWCC emits right after
 // this first caller.
-#pragma dont_inline on  // noinline-ok: retail calls the in-class reslist::destroy out of line here (b destroy; its body inlines destroyList/clearList), while IResInfo (same noauto flags) inlines it
 void factoryListDtor(reslist<cf::CfObject*>* list) { list->destroy(); }
-#pragma dont_inline reset  // noinline-ok: closes the block above
-void cf::IFactoryEvent::FactoryEvent4() {}
 
-// us-800b2198 - second reslist<cf::IFactoryEvent*> destructor,
-// identical body to __dt__800B151C over a different list instance.
-// Declaration order (dead before cur, both outer-scope) gives retail's
-// coloring: cur=r4, dead=r5, sentinel reloaded from self each iteration.
-void __dt__800B18CC(reslist<cf::CfObject*>* list) {
-    list->clear();
-    if (list->unk1C == false) {
-        if (list->mList != nullptr) {
-            operator delete[](list->mList);
-            list->mList = nullptr;
+// us-800b1e70 - teardownGameMgr
+// Singleton teardown: release each optional sub-manager (each null-guarded,
+// field_0xD00 via its slot-2 reset), re-file every game-manager object into
+// the matching reslist while nulling the queue slots, destroy all reslists
+// in reverse construction order, then drain the IFactoryEvent queue firing
+// slot 6 and destroy the queue itself.
+void UnkClass_805764CC::teardownGameMgr() {
+    if (field_0xCAC != 0) {
+        delete field_0xCAC;
+        field_0xCAC = 0;
+    }
+    if (mValueItemManager != nullptr) {
+        delete mValueItemManager;
+        mValueItemManager = nullptr;
+    }
+    if (mMapItemManager != nullptr) {
+        delete mMapItemManager;
+        mMapItemManager = nullptr;
+    }
+    if (field_0xCA0 != 0) {
+        delete field_0xCA0;
+        field_0xCA0 = 0;
+    }
+    if (field_0xCFC != 0) {
+        delete field_0xCFC;
+        field_0xCFC = 0;
+    }
+    if (field_0xD00 != 0) {
+        delete field_0xD00;
+        field_0xD00 = 0;
+    }
+
+    // Walk the game-manager item list: file each object into this singleton
+    // via fileObjIntoReslist, fire its slot-21 reset, and clear the queue slot.
+    for (reslist<cf::CfObject*>::iterator outer = mObjList.begin(); outer != mObjList.end(); outer++) {
+        if (*outer != nullptr) {
+            fileObjIntoReslist(*outer);
+            if (*outer != nullptr) {
+                delete *outer;
+                *outer = nullptr;
+            }
         }
     }
-    list->mCapacity = 0;
-}
-void gmResetSubMgrs() {
-    getInstance()->resetSubManagers();
+
+    // Destroy every reslist in reverse construction order.
+    factoryListDtor(&field_0xC28);
+    factoryListDtor(&field_0xC08);
+    factoryListDtor(&field_0xBC8);
+    factoryListDtor(&field_0xBE8);
+    factoryListDtor(&field_0xB88);
+    factoryListDtor(&field_0xB68);
+    factoryListDtor(&field_0xB48);
+    factoryListDtor(&field_0xB28);
+    factoryListDtor(&field_0xBA8);
+    factoryListDtor(&mObjList);
+    field_0x20.clear();
+    field_0xC48.destroy();
+    gflagClearAll();
+
+    // Drain the queue firing FactoryEvent4, then destroy the queue list.
+    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
+         it != field_0xC80.end(); ++it) {
+        (*it)->FactoryEvent4();
+    }
+    field_0xC80.destroy();
 }
 
-// us-800b9df0 - spawnObjFromRes
-cf::CfObjectMap* spawnObjFromRes(u32 token) {
-    CfSpawnRecord rec;
-    rec.clear();
-    rec.setW04(token);
-    return static_cast<cf::CfObjectMap*>(getInstance()->spawnMaskedObject(0x200, &rec, 0));
+// us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
+// state, then walk the C48 reslist nulling each entry.
+void UnkClass_805764CC::clearAllReslists() {
+    // Retail builds 0xFDFF as lis 1 / subi 0x201: write it as the subtraction.
+    walkReslistByMask(0x10000 - 0x201);
+    walkReslistByMask(-1);
+    clearReslistLinks(&field_0xC28);
+    clearReslistLinks(&field_0xC08);
+    clearReslistLinks(&field_0xBC8);
+    clearReslistLinks(&field_0xBE8);
+    clearReslistLinks(&field_0xB88);
+    clearReslistLinks(&field_0xB68);
+    clearReslistLinks(&field_0xB48);
+    clearReslistLinks(&field_0xB28);
+    clearReslistLinks(&field_0xBA8);
+    clearReslistLinks(&mObjList);
+    field_0x20.clear();
+    field_0xD0E = 0;
+    field_0xD10 = 0;
+    field_0xD04 = 0;
+    sFieldResetFloat = 0.0f;
+    sBecListNodeCount = 0;
+    for (reslist<cf::TboxInfo>::iterator it = field_0xC48.begin(); it != field_0xC48.end(); it++) {
+        (*it).field_00 = 0;
+    }
+}
+
+void UnkClass_805764CC::resetTboxThenMask() {
+    rebuildTboxPool();
+    walkReslistByMask(0x100);
 }
 
 // us-800b23f8 - resetSubManagers
@@ -200,79 +327,6 @@ void UnkClass_805764CC::resetSubManagers() {
     }
 }
 
-// us-800b765c - reslistFirstItem
-// Reset an object-list-backed reslist: bail (return 0) when the guard says
-// the manager is busy; otherwise take the game manager's first item, and if
-// it passes testObj68bit6, re-bind it via reslistFindObj; otherwise fall back
-// to restarting the iteration and returning the raw first item.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::empty/begin and iterator operator* out of line here (removing the pair changes code)
-cf::CfObject* reslistFirstItem(reslist<cf::CfObject*>* list) {
-    if (list->empty()) {
-        return 0;
-    }
-    cf::CfObject* item = *list->begin();
-    if (item->testObj68bit6() != 0) {
-        return reslistFindObj(list, item);
-    }
-    return *list->begin();
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// us-800b7f08 - evictTboxOverflow
-// When the TboxInfo reslist holds >= 0x14 entries, file the object owning
-// the oldest entry (if its id still resolves) and erase that entry.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<TboxInfo>::size/begin/erase and the iterator members out of line here
-void evictTboxOverflow() {
-    UnkClass_805764CC* ctx = getInstance();
-    if (ctx->field_0xC48.size() < 0x14) {
-        return;
-    }
-    reslist<cf::TboxInfo>::iterator it = ctx->field_0xC48.begin();
-    if ((*it).field_00 != 0) {
-        // Retail forwards the lookup result in r3 straight into gmFileObject.
-        cf::CfObject* hit = findObjectById((*it).field_00);
-        if (hit != 0) {
-            gmFileObject(hit);
-        }
-    }
-    ctx->field_0xC48.erase(it);
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// Unlink every node (freeing it) and close the ring; unlike clearList the
-// sentinel's mPrev is left as is.
-void clearReslistLinks(reslist<cf::CfObject*>* list) {
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        _reslist_node<cf::CfObject*>* cur = node;
-        node = node->mNext;
-        list->freeNode(cur);
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-}
-
-// us-800b23c0 - resetTboxThenMask: run the list/state init via
-// rebuildTboxPool, then clear the 0x100 mask bit via walkReslistByMask.
-reslist<cf::TboxInfo>* getReslistC48();
-
-// us-800b7bfc - fetch the node list, run the teardown dtor, then
-// pass (list, handle, 0x14) to the binder helper. CfRes_getAllocHandle is declared
-// via the TU-wide extern (see line 59 family).
-#pragma dont_inline on  // noinline-ok: retail calls the in-class reslist<TboxInfo>::destroy out of line here (bl destroy), as teardownGameMgr does
-void rebuildTboxPool() {
-    reslist<cf::TboxInfo>* obj = getReslistC48();
-    obj->destroy();
-    obj->reserve(CfRes_getAllocHandle(), 0x14);
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-
-void UnkClass_805764CC::resetTboxThenMask() {
-    rebuildTboxPool();
-    walkReslistByMask(0x100);
-}
-
-
 // us-800b2488: if the flag bit-6 test is set, null the self arg, then call
 // gflagSetOrClear(8, self-or-0) (declared in code_800B06A4.hpp).
 void maybeNullThenFlag(int on) {
@@ -281,29 +335,12 @@ void maybeNullThenFlag(int on) {
     }
     gflagSetOrClear(8, on);
 }
-// gflagTestBit6: bit 6 of the global flag word (retail: lwz r0,gEventSequenceFlags; extrwi r3,r0,1,25 = (x>>6)&1)
-u32 gflagTestBit6(){ return gEventSequenceFlags.test(0x40); }
-s32 gflagHasMask(u32 mask) {
-    return gEventSequenceFlags.test(mask);
-}
-void gflagSetOrClear(int mask, int on) {
-    if (on != 0) {
-        gEventSequenceFlags.set(mask);
-    } else {
-        gEventSequenceFlags.reset(mask);
-    }
-}
+
 s32 gflagGateMask8() {
     if (gflagTestBit6()) {
         return 0;
     }
     return gflagHasMask(8);
-}
-void gflagClearMask(int mask) {
-    gEventSequenceFlags.reset(mask);
-}
-void gflagNandMask(int mask) {
-    gEventSequenceFlags.reset(mask);
 }
 
 // Turns the map and value item managers' hikari items on or off.
@@ -316,890 +353,8 @@ void bindPadSubobjects(u32 enable) {
         obj->mValueItemManager->setItemEnable(enable);
     }
 }
-// field_0xCA0; if nonzero tail-call with (field, r4-passthrough) (retail lwz;cmpwi;beqlr;b)
-void UnkClass_805764CC::notifyObjCA0(u32 id){if (field_0xCA0){field_0xCA0->InitChangeRecord(id);}}
-
-// us-800b26f8 - reset the singleton's FixStr scratch buffer, then
-// either seed it with `name` and check it against the split1 string table
-// (+0x35), or just re-clear it when no name was given.
-void setMgrFixStrName(const char* name) {
-    UnkClass_805764CC* obj = getInstance();
-    obj->resetSubManagers();
-    if (name != 0) {
-        cf::CfScript_CopyName(&obj->field_0xCB0, name);
-        gflagClearMask(2);
-        if (strcmp(name, "poptest") == 0) {
-            runMgrTeardownSeq();
-        }
-    } else {
-        clearFixStrBuf(&obj->field_0xCB0);
-        gflag_setBits(2);
-    }
-}
-// us-800b2794: singleton teardown driver - reset the 0x2 event mask, and if
-// clear, run the 0xB2C/0x1F2C release pair; then the 0x1F6C/0x205C/0x2034
-// update sequence.
-void runMgrTeardownSeq() {
-    UnkClass_805764CC* obj = getInstance();
-    if (gflagHasMask(2) == 0) {
-        obj->resetSubManagers();
-        obj->notifyObjCA0D48();
-    }
-    obj->tickPadSubobjects();
-    obj->tickMineSubobject();
-    obj->notifyObjCFCccc();
-}
-void UnkClass_805764CC::notifyObjCA0D48(){if (field_0xCA0){field_0xCA0->LoadBdatTables();}}
-void UnkClass_805764CC::notifyObjCA0810(){if (field_0xCA0){field_0xCA0->FlushChangeList();}}
-
-// us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
-void UnkClass_805764CC::setCA0ScaleFloat() {
-    if (field_0xCA0 == 0) return;
-    field_0xCA0->UpdatePartyState(sReslistGaugeA);
-}
-// us-800b2838: with the game manager active, run the virtual slot-2 callback
-// on the optional 0xCA4 / 0xCA8 sub-objects (each null-guarded).
-void UnkClass_805764CC::tickPadSubobjects() {
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
-        return;
-    }
-    if (mMapItemManager != nullptr) {
-        mMapItemManager->collectItems();
-    }
-    if (mValueItemManager != nullptr) {
-        mValueItemManager->collectItems();
-    }
-}
-// us-800b28a4: release the three optional sub-objects (0xCA4/0xCA8 via
-// tryPickupMapItem, 0xD00 via hikariSetFlagBit1), each null-guarded.
-void UnkClass_805764CC::releasePadObjects() {
-    if (mMapItemManager != nullptr) {
-        mMapItemManager->tryPickupMapItem();
-    }
-    if (mValueItemManager != nullptr) {
-        mValueItemManager->tryPickupMapItem();
-    }
-    if (field_0xD00 != 0) {
-        hikariSetFlagBit1(field_0xD00);
-    }
-}
-void UnkClass_805764CC::notifyObjCFCccc(){if (field_0xCFC){field_0xCFC->spawnAll();}}
-void UnkClass_805764CC::notifyObjCFC5b4(){if (field_0xCFC){field_0xCFC->updateGlobal();}}
-// TEST_FUNC_205C
-void UnkClass_805764CC::notifyObjCAC(){if (field_0xCAC){field_0xCAC->UpdateAll();}}
-// us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
-// is set, drive mineScanPoints with it.
-void UnkClass_805764CC::tickMineSubobject() {
-    if (cf::CfGameManager::getEffectFlagState() && field_0xCAC) {
-        field_0xCAC->ScanPoints();
-    }
-}
-// us-800b35fc: __dt__17UnkClass_8047BB54Fv is the compiler-emitted copy of the
-// inline ~UnkClass_8047BB54 (first use: CfObjectMap ctor in spawnMaskedObject).
-void cf::IFactoryEvent::FactoryEvent1(cf::CfObject* obj) {}
-
-// us-800b367c - claim a free pool slot and append the new entry
-// before the sentinel (push-back onto the circular chain).
-// Finds the first empty slot (entry.next == 0) in the pool array, copies the
-// payload's first word into entry.data, then links the entry after the
-// sentinel's prev node. The count and pool base are re-read from self inside
-// the search loop (retail reloads them each iteration).
-// Sorted insertion into the circular buffer. A new largest sort key (field_0x74)
-// is appended; otherwise the insertion point is searched and the shorter side
-// is shifted. The search compares the object pointers, not the sort keys: retail
-// does the same.
-// name-guess: ringLowerBound, a lower_bound over the ring (inlined in retail). Retail
-// reads *item again on every step, as a comparator taking references does.
-static inline u32 ringLowerBound(UnkClass_800B0AD8* ring, cf::CfObject* const* item) {
-    if (ring->unkB00 == 0) {
-        return 0;
-    }
-    s32 len = ring->unkB00;
-    u32 lo = 0;
-    while (len > 0) {
-        s32 half = len / 2;
-        u32 mid = lo + half;
-        if (std::less<cf::CfObject*>()(ring->unkAF8[(ring->unkAFC + mid) % ring->unkB04], *item)) {
-            lo = mid + 1;
-            len -= half + 1;
-        } else {
-            len = half;
-        }
-    }
-    return lo;
-}
-void ringInsertSorted(UnkClass_800B0AD8* ring, cf::CfObject** item_ptr, void* flagOut) {
-    (void)flagOut;
-    if (ring->unkB00 == 0) {
-        ring->unkAF8[ring->unkAFC] = *item_ptr;
-        ring->unkB00 += 1;
-        return;
-    }
-    if ((*item_ptr)->field_0x74 >= ring->unkAF8[(ring->unkAFC + ring->unkB00 - 1) % ring->unkB04]->field_0x74) {
-        ring->unkAF8[(ring->unkAFC + ring->unkB00) % ring->unkB04] = *item_ptr;
-        ring->unkB00 += 1;
-        return;
-    }
-    u32 lo = ringLowerBound(ring, item_ptr);
-    if (lo < ring->unkB00 / 2) {
-        for (s32 i = 0; i < (s32)lo; i++) {
-            u32 src = (ring->unkAFC + i) % ring->unkB04;
-            ring->unkAF8[(src - 1) % ring->unkB04] = ring->unkAF8[src];
-        }
-        ring->unkAFC = (ring->unkAFC - 1) % ring->unkB04;
-    } else {
-        for (s32 i = ring->unkB00 - 1; i >= (s32)lo; i--) {
-            u32 src = (ring->unkAFC + i) % ring->unkB04;
-            ring->unkAF8[(src + 1) % ring->unkB04] = ring->unkAF8[src];
-        }
-    }
-    ring->unkB00++;
-    ring->unkAF8[(ring->unkAFC + lo) % ring->unkB04] = *item_ptr;
-}
-u32 cf::CfObject::get_u32_74(){return field_0x74;}
-
-// us-800b39C8 variant of poolInsertBack that inserts BEFORE the
-// current head node instead of before the sentinel: the head pointer is
-// captured up front (sentinel->next) and used as the insertion anchor.
-// us-800b4b74: walk the reslist at self+4; for each node whose payload's
-// field_0x64 mask intersects `mask`, invoke removeManagedObject. The head pointer
-// is re-read from memory every iteration (retail reloads self+4).
-void UnkClass_805764CC::walkReslistByMask(u32 mask) {
-    for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
-        cf::CfObject* data = *it;
-        ++it;
-        if (mask & data->unk64) {
-            removeManagedObject(data);
-        }
-    }
-}
-// us-800b4be4: same walk over the reslist at self+0xBCC, matching payloads
-// whose type id (field_0x94) is 5 and whose low 16 bits of field_0x9C equal
-// the search value.
-void UnkClass_805764CC::walkReslistByType(u32 value) {
-    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end();) {
-        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
-        ++it;
-        if (data->field_0x94 == 5 && (s32)value == (s32)(u16)data->field_0x9C) {
-            removeManagedObject(data);
-        }
-    }
-}
-// us-800b4c64 - walkReslistByName
-// Walk a linked list of CfObject nodes starting from self->field_0xBCC,
-// find entries where data->field_0x94 == 2, and if name is NULL or
-// strcmp(name, data->field_0x120) == 0, call self->removeManagedObject(data).
-// The list has sentinel at *(self+0xBCC), nodes are [0]=next, [8]=data_ptr.
-void UnkClass_805764CC::walkReslistByName(const char* name) {
-    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end();) {
-        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
-        ++it;
-
-        if (data->field_0x94 == 2) {
-            if (name == NULL || strcmp(data->mNames[0].c_str(), name) == 0) {
-                removeManagedObject(data);
-            }
-        }
-    }
-}
-// Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
-// result + handle to the forwarder (retail: handle in r4).
-reslist<cf::TboxInfo>* getReslistC48();
-
-void copyTboxFromObj(cf::CfObjectTbox* obj) {
-    if (obj != 0) {
-        allocTboxEntry(getReslistC48(), obj->getTboxInfo());
-    }
-}
-
-// us-800b4cfc - rebuildReslistC28
-// Clears all nodes from reslist at field_0xC28, then reinitializes its sentinel.
-// Then iterates reslist at field_0xBC8, and for each node whose data's field_0x94
-// is 1 or 6, calls poolInsertThunk(&this->field_0xC28).
-void UnkClass_805764CC::rebuildReslistC28() {
-    // Clears the pool list at field_0xC28, re-links its sentinel, then walks
-    // the field_0xBC8 list calling poolInsertThunk for nodes whose payload type
-    // id (+0x94) is 1 or 6.
-    field_0xC28.clear();
-
-    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
-        cf::CfObject* data = *it;
-        s32 type = static_cast<cf::CfObjectColl*>(data)->field_0x94;
-        if (type == 1 || type == 6) {
-            poolInsertThunk(&field_0xC28, data);
-        }
-    }
-}
-int cf::CfObjectMove::CfObjectMove_hasActorScale(){return 0;}
-// us-800b5408
-int testMode15F0Range(cf::CfObjectEne* ene) {
-    return ene->isNamed4to8();
-}
-int testMode15F0Eq(cf::CfObjectEne* ene, u32 val){return (ene->unk15F0 == val) ? 1 : 0;}
-// Target us-800b559c: hudCtrlSlot46
-s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
-    // Battle-state gate: returns 0 when the enemy is battle-locked or the
-    // +0x6C bit-27 flag is on; otherwise requires the battle manager,
-    // membership via CBattleManager::listHasValue, and the anim game's bit 18
-    // before zeroing the HP (CActorParam_setHp) and returning 1.
-    s32 flag;
-    cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
-    flag = 0;
-    if (obj->CActorParam_isBattleLocked() != 0 || (obj->field_0x6C & 0x08000000) != 0) {
-        flag = 1;
-    }
-    if (flag == 0) {
-        if ((obj->unk64 & 0x08000000) == 0) {
-            if (mgr != 0) {
-                if (mgr->listHasValue(obj) != 0) {
-                    cf::CActParamAnimGame* anim = obj->mTarget[0];
-                    s32 bit = 0;
-                    if (anim != 0) {
-                        bit = (anim->field4EC >> 18) & 1;
-                    }
-                    if (bit != 0) {
-                        obj->CActorParam_setHp(0.0f);
-                        return 1;
-                    }
-                }
-            }
-        }
-    }
-    return 0;
-}
-extern u16 sUiWinTimer;
-u16 getGlobalU16_4314(){extern u16 sPartsChangeLoadState; return sPartsChangeLoadState;}
-void SpeedIdBuffer::clear(){mCount = 0;}
-u32 SpeedIdBuffer::size(){return mCount;}
-
-// us-800b13c0 - UnkClass_800B0AD8::~UnkClass_800B0AD8
-UnkClass_800B0AD8::~UnkClass_800B0AD8() {
-    unkB00 = 0;
-    unkAFC = 0;
-}
-
-// us-800b6274 - Store value at array index, increment counter.
-// Single-expression postfix form is required: it puts the rlwinm addr in r0
-// and the addi next in r4 (dead param reg) exactly like retail; the
-// two-statement form always emits the swapped colors (r0/r4).
-void SpeedIdBuffer::push_back(const u32& value) {
-    mItems[mCount++] = value;
-}
-u16 cf::CfObjectEne::get_u16_45C0(){return field_0x45c0;}
-
-cf::CChain* cf::CBattleManager::getChain(){return &mChain;}
-void SpeedSortBuffer::clear(){mCount = 0;}
-UnkClass_805764CC* getGameMgr() { return getInstance(); }
-reslist<cf::CfObject*>* getListB28() { return &getInstance()->field_0xB28; }
-reslist<cf::CfObject*>* getReslistC08() { return &getInstance()->field_0xC08; }
-reslist<cf::TboxInfo>* getReslistC48() { return &getInstance()->field_0xC48; }
-reslist<cf::CfObject*>* prepareReslistC28() {
-    UnkClass_805764CC* obj = getInstance();
-    obj->rebuildReslistC28();
-    return &obj->field_0xC28;
-}
-
-// us-800b76f0 - reslistFindObj
-// Locate `obj` in the object list (walk via findListNode between two fresh
-// iterators), then double-check it against two more iterator snapshots
-// (followIterNext advances the found node) before extracting the matched
-// entry. A valid entry is re-bound through a recursive call.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::begin/end, std::find and the iterator members out of line here, emitted right after this caller (removing the pair changes code)
-cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
-    if (obj == 0) {
-        return 0;
-    }
-    reslist<cf::CfObject*>::iterator it = std::find(list->begin(), list->end(), obj);
-    cf::CfObject* next = 0;
-    if (it != list->end() && ++it != list->end()) {
-        next = *it;
-    }
-    if (next != 0 && next->testObj68bit6()) {
-        return reslistFindObj(list, next);
-    }
-    return next;
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-reslist<cf::CfObject*>* prepareReslistArg(int id) {
-    UnkClass_805764CC* obj = getInstance();
-    obj->fillReslistC28(id);
-    return &obj->field_0xC28;
-}
-u32 UnkClass_800B0AD8::getCount(){return unkB00;}
-cf::CfObject** UnkClass_800B0AD8::getRingElem(u32 index){
-    u32 start = unkAFC; u32 count = unkB04;
-    cf::CfObject** base = unkAF8; return &base[(start + index) % count];
-}
-
-cf::TboxInfo* cf::CfObjectTbox::getTboxInfo(){return &mTbox;}
-
-void cf::CfObject::maskField_6C(u32 mask, int enable){
-    u32* field = &field_0x6C;
-    if (enable) { *field |= mask; } else { *field &= ~mask; }
-}
-u16 getGlobalU16_3E42(){extern u16 gmGlobalFlag42; return gmGlobalFlag42;}
-u16 getGlobalU16_3E44(){extern u16 gmGlobalFlag44; return gmGlobalFlag44;}
-
-// us-800b7f9c - Count nodes
-// Retail assigns head=r5/cur=r4. Winning shape: declare cur BEFORE head
-// (uninitialized) so head's vreg is born after cur's, giving head the
-// higher register r5 (retail lwz r5,4(r3); lwz r4,0(r5); cmpl r4,r5).
-// from findObjB28ById/findObjB48ById; without this the -ipa pass folds them in.
-cf::CfObject* nextReslistB28(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    cf::CfObject* next = reslistFindObj(&ctx->field_0xB28, obj);
-    // Retail returns the next entry in r3 (kept from reslistFindObj).
-    return next;
-}
-
-cf::CfObject* insertReslistB68(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    // Retail leaves the next entry in r3 (kept from reslistFindObj).
-    return reslistFindObj(&ctx->field_0xB68, obj);
-}
-
-// extern "C"
-
-cf::CfObject* nextReslistB48(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    cf::CfObject* next = reslistFindObj(&ctx->field_0xB48, obj);
-    // Retail returns the next entry in r3 (kept from reslistFindObj).
-    return next;
-}
-
-// extern "C": retail symbol is the unmangled name (see reloc fix in hexdiff).
-cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    // Return whatever reslistFindObj left in r3 (retail has no explicit return
-    // materialization -- keep the call result live as the function result).
-    return reslistFindObj(&ctx->field_0xBE8, obj);
-}
-
-// us-800b8218 - Add CfObject to reslist at field_0xBC8
-cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    return reslistFindObj(&ctx->field_0xBC8, obj);
-}
-
-// us-800b8250 - Add CfObject to reslist at field_0xBA8
-cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    return reslistFindObj(&ctx->field_0xBA8, obj);
-}
-
-// us-800b8288 - Add CfObject to reslist at field_0xC08
-cf::CfObject* insertReslistC08(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
-    return reslistFindObj(&ctx->field_0xC08, obj);
-}
-cf::CfObject* firstReslistBE8();
-// us-800b82c0: while the effect system is up, every effect in the BE8 pool
-// (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
-// released resource (IResInfo passes the entry's +0x10 handle).
-extern "C" void walkReslistBE8vt(void* bound) {
-    if (cf::CfGameManager::getResetDataPtr() == 0) {
-        return;
-    }
-    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(firstReslistBE8());
-    while (eff != 0) {
-        eff->detachBoundO_(static_cast<u8*>(bound));
-        eff = static_cast<cf::CfObjectEff*>(nextReslistBE8(eff));
-    }
-}
-// us-800b91fc - unlinkFactoryById
-void UnkClass_805764CC::unlinkFactoryById(cf::IFactoryEvent* event) {
-    field_0xC80.remove(event);
-}
-// Function-local singleton: the guard/__register_global_object sequence is
-// the compiler's static-local init, inlined into every direct user.
-inline UnkClass_805764CC* UnkClass_805764CC::getInstance() {
-    static UnkClass_805764CC instance;
-    return &instance;
-}
-// us-800b10b4 - getInstance (singleton sinit: init once, then return &singleton)
-// so the -ipa pass folds this body into prepareReslistC28/6CF8's spans.
-UnkClass_805764CC* getInstance() {
-    return UnkClass_805764CC::getInstance();
-}
-// us-800b2220 - clearAllReslists (list cleanup)
-
-#pragma dont_inline on  // noinline-ok: retail calls the reslist<TboxInfo> iterator members (begin, operator*, operator++(int), end, operator!=) out of line here and emits them right after this caller
-// us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
-// state, then walk the C48 reslist nulling each entry.
-void UnkClass_805764CC::clearAllReslists() {
-    // Retail builds 0xFDFF as lis 1 / subi 0x201: write it as the subtraction.
-    walkReslistByMask(0x10000 - 0x201);
-    walkReslistByMask(-1);
-    clearReslistLinks(&field_0xC28);
-    clearReslistLinks(&field_0xC08);
-    clearReslistLinks(&field_0xBC8);
-    clearReslistLinks(&field_0xBE8);
-    clearReslistLinks(&field_0xB88);
-    clearReslistLinks(&field_0xB68);
-    clearReslistLinks(&field_0xB48);
-    clearReslistLinks(&field_0xB28);
-    clearReslistLinks(&field_0xBA8);
-    clearReslistLinks(&mObjList);
-    field_0x20.clearCounters();
-    field_0xD0E = 0;
-    field_0xD10 = 0;
-    field_0xD04 = 0;
-    sFieldResetFloat = 0.0f;
-    sBecListNodeCount = 0;
-    for (reslist<cf::TboxInfo>::iterator it = field_0xC48.begin(); it != field_0xC48.end(); it++) {
-        (*it).field_00 = 0;
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block opened above clearAllReslists
-// us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
-// Compiled without auto-inlining: retail emits the inline CChain::isBattleType
-// out of line right after this caller (us-800b70c8).
-#pragma dont_inline on  // noinline-ok: retail calls the inline CChain::isBattleType and the CfGameManager flag getters out of line here (removing the pair changes code)
-void UnkClass_805764CC::tickSpeedPass(cf::CfObjectMove* arg) {
-    if (arg == 0) return;
-    if (cf::CfGameManager::isSceneLoading() != 0) return;
-    if (gflagHasMask(2) == 0) {
-    reloadMatchingItems(&field_0xB48);
-    }
-    if (gmFieldCountdown > 0.0f) {
-        float dt = CfT_PlayRateGet();
-        gmFieldCountdown -= dt;
-        float updated = gmFieldCountdown;
-        if (updated < 0.0f) {
-            gmFieldCountdown = 0.0f;
-        }
-    }
-    int result = 0;
-    cf::CBattleManager* battle;
-    if (cf::CfGameManager::getE24Bit22() == 0 && (battle = cf::CBattleManager::getInstance()) != 0) {
-        result = battle->getChain()->isBattleType();
-    }
-    if (result == 0) {
-        SpeedSortBuffer buf;
-        buf.clear();
-        gatherSpeedEntries(arg, &field_0xB48,
-                      &buf, sReslistGaugeA);
-        gatherSpeedEntries(arg, &field_0xB68,
-                      &buf, sFactoryEventBaseReslistSize);
-        processSortedBuffer(&buf);
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-// us-800b70fc - setTrackedTarget
-void UnkClass_805764CC::setTrackedTarget(cf::CfObject* target, int flag, float value) {
-    if (flag) {
-        field_0xCF4 = target->get_u32_74();
-        field_0xCF8 = value;
-    } else {
-        field_0xCF4 = 0;
-        field_0xCF8 = 0.0f;
-        applyProximitySpeed(0, &field_0xB48, flag, 0.0f);
-        applyProximitySpeed(0, &field_0xB68, flag, 0.0f);
-    }
-    gflagSetOrClear(4, flag);
-}
-// us-800b79ac - findObjectById (singleton lookup + flag check)
-cf::CfObject* findObjectById(int id) {
-    UnkClass_805764CC* obj = getInstance();
-    cf::CfObject* result = obj->findWorkById(id);
-    bool valid = false;
-    if (result != 0 && result->testObj68bit6() == 0) {
-        valid = true;
-    }
-    return valid ? result : 0;
-}
-// us-800b923c - lookupWorkAtAddr
-// Checks if an address is aligned and within a valid range [0x80000000, 0x93800000),
-// then looks up the singleton and calls singleton.findWorkById(*(this+0x74)).
-// Returns 1 if the check passes and findWorkById returns non-zero, else 0.
-int lookupWorkAtAddr(cf::CfObject* obj) {
-    // Retail computes the singleton address once here (dominating the checks)
-    // and reuses it for the findWorkById call below.
-    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
-
-    // Check alignment: low 2 bits must be 0, and address must be in [0x80000000, 0x93800000)
-    u32 a = (u32)obj;
-    if ((a & 3) != 0 || 0x80000000 > a || 0x93800000 <= a) {
-        return 0;
-    }
-
-    u32 val = obj->field_0x74;
-    return inst->findWorkById(val) != 0;
-}
-// us-800b92e8 - lookupCA0ById
-// Singleton accessor, then CPartsChange_FindActorById(field_0xCA0, id);
-// 0 when field_0xCA0 is NULL.
-
-cf::CfPartyInfo* lookupCA0ById(u32 id) {
-    cf::CfPartyInfo* result = NULL;
-
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
-    if (ca0 != NULL) {
-        result = ca0->FindActorById(id);
-    }
-
-    return result;
-}
-
-// us-800b9380 - lookupCA0By45C0
-// Same singleton pattern as lookupCA0ById, but reads a u16 from
-// this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
-cf::CfPartyInfo* lookupCA0By45C0(cf::CfObjectEne* obj) {
-    u16 id = obj->field_0x45c0;
-    cf::CfPartyInfo* result = NULL;
-
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
-    if (ca0 != NULL) {
-        result = ca0->FindActorById(id);
-    }
-
-    return result;
-}
-
-// us-800b9418 - lookupCA0BySelf
-// Singleton accessor + field_0xCA0 lookup, then calls CPartsChange_FindActorByObj(field_0xCA0, this).
-cf::CfObjectActor* lookupCA0BySelf(cf::CfObjectEne* obj) {
-    cf::CfObjectActor* result = NULL;
-
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
-    if (ca0 != NULL) {
-        result = ca0->FindActorByObj(obj);
-    }
-
-    return result;
-}
-// Target us-800b94b0 / us-800b9594: findObjB28ById / findObjB48ById
-// Walk an object list (head via firstReslistB28/firstReslistB48, advance via
-// nextReslistB28/nextReslistB48); when an entry's +0x8C id matches, resolve it
-// through MapFx_ResolveOwner and return. Each step re-runs the inlined singleton
-// init guard.
-cf::CfObjectActor* findObjB28ById(s32 id) {
-    if (id == 0) {
-        return 0;
-    }
-    UnkClass_805764CC::getInstance();
-    cf::CfObject* obj = firstReslistB28();
-    while (obj != 0) {
-        if (id == obj->unk8C_3) {
-            return MapFx_ResolveOwner(obj);
-        }
-        UnkClass_805764CC::getInstance();
-        obj = nextReslistB28(obj);
-    }
-    return 0;
-}
-
-cf::CfObjectActor* findObjB48ById(s32 id) {
-    if (id == 0) {
-        return 0;
-    }
-    UnkClass_805764CC::getInstance();
-    cf::CfObject* obj = firstReslistB48();
-    while (obj != 0) {
-        // Operand order (id first) matches retail's cmpw r26, r0.
-        if (id == obj->unk8C_3) {
-            return MapFx_ResolveOwner(obj);
-        }
-        UnkClass_805764CC::getInstance();
-        obj = nextReslistB48(obj);
-    }
-    return 0;
-}
-// us-800b9c18 - pass the singleton, self and arg to the pair helper.
-void gmDispatchPair(cf::CfObjectMove* player, int flag) {
-    UnkClass_805764CC* obj = getInstance();
-    obj->tickObjectLists(player, flag);
-}
-// us-800ba0bc - mapKindToSpawn
-// Reads the packed resource token at record+0x4, extracts its type field
-// (bits 27..5) and translates it into a spawnMaskedObject spawn mask, then
-// spawns into the manager singleton, forwarding the record as payload.
-u32 getWordAt4(const CfSpawnRecord* record);
-cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
-    u32 idx = CfRes_extractBits27_5(getWordAt4(record));
-    u32 mask = 0;
-    switch (idx) {
-    case 2:  mask = 0x2; break;
-    case 3:  mask = 0x8; break;
-    case 4:  mask = 0x4; break;
-    case 6:  mask = 0x80; break;
-    case 12: mask = 0x100020; break;
-    case 14: mask = 0x400020; break;
-    case 15:
-    case 16:
-    case 17: mask = 0x800020; break;
-    }
-    return getInstance()->spawnMaskedObject(mask, record, impl);
-}
-// us-800ba178: build a scratch spawn record on the stack, seed it from
-// the three arguments, then hand it to
-// mapKindToSpawn.
-cf::CfObject* spawnFromRecord(u32 resA, u32 resB, cf::CfObjectImpl* impl) {
-    CfSpawnRecord rec;
-    rec.clear();
-    rec.setW04(resA);
-    rec.setW00(resB);
-    return mapKindToSpawn(&rec, impl);
-}
-
-
-// us-800b128c
-// All members are constructed implicitly in declaration order; the zeroed
-// words at 0xCA0-0xCAC precede the FixStr<64> at 0xCB0, so they are member
-// initializers.
-// Retail inlines nothing in this ctor or the dtor (even reslist's in-class
-// ctor/dtor stay out of line, unlike every other TU), so both sit in a
-// dont_inline block.
-#pragma dont_inline on  // noinline-ok: retail ~UnkClass_805764CC/ctor call reslist ctor/dtor out of line (matches only under -inline off)
-UnkClass_805764CC::UnkClass_805764CC()
-    : field_0xCA0(0), mMapItemManager(nullptr), mValueItemManager(nullptr), field_0xCAC(0) {
-    field_0xCFC = 0;
-    field_0xD00 = 0;
-    field_0xD04 = 0;
-    field_0xD0E = 0;
-    field_0xD10 = 0;
-    gEventSequenceFlags.clear();
-}
-
-// Target us-800b1780: ~UnkClass_805764CC()
-// Members are destroyed implicitly in reverse declaration order (C80 .. B28,
-// then the +0x20 ring), followed by the reslist<cf::CfObject*> base.
-UnkClass_805764CC::~UnkClass_805764CC() {
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-
-
-// Entry swap through a float-view temp: the value word moves via lfs/stfs.
-// us-800b7a1c - walkListByItemId
-// Raises CfObjectPc::setupFrame on every listed player object whose data index
-// matches itemId.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::begin/end and the iterator operator++(int)/operator!= out of line here (removing the pair changes code)
-void walkListByItemId(u32 itemId, u32 frame) {
-    getGlobalU32_40F4();
-    reslist<cf::CfObject*>* list = getListB28();
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
-        cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
-        if (itemId == pc->getDataIndex()) {
-            pc->setupFrame(frame);
-        }
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// us-800b7b34 - allocTboxEntry
-// Allocates the first free pool slot of the TboxInfo reslist (link word == 0),
-// copies the payload record in, then links the slot at the head of the list.
-void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
-    s32 index = 0;
-    u32 off = 0;
-    s32 count;
-    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr; // r9: loaded before the loop
-    count = list->mCapacity;                 // r8: loaded once
-    while (index < count) {
-        // Empty slot claimed by this insert: its link word is still null.
-        // Pool base re-read every iteration (retail reloads +0x2c in the loop).
-        if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
-            break;
-        }
-        off += 0x24;
-        index++;
-    }
-    // Base is re-read after the search (retail reloads +0x2c a second time).
-    _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
-    cf::TboxInfo* dst = &slot->mItem;
-    if (dst != 0) {
-        // reslist setItem wraps the payload copy in try/catch; under C++
-        // exceptions the inlined guard makes MWCC emit the unwinder sp-save
-        // (stw r1) inside the copy's scheduling window.
-        try {
-            dst->field_00 = src->field_00;
-            dst->field_04.x = src->field_04.x;
-            dst->field_04.y = src->field_04.y;
-            dst->field_04.z = src->field_04.z;
-            dst->field_10 = src->field_10;
-            dst->field_14 = src->field_14;
-            dst->field_18 = src->field_18;
-            dst->field_1A = src->field_1A;
-            dst->field_1B = src->field_1B;
-        } catch (...) {
-            throw;
-        }
-    }
-    slot->mNext = sentinel;
-    // Retail reloads sentinel->prev instead of CSE-ing it.
-    slot->mPrev = sentinel->mPrev;
-    sentinel->mPrev->mNext = slot;
-    sentinel->mPrev = slot;
-}
-
-
-// us-800ba2a8 - call47A8flag1
-// Distance test with the Y-mode flag set: forwards everything to
-// checkAudibleDistance (the scale stays in f1, the GPR arguments rotate up by
-// one to make room for the mode word).
-u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
-    return checkAudibleDistance(1, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
-}
-
-// us-800ba2d8 - call47A8flag0
-u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
-    return checkAudibleDistance(0, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
-}
-
-
-// us-800ba308 - unlinkNodesByKey: unlink (and free) every node holding key.
-// Same walk as reslist::remove, but the out-of-line retail copy colours the
-// head before the cursor, which the shared template (inlined by CView,
-// CDeviceVI, CChainActorList and CPartsChange in that order) cannot.
-void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
-    _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
-    _reslist_node<cf::CfObject*>* next;
-    _reslist_node<cf::CfObject*>* cur = head->mNext;
-    while (cur != head) {
-        next = cur->mNext;
-        if (cur->mItem == key) {
-            _reslist_node<cf::CfObject*>* prev = cur->mPrev;
-            prev->mNext = next;
-            next->mPrev = prev;
-            list->freeNode(cur);
-        }
-        cur = next;
-    }
-}
-
-// us-800b35f4 - spawn record resource token (+0x4)
-u32 getWordAt4(const CfSpawnRecord* record) {
-    return record->w04;
-}
-// us-800b3aa0 - extract bit 7 of field at +0x64
-// extern "C": retail exports the unmangled name.
-u32 cf::CfObject::testObj64bit7() {
-    return (unk64 >> 7) & 1;
-}
-// testObj64bit8: sibling predicate, bit 7 of field at +0x64.
-// The asm-scaffold copy carried a stale 0x90 reset body; retail is this 3-op
-// bit test (called out-of-line from fileObjIntoReslist / fileObjectIntoPools).
-int cf::CfObject::testObj64bit8() {
-    return (int)((unk64 >> 8) & 1);
-}
-// testObj64bit15: sibling predicate, bit 15 of field at +0x64 (retail leaf:
-// lwz r0,0x64(r3); rlwinm r3,r0,17,31,31; blr; called out-of-line from
-// fileObjIntoReslist). Definition was missing entirely (stale FULL_MATCH status).
-int cf::CfObject::testObj64bit15() {
-    return (int)((unk64 >> 15) & 1);
-}
-// us-800b4630 - return bit 31 of field at +0x64
-u32 cf::CfObject::testObj64bit31() {
-    return (unk64 >> 31) & 1;
-}
-// us-800b463c - return bit 27 of field at +0x6C
-u32 cf::CfObject::testObj6Cbit27() {
-    return ((field_0x6C >> 27) & 1);
-}
-// Target us-800b5320: evtTypeSlot7E
-// Whether the object is an actor of the named kinds 4 to 8.
-s32 evtTypeSlot7E(cf::CfObjectMove* obj) {
-    s32 result = 0;
-    if (obj != 0) {
-        if (obj->CfObjectMove_hasActorScale() != 0 && (obj->unk64 & 4) != 0) {
-            // CfObjectMove is CfObjectActor's third base (+0x3E9C): the
-            // downcast's null guard is the redundant check retail keeps.
-            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
-            if (container->isNamed4to8()) {
-                result = 1;
-            }
-        }
-    }
-    return result;
-}
-
-// Target us-800b5484 - evtTypeSlot80
-// Same gate chain as evtTypeSlot7E but dispatched from slot 0x80 (+0x200),
-// wrapped by a global event-flag kill switch (retail rlwinm masks value bit
-// 6) and a gflagGateMask8 fallback when the type cascade rejects.
-// Codegen notes: this toolchain emits `& 0x40` as retail's exact rlwinm mask;
-// splitting `accepted` into decl-then-assignment while `result` is initialized
-// at its declaration reproduces retail's li r30/li r31 emission order.
-s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
-    if (gEventSequenceFlags.test(0x40)) {
-        return 0;
-    }
-    s32 accepted;
-    s32 result = 0;
-    accepted = 0;
-    if (obj != 0) {
-        if (obj->CfObjectMove_hasActorScale() != 0 && (obj->unk64 & 4) != 0) {
-            // Same actor downcast as evtTypeSlot7E.
-            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
-            if (container->isNamed4to8()) {
-                accepted = 1;
-            }
-        }
-    }
-    if (accepted == 0 && gflagGateMask8() != 0) {
-        result = 1;
-    }
-    return result;
-}
-// us-800b5868 - clear bit 0 and set bit 1 of the field at +0x6C
-void cf::CfObject::setObj6Cbit1() {
-    field_0x6C = (field_0x6C & ~1u) | 2u;
-}
-// us-800b588c - clear bit 1 and set bit 0 of the field at +0x6C
-void cf::CfObject::setObj6Cbit0() {
-    field_0x6C = (field_0x6C & ~2u) | 1u;
-}
-// us-800b58a0 - accessor returning field at +0x70
-u32 cf::CfObject::getTarget70() {
-    return mTarget70;
-}
-// us-800b6dd8 - return pointer field at +0x98
-CScnItemModelNw4r* cf::CfObjectModel::getSubModel() {
-    return mSubObj98;
-}
-// us-800b6dcc - return mask & field at +0x6C
-u32 cf::CfObject::andObj6Cmask(u32 mask) {
-    return mask & field_0x6C;
-}
-// us-800b3654 - poolInsertThunk
-// Append obj to a CfObject* pool list.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::push_back out of line here, emitted right after this caller
-void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
-    list->push_back(obj);
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// us-800b9bf4 - gmTeardown
-// Wrapper: fetch the singleton and forward it to teardownGameMgr.
-void gmTeardown() {
-    getInstance()->teardownGameMgr();
-}
-
-// us-800b9cec - gmNotifyCA0
-// Wrapper: fetch the singleton and forward (singleton, id) to notifyObjCA0.
-void gmNotifyCA0(u32 id) {
-    getInstance()->notifyObjCA0(id);
-}
-
-// us-800b9d20 - gmFileObject
-// Wrapper: fetch the singleton and forward (singleton, obj) to removeManagedObject.
-void gmFileObject(cf::CfObject* obj) {
-    getInstance()->removeManagedObject(obj);
-}
-
-
-// us-800b7978 - gmInsertObject
-// Wrapper: fetch the singleton and insert obj into it via reslistFindObj.
-cf::CfObject* gmInsertObject(cf::CfObject* obj) {
-    return reslistFindObj(&getInstance()->mObjList, obj);
-}
-
-// ---------------------------------------------------------------------------
-// us-800b18c0 / us-800b25a8 / us-800b77e0 / us-800b1c48 / us-800b9e98
 
 void CPartsChange_SetLoadFlag(int arg);
-
 // us-800b25a8 - syncPlayerSubMgr
 // Per-frame state driver: on a resource-reload flag, kick the reload helpers
 // and clear the event word. Otherwise require game manager + player to report
@@ -1240,231 +395,95 @@ void UnkClass_805764CC::syncPlayerSubMgr() {
     }
 }
 
+// field_0xCA0; if nonzero tail-call with (field, r4-passthrough) (retail lwz;cmpwi;beqlr;b)
+void UnkClass_805764CC::notifyObjCA0(u32 id){if (field_0xCA0){field_0xCA0->InitChangeRecord(id);}}
 
-// us-800b77e0 - findWorkById
-// Binary search over the sorted ring buffer at singleton+0x20 by the key
-// returned from get_u32_74__17UnkClass_805764CCFv; boundary elements are checked before the
-// (unsigned) range rejection, then the classic lo/hi bisection runs.
-cf::CfObject* UnkClass_805764CC::findWorkById(int id) {
-    if (id == 0) {
-        return 0;
-    }
-    UnkClass_805764CC* inst = ::getInstance();
-    UnkClass_800B0AD8* ctx = &inst->field_0x20;
-    int lo = 0;
-    unsigned long count = ctx->getCount();
-    ctx->workBufSize();
-    if (count == 0) {
-        return 0;
-    }
-    cf::CfObject* entry = *ctx->getRingElem(0);
-    if (entry->get_u32_74() == (u32)id) {
-        return entry;
-    }
-    if ((u32)id < entry->get_u32_74()) {
-        return 0;
-    }
-    entry = *ctx->getRingElem((int)count - 1);
-    if (entry->get_u32_74() == (u32)id) {
-        return entry;
-    }
-    if ((u32)id > entry->get_u32_74()) {
-        return 0;
-    }
-    int hi = (int)count;
-    while (lo <= hi) {
-        int mid = (lo + hi) >> 1;
-        entry = *ctx->getRingElem(mid);
-        int delta = (int)((u32)id - entry->get_u32_74());
-        if (delta == 0) {
-            return entry;
+// us-800b26f8 - reset the singleton's FixStr scratch buffer, then
+// either seed it with `name` and check it against the split1 string table
+// (+0x35), or just re-clear it when no name was given.
+void setMgrFixStrName(const char* name) {
+    UnkClass_805764CC* obj = getInstance();
+    obj->resetSubManagers();
+    if (name != 0) {
+        cf::CfScript_CopyName(&obj->field_0xCB0, name);
+        gflagClearMask(2);
+        if (strcmp(name, "poptest") == 0) {
+            runMgrTeardownSeq();
         }
-        if (delta < 0) {
-            hi = mid - 1;
-        }
-        // Retail re-tests the same delta with a >= guard (blt-skip form).
-        if (delta >= 0) {
-            lo = mid + 1;
-        }
+    } else {
+        clearFixStrBuf(&obj->field_0xCB0);
+        gflag_setBits(2);
     }
-    return 0;
 }
 
-
-// Imports for spawnVoiceActor (voice/actor spawn path).
-
-// us-800b9fe0 - store the box tag at +0x734
-
-// us-800b9ffc - store the row id (low 16 bits) at +0x738
-
-
-// us-800b9e98 - spawnVoiceActor
-// Spawn a voice/actor object: resolve two resources keyed by the tag, build a
-// scratch record via the CfGameManager setters, create the object through
-// spawnMaskedObject (mask 0x100), populate its fields, heap-construct a 0x7c-byte
-// child and hand it to the owner's vtable slot 0x1C.
-#pragma dont_inline on  // noinline-ok: retail calls the inline CfObjectTbox setters and the CfObjectImplTbox ctor out of line here and emits them right after this caller
-cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle) {
-    u32 resA = CfRes_packFourFields(6, 0x53, 0, tag);
-    u32 resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
-    CfSpawnRecord rec;
-    rec.clear();
-    rec.setW04(resA);
-    rec.setW00(resB);
-    UnkClass_805764CC* inst = getInstance();
-    cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->spawnMaskedObject(0x100, &rec, 0));
-    if (obj != 0) {
-        obj->setTboxTag(tag);
-        // Results land in saved regs unmasked; the (u16) zero-extension is
-        // deferred to the 96CC argument setup like retail.
-        u16 w, v;
-        w = getGlobalU16_3E44();
-        v = getGlobalU16_3E42();
-        obj->set_u8_73A(v, w);
-        obj->setTboxId(obj->get_u32_74());
-        obj->setTboxRow(row);
-        obj->setTboxPos(pos);
-        obj->set_float_730(angle);
-        obj->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplTbox);
+// us-800b2794: singleton teardown driver - reset the 0x2 event mask, and if
+// clear, run the 0xB2C/0x1F2C release pair; then the 0x1F6C/0x205C/0x2034
+// update sequence.
+void runMgrTeardownSeq() {
+    UnkClass_805764CC* obj = getInstance();
+    if (gflagHasMask(2) == 0) {
+        obj->resetSubManagers();
+        obj->notifyObjCA0D48();
     }
-    return obj;
+    obj->tickPadSubobjects();
+    obj->tickMineSubobject();
+    obj->notifyObjCFCccc();
 }
+
+void UnkClass_805764CC::notifyObjCA0D48(){if (field_0xCA0){field_0xCA0->LoadBdatTables();}}
+
+void UnkClass_805764CC::notifyObjCA0810(){if (field_0xCA0){field_0xCA0->FlushChangeList();}}
+
+// us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
+void UnkClass_805764CC::setCA0ScaleFloat() {
+    if (field_0xCA0 == 0) return;
+    field_0xCA0->UpdatePartyState(sReslistGaugeA);
+}
+
+// us-800b2838: with the game manager active, run the virtual slot-2 callback
+// on the optional 0xCA4 / 0xCA8 sub-objects (each null-guarded).
+void UnkClass_805764CC::tickPadSubobjects() {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
+        return;
+    }
+    if (mMapItemManager != nullptr) {
+        mMapItemManager->collectItems();
+    }
+    if (mValueItemManager != nullptr) {
+        mValueItemManager->collectItems();
+    }
+}
+
+// us-800b28a4: release the three optional sub-objects (0xCA4/0xCA8 via
+// tryPickupMapItem, 0xD00 via hikariSetFlagBit1), each null-guarded.
+void UnkClass_805764CC::releasePadObjects() {
+    if (mMapItemManager != nullptr) {
+        mMapItemManager->tryPickupMapItem();
+    }
+    if (mValueItemManager != nullptr) {
+        mValueItemManager->tryPickupMapItem();
+    }
+    if (field_0xD00 != 0) {
+        hikariSetFlagBit1(field_0xD00);
+    }
+}
+
+void UnkClass_805764CC::notifyObjCFCccc(){if (field_0xCFC){field_0xCFC->spawnAll();}}
+
+void UnkClass_805764CC::notifyObjCFC5b4(){if (field_0xCFC){field_0xCFC->updateGlobal();}}
+
+// us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
+// is set, drive mineScanPoints with it.
+void UnkClass_805764CC::tickMineSubobject() {
+    if (cf::CfGameManager::getEffectFlagState() && field_0xCAC) {
+        field_0xCAC->ScanPoints();
+    }
+}
+
+// TEST_FUNC_205C
+void UnkClass_805764CC::notifyObjCAC(){if (field_0xCAC){field_0xCAC->UpdateAll();}}
+
 #pragma dont_inline reset  // noinline-ok: closes the block above
-// us-800b7c40 - removeTboxById
-// Iterate the TboxInfo reslist at singleton->field_0xC48; for each node whose
-// data's first word equals obj->get_u32_74(), erase that node and return.
-#pragma dont_inline on  // noinline-ok: retail calls the reslist<TboxInfo> iterator members and erase out of line here
-void removeTboxById(cf::CfObject* obj) {
-    if (obj == 0) {
-        return;
-    }
-    UnkClass_805764CC* singleton = getInstance();
-    for (reslist<cf::TboxInfo>::iterator it = singleton->field_0xC48.begin(); it != singleton->field_0xC48.end();) {
-        if ((*it).field_00 == obj->get_u32_74()) {
-            singleton->field_0xC48.erase(it);
-            return;
-        } else {
-            it++;
-        }
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-// us-800b8334 - triggerObjsByType
-// Walks the two object lists (getReslistB48 then getReslistB68); every object
-// whose type id equals arg gets CfObjectMove::relaySubB0Slot28.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::begin/end and the iterator members out of line here (removing the pair changes code)
-void triggerObjsByType(s32 arg) {
-    if (arg < 0) {
-        return;
-    }
-    for (s32 i = 0; i < 2; i++) {
-        reslist<cf::CfObject*>* list = i != 0 ? getReslistB68() : getReslistB48();
-        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
-            cf::CfObjectMove* object = static_cast<cf::CfObjectMove*>(*it);
-            if (arg == CfObjectMove_getSubB0FieldC(object)) {
-                object->relaySubB0Slot28();
-            }
-        }
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-// Empty manager hooks; retail callers pass the singleton (bl getInstance first).
-void UnkClass_805764CC::factoryEventNopA() {}
-void UnkClass_805764CC::factoryEventNopB() {}
-// Target us-800b9120: registerFactoryEvent(self, event)
-// Ensure the reslist pool @ field_0xC80 is set up, then look for an existing
-// node whose data pointer equals `event`; if none, claim the first empty
-// pool slot (entry[0]==0) and insert a new node holding `event` before the
-// sentinel (head).
-void UnkClass_805764CC::registerFactoryEvent(cf::IFactoryEvent* event) {
-    if (event == 0) {
-        return;
-    }
-    ensureFactoryPool();
-    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin(); it != field_0xC80.end(); ++it) {
-        if (*it == event) {
-            return; // already registered
-        }
-    }
-    field_0xC80.push_back(event);
-}
-// us-800b9d54 - gmWalkByMask
-// Fetch the singleton and forward (singleton, arg) to walkReslistByMask.
-void gmWalkByMask(u32 mask) {
-    getInstance()->walkReslistByMask(mask);
-}
-// us-800b9d88 - gmWalkByType
-// Fetch the singleton and forward (singleton, arg) to walkReslistByType.
-void gmWalkByType(u32 type) {
-    getInstance()->walkReslistByType(type);
-}
-// us-800b9dbc - gmWalkByName
-// Fetch the singleton and forward (singleton, name) to walkReslistByName.
-void gmWalkByName(const char* name) {
-    getInstance()->walkReslistByName(name);
-}
-// us-800b9e64 - gmSpawnMask8000
-// Fetch the singleton and forward (singleton, 0x8000, 0, 0) to spawnMaskedObject.
-cf::CfObject* gmSpawnMask8000() {
-    return getInstance()->spawnMaskedObject(0x8000, 0, 0);
-}
-// us-800b9ff4 - setter storing val at +0x720
-
-
-// us-800b4a1c - fileObjIntoReslist
-// Route an object into the reslist matching its type: the first predicate
-// that fires selects the destination list.
-void UnkClass_805764CC::fileObjIntoReslist(cf::CfObject* obj) {
-    if (obj == 0) {
-        return;
-    }
-    if (obj->getBit1_64()) {
-        unlinkMatchingNode(&field_0xB28, obj);
-    } else if (obj->testObj64bit8()) {
-        unlinkMatchingNode(&field_0xC08, obj);
-    } else if (obj->getBit2_64()) {
-        unlinkMatchingNode(&field_0xB48, obj);
-    } else if (obj->testFlag64b3()) {
-        unlinkMatchingNode(&field_0xB68, obj);
-    } else if (obj->testObj64bit7()) {
-        unlinkMatchingNode(&field_0xB88, obj);
-    } else if (obj->testObj64bit5() || obj->testObj64bit6()) {
-        unlinkMatchingNode(&field_0xBE8, obj);
-    } else if (obj->testObj64bit15() || obj->testObj64bit14()) {
-        unlinkMatchingNode(&field_0xBC8, obj);
-    } else if (obj->testObj64bit9()) {
-        unlinkMatchingNode(&field_0xBA8, obj);
-    }
-}
-
-// us-800b8cc8 - refreshPartyStatus
-// Per-party-member status refresh: for each occupied slot with a valid id,
-// copy the source word into the status controller and either reset it (when
-// the progress value reached the threshold or the lookup failed) or fire the
-// trigger sub-object; finally mark the controller reloaded.
-// extern "C": retail exports this helper under the unmangled name.
-void refreshPartyStatus() {
-    if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isTimerActive() != 0) {
-        return;
-    }
-    cf::CtrlObjectParamPartyIds* ids = &CtrlObjectParam_GetSlotTableBase()->ids;
-    float threshold = 0.0f;
-    for (int i = 0; i < 6; i++) {
-        s32 slotVal = ids->arr2[i];
-        if (0 >= slotVal) continue;
-        if (13 < slotVal) continue;
-        cf::CtrlObjectParamEntry* chr = CtrlObjectParam_GetCharEntry((u16)slotVal);
-        u32 src = *chr->mParam.cf::CActorState::unk4->getStateData();
-        if (testActorStatus(&chr->mParam, &src, 0x1c) != 0 || chr->mParam.CActorParam_getHp() <= threshold) {
-            chr->mParam.CActorParam_resetActorState(1);
-            chr->mParam.CActorParam_setupActorState();
-            chr->mParam.CActorParam_refreshBattleStatus();
-        } else if (chr->mParam.CBattleState_isStatusActive(0x35) == 0) {
-            chr->mParam.CBattleState_setBattleParam(0x35);
-        }
-        chr->mParam.CActorParam_updateTick(1, CfRes_getScene()->getFrameDelta());
-    }
-}
 
 // us-800b2980 - spawnMaskedObject
 // Object spawner: switch on the low half of the spawn mask, allocate and
@@ -1484,7 +503,7 @@ static inline void advanceObjectSerial(UnkClass_805764CC* manager) {
 // Hands the record's model parts to a player or human npc.
 static inline void setSpawnParts(cf::CfObject* obj, const CfSpawnRecord* record) {
     obj->CfObject_setAnimSlotEntry(0, record->w00);
-    obj->CfObject_setAnimSlotEntry(1, record->w04);
+    obj->CfObject_setAnimSlotEntry(1, record->getW04());
     obj->CfObject_setAnimSlotEntry(2, record->w08);
     obj->CfObject_setAnimSlotEntry(4, record->w0C);
     obj->CfObject_setAnimSlotEntry(3, record->w10);
@@ -1505,7 +524,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
     u32 resourceId = 0;
     if (record != NULL) {
         resourceId = record->w00;
-        dataId = record->w04;
+        dataId = record->getW04();
     }
 
     switch (kind) {
@@ -1739,6 +758,288 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
     return obj;
 }
 
+// Retail keeps every inline call from here to fileObjIntoReslist
+// out of line; the code before and after inlines the same functions.
+#pragma dont_inline on  // noinline-ok: see the comment above
+
+// us-800b3654 - poolInsertThunk
+// Append obj to a CfObject* pool list.
+void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
+    list->push_back(obj);
+}
+
+// us-800b379c - fileObjectIntoPools
+// File an object into the singleton: route by type into the matching pool
+// list (with the game-manager iterator scan building insertion templates),
+// register the sort key in the ring buffer, then dispatch through the type
+// cascade into the destination reslists.
+u32 UnkClass_805764CC::fileObjectIntoPools(cf::CfObject* obj) {
+    u8 flag;
+
+    if (obj->testObj64bit9()) {
+        mObjList.push_front(obj);
+    } else if (obj->getBit1_64()) {
+        // Scan the game-manager list once, remembering the position after
+        // the last object of each family; a node of neither family ends the
+        // scan.
+        reslist<cf::CfObject*>::iterator itMain(nullptr);
+        reslist<cf::CfObject*>::iterator itOther(nullptr);
+        for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
+            cf::CfObject* node = *it++;
+            if (node->testObj64bit9()) {
+                itMain = it;
+            } else if (node->getBit1_64()) {
+                itOther = it;
+            } else {
+                break;
+            }
+        }
+        // Insert after the last same-family object (or append when the scan
+        // found none).
+        if (itOther != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mObjList.insert(itOther, obj);
+        } else if (itMain != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mObjList.insert(itMain, obj);
+        } else {
+            poolInsertThunk(&mObjList, obj);
+        }
+    } else {
+        poolInsertThunk(&mObjList, obj);
+    }
+
+    // Register in the sorted ring buffer, then route into the reslists.
+    // Single-exit else-if chain matches retail's shared return tail.
+    flag = 0;
+    ringInsertSorted(&field_0x20, &obj, &flag);
+    if (obj->getBit1_64()) {
+        poolInsertThunk(&field_0xB28, obj);
+    } else if (obj->testObj64bit8()) {
+        poolInsertThunk(&field_0xC08, obj);
+    } else if (obj->getBit2_64()) {
+        poolInsertThunk(&field_0xB48, obj);
+    } else if (obj->testFlag64b3()) {
+        poolInsertThunk(&field_0xB68, obj);
+    } else if (obj->testObj64bit7()) {
+        poolInsertThunk(&field_0xB88, obj);
+    } else if (obj->testObj64bit5() || obj->testObj64bit6()) {
+        poolInsertThunk(&field_0xBE8, obj);
+    } else if (obj->testObj64bit15() || obj->testObj64bit14()) {
+        poolInsertThunk(&field_0xBC8, obj);
+    } else if (obj->testObj64bit9()) {
+        poolInsertThunk(&field_0xBA8, obj);
+    }
+    return 1;
+}
+
+// Drop every entry holding obj from a CfObject* pool list.
+void unlinkMatchingNode(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
+    unlinkNodesByKey(list, obj);
+}
+
+// us-800b4354 - removeManagedObject
+// Remove an object: clear it from the game manager and its three sub-managers,
+// run the type-specific teardown (id lookup / voice-key release), notify every
+// queued factory event, then re-file the object into the matching reslists.
+void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
+    if (obj == 0) {
+        return;
+    }
+    if (cf::CfGameManager::getCameraDataBlock() != 0 &&
+        cf::CfGameManager::getCameraDataBlock()->getTarget() == obj) {
+        cf::CfGameManager::getCameraDataBlock()->setTarget(0);
+    }
+    CfCamEventManager* camMgr = CfCamEventManager::getInstance();
+    if (camMgr != 0) {
+        for (int i = 0; i < 3; i++) {
+            cf::CfCam* slot = camMgr->getSlot(i);
+            if (slot != 0 && slot->getTarget() == obj) {
+                slot->setTarget(0);
+            }
+        }
+    }
+    if (obj->getBit1_64()) {
+        s16 id = static_cast<cf::CfObjectMove*>(obj)->getSubB0FieldE();
+        CfRes_decResRefByHandle(obj->getDataIndex());
+        if (id >= 0) {
+            CfRes_decTblRefByIdx(id);
+        }
+    } else if (obj->testObj64bit31()) {
+        CfRes_decResRefByHandle(obj->getDataIndex());
+    } else if (obj->getBit2_64()) {
+        // Recover the enclosing container (obj sits at +0x3E9C within it).
+        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
+        bool busy = container->CActorParam_isBattleLocked() != 0 || container->testObj6Cbit27() != 0;
+        if (!busy) {
+            CPartsChange_TeardownContainer(container, 1);
+        } else {
+            if (container->relaySubB0Slot60() >= 0) {
+                CfSoundMan_StopSoundSlots(container->relaySubB0Slot60(), container->get_u32_74(), 0xa);
+            }
+            cf::CfPartyInfo* voice = lookupCA0By45C0(container);
+            if (voice != 0 && voice->FindVoiceIndex(container->get_u32_74()) >= 0) {
+                CPartsChange_ResetBattleEntry(container, 0, 0);
+            }
+        }
+    }
+    // Drain the factory-event queue, firing each payload's remove callback.
+    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
+         it != field_0xC80.end(); ++it) {
+        (*it)->FactoryEvent2(obj);
+    }
+    unlinkMatchingNode(&mObjList, obj);
+    fileObjIntoReslist(obj);
+    removeRingEntry(&field_0x20, &obj);
+    if (obj != 0) {
+        delete obj;
+    }
+}
+
+// us-800b4a1c - fileObjIntoReslist
+// Route an object into the reslist matching its type: the first predicate
+// that fires selects the destination list.
+void UnkClass_805764CC::fileObjIntoReslist(cf::CfObject* obj) {
+    if (obj == 0) {
+        return;
+    }
+    if (obj->getBit1_64()) {
+        unlinkMatchingNode(&field_0xB28, obj);
+    } else if (obj->testObj64bit8()) {
+        unlinkMatchingNode(&field_0xC08, obj);
+    } else if (obj->getBit2_64()) {
+        unlinkMatchingNode(&field_0xB48, obj);
+    } else if (obj->testFlag64b3()) {
+        unlinkMatchingNode(&field_0xB68, obj);
+    } else if (obj->testObj64bit7()) {
+        unlinkMatchingNode(&field_0xB88, obj);
+    } else if (obj->testObj64bit5() || obj->testObj64bit6()) {
+        unlinkMatchingNode(&field_0xBE8, obj);
+    } else if (obj->testObj64bit15() || obj->testObj64bit14()) {
+        unlinkMatchingNode(&field_0xBC8, obj);
+    } else if (obj->testObj64bit9()) {
+        unlinkMatchingNode(&field_0xBA8, obj);
+    }
+}
+
+#pragma dont_inline reset  // noinline-ok: closes the block above
+
+// us-800b39C8 variant of poolInsertBack that inserts BEFORE the
+// current head node instead of before the sentinel: the head pointer is
+// captured up front (sentinel->next) and used as the insertion anchor.
+// us-800b4b74: walk the reslist at self+4; for each node whose payload's
+// field_0x64 mask intersects `mask`, invoke removeManagedObject. The head pointer
+// is re-read from memory every iteration (retail reloads self+4).
+void UnkClass_805764CC::walkReslistByMask(u32 mask) {
+    for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
+        cf::CfObject* data = *it;
+        ++it;
+        if (mask & data->unk64) {
+            removeManagedObject(data);
+        }
+    }
+}
+
+// us-800b4be4: same walk over the reslist at self+0xBCC, matching payloads
+// whose type id (field_0x94) is 5 and whose low 16 bits of field_0x9C equal
+// the search value.
+void UnkClass_805764CC::walkReslistByType(u32 value) {
+    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end();) {
+        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
+        ++it;
+        if (data->field_0x94 == 5 && (s32)value == (s32)(u16)data->field_0x9C) {
+            removeManagedObject(data);
+        }
+    }
+}
+
+// us-800b4c64 - walkReslistByName
+// Walk a linked list of CfObject nodes starting from self->field_0xBCC,
+// find entries where data->field_0x94 == 2, and if name is NULL or
+// strcmp(name, data->field_0x120) == 0, call self->removeManagedObject(data).
+// The list has sentinel at *(self+0xBCC), nodes are [0]=next, [8]=data_ptr.
+void UnkClass_805764CC::walkReslistByName(const char* name) {
+    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end();) {
+        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
+        ++it;
+
+        if (data->field_0x94 == 2) {
+            if (name == NULL || strcmp(data->mNames[0].c_str(), name) == 0) {
+                removeManagedObject(data);
+            }
+        }
+    }
+}
+
+// us-800b4cfc - rebuildReslistC28
+// Clears all nodes from reslist at field_0xC28, then reinitializes its sentinel.
+// Then iterates reslist at field_0xBC8, and for each node whose data's field_0x94
+// is 1 or 6, calls poolInsertThunk(&this->field_0xC28).
+void UnkClass_805764CC::rebuildReslistC28() {
+    // Clears the pool list at field_0xC28, re-links its sentinel, then walks
+    // the field_0xBC8 list calling poolInsertThunk for nodes whose payload type
+    // id (+0x94) is 1 or 6.
+    field_0xC28.clear();
+
+    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
+        cf::CfObject* data = *it;
+        s32 type = static_cast<cf::CfObjectColl*>(data)->field_0x94;
+        if (type == 1 || type == 6) {
+            poolInsertThunk(&field_0xC28, data);
+        }
+    }
+}
+
+// Fill the C28 reslist
+void UnkClass_805764CC::fillReslistC28(int id) {
+    field_0xC28.clear();
+
+    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
+        cf::CfObject* data = *it;
+        cf::CfObjectColl* payload = static_cast<cf::CfObjectColl*>(data);
+        s32 type = payload->field_0x94;
+        if (type == 5 && id == (u16)payload->field_0x9C) {
+            poolInsertThunk(&field_0xC28, data);
+        }
+    }
+}
+
+void setFieldD08Hi(UnkClass_805764CC* mgr) {
+    mgr->field_0xD08 = 0x10000;
+}
+
+// Inlined by probeReadyLists once per list (retail emits four copies).
+static inline bool listReady45A0(reslist<cf::CfObject*>* list) {
+    _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
+    while (cur != list->mStartNodePtr) {
+        cf::CfObject* data = cur->mItem;
+        if (data->testObj64bit16() && !data->CfObject_isMoveActiveNow()) {
+            return false;
+        }
+        cur = cur->mNext;
+    }
+    return true;
+}
+
+// us-800b4e9c - probeReadyLists
+// Validity check across four object lists (the B28-family heads): every
+// entry whose +0x64 flag word has bit 16 set must report ready through its
+// slot-0x1D callback. Any failure aborts with false.
+bool probeReadyLists() {
+    UnkClass_805764CC::getInstance();
+    if (!listReady45A0(getListB28())) {
+        return false;
+    }
+    if (!listReady45A0(getReslistB48())) {
+        return false;
+    }
+    if (!listReady45A0(getReslistB68())) {
+        return false;
+    }
+    if (!listReady45A0(getReslistBE8())) {
+        return false;
+    }
+    return true;
+}
+
 // name-guess: isLineBlocked (inlined in retail)
 static inline u32 isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
                                 int modeNear) {
@@ -1786,13 +1087,159 @@ u32 checkAudibleDistance(int modeY, float scale, const ml::CVec3& posA,
     return *outDist < scale * (hit != 0 ? rate : 1.0f);
 }
 
+// Target us-800b5320: evtTypeSlot7E
+// Whether the object is an actor of the named kinds 4 to 8.
+s32 evtTypeSlot7E(cf::CfObjectMove* obj) {
+    s32 result = 0;
+    if (obj != 0) {
+        if (obj->CfObjectMove_hasActorScale() != 0 && (obj->unk64 & 4) != 0) {
+            // CfObjectMove is CfObjectActor's third base (+0x3E9C): the
+            // downcast's null guard is the redundant check retail keeps.
+            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
+            if (container->isNamed4to8()) {
+                result = 1;
+            }
+        }
+    }
+    return result;
+}
+
+// us-800b5408
+int testMode15F0Range(cf::CfObjectEne* ene) {
+    return ene->isNamed4to8();
+}
+
+int testMode15F0Eq(cf::CfObjectEne* ene, u32 val){return (ene->unk15F0 == val) ? 1 : 0;}
+
+// Target us-800b5484 - evtTypeSlot80
+// Same gate chain as evtTypeSlot7E but dispatched from slot 0x80 (+0x200),
+// wrapped by a global event-flag kill switch (retail rlwinm masks value bit
+// 6) and a gflagGateMask8 fallback when the type cascade rejects.
+// Codegen notes: this toolchain emits `& 0x40` as retail's exact rlwinm mask;
+// splitting `accepted` into decl-then-assignment while `result` is initialized
+// at its declaration reproduces retail's li r30/li r31 emission order.
+s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
+    if (gEventSequenceFlags.test(0x40)) {
+        return 0;
+    }
+    s32 accepted;
+    s32 result = 0;
+    accepted = 0;
+    if (obj != 0) {
+        if (obj->CfObjectMove_hasActorScale() != 0 && (obj->unk64 & 4) != 0) {
+            // Same actor downcast as evtTypeSlot7E.
+            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
+            if (container->isNamed4to8()) {
+                accepted = 1;
+            }
+        }
+    }
+    if (accepted == 0 && gflagGateMask8() != 0) {
+        result = 1;
+    }
+    return result;
+}
+
+// Target us-800b559c: hudCtrlSlot46
+s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
+    // Battle-state gate: returns 0 when the enemy is battle-locked or the
+    // +0x6C bit-27 flag is on; otherwise requires the battle manager,
+    // membership via CBattleManager::listHasValue, and the anim game's bit 18
+    // before zeroing the HP (CActorParam_setHp) and returning 1.
+    s32 flag;
+    cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
+    flag = 0;
+    if (obj->CActorParam_isBattleLocked() != 0 || (obj->field_0x6C & 0x08000000) != 0) {
+        flag = 1;
+    }
+    if (flag == 0) {
+        if ((obj->unk64 & 0x08000000) == 0) {
+            if (mgr != 0) {
+                if (mgr->listHasValue(obj) != 0) {
+                    cf::CActParamAnimGame* anim = obj->mTarget[0];
+                    s32 bit = 0;
+                    if (anim != 0) {
+                        bit = (anim->field4EC >> 18) & 1;
+                    }
+                    if (bit != 0) {
+                        obj->CActorParam_setHp(0.0f);
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// Retail keeps every inline call from here to triggerObjsByType
+// out of line; the code before and after inlines the same functions.
+#pragma dont_inline on  // noinline-ok: see the comment above
+
+// us-800b5680 - processSortedBuffer
+// Post-processing pass over the sorted scratch buffer built by gatherSpeedEntries:
+// sort it by weight (std::sort with cmpFloatAt4), run the
+// resource-flag side effects once, then walk the entries. Each live entry is
+// either flagged via setObj6Cbit1/setObj6Cbit0 (depending on the D10 gate
+// and the running count), and its id (+0x70 value) is appended to the local
+// dedup list unless already present; the count accumulates the per-entry
+// weight from CfObjectMove::relaySubB0Slot68.
+void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
+    std::sort(buf->begin(), buf->end(), cmpFloatAt4);
+    testResInfoFlag(0x10);
+    testResInfoFlag(0x40);
+    if (getUnk80664658() != 0) {
+        getUnk80664658()->testFlag15();
+    }
+    testResInfoFlag(0x20);
+    bool hasVal = field_0xD10 != 0;
+    bool lateFlag = gflagGateMask8() != 0 && getGlobalU16_4314() >= 4;
+    // Dedup list + count cursor; push_back writes the count at +0x380, so the
+    // scratch must span that far (retail frame: spill @ sp+0x8, it @ sp+0xc).
+    u32 v;
+    u32 count = 0;
+    fixvector<u32, 0xE0> itBuf;
+    KyoshinHeap_GetMaxSize38();
+    SortEntry* cur = buf->begin();
+    while (cur != buf->end()) {
+        cf::CfObject* obj = cur->mPointer;
+        if (obj->testFlags(0x100000)) {
+            if (hasVal != 0 || count >= 8) {
+                if (obj->testObj6Cmask(1) != 0) {
+                    obj->setObj6Cbit1();
+                }
+            } else {
+                if (obj->testObj6Cmask(1) == 0) {
+                    obj->setObj6Cbit0();
+                }
+            }
+            if (count == 0 && lateFlag != 0) {
+                count = 8;
+            }
+            v = obj->getTarget70();
+            if (v != 0) {
+                u32 found = 0;
+                for (u32 i = 0; i < itBuf.size(); i++) {
+                    if (itBuf[i] == v) {
+                        found = 1;
+                        break;
+                    }
+                }
+                if (!found) {
+                    itBuf.push_back(v);
+                    count += static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot68();
+                }
+            }
+        }
+        cur++;
+    }
+}
 
 // us-800b6290 - gatherSpeedEntries
 // Picks the range at which objects of the list are shown from the global flags,
 // then appends every object inside its range to the sort buffer with its weight
 // (distance, height difference, party boosts). Models fade over the last two units
 // of the range; enemies out of range are removed or marked for reload.
-#pragma dont_inline on  // noinline-ok: retail calls the inline CfObject flag helpers (setObj6Cbit0/1, getBit2_64, testObj68mask, testObj6Cmask) and the CVec3 ctor out of line here (removing the pair changes code)
 void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
                    SpeedSortBuffer* listSrc, float speed) {
     if (list->empty()) {
@@ -2026,13 +1473,16 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
         }
     }
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
+
+int cmpFloatAt4(const SortEntry& a, const SortEntry& b) {
+    return a.mValue < b.mValue;
+}
+
 // us-800b6e58 - reloadMatchingItems
 // Walk the game-manager item list; for each entry whose container passes the
 // event-type check and whose name matches the split1 string at +0x47, reload
 // its data record (guarded by the 0x802 flag test). The two resource-reload
 // flags gate entry into the walk and pick the restart helper.
-#pragma dont_inline on  // noinline-ok: retail calls the inline CfObject flag helpers (testObj68bit6, orObj68bit6, orObj68bits5_6) out of line here (removing the pair changes code)
 void UnkClass_805764CC::reloadMatchingItems(reslist<cf::CfObject*>* list) {
     int big = testResInfoFlag(0x04000000) != 0;
     int small = testResInfoFlag(0x100) != 0;
@@ -2063,326 +1513,50 @@ void UnkClass_805764CC::reloadMatchingItems(reslist<cf::CfObject*>* list) {
         }
     }
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
-// us-800b7d30 - scanTboxByXY
-// Scan the TboxInfo list (rebuild trigger) for a free entry matching both language bytes and
-// spawn a voice/actor object from it; the spawn result is written back over
-// the consumed entry.
-#pragma dont_inline on  // noinline-ok: retail calls the reslist<TboxInfo> iterator members out of line here
-void scanTboxByXY() {
-    UnkClass_805764CC* ctx = getInstance();
-    u16 langA = getGlobalU16_3E42();
-    u16 langB = getGlobalU16_3E44();
-    for (reslist<cf::TboxInfo>::iterator it = ctx->field_0xC48.begin(); it != ctx->field_0xC48.end(); it++) {
-        // Each failed guard continues to the iterator advance.
-        if ((*it).field_00 != 0) {
-            continue;
+// us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
+void UnkClass_805764CC::tickSpeedPass(cf::CfObjectMove* arg) {
+    if (arg == 0) return;
+    if (cf::CfGameManager::isSceneLoading() != 0) return;
+    if (gflagHasMask(2) == 0) {
+    reloadMatchingItems(&field_0xB48);
+    }
+    if (gmFieldCountdown > 0.0f) {
+        float dt = CfT_PlayRateGet();
+        gmFieldCountdown -= dt;
+        float updated = gmFieldCountdown;
+        if (updated < 0.0f) {
+            gmFieldCountdown = 0.0f;
         }
-        if (langA != (*it).field_1A) {
-            continue;
-        }
-        if (langB != (*it).field_1B) {
-            continue;
-        }
-        cf::TboxInfo* nVol = &*it;
-        cf::TboxInfo* nPos = &*it;
-        cf::TboxInfo* nRow = &*it;
-        cf::TboxInfo* nTag = &*it;
-        cf::CfObjectTbox* obj = spawnVoiceActor(nTag->field_14, nRow->field_18, &nPos->field_04, nVol->field_10);
-        // Retail uses the spawn result without a null guard.
-        obj->CfObject_setMoveTargetVec(&(*it).field_04);
-        obj->CfObject_setMoveHeadAngle((*it).field_10);
-        obj->CfObject_setObjScale(1.5f);
-        obj->maskField_6C(0x20000000, 1);
-        obj->setMoveSpeedGated(20.0f);
-        (*it).field_00 = obj->get_u32_74();
+    }
+    int result = 0;
+    cf::CBattleManager* battle;
+    if (cf::CfGameManager::getE24Bit22() == 0 && (battle = cf::CBattleManager::getInstance()) != 0) {
+        result = battle->getChain()->isBattleType();
+    }
+    if (result == 0) {
+        SpeedSortBuffer buf;
+        gatherSpeedEntries(arg, &field_0xB48,
+                      &buf, sReslistGaugeA);
+        gatherSpeedEntries(arg, &field_0xB68,
+                      &buf, sFactoryEventBaseReslistSize);
+        processSortedBuffer(&buf);
     }
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
-// ---------------------------------------------------------------------------
-// us-800b5680 / us-800b4e9c / us-800b19ec / us-800b1e70 / us-800b9678
-
-// us-800b5680 - processSortedBuffer
-// Post-processing pass over the sorted scratch buffer built by gatherSpeedEntries:
-// sort it by weight (std::sort with cmpFloatAt4), run the
-// resource-flag side effects once, then walk the entries. Each live entry is
-// either flagged via setObj6Cbit1/setObj6Cbit0 (depending on the D10 gate
-// and the running count), and its id (+0x70 value) is appended to the local
-// dedup list unless already present; the count accumulates the per-entry
-// weight from CfObjectMove::relaySubB0Slot68.
-void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
-    SortEntry* end = buf->end();
-    std::sort(buf->begin(), end, cmpFloatAt4);
-    testResInfoFlag(0x10);
-    testResInfoFlag(0x40);
-    if (getUnk80664658() != 0) {
-        getUnk80664658()->testFlag15();
+// us-800b70fc - setTrackedTarget
+void UnkClass_805764CC::setTrackedTarget(cf::CfObject* target, int flag, float value) {
+    if (flag) {
+        field_0xCF4 = target->get_u32_74();
+        field_0xCF8 = value;
+    } else {
+        field_0xCF4 = 0;
+        field_0xCF8 = 0.0f;
+        applyProximitySpeed(0, &field_0xB48, flag, 0.0f);
+        applyProximitySpeed(0, &field_0xB68, flag, 0.0f);
     }
-    testResInfoFlag(0x20);
-    bool hasVal = field_0xD10 != 0;
-    bool lateFlag = gflagGateMask8() != 0 && getGlobalU16_4314() >= 4;
-    // Dedup list + count cursor; push_back writes the count at +0x380, so the
-    // scratch must span that far (retail frame: spill @ sp+0x8, it @ sp+0xc).
-    u32 v;
-    SpeedIdBuffer itBuf;
-    u32 count = 0;
-    itBuf.clear();
-    KyoshinHeap_GetMaxSize38();
-    SortEntry* cur = buf->begin();
-    while (cur != buf->end()) {
-        cf::CfObject* obj = cur->mPointer;
-        if (obj->testFlags(0x100000)) {
-            if (hasVal != 0 || count >= 8) {
-                if (obj->testObj6Cmask(1) != 0) {
-                    obj->setObj6Cbit1();
-                }
-            } else {
-                if (obj->testObj6Cmask(1) == 0) {
-                    obj->setObj6Cbit0();
-                }
-            }
-            if (count == 0 && lateFlag != 0) {
-                count = 8;
-            }
-            v = obj->getTarget70();
-            if (v != 0) {
-                u32 found = 0;
-                for (u32 i = 0; i < itBuf.size(); i++) {
-                    if (itBuf[i] == v) {
-                        found = 1;
-                        break;
-                    }
-                }
-                if (!found) {
-                    itBuf.push_back(v);
-                    count += static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot68();
-                }
-            }
-        }
-        cur++;
-    }
+    gflagSetOrClear(4, flag);
 }
-SortEntry* SpeedSortBuffer::begin() { return mRecords; }
-// Inlined by probeReadyLists once per list (retail emits four copies).
-static inline bool listReady45A0(reslist<cf::CfObject*>* list) {
-    _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
-    while (cur != list->mStartNodePtr) {
-        cf::CfObject* data = cur->mItem;
-        if ((data->unk64 & 0x10000) != 0 && !data->CfObject_isMoveActiveNow()) {
-            return false;
-        }
-        cur = cur->mNext;
-    }
-    return true;
-}
-
-// us-800b4e9c - probeReadyLists
-// Validity check across four object lists (the B28-family heads): every
-// entry whose +0x64 flag word has bit 16 set must report ready through its
-// slot-0x1D callback. Any failure aborts with false.
-bool probeReadyLists() {
-    UnkClass_805764CC::getInstance();
-    if (!listReady45A0(getListB28())) {
-        return false;
-    }
-    if (!listReady45A0(getReslistB48())) {
-        return false;
-    }
-    if (!listReady45A0(getReslistB68())) {
-        return false;
-    }
-    if (!listReady45A0(getReslistBE8())) {
-        return false;
-    }
-    return true;
-}
-
-// us-800b19ec - buildSingleton
-// Singleton construction body: size every reslist pool, build the TboxInfo
-// pool, heap-construct the six optional sub-managers, clear the state words,
-// then drain the IFactoryEvent queue firing each event's slot-5 callback.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<TboxInfo>::reserve, the CfValueItemManager ctor and the reslist<IFactoryEvent*> iterator members out of line here
-void UnkClass_805764CC::buildSingleton() {
-    allocFactoryPool(&mObjList, 0x2be);
-    allocFactoryPool(&field_0xBA8, 2);
-    allocFactoryPool(&field_0xB28, 9);
-    allocFactoryPool(&field_0xB48, 0x60);
-    allocFactoryPool(&field_0xB68, 0x80);
-    allocFactoryPool(&field_0xB88, 0x40);
-    allocFactoryPool(&field_0xBE8, 0x100);
-    allocFactoryPool(&field_0xBC8, 0x80);
-    allocFactoryPool(&field_0xC08, 0x14);
-    allocFactoryPool(&field_0xC28, 0x80);
-    field_0xC48.reserve(CfRes_getAllocHandle(), 0x14);
-    field_0x20.clearCounters();
-
-    field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
-    mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
-    mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
-    field_0xCFC = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) CGimmickGlobal;
-
-    field_0xD00 =
-        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
-
-    field_0xCAC =
-        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
-
-    field_0xD0E = 0;
-    field_0xD10 = 0;
-    field_0xD04 = 0;
-    sBecListNodeCount = 0;
-    setFieldD08Hi(this);
-    CfRes_initResEntries(-1);
-    CfRes_initTblEntries(-1);
-    gflag_setBits(1);
-    ensureFactoryPool();
-
-    // Drain the IFactoryEvent queue, invoking FactoryEvent3 on each entry.
-    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
-         it != field_0xC80.end(); ++it) {
-        (*it)->FactoryEvent3();
-    }
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// us-800b1bf8: emitted right after its only caller, buildSingleton.
-cf::CfValueItemManager::CfValueItemManager() {}
-
-// us-800b1e70 - teardownGameMgr
-// Singleton teardown: release each optional sub-manager (each null-guarded,
-// field_0xD00 via its slot-2 reset), re-file every game-manager object into
-// the matching reslist while nulling the queue slots, destroy all reslists
-// in reverse construction order, then drain the IFactoryEvent queue firing
-// slot 6 and destroy the queue itself.
-#pragma dont_inline on  // noinline-ok: retail calls the reslist iterator operator*, end and reslist<TboxInfo>::destroy out of line here (removing the pair changes code)
-void UnkClass_805764CC::teardownGameMgr() {
-    if (field_0xCAC != 0) {
-        delete field_0xCAC;
-        field_0xCAC = 0;
-    }
-    if (mValueItemManager != nullptr) {
-        delete mValueItemManager;
-        mValueItemManager = nullptr;
-    }
-    if (mMapItemManager != nullptr) {
-        delete mMapItemManager;
-        mMapItemManager = nullptr;
-    }
-    if (field_0xCA0 != 0) {
-        delete field_0xCA0;
-        field_0xCA0 = 0;
-    }
-    if (field_0xCFC != 0) {
-        delete field_0xCFC;
-        field_0xCFC = 0;
-    }
-    if (field_0xD00 != 0) {
-        delete field_0xD00;
-        field_0xD00 = 0;
-    }
-
-    // Walk the game-manager item list: file each object into this singleton
-    // via fileObjIntoReslist, fire its slot-21 reset, and clear the queue slot.
-    for (reslist<cf::CfObject*>::iterator outer = mObjList.begin(); outer != mObjList.end(); outer++) {
-        if (*outer != nullptr) {
-            fileObjIntoReslist(*outer);
-            if (*outer != nullptr) {
-                delete *outer;
-                *outer = nullptr;
-            }
-        }
-    }
-
-    // Destroy every reslist in reverse construction order.
-    factoryListDtor(&field_0xC28);
-    factoryListDtor(&field_0xC08);
-    factoryListDtor(&field_0xBC8);
-    factoryListDtor(&field_0xBE8);
-    factoryListDtor(&field_0xB88);
-    factoryListDtor(&field_0xB68);
-    factoryListDtor(&field_0xB48);
-    factoryListDtor(&field_0xB28);
-    factoryListDtor(&field_0xBA8);
-    factoryListDtor(&mObjList);
-    field_0x20.clearCounters();
-    field_0xC48.destroy();
-    gflagClearAll();
-
-    // Drain the queue firing FactoryEvent4, then destroy the queue list.
-    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
-         it != field_0xC80.end(); ++it) {
-        (*it)->FactoryEvent4();
-    }
-    __dt__800B18CC((reslist<cf::CfObject*>*)&field_0xC80);
-}
-#pragma dont_inline reset  // noinline-ok: closes the block above
-
-// us-800b9678 - scanBattleReady
-// Battle-readiness scan over the B28 object list: resolve each node payload
-// to its container, skip blocked ones (flag bits / slot-0x1D status), then
-// depending on the container's 0x15F0 type id either run the not-in-battle
-// checks (returning success when one passes) or the in-battle dispatch chain
-// comparing the slot-0x5B float against the shared threshold. On full-scan
-// failure a retry counter at singleton+0xD0E is bumped (up to 2).
-int scanBattleReady() {
-    // rlwinm field masks: bits [9,9] / [27,27] (MSB-numbered).
-    if ((gmGameFlags & 0x400000) != 0) {
-        CfRes_callFunc_68254();
-    }
-    if ((gmPauseFlags & 0x10) != 0 && gflagGateMask8() != 0) {
-        return 0;
-    }
-    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
-    if (inst->field_0xCA0 != 0) {
-        inst->field_0xCA0->UpdatePartyState(sReslistGaugeA);
-    }
-    reslist<cf::CfObject*>* list = getReslistB48();
-    float threshold = 0.0f;
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        cf::CfObjectEne* obj = getEffOwner__(*it);
-        if (obj == 0) {
-            continue;
-        }
-        if (((obj->mFlags68 & 0x40) != 0) || ((obj->mFlags68 & 0x20) != 0)) {
-            continue;
-        }
-        if (obj->CfObject_isMoveActiveNow() != 0) {
-            continue;
-        }
-        // Type-id gate: stages preset their stage flag to 1 and clear it when
-        // every earlier stage failed and the id doesn't match this stage.
-        if (!obj->isNamed4to8()) {
-            // Not in battle: movable, idle and without a target.
-            if ((obj->field_0x6C & 2) != 0 || (obj->mFlags68 & 0x100000) == 0 || (obj->field_0x6C & 1) == 0 || obj->CfObject_checkSubReady() != 0) {
-                continue;
-            }
-            if (obj->mTarget[0] != 0) {
-                continue;
-            }
-        } else {
-            if (obj->CfObject_forwardSubObject() != 0) {
-                continue;
-            }
-            if (obj->CfObject_checkSubReady() != 0 && threshold == obj->CfObject_getProgressLow()) {
-                continue;
-            }
-        }
-        return 0;
-    }
-    // Retry-counter bump: success (1) when saturated, otherwise bump and fail.
-    int ret = 1;
-    u16 cnt = inst->field_0xD0E;
-    if (cnt < 2) {
-        inst->field_0xD0E = cnt + 1;
-        ret = 0;
-    }
-    return ret;
-}
-
-// ---------------------------------------------------------------------------
-// us-800b71a4 / us-800b50a4 / us-800b8e40 / us-800b4354 / us-800b379c
 
 // us-800b71a4 - applyProximitySpeed
 // Entries are skipped while busy (testObj64bit16) or while the global cam flag
@@ -2394,7 +1568,6 @@ int scanBattleReady() {
 // ml::CVec3 local emits an out-of-line ctor call that retail lacks.
 // Residual: apply/objPos colour swapped (retail apply=r29, objPos=r31);
 // declaration order and eval order were tried without effect.
-#pragma dont_inline on  // noinline-ok: retail calls reslist<CfObject*>::begin/end and the inline CfObject flag tests out of line here (removing the pair changes code)
 void UnkClass_805764CC::applyProximitySpeed(cf::CfObject* partner,
                               reslist<cf::CfObject*>* list, int flag, float limit) {
     reslist<cf::CfObject*>::iterator it = list->begin();
@@ -2434,253 +1607,414 @@ void UnkClass_805764CC::applyProximitySpeed(cf::CfObject* partner,
         }
     }
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
-
-// us-800b8e40 - tickObjectLists
-// Per-frame refresh over the object reslist: each payload is gated by flag
-// bits and the game-manager state, driven through its slot-0x60/0x64 callbacks
-// or the BBC0C sub-record volume check, and finally re-filed via the event
-// queue walk plus removeManagedObject when flagged.
-// Regalloc notes: non-loop callee-saveds are handed out descending from r31
-// in definition order (gmActive=r31, cur=r30, instField=r29), and part A is
-// written inverted ((f68 & 0x40) == 0 first) so MWCC keeps the unk18/rewind
-// path as fallthrough ahead of the 0x4CF00/unk19 branch target.
-void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
-    tickSpeedPass(arg);
-    refreshCamItems(this);
-    CfRes_getScene()->findCamera(-1);
-    s32 gmActive = cf::CfGameManager::getEffectFlagState();
-    maybeNullThenFlag(0);
-    reslist<cf::CfObject*>::iterator it;
-    ResInfoTable* instField;
-    instField = CfRes_getInstanceField();
-    if (instField != 0) {
-        instField->initHighGrid();
+// us-800b7414 - refresh the two proximity lists from the tracked target.
+void refreshCamItems(UnkClass_805764CC* mgr) {
+    if (gflagHasMask(4) == 0) return;
+    if (cf::CfGameManager::isSceneLoading() != 0) return;
+    cf::CfGameManager::updatePlayerContainers(0);
+    cf::CfObject* partner = findObjectById(mgr->field_0xCF4);
+    float limit = mgr->field_0xCF8;
+    if (partner != 0) {
+        mgr->applyProximitySpeed(partner, &mgr->field_0xB48, 1, limit);
+        mgr->applyProximitySpeed(partner, &mgr->field_0xB68, 1, limit);
     }
-
-    float one = 1.0f;
-    it = mObjList.begin();
-    while (it != mObjList.end()) {
-        reslist<cf::CfObject*>::iterator prev = it;
-        cf::CfObject* data = *it;
-        ++it;
-        u32 key = 0;
-        if (it != mObjList.end()) {
-            key = (*it)->field_0x74;
-        }
-
-        if ((data->unk64 & 0x200) != 0 || gmActive != 0) {
-            u32 f68 = data->mFlags68;
-            if ((f68 & 0x40) == 0) {
-                if ((data->unk64 & 0x4) == 0 || other == 0) {
-                    data->CfObject_runMoveUpdate();
-                    // When the next entry's key lookup fails, rewind the
-                    // cursor so the (unchanged) node is visited again.
-                    if (key != 0 && findWorkById((int)key) == 0) {
-                        it = ++prev;
-                    }
-                }
-            } else if ((f68 & 0x20) != 0) {
-                if ((data->unk64 & 0x100) != 0 && static_cast<cf::CfObjectMove*>(data)->mTarget[0] != 0) {
-                    static_cast<cf::CfObjectMove*>(data)->mTarget[0]->tickAnimFrame();
-                }
-                data->CfObject_updateMoveRate();
-            }
-        }
-
-        if ((data->mFlags68 & 0x20) != 0) {
-            cf::CfObjectMove* sub = func_800BBC0C(data);
-            if (sub != 0 && sub->mSubObj98 != 0) {
-                if ((sub->mFlags68 & 0x800) == 0) {
-                    if (sub->CfObject_getProgressLow() >= one) {
-                        data->mFlags68 &= ~0x20;
-                    } else {
-                        sub->setMoveSpeed(20.0f);
-                    }
-                }
-            } else {
-                data->mFlags68 &= ~0x20;
-            }
-        } else if ((data->mFlags68 & 0x40) != 0) {
-            // Notify every queued factory event about this object, then remove it.
-            for (reslist<cf::IFactoryEvent*>::iterator q = field_0xC80.begin(); q != field_0xC80.end(); ++q) {
-                (*q)->FactoryEvent2(data);
-            }
-            removeManagedObject(data);
-        }
-    }
-
-    refreshPartyStatus();
-    if (gflagGateMask8()) {
-        maybeNullThenFlag(1);
-    }
-    cf::CfObject* probe = firstReslistBA8();
-    if (probe != 0) {
-        if (probe->CfObject_isMoveActiveNow()) {
-            scanAcquireTarget(arg);
-        }
-    }
-    syncPlayerSubMgr();
-    if (probe != 0) {
-        static_cast<cf::CfObjectMap*>(probe)->refreshRegion();
-    }
-    if (instField != 0) {
-        if (cf::CfGameManager::isSceneLoading() == 0 &&
-            (gmPauseFlags & 0x4000000) == 0) {
-            instField->tickIfFlagged();
-        }
-    }
-    // Count nodes in the BEC list head (sentinel-terminated circular chain).
-    sBecListNodeCount = field_0xBE8.size();
 }
 
-// us-800b4354 - removeManagedObject
-// Remove an object: clear it from the game manager and its three sub-managers,
-// run the type-specific teardown (id lookup / voice-key release), notify every
-// queued factory event, then re-file the object into the matching reslists.
-#pragma dont_inline on  // noinline-ok: retail calls the reslist<CfObject*> iterator members (ctor, operator*) out of line here and emits them right after the callers (removing the pair changes code)
-void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
+UnkClass_805764CC* getGameMgr() { return getInstance(); }
+
+reslist<cf::CfObject*>* getListB28() { return &getInstance()->field_0xB28; }
+
+// Singleton reslist addressors and first-item helpers.
+reslist<cf::CfObject*>* getReslistB48() { return &getInstance()->field_0xB48; }
+
+reslist<cf::CfObject*>* getReslistB68() { return &getInstance()->field_0xB68; }
+
+reslist<cf::CfObject*>* getReslistB88() { return &getInstance()->field_0xB88; }
+
+reslist<cf::CfObject*>* getReslistBE8() { return &getInstance()->field_0xBE8; }
+
+reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
+
+reslist<cf::CfObject*>* getReslistC08() { return &getInstance()->field_0xC08; }
+
+// Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
+// result + handle to the forwarder (retail: handle in r4).
+reslist<cf::TboxInfo>* getReslistC48();
+
+// us-800b23c0 - resetTboxThenMask: run the list/state init via
+// rebuildTboxPool, then clear the 0x100 mask bit via walkReslistByMask.
+reslist<cf::TboxInfo>* getReslistC48();
+reslist<cf::TboxInfo>* getReslistC48() { return &getInstance()->field_0xC48; }
+
+reslist<cf::CfObject*>* prepareReslistC28() {
+    UnkClass_805764CC* obj = getInstance();
+    obj->rebuildReslistC28();
+    return &obj->field_0xC28;
+}
+
+reslist<cf::CfObject*>* prepareReslistArg(int id) {
+    UnkClass_805764CC* obj = getInstance();
+    obj->fillReslistC28(id);
+    return &obj->field_0xC28;
+}
+
+// us-800b765c - reslistFirstItem
+// Reset an object-list-backed reslist: bail (return 0) when the guard says
+// the manager is busy; otherwise take the game manager's first item, and if
+// it passes testObj68bit6, re-bind it via reslistFindObj; otherwise fall back
+// to restarting the iteration and returning the raw first item.
+cf::CfObject* reslistFirstItem(reslist<cf::CfObject*>* list) {
+    if (list->empty()) {
+        return 0;
+    }
+    cf::CfObject* item = *list->begin();
+    if (item->testObj68bit6() != 0) {
+        return reslistFindObj(list, item);
+    }
+    return *list->begin();
+}
+
+// us-800b76f0 - reslistFindObj
+// Locate `obj` in the object list (walk via findListNode between two fresh
+// iterators), then double-check it against two more iterator snapshots
+// (followIterNext advances the found node) before extracting the matched
+// entry. A valid entry is re-bound through a recursive call.
+cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
+    if (obj == 0) {
+        return 0;
+    }
+    reslist<cf::CfObject*>::iterator it = std::find(list->begin(), list->end(), obj);
+    cf::CfObject* next = 0;
+    if (it != list->end() && ++it != list->end()) {
+        next = *it;
+    }
+    if (next != 0 && next->testObj68bit6()) {
+        return reslistFindObj(list, next);
+    }
+    return next;
+}
+
+// us-800b77e0 - findWorkById
+// Binary search over the sorted ring buffer at singleton+0x20 by the key
+// returned from get_u32_74__17UnkClass_805764CCFv; boundary elements are checked before the
+// (unsigned) range rejection, then the classic lo/hi bisection runs.
+cf::CfObject* UnkClass_805764CC::findWorkById(int id) {
+    if (id == 0) {
+        return 0;
+    }
+    UnkClass_805764CC* inst = ::getInstance();
+    ObjectRing* ctx = &inst->field_0x20;
+    int lo = 0;
+    unsigned long count = ctx->size();
+    ctx->capacity();
+    if (count == 0) {
+        return 0;
+    }
+    cf::CfObject* entry = (*ctx)[0];
+    if (entry->get_u32_74() == (u32)id) {
+        return entry;
+    }
+    if ((u32)id < entry->get_u32_74()) {
+        return 0;
+    }
+    entry = (*ctx)[(int)count - 1];
+    if (entry->get_u32_74() == (u32)id) {
+        return entry;
+    }
+    if ((u32)id > entry->get_u32_74()) {
+        return 0;
+    }
+    int hi = (int)count;
+    while (lo <= hi) {
+        int mid = (lo + hi) >> 1;
+        entry = (*ctx)[mid];
+        int delta = (int)((u32)id - entry->get_u32_74());
+        if (delta == 0) {
+            return entry;
+        }
+        if (delta < 0) {
+            hi = mid - 1;
+        }
+        // Retail re-tests the same delta with a >= guard (blt-skip form).
+        if (delta >= 0) {
+            lo = mid + 1;
+        }
+    }
+    return 0;
+}
+
+cf::CfObject* resetMgrReslist() { return reslistFirstItem(&getInstance()->mObjList); }
+
+// us-800b7978 - gmInsertObject
+// Wrapper: fetch the singleton and insert obj into it via reslistFindObj.
+cf::CfObject* gmInsertObject(cf::CfObject* obj) {
+    return reslistFindObj(&getInstance()->mObjList, obj);
+}
+
+// us-800b79ac - findObjectById (singleton lookup + flag check)
+cf::CfObject* findObjectById(int id) {
+    UnkClass_805764CC* obj = getInstance();
+    cf::CfObject* result = obj->findWorkById(id);
+    bool valid = false;
+    if (result != 0 && result->testObj68bit6() == 0) {
+        valid = true;
+    }
+    return valid ? result : 0;
+}
+
+// Entry swap through a float-view temp: the value word moves via lfs/stfs.
+// us-800b7a1c - walkListByItemId
+// Raises CfObjectPc::setupFrame on every listed player object whose data index
+// matches itemId.
+void walkListByItemId(u32 itemId, u32 frame) {
+    getGlobalU32_40F4();
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+        cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
+        if (itemId == pc->getDataIndex()) {
+            pc->setupFrame(frame);
+        }
+    }
+}
+
+void copyTboxFromObj(cf::CfObjectTbox* obj) {
+    if (obj != 0) {
+        allocTboxEntry(getReslistC48(), obj->getTboxInfo());
+    }
+}
+
+// us-800b7b34 - allocTboxEntry
+// Allocates the first free pool slot of the TboxInfo reslist (link word == 0),
+// copies the payload record in, then links the slot at the head of the list.
+void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
+    s32 index = 0;
+    u32 off = 0;
+    s32 count;
+    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr; // r9: loaded before the loop
+    count = list->mCapacity;                 // r8: loaded once
+    while (index < count) {
+        // Empty slot claimed by this insert: its link word is still null.
+        // Pool base re-read every iteration (retail reloads +0x2c in the loop).
+        if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
+            break;
+        }
+        off += 0x24;
+        index++;
+    }
+    // Base is re-read after the search (retail reloads +0x2c a second time).
+    _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
+    cf::TboxInfo* dst = &slot->mItem;
+    if (dst != 0) {
+        // reslist setItem wraps the payload copy in try/catch; under C++
+        // exceptions the inlined guard makes MWCC emit the unwinder sp-save
+        // (stw r1) inside the copy's scheduling window.
+        try {
+            dst->field_00 = src->field_00;
+            dst->field_04.x = src->field_04.x;
+            dst->field_04.y = src->field_04.y;
+            dst->field_04.z = src->field_04.z;
+            dst->field_10 = src->field_10;
+            dst->field_14 = src->field_14;
+            dst->field_18 = src->field_18;
+            dst->field_1A = src->field_1A;
+            dst->field_1B = src->field_1B;
+        } catch (...) {
+            throw;
+        }
+    }
+    slot->mNext = sentinel;
+    // Retail reloads sentinel->prev instead of CSE-ing it.
+    slot->mPrev = sentinel->mPrev;
+    sentinel->mPrev->mNext = slot;
+    sentinel->mPrev = slot;
+}
+
+// us-800b7bfc - fetch the node list, run the teardown dtor, then
+// pass (list, handle, 0x14) to the binder helper. CfRes_getAllocHandle is declared
+// via the TU-wide extern (see line 59 family).
+void rebuildTboxPool() {
+    reslist<cf::TboxInfo>* obj = getReslistC48();
+    obj->destroy();
+    obj->reserve(CfRes_getAllocHandle(), 0x14);
+}
+
+// us-800b7c40 - removeTboxById
+// Iterate the TboxInfo reslist at singleton->field_0xC48; for each node whose
+// data's first word equals obj->get_u32_74(), erase that node and return.
+void removeTboxById(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
-    if (cf::CfGameManager::getCameraDataBlock() != 0 &&
-        cf::CfGameManager::getCameraDataBlock()->getTarget() == obj) {
-        cf::CfGameManager::getCameraDataBlock()->setTarget(0);
-    }
-    CfCamEventManager* camMgr = CfCamEventManager::getInstance();
-    if (camMgr != 0) {
-        for (int i = 0; i < 3; i++) {
-            cf::CfCam* slot = camMgr->getSlot(i);
-            if (slot != 0 && slot->getTarget() == obj) {
-                slot->setTarget(0);
-            }
-        }
-    }
-    if (obj->getBit1_64()) {
-        s16 id = static_cast<cf::CfObjectMove*>(obj)->getSubB0FieldE();
-        CfRes_decResRefByHandle(obj->getDataIndex());
-        if (id >= 0) {
-            CfRes_decTblRefByIdx(id);
-        }
-    } else if (obj->testObj64bit31()) {
-        CfRes_decResRefByHandle(obj->getDataIndex());
-    } else if (obj->getBit2_64()) {
-        // Recover the enclosing container (obj sits at +0x3E9C within it).
-        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
-        bool busy = container->CActorParam_isBattleLocked() != 0 || container->testObj6Cbit27() != 0;
-        if (!busy) {
-            CPartsChange_TeardownContainer(container, 1);
+    UnkClass_805764CC* singleton = getInstance();
+    for (reslist<cf::TboxInfo>::iterator it = singleton->field_0xC48.begin(); it != singleton->field_0xC48.end();) {
+        if ((*it).field_00 == obj->get_u32_74()) {
+            singleton->field_0xC48.erase(it);
+            return;
         } else {
-            if (container->relaySubB0Slot60() >= 0) {
-                CfSoundMan_StopSoundSlots(container->relaySubB0Slot60(), container->get_u32_74(), 0xa);
-            }
-            cf::CfPartyInfo* voice = lookupCA0By45C0(container);
-            if (voice != 0 && voice->FindVoiceIndex(container->get_u32_74()) >= 0) {
-                CPartsChange_ResetBattleEntry(container, 0, 0);
-            }
+            it++;
         }
-    }
-    // Drain the factory-event queue, firing each payload's remove callback.
-    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
-         it != field_0xC80.end(); ++it) {
-        (*it)->FactoryEvent2(obj);
-    }
-    unlinkMatchingNode(&mObjList, obj);
-    fileObjIntoReslist(obj);
-    removeRingEntry(&field_0x20, &obj);
-    if (obj != 0) {
-        delete obj;
     }
 }
 
-// us-800b379c - fileObjectIntoPools
-// File an object into the singleton: route by type into the matching pool
-// list (with the game-manager iterator scan building insertion templates),
-// register the sort key in the ring buffer, then dispatch through the type
-// cascade into the destination reslists.
-u32 UnkClass_805764CC::fileObjectIntoPools(cf::CfObject* obj) {
-    u8 flag;
+// us-800b7d30 - scanTboxByXY
+// Scan the TboxInfo list (rebuild trigger) for a free entry matching both language bytes and
+// spawn a voice/actor object from it; the spawn result is written back over
+// the consumed entry.
+void scanTboxByXY() {
+    UnkClass_805764CC* ctx = getInstance();
+    u16 langA = getGlobalU16_3E42();
+    u16 langB = getGlobalU16_3E44();
+    for (reslist<cf::TboxInfo>::iterator it = ctx->field_0xC48.begin(); it != ctx->field_0xC48.end(); it++) {
+        // Each failed guard continues to the iterator advance.
+        if ((*it).field_00 != 0) {
+            continue;
+        }
+        if (langA != (*it).field_1A) {
+            continue;
+        }
+        if (langB != (*it).field_1B) {
+            continue;
+        }
+        cf::TboxInfo* nVol = &*it;
+        cf::TboxInfo* nPos = &*it;
+        cf::TboxInfo* nRow = &*it;
+        cf::TboxInfo* nTag = &*it;
+        cf::CfObjectTbox* obj = spawnVoiceActor(nTag->field_14, nRow->field_18, &nPos->field_04, nVol->field_10);
+        // Retail uses the spawn result without a null guard.
+        obj->CfObject_setMoveTargetVec(&(*it).field_04);
+        obj->CfObject_setMoveHeadAngle((*it).field_10);
+        obj->CfObject_setObjScale(1.5f);
+        obj->maskField_6C(0x20000000, 1);
+        obj->setMoveSpeedGated(20.0f);
+        (*it).field_00 = obj->get_u32_74();
+    }
+}
 
-    if (obj->testObj64bit9()) {
-        mObjList.push_front(obj);
-    } else if (obj->getBit1_64()) {
-        // Scan the game-manager list once, remembering the position after
-        // the last object of each family; a node of neither family ends the
-        // scan.
-        reslist<cf::CfObject*>::iterator itMain(nullptr);
-        reslist<cf::CfObject*>::iterator itOther(nullptr);
-        for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
-            cf::CfObject* node = *it++;
-            if (node->testObj64bit9()) {
-                itMain = it;
-            } else if (node->getBit1_64()) {
-                itOther = it;
-            } else {
-                break;
+// us-800b7f08 - evictTboxOverflow
+// When the TboxInfo reslist holds >= 0x14 entries, file the object owning
+// the oldest entry (if its id still resolves) and erase that entry.
+void evictTboxOverflow() {
+    UnkClass_805764CC* ctx = getInstance();
+    if (ctx->field_0xC48.size() < 0x14) {
+        return;
+    }
+    reslist<cf::TboxInfo>::iterator it = ctx->field_0xC48.begin();
+    if ((*it).field_00 != 0) {
+        // Retail forwards the lookup result in r3 straight into gmFileObject.
+        cf::CfObject* hit = findObjectById((*it).field_00);
+        if (hit != 0) {
+            gmFileObject(hit);
+        }
+    }
+    ctx->field_0xC48.erase(it);
+}
+
+cf::CfObject* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
+
+cf::CfObject* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
+
+cf::CfObject* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
+
+cf::CfObject* firstReslistB88() { return reslistFirstItem(&getInstance()->field_0xB88); }
+
+cf::CfObject* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_0xBE8); }
+
+cf::CfObject* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
+
+cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
+
+cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
+
+// us-800b7f9c - Count nodes
+// Retail assigns head=r5/cur=r4. Winning shape: declare cur BEFORE head
+// (uninitialized) so head's vreg is born after cur's, giving head the
+// higher register r5 (retail lwz r5,4(r3); lwz r4,0(r5); cmpl r4,r5).
+// from findObjB28ById/findObjB48ById; without this the -ipa pass folds them in.
+cf::CfObject* nextReslistB28(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    cf::CfObject* next = reslistFindObj(&ctx->field_0xB28, obj);
+    // Retail returns the next entry in r3 (kept from reslistFindObj).
+    return next;
+}
+
+cf::CfObject* nextReslistB48(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    cf::CfObject* next = reslistFindObj(&ctx->field_0xB48, obj);
+    // Retail returns the next entry in r3 (kept from reslistFindObj).
+    return next;
+}
+
+cf::CfObject* insertReslistB68(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    // Retail leaves the next entry in r3 (kept from reslistFindObj).
+    return reslistFindObj(&ctx->field_0xB68, obj);
+}
+
+cf::CfObject* insertReslistB88(cf::CfObject* obj) {
+    UnkClass_805764CC* mgr = getInstance();
+    return reslistFindObj(&mgr->field_0xB88, obj);
+}
+
+// extern "C": retail symbol is the unmangled name (see reloc fix in hexdiff).
+cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    // Return whatever reslistFindObj left in r3 (retail has no explicit return
+    // materialization -- keep the call result live as the function result).
+    return reslistFindObj(&ctx->field_0xBE8, obj);
+}
+
+// us-800b8218 - Add CfObject to reslist at field_0xBC8
+cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    return reslistFindObj(&ctx->field_0xBC8, obj);
+}
+
+// us-800b8250 - Add CfObject to reslist at field_0xBA8
+cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    return reslistFindObj(&ctx->field_0xBA8, obj);
+}
+
+// us-800b8288 - Add CfObject to reslist at field_0xC08
+cf::CfObject* insertReslistC08(cf::CfObject* obj) {
+    UnkClass_805764CC* ctx = getInstance();
+    return reslistFindObj(&ctx->field_0xC08, obj);
+}
+
+// us-800b82c0: while the effect system is up, every effect in the BE8 pool
+// (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
+// released resource (IResInfo passes the entry's +0x10 handle).
+extern "C" void walkReslistBE8vt(void* bound) {
+    if (cf::CfGameManager::getResetDataPtr() == 0) {
+        return;
+    }
+    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(firstReslistBE8());
+    while (eff != 0) {
+        eff->detachBoundO_(static_cast<u8*>(bound));
+        eff = static_cast<cf::CfObjectEff*>(nextReslistBE8(eff));
+    }
+}
+
+// us-800b8334 - triggerObjsByType
+// Walks the two object lists (getReslistB48 then getReslistB68); every object
+// whose type id equals arg gets CfObjectMove::relaySubB0Slot28.
+void triggerObjsByType(s32 arg) {
+    if (arg < 0) {
+        return;
+    }
+    for (s32 i = 0; i < 2; i++) {
+        reslist<cf::CfObject*>* list = i != 0 ? getReslistB68() : getReslistB48();
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
+            cf::CfObjectMove* object = static_cast<cf::CfObjectMove*>(*it);
+            if (arg == CfObjectMove_getSubB0FieldC(object)) {
+                object->relaySubB0Slot28();
             }
         }
-        // Insert after the last same-family object (or append when the scan
-        // found none).
-        if (itOther != reslist<cf::CfObject*>::iterator(nullptr)) {
-            mObjList.insert(itOther, obj);
-        } else if (itMain != reslist<cf::CfObject*>::iterator(nullptr)) {
-            mObjList.insert(itMain, obj);
-        } else {
-            poolInsertThunk(&mObjList, obj);
-        }
-    } else {
-        poolInsertThunk(&mObjList, obj);
     }
-
-    // Register in the sorted ring buffer, then route into the reslists.
-    // Single-exit else-if chain matches retail's shared return tail.
-    flag = 0;
-    ringInsertSorted(&field_0x20, &obj, &flag);
-    if (obj->getBit1_64()) {
-        poolInsertThunk(&field_0xB28, obj);
-    } else if (obj->testObj64bit8()) {
-        poolInsertThunk(&field_0xC08, obj);
-    } else if (obj->getBit2_64()) {
-        poolInsertThunk(&field_0xB48, obj);
-    } else if (obj->testFlag64b3()) {
-        poolInsertThunk(&field_0xB68, obj);
-    } else if (obj->testObj64bit7()) {
-        poolInsertThunk(&field_0xB88, obj);
-    } else if (obj->testObj64bit5() || obj->testObj64bit6()) {
-        poolInsertThunk(&field_0xBE8, obj);
-    } else if (obj->testObj64bit15() || obj->testObj64bit14()) {
-        poolInsertThunk(&field_0xBC8, obj);
-    } else if (obj->testObj64bit9()) {
-        poolInsertThunk(&field_0xBA8, obj);
-    }
-    return 1;
 }
+
 #pragma dont_inline reset  // noinline-ok: closes the block above
-
-// ------------------------------------------------------------------
-// us-800b4660 - removeRingEntry
-// Index of the entry equal to *itemPtr, searched from the tail, or -1.
-static inline s32 findRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) { // name-guess
-    for (s32 i = ring->unkB00 - 1; i >= 0; i--) {
-        if (ring->unkAF8[(ring->unkAFC + i) % ring->unkB04] == *itemPtr) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// Remove the entry equal to *itemPtr from the sorted ring buffer,
-// compacting from whichever side of the removal point is closer.
-// Returns the removed index, or -1 when not found.
-s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) {
-    s32 idx = findRingEntry(ring, itemPtr);
-    if (idx == -1) {
-        return idx;
-    }
-    ring->erase(idx);
-    return idx;
-}
 
 // True when any object of the C08 list is inside the collision volume.
 // name-guess: inlined in retail
@@ -2930,11 +2264,322 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     return b64;
 }
 
-// us-800b98e0 - scanBattleObjects
-// Timer accumulator + world scan. Lapses to 1 once the shared accumulator
-// passes its threshold; otherwise walks the object list: objects near the
-// player (or failing their status gates with <4 processed) return 0.
-s32 gflagGateMask8();
+// us-800b8cc8 - refreshPartyStatus
+// Per-party-member status refresh: for each occupied slot with a valid id,
+// copy the source word into the status controller and either reset it (when
+// the progress value reached the threshold or the lookup failed) or fire the
+// trigger sub-object; finally mark the controller reloaded.
+// extern "C": retail exports this helper under the unmangled name.
+void refreshPartyStatus() {
+    if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isTimerActive() != 0) {
+        return;
+    }
+    cf::CtrlObjectParamPartyIds* ids = &CtrlObjectParam_GetSlotTableBase()->ids;
+    float threshold = 0.0f;
+    for (int i = 0; i < 6; i++) {
+        s32 slotVal = ids->arr2[i];
+        if (0 >= slotVal) continue;
+        if (13 < slotVal) continue;
+        cf::CtrlObjectParamEntry* chr = CtrlObjectParam_GetCharEntry((u16)slotVal);
+        u32 src = *chr->mParam.cf::CActorState::unk4->getStateData();
+        if (testActorStatus(&chr->mParam, &src, 0x1c) != 0 || chr->mParam.CActorParam_getHp() <= threshold) {
+            chr->mParam.CActorParam_resetActorState(1);
+            chr->mParam.CActorParam_setupActorState();
+            chr->mParam.CActorParam_refreshBattleStatus();
+        } else if (chr->mParam.CBattleState_isStatusActive(0x35) == 0) {
+            chr->mParam.CBattleState_setBattleParam(0x35);
+        }
+        chr->mParam.CActorParam_updateTick(1, CfRes_getScene()->getFrameDelta());
+    }
+}
+
+// us-800b8e40 - tickObjectLists
+// Per-frame refresh over the object reslist: each payload is gated by flag
+// bits and the game-manager state, driven through its slot-0x60/0x64 callbacks
+// or the BBC0C sub-record volume check, and finally re-filed via the event
+// queue walk plus removeManagedObject when flagged.
+// Regalloc notes: non-loop callee-saveds are handed out descending from r31
+// in definition order (gmActive=r31, cur=r30, instField=r29), and part A is
+// written inverted ((f68 & 0x40) == 0 first) so MWCC keeps the unk18/rewind
+// path as fallthrough ahead of the 0x4CF00/unk19 branch target.
+void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
+    tickSpeedPass(arg);
+    refreshCamItems(this);
+    CfRes_getScene()->findCamera(-1);
+    s32 gmActive = cf::CfGameManager::getEffectFlagState();
+    maybeNullThenFlag(0);
+    reslist<cf::CfObject*>::iterator it;
+    ResInfoTable* instField;
+    instField = CfRes_getInstanceField();
+    if (instField != 0) {
+        instField->initHighGrid();
+    }
+
+    float one = 1.0f;
+    it = mObjList.begin();
+    while (it != mObjList.end()) {
+        reslist<cf::CfObject*>::iterator prev = it;
+        cf::CfObject* data = *it;
+        ++it;
+        u32 key = 0;
+        if (it != mObjList.end()) {
+            key = (*it)->field_0x74;
+        }
+
+        if ((data->unk64 & 0x200) != 0 || gmActive != 0) {
+            u32 f68 = data->mFlags68;
+            if ((f68 & 0x40) == 0) {
+                if ((data->unk64 & 0x4) == 0 || other == 0) {
+                    data->CfObject_runMoveUpdate();
+                    // When the next entry's key lookup fails, rewind the
+                    // cursor so the (unchanged) node is visited again.
+                    if (key != 0 && findWorkById((int)key) == 0) {
+                        it = ++prev;
+                    }
+                }
+            } else if ((f68 & 0x20) != 0) {
+                if ((data->unk64 & 0x100) != 0 && static_cast<cf::CfObjectMove*>(data)->mTarget[0] != 0) {
+                    static_cast<cf::CfObjectMove*>(data)->mTarget[0]->tickAnimFrame();
+                }
+                data->CfObject_updateMoveRate();
+            }
+        }
+
+        if ((data->mFlags68 & 0x20) != 0) {
+            cf::CfObjectMove* sub = func_800BBC0C(data);
+            if (sub != 0 && sub->mSubObj98 != 0) {
+                if ((sub->mFlags68 & 0x800) == 0) {
+                    if (sub->CfObject_getProgressLow() >= one) {
+                        data->mFlags68 &= ~0x20;
+                    } else {
+                        sub->setMoveSpeed(20.0f);
+                    }
+                }
+            } else {
+                data->mFlags68 &= ~0x20;
+            }
+        } else if ((data->mFlags68 & 0x40) != 0) {
+            // Notify every queued factory event about this object, then remove it.
+            for (reslist<cf::IFactoryEvent*>::iterator q = field_0xC80.begin(); q != field_0xC80.end(); ++q) {
+                (*q)->FactoryEvent2(data);
+            }
+            removeManagedObject(data);
+        }
+    }
+
+    refreshPartyStatus();
+    if (gflagGateMask8()) {
+        maybeNullThenFlag(1);
+    }
+    cf::CfObject* probe = firstReslistBA8();
+    if (probe != 0) {
+        if (probe->CfObject_isMoveActiveNow()) {
+            scanAcquireTarget(arg);
+        }
+    }
+    syncPlayerSubMgr();
+    if (probe != 0) {
+        static_cast<cf::CfObjectMap*>(probe)->refreshRegion();
+    }
+    if (instField != 0) {
+        if (cf::CfGameManager::isSceneLoading() == 0 &&
+            (gmPauseFlags & 0x4000000) == 0) {
+            instField->tickIfFlagged();
+        }
+    }
+    // Count nodes in the BEC list head (sentinel-terminated circular chain).
+    sBecListNodeCount = field_0xBE8.size();
+}
+
+// Empty manager hooks; retail callers pass the singleton (bl getInstance first).
+void UnkClass_805764CC::factoryEventNopA() {}
+
+void UnkClass_805764CC::factoryEventNopB() {}
+
+// Target us-800b9120: registerFactoryEvent(self, event)
+// Ensure the reslist pool @ field_0xC80 is set up, then look for an existing
+// node whose data pointer equals `event`; if none, claim the first empty
+// pool slot (entry[0]==0) and insert a new node holding `event` before the
+// sentinel (head).
+void UnkClass_805764CC::registerFactoryEvent(cf::IFactoryEvent* event) {
+    if (event == 0) {
+        return;
+    }
+    ensureFactoryPool();
+    for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin(); it != field_0xC80.end(); ++it) {
+        if (*it == event) {
+            return; // already registered
+        }
+    }
+    field_0xC80.push_back(event);
+}
+
+// us-800b91fc - unlinkFactoryById
+void UnkClass_805764CC::unlinkFactoryById(cf::IFactoryEvent* event) {
+    field_0xC80.remove(event);
+}
+
+// us-800b923c - lookupWorkAtAddr
+// Checks if an address is aligned and within a valid range [0x80000000, 0x93800000),
+// then looks up the singleton and calls singleton.findWorkById(*(this+0x74)).
+// Returns 1 if the check passes and findWorkById returns non-zero, else 0.
+int lookupWorkAtAddr(cf::CfObject* obj) {
+    // Retail computes the singleton address once here (dominating the checks)
+    // and reuses it for the findWorkById call below.
+    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
+
+    // Check alignment: low 2 bits must be 0, and address must be in [0x80000000, 0x93800000)
+    u32 a = (u32)obj;
+    if ((a & 3) != 0 || 0x80000000 > a || 0x93800000 <= a) {
+        return 0;
+    }
+
+    u32 val = obj->field_0x74;
+    return inst->findWorkById(val) != 0;
+}
+
+// us-800b92e8 - lookupCA0ById
+// Singleton accessor, then CPartsChange_FindActorById(field_0xCA0, id);
+// 0 when field_0xCA0 is NULL.
+cf::CfPartyInfo* lookupCA0ById(u32 id) {
+    cf::CfPartyInfo* result = NULL;
+
+    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
+    if (ca0 != NULL) {
+        result = ca0->FindActorById(id);
+    }
+
+    return result;
+}
+
+// us-800b9380 - lookupCA0By45C0
+// Same singleton pattern as lookupCA0ById, but reads a u16 from
+// this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
+cf::CfPartyInfo* lookupCA0By45C0(cf::CfObjectEne* obj) {
+    u16 id = obj->field_0x45c0;
+    cf::CfPartyInfo* result = NULL;
+
+    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
+    if (ca0 != NULL) {
+        result = ca0->FindActorById(id);
+    }
+
+    return result;
+}
+
+// us-800b9418 - lookupCA0BySelf
+// Singleton accessor + field_0xCA0 lookup, then calls CPartsChange_FindActorByObj(field_0xCA0, this).
+cf::CfObjectActor* lookupCA0BySelf(cf::CfObjectEne* obj) {
+    cf::CfObjectActor* result = NULL;
+
+    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
+    if (ca0 != NULL) {
+        result = ca0->FindActorByObj(obj);
+    }
+
+    return result;
+}
+
+// Target us-800b94b0 / us-800b9594: findObjB28ById / findObjB48ById
+// Walk an object list (head via firstReslistB28/firstReslistB48, advance via
+// nextReslistB28/nextReslistB48); when an entry's +0x8C id matches, resolve it
+// through MapFx_ResolveOwner and return. Each step re-runs the inlined singleton
+// init guard.
+cf::CfObjectActor* findObjB28ById(s32 id) {
+    if (id == 0) {
+        return 0;
+    }
+    UnkClass_805764CC::getInstance();
+    cf::CfObject* obj = firstReslistB28();
+    while (obj != 0) {
+        if (id == obj->unk8C_3) {
+            return MapFx_ResolveOwner(obj);
+        }
+        UnkClass_805764CC::getInstance();
+        obj = nextReslistB28(obj);
+    }
+    return 0;
+}
+
+cf::CfObjectActor* findObjB48ById(s32 id) {
+    if (id == 0) {
+        return 0;
+    }
+    UnkClass_805764CC::getInstance();
+    cf::CfObject* obj = firstReslistB48();
+    while (obj != 0) {
+        // Operand order (id first) matches retail's cmpw r26, r0.
+        if (id == obj->unk8C_3) {
+            return MapFx_ResolveOwner(obj);
+        }
+        UnkClass_805764CC::getInstance();
+        obj = nextReslistB48(obj);
+    }
+    return 0;
+}
+
+// us-800b9678 - scanBattleReady
+// Battle-readiness scan over the B28 object list: resolve each node payload
+// to its container, skip blocked ones (flag bits / slot-0x1D status), then
+// depending on the container's 0x15F0 type id either run the not-in-battle
+// checks (returning success when one passes) or the in-battle dispatch chain
+// comparing the slot-0x5B float against the shared threshold. On full-scan
+// failure a retry counter at singleton+0xD0E is bumped (up to 2).
+int scanBattleReady() {
+    // rlwinm field masks: bits [9,9] / [27,27] (MSB-numbered).
+    if ((gmGameFlags & 0x400000) != 0) {
+        CfRes_callFunc_68254();
+    }
+    if ((gmPauseFlags & 0x10) != 0 && gflagGateMask8() != 0) {
+        return 0;
+    }
+    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
+    if (inst->field_0xCA0 != 0) {
+        inst->field_0xCA0->UpdatePartyState(sReslistGaugeA);
+    }
+    reslist<cf::CfObject*>* list = getReslistB48();
+    float threshold = 0.0f;
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectEne* obj = getEffOwner__(*it);
+        if (obj == 0) {
+            continue;
+        }
+        if (((obj->mFlags68 & 0x40) != 0) || ((obj->mFlags68 & 0x20) != 0)) {
+            continue;
+        }
+        if (obj->CfObject_isMoveActiveNow() != 0) {
+            continue;
+        }
+        // Type-id gate: stages preset their stage flag to 1 and clear it when
+        // every earlier stage failed and the id doesn't match this stage.
+        if (!obj->isNamed4to8()) {
+            // Not in battle: movable, idle and without a target.
+            if ((obj->field_0x6C & 2) != 0 || (obj->mFlags68 & 0x100000) == 0 || (obj->field_0x6C & 1) == 0 || obj->CfObject_checkSubReady() != 0) {
+                continue;
+            }
+            if (obj->mTarget[0] != 0) {
+                continue;
+            }
+        } else {
+            if (obj->CfObject_forwardSubObject() != 0) {
+                continue;
+            }
+            if (obj->CfObject_checkSubReady() != 0 && threshold == obj->CfObject_getProgressLow()) {
+                continue;
+            }
+        }
+        return 0;
+    }
+    // Retry-counter bump: success (1) when saturated, otherwise bump and fail.
+    int ret = 1;
+    u16 cnt = inst->field_0xD0E;
+    if (cnt < 2) {
+        inst->field_0xD0E = cnt + 1;
+        ret = 0;
+    }
+    return ret;
+}
+
 s32 scanBattleObjects() {
     s32 mgr = gflagGateMask8();
     // Retail expands the getInstance singleton-init sequence inline here.
@@ -2995,141 +2640,147 @@ s32 scanBattleObjects() {
     return 1;
 }
 
-
-
-// Bit/word accessors over the shared manager and object layouts.
-int cf::CfObject::testObj64bit9() { return (unk64 >> 9) & 1; }
-int cf::CfObject::testFlag64b3() { return (unk64 >> 3) & 1; }
-int cf::CfObject::testObj64bit5() { return (unk64 >> 5) & 1; }
-int cf::CfObject::testObj64bit6() { return (unk64 >> 6) & 1; }
-int cf::CfObject::testObj64bit14() { return (unk64 >> 14) & 1; }
-int cf::CfObject::testObj64bit16() { return (unk64 >> 16) & 1; }
-int cf::CfObject::testObj64bit26() { return (unk64 >> 26) & 1; }
-int cf::CfObject::testObj68bit6() { return (mFlags68 >> 6) & 1; }
-u32 CGimmickGlobal::testFlag15() {
-    return (mFlags >> 15) & 1;
-}
-void setFieldD08Hi(UnkClass_805764CC* mgr) {
-    mgr->field_0xD08 = 0x10000;
-}
-void cf::CfObject::orObj6Cmask(u32 mask) {
-    field_0x6C |= mask;
-}
-void cf::CfObject::orObj68bit6() {
-    mFlags68 |= 0x40;
-}
-void cf::CfObject::orObj68bits5_6() {
-    mFlags68 |= 0x60;
-}
-u32 UnkClass_800B0AD8::workBufSize() {
-    return unkB04;
-}
-void clearFixStrBuf(ml::FixStr<64>* str) {
-    str->clear();
-}
-SortEntry* SpeedSortBuffer::end() {
-    return mRecords + mCount;
-}
-u32& SpeedIdBuffer::operator[](u32 index) {
-    return mItems[index];
-}
-int cmpFloatAt4(const SortEntry& a, const SortEntry& b) {
-    return a.mValue < b.mValue;
-}
-
-int scaleAboveZero() {
-    return gmFieldCountdown > ml::epsilon;
-}
-
-// Singleton reslist addressors and first-item helpers.
-reslist<cf::CfObject*>* getReslistB48() { return &getInstance()->field_0xB48; }
-reslist<cf::CfObject*>* getReslistB68() { return &getInstance()->field_0xB68; }
-reslist<cf::CfObject*>* getReslistB88() { return &getInstance()->field_0xB88; }
-reslist<cf::CfObject*>* getReslistBE8() { return &getInstance()->field_0xBE8; }
-reslist<cf::CfObject*>* getReslistBC8() { return &getInstance()->field_0xBC8; }
-cf::CfObject* resetMgrReslist() { return reslistFirstItem(&getInstance()->mObjList); }
-cf::CfObject* firstReslistB28() { return reslistFirstItem(&getInstance()->field_0xB28); }
-cf::CfObject* firstReslistB48() { return reslistFirstItem(&getInstance()->field_0xB48); }
-cf::CfObject* firstReslistB68() { return reslistFirstItem(&getInstance()->field_0xB68); }
-cf::CfObject* firstReslistB88() { return reslistFirstItem(&getInstance()->field_0xB88); }
-cf::CfObject* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_0xBE8); }
-cf::CfObject* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
-cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
-cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
-cf::CfObject* insertReslistB88(cf::CfObject* obj) {
-    UnkClass_805764CC* mgr = getInstance();
-    return reslistFindObj(&mgr->field_0xB88, obj);
-}
-
-// Drop every entry holding obj from a CfObject* pool list.
-void unlinkMatchingNode(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
-    unlinkNodesByKey(list, obj);
-}
-int cf::CfObject::testObj68mask(u32 mask) {
-    return (mFlags68 & mask) != 0;
-}
-void SpeedSortBuffer::push_back(const SortEntry& rec) {
-    mRecords[mCount++] = rec;
-}
-
-u32 getGlobalU32_40F4() {
-    return (u32)::cf::CfBdat::spItmWpnListFileData;
-}
-
-// Fill the C28 reslist
-void UnkClass_805764CC::fillReslistC28(int id) {
-    field_0xC28.clear();
-
-    for (reslist<cf::CfObject*>::iterator it = field_0xBC8.begin(); it != field_0xBC8.end(); ++it) {
-        cf::CfObject* data = *it;
-        cf::CfObjectColl* payload = static_cast<cf::CfObjectColl*>(data);
-        s32 type = payload->field_0x94;
-        if (type == 5 && id == (u16)payload->field_0x9C) {
-            poolInsertThunk(&field_0xC28, data);
-        }
-    }
-}
-
-
-
-
-// --- retail catalog helpers emitted at their own text addresses ---
-
-// us-800b13a4 - UnkClass_800B0AD8::UnkClass_800B0AD8()
-UnkClass_800B0AD8::UnkClass_800B0AD8() {
-    unkB04 = 0x2be;
-    unkAF8 = mRing;
-    unkB00 = 0;
-    unkAFC = 0;
-}
-
-// us-800b4648 - mask test over the object flag word.
-int cf::CfObject::testObj6Cmask(u32 mask) {
-    return (field_0x6C & mask) != 0;
-}
-
-// us-800b7414 - refresh the two proximity lists from the tracked target.
-void refreshCamItems(UnkClass_805764CC* mgr) {
-    if (gflagHasMask(4) == 0) return;
-    if (cf::CfGameManager::isSceneLoading() != 0) return;
-    cf::CfGameManager::updatePlayerContainers(0);
-    cf::CfObject* partner = findObjectById(mgr->field_0xCF4);
-    float limit = mgr->field_0xCF8;
-    if (partner != 0) {
-        mgr->applyProximitySpeed(partner, &mgr->field_0xB48, 1, limit);
-        mgr->applyProximitySpeed(partner, &mgr->field_0xB68, 1, limit);
-    }
-}
-
 // us-800b9bd0/us-800b9c5c/us-800b9c80/us-800b9ca4 - one-line manager calls.
 void gmCallInit1120() { getInstance()->buildSingleton(); }
+
+// us-800b9bf4 - gmTeardown
+// Wrapper: fetch the singleton and forward it to teardownGameMgr.
+void gmTeardown() {
+    getInstance()->teardownGameMgr();
+}
+
+// us-800b9c18 - pass the singleton, self and arg to the pair helper.
+void gmDispatchPair(cf::CfObjectMove* player, int flag) {
+    UnkClass_805764CC* obj = getInstance();
+    obj->tickObjectLists(player, flag);
+}
+
 void gmCallNopA() { getInstance()->factoryEventNopA(); }
+
 void gmCallNopB() { getInstance()->factoryEventNopB(); }
+
 void gmCallInit1954() { getInstance()->clearAllReslists(); }
+
+void gmResetSubMgrs() {
+    getInstance()->resetSubManagers();
+}
+
+// us-800b9cec - gmNotifyCA0
+// Wrapper: fetch the singleton and forward (singleton, id) to notifyObjCA0.
+void gmNotifyCA0(u32 id) {
+    getInstance()->notifyObjCA0(id);
+}
+
+// us-800b9d20 - gmFileObject
+// Wrapper: fetch the singleton and forward (singleton, obj) to removeManagedObject.
+void gmFileObject(cf::CfObject* obj) {
+    getInstance()->removeManagedObject(obj);
+}
+
+// us-800b9d54 - gmWalkByMask
+// Fetch the singleton and forward (singleton, arg) to walkReslistByMask.
+void gmWalkByMask(u32 mask) {
+    getInstance()->walkReslistByMask(mask);
+}
+
+// us-800b9d88 - gmWalkByType
+// Fetch the singleton and forward (singleton, arg) to walkReslistByType.
+void gmWalkByType(u32 type) {
+    getInstance()->walkReslistByType(type);
+}
+
+// us-800b9dbc - gmWalkByName
+// Fetch the singleton and forward (singleton, name) to walkReslistByName.
+void gmWalkByName(const char* name) {
+    getInstance()->walkReslistByName(name);
+}
+
+// us-800b9df0 - spawnObjFromRes
+cf::CfObjectMap* spawnObjFromRes(u32 token) {
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04(token);
+    return static_cast<cf::CfObjectMap*>(getInstance()->spawnMaskedObject(0x200, &rec, 0));
+}
 
 // us-800b9e40 - pack the two ids then spawn the object.
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second) {
     return spawnObjFromRes(Tok_Pack08(first, second));
+}
+
+// us-800b9e64 - gmSpawnMask8000
+// Fetch the singleton and forward (singleton, 0x8000, 0, 0) to spawnMaskedObject.
+cf::CfObject* gmSpawnMask8000() {
+    return getInstance()->spawnMaskedObject(0x8000, 0, 0);
+}
+
+// Retail keeps every inline call from here to mapKindToSpawn
+// out of line; the code before and after inlines the same functions.
+#pragma dont_inline on  // noinline-ok: see the comment above
+
+// us-800b9e98 - spawnVoiceActor
+// Spawn a voice/actor object: resolve two resources keyed by the tag, build a
+// scratch record via the CfGameManager setters, create the object through
+// spawnMaskedObject (mask 0x100), populate its fields, heap-construct a 0x7c-byte
+// child and hand it to the owner's vtable slot 0x1C.
+cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle) {
+    u32 resA = CfRes_packFourFields(6, 0x53, 0, tag);
+    u32 resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04(resA);
+    rec.setW00(resB);
+    UnkClass_805764CC* inst = getInstance();
+    cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->spawnMaskedObject(0x100, &rec, 0));
+    if (obj != 0) {
+        obj->setTboxTag(tag);
+        // Results land in saved regs unmasked; the (u16) zero-extension is
+        // deferred to the 96CC argument setup like retail.
+        u16 w, v;
+        w = getGlobalU16_3E44();
+        v = getGlobalU16_3E42();
+        obj->set_u8_73A(v, w);
+        obj->setTboxId(obj->get_u32_74());
+        obj->setTboxRow(row);
+        obj->setTboxPos(pos);
+        obj->set_float_730(angle);
+        obj->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplTbox);
+    }
+    return obj;
+}
+
+// us-800ba0bc - mapKindToSpawn
+// Reads the packed resource token at record+0x4, extracts its type field
+// (bits 27..5) and translates it into a spawnMaskedObject spawn mask, then
+// spawns into the manager singleton, forwarding the record as payload.
+cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
+    u32 idx = CfRes_extractBits27_5(record->getW04());
+    u32 mask = 0;
+    switch (idx) {
+    case 2:  mask = 0x2; break;
+    case 3:  mask = 0x8; break;
+    case 4:  mask = 0x4; break;
+    case 6:  mask = 0x80; break;
+    case 12: mask = 0x100020; break;
+    case 14: mask = 0x400020; break;
+    case 15:
+    case 16:
+    case 17: mask = 0x800020; break;
+    }
+    return getInstance()->spawnMaskedObject(mask, record, impl);
+}
+
+#pragma dont_inline reset  // noinline-ok: closes the block above
+
+// us-800ba178: build a scratch spawn record on the stack, seed it from
+// the three arguments, then hand it to
+// mapKindToSpawn.
+cf::CfObject* spawnFromRecord(u32 resA, u32 resB, cf::CfObjectImpl* impl) {
+    CfSpawnRecord rec;
+    rec.clear();
+    rec.setW04(resA);
+    rec.setW00(resB);
+    return mapKindToSpawn(&rec, impl);
 }
 
 // us-800ba1e4 - broadcast the red-mono flag to every enumerated model.
@@ -3144,5 +2795,52 @@ void setMonoFlag(u32 enable) {
         }
     }
 }
+
 // us-800ba2a0
 u32 cf::CfObjEnumList::getObjCount() { return mObjList.mCount; }
+
+// us-800ba2a8 - call47A8flag1
+// Distance test with the Y-mode flag set: forwards everything to
+// checkAudibleDistance (the scale stays in f1, the GPR arguments rotate up by
+// one to make room for the mode word).
+u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return checkAudibleDistance(1, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
+}
+
+// us-800ba2d8 - call47A8flag0
+u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
+    return checkAudibleDistance(0, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
+}
+
+// us-800ba308 - unlinkNodesByKey: unlink (and free) every node holding key.
+// Same walk as reslist::remove, but the out-of-line retail copy colours the
+// head before the cursor, which the shared template (inlined by CView,
+// CDeviceVI, CChainActorList and CPartsChange in that order) cannot.
+void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
+    _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
+    _reslist_node<cf::CfObject*>* next;
+    _reslist_node<cf::CfObject*>* cur = head->mNext;
+    while (cur != head) {
+        next = cur->mNext;
+        if (cur->mItem == key) {
+            _reslist_node<cf::CfObject*>* prev = cur->mPrev;
+            prev->mNext = next;
+            next->mPrev = prev;
+            list->freeNode(cur);
+        }
+        cur = next;
+    }
+}
+
+void clearFixStrBuf(ml::FixStr<64>* str) {
+    str->clear();
+}
+
+// us-800b0f94 - loadLayoutScales
+// Reads four numeric columns of the current BDAT table/row (string-table
+// offsets 0x00/0x0b/0x19/0x27) into the layout-scale globals. Each value is
+// an unsigned->float conversion, reproduced with MWCC's 0x43300000 double
+// trick: build 0x43300000_<val> as an f64 bit pattern and subtract the named
+// 2^52 conversion constant so the pool reloc matches retail. Afterwards
+// the values are mirrored into the 80663E__ scratch set (first and last also
+// squared) - the same values as their initializers.

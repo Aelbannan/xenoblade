@@ -175,7 +175,7 @@ public:
     float getParamFloatByName(int sel);
     // Flag-word bit tests on sub-object A (+0x260), called by CActParamAnim's
     // steerAnimHead / stepAnimFrame.
-    int testAnimBit5();
+    bool testAnimBit5() { return mSubA.mField00.test(0x20); }
     // Takes a key and its stream out of the parallel arrays.
     void removeKey(CScnItemAnim* key) {
         for (int i = 0; i < mCount210; i++) {
@@ -191,9 +191,13 @@ public:
     }
     // The animation the current record plays on.
     CScnItemAnim* getAnim() const { return mSubA.mAnim34; }
-    int testAnimBit13();
-    int takeAnimBit18();
-    int testAnimBit16();
+    bool testAnimBit13() { return mSubA.mField00.test(0x2000); }
+    int takeAnimBit18() {
+        int result = mSubA.mField00.bit(18);
+        mSubA.mField00.reset(0x40000);
+        return result;
+    }
+    bool testAnimBit16() { return mSubA.mField00.test(0x10000); }
     // Full reset; optionally registers the first anim/stream pair.
     void initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim, ActParamStackNode* node);
     int evalParamRecord(CActParamRec* data, int sel, u32 gate);

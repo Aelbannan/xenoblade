@@ -19,10 +19,7 @@ namespace cf{
         CfObjectPc* objPc = getCfObjectPc(objMove);
         if(cf::CfGameManager::isSceneLoading() != 0) return false;
         
-        CfGameManager* gameMgr = CfGameManager::getInstance();
-        (void)gameMgr; // unused but retail calls it
-        
-        if(cf::CfGameManager::isGlobalCamFlagSet(0x4000000) != 0) return false;
+        if(CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return false;
         if(objPc == nullptr) return false;
 
         if(objPc->CObjectParam_getSelfObjectId() == false) return false;

@@ -31,7 +31,7 @@ struct CGimmickGlobal {
     cf::CfObject* field_0x218;       // 0x218 - gimmick object latched by CfObjectImplWalker (cleared on teardown)
     f32 field_0x21C;                 // 0x21C - fade value
 
-    u32 testFlag15(); // flag word bit 15 (out of line in code_800B06A4)
+    u32 testFlag15() { return (mFlags >> 15) & 1; }
 
     bool isFlag(u32 flag) const { return (mFlags & flag) != 0; }
     void setFlag(u32 flag) { mFlags |= flag; }

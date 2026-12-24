@@ -19,6 +19,8 @@ extern CScn* gmScene;
 class CView;
 extern CView* gmCurrentView;
 extern ml::CFlags<u32> gmGameFlags;
+extern u16 gmGlobalFlag42; // current area id
+extern u16 gmGlobalFlag44; // current area sub-id
 
 inline bool gmTestGameFlags(u32 mask) {
     return gmGameFlags.test(mask);

@@ -286,13 +286,13 @@ public:
     void func_80053198(ml::CVec3* v);
     void blendAnimHeading();
     void updateLeafDist();
-    f32 getSnapScale();
+    f32 getSnapScale() { return field4A0; }
     int alignAnimQuat(const ml::CVec3* dirParam);
     void setBlendGate(s32 param);
     void setAttachRate(f32 value);
     CActParamData* getAnimChild();
-    CActInput* getAnimOwner();
-    f32 getTurnTarget();
+    CActInput* getAnimOwner() { return owner08; }
+    f32 getTurnTarget() { return field444; }
     f32 getAnimPlayRate();
     bool setAnimSubPos(const ml::CVec3& value);
     bool setAnimLastPos(const ml::CVec3& value);
@@ -307,6 +307,10 @@ public:
     // sphere's radius, start height and lift for ScnRes_ResolveGroundHeight.
     // getMoveSpeedScale: factor of the stick speed on a wall (runBattleMove).
     f32 getStartHeight() const { return field464; }
+    // name-guess: stepAnimState's movement gate. Retail reads the height twice there, once through
+    // a const member, and stores the result of the fall test before it looks at the gap.
+    const ml::CVec3& getAnimPos() const { return mVec3A8; }
+    bool isFalling() const { return mVec3D8.y < sAnimGateThreshold && mVec3C0.y <= -3.0f; }
     // name-guess: play-speed factors of the leaf anim (updateLeafDist, switchSubAnim).
     f32 getAnimSpeedScale() const { return field388; }
     f32 getLeafScale() const { return field38C; }
@@ -342,7 +346,6 @@ extern u8 sAnimGateFlag;
 
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
-f32 getOwnerFloat(CActInput* obj);
 extern "C" u32 testAnimMoveBit(const CActParamAnim* anim);
 // Copies the vector's words into the anim's +0x3C0 triplet.
 extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);

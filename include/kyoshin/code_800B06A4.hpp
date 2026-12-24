@@ -5,7 +5,9 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
+#include <functional>
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getUnk80664658, Gim* (owner)
@@ -32,72 +34,37 @@ class CfObjectActor;
 //   reslist<cf::IFactoryEvent*> -> __dt__30reslist<PQ22cf13IFactoryEvent>Fv (local)
 //   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
 //   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
-class UnkClass_800B0AD8;
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
+#include "monolib/util/fixed_ring.hpp"
+#include "kyoshin/util/fixvector.hpp"
 
+// name-guess: the manager's objects, sorted by actor id (field_0x74).
+typedef mtl::fixed_ring<cf::CfObject*, 0x2BE> ObjectRing;
 
-class UnkClass_800B0AD8 {
-public:
-    UnkClass_800B0AD8();
-    ~UnkClass_800B0AD8();
-    void clearCounters();
-    u32 getCount();
-    u32 workBufSize();
-    cf::CfObject** getRingElem(u32 index);
-    // Removes the entry at index, shifting whichever side of the ring is shorter over the gap.
-    void erase(s32 index) { // name-guess
-        unkB00--;
-        if ((u32)index < unkB00 / 2) {
-            for (s32 i = index - 1; i >= 0; i--) {
-                u32 src = (unkAFC + i) % unkB04;
-                unkAF8[(src + 1) % unkB04] = unkAF8[src];
-            }
-            unkAFC = (unkAFC + 1) % unkB04;
-        } else {
-            for (u32 j = index; j < unkB00; j++) {
-                u32 dst = (unkAFC + j) % unkB04;
-                unkAF8[dst] = unkAF8[(dst + 1) % unkB04];
-            }
-        }
+// Unlink every node (freeing it) and close the ring; unlike clearList the
+// sentinel's mPrev is left as is. Retail emits the copy among the weak ones of
+// clearAllReslists, its only caller.
+inline void clearReslistLinks(reslist<cf::CfObject*>* list) {
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        _reslist_node<cf::CfObject*>* cur = node;
+        node = node->mNext;
+        list->freeNode(cur);
     }
-    union {
-        cf::CfObject* mRing[0x2BE]; // 0x000 sorted ring storage (unkAF8 points here)
-        struct {
-            u8 unk0[0x4C];
-            // name-guess: offset-named members (local to this object, which is
-            // embedded at UnkClass_805764CC+0x20); the retail-named owner accessors
-            // (get_u32_74, getPtr_1A8, set_float_730, ...) add 0x20.
-            u32 field_0x4C;
-            u32 field_0x50;
-            u32 field_0x54;
-            u8 unk58[0x78 - 0x58];
-            u32 field_0x78;
-            u8 unk7C[0x188 - 0x7C];
-            u8 field_0x188;
-            u8 unk189[0x360 - 0x189];
-            u32 field_0x360;
-            u8 unk364[0x600 - 0x364];
-            u32 field_0x600;
-            u8 unk604[0x6E0 - 0x604];
-            u32 field_0x6E0;            // append/clear counter
-            u8 unk6E4[0x700 - 0x6E4];
-            u32 field_0x700;
-            u8 unk704[0x710 - 0x704];
-            float field_0x710;
-            u32 field_0x714;
-            u16 field_0x718;
-            u8 field_0x71A;
-            u8 field_0x71B;
-            u8 unk71C[0xAF8 - 0x71C];
-        };
-    };
-    cf::CfObject** unkAF8;
-    u32 unkAFC;
-    u32 unkB00;
-    u32 unkB04;
+    list->mStartNodePtr->mNext = list->mStartNodePtr;
+}
+
+// Sort record of the speed pass: 8-byte {object, weight} pair, ordered by
+// weight (cmpFloatAt4). The swaps copy the weight through lfs/stfs.
+struct SortEntry {
+    cf::CfObject* mPointer; // +0x00
+    float mValue;           // +0x04
 };
-struct SpeedSortBuffer;
+
+// Scratch list of the speed pass (tickSpeedPass).
+typedef fixvector<SortEntry, 0xE0> SpeedSortBuffer;
+
 class UnkClass_805764CC {
 public:
     reslist<cf::CfObject*> mObjList; // 0x00 (retail member: ~ passes -1)
@@ -148,7 +115,7 @@ public:
     s32 scanAcquireTarget(cf::CfObjectMove* arg);
     void fillReslistC28(int id);
 
-    UnkClass_800B0AD8 field_0x20;
+    ObjectRing field_0x20;
     reslist<cf::CfObject*> field_0xB28;
     reslist<cf::CfObject*> field_0xB48;
     reslist<cf::CfObject*> field_0xB68;
@@ -176,40 +143,104 @@ public:
     s16 field_0xD10;    // 0xD10
 };
 
-// Imports used by walkListByItemId / func_800B7214 (retail symbol names).
-u32 getGlobalU32_40F4();
+// Helpers of the object ring. Templates: retail emits their copies among the template ones.
+// Sorted insertion into the circular buffer. A new largest sort key (field_0x74)
+// is appended; otherwise the insertion point is searched and the shorter side
+// is shifted. The search compares the object pointers, not the sort keys: retail
+// does the same.
+// name-guess: ringLowerBound, a lower_bound over the ring (inlined in retail). Retail
+// reads *item again on every step, as a comparator taking references does.
+template <int N>
+inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject* const* item) {
+    if (ring->mSize == 0) {
+        return 0;
+    }
+    s32 len = ring->mSize;
+    u32 lo = 0;
+    while (len > 0) {
+        s32 half = len / 2;
+        u32 mid = lo + half;
+        if (std::less<cf::CfObject*>()(ring->mArrayPtr[(ring->mFront + mid) % ring->mCapacity], *item)) {
+            lo = mid + 1;
+            len -= half + 1;
+        } else {
+            len = half;
+        }
+    }
+    return lo;
+}
 
-// Sort record of the speed pass: 8-byte {object, weight} pair, ordered by
-// weight (cmpFloatAt4). The swaps copy the weight through lfs/stfs.
-struct SortEntry {
-    cf::CfObject* mPointer; // +0x00
-    float mValue;           // +0x04
-};
+template <int N>
+inline void ringInsertSorted(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** item_ptr, u8* flagOut) {
+    (void)flagOut;
+    if (ring->mSize == 0) {
+        ring->mArrayPtr[ring->mFront] = *item_ptr;
+        ring->mSize += 1;
+        return;
+    }
+    if ((*item_ptr)->get_u32_74() >= ring->mArrayPtr[(ring->mFront + ring->mSize - 1) % ring->mCapacity]->get_u32_74()) {
+        ring->mArrayPtr[(ring->mFront + ring->mSize) % ring->mCapacity] = *item_ptr;
+        ring->mSize += 1;
+        return;
+    }
+    u32 lo = ringLowerBound(ring, item_ptr);
+    if (lo < ring->mSize / 2) {
+        for (s32 i = 0; i < (s32)lo; i++) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src - 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+        ring->mFront = (ring->mFront - 1) % ring->mCapacity;
+    } else {
+        for (s32 i = ring->mSize - 1; i >= (s32)lo; i--) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+    }
+    ring->mSize++;
+    ring->mArrayPtr[(ring->mFront + lo) % ring->mCapacity] = *item_ptr;
+}
 
-// Stack scratch of the speed pass, owned by tickSpeedPass: 0xE0 (object,
-// weight) records with the count at +0x700. A fixed container with no ctor:
-// retail declares it and calls clear() (never a constructor), and calls its
-// accessors out of line.
-struct SpeedSortBuffer {
-    SortEntry mRecords[0xE0];  // 0x000..0x6FF
-    int mCount;                 // 0x700
-    void clear();
-    SortEntry* begin();
-    SortEntry* end();
-    void push_back(const SortEntry& rec);
-};
+// Index of the entry equal to *itemPtr, searched from the tail, or -1.
+template <int N>
+inline s32 findRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) { // name-guess
+    for (s32 i = ring->mSize - 1; i >= 0; i--) {
+        if (ring->mArrayPtr[(ring->mFront + i) % ring->mCapacity] == *itemPtr) {
+            return i;
+        }
+    }
+    return -1;
+}
 
-// Dedup list of object keys built by processSortedBuffer (count at +0x380).
-struct SpeedIdBuffer {
-    u32 mItems[0xE0];  // 0x000..0x37F
-    u32 mCount;        // 0x380
-    void clear();
-    u32 size();
-    u32& operator[](u32 index);
-    void push_back(const u32& value);
-};
+// Removes the entry at index, shifting whichever side of the ring is shorter over the gap.
+template <int N>
+inline void ringErase(mtl::fixed_ring<cf::CfObject*, N>* ring, s32 idx) { // name-guess
+    ring->mSize--;
+    if ((u32)idx < ring->mSize / 2) {
+        for (s32 i = idx - 1; i >= 0; i--) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+        ring->mFront = (ring->mFront + 1) % ring->mCapacity;
+    } else {
+        for (u32 j = idx; j < ring->mSize; j++) {
+            u32 dst = (ring->mFront + j) % ring->mCapacity;
+            ring->mArrayPtr[dst] = ring->mArrayPtr[(dst + 1) % ring->mCapacity];
+        }
+    }
+}
 
-s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr);
+// Remove the entry equal to *itemPtr from the sorted ring buffer,
+// compacting from whichever side of the removal point is closer.
+// Returns the removed index, or -1 when not found.
+template <int N>
+inline s32 removeRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) {
+    s32 idx = findRingEntry(ring, itemPtr);
+    if (idx == -1) {
+        return idx;
+    }
+    ringErase(ring, idx);
+    return idx;
+}
 
 // Global factory-manager singleton defined in this TU (retail getInstance__Fv).
 UnkClass_805764CC* getInstance();
@@ -225,7 +256,7 @@ UnkClass_805764CC* getInstance();
 
 // Imports used by func_800B20B4 (retail symbol names).
 void cfResNopValueSink(u32 value);
-int scaleAboveZero();
+inline int scaleAboveZero() { return gmFieldCountdown > ml::epsilon; }
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
 extern float sFactoryEventBaseReslistSize;
@@ -240,17 +271,32 @@ u16 CfObjectMove_getSubB0FieldC(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
 cf::CfObject* resetMgrReslist();
-void gflagNandMask(int mask);
+extern s16 sPartsChangeLoadState; // defined in CPartsChangeMan.cpp
+// Inline readers and writers of the globals; retail emits each copy after its first caller
+// (gflagHasMask right after gflagTestBit6, which therefore goes through it).
+inline s32 gflagHasMask(u32 mask) { return gEventSequenceFlags.test(mask); }
+inline u32 gflagTestBit6() { return gflagHasMask(0x40); }
+inline void gflagSetOrClear(int mask, int on) {
+    if (on != 0) {
+        gEventSequenceFlags.set(mask);
+    } else {
+        gEventSequenceFlags.reset(mask);
+    }
+}
+inline void gflagClearMask(int mask) { gEventSequenceFlags.reset(mask); }
+inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags); }
+inline void gflagClearAll() { gEventSequenceFlags.clear(); }
+inline u32 getGlobalU32_40F4() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
+inline u16 getGlobalU16_4314() { return sPartsChangeLoadState; }
+inline u16 getGlobalU16_3E42() { return gmGlobalFlag42; }
+inline u16 getGlobalU16_3E44() { return gmGlobalFlag44; }
+inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
 void gmCallInit1954();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-unsigned long gflagTestBit6();
-s32 gflagHasMask(u32 mask);
 cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-void gflagClearMask(int mask);
 void clearFixStrBuf(ml::FixStr<64>* str);
-extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
@@ -283,7 +329,6 @@ extern float sReslistGaugeBSq;
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
 int cmpFloatAt4(const SortEntry& a, const SortEntry& b);
-unsigned short getGlobalU16_4314();
 void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.

@@ -7817,3 +7817,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - In doubt: sfd_mps has two nearly equal copy helpers, because retail lays out the two chunks the opposite way round in the two callers. `sfx_ShiftPlane` and both copy helpers are guessed names.
 - `aligned(8)` on sfbuf_sjrbf_uuid is gone; the address does not change.
 - Leads: `sfadxt_AdjustSync` 21 to 8 in an unproven form. WUD keeps a real local for the list pointer; writing the index out at each use makes it worse.
+
+## 2026-12-24: object factory, weak copies show where inlines were used (w4 round 3)
+
+- Rule: the compiler puts the weak copy of an inline function after the first function whose source uses it, also when that use is inlined away. Order in a group: ordinary inline functions by
+  first use, template copies, implicit constructors and destructors. A small function in the middle of such a group is an inline member.
+- code_800B06A4: about 40 small accessors are inline members for that reason; the object ring is `mtl::fixed_ring<CfObject*, 0x2BE>`, the speed buffers are fixvector. IFactoryEvent's empty
+  virtuals are inline: retail has no vtable of the class. 21 `dont_inline` regions became 4. The four fit retail's calls, their cause is unknown.
+- In doubt: `ringErase` as a second, unsigned erase (the shared one is 30 rows off). Guessed names: ringErase, ringLowerBound, findRingEntry, isFalling.
+- Six labels in CBattleManager and CCharVoiceMan are compiler-made tables and have `@N` names now, like the other symbols of that kind. The comparison then knows that
+  IFactoryEvent's unused vtable is a weak copy that the linker drops.
+- Leads: dropped functions of unknown body in CDeviceFont (pool), CActParamAnim, CfCam and CfGameManager (18 places); scanAcquireTarget 113 to 58 by declaration order alone, not used,
+  because nothing but the search supports that order. 12 units are not swept.

@@ -17,7 +17,7 @@
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
 
 // Script command: play a BGM track.  Arg 1 is the file name, arg 2 a fixed-
-// point volume (scaled by 4096.0f), arg 3 an optional loop/clear
+// point fade time (scaled by 4096.0f), arg 3 an optional loop/clear
 // flag that defaults to false when omitted.
 // MWCC emits the int->float magic from the ordinary casts in this TU's
 // literal pool.
@@ -30,32 +30,32 @@ int playBgm(VMThread* pThread) {
     } else {
         enable = vmArgBoolGet(4, vmArgPtrGet(pThread, 3));
     }
-    float value = (float)fixed / 4096.0f;
-    MenuSnd_RestartBGM_88D34(name, value, 1.0f, enable != 0);
+    float fadeTime = (float)fixed / 4096.0f;
+    MenuSnd_RestartBGM_88D34(name, fadeTime, 1.0f, enable != 0);
     return 0;
 }
 
 // Script command: stop the currently playing BGM.  Arg 1 is an optional
-// fixed-point fade volume; when omitted a default volume constant is used.
+// fixed-point fade time (default 0.0f).
 int stopBgm(VMThread* pThread) {
-    float vol;
+    float fade;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        vol = 0.0f;
+        fade = 0.0f;
     } else {
         float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        vol = converted;
+        fade = converted;
     }
-    MenuSnd_StopSlot0Clear_9318(1, (float)(int)vol / 4096.0f);
+    MenuSnd_StopSlot0Clear_9318(1, (float)(int)fade / 4096.0f);
     return 0;
 }
 
 // Script command: set the field BGM.  Args 1-2 are int state selectors
-// (default 0), arg 3 a fixed-point volume (default 0.0f),
+// (default 0), arg 3 a fixed-point fade time (default 0.0f),
 // arg 4 an enable flag (default 0).
 int setFieldBgm(VMThread* pThread) {
     int first;
     int second;
-    float vol;
+    float fadeFixed;
     int idx = 1;
 
     if (vmArgOmitChk(pThread, 1)) {
@@ -73,16 +73,16 @@ int setFieldBgm(VMThread* pThread) {
         second = vmArgIntGet(idx, arg);
     }
     if (vmArgOmitChk(pThread, idx)) {
-        vol = 0.0f;
+        fadeFixed = 0.0f;
         idx++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, idx++);
-        vol = (float)vmArgFixedGet(idx, arg);
+        fadeFixed = (float)vmArgFixedGet(idx, arg);
     }
-    int volInt = (int)vol;
+    int fadeInt = (int)fadeFixed;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    float fade = (float)volInt / 4096.0f;
-    cf::CfGameManager::queueBdatTextA(first, second, enable != 0, fade);
+    float fadeTime = (float)fadeInt / 4096.0f;
+    cf::CfGameManager::queueBdatTextA(first, second, enable != 0, fadeTime);
     return 0;
 }
 
@@ -91,7 +91,7 @@ int setFieldBgm(VMThread* pThread) {
 int setTownBgm(VMThread* pThread) {
     int first;
     int second;
-    float vol;
+    float fadeFixed;
     int idx = 1;
 
     if (vmArgOmitChk(pThread, 1)) {
@@ -109,16 +109,16 @@ int setTownBgm(VMThread* pThread) {
         second = vmArgIntGet(idx, arg);
     }
     if (vmArgOmitChk(pThread, idx)) {
-        vol = 0.0f;
+        fadeFixed = 0.0f;
         idx++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, idx++);
-        vol = (float)vmArgFixedGet(idx, arg);
+        fadeFixed = (float)vmArgFixedGet(idx, arg);
     }
-    int volInt = (int)vol;
+    int fadeInt = (int)fadeFixed;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     cf::CfGameManager::func_8007C374(first, second,
-                                          (float)volInt / 4096.0f,
+                                          (float)fadeInt / 4096.0f,
                                           enable != 0);
     return 0;
 }
@@ -126,32 +126,32 @@ int setTownBgm(VMThread* pThread) {
 // Script command: stop the field BGM (clears the field BGM state entry and
 // stops the menu BGM slot).  Same optional fade argument as stopBgm.
 int stopFieldBgm(VMThread* pThread) {
-    float vol;
+    float fadeFixed;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        vol = 0.0f;
+        fadeFixed = 0.0f;
     } else {
         float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        vol = converted;
+        fadeFixed = converted;
     }
-    float fade = (float)(int)vol / 4096.0f;
-    cf::CfGameManager::queueBdatTextA(0, 0, 1, fade);
-    MenuSnd_StopSlot0Clear_9318(1, fade);
+    float fadeTime = (float)(int)fadeFixed / 4096.0f;
+    cf::CfGameManager::queueBdatTextA(0, 0, 1, fadeTime);
+    MenuSnd_StopSlot0Clear_9318(1, fadeTime);
     return 0;
 }
 
 // Script command: stop the town BGM (clears the town BGM state entry and
 // stops the menu BGM slot).  Same optional fade argument as stopBgm.
 int stopTownBgm(VMThread* pThread) {
-    float vol;
+    float fadeFixed;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        vol = 0.0f;
+        fadeFixed = 0.0f;
     } else {
         float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        vol = converted;
+        fadeFixed = converted;
     }
-    float fade = (float)(int)vol / 4096.0f;
-    cf::CfGameManager::func_8007C374(0, 0, fade, 1);
-    MenuSnd_StopSlot0Clear_9318(1, fade);
+    float fadeTime = (float)(int)fadeFixed / 4096.0f;
+    cf::CfGameManager::func_8007C374(0, 0, fadeTime, 1);
+    MenuSnd_StopSlot0Clear_9318(1, fadeTime);
     return 0;
 }
 
@@ -161,7 +161,7 @@ int forceFieldBgm(VMThread* pThread) {
     return 0;
 }
 
-// Script command: set the master SE volume.  Arg 1 is a fixed-point volume
+// Script command: set the BGM volume.  Arg 1 is a fixed-point volume
 // (scaled by 4096.0f), arg 2 an optional fixed-point fade time that
 // defaults to 0.0f when omitted.
 int setVolBgm(VMThread* pThread) {
@@ -233,33 +233,33 @@ int waitVoice(VMThread* pThread) {
 }
 
 // Script command: play a common SE.  Arg 1 is the sound id, arg 2 an
-// optional fixed-point fade time (default 1.0f), arg 3 an
-// optional fixed-point volume (default 0.0f).  Skipped while the
+// optional fixed-point volume (default 1.0f), arg 3 an
+// optional fixed-point fade length in frames (default 0.0f).  Skipped while the
 // presentation/event bit 0x100 in gmGameFlags is set.
 int playSeCommon(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float fade;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        argPos++;
-        fade = 1.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        fade = (float)vmArgFixedGet(argPos, arg);
-    }
-    int fadeInt = (int)fade;
     float vol;
     if (vmArgOmitChk(pThread, argPos) != 0) {
-        vol = 0.0f;
+        argPos++;
+        vol = 1.0f;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, argPos++);
         vol = (float)vmArgFixedGet(argPos, arg);
     }
     int volInt = (int)vol;
+    float fade;
+    if (vmArgOmitChk(pThread, argPos) != 0) {
+        fade = 0.0f;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, argPos++);
+        fade = (float)vmArgFixedGet(argPos, arg);
+    }
+    int fadeInt = (int)fade;
     if ((gmGameFlags & 0x100) == 0) {
-        float fadeF = (float)fadeInt / 4096.0f;
-        int volScaled = (int)((float)volInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playActorSound(0, id, volScaled, 1, fadeF);
+        float volume = (float)volInt / 4096.0f;
+        int fadeFrames = (int)((float)fadeInt / 4096.0f);
+        u16 handle = cf::CfSoundMan::playActorSound(0, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
             entry->field_0x2A |= 0x20;
@@ -269,37 +269,37 @@ int playSeCommon(VMThread* pThread) {
 }
 
 // Script command: play a map SE.  Arg 1 is the sound id, arg 2 an optional
-// fixed-point fade time (default 1.0f), arg 3 an optional
-// fixed-point volume (default 0.0f).  Skipped while the
+// fixed-point volume (default 1.0f), arg 3 an optional
+// fixed-point fade length in frames (default 0.0f).  Skipped while the
 // presentation/event bit 0x100 in gmGameFlags is set.  Same layout as
 // playSeCommon but routed to the map-SE channel (first call arg 1).
 int playSeMap(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float fade;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        argPos++;
-        fade = 1.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        fade = (float)vmArgFixedGet(argPos, arg);
-    }
-    int fadeInt = (int)fade;
     float vol;
     if (vmArgOmitChk(pThread, argPos) != 0) {
-        vol = 0.0f;
+        argPos++;
+        vol = 1.0f;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, argPos++);
         vol = (float)vmArgFixedGet(argPos, arg);
     }
     int volInt = (int)vol;
+    float fade;
+    if (vmArgOmitChk(pThread, argPos) != 0) {
+        fade = 0.0f;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, argPos++);
+        fade = (float)vmArgFixedGet(argPos, arg);
+    }
+    int fadeInt = (int)fade;
     if ((gmGameFlags & 0x100) == 0) {
-        // fadeF must be computed before volScaled: MWCC allocates the
-        // int->float conversion slots in this order (fade -> 0x8/0xc,
-        // vol -> 0x10/0x14), matching the retail schedule.
-        float fadeF = (float)fadeInt / 4096.0f;
-        int volScaled = (int)((float)volInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playActorSound(1, id, volScaled, 1, fadeF);
+        // volume must be computed before fadeFrames: MWCC allocates the
+        // int->float conversion slots in this order (vol -> 0x8/0xc,
+        // fade -> 0x10/0x14), matching the retail schedule.
+        float volume = (float)volInt / 4096.0f;
+        int fadeFrames = (int)((float)fadeInt / 4096.0f);
+        u16 handle = cf::CfSoundMan::playActorSound(1, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
             entry->field_0x2A |= 0x20;
@@ -309,22 +309,22 @@ int playSeMap(VMThread* pThread) {
 }
 
 // Script command: set a map SE slot's volume.  Arg 1 is the slot id, arg 2
-// an optional fixed-point fade time (default 1.0f), arg 3 the
-// new volume (default 0 when omitted).
+// an optional fixed-point volume (default 1.0f), arg 3 the
+// fade length in frames (default 0).
 int volSeMap(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float fade;
+    float vol;
     if (vmArgOmitChk(pThread, argPos) != 0) {
         argPos++;
-        fade = 1.0f;
+        vol = 1.0f;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        fade = (float)vmArgFixedGet(argPos, arg);
+        vol = (float)vmArgFixedGet(argPos, arg);
     }
-    int fadeInt = (int)fade;
-    int vol = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
-    CtrlWork::applyVolumeStore(id, vol, (float)fadeInt / 4096.0f);
+    int volInt = (int)vol;
+    int fadeFrames = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
+    CtrlWork::applyVolumeStore(id, fadeFrames, (float)volInt / 4096.0f);
     return 0;
 }
 
@@ -334,18 +334,18 @@ int volSeMap(VMThread* pThread) {
 // literal pool.
 int stopSeCommon(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int vol = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    float f = (float)(s32)vol;
-    CfSoundMan_StopSlotByMode(0, id, (int)(f / 4096.0f));
+    int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    float fade = (float)(s32)fadeFixed;
+    CfSoundMan_StopSlotByMode(0, id, (int)(fade / 4096.0f));
     return 0;
 }
 
 // Script command: stop a map SE slot (same as stopSeCommon but channel 1).
 int stopSeMap(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int vol = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    float f = (float)(s32)vol;
-    CfSoundMan_StopSlotByMode(1, id, (int)(f / 4096.0f));
+    int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    float fade = (float)(s32)fadeFixed;
+    CfSoundMan_StopSlotByMode(1, id, (int)(fade / 4096.0f));
     return 0;
 }
 

@@ -929,34 +929,33 @@ void CColiMoverState::makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32
     axisZ.normalizeSub();
     axisX.normalizeSub();
     axisY.normalizeSub();
-    CColiMgr* mgr = &sColiQueryState;
     // Each plane passes through a box face: the centre pushed out along the
     // opposite normal by the half extent.
-    nw4r::math::VEC3 p;
-    mgr->obbPlaneNormals[0] = axisX;
-    mgr->obbPlaneNormals[1] = axisX * -1.0f;
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[0], scaleX);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[1] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[1]);
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[1], scaleX);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[0] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[0]);
-    mgr->obbPlaneNormals[2] = axisY;
-    mgr->obbPlaneNormals[3] = axisY * -1.0f;
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[2], scaleY);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[3] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[3]);
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[3], scaleY);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[2] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[2]);
-    mgr->obbPlaneNormals[4] = axisZ;
-    mgr->obbPlaneNormals[5] = axisZ * -1.0f;
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[4], scaleZ);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[5] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[5]);
-    nw4r::math::VEC3Scale(&p, mgr->obbPlaneNormals[5], scaleZ);
-    nw4r::math::VEC3Add(&p, &p, center);
-    mgr->obbPlaneOffsets[4] = nw4r::math::VEC3Dot(&p, mgr->obbPlaneNormals[4]);
+    ml::CVec3 p;
+    sColiQueryState.obbPlaneNormals[0] = axisX;
+    sColiQueryState.obbPlaneNormals[1] = -axisX;
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[0], scaleX);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[1] = p.dot(sColiQueryState.obbPlaneNormals[1]);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[1], scaleX);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[0] = p.dot(sColiQueryState.obbPlaneNormals[0]);
+    sColiQueryState.obbPlaneNormals[2] = axisY;
+    sColiQueryState.obbPlaneNormals[3] = -axisY;
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[2], scaleY);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[3] = p.dot(sColiQueryState.obbPlaneNormals[3]);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[3], scaleY);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[2] = p.dot(sColiQueryState.obbPlaneNormals[2]);
+    sColiQueryState.obbPlaneNormals[4] = axisZ;
+    sColiQueryState.obbPlaneNormals[5] = -axisZ;
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[4], scaleZ);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[5] = p.dot(sColiQueryState.obbPlaneNormals[5]);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[5], scaleZ);
+    p += center;
+    sColiQueryState.obbPlaneOffsets[4] = p.dot(sColiQueryState.obbPlaneNormals[4]);
 }
 
 // regColiVolume - register a collision volume: reject when its bit is

@@ -842,8 +842,14 @@ VMArg* vmStackNextGet(VMThread* pThread){
 void encodeScrambleSub(u8* pData, int length) {
     for(int i = 0; i < length; i += 4){
         u8 bytes[4];
+        u8 low[4];
         for(int j = 0; j < 4; j++) bytes[j] = pData[j];
-        for(int j = 0; j < 4; j++) pData[j] = (bytes[j] >> 2) | ((bytes[(j + 3) % 4] & 3) << 6);
+        for(int j = 0; j < 4; j++) {
+            low[j] = bytes[j] & 3;
+            bytes[j] >>= 2;
+        }
+        for(int j = 0; j < 4; j++) bytes[(j + 1) % 4] |= low[j] << 6;
+        for(int j = 0; j < 4; j++) pData[j] = bytes[j];
         pData += 4;
     }
 }

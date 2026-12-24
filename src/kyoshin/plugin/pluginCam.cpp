@@ -98,12 +98,12 @@ int setLookat(VMThread* pThread) {
 }
 
 int setDir(VMThread* pThread) {
-    s32 fixedAngle = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-    s32 fixedDist = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    s32 fixedX = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
+    s32 fixedY = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
 
     ml::CVec3 dir;
-    dir.x = (f32)fixedAngle / 4096.0f * ml::deg2rad;
-    dir.y = (f32)fixedDist / 4096.0f * ml::deg2rad;
+    dir.x = (f32)fixedX / 4096.0f * ml::deg2rad;
+    dir.y = (f32)fixedY / 4096.0f * ml::deg2rad;
     dir.z = 0.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();

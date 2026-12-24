@@ -147,7 +147,7 @@ int realtimeEventStart(VMThread* pThread) {
     return 0;
 }
 
-// Play a realtime event named in arg 2; if the realtime flag is already set,
+// Play the realtime event named in arg 1; if the realtime flag is already set,
 // suspend the script instead.
 int realtimeEventPlay(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
@@ -207,11 +207,11 @@ int onTalkEnd(VMThread* pThread) {
 }
 
 int fadeIn(VMThread* pThread) {
-    // Fade command: arg 1 selects the fade mode, optional arg 2 picks the
-    // color (default = white/opaque). Builds a 4-float RGBA fade color and
+    // Fade command: arg 1 is the fade length in frames, optional arg 2 picks
+    // the color (0, the default: black, otherwise white). Builds a 4-float RGBA fade color and
     // hands it to CfGameManager twice. When the secondary flag isn't set,
     // raise the "in narrative fade" bit.
-    u32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    u32 frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     u32 c;
     if (vmArgOmitChk(pThread, 2)) {
         c = 0;
@@ -233,7 +233,7 @@ int fadeIn(VMThread* pThread) {
     }
     cf::CfGameManager::func_8008566C(0, color, 1);
     color.a = 0.0f;
-    cf::CfGameManager::func_8008566C(mode & 0xffff, color, 1);
+    cf::CfGameManager::func_8008566C(frames & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0) {
         gmPauseFlags |= 0x2;
     }
@@ -241,11 +241,11 @@ int fadeIn(VMThread* pThread) {
 }
 
 int fadeOut(VMThread* pThread) {
-    // Fade command: arg 1 selects the fade mode, optional arg 2 picks the
-    // color (default = white/opaque). Builds a 4-float RGBA fade color and
+    // Fade command: arg 1 is the fade length in frames, optional arg 2 picks
+    // the color (0, the default: black, otherwise white). Builds a 4-float RGBA fade color and
     // hands it to CfGameManager, then raises the "in narrative fade" bit
     // unless the fade already ended cleanly while presenting.
-    u32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    u32 frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     u32 c;
     if (vmArgOmitChk(pThread, 2)) {
         c = 0;
@@ -266,7 +266,7 @@ int fadeOut(VMThread* pThread) {
         color.b = 1.0f;
         color.a = 1.0f;
     }
-    cf::CfGameManager::func_8008566C(mode & 0xffff, color, 1);
+    cf::CfGameManager::func_8008566C(frames & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0 || fadeActive) {
         gmPauseFlags |= 0x2;
     }

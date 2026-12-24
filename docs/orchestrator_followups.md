@@ -8057,3 +8057,13 @@ Open:
 - CAIAction::installEntry and CfCamEventManager::getSlotIndex are name-guesses.
 - cfCamEventSdaFloat was two bytes too long: hexdiff did not show it, objdiff did.
 - Leads: a const int& local stops the range fold of t == 3 || t == 4.
+
+## Batch 72 (2026-12-25, lane w6)
+
+- yvm2 encodeScrambleSub: low bits kept in their own array, shift and merge in place. CPlane::set casts to VEC3 pointers as CVec3's own members do, which finishes CScnItemCamera.
+- CETrail: STRIP holds one SPLINE object (table pointer and the curves of both edges). Evidence: EffFxAllocCubicTable's unused first argument is that object's address and the CETrail constructor builds four separate arrays. All names there are guesses. build 80.5 to 98.7 percent, still open.
+- makeObbPlanes (open, 225 to 190 rows): CVec3 operators instead of nw4r calls, as the rest of the file.
+- ScnRes_ProjectTracked: a cast would give 10 rows instead of 39, not applied since nothing but the match speaks for it.
+- CPartsChange_SubmitSpawnRequest (lane w9): the ladder over the eight part slots is a 16-bit loop that the compiler unrolled. u16 matches as well as s16.
+- plugin commands: fade times and volumes, character ids and voice ids were named the wrong way round in pluginSnd, pluginEve, pluginCam and pluginVoice.
+- lbl_eu_804FCC78 is CBattleManager's string table, now named @stringBase0 in the US symbols.

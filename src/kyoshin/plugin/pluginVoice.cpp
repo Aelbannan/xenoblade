@@ -7,17 +7,19 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "monolib/util.hpp"
 
+// Script command: play a voice line on a party member. Arg 1 is the character
+// id, arg 2 the voice id.
 int voice_play(VMThread* pThread) {
-    int voiceId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int vol = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int voiceId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
     reslist<cf::CfObject*>* list = getListB28();
 
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
         if (pc->CActorParam_isBattleLocked() == 0) {
-            if (voiceId == pc->unk8C_3) {
-                pc->requestVoice(vol, 0x14, 1.0f, 30.0f);
+            if (charId == pc->unk8C_3) {
+                pc->requestVoice(voiceId, 0x14, 1.0f, 30.0f);
                 break;
             }
         }

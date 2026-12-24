@@ -58,38 +58,56 @@ extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
 // Out-of-line vertex ctor: the array-new ctor pointer of the strip vertices.
 CETrailVertex::CETrailVertex() {}
 
-inline void CETrail::CURVE::set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next) {
+inline void CETrail::SPLINE::setA(reslist<POINT>::iterator* near) {
+    ml::CVec3* pos = m_posA;
+    ml::CVec3* tan = m_tanA;
     ml::CVec3 before;
-    before = prev;
-    m_pos[0] = p0;
-    m_pos[1] = p1;
+    before = near[0]->m_posA;
+    pos[0] = near[1]->m_posA;
+    pos[1] = near[2]->m_posA;
     ml::CVec3 after;
-    after = next;
-    m_tan[0] = (m_pos[1] - before) * 0.5f;
-    m_tan[1] = (after - m_pos[0]) * 0.5f;
+    after = near[3]->m_posA;
+    tan[0] = (pos[1] - before) * 0.5f;
+    tan[1] = (after - pos[0]) * 0.5f;
 }
 
-inline void CETrail::CURVE::eval(ml::CVec3& out, const f32* h) const {
-    const ml::CVec3* pos = m_pos;
-    const ml::CVec3* tan = m_tan;
+inline void CETrail::SPLINE::evalA(ml::CVec3& out, const f32* h) const {
+    const ml::CVec3* tan = m_tanA;
+    const ml::CVec3* pos = m_posA;
     out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
 }
 
+inline void CETrail::SPLINE::setB(reslist<POINT>::iterator* near) {
+    ml::CVec3* pos = m_posB;
+    ml::CVec3* tan = m_tanB;
+    ml::CVec3 before;
+    before = near[0]->m_posB;
+    pos[0] = near[1]->m_posB;
+    pos[1] = near[2]->m_posB;
+    ml::CVec3 after;
+    after = near[3]->m_posB;
+    tan[0] = (pos[1] - before) * 0.5f;
+    tan[1] = (after - pos[0]) * 0.5f;
+}
+
+inline void CETrail::SPLINE::evalB(ml::CVec3& out, const f32* h) const {
+    const ml::CVec3* tan = m_tanB;
+    const ml::CVec3* pos = m_posB;
+    out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
+}
 
 typedef reslist<CETrail::POINT> TrailPoints;
 
-// Runs both edge curves through the four points around a segment.
+// Lays the curves of both edges through the four points around a segment.
 inline void CETrail::STRIP::setCurves(TrailPoints::iterator* near) {
-    m_curveA.set(near[0]->m_posA, near[1]->m_posA, near[2]->m_posA, near[3]->m_posA);
-    m_curveB.set(near[0]->m_posB, near[1]->m_posB, near[2]->m_posB, near[3]->m_posB);
+    m_spline.setA(near);
+    m_spline.setB(near);
 }
 
 // Writes the next vertex of each edge: row `i` of the cubic table.
-inline void CETrail::STRIP::evalCurves(s16 i) {
-    CETrailVertex& a = m_verts[m_numVerts];
-    CETrailVertex& b = m_verts[m_numVerts + 1];
-    m_curveA.eval(a.m_pos, &m_buffer[i * 4]);
-    m_curveB.eval(b.m_pos, &m_buffer[i * 4]);
+inline void CETrail::STRIP::evalCurves(CETrailVertex& a, CETrailVertex& b, s16 i) {
+    m_spline.evalA(a.m_pos, &m_spline.m_buffer[i * 4]);
+    m_spline.evalB(b.m_pos, &m_spline.m_buffer[i * 4]);
 }
 
 // us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
@@ -105,12 +123,11 @@ inline void CETrail::STRIP::evalCurves(s16 i) {
 void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textured,
                            const ml::CVec4& texOfs, const ml::CVec4& texScale) {
     // A bool local: retail tests it as neg/or/srwi.
-    bool ok = (m_buffer == nullptr) ? false : true;
+    bool ok = (m_spline.m_buffer == nullptr) ? false : true;
     if (ok) {
         f32 invSeg = 1.0f / m_segCount;
-        f32 frontAge = points.front().m_age;
-        f32 fadeRate = fade / frontAge;
-        f32 invAge = 1.0f / frontAge;
+        f32 fadeRate = fade / points.front().m_age;
+        f32 invAge = 1.0f / points.front().m_age;
         m_texOfs = texOfs;
         m_texScale = texScale;
         m_numVerts = 0;
@@ -120,9 +137,9 @@ void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textu
                 bool last = getNeighbours(points, it, near[0], near[1], near[2], near[3]);
                 setCurves(near);
                 for (s16 i = 0; i < m_segCount; i++) {
-                    evalCurves(i);
+                    evalCurves(m_verts[m_numVerts], m_verts[m_numVerts + 1], i);
                     f32 age = near[1]->m_age + (i * invSeg) * (near[2]->m_age - near[1]->m_age);
-                    u8 shade = color[3] * (1.0f - fadeRate * age);
+                    u8 shade = color[3] * (1.0f - age * fadeRate);
                     m_verts[m_numVerts].m_shade = shade;
                     m_verts[m_numVerts + 1].m_shade = shade;
                     if (textured) {
@@ -204,10 +221,10 @@ static inline CETrailVertex* Trail_AllocVerts(s32 count, s32 segCount) {
 // False when the vertices did not fit; the trail ctor ignores it.
 inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
     DELETE_ARRAY(m_verts);
-    DELETE_ARRAY(m_buffer);
+    DELETE_ARRAY(m_spline.m_buffer);
     m_segCount = segCount;
-    DELETE_ARRAY(m_buffer);
-    m_buffer = EffFxAllocCubicTable(&m_buffer, segCount);
+    DELETE_ARRAY(m_spline.m_buffer);
+    m_spline.m_buffer = EffFxAllocCubicTable(&m_spline.m_buffer, segCount);
     m_verts = Trail_AllocVerts(count, segCount);
     if (m_verts == nullptr) return false;
     return true;
@@ -264,7 +281,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
 
 CETrail::~CETrail() {
     DELETE_ARRAY(m_strip.m_verts);
-    DELETE_ARRAY(m_strip.m_buffer);
+    DELETE_ARRAY(m_strip.m_spline.m_buffer);
     m_points.destroy();
 }
 

@@ -41,20 +41,28 @@ public:
         f32 m_age;        // 0x18: distance travelled since the point was added
     };
 
-    // Cubic Hermite segment between two points, with Catmull-Rom tangents.
-    struct CURVE {
-        void set(const ml::CVec3& prev, const ml::CVec3& p0, const ml::CVec3& p1, const ml::CVec3& next);
+    // Cubic Hermite curves of both strip edges for one segment, with Catmull-Rom tangents, and
+    // the table of weights they share. EffFxAllocCubicTable gets the address of this object, and
+    // the CETrail ctor constructs the four arrays one by one.
+    struct SPLINE {
+        // Lay the curve of an edge between near[1] and near[2].
+        void setA(reslist<POINT>::iterator* near);
+        void setB(reslist<POINT>::iterator* near);
         // `h`: the four weights of one row of the cubic table.
-        void eval(ml::CVec3& out, const f32* h) const;
+        void evalA(ml::CVec3& out, const f32* h) const;
+        void evalB(ml::CVec3& out, const f32* h) const;
 
-        ml::CVec3 m_pos[2]; // 0x00
-        ml::CVec3 m_tan[2]; // 0x18
+        f32* m_buffer;       // 0x00: cubic table, four weights for each step
+        ml::CVec3 m_posA[2]; // 0x04: through the m_posA of the points
+        ml::CVec3 m_tanA[2]; // 0x1C
+        ml::CVec3 m_posB[2]; // 0x34: through the m_posB of the points
+        ml::CVec3 m_tanB[2]; // 0x4C
     };
 
     // Strip geometry (0x90), rebuilt from the points for every draw.
     struct STRIP {
         STRIP() {
-            m_buffer = nullptr;
+            m_spline.m_buffer = nullptr;
             m_verts = nullptr;
         }
 
@@ -62,7 +70,7 @@ public:
         void build(reslist<POINT>& points, u8* color, bool fade, bool textured,
                    const ml::CVec4& texOfs, const ml::CVec4& texScale);
         void setCurves(reslist<POINT>::iterator* near);
-        void evalCurves(s16 i);
+        void evalCurves(CETrailVertex& a, CETrailVertex& b, s16 i);
         bool getNeighbours(reslist<POINT>& points, reslist<POINT>::iterator it,
                            reslist<POINT>::iterator& prev, reslist<POINT>::iterator& cur,
                            reslist<POINT>::iterator& next, reslist<POINT>::iterator& next2);
@@ -75,9 +83,7 @@ public:
 
         s16 m_segCount;           // 0x00
         CETrailVertex* m_verts;   // 0x04
-        f32* m_buffer;            // 0x08
-        CURVE m_curveA;           // 0x0C: through the m_posA of the points
-        CURVE m_curveB;           // 0x3C: through the m_posB of the points
+        SPLINE m_spline;          // 0x08
         s32 m_numVerts;           // 0x6C
         ml::CVec4 m_texOfs;       // 0x70
         ml::CVec4 m_texScale;     // 0x80

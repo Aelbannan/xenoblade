@@ -997,22 +997,11 @@ int CPartsChange_SpawnById(u32 id) {
 // True when any of the eight part slots (bytes 0x28..0x2F) is set.
 static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
     bool any = false;
-    if (e->field_27[1] != 0) {
-        any = true;
-    } else if (e->field_27[2] != 0) {
-        any = true;
-    } else if (e->field_27[3] != 0) {
-        any = true;
-    } else if (e->field_27[4] != 0) {
-        any = true;
-    } else if (e->field_27[5] != 0) {
-        any = true;
-    } else if (e->field_27[6] != 0) {
-        any = true;
-    } else if (e->field_27[7] != 0) {
-        any = true;
-    } else if (e->field_27[8] != 0) {
-        any = true;
+    for (s16 k = 1; k <= 8; k++) {
+        if (e->field_27[k] != 0) {
+            any = true;
+            break;
+        }
     }
     return any;
 }
@@ -1022,8 +1011,6 @@ static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
 // element; `slot` != 0 restricts it to that link. An element with no part
 // slots set first has its 0x4 / 0x400 flags dropped and its gauge reset.
 // Returns whether anything was dispatched (0 on a failed dispatch).
-// OPEN ITEM (33%, 0x280/0x288): MWCC hoists the lookup's mgr+0x10000 count
-// address out of the loop (one more saved GPR); retail recomputes it per lookup.
 s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     int count = 0;
     BdatHeader* bdat = cf::CfGameManager::getGlobalPtr6409C();

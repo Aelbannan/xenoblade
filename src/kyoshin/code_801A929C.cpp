@@ -266,8 +266,7 @@ CtrlWork::CtrlWork()
       mDisabled(0), mRestrict(0), mCursor(1) {
     mCursor = 1;
     mPairValid = 0;
-    std::mem_fun_ref_t<void, CtrlState> clear = std::mem_fun_ref(&CtrlState::clearHandle);
-    std::for_each(mEntries, &mEntries[128], clear);
+    mEntries.clear();
     spInstance = this;
 }
 
@@ -281,8 +280,7 @@ CtrlWork::~CtrlWork() {
 void CtrlWork::reset() {
     mCursor = 1;
     mPairValid = 0;
-    std::mem_fun_ref_t<void, CtrlState> clear = std::mem_fun_ref(&CtrlState::clearHandle);
-    std::for_each(mEntries, &mEntries[128], clear);
+    mEntries.clear();
 }
 
 // ----------------------------------------------------------------------------
@@ -300,26 +298,26 @@ void CtrlWork::fill() {
         pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i).w * 0.01f;
         pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i).w * 0.01f;
         pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i).w * 0.01f;
-        CtrlState& e = mEntries[i];
+        CtrlState& e = mEntries.mStates[i];
         e.mPos = pos;
         BdatValue radius = getBdatStringColumnValue(tbl, "Radius", i);
-        mEntries[i].mRadius = (f32)radius.h;
-        mEntries[i].m30 = i;
+        mEntries.mStates[i].mRadius = (f32)radius.h;
+        mEntries.mStates[i].m30 = i;
         BdatValue seId = getBdatStringColumnValue(tbl, "se_id", i);
-        mEntries[i].m2E = seId.h;
+        mEntries.mStates[i].m2E = seId.h;
         BdatValue fixed = getBdatStringColumnValue(tbl, "fixed", i);
-        mEntries[i].mFixed = fixed.b;
+        mEntries.mStates[i].mFixed = fixed.b;
         BdatValue loop = getBdatStringColumnValue(tbl, "loop", i);
-        mEntries[i].mLoop = loop.b;
+        mEntries.mStates[i].mLoop = loop.b;
         BdatValue volume = getBdatStringColumnValue(tbl, "volume", i);
-        mEntries[i].mVolume = (f32)volume.b * 0.01f;
+        mEntries.mStates[i].mVolume = (f32)volume.b * 0.01f;
         BdatValue inOut = getBdatStringColumnValue(tbl, "in_out", i);
-        mEntries[i].mInOut = inOut.b;
+        mEntries.mStates[i].mInOut = inOut.b;
         BdatValue caster = getBdatStringColumnValue(tbl, "caster", i);
-        mEntries[i].mCaster = caster.b;
+        mEntries.mStates[i].mCaster = caster.b;
         BdatValue seType = getBdatStringColumnValue(tbl, "se_TYPE", i);
-        mEntries[i].mSeType = seType.b;
-        mEntries[i].m2C = 0xFFFF;
+        mEntries.mStates[i].mSeType = seType.b;
+        mEntries.mStates[i].m2C = 0xFFFF;
     }
 }
 
@@ -393,7 +391,7 @@ void CtrlWork::tick() {
             mCursor = 1;
         }
         int idx = mCursor;
-        int seId = mEntries[idx].m2E;
+        int seId = mEntries.mStates[idx].m2E;
 
         BdatValue weatherCell;
         weatherCell.w = CBdat::readCell(tbl, "weather", colWeather, idx);
@@ -488,9 +486,9 @@ void CtrlWork::tick() {
         }
 
         if (play) {
-            mEntries[idx].tick(player->CfObject_getPosVector(), fullVolume);
+            mEntries.mStates[idx].tick(player->CfObject_getPosVector(), fullVolume);
         } else {
-            CtrlState& state = mEntries[idx];
+            CtrlState& state = mEntries.mStates[idx];
             state.stop(60);
         }
 
@@ -546,7 +544,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     }
     s32 row = Bdat_GetRowBase_B41C(table);
     s32 endRow = row + Bdat_GetMaxRow_B1EC(table);
-    CtrlState* entries = spInstance->mEntries;
+    CtrlState* entries = spInstance->mEntries.mStates;
     for (; row < endRow; row++) {
         if (entries[row].m2E == id) {
             return true;
@@ -577,18 +575,18 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
         // The singleton global is re-read for every statement (retail never
         // caches it across statements).
         if (id != 0 &&
-            (s32)spInstance->mEntries[row].m30 != (s32)id) {
+            (s32)spInstance->mEntries.mStates[row].m30 != (s32)id) {
             continue;
         }
-        if (spInstance->mEntries[row].isPlaying()) {
+        if (spInstance->mEntries.mStates[row].isPlaying()) {
             CfSoundMan_SetSlotVolume(
-                1, spInstance->mEntries[row].m2C,
+                1, spInstance->mEntries.mStates[row].m2C,
                 kind,
-                scale * spInstance->mEntries[row].mVolume);
+                scale * spInstance->mEntries.mStates[row].mVolume);
         }
         if (store != 0) {
-            spInstance->mEntries[row].m28 = scale;
-            spInstance->mEntries[row].m32 = kind;
+            spInstance->mEntries.mStates[row].m28 = scale;
+            spInstance->mEntries.mStates[row].m32 = kind;
         }
     }
 }

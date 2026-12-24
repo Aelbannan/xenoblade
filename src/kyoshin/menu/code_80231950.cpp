@@ -1138,7 +1138,7 @@ void SArts319AC::fill(u8 arg) {
     cf::CtrlObjectParamArtsRow* elems = root->getArtsRows();
     // First art and number of arts of each character.
     SArts320C0Entry ranges[9] = {
-        {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x00, 0},
+        {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x80, 16},
     };
     u32 charIdx = root->getCurrentRowKey();
     SArts320C0Entry* p = &ranges[arg];
@@ -1927,6 +1927,18 @@ void CArtsList::CMenuArtsSet_advanceIdle() {
     playUISound(6);
 }
 
+// MNU_battle rows shown when an art cannot be raised (name-guess).
+enum ArtsMessage {
+    ARTS_MESSAGE_54 = 54,
+    ARTS_MESSAGE_55 = 55, // the art is at rank 7
+    ARTS_MESSAGE_56 = 56, // the first member, outside the demo mode
+};
+
+// Name text of a battle menu row. Retail narrows the row to 16 bits at the call.
+static inline char* getBattleText(u16 row) {
+    return BdatTouchStringCell("MNU_battle", "name", row);
+}
+
 // Arts-menu per-frame advance: dispatch on the help-window / arts-info /
 // list busy states and the 0x16A/0x16F mode flags, arming help strings or
 // stepping the 0x174 list as each state resolves. The final help-id dispatch
@@ -2030,32 +2042,27 @@ void CArtsList::artsDriveMenu() {
         u8 key = mSubObj148.getSelectedId();
         if (key == 0) return;
         if (mSubObj174.getRowValue(key) >= 10) {
-            char* name = BdatTouchStringCell("MNU_battle",
-                                       "name", 0x35);
+            char* name = getBattleText(0x35);
             mSysWinE8.setKindContent(name, 0);
             mSysWinE8.applyKind(1);
             mSysWinE8.openPhase1();
         } else if (mSubObj174.isRowSelectable(key) != 0) {
             // Selectable entry: pick the help id from the learn-state table.
-            u16 id;
+            ArtsMessage id;
             if (sArtsDemoModeFlag == 0 &&
                 mSubObj124.getId(mSubObj124.field_0x14) == 1) {
-                id = 0x38;
+                id = ARTS_MESSAGE_56;
             } else {
-                u8 value = mSubObj174.getRowValue(key);
-                id = 0x36;
-                if (value == 7) id = 0x37;
+                id = (u8)mSubObj174.getRowValue(key) == 7 ? ARTS_MESSAGE_55 : ARTS_MESSAGE_54;
             }
-            char* name = BdatTouchStringCell("MNU_battle",
-                                       "name", id);
+            char* name = getBattleText(id);
             mSysWinE8.setKindContent(name, 0);
             mSysWinE8.applyKind(1);
             mSysWinE8.openPhase1();
         } else {
             pct = mSubObj174.getRowPct(key);
             if (mSubObj124.getProgress() < pct) {
-                char* name = BdatTouchStringCell("MNU_battle",
-                                           "name", 0x34);
+                char* name = getBattleText(0x34);
                 mSysWinE8.setKindContent(name, 0);
                 mSysWinE8.applyKind(1);
                 mSysWinE8.openPhase1();
@@ -2068,31 +2075,26 @@ void CArtsList::artsDriveMenu() {
     }
     // Duplicated tail for key -1 (retail does not share this chain).
     if (mSubObj174.getRowValue(-1) >= 10) {
-        char* name = BdatTouchStringCell("MNU_battle",
-                                   "name", 0x35);
+        char* name = getBattleText(0x35);
         mSysWinE8.setKindContent(name, 0);
         mSysWinE8.applyKind(1);
         mSysWinE8.openPhase1();
     } else if (mSubObj174.isRowSelectable(-1) != 0) {
-        u16 id;
+        ArtsMessage id;
         if (sArtsDemoModeFlag == 0 &&
             mSubObj124.getId(mSubObj124.field_0x14) == 1) {
-            id = 0x38;
+            id = ARTS_MESSAGE_56;
         } else {
-            u8 value = mSubObj174.getRowValue(-1);
-            id = 0x36;
-            if (value == 7) id = 0x37;
+            id = (u8)mSubObj174.getRowValue(-1) == 7 ? ARTS_MESSAGE_55 : ARTS_MESSAGE_54;
         }
-        char* name = BdatTouchStringCell("MNU_battle",
-                                   "name", id);
+        char* name = getBattleText(id);
         mSysWinE8.setKindContent(name, 0);
         mSysWinE8.applyKind(1);
         mSysWinE8.openPhase1();
     } else {
         pct = mSubObj174.getRowPct(-1);
         if (mSubObj124.getProgress() < pct) {
-            char* name = BdatTouchStringCell("MNU_battle",
-                                       "name", 0x34);
+            char* name = getBattleText(0x34);
             mSysWinE8.setKindContent(name, 0);
             mSysWinE8.applyKind(1);
             mSysWinE8.openPhase1();

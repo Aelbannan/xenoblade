@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include <algorithm>
+#include <functional>
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
@@ -39,6 +41,16 @@ struct CtrlState {
     u8 mSeType;         // +0x37 se_TYPE (bit0: far-volume attenuation)
 };
 
+// The work entries (name-guess). Retail runs the element constructors and the clear loop of
+// CtrlWork's constructor one inline level below it, and shares the loop with CtrlWork::reset.
+struct CtrlStateTable {
+    CtrlState* begin() { return mStates; }
+    CtrlState* end() { return &mStates[128]; }
+    void clear() { std::for_each(begin(), end(), std::mem_fun_ref(&CtrlState::clearHandle)); }
+
+    CtrlState mStates[128];
+};
+
 // The 0x1C20 ambient-sound control work owned by CfGameManager (+0xA8).
 // The constructor publishes it as spInstance; the destructor clears it.
 class CtrlWork {
@@ -69,5 +81,5 @@ public:
     u8 mRestrict;             // +0x1B restrict-to-ids-1..6 flag
     s16 mCursor;              // +0x1C iteration cursor
     u8 pad1E[2];
-    CtrlState mEntries[128];  // +0x20 .. +0x1C20
+    CtrlStateTable mEntries;  // +0x20 .. +0x1C20
 };

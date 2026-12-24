@@ -7859,3 +7859,10 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 
 - The checkpoint prints a second data figure next to objdiff's: 98.4% against 64.8%. objdiff does not count a section that differs only in the linker's alignment padding or in what the linker
   drops. The existing `report-credit` proves such sections for open units, `linked-image-gate` covers finished ones. Nothing is gated on the new figure, and report.json is unchanged.
+
+## Batch 49 (2026-12-24, lane w5 round 4)
+
+- code_801A929C, menu/code_80231950 and cf/CVision finished. `CtrlStateTable` (the 128 sound states with begin/end/clear) is a guessed name for a real level: retail keeps the array end in one register only when the element code is one inline level below the constructor.
+- `ArtsMessage` and `getBattleText(u16)` in code_80231950: retail branches between two adjacent constants (an enum) and narrows the row at the call. Names guessed.
+- The last pair of the arts range table is {0x80, 16}. The word 0x80100000 looks like an address, so the split object held zeros and `data diff` said MATCH; only link-gate saw it. Lead: other data words 0x80xxxxxx in open units may be hidden the same way.
+- `getRoundedDamage` uses ml::math::round and writes the sum at both uses.

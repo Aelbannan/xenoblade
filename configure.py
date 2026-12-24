@@ -615,8 +615,8 @@ config.libs = [
             Object(NonMatching, "kyoshin/COccCulling.cpp"),
             Object(Matching, "kyoshin/CSimpleEveTalkWin.cpp"),
             Object(Matching, "kyoshin/cf/CTaskCulling.cpp"),
-            Object(NonMatching, "kyoshin/cf/CVision.cpp"),  # RTTI on: weak RTTI dedups into the retail records
-            Object(NonMatching, "kyoshin/code_801A929C.cpp"),
+            Object(Matching, "kyoshin/cf/CVision.cpp"),  # RTTI on: weak RTTI dedups into the retail records
+            Object(Matching, "kyoshin/code_801A929C.cpp"),
             Object(Matching, "kyoshin/plugin/pluginSnd.cpp"),
             Object(Matching, "kyoshin/plugin/pluginGame.cpp"),
             Object(Matching, "kyoshin/menu/CMenuVision.cpp"),
@@ -688,7 +688,7 @@ config.libs = [
             # Retail CMenuArtsSet .text ends after its @88@ MI adjusting thunks
             # at 0x80231950; the 109 CArtsList/SArts helper bodies that follow
             # are the next TU.
-            Object(NonMatching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
+            Object(Matching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
             Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             Object(NonMatching, "kyoshin/cf/CfNandManager.cpp"),
             Object(Matching, "kyoshin/code_802405F4.cpp"),

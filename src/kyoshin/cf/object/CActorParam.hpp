@@ -9,6 +9,7 @@
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CTensionGauge.hpp"
+#include "monolib/math/Utility.hpp"
 #include <cstring>
 
 // `const` so MWCC treats the sdata2 pool load as a constant and hoists it
@@ -138,17 +139,11 @@ namespace cf {
         // Rounded damage (unk5C + unk60): 0 when negative or when the 0x80
         // flag suppresses it.
         int getRoundedDamage() const {
-            f32 sum = unk5C + unk60;
-            if (sum < 0.0f)
+            if (unk5C + unk60 < 0.0f)
                 return 0;
             if (mFlagsArray[0].flags & 0x80)
                 return 0;
-            double r;
-            if (sum > 0.0f)
-                r = 0.5;
-            else
-                r = -0.5;
-            return (int)((double)sum + r);
+            return ml::math::round(unk5C + unk60);
         }
 
         // Same arts / attack param as another move block.

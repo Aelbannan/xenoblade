@@ -139,14 +139,14 @@ extern CColiDataFn ColiSpecDataHandlers[];
 extern CColiMtxFn ColiSpecMtxHandlers[];
 extern CColiExpandFn ColiSpecExpandHandlers[];
 
-// .sbss holders the handlers share (seeded by the CColiProc walkers).
+// The walk the handlers work on: set and owned by the CColiProc walkers.
 extern CColiBounds* g_coliBounds;
 // The caller's node position and extent (CColiNode::mPos / mExtent); the
 // type-8 (fixed bone) record rewrites them in place.
 extern ml::CVec3* g_coliHalfExtent;
 extern ml::CVec3* g_coliXformPos;
 extern s16 g_coliNodeIndex; // master node index (lha)
-// Spec table base (code_804B0924); second names are byte offsets into it.
+// Spec table base; second names are byte offsets into it.
 extern const char* g_coliSpecTable;
 
 // .sdata2 0x8066AEB0.. (0, 1, 0.5) and 0x8066AEC0.. (0, 1, 1e6) are the

@@ -18,6 +18,8 @@
 // This TU's .data vtable (defined at the bottom of this file); the constructor
 // installs it. Global-scope data names are not mangled by MWCC.
 
+const char* sEffectActNodeTagPrefix = "ep";
+
 // Constructor: installs the vtable and clears the act-table count.
 // Retail order: vtable store first, then mCount = 0 (body, not init list).
 CScnEffectActNw4r::CScnEffectActNw4r() { mCount = 0; }

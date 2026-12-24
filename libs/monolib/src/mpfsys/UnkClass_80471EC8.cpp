@@ -25,6 +25,8 @@ extern const f32 MpfBillboardInvCount = 0.03125f;
 extern f32 sMpfWobbleScale;
 extern f32 sMpfJitterScale;
 
+mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
+
 // Attaches a map: checks the descriptor, binds the ResFile embedded in it and keeps the
 // scene and view, then resets the layer records.
 bool mpfsys::UnkClass_80471EC8::tryAttach(

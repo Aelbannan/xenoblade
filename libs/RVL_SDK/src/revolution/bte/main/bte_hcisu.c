@@ -3,8 +3,8 @@
 #include "revolution/bte/stack/include/btu.h"
 #include "revolution/bte/main/bte_hcisu.h"
 
-tHCI_IF *p_hcisu_if;
-tHCI_CFG *p_hcisu_cfg;
+tHCI_IF *p_hcisu_if = NULL;
+tHCI_CFG *p_hcisu_cfg = NULL;
 
 void bte_hcisu_send(HC_BT_HDR *p_msg, UINT16 event)
 {

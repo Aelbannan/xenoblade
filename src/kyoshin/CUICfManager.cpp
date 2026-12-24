@@ -27,6 +27,7 @@
 #include "monolib/util/MemManager.hpp"
 
 
+int sQuestBdatRowOffset;
 CUICfManager* CUICfManager::spInstance;
 
 
@@ -71,7 +72,6 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/menu/CMenuCollepedia.hpp"
 
 extern "C" {
-int sQuestBdatRowOffset;
 // Kizuna-gram singleton factory (CMenuKizunagram.cpp, us-802594c8).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 }

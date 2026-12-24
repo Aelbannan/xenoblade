@@ -1,9 +1,9 @@
 #include "adx/sj/sj_crs.h"
 #include <revolution/OS/OSInterrupt.h>
 
-volatile int sjcrs_lvl;
-int sjcrs_msk;
-volatile int sj_init_count[2];
+volatile int sjcrs_lvl = 0;
+int sjcrs_msk = 0;
+volatile int sj_init_count[2] = {0};
 
 void SJCRS_Init(void){
     sj_init_count[0]++;

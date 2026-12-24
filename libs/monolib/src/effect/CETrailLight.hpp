@@ -7,6 +7,7 @@
 // parent resource's CScnVirtualLight pool for the lifetime of a trail effect.
 struct CResHolder;
 class CLight;
+class CScn;
 
 struct CETrailLightParam {
     f32 m_r;         // 0x0
@@ -28,6 +29,7 @@ struct CETrailLight {
 extern nw4r::g3d::FogData sTrailFogBackup; // fog at the start of a fade
 extern nw4r::g3d::FogData sTrailFogCur;    // fog pushed to GX
 extern s32 sTrailFogIndex;                 // scene fog index being tracked (-1: none)
+extern CScn* sActiveSceneRoot;             // scene whose fog is being tracked
 extern s32 sFogFadeFrames;                 // frames left in the fade
 extern __declspec(align(4)) GXColor sFogOverrideColor; // color used when one side's fog is off
 extern bool sSceneIsActiveRoot;            // fog follows the active scene root

@@ -12,7 +12,6 @@ using namespace ml;
 class CDesktop;
 int CDeviceGX::gxHeapSize = 0x00200000;
 const char* CDeviceGX::someString = "GPCost";
-extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
 // (DECOMP_FORCEACTIVE removed: every anchor below is referenced by real
 // code/data, and the anchor stub's name embeds a line number, which made
 // UNIT_RULES drop matching fragile.)
@@ -22,8 +21,7 @@ extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
 float CDeviceGX::sCostTime = 0.0f;
 GXPixelFmt CDeviceGX::pixelFormat = (GXPixelFmt)0;
 CDeviceGX* CDeviceGX::spInstance = nullptr;
-// cacheInstance/gxHeapSize/someString are provided by the retail data object
-// (monolibdata2) until this unit's .sdata/.sbss is data-matched.
+CGXCache* CDeviceGX::cacheInstance = nullptr;
 
 CDeviceGX::CDeviceGX(const char* pName, CWorkThread* pParent) :
 CDeviceBase(pName, pParent, 0),

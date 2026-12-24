@@ -55,8 +55,6 @@ typedef CColiWork CColiProcLocal;
 
 // Node query helper (sibling of ColiProcessSegmentPair): shared flag gate, then the
 // proc-seeded classify pass, then an argument-gated geometry dispatch -
-const char* g_coliSpecTable;
-
 CColiNode::CColiNode() {
     mpBuffer = 0;
     ResetAll();

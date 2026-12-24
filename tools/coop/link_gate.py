@@ -15,17 +15,18 @@ compared to ``docs/evidence/link_undefs_baseline.json``:
 ``--ratchet`` rewrites the baseline, but only by removing entries / lowering
 counts (it refuses when anything regressed).
 
-When the baseline has no missing name *and* every unit is finished (objdiff
-``metadata.complete``), the gate additionally requires ``main.elf`` to exist and
-the ``build/<region>/ok`` (``build.sha1``) check to pass.  A link without missing
-names is not enough: while units are open, file borders are still being moved,
-and one border in the wrong place shifts every address behind it and with it the
-hash.  Until then ``linked-image-gate`` compares the finished units in the image.
+Once the baseline has no missing name the gate also builds ``main.dol`` and
+requires its sha1 to be the one in ``config/<region>/build.sha1``.  That holds
+while units are still open, because an open unit links retail's split object.
+A finished unit with its variables in another order, or a file border in the
+wrong place, fails here.  The report names the first differing address with its
+owner, the first symbol at another address and, where the word refers to small
+data, what it refers to.
 
 CI: only the symbols.txt duplicate check runs in CI (build.yml,
 ppc-equivalence job).  The full gate is LOCAL-ONLY: the CI build job never
 links main.elf (it builds ``all_source progress``), needs the private
-BUILD_IMAGE container plus /orig, and the link currently fails by design.
+BUILD_IMAGE container plus /orig.
 Run ``.venv/bin/python3 tools/coop/run.py link-gate`` before landing link work.
 
 ``link_undefs.py`` reads symbol tables, so it also lists names that only
@@ -38,12 +39,14 @@ Pure comparison logic lives in module functions so tests never run the link.
 """
 from __future__ import annotations
 
-import os
-
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+from bisect import bisect_right
+from collections import Counter
 from pathlib import Path
 
 # XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
@@ -171,18 +174,109 @@ def ratchet(baseline: dict, current: dict) -> dict:
     return out
 
 
-def unfinished_units(objdiff: dict) -> list[str]:
-    """Units of ours that are not marked finished in ``objdiff.json``.
-
-    The splitter's own objects for data no file owns yet (``auto_generated``)
-    count too: they are retail bytes nobody has written source for.
-    """
-    return [u["name"] for u in objdiff.get("units", []) if not (u.get("metadata") or {}).get("complete")]
+def sha1_gate_active(baseline: dict) -> bool:
+    """The hash can only be required when nothing is missing."""
+    return not baseline.get("missing")
 
 
-def sha1_gate_active(baseline: dict, unfinished: list[str]) -> bool:
-    """The hash can only be required when nothing is missing and no unit is open."""
-    return not baseline.get("missing") and not unfinished
+# ------------------------------------------------------------ main.dol
+def differing_words(retail: list[tuple[int, bytes]], ours: list[tuple[int, bytes]]) -> list[tuple[int, int, int]]:
+    """(address, retail word, our word) for every word of the retail image that is not the same."""
+    from tools.coop.linked_image_gate import read_image
+
+    out = []
+    for base, data in retail:
+        mine = read_image(ours, base, len(data)).ljust(len(data), b"\0")
+        if mine == data:
+            continue
+        for at in range(0, len(data) - 3, 4):
+            if data[at:at + 4] != mine[at:at + 4]:
+                out.append((base + at, int.from_bytes(data[at:at + 4], "big"), int.from_bytes(mine[at:at + 4], "big")))
+    return sorted(out)
+
+
+class Owners:
+    """Names an address by the unit that owns it and the symbol it lies in."""
+
+    def __init__(self, ranges: list[tuple[str, str, int, int]], symbols: dict[str, tuple[str, int]]):
+        self.ranges = sorted((start, end, unit, section) for unit, section, start, end in ranges)
+        self.symbols = sorted((address, name) for name, (_, address) in symbols.items())
+        starts = {section: min((r[0] for r in self.ranges if r[3] == section), default=0)
+                  for section in (".sdata", ".sdata2")}
+        #: Base register -> its value: small data is addressed from 0x8000 behind the section start.
+        self.bases = {reg: start + 0x8000 for reg, start in ((13, starts[".sdata"]), (2, starts[".sdata2"])) if start}
+
+    def name(self, address: int) -> str:
+        at = bisect_right(self.ranges, (address, float("inf"))) - 1
+        unit = "no unit"
+        if at >= 0 and address < self.ranges[at][1]:
+            unit = f"{self.ranges[at][2]} {self.ranges[at][3]}"
+        at = bisect_right(self.symbols, (address, "\x7f")) - 1
+        if at < 0:
+            return unit
+        start, symbol = self.symbols[at]
+        return f"{unit}, {symbol}" + (f"+0x{address - start:X}" if address != start else "")
+
+    def small_data(self, word: int) -> int | None:
+        """The address a load, store or addi relative to r13 or r2 refers to."""
+        base = self.bases.get(word >> 16 & 31)
+        if base is None or not (word >> 26 == 14 or 32 <= word >> 26 <= 55):
+            return None
+        return base + ((word & 0xFFFF) ^ 0x8000) - 0x8000
+
+
+def describe_difference(words: list[tuple[int, int, int]], owners: Owners) -> list[str]:
+    """The first differing word and the units with the most, for the gate's report."""
+    address, want, got = words[0]
+    lines = [f"{len(words)} word(s) differ, the first at 0x{address:08X} ({owners.name(address)}): "
+             f"retail {want:08X}, ours {got:08X}"]
+    targets = [owners.small_data(w) if want >> 16 == got >> 16 else None for w in (want, got)]
+    if None not in targets:
+        lines.append(f"  retail refers to 0x{targets[0]:08X} ({owners.name(targets[0])}), "
+                     f"ours to 0x{targets[1]:08X} ({owners.name(targets[1])})")
+    # The variable that moved is behind most differences; the referring code only shows them.
+    moved = Counter(owners.name(t) for _, w, g in words if w >> 16 == g >> 16 and (t := owners.small_data(w)))
+    lines += [f"  {n} of them refer to {name}" for name, n in moved.most_common(5)]
+    return lines
+
+
+def first_moved(ours: dict[str, int], retail: dict[str, tuple[str, int]], owners: Owners) -> str | None:
+    """The lowest symbol our image has at another address than retail: the cause lies there or right before it."""
+    moved = [(retail[n][1], n, a) for n, a in ours.items() if n in retail and retail[n][1] != a
+             and not n.startswith("__sinit_")]  # two libraries share file names, and so these
+    if not moved:
+        return None
+    want, _, got = min(moved)
+    return (f"  {len(moved)} symbol(s) have another address, the first is {owners.name(want)}: "
+            f"retail 0x{want:08X}, ours 0x{got:08X}")
+
+
+def check_image(region: str, ninja: str | None = None, root: Path = ROOT) -> list[str]:
+    """Build main.dol and compare it with retail's. Caller MUST hold the build lock."""
+    dol = root / "build" / region / "main.dol"
+    proc = subprocess.run([ninja or str(root / "ninja"), str(dol.relative_to(root))],
+                          cwd=root, capture_output=True, text=True)
+    if proc.returncode or not dol.is_file():
+        return [f"{dol.relative_to(root)} was not built:\n{(proc.stdout + proc.stderr)[-2000:]}"]
+    want = (root / "config" / region / "build.sha1").read_text().split()[0]
+    if hashlib.sha1(dol.read_bytes()).hexdigest() == want:
+        return []
+    from tools.coop.lib.objread import read_elf
+    from tools.coop.lib.reloc_canon import parse_symbols
+    from tools.coop.lib.weak_dedup import load_unit_ranges
+    from tools.coop.linked_image_gate import dol_image
+
+    config = root / "config" / region
+    words = differing_words(dol_image(root / "orig" / region / "sys/main.dol"), dol_image(dol))
+    if not words:
+        return ["main.dol is not retail's: the headers or section sizes differ, not a word of retail's sections"]
+    symbols = parse_symbols(config / "symbols.txt")
+    owners = Owners(load_unit_ranges(config / "splits.txt"), symbols)
+    ours = {s.name: s.value for s in read_elf(dol.with_suffix(".elf")).symbols if s.bind == 1}
+    lines = describe_difference(words, owners)
+    if moved := first_moved(ours, symbols, owners):
+        lines.insert(1, moved)
+    return ["main.dol is not retail's: " + "\n".join(lines)]
 
 
 # ------------------------------------------------------ symbols.txt dupes
@@ -234,14 +328,6 @@ def run_link(region: str, ninja: str | None = None, root: Path = ROOT) -> tuple[
     return result, log, proc.returncode
 
 
-def check_sha1(region: str, ninja: str = str(ROOT / "ninja")) -> list[str]:
-    """main.elf must exist and build.sha1 match (see :func:`sha1_gate_active`)."""
-    if not (ROOT / "build" / region / "main.elf").is_file():
-        return [f"build/{region}/main.elf missing"]
-    proc = subprocess.run([ninja, f"build/{region}/ok"], cwd=ROOT, capture_output=True, text=True)
-    return [] if proc.returncode == 0 else [f"build.sha1 mismatch:\n{proc.stdout[-2000:]}"]
-
-
 def load_baseline(path: Path = BASELINE) -> dict:
     return json.loads(path.read_text())
 
@@ -260,10 +346,8 @@ def gate(region: str, do_ratchet: bool, init: bool, with_lock) -> int:
     def _locked() -> int:
         holder["result"], holder["log"], holder["rc"] = run_link(region)
         if not init and BASELINE.is_file():
-            # The link just ran, so configure.py has written objdiff.json.
-            unfinished = unfinished_units(json.loads((ROOT / "objdiff.json").read_text()))
-            if sha1_gate_active(load_baseline(), unfinished):
-                holder["sha1"] = check_sha1(region)
+            if sha1_gate_active(load_baseline()):
+                holder["image"] = check_image(region)
         return 0
 
     with_lock(_locked)
@@ -292,8 +376,10 @@ def gate(region: str, do_ratchet: bool, init: bool, with_lock) -> int:
 
     baseline = load_baseline()
     regress, improve = compare(baseline, current)
-    errors += regress + holder.get("sha1", [])
+    errors += regress + holder.get("image", [])
     _summary(current)
+    if holder.get("image") == []:
+        print("link-gate: main.dol is byte-identical to retail")
     for line in improve:
         print(f"  improved: {line}")
     if errors:

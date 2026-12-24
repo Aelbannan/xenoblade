@@ -472,10 +472,9 @@ static inline void EffFxXformPoint(const Mtx m, Vec* p) {
 }
 
 
-// [.sbss] 0x806659A8-0x806659BC (0x14 = 20B): 5 cache-state words.
+// GX state set by the last draw, -1 when unknown.
 extern "C" { s32 sCachedZMode; s32 sCachedTevMode; s32 sCachedMatColor;
               s32 sCachedTexGenCount; }
-CScn* sActiveSceneRoot;
 
 // Target 4: us-804d0414 - init: set first three fields to -1, rest to 0
 void EffectScene::initStructLinks() {

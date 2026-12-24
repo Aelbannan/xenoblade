@@ -14,9 +14,6 @@
 // Shared sbss / sdata2 data (retail symbol names).
 // ---------------------------------------------------------------------------
 
-// [.sbss] 0x80665738-0x8066576C (52B) - definitions (address order mirrors the
-// retail symbol layout: 7x4B pointers, f32, u16+pad (8B span), fnptr+pad (8B
-// span).
 LOD::CLODCacheManagerS* sLodCacheRecords;  // cache records, stride 0xC
 LOD::LODDistEntry* sLodDistTable;   // distance table, stride 8
 LOD::LODLevelEntry* sLodLevelTable;   // level table, stride 0x10
@@ -25,9 +22,7 @@ LOD::LODCacheIndex* sLodCacheIndexTable;   // distance-key index table, stride 4
 u32* sLodPairOffsets;    // index -> pair-table offset
 u16* sLodPairTable;   // pair table, stride 2
 f32 sLodThresholdDist;     // LOD threshold distance
-u16 sLodEntryKeyThreshold;     // per-entry distance key threshold (8B retail span)
-LOD::LODRecordFn sLodRecordLookupFn __attribute__((aligned(8)));  // active record lookup fn (8B retail span)
-extern void (*sLodRecordDispatchTable[])(Mtx, f32);  // .data dispatch
+u16 sLodEntryKeyThreshold;     // per-entry distance key threshold
 
 using namespace LOD;
 
@@ -198,76 +193,3 @@ s32 CLODCacheManagerS::findCutBinIdx() const
     }
     return 0;
 }
-
-// ===========================================================================
-// us-8046765c  selectCubicLookup  (select the record-lookup function)
-// ===========================================================================
-void UnkClass_8046368C::selectCubicLookup()
-{
-    sLodRecordLookupFn = CLODCacheManagerS::catmullRomBin;
-}
-
-// ===========================================================================
-// us-8046766c  selectLinearLookup  (select the other record-lookup function)
-// ===========================================================================
-void UnkClass_8046368C::selectLinearLookup()
-{
-    sLodRecordLookupFn = CLODCacheManagerS::lerpDistEntry;
-}
-
-// ===========================================================================
-// us-8046767c  dispatchLodPair  (dispatch one record-pair via bound lookup fn)
-// ===========================================================================
-void UnkClass_8046368C::dispatchLodPair(Mtx mtx, s32 index)
-{
-    u16* pair = sLodPairTable;       // pair table (u16 stride)
-    u32 entry = sLodPairOffsets[index];      // offset into the pair table
-    u16* cursor = &pair[entry];
-    u16 n = pair[entry];                     // record count for this pair
-
-    PSMTXIdentity(mtx);
-
-    for (s32 i = 0; i < n; i++) {
-        u16 kind = cursor[1];                // kind tag of this cache record
-        CLODCacheManagerS* rec =
-            &sLodCacheRecords[kind];
-        f32 value = sLodRecordLookupFn(rec);    // distance lookup
-        u16 id = rec->field_0x4;             // dispatch-table index
-        sLodRecordDispatchTable[id](mtx, value);     // .data dispatch table
-        cursor++;
-    }
-}
-
-// ===========================================================================
-// us-8046771c  addMtxTransX  (add the value to the X translation)
-// ===========================================================================
-void UnkClass_8046368C::addMtxTransX(Mtx mtx, f32 value)
-{
-    mtx[0][3] += value;
-}
-
-// ===========================================================================
-// us-8046772c  addMtxTransY  (add the value to the Y translation)
-// ===========================================================================
-void UnkClass_8046368C::addMtxTransY(Mtx mtx, f32 value)
-{
-    mtx[1][3] += value;
-}
-
-#include "libs/monolib/src/lod/code_80468434.hpp"
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056D700-0x8056D71C (28B): record dispatch table (0x10) and the
-// per-kind draw dispatch table (0xC).  8046374C/8046375C are this TU's; the
-// rest live in the sibling LOD TUs.
-void (*sLodRecordDispatchTable[4])(Mtx, f32) = {
-    &LOD::UnkClass_8046368C::addMtxTransX,
-    &LOD::UnkClass_8046368C::addMtxTransY,
-    &LOD::UnkClass_8046368C::setLodRotation,
-    NULL,
-};
-LOD::LodDrawFn LodDrawDispatchTable[3] = {
-    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
-    (LOD::LodDrawFn)&LOD::UnkClass_80468434::dispatchLodRecord,
-    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecord,
-};

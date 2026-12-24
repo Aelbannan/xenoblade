@@ -634,9 +634,6 @@ void mpfsys::UnkClass_80471EC8::enableZMode() {
 // [.sdata] 0x80663858-0x8066385C
 GXColor sMpfKeyColor = { 0xFF, 0xFF, 0xFF, 0xFF }; // name-guess: shared TEV key color whose alpha setKeyAlpha overwrites
 
-// [.sbss] 0x80665838-0x80665888
-mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
-u32 sMpfsysUnusedWord; // name-guess: retail reserves the word but nothing reads or writes it
 u8* sMpfDrawDataBase;
 u8* sDispListPtrTableBase;
 nw4r::g3d::ResFile* MpfMapResFile;

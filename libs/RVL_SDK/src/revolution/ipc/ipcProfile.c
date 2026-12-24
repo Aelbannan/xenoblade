@@ -5,8 +5,8 @@
 s32 IpcNumUnIssuedReqs;
 s32 IpcNumPendingReqs;
 
-IPCRequestEx* IpcReqPtrArray[IPC_REQUEST_MAX];
-s32 IpcFdArray[IPC_REQUEST_MAX];
+s32 IpcFdArray[IPC_REQUEST_MAX] = {0};
+IPCRequestEx* IpcReqPtrArray[IPC_REQUEST_MAX] = {NULL};
 
 static void AddReqInfo(IPCRequestEx* req, s32 fd);
 static void DelReqInfo(IPCRequestEx* req, s32 fd);

@@ -221,6 +221,7 @@ public:
 private:
     static HomeButton* spHomeButtonObj;
     static OSMutex sMutex;
+    static WPADInfo sWpadInfo[WPAD_MAX_CONTROLLERS];
 
     // TODO(kiwi) Document states
     // Member offsets below are the retail layout (verified against the

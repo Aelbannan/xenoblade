@@ -44,17 +44,6 @@ extern MEMAllocator* spAllocator;
 extern void* HBMAllocMem(u32 size);
 extern void HBMFreeMem(void* pBlock);
 
-/* Retail keeps the Wiimote battery-info array as a static bss object
- * (sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton, 0x60 bytes) rather
- * than an instance member; calc_battery/update/init_battery all reference this
- * static. The two-Q mangled name cannot be produced by a normal C++ member
- * declaration (cf::CfPadTask is not nested in HomeButton), so the exact retail
- * linker name is pinned via an extern "C" definition. The HomeButton layout
- * member at 0x14C is retained solely to preserve the retail object layout. */
-extern "C" WPADInfo
-    sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[WPAD_MAX_CONTROLLERS] =
-        {};
-
 namespace homebutton {
 
 // Prototypes
@@ -125,6 +114,7 @@ inline bool HomeButton::isActive() const {
 
 HomeButton* HomeButton::spHomeButtonObj = NULL;
 OSMutex HomeButton::sMutex;
+WPADInfo HomeButton::sWpadInfo[WPAD_MAX_CONTROLLERS];
 
 const int HomeButton::scReConnectTime = 3600;
 const int HomeButton::scReConnectTime2 = 3570;
@@ -891,7 +881,7 @@ void HomeButton::init_battery(const HBMControllerData* pController) {
 
             mControllerFlag[i] = true;
             getController(i)->getInfoAsync(
-                &sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[i]);
+                &sWpadInfo[i]);
         } else {
             if (!mpHBInfo->cursor) {
                 mpCursorLayout[i]
@@ -1551,7 +1541,7 @@ inline void HomeButton::calc_fadeoutAnm() {
 
 void HomeButton::calc_battery(int chan) {
     for (int i = 0; i < res::eBatteryPane_Max; i++) {
-        if (i < sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[chan]
+        if (i < sWpadInfo[chan]
                 .battery) {
             mpLayout->GetRootPane()
                 ->FindPaneByName(scBatteryPaneName[chan][i], true)
@@ -1563,7 +1553,7 @@ void HomeButton::calc_battery(int chan) {
         }
     }
 
-    if (sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[chan].battery <
+    if (sWpadInfo[chan].battery <
         2) {
         int idx = findGroupAnimator(chan + res::eGrPane_plyr_00,
                                     res::eGrAnim_btry_red);
@@ -1781,7 +1771,7 @@ void HomeButton::update(const HBMControllerData* pController) {
                 mControllerFlag[i] = true;
 
                 getController(i)->getInfoAsync(
-                    &sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[i]);
+                    &sWpadInfo[i]);
 
                 idx = findGroupAnimator(i + res::eGrPane_plyr_00,
                                         res::eGrAnim_btry_wht);
@@ -1842,7 +1832,7 @@ void HomeButton::update(const HBMControllerData* pController) {
 
                 if (mGetPadInfoTime > scGetPadInfoTime) {
                     getController(i)->getInfoAsync(
-                        &sWpadInfo__Q22cf9CfPadTask__Q210homebutton10HomeButton[i]);
+                        &sWpadInfo[i]);
                 }
 
                 update_controller(i);

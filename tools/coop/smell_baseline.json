@@ -783,7 +783,6 @@
   },
   "libs/monolib/src/lib/inftrees.cpp": {},
   "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 8
   },
   "libs/monolib/src/lod/CTaskLOD.cpp": {
@@ -803,12 +802,13 @@
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 5,
-   "extern_cpp_decl": 3,
+   "extern_cpp_decl": 1,
    "reg_local": 5
   },
   "libs/monolib/src/lod/code_804645CC.cpp": {
    "void_ptr": 2
   },
+  "libs/monolib/src/lod/code_8046765C.cpp": {},
   "libs/monolib/src/lod/code_80468434.cpp": {
    "c_style_prim_ptr_cast": 15,
    "c_style_ptr_cast": 14,

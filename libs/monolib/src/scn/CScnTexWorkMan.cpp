@@ -21,6 +21,7 @@ s32 sTexWorkInstanceCount = 0;    // live-instance count (retail bgt: signed)
 u32 sTexWorkRegionBase = 0;       // allocatable-region base
 u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
+int sTexWorkSavedCursor = 0;     // cursor kept by snapCursor
 u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
 ExtendedTexObj* sTexWorkLastObject = 0; // last allocated texture-work object
 
@@ -94,8 +95,6 @@ void CScnTexWorkMan::release(ExtendedTexObj* obj) {
 }
 
 void CScnTexWorkMan::viAfterDrawDone() {}
-
-int sTexWorkSavedCursor;
 
 void CScnTexWorkMan::snapCursor() {
     if (sScnTexWorkBusyCount == 0) {

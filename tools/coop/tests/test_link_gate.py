@@ -65,31 +65,17 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(out["counts"], {"multiply_defined": 1, "sda_reloc": 0, "elf_internal": 0})
         self.assertEqual(out["symbols_dupes"], BASE["symbols_dupes"])
 
-    def test_sha1_gate_needs_no_missing_name_and_no_unfinished_unit(self):
-        self.assertFalse(lg.sha1_gate_active(BASE, []))
-        self.assertFalse(lg.sha1_gate_active(BASE, ["main/a"]))
-        self.assertFalse(lg.sha1_gate_active(cur(missing=[]), ["main/a"]))
-        self.assertTrue(lg.sha1_gate_active(cur(missing=[]), []))
+    def test_sha1_gate_needs_no_missing_name(self):
+        self.assertFalse(lg.sha1_gate_active(BASE))
+        self.assertTrue(lg.sha1_gate_active(cur(missing=[])))
 
-    def test_unfinished_units(self):
-        units = [
-            {"name": "main/done", "metadata": {"complete": True}},
-            {"name": "main/open", "metadata": {"complete": False}},
-            {"name": "main/auto_bss", "metadata": {"auto_generated": True}},
-            {"name": "main/bare"},
-        ]
-        self.assertEqual(lg.unfinished_units({"units": units}), ["main/open", "main/auto_bss", "main/bare"])
-        self.assertEqual(lg.unfinished_units({"units": units[:1]}), [])
-
-    def test_gate_checks_the_hash_only_when_active(self):
-        clean = cur(missing=[], multiply_defined_names=[], symbols_dupes=[],
-                    counts={"multiply_defined": 0, "sda_reloc": 0, "elf_internal": 0})
-        for complete, checked in ((False, 0), (True, 1)):
-            with self.subTest(complete=complete), tempfile.TemporaryDirectory() as tmp:
+    def test_gate_checks_the_image_only_when_nothing_is_missing(self):
+        for missing, image, calls, code in ((["a"], [], 0, 0), ([], [], 1, 0), ([], ["main.dol is not retail's"], 1, 1)):
+            clean = cur(missing=missing, multiply_defined_names=[], symbols_dupes=[],
+                        counts={"multiply_defined": 0, "sda_reloc": 0, "elf_internal": 0})
+            with self.subTest(missing=missing, image=image), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 (root / "build/us").mkdir(parents=True)
-                (root / "objdiff.json").write_text(json.dumps(
-                    {"units": [{"name": "main/u", "metadata": {"complete": complete}}]}))
                 baseline = root / "baseline.json"
                 lg.write_baseline(clean, baseline)
                 result = {k: v for k, v in clean.items() if k != "symbols_dupes"}
@@ -98,10 +84,46 @@ class RatchetTest(unittest.TestCase):
                                          load_baseline=lambda: json.loads(baseline.read_text()),
                                          check_symbols_dupes=lambda: [],
                                          run_link=lambda region: (dict(result), "LINK build/us/main.elf", 0)), \
-                        mock.patch.object(lg, "check_sha1", return_value=["build.sha1 mismatch"]) as sha1, \
+                        mock.patch.object(lg, "check_image", return_value=image) as check, \
                         redirect_stdout(out), redirect_stderr(out):
                     rc = lg.gate("us", False, False, lambda fn: fn())
-                self.assertEqual((sha1.call_count, rc), (checked, checked), out.getvalue())
+                self.assertEqual((check.call_count, rc), (calls, code), out.getvalue())
+                self.assertEqual("byte-identical" in out.getvalue(), calls == 1 and code == 0)
+
+
+class ImageDifferenceTest(unittest.TestCase):
+    OWNERS = lg.Owners(
+        [("a.cpp", ".text", 0x80004000, 0x80004010), ("b.cpp", ".sbss", 0x80010100, 0x80010108),
+         ("c.cpp", ".sdata", 0x80010000, 0x80010010)],
+        {"f": (".text", 0x80004000), "x": (".sbss", 0x80010100), "y": (".sbss", 0x80010104)})
+
+    def test_words(self):
+        retail = [(0x100, b"aaaabbbb"), (0x200, b"cccc")]
+        self.assertEqual(lg.differing_words(retail, retail), [])
+        self.assertEqual(lg.differing_words(retail, [(0x100, b"aaaaBBBB")]),
+                         [(0x104, 0x62626262, 0x42424242), (0x200, 0x63636363, 0)])
+
+    def test_names(self):
+        self.assertEqual(self.OWNERS.name(0x80004008), "a.cpp .text, f+0x8")
+        self.assertEqual(self.OWNERS.name(0x80010104), "b.cpp .sbss, y")
+        self.assertEqual(self.OWNERS.name(0x80005000), "no unit, f+0x1000")
+
+    def test_swapped_variables_are_named(self):
+        # lwz r3, x@sda21 in retail, lwz r3, y@sda21 in ours (r13 = 0x80018000)
+        lines = lg.describe_difference([(0x80004004, 0x806D8100, 0x806D8104)], self.OWNERS)
+        self.assertIn("first at 0x80004004 (a.cpp .text, f+0x4)", lines[0])
+        self.assertIn("(b.cpp .sbss, x), ours to 0x80010104 (b.cpp .sbss, y)", lines[1])
+        self.assertIn("1 of them refer to b.cpp .sbss, x", lines[2])
+
+    def test_first_moved_symbol(self):
+        retail = {"x": (".sbss", 0x80010100), "y": (".sbss", 0x80010104)}
+        self.assertIsNone(lg.first_moved({"x": 0x80010100, "other": 1}, retail, self.OWNERS))
+        self.assertIn("2 symbol(s) have another address, the first is b.cpp .sbss, x: retail 0x80010100, ours 0x80010104",
+                      lg.first_moved({"y": 0x80010100, "x": 0x80010104}, retail, self.OWNERS))
+
+    def test_other_words_have_no_target(self):
+        self.assertIsNone(self.OWNERS.small_data(0x7C0803A6))
+        self.assertEqual(len(lg.describe_difference([(0x80004000, 1, 2)], self.OWNERS)), 1)
 
 
 class LogParseTest(unittest.TestCase):

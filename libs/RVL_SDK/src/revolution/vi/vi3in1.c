@@ -9,12 +9,12 @@ s32 __VISendI2CData(u8 slaveAddr, u8* pData, s32 nBytes);
 void WaitMicroTime(s32 usec);
 
 // --- .sbss ---
-u32 Vdac_Flag_Changed;
-u32 __current_3in1_video_mode;
-u32 __level;
-s32 __gamma;
-s32 __type;
-s32 Vdac_Flag_Region;
+u32 Vdac_Flag_Changed = 0;
+u32 __current_3in1_video_mode = 0;
+u32 __level = 0;
+s32 __gamma = 0;
+s32 __type = 0;
+s32 Vdac_Flag_Region = 0;
 
 // --- .sdata ---
 u32 __tvType = 0xFF;

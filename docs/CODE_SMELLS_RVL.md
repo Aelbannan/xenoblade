@@ -13,7 +13,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 380 |
+| extern "C" (total lines) | 379 |
 | extern "C" declarations (non-lbl_*) | 87 |
 | extern "C" definitions (forced names) | 19 |
 | `self`/register-style params | 0 |

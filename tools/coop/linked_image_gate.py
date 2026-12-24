@@ -8,8 +8,8 @@ This one compares the linked image with the retail DOL, for every finished
 unit (objdiff ``metadata.complete``) and every section the unit owns in ``splits.txt``:
 
 * **size**: the bytes the linker kept, against the split range (padding at the end is free)
-* **bytes**: every word, relocated words included.  Our image is a little shorter than
-  retail's while units are open, so a relocated word is compared by what it points at: the
+* **bytes**: every word, relocated words included.  One wrong file border shifts
+  everything behind it, so a relocated word is compared by what it points at: the
   retail address is looked up in the split of its owner and must be at the same symbol, or
   the same offset of the same section, in our link map.
 * **stripped**: functions and objects of ours that the linker dropped and retail kept

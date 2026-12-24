@@ -6614,17 +6614,22 @@ monolib/src/lod/CTaskLOD.cpp:
 	.text	start:0x804667A8 end:0x80467090
 	.sdata2        start:0x8066A5B8 end:0x8066A5C0
 monolib/src/lod/CLODCacheManagerS.cpp:
-	.data	start:0x8056D700 end:0x8056D71C
-	.sbss	start:0x80665738 end:0x80665768
-	.text	start:0x80467090 end:0x8046773C
+	.sbss	start:0x80665738 end:0x80665760
+	.text	start:0x80467090 end:0x8046765C
 	.sdata2     start:0x8066a5c0 end:0x8066a5e8
+
+monolib/src/lod/code_8046765C.cpp:
+	.data	start:0x8056D700 end:0x8056D710
+	.sbss	start:0x80665760 end:0x80665768
+	.text	start:0x8046765C end:0x804677E4
+	.sdata2     start:0x8066A5E8 end:0x8066A5F0
 monolib/src/lod/UnkClass_8046368C.cpp:
 	.ctors	start:0x804FA140 end:0x804FA144
-	.data	start:0x8056D71C end:0x8056D728
+	.data	start:0x8056D710 end:0x8056D728
 	.bss	start:0x80657FB0 end:0x80658348
 	.sbss	start:0x80665768 end:0x806657D0
-	.text	start:0x8046773C end:0x8046859C
-	.sdata2     start:0x8066A5E8 end:0x8066A608
+	.text	start:0x804677E4 end:0x8046859C
+	.sdata2     start:0x8066A5F0 end:0x8066A608
 monolib/src/lod/code_8046859C.cpp:
 	extab       start:0x8001DC08 end:0x8001DC10
 	extabindex  start:0x800359E0 end:0x800359EC
@@ -6672,6 +6677,7 @@ monolib/src/lod/code_80471450.cpp:
 	.text	start:0x80475420 end:0x80475E98
 	.sdata2     start:0x8066a718 end:0x8066a728
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
+	.sbss	start:0x80665838 end:0x80665840
 	.sdata      start:0x80663850 end:0x80663858
 	.text	start:0x80475E98 end:0x804774D0
 	.sdata2     start:0x8066a728 end:0x8066a7a0
@@ -6679,7 +6685,7 @@ monolib/src/mpfsys/UnkClass_80471EC8.cpp:
 monolib/src/mpfsys/code_804774D0.cpp:
 	.bss	start:0x80658410 end:0x80658488
 	.ctors	start:0x804FA14C end:0x804FA150
-	.sbss	start:0x80665838 end:0x80665888
+	.sbss	start:0x80665840 end:0x80665888
 	.sdata      start:0x80663858 end:0x80663868
 	.text	start:0x804774D0 end:0x80478F50
 	.sdata2     start:0x8066a7a0 end:0x8066a7e0
@@ -6920,8 +6926,8 @@ monolib/src/scn/CScnEffectActNw4r.cpp:
 	.data	start:0x8056EAD8 end:0x8056EB50
 	.rodata	start:0x80524108 end:0x80524128
 	.text	start:0x8049FA78 end:0x804A051C
-	.sdata2     start:0x8066ab74 end:0x8066ab78
-	.sdata        start:0x80663A20 end:0x80663A38
+	.sdata2     start:0x8066AB70 end:0x8066ab78
+	.sdata        start:0x80663A18 end:0x80663A38
 monolib/src/scn/CScnFadeMan.cpp:
 	.data	start:0x8056EB50 end:0x8056EB60
 	.rodata	start:0x80524128 end:0x80524138
@@ -6996,7 +7002,6 @@ monolib/src/coli/code_804B0924.cpp:
 	.data	start:0x8056F380 end:0x8056F3A8
 	.bss	start:0x8065D0A0 end:0x8065D0E8
 	.sdata	start:0x80663A98 end:0x80663AA0
-	.sbss	start:0x80665940 end:0x80665944
 	.sdata2	start:0x8066AE88 end:0x8066AEA8
 monolib/src/coli/CColiProcBase.cpp:
 	.text	start:0x804B66D4 end:0x804B66EC
@@ -7008,6 +7013,7 @@ monolib/src/coli/CColiProc.cpp:
 	.ctors      start:0x804FA16C end:0x804FA170
 	.data       start:0x8056F3A8 end:0x8056F3C0
 	.rodata     start:0x80524418 end:0x80524428
+	.sbss       start:0x80665940 end:0x80665958
 	.sdata      start:0x80663AA0 end:0x80663AA8
 	.sdata2     start:0x8066AEA8 end:0x8066AEB0
 
@@ -7017,7 +7023,6 @@ monolib/src/coli/code_804B2FF0.cpp:
 	.text       start:0x804B7228 end:0x804B8C7C
 	.data       start:0x8056F3C0 end:0x8056F468
 	.sdata      start:0x80663AA8 end:0x80663AB0
-	.sbss       start:0x80665944 end:0x80665958
 	.sdata2     start:0x8066AEB0 end:0x8066AEC0
 
 monolib/src/coli/CTaskColiManager.cpp:
@@ -7116,7 +7121,7 @@ monolib/src/effect/EffectRoot.cpp:
 	.sdata2     start:0x8066B0C8 end:0x8066B0D8
 monolib/src/effect/code_804CC2B8.cpp:
 	.data	start:0x8056FC10 end:0x8056FC40
-	.sbss	start:0x806659A8 end:0x806659BC
+	.sbss	start:0x806659A8 end:0x806659B8
 	.text	start:0x804D0414 end:0x804D80D4
 	.sdata2     start:0x8066B0D8 end:0x8066B140
 monolib/src/effect/code_804D3F60.cpp:
@@ -7131,7 +7136,7 @@ monolib/src/effect/CETrail.cpp:
 	.sdata2     start:0x8066B158 end:0x8066B198
 monolib/src/effect/CETrailLight.cpp:
 	.bss	start:0x8065FCA0 end:0x8065FD00
-	.sbss	start:0x806659BC end:0x806659C8
+	.sbss	start:0x806659B8 end:0x806659C8
 	.sdata	start:0x80663B38 end:0x80663B40
 	.text	start:0x804DC1F0 end:0x804DC6C0
 	.sdata2     start:0x8066B198 end:0x8066B1B8

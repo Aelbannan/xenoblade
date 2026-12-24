@@ -171,6 +171,14 @@ unit must have no difference and there is no baseline; other units are only repo
 - `nothing of ours pairs with lbl_…`: a retail table that our object lacks, or a record that `symbols.txt` splits in
   another place than the compiler.
 
+## Whole image (`run.py link-gate`)
+
+`main.dol` has been byte-identical to retail since 2026-12-24, with units still open: an open unit links retail's split
+object. `link-gate` builds `main.dol` and compares its sha1 with `config/us/build.sha1`; the checkpoint runs it. On
+failure it prints the first differing address with its owner and the variables most of the differing words refer to.
+Usual causes: uninitialised C variables in the order of their first use where retail has them in definition order (they
+are written with `= 0` there), and a split border in the middle of an 8-byte group.
+
 ## Linked image (`run.py linked-image-gate`)
 
 The object gates cannot see what the linker makes of a unit. `tools/coop/linked_image_gate.py` links the built objects

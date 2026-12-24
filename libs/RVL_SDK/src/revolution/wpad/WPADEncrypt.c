@@ -9,10 +9,10 @@
 extern WPADCB* __rvl_p_wpadcb[];
 
 // --- small-data (sbss) globals, retail order ---
-u8 NUM_C;
-u8 NUM_B;
-u8 NUM_A;
-u8 SEED;
+u8 NUM_C = 0;
+u8 NUM_B = 0;
+u8 NUM_A = 0;
+u8 SEED = 0;
 
 // --- crypto tables (.data) ---
 u8 base[48] = {

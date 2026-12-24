@@ -7775,3 +7775,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - GimObjPoolTailZero was not in retail: the split was 4 bytes too long.
 - In doubt: `playBattleBgm` (one call site, 21 rows off without it), `const u16 group` in FindActorForFileEvent. Guessed names: getSlotRowId, getItemColumn16.
 - Leads: CMenuEnemyState, CMenuArtsSelect and CtrlObjectParam only need plain moves for retail's order.
+
+## 2026-12-24: the linked main.dol equals retail (w2 301-305)
+
+- `build/us/main.dol` has retail's sha1. Open units, and six pieces of data without a file, still link retail's split object, so this proves the finished units, the file borders and the
+  order of the variables. It says nothing about the open units.
+- None of the suspected file pairs was one file: variables stood in the wrong one of two neighbours. `code_8046765C.cpp` is a new unit between CLODCacheManagerS and UnkClass_8046368C
+  (.sdata2, .sbss and .data start again there, JP has the border too). getLodCacheObject could belong to either side of it.
+- Rule: MWCC lays out uninitialised C variables by first use and initialised ones by definition. Retail has definition order in eleven C files, so they are written with `= 0`.
+  Object comparison cannot see this order, only the link shows it.
+- `link-gate`, and with it the checkpoint, now requires the hash. A finished unit with its variables in another order fails there; precheck does not link.
+- `align(4)` stays on the declaration of sFogOverrideColor. It moves no bytes, but resolveEffectFog matches only with it; the real cause is open.
+- Leads: `ScnRes_slopeCos45` (0x8066AF20) probably belongs to code_804BD8E8. CDeviceGX's cacheInstance is still imported by mangled name in three files.

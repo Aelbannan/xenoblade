@@ -8,8 +8,8 @@
 // Globals (in .sdata/.sbss) - defined here per retail btu_task1.o
 UINT8 btu_count = 1;
 INT32 execute_btu = 1;
-UINT32 _btu_g_count;
-UINT32 _btu_last_timer_tick;
+UINT32 _btu_g_count = 0;
+UINT32 _btu_last_timer_tick = 0;
 tBTU_CB btu_cb;
 
 // Forward declarations for functions in other TUs

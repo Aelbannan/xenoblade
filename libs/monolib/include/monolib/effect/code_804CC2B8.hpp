@@ -43,4 +43,3 @@ extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 
 // Active scene root cached by the effect system (defined in this unit's .sbss).
 class CScn;
-extern CScn* sActiveSceneRoot;

@@ -1957,6 +1957,7 @@ config.libs = [
             Object(Matching, "monolib/src/lib/inftrees.cpp"),
             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
             Object(Matching, "monolib/src/lod/CLODCacheManagerS.cpp"),
+            Object(Matching, "monolib/src/lod/code_8046765C.cpp"),
             Object(Matching, "monolib/src/lod/UnkClass_8046368C.cpp"),
             Object(Matching, "monolib/src/lod/code_8046859C.cpp"),
             Object(Matching, "monolib/src/lod/code_80468B54.cpp"),

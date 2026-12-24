@@ -485,10 +485,3 @@ CColiExpandFn ColiSpecExpandHandlers[9] = {
     (CColiExpandFn)&Coli_ExpandEllipsoid, (CColiExpandFn)&ColiExpandCapsule, (CColiExpandFn)&ColiExpandCapsule,
     (CColiExpandFn)&Coli_ExpandPoint, (CColiExpandFn)&ColiExpandPoint, (CColiExpandFn)&Coli_ExpandGlobalBox,
 };
-// .sbss 0x80665944..0x80665958: bounds/Hx/Qx holders and master-node index;
-// the _pad object reproduces the retail 8-byte slot.
-CColiBounds* g_coliBounds;
-ml::CVec3* g_coliXformPos;
-ml::CVec3* g_coliHalfExtent;
-s16 g_coliNodeIndex;
-u8 lbl_eu_80665950_pad[2];

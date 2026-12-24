@@ -21,10 +21,8 @@ extern void btu_task_init(void);
 extern void btu_task_msg_handler(void);
 
 // Defined here to reproduce the retail .bss/.sbss/.sdata allocations.
-// bte_target_mode is never referenced in this unit, so MWCC places it first
-// in the .sbss group (0x0..0x4), followed by _bte_app_info (0x4..0x8).
-volatile u32 bte_target_mode;
-tBTE_APP_INFO_CB _bte_app_info;
+volatile u32 bte_target_mode = 0;
+tBTE_APP_INFO_CB _bte_app_info = NULL;
 char __BTUInterruptHandlerStack[0x1000] ALIGN(32);
 
 // retail .sdata symbol bte_hcisu_h2_cfg is 8 bytes; the header type tHCI_CFG

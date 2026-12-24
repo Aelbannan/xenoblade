@@ -51,6 +51,13 @@ public:
 // initialiser runs the CColiProc base ctor, then installs the vtable.
 CColiResCall g_coliResCall;
 
+// The walk the shape handlers of code_804B2FF0 work on, set by the entry walkers below.
+const char* g_coliSpecTable;
+CColiBounds* g_coliBounds;
+ml::CVec3* g_coliXformPos;
+ml::CVec3* g_coliHalfExtent;
+s16 g_coliNodeIndex;
+
 // Object-view types the shared bounds/transform globals point at; defined with
 // their real layouts in the code_804B2FF0 unit (see
 // monolib/coli/code_804B2FF0.hpp), used here only as opaque pointers.

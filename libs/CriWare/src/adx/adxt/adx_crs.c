@@ -5,8 +5,8 @@
 
 /* Ref-count + lock state live in the retail .bss slice at 0x805E6378;
  * JP symbols.txt names the first word adxcrs_lvl. */
-s32 adxcrs_lvl;
-volatile s32 adxcrs_init_count;
+s32 adxcrs_lvl = 0;
+volatile s32 adxcrs_init_count = 0;
 
 void ADXCRS_Init(void) {
     ++adxcrs_init_count;

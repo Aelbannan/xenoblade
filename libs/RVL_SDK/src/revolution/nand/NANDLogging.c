@@ -17,8 +17,8 @@ char s_message[256] ALIGN(64);
 s32 s_fd[2] = {-255, 0};
 #pragma explicit_zero_data off
 
-NANDLoggingCallback s_callback;
-int s_stage;
+NANDLoggingCallback s_callback = NULL;
+int s_stage = 0;
 
 /* Retail .data @0x0 / @0x1C; postprocess renames to lbl_805512*. */
 static char s_nanderrPath[] = "/shared2/test2/nanderr.log";

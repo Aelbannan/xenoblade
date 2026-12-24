@@ -6,8 +6,8 @@
 // second copy of 0/1/3 and the int->float magic from 0x8066B198..0x8066B1B8,
 // which a single TU-wide pool would have deduplicated.  A new extabindex run
 // starts at Init__12CETrailLight (0x804DC1F0).  The fog-fade state
-// (.bss 0x8065FCA0, .sbss 0x806659BC, .sdata 0x80663B38) is only touched by
-// Trail_SnapFog / Trail_RestoreFog here and read by code_804D854C.
+// (.bss 0x8065FCA0, .sbss 0x806659B8, .sdata 0x80663B38) is only written by
+// Trail_SnapFog / Trail_RestoreFog here and read by code_804D854C and EffectRoot.
 
 #include <harness_catalog.h>
 #include "monolib/scn/CLight.hpp"
@@ -142,9 +142,9 @@ void Trail_RestoreFog(void) {
     }
 }
 
-// [.sbss] 0x806659BC-0x806659C8 (12B): fog fade counter + override fog color.
-__declspec(align(4)) s32 sFogFadeFrames = 0;
-__declspec(align(4)) GXColor sFogOverrideColor = {0, 0, 0, 0};
+CScn* sActiveSceneRoot; // scene whose fog is being tracked
+s32 sFogFadeFrames;
+GXColor sFogOverrideColor;
 
 // [.sdata] 0x80663B38-0x80663B40: current fog index + fog-active flag.
 s32 sTrailFogIndex = -1;

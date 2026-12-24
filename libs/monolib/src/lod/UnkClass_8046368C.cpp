@@ -23,13 +23,6 @@
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
-struct LodSdata2F32 { f32 v; };
-struct LodSdata2U32 { u32 v; };
-__attribute__((section(".sdata2"), used))
-extern const LodSdata2F32 sLodScale = { 40.743664f };
-__attribute__((section(".sdata2"), used))
-extern const f32 sLodPad = 0.0f;
-__attribute__((section(".sdata2"), used))
 extern const u32 sLodMask = 0xFE;
 
 // sbss state globals (small data, r13-relative).
@@ -94,41 +87,21 @@ typedef struct LodCacheObj {
     u32 f24;
 } LodCacheObj;
 
-// [.data] 0x8056D71C-0x8056D728 (12B): retail pick-dispatch table.  Retail
-// split object's .data section is align 4; MWCC would otherwise emit align 8
-// for a u32[3], so force __declspec(align(4)).
-__declspec(align(4)) LodPickFn LodPickDispatchTable[3] = {
+LOD::LodDrawFn LodDrawDispatchTable[3] = {
+    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
+    (LOD::LodDrawFn)&LOD::UnkClass_80468434::dispatchLodRecord,
+    (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecord,
+};
+LodPickFn LodPickDispatchTable[3] = {
     (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
     (LodPickFn)&LOD::UnkClass_80468434::dispatchLodRecords,
     (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
 };
 
-
 typedef struct LodVtxPool {
     u32 f00;
     u32 version;
 } LodVtxPool;
-
-// ===========================================================================
-// us-8046773c  func_8046376C  (rotation table entry, angle in f1)
-// ===========================================================================
-void LOD::UnkClass_8046368C::setLodRotation(Mtx mtx, f32 angle) {
-    f32 s = nw4r::math::SinFIdx(sLodScale.v * angle);
-    f32 c = nw4r::math::CosFIdx(sLodScale.v * angle);
-    mtx[0][0] = c;
-    mtx[0][1] = -s;
-    mtx[1][0] = s;
-    mtx[1][1] = c;
-}
-
-// ===========================================================================
-// us-804677b8  func_804637E8  (index lookup + tail call)
-// ===========================================================================
-f32 LOD::UnkClass_8046368C::getLodCacheObject(s32 index) {
-    u32 entry = sLodPairOffsets[index];
-    u16 kind = sLodPairTable[entry + 1];
-    return LOD::CLODCacheManagerS::catmullRomBin(&sLodCacheRecords[kind]);
-}
 
 // Normalize a view axis; a zero-length axis becomes ml::CVec3::zero.
 static inline void normalizeLodAxis(ml::CVec3& axis) {

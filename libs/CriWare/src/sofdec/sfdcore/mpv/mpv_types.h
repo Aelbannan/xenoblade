@@ -171,7 +171,7 @@ typedef struct MpvErrInf {
 } MpvErrInf;                /* 0x14 */
 
 typedef struct MpvHn {
-    MpvCoef intraWork[6];   /* 0x000 coefficients: Cb, Cr, four of Y */
+    MpvCoef coef[6];   /* 0x000 coefficients: Cb, Cr, four of Y */
     u8  iqm[64];            /* 0x300 intra quantiser matrix (JP: mpvbdec_dfl_iqm) */
     u8  niqm[64];           /* 0x340 non-intra quantiser matrix */
     u8  mcWork[0x600];      /* 0x380 motion-compensation work area */
@@ -203,7 +203,7 @@ typedef struct MpvHn {
     MpvMcOi mcOiTa;         /* 0xad4 output descriptor for the MC work area */
     s32 state;              /* 0xb08 MPV_HN_STATE_* */
     u32 field_0xb0c;        /* 0xb0c */
-    s32 cfgImg[MPV_NUM_COND]; /* 0xb10 MPV_SetCond */
+    s32 cond[MPV_NUM_COND]; /* 0xb10 MPV_SetCond */
     s32 mbCbNum;            /* 0xb50 macroblocks between two calls of mbCb */
     void (*mbCb)(void* obj); /* 0xb54 MPV_SetMbCb */
     void* mbCbObj;          /* 0xb58 */
@@ -241,7 +241,7 @@ typedef struct MpvHn {
     s32 codecMode;          /* 0xcfc name-guess: 2 = MPEG-2 video */
     s32 stcCode[3];         /* 0xd00 numbers of the "STCCODE" user data; [0] == 8 =
                              * block functions stay as they are */
-    s16* blkCoef[6];        /* 0xd0c the blocks of intraWork in coding order: four of Y, Cb, Cr */
+    s16* blkCoef[6];        /* 0xd0c the blocks of coef in coding order: four of Y, Cb, Cr */
     s32 field_0xd24;        /* 0xd24 non-zero = the last slice had an error */
     s32 field_0xd28;        /* 0xd28 number of recoveries */
     SJCK ck;                /* 0xd2c piece of the stream being decoded */

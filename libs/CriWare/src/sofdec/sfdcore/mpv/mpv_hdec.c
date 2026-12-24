@@ -393,8 +393,8 @@ s32 mpvhdec_DecPscSj(MpvHn* hn, SJ sj) {
         hn->backMv.f = 1 << val;
     }
 
-    blkCfg = hn->cfgImg[4];
-    tbl = hn->cfgImg[6] != 3;
+    blkCfg = hn->cond[4];
+    tbl = hn->cond[6] != 3;
     hn->mbsFunc = dec_mbs_func[type];
     hn->skipFunc = skip_func[tbl][type];
     hn->intraFunc = s_mc_intra_func[blkCfg][tbl][type];
@@ -567,7 +567,7 @@ s32 MPV_GoNextDelimSj(SJ sj) {
 
 /* After an error, goes on to the next delimiter that is in `mask` */
 s32 MPVHDEC_RecoverSj(MpvHn* hn, s32 mask, SJ sj) {
-    s32 cfg = hn->cfgImg[1];
+    s32 cfg = hn->cond[1];
     SJCK ck;
     s32 ret;
     s32 delim;

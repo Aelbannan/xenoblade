@@ -250,17 +250,17 @@ MpvHn* mpvlib_InitHn(MpvHn* hn) {
     hn->bitMsk = tbl->bitMsk;
     hn->clipTbl = mpv_clip_0_255_base;
     hn->mcKernel.clip = hn->clipTbl;
-    hn->mcKernel.coef = hn->intraWork[0];
+    hn->mcKernel.coef = hn->coef[0];
     hn->mcKernel.src = hn->mcWork;
     hn->mcKernel.src2 = hn->mcKernel.src + 0x180;
-    hn->blkCoef[0] = hn->intraWork[2];
-    hn->blkCoef[1] = hn->intraWork[3];
-    hn->blkCoef[2] = hn->intraWork[4];
-    hn->blkCoef[3] = hn->intraWork[5];
-    hn->blkCoef[4] = hn->intraWork[0];
-    hn->blkCoef[5] = hn->intraWork[1];
+    hn->blkCoef[0] = hn->coef[2];
+    hn->blkCoef[1] = hn->coef[3];
+    hn->blkCoef[2] = hn->coef[4];
+    hn->blkCoef[3] = hn->coef[5];
+    hn->blkCoef[4] = hn->coef[0];
+    hn->blkCoef[5] = hn->coef[1];
     hn->field_0xb0c = 0;
-    MEM_Copy(hn->cfgImg, mpvlib_libwork.cond, sizeof(hn->cfgImg));
+    MEM_Copy(hn->cond, mpvlib_libwork.cond, sizeof(hn->cond));
     hn->mbCb = NULL;
     hn->mbCbObj = NULL;
     hn->mbCbNum = 0x7FFFFFFF;
@@ -326,7 +326,7 @@ static void mpvlib_SetCondAll(s32 id, s32 val) {
 
     while (n-- > 0) {
         if (hn->state == MPV_HN_STATE_USED) {
-            hn->cfgImg[id] = val;
+            hn->cond[id] = val;
         }
         hn++;
     }
@@ -352,7 +352,7 @@ s32 MPV_SetCond(MPV mpv, s32 id, s32 val) {
         if (err != 0) {
             return MPVERR_SetCode(NULL, 0xff030202);
         }
-        cond = hn->cfgImg;
+        cond = hn->cond;
     }
     cond[id] = val;
     MPVM2V_SetCond(hn);
@@ -378,7 +378,7 @@ s32 MPV_GetCond(MPV mpv, s32 id, s32* val) {
         if (err != 0) {
             return MPVERR_SetCode(NULL, 0xff030210);
         }
-        cond = hn->cfgImg;
+        cond = hn->cond;
     }
     *val = cond[id];
     return 0;

@@ -2,7 +2,7 @@
 // reference frame (mpv_mc.c).
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 const MpvMcFn mpvmc_oneref1p_func_table[4] = {0};
 

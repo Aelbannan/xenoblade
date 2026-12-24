@@ -1,87 +1,13 @@
 // Decompiled CriWare Sofdec sfd_mpv module.
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
+#include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_api.h"
 
 #define SFMPV_WORK_SIZE 0x12020 /* work of MPV_Init() for 8 handles */
 
 u32 sfmpv_work[SFMPV_WORK_SIZE / 4] = {0};
 u32 sfmpv_discard_wsiz = 0;
-
-// ---------------------------------------------------------------------------
-// External declarations
-// ---------------------------------------------------------------------------
-
-s32 MPV_SetCond(void* mpv, s32 cond, s32 val);
-s32 MPV_GetCond(void* mpv, s32 cond, s32* out);
-s32 MPV_SetErrFunc(void* mpv, void* cb, void* arg);
-s32 MPV_Init(u32 a, void* b);
-void MPV_Finish(void);
-u32 MPV_Create(void);
-s32 MPV_Destroy(void* mpv);
-s32 MPV_GetLinkFlg(void* handle, u32* out_prev, u32* out_next);
-s32 MPV_GetBitRate(void* handle, s32* out);
-s32 MPV_GetVbvBufSiz(void* handle, s32* out_size, s32* out_avg, s32* out_max);
-s32 MPV_CheckDelim(const u8* buf);
-s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 numMb);
-s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 numMb);
-u8* MPV_SearchDelim(const u8* buf, s32 size, s32 mask);
-u8* MPV_BsearchDelim(const u8* buf, s32 size, s32 mask);
-s32 MPV_GetPicAtr(void* handle, void* out);
-s32 MPV_SkipFrmSj(void* mpv, SJ sj);
-s32 MPV_DecodeFrmSj(void* mpv, SJ sj, void* out);
-void MPV_GetDctCnt(void* self, u32* out1, u32* out2);
-
-s32 SFLIB_CheckHn(void* h);
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFSET_GetCond(void* self, u32 idx);
-void SFSET_SetCond(void* self, u32 idx, u32 val);
-s32 SFHDS_GetColType(void* obj);
-s32 SJRBF_GetFlowCnt(SJ sj, u32 a, u32 b);
-s32 MPV_RequestStop(void* mpv);
-
-s32 SFCON_IsEndcodeSkip(void* h);
-s32 SFCON_IsVideoEndcodeSkip(void* h);
-void SFCON_UpdateConcatTime(void* h, s32 delta);
-s32 SFCON_ReadTotSmplQue(void* h, s32* lastSmpl, s32* value);
-s32 SFSEEKI_IsSkip(SfdHandle* hn, u32* outSkipCount);
-u32 SFTRN_IsSetup(void* self, u32 idx);
-u32 SFPLY_GetResetFlg(void);
-void SFPLY_AddSkipPic(void* self, u32 a, u32 b);
-void SFPLY_AddDecPic(void* self, u32 a, u32 b);
-
-void SFMPVF_InitPool(void);
-s32 SFMPVF_ReadGlobalMpvPara(void* self);
-s32 SFMPVF_WriteGlobalMpvPara(void* self);
-void SFMPVF_ResetPicUsrBuf(void* self);
-void SFMPVF_InitPicUsr(void* self);
-void SFMPVF_SetGopStat(void* self);
-void SFMPVF_TermDec(void* self);
-u32 SFMPVF_IsTermDec(void* self);
-s32 SFMPVF_GetNumFrm(void* self);
-s32 SFMPVF_ChkImageSize(void* self, u32 w, u32 h);
-void* SFMPVF_AllocFrm(void* self);
-void SFMPVF_FreeFrm(void* frm);
-void SFMPVF_RefStbyFrm(void* frm);
-void SFMPVF_StbyFrm(void* frm);
-void SFMPVF_EndRefFrm(void* frm);
-void SFTIM_InitTtu(SfdTimTtu* ttu, s32 time);
-void SFTIM_Tc2Time(SfdTc* tc, s32* time, s32* unit);
-void SFTIM_UpdateItime(SfdTim* tim, s32 itime);
-s32 SFTIM_GetNextItime(SfdTim* tim, s32 itime);
-void SFTIM_GetSpeed(SfdHandle* h, s32* num, s32* den);
-s32 SFTIM_GetTime(SfdHandle* h, s32* time, s32* unit);
-u64 SFTMR_GetTmr(void* self);
-void SFTMR_AddTsum(SfdTsum* tsum, s64 delta);
-int UTY_MulDiv(int a, int b, int c);
-s64 UTY_MulDivRound64(s64 a, s64 b, s64 c);
-s32 UTY_CmpTime(s32 a, s32 b, s32 c, s32 d);
-int UTY_MemsetDword(u32* dst, u32 val, int count);
-int MEM_Copy(void* dst, void* src, u32 size);
-void* memcpy(void* dst, const void* src, u32 size);
-int memcmp(const void* s1, const void* s2, u32 size);
 
 // Internal functions
 void sfmpv_ProcessAuxShc(SfdHandle* self);
@@ -98,7 +24,7 @@ void sfmpv_CalcRepeatField(SfdHandle* self, SfdMpvPicAtr* atr, s32 newGop);
 void sfmpv_DoReformTc(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 newGop);
 void sfmpv_Pts2Tc(s64 pts, s32 rate, s32 drop, s32 tempRef, SfdTc* tc);
 void sfmpv_NextTc(SfdTc* prev, SfdTc* next);
-s32 sfmpv_FirstPicAtr(SfdHandle* self, void* mpv, SfdMpvPicAtr* atr, SJCK* ck);
+s32 sfmpv_FirstPicAtr(SfdHandle* self, MPV mpv, SfdMpvPicAtr* atr, SJCK* ck);
 void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, SJCK* ck);
 s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf);
 s32 sfmpv_IsSkip(SfdHandle* self, SJCK* ck);
@@ -117,17 +43,24 @@ s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out);
 void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info);
 s32 SFMPV_Seek(SfdHandle* self);
 
-void sfmpv_ErrFn(s32 val, u32 err);
-s32 fn_803C34F8(s32 val, u32 err_code);
+void sfmpv_ErrFn(void* obj, s32 err);
 
-// Global data
-extern SfdTraceCtx* gpSfdCoreTraceCb;
-extern const SfdTrIf SFD_tr_ad_adxt;
-int SFMPV_RequestStop(SfdHandle* self); int SFMPV_Start(void); int SFMPV_Stop(void); int SFMPV_Pause(void);
-s32 SFMPV_GetWrite(void* h); s32 SFMPV_AddWrite(void* h); void SFMPV_GetRead(void* self, void* a, void* b);
-void SFMPV_AddRead(void); int fn_803CA368(void); int SFMPV_Finish(void); s32 SFMPV_Init(void);
-s32 SFMPV_ExecServer(SfdHandle* self); s32 SFMPV_Create(SfdHandle* self); s32 SFMPV_Destroy(SfdHandle* self);
-/* JP map: SFD_tr_vd_mpv (MPEG video decode transfer module interface) */
+// Entry points of the transfer module
+s32 SFMPV_Init(void);
+s32 SFMPV_Finish(void);
+s32 SFMPV_ExecServer(SfdHandle* self);
+s32 SFMPV_Create(SfdHandle* self);
+s32 SFMPV_Destroy(SfdHandle* self);
+s32 SFMPV_RequestStop(SfdHandle* self);
+s32 SFMPV_Start(void);
+s32 SFMPV_Stop(void);
+s32 SFMPV_Pause(void);
+s32 SFMPV_GetWrite(SfdHandle* self);
+s32 SFMPV_AddWrite(SfdHandle* self);
+s32 SFMPV_GetRead(SfdHandle* self, SfdFrmInfo** info, s32* dispId);
+s32 SFMPV_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId);
+s32 fn_803CA368(void);
+/* MPEG video decode transfer module interface */
 const SfdTrIf SFD_tr_vd_mpv = {
     SFMPV_Init, SFMPV_Finish, SFMPV_ExecServer, SFMPV_Create,
     SFMPV_Destroy, SFMPV_RequestStop, SFMPV_Start, SFMPV_Stop,
@@ -149,28 +82,16 @@ typedef struct SfdDropTbl {
 
 const SfdDropTbl sfmpv_conv_29_97 = {107892, 17982, 1800, 1798, 28, 30, 10, 2};
 const SfdDropTbl sfmpv_conv_59_94 = {215784, 35964, 3600, 3596, 56, 60, 10, 4};
-extern const s32 SFTIM_prate[];
-extern SfdTrcRec sTraceSfmpvExecServer;
-extern SfdTrcRec sTraceDecodePicAtr;
-extern SfdTrcRec sTraceDecodeFrm;
-extern SfdTrcRecIn sTraceDecodePicAtrRet;
-extern SfdTrcRecIn sTraceSfdIsSkip;
-extern SfdTrcRecIn sTraceSfdWaitSupply;
-extern SfdTrcRecIn sTraceSfdWaitRelFrm;
-extern SfdTrcRecIn sTraceSfmpvConcatSub;
 
-// ---------------------------------------------------------------------------
-// SFD_SetMpvCond
-// ---------------------------------------------------------------------------
 s32 SFD_SetMpvCond(SfdHandle* h, s32 cond, s32 val) {
-    void* mpv;
+    MPV mpv;
     if (h == NULL) {
         mpv = NULL;
     } else {
         if (SFLIB_CheckHn(h) != 0) {
             return SFLIB_SetErr(0, 0xff000181);
         }
-        mpv = *(void**)h->trn[2].hdr;
+        mpv = ((SfdMpvSession*)h->trn[2].hdr)->mpv;
     }
     if (cond == 5) {
         val = 0;
@@ -181,19 +102,16 @@ s32 SFD_SetMpvCond(SfdHandle* h, s32 cond, s32 val) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_SaveCond
-// ---------------------------------------------------------------------------
-s32 SFMPV_SaveCond(SfdHandle* h, s32* conds, u32 count) {
-    void* mpv;
+s32 SFMPV_SaveCond(SfdHandle* h, s32* conds, u32 size) {
+    MPV mpv;
     s32 i;
     s32 max;
     u32 n;
-    mpv = *(void**)h->trn[2].hdr;
+    mpv = ((SfdMpvSession*)h->trn[2].hdr)->mpv;
     if (mpv == NULL) {
         return 0;
     }
-    n = count >> 2;
+    n = size >> 2;
     max = 0x10;
     if (n <= 0x10) {
         max = n;
@@ -204,11 +122,8 @@ s32 SFMPV_SaveCond(SfdHandle* h, s32* conds, u32 count) {
     return max;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_RestoreCond
-// ---------------------------------------------------------------------------
 void SFMPV_RestoreCond(SfdHandle* h, s32* conds, s32 count) {
-    void* mpv = *(void**)h->trn[2].hdr;
+    MPV mpv = ((SfdMpvSession*)h->trn[2].hdr)->mpv;
     if (mpv != NULL) {
         s32 i;
         for (i = 0; i < count; i++) {
@@ -217,21 +132,16 @@ void SFMPV_RestoreCond(SfdHandle* h, s32* conds, s32 count) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SFD_SetMbCb
-// ---------------------------------------------------------------------------
-void MPV_SetMbCb(void* p, u32 a, u32 b, u32 c);
-void SFD_SetMbCb(SfdHandle* self, u32 a, u32 b, u32 c) {
-    void* arg1 = *(void**)self->trn[2].hdr;
-    ((u32*)self)[0xd8c / 4] = a;
-    ((u32*)self)[0xd88 / 4] = c;
-    ((u32*)self)[0xd84 / 4] = b;
-    MPV_SetMbCb(arg1, a, b, c);
+void SFD_SetMbCb(SfdHandle* self, s32 num, void (*func)(void* obj), void* obj) {
+    SfdMpvSession* shc = self->trn[2].hdr;
+    MPV mpv = shc->mpv;
+
+    self->mbCbNum = num;
+    self->mbCbObj = obj;
+    self->mbCb = func;
+    MPV_SetMbCb(mpv, num, func, obj);
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_Init
-// ---------------------------------------------------------------------------
 s32 SFMPV_Init(void) {
     s32 r;
     if (MPV_SetErrFunc(0, sfmpv_ErrFn, 0) != 0) {
@@ -246,10 +156,7 @@ s32 SFMPV_Init(void) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_Finish
-// ---------------------------------------------------------------------------
-int SFMPV_Finish(void) {
+s32 SFMPV_Finish(void) {
     MPV_Finish();
     return 0;
 }
@@ -267,9 +174,6 @@ static s32 sfmpv_IsEndDec(SfdHandle* sfd, s32 numFrm) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_ExecServer
-// ---------------------------------------------------------------------------
 s32 SFMPV_ExecServer(SfdHandle* self) {
     s32 ret;
     s32 idx;
@@ -368,9 +272,6 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
     return ret;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ProcessAuxShc
-// ---------------------------------------------------------------------------
 void sfmpv_ProcessAuxShc(SfdHandle* self) {
     SfdMpvSession* e = self->trn[2].hdr;
     void* p = e->mpv;
@@ -388,12 +289,9 @@ void sfmpv_ProcessAuxShc(SfdHandle* self) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_IsVbvEnough
-// ---------------------------------------------------------------------------
 s32 sfmpv_IsVbvEnough(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     s32 bitrate;
     s32 v;
     s32 i;
@@ -418,9 +316,6 @@ s32 sfmpv_IsVbvEnough(SfdHandle* self) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_GetActiveSize
-// ---------------------------------------------------------------------------
 s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
     SfdRingInf inf;
     u8* dlm;      /* sp+0x14 */
@@ -535,9 +430,6 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
         return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_NeedSafeDlmRefresh
-// ---------------------------------------------------------------------------
 s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 dlm, u8* dlm_new) {
     u8 tmp[4];
     u8* r;
@@ -604,9 +496,6 @@ s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 dlm, u8* dlm_new) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SearchDelim
-// ---------------------------------------------------------------------------
 u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
     u8* p;
     s32 bound;
@@ -652,9 +541,6 @@ u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_BsearchDelim
-// ---------------------------------------------------------------------------
 u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
     u8* p;
     s32 bound;
@@ -699,9 +585,6 @@ u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_DecodeOneUnit
-// ---------------------------------------------------------------------------
 static void sfmpv_AddRtot(SfdHandle* self, s32 len) {
     SFBUF_AddRtotSj(self, self->trn[2].bufIdx, len);
     self->plyInf.mpvConsumed += len;
@@ -864,9 +747,6 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
     return ret;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ConcatSub
-// ---------------------------------------------------------------------------
 static s32 sfmpv_CalcConcatTimeTc(SfdHandle* self) {
     SfdTim* tim = &self->tim;
     SfdTimTtu* base = &tim->ttuBase;
@@ -933,9 +813,6 @@ s32 sfmpv_ConcatSub(SfdHandle* self) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_DecodePicAtr
-// ---------------------------------------------------------------------------
 /* A decoder call that ran out of data is no error as long as it consumed
  * something. */
 static s32 sfmpv_ChkMpvErr(SfdHandle* self, s32 ret, s32 len, s32 err) {
@@ -1053,7 +930,7 @@ static void sfmpv_UpdateTtu(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 new
 
 s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     SfdMpvPicAtr* atr = &shc->picAtr;
     s64 pts;
     s64 picPts;
@@ -1146,9 +1023,6 @@ s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
     return ret;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ComplementPts
-// ---------------------------------------------------------------------------
 #define SFMPV_MAX(a, b) (((a) > (b)) ? (a) : (b))
 
 /* PTS (90 kHz) of num pictures; the rates are pictures per 1000 seconds */
@@ -1196,9 +1070,6 @@ s64 sfmpv_ComplementPts(SfdTim* tim, SfdPtsRun* run, SfdMpvPicAtr* atr, SfdPtsEn
     return pts;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_CalcRepeatField
-// ---------------------------------------------------------------------------
 /* Playback time of a frame from the time code it was decoded with */
 static void sfmpv_SetFrmTime(SfdTim* tim, SfdFrame* frm) {
     frm->timeUnit = frm->ttu.unit;
@@ -1288,9 +1159,6 @@ void sfmpv_CalcRepeatField(SfdHandle* self, SfdMpvPicAtr* atr, s32 newGop) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_DoReformTc
-// ---------------------------------------------------------------------------
 void sfmpv_DoReformTc(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 newGop) {
     SfdTim* tim = &self->tim;
     s32 rate = atr->rateIndex;
@@ -1324,9 +1192,6 @@ void sfmpv_DoReformTc(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 newGop) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_Pts2Tc
-// ---------------------------------------------------------------------------
 void sfmpv_Pts2Tc(s64 pts, s32 rate, s32 drop, s32 tempRef, SfdTc* tc) {
     s32 prate = SFTIM_prate[rate];
     s32 round = sfmpv_fps_round[rate];
@@ -1389,9 +1254,6 @@ void sfmpv_Pts2Tc(s64 pts, s32 rate, s32 drop, s32 tempRef, SfdTc* tc) {
     tc->pict = pict;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_NextTc
-// ---------------------------------------------------------------------------
 void sfmpv_NextTc(SfdTc* prev, SfdTc* next) {
     s32 hour = prev->hour;
     s32 minute = prev->minute;
@@ -1423,9 +1285,6 @@ void sfmpv_NextTc(SfdTc* prev, SfdTc* next) {
     next->repFld = fld;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_FirstPicAtr
-// ---------------------------------------------------------------------------
 static void sfmpv_SetPicInf(SfdPicInf* inf, SfdMpvPicAtr* atr, s32 bitRate, s32 vbvSiz) {
     inf->width = atr->width;
     inf->height = atr->height;
@@ -1436,7 +1295,7 @@ static void sfmpv_SetPicInf(SfdPicInf* inf, SfdMpvPicAtr* atr, s32 bitRate, s32 
     inf->vbvSiz = vbvSiz;
 }
 
-s32 sfmpv_FirstPicAtr(SfdHandle* self, void* mpv, SfdMpvPicAtr* atr, SJCK* ck) {
+s32 sfmpv_FirstPicAtr(SfdHandle* self, MPV mpv, SfdMpvPicAtr* atr, SJCK* ck) {
     SfdMpvSession* shc = self->trn[2].hdr;
     SfdPicInf* inf = &self->picInf;
     s32 bitRate;
@@ -1465,9 +1324,6 @@ s32 sfmpv_FirstPicAtr(SfdHandle* self, void* mpv, SfdMpvPicAtr* atr, SJCK* ck) {
     return sfmpv_ChkBufSiz(self, inf);
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SetMpvHd
-// ---------------------------------------------------------------------------
 /* Header snapshot of the AV-playback object; only for the first picture */
 static SfdAvpHdCopy* sfmpv_GetHdCopy(SfdHandle* self) {
     SfdAvp* avplay = self->see.avplay;
@@ -1501,9 +1357,6 @@ void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, SJCK* ck) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ChkBufSiz
-// ---------------------------------------------------------------------------
 /* Picture buffers hold whole macroblocks; every line starts on a cache line */
 #define SFMPV_ALIGN16(n) (((n) + 15) / 16 * 16)
 #define SFMPV_ALIGN32(n) (((n) + 31) / 32 * 32)
@@ -1607,9 +1460,6 @@ s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_IsSkip
-// ---------------------------------------------------------------------------
 static s32 sfmpv_IsBeforeSeekTime(SfdHandle* self) {
     SfdTim* tim = &self->tim;
     SfdTimTtu* ttu = &tim->ttuC;
@@ -1713,17 +1563,14 @@ s32 sfmpv_IsSkip(SfdHandle* self, SJCK* ck) {
     return skip;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_UpdateDefect
-// ---------------------------------------------------------------------------
 void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     s32 flg = shc->state;
     if (shc->repFld != 0) {
         s32 a;
         s32 b;
-        MPV_GetLinkFlg(mpv, (u32*)&a, (u32*)&b);
+        MPV_GetLinkFlg(mpv, &a, &b);
         if (a == 1) {
             flg = 5;
         } else {
@@ -1744,9 +1591,6 @@ void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode) {
     shc->state = flg;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_IsEmptyBpic
-// ---------------------------------------------------------------------------
 s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
     if (SFSET_GetCond(self, 7) != 0) {
         return 0;
@@ -1770,9 +1614,6 @@ s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_IsLate
-// ---------------------------------------------------------------------------
 s32 sfmpv_IsLate(SfdHandle* self, s32 type) {
     s32 t;
     s32 e8v;
@@ -1817,9 +1658,6 @@ s32 sfmpv_IsLate(SfdHandle* self, s32 type) {
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SkipFrm
-// ---------------------------------------------------------------------------
 static void sfmpv_SaveSkipTtu(SfdHandle* self) {
     SfdTim* tim = &self->tim;
     SfdTimTtu* ttu = &tim->ttuC;
@@ -1832,7 +1670,7 @@ static void sfmpv_SaveSkipTtu(SfdHandle* self) {
 
 s32 sfmpv_SkipFrm(SfdHandle* self, SJ sj) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     s32 flow;
     s32 len;
     s32 ret;
@@ -1853,12 +1691,9 @@ s32 sfmpv_SkipFrm(SfdHandle* self, SJ sj) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_DecodeFrm
-// ---------------------------------------------------------------------------
 s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     SfdMpvPicAtr* atr = &shc->picAtr;
     SfdMpvFrmPara para;
     SfdFrame* frm;
@@ -1942,9 +1777,6 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SetFrmPara
-// ---------------------------------------------------------------------------
 s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, SfdFrame** out) {
     SfdMpvSession* shc = self->trn[2].hdr;
 
@@ -2020,9 +1852,6 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// fn_803C9948
-// ---------------------------------------------------------------------------
 void fn_803C9948(SfdHandle* a, SfdMpvSession* b, s32* out1, s32* out2) {
     s32 v1 = 0;
     s32 v2 = 0;
@@ -2055,9 +1884,6 @@ void fn_803C9948(SfdHandle* a, SfdMpvSession* b, s32* out1, s32* out2) {
     *out2 = v2;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SetStartTtu
-// ---------------------------------------------------------------------------
 static s32 sfmpv_IsAfterSeek(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
     s32 keep = 0;
@@ -2096,9 +1922,6 @@ void sfmpv_SetStartTtu(SfdHandle* self) {
     start->flag = 1;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_GoDdelim
-// ---------------------------------------------------------------------------
 s32 sfmpv_GoDdelim(SfdHandle* self, SJ sj, u32 mask) {
     s32 n;
     s32 found;
@@ -2151,12 +1974,9 @@ s32 sfmpv_GoDdelim(SfdHandle* self, SJ sj, u32 mask) {
     return n;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_Create
-// ---------------------------------------------------------------------------
 s32 SFMPV_Create(SfdHandle* self) {
     SfdMpvSession* shc;
-    void* mpv;
+    MPV mpv;
     s32 r;
     if (SFSET_GetCond(self, 5) == 0) {
         return 0;
@@ -2185,9 +2005,6 @@ s32 SFMPV_Create(SfdHandle* self) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_InitInf
-// ---------------------------------------------------------------------------
 s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc) {
     s32 r;
     s32 i;
@@ -2229,9 +2046,6 @@ s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_InitFrmObj
-// ---------------------------------------------------------------------------
 void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count) {
     u8* const* q = adr;
     s32 i;
@@ -2265,26 +2079,19 @@ void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ErrFn
-// ---------------------------------------------------------------------------
-void sfmpv_ErrFn(s32 val, u32 err) {
-    u32 tmp = err + 3;
-    if (tmp <= 1 || err == 0) {
+void sfmpv_ErrFn(void* obj, s32 err) {
+    if ((err >= -3 && err <= -2) || err == 0) {
         return;
     }
     if ((err & 0xFFFF0000) == 0xFF040000)
-        fn_803C34F8(val, err);
+        fn_803C34F8(obj, err);
     else
-        SFLIB_SetErr((void*)val, err);
+        SFLIB_SetErr(obj, err);
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_Destroy
-// ---------------------------------------------------------------------------
 s32 SFMPV_Destroy(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* mpv = shc->mpv;
+    MPV mpv = shc->mpv;
     if (mpv == NULL) {
         return 0;
     }
@@ -2296,12 +2103,9 @@ s32 SFMPV_Destroy(SfdHandle* self) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// SFMPV_RequestStop
-// ---------------------------------------------------------------------------
-int SFMPV_RequestStop(SfdHandle* self) {
+s32 SFMPV_RequestStop(SfdHandle* self) {
     void* p;
-    int result;
+    s32 result;
 
     p = ((SfdMpvSession*)self->trn[2].hdr)->mpv;
     if (p == NULL) {
@@ -2313,28 +2117,24 @@ int SFMPV_RequestStop(SfdHandle* self) {
     return result;
 }
 
-int SFMPV_Start(void) { return 0x0; }
+s32 SFMPV_Start(void) { return 0x0; }
 
-int SFMPV_Stop(void) { return 0x0; }
+s32 SFMPV_Stop(void) { return 0x0; }
 
-int SFMPV_Pause(void) { return 0x0; }
+s32 SFMPV_Pause(void) { return 0x0; }
 
-s32 SFMPV_GetWrite(void* h) {
-    return SFLIB_SetErr(h, 0xff000f0d);
+s32 SFMPV_GetWrite(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000f0d);
 }
 
-s32 SFMPV_AddWrite(void* h) {
-    return SFLIB_SetErr(h, 0xff000f0d);
+s32 SFMPV_AddWrite(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000f0d);
 }
 
-void SFMPVF_GetRead(void* self, void* a, void* b, void* cb);
-void SFMPV_GetRead(void* self, void* a, void* b) {
-    SFMPVF_GetRead(self, a, b, sfmpv_SetFrmInf);
+s32 SFMPV_GetRead(SfdHandle* self, SfdFrmInfo** info, s32* dispId) {
+    return SFMPVF_GetRead(self, info, dispId, sfmpv_SetFrmInf);
 }
 
-// ---------------------------------------------------------------------------
-// sfmpv_SetFrmInf
-// ---------------------------------------------------------------------------
 void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->width = frm->picAtr.width;
     info->height = frm->picAtr.height;
@@ -2383,11 +2183,10 @@ void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->numSlice = frm->numSlice;
 }
 
-void SFMPV_AddRead(void) { SFMPVF_AddRead(); }
+s32 SFMPV_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId) {
+    return SFMPVF_AddRead(self, info, dispId);
+}
 
-// ---------------------------------------------------------------------------
-// SFMPV_Seek
-// ---------------------------------------------------------------------------
 s32 SFMPV_Seek(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
     s32 out;
@@ -2404,13 +2203,10 @@ s32 SFMPV_Seek(SfdHandle* self) {
     return 0;
 }
 
-int fn_803CA368(void) { return 0x0; }
+s32 fn_803CA368(void) { return 0x0; }
 
-// ---------------------------------------------------------------------------
-// sfmpv_ReprocessShc
-// ---------------------------------------------------------------------------
 s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out) {
-    void* mpv;
+    MPV mpv;
     SfdAvpHdCopy* hd;
     SfdHdImage* image;
     SJCK ck;

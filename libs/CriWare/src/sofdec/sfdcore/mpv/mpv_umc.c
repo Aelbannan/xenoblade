@@ -4,7 +4,7 @@
 
 #include <harness_catalog.h>
 
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 #define MB_SIZE    16
 #define BLK_SIZE   8
@@ -12,15 +12,6 @@
 #define CACHE_LINE 32
 #define IS_ALIGNED(x) (((u32)(x) & (CACHE_LINE - 1)) == 0)
 #define RFB_PITCH_MAX 0x4000
-
-extern void MPVMC08_OneRef1p_TuneC(MpvMcPrm* prm);
-extern void MPVMC08_OneRefV2_TuneC(MpvMcPrm* prm);
-extern void MPVMC08_OneRefH2_TuneC(MpvMcPrm* prm);
-extern void MPVMC08_OneRef4p_TuneC(MpvMcPrm* prm);
-extern void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm);
-extern void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm);
-extern void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm);
-extern void MPVMC16_OneRef4p_TuneC(MpvMcPrm* prm);
 
 /* Clears the cache line that p is in, so that it is not read from memory */
 #ifdef __MWERKS__
@@ -31,7 +22,7 @@ static inline void mpv_Dcbz(register void* p) {
 #define mpv_Dcbz(p) ((void)0)
 #endif
 
-/* Kernels for chroma and luma: [cfgImg[3]][half pixel down][half pixel right] */
+/* Kernels for chroma and luma: [cond[3]][half pixel down][half pixel right] */
 MpvMcFn mpvumc_oneref[2][2][2];
 MpvMcFn mpvumc_oneref_y[2][2][2];
 
@@ -131,7 +122,7 @@ void MPVUMC_Intra(MpvHn* hn) {
 
     mpvumc_CalcOfst(cx, cy, &hn->outRfb, ofst);
     mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
-    mpvumc_OutputIntra6blk((s16*)hn->intraWork, oi, hn->clipTbl);
+    mpvumc_OutputIntra6blk(hn->coef[0], oi, hn->clipTbl);
 }
 
 void mpvumc_OutputIntra6blk(s16* coef, MpvMcOi* oi, u8* clip) {
@@ -248,7 +239,7 @@ void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, SfdYccPlane* rfb, MpvMvPair
     MpvMcPrm* prm = &hn->mcPrm;
     s32 vx = mv->x;
     s32 vy = mv->y;
-    u32 mode = hn->cfgImg[3];
+    u32 mode = hn->cond[3];
     s32 cpitch = rfb->cpitch;
     s32 ypitch = rfb->ypitch;
     s32 cvx = vx / 2;

@@ -20,7 +20,7 @@ void mpvcmc_InitMcOiTa(MpvHn* hn) {
     u8* work = hn->mcWork;
     s32 i;
 
-    if (hn->cfgImg[5] == 0) {
+    if (hn->cond[5] == 0) {
         ccnt = -1;
     }
     oi->ccnt = ccnt;
@@ -39,7 +39,7 @@ void MPVCMC_InitMcOiRt(MpvHn* hn) {
     s32 pitch;
     s32 i;
 
-    if (hn->cfgImg[5] == 0) {
+    if (hn->cond[5] == 0) {
         ccnt = -1;
     }
     oi->ccnt = ccnt;
@@ -55,7 +55,7 @@ void MPVCMC_InitMcOiRt(MpvHn* hn) {
 
 void MPVCMC_SetCcnt(MpvHn* hn) {
     s32 ccnt = 4;
-    if (hn->cfgImg[5] == 0) {
+    if (hn->cond[5] == 0) {
         ccnt = -1;
     }
     hn->mcOiTa.ccnt = ccnt;

@@ -8026,3 +8026,7 @@ Open:
 - CTaskColiManager's queries have overloads that take the points by reference; callers pass temporaries.
 - CActParamAnim::addMove is a reconstructed stripped function: retail emits CVec3's += and * right after setAnimOwner, so a function there used them first. updateStepLength was no function, both callers have the code written out.
 - Method: compare the order of the weak functions in retail's object and ours. A difference points to an overload, a stripped function or an inline body in the wrong place.
+## Batch 67 (2026-12-24, lane w7, CriWare video units)
+
+- The seven video units that other lanes had open (mpv_vlc, mpv_mcy, mpv_mc, mpv_umc, dct_isr, sfd_mpv, sfd_adxt) use the public headers and typed tables now, together with the header changes this needs. Objects are the same as before.
+- MpvHn::intraWork is coef and cfgImg is cond. SFTIM_ChkRegularTime and SFTIM_GetTimeOneFrmVideo take s32*, SFPLY_AddDecPic and SFPLY_AddSkipPic take the picture type instead of a pointer.

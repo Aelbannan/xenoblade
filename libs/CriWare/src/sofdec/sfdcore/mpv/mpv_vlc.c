@@ -1,30 +1,24 @@
-// CriWare Sofdec MPEG-2 VLC table initialization.
-// All tables live in .bss and are filled at MPVVLC_Init time.
-// Entries pack MPEG-2 VLC code info: (run << 8) | level-style codes for
-// mb_type / mb_addr_inc / cbp / dc_size / run-level tables.
+// CriWare Sofdec MPEG video decoder: tables of the variable length codes
+// (mpv_vlc.c).
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-// Names come from the JP map. Each mpvvlt_* array is a VLC table and each
-// mpvvlc_* word points at the table currently in use: mpvvlc_SetDflPtr points
-// them at the defaults here, and MPVVLC_Init/mpvvlc_SetVlcRunLevel can move
-// copies into a caller work area. .bss layout follows first reference
-// (MPVVLC_Init references the small tables and their pointers first), which
-// is what interleaves each pointer word with its 8-aligned table.
-// .bss spans 0x80602FF8..0x80604668 (US).
+// Names from the JP map.  mpvvlt_* are the tables, the others point to the ones
+// in use, which are these or copies in the work area (MPVVLC_Init).
 s16 mpvvlt_cbp[0x200];
-void *mpvvlc_y_dcsiz;
+u8* mpvvlc_y_dcsiz;
 u8 mpvvlt_y_dcsiz[0x80];
-void *mpvvlc_c_dcsiz;
+u8* mpvvlc_c_dcsiz;
 u8 mpvvlt_c_dcsiz[0x80];
-void *mpvvlc_motion_0;
+s16* mpvvlc_motion_0;
 s16 mpvvlt_motion_0[0x80];
-void *mpvvlc_motion_1;
+s16* mpvvlc_motion_1;
 s16 mpvvlt_motion_1[0x20];
-void *mpvvlc_p_mbtype;
-u16 mpvvlt_p_mbtype[0x20];
-void *mpvvlc_b_mbtype;
-u16 mpvvlt_b_mbtype[0x40];
+s16* mpvvlc_p_mbtype;
+s16 mpvvlt_p_mbtype[0x20];
+s16* mpvvlc_b_mbtype;
+s16 mpvvlt_b_mbtype[0x40];
 s16 mpvvlt_mbai_i_0[0x100];
 s16 mpvvlt_mbai_i_1[0x40];
 s16 mpvvlt_mbai_p_0[0x80];
@@ -34,34 +28,48 @@ s16 mpvvlt_mbai_b_1[0x20];
 u8 mpvvlt2_y_dcsiz[0x400];
 u8 mpvvlt2_c_dcsiz[0x400];
 u32 mpvvlt_run_level_8[0x80];
-void *mpvvlc_mbai_i_0;
-void *mpvvlc_mbai_i_1;
-void *mpvvlc_mbai_p_0;
-void *mpvvlc_mbai_p_1;
-void *mpvvlc_mbai_b_0;
-void *mpvvlc_mbai_b_1;
-void *mpvvlc_cbp;
-void *mpvvlc2_y_dcsiz;
-void *mpvvlc2_c_dcsiz;
-// Run/level table pointers; MPVBDEC and MPVLIB read them.
-u32 mpvvlc_run_level_0c;
-u32 mpvvlc_run_level_0b;
-u32 mpvvlc_run_level_0a;
-u32 mpvvlc_run_level_1;
-u32 mpvvlc_run_level_2;
-u32 mpvvlc_run_level_4;
-u32 mpvvlc_run_level_8;
+s16* mpvvlc_mbai_i_0;
+s16* mpvvlc_mbai_i_1;
+s16* mpvvlc_mbai_p_0;
+s16* mpvvlc_mbai_p_1;
+s16* mpvvlc_mbai_b_0;
+s16* mpvvlc_mbai_b_1;
+s16* mpvvlc_cbp;
+u8* mpvvlc2_y_dcsiz;
+u8* mpvvlc2_c_dcsiz;
+s16* mpvvlc_run_level_0c;
+s16* mpvvlc_run_level_0b;
+s16* mpvvlc_run_level_0a;
+s16* mpvvlc_run_level_1;
+s16* mpvvlc_run_level_2;
+s16* mpvvlc_run_level_4;
+u32* mpvvlc_run_level_8;
 
-// Default run/level tables (.rodata, declaration order).
-const u32 mpvvlt_run_level_0c[8] = {0x12011101, 0x10010F01, 0x03060210, 0x020F020E, 0x020D020C, 0x020B011F, 0x011E011D, 0x011C011B};
-const u32 mpvvlt_run_level_0b[8] = {0x28002700, 0x26002500, 0x24002300, 0x22002100, 0x20000E01, 0x0D010C01, 0x0B010A01, 0x09010801};
-const u32 mpvvlt_run_level_0a[8] = {0x1F001E00, 0x1D001C00, 0x1B001A00, 0x19001800, 0x17001600, 0x15001400, 0x13001200, 0x11001000};
-const u32 mpvvlt_run_level_1[8] = {0x020A0209, 0x03050403, 0x05020701, 0x06010F00, 0x0E000D00, 0x0C00011A, 0x01190118, 0x01170116};
-const u32 mpvvlt_run_level_2[8] = {0x0B000208, 0x03040A00, 0x04020207, 0x01150114, 0x09000113, 0x01120501, 0x03030800, 0x02060111};
-const u32 mpvvlt_run_level_4[4] = {0x01100205, 0x07000302, 0x0401010F, 0x010E0204};
+// Run/level tables
+const s16 mpvvlt_run_level_0c[16] = {
+    0x1201, 0x1101, 0x1001, 0x0F01, 0x0306, 0x0210, 0x020F, 0x020E,
+    0x020D, 0x020C, 0x020B, 0x011F, 0x011E, 0x011D, 0x011C, 0x011B,
+};
+const s16 mpvvlt_run_level_0b[16] = {
+    0x2800, 0x2700, 0x2600, 0x2500, 0x2400, 0x2300, 0x2200, 0x2100,
+    0x2000, 0x0E01, 0x0D01, 0x0C01, 0x0B01, 0x0A01, 0x0901, 0x0801,
+};
+const s16 mpvvlt_run_level_0a[16] = {
+    0x1F00, 0x1E00, 0x1D00, 0x1C00, 0x1B00, 0x1A00, 0x1900, 0x1800,
+    0x1700, 0x1600, 0x1500, 0x1400, 0x1300, 0x1200, 0x1100, 0x1000,
+};
+const s16 mpvvlt_run_level_1[16] = {
+    0x020A, 0x0209, 0x0305, 0x0403, 0x0502, 0x0701, 0x0601, 0x0F00,
+    0x0E00, 0x0D00, 0x0C00, 0x011A, 0x0119, 0x0118, 0x0117, 0x0116,
+};
+const s16 mpvvlt_run_level_2[16] = {
+    0x0B00, 0x0208, 0x0304, 0x0A00, 0x0402, 0x0207, 0x0115, 0x0114,
+    0x0900, 0x0113, 0x0112, 0x0501, 0x0303, 0x0800, 0x0206, 0x0111,
+};
+const s16 mpvvlt_run_level_4[8] = {
+    0x0110, 0x0205, 0x0700, 0x0302, 0x0401, 0x010F, 0x010E, 0x0204,
+};
 
-
-extern int UTY_MemcpyDword(u32 *dst, const u32 *src, u32 n);
 
 void mpvvlc_InitMbaiIpic(void);
 void mpvvlc_InitMbaiPpic(void);
@@ -77,13 +85,13 @@ void mpvvlc2_InitDcSizY(void);
 void mpvvlc2_InitDcSizC(void);
 void mpvvlc_InitIntRunLevel(void);
 void mpvvlc_SetDflPtr(void);
-u32 *mpvvlc_SetVlcRunLevel(u32 *tbl);
+u32* mpvvlc_SetVlcRunLevel(u32* tbl);
 
-int MPVVLC_IsVlcSizErr(void) { return 0x0; }
+s32 MPVVLC_IsVlcSizErr(void) { return 0; }
 
 /* Master VLC table initialization; optionally installs per-context copies
    of the run/level and small tables 0x16c dwords into the supplied work area. */
-void MPVVLC_Init(u32 *work) {
+void MPVVLC_Init(u32* work, MpvTblWork* tbl) {
     mpvvlc_InitMbaiIpic();
     mpvvlc_InitMbaiPpic();
     mpvvlc_InitMbaiBpic();
@@ -100,18 +108,24 @@ void MPVVLC_Init(u32 *work) {
 
     if (work != NULL) {
         work = mpvvlc_SetVlcRunLevel(work + 0x16c);
-        mpvvlc_y_dcsiz = work - 0x20;
-        UTY_MemcpyDword(work - 0x20, (u32 *)mpvvlt_y_dcsiz, 0x20);
-        mpvvlc_c_dcsiz = work - 0x40;
-        UTY_MemcpyDword(work - 0x40, (u32 *)mpvvlt_c_dcsiz, 0x20);
-        mpvvlc_motion_0 = work - 0x80;
-        UTY_MemcpyDword(work - 0x80, (u32 *)mpvvlt_motion_0, 0x40);
-        mpvvlc_motion_1 = work - 0x90;
-        UTY_MemcpyDword(work - 0x90, (u32 *)mpvvlt_motion_1, 0x10);
-        mpvvlc_p_mbtype = work - 0xa0;
-        UTY_MemcpyDword(work - 0xa0, (u32 *)mpvvlt_p_mbtype, 0x10);
-        mpvvlc_b_mbtype = work - 0xc0;
-        UTY_MemcpyDword(work - 0xc0, (u32 *)mpvvlt_b_mbtype, 0x20);
+        work -= 0x20;
+        mpvvlc_y_dcsiz = (u8*)work;
+        UTY_MemcpyDword(work, mpvvlt_y_dcsiz, 0x20);
+        work -= 0x20;
+        mpvvlc_c_dcsiz = (u8*)work;
+        UTY_MemcpyDword(work, mpvvlt_c_dcsiz, 0x20);
+        work -= 0x40;
+        mpvvlc_motion_0 = (s16*)work;
+        UTY_MemcpyDword(work, mpvvlt_motion_0, 0x40);
+        work -= 0x10;
+        mpvvlc_motion_1 = (s16*)work;
+        UTY_MemcpyDword(work, mpvvlt_motion_1, 0x10);
+        work -= 0x10;
+        mpvvlc_p_mbtype = (s16*)work;
+        UTY_MemcpyDword(work, mpvvlt_p_mbtype, 0x10);
+        work -= 0x20;
+        mpvvlc_b_mbtype = (s16*)work;
+        UTY_MemcpyDword(work, mpvvlt_b_mbtype, 0x20);
     }
 }
 
@@ -393,7 +407,7 @@ void mpvvlc_InitMbaiBpic(void) {
 
 /* P-picture macroblock type VLC table (32 entries) */
 void mpvvlc_InitMbTypePpic(void) {
-    u16 *p = mpvvlt_p_mbtype;
+    s16* p = mpvvlt_p_mbtype;
     int i;
 
     *p++ = 0x1106;
@@ -410,7 +424,7 @@ void mpvvlc_InitMbTypePpic(void) {
 
 /* B-picture macroblock type VLC table (48 entries) */
 void mpvvlc_InitMbTypeBpic(void) {
-    u16 *p = mpvvlt_b_mbtype;
+    s16* p = mpvvlt_b_mbtype;
     int i;
 
     *p++ = 0x1f00;
@@ -824,7 +838,7 @@ void mpvvlc2_InitDcSizC(void) {
 
 /* Intra run/level VLC table (128 dwords) */
 void mpvvlc_InitIntRunLevel(void) {
-    u32 *p = mpvvlt_run_level_8;
+    u32* p = mpvvlt_run_level_8;
     int i;
 
     for (i = 0; i < 4; i++) *p++ = 0x00000000;
@@ -870,30 +884,37 @@ void mpvvlc_SetDflPtr(void) {
     mpvvlc_c_dcsiz = mpvvlt_c_dcsiz;
     mpvvlc2_y_dcsiz = mpvvlt2_y_dcsiz;
     mpvvlc2_c_dcsiz = mpvvlt2_c_dcsiz;
-    mpvvlc_run_level_0c = (u32)mpvvlt_run_level_0c;
-    mpvvlc_run_level_0b = (u32)mpvvlt_run_level_0b;
-    mpvvlc_run_level_0a = (u32)mpvvlt_run_level_0a;
-    mpvvlc_run_level_1 = (u32)mpvvlt_run_level_1;
-    mpvvlc_run_level_2 = (u32)mpvvlt_run_level_2;
-    mpvvlc_run_level_4 = (u32)mpvvlt_run_level_4;
-    mpvvlc_run_level_8 = (u32)mpvvlt_run_level_8;
+    mpvvlc_run_level_0c = (s16*)mpvvlt_run_level_0c;
+    mpvvlc_run_level_0b = (s16*)mpvvlt_run_level_0b;
+    mpvvlc_run_level_0a = (s16*)mpvvlt_run_level_0a;
+    mpvvlc_run_level_1 = (s16*)mpvvlt_run_level_1;
+    mpvvlc_run_level_2 = (s16*)mpvvlt_run_level_2;
+    mpvvlc_run_level_4 = (s16*)mpvvlt_run_level_4;
+    mpvvlc_run_level_8 = mpvvlt_run_level_8;
 }
 
 /* Install per-context run/level VLC tables (copied from the defaults). */
-u32 *mpvvlc_SetVlcRunLevel(u32 *tbl) {
-    mpvvlc_run_level_8 = (u32)(tbl - 0x80);
-    UTY_MemcpyDword(tbl - 0x80, mpvvlt_run_level_8, 0x80);
-    mpvvlc_run_level_4 = (u32)(tbl - 0x84);
-    UTY_MemcpyDword(tbl - 0x84, mpvvlt_run_level_4, 4);
-    mpvvlc_run_level_2 = (u32)(tbl - 0x8c);
-    UTY_MemcpyDword(tbl - 0x8c, mpvvlt_run_level_2, 8);
-    mpvvlc_run_level_1 = (u32)(tbl - 0x94);
-    UTY_MemcpyDword(tbl - 0x94, mpvvlt_run_level_1, 8);
-    mpvvlc_run_level_0a = (u32)(tbl - 0x9c);
-    UTY_MemcpyDword(tbl - 0x9c, mpvvlt_run_level_0a, 8);
-    mpvvlc_run_level_0b = (u32)(tbl - 0xa4);
-    UTY_MemcpyDword(tbl - 0xa4, mpvvlt_run_level_0b, 8);
-    mpvvlc_run_level_0c = (u32)(tbl - 0xac);
-    UTY_MemcpyDword(tbl - 0xac, mpvvlt_run_level_0c, 8);
-    return tbl - 0xac;
+u32* mpvvlc_SetVlcRunLevel(u32* tbl) {
+    tbl -= 0x80;
+    mpvvlc_run_level_8 = tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_8, 0x80);
+    tbl -= 4;
+    mpvvlc_run_level_4 = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_4, 4);
+    tbl -= 8;
+    mpvvlc_run_level_2 = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_2, 8);
+    tbl -= 8;
+    mpvvlc_run_level_1 = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_1, 8);
+    tbl -= 8;
+    mpvvlc_run_level_0a = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_0a, 8);
+    tbl -= 8;
+    mpvvlc_run_level_0b = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_0b, 8);
+    tbl -= 8;
+    mpvvlc_run_level_0c = (s16*)tbl;
+    UTY_MemcpyDword(tbl, mpvvlt_run_level_0c, 8);
+    return tbl;
 }

@@ -1009,7 +1009,7 @@ typedef struct SfdPesInf {
 
 typedef void (*SfdUsrPesFn)(void* obj, SfdPesInf* inf);
 
-typedef void (*SfdPicFn)(void* obj, void* pic, SfdPlyInf* inf);
+typedef void (*SfdPicFn)(void* obj, s32 type, SfdPlyInf* inf); /* type: picture_coding_type */
 
 typedef struct SfdHandle {
     const SfdTrIf** trTbl;       /* 0x0000 transfer module of each transport */

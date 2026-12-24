@@ -53,8 +53,8 @@ extern const s32 SFPLY_cond_dfl[];
 extern s32 (*SFPLY_SetPtsInfo)(SfdPtsBlk* blk, SfdPtsInf* inf);
 void SFPLY_Init(void);
 s32 SFPLY_GetResetFlg(void);
-void SFPLY_AddDecPic(SfdHandle* self, s32 num, void* pic);
-void SFPLY_AddSkipPic(SfdHandle* self, s32 num, void* pic);
+void SFPLY_AddDecPic(SfdHandle* self, s32 num, s32 type);
+void SFPLY_AddSkipPic(SfdHandle* self, s32 num, s32 type);
 s32 fn_803CD484(SfdHandle* self);
 
 /* sfd_pl2.c */
@@ -91,10 +91,10 @@ s32 SFTIM_GetNextItime(SfdTim* tim, s32 itime);
 s32 SFTIM_GetAudioStartSample(SfdTim* tim, s32 sampleRate);
 s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 sampleRate, s32* fixed);
 void SFTIM_SetStartTime(SfdTim* tim, u32 time, u32 unit);
-int SFTIM_ChkRegularTime(SfdHandle* self, int* time, int* unit);
+s32 SFTIM_ChkRegularTime(SfdHandle* self, s32* time, s32* unit);
 void SFTIM_SetTimeFn(SfdHandle* self, SfdGetTimeFn fn, u32 idx);
 void SFTIM_Tc2Time(SfdTc* tc, s32* time, s32* unit);
-void SFTIM_GetTimeOneFrmVideo(SfdHandle* self, int* time, int* unit);
+void SFTIM_GetTimeOneFrmVideo(SfdHandle* self, s32* time, s32* unit);
 s32 SFTIM_IsGetFrmTime(SfdHandle* self, SfdFrmInfo* frm);
 s32 SFTIM_IsGetFrmTimeTunit(SfdHandle* self, s32 time, s32 unit);
 s32 SFTIM_IsVideoTerm(SfdHandle* self);
@@ -165,7 +165,7 @@ s32 SFMPVF_ChkImageSize(SfdHandle* self, u32 width, u32 height);
 /* sfd_mpv.c, sfd_mps.c, sfd_aoap.c, sfd_mem.c */
 s32 SFMPS_GetConcatCnt(SfdHandle* self);
 void SFD_SetMbCb(SfdHandle* self, s32 num, void (*func)(void* obj), void* obj); /* see MPV_SetMbCb() */
-s32 SFMPV_SaveCond(SfdHandle* self, s32* buf, s32 size);
+s32 SFMPV_SaveCond(SfdHandle* self, s32* buf, u32 size);
 void SFMPV_RestoreCond(SfdHandle* self, s32* buf, s32 num);
 void SFAOAP_SetSpeed(SfdHandle* self, s32 num, s32 den);
 s32 fn_803C1CAC(SfdHandle* self); /* 0 = nothing to do yet */

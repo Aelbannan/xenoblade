@@ -570,11 +570,11 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
     }
 }
 
-int SFTIM_ChkRegularTime(SfdHandle* h, int* a2, int* a3) {
+s32 SFTIM_ChkRegularTime(SfdHandle* h, s32* time, s32* unit) {
     s32 val = h->errorState;
     if (val != 4 && val != -4 && val != 6 && val != -6) {
-        *a2 = -1;
-        *a3 = 1;
+        *time = -1;
+        *unit = 1;
         return 0;
     }
     return 1;
@@ -774,14 +774,14 @@ void SFTIM_Pause(SfdHandle* h, s32 mode) {
     }
 }
 
-void SFTIM_GetTimeOneFrmVideo(SfdHandle* h, int* out1, int* out2) {
+void SFTIM_GetTimeOneFrmVideo(SfdHandle* h, s32* time, s32* unit) {
     s32 fps = h->picInf.rateIndex;
     if (fps == 0) {
-        *out1 = 0;
-        *out2 = 0x7512;
+        *time = 0;
+        *unit = 0x7512;
     } else {
-        *out1 = 1000;
-        *out2 = SFTIM_prate[fps];
+        *time = 1000;
+        *unit = SFTIM_prate[fps];
     }
 }
 

@@ -39,7 +39,7 @@ void MPVCDEC_StartFrame(MpvHn* hn) {
 /* Intra macroblock: all six blocks are there */
 s32 mpvcdec_IntraBlocksInt1(MpvHn* self) {
     MpvHn* dec = self;
-    u64* z = (u64*)dec->intraWork;
+    u64* z = (u64*)dec->coef;
     u32 h, r2, r3, r4, r5, r6;
 
     *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;

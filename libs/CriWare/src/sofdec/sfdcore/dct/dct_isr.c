@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/dct/dct_isr
-// Replace stubs with high-level C/C++ during decomp.
+// CriWare DCT library: inverse transform with integers (dct_isr.c).
 
 #include <harness_catalog.h>
 static const double cos_tbl[8] = {
@@ -15,19 +14,17 @@ static const double cos_tbl[8] = {
 
 const s32 sDctShift[4] = { 11, 16, 16, 0 };
 
-int dctisr_version_dummy;
+char* dctisr_version_dummy; /* version string, only kept */
 double sfsd_scale_tbl_f[64];
 s16 sfsd_scale_tbl[64];
 s16 sfsd_scale_tbl2[64];
 s16 PreIDCT[0x1000];
 
 #include <math.h>
+#include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/dct/dct.h"
 
-
-extern char *DCT_GetVerStr(void);
-extern void initSparseTbl(void);
-extern void DCT_AcInit(void);
-extern void DCT_AcIdctDouble(const double *in, double *out);
+void initSparseTbl(void);
 
 #define DCT_FLOOR(x) (((double)(s32)(x) > (x)) ? ((s32)(x) - 1) : (s32)(x))
 
@@ -46,23 +43,22 @@ static inline void initScaleTbl(void) {
 }
 
 void DCT_IsrInit(void) {
-    dctisr_version_dummy = (u32)DCT_GetVerStr();
+    dctisr_version_dummy = DCT_GetVerStr();
     initScaleTbl();
     initSparseTbl();
 }
 
-void* memcpy(void* dst, const void* src, size_t n);
-void DCT_IsrInitScaleTbl(void* dst) {
-    memcpy(dst, sfsd_scale_tbl, 0x80);
+void DCT_IsrInitScaleTbl(s16* tbl) {
+    memcpy(tbl, sfsd_scale_tbl, 0x80);
 }
 
 void MSID_JRevDctDense(s16* blk, s32 unused);
 void MSID_JRevDctSparse(s16* blk, s32 pos);
-void DCT_IsrTrans(void* self, s32 val) {
-    if (val < 0) {
-        MSID_JRevDctDense((s16*)self, -val);
+void DCT_IsrTrans(s16* coef, s32 last) {
+    if (last < 0) {
+        MSID_JRevDctDense(coef, -last);
     } else {
-        MSID_JRevDctSparse((s16*)self, val);
+        MSID_JRevDctSparse(coef, last);
     }
 }
 

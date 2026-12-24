@@ -779,21 +779,21 @@ void sfply_InitPlyInf(SfdPlyInf* inf) {
     inf->field_0x90 = 0;
 }
 
-void SFPLY_AddDecPic(SfdHandle* self, s32 num, void* pic) {
+void SFPLY_AddDecPic(SfdHandle* self, s32 num, s32 type) {
     SfdPicFn fn = self->decPicFn;
 
     self->plyInf.decPic += num;
     if (fn != NULL) {
-        fn(self->decPicObj, pic, &self->plyInf);
+        fn(self->decPicObj, type, &self->plyInf);
     }
 }
 
-void SFPLY_AddSkipPic(SfdHandle* self, s32 num, void* pic) {
+void SFPLY_AddSkipPic(SfdHandle* self, s32 num, s32 type) {
     SfdPicFn fn = self->skipPicFn;
 
     self->plyInf.skipPic += num;
     if (fn != NULL) {
-        fn(self->skipPicObj, pic, &self->plyInf);
+        fn(self->skipPicObj, type, &self->plyInf);
     }
 }
 

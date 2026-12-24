@@ -1,8 +1,8 @@
 // sfd_adxt.c - Sofdec audio decode transfer module on top of the ADXT decoder
 
 #include <harness_catalog.h>
+#include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tst.h"
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 
@@ -11,28 +11,15 @@
 
 void SFA_Init(void);
 void SFA_Finish(void);
-int SFHDS_GetMuxVerNum(SfdHandle* self);
-s32 SFCON_WriteTotSmplQue(SfdHandle* self, s32 lastSmpl, s32 value);
-int SFTIM_ChkRegularTime(SfdHandle* self, int* time, int* unit);
-void SFTIM_SetTimeFn(SfdHandle* self, SfdGetTimeFn fn, u32 idx);
-void SFTIM_GetTimeOneFrmVideo(SfdHandle* self, int* time, int* unit);
-s32 SFTIM_GetAudioStartSample(SfdTim* tim, s32 sampleRate);
-s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 sampleRate, s32* fixed);
-void SFTIM_SetStartTime(SfdTim* tim, u32 time, u32 unit);
-u64 UTY_GetTmr(void);
-u64 UTY_GetTmrUnit(void);
-void UTY_FinishTmr(void);
-int memcmp(const void* s1, const void* s2, u32 size);
 double log(double x);
 
-extern SfdTrcRec sTraceSfadxtExecServer;
 
-int SFADXT_Init(void);
-int SFADXT_Finish(void);
+s32 SFADXT_Init(void);
+s32 SFADXT_Finish(void);
 s32 SFADXT_ExecServer(SfdHandle* self);
 s32 SFADXT_Create(SfdHandle* self);
 s32 SFADXT_Destroy(SfdHandle* self);
-int SFADXT_RequestStop(void);
+s32 SFADXT_RequestStop(void);
 s32 SFADXT_Start(SfdHandle* self);
 s32 SFADXT_Stop(SfdHandle* self);
 s32 SFADXT_Pause(SfdHandle* self, s32* mode);
@@ -88,8 +75,8 @@ s32 SFADXT_GetOutVol(SfdHandle* self) {
 void SFADXT_SetSpeed(SfdHandle* self, s32 speed, s32 base) {
     SfdAdxtInf* w = self->trn[3].hdr;
     ADXT* adxt = w->adxt;
-    int transpose;
-    int cent;
+    s32 transpose;
+    s32 cent;
 
     if (adxt == NULL) {
         return;
@@ -109,11 +96,11 @@ void SFADXT_SetSpeed(SfdHandle* self, s32 speed, s32 base) {
         {
             /* floor-style cent rounding: nudge down by one cent when the
              * scaled remainder overshoots its truncated value */
-            int m = 0.5f + (x - cent);
+            s32 m = 0.5f + (x - cent);
             if ((float)m > 0.5f + (x - cent)) {
-                cent = (int)(0.5f + (x - cent)) - 1;
+                cent = (s32)(0.5f + (x - cent)) - 1;
             } else {
-                cent = (int)(0.5f + (x - cent));
+                cent = (s32)(0.5f + (x - cent));
             }
         }
     }
@@ -131,14 +118,14 @@ void SFD_SetAdxtPara(SfdAdxtPara* para) {
     sfadxt_para.work = (u8*)(((u32)para->work + 0x1f) & ~0x1f);
 }
 
-int SFADXT_Init(void) {
+s32 SFADXT_Init(void) {
     ADXT_Init();
     SFA_Init();
     UTY_MemsetDword((u32*)&sfadxt_para, 0, sizeof(sfadxt_para) / 4);
     return 0;
 }
 
-int SFADXT_Finish(void) {
+s32 SFADXT_Finish(void) {
     SFA_Finish();
     ADXT_Finish();
     return 0;
@@ -707,7 +694,7 @@ s32 sfadxt_GetTime(SfdHandle* self, s32* time, s32* unit) {
     ADXT* adxt = w->adxt;
     SfdTst* tst = &self->tim.tst;
 
-    if (SFTIM_ChkRegularTime(self, (int*)time, (int*)unit) == 0) {
+    if (SFTIM_ChkRegularTime(self, time, unit) == 0) {
         return 0;
     }
     if (self->errorState == 4) {
@@ -768,7 +755,7 @@ s32 SFADXT_Destroy(SfdHandle* self) {
     return ret;
 }
 
-int SFADXT_RequestStop(void) {
+s32 SFADXT_RequestStop(void) {
     return 0;
 }
 
@@ -823,8 +810,8 @@ s32 SFADXT_Pause(SfdHandle* self, s32* mode) {
     case 2:
         if ((u32)ADXT_GetStat(adxt) > 1) {
             s32 sfreq = ADXT_GetSfreq(adxt);
-            int unit;
-            int time;
+            s32 unit;
+            s32 time;
             s32 num;
             s32 total;
             SfdTime64 frame;

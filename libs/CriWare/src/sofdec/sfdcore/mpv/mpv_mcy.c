@@ -3,7 +3,7 @@
 // luma plane, the right-hand ones 0x40 bytes behind the left-hand ones.
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 const MpvMcFn mpvmc16_oneref1p_func_table[4] = {0};
 

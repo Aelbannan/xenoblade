@@ -49,67 +49,52 @@ void CFT_Ycc420plnToArgb8888Init(void) {
     }
 }
 
-/* Convert a planar YCbCr 4:2:0 frame to the Y84C44 texture layout. */
-void CFT_Ycc420plnToY84C44(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para) {
+/* Convert a planar YCbCr 4:2:0 frame to the Y84C44 texture layout: four lines of
+ * the source make one row of 32-byte tiles. */
+void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para) {
     s32 i;
-    s32 j;
+    f64* ydst;
     s32 ofs;
-    s32 w;
-    s32 w2;
-    s32 w3;
-    s32 cw;
-    s32 cs3;
-    s32 h;
+    s32 line3;
     s32 nx;
-    s32 ny;
-    s32 sadd;
     s32 dadd;
     f64* y0;
-    f64* y1;
-    f64* y2;
-    f64* y3;
-    f64* ydst;
+    s32 line2;
+    s32 ny;
+    s32 line1;
+    s32 sadd;
+    s32 w;
+    s32 j;
     f64 v0;
     f64 v1;
     f64 v2;
     f64 v3;
-    u32* cb0;
-    u32* cb1;
-    u32* cb2;
-    u32* cb3;
-    u32* cr0;
-    u32* cr1;
-    u32* cr2;
-    u32* cr3;
     u32* cdst;
-    u32 a;
-    u32 b;
+    u32 cr;
+    u32 cb;
+    u32* cr0;
+    u32* cb0;
 
-    ofs = 8;
-    w = src->plane[0].pitch;
-    w2 = w * 2;
-    w3 = w * 3;
+    /* Y: line1 to line3 are the distances to the next lines in bytes */
     ydst = (f64*)dst->plane[0].ptr - 1;
-    sadd = w3 / 8;
-    y0 = (f64*)src->plane[0].ptr;
-    nx = w / 8;
+    ofs = 8;
+    line1 = src->plane[0].pitch;
+    line3 = line1 * 3;
+    sadd = line3 / 8;
+    nx = line1 / 8;
     ny = dst->plane[0].height / 4;
-    dadd = ((s32)dst->plane[0].pitch - w) / 8;
+    y0 = (f64*)src->plane[0].ptr;
+    dadd = (dst->plane[0].pitch - line1) / 8;
+    line2 = line1 * 2;
     for (i = 0; i < ny; i++) {
-        y1 = (f64*)((u8*)y0 + w);
-        y2 = (f64*)((u8*)y0 + w2);
-        y3 = (f64*)((u8*)y0 + w3);
         for (j = 0; j < nx; j++) {
             cft_Dcbz(ydst, ofs);
             v0 = *y0;
-            v1 = *y1;
-            v2 = *y2;
-            v3 = *y3;
+            v1 = *(f64*)((u8*)y0 + line1);
+            v2 = *(f64*)((u8*)y0 + line2);
+            v3 = *(f64*)((u8*)y0 + line3);
             cft_Dcbt(y0, ofs);
             y0++;
-            y1++;
-            y2++;
-            y3++;
             *++ydst = v0;
             *++ydst = v1;
             *++ydst = v2;
@@ -119,47 +104,43 @@ void CFT_Ycc420plnToY84C44(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para) {
         y0 += sadd;
     }
 
+    /* Cr and Cb: the same distances in words */
     ofs = 4;
     w = src->plane[0].pitch;
+    cdst = (u32*)dst->plane[1].ptr - 1;
     nx = w / 2 / 4;
-    cw = src->plane[1].pitch;
     cr0 = (u32*)src->plane[1].ptr;
     cb0 = (u32*)src->plane[2].ptr;
-    sadd = cw / 4;
-    cdst = (u32*)dst->plane[1].ptr - 1;
-    cs3 = sadd * 3;
-    h = dst->plane[0].height / 2;
-    ny = h / 4;
-    dadd = (cw - w / 2) / 4;
+    sadd = (src->plane[1].pitch - w / 2) / 4;
+    ny = dst->plane[0].height / 2 / 4;
+    line1 = src->plane[1].pitch / 4;
+    line2 = line1 * 2;
+    line3 = line1 * 3;
     for (i = 0; i < ny; i++) {
-        cb1 = cb0 + sadd;
-        cb2 = cb0 + sadd * 2;
-        cb3 = cb0 + cs3;
-        cr1 = cr0 + sadd;
-        cr2 = cr0 + sadd * 2;
-        cr3 = cr0 + cs3;
         for (j = 0; j < nx; j++) {
             cft_Dcbz(cdst, ofs);
-            b = *cb0++;
-            a = *cr0++;
-            cdst[1] = Y84C44_HI(a, b);
-            cdst[2] = Y84C44_LO(a, b);
-            b = *cb1++;
-            a = *cr1++;
-            cdst[3] = Y84C44_HI(a, b);
-            cdst[4] = Y84C44_LO(a, b);
-            b = *cb2++;
-            a = *cr2++;
-            cdst[5] = Y84C44_HI(a, b);
-            cdst[6] = Y84C44_LO(a, b);
-            b = *cb3++;
-            a = *cr3++;
-            cdst[7] = Y84C44_HI(a, b);
-            cdst[8] = Y84C44_LO(a, b);
+            cr = cr0[0];
+            cb = cb0[0];
+            cdst[1] = Y84C44_HI(cr, cb);
+            cdst[2] = Y84C44_LO(cr, cb);
+            cr = cr0[line1];
+            cb = cb0[line1];
+            cdst[3] = Y84C44_HI(cr, cb);
+            cdst[4] = Y84C44_LO(cr, cb);
+            cr = cr0[line2];
+            cb = cb0[line2];
+            cdst[5] = Y84C44_HI(cr, cb);
+            cdst[6] = Y84C44_LO(cr, cb);
+            cr = cr0[line3];
+            cb = cb0[line3];
+            cdst[7] = Y84C44_HI(cr, cb);
+            cdst[8] = Y84C44_LO(cr, cb);
+            cr0++;
+            cb0++;
             cdst += 8;
         }
-        cdst += dadd * 8;
-        cr0 += cs3 + dadd;
-        cb0 += cs3 + dadd;
+        cdst += sadd * 8;
+        cr0 += line3 + sadd;
+        cb0 += line3 + sadd;
     }
 }

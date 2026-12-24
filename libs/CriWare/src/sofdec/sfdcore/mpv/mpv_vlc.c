@@ -449,101 +449,55 @@ void mpvvlc_InitMbTypeBpic(void) {
         *p++ = 0x0e02;
 }
 
-/* Set a motion vector code pair: (n | base) and ((u8)(-n) | base) */
+/* Appends num entries for the motion code val; len is the length of the code */
+#define SET_MOTION(p, val, num, len)                                              \
+    {                                                                             \
+        s16 code;                                                                 \
+        s32 i;                                                                    \
+                                                                                  \
+        code = (u8)(val) | (len) << 8;                                            \
+        for (i = 0; i < (num); i++) {                                             \
+            *(p)++ = code;                                                        \
+        }                                                                         \
+    }
+/* Appends the entries of the codes first to last, each followed by its negative */
+#define SET_MOTIONS(p, first, last, num, len)                                     \
+    {                                                                             \
+        s32 n;                                                                    \
+                                                                                  \
+        for (n = (first); n >= (last); n--) {                                     \
+            SET_MOTION(p, n, num, len);                                           \
+            SET_MOTION(p, -n, num, len);                                          \
+        }                                                                         \
+    }
 
-/* Motion vector code tables.
-   Entry for magnitude n is (n | base) or ((u8)-n | base); copy counts grow
-   as magnitude shrinks (1/2/8/16), so MWCC fully unrolls every loop here. */
+/* Tables of the motion codes: _0 for codes of up to 11 bits, _1 for those of up
+ * to 5; the entries that no code uses hold 0x7f */
 void mpvvlc_InitMotion(void) {
     s16* p;
-    u16 a;
-    u16 b;
     s32 i;
-    s32 n;
 
     p = mpvvlt_motion_0;
     for (i = 0; i < 24; i++) {
         *p++ = 0x7f;
     }
-    for (n = 16; n >= 11; n--) {
-        a = n | 0xb00;
-        b = (u8)-n | 0xb00;
-        for (i = 0; i < 1; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 1; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 10; n >= 8; n--) {
-        a = n | 0xa00;
-        b = (u8)-n | 0xa00;
-        for (i = 0; i < 2; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 2; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 7; n >= 5; n--) {
-        a = n | 0x800;
-        b = (u8)-n | 0x800;
-        for (i = 0; i < 8; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 8; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 4; n >= 4; n--) {
-        a = n | 0x700;
-        b = (u8)-n | 0x700;
-        for (i = 0; i < 16; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 16; i++) {
-            *p++ = b;
-        }
-    }
+    SET_MOTIONS(p, 16, 11, 1, 11);
+    SET_MOTIONS(p, 10, 8, 2, 10);
+    SET_MOTIONS(p, 7, 5, 8, 8);
+    SET_MOTIONS(p, 4, 4, 16, 7);
 
     p = mpvvlt_motion_1;
     for (i = 0; i < 2; i++) {
         *p++ = 0x7f;
     }
-    for (n = 3; n >= 3; n--) {
-        a = n | 0x500;
-        b = (u8)-n | 0x500;
-        for (i = 0; i < 1; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 1; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 2; n >= 2; n--) {
-        a = n | 0x400;
-        b = (u8)-n | 0x400;
-        for (i = 0; i < 2; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 2; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 1; n >= 1; n--) {
-        a = n | 0x300;
-        b = (u8)-n | 0x300;
-        for (i = 0; i < 4; i++) {
-            *p++ = a;
-        }
-        for (i = 0; i < 4; i++) {
-            *p++ = b;
-        }
-    }
-    for (n = 0; n >= 0; n--) {
-        a = n | 0x100;
-        for (i = 0; i < 16; i++) {
-            *p++ = a;
+    SET_MOTIONS(p, 3, 3, 1, 5);
+    SET_MOTIONS(p, 2, 2, 2, 4);
+    SET_MOTIONS(p, 1, 1, 4, 3);
+    {
+        s32 n;
+
+        for (n = 0; n >= 0; n--) {
+            SET_MOTION(p, n, 16, 1);
         }
     }
 }

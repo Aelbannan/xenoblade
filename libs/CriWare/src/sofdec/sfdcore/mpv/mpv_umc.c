@@ -236,32 +236,52 @@ void MPVUMC_BiDirect(MpvHn* hn) {
 
 /* Reads the prediction of one macroblock at the place the vector points to */
 void mpvumc_OneReadMb(MpvHn* hn, u8* dst, s32* ofst, SfdYccPlane* rfb, MpvMvPair* mv) {
-    MpvMcPrm* prm = &hn->mcPrm;
-    s32 vx = mv->x;
-    s32 vy = mv->y;
-    u32 mode = hn->cond[3];
-    s32 cpitch = rfb->cpitch;
-    s32 ypitch = rfb->ypitch;
-    s32 cvx = vx / 2;
-    s32 cvy = vy / 2;
-    MpvMcFn cfn = mpvumc_oneref[mode][cvy & 1][cvx & 1];
-    MpvMcFn yfn = mpvumc_oneref_y[mode][vy & 1][vx & 1];
-    s32 cofst = ofst[0] + (cvx >> 1) + (cvy >> 1) * cpitch;
-    s32 yofst = ofst[1] + (vx >> 1) + (vy >> 1) * ypitch;
-    s32 cnext = cvx & 1 & mode;
-    s32 ynext = vx & 1 & mode;
+    s32 cpitch;
+    s32 ypitch;
+    s32 cofst;
+    s32 yofst;
+    MpvMcPrm* prm;
+    MpvMcFn cfn;
+    MpvMcFn yfn;
+    s32 ynext;
+    s32 cnext;
+    s32 vx;
+    s32 vy;
+    s32 cvx;
+    s32 cvy;
+    u32 mode;
+
+    prm = &hn->mcPrm;
+    mode = hn->cond[3];
+    vx = mv->x;
+    vy = mv->y;
+    cpitch = rfb->cpitch;
+    ypitch = rfb->ypitch;
+
+    yofst = ofst[1] + (vx >> 1) + (vy >> 1) * ypitch;
+    ynext = vx & 1;
+    yfn = mpvumc_oneref_y[mode][vy & 1][ynext];
+    ynext &= mode;
+
+    cvx = vx / 2;
+    cvy = vy / 2;
+    cofst = ofst[0] + (cvx >> 1) + (cvy >> 1) * cpitch;
+    cnext = cvx & 1;
+    cfn = mpvumc_oneref[mode][cvy & 1][cnext];
+    cnext &= mode;
 
     prm->pitch = cpitch;
     prm->dst = dst;
     prm->ref0 = rfb->cb + cofst;
-    prm->ref1 = prm->ref0 + cnext + cpitch;
+    prm->ref1 = prm->ref0 + cpitch + cnext;
     cfn(prm);
     prm->dst = dst + 0x40;
     prm->ref0 = rfb->cr + cofst;
-    prm->ref1 = prm->ref0 + cnext + cpitch;
+    prm->ref1 = prm->ref0 + cpitch + cnext;
     cfn(prm);
-    prm->dst = dst + 0x80;
+
     prm->pitch = ypitch;
+    prm->dst = dst + 0x80;
     prm->ref0 = rfb->y + yofst;
     prm->ref1 = prm->ref0 + ynext + ypitch;
     yfn(prm);
@@ -334,18 +354,32 @@ void mpvumc_OneMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
     }
 }
 
-/* Pixels n and n + 1 of both predictions */
-#define BYTE(w, n)     ((w) >> (24 - (n) * 8) & 0xFF)
-#define BI_GET2(n)                                                                \
+/* Pixel n of the four in w */
+#define BYTE(w, n) ((w) >> (24 - (n) * 8) & 0xFF)
+/* Pixels n and n + 1 of the first and of the second prediction */
+#define BI_GET0(n)                                                                \
     a0 = BYTE(w0, n);                                                             \
+    a1 = BYTE(w0, (n) + 1)
+#define BI_GET1(n)                                                                \
     b0 = BYTE(w1, n);                                                             \
-    a1 = BYTE(w0, (n) + 1);                                                       \
     b1 = BYTE(w1, (n) + 1)
-/* Average, rounded up */
-#define BI_AVG(p, a, b)                                                           \
-    p = (a) + 1;                                                                  \
-    p += (b);                                                                     \
-    p >>= 1
+/* Averages of two pixels, rounded up */
+#define BI_AVG2(p, q)                                                             \
+    p = a0 + 1;                                                                   \
+    q = a1 + 1;                                                                   \
+    p += b0;                                                                      \
+    q += b1;                                                                      \
+    p >>= 1;                                                                      \
+    q >>= 1
+/* Coefficients n and n + 1 */
+#define BI_GETCOEF(n)                                                             \
+    c0 = coef[n];                                                                 \
+    c1 = coef[(n) + 1]
+#define BI_ADDCOEF2(p, q)                                                         \
+    p += c0;                                                                      \
+    q += c1;                                                                      \
+    p = clip[p];                                                                  \
+    q = clip[q]
 /* Collects the four pixels of a word in p2 */
 #define BI_PACK01()                                                               \
     p0 = p0 << 24;                                                                \
@@ -353,14 +387,14 @@ void mpvumc_OneMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
     p1 |= p0
 #define BI_PACK23()                                                               \
     p0 = (p0 & 0xFF) << 8;                                                        \
-    p0 |= p1;                                                                     \
     p2 = p2 & 0xFF;                                                               \
+    p0 |= p1;                                                                     \
     p2 |= p0
 
 /* Like mpvumc_OneMakeMb, with the average of two predictions */
 void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
     u32 w0;
-    u8* clip;
+    s8* clip;
     u32* src0;
     u32* src1;
     u8* dst;
@@ -373,7 +407,7 @@ void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
     coef = work->coef;
     src0 = (u32*)work->src;
     src1 = (u32*)work->src2;
-    clip = work->clip;
+    clip = (s8*)work->clip;
     blk = oi->blk;
     for (i = 0; i < BLK_NUM; i++) {
         dst = blk->dst;
@@ -395,24 +429,24 @@ void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
                     w0 = src0[0];
                     w1 = src1[0];
                     mpv_Dcbz(dst);
-                    BI_GET2(0);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p1, a1, b1);
+                    BI_GET0(0);
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p2, a1, b1);
+                    BI_GET0(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
                     BI_PACK23();
-                    ((u32*)dst)[0] = p2;
                     w0 = src0[1];
                     w1 = src1[1];
-                    BI_GET2(0);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p1, a1, b1);
+                    BI_GET0(0);
+                    ((u32*)dst)[0] = p2;
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p2, a1, b1);
+                    BI_GET0(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
                     BI_PACK23();
                     ((u32*)dst)[1] = p2;
                     src0 += 2;
@@ -434,41 +468,33 @@ void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
                 for (j = 0; j < BLK_SIZE; j++) {
                     w0 = src0[0];
                     w1 = src1[0];
+                    BI_GET0(0);
+                    BI_GETCOEF(0);
                     mpv_Dcbz(dst);
-                    BI_GET2(0);
-                    c0 = coef[0];
-                    c1 = coef[1];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p1, a1, b1);
-                    p1 = clip[p1 + c1];
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
+                    BI_ADDCOEF2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    c0 = coef[2];
-                    c1 = coef[3];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p2, a1, b1);
-                    p2 = clip[p2 + c1];
+                    BI_GET0(2);
+                    BI_GETCOEF(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
+                    BI_ADDCOEF2(p0, p2);
                     BI_PACK23();
-                    ((u32*)dst)[0] = p2;
                     w0 = src0[1];
                     w1 = src1[1];
-                    BI_GET2(0);
-                    c0 = coef[4];
-                    c1 = coef[5];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p1, a1, b1);
-                    p1 = clip[p1 + c1];
+                    BI_GET0(0);
+                    BI_GETCOEF(4);
+                    ((u32*)dst)[0] = p2;
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
+                    BI_ADDCOEF2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    c0 = coef[6];
-                    c1 = coef[7];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p2, a1, b1);
-                    p2 = clip[p2 + c1];
+                    BI_GET0(2);
+                    BI_GETCOEF(6);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
+                    BI_ADDCOEF2(p0, p2);
                     BI_PACK23();
                     ((u32*)dst)[1] = p2;
                     src0 += 2;
@@ -492,24 +518,24 @@ void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
                 for (j = 0; j < BLK_SIZE; j++) {
                     w0 = src0[0];
                     w1 = src1[0];
-                    BI_GET2(0);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p1, a1, b1);
+                    BI_GET0(0);
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p2, a1, b1);
+                    BI_GET0(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
                     BI_PACK23();
-                    ((u32*)dst)[0] = p2;
                     w0 = src0[1];
                     w1 = src1[1];
-                    BI_GET2(0);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p1, a1, b1);
+                    BI_GET0(0);
+                    ((u32*)dst)[0] = p2;
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    BI_AVG(p0, a0, b0);
-                    BI_AVG(p2, a1, b1);
+                    BI_GET0(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
                     BI_PACK23();
                     ((u32*)dst)[1] = p2;
                     src0 += 2;
@@ -531,40 +557,32 @@ void mpvumc_BiMakeMb(MpvMcWork* work, MpvMcOi* oi, s32 cbp) {
                 for (j = 0; j < BLK_SIZE; j++) {
                     w0 = src0[0];
                     w1 = src1[0];
-                    BI_GET2(0);
-                    c0 = coef[0];
-                    c1 = coef[1];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p1, a1, b1);
-                    p1 = clip[p1 + c1];
+                    BI_GET0(0);
+                    BI_GETCOEF(0);
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
+                    BI_ADDCOEF2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    c0 = coef[2];
-                    c1 = coef[3];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p2, a1, b1);
-                    p2 = clip[p2 + c1];
+                    BI_GET0(2);
+                    BI_GETCOEF(2);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
+                    BI_ADDCOEF2(p0, p2);
                     BI_PACK23();
-                    ((u32*)dst)[0] = p2;
                     w0 = src0[1];
                     w1 = src1[1];
-                    BI_GET2(0);
-                    c0 = coef[4];
-                    c1 = coef[5];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p1, a1, b1);
-                    p1 = clip[p1 + c1];
+                    BI_GET0(0);
+                    BI_GETCOEF(4);
+                    ((u32*)dst)[0] = p2;
+                    BI_GET1(0);
+                    BI_AVG2(p0, p1);
+                    BI_ADDCOEF2(p0, p1);
                     BI_PACK01();
-                    BI_GET2(2);
-                    c0 = coef[6];
-                    c1 = coef[7];
-                    BI_AVG(p0, a0, b0);
-                    p0 = clip[p0 + c0];
-                    BI_AVG(p2, a1, b1);
-                    p2 = clip[p2 + c1];
+                    BI_GET0(2);
+                    BI_GETCOEF(6);
+                    BI_GET1(2);
+                    BI_AVG2(p0, p2);
+                    BI_ADDCOEF2(p0, p2);
                     BI_PACK23();
                     ((u32*)dst)[1] = p2;
                     src0 += 2;
@@ -601,28 +619,35 @@ void MPVUMC_PpicSkipped(MpvHn* hn, s32 n) {
     }
 }
 
-/* Two lines of a chroma block; p is the pitch in s64 */
+/* Copies two lines of a chroma block and goes on to the next two; p is the
+ * pitch in s64 */
 #define COPY_C2(s, d, p)                                                          \
     a = (s)[0];                                                                   \
     b = (s)[p];                                                                   \
     (d)[0] = a;                                                                   \
-    (d)[p] = b
+    (d)[p] = b;                                                                   \
+    (s) += (p) + (p);                                                             \
+    (d) += (p) + (p)
 #define COPY_C2_Z(s, d, p)                                                        \
     __dcbz(d, 0);                                                                 \
     a = (s)[0];                                                                   \
     __dcbz(d, (p) * 8);                                                           \
     b = (s)[p];                                                                   \
     (d)[0] = a;                                                                   \
-    (d)[p] = b
-/* One line of the luma block */
-#define COPY_Y(s, d)                                                              \
+    (d)[p] = b;                                                                   \
+    (s) += (p) + (p);                                                             \
+    (d) += (p) + (p)
+/* Copies one line of the luma block and goes on to the next */
+#define COPY_Y(s, d, p)                                                           \
     a = (s)[0];                                                                   \
     b = (s)[1];                                                                   \
+    (s) += (p);                                                                   \
     (d)[0] = a;                                                                   \
-    (d)[1] = b
-#define COPY_Y_Z(s, d)                                                            \
+    (d)[1] = b;                                                                   \
+    (d) += (p)
+#define COPY_Y_Z(s, d, p)                                                         \
     __dcbz(d, 0);                                                                 \
-    COPY_Y(s, d)
+    COPY_Y(s, d, p)
 
 /* Copies a macroblock without a change. */
 void mpvumc_PpicSkipMb(s32* ofst, SfdYccPlane* src, SfdYccPlane* dst) {
@@ -637,51 +662,27 @@ void mpvumc_PpicSkipMb(s32* ofst, SfdYccPlane* src, SfdYccPlane* dst) {
         s = (s64*)(src->cb + ofst[0]);
         d = (s64*)(dst->cb + ofst[0]);
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
         s = (s64*)(src->cr + ofst[0]);
         d = (s64*)(dst->cr + ofst[0]);
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2_Z(s, d, p);
     } else {
         s = (s64*)(src->cb + ofst[0]);
         d = (s64*)(dst->cb + ofst[0]);
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
         s = (s64*)(src->cr + ofst[0]);
         d = (s64*)(dst->cr + ofst[0]);
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
-        s += p * 2;
-        d += p * 2;
         COPY_C2(s, d, p);
     }
 
@@ -689,101 +690,41 @@ void mpvumc_PpicSkipMb(s32* ofst, SfdYccPlane* src, SfdYccPlane* dst) {
     if (IS_ALIGNED(ofst[1])) {
         s = (s64*)(src->y + ofst[1]);
         d = (s64*)(dst->y + ofst[1]);
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
-        s += p;
-        d += p;
-        COPY_Y_Z(s, d);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
+        COPY_Y_Z(s, d, p);
     } else {
         s = (s64*)(src->y + ofst[1]);
         d = (s64*)(dst->y + ofst[1]);
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
-        s += p;
-        d += p;
-        COPY_Y(s, d);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
+        COPY_Y(s, d, p);
     }
 }
 

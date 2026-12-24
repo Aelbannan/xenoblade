@@ -1574,9 +1574,9 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", mw_version="GC/3.0a5.2", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),

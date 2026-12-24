@@ -127,7 +127,7 @@ typedef struct SFXHandle {
     s32 progOut;           /* 0x5c */
     s32 field_0x60;        /* 0x60 */
     s32 cnvBottomUp;       /* 0x64 */
-    void (*cnvFrm)(struct SFXCftBuf* src, struct SFXCftBuf* dst, struct SFXCnvPara* para);    /* 0x68 */
+    void (*cnvFrm)(const struct SFXCftBuf* src, const struct SFXCftBuf* dst, struct SFXCnvPara* para);    /* 0x68 */
     void (*copyAlpha)(struct SFXCftBuf* src, struct SFXCftBuf* dst, struct SFXCnvPara* para); /* 0x6c */
     void (*makeColAdjTable)(u8* tbl);                                                       /* 0x70 */
     s32 bytePerPixelOut;   /* 0x74 */
@@ -166,7 +166,8 @@ void SFX_ShiftYccPtrByPix(SFXStmInf* inf, s32 pixX, s32 pixY);
 
 /* sfx_cnv.c */
 void SFXCNV_MakeCcirFromY(u8* tbl);
-void SFX_SetCnvFrmCbFunc(SFXHandle* self, void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para));
+void SFX_SetCnvFrmCbFunc(SFXHandle* self,
+                         void (*fn)(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para));
 void SFX_SetCopyAlphaCbFunc(SFXHandle* self, void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para));
 void SFX_SetMakeLumiTableCbFunc(SFXHandle* self, void (*fn)(s32 arg0, s32 arg1, s32 arg2, u8* tbl));
 void SFX_SetMakeAlp3TableCbFunc(SFXHandle* self, void (*fn)(u8* tbl, s32 alp0, s32 alp1, s32 alp2));
@@ -204,4 +205,4 @@ void SFXSUD_Init(void);
 
 /* cft */
 void CFT_Init(void);
-void CFT_Ycc420plnToY84C44(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para);
+void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para);

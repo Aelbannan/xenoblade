@@ -474,13 +474,16 @@ case3:
 }
 
 /* Average of the pixel, the one to the right of it and the two below them */
+/* p and q are the pixels of the two lines, c the sums of a column (c0 is
+ * collected in p0) and t the sums of two columns */
 void MPVMC08_OneRef4p_TuneC(MpvMcPrm* prm) {
-    u32 pitch;
+    u32 c1, c2, c3, c4, c6, c7, c5, c8;
+    u32 p0, q0, p1, q1, p3, q3, p2, q2, p4, q4, p7, q7, p8, p5, q5, q8, p6, q6;
+    u32 t0, t1, t2, t3, t4, t7;
     u32* dst;
     u8* src0;
     u8* src1;
-    u32 t0, t1, t2, t3, t4, t5, t6, t7;
-    u32 c0, c1, c2, c3, c4, c5, c6, c7;
+    u32 pitch;
     s32 i;
 
     src0 = prm->ref0;
@@ -488,27 +491,50 @@ void MPVMC08_OneRef4p_TuneC(MpvMcPrm* prm) {
     dst = (u32*)prm->dst;
     pitch = prm->pitch;
     for (i = 0; i < 8; i++) {
-        c0 = src0[0] + src1[0];
+        p0 = src0[0];
+        q0 = src1[0];
         mpv_Dcbt(src1, pitch);
-        c1 = src0[1] + src1[1];
-        t0 = c1 + c0;
-        c2 = src0[2] + src1[2];
+        p0 = q0 + p0;
+        p1 = src0[1];
+        q1 = src1[1];
+        c1 = q1 + p1;
+        t0 = c1 + p0;
+        p2 = src0[2];
+        q2 = src1[2];
+        c2 = q2 + p2;
         t1 = c2 + c1;
-        c3 = src0[3] + src1[3];
+        p3 = src0[3];
+        q3 = src1[3];
+        c3 = q3 + p3;
         t2 = c3 + c2;
-        c4 = src0[4] + src1[4];
+        p4 = src0[4];
+        q4 = src1[4];
+        c4 = q4 + p4;
         t3 = c4 + c3;
-        c5 = src0[5] + src1[5];
+        p5 = src0[5];
+        q5 = src1[5];
+        c5 = q5 + p5;
         t4 = c5 + c4;
-        c6 = src0[6] + src1[6];
-        t5 = c6 + c5;
-        c7 = src0[7] + src1[7];
-        t6 = c7 + c6;
-        t7 = src0[8] + c7 + src1[8];
-        dst[0] = ((t0 + 2) >> 2 & 0xFF) << 24 | ((t1 + 2) >> 2 & 0xFF) << 16 |
-                 ((t2 + 2) >> 2 & 0xFF) << 8 | ((t3 + 2) >> 2 & 0xFF);
-        dst[1] = ((t4 + 2) >> 2 & 0xFF) << 24 | ((t5 + 2) >> 2 & 0xFF) << 16 |
-                 ((t6 + 2) >> 2 & 0xFF) << 8 | ((t7 + 2) >> 2 & 0xFF);
+        p6 = src0[6];
+        q6 = src1[6];
+        c6 = q6 + p6;
+        p7 = src0[7];
+        q7 = src1[7];
+        c7 = q7 + p7;
+        p8 = src0[8];
+        q8 = src1[8];
+        c8 = p8 + c7;
+        t7 = c8 + q8;
+        t0 += 2;
+        t1 += 2;
+        t2 += 2;
+        t3 += 2;
+        dst[0] = (t0 >> 2 & 0xFF) << 24 | (t1 >> 2 & 0xFF) << 16 |
+                 (t2 >> 2 & 0xFF) << 8 | (t3 >> 2 & 0xFF);
+        t4 += 2;
+        t7 += 2;
+        dst[1] = (t4 >> 2 & 0xFF) << 24 | ((c6 + c5 + 2) >> 2 & 0xFF) << 16 |
+                 ((c7 + c6 + 2) >> 2 & 0xFF) << 8 | (t7 >> 2 & 0xFF);
         src0 += pitch;
         src1 += pitch;
         dst += 2;

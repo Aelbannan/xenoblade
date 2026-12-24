@@ -8145,3 +8145,8 @@ Open:
 - CActorState::mObjectState was unk4. CfStatusEntry was a copy of CBattleStateEntry.
 - Guessed names are marked name-guess in the source: atkPhy/atkEth, addPastExp/mUsedExp, addTpForAttack/Damage, getSelectedMove, getBuffSlot/getDebuffSlot, mHeldStatusId, mAttackTimer, attackAngle, CfObject_reset.
 - Left neutral because nothing explains them: CActorParam slot 0x348, CBattleState slot 0x50, CfObject slot 0x6C, a few stats fields.
+
+## Batch 84 (2026-12-25, lane w5, CriWare video)
+
+- mpv_umc, mpv_vlc and mpv_mc are finished. The motion code tables are written with two macros, since every loop has the same form. The block copies step their pointers inside the copy macros.
+- CFT_Ycc420plnToY84C44 is written anew from retail, but in plain C: the lane's version with an inline `stfdu` macro matches and is held back, because PLAN.md 17.6 wants evidence that the vendor wrote the function in assembler. The function stays open.

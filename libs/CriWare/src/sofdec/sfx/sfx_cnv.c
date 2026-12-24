@@ -154,7 +154,8 @@ void SFXCNV_MakeCcirFromY(u8* tbl) {
     }
 }
 
-void SFX_SetCnvFrmCbFunc(SFXHandle* self, void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para)) {
+void SFX_SetCnvFrmCbFunc(SFXHandle* self,
+                         void (*fn)(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para)) {
     self->cnvFrm = fn;
 }
 
@@ -238,7 +239,7 @@ void SFX_CnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst) {
 void sfxcnv_ExecCnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst, BOOL useTbl) {
     SFXCftBuf src;
     SFXCnvPara para;
-    void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para);
+    void (*fn)(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para);
 
     memset(&src, 0, sizeof(src));
     sfxcnv_MakeCftSrcBuf(self, inf, &src);

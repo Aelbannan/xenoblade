@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import struct
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from tools.coop.lib.reloc_canon import LinkerLayout, type_class
@@ -71,6 +72,8 @@ class ParsedObject:
     section_names: dict[int, str] = field(default_factory=dict)
     #: symbol name -> binding (STB_*) of the definition in ``symbols``.
     binds: dict[str, int] = field(default_factory=dict)
+    #: The file it was read from; a split object's place in the build names its unit.
+    path: Path | None = None
 
 
 @dataclass
@@ -114,7 +117,7 @@ def _parse(path: Path) -> ParsedObject:
         end = shstrtab.index(b"\0", off)
         return shstrtab[off:end].decode(errors="replace")
 
-    parsed = ParsedObject()
+    parsed = ParsedObject(path=path)
     for i in range(shnum):
         nm = secname(i)
         parsed.section_names[i] = nm
@@ -280,14 +283,61 @@ def compare_reloc_sets(
     return None
 
 
+#: The largest alignment a following object may prove (``ATTRIBUTE_ALIGN(32)``: cache lines, DMA).
+MAX_PROVEN_ALIGN = 32
+
+
+@lru_cache(maxsize=4)
+def _split_index(splits: Path, _mtime: int) -> tuple[dict[tuple[str, str], tuple[int, int]], dict[tuple[str, int], str]]:
+    """({(unit, section): range}, {(section, start): unit}) of a ``splits.txt``."""
+    from tools.coop.lib.weak_dedup import load_unit_ranges
+
+    ranges: dict[tuple[str, str], tuple[int, int]] = {}
+    starts: dict[tuple[str, int], str] = {}
+    for name, section, start, end in load_unit_ranges(splits):
+        unit = name.rsplit(".", 1)[0]
+        ranges[unit, section] = (start, end)
+        if end > start:
+            starts[section, start] = unit
+    return ranges, starts
+
+
+def next_object_pad(retail_object: Path | None, section: str, size: int) -> int:
+    """Bytes the linker adds behind *size* bytes of the unit's *section* to align the next object.
+
+    The proof needs all of it, else 0: *retail_object* is a split object
+    (``build/<region>/obj/<unit>.o``), another unit's range starts where this one
+    ends, our object of that unit asks for an alignment of up to
+    :data:`MAX_PROVEN_ALIGN`, and that alignment puts it exactly there.
+    """
+    parts = Path(retail_object).parts if retail_object else ()
+    at = next((i for i in range(len(parts) - 3) if parts[i] == "build" and parts[i + 2] == "obj"), None)
+    if at is None:
+        return 0
+    root, region = Path(*parts[:at]), parts[at + 1]
+    splits = root / "config" / region / "splits.txt"
+    if not splits.is_file():
+        return 0
+    ranges, starts = _split_index(splits, splits.stat().st_mtime_ns)
+    start, end = ranges.get(("/".join(parts[at + 3:]).rsplit(".", 1)[0], section), (0, 0))
+    follower = root / "build" / region / "src" / f"{starts.get((section, end))}.o"
+    if not end or not follower.is_file():
+        return 0
+    align = _parse(follower).sections.get(section, {}).get("align") or 0
+    if not 0 < align <= MAX_PROVEN_ALIGN or -(-(start + size) // align) * align != end:
+        return 0
+    return end - start - size
+
+
 def _linker_tail_pad(r, d, r_bytes, d_bytes, r_parsed, sec) -> int:
     """Retail-only trailing bytes that are linker alignment padding, else 0.
 
     Retail split sections run up to the next unit's start, so they include
     the zero padding mwld inserts to align the next object.  The decomp
     object ends at its last datum.  The tail is accepted only when it is
-    shorter than the retail section alignment, all zero (or zero-fill), and
-    carries no relocation.  The split end must be 4-aligned (every MWCC data
+    shorter than the retail section alignment, or is exactly what the next
+    object's alignment asks for (:func:`next_object_pad`), and when it is all
+    zero (or zero-fill) and carries no relocation.  The split end must be 4-aligned (every MWCC data
     object starts on at least a 4-byte boundary), but it need not be a
     multiple of this section's ``sh_addralign``: the next unit may have a
     smaller alignment (e.g. a 4-aligned string after an 8-aligned rodata
@@ -298,7 +348,9 @@ def _linker_tail_pad(r, d, r_bytes, d_bytes, r_parsed, sec) -> int:
     rsz, dsz = r["size"], d["size"]
     pad = rsz - dsz
     align = max(r.get("align") or 0, 1)
-    if pad <= 0 or pad >= align or rsz % 4:
+    if pad <= 0 or rsz % 4:
+        return 0
+    if pad >= align and pad != next_object_pad(r_parsed.path, sec, dsz):
         return 0
     if sec not in NOBITS:
         if any(r_bytes[r["off"] + dsz: r["off"] + rsz]):
@@ -336,8 +388,8 @@ def link_tail_padding(
     decomp-sized prefix must agree byte-for-byte (or, for zero-fill sections,
     the section alignment must agree).  Nothing is credited on a guess: a
     non-zero byte, a relocation inside the tail, a misaligned split end, a
-    padding run >= the section alignment, or a differing prefix all fail
-    closed.
+    padding run longer than the alignments explain, or a differing prefix all
+    fail closed.
     """
     r = retail.sections.get(section)
     d = decomp.sections.get(section)

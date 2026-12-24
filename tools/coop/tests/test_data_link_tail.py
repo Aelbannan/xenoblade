@@ -121,6 +121,36 @@ class LinkerTailPaddingTest(unittest.TestCase):
         result = check_data_sections(r, d)
         self.assertFalse(result.ok)
 
+    def _next_object(self, *, size: int, end: int, align: int, adjacent: bool = True,
+                     follower: bool = True):
+        """Compare unit ``lib/a`` (split 0x80500020..*end*) with ``lib/b`` linked behind it."""
+        for folder in ("config/us", "build/us/obj/lib", "build/us/src/lib"):
+            (self.d / folder).mkdir(parents=True, exist_ok=True)
+        (self.d / "config/us/splits.txt").write_text(
+            f"lib/a.c:\n\t.bss       start:0x80500020 end:{end:#x}\n\n"
+            f"lib/b.c:\n\t.bss       start:{end if adjacent else end + 0x20:#x} end:{end + 0x100:#x}\n")
+        r = _make_data_object(self.d / "build/us/obj/lib/a.o", bytes(end - 0x80500020),
+                              align=8, section=".bss")
+        d = _make_data_object(self.d / "build/us/src/lib/a.o", bytes(size), align=8, section=".bss")
+        following = self.d / "build/us/src/lib/b.o"
+        following.unlink(missing_ok=True)
+        if follower:
+            _make_data_object(following, bytes(0x40), align=align, section=".bss")
+        return check_data_sections(r, d).ok
+
+    def test_alignment_of_the_next_object_explains_a_longer_tail(self):
+        self.assertTrue(self._next_object(size=0x24, end=0x80500060, align=32))  # hcisu_h2
+
+    def test_next_object_must_need_exactly_that_padding(self):
+        self.assertFalse(self._next_object(size=0x24, end=0x80500060, align=8))
+        self.assertFalse(self._next_object(size=0x24, end=0x80500060, align=64))
+        self.assertFalse(self._next_object(size=0x04, end=0x80500060, align=32))  # one step too far
+        self.assertFalse(self._next_object(size=0x24, end=0x80500058, align=32))  # not 32-aligned
+
+    def test_next_object_must_be_known(self):
+        self.assertFalse(self._next_object(size=0x24, end=0x80500060, align=32, adjacent=False))
+        self.assertFalse(self._next_object(size=0x24, end=0x80500060, align=32, follower=False))
+
 
 if __name__ == "__main__":
     unittest.main()

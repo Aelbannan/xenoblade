@@ -46,6 +46,7 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CMiniMap.hpp"  // MiniMapHasGlobalData
 #include "kyoshin/cf/CfNandManager.hpp"  // NandPartySnap / NandQueueBusy
+#include "kyoshin/code_800AA008_Tok.hpp"
 
 // C-linkage (unmangled) helpers referenced by the catalog functions below.
 // These retail symbols are defined in other TUs / the linked library.
@@ -283,7 +284,7 @@ int CfResBuffer::dispatchSlotCleanup(u16 cond, u32 arg3, u32*, u32) {
 // latches the game-manager event flag bit 13 (0x2000).
 int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
+    func_8009EB2C(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
     mManager->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
     cf::CfScript_LoadSlot0(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
@@ -751,7 +752,7 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
 
 int CfResBuffer::resolveSlot1E4(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
+    func_8009EB2C(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
     if (CfRes_tryResolveSlot1E4(work->copy.ids.field_02, work->copy.ids.field_00, 3) == 0) {
         markKey(0x28);
     }

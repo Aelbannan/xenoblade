@@ -268,6 +268,8 @@ namespace cf {
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
         // name-guess. Retail numbers it like a call result (SArts3042C::getAvailFlag).
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
+        // name-guess (as in CActorParam). Retail numbers it like a call result (CPassiveSkillLine::updateSkillTabs).
+        CActorParamStatusTable* getStatusTable() { return &mStatusTable; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).

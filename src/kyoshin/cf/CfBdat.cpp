@@ -17,6 +17,7 @@ char gBdatPcColumn[8] = "pc1";
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/code_800AA008_Tok.hpp"
 
 cf::CfBdat::~CfBdat() {}
 
@@ -296,8 +297,8 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
     Bdat_GetTable_AA34();
     u32 tok = Tok_ParseFile(getBdatStringColumnValue(
         getFldMapList(), "resource", row).str);
-    *mapId = (tok >> 20) & 0x7F;
-    *areaId = (tok >> 10) & 0x3FF;
+    *mapId = Tok_GetParam1(tok);
+    *areaId = Tok_GetParam2(tok);
     return tok != 0;
 }
 

@@ -499,16 +499,14 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     u32 vals[16];
     int n;
     const nw4r::ut::Font* font = msg->GetFont();
-    f32 lineH;
     f32 width;
     f32 max;
+    f32 lineH;
     lineH = 1.0f;
     width = 0.0f;
     max = 0.0f;
-    f32 step = 1.0f;
     int i = 0;
     for (;;) {
-        const wchar_t* p = buf + i;
         u16 ch = buf[i];
         if (ch == 0) {
             if (width > max)
@@ -516,7 +514,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             break;
         }
         if (ch == 0xA) {
-            lineH += step;
+            lineH += 1.0f;
             if (width > max)
                 max = width;
             width = 0.0f;
@@ -530,14 +528,13 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
         case 1: {
             // <1 skip,cnt>: advance past `skip` chars, then accumulate the
             // width of the following `cnt` chars.
-            u16 v = p[1];
+            u16 v = buf[i + 1];
             u8 skip = (v >> 8) & 0xFF;
             u8 cnt = v;
             i += 2;
             i += skip;
-            p = buf + i;
             for (int j = 0; j < cnt; j++) {
-                width += font->GetCharWidth(p[j]) + msg->GetCharSpace();
+                width += font->GetCharWidth(buf[i + j]) + msg->GetCharSpace();
             }
             i += cnt;
             i--;
@@ -567,18 +564,15 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                 pairs = cnt + 1;
             pairs /= 2;
             i += 2;
-            p = buf + i;
             for (int j = 0; j < pairs; j++) {
-                u16 c = p[j];
-                vals[2 * j] = (c >> 8) & 0xFF;
-                vals[2 * j + 1] = c & 0xFF;
+                vals[2 * j] = (buf[i + j] >> 8) & 0xFF;
+                vals[2 * j + 1] = buf[i + j] & 0xFF;
             }
             i += pairs;
             for (int row = 0; row < cnt; row++) {
                 n = vals[row];
-                p = buf + i;
                 for (int k = 0; k < n; k++) {
-                    width += font->GetCharWidth(p[k]) + msg->GetCharSpace();
+                    width += font->GetCharWidth(buf[i + k]) + msg->GetCharSpace();
                 }
                 if (row < cnt - 1) {
                     lineH += 1.0f;

@@ -111,8 +111,8 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     u32 packed = this->mMapId;
     if (packed != 0) {
         ml::FixStr<64> buf;
-        int field1 = (packed >> 20) & 0x7F;
-        int field2 = (packed >> 10) & 0x3FF;
+        int field1 = Tok_GetParam1(packed);
+        int field2 = Tok_GetParam2(packed);
         Tok_FormatStr(buf, packed, 1, 0);
         buf += ".lod";
         int size = CDeviceFile::getFileSize(buf.c_str(), 1);
@@ -143,7 +143,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
 // Slot 0x18C: load the map for a packed id (bits 20..26 / 10..19).
 void* cf::CfObjectMap::CfObjectModel_checkTargetNode(void* packedId) {
     u32 v = (u32)packedId;
-    return (void*)resolveResource((v >> 20) & 0x7F, (v >> 10) & 0x3FF);
+    return (void*)resolveResource(Tok_GetParam1(v), Tok_GetParam2(v));
 }
 
 void cf::CfObjectMap::updateEvents() {
@@ -158,8 +158,8 @@ void cf::CfObjectMap::updateEvents() {
     resB = CfRes_getInstPtr80();
     resC = CfRes_getInstPtrF8();
     u32 packed = this->mMapId;
-    field1 = (packed >> 20) & 0x7F;
-    field2 = (packed >> 10) & 0x3FF;
+    field1 = Tok_GetParam1(packed);
+    field2 = Tok_GetParam2(packed);
 
     if ((resB->field_0x00 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).

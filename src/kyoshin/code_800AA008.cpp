@@ -143,9 +143,9 @@ u32 Tok_Pack20(u32 a, u32 b, u32 c) {
 // Bits: [31:27]=entryId, [26:20]=param1(7bit), [19:10]=param2(10bit), [9:0]=param3(10bit)
 void Tok_Unpack(u32 packedToken, u32* outEntryId, u32* outParam1, u32* outParam2, u32* outParam3) {
     *outEntryId = packedToken >> 27;
-    *outParam1 = (packedToken >> 20) & 0x7F;
-    *outParam2 = (packedToken >> 10) & 0x3FF;
-    *outParam3 = packedToken & 0x3FF;
+    *outParam1 = Tok_GetParam1(packedToken);
+    *outParam2 = Tok_GetParam2(packedToken);
+    *outParam3 = Tok_GetParam3(packedToken);
 }
 
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
@@ -155,9 +155,9 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
     if (packed == 0) return 0;
 
     u32 id = packed >> 27;
-    u32 field1 = (packed >> 20) & 0x7F;
-    u32 field2 = (packed >> 10) & 0x3FF;
-    u32 field3 = packed & 0x3FF;
+    u32 field1 = Tok_GetParam1(packed);
+    u32 field2 = Tok_GetParam2(packed);
+    u32 field3 = Tok_GetParam3(packed);
 
     const FormatEntry* entry = &sTokFormatTable[id];
     u32 idx = id;

@@ -129,6 +129,8 @@ public:
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return data888[row]; }
+    // name-guess. Retail numbers the pointer like a call result (CPassiveSkillLine::updateLearnGrid).
+    CPcKizunaSlot* getCharSlot(u8 i) { return &charSlots[i]; }
     // Per-row SP (data888[idx]).
     s32 getRowSp(u32 idx) const { return data888[idx]; }
     void SetActiveSlot(int slotIdx);

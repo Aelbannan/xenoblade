@@ -219,7 +219,7 @@ public:
     s8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine::decCharIdx
     s8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine::decCharIdx
     f32 field_100;                       // +0x100 - frame float (0.0f, set by the ctor)
-    u8 field_104[0x19];                  // +0x104..0x11C - per-cell affordable/learned flag (row*5+i-1)
+    u8 field_104[5][5];                  // +0x104..0x11C - per-cell affordable/learned flag, [row][col]
     s8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine::closeMoveCur
     u8 field_11E;                        // +0x11E - close-mode selector (1 -> state 0xC, else 0xF)
     u8 field_11F;                        // +0x11F - zeroed by the ctor
@@ -338,6 +338,12 @@ struct UI_PassiveSkillInit;
 // Defined as an extern "C" global so call sites emit the plain retail reloc
 // name (the C++ member mangling would drift at the reloc gate).
 // UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34 is now UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34.
+
+// Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
+enum PassiveSkillTypeMsg {
+    PASSIVE_MSG_TYPE_OTHER = 0x14,
+    PASSIVE_MSG_TYPE_1 = 0x15, // type 1, and the skills of the link slots
+};
 
 // Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
 // CPassiveSkillLine::isLearned / CPassiveSkillLine::isOccupied; the byte selects the character-data record

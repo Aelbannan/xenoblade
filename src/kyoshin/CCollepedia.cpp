@@ -324,43 +324,15 @@ void CLPCatalog::buildPages() {
     BdatHeader* landmarks = ::cf::CfBdat::spLandmarkListFileData;
     int numLandmarks = Bdat_GetMaxRow_B1EC(landmarks);
     for (u8 cat = 2; cat <= 0x19; cat++) {
-        switch (cat) {
-        case 0:
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
-        case 9:
-        case 11:
-        case 12:
-        case 13:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 19:
-        case 21:
-        case 23:
-        case 24:
-        case 25:
-            for (int i = 1; i <= numLandmarks; i++) {
-                if (BdatGetU8Direct(landmarks, "mapID", i) == cat &&
-                    BdatGetU8Direct(landmarks, "category", i) == 0 &&
-                    CtrlRemote_TouchBitByArg(i + 0x20c8) != 0) {
-                    mPageTable.mPages[mCount++].mCategory = cat;
-                    break;
-                }
+        if (cat == 10 || cat == 14 || cat == 20 || cat == 22) continue;
+        for (int i = 1; i <= numLandmarks; i++) {
+            u8 map = BdatGetU8Direct(landmarks, "mapID", i);
+            if (map == cat &&
+                BdatGetU8Direct(landmarks, "category", i) == 0 &&
+                CtrlRemote_TouchBitByArg(i + 0x20c8) != 0) {
+                mPageTable.mPages[mCount++].mCategory = cat;
+                break;
             }
-            break;
-        case 10:
-        case 14:
-        case 20:
-        case 22:
-            break;
         }
     }
 
@@ -384,7 +356,8 @@ void CLPCatalog::buildPages() {
 
     // Select the page of the current map.
     for (u8 i = 0; i < mCount; i++) {
-        if (mPageTable.mPages[i].mCategory == gCurFldMapRow) {
+        u8 map = mPageTable.mPages[i].mCategory;
+        if (map == gCurFldMapRow) {
             mCurrentPage = i;
             break;
         }
@@ -399,14 +372,16 @@ void CLPCatalog::buildPages() {
 
     // Distribute the items across the pages' grids. An item whose sub-category
     // differs from the previous row's starts a new row.
+    u8 row;
     u8 col = 0;
     for (u8 page = 0; page < mCount; page++) {
         u8 cat = mPageTable.mPages[page].mCategory;
-        u8 row = 0;
+        row = 0;
         for (u16 i = 0; i < n; i++) {
             u16 itemId = ids[i];
             u16 kind = BdatGetItemId(itemId);
-            if (BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind) == cat) {
+            u8 map = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind);
+            if (map == cat) {
                 u8 sub = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", kind);
                 if (row == 0) {
                     mPageTable.mPages[page].mRows[row].mSubCategory = sub;
@@ -1288,10 +1263,10 @@ void collepediaCreateItemMulti(CCollepedia* this_) {
     if (!this_->mSysWin.isActive()) return;
 
     this_->field_49 = 12;
-    int cat = this_->mCatalog.getPageCat();
-    int row = this_->field_D9;
-    u16 base = sClpPageCategoryTable[cat] + 1;
-    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", base + row);
+    // A page's entry (see playTblSe) is followed by one entry per row.
+    u16 pageEntry = sClpPageCategoryTable[this_->mCatalog.getPageCat()];
+    u16 firstRow = pageEntry + 1;
+    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", firstRow + this_->field_D9);
     UIWin_CreateItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 

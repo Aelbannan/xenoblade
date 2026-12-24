@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/code_800AA008_Tok.hpp"
 #include <decomp.h>
 #include <string.h>
 
@@ -65,11 +66,11 @@ int cf::CfTFile::loadEventArchive(u32 param) {
 
     // Decode the token's upper fields; the format path consumes them as
     // varargs, while the token formatter takes its own hard-coded flags.
-    u32 field1 = (param >> 20) & 0x7F;
-    u32 field2 = (param >> 10) & 0x3FF;
+    u32 field1 = Tok_GetParam1(param);
+    u32 field2 = Tok_GetParam2(param);
 
     ml::FixStr<64> buf(true);
-    if ((param & 0x3FF) != 0) {
+    if (Tok_GetParam3(param) != 0) {
         Tok_FormatStr(buf, param, 1, 1);
     } else {
         buf.format("script/%02d%02d.t", field1, field2);

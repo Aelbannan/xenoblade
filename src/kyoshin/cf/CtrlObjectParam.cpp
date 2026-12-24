@@ -1434,14 +1434,14 @@ static inline int averagePartyLevel() { // name-guess
 
 // -- CtrlObjectParam_AvgPartyArtsLevel (us-800a2678) -------------------------------------------
 // Compute the party average arts level (slotTable rows 0..2) and derive an
-// out-level / out-rank pair from the caller's target level. The 0x3356
-// resource lookup gates the whole computation; when no arts rows exist the
+// out-level / out-rank pair from the caller's target level. The skill
+// lock gates the whole computation; when no arts rows exist the
 // rank falls back through a diff window chain.
 void CtrlObjectParam_AvgPartyArtsLevel(int charId, int* outLevel, int* outRank,
                               int targetLevel, int flag) {
     int tmpIndex;
     int tmpType;
-    int locked = !CtrlRemote_TouchBitByArg(0x3356);
+    int locked = isSkillLocked();
     if (locked) {
         *outLevel = 0;
         *outRank = 0;

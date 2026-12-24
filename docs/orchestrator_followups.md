@@ -7996,3 +7996,8 @@ Open:
 - HBMBase: the destructor calls go through a stand-in class (VtblObj); HBMGUIManager needs opt_propagation off. Both need a new look.
 - cvFsAddDev probably has a third parameter: the caller passes 0.
 
+## Batch 64 (2026-12-24, lane w8 round 3)
+
+- CCollepedia finished. buildPages: retail's jump table comes from a chain of `==` tests around a loop with `continue`, not from a switch. Leads for the same cause: CLibHbmControl::wkUpdate, SArts3042C::syncSlots and getSelectedId, CQstLogList::OnFileEvent.
+- CPassiveSkill: refreshSkillCell, handleInput and updateSkillTabs match. refreshSkillCell had a wrong branch: the last two calls belong to the else side only. A pointer coloured before all named locals suggests an inline getter that returns an address (getStatusTable, getCharSlot; names are guesses, as is the enum PassiveSkillTypeMsg).
+- CMenuGetItemMulti::Init matches (u8 category). Token fields and the skill lock go through the shared getters everywhere now.

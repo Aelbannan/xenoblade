@@ -484,7 +484,7 @@ void CMenuGetItemMulti::Init() {
         for (u8 sourceIndex = 0; sourceIndex < 4; ++sourceIndex) {
             u16 itemId = (u16)initialItems[sourceIndex];
             BdatHeader* itemTable = LookupItemTypeTable(itemId);
-            u16 category = (u8)BdatGetItemType(itemId);
+            u8 category = BdatGetItemType(itemId);
             u16 tableId = BdatGetItemId(itemId);
             if (itemId != 0) {
                 sprintf(initialTextPaneName, "txt_item%02d",
@@ -1899,7 +1899,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
     str.mLength = 0;
     char buf[32];
     if (arg3 != NULL && arg3->field_00 != 0) {
-        u16 count = (u16)CItem_initItemImplInstances(arg3)->getSlotNum(arg3);
+        u16 count = arg3->getGemSlotNum();
         for (u8 i = 0; i < 3; ++i) {
             sprintf(buf, "pic_ethcol%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane =
@@ -1911,8 +1911,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
             if ((u8)i < count) {
                 void* texture = 0;
                 pane->SetVisible(true);
-                CItemRec* slot =
-                    CItem_initItemImplInstances(arg3)->getSlotGem(arg3, i);
+                CItemRec* slot = arg3->getGemSlot(i);
                 if (slot != 0 && (slot->field_04 & 1) != 0) {
                     slotItemId = (slot->field_04 >> 4) & 0xFFF;
                     BdatHeader* fontTbl = ::cf::CfBdat::spBtlSkillListFileData;

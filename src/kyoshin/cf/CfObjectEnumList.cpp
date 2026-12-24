@@ -830,7 +830,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             }
             if (visible) {
                 ml::CVec3 raised = points[k] + ml::CVec3(0.0f, 0.1f, 0.0f);
-                if (ScnRes_SegQueryForward_E348(&camera->mTransform.mPrevPos, &raised, 0x44A45,
+                if (ScnColi_QuerySegment(&camera->mTransform.mPrevPos, &raised, 0x44A45,
                                                 0, 0) != 0) {
                     visible = false;
                 }
@@ -859,7 +859,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
 }
 
 // filterLineOfSight: rebuild the object list keeping only entries whose position
-// is NOT accepted by the collision probe: ScnRes_SegQueryForward_E348(arg1, pos, 0x44A45,
+// is NOT accepted by the collision probe: ScnColi_QuerySegment(arg1, pos, 0x44A45,
 // 0, 0), falling back to ColiQuerySegment(globalProbe, pos, arg1, 1, 0).  The
 // position comes from vtable 0x12C(0x64)/0x128 (floats at +0xC/+0x1C/+0x2C)
 // or, if those return null, vtable 0xAC (plain vec3).  Mark bit 0x10.
@@ -881,7 +881,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         }
         ml::CVec3 pos = v != 0 ? v->getTranslation() : *objView->getPosVector();
         bool flag = false;
-        if (ScnRes_SegQueryForward_E348(arg1, &pos, 0x44A45, 0, 0) != 0) {
+        if (ScnColi_QuerySegment(arg1, &pos, 0x44A45, 0, 0) != 0) {
             flag = true;
         }
         if (!flag) {
@@ -1710,7 +1710,7 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
 // is unused (retail never reads r3); aux's position comes from vtable 0x128
 // (the bound world MTX34, translation _03/_13/_23) or, if null, vtable 0xAC (plain
 // vec3).  The two Ys are nudged by 0.1f and ordered so the first
-// arg to ScnRes_SegQueryForward_E348 has the larger Y.  A lazy-initialized 12-float probe
+// arg to ScnColi_QuerySegment has the larger Y.  A lazy-initialized 12-float probe
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
                              ml::CVec3* spot) {
@@ -1739,7 +1739,7 @@ int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
         high = &spotPos;
         low = &objPos;
     }
-    if (ScnRes_SegQueryForward_E348(high, low, 0x44A45, 0, 0) == 0) {
+    if (ScnColi_QuerySegment(high, low, 0x44A45, 0, 0) == 0) {
         return 1;
     }
     ml::CVec3::sub(zero, *high, *high);
@@ -1752,7 +1752,7 @@ int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
     for (int i = 0; i < 4; i++) {
         ml::CVec3 start = offsets[i] + *high;
         ml::CVec3 end = offsets[i] + *low;
-        if (ScnRes_SegQueryForward_E348(&start, &end, 0x44A45, 0, 0) == 0) {
+        if (ScnColi_QuerySegment(&start, &end, 0x44A45, 0, 0) == 0) {
             return 1;
         }
     }

@@ -647,10 +647,10 @@ static inline void raisePoint(ml::CVec3* out, const ml::CVec3* pos) {
 // the hit point and its normal.
 static inline int probeGround(const ml::CVec3* from, ml::CVec3* point, ml::CVec3* normal, int filter,
                               float length, float f2) {
-    int hit = ScnRes_VertRayForward_E398(from, length, f2, filter, 0, 0);
+    int hit = ScnColi_QueryVertical(from, length, f2, filter, 0, 0);
     if (hit != 0) {
-        ScnRes_CopyEntryHead(point, 0);
-        ScnRes_CopyEntryMid(normal, 0);
+        ScnColi_CopyHitPos(point, 0);
+        ScnColi_CopyHitNormal(normal, 0);
     }
     return hit;
 }

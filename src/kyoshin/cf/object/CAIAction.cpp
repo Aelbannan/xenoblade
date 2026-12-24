@@ -1400,11 +1400,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 ml::CMat34* mt = obj->getEffectPointMatrix(0x64);
                 to.set(mt ? mt->getTranslation()
                           : *obj->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
-                if (ScnRes_SegQueryForward_E348(&from, &to, 0x44A05, 0, 0)) {
+                if (ScnColi_QuerySegment(&from, &to, 0x44A05, 0, 0)) {
                     ml::CVec3 hit;
-                    ScnRes_CopyEntryHead(&hit, 0);
+                    ScnColi_CopyHitPos(&hit, 0);
                     ml::CVec3 hitMid;
-                    ScnRes_CopyEntryMid(&hitMid, 0);
+                    ScnColi_CopyHitNormal(&hitMid, 0);
                     f32 len = ml::CVec3::difference(hit, *mOwner->getPosVector()).length();
                     f32 margin = 0.0f;
                     if (dist > len - margin) {

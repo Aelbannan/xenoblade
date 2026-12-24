@@ -2,7 +2,7 @@
 #include "kyoshin/code_800A3B24.hpp"
 #include "monolib/math/FloatUtils.hpp"
 #include "monolib/math/MathConstants.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"  // ScnRes_* ground-ray queries
+#include "monolib/scn/code_804BD8E8.hpp"  // ScnColi_* ground-ray queries
 #include <nw4r/math/math_triangular.h>
 
 using cf::CfSpawnPose;
@@ -48,7 +48,7 @@ int cf::CfSpawnPose::ProbePartyCollisions(ml::CVec3* pos) {
     if (field_2D != 0) {
     f32 slope[3];
     ml::CVec3 start = *pos + ml::CVec3(0.0f, 4.0f, 0.0f);
-    if (ScnRes_VertRayForward_E398(&start, -8.0f - field_28, 0.7071f, 0x4A05, 0, 1) != 0) {
+    if (ScnColi_QueryVertical(&start, -8.0f - field_28, 0.7071f, 0x4A05, 0, 1) != 0) {
     f32 bestDist;
     f32 bestY;
     f32 floorY;
@@ -65,23 +65,23 @@ int cf::CfSpawnPose::ProbePartyCollisions(ml::CVec3* pos) {
     flaggedY = bestY;
     floorY = bestY - 100.0f;
     reachY = 2.0f + bestY;
-    for (int i = 0; i < ScnRes_GetEntryCount_E4AC(); i++) {
-        if (ScnRes_GetEntryHead2_E520(i)->y > 0.0f) {
-            f32 dist = ml::math::abs(ScnRes_GetEntryPtr_E50C(i)->y - pos->y);
-            if (ScnRes_EntryFlagThunk_E5A4(0x40000, i) != 0) {
+    for (int i = 0; i < ScnColi_GetHitCount(); i++) {
+        if (ScnColi_GetHitNormal(i)->y > 0.0f) {
+            f32 dist = ml::math::abs(ScnColi_GetHitPos(i)->y - pos->y);
+            if (ScnColi_HitHasFlag(0x40000, i) != 0) {
                 if (flaggedDist >= dist) {
                     flaggedDist = dist;
-                    flaggedY = ScnRes_GetEntryPtr_E50C(i)->y;
+                    flaggedY = ScnColi_GetHitPos(i)->y;
                     flaggedHit = i + 1;
                 }
-            } else if (floorY < ScnRes_GetEntryPtr_E50C(i)->y && ScnRes_GetEntryPtr_E50C(i)->y <= reachY) {
+            } else if (floorY < ScnColi_GetHitPos(i)->y && ScnColi_GetHitPos(i)->y <= reachY) {
                 bestDist = dist;
-                bestY = ScnRes_GetEntryPtr_E50C(i)->y;
+                bestY = ScnColi_GetHitPos(i)->y;
                 hit = i + 1;
                 floorY = bestY;
             } else if (bestDist >= dist) {
                 bestDist = dist;
-                bestY = ScnRes_GetEntryPtr_E50C(i)->y;
+                bestY = ScnColi_GetHitPos(i)->y;
                 hit = i + 1;
                 floorY = bestY;
             }
@@ -104,7 +104,7 @@ int cf::CfSpawnPose::ProbePartyCollisions(ml::CVec3* pos) {
         }
     }
     if (field_2E != 0 && hit != 0) {
-        if (ScnRes_FetchScaleRow_E53C(slope, hit - 1) != 0) {
+        if (ScnColi_GetHitScroll(slope, hit - 1) != 0) {
             if (0.1f * 0.1f <= slope[0] * slope[0] + slope[2] * slope[2]) {
                 return 0;
             }

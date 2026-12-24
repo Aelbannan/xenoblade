@@ -215,15 +215,15 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
             }
             if (cast) {
                 ml::CVec3 top = *pos + ml::CVec3(0.0f, 1.0f, 0.0f);
-                if (ScnRes_MoverRayProject(&mDirColorMul, &top, 0x6a01, 0, -height, 0.0f)) {
-                    outdoor = ScnRes_HasHighFlagEntry_E5AC();
+                if (ScnColi_QueryGroundColor(&mDirColorMul, &top, 0x6a01, 0, -height, 0.0f)) {
+                    outdoor = ScnColi_IsOutdoor();
                     if (mDirColorMul.x == 0.0f && mDirColorMul.y == 0.0f &&
                         mDirColorMul.z == 0.0f) {
                         mDirColorMul.x = 0.5f;
                         mDirColorMul.y = 0.5f;
                         mDirColorMul.z = 0.5f;
                     }
-                    if (ScnRes_HasFlaggedEntry_E5A0(0x20)) {
+                    if (ScnColi_AnyHitHasFlag(0x20)) {
                         mFlags.set(0x20);
                     } else {
                         mFlags.reset(0x20);

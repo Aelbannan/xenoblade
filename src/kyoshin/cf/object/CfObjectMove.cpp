@@ -20,7 +20,7 @@
 // mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
 // shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
 // the canonical (void*, int, int, int, int) shape used by this TU and its other
-// callers, and the ScnRes_VertRayForward_E398 / getLeafActData forms visible
+// callers, and the ScnColi_QueryVertical / getLeafActData forms visible
 // here already agree; no declaration is renamed around this include any more.
 // Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -572,8 +572,8 @@ void cf::CfObjectMove::moveByController() {
             mask = 0x44A11;
         }
         f32 groundBias = isKind(0x08000000) ? 0.0f : -0.1f;
-        ScnRes_ResolveGroundHeight(&mPos, &step, mask, 0, 0, 0,
-                      0.7f, 1.4f, groundBias, ScnRes_slopeCos45, 0.3f);
+        ScnColi_MoveOnGround(&mPos, &step, mask, 0, 0, 0,
+                      0.7f, 1.4f, groundBias, ScnColi_slopeCos45, 0.3f);
     }
     mMoveDelta = mPos - origPos;
 }
@@ -716,7 +716,7 @@ void cf::CfObjectMove::setupModel() {
         CScnItemModelNw4r* sub = mModel;
         IScnPolyShadow* p = sub->mPolyShadow;
         if (p != 0) {
-            p->setFlag80(1, ScnRes_slopeCos45);
+            p->setFlag80(1, ScnColi_slopeCos45);
         }
     }
     u32 moveMode = mActBits.mEye;

@@ -157,16 +157,16 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
                         ml::CVec3 goal(dir.x + mpDataPtr->mField28->getPosX(), 1.0f + mpDataPtr->mField28->getPosY(), dir.z + mpDataPtr->mField28->getPosZ());
-                        if (ScnRes_VertRayForward_E398(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
+                        if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
                             mFlagsU16_1 |= 0x2;
                             mVelocity = *out;
                             return 1;
                         }
                         ml::CVec3 normal;
-                        ScnRes_CopyEntryMid(&normal, 0);
-                        if (normal.y <= ScnRes_slopeCos45) {
+                        ScnColi_CopyHitNormal(&normal, 0);
+                        if (normal.y <= ScnColi_slopeCos45) {
                             ml::CVec3 ground;
-                            ScnRes_CopyEntryHead(&ground, 0);
+                            ScnColi_CopyHitPos(&ground, 0);
                             if (ground.y < mpDataPtr->mField28->getPosY()) {
                                 mVelocity = *out;
                                 mFlagsU16_1 |= 0x2;
@@ -440,7 +440,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     }
 
     goal += ml::CVec3(0.0f, 1.0f, 0.0f);
-    if (ScnRes_VertRayForward_E398(&goal, -4.0f, 0.7071f, 0x4a05, 0, 0) != 0) {
+    if (ScnColi_QueryVertical(&goal, -4.0f, 0.7071f, 0x4a05, 0, 0) != 0) {
         *out = dir;
         return 1;
     }

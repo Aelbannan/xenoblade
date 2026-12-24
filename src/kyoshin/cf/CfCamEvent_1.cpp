@@ -480,9 +480,9 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
             f32 ya = a->getPosVector()->y;
             ml::CVec3* vb = handle->getPosVector();
             if (vb->y - ya >= 1.0f) {
-                if (ScnRes_VertRayForward_E398(&out2, 1.5f, 0.0f, 0x44a05, 0, 0)) {
+                if (ScnColi_QueryVertical(&out2, 1.5f, 0.0f, 0x44a05, 0, 0)) {
                     ml::CVec3 ground;
-                    ScnRes_CopyEntryHead(&ground, 0);
+                    ScnColi_CopyHitPos(&ground, 0);
                     ground.y += 1.0f;
                     out2.y = ground.y;
                 } else {
@@ -491,7 +491,7 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
             }
         }
     }
-    bool blocked = ScnRes_SegQueryForward_E348(&out2, &out1, 0x44a03, 0, 0) != 0;
+    bool blocked = ScnColi_QuerySegment(&out2, &out1, 0x44a03, 0, 0) != 0;
     if (blocked) {
         out1.y += 1.0f;
     }

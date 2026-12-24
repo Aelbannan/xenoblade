@@ -6,102 +6,121 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
 
-// Canonical declarations for libs/monolib/src/scn/code_804BD8E8.cpp, the
-// scene-side collision query layer. Each query forwards to the collision
-// manager pass, and the hits land in a 32-entry result table: per entry a hit
-// position (+0x00), a hit normal (+0x0C), a triangle-info pointer (+0x18) and
-// a value word (+0x20). Callers include this header and do not declare copies.
+// Scene collision queries. Each query collects its hits, 32 at most, in one shared list; the
+// hit functions below read that list until the next query.
+//
+// Every triangle has a word of category flags. The queries skip triangles with a flag of
+// `exclude`, and when `include` is not 0 those without a flag of it.
 
-// Ground-height resolve over the recorded crossings.
-extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
-                                          s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5);
+// Slope limit of the ground probes: normal y of a 45 degree slope.
+extern const f32 ScnColi_slopeCos45;
 
-// Starts a resource-registration pass (sphere of `radius` at `offset`):
-// beginColiPass when `select` is set, else beginLinkPass. Returns the hit count.
-s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int select, f32 radius);
+// Moves a standing character by `move` and settles it on the ground: `pos` is the foot
+// position, the body a sphere of `radius` whose centre lies radius + lift above it. `height` is
+// the character's height, `drop` (0 or negative) how far below the feet the ground is searched and
+// `walkableY` the smallest normal y that counts as walkable. fineSteps halves the steps;
+// alongNormal pushes out of walkable ground along its normal instead of straight up.
+// Returns 1 when the way was blocked.
+s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32 include, s32 fineSteps,
+                               u32 alongNormal, f32 radius, f32 height, f32 drop, f32 walkableY, f32 lift);
 
-// Segment query from `start` to `end`; returns the hit count.
-extern "C" s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
-                                           u32 flag);
+// ---- queries; they return the number of hits ----
 
-// name-guess: whether anything blocks the segment. Retail builds the end points
-// as temporaries bound to reference parameters.
-inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 filterA, u32 filterB = 0) {
-    return ScnRes_SegQueryForward_E348(&from, &to, filterA, filterB, 0);
+// Sphere of `radius` around `center`. With `frontOnly` only faces with the centre in front of
+// them count, else both sides do.
+s32 ScnColi_QuerySphere(const ml::CVec3* center, u32 exclude, int include, int frontOnly, f32 radius);
+
+// Segment from `start` to `end`: the nearest hit, or every hit with `allHits`.
+s32 ScnColi_QuerySegment(const ml::CVec3* start, const ml::CVec3* end, u32 exclude, u32 include,
+                                u32 allHits);
+
+// Whether anything blocks the segment. (name-guess)
+inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 exclude, u32 include = 0) {
+    return ScnColi_QuerySegment(&from, &to, exclude, include, 0);
 }
 
-// Vertical ray through `pos`; returns the hit count.
-extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, f32 rayLen, f32 yBound, u32 filterA, u32 mode, u32 flag);
+// Vertical ray from `pos`, down when rayLen is negative: the nearest hit, or every hit with
+// `allHits`. Faces steeper than minNormalY (|normal y| up to it) don't count.
+s32 ScnColi_QueryVertical(const ml::CVec3* pos, f32 rayLen, f32 minNormalY, u32 exclude, u32 include, u32 allHits);
 
-// name-guess: vertical ray whose start point is a temporary bound to a reference.
-inline int probeVertical(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound) {
-    return ScnRes_VertRayForward_E398(&pos, rayLen, yBound, filterA, mode, flag);
+// The same with the start point by reference. (name-guess)
+inline int probeVertical(const ml::CVec3& pos, u32 exclude, u32 include, u32 allHits, f32 rayLen, f32 minNormalY) {
+    return ScnColi_QueryVertical(&pos, rayLen, minNormalY, exclude, include, allHits);
 }
 
-// name-guess: shared .sdata2 0.7071f (cos 45 deg) slope limit that callers pass
-// to the ray / ground probes (retail 0x8066AF20 eu/us).
-extern const f32 ScnRes_slopeCos45;
-
-// name-guess: vertical probe for ground that is flat enough to stand on. The
-// limit is read inside: retail loads it after the other arguments.
-inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 filterA, u32 flag = 1) {
-    return ScnRes_VertRayForward_E398(&pos, rayLen, ScnRes_slopeCos45, filterA, 0, flag);
+// Vertical probe for ground that is flat enough to stand on. (name-guess)
+inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 exclude, u32 allHits = 1) {
+    return ScnColi_QueryVertical(&pos, rayLen, ScnColi_slopeCos45, exclude, 0, allHits);
 }
 
-// Oriented-box query over the box `mtx` (translation = centre) scaled by
-// sx/sy/sz; `ctx` is the per-hit callback parked in the query manager.
-void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
+// Oriented box `mtx` (its translation is the centre), sx, sy and sz long. Every triangle
+// goes to `callback`.
+void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
+                                 f32 sz);
 
-// Mover ray pass, then project the tracked position when any entry is active.
-s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
-                           f32 yBound);
+// Vertical ray for lighting, against faces that look up: fills `color` with the vertex colour of the ground at the first hit.
+// Returns 0 without a hit.
+s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude, u32 include, f32 rayLen,
+                           f32 minNormalY);
 
-// Ray scan from `from` to `to`; returns the hit result.
-s32 ScnRes_Notify2Word_E458(const void* from, const void* to);
+// Whether something hides `to` from `from`; needs the ray tables of the map.
+s32 ScnColi_IsHidden(const ml::CVec3* from, const ml::CVec3* to);
+u32 ScnColi_HasRayTables();
 
-// Vertical sweep query from `src` to `dst`.
-extern "C" s32 ScnRes_Notify5Ptr_E470(void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
-                                      f32 yRange);
+// Vertical ray from `pos` against the moving volumes only. On a hit `pos` becomes the place the
+// volume has carried the hit point to, `motion` the way it went there and `angle`, when given,
+// the turn of the volume. Returns whether something was hit.
+s32 ScnColi_GetGroundMotion(ml::CVec3* pos, ml::CVec3* motion, f32* angle, u32 exclude, u32 include, f32 rayLen,
+                           f32 minNormalY);
 
-// Returns non-zero while the collision-resource state is active.
-u32 ScnRes_IsStateActive_E4A0();
+// ---- hits of the last query ----
 
-// Number of hits recorded by the last query.
-s32 ScnRes_GetEntryCount_E4AC();
+s32 ScnColi_GetHitCount();
 
-// Copy hit [index]'s position / normal out.
-extern "C" void ScnRes_CopyEntryHead(ml::CVec3* dst, int index);
-extern "C" void ScnRes_CopyEntryMid(ml::CVec3* dst, int index);
+// Position and normal of a hit, as a copy or in place.
+void ScnColi_CopyHitPos(ml::CVec3* dst, int index);
+void ScnColi_CopyHitNormal(ml::CVec3* dst, int index);
+ml::CVec3* ScnColi_GetHitPos(u32 index);
+ml::CVec3* ScnColi_GetHitNormal(int index);
 
-// Hit [index]'s position / normal in place.
-extern "C" ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 index);
-extern "C" ml::CVec3* ScnRes_GetEntryHead2_E520(int index);
+// Vertex colour of the first hit's triangle at the hit position; 0 without a hit.
+s32 ScnColi_GetHitColor(ml::CVec3* color);
 
-extern "C" s32 ScnRes_ProjectTracked(ml::CVec3* out);
-extern "C" s32 ScnRes_ProjThunk_E538(ml::CVec3* out);
+// Scroll speed (x, 0, z) of the triangle that was hit; 0 when it does not scroll.
+s32 ScnColi_GetHitScroll(f32* dst, s32 index);
 
-// Scale-table and entry-value queries.
-s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index);
-int ScnRes_HasFlaggedEntry_E5A0(u32 flags);
-extern "C" int ScnRes_EntryFlagThunk_E5A4(u32 flags, u32 index);
-extern "C" s32 ScnRes_TableByteThunk_E5A8(u32* dst, u32 mask, u32 index, u32 offset);
+// Whether any hit, or hit `index`, has one of the category flags.
+int ScnColi_AnyHitHasFlag(u32 flags);
+int ScnColi_HitHasFlag(u32 flags, u32 index);
 
-// Non-zero when a resource entry carries the high flag bit.
-int ScnRes_HasHighFlagEntry_E5AC();
+// Byte `offset` of the extra word that follows the category flags of hit `index`, when it has
+// one of the flags in `mask`.
+s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset);
 
-// Cross-navigation flag accessors (raw word return).
-int ScnRes_GetCrossFlagA_E5B8();
-int ScnRes_GetCrossFlagB_E5C0();
+// Whether any hit has category flag 0x8000: outdoors, by its use in the lighting. (name-guess)
+int ScnColi_IsOutdoor();
 
-s32 ScnRes_AnyEntryValued_E5C8();
-int ScnRes_IsEntryValued_E604(int index);
-extern "C" void ScnRes_XCrossCbThunk_E628(s32 flag);
+// Whether any hit, or hit `index`, is on a volume and not on the map itself.
+s32 ScnColi_AnyHitOnVolume();
+int ScnColi_IsHitOnVolume(int index);
 
-s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset);
-int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
-int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
-s32 ScnRes_DispatchCrossCb_EEEC(s32 index);
-extern "C" s32 ScnRes_ValidateCrossing(s32 idx);
-s32 ScnRes_RecordCrossing(s32 index);
-void ScnRes_InstallCrossCb_F3B4(s32 flag);
-s32 ScnRes_QuantizeVecSteps(ml::CVec3& v, f32* outLen, s32 flag, f32 scale);
+// ---- state of the last ScnColi_MoveOnGround ----
+
+// It ran against a wall / was pushed aside by one.
+int ScnColi_HasHitWall();
+int ScnColi_WasPushed();
+
+// Lets edges block the way too, and checks for walls between the old and the new position.
+void ScnColi_SetEdgeBlocking(s32 enabled);
+
+// ---- implementation, scn/code_804BE62C.cpp; TestBlocked and its variants are name-guess ----
+
+s32 ScnColi_CalcHitColor(ml::CVec3* color);
+s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset);
+int ScnColi_FindFlag(u32 flags);
+int ScnColi_TestFlag(u32 flags, u32 index);
+s32 ScnColi_TestBlocked(s32 index);
+s32 ScnColi_TestBlockedByEdges(s32 idx);
+s32 ScnColi_TestBlockedByFaces(s32 index);
+void ScnColi_SelectBlockTest(s32 enabled);
+s32 ScnColi_SplitMove(ml::CVec3& v, f32* outLen, s32 fineSteps, f32 maxStep);

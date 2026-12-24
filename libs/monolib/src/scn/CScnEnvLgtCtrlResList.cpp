@@ -495,8 +495,8 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     if (mFlags.test(0x80)) {
         if (mOwner->mVirtualLight->enabled) {
             ml::CVec3 pos = camera->mTransform.mPrevPos + ml::CVec3(0.0f, 1.0f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&pos, -20.0f, 0.0f, 0x6a01, 0, 0)) {
-                if (ScnRes_HasHighFlagEntry_E5AC()) {
+            if (ScnColi_QueryVertical(&pos, -20.0f, 0.0f, 0x6a01, 0, 0)) {
+                if (ScnColi_IsOutdoor()) {
                     flag = 1;
                     if (!mFlags.test(4)) {
                         if (mSurfaceCount++ <= 5) flag = 0;
@@ -511,7 +511,7 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
                         mSurfaceCount = 0;
                     }
                 }
-                if (ScnRes_HasFlaggedEntry_E5A0(0x20)) {
+                if (ScnColi_AnyHitHasFlag(0x20)) {
                     mFlags.set(0x200);
                 } else {
                     mFlags.reset(0x200);

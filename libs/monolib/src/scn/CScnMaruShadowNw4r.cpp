@@ -196,10 +196,10 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* model) {
         mFlags.reset(FLAG_GROUND_SET);
         groundY = field_0x14;
     } else {
-        if (!ScnRes_VertRayForward_E398(&pos, -depth, 0.0f, 0x44A05, 0, 0)) {
+        if (!ScnColi_QueryVertical(&pos, -depth, 0.0f, 0x44A05, 0, 0)) {
             return;
         }
-        groundY = ScnRes_GetEntryPtr_E50C(0)->y;
+        groundY = ScnColi_GetHitPos(0)->y;
     }
 
     // The shadow fades with the height above the ground.
@@ -295,7 +295,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u3
 
         GXLoadPosMtxImm(model->mParent->getCameraMtxInv(-1)->mtx, GX_PNMTX0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        ScnRes_ObbQueryForward_E3E0(MaruShadowStreamVerts, box, 0x44A05, 0, 0.5f * depth, radius, radius);
+        ScnColi_QueryBox(MaruShadowStreamVerts, box, 0x44A05, 0, 0.5f * depth, radius, radius);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_U8, 0);
     } else {
         ml::CVec3 start(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y + 0.1f,
@@ -307,14 +307,14 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u3
             hit.set(start.x, shadow->field_0x14, start.z);
             normal = ml::CVec3::unitY;
         } else {
-            if (!ScnRes_VertRayForward_E398(&start, -depth, 0.0f, 0x44A05, 0, 0)) {
+            if (!ScnColi_QueryVertical(&start, -depth, 0.0f, 0x44A05, 0, 0)) {
                 return;
             }
-            ScnRes_CopyEntryMid(&normal, 0);
+            ScnColi_CopyHitNormal(&normal, 0);
             if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_SLOPE_LIMIT) && normal.y < shadow->field_0x24) {
                 return;
             }
-            ScnRes_CopyEntryHead(&hit, 0);
+            ScnColi_CopyHitPos(&hit, 0);
         }
 
         ml::CVec3 angle;

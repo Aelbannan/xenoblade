@@ -699,8 +699,8 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             // Ground-probe from just above the walker's position.
             int blocked = 1;
             ml::CVec3 pos = *move.getPosVector() + ml::CVec3(0.0f, 0.8f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&pos, -6.0f, 0.0f, 0x4a05, 0, 0) != 0) {
-                if (ScnRes_GetEntryHead2_E520(0)->y > 0.0f) {
+            if (ScnColi_QueryVertical(&pos, -6.0f, 0.0f, 0x4a05, 0, 0) != 0) {
+                if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                     blocked = 0;
                 }
             }

@@ -14,11 +14,51 @@ struct HueSplitOut {
     f32 mMax;   // 0x08
 };
 
+// Which parts of a followed matrix are taken over every frame.
+enum {
+    SCHED_REFRESH_TRANS = 1,
+    SCHED_REFRESH_MATRIX = 2,
+    SCHED_REFRESH_ALL = SCHED_REFRESH_TRANS | SCHED_REFRESH_MATRIX
+};
+
 // Parameter block stored immediately before an entry blob. The blob pointer
 // the anim items take points just past it, at the first entry element; each
 // kind has its own block layout (below).
 // The getters accept a missing block, which reads as "no deviation"; a range of
 // -1 marks a channel that follows the first one.
+
+// CSchedAnimSource, CSchedAnimTarget: what the emitter hangs on and how it scatters the nodes.
+struct CSchedEmitterParams {
+    u8 mBindType;   // blob - 0x10: what CLytBind follows; 0x10 to 0x14 are the screen-space types
+    u8 _01;         // blob - 0x0F
+    u8 mShape;      // blob - 0x0E: how the emit point is drawn (CEffectObj::PickEmitVec)
+    u8 mRefresh;    // blob - 0x0D: SCHED_REFRESH_ flags
+    u16 mFill;      // blob - 0x0C: percent of the extent that is filled, from the outside
+    union {
+        u16 mExtOffset; // blob - 0x0A: source: offset of the extension block in the file, or 0
+        u8 mEndNode;    // blob - 0x0A: target: nonzero ends a node that reaches the target
+    };
+    char mName[8];  // blob - 0x08: name of the bone to follow
+
+    static int getBindType(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mBindType : 0;
+    }
+    static int getShape(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mShape : 0;
+    }
+    static int getRefresh(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mRefresh : 0;
+    }
+    static int getFill(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mFill : 100;
+    }
+    static int getEndNode(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mEndNode : 0;
+    }
+    static const char* getName(const u8* blob) {
+        return blob != NULL ? ((const CSchedEmitterParams*)blob)[-1].mName : NULL;
+    }
+};
 
 // CSchedAnimSpawn: random ranges of the count and the interval.
 struct CSchedSpawnParams {
@@ -33,14 +73,24 @@ struct CSchedSpawnParams {
     }
 };
 
-// CSchedAnimSpline: fixed flag and random deviation scale.
+// CSchedAnimSpline: what the path hangs on, fixed flag and random deviation scale.
 struct CSchedSplineParams {
-    u8 _00[2];     // blob - 0x10
+    u8 mBindType;  // blob - 0x10: what CLytBind follows
+    u8 mRefresh;   // blob - 0x0F: SCHED_REFRESH_ flags
     u8 mVary;      // blob - 0x0E: 0 = fixed entry (no scalar channel)
-    u8 _03;        // blob - 0x0D
+    u8 mEndNode;   // blob - 0x0D: nonzero ends a node that reaches the path point
     f32 mDevScale; // blob - 0x0C: random deviation length
-    u8 _08[8];     // blob - 0x08
+    char mName[8]; // blob - 0x08: name of the bone to follow
 
+    static int getBindType(const u8* blob) {
+        return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mBindType : 0;
+    }
+    static int getEndNode(const u8* blob) {
+        return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mEndNode : 0;
+    }
+    static const char* getName(const u8* blob) {
+        return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mName : NULL;
+    }
     static u8 getVary(const u8* blob) {
         return blob != NULL ? ((const CSchedSplineParams*)blob)[-1].mVary : 1;
     }
@@ -60,12 +110,14 @@ struct CSchedScalarParams {
 
 // CSchedAnimRandVec: per-channel scales and random ranges.
 struct CSchedRandVecParams {
-    u8 _00;        // blob - 0x1C
-    u8 _01;        // blob - 0x1B
-    u8 _02[2];     // blob - 0x1A
-    f32 mScale[3]; // blob - 0x18: channel scales
+    u8 mShared;    // blob - 0x1C: nonzero = the nodes copy the anim of the effect object
+    u8 _01[3];     // blob - 0x1B
+    f32 mScale[3]; // blob - 0x18: channel scales; x is also the reach of the ray to the ground
     f32 mRange[3]; // blob - 0x0C: random ranges
 
+    static int isShared(const u8* blob) {
+        return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mShared : 0;
+    }
     static f32 getScaleX(const u8* blob) {
         return blob != NULL ? ((const CSchedRandVecParams*)blob)[-1].mScale[0] : 1.0f;
     }
@@ -86,14 +138,24 @@ struct CSchedRandVecParams {
     }
 };
 
-// CSchedAnimPosDir: mode byte, velocity and its random ranges.
+// CSchedAnimPosDir: rotation order, mode byte, velocity and its random ranges.
 struct CSchedPosDirParams {
-    u8 _00;        // blob - 0x1C
+    u8 mRotOrder;  // blob - 0x1C: see CERot_RemapIndex
     u8 mMode;      // blob - 0x1B: 0 = lerp, 1 = lerp with random signs, 2 = accumulate
-    u8 _02[2];     // blob - 0x1A
+    u8 mOnGround;  // blob - 0x1A: nonzero = tilt the node to the ground under it
+    u8 mShared;    // blob - 0x19: nonzero = the nodes copy the anim of the effect object
     f32 mVel[3];   // blob - 0x18: velocity
     f32 mRange[3]; // blob - 0x0C: random ranges
 
+    static int getRotOrder(const u8* blob) {
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mRotOrder : 2;
+    }
+    static int isOnGround(const u8* blob) {
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mOnGround : 0;
+    }
+    static int isShared(const u8* blob) {
+        return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mShared : 0;
+    }
     static int getMode(const u8* blob) {
         return blob != NULL ? ((const CSchedPosDirParams*)blob)[-1].mMode : 0;
     }
@@ -117,11 +179,28 @@ struct CSchedPosDirParams {
     }
 };
 
-// CSchedAnimColor: per-channel (RGBA) random ranges.
+// CSchedAnimColor: lighting, blending and per-channel (RGBA) random ranges.
 struct CSchedColorParams {
-    f32 mRange[4]; // blob - 0x14
-    u8 _10[4];     // blob - 0x04
+    u8 mLit;            // blob - 0x1C: nonzero = models are lit by the ambient light
+    u8 mGroundTint;     // blob - 0x1B: nonzero = tint with the vertex colour of the ground
+    u16 mBlendMode;     // blob - 0x1A: 0 = blend, 1 = add, 2 = subtract, 3 = multiply
+    u8 mShared;         // blob - 0x18: nonzero = the nodes copy the anim of the effect object
+    u8 _05[3];          // blob - 0x17
+    f32 mRange[4];      // blob - 0x14
+    f32 mAmbientFactor; // blob - 0x04: strength of the ambient light or of the ground tint
 
+    static int isLit(const u8* blob) {
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mLit : 0;
+    }
+    static int isGroundTint(const u8* blob) {
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mGroundTint : 0;
+    }
+    static int isShared(const u8* blob) {
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mShared : 0;
+    }
+    static f32 getAmbientFactor(const u8* blob) {
+        return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mAmbientFactor : 0.9f;
+    }
     static f32 getRangeR(const u8* blob) {
         return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[0] : 0.0f;
     }
@@ -133,6 +212,60 @@ struct CSchedColorParams {
     }
     static f32 getRangeA(const u8* blob) {
         return blob != NULL ? ((const CSchedColorParams*)blob)[-1].mRange[3] : 0.0f;
+    }
+};
+
+// CSchedAnimSlots: texture settings.
+struct CSchedSlotsParams {
+    u16 mQuadOffset; // blob - 0x04: offset of the texture scroll blob in the file, or 0
+    u8 mHalfRes;     // blob - 0x02: nonzero = the screen effects copy the view at half size
+    u8 mBlendMode;   // blob - 0x01: CEffectObj::mBlendMode
+
+    static bool isHalfRes(const u8* blob) {
+        return blob != NULL ? ((const CSchedSlotsParams*)blob)[-1].mHalfRes != 0 : false;
+    }
+    static int getBlendMode(const u8* blob) {
+        return blob != NULL ? ((const CSchedSlotsParams*)blob)[-1].mBlendMode : 0;
+    }
+};
+
+// CSchedAnimQuad: wrap mode and repeat count of the two textures.
+struct CSchedQuadParams {
+    u8 mWrapA;    // blob - 0x08: GXTexWrapMode of the first texture
+    u8 mWrapB;    // blob - 0x07
+    u8 _02[2];    // blob - 0x06
+    u8 mRepeatAX; // blob - 0x04
+    u8 mRepeatAY; // blob - 0x03
+    u8 mRepeatBX; // blob - 0x02
+    u8 mRepeatBY; // blob - 0x01
+
+    static int getWrapA(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mWrapA : 0;
+    }
+    static int getWrapB(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mWrapB : 0;
+    }
+    static int getRepeatAX(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mRepeatAX : 1;
+    }
+    static int getRepeatAY(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mRepeatAY : 1;
+    }
+    static int getRepeatBX(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mRepeatBX : 1;
+    }
+    static int getRepeatBY(const u8* blob) {
+        return blob != NULL ? ((const CSchedQuadParams*)blob)[-1].mRepeatBY : 1;
+    }
+};
+
+// CSchedAnimScale: space of the offset.
+struct CSchedScaleParams {
+    u8 mNodeScale; // blob - 0x04: nonzero = the offset is scaled like the node, else like the scene
+    u8 _01[3];     // blob - 0x03
+
+    static int isNodeScale(const u8* blob) {
+        return blob != NULL ? ((const CSchedScaleParams*)blob)[-1].mNodeScale : 0;
     }
 };
 

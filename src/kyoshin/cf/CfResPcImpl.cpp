@@ -625,15 +625,15 @@ void cf::CfResPcImpl::advance() {
     if (mObject == cf::CfGameManager::getPlayer(0) &&
         gmGameFlags.test(0x4000)) {
         // Position the player: add a fixed offset to its current position,
-        // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
+        // optionally corrected by ScnColi_GetGroundMotion, then place it (slot +0xB8).
         ml::CVec3 pos = *mObject->getPosVector();
         ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 scratch;
-        if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
+        if (ScnColi_GetGroundMotion(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
             pos = work;
         }
-        ScnRes_ResolveGroundHeight(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
-                      1.4f, -0.1f, ScnRes_slopeCos45,
+        ScnColi_MoveOnGround(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
+                      1.4f, -0.1f, ScnColi_slopeCos45,
                       0.3f);
         mObject->warpToGround(&pos, 3.0f);
         flag = 1;

@@ -1678,9 +1678,9 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -1.0f, 0.0f) == 0) {
         return;
     }
-    ScnRes_CopyEntryHead(&pos, 0);
+    ScnColi_CopyHitPos(&pos, 0);
     ml::CVec3 normal;
-    ScnRes_CopyEntryMid(&normal, 0);
+    ScnColi_CopyHitNormal(&normal, 0);
 
     if (mDriver->mTarget[0]->field4F8 > 0.0f) {
         // In water.
@@ -1803,9 +1803,9 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -3.0f, 0.0f) == 0) {
         return;
     }
-    ScnRes_CopyEntryHead(&pos, 0);
+    ScnColi_CopyHitPos(&pos, 0);
     ml::CVec3 normal;
-    ScnRes_CopyEntryMid(&normal, 0);
+    ScnColi_CopyHitNormal(&normal, 0);
 
     f32 radius = mDriver->mModel->mBoundRadius;
     if (mDriver->mTarget[0]->field4F8 > 0.0f) {

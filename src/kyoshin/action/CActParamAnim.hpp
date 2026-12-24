@@ -36,7 +36,7 @@ bool setTurnScale(CActParamAnim* anim, f32 value);
 inline f32 framesToSeconds(f32 frames) { return frames * CDeviceVI::getSecPerFrame(); }
 
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
-#include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
+#include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnColi_QueryVertical decl
 
 // Deleted fake views folded onto owning class virtuals (see CActParamAnimForeign split)
 
@@ -306,7 +306,7 @@ public:
     // Same for initAnimBlendVectors: retail loads these before the constants
     // and globals of the expression they are in. Names from their use there:
     // the height the current jump or fall left the ground, and the collision
-    // sphere's radius, start height and lift for ScnRes_ResolveGroundHeight.
+    // sphere's radius, start height and lift for ScnColi_MoveOnGround.
     // getMoveSpeedScale: factor of the stick speed on a wall (runBattleMove).
     f32 getStartHeight() const { return field464; }
     // name-guess: stepAnimState's movement gate. Retail reads the height twice there, once through

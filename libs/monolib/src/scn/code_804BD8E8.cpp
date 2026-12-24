@@ -11,44 +11,39 @@
 #include "monolib/scn/ScnResWork.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-const f32 ScnRes_slopeCos45 = 0.7071f;
+const f32 ScnColi_slopeCos45 = 0.7071f;
 
-// Moves a standing character by `move` and resolves it against the scene: `pos` is the
-// foot position, and a sphere of radius t1 whose centre lies t1 + t5 above it is pushed out
-// of every hit on the way. t2 is the character's height, t3 how far below the feet the
-// ground is searched, t4 the smallest normal y that counts as walkable. Returns 1 when
-// the way was blocked.
-extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
-                                          s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5) {
-    ScnResAnchorArray.dir = ml::CVec3(*anchor);
-    ScnResHeightThreshold = t4;
-    ScnResMoveThreshold = t1;
-    ScnResGroundCrossFlag = 0;
-    ScnResCrossNotifyFlag = 0;
-    ScnResFlatCrossFlag = 0;
+s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32 include, s32 fineSteps,
+                               u32 alongNormal, f32 radius, f32 height, f32 drop, f32 walkableY, f32 lift) {
+    sScnColiMove.dir = ml::CVec3(*move);
+    sScnColiWalkableY = walkableY;
+    sScnColiRadius = radius;
+    sScnColiHasHitWall = 0;
+    sScnColiWasPushed = 0;
+    sScnColiIsEdgeBelow = 0;
 
-    f32 startTop = pos->y + t2;
-    ml::CVec3 move(*anchor);
+    f32 startTop = pos->y + height;
+    ml::CVec3 step(*move);
     ml::CVec3 start(*pos);
     f32 stepLen;
-    s32 steps = ScnRes_QuantizeVecSteps(move, &stepLen, pushMode, t1);
-    f32 radiusSq = t1 * t1;
+    s32 steps = ScnColi_SplitMove(step, &stepLen, fineSteps, radius);
+    f32 radiusSq = radius * radius;
     s32 crossed = 0;
 
-    for (s32 step = 0; step < steps; step++) {
-        pos->add(move);
+    for (s32 n = 0; n < steps; n++) {
+        pos->add(step);
         ml::CVec3 center(*pos);
-        center.y += t1 + t5;
-        sColiMoverState.beginColiPass(center, filterA, filterB, t1);
+        center.y += radius + lift;
+        sColiMoverState.beginColiPass(center, exclude, include, radius);
         if (sColiHitCount == 0) continue;
 
         s32 pushed = 0;
         ml::CVec3 push(0.0f, 0.0f, 0.0f);
         ml::CVec3 diff;
-        sScnIndexCount = 0;
-        sScnRmObjCounter = 0;
-        ScnResFlatCrossFlag = 0;
-        sScnResRefPosPtr = &center;
+        sScnColiPushCount = 0;
+        sScnColiFloorHitCount = 0;
+        sScnColiIsEdgeBelow = 0;
+        sScnColiCenter = &center;
 
         // Faces: along their normal.
         for (s32 i = 0; i < sColiHitCount; i++) {
@@ -57,18 +52,18 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
             f32 distSq = ml::CVec3::dot(diff, diff);
             if (distSq <= radiusSq) {
                 f32 dist = nw4r::math::FSqrt(distSq);
-                if (flag) {
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, t1 - dist);
+                if (alongNormal) {
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, radius - dist);
                     center += diff;
-                } else if (t4 < sColiHitList[i].normal.y) {
-                    center.y += diff.y * (1.0f / dist) * (t1 - dist);
+                } else if (walkableY < sColiHitList[i].normal.y) {
+                    center.y += diff.y * (1.0f / dist) * (radius - dist);
                 } else {
-                    ScnResCrossNotifyFlag = 1;
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, t1 - dist);
+                    sScnColiWasPushed = 1;
+                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, radius - dist);
                     center += diff;
-                    if (sColiHitList[i].normal.y < 0.0f) flag = 1;
+                    if (sColiHitList[i].normal.y < 0.0f) alongNormal = 1;
                 }
-                if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                if (!crossed) crossed = ScnColi_TestBlocked(i);
                 pushed++;
             }
         }
@@ -82,12 +77,12 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                     f32 distSq = ml::CVec3::dot(diff, diff);
                     if (distSq <= radiusSq) {
                         f32 dist = nw4r::math::FSqrt(distSq);
-                        f32 scale = (1.0f / dist) * (t1 - dist);
+                        f32 scale = (1.0f / dist) * (radius - dist);
                         diff *= scale;
                         center += diff;
-                        ScnResCrossNotifyFlag = 1;
+                        sScnColiWasPushed = 1;
                         pushed++;
-                        if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                        if (!crossed) crossed = ScnColi_TestBlocked(i);
                     }
                 } else {
                     diff.x = center.x - sColiHitList[i].pos.x;
@@ -95,14 +90,14 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                     f32 distSq = diff.x * diff.x + diff.z * diff.z;
                     if (distSq <= radiusSq) {
                         f32 dist = nw4r::math::FSqrt(distSq);
-                        f32 scale = (1.0f / dist) * (t1 - dist);
+                        f32 scale = (1.0f / dist) * (radius - dist);
                         diff.x *= scale;
                         diff.z *= scale;
                         center.x += diff.x;
                         center.z += diff.z;
-                        ScnResCrossNotifyFlag = 1;
+                        sScnColiWasPushed = 1;
                         pushed++;
-                        if (!crossed) crossed = ScnRes_DispatchCrossCb_EEEC(i);
+                        if (!crossed) crossed = ScnColi_TestBlocked(i);
                     }
                 }
             }
@@ -111,14 +106,14 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         if (pushed) {
             pos->x = center.x;
             pos->z = center.z;
-            pos->y = center.y - (t1 + t5);
+            pos->y = center.y - (radius + lift);
         }
     }
 
     // Do not end up behind a wall.
-    if (ScnResValidateCrossingEnabled) {
-        if (isSegmentBlocked(start + ml::CVec3(0.0f, 0.5f * t2, 0.0f),
-                             *pos + ml::CVec3(0.0f, 0.5f * t2, 0.0f), filterA, filterB)) {
+    if (sScnColiEdgeBlocking) {
+        if (isSegmentBlocked(start + ml::CVec3(0.0f, 0.5f * height, 0.0f),
+                             *pos + ml::CVec3(0.0f, 0.5f * height, 0.0f), exclude, include)) {
             ml::CVec3 moved = *pos - start;
             if (ml::CVec3::dot(moved, sColiHitList[0].normal) <= 0.0f) {
                 *pos = start;
@@ -127,35 +122,35 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     }
 
     // Search the ground from the top of the head.
-    f32 rayLen = -t2;
-    move.set(pos->x, pos->y + t2, pos->z);
-    if (anchor->y <= 0.0f && t3) {
-        rayLen += t3 - 0.05f;
-        if (startTop < move.y) rayLen += startTop - move.y;
-    } else if (startTop < move.y) {
-        f32 raised = move.y - startTop;
-        if (raised > 2.0f * anchor->y) rayLen -= raised;
+    f32 rayLen = -height;
+    step.set(pos->x, pos->y + height, pos->z);
+    if (move->y <= 0.0f && drop) {
+        rayLen += drop - 0.05f;
+        if (startTop < step.y) rayLen += startTop - step.y;
+    } else if (startTop < step.y) {
+        f32 raised = step.y - startTop;
+        if (raised > 2.0f * move->y) rayLen -= raised;
     }
-    sColiMoverState.updownRayPass(move, filterA, filterB, 1, rayLen, 0.0f);
+    sColiMoverState.updownRayPass(step, exclude, include, 1, rayLen, 0.0f);
     if (sColiHitCount != 0) {
         // The lowest ceiling above the feet, then the highest ground below it.
         f32 y = pos->y;
-        f32 ceiling = move.y;
+        f32 ceiling = step.y;
         bool hasCeiling = false;
         for (s32 i = 0; i < sColiHitCount; i++) {
             if (sColiHitList[i].normal.y < 0.0f && sColiHitList[i].pos.y > pos->y && sColiHitList[i].pos.y < ceiling) {
                 ceiling = sColiHitList[i].pos.y;
                 hasCeiling = true;
-                y = ceiling - t2;
+                y = ceiling - height;
             }
         }
         bool isLow = false;
-        if (hasCeiling && move.y - ceiling >= 0.5f * t2) isLow = true;
+        if (hasCeiling && step.y - ceiling >= 0.5f * height) isLow = true;
 
         bool hasGround = false;
         bool isWalkable = false;
         for (s32 i = 0; i < sColiHitCount; i++) {
-            if (sColiHitList[i].normal.y > 0.0f && move.y - sColiHitList[i].pos.y >= 0.5f * t2) {
+            if (sColiHitList[i].normal.y > 0.0f && step.y - sColiHitList[i].pos.y >= 0.5f * height) {
                 if (sColiHitList[i].pos.y < ceiling) {
                     if (hasGround) {
                         if (sColiHitList[i].pos.y > y) y = sColiHitList[i].pos.y;
@@ -163,7 +158,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                         y = sColiHitList[i].pos.y;
                         hasGround = true;
                     }
-                    if (sColiHitList[i].normal.y > t4) isWalkable = true;
+                    if (sColiHitList[i].normal.y > walkableY) isWalkable = true;
                 } else if (isLow) {
                     if (hasGround) {
                         if (sColiHitList[i].pos.y > y) y = sColiHitList[i].pos.y;
@@ -171,7 +166,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
                         y = sColiHitList[i].pos.y;
                         hasGround = true;
                     }
-                    if (sColiHitList[i].normal.y > t4) isWalkable = true;
+                    if (sColiHitList[i].normal.y > walkableY) isWalkable = true;
                 }
             }
         }
@@ -181,87 +176,74 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     return crossed;
 }
 
-// Begin a registration pass over the scene resources.
-s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int select, f32 radius) {
-    if (select != 0) {
-        sColiMoverState.beginColiPass(*offset, flags, mode, radius);
+s32 ScnColi_QuerySphere(const ml::CVec3* center, u32 exclude, int include, int frontOnly, f32 radius) {
+    if (frontOnly != 0) {
+        sColiMoverState.beginColiPass(*center, exclude, include, radius);
     } else {
-        sColiMoverState.beginLinkPass(*offset, flags, mode, radius);
+        sColiMoverState.beginLinkPass(*center, exclude, include, radius);
     }
     return sColiHitCount;
 }
 
-// Forward the segment-query pass to the collision manager and surface the
-// shared entry count.
-s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
-                  u32 flag) {
-    sColiMoverState.segVolumePass(*static_cast<const ml::CVec3*>(start), *static_cast<const ml::CVec3*>(end), filterA, filterB, flag);
+s32 ScnColi_QuerySegment(const ml::CVec3* start, const ml::CVec3* end, u32 exclude, u32 include,
+                                u32 allHits) {
+    sColiMoverState.segVolumePass(*start, *end, exclude, include, allHits);
     return sColiHitCount;
 }
 
-// Forward the vertical ray registration pass to the collision manager.
-s32 ScnRes_VertRayForward_E398(const void* pos, f32 rayLen, f32 yBound, u32 filterA, u32 mode, u32 flag) {
-    sColiMoverState.updownRayPass(*static_cast<const ml::CVec3*>(pos), filterA, mode, flag, rayLen, yBound);
+s32 ScnColi_QueryVertical(const ml::CVec3* pos, f32 rayLen, f32 minNormalY, u32 exclude, u32 include, u32 allHits) {
+    sColiMoverState.updownRayPass(*pos, exclude, include, allHits, rayLen, minNormalY);
     return sColiHitCount;
 }
 
-void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy,
+void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
                                  f32 sz) {
-    sColiMoverState.obbVolumePass(ctx, mtx, flagsA, flagsB, sx, sy, sz);
+    sColiMoverState.obbVolumePass(callback, mtx, exclude, include, sx, sy, sz);
 }
 
-// Run the mover ray pass variant, then project the tracked position when
-// any resource entry is active.
-s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,
-                            f32 yBound) {
-    sColiMoverState.updownRayFlag(*pos, filter, mode, rayLen, yBound);
+s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude, u32 include, f32 rayLen,
+                           f32 minNormalY) {
+    sColiMoverState.updownRayFlag(*pos, exclude, include, rayLen, minNormalY);
     if (sColiHitCount != 0) {
-        return ScnRes_ProjectTracked(out);
+        return ScnColi_CalcHitColor(color);
     }
     return 0;
 }
 
-
-
-
-
-s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
-    return sColiMoverState.launchRayScan(*static_cast<const ml::CVec3*>(from), *static_cast<const ml::CVec3*>(to));
+s32 ScnColi_IsHidden(const ml::CVec3* from, const ml::CVec3* to) {
+    return sColiMoverState.launchRayScan(*from, *to);
 }
 
-s32 ScnRes_Notify5Ptr_E470(void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
-                                      f32 yRange) {
-    return sColiMoverState.scanVertQuery(*static_cast<ml::CVec3*>(src), *static_cast<ml::CVec3*>(dst), angle, flagsA, flagsB, yOff, yRange);
+s32 ScnColi_GetGroundMotion(ml::CVec3* pos, ml::CVec3* motion, f32* angle, u32 exclude, u32 include, f32 rayLen,
+                           f32 minNormalY) {
+    return sColiMoverState.scanVertQuery(*pos, *motion, angle, exclude, include, rayLen, minNormalY);
 }
 
-u32 ScnRes_IsStateActive_E4A0() {
+u32 ScnColi_HasRayTables() {
     return sColiMoverState.hasRayTable();
 }
 
-s32 ScnRes_GetEntryCount_E4AC() {
+s32 ScnColi_GetHitCount() {
     return sColiHitCount;
 }
 
-// Copy the 12-byte header of resource entry [index] into dst.
-void ScnRes_CopyEntryHead(ml::CVec3* dst, int index) {
+void ScnColi_CopyHitPos(ml::CVec3* dst, int index) {
     *dst = sColiHitList[index].pos;
 }
 
-// Copy the 12-byte secondary header of resource entry [index] into dst.
-void ScnRes_CopyEntryMid(ml::CVec3* dst, int index) {
+void ScnColi_CopyHitNormal(ml::CVec3* dst, int index) {
     *dst = sColiHitList[index].normal;
 }
 
-ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 idx) { return &sColiHitList[idx].pos; }
+ml::CVec3* ScnColi_GetHitPos(u32 index) { return &sColiHitList[index].pos; }
 
-ml::CVec3* ScnRes_GetEntryHead2_E520(int index) {
+ml::CVec3* ScnColi_GetHitNormal(int index) {
     return &sColiHitList[index].normal;
 }
 
-s32 ScnRes_ProjThunk_E538(ml::CVec3* out) { return ScnRes_ProjectTracked(out); }
+s32 ScnColi_GetHitColor(ml::CVec3* color) { return ScnColi_CalcHitColor(color); }
 
-// Fetch the scale/pair table row referenced by resource entry [index].
-s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
+s32 ScnColi_GetHitScroll(f32* dst, s32 index) {
     u8 code = sColiHitList[index].tri->field_0x0F;
     if (code != 0) {
         s32 sel = code - 1;
@@ -273,26 +255,25 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
     return 0;
 }
 
-int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
+int ScnColi_AnyHitHasFlag(u32 flags) { return ScnColi_FindFlag(flags); }
 
-int ScnRes_EntryFlagThunk_E5A4(u32 flags, u32 index) { return ScnRes_IsEntryFlagged_EEAC(flags, index); }
+int ScnColi_HitHasFlag(u32 flags, u32 index) { return ScnColi_TestFlag(flags, index); }
 
-s32 ScnRes_TableByteThunk_E5A8(u32* dst, u32 mask, u32 index, u32 offset) {
-    return ScnRes_ReadTableByte_EDFC(dst, mask, index, offset);
+s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
+    return ScnColi_ReadAttribute(dst, mask, index, offset);
 }
 
-int ScnRes_HasHighFlagEntry_E5AC() {
-    return ScnRes_ScanFlaggedEntry_EE54(0x8000);
+int ScnColi_IsOutdoor() {
+    return ScnColi_FindFlag(0x8000);
 }
 
-int ScnRes_GetCrossFlagA_E5B8() { return ScnResGroundCrossFlag; }
+int ScnColi_HasHitWall() { return sScnColiHasHitWall; }
 
-int ScnRes_GetCrossFlagB_E5C0() { return ScnResCrossNotifyFlag; }
+int ScnColi_WasPushed() { return sScnColiWasPushed; }
 
-// Scan the resource entries for one whose info selects an enabled mask bit.
-s32 ScnRes_AnyEntryValued_E5C8() {
+s32 ScnColi_AnyHitOnVolume() {
     s32 count = sColiHitCount;
-    const ScnResourceEntry* entries = sColiHitList;
+    const ScnColiHit* entries = sColiHitList;
     for (; count > 0; --count) {
         if (entries->volumeId != 0) {
             return 1;
@@ -302,8 +283,8 @@ s32 ScnRes_AnyEntryValued_E5C8() {
     return 0;
 }
 
-int ScnRes_IsEntryValued_E604(int index) {
+int ScnColi_IsHitOnVolume(int index) {
     return sColiHitList[index].volumeId != 0;
 }
 
-void ScnRes_XCrossCbThunk_E628(s32 flag) { ScnRes_InstallCrossCb_F3B4(flag); }
+void ScnColi_SetEdgeBlocking(s32 enabled) { ScnColi_SelectBlockTest(enabled); }

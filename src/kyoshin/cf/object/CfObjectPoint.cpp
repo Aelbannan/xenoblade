@@ -146,9 +146,9 @@ void CfObjectPoint::setPosXZ(float x, float z) {
 
     if (gmScene == nullptr) {
         if (func_8049E51C(gmScene->mIdMan) != 0) {
-            if (ScnRes_VertRayForward_E398(&pos, 5.0f, 0.0f, 0, 0, 0) != 0) {
-                ScnRes_CopyEntryHead(&first, 0);
-                ScnRes_CopyEntryMid(&second, 0);
+            if (ScnColi_QueryVertical(&pos, 5.0f, 0.0f, 0, 0, 0) != 0) {
+                ScnColi_CopyHitPos(&first, 0);
+                ScnColi_CopyHitNormal(&second, 0);
                 pos = first;
             }
         }

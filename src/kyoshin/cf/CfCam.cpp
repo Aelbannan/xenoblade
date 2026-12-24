@@ -477,9 +477,9 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
     ml::CVec3 local_14;
     ml::CVec3 local_8(local_2c);
     local_8.y += 0.3f;
-    if (ScnRes_SegQueryForward_E348(unk164->getPosVector(), &local_8, 0,
+    if (ScnColi_QuerySegment(unk164->getPosVector(), &local_8, 0,
                       0x40000, 0) != 0) {
-        ScnRes_CopyEntryHead(&local_20, 0);
+        ScnColi_CopyHitPos(&local_20, 0);
         f32 h = 0.52f + local_20.y;
         if (local_2c.y < h) {
             local_2c.y = h;
@@ -493,9 +493,9 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
         if (f->getBit1_4EC() != 0 || testFollowFlag(0x40000) != 0) {
             local_8 = *unk164->getPosVector();
             local_8.y += 6.0f;
-            if (ScnRes_SegQueryForward_E348(unk164->getPosVector(), &local_8,
+            if (ScnColi_QuerySegment(unk164->getPosVector(), &local_8,
                               0, 0x40000, 0) != 0) {
-                ScnRes_CopyEntryHead(&local_20, 0);
+                ScnColi_CopyHitPos(&local_20, 0);
                 f32 h = 0.52f + local_20.y;
                 if (local_2c.y <= h) {
                     local_2c.y = h;
@@ -1967,7 +1967,7 @@ void cfCam_accumOffset(ml::CVec3* dst, const ml::CVec3* src, int flag, f32 scale
     }
 }
 // cfCam_aimOnCollide: distance-gated aim adjustment. Computes arg3 - arg2; when its
-// squared length is inside (c70, c74] a collision probe (ScnRes_SegQueryForward_E348, mask
+// squared length is inside (c70, c74] a collision probe (ScnColi_QuerySegment, mask
 // 0x4a03) runs, and on a hit arg3 is replaced: cfCam_seedProbeVec seeds two temp
 // vectors, the normalized difference is scaled by 0.1 and accumulated into v1,
 // then arg3 is overwritten with v1. Returns whether the probe hit.
@@ -1978,7 +1978,7 @@ int cf::CfCamFollow::aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3) {
     if (lenSq > 9.0f || lenSq < 1e-5f) {
         return 0;
     }
-    hit = ScnRes_SegQueryForward_E348(arg3, arg2, 0x4a03, 0, 0) != 0;
+    hit = ScnColi_QuerySegment(arg3, arg2, 0x4a03, 0, 0) != 0;
     if (hit != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
@@ -1991,8 +1991,8 @@ int cf::CfCamFollow::aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3) {
     return hit;
 }
 void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b) {
-    ScnRes_CopyEntryHead(a, 0);
-    ScnRes_CopyEntryMid(b, 0);
+    ScnColi_CopyHitPos(a, 0);
+    ScnColi_CopyHitNormal(b, 0);
 }
 // CfCamFollow::nop07C0: per-frame follow-camera position update. Clamps the aim (b)
 // against collision, applies the ground reset/correction to the eye (+0x34),
@@ -2152,7 +2152,7 @@ void cf::CfCamFollow::nop07C0(ml::CVec3* a, const ml::CVec3& b) {
 // register (camPadBit4Reg) decays +0x23C by cfCamVar_0p13f clamped at
 // lbl_eu_80666308; the movement register (camPadBit5Reg) then derives a
 // normalized direction (self+0x34 minus self+0x4C), probes it against
-// self+0x34 (ScnRes_SegQueryForward_E348, mask 0x4004a03) and - when clear - accumulates
+// self+0x34 (ScnColi_QuerySegment, mask 0x4004a03) and - when clear - accumulates
 // +0x23C by cfCamVar_0p13f clamped at lbl_eu_80666390. The +0x23C value is
 // cached in a local so the clamp compares the register value (retail shape).
 void cf::CfCamFollow::tuneZoomDist() {
@@ -2171,7 +2171,7 @@ void cf::CfCamFollow::tuneZoomDist() {
         ml::CVec3 tmp1 = field_0x34 - field_0x4C;
         VecMath_NormalizeInPlace(&tmp1);
         ml::CVec3 tmp3 = field_0x34 + (tmp1 * 1.0f);
-        int hit = ScnRes_SegQueryForward_E348(&tmp3, &field_0x34, 0x44a03, 0, 0) != 0;
+        int hit = ScnColi_QuerySegment(&tmp3, &field_0x34, 0x44a03, 0, 0) != 0;
         if (hit != 0) {
             return;
         }
@@ -2373,7 +2373,7 @@ void cf::CfCamFollow::postUpdate() {}
 // Retail cfCam_nopVirtFloat: empty body.
 void cf::CfCam::nopVirtFloat(float f) { (void)f; }
 // cfCam_probeCamPos: camera-position update. Probes arg1 against arg2
-// (ScnRes_SegQueryForward_E348, mask arg3); on a hit the shared 0x80570A50 / 0x80570A5C
+// (ScnColi_QuerySegment, mask arg3); on a hit the shared 0x80570A50 / 0x80570A5C
 // vec3s are seeded by cfCam_seedProbeVec. Then the per-frame object
 // (CTaskColiManager) is enumerated with ColiQuerySegment(obj, arg1, arg2, 5, 0);
 // when it returns non-null, v1/v2 snapshot the object's position/camera
@@ -2382,7 +2382,7 @@ void cf::CfCam::nopVirtFloat(float f) { (void)f; }
 // the shared vec3s are updated. Returns whether the probe hit or the
 // enumeration produced a result.
 int cfCam_probeCamPos(const ml::CVec3& arg1, const ml::CVec3& arg2, int arg3) {
-    int ret = ScnRes_SegQueryForward_E348(&arg1, &arg2, arg3, 0, 0);
+    int ret = ScnColi_QuerySegment(&arg1, &arg2, arg3, 0, 0);
     int probe = (int)(((unsigned int)(-ret) | (unsigned int)ret) >> 31);
     if (probe != 0) {
         cfCam_seedProbeVec(&cfCamProbeVec,
@@ -2413,7 +2413,7 @@ int cfCam_probeCamPos(const ml::CVec3& arg1, const ml::CVec3& arg2, int arg3) {
     return result;
 }
 int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
-    bool probe = ScnRes_VertRayForward_E398(out, lift, rayArg, probeArg, 0, 0) != 0;
+    bool probe = ScnColi_QueryVertical(out, lift, rayArg, probeArg, 0, 0) != 0;
     if (probe != 0) {
         cfCam_seedProbeVec(&cfCamProbeVec,
                       &cfCamProbeNormal);
@@ -2725,7 +2725,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
                 h += 0.1f;
             }
             if (!blocked) {
-                f32 dropLimit = ScnRes_slopeCos45;
+                f32 dropLimit = ScnColi_slopeCos45;
                 for (int i = 0; i < 8; i++) {
                     from = base;
                     base += fwd * 1.0f;
@@ -2937,7 +2937,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
             }
         } else if (fallMode != 0) {
             if (canAimFree() != 0) {
-                int hits = ScnRes_VertRayForward_E398(unk164->getPosVector(), -2.0f, 0.0f, 0x44A03, 0, 0);
+                int hits = ScnColi_QueryVertical(unk164->getPosVector(), -2.0f, 0.0f, 0x44A03, 0, 0);
                 if (hits > 0) {
                     blend = 0.02f;
                 }
@@ -2987,7 +2987,7 @@ ml::CVec3 cf::CfCamFollow::buildOffset(const ml::CVec3& dir, const ml::CVec3& an
     return res;
 }
 // cfCam_groundReset: collision-adjusted camera reset helper. Probes arg3 against
-// a copy of itself lowered by sCamGroundProbeOffsetY (ScnRes_SegQueryForward_E348, mask
+// a copy of itself lowered by sCamGroundProbeOffsetY (ScnColi_QuerySegment, mask
 // 0x40000). On a hit: v1/v2 are seeded by cfCam_seedProbeVec, arg4 takes v1 and
 // its y bumps by sCamGroundProbeOffsetY, the 0x80570A74 / 0x80570A80 globals are
 // refreshed, and when the CfGameManager state gate (8) is set the 0x90/0x120
@@ -2997,7 +2997,7 @@ int cf::CfCamFollow::groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* ar
     int result = 0;
     ml::CVec3 tmp(*arg2);
     tmp.y = tmp.y - sCamGroundProbeOffsetY;
-    if (ScnRes_SegQueryForward_E348(arg3, &tmp, 0, 0x40000, 0) != 0) {
+    if (ScnColi_QuerySegment(arg3, &tmp, 0, 0x40000, 0) != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
         cfCam_seedProbeVec(&v1, &v2);
@@ -3016,10 +3016,10 @@ int cf::CfCamFollow::groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* ar
     return result;
 }
 // cfCam_correctCamGround: follow-camera ground correction. Probes arg2 against the
-// copied target (ScnRes_SegQueryForward_E348, mask 0x4a03); on a hit it scans the probe
-// result list (ScnRes_GetEntryPtr_E50C/520), picks blended positions, and rewrites the
+// copied target (ScnColi_QuerySegment, mask 0x4a03); on a hit it scans the probe
+// result list (ScnColi_GetHitPos/520), picks blended positions, and rewrites the
 // out vector via CVec3::operator=. Later blocks handle the 0x40-flag snap and
-// the final downward ground clamp (ScnRes_VertRayForward_E398).
+// the final downward ground clamp (ScnColi_QueryVertical).
 int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset) {
 
     int row; // debug text line
@@ -3032,16 +3032,16 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     int useBlend = 1;
     bool above = out->y - arg2->y > 0.0f;
     int allowSnap = 0;
-    bool hit = ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x4a03, 0, 0) != 0;
+    bool hit = ScnColi_QuerySegment(arg2, &copyE0, 0x4a03, 0, 0) != 0;
 
     if (hit) {
         cfCam_seedProbeVec(&vD4, &vC8);
-        ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x4a03, 0, 1);
-        ScnRes_GetEntryCount_E4AC(); // retail calls it once here and drops the result
+        ScnColi_QuerySegment(arg2, &copyE0, 0x4a03, 0, 1);
+        ScnColi_GetHitCount(); // retail calls it once here and drops the result
         int i;
-        for (i = 0, row = 0x80; i < ScnRes_GetEntryCount_E4AC(); row += 0x10, i++) {
-            ml::CVec3* pos = ScnRes_GetEntryPtr_E50C(i);
-            ml::CVec3* info = ScnRes_GetEntryHead2_E520(i);
+        for (i = 0, row = 0x80; i < ScnColi_GetHitCount(); row += 0x10, i++) {
+            ml::CVec3* pos = ScnColi_GetHitPos(i);
+            ml::CVec3* info = ScnColi_GetHitNormal(i);
             if (above && info->y < -0.9f) {
                 useBlend = 0;
             }
@@ -3058,7 +3058,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     if (hit && this->testFollowFlag(0x4040) != 0) {
-        bool blocked = ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x44a03, 0, 0) != 0;
+        bool blocked = ScnColi_QuerySegment(arg2, &copyE0, 0x44a03, 0, 0) != 0;
         if (!blocked && field_0x180.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(unk164);
             if (actor != 0 && actor->getAnimTarget() != 0) {
@@ -3101,16 +3101,16 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     if (!hit || allowSnap != 0) {
-        if (ScnRes_RegPassSelect_E2E8(out, 0x4a03, 0, 1, cfCamVar_0p5f) != 0) {
+        if (ScnColi_QuerySphere(out, 0x4a03, 0, 1, cfCamVar_0p5f) != 0) {
             ml::CVec3 snapA4;
             ml::CVec3 snap98;
-            ScnRes_CopyEntryHead(&snapA4, 0);
-            ScnRes_CopyEntryMid(&snap98, 0);
+            ScnColi_CopyHitPos(&snapA4, 0);
+            ScnColi_CopyHitNormal(&snap98, 0);
             int ok = 1;
             if (this->testFollowFlag(0x40) == 0) {
                 if (above && snap98.y < -0.999f) {
                     ok = 0;
-                } else if (ScnRes_GetEntryCount_E4AC() >= 2
+                } else if (ScnColi_GetHitCount() >= 2
                            && ml::math::abs(snap98.x) >= 0.999f) {
                     ok = 0;
                 }
@@ -3129,11 +3129,11 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     // Final downward ground clamp: lower the out height when the probe
     // reports ground above it.
     f32 lift = cfCamVar_0p5f - 0.005f;
-    if (ScnRes_VertRayForward_E398(out, -lift, ScnRes_slopeCos45, 0x44a03, 0, 0) != 0) {
+    if (ScnColi_QueryVertical(out, -lift, ScnColi_slopeCos45, 0x44a03, 0, 0) != 0) {
         ml::CVec3 clamp8C;
         ml::CVec3 clamp80;
-        ScnRes_CopyEntryHead(&clamp8C, 0);
-        ScnRes_CopyEntryMid(&clamp80, 0);
+        ScnColi_CopyHitPos(&clamp8C, 0);
+        ScnColi_CopyHitNormal(&clamp80, 0);
         if (clamp80.y > 0.8f && clamp8C.y + lift > out->y) {
             out->y = clamp8C.y + lift;
         }

@@ -164,12 +164,12 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
 
     u8* animA = this->mAnimAData;
     if (animA != 0) {
-        u16 off = *(const u16*)(animA - 0xa);
+        u16 off = ((const CSchedEmitterParams*)animA)[-1].mExtOffset;
         this->mAnimAExt = off ? base + off : 0;
     }
     u8* slots = this->mSlotsData;
     if (slots != 0) {
-        u16 off = *(const u16*)(slots - 0x4);
+        u16 off = ((const CSchedSlotsParams*)slots)[-1].mQuadOffset;
         this->mQuadData = off ? base + off : 0;
     }
 
@@ -193,7 +193,7 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
     }
 
     if (this->mAnimAData != 0) {
-        u32 v = this->mAnimAData ? this->mAnimAData[-0x10] : 0;
+        u32 v = CSchedEmitterParams::getBindType(this->mAnimAData);
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
         this->mObjFlags.mEmitType = b;
     }
@@ -203,16 +203,16 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
     }
 
     this->mLink0.setup(sched,
-                  this->mAnimAData ? this->mAnimAData[-0x10] : 0,
-                  this->mAnimAData ? (const char*)(this->mAnimAData - 8) : 0,
+                  CSchedEmitterParams::getBindType(this->mAnimAData),
+                  CSchedEmitterParams::getName(this->mAnimAData),
                   this->mType == 0xe);
     this->mLink1.setup(sched,
-                  this->mAnimBData ? this->mAnimBData[-0x10] : 0,
-                  this->mAnimBData ? (const char*)(this->mAnimBData - 8) : 0,
+                  CSchedEmitterParams::getBindType(this->mAnimBData),
+                  CSchedEmitterParams::getName(this->mAnimBData),
                   this->mType == 0xe);
 
     if (this->mSlotsData != 0) {
-        this->mBlendMode = this->mSlotsData ? this->mSlotsData[-1] : 0;
+        this->mBlendMode = CSchedSlotsParams::getBlendMode(this->mSlotsData);
     }
     if (this->mBlendMode >= 6 && this->mBlendMode <= 10) {
         this->mObjFlags.mBit10 = 1;
@@ -224,11 +224,11 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
     if (this->mPosDirData != 0) {
-        this->mRotOrder = CERot_RemapIndex(this->mPosDirData ? this->mPosDirData[-0x1c] : 2);
+        this->mRotOrder = CERot_RemapIndex(CSchedPosDirParams::getRotOrder(this->mPosDirData));
     }
     if (this->mQuadData != 0) {
-        this->mTexWrap0 = this->mQuadData ? this->mQuadData[-8] : 0;
-        this->mTexWrap1 = this->mQuadData ? this->mQuadData[-7] : 0;
+        this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mQuadData);
+        this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mQuadData);
     }
     this->mNodeHead.EffFxStoreNodeParams(sched, this);
     return 1;
@@ -270,7 +270,7 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
     f32 factor = this->getSpawnFactor();
     const u8* anim = this->mAnimAData;
     u16 count = this->mSpawn.mCount * factor;
-    u8 mode = anim ? anim[-0xe] : 0;
+    u8 mode = CSchedEmitterParams::getShape(anim);
     bool isPair = mode == 7;
     for (i = 0; i < count; i++) {
         EffSrc3 src;
@@ -327,13 +327,13 @@ void CEffectObj::EffObj_Update(f32 delta) {
             this->mAnimA.advance(this->mAnimAData, this->mFrameDelta, this->mSchedule);
             this->mAnimB.advance(this->mAnimBData, this->mFrameDelta, this->mSchedule);
             this->mSpawn.advance(this->mSpawnData, this->mFrameDelta, this->mSchedule);
-            if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
+            if (CSchedRandVecParams::isShared(this->mRandVecData)) {
                 this->mRandVec.advance(this->mRandVecData, this->mFrameDelta, this->mSchedule);
             }
-            if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
+            if (CSchedPosDirParams::isShared(this->mPosDirData)) {
                 this->mPosDir.advance(this->mPosDirData, this->mFrameDelta, this->mSchedule);
             }
-            if (this->mColorData ? this->mColorData[-0x18] : 0) {
+            if (CSchedColorParams::isShared(this->mColorData)) {
                 this->mColor.advance(this->mColorData, this->mFrameDelta, this->mSchedule);
             }
         }
@@ -380,15 +380,15 @@ void CEffectObj::EffObj_Update(f32 delta) {
             this->mAnimB.advance(this->mAnimBData, 1.0f, this->mSchedule);
             this->mSpawn.mFrame = time - 1.0f;
             this->mSpawn.advance(this->mSpawnData, 1.0f, this->mSchedule);
-            if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
+            if (CSchedRandVecParams::isShared(this->mRandVecData)) {
                 this->mRandVec.mFrame = time - 1.0f;
                 this->mRandVec.advance(this->mRandVecData, 1.0f, this->mSchedule);
             }
-            if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
+            if (CSchedPosDirParams::isShared(this->mPosDirData)) {
                 this->mPosDir.mFrame = time - 1.0f;
                 this->mPosDir.advance(this->mPosDirData, 1.0f, this->mSchedule);
             }
-            if (this->mColorData ? this->mColorData[-0x18] : 0) {
+            if (CSchedColorParams::isShared(this->mColorData)) {
                 this->mColor.mFrame = time - 1.0f;
                 this->mColor.advance(this->mColorData, 1.0f, this->mSchedule);
             }
@@ -513,36 +513,23 @@ void CEffectObj::EffObj_StepNode() {
     this->mTime += this->mFrameDelta;
 }
 
-// EffSys_RebindSceneLinks: update both scene-bind links (0x4c and 0x94) for a scene
-// change. The per-link state is a flag byte 0xd before the bound entry
-// blob (mAnimAData / mAnimBData): forced to 3 when `force` is set, bit 1 selects CLytBind::refreshMatrix, bit 0 selects CLytBind::refreshTrans, and
-// a non-positive mFrameDelta clears the second link's state. Returns 1 when
-// both links resolve.
-// node is the pooled chain element whose matrix the CLytBind refresh helpers read (cf. EffFxAccumSubObjDir in code_804CC2B8.cpp).
+// Moves both binds along with the scene: the bone of the emitter and that of its target. The
+// parameters of each say what is refreshed, `force` refreshes all of it, and a stopped effect
+// leaves the target alone. `node` is the node a child effect spawns from. Returns 1 when both
+// binds have something to follow.
 s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
-    s32 state;
-    u8* bound = this->mAnimAData;
-    if (bound != 0) {
-        state = bound[-0xd];
-    } else {
-        state = 0;
-    }
-    if (force != 0) state = 3;
+    s32 state = CSchedEmitterParams::getRefresh(this->mAnimAData);
+    if (force != 0) state = SCHED_REFRESH_ALL;
     this->mLink0.refreshPlayer();
-    if (state & 2) this->mLink0.refreshMatrix(node);
-    if (state & 1) this->mLink0.refreshTrans(node);
+    if (state & SCHED_REFRESH_MATRIX) this->mLink0.refreshMatrix(node);
+    if (state & SCHED_REFRESH_TRANS) this->mLink0.refreshTrans(node);
 
-    bound = this->mAnimBData;
-    if (bound != 0) {
-        state = bound[-0xd];
-    } else {
-        state = 0;
-    }
+    state = CSchedEmitterParams::getRefresh(this->mAnimBData);
     if (this->mFrameDelta <= 0.0f) state = 0;
-    if (force != 0) state = 3;
+    if (force != 0) state = SCHED_REFRESH_ALL;
     this->mLink1.refreshPlayer();
-    if (state & 2) this->mLink1.refreshMatrix(node);
-    if (state & 1) this->mLink1.refreshTrans(node);
+    if (state & SCHED_REFRESH_MATRIX) this->mLink1.refreshMatrix(node);
+    if (state & SCHED_REFRESH_TRANS) this->mLink1.refreshTrans(node);
 
     s32 result = 0;
     if (this->mLink0.canResolveTarget() && this->mLink1.canResolveTarget()) {
@@ -564,10 +551,10 @@ static inline void setDirection(ml::CVec3& dir, const ml::CVec3& to, const ml::C
 // the ground below it.
 static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, const CSchedAnimEmitter& item,
                                const ml::CMat34& mtx, bool isGround) {
-    s32 mode = anim ? anim[-0xe] : 0;
-    s32 scale = anim ? *(const u16*)(anim - 0xc) : 100;
+    s32 mode = CSchedEmitterParams::getShape(anim);
+    s32 fill = CSchedEmitterParams::getFill(anim);
     ml::CVec3 ofs;
-    obj->PickEmitVec(&ofs, mode, scale, &item.mExtent, obj->mSchedule->getScale());
+    obj->PickEmitVec(&ofs, mode, fill, &item.mExtent, obj->mSchedule->getScale());
     pos = mtx * ofs;
     if (isGround) {
         f32 height;
@@ -576,8 +563,8 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, 
         } else {
             height = 2.0f * ofs.y;
         }
-        if (ScnRes_VertRayForward_E398(&pos, -height, 0.0f, 0x4801, 0, 0)) {
-            ScnRes_CopyEntryHead(&pos, 0);
+        if (ScnColi_QueryVertical(&pos, -height, 0.0f, 0x4801, 0, 0)) {
+            ScnColi_CopyHitPos(&pos, 0);
         } else {
             pos.y -= height;
         }
@@ -602,15 +589,15 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
         obj->mAnimB.advance(obj->mAnimBData, 0.0f, obj->mSchedule);
         obj->mSpawn.mFrame = time - 1.0f;
         obj->mSpawn.advance(obj->mSpawnData, 0.0f, obj->mSchedule);
-        if (obj->mRandVecData ? obj->mRandVecData[-0x1c] : 0) {
+        if (CSchedRandVecParams::isShared(obj->mRandVecData)) {
             obj->mRandVec.mFrame = time - 1.0f;
             obj->mRandVec.advance(obj->mRandVecData, 0.0f, obj->mSchedule);
         }
-        if (obj->mPosDirData ? obj->mPosDirData[-0x19] : 0) {
+        if (CSchedPosDirParams::isShared(obj->mPosDirData)) {
             obj->mPosDir.mFrame = time - 1.0f;
             obj->mPosDir.advance(obj->mPosDirData, 0.0f, obj->mSchedule);
         }
-        if (obj->mColorData ? obj->mColorData[-0x18] : 0) {
+        if (CSchedColorParams::isShared(obj->mColorData)) {
             obj->mColor.mFrame = time - 1.0f;
             obj->mColor.advance(obj->mColorData, 0.0f, obj->mSchedule);
         }
@@ -619,7 +606,7 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
     SrcMtx data;
     calcEmitPos(data.mPos, obj, obj->mAnimAData, obj->mAnimA, m1, obj->mType == 0xe);
     calcEmitPos(data.mTarget, obj, obj->mAnimBData, obj->mAnimB, m2, false);
-    if ((obj->mAnimBData ? obj->mAnimBData[-0xe] : 0) != 1) {
+    if (CSchedEmitterParams::getShape(obj->mAnimBData) != 1) {
         setDirection(data.mDir, data.mTarget, data.mPos);
     } else {
         setDirection(data.mDir, m2.getTranslation(), m1.getTranslation());
@@ -631,8 +618,8 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
 
 // Fills `out` with a random vector: none (modes 1 and 7), along the direction (0), in a box (2),
 // on an arc (4) or on a cylinder (3).
-void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos) {
-    f32 radius = 1.0f - emitScale / 100.0f;
+void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos) {
+    f32 radius = 1.0f - fill / 100.0f;
     switch (mode) {
     case 7:
     case 1:

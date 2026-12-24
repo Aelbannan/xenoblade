@@ -178,17 +178,17 @@ void CfCamEvent::frameDriver() {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
             // follow hook.
-            if (ScnRes_VertRayForward_E398(&pos, 2.0f, 0.0f, 0, 0x00040000, 0) != 0) {
+            if (ScnColi_QueryVertical(&pos, 2.0f, 0.0f, 0, 0x00040000, 0) != 0) {
                 ml::CVec3 probe1;
-                ScnRes_CopyEntryHead(&probe1, 0);
+                ScnColi_CopyHitPos(&probe1, 0);
                 f32 minY = probe1.y + sCamGroundProbeOffsetY;
                 if (pos.y < minY) {
                     pos.y = minY;
                 }
             }
-            if (ScnRes_VertRayForward_E398(&aim, 3.0f, 0.0f, 0, 0x00040000, 0) != 0) {
+            if (ScnColi_QueryVertical(&aim, 3.0f, 0.0f, 0, 0x00040000, 0) != 0) {
                 ml::CVec3 probe2;
-                ScnRes_CopyEntryHead(&probe2, 0);
+                ScnColi_CopyHitPos(&probe2, 0);
                 f32 minY = 0.1f + probe2.y;
                 if (aim.y < minY) {
                     aim.y = minY;

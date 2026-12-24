@@ -269,13 +269,13 @@ void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
         VecMath_GroundProbeDown(pos, &probe, filter, scale, 0.0f);
 
         // Probe down from the hit point...
-        int found = ScnRes_VertRayForward_E398(&probe, -0.5f, 0.7071f, 0, 0x40000, 0);
+        int found = ScnColi_QueryVertical(&probe, -0.5f, 0.7071f, 0, 0x40000, 0);
         if (found != 0) {
-            ScnRes_CopyEntryHead(&hitPos, 0);
-            ScnRes_CopyEntryMid(&normal, 0);
+            ScnColi_CopyHitPos(&hitPos, 0);
+            ScnColi_CopyHitNormal(&normal, 0);
             // ...then re-probe from a lifted copy of the hit point.
             ml::CVec3 lifted = probe + ml::CVec3(0.0f, 0.19f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&lifted, -1.3900001f, 0.7071f, 0x44a05, 0, 0)) {
+            if (ScnColi_QueryVertical(&lifted, -1.3900001f, 0.7071f, 0x44a05, 0, 0)) {
                 found = 0;
             }
         }

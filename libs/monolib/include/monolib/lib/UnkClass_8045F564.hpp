@@ -9,31 +9,23 @@
 // (name-guess)
 class CLayoutRegion{
 public:
-    mtl::ALLOC_HANDLE unk0; // region
-    MEMiHeapHead* unk4;     // frame heap in the region, may be null
-    u32 unk8;               // address range of the blocks
-    u32 unkC;
+    mtl::ALLOC_HANDLE mHandle; // region
+    MEMiHeapHead* mFrmHeap;    // frame heap in the region, may be null
+    u32 mRangeStart;           // addresses of the blocks that layoutFreeCallback gives back (name-guess: never set)
+    u32 mRangeEnd;
 
     CLayoutRegion();
     ~CLayoutRegion();
 
-    CLayoutRegion& operator=(const CLayoutRegion& rhs) {
-        unk0 = rhs.unk0;
-        unk4 = rhs.unk4;
-        unk8 = rhs.unk8;
-        unkC = rhs.unkC;
-        return *this;
-    }
-
-    void createRegion(int, int, const char*, int);
+    void createRegion(int size, int frmHeapSize, const char* name, int fromTail);
     void deleteRegion();
     void clearFrmHeap();
     void validateHeap();
 
     // name-guess. The free size is asked for but not used, as in validateHeap (a debug check, presumably).
     void* allocFromFrmHeap(u32 size) {
-        void* pBlock = MEMAllocFromFrmHeapEx(unk4, size, 4);
-        MEMGetAllocatableSizeForFrmHeapEx(unk4, 4);
+        void* pBlock = MEMAllocFromFrmHeapEx(mFrmHeap, size, 4);
+        MEMGetAllocatableSizeForFrmHeapEx(mFrmHeap, 4);
         return pBlock;
     }
 };
@@ -41,8 +33,8 @@ public:
 // While one exists, layout memory comes from its region. (name-guess)
 class CLayoutRegionScope{
 public:
-    CLayoutRegion* unk0;
+    CLayoutRegion* mRegion;
 
-    CLayoutRegionScope(CLayoutRegion* unkClass);
+    CLayoutRegionScope(CLayoutRegion* region);
     ~CLayoutRegionScope();
 };

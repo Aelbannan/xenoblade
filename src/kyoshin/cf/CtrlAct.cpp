@@ -6,7 +6,7 @@
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 // harness_catalog.hpp pulls CTaskGameEff.hpp -> CfObjectImplMove/Walker.hpp,
-// whose C++-linkage typed __ct__16CfEnumListHolderFv / ScnRes_VertRayForward_E398 decls clash with the
+// whose C++-linkage typed __ct__16CfEnumListHolderFv / ScnColi_QueryVertical decls clash with the
 // canonical extern "C" forms in CtrlMoveBase.hpp / CtrlPc.hpp. Hide them for
 // this TU (our call sites use the canonical extern "C" ABI).
 #include "kyoshin/harness_catalog.hpp"
@@ -914,8 +914,8 @@ inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
     if (this->probeTargetReset(&pos, 1) == 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x4a05, 0, 0) != 0) {
-            if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
+        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
+            if (((ml::CVec3*)ScnColi_GetHitNormal(0))->y > 0.0f) {
                 missing = false;
             }
         }
@@ -930,8 +930,8 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
     if (this->checkBlockedProbe() != 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x44a05, 0, 0) != 0) {
-            if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(0))->y > 0.0f) {
+        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0) {
+            if (((ml::CVec3*)ScnColi_GetHitNormal(0))->y > 0.0f) {
                 missing = false;
             }
         }
@@ -1643,24 +1643,24 @@ int cf::CtrlAct::isMoveBlocked() {
             f32 cos = nw4r::math::CosRad(this->mFieldC);
             f32 sin = nw4r::math::SinRad(this->mFieldC);
             ml::CVec3 pos = *this->mPlayer->getPosVector() + ml::CVec3(sin, 0.0f, cos);
-            if (ScnRes_VertRayForward_E398(&pos, 4.0f, ScnRes_slopeCos45, 0x4a11, 0, 1) != 0) {
+            if (ScnColi_QueryVertical(&pos, 4.0f, ScnColi_slopeCos45, 0x4a11, 0, 1) != 0) {
                 // Highest walkable entry under the next step.
                 int best = -1;
                 f32 bestY = -1e+06f;
-                for (u32 i = 0; i < (u32)ScnRes_GetEntryCount_E4AC(); i++) {
-                    if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(i))->y >= 0.0f &&
-                        bestY < ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y) {
-                        bestY = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y;
+                for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
+                    if (((ml::CVec3*)ScnColi_GetHitNormal(i))->y >= 0.0f &&
+                        bestY < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
+                        bestY = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
                         best = i;
                     }
                 }
-                if (best >= 0 && ScnRes_EntryFlagThunk_E5A4(0x40000, best) != 0) {
+                if (best >= 0 && ScnColi_HitHasFlag(0x40000, best) != 0) {
                     // Next entry below it: a drop of more than 0.1 doesn't block.
                     f32 low = bestY - 100.0f;
-                    for (int i = 0; i < ScnRes_GetEntryCount_E4AC(); i++) {
-                        if (best != i && bestY > ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y &&
-                            low < ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y) {
-                            low = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y;
+                    for (int i = 0; i < ScnColi_GetHitCount(); i++) {
+                        if (best != i && bestY > ((ml::CVec3*)ScnColi_GetHitPos(i))->y &&
+                            low < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
+                            low = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
                         }
                     }
                     if (bestY - low > 0.1f) {
@@ -1691,30 +1691,30 @@ int cf::CtrlAct::testHeightGap(int flag) {
         y = this->mPlayer->getPosVector()->y + 2.0f;
         f32 sin = nw4r::math::SinRad(this->mFieldC);
         ml::CVec3 local(this->mPlayer->getPosVector()->x + 0.8f * sin, y, z);
-        if (ScnRes_VertRayForward_E398(&local, -13.0f, ScnRes_slopeCos45, 0x4a05, 0, 1) != 0) {
+        if (ScnColi_QueryVertical(&local, -13.0f, ScnColi_slopeCos45, 0x4a05, 0, 1) != 0) {
             f32 bestY = -1e+06f;
             int best = -1;
             // Retail scans with an unsigned counter here.
-            for (u32 i = 0; i < (u32)ScnRes_GetEntryCount_E4AC(); i++) {
-                if (bestY < ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y) {
-                    bestY = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y;
+            for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
+                if (bestY < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
+                    bestY = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
                     best = i;
                 }
             }
             if (best >= 0) {
-                if (((ml::CVec3*)ScnRes_GetEntryHead2_E520(best))->y < 0.0f) {
+                if (((ml::CVec3*)ScnColi_GetHitNormal(best))->y < 0.0f) {
                     f32 py = this->mPlayer->getPosVector()->y;
                     if (bestY <= py) {
                         return 1;
                     }
                 }
                 this->mField74 |= 2;
-                if (ScnRes_EntryFlagThunk_E5A4(0x40000, best) != 0) {
+                if (ScnColi_HitHasFlag(0x40000, best) != 0) {
                     f32 low = bestY - 100.0f;
-                    for (int i = 0; i < ScnRes_GetEntryCount_E4AC(); i++) {
-                        if (best != i && bestY > ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y
-                            && low < ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y) {
-                            low = ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))->y;
+                    for (int i = 0; i < ScnColi_GetHitCount(); i++) {
+                        if (best != i && bestY > ((ml::CVec3*)ScnColi_GetHitPos(i))->y
+                            && low < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
+                            low = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
                         }
                     }
                     if (bestY - low > target->field508) {
@@ -1723,7 +1723,7 @@ int cf::CtrlAct::testHeightGap(int flag) {
                     }
                 }
             }
-            if (ScnRes_EntryFlagThunk_E5A4(0x20000, best) != 0) {
+            if (ScnColi_HitHasFlag(0x20000, best) != 0) {
                 if ((target->field4EC & 0x100) == 0) {
                     this->mField74 |= 4;
                     return 1;
@@ -1952,7 +1952,7 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
             y = this->mPlayer->getPosVector()->y + 2.0f;
             f32 sin = nw4r::math::SinRad(this->mFieldC);
             ml::CVec3 ahead(this->mPlayer->getPosVector()->x + 0.5f * sin, y, z);
-            if (ScnRes_VertRayForward_E398(&ahead, -13.0f, ScnRes_slopeCos45, 0x4a11, 0, 0) == 0) {
+            if (ScnColi_QueryVertical(&ahead, -13.0f, ScnColi_slopeCos45, 0x4a11, 0, 0) == 0) {
                 this->mField14 = 0.0f;
             } else if (this->mField74 & 0x800) {
                 this->mField14 = 0.0f;

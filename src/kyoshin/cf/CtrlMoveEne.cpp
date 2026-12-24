@@ -279,17 +279,17 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                         f32 floorY = obj->getPosVector()->y - 20.0f;
                                         f32 ceilingY = 3.0f + obj->getPosVector()->y;
                                         int found = 0;
-                                        for (int i = 0; i < ScnRes_GetEntryCount_E4AC(); i++) {
-                                            if (ScnRes_GetEntryHead2_E520(i)->y < 0.0f) {
-                                                ml::CVec3* hit = ScnRes_GetEntryPtr_E50C(i);
+                                        for (int i = 0; i < ScnColi_GetHitCount(); i++) {
+                                            if (ScnColi_GetHitNormal(i)->y < 0.0f) {
+                                                ml::CVec3* hit = ScnColi_GetHitPos(i);
                                                 if (hit->y > obj->getPosVector()->y && hit->y < ceilingY) {
                                                     ceilingY = hit->y;
                                                 }
                                             }
                                         }
-                                        for (int i = 0; i < ScnRes_GetEntryCount_E4AC(); i++) {
-                                            if (ScnRes_GetEntryHead2_E520(i)->y > 0.0f) {
-                                                ml::CVec3* hit = ScnRes_GetEntryPtr_E50C(i);
+                                        for (int i = 0; i < ScnColi_GetHitCount(); i++) {
+                                            if (ScnColi_GetHitNormal(i)->y > 0.0f) {
+                                                ml::CVec3* hit = ScnColi_GetHitPos(i);
                                                 if (hit->y > floorY && hit->y < ceilingY) {
                                                     found = 1;
                                                     floorY = hit->y;
@@ -773,29 +773,29 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
             int found = 0;
             int any = 0;
             int sel;
-            for (u32 i = 0; i < (u32)ScnRes_GetEntryCount_E4AC(); i++) {
-                if (ScnRes_GetEntryHead2_E520(i)->y >= 0.0f) {
+            for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
+                if (ScnColi_GetHitNormal(i)->y >= 0.0f) {
                     any = 1;
-                    if (ScnRes_EntryFlagThunk_E5A4(0x40000, i) != 0) {
-                        if (hi >= ScnRes_GetEntryPtr_E50C(i)->y) {
+                    if (ScnColi_HitHasFlag(0x40000, i) != 0) {
+                        if (hi >= ScnColi_GetHitPos(i)->y) {
                             sel = i;
                             found = 1;
-                            hi = ScnRes_GetEntryPtr_E50C(i)->y;
+                            hi = ScnColi_GetHitPos(i)->y;
                         }
                     } else {
-                        f32 height = ml::math::abs(ScnRes_GetEntryPtr_E50C(i)->y - center->y);
+                        f32 height = ml::math::abs(ScnColi_GetHitPos(i)->y - center->y);
                         if (best >= height) {
                             best = height;
-                            lo = ScnRes_GetEntryPtr_E50C(i)->y;
+                            lo = ScnColi_GetHitPos(i)->y;
                         }
                     }
                 }
             }
             if (found && hi >= lo) {
                 f32 low = hi - 100.0f;
-                for (int j = 0; j < ScnRes_GetEntryCount_E4AC(); j++) {
-                    if (sel != j && hi > ScnRes_GetEntryPtr_E50C(j)->y && low < ScnRes_GetEntryPtr_E50C(j)->y) {
-                        low = ScnRes_GetEntryPtr_E50C(j)->y;
+                for (int j = 0; j < ScnColi_GetHitCount(); j++) {
+                    if (sel != j && hi > ScnColi_GetHitPos(j)->y && low < ScnColi_GetHitPos(j)->y) {
+                        low = ScnColi_GetHitPos(j)->y;
                     }
                 }
                 f32 span = hi - low;
@@ -930,11 +930,11 @@ void cf::CtrlMoveEne::CheckActorState(
                 int fall = 1;
                 ml::CVec3 dir(s, 1.0f, c);
                 if (probeFloor(*obj->getPosVector() + dir, -8.0f, 0x4A11, 0) != 0 &&
-                    ScnRes_GetEntryHead2_E520(0)->y > 0.0f) {
+                    ScnColi_GetHitNormal(0)->y > 0.0f) {
                     fall = 0;
                 }
                 if ((mMoveFlags & 0x200u) != 0 && fall == 0) {
-                    f32 ground = ScnRes_GetEntryPtr_E50C(0)->y;
+                    f32 ground = ScnColi_GetHitPos(0)->y;
                     if (obj->getPosVector()->y - ground >= 1.1f) {
                         fall = 1;
                     }
@@ -947,7 +947,7 @@ void cf::CtrlMoveEne::CheckActorState(
                     }
                     mpDataPtr->setMoveRate(0.0f);
                 } else if ((mMoveFlags & 0x100u) != 0 &&
-                           ScnRes_GetEntryHead2_E520(0)->y < 0.89f) {
+                           ScnColi_GetHitNormal(0)->y < 0.89f) {
                     mpDataPtr->setMoveRate(0.0f);
                 }
             }

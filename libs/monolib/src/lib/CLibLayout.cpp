@@ -101,10 +101,10 @@ bool CLibLayout::wkStandbyLogout() {
 void* CLibLayout::layoutAllocCallback(MEMAllocator* pAllocator, u32 size) {
     mtl::ALLOC_HANDLE handle = spInstance->mAllocHandle;
     if (!spInstance->mCurrentRegions.empty()) {
-        if (spInstance->mCurrentRegions.back()->unk4 != nullptr) {
+        if (spInstance->mCurrentRegions.back()->mFrmHeap != nullptr) {
             return spInstance->mCurrentRegions.back()->allocFromFrmHeap(size);
         }
-        handle = spInstance->mCurrentRegions.back()->unk0;
+        handle = spInstance->mCurrentRegions.back()->mHandle;
     }
     return mtl::MemManager::allocate_head(handle, size, pAllocator->heapParam1);
 }
@@ -120,8 +120,8 @@ void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
     }
 
     for (u32 i = 0; i < spInstance->mRegionCount; i++) {
-        if (spInstance->mRegions[i]->unk8 <= (u32)pBlock &&
-            spInstance->mRegions[i]->unkC > (u32)pBlock) {
+        if (spInstance->mRegions[i]->mRangeStart <= (u32)pBlock &&
+            spInstance->mRegions[i]->mRangeEnd > (u32)pBlock) {
             if (pBlock != nullptr) {
                 mtl::MemManager::deallocate(pBlock);
             }
@@ -131,7 +131,7 @@ void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
 }
 
 CLayoutRegion::CLayoutRegion()
-    : unk0(mtl::INVALID_HANDLE), unk4(nullptr), unk8(0), unkC(0) {}
+    : mHandle(mtl::INVALID_HANDLE), mFrmHeap(nullptr), mRangeStart(0), mRangeEnd(0) {}
 
 inline void CLibLayout::removeRegion(CLayoutRegion* pRegion) {
     for (u32 i = 0; i < spInstance->mRegionCount; i++) {
@@ -147,69 +147,69 @@ inline void CLibLayout::removeRegion(CLayoutRegion* pRegion) {
 }
 
 CLayoutRegion::~CLayoutRegion() {
-    if (unk0 != mtl::INVALID_HANDLE) {
-        if (unk4 != nullptr) {
-            MEMDestroyFrmHeap(unk4);
-            unk4 = nullptr;
+    if (mHandle != mtl::INVALID_HANDLE) {
+        if (mFrmHeap != nullptr) {
+            MEMDestroyFrmHeap(mFrmHeap);
+            mFrmHeap = nullptr;
         }
         mtl::MemManager::setMemInitFlag(false);
-        mtl::MemManager::erase(unk0);
+        mtl::MemManager::erase(mHandle);
         mtl::MemManager::setMemInitFlag(true);
-        unk0 = mtl::INVALID_HANDLE;
+        mHandle = mtl::INVALID_HANDLE;
     }
 
     CLibLayout::removeRegion(this);
 }
 
-void CLayoutRegion::createRegion(int size1, int size2, const char* name, int flag) {
+void CLayoutRegion::createRegion(int size, int frmHeapSize, const char* name, int fromTail) {
     mtl::MemManager::setMemInitFlag(false);
 
-    if (unk0 != mtl::INVALID_HANDLE) {
-        mtl::MemManager::erase(unk0);
+    if (mHandle != mtl::INVALID_HANDLE) {
+        mtl::MemManager::erase(mHandle);
     }
 
     if (name != nullptr) {
-        if (flag != 0) {
-            unk0 = mtl::MemManager::create_tail(size1, size2, name);
+        if (fromTail != 0) {
+            mHandle = mtl::MemManager::create_tail(size, frmHeapSize, name);
         } else {
-            unk0 = mtl::MemManager::create(size1, size2, name);
+            mHandle = mtl::MemManager::create(size, frmHeapSize, name);
         }
     } else {
-        if (flag != 0) {
-            unk0 = mtl::MemManager::create_tail(size1, size2, "LAYOUT");
+        if (fromTail != 0) {
+            mHandle = mtl::MemManager::create_tail(size, frmHeapSize, "LAYOUT");
         } else {
-            unk0 = mtl::MemManager::create(size1, size2, "LAYOUT");
+            mHandle = mtl::MemManager::create(size, frmHeapSize, "LAYOUT");
         }
     }
 
     mtl::MemManager::setMemInitFlag(true);
 
-    u8* allocData = static_cast<u8*>(mtl::MemManager::getMaxAllocData(unk0));
-    unk4 = MEMCreateFrmHeapEx(allocData, size2, 0);
+    u8* allocData = static_cast<u8*>(mtl::MemManager::getMaxAllocData(mHandle));
+    mFrmHeap = MEMCreateFrmHeapEx(allocData, frmHeapSize, 0);
 }
 
 void CLayoutRegion::deleteRegion() {
-    if (unk0 == mtl::INVALID_HANDLE) return;
+    if (mHandle == mtl::INVALID_HANDLE) return;
 
-    if (unk4 != nullptr) {
-        MEMDestroyFrmHeap(unk4);
-        unk4 = nullptr;
+    if (mFrmHeap != nullptr) {
+        MEMDestroyFrmHeap(mFrmHeap);
+        mFrmHeap = nullptr;
     }
     mtl::MemManager::setMemInitFlag(false);
-    mtl::MemManager::erase(unk0);
+    mtl::MemManager::erase(mHandle);
     mtl::MemManager::setMemInitFlag(true);
-    unk0 = mtl::INVALID_HANDLE;
+    mHandle = mtl::INVALID_HANDLE;
 }
 
 void CLayoutRegion::clearFrmHeap() {
-    if (unk0 == mtl::INVALID_HANDLE) return;
-    if (unk4 == nullptr) return;
-    MEMFreeToFrmHeap(unk4, 3);
+    if (mHandle == mtl::INVALID_HANDLE) return;
+    if (mFrmHeap == nullptr) return;
+    MEMFreeToFrmHeap(mFrmHeap, 3);
 }
 
 void CLayoutRegion::validateHeap() {
-    mtl::MemManager::setRegionUnk6C(unk0, 1);
-    if (unk4 != nullptr) {
-        MEMGetAllocatableSizeForFrmHeapEx(unk4, 4);
+    mtl::MemManager::setRegionUnk6C(mHandle, 1);
+    if (mFrmHeap != nullptr) {
+        MEMGetAllocatableSizeForFrmHeapEx(mFrmHeap, 4);
     }
 }

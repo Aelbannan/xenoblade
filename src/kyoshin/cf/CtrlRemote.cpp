@@ -12,7 +12,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 // harness_catalog.hpp removed: it pulls CTaskGameEff.hpp ->
-// CfObjectImplMove.hpp, whose ScnRes_VertRayForward_E398 decl clashes with
+// CfObjectImplMove.hpp, whose ScnColi_QueryVertical decl clashes with
 // CtrlMoveBase.hpp (via CtrlPc.hpp). Nothing in this TU needs it.
 
 #include "kyoshin/cf/CtrlRemote.hpp"

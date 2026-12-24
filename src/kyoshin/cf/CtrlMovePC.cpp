@@ -97,8 +97,8 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
         ml::CVec3 probe(mpDataPtr->mField28->getPosVector()->x + 0.5f * dir.x,
                         2.0f + mpDataPtr->mField28->getPosVector()->y,
                         mpDataPtr->mField28->getPosVector()->z + 0.5f * dir.z);
-        if (ScnRes_VertRayForward_E398(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
-            if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
+        if (ScnColi_QueryVertical(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
+            if (ScnColi_HitHasFlag(0x20000, 0) != 0) {
                 mFlags50 |= 0x1000u;
             }
         } else {
@@ -1608,10 +1608,10 @@ int cf::CtrlMovePC::updateReposition() {
         }
         if (clear != 0) {
 
-        ScnRes_CopyEntryMid(&v, 0);
+        ScnColi_CopyHitNormal(&v, 0);
         v.y = 0.0f;
         v.normalizeSub();
-        ScnRes_CopyEntryHead(&goal, 0);
+        ScnColi_CopyHitPos(&goal, 0);
         goal += v * 0.4f;
         mArr124[9] = 0;
         mStateFunc = &cf::CtrlMovePC::counterFacingUpdate;
@@ -1741,8 +1741,8 @@ int cf::CtrlMovePC::tickState() {
                         dir.normalizeSub();
                         ml::CVec3 probe = *mObject->getPosVector() + dir;
                         probe.y += 1.0f;
-                        if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x44a05, 0, 0) != 0
-                            && ScnRes_EntryFlagThunk_E5A4(0x400, 0) != 0) {
+                        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0
+                            && ScnColi_HitHasFlag(0x400, 0) != 0) {
                             dir = -dir;
                             this->lerpVelocity(&dir);
                             mVec90 = dir;
@@ -1778,8 +1778,8 @@ int cf::CtrlMovePC::tickState() {
                 dir = *mObject->getPosVector() + mVec90 * 0.8f;
                 dir.y += 2.0f;
                 int clear = 0;
-                if (ScnRes_VertRayForward_E398(&dir, -4.0f, ScnRes_slopeCos45, 0x4a05, 0, 0) != 0) {
-                    if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) == 0 || (mObject->getMainAnimTarget()->field4EC.test(0x100u))) {
+                if (ScnColi_QueryVertical(&dir, -4.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
+                    if (ScnColi_HitHasFlag(0x20000, 0) == 0 || (mObject->getMainAnimTarget()->field4EC.test(0x100u))) {
                         clear = 1;
                     }
                 }
@@ -1907,7 +1907,7 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
             ml::CVec3 start = goal - dir;
             ml::CVec3 end = goal + dir;
             if (isSegmentBlocked(start, end, 0, 0x2000) != 0) {
-                ScnRes_CopyEntryMid(&normal, 0);
+                ScnColi_CopyHitNormal(&normal, 0);
                 if (i != 0) {
                     return ml::math::atan2Rad(normal.x, normal.z);
                 }
@@ -1989,11 +1989,11 @@ void cf::CtrlMovePC::updatePairFollow() {
                 f32 radius = 1.0f + (mArr124[16] >> 4);
                 probe.x += radius * ml::math::sin(angle);
                 probe.z += radius * ml::math::cos(angle);
-                if (ScnRes_VertRayForward_E398(&probe, -10.0f, 0.7071f, 0x4a05, 0, 0) != 0
-                    && ScnRes_EntryFlagThunk_E5A4(0x20000, 0) == 0) {
+                if (ScnColi_QueryVertical(&probe, -10.0f, 0.7071f, 0x4a05, 0, 0) != 0
+                    && ScnColi_HitHasFlag(0x20000, 0) == 0) {
                     f32 reach = 19.0f;
                     ml::CVec3 spot;
-                    ScnRes_CopyEntryHead(&spot, 0);
+                    ScnColi_CopyHitPos(&spot, 0);
                     ml::CVec3 diff;
                     diff.sub(mPos, spot);
                     if (diff.lenSq() <= reach * reach && this->followRoute(&spot, 0) != 0) {

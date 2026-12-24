@@ -1075,7 +1075,7 @@ void LOD::LODManager::setVariation(int type) {
 
 // Walks the visibility tree from its root box.
 void LOD::LODManager::updateViewLayers(LODBoxElem* view) {
-    if (ScnRes_IsStateActive_E4A0() != 0 && (mFlags & 0x20) == 0) {
+    if (ScnColi_HasRayTables() != 0 && (mFlags & 0x20) == 0) {
         mDrawFlags |= 0x10;
     } else {
         mDrawFlags &= ~0x10;
@@ -1190,7 +1190,7 @@ void LOD::LODManager::linkBoxElements(u16 count, const LODTypedElem* list) {
                 }
             }
             if ((mDrawFlags & 0x10) && (desc->mFlags & 1)) {
-                if (ScnRes_Notify2Word_E458(&mViewPos, desc)) {
+                if (ScnColi_IsHidden(&mViewPos, &desc->mPos)) {
                     continue;
                 }
             }

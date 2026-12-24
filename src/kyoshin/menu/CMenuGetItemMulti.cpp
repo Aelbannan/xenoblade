@@ -613,47 +613,7 @@ void CMenuGetItemMulti::Init() {
     mCursor = CCur18(CUICfManager_getArcResourceAccessor());
     mCursor.initLayout();
 
-    // Temporary window lives only for the field-copy block; its automatic
-    // destructor runs here, before the shared System.arc is loaded.
-    {
-        CSysWin systemWindow(2);
-        mSystemWindow.mMemRegion.unk0 =
-            systemWindow.mMemRegion.unk0;
-        mSystemWindow.mMemRegion.unk4 =
-            systemWindow.mMemRegion.unk4;
-        mSystemWindow.mMemRegion.unk8 =
-            systemWindow.mMemRegion.unk8;
-        mSystemWindow.mMemRegion.unkC =
-            systemWindow.mMemRegion.unkC;
-        mSystemWindow.mFileHandle =
-            systemWindow.mFileHandle;
-        mSystemWindow.mTagProcessor =
-            systemWindow.mTagProcessor;
-        mSystemWindow.mArcAccessor =
-            systemWindow.mArcAccessor;
-        mSystemWindow.mLayout =
-            systemWindow.mLayout;
-        mSystemWindow.mAnimTrans =
-            systemWindow.mAnimTrans;
-        mSystemWindow.field_28 =
-            systemWindow.field_28;
-        mSystemWindow.field_2C =
-            systemWindow.field_2C;
-        mSystemWindow.field_30 =
-            systemWindow.field_30;
-        mSystemWindow.field_34 =
-            systemWindow.field_34;
-        mSystemWindow.field_35 =
-            systemWindow.field_35;
-        mSystemWindow.field_36 =
-            systemWindow.field_36;
-        mSystemWindow.field_37 =
-            systemWindow.field_37;
-        mSystemWindow.field_38 =
-            systemWindow.field_38;
-        mSystemWindow.field_39 =
-            systemWindow.field_39;
-    }
+    mSystemWindow = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
     mSystemWindow.loadSystemArc();
 
     if ((cf::CfGameManager::getCurrentPad()->mHeldButtonFlags & 0x0001e000) != 0) {

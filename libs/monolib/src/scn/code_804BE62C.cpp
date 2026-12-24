@@ -16,9 +16,9 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // The triangle is looked at along the axis its normal points to most: u and v are the
 // two other components. The line through the hit position along v crosses two edges; the
 // value is interpolated along both edges, then between the crossings.
-s32 ScnRes_ProjectTracked(ml::CVec3* out) {
+s32 ScnColi_CalcHitColor(ml::CVec3* out) {
     if (sColiHitCount != 0) {
-        const ScnResourceEntry& hit = getColiHit(0);
+        const ScnColiHit& hit = getColiHit(0);
         const CColiFace* tri = hit.tri;
         const s16* packed = sColiMoverState.field_0x1C[tri->normalIdx];
         const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->vertIdx[0]];
@@ -173,7 +173,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'mask', and store the following table record's byte at 'offset' into *dst.
-s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
+s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
     u32* table = sColiMoverState.field_0x28;
     u32 sel = getColiHit(index).tri->category;
     if (table[sel] & mask) {
@@ -185,10 +185,10 @@ s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
 
 // Scan every active resource entry; report 1 when any entry's info selects a
 // mask bit enabled by 'flags'.
-int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
+int ScnColi_FindFlag(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
-        ScnResourceEntry* p = sColiHitList;
+        ScnColiHit* p = sColiHitList;
         u32* table = sColiMoverState.field_0x28;
         for (; count > 0; --count) {
             u32 sel = p->tri->category;
@@ -203,44 +203,44 @@ int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one like retail).
-int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
+int ScnColi_TestFlag(u32 flags, u32 index) {
     u32* table = sColiMoverState.field_0x28;
     u32 sel = getColiHit(index).tri->category;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
 
-// Crossing test of the ground resolve (ScnRes_InstallCrossCb_F3B4 replaces it).
-s32 (*ScnResCrossCallback)(s32 index) = ScnRes_RecordCrossing;
+// Crossing test of the ground resolve (ScnColi_SelectBlockTest replaces it).
+s32 (*sScnColiBlockTest)(s32 index) = ScnColi_TestBlockedByFaces;
 
 // Hits of the last query.
-ScnResourceEntry sColiHitList[32];
-ScnResAnchor ScnResAnchorArray;
-ml::CVec3 ScnResHistoryRecords[32];
+ScnColiHit sColiHitList[32];
+ScnColiMove sScnColiMove;
+ml::CVec3 sScnColiPushDirs[32];
 
-const ml::CVec3* sScnResRefPosPtr;
-s32 sScnIndexCount;
-s32 sScnRmObjCounter;
-u8 ScnResGroundCrossFlag;
-u8 ScnResCrossNotifyFlag;
-u8 ScnResFlatCrossFlag;
-u8 ScnResValidateCrossingEnabled;
-f32 ScnResHeightThreshold;
-f32 ScnResMoveThreshold;
+const ml::CVec3* sScnColiCenter;
+s32 sScnColiPushCount;
+s32 sScnColiFloorHitCount;
+u8 sScnColiHasHitWall;
+u8 sScnColiWasPushed;
+u8 sScnColiIsEdgeBelow;
+u8 sScnColiEdgeBlocking;
+f32 sScnColiWalkableY;
+f32 sScnColiRadius;
 s32 sColiHitCount;
 u32 sColiHitMask;
 u32 sSceneResRegMaskCounts;
 
-s32 ScnRes_DispatchCrossCb_EEEC(s32 index) {
-    return ScnResCrossCallback(index);
+s32 ScnColi_TestBlocked(s32 index) {
+    return sScnColiBlockTest(index);
 }
 
 // Crossing test for spheres pushed out of the ground: a hit whose sColiHitMask bit is
 // set counts with the direction from its position to the reference position, the others
 // with their normal. Returns 1 when the way is blocked: a second hit straight below or
 // above, or two hits facing each other.
-s32 ScnRes_ValidateCrossing(s32 idx) {
+s32 ScnColi_TestBlockedByEdges(s32 idx) {
     u32 mask = (1 << idx) & sColiHitMask;
-    const ScnResourceEntry& hit = sColiHitList[idx];
+    const ScnColiHit& hit = sColiHitList[idx];
     const ml::CVec3* dir = &hit.normal;
     ml::CVec3 normal;
     ml::CVec3 offset;
@@ -248,7 +248,7 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
 
     if (mask) {
         isEdge = true;
-        nw4r::math::VEC3Sub(offset, *sScnResRefPosPtr, hit.pos);
+        nw4r::math::VEC3Sub(offset, *sScnColiCenter, hit.pos);
         if (offset.x || offset.y || offset.z) {
             normal = offset;
             normal.normalizeSub();
@@ -261,101 +261,101 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
     }
 
     if (dir->y >= -0.05f) {
-        if (dir->y >= ScnResHeightThreshold) {
+        if (dir->y >= sScnColiWalkableY) {
             if (isEdge) {
                 if (offset.x * offset.x + offset.z * offset.z <= 0.2f * 0.2f) {
-                    ScnResFlatCrossFlag = 1;
+                    sScnColiIsEdgeBelow = 1;
                 } else {
-                    sScnRmObjCounter++;
+                    sScnColiFloorHitCount++;
                 }
             } else {
-                sScnRmObjCounter++;
+                sScnColiFloorHitCount++;
                 if (dir->y >= 0.98f) return 0;
             }
         } else if (dir->y >= 0.5f) {
-            sScnRmObjCounter++;
+            sScnColiFloorHitCount++;
         }
         // Inferred: nothing reads it here. Retail's constant pool has 0.1f at this point, where
-        // ScnRes_RecordCrossing computes the same value.
+        // ScnColi_TestBlockedByFaces computes the same value.
         bool isSlope = dir->y >= 0.1f;
 
-        if (ScnResFlatCrossFlag) {
-            if (sScnIndexCount >= 1) return 1;
+        if (sScnColiIsEdgeBelow) {
+            if (sScnColiPushCount >= 1) return 1;
         } else {
-            ml::CVec3& record = ScnResHistoryRecords[sScnIndexCount];
+            ml::CVec3& record = sScnColiPushDirs[sScnColiPushCount];
             record.x = dir->x;
             record.z = dir->z;
             f32 scale = 1.0f / nw4r::math::FSqrt(record.x * record.x + record.z * record.z);
             record.x *= scale;
             record.z *= scale;
-            if (sScnRmObjCounter != 0) {
-                for (s32 i = 0; i < sScnIndexCount; i++) {
-                    if (record.x * ScnResHistoryRecords[i].x + record.z * ScnResHistoryRecords[i].z < -0.4f) {
+            if (sScnColiFloorHitCount != 0) {
+                for (s32 i = 0; i < sScnColiPushCount; i++) {
+                    if (record.x * sScnColiPushDirs[i].x + record.z * sScnColiPushDirs[i].z < -0.4f) {
                         return 1;
                     }
                 }
             }
         }
-        sScnIndexCount++;
+        sScnColiPushCount++;
     }
 
-    if (!ScnResGroundCrossFlag && (dir->y < ScnResHeightThreshold || (isEdge && dir->y <= 0.9f))) {
-        if (dir->x * ScnResAnchorArray.dir.x + dir->z * ScnResAnchorArray.dir.z < 0.0f) {
-            ScnResGroundCrossFlag = 1;
+    if (!sScnColiHasHitWall && (dir->y < sScnColiWalkableY || (isEdge && dir->y <= 0.9f))) {
+        if (dir->x * sScnColiMove.dir.x + dir->z * sScnColiMove.dir.z < 0.0f) {
+            sScnColiHasHitWall = 1;
         }
     }
     return 0;
 }
 
 // Crossing test by the hit normals alone. Returns 1 when two hits face each other.
-s32 ScnRes_RecordCrossing(s32 index) {
-    const ScnResourceEntry& hit = getColiHit(index);
+s32 ScnColi_TestBlockedByFaces(s32 index) {
+    const ScnColiHit& hit = getColiHit(index);
 
     if (hit.normal.y >= -0.05f) {
         if (hit.normal.y >= 0.5f) {
-            sScnRmObjCounter++;
+            sScnColiFloorHitCount++;
         }
         bool isSlope = hit.normal.y >= 0.1f;
 
-        ScnResHistoryRecords[sScnIndexCount].x = hit.normal.x;
-        ScnResHistoryRecords[sScnIndexCount].z = hit.normal.z;
-        const ml::CVec3& record = ScnResHistoryRecords[sScnIndexCount];
-        const ml::CVec3* other = ScnResHistoryRecords;
-        for (s32 i = 0; i < sScnIndexCount; i++, other++) {
+        sScnColiPushDirs[sScnColiPushCount].x = hit.normal.x;
+        sScnColiPushDirs[sScnColiPushCount].z = hit.normal.z;
+        const ml::CVec3& record = sScnColiPushDirs[sScnColiPushCount];
+        const ml::CVec3* other = sScnColiPushDirs;
+        for (s32 i = 0; i < sScnColiPushCount; i++, other++) {
             f32 dot = record.x * other->x + record.z * other->z;
-            if (sScnRmObjCounter != 0) {
+            if (sScnColiFloorHitCount != 0) {
                 if (dot < -0.4f) return 1;
             } else if (isSlope && dot < -0.79f) {
                 return 1;
             }
         }
-        sScnIndexCount++;
+        sScnColiPushCount++;
     }
 
-    if (!ScnResGroundCrossFlag && hit.normal.y < ScnResHeightThreshold) {
-        if (ScnResAnchorArray.dir.x * hit.normal.x + ScnResAnchorArray.dir.z * hit.normal.z < 0.0f) {
-            ScnResGroundCrossFlag = 1;
+    if (!sScnColiHasHitWall && hit.normal.y < sScnColiWalkableY) {
+        if (sScnColiMove.dir.x * hit.normal.x + sScnColiMove.dir.z * hit.normal.z < 0.0f) {
+            sScnColiHasHitWall = 1;
         }
     }
     return 0;
 }
 
-// Install the active crossing-record callback (ScnRes_ValidateCrossing when enabled,
-// ScnRes_RecordCrossing otherwise) and its enabled flag.
-void ScnRes_InstallCrossCb_F3B4(s32 flag) {
+// Install the active crossing-record callback (ScnColi_TestBlockedByEdges when enabled,
+// ScnColi_TestBlockedByFaces otherwise) and its enabled flag.
+void ScnColi_SelectBlockTest(s32 flag) {
     if (flag != 0) {
-        ScnResCrossCallback = ScnRes_ValidateCrossing;
-        ScnResValidateCrossingEnabled = 1;
+        sScnColiBlockTest = ScnColi_TestBlockedByEdges;
+        sScnColiEdgeBlocking = 1;
     } else {
-        ScnResCrossCallback = ScnRes_RecordCrossing;
-        ScnResValidateCrossingEnabled = 0;
+        sScnColiBlockTest = ScnColi_TestBlockedByFaces;
+        sScnColiEdgeBlocking = 0;
     }
 }
 
 // Cuts the movement v into steps no longer than `scale` (half of that with `flag`): v becomes
 // one step, outLen the inverse of the old length (0.5 when a short v is only halved, 1 for a
 // zero vector). Returns the number of steps.
-s32 ScnRes_QuantizeVecSteps(ml::CVec3& v, f32* outLen, s32 flag, f32 scale) {
+s32 ScnColi_SplitMove(ml::CVec3& v, f32* outLen, s32 flag, f32 scale) {
     s32 result = 1;
     *outLen = 1.0f;
     if (v.x || v.y || v.z) {

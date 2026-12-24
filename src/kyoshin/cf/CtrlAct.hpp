@@ -190,7 +190,7 @@ struct CtrlActRotFrame {
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
-// Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
+// Collision-query API: ScnColi_QueryVertical is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
 // Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
 // Enum-list actor-id query (target 5 scan loop).

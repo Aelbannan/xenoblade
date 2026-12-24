@@ -125,7 +125,7 @@
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
-   "c_style_ptr_cast": 23
+   "c_style_ptr_cast": 49
   },
   "libs/monolib/include/monolib/core/CSchedule.hpp": {},
   "libs/monolib/include/monolib/core/CScheduleItem.hpp": {},
@@ -192,7 +192,9 @@
    "extern_c_nonlbl_decl": 3
   },
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
-  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
+  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {
+   "c_style_ptr_cast": 1
+  },
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
@@ -396,10 +398,7 @@
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {
-   "extern_c_nonlbl_decl": 14,
-   "void_ptr": 4
-  },
+  "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {},
   "libs/monolib/include/monolib/scn/code_804BF59C.hpp": {},
   "libs/monolib/include/monolib/util.hpp": {},
   "libs/monolib/include/monolib/util/BoolUtils.hpp": {},
@@ -655,18 +654,15 @@
    "extern_cpp_decl": 1
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 7,
    "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
+   "c_style_ptr_cast": 2,
    "ptr_pun_deref": 2
   },
-  "libs/monolib/src/effect/code_804D3F60.cpp": {
-   "c_style_prim_ptr_cast": 6
-  },
+  "libs/monolib/src/effect/code_804D3F60.cpp": {},
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
   "libs/monolib/src/effect/code_804D9274.cpp": {},
@@ -980,11 +976,7 @@
    "c_style_ptr_cast": 5,
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/code_804BD8E8.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "pseudo_member": 4,
-   "void_ptr": 4
-  },
+  "libs/monolib/src/scn/code_804BD8E8.cpp": {},
   "libs/monolib/src/scn/code_804BE62C.cpp": {
    "ptr_arith": 1
   },
@@ -7216,6 +7208,38 @@
    "to": 55,
    "date": "2026-12-25",
    "reason": "vmOCRegist is declared once here now, the three local copies are gone"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CSchedAnimItem.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 23,
+   "to": 49,
+   "date": "2026-12-25",
+   "reason": "one cast from the blob pointer to the parameter struct in front of it per getter; replaces 45 raw offsets like blob[-0x1c] in three effect units"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/CEffectObj.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getColorBlendMode, the same cast as a member of the owner (one inline level: EffFxPushPolyPass)"
+  },
+  {
+   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 5,
+   "to": 7,
+   "date": "2026-12-25",
+   "reason": "mExtOffset and mQuadOffset are read where the block is known to exist"
+  },
+  {
+   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "EffFxRefreshBind reads mRefresh directly (a getter is one inline level too many there)"
   }
  ]
 }

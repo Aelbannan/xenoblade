@@ -4,10 +4,10 @@
 
 using namespace mtl;
 
-CLayoutRegionScope::CLayoutRegionScope(CLayoutRegion* ptr) {
-    unk0 = ptr;
+CLayoutRegionScope::CLayoutRegionScope(CLayoutRegion* region) {
+    mRegion = region;
 
-    CLibLayout::spInstance->mCurrentRegions.push_back(ptr);
+    CLibLayout::spInstance->mCurrentRegions.push_back(region);
 
     MemManager::setMemInitFlag(false);
 }

@@ -8171,3 +8171,11 @@ Open:
 
 - MPFDrawBillLayTex is finished. `__declspec(align(4))` on two u32 tables switched the IR optimizer off in the functions that read them, so every earlier test of a plain conditional failed. Attribute and helper function are gone. Lead: other align attributes without a reason may hide the same thing, and results of variants tried under them are void.
 - CScnLightMan is finished. The light is created in a loop over a count of 1, like the ten lights of CScnCameraMan. The count is inferred from the instruction order and that sibling. Its list types were copies of CScnItemList.
+
+## Batch 88 (2026-12-25, lane w4 round 9, monolib)
+
+- The parameter blocks in front of the effect entry blobs are structs with getters, 45 raw offsets such as blob[-0x1c] are gone. Four cast ceilings rise for it: one cast per getter. CSchedEmitterParams holds a union because source and target use the same two bytes differently.
+- CLayoutRegion has member names and no written operator=. CMenuGetItemMulti assigned a CSysWin where our source copied member by member.
+- The scene collision queries (ScnRes_*) are free C++ functions ScnColi_*. No sign of a class behind them: r3 is never an object.
+- Guessed names, marked in the source: ScnColi_IsOutdoor, ScnColi_TestBlocked*, the sScnColi* state, mRangeStart and mRangeEnd (nothing sets them but the constructor).
+- Next, alone: 29 files with address names get real names (script move-files-round9.py), adler32.c and inffast.c become two files as in zlib.

@@ -123,6 +123,10 @@ struct CEffectObj {
     bool isAlive() const { return mObjFlags.mAlive; }
     bool isEmitType() const { return mObjFlags.mEmitType; }
     bool isBlob0F() const { return mObjFlags.mBlob0F; }
+    // CSchedColorParams::mBlendMode of the nodes.
+    int getColorBlendMode() const {
+        return mColorData != NULL ? ((const CSchedColorParams*)mColorData)[-1].mBlendMode : 0;
+    }
     f32 getDistanceFactor(const ml::CVec3& pos);
     f32 getSpawnFactor();
     void spawnNodes(s16 parentNode);
@@ -150,5 +154,5 @@ struct CEffectObj {
     void EffObj_Update(f32 delta);
     void EffFrame_Update();
     void EffObj_StepNode();
-    void PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos);
+    void PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
 };                           // size 0x22C

@@ -404,8 +404,8 @@ void CfGimmickWarp::doWarp() {
             }
 
             ml::CVec3 probe = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (ScnRes_VertRayForward_E398(&probe, -4.0f, ScnRes_slopeCos45, 0, 0, 0)) {
-                ScnRes_CopyEntryHead(&pos, 0);
+            if (ScnColi_QueryVertical(&probe, -4.0f, ScnColi_slopeCos45, 0, 0, 0)) {
+                ScnColi_CopyHitPos(&pos, 0);
             }
             leader->warp(&pos);
             leader->snapRotY(yaw);

@@ -1062,7 +1062,7 @@ int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
 
 // [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
 // from the shared sdata2 constant by the TU's __sinit.
-float sAnimGateThreshold = ScnRes_slopeCos45;
+float sAnimGateThreshold = ScnColi_slopeCos45;
 
 // Per-frame anim update: gates on the active/playing flags, starts the requested anim
 // (param) through the data dispatcher, then advances the anim axis state and
@@ -1636,12 +1636,12 @@ void CActParamAnim::steerAnimHead() {
         // Lean with the ground, at most 45 degrees.
         if (testAnimMoveBit(this)) {
             ml::CVec3 normal(mVec3D8);
-            if (mVec3D8.y < ScnRes_slopeCos45) {
+            if (mVec3D8.y < ScnColi_slopeCos45) {
                 f32 length = ml::math::sqrt(mVec3D8.x * mVec3D8.x + mVec3D8.z * mVec3D8.z);
                 if (length) {
                     f32 inv = 1.0f / length;
-                    normal.y = ScnRes_slopeCos45;
-                    f32 side = ml::math::sqrt(1.0f - ScnRes_slopeCos45 * ScnRes_slopeCos45);
+                    normal.y = ScnColi_slopeCos45;
+                    f32 side = ml::math::sqrt(1.0f - ScnColi_slopeCos45 * ScnColi_slopeCos45);
                     normal.x = side * (mVec3D8.x * inv);
                     normal.z = side * (mVec3D8.z * inv);
                 }
@@ -1673,12 +1673,12 @@ void CActParamAnim::steerAnimHead() {
         // Lean only along the heading.
         if (testAnimMoveBit(this)) {
             ml::CVec3 normal(mVec3D8);
-            if (mVec3D8.y < ScnRes_slopeCos45) {
+            if (mVec3D8.y < ScnColi_slopeCos45) {
                 f32 length = ml::math::sqrt(mVec3D8.x * mVec3D8.x + mVec3D8.z * mVec3D8.z);
                 if (length) {
                     f32 inv = 1.0f / length;
-                    normal.y = ScnRes_slopeCos45;
-                    f32 side = ml::math::sqrt(1.0f - ScnRes_slopeCos45 * ScnRes_slopeCos45);
+                    normal.y = ScnColi_slopeCos45;
+                    f32 side = ml::math::sqrt(1.0f - ScnColi_slopeCos45 * ScnColi_slopeCos45);
                     normal.x = side * (mVec3D8.x * inv);
                     normal.z = side * (mVec3D8.z * inv);
                 }
@@ -1895,7 +1895,7 @@ void CActParamAnim::stepAnimFrame() {
 // pulling 0.7071 into the pool ahead of this function (see
 // docs/orchestrator_followups.md, steerAnimHead helper calls).
 int CActParamAnim::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move) {
-    return ScnRes_ResolveGroundHeight(pos, move, this->field4A8, 0, 0, 0,
+    return ScnColi_MoveOnGround(pos, move, this->field4A8, 0, 0, 0,
                   0.7f, 1.4f, -0.1f,
                   0.7071f, 0.0f);
 }
@@ -1956,11 +1956,11 @@ int CActParamAnim::alignAnimQuat(const ml::CVec3* normal) {
     ml::CQuat target;
     if (normal == NULL) {
         ml::CVec3 start = mVec3A8 + ml::CVec3(0.0f, 0.3f, 0.0f);
-        if (!ScnRes_VertRayForward_E398(&start, -2.0f, 0.0f, field4A8, 0, 0)) {
+        if (!ScnColi_QueryVertical(&start, -2.0f, 0.0f, field4A8, 0, 0)) {
             dir = &ml::CVec3::unitY;
         } else {
-            ScnRes_CopyEntryHead(&hitPos, 0);
-            ScnRes_CopyEntryMid(&hitNormal, 0);
+            ScnColi_CopyHitPos(&hitPos, 0);
+            ScnColi_CopyHitNormal(&hitNormal, 0);
             dir = &hitNormal;
         }
     } else {

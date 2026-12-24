@@ -226,9 +226,7 @@ void EffectNode::EffFxPushPalettePass() {
         arr = sEffectPosPalette1;
     }
     GXSetArray(GX_VA_POS, (void*)arr, 3);
-    const u8* q = this->mOwner->mColorData;
-    u8 b = q ? q[-0x1c] : 0;
-    if (b == 0) {
+    if (!CSchedColorParams::isLit(this->mOwner->mColorData)) {
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
     } else {
@@ -239,7 +237,7 @@ void EffectNode::EffFxPushPalettePass() {
         ml::CCol4 amb = light->field_0xAC;
         CEffectObj* owner = this->mOwner;
         const u8* data = owner->mColorData;
-        f32 factor = data ? *(const f32*)(data - 4) : 0.9f;
+        f32 factor = CSchedColorParams::getAmbientFactor(data);
         amb = amb * factor * 2.0f;
         amb.clamp(0.0f, 1.0f);
         GXColor col = amb;
@@ -248,16 +246,14 @@ void EffectNode::EffFxPushPalettePass() {
     }
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
-    q = this->mOwner->mColorData;
-    u16 b2 = q ? *(const u16*)(q - 0x1a) : 0;
-    switch (b2) {
+    switch (this->mOwner->getColorBlendMode()) {
     case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
     case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
     case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->field_0x5c);
-    pushEffectFog((this->mOwner->mColorData ? *(const u16*)(this->mOwner->mColorData - 0x1a) : 0) == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
+    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
     EffFxResetPlacerColors();
 }
 
@@ -265,9 +261,7 @@ void EffectNode::EffFxPushPalettePass() {
 void EffectNode::EffFxPushPolyPass() {
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    const u8* q = this->mOwner->mColorData;
-    u8 b = q ? q[-0x1c] : 0;
-    if (b == 0) {
+    if (!CSchedColorParams::isLit(this->mOwner->mColorData)) {
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
     } else {
@@ -276,8 +270,7 @@ void EffectNode::EffFxPushPolyPass() {
         // Ambient light scaled by the colour item's factor.
         CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
         ml::CCol4 amb = light->field_0xAC;
-        const u8* data = this->mOwner->mColorData;
-        f32 factor = data ? *(const f32*)(data - 4) : 0.9f;
+        f32 factor = CSchedColorParams::getAmbientFactor(this->mOwner->mColorData);
         amb = amb * factor * 2.0f;
         amb.clamp(0.0f, 1.0f);
         GXColor col = amb;
@@ -289,17 +282,14 @@ void EffectNode::EffFxPushPolyPass() {
     CScnItemCamera* m =
         this->mSchedule->mScene->findCamera(-1);
     GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
-    q = this->mOwner->mColorData;
-    u16 b2 = q ? *(const u16*)(q - 0x1a) : 0;
-    switch (b2) {
+    switch (this->mOwner->getColorBlendMode()) {
     case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
     case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
     case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->field_0x5c);
-    CEffectObj* owner = this->mOwner;
-    pushEffectFog((owner->mColorData ? *(const u16*)(owner->mColorData - 0x1a) : 0) == 0 && !owner->mObjFlags.mEmitType && !owner->mObjFlags.mBlob0F);
+    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
     EffFxResetPlacerColors();
 }
 

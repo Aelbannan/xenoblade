@@ -420,8 +420,8 @@ void CGimmickGlobal::updateGlobal() {
                 memcpy(savedBits, seenBits, sizeof(savedBits));
                 memcpy(seenBits, gGimmickPartySlotState, sizeof(savedBits));
                 sColiQueryState.linkedMatrixFlag = 0;
-                if (ScnRes_RegPassSelect_E2E8(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
-                    ScnRes_AnyEntryValued_E5C8()) {
+                if (ScnColi_QuerySphere(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
+                    ScnColi_AnyHitOnVolume()) {
                     setFlag(0x8);
                 }
                 sColiQueryState.linkedMatrixFlag = 1;

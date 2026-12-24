@@ -53,7 +53,6 @@ u16 CItem_getNameIdFromFam(u16 value);                                        //
 
 
 // CtrlObjectParam_ReapplyArtsSet helpers (code_8025F2E8.cpp / code_80280F44.cpp).
-void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
 
 namespace cf { struct CActorParamStatusTable; }  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)

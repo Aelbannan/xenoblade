@@ -1,13 +1,6 @@
-// kyoshin/code_8028130C - the scenario-log polling helpers.
-//
-// MWCC emits a TU's generated code - the static initialiser and the MI
-// adjusting thunks - at the END of its .text, so retail's CSysWinScenarioLog
-// .text stops right after [@108@OnFileEvent / @108@__dt__ / @112@cbRenderBefore
-// / @112@__dt__] at 0x8028130C. The 28 SysWinLog_* polling/scan helpers that
-// follow (0x8028130C..0x8028378C) are this TU; they own the unit's .rodata
-// string pool, the .sdata2 pool and the .sbss state words.
-
-// Auto-scaffolded catalog TU for kyoshin/CSysWinScenarioLog
+// Scenario log checks of battles, chains and hits: they raise the scenario
+// counters and queue a scenario event at the thresholds. The checks of code_80283188.cpp are
+// another file: there the two counter helpers are called, here they are inlined.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -52,21 +45,14 @@ u32 sSysWinLogProgressCounter;   // name-guess: no map name; sequence progress c
 u8 sSysWinLogDeviceLatches[8];   // name-guess: no map name; device latch bytes (0x80664918)
 }
 
-// True when the pause flag is clear (game not frozen by a subwindow).
-static inline bool isSceneActive() {
-    return gNandTeardownFlag == 0;
-}
-
-// Bump the scenario counter `id` by one (clamped to 0xFFFF) while the scene is
-// active; returns the (possibly bumped) value for later gate checks. Early
-// return on the paused path makes MWCC materialize the result copy before the
-// compare, giving retail's `lhz / mr / cmpi / beq / b` ladder.
-static inline u32 scenarioBump(u32 id) {
+// Adds amount to the scenario counter id, up to 0xFFFF, unless the scene is
+// frozen by a subwindow. Returns the counter.
+u32 SysWinLog_BumpEventValue(u32 id, u32 amount) {
     u32 n = cf::CfGameManager::getEventValue40(id);
     if (gNandTeardownFlag != 0) {
         return n;
     }
-    n = n + 1;
+    n = n + amount;
     if (n >= 0xFFFF) {
         n = 0xFFFF;
     }
@@ -74,46 +60,9 @@ static inline u32 scenarioBump(u32 id) {
     return n;
 }
 
-static inline void scenarioClose(u32 id) {
-    bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-    if (!booting && isSceneActive()) {
-        cf::CfGameManager::queueEventId(id);
-    }
-}
-
-// Bump the scenario counter `id` by one while the scene is active, then close
-// the sequence once the counter passes 100 (0x64). Used by SysWinLog_AdvanceOwnerLadder's
-// 1..7 ladder (ids 0x3F..0x45).
-static inline void scenarioLadder(u32 id) {
-    u32 w = scenarioBump(id);
-    if (w >= 0x64) {
-        scenarioClose(id);
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-// SysWinLog_PollBattleStart (us-8028153c)
-// When the battle list holds members and the scene is ready, force the
-// scenario-sequence close for a fixed id, then mark the window as shown.
-// ---------------------------------------------------------------------------
-
-
-extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount) {
-    u32 v = cf::CfGameManager::getEventValue40(id);
-    if (gNandTeardownFlag != 0) {
-        // Scene frozen by a subwindow: return the un-bumped value.
-        return v;
-    }
-    u32 sum = v + amount;
-    if (sum >= 0xFFFF) {
-        sum = 0xFFFF;
-    }
-    cf::CfGameManager::setEventManagerValue(id, sum);
-    return sum;
-}
-
-extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id) {
+// Queues the scenario event id while no file event is loading and the scene
+// is not frozen.
+void SysWinLog_QueueEvent(u32 id) {
     bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
     if (!booting && gNandTeardownFlag == 0) {
         cf::CfGameManager::queueEventId(id);
@@ -126,10 +75,7 @@ void SysWinLog_PollBattleEnd() {
         s32 count = cf::CBattleManager::getInstance()->mActorList3.size();
         if (count <= 0) {
             if (sSysWinLogSequenceShown == 0) {
-                bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-                if (!booting && isSceneActive()) {
-                    cf::CfGameManager::queueEventId(0xC);
-                }
+                SysWinLog_QueueEvent(0xC);
             }
             // Player hit-rate window check: both sides call the same virtual.
             bool inRange;
@@ -144,10 +90,7 @@ void SysWinLog_PollBattleEnd() {
                 inRange = false;
             }
             if (inRange) {
-                bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-                if (!booting && isSceneActive()) {
-                    cf::CfGameManager::queueEventId(0x3B);
-                }
+                SysWinLog_QueueEvent(0x3B);
             }
         }
     }
@@ -170,24 +113,11 @@ void SysWinLog_PollBattleStart() {
     s32 partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
     if (partyCount > 0) {
         if (sSysWinLogSequenceGate != 0) {
-            bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-            if (!booting && isSceneActive()) {
-                cf::CfGameManager::queueEventId(0x3A);
-            }
+            SysWinLog_QueueEvent(0x3A);
         }
         sSysWinLogBattleActive = 1;
     }
 }
-
-
-
-
-// ---------------------------------------------------------------------------
-// Remaining unmatched func_8027* stubs in this unit (non-target).
-// ---------------------------------------------------------------------------
-// (the +0x6C/+0x70 offset thunks are compiler-emitted for the IWorkEvent and
-// IScnRender sub-vtables)
-
 
 
 // ---------------------------------------------------------------------------
@@ -225,12 +155,12 @@ void SysWinLog_CheckOpenGate() {
     result = 1;
 done:
     if (result != 0) {
-        n = scenarioBump(0x3c);
+        n = SysWinLog_BumpEventValue(0x3c, 1);
         if (n >= 1) {
-            scenarioClose(0x3c);
+            SysWinLog_QueueEvent(0x3c);
         }
         if (n >= 0x32) {
-            scenarioClose(0x57);
+            SysWinLog_QueueEvent(0x57);
         }
     }
 }
@@ -244,7 +174,7 @@ done:
 // then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
 // marks the shown flag.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
+void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
     if ((owner->unk64 & 0x2) == 0) {
         return;
     }
@@ -305,12 +235,12 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
         }
     }
     // Bump 0x3d then close the 0x3d / 0x3e gates past their thresholds.
-    u32 v = scenarioBump(0x3d);
+    u32 v = SysWinLog_BumpEventValue(0x3d, 1);
     if (v >= 0x3E8) {
-        scenarioClose(0x3d);
+        SysWinLog_QueueEvent(0x3d);
     }
     if (v >= 0x2710) {
-        scenarioClose(0x3e);
+        SysWinLog_QueueEvent(0x3e);
     }
     // Player check: continue with the ladder only for the first player slot or
     // when force-flagged.
@@ -319,38 +249,38 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
         u16 h3 = owner->unk8C_3;
         int base3 = (h3 == 0x8) ? 3 : h3;
         if (base3 == 1) {
-            if (scenarioBump(0x3F) >= 0x64) {
-                scenarioClose(0x3F);
+            if (SysWinLog_BumpEventValue(0x3F, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x3F);
             }
         }
         if (base3 == 2) {
-            if (scenarioBump(0x40) >= 0x64) {
-                scenarioClose(0x40);
+            if (SysWinLog_BumpEventValue(0x40, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x40);
             }
         }
         if (base3 == 3) {
-            if (scenarioBump(0x41) >= 0x64) {
-                scenarioClose(0x41);
+            if (SysWinLog_BumpEventValue(0x41, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x41);
             }
         }
         if (base3 == 4) {
-            if (scenarioBump(0x42) >= 0x64) {
-                scenarioClose(0x42);
+            if (SysWinLog_BumpEventValue(0x42, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x42);
             }
         }
         if (base3 == 5) {
-            if (scenarioBump(0x43) >= 0x64) {
-                scenarioClose(0x43);
+            if (SysWinLog_BumpEventValue(0x43, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x43);
             }
         }
         if (base3 == 6) {
-            if (scenarioBump(0x44) >= 0x64) {
-                scenarioClose(0x44);
+            if (SysWinLog_BumpEventValue(0x44, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x44);
             }
         }
         if (base3 == 7) {
-            if (scenarioBump(0x45) >= 0x64) {
-                scenarioClose(0x45);
+            if (SysWinLog_BumpEventValue(0x45, 1) >= 0x64) {
+                SysWinLog_QueueEvent(0x45);
             }
         }
         sSysWinLogSequenceShown = 1;
@@ -368,30 +298,30 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
 void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CActorParam_UnkStruct1* arg) {
     if (owner->unk64 & 0x2) {
         if (value >= 0xBB8) {
-            scenarioClose(0x1);
+            SysWinLog_QueueEvent(0x1);
         }
         if (value >= 0x61A8) {
-            scenarioClose(0x2);
+            SysWinLog_QueueEvent(0x2);
         }
         if (value >= 0x10000 - 0x3CB0) {
-            scenarioClose(0x3);
+            SysWinLog_QueueEvent(0x3);
         }
         if (value == 0x29A) {
-            scenarioClose(0x5F);
+            SysWinLog_QueueEvent(0x5F);
         }
         if (value == 0x309) {
-            scenarioClose(0x60);
+            SysWinLog_QueueEvent(0x60);
         }
         if (arg->mFlagsArray[0].flags & 0x100) {
-            u32 v26 = scenarioBump(0x26);
+            u32 v26 = SysWinLog_BumpEventValue(0x26, 1);
             if (v26 >= 0x32) {
-                scenarioClose(0x26);
+                SysWinLog_QueueEvent(0x26);
             }
             if (v26 >= 0x5DC) {
-                scenarioClose(0x27);
+                SysWinLog_QueueEvent(0x27);
             }
             if (v26 >= 0x1388) {
-                scenarioClose(0x28);
+                SysWinLog_QueueEvent(0x28);
             }
         }
 
@@ -400,12 +330,12 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CAc
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
             if (arg->mFlagsArray[1].flags & 0x2) {
-                u32 v38 = scenarioBump(0x38);
+                u32 v38 = SysWinLog_BumpEventValue(0x38, 1);
                 if (v38 >= 1) {
-                    scenarioClose(0x38);
+                    SysWinLog_QueueEvent(0x38);
                 }
                 if (v38 >= 0x32) {
-                    scenarioClose(0x39);
+                    SysWinLog_QueueEvent(0x39);
                 }
                 if ((s32)sSysWinLogProgressCounter <= 0) {
                     sSysWinLogSequenceGate = 1;
@@ -431,11 +361,7 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CAc
 // resolve both device objects via their vtable-0x28c virtual and drive the
 // scenario-log counters for the pair.
 // ---------------------------------------------------------------------------
-// SysWinLog_DriveCounters has an unmangled retail name, so it is defined with C linkage
-// (same convention as the SysWinLog_BumpEventValue/SysWinLog_QueueEvent helpers) to keep the
-// call-site relocs named SysWinLog_DriveCounters.
 void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other);
-
 
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
     if ((first->unk64 & 4) != 0 && (second->unk64 & 2) != 0) {
@@ -460,31 +386,31 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
     u32 dev = device->CActorParam_getActorType();
     u32 guard = 0;
 
-    u32 v4 = scenarioBump(0x4);
+    u32 v4 = SysWinLog_BumpEventValue(0x4, 1);
     if (v4 >= 0x32) {
-        scenarioClose(0x4);
+        SysWinLog_QueueEvent(0x4);
     }
     if (v4 >= 0xC8) {
-        scenarioClose(0x5);
+        SysWinLog_QueueEvent(0x5);
     }
     if (v4 >= 0x3E8) {
-        scenarioClose(0x6);
+        SysWinLog_QueueEvent(0x6);
     }
     if (v4 >= 0x1388) {
-        scenarioClose(0x7);
+        SysWinLog_QueueEvent(0x7);
     }
 
     if (gmGlobalFlag42 != 0x16) {
         if ((dev - 1) <= 1) {
-            u32 vd = scenarioBump(0xD);
+            u32 vd = SysWinLog_BumpEventValue(0xD, 1);
             if (vd >= 0x1E) {
-                scenarioClose(0xD);
+                SysWinLog_QueueEvent(0xD);
             }
             if (vd >= 0x64) {
-                scenarioClose(0xE);
+                SysWinLog_QueueEvent(0xE);
             }
             if (vd >= 0xFA) {
-                scenarioClose(0xF);
+                SysWinLog_QueueEvent(0xF);
             }
             guard = 1;
         }
@@ -499,64 +425,64 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
                 }
             }
             if (ok != 0) {
-                u32 v10 = scenarioBump(0x10);
+                u32 v10 = SysWinLog_BumpEventValue(0x10, 1);
                 if (v10 >= 0x1E) {
-                    scenarioClose(0x10);
+                    SysWinLog_QueueEvent(0x10);
                 }
                 if (v10 >= 0x64) {
-                    scenarioClose(0x11);
+                    SysWinLog_QueueEvent(0x11);
                 }
                 if (v10 >= 0xFA) {
-                    scenarioClose(0x12);
+                    SysWinLog_QueueEvent(0x12);
                 }
             }
         }
         if (guard == 0) {
             if (device->unk3374 & 0x100) {
-                u32 v13 = scenarioBump(0x13);
+                u32 v13 = SysWinLog_BumpEventValue(0x13, 1);
                 if (v13 >= 0x1E) {
-                    scenarioClose(0x13);
+                    SysWinLog_QueueEvent(0x13);
                 }
                 if (v13 >= 0x64) {
-                    scenarioClose(0x14);
+                    SysWinLog_QueueEvent(0x14);
                 }
                 if (v13 >= 0xFA) {
-                    scenarioClose(0x15);
+                    SysWinLog_QueueEvent(0x15);
                 }
             }
         }
         if ((s32)dev == 6) {
-            u32 v16 = scenarioBump(0x16);
+            u32 v16 = SysWinLog_BumpEventValue(0x16, 1);
             if (v16 >= 0x1E) {
-                scenarioClose(0x16);
+                SysWinLog_QueueEvent(0x16);
             }
             if (v16 >= 0x64) {
-                scenarioClose(0x17);
+                SysWinLog_QueueEvent(0x17);
             }
         }
         if ((s32)dev == 7) {
-            u32 v18 = scenarioBump(0x18);
+            u32 v18 = SysWinLog_BumpEventValue(0x18, 1);
             if (v18 >= 0x1E) {
-                scenarioClose(0x18);
+                SysWinLog_QueueEvent(0x18);
             }
             if (v18 >= 0x64) {
-                scenarioClose(0x19);
+                SysWinLog_QueueEvent(0x19);
             }
         }
         if ((s32)dev == 9) {
-            u32 v1a = scenarioBump(0x1A);
+            u32 v1a = SysWinLog_BumpEventValue(0x1A, 1);
             if (v1a >= 0x1E) {
-                scenarioClose(0x1A);
+                SysWinLog_QueueEvent(0x1A);
             }
             if (v1a >= 0x64) {
-                scenarioClose(0x1B);
+                SysWinLog_QueueEvent(0x1B);
             }
         }
         if (guard == 0) {
             if (device->unk3374 & 0x10000) {
-                u32 v1c = scenarioBump(0x1C);
+                u32 v1c = SysWinLog_BumpEventValue(0x1C, 1);
                 if (v1c >= 0x1E) {
-                    scenarioClose(0x1C);
+                    SysWinLog_QueueEvent(0x1C);
                 }
             }
         }
@@ -568,12 +494,12 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
             u32 a0 = device->CActorParam_getBattleParams()->field_00;
             u32 b0 = other->CActorParam_getBattleParams()->field_00;
             if (b0 + 5 <= a0) {
-                scenarioClose(0x5D);
+                SysWinLog_QueueEvent(0x5D);
             }
             a0 = device->CActorParam_getBattleParams()->field_00;
             b0 = other->CActorParam_getBattleParams()->field_00;
             if (b0 + 10 <= a0) {
-                scenarioClose(0x5E);
+                SysWinLog_QueueEvent(0x5E);
             }
         }
     }
@@ -636,7 +562,7 @@ void SysWinLog_GateDevice(cf::CActorParam* device) {
 // BYTE-MATCH 100% via hexdiff.
 // ---------------------------------------------------------------------------
 
-extern "C" void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
+void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
     int flag = 0;
     if (device->CBattleState_getOwner() != 0 &&
         (static_cast<cf::CfObjectActor*>(device->CBattleState_getOwner())->unk64 & 4)) {
@@ -699,17 +625,13 @@ void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
 }
 
 // Bump sequence counter 0xB once (while not paused), then close it once the
-// counter passes 100. The shared scenarioBump helper is inlined, giving
-// retail's hoisted keep-copy and `beq bump; b after` guard pair.
+// counter passes 100.
 void SysWinLog_TickCounter0B(void* flagObj) {
     cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(flagObj);
     if ((owner->unk64 & 0x2) != 0) {
-        u32 n = scenarioBump(0xB);
+        u32 n = SysWinLog_BumpEventValue(0xB, 1);
         if (n >= 0x64) {
-            bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-            if (!booting && gNandTeardownFlag == 0) {
-                cf::CfGameManager::queueEventId(0xB);
-            }
+            SysWinLog_QueueEvent(0xB);
         }
     }
 }
@@ -718,24 +640,15 @@ void SysWinLog_TickCounter2C(s32 value) {
     if (value < 4) {
         return;
     }
-    u32 seq = scenarioBump(0x2C);
+    u32 seq = SysWinLog_BumpEventValue(0x2C, 1);
     if (seq >= 0x1) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x2C);
-        }
+        SysWinLog_QueueEvent(0x2C);
     }
     if (seq >= 0x32) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x2D);
-        }
+        SysWinLog_QueueEvent(0x2D);
     }
     if (seq >= 0xC8) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x2E);
-        }
+        SysWinLog_QueueEvent(0x2E);
     }
 }
 
@@ -747,47 +660,29 @@ void SysWinLog_TickCounter2C(s32 value) {
 // when the scene is not booting and no subwindow is freezing the game.
 // ---------------------------------------------------------------------------
 void SysWinLog_TickCounter23() {
-    u32 n = scenarioBump(0x23);
+    u32 n = SysWinLog_BumpEventValue(0x23, 1);
     if (n >= 0xA) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x23);
-        }
+        SysWinLog_QueueEvent(0x23);
     }
     if (n >= 0x64) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x24);
-        }
+        SysWinLog_QueueEvent(0x24);
     }
     if (n >= 0x1F4) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x25);
-        }
+        SysWinLog_QueueEvent(0x25);
     }
 }
 
 
 void SysWinLog_TickCounter29() {
-    u32 n = scenarioBump(0x29);
+    u32 n = SysWinLog_BumpEventValue(0x29, 1);
     if (n >= 0x1) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x29);
-        }
+        SysWinLog_QueueEvent(0x29);
     }
     if (n >= 0x64) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x2A);
-        }
+        SysWinLog_QueueEvent(0x2A);
     }
     if (n >= 0x3E8) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x2B);
-        }
+        SysWinLog_QueueEvent(0x2B);
     }
 }
 
@@ -796,268 +691,14 @@ void SysWinLog_TickCounter29() {
 // one-shot closes at the 1 / 300 / 2000 thresholds. All three gates read the
 // post-bump value (retail keeps it live in r31 across every gate).
 void SysWinLog_TickCounter5A() {
-    u32 n = scenarioBump(0x5A);
+    u32 n = SysWinLog_BumpEventValue(0x5A, 1);
     if (n >= 0x1) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x5A);
-        }
+        SysWinLog_QueueEvent(0x5A);
     }
     if (n >= 0x12C) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x5B);
-        }
+        SysWinLog_QueueEvent(0x5B);
     }
     if (n >= 0x7D0) {
-        bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
-        if (!booting && isSceneActive()) {
-            cf::CfGameManager::queueEventId(0x5C);
-        }
+        SysWinLog_QueueEvent(0x5C);
     }
 }
-
-
-// ---------------------------------------------------------------------------
-// SysWinLog_AdvanceTiers (us-80283188)
-// Progress the scenario-log sequence through its tiers. Each gate closes an
-// earlier tier before later tiers can advance (1 / 100 / 1000, then, once
-// value reaches 5, a nested 1 / 20 / 50 ladder).
-// ---------------------------------------------------------------------------
-void SysWinLog_AdvanceTiers(s32 value) {
-    u32 v = SysWinLog_BumpEventValue(0x1D, value);
-    if (v >= 1) {
-        SysWinLog_QueueEvent(0x1D);
-    }
-    if (v >= 0x64) {
-        SysWinLog_QueueEvent(0x1E);
-    }
-    if (v >= 0x3E8) {
-        SysWinLog_QueueEvent(0x1F);
-    }
-    if (value >= 5) {
-        u32 w = SysWinLog_BumpEventValue(0x20, 1);
-        if (w >= 1) {
-            SysWinLog_QueueEvent(0x20);
-        }
-        if (w >= 0x14) {
-            SysWinLog_QueueEvent(0x21);
-        }
-        if (w >= 0x32) {
-            SysWinLog_QueueEvent(0x22);
-        }
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-// SysWinLog_ScanGrid (us-80283240)
-// Scan the first 16 arts levels of both arts rows (two 8-arts halves each)
-// and notify the scenario log at ascending severities; count how many levels
-// are >= 10 and emit a summary gate at 5 / 10 / 16.
-// ---------------------------------------------------------------------------
-void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows) {
-    // Declaration order drives MWCC callee-saved coloring (first -> r31);
-    // this order reproduces retail's register assignment.
-    u8 val;
-    // Alias keeps the parameter in the declaration stream so MWCC colors it
-    // r30 like retail (params otherwise color last).
-    cf::CtrlObjectParamArtsRow* p = rows;
-    cf::CtrlObjectParamArtsState* p1;
-    cf::CtrlObjectParamArtsState* p2;
-    int count;
-    int o;
-    int m;
-    int i;
-    count = 0;
-    for (o = 0; o < 2; o++) {
-        p1 = p->arts;
-        for (m = 0; m < 2; m++) {
-            p2 = p1;
-            for (i = 0; i < 8; i++) {
-                val = p2->mLevel;
-                if (val >= 2) {
-                    SysWinLog_QueueEvent(0x48);
-                }
-                if (val >= 5) {
-                    SysWinLog_QueueEvent(0x49);
-                }
-                if (val >= 10) {
-                    SysWinLog_QueueEvent(0x4A);
-                }
-                if (val >= 10) {
-                    count++;
-                }
-                p2++;
-            }
-            p1 += 8;
-        }
-        p++;
-    }
-    if (count >= 5) {
-        SysWinLog_QueueEvent(0x4B);
-    }
-    if (count >= 10) {
-        SysWinLog_QueueEvent(0x4C);
-    }
-    if (count >= 0x10) {
-        SysWinLog_QueueEvent(0x4D);
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-// SysWinLog_ScanSegmentSlots (us-80283320)
-// Walk 2 segments of 3 runs; each run scans 5 slots (stride 0x20) for any
-// taken slot at +0x24. Returns early when a whole run is free; otherwise
-// closes the sequence for 0x4E once all segments have at least one taken
-// slot. The three run-scans are written out inline (retail unrolls them),
-// and the segment stride is +0x24C (3 * 0xC4).
-// ---------------------------------------------------------------------------
-void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
-    CPcKizunaSlot* p;
-    CPcKizunaSlotEntry* s;
-    int k;
-    int i;
-    // Six per-character slots of five skill entries after the head; any slot
-    // with no taken entry (field04 id) aborts. MWCC unrolls the slot loop by three.
-    p = table->charSlots;
-    for (k = 0; k < 6; k++) {
-        s = p->entries;
-        for (i = 0;; i++) {
-            if (i >= 5)
-                return;
-            if (s[1].field04 != 0)
-                break;
-            s++;
-        }
-        p++;
-    }
-    SysWinLog_QueueEvent(0x4E);
-}
-
-
-// ---------------------------------------------------------------------------
-// SysWinLog_SweepSlotPressure (us-802833c8)
-// Character-slot pressure sweep: for each character id 1..7 count how many of
-// the 5 party-slot entries are fully occupied, emit sequence gates at 1 / 3
-// (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
-// gate once 7 characters reached the >= 5 threshold.
-// ---------------------------------------------------------------------------
-void SysWinLog_SweepSlotPressure() {
-    // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
-    // the function entry, where each colors into a callee-saved register that
-    // feeds `mtctr` at every inner-loop entry (retail r31/r30/r29).
-    int n8 = 5;
-    int n3 = 5;
-    int nN = 5;
-    // Declaration order drives callee-saved coloring (first -> r31):
-    // n8/n3/nN -> r31/r30/r29, c3 -> r28, count -> r27, total -> r26, i -> r25.
-    int c3;
-    int count;
-    int total = 0;
-    int i;
-    for (i = 1; i <= 7; i++) {
-        if (i != 3) {
-            CPcKizunaSlot* p = CtrlObjectParam_GetCharEntry((u16)i)->mStatusTable.linkSlots;
-            count = 0;
-            for (int k = nN; k > 0; k--) {
-                if (p->FindFreeEntry() == -1) {
-                    count++;
-                }
-                p++;
-            }
-        } else {
-            CPcKizunaSlot* p3 = CtrlObjectParam_GetCharEntry(3)->mStatusTable.linkSlots;
-            c3 = 0;
-            for (int k = n3; k > 0; k--) {
-                if (p3->FindFreeEntry() == -1) {
-                    c3++;
-                }
-                p3++;
-            }
-            CPcKizunaSlot* p8 = CtrlObjectParam_GetCharEntry(8)->mStatusTable.linkSlots;
-            count = 0;
-            for (int k = n8; k > 0; k--) {
-                if (p8->FindFreeEntry() == -1) {
-                    count++;
-                }
-                p8++;
-            }
-            if (count < c3) {
-                count = c3;
-            }
-        }
-        if (count >= 1) {
-            SysWinLog_QueueEvent(0x4f);
-        }
-        if (count >= 3) {
-            if (i == 1) {
-                SysWinLog_QueueEvent(0x50);
-            }
-            if (i == 2) {
-                SysWinLog_QueueEvent(0x51);
-            }
-            if (i == 3) {
-                SysWinLog_QueueEvent(0x52);
-            }
-            if (i == 4) {
-                SysWinLog_QueueEvent(0x53);
-            }
-            if (i == 5) {
-                SysWinLog_QueueEvent(0x54);
-            }
-            if (i == 6) {
-                SysWinLog_QueueEvent(0x55);
-            }
-            if (i == 7) {
-                SysWinLog_QueueEvent(0x56);
-            }
-        }
-        if (count >= 5) {
-            SysWinLog_QueueEvent(0x58);
-            total++;
-        }
-    }
-    if (total >= 7) {
-        SysWinLog_QueueEvent(0x59);
-    }
-}
-
-
-void cf::UnkClass_8027AD70::resetIndices() {
-    mPlayerIndex = 0;
-    mEnemyIndex = 0;
-}
-
-
-// Hands out the next free pool slot for @p obj: party members (flag bit 1)
-// come from the 3 player slots, enemies (bit 2) from the 56 enemy slots. The
-// cursor skips slots still bound to a battle object, wrapping at the end.
-cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
-    if (obj->unk64 & 2) {
-        while (mPlayerActors[mPlayerIndex].unk0 != 0) {
-            if (++mPlayerIndex >= 3) {
-                mPlayerIndex = 0;
-            }
-        }
-        mPlayerActors[mPlayerIndex].attach(obj);
-        return &mPlayerActors[mPlayerIndex];
-    }
-    if (obj->unk64 & 4) {
-        while (mEnemyActors[mEnemyIndex].unk0 != 0) {
-            if (++mEnemyIndex >= 0x38) {
-                mEnemyIndex = 0;
-            }
-        }
-        mEnemyActors[mEnemyIndex].attach(obj);
-        return &mEnemyActors[mEnemyIndex];
-    }
-    return 0;
-}
-
-
-// ---------------------------------------------------------------------------
-// Target-only helper definitions (moved below their callers to block inline).
-// ---------------------------------------------------------------------------
-

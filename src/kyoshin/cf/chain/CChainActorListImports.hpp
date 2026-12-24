@@ -21,8 +21,7 @@ namespace cf { class CfObjectActor; }
 // Reports the chain tally thresholds (CChainChance.cpp).
 void Chain_EmitTallyEvents(unsigned int tally);
 
-extern "C" void SysWinLog_QueueEvent(u32 id);
-extern "C" u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
+#include "kyoshin/code_8028130C.hpp"
 
 // (Former CChainSub4/CChainVoiceSub pads removed: +0x30 is
 // cf::CObjectState::getStateData() on CActorState::unk4, +0x4C is

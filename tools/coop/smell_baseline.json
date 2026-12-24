@@ -222,13 +222,10 @@
    "void_ptr": 8
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
-  "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {},
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {},
-  "libs/monolib/include/monolib/effect/code_804DB938.hpp": {
-   "extern_c_nonlbl_decl": 4
-  },
+  "libs/monolib/include/monolib/effect/code_804D9274.hpp": {},
+  "libs/monolib/include/monolib/effect/code_804DB938.hpp": {},
   "libs/monolib/include/monolib/effect/code_804DD754.hpp": {
    "extern_c_nonlbl_decl": 1
   },
@@ -705,12 +702,11 @@
   "libs/monolib/src/effect/code_804C8718.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 2
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 19,
-   "extern_c_nonlbl_decl": 5,
    "ptr_pun_deref": 5,
    "void_ptr": 9
   },
@@ -721,18 +717,12 @@
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
-  "libs/monolib/src/effect/code_804D9274.cpp": {
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 1
-  },
+  "libs/monolib/src/effect/code_804D9274.cpp": {},
   "libs/monolib/src/effect/code_804D9364.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 3
   },
-  "libs/monolib/src/effect/code_804DB938.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3
-  },
+  "libs/monolib/src/effect/code_804DB938.cpp": {},
   "libs/monolib/src/effect/code_804DD754.cpp": {
    "extern_c_nonlbl_def": 1
   },
@@ -1137,8 +1127,7 @@
    "void_ptr": 2
   },
   "libs/monolib/src/work/CWorkThread.cpp": {
-   "goto_count": 3,
-   "reinterpret_cast": 1
+   "goto_count": 3
   },
   "libs/monolib/src/work/CWorkUtil.cpp": {},
   "libs/nw4r/src/db/db_DbgPrintBase.cpp": {},
@@ -1873,7 +1862,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/CSysWinScenarioLog.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CSysWinSelect.hpp": {},
@@ -2157,9 +2146,7 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/cf/CVision.hpp": {},
-  "src/kyoshin/cf/CfAward.cpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "src/kyoshin/cf/CfAward.cpp": {},
   "src/kyoshin/cf/CfAward.hpp": {},
   "src/kyoshin/cf/CfBdat.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -2509,9 +2496,7 @@
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
   "src/kyoshin/cf/chain/CChainActorList.cpp": {},
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorListImports.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "src/kyoshin/cf/chain/CChainActorListImports.hpp": {},
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
    "c_style_prim_ptr_cast": 2,
    "goto_count": 5
@@ -2544,6 +2529,7 @@
   "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
   "src/kyoshin/cf/chain/CChainVoice.cpp": {},
+  "src/kyoshin/cf/chain/UnkClass_8027AD70.cpp": {},
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
   "src/kyoshin/cf/code_8009D2CC.cpp": {
    "c_style_ptr_cast": 1,
@@ -2597,7 +2583,6 @@
    "memset_this": 2
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "goto_count": 4,
    "memset_this": 1,
    "pseudo_member": 1,
@@ -2996,17 +2981,17 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/code_8028130C.cpp": {
-   "extern_c_nonlbl_def": 4,
    "goto_count": 3,
    "void_ptr": 1
   },
   "src/kyoshin/code_8028130C.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
+  "src/kyoshin/code_80283188.cpp": {},
   "src/kyoshin/code_80296898.cpp": {},
   "src/kyoshin/code_80296898.hpp": {},
   "src/kyoshin/code_80296E20.cpp": {},
+  "src/kyoshin/code_8029DB60.cpp": {},
   "src/kyoshin/code_802B8A3C.cpp": {
    "c_style_ptr_cast": 3,
    "void_ptr": 1

@@ -136,9 +136,6 @@ struct CLPTexSize {
     u16 field_02;
 };
 
-// Shared .sdata2 u32->f64 conversion magic (2^52); retail .sdata2 label (owning TU or extern).
-extern double lbl_eu_80668808;
-
 // POD mirror of nw4r::lyt::Size (two f32): using the real type would emit
 // the default-constructor zeroing, which retail does not have.
 struct CLPSize {
@@ -252,7 +249,6 @@ struct CCollepedia : public IWorkEvent {
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 u32 GetItemMulti_IsActiveFlag();
-extern "C" const double lbl_eu_80668818;
 extern "C" char* gpClpCollectMsgTable;
 extern "C" void* gpClpItemMsgTable;
 // CCur per-frame update

@@ -473,6 +473,12 @@ u8* sfadxt_SearchAlign(SfdHandle* self, u8* buf, s32 size) {
     return p;
 }
 
+/* name-guess: the linked game keeps only this function's string, the tag that
+   ends an ADX header; the comparison is inferred from it. */
+s32 sfadxt_IsHdrEnd(const u8* p) {
+    return memcmp(p, "(c)CRI", 6) == 0;
+}
+
 /* Stream handler: drops the silence older muxers put in front */
 void sfadxt_ExcludeSilence(SfdHandle* self, u8* buf, s32 size, s32* used) {
     SfdAdxtInf* w;

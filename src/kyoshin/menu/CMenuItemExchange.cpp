@@ -42,12 +42,8 @@ CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
 }
 
 // Destructor: members are destroyed in reverse order (grid, line, title,
-// bg), then the IUIWindow base dtor runs with flags 0; stmw/lmw frame via
-// optimize_for_size.
-#pragma push
-#pragma optimize_for_size on
+// bg), then the IUIWindow base dtor runs with flags 0.
 CMenuItemExchange::~CMenuItemExchange() {}
-#pragma pop
 
 // ---------------------------------------------------------------------------
 // CMenuItemExchange::Init (us-801bf844)

@@ -1,6 +1,30 @@
 #include "monolib/work.hpp"
 #include "monolib/util.hpp"
 
+CWorkThread* CWorkThread::getWorkThread(const char* name){
+    // Retail tolerates a null `this` (checks r3 before any member access).
+    if(this == NULL){
+        return NULL;
+    }
+
+    if(mName == name){
+        return this;
+    }
+
+    // Head pointer is re-read from the member every iteration (retail reloads
+    // it at 0x60(this) since the recursive call may invalidate caches).
+    for(_reslist_node<CWorkThread*>* node = mChildren.mStartNodePtr->mNext;
+        node != mChildren.mStartNodePtr; node = node->mNext){
+        CWorkThread* result = node->mItem->getWorkThread(name);
+
+        if(result != NULL && result->mState != THREAD_STATE_SHUTDOWN){
+            return result;
+        }
+    }
+
+    return NULL;
+}
+
 UnkStruct_80438AF0_3* CWorkUtil::getData(UnkStruct_80438AF0* pData){
     return pData->unk4->unk0;
 }
@@ -36,8 +60,6 @@ void CWorkUtil::dispTree(const CWorkThread* pThread, int indent){
     }
 }
 
-#pragma push
-#pragma optimize_for_size on
 void CWorkUtil::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepend){
     if(pChild != nullptr){
         CWorkRoot::entryWork(pChild, pParent, prepend);
@@ -47,4 +69,3 @@ void CWorkUtil::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepen
         }
     }
 }
-#pragma pop

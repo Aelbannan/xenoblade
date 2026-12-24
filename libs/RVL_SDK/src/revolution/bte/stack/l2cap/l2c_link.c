@@ -7,6 +7,7 @@
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
+#include <revolution/BTE/stack/include/hcimsgs.h>
 #include <revolution/BTE/stack/include/btu.h>
 #include <revolution/BTE/stack/btm/btm_int.h>
 #include <revolution/BTE/stack/l2cap/l2c_int.h>
@@ -14,12 +15,6 @@
 #include <revolution/BTE/main/bte_hcisu.h>
 
 #define L2CAP_HIGH_PRIORITY_MIN_XMIT_QUOTA 3
-
-/* HCI command senders (hcicmds.c) */
-extern void btsnd_hcic_accept_conn(BT_HDR *p_buf, BD_ADDR p_bd_addr,
-                                   UINT8 role);
-extern void btsnd_hcic_reject_conn(BT_HDR *p_buf, BD_ADDR p_bd_addr,
-                                   UINT8 reason);
 
 /*******************************************************************************
  * Link event handlers

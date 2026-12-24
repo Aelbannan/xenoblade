@@ -59,7 +59,7 @@ public:
     void Tutorial_StartRewindAnim();
     // Advance-anim fully finished (retail Tutorial_AdvanceState3To4).
     void Tutorial_AdvanceState3To4();
-    // Set or clear the 0x3340..0x33BE tutorial-seen flag block, plus the 0x270 mask.
+    // Set or clear the 0x3340..0x33BE tutorial-seen flag block, plus the 0x270 mask (code_8029DB60.cpp).
     static void Tutorial_ResetSharedFlags(bool enable);
     // Per-frame tick: drive the state machine's animation step, then animate.
     void Tutorial_Move();

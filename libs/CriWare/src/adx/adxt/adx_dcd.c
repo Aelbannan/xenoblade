@@ -246,4 +246,4 @@ int ADX_DecodeFooter(u8* info, int size, s16* len) {
 }
 
 /* Trailer of the ADX coefficient literal pool: CRI copyright tag. */
-const char adxdcd_copyright[8] = { 0x28, 0x63, 0x29, 0x43, 0x52, 0x49, 0x00, 0x00 };
+const char adxdcd_copyright[8] = "(c)CRI";

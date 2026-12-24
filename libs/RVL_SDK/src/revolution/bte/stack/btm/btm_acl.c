@@ -10,20 +10,8 @@
 #include "revolution/BTE/stack/include/l2c_api.h"
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 #include "revolution/BTE/stack/include/btu.h"
-
-/* HCI command senders (hcicmds.c) */
-extern BOOLEAN btsnd_hcic_switch_role(BD_ADDR p, UINT8 role);
-extern BOOLEAN btsnd_hcic_write_policy_set(UINT16 handle, UINT16 settings);
-extern BOOLEAN btsnd_hcic_read_rssi(UINT16 handle);
-extern BOOLEAN btsnd_hcic_get_link_quality(UINT16 handle);
-extern BOOLEAN btsnd_hcic_disconnect(UINT16 handle, UINT8 reason);
-extern BOOLEAN btsnd_hcic_write_link_super_tout(UINT16 handle, UINT16 timeout);
-extern BOOLEAN btsnd_hcic_set_conn_encrypt(UINT16 handle, UINT8 enable);
-extern BOOLEAN btsnd_hcic_read_rmt_clk_offset(UINT16 handle);
-extern BOOLEAN btsnd_hcic_rmt_ver_req(UINT16 handle);
-extern BOOLEAN btsnd_hcic_rmt_features_req(UINT16 handle);
-extern BOOLEAN btsnd_hcic_change_conn_type(UINT16 handle, UINT16 pkt_types);
 
 /* Maximum ACL payload lengths (no HCI_*_PKT_LEN constants in hcidefs.h). */
 #define BTM_DM1_PKT_LEN      17    /* 0x11 */

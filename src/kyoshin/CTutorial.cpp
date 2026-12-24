@@ -375,14 +375,3 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
     }
     return false;
 }
-
-// Set or clear the tutorial-seen flag block (0x3340..0x33BE) and the 0x270
-// entry's 0xFE mask.
-#pragma optimize_for_size off
-void CTutorial::Tutorial_ResetSharedFlags(bool enable) {
-    for (s16 i = 0x3340; i < 0x33bf; i++) {
-        CtrlRemote_SetSharedBit(i, enable);
-    }
-    CtrlRemote_SetSharedBit(0x270, enable ? 0xfe : 0);
-}
-#pragma optimize_for_size reset

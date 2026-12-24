@@ -7,6 +7,7 @@
 #include <revolution/BTE/gki/common/gki.h>
 #include <revolution/BTE/stack/include/l2c_api.h>
 #include <revolution/BTE/stack/include/sdp_api.h>
+#include <revolution/BTE/stack/include/hcimsgs.h>
 #include <revolution/BTE/stack/include/btu.h>
 #include <revolution/BTE/stack/btm/btm_int.h>
 #include <revolution/BTE/bta/include/bd.h>
@@ -35,9 +36,6 @@ void bta_dm_acl_change_cback(BD_ADDR p_bda, DEV_CLASS p_dc, BD_NAME p_bdn, BD_FE
 void bta_dm_rm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr);
 void bta_dm_compress_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr);
 UINT8 bta_dm_l2cap_server_compress_cback(BD_ADDR bd_addr, UINT8 server_id, UINT8 client_id, UINT8 *p_data, UINT32 data_len, UINT8 *p_data2, UINT32 data_len2, UINT8 **pp_memory, UINT32 *p_memory_size);
-
-/* hcicmds.c */
-extern void btsnd_hcic_write_scan_enable(void *p, UINT8 mode);
 
 /* wbt_ext.c */
 extern BOOLEAN WBT_ExtCreateRecord(void);

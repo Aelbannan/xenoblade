@@ -450,7 +450,7 @@ config.libs = [
             # to CDesktop::entryTable is a PLAN.md §17.6 DECOMP_ASM_INSN opword
             # escape (retail li+bl pair); .data base anchoring via sGameMainIcon
             # keeps MWCC's stmw r30/r31 frame identical to retail.
-            Object(Matching, "kyoshin/main.cpp"),
+            Object(Matching, "kyoshin/main.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginDeb.cpp"),
             Object(Matching, "kyoshin/plugin/pluginWait.cpp"),
             Object(Matching, "kyoshin/plugin/ocBuiltin.cpp"),
@@ -476,7 +476,7 @@ config.libs = [
             Object(Matching, "kyoshin/CTimeLightGrp.cpp"),
             Object(Matching, "kyoshin/cf/CActParamAnimGame.cpp"),
             Object(Matching, "kyoshin/plugin/pluginCam.cpp"),
-            Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp"),
+            Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginPad.cpp"),
             Object(NonMatching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-inline noauto", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/IResInfo.cpp", extra_cflags=["-inline noauto"]),
@@ -569,7 +569,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CCharEffectPc.cpp"),
             Object(Matching, "kyoshin/CCol6System.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskREvent.cpp"),
-            Object(Matching, "kyoshin/cf/CInfoCf.cpp"),
+            Object(Matching, "kyoshin/cf/CInfoCf.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/menu/CMenuItem.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtMem.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskREvtSequence.cpp"),
@@ -741,6 +741,8 @@ config.libs = [
             # adjusting thunks at 0x8028130C; the SysWinLog_* polling/scan
             # helpers that follow are the next TU.
             Object(Matching, "kyoshin/code_8028130C.cpp"),
+            Object(Matching, "kyoshin/code_80283188.cpp"),
+            Object(Matching, "kyoshin/cf/chain/UnkClass_8027AD70.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorEne.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorPc.cpp"),
             Object(NonMatching, "kyoshin/CEquipItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -769,6 +771,7 @@ config.libs = [
             Object(Matching, "kyoshin/makecrystal/CMCGetItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/code_8029DB60.cpp"),
             Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
             Object(Matching, "kyoshin/menu/CMenuSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1861,11 +1864,11 @@ config.libs = [
             Object(Matching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # default file IPA breaks getCross
             Object(Matching, "monolib/src/math/CQuat.cpp"),
             Object(Matching, "monolib/src/work/CWorkThread.cpp"),
-            Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
+            Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
-            Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/work/CEvent1.cpp"),

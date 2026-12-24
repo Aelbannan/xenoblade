@@ -70,8 +70,6 @@ void cerandRandArc(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b);
 
 extern "C" {
 
-int CERot_RemapIndex(int val);
-
 void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
                        const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
 
@@ -445,7 +443,7 @@ inline void CEffectObj::buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const 
     ml::CMat34 rotMtx;
     ml::CVec3 ofs;
     ml::CVec3 angle(-rot.x, -rot.y, -rot.z);
-    CERotEulerOrder(&rotMtx.mtx, angle, this->mRotOrder);
+    CERotEulerOrder(&rotMtx, angle, this->mRotOrder);
     mtx = rotMtx;
     mtx.addTranslation(pos);
     ml::CMat34 out;

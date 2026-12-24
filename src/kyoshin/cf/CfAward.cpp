@@ -4,8 +4,7 @@
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 
-extern "C" void SysWinLog_QueueEvent(u32);
-extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
+#include "kyoshin/code_8028130C.hpp"
 
 cf::CfAward::~CfAward() {
     CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));

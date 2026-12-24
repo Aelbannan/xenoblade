@@ -7866,3 +7866,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - `ArtsMessage` and `getBattleText(u16)` in code_80231950: retail branches between two adjacent constants (an enum) and narrows the row at the call. Names guessed.
 - The last pair of the arts range table is {0x80, 16}. The word 0x80100000 looks like an address, so the split object held zeros and `data diff` said MATCH; only link-gate saw it. Lead: other data words 0x80xxxxxx in open units may be hidden the same way.
 - `getRoundedDamage` uses ml::math::round and writes the sum at both uses.
+
+## Batch 50 (2026-12-24, lane w2 round 5)
+
+- Three file borders: code_8028130C was three files (two noinlines existed only because functions of the next file call the helpers out of line); getWorkThread belongs to CWorkUtil; Tutorial_ResetSharedFlags is a file of its own, built for speed. Signs of a border that proved useful: a helper inlined in one part of a unit and called in another; the first or last function needing another optimisation mode. Counter-proof: private constants or @stringBase0 shared across the address.
+- Whole-unit flags replace optimize_for_size pragmas around single functions in seven units.
+- Bluetooth HCI commands typed in hcimsgs.h. cerand* and CERot* have C++ linkage: the unmangled names were ours, not retail's.
+- WUD: the word 0x80010138 in _wudPatchData is thumb code of the controller firmware, not an address; the false relocation is blocked in config/us/config.yml and the patch is one array.
+- Doubted, reconstructed around one leftover string each: `CActorParam_getDefaultText` and `sfadxt_IsHdrEnd` (names and bodies inferred). CInfoCf uses -inline noauto because retail calls a one-line getter of the same file.
+- JP and EU are out of scope (user, 2026-12-24).

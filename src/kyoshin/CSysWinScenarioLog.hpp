@@ -100,11 +100,6 @@ u32  MenuTutorialIsCreated();
 // their one canonical declaration lives in SysWinLogCounterApi.hpp.
 #include "kyoshin/code_8028130C.hpp"
 
-// Bottom-of-file helper definitions
-// here so callers below emit a direct `bl` to the retail symbol instead of an
-// inline body at each call site (retail calls them out-of-line).
-extern "C" u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
-extern "C" void SysWinLog_QueueEvent(u32 id);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"

@@ -3,7 +3,6 @@
 #include <harness_catalog.h>
 
 #include "monolib/work/CWorkThread.hpp"
-#include "monolib/math/CMat34.hpp"
 #include "monolib/util/MemManager.hpp"
 
 #include "monolib/work/CWorkSystemCache.hpp"
@@ -118,15 +117,6 @@ void SysCacheDecLoginRef(CCacheItem* ths) {
     }
     return ths->field_0x44 <= 0;
 }
-
-// Retail copies the matrix as an unrolled word copy: this one function is
-// built for speed (the rest of the TU is size-optimized).
-#pragma optimize_for_size off
-// Copy ml::CMat34::identity into out.
-void SysCacheStoreIdentityMat(ml::CMat34* out) {
-    *out = ml::CMat34::identity;
-}
-#pragma optimize_for_size reset
 
 // Compiler-emitted data owns the vtables, base lists, RTTI locators and
 // RTTI name strings for CWorkSystemCache, reslist<CCacheItem*> and

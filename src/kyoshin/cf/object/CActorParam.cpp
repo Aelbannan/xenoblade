@@ -35,7 +35,6 @@
 // getInstance__Q22cf14CBattleManagerFv: declared by CfGameManager.hpp
 // (CBattleManagerView*); all uses here cast the pointer, so no local decl.
 // isGlobalCamFlagSet__Fi: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
-extern "C" void SysWinLog_ScanDeviceOwners(void*);
 // findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 int classifyBattleCommand(int);
 bool isBattleStatusValid(unsigned int);
@@ -1865,12 +1864,11 @@ void cf::CActorParam::CActorParam_applyStoredArtsGauge() {
     CActorParam_addArtsGauge(unk17E4.field_18);
 }
 
-// .rodata 0x10: BDAT column-name block with a leading NUL (the name is
-// read from offset +1).
-__declspec(section ".rodata") __attribute__((aligned(8))) char lbl_eu_80503438[0x10] __attribute__((used)) = "\0level_exp";
-
-
-
+// name-guess: a function the linker stripped. Only its "" is left, in front of
+// getLevelExp's "level_exp" in the string pool; the rest of it is unknown.
+const char* CActorParam_getDefaultText() {
+    return "";
+}
 
 void cf::CActorParam::CActorParam_addArtsGauge(float delta) {
     float b;
@@ -2345,7 +2343,7 @@ u32 cf::CActorParam::CActorParam_getLevelExp() {
     if (row > 0x63) {
         return 1;
     }
-    return getBdatStringColumnValue(bdat, &lbl_eu_80503438[1], row).w;
+    return getBdatStringColumnValue(bdat, "level_exp", row).w;
 }
 // us-8017fc50: fetch the CActorParam_UnkStruct1 from vtable slot 0x2A4
 // (Func132) and (re)initialize it exactly like CActorParam_initBattleStats

@@ -29,13 +29,10 @@
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/effect/code_804D854C.hpp"
+#include "monolib/effect/code_804D9274.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 
 struct CTexLoader;
-void SysCacheStoreIdentityMat(ml::CMat34* out);
-extern "C" void cerandRotateX90Wrapper(Mtx mtx);
-extern "C" void cerandTransposeObjCC(Mtx mtx, const CScnItemCamera* camera);
-extern "C" void cerandAimMatrix(Mtx mtx, CScnItemCamera* camera);
 #include "monolib/math/FloatUtils.hpp"
 
 
@@ -117,10 +114,6 @@ static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
 
 
 
-
-// Rotation-matrix builders used by EffFxUpdateSceneAim's aim-matrix step.
-extern "C" void CERotXMatrix(Mtx mtx, f32 rad);
-extern "C" void CERotYConcat(ml::CMat34* mtx, f32 rad);
 
 // Forward decls for the target-3 frame pipeline. The retail functions are
 // unmangled linker names, so they need C linkage (the map names them func_*).
@@ -1134,7 +1127,7 @@ inline void EffectScene::EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3
     case 3:
     case 8:
     case 9:
-        CERotEulerOrder(&out.mtx, this->mPosDir.mPos, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out, this->mPosDir.mPos, this->field_0x0c->mRotOrder);
         break;
     case 4:
     case 10: {
@@ -1142,7 +1135,7 @@ inline void EffectScene::EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3
         v.x = this->mPosDir.mPos.x;
         v.y = 1.57f + this->mPosDir.mPos.y;
         v.z = this->mPosDir.mPos.z;
-        CERotEulerOrder(&out.mtx, &v, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out, &v, this->field_0x0c->mRotOrder);
         f32 yaw = atan2f(p3->x, p3->z);
         f32 lenSq = p3->x * p3->x + p3->z * p3->z;
         v.y = yaw;
@@ -1158,7 +1151,7 @@ inline void EffectScene::EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3
     case 5: {
         ml::CVec3 v;
         v = this->mPosDir.mPos;
-        CERotEulerOrder(&out.mtx, v, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out, v, this->field_0x0c->mRotOrder);
         f32 yaw = atan2f(p3->x, p3->z);
         f32 lenSq = p3->x * p3->x + p3->z * p3->z;
         v.y = yaw;
@@ -1261,7 +1254,7 @@ inline void EffectScene::EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 
     case 6:
     case 7:
     case 8:
-        SysCacheStoreIdentityMat(a);
+        cerandIdentity(a);
         break;
     case 3:
     case 4:

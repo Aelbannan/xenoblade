@@ -10,6 +10,7 @@
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
+#include <revolution/BTE/stack/include/hcimsgs.h>
 #include <revolution/BTE/stack/include/btu.h>
 #include <revolution/BTE/stack/btm/btm_int.h>
 #include <revolution/BTE/stack/l2cap/l2c_int.h>
@@ -17,12 +18,6 @@
 
 /* Max ACL payload the echo responder will reflect. */
 #define L2CAP_ECHO_MAX_DATA_SIZE    0x294
-
-/* HCI command senders (hcicmds.c) */
-extern BOOLEAN btsnd_hcic_create_conn (BD_ADDR bda, UINT16 packet_types,
-                                       UINT8 page_scan_rep_mode, UINT8 page_scan_mode,
-                                       UINT16 clock_offset, BOOLEAN allow_switch);
-extern BOOLEAN btsnd_hcic_write_auto_flush_tout (BT_HDR *p_buf, UINT16 handle, UINT16 tout);
 
 /*******************************************************************************
  * Link control block (LCB) management

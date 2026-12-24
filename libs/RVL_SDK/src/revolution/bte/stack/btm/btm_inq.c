@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "revolution/BTE/stack/include/bt_types.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 
 /* ------------------------------------------------------------------ */
 /*  Return codes / constants (from btm_api.h)                          */
@@ -50,8 +51,6 @@ typedef UINT8 tBTM_STATUS;
 #define HCI_FEATURE_INTERLACED_INQ_SCAN_MASK   0x10
 #define HCI_FEATURE_INTERLACED_PAGE_SCAN_MASK  0x20
 #define HCI_FEATURE_INQ_RSSI_MASK              0x40
-
-#define HCI_CMD_POOL_ID       2
 
 #define BTM_INQ_RESULT_STANDARD     0
 #define BTM_INQ_RESULT_WITH_RSSI    1
@@ -129,22 +128,7 @@ extern void GKI_freebuf (void *p_buf);
 extern void *GKI_getbuf (UINT16 size);
 extern UINT32 GKI_get_tick_count (void);
 
-extern void btsnd_hcic_write_inqscan_type (void *p_buf, UINT8 type);
 extern BOOLEAN BTM_IsDeviceUp (void);
-extern void btsnd_hcic_write_pagescan_type (void *p_buf, UINT8 type);
-extern void btsnd_hcic_write_inquiry_mode (void *p_buf, UINT8 mode);
-extern void btsnd_hcic_write_pagescan_cfg (void *p_buf, UINT16 interval, UINT16 window);
-extern void btsnd_hcic_write_scan_enable (void *p_buf, UINT8 mode);
-extern void btsnd_hcic_write_cur_iac_lap (void *p_buf, UINT8 num_laps, const UINT8 *p_lap_array);
-extern BOOLEAN btsnd_hcic_inq_cancel (void);
-extern BOOLEAN btsnd_hcic_inquiry (const UINT8 *p_lap, UINT8 duration, UINT8 max_resps);
-extern BOOLEAN btsnd_hcic_per_inq_mode (UINT16 max_delay, UINT16 min_delay, const UINT8 *p_lap,
-                                        UINT8 duration, UINT8 max_resps);
-extern void btsnd_hcic_set_event_filter (void *p_buf, UINT8 filt_type, UINT8 filt_cond_type,
-                                         UINT8 *p_filt_cond, UINT8 filt_cond_len);
-extern BOOLEAN btsnd_hcic_rmt_name_req (BD_ADDR remote_bda, UINT8 page_scan_rep_mode,
-                                         UINT8 page_scan_mode, UINT16 clock_offset);
-extern BOOLEAN btsnd_hcic_rmt_name_req_cancel (BD_ADDR remote_bda);
 extern void btm_sec_rmt_name_request_complete (UINT8 *bd_addr, UINT8 *bd_name,
                                                UINT8 status);
 extern UINT8 *BTM_ReadDeviceClass (void);
@@ -292,8 +276,8 @@ extern tBTM_INQ_INFO *BTM_InqDbFirst(void);
 extern tBTM_INQ_INFO *BTM_InqDbNext(tBTM_INQ_INFO *p_cur);
 
 /* IAC values for general/limited discoverable modes (retail .sdata2 globals) */
-const UINT8 general_inq_lap[4] = { 0x9E, 0x8B, 0x33, 0x00 };
-const UINT8 limited_inq_lap[4] = { 0x9E, 0x8B, 0x00, 0x00 };
+const LAP general_inq_lap = { 0x9E, 0x8B, 0x33 };
+const LAP limited_inq_lap = { 0x9E, 0x8B, 0x00 };
 
 /* Free the list of devices that already responded to the current inquiry */
 static __inline void btm_clr_inq_result_flt (void)
@@ -1416,11 +1400,11 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
                 /* Use the GIAC and LIAC codes for limited discoverable mode */
                 memcpy (temp_lap[0], limited_inq_lap, LAP_LEN);
                 memcpy (temp_lap[1], general_inq_lap, LAP_LEN);
-                btsnd_hcic_write_cur_iac_lap (p_buf, 2, (UINT8 *)temp_lap);
+                btsnd_hcic_write_cur_iac_lap (p_buf, 2, temp_lap);
             }
             else
             {
-                btsnd_hcic_write_cur_iac_lap (p_buf, 1, general_inq_lap);
+                btsnd_hcic_write_cur_iac_lap (p_buf, 1, (LAP *)&general_inq_lap);
             }
 
             scan_mode |= HCI_INQUIRY_SCAN_ENABLED;

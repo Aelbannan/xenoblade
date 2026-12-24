@@ -31,7 +31,6 @@ static void CERotTrig(Mtx m, f32 rad, char axis) {
 // Cardinal axis rotation builders.
 // ---------------------------------------------------------------------------
 
-extern "C" {
 
 int CERot_AxisToMatrix(Mtx mtx, const Vec* v);
 
@@ -238,7 +237,6 @@ void CERotZMatrix(Mtx mtx, f32 rad) {
     CERotTrig(mtx, rad, 'z');
 }
 
-// mtx = RotY(rad) * mtx
 void CERotYConcat(ml::CMat34* mtx, f32 rad) {
     ml::CMat34 rot;
     ml::CMat34 result;
@@ -260,4 +258,3 @@ int CERot_RemapIndex(int val) {
     }
 }
 
-} // extern "C"

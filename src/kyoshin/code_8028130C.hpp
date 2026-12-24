@@ -10,6 +10,10 @@ namespace cf { struct CtrlObjectParamArtsRow; }
 // boundary here.
 namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorParam_UnkStruct1; }
 
+// Counter helpers: raise a scenario counter, queue a scenario event.
+u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
+void SysWinLog_QueueEvent(u32 id);
+
 void SysWinLog_PollBattleEnd();
 void SysWinLog_ResetState();
 void SysWinLog_PollBattleStart();
@@ -18,19 +22,18 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value,
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second);
 void SysWinLog_LatchOneShot(cf::CActorParam* device);
 void SysWinLog_GateDevice(cf::CActorParam* device);
+void SysWinLog_ScanDeviceOwners(cf::CActorParam* device);
 void SysWinLog_GateOwner(cf::CfObjectActor* owner);
-void SysWinLog_AdvanceTiers(s32 value);
-void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows);
-void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table);
-extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner);
-
-// Retail-unmangled scenario-counter entry points defined in code_8028130C.
-// Callers include this header instead of repeating a TU-local declaration.
-// The mangled scenario helpers (PollBattleStart etc.) are declared with their
-// real C++ linkage in code_8028130C.hpp.
+void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner);
 void SysWinLog_CheckOpenGate();
 void SysWinLog_TickCounter0B(void* flagObj);
 void SysWinLog_TickCounter2C(s32 value);
 void SysWinLog_TickCounter23();
 void SysWinLog_TickCounter29();
 void SysWinLog_TickCounter5A();
+
+// code_80283188.cpp
+void SysWinLog_AdvanceTiers(s32 value);
+void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows);
+void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table);
+void SysWinLog_SweepSlotPressure();

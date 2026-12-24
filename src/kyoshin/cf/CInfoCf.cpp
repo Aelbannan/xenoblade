@@ -64,17 +64,7 @@ void cf::CInfoCf::refreshSettings() {
     }
 }
 
-// FULL_MATCH - Returns the global UI state flag value (gmGameFlags).
-// noinline: retail calls this out-of-line from CInfoCf::refreshSettings.
-__declspec(noinline) u32 InfoCfGetUiFlags() {
+// The game state flags. Called, not inlined, by refreshSettings.
+u32 InfoCfGetUiFlags() {
     return gmGameFlags;
 }
-
-// Destructor (retail D1 form; symbol keeps the CW member mangling in US).
-// Written as an extern "C" free function (same scheme as ~CMenuGCItem) so the
-// member subobjects (CItemBoxGrid @0xB8, CTitleAHelp @0x80, CBgTex @0x60) are
-// destroyed explicitly in retail order with a non-deleting -1 flag, and the
-// base-class destruction targets the library D1 symbol __dt__8CProcessFv
-// (0x804474D0). The nested double null-check before the base call is an MWCC
-// D2-inlined-into-D1 artifact (same shape as ~CSystemWindow / ~CMenuGCItem);
-// the delete follows when the incoming deleting flag is > 0.

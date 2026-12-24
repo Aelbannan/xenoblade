@@ -32,6 +32,7 @@
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/gki/common/gki.h"
 #include "revolution/BTE/stack/include/hcidefs.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 
 /*******************************************************************************
  * macros
@@ -57,8 +58,6 @@ static int btm_pm_find_acl_ind(BD_ADDR remote_bda);
 static tBTM_PM_PWR_MD* btm_pm_compare_modes(tBTM_PM_PWR_MD* p_md1, tBTM_PM_PWR_MD* p_md2, tBTM_PM_PWR_MD* p_res);
 static tBTM_PM_MODE btm_pm_get_set_mode(UINT8 pm_id, tBTM_PM_MCB* p_cb, tBTM_PM_PWR_MD* p_mode, tBTM_PM_PWR_MD* p_res);
 static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD* p_mode);
-BOOLEAN btsnd_hcic_set_conn_encrypt(UINT16 handle, UINT8 enable); /* hcicmds */
-BOOLEAN btsnd_hcic_switch_role(BD_ADDR remote_bda, UINT8 role);    /* hcicmds */
 
 /*******************************************************************************
  * variables

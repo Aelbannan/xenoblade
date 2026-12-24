@@ -8,6 +8,7 @@
 #include "revolution/BTE/stack/include/hcidefs.h"
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 #include "revolution/BTE/stack/include/btu.h"
 
 /* Bonding needs authentication of the outgoing connection */
@@ -22,22 +23,6 @@
 tBTM_STATUS btm_sec_execute_procedure(tBTM_SEC_DEV_REC *p_dev_rec);
 tBTM_STATUS btm_sec_start_authorization(tBTM_SEC_DEV_REC *p_dev_rec);
 void   btm_sec_collision_timeout(TIMER_LIST_ENT *p_tle);
-
-/* HCI command senders (hcicmds.c) */
-void btsnd_hcic_write_pin_type(UINT8 pin_type);
-void btsnd_hcic_pin_code_neg_reply(BD_ADDR bda);
-BOOLEAN btsnd_hcic_pin_code_req_reply(BD_ADDR bda, UINT8 pin_len, UINT8 *p_pin);
-BOOLEAN btsnd_hcic_write_auth_enable(UINT8 flag);
-void btsnd_hcic_write_encr_mode(UINT8 mode);
-BOOLEAN btsnd_hcic_link_key_req_reply(BD_ADDR bda, UINT8 *link_key);
-BOOLEAN btsnd_hcic_link_key_neg_reply(BD_ADDR bda);
-BOOLEAN btsnd_hcic_reject_conn(void *p_buf, BD_ADDR bda, UINT8 reason);
-BOOLEAN btsnd_hcic_disconnect(UINT16 handle, UINT8 reason);
-BOOLEAN btsnd_hcic_auth_request(UINT16 handle);
-BOOLEAN btsnd_hcic_set_conn_encrypt(UINT16 handle, BOOLEAN enable);
-BOOLEAN btsnd_hcic_create_conn(BD_ADDR bda, UINT16 packet_types,
-                               UINT8 page_scan_rep_mode, UINT8 page_scan_mode,
-                               UINT16 clock_offset, BOOLEAN allow_switch);
 
 /* ------------------------------------------------------------------ */
 /*  btm_sec_find_first_serv -- find the first service record with the  */

@@ -38,7 +38,5 @@ extern "C" s32 sCachedTexGenCount;
 EffectScene* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);
 u32 SchedNode_CountTotal(void);
-extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
-extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 
 

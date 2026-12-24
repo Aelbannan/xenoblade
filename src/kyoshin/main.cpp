@@ -149,7 +149,6 @@ void vmInitCallback() {
 }
 
 #ifdef __MWERKS__
-#pragma optimize_for_size on
 void main(){
 #else
 int main(){
@@ -186,4 +185,3 @@ int main(){
     CWorkRoot::run();
     touchErrMesEntry();
 }
-#pragma optimize_for_size off

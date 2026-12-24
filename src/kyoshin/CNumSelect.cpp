@@ -35,15 +35,12 @@ struct CNumSelectTimg {
     CNumSelectTimgRef* unk8; // 0x8
 };
 
-#pragma push
-#pragma optimize_for_size on
 CNumSelect::CNumSelect(u8 region)
     : mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mAnimIn(NULL),
       mAnimLoop(NULL), mAnimOn(NULL), mOpen(0), mLoaded(0), mIdle(1),
       mState(NUM_SELECT_STATE_CLOSED), mRegion(region) {}
 
 CNumSelect::~CNumSelect() {}
-#pragma pop
 
 void CNumSelect::LoadFiles() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/ShopSubWin.arc",
@@ -107,8 +104,6 @@ void CNumSelect::SetCount(u8 count) {
     setLayoutTextBoxNumber(mpLayout, "txt_value", count);
 }
 
-#pragma push
-#pragma optimize_for_size on
 void CNumSelect::SetTotal(int value) {
     char buf[0x1C];
     char* unit = BdatTouchStringCell("MNU_item", "name", 3);
@@ -129,7 +124,6 @@ void CNumSelect::Open() {
     mpLayout->SetAnimationEnable(mAnimIn, true);
     playUISound(0xd);
 }
-#pragma pop
 
 void CNumSelect::Close() {
     u8 state = mState;
@@ -172,15 +166,12 @@ void CNumSelect::CountDown() {
     mState = NUM_SELECT_STATE_COUNT_DOWN;
 }
 
-#pragma push
-#pragma optimize_for_size on
 void CNumSelect::SetArrowVisible(bool visible) {
     if (mpLayout != NULL) {
         mpLayout->GetRootPane()->FindPaneByName("pic_up", true)->SetVisible(visible);
         mpLayout->GetRootPane()->FindPaneByName("pic_down", true)->SetVisible(visible);
     }
 }
-#pragma pop
 
 void CNumSelect::UpdateOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
@@ -228,8 +219,6 @@ void CNumSelect::UpdateCountDown() {
     mIdle = 1;
 }
 
-#pragma push
-#pragma optimize_for_size on
 bool CNumSelect::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000, "CNumSelect", 0);
@@ -299,4 +288,3 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
     }
     return false;
 }
-#pragma pop

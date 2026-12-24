@@ -133,6 +133,8 @@ add_relocations:
 block_relocations:
 - source: .text:0x803550B8
 - source: .text:0x8035512C
+#WUD: _wudPatchData is Bluetooth controller firmware; these four bytes are thumb code (a delay loop), not an address
+- source: .data:0x8055ED2C
 
 
 #CErrMes: the error-message bdat tables. They are game text, so they are read

@@ -415,33 +415,3 @@ bool CWorkThread::wkStandbyLogout(){
 }
 
 void CWorkThread::wkUpdate(){}
-
-#pragma dont_inline on  // noinline-ok: without it MWCC folds _reslist/strcmp helpers into getWorkThread (0x9c->0x178)
-#pragma optimize_for_size on
-CWorkThread* CWorkThread::getWorkThread(const char* name){
-    // Retail tolerates a null `this` (checks r3 before any member access).
-    if(this == NULL){
-        return NULL;
-    }
-
-    // Retail: addi r3, this, 4; bl strcmp; cntlzw/srwi bool test.
-    bool same = std::strcmp(reinterpret_cast<const char*>(&mName), name) == 0;
-    if(same){
-        return this;
-    }
-
-    // Head pointer is re-read from the member every iteration (retail reloads
-    // it at 0x60(this) since the recursive call may invalidate caches).
-    for(_reslist_node<CWorkThread*>* node = mChildren.mStartNodePtr->mNext;
-        node != mChildren.mStartNodePtr; node = node->mNext){
-        CWorkThread* result = node->mItem->getWorkThread(name);
-
-        if(result != NULL && result->mState != THREAD_STATE_SHUTDOWN){
-            return result;
-        }
-    }
-
-    return NULL;
-}
-#pragma optimize_for_size off
-#pragma dont_inline off  // noinline-ok: closes the block above

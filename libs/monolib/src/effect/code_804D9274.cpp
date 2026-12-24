@@ -1,14 +1,17 @@
-// Matrix helpers of the effect objects: rotation by a quarter turn and camera-facing axes.
+// Matrix helpers of the effect objects: rotation by a quarter turn, camera-facing axes and identity.
 
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
 #include <nw4r/math.h>
 #include <monolib/math.hpp>
+#include "monolib/effect/code_804D9274.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 
-extern "C" {
-// Rotate `mtx` about the X axis by `angle` (code_804DB938.cpp).
-void CERotXMatrix(Mtx mtx, f32 angle);
+// cerandIdentity: set *out to the identity matrix.
+void cerandIdentity(ml::CMat34* out) {
+    *out = ml::CMat34::identity;
+}
 
 // cerandRotateX90Wrapper: load pi/2 and tail-call the X-axis rotation helper.
 void cerandRotateX90Wrapper(Mtx mtx) {
@@ -33,4 +36,3 @@ void cerandAimMatrix(Mtx mtx, CScnItemCamera* camera) {
     mtx[0][3] = 0.0f;
     PSMTXTranspose(mtx, mtx);
 }
-} // extern "C"

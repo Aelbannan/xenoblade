@@ -44,14 +44,8 @@ CSelShopWin::CSelShopWin() : mMemRegion() {
     mAnimActive = 1;
 }
 
-// Retail saves r30/r31 with a single stmw (block save). -O4,p emits separate
-// stw pairs; optimize_for_size flips to the stmw/lmw frame (MWCC_CASES
-// §11162, CItemBoxGrid PushUniqueItemId pattern).
-#pragma push
-#pragma optimize_for_size on
 CSelShopWin::~CSelShopWin() {
 }
-#pragma pop
 
 /* Start loading the shop window arc resources. */
 void CSelShopWin::loadShopWinArc() {
@@ -120,8 +114,6 @@ void CSelShopWin::hideShopWin() {
     return playUISound(0xe);
 }
 
-#pragma push
-#pragma optimize_for_size on
 /* Determine the absolute screen position of the two named panes in the shop
    window layout (format a pane-name from idx+1, find both panes, sum ancestor
 translates via ScalePaneWorldPos). C-linkage (retail unmangled getShopWinPanePos).
@@ -133,7 +125,6 @@ extern "C" nw4r::math::VEC3 getShopWinPanePos(CSelShopWin* window, int idx) {
     nw4r::lyt::Pane* pane2 = window->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
-#pragma pop
 
 void CSelShopWin::advanceShopWinOpen() {
     float f = 1.0f;
@@ -159,8 +150,6 @@ void CSelShopWin::markShopWinBuilt() {
 }
 
 /* -O4,s shape: retail saves r29-r31 via _savegpr_29/_restgpr_29 helpers. */
-#pragma push
-#pragma optimize_for_size on
 bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         // Build the shop window layout from the freshly-loaded arc.
@@ -258,4 +247,3 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
     }
     return false;
 }
-#pragma pop

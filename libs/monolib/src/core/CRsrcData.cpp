@@ -24,8 +24,6 @@ CRsrcData::CRsrcData(const char* pName, CWorkThread* pParent) : CWorkThread(pNam
     mType = CWorkThread::THREAD_CRSRCDATA;
 }
 
-// Load-bearing: without optimize_for_size MWCC grows the dtor by 8 bytes (retail size 0x7C).
-#pragma optimize_for_size on
 CRsrcData::~CRsrcData() {
     // MWCC virtual dtors already null-check `this`; an extra guard adds a dead beq.
     if (mCacheData != nullptr) {
@@ -33,9 +31,8 @@ CRsrcData::~CRsrcData() {
         mCacheData = nullptr;
     }
 }
-#pragma optimize_for_size reset
 
-// Load-bearing: retail wkUpdate calls destruct out of line; -ipa file would inline it.
+// Called from wkUpdate and out of line there: the unit is built without automatic inlining.
 void CRsrcData::destruct(int arg) {
     if (mRefCount != 0) {
         mRefCount--;

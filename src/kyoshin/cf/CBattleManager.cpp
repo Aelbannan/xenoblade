@@ -288,13 +288,6 @@ extern f32 lbl_80666DD8; // 0.001f
 // (.data absorb deleted: typified above as B080/B110/B784/B790 +
 // switch-slot reservations; the MWCC vtable run closes the section.)
 // (rodata absorb deleted: typified above as tables + strings)
-// Retail cf::CBattleManager::spInstance is an 8-byte .sbss object: the singleton pointer above
-// + one trailing word that no code in this TU names (zero at boot). A plain
-// tentative definition is enough: MWCC auto-routes small zero-init data to
-// .sbss, and an explicit section declspec is rejected here (error 33044).
-// Typed so the section raw-matches without an absorb blob.
-// (sdata absorb deleted: typified above as six .sdata pointer tables)
-unsigned int lbl_eu_80663F00_tail[1];
 // (sdata2 absorb deleted: typified above as individual .sdata2 defs)
 
 // Forward declarations (definitions below follow retail .text order).

@@ -2324,12 +2324,22 @@ kyoshin/CSysWinScenarioLog.cpp:
 	.sdata2     start:0x8066B378 end:0x8066B388
 
 kyoshin/code_8028130C.cpp:
-	extab       start:0x80018BA0 end:0x80018C50
-	extabindex  start:0x80031160 end:0x80031268
-	.text       start:0x8027EE88 end:0x80281308
+	extab       start:0x80018BA0 end:0x80018C30
+	extabindex  start:0x80031160 end:0x80031238
+	.text       start:0x8027EE88 end:0x80280D04
 
 	.sbss       start:0x80667200 end:0x80667210
 	.sdata2     start:0x8066B388 end:0x8066B390
+
+kyoshin/code_80283188.cpp:
+	extab       start:0x80018C30 end:0x80018C48
+	extabindex  start:0x80031238 end:0x8003125C
+	.text       start:0x80280D04 end:0x802811FC
+
+kyoshin/cf/chain/UnkClass_8027AD70.cpp:
+	extab       start:0x80018C48 end:0x80018C50
+	extabindex  start:0x8003125C end:0x80031268
+	.text       start:0x802811FC end:0x80281308
 
 kyoshin/cf/chain/CChainActorEne.cpp:
 	extab       start:0x80018C50 end:0x80018C98
@@ -2480,14 +2490,19 @@ kyoshin/menu/CMenuTutorial.cpp:
 	.sbss       start:0x80667318 end:0x80667320
 
 kyoshin/CTutorial.cpp:
-	extab       start:0x8001A110 end:0x8001A1EC
-	extabindex  start:0x80032108 end:0x800321C8
-	.text       start:0x8029A934 end:0x8029B4FC
+	extab       start:0x8001A110 end:0x8001A1E4
+	extabindex  start:0x80032108 end:0x800321BC
+	.text       start:0x8029A934 end:0x8029B498
 	.rodata     start:0x8050B878 end:0x8050B9A8
 	.data       start:0x8053C9E8 end:0x8053CA80
 	.sdata      start:0x80665548 end:0x80665550
 	.sbss       start:0x80667320 end:0x80667328
 	.sdata2     start:0x8066B4B0 end:0x8066B4B8
+
+kyoshin/code_8029DB60.cpp:
+	extab       start:0x8001A1E4 end:0x8001A1EC
+	extabindex  start:0x800321BC end:0x800321C8
+	.text       start:0x8029B498 end:0x8029B4FC
 
 kyoshin/menu/CMenuOption.cpp:
 	extab       start:0x8001A1EC end:0x8001A308
@@ -6087,18 +6102,18 @@ monolib/src/math/CQuat.cpp:
 	.sdata2     start:0x8066CA68 end:0x8066CA78
 
 monolib/src/work/CWorkThread.cpp:
-	extab       start:0x8001C0F0 end:0x8001C1A4
-	extabindex  start:0x80033D34 end:0x80033E00
-	.text       start:0x8043738C end:0x80438AF0
+	extab       start:0x8001C0F0 end:0x8001C19C
+	extabindex  start:0x80033D34 end:0x80033DF4
+	.text       start:0x8043738C end:0x80438A54
 	.rodata     start:0x80525D78 end:0x80525DD8
 	.data       start:0x8056E958 end:0x8056EA58
 	.sdata      start:0x80665E40 end:0x80665E60
 	.sbss       start:0x80667E70 end:0x80667E80
 
 monolib/src/work/CWorkUtil.cpp:
-	extab       start:0x8001C1A4 end:0x8001C1B4
-	extabindex  start:0x80033E00 end:0x80033E18
-	.text       start:0x80438AF0 end:0x80438C30
+	extab       start:0x8001C19C end:0x8001C1B4
+	extabindex  start:0x80033DF4 end:0x80033E18
+	.text       start:0x80438A54 end:0x80438C30
 	.rodata     start:0x80525DD8 end:0x80525DE0
 
 monolib/src/core/CProc.cpp:
@@ -7335,7 +7350,7 @@ monolib/src/effect/code_804D8B28.cpp:
 monolib/src/work/CWorkSystemCache.cpp:
 	extab       start:0x800205C4 end:0x80020628
 	extabindex  start:0x80038540 end:0x80038588
-	.text       start:0x804D8D90 end:0x804D9274
+	.text       start:0x804D8D90 end:0x804D920C
 	.rodata     start:0x80527E88 end:0x80527ED0
 	.data       start:0x805734B8 end:0x80573590
 	.sdata      start:0x80666460 end:0x80666478
@@ -7344,7 +7359,7 @@ monolib/src/work/CWorkSystemCache.cpp:
 monolib/src/effect/code_804D9274.cpp:
 	extab       start:0x80020628 end:0x80020630
 	extabindex  start:0x80038588 end:0x80038594
-	.text       start:0x804D9274 end:0x804D9364
+	.text       start:0x804D920C end:0x804D9364
 	.sdata2     start:0x8066D990 end:0x8066D998
 
 monolib/src/effect/code_804D9364.cpp:

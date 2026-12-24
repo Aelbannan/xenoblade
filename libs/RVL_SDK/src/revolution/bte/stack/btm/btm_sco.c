@@ -6,6 +6,7 @@
 #include "revolution/BTE/stack/include/hcidefs.h"
 
 #include "revolution/BTE/stack/btm/btm_int.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 
 extern void LogMsg_0(UINT32 trace_set_mask, const char *fmt_str);
 extern void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
@@ -13,26 +14,6 @@ extern void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
                      UINT32 p2);
 extern void LogMsg_6(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
                      UINT32 p2, UINT32 p3, UINT32 p4, UINT32 p5, UINT32 p6);
-
-/* HCI command builders (hcicmds unit, declared locally like btm_acl.c) */
-extern BOOLEAN btsnd_hcic_disconnect(UINT16 handle, UINT8 reason);
-extern BOOLEAN btsnd_hcic_add_SCO_conn(UINT16 handle, UINT16 packet_types);
-extern BOOLEAN btsnd_hcic_setup_esco_conn(UINT16 handle, UINT32 tx_bw,
-                                          UINT32 rx_bw, UINT16 max_latency,
-                                          UINT16 voice_contfmt,
-                                          UINT8 retrans_effort,
-                                          UINT16 packet_types);
-extern BOOLEAN btsnd_hcic_change_conn_type(UINT16 handle, UINT16 pkt_types);
-extern void btsnd_hcic_accept_conn(BT_HDR *p_buf, BD_ADDR bd_addr, UINT8 role);
-extern void btsnd_hcic_reject_conn(BT_HDR *p_buf, BD_ADDR bd_addr,
-                                   UINT8 reason);
-extern void btsnd_hcic_accept_esco_conn(BT_HDR *p_buf, BD_ADDR bd_addr,
-                                        UINT32 tx_bw, UINT32 rx_bw,
-                                        UINT16 max_latency, UINT16 voice_contfmt,
-                                        UINT8 retrans_effort,
-                                        UINT16 packet_types);
-extern void btsnd_hcic_reject_esco_conn(BT_HDR *p_buf, BD_ADDR bd_addr,
-                                        UINT8 reason);
 
 /* The default eSCO parameters */
 const tBTM_ESCO_PARAMS btm_esco_defaults =

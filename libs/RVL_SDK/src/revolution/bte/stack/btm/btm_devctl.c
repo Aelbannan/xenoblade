@@ -8,26 +8,8 @@
 #include "revolution/BTE/stack/include/l2c_api.h"
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/stack/include/hcimsgs.h"
 #include "revolution/BTE/stack/include/btu.h"
-
-/* HCI command senders (hcicmds.c) */
-extern int btsnd_hcic_reset(void);
-extern void btsnd_hcic_write_dev_class(void *p, UINT8 *dev_class);
-extern void btsnd_hcic_write_page_tout(void *p, UINT16 timeout);
-extern UINT8 btsnd_hcic_set_afh_channels(UINT8 first, UINT8 last);
-extern void btsnd_hcic_read_buffer_size(void *p_buf);
-extern void btsnd_hcic_set_host_buf_size(UINT16 acl_buf_size, UINT16 sco_buf_size,
-                                         UINT16 acl_pkt_count, UINT16 sco_pkt_count);
-extern int  btsnd_hcic_read_local_ver(void);
-extern int  btsnd_hcic_read_local_features(void);
-extern int  btsnd_hcic_read_bd_addr(void);
-extern void btsnd_hcic_change_name(void *p, UINT8 *p_name);
-extern void btsnd_hcic_vendor_spec_cmd(void *p, UINT16 opcode, UINT8 param_len,
-                                       UINT8 *p_param_buf);
-extern void btsnd_hcic_read_stored_key(void *p, UINT8 *bd_addr, UINT8 read_all);
-extern void btsnd_hcic_write_stored_key(void *p, UINT8 num_keys, UINT8 *bd_addr,
-                                        UINT8 *link_key);
-extern UINT8 btsnd_hcic_delete_stored_key(UINT8 *bd_addr, UINT8 delete_all_flag);
 
 void btm_db_reset(void);
 
@@ -182,8 +164,8 @@ tBTM_STATUS BTM_SetAfhChannels(UINT8 first, UINT8 last)
 void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
 {
     char  *p_name;
-    void  *p_buf;
-    void  *p_buf2;
+    BT_HDR *p_buf;
+    BT_HDR *p_buf2;
 
     /* Check if this is the device reset timer */
     if (p_tle->param == TT_DEV_RESET)
@@ -212,7 +194,7 @@ void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
             {
                 /* Continue the device init sequence */
                 btu_start_timer(&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, 1);
-                p_buf = GKI_getpoolbuf(2);
+                p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_CMD);
                 if (p_buf != NULL)
                     btsnd_hcic_read_buffer_size(p_buf);
             }
@@ -222,7 +204,7 @@ void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
             if (btm_cb.devcb.state != BTM_DEV_STATE_WAIT_RESET &&
                 btm_cb.devcb.state != BTM_DEV_STATE_WAIT_AFTER_RESET)
             {
-                p_buf = GKI_getpoolbuf(2);
+                p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM3);
                 if (p_buf != NULL)
                     btsnd_hcic_write_dev_class(p_buf, btm_cb.devcb.dev_class);
             }
@@ -234,7 +216,7 @@ void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
                 if (btm_cb.devcb.state != BTM_DEV_STATE_WAIT_RESET &&
                     btm_cb.devcb.state != BTM_DEV_STATE_WAIT_AFTER_RESET)
                 {
-                    p_buf2 = GKI_getpoolbuf(2);
+                    p_buf2 = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CHANGE_NAME);
                     if (p_buf2 != NULL)
                     {
                         if (btm_cb.cfg.bd_name != p_name)
@@ -264,7 +246,7 @@ void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
             else
             {
                 btu_start_timer(&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, 1);
-                p_buf = GKI_getpoolbuf(2);
+                p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_CMD);
                 if (p_buf != NULL)
                     btsnd_hcic_read_buffer_size(p_buf);
             }
@@ -308,8 +290,8 @@ void btm_dev_timeout(TIMER_LIST_ENT *p_tle)
 void btm_reset_complete(void)
 {
     char  *p_name;
-    void  *p_buf;
-    void  *p_buf2;
+    BT_HDR *p_buf;
+    BT_HDR *p_buf2;
 
     if (btm_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
         LogMsg_0(0xD0003, "btm_reset_complete");
@@ -353,7 +335,7 @@ void btm_reset_complete(void)
         {
             /* Read the buffer size and continue init */
             btu_start_timer(&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, 1);
-            p_buf = GKI_getpoolbuf(2);
+            p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_CMD);
             if (p_buf != NULL)
                 btsnd_hcic_read_buffer_size(p_buf);
         }
@@ -364,7 +346,7 @@ void btm_reset_complete(void)
         if (btm_cb.devcb.state != BTM_DEV_STATE_WAIT_RESET &&
             btm_cb.devcb.state != BTM_DEV_STATE_WAIT_AFTER_RESET)
         {
-            p_buf = GKI_getpoolbuf(2);
+            p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM3);
             if (p_buf != NULL)
                 btsnd_hcic_write_dev_class(p_buf, btm_cb.devcb.dev_class);
         }
@@ -376,7 +358,7 @@ void btm_reset_complete(void)
             if (btm_cb.devcb.state != BTM_DEV_STATE_WAIT_RESET &&
                 btm_cb.devcb.state != BTM_DEV_STATE_WAIT_AFTER_RESET)
             {
-                p_buf2 = GKI_getpoolbuf(2);
+                p_buf2 = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CHANGE_NAME);
                 if (p_buf2 != NULL)
                 {
                     if (btm_cb.cfg.bd_name != p_name)
@@ -399,7 +381,7 @@ void btm_reset_complete(void)
 /* ------------------------------------------------------------------ */
 void btm_read_hci_buf_size_complete(UINT8 *p, UINT16 evt_len)
 {
-    void   *p_buf;
+    BT_HDR *p_buf;
     UINT16  lm_num_acl_bufs;
 
     if (p[0] == HCI_SUCCESS)
@@ -638,7 +620,7 @@ void btm_read_local_features_complete(UINT8 *p, UINT16 evt_len)
 /* ------------------------------------------------------------------ */
 tBTM_STATUS BTM_SetLocalDeviceName(char *p_name)
 {
-    void   *p_buf;
+    BT_HDR *p_buf;
     char   *p_bd_name;
 
     if (!p_name)
@@ -649,7 +631,7 @@ tBTM_STATUS BTM_SetLocalDeviceName(char *p_name)
 
     p_bd_name = btm_cb.cfg.bd_name;
 
-    p_buf = GKI_getpoolbuf(2);
+    p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CHANGE_NAME);
     if (p_buf != NULL)
     {
         if (p_bd_name != p_name)
@@ -731,14 +713,14 @@ tBTM_STATUS BTM_ReadLocalVersion(tBTM_VERSION_INFO *p_vers)
 /* ------------------------------------------------------------------ */
 tBTM_STATUS BTM_SetDeviceClass(DEV_CLASS dev_class)
 {
-    UINT8 *p;
+    BT_HDR *p;
 
     memcpy(btm_cb.devcb.dev_class, dev_class, DEV_CLASS_LEN);
 
     if (btm_cb.devcb.state <= BTM_DEV_STATE_WAIT_AFTER_RESET)
         return BTM_DEV_RESET;
 
-    p = (UINT8 *)GKI_getpoolbuf(2);
+    p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM3);
     if (p != NULL)
     {
         btsnd_hcic_write_dev_class(p, dev_class);
@@ -783,7 +765,7 @@ tBTM_DEV_STATUS_CB *BTM_RegisterForDeviceStatusNotif(tBTM_DEV_STATUS_CB *p_cb)
 tBTM_STATUS BTM_VendorSpecificCommand(UINT16 opcode, UINT8 param_len,
                                       UINT8 *p_param_buf, tBTM_VSC_CMPL_CB *p_cback)
 {
-    void *p_buf;
+    BT_HDR *p_buf;
 
     if (btm_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
         LogMsg_2(0xD0003, "BTM: BTM_VendorSpecificCommand: Opcode: 0x%04X, ParamLen: %i.",
@@ -876,14 +858,14 @@ void btm_vendor_specific_evt(UINT8 *p, UINT8 evt_len)
 /* ------------------------------------------------------------------ */
 tBTM_STATUS BTM_WritePageTimeout(UINT16 timeout)
 {
-    UINT8 *p;
+    BT_HDR *p;
 
     if (btm_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
         LogMsg_1(0xD0003, "BTM: BTM_WritePageTimeout: Timeout: %d.", timeout);
 
     btm_cb.devcb.page_timeout = (UINT16)((timeout * 625) / 1000);
 
-    p = (UINT8 *)GKI_getpoolbuf(2);
+    p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM2);
     if (p != NULL)
     {
         btsnd_hcic_write_page_tout(p, timeout);
@@ -906,7 +888,7 @@ char btm_enable_test_mode_msg[] = "BTM: BTM_EnableTestMode";
 /* ------------------------------------------------------------------ */
 tBTM_STATUS BTM_ReadStoredLinkKey(BD_ADDR bd_addr, tBTM_CMPL_CB *p_cb)
 {
-    void *p_buf;
+    BT_HDR *p_buf;
     UINT8 read_all = 0;
     BD_ADDR local_bd_addr;
 
@@ -925,7 +907,7 @@ tBTM_STATUS BTM_ReadStoredLinkKey(BD_ADDR bd_addr, tBTM_CMPL_CB *p_cb)
         LogMsg_1(0xD0003, "BTM: BTM_ReadStoredLinkKey: Read_All: %s",
                  (UINT32)((read_all) ? "TRUE" : "FALSE"));
 
-    p_buf = GKI_getpoolbuf(2);
+    p_buf = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_STORED_KEY);
     if (p_buf != NULL)
     {
         btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
@@ -941,7 +923,7 @@ tBTM_STATUS BTM_ReadStoredLinkKey(BD_ADDR bd_addr, tBTM_CMPL_CB *p_cb)
 tBTM_STATUS BTM_WriteStoredLinkKey(UINT8 num_keys, BD_ADDR *bd_addr,
                                    LINK_KEY *link_key, tBTM_CMPL_CB *p_cb)
 {
-    void *p_buf;
+    BT_HDR *p_buf;
 
     /* Check if the device is busy */
     if (btm_cb.devcb.p_stored_link_key_cmpl_cb != NULL)
@@ -950,14 +932,14 @@ tBTM_STATUS BTM_WriteStoredLinkKey(UINT8 num_keys, BD_ADDR *bd_addr,
     if (btm_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
         LogMsg_1(0xD0003, "BTM: BTM_WriteStoredLinkKey: num_keys: %d", num_keys);
 
-    if (num_keys > 0x0B)
-        num_keys = 0x0B;
+    if (num_keys > HCI_MAX_NUM_OF_LINK_KEYS_PER_CMMD)
+        num_keys = HCI_MAX_NUM_OF_LINK_KEYS_PER_CMMD;
 
-    p_buf = GKI_getpoolbuf(2);
+    p_buf = HCI_GET_CMD_BUF(1 + (num_keys * (BD_ADDR_LEN + LINK_KEY_LEN)));
     if (p_buf != NULL)
     {
         btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
-        btsnd_hcic_write_stored_key(p_buf, num_keys, (UINT8 *)bd_addr, (UINT8 *)link_key);
+        btsnd_hcic_write_stored_key(p_buf, num_keys, bd_addr, link_key);
         return BTM_SUCCESS;
     }
     return BTM_NO_RESOURCES;

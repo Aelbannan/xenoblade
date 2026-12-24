@@ -70,8 +70,11 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   (``...rodata.0``) counts as referenced.
 * mwld sometimes strips a weak data object but keeps its **space**, leaving
   zeros without relocations (COption's copy of ``__vt__10IWorkEvent``, 0x88 at
-  the end of ``.data``).  Which condition triggers it is not known, so only the
-  retail object decides (:func:`_retail_holes`): the space stays when retail is
+  the end of ``.data``).  HBMBase shows one trigger: its live code reaches
+  ``.data`` through the pooled base ``...data.0``, and linking our object leaves
+  the same zeros in place of ``gui::Interface``'s vtable (which has no retail
+  copy at all) and RTTI.  Whether that is the only trigger is not known, so the
+  retail object still decides (:func:`_retail_holes`): the space stays when retail is
   zero and unrelocated over the object's whole extent and the section sizes
   then agree exactly.  The locals behind such a hole keep their place as well
   (CTaskREvent's base lists behind three interface vtables), so a section retail
@@ -1069,7 +1072,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "15:weak-strings"
+_REWRITE_VERSION = "16:unused-weak-holes"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,
@@ -1106,9 +1109,13 @@ def linked_view_for(decomp_object: Path, unit_ranges, symbol_addrs: dict[str, in
                                            retail_sections, local_symbols=local_symbols)
     if not excl:
         return LinkedView(decomp_object)
-    uncut = _uncut_holes(elf, excl, weak, retail_sections)
+    ranges = _sym_ranges(elf)
+    zeroable = weak | {i for i, s in enumerate(elf.syms)
+                       if (s[3] >> 4) == STB_WEAK and (s[3] & 0xF) == 1 and i in ranges
+                       and _in(excl.get(s[5], []), ranges[i][0])}
+    uncut = _uncut_holes(elf, excl, zeroable, retail_sections)
     excl.update(uncut)
-    holes = _retail_holes(elf, excl, weak, retail_sections)
+    holes = _retail_holes(elf, excl, zeroable, retail_sections)
     holes.update(uncut)
     # The exclusions and the retail evidence are part of the key: a rule change
     # must not reuse a view written under the old rule.

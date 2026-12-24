@@ -352,6 +352,19 @@ class WeakDedupTest(unittest.TestCase):
         self.assertEqual(W._retail_sections(v.path).relocs[".sdata"], {(0, R_PPC_ADDR32)})
         self.assertTrue(check_data_sections(retail, v.path).ok)
 
+    def test_space_of_unused_weak_data_stays_where_retail_has_zeros(self):
+        # gui::Interface's vtable in HBMBase: nothing refers to it and retail has no copy anywhere.
+        def unit(name, symbols, relocs):
+            return build(self.d / name, text=b"\x4e\x80\x00\x20" * 4, rodata=b"Unit\0\0\0\0", sdata=b"\0" * 8,
+                         symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC), ("@1", ".rodata", 0, 5, LOCAL, OBJECT),
+                                  ("table", ".sdata", 0, 4, GLOBAL, OBJECT), *symbols], sdata_relocs=relocs)
+        obj = unit("u.o", [("__vt__1I", ".sdata", 4, 4, WEAK, OBJECT)], [(0, "@1"), (4, "f")])
+        known = {"f": 0x80001000, "table": 0x80601000}
+        for relocs, removed in (([(0, "@1")], 0), ([(0, "@1"), (4, "f")], 4)):
+            retail = unit("r.o", [], relocs)
+            v = linked_view_for(obj, RANGES, known, "this/Unit.cpp", retail_sections=W._retail_sections(retail))
+            self.assertEqual(v.removed.get(".sdata"), removed)
+
     def test_weak_data_is_cut_when_retail_has_no_hole(self):
         _, relocated = self._hole_case(b"\0" * 8, [(0, "@1"), (4, "@2")])
         self.assertEqual(relocated.removed.get(".sdata"), 4)

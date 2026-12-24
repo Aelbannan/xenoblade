@@ -677,13 +677,6 @@ static inline bool MiniMapIsOnPlayerFloor(f32 y) {
     return onFloor;
 }
 
-// Middle of a map jump's trigger.
-inline ml::CVec3 CMiniMap::GetMapJumpPos(cf::CfObjectColl* jump) {
-    ml::CVec3 pos;
-    CollObjScaledVecSum(&pos, jump);
-    return pos;
-}
-
 // Which of the floor's images the scenario ("sflag") and quest ("qflag1")
 // progress unlock.
 static inline int MiniMapGetUnlockMode(int row) {
@@ -889,6 +882,22 @@ void CMiniMap::TeardownMarkerPanes() {
     mSub.Release();
 }
 
+// Clock label textboxes, attached to the 'pic_map' pane. Name-guess: OnFileEvent expands this
+// step one inline level down, and its literal shares the unit's string pool, so it is an ordinary
+// member whose own copy the linker dropped.
+void CMiniMap::createClockPanes() {
+    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
+        "pic_map", true);
+    if (parent != 0) {
+        for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
+            nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
+            tb->SetName(sMiniMapClockPaneNames[i]);
+            tb->SetVisible(true);
+            parent->AppendChild(tb);
+        }
+    }
+}
+
 // ============================================================================
 // CMiniMap::OnFileEvent - build the minimap layout + animations once the arc
 // file (mFileHandle) reports it is loaded, then seed the clock textboxes and
@@ -920,18 +929,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mLayout0C->SetAnimationEnable(mAnimTrans0, true);
         mLayout0C->Animate(0);
 
-        // Clock label textboxes, attached to the 'pic_map' pane.
-        nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
-            "pic_map", true);
-        if (parent != 0) {
-            for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
-                nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
-                tb->SetName(sMiniMapClockPaneNames[i]);
-                tb->SetVisible(true);
-                parent->AppendChild(tb);
-            }
-        }
-
+        createClockPanes();
         nw4r::lyt::Pane* pic = MiniMapCreatePicture(2, "pic_cam", 0.0f, 0.0f, -1);
         nw4r::lyt::Size size = pic->GetSize();
         pic->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
@@ -1282,7 +1280,7 @@ void CMiniMap::UpdateMapIcons() {
         if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
 
         f32 range = 36.0f * mMarkerScale;
-        ml::CVec3 diff = *obj->CfObject_getPosVector() - GetMapJumpPos(static_cast<cf::CfObjectColl*>(o));
+        ml::CVec3 diff = ml::CVec3::difference(*obj->CfObject_getPosVector(), static_cast<cf::CfObjectColl*>(o)->getCenterPos());
         if (diff.lenSq() > range * range) continue;
 
         char name[0x20];

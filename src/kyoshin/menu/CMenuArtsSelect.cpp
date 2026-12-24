@@ -436,6 +436,32 @@ void CMenuArtsSelect::showArtText() {
     }
 }
 
+// State 0xA of a slot, next to updateSlotGauge (9) and updateSlotHighlight (0xB). Name-guess;
+// inlined in Move, whose registers put these locals one inline level down.
+inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
+    unk318 |= (1 << i) | (1 << (i + 9));
+    cf::CfObjectActor* player = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    // The recast effect is cut short once the player's arts are
+    // silenced or the art starts to recharge.
+    bool stop = false;
+    if (player != NULL && player->CActorParam_getArtsSet()->unk0 != 0) stop = true;
+    cf::CArtsParam* param = getArtsParamAtCnt(player->CActorParam_getArtsSetBlock(), i);
+    if (!stop && param->unk74 != 0) {
+        f32 ratio;
+        if (param->getArtsGaugeMax()) {
+            ratio = param->unk80 / param->getArtsGaugeMax();
+        } else {
+            ratio = -1.0f;
+        }
+        if (ratio > 0.0f) stop = true;
+    }
+    if (advanceAnimTransform(unkE4[i], 1.0f) != 0 || stop) {
+        unk2A0[i] = 0xb;
+        unkA4[i]->SetAnimationEnable(unkE4[i], false);
+        unkA4[i]->SetAnimationEnable(unkC4[i], true);
+    }
+}
+
 void CMenuArtsSelect::Move() {
     char* helpStr;
     char* nameStr;
@@ -591,27 +617,7 @@ void CMenuArtsSelect::Move() {
                         updateSlotGauge(i);
                         break;
                     case 10: {
-                        unk318 |= (1 << i) | (1 << (i + 9));
-                        cf::CfObjectActor* player = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-                        // The recast effect is cut short once the player's arts are
-                        // silenced or the art starts to recharge.
-                        bool stop = false;
-                        if (player != NULL && player->CActorParam_getArtsSet()->unk0 != 0) stop = true;
-                        cf::CArtsParam* param = getArtsParamAtCnt(player->CActorParam_getArtsSetBlock(), i);
-                        if (!stop && param->unk74 != 0) {
-                            f32 ratio;
-                            if (param->getArtsGaugeMax()) {
-                                ratio = param->unk80 / param->getArtsGaugeMax();
-                            } else {
-                                ratio = -1.0f;
-                            }
-                            if (ratio > 0.0f) stop = true;
-                        }
-                        if (advanceAnimTransform(unkE4[i], 1.0f) != 0 || stop) {
-                            unk2A0[i] = 0xb;
-                            unkA4[i]->SetAnimationEnable(unkE4[i], false);
-                            unkA4[i]->SetAnimationEnable(unkC4[i], true);
-                        }
+                        updateSlotRecast(i);
                         break;
                     }
                     case 11:

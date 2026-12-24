@@ -7926,3 +7926,11 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - LOD::UnkClass_8046D144::refreshGroupFromList takes a const list. LODMemMan is finished with it.
 - Not applied: `dot(normal, pos)` in CPlane::set takes CScnItemCamera::rebuild from 9 rows to 7. There is no evidence for that order besides the count.
 - Doubt: comparing and storing the raw parameter instead of the typed local was chosen by the match.
+## Batch 58 (2026-12-24, lane w8 round 2)
+
+- CMenuBattlePlayerState, CMiniMap and CPartyState finished; code_800B06A4 has all functions, but one std::find instance is out of text order. Retail first used it in a function the linker dropped, no name is attested, none was invented, the unit stays NonMatching.
+- Rule: when retail colours several values before all named locals, in call order, they are results of inlined functions (scanAcquireTarget). The helper usually exists already.
+- cf::CfObjectColl::getCenterPos and getLerpPos return by value (were free functions with an out pointer). For getLerpPos the bytes do not decide.
+- isSkillLocked returns int: DOUBT, the reason is the registers of rebuildPartySelect.
+- Guessed names: getCenterPos, getLerpPos, createClockPanes, updateSlotRecast, Tok_GetParam1/2/3.
+- Leads: cf/code_8018F8D8, code_800AA008, CfTFile, CfObjectMap and CfBdat unpack tokens by hand and could use Tok_GetParam1/2/3. CtrlObjectParam_AvgPartyArtsLevel can use isSkillLocked().

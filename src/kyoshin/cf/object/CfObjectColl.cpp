@@ -452,22 +452,23 @@ void cf::CfObjectColl::setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext,
     this->field_0x158 |= 1;
 }
 
-// Lerp the stored vector pair A'(0xBC)..B'(0xC8) toward B' by the factor at
-// +0x150 and write the result through the out pointer.
-void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll) {
-    float s = coll->field_0x150;
-    ml::CVec3 step = (coll->mLerpEnd - coll->mLerpStart) * s;
-    ml::CVec3::add(*out, step, coll->mLerpStart);
+// Point between the stored vector pair (0xBC, 0xC8) at the factor of +0x150.
+// Name-guess; returned by value like getCenterPos.
+ml::CVec3 cf::CfObjectColl::getLerpPos() {
+    float s = field_0x150;
+    ml::CVec3 step = (mLerpEnd - mLerpStart) * s;
+    return step + mLerpStart;
 }
 
-// State 3 fetches the current vector through slot 0xAC; otherwise the result
-// is the scaled sum of the two stored vectors (0xA0 / 0xAC).
-void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
-    if ((int)coll->field_0x98 == 3) {
-        out->set(*coll->CfObject_getPosVector());
-    } else {
-        out->set((coll->mSegStart + coll->mSegEnd) * 0.5f);
+// Centre of the shape: the object's own position for the rotated box (kind 3),
+// otherwise the midpoint of the segment. Name-guess; by value, as the map jump
+// markers of CMiniMap::UpdateMapIcons take it straight from the call.
+ml::CVec3 cf::CfObjectColl::getCenterPos() {
+    if ((int)field_0x98 == 3) {
+        return *CfObject_getPosVector();
     }
+    ml::CVec3 center = (mSegStart + mSegEnd) * 0.5f;
+    return center;
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and

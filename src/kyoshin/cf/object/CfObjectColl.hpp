@@ -113,6 +113,10 @@ public:
     void setupVecPair(const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
     void setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
     void setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
+    // Centre of the shape (position of a rotated box, midpoint of a segment). Name-guess.
+    ml::CVec3 getCenterPos();
+    // Point between mLerpStart and mLerpEnd at the factor field_0x150. Name-guess.
+    ml::CVec3 getLerpPos();
     // Resource id / display names. The trailing name/tag arguments are passed
     // by every retail caller (pluginCfs r6/r5) but unused by the body.
     void setResIdPairName(u32 a, u32 b, const char* name);
@@ -135,9 +139,7 @@ public:
 
 
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
-void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll);
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
 extern "C" cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);
-void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll);

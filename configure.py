@@ -532,11 +532,11 @@ config.libs = [
             Object(Matching, "kyoshin/CMainMenu.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuArtsSelect.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleDamage.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuEnemyState.cpp"),
             Object(Matching, "kyoshin/menu/CMenuFade.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKeyAssign.cpp"),
-            Object(NonMatching, "kyoshin/CMiniMap.cpp"),
+            Object(Matching, "kyoshin/CMiniMap.cpp"),
                         # -func_align 4: retail menu TU is packed on 4-byte boundaries
             # (default -func_align 16 adds 0xB4 of inter-function padding,
             # pushing .text over the split budget).
@@ -656,7 +656,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
             Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
-            Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(Matching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

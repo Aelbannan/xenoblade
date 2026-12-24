@@ -469,7 +469,7 @@ namespace cf {
 virtual u32 CActorParam_getTotalCurrency();  //0x1E4
         virtual u32 CActorParam_getSpentCurrency();  //0x1E8
         virtual int CActorParam_getCurrencyBalance();  //0x1EC
-        virtual u32 CActorParam_getLevelExp();  //0x1F0
+        virtual s32 CActorParam_getLevelExp();  //0x1F0
         virtual void CActorParam_UnkVirtualFunc88(u32 a, u32 b, u32 c);  //0x1F4
         virtual void CActorParam_setSecondCurrency(u32 val) { unk1608 = val; }  //0x1F8 (was UnkVirtualFunc89)
         virtual void CActorParam_addSecondCurrency(u32 val);  //0x1FC

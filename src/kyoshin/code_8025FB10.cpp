@@ -371,9 +371,8 @@ int cf::CActorParamStatusTable::TestBit(u32 index) {
 // us-80263904 - gated counter add: when the script flag at slot
 // 0x3356 is set, add value to mValues888[index], clamped to [0, 999999].
 void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
-    // Materializing the negation reproduces retail's cntlzw/srwi idiom.
-    s32 gated = !CtrlRemote_TouchBitByArg(0x3356);
-    if (gated) {
+    int locked = isSkillLocked();
+    if (locked) {
         return;
     }
     {

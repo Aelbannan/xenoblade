@@ -552,7 +552,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
                 obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
             }
         }
-        u32 pcId = (dataId >> 20) & 0x7f;
+        u32 pcId = Tok_GetParam1(dataId);
         if (obj == NULL) break;
 
         // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
@@ -711,7 +711,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
                 name = "";
                 effect->mObjectNameLen = strlen(name);
                 strcpy(effect->mObjectName, name);
-                effect->unk8C_3 = resourceId & 0x3ff;
+                effect->unk8C_3 = Tok_GetParam3(resourceId);
                 effect->mTarget70 = dataId;
                 effect->field_0x74 = field_0xD08;
                 advanceObjectSerial(this);
@@ -2044,17 +2044,9 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     bool b62 = false;
     bool b61 = false;
 
-    int gate69 = (gmGameFlags & 0x02000400) != 0;
-    u32 mask13 = gmGameFlags & 0x00040000;
-    int gate13 = mask13 != 0;
-    int eligible = 1;
-    int inEvent = 1;
-    if ((gmGameFlags & 0x00400000) == 0 && gate13 == 0) {
-        inEvent = 0;
-    }
-    if (inEvent == 0 && gate69 == 0) {
-        eligible = 0;
-    }
+    bool gate69 = gmTestGameFlags(0x02000400);
+    bool gate13 = gmTestGameFlags(0x00040000);
+    bool eligible = (gmGameFlags & 0x00400000) != 0 || gate13 || gate69;
     bool b65 = cf::CfGameManager::checkUnkFlag(6);
     bool gateBits = (gmGameFlags & 0x00080004) != 0;
 
@@ -2083,21 +2075,13 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
         b60 = cf::CBattleManager::getInstance()->isChainActive();
     }
 
-    // Optional payload refresh: copy an oversized 0x803-byte span seeded with
-    // the child record's leading word.
     cf::CfObjectActor* rec = MapFx_ResolveOwner(arg);
-    s32 statusObj;
-    if (rec != 0) {
-        u32 word = *rec->cf::CActorState::unk4->getStateData();
-        statusObj = testActorStatus(rec, &word, 0x803);
-    } else {
-        statusObj = 0;
-    }
+    s32 statusObj = rec != 0 ? rec->hasActorStatus(0x803) : 0;
 
     u32 inEventRange = cf::CfGameManager::isPlayerInEventRange(0);
     float minDistSq = 1e+07f;
-    cf::CfObjectColl* bestObj = 0;
     bool found = false;
+    cf::CfObjectColl* bestObj = 0;
 
     while (node != list->end()) {
         cf::CfObjectColl* item = static_cast<cf::CfObjectColl*>(*node);
@@ -2186,9 +2170,9 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                     b61 = true;
                     cf::CfGameManager::setEventCounterA(item->field_0x9C >> 16);
                 } else if (f9c != 0) {
-                    u32 lo = (f9c >> 20) & 0x7f;
-                    u32 hi = (f9c >> 10) & 0x3ff;
-                    u32 id = f9c & 0x3ff;
+                    u32 lo = Tok_GetParam1(f9c);
+                    u32 hi = Tok_GetParam2(f9c);
+                    u32 id = Tok_GetParam3(f9c);
                     if (ty == 2) {
                         cf::CfGameManager::toggleFlag10(lo, hi, id);
                         flagR20 = true;
@@ -2200,14 +2184,12 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                             b63 = true;
                         }
                     } else if (ty == 1 && !gate69 && !gate13) {
-                        ml::CVec3 out30;
-                        CollObjLerpVecPair(&out30, item);
+                        ml::CVec3 out30 = item->getLerpPos();
                         cf::CfGameManager::queueSceneEventB(lo, hi, &out30, item->mNames[0].c_str(),
                                                             item->field_0x148);
                     } else if (ty == 6 && !gate69 && !gate13) {
                         if (!collHitsPooledObject(item) && (gmGameFlags & 0x00200000) == 0) {
-                            ml::CVec3 out24;
-                            CollObjLerpVecPair(&out24, item);
+                            ml::CVec3 out24 = item->getLerpPos();
                             float fv = item->field_0x148;
                             cf::CfGameManager::queueSceneEventC(
                                 lo, hi, &out24, item->mNames[0].c_str(), item->field_0x15C,

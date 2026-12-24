@@ -399,7 +399,7 @@ void CMenuBattlePlayerState::Init() {
 
                 slot.mTension = static_cast<f32>(actor->CActorParam_getSpentCurrency());
                 slot.mTensionMax =
-                    static_cast<f32>(static_cast<int>(actor->CActorParam_getLevelExp()));
+                    static_cast<f32>(actor->CActorParam_getLevelExp());
                 if (1.0f == slot.mTensionMax) {
                     slot.mTension = 0.0f;
                 }
@@ -540,31 +540,19 @@ void CMenuBattlePlayerState::Move() {
             slot->mSecondCurrency = actor->CActorParam_getSecondCurrency();
             slot->mHpRatio = hpRatio;
 
-            {
-                // Retail converts this getter as signed here (the pad
-                // declared it int); hop through int to keep the flavor.
-                f32 tB = static_cast<f32>(static_cast<int>(
-                    actor->CActorParam_getLevelExp()));
-                if (1.0f == tB) {
-                    f32 tB2 = static_cast<f32>(static_cast<int>(
-                        actor->CActorParam_getLevelExp()));
-                    if (slot->mTensionMax != tB2) {
-                        slot->mDrawFlags |= 0x4;
-                    }
-                    slot->mTension = 0.0f;
-                    slot->mTensionMax = 1.0f;
-                } else {
-                    f32 tA = static_cast<f32>(actor->CActorParam_getSpentCurrency());
-                    if (slot->mTension != tA ||
-                        slot->mTensionMax != static_cast<f32>(static_cast<int>(
-                                                  actor->CActorParam_getLevelExp()))) {
-                        slot->mDrawFlags |= 0x4;
-                    }
-                    slot->mTension =
-                        static_cast<f32>(actor->CActorParam_getSpentCurrency());
-                    slot->mTensionMax = static_cast<f32>(static_cast<int>(
-                        actor->CActorParam_getLevelExp()));
+            if (1.0f == static_cast<f32>(actor->CActorParam_getLevelExp())) {
+                if (slot->mTensionMax != static_cast<f32>(actor->CActorParam_getLevelExp())) {
+                    slot->mDrawFlags |= 0x4;
                 }
+                slot->mTension = 0.0f;
+                slot->mTensionMax = 1.0f;
+            } else {
+                if (slot->mTension != static_cast<f32>(actor->CActorParam_getSpentCurrency()) ||
+                    slot->mTensionMax != static_cast<f32>(actor->CActorParam_getLevelExp())) {
+                    slot->mDrawFlags |= 0x4;
+                }
+                slot->mTension = static_cast<f32>(actor->CActorParam_getSpentCurrency());
+                slot->mTensionMax = static_cast<f32>(actor->CActorParam_getLevelExp());
             }
 
             if (slot->mDisplayedTension < 0.0f) {

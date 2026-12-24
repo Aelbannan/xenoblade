@@ -17,7 +17,8 @@ extern "C" u32 CtrlRemote_TouchBitByArg(int arg);
 inline bool isSharedBitSet(int bit) { return CtrlRemote_TouchBitByArg(bit) != 0; }
 
 // Skill charts stay locked until shared bit 0x3356 is set.
-inline bool isSkillLocked() { return CtrlRemote_TouchBitByArg(0x3356) == 0; }
+// The result is an int: rebuildPartySelect's registers do not fit a bool.
+inline int isSkillLocked() { return CtrlRemote_TouchBitByArg(0x3356) == 0; }
 
 struct CtrlRemoteBuf;
 

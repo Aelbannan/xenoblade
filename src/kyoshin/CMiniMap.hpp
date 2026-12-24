@@ -194,9 +194,9 @@ public:
     void Load();
     void UpdateSubobject();
     void DeleteChildren(nw4r::lyt::Pane* parent);
-    static ml::CVec3 GetMapJumpPos(cf::CfObjectColl* jump);
     void TeardownMarkerPanes();
     void UpdateMapIcons();
+    void createClockPanes();
     void UpdateMapView();
 
     CFileHandle* mFileHandle;              // 0x04 - requested file handle

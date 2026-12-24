@@ -44,6 +44,7 @@ public:
     void handleConfirm();
     void advanceConfirmState();
     void driveArtsGauge();
+    void updateSlotRecast(s32 i);
     void driveTalentGauge();
     void updateSlotGauge(s32 index);
     void updateSlotHighlight(s32 index);

@@ -213,10 +213,6 @@ extern "C" void* __register_global_object(void* object, void* destructor, void* 
 // Sound-pause request parameters (retail .bss, 0x10 bytes).
 extern cf::CfSoundPauseParam gCfSoundPauseParam;
 
-// Default sound-slot constants (retail .sdata2 floats; const routes them into
-// the readonly pool so MWCC can hoist the lfs loads early).
-extern const float lbl_eu_80667E9C;
-
 // Master-volume backing store (retail .sdata, 8 bytes; written by
 // setMasterVolume).
 extern float gSoundMasterVolume;

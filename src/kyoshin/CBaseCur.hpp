@@ -65,6 +65,14 @@ public:
     virtual void initLayout();
 };
 
+// Not in the retail image (see CCur.cpp).
+class CCur08 : public CBaseCur {
+public:
+    CCur08(nw4r::lyt::ArcResourceAccessor* = nullptr);
+    ~CCur08();
+    virtual void initLayout();
+};
+
 class CCur09 : public CBaseCur {
 public:
     CCur09(nw4r::lyt::ArcResourceAccessor* = nullptr);
@@ -102,6 +110,14 @@ public:
     virtual void initLayout();
 };
 
+// Not in the retail image (see CCur.cpp).
+class CCur17 : public CBaseCur {
+public:
+    CCur17(nw4r::lyt::ArcResourceAccessor* = nullptr);
+    ~CCur17();
+    virtual void initLayout();
+};
+
 class CCur18 : public CBaseCur {
 public:
     CCur18(nw4r::lyt::ArcResourceAccessor* = nullptr);
@@ -111,6 +127,14 @@ public:
 
 // Copying a stack-built CCur18 into an embedded member is the implicit
 // operator= (copies +0x04..+0x15, keeps the vptr).
+
+// Not in the retail image (see CCur.cpp).
+class CCur21 : public CBaseCur {
+public:
+    CCur21(nw4r::lyt::ArcResourceAccessor* = nullptr);
+    ~CCur21();
+    virtual void initLayout();
+};
 
 class CCur22 : public CBaseCur {
 public:

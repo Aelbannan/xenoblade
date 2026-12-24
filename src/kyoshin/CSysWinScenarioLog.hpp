@@ -59,84 +59,6 @@ public:
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;
 };
 
-// Term() helper view: a layout object's vtable-slot-2 method (retail vtable
-// offset 0x8, called with argument 1 before dropping the layout reference).
-// With -RTTI the prefix shifts index N to offset (N+2)*4, so index 0 lands
-// exactly on 0x8. A genuine virtual call makes MWCC emit the retail r12-chain
-// (`lwz r12,0(rN); lwz r12,0x8(r12); mtctr; bctrl`).
-class CSysWinLayoutSlot2View {
-public:
-    virtual void mSlot2(u32 arg);   // index 0 -> vtable 0x8
-};
-
-// SysWinLog_GateDevice vtable view on the device object: with -RTTI, index N sits at
-// vtable offset (N+2)*4, so mAt9C (index 37) lands on 0x9c and mAt2BC (index
-// 173) on 0x2bc. The slab virtuals are padding to reach those indices.
-
-
-// SysWinLog_CheckOpenGate view: the owner's +0x4 sub-object carries a virtual at vtable
-// offset 0x30 returning an object whose field_0 feeds the testActorStatus
-// arts-state gate. With -RTTI, index N sits at (N+2)*4, so mAt30 (index 10)
-// lands on 0x30.
-struct CSysWinSubResult {
-    u32 field_0;                     // +0x0
-};
-struct CSysWinOwnerSubView {
-    u8 _0[4];
-    void* field_0x4;                 // +0x4
-};
-// SysWinLog_OpenContent texture-result view: the GetResource result carries a dims
-// pointer at +0x8 (u16 width at +2, u16 height at +0).
-struct CSysWinTexDims {
-    u16 mHeight;            // +0x0 height
-    u16 mWidth;             // +0x2 width
-};
-struct CSysWinTexMeta {
-    u8 _0[0x8];
-    CSysWinTexDims* mpDims;  // +0x8 dims pointer (GetResource 'timg' result)
-};
-
-// u16 -> f32 conversion helper (CfTFile.cpp convention): build the
-// 0x43300000-prefixed bit pattern in memory and subtract the named 2^52
-// sdata2 magic (lbl_eu_80668AD8) so the pool reloc matches retail instead of
-// an MWCC-synthesised @N entry.
-union CSysWinF64Conv {
-    u32 w[2];
-    double d;
-};
-
-
-// Layout vtable hook: lets Move() call the nw4r Layout virtual at vtable
-// offset 0x38 (14 slab padding virtuals then the slot-14 method).
-class CSysWinLayoutHook {
-public:
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void sA();
-    virtual void sB();
-    virtual void mAt38(u32 arg);   // index 12 -> vtable offset 0x38
-};
-
-// Pad-button view used by Move() (button word at +0x4).
-struct CSysWinPadView {
-    u8 _0[4];
-    u32 mButtons; // +0x4
-};
-
-// Type returned by SysWinLog_DriveCounters's per-object virtual calls (vtable offset
-// 0x224): the field_0 scalar drives the 0x5d / 0x5e close comparison.
-struct CSysWinDevEntry {
-    u32 field_0;                          // +0x0
-};
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - do not "fix" the mangled forms).
 // Relocated from CSysWinScenarioLog.cpp so every TU that uses these symbols
@@ -181,8 +103,8 @@ u32  MenuTutorialIsCreated();
 // Bottom-of-file helper definitions
 // here so callers below emit a direct `bl` to the retail symbol instead of an
 // inline body at each call site (retail calls them out-of-line).
-extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount);
-extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id);
+extern "C" u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
+extern "C" void SysWinLog_QueueEvent(u32 id);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"

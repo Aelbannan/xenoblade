@@ -100,22 +100,6 @@ public:
 // CPcSelectCursor01 (embedded at CMenuBattlePlayerState+0x7CC) and its
 // helpers live in the CMenuBattlePlayerState TU (CMenuBattlePlayerState.hpp).
 
-// Cast-only mirror of the font object returned by
-// CDeviceFont::getFontInfo. With RTTI on, MWCC
-// places two hidden slots before the first declared virtual, so the 8th
-// declared virtual sits at vtable offset 0x24 and yields the u32 bound into
-// the layout's font pane. Never instantiated (no ctor -> no vtable emitted).
-struct CMenuBattleDamageFontView {
-    virtual void sf0() = 0; // 0x08
-    virtual void sf1() = 0; // 0x0C
-    virtual void sf2() = 0; // 0x10
-    virtual void sf3() = 0; // 0x14
-    virtual void sf4() = 0; // 0x18
-    virtual void sf5() = 0; // 0x1C
-    virtual void sf6() = 0; // 0x20
-    virtual u32 sf7() = 0;  // 0x24 font handle getter
-};
-
 // Battle-damage singleton instance (retail SDA symbol).
 extern CMenuBattleDamage* spBattleDamageMenu;
 

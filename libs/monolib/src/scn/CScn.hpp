@@ -21,12 +21,6 @@ struct ScnSubDtor {
     virtual void dtorSlot(int flag);
 };
 
-// Generic subsystem handle released by CScn::Term(): first virtual slot
-// (vt+8) called with flag=1.
-struct ScnTermRelease {
-    virtual void release(int flag);
-};
-
 class CView;
 
 // CamMan_SyncCameraToView / CamMan_GetViewThread are CScnCameraMan members

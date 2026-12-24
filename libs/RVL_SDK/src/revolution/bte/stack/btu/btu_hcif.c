@@ -4,267 +4,23 @@
 #include <harness_catalog.h>
 #include <string.h>
 
-/* Minimal BTE type definitions (mirroring bt_types.h / btm_api.h). */
-typedef unsigned char  UINT8;
-typedef unsigned short UINT16;
-typedef unsigned int   UINT32;
-typedef int            INT32;
-
-#define BD_ADDR_LEN   6
-typedef UINT8 BD_ADDR[BD_ADDR_LEN];     /* Device address */
-#define BD_NAME_LEN 248
-typedef UINT8 BD_NAME[BD_NAME_LEN];       /* Device name */
-
-#define LINK_KEY_LEN  16
-typedef UINT8 LINK_KEY[LINK_KEY_LEN];   /* Link key */
-
-#define DEV_CLASS_LEN 3
-typedef UINT8 DEV_CLASS[DEV_CLASS_LEN]; /* Device class */
-
-/* HCI link types (hcidefs.h). */
-#define HCI_LINK_TYPE_SCO  0x00
-#define HCI_LINK_TYPE_ACL  0x01
-
-/* Trace strings declared explicitly in retail .data pool order
- * (Ctlr H/w error, Event mismatch, Cmd timeout, BTU HCI command timeout)
- * with align-4 objects; MWCC otherwise pools the literals in a different
- * rotated order. */
-__declspec(align(4)) char BTU_str_hw_error[] = "Ctlr H/w error event";
-__declspec(align(4)) char BTU_str_event_mismatch[] = "Event mismatch opcode=%X cmd opcode=%X";
-__declspec(align(4)) char BTU_str_cmd_timeout[] = "Cmd timeout; no cmd in queue";
-__declspec(align(4)) char BTU_str_hci_timeout[] = "BTU HCI command timeout - cmd opcode = 0x%02x";
-
-/* HCI command opcodes / BTU timer types referenced by the handlers
-   (hcidefs.h / btu.h). Kept as local mirrors because the public headers
-   carry a different btu_cb layout than the retail image. */
-#define HCI_RESET                  0x0C03
-#define HCI_HOST_NUM_PACKETS_DONE  0x0C35
-#define HCI_COMMAND_NONE           0x0000
-#define BTU_TTYPE_BTU_CMD_CMPL     60
+#include "revolution/BTE/include/bt_target.h"
+#include "revolution/BTE/gki/common/gki.h"
+#include "revolution/BTE/stack/include/bt_types.h"
+#include "revolution/BTE/stack/include/hcidefs.h"
+#include "revolution/BTE/stack/include/btu.h"
+#include "revolution/BTE/stack/btm/btm_int.h"
+#include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/include/bt_trace.h"
+#include "revolution/BTE/main/bte_hcisu.h"
 
 /* Connection handle mask (hcimsgs.h): keep only the 12-bit handle field. */
 #define HCI_DATA_HANDLE_MASK 0x0FFF
 #define HCID_GET_HANDLE(u16) ((UINT16)((u16) & HCI_DATA_HANDLE_MASK))
 
-/* HCI event stream extraction macros (bt_types.h). The BD_ADDR / DEV_CLASS
-   copies are stored with the source byte order reversed into the local
-   struct so the internal representation matches the HCI big-endian layout. */
-#define STREAM_TO_UINT8(u8, p)   { (u8) = (UINT8)(*(p)); (p) += 1; }
-#define STREAM_TO_UINT16(u16, p) { (u16) = (UINT16)((UINT16)(*(p)) + (((UINT16)(*((p) + 1))) << 8)); (p) += 2; }
-#define STREAM_TO_BDADDR(a, p)   \
-    { register int ijk; register UINT8 *pbda = (UINT8 *)(a) + BD_ADDR_LEN - 1; for (ijk = 0; ijk < BD_ADDR_LEN; ijk++) *pbda-- = *p++; }
-#define STREAM_TO_DEVCLASS(a, p) \
-    { register int ijk; register UINT8 *_pa = (UINT8 *)(a) + DEV_CLASS_LEN - 1; for (ijk = 0; ijk < DEV_CLASS_LEN; ijk++) *_pa-- = *p++; }
-/* 16-byte link key extraction: stored with the source byte order reversed,
-   matching the big-endian layout used for BD_ADDR. */
-#define STREAM_TO_ARRAY16(a, p) \
-    { register int ijk; register UINT8 *_pa = (UINT8 *)(a) + 15; for (ijk = 0; ijk < 16; ijk++) *_pa-- = *p++; }
-
-/* Little-endian 32-bit extraction from the HCI event stream. */
-#define STREAM_TO_UINT32(u32, p) { (u32) = (UINT32)((UINT32)(*(p)) + ((((UINT32)(*((p) + 1)))) << 8) + ((((UINT32)(*((p) + 2)))) << 16) + ((((UINT32)(*((p) + 3)))) << 24)); (p) += 4; }
-
-/* SCO/ESCO connection-complete data (btm_api.h). bd_addr sits at offset 4,
-   giving the struct a total size of 14 bytes. */
-typedef struct {
-    UINT16  rx_pkt_len;
-    UINT16  tx_pkt_len;
-    BD_ADDR bd_addr;
-    UINT8   link_type;  /* BTM_LINK_TYPE_SCO or BTM_LINK_TYPE_ESCO */
-    UINT8   tx_interval;
-    UINT8   retrans_window;
-    UINT8   air_mode;
-} tBTM_ESCO_DATA;
-
-/* QoS flow specification (bt_types.h). Note the two 8-bit fields are
-   followed by 2 bytes of struct padding before the first 32-bit field,
-   matching the HCI QoS Setup Complete event layout. */
-typedef struct {
-    UINT8   qos_flags;
-    UINT8   service_type;
-    UINT32  token_rate;
-    UINT32  token_bucket_size;
-    UINT32  peak_bandwidth;
-    UINT32  latency;
-    UINT32  delay_variation;
-} FLOW_SPEC;
-
-/* Header of each buffer used in the Bluetooth stack (bt_types.h). */
-typedef struct {
-    UINT16  event;
-    UINT16  len;
-    UINT16  offset;
-    UINT16  layer_specific;
-} BT_HDR;
-
-/* ------------------------------------------------------------------
-** Local mirrors of the BTU control block / buffer types.
-**
-** The retail image uses a FLAT btu_cb (no per-controller command
-** queue array), so the member offsets below are taken from the
-** Wii-era layout rather than the hci_cmd_cb[] struct in the public
-** btu.h. The offsets are verified against this TU's HCI handlers
-** (cmd_cmpl_timer @ 0x4c, cmd_cmpl_q @ 0x70, controller_cmd_window
-** @ 0x80).
-** ------------------------------------------------------------------ */
-typedef UINT8 BOOLEAN;
-
-typedef struct _tle {
-    struct _tle  *p_next;
-    struct _tle  *p_prev;
-    void         *p_cback;
-    INT32         ticks;
-    void         *param;
-    UINT16        event;
-    UINT8         in_use;
-} TIMER_LIST_ENT;
-
-typedef struct {
-    TIMER_LIST_ENT  *p_first;
-    TIMER_LIST_ENT  *p_last;
-    INT32            last_ticks;
-} TIMER_LIST_Q;
-
-typedef struct {
-    void    *p_first;
-    void    *p_last;
-    UINT16   count;
-} BUFFER_Q;
-
-typedef struct {
-    TIMER_LIST_ENT  *p_tle;
-    void            *timer_cb;
-} tBTU_TIMER_REG;
-
-typedef struct {
-    UINT16  event_range;
-    void   *event_cb;
-} tBTU_EVENT_REG;
-
-typedef struct {
-    tBTU_TIMER_REG   timer_reg[2];
-    tBTU_EVENT_REG   event_reg[6];
-    TIMER_LIST_Q     timer_queue;
-    TIMER_LIST_ENT   cmd_cmpl_timer;         /* offset 0x4c */
-    BUFFER_Q         cmd_xmit_q;
-    BUFFER_Q         cmd_cmpl_q;             /* offset 0x70 */
-    UINT16           hcit_acl_data_size;
-    UINT16           hcit_acl_pkt_size;
-    UINT16           controller_cmd_window;  /* offset 0x80 */
-    UINT8            reset_complete;
-} tBTU_CB;
-
-extern tBTU_CB  btu_cb;
-
-/* Local mirror of the BTM control block (retail layout). Only the device
-   state byte at offset 0x64E is referenced by this TU (the startup
-   "waiting for reset complete" check before priming the command window). */
-typedef struct {
-    UINT8  reserved[0x64E];
-    UINT8  devcb_state;      /* 0x64E: btm_cb.devcb.state */
-} tBTM_CB;
-
-extern tBTM_CB  btm_cb;
-
-/* GKI buffer-queue helpers (gki.h). */
-void   *GKI_dequeue (BUFFER_Q *);
-void    GKI_enqueue_head (BUFFER_Q *, void *);
-void    GKI_enqueue (BUFFER_Q *, void *);
-void   *GKI_getpoolbuf (UINT8 pool_id);
-BOOLEAN GKI_queue_is_empty (BUFFER_Q *);
-void    GKI_freebuf (void *);
-
-/* BTU timer helpers (btu.h). */
-void btu_start_timer (TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout);
-void btu_stop_timer  (TIMER_LIST_ENT *p_tle);
-
-/* QoS setup completion (btm_int.h). */
-void btm_qos_setup_complete (UINT8 status, UINT16 handle, FLOW_SPEC *p_flow);
-
-/* Callees defined in other BTE translation units. */
-void btm_sec_conn_req(BD_ADDR bda, DEV_CLASS dc);
-void btm_sco_conn_req(BD_ADDR bda, DEV_CLASS dc, UINT8 link_type);
-void btm_sec_connected(BD_ADDR bda, UINT16 handle, UINT8 status, UINT8 enc_mode);
-void btm_sco_connected(UINT8 hci_status, BD_ADDR bda, UINT16 hci_handle, tBTM_ESCO_DATA *p_esco_data);
-void btm_sec_link_key_notification(BD_ADDR bda, LINK_KEY key, UINT8 key_type);
-void l2c_link_hci_conn_comp(UINT8 status, UINT16 handle, BD_ADDR bda);
-void btm_pm_proc_cmd_status(UINT8 status);
-void btm_process_remote_name(BD_ADDR bda, BD_NAME name, UINT16 evt_len, UINT8 hci_status);
-void btm_sec_rmt_name_request_complete(UINT8* bd_addr, UINT8* bd_name, UINT8 status);
-void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role);
-BOOLEAN btm_is_sco_active(UINT16 handle);
-void btm_esco_proc_conn_chg(UINT8 status, UINT16 handle, UINT8 tx_interval,
-                            UINT8 retrans_window, UINT16 rx_pkt_len,
-                            UINT16 tx_pkt_len);
-void l2c_link_role_change_failed(void);
-
-/* HCI command sent to the lower layer (bte_hcisu.c). */
-void bte_hcisu_send (BT_HDR *p_msg, UINT16 event);
-#define BT_EVT_TO_BTU_HCI_CMD  0x2000  /* HCI Command */
-
-/* HCI event opcodes used by the process-event dispatcher (hcidefs.h). */
-#define HCI_INQUIRY_COMP_EVT            0x01
-#define HCI_INQUIRY_RESULT_EVT          0x02
-#define HCI_CONNECTION_COMP_EVT         0x03
-#define HCI_CONNECTION_REQUEST_EVT      0x04
-#define HCI_DISCONNECTION_COMP_EVT      0x05
-#define HCI_AUTHENTICATION_COMP_EVT     0x06
-#define HCI_RMT_NAME_REQUEST_COMP_EVT   0x07
-#define HCI_ENCRYPTION_CHANGE_EVT       0x08
-#define HCI_MASTER_LINK_KEY_COMP_EVT    0x0A
-#define HCI_READ_RMT_FEATURES_COMP_EVT  0x0B
-#define HCI_READ_RMT_VERSION_COMP_EVT   0x0C
-#define HCI_QOS_SETUP_COMP_EVT          0x0D
-#define HCI_COMMAND_COMPLETE_EVT        0x0E
-#define HCI_COMMAND_STATUS_EVT          0x0F
-#define HCI_HARDWARE_ERROR_EVT          0x10
-#define HCI_ROLE_CHANGE_EVT             0x12
-#define HCI_NUM_COMPL_DATA_PKTS_EVT     0x13
-#define HCI_MODE_CHANGE_EVT             0x14
-#define HCI_RETURN_LINK_KEYS_EVT        0x15
-#define HCI_PIN_CODE_REQUEST_EVT        0x16
-#define HCI_LINK_KEY_REQUEST_EVT        0x17
-#define HCI_LINK_KEY_NOTIFICATION_EVT   0x18
-#define HCI_READ_CLOCK_OFF_COMP_EVT     0x1C
-#define HCI_QOS_VIOLATION_EVT           0x1E
-#define HCI_INQUIRY_RSSI_RESULT_EVT     0x22
-#define HCI_ESCO_CONNECTION_COMP_EVT    0x2C
-#define HCI_ESCO_CONNECTION_CHANGED_EVT 0x2D
-#define HCI_VENDOR_SPECIFIC_EVT         0xFF
-
-/* Dispatcher callees in other BTE translation units. */
-extern void btm_process_inq_complete(UINT8 status);
-extern void btm_process_inq_results(UINT8 *p, BOOLEAN extended);
-extern BOOLEAN l2c_link_hci_disc_comp(UINT16 handle, UINT8 reason);
-extern void btm_sco_removed(UINT16 hci_handle, UINT8 reason);
-extern void btm_sec_disconnected(UINT16 handle, UINT8 reason);
-extern void btm_sec_auth_complete(UINT16 handle, UINT8 status);
-extern void btm_acl_encrypt_change(UINT16 handle, UINT8 status,
-                                   UINT8 encr_enable);
-extern void btm_sec_encrypt_change(UINT16 handle, UINT8 status,
-                                   UINT8 encr_enable);
-extern void btm_sec_mkey_comp_event(UINT16 handle, UINT8 status, UINT8 key_flg);
-extern void btm_read_remote_features_complete(UINT8 *p);
-extern void btm_read_remote_version_complete(UINT8 *p);
-extern void btm_sco_chk_pend_unpark(UINT8 hci_status, UINT16 hci_handle,
-                                    UINT8 mode);
-extern void btm_pm_proc_mode_change(UINT8 hci_status, UINT16 hci_handle,
-                                     UINT8 mode, UINT16 interval);
+/* hidd_pm.c */
 extern void hidd_pm_proc_mode_change(UINT8 hci_status, UINT8 mode,
                                      UINT16 interval);
-extern void btm_return_link_keys_evt(UINT8 *p);
-extern void l2c_pin_code_request(BD_ADDR p_bda);
-extern void btm_sec_pin_code_request(BD_ADDR bd_addr);
-extern void btm_sec_link_key_request(BD_ADDR bd_addr);
-extern void btm_process_clk_off_comp_evt(UINT16 hci_handle,
-                                         UINT16 clock_offset);
-extern void btm_sec_update_clock_offset(UINT16 hci_handle, UINT16 clock_offset);
-extern void l2c_link_hci_qos_violation(UINT16 handle);
-extern void l2c_link_process_num_completed_pkts(UINT8 *p);
-extern void l2c_link_role_changed(UINT8 *p_bda, UINT8 new_role);
-extern void btm_vendor_specific_evt(UINT8 *p);
-extern BOOLEAN BTM_IsDeviceUp(void);
-extern void BTM_DeviceReset(void *p_cb);
-extern void LogMsg_0(UINT32 trace_set_mask, const char *fmt_str);
 
 /* Handlers defined below in this TU (retail passes the event length byte
    in the second argument). */
@@ -300,7 +56,7 @@ void btu_hcif_process_event(BT_HDR *p_msg)
 
     /* While the controller is still coming up only command
        completion/status events are processed. */
-    if (!btm_cb.devcb_state && event != HCI_COMMAND_COMPLETE_EVT &&
+    if (!btm_cb.devcb.state && event != HCI_COMMAND_COMPLETE_EVT &&
         event != HCI_COMMAND_STATUS_EVT)
         return;
 
@@ -391,7 +147,7 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         break;
 
     case HCI_HARDWARE_ERROR_EVT:
-        LogMsg_0(0x70000, BTU_str_hw_error);
+        BT_TRACE_0(TRACE_LAYER_HCI, TRACE_TYPE_ERROR, "Ctlr H/w error event");
         if (BTM_IsDeviceUp())
             BTM_DeviceReset(0);
         break;
@@ -433,7 +189,7 @@ void btu_hcif_process_event(BT_HDR *p_msg)
     case HCI_RETURN_LINK_KEYS_EVT:
         if (*(p + 2) != 0) {
             *(p + 1) = 1;
-            btm_return_link_keys_evt(p + 1);
+            btm_return_link_keys_evt((tBTM_RETURN_LINK_KEYS_EVT *)(p + 1));
         }
         break;
 
@@ -499,12 +255,12 @@ void btu_hcif_process_event(BT_HDR *p_msg)
                                (UINT16)(p[9] + (p[10] << 8)));
         break;
 
-    case 0x21: /* HCI_FLOW_SPECIFICATION_COMP_EVT: no handler */
+    case HCI_FLOW_SPECIFICATION_COMP_EVT: /* no handler */
         break;
 
     case 0xEF:
     case HCI_VENDOR_SPECIFIC_EVT:
-        btm_vendor_specific_evt(p + 2);
+        btm_vendor_specific_evt(p + 2, evt_len);
         break;
     }
 }
@@ -534,7 +290,7 @@ void btu_hcif_send_cmd(BT_HDR *p_buf)
     }
 
     /* Allow for startup case, where no acks may be received */
-    if ((!btu_cb.controller_cmd_window) && (!btm_cb.devcb_state))
+    if ((!btu_cb.controller_cmd_window) && (!btm_cb.devcb.state))
     {
         btu_cb.controller_cmd_window = btu_cb.cmd_xmit_q.count + 1;
     }
@@ -569,7 +325,7 @@ void btu_hcif_send_cmd(BT_HDR *p_buf)
         }
 
         btu_cb.controller_cmd_window--;
-        bte_hcisu_send (p_buf, BT_EVT_TO_BTU_HCI_CMD);
+        bte_hcisu_send ((HC_BT_HDR *)p_buf, BT_EVT_TO_LM_HCI_CMD);
         p_buf = NULL;
     }
 
@@ -651,22 +407,6 @@ void btu_hcif_connection_request_evt(UINT8 *p, UINT16 evt_len)
         btm_sco_conn_req (bda, dc, link_type);
     }
 }
-/* Command-completion handlers in BTM (btm_acl / btm_inq / btm_devctl / btm_dev). */
-extern void btm_reset_complete(void);
-extern void btm_process_inq_complete(UINT8 status);
-extern void btm_event_filter_complete(UINT8* p);
-extern void btm_read_stored_link_key_complete(UINT8* p);
-extern void btm_write_stored_link_key_complete(UINT8* p);
-extern void btm_delete_stored_link_key_complete(UINT8* p);
-extern void btm_read_link_policy_complete(UINT8* p);
-extern void btm_read_hci_buf_size_complete(UINT8* p, UINT16 evt_len);
-extern void btm_read_local_version_complete(UINT8* p, UINT16 evt_len);
-extern void btm_read_local_features_complete(UINT8* p, UINT16 evt_len);
-extern void btm_read_local_name_complete(UINT8* p, UINT16 evt_len);
-extern void btm_read_local_addr_complete(UINT8* p, UINT16 evt_len);
-extern void btm_read_link_quality_complete(UINT8* p);
-extern void btm_read_rssi_complete(UINT8* p);
-extern void btm_vsc_complete(UINT8* p, UINT16 cc_opcode, UINT16 evt_len);
 
 void btu_hcif_qos_setup_comp_evt(UINT8 *p, UINT16 evt_len)
 {
@@ -729,23 +469,6 @@ void btu_hcif_esco_connection_comp_evt(UINT8 *p, UINT16 evt_len)
 
     btm_sco_connected (status, bda, handle, &esco_data);
 }
-extern void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1, UINT32 p2);
-
-/* HCI command opcodes with completion handlers in this dispatch (hcidefs.h). */
-#define HCI_INQUIRY_CANCEL          0x0402
-#define HCI_READ_LINK_POLICY        0x080C
-#define HCI_SET_EVENT_FILTER        0x0C05
-#define HCI_READ_STORED_LINK_KEY    0x0C0D
-#define HCI_WRITE_STORED_LINK_KEY   0x0C11
-#define HCI_DELETE_STORED_LINK_KEY  0x0C12
-#define HCI_READ_LOCAL_NAME         0x0C14
-#define HCI_READ_LOCAL_VERSION      0x1001
-#define HCI_READ_LOCAL_FEATURES     0x1003
-#define HCI_READ_BUFFER_SIZE        0x1005
-#define HCI_READ_BD_ADDR            0x1009
-#define HCI_READ_LINK_QUALITY       0x1403
-#define HCI_READ_RSSI               0x1405
-#define HCI_GRP_VENDOR_SPECIFIC     0xFC00
 
 void btu_hcif_hdl_command_complete(UINT16 opcode, UINT8 *p, UINT16 evt_len)
 {
@@ -775,11 +498,11 @@ void btu_hcif_hdl_command_complete(UINT16 opcode, UINT8 *p, UINT16 evt_len)
         btm_delete_stored_link_key_complete(p);
         break;
 
-    case HCI_READ_LOCAL_VERSION:
+    case HCI_READ_LOCAL_VERSION_INFO:
         btm_read_local_version_complete(p, evt_len);
         break;
 
-    case HCI_READ_LINK_POLICY:
+    case HCI_READ_POLICY_SETTINGS:
         btm_read_link_policy_complete(p);
         break;
 
@@ -799,7 +522,7 @@ void btu_hcif_hdl_command_complete(UINT16 opcode, UINT8 *p, UINT16 evt_len)
         btm_read_local_addr_complete(p, evt_len);
         break;
 
-    case HCI_READ_LINK_QUALITY:
+    case HCI_GET_LINK_QUALITY:
         btm_read_link_quality_complete(p);
         break;
 
@@ -860,15 +583,12 @@ void btu_hcif_command_complete_evt(UINT8 *p, UINT16 evt_len)
     btu_hcif_hdl_command_complete (cc_opcode, p + 3, evt_len - 3);
     btu_hcif_send_cmd (0);
 }
-extern void LogMsg_0(UINT32 trace_set_mask, const char *fmt_str);
-extern void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
-extern void btm_report_device_status(UINT8 status);
 
 void btu_hcif_hdl_command_status(UINT16 opcode, UINT8 num_hci_cmds, UINT8 *p_data)
 {
     switch (opcode)
     {
-    case 0x0801:   /* HCI_READ_LOCAL_VERSION_INFORMATION */
+    case 0x0801:   /* HCI_READ_LOCAL_VERSION_INFO_INFORMATION */
     case 0x0803:   /* HCI_READ_LOCAL_SUPPORTED_FEATURES */
     case 0x0804:   /* HCI_READ_LOCAL_EXTENDED_FEATURES */
     case 0x0805:   /* HCI_READ_BUFFER_SIZE */
@@ -976,7 +696,7 @@ void btu_hcif_command_status_evt(UINT8 *p, UINT16 evt_len)
             if (queued_opcode != opcode)
             {
                 p_data = NULL;
-                LogMsg_2(0x70001, BTU_str_event_mismatch,
+                BT_TRACE_2(TRACE_LAYER_HCI, TRACE_TYPE_WARNING, "Event mismatch opcode=%X cmd opcode=%X",
                          opcode, queued_opcode);
             }
         }
@@ -1009,7 +729,7 @@ void btu_hcif_cmd_timeout(void)
     p_cmd = (BT_HDR *)GKI_dequeue(&btu_cb.cmd_cmpl_q);
     if (p_cmd == NULL)
     {
-        LogMsg_0(0x70001, BTU_str_cmd_timeout);
+        BT_TRACE_0(TRACE_LAYER_HCI, TRACE_TYPE_WARNING, "Cmd timeout; no cmd in queue");
         return;
     }
 
@@ -1019,7 +739,7 @@ void btu_hcif_cmd_timeout(void)
     p = (UINT8 *)(p_cmd + 1) + p_cmd->offset;
 
     opcode = (UINT16)(p[0] + (p[1] << 8));
-    LogMsg_1(0x70001, BTU_str_hci_timeout, opcode);
+    BT_TRACE_1(TRACE_LAYER_HCI, TRACE_TYPE_WARNING, "BTU HCI command timeout - cmd opcode = 0x%02x", opcode);
 
     switch (opcode)
     {

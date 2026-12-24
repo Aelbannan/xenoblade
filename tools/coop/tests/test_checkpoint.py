@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.coop.land import checkpoint
 
@@ -256,6 +257,24 @@ class Sdata2PrefixRatchetTests(unittest.TestCase):
         self.assertFalse(ok)
         drops = [l for l in lines if l.startswith("DROP ")]
         self.assertEqual(drops, ["DROP main/a 24 -> 16 (-8)"])
+
+    def test_finished_unit_counts_in_full(self) -> None:
+        from tools.coop.floatpool import census
+
+        sections = {"t": b"\1" * 16, "raw": b"\1" * 4 + b"\2" * 28}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "t").touch()
+            (root / "raw").touch()
+            unit = {"target_path": "t", "base_path": "raw"}
+            (root / "objdiff.json").write_text(json.dumps({"units": [
+                {**unit, "name": "main/done", "metadata": {"complete": True}},
+                {**unit, "name": "main/open", "metadata": {"complete": False}},
+            ]}))
+            with mock.patch.object(census, "_read_section_bytes", lambda p, sec=".sdata2": sections[p.name]):
+                prefix, retail = checkpoint._measure_sdata2_prefix(root)
+        self.assertEqual(prefix, {"main/done": 16, "main/open": 4})
+        self.assertEqual(retail, {"main/done": 16, "main/open": 16})
 
 
 if __name__ == "__main__":

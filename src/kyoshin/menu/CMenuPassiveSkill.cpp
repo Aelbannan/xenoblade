@@ -107,9 +107,7 @@ void CMenuPassiveSkill::Move() {
     mPassiveSkill.update();
 }
 
-// noinline: retail keeps the virtual dispatch as a real call (the thunks
-// tail-branch to this symbol; an inline would fold the thunks to empty).
-__declspec(noinline) void CMenuPassiveSkill::cbRenderBefore(CScn*) {
+void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     // Draw only while the game task is idle and the realtime-event busy bit
     // (bit 21 of the shared mode word) is clear.
     CTaskGame::getInstance();
@@ -191,7 +189,7 @@ void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
 //   else falls into the lower mirror chain.
 // The shared tail pushes the sub-object's state byte into the help widget.
 // ---------------------------------------------------------------------------
-__declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
+void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     if (menu->mPassiveSkill.getActiveIfBusy() == 0) {
         return;
     }

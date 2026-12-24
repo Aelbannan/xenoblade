@@ -40,7 +40,7 @@ CScn::CScn() {
     mCamWork = NULL;
     mTexWorkMan = NULL;
     mFilterMan = NULL;
-    unk74 = NULL;
+    mIdMan = NULL;
     mFogMan = NULL;
     mLgtCtrl = NULL;
     mFadeMan = NULL;
@@ -380,7 +380,7 @@ void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
     mLgtCtrl = new (group) CScnEnvLgtCtrlResList(this);
     mFadeMan = new (group) CScnFadeMan(this);
     mLightMan = new (group) CScnLightMan(this);
-    unk74 = new (group) CScnIdMan(this);
+    mIdMan = new (group) CScnIdMan(this);
     mFilterMan = new (group) CScnFilterMan(this);
 }
 
@@ -404,11 +404,9 @@ void CScn::Term() {
         delete mTexWorkMan;
         mTexWorkMan = NULL;
     }
-    if (unk74 != NULL) {
-        if (unk74 != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)unk74)->release(1);
-        }
-        unk74 = NULL;
+    if (mIdMan != NULL) {
+        delete mIdMan;
+        mIdMan = NULL;
     }
     if (mLightMan != NULL) {
         delete mLightMan;

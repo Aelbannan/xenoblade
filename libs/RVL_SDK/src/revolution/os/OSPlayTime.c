@@ -35,7 +35,6 @@ void (*__OSExpireCallback)(void);
 u32 __OSExpireSetExpiredFlag;
 FadeAIData* volatile __OSExpireAIFade;
 OSAlarm __OSExpireAlarm;
-u8 pad_805D5530[0x10]; /* retail .bss tail after __OSExpireAlarm (0x40 total) */
 
 // Retail .data string pool (named per config/us/symbols.txt so the string
 // relocs carry the retail labels; local scope matches retail)

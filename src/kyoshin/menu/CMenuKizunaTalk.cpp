@@ -78,12 +78,7 @@ void CMenuKizunaTalk::Term() {
     mScene->removeRenderCB(render);
 
     if (mLayout != 0) {
-        // Layout virtual slot 2 (vtable + 0x8): release/unbind with flag 1.
-        // Retail emits the null guard twice (outer block guard + inner call
-        // guard), so the source nests two identical checks.
-        if (mLayout != 0) {
-            reinterpret_cast<CLayoutView*>(mLayout)->vf02(1);
-        }
+        delete mLayout;
         mLayout = 0;
     }
 

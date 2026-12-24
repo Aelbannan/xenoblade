@@ -59,12 +59,25 @@
 
 #define BTM_SSR_INCLUDED        FALSE
 #define BTM_EIR_SERVER_INCLUDED FALSE
+#define BTM_EIR_CLIENT_INCLUDED FALSE
 
 #define ANDROID_APP_INCLUDED    FALSE
 #define ANDROID_USE_LOGCAT      FALSE
 #define LINUX_GKI_INCLUDED      FALSE
 
 #define BTM_BUSY_LEVEL_CHANGE_INCLUDED FALSE
+
+/* Sizes of the arrays in btm_cb (retail btm_cb is 0x27C4 bytes) */
+#define MAX_L2CAP_LINKS             4
+#define HID_HOST_MAX_DEVICES        16
+#define BTM_INQ_DB_SIZE             12
+#define BTM_MAX_SCO_LINKS           3
+#define BTM_MAX_PM_RECORDS          1
+#define BTM_SEC_MAX_DEVICE_RECORDS  16
+#define BTM_SEC_MAX_SERVICE_RECORDS 24
+#define BTM_SEC_MAX_SERVICES        46
+#define BTM_MAX_REM_BD_NAME_LEN     64
+#define BTM_MAX_LOC_BD_NAME_LEN     31
 
 #define BTA_DM_COD              {0x40, 0x02, 0x04}
 #define BTA_SYS_TIMER_PERIOD    1000
@@ -1278,10 +1291,12 @@ and USER_HW_DISABLE_API macros */
 #endif
 
 /* The maximum number of simultaneous links that L2CAP can support. */
+#ifndef MAX_L2CAP_LINKS
 #ifndef MAX_ACL_CONNECTIONS
 #define MAX_L2CAP_LINKS             7
 #else
 #define MAX_L2CAP_LINKS             MAX_ACL_CONNECTIONS
+#endif
 #endif
 
 /* The maximum number of simultaneous channels that L2CAP can support. */

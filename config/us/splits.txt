@@ -5037,8 +5037,12 @@ CriWare/src/sofdec/mwply/mwsfx_Y84C44.c:
 CriWare/src/sofdec/mwply/code_803A3AE4.c:
 	.text       start:0x803A71C4 end:0x803A7330
 
+	.rodata        start:0x8051bf28 end:0x8051bf50
+
+CriWare/src/sofdec/mwply/code_8051BF50.c:
+	.rodata        start:0x8051bf50 end:0x8051bfc0
 	.data        start:0x80567168 end:0x80567298
-	.rodata        start:0x8051bf28 end:0x8051bfc0
+
 CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c:
 	.text       start:0x803A7330 end:0x803A7710
 	.bss        start:0x80602A10 end:0x80602A68
@@ -6488,7 +6492,7 @@ monolib/src/device/CDeviceFontLoader.cpp:
 	.sdata	start:0x80663748 end:0x80663750
 	.text	start:0x80458F70 end:0x804591D4
 monolib/src/device/CDeviceGX.cpp:
-	.sdata2     start:0x8066A430 end:0x8066A450
+	.sdata2     start:0x8066A428 end:0x8066A450
 	.data	start:0x8056C960 end:0x8056CA48
 	.rodata	start:0x80522ED0 end:0x80522EE0
 	.sbss       start:0x80665698 end:0x806656A8
@@ -6540,7 +6544,7 @@ monolib/src/lib/CLibCriMoviePlay.cpp:
 	.text	start:0x8045DCB0 end:0x8045F418
 	.sdata2        start:0x8066A4D8 end:0x8066A500
 monolib/src/lib/CLibCriStreamingPlay.cpp:
-	.sdata2     start:0x8066A508 end:0x8066A528
+	.sdata2     start:0x8066A500 end:0x8066A528
 	.data	start:0x8056D028 end:0x8056D0F0
 	.rodata	start:0x80523050 end:0x80523118
 	.sbss	start:0x806656E8 end:0x806656F0

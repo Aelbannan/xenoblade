@@ -213,5 +213,6 @@ class CMcaFile;
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 
-extern const float lbl_eu_80666B08;
+// name-guess: 32.2 (ft/s^2). Defined in CfObjectPc.cpp.
+extern const float gCharacterGravity;
 

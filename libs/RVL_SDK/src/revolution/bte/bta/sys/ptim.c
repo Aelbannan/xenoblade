@@ -4,19 +4,9 @@
 #include <harness_catalog.h>
 
 #include "revolution/bte/bta/sys/bta_sys.h"
+#include "revolution/bte/bta/sys/ptim.h"
 #include "revolution/bte/gki/common/gki.h"
 #include "revolution/bte/stack/include/bt_types.h"
-
-/* Periodic timer control block (retail layout):
- *   0x00  TIMER_LIST_Q timer_queue
- *   0x0C  UINT32       period      (ms, converted to GKI ticks / 10)
- *   0x10  UINT8        timer_id
- */
-typedef struct {
-    TIMER_LIST_Q timer_queue; /* 0x00 */
-    INT32        period;      /* 0x0C */
-    UINT8        timer_id;    /* 0x10 */
-} tPTIM_CB;
 
 void ptim_init(tPTIM_CB *p_cb, INT32 period, UINT8 timer_id) {
     GKI_init_timer_list(&p_cb->timer_queue);

@@ -1,27 +1,18 @@
 // Decompiled btm_acl.c - high-level C reconstruction (Wii RVL SDK BTE stack).
-// Retail symbol btm_cb is a .bss object at 0x805BC2F8 (size 0x27C4);
-// btu_cb is at 0x805BBDD0. The btm_int.h tBTM_CB/tACL_CONN layouts do not
-// match the Wii binary, so local surrogates covering only the touched
-// fields are declared below (offsets verified against
-// build/us/asm/.../btm_acl.s).
 
 #include <string.h>
 #include <harness_catalog.h>
 #include "revolution/bte/stack/include/bt_types.h"
 #include "revolution/bte/stack/include/hcidefs.h"
 #include "revolution/BTE/gki/common/gki.h"
+#include "revolution/BTE/include/bt_target.h"
+#include "revolution/BTE/include/bt_trace.h"
+#include "revolution/BTE/stack/include/l2c_api.h"
+#include "revolution/BTE/stack/btm/btm_int.h"
+#include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/stack/include/btu.h"
 
-extern void LogMsg_0(UINT32 trace_set_mask, const char *fmt_str);
-extern void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
-extern void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2);
-extern void LogMsg_6(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2, UINT32 p3, UINT32 p4, UINT32 p5, UINT32 p6);
-extern void btu_start_timer(void *p_tle, UINT16 type, UINT32 timeout);
-extern void btu_stop_timer(void *p_tle);
-
-extern UINT8 *BTM_ReadLocalFeatures(void);
-
+/* HCI command senders (hcicmds.c) */
 extern BOOLEAN btsnd_hcic_switch_role(BD_ADDR p, UINT8 role);
 extern BOOLEAN btsnd_hcic_write_policy_set(UINT16 handle, UINT16 settings);
 extern BOOLEAN btsnd_hcic_read_rssi(UINT16 handle);
@@ -33,46 +24,6 @@ extern BOOLEAN btsnd_hcic_read_rmt_clk_offset(UINT16 handle);
 extern BOOLEAN btsnd_hcic_rmt_ver_req(UINT16 handle);
 extern BOOLEAN btsnd_hcic_rmt_features_req(UINT16 handle);
 extern BOOLEAN btsnd_hcic_change_conn_type(UINT16 handle, UINT16 pkt_types);
-extern BOOLEAN l2c_link_hci_disc_comp(UINT16 handle, UINT8 reason);
-
-extern void btm_pm_sm_alloc(UINT8 ind);
-extern BOOLEAN btm_is_sco_active_by_bdaddr(BD_ADDR remote_bda);
-
-/* PM API types (btm_api.h tBTM_PM_MODE / tBTM_PM_PWR_MD). */
-typedef UINT8 tBTM_PM_MODE;
-typedef struct
-{
-    UINT16          max;
-    UINT16          min;
-    UINT16          attempt;
-    UINT16          timeout;
-    tBTM_PM_MODE    mode;
-} tBTM_PM_PWR_MD;
-
-#define BTM_PM_MD_ACTIVE    0x00
-#define BTM_PM_MD_SNIFF     0x02
-#define BTM_PM_SET_ONLY_ID  0x80
-
-extern UINT8 BTM_ReadPowerMode(BD_ADDR remote_bda, tBTM_PM_MODE *p_mode);
-extern UINT8 BTM_SetPowerMode(UINT8 pm_id, BD_ADDR remote_bda,
-                              tBTM_PM_PWR_MD *p_mode);
-
-/* Security device record (see btm_dev.c BtmSecDevRec -- features at 0x77). */
-typedef struct
-{
-    UINT8   pad0[0x76];
-    UINT8   sec_flags;         /* 0x76 */
-    UINT8   features[8];       /* 0x77 BD_FEATURES */
-} tBTM_SEC_DEV_REC_LOCAL;
-
-extern tBTM_SEC_DEV_REC_LOCAL *btm_find_dev(BD_ADDR bd_addr);
-extern tBTM_SEC_DEV_REC_LOCAL *btm_find_dev_by_handle(UINT16 handle);
-
-/* Security record flags (btm_int.h). */
-#define BTM_SEC_ENCRYPTED       0x04
-#define BTM_SEC_LINK_KEY_KNOWN  0x10
-
-UINT8 BTM_SetLinkPolicy(BD_ADDR remote_bda, UINT16 *settings);
 
 /* Maximum ACL payload lengths (no HCI_*_PKT_LEN constants in hcidefs.h). */
 #define BTM_DM1_PKT_LEN      17    /* 0x11 */
@@ -89,154 +40,15 @@ UINT8 BTM_SetLinkPolicy(BD_ADDR remote_bda, UINT16 *settings);
 #define BTM_3DH5_PKT_LEN     1021  /* 0x3FD */
 #define BTM_3DH5_SCO_LEN     1017  /* 0x3F9 */
 
-/* Switch-role / change-link-key state machine (see btm_int.h tACL_CONN). */
-#define BTM_ACL_SWKEY_STATE_IDLE            0
-#define BTM_ACL_SWKEY_STATE_MODE_CHANGE     1
-#define BTM_ACL_SWKEY_STATE_ENCRYPTION_OFF  2
-#define BTM_ACL_SWKEY_STATE_SWITCHING       3
-#define BTM_ACL_SWKEY_STATE_ENCRYPTION_ON   4
-#define BTM_ACL_SWKEY_STATE_IN_PROGRESS     5
-
-/* tBTM_STATUS values used by this unit (btm_api.h tBTM_STATUS enum). */
-#define BTM_SUCCESS        0
-#define BTM_CMD_STARTED    1
-#define BTM_BUSY           2
-#define BTM_NO_RESOURCES   3
-#define BTM_MODE_UNSUPPORTED 4
-#define BTM_WRONG_MODE     6
-#define BTM_UNKNOWN_ADDR   7
-#define BTM_ERR_PROCESSING 10
-
-/* Retail-layout ACL connection entry. This build's tBTM_CB.acl_db starts at
-   btm_cb+0x34 with a 0x11C stride; the BTE header tACL_CONN carries extra
-   tail fields (switch_role_state / change_key_state / encrypt_state) that
-   are absent from the retail object, so a local layout is used. */
-typedef struct
+void btm_acl_init(void)
 {
-    UINT16  hci_handle;          /* 0x00 */
-    UINT16  pkt_types_mask;      /* 0x02 */
-    UINT16  restore_pkt_types;   /* 0x04 */
-    UINT16  clock_offset;        /* 0x06 */
-    UINT8   remote_addr[6];      /* 0x08 */
-    UINT8   remote_dc[3];        /* 0x0E */
-    UINT8   remote_name[248];    /* 0x11 */
-    UINT16  manufacturer;        /* 0x10A */
-    UINT16  lmp_subversion;      /* 0x10C */
-    UINT16  link_super_tout;     /* 0x10E */
-    UINT8   features[8];         /* 0x110 */
-    UINT8   lmp_version;         /* 0x118 */
-    UINT8   in_use;              /* 0x119 */
-    UINT8   link_role;           /* 0x11A */
-    UINT8   switch_role_state;   /* 0x11B */
-} tACL_CONN;
-
-typedef void (*tBTM_ACL_DB_CHANGE_CB)(UINT8 *p_bda, UINT8 *p_dc, UINT8 *p_bdn,
-                                      UINT8 *features, BOOLEAN is_new);
-typedef void (*tBTM_CMPL_CB)(void *p1);
-
-/* Structure returned with link policy information (tBTM_CMPL_CB callback,
-   in response to BTM_ReadLinkPolicy). */
-typedef struct
-{
-    UINT8   status;             /* tBTM_STATUS */
-    UINT8   hci_status;
-    BD_ADDR rem_bda;
-    UINT16  settings;
-} tBTM_LNK_POLICY_RESULTS;
-
-/* Structure returned with read RSSI event (tBTM_CMPL_CB callback). */
-typedef struct
-{
-    UINT8   status;             /* tBTM_STATUS */
-    UINT8   hci_status;
-    INT8    rssi;
-    BD_ADDR rem_bda;
-} tBTM_RSSI_RESULTS;
-
-/* Structure returned with read link quality event (tBTM_CMPL_CB callback). */
-typedef struct
-{
-    UINT8   status;             /* tBTM_STATUS */
-    UINT8   hci_status;
-    UINT8   link_quality;
-    BD_ADDR rem_bda;
-} tBTM_LINK_QUALITY_RESULTS;
-
-/* Structure returned with role switch information (tBTM_CMPL_CB callback). */
-typedef struct
-{
-    UINT8   hci_status;
-    UINT8   role;
-    BD_ADDR remote_bd_addr;
-} tBTM_ROLE_SWITCH_CMPL;
-
-/* Structure returned with QoS setup complete event (tBTM_CMPL_CB callback) */
-typedef struct
-{
-    FLOW_SPEC flow;
-    UINT16 handle;
-    UINT8 status;
-} tBTM_QOS_SETUP_CMPL;
-
-/* Retail-layout overlay of the tBTM_CB fields used by this unit. The BTE
-   header tBTM_CB is compiled with different configuration (MAX_L2CAP_LINKS,
-   local BD name length, extra tACL_CONN tail fields), so the retail offsets
-   are reproduced here. */
-typedef struct
-{
-    UINT8      pad0[0x34];                     /* cfg */
-    tACL_CONN  acl_db[4];                      /* 0x34 */
-    UINT8      pad1[0x4C4 - 0x34 - 0x11C * 4]; /* btm_scn */
-    UINT16     btm_def_link_policy;            /* 0x4C4 */
-    UINT16     btm_def_link_super_tout;        /* 0x4C6 */
-    tBTM_ACL_DB_CHANGE_CB p_acl_changed_cb;    /* 0x4C8 */
-    UINT8      pad1b[0x5AC - 0x4CC];           /* pm / devcb up to rlinkp timer */
-    UINT8      rlinkp_timer[0x18];             /* 0x5AC devcb.rlinkp_timer */
-    tBTM_CMPL_CB p_rlinkp_cmpl_cb;             /* 0x5C4 devcb.p_rlinkp_cmpl_cb */
-    UINT8      rssi_timer[0x18];               /* 0x5C8 devcb.rssi_timer */
-    tBTM_CMPL_CB p_rssi_cmpl_cb;               /* 0x5E0 devcb.p_rssi_cmpl_cb */
-    UINT8      lnk_quality_timer[0x18];        /* 0x5E4 devcb.lnk_quality_timer */
-    tBTM_CMPL_CB p_lnk_qual_cmpl_cb;           /* 0x5FC devcb.p_lnk_qual_cmpl_cb */
-    UINT8      qossu_timer[0x18];              /* 0x600 devcb.qossu_timer */
-    tBTM_CMPL_CB p_qossu_cmpl_cb;              /* 0x618 devcb.p_qossu_cmpl_cb */
-    UINT8      pad1d[0x624 - 0x61C];           /* 0x61C unknown devcb fields */
-    tBTM_ROLE_SWITCH_CMPL switch_role_ref_data;/* 0x624 devcb.switch_role_ref_data */
-    tBTM_CMPL_CB p_switch_role_cb;             /* 0x62C devcb.p_switch_role_cb */
-    BD_ADDR    local_addr;                     /* 0x630 devcb.local_addr */
-    UINT8      local_version[8];               /* 0x636 devcb.local_version */
-    UINT8      local_features[8];              /* 0x63E devcb.local_features */
-    UINT8      pad3a[0x654 - 0x646];           /* dev_class / state / io caps / brcm */
-    UINT16     btm_acl_pkt_types_supported;    /* 0x654 */
-    UINT8      pad3b[0x27B4 - 0x656];          /* sec / inq / sco state */
-    BD_ADDR    connecting_bda;                 /* 0x27B4 sec_cb.connecting_bda */
-    UINT8      pad3c[0x27BF - 0x27BA];         /* connecting_dc */
-    UINT8      acl_disc_reason;                /* 0x27BF */
-    UINT8      trace_level;                    /* 0x27C0 */
-} tBTM_CB_LOCAL;
-
-extern tBTM_CB_LOCAL btm_cb;
-
-/* Retail-layout overlay of the btu_cb fields used by this unit. The vendored
-   btu.h tBTU_CB only models the timer/queue head. */
-typedef struct
-{
-    UINT8   _pad0[0x7C];                      /* timer_reg/event_reg/queues */
-    UINT16  hcit_acl_data_size;               /* 0x7C */
-} tBTU_CB_LOCAL;
-
-extern tBTU_CB_LOCAL btu_cb;
-
-/* Locate the ACL connection entry for a BD address (retail-inlined helper). */
-static __inline tACL_CONN *btm_bda_to_acl_local(BD_ADDR bda);
-
-void btm_acl_init() {
-    btm_cb.btm_def_link_super_tout = 0x7d00;
+    btm_cb.btm_def_link_super_tout = HCI_DEFAULT_INACT_TOUT;
     btm_cb.acl_disc_reason = 0xff;
 }
 
 UINT8 btm_handle_to_acl_index(UINT16 hci_handle)
 {
-    tBTM_CB_LOCAL *cb = &btm_cb;
+    tBTM_CB *cb = &btm_cb;
     UINT8 index = 0;
 
     if (!(cb->acl_db[0].in_use && cb->acl_db[0].hci_handle == hci_handle)) {
@@ -246,7 +58,7 @@ UINT8 btm_handle_to_acl_index(UINT16 hci_handle)
             if (!(cb->acl_db[2].in_use && cb->acl_db[2].hci_handle == hci_handle)) {
                 index = 3;
                 if (!(cb->acl_db[3].in_use && cb->acl_db[3].hci_handle == hci_handle))
-                    index = 4;
+                    index = MAX_L2CAP_LINKS;
             }
         }
     }
@@ -259,12 +71,12 @@ void btm_acl_created(BD_ADDR bda, UINT8 *p_dc, UINT8 *p_bdn,
 {
     UINT8 xx;
     tACL_CONN *p_acl = &btm_cb.acl_db[0];
-    tBTM_SEC_DEV_REC_LOCAL *p_dev_rec;
+    tBTM_SEC_DEV_REC *p_dev_rec;
     UINT16 pkt_types;
     UINT16 base;
 
     /* If an entry for this BD address already exists, just update it. */
-    p_acl = btm_bda_to_acl_local(bda);
+    p_acl = btm_bda_to_acl(bda);
     if (p_acl != NULL) {
         p_acl->hci_handle = hci_handle;
         p_acl->link_role = link_role;
@@ -280,7 +92,7 @@ void btm_acl_created(BD_ADDR bda, UINT8 *p_dc, UINT8 *p_bdn,
 
     /* No existing entry -- create a new ACL connection in a free slot. */
     p_acl = &btm_cb.acl_db[0];
-    for (xx = 0; xx < 4; xx++, p_acl++) {
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_acl++) {
         if (p_acl->in_use)
             continue;
 
@@ -290,11 +102,11 @@ void btm_acl_created(BD_ADDR bda, UINT8 *p_dc, UINT8 *p_bdn,
         p_acl->restore_pkt_types = 0;
         btm_pm_sm_alloc(xx);
 
-        memcpy(p_acl->remote_addr, bda, 6);
+        memcpy(p_acl->remote_addr, bda, BD_ADDR_LEN);
         if (p_dc != NULL)
-            memcpy(p_acl->remote_dc, p_dc, 3);
+            memcpy(p_acl->remote_dc, p_dc, DEV_CLASS_LEN);
         if (p_bdn != NULL)
-            memcpy(p_acl->remote_name, p_bdn, 0xf8);
+            memcpy(p_acl->remote_name, p_bdn, BD_NAME_LEN);
 
         btsnd_hcic_read_rmt_clk_offset(p_acl->hci_handle);
         btsnd_hcic_rmt_ver_req(p_acl->hci_handle);
@@ -305,13 +117,13 @@ void btm_acl_created(BD_ADDR bda, UINT8 *p_dc, UINT8 *p_bdn,
         if (p_dev_rec != NULL) {
             for (xx = 0; xx < 8; xx++) {
                 if (p_dev_rec->features[xx] != 0) {
-                    memcpy(p_acl->features, p_dev_rec->features, 8);
+                    memcpy(p_acl->features, p_dev_rec->features, BD_FEATURES_LEN);
 
                     /* Select the packet types based on the local features/version. */
                     {
                         UINT16 supported = btm_cb.btm_acl_pkt_types_supported;
                         base = (UINT16)(supported & 0xCC18);
-                        if (btm_cb.local_version[0] >= 3) {
+                        if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0) {
                             pkt_types = (UINT16)(base | (supported & 0x3306));
                         } else {
                             pkt_types = (UINT16)(base & 0xFFFFCCF9);
@@ -333,7 +145,7 @@ void btm_acl_created(BD_ADDR bda, UINT8 *p_dc, UINT8 *p_bdn,
                        matching ACL entry. */
                     {
                         UINT16 tout = btm_cb.btm_def_link_super_tout;
-                        tACL_CONN *p = btm_bda_to_acl_local(p_acl->remote_addr);
+                        tACL_CONN *p = btm_bda_to_acl(p_acl->remote_addr);
 
                         if (p != NULL) {
                             p->link_super_tout = tout;
@@ -364,7 +176,7 @@ void btm_acl_removed(BD_ADDR bda)
     tACL_CONN *p_acl;
 
     /* Find the ACL connection for this BD address (retail-inlined helper). */
-    p_acl = btm_bda_to_acl_local(bda);
+    p_acl = btm_bda_to_acl(bda);
     if (p_acl != NULL) {
         p_acl->in_use = FALSE;
         if (btm_cb.p_acl_changed_cb != NULL) {
@@ -378,16 +190,16 @@ void btm_acl_device_down(void)
     tACL_CONN *p = &btm_cb.acl_db[0];
     UINT8 xx;
 
-    for (xx = 0; xx < 4; xx++, p++) {
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++) {
         if (p->in_use)
             l2c_link_hci_disc_comp(p->hci_handle, HCI_ERR_HW_FAILURE);
     }
 }
 
-UINT8 BTM_SwitchRole(BD_ADDR remote_bda, UINT8 new_role, tBTM_CMPL_CB p_cb)
+UINT8 BTM_SwitchRole(BD_ADDR remote_bda, UINT8 new_role, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN *p_acl;
-    tBTM_SEC_DEV_REC_LOCAL *p_dev_rec;
+    tBTM_SEC_DEV_REC *p_dev_rec;
     tBTM_PM_MODE mode;
     tBTM_PM_PWR_MD pwr_md;
     UINT8 xx;
@@ -395,11 +207,11 @@ UINT8 BTM_SwitchRole(BD_ADDR remote_bda, UINT8 new_role, tBTM_CMPL_CB p_cb)
     BOOLEAN is_sco_active;
 
     /* First, check for bad parameters. */
-    if (!(btm_cb.local_features[2] & HCI_FEATURE_SWITCH_MASK))
+    if (!HCI_SWITCH_SUPPORTED(btm_cb.devcb.local_features))
         return BTM_MODE_UNSUPPORTED;
 
     /* Find the ACL connection for this BD address. */
-    p_acl = btm_bda_to_acl_local(remote_bda);
+    p_acl = btm_bda_to_acl(remote_bda);
     if (p_acl == NULL)
         return BTM_UNKNOWN_ADDR;
 
@@ -421,14 +233,14 @@ UINT8 BTM_SwitchRole(BD_ADDR remote_bda, UINT8 new_role, tBTM_CMPL_CB p_cb)
         return BTM_BUSY;
     }
 
-    memset(&btm_cb.switch_role_ref_data, 0, sizeof(tBTM_ROLE_SWITCH_CMPL));
+    memset(&btm_cb.devcb.switch_role_ref_data, 0, sizeof(tBTM_ROLE_SWITCH_CMPL));
 
     status = BTM_ReadPowerMode(p_acl->remote_addr, &mode);
     if (status != BTM_SUCCESS)
         return status;
 
     /* If the link is in a low power mode, force it back to active first. */
-    if ((UINT8)(mode + 0xFE) <= 1) {
+    if (mode == BTM_PM_MD_PARK || mode == BTM_PM_MD_SNIFF) {
         pwr_md.mode = BTM_PM_MD_ACTIVE;
         if (BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, p_acl->remote_addr, &pwr_md) != BTM_CMD_STARTED)
             return BTM_WRONG_MODE;
@@ -449,16 +261,16 @@ UINT8 BTM_SwitchRole(BD_ADDR remote_bda, UINT8 new_role, tBTM_CMPL_CB p_cb)
     }
 
     /* Save the request so the completion event can report it back. */
-    memcpy(btm_cb.switch_role_ref_data.remote_bd_addr, remote_bda, 6);
-    btm_cb.switch_role_ref_data.role = new_role;
-    btm_cb.p_switch_role_cb = p_cb;
+    memcpy(btm_cb.devcb.switch_role_ref_data.remote_bd_addr, remote_bda, BD_ADDR_LEN);
+    btm_cb.devcb.switch_role_ref_data.role = new_role;
+    btm_cb.devcb.p_switch_role_cb = p_cb;
 
     return BTM_CMD_STARTED;
 }
 
 void btm_acl_encrypt_change(UINT16 handle, UINT8 status, UINT8 encr_enable)
 {
-    tBTM_CB_LOCAL *cb = &btm_cb;
+    tBTM_CB *cb = &btm_cb;
     tACL_CONN *p;
     UINT8 index = 0;
 
@@ -469,12 +281,12 @@ void btm_acl_encrypt_change(UINT16 handle, UINT8 status, UINT8 encr_enable)
             if (!(cb->acl_db[2].in_use && cb->acl_db[2].hci_handle == handle)) {
                 index = 3;
                 if (!(cb->acl_db[3].in_use && cb->acl_db[3].hci_handle == handle))
-                    index = 4;
+                    index = MAX_L2CAP_LINKS;
             }
         }
     }
 
-    if (index < 4)
+    if (index < MAX_L2CAP_LINKS)
         p = &btm_cb.acl_db[index];
     else
         return;
@@ -490,16 +302,16 @@ void btm_acl_encrypt_change(UINT16 handle, UINT8 status, UINT8 encr_enable)
 
         p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
 
-        if (btm_cb.p_switch_role_cb != NULL) {
-            (*btm_cb.p_switch_role_cb)(&btm_cb.switch_role_ref_data);
-            btm_cb.p_switch_role_cb = NULL;
+        if (btm_cb.devcb.p_switch_role_cb != NULL) {
+            (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data);
+            btm_cb.devcb.p_switch_role_cb = NULL;
         }
     } else if (p->switch_role_state == BTM_ACL_SWKEY_STATE_ENCRYPTION_ON) {
         p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
 
-        if (btm_cb.p_switch_role_cb != NULL) {
-            (*btm_cb.p_switch_role_cb)(&btm_cb.switch_role_ref_data);
-            btm_cb.p_switch_role_cb = NULL;
+        if (btm_cb.devcb.p_switch_role_cb != NULL) {
+            (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data);
+            btm_cb.devcb.p_switch_role_cb = NULL;
         }
     }
 }
@@ -552,7 +364,7 @@ UINT8 BTM_SetLinkPolicy(BD_ADDR remote_bda, UINT16 *settings)
         }
     }
 
-    if ((p = btm_bda_to_acl_local(remote_bda)) != NULL)
+    if ((p = btm_bda_to_acl(remote_bda)) != NULL)
         return btsnd_hcic_write_policy_set(p->hci_handle, *settings) ? BTM_CMD_STARTED : BTM_NO_RESOURCES;
 
     /* If here, no BD Addr found */
@@ -572,7 +384,7 @@ void btm_read_link_policy_complete(UINT8 *p)
        static array keeps the literal in .data with no code and no sdata2
        pointer (a const char *const would pool its own pointer entry). */
     static char pool_rp[] = "BTM_ReadLinkPolicy: RemBdAddr: %02x%02x%02x%02x%02x%02x";
-    tBTM_CMPL_CB p_cb;
+    tBTM_CMPL_CB *p_cb;
     tBTM_LNK_POLICY_RESULTS lnk_pol_res;
     tACL_CONN *p_acl = &btm_cb.acl_db[0];
     UINT16 handle;
@@ -580,9 +392,9 @@ void btm_read_link_policy_complete(UINT8 *p)
     UINT8 xx;
     (void)pool_rp;
 
-    p_cb = btm_cb.p_rlinkp_cmpl_cb;
-    btu_stop_timer(&btm_cb.rlinkp_timer);
-    btm_cb.p_rlinkp_cmpl_cb = NULL;
+    p_cb = btm_cb.devcb.p_rlinkp_cmpl_cb;
+    btu_stop_timer(&btm_cb.devcb.rlinkp_timer);
+    btm_cb.devcb.p_rlinkp_cmpl_cb = NULL;
 
     if (p_cb != NULL) {
         lnk_pol_res.hci_status = p[0];
@@ -593,9 +405,9 @@ void btm_read_link_policy_complete(UINT8 *p)
             settings = ((UINT16)p[3] + ((UINT16)p[4] << 8));
             lnk_pol_res.settings = settings;
 
-            for (xx = 0; xx < 4; xx++) {
+            for (xx = 0; xx < MAX_L2CAP_LINKS; xx++) {
                 if (p_acl->in_use && handle == p_acl->hci_handle) {
-                    memcpy(lnk_pol_res.rem_bda, p_acl->remote_addr, 6);
+                    memcpy(lnk_pol_res.rem_bda, p_acl->remote_addr, BD_ADDR_LEN);
                     break;
                 }
                 p_acl++;
@@ -618,7 +430,7 @@ void btm_read_remote_version_complete(UINT8 *p)
         p++;
         STREAM_TO_UINT16(handle, p);
 
-        for (xx = 0; xx < 4; xx++) {
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++) {
             if (p_acl_cb->in_use && p_acl_cb->hci_handle == handle) {
                 p_acl_cb->lmp_version = *p++;
                 STREAM_TO_UINT16(p_acl_cb->manufacturer, p);
@@ -633,7 +445,7 @@ void btm_read_remote_version_complete(UINT8 *p)
 void btm_read_remote_features_complete(UINT8 *p)
 {
     tACL_CONN *p_acl = &btm_cb.acl_db[0];
-    tBTM_SEC_DEV_REC_LOCAL *p_dev_rec;
+    tBTM_SEC_DEV_REC *p_dev_rec;
     UINT16 pkt_types;
     UINT16 base;
     UINT16 handle;
@@ -645,7 +457,7 @@ void btm_read_remote_features_complete(UINT8 *p)
     handle = (UINT16)((UINT16)p[1] + ((UINT16)p[2] << 8));
 
     /* Find the ACL entry for this handle. */
-    for (xx = 0; xx < 4; xx++) {
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++) {
         if (p_acl->in_use && p_acl->hci_handle == handle) {
             p_acl->features[0] = p[3];
             p_acl->features[1] = p[4];
@@ -659,13 +471,13 @@ void btm_read_remote_features_complete(UINT8 *p)
             /* Update the device record with the remote features. */
             p_dev_rec = btm_find_dev_by_handle(handle);
             if (p_dev_rec != NULL)
-                memcpy(p_dev_rec->features, p_acl->features, 8);
+                memcpy(p_dev_rec->features, p_acl->features, BD_FEATURES_LEN);
 
             /* Select the packet types based on the local features/version. */
             {
                 UINT16 supported = btm_cb.btm_acl_pkt_types_supported;
                 base = (UINT16)(supported & 0xCC18);
-                if (btm_cb.local_version[0] >= 3) {
+                if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0) {
                     pkt_types = (UINT16)(base | (supported & 0x3306));
                 } else {
                     pkt_types = (UINT16)(base & 0xFFFFCCF9);
@@ -685,7 +497,7 @@ void btm_read_remote_features_complete(UINT8 *p)
             /* Apply the default link supervision timeout to the matching entry. */
             {
                 UINT16 tout = btm_cb.btm_def_link_super_tout;
-                tACL_CONN *p = btm_bda_to_acl_local(p_acl->remote_addr);
+                tACL_CONN *p = btm_bda_to_acl(p_acl->remote_addr);
 
                 if (p != NULL) {
                     p->link_super_tout = tout;
@@ -722,7 +534,7 @@ BOOLEAN BTM_IsAclConnectionUp(BD_ADDR remote_bda)
     }
 
     /* Find the ACL connection for this BD address (retail-inlined helper). */
-    p_acl = btm_bda_to_acl_local(remote_bda);
+    p_acl = btm_bda_to_acl(remote_bda);
     if (p_acl != NULL) {
         return TRUE;
     }
@@ -756,7 +568,7 @@ UINT16 BTM_GetHCIConnHandle(BD_ADDR remote_bda)
 {
     tACL_CONN *p;
 
-    p = btm_bda_to_acl_local(remote_bda);
+    p = btm_bda_to_acl(remote_bda);
     if (p != NULL)
         return p->hci_handle;
 
@@ -765,7 +577,7 @@ UINT16 BTM_GetHCIConnHandle(BD_ADDR remote_bda)
 
 void btm_process_clk_off_comp_evt(UINT16 hci_handle, UINT16 clock_offset)
 {
-    tBTM_CB_LOCAL *cb = &btm_cb;
+    tBTM_CB *cb = &btm_cb;
     UINT8 index = 0;
 
     if (!(cb->acl_db[0].in_use && cb->acl_db[0].hci_handle == hci_handle)) {
@@ -775,19 +587,19 @@ void btm_process_clk_off_comp_evt(UINT16 hci_handle, UINT16 clock_offset)
             if (!(cb->acl_db[2].in_use && cb->acl_db[2].hci_handle == hci_handle)) {
                 index = 3;
                 if (!(cb->acl_db[3].in_use && cb->acl_db[3].hci_handle == hci_handle))
-                    index = 4;
+                    index = MAX_L2CAP_LINKS;
             }
         }
     }
 
-    if (index < 4) {
+    if (index < MAX_L2CAP_LINKS) {
         btm_cb.acl_db[index].clock_offset = clock_offset;
     }
 }
 
 static UINT8 BTM_SetLinkSuperTout(BD_ADDR remote_bda, UINT16 timeout)
 {
-    tACL_CONN *p = btm_bda_to_acl_local(remote_bda);
+    tACL_CONN *p = btm_bda_to_acl(remote_bda);
 
     if (p != NULL) {
         p->link_super_tout = timeout;
@@ -815,14 +627,14 @@ void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
         p_bda = btm_cb.connecting_bda;
 
     /* Find the ACL entry for this device. */
-    p_acl = btm_bda_to_acl_local(p_bda);
-    p_ref = &btm_cb.switch_role_ref_data;
+    p_acl = btm_bda_to_acl(p_bda);
+    p_ref = &btm_cb.devcb.switch_role_ref_data;
     if (p_acl != NULL) {
         p_ref->hci_status = hci_status;
 
         if (hci_status == HCI_SUCCESS) {
             p_ref->role = new_role;
-            memcpy(p_ref->remote_bd_addr, p_bda, 6);
+            memcpy(p_ref->remote_bd_addr, p_bda, BD_ADDR_LEN);
             p_acl->link_role = new_role;
         }
 
@@ -843,9 +655,9 @@ void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
             p_acl->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
 
         /* Tell the requester the role switch completed. */
-        if (btm_cb.p_switch_role_cb != NULL) {
-            btm_cb.p_switch_role_cb(p_ref);
-            btm_cb.p_switch_role_cb = NULL;
+        if (btm_cb.devcb.p_switch_role_cb != NULL) {
+            btm_cb.devcb.p_switch_role_cb(p_ref);
+            btm_cb.devcb.p_switch_role_cb = NULL;
         }
 
         if (btm_cb.trace_level >= BT_TRACE_LEVEL_EVENT) {
@@ -859,17 +671,16 @@ void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
 
 void btm_acl_timeout(TIMER_LIST_ENT *p_tle)
 {
-    tBTM_CMPL_CB cback;
-    unsigned char evt[0x10];
+    tBTM_CMPL_CB *cback;
+    tBTM_LNK_POLICY_RESULTS lnk_pol_res;
 
-    if (p_tle->param == 4) {
-        cback = btm_cb.p_rlinkp_cmpl_cb;
-        evt[0] = 0xa;
-        *(unsigned short *)(evt + 8) = 0;
-        btm_cb.p_rlinkp_cmpl_cb = NULL;
-        if (cback != 0) {
-            cback(evt);
-        }
+    if (p_tle->param == TT_DEV_RLNKP) {
+        cback = btm_cb.devcb.p_rlinkp_cmpl_cb;
+        lnk_pol_res.status = BTM_ERR_PROCESSING;
+        lnk_pol_res.settings = 0;
+        btm_cb.devcb.p_rlinkp_cmpl_cb = NULL;
+        if (cback != NULL)
+            cback(&lnk_pol_res);
     }
 }
 
@@ -879,7 +690,7 @@ UINT16 btm_get_max_packet_size(BD_ADDR addr)
        literal between the role-switch and QoS strings; the tracing call was
        compiled out but the pooled string survived. Static array: see pool_rp. */
     static char pool_q[] = "BTM_SetQoS: BdAddr: %02x%02x%02x%02x%02x%02x";
-    tACL_CONN *p = btm_bda_to_acl_local(addr);
+    tACL_CONN *p = btm_bda_to_acl(addr);
     UINT16 pkt_types = 0;
     UINT16 max_packet_size = 0;
     (void)pool_q;
@@ -888,7 +699,7 @@ UINT16 btm_get_max_packet_size(BD_ADDR addr)
         pkt_types = p->pkt_types_mask;
     else {
         /* Special case for when info for the local device is requested */
-        if (memcmp(btm_cb.local_addr, addr, 6) == 0)
+        if (memcmp(btm_cb.devcb.local_addr, addr, BD_ADDR_LEN) == 0)
             pkt_types = btm_cb.btm_acl_pkt_types_supported;
     }
 
@@ -929,26 +740,26 @@ UINT16 btm_get_max_packet_size(BD_ADDR addr)
     return max_packet_size;
 }
 
-int BTM_AclRegisterForChanges(void* p_change_callback)
+tBTM_STATUS BTM_AclRegisterForChanges(tBTM_ACL_DB_CHANGE_CB *p_cb)
 {
-    if (!p_change_callback)
+    if (!p_cb)
         btm_cb.p_acl_changed_cb = NULL;
     else if (btm_cb.p_acl_changed_cb)
-        return 2;
+        return BTM_BUSY;
     else
-        btm_cb.p_acl_changed_cb = p_change_callback;
+        btm_cb.p_acl_changed_cb = p_cb;
 
-    return 0;
+    return BTM_SUCCESS;
 }
 
 void btm_qos_setup_complete(UINT8 status, UINT16 handle, FLOW_SPEC *p_flow)
 {
     tBTM_QOS_SETUP_CMPL qos_setup_cmpl;
-    tBTM_CMPL_CB p_cback;
+    tBTM_CMPL_CB *p_cback;
 
-    p_cback = btm_cb.p_qossu_cmpl_cb;
-    btu_stop_timer(btm_cb.qossu_timer);
-    btm_cb.p_qossu_cmpl_cb = NULL;
+    p_cback = btm_cb.devcb.p_qossu_cmpl_cb;
+    btu_stop_timer(&btm_cb.devcb.qossu_timer);
+    btm_cb.devcb.p_qossu_cmpl_cb = NULL;
 
     if (p_cback != NULL) {
         qos_setup_cmpl.status = status;
@@ -973,7 +784,7 @@ void btm_qos_setup_complete(UINT8 status, UINT16 handle, FLOW_SPEC *p_flow)
     }
 }
 
-UINT8 BTM_ReadRSSI(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
+UINT8 BTM_ReadRSSI(BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN *p;
 
@@ -985,18 +796,18 @@ UINT8 BTM_ReadRSSI(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
     }
 
     /* If someone already waiting for rssi, return busy. */
-    if (btm_cb.p_rssi_cmpl_cb != NULL)
+    if (btm_cb.devcb.p_rssi_cmpl_cb != NULL)
         return BTM_BUSY;
 
-    p = btm_bda_to_acl_local(remote_bda);
+    p = btm_bda_to_acl(remote_bda);
 
     if (p != NULL) {
-        btu_start_timer(&btm_cb.rssi_timer, 9, 3);
-        btm_cb.p_rssi_cmpl_cb = p_cb;
+        btu_start_timer(&btm_cb.devcb.rssi_timer, BTU_TTYPE_BTM_ACL, BTM_DEV_REPLY_TIMEOUT);
+        btm_cb.devcb.p_rssi_cmpl_cb = p_cb;
 
         if (!btsnd_hcic_read_rssi(p->hci_handle)) {
-            btm_cb.p_rssi_cmpl_cb = NULL;
-            btu_stop_timer(&btm_cb.rssi_timer);
+            btm_cb.devcb.p_rssi_cmpl_cb = NULL;
+            btu_stop_timer(&btm_cb.devcb.rssi_timer);
             return BTM_NO_RESOURCES;
         } else
             return BTM_CMD_STARTED;
@@ -1006,7 +817,7 @@ UINT8 BTM_ReadRSSI(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
     return BTM_UNKNOWN_ADDR;
 }
 
-UINT8 BTM_ReadLinkQuality(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
+UINT8 BTM_ReadLinkQuality(BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN *p;
 
@@ -1018,18 +829,18 @@ UINT8 BTM_ReadLinkQuality(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
     }
 
     /* If someone already waiting for link quality, return busy. */
-    if (btm_cb.p_lnk_qual_cmpl_cb != NULL)
+    if (btm_cb.devcb.p_lnk_qual_cmpl_cb != NULL)
         return BTM_BUSY;
 
-    p = btm_bda_to_acl_local(remote_bda);
+    p = btm_bda_to_acl(remote_bda);
 
     if (p != NULL) {
-        btu_start_timer(&btm_cb.lnk_quality_timer, 9, 3);
-        btm_cb.p_lnk_qual_cmpl_cb = p_cb;
+        btu_start_timer(&btm_cb.devcb.lnk_quality_timer, BTU_TTYPE_BTM_ACL, BTM_DEV_REPLY_TIMEOUT);
+        btm_cb.devcb.p_lnk_qual_cmpl_cb = p_cb;
 
         if (!btsnd_hcic_get_link_quality(p->hci_handle)) {
-            btu_stop_timer(&btm_cb.lnk_quality_timer);
-            btm_cb.p_lnk_qual_cmpl_cb = NULL;
+            btu_stop_timer(&btm_cb.devcb.lnk_quality_timer);
+            btm_cb.devcb.p_lnk_qual_cmpl_cb = NULL;
             return BTM_NO_RESOURCES;
         } else
             return BTM_CMD_STARTED;
@@ -1041,15 +852,15 @@ UINT8 BTM_ReadLinkQuality(BD_ADDR remote_bda, tBTM_CMPL_CB p_cb)
 
 void btm_read_rssi_complete(UINT8 *p)
 {
-    tBTM_CMPL_CB p_cb;
+    tBTM_CMPL_CB *p_cb;
     tBTM_RSSI_RESULTS rssi_results;
     tACL_CONN *p_acl = &btm_cb.acl_db[0];
     UINT16 handle;
     UINT8 xx;
 
-    p_cb = btm_cb.p_rssi_cmpl_cb;
-    btu_stop_timer(&btm_cb.rssi_timer);
-    btm_cb.p_rssi_cmpl_cb = NULL;
+    p_cb = btm_cb.devcb.p_rssi_cmpl_cb;
+    btu_stop_timer(&btm_cb.devcb.rssi_timer);
+    btm_cb.devcb.p_rssi_cmpl_cb = NULL;
 
     if (p_cb != NULL) {
         rssi_results.hci_status = p[0];
@@ -1064,9 +875,9 @@ void btm_read_rssi_complete(UINT8 *p)
                          "BTM RSSI Complete: rssi %d, hci status 0x%02x",
                          (UINT32)rssi_results.rssi, (UINT32)rssi_results.hci_status);
 
-            for (xx = 0; xx < 4; xx++) {
+            for (xx = 0; xx < MAX_L2CAP_LINKS; xx++) {
                 if (p_acl->in_use && handle == p_acl->hci_handle) {
-                    memcpy(rssi_results.rem_bda, p_acl->remote_addr, 6);
+                    memcpy(rssi_results.rem_bda, p_acl->remote_addr, BD_ADDR_LEN);
                     break;
                 }
                 p_acl++;
@@ -1081,15 +892,15 @@ void btm_read_rssi_complete(UINT8 *p)
 
 void btm_read_link_quality_complete(UINT8 *p)
 {
-    tBTM_CMPL_CB p_cb;
+    tBTM_CMPL_CB *p_cb;
     tBTM_LINK_QUALITY_RESULTS lnk_qual_res;
     tACL_CONN *p_acl = &btm_cb.acl_db[0];
     UINT16 handle;
     UINT8 xx;
 
-    p_cb = btm_cb.p_lnk_qual_cmpl_cb;
-    btu_stop_timer(&btm_cb.rssi_timer); /* retail stops the rssi timer here */
-    btm_cb.p_lnk_qual_cmpl_cb = NULL;
+    p_cb = btm_cb.devcb.p_lnk_qual_cmpl_cb;
+    btu_stop_timer(&btm_cb.devcb.rssi_timer); /* retail stops the rssi timer here */
+    btm_cb.devcb.p_lnk_qual_cmpl_cb = NULL;
 
     if (p_cb != NULL) {
         lnk_qual_res.hci_status = p[0];
@@ -1104,9 +915,9 @@ void btm_read_link_quality_complete(UINT8 *p)
                          "BTM Link Quality Complete: Link Quality %d, hci status 0x%02x",
                          (UINT32)lnk_qual_res.link_quality, (UINT32)lnk_qual_res.hci_status);
 
-            for (xx = 0; xx < 4; xx++) {
+            for (xx = 0; xx < MAX_L2CAP_LINKS; xx++) {
                 if (p_acl->in_use && handle == p_acl->hci_handle) {
-                    memcpy(lnk_qual_res.rem_bda, p_acl->remote_addr, 6);
+                    memcpy(lnk_qual_res.rem_bda, p_acl->remote_addr, BD_ADDR_LEN);
                     break;
                 }
                 p_acl++;
@@ -1119,13 +930,13 @@ void btm_read_link_quality_complete(UINT8 *p)
     }
 }
 
-static __inline tACL_CONN *btm_bda_to_acl_local(BD_ADDR bda)
+tACL_CONN *btm_bda_to_acl(BD_ADDR bda)
 {
     tACL_CONN *p = &btm_cb.acl_db[0];
     UINT8 xx;
 
-    for (xx = 0; xx < 4; xx++, p++) {
-        if (p->in_use && memcmp(p->remote_addr, bda, 6) == 0)
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++) {
+        if (p->in_use && memcmp(p->remote_addr, bda, BD_ADDR_LEN) == 0)
             return p;
     }
 
@@ -1137,7 +948,7 @@ UINT8 btm_remove_acl(BD_ADDR bd_addr)
     tACL_CONN *p;
     UINT16 handle;
 
-    p = btm_bda_to_acl_local(bd_addr);
+    p = btm_bda_to_acl(bd_addr);
 
     if (p != NULL)
         handle = p->hci_handle;
@@ -1162,7 +973,7 @@ void btm_chg_all_acl_pkt_types(BOOLEAN is_sco_active)
     if (is_sco_active) {
         /* SCO is becoming active -- restrict every ACL link to 1-slot
            packets so the SCO traffic has room. */
-        for (xx = 0; xx < 4; xx++, p_acl++) {
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_acl++) {
             if (p_acl->in_use) {
                 if (btm_cb.trace_level >= BT_TRACE_LEVEL_DEBUG) {
                     LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK | TRACE_TYPE_DEBUG,
@@ -1173,13 +984,13 @@ void btm_chg_all_acl_pkt_types(BOOLEAN is_sco_active)
                 p_acl->restore_pkt_types = p_acl->pkt_types_mask;
 
                 pkt_mask = 0x18;
-                if (btm_cb.local_version[0] >= 3)
+                if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0)
                     pkt_mask |= 0x3300;
 
                 {
                     UINT16 base = (UINT16)((pkt_mask & btm_cb.btm_acl_pkt_types_supported) &
                                            0xCC18);
-                    if (btm_cb.local_version[0] >= 3) {
+                    if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0) {
                         pkt_types = (UINT16)(base |
                                              ((pkt_mask | btm_cb.btm_acl_pkt_types_supported) & 0x3306));
                     } else {
@@ -1198,7 +1009,7 @@ void btm_chg_all_acl_pkt_types(BOOLEAN is_sco_active)
         }
     } else {
         /* SCO is no longer active -- restore the previous packet types. */
-        for (xx = 0; xx < 4; xx++, p_acl++) {
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_acl++) {
             if (!p_acl->in_use || p_acl->restore_pkt_types == 0)
                 continue;
 
@@ -1227,7 +1038,7 @@ void btm_chg_all_acl_pkt_types(BOOLEAN is_sco_active)
                 UINT16 restore_pkt_types = p_acl->restore_pkt_types;
                 UINT16 supported = btm_cb.btm_acl_pkt_types_supported;
                 UINT16 base = (UINT16)(restore_pkt_types & supported) & 0xCC18;
-                if (btm_cb.local_version[0] >= 3) {
+                if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0) {
                     pkt_types = (UINT16)(base | ((restore_pkt_types | supported) & 0x3306));
                 } else {
                     pkt_types = (UINT16)(base & 0xFFFFCCF9);

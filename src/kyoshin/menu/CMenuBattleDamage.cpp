@@ -71,10 +71,10 @@ void CMenuBattleDamage::Init() {
 
         {
             nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
-            CMenuBattleDamageFontView* fontObj =
-                static_cast<CMenuBattleDamageFontView*>(
+            IDeviceFontInfo* fontObj =
+                static_cast<IDeviceFontInfo*>(
                     CDeviceFont::getFontInfo(1));
-            ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)fontObj->sf7());
+            ApplyFontToTxtPanes(root, fontObj->getFont());
         }
 
         e.mLayout1->SetAnimationEnable(e.mAnim3, true);

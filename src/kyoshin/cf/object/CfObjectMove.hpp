@@ -30,7 +30,6 @@ struct CVec3;
 #include "monolib/coli/CColiNode.hpp"
 
 // Retail data labels referenced by this unit.
-extern const char lbl_eu_804FC550[];   // bdat column-name table (CfObjectMove_lookupBdatCol7 / CfObjectMove_lookupBdatCol11)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 // Global flag word (bits 25/9) gating CfObjectMove_tickSpeed's flag block. Non-volatile
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in

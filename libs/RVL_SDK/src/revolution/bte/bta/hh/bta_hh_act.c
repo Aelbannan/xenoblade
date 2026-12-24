@@ -13,7 +13,8 @@
 #include <revolution/BTE/bta/include/bta_hh_api.h>
 #include <revolution/BTE/bta/sys/bta_sys.h>
 #include <revolution/BTE/stack/include/hiddefs.h>
-#include <revolution/BTE/stack/include/hidh_api.h>
+#include <revolution/BTE/stack/hid/hidh_int.h>
+#include <revolution/BTE/stack/l2cap/l2c_int.h>
 #include <revolution/BTE/stack/include/sdp_api.h>
 #include <revolution/BTE/include/bt_trace.h>
 #include <revolution/BTE/gki/common/gki.h>
@@ -24,11 +25,6 @@
 
 /* HID device states (bta_hh_int.h tBTA_HH_STATE). */
 enum { BTA_HH_NULL_ST, BTA_HH_IDLE_ST, BTA_HH_W4_CONN_ST, BTA_HH_CONN_ST };
-
-/* The retail binary was compiled with BTA_HH_MAX_KNOWN = 16 (the
- * header default HID_HOST_MAX_DEVICES is 7).  Override here to match. */
-#undef BTA_HH_MAX_KNOWN
-#define BTA_HH_MAX_KNOWN    16
 
 #define BTA_HH_MAX_RPT_CHARS        8
 
@@ -204,73 +200,6 @@ typedef struct
     tBTA_HH_QUEUE_INFO  queue_info[4];   /* 0x06 */
 } tBTA_HH_ACL_QUEUE_INFO;                /* 0x1E */
 
-/* HID device SDP record -- this build's layout (sub_class at 0x64). */
-typedef struct
-{
-    char     svc_name[0x20];             /* 0x00 */
-    char     svc_descr[0x20];            /* 0x20 */
-    char     prov_name[0x20];            /* 0x40 */
-    UINT16   rel_num;                    /* 0x60 */
-    UINT16   hpars_ver;                  /* 0x62 */
-    UINT8    sub_class;                  /* 0x64 */
-    UINT8    ctry_code;                  /* 0x65 */
-    UINT16   sup_timeout;                /* 0x66 */
-    tHID_DEV_DSCP_INFO dscp_info;        /* 0x68 */
-    void    *p_sdp_layer_rec;            /* 0x70 */
-} tHID_DEV_SDP_INFO_RETAIL;              /* 0x74 */
-
-/* HID host control block (global hh_cb) -- devices[] element only. */
-typedef struct
-{
-    UINT8   in_use;                      /* 0x00 */
-    BD_ADDR addr;                        /* 0x01 */
-    UINT8   pad1;                        /* 0x07 */
-    UINT16  attr_mask;                   /* 0x08 */
-    UINT8   state;                       /* 0x0A */
-    UINT8   conn_substate;               /* 0x0B */
-    UINT8   conn_tries;                  /* 0x0C */
-    UINT8   pad2[3];                     /* 0x0D */
-    struct
-    {
-        UINT8   conn_state;              /* 0x10 */
-        UINT8   conn_flags;              /* 0x11 */
-        UINT8   ctrl_id;                 /* 0x12 */
-        UINT8   pad3;                    /* 0x13 */
-        UINT16  ctrl_cid;                /* 0x14 */
-        UINT16  intr_cid;                /* 0x16 */
-        UINT8   pad4[0x1C];              /* 0x18-0x33 */
-    } conn;                              /* 0x10, 0x24 bytes */
-} tHID_HOST_DEV_CTB;                     /* 0x34 */
-
-/* L2CAP link control block -- fields touched by this TU. */
-typedef struct
-{
-    UINT8   in_use;                      /* 0x00 */
-    UINT8   pad0[0x37];                  /* 0x01 */
-    UINT16  sent_not_acked;              /* 0x38 */
-    UINT8   pad1[0x0A];                  /* 0x3A */
-    BUFFER_Q link_xmit_data_q;           /* 0x44 */
-} tL2C_LCB;
-
-/* L2CAP channel control block -- only p_lcb is touched here. */
-typedef struct
-{
-    UINT8   pad0[0x10];
-    tL2C_LCB *p_lcb;                     /* 0x10 */
-} tL2C_CCB;
-
-/* L2CAP global control block (global l2cb, 0x7E8 bytes) -- first fields
- * only; declared at the full retail size so MWCC keeps full 32-bit
- * addressing (small extern types would pick @sda21). */
-typedef struct
-{
-    UINT8   l2cap_trace_level;           /* 0x00 */
-    UINT8   is_register;                 /* 0x01 */
-    UINT16  num_lm_acl_bufs;             /* 0x02 */
-    UINT16  controller_xmit_window;      /* 0x04 */
-    UINT8   pad[0x7E8 - 8];
-} tL2C_CB_RETAIL;
-
 /* ------------------------------------------------------------------ */
 /*  External globals and functions                                     */
 /* ------------------------------------------------------------------ */
@@ -299,9 +228,6 @@ extern void bta_hh_co_open(UINT8 dev_handle, UINT8 sub_class,
                            UINT16 attr_mask, UINT8 app_id);
 extern void bta_hh_co_close(UINT8 dev_handle, UINT8 app_id);
 
-extern tHID_HOST_DEV_CTB hh_cb[];
-extern tL2C_CB_RETAIL    l2cb;
-extern tL2C_CCB *l2cu_find_ccb_by_cid(tL2C_LCB *p_lcb, UINT16 local_cid);
 
 /* ------------------------------------------------------------------ */
 /*  Local helpers                                                      */
@@ -356,7 +282,7 @@ void bta_hh_api_enable(tBTA_HH_DATA *p_data)
 
     memset(&bta_hh_cb, 0, sizeof bta_hh_cb);
 
-    HID_HostSetSecurityLevel("\0\0\0\0\0\0\0",
+    HID_HostSetSecurityLevel("",
                              p_data->api_enable.sec_mask);
 
     if (HID_HostRegister(bta_hh_cback) == HID_SUCCESS) {
@@ -427,7 +353,7 @@ void bta_hh_disc_cmpl(void)
 
 /* SDP discovery callback (global in this build's symbol table). */
 void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
-                      tHID_DEV_SDP_INFO_RETAIL *sdp_rec)
+                      tHID_DEV_SDP_INFO *sdp_rec)
 {
     tBTA_HH_DEV_CB *p_cb = bta_hh_cb.p_cur;
     UINT8 hdl;
@@ -552,7 +478,7 @@ void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     if (status == BTA_HH_OK) {
         if (!p_cb->incoming_conn) {
             /* set security level and open the connection */
-            HID_HostSetSecurityLevel("\0\0\0\0\0\0\0", p_cb->sec_mask);
+            HID_HostSetSecurityLevel("", p_cb->sec_mask);
 
             if ((status = HID_HostOpenDev(p_cb->hid_handle)) !=
                 HID_SUCCESS) {
@@ -966,7 +892,7 @@ void bta_hh_get_acl_q_info(void)
             get_queue_info.queue_info[num_links].handle = p_cb->hid_handle;
 
             if ((p_l2c_ccb = l2cu_find_ccb_by_cid(
-                     NULL, hh_cb[p_cb->hid_handle].conn.intr_cid)) != NULL) {
+                     NULL, hh_cb.devices[p_cb->hid_handle].conn.intr_cid)) != NULL) {
                 if (((p_l2c_lcb = p_l2c_ccb->p_lcb) != NULL) &&
                     p_l2c_lcb->in_use) {
                     get_queue_info.queue_info[num_links].num_queued =

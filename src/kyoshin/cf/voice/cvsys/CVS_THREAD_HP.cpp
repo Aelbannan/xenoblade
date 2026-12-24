@@ -257,12 +257,7 @@ int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor
     int count;
     for (count = 0, node = mgr->mStartNodePtr->mNext; node != mgr->mStartNodePtr;
          node = node->mNext) {
-        // mItem points at the embedded CfObjectMove; bias it back to the owning
-        // handle in place (retail keeps one register for both).
-        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
-        if (handle != NULL) {
-            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
-        }
+        handle = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(node->mItem));
         if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
             out[count++] = handle;
         }

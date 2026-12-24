@@ -26,10 +26,8 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// cbRenderBefore gate flag (bit 21 skips the draw).
-
-// GetItem singleton instance (retail SDA symbol).
-CMenuGetItem* lbl_eu_806641A8;
+// name-guess: the open item window.
+CMenuGetItem* gpMenuGetItem;
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -142,8 +140,8 @@ void CMenuGetItem::Term() {
 
     mMemRegion.deleteRegion();
 
-    if (lbl_eu_806641A8 == this) {
-        lbl_eu_806641A8 = NULL;
+    if (gpMenuGetItem == this) {
+        gpMenuGetItem = NULL;
     }
 }
 
@@ -235,19 +233,19 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
  * `registParent`, returning the stored instance.
  */
 CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg) {
-    CMenuGetItem* inst = lbl_eu_806641A8;
+    CMenuGetItem* inst = gpMenuGetItem;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        lbl_eu_806641A8->RefreshSingle(arg);
+        gpMenuGetItem->RefreshSingle(arg);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg);
-    lbl_eu_806641A8 = obj;
+    gpMenuGetItem = obj;
     obj->Regist(registParent, 0);
-    return lbl_eu_806641A8;
+    return gpMenuGetItem;
 }
 
 /*
@@ -256,19 +254,19 @@ CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u3
  * RefreshVariant.
  */
 CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, const char* text) {
-    CMenuGetItem* inst = lbl_eu_806641A8;
+    CMenuGetItem* inst = gpMenuGetItem;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        lbl_eu_806641A8->RefreshVariant(text);
+        gpMenuGetItem->RefreshVariant(text);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, text);
-    lbl_eu_806641A8 = obj;
+    gpMenuGetItem = obj;
     obj->Regist(registParent, 0);
-    return lbl_eu_806641A8;
+    return gpMenuGetItem;
 }
 
 /*
@@ -277,33 +275,33 @@ CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, c
  */
 CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
-    CMenuGetItem* inst = lbl_eu_806641A8;
+    CMenuGetItem* inst = gpMenuGetItem;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        lbl_eu_806641A8->AppendEntry(arg0, arg1);
+        gpMenuGetItem->AppendEntry(arg0, arg1);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg0, arg1);
-    lbl_eu_806641A8 = obj;
+    gpMenuGetItem = obj;
     obj->Regist(registParent, 0);
-    return lbl_eu_806641A8;
+    return gpMenuGetItem;
 }
 
-u32 CMenuGetItem_IsActive() { return lbl_eu_806641A8 != 0; }
+u32 CMenuGetItem_IsActive() { return gpMenuGetItem != 0; }
 
 int CMenuGetItem_GetField90() {
-    if (lbl_eu_806641A8 != NULL) {
-        return lbl_eu_806641A8->mField_90;
+    if (gpMenuGetItem != NULL) {
+        return gpMenuGetItem->mField_90;
     }
     return 0;
 }
 
 void CMenuGetItem_SetField54() {
-    if (lbl_eu_806641A8 != NULL) {
-        lbl_eu_806641A8->mField54 = 1;
+    if (gpMenuGetItem != NULL) {
+        gpMenuGetItem->mField54 = 1;
     }
 }
 

@@ -137,7 +137,7 @@ void CExchangeWin::ExWin_SetTwoTexts(char* text1, char* text2) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text2, 0);
 }
 
-__attribute__((noinline)) void CExchangeWin::ExWin_AdvanceEnter() {
+void CExchangeWin::ExWin_AdvanceEnter() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f)) {
         _26 = EXCHANGE_WIN_STATE_OPEN;
@@ -168,7 +168,6 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
         // Locals are declared in reverse stack-slot order (MWCC assigns slots
         // in reverse declaration order) so the layout matches retail:
         // size@0x10, regionGuard@0x8.
-        CExchangeWinSize size;
         Class_8045F858 regionGuard(&mMemRegion);
 
     void* arcData = mFileHandle->mData;
@@ -183,11 +182,10 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
                   "mf70_cf60_syswin06_in.brlan");
 
     // Bind the shared font: root pane first (retail loads it into r29 before
-    // the CDeviceFont call), then fetch the font handle from vtable slot 9.
+    // the CDeviceFont call).
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1);
-    u32 fontResult = static_cast<CExchangeWinFontView*>(fontObj)->sf9();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
+    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     mLayout->SetAnimationEnable(mAnimTransform, true);
     mLayout->Animate(0);
@@ -231,9 +229,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
         if (pane != nullptr) {
             // u16 -> f32 via the shared 0x43300000 magic double, then size
             // the picture pane (CfTFile.cpp / CMenuKizunaTalk convention).
-            size.width = (f32)(u32)w;
-            size.height = (f32)(u32)h;
-            pane->SetSize(*reinterpret_cast<nw4r::lyt::Size*>(&size));
+            pane->SetSize(nw4r::lyt::Size(w, h));
         }
     }
 

@@ -24,7 +24,7 @@
 
 // Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
 // name, while the uses below fold to pooled literals.
-const float lbl_eu_80666B08 = 32.2f;
+const float gCharacterGravity = 32.2f;
 
 // Allocates the 0x44-byte CfResPcImpl resource object and constructs it in
 // place on the CfObjectMove subobject (the upcast carries the retail null
@@ -142,9 +142,9 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
     this->dispatchPlayerBranch();
     // Plain virtual calls: they dispatch through the CfObjectMove base at
     // +0x3E9C (retail re-materializes addi r3, r30, 0x3E9C for each).
-    this->CfObject_setMoveValue(lbl_eu_80666B08);
-    this->CfObject_setMoveScale(5.0f / lbl_eu_80666B08);
-    this->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
+    this->CfObject_setMoveValue(gCharacterGravity);
+    this->CfObject_setMoveScale(5.0f / gCharacterGravity);
+    this->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
 }
 
 

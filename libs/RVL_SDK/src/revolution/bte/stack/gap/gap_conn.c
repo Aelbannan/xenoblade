@@ -8,9 +8,6 @@
 //   * tGAP_CONN_CB stride is 0x60; ccb[8] starts at gap_cb+0xAC.
 //   * gap_cb is 0x3AC bytes total and lives in the gap_utils.c BSS
 //     split, so it is extern here.
-//   * The retail tL2CAP_CFG_INFO embedded in each connection block is
-//     only 0x3C bytes (smaller than the reconstructed header type),
-//     so the block keeps it as a sized byte region and call sites cast.
 
 #include <harness_catalog.h>
 #include <string.h>
@@ -61,28 +58,12 @@ typedef struct
     UINT16  rem_mtu_size;           /* 0x12: MTU of the remote device   */
     BUFFER_Q tx_queue;              /* 0x14: transmit queue             */
     tGAP_CONN_CBACK *p_callback;    /* 0x20: upper layer callback       */
-    UINT8   cfg[0x3C];              /* 0x24: tL2CAP_CFG_INFO (retail)   */
+    tL2CAP_CFG_INFO cfg;            /* 0x24                             */
 } tGAP_CONN_CB;
 
-/* L2CAP registration info kept by the connection subsystem: the ten
-   callback slots at gap_cb+0x84 (retail has no TxComplete slot). */
 typedef struct
 {
-    tL2CA_CONNECT_IND_CB        *pL2CA_ConnectInd_Cback;
-    tL2CA_CONNECT_CFM_CB        *pL2CA_ConnectCfm_Cback;
-    tL2CA_CONNECT_PND_CB        *pL2CA_ConnectPnd_Cback;
-    tL2CA_CONFIG_IND_CB         *pL2CA_ConfigInd_Cback;
-    tL2CA_CONFIG_CFM_CB         *pL2CA_ConfigCfm_Cback;
-    tL2CA_DISCONNECT_IND_CB     *pL2CA_DisconnectInd_Cback;
-    tL2CA_DISCONNECT_CFM_CB     *pL2CA_DisconnectCfm_Cback;
-    tL2CA_QOS_VIOLATION_IND_CB  *pL2CA_QoSViolationInd_Cback;
-    tL2CA_DATA_IND_CB           *pL2CA_DataInd_Cback;
-    tL2CA_CONGESTION_STATUS_CB  *pL2CA_CongestionStatus_Cback;
-} tGAP_CONN_REG_INFO;
-
-typedef struct
-{
-    tGAP_CONN_REG_INFO reg_info;                    /* gap_cb+0x84 */
+    tL2CAP_APPL_INFO reg_info;                      /* gap_cb+0x84 */
     tGAP_CONN_CB ccb[GAP_MAX_CONNECTIONS];          /* gap_cb+0xAC */
 } tGAP_CONN;
 
@@ -148,16 +129,16 @@ static __inline tGAP_CONN_CB *gap_find_conn_by_cid(UINT16 cid)
 *******************************************************************************/
 void gap_conn_init(void)
 {
-    gap_cb.conn.reg_info.pL2CA_ConnectInd_Cback       = gap_connect_ind;
-    gap_cb.conn.reg_info.pL2CA_ConnectCfm_Cback       = gap_connect_cfm;
-    gap_cb.conn.reg_info.pL2CA_ConnectPnd_Cback       = NULL;
-    gap_cb.conn.reg_info.pL2CA_ConfigInd_Cback        = gap_config_ind;
-    gap_cb.conn.reg_info.pL2CA_ConfigCfm_Cback        = gap_config_cfm;
-    gap_cb.conn.reg_info.pL2CA_DisconnectInd_Cback    = gap_disconnect_ind;
-    gap_cb.conn.reg_info.pL2CA_DisconnectCfm_Cback    = NULL;
-    gap_cb.conn.reg_info.pL2CA_QoSViolationInd_Cback  = NULL;
-    gap_cb.conn.reg_info.pL2CA_DataInd_Cback          = gap_data_ind;
-    gap_cb.conn.reg_info.pL2CA_CongestionStatus_Cback = gap_congestion_ind;
+    gap_cb.conn.reg_info.pL2CA_ConnectInd_Cb       = gap_connect_ind;
+    gap_cb.conn.reg_info.pL2CA_ConnectCfm_Cb       = gap_connect_cfm;
+    gap_cb.conn.reg_info.pL2CA_ConnectPnd_Cb       = NULL;
+    gap_cb.conn.reg_info.pL2CA_ConfigInd_Cb        = gap_config_ind;
+    gap_cb.conn.reg_info.pL2CA_ConfigCfm_Cb        = gap_config_cfm;
+    gap_cb.conn.reg_info.pL2CA_DisconnectInd_Cb    = gap_disconnect_ind;
+    gap_cb.conn.reg_info.pL2CA_DisconnectCfm_Cb    = NULL;
+    gap_cb.conn.reg_info.pL2CA_QoSViolationInd_Cb  = NULL;
+    gap_cb.conn.reg_info.pL2CA_DataInd_Cb          = gap_data_ind;
+    gap_cb.conn.reg_info.pL2CA_CongestionStatus_Cb = gap_congestion_ind;
 }
 
 /*******************************************************************************
@@ -204,7 +185,7 @@ void gap_connect_ind(BD_ADDR bd_addr, UINT16 lcid, UINT16 psm, UINT8 l2cap_id)
 
     GAP_TRACE_EVENT1("GAP_CONN - Rcvd L2CAP conn ind, CID: 0x%x", p_ccb->cid);
 
-    L2CA_ConfigReq(lcid, (tL2CAP_CFG_INFO *)p_ccb->cfg);
+    L2CA_ConfigReq(lcid, &p_ccb->cfg);
 }
 
 /*******************************************************************************
@@ -234,7 +215,7 @@ void gap_connect_cfm(UINT16 lcid, UINT16 result)
     {
         /* Connection succeeded: start configuration */
         p_ccb->state = GAP_CONN_STATE_CONFIGURING;
-        L2CA_ConfigReq(lcid, (tL2CAP_CFG_INFO *)p_ccb->cfg);
+        L2CA_ConfigReq(lcid, &p_ccb->cfg);
         return;
     }
 

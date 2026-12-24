@@ -24,6 +24,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 // CScn (with removeRenderCB) comes from the minimal declaration in
 // CTaskGameEff.hpp via harness_catalog.hpp -- CScn.hpp redefines it.
 
@@ -173,8 +174,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
         mPhaseTimer = 10.0f;
     }
 
-    CPlayAwardPadData* pad =
-        reinterpret_cast<CPlayAwardPadData*>(cf::CfGameManager::getCfPadData());
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     // Directional/confirm trigger bits differ between controller types; the
     // whole extraction block is re-run per branch (retail reloads both flag
@@ -183,7 +183,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     bool pageLeft, left, right;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;   // +0x104
-        u32 pressed = pad->mPadPressedFlags;       // +0x04
+        u32 pressed = pad->mPad.mPressedButtonFlags;       // +0x04
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;
@@ -193,7 +193,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
         pageLeft = (pressed >> 10) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;

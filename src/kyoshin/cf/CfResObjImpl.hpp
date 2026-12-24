@@ -13,14 +13,6 @@ class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def i
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.
-// View of the object returned by cf::CfGameManager::getGameSubManager: only the
-// +0x98 pointer is read (the real class UnkClass_80083298 keeps +0x98 inside
-// opaque padding).
-struct CfResObjGm98View {
-    u8 field_00[0x98];
-    /* 0x98 */ ::CScnItemModel* field_98;  // model object
-};
-
 // cf::CfResObjImpl - plain-object resource impl (retail __vt__ at .data
 // 0x80530F44: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
 class CfResObjImpl : public CfResImpl {

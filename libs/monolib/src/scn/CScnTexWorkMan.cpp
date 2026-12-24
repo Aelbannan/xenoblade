@@ -122,8 +122,3 @@ extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view) 
     gx->setPerspective(mat, fovy, znear, zfar);
     return 1;
 }
-
-// [.sbss] 0x806658E8-0x80665908 (32B) zero-fill. The live-count / region
-// state labels (806658E8..80665900) are defined above; add the missing retail
-// slot to reach the 32B block.
-u32 lbl_eu_80665904;

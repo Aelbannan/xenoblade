@@ -10,7 +10,6 @@
 extern const float lbl_eu_80666B50[2];
 
 // C-linkage imports (retail symbol names).
-extern "C" u32 func_8049E51C(u8* idMan);
 
 namespace cf {
 

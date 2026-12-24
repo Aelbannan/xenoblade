@@ -1,6 +1,7 @@
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/code_801862C0.hpp"
@@ -144,9 +145,8 @@ void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
     pos.z = z;
 
     if (gmScene == nullptr) {
-        u8* source = *(u8**)((u8*)gmScene + 0x74);
-        if (func_8049E51C(source) != 0) {
-            if (ScnRes_VertRayForward_E398(&pos, lbl_eu_80666B50[0], 0.0f, 0, 0, 0) != 0) {
+        if (func_8049E51C(gmScene->mIdMan) != 0) {
+            if (ScnRes_VertRayForward_E398(&pos, 5.0f, 0.0f, 0, 0, 0) != 0) {
                 ScnRes_CopyEntryHead(&first, 0);
                 ScnRes_CopyEntryMid(&second, 0);
                 pos = first;
@@ -158,11 +158,3 @@ void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
 }
 
 } // namespace cf
-
-// Retail tables owned by this unit.
-// .sdata2: 0.0f frame-delta floor (updatePointState), -1.0f default height
-// (setPosXZ), 5.0f vertical-ray length (setPosXZ). The retail section is
-// 0x10: the trailing word past the 5.0f is section alignment padding (no
-// code reads it).
-#pragma section data_type ".sdata2" ".sdata2"
-extern __declspec(section ".sdata2") const float lbl_eu_80666B50[2] = { 5.0f, 0.0f };

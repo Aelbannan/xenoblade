@@ -44,8 +44,6 @@
 
 
 
-// typed data sections - source shape for retail bytes (replaces absorb blobs)
-__attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat_mount";
 
 
 // Forward declarations of functions defined below in retail order.
@@ -748,7 +746,7 @@ void cf::CfObjectMove::initAnimTarget() {
         mSubObj98->vfunc9C(1, 0);
     } else if (kindBit7() != 0) {
         mSubObj98->vfunc9C(2, 0);
-        u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow).b;
+        u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow).b;
         if ((lightFlags & 0x2) != 0) {
             mSubObj98->mEnvLight.mFlags.reset(8);
         }
@@ -765,7 +763,7 @@ void cf::CfObjectMove::initAnimTarget() {
 // (u16 at +0x1678 = mMaruShadow + 0x28). Retail keeps this member's copy here
 // (link order), like CScnItemModel's 0x78/0xC4/0xC8 in kyoshin TUs.
 int CScnItemModelNw4r::vfunc54() {
-    return (*(const u16*)((const char*)this + 0x1678) >> 3) & 1;
+    return mMaruShadow.mFlags.bit(3);
 }
 
 // Walk the two +0x6F8 animation slots; when the matching +0xC8/+0xCC
@@ -1877,27 +1875,27 @@ void cf::CfObjectMove::relaySubB0Slot3C(u32 id, u32 flag) {
 // Look up a bdat column (offset 0x7 into the column-name table) for the
 // given id/flag; tail-calls the shared bdat reader.
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag) {
-    return bdatBitFromCol(id, &lbl_eu_804FC550[0x7], flag);
+    return bdatBitFromCol(id, "def_mount", flag);
 }
 
 // Column-name lookup through the bdat reader: index self->field_710[flag],
 // resolve column offset 0x7 of the name table, then map the u16 result to a
 // name string via CfBdat::getBdatStringEntry.
 const char* cf::CfObjectMove::getBdatNameCol7(u32 flag) {
-    u32 result = bdatBitFromCol(field_710[flag], &lbl_eu_804FC550[0x7], flag);
+    u32 result = bdatBitFromCol(field_710[flag], "def_mount", flag);
     return cf::CfBdat::getBdatStringEntry((u16)result);
 }
 
 
 // Same as CfObjectMove::getBdatNameCol7 but column offset 0x11.
 const char* cf::CfObjectMove::getBdatNameCol11(u32 flag) {
-    u32 result = bdatBitFromCol(field_710[flag], &lbl_eu_804FC550[0x11], flag);
+    u32 result = bdatBitFromCol(field_710[flag], "bat_mount", flag);
     return cf::CfBdat::getBdatStringEntry((u16)result);
 }
 
 // Same as CfObjectMove_lookupBdatCol7 but column offset 0x11.
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
-    return bdatBitFromCol(id, &lbl_eu_804FC550[0x11], flag);
+    return bdatBitFromCol(id, "bat_mount", flag);
 }
 
 namespace cf {
@@ -1925,7 +1923,7 @@ namespace cf {
 int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, const char* arg2) {
     int r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[0] = (u16)arg1;
-    this->field_70C[0] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 0);
+    this->field_70C[0] = (u16)bdatBitFromCol(arg1, "def_mount", 0);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(0);
     } else {
@@ -1950,7 +1948,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, u32 arg2) {
     name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[0] = (u16)arg1;
-    this->field_70C[0] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 0);
+    this->field_70C[0] = (u16)bdatBitFromCol(arg1, "def_mount", 0);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(0);
     } else {
@@ -1969,7 +1967,7 @@ namespace cf {
 int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, const char* arg2) {
     int r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[1] = (u16)arg1;
-    this->field_70C[1] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 1);
+    this->field_70C[1] = (u16)bdatBitFromCol(arg1, "def_mount", 1);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(1);
     } else {
@@ -1995,7 +1993,7 @@ int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, u32 arg2) {
     name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[1] = (u16)arg1;
-    this->field_70C[1] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 1);
+    this->field_70C[1] = (u16)bdatBitFromCol(arg1, "def_mount", 1);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(1);
     } else {

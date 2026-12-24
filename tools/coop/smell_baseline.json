@@ -66,7 +66,6 @@
   },
   "include/kyoshin/cf/object/CfObjectEne.hpp": {},
   "include/kyoshin/cf/object/CfObjectPoint.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "include/kyoshin/code_800A75FC.hpp": {
@@ -369,7 +368,7 @@
   "libs/monolib/include/monolib/scn/CMdlDynamics.hpp": {},
   "libs/monolib/include/monolib/scn/CMdlMaterial.hpp": {},
   "libs/monolib/include/monolib/scn/CScn.hpp": {
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "libs/monolib/include/monolib/scn/CScnBloom.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomBase.hpp": {},
@@ -710,10 +709,9 @@
    "extern_c_nonlbl_decl": 3
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 19,
    "extern_c_nonlbl_decl": 5,
-   "ptr_arith": 1,
    "ptr_pun_deref": 5,
    "void_ptr": 9
   },
@@ -751,10 +749,9 @@
    "reinterpret_cast": 2
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 15,
-   "extern_cpp_decl": 4,
+   "extern_cpp_decl": 2,
    "reinterpret_cast": 2,
    "void_ptr": 14
   },
@@ -942,7 +939,7 @@
   },
   "libs/monolib/src/scn/CScn.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 11,
+   "c_style_ptr_cast": 10,
    "pseudo_member": 2,
    "void_ptr": 2
   },
@@ -990,9 +987,7 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnFrame.cpp": {},
-  "libs/monolib/src/scn/CScnIdMan.cpp": {
-   "extern_c_nonlbl_def": 1
-  },
+  "libs/monolib/src/scn/CScnIdMan.cpp": {},
   "libs/monolib/src/scn/CScnItemAnim.cpp": {
    "extern_c_nonlbl_def": 1,
    "void_ptr": 1
@@ -1650,8 +1645,7 @@
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1,
-   "reinterpret_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CExchangeWin.hpp": {},
   "src/kyoshin/CFade.cpp": {},
@@ -1713,9 +1707,7 @@
    "void_ptr": 7
   },
   "src/kyoshin/CKizunagram.hpp": {},
-  "src/kyoshin/CLoad.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/CLoad.cpp": {},
   "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -1881,12 +1873,12 @@
   },
   "src/kyoshin/CSysWinScenarioLog.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 2,
    "void_ptr": 3
   },
   "src/kyoshin/CSysWinScenarioLog.hpp": {
    "extern_c_nonlbl_decl": 3,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CSysWinSelect.hpp": {},
   "src/kyoshin/CSystemWindow.cpp": {},
@@ -1978,7 +1970,7 @@
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/CTutorialList.hpp": {},
@@ -2217,7 +2209,7 @@
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 1,
-   "pseudo_member": 6,
+   "pseudo_member": 5,
    "ptr_to_int_cast": 3,
    "reinterpret_cast": 1,
    "void_ptr": 1
@@ -2365,7 +2357,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "goto_count": 1
   },
@@ -2431,7 +2422,7 @@
   "src/kyoshin/cf/CtrlMoveEne.hpp": {},
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 4,
+   "extern_cpp_decl": 2,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
   },
@@ -2550,9 +2541,7 @@
   },
   "src/kyoshin/cf/chain/CChainMember.hpp": {},
   "src/kyoshin/cf/chain/CChainTemp.hpp": {},
-  "src/kyoshin/cf/chain/CChainTime.cpp": {
-   "extern_cpp_decl": 2
-  },
+  "src/kyoshin/cf/chain/CChainTime.cpp": {},
   "src/kyoshin/cf/chain/CChainTime.hpp": {},
   "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
@@ -2645,9 +2634,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectActor.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "deref_arith": 1,
-   "ptr_arith": 3,
    "reinterpret_cast": 6,
    "void_ptr": 1
   },
@@ -2685,21 +2671,18 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 2,
-   "deref_arith": 1,
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 2,
-   "ptr_arith": 1,
-   "reinterpret_cast": 8,
-   "void_ptr": 4
+   "reinterpret_cast": 5,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CfObjectModel.hpp": {
    "extern_c_nonlbl_decl": 3,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
   "src/kyoshin/cf/object/CfObjectMove.cpp": {
-   "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 3,
    "reinterpret_cast": 1,
@@ -2725,10 +2708,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectPoint.cpp": {
-   "c_style_prim_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1,
-   "ptr_arith": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectSelectorObj.hpp": {},
@@ -2738,7 +2719,7 @@
   "src/kyoshin/cf/object/TBoxInfo.hpp": {},
   "src/kyoshin/cf/util/Flusher.hpp": {},
   "src/kyoshin/cf/voice/CCharVoice.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1,
    "ptr_arith": 4,
@@ -2835,10 +2816,10 @@
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 2,
-   "reinterpret_cast": 5,
+   "reinterpret_cast": 4,
    "void_ptr": 1
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp": {},
@@ -3018,7 +2999,6 @@
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/code_8028130C.cpp": {
-   "c_style_ptr_cast": 4,
    "extern_c_nonlbl_def": 4,
    "goto_count": 3,
    "void_ptr": 1
@@ -3031,7 +3011,7 @@
   "src/kyoshin/code_80296898.hpp": {},
   "src/kyoshin/code_80296E20.cpp": {},
   "src/kyoshin/code_802B8A3C.cpp": {
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 3,
    "void_ptr": 1
   },
   "src/kyoshin/code_802B8A3C.hpp": {
@@ -3253,12 +3233,11 @@
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "reinterpret_cast": 3,
+   "reinterpret_cast": 2,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {
-   "c_style_ptr_cast": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
@@ -3285,7 +3264,7 @@
   },
   "src/kyoshin/menu/CMenuMapSelectSC.hpp": {},
   "src/kyoshin/menu/CMenuOption.cpp": {
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
@@ -3318,9 +3297,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuPause.hpp": {},
-  "src/kyoshin/menu/CMenuPlayAward.cpp": {
-   "reinterpret_cast": 1
-  },
+  "src/kyoshin/menu/CMenuPlayAward.cpp": {},
   "src/kyoshin/menu/CMenuPlayAward.hpp": {
    "void_ptr": 1
   },
@@ -3374,9 +3351,7 @@
    "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
-  "src/kyoshin/menu/CMenuUpdate.cpp": {
-   "char_literal_cast": 2
-  },
+  "src/kyoshin/menu/CMenuUpdate.cpp": {},
   "src/kyoshin/menu/CMenuUpdate.hpp": {
    "extern_c_nonlbl_decl": 4
   },
@@ -3398,9 +3373,7 @@
    "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_def": 4
   },
-  "src/kyoshin/menu/code_8018C5FC.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/code_8018C5FC.cpp": {},
   "src/kyoshin/menu/code_8018C5FC.hpp": {},
   "src/kyoshin/menu/code_80231950.cpp": {
    "pre_include_define": 1
@@ -3408,7 +3381,7 @@
   "src/kyoshin/menu/code_80272AD8.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
-   "reinterpret_cast": 7,
+   "reinterpret_cast": 5,
    "void_ptr": 5
   },
   "src/kyoshin/menu/code_802ADB08.cpp": {},

@@ -10,11 +10,8 @@ using namespace ml;
 #include <decomp.h>
 #include <revolution/GX.h>
 class CDesktop;
-extern "C" {
-    extern const char lbl_eu_8066A428[];
-}
 int CDeviceGX::gxHeapSize = 0x00200000;
-const char* CDeviceGX::someString = lbl_eu_8066A428;
+const char* CDeviceGX::someString = "GPCost";
 extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
 // (DECOMP_FORCEACTIVE removed: every anchor below is referenced by real
 // code/data, and the anchor stub's name embeds a line number, which made

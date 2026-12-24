@@ -95,7 +95,7 @@ void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 top,
 void buildLayout(nw4r::lyt::Layout** ppLayout, nw4r::lyt::ArcResourceAccessor* accessor,
                  const char* name);
 void bindLayoutAnimTransform(nw4r::lyt::Layout* layout, nw4r::lyt::AnimTransform** ppAnim,
-                             nw4r::lyt::ArcResourceAccessor* accessor, char* name);
+                             nw4r::lyt::ArcResourceAccessor* accessor, const char* name);
 void drawLayout(nw4r::lyt::Layout* layout, nw4r::lyt::DrawInfo* drawInfo, int useProjection,
                 int calcMtx);
 void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo);

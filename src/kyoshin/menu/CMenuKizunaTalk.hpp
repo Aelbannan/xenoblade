@@ -22,14 +22,6 @@ namespace lyt {
 }
 }
 
-// Layout vtable view: MWCC inserts an offset-to-top + RTTI prefix (2 entries)
-// so the first declared virtual sits at vtable + 0x8. All-pure so MWCC emits
-// no vtable for the view itself.
-class CLayoutView {
-public:
-    virtual void vf02(int flag) = 0;   // vtable + 0x8 - release/unbind
-};
-
 // kickoffKizunaWindow builds its system windows as ordinary CSysWin
 // temporaries. MWCC places the case-2 temp at sp+0x20 and the case-0
 // temp at sp+0x5c, just like the retail frame, and emits the ctor,

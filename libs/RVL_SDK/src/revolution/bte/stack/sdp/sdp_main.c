@@ -33,26 +33,10 @@
 /* SDP control block (retail sdp_int.h layout)                        */
 /* ------------------------------------------------------------------ */
 
-/* L2CAP registration callback table stored at the tail of sdp_cb.
- * The retail layout has 10 slots (no TxComplete), unlike the shipped
- * tL2CAP_APPL_INFO which adds one more pointer. */
-typedef struct {
-    tL2CA_CONNECT_IND_CB *pL2CA_ConnectInd_Cb;      /* 0x4604 */
-    tL2CA_CONNECT_CFM_CB *pL2CA_ConnectCfm_Cb;      /* 0x4608 */
-    tL2CA_CONNECT_PND_CB *pL2CA_ConnectPnd_Cb;      /* 0x460c */
-    tL2CA_CONFIG_IND_CB *pL2CA_ConfigInd_Cb;        /* 0x4610 */
-    tL2CA_CONFIG_CFM_CB *pL2CA_ConfigCfm_Cb;        /* 0x4614 */
-    tL2CA_DISCONNECT_IND_CB *pL2CA_DisconnectInd_Cb;/* 0x4618 */
-    tL2CA_DISCONNECT_CFM_CB *pL2CA_DisconnectCfm_Cb;/* 0x461c */
-    tL2CA_QOS_VIOLATION_IND_CB *pL2CA_QoSViolationInd_Cb; /* 0x4620 */
-    tL2CA_DATA_IND_CB *pL2CA_DataInd_Cb;            /* 0x4624 */
-    tL2CA_CONGESTION_STATUS_CB *pL2CA_CongestionStatus_Cb; /* 0x4628 */
-} tSDP_REG_INFO;
-
 typedef struct {
     tL2CAP_CFG_INFO cfg;            /* 0x000 default local config */
-    UINT8 _pad0[0x4604 - sizeof(tL2CAP_CFG_INFO)]; /* 0x048 */
-    tSDP_REG_INFO reg_info;         /* 0x4604 */
+    UINT8 _pad0[0x4604 - sizeof(tL2CAP_CFG_INFO)]; /* 0x03C */
+    tL2CAP_APPL_INFO reg_info;      /* 0x4604 */
     UINT16 max_attr_list_size;      /* 0x462c */
     UINT16 max_recs_per_search;     /* 0x462e */
     UINT8 trace_level;              /* 0x4630 */
@@ -569,6 +553,6 @@ void sdp_init(void)
     sdp_cb.reg_info.pL2CA_DataInd_Cb = sdp_data_ind;
     sdp_cb.reg_info.pL2CA_CongestionStatus_Cb = NULL;
 
-    if ((UINT8)L2CA_Register(SDP_PSM, (tL2CAP_APPL_INFO *)&sdp_cb.reg_info) == FALSE)
+    if (L2CA_Register(SDP_PSM, &sdp_cb.reg_info) == FALSE)
         SDP_TRACE_ERROR0_INIT("SDP Registration failed");
 }

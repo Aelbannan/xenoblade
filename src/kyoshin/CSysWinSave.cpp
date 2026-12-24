@@ -48,7 +48,7 @@ void CSysWinSave::Init() {
     mScene->addRenderCB(render, 0xd, 0);
 
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
-                            "CSysWinSave\0MNU_sysmes\0name", 0);
+                            "CSysWinSave", 0);
 
     // RAII scratch-region guard, released at the end of this scope.
     Class_8045F858 guard(&mMemRegion);
@@ -127,14 +127,13 @@ void CSysWinSave::Move() {
         // start the open animation.
         if (mSysWin.isReady()) {
             mFlagDC = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
-            const char* base = "CSysWinSave\0MNU_sysmes\0name";
             // s2 declared before s1 (assignments stay in retail's call order)
             // so MWCC's saved-register coloring lands s1 in r29 / s2 in r30.
             const char* s2;
             const char* s1;
-            s1 = BdatTouchStringCell(base + 0xc, base + 0x17, 0x4e);
-            s2 = BdatTouchStringCell(base + 0xc, base + 0x17, 0x4f);
-            const char* s3 = BdatTouchStringCell(base + 0xc, base + 0x17, 0x50);
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
+            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
+            const char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
             mSysWin.setKindContent(reinterpret_cast<char*>((void*)s1), 0);
             mSysWin.setTwoTextValues(reinterpret_cast<char*>((void*)s2), reinterpret_cast<char*>((void*)s3));
             mSysWin.applyKind(0);

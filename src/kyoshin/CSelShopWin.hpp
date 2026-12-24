@@ -16,20 +16,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// Retail imports (defined outside this TU). Animation frame constant.
-// `const` routes it into the readonly sdata2 pool so MWCC hoists the lfs above
-// the frame stores (CExchangeWin ExWin_AdvanceEnter/D244 pattern, MWCC_CASES).
-extern const float lbl_eu_80668600;
-// u32->float cast-magic constant (2^52) shared with the retail sdata2 pool.
-extern const double lbl_eu_80668608;
-
-// Animate the attached anim-transform in reverse (returns true when done).
-// Retail symbol is unmangled (C linkage).
-// Draw a nw4r layout with the given draw info.
-// Fire a per-window sound/effect event by id.
-// Sum the translate of a pane and its ancestors into an output VEC3. C-ABI.
-
-
 /* Shop window widget; receives its arc through IWorkEvent::OnFileEvent. */
 class CSelShopWin : public IWorkEvent {
 public:

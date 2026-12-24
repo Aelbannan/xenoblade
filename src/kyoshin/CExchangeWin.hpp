@@ -57,30 +57,6 @@ public:
 };
 
 
-// POD mirror of nw4r::lyt::Size (two f32): using the real type would emit
-// the default-constructor zeroing, which retail does not have. Cast to the
-// nw4r type at the SetSize call site (layout-identical).
-struct CExchangeWinSize {
-    f32 width;
-    f32 height;
-};
-
-// Mirror of the font object returned by CDeviceFont::getFontInfo: its
-// vtable slot 9 (+0x24) yields the u32 font handle bound into the layout.
-// Never instantiated, so no vtable is emitted; a genuine virtual call makes
-// MWCC emit the retail r12 dispatch sequence.
-struct CExchangeWinFontView {
-    virtual void sf2() = 0;
-    virtual void sf3() = 0;
-    virtual void sf4() = 0;
-    virtual void sf5() = 0;
-    virtual void sf6() = 0;
-    virtual void sf7() = 0;
-    virtual void sf8() = 0;
-    virtual u32 sf9() = 0; // vtable offset 0x24
-};
-
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Retail symbol is the pre-mangled Fv name but the call passes -1 in r3.
 // Retail reloc is the UNMANGLED name; the C++ member in CUICfManager.hpp

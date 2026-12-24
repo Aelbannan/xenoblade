@@ -1,11 +1,6 @@
 // High-level C reconstruction of RVL_SDK/src/revolution/bte/main/btu_task1
 // Functions: btu_task_init, btu_task_msg_handler, btu_start_timer, btu_stop_timer
 
-// NOTE: btu.h declares btu_hcif_process_event/send_cmd with (UINT8, BT_HDR *)
-// but retail ASM shows they are called with single (BT_HDR *) argument - the
-// controller_id parameter is absent in the actual implementations on this
-// single-controller (BR/EDR only) build. We include btu.h for types, then
-// override those three via function-pointer casts in the call sites.
 #include "revolution/bte/stack/include/btu.h"
 #include "revolution/os/OSTime.h"
 #include "revolution/bte/bta/sys/bta_sys.h"
@@ -25,20 +20,12 @@ void l2c_rcv_acl_data(BT_HDR *p_msg);
 void l2c_link_segments_xmitted(BT_HDR *p_msg);
 void l2c_process_timeout(TIMER_LIST_ENT *p_tle);
 void btm_inq_rmt_name_failed(void);
-void btm_discovery_timeout(void);
 void btm_route_sco_data(BT_HDR *p_msg);
 void btm_dev_timeout(TIMER_LIST_ENT *p_tle);
 void btm_acl_timeout(TIMER_LIST_ENT *p_tle);
 void sdp_conn_timeout(UINT32 param);
 void rfcomm_process_timeout(TIMER_LIST_ENT *p_tle);
 void hidh_proc_repage_timeout(TIMER_LIST_ENT *p_tle);
-
-// The header declares these with (UINT8, BT_HDR*) but retail shows they
-// are single-arg functions in this single-controller version. We use
-// compatible pointer types for the call sites.
-typedef void (*btu_hcif_process_event_fn_t)(BT_HDR *p_buf);
-typedef void (*btu_hcif_send_cmd_fn_t)(BT_HDR *p_msg);
-typedef void (*btu_hcif_cmd_timeout_fn_t)(void);
 
 void btu_task_init(void)
 {
@@ -103,11 +90,11 @@ void btu_task_msg_handler(void)
                     btm_route_sco_data(p_msg);
                     break;
                 case 0x1000:
-                    ((btu_hcif_process_event_fn_t)btu_hcif_process_event)(p_msg);
+                    btu_hcif_process_event(p_msg);
                     GKI_freebuf(p_msg);
                     break;
                 case 0x1600:
-                    ((btu_hcif_send_cmd_fn_t)btu_hcif_send_cmd)(p_msg);
+                    btu_hcif_send_cmd(p_msg);
                     break;
                 default:
                     i = 0;
@@ -169,7 +156,7 @@ void btu_task_msg_handler(void)
                     rfcomm_process_timeout(p_tle);
                     break;
                 case 60:
-                    ((btu_hcif_cmd_timeout_fn_t)btu_hcif_cmd_timeout)();
+                    btu_hcif_cmd_timeout();
                     break;
                 case 66:
                     hidh_proc_repage_timeout(p_tle);

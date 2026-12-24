@@ -323,6 +323,7 @@ cflags_sdk = [
     "-fp_contract off",
     "-func_align 16",
     "-i libs/RVL_SDK/include/",
+    "-DREVOLUTION=1",  # selects the Wii settings of the Bluetooth stack (bt_target.h)
 ]
 
 # Home Button library flags
@@ -1093,7 +1094,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family; -func_align 4 matches the bte btm family (btm_sec/discovery) and packs .text to the retail split budget; Wii/1.1 merges struct copies into lwz (see MWCC_CASES)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_discovery.c", extra_cflags=["-func_align 4"]),  # retail packed: -func_align 16 pads 0x78->0x80 and 0x130->0x140, .text 0x10 over slice (0x134)
             Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # GC/3.0a3.4 reproduces the BTM_StartInquiry retail constant-hoist (li r4,1 into the inqparms copy) byte-for-byte; a5.2 allocates r4 as the copy-pair reg and cannot hoist (MWCC_CASES constant-hoist note). -func_align 4 / -ipa off avoid the scheduling NOPs before mtctr-counted loops. wave-i forced A/B: -ipa off 20/25, default 14/25
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte family is packed (no 16-byte fn padding); -func_align 4 packs .text into the split budget (MWCC_CASES btm_devctl/btm_inq notes)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 removes the spurious ori nop before mtctr-counted loops and matches the bte btm family layout (MWCC_CASES btm_sco notes)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 matches retail's 4-aligned functions and packs .text into the split budget (MWCC_CASES btm_devctl size row); Wii/1.1 merges byte-copies into lwz and schedules li/stb differently; -ipa file (default) keeps forward TU function/pool emission vs retail (dropping -ipa off; see l2c_api.c/hidh_api.c MWCC_CASES)
@@ -1103,13 +1104,13 @@ config.libs = [
             # gap_api.c: retail bte compiled with GC/3.0a5.2 (bte family, see
             # bta_dm_act/btm_devctl notes); Wii/1.1 floats li-before-addi on the
             # callback/trace stores in GAP_Init (KB ref:51910fc0cc).
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_api.c", mw_version="GC/3.0a5.2"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_conn.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail bte built with GC 3.0a-family; with the current retail relocs -ipa off 6/6, default 2/6, -inline noauto 2/6
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/hcic/hcicmds.c", mw_version="GC/3.0a5.2", extra_cflags=["-O4", "-func_align 4"]),  # retail prologue scheme: individual stw for <=4 saved regs, _savegpr for >=5 (see MWCC_CASES); -O4,s would emit _savegpr for 3-4 regs, breaking inquiry/hold_mode/park_mode/set_host_buf_size. Tradeoff: copy-loop funcs (write_cur_iac_lap) unroll under -O4.
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_api.c"),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c"),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # retail bte built with GC 3.0a-family (see bta_hh_act/btm_devctl notes); Wii/1.1 lowers the {0,2,3} set_now dispatch to a linear cmpwi chain instead of the retail cmpwi/bge tree; -func_align 4 packs the unit .text into the retail split (retail packed, not 16-aligned)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see hidh_conn.c note); -func_align 4 removes the scheduling ori r0,r0,0 nop before mtctr-counted loops; -ipa off reverses the TU function/pool emission order vs retail (pooled-string immediates in HID_HostWriteDev / HID_HostSetSecurityLevel shift), so the unit needs -ipa file (forward pool) — same fix as l2c_api.c
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # current retail relocs: -ipa off 16/16, default 4/16, -inline noauto 2/16. FLAG TEST a3.4
@@ -1118,7 +1119,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family, packed (no 16-byte fn padding); default -func_align 16 blows the split; -ipa off reversed TU function/pool emission vs retail (pooled-string immediates in check_send_pkts/timeout shifted), so the unit needs default -ipa file (forward pool) — same fix as l2c_api.c/hidh_api.c (see MWCC_CASES §8 hidh_api)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC/3.0a3.4 (same as sdp_main/sdp_api/sdp_db/btm_inq): 5/5 100% FULL_MATCH
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq); retail l2c_utils is 4-aligned (zero fn padding) — -func_align 16 inserts alignment ori nops (l2cu_allocate_lcb/l2cu_lcb_disconnecting) and 160B of padding, blowing the split once echo loops are inlined; Wii/1.1 merges the indexed pool load into lbzu (l2cu_find_ccb_by_cid) and inserts an mtctr-loop nop (l2cu_lcb_disconnecting)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_rfc.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail rfcomm built packed with GC 3.0a-family (see port_utils.c / rfc_utils.c); -ipa off reversed the TU function/pool emission order vs retail (pooled-string immediates in PORT_PortNegCnf / PORT_FlowInd shift by 0x40), so the unit needs -ipa file (forward pool) — same fix as hidh_api.c §8 / l2c_api.c; Wii/1.1 floats stb/rlwinm order in PORT_ControlCnf/PORT_LineStatusInd (retail test-before-store)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built packed with GC 3.0a-family (see bta_hh_api/btm_inq); Wii/1.1 schedules the port_find_dlci_port return mr after the stb (retail mr-before-stb) and inflates select_mtu/flow_control_peer; -ipa off reversed the TU string pool (MWCC_CASES l2c_api / hidh_api)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_l2cap_if.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail rfcomm built with GC 3.0a-family (see rfc_utils.c / rfc_mx_fsm.c); Wii/1.1 schedules the rfcomm_l2cap_if_init callback-struct stores with base-lis-first and an early stwu (retail hoists all lis, then stwu merges base+0x14)
@@ -1446,7 +1447,7 @@ config.libs = [
     DolphinLib(
         "wenc",
         [
-            Object(Matching, "RVL_SDK/src/revolution/wenc/wenc.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 16"]),
+            Object(Matching, "RVL_SDK/src/revolution/wenc/wenc.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),
         ],
     ),
     DolphinLib(
@@ -1557,6 +1558,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/code_8051BF50.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),

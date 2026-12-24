@@ -6,6 +6,7 @@
 #include "monolib/math/CMat34.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 
@@ -15,9 +16,8 @@ namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
 // Container whose first member (0x00) is a registered-object pointer used by
 // CfGimmick_UnregisterSpawnedObject to unregister from the global resource manager.
-struct CfGimmickObject;  // defined below
 struct CfGimmickReg {
-    CfGimmickObject* field_00;
+    cf::CfObjectPoint* field_00;
 
     void UnregisterSpawnedObject();
     void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 arg7);
@@ -70,7 +70,7 @@ public:
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
     // True when `obj` is the gimmick object the loaded party is interacting with.
-    int checkPartyIdLoaded(const CfGimmickObject* obj);
+    int checkPartyIdLoaded(const CfObjectPoint* obj);
     void StopManagedSound();
     // Bdat area loaders: read this gimmick's row (field_64) from the file
     // data in *holder. The second argument is the Bdat_GetTable_AA34()
@@ -109,22 +109,6 @@ struct CfGimmickVec3u {
 };
 
 
-// Object spawned by CfGimmick_UpdateProximity via spawnMaskedObject.  The vtable is used to
-// invoke slots 0x158 (activate) and 0x9C (set position); field_90 is the
-// spawned/active flag.
-struct CfGimmickObject : public cf::CfObject {
-    // CfObject base at 0x00 (vtable + fields to 0x90); tail holds gimmick flag
-    u8 field_90;                // 0x90
-    int CfObject_initialize(cf::CfObjectImpl* impl) override { return 1; }
-    void CfObject_UnkVirtualFunc4() override {}
-    void CfObject_UnkVirtualFunc7(const ml::CVec3* vec) override {}
-    void CfObject_setImpl(cf::CfObjectImpl* impl) override {}
-    void CfObject_setMoveTargetVec(const ml::CVec3* vec) override { (void)vec; }
-    // Slot 0x158 (base setPointEnabled): records the spawned/active flag.
-    void setPointEnabled(int flag) override { field_90 = (u8)flag; }
-    void setPos(const ml::CVec3* pos) { CfObject_setMoveTargetVec(pos); }
-};
-
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
@@ -145,7 +129,7 @@ class UnkClass_805764CC;
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Gimmick object the party is currently interacting with (callers pass their
 // CfGimmickReg::field_00 registration pointer to the trigger checks).
-extern "C" const CfGimmickObject* gGimmickPartyId;
+extern "C" const cf::CfObjectPoint* gGimmickPartyId;
 // Story-flag probes: test flag `flag` in the 0x2CC8 / 0x1D44 flag banks.
 extern "C" u32 gGimmickPartyFlags;
 // Cached value written by CfGimmick_SetGlobalB8Value (retail: single stw + blr).
@@ -183,7 +167,6 @@ extern "C" CfGimmickChecker jumptable_eu_80535830[];
 // Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
 extern "C" f32 gGimmickFixedRotationAngle;
 
-namespace cf { class CfObjectPoint; }
 extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
@@ -192,18 +175,18 @@ extern "C" char gGimmickMessageBuffer[128];
 // CfGimmick-region helpers (bodies in CfGimmick.cpp).
 unsigned int CfGimmick_IsMessageSystemBusy();
 int CfGimmick_PostGimmickName(int index);
-int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const CfGimmickObject* obj);
+int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
 int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerCylinderXZ(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const CfGimmickObject* obj);
+int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
 void CfGimmick_ApplyPartyMoveSpeed(float value);
 void CfGimmick_ApplyPartyMoveSpeedGated(float value);
-void CfGimmick_UpdatePartyAnchorState(const CfGimmickObject* partyId, s32 flagA, s32 flagB);
+void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flagA, s32 flagB);
 int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
-CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
+cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
 int CfGimmick_CheckStateFlag2CC8(u16 flag);
 int CfGimmick_CheckStateFlag1D44(u16 flag);

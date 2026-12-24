@@ -132,7 +132,7 @@ s32 MPV_Init(s32 a, s32 b) {
 
 extern s32 MPVVLC_IsVlcSizErr(void);
 extern s32 criware_803A59B0(void);
-extern u32 lbl_eu_8051C29C[];
+
 
 extern s32 MPVERR_SetCode(s32 val, u32 err_code);
 extern s32 MPVDEC_CheckVersion(const void* a, s32 b, s32 c);

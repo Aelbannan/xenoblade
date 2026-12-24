@@ -50,7 +50,7 @@
 **  Device Control Constants
 ******************************/
 /* Maximum number of bytes allowed for vendor specific command parameters */
-#define BTM_MAX_VENDOR_SPECIFIC_LEN  HCI_COMMAND_SIZE
+#define BTM_MAX_VENDOR_SPECIFIC_LEN  268
 
 /* BTM application return status codes */
 enum
@@ -104,10 +104,9 @@ typedef struct
 {
     UINT16  opcode;
     UINT16  param_len;
-    UINT8   *p_param_buf;
+    UINT8   param_buf[BTM_MAX_VENDOR_SPECIFIC_LEN];
 } tBTM_VSC_CMPL;
 
-#define  BTM_VSC_CMPL_DATA_SIZE  (BTM_MAX_VENDOR_SPECIFIC_LEN + sizeof(tBTM_VSC_CMPL))
 /**************************************************
 **  Device Control and General Callback Functions
 ***************************************************/
@@ -556,7 +555,6 @@ typedef struct              /* contains the parameters passed to the inquiry fun
     UINT8   mode;                       /* general or limited */
     UINT8   duration;                   /* duration of the inquiry (1.28 sec increments) */
     UINT8   max_resps;                  /* maximum number of responses to return */
-    BOOLEAN report_dup;                 /* report duplicated inquiry response with higher RSSI value */
     UINT8   filter_cond_type;           /* new devices, BD ADDR, COD, or No filtering */
     tBTM_INQ_FILT_COND  filter_cond;    /* filter value based on filter cond type */
 } tBTM_INQ_PARMS;
@@ -1651,8 +1649,6 @@ typedef struct
     tBTM_LINK_KEY_REQ_CALLBACK  *p_link_key_req_callback;
     tBTM_AUTH_COMPLETE_CALLBACK *p_auth_complete_callback;
     tBTM_ABORT_CALLBACK         *p_abort_callback;
-    tBTM_BOND_CANCEL_CMPL_CALLBACK *p_bond_cancel_cmpl_callback;
-    tBTM_SP_CALLBACK            *p_sp_callback;
 } tBTM_APPL_INFO;
 
 /* Callback function for when a link supervision timeout event occurs.
@@ -1673,7 +1669,9 @@ enum
     BTM_PM_STS_HOLD   = HCI_MODE_HOLD,
     BTM_PM_STS_SNIFF  = HCI_MODE_SNIFF,
     BTM_PM_STS_PARK   = HCI_MODE_PARK,
+#if (BTM_SSR_INCLUDED == TRUE)
     BTM_PM_STS_SSR,     /* report the SSR parameters in HCI_SNIFF_SUB_RATE_EVT */
+#endif
     BTM_PM_STS_PENDING,   /* when waiting for status from controller */
     BTM_PM_STS_ERROR   /* when HCI command status returns error */
 };
@@ -3498,7 +3496,7 @@ BTM_API extern tBTM_STATUS BTM_SetWBSCodec (tBTM_SCO_CODEC_TYPE codec_type);
 **
 *******************************************************************************/
     BTM_API extern BOOLEAN BTM_SetSecurityLevel (BOOLEAN is_originator, char *p_name,
-                                                 UINT8 service_id, UINT16 sec_level,
+                                                 UINT8 service_id, UINT8 sec_level,
                                                  UINT16 psm, UINT32 mx_proto_id,
                                                  UINT32 mx_chan_id);
 

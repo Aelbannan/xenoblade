@@ -47,4 +47,3 @@ bool CLibVM::wkStandbyLogout() {
 }
 void (*sLibVmLoginCallback)();   // +4
 void (*sCLibVMLogoutCallback)();   // +8
-void (*lbl_eu_8066572C)();   // +0xC (2nd word of the 8B retail 80665728 label)

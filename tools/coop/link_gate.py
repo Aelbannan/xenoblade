@@ -13,9 +13,14 @@ compared to ``docs/evidence/link_undefs_baseline.json``:
 * ``config/*/symbols.txt`` duplicate global names -> FAIL
 
 ``--ratchet`` rewrites the baseline, but only by removing entries / lowering
-counts (it refuses when anything regressed).  Once the baseline has zero
-missing names the gate additionally requires ``main.elf`` to exist and the
-``build/<region>/ok`` (``build.sha1``) check to pass.
+counts (it refuses when anything regressed).
+
+When the baseline has no missing name *and* every unit is finished (objdiff
+``metadata.complete``), the gate additionally requires ``main.elf`` to exist and
+the ``build/<region>/ok`` (``build.sha1``) check to pass.  A link without missing
+names is not enough: while units are open, file borders are still being moved,
+and one border in the wrong place shifts every address behind it and with it the
+hash.  Until then ``linked-image-gate`` compares the finished units in the image.
 
 CI: only the symbols.txt duplicate check runs in CI (build.yml,
 ppc-equivalence job).  The full gate is LOCAL-ONLY: the CI build job never
@@ -166,8 +171,18 @@ def ratchet(baseline: dict, current: dict) -> dict:
     return out
 
 
-def sha1_gate_active(baseline: dict) -> bool:
-    return not baseline.get("missing")
+def unfinished_units(objdiff: dict) -> list[str]:
+    """Units of ours that are not marked finished in ``objdiff.json``.
+
+    The splitter's own objects for data no file owns yet (``auto_generated``)
+    count too: they are retail bytes nobody has written source for.
+    """
+    return [u["name"] for u in objdiff.get("units", []) if not (u.get("metadata") or {}).get("complete")]
+
+
+def sha1_gate_active(baseline: dict, unfinished: list[str]) -> bool:
+    """The hash can only be required when nothing is missing and no unit is open."""
+    return not baseline.get("missing") and not unfinished
 
 
 # ------------------------------------------------------ symbols.txt dupes
@@ -220,7 +235,7 @@ def run_link(region: str, ninja: str | None = None, root: Path = ROOT) -> tuple[
 
 
 def check_sha1(region: str, ninja: str = str(ROOT / "ninja")) -> list[str]:
-    """Active only at zero missing: main.elf must exist and build.sha1 match."""
+    """main.elf must exist and build.sha1 match (see :func:`sha1_gate_active`)."""
     if not (ROOT / "build" / region / "main.elf").is_file():
         return [f"build/{region}/main.elf missing"]
     proc = subprocess.run([ninja, f"build/{region}/ok"], cwd=ROOT, capture_output=True, text=True)
@@ -244,8 +259,11 @@ def gate(region: str, do_ratchet: bool, init: bool, with_lock) -> int:
 
     def _locked() -> int:
         holder["result"], holder["log"], holder["rc"] = run_link(region)
-        if not init and BASELINE.is_file() and sha1_gate_active(load_baseline()):
-            holder["sha1"] = check_sha1(region)
+        if not init and BASELINE.is_file():
+            # The link just ran, so configure.py has written objdiff.json.
+            unfinished = unfinished_units(json.loads((ROOT / "objdiff.json").read_text()))
+            if sha1_gate_active(load_baseline(), unfinished):
+                holder["sha1"] = check_sha1(region)
         return 0
 
     with_lock(_locked)

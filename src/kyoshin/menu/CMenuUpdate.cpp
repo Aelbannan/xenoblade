@@ -34,7 +34,8 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "monolib/device/CDeviceFont.hpp"
 
-CMenuUpdate* lbl_eu_80664198;
+// name-guess: the open window.
+CMenuUpdate* gpMenuUpdate;
 
 // CMenuUpdate ctor. Member init list reproduces the retail store order (scene
 // store before the compiler's vptr stores, mMemRegion's out-of-line ctor after
@@ -69,10 +70,10 @@ void CMenuUpdate::Init() {
     buildLayout(&mLayout, accessor, "mf70_cf52_sideinfo.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim1, accessor, (char*)"mf70_cf52_sideinfo_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnim1, accessor, "mf70_cf52_sideinfo_in.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim2, accessor, (char*)"mf70_cf52_sideinfo_kizuna_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnim2, accessor, "mf70_cf52_sideinfo_kizuna_in.brlan");
 
     // One-arg call: retail carries &mAnim2 into r4 from the preceding
     // bindLayoutAnimTransform argument setup instead of recomputing it here.
@@ -102,7 +103,7 @@ void CMenuUpdate::Term() {
         mLayout = NULL;
     }
     mMemRegion.deleteRegion();
-    lbl_eu_80664198 = 0;
+    gpMenuUpdate = 0;
 }
 
 // Move
@@ -160,24 +161,24 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
             CtrlRemote_SetSharedBit(arg1 + 0x3214, 1);
         }
     }
-    if (lbl_eu_80664198 != NULL) {
-        lbl_eu_80664198->UpsertEntry(mode, arg1, arg2, arg3);
+    if (gpMenuUpdate != NULL) {
+        gpMenuUpdate->UpsertEntry(mode, arg1, arg2, arg3);
         return 0;
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
     CMenuUpdate* obj = new (workMem)
         CMenuUpdate(scene, mode, arg1, arg2, arg3);
-    lbl_eu_80664198 = obj;
-    lbl_eu_80664198->Regist(process, 0);
-    return lbl_eu_80664198;
+    gpMenuUpdate = obj;
+    gpMenuUpdate->Regist(process, 0);
+    return gpMenuUpdate;
 }
 
 void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
 cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
 BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
 void MenuUpdate_SignalGlobalField64() {
-    if (lbl_eu_80664198) {
-        lbl_eu_80664198->setField64(1);
+    if (gpMenuUpdate) {
+        gpMenuUpdate->setField64(1);
     }
 }
 

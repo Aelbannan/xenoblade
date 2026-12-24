@@ -81,7 +81,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     this->field_6E = getBdatStringColumnValue(bdat, gGimmickBdatColumns[14], rowId).h;
     this->field_94 = getBdatStringColumnValue(bdat, gGimmickBdatColumns[15], rowId).h;
     this->field_96 = getBdatStringColumnValue(bdat, "quest_Max", rowId).b;
-    this->field_97 = getBdatStringColumnValue(bdat, "quest_Min\0\0\0", rowId).b;
+    this->field_97 = getBdatStringColumnValue(bdat, "quest_Min", rowId).b;
 
     CfGimmick_UpdateColliderMatrix();
 

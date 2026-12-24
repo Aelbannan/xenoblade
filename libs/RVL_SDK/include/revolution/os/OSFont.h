@@ -5,6 +5,13 @@
 extern "C" {
 #endif
 
+// Buffer sizes for OSInitFont: the header with the expanded sheets, and the
+// packed image in the ROM, which is read to the end of that buffer.
+#define OS_FONT_SIZE_ANSI (288 + 131072)
+#define OS_FONT_SIZE_SJIS (3840 + 1179648)
+#define OS_FONT_ROM_SIZE_ANSI 0x3000
+#define OS_FONT_ROM_SIZE_SJIS 0x4D000
+
 typedef enum {
     OS_FONT_ENCODE_ANSI,
     OS_FONT_ENCODE_SJIS,

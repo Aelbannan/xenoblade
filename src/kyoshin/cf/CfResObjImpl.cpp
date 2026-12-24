@@ -15,6 +15,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -91,8 +92,8 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
         if (this->field_00->mSubObj98 != 0 &&
             this->field_00->mSubObj98->flags7A4.test(0x800000) &&
             cf::CfGameManager::getGameSubManager() != 0 &&
-            ((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98 != 0) {
-            ((CScnItemModel*)this->field_00->mSubObj98)->vfunc78(((cf::CfResObjGm98View*)cf::CfGameManager::getGameSubManager())->field_98);
+            cf::CfGameManager::getGameSubManager()->mSubObj98 != 0) {
+            ((CScnItemModel*)this->field_00->mSubObj98)->vfunc78(cf::CfGameManager::getGameSubManager()->mSubObj98);
         }
         this->field_00->CfObject_setObjScale(anim);
     }

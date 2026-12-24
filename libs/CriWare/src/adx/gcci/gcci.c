@@ -87,39 +87,21 @@ static GCCI_WORK gcg_ci_obj;
 extern u32 gcg_ci_rdmode;
 extern char gcg_ci_root_dir[GCI_NAME_MAX];
 
-// Error message pool of the GCI driver (one C string per failure).
-static const char gcci_errmsg[] =
-    "E0092901:fname is null.(gcCiGetFileSize)\0"
-    "E0040201:can't open a file.(gcCiGetFileSize)\0"
-    "E0040202:can't close a file.(gcCiGetFileSize)\0"
-    "E0092908:fname is null.(gcCiOpen)\0"
-    "E0092909:rw is illigal.(gcCiOpen)\0"
-    "E0092910:not enough handle resource.(gcCiOpen)\0"
-    "E0092911:DVDOpen fail.(gcCiOpen)\0"
-    "E0092912:handl is null.\0"
-    "E0092913:nsct < 0.(gcCiReqRd)\0"
-    "E0092914:buf is null.(gcCiReqRd)\0"
-    "E0092917:DVDCancel failed.\0"
-    "E0092918:DVDCancel time out.\0"
-    "E0040301:handl is null.\0"
-    "E0040302:handl is null.\0"
-    "E0040303:invalidate size.\0";
-
-#define GCCI_ERR(off)                                                        \
+#define GCCI_ERR(text)                                                        \
     do {                                                                     \
-        const char *msg = &gcci_errmsg[off];                                  \
+        const char *msg = (text);                                  \
         if (gcg_ci_err_func != NULL) gcg_ci_err_func(gcg_ci_err_obj, msg, 0);              \
     } while (0)
 
-#define GCCI_ERR_H(off, hndl)                                                \
+#define GCCI_ERR_H(text, hndl)                                                \
     do {                                                                     \
-        const char *msg = &gcci_errmsg[off];                                  \
+        const char *msg = (text);                                  \
         if (gcg_ci_err_func != NULL)                                              \
             gcg_ci_err_func(gcg_ci_err_obj, msg, (s32)(u32)(hndl));                   \
     } while (0)
 
 #define GCCI_TICKS_TO_MS(ticks)                                              \
-    ((ticks) / ((*(volatile u32 *)0x800000F8 >> 2) / 1000))
+    ((ticks) / ((*(u32 *)0x800000F8 >> 2) / 1000))
 
 void gcCiExecServer(void);
 void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg);
@@ -261,18 +243,18 @@ s32 gcCiGetFileSize(const char *fname) {
     s32 size;
 
     if (fname == NULL) {
-        GCCI_ERR(0x0);
+        GCCI_ERR("E0092901:fname is null.(gcCiGetFileSize)");
         return 0;
     }
     gcci_makePath(buf, fname);
     if (!DVDOpen(buf, &fi)) {
-        GCCI_ERR(0x29);
+        GCCI_ERR("E0040201:can't open a file.(gcCiGetFileSize)");
         return 0;
     }
     size = fi.size;
     if (size & 0x80000000) size = 0x7fffffff;
     if (!DVDClose(&fi)) {
-        GCCI_ERR(0x56);
+        GCCI_ERR("E0040202:can't close a file.(gcCiGetFileSize)");
         return 0;
     }
     return size;
@@ -285,11 +267,11 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
     GciHndl *p;
 
     if (fname == NULL) {
-        GCCI_ERR(0x84);
+        GCCI_ERR("E0092908:fname is null.(gcCiOpen)");
         return NULL;
     }
     if (mode != 0) {
-        GCCI_ERR(0xa6);
+        GCCI_ERR("E0092909:rw is illigal.(gcCiOpen)");
         return NULL;
     }
     hndl = NULL;
@@ -302,12 +284,12 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
         p++;
     }
     if (hndl == NULL) {
-        GCCI_ERR(0xc8);
+        GCCI_ERR("E0092910:not enough handle resource.(gcCiOpen)");
         return NULL;
     }
     gcci_makePath(buf, fname);
     if (!DVDOpen(buf, &hndl->fi)) {
-        GCCI_ERR(0xf7);
+        GCCI_ERR("E0092911:DVDOpen fail.(gcCiOpen)");
         memset(hndl, 0, sizeof(GciHndl));
         return NULL;
     }
@@ -338,7 +320,7 @@ s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin) {
     s32 max;
 
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return 0;
     }
     if (origin == 0) {
@@ -358,7 +340,7 @@ s32 gcCiSeek(GciHndl *hndl, s32 offset, s32 origin) {
 
 s32 gcCiTell(GciHndl *hndl) {
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return 0;
     }
     return hndl->pos;
@@ -382,15 +364,15 @@ s32 gcCiReqRd(CVFS_HN hn, s32 size, u8 *buf) {
     s32 ret;
 
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return 0;
     }
     if (size < 0) {
-        GCCI_ERR_H(0x130, hndl);
+        GCCI_ERR_H("E0092913:nsct < 0.(gcCiReqRd)", hndl);
         return 0;
     }
     if (buf == NULL) {
-        GCCI_ERR_H(0x14e, hndl);
+        GCCI_ERR_H("E0092914:buf is null.(gcCiReqRd)", hndl);
         return 0;
     }
     if (((hndl->state == 1 || hndl->state == 0) ? 1 : 0) == 0) return 0;
@@ -446,7 +428,7 @@ void gcCiStopTr(GciHndl *hndl) {
     s32 rc;
 
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return;
     }
     if ((u8)hndl->state <= 1) return;
@@ -456,7 +438,7 @@ void gcCiStopTr(GciHndl *hndl) {
     rc = DVDCancel(&hndl->fi.block);
     gcg_ci_debug.busy = 0;
     if (rc < 0) {
-        GCCI_ERR_H(0x16f, hndl);
+        GCCI_ERR_H("E0092917:DVDCancel failed.", hndl);
         return;
     }
     start = GCCI_TICKS_TO_MS(OSGetTick());
@@ -464,7 +446,7 @@ void gcCiStopTr(GciHndl *hndl) {
         hndl->dvdStatus = DVDGetCommandBlockStatus(&hndl->fi.block);
         gcg_ci_debug.status = hndl->dvdStatus;
         if (gcci_ChkTimeout(start)) {
-            GCCI_ERR_H(0x18a, hndl);
+            GCCI_ERR_H("E0092918:DVDCancel time out.", hndl);
             break;
         }
     }
@@ -476,7 +458,7 @@ void gcCiStopTr(GciHndl *hndl) {
 
 s32 gcCiGetStat(GciHndl *hndl) {
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return 0;
     }
     return hndl->state;
@@ -484,7 +466,7 @@ s32 gcCiGetStat(GciHndl *hndl) {
 
 s32 gcCiGetSctLen(GciHndl *hndl) {
     if (hndl == NULL) {
-        GCCI_ERR(0x1a7);
+        GCCI_ERR("E0040301:handl is null.");
         return 0;
     }
     return hndl->sctLen;
@@ -494,11 +476,11 @@ void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
     s32 ofs;
 
     if (hndl == NULL) {
-        GCCI_ERR(0x1bf);
+        GCCI_ERR("E0040302:handl is null.");
         return;
     }
     if (hndl->sctLen % 32 != 0) {
-        GCCI_ERR(0x1d7);
+        GCCI_ERR("E0040303:invalidate size.");
         return;
     }
     ofs = hndl->pos * hndl->sctLen;
@@ -510,7 +492,7 @@ void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
 
 s32 gcCiGetNumTr(GciHndl *hndl) {
     if (hndl == NULL) {
-        GCCI_ERR(0x118);
+        GCCI_ERR("E0092912:handl is null.");
         return 0;
     }
     return hndl->transferred;

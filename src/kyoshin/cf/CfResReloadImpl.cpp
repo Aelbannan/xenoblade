@@ -532,7 +532,7 @@ void cf::CfResReloadImpl::tickReloadState() {
 
 void cf::CfResReloadImpl::ResObj_Noop_CD64() {
     if (!field_00->CObjectParam_hasObjectName()) {
-        field_00->CObjectParam_setObjectName((const char*)field_00->CfObjectModel_getModelName());
+        field_00->CObjectParam_setObjectName(field_00->CfObjectModel_getModelName());
     }
     if (field_00->mSubObj38) {
         field_00->mSubObj38->pushEventId();

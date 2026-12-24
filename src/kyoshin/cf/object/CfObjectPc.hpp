@@ -36,8 +36,6 @@ extern "C" void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
 
-// Gravity constant (defined in CfObjectPc.cpp; read by CfResPcImpl).
-extern const float lbl_eu_80666B08;
 
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmGlobalFlag42;

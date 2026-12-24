@@ -16,11 +16,6 @@ namespace cf{
 
 
 
-    struct CBattleCountAccessor {
-        u8 unk0[0x194];
-        int field_194;
-    };
-
     // Character-voice manager singleton: registers itself with the factory
     // manager (IFactoryEvent) and owns the per-frame voice-event list plus the
     // ring arena its nodes are allocated from.

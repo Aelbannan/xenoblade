@@ -812,8 +812,8 @@ field_00->CfObject_syncModelRate(1.0f);
     if (b20 != 0) {
         field_00->mFlags68 |= 0x100000;
     }
-    field_00->CfObject_setMoveValue(lbl_eu_80666B08);
-    field_00->CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
+    field_00->CfObject_setMoveValue(gCharacterGravity);
+    field_00->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
     if (field_00->unk64 & 0x2) {
         field_00->setAnimModeArgs(1, 0, -1, 1);
         if (flag != 0) {

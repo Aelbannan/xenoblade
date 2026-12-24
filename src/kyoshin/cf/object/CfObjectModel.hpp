@@ -7,7 +7,6 @@ class CScnItemAnim;
 #include "monolib/math/CVec3.hpp"
 
 // Retail data labels referenced by this unit.
-extern u8 lbl_eu_804FC548[];   // CfObjectModel_getModelName null placeholder (rodata, 8 bytes)
 
 namespace nw4r {
 namespace g3d {
@@ -55,7 +54,7 @@ namespace cf {
         virtual void CfObjectModel_releaseModelSub();  //0x178 (teardown: release mSubObj98)
         virtual void CfObjectModel_releaseModelList();  //0x17C (teardown: release model lists; Move overrides with real work)
         void CfObjectModel_UnkVirtualFunc2() { CfObjectModel_releaseModelList(); }  // alias for legacy callers (same arity)
-        virtual void* CfObjectModel_getModelName();  //0x180 (retail returns a pointer)
+        virtual const char* CfObjectModel_getModelName();  //0x180
         // Wave-62: promote behavior aliases to the virtual decls. Hand-built
         // vtables / Fv free-function bodies keep the Unk mangled linker names;
         // Unk* below are non-virtual same-arity aliases.

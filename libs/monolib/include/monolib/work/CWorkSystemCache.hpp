@@ -50,9 +50,6 @@ public:
     u32 unk1E4;        // 0x1E4
 };
 
-// Global singleton pointer to the cache instance (.sbss).
-extern CWorkSystemCache* lbl_eu_806659C8;
-
 // Retail-unmangled cache helpers (C linkage; defined in CWorkSystemCache.cpp).
 
 void SysCacheDecLoginRef(CCacheItem* item);

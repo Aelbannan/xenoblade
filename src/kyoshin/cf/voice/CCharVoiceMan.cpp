@@ -490,7 +490,7 @@ void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor) {
         if (gmGameFlags & 0x00400000)
             return;
         int useBattle = 0;
-        if (((cf::CBattleCountAccessor*)cf::CBattleManager::getInstance())->field_194 < 0x64 &&
+        if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 0x64 &&
             (actor->field_0x6C & 0x10000))
             useBattle = 1;
         cf::CVS_THREAD* node = chainVoiceActorTrigger(actor, useBattle);
@@ -981,5 +981,4 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
 
 // --- .data: the PMF reference entry compared by every node sweep ---
 // (retail 0x805398C0, right after CCharVoice.cpp's cf::CCharVoice vtable).
-__declspec(section ".data") __attribute__((used, aligned(8)))
 VoiceManPmf voiceNoopPmfEntry = &cf::CVS_THREAD::voiceNoop;

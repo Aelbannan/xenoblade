@@ -1,23 +1,22 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act
-// Replace stubs with high-level C/C++ during decomp.
-//
-// NOTE: an earlier session truncated this TU. Every body below was rebuilt
-// from the retail binary (hexdiff --asm/--relocs) with Broadcom's
-// bta_dm_act.c as the shape reference; no "LOST" regions remain.
-// Retail reloc names win over the SDK headers (btm_read_trusted_mask is
-// lowercase in the retail build).  Residues are annotated per function.
+// RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act
+// Device manager action functions (Broadcom BTE).
 
 #include <harness_catalog.h>
 
+#include <string.h>
+
+#include <revolution/BTE/include/bt_target.h>
+#include <revolution/BTE/gki/common/gki.h>
+#include <revolution/BTE/stack/include/l2c_api.h>
+#include <revolution/BTE/stack/include/sdp_api.h>
+#include <revolution/BTE/stack/include/btu.h>
+#include <revolution/BTE/stack/btm/btm_int.h>
+#include <revolution/BTE/bta/include/bd.h>
+#include <revolution/BTE/bta/sys/bta_sys_int.h>
 #include <revolution/bte/bta/dm/bta_dm_int.h>
+#include <revolution/BTE/include/bt_trace.h>
 
 /* --- Type definitions and extern declarations --- */
-
-/* Forward declaration for the timer list entry type (defined below) */
-struct bta_dm_timer_t;
-
-/* Timer callback type: takes a timer list entry pointer */
-typedef void (*bta_dm_timer_cback_t)(struct bta_dm_timer_t *);
 
 /* Remote name notify callback type: (bd_addr, dev_class, bd_name) */
 typedef void (*bta_dm_rmt_name_cback_t)(unsigned char *, unsigned char *, unsigned char *);
@@ -29,36 +28,9 @@ typedef void (*bta_dm_search_cback_t)(int, void *);
 /* BD address (BD_ADDR from bt_types.h) */
 typedef unsigned char bd_addr_t[6];
 
-/* tBTM_INQ_INFO layout (stack/include/btm_api.h); inquiry DB entry */
-struct btm_inq_results_t {
-    unsigned short clock_offset;        /* 0x00 */
-    bd_addr_t remote_bd_addr;           /* 0x02 */
-    unsigned char dev_class[3];         /* 0x08 */
-    unsigned char page_scan_rep_mode;   /* 0x0b */
-    unsigned char page_scan_per_mode;   /* 0x0c */
-    unsigned char page_scan_mode;       /* 0x0d */
-    signed char rssi;                   /* 0x0e */
-};
-struct btm_inq_info_t {
-    struct btm_inq_results_t results;   /* 0x00 */
-    unsigned char appl_knows_rem_name;  /* 0x10 */
-};
-
-/* Minimal timer list entry matching the GKI TIMER_LIST_ENT layout (0x18 bytes) */
-struct bta_dm_timer_t {
-    struct bta_dm_timer_t *p_prev;
-    struct bta_dm_timer_t *p_next;
-    bta_dm_timer_cback_t p_cback;
-    int ticks;
-    int start_time;
-    unsigned short type;
-    unsigned char in_use;
-    unsigned char _pad;
-};
-
 struct bta_dm_search_cb_t {
     bta_dm_search_cback_t p_search_cback;   /* offset 0x00 */
-    struct btm_inq_info_t *p_cur;           /* offset 0x04 */
+    tBTM_INQ_INFO *p_cur;           /* offset 0x04 */
     unsigned int services;                  /* offset 0x08 (tBTA_SERVICE_MASK) */
     unsigned int services_cached;           /* offset 0x0c */
     unsigned int services_found;            /* offset 0x10 */
@@ -66,8 +38,8 @@ struct bta_dm_search_cb_t {
     unsigned char _pad18[2];                /* offset 0x18-0x19 */
     bd_addr_t disc_bd_addr;                 /* offset 0x1a */
     char peer_name[0x20];                   /* offset 0x20 */
-    struct bta_dm_timer_t search_timer;     /* offset 0x40 */
-    struct bta_dm_timer_t svc_timer;        /* offset 0x58 */
+    TIMER_LIST_ENT search_timer;     /* offset 0x40 */
+    TIMER_LIST_ENT svc_timer;        /* offset 0x58 */
     unsigned char services_index;           /* offset 0x70 */
     unsigned char _pad71[3];                /* offset 0x71-0x73 */
     void *p_search_queue;                   /* offset 0x74 */
@@ -78,14 +50,6 @@ struct bta_dm_search_cb_t {
 
 /* tBTA_DM_API_SEARCH / INQUIRY_CMPL / SDP_RESULT / DISC_RESULT message types
    are provided by <revolution/bte/bta/dm/bta_dm_int.h>. */
-
-/* BTM inquiry complete structure as passed to tBTM_CMPL_CB (retail layout:
-   status byte at +0, num_resp byte at +1). */
-struct bta_btm_inq_cmpl_t {
-    unsigned char status;               /* offset 0x00 */
-    unsigned char num_resp;             /* offset 0x01 */
-    /* ... remainder of this struct was in the LOST region ... */
-};
 
 /* tBTA_DM_DISC_RES as compiled in the retail Wii-era stack: BD_NAME_LEN is
    0xfa here, so services lands at +0x100 (retail zeroes bd_name[0] and the
@@ -120,23 +84,6 @@ union bta_dm_search_t {
     unsigned char _pad[0x108];
 };
 
-/* tBTM_REMOTE_DEV_NAME */
-struct btm_remote_dev_name_t {
-    unsigned short status;          /* 0x00 */
-    unsigned short length;          /* 0x02 */
-    unsigned char remote_bd_name[0xfa]; /* 0x04 */
-};
-
-/* tSDP_UUID (tBT_UUID): len word followed by a 4-byte-aligned uuid union */
-struct bta_dm_uuid_t {
-    unsigned short len;             /* 0x0 */
-    union {
-        unsigned short uuid16;
-        unsigned int uuid32;
-        unsigned char uuid128[16];
-    } uu;                           /* 0x4 */
-};
-
 /* tBTA_DM_API_DISCOVER (tBTA_DM_API_DISCOVER is declared in bta_dm_int.h) */
 
 /* BT_HDR + trailing data view used when only event / raw data[] are touched. */
@@ -166,22 +113,11 @@ struct bta_dm_buf_t {
 #define BTA_DM_SEARCH_CMPL_EVT         0x206
 #endif
 
-/* Globals / helpers that lived in the LOST region - declare only what the
-   currently present functions need so the TU can compile. Bodies for the
-   LOST functions themselves are NOT invented here. */
 extern struct bta_dm_search_cb_t bta_dm_search_cb;
-/* tBTM_CB is 0x27C4 bytes in retail (.bss, not small data).  Only the page
-   timeout is used here; retail addresses it at +0x64c. */
-struct btm_cb_t {
-    unsigned char unk_0x0[0x64c];
-    unsigned short page_timeout;        /* 0x64c */
-    unsigned char unk_0x64e[0x27C4 - 0x64e];
-};
-extern struct btm_cb_t btm_cb;
 extern const unsigned short bta_service_id_to_uuid_lkup_tbl[];
-extern void bta_dm_remname_cback(struct btm_remote_dev_name_t *);
+extern void bta_dm_remname_cback(tBTM_REMOTE_DEV_NAME *);
 extern void bta_dm_service_search_remname_cback(unsigned char *, unsigned char *, unsigned char *);
-extern void bta_dm_search_timer_cback(struct bta_dm_timer_t *);
+extern void bta_dm_search_timer_cback(TIMER_LIST_ENT *);
 extern void bta_dm_find_services(unsigned char *bd_addr);
 extern void bta_dm_discover_next_device(void);
 
@@ -199,13 +135,13 @@ struct bta_dm_cb_t {
     unsigned char num_devices;                      /* 0x4d */
     unsigned char _pad4e[2];                        /* 0x4e-0x4f */
     void (*cback)(int, void *);                     /* 0x50 */
-    struct bta_dm_timer_t signal_strength_timer;    /* 0x54 */
+    TIMER_LIST_ENT signal_strength_timer;    /* 0x54 */
     unsigned char signal_strength_mask;             /* 0x6c */
     unsigned char _pad6d[3];                        /* 0x6d-0x6f */
     unsigned short signal_strength_period;          /* 0x70 */
     unsigned char disable_timer_active;             /* 0x72 */
     unsigned char _pad73;                           /* 0x73 */
-    struct bta_dm_timer_t disable_timer;            /* 0x74 */
+    TIMER_LIST_ENT disable_timer;            /* 0x74 */
     unsigned char _pad8c[0x6c];                     /* 0x8c-0xf7 */
     unsigned char pin_bd_addr[6];                   /* 0xf8-0xfd */
     unsigned char pin_dev_class[3];                 /* 0xfe-0x100 */
@@ -215,7 +151,7 @@ struct bta_dm_cb_t {
 
 extern struct bta_dm_cb_t bta_dm_cb;
 
-/* Minimal event payload / helper types used by recovered bodies below. */
+/* Minimal event payload / helper types. */
 /* BD_NAME_LEN is 0xf8 in the retail Wii-era stack (see tBTA_DM_PIN_REQ: the
    device class follows the name at 0xfe). */
 #define BTA_DM_BD_NAME_LEN 0xf8
@@ -251,22 +187,6 @@ struct bta_dm_sig_strength_t {
     unsigned char link_quality_value;
 };
 
-/* tBTM_RSSI_RESULTS / tBTM_LINK_QUALITY_RESULTS (btm_api.h: status,
-   hci_status, value, rem_bda) */
-struct btm_rssi_results_t {
-    unsigned char status;           /* 0x00 */
-    unsigned char hci_status;       /* 0x01 */
-    signed char rssi;               /* 0x02 */
-    unsigned char rem_bda[6];       /* 0x03 */
-};
-
-struct btm_link_quality_results_t {
-    unsigned char status;           /* 0x00 */
-    unsigned char hci_status;       /* 0x01 */
-    unsigned char link_quality;     /* 0x02 */
-    unsigned char rem_bda[6];       /* 0x03 */
-};
-
 struct bta_dm_compress_srvc_t {
     bd_addr_t bd_addr;
     unsigned char server_id;
@@ -295,90 +215,19 @@ struct bta_dm_cfg_t {
     unsigned short link_timeout;    /* 0x08 */
 };
 
-/* Wii-era BTM application registration block: six callback pointers (0x18).
-   The AOSP-flavoured btm_api.h describes eight, so keep the retail type here.
-   // name-guess: local spelling of btm_sec.c's BtmApplInfo; retail .rodata
-   // bta_security has five callback relocs + one zero word at 0x80514C28. */
-struct bta_dm_appl_info_t {
-    int (*p_authorize_callback)(bd_addr_t, unsigned char *, unsigned char *,
-                                unsigned char *, unsigned char, unsigned char);
-    unsigned char (*p_pin_callback)(bd_addr_t, unsigned char *, unsigned char *);
-    unsigned char (*p_new_link_key_callback)(bd_addr_t, unsigned char *,
-                                             unsigned char *, unsigned char *, unsigned char);
-    int (*p_link_key_request_callback)(void);
-    unsigned char (*p_auth_complete_callback)(bd_addr_t, unsigned char *,
-                                              unsigned char *, unsigned char);
-    void *p_abort_callback;
-};
-
 extern struct bta_dm_cfg_t bta_dm_cfg;
 extern unsigned char bta_dm_conn_srvcs[];
 extern unsigned char *p_bta_dm_compress_cfg;
 extern struct bta_dm_compress_srvc_t bta_dm_compress_srvcs[5];
-extern const struct bta_dm_appl_info_t bta_security;
+extern const tBTM_APPL_INFO bta_security;
 extern const unsigned int bta_service_id_to_btm_srv_id_lkup_tbl[];
 extern unsigned char *p_bta_dm_rm_cfg;
-extern unsigned char appl_trace_level;
-extern unsigned char bta_sys_cb[];
-extern int bdcmp(unsigned char *, unsigned char *);
-extern void LogMsg_0(unsigned short, char *);
-extern void LogMsg_1(unsigned short, char *, int);
-extern void LogMsg_3(unsigned short, char *, int, int, int);
-extern void *GKI_getpoolbuf(int);
 extern void btsnd_hcic_write_scan_enable(void *, int);
-extern void BTM_SendHciReset(void *);
-extern unsigned short BTM_GetNumAclLinks(void);
-extern void btm_remove_acl(unsigned char *);
-extern int btm_get_acl_disc_reason_code(void);
 extern unsigned char bta_dm_co_get_compress_memory(unsigned char, unsigned char **, unsigned int *);
-extern void BTM_ReadRSSI(unsigned char *, void *);
-extern void BTM_ReadLinkQuality(unsigned char *, void *);
-extern void BTM_SetDeviceClass(unsigned char *);
-extern void BTM_SecRegister(const struct bta_dm_appl_info_t *);
-extern void BTM_SetDefaultLinkSuperTout(unsigned short);
-extern void BTM_WritePageTimeout(unsigned short);
-extern void BTM_SetDefaultLinkPolicy(unsigned short);
-extern void BTM_AclRegisterForChanges(void *);
-extern void BTM_ReadLocalDeviceAddr(void *);
-extern void bta_sys_rm_register(void *);
-extern void bta_sys_compress_register(void *);
 extern void bta_dm_init_pm(void);
 extern void bta_dm_disable_pm(void);
-extern void L2CA_RegisterCompression(void *, int);
-extern void L2CA_SetIdleTimeoutByBdAddr(const unsigned char *, unsigned short);
-extern void bta_sys_disable(void);
-extern void BTM_SetDiscoverability(int, int, int);
-extern void BTM_SetConnectability(int, int, int);
 extern void WBT_ExtCreateRecord(void);
-extern const unsigned char BT_BD_ANY[6];
-extern void *memset(void *, int, unsigned long);
-extern void *memcpy(void *, const void *, unsigned long);
-extern void BTM_SetLocalDeviceName(char *);
-extern unsigned int *btm_read_trusted_mask(unsigned char *);
-extern void BTM_SecBond(unsigned char *, unsigned char, unsigned char *, unsigned int *);
-extern void BTM_PINCodeReply(unsigned char *, unsigned char, unsigned char,
-                             unsigned char *, unsigned int *);
-extern void BTM_DeviceAuthorized(unsigned char *, unsigned char, unsigned int *);
-extern void L2CA_SetIdleTimeout(int, unsigned short, int);
-extern void BTM_ClearInqDb(unsigned char *);
-extern unsigned short BTM_IsInquiryActive(void);
-extern void BTM_CancelInquiry(void);
-extern unsigned char BTM_CancelRemoteDeviceName(void);
-extern void BTM_StartInquiry(void *, void *, void *);
-extern void *BTM_InqDbFirst(void);
-extern void *BTM_InqDbNext(void *);
-extern void *BTM_InqDbRead(unsigned char *);
-extern unsigned char BTM_IsAclConnectionUp(unsigned char *);
-extern unsigned char BTM_SecAddRmtNameNotifyCallback(void *);
-extern int BTM_SecDeleteRmtNameNotifyCallback(void *);
-extern void SDP_InitDiscoveryDb(void *, unsigned int, unsigned short, void *,
-                                unsigned short, unsigned short *);
-extern unsigned char SDP_ServiceSearchAttributeRequest(unsigned char *, void *,
-                                                      void *);
 
-/* Retail (Wii-era) BTM_SEC_MAX_SERVICES is 33..64, so the trusted-mask array
-   is 2 words (the memcpy/memset in the bond/pin/auth paths move 8 bytes). */
-#define BTM_SEC_SERVICE_ARRAY_SIZE 2
 #define BTA_MAX_SERVICE_ID 23
 
 #ifndef BTA_DM_ACL_CHANGE_EVT
@@ -398,32 +247,17 @@ extern unsigned char SDP_ServiceSearchAttributeRequest(unsigned char *, void *,
 #define BTA_DM_SEARCH_SDP_RES_EVT 0x206
 #endif
 
-void bta_dm_pinname_cback(struct btm_remote_dev_name_t *p_remote_name);
-void bta_dm_signal_strength_timer_cback(struct bta_dm_timer_t *p_tle);
+void bta_dm_pinname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name);
+void bta_dm_signal_strength_timer_cback(TIMER_LIST_ENT *p_tle);
 void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
                            unsigned char client_id, bd_addr_t bd_addr);
-void bta_dm_rssi_cback(struct btm_rssi_results_t *p_rssi);
+void bta_dm_rssi_cback(tBTM_RSSI_RESULTS *p_rssi);
 void bta_dm_link_quality_cback(void *p_result);
 
 
-/* Harness stubs: many BTE APIs are undeclared and default to int-returning
-   K&R prototypes under MWCC; cast call results at use sites below. */
-void *BTM_InqDbNext(void *);
-void *GKI_getbuf(unsigned short);
-void GKI_freebuf(void *);
-void *SDP_FindServiceInDb(void *, unsigned short, void *);
-void *SDP_FindAttributeInRec(void *, unsigned short);
-void *BTM_SecReadDevName(unsigned char *);
-int BTM_ReadRemoteDeviceName(unsigned char *, void *);
-void bdcpy(unsigned char *, unsigned char *);
-void bta_sys_start_timer(struct bta_dm_timer_t *, unsigned short, int);
-void bta_sys_stop_timer(struct bta_dm_timer_t *);
-void bta_sys_sendmsg(void *);
-int strncpy(char *, const char *, unsigned long);
-
 void bta_dm_enable(struct bta_dm_msg *p_data);
 void bta_dm_disable(struct bta_dm_msg *p_data);
-void bta_dm_disable_timer_cback(struct bta_dm_timer_t *p_tle);
+void bta_dm_disable_timer_cback(TIMER_LIST_ENT *p_tle);
 void bta_dm_set_dev_name(struct bta_dm_msg *p_data);
 void bta_dm_set_visibility(struct bta_dm_msg *p_data);
 void bta_dm_bond(struct bta_dm_msg *p_data);
@@ -439,7 +273,7 @@ void bta_dm_sdp_result(struct bta_dm_msg *p_data);
 void bta_dm_search_cmpl(struct bta_dm_msg *p_data);
 void bta_dm_disc_result(struct bta_dm_msg *p_data);
 void bta_dm_search_result(struct bta_dm_msg *p_data);
-void bta_dm_search_timer_cback(struct bta_dm_timer_t *t);
+void bta_dm_search_timer_cback(TIMER_LIST_ENT *t);
 void bta_dm_free_sdp_db();
 void bta_dm_queue_search(struct bta_dm_msg *p_data);
 void bta_dm_queue_disc(struct bta_dm_msg *p_data);
@@ -450,33 +284,34 @@ void bta_dm_search_cancel_notify(struct bta_dm_msg *p_data);
 void bta_dm_find_services(unsigned char *bd_addr);
 void bta_dm_discover_next_device(void);
 void bta_dm_sdp_callback(unsigned short status);
-void bta_dm_inq_results_cb(struct btm_inq_results_t *p_results,
+void bta_dm_inq_results_cb(tBTM_INQ_RESULTS *p_results,
                            unsigned char *p_eir);
-void bta_dm_inq_cmpl_cb(struct bta_btm_inq_cmpl_t *p_results);
+void bta_dm_inq_cmpl_cb(tBTM_INQUIRY_CMPL *p_results);
 void bta_dm_service_search_remname_cback(unsigned char *a, unsigned char *b, unsigned char *c);
-void bta_dm_remname_cback(struct btm_remote_dev_name_t *p_remote_name);
-void bta_dm_disc_remname_cback(struct btm_remote_dev_name_t *p_remote_name);
+void bta_dm_remname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name);
+void bta_dm_disc_remname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name);
 void bta_dm_cancel_rmt_name(struct bta_dm_msg *p_data);
-int bta_dm_authorize_cback(bd_addr_t bd_addr, unsigned char *dev_class,
+unsigned char bta_dm_authorize_cback(bd_addr_t bd_addr, unsigned char *dev_class,
                            unsigned char *bd_name, unsigned char *p_service_name,
                            unsigned char service_id, unsigned char is_authorized);
-void bta_dm_pinname_cback(struct btm_remote_dev_name_t *p_remote_name);
+void bta_dm_pinname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name);
 unsigned char bta_dm_pin_cback(bd_addr_t bd_addr, unsigned char *dev_class,
                                unsigned char *bd_name);
-int bta_dm_link_key_request_cback(void);
+unsigned char bta_dm_link_key_request_cback(BD_ADDR bd_addr,
+                                             LINK_KEY key);
 unsigned char bta_dm_new_link_key_cback(bd_addr_t bd_addr, unsigned char *dev_class,
                                         unsigned char *bd_name, unsigned char *key,
                                         unsigned char key_type);
 unsigned char bta_dm_authentication_complete_cback(bd_addr_t bd_addr, unsigned char *dev_class,
-                                                   unsigned char *bd_name, unsigned char success);
+                                                   unsigned char *bd_name, int result);
 void bta_dm_local_addr_cback(void *addr);
 void bta_dm_signal_strength(struct bta_dm_msg *p_data);
-void bta_dm_signal_strength_timer_cback(struct bta_dm_timer_t *p_tle);
+void bta_dm_signal_strength_timer_cback(TIMER_LIST_ENT *p_tle);
 void bta_dm_acl_change_cback(bd_addr_t bd_addr, unsigned char *p_dc, unsigned char *p_bdn,
                              unsigned char *p_features, unsigned char is_new);
 void bta_dm_acl_change(struct bta_dm_msg *p_data);
-void bta_dm_disable_conn_down_timer_cback(struct bta_dm_timer_t *p_tle);
-void bta_dm_rssi_cback(struct btm_rssi_results_t *p_rssi);
+void bta_dm_disable_conn_down_timer_cback(TIMER_LIST_ENT *p_tle);
+void bta_dm_rssi_cback(tBTM_RSSI_RESULTS *p_rssi);
 void bta_dm_link_quality_cback(void *p_result);
 unsigned char bta_dm_l2cap_server_compress_cback(
         bd_addr_t bd_addr, unsigned char server_id, unsigned char client_id,
@@ -485,14 +320,13 @@ unsigned char bta_dm_l2cap_server_compress_cback(
         unsigned int *p_memory_size);
 void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
                            unsigned char client_id, bd_addr_t bd_addr);
-void bta_dm_rm_cback(int status, unsigned char id, unsigned char app_id,
+void bta_dm_rm_cback(unsigned char status, unsigned char id, unsigned char app_id,
                      bd_addr_t peer_addr);
 void bta_dm_keep_acl(struct bta_dm_msg *p_data);
 void bta_dm_immediate_disable(struct bta_dm_msg *p_data);
 void bta_dm_reset_complete(void);
 void bta_dm_send_hci_reset(struct bta_dm_msg *p_data);
 
-// from commit ca16562e8851 needle=bta_dm_enable
 
 /* --- Function implementations --- */
 
@@ -507,7 +341,7 @@ void bta_dm_enable(struct bta_dm_msg *p_data) {
     memcpy(dev_class, bta_dm_cfg.dev_class, 3);
     BTM_SetDeviceClass(dev_class);
     bta_dm_cb.cback = p_data->enable.p_sec_cback;
-    BTM_SecRegister(&bta_security);
+    BTM_SecRegister((tBTM_APPL_INFO *)&bta_security);
     BTM_SetDefaultLinkSuperTout(bta_dm_cfg.link_timeout);
     BTM_WritePageTimeout(bta_dm_cfg.page_timeout);
     BTM_SetDefaultLinkPolicy(bta_dm_cfg.policy_settings);
@@ -522,29 +356,26 @@ void bta_dm_enable(struct bta_dm_msg *p_data) {
     WBT_ExtCreateRecord();
 }
 
-// --- restored from git history (base:gone repo-search) ---
-// from commit 4116edb5dec8 path=libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c needle=bta_dm_disable
 
 void bta_dm_disable(struct bta_dm_msg *p_data) {
-    L2CA_SetIdleTimeoutByBdAddr(BT_BD_ANY, 0);
+    L2CA_SetIdleTimeoutByBdAddr((UINT8 *)BT_BD_ANY, 0);
     bta_sys_disable();
     BTM_SetDiscoverability(0, 0, 0);
     BTM_SetConnectability(0, 0, 0);
     bta_dm_disable_pm();
     if (BTM_GetNumAclLinks() == 0) {
-        bta_dm_cb.disable_timer.p_cback = bta_dm_disable_conn_down_timer_cback;
+        bta_dm_cb.disable_timer.p_cback = (TIMER_CBACK *)&bta_dm_disable_conn_down_timer_cback;
         bta_sys_start_timer(&bta_dm_cb.disable_timer, 0, 1000);
     } else {
         bta_dm_cb.disable_timer_active = 1;
-        bta_dm_cb.disable_timer.p_cback = bta_dm_disable_timer_cback;
+        bta_dm_cb.disable_timer.p_cback = (TIMER_CBACK *)&bta_dm_disable_timer_cback;
         bta_sys_start_timer(&bta_dm_cb.disable_timer, 0, 5000);
     }
 }
 
-// from commit 95ad18ac12e1 needle=bta_dm_disable_timer_cback
 /* Disable timeout expired: if ACL links are still up (and we are not
    keeping them), drop every peer device, otherwise report the disable. */
-void bta_dm_disable_timer_cback(struct bta_dm_timer_t *p_tle) {
+void bta_dm_disable_timer_cback(TIMER_LIST_ENT *p_tle) {
     unsigned char i;
 
     if (appl_trace_level >= 4)
@@ -569,8 +400,8 @@ void bta_dm_set_visibility(struct bta_dm_msg *p_data) {
 }
 
 void bta_dm_bond(struct bta_dm_msg *p_data) {
-    unsigned int trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
-    unsigned int *current_trusted_mask;
+    UINT32 trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
+    UINT32 *current_trusted_mask;
 
     current_trusted_mask = btm_read_trusted_mask(p_data->bond.bd_addr);
 
@@ -584,8 +415,8 @@ void bta_dm_bond(struct bta_dm_msg *p_data) {
 }
 
 void bta_dm_pin_reply(struct bta_dm_msg *p_data) {
-    unsigned int trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
-    unsigned int *current_trusted_mask;
+    UINT32 trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
+    UINT32 *current_trusted_mask;
 
     current_trusted_mask = btm_read_trusted_mask(p_data->pin_reply.bd_addr);
 
@@ -603,9 +434,9 @@ void bta_dm_pin_reply(struct bta_dm_msg *p_data) {
 }
 
 void bta_dm_auth_reply(struct bta_dm_msg *p_data) {
-    unsigned int trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
+    UINT32 trusted_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
     unsigned char btm_mask_index = 0;
-    unsigned int *current_trusted_mask;
+    UINT32 *current_trusted_mask;
 
     current_trusted_mask = btm_read_trusted_mask(p_data->auth_reply.bd_addr);
 
@@ -640,8 +471,8 @@ void bta_dm_search_start(struct bta_dm_msg *p_data) {
     bta_dm_search_cb.p_search_cback = p_data->search.p_cback;
     bta_dm_search_cb.services = p_data->search.services;
 
-    BTM_StartInquiry(&p_data->search.inq_params, bta_dm_inq_results_cb,
-                     bta_dm_inq_cmpl_cb);
+    BTM_StartInquiry((tBTM_INQ_PARMS *)&p_data->search.inq_params, bta_dm_inq_results_cb,
+                     (tBTM_CMPL_CB *)&bta_dm_inq_cmpl_cb);
 }
 
 void bta_dm_search_cancel(struct bta_dm_msg *p_data) {
@@ -680,9 +511,9 @@ void bta_dm_discover(struct bta_dm_msg *p_data) {
     if (bta_dm_search_cb.services != 0) {
         bta_dm_find_services(bta_dm_search_cb.disc_bd_addr);
     } else {
-        if (btm_cb.page_timeout < 0x7530) {
+        if (btm_cb.devcb.page_timeout < 0x7530) {
             bta_sys_start_timer(&bta_dm_search_cb.svc_timer, 0x205,
-                                btm_cb.page_timeout + 0x64);
+                                btm_cb.devcb.page_timeout + 0x64);
         }
 
         if ((unsigned char)BTM_ReadRemoteDeviceName(
@@ -709,7 +540,7 @@ void bta_dm_inq_cmpl(struct bta_dm_msg *p_data) {
     struct bta_dm_buf_t *p_msg;
     unsigned char found = 1;
 
-    if ((bta_dm_search_cb.p_cur = (struct btm_inq_info_t *)BTM_InqDbFirst()) != NULL) {
+    if ((bta_dm_search_cb.p_cur = (tBTM_INQ_INFO *)BTM_InqDbFirst()) != NULL) {
         found = 0;
 
         if (bta_dm_search_cb.services != 0) {
@@ -739,9 +570,9 @@ void bta_dm_inq_cmpl(struct bta_dm_msg *p_data) {
                     disc_res.services = 0;
                     bta_dm_search_cb.p_search_cback(BTA_DM_DISC_RES_EVT, &disc_res);
                 } else {
-                    if (btm_cb.page_timeout < 0x7530) {
+                    if (btm_cb.devcb.page_timeout < 0x7530) {
                         bta_sys_start_timer(&bta_dm_search_cb.svc_timer, 0x205,
-                                            btm_cb.page_timeout + 0x64);
+                                            btm_cb.devcb.page_timeout + 0x64);
                     }
                     if ((unsigned char)BTM_ReadRemoteDeviceName(
                             bta_dm_search_cb.p_cur->results.remote_bd_addr,
@@ -761,7 +592,7 @@ void bta_dm_inq_cmpl(struct bta_dm_msg *p_data) {
                     break;
                 }
                 bta_dm_search_cb.p_cur =
-                    (struct btm_inq_info_t *)BTM_InqDbNext(bta_dm_search_cb.p_cur);
+                    (tBTM_INQ_INFO *)BTM_InqDbNext(bta_dm_search_cb.p_cur);
             }
         }
     }
@@ -789,16 +620,9 @@ void bta_dm_inq_cmpl(struct bta_dm_msg *p_data) {
    come from bta_dm_int.h; the callback payloads (tBTA_DM_SEARCH /
    tBTA_DM_SEC) are laid out locally because the Wii-era BD_NAME_LEN (0xf8)
    differs from the AOSP header, and the disc result's service mask is
-   4-aligned to 0x100 after the name.
-   The .sdata2 attribute pair used by find_services is defined below and its
-   bytes already match retail; note the retail code *loads* both values from
-   .sdata2 (two SDA relocs) while MWCC folds our file-scope consts into
-   immediates -- an open residual of bta_dm_find_services. */
+   4-aligned to 0x100 after the name. */
 
-/* --- Verbatim-recovered functions (session transcript) --- */
-
-/* Discovery remote-name transaction walk (recovered region begins mid-comment;
-   preceding helper functions are in the LOST region above). If the database is
+/* Discovery remote-name transaction walk. If the database is
    exhausted, finalize with a DISC_RESULT message, then report the result of
    this message's device to the app. */
 void bta_dm_rmt_name(struct bta_dm_msg *p_data) {
@@ -808,16 +632,16 @@ void bta_dm_rmt_name(struct bta_dm_msg *p_data) {
     struct bta_dm_disc_res_t disc_res;
 
     while ((bta_dm_search_cb.p_cur =
-                (struct btm_inq_info_t *)BTM_InqDbNext(bta_dm_search_cb.p_cur)) != NULL) {
+                (tBTM_INQ_INFO *)BTM_InqDbNext(bta_dm_search_cb.p_cur)) != NULL) {
         if (bta_dm_search_cb.p_cur->appl_knows_rem_name != 0) {
             bdcpy(disc_res.bd_addr, bta_dm_search_cb.p_cur->results.remote_bd_addr);
             disc_res.bd_name[0] = 0;
             disc_res.services = 0;
             bta_dm_search_cb.p_search_cback(BTA_DM_DISC_RES_EVT, &disc_res);
         } else {
-            if (btm_cb.page_timeout < 0x7530) {
+            if (btm_cb.devcb.page_timeout < 0x7530) {
                 bta_sys_start_timer(&bta_dm_search_cb.svc_timer, 0x205,
-                                    btm_cb.page_timeout + 0x64);
+                                    btm_cb.devcb.page_timeout + 0x64);
             }
             if ((unsigned char)BTM_ReadRemoteDeviceName(
                     bta_dm_search_cb.p_cur->results.remote_bd_addr,
@@ -981,12 +805,12 @@ void bta_dm_search_result(struct bta_dm_msg *p_data) {
         bta_dm_discover_next_device();
     } else {
         bta_dm_search_cb.search_timer_active = 1;
-        bta_dm_search_cb.search_timer.p_cback = bta_dm_search_timer_cback;
+        bta_dm_search_cb.search_timer.p_cback = (TIMER_CBACK *)&bta_dm_search_timer_cback;
         bta_sys_start_timer(&bta_dm_search_cb.search_timer, 0, 0xbb8);
     }
 }
 
-void bta_dm_search_timer_cback(struct bta_dm_timer_t *p_tle) {
+void bta_dm_search_timer_cback(TIMER_LIST_ENT *p_tle) {
     if (appl_trace_level >= 4)
         LogMsg_0(0x503, " bta_dm_search_timer_cback  ");
     bta_dm_search_cb.search_disc_active = 0;
@@ -1040,7 +864,7 @@ void bta_dm_search_cancel_notify(struct bta_dm_msg *p_data) {
 void bta_dm_find_services(unsigned char *bd_addr) {
     unsigned char *p_name;
     unsigned short attr_list[2] = {0x0001, 0x8001};
-    struct bta_dm_uuid_t uuid;
+    tSDP_UUID uuid;
     struct bta_dm_disc_msg_t *p_msg;
     unsigned char num_attrs;
 
@@ -1099,7 +923,7 @@ void bta_dm_find_services(unsigned char *bd_addr) {
 void bta_dm_discover_next_device(void) {
     struct bta_dm_buf_t *p_msg;
 
-    if ((bta_dm_search_cb.p_cur = (struct btm_inq_info_t *)BTM_InqDbNext(
+    if ((bta_dm_search_cb.p_cur = (tBTM_INQ_INFO *)BTM_InqDbNext(
              bta_dm_search_cb.p_cur)) != NULL) {
         if (BTM_IsAclConnectionUp(bta_dm_search_cb.p_cur->results.remote_bd_addr) != 0) {
             bta_dm_search_cb.search_disc_active = 0;
@@ -1126,7 +950,6 @@ void bta_dm_discover_next_device(void) {
     }
 }
 
-// from commit 0183f60318bf needle=bta_dm_sdp_callback
 /* SDP discovery complete callback: forwards the status to the search state
    machine as a SDP_RESULT message (0x206). */
 void bta_dm_sdp_callback(unsigned short status) {
@@ -1140,16 +963,16 @@ void bta_dm_sdp_callback(unsigned short status) {
     }
 }
 
-void bta_dm_inq_results_cb(struct btm_inq_results_t *p_results,
+void bta_dm_inq_results_cb(tBTM_INQ_RESULTS *p_results,
                            unsigned char *p_eir) {
     union bta_dm_search_t data;
-    struct btm_inq_info_t *p_info;
+    tBTM_INQ_INFO *p_info;
 
     bdcpy(data.inq_res.bd_addr, p_results->remote_bd_addr);
     memcpy(data.inq_res.dev_class, p_results->dev_class, 3);
     data.inq_res.rssi = p_results->rssi;
 
-    p_info = (struct btm_inq_info_t *)BTM_InqDbRead(p_results->remote_bd_addr);
+    p_info = (tBTM_INQ_INFO *)BTM_InqDbRead(p_results->remote_bd_addr);
     if (p_info != NULL) {
         data.inq_res.device_type = 0;
     }
@@ -1161,10 +984,9 @@ void bta_dm_inq_results_cb(struct btm_inq_results_t *p_results,
     }
 }
 
-// from commit 702909a6fbbd needle=bta_dm_inq_cmpl_cb
 /* Inquiry complete callback: forwards the number of responses to the search
    state machine as a INQUIRY_CMPL message (0x203). */
-void bta_dm_inq_cmpl_cb(struct bta_btm_inq_cmpl_t *p_results) {
+void bta_dm_inq_cmpl_cb(tBTM_INQUIRY_CMPL *p_results) {
     struct bta_dm_inq_cmpl_msg_t *p_msg;
 
     p_msg = (struct bta_dm_inq_cmpl_msg_t *)GKI_getbuf(0x110);
@@ -1182,7 +1004,7 @@ void bta_dm_service_search_remname_cback(bd_addr_t bd_addr,
     BTM_SecDeleteRmtNameNotifyCallback(bta_dm_service_search_remname_cback);
 }
 
-void bta_dm_remname_cback(struct btm_remote_dev_name_t *p_remote_name) {
+void bta_dm_remname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name) {
     struct bta_dm_buf_t *p_msg;
 
     bta_sys_stop_timer(&bta_dm_search_cb.svc_timer);
@@ -1196,10 +1018,9 @@ void bta_dm_remname_cback(struct btm_remote_dev_name_t *p_remote_name) {
         bta_sys_sendmsg(p_msg);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_disc_remname_cback
 /* Remote name request complete during a discovery: same as above but the
    address comes from the discovery control block. */
-void bta_dm_disc_remname_cback(struct btm_remote_dev_name_t *p_remote_name) {
+void bta_dm_disc_remname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name) {
     struct bta_dm_buf_t *p_buf;
 
     bta_sys_stop_timer(&bta_dm_search_cb.svc_timer);
@@ -1213,10 +1034,9 @@ void bta_dm_disc_remname_cback(struct btm_remote_dev_name_t *p_remote_name) {
     }
 }
 void bta_dm_cancel_rmt_name(struct bta_dm_msg *p_data) { BTM_CancelRemoteDeviceName(); }
-// from commit 702909a6fbbd needle=bta_dm_authorize_cback
 /* Target: us-802e2c1c (0xc8): BTM authorization callback. Looks up the BTA
    service id for the requested BTM service and reports BTA_DM_AUTHORIZE_EVT. */
-int bta_dm_authorize_cback(bd_addr_t bd_addr, unsigned char *dev_class,
+unsigned char bta_dm_authorize_cback(bd_addr_t bd_addr, unsigned char *dev_class,
                            unsigned char *bd_name, unsigned char *p_service_name,
                            unsigned char service_id, unsigned char is_authorized) {
     unsigned char service;
@@ -1240,10 +1060,9 @@ int bta_dm_authorize_cback(bd_addr_t bd_addr, unsigned char *dev_class,
     }
     return 0xb;
 }
-// from commit 95ad18ac12e1 needle=bta_dm_pinname_cback
 /* Target: us-802e2ce4 (0xc0): PIN request remote-name callback. Builds a
    tBTA_DM_PIN_REQ from the stored pin bd addr/class and the name buffer. */
-void bta_dm_pinname_cback(struct btm_remote_dev_name_t *p_remote_name) {
+void bta_dm_pinname_cback(tBTM_REMOTE_DEV_NAME *p_remote_name) {
     struct bta_dm_pin_req_t pin_req;
 
     bdcpy(pin_req.bd_addr, bta_dm_cb.pin_bd_addr);
@@ -1291,10 +1110,9 @@ unsigned char bta_dm_pin_cback(bd_addr_t bd_addr, unsigned char *dev_class,
     bta_dm_cb.cback(2, &sec_event);
     return 1;
 }
-// from commit 702909a6fbbd needle=bta_dm_link_key_request_cback
 
-int bta_dm_link_key_request_cback(void) { return 0xb; }
-// from commit 702909a6fbbd needle=bta_dm_new_link_key_cback
+unsigned char bta_dm_link_key_request_cback(BD_ADDR bd_addr,
+                                             LINK_KEY key) { return 0xb; }
 /* Target: us-802e2edc (0x9c): new link key notification. Reports
    BTA_DM_AUTH_CMPL_EVT with the new key and key type. */
 unsigned char bta_dm_new_link_key_cback(bd_addr_t bd_addr, unsigned char *dev_class,
@@ -1314,13 +1132,12 @@ unsigned char bta_dm_new_link_key_cback(bd_addr_t bd_addr, unsigned char *dev_cl
 
     return 1;
 }
-// --- restored from git history (continued; empty LLM-HARNESS stub spam removed) ---
 
 unsigned char bta_dm_authentication_complete_cback(bd_addr_t bd_addr, unsigned char *dev_class,
-                                                   unsigned char *bd_name, unsigned char success) {
+                                                   unsigned char *bd_name, int result) {
     struct bta_dm_auth_cmpl_t auth_cmpl;
 
-    if (success) {
+    if (result) {
         bdcpy(auth_cmpl.bd_addr, bd_addr);
         memcpy(auth_cmpl.bd_name, bd_name, 0x1f);
         auth_cmpl.bd_name[0x1f] = 0;
@@ -1332,14 +1149,12 @@ unsigned char bta_dm_authentication_complete_cback(bd_addr_t bd_addr, unsigned c
     }
     return 0;
 }
-// from commit 95ad18ac12e1 needle=bta_dm_local_addr_cback
 
 void bta_dm_local_addr_cback(void *addr) {
     if (bta_dm_cb.cback != NULL) {
         bta_dm_cb.cback(0, addr);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_signal_strength
 /* Start/stop periodic signal-strength polling; start=1 kicks the first read. */
 void bta_dm_signal_strength(struct bta_dm_msg *p_data) {
     struct bta_dm_sig_strength_msg_t *d = &p_data->sig_strength;
@@ -1351,9 +1166,8 @@ void bta_dm_signal_strength(struct bta_dm_msg *p_data) {
         bta_sys_stop_timer(&bta_dm_cb.signal_strength_timer);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_signal_strength_timer_cback
 
-void bta_dm_signal_strength_timer_cback(struct bta_dm_timer_t *p_tle) {
+void bta_dm_signal_strength_timer_cback(TIMER_LIST_ENT *p_tle) {
     unsigned char i;
 
     if (bta_dm_cb.signal_strength_mask & 1) {
@@ -1368,12 +1182,11 @@ void bta_dm_signal_strength_timer_cback(struct bta_dm_timer_t *p_tle) {
         }
     }
     if (bta_dm_cb.signal_strength_period != 0) {
-        bta_dm_cb.signal_strength_timer.p_cback = bta_dm_signal_strength_timer_cback;
+        bta_dm_cb.signal_strength_timer.p_cback = (TIMER_CBACK *)&bta_dm_signal_strength_timer_cback;
         bta_sys_start_timer(&bta_dm_cb.signal_strength_timer, 0,
                             bta_dm_cb.signal_strength_period * 1000);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_acl_change_cback
 /* ACL database change callback: forward a BTA_DM_ACL_CHANGE_EVT message
    with the changed address and add/remove flag. */
 void bta_dm_acl_change_cback(bd_addr_t bd_addr, unsigned char *p_dc, unsigned char *p_bdn,
@@ -1388,8 +1201,6 @@ void bta_dm_acl_change_cback(bd_addr_t bd_addr, unsigned char *p_dc, unsigned ch
         bta_sys_sendmsg(p_msg);
     }
 }
-// --- restored from git history (base:gone repo-search) ---
-// from commit e48802b591c4 path=libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c needle=bta_dm_acl_change
 /* ACL up/down: track peer devices; if disable is pending, complete it. */
 void bta_dm_acl_change(struct bta_dm_msg *p_data) {
     union bta_dm_sec_t sec_event;
@@ -1438,7 +1249,7 @@ void bta_dm_acl_change(struct bta_dm_msg *p_data) {
             if (BTM_GetNumAclLinks() == 0) {
                 bta_dm_cb.disable_timer_active = 0;
                 bta_sys_stop_timer(&bta_dm_cb.disable_timer);
-                bta_dm_cb.disable_timer.p_cback = bta_dm_disable_conn_down_timer_cback;
+                bta_dm_cb.disable_timer.p_cback = (TIMER_CBACK *)&bta_dm_disable_conn_down_timer_cback;
                 bta_sys_start_timer(&bta_dm_cb.disable_timer, 0, 1000);
             }
         }
@@ -1447,25 +1258,14 @@ void bta_dm_acl_change(struct bta_dm_msg *p_data) {
         bta_dm_cb.cback(BTA_DM_ACL_DOWN_EVT, &sec_event);
     }
 }
-/* The remainder of the unit: BTM callback adapters (pin/name/key/auth),
-   ACL change, RSSI and link quality, the SDP walk (find_services) and the
-   role-management / compression hooks.  bta_dm_compress_cback is still a
-   stub: its BTA compression state machine was never recovered.  The rest
-   match the retail instruction stream, with any residual register-colour
-   differences recorded per function.
-   === END LOST REGION === */
 
-// --- restored from git history (base:gone); do not expand beyond these functions ---
-// from commit 0183f60318bf needle=bta_dm_disable_conn_down_timer_cback
-
-void bta_dm_disable_conn_down_timer_cback(struct bta_dm_timer_t *p_tle) {
+void bta_dm_disable_conn_down_timer_cback(TIMER_LIST_ENT *p_tle) {
     (void)p_tle;
     bta_dm_cb.cback(1, 0);
 }
-// from commit 95ad18ac12e1 needle=bta_dm_rssi_cback
 /* Target: us-802e3460 (0x6c): RSSI read result callback. Reports
    BTA_DM_SIG_STRENGTH_EVT when the read succeeded. */
-void bta_dm_rssi_cback(struct btm_rssi_results_t *p_rssi) {
+void bta_dm_rssi_cback(tBTM_RSSI_RESULTS *p_rssi) {
     struct bta_dm_sig_strength_t sig_strength;
 
     if (p_rssi->status == 0) {
@@ -1475,11 +1275,10 @@ void bta_dm_rssi_cback(struct btm_rssi_results_t *p_rssi) {
         (*bta_dm_cb.cback)(7, &sig_strength);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_link_quality_cback
 /* Target: us-802e34cc (0x6c): link quality read result callback. Reports
    BTA_DM_SIG_STRENGTH_EVT when the read succeeded. */
 void bta_dm_link_quality_cback(void *p_result) {
-    struct btm_link_quality_results_t *p_lq = (struct btm_link_quality_results_t *)p_result;
+    tBTM_LINK_QUALITY_RESULTS *p_lq = (tBTM_LINK_QUALITY_RESULTS *)p_result;
     struct bta_dm_sig_strength_t sig_strength;
 
     if (p_lq->status == 0) {
@@ -1489,7 +1288,6 @@ void bta_dm_link_quality_cback(void *p_result) {
         bta_dm_cb.cback(7, &sig_strength);
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_l2cap_server_compress_cback
 /* L2CAP server compress callback: look up the peer and allocate compress
    memory via the co layer. Unused client/data pointers are accepted. */
 unsigned char bta_dm_l2cap_server_compress_cback(
@@ -1574,9 +1372,8 @@ void bta_dm_compress_cback(unsigned char action, unsigned char server_id,
         }
     }
 }
-// from commit 95ad18ac12e1 needle=bta_dm_rm_cback
 /* Role-management callback: update peer policy from the RM config table. */
-void bta_dm_rm_cback(int status, unsigned char id, unsigned char app_id,
+void bta_dm_rm_cback(unsigned char status, unsigned char id, unsigned char app_id,
                      bd_addr_t peer_addr) {
     unsigned char *p_cfg;
     unsigned char i;
@@ -1608,17 +1405,16 @@ void bta_dm_keep_acl(struct bta_dm_msg *p_data) {
     bta_dm_cb.keep_acl = (unsigned char)p_data->hdr.layer_specific;
 
     if (bta_dm_cb.keep_acl != 0) {
-        L2CA_SetIdleTimeoutByBdAddr(BT_BD_ANY, 0xffff);
+        L2CA_SetIdleTimeoutByBdAddr((UINT8 *)BT_BD_ANY, 0xffff);
         L2CA_SetIdleTimeout(0, 0xffff, 1);
     } else {
-        L2CA_SetIdleTimeoutByBdAddr(BT_BD_ANY, 2);
+        L2CA_SetIdleTimeoutByBdAddr((UINT8 *)BT_BD_ANY, 2);
         L2CA_SetIdleTimeout(0, 2, 1);
     }
 }
 void bta_dm_immediate_disable(struct bta_dm_msg *p_data) {
     bta_dm_cb.cback(1, NULL);
 }
-// from commit 702909a6fbbd needle=bta_dm_reset_complete
 
 void bta_dm_reset_complete(void) {}
 /* Send an HCI reset: mark reset pending, disable scanning until the reset
@@ -1626,7 +1422,7 @@ void bta_dm_reset_complete(void) {}
 void bta_dm_send_hci_reset(struct bta_dm_msg *p_data) {
     void *p_buf;
 
-    bta_sys_cb[0x7E] = 1;
+    bta_sys_cb.immediate_disable = TRUE;
     p_buf = GKI_getpoolbuf(2);
     if (p_buf != NULL) {
         btsnd_hcic_write_scan_enable(p_buf, 0);
@@ -1668,7 +1464,7 @@ const unsigned int bta_service_id_to_btm_srv_id_lkup_tbl[24] = {
     0x0000002c,
     0x00000000,
 };
-const struct bta_dm_appl_info_t bta_security = {
+const tBTM_APPL_INFO bta_security = {
     bta_dm_authorize_cback,
     bta_dm_pin_cback,
     bta_dm_new_link_key_cback,

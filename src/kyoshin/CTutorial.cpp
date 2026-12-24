@@ -226,7 +226,7 @@ void CTutorial::Tutorial_StartAdvanceAnim() {
 }
 
 /* Advance-animation (0x40) reached the end frame: state 3, visible. */
-__declspec(noinline) void CTutorial::Tutorial_FinishAdvanceAnim() {
+void CTutorial::Tutorial_FinishAdvanceAnim() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
         field_45 = CTutorial::TUTORIAL_STATE_ADVANCED;
         field_47 = 1;
@@ -244,7 +244,7 @@ void CTutorial::Tutorial_StartRewindAnim() {
 }
 
 /* Rewind-animation (0x3C) reached the start frame: state 0, visible. */
-__declspec(noinline) void CTutorial::Tutorial_FinishRewindAnim() {
+void CTutorial::Tutorial_FinishRewindAnim() {
     if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
         field_45 = CTutorial::TUTORIAL_STATE_IDLE;
         field_47 = 1;

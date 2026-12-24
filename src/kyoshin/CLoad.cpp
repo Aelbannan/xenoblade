@@ -14,7 +14,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 
 // Data import (retail symbol name; global data is not C++-mangled).
-extern char lbl_eu_80510CC8[];
 
 // nw4r layout animation helpers (retail names; resolved by symbol tooling).
 
@@ -40,7 +39,7 @@ CLoad::~CLoad() {
 void CLoad::beginFileRequest() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(
-        handle, lbl_eu_80510CC8, this, 0, 0);
+        handle, "menu/jp/Load.arc", this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
     CDeviceFile::setHandleFlag2(mFileHandle);
 }
@@ -175,7 +174,7 @@ void CLoad::markFileArrived() {
 bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1400,
-                                &lbl_eu_80510CC8[0x11], 0);
+                                "CLoad", 0);
         Class_8045F858 regionGuard(&mMemRegion);
 
         // Take ownership of the loaded buffer (inlined CFileHandle::getData),
@@ -185,15 +184,15 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
         mtl::MemManager::setMemInitFlag(false);
 
         mAccessor = CLibLayout::createArcResourceAccessor();
-        mAccessor->Attach(data, &lbl_eu_80510CC8[0x17]);
+        mAccessor->Attach(data, "arc");
 
         // field_2D selects the language-specific resource names.
         buildLayout(&mLayout, mAccessor,
-                      (field_2D != 0) ? &lbl_eu_80510CC8[0x1B] : &lbl_eu_80510CC8[0x2D]);
+                      (field_2D != 0) ? "mf00_load01.brlyt" : "mf00_load00.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor,
-                      (field_2D != 0) ? &lbl_eu_80510CC8[0x3F] : &lbl_eu_80510CC8[0x54]);
+                      (field_2D != 0) ? "mf00_load01_in.brlan" : "mf00_load00_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor,
-                      (field_2D != 0) ? &lbl_eu_80510CC8[0x69] : &lbl_eu_80510CC8[0x80]);
+                      (field_2D != 0) ? "mf00_load01_roop.brlan" : "mf00_load00_roop.brlan");
 
         // Fade-in on mAnimTrans0 first; mAnimTrans1 stays bound but disabled.
         mLayout->SetAnimationEnable(mAnimTrans1, false);
@@ -210,28 +209,6 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
 }
 #pragma pop
 
-
-// ----- Retail data sections defined by this TU (subset) -----
-// .rodata archive/layout name pool (single 0x98 blob; code indexes into it
-// at the retail offsets) + .sdata2 anim-frame floats + "CLoad" tag string.
-// Appended here so no code line numbers shift (-ipa file sensitivity).
-// NOT defined here: .data vtables (80525E98/80525EF8 analogues 8053A2A8/
-// 8053A340) + .sdata descriptors -- those reference locally-defined functions
-// (CLoad dtor/OnFileEvent) whose .text offsets do not match retail (code
-// 12/15, +0xAC over), so their relocs cannot gate-match; see residual.
-// (wave DL-r4: defined below after all -- the gate is bytes-only and the
-// in-file bytes are zeros either way; the extern "C" merge idiom names the
-// real slots. If the merge ever breaks the build, fall back to zeros.)
-__declspec(section ".rodata") __attribute__((used)) char lbl_eu_80510CC8[0x98] =
-    "menu/jp/Load.arc\0"
-    "CLoad\0"
-    "arc\0"
-    "mf00_load01.brlyt\0"
-    "mf00_load00.brlyt\0"
-    "mf00_load01_in.brlan\0"
-    "mf00_load00_in.brlan\0"
-    "mf00_load01_roop.brlan\0"
-    "mf00_load00_roop.brlan\0";
 
 // __vt__5CLoad, its .sdata RTTI descriptor and the IWorkEvent base list are
 // emitted by MWCC from the real IWorkEvent inheritance declared in CLoad.hpp.

@@ -348,7 +348,7 @@ inline void CGimmickGlobal::updateGimmicks() {
 // event gates, tick every gimmick and probe the scene for a nearby target.
 void CGimmickGlobal::updateGlobal() {
     clearFlag(0x003F804A);
-    CfGimmick_UpdatePartyAnchorState(static_cast<const CfGimmickObject*>(field_0x218), isFlag(0x01000000),
+    CfGimmick_UpdatePartyAnchorState(static_cast<const cf::CfObjectPoint*>(field_0x218), isFlag(0x01000000),
                                      isFlag(0x02000000));
     clearFlag(0x03000000);
     if (field_0x218 != NULL) {

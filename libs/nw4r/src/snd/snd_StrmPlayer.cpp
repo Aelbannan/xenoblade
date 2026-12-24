@@ -13,7 +13,8 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-u8 StrmPlayer::sLoadBuffer[LOAD_BUFFER_SIZE];
+// DVD reads write into it: the buffer needs a cache line of its own.
+u8 StrmPlayer::sLoadBuffer[LOAD_BUFFER_SIZE] ALIGN(32);
 OSMutex StrmPlayer::sLoadBufferMutex;
 bool StrmPlayer::sStaticInitFlag;
 

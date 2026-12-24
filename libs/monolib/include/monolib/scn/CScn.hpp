@@ -41,6 +41,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnVirtualLight;
 class CScnLightMan;
 class CScnFogMan;
+class CScnIdMan;
 class CScnTexWorkMan;
 
 // Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
@@ -122,7 +123,7 @@ public:
     CScnCameraMan* mCamWork; //0x068
     CScnTexWorkMan* mTexWorkMan; //0x06C texture-work manager (released by Term)
     CScnFilterMan* mFilterMan; //0x070
-    void* unk74; //0x074 subsystem released by Term
+    CScnIdMan* mIdMan; //0x074
     CScnFogMan* mFogMan; //0x078
     CScnEnvLgtCtrlResList* mLgtCtrl; //0x07C light control (destroyed directly by Term)
     CScnFadeMan* mFadeMan; //0x080

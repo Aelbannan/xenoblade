@@ -33,6 +33,8 @@ typedef struct {
     tHCI_HANDLE_EVENT   *handle_event;
 } tHCI_IF;
 
+extern void bte_hcisu_send(HC_BT_HDR *p_msg, UINT16 event);
+
 extern tHCI_IF *p_hcisu_if;
 extern tHCI_CFG *p_hcisu_cfg;
 

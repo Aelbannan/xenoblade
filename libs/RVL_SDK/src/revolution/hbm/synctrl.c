@@ -105,6 +105,11 @@ typedef struct HBMSYNSYNTH {
     HBMSYNVOICE* voiceTable[16][128];
 } HBMSYNSYNTH;
 
+static inline s32 GetChannelPan(HBMSYNSYNTH* synth, s32 channel)
+{
+    return synth->pan[channel];
+}
+
 // Attenuation for a 7-bit controller value (volume, effects send).
 static inline s32 GetControllerAttenuation(u8 value)
 {
@@ -211,8 +216,8 @@ void __HBMSYNNoteOn(HBMSYNSYNTH* synth, u8 channel, u8 key, u8 velocity)
                     u32 vi = __HBMSYNGetVoiceInput(sv);
                     HBMMIXInitChannel(
                         axVoice, vi,
-                        *(s32*)((u8*)synth + 0xAC + ((u32)channel << 2)) >> 16,
-                        *(u8*)((u8*)synth + 0xEC + channel), fader);
+                        GetChannelPan(synth, channel) >> 16,
+                        synth->ctrl[channel], fader);
                 }
 
                 __HBMSYNSetupSample(sv);

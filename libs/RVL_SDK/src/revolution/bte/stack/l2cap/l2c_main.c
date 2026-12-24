@@ -6,177 +6,31 @@
  *  l2c_init, l2c_rcv_acl_data, process_l2cap_cmd, l2c_process_timeout
  *  and l2c_process_held_packets.
  *
- *  Internal types (normally in l2c_int.h) are declared here with the
- *  retail field offsets, as done in the sibling l2c_csm TU.
- *
  ******************************************************************************/
 
-#define REVOLUTION 1
 
 #include <string.h>
 
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
-#include <revolution/BTE/stack/include/l2c_api.h>
-#include <revolution/BTE/stack/include/l2cdefs.h>
+#include <revolution/BTE/stack/include/btu.h>
+#include <revolution/BTE/stack/btm/btm_int.h>
+#include <revolution/BTE/stack/l2cap/l2c_int.h>
 #include <revolution/BTE/include/bt_trace.h>
 
 /*******************************************************************************
 ** Local constants
 *******************************************************************************/
 
-#ifndef MAX_L2C_CHANNELS
-#define MAX_L2C_CHANNELS    10
-#endif
-
-/* Timer events routed to l2c_process_timeout() by the BTU task. */
-#define BT_EVT_TO_L2C_LNKCTL    2       /* link control (LCB) timer   */
-#define BT_EVT_TO_L2C_CHNL      3       /* channel (CCB) timer        */
-#define BT_EVT_TO_L2C_HOLD      4       /* held ACL packet timer      */
-#define BT_EVT_TO_L2C_INFO_RSP  0x49    /* unused in this build       */
-
 /* Total ACL+L2CAP+HCI overhead subtracted when sizing echo responses. */
 #define L2C_ECHO_OVERHEAD       (L2CAP_PKT_OVERHEAD + L2CAP_CMD_OVERHEAD + 4)
-
-/*******************************************************************************
-** Internal types (retail offsets)
-*******************************************************************************/
-
-/* Events fed to the channel state machine (l2c_csm). */
-enum {
-    L2CEVT_LP_DISCONNECT_IND     = 3,
-    L2CEVT_L2CAP_CONNECT_REQ     = 10,
-    L2CEVT_L2CAP_CONNECT_RSP     = 11,
-    L2CEVT_L2CAP_CONNECT_RSP_PND = 12,
-    L2CEVT_L2CAP_CONNECT_RSP_NEG = 13,
-    L2CEVT_L2CAP_CONFIG_REQ      = 14,
-    L2CEVT_L2CAP_CONFIG_RSP      = 15,
-    L2CEVT_L2CAP_CONFIG_RSP_NEG  = 16,
-    L2CEVT_L2CAP_DISCONNECT_REQ  = 17,
-    L2CEVT_L2CAP_DISCONNECT_RSP  = 18,
-    L2CEVT_L2CAP_DATA            = 19,
-    L2CEVT_TIMEOUT               = 30,
-};
-
-typedef struct t_l2c_linkcb tL2C_LCB;
-typedef struct t_l2c_rcb tL2C_RCB;
-
-/* Link control block - only the fields referenced by this TU. */
-struct t_l2c_linkcb {
-    UINT8   pad00[0x28];
-    UINT16  handle;                 /* 0x28 */
-    UINT8   pad2A[0x54 - 0x2A];
-    tL2CA_ECHO_RSP_CB *p_echo_cb;   /* 0x54 */
-};
-
-/* Channel control block - size must be 0x7C (ccb_pool element size). */
-typedef struct t_l2c_ccb {
-    BOOLEAN             in_use;         /* 0x00 */
-    UINT8               pad01[3];       /* 0x01 */
-    UINT32              chnl_state;     /* 0x04 */
-    struct t_l2c_ccb   *p_next_ccb;     /* 0x08 */
-    struct t_l2c_ccb   *p_prev_ccb;     /* 0x0C */
-    tL2C_LCB           *p_lcb;          /* 0x10 */
-    UINT16              local_cid;      /* 0x14 */
-    UINT16              remote_cid;     /* 0x16 */
-    TIMER_LIST_ENT      timer_entry;    /* 0x18 */
-    tL2C_RCB           *p_rcb;          /* 0x30 */
-    UINT8               config_done;    /* 0x34 */
-    UINT8               local_id;       /* 0x35 */
-    UINT8               remote_id;      /* 0x36 */
-    UINT8               pad37[0x7C - 0x37];
-} tL2C_CCB;
-
-/* Parsed configuration options passed to the CSM config events. */
-typedef struct {
-    UINT16          result;             /* 0x00 */
-    BOOLEAN         mtu_present;        /* 0x02 */
-    UINT8           pad03;              /* 0x03 */
-    UINT16          mtu;                /* 0x04 */
-    BOOLEAN         qos_present;        /* 0x06 */
-    UINT8           pad07;              /* 0x07 */
-    FLOW_SPEC       qos;                /* 0x08 (24 bytes) */
-    BOOLEAN         flush_to_present;   /* 0x20 */
-    UINT8           pad21;              /* 0x21 */
-    UINT16          flush_to;           /* 0x22 */
-    BOOLEAN         fcr_present;        /* 0x24 */
-    UINT8           pad25;              /* 0x25 */
-    tL2CAP_FCR_OPTS fcr;                /* 0x26 (10 bytes) */
-    UINT8           pad30[8];           /* 0x30 */
-    UINT16          flags;              /* 0x38 */
-} tL2C_CFG_INFO;
-
-/* Connection event data passed to the CSM connect/disconnect events. */
-typedef struct {
-    UINT8   bd_addr[6];                 /* 0x00 */
-    UINT16  handle;                     /* 0x06 */
-    UINT16  psm;                        /* 0x08 */
-    UINT16  result;                     /* 0x0A */
-    UINT16  status;                     /* 0x0C */
-    UINT16  rcid;                       /* 0x0E */
-} tL2C_CONN_INFO;                       /* 0x10 */
-
-/* L2CAP global control block (global `l2cb`, size 0x7E8). */
-typedef struct {
-    UINT8           l2cap_trace_level;              /* 0x000 */
-    UINT8           is_register;                    /* 0x001 */
-    UINT8           pad002[2];                      /* 0x002 */
-    UINT8           lcb_pool[0x174];                /* 0x004 (3 LCBs x 0x7C) */
-    tL2C_CCB        ccb_pool[MAX_L2C_CHANNELS];     /* 0x178 (10 CCBs x 0x7C) */
-    UINT8           pad650[0x7B0 - 0x650];          /* 0x650 (RCB pool, etc.) */
-    tL2C_CCB       *p_free_ccb_first;               /* 0x7B0 */
-    tL2C_CCB       *p_free_ccb_last;                /* 0x7B4 */
-    UINT16          num_links;                      /* 0x7B8 */
-    UINT16          idle_timeout;                   /* 0x7BA */
-    void           *round_robin_ccb;                /* 0x7BC */
-    BUFFER_Q        hold_q;                         /* 0x7C0 */
-    TIMER_LIST_ENT  hold_timer;                     /* 0x7CC */
-    UINT32          pad7E4;                         /* 0x7E4 */
-} tL2C_CB;
-
-/* BTU control block - retail layout differs from btu.h; only the field
-** used by this TU is needed, at offset 0x7E. */
-typedef struct {
-    UINT8   pad00[0x7E];
-    UINT16  hcit_acl_pkt_size;          /* 0x7E */
-} tBTU_CB;
-
-/*******************************************************************************
-** Globals and external references
-*******************************************************************************/
 
 /* Retail defines l2cb here (l2c_main.o .bss, 0x7E8 bytes, align 8); every
  * other l2cap TU references it extern. */
 tL2C_CB l2cb;
-extern tBTU_CB btu_cb;
-
-extern tL2C_LCB *l2cu_find_lcb_by_handle(UINT16 handle);
-extern tL2C_CCB *l2cu_find_ccb_by_cid(tL2C_LCB *p_lcb, UINT16 cid);
-extern tL2C_RCB *l2cu_find_rcb_by_psm(UINT16 psm);
-extern tL2C_CCB *l2cu_allocate_ccb(tL2C_LCB *p_lcb);
-extern void l2cu_reject_connection(tL2C_LCB *p_lcb, UINT16 src_cid, UINT8 rem_id,
-                                   UINT16 reason);
-extern void l2cu_send_peer_cmd_reject(tL2C_LCB *p_lcb, UINT8 reason, UINT8 rem_id,
-                                      UINT16 local_cid, UINT16 remote_cid);
-extern void l2cu_send_peer_config_rej(tL2C_CCB *p_ccb, UINT8 *p_data,
-                                      UINT16 data_len, UINT16 rej_len);
-extern void l2cu_send_peer_disc_rsp(tL2C_LCB *p_lcb, UINT8 rem_id,
-                                    UINT16 local_cid, UINT16 remote_cid);
-extern void l2cu_send_peer_echo_rsp(tL2C_LCB *p_lcb, UINT8 rem_id,
-                                    UINT8 *p_data, UINT16 data_len);
-extern void l2cu_send_peer_info_rsp(tL2C_LCB *p_lcb, UINT8 rem_id, UINT16 info_type);
-
-extern BOOLEAN btm_sec_is_bonding(UINT16 handle);
-
-extern void l2c_link_timeout(tL2C_LCB *p_lcb);
-extern void l2c_csm_execute(tL2C_CCB *p_ccb, UINT16 event, void *p_data);
-
-extern void btu_start_timer(TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout);
-extern void btu_stop_timer(TIMER_LIST_ENT *p_tle);
 
 void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len);
-void l2c_process_held_packets(BOOLEAN timed_out);
 
 /*******************************************************************************
 **
@@ -192,14 +46,14 @@ void l2c_init(void)
 
     memset(&l2cb, 0, sizeof(tL2C_CB));
 
-    for (i = 0; i < MAX_L2C_CHANNELS - 1; i++)
+    for (i = 0; i < L2CAP_MAX_CHANNELS - 1; i++)
     {
         l2cb.ccb_pool[i].p_next_ccb = &l2cb.ccb_pool[i + 1];
     }
 
     l2cb.p_free_ccb_first  = &l2cb.ccb_pool[0];
-    l2cb.p_free_ccb_last   = &l2cb.ccb_pool[MAX_L2C_CHANNELS - 1];
-    l2cb.is_register       = FALSE;
+    l2cb.p_free_ccb_last   = &l2cb.ccb_pool[L2CAP_MAX_CHANNELS - 1];
+    l2cb.desire_role       = FALSE;
     l2cb.idle_timeout      = 2;
     l2cb.l2cap_trace_level = 0;
 }
@@ -253,14 +107,14 @@ void l2c_rcv_acl_data(BT_HDR *p_msg)
         {
             L2CAP_TRACE_WARNING5(
                 "L2CAP - holding ACL for unknown handle:%d ls:%d cid:%d opcode:%d cur count:%d",
-                handle, p_msg->layer_specific, cid, opcode, l2cb.hold_q.count);
+                handle, p_msg->layer_specific, cid, opcode, l2cb.rcv_hold_q.count);
 
             p_msg->layer_specific = 2;
-            GKI_enqueue(&l2cb.hold_q, p_msg);
+            GKI_enqueue(&l2cb.rcv_hold_q, p_msg);
 
-            if (l2cb.hold_q.count == 1)
+            if (l2cb.rcv_hold_q.count == 1)
             {
-                btu_start_timer(&l2cb.hold_timer, BT_EVT_TO_L2C_HOLD, 1);
+                btu_start_timer(&l2cb.rcv_hold_tle, BTU_TTYPE_L2CAP_HOLD, 1);
             }
             return;
         }
@@ -347,7 +201,7 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
     tL2C_CCB       *p_ccb;
     tL2C_RCB       *p_rcb;
     tL2C_CONN_INFO  conn_info;
-    tL2C_CFG_INFO   cfg_info;
+    tL2CAP_CFG_INFO   cfg_info;
     UINT16          rej_reason;
     UINT16          rej_mtu;
     UINT16          lcid;
@@ -447,15 +301,15 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_CONN_RSP:
         {
-            STREAM_TO_UINT16(conn_info.rcid, p);
+            STREAM_TO_UINT16(conn_info.remote_cid, p);
             STREAM_TO_UINT16(src_cid, p);
-            STREAM_TO_UINT16(conn_info.result, p);
-            STREAM_TO_UINT16(conn_info.status, p);
+            STREAM_TO_UINT16(conn_info.l2cap_result, p);
+            STREAM_TO_UINT16(conn_info.l2cap_status, p);
 
             if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, src_cid)) == NULL)
             {
                 L2CAP_TRACE_WARNING2("L2CAP - no CCB for conn rsp, LCID: %d RCID: %d",
-                                     src_cid, conn_info.rcid);
+                                     src_cid, conn_info.remote_cid);
                 break;
             }
 
@@ -466,11 +320,11 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
                 break;
             }
 
-            if (conn_info.result == L2CAP_CONN_OK)
+            if (conn_info.l2cap_result == L2CAP_CONN_OK)
             {
                 l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_RSP, &conn_info);
             }
-            else if (conn_info.result == L2CAP_CONN_PENDING)
+            else if (conn_info.l2cap_result == L2CAP_CONN_PENDING)
             {
                 l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_RSP_PND, &conn_info);
             }
@@ -691,11 +545,11 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
             break;
 
         case L2CAP_CMD_ECHO_RSP:
-            if (p_lcb->p_echo_cb != NULL)
+            if (p_lcb->p_echo_rsp_cb != NULL)
             {
-                tL2CA_ECHO_RSP_CB *p_cb = p_lcb->p_echo_cb;
+                tL2CA_ECHO_RSP_CB *p_cb = p_lcb->p_echo_rsp_cb;
 
-                p_lcb->p_echo_cb = NULL;
+                p_lcb->p_echo_rsp_cb = NULL;
                 (*p_cb)(L2CAP_PING_RESULT_OK);
             }
             break;
@@ -728,19 +582,19 @@ void l2c_process_timeout(TIMER_LIST_ENT *p_tle)
 {
     switch (p_tle->event)
     {
-    case BT_EVT_TO_L2C_LNKCTL:
+    case BTU_TTYPE_L2CAP_LINK:
         l2c_link_timeout((tL2C_LCB *)p_tle->param);
         break;
 
-    case BT_EVT_TO_L2C_CHNL:
+    case BTU_TTYPE_L2CAP_CHNL:
         l2c_csm_execute((tL2C_CCB *)p_tle->param, L2CEVT_TIMEOUT, NULL);
         break;
 
-    case BT_EVT_TO_L2C_HOLD:
+    case BTU_TTYPE_L2CAP_HOLD:
         l2c_process_held_packets(TRUE);
         break;
 
-    case BT_EVT_TO_L2C_INFO_RSP:
+    case 0x49:
         break;
 
     default:
@@ -760,7 +614,7 @@ void l2c_process_held_packets(BOOLEAN timed_out)
 {
     BT_HDR   *p_buf;
     BT_HDR   *p_next;
-    BUFFER_Q *p_hold_q = &l2cb.hold_q;
+    BUFFER_Q *p_hold_q = &l2cb.rcv_hold_q;
 
     if (p_hold_q->count == 0)
     {
@@ -769,7 +623,7 @@ void l2c_process_held_packets(BOOLEAN timed_out)
 
     if (!timed_out)
     {
-        btu_stop_timer(&l2cb.hold_timer);
+        btu_stop_timer(&l2cb.rcv_hold_tle);
         L2CAP_TRACE_WARNING0("L2CAP HOLD CONTINUE");
     }
     else
@@ -795,6 +649,6 @@ void l2c_process_held_packets(BOOLEAN timed_out)
 
     if (p_hold_q->count != 0)
     {
-        btu_start_timer(&l2cb.hold_timer, BT_EVT_TO_L2C_HOLD, 1);
+        btu_start_timer(&l2cb.rcv_hold_tle, BTU_TTYPE_L2CAP_HOLD, 1);
     }
 }

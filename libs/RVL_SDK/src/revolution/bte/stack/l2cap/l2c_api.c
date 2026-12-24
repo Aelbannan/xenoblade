@@ -1,138 +1,21 @@
 // L2CAP API functions - RVL retail slice.
 // High-level C reconstruction of the Broadcom BTE l2c_api module.
 
-#define REVOLUTION 1
 
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
 #include <string.h>
 
-#include <revolution/BTE/stack/include/l2c_api.h>
-#include <revolution/BTE/stack/include/l2cdefs.h>
+#include <revolution/BTE/stack/include/btu.h>
+#include <revolution/BTE/stack/l2cap/l2c_int.h>
 #include <revolution/BTE/include/bt_trace.h>
-
-/* Link pool size in the retail l2cb. */
-#define L2C_MAX_LINKS               4
-
-/* Link states in the retail L2CAP control block. */
-typedef enum {
-    LST_DISCONNECTED,
-    LST_CONNECTING,
-    LST_CONNECT_HOLDING,
-    LST_CONNECTING_WAIT_SWITCH,
-    LST_CONNECTED,
-    LST_DISCONNECTING
-} tL2C_LINK_STATE;
-
-/*******************************************************************************
- * Internal types (normally in l2c_int.h, inlined here for this TU)
- ******************************************************************************/
-
-/* Link control block (size 0x5C) - only the fields referenced by this TU. */
-typedef struct t_l2c_linkcb tL2C_LCB;
-typedef struct t_l2c_rcb    tL2C_RCB;
-
-struct t_l2c_linkcb {
-    BOOLEAN       in_use;                     /* 0x00 */
-    UINT8         pad01[3];                   /* 0x01 */
-    tL2C_LINK_STATE link_state;               /* 0x04 */
-    UINT8         pad08[0x41 - 0x08];         /* 0x08..0x40 */
-    BOOLEAN       cong_sent;                  /* 0x41 */
-    UINT8         pad42[0x58 - 0x42];         /* 0x42..0x57 */
-    UINT16        idle_timeout;               /* 0x58 */
-    UINT8         pad5A[0x5C - 0x5A];         /* 0x5A..0x5B */
-};
-
-/* Retail tL2CAP_APPL_INFO holds 10 callback pointers (0x28 bytes); the
- * header extends it with pL2CA_TxComplete_Cb (0x2C).  The retail Register
- * copies only the first 10. */
-typedef struct {
-    void (*cb[10])(void);
-} tL2C_APPL_INFO10;
-
-/* Registration control block - one per registered PSM (size 0x2C). */
-struct t_l2c_rcb {
-    BOOLEAN        in_use;      /* 0x00 */
-    UINT8          pad01;       /* 0x01 */
-    UINT16         psm;         /* 0x02 */
-    tL2C_APPL_INFO10 api;       /* 0x04: application callbacks (10) */
-};
-
-/* Channel control block - only the fields referenced by this TU. */
-typedef struct t_l2c_ccb {
-    UINT8     pad00[0x10];
-    tL2C_LCB *p_lcb;                         /* 0x10 */
-    UINT16    local_cid;                     /* 0x14 */
-    UINT16    pad16;                         /* 0x16 */
-    UINT8     pad18[0x30 - 0x18];            /* 0x18..0x2F */
-    tL2C_RCB *p_rcb;                         /* 0x30 */
-    UINT8     pad34[0x36 - 0x34];            /* 0x34..0x35 */
-    UINT8     remote_id;                     /* 0x36 */
-    UINT8     pad37[0x3A - 0x37];            /* 0x37..0x39 */
-    UINT16    out_mtu;                       /* 0x3A */
-    UINT8     pad3C[0x7C - 0x3C];            /* 0x3C..0x7B */
-} tL2C_CCB;
-
-/* Connection confirmation info passed to the channel state machine. */
-typedef struct {
-    BD_ADDR bd_addr;      /* 0x00 */
-    UINT8   status;       /* 0x06 */
-    UINT8   pad07;        /* 0x07 */
-    UINT16  psm;          /* 0x08 */
-    UINT16  l2cap_result; /* 0x0A */
-    UINT16  l2cap_status; /* 0x0C */
-    UINT16  remote_cid;   /* 0x0E */
-} tL2C_CONN_INFO;
-
-/* L2CAP control block (global `l2cb`). Only the fields referenced here are
- * named; the rest is opaque padding (must stay > 8 bytes so MWCC does not
- * treat `l2cb` as small data - retail references it via lis/@l, not @sda21). */
-typedef struct {
-    UINT8   l2cap_trace_level;              /* 0x000 */
-    UINT8   pad001[0x008 - 0x001];          /* 0x001..0x007 */
-    tL2C_LCB lcb_pool[L2C_MAX_LINKS];        /* 0x008..0x177 (4 x 0x5C) */
-    UINT8   pad178[0x7BA - 0x178];          /* 0x178..0x7B9 */
-    UINT16  idle_timeout;                   /* 0x7BA */
-    UINT8   pad7BC[0x800 - 0x7BC];          /* 0x7BC..0x7FF */
-} tL2C_CB;
-
-/*******************************************************************************
- * External references
- ******************************************************************************/
-
-extern tL2C_CB l2cb;
-
-extern tL2C_RCB *l2cu_find_rcb_by_psm (UINT16 psm);
-extern tL2C_RCB *l2cu_allocate_rcb (UINT16 psm);
-extern void      l2cu_release_rcb (tL2C_RCB *p_rcb);
-extern tL2C_CCB *l2cu_find_ccb_by_cid (tL2C_LCB *p_lcb, UINT16 cid);
-extern tL2C_LCB *l2cu_find_lcb_by_bd_addr (BD_ADDR p_bd_addr);
-extern tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr);
-extern tL2C_CCB *l2cu_allocate_ccb (tL2C_LCB *p_lcb);
-extern BOOLEAN   l2cu_create_conn (tL2C_LCB *p_lcb);
-extern BOOLEAN   BTM_IsDeviceUp (void);
-extern void      l2c_csm_execute (tL2C_CCB *p_ccb, UINT16 event, void *p_data);
-
-/* All-zero BD address (small-data const in the retail image). */
-extern const unsigned char BT_BD_ANY[BD_ADDR_LEN];
-
-/* Events fed to the channel state machine. */
-#define L2CEVT_L2CA_CONNECT_REQ     20
-#define L2CEVT_L2CA_CONNECT_RSP     21
-#define L2CEVT_L2CA_CONNECT_RSP_NEG 22
-#define L2CEVT_L2CA_CONFIG_REQ      23
-#define L2CEVT_L2CA_CONFIG_RSP      24
-#define L2CEVT_L2CA_CONFIG_RSP_NEG  25
-#define L2CEVT_L2CA_DISCONNECT_REQ  26
-#define L2CEVT_L2CA_DISCONNECT_RSP  27
-#define L2CEVT_L2CA_DATA_WRITE      29
 
 /*******************************************************************************
  * L2CAP API entry points
  ******************************************************************************/
 
-UINT16 L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info)
+BOOLEAN L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info)
 {
     tL2C_RCB *p_rcb;
 
@@ -164,7 +47,7 @@ UINT16 L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info)
         }
     }
 
-    p_rcb->api = *(tL2C_APPL_INFO10 *)p_cb_info;
+    p_rcb->api = *p_cb_info;
 
     return (TRUE);
 }
@@ -411,7 +294,7 @@ UINT8 L2CA_DataWrite (UINT16 cid, BT_HDR *p_data)
     {
         l2c_csm_execute (p_ccb, L2CEVT_L2CA_DATA_WRITE, p_data);
 
-        if (p_ccb->p_lcb->cong_sent)
+        if (p_ccb->p_lcb->is_congested)
             return (L2CAP_DW_CONGESTED);
     }
     else
@@ -493,7 +376,7 @@ BOOLEAN L2CA_SetIdleTimeoutByBdAddr (BD_ADDR bd_addr, UINT16 timeout)
         int xx;
         tL2C_LCB *p_lcb = &l2cb.lcb_pool[0];
 
-        for (xx = 0; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
         {
             if (p_lcb->in_use && (p_lcb->link_state == LST_CONNECTED))
             {

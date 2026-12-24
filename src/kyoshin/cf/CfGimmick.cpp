@@ -34,7 +34,7 @@ ml::CVec3 gGimmickAnchorPoint;
 int gGimmickPartySlotState[10];
 char gGimmickMessageBuffer[128];
 f32 gGimmickFixedRotationAngle;
-const CfGimmickObject* gGimmickPartyId;
+const cf::CfObjectPoint* gGimmickPartyId;
 u32 gGimmickSelectedRow;
 u32 gGimmickPartyFlags;
 u16 gGimmickInitFlags;
@@ -173,7 +173,7 @@ void cf::CfGimmick::StopManagedSound() {
 // Party-feature state update: re-anchor the gimmick reference point to the
 // player's target-map position (or clear it when no player is loaded), and
 // set the party/kicking flag bits.  Called on party joins/leaves.
-void CfGimmick_UpdatePartyAnchorState(const CfGimmickObject* partyId, s32 flagA, s32 flagB) {
+void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flagA, s32 flagB) {
     gGimmickPartyFlags = 0;
 
     // Ground-height gate: while the stage base height is above zero, record
@@ -369,7 +369,7 @@ void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id 
 // guarded section).  The scaled angle is recomputed per Sin/Cos call (no
 // local) to match retail's caller-saved FPR budget (f29-f31 only).
 int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, const CfGimmickObject* partyId) {
+                  const f32* ang, const cf::CfObjectPoint* partyId) {
     // Party-scoped guard: with the party bits set, the loaded-party flag
     // and a matching nonzero party id are required to proceed.
     if (mask & 0x21) {
@@ -439,7 +439,7 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
 // the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
 // the players are scanned.
 int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, const CfGimmickObject* partyId) {
+                  const f32* ang, const cf::CfObjectPoint* partyId) {
     int i;
     int partyValid = 0;
     if (mask & 0x21) {
@@ -645,23 +645,23 @@ int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
 // Spawn a gimmick object, name it (truncating over-long names into a fixed
 // 0x20 buffer), activate it, reposition it above the given point, and return
 // it.  Returns 0 if allocation fails.
-CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
+cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     char buf[0x40];
-    CfGimmickObject* obj = static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
+    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
     if (obj != 0) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
             buf[0x1F] = 0;
-            ObjPoint_SetName_13FC(static_cast<cf::CfObjectPoint*>(static_cast<cf::CfObject*>(obj)), buf, other);
+            ObjPoint_SetName_13FC(obj, buf, other);
         } else {
-            ObjPoint_SetName_13FC(static_cast<cf::CfObjectPoint*>(static_cast<cf::CfObject*>(obj)), name, other);
+            ObjPoint_SetName_13FC(obj, name, other);
         }
 
         // Activate, then reposition the object above the requested point.
         obj->setPointEnabled(1);
         ml::CVec3 pos(point->x, 1.5f + point->y, point->z);
-        obj->setPos(&pos);
-        obj->field_90 = 1;
+        obj->CfObject_setMoveTargetVec(&pos);
+        obj->mFlag90 = 1;
         return obj;
     }
     return 0;
@@ -771,8 +771,8 @@ field_00 = CfGimmick_SpawnNamedObject(name, arg7, point);
 // CfGimmick::checkPartyIdLoaded(dirID-cached check) - takes (this, arg); retail keeps the loaded
 // party-id table value in r3 and the caller arg in r4, and shares one return-0
 // epilogue for both guard failures (beq to a common block).
-int CfGimmick::checkPartyIdLoaded(const CfGimmickObject* arg) {
-    const CfGimmickObject* a = gGimmickPartyId;
+int CfGimmick::checkPartyIdLoaded(const cf::CfObjectPoint* arg) {
+    const cf::CfObjectPoint* a = gGimmickPartyId;
     if (a != 0 && (gGimmickPartyFlags & 1u) != 0) {
         return arg == a;
     }

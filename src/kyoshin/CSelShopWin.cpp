@@ -135,8 +135,6 @@ extern "C" nw4r::math::VEC3 getShopWinPanePos(CSelShopWin* window, int idx) {
 }
 #pragma pop
 
-#pragma push
-#pragma auto_inline off
 void CSelShopWin::advanceShopWinOpen() {
     float f = 1.0f;
     if (advanceAnimTransform(this->mAnimTransform, f) != 0) {
@@ -153,15 +151,12 @@ void CSelShopWin::rewindShopWinClose() {
     }
 }
 
-// Retail reaches this through a `bl` (reloc at OnFileEvent+0x3a4), so the
-// definition sits in the same out-of-line region as the two anim steps above.
 void CSelShopWin::markShopWinBuilt() {
     if (mLayout != 0) {
         mIsLoaded = 1;
         mIsLayoutBuilt = 1;
     }
 }
-#pragma pop
 
 /* -O4,s shape: retail saves r29-r31 via _savegpr_29/_restgpr_29 helpers. */
 #pragma push

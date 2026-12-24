@@ -6,7 +6,8 @@
 #include "kyoshin/cf/CMcaFile.hpp"
 #include "monolib/scn/CScn.hpp"
 
-struct McaHeadView { u8 magic[4]; u32 dataOff; };
+// Header of an .mca file (name-guess).
+struct McaFileHeader { u8 magic[4]; u32 dataOff; };
 CMcaFile::CMcaFile(u8* data) {
     mFlag = 0;
     mData = data;
@@ -14,7 +15,7 @@ CMcaFile::CMcaFile(u8* data) {
 
     if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
         mFlag = 1;
-        mDataAdj = data + ((McaHeadView*)data)->dataOff;
+        mDataAdj = data + ((McaFileHeader*)data)->dataOff;
     }
 }
 
@@ -32,7 +33,7 @@ extern "C" CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
 
     if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
         hasMagic = 1;
-        dataAdj = data + ((McaHeadView*)data)->dataOff;
+        dataAdj = data + ((McaFileHeader*)data)->dataOff;
     }
 
     if (hasMagic != 0) {

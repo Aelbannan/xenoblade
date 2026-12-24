@@ -25,8 +25,7 @@ using namespace ml;
 // ---------------------------------------------------------------------------
 
 // .rodata: effect-slot table + VM command names + shared message strings.
-__declspec(section ".rodata") __attribute__((aligned(8))) __attribute__((used))
-CfSlotTable pluginTrustEffectSlots = {{0x00000010u, 0x00100000u, 0x00200000u}};
+const CfSlotTable pluginTrustEffectSlots = {{0x00000010u, 0x00100000u, 0x00200000u}};
 
 
 void ui_mesGetArts(VMThread* pThread) {
@@ -107,8 +106,6 @@ int fadeOut_1(VMThread* pThread) {
     return 0;
 }
 // .data: VM plugin command table (38 name/function pairs + null terminator).
-// First table carries aligned(8) for the section alignment.
-__declspec(section ".data") __attribute__((aligned(8))) __attribute__((used))
 const void* pluginCommandTable[76] = {
     (const void*)"winTalk", (const void*)winTalk,
     (const void*)"pcTalk", (const void*)pcTalk,

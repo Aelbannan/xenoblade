@@ -6,10 +6,12 @@ Fixture-only; the real link is never run here.
 from __future__ import annotations
 
 import io
+import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from tools.coop import link_gate as lg
 
@@ -63,9 +65,43 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(out["counts"], {"multiply_defined": 1, "sda_reloc": 0, "elf_internal": 0})
         self.assertEqual(out["symbols_dupes"], BASE["symbols_dupes"])
 
-    def test_sha1_gate_inactive_until_zero_missing(self):
-        self.assertFalse(lg.sha1_gate_active(BASE))
-        self.assertTrue(lg.sha1_gate_active(cur(missing=[])))
+    def test_sha1_gate_needs_no_missing_name_and_no_unfinished_unit(self):
+        self.assertFalse(lg.sha1_gate_active(BASE, []))
+        self.assertFalse(lg.sha1_gate_active(BASE, ["main/a"]))
+        self.assertFalse(lg.sha1_gate_active(cur(missing=[]), ["main/a"]))
+        self.assertTrue(lg.sha1_gate_active(cur(missing=[]), []))
+
+    def test_unfinished_units(self):
+        units = [
+            {"name": "main/done", "metadata": {"complete": True}},
+            {"name": "main/open", "metadata": {"complete": False}},
+            {"name": "main/auto_bss", "metadata": {"auto_generated": True}},
+            {"name": "main/bare"},
+        ]
+        self.assertEqual(lg.unfinished_units({"units": units}), ["main/open", "main/auto_bss", "main/bare"])
+        self.assertEqual(lg.unfinished_units({"units": units[:1]}), [])
+
+    def test_gate_checks_the_hash_only_when_active(self):
+        clean = cur(missing=[], multiply_defined_names=[], symbols_dupes=[],
+                    counts={"multiply_defined": 0, "sda_reloc": 0, "elf_internal": 0})
+        for complete, checked in ((False, 0), (True, 1)):
+            with self.subTest(complete=complete), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "build/us").mkdir(parents=True)
+                (root / "objdiff.json").write_text(json.dumps(
+                    {"units": [{"name": "main/u", "metadata": {"complete": complete}}]}))
+                baseline = root / "baseline.json"
+                lg.write_baseline(clean, baseline)
+                result = {k: v for k, v in clean.items() if k != "symbols_dupes"}
+                out = io.StringIO()
+                with mock.patch.multiple(lg, ROOT=root, BASELINE=baseline,
+                                         load_baseline=lambda: json.loads(baseline.read_text()),
+                                         check_symbols_dupes=lambda: [],
+                                         run_link=lambda region: (dict(result), "LINK build/us/main.elf", 0)), \
+                        mock.patch.object(lg, "check_sha1", return_value=["build.sha1 mismatch"]) as sha1, \
+                        redirect_stdout(out), redirect_stderr(out):
+                    rc = lg.gate("us", False, False, lambda fn: fn())
+                self.assertEqual((sha1.call_count, rc), (checked, checked), out.getvalue())
 
 
 class LogParseTest(unittest.TestCase):

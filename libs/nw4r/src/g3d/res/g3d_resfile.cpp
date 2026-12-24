@@ -1,17 +1,17 @@
 #include <nw4r/g3d.h>
 
 
-nw4r::g3d::ResNameData27 sResMdlName ALIGN(8) __attribute__((used)) = {14, "3DModels(NW4R)"};
-nw4r::g3d::ResNameData27 sResPlttName ALIGN(8) __attribute__((used)) = {14, "Palettes(NW4R)"};
-nw4r::g3d::ResNameData27 sResTexName ALIGN(8) __attribute__((used)) = {14, "Textures(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmChrName ALIGN(8) __attribute__((used)) = {12, "AnmChr(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmVisName ALIGN(8) __attribute__((used)) = {12, "AnmVis(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmClrName ALIGN(8) __attribute__((used)) = {12, "AnmClr(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmTexPatName ALIGN(8) __attribute__((used)) = {15, "AnmTexPat(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmTexSrtName ALIGN(8) __attribute__((used)) = {15, "AnmTexSrt(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmShpName ALIGN(8) __attribute__((used)) = {12, "AnmShp(NW4R)"};
-nw4r::g3d::ResNameData27 sResAnmScnName ALIGN(8) __attribute__((used)) = {12, "AnmScn(NW4R)"};
-nw4r::g3d::ResNameData27 sResExternalName ALIGN(8) __attribute__((used)) = {8, "External"};
+nw4r::g3d::ResNameData27 sResMdlName ALIGN(32) __attribute__((used)) = {14, "3DModels(NW4R)"};
+nw4r::g3d::ResNameData27 sResPlttName ALIGN(32) __attribute__((used)) = {14, "Palettes(NW4R)"};
+nw4r::g3d::ResNameData27 sResTexName ALIGN(32) __attribute__((used)) = {14, "Textures(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmChrName ALIGN(32) __attribute__((used)) = {12, "AnmChr(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmVisName ALIGN(32) __attribute__((used)) = {12, "AnmVis(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmClrName ALIGN(32) __attribute__((used)) = {12, "AnmClr(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmTexPatName ALIGN(32) __attribute__((used)) = {15, "AnmTexPat(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmTexSrtName ALIGN(32) __attribute__((used)) = {15, "AnmTexSrt(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmShpName ALIGN(32) __attribute__((used)) = {12, "AnmShp(NW4R)"};
+nw4r::g3d::ResNameData27 sResAnmScnName ALIGN(32) __attribute__((used)) = {12, "AnmScn(NW4R)"};
+nw4r::g3d::ResNameData27 sResExternalName ALIGN(32) __attribute__((used)) = {8, "External"};
 
 namespace nw4r {
 namespace g3d {

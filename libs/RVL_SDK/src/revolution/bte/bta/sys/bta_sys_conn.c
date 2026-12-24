@@ -1,22 +1,7 @@
 // High-level C reconstruction of bta_sys_conn.c
 // BTA system connection state notification
 
-#include "revolution/bte/bta/sys/bta_sys.h"
-
-/* bta_sys_cb is a BSS global (0x8C bytes) defined in another TU.
- * Layout at the offsets used by this file:
- *   0x80: rm_register callback   (tBTA_SYS_CONN_CBACK*)
- *   0x84: pm_register callback   (tBTA_SYS_CONN_CBACK*)
- *   0x88: compress_register callback (tBTA_SYS_CONN_CBACK*)
- */
-typedef struct {
-    UINT8 _pad[0x80];
-    tBTA_SYS_CONN_CBACK *rm_cback;
-    tBTA_SYS_CONN_CBACK *pm_cback;
-    tBTA_SYS_CONN_CBACK *compress_cback;
-} tBTA_SYS_CONN_CB;
-
-extern tBTA_SYS_CONN_CB bta_sys_cb;
+#include "revolution/bte/bta/sys/bta_sys_int.h"
 
 void bta_sys_rm_register(tBTA_SYS_CONN_CBACK *p_cback)
 {

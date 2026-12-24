@@ -52,14 +52,8 @@ u8 __HBMSEQMidiEventLength[128] = {
     0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-/* .bss state owned by this unit in the retail DOL (retail .bss is 0x20
-   bytes: sequence list head + init flag + 0x18 gap padding). */
 HBMSEQSEQUENCE *__HBMSEQSequenceList;
 static u32 __init;
-
-/* Dead 0x18 allocation the retail homebutton lib keeps in .bss (unreferenced
-   gap_eu_805CAD28); defined so section sizes match. */
-u8 gap_eu_805CAD28[0x18];
 
 extern "C" void HBMSYNMidiInput(void *syn, const u8 *data);
 extern "C" void HBMSYNInitSynth(void *syn, u32 config, u32 p3, u32 p4);

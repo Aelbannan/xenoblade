@@ -7750,3 +7750,18 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - In doubt, supported by generated code only: `CException::create` with the view id, `hasHistory` and `addHistory` in CViewRoot, `getContent`, and the local `queue` reference (weakest).
 - encodeScrambleSub: git history, compiler version and about 1000 forms ruled out. Nearest is a carry loop (13 differences, 4 bytes too long).
 - Leads: STRIP::build 370 to 361 with pointer walks. LODMemMan is out of retail's function order.
+
+## 2026-12-24: Bluetooth types, labels as literals, tail rule (w2 201-208)
+
+- `tBTM_CB` is one real type with retail's layout (0x27C4); the seven per-file views are gone, and the same was done for l2cap, HID host, ptim and bta_sys. `-DREVOLUTION=1` selects the
+  Wii settings. `__arraydtor$6217` in snd_SoundPlayer counts named parameters of these headers: it proves the total, not the exact declarations that were added.
+- Finished Bluetooth units and wenc were built without `-func_align 4`, which shifted .text by 0x20. Unfinished units link retail's split object, so they cannot move addresses.
+- `data_match` accepts a tail up to the alignment that the next object proves. Pad objects in hcisu_h2, seq, OSPlayTime and snd_SoundThread are gone.
+- `link_gate` asks for the full hash only when nothing is missing and no unit is open.
+- code_803A3AE4.c was two files: the tables are code_8051BF50.c. CCur owns the names of three stripped cursor classes (08, 17, 21), written as such.
+- The zero holes in CVision and CREvtModelObj also appear in a real link with our objects.
+- In doubt: the named `0.0f` in CChainTime, `GetChannelPan` in synctrl.
+- Leads: five pairs that are probably one retail file each (LodPickDispatchTable with CLODCacheManagerS, code_804645CC, code_804B2FF0 with code_804B0924, CETrailLight with code_804CC2B8,
+  CScnEffectActNw4r with code_8049F680). No header for the BTA internals.
+- Checkpoint's `sdata2-prefix` counts a finished unit in full. It read the unlinked object, where CCur and CfObjectPoint still hold the constants of their stripped functions, and reported
+  a loss that is not in the image. `linked-image-gate` compares those bytes with retail in the same checkpoint. Open units are measured as before.

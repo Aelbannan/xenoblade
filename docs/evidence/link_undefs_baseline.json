@@ -4,11 +4,7 @@
   "multiply_defined": 0,
   "sda_reloc": 0
  },
- "missing": [
-  "lbl_eu_8051C550",
-  "lbl_eu_80656C40",
-  "lbl_eu_80656C64"
- ],
+ "missing": [],
  "multiply_defined_names": [],
  "region": "us",
  "symbols_dupes": []

@@ -97,17 +97,11 @@ void CSysWinScenarioLog::Term() {
     CBdat::getEntry(2);
 
     if (mpLayout != 0) {
-        nw4r::lyt::Layout* p = mpLayout;
-        if (p != 0) {
-            ((CSysWinLayoutSlot2View*)p)->mSlot2(1);
-        }
+        delete mpLayout;
         mpLayout = 0;
     }
     if (mpTagProcessor != 0) {
-        nw4r::ut::WideTagProcessor* p = mpTagProcessor;
-        if (p != 0) {
-            ((CSysWinLayoutSlot2View*)p)->mSlot2(1);
-        }
+        delete mpTagProcessor;
         mpTagProcessor = 0;
     }
     releaseArcResourceAccessor(mpAccessor);
@@ -189,10 +183,8 @@ void CSysWinScenarioLog::Move() {
 // Draw the scenario-log layout behind the scene while the game is live: same
 // gate chain as Move() but testing bit 10 of the pause word, then Z-off and
 // a layout draw with a stack DrawInfo.
-// noinline keeps the this-adjusting vtable thunk SysWinLog_RenderThunk70 a two-instruction
-// subi + tail-call instead of a full inline copy.
 // ---------------------------------------------------------------------------
-__declspec(noinline) void CSysWinScenarioLog::cbRenderBefore(CScn*) {
+void CSysWinScenarioLog::cbRenderBefore(CScn*) {
     // OR-combined guards with early return (MWCC_CASES control_flow pattern):
     // the first disjunct folds to a direct branch to the shared epilogue and
     // the second becomes the branch-over-branch gate (beq forward + b end).

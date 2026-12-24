@@ -4,6 +4,7 @@
 #include <harness_catalog.h>
 
 #include <revolution/bte/gki/common/gki.h>
+#include <revolution/bte/include/bte_common.h>
 
 /* UUSB API (retail hcisu_h2.c declares UUSB_Write with a 4th p_buf arg that
    the driver body ignores; the shared uusb_ppc.h keeps the 3-arg form). */
@@ -52,10 +53,6 @@ const UINT8 hcisu_msg_evt_table[8] = {0x13, 0x00, 0x11, 0x00, 0x12, 0x00,
                                      0x10, 0x00};
 
 UINT8 hcisu_h2_cb[0x24];
-
-/* Retail .bss keeps a 0x1C alignment gap after the control block
- * (pad_805BBC44) before the next unit's .bss slice starts. */
-u8 pad_805BBC44[0x1C];
 
 /* BTU control block (btu.h): hcit_acl_data_size at 0x7C, hcit_acl_pkt_size at 0x7E. */
 #include <revolution/bte/stack/include/btu.h>

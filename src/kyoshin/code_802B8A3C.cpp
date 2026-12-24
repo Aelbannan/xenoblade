@@ -55,9 +55,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     if (handle == NULL) {
         return;
     }
-    // Genuine virtual call via the view class so MWCC emits the retail
-    // r12-chain for the vtable-0x2bc probe.
-    if (((CVoiceDevView*)handle)->mAt2BC() != 0) {
+    if (handle->CActorParam_isBattleLocked() != 0) {
         return;
     }
 

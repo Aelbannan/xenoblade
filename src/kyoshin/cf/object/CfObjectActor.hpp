@@ -6,17 +6,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// Retail float constants still referenced by CfObjectActor functions (SDA2 access).
-
-extern const float lbl_eu_8066773C;   // CfObject_UnkVirtualFunc179 CfObjectMove vf70 arg
-
-
-extern const float lbl_eu_80667764;         // CActorParam_applyDamage 0xFC/0x100 gauge scale
-extern const float lbl_eu_8066776C;         // CfObjectActor_readActionScale null-pointer fallback
-
-
-
-
 // ptmf constant (3 words: this-offset / fn / this) compared against
 // CBattleManager+0x28354 by CActorParam_applyDamage.
 extern const u32 sVisionPairEngagePtmf[3];

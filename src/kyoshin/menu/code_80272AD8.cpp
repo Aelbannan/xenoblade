@@ -538,11 +538,7 @@ void CPlayAwardList::RefreshPageTitles() {
         nw4r::lyt::Pane* pane = mLayout20->GetRootPane()->FindPaneByName(
             "pic_soatbtn", true);
         if (pane != 0) {
-            float src[2];
-            src[0] = (float)row;
-            src[1] = (float)col;
-            reinterpret_cast<CPlayAwardPaneSize*>(pane)->width = src[0];
-            reinterpret_cast<CPlayAwardPaneSize*>(pane)->height = src[1];
+            pane->SetSize(nw4r::lyt::Size(row, col));
         }
     }
 
@@ -623,7 +619,8 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
             sprintf(buf, "txt_exp%02d", i);
             nw4r::lyt::Pane* pane =
                 mLayout20->GetRootPane()->FindPaneByName(buf, true);
-            reinterpret_cast<CPlayAwardPaneUser*>(pane)->field_F8 = field_0x2C;
+            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(
+                reinterpret_cast<CTagProcessor*>(field_0x2C));
         }
 
         mCursor = CCur18(CUICfManager_getArcResourceAccessor());

@@ -18,7 +18,6 @@
 
 /* RVL retail slice: only the 8 symbols in gki_time.s (ogws/Petari donors adapted). */
 
-#define REVOLUTION 1
 #include <revolution/BTE/gki/platform/gki_int.h>
 
 #ifndef BT_ERROR_TRACE_0

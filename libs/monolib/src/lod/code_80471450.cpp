@@ -20,10 +20,8 @@
 using LOD::LODChildLight;
 using LOD::LODG3dMgr;
 
-// .sbss 0x80665830..0x80665838: shared persistent buffer handle and an
-// unreferenced word.
+// .sbss 0x80665830: shared persistent buffer handle.
 int LodMemPersistentBuffer;
-u32 lbl_eu_80665834;
 
 // Buffer at field_0x4: 0x74-byte header followed by a per-id u32 table
 // (getOrCreatePoolData reads the two words at id*2 / id*2+1 to size a block).

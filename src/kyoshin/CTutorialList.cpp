@@ -40,13 +40,6 @@ struct CTutorialCoords {
 struct CTutorialMsgChain {
     CTutorialCoords* pCoords;  // 0x0
 };
-// Whole-pane view so the size fields land at their real offsets (Pane::mSize
-// at +0x4C: width, height); the stores are two separate float conversions.
-struct CTutorialPaneView {
-    u8 _00[0x4c];
-    f32 width;
-    f32 height;
-};
 struct CTutorialMsgObj {
     u8 gap[0x8];
     CTutorialMsgChain* chain;  // 0x8
@@ -660,10 +653,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
             if (pane != 0) {
-                CTutorialPaneView* sz = reinterpret_cast<CTutorialPaneView*>(pane);
-                struct { f32 width, height; } size = {(f32)row, (f32)col};
-                sz->width = size.width;
-                sz->height = size.height;
+                pane->SetSize(nw4r::lyt::Size(row, col));
             }
         }
 

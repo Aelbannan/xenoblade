@@ -30,6 +30,7 @@ extern "C" u32 hasOptionMenu();
 
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 
 // Ready/idle-check and animation helpers for the embedded sub-widgets
 // (retail unmangles these member helpers; int returns so callers compare
@@ -59,19 +60,6 @@ extern "C" u32 hasOptionMenu();
 
 // name-guess: 0x80664A38 holds the live option-menu instance pointer.
 u32 gOptionMenuPtr[2] = { 0, 0 };
-
-/*
- * CfPadData overlay for the option-menu input handler (retail handleOptionInput).
- * Retail reads the current-pad pressed flags at +0x04 and the turbo-press
- * flags at +0x104 (the latter lives past CPad, in CfPadData's own flags
- * region; cf. CMenuMapSelect's CfPadDataLocal).
- */
-struct CMenuOptionPadData {
-    u32 mPadHeldFlags;           // 0x00 - CPad::mHeldButtonFlags
-    u32 mPadPressedFlags;        // 0x04 - CPad::mPressedButtonFlags
-    u8 _pad[0x104 - 0x08];       // 0x08-0x103
-    u32 mTurboPressButtonFlags;  // 0x104 - CfPadData::mTurboPressButtonFlags
-};
 
 /* Constructor. The IUICf base builds the task header and the IScnRender
  * subobject sits at +0x58; the widgets are built by the initialiser list. */
@@ -194,7 +182,7 @@ void CMenuOption::handleOptionInput() {
         return;
     }
 
-    CMenuOptionPadData* pad = (CMenuOptionPadData*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     // Classic controllers shift the directional/confirm trigger bits of the
     // pressed flags; Wiimote/Nunchuk use different positions. The four
@@ -209,7 +197,7 @@ void CMenuOption::handleOptionInput() {
     int pageLeft;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;
@@ -220,7 +208,7 @@ void CMenuOption::handleOptionInput() {
         pageRight = (pressed >> 23) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;

@@ -11,12 +11,6 @@
 #include <revolution/BTE/include/bt_trace.h>
 #include <revolution/BTE/gki/common/gki.h>
 
-/* NOTE: The retail binary was compiled with BTA_HH_MAX_KNOWN = 16 (not the
- *       header default of 7).  We override it here to match.
- *       Must come after headers to avoid redefinition error. */
-#undef BTA_HH_MAX_KNOWN
-#define BTA_HH_MAX_KNOWN    16
-
 /* Internal constants not in public headers */
 #ifndef BTA_HH_INVALID_HANDLE
 #define BTA_HH_INVALID_HANDLE   0xff

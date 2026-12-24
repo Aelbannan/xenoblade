@@ -6,20 +6,6 @@
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"
 #include "revolution/BTE/include/bt_trace.h"
 
-/* L2CAP configuration block as laid out in the retail BTE (0x3C bytes).
- * DEBT: l2c_api.h still carries the newer 0x48-byte tL2CAP_CFG_INFO
- * (ext_flow_spec), so the request built on the stack here keeps the
- * retail-sized view until l2c_api.h is restored to the retail layout. */
-typedef struct {
-    UINT16 result;
-    BOOLEAN mtu_present;
-    UINT16 mtu;
-    BOOLEAN qos_present;
-    UINT8 pad_0x07[0x19];
-    BOOLEAN flush_to_present;
-    UINT8 pad_0x21[0x1b];
-} RfcConfig;
-
 static void rfc_mx_send_config_req(tRFC_MCB* p_mcb);
 
 void rfc_mx_conf_cnf(tRFC_MCB* channel, tL2CAP_CFG_INFO* config);
@@ -362,16 +348,16 @@ void rfc_mx_conf_ind(tRFC_MCB* channel, tL2CAP_CFG_INFO* config) {
 }
 
 static void rfc_mx_send_config_req(tRFC_MCB* p_mcb) {
-    RfcConfig cfg;
+    tL2CAP_CFG_INFO cfg;
 
     RFCOMM_TRACE_EVENT0("rfc_mx_send_config_req");
 
-    memset(&cfg, 0, sizeof(RfcConfig));
+    memset(&cfg, 0, sizeof(tL2CAP_CFG_INFO));
 
     cfg.mtu_present      = TRUE;
     cfg.mtu              = L2CAP_MTU_SIZE;
     cfg.flush_to_present = FALSE;
     cfg.qos_present      = FALSE;
 
-    L2CA_ConfigReq(p_mcb->lcid, (tL2CAP_CFG_INFO*)&cfg);
+    L2CA_ConfigReq(p_mcb->lcid, &cfg);
 }

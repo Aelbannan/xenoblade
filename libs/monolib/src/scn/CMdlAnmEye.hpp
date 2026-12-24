@@ -2,15 +2,6 @@
 
 #include <types.h>
 
-// sdata2 float constants referenced by this TU (retail labels)
-
-// Eye-blink angle tables (3 entries each, indexed by field_20).
-extern const f32 lbl_eu_805247E8[3]; // left eye: {0.0, +0.336f, +0.672f}
-extern const f32 lbl_eu_805247F4[3]; // right eye: {0.0, -0.5f, -1.0f} (negated on use)
-
-// .sdata pointer to the first-eye material-name prefix (loaded via r13).
-extern const char* lbl_eu_80663C88;
-
 // C-ABI imports (retail symbols are unmangled func_* names; declared here so
 // the call relocs keep the C names verbatim).
 const char* mdlAnmUVGetGlobal74();   // second-eye material-name prefix (CMdlAnmUV.cpp)

@@ -310,12 +310,3 @@ TextKeyword sCmTextKeywords[6] = {
     { "mapse", 0x4 },
     { "pack", 0x5 },
 };
-
-// Retail .sdata2 ends with a 4-byte zero word at 0x24 (the retail split names
-// it gap_11_80666B7C_sdata2); kept so the section extent matches retail's 0x28,
-// since ldscript.lcf concatenates sections positionally.  Needs a global
-// definition plus the pragma: MWCC routes a static/const zero word to .sbss2
-// even with the section declspec.
-#pragma section data_type ".sdata2" ".sdata2"
-__declspec(section ".sdata2") __attribute__((used)) u32 gap_11_80666B7C_sdata2[1] = { 0 };
-#pragma section data_type ".data" ".bss"

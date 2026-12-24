@@ -565,13 +565,13 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
     if (other != 0) {
         cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(other->CBattleState_getOwner());
         if (p == cf::CfGameManager::getPlayer(0)) {
-            u32 a0 = ((CSysWinDevEntry*)device->CActorParam_getBattleParams())->field_0;
-            u32 b0 = ((CSysWinDevEntry*)other->CActorParam_getBattleParams())->field_0;
+            u32 a0 = device->CActorParam_getBattleParams()->field_00;
+            u32 b0 = other->CActorParam_getBattleParams()->field_00;
             if (b0 + 5 <= a0) {
                 scenarioClose(0x5D);
             }
-            a0 = ((CSysWinDevEntry*)device->CActorParam_getBattleParams())->field_0;
-            b0 = ((CSysWinDevEntry*)other->CActorParam_getBattleParams())->field_0;
+            a0 = device->CActorParam_getBattleParams()->field_00;
+            b0 = other->CActorParam_getBattleParams()->field_00;
             if (b0 + 10 <= a0) {
                 scenarioClose(0x5E);
             }

@@ -152,6 +152,3 @@ extern const char* g_coliSpecTable;
 // .sdata2 0x8066AEB0.. (0, 1, 0.5) and 0x8066AEC0.. (0, 1, 1e6) are the
 // TU-local literal pools of code_804B2FF0 / CTaskColiManager.
 extern CColiManCall sColiWalkState;
-// Coli_WalkQuery still reads the 1e6 slot through its retail label (a
-// volatile read that pins the load schedule; open item).
-extern const f32 lbl_eu_8066AEC8;

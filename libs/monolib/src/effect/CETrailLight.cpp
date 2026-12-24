@@ -145,7 +145,6 @@ void Trail_RestoreFog(void) {
 // [.sbss] 0x806659BC-0x806659C8 (12B): fog fade counter + override fog color.
 __declspec(align(4)) s32 sFogFadeFrames = 0;
 __declspec(align(4)) GXColor sFogOverrideColor = {0, 0, 0, 0};
-extern "C" __declspec(align(4)) u32 lbl_eu_806659C4 = 0;
 
 // [.sdata] 0x80663B38-0x80663B40: current fog index + fog-active flag.
 s32 sTrailFogIndex = -1;

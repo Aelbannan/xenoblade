@@ -220,6 +220,12 @@ def compare_sdata2_prefix(
 
 
 def _measure_sdata2_prefix(root: Path = ROOT) -> tuple[dict[str, int], dict[str, int]]:
+    """(prefix bytes, retail bytes) per unit.
+
+    A finished unit counts in full: its object may hold constants of stripped functions that
+    the linker drops, so the raw prefix says nothing about it. ``linked-image-gate``, in the
+    same checkpoint, compares its linked ``.sdata2`` with retail word by word.
+    """
     from tools.coop.floatpool import census as fp_census
 
     prefix = fp_census.measure_sdata2_prefix_bytes(root)
@@ -233,7 +239,9 @@ def _measure_sdata2_prefix(root: Path = ROOT) -> tuple[dict[str, int], dict[str,
                 try:
                     retail[uname] = len(fp_census._read_section_bytes(root / tp, ".sdata2"))
                 except Exception:
-                    pass
+                    continue
+                if (u.get("metadata") or {}).get("complete"):
+                    prefix[uname] = retail[uname]
     return prefix, retail
 
 

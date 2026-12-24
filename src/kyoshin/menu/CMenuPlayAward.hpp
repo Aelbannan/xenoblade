@@ -55,18 +55,6 @@ public:
     CPlayAwardEntry* findEntry(int param);
 };
 
-// Minimal mirror of cf::CfPadData (see kyoshin/cf/CfPadData.hpp; the real
-// struct pulls monolib/core.hpp which this TU's include set avoids).
-struct CPlayAwardPadData {
-    u32 mPadHeldFlags;          // +0x00: CPad::mHeldButtonFlags
-    u32 mPadPressedFlags;       // +0x04: CPad::mPressedButtonFlags
-    u8 _pad[0xF8 - 0x08];       // +0x08-0xF7: rest of CPad
-    u32 mHeldButtonFlags;       // +0xF8
-    u32 mPrevHeldButtonFlags;   // +0xFC
-    u32 mPressedButtonFlags;    // +0x100
-    u32 mTurboPressButtonFlags; // +0x104
-};
-
 // Award texture object returned by ArcResourceAccessor::GetResource("timg")
 // (CQstLogList's CQstLogListMsgObj pattern): chain pointer at +0x08, the
 // chain's coords at +0x00 (column u16 at +0x00, row u16 at +0x02).
@@ -81,21 +69,6 @@ struct CPlayAwardMsgObj {
     u32 field_0;                // +0x00
     u32 field_4;                // +0x04
     CPlayAwardMsgChain* chain;  // +0x08
-};
-
-// Mirror of nw4r::lyt::Pane's protected mSize region (cf. CSortMenu.hpp).
-struct CPlayAwardPaneSize {
-    u8 pad[0x4C];  // +0x00-0x4B
-    f32 width;     // +0x4C
-    f32 height;    // +0x50
-};
-
-// View into a nw4r::lyt::Pane's trailing user-data region: OnFileEvent writes
-// the tag-processor pointer (field_0x2C) into the pane at +0xF8 after binding
-// each award pane's name.
-struct CPlayAwardPaneUser {
-    u8 pad[0xF8];   // +0x00-0xF7
-    u32 field_F8;   // +0xF8
 };
 
 // Object behind CPlayAwardList::field_0x2C: only observed uses are `delete`
@@ -207,35 +180,8 @@ public:
 
 // MWCC runtime operator delete (freeing dtor helper).
 
-// .sdata2 float pool: 1.0f -- animation frame step for the award list
-// open/close transitions (CPlayAwardList::FinishCloseAnimA / CPlayAwardList::FinishCloseAnimB / CPlayAwardList::FinishOpenAnimA).
-extern const float lbl_eu_806689C0;
-
-// .sdata2 float pool: entry-array init constant (PlayAward_InitEntryArray) and the
-// scrollbar init vector for CPlayAwardList::RequestOpen (x/y at 806689B8/BC, z at 806689A8).
-extern const float lbl_eu_806689A8;
-extern const float lbl_eu_806689B8;
-extern const float lbl_eu_806689BC;
-
-// .sdata2 float pool: award-list menu frame-step (8066899C) and clamp
-// (806689A0) for the mPhaseTimer accumulator in PlayAward_Phase2_HandleInput.
-extern const float lbl_eu_806689A0;
-
-// .sdata2 double pool: 2^52 (0x4330000000000000) -- unsigned->float conversion
-// constant for the award texture row/column sizes (CPlayAwardList::RefreshPageTitles). The lfd
-// reloc binds a TU-local pool entry (@N) that cannot be named in source
-// (makecrystal precedent); the value matches the retail symbol.
-extern const double lbl_eu_806689B0;
-
 // name-guess: loaded award BDAT table pointer (owned by code_80272AD8.cpp).
 extern void* sPlayAwardBdat;
-
-// Second string pool (split .rodata): title/help arc paths used by Init.
-extern char lbl_eu_8050E7A0[];
-
-// .sdata2 float pool: award-list page-progress scale for buildEntries's
-// field_1004 ratio (const * field_1000 / field_1001).
-extern const float lbl_eu_806689AC;
 
 // Render-gate mode bitfield (.sbss; bit 21 = task busy, gates cbRenderBefore).
 #include "kyoshin/cf/CfGameManagerData.hpp"

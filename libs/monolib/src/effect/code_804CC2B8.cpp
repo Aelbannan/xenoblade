@@ -530,7 +530,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     out->field_0x14 = 1.0f;
     out->field_0x18 = 0.0f;
     out->field_0x1c = 0.0f;
-    memset((u8*)out + 0x20, 0, 0x80);
+    memset(out->mSpawnTimers, 0, sizeof(out->mSpawnTimers));
 
     out->field_0x19c = ml::CMat34::identity;
     out->mCurColor = ml::CCol4::white;

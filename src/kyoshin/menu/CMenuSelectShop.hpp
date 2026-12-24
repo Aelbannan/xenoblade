@@ -102,4 +102,3 @@ bool MenuShopSellIsCreated();
 
 // Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-extern char lbl_eu_80503AE0[];          // memory-region name string (.rodata)

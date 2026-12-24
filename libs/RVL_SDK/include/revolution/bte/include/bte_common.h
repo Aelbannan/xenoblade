@@ -19,5 +19,6 @@ tBTA_STATUS BTA_Init(void);
 
 typedef void (*BTA_CleanUpCallback)(tBTA_STATUS status);
 void BTA_CleanUp(BTA_CleanUpCallback p_cb);
+void bta_usb_close_evt(s8 result);
 
 #endif /* BTE_COMMON_H */

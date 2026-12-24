@@ -135,7 +135,7 @@ void cf::CfObjectModel::CfObject_setImpl(CfObjectImpl* impl) {
 // +0x70 (first field of the derived layout) selects the flag via its top 5
 // bits; unk64's low 16 bits are the fallback/default value.
 u32 cf::CfObject::CfObject_readKindFlagWord() {
-    u32 word70 = *(u32*)((u8*)this + 0x70);  // first field of the derived layout
+    u32 word70 = mTarget70;
     u32 result = this->unk64 & 0xFFFF;
     if (word70 == 0) {
         return result;
@@ -163,14 +163,9 @@ u32 cf::CfObject::CfObject_readKindFlagWord() {
 // Retail returns a u32 even though the base header declares the slot void -
 // written with the verbatim mangled name.
 u32 cf::CfObjectModel::CfObject_readKindFlagWord() {
-    struct Object70 {
-        u8 _pad00[0x70];
-        u32 field_70;  // 0x70
-    };
-    Object70* obj = (Object70*)this;
     u32 result = this->unk64 & 0xFFFF;
-    u32 word = obj->field_70;
-    const char* p = reinterpret_cast<const char*>(this->CfObjectModel_getModelName());  // vtable +0x180
+    u32 word = mTarget70;
+    const char* p = this->CfObjectModel_getModelName();  // vtable +0x180
     if (p != 0) {
         u32 q = Tok_ParseFile(p);
         if (q != 0) {
@@ -323,20 +318,14 @@ ml::CVec3* cf::CfObjectModel::CfObject_getPosTriple() { CScnItemModelNw4r* p = t
 
 // Copies the vector into the sub-object transform's rotation and refreshes
 // it, then mirrors the vector into this object's +0x48 position (retail
-// symbol is Fv even though the body reads r4). The +0x48..+0x53 region is
-// exposed by the base header as _pad48/mField4C/_pad50, so the vector write
-// goes through a local overlay.
-struct ModelVec48 {
-    u8 _pad00[0x48];
-    ml::CVec3 mVec48;  // 0x48-0x53
-};
+// symbol is Fv even though the body reads r4).
 void cf::CfObjectModel::CfObject_setRotVec(const ml::CVec3* vec) {
     if (this->mSubObj98 != 0) {
         ml::CAttrTransform* transform = this->mSubObj98->getLeafActData();
         transform->mRot = *vec;
         transform->update();
     }
-    reinterpret_cast<ModelVec48*>(this)->mVec48 = *vec;
+    mRot = *vec;
 }
 
 void* cf::CfObjectModel::CfObject_getField48() {
@@ -489,16 +478,16 @@ void* cf::CfObjectModel::CObjectParam_getParamPtr() {
     if (this->CObjectParam_hasObjectName() != 0) {
         return this->mObjName;
     }
-    return this->CfObjectModel_getModelName();
+    return (void*)this->CfObjectModel_getModelName();
 }
 
-// Return the sub-object's vtable+0x18 result, or a static null placeholder
+// Return the sub-object's vtable+0x18 result, or an empty name
 // when there is no sub-object (retail tail-calls the sub-object's slot).
-void* cf::CfObjectModel::CfObjectModel_getModelName() {
+const char* cf::CfObjectModel::CfObjectModel_getModelName() {
     if (this->mSubObj98 != 0) {
-        return (void*)this->mSubObj98->getModelNameStr();
+        return this->mSubObj98->getModelNameStr();
     }
-    return lbl_eu_804FC548;
+    return "";
 }
 
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
@@ -588,15 +577,12 @@ void cf::CfObjectModel::CfObjectModel_aimAtPosition(const ml::CVec3* pos) {
 // verbatim mangled name. Copies another object's named node position into
 // this object via the sub-object, remembering the source and name.
 void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const char* name) {
-    // Hoisted: retail caches the name in r31 first (prologue or r31,r5),
-    // then other in r30 and this in r29.
-    const char* target = name;
-    if (((cf::CfObjectModel*)this)->field_BC == 0) {
-        ((cf::CfObjectModel*)this)->field_B4 = 0;
-        ((cf::CfObjectModel*)this)->field_B8 = 0;
-        ((cf::CfObjectModel*)this)->field_BD = 1;
+    if (this->field_BC == 0) {
+        this->field_B4 = 0;
+        this->field_B8 = 0;
+        this->field_BD = 1;
     }
-    if (((cf::CfObjectModel*)this)->mSubObj98 == 0) {
+    if (this->mSubObj98 == 0) {
         return;
     }
     if (other != 0) {
@@ -609,29 +595,28 @@ void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const cha
             return;
         }
 
-        // Resolve the name through the source object; fall back to the retail
-        // placeholder label (+1) when the lookup reports failure. The lookup
-        // takes the cached target (r31), not the incoming r5.
-        if (other->CfObject_findNodeMatrix(target) == nullptr) {
-            target = reinterpret_cast<const char*>(&lbl_eu_804FC548[1]);
+        // Resolve the name through the source object; fall back to "move"
+        // when the lookup reports failure.
+        if (other->CfObject_findNodeMatrix(name) == nullptr) {
+            name = "move";
         }
 
         ml::CVec3 pos;
         CScnItemModelNw4r* srcSub = ((cf::CfObjectModel*)other)->mSubObj98;
         if (srcSub != 0) {
-            float* mtx = (float*)reinterpret_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(target);
+            float* mtx = (float*)reinterpret_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(name);
             pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
         } else {
             pos = ml::CVec3::zero;
         }
-        ((cf::CfObjectModel*)this)->CfObjectModel_aimAtPosition(&pos);
-        ((cf::CfObjectModel*)this)->field_B4 = (cf::CfObjectModel*)other;
-        ((cf::CfObjectModel*)this)->field_B8 = target;
+        this->CfObjectModel_aimAtPosition(&pos);
+        this->field_B4 = (cf::CfObjectModel*)other;
+        this->field_B8 = name;
         return;
     }
     // Release the current binding when inactive.
-    if (((cf::CfObjectModel*)this)->field_BC == 0) {
-        ((cf::CfObjectModel*)this)->mSubObj98->setFlags7A8_12(0, 1);
+    if (this->field_BC == 0) {
+        this->mSubObj98->setFlags7A8_12(0, 1);
     }
 }
 
@@ -789,12 +774,3 @@ cf::CfObjectMove* func_800BBC0C(cf::CfObject* object) {
     }
     return 0;
 }
-
-
-// Typified retail data (replaces the old generated byte blobs). Layout from
-// build/us/asm/kyoshin/cf/object/CfObjectModel.s.
-// .rodata 0x8: null-prefixed "move" name; element [1] is read as the node
-// name string by CfObjectModel_UnkVirtualFunc7 (retail lbl_eu_804FC548).
-__declspec(section ".rodata") __attribute__((aligned(8))) u8 lbl_eu_804FC548[0x8] __attribute__((used)) = {
-    0x00, 'm', 'o', 'v', 'e', 0x00, 0x00, 0x00
-};

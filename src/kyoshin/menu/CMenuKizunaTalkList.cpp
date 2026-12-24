@@ -26,16 +26,6 @@
 // accessors are declared member-for-member on cf::CfGameManager in our header
 // instead.
 
-// Pad-data view exposing only the flag words this TU reads (CfPadData layout,
-// see kyoshin/cf/CfPadData.hpp): CPad::mPressedButtonFlags at +0x4 and
-// CfPadData::mTurboPressButtonFlags at +0x104.
-struct KizunaPadData {
-    u32 mPadHeldFlags;          // 0x00 - CPad::mHeldButtonFlags
-    u32 mPadPressedFlags;       // 0x04 - CPad::mPressedButtonFlags
-    u8 _pad[0xFC];              // 0x08-0x103 - rest of pad data
-    u32 mTurboPressButtonFlags; // 0x104
-};
-
 // C-linkage callees defined in kyoshin/CKizunaTalkList.cpp (retail symbols
 // are bare globals, so extern "C" like initTalkList below).
 // (memberized: hideTalkList -> CKizunaTalkList::hideTalkList; declaration moved into class CKizunaTalkList)
@@ -55,6 +45,7 @@ struct KizunaPadData {
 // ---------------------------------------------------------------------------
 // Global render-gate mode bitfield (.sbss; bit 21), read by Move/cbRenderBefore.
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 
 // Retail beginClose symbol (unmangled global): free-call form so the reloc
 // is bare (same pattern as CMenuShopBuy.hpp).
@@ -247,7 +238,7 @@ void KizunaList_Phase1Ready(CMenuKizunaTalkList* menu) {
 // to the list's directional/confirm handlers depending on which control the
 // player pressed this frame.
 void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
-    KizunaPadData* pad = (KizunaPadData*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     bool up;
     bool down;
@@ -260,7 +251,7 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
     // (up/down/page-up/page-down) are read from the turbo flags.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;
@@ -268,7 +259,7 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
         trig = (pressed >> 22) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;

@@ -26,7 +26,7 @@ namespace cf { class CfObject; }
 struct CfSlotTable {
     u32 values[3];  // 0x0
 };
-extern CfSlotTable pluginTrustEffectSlots;
+extern const CfSlotTable pluginTrustEffectSlots;
 
 // The int->double conversion magic (lbl_eu_80665DC0) is planted as a TU-local
 

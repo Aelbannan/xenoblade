@@ -506,12 +506,12 @@ void CfObjectActor::CActorParam_UnkVirtualFunc6(int val) {
 }
 
 void CfObjectActor::CActorParam_setScale(float v) {
-    *(float*)((u8*)this + 0x15e8) = v;
-    static_cast<cf::CfObject*>((cf::CfObjectMove*)((u8*)this + 0x3e9c))->CfObject_setObjScale(v);
+    unk15E8 = v;
+    CfObject_setObjScale(v);
 }
 
 float CfObjectActor::CActorParam_getScale() {
-    return static_cast<cf::CfObject*>((cf::CfObjectMove*)((u8*)this + 0x3e9c))->CfObject_getObjScale();
+    return CfObject_getObjScale();
 }
 
 float CfObjectActor::CfObject_getMoveHeadAngle() {

@@ -552,7 +552,7 @@ static void ReadDisc(void* addr, s32 length, s32 offset) {
  * .sbss as "@LOCAL@GetApploaderPosition__Fv@apploaderPosition").
  */
 static s32 GetApploaderPosition(void) {
-    void* tgcHeader;
+    s32* tgcHeader;
     s32 apploaderOffsetInTGC;
 
     if (apploaderPosition != 0) {
@@ -561,7 +561,7 @@ static s32 GetApploaderPosition(void) {
     if (*(s32*)0x800030F4 != 0) {
         tgcHeader = OSAllocFromMEM1ArenaLo(0x40, 0x20);
         ReadDisc(tgcHeader, 0x40, *(s32*)0x800030F4 >> 2);
-        apploaderOffsetInTGC = *(s32*)((u8*)tgcHeader + 0x38);
+        apploaderOffsetInTGC = tgcHeader[0x38 / sizeof(s32)];
         apploaderPosition = (*(s32*)0x800030F4 + apploaderOffsetInTGC) >> 2;
     } else {
         apploaderPosition = 0x2440 >> 2;

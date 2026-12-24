@@ -111,7 +111,7 @@ typedef void (*tBTU_EVENT_CALLBACK)(BT_HDR *p_hdr);
 #define BTU_TTYPE_HSP2_SDP_RTRY_TO  56
 
 /* BTU internal */
-/* unused                           60 */
+#define BTU_TTYPE_BTU_CMD_CMPL      60
 
 #define BTU_TTYPE_AVDT_CCB_RET      61
 #define BTU_TTYPE_AVDT_CCB_RSP      62
@@ -137,12 +137,6 @@ typedef void (*tBTU_EVENT_CALLBACK)(BT_HDR *p_hdr);
 /* eL2CAP Info Request and other proto cmds timer */
 #define BTU_TTYPE_L2CAP_FCR_ACK     78
 #define BTU_TTYPE_L2CAP_INFO        79
-
-/* BTU internal for BR/EDR and AMP HCI command timeout (reserve up to 3 AMP controller) */
-#define BTU_TTYPE_BTU_CMD_CMPL                      80
-#define BTU_TTYPE_BTU_AMP1_CMD_CMPL                 81
-#define BTU_TTYPE_BTU_AMP2_CMD_CMPL                 82
-#define BTU_TTYPE_BTU_AMP3_CMD_CMPL                 83
 
 #define BTU_TTYPE_MCA_CCB_RSP                       98
 
@@ -265,10 +259,10 @@ BTU_API extern void btu_hcif_flush_cmd_queue(void);
 /* Functions provided by btu_hcif.c
 ************************************
 */
-BTU_API extern void  btu_hcif_process_event (UINT8 controller_id, BT_HDR *p_buf);
-BTU_API extern void  btu_hcif_send_cmd (UINT8 controller_id, BT_HDR *p_msg);
+BTU_API extern void  btu_hcif_process_event (BT_HDR *p_buf);
+BTU_API extern void  btu_hcif_send_cmd (BT_HDR *p_msg);
 BTU_API extern void  btu_hcif_send_host_rdy_for_data(void);
-BTU_API extern void  btu_hcif_cmd_timeout (UINT8 controller_id);
+BTU_API extern void  btu_hcif_cmd_timeout (void);
 
 /* Functions provided by btu_core.c
 ************************************

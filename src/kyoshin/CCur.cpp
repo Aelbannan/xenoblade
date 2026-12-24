@@ -13,52 +13,6 @@ const char* sCurPaneNameTable[4] = {
     "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",
 };
 
-// Layout/anim/pane name pool. Kept whole: its first three strings belong to
-// the dead-stripped CCur08 (mf00_reg00_curs08 layout), whose class retail
-// stripped along with its vtable, so literals cannot reproduce the pool.
-__declspec(section ".rodata") char lbl_eu_80505DE8[0x408] =
-    "mf00_reg00_curs08.brlyt\0"
-    "mf00_reg00_curs08_roop.brlan\0"
-    "mf00_reg00_curs08_on.brlan\0"
-    "mf00_reg00_curs07.brlyt\0"
-    "mf00_reg00_curs07_roop.brlan\0"
-    "mf00_reg00_curs07_on.brlan\0"
-    "mf00_reg00_curs09.brlyt\0"
-    "mf00_reg00_curs09_roop.brlan\0"
-    "pic_pgarw_r\0"
-    "pic_pgarw_l\0"
-    "mf00_reg00_curs11.brlyt\0"
-    "mf00_reg00_curs11_roop.brlan\0"
-    "mf00_reg00_curs11_on.brlan\0"
-    "pic_arrow08_l00\0"
-    "pic_arrow08_r00\0"
-    "mf00_reg00_curs14.brlyt\0"
-    "mf00_reg00_curs14_roop.brlan\0"
-    "mf00_reg00_curs14_on.brlan\0"
-    "mf00_reg00_curs15.brlyt\0"
-    "mf00_reg00_curs15_roop.brlan\0"
-    "mf00_reg00_curs15_on.brlan\0"
-    "mf00_reg00_curs16.brlyt\0"
-    "mf00_reg00_curs16_roop.brlan\0"
-    "mf00_reg00_curs16_on.brlan\0"
-    "mf00_reg00_curs17.brlyt\0"
-    "mf00_reg00_curs17_roop.brlan\0"
-    "mf00_reg00_curs17_on.brlan\0"
-    "mf00_reg00_curs18.brlyt\0"
-    "mf00_reg00_curs18_roop.brlan\0"
-    "mf00_reg00_curs18_on.brlan\0"
-    "mf00_reg00_curs21.brlyt\0"
-    "mf00_reg00_curs21_roop.brlan\0"
-    "mf00_reg00_curs21_on.brlan\0"
-    "mf00_reg00_curs22.brlyt\0"
-    "mf00_reg00_curs22_roop.brlan\0"
-    "mf00_reg00_curs22_on.brlan\0"
-    "mf01_main22_subcursor.brlyt\0"
-    "mf01_main22_subcursor_roop.brlan\0"
-    "mf01_main22_subcursor_on.brlan\0"
-    "pic_arrow_l00\0"
-    "pic_arrow_r00\0";
-
 // Retail 1.0f pool owned by CItemBoxGrid's .sdata2 tail (split
 // 0x80667F30-0x80667FA4); this TU's .text loads it as an extern symbol
 // (retail .text relocs), so no local pool is emitted and our .sdata2 is
@@ -193,6 +147,22 @@ void CBaseCur::ActivateTail() {
 }
 
 // ============================================================================
+// CCur08: no code of it is in the retail image, only its three names in
+// this file's string pool (the linker keeps a pool whole).
+// ============================================================================
+CCur08::CCur08(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
+
+CCur08::~CCur08() {}
+
+void CCur08::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs08.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs08_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs08_on.brlan");
+    mpLayout->UnbindAllAnimation();
+    DeactivateTail();
+}
+
+// ============================================================================
 // CCur07 constructor
 // ============================================================================
 CCur07::CCur07(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
@@ -206,9 +176,9 @@ CCur07::~CCur07() {}
 // CCur07::initLayout: load layout curs07 and two anim transforms
 // ============================================================================
 void CCur07::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x50);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x68);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x85);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs07_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -227,8 +197,8 @@ CCur09::~CCur09() {}
 // CCur09::initLayout: load layout curs09 and one anim transform
 // ============================================================================
 void CCur09::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0xa0);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0xb8);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -240,8 +210,8 @@ void CCur09::initLayout() {
 // Retail reloads mpLayout/root pane for each lookup (no caching) - caching
 // the root pane changes MWCC's register allocation away from stmw r28-r31.
 void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xd5, true)->SetTranslate(trans0);
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xe1, true)->SetTranslate(trans1);
+    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true)->SetTranslate(trans0);
+    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true)->SetTranslate(trans1);
 }
 
 // ============================================================================
@@ -258,9 +228,9 @@ CCur11::~CCur11() {}
 // CCur11::initLayout: load layout curs11 and two anim transforms
 // ============================================================================
 void CCur11::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0xed);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x105);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x122);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs11.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs11_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs11_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -271,8 +241,8 @@ void CCur11::initLayout() {
 // Same no-caching shape as CCur09::SetTwoPanes (retail reloads root pane twice).
 void CCur11::ShowTwoPanes(bool visible) {
     if (mpLayout == nullptr) return;
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x13d, true)->SetVisible(visible);
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x14d, true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow08_l00", true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow08_r00", true)->SetVisible(visible);
 }
 
 // ============================================================================
@@ -289,9 +259,9 @@ CCur14::~CCur14() {}
 // CCur14::initLayout: load layout curs14 and two anim transforms
 // ============================================================================
 void CCur14::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x15d);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x175);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x192);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs14.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs14_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs14_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -310,9 +280,9 @@ CCur15::~CCur15() {}
 // CCur15::initLayout: load layout curs15 and two anim transforms
 // ============================================================================
 void CCur15::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x1ad);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x1c5);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x1e2);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs15.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs15_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs15_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -331,9 +301,25 @@ CCur16::~CCur16() {}
 // CCur16::initLayout: load layout curs16 and two anim transforms
 // ============================================================================
 void CCur16::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x1fd);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x215);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x232);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs16.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs16_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs16_on.brlan");
+    mpLayout->UnbindAllAnimation();
+    DeactivateTail();
+}
+
+// ============================================================================
+// CCur17: no code of it is in the retail image, only its three names in
+// this file's string pool (the linker keeps a pool whole).
+// ============================================================================
+CCur17::CCur17(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
+
+CCur17::~CCur17() {}
+
+void CCur17::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs17.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs17_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs17_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -352,9 +338,25 @@ CCur18::~CCur18() {}
 // CCur18::initLayout: load layout curs18 and two anim transforms
 // ============================================================================
 void CCur18::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x29d);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x2b5);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x2d2);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs18.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs18_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs18_on.brlan");
+    mpLayout->UnbindAllAnimation();
+    DeactivateTail();
+}
+
+// ============================================================================
+// CCur21: no code of it is in the retail image, only its three names in
+// this file's string pool (the linker keeps a pool whole).
+// ============================================================================
+CCur21::CCur21(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
+
+CCur21::~CCur21() {}
+
+void CCur21::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs21.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs21_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs21_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -373,9 +375,9 @@ CCur22::~CCur22() {}
 // CCur22::initLayout: load layout curs22 and two anim transforms
 // ============================================================================
 void CCur22::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x33d);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x355);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x372);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs22.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs22_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs22_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -433,9 +435,9 @@ CSubCur::~CSubCur() {}
 // CSubCur::initLayout: load layout subcur and two anim transforms
 // ============================================================================
 void CSubCur::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, lbl_eu_80505DE8 + 0x38d);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, lbl_eu_80505DE8 + 0x3a9);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, lbl_eu_80505DE8 + 0x3ca);
+    buildLayout(&mpLayout, mArcResAcc, "mf01_main22_subcursor.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf01_main22_subcursor_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf01_main22_subcursor_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -446,8 +448,8 @@ void CSubCur::initLayout() {
 // ============================================================================
 void CSubCur::ShowTwoSubPanes(bool visible) {
     if (mpLayout == nullptr) return;
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true)->SetVisible(visible);
-    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->SetVisible(visible);
 }
 
 // ============================================================================
@@ -456,8 +458,8 @@ void CSubCur::ShowTwoSubPanes(bool visible) {
 // ============================================================================
 int CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return 0;
-    u32 result0 = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true)->IsVisible();
-    u32 result1 = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true)->IsVisible();
+    u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
+    u32 result1 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
     return (result0 != 0 && result1 != 0) ? 1 : 0;
 }
 
@@ -472,7 +474,7 @@ int CSubCur::BothSubPanesOn() {
 //
 // - .rodata: 4 pane-name strings (the const char* array's targets) followed
 //   by the 0x408 layout/anim/pane name pool the code indexes as
-//   lbl_eu_80505DE8+N (every +N in initLayout/Show Pane sites lands on a
+//   "mf00_reg00_curs08.brlyt"+N (every +N in initLayout/Show Pane sites lands on a
 //   string start; verified against the retail bytes).
 // - .data: the pane-name pointer quad first, then the compiler-emitted
 //   vtables + RTTI base lists (CCur22/CCur18 carry the trailing dtor slot;

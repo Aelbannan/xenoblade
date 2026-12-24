@@ -22,17 +22,6 @@
  * headers
  */
 
-/* Retail layout fixes:
- * - BTM_SSR_INCLUDED off ⇒ tBTM_PM_MCB is 0x22 bytes (retail mulli stride).
- * - The SDK tBTM_CB layout does not match the retail binary, so this unit
- *   declares its own retail-layout view of the btm_cb global (tBTM_CB_COMPAT)
- *   and accesses it directly.  btm_int.h's extern is renamed out of the way
- *   (same per-TU overlay pattern as btm_main.c / btm_dev.c / btm_devctl.c).
- */
-#define BTM_MAX_PM_RECORDS 1
-#define BTM_SSR_INCLUDED   FALSE
-#define MAX_ACL_CONNECTIONS 4
-
 #include <string.h>
 
 #include "revolution/BTE/include/bt_target.h"
@@ -40,25 +29,9 @@
 #include "revolution/BTE/stack/include/bt_types.h"
 #include "revolution/BTE/gki/platform/data_types.h"
 
-/* btm_int.h declares `extern tBTM_CB btm_cb;` whose layout does not match
- * retail; rename that declaration out of the way and declare our own
- * retail-layout extern below. */
-#define btm_cb btm_cb_sdk
 #include "revolution/BTE/stack/btm/btm_int.h"
-#undef btm_cb
 #include "revolution/BTE/gki/common/gki.h"
 #include "revolution/BTE/stack/include/hcidefs.h"
-
-/* Retail build was compiled without BTM_PM_STS_SSR in the status enum, so
- * PENDING/ERROR are 4/5 here instead of the header's 5/6.  The retail values
- * are confirmed in btm_pm_proc_cmd_status (state=4, STS_PENDING=4,
- * STS_ERROR=5) and btm_pm_reset (STS_ERROR=5). */
-#undef BTM_PM_ST_PENDING
-#undef BTM_PM_STS_PENDING
-#undef BTM_PM_STS_ERROR
-#define BTM_PM_ST_PENDING 4
-#define BTM_PM_STS_PENDING 4
-#define BTM_PM_STS_ERROR   5
 
 /*******************************************************************************
  * macros
@@ -76,59 +49,6 @@ enum {
     BTM_PM_GET_COMP = 3,
 };
 
-/* Local retail-layout view of the btm_cb global used by this unit.
- * The SDK tBTM_CB layout does not match the retail binary; offsets below are
- * taken from the retail code (see btm_pm_reset / btm_pm_sm_alloc / btm_acl.c
- * tACL_CONN). */
-typedef struct {
-    UINT16 hci_handle;            /* 0x00 */
-    UINT16 pkt_types_mask;        /* 0x02 */
-    UINT16 restore_pkt_types;     /* 0x04 */
-    UINT16 clock_offset;          /* 0x06 */
-    BD_ADDR remote_addr;          /* 0x08 */
-    UINT8 remote_dc[3];           /* 0x0E */
-    UINT8 remote_name[248];       /* 0x11 */
-    UINT16 manufacturer;          /* 0x10A */
-    UINT16 lmp_subversion;        /* 0x10C */
-    UINT16 link_super_tout;       /* 0x10E */
-    UINT8 features[8];            /* 0x110 */
-    UINT8 lmp_version;            /* 0x118 */
-    UINT8 in_use;                 /* 0x119 */
-    UINT8 link_role;              /* 0x11A */
-    UINT8 switch_role_state;      /* 0x11B */
-} tACL_CONN_COMPAT;
-
-typedef struct {
-    tBTM_PM_STATUS_CBACK* cback;
-    UINT8 mask;
-    UINT8 _pad[3];
-} tBTM_PM_RCB_COMPAT;
-
-typedef struct {
-    UINT8 _pad0[0x34];
-    tACL_CONN_COMPAT acl_db[4];           /* 0x34 */
-    UINT8 _u1[0x4CC - 0x34 - 4 * sizeof(tACL_CONN_COMPAT)];
-    tBTM_PM_MCB pm_mode_db[4];            /* 0x4CC */
-    tBTM_PM_RCB_COMPAT pm_reg_db[BTM_MAX_PM_RECORDS + 1]; /* 0x554 (2 entries; extra slot for SET_ONLY) */
-    UINT8 pm_pend_link;                   /* 0x564 */
-    UINT8 pm_pend_id;                     /* 0x565 */
-    UINT8 _u2[0x624 - 0x566];             /* 0x566..0x623 */
-    tBTM_ROLE_SWITCH_CMPL switch_role_ref_data; /* 0x624 */
-    tBTM_CMPL_CB* p_switch_role_cb;       /* 0x62C */
-    UINT8 _u3[0x27C0 - 0x630];            /* 0x630..0x27BF */
-    UINT8 trace_level;                    /* 0x27C0 (see bt_trace.h BTM_TRACE macros) */
-} tBTM_CB_COMPAT;
-
-/* Retail-layout view of the tBTM_SEC_DEV_REC field used here: the SDK
- * header places sec_flags at 0x132, but the retail binary keeps it at 0x76. */
-typedef struct {
-    UINT8 _pad[0x76];
-    UINT8 sec_flags;                      /* 0x76 */
-} tBTM_SEC_DEV_REC_COMPAT;
-
-/* The retail btm_cb global, with this unit's retail-layout view. */
-extern tBTM_CB_COMPAT btm_cb;
-
 /*******************************************************************************
  * local function declarations
  */
@@ -137,7 +57,6 @@ static int btm_pm_find_acl_ind(BD_ADDR remote_bda);
 static tBTM_PM_PWR_MD* btm_pm_compare_modes(tBTM_PM_PWR_MD* p_md1, tBTM_PM_PWR_MD* p_md2, tBTM_PM_PWR_MD* p_res);
 static tBTM_PM_MODE btm_pm_get_set_mode(UINT8 pm_id, tBTM_PM_MCB* p_cb, tBTM_PM_PWR_MD* p_mode, tBTM_PM_PWR_MD* p_res);
 static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD* p_mode);
-UINT8 btm_num_sco_links_active(void); /* btm_sco.c */
 BOOLEAN btsnd_hcic_set_conn_encrypt(UINT16 handle, UINT8 enable); /* hcicmds */
 BOOLEAN btsnd_hcic_switch_role(BD_ADDR remote_bda, UINT8 role);    /* hcicmds */
 
@@ -283,7 +202,7 @@ void btm_pm_sm_alloc(UINT8 ind) {
 }
 
 static int btm_pm_find_acl_ind(BD_ADDR remote_bda) {
-    tACL_CONN_COMPAT* p = btm_cb.acl_db;
+    tACL_CONN* p = btm_cb.acl_db;
     UINT8 xx;
 
     for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++) {
@@ -480,7 +399,7 @@ void btm_pm_proc_cmd_status(UINT8 status) {
 }
 
 void btm_pm_proc_mode_change(UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UINT16 interval) {
-    tACL_CONN_COMPAT* p;
+    tACL_CONN* p;
     tBTM_PM_MCB* p_cb = NULL;
     int xx;
     int yy;
@@ -526,7 +445,7 @@ void btm_pm_proc_mode_change(UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UI
 
     if (btm_cb.acl_db[xx].switch_role_state == BTM_ACL_SWKEY_STATE_MODE_CHANGE) {
         if (((p_dev_rec = btm_find_dev(btm_cb.acl_db[xx].remote_addr)) != NULL) &&
-            ((tBTM_SEC_DEV_REC_COMPAT*)p_dev_rec)->sec_flags & BTM_SEC_ENCRYPTED) {
+            p_dev_rec->sec_flags & BTM_SEC_ENCRYPTED) {
             if (btsnd_hcic_set_conn_encrypt(hci_handle, FALSE)) {
                 btm_cb.acl_db[xx].switch_role_state = BTM_ACL_SWKEY_STATE_ENCRYPTION_OFF;
                 return;
@@ -538,10 +457,10 @@ void btm_pm_proc_mode_change(UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UI
 
         btm_cb.acl_db[xx].switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
 
-        if (btm_cb.p_switch_role_cb) {
-            btm_cb.switch_role_ref_data.hci_status = hci_status;
-            (*btm_cb.p_switch_role_cb)(&btm_cb.switch_role_ref_data.hci_status);
-            btm_cb.p_switch_role_cb = NULL;
+        if (btm_cb.devcb.p_switch_role_cb) {
+            btm_cb.devcb.switch_role_ref_data.hci_status = hci_status;
+            (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data.hci_status);
+            btm_cb.devcb.p_switch_role_cb = NULL;
         }
     }
 }

@@ -662,7 +662,7 @@ BOOL OSInitFont(OSFontHeader* font) {
     switch (OSGetFontEncode()) {
     case OS_FONT_ENCODE_ANSI:
         FontDataAnsi = font;
-        if (ReadFont((u8*)font + 0x1D120, OS_FONT_ENCODE_ANSI, FontDataAnsi) ==
+        if (ReadFont((u8*)font + OS_FONT_SIZE_ANSI - OS_FONT_ROM_SIZE_ANSI, OS_FONT_ENCODE_ANSI, FontDataAnsi) ==
             0) {
             return FALSE;
         }
@@ -674,7 +674,7 @@ BOOL OSInitFont(OSFontHeader* font) {
         break;
     case OS_FONT_ENCODE_SJIS:
         FontDataSjis = font;
-        if (ReadFont((u8*)font + 0xD3F00, OS_FONT_ENCODE_SJIS, FontDataSjis) ==
+        if (ReadFont((u8*)font + OS_FONT_SIZE_SJIS - OS_FONT_ROM_SIZE_SJIS, OS_FONT_ENCODE_SJIS, FontDataSjis) ==
             0) {
             return FALSE;
         }
@@ -690,7 +690,8 @@ BOOL OSInitFont(OSFontHeader* font) {
     case OS_FONT_ENCODE_UTF16:
     case OS_FONT_ENCODE_UTF32:
         FontDataAnsi = font;
-        if (ReadFont((u8*)font + 0xF4020, OS_FONT_ENCODE_ANSI, FontDataAnsi) ==
+        if (ReadFont((u8*)font + OS_FONT_SIZE_ANSI + OS_FONT_SIZE_SJIS -
+                         OS_FONT_ROM_SIZE_SJIS, OS_FONT_ENCODE_ANSI, FontDataAnsi) ==
             0) {
             return FALSE;
         }
@@ -700,8 +701,9 @@ BOOL OSInitFont(OSFontHeader* font) {
         ExpandFontSheet(FontDataAnsi, sheets,
                         (u8*)FontDataAnsi + FontDataAnsi->sheetImageOfs);
 
-        FontDataSjis = (OSFontHeader*)((u8*)FontDataAnsi + 0x20120);
-        if (ReadFont((u8*)font + 0xF4020, OS_FONT_ENCODE_SJIS, FontDataSjis) ==
+        FontDataSjis = (OSFontHeader*)((u8*)FontDataAnsi + OS_FONT_SIZE_ANSI);
+        if (ReadFont((u8*)font + OS_FONT_SIZE_ANSI + OS_FONT_SIZE_SJIS -
+                         OS_FONT_ROM_SIZE_SJIS, OS_FONT_ENCODE_SJIS, FontDataSjis) ==
             0) {
             return FALSE;
         }

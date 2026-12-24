@@ -336,5 +336,4 @@ void cf::CVS_THREAD::voiceNoop()
 // zero).
 // .sdata2 (0x10): archive-voice coefficients (10.0, 40.0, 0.5) and the 0.0
 // silence level. Non-const decls (above) keep them as loads.
-__attribute__((aligned(8))) extern const char lbl_eu_805106A8[0x1C] = "snd/ahx/pc01/pc01_01_01.ahx";
-char* sVoicePathTemplates[2] = { (char*)lbl_eu_805106A8, 0 };
+char* sVoicePathTemplates[2] = { "snd/ahx/pc01/pc01_01_01.ahx", 0 };

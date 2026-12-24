@@ -460,7 +460,7 @@ void bindLayoutAnimTransform(
     nw4r::lyt::Layout* layout,
     nw4r::lyt::AnimTransform** ppAnimTrans,
     nw4r::lyt::ArcResourceAccessor* accessor,
-    char* name) {
+    const char* name) {
     nw4r::lyt::AnimTransform* animTrans =
         layout->CreateAnimTransform(accessor->GetResource(0, name, 0), accessor);
     *ppAnimTrans = animTrans;

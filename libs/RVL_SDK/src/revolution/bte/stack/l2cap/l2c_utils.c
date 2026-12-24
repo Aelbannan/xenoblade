@@ -4,220 +4,25 @@
 // link/channel/registration control block management and the L2CAP
 // signalling packet builders.
 
-#define REVOLUTION 1
 
 #include <string.h>
 
 #include <revolution/BTE/include/bt_target.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/gki/common/gki.h>
-#include <revolution/BTE/stack/include/l2c_api.h>
-#include <revolution/BTE/stack/include/l2cdefs.h>
+#include <revolution/BTE/stack/include/btu.h>
+#include <revolution/BTE/stack/btm/btm_int.h>
+#include <revolution/BTE/stack/l2cap/l2c_int.h>
 #include <revolution/BTE/include/bt_trace.h>
-
-/*******************************************************************************
- * Internal constants (normally in l2c_int.h)
- ******************************************************************************/
-
-#define L2C_MAX_LINKS     4
-#define L2C_MAX_CHANNELS  10
-#define L2C_MAX_CLIENTS   8
-
-#define L2CAP_MIN_MTU     0x30
-#define L2CAP_MAX_MTU     0x69B
-
-/* LCB (link) states used by the retail slice. */
-enum {
-    LST_DISCONNECTED        = 0,
-    LST_CONNECTED           = 1,
-    LST_CONNECT_WAIT_SWITCH = 2,
-    LST_CONNECTING          = 3,
-    LST_DISCONNECTING       = 4,
-    LST_DISCONNECT_WAIT     = 5
-};
-
-/* Channel states referenced here (full enum in l2c_csm). */
-enum {
-    CST_W4_L2CAP_DISCONNECT_RSP = 7,
-    CST_W4_L2CA_DISCONNECT_RSP  = 8
-};
-
-#define BTU_TTYPE_L2CAP_LINK        2
-
-#define L2CAP_LINK_SWITCH_TOUT      10
-#define L2CAP_LINK_CONN_TOUT        60
-#define L2CAP_LINK_DISCONNECT_TOUT  30
 
 /* Max ACL payload the echo responder will reflect. */
 #define L2CAP_ECHO_MAX_DATA_SIZE    0x294
 
-/*******************************************************************************
- * Internal types (normally in l2c_int.h). Field offsets match the retail
- * layout observed in the disassembly.
- ******************************************************************************/
-
-typedef struct t_l2c_linkcb tL2C_LCB;
-typedef struct t_l2c_ccb    tL2C_CCB;
-
-/* Registration control block - one per registered PSM (size 0x2C). The
- * retail tL2CAP_APPL_INFO holds 10 callback pointers (0x28 bytes). */
-typedef struct {
-    BOOLEAN in_use;      /* 0x00 */
-    UINT8   pad1;        /* 0x01 */
-    UINT16  psm;         /* 0x02 */
-    UINT8   api[0x28];   /* 0x04: application callbacks */
-} tL2C_RCB;
-
-/* Link control block (size 0x5C). */
-struct t_l2c_linkcb {
-    BOOLEAN         in_use;          /* 0x00 */
-    UINT8           conn_role;       /* 0x01 */
-    UINT16          link_flags;      /* 0x02 */
-    INT32           link_state;      /* 0x04 */
-    tL2C_CCB       *p_first_ccb;     /* 0x08 */
-    tL2C_CCB       *p_last_ccb;      /* 0x0C */
-    TIMER_LIST_ENT  timer_entry;     /* 0x10 */
-    UINT16          handle;          /* 0x28 */
-    BD_ADDR         remote_bd_addr;  /* 0x2A */
-    UINT8           switch_pending;  /* 0x30 */
-    UINT8           tx_ident;        /* 0x31 */
-    UINT16          flush_tout;      /* 0x32 */
-    UINT16          pad34;           /* 0x34 */
-    UINT16          pad36;           /* 0x36 */
-    UINT16          allocated_bw;    /* 0x38 */
-    UINT16          pad3a;           /* 0x3A */
-    UINT16          pad3c;           /* 0x3C */
-    UINT16          pad3e;           /* 0x3E */
-    UINT32          pad40;           /* 0x40 */
-    BUFFER_Q        held_data_q;     /* 0x44 */
-    BT_HDR         *p_pending_data;  /* 0x50 */
-    void          (*p_link_callback)(UINT8 event); /* 0x54 */
-    UINT16          idle_timeout;    /* 0x58 */
-    UINT16          pad5a;           /* 0x5A */
-};
-
-/* Channel control block (size 0x7C). */
-struct t_l2c_ccb {
-    BOOLEAN         in_use;          /* 0x00 */
-    UINT8           pad1[3];         /* 0x01 */
-    INT32           chnl_state;      /* 0x04 */
-    tL2C_CCB       *p_next_ccb;      /* 0x08 */
-    tL2C_CCB       *p_prev_ccb;      /* 0x0C */
-    tL2C_LCB       *p_lcb;           /* 0x10 */
-    UINT16          local_cid;       /* 0x14 */
-    UINT16          remote_cid;      /* 0x16 */
-    TIMER_LIST_ENT  timer_entry;     /* 0x18 */
-    tL2C_RCB       *p_rcb;           /* 0x30 */
-    BOOLEAN         config_done;     /* 0x34 */
-    UINT8           local_id;        /* 0x35 */
-    UINT8           remote_id;       /* 0x36 */
-    BOOLEAN         rtry_flag;       /* 0x37 */
-    UINT16          in_mtu;          /* 0x38 */
-    UINT16          out_mtu;         /* 0x3A */
-    UINT16          our_flush_to;    /* 0x3C */
-    UINT16          pad3e;           /* 0x3E */
-    FLOW_SPEC       peer_cfg_qos;    /* 0x40 */
-    FLOW_SPEC       our_cfg_qos;     /* 0x58 */
-    BUFFER_Q        xmit_hold_q;     /* 0x70 */
-};
-
-/* Configuration information (retail layout, size 0x30). */
-typedef struct {
-    UINT16          result;          /* 0x00: only used in confirm messages */
-    BOOLEAN         mtu_present;     /* 0x02 */
-    UINT8           pad3;            /* 0x03 */
-    UINT16          mtu;             /* 0x04 */
-    BOOLEAN         qos_present;     /* 0x06 */
-    UINT8           pad7;            /* 0x07 */
-    FLOW_SPEC       qos;             /* 0x08 */
-    BOOLEAN         flush_to_present;/* 0x20 */
-    UINT8           pad21;           /* 0x21 */
-    UINT16          flush_to;        /* 0x22 */
-    BOOLEAN         fcr_present;     /* 0x24 */
-    UINT8           pad25;           /* 0x25 */
-    tL2CAP_FCR_OPTS fcr;             /* 0x26 */
-} tL2C_CFG_INFO;
-
-/* Main L2CAP control block. */
-typedef struct {
-    UINT8       l2cap_trace_level;              /* 0x000 */
-    UINT8       conn_role;                      /* 0x001 */
-    UINT16      pad2;                           /* 0x002 */
-    UINT16      total_bw;                       /* 0x004 */
-    UINT16      pad6;                           /* 0x006 */
-    tL2C_LCB    lcb_pool[L2C_MAX_LINKS];        /* 0x008 */
-    tL2C_CCB    ccb_pool[L2C_MAX_CHANNELS];     /* 0x178 */
-    tL2C_RCB    rcb_pool[L2C_MAX_CLIENTS];      /* 0x650 */
-    struct {
-        tL2C_CCB *p_first;                      /* 0x7B0 */
-        tL2C_CCB *p_last;                       /* 0x7B4 */
-    }           ccb_free_q;
-    UINT16      num_links;                      /* 0x7B8 */
-    UINT16      def_idle_timeout;               /* 0x7BA */
-} tL2C_CB;
-
-/*******************************************************************************
- * External references
- ******************************************************************************/
-
-extern tL2C_CB l2cb;
-
-/* btu - the vendored btu.h is a newer layout; declare the retail slice. */
-typedef struct {
-    UINT8   opaque[0x7C];
-    UINT16  hcit_acl_data_size;   /* 0x7C */
-    UINT16  hcit_acl_pkt_size;    /* 0x7E */
-} tBTU_CB;
-
-extern tBTU_CB btu_cb;
-
-extern void btu_start_timer (TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout);
-extern void btu_stop_timer (TIMER_LIST_ENT *p_tle);
-
-/* btm */
-typedef UINT8 tBTM_STATUS;
-#define BTM_SUCCESS     0
-#define BTM_CMD_STARTED 1
-
-typedef struct {
-    UINT16  clock_offset;           /* 0x00 */
-    UINT8   pad02[9];               /* 0x02 */
-    UINT8   page_scan_rep_mode;     /* 0x0B */
-    UINT8   page_scan_period_mode;  /* 0x0C */
-    UINT8   page_scan_mode;         /* 0x0D */
-} tBTM_INQ_INFO;
-
-typedef struct {
-    UINT8   opaque[0x640];
-    UINT8   role_switch_flags;      /* 0x640 */
-} tBTM_CB;
-
-extern tBTM_CB btm_cb;
-
-extern tBTM_STATUS    btm_sec_disconnect (UINT16 handle, UINT8 reason);
-extern void           btm_acl_removed (BD_ADDR bda);
-extern void           btm_remove_sco_links (BD_ADDR bda);
-extern BOOLEAN        btm_is_sco_active_by_bdaddr (BD_ADDR bda);
-extern tBTM_STATUS    BTM_SwitchRole (BD_ADDR bda, UINT8 new_role, void *p_cb);
-extern UINT8         *BTM_ReadLocalFeatures (void);
-extern tBTM_INQ_INFO *BTM_InqDbRead (BD_ADDR bda);
-
-/* hci */
+/* HCI command senders (hcicmds.c) */
 extern BOOLEAN btsnd_hcic_create_conn (BD_ADDR bda, UINT16 packet_types,
                                        UINT8 page_scan_rep_mode, UINT8 page_scan_mode,
                                        UINT16 clock_offset, BOOLEAN allow_switch);
 extern BOOLEAN btsnd_hcic_write_auto_flush_tout (BT_HDR *p_buf, UINT16 handle, UINT16 tout);
-
-/* l2c_link */
-extern void l2c_link_adjust_allocation (void);
-extern void l2c_link_check_send_pkts (tL2C_LCB *p_lcb, tL2C_CCB *p_ccb, BT_HDR *p_buf);
-extern void l2c_link_hci_disc_comp (UINT16 handle, UINT8 reason);
-
-/* local prototypes */
-BT_HDR *l2cu_build_header (UINT16 handle, UINT16 len, UINT8 code, UINT8 ident);
-BOOLEAN        l2cu_create_conn_after_switch (tL2C_LCB *p_lcb);
-void           l2cu_release_lcb (tL2C_LCB *p_lcb);
-void           l2cu_release_ccb (tL2C_CCB *p_ccb);
 
 /*******************************************************************************
  * Link control block (LCB) management
@@ -228,7 +33,7 @@ tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr)
     INT32     xx;
     tL2C_LCB *p_lcb = &l2cb.lcb_pool[0];
 
-    for (xx = 0; xx < L2C_MAX_LINKS; xx++)
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++)
     {
         if (!p_lcb->in_use)
         {
@@ -237,13 +42,13 @@ tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr)
             memcpy (p_lcb->remote_bd_addr, p_bd_addr, BD_ADDR_LEN);
             p_lcb->link_state       = LST_DISCONNECTED;
             p_lcb->handle           = 0xFFFF;
-            p_lcb->p_pending_data   = NULL;
-            p_lcb->flush_tout       = L2CAP_NO_AUTOMATIC_FLUSH;
+            p_lcb->p_hcit_rcv_acl   = NULL;
+            p_lcb->link_flush_tout       = L2CAP_NO_AUTOMATIC_FLUSH;
             p_lcb->timer_entry.param = (TIMER_PARAM_TYPE)p_lcb;
-            p_lcb->allocated_bw     = 0;
-            p_lcb->idle_timeout     = l2cb.def_idle_timeout;
-            p_lcb->tx_ident         = 0;
-            l2cb.num_links++;
+            p_lcb->sent_not_acked     = 0;
+            p_lcb->idle_timeout     = l2cb.idle_timeout;
+            p_lcb->id         = 0;
+            l2cb.num_links_active++;
             l2c_link_adjust_allocation ();
             return (p_lcb);
         }
@@ -262,10 +67,10 @@ void l2cu_release_lcb (tL2C_LCB *p_lcb)
 
     btu_stop_timer (&p_lcb->timer_entry);
 
-    if (p_lcb->p_pending_data != NULL)
+    if (p_lcb->p_hcit_rcv_acl != NULL)
     {
-        GKI_freebuf (p_lcb->p_pending_data);
-        p_lcb->p_pending_data = NULL;
+        GKI_freebuf (p_lcb->p_hcit_rcv_acl);
+        p_lcb->p_hcit_rcv_acl = NULL;
     }
 
     btm_remove_sco_links (p_lcb->remote_bd_addr);
@@ -277,23 +82,23 @@ void l2cu_release_lcb (tL2C_LCB *p_lcb)
         p_ccb = p_lcb->p_first_ccb;
     }
 
-    if ((p_lcb->link_state == LST_DISCONNECTING) || (p_lcb->link_state == LST_DISCONNECT_WAIT))
+    if ((p_lcb->link_state == LST_CONNECTED) || (p_lcb->link_state == LST_DISCONNECTING))
         btm_acl_removed (p_lcb->remote_bd_addr);
 
-    while (p_lcb->held_data_q.p_first != NULL)
-        GKI_freebuf (GKI_dequeue (&p_lcb->held_data_q));
+    while (p_lcb->link_xmit_data_q.p_first != NULL)
+        GKI_freebuf (GKI_dequeue (&p_lcb->link_xmit_data_q));
 
-    if (l2cb.num_links >= 1)
-        l2cb.num_links--;
+    if (l2cb.num_links_active >= 1)
+        l2cb.num_links_active--;
 
-    l2cb.total_bw += p_lcb->allocated_bw;
+    l2cb.controller_xmit_window += p_lcb->sent_not_acked;
     l2c_link_adjust_allocation ();
 
-    if (p_lcb->p_link_callback != NULL)
+    if (p_lcb->p_echo_rsp_cb != NULL)
     {
-        void (*p_cb)(UINT8) = p_lcb->p_link_callback;
-        p_lcb->p_link_callback = NULL;
-        (*p_cb)(1);
+        tL2CA_ECHO_RSP_CB *p_cb = p_lcb->p_echo_rsp_cb;
+        p_lcb->p_echo_rsp_cb = NULL;
+        (*p_cb)(L2CAP_PING_RESULT_NO_LINK);
     }
 }
 
@@ -302,7 +107,7 @@ tL2C_LCB *l2cu_find_lcb_by_bd_addr (BD_ADDR p_bd_addr)
     INT8      xx;
     tL2C_LCB *p_lcb;
 
-    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
     {
         if (p_lcb->in_use && (memcmp (p_lcb->remote_bd_addr, p_bd_addr, BD_ADDR_LEN) == 0))
             return (p_lcb);
@@ -316,7 +121,7 @@ tL2C_LCB *l2cu_find_lcb_by_handle (UINT16 handle)
     UINT8     xx;
     tL2C_LCB *p_lcb;
 
-    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
     {
         if (p_lcb->in_use && (p_lcb->handle == handle))
             return (p_lcb);
@@ -327,7 +132,7 @@ tL2C_LCB *l2cu_find_lcb_by_handle (UINT16 handle)
 
 UINT8 l2cu_get_conn_role (void)
 {
-    return l2cb.conn_role;
+    return l2cb.desire_role;
 }
 
 /*******************************************************************************
@@ -393,7 +198,7 @@ void l2cu_send_peer_connect_req (tL2C_CCB *p_ccb)
     UINT8  *p;
     UINT8   ident;
 
-    ident = ++p_ccb->p_lcb->tx_ident;
+    ident = ++p_ccb->p_lcb->id;
     p_ccb->local_id = ident;
 
     if ((p_buf = l2cu_build_header (p_ccb->p_lcb->handle, L2CAP_CONN_REQ_LEN,
@@ -452,13 +257,13 @@ void l2cu_reject_connection (tL2C_LCB *p_lcb, UINT16 psm, UINT8 remote_id, UINT1
     l2c_link_check_send_pkts (p_lcb, NULL, p_buf);
 }
 
-void l2cu_send_peer_config_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+void l2cu_send_peer_config_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     BT_HDR *p_buf;
     UINT8  *p;
     UINT16  len = 0;
 
-    p_ccb->local_id = ++p_ccb->p_lcb->tx_ident;
+    p_ccb->local_id = ++p_ccb->p_lcb->id;
 
     if (p_cfg->mtu_present)
         len = 4;
@@ -522,7 +327,7 @@ void l2cu_send_peer_config_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
     l2c_link_check_send_pkts (p_ccb->p_lcb, NULL, p_buf);
 }
 
-void l2cu_send_peer_config_rsp (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+void l2cu_send_peer_config_rsp (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     BT_HDR *p_buf;
     UINT8  *p;
@@ -673,7 +478,7 @@ void l2cu_send_peer_disc_req (tL2C_CCB *p_ccb)
     BT_HDR *p_buf;
     UINT8  *p;
 
-    p_ccb->local_id = ++p_ccb->p_lcb->tx_ident;
+    p_ccb->local_id = ++p_ccb->p_lcb->id;
 
     if ((p_buf = l2cu_build_header (p_ccb->p_lcb->handle, L2CAP_DISC_REQ_LEN,
                                     L2CAP_CMD_DISC_REQ, p_ccb->local_id)) == NULL)
@@ -687,7 +492,7 @@ void l2cu_send_peer_disc_req (tL2C_CCB *p_ccb)
     UINT16_TO_STREAM (p, p_ccb->local_cid);
 
     p_buf->layer_specific = 0;
-    GKI_enqueue (&p_ccb->p_lcb->held_data_q, p_buf);
+    GKI_enqueue (&p_ccb->p_lcb->link_xmit_data_q, p_buf);
     l2c_link_check_send_pkts (p_ccb->p_lcb, NULL, NULL);
 }
 
@@ -708,7 +513,7 @@ void l2cu_send_peer_disc_rsp (tL2C_LCB *p_lcb, UINT8 remote_id, UINT16 local_cid
     UINT16_TO_STREAM (p, remote_cid);
 
     p_buf->layer_specific = 0;
-    GKI_enqueue (&p_lcb->held_data_q, p_buf);
+    GKI_enqueue (&p_lcb->link_xmit_data_q, p_buf);
     l2c_link_check_send_pkts (p_lcb, NULL, NULL);
 }
 
@@ -718,7 +523,7 @@ void l2cu_send_peer_echo_req (tL2C_LCB *p_lcb, UINT8 *p_data, UINT16 data_len)
     UINT8  *p;
 
     if ((p_buf = l2cu_build_header (p_lcb->handle, data_len, L2CAP_CMD_ECHO_REQ,
-                                    (UINT8)(++p_lcb->tx_ident))) == NULL)
+                                    (UINT8)(++p_lcb->id))) == NULL)
     {
         L2CAP_TRACE_WARNING0 ("L2CAP - no buffer for echo_req");
         return;
@@ -790,12 +595,12 @@ void l2cu_send_peer_info_rsp (tL2C_LCB *p_lcb, UINT8 remote_id, UINT16 info_type
 
 tL2C_CCB *l2cu_allocate_ccb (tL2C_LCB *p_lcb)
 {
-    tL2C_CCB *p_ccb = l2cb.ccb_free_q.p_first;
+    tL2C_CCB *p_ccb = l2cb.p_free_ccb_first;
 
     if (p_ccb == NULL)
         return (NULL);
 
-    l2cb.ccb_free_q.p_first = p_ccb->p_next_ccb;
+    l2cb.p_free_ccb_first = p_ccb->p_next_ccb;
 
     p_ccb->in_use    = TRUE;
     p_ccb->local_cid = (UINT16)(p_ccb - l2cb.ccb_pool) + L2CAP_BASE_APPL_CID;
@@ -878,23 +683,23 @@ void l2cu_release_ccb (tL2C_CCB *p_ccb)
     }
 
     /* Put it back on the free queue. */
-    if (l2cb.ccb_free_q.p_first == NULL)
+    if (l2cb.p_free_ccb_first == NULL)
     {
-        l2cb.ccb_free_q.p_first = p_ccb;
-        l2cb.ccb_free_q.p_last  = p_ccb;
+        l2cb.p_free_ccb_first = p_ccb;
+        l2cb.p_free_ccb_last  = p_ccb;
         p_ccb->p_next_ccb = NULL;
         p_ccb->p_prev_ccb = NULL;
     }
     else
     {
         p_ccb->p_next_ccb = NULL;
-        p_ccb->p_prev_ccb = l2cb.ccb_free_q.p_last;
-        l2cb.ccb_free_q.p_last->p_next_ccb = p_ccb;
-        l2cb.ccb_free_q.p_last = p_ccb;
+        p_ccb->p_prev_ccb = l2cb.p_free_ccb_last;
+        l2cb.p_free_ccb_last->p_next_ccb = p_ccb;
+        l2cb.p_free_ccb_last = p_ccb;
     }
 
     /* If this was the last channel on a disconnecting link, drop the link. */
-    if ((p_lcb->in_use) && (p_lcb->link_state == LST_DISCONNECTING) && (p_lcb->p_first_ccb == NULL))
+    if ((p_lcb->in_use) && (p_lcb->link_state == LST_CONNECTED) && (p_lcb->p_first_ccb == NULL))
     {
         UINT16 tout = p_lcb->idle_timeout;
 
@@ -904,12 +709,12 @@ void l2cu_release_ccb (tL2C_CCB *p_ccb)
 
             if (status == BTM_CMD_STARTED)
             {
-                p_lcb->link_state = LST_DISCONNECT_WAIT;
+                p_lcb->link_state = LST_DISCONNECTING;
                 tout = L2CAP_LINK_DISCONNECT_TOUT;
             }
             else if (status == BTM_SUCCESS)
             {
-                p_lcb->link_state = LST_DISCONNECT_WAIT;
+                p_lcb->link_state = LST_DISCONNECTING;
                 tout = L2CAP_NO_AUTOMATIC_FLUSH;
             }
             else
@@ -950,7 +755,7 @@ tL2C_RCB *l2cu_allocate_rcb (UINT16 psm)
     UINT8     xx;
     tL2C_RCB *p_rcb;
 
-    for (xx = 0, p_rcb = &l2cb.rcb_pool[0]; xx < L2C_MAX_CLIENTS; xx++, p_rcb++)
+    for (xx = 0, p_rcb = &l2cb.rcb_pool[0]; xx < L2CAP_MAX_CLIENTS; xx++, p_rcb++)
     {
         if (!p_rcb->in_use)
         {
@@ -974,7 +779,7 @@ tL2C_RCB *l2cu_find_rcb_by_psm (UINT16 psm)
     UINT8     xx;
     tL2C_RCB *p_rcb;
 
-    for (xx = 0, p_rcb = &l2cb.rcb_pool[0]; xx < L2C_MAX_CLIENTS; xx++, p_rcb++)
+    for (xx = 0, p_rcb = &l2cb.rcb_pool[0]; xx < L2CAP_MAX_CLIENTS; xx++, p_rcb++)
     {
         if (p_rcb->in_use && (p_rcb->psm == psm))
             return (p_rcb);
@@ -987,7 +792,7 @@ tL2C_RCB *l2cu_find_rcb_by_psm (UINT16 psm)
  * Configuration processing
  ******************************************************************************/
 
-BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     BOOLEAN mtu_ok   = TRUE;
     BOOLEAN qos_ok   = TRUE;
@@ -1001,8 +806,8 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
         {
             p_ccb->out_mtu = p_cfg->mtu;
 
-            if (p_ccb->out_mtu > L2CAP_MAX_MTU)
-                p_ccb->out_mtu = p_cfg->mtu = L2CAP_MAX_MTU;
+            if (p_ccb->out_mtu > L2CAP_MTU_SIZE)
+                p_ccb->out_mtu = p_cfg->mtu = L2CAP_MTU_SIZE;
         }
         else
         {
@@ -1051,7 +856,7 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
     return (retval);
 }
 
-void l2cu_process_peer_cfg_rsp (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+void l2cu_process_peer_cfg_rsp (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     if (!p_cfg->qos_present)
         return;
@@ -1059,7 +864,7 @@ void l2cu_process_peer_cfg_rsp (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
     p_ccb->our_cfg_qos = p_cfg->qos;
 }
 
-void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     tL2C_LCB *p_lcb;
 
@@ -1069,10 +874,10 @@ void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
 
         p_ccb->in_mtu = mtu;
 
-        if (mtu > L2CAP_MAX_MTU)
+        if (mtu > L2CAP_MTU_SIZE)
         {
-            p_cfg->mtu    = L2CAP_MAX_MTU;
-            p_ccb->in_mtu = L2CAP_MAX_MTU;
+            p_cfg->mtu    = L2CAP_MTU_SIZE;
+            p_ccb->in_mtu = L2CAP_MTU_SIZE;
         }
     }
 
@@ -1084,9 +889,9 @@ void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
         p_ccb->our_flush_to = p_cfg->flush_to;
         p_lcb = p_ccb->p_lcb;
 
-        if (p_cfg->flush_to < p_lcb->flush_tout)
+        if (p_cfg->flush_to < p_lcb->link_flush_tout)
         {
-            p_lcb->flush_tout = p_cfg->flush_to;
+            p_lcb->link_flush_tout = p_cfg->flush_to;
 
             if (p_cfg->flush_to <= 0x4FF)
             {
@@ -1100,7 +905,7 @@ void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
     }
 }
 
-void l2cu_process_our_cfg_rsp (tL2C_CCB *p_ccb, tL2C_CFG_INFO *p_cfg)
+void l2cu_process_our_cfg_rsp (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
 {
     if (!p_cfg->qos_present)
         return;
@@ -1117,7 +922,7 @@ void l2cu_device_reset (void)
     INT8      xx;
     tL2C_LCB *p_lcb;
 
-    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
     {
         if (p_lcb->in_use && (p_lcb->handle != 0xFFFF))
             l2c_link_hci_disc_comp (p_lcb->handle, 0xFF);
@@ -1132,13 +937,13 @@ BOOLEAN l2cu_create_conn (tL2C_LCB *p_lcb)
 
     p_lcb->link_state = LST_CONNECTING;
 
-    for (xx = 0, p_lcb2 = &l2cb.lcb_pool[0]; xx < L2C_MAX_LINKS; xx++, p_lcb2++)
+    for (xx = 0, p_lcb2 = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb2++)
     {
         if (p_lcb2 == p_lcb)
             continue;
         if (!p_lcb2->in_use)
             continue;
-        if (p_lcb2->switch_pending != 1)
+        if (p_lcb2->link_role != HCI_ROLE_SLAVE)
             continue;
 
         is_sco_active = btm_is_sco_active_by_bdaddr (p_lcb2->remote_bd_addr);
@@ -1147,13 +952,13 @@ BOOLEAN l2cu_create_conn (tL2C_LCB *p_lcb)
         if (is_sco_active == TRUE)
             continue;
 
-        if (!(btm_cb.role_switch_flags & 0x20))
+        if (!HCI_SWITCH_SUPPORTED(btm_cb.devcb.local_features))
             continue;
 
-        p_lcb->link_state     = LST_CONNECT_WAIT_SWITCH;
-        p_lcb->switch_pending = 0;
+        p_lcb->link_state     = LST_CONNECTING_WAIT_SWITCH;
+        p_lcb->link_role = HCI_ROLE_MASTER;
         BTM_SwitchRole (p_lcb2->remote_bd_addr, HCI_ROLE_MASTER, NULL);
-        btu_start_timer (&p_lcb->timer_entry, BTU_TTYPE_L2CAP_LINK, L2CAP_LINK_SWITCH_TOUT);
+        btu_start_timer (&p_lcb->timer_entry, BTU_TTYPE_L2CAP_LINK, L2CAP_LINK_ROLE_SWITCH_TOUT);
         return (TRUE);
     }
 
@@ -1176,9 +981,9 @@ BOOLEAN l2cu_create_conn_after_switch (tL2C_LCB *p_lcb)
     p_inq_info = BTM_InqDbRead (p_lcb->remote_bd_addr);
     if (p_inq_info != NULL)
     {
-        page_scan_rep_mode = p_inq_info->page_scan_rep_mode;
-        page_scan_mode     = p_inq_info->page_scan_mode;
-        clock_offset       = (UINT16)(p_inq_info->clock_offset | 0x8000);
+        page_scan_rep_mode = p_inq_info->results.page_scan_rep_mode;
+        page_scan_mode     = p_inq_info->results.page_scan_mode;
+        clock_offset       = (UINT16)(p_inq_info->results.clock_offset | 0x8000);
     }
     else
     {
@@ -1195,16 +1000,16 @@ BOOLEAN l2cu_create_conn_after_switch (tL2C_LCB *p_lcb)
         return (FALSE);
     }
 
-    btu_start_timer (&p_lcb->timer_entry, BTU_TTYPE_L2CAP_LINK, L2CAP_LINK_CONN_TOUT);
+    btu_start_timer (&p_lcb->timer_entry, BTU_TTYPE_L2CAP_LINK, L2CAP_LINK_CONNECT_TOUT);
     return (TRUE);
 }
 
-tL2C_LCB *l2cu_find_lcb_by_state (INT32 state)
+tL2C_LCB *l2cu_find_lcb_by_state (tL2C_LINK_STATE state)
 {
     UINT8     xx;
     tL2C_LCB *p_lcb;
 
-    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+    for (xx = 0, p_lcb = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
     {
         if (p_lcb->in_use && (p_lcb->link_state == state))
             return (p_lcb);
@@ -1222,11 +1027,11 @@ BOOLEAN l2cu_lcb_disconnecting (void)
 
     p_lcb = &l2cb.lcb_pool[0];
 
-    for (xx = 0; xx < L2C_MAX_LINKS; xx++, p_lcb++)
+    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_lcb++)
     {
         if (p_lcb->in_use)
         {
-            if ((!p_lcb->p_first_ccb) || (p_lcb->link_state == LST_DISCONNECT_WAIT))
+            if ((!p_lcb->p_first_ccb) || (p_lcb->link_state == LST_DISCONNECTING))
             {
                 status = TRUE;
                 break;

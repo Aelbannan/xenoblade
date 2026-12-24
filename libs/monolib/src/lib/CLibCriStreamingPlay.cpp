@@ -32,19 +32,16 @@ extern "C" {
     // Global state
     // name-guess: ADX output-volume lookup table used by the volume helpers
     extern const int sVolumeDbTable[20];
-
-    // Shared ".ahx" literal (monolibdata2 .sdata2 pool)
-    extern const char lbl_eu_8066A500[];
 }
 
 // name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
 extern CLibCriStreamingPlay* spStreamingPlay;
 // name-guess: MEM2 block allocated by the ctor and freed by the dtor
 extern void* spStreamBuffer;
-// name-guess: ".ahx" extension pointer used by startStream
-extern const char* sAhxExtension;
 // name-guess: 48 kHz sample-rate constant used by the buffer-size calculation
-extern u32 sStreamSampleRate;
+u32 sStreamSampleRate = 48000;
+// name-guess: ".ahx" extension pointer used by startStream
+const char* sAhxExtension = ".ahx";
 
 // A stream is paused while one of its own pause bits is set, the global pause
 // counter is non-zero, or a flow is active.
@@ -602,13 +599,6 @@ extern "C" const int sVolumeDbTable[20] = {
     0, -960,
     -1, -1,
 };
-
-
-// Sample-rate constant, 48000 Hz (.sdata 0x806637A0)
-extern "C" u32 sStreamSampleRate = 48000;
-
-// ".ahx" extension selector pointer (.sdata 0x806637A4)
-extern "C" const char* sAhxExtension = (const char*)lbl_eu_8066A500;
 
 // Streaming singletons (.sbss 0x806656E8)
 CLibCriStreamingPlay* spStreamingPlay;

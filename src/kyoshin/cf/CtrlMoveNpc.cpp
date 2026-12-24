@@ -45,8 +45,6 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 // ptr member-function null constant (3 words).
 extern int (CtrlMoveNpc::*const __ptmf_null)();
 
-// sdata2 float literals referenced by beginNpcMove / tickNpcMove.
-extern const f32 lbl_eu_80667C78[2];
 
 // Row bitmap (128 rows).
 extern u32 sNpcRowUsableBitmap[];
@@ -156,7 +154,7 @@ void tickNpcMove(CtrlMoveNpc* ths) {
     // Idle tail: clear the approach rate; when paramB allows it, also run the
     // turn-rate helper before dropping back to the idle state function.
     ths->mpDataPtr->mField14 = 0.0f;
-    if (ths->mHeadAngleDeg < lbl_eu_80667C78[0]) {
+    if (ths->mHeadAngleDeg < 360.0f) {
         ths->mpDataPtr->commitHeadAngle(
                       ths->mHeadAngleDeg * ml::deg2rad);
         ths->mStateFunc = __ptmf_null;
@@ -283,12 +281,3 @@ u32 sNpcMoveInitialStateFunc[3] = {
 // [.bss] 0x805757E0-0x805757F0 (16B). The bss that follows belongs to
 // COccCulling, CTaskCulling, CMenuVision and CSuddenCommu (JP splits).
 u32 sNpcRowUsableBitmap[4];
-
-// [.sdata2] 0x80667C58-0x80667C80 (40B): movement float table in retail order
-// (splits .sdata2 80667C58-80): 0.1/0.0/0.2/3.6/1.0/~0.04/4.0/0.5/360.0+0.0.
-// The ~0.04 slot uses the 0.040000003f spelling (same as CtrlNpc's table:
-// plain 0.04f rounds to ...70A, retail is ...70B). lbl_eu_80667C78 is an
-// 8-byte object (symbols.txt size 0x8), defined as an f32 pair; the code
-// reads element [0]. Defined at EOF so the const values cannot propagate
-// into the functions above (their lfs loads stay symbolic, as retail).
-extern const f32 lbl_eu_80667C78[2] = { 360.0f, 0.0f };

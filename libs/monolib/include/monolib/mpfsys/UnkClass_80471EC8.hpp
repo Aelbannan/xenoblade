@@ -11,6 +11,17 @@ extern const s32 MpfBillboardCount;
 extern const u32 MpfBillboardIndexMask;
 extern const f32 MpfBillboardInvCount;
 
+// name-guess: billboard slots per batch. The const return type is retail's: setupBillDraw reads the
+// constant again for the unroll limit of its loops only when the accessor returns const s32.
+inline const s32 getBillboardCount() {
+    return MpfBillboardCount;
+}
+
+// name-guess: depth step between two billboard slots, as a fraction of the layer depth.
+inline const f32 getBillboardInvCount() {
+    return MpfBillboardInvCount;
+}
+
 struct MPFDrawCfg;
 
 // Map descriptor. Most fields are offsets from the descriptor itself.

@@ -837,32 +837,16 @@ VMArg* vmStackNextGet(VMThread* pThread){
     return &pThread->stack[pThread->reg.sp++];
 }
 
-#define rotrMask(n) ((1 << n) - 1)
-#define rotrBytes(a, b, n) (a >> n) | ((b & rotrMask(n)) << (8 - n))
-
-//I have no idea how to match this
-//optimize_for_size is scoped to THIS function only: the vmc read loops below
-//must stay -O4 so MWCC auto-unrolls them to match retail.
-#pragma optimize_for_size on
-//retail vmLink calls this via bl (MWCC would otherwise inline the whole
-//scramble loop into every caller).
-__declspec(noinline) void encodeScrambleSub(u8* pData, int length) {  // noinline-ok: -ipa off / -inline noauto lose 5-30 fns
-    //Rotate each group of 32 bits by 2 to the right
-    //aaaaaaaa bbbbbbbb cccccccc dddddddd -> ddaaaaaa aabbbbbb bbcccccc ccdddddd
+//Rotates each group of 4 bytes by 2 bits to the right
+//aaaaaaaa bbbbbbbb cccccccc dddddddd -> ddaaaaaa aabbbbbb bbcccccc ccdddddd
+void encodeScrambleSub(u8* pData, int length) {
     for(int i = 0; i < length; i += 4){
-        u8 byte0 = pData[0];
-        u8 byte1 = pData[1];
-        u8 byte2 = pData[2];
-        u8 byte3 = pData[3];
-        
-        pData[0] = rotrBytes(byte0, byte3, 2);
-        pData[1] = rotrBytes(byte1, byte0, 2);
-        pData[2] = rotrBytes(byte2, byte1, 2);
-        pData[3] = rotrBytes(byte3, byte2, 2);
+        u8 bytes[4];
+        for(int j = 0; j < 4; j++) bytes[j] = pData[j];
+        for(int j = 0; j < 4; j++) pData[j] = (bytes[j] >> 2) | ((bytes[(j + 3) % 4] & 3) << 6);
         pData += 4;
     }
 }
-#pragma optimize_for_size off
 
 void encodeScramble(u8* pData){
     SBHeader* header = (SBHeader*)pData;

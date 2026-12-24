@@ -2041,7 +2041,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/code_804C8684.cpp"),
             Object(Matching, "monolib/src/effect/code_804C8718.cpp"),
-            Object(NonMatching, "monolib/src/effect/EffectRoot.cpp"),
+            Object(Matching, "monolib/src/effect/EffectRoot.cpp"),
             Object(Matching, "monolib/src/effect/code_804CC2B8.cpp"),
             Object(Matching, "monolib/src/effect/code_804D3F60.cpp"),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),

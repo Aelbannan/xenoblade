@@ -7,7 +7,6 @@
 #include <revolution/GX.h>
 #include <revolution/os/OSFastCast.h>
 #include "monolib/util/MemManager.hpp"
-#include "monolib/core/CScheduleItem.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/effect/CERand.hpp"
 
@@ -63,12 +62,14 @@ void EffCtl_EmptyStub8C(void);
 void SchedRes_ClearLiveCount(void);
 u32 SchedFx_CountTotal(void);
 void SchedList_TeardownAll(u32 x);
-CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* scene);
+CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* p1, CResEntry* p2, u32 p3, u32 p4, CScn* scene);
 
 // Defined in CETrailLight.cpp with C++ linkage.
 void Trail_SnapFog(CScn* scene);
 
-extern "C" void sinit_804CC2B4(void) {}
+// name-guess: the shared effect-system work object (0x88 B), driven by
+// CTaskGameEff (EffSys_*) and read by the schedule/trail/resource code.
+EffectRoot gEffectSystem;
 
 u32 EffSys_GetConstBase() { return 0x2FDA00; }
 
@@ -305,13 +306,10 @@ s32 EffectRoot::EffSched_LookupB(void* key) {
 CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e) {
     if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
     CResEntry* res;
-    u32 value;
-    if (SchedRes_FindEntryValue(&res, &value, key, index) == 0) return 0;
-    CScheduleEntryData* entry = (CScheduleEntryData*)value;
-    u16 off = entry->mOffset;
-    u8* end = off ? (u8*)entry + off : NULL;
-    if (off == 0) return 0;
-    return SchedList_RouteAddReq(value, (u32)end, (u32)res, d, e, scene);
+    ScheduleEntry* entries;
+    if (SchedRes_FindEntryValue(&res, &entries, key, index) == 0) return 0;
+    if (entries->mOffset == 0) return 0;
+    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, d, e, scene);
 }
 
 void EffectRoot::EffSys_Init4F9C() { SchedList_ResetBoth(); }

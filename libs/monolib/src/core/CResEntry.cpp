@@ -122,12 +122,12 @@ void SchedRes_ReleaseEntry(CResEntry* entry) {
 }
 
 // Indexed key accessor: index must be < 0x100 and within the entry count.
-u32 SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index) {
+ScheduleEntry* SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index) {
     if (index >= 0x100) {
-        return 0;
+        return NULL;
     }
     if (lookup->mCount <= index) {
-        return 0;
+        return NULL;
     }
-    return (u32)lookup->mEntries[index].mKey;
+    return static_cast<ScheduleEntry*>(lookup->mEntries[index].mKey);
 }

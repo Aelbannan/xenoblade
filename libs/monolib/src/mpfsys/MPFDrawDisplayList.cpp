@@ -1010,11 +1010,9 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         MpfsysLayerRec* layer = (MpfsysLayerRec*)sMpfsysDrawState->getLayerRecord(item->layerIndex);
         top = &corners[2];
         if (item->heightSpread) {
-            s32 count = MpfBillboardCount;
-            f32 step = MpfBillboardInvCount;
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 f32 y = item->height *
-                        (i * (2.0f * item->heightSpread) * step + 1.0f - item->heightSpread);
+                        (i * (2.0f * item->heightSpread) * getBillboardInvCount() + 1.0f - item->heightSpread);
                 left.set(-item->halfWidth, y, 0.0f);
                 right.set(item->halfWidth, y, 0.0f);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
@@ -1024,10 +1022,10 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
                 top += 2;
                 layer++;
             }
-            *countOut = count;
+            *countOut = getBillboardCount();
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
                 top = &corners[2];
-                for (int i = 0; i < MpfBillboardCount; i++) {
+                for (int i = 0; i < getBillboardCount(); i++) {
                     top[0].y = -top[0].y;
                     top[1].y = -top[1].y;
                     top += 2;
@@ -1038,17 +1036,16 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
             right.set(item->halfWidth, item->height, 0.0f);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
-            s32 count = MpfBillboardCount;
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 PSMTXMultVec(layer->mMtxA.mtx, left, top[0]);
                 PSMTXMultVec(layer->mMtxA.mtx, right, top[1]);
                 top += 2;
                 layer++;
             }
-            *countOut = count;
+            *countOut = getBillboardCount();
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
                 top = &corners[2];
-                for (int i = 0; i < MpfBillboardCount; i++) {
+                for (int i = 0; i < getBillboardCount(); i++) {
                     top[0].y = -top[0].y;
                     top[1].y = -top[1].y;
                     top += 2;

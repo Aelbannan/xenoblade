@@ -32,8 +32,5 @@ extern "C" void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src) {
     }
 }
 
-// name-guess: the shared effect-system work object (0x88 B), driven by
-// CTaskGameEff (EffSys_*) and read by the schedule/trail/resource code.
-EffectRoot gEffectSystem;
 // [.sbss] 0x806659A0-0x806659A8 (8B)
 EffCtlFlagState sEffCtlFlagState;  // sbss byte 0 + word 1

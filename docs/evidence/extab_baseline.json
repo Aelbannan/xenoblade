@@ -1,19 +1,4 @@
 {
  "_comment": "Shrink-only. Completed units whose extab/extabindex differ from retail (value: per-function diff count). See tools/coop/extab_gate.py and docs/evidence/extab_audit_2026-10-24.md.",
- "units": {
-  "main/kyoshin/cf/CVision": 10,
-  "main/kyoshin/cf/CfGimmick": 2,
-  "main/kyoshin/cf/CfScript": 2,
-  "main/kyoshin/cf/CtrlMoveNpc": 0,
-  "main/kyoshin/cf/chain/CChainActorList": 5,
-  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN": 1,
-  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP": 1,
-  "main/kyoshin/code_800A75FC": 1,
-  "main/kyoshin/menu/CMenuPTState": 1,
-  "main/monolib/src/lib/CLibCriMoviePlay": 4,
-  "main/monolib/src/lib/CLibCriStreamingPlay": 2,
-  "main/monolib/src/lib/CLibLayout": 1,
-  "main/monolib/src/lib/UnkClass_80460308": 1,
-  "main/monolib/src/work/CProcess": 1
- }
+ "units": {}
 }

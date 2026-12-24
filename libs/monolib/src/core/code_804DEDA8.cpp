@@ -223,14 +223,14 @@ s32 SchedRes_ReleaseEntries(void* key) {
 // Look up a schedule-resource entry by key; resolve its value through the
 // entry's lookup table (SchedRes_LookupKeyIndexed) and report the entry/value pointers.
 // Returns 1 on a match, 0 otherwise.
-s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, void* key, u32 index) {
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, ScheduleEntry** outValue, void* key, u32 index) {
     s32 i = 0;
     while (i < sSchedResCount) {
         CResEntry* entry = &spSchedResTable[i];
         if (entry->mKey != 0 && key == entry->mKey) {
-            u32 v = SchedRes_LookupKeyIndexed(entry, index);
+            ScheduleEntry* v = SchedRes_LookupKeyIndexed(entry, index);
             *outValue = v;
-            if (v != 0) {
+            if (v != NULL) {
                 *outEntry = entry;
                 return 1;
             }
@@ -510,12 +510,12 @@ u32 SchedItem_AllocPool(u32 size, s32 count) {
 // mPoolIndex is negative, re-initialize it, stamp its pool index and
 // advance the handle cursor. Returns its index, or -1 when the pool is
 // full / fully scanned / entry resolution fails.
-s16 SchedItem_ClaimFree(void* base, void* data, void* owner) {
+s16 SchedItem_ClaimFree(void* base, const ScheduleEntry* data, CSchedule* owner) {
     CScheduleItem* node = sScheduleItemPool.claim();
     if (node == NULL) {
         return -1;
     }
-    if (node->InitFromData(static_cast<u8*>(base), static_cast<const CScheduleEntryData*>(data), static_cast<CSchedule*>(owner)) != 0) {
+    if (node->InitFromData(static_cast<u8*>(base), data, owner) != 0) {
         return node->mPoolIndex;
     }
     return -1;

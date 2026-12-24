@@ -58,11 +58,6 @@ MPFDrawBillLayTex* MPFDrawBillLayTex::getInstance() {
 
 } // namespace mpfsys
 
-// name-guess: depth step between two billboard slots, as a fraction of the layer depth.
-static inline f32 getBillboardInvCount() {
-    return MpfBillboardInvCount;
-}
-
 // Computes the 4 corner positions of a billboard (plus layered copies) by
 // transforming local-space offsets through the view matrix (and per-layer
 // matrices for depth-layered billboards).
@@ -87,7 +82,7 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
             f32 v = 1.0f;
             f32 step = billboard->layerDepth * getBillboardInvCount();
             v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-            for (int i = 0; i < MpfBillboardCount; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
                 layerRight.set(billboard->halfWidth, height * v, 0.0f);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
@@ -102,7 +97,7 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, layerRight);
             MPFDrawBillLayer* layers = (MPFDrawBillLayer*)sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
-            for (int i = 0; i < MpfBillboardCount; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 PSMTXMultVec(layers[i].matrix, layerLeft, positions[2 + i * 2]);
                 PSMTXMultVec(layers[i].matrix, layerRight, positions[3 + i * 2]);
             }
@@ -120,7 +115,7 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
         f32 v = 1.0f;
         f32 step = billboard->layerDepth * getBillboardInvCount();
         v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-        for (int i = 0; i < MpfBillboardCount; i++) {
+        for (int i = 0; i < getBillboardCount(); i++) {
             layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
             layerRight.set(billboard->halfWidth, height * v, 0.0f);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, positions[2 + i * 2]);
@@ -306,7 +301,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
             f32 v = 1.0f;
             f32 step = billboard->layerDepth * getBillboardInvCount();
             v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-            for (int i = 0; i < MpfBillboardCount; i++, out += 4) {
+            for (int i = 0; i < getBillboardCount(); i++, out += 4) {
                 vertex0.set(-billboard->halfWidth, billboard->halfHeight * v, 0.0f);
                 vertex1.set(billboard->halfWidth, billboard->halfHeight * v, 0.0f);
                 vertex2.set(0.0f, billboard->halfHeight * v, -billboard->halfWidth);
@@ -323,7 +318,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
             vertex2.set(0.0f, billboard->halfHeight, -billboard->halfWidth);
             vertex3.set(0.0f, billboard->halfHeight, billboard->halfWidth);
             MPFDrawBillLayer* layers = (MPFDrawBillLayer*)sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
-            for (int i = 0; i < MpfBillboardCount; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 PSMTXMultVec(layers[i].matrix, vertex0, out[0]);
                 PSMTXMultVec(layers[i].matrix, vertex1, out[1]);
                 PSMTXMultVec(layers[i].matrix, vertex2, out[2]);
@@ -332,7 +327,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
             }
         }
         if (billboard->flags & 4) {
-            for (int i = 0; i < MpfBillboardCount; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 positions[0].y = -positions[0].y;
                 positions[1].y = -positions[1].y;
                 positions[2].y = -positions[2].y;
@@ -346,7 +341,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
         f32 v = 1.0f;
         f32 step = billboard->layerDepth * getBillboardInvCount();
         v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-        for (int i = 0; i < MpfBillboardCount; i++) {
+        for (int i = 0; i < getBillboardCount(); i++) {
             out[0].set(-billboard->halfWidth, billboard->halfHeight * v, 0.0f);
             out[1].set(billboard->halfWidth, billboard->halfHeight * v, 0.0f);
             out[2].set(0.0f, billboard->halfHeight * v, -billboard->halfWidth);
@@ -355,7 +350,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
             out += 4;
         }
         if (billboard->flags & 4) {
-            for (int i = 0; i < MpfBillboardCount; i++) {
+            for (int i = 0; i < getBillboardCount(); i++) {
                 positions[0].y = -positions[0].y;
                 positions[1].y = -positions[1].y;
                 positions[2].y = -positions[2].y;

@@ -236,8 +236,7 @@ void CView::updateMsg() {
                 break;
             }
             case 2: {
-                WORK_ID id = mContextMsg.front().get<WORK_ID>();
-                mWorkIDList.remove(id);
+                removeWorkID(mContextMsg.front().get<WORK_ID>());
                 break;
             }
             case 3:

@@ -53,7 +53,7 @@ CSchedule::~CSchedule() {
 // Full initialization: sets up all fields and resolves schedule entries.
 // Parameters: p4=entries, p5=field_0x08, p6=field_0x0c,
 //             flags_a=packed flags from r7, flags_b=packed flags from r8, p9=field_0x10
-int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
+int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, CResEntry* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
     float zero;
     float one;
     u32 zero32;
@@ -120,10 +120,10 @@ int CSchedule::RebuildHandles() {
     this->mEntryCount = 0;
     ScheduleEntry* entry = this->mEntries;
     s16 count = 0;
-    while (entry->type != 0xFFFF) {
+    while (entry->mLifetime != 0xFFFF) {
         // No more room -> bail out success (converges on the post-loop return 1).
         if (count >= 0x20) break;
-        if (entry->flags == 0 || entry->flags >= 0xFFFF) {
+        if (entry->mOffset == 0 || entry->mOffset >= 0xFFFF) {
             return 0;
         }
         s16 handle = SchedItem_ClaimFree(this->mEntries, entry, this);
@@ -324,7 +324,7 @@ void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
 
 // us-804e8198: name of the bound resource node.
 const char* CSchedule::FindName() {
-    return SchedRes_FindValueByKey((CResEntry*)this->field_0x0c, this->mEntries);
+    return SchedRes_FindValueByKey(this->field_0x0c, this->mEntries);
 }
 
 // us-804e81a8: register a child in the first free child slot.
@@ -379,7 +379,7 @@ void CScheduleItem::ReleaseSlots() {
 }
 
 // us-804e8350: bind an entry blob slice to the item.
-int CScheduleItem::InitFromData(u8* base, const CScheduleEntryData* data, CSchedule* owner) {
+int CScheduleItem::InitFromData(u8* base, const ScheduleEntry* data, CSchedule* owner) {
     this->mLifetime = data->mLifetime;
     u16 offset = data->mOffset;
     u8* entryData = (offset != 0) ? base + offset : NULL;

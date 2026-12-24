@@ -7137,7 +7137,7 @@ monolib/src/vm/yvm2.c:
 	.text       start:0x8049FCAC end:0x804A6C50
 	.rodata     start:0x80527B90 end:0x80527D30
 	.data       start:0x80572530 end:0x80572A00
-	.bss        start:0x8065AF38 end:0x8065F860
+	.bss        start:0x8065AF38 end:0x8065F844
 	.sdata2     start:0x8066D3F0 end:0x8066D5D0
 
 monolib/src/vm/yvm_debug.c:
@@ -7293,7 +7293,8 @@ monolib/src/effect/EffectRoot.cpp:
 	extabindex  start:0x800381B0 end:0x8003824C
 	.text       start:0x804CB9F4 end:0x804CC2B8
 	.ctors      start:0x804F5AC8 end:0x804F5ACC
-	.rodata     start:0x80527E08 end:0x80527E20
+	.rodata     start:0x80527E08 end:0x80527E14
+	.bss        start:0x806624D8 end:0x80662560
 	.sdata2     start:0x8066D878 end:0x8066D888
 
 monolib/src/effect/code_804CC2B8.cpp:
@@ -7302,7 +7303,6 @@ monolib/src/effect/code_804CC2B8.cpp:
 	.text       start:0x804CC2B8 end:0x804D6C60
 	.rodata     start:0x80527E20 end:0x80527E50
 	.data       start:0x80573458 end:0x80573488
-	.bss        start:0x806624D8 end:0x80662560
 	.sbss       start:0x80668280 end:0x80668290
 	.sdata2     start:0x8066D888 end:0x8066D920
 

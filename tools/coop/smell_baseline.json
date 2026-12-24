@@ -213,6 +213,7 @@
   },
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
   "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
+  "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {
    "void_ptr": 1
   },
@@ -585,7 +586,7 @@
   "libs/monolib/src/core/CSchedAnimItem.cpp": {},
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 6,
    "ptr_arith": 1
   },
   "libs/monolib/src/core/CScriptCode.cpp": {
@@ -608,8 +609,6 @@
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 1,
    "void_ptr": 2
   },
@@ -696,10 +695,7 @@
   },
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 1,
-   "ptr_to_int_cast": 2,
    "void_ptr": 3
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},

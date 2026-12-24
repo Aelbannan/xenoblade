@@ -8,7 +8,6 @@ struct CEffectObj; // effect object (monolib/effect/CEffectObj.hpp)
 // Forward declarations
 struct CSchedule;
 struct ScheduleEntry;
-struct CScheduleEntryData;
 
 // Pool-managed schedule item (0x58 bytes, pool at lbl_eu_80661718, stride 0x58).
 // Allocated/looked up via handles through SchedItem_FetchByHandle.
@@ -31,15 +30,9 @@ struct CScheduleItem {
     void FeedDistance(f32 delta, CSchedule* sched);
     void ClearSlots();
     void ReleaseSlots();
-    int InitFromData(u8* base, const CScheduleEntryData* data, CSchedule* owner);
+    int InitFromData(u8* base, const ScheduleEntry* data, CSchedule* owner);
     void ReleaseObjects();
 };                  // size 0x58
-
-// Entry blob header: {lifetime, offset} pairs resolved by schedInitItemFromData.
-struct CScheduleEntryData {
-    u16 mLifetime; // 0x00
-    u16 mOffset;   // 0x02: offset into entry blob (0 = none)
-};
 
 // One 0x16-byte entry inside an item entry blob. Terminator: mType == 0x4000.
 struct CItemEntry {

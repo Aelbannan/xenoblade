@@ -6,9 +6,10 @@
 // Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
 // (SchedRes_EntryByIndex reads the same object's res-table pointer at +0x10).
 struct ResTable;
+struct ScheduleEntry;
 struct CResLookupEntry {
     const char* mValue; // 0x00: node name (SchedResChunk::mName)
-    void* mKey;   // 0x04
+    void* mKey;   // 0x04: schedule table (SchedResChunk::mBody)
 };
 
 // One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
@@ -60,5 +61,5 @@ int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit);
 // Frees the lookup arrays and the resource block, then clears the entry.
 void SchedRes_ReleaseEntry(CResEntry* entry);
 
-// The key of node `index`, 0 when it is out of range.
-u32 SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index);
+// The schedule table of node `index`, NULL when it is out of range.
+ScheduleEntry* SchedRes_LookupKeyIndexed(CResEntry* lookup, u32 index);

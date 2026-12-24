@@ -48,7 +48,6 @@ UnkDrawObj* UnkDrawObj::getInstance() { return &sMpfDrawScratch; }
 void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
     f32 layerScale = sMpfsysDrawState->mLayerScale;
     f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
-    UnkDrawEntry* sub;
 
     for (int i = 0; i < (s32)count; i++) {
         UnkDrawEntry* entry = &field_0x10[view->field_0x0];
@@ -106,18 +105,17 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
                         }
                     }
                 } else {
-                    sub = &entry[k];
-                    f32 fadeStart = sub->field_0x4 - 3.0f;
+                    f32 fadeStart = entry[k].field_0x4 - 3.0f;
                     if (dist2 > fadeStart * fadeStart) {
-                        f32 fade = (sub->field_0x4 - nw4r::math::FSqrt(dist2)) * sMpfCullHeightScale;
+                        f32 fade = (entry[k].field_0x4 - nw4r::math::FSqrt(dist2)) * sMpfCullHeightScale;
                         u32* list = &field_0x4[field_0x4[0] * (view->field_0x0 + k + field_0x8) + 1];
                         MpfCullMark* mark = (MpfCullMark*)&list[list[0]];
                         mark->element = view->field_0x4 + j;
                         mark->height = fade;
                         list[0] += 2;
                         if (list[0] >= field_0x4[0] - 2) {
-                            sMpfDrawObjects[sub->field_0x2]->drawPaired(
-                                (u8*)field_0x0 + sub->field_0x18, list);
+                            sMpfDrawObjects[entry[k].field_0x2]->drawPaired(
+                                (u8*)field_0x0 + entry[k].field_0x18, list);
                             list[0] = 1;
                         }
                     } else {
@@ -125,8 +123,8 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
                         list[list[0]] = view->field_0x4 + j;
                         list[0] += 1;
                         if (list[0] >= field_0x4[0]) {
-                            sMpfDrawObjects[sub->field_0x2]->draw(
-                                (u8*)field_0x0 + sub->field_0x18, list);
+                            sMpfDrawObjects[entry[k].field_0x2]->draw(
+                                (u8*)field_0x0 + entry[k].field_0x18, list);
                             list[0] = 1;
                         }
                     }

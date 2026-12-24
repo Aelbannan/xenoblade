@@ -7696,3 +7696,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Guessed names: `SfdTrIf`, `SfdTrLst`, `freePoolBlock`, `initPool`, `VSNPrintfImpl`, `StrLenImpl`.
 - Leads: `tBTM_CB` in btm_int.h is not retail's 0x27C4 layout, so seven files keep their own view. Two `CfGimmickObject` types. Four hand-written initialisers nothing calls
   (code_800B06A4, CfNandManager, CFloorMap, sinit_804CC2B4).
+
+## 2026-12-24: EffectRoot, billboard accessors (w6 101-104)
+
+- EffectRoot.cpp owns `gEffectSystem`; its matrix member's empty constructor makes the static initialiser that a hand-written stub had stood in for. ScheduleEntry and CScheduleEntryData
+  were one record, and CSchedule::field_0x0c is a CResEntry*. The jp splits are calculated, not built.
+- Rule (Wii/1.3): an inline that returns a const scalar by value keeps its own read. getBillboardCount and getBillboardInvCount (guessed names) rest on setupBillDraw and scanBillboard.
+- Rule: a list or ring reached both through a local reference and through the member is not merged. Seen in sortChildViews and updateMsg.
+- encodeScrambleSub lost its pragma, noinline and macros at the same score; it is still 20 bytes short.
+- In doubt: `CView::removeWorkID`, a single-use step (updateMsg copies the id once, 16 to 5 differences).

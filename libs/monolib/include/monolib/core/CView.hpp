@@ -128,6 +128,11 @@ public:
     ml::CRect16 getScreenRect() const;
     inline void drawBackground();
 
+    // name-guess: takes a detached work out of the list.
+    void removeWorkID(WORK_ID id){
+        mWorkIDList.remove(id);
+    }
+
     WORK_ID getFirstWorkID() const {
         return mWorkIDList.front();
     }

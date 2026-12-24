@@ -5,13 +5,16 @@
 #include "monolib/math/CCol4.hpp"
 #include <types.h>
 #include "libs/monolib/src/scn/IEffectAct.hpp"
+#include "monolib/effect/EffResType.hpp"
 
 // Forward declarations for functions in other TUs
 class CScn;
 struct CSchedule;
 struct CScheduleChild;
+struct ScheduleEntry;
+struct CResEntry;
 
-s16 SchedItem_ClaimFree(void* base, void* data, void* owner);
+s16 SchedItem_ClaimFree(void* base, const ScheduleEntry* data, CSchedule* owner);
 void SchedItem_ReleaseHandle(s16 handle);
 
 // CSchedule::field_0x00 state bits (MWCC allocates bitfields MSB-first).
@@ -29,10 +32,12 @@ struct CScheduleFlags {
     u16 : 6;
 };
 
-// Schedule entry: {u16 type, u16 flags}
+// Schedule table of the effect resource: one entry per item, ended by a lifetime of
+// 0xFFFF. The offsets count from the start of the table; the first one also leads to
+// the data every item of the schedule shares.
 struct ScheduleEntry {
-    u16 type;
-    u16 flags;
+    EffResU16 mLifetime; // 0x00: frames (0 = unlimited)
+    EffResU16 mOffset;   // 0x02: item data (0 = none)
 };
 
 // Interface of objects registered on a CSchedule (AttachChild /
@@ -51,7 +56,7 @@ struct CSchedule {
     CScheduleFlags field_0x00; // 0x00: packed flags built from init params
     ScheduleEntry* mEntries; // 0x04: pointer to ScheduleEntry array
     u8* field_0x08;          // 0x08
-    u8* field_0x0c;          // 0x0c
+    CResEntry* field_0x0c;   // 0x0c: resource the entries come from
     CScn* field_0x10;        // 0x10 owning scene
     IEffectAct* field_0x14;  // 0x14 effect-act position source (null: use field_0x1c)
     IEffectAct* field_0x18;  // 0x18 secondary effect-act tag (cleared with field_0x14)
@@ -74,7 +79,7 @@ struct CSchedule {
 
     CSchedule();
     virtual ~CSchedule();
-    int Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene);
+    int Init(ScheduleEntry* entries, u8* field_0x08_ptr, CResEntry* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene);
     int RebuildHandles();
     u32 GetField5C() const; // out of line in code_804CC2B8
     bool HasScale() const { return field_0x00.b11; }

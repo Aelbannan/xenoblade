@@ -4,6 +4,7 @@
 #include "monolib/core/CLytBind.hpp"
 #include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/EffResType.hpp"
 
 struct CSchedule;
 struct EffInitBlob;
@@ -22,12 +23,6 @@ struct EffObjFlags {
     u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
     u16 mLow:5;
 };
-
-// Halfword of the effect resource tables. The alignment is inferred: exactly the
-// functions that read these tables are compiled without the IR optimizer in retail
-// (EffObj_Update, Obj_Construct, EffFxUpdateNodeToneLight, EffFxInitSceneFromSrc,
-// EffFxUpdateSceneAim), which an aligned type in the expression causes.
-typedef u16 EffResU16 ALIGN(2);
 
 // Alpha fade distances (CEffectObj::mFadeTable): alpha rises over the near band
 // and falls over the far band.

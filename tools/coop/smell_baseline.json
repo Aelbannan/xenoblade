@@ -1860,8 +1860,7 @@
   "src/kyoshin/cf/CArtsSet.hpp": {},
   "src/kyoshin/cf/CBattleManager.cpp": {
    "cpp_undef": 1,
-   "extern_cpp_decl": 2,
-   "goto_count": 60,
+   "goto_count": 57,
    "ptr_to_int_cast": 32,
    "void_ptr": 2
   },

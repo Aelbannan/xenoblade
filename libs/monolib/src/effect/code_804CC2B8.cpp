@@ -1124,7 +1124,7 @@ inline void EffectScene::EffFxUpdateLightColor(ml::CCol4* out, const ml::CVec3* 
             base.b *= tint.z;
         }
     }
-    GXColor col ALIGN(4) = *this->mColor.getTintedColor(&base); // word-aligned: see EffFxSetNodeColor
+    GXColor col = *this->mColor.getTintedColor(&base);
     base.set(col.r, col.g, col.b, col.a);
     s32 alpha = base.a;
 

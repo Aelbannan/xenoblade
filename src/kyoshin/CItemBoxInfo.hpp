@@ -146,18 +146,18 @@ public:
     void OpenPhase2();
     void ClosePhase1();
     void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(u32 itemId);
-    struct CItemBoxSlotFlags BuildSlotFlags(u32 item);
-    struct CItemBoxNameRecord BuildNameRec(u32 itemId, CItemData* item);
-    struct CItemBoxLabelRec GetLabelRec(u32 item);
-    struct CItemBoxSelRec BuildSelRec(u32 item);
-    struct CItemBoxSlotRecord1 BuildSlotRec(u32 itemId, CItemData* item);
+    struct CItemBoxCompRecord BuildCmpRecord(u16 itemId);
+    struct CItemBoxSlotFlags BuildSlotFlags(u16 item);
+    struct CItemBoxNameRecord BuildNameRec(u16 itemId, CItemData* item);
+    struct CItemBoxLabelRec GetLabelRec(u16 item);
+    struct CItemBoxSelRec BuildSelRec(u16 item);
+    struct CItemBoxSlotRecord1 BuildSlotRec(u16 itemId, CItemData* item);
     void RenderKind2(u16 arg2, CItemData* arg3, u32 arg4);
-    void RenderDetail(u32 itemId, CItemData* record, u32 arg4);
-    void RenderTripleRows(u32 itemId, CItemData* record);
+    void RenderDetail(u16 itemId, CItemData* record, u32 arg4);
+    void RenderTripleRows(u16 itemId, CItemData* record);
     void RefreshSlotRows(u16 arg2);
     void RenderKind3(u16 arg2, CItemData* arg3, u32 arg4);
-    void RenderLabels(u32 arg2);
+    void RenderLabels(u16 arg2);
     void RenderSlotList(u16 arg2, CItemData* arg3);
     void SetupSlotPanes();
     void ResetRowPanes();
@@ -168,14 +168,14 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u32 arg2, CItemData* arg3, u32 arg4);
+    void SetupDetail(u16 arg2, CItemData* arg3, u32 arg4);
     s32 CalcBonus1(u16 b, s32 arg2, CItemData* d);
     s32 CalcBonus2(u16 b, s32 arg2, CItemData* d);
     s32 GetEffect(u16 lookup_key, u32 category, CItemData* arg3);
     s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
     s32 GetCondStat(u16 member, u32 stat);
     u32 TestBdatFlag(u32 arg1, CItemData* arg2);
-    u32 SumTypeCounts(u16 arg2, u32 itemId);
+    u32 SumTypeCounts(u16 arg2, u16 itemId);
     u32 CheckGemChain(u16 lookup_key, CItemData* arg3);
 
     CLayoutRegion mRegion1;                    // 0x04
@@ -248,18 +248,18 @@ public:
     void OpenPhase2();
     void ClosePhase1();
     void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(u32 itemId);
-    struct CItemBoxSlotFlags BuildSlotFlags(u32 item);
-    struct CItemBoxNameRecord BuildNameRec(u32 itemId, CItemData* item);
-    struct CItemBoxLabelRec GetLabelRec(u32 item);
-    struct CItemBoxSelRec BuildSelRec(u32 item);
-    struct CItemBoxSlotRecord BuildSlotRec(u32 itemId, CItemData* item);
+    struct CItemBoxCompRecord BuildCmpRecord(u16 itemId);
+    struct CItemBoxSlotFlags BuildSlotFlags(u16 item);
+    struct CItemBoxNameRecord BuildNameRec(u16 itemId, CItemData* item);
+    struct CItemBoxLabelRec GetLabelRec(u16 item);
+    struct CItemBoxSelRec BuildSelRec(u16 item);
+    struct CItemBoxSlotRecord BuildSlotRec(u16 itemId, CItemData* item);
     void RenderKind2(u16 arg1, CItemData* arg2, u8 arg3);
     void RenderDetail(u16 arg2, CItemData* arg3, u8 arg4);
     void RefreshSlotRows(u16 arg2);
     void RenderKind3(u16 arg2, CItemData* arg3, u8 arg4);
-    void RenderLabels(u32 arg2);
-    void RenderSlotList(u32 itemId, CItemData* item);
+    void RenderLabels(u16 arg2);
+    void RenderSlotList(u16 itemId, CItemData* item);
     void SetupSlotPanes();
     void ResetRowPanes();
     void ClearTripleRows();
@@ -270,14 +270,14 @@ public:
     void StampSlotTex();
     void Activate();
     void SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5);
-    s32 CalcBonus1(u16 b, s32 arg2, u32 itemKey);
-    s32 CalcBonus2(u16 b, s32 arg2, u32 itemKey);
+    s32 CalcBonus1(u16 b, s32 arg2, u16 itemKey);
+    s32 CalcBonus2(u16 b, s32 arg2, u16 itemKey);
     u32 GetCondStat2D(u32 member);
-    s32 GetEffect(u16 b, u32 c, u32 itemKey);
+    s32 GetEffect(u16 b, u32 c, u16 itemKey);
     u32 GetCondStatById(u16 arg1, u32 arg2);
-    u32 TestBdatFlag(u32 arg1, u32 arg2);
-    u32 SumTypeCounts(u16 arg2, u32 itemId);
-    bool TestEquip(u16 b, u32 itemKey);
+    u32 TestBdatFlag(u32 arg1, u16 arg2);
+    u32 SumTypeCounts(u16 arg2, u16 itemId);
+    bool TestEquip(u16 b, u16 itemKey);
 
     CLayoutRegion mRegion1;                    // 0x04
     CLayoutRegion mRegion2;                    // 0x14

@@ -155,7 +155,7 @@ void CQuestItem::Rebuild() {
 // fold this body into every call site (tripling RegisterLearnedSkills).
 void CQuestItem::PushUniqueItemId(u16 id) {
     if (HasSlotIdMatch(id)) return;
-    u32 type = (u16)BdatGetItemType(id);
+    u32 type = BdatGetItemType(id);
     if (type == 12) return;
     mIds[mCount++] = (u16)id;
 }
@@ -163,7 +163,7 @@ void CQuestItem::PushUniqueItemId(u16 id) {
 // Search for a matching short id in an array, return 1 if found.
 // noinline: retail PushUniqueItemId keeps a `bl HasSlotIdMatch` call; u32 id
 // (retail compares the full register, no call-site mask).
-int CQuestItem::HasSlotIdMatch(u32 id) {
+int CQuestItem::HasSlotIdMatch(u16 id) {
     u16 count = mCount;
     u16 i = 0;
     while (i < count) {
@@ -353,7 +353,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
                 } else {
                     sprintf(nameBuf, "pc%d", ownerIdx);
                 }
-                if (BdatGetU8Direct(ownerTbl, nameBuf, (u16)BdatGetItemId(item->field_00 >> 20)) == 0) {
+                if (BdatGetU8Direct(ownerTbl, nameBuf, BdatGetItemId(item->field_00 >> 20)) == 0) {
                     // The character cannot equip it: take the cell back.
                     entry->id = -1;
                     field_2800--;
@@ -381,7 +381,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
             }
         }
         if (cat != 3 && cat != 9) {
-            u32 kind = item->field_00 >> 20;
+            u16 kind = item->field_00 >> 20;
             if (!entry->mFlag1) {
                 entry->mFlag1 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", kind) != 0;
             }
@@ -486,7 +486,7 @@ s16 CItemBoxGridFull::GetCellItemId(u16 idx) {
 // price (GetItemBasePrice) scaled by kind type (0xB unchanged, 0xD half, else
 // tenth), then multiplied by 100 + the party's skill-0x93 bonus and rounded.
 u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
-    u32 kind;
+    u16 kind;
     cf::CActorParamStatusTable* counters;
     u16 offset = this->field_2804 * 0x1e + idx;
     if (offset < this->field_2800) {
@@ -1317,17 +1317,17 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
 // name-table lookups); type 9 values at 0; types 2-8 price off the row
 // scaled by 0x67F78 + 0x67F7C per slot; everything else is the plain row.
 // Result is always x10.
-s32 CItemBoxGridFull::GetShopItemValue(u32 id, CItemData* item) {
+s32 CItemBoxGridFull::GetShopItemValue(u16 id, CItemData* item) {
     CItemData* obj = item ? item : 0;
-    u32 kind;
+    u16 kind;
     u32 rank;
     u32 result = 0;
     if (item) kind = obj->mWord.mId;
     else kind = id;
     u16 type;
     if (item) type = obj->mWord.mKind;
-    else type = BdatGetItemType((u16)kind);
-    u16 key = BdatGetItemId((u16)kind);
+    else type = BdatGetItemType(kind);
+    u16 key = BdatGetItemId(kind);
     if (type == 3) {
         if (item) key = obj->getSkillId();
         if (item) rank = obj->getRank();
@@ -1361,7 +1361,7 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            u32 kind2;
+            u16 kind2;
             CItemData* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             CItemData* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (mode == 3) {
@@ -1800,9 +1800,9 @@ void CItemBoxGridFull::SortGridByAttLev() {
             CItemData* objA = CItem_kindPtr(field_2802, a->id);
             CItemData* objB = CItem_kindPtr(field_2802, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->field_00 >> 20));
+            u8 levA = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->field_00 >> 20));
+            u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->field_00 >> 20));
             if (levA < levB) {
                 char tC[12];
                 char tB[12];
@@ -1826,9 +1826,9 @@ void CItemBoxGridFull::SortGridByGrdRate() {
             CItemData* objA = CItem_kindPtr(field_2802, a->id);
             CItemData* objB = CItem_kindPtr(field_2802, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 rateA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->field_00 >> 20));
+            u8 rateA = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objA->field_00 >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 rateB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->field_00 >> 20));
+            u8 rateB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->field_00 >> 20));
             if (rateA < rateB) {
                 char tC[12];
                 char tB[12];
@@ -2000,10 +2000,10 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
             CItemData* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 w1 = obj1->field_00;
             tbl = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct(tbl, "pc_type", (u16)BdatGetItemId(w1 >> 20));
+            u8 c1 = BdatGetU8Direct(tbl, "pc_type", BdatGetItemId(w1 >> 20));
             u32 w2 = obj2->field_00;
             BdatHeader* tbl2 = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct(tbl2, "pc_type", (u16)BdatGetItemId(w2 >> 20));
+            u8 c2 = BdatGetU8Direct(tbl2, "pc_type", BdatGetItemId(w2 >> 20));
             if (c1 <= c2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -2028,10 +2028,10 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
             CItemData* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 w1 = obj1->field_00;
             BdatHeader* tbl = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct(tbl, "memory_type", (u16)BdatGetItemId(w1 >> 20));
+            u8 c1 = BdatGetU8Direct(tbl, "memory_type", BdatGetItemId(w1 >> 20));
             u32 w2 = obj2->field_00;
             BdatHeader* tbl2 = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct(tbl2, "memory_type", (u16)BdatGetItemId(w2 >> 20));
+            u8 c2 = BdatGetU8Direct(tbl2, "memory_type", BdatGetItemId(w2 >> 20));
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
@@ -3843,7 +3843,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             name = 0;
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             u16 st = inst->getSkillId(obj);
-            u8 c = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
+            u8 c = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
             switch (c) {
             case 4: name = MakeTplNameSysFile(0x144); break;
             case 5: name = MakeTplNameSysFile(0x145); break;

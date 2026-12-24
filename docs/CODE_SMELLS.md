@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 1072 |
 | extern "C" declarations (non-lbl_*, imports) | 225 |
 | extern "C" definitions (forced names) | 43 |
-| ad-hoc C++ `extern` declarations in `.cpp` | 98 |
+| ad-hoc C++ `extern` declarations in `.cpp` | 96 |
 | `self`/register-style params | 13 |
 | `void*` (params + locals) | 1279 |
 | raw pointer offset arithmetic | 17 |
@@ -22,7 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | inline asm / `register` | 117 |
 | rN-named params | 6 |
 | rN/fN-named locals | 16 |
-| goto | 249 |
+| goto | 246 |
 | member functions written as free `Owner_name(Owner*)` functions | 43 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 276 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 548 |
@@ -53,7 +53,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/nw4r/src/math/math_types.cpp | 84 |
 | libs/nw4r/src/g3d/g3d_calcview.cpp | 74 |
 | src/kyoshin/cf/CfNandManager.cpp | 71 |
-| src/kyoshin/cf/CBattleManager.cpp | 70 |
+| src/kyoshin/cf/CBattleManager.cpp | 68 |
 | libs/monolib/include/monolib/vm/yvm2.h | 61 |
 | libs/nw4r/src/g3d/res/g3d_resfile.cpp | 55 |
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 55 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14702 | 3652168 |
-| **clean** | 5325 | 1392636 |
+| accepted | 14704 | 3655596 |
+| **clean** | 5325 | 1393844 |
 | accepted but dirty | 772 | 381264 |
-| accepted, body unlocated | 8605 | 1878268 |
+| accepted, body unlocated | 8607 | 1880488 |
 
 - Clean TUs (every target clean): **81** / 717
 
@@ -85,7 +85,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | ptr-to-int | 40 |
 | extC-def | 36 |
 | pseudo-member | 32 |
-| goto | 31 |
+| goto | 30 |
 | asm | 15 |
 | extC-decl | 12 |
 | extCpp-decl | 10 |
@@ -104,7 +104,7 @@ Top TUs by accepted-but-dirty bytes:
 
 | TU | dirty fns | dirty bytes | clean fns | clean bytes |
 |---|---|---|---|---|
-| src/kyoshin/cf/CBattleManager.cpp | 9 | 57932 | 24 | 34080 |
+| src/kyoshin/cf/CBattleManager.cpp | 9 | 57932 | 23 | 34072 |
 | src/kyoshin/cf/CfNandManager.cpp | 12 | 10360 | 23 | 4200 |
 | src/kyoshin/CEquipItemBox.cpp | 17 | 9784 | 73 | 29124 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
@@ -552,7 +552,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/action/CActParamData.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 | 7 | 0 | 8 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CBattleManager.cpp | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 60 | 0 | 0 | 0 | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CBattleManager.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 57 | 0 | 0 | 0 | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CCharEffect.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -20336,8 +20336,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 1,
   "delete_void_ptr": 0,
-  "extern_cpp_decl": 2,
-  "goto_count": 60,
+  "extern_cpp_decl": 0,
+  "goto_count": 57,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,

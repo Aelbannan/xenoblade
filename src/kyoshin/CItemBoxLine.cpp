@@ -510,7 +510,7 @@ int CIBLTab::probeNameSlot(u32 index) {
 // Item price in shop units: the item table's money column, scaled by the
 // rank rate for collectables (kind 3) or by 0.2 per jewel slot for
 // equipment (kinds 2..8); kind 9 has no price.
-u32 CIBLTab::calcCountKey(unsigned int item) {
+u32 CIBLTab::calcCountKey(u16 item) {
     BdatHeader* table = LookupItemTypeTable(item);
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
@@ -1652,7 +1652,7 @@ void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
 // name via the owner table; otherwise a signed hint byte picks one of the
 // fixed strings / name providers.
 // ============================================================================
-void CItemBoxLine::FormatName(u32 arg4, s8 arg5, u32 arg6) {
+void CItemBoxLine::FormatName(u16 arg4, s8 arg5, u32 arg6) {
     char buf[0x20];
     sprintf(buf, "txt_num%02d", arg6 + 1);
     ml::FixStr<32> str;
@@ -2046,7 +2046,7 @@ void CItemBoxLine::ResetPageTables() {
 // names, per-slot bytes) into the layout, accumulate a ratio from the slot-
 // entry lookup loop and refresh the pane colors.
 // ============================================================================
-void CItemBoxLine::ShowSlotCounts(u32 itemData) {
+void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -2141,7 +2141,7 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
 // the three slots, then pick the slot-name format strings via the kind selector
 // (a compare ladder plus a jump-table switch) and refresh the pane colors.
 // ============================================================================
-void CItemBoxLine::ShowSlotCounters(u32 itemData) {
+void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -2238,7 +2238,7 @@ selDone:
 // level name. Finally stores the category halfword + state 9 and copies the
 // pane-anchor position into the +0x558 vec.
 // ============================================================================
-void CItemBoxLine::FormatGemName(u32 itemData) {
+void CItemBoxLine::FormatGemName(u16 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
@@ -2272,7 +2272,7 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
 // ItemBoxLine_ShowPageTabs: show the page tab panes and fill the active item's name /
 // category text into the syswin layout panes.
 // ============================================================================
-void CItemBoxLine::ShowPageTabs(u32 itemData) {
+void CItemBoxLine::ShowPageTabs(u16 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para60", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_para61", true)->SetVisible(true);
@@ -2302,7 +2302,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
 // kinds 2/3 require bit 6 / bit 5 of byte +0xE9, each falling back to the
 // kind-agnostic default (index 44 vs 43), then binds it to the text pane.
 // ============================================================================
-void CItemBoxLine::FormatKindDName(u32 itemData) {
+void CItemBoxLine::FormatKindDName(u16 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
     u32 owner = (u32)::cf::CfBdat::getItmArtsList();
     BdatGetItemType(itemData);
@@ -2341,7 +2341,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 // a texture/name; then push the slot's kind/counters/position into the page
 // arrays at index i+8 (guarded to 12) and refresh the pane hierarchy.
 // ============================================================================
-void CItemBoxLine::BuildPageData(u32 itemData) {
+void CItemBoxLine::BuildPageData(u16 itemData) {
     void* skills;
     BdatHeader* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
@@ -2433,7 +2433,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
 // and report whether the art's kind-dependent level/flag bit is set. The first parameter is unused (retail keeps
 // it in r3 and works from r4).
 // ============================================================================
-int CItemBoxLine::ProbeAvailability(u32 key) {
+int CItemBoxLine::ProbeAvailability(u16 key) {
     u32 table = (u32)::cf::CfBdat::getItmArtsList();
     BdatGetItemType(key);
     // Retail keeps the string-pool base in a temp register that is later

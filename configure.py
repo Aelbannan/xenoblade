@@ -622,7 +622,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuVision.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleCommu.cpp"),
             Object(Matching, "kyoshin/cf/CPcEffect07.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
             Object(Matching, "kyoshin/cf/CSuddenCommu.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

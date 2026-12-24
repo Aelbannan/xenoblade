@@ -24,6 +24,11 @@
  * need a custom Process/CalcRect (Col, Ruby, Line) override them; the rest
  * inherit the ITagCode defaults, and every class overrides v14 (its
  * tag-body writer, whose trailing slots in the table are those addresses).
+ *
+ * The handlers' members are inline: retail emits them behind the file's other
+ * functions in reverse class order (MakeCrystal ... Fade, Act, Select2 ... CL),
+ * also Act's v14, whose strings stand first in the pool because it is defined
+ * before the tag table.
  */
 namespace {
 
@@ -258,7 +263,7 @@ CTagCodeMakeCrystal s_MakeCrystal;
 // Action tag <ACT=name:name:name>: look up each ':'-separated token in the
 // action-name table (null-terminated, at most 0x40 entries) and store its
 // id; unmatched slots keep 0xFF. Writes the block <8, (a0<<8)|a1, (a2<<8)|0xff>.
-u16* CTagCodeAct::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeAct::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* dst = buf;
     wchar_t* str = arg;
     wchar_t* tokens[16];
@@ -1671,7 +1676,7 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
     pv->AllocStringBuffer(0x400);
 }
 
-u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
     return buf;
 }
@@ -1679,7 +1684,7 @@ u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 // Tag-writer variant with a numeric value: uppercase the value string, parse it
 // with wcstol, store tag-param code 6 plus the value, copy the block into the
 // output buffer, and thread the r4 arg through (same family as Select2's writer).
-u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1688,14 +1693,14 @@ u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
 }
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
-u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_EXCHANGE);
     return buf;
 }
 
 // Build a fresh tag-param (mode 8) on the stack, copy it onto the target,
 // set its +1 flag, and return the ret pointer (retail keeps a1/a3 phantom).
-u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* ret = buf;
     TagParam* target = prm;
     *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
@@ -1704,7 +1709,7 @@ u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 }
 
 // Same as the Shop writer but with tag-param code 4.
-u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1712,7 +1717,7 @@ u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
     return buf;
 }
 
-u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* ret = buf;
     // startQuestAffinity takes no arguments; its C-linkage declaration is the
     // canonical one in kyoshin/code_80135FDC_State.hpp (included by our header).
@@ -1721,13 +1726,13 @@ u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 }
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
-u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_INVISIBLE);
     return buf;
 }
 
 // Same as the Shop writer but with tag-param code 2.
-u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1743,7 +1748,7 @@ u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
 // constant is used. The block is copied into dst and the r4 arg is returned (family
 // idiom). tokens[16]: retail's frame places the token array at +0x28 and the
 // conversion scratch at +0x68, which a 16-pointer array reproduces.
-u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
+inline u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 idx = 0;
@@ -1769,7 +1774,7 @@ u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
 // write the 2-entry header (tag + token count), then a (count+1)/2 block of length
 // pairs (each u16 packs two consecutive token lengths), then copy every token into dst
 // in order. Returns the end of the copied region.
-u16* CTagCodeSelect2::v14(u16* dst, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeSelect2::v14(u16* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
@@ -1792,7 +1797,7 @@ u16* CTagCodeSelect2::v14(u16* dst, wchar_t* str, TagParam* prm) {
 }
 
 // Tag-code writer (code 6): same shape as Select2's writer but with tag code 6.
-u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
@@ -1932,7 +1937,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 
 // Converted to TagContext::addToCharSpace
 
-u16* CTagCodeLine::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeLine::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* out = buf;
     *out = 0xD;
     return out + 1;
@@ -1942,7 +1947,7 @@ u16* CTagCodeLine::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 // sizes the writer's font to the fixed sdata2 constant, measures the two-char
 // speed-up string "++" (tag table +0x1a), restores the previous font size,
 // and stores the result back into the char-space context. Returns 2.
-nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
+inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
     f32 sp = tw->GetWidthLimit();
     tw->ResetWidthLimit();
@@ -1962,7 +1967,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4r::ut::
 // cursor x plus the doubled font-slot value. Two nw4r pointer-validation
 // chains (on the scratch and on the real writer) bracket the measurement.
 // The scratch's dtor is emitted automatically at scope exit. Returns 2.
-nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
+inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
     f32 x = tw->GetCursorX();
     f32 y = tw->GetCursorY();
@@ -1985,7 +1990,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 tag, nw
 // Tag-code writer (code 9): uppercase the arg string, compare it against the
 // tag-string table entries at +0x24 / +0x2a, write <9, value> into dst, and return the
 // position after the block. The r3 arg is unused (family idiom).
-u16* CTagCodeMouth::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeMouth::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     WcsToUpperInPlace(arg);
     s16 v = 0xff;
     if (wcscmp(arg, L"ON") == 0)
@@ -2001,7 +2006,7 @@ u16* CTagCodeMouth::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 // value 1..9 via the tag-string table, init a tag-param block with code 8, copy it
 // into dst, then tag the block with the selected value and the "has value" bit.
 // Returns the r4 arg.
-u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
+inline u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
     WcsToUpperInPlace(str);
     if (wcscmp(str, L"TLEFT") == 0)
@@ -2032,7 +2037,7 @@ u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
 // tag-string table by comparison (offsets +0xb0/+0xb8/+0xc4/+0xcc select
 // 0..3), init a tag-param block with code 8, copy it into dst, then tag the
 // block with the selected value and the "has value" bit. Returns the r4 arg.
-u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
+inline u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
     WcsToUpperInPlace(str);
     if (wcscmp(str, L"DEF") == 0)
@@ -2056,7 +2061,7 @@ u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
 // fallback. Tokens 3/4 (when present) are decimal values. Writes <0xb, (tag1<<8)|0xff,
 // val, tag2, tag3, tag4> when the split produced >= 3 tokens and returns the position
 // after the block.
-u16* CTagCodeTrust::v14(u16* out, wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeTrust::v14(u16* out, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 tag1 = 0xff;

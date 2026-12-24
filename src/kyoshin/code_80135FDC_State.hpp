@@ -97,8 +97,8 @@ char* MakeTplNameSysFile(u32 row);
 char* MakeIconTplName(u32 row);
 // u16 cells: retail callers keep r3 unextended and mask at use, so callers
 // hold the result in a u16 local (a u32 local forces clrlwi at receipt).
-u16 BdatGetItemType(u32 row);
-u16 BdatGetItemId(u32 row);
+u16 BdatGetItemType(u16 row);
+u16 BdatGetItemId(u16 row);
 // BDAT file of the item's type table (0 when the item table is not loaded).
 BdatHeader* LookupItemTypeTable(u32 row);
 char* BuildItemNameStr(u32 row);

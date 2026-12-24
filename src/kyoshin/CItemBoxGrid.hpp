@@ -40,7 +40,7 @@ public:
     virtual ~CQuestItem();     // +0x08
     virtual void Rebuild();    // +0x0C - retail RegisterTeachableItems
 
-    int HasSlotIdMatch(u32 id);
+    int HasSlotIdMatch(u16 id);
     void PushUniqueItemId(u16 id);
 
     u16 mIds[0x400]; // +0x004
@@ -209,7 +209,7 @@ public:
     void ResortGridEntries();
     void CompactGridEntries();
     u32 GetItemBasePrice(CItemData* item);
-    s32 GetShopItemValue(u32 id, CItemData* item);
+    s32 GetShopItemValue(u16 id, CItemData* item);
     void SortGridEntries(u32 mode);
     void GroupBySlotStat(u32 target);
     void GroupBySlotAlt(u32 target);

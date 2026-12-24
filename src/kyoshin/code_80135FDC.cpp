@@ -1081,12 +1081,12 @@ u8 getPartyNpcId(u32 idx) {
 
 u8 getPartyNpcCount() { return gPartyNpcCount; }
 
-u16 BdatGetItemType(u32 row) {
+u16 BdatGetItemType(u16 row) {
     BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
     return BdatGetU16Direct(list, "itemType", row);
 }
 
-u16 BdatGetItemId(u32 row) {
+u16 BdatGetItemId(u16 row) {
     BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
     return BdatGetU16Direct(list, "itemID", row);
 }

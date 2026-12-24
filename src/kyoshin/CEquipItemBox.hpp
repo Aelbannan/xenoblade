@@ -107,7 +107,7 @@ public:
     u32 hasEIBSlotFlag(CItemData* item);
     u8 getEIBNameKey(CItemData* item);
     CItemData* getEIBItemObj(u16 idx);
-    u32 getEIBItemKind(u16 idx);
+    u16 getEIBItemKind(u16 idx);
     s16 getEIBItemId(u16 idx);
     void eibGridNext();
     void eibGridPrev();
@@ -219,12 +219,12 @@ public:
     void refreshEIBSortTabs();
     void bindEIBPageTexture(u8 v, u8 i);
     void refreshEIBSortPages(int a);
-    void dispatchEIBKind(int a, CItemData* b);
+    void dispatchEIBKind(u16 a, CItemData* b);
     void resetEIBPageView();
-    void rebuildEIBEquipPage(int a, CItemData* b);
-    void rebuildEIBKind48Page(int kind, CItemData* item);
-    void rebuildEIBKind3Page(int kind, CItemData* item);
-    void rebuildEIBKind2Cells(int a, CItemData* b);
+    void rebuildEIBEquipPage(u16 a, CItemData* b);
+    void rebuildEIBKind48Page(u16 kind, CItemData* item);
+    void rebuildEIBKind3Page(u16 kind, CItemData* item);
+    void rebuildEIBKind2Cells(u16 id, CItemData* equip);
     int useEIBSelectedItem();
     char* getEIBPageHint();
 

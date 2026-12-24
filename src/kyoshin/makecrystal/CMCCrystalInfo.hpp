@@ -59,7 +59,7 @@ public:
     void StepAnim4();
     void StepAnim3();
     void RewindAnim3();
-    CrystalItemBuf BuildItemBuf(u32 data, CItemData* item);
+    CrystalItemBuf BuildItemBuf(u16 data, CItemData* item);
     void ShowSlots(u16 arg2, CItemData* item);
     void ClearTexts();
     void BindIntro();

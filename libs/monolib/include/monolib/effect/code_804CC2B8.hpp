@@ -15,8 +15,8 @@ struct EffectScene;
 
 void EffFxEmptyStub();
 
-extern const s8 sEffectPosPalette0[] ALIGN(32);
-extern const s8 sEffectPosPalette1[] ALIGN(32);
+extern const s8 sEffectPosPalette0[];
+extern const s8 sEffectPosPalette1[];
 extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;

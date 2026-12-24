@@ -8212,3 +8212,12 @@ Open:
 - getGameFlag and setGameFlag are declared once, in kyoshin/cf/CfGameFlag.hpp, with C++ linkage. Evidence for the words: the script commands getFlag and setFlag. The spelling of the symbols is ours.
 - GameFlag groups follow the bdat columns and the packed ranges in CtrlNpc.cpp. Tutorial flags follow the table in CHelpManager.cpp, where tutorial n has flag 0x333F + n in every row. The names of single tutorials are guesses and marked so.
 - The flags called Collepedia before belong to the named enemies. Ids and object flag bits without evidence stay numeric.
+
+## Batch 94 (2026-12-25, lanes w8, w7, w1)
+
+- Item ids are u16 parameters in all item windows. Evidence: retail masks the id with clrlwi before the calls and never on a compare or copy of the parameter. About 100 casts at the callers are gone. CMenuGetItemMulti is finished.
+- The members of the CTagProcessor handlers are inline. Evidence: retail emits them behind the other functions, in reverse class order.
+- CBattleManager: gotos became loops and returns where the object stays the same. The gotos that remain are shared exits in retail, and the forms tried there are longer.
+- makeObbPlanes takes its centre as a const value. The function never writes it, and retail moves loads of it over stores, which the compiler does only for const objects.
+- Four align attributes changed nothing and are gone. The remaining ones switch the optimiser off in functions that retail compiled unoptimised, for an unknown reason.
+- Open: rebuildEIBKind2Cells matches with a const_cast. Held back until the getters are const.

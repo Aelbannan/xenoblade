@@ -48,7 +48,7 @@ struct CIBLTab {
     bool getTabEntryReady(unsigned int index) const;
     ml::FixStr<32>* formatTabEntryName(unsigned int index);
     char* formatDisplayName(u16 index);
-    u32 calcCountKey(unsigned int item); // item price in shop units (x10)
+    u32 calcCountKey(u16 item); // item price in shop units (x10)
     void allocEntryStock(u32 index, u32 count);
     int probeNameSlot(u32 index);
 
@@ -126,7 +126,7 @@ public:
     void CompactTabList();
     void DrawTabRowText(u32 arg2, u32 arg3);
     void DrawTabRowIcon(u32 arg2, u32 arg3);
-    void FormatName(u32 arg4, s8 arg5, u32 arg6);
+    void FormatName(u16 arg4, s8 arg5, u32 arg6);
     void SetPaneVisible(u32 index, bool visible);
     void RebuildTabList();
     void BindSlotTexture(u8 kind, u32 index);
@@ -135,16 +135,16 @@ public:
     void RefreshTabLabels(unsigned int dir);
     void RefreshLineRows();
     void ResetPageTables();
-    void ShowSlotCounts(u32 itemData);
-    void ShowSlotCounters(u32 itemData);
+    void ShowSlotCounts(u16 itemData);
+    void ShowSlotCounters(u16 itemData);
     void SetInfo2Item(u16 itemData);
-    void ShowPageTabs(u32 itemData);
-    void FormatGemName(u32 itemData);
-    void FormatKindDName(u32 itemData);
-    void BuildPageData(u32 itemData);
+    void ShowPageTabs(u16 itemData);
+    void FormatGemName(u16 itemData);
+    void FormatKindDName(u16 itemData);
+    void BuildPageData(u16 itemData);
     void PushTabByte(unsigned char val);
     u16 TouchTabEntryItem();
-    int ProbeAvailability(u32 key);
+    int ProbeAvailability(u16 key);
 
     CLayoutRegion mRegion04;        // +0x04: layout scratch region
     CLayoutRegion mRegion14;        // +0x14: second scratch region

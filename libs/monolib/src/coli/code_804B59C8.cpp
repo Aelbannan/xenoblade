@@ -919,7 +919,7 @@ int CColiMoverState::getMoverEntry(int idx) {
 // ml::CVec3::zero for null axes), then stored as the plane normals at
 // 0x3C/0x48/0x54/0x60/0x6C/0x78 (+/- each axis, flipped by 0x8066AED8) with
 // the plane offsets at 0x84..0x98 computed as (center +/- axis*scale).axis.
-void CColiMoverState::makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
+void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
     ml::CVec3 axisY(0.0f, -1.0f, 0.0f);
     ml::CVec3 axisX(-1.0f, 0.0f, 0.0f);
     ml::CVec3 axisZ(0.0f, 0.0f, -1.0f);

@@ -146,7 +146,7 @@ void CMCCrystalInfo::PlayAnim3B() {
 void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
     const CItemData* p = item != nullptr ? item : nullptr;
     u32 no = p != nullptr ? p->mWord.mId : itemNo;
-    u16 type = BdatGetItemType((u16)no);
+    u16 type = BdatGetItemType(no);
     // A crystal in state 2 or 3 takes the crystal display whatever its row's type is.
     if (p != nullptr && p->field_00 != 0 && (p->IsKind9State2() || p->IsKind9State3())) {
         type = 9;
@@ -318,7 +318,7 @@ void CMCCrystalInfo::RewindAnim3() {
 }
 
 // Build the crystal-slot display buffers.
-CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CItemData* item)
+CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
 {
     CrystalItemBuf buf;
     CItemData* item2;

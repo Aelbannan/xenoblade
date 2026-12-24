@@ -192,7 +192,7 @@ void CPresentWin::close() {
 void CPresentWin::give() {
     if (mState != STATE_OPEN) return;
 
-    u32 itemId = BdatGetItemId(mItemNo) & 0xFFFF;
+    u32 itemId = BdatGetItemId(mItemNo);
 
     int pc = getPcId(mReceiver);
     if (pc == 8) pc = 3; // the two Fioras share a column (name-guess)
@@ -378,7 +378,7 @@ void CPresentWin::showGiver() {
     u8 idx = getPcId(mGiver);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText(mGiverName, name, 0);
-    u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
+    u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
     TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {
         PaneSetTexPalette(mGiverPic, tex);
@@ -389,7 +389,7 @@ void CPresentWin::showReceiver() {
     u8 idx = getPcId(mReceiver);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText(mReceiverName, name, 0);
-    u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx) & 0xFFFF;
+    u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
     TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), NULL);
     if (tex != NULL) {
         PaneSetTexPalette(mReceiverPic, tex);

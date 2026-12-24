@@ -32,6 +32,8 @@ REPORT = ROOT / "build/us/report.json"
 BASE = ROOT / "build/us/checkpoints/report_last.json"
 SDATA2_BASE = ROOT / "build/us/checkpoints/sdata2_prefix_last.json"
 LOGS = ROOT / "build/us/checkpoints/logs"
+#: Relative: every step runs in ROOT.
+CREDIT = "build/us/report_padcredit.json"
 # Steps that should see ROOT via XB_REPO_ROOT (tools/ in the landtree are symlinks back to the
 # main tree, so the scripts' own __file__ would resolve there).  Unit tests build their own
 # fixtures and run against the tools checkout.
@@ -62,6 +64,9 @@ STEPS = [
     ("complete-unit-gate", [PY, "tools/coop/run.py", "complete-unit-gate", "--ratchet"]),
     ("registry", [PY, "tools/coop/registry_check.py"]),
     ("faithful", [PY, "tools/coop/run.py", "faithful", "--ratchet"]),
+    # objdiff counts a data section only when the whole split section is equal, linker padding included.
+    # This writes a copy of the report that counts proven sections; see linked_data().
+    ("data-credit", [PY, "tools/coop/run.py", "report-credit", "--no-anonymous-relocs", "--output", CREDIT]),
     # Smell report: regenerate the committed reports (commit them with the checkpoint) and
     # ratchet tools/coop/smell_baseline.json (fails on any per-TU rise; registers new TUs).
     ("smell-report", [PY, "tools/coop/smell_report.py", "--write"]),
@@ -181,6 +186,24 @@ def compare(base: Path, new: Path) -> tuple[bool, list[str]]:
     lines += info_lines
     lines += lost_lines
     return not lost_lines, lines
+
+
+def linked_data(report: dict) -> tuple[int, int]:
+    """(matched, total) data bytes as they are in the linked game, from the ``report-credit`` copy.
+
+    objdiff compares objects before the link: a section does not count when retail's part ends in
+    alignment padding, or when ours still holds something the linker drops.  An open unit
+    counts the sections that ``report-credit`` proves.  A finished unit counts in full: only call
+    this when ``linked-image-gate`` passed, which compares its sections in the image.
+    """
+    matched = total = 0
+    for u in report.get("units", []):
+        measures = u.get("measures") or {}
+        size = int(measures.get("total_data") or 0)
+        total += size
+        finished = (u.get("metadata") or {}).get("complete")
+        matched += size if finished else int(measures.get("matched_data") or 0)
+    return matched, total
 
 
 def compare_sdata2_prefix(
@@ -313,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     serial = [s for s in STEPS if s[0] in SERIAL_STEPS]
     rest = [s for s in STEPS if s[0] not in SERIAL_STEPS]
     built = True
+    passed: set[str] = set()
     for step in serial:
         name, rc, tail, log = run_step(step)
         bad += report(name, rc, tail, log)
@@ -324,12 +348,17 @@ def main(argv: list[str] | None = None) -> int:
         with ThreadPoolExecutor(max_workers=len(rest)) as ex:
             for name, rc, tail, log in ex.map(run_step, rest):
                 bad += report(name, rc, tail, log)
+                if rc == 0:
+                    passed.add(name)
     if BASE.is_file() and REPORT.is_file():
         ok, lines = compare(BASE, REPORT)
         bad += not ok
         print(("PASS" if ok else "FAIL") + "  report-compare   vs " + _rel(BASE))
         for l in lines:
             print("      " + l)
+        if {"linked-image-gate", "data-credit"} <= passed:
+            matched, total = linked_data(json.loads((ROOT / CREDIT).read_text()))
+            print(f"      matched data in the linked game {matched} of {total} bytes ({100 * matched / total:.2f}%)")
     else:
         print("NOTE  report-compare   no baseline yet (run --accept after this checkpoint commits)")
     prefix_cur, retail_cur = _measure_sdata2_prefix(ROOT)

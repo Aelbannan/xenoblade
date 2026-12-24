@@ -219,3 +219,11 @@ across ≥2 waves is a `wave shapes --promote` candidate: the `xb-rule-curator` 
 and on no landed one. Slugs the curator marks `"enforceable": false` stay advisory. After each `apply`, `wave gate-alarm W --log L` flags any ban
 counter that rejected more than 2 reviewer-approved plans, and records it in `docs/orchestrator_followups.md`;
 `REVERTED` log lines carry the category (`hard:<unit>:ban:<key> +N`) for this.
+
+## Matched data in the linked game
+
+objdiff compares objects before the link and counts a data section only when all of it is equal. That leaves out sections
+whose retail part ends in alignment padding, and sections where our object still holds something the linker drops. The
+checkpoint therefore prints `matched data in the linked game` under `matched_data_percent`: open units count the sections
+that `run.py report-credit` proves, finished units count in full because `linked-image-gate` compares them in the image.
+The line is missing when one of the two steps failed. `report.json` stays objdiff's own output.

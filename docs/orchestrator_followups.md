@@ -7854,3 +7854,8 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - `align(4)` on sFogOverrideColor stays: the GXColor objects of the same effect code are word-aligned in retail.
 - Guessed names: gMapEffectDefaultFlashScale, addLanguagePathTable, LodBillboardCmd, LodMtxBillboardCmd, four Bluetooth event and constant names.
 - Leads: InfoCfGetUiFlags and two SysWinLog functions stand at split edges, so those file borders are probably wrong. Open units with missing or extra data are listed in the lane notes.
+
+## 2026-12-24: matched data in the linked game
+
+- The checkpoint prints a second data figure next to objdiff's: 98.4% against 64.8%. objdiff does not count a section that differs only in the linker's alignment padding or in what the linker
+  drops. The existing `report-credit` proves such sections for open units, `linked-image-gate` covers finished ones. Nothing is gated on the new figure, and report.json is unchanged.

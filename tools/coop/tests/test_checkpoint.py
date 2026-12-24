@@ -277,5 +277,17 @@ class Sdata2PrefixRatchetTests(unittest.TestCase):
         self.assertEqual(retail, {"main/done": 16, "main/open": 16})
 
 
+class LinkedDataTests(unittest.TestCase):
+    def test_finished_units_in_full_and_open_ones_by_proof(self) -> None:
+        def unit(total: str, matched: str | None, complete: bool) -> dict:
+            measures = {"total_data": total}
+            if matched is not None:
+                measures["matched_data"] = matched
+            return {"measures": measures, "metadata": {"complete": complete}}
+
+        units = [unit("100", "40", True), unit("50", "20", False), unit("30", None, False), {"name": "no data"}]
+        self.assertEqual(checkpoint.linked_data({"units": units}), (120, 180))
+
+
 if __name__ == "__main__":
     unittest.main()

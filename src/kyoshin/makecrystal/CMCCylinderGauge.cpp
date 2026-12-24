@@ -108,22 +108,13 @@ void CMCCylinderGauge::startOut() {
     bindOutAnim();
 }
 
-//Optimization
-#pragma push
-#pragma optimization_level 1
 void CMCCylinderGauge::addFillValue(float arg) {
-    s32 random = (s32)ml::MTRand::getInstance()->rand31();
-
-    s32 divisor = 0x29;
-    s32 remainder = random % divisor;
-
-    float temp = (float)remainder;
-    temp += 30.0f;
-    temp += arg;
-    temp *= 0.01f;
-    unk28 += temp;
+    f32 value = (s32)ml::MTRand::getInstance()->rand31() % 41;
+    value += 30.0f;
+    value += arg;
+    value *= 0.01f;
+    unk28 += value;
 }
-#pragma pop
 
 void CMCCylinderGauge::decrementLevel() {
     unk25 -= 1;

@@ -730,4 +730,3 @@ BOOLEAN btm_is_sco_active_by_bdaddr(BD_ADDR remote_bda)
     }
     return FALSE;
 }
-#pragma auto_inline on

@@ -8237,3 +8237,10 @@ Open:
 - Doubt: makeDummyImage and makeEmptyImage have one caller each. Only the second has register evidence.
 - CTaskREvtSequence: RequestFinish and EvtSeqMakeTimeText are guessed names for stripped functions. Retail keeps the unused member pointer and the strings "%d:", "0", "%d" of them. The body of the second is a guess.
 - The four resource lookups have nested ifs. With them the compiler no longer inlines EvtSeqResolveAnmChr into its sibling, and the call through a function pointer cast is gone.
+
+## Batch 97 (2026-12-25, lane w6, compiler settings)
+
+- The Bluetooth library is two parts. gki, hci and main use Wii/1.1 with 16-byte functions, like the SDK. From bd.c on it is GC/3.0a3.4 with 4-byte functions, one setting for the whole part in place of a pin per file. Any version from 3.0a3 to 3.0a5 fits, 3.0a5.2 does not.
+- Eight bte sources were written in reverse order and needed `-ipa off`. They are in retail order now, without the setting.
+- Three new files: CScheduleItem, CWalkerPool, BmVoiceTable. Evidence: retail calls small functions there which the compiler would inline within one file, and no private data is used on both sides. Not proven: `-inline noauto` on the whole file explains the same calls. The border was chosen because the game needs no special setting then. File names are guesses.
+- CriWare: some units need `-ipa file` and others contradict it, unexplained, so the pins stay per file. The .bss order says nothing about it.

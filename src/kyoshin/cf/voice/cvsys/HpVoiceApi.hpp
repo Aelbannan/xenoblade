@@ -19,8 +19,13 @@ int HpVoice_SeqBelow94();
 cf::CfObjectActor* HpVoice_FindBySubState(int match);
 cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
 
-// CVS_THREAD_BATTLE_MAIN.cpp
+// BmVoiceTable.cpp
 int BmVoice_FindPoolA(cf::CfObjectActor* owner);
+int BmVoice_FindGated(cf::CfObjectActor* thread, cf::CfObjectActor* handle, int id);
+int BmVoice_FindPoolB(cf::CfObjectActor* owner);
+int BmVoice_FindEquip(cf::CfObjectActor* owner);
+int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg);
+int BmVoice_FindPoolC(cf::CfObjectActor* owner);
 int BmVoice_HasEntry(cf::CfObjectActor* owner);
 
 // Voice triggers that play a cue directly; they always return null, so the

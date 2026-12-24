@@ -1603,10 +1603,15 @@ kyoshin/plugin/pluginHelp.cpp:
 	extabindex  start:0x800334CC end:0x800334F0
 	.text       start:0x802B1634 end:0x802B177C
 
+kyoshin/cf/voice/cvsys/BmVoiceTable.cpp:
+	extab       start:0x8001B634 end:0x8001B664
+	extabindex  start:0x800334F0 end:0x80033538
+	.text       start:0x802B177C end:0x802B1E4C
+
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp:
-	extab       start:0x8001B634 end:0x8001B6D8
-	extabindex  start:0x800334F0 end:0x800335B0
-	.text       start:0x802B177C end:0x802B24F0
+	extab       start:0x8001B664 end:0x8001B6D8
+	extabindex  start:0x80033538 end:0x800335B0
+	.text       start:0x802B1E4C end:0x802B24F0
 
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp:
 	extab       start:0x8001B6D8 end:0x8001B73C
@@ -4915,9 +4920,14 @@ monolib/src/mpfsys/code_8047CA88.cpp:
 	.text       start:0x80480A58 end:0x80480CDC
 
 monolib/src/scn/UnkClass_8047CD0C.cpp:
-	extab       start:0x8001E23C end:0x8001E27C
-	extabindex  start:0x800362E0 end:0x80036340
-	.text       start:0x80480CDC end:0x8048127C
+	extab       start:0x8001E23C end:0x8001E25C
+	extabindex  start:0x800362E0 end:0x80036310
+	.text       start:0x80480CDC end:0x80480FFC
+
+monolib/src/scn/CWalkerPool.cpp:
+	extab       start:0x8001E25C end:0x8001E27C
+	extabindex  start:0x80036310 end:0x80036340
+	.text       start:0x80480FFC end:0x8048127C
 	.ctors      start:0x804FA154 end:0x804FA158
 
 monolib/src/scn/code_8047D2AC.cpp:
@@ -5332,9 +5342,14 @@ monolib/src/core/CSchedAnimItem.cpp:
 	.text       start:0x804E4624 end:0x804E7730
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020C84 end:0x80020CEC
-	extabindex  start:0x80038F50 end:0x80038FEC
-	.text       start:0x804E7730 end:0x804E8790
+	extab       start:0x80020C84 end:0x80020CBC
+	extabindex  start:0x80038F50 end:0x80038FA4
+	.text       start:0x804E7730 end:0x804E8224
+
+monolib/src/core/CScheduleItem.cpp:
+	extab       start:0x80020CBC end:0x80020CEC
+	extabindex  start:0x80038FA4 end:0x80038FEC
+	.text       start:0x804E8224 end:0x804E8790
 
 
 monolib/src/core/ScheduleList.cpp:

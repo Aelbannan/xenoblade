@@ -544,7 +544,10 @@
   },
   "libs/monolib/src/core/CSchedAnimItem.cpp": {},
   "libs/monolib/src/core/CSchedule.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1
+  },
+  "libs/monolib/src/core/CScheduleItem.cpp": {
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/core/CScriptCode.cpp": {
@@ -952,8 +955,10 @@
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {},
+  "libs/monolib/src/scn/CWalkerPool.cpp": {
+   "c_style_prim_ptr_cast": 3
+  },
   "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
-   "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
@@ -2446,6 +2451,7 @@
    "extern_c_nonlbl_decl": 3,
    "void_ptr": 4
   },
+  "src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2474,7 +2480,6 @@
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {
    "c_style_ptr_cast": 3,
-   "extern_cpp_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp": {},
@@ -7210,6 +7215,30 @@
    "to": 2,
    "date": "2026-12-25",
    "reason": "EffFxRefreshBind reads mRefresh directly (a getter is one inline level too many there)"
+  },
+  {
+   "tu": "libs/monolib/src/core/CScheduleItem.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "moved from CSchedule.cpp by the file border: ceiling there 2, now 1 + 1"
+  },
+  {
+   "tu": "libs/monolib/src/core/CScheduleItem.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "moved from CSchedule.cpp by the file border: ceiling there 1, now 0 + 1"
+  },
+  {
+   "tu": "libs/monolib/src/scn/CWalkerPool.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-25",
+   "reason": "moved from UnkClass_8047CD0C.cpp by the file border: ceiling there 3, now 0 + 3"
   }
  ]
 }

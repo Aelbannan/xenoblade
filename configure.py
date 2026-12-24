@@ -445,6 +445,8 @@ config.libs = [
         "objects": [
             # CGame.cpp code matches (100% functions) but data is 87.5% for US
             # due to section padding differences, so it is NonMatching for US.
+            # "-O4,s": the menu and window units (and the work, nand and other system units of monolib) were
+            # compiled for size. That option also resets the function alignment to 16, so 4 is given again.
             Object(Matching, "kyoshin/CGame.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # TU-final: 9/9 FULL_MATCH, split 0x16C exact (0 spare). The asm bl
             # to CDesktop::entryTable is a PLAN.md §17.6 DECOMP_ASM_INSN opword
@@ -478,7 +480,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginCam.cpp"),
             Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginPad.cpp"),
-            Object(Matching, "kyoshin/cf/CfRes.cpp", extra_cflags=["-func_align 4"]),
+            Object(Matching, "kyoshin/cf/CfRes.cpp"),
             Object(Matching, "kyoshin/cf/IResInfo.cpp"),
             Object(Matching, "kyoshin/cf/CfScript.cpp"),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
@@ -525,7 +527,7 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlAct.cpp"),
-            Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # RTTI on (2026-11-19): hand-declared CtrlAct/__RTTI__ arrays removed; compiler emits the RTTI.
+            Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow handleMoveType45, which retail calls
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
@@ -547,7 +549,7 @@ config.libs = [
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
             Object(Matching, "kyoshin/CSystemWindow.cpp"),
-            Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size)
+            Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTalkWindow.cpp"),
             Object(Matching, "kyoshin/CUIBattleManager.cpp"),
             Object(Matching, "kyoshin/CUICfManager.cpp"),
@@ -644,7 +646,7 @@ config.libs = [
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSortMenu.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/CItemBoxInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
+            Object(Matching, "kyoshin/CItemBoxInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # Promoted (cat2): code 100% + linked-view data/extab/split PASS (PLAN §17.8 weak dedup).
             Object(Matching, "kyoshin/CNumSelect.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CItemBoxLine.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -654,8 +656,8 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfGimmickObject.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
-            Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
-            Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
+            Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(Matching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -669,14 +671,14 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfGimmickJump.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickItem.cpp"),
             Object(Matching, "kyoshin/makecrystal/CMenuMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s: the state handlers stay out of line under the tick switch
+            Object(Matching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCCrystalBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCCrystalInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CModelDispMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/makecrystal/CMCCylinderGauge.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/makecrystal/CMCCylinderGauge.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCCrystalList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCEffStart.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/menu/CMenuQstCnt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16 and costs the split 0x60)
+            Object(Matching, "kyoshin/menu/CMenuQstCnt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -688,8 +690,8 @@ config.libs = [
             # Retail CMenuArtsSet .text ends after its @88@ MI adjusting thunks
             # at 0x80231950; the 109 CArtsList/SArts helper bodies that follow
             # are the next TU.
-            Object(Matching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
-            Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
+            Object(Matching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfNandManager.cpp"),
             Object(Matching, "kyoshin/code_802405F4.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
@@ -707,10 +709,10 @@ config.libs = [
             Object(Matching, "kyoshin/code_8025FB10.cpp"),
             Object(Matching, "kyoshin/code_802618D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
+            Object(Matching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleEnd.cpp"),
-            Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
+            Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # Retail CMenuPlayAward .text ends after its @88@ MI adjusting thunks
             # at 0x80272AD8; the CPlayAwardEntry/EntryArray/List widget that
             # follows is the next TU.
@@ -773,9 +775,9 @@ config.libs = [
             Object(Matching, "kyoshin/CTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/code_8029DB60.cpp"),
             Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
+            Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
+            Object(Matching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/chain/CChainEffect.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoice.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
@@ -804,9 +806,10 @@ config.libs = [
             Object(Matching, "kyoshin/CLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CNandData.cpp"),
             Object(NonMatching, "kyoshin/ErrMesData.cpp", shift_jis = False, extra_cflags=["-enc UTF8"]), #JP only
-            Object(Matching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
+            Object(Matching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # EU/US only
             Object(Matching, "kyoshin/plugin/pluginHelp.cpp"),
-            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
+            Object(Matching, "kyoshin/cf/voice/cvsys/BmVoiceTable.cpp"),
+            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
@@ -1016,7 +1019,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/ax/AXAux.c"),
             Object(Matching, "RVL_SDK/src/revolution/ax/AXCL.c"),
             Object(Matching, "RVL_SDK/src/revolution/ax/AXOut.c"),
-            Object(Matching, "RVL_SDK/src/revolution/ax/AXSPB.c", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the DECOMP_DONT_INLINE on __AXDepopFadeMain/Rmt (hexdiff --all byte-identical)
+            Object(Matching, "RVL_SDK/src/revolution/ax/AXSPB.c", extra_cflags=["-inline noauto"]),  # retail calls __AXDepopFadeMain and __AXDepopFadeRmt
             Object(Matching, "RVL_SDK/src/revolution/ax/AXVPB.c"),
             Object(Matching, "RVL_SDK/src/revolution/ax/AXProf.c"),
             Object(Matching, "RVL_SDK/src/revolution/ax/AXComp.c"),
@@ -1048,8 +1051,7 @@ config.libs = [
     DolphinLib(
         "bte",
         [
-            Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_buffer.c", extra_cflags=["-func_align 16"]),
-            # Default -func_align 16: inter-fn pad + first-loop nop in GKI_update_timer_list (8/8 FULL).
+            Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_buffer.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_time.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/gki/gki_ppc.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/hci/hcisu_h2.c"),
@@ -1062,83 +1064,72 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/main/bte_logmsg.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/main/bte_main.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/main/btu_task1.c"),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bd.c", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bta_sys_conn.c", extra_cflags=["-func_align 4"]),  # retail bte packed (not 16-aligned): -func_align 16 pads 4x0xC after fn bodies, .text 0x30 over slice (0x254); align 4 restores packed layout (see bta_dm_act note)
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main.c", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/ptim.c", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/utl.c"),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
-            # bta_dm_act.c: retail bte compiled with GC/3.0a5.2 (mwcc_41_60831) —
-            # Wii/1.1 (mwcc_43_151) floats li-before-lis / mr-before-stb scheduling
-            # on cback-dispatch stores (rssi/link_quality/new_link_key soft-cap,
-            # KB ref:51910fc0cc); GC/3.0a5.2 reproduces retail byte-for-byte and
-            # keeps all other functions in the unit at 100%. -func_align 4 matches
-            # the bte family layout (retail packed, not 16-aligned) so the unit
-            # .text fits the split budget.
-            # bta_dm_api.c: retail bte compiled with GC/3.0a5.2 (see bta_dm_act /
-            # btm_devctl notes); Wii/1.1 schedules mr-before-sth after the event
-            # store and keeps the AddDevice loop counter in a volatile reg.
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_main.c", extra_cflags=["-func_align 4"]),  # retail packed: -func_align 16 pads 0x98->0xA0, .text 0x8 over slice (0x160)
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # -ipa file reverses .text emission order vs retail
-            # bta_hh_act.c: retail bte built with GC/3.0a5.2 (see bta_dm_act /
-            # btm_devctl notes); Wii/1.1 lowers dense event switches to cmp
-            # chains instead of jump tables and schedules li/stb differently.
-            # -func_align 4 matches the bte family layout (retail packed, not
-            # 16-aligned) and removes the spurious mtctr/bdnz loop nop.
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # promoted 2026-08: -func_align 4 (bte-family packed convention) fixes bta_hh_cback 39.5%->100% and the 0x94 split overage; HID event enum corrected to hidh_api.h order (CTRL_DATC frees p_data) making .data byte+reloc exact — 18/18 FULL_MATCH (us-802e5ee8 cycle-certified) + data MATCH
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            # btm_acl.c: retail bte built with GC/3.0a5.2 (see btm_devctl / bta_dm_act
-            # notes); -func_align 4 matches the bte btm family (btm_sec/discovery)
-            # and removes the spurious mtctr nop in small loops (KB ref:a62b281252).
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # bte btm family: retail bte compiled with GC/3.0a5.2 (bta_dm_api/btm_devctl notes); -func_align 4 packs .text into the retail split budget
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family; -func_align 4 matches the bte btm family (btm_sec/discovery) and packs .text to the retail split budget; Wii/1.1 merges struct copies into lwz (see MWCC_CASES)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_discovery.c", extra_cflags=["-func_align 4"]),  # retail packed: -func_align 16 pads 0x78->0x80 and 0x130->0x140, .text 0x10 over slice (0x134)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte family is packed (no 16-byte fn padding); -func_align 4 packs .text into the split budget (MWCC_CASES btm_devctl/btm_inq notes)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 removes the spurious ori nop before mtctr-counted loops and matches the bte btm family layout (MWCC_CASES btm_sco notes)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 matches retail's 4-aligned functions and packs .text into the split budget (MWCC_CASES btm_devctl size row); Wii/1.1 merges byte-copies into lwz and schedules li/stb differently; -ipa file (default) keeps forward TU function/pool emission vs retail (dropping -ipa off; see l2c_api.c/hidh_api.c MWCC_CASES)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_init.c", extra_cflags=["-func_align 4"]),  # wave-i A/B: default 2/2 == -ipa off 2/2
-                                                                                                                                                                                                            Object(Matching, "RVL_SDK/src/revolution/bte/stack/wbt/wbt_ext.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC/3.0a5.2 (bte family, see bta_dm_act/btm_devctl notes); volatile handle keeps the failure-path handle=0 store so the 0 lives in r31 across calls — FULL_MATCH
-            # gap_api.c: retail bte compiled with GC/3.0a5.2 (bte family, see
-            # bta_dm_act/btm_devctl notes); Wii/1.1 floats li-before-addi on the
-            # callback/trace stores in GAP_Init (KB ref:51910fc0cc).
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_conn.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail bte built with GC 3.0a-family; with the current retail relocs -ipa off 6/6, default 2/6, -inline noauto 2/6
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hcic/hcicmds.c", mw_version="GC/3.0a5.2", extra_cflags=["-O4", "-func_align 4"]),  # retail prologue scheme: individual stw for <=4 saved regs, _savegpr for >=5 (see MWCC_CASES); -O4,s would emit _savegpr for 3-4 regs, breaking inquiry/hold_mode/park_mode/set_host_buf_size. Tradeoff: copy-loop funcs (write_cur_iac_lap) unroll under -O4.
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # retail bte built with GC 3.0a-family (see bta_hh_act/btm_devctl notes); Wii/1.1 lowers the {0,2,3} set_now dispatch to a linear cmpwi chain instead of the retail cmpwi/bge tree; -func_align 4 packs the unit .text into the retail split (retail packed, not 16-aligned)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see hidh_conn.c note); -func_align 4 removes the scheduling ori r0,r0,0 nop before mtctr-counted loops; -ipa off reverses the TU function/pool emission order vs retail (pooled-string immediates in HID_HostWriteDev / HID_HostSetSecurityLevel shift), so the unit needs -ipa file (forward pool) — same fix as l2c_api.c
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # current retail relocs: -ipa off 16/16, default 4/16, -inline noauto 2/16. FLAG TEST a3.4
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq/l2c_csm); -ipa off reverses the TU string-pool emission order vs retail (pooled-string immediates in DataWrite/Register/ConnectReq/ConnectRsp shift), so the unit needs -ipa file (forward pool) — verified 0 regressions on all 12 matched functions; Wii/1.1 schedules mr-before-stb floats on the ConfigReq fcr_present store (MWCC_CASES 7c2/gap_conn)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_csm.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq/l2c_link); Wii/1.1 lowers dense event switches to signed cmpwi equality chains instead of the retail subi/cmplwi jump table and selects SDA21 addressing for l2cb (see MWCC_CASES bta_hh/bte units); wave-i forced A/B: -ipa off 11/11, default 0/11 (reloc drift on 11/11)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family, packed (no 16-byte fn padding); default -func_align 16 blows the split; -ipa off reversed TU function/pool emission vs retail (pooled-string immediates in check_send_pkts/timeout shifted), so the unit needs default -ipa file (forward pool) — same fix as l2c_api.c/hidh_api.c (see MWCC_CASES §8 hidh_api)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # retail bte built with GC/3.0a3.4 (same as sdp_main/sdp_api/sdp_db/btm_inq): 5/5 100% FULL_MATCH
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail l2cap built with GC 3.0a-family (see btm_devctl/btm_inq); retail l2c_utils is 4-aligned (zero fn padding) — -func_align 16 inserts alignment ori nops (l2cu_allocate_lcb/l2cu_lcb_disconnecting) and 160B of padding, blowing the split once echo loops are inlined; Wii/1.1 merges the indexed pool load into lbzu (l2cu_find_ccb_by_cid) and inserts an mtctr-loop nop (l2cu_lcb_disconnecting)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_api.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_rfc.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail rfcomm built packed with GC 3.0a-family (see port_utils.c / rfc_utils.c); -ipa off reversed the TU function/pool emission order vs retail (pooled-string immediates in PORT_PortNegCnf / PORT_FlowInd shift by 0x40), so the unit needs -ipa file (forward pool) — same fix as hidh_api.c §8 / l2c_api.c; Wii/1.1 floats stb/rlwinm order in PORT_ControlCnf/PORT_LineStatusInd (retail test-before-store)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built packed with GC 3.0a-family (see bta_hh_api/btm_inq); Wii/1.1 schedules the port_find_dlci_port return mr after the stb (retail mr-before-stb) and inflates select_mtu/flow_control_peer; -ipa off reversed the TU string pool (MWCC_CASES l2c_api / hidh_api)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_l2cap_if.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail rfcomm built with GC 3.0a-family (see rfc_utils.c / rfc_mx_fsm.c); Wii/1.1 schedules the rfcomm_l2cap_if_init callback-struct stores with base-lis-first and an early stwu (retail hoists all lis, then stwu merges base+0x14)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail pool forward-ordered: -ipa off reverses the -str reuse string pool (MWCC_CASES l2c_api / hidh_api)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_fsm.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see rfc_utils.c / btm_devctl); -func_align 4 removes inter-fn padding that blows the split (rfc_port_if pattern)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_if.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa file"]),  # retail rfcomm built packed (no 16-byte fn padding); default -func_align 16 adds 0x3C of inter-fn padding and blows the split; GC/3.0a3.4 reproduces the RFCOMM_FlowReq call-arg schedule (12/12 FULL_MATCH, split 0x52C exact)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # retail rfcomm built packed with GC 3.0a-family (see rfc_utils.c / rfc_mx_fsm.c); Wii/1.1 + -func_align 16 insert ori r0,r0,0 before the rfc_send_test shift loop and float mr/li arg setup in rfc_send_fcon/fcoff; wave-i forced A/B: -ipa off 15/15, default 13/15
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa file"]),  # -ipa file (forward pool): -ipa off reversed the TU function/pool emission order, shifting pooled-string immediates in rfc_port_closed (0x68/0x54/0x10 vs 0x18/0x28/0x3c) - us-80305588 FULL_MATCH at 100%; -func_align 16 variant inserts scheduling NOPs (keep 4)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_api.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # wave-i forced-rebuild A/B: default 9/9 == -ipa off 9/9; retail sdp built
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_db.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa file"]),  # retail sdp built with GC 3.0a-family, packed (see sdp_utils / btm_inq notes)
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail sdp built with GC 3.0a-family, packed (see sdp_utils / sdp_db notes); Wii/1.1 -func_align 16 + IPA inserts an alignment ori r0,r0,0 before the ARRAY_TO_STREAM loop in sdpu_build_uuid_seq; wave-i forced A/B: -ipa off 8/10, default 4/10
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # sdp_cb.trace_level=0 before reg_info + GC/3.0a3.4 (same as sdp_api/sdp_db): 11/11 100% FULL_MATCH
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_server.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # wave-i A/B: default 0/4 == -ipa off 0/4; retail sdp built
-            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # retail bte built with GC 3.0a-family, -func_align 4 and no IPA (see MWCC_CASES btm_inq / l2c_utils)
         ],
+    ),
+    DolphinLib(
+        "bte_stack",
+        [
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bd.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bta_sys_conn.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/ptim.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/sys/utl.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_discovery.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_init.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/wbt/wbt_ext.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_conn.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/gap/gap_utils.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hcic/hcicmds.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_conn.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_mgmt.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidd_pm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_csm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_rfc.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_l2cap_if.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_fsm.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_if.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_api.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_db.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_server.c"),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.c"),
+        ],
+        # No Wii compiler gives the code of this part, and GC/3.0a5.2 not that of btm_inq, l2c_link, l2c_main,
+        # rfc_ts_frames and sdp_main. GC/3.0a3 to 3.0a5 all give the same code: which of them it was is open.
+        # The functions of gki, hci and main above lie on 16 bytes like the rest of the SDK, these on 4.
+        version="GC/3.0a3.4",
+        extra_cflags=["-func_align 4"],
     ),
     DolphinLib(
         "cx",
@@ -1198,7 +1189,7 @@ config.libs = [
     DolphinLib(
         "exi",
         [
-            Object(Matching, "RVL_SDK/src/revolution/exi/EXIBios.c", extra_cflags=["-schedule off"]),  # retail EXIBios emits strict source-order code (see MWCC_CASES exi/EXIBios note); -schedule off makes all 17 matched fns byte-identical
+            Object(Matching, "RVL_SDK/src/revolution/exi/EXIBios.c", extra_cflags=["-schedule off"]),  # retail code is in source order, unscheduled
             Object(Matching, "RVL_SDK/src/revolution/exi/EXIUart.c"),
             Object(Matching, "RVL_SDK/src/revolution/exi/EXICommon.c"),
         ],
@@ -1327,7 +1318,7 @@ config.libs = [
     DolphinLib(
         "kpad",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/kpad/KPAD.c", mw_version="Wii/1.0a"),  # Wii/1.0a (=1.0RC1): 12/29 vs 11/29 under Wii/1.1; 1.5+ regress
+            Object(NonMatching, "RVL_SDK/src/revolution/kpad/KPAD.c", mw_version="Wii/1.0a"),  # Wii/1.1 changes three functions
         ],
     ),
     DolphinLib(
@@ -1403,7 +1394,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/os/OSPlayTime.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSCrc.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSLaunch.c"),
-            Object(Matching, "RVL_SDK/src/revolution/os/__ppc_eabi_init.c", extra_cflags=["-O1,p", "-inline noauto"]),  # -inline noauto: keeps the -O4 re-raised __init_cpp out of line (retail keeps a 0x20 bl trampoline in __init_user); unit is -O1,p so __init_user tail-call fold is keyed to the global -opt level; -O1,p keeps its 0x20 frame while the sibling pragmas (source) re-raise __init_cpp/exit to -O4 codegen (MWCC_CASES __init_user entry)
+            Object(Matching, "RVL_SDK/src/revolution/os/__ppc_eabi_init.c", extra_cflags=["-O1,p", "-inline noauto"]),  # retail __init_user calls __init_cpp
         ],
     ),
     DolphinLib(
@@ -1467,8 +1458,7 @@ config.libs = [
     DolphinLib(
         "wud",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/wud/WUD.c",
-                   extra_cflags=["-O4,p", "-inline auto", "-func_align 16"]),
+            Object(NonMatching, "RVL_SDK/src/revolution/wud/WUD.c"),
             Object(Matching, "RVL_SDK/src/revolution/wud/WUDHidHost.c"),
             Object(Matching, "RVL_SDK/src/revolution/wud/debug_msg.c"),
         ],
@@ -1476,163 +1466,164 @@ config.libs = [
     criwareLib(
         "libadxwii",
         [
-            Object(Matching, "CriWare/src/adx/adxf/adx_fini.c", extra_cflags=["-O4,s"]),
-            Object(Matching, "CriWare/src/adx/adxf/adx_fs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxf/adx_fcch.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxf/adx_fini.c"),
+            Object(Matching, "CriWare/src/adx/adxf/adx_fs.c"),
+            Object(Matching, "CriWare/src/adx/adxf/adx_fcch.c"),
             Object(Matching, "CriWare/src/adx/adxt/adx_fsvr.c"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_inis.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_lsc.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_mng.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_sfa.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_sjd.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_stmc.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_tlk2.c", mw_version = "Wii/1.1"),  # retail adx_tlk2 is Wii/1.1-built: adxt_StartAfs 96.8% soft-cap (3 structural, ~50 GC experiments incl all 9 GC compilers) -> 100% byte-identical on Wii/1.1 (MWCC_CASES 7d2-style store schedule); unit 3/3 FULL_MATCH, 0 regressions
-            Object(Matching, "CriWare/src/adx/adxt/adx_tlk.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # adxt_Destroy inlines adxt_Stop, which retail defines after it
-            Object(Matching, "CriWare/src/adx/adxt/adx_tsvr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_xpnd.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_amp.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_bahx.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_baif.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_bsc.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_bwav.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_crs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_dcd5.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_dcd.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_errs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_ftbl.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_link.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_mflt_c.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_mwin2_c.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_sbf2.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_sbf.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_sjd.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_wtbl.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/adx_hdr.c", mw_version = "Wii/1.1", extra_cflags=["-inline noauto"]),  # wave-i A/B: -inline off 2/3 (ADX_DecodeHeader 26%, split +8), -inline auto 2/3 (0%, split +0xCC), -inline noauto 3/3 (100%, split exact)
-            Object(Matching, "CriWare/src/adx/ahx/ahx_atbl.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_bsr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_cmn.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/ahx/ahx_dcd.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/cricfg/cfg_lib.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/cvfs/cri_cvfs.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # registers of cvFsOpen and cvFsGetFileSize: inlining from the inside out
-            Object(Matching, "CriWare/src/adx/gcci/gcci.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/lsc/lsc_err.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/lsc/lsc_ini.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/lsc/lsc_svr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/lsc/lsc.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # LSC_Destroy and LSC_Start inline LSC_Stop, which retail defines after them
-            Object(Matching, "CriWare/src/adx/lsc/lsc_crs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/mfci/mfci.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_mem.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_rbf.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_uni.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_utl.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_crs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/sj/sj_err.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/svm/svm.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_dcd3.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_bsps.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/adx_bau.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/wiirna/rna_crs.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/wiirna/rna_err.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/wiirna/ax_rna.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # AXRNA_Create inlines AXRNA_SetOutPan and AXRNA_SetBitPerSmpl, which retail defines after it
-            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_mwii.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_suwii.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_rnawii.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/adx/std/cri_crw_std.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_inis.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_lsc.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_mng.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_sfa.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_sjd.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_stmc.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_tlk2.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_tlk.c", extra_cflags=["-ipa file"]),  # adxt_Destroy inlines adxt_Stop, which retail defines after it
+            Object(Matching, "CriWare/src/adx/adxt/adx_tsvr.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_xpnd.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_amp.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_bahx.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_baif.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_bsc.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_bwav.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_crs.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_dcd5.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_dcd.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_errs.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_ftbl.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_link.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_mflt_c.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_mwin2_c.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_sbf2.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_sbf.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_sjd.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_wtbl.c"),
+            Object(Matching, "CriWare/src/adx/ahx/adx_hdr.c", extra_cflags=["-inline noauto"]),  # retail calls the helpers of ADX_DecodeHeader
+            Object(Matching, "CriWare/src/adx/ahx/ahx_atbl.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_bsr.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_cmn.c"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_dcd.c"),
+            Object(Matching, "CriWare/src/adx/cricfg/cfg_lib.c"),
+            Object(NonMatching, "CriWare/src/adx/cvfs/cri_cvfs.c", extra_cflags=["-ipa file"]),  # registers of cvFsOpen and cvFsGetFileSize: inlining from the inside out
+            Object(Matching, "CriWare/src/adx/gcci/gcci.c"),
+            Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc_err.c"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc_ini.c"),
+            Object(NonMatching, "CriWare/src/adx/lsc/lsc_svr.c"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc.c", extra_cflags=["-ipa file"]),  # LSC_Destroy and LSC_Start inline LSC_Stop, which retail defines after them
+            Object(Matching, "CriWare/src/adx/lsc/lsc_crs.c"),
+            Object(Matching, "CriWare/src/adx/mfci/mfci.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_mem.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_rbf.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_uni.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_utl.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_crs.c"),
+            Object(Matching, "CriWare/src/adx/sj/sj_err.c"),
+            Object(Matching, "CriWare/src/adx/svm/svm.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_dcd3.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_bsps.c"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_bau.c"),
+            Object(Matching, "CriWare/src/adx/wiirna/rna_crs.c"),
+            Object(Matching, "CriWare/src/adx/wiirna/rna_err.c"),
+            Object(Matching, "CriWare/src/adx/wiirna/ax_rna.c", extra_cflags=["-ipa file"]),  # AXRNA_Create inlines AXRNA_SetOutPan and AXRNA_SetBitPerSmpl, which retail defines after it
+            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_mwii.c"),
+            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_suwii.c"),
+            Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_rnawii.c"),
+            Object(Matching, "CriWare/src/adx/std/cri_crw_std.c"),
         ],
+        mw_version="Wii/1.1",
     ),
     criwareLib(
         "libmwsfdwii",
         [
             Object(NonMatching, "CriWare/src/sofdec/cft/srcgc/cftyp422_ppc.c"),
             Object(Matching, "CriWare/src/sofdec/cft/cft_common.c"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdfrm.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdfrm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrna.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrsc.c"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsl.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # mwPlyStartSeamless inlines mwPlyLinkStm, which retail defines after it
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvm.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsl.c", extra_cflags=["-ipa file"]),  # mwPlyStartSeamless inlines mwPlyLinkStm, which retail defines after it
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwstm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsee.c"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsfx.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # mwPlyStop inlines mwPlyRequestStop, and mwPlyStartFname inlines mwSfdStopDec; retail defines both after their callers
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdset.c", mw_version="Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsfx.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdcre.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdlib.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", extra_cflags=["-ipa file"]),  # mwPlyStop inlines mwPlyRequestStop, and mwPlyStartFname inlines mwSfdStopDec; retail defines both after their callers
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdset.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvr.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_8051BF50.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_deli.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_frm.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", mw_version="GC/3.0a5.2", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_slice.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ac.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_isr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ver.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/memcpy/mcp_not.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c", mw_version="Wii/1.0a"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="GC/3.0a5.2"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="Wii/1.0a"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c", mw_version = "Wii/1.1"),
+            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/code_803BFD20.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_con.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # criware_803C0D94 inlines SFLIB_CheckHn, which retail defines after it; 10/10 either way, only -ipa file keeps the retail order
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # SFD_Pause inlines SFPL2_Pause, which retail defines after it
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_see.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_set.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # SFD_GetTime and SFTIM_InitHn inline functions defined later in the file
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_trn.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_uo.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_vom.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tmr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tst.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_seeki.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_local.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_main.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver1.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver2.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_con.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", extra_cflags=["-ipa file"]),  # SFD_SetErrFn inlines SFLIB_CheckHn, which retail defines after it
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c"),
+            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", extra_cflags=["-ipa file"]),  # SFD_Pause inlines SFPL2_Pause, which retail defines after it
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_see.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_set.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c", extra_cflags=["-ipa file"]),  # SFD_GetTime and SFTIM_InitHn inline functions defined later in the file
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_trn.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_uo.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_vom.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tmr.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tst.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_seeki.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_local.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_main.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver1.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver2.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/cmptime.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/memcpyd.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/memsetd.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldiv.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldivr.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c", mw_version = "Wii/1.1"),  # retail: Wii/1.1 — materializes the p2 base (addi r3,r31,8) before both pair stores in UTY_InitTmr; GC/3.0a5.2 folds to 12(r31) displacement stores (MWCC_CASES "UTY_InitTmr p2 base")
+            Object(Matching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_set.c"),
-            Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_inf.c"),
-            Object(Matching, "CriWare/src/sofdec/sfx/sfx_lib.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/sfx/sfx_alp.c", mw_version = "Wii/1.1"),  # retail sfx_alp is Wii/1.1-built: SFXA_Create constant-store schedule byte-identical only under Wii/1.1
-            Object(Matching, "CriWare/src/sofdec/sfx/sfx_zmv.c", mw_version = "Wii/1.1"),  # retail sfx_zmv is Wii/1.1-built: SFXZ_SetTagInf/SFXZ_Destroy/sfxzmv_SetTagGrp byte-identical only under Wii/1.1 (GC/3.0a5.2 reorders the constant store after the first param store); SFXZ_Init stays byte-identical on both
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_lib.c"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_alp.c"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_zmv.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_sud.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv_to_Y84C44.c"),
-            Object(Matching, "CriWare/src/sofdec/sud/sud_lib.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sud/sud_lib.c"),
         ],
-        mw_version="Wii/1.1",  # census 2026-12-01: Wii/1.1 matches mwsfdsst/mwsfdset and raises 11 sfdcore units; mpv_get/mps_del/mps_dec stay GC (byte-exact / FQ-061)
+        mw_version="Wii/1.1",
     ),
     nw4rLib(
         "libnw4r_db",
@@ -1819,7 +1810,7 @@ config.libs = [
             Object(Matching, "nw4r/src/ut/ut_LockedCache.cpp"),
             Object(Matching, "nw4r/src/ut/ut_Font.cpp"),
             Object(Matching, "nw4r/src/ut/ut_RomFont.cpp"),
-            Object(Matching, "nw4r/src/ut/ut_ResFontBase.cpp", extra_cflags=["-sdata", "0", "-sdata2", "0", "-align", "4"]),
+            Object(Matching, "nw4r/src/ut/ut_ResFontBase.cpp"),
             Object(Matching, "nw4r/src/ut/ut_ResFont.cpp"),
             Object(Matching, "nw4r/src/ut/ut_ArchiveFontBase.cpp"),
             Object(NonMatching, "nw4r/src/ut/ut_PackedFont.cpp"),
@@ -1859,13 +1850,13 @@ config.libs = [
             Object(Matching, "monolib/src/math/CCol4.cpp"),
             Object(Matching, "monolib/src/math/CMat34.cpp"),
             Object(Matching, "monolib/src/math/CMat44.cpp"),
-            Object(Matching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # default file IPA breaks getCross
+            Object(Matching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # getCross and its neighbours differ with file IPA
             Object(Matching, "monolib/src/math/CQuat.cpp"),
             Object(Matching, "monolib/src/work/CWorkThread.cpp"),
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
-            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas)
+            Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
@@ -1876,7 +1867,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CViewFrame.cpp"),
             Object(NonMatching, "monolib/src/core/CViewRoot.cpp"),
             Object(Matching, "monolib/src/work/CWorkControl.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "monolib/src/work/CWorkFlowSetup.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail dtor frame: stmw/lmw r30+r31 save/restore (MWCC -O4,s prologue merge); -O4,p would emit separate stw/lwz. -O4,s resets -func_align, so -func_align 4 must come AFTER it or the unit gains inter-fn padding and blows the split (MWCC_CASES)
+            Object(Matching, "monolib/src/work/CWorkFlowSetup.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkFlowShutdownAll.cpp"),
             Object(Matching, "monolib/src/work/CWorkFlowWiiMenu.cpp"),
             Object(Matching, "monolib/src/work/CWorkFlowWiiReset.cpp"),
@@ -1884,7 +1875,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkRoot.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystemMem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "monolib/src/work/CProcess.cpp", extra_cflags=["-func_align 4"], link_transform={
+            Object(Matching, "monolib/src/work/CProcess.cpp", link_transform={
                 # Retail __sinit_\CProcess_cpp is global; MWCC emits it local.
                 "globalize": [r"__sinit_\CProcess_cpp"],
             }),
@@ -1947,7 +1938,7 @@ config.libs = [
             # matches the compiled object; objdiff still under-reports the
             # ctor until the retail .o is re-split (baked name), as with
             # CDeviceGX's own vtable.
-            Object(Matching, "monolib/src/lib/CLibG3d.cpp", extra_cflags=["-i libs/monolib/src/lib"]),
+            Object(Matching, "monolib/src/lib/CLibG3d.cpp"),
             Object(Matching, "monolib/src/lib/CLibHbm.cpp"),
             Object(Matching, "monolib/src/lib/CLibHbmControl.cpp"),
             Object(Matching, "monolib/src/lib/CLibLayout.cpp"),
@@ -1979,7 +1970,8 @@ config.libs = [
             Object(Matching, "monolib/src/mpfsys/code_8047BB54.cpp"),
             Object(Matching, "monolib/src/mpfsys/code_8047C034.cpp"),
             Object(Matching, "monolib/src/mpfsys/code_8047CA88.cpp"),
-            Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp", extra_cflags=["-ipa off"]),  # re-verified after the concurrent retail reloc refresh: -ipa off 16/16, default 10/16; keep the flag
+            Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp"),
+            Object(Matching, "monolib/src/scn/CWalkerPool.cpp"),
             Object(Matching, "monolib/src/scn/code_8047D2AC.cpp"),
             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
@@ -2071,7 +2063,8 @@ config.libs = [
             Object(Matching, "monolib/src/core/CResEntry.cpp"),
             Object(Matching, "monolib/src/core/code_804DEDA8.cpp"),
             Object(Matching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
-            Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
+            Object(Matching, "monolib/src/core/CSchedule.cpp"),
+            Object(Matching, "monolib/src/core/CScheduleItem.cpp"),
             Object(Matching, "monolib/src/core/ScheduleList.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMaterial.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMouth.cpp"),
@@ -2079,7 +2072,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(Matching, "monolib/src/scn/CMdlLook.cpp"),
             Object(Matching, "monolib/src/scn/CMdlDynamics.cpp"),
-            Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
+            Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/code_804EE558.cpp"),
             Object(Matching, "monolib/src/core/code_804F0258.cpp"),
             Object(Matching, "monolib/src/core/code_804F0F2C.cpp"),

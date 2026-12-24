@@ -2785,14 +2785,20 @@ kyoshin/plugin/pluginHelp.cpp:
 	.rodata     start:0x8050C880 end:0x8050C8B0
 	.data       start:0x8053DBB0 end:0x8053DBD0
 
-kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp:
-	extab       start:0x8001B588 end:0x8001B62C
-	extabindex  start:0x80033230 end:0x800332F0
-	.text       start:0x802AED0C end:0x802AFA80
-	.rodata     start:0x8050C8B0 end:0x8050C8D0
-	.data       start:0x8053DBD0 end:0x8053E1C0
-	.sdata      start:0x80665730 end:0x80665738
+kyoshin/cf/voice/cvsys/BmVoiceTable.cpp:
+	extab       start:0x8001B588 end:0x8001B5B8
+	extabindex  start:0x80033230 end:0x80033278
+	.text       start:0x802AED0C end:0x802AF3DC
+	.data       start:0x8053DBD0 end:0x8053E170
 	.sdata2     start:0x8066B6A8 end:0x8066B6C0
+
+kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp:
+	extab       start:0x8001B5B8 end:0x8001B62C
+	extabindex  start:0x80033278 end:0x800332F0
+	.text       start:0x802AF3DC end:0x802AFA80
+	.rodata     start:0x8050C8B0 end:0x8050C8D0
+	.data       start:0x8053E170 end:0x8053E1C0
+	.sdata      start:0x80665730 end:0x80665738
 
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp:
 	extab       start:0x8001B62C end:0x8001B690
@@ -6810,12 +6816,17 @@ monolib/src/mpfsys/code_8047CA88.cpp:
 	.bss        start:0x8065ADD0 end:0x8065AE18
 
 monolib/src/scn/UnkClass_8047CD0C.cpp:
-	extab       start:0x8001E0F0 end:0x8001E130
-	extabindex  start:0x80035FE4 end:0x80036044
-	.text       start:0x8047CD0C end:0x8047D2AC
+	extab       start:0x8001E0F0 end:0x8001E110
+	extabindex  start:0x80035FE4 end:0x80036014
+	.text       start:0x8047CD0C end:0x8047D02C
+	.sdata2     start:0x8066D030 end:0x8066D038
+
+monolib/src/scn/CWalkerPool.cpp:
+	extab       start:0x8001E110 end:0x8001E130
+	extabindex  start:0x80036014 end:0x80036044
+	.text       start:0x8047D02C end:0x8047D2AC
 	.ctors      start:0x804F5A90 end:0x804F5A94
 	.sbss       start:0x80668198 end:0x806681A8
-	.sdata2     start:0x8066D030 end:0x8066D038
 
 monolib/src/scn/code_8047D2AC.cpp:
 	extab       start:0x8001E130 end:0x8001E168
@@ -7483,13 +7494,19 @@ monolib/src/core/CSchedAnimItem.cpp:
 	.sdata2     start:0x8066DA38 end:0x8066DA88
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020B08 end:0x80020B70
-	extabindex  start:0x80038C0C end:0x80038CA8
-	.text       start:0x804E3294 end:0x804E42F4
+	extab       start:0x80020B08 end:0x80020B40
+	extabindex  start:0x80038C0C end:0x80038C60
+	.text       start:0x804E3294 end:0x804E3D88
 	.rodata     start:0x80528028 end:0x80528038
 	.data       start:0x805738B0 end:0x805738C0
 	.sdata      start:0x80666520 end:0x80666528
-	.sdata2     start:0x8066DA88 end:0x8066DAA0
+	.sdata2     start:0x8066DA88 end:0x8066DA98
+
+monolib/src/core/CScheduleItem.cpp:
+	extab       start:0x80020B40 end:0x80020B70
+	extabindex  start:0x80038C60 end:0x80038CA8
+	.text       start:0x804E3D88 end:0x804E42F4
+	.sdata2     start:0x8066DA98 end:0x8066DAA0
 
 
 monolib/src/core/ScheduleList.cpp:

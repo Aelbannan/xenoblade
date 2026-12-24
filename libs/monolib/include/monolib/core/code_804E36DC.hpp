@@ -12,26 +12,13 @@ struct CEffectObj;
 struct ScheduleEntry;
 struct CItemEntry;
 
-struct UnkStruct_804E36DC {
-    u16 field_0x0;
-    u16 pad0x2;
-    u32 field_0x4;
-    u32 field_0x8;
-    u32 field_0xC;
-    u8 pad0x10[0x80];
-    float field_0x90;
-    float field_0x94;
-    u8 pad0x98[0x44];
-    u32 field_0xDC[4];
-};
-
 // C-linkage imports
 // ---------------------------------------------------------------------------
 
 // Scene/view helpers (other TUs)
 
 // Effect system helpers (monolib/src/core/code_804DEDA8, effect TUs)
-void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
+CScheduleItem* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
 void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
 

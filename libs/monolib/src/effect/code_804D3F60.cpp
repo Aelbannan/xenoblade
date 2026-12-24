@@ -253,7 +253,7 @@ void EffectNode::EffFxPushPalettePass() {
         GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient light scaled by the colour item's factor.
-        CScnVirtualLight* light = this->mSchedule->field_0x10->mVirtualLight;
+        CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
         ml::CCol4 amb = light->field_0xAC;
         CEffectObj* owner = this->mOwner;
         const u8* data = owner->mColorData;
@@ -295,7 +295,7 @@ void EffectNode::EffFxPushPolyPass() {
         GXSetChanCtrl(GX_COLOR0A0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient light scaled by the colour item's factor.
-        CScnVirtualLight* light = this->mSchedule->field_0x10->mVirtualLight;
+        CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
         ml::CCol4 amb = light->field_0xAC;
         const u8* data = this->mOwner->mColorData;
         f32 factor = data ? *(const f32*)(data - 4) : 0.9f;
@@ -308,7 +308,7 @@ void EffectNode::EffFxPushPolyPass() {
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
     CScnItemCamera* m =
-        this->mSchedule->field_0x10->findCamera(-1);
+        this->mSchedule->mScene->findCamera(-1);
     GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
     q = this->mOwner->mColorData;
     u16 b2 = q ? *(const u16*)(q - 0x1a) : 0;

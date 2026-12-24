@@ -15,7 +15,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
 // [.bss] 0x8065FCA0-0x8065FD00: fade-start and current fog snapshots.

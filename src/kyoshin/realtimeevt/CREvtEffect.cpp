@@ -127,7 +127,7 @@ void cf::CREvtEffect::refreshChrAnim() {
         return;
     }
 
-    void* model = mModel;
+    CScnItemModel* model = mModel;
 
     // Distinct result locals per anim group: each dies after its Get*
     // trio so model (live across all three) can claim r31 (retail).

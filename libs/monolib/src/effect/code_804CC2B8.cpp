@@ -118,11 +118,11 @@ static inline BOOL EffFxCameraBasis(EffectScene* scene, s32 type, Mtx out) {
     switch (type) {
     case 0:
     case 6:
-        cerandTransposeObjCC(out, scene->mSchedule->field_0x10->findCamera(-1));
+        cerandTransposeObjCC(out, scene->mSchedule->mScene->findCamera(-1));
         return TRUE;
     case 1:
     case 7:
-        cerandAimMatrix(out, scene->mSchedule->field_0x10->findCamera(-1));
+        cerandAimMatrix(out, scene->mSchedule->mScene->findCamera(-1));
         return TRUE;
     }
     return FALSE;
@@ -175,7 +175,7 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const ml::CVec3* pos, s32 a
     if (tr == NULL) return alpha;
     if (EffFxSubClass(sub) == 4) return alpha;
     CScnItemCamera* cam =
-        scene->mSchedule->field_0x10->findCamera(-1);
+        scene->mSchedule->mScene->findCamera(-1);
     ml::CVec3 diff = *pos - cam->mTransform.mPrevPos;
     f32 dist = PSVECMag(diff);
     f32 range = (s32)(tr->mNearEnd - tr->mNearStart);
@@ -248,7 +248,7 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
         if (!EffFxSubScreenSpace(scene->mOwner) && !EffFxSubHasTarget(scene->mOwner)) {
             ml::CMat34 world;
             ml::CMat34 view;
-            CScnItemCamera* cam = scene->mSchedule->field_0x10->findCamera(-1);
+            CScnItemCamera* cam = scene->mSchedule->mScene->findCamera(-1);
             PSMTXConcat(cam->mTransform.mLocalMatInv.mtx, node->mtx.mtx, view.mtx);
             world = view;
             node->mtx = world;
@@ -341,7 +341,7 @@ void EffectScene::initStructLinks() {
 void EffFxReleaseScene(EffectScene* scene) {
     IEffectAct* act = scene->mAct;
     if (act != 0) {
-        scene->mSchedule->field_0x10->releaseItem(act);
+        scene->mSchedule->mScene->releaseItem(act);
         scene->mAct = 0;
     }
     if (scene->mTrail) {
@@ -405,8 +405,8 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     bool hasTarget = EffFxSubHasTarget(out->mOwner);
     if (hasTarget) {
         CSchedule* obj = out->mSchedule;
-        CScn* scn = obj->field_0x10;
-        out->mAct = SchedRes_ResetAnimViaTable(obj->field_0x0c, scn, (s32)out->mSlots.mSlot0C);
+        CScn* scn = obj->mScene;
+        out->mAct = SchedRes_ResetAnimViaTable(obj->mResource, scn, (s32)out->mSlots.mSlot0C);
     }
 
     if (type == 8) {
@@ -428,7 +428,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     if (type == 0xd) {
         CETrailLight* light;
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CETrailLight)) {
-            light = new (gEffectSystem.allocHandle) CETrailLight(out->mSchedule->field_0x10);
+            light = new (gEffectSystem.allocHandle) CETrailLight(out->mSchedule->mScene);
         } else {
             light = NULL;
         }
@@ -1019,14 +1019,14 @@ inline void EffectScene::EffFxComputeInheritDir(ml::CVec3* out, u32 type) {
         CEffectObj* sub = this->mOwner;
         if (!sub->mObjFlags.mBit10 && sub->mObjFlags.mEmitType) {
             if (this->mSlots.mSlot0C >= 0) {
-                TPLHeader* tex = SchedRes_EntryByIndex(this->mSchedule->field_0x0c,
+                TPLHeader* tex = SchedRes_EntryByIndex(this->mSchedule->mResource,
                                                               this->mSlots.mSlot0C);
                 s32 ib = tex->width;
                 s32 ia = tex->height;
                 out->x = out->x * (f32)ib;
                 out->y = out->y * (f32)ia;
             } else if (this->mSlots.mSlot0E >= 0) {
-                TPLHeader* tex = SchedRes_EntryByIndex(this->mSchedule->field_0x0c,
+                TPLHeader* tex = SchedRes_EntryByIndex(this->mSchedule->mResource,
                                                               this->mSlots.mSlot0E);
                 s32 ib = tex->width;
                 s32 ia = tex->height;
@@ -1662,7 +1662,7 @@ void EffectScene::EffFxRenderTypeCWalk(CResEntry* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     CSchedule* mat = this->mSchedule;
-    drawScreenMarker(mat->field_0x10, &pos, &this->mCurColor, &size,
+    drawScreenMarker(mat->mScene, &pos, &this->mCurColor, &size,
                      !EffFxSubScreenSpace(this->mOwner), additive, &src, ang,
                      this->mRandVec.mVec.z, this->mPosDir.mPos.z);
 }
@@ -1681,7 +1681,7 @@ void EffectScene::EffFxRenderType5Walk(CResEntry* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->mNodeMtx.getTranslation();
-    drawGradBands(this->mSchedule->field_0x10, &pos, &this->mRandVec.mVec,
+    drawGradBands(this->mSchedule->mScene, &pos, &this->mRandVec.mVec,
                   &this->mCurColor, additive, &src);
 }
 void EffectScene::EffFxRenderType6Walk(CResEntry* res) {
@@ -1707,7 +1707,7 @@ void EffectScene::EffFxRenderType6Walk(CResEntry* res) {
 
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
-    blitTexQuad(this->mSchedule->field_0x10, &pos,
+    blitTexQuad(this->mSchedule->mScene, &pos,
                 &this->mCurColor, alpha, alphaMax, additive, &src);
 }
 void EffectScene::EffFxRenderType4Walk(CResEntry* res) {
@@ -1742,7 +1742,7 @@ void EffectScene::EffFxRenderType4Walk(CResEntry* res) {
         s32 additive = EffResFlag(this->mOwner->mSlotsData, -2);
         TexMtxSrc src;
         EffFxInitTexMtxSrc(this, &src, res);
-        drawMarkerEntry(this->mSchedule->field_0x10, alpha, &pos,
+        drawMarkerEntry(this->mSchedule->mScene, alpha, &pos,
                         &this->mCurColor, (s16)mode,
                         additive, &src, this->mRandomizer);
     }
@@ -1767,7 +1767,7 @@ void EffectScene::EffFxRenderType7Walk(CResEntry* res) {
             s32 additive = EffResFlag(this->mOwner->mSlotsData, -2);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
-            drawGradQuad(this->mSchedule->field_0x10, &this->mCurColor,
+            drawGradQuad(this->mSchedule->mScene, &this->mCurColor,
                          mode, additive, &src);
         }
     }
@@ -1779,10 +1779,10 @@ s32 EffectScene::EffFxProjectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB) {
     // Points at or behind the camera plane (z >= 0 in view space) are culled.
     if (0.0f <= outA->z) return 0;
     f32 s = 1.0f / -outA->z;
-    Mtx44 m;
-    this->mSchedule->field_0x10->copyProjMtx(m, -1);
+    ml::CMat44 m;
+    this->mSchedule->mScene->copyProjMtx(m, -1);
 
-    EffFxXformPoint(m, outA);
+    EffFxXformPoint(m.mtx, outA);
     outA->x *= s;
     outA->y *= s;
     f32 w = CDeviceVI::getRenderModeObj()->fbWidth;
@@ -1792,7 +1792,7 @@ s32 EffectScene::EffFxProjectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB) {
     outA->y = y;
 
     if (outB != NULL) {
-        EffFxXformPoint(m, outB);
+        EffFxXformPoint(m.mtx, outB);
         outB->x *= s;
         outB->y *= s;
         f32 w2 = CDeviceVI::getRenderModeObj()->fbWidth;

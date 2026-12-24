@@ -24,7 +24,7 @@ CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
       mPos(0.0f, 0.0f, 0.0f), value7AC(0.0f), value7B0(1.0f),
       field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),
       mDeltaRot(0.0f, 0.0f, 0.0f),
-      mResFileData(resData), value7E8(1), mPolyShadow(0), mCallbackCount(0), field_854(0),
+      mResFileData(resData), value7E8(1), mPolyShadow(0), mCallbackCount(0), mListParent(0),
       value858(-1.0f), field_85C(0), field_860(0) {
     mTransform.clear();
     for (int i = 0; i < 4; i++) {
@@ -401,20 +401,20 @@ int CScnItemModel::vfunc90(const f32* rgb, s32 lightSet) {
 
 // simNotifyVfunc94: same triple-list traversal as simNotifyVfuncB4, calling the
 // 1-arg virtual at vtable 0x94.
-void CScnItemModel::vfunc94(const CScnItemModelBlock76C* param) {
+void CScnItemModel::vfunc94(const ml::CVec3* color) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots7B4[i];
         if (item != 0) {
-            item->vfunc94(param);
+            item->vfunc94(color);
         }
     }
     if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc94(param);
+        field_0x7C4->vfunc94(color);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots834[i];
         if (item != 0) {
-            item->vfunc94(param);
+            item->vfunc94(color);
         }
     }
 }
@@ -724,11 +724,11 @@ void CScnItemModel::vfuncD0() {
     }
 }
 
-extern "C" CScnItemModel* simFwdAnimSetup102(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index) {
+CScnItemModel* CScnItemModel::create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index) {
     return scnImN4BuildByIdx(scene, data, param, enable, index, 102);
 }
 
-extern "C" IEffectAct* simFwdAnimReset(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
+IEffectAct* CScnItemModel::createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
     return scnImN4CreateModel(scene, data, param);
 }
 

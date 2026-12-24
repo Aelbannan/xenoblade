@@ -4,7 +4,7 @@
 #include "nw4r_g3d.mch"
 #include "monolib/math/CQuat.hpp"
 #include <harness_catalog.h>
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <monolib/scn/CScn.hpp>
@@ -555,7 +555,7 @@ void CScnItemModelNw4r::vfuncCC() {
         if (this->slots7B4[i] != 0) {
             scnImN4NotifyMat(this, 1, static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
             this->field_0x1474->Remove(static_cast<CScnItemModelNw4r*>(this->slots7B4[i])->field_0x147C);
-            Scn_ReleaseItem((CScnItem*)this->slots7B4[i]);
+            Scn_ReleaseItem(this->slots7B4[i]);
             this->slots7B4[i] = 0;
         }
     }
@@ -594,16 +594,16 @@ void CScnItemModelNw4r::vfuncCC() {
         ((CScnRootNw4r*)this->mParent->mRoot)->DetachCamChild(this);
     }
     if (this->field_0x1470 != 0) {
-        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1474);
-        this->field_0x1470->Remove((nw4r::g3d::ScnObj*)this->field_0x1478);
+        this->field_0x1470->Remove(this->field_0x1474);
+        this->field_0x1470->Remove(this->field_0x1478);
         this->field_0x1470->Remove(this->field_0x1480);
         this->field_0x1480->Destroy();
         this->field_0x1480 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1474)->Destroy();
+        this->field_0x1474->Destroy();
         this->field_0x1474 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1478)->Destroy();
+        this->field_0x1478->Destroy();
         this->field_0x1478 = 0;
-        ((nw4r::g3d::G3dObj*)this->field_0x1470)->Destroy();
+        this->field_0x1470->Destroy();
         this->field_0x1470 = 0;
     }
 }
@@ -712,7 +712,7 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
 void CScnItemModelNw4r::vfunc58(int mode, int reset) { this->field_0x1700.setMode(mode, reset); }
 void CScnItemModelNw4r::vfunc5C(f32 val) { this->field_0x1700.setValue(val); }
 
-u32 CScnItemModelNw4r::vfunc60() { return (u32)this->field_0x1700.field_0x08; }
+u32 CScnItemModelNw4r::vfunc60() { return this->field_0x1700.field_0x08; }
 
 // scnImN4FwdEyeAnim: forward `param` to the chain-last node's vtable-0x64
 // handler (when linked), then to the +0x1770 eye-anim state machine.
@@ -791,7 +791,7 @@ void CScnItemModelNw4r::update() {
     if (this->flags7A4.test(0x1000)) {
         this->field_0x1770.TickBlink();
         this->field_0x1700.teardown();
-        f32 fade = this->mParent->mFrame84->mElapsed;
+        f32 fade = this->mParent->mFrame->mElapsed;
         f32 f = getLeafDist7B0();
         if (this->flags7A8.test(4)) {
             f = 1.0f;
@@ -826,7 +826,7 @@ void CScnItemModelNw4r::update() {
             this->field_0x148C->SetUpdateRate(rate);
         }
     }
-    if (!this->flags7A4.test(0x20) && this->field_854 == 0) {
+    if (!this->flags7A4.test(0x20) && this->mListParent == 0) {
         this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                    *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     }
@@ -855,10 +855,8 @@ void CScnItemModelNw4r::update() {
     }
 }
 
-// scnImN4SyncScale: fade refresh (simRefreshFadeChain), then set the +0x310 scale
-// triple: from the +0x14AC model object's floats when present, else
-// bit-copy the act-data transform's previous position (mPrevPos x/y/z) into
-// the +0x310/+0x314/+0x318 slots.
+// Takes the position from the bound node when there is one, else from the leaf model's
+// transform.
 void CScnItemModelNw4r::vfuncD0() {
     CScnItemModel::vfuncD0();
     ml::CMat34* src = this->field_0x14AC;
@@ -868,13 +866,7 @@ void CScnItemModelNw4r::vfuncD0() {
         this->mPos.z = src->m[2][3];
     } else {
         ml::CAttrTransform* t = getLeafActData();
-        // Two u32 copies with the +4 store first (retail's exact order and
-        // register colors: x->r4, y->r0, then stores 0x314, 0x310).
-        u32 lo = *(u32*)&t->mPrevPos.x;
-        u32 hi = *(u32*)&t->mPrevPos.y;
-        *(u32*)&this->mPos.y = hi;
-        *(u32*)&this->mPos.x = lo;
-        *(u32*)&this->mPos.z = *(u32*)&t->mPrevPos.z;
+        this->mPos = t->mPrevPos;
     }
 }
 
@@ -890,7 +882,7 @@ void CScnItemModelNw4r::pushXform() {
 
 u32 CScnItemModelNw4r::vfunc74() {
     u32 r = 0;
-    if (this->field_0x7C8 != 0 || this->field_854 != 0 || this->flags7A8.test(0x800)) {
+    if (this->field_0x7C8 != 0 || this->mListParent != 0 || this->flags7A8.test(0x800)) {
         r = 1;
     }
     return r;
@@ -931,7 +923,7 @@ void CScnItemModelNw4r::apply() {
     }
     if (flags7A4.test(0x04000000) || !isDrawn()) {
         if (this->flags7A4.test(1) && this->flags7A4.test(0x01000000) && !this->flags7A4.test(0x20) &&
-            this->field_854 == 0) {
+            this->mListParent == 0) {
             this->mEnvLight.mFlags.reset(4);
         }
         if (!this->flags7A8.test(0x1000)) {
@@ -1064,24 +1056,10 @@ int CScnItemModelNw4r::vfunc90(const f32* rgb, s32 lightSet) {
     return v;
 }
 
-// scnImN4CopyBlk76C: copy the 12-byte block at src onto self+0x76C, then
-// propagate to linked models (tail call). The pair is loaded as two words
-// and stored reversed (w1 at +4, w0 at +0); `#pragma scheduling off` is
-// required to stop the -O4 scheduler hoisting the tail load above the pair
-// stores (retail keeps lwz r5,0; lwz r0,4; stw; stw; lwz r0,8; stw).
-#pragma push
-#pragma scheduling off
-void CScnItemModelNw4r::vfunc94(const CScnItemModelBlock76C* src) {
-    const u32* words = reinterpret_cast<const u32*>(src);
-    u32* dst = reinterpret_cast<u32*>(&mEnvLight.mAmbColor);
-    u32 w0 = words[0];
-    u32 w1 = words[1];
-    dst[1] = w1;
-    dst[0] = w0;
-    dst[2] = words[2];
-    CScnItemModel::vfunc94(src);
+void CScnItemModelNw4r::vfunc94(const ml::CVec3* color) {
+    this->mEnvLight.mAmbColor = *color;
+    CScnItemModel::vfunc94(color);
 }
-#pragma pop
 
 // scnImN4OnMatAct: when the material sub-object reports activity
 // (applyAmbientArray), notify the whole model chain (simNotifyReadyTree walks the
@@ -1214,7 +1192,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
             ml::CVec3& pos = getLeafActData()->mPos;
             pos.add(pos, this->mDeltaTrans);
         }
-        if (!this->flags7A4.test(0x20) && this->field_854 == 0) {
+        if (!this->flags7A4.test(0x20) && this->mListParent == 0) {
             ml::CAttrTransform* t = getLeafActData();
             t->update();
             t = getLeafActData();
@@ -1340,7 +1318,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         this->mBoundCenter.y = src->m[1][3];
         this->mBoundCenter.z = src->m[2][3];
         this->mBoundRadius = this->value7AC * PSVECMag((const Vec*)src);
-        if (this->field_854 != 0) {
+        if (this->mListParent != 0) {
             ml::CAttrTransform* t = getLeafActData();
             t->mMtx1 = *src;
             t->mFlags |= ml::CAttrTransform::FLAG_0;
@@ -1351,7 +1329,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
     }
     this->flags7A4.set(0x40000000);
     if (this->flags7A4.test(1) && this->flags7A4.test(0x01000000) && !this->flags7A4.test(0x20) &&
-        this->field_854 == 0) {
+        this->mListParent == 0) {
         int mode = (this->flags7A4.test(2) && !this->flags7A4.test(0x10000)) ? 1 : 0;
         ml::CVec3 pos = this->mBoundCenter;
         this->mParent->mVirtualLight->update(&this->mEnvLight, &pos, mode, this->mBoundRadius);
@@ -1543,7 +1521,7 @@ int CScnItemModelNw4r::vfuncC0(CScnItemModel* node, u32 priority, const ml::CMat
         for (u32 i = 0; i < 4; i++) {
             if (this->slots834[i] == 0) {
                 this->slots834[i] = other;
-                other->field_854 = (u32)this;
+                other->mListParent = this;
                 other->field_0x14A8 = priority;
                 nw4r::math::MTX34* nodeMtx = this->vfunc40(priority);
                 other->field_0x14B0 = nodeMtx;
@@ -1595,7 +1573,7 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
             if (this->slots834[i] == other) {
                 this->slots834[i] = 0;
                 this->field_844[i] = 0;
-                other->field_854 = 0;
+                other->mListParent = 0;
                 other->field_0x14A8 = -1;
                 break;
             }
@@ -2039,7 +2017,8 @@ int CScnItemModelNw4r::vfunc44(const char* name) const {
     return node.GetID();
 }
 
-extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(CScnItemModelNw4r* model, const char* name, f32 frame) {
+// Result of the named animation at `frame`, null when the model has no such animation.
+nw4r::g3d::ChrAnmResult* scnImN4AnimFn(CScnItemModel* model, const char* name, f32 frame) {
     return model->mChrAnim.FindChrAnm(name, frame);
 }
 

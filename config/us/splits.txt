@@ -6450,7 +6450,7 @@ monolib/src/device/CDeviceFile.cpp:
 	.sdata	start:0x806636A8 end:0x806636C8
 	.text	start:0x80450BD4 end:0x80452260
 monolib/src/device/CDeviceFileCri.cpp:
-	.bss	start:0x806576C8 end:0x80657B50
+	.bss	start:0x806576C8 end:0x80657750
 	.ctors	start:0x804FA13C end:0x804FA140
 	.data	start:0x8056C330 end:0x8056C420
 	.rodata	start:0x80522C90 end:0x80522CA8
@@ -6479,6 +6479,7 @@ monolib/src/device/CDeviceFileJobReadDvd.cpp:
 	.sdata	start:0x806636F0 end:0x806636F8
 	.text	start:0x80454C34 end:0x80454FB0
 monolib/src/device/CDeviceFont.cpp:
+	.bss	start:0x80657750 end:0x80657B50
 	.data	start:0x8056C660 end:0x8056C740
 	.rodata	start:0x80522D68 end:0x80522E00
 	.sbss	start:0x80665678 end:0x80665688

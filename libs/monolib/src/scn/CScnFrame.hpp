@@ -2,15 +2,15 @@
 
 #include <types.h>
 
+class CScn;
+
+// Frame time of a scene.
 struct CScnFrame {
-    CScnFrame(u32 param);
+    CScnFrame(CScn* scene);
     virtual ~CScnFrame();
-    // Retail vtable word 3 (+0x0C) is null: a pure virtual that nothing calls
-    // (CScn::Term deletes through the dtor slot). Name and signature are guesses.
-    virtual void release(int flag) = 0;
     void update();
 
-    u32 mParam;
+    CScn* mScene;
     f32 mElapsed;
     f32 mStep;
     u8 mFlag;

@@ -6,8 +6,10 @@
 #include "monolib/util/CErrorWii.hpp"
 
 namespace ml {
+struct CVec3;
 struct CRect16;
 }
+class CScnItemCamera;
 
 //size: 0x1d0
 // IErrorWii is an interface base, inherited privately: MWCC lists only public
@@ -44,8 +46,8 @@ public:
     static void setStreamVolume(int id, float volume);
     static void setStreamVolumeScale(int id, float scale);
     static int getStreamPosition(int id);
-    static void setStreamPanVolume(int id, const u8* in2, const u8* in1,
-                                   float a, float b, float c);
+    static void setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
+                                   float minDist, float maxDist, float minVolume);
     static int calcStreamBufferSize(int ch);
     static bool isStreamPaused(u32 id);
     static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,

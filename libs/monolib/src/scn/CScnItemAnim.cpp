@@ -46,11 +46,8 @@ nw4r::g3d::ResAnmChr CScnItemAnim::getChr(int index) {
     return mResFile.GetResAnmChr(index);
 }
 
-// __ct__8049E710 - scene animation item factory (retail placeholder symbol).
-// Binds the ResFile, creates a CScnItemAnim (kind 2) in the scene's item pool
-// and registers it back into the pool. Returns the item, or null when the
-// file has no chr-anm data.
-extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name) {
+// Creates the item in the scene's item pool and registers it there.
+CScnItemAnim* CScnItemAnim::create(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name) {
     nw4r::g3d::ResFile resFile(data);
     if (!resFile.HasResAnmChr()) {
         return 0;

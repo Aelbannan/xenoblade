@@ -90,8 +90,9 @@ float CLibCri::getStreamVolume(int id) { return CLibCriStreamingPlay::getStreamV
 void CLibCri::setStreamVolume(int id, float volume) { CLibCriStreamingPlay::setStreamVolume(id, volume); }
 void CLibCri::setStreamVolumeScale(int id, float scale) { CLibCriStreamingPlay::setStreamVolumeScale(id, scale); }
 int CLibCri::getStreamPosition(int id) { return CLibCriStreamingPlay::getStreamPosition(id); }
-void CLibCri::setStreamPanVolume(int id, const u8* in2, const u8* in1, float a, float b, float c) {
-    CLibCriStreamingPlay::setStreamPanVolume(id, in2, in1, a, b, c);
+void CLibCri::setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
+                                 float minDist, float maxDist, float minVolume) {
+    CLibCriStreamingPlay::setStreamPanVolume(id, pos, camera, minDist, maxDist, minVolume);
 }
 int CLibCri::calcStreamBufferSize(int ch) { return CLibCriStreamingPlay::calcStreamBufferSize(ch); }
 bool CLibCri::isStreamPaused(u32 id) { return CLibCriStreamingPlay::isStreamPaused(id); }

@@ -158,7 +158,7 @@ void EffectRoot::EffRender_PassFirst() {
     if (!this->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
-    DbgPushPerspective(this->mProjMtx);
+    DbgPushPerspective(this->mProjMtx.mtx);
     EffectListNode* c;
     EffectListNode* n;
     for (n = sSchedElemArray; n != 0; n = n->next) {
@@ -184,7 +184,7 @@ void EffectRoot::EffRender_PassFilteredA() {
             (c->obj)->EffRender_PassNoHide();
         }
     }
-    DbgPushPerspective(this->mProjMtx);
+    DbgPushPerspective(this->mProjMtx.mtx);
 }
 
 // EffRender_PassSecond: second render pass (EffRender_PassFlag5 over the registered list),
@@ -202,7 +202,7 @@ void EffectRoot::EffRender_PassSecond() {
             c->obj->EffRender_PassFlag5();
         }
     }
-    DbgPushPerspective(this->mProjMtx);
+    DbgPushPerspective(this->mProjMtx.mtx);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
@@ -220,7 +220,7 @@ void EffectRoot::EffRender_PassFilteredB() {
             (c->obj)->EffRender_PassHideSet();
         }
     }
-    DbgPushPerspective(this->mProjMtx);
+    DbgPushPerspective(this->mProjMtx.mtx);
 }
 
 void EffCtl_EmptyStub88();

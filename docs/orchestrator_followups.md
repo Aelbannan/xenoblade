@@ -8001,3 +8001,9 @@ Open:
 - CCollepedia finished. buildPages: retail's jump table comes from a chain of `==` tests around a loop with `continue`, not from a switch. Leads for the same cause: CLibHbmControl::wkUpdate, SArts3042C::syncSlots and getSelectedId, CQstLogList::OnFileEvent.
 - CPassiveSkill: refreshSkillCell, handleInput and updateSkillTabs match. refreshSkillCell had a wrong branch: the last two calls belong to the else side only. A pointer coloured before all named locals suggests an inline getter that returns an address (getStatusTable, getCharSlot; names are guesses, as is the enum PassiveSkillTypeMsg).
 - CMenuGetItemMulti::Init matches (u8 category). Token fields and the skill lock go through the shared getters everywhere now.
+## Batch 65 (2026-12-24, lane w4 round 6)
+
+- CDeviceFont: the private header with its own view of the class is gone, the ten copied searches are one inline member (findLayer, name-guess) and the eight volatile re-reads of the singleton are plain getInstance() calls. `sDeviceFontUtf16Buf` belongs to CDeviceFont (split moved). All 25 functions match. The unit stays NonMatching because the order of its .sdata2 differs.
+- CScn, CScnMem, CScnFrame, CSchedule, CLibCri::setStreamPanVolume and the scene item classes take real types (CMat44, CVec3, CScnItemCamera, ScnInitParam) in place of byte pointers. New names are marked as guesses.
+- CVec4, CQuat, CMat34 and CCol4 do not derive from nw4r types: their copies use words, and no function gains.
+- Lead: CTaskGameScnCreateParam is ScnInitParam (0 differences), PartyGaugeRecord has the same layout. Then CScnNw4r::create can drop its void*.

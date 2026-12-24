@@ -53,3 +53,7 @@ public:
 // Camera-manager factory: creates camera `idx` in the pool (defined in
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
+
+// Registers / removes the camera command of the script interpreter.
+void CamMan_EvalScript0_B3FC();
+void CamMan_EvalScript_B408();

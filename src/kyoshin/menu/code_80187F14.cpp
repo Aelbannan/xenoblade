@@ -534,11 +534,12 @@ s32 MenuSnd_IsSlotFree_9BF4(s32 index) {
 
 const char* MenuSnd_GetNameBufB_9C34() { return sMenuSndSeNameBuffer.c_str(); }
 
-// Pan and attenuate the slot's voice from two 3D positions.
-void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3) {
+// Pan and attenuate the slot's voice from its position relative to the camera.
+void MenuSnd_SetSlotPan_9C40(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera,
+                             float minDist, float maxDist, float minVolume) {
     SoundSlot* slot = MenuSndManager::getSlot(index);
     if (slot == nullptr) return;
-    CLibCri::setStreamPanVolume(slot->live.handle, (const u8*)pos, (const u8*)val, f1, f2, f3);
+    CLibCri::setStreamPanVolume(slot->live.handle, pos, camera, minDist, maxDist, minVolume);
 }
 
 // Fade-target reset helpers sit after the slot cleanup in the retail TU.

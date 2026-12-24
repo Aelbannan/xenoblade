@@ -9,7 +9,7 @@
 
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include <types.h>
 #include <revolution/GX.h>
 #include <revolution/gx/GXTev.h>

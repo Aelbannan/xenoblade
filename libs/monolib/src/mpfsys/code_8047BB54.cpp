@@ -5,7 +5,7 @@
 #include "monolib/mpfsys/code_8047C034.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <cstring>
 #include <nw4r/math.h>

@@ -94,7 +94,7 @@ public:
         MEMAllocatorFuncs mFuncs;     // +0x4
     };
 
-    CScnRootNw4r(CScn* scn, void* param);
+    CScnRootNw4r(CScn* scn, const ScnInitParam* param);
     virtual ~CScnRootNw4r();
     virtual void RemoveId(CScnItemModel* model);
     virtual void ApplyCamera(CScnItemCamera* cam);
@@ -137,26 +137,6 @@ public:
     GroupAlloc mGroup[4];             // +0x4AC
     MEMAllocatorFuncs mFuncs[2];      // +0x4DC
 };
-
-// Constructor-parameter / region / allocator helpers used by CScnRootNw4r.cpp.
-// ---------------------------------------------------------------------------
-// Alloc-region object behind CScn::unk88.
-struct CScnRootMgrRegion {
-    u8 pad_0x0[0x8];
-    u32 field_0x8;     // +0x8 alloc handle
-    u32 field_0xC;     // +0xC region size (labs input)
-};
-
-// Optional constructor parameter blob (viewport overrides).
-struct CScnRootNw4rParam {
-    u8 pad_0x0[0x8];
-    f32 field_0x8;      // +0x8 scale (default 20.0f)
-    u16 field_0xC;      // +0xC scene-root maxScnObj
-    u16 rect[10];       // +0xE scn-group capacities
-};
-
-
-
 
 // Custom allocator callbacks for the nw4r MEMAllocator instances (defined in
 // CScnRootNw4r.cpp; plain global-scope names).

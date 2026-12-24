@@ -36,7 +36,7 @@ BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VE
     dir.x *= inv;
     dir.y *= inv;
 
-    const f32 (*m)[4] = item->mProjMtx;
+    const f32 (*m)[4] = item->mProjMtx.m;
     f32 z = m[2][3] + (dir.z * m[2][2] + (dir.x * m[2][0] + dir.y * m[2][1]));
     f32 y = m[1][3] + (dir.z * m[1][2] + (dir.x * m[1][0] + dir.y * m[1][1]));
     f32 x = m[0][3] + (dir.z * m[0][2] + (dir.x * m[0][0] + dir.y * m[0][1]));
@@ -55,7 +55,7 @@ BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VE
 // Builds the camera item's perspective projection matrix from its fov / near /
 // far planes. The horizontal fov is widened for 16:9 by scaling the aspect
 // (view size ratio x fixed multiplier) with CDeviceVI::getWidthScale().
-extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
+void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
     f32 farZ = item->mFarZ;
     f32 nearZ = item->mNearZ;
     // The starting value is never read, but retail's constant pool has the 0.0f here.
@@ -70,8 +70,8 @@ extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
 // (1 at <= fMin, linearly down to 0 at >= fMax) into *outFall, and the x
 // component of the view-space direction to `pos` (normalized, zero-safe) into
 // *outDirX.
-extern "C" void CamMan_ComputeViewFalloff(f32* outDirX, f32* outFall, CScnItemCamera* item,
-                   ml::CVec3* pos, f32 fMin, f32 fMax) {
+void CamMan_ComputeViewFalloff(f32* outDirX, f32* outFall, const CScnItemCamera* item,
+                               const ml::CVec3* pos, f32 fMin, f32 fMax) {
     ml::CVec3 dir;
     ml::CVec3 diff = *pos - item->mTransform.mPrevPos;
     f32 dist = diff.length();

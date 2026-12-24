@@ -4,11 +4,11 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "monolib/util/FixStr.hpp"
 #include <revolution/mtx/mtxtypes.h>
 
 // Canonical CScn definition. Every TU that needs CScn (kyoshin render-callback
-// users, monolib scene managers, CScnNw4r) includes this header; the CScn TU
-// adds its private helpers in libs/monolib/src/scn/CScn.hpp on top of it.
+// users, monolib scene managers, CScnNw4r) includes this header.
 // Kept lean on purpose (no umbrella includes, no C-linkage imports) so that any
 // TU can include it without dragging in unrelated declarations.
 
@@ -18,20 +18,46 @@ class CView;
 class CScnRoot;
 class CScnBloomView;
 class CScnItemCamera;
-namespace ml { struct CMat34; }
+namespace ml {
+struct CMat34;
+struct CMat44;
+}
 class ICulling;
 class CScnItemPool;
 class IEffectAct;
 class CScnFilterMan;
 class CScnFadeMan;
+class CScnMem;
 struct CScnEnvLgtCtrlResList;
 struct CScnFrame;
 
+class CScn;
+
 struct ScnRenderCB {
     IScnRender* cb; //0x0
-    u32 prio; //0x4
+    s32 prio; //0x4
     u8 flag; //0x8
 }; // size = 0xC
+
+// Sizes of a scene, given to CScnNw4r::create. A scene without one keeps the defaults.
+struct ScnInitParam {
+    ScnInitParam() {
+        mParentScene = NULL;
+        mSmallPercent = 10.0f;
+        mMaxScnObj = 0x100;
+        mMaxAnim = 0x40;
+        for (int i = 0; i < 10; i++) {
+            mGroupMax[i] = 0x50;
+        }
+    }
+
+    CScn* mParentScene; //0x00 (name-guess)
+    u32 field_0x4;      //0x04
+    f32 mSmallPercent;  //0x08 share of the scene memory for the region "NW4R Mem(S)" (name-guess)
+    u16 mMaxScnObj;     //0x0C maxScnObj of the nw4r scene root
+    u16 mGroupMax[10];  //0x0E capacities of the ten nw4r scene groups
+    u16 mMaxAnim;       //0x22 number of animation items in the item pool
+}; // size = 0x24
 
 class CScnCameraMan;
 class CScnItemId;
@@ -44,7 +70,6 @@ class CScnFogMan;
 class CScnIdMan;
 class CScnTexWorkMan;
 
-// Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
 // Returns a scene item to its scene's item pool (null items count as released).
 class CScnItem;
 bool Scn_ReleaseItem(CScnItem* item);
@@ -57,7 +82,7 @@ public:
     virtual ~CScn();
     void addRenderCB(IScnRender* cb, u32 prio, u32 flag);
     void removeRenderCB(IScnRender* cb);
-    void initSubsystems(u32 a, u32 b, void* str, u32 d);
+    void initSubsystems(u32 handle, u32 size, const char* name, const ScnInitParam* param);
     virtual void Init();
     void Term();
     virtual void Move();
@@ -96,7 +121,7 @@ public:
     CScnCameraMan* getCameraMan() { return mCamWork; }
     const CScnCameraMan* getCameraMan() const { return mCamWork; }
     void swapViewParam(CView* view, u32 idx);
-    void copyProjMtx(Mtx44 out, s32 id);
+    void copyProjMtx(ml::CMat44& out, s32 id);
     ml::CMat34* getCameraMtx(s32 id) const;
     ml::CMat34* getCameraMtxInv(s32 id) const;
     f32 getFrameDelta();
@@ -116,7 +141,7 @@ public:
     //0x000: vtable 1 (CTTask)
     //0x000-054: CTTask
     //0x054: vtable 2 (IWorkEvent)
-    u32 unk58; //0x058
+    CScn* mParentScene; //0x058 (name-guess)
     CScnVirtualLight* mVirtualLight; //0x05C
     CScnItemPool* mItemPool; //0x060 (CScnIdMan reads sub-pool 5)
     CScnLightMan* mLightMan; //0x064
@@ -127,21 +152,15 @@ public:
     CScnFogMan* mFogMan; //0x078
     CScnEnvLgtCtrlResList* mLgtCtrl; //0x07C light control (destroyed directly by Term)
     CScnFadeMan* mFadeMan; //0x080
-    CScnFrame* mFrame84; //0x084 scene frame (mElapsed/mStep read by CScn::getFrameDelta/SetTimeScale)
-    void* unk88; //0x088 scene-root subobject destroyed by ~CScn
+    CScnFrame* mFrame; //0x084
+    CScnMem* mMem; //0x088 memory region of the scene
     CScnRoot* mRoot; //0x08C scene root (CScnRootNw4r)
-    u32 unk90; //0x090
-    u32 unk94; //0x094 (ctor leaves it uninitialized)
-    f32 unk98; //0x098 scene time scale
-    u16 unk9C; //0x09C
-    u16 unk9E[10]; //0x09E
-    u16 unkB2; //0x0B2
+    ScnInitParam mInitParam; //0x090
     ICulling* unkB4; //0x0B4
     u8 unkB8; //0x0B8 (ctor stores a byte)
     ScnRenderCB mRenderCBs[64]; //0x0BC
-    u32 mRenderCBCount; //0x3BC
-    char unk3C0[0x20]; //0x3C0
-    u32 unk3E0; //0x3E0
+    s32 mRenderCBCount; //0x3BC
+    ml::FixStr<32> mName; //0x3C0
     u8 unk_3E4; //0x3E4
     u8 unk_3E5; //0x3E5
     u8 unk_3E6; //0x3E6
@@ -155,3 +174,6 @@ public:
 void Scn_SetCurrentScene(CScn* scene);
 CScn* Scn_GetCurrentScene();
 
+// Registers / removes the script commands of the scenes (called by CWorkSystem).
+void execScriptCode();
+void resetScriptCode();

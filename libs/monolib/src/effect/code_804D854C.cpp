@@ -4,7 +4,7 @@
 #include <revolution/gx.h>
 #include <monolib/math.hpp>
 #include "monolib/scn/CScn.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"

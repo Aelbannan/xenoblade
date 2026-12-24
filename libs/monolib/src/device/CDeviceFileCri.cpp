@@ -502,7 +502,4 @@ const char* CDeviceFileCri::sNoDiscMessage = "";
 const char* CDeviceFileCri::sReadErrorMessage = "";
 const char* CDeviceFileCri::sRetryMessage[2] = { "", NULL };
 
-// Text buffer that CDeviceFont prints from. Its storage is in this unit.
-u8 sDeviceFontUtf16Buf[1024];
-
 CDeviceFileCri* CDeviceFileCri::sInstance;

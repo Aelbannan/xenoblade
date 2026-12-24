@@ -496,7 +496,7 @@ void drawLayout(
         CScn* camera = gmScene;
         CView* view = CView::getCurrentView();
         CScnItemCamera* viewCamera = camera->findViewCamera(view);
-        GXSetProjection(viewCamera->mProjMtx2, GX_PERSPECTIVE);
+        GXSetProjection(viewCamera->mProjMtx2.mtx, GX_PERSPECTIVE);
 
         drawInfo->SetViewMtx(*static_cast<const nw4r::math::MTX34*>(viewCamera->mTransform.mLocalMatInv));
         drawInfo->SetViewRect(rect);

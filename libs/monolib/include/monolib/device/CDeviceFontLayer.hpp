@@ -12,7 +12,7 @@ namespace nw4r { namespace ut { class Font; } }
 // Font layer work thread: queues text draw commands (LAYER_QUE records carved
 // from a shared scratch buffer) and replays them into an embedded CDrawGX.
 // Retail RTTI: CDeviceFontLayer -> CWorkThread -> IWorkEvent.
-//size: 0x2F4
+//size: 0x2F8
 class CDeviceFontLayer : public CWorkThread {
 public:
     // Queued draw-command record header; the command's payload follows
@@ -45,8 +45,24 @@ public:
         u32 mArg; // 0x04
     };
 
-    CDeviceFontLayer(const char* pName, CWorkThread* pParent, int unk);
+    CDeviceFontLayer(const char* pName, CWorkThread* pParent);
     virtual ~CDeviceFontLayer();
+
+    DECL_WORKTHREAD_CREATE(CDeviceFontLayer);
+
+    // The thread as a font layer, or null if it is some other thread.
+    static CDeviceFontLayer* convertToFontLayer(CWorkThread* pThread){
+        CDeviceFontLayer* layer;
+        if(pThread == nullptr){
+            layer = nullptr;
+        }else if(pThread->mType != THREAD_CDEVICEFONTLAYER){
+            layer = nullptr;
+        }else{
+            layer = static_cast<CDeviceFontLayer*>(pThread);
+        }
+        return layer;
+    }
+
     virtual void wkUpdate();
     virtual bool wkStandbyLogout();
 
@@ -88,6 +104,7 @@ public:
     ml::CCol4 mBgColor;                         // 0x210
     CDrawGX mDrawGX;                            // 0x220
     u8 mFlag2F0;                                // 0x2F0
+    u32 field_0x2F4;                            // 0x2F4
 };
 
 extern void* sFontCommandBuffer;

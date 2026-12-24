@@ -4,6 +4,7 @@
 #include "monolib/util.hpp"
 #include "monolib/device/CDeviceVICb.hpp"
 
+class CScn;
 struct ExtendedTexObj;
 
 // Texture-work manager (CScn::mTexWorkMan, +0x6C): owns the shared
@@ -11,7 +12,7 @@ struct ExtendedTexObj;
 // pool state is static; the members only read it (this is unused).
 class CScnTexWorkMan : public CDeviceVICb {
 public:
-    CScnTexWorkMan(u32 param1, u32 param2, u32 param3);
+    CScnTexWorkMan(CScn* scene, mtl::ALLOC_HANDLE parent, u32 size);
     virtual ~CScnTexWorkMan();
     virtual void viAfterDrawDone();
 
@@ -20,7 +21,7 @@ public:
     void snapCursor();
     void restoreCursor();
 
-    /* 0x04 */ u32 field_0x4;
+    CScn* mScene; // 0x04
 };
 
 mtl::ALLOC_HANDLE getScnCounter();

@@ -22,9 +22,8 @@ CScnRoot::~CScnRoot() {}
 // --- CScnRoot helpers ---
 
 // Allocates a 0x4EC-byte CScnRootNw4r and constructs it in place.
-CScnRootNw4r* createScnRootNw4r(CScn* scn, u32 allocHandle, void* param) {
-    return new (allocHandle)
-        CScnRootNw4r(scn, param);
+CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, const ScnInitParam* param) {
+    return new (allocHandle) CScnRootNw4r(scn, param);
 }
 
 // Default handle getters: no handle (-1). Retail emits them in reverse slot

@@ -109,9 +109,6 @@ class CScnItemAnim;
 // Effect system
 #include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq
 
-// Model / animation
-extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);
-
 // Memory
 
 // Random

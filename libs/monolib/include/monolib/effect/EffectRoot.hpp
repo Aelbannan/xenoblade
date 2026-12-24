@@ -29,7 +29,7 @@ struct EffectRoot {
     };
     u8 pad_0x02[2];
     u32 allocHandle;         // 0x04 mtl::ALLOC_HANDLE of the effect heap
-    Mtx44 mProjMtx;          // 0x08: camera perspective (DbgCopyCamProj)
+    ml::CMat44 mProjMtx;     // 0x08: camera perspective (DbgCopyCamProj)
     ml::CMat44 mOrthoMtx;       // 0x48: screen orthographic (getProjMatrix)
 
     // Effect-system lifecycle on the singleton (code_804C8718.cpp), driven by

@@ -12,7 +12,7 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <revolution/GX.h>
 #include "monolib/scn/code_804BC9EC.hpp"

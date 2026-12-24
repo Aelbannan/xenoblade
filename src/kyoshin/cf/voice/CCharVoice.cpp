@@ -138,7 +138,7 @@ void cf::CCharVoice::updatePosition()
             return;
         }
 
-        CVoicePoseBlock* ch = (CVoicePoseBlock*)gmScene->findCamera(-1);
+        CScnItemCamera* camera = gmScene->findCamera(-1);
 
         // Model position fetch: the sub-object word (+0x128) is read twice by retail
         // (once for the null test, once in the body) -- mirror that.
@@ -156,7 +156,7 @@ void cf::CCharVoice::updatePosition()
             pos = *mOwner->CfObject_getPosVector();
         }
 
-        MenuSnd_SetSlotPan_9C40(mSoundHandle, &pos.x, (s32)ch,
+        MenuSnd_SetSlotPan_9C40(mSoundHandle, &pos, camera,
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & 4) {

@@ -1,6 +1,6 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnFogMan
 #include <harness_catalog.h>
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "revolution/GX.h"
 #include "nw4r/db/db_assert.h"  // nw4r::db::Panic
 #include "nw4r/g3d/g3d_anmclr.h"

@@ -37,12 +37,12 @@ void updateScnCounter(u32 busy) {
     }
 }
 
-CScnTexWorkMan::CScnTexWorkMan(u32 param1, u32 param2, u32 param3) {
-    this->field_0x4 = param1;
+CScnTexWorkMan::CScnTexWorkMan(CScn* scene, mtl::ALLOC_HANDLE parent, u32 size) {
+    mScene = scene;
     sTexWorkInstanceCount++;
     if (sScnTexWorkMemHandle == mtl::INVALID_HANDLE) {
-        sScnTexWorkMemHandle = mtl::MemManager::create(param2, param3, "CScnTexWorkMan");
-        sTexWorkMemPoolSize = param2;
+        sScnTexWorkMemHandle = mtl::MemManager::create(parent, size, "CScnTexWorkMan");
+        sTexWorkMemPoolSize = parent;
         sTexWorkMaxAllocSize = mtl::MemManager::getMaxAllocSize(sScnTexWorkMemHandle);
         sTexWorkRegionBase = (u32)mtl::MemManager::getMaxAllocData(sScnTexWorkMemHandle);
         sTexWorkAllocCursor = sTexWorkRegionBase;

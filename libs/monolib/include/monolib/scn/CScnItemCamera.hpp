@@ -76,8 +76,8 @@ public:
     f32 mTop;                               // 0x150
 
     // Projection matrices written by CGXCache::makePerspProj (0x154-0x1D4)
-    f32 mProjMtx[4][4];                          // 0x154 - depth-split projection matrix
-    f32 mProjMtx2[4][4];                         // 0x194 - projection matrix (MTX44)
+    ml::CMat44 mProjMtx;                         // 0x154 - depth-split projection matrix
+    ml::CMat44 mProjMtx2;                        // 0x194 - projection matrix (MTX44)
 
     // Viewport dimensions
     u16 mViewportX;                              // 0x1D4 = 0

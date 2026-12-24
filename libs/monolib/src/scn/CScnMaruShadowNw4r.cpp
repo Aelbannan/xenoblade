@@ -73,7 +73,7 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
     // The g3d wrappers are one-pointer handles, constructed in the guard.
     // Aggregate homes follow the retail frame layout.
     GXTexObj texObj;
-    Mtx44 projMtx;
+    ml::CMat44 projMtx;
 
     if (CLibStaticData::getStaticFileData("SHA", &handle, NULL) != 0) {
         nw4r::g3d::ResFile resFile(handle.data);
@@ -123,7 +123,7 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
         GXLoadTexObj(&texObj, (GXTexMapID)0);
 
         scene->copyProjMtx(projMtx, -1);
-        GXSetProjection(projMtx, (GXProjectionType)0);
+        GXSetProjection(projMtx.mtx, (GXProjectionType)0);
         GXSetCurrentMtx(0);
         return 1;
     }

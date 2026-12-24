@@ -8,6 +8,7 @@ class IScnRenderPair;
 class CScnBloomView;
 class CScnItemCamera;
 class CScnItemModel;
+struct ScnInitParam;
 
 // Scene-root base (size 0xC). Polymorphic: __vt__8CScnRoot (CScnRoot.cpp
 // .data) = [rtti, 0, dtor, 7 pure slots, getGroupHandle, getBaseHandle,
@@ -35,3 +36,6 @@ public:
     CScn* mpScn;        // 0x04 owning scene
     u32 mAttachCount;   // 0x08 camera children attached to the scn groups
 };
+
+// Creates the scene root of a scene, a CScnRootNw4r (CScnRoot.cpp).
+CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, const ScnInitParam* param);

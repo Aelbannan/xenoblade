@@ -4,7 +4,7 @@
 
 #include <harness_catalog.h>
 #include <nw4r/db/db_assert.h>
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
 
 CScnNw4r::CScnNw4r() {}

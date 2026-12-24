@@ -125,10 +125,10 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         break;
     case 11: {
         if (mFlag == 0) {
-            CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
+            CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
             CERotEulerZXY(&mMtx, obj->mTransform.mPrevRot);
         } else {
-            CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
+            CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
             CERotYMatrix(mMtx.mtx, obj->mTransform.mPrevRot.y);
         }
         break;
@@ -184,7 +184,7 @@ void CLytBind::refreshTrans(EffectScene* src) {
         }
         break;
     case 11: {
-        CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
+        CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
         pos = obj->mTransform.mPrevPos;
         break;
     }

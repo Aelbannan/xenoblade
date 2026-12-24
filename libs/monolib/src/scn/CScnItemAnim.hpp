@@ -22,6 +22,8 @@ public:
         : CScnItem(pScn, 2), mResFile(data), mName(true), mResData(data) {
         mName = ResAnmChrName(mResFile.GetResAnmChr(0));
     }
+    // Creates the item of a file with character animations; null when it has none (name-guess).
+    static CScnItemAnim* create(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name);
     virtual ~CScnItemAnim();
 
     virtual const char* getName();   // 0x18

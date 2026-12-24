@@ -70,7 +70,7 @@ extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::
 
 // GX projection / texture-matrix state helpers (code_804F3988.cpp).
 void DbgSetTevSwapMode(s32 mode);
-void DbgCopyCamProj(Mtx44 mtx, CScn* scene);
+void DbgCopyCamProj(ml::CMat44& mtx, CScn* scene);
 void getProjMatrix(ml::CMat44& mtx, s32 update, f32 width, f32 height);
 ml::CMat34* getTexMtx(int update, const ml::CVec3* repeat);
 void DbgSetPerspectiveProj(CScn* src);

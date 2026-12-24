@@ -56,8 +56,8 @@ struct CSchedule {
     CScheduleFlags field_0x00; // 0x00: packed flags built from init params
     ScheduleEntry* mEntries; // 0x04: pointer to ScheduleEntry array
     u8* field_0x08;          // 0x08
-    CResEntry* field_0x0c;   // 0x0c: resource the entries come from
-    CScn* field_0x10;        // 0x10 owning scene
+    CResEntry* mResource;    // 0x0c: resource the entries come from
+    CScn* mScene;            // 0x10 owning scene
     IEffectAct* field_0x14;  // 0x14 effect-act position source (null: use field_0x1c)
     IEffectAct* field_0x18;  // 0x18 secondary effect-act tag (cleared with field_0x14)
     ml::CVec3 mPos;          // 0x1c translation (CfObjectEff setMoveTargetVec)
@@ -79,7 +79,7 @@ struct CSchedule {
 
     CSchedule();
     virtual ~CSchedule();
-    int Init(ScheduleEntry* entries, u8* field_0x08_ptr, CResEntry* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene);
+    int Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int flags_a, unsigned int flags_b, CScn* scene);
     int RebuildHandles();
     u32 GetField5C() const; // out of line in code_804CC2B8
     bool HasScale() const { return field_0x00.b11; }

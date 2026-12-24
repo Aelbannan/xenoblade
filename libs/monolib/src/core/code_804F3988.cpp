@@ -49,7 +49,7 @@ void DbgSetTevSwapMode(s32 mode) {
     }
 }
 
-void DbgCopyCamProj(Mtx44 mtx, CScn* scene) {
+void DbgCopyCamProj(ml::CMat44& mtx, CScn* scene) {
     scene->copyProjMtx(mtx, -1);
 }
 
@@ -126,9 +126,9 @@ inline const ml::CVec4& calcSubRectScale() {
 }
 
 void DbgSetPerspectiveProj(CScn* src) {
-    Mtx44 m;
+    ml::CMat44 m;
     src->copyProjMtx(m, -1);
-    GXSetProjection(m, GX_PERSPECTIVE);
+    GXSetProjection(m.mtx, GX_PERSPECTIVE);
 }
 
 void DbgPushPerspective(Mtx mtx){ GXSetProjection(mtx, GX_PERSPECTIVE); }

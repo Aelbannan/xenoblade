@@ -496,21 +496,18 @@ void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime
     }
 }
 
-// setStreamPanVolume - Set pan/volume from a 3D position pair.
-// Retail has no `this`: r3 = stream id, r4/r5 = position pointers,
-// f1/f2/f3 = the pan/volume parameters (see CamMan_ComputeViewFalloff).
-void CLibCriStreamingPlay::setStreamPanVolume(int id, const u8* in2, const u8* in1,
-                   float a, float b, float c) {
+// Sets the pan and the volume of a stream from a 3D position as heard from the camera.
+// The volume never falls below minVolume.
+void CLibCriStreamingPlay::setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
+                                              float minDist, float maxDist, float minVolume) {
     StreamEntry* slot = findStream(id);
 
     if (slot != NULL) {
-        // Compute base volume/pan from the two 3D positions.
         float pan, vol;
-        CamMan_ComputeViewFalloff(&pan, &vol, (CScnItemCamera*)in1, (ml::CVec3*)in2, a, b);
+        CamMan_ComputeViewFalloff(&pan, &vol, camera, pos, minDist, maxDist);
 
-        // Clamp the volume to the caller's minimum level.
-        if (vol < c) {
-            vol = c;
+        if (vol < minVolume) {
+            vol = minVolume;
         }
         slot->panVolume = vol;
 

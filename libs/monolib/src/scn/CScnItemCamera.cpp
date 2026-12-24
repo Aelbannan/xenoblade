@@ -43,7 +43,7 @@ CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
     f32 farZ = mFarZ;
     f32 nearZ = mNearZ;
     f32 fovY = mFovY;
-    CDeviceGX::getCacheInstance()->makePerspProj(mProjMtx2, fovY, nearZ, farZ);
+    CDeviceGX::getCacheInstance()->makePerspProj(mProjMtx2.mtx, fovY, nearZ, farZ);
 }
 
 CScnItemCamera::~CScnItemCamera() {}
@@ -87,7 +87,7 @@ void CScnItemCamera::rebuild() {
     depthUp();
     mTransform.update();
 
-    setFrustum(mProjMtx, mTop, mBottom, mLeft, mRight, mNearZ, mFarZ);
+    setFrustum(mProjMtx.mtx, mTop, mBottom, mLeft, mRight, mNearZ, mFarZ);
     mUnk1DC = 1;
 
     f32 fovY = mFovY;
@@ -206,7 +206,7 @@ void CScnItemCamera::apply() {
 
     this->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
 
-    CDeviceGX::getCacheInstance()->makePerspProj(this->mProjMtx2,
+    CDeviceGX::getCacheInstance()->makePerspProj(mProjMtx2.mtx,
                                fovY, nearZ, farZ);
 
     mParent->getRoot()->ApplyCamera(this);

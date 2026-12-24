@@ -5,6 +5,11 @@
 #include "monolib/work/CWorkUtil.hpp"
 #include "monolib/core/CException.hpp"
 
+class CScnItemCamera;
+namespace ml {
+struct CVec3;
+}
+
 // 0x94-byte streaming slot; five of them live at +0x1C8.
 struct StreamEntry {
     // The ctor clears only the flags word (retail's array-ctor loop stores
@@ -67,8 +72,8 @@ public:
     static void setStreamVolume(int id, float volume);
     static void setStreamVolumeScale(int id, float volume);
     static int getStreamPosition(int id);
-    static void setStreamPanVolume(int id, const u8* in2, const u8* in1,
-                                   float a, float b, float c);
+    static void setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
+                                   float minDist, float maxDist, float minVolume);
     static int calcStreamBufferSize(int ch);
     static bool isStreamPaused(u32 id);
 

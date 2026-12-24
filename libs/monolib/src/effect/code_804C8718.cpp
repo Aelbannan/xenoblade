@@ -268,7 +268,7 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
 inline f32 CEffectObj::getDistanceFactor(const ml::CVec3& pos) {
     f32 factor = 1.0f;
     if (this->mRangeTable != 0) {
-        CScnItemCamera* camera = this->mSchedule->field_0x10->findCamera(-1);
+        CScnItemCamera* camera = this->mSchedule->mScene->findCamera(-1);
         f32 dist = (pos - camera->mTransform.mPrevPos).length();
         const EffRangeTable* range = this->mRangeTable;
         f32 minFactor = range->mPercent / 100.0f;
@@ -697,7 +697,7 @@ void CEffectObj::EffRender_PassBase() {
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (this->mObjFlags.mEmitType) return;
-    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 // EffRender_PassNoHide: bind-linked render pass. Requires both links, bits 5 and 10
@@ -712,7 +712,7 @@ void CEffectObj::EffRender_PassNoHide() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide != 0) return;
-    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 // EffRender_PassFlag5: bind-linked render pass. Runs when both links resolve and
@@ -723,7 +723,7 @@ void CEffectObj::EffRender_PassFlag5() {
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (!this->mObjFlags.mTypeSet) return;
-    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 // EffRender_PassHideSet: mirror of EffRender_PassNoHide - render only when the bit-7 hide
@@ -737,7 +737,7 @@ void CEffectObj::EffRender_PassHideSet() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide == 0) return;
-    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 s32 CEffectObj::EffObj_GetPriority() {
@@ -751,8 +751,8 @@ s32 CEffectObj::EffObj_GetPriority() {
         pos = this->mLink0.mMtx * pos;
     }
     // Project through the scene camera's view matrix.
-    pos = this->mSchedule->field_0x10->findCamera(-1)->mTransform.mLocalMatInv * pos;
+    pos = this->mSchedule->mScene->findCamera(-1)->mTransform.mLocalMatInv * pos;
     // Depth = projected z + priority byte scaled by the far plane distance.
-    return this->mPriority * this->mSchedule->field_0x10->findCamera(-1)->mFarZ + pos.z;
+    return this->mPriority * this->mSchedule->mScene->findCamera(-1)->mFarZ + pos.z;
 }
 

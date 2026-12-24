@@ -6,6 +6,7 @@
 #include <harness_catalog.h>
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
 #include "monolib/util/MemManager.hpp"            // mtl::MemManager
@@ -18,7 +19,7 @@
 
 // --- CScnRootNw4r class ---
 
-CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
+CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn) {
     mScnRoot = NULL;
     mBloom = NULL;
     mFrameDone = 0;
@@ -32,31 +33,29 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
     mGroup[2].mHandle = 0xFFFFFFFF;
     mGroup[3].mHandle = 0xFFFFFFFF;
 
-    // Viewport overrides (default: 20.0f scale, 200 height, 160-wide groups).
-    f32 scale = 20.0f;
-    u32 vpHeight = 0xC8;
-    u16 rect[10];
+    f32 smallPercent = 20.0f;
+    u32 maxScnObj = 200;
+    u16 groupMax[10];
     for (u32 i = 0; i < 10; i++) {
-        rect[i] = 0xA0;
+        groupMax[i] = 160;
     }
 
     if (param != NULL) {
-        CScnRootNw4rParam* p = (CScnRootNw4rParam*)param;
-        scale = p->field_0x8;
-        vpHeight = p->field_0xC;
+        smallPercent = param->mSmallPercent;
+        maxScnObj = param->mMaxScnObj;
         for (u32 i = 0; i < 10; i++) {
-            rect[i] = p->rect[i];
+            groupMax[i] = param->mGroupMax[i];
         }
     }
 
     // Size the scene-root buffers from the owning region's size.
-    scale *= 0.01f;
-    CScnRootMgrRegion* region = (CScnRootMgrRegion*)mpScn->unk88;
-    s32 v = labs(region->field_0xC);
+    smallPercent *= 0.01f;
+    CScnMem* mem = mpScn->mMem;
+    s32 v = labs(mem->mAllocSize);
 
-    s32 bufsz = ((s32)((f32)v * scale) & 0x1F)
-                    ? (s32)((f32)v * scale) + 0x20 - ((s32)((f32)v * scale) & 0x1F)
-                    : (s32)((f32)v * scale);
+    s32 bufsz = ((s32)((f32)v * smallPercent) & 0x1F)
+                    ? (s32)((f32)v * smallPercent) + 0x20 - ((s32)((f32)v * smallPercent) & 0x1F)
+                    : (s32)((f32)v * smallPercent);
     s32 rem = v - bufsz;
     s32 rem2 = 0;
     if (rem >= 0x80000) {
@@ -69,10 +68,10 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
 
     // Per-slot alloc regions: create from the region handle when the viewport
     // scale is positive, otherwise fall back to the MEM2 handle.
-    if (scale > 0.0f) {
+    if (smallPercent > 0.0f) {
         mGroup[0].mHandle =
             mtl::MemManager::create(
-                region->field_0x8,
+                mem->mAllocId,
                 rem - 0x100, "NW4R Mem");
     } else {
         mGroup[0].mHandle = mtl::MemManager::getHandleMEM2();
@@ -84,10 +83,10 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
     mAlloc[0].heapParam1 = (u32)this;
     mAlloc[0].heapParam2 = mGroup[0].mHandle;
 
-    if (scale > 0.0f) {
+    if (smallPercent > 0.0f) {
         mGroup[1].mHandle =
             mtl::MemManager::create(
-                ((CScnRootMgrRegion*)mpScn->unk88)->field_0x8,
+                mpScn->mMem->mAllocId,
                 rem2 - 0x100, "NW4R Mem(P)");
     } else {
         mGroup[1].mHandle = mtl::MemManager::getHandleMEM2();
@@ -99,10 +98,10 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
     mAlloc[1].heapParam1 = (u32)this;
     mAlloc[1].heapParam2 = mGroup[1].mHandle;
 
-    if (scale > 0.0f) {
+    if (smallPercent > 0.0f) {
         mGroup[2].mHandle =
             mtl::MemManager::create(
-                ((CScnRootMgrRegion*)mpScn->unk88)->field_0x8,
+                mpScn->mMem->mAllocId,
                 bufsz - 0x100, "NW4R Mem(S)");
     } else {
         mGroup[2].mHandle = mtl::MemManager::getHandleMEM2();
@@ -116,7 +115,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
 
     // Retail passes the just-created group[2] handle as the heap (r3 is
     // still holding it at this call in retail asm).
-    if (scale > 0.0f) {
+    if (smallPercent > 0.0f) {
         mGroup[3].mHandle =
             mtl::MemManager::create(mGroup[2].mHandle, bufsz / 2, "NW4R Mem(A)");
     } else {
@@ -146,12 +145,12 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
 
     // Build the nw4r scene root from the second allocator slot.
     mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], NULL, 10,
-                                                vpHeight, 0x20, 4);
+                                                maxScnObj, 0x20, 4);
 
     // Bloom object (handled by the scene-root allocator).
     mBloom = new (getGroupHandle()) CScnBloomView(scn);
 
-    // Ten scn groups, each sized from the viewport rect and attached to the
+    // Ten scn groups attached to the
     // scene root; the object itself registers as the group callback target.
     for (u32 i = 0; i < 10; i++) {
         // Invalid-handle test retail emits as addis+cmplwi (handle + 0x10000
@@ -160,7 +159,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
                                   ? &mAlloc[0]
                                   : &mAlloc[2];
         nw4r::g3d::ScnGroup* group =
-            nw4r::g3d::ScnGroup::Construct(alloc, NULL, (u32)rect[i]);
+            nw4r::g3d::ScnGroup::Construct(alloc, NULL, groupMax[i]);
         mScnRoot->PushBack(group);
         group->SetScnObjCallback(this);
         group->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
@@ -230,7 +229,7 @@ CScnRootNw4r::~CScnRootNw4r() {
 // the GX cache, then select the camera on the nw4r scene root.
 void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     nw4r::g3d::Camera camera = mScnRoot->GetCamera(cam->mIndex);
-    camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)cam->mProjMtx2);
+    camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)&cam->mProjMtx2);
     camera.SetCameraMtxDirectly(*(const nw4r::math::MTX34*)&cam->mTransform.mLocalMatInv);
 
     CGXCacheViewportRect* viewport =

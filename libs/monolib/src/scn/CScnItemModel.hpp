@@ -32,14 +32,6 @@ struct CScnItemModelNode {
     CFlag16 flags; // 0x02 0x1/0x4/0x8 visibility gates, 0x2 set from the node's user data
 };
 
-// 12-byte block at CScnItemModel+0x76C (inside mEnvLight): an 8-byte value
-// pair plus a 4-byte tail, copied by the 0x94 slot (u64-pair + u32-tail).
-struct CScnItemModelBlock76C {
-    u64 pair;   // 0x76C..0x774
-    u32 tail;   // 0x774..0x778
-};
-
-
 /**
  * CScnItemModel - scene model item (kind 1): the common base of the nw4r
  * model items. Vtable __vt__13CScnItemModel (0xDC bytes, emitted in
@@ -59,6 +51,10 @@ struct CScnItemModelBlock76C {
 class CScnItemModel : public CScnItem {
 public:
     CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData);
+    // Creates the nw4r model item of the index-th model of a file (name-guess).
+    static CScnItemModel* create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index);
+    // Creates the model item of the first model and returns its effect table (name-guess).
+    static IEffectAct* createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param);
     virtual ~CScnItemModel();                                    // 0x08
 
     virtual void update();                                       // 0x0C
@@ -92,7 +88,7 @@ public:
     virtual void vfunc88(int enable);    // 0x88 flag 0x8000000 at 0x7A4
     virtual void vfunc8C(const f32* rgb); // 0x8C ambient colour, propagated down the chain
     virtual int vfunc90(const f32* rgb, s32 lightSet); // 0x90 per-light-set ambient colour, propagated
-    virtual void vfunc94(const CScnItemModelBlock76C* src);  // 0x94 copy the env-light block, propagated down the chain
+    virtual void vfunc94(const ml::CVec3* color);  // 0x94 set the ambient colour of the light environment, propagated down the chain
     virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
     virtual void vfunc9C(u32 defaultMode, u32 keepState);  // 0x9C (2-arg notify, propagated down the chain)
     virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
@@ -163,7 +159,7 @@ public:
     resvector<CScnItemModelNode> mNodes; // 0x824..0x834
     CScnItemModel* slots834[4];    // 0x834..0x844 (second reference list, iterated by simNotifyReadyTree)
     ml::CMat34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
-    u32 field_854;                 // 0x854
+    CScnItemModel* mListParent;    // 0x854 the model whose slots834 this one is in (name-guess)
     f32 value858;                  // 0x858
     u32 field_85C;                 // 0x85C
     u32 field_860;                 // 0x860 bytes carved from pool
@@ -225,6 +221,8 @@ public:
 CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
                                      u32 enable, int index, u32 flags);
 IEffectAct* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
+// Result of the named animation at `frame`, null when the model has no such animation.
+nw4r::g3d::ChrAnmResult* scnImN4AnimFn(CScnItemModel* model, const char* name, f32 frame);
 // Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
 void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);

@@ -257,21 +257,6 @@ extern u8 gSoundSystemInitFlag;
 extern "C" void CfSoundMan_PlayFailHook();
 
 
-// Position triple view over CfSoundSlot::field_0x08 (three f32 words copied
-// word-wise by the sound-slot starters and read as floats by the per-slot
-// update).
-struct CfSoundPos3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
-// Opaque pose block returned by CScn::findCamera(scene, -1); passed straight
-// through to CamMan_ComputeViewFalloff.
-struct CfSndPoseBlock {
-    u8 data[0x20];
-};
-
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).
 class CScn;

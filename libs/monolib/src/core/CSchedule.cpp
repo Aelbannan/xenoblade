@@ -3,14 +3,15 @@
 
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include <string.h>
 
-// us-804e7730: CSchedule::CSchedule()
+// CSchedule::CSchedule()
 CSchedule::CSchedule() {
     mEntries = nullptr;
     field_0x08 = nullptr;
-    field_0x0c = nullptr;
-    field_0x10 = nullptr;
+    mResource = nullptr;
+    mScene = nullptr;
     mEntryCount = 0;
     for (int i = 0; i < 32; i++) {
         mHandles[i] = -1;
@@ -30,7 +31,7 @@ inline void CSchedule::ReleaseHandles() {
     }
 }
 
-// us-804e77dc: CSchedule::~CSchedule()
+// CSchedule::~CSchedule()
 CSchedule::~CSchedule() {
     if (mEntries != nullptr) {
         // Notify each registered child
@@ -43,82 +44,67 @@ CSchedule::~CSchedule() {
         ReleaseHandles();
         mEntries = nullptr;
         field_0x08 = nullptr;
-        field_0x0c = nullptr;
-        field_0x10 = nullptr;
+        mResource = nullptr;
+        mScene = nullptr;
         mEntryCount = 0;
     }
 }
 
-// us-804e78d0: CSchedule::Sched_Init()
+// CSchedule::Sched_Init()
 // Full initialization: sets up all fields and resolves schedule entries.
-// Parameters: p4=entries, p5=field_0x08, p6=field_0x0c,
-//             flags_a=packed flags from r7, flags_b=packed flags from r8, p9=field_0x10
-int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, CResEntry* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
-    float zero;
-    float one;
-    u32 zero32;
-
+int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
     if (entries == nullptr) return 0;
-    if (field_0x08_ptr == nullptr) return 0;
+    if (data == nullptr) return 0;
 
-    one = 1.0f;
-    zero = 0.0f;
-    zero32 = 0;
+    mEntries = entries;
+    field_0x08 = data;
 
-    this->mEntries = entries;
-    this->field_0x08 = field_0x08_ptr;
     CScheduleFlags flags = {0};
     flags.b15 = 1;
     flags.b14 = 1;
     flags.b10 = flags_a;
     flags.b9 = flags_b;
-    this->field_0x00 = flags;
-    this->field_0x0c = field_0x0c_ptr;
-    this->field_0x10 = scene;
-    this->field_0x14 = NULL;
-    this->field_0x18 = NULL;
+    field_0x00 = flags;
+    mResource = resource;
+    mScene = scene;
+    field_0x14 = NULL;
+    field_0x18 = NULL;
 
-    this->field_0x50 = one;
-    this->field_0x54 = zero;
-    this->mPos.x = zero;
-    this->mPos.y = zero;
-    this->mPos.z = zero;
-    this->mRot.x = zero;
-    this->mRot.y = zero;
-    this->mRot.z = zero;
-    this->mScale.x = one;
-    this->mScale.y = one;
-    this->mScale.z = one;
-    this->mColor.a = one;
-    this->mColor.b = one;
-    this->mColor.g = one;
-    this->mColor.r = one;
+    field_0x50 = 1.0f;
+    field_0x54 = 0.0f;
+    mPos.set(0.0f, 0.0f, 0.0f);
+    mRot.set(0.0f, 0.0f, 0.0f);
+    mScale.set(1.0f, 1.0f, 1.0f);
+    mColor.a = 1.0f;
+    mColor.b = 1.0f;
+    mColor.g = 1.0f;
+    mColor.r = 1.0f;
 
     // Copy identity matrix
-    this->mMatrix = ml::CMat34::identity;
+    mMatrix = ml::CMat34::identity;
 
-    this->field_0x90 = zero;
-    this->field_0x94 = one;
+    field_0x90 = 0.0f;
+    field_0x94 = 1.0f;
 
-    this->field_0x58 = 0x40;
-    this->mChannel = 0;
-    this->field_0x5c = zero32;
+    field_0x58 = 0x40;
+    mChannel = 0;
+    field_0x5c = 0;
 
     for (int i = 0; i < 32; i++) {
-        this->mHandles[i] = -1;
+        mHandles[i] = -1;
     }
     memset(mChildren, 0, sizeof(mChildren));
 
-    this->mEntryCount = 0;
-    this->field_0xd9 = 0;
+    mEntryCount = 0;
+    field_0xd9 = 0;
 
-    return this->RebuildHandles();
+    return RebuildHandles();
 }
 
-// us-804e7ab0: CSchedule::Sched_RebuildHandles()
+// CSchedule::Sched_RebuildHandles()
 int CSchedule::RebuildHandles() {
-    this->mEntryCount = 0;
-    ScheduleEntry* entry = this->mEntries;
+    mEntryCount = 0;
+    ScheduleEntry* entry = mEntries;
     s16 count = 0;
     while (entry->mLifetime != 0xFFFF) {
         // No more room -> bail out success (converges on the post-loop return 1).
@@ -126,14 +112,14 @@ int CSchedule::RebuildHandles() {
         if (entry->mOffset == 0 || entry->mOffset >= 0xFFFF) {
             return 0;
         }
-        s16 handle = SchedItem_ClaimFree(this->mEntries, entry, this);
+        s16 handle = SchedItem_ClaimFree(mEntries, entry, this);
         if (handle < 0) {
             return 0;
         }
-        this->mHandles[(u32)count] = handle;
+        mHandles[(u32)count] = handle;
         count++;
         entry++;
-        this->mEntryCount++;
+        mEntryCount++;
     }
     return 1;
 }
@@ -162,48 +148,47 @@ int CSchedule::RebuildHandles() {
 // CSchedule methods
 // ---------------------------------------------------------------------------
 
-// us-804e7b78: main update: transform flags, fixed-timestep stepping.
+// main update: transform flags, fixed-timestep stepping.
 void CSchedule::Update(f32 dt) {
-    CScheduleFlags* flags = &this->field_0x00;
-    if (flags->b8) {
+    if (field_0x00.b8) {
         return;
     }
 
-    f32 step = dt * this->field_0x50 * this->field_0x10->getFrameDelta();
+    f32 step = dt * field_0x50 * mScene->getFrameDelta();
 
     u32 hasTranslation =
-        (0.0f != this->mPos.x) || (0.0f != this->mPos.y) || (0.0f != this->mPos.z);
-    flags->b13 = hasTranslation;
+        (0.0f != mPos.x) || (0.0f != mPos.y) || (0.0f != mPos.z);
+    field_0x00.b13 = hasTranslation;
 
     u32 hasRotation =
-        (0.0f != this->mRot.x) || (0.0f != this->mRot.y) || (0.0f != this->mRot.z);
-    flags->b12 = hasRotation;
+        (0.0f != mRot.x) || (0.0f != mRot.y) || (0.0f != mRot.z);
+    field_0x00.b12 = hasRotation;
 
     u32 hasScale =
-        (this->mScale.x != 1.0f) || (this->mScale.y != 1.0f) || (this->mScale.z != 1.0f);
-    flags->b11 = hasScale;
+        (mScale.x != 1.0f) || (mScale.y != 1.0f) || (mScale.z != 1.0f);
+    field_0x00.b11 = hasScale;
 
-    if (flags->b13 || flags->b12 || flags->b11) {
-        CERotEulerXYZ(&this->mMatrix, this->mRot);
-        this->mMatrix.m[0][3] += this->mPos.x;
-        this->mMatrix.m[1][3] += this->mPos.y;
-        this->mMatrix.m[2][3] += this->mPos.z;
+    if (field_0x00.b13 || field_0x00.b12 || field_0x00.b11) {
+        CERotEulerXYZ(&mMatrix, mRot);
+        mMatrix.m[0][3] += mPos.x;
+        mMatrix.m[1][3] += mPos.y;
+        mMatrix.m[2][3] += mPos.z;
     } else {
-        this->mMatrix = ml::CMat34::identity;
+        mMatrix = ml::CMat34::identity;
     }
 
-    if (this->mEntryCount == 0) {
-        this->field_0x90 = 0.0f;
-        this->field_0x94 = 1.0f;
+    if (mEntryCount == 0) {
+        field_0x90 = 0.0f;
+        field_0x94 = 1.0f;
         return;
     }
 
-    if (this->field_0x90) {
+    if (field_0x90) {
         int j;
         s32 i;
         s32 numer;
-        s32 denom = (s32)this->field_0x94;
-        numer = (s32)(step + this->field_0x90);
+        s32 denom = (s32)field_0x94;
+        numer = (s32)(step + field_0x90);
         s32 count = numer / denom;
         s32 rem = numer - count * denom;
         step = (f32)rem;
@@ -212,105 +197,89 @@ void CSchedule::Update(f32 dt) {
             count--;
         }
         for (i = 0; i < count; i++) {
-            this->StepEntries((f32)denom);
-            if (this->mEntryCount != 0) {
+            StepEntries((f32)denom);
+            if (mEntryCount != 0) {
                 s16* h = (s16*)this;
                 for (j = 0; j < 32; j++, h++) {
-                    CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(h[76]);
+                    CScheduleItem* item = SchedItem_FetchByHandle(h[76]);
                     if (item != NULL) {
                         item->ReleaseObjects();
                     }
                 }
             }
         }
-        this->field_0x90 = 0.0f;
-        this->field_0x94 = 1.0f;
+        field_0x90 = 0.0f;
+        field_0x94 = 1.0f;
     }
 
-    this->StepEntries(step);
+    StepEntries(step);
 }
 
-// us-804e7e84: step all resolved entries once; retire when none remain active.
+// step all resolved entries once; retire when none remain active.
 void CSchedule::StepEntries(f32 delta) {
-    s16* h2;
-    s16* h;
-    int i;
-    CScheduleItem* item;
-    if (this->mEntryCount == 0) {
+    if (mEntryCount == 0) {
         return;
     }
-    this->field_0xd9 = 0;
-    h = (s16*)this;
-    i = 0;
-    for (; i < 32; i++, h++) {
-        item = (CScheduleItem*)SchedItem_FetchByHandle(h[76]);
+    field_0xd9 = 0;
+    for (int i = 0; i < 32; i++) {
+        CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != NULL) {
-            if (item->TickLifetime(this->field_0x54, delta, this->mEntries, this) != 0) {
-                this->field_0xd9++;
+            if (item->TickLifetime(field_0x54, delta, mEntries, this) != 0) {
+                field_0xd9++;
             }
         }
     }
-    if (this->field_0xd9 <= 0) {
-        this->field_0x00.b15 = 0;
-        if (this->mEntryCount != 0) {
-            h2 = (s16*)this;
-            i = 0;
-            for (; i < 32; i++, h2++) {
-                if (h2[76] >= 0) {
-                    SchedItem_ReleaseHandle(h2[76]);
-                    h2[76] = -1;
-                }
-            }
-            this->mEntryCount = 0;
-        }
+    if (field_0xd9 <= 0) {
+        field_0x00.b15 = 0;
+        ReleaseHandles();
     }
-    this->field_0x54 += delta;
+    field_0x54 += delta;
 }
 
-// us-804e7fa4: emit/update every resolved item.
+// emit/update every resolved item.
 void CSchedule::ReleaseAllItems() {
-    if (this->mEntryCount == 0) {
+    if (mEntryCount == 0) {
         return;
     }
     for (int i = 0; i < 32; i++) {
-        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[i]);
+        CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != NULL) {
             item->ReleaseObjects();
         }
     }
 }
 
-// us-804e8008: compute distance to the schedule target and feed it to items.
+// compute distance to the schedule target and feed it to items.
 void CSchedule::FeedTargetDist() {
-    if (this->mEntryCount == 0) {
+    if (mEntryCount == 0) {
         return;
     }
     f32 dist;
-    if (this->field_0x14 != 0) {
-        const ml::CVec3* pos = this->field_0x14->EffectActNw4rGetPrevPos();
-        u8* target = (u8*)this->field_0x10->findCamera(-1);
-        ml::CVec3 diff = *(const ml::CVec3*)(target + 0x10C) - *pos;
-        dist = PSVECMag(diff);
+    if (field_0x14 != 0) {
+        const ml::CVec3* pos = field_0x14->EffectActNw4rGetPrevPos();
+        const CScnItemCamera* camera = mScene->findCamera(-1);
+        ml::CVec3 diff = camera->mTransform.mPrevPos - *pos;
+        dist = diff.length();
     } else {
-        u8* target = (u8*)this->field_0x10->findCamera(-1);
-        ml::CVec3 diff = *(const ml::CVec3*)(target + 0x10C) - this->mPos;
-        dist = PSVECMag(diff);
+        const CScnItemCamera* camera = mScene->findCamera(-1);
+        ml::CVec3 diff = camera->mTransform.mPrevPos - mPos;
+        dist = diff.length();
     }
     for (int i = 0; i < 32; i++) {
-        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[i]);
+        CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != NULL) {
             item->FeedDistance(dist, this);
         }
     }
 }
 
-// us-804e8168: clear the retired flag and notify listeners.
+// clear the retired flag and notify listeners.
 void CSchedule::Retire() {
-    this->field_0x00.b15 = 0;
+    field_0x00.b15 = 0;
     SchedList_DropBoth(this);
 }
 
-// us-804e8178: set the fixed-timestep accumulator/interval (non-zero only).
+// set the fixed-timestep accumulator/interval (non-zero only).
 void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
     if (!accumulator) {
         return;
@@ -318,30 +287,30 @@ void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
     if (!interval) {
         return;
     }
-    this->field_0x90 = accumulator;
-    this->field_0x94 = interval;
+    field_0x90 = accumulator;
+    field_0x94 = interval;
 }
 
-// us-804e8198: name of the bound resource node.
+// name of the bound resource node.
 const char* CSchedule::FindName() {
-    return SchedRes_FindValueByKey(this->field_0x0c, this->mEntries);
+    return SchedRes_FindValueByKey(mResource, mEntries);
 }
 
-// us-804e81a8: register a child in the first free child slot.
+// register a child in the first free child slot.
 void CSchedule::AttachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
-        if (this->mChildren[i] == NULL) {
-            this->mChildren[i] = child;
+        if (mChildren[i] == NULL) {
+            mChildren[i] = child;
             return;
         }
     }
 }
 
-// us-804e81e4: unregister a child.
+// unregister a child.
 void CSchedule::DetachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
-        if (this->mChildren[i] == child) {
-            this->mChildren[i] = NULL;
+        if (mChildren[i] == child) {
+            mChildren[i] = NULL;
             return;
         }
     }
@@ -351,71 +320,71 @@ void CSchedule::DetachChild(CScheduleChild* child) {
 // CScheduleItem methods
 // ---------------------------------------------------------------------------
 
-// us-804e8224: initialize a pool item (all slots closed).
+// initialize a pool item (all slots closed).
 void CScheduleItem::ClearSlots() {
-    this->mEntryData = NULL;
-    this->mOwner = NULL;
-    this->mFlags = 0;
-    this->mLifetime = 0;
-    this->mCount = 0;
-    this->mPoolIndex = -1;
+    mEntryData = NULL;
+    mOwner = NULL;
+    mFlags = 0;
+    mLifetime = 0;
+    mCount = 0;
+    mPoolIndex = -1;
     for (int i = 0; i < 32; i++) {
-        this->mSlots[i] = -1;
+        mSlots[i] = -1;
     }
 }
 
-// us-804e82c8: release every slot and clear the item.
+// release every slot and clear the item.
 void CScheduleItem::ReleaseSlots() {
     for (int i = 0; i < 32; i++) {
-        SchedFx_ReleaseHandle(this->mSlots[i]);
-        this->mSlots[i] = -1;
+        SchedFx_ReleaseHandle(mSlots[i]);
+        mSlots[i] = -1;
     }
-    this->mEntryData = NULL;
-    this->mOwner = NULL;
-    this->mFlags = 0;
-    this->mLifetime = 0;
-    this->mPoolIndex = -1;
-    this->mCount = 0;
+    mEntryData = NULL;
+    mOwner = NULL;
+    mFlags = 0;
+    mLifetime = 0;
+    mPoolIndex = -1;
+    mCount = 0;
 }
 
-// us-804e8350: bind an entry blob slice to the item.
+// bind an entry blob slice to the item.
 int CScheduleItem::InitFromData(u8* base, const ScheduleEntry* data, CSchedule* owner) {
-    this->mLifetime = data->mLifetime;
+    mLifetime = data->mLifetime;
     u16 offset = data->mOffset;
     u8* entryData = (offset != 0) ? base + offset : NULL;
-    this->mEntryData = entryData;
-    this->mOwner = owner;
+    mEntryData = entryData;
+    mOwner = owner;
     if (entryData == NULL) {
         return 0;
     }
     return 1;
 }
 
-// us-804e8390: per-frame item step used by CSchedule::StepEntries.
+// per-frame item step used by CSchedule::StepEntries.
 int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched) {
-    if (!((this->mFlags >> 7) & 1)) {
-        this->LoadSlots(entries, sched);
-        this->mFlags |= 0x80;
+    if (!((mFlags >> 7) & 1)) {
+        LoadSlots(entries, sched);
+        mFlags |= 0x80;
     }
-    if (this->mLifetime != 0) {
-        if (time < (f32)this->mLifetime) {
+    if (mLifetime != 0) {
+        if (time < (f32)mLifetime) {
             return 1;
         }
     }
-    this->StepSlots(delta);
-    return this->mCount != 0;
+    StepSlots(delta);
+    return mCount != 0;
 }
 
 
-// us-804e844c: load the entry blob into slots (once).
+// load the entry blob into slots (once).
 void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
     s16 slotVal;
     s16 count = 0;
-    CItemEntry* entry = (CItemEntry*)this->mEntryData;
+    CItemEntry* entry = (CItemEntry*)mEntryData;
     while (entry->mType != 0x4000) {
         if (entry->mSlotIndex >= 0) {
             if (entry->mSlotIndex < 32) {
-                slotVal = this->mSlots[entry->mSlotIndex];
+                slotVal = mSlots[entry->mSlotIndex];
             } else {
                 slotVal = -1;
             }
@@ -423,8 +392,8 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
             slotVal = -1;
         }
         s16 handle = SchedFx_ClaimConstruct(entries, entry, sched, slotVal, count & 0xFF);
-        this->mSlots[(u32)count] = handle;
-        if (this->mSlots[(u32)count] >= 0) {
+        mSlots[(u32)count] = handle;
+        if (mSlots[(u32)count] >= 0) {
             if (entry->mSlotIndex >= 0) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != NULL) {
@@ -436,13 +405,13 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
         }
         entry = (CItemEntry*)((u8*)entry + 0x16);
     }
-    this->mCount = (u8)count;
+    mCount = (u8)count;
 }
 
 // Is the handle still the parent of an object in one of the slots?
 inline bool CScheduleItem::IsReferenced(const s16& handle) const {
-    for (int j = 0; j < this->mCount; j++) {
-        CEffectObj* other = SchedFx_FetchByHandle(this->mSlots[j]);
+    for (int j = 0; j < mCount; j++) {
+        CEffectObj* other = SchedFx_FetchByHandle(mSlots[j]);
         if (other != NULL && handle == other->mField20) {
             return true;
         }
@@ -450,20 +419,20 @@ inline bool CScheduleItem::IsReferenced(const s16& handle) const {
     return false;
 }
 
-// us-804e8530: advance all slots; drop finished objects.
+// advance all slots; drop finished objects.
 void CScheduleItem::StepSlots(f32 delta) {
-    if (this->mCount == 0) {
+    if (mCount == 0) {
         return;
     }
     for (int i = 0; i < 32; i++) {
-        CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
+        CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL) {
             if (!obj->mObjFlags.mAlive) {
-                if (!this->IsReferenced(this->mSlots[i])) {
-                    SchedFx_ReleaseHandle(this->mSlots[i]);
-                    this->mSlots[i] = -1;
-                    if (this->mCount != 0) {
-                        this->mCount--;
+                if (!IsReferenced(mSlots[i])) {
+                    SchedFx_ReleaseHandle(mSlots[i]);
+                    mSlots[i] = -1;
+                    if (mCount != 0) {
+                        mCount--;
                     }
                 }
             } else {
@@ -472,40 +441,40 @@ void CScheduleItem::StepSlots(f32 delta) {
         }
     }
     for (int i = 0; i < 32; i++) {
-        CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
+        CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL) {
             obj->EffSys_AdvanceChain();
         }
     }
 }
 
-// us-804e8650: emit/update all slot objects (two passes).
+// emit/update all slot objects (two passes).
 void CScheduleItem::ReleaseObjects() {
-    if (this->mCount == 0) {
+    if (mCount == 0) {
         return;
     }
     for (int i = 0; i < 32; i++) {
-        CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
+        CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL) {
             obj->EffFrame_Update();
         }
     }
     for (int i = 0; i < 32; i++) {
-        CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
+        CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL) {
             obj->EffObj_StepNode();
         }
     }
 }
 
-// us-804e86e8: feed distance feedback into renderable slot objects.
+// feed distance feedback into renderable slot objects.
 void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {
-    if (this->mCount == 0) {
+    if (mCount == 0) {
         return;
     }
     CEffectObj* obj;
     for (int i = 0; i < 32; i++) {
-        obj = SchedFx_FetchByHandle(this->mSlots[i]);
+        obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != NULL && obj->mNodeHead.mCount > 0) {
             SchedElem_ClaimNode(sched, obj->EffObj_GetPriority(), obj, delta);
         }

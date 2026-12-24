@@ -30,7 +30,7 @@
 #include <revolution/GX.h>                  // GXInitLightColor / GXLoadLightObjImm
 #include <nw4r/db/db_assert.h>              // nw4r::db::Panic
 #include "monolib/scn/code_804BC9EC.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
 #include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

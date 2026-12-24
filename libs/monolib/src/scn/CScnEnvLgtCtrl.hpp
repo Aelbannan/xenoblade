@@ -432,6 +432,9 @@ struct CScnEnvLgtCtrlWorkBlob {
     f32 mTime;                                  // +0x1C
     u32 field_0x20;                             // +0x20 handler status (bits 0-2: mRot was set, bit 3: colour was set)
 
+    // Table at a byte offset of the resource.
+    template <typename T>
+    const T* getData(u32 offset) const { return reinterpret_cast<const T*>(mResource + offset); }
     void setRot(const ml::CVec3& rot) { mRot.set(rot.x, rot.y, rot.z); }
 
     // Handlers of the three tables below.

@@ -1,12 +1,10 @@
 // CDeviceFont - font device work thread.
 //
 // The device owns one CDeviceFontLayer child work thread per CFontLayer
-// owner. The static lookup wrappers below search the children list for the
-// layer bound to an owner (null selects the device's own layer) and forward
-// the remaining arguments to the matching layer method.
+// owner. The static functions below forward to the layer of the given owner;
+// a null owner means the device's own layer.
 
-#include "libs/monolib/src/device/CDeviceFont.hpp"
-#include <decomp.h>
+#include "monolib/device/CDeviceFont.hpp"
 
 #include <string.h>
 #include <wchar.h>
@@ -16,19 +14,39 @@
 #include <revolution/MTX.h>
 #include <nw4r/ut/ut_TextWriterBase.h>
 
-#include "monolib/work/CWorkUtil.hpp"
+#include "monolib/device/CDevice.hpp"
+#include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceFontInfoExt.hpp"
+#include "monolib/device/CDeviceFontInfoRom.hpp"
+#include "monolib/device/CDeviceFontLayer.hpp"
 #include "monolib/device/CDeviceFontLoader.hpp"
+#include "monolib/device/CDeviceSC.hpp"
+#include "monolib/device/CDeviceVI.hpp"
+#include "monolib/lib/CLib.hpp"
+#include "monolib/work/CWorkUtil.hpp"
 #include "monolib/core/CFontLayer.hpp"
 #include "monolib/core/CDesktop.hpp"
 
 const char* sEuFontPath = "font/font_eu5.brfna";
 const char* sMenuFontPath = "font/MenuFont.brfna";
 
-// === .sbss size=0x10 align=8 (zero-fill) ===
 CDeviceFont* spDeviceFont = 0;
 u32 sDeviceFontInitCount = 0;
 const char* spDeviceFontSharedText = 0;
 u32 sDeviceFontFrameCount = 0;
+
+// The shared text in UTF-16, for wkRender.
+wchar_t sDeviceFontUtf16Buf[0x200];
+
+inline CDeviceFontLayer* CDeviceFont::findLayer(CFontLayer* owner) {
+    for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+        CDeviceFontLayer* layer = CDeviceFontLayer::convertToFontLayer(*it);
+        if (layer != nullptr && layer->mOwner == owner) {
+            return layer;
+        }
+    }
+    return nullptr;
+}
 
 // ---- CDeviceFont constructor (0x80454FB0) ----
 CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
@@ -36,13 +54,7 @@ CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     mFontLayer = 0;
     field_0x1EC = 0;
     spDeviceFont = this;
-    // reserve(handle, 8): allocate the 8-node array and clear each mNext.
-    mInfoList.mList = (CDeviceFontInfoListNode*)::operator new[](
-        0x60, mAllocHandle);
-    for (int i = 0; i < 8; i++) {
-        mInfoList.mList[i].mNext = 0;
-    }
-    mInfoList.mCapacity = 8;
+    mInfoList.reserve(mAllocHandle, 8);
     sDeviceFontInitCount = 0;
 }
 
@@ -62,10 +74,7 @@ CFontLayer* CDeviceFont::getFontLayer() {
     return font->mFontLayer;
 }
 
-// Create and register a font-layer work thread under this device: allocate
-// the layer from work memory, construct it with the shared layer name, link
-// it into the device's children list and record the owning device back on
-// the layer. Returns 1 on success, 0 when the device is not created yet.
+// Creates a layer for `owner`. Returns 0 while there is no font device.
 u32 CDeviceFont::createLayer(CFontLayer* owner) {
     CDeviceFont* font = spDeviceFont;
     if (font == 0) return 0;
@@ -75,423 +84,125 @@ u32 CDeviceFont::createLayer(CFontLayer* owner) {
     return 1;
 }
 
-// Same lookup as queueText, but without the owner-defaulting or the
-// singleton reload: mark the bound layer's 0x2F0 flag and report success.
-// (Called from CFontLayer's destructor with the object pointer as the key.)
+// Marks the layer of `owner` for removal. Called by CFontLayer's destructor;
+// null does not stand for the device's own layer here.
 u32 CDeviceFont::destroyLayer(CFontLayer* owner) {
-    CDeviceFont* font = spDeviceFont;
-    if (font == 0) return 0;
+    if (spDeviceFont == 0) return 0;
 
-    // Declare loop locals first (see queueLineMode): retail keeps the
-    // child/layer value in r4, the walk node in r5, the sentinel in r6.
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return 0;
     layer->mFlag2F0 = 1;
     return 1;
 }
 
-// Find the font layer for `owner` (null selects the device's own layer)
-// and tail-call the layer's queueText with the passed-through args.
-// Loop locals declared first (see queueLineMode): MWCC allocates in
-// declaration order, and retail keeps child/candidate in r7, the walk node
-// in r8 and the start sentinel in r9 (r4-r6 hold the passed-through args).
 void CDeviceFont::queueText(CFontLayer* owner, int x, int y, const char* str) {
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    // Volatile re-read: retail reloads the singleton before the children
-    // walk; the volatile deref stops MWCC from CSE-ing it into the
-    // null-check load above.
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->queueText(x, y, str);
 }
 
-// Same lookup as queueText, tail-calling the layer's getScaledTextHeight.
 u32 CDeviceFont::getScaledTextHeight(CFontLayer* owner) {
     if (spDeviceFont == 0) return 0;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    // Declare loop locals first (see queueLineMode).
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return 0;
     return layer->getScaledTextHeight();
 }
 
-// Same lookup as queueText, dispatching to the layer's setBackgroundColor.
-// The single trailing argument rides along to the layer method in r4 (which
-// is why the walk colors child/candidate r5, node r6, sentinel r7).
 void CDeviceFont::setBackgroundColor(CFontLayer* owner, const ml::CCol4* col) {
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    // Volatile re-read (see queueText); separate variables keep the
-    // null-check load out of the walk pointer's register.
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->setBackgroundColor(col);
 }
 
-// Same lookup as queueText, dispatching to the layer's setFontScale
-// with the two scale factors passed through in f1/f2 (retail colors
-// child/candidate r4, node r5, sentinel r6).
 void CDeviceFont::setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY) {
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    // Volatile re-read (see queueText).
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->setFontScale(scaleX, scaleY);
 }
 
-// Same lookup as queueText, dispatching to the layer's setFontId
-// with one trailing argument passed through in r4.
 void CDeviceFont::setFontId(CFontLayer* owner, u32 id) {
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    // Volatile re-read (see queueText).
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->setFontId(id);
 }
 
-// Same lookup as queueText, dispatching to the layer's queueLineMode.
 void CDeviceFont::queueLineMode(CFontLayer* owner, u32 mode) {
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    // Re-read the singleton through a volatile view: retail reloads the
-    // pointer before the children walk (other work threads may replace the
-    // device), and the volatile deref stops MWCC from CSE-ing it into the
-    // null-check load above.
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    // Declare loop locals first: MWCC assigns registers in declaration
-    // order, and retail keeps the child/layer value in the lowest register
-    // (r5), the walk node in r6 and the start sentinel in r7.
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->queueLineMode(mode);
 }
 
-// Same lookup as queueText, tail-calling the layer's getFontSlotData with
-// the passed-through index and returning its result.
 nw4r::ut::Font* CDeviceFont::getFontSlotData(CFontLayer* owner, u32 index) {
     if (spDeviceFont == 0) return 0;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    // Declare loop locals first (see queueLineMode).
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return 0;
     return layer->getFontSlotData(index);
 }
 
 // ---- getFontInfo (0x8045580C) ----
-// Find the font-info provider for this device: first pass looks for the info
-// whose identity query (0xC slot) matches this device and that is available
-// (0x34 slot returns 0); second pass falls back to the first available info
-// regardless of identity. Returns the matching provider or null.
+// The usable font with this id, or else the first usable one.
 IDeviceFontInfo* CDeviceFont::getFontInfo(u32 fontId) {
-    CDeviceFont* font = spDeviceFont;
-    if (font == 0) return 0;
+    if (spDeviceFont == nullptr) return nullptr;
 
-    CDeviceFontInfoListNode* node = font->mInfoList.mStartNodePtr->mNext;
-    while (node != spDeviceFont->mInfoList.mStartNodePtr) {
-        if (node->mItem->isStateNonZero() == 0 &&
-            node->mItem->getFlags() == (s32)fontId) {
-            return node->mItem;
+    for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
+        if (!(*it)->isStateNonZero() && (*it)->getFlags() == (s32)fontId) {
+            return *it;
         }
-        node = node->mNext;
     }
-    node = spDeviceFont->mInfoList.mStartNodePtr->mNext;
-    while (node != spDeviceFont->mInfoList.mStartNodePtr) {
-        if (node->mItem->isStateNonZero() == 0) {
-            return node->mItem;
+    for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
+        if (!(*it)->isStateNonZero()) {
+            return *it;
         }
-        node = node->mNext;
     }
-    return 0;
+    return nullptr;
 }
 
-// Walk the font-info list looking for the provider whose identity query
-// (0xC slot) matches this device (and whose 0x34-slot availability check
-// returned 0). Returns the matching provider or null. The item pointer is
-// re-read from the node at every use (retail reloads node->mItem per vtable
-// call).
+// The usable font with this id, or null.
 IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
-    CDeviceFont* font = spDeviceFont;
-    if (font == 0) return 0;
+    if (spDeviceFont == nullptr) return nullptr;
 
-    CDeviceFontInfoListNode* node = font->mInfoList.mStartNodePtr->mNext;
-    while (node != spDeviceFont->mInfoList.mStartNodePtr) {
-        if (node->mItem->isStateNonZero() == 0 &&
-            node->mItem->getFlags() == (s32)id) {
-            return node->mItem;
+    for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
+        if (!(*it)->isStateNonZero() && (*it)->getFlags() == (s32)id) {
+            return *it;
         }
-        node = node->mNext;
     }
-    return 0;
+    return nullptr;
 }
 
-// Same lookup as queueText, dispatching to the layer's replayQueue
-// with the passed-through flag.
 void CDeviceFont::replayQueue(CFontLayer* owner, int flush) {
     if (spDeviceFont == 0) return;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
 
-    CDeviceFont* font = *(CDeviceFont* volatile*)&spDeviceFont;
-
-    // Declare loop locals first: MWCC assigns registers in declaration
-    // order, and retail keeps the child/layer value in the lowest register
-    // (r5), the walk node in r6 and the start sentinel in r7.
-    CDeviceFontLayer* layer;
-    CDeviceFontLayer* child;
-    CDeviceFontLayer* candidate;
-    _reslist_node<CWorkThread*>* node;
-    _reslist_node<CWorkThread*>* startNode;
-    startNode = font->mChildren.mStartNodePtr;
-    node = startNode->mNext;
-    while (node != startNode) {
-        child = (CDeviceFontLayer*)node->mItem;
-        // candidate starts as `child`; zero it for null children and for
-        // layers whose thread type is not a font layer.
-        candidate = child;
-        if (child == 0) {
-            candidate = 0;
-        } else if (child->mType != CDeviceFontLayer::TYPE_FONT_LAYER) {
-            candidate = 0;
-        }
-        if (candidate != 0 && candidate->mOwner == owner) {
-            layer = candidate;
-            goto found;
-        }
-        node = node->mNext;
-    }
-    layer = 0;
-found:
+    CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return;
     layer->replayQueue(flush);
 }
 
-// Create a font-info provider
-// free slot; setItem is guarded by the retail null check + try/catch frame
-// marker), and flag the list dirty (field_0x1EC = 2).
+// Adds a font from font file data; wkUpdate then sets it up (field_0x1EC = 2).
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == 0) return 0;
 
     IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back(info);
-    // retail re-reads the singleton here (fresh sda21 reloc)
     spDeviceFont->field_0x1EC = 2;
     return 1;
 }
@@ -580,7 +291,7 @@ void CDeviceFont::wkRender() {
 
     // Convert the shared UTF-8 source into the UTF-16 render buffer.
     u32 destLen = 0x200;
-    memset(sDeviceFontUtf16Buf, 0, 0x400);
+    memset(sDeviceFontUtf16Buf, 0, sizeof(sDeviceFontUtf16Buf));
     if (ENCConvertStringUtf8ToUtf16((u16*)sDeviceFontUtf16Buf, &destLen,
                                     (const u8*)spDeviceFontSharedText,
                                     (u32*)NULL) != ENC_OK) {
@@ -669,8 +380,7 @@ bool CDeviceFont::wkStandbyLogin() {
 
         // Allocate the 4-byte font layer and register it as the exception
         // layer.
-        CFontLayer* layer = new (mtl::MemManager::getHandleMEM1()) CFontLayer;
-        mFontLayer = layer;
+        mFontLayer = new (mtl::MemManager::getHandleMEM1()) CFontLayer;
         CWorkRoot::setException((CException*)this);
         return CWorkThread::wkStandbyLogin();
     }
@@ -680,35 +390,24 @@ bool CDeviceFont::wkStandbyLogin() {
 // ---- wkStandbyLogout (0x804571FC) ----
 bool CDeviceFont::wkStandbyLogout() {
     // Delete the exception font layer (0x1E8) if one was created.
-    CFontLayer* layer = mFontLayer;
-    if (layer != 0) {
-        delete layer;
-        mFontLayer = 0;
+    if (mFontLayer != nullptr) {
+        delete mFontLayer;
+        mFontLayer = nullptr;
     }
 
-    // Log out only when the children list is empty and the work/CLib
-    // systems are already gone. Goto-gate keeps ONE shared 'return false'
-    // exit (retail merges the li r3,0 tails; per-check duplication differs).
-    if (!mChildren.empty()) goto logout_fail;
-    if (CWorkSystem::getInstance() != 0) goto logout_fail;
-    if (CLib::getInstance() != 0) goto logout_fail;
+    // Log out only once the children, the work system and the libraries are gone.
+    if (mChildren.empty() && CWorkSystem::getInstance() == nullptr && CLib::getInstance() == nullptr) {
+        CDeviceFontLayer::freeFontHeap();
 
-    CDeviceFontLayer::freeFontHeap();
-
-    // Delete every font-info provider still in the list, then clear the ring.
-    CDeviceFontInfoListNode* node = mInfoList.mStartNodePtr->mNext;
-    while (node != mInfoList.mStartNodePtr) {
-        IDeviceFontInfo* item = node->mItem;
-        if (item != 0) {
-            delete item;
-            node->mItem = 0;
+        for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
+            if (*it != nullptr) {
+                delete *it;
+                *it = nullptr;
+            }
         }
-        node = node->mNext;
+        mInfoList.clear();
+        return CWorkThread::wkStandbyLogout();
     }
-    mInfoList.clear();
-    return CWorkThread::wkStandbyLogout();
-
-logout_fail:
     return false;
 }
 

@@ -2,14 +2,32 @@
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CCol4.hpp"
+#include <nw4r/g3d/g3d_scnroot.h>
+#include <revolution/MEM.h>
+
+class CScnRootNw4r;
 
 class CScnNw4r : public CScn{
 public:
     CScnNw4r();
     virtual ~CScnNw4r();
-    static CScnNw4r* create(CProcess* parent, const char* name, u32 arg, u32 handle, void* param);
+    static CScnNw4r* create(CProcess* parent, const char* name, u32 size, u32 handle, void* param);
     void func_8007DAE0(int arg1, f32* arg2);
 
 private:
     //0x000-0x3EC CScn
 }; // size = 0x3EC
+
+// The idx-th child of the scene root if it is a group, else null.
+nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx);
+// The scene root as its real type.
+CScnRootNw4r* getScnRootPtr(CScn* scn);
+// The nw4r scene root (CScnRootNw4r::mScnRoot).
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
+
+// The nw4r allocators of the scene root (CScnRootNw4r::mAlloc).
+MEMAllocator* getScnRoot44C(CScn* scn);
+MEMAllocator* getScnRoot45C(CScn* scn);
+MEMAllocator* getScnRootSel46C(CScn* scn);
+MEMAllocator* getScnRootSel47C(CScn* scn);
+MEMAllocator* getScnRoot49C(CScn* scn);

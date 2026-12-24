@@ -27,15 +27,13 @@
 
 // Slot 0x58: load the map named by the packed id at +0x70 through slot 0x18C;
 // 1 when no id is bound.
-#pragma scheduling off
 int cf::CfObjectMap::CfObject_initialize(CfObjectImpl* impl) {
-    void* ret = (void*)1;
+    int ret = 1;
     if (this->mTarget70) {
-        ret = this->CfObjectModel_checkTargetNode((void*)this->mTarget70);
+        ret = (int)this->CfObjectModel_checkTargetNode((void*)this->mTarget70);
     }
-    return (int)ret;
+    return ret;
 }
-#pragma scheduling on
 
 void cf::CfObjectMap::CfObject_releaseMoveTargets() {
     this->CfObjectModel_releaseModelSub();

@@ -30,8 +30,7 @@ static inline void* allocCommand(u32 size) {
 }
 
 // ---- CDeviceFontLayer constructor (0x80457908) ----
-CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent,
-                                   int unk)
+CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mScaleX(1.0f), mScaleY(1.0f),
       mFontId(0), mOwner(0), mFlag1FC(1) {
     mFlag2F0 = 0;

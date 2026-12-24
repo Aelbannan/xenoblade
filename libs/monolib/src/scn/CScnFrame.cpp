@@ -5,15 +5,11 @@
 #include "monolib/device/CDeviceVI.hpp"
 
 
-
-
-
-
-CScnFrame::CScnFrame(u32 param) {
-    this->mParam = param;
-    this->mElapsed = 1.0f;
-    this->mStep = 1.0f;
-    this->mFlag = 0;
+CScnFrame::CScnFrame(CScn* scene) {
+    mScene = scene;
+    mElapsed = 1.0f;
+    mStep = 1.0f;
+    mFlag = 0;
 }
 
 CScnFrame::~CScnFrame() {

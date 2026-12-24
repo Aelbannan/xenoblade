@@ -7,6 +7,7 @@
 
 #include <nw4r/lyt/lyt_layout.h>
 
+class CDeviceFontLayer;
 class CFontLayer;
 namespace ml { struct CCol4; }
 
@@ -72,6 +73,9 @@ public:
     static IDeviceFontInfo* findFontByDevice(u32 id);
     static void setSharedText(const char* text);
     static u32 createFontInfo(u32 id, void* pData);
+
+    // name-guess: the font layer that belongs to `owner`, or null.
+    CDeviceFontLayer* findLayer(CFontLayer* owner);
 
     //0x0: vtable
     //0x0-1c8: CDeviceBase

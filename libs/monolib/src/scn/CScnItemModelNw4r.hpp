@@ -42,7 +42,7 @@ struct ResMdlData;
 // Forward declarations for cross-TU callees (defined in CScnRootNw4r.cpp;
 // only the call-site types are needed here).
 #include "monolib/scn/CScnRootNw4r.hpp"
-#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 class CScn;
 class CScnItemModelNw4r;
 
@@ -105,7 +105,7 @@ public:
     virtual void vfunc88(int enable);                               // 0x88
     virtual void vfunc8C(const f32* rgb);                           // 0x8C
     virtual int vfunc90(const f32* rgb, s32 lightSet);              // 0x90
-    virtual void vfunc94(const CScnItemModelBlock76C* src);         // 0x94
+    virtual void vfunc94(const ml::CVec3* color);                   // 0x94
     virtual void vfunc98();                                         // 0x98
     virtual void vfunc9C(u32 defaultMode, u32 keepState);                       // 0x9C
     virtual void vfuncA0();                                         // 0xA0

@@ -113,7 +113,8 @@ float MenuSnd_GetMasterVol_95EC();
 float MenuSnd_GetSeVol_96A0();
 const char* MenuSnd_GetNameBufB_9C34(); // name of the BGM slot 1 plays
 void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2);
-void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3);
+void MenuSnd_SetSlotPan_9C40(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera,
+                             float minDist, float maxDist, float minVolume);
 void MenuSnd_ResetFadeTargetA_9C70();
 void MenuSnd_ResetFadeTargetB_9C7C();
 extern "C" void MenuSnd_SetMasterAndPush_9510(float value);

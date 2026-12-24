@@ -158,7 +158,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
 
     CView* view = gmCurrentView;
     CScnItemCamera* camera = gmScene->findViewCamera(view);
-    GXSetProjection(camera->mProjMtx2, GX_PERSPECTIVE);
+    GXSetProjection(camera->mProjMtx2.mtx, GX_PERSPECTIVE);
     GXSetCurrentMtx(0);
 
     ml::CMat34 viewMtx = camera->mTransform.mLocalMat;

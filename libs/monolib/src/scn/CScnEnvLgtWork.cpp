@@ -121,18 +121,8 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetBack(CScnBlend* out, int row) {
     out->setHalfSize(this->field_0x08w != 0);
     f32* dst = this->field_0xB8_row;
     if (this->field_0x14 & 0x6) {
-        f32* src;
-        f32 f1 = 0.1f;
-        src = (f32*)((u8*)this + row * 0x20);
-        int i = 0;
-        while (i < this->field_0x12w) {
-            // Load the source value first, then the current row value
-            // (retail keeps both live in separate registers across the
-            // blend).
-            f32 s = src[i + 0x0E];
-            f32 d = dst[i];
-            dst[i] = d + f1 * (s - d);
-            i++;
+        for (int i = 0; i < this->field_0x12w; i++) {
+            dst[i] += 0.1f * (this->field_0x38[row][i] - dst[i]);
         }
         if (dst[3] <= 0.0f) {
             return 0;
@@ -184,18 +174,8 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetFront(CScnBloomBase* out, int ro
     out->mUnk44 = sLgtTargetMaskTable[this->field_0x10w];
     out->mEnabled = (u8)this->field_0x0Ew;
     if (this->field_0x14 & 0x6) {
-        f32* src;
-        f32 f1 = 0.1f;
-        src = (f32*)((u8*)this + row * 0x20);
-        int i = 0;
-        while (i < this->field_0x12w) {
-            // Load the source value first, then the current row value
-            // (retail keeps both live in separate registers across the
-            // blend).
-            f32 s = src[i + 0x0E];
-            f32 d = dst[i];
-            dst[i] = d + f1 * (s - d);
-            i++;
+        for (int i = 0; i < this->field_0x12w; i++) {
+            dst[i] += 0.1f * (this->field_0x38[row][i] - dst[i]);
         }
         if (dst[3] <= 0.0f) {
             return 0;
@@ -450,16 +430,16 @@ void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, const u8* resource, const 
 // weighted by h10/h00, cur.a/cur.c by h01/h11) using the shared .sdata2
 // coefficients; a sentinel float when no entry applies.
 float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* grad) {
-    const f32* arr = (const f32*)(mResource + grad->field_0x10);
+    const CScnEnvLgtCtrlGrad16Entry* arr = getData<CScnEnvLgtCtrlGrad16Entry>(grad->field_0x10);
     if (mTime <= grad->field_0x00) {
-        return arr[1];
+        return arr[0].a;
     }
     if (mTime >= grad->field_0x04) {
-        return ((const CScnEnvLgtCtrlGrad16Entry*)arr)[grad->field_0x0A - 1].a;
+        return arr[grad->field_0x0A - 1].a;
     }
     // Advance one whole 0x10-byte keyframe: keeps the array-base register
     // distinct from the walking cursor register (retail r5 vs r4).
-    const CScnEnvLgtCtrlGrad16Entry* p = ((const CScnEnvLgtCtrlGrad16Entry*)arr) + 1;
+    const CScnEnvLgtCtrlGrad16Entry* p = arr + 1;
     for (int i = 1, n = grad->field_0x0A; i < n; i++) {
         // sample compared against the current entry's time (retail loads the
         // sample into f2 first)
@@ -486,10 +466,7 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradHermite(const CScnEnvLgtCtrlGrad* 
 // above the max bound, otherwise of the highest entry whose time is <= the
 // sample; a sentinel float when no entry applies.
 float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* grad) {
-    // Entry array base is the object's vtable pointer plus the gradient's
-    // byte offset (retail reads this+0x00, not a data member).
-    const CScnEnvLgtCtrlGradEntry* arr =
-        (const CScnEnvLgtCtrlGradEntry*)(mResource + grad->field_0x10);
+    const CScnEnvLgtCtrlGradEntry* arr = getData<CScnEnvLgtCtrlGradEntry>(grad->field_0x10);
     if (mTime <= grad->field_0x00) {
         return arr[0].color;
     }
@@ -515,8 +492,7 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* gr
 void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                                                    const CScnEnvLgtCtrlCtorCtl* data,
                                                    CScnEnvLgtCtrlWorkDst40* dst) {
-    const CScnEnvLgtCtrlLgtEntry30* pA =
-        (const CScnEnvLgtCtrlLgtEntry30*)(blob->mResource + data->mBaseA);
+    const CScnEnvLgtCtrlLgtEntry30* pA = blob->getData<CScnEnvLgtCtrlLgtEntry30>(data->mBaseA);
     for (u32 i = 0; i < data->mCountA; i++, pA++) {
         if (pA->mLight.flags & 0x8000) {
             scnLgtSolveRowDirection(blob, &dst[pA->mLight.entry40],
@@ -524,8 +500,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                           1.0f);
         }
     }
-    const CScnEnvLgtCtrlLgtEntry3C* pB =
-        (const CScnEnvLgtCtrlLgtEntry3C*)(blob->mResource + data->mBaseB);
+    const CScnEnvLgtCtrlLgtEntry3C* pB = blob->getData<CScnEnvLgtCtrlLgtEntry3C>(data->mBaseB);
     for (u32 i = 0; i < data->mCountB; i++, pB++) {
         if (pB->mLight.flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
@@ -536,8 +511,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                           1.0f);
         }
     }
-    const CScnEnvLgtCtrlLgtEntry50* pC =
-        (const CScnEnvLgtCtrlLgtEntry50*)(blob->mResource + data->mBaseC);
+    const CScnEnvLgtCtrlLgtEntry50* pC = blob->getData<CScnEnvLgtCtrlLgtEntry50>(data->mBaseC);
     for (u32 i = 0; i < data->mCountC; i++, pC++) {
         if (pC->mPoint.mLight.flags & 0x8000) {
             CScnEnvLgtCtrlWorkDst40* d =
@@ -552,8 +526,7 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
     }
     // Loop 4 declares its cursor before the counter: retail allocates the
     // counter to r30 and the item pointer to r31 here (mirrored vs loops 1-3).
-    const CScnEnvLgtCtrlLgtEntry64* pD =
-        (const CScnEnvLgtCtrlLgtEntry64*)(blob->mResource + data->mBaseD);
+    const CScnEnvLgtCtrlLgtEntry64* pD = blob->getData<CScnEnvLgtCtrlLgtEntry64>(data->mBaseD);
     u32 j = 0;
     while (j < data->mCountD) {
         if (pD->mPoint.mLight.flags & 0x8000) {
@@ -586,7 +559,7 @@ void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst
     dst->mWeight = item->weight;
 
     const CScnEnvLgtCtrlWorkTable* tbl = &blob->mTables[item->handler];
-    const CScnEnvLgtCtrlGrad* cur = (const CScnEnvLgtCtrlGrad*)(blob->mResource + tbl->offset);
+    const CScnEnvLgtCtrlGrad* cur = blob->getData<CScnEnvLgtCtrlGrad>(tbl->offset);
     int count = tbl->count;
     blob->field_0x20 = 0;
     for (int i = 0; i < count; i++, cur++) {
@@ -664,8 +637,7 @@ void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlLgtTy
         // (rlwinm 16,30), keeping it independent from the gate test above.
         e->field_0x14 &= ~1;
         const CScnEnvLgtCtrlWorkTable* tbl = &blob->mTables[e->field_0x16];
-        const CScnEnvLgtCtrlGrad* item =
-            (const CScnEnvLgtCtrlGrad*)(blob->mResource + tbl->offset);
+        const CScnEnvLgtCtrlGrad* item = blob->getData<CScnEnvLgtCtrlGrad>(tbl->offset);
         int count = tbl->count;
         for (int i = 0; i < count; i++, item++) {
             (blob->*sLgtWorkBlobStores[item->field_0x08])(e, (blob->*sLgtWorkBlobGradFuncs[item->field_0x0C])(item));

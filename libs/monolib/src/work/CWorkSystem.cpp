@@ -1,14 +1,13 @@
 #include "monolib/core.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "monolib/work.hpp"
 #include <revolution/BASE.h>
 #include <revolution/OS.h>
 #include <revolution/VI.h>
 #include "monolib/scn/code_804BC9EC.hpp"
 
-extern void resetScriptCode();
-extern void execScriptCode();
 
 
 // sbss data owned by this TU (blob monolibdata1d dissolve):

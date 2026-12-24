@@ -159,7 +159,7 @@ void ScheduleList::sweepMatched(CScn* scene) {
         node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
         while (node != mRes.mStartNodePtr) {
             CSchedule* item = node->mItem;
-            if (scene == item->field_0x10) {
+            if (scene == item->mScene) {
                 item->FeedTargetDist();
             }
             node = node->mNext;

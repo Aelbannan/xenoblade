@@ -35,7 +35,7 @@ void CScnFilter::updateIntensity(CScn* scene) {
         return;
     }
     // accumulate this frame's delta into the filter intensity
-    f32 delta = scene->mFrame84->mStep;
+    f32 delta = scene->mFrame->mStep;
     mIntensity += delta;
     if (check_over(this)) {
         if (mUnk14 != 0) {

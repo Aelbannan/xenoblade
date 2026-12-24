@@ -1287,6 +1287,12 @@ void cf::CTaskREvtSequence::Term() {
     MaruShadowStoreGlobalFloat(field_0x12C);
 }
 
+// name-guess. Nothing calls it and the linker dropped it from retail; retail's .data still holds the
+// unused pointer to FinishSequence behind the one Init stores.
+void cf::CTaskREvtSequence::RequestFinish() {
+    mMoveFunc = &CTaskREvtSequence::FinishSequence;
+}
+
 // Event-sequence teardown (retail EvtSeqStopSequence, the body behind
 // cf::CTaskREvtSequence::Term): stop the VI pipeline, reset every manager
 // list, cancel pending async file loads, drain the realtime-event entry
@@ -1638,17 +1644,16 @@ int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
-        if (!userData.IsValid()) {
-            continue;
-        }
-        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
-        if (!item.IsValid()) {
+        if (userData.IsValid()) {
+            nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+            if (item.IsValid()) {
+                nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+                u32 numData = item.GetNumData();
+                *out = item.GetValueS32Array()[0];
+                return 1;
+            }
             break;
         }
-        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
-        u32 numData = item.GetNumData();
-        *out = item.GetValueS32Array()[0];
-        return 1;
     }
     return 0;
 }
@@ -1658,17 +1663,16 @@ int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, 
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
-        if (!userData.IsValid()) {
-            continue;
-        }
-        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
-        if (!item.IsValid()) {
+        if (userData.IsValid()) {
+            nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+            if (item.IsValid()) {
+                nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+                *count = item.GetNumData();
+                *out = item.GetValueS32Array();
+                return 1;
+            }
             break;
         }
-        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
-        *count = item.GetNumData();
-        *out = item.GetValueS32Array();
-        return 1;
     }
     return 0;
 }
@@ -1678,17 +1682,16 @@ int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
-        if (!userData.IsValid()) {
-            continue;
-        }
-        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
-        if (!item.IsValid()) {
+        if (userData.IsValid()) {
+            nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+            if (item.IsValid()) {
+                nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+                u32 numData = item.GetNumData();
+                *out = item.GetValueF32Array()[0];
+                return 1;
+            }
             break;
         }
-        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
-        u32 numData = item.GetNumData();
-        *out = item.GetValueF32Array()[0];
-        return 1;
     }
     return 0;
 }
@@ -1698,33 +1701,38 @@ int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out) {
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
-        if (!userData.IsValid()) {
-            continue;
-        }
-        nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
-        if (!item.IsValid()) {
+        if (userData.IsValid()) {
+            nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(name);
+            if (item.IsValid()) {
+                nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
+                *out = item.GetValueString();
+                return 1;
+            }
             break;
         }
-        nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
-        *out = item.GetValueString();
-        return 1;
     }
     return 0;
 }
 
+// name-guess, guessed body. Nothing calls it and the linker dropped it from retail; its texts "%d:", "0"
+// and "%d" stand unused in retail's string pool between "vs17210100" and "timevis".
+void EvtSeqMakeTimeText(char* text, int minute, int second) {
+    sprintf(text, "%d:", minute);
+    if (second < 10) {
+        strcat(text, "0");
+    }
+    char number[8];
+    sprintf(number, "%d", second);
+    strcat(text, number);
+}
+
+// Reads the "timevis" value of the animation and compares it with the region code.
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
-    // Gate on the global sda, then resolve a name string from the 0x80503098
-    // pool at +0x5D and branch on the resulting status value against the
-    // region code from Env_RegionCode (0/1/2): != 0 / != 1 / != 2 / == 2.
     if (getGlobalSda() == 0) {
         return 0;
     }
     s32 out = 0;
-    const char* name = "vs17240100";
-    // Retail calls the sibling out of line; a direct call auto-inlines it
-    // here (the retail inline budget is not reproduced yet), so the call
-    // goes through a function-pointer cast.
-    ((int(*)(CScnItemAnim*, const char*, s32*))EvtSeqResolveAnmChr)(anim, name + 0x5D, &out);
+    EvtSeqResolveAnmChr(anim, "timevis", &out);
     getGlobalSda();
     int v = (int)Env_RegionCode();
     switch (out) {

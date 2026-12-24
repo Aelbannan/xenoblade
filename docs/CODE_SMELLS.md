@@ -66,9 +66,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14706 | 3661700 |
+| accepted | 14707 | 3663616 |
 | **clean** | 5325 | 1393844 |
-| accepted but dirty | 772 | 381264 |
+| accepted but dirty | 773 | 383180 |
 | accepted, body unlocated | 8609 | 1886592 |
 
 - Clean TUs (every target clean): **81** / 717
@@ -79,7 +79,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 374 |
 | c-ptr-cast | 113 |
-| c-prim-ptr | 104 |
+| c-prim-ptr | 105 |
 | reint-cast | 76 |
 | const-cast | 44 |
 | ptr-to-int | 40 |
@@ -105,7 +105,7 @@ Top TUs by accepted-but-dirty bytes:
 | TU | dirty fns | dirty bytes | clean fns | clean bytes |
 |---|---|---|---|---|
 | src/kyoshin/cf/CBattleManager.cpp | 9 | 57932 | 23 | 34072 |
-| src/kyoshin/cf/CfNandManager.cpp | 12 | 10360 | 23 | 4200 |
+| src/kyoshin/cf/CfNandManager.cpp | 13 | 12276 | 23 | 4200 |
 | src/kyoshin/CEquipItemBox.cpp | 17 | 9784 | 73 | 29124 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 4 | 8636 | 15 | 10520 |

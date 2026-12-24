@@ -690,7 +690,7 @@ config.libs = [
             # are the next TU.
             Object(Matching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
             Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
-            Object(NonMatching, "kyoshin/cf/CfNandManager.cpp"),
+            Object(Matching, "kyoshin/cf/CfNandManager.cpp"),
             Object(Matching, "kyoshin/code_802405F4.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
             Object(Matching, "kyoshin/CMapSel.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

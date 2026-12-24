@@ -278,6 +278,7 @@ public:
     void AdvanceSequence(u32 idx);
     void DispatchObjs();
     void StopSequence();
+    void RequestFinish();
     void UpdateEvtTable();
     void RefreshEventLod();
 

@@ -8229,3 +8229,11 @@ Open:
 - installArtsAction: one shared inline artsFlatIndex, already used by CAIAction.
 - fetchAction: retail tests flag 1 twice, the second time with an unused result. A value chosen by the flag, equal both ways, gives this. The variable and its meaning are guesses and marked so.
 - judgeAction: retail tests the arts with the drawn position, not with the slot number.
+
+## Batch 96 (2026-12-25, lane w3, NAND manager and event sequence)
+
+- CfNandManager is finished. NandMakeFileName is one function, inlined at both places and stripped by the linker: its strings still stand in front of NandSaveBuild's "name", so it and NandSaveBuild come earlier in the file.
+- NandFlushEvts: retail compares the request with 14 and uses no result. Written as an empty branch, the content is a guess (empty branches are allowed where retail shows them). Request 16 has the same constant condition as request 33, where retail shows it.
+- Doubt: makeDummyImage and makeEmptyImage have one caller each. Only the second has register evidence.
+- CTaskREvtSequence: RequestFinish and EvtSeqMakeTimeText are guessed names for stripped functions. Retail keeps the unused member pointer and the strings "%d:", "0", "%d" of them. The body of the second is a guess.
+- The four resource lookups have nested ifs. With them the compiler no longer inlines EvtSeqResolveAnmChr into its sibling, and the call through a function pointer cast is gone.

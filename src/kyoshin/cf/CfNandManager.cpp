@@ -343,7 +343,52 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     DCStoreRangeNoSync(payload, size);
 }
 
-u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot);
+// Name of a slot's file; slot 0 is the banner. Every caller has it inlined and the linker
+// stripped the function itself: its two strings still stand in front of NandSaveBuild's "name".
+void NandMakeFileName(ml::FixStr<32>& name, u8 slot) {
+    if (slot != 0) {
+        name.format("%s%02d", sNandSaveFileStem, slot);
+    } else {
+        name = "banner.bin";
+    }
+}
+
+// Assemble the 0x9C80-byte save slot from the live calendar, party records,
+// character table and the captured texture tile.
+u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
+    std::memset(buf, 0, sizeof(CfNandSaveBuf));
+    OSCalendarTime time;
+    buf->mScenarioCounter = (s16)cf::CfGameManager::getStoryProgress();
+    OSTicksToCalendarTime(OSGetTime(), &time);
+    buf->mYear = time.year;
+    buf->mMonth = time.month + 1;
+    buf->mDayOfMonth = time.mday;
+    buf->mSecond = time.sec;
+    buf->mMinute = time.min;
+    buf->mHour = time.hour;
+    buf->mMessageCount = (u8)getGameFlag(FLAG_GAME_CLEAR);
+    buf->field10 = 0;
+    u32 timer = CfT_FrameTimerGet();
+    buf->mPlayHours = timer >> 12;
+    buf->mPlayMinutes = (timer >> 6) & 0x3F;
+    const cf::CtrlObjectParamWork* work = (const cf::CtrlObjectParamWork*)image->work.head;
+    buf->mProgressHi = work->copy.ids.field_02;
+    buf->mProgressByte = work->copy.ids.field_00;
+    const cf::CtrlObjectParamPartyIds& ids = work->party.ids;
+    int id = 0;
+    int count = ARRAY_SIZE(ids.all);
+    while (count--) {
+        buf->mParty.all[id] = ids.all[id];
+        id++;
+    }
+    cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry((u16)buf->mParty.arr1[0]);
+    buf->mCharId = (u16)charEntry->getArtsDataWord();
+    buf->mSlotId = slot;
+    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
+    std::memcpy(buf->mName, name, 0x20);
+    NandTileDescr(&buf->tex, slot);
+    return OSCalcCRC16((const u8*)buf, sizeof(CfNandSaveBuf));
+}
 
 // Fill one region's tag block: four-character tag, the fixed 0x10 block size,
 // region length (tag block plus the padded data, up to the next tag) and the
@@ -915,11 +960,7 @@ static inline bool NandListHasFile(u8 slot, const char* list) {
     const char* entry = list;
     s32 count = gNandDirEntryCount;
     ml::FixStr<32> name;
-    if (slot != 0) {
-        name.format("%s%02d", sNandSaveFileStem, slot);
-    } else {
-        name = "banner.bin";
-    }
+    NandMakeFileName(name, slot);
     for (s32 i = 0; i < count; i++) {
         if (std::strcmp(name.c_str(), entry) == 0) {
             return true;
@@ -1083,16 +1124,6 @@ void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result) {
     }
 }
 
-// NAND file-system blocks (16 KiB) needed for a file of the given size.
-// Number of 16 KiB NAND blocks a file of `size` bytes takes.
-static inline u32 nandBlocks(u32 size) {
-    u32 mask = 0x4000 - 1;
-    return ((size + mask) & ~mask) / 0x4000;
-}
-
-// Pump the manager's ring: each iteration pops one request into mPending,
-// builds the NAND file name and issues the operation selected by the request
-// type. The completion callback and the state reset are shared by all types.
 // Build the image of an empty ('DMMY') slot. Returns 0 when there is no buffer.
 static inline int NandMakeDummyImage(u8* buf) {
     if (buf == 0) {
@@ -1129,6 +1160,14 @@ static inline int NandMakeEmptyImage(u8* buf) {
     return 1;
 }
 
+// name-guess: build the two images in the manager's own buffer. Retail numbers the buffer
+// of the blank image one inline level deeper than a direct call here gives.
+inline int cf::CfNandManager::makeDummyImage() { return NandMakeDummyImage(allocImageBuf()); }
+inline int cf::CfNandManager::makeEmptyImage() { return NandMakeEmptyImage(allocImageBuf()); }
+
+// Pump the manager's ring: each iteration pops one request into mPending,
+// builds the NAND file name and issues the operation selected by the request
+// type. The completion callback and the state reset are shared by all types.
 void NandFlushEvts(cf::CfNandManager* manager) {
     while (!manager->mEventQueue.empty()) {
         CfNandEvent event = manager->mEventQueue.pop_front();
@@ -1136,11 +1175,7 @@ void NandFlushEvts(cf::CfNandManager* manager) {
         u32 type = event.mType;
         u8 flag = event.mFlag;
         ml::FixStr<32> fileName;
-        if (event.mSubtype != 0) {
-            fileName.format("%s%02d", sNandSaveFileStem, event.mSubtype);
-        } else {
-            fileName = "banner.bin";
-        }
+        NandMakeFileName(fileName, event.mSubtype);
         if (type == 1 || type == 8 || type == 2) {
             manager->mPending.mPayload = gpCfNandManager->allocImageBuf();
             nand.load(fileName.c_str(), manager->mPending.mPayload, manager->mPending.mTag);
@@ -1176,21 +1211,28 @@ void NandFlushEvts(cf::CfNandManager* manager) {
         }
         if (type == 33) {
             manager->mCheckResult = 0;
-            u32 blocks = nandBlocks(manager->mPending.mTag);
+            // Size of the file in 16 KiB NAND blocks.
+            u32 mask = 0x4000 - 1;
+            u32 blocks = ((manager->mPending.mTag + mask) & ~mask) / 0x4000;
             bool canCheck = true;
             if (canCheck) {
                 nand.check(blocks, 1, &manager->mCheckResult);
             }
         } else if (type == 16) {
-            u32 blocks = nandBlocks(manager->mPending.mTag);
+            u32 mask = 0x4000 - 1;
+            u32 blocks = ((manager->mPending.mTag + mask) & ~mask) / 0x4000;
+            // Three save slots and the banner.
             blocks = blocks * 3;
-            blocks += nandBlocks(0xF0C8);
+            blocks += ((0xF0C8 + mask) & ~mask) / 0x4000;
             u32 files = 4;
             if (nand.mShare) {
                 files = 5;
             }
             manager->mCheckResult = 0;
-            nand.check(blocks, files, &manager->mCheckResult);
+            bool canCheck = true;
+            if (canCheck) {
+                nand.check(blocks, files, &manager->mCheckResult);
+            }
             return;
         } else if (type == 34) {
             u8* buf = gpCfNandManager->allocImageBuf();
@@ -1200,10 +1242,10 @@ void NandFlushEvts(cf::CfNandManager* manager) {
             NandImageMake(buf, flag != 0);
             return;
         } else if (type == 35) {
-            NandMakeDummyImage(gpCfNandManager->allocImageBuf());
+            gpCfNandManager->makeDummyImage();
             return;
         } else if (type == 37) {
-            NandMakeEmptyImage(gpCfNandManager->allocImageBuf());
+            gpCfNandManager->makeEmptyImage();
             return;
         } else if (type == 4 || type == 5 || type == 11 || type == 12 || type == 38 || type == 13) {
             if (cf::CfNandManager::isCheckOk()) {
@@ -1237,45 +1279,14 @@ void NandFlushEvts(cf::CfNandManager* manager) {
         } else if (type == 7 || type == 6) {
             nand.remove(fileName.c_str());
             return;
+        } else if (type == 14) {
+            // Retail compares the type with 14 and does nothing with the answer. What was set
+            // here is a guess: the constant condition of request 33 leaves the same trace.
+            bool canCheck = true;
+            if (canCheck) {
+            }
         }
     }
-}
-
-// Assemble the 0x9C80-byte save slot from the live calendar, party records,
-// character table and the captured texture tile.
-u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
-    std::memset(buf, 0, sizeof(CfNandSaveBuf));
-    OSCalendarTime time;
-    buf->mScenarioCounter = (s16)cf::CfGameManager::getStoryProgress();
-    OSTicksToCalendarTime(OSGetTime(), &time);
-    buf->mYear = time.year;
-    buf->mMonth = time.month + 1;
-    buf->mDayOfMonth = time.mday;
-    buf->mSecond = time.sec;
-    buf->mMinute = time.min;
-    buf->mHour = time.hour;
-    buf->mMessageCount = (u8)getGameFlag(FLAG_GAME_CLEAR);
-    buf->field10 = 0;
-    u32 timer = CfT_FrameTimerGet();
-    buf->mPlayHours = timer >> 12;
-    buf->mPlayMinutes = (timer >> 6) & 0x3F;
-    const cf::CtrlObjectParamWork* work = (const cf::CtrlObjectParamWork*)image->work.head;
-    buf->mProgressHi = work->copy.ids.field_02;
-    buf->mProgressByte = work->copy.ids.field_00;
-    const cf::CtrlObjectParamPartyIds& ids = work->party.ids;
-    int id = 0;
-    int count = ARRAY_SIZE(ids.all);
-    while (count--) {
-        buf->mParty.all[id] = ids.all[id];
-        id++;
-    }
-    cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry((u16)buf->mParty.arr1[0]);
-    buf->mCharId = (u16)charEntry->getArtsDataWord();
-    buf->mSlotId = slot;
-    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
-    std::memcpy(buf->mName, name, 0x20);
-    NandTileDescr(&buf->tex, slot);
-    return OSCalcCRC16((const u8*)buf, sizeof(CfNandSaveBuf));
 }
 
 // File-event pump: while the queue is idle, retire the pending event and

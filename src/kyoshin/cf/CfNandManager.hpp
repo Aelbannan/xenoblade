@@ -164,6 +164,9 @@ namespace cf{
             return getImageBuf();
         }
 
+        int makeDummyImage();
+        int makeEmptyImage();
+
         // NANDCheck answer: no limit exceeded (also when there is no manager).
         static bool isCheckOk();
 

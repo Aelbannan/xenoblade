@@ -519,7 +519,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/object/CfObjectPoint.cpp"),
             Object(Matching, "kyoshin/cf/code_800C17DC.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplWalker.cpp"),
-            Object(NonMatching, "kyoshin/cfsys/CfObjectImplPc.cpp"),
+            Object(Matching, "kyoshin/cfsys/CfObjectImplPc.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplObj.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplMove.cpp"),

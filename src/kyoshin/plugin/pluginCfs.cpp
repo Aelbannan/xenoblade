@@ -875,7 +875,7 @@ int addItem(VMThread* pThread) {
     int val = vmArgIntGet(2, arg);
     // Retail tests the record pointer through the int neg/or/srwi idiom
     // (no bool/compare form of the pointer reproduces it).
-    int result = (int)CItem_thunkAllocRecord(val & 0xFFFF, 1);
+    int result = (int)CItem_thunkAllocRecord(val, 1);
     
     VMArg ret;
     ret.type = !((u32)(-result | result) >> 31) + VM_TYPE_TRUE;
@@ -967,7 +967,7 @@ int equipItem(VMThread* vmThread) {
             keepCurrent = itemId < 0;
             if (keepCurrent) {
                 // Negative id: read back the currently equipped id
-                itemId = charData->field_02[(u16)slot];
+                itemId = charData->getSlotRowId(slot);
             }
             if (!keepCurrent) {
                 act = 1;
@@ -979,7 +979,7 @@ int equipItem(VMThread* vmThread) {
             if (inParty) {
                 s16 outShort;
                 u32 outInt;
-                CItem_findOrCreateRec((u16)itemId, &outShort, 1, &outInt);
+                CItem_findOrCreateRec(itemId, &outShort, 1, &outInt);
                 charData->writeEquipSlot(slot, outShort);
             } else {
                 charData->setSlotRowId(slot, itemId);
@@ -1040,7 +1040,7 @@ int equipWeapon(VMThread* pThread) {
             CItem_initItemImplInstances(weaponSlot)->clear(weaponSlot);
             u32 created;
             s16 slotVal;
-            CItem_findOrCreateRec((u16)weaponId, &slotVal, 1, &created);
+            CItem_findOrCreateRec(weaponId, &slotVal, 1, &created);
             charData->setEquipSlot5(slotVal);
             walkListByItemId(charId, 0);
             gmPauseFlags |= 0x08000000;

@@ -1281,10 +1281,9 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 if (j <= 1) {
                     continue;
                 }
-                const u16 kind = ene->field_0x45c6;
                 ml::CVec3 out;
                 CfSpawnPose info(ml::CVec3(*ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
-                                 level, kind, scale, ene->mColi.mExtent.x + ene->mColi.mExtent.x);
+                                 level, ene->GetField45C6(), scale, ene->mColi.mExtent.x + ene->mColi.mExtent.x);
                 if (ene->unk64 & 0x08000000) {
                     info.field_2D = 0;
                 }

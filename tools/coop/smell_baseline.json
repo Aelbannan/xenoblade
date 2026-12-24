@@ -2250,7 +2250,6 @@
   "src/kyoshin/cf/CfGimmickObject.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 5,
    "void_ptr": 1
   },

@@ -1648,7 +1648,7 @@ kyoshin/cf/CfGimmickObject.cpp:
 	.rodata     start:0x805031F8 end:0x805033B8
 	.data       start:0x80538628 end:0x80538770
 	.sdata      start:0x80664FF8 end:0x80665008
-	.sdata2     start:0x8066AA28 end:0x8066AA90
+	.sdata2     start:0x8066AA28 end:0x8066AA8C
 
 kyoshin/cf/object/CfObjectTbox.cpp:
 	extab       start:0x800123F8 end:0x80012438

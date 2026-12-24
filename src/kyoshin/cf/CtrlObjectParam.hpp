@@ -246,6 +246,8 @@ namespace cf {
         // base part row; 0xFFFF = empty).
         u32 getSlotRes(u16 slot);
         u32 getSlotRow(u16 slot) const;
+        // name-guess: the inline read. Its callers narrow the slot to u16, as getSlotRow does, but have no call.
+        u16 getSlotRowId(u16 slot) const { return field_02[slot]; }
         // Per-slot thunks and raw row reads used by
         // CfGameManager::fillPcSpawnRecord (out of line in that TU).
         u32 getSlotRes0();

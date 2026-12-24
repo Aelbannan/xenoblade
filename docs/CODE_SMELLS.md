@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 1722 |
 | extern "C" declarations (non-lbl_*, imports) | 535 |
 | extern "C" definitions (forced names) | 112 |
-| ad-hoc C++ `extern` declarations in `.cpp` | 123 |
+| ad-hoc C++ `extern` declarations in `.cpp` | 122 |
 | `self`/register-style params | 14 |
 | `void*` (params + locals) | 1512 |
 | raw pointer offset arithmetic | 44 |
@@ -66,9 +66,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14566 | 3407720 |
-| **clean** | 6133 | 1456652 |
-| accepted but dirty | 1101 | 463968 |
+| accepted | 14569 | 3413296 |
+| **clean** | 6136 | 1459464 |
+| accepted but dirty | 1101 | 466732 |
 | accepted, body unlocated | 7332 | 1487100 |
 
 - Clean TUs (every target clean): **83** / 712
@@ -79,7 +79,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 450 |
 | c-ptr-cast | 216 |
-| c-prim-ptr | 169 |
+| c-prim-ptr | 170 |
 | reint-cast | 148 |
 | extC-def | 96 |
 | ptr-to-int | 62 |
@@ -89,7 +89,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | extC-decl | 21 |
 | ptr-arith | 19 |
 | asm | 15 |
-| extCpp-decl | 12 |
+| extCpp-decl | 11 |
 | ptr-pun | 11 |
 | cpp-undef | 8 |
 | reg-local | 7 |
@@ -109,16 +109,16 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/CEquipItemBox.cpp | 17 | 10780 | 71 | 26648 |
 | src/kyoshin/cf/CfNandManager.cpp | 11 | 9240 | 21 | 3240 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
+| src/kyoshin/cfsys/CfObjectImplPc.cpp | 4 | 8636 | 15 | 10520 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 8 | 8308 | 13 | 6552 |
 | src/kyoshin/CItemBoxInfo.cpp | 2 | 8044 | 2 | 192 |
 | libs/monolib/src/lod/code_80468434.cpp | 13 | 8040 | 3 | 400 |
-| src/kyoshin/cf/CfGameManager.cpp | 24 | 7912 | 162 | 25676 |
+| src/kyoshin/cf/CfGameManager.cpp | 24 | 7912 | 163 | 27200 |
 | src/kyoshin/CCol6System.cpp | 16 | 7036 | 23 | 17616 |
 | src/kyoshin/CUICfManager.cpp | 20 | 6984 | 44 | 10316 |
 | src/kyoshin/CKizunagram.cpp | 5 | 6968 | 65 | 9972 |
 | src/kyoshin/code_80135FDC.cpp | 21 | 6264 | 86 | 18032 |
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 61 | 19300 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 8 | 6096 | 38 | 8728 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
@@ -626,7 +626,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfGimmickJump.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 0 | 0 | 4 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfGimmickLock.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickSaveOff.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickWarp.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -22379,7 +22379,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_cpp_decl": 1,
+  "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,

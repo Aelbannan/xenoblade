@@ -29,7 +29,6 @@ namespace cf {
     class CChainState {
     public:
         CChainState();
-        ~CChainState() {}
 
         void Tmr_Reset();
         void Tmr_Update();

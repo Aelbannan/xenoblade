@@ -1769,8 +1769,3 @@ int cf::CfGimmickObject::GimObjRefreshStepState() {
     field_74 &= ~0x80000400;
     return 0;
 }
-
-// absorb: removed for build fix
-
-// Trailing zero pad word rounding retail's 0x68-byte .sdata2 section.
-extern const float GimObjPoolTailZero = 0.0f;

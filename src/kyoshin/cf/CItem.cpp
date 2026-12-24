@@ -1258,7 +1258,7 @@ BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB) {
 // Read a u16 column value (string column +0xBD) for the given index.
 // The union keeps the call result on the stack (MWCC allocates unions in
 // memory); the returned halfword is the upper 16 bits (big-endian h[0]).
-u16 CItem_getKindFromFamily(int param) {
+u16 CItem_getKindFromFamily(u16 param) {
     BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", param);
     return tmp.h;
 }
@@ -1393,7 +1393,7 @@ static inline void CItem_bumpKindRanks() {
 }
 
 
-CItemData* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2) {
+CItemData* CItem_findOrCreateRec(u16 a, s16* pOut1, u32 b, u32* pOut2) {
     *pOut1 = -1;
     *pOut2 = 0;
     if (a == 0) return 0;
@@ -1453,7 +1453,7 @@ void cf::ItemImpl::setSkillValue(CItemData* item, u32 value) {}
 
 // Thunk: forwards to CItem_findOrCreateRec with two stack out-params and
 // returns its record (retail callers test and read the r3 result).
-CItemData* CItem_thunkAllocRecord(u32 a, u32 b) {
+CItemData* CItem_thunkAllocRecord(u16 a, u32 b) {
     s16 local1;
     u32 local2;
     return CItem_findOrCreateRec(a, &local1, b, &local2);

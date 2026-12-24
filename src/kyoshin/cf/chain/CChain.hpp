@@ -106,7 +106,6 @@ namespace cf {
             u8 field_11[3];  //0x11
             f32 field_14;    //0x14 chain gauge
         };
-        ~CChain(){}
         void CChain_ResetChainState();
         void chkActorList(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);

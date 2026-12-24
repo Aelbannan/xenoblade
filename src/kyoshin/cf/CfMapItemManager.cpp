@@ -21,10 +21,8 @@
 // on an already-aligned offset (MWCC 8-aligns size%8==0 objects).
 
 // .sdata: lottery column-name scratch keys (byte 3 rewritten per pick).
-__declspec(section ".sdata") __attribute__((used))
-char sMapItemIdScratchKey[8] = "itm?ID";
-__declspec(section ".sdata") __attribute__((used))
-char sMapItemPerScratchKey[8] = "itm?Per";
+char sMapItemIdScratchKey[] = "itm?ID";
+char sMapItemPerScratchKey[] = "itm?Per";
 
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -102,22 +100,14 @@ inline void CfMapItemManager::expireItem(CfMapItem* item) {
     }
 }
 
-// Count an empty slot down and place an item again when its time is up; a
-// failed placement tries again after a minute.
-inline void CfMapItemManager::tickRespawn(CfMapItem* item) {
-    f32 delta = CfRes_getScene()->getFrameDelta();
-    if (item->field_10_f > 0.0f) {
-        item->field_10_f -= delta;
-    } else {
-        item->field_10_f = 0.0f;
-        if (CfMapItemManager::placeItem(item->mRow, item) == 0) {
-            item->field_10_f = 3600.0f;
-        }
-    }
-}
-
 // Column-name scratch keys and sdata2 constants used by placeMapItemPick.
 // (sMapItemIdScratchKey is defined at the top of this TU.)
+
+// name-guess: a u16 column of the item table. Retail masks the value again where it is tested, as it does for the
+// result of an inlined u16 function.
+static inline u16 getItemColumn16(BdatHeader* table, const char* column, u32 row) {
+    return getBdatStringColumnValue(table, column, row).h;
+}
 
 int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 
@@ -142,8 +132,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
     BdatValue cellFlag = getBdatStringColumnValue(table, "snap", row);
     u8 flag = cellFlag.b;
 
-    BdatValue cellSel = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
-    u16 weight = cellSel.h;
+    u16 weight = getItemColumn16(table, sMapItemIdScratchKey, row);
 
     buf->mPick = pick;
     buf->mFloating = 0;
@@ -151,8 +140,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
     if (weight == 0) {
         // No weight for this pick: fall back to the plain itm1Per column.
         sMapItemIdScratchKey[3] = '1';
-        BdatValue firstSel = getBdatStringColumnValue(table, sMapItemIdScratchKey, row);
-        weight = firstSel.h;
+        weight = getItemColumn16(table, sMapItemIdScratchKey, row);
         if (weight != 0) {
             buf->mPick = 0;
         }
@@ -343,6 +331,23 @@ void CfValueItemManager::collectItems() {
 void CfMapItemManager::setItemEnable(u32 enable) {
     ClearMenu_GetGlobal10()->SetEnableBit0(enable);
 }
+
+// Count an empty slot down and place an item again when its time is up; a
+// failed placement tries again after a minute.
+// An ordinary member that the linker stripped from retail: its 3600.0f stands before updateMapItems' own constants
+// in the pool, which an inline member does not give.
+void CfMapItemManager::tickRespawn(CfMapItem* item) {
+    f32 delta = CfRes_getScene()->getFrameDelta();
+    if (item->field_10_f > 0.0f) {
+        item->field_10_f -= delta;
+    } else {
+        item->field_10_f = 0.0f;
+        if (CfMapItemManager::placeItem(item->mRow, item) == 0) {
+            item->field_10_f = 3600.0f;
+        }
+    }
+}
+
 
 // updateMapItems - per-frame map item update.  Walks every collected item,
 // ticks respawn timers, evaluates bdat gating columns (area / clock / story /

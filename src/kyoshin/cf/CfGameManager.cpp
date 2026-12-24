@@ -1086,6 +1086,43 @@ u32 gmJoinArtsPointTable[14] = {
     0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
 };
 
+// name-guess: start the battle theme `name`, unless a theme of a higher rank is playing.
+static inline void playBattleBgm(const char* name) {
+    bool play;
+    const char* playing;
+    const char* wanted;
+    s32 playingRank;
+    wanted = name;
+    playing = MenuSnd_GetNameBufB_9C34();
+    s32 wantedRank = 0;
+    for (u32 i = 0; i < 21; i++) {
+        if (strncmp(gmBattleBgmRankTable[i].name, wanted, 3) == 0) {
+            wantedRank = gmBattleBgmRankTable[i].rank;
+            break;
+        }
+    }
+    play = false;
+    if (MenuSnd_IsSlotFree_9BF4(1) == 0) {
+        playingRank = 0;
+        if (playing != nullptr) {
+            for (u32 i = 0; i < 21; i++) {
+                if (strncmp(gmBattleBgmRankTable[i].name, playing, 3) == 0) {
+                    playingRank = gmBattleBgmRankTable[i].rank;
+                    break;
+                }
+            }
+        }
+        if (wantedRank >= playingRank && strcmp(playing, wanted) != 0) {
+            play = true;
+        }
+    } else {
+        play = true;
+    }
+    if (play) {
+        MenuSnd_SetBGM_89034(wanted, 1, 0.0f, 1.0f);
+    }
+}
+
 // cf::CfGameManager::func_8007D1A0 - per-frame battle BGM selection: picks
 // the battle theme for the strongest enemy class in the fight (unique
 // monsters get their "e" event themes), falls back to the per-area field
@@ -1132,11 +1169,7 @@ void cf::CfGameManager::func_8007D1A0() {
             gmTransitionIndex = first;
         }
 
-        s32 hasEnemy = 1;
-        if (battle->findActorByKind(2) == 0 &&
-            battle->findActorByKind(3) == 0) {
-            hasEnemy = 0;
-        }
+        bool hasEnemy = battle->findActorByKind(2) != 0 || battle->findActorByKind(3) != 0;
         s32 kind4 = battle->findActorByKind(4);
         s32 kind5 = battle->findActorByKind(5);
         s32 kind6 = battle->findActorByKind(6);
@@ -1214,35 +1247,7 @@ void cf::CfGameManager::func_8007D1A0() {
             name.format("b%02d_loop", bgm);
         }
 
-        const char* wanted = name.c_str();
-        const char* playing = MenuSnd_GetNameBufB_9C34();
-        s32 wantedRank = 0;
-        for (u32 i = 0; i < 21; i++) {
-            if (strncmp(gmBattleBgmRankTable[i].name, wanted, 3) == 0) {
-                wantedRank = gmBattleBgmRankTable[i].rank;
-                break;
-            }
-        }
-        s32 play = 0;
-        if (MenuSnd_IsSlotFree_9BF4(1) == 0) {
-            s32 playingRank = 0;
-            if (playing != nullptr) {
-                for (u32 i = 0; i < 21; i++) {
-                    if (strncmp(gmBattleBgmRankTable[i].name, playing, 3) == 0) {
-                        playingRank = gmBattleBgmRankTable[i].rank;
-                        break;
-                    }
-                }
-            }
-            if (wantedRank >= playingRank && strcmp(playing, wanted) != 0) {
-                play = 1;
-            }
-        } else {
-            play = 1;
-        }
-        if (play != 0) {
-            MenuSnd_SetBGM_89034(wanted, 1, 0.0f, 1.0f);
-        }
+        playBattleBgm(name.c_str());
     } else if (enemyCount == 0 && gmTransitionCounter != 0) {
         gmGameStateFlag5C = 1;
         gmFloat68 = 45.0f;
@@ -1805,7 +1810,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(charId);
     int gemSlot = 0;
     for (int slot = 0; slot <= 5; ++slot) {
-        u16 row = entry->field_02[static_cast<u16>(slot)];
+        u16 row = entry->getSlotRowId(slot);
         u32 kind = 0;
         switch (static_cast<u32>(slot)) {
         case 0: kind = 4; break;

@@ -14,7 +14,6 @@ namespace cf{
     class CSuddenCommu : public IObjectInfo {
     public:
         CSuddenCommu();
-        virtual ~CSuddenCommu(){}
         virtual void releaseEffect(CfObjectEff* eff);
 
         //0x0: vtable

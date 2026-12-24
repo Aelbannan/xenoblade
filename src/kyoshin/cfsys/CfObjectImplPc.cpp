@@ -564,6 +564,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
 // replays the landing sound for battle state 4.
 void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* reqParam)
 {
+    cf::CActorParam_UnkStruct1* res;
+    cf::CAttackParam* sub;
     CfObjectImplMove::dispatchRequest(src, reqParam);
     if (src != mDriver->mTarget[0]) {
         return;
@@ -580,7 +582,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     break;
                 }
                 // State machine must sit in states 7..9 and no cancel flags set.
-                cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
+                res = mActor->CActorParam_getBattleStats();
                 if ((s32)mActor->CActorParam_getBattleStats()->unk48 < 7) {
                     break;
                 }
@@ -814,8 +816,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if (mActor->unk8C_3 != 4) {
         return;
     }
-    cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getBattleStats();
-    cf::CAttackParam* sub = res->unk50;
+    res = mActor->CActorParam_getBattleStats();
+    sub = res->unk50;
     cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->unk8C_3)->equip.getStats(5);
     if (info->field_1C != 0) {
         return;

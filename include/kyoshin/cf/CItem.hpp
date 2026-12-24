@@ -38,7 +38,7 @@
 
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
 s32 CItem_rebuildBoxTables();
-u16 CItem_getKindFromFamily(int param);
+u16 CItem_getKindFromFamily(u16 param);
 void CItemBlock_clearSlotCnt();
 
 // Per-category name tables indexed by (itemWord >> 7) & 7.

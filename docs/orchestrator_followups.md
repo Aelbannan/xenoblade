@@ -7765,3 +7765,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   CScnEffectActNw4r with code_8049F680). No header for the BTA internals.
 - Checkpoint's `sdata2-prefix` counts a finished unit in full. It read the unlinked object, where CCur and CfObjectPoint still hold the constants of their stripped functions, and reported
   a loss that is not in the image. `linked-image-gate` compares those bytes with retail in the same checkpoint. Open units are measured as before.
+
+## 2026-12-24: item ids, constant order, destructors (w4 201-208)
+
+- CfObjectImplPc is finished. CActParamData follows retail's order. CBattleManager has retail's order since three hand-written empty destructors are implicit ones.
+- The item functions take the id as u16: retail masks it at the callers. `CfObjectEne::GetField45C6() const` replaces the const local noted in doubt for batch 35.
+- Rule: a constant of an inlined helper that stands in the pool before the caller's first constant means an ordinary function defined right before the caller, which the linker dropped
+  (`tickRespawn`). Rule: `x = 1; if (!a && !b) x = 0;` in retail is `bool x = a || b;`. Rule: an extra mask on a u16 local means the result of an inlined u16 function.
+- GimObjPoolTailZero was not in retail: the split was 4 bytes too long.
+- In doubt: `playBattleBgm` (one call site, 21 rows off without it), `const u16 group` in FindActorForFileEvent. Guessed names: getSlotRowId, getItemColumn16.
+- Leads: CMenuEnemyState, CMenuArtsSelect and CtrlObjectParam only need plain moves for retail's order.

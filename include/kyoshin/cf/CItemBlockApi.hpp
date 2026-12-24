@@ -39,8 +39,8 @@ CItemData* CItem_kindPtr(u32 kind, s16 idx);
 // kind/row sub-ids into outA/outB.
 BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB);
 u32 CItem_sumFamilyByte6(u32 family);
-CItemData* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2);
-CItemData* CItem_thunkAllocRecord(u32 a, u32 b);
+CItemData* CItem_findOrCreateRec(u16 a, s16* pOut1, u32 b, u32* pOut2);
+CItemData* CItem_thunkAllocRecord(u16 a, u32 b);
 // Locate the record whose family id matches (null when none).
 CItemData* CItem_findRecByFamily(u32 family);
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);

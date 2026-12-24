@@ -383,7 +383,7 @@ namespace cf {
         // this tail and points the CBattleState slots at @8@ thunks).
         virtual void* CObjectParam_getParamPtr();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
         virtual CfObjectActor* CBattleState_getOwner();   //0x9C (base returns NULL; actors return self)
-        virtual void* CBattleState_callOwnerObject();   //0xA0
+        virtual const CfObjectActor* CBattleState_getOwner() const;   //0xA0
         virtual void CActorParam_resetArtsStatus(CtrlObjectParamEntry* arts);   //0xA4
         virtual void CActorParam_commitArtsStatus(int flag);   //0xA8
         virtual void CActorParam_UnkVirtualFunc6(int val);   //0xAC
@@ -529,9 +529,9 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_resetAllGaugeEntries(); //0x2CC
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
         virtual CActorParam_UnkStruct5* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
-        virtual void* CActorParam_UnkVirtualFunc145(unsigned long idx); //0x2D8
-        virtual void CActorParam_UnkVirtualFunc146(const CActorParamHateTable* table); //0x2DC: copy a whole hate table into unk1928
-        virtual CActorParamHateTable* CActorParam_UnkVirtualFunc147(); //0x2E0
+        virtual CActorParam_UnkStruct5* CActorParam_getHateTable(unsigned long idx); //0x2D8: one entry (retail emits it next to its overload at 0x2E0)
+        virtual void CActorParam_setHateTable(const CActorParamHateTable* table); //0x2DC: copies the whole table into unk1928
+        virtual CActorParamHateTable* CActorParam_getHateTable(); //0x2E0
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
         virtual u32 CActorParam_findMaxGaugeEntry(); //0x2E8: actor id with the highest hate
         virtual u32 CActorParam_findMinGaugeEntry(); //0x2EC: actor id with the lowest hate
@@ -789,3 +789,208 @@ inline cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSet() { return &mArtsSe
 cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
+
+// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc181(u32 val) { this->unk2A80 = val; }
+inline int cf::CActorParam::CActorParam_UnkVirtualFunc178() { return 0; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc173() {}
+inline u32 cf::CActorParam::CActorParam_UnkVirtualFunc172() { return this->unk3370; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc171() { return this->unk1630; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc170() {
+    // ml::pi declared (const form) in CfObjectEne.hpp / CChain.hpp
+    return ml::pi - this->unk1630;
+}
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc169() { return this->unk1630; }
+inline u16* cf::CActorParam::CActorParam_getActorModeFlags() { return &this->unk164A; }
+inline u16* cf::CActorParam::CActorParam_UnkVirtualFunc163() { return &this->unk1648; }
+inline u32 cf::CActorParam::CActorParam_UnkVirtualFunc162() { return this->unk336C; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc161(u32 val) { this->unk336C = val; }
+inline const CTensionGauge* cf::CActorParam::CActorParam_getTensionGauge() const { return &this->mTension; }
+// us-800b04d0: zeroes the 8-entry CActorParam_UnkStruct5 array at 0x1928.
+// Retail is fully unrolled (48 straight stores: the u32 slot then the five
+// floats, in the init() order unk14/unk4/unk0/unkC/unk8/unk10 per entry), so
+// the 8 explicit init() calls are kept instead of a counted loop.
+inline void cf::CActorParam::CActorParam_resetGaugeEntries() {
+    this->unk1928.mEntries[0].init();
+    this->unk1928.mEntries[1].init();
+    this->unk1928.mEntries[2].init();
+    this->unk1928.mEntries[3].init();
+    this->unk1928.mEntries[4].init();
+    this->unk1928.mEntries[5].init();
+    this->unk1928.mEntries[6].init();
+    this->unk1928.mEntries[7].init();
+}
+// us-800b059c: block-copies a whole 8-entry hate table into unk1928
+// (retail counted lwzu/stwu loop, 0xC0 bytes from table+0).
+inline void cf::CActorParam::CActorParam_setHateTable(const cf::CActorParamHateTable* table) {
+    this->unk1928 = *table;
+}
+inline cf::CActorParam_UnkStruct5* cf::CActorParam::CActorParam_getHateTable(unsigned long idx) {
+    return &this->unk1928.mEntries[idx];
+}
+inline cf::CActorParamHateTable* cf::CActorParam::CActorParam_getHateTable() { return &this->unk1928; }
+inline u32 cf::CActorParam::CActorParam_UnkVirtualFunc139() { return this->unk2A80; }
+inline void cf::CActorParam::CActorParam_resetStatsSlot() {
+    this->unk3354 = 0;
+}
+inline int cf::CActorParam::CActorParam_getStatsSlot() {
+    return this->unk3354;
+}
+inline cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getStagingStats() { return &this->unk31DC; }
+inline cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getStatsEntry(int index) { return &this->unk2A84[index]; }
+inline cf::CActorParamStatusTable* cf::CActorParam::CActorParam_UnkVirtualFunc128() { return this->unk15E0; }
+inline cf::CAttackSet* cf::CActorParam::CActorParam_getAtkSetBlock() { return &this->mAttackSet; }
+// us-800b0620: CActorParam::copyAtkSetBlock (virtual +0x280): the implicit
+// CAttackSet::operator= (header block, then each CAttackParam memberwise:
+// FixStr name, typed fields, vptr skipped).
+inline void cf::CActorParam::CActorParam_copyAtkSetBlock(const cf::CAttackSet* src) {
+    this->mAttackSet = *src;
+}
+inline cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSetBlock() { return &this->mArtsSet; }
+// us-800b07e8: CActorParam::copyArtsSetBlock (virtual +0x274): the implicit
+// CArtsSet::operator= (_sArtsSet header, then the 24 CArtsParam records).
+inline void cf::CActorParam::CActorParam_copyArtsSetBlock(const cf::CArtsSet* src) {
+    this->mArtsSet = *src;
+}
+inline int cf::CActorParam::CActorParam_UnkVirtualFunc111() {
+    return this->unk17E4.field_58;
+}
+inline u32 cf::CActorParam::CActorParam_UnkVirtualFunc110() {
+    return this->unk17E4.field_57;
+}
+inline u32 cf::CActorParam::CActorParam_UnkVirtualFunc109() {
+    return this->unk17E4.field_56;
+}
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc108(u8 val) {
+    this->unk17E4.field_57 = val;
+}
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc107(u8 val) {
+    this->unk17E4.field_56 = val;
+}
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc105(float val) { this->unk15FC = val; }
+inline float* cf::CActorParam::CActorParam_UnkVirtualFunc104() { return &this->unk15FC; }
+inline void cf::CActorParam::CActorParam_refreshBattleAction() {
+    this->unk15FC = 0.0f;
+}
+inline cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_getBonusStats() { return &this->unk18D4; }
+inline cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getBaseStats() { return &this->unk185C; }
+inline cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_UnkVirtualFunc99() { return &this->unk17E4; }
+inline cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_UnkVirtualFunc97() { return &this->unk1792; }
+inline cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_getArtsSyncBlock() { return &this->unk1740; }
+inline cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getStatusSyncBlock() { return &this->unk16C8; }
+inline cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_UnkVirtualFunc93() { return &this->unk1650; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc92(const cf::CActorParam_UnkStruct3* src) {
+    this->unk1650 = *src;
+}
+// us-800b0be0: retail symbol is Fv; the real ABI passes (self, val, argA, argB).
+// Forwards to Unk82(val) / Unk90(argA), then the +0x15E0 sub-object to
+// CActorParamStatusTable::AddRowSp when present (flag = argB).
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc88(u32 val, u32 argA, u32 argB) {
+    this->CActorParam_addSpentCurrency(val);
+    this->CActorParam_addSecondCurrency(argA);
+    cf::CActorParamStatusTable* table = this->unk15E0;
+    if (table != NULL) {
+        table->AddRowSp(table->field_0x89C, argB);
+    }
+}
+inline u32 cf::CActorParam::CActorParam_getTotalCurrency() { return this->unk1600 + this->unk1604; }
+inline float* cf::CActorParam::CActorParam_UnkVirtualFunc80() { return &this->unk17E4.field_50; }
+inline float* cf::CActorParam::CActorParam_UnkVirtualFunc79() { return &this->unk17E4.field_48; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc78(float val) { this->unk17E4.field_50 = val; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc77(float val) { this->unk17E4.field_48 = val; }
+inline f32* cf::CActorParam::CActorParam_UnkVirtualFunc75() { return &this->unk17E4.field_44; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc73(float val) { this->unk17E4.field_44 = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc72() { return this->unk17E4.field_40; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc71(float val) { this->unk17E4.field_40 = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc69() { return this->unk1618; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc66() { return this->unk1610; }
+inline int cf::CActorParam::CActorParam_getSecondGaugeMax() { return this->unk1616; }
+inline int cf::CActorParam::CActorParam_getSecondGauge() { return this->unk1614; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc59(int val) { this->unk1614 = val; }
+inline int cf::CActorParam::CActorParam_getGaugeMax() { return this->unk160E; }
+inline int cf::CActorParam::CActorParam_getGauge() { return this->unk160C; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc53(int val) { this->unk160C = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc51() { return this->unk17E4.field_0C / this->unk17E4.field_18; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc50() { return this->unk17E4.field_18; }
+inline float cf::CActorParam::CActorParam_getArtsGauge() { return this->unk17E4.field_0C; }
+inline void cf::CActorParam::CActorParam_setTensionPoints(float val) { this->unk17E4.field_0C = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc45() { return this->unk17E4.field_08 / this->unk17E4.field_14; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc44() { return this->unk17E4.field_14; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc43() { return this->unk17E4.field_08; }
+// us-800b0d38: add amount to the 0x17EC gauge and clamp into
+// [0.0f, field_0x17F8]. Same arg-reuse pattern as Func31
+// (lfs f2,cur; lfs f0,min; fadds f1,f2,f1; lfs f2,max; stfs f1); the upper
+// compare is against the max local (fcmpo f1,f2; blelr stores max when the
+// value exceeds it or is unordered).
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc42(float amount) {
+    float min = 0.0f;
+    float cur = this->unk17E4.field_08;
+    float sum = cur + amount;
+    float max = this->unk17E4.field_14;
+    this->unk17E4.field_08 = sum;
+    if (sum < min)
+        this->unk17E4.field_08 = min;
+    else if (sum > max)
+        this->unk17E4.field_08 = max;
+}
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc41(float val) { this->unk17E4.field_08 = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc39() { return this->unk17E4.field_04 / this->unk17E4.field_10; }
+// us-800b0d84: retail symbol is Fv; the real ABI passes (self, val). Scales
+// val by the gauge field at 0x17F4 and tail-dispatches vtable slot +0x11C
+// (CActorParam_addHp).
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc36(float val) {
+    this->CActorParam_addHp(this->unk17E4.field_10 * val);
+}
+// us-800b0d9c: virtual slot +0x11C. Adds amount to the 0x17E8 gauge, stores
+// it, rounds to the nearest int (half away from zero: (s32)(v +/- 0.5) via the
+// fctiwz + s32->f32 magic pair), floors sub-1.0 results back to 0.0f, then
+// clamps into [0.0f, 0x17F4].
+// Same rounding tail as CActorParam_applyDamage (CfObjectActor.cpp).
+inline void cf::CActorParam::CActorParam_addHp(float amount) {
+    float v = this->unk17E4.field_04 + amount;
+    this->unk17E4.field_04 = v;
+    double round;
+    if (v > 0.0f) {
+        round = 0.5;
+    } else {
+        round = -0.5;
+    }
+    v = (float)(s32)((double)v + round);
+    this->unk17E4.field_04 = v;
+    if (v < 1.0f) {
+        this->unk17E4.field_04 = 0.0f;
+    }
+    v = this->unk17E4.field_04;
+    float max = this->unk17E4.field_10;
+    if (v < 0.0f) {
+        this->unk17E4.field_04 = 0.0f;
+    } else if (v > max) {
+        this->unk17E4.field_04 = max;
+    }
+}
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc32() { return this->unk1650.field_10; }
+// us-800b0e40: add amount to the 0x1660 gauge and clamp at the 0.0f floor
+// Retail emits lfs f2,cur; lfs f0,lbl(0.0f);
+// fadds f1,f2,f1; stfs f1 - the floor stays in f0 and the accumulated value
+// reuses the arg register. The else-if is the retail dev's always-false
+// `amount > amount` guard: fcmpo cr0,f1,f1 / blelr over a redundant store
+// (bclr 4,1 = branch when NOT GT keeps the tail-return shape).
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc31(float amount) {
+    float min = 0.0f;
+    float cur = this->unk1650.field_10;
+    amount = cur + amount;
+    this->unk1650.field_10 = amount;
+    if (amount < min)
+        this->unk1650.field_10 = min;
+    else if (amount > amount)
+        this->unk1650.field_10 = amount;
+}
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc30(float val) { this->unk1650.field_10 = val; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc28(u32 val) { this->unk17E4.field_00 += val; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc27(u32 val) { this->unk17E4.field_00 = val; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc25(u32 val) { this->unk1650.field_00 += val; }
+inline void cf::CActorParam::CActorParam_UnkVirtualFunc24(u32 val) { this->unk1650.field_00 = val; }
+inline float cf::CActorParam::CActorParam_UnkVirtualFunc17() { return this->unk15F8; }
+inline u8 cf::CActorParam::CActorParam_UnkVirtualFunc15() {
+    return this->unk15F4[0];
+}

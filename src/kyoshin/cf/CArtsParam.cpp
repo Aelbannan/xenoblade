@@ -308,7 +308,7 @@ extern int getEffectBankByte();
 // ---------------------------------------------------------------------------
 int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
     int result = 0;
-    cf::CfObjectActor* owner = (cf::CfObjectActor*)actor->CBattleState_callOwnerObject();
+    cf::CfObjectActor* owner = (cf::CfObjectActor*)static_cast<const cf::CfObjectActor*>(actor)->CBattleState_getOwner();
     if (param->mName.empty()) return 1;
     if (actor == 0) return 0xfff;
 
@@ -598,7 +598,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
 }
 
 // cf::CActorParam base virtual (retail: li r3,0; blr)
-void* cf::CActorParam::CBattleState_callOwnerObject() { return 0; }
+const cf::CfObjectActor* cf::CActorParam::CBattleState_getOwner() const { return 0; }
 
 // ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.

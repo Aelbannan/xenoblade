@@ -82,7 +82,7 @@ namespace cf {
         // 0x10 shares its name with CObjectParam's +0x40 slot so the one
         // CfObjectActor override serves both bases.
         virtual CfObjectActor* CBattleState_getOwner();  //0x8 (base: null; actors return the container)
-        virtual void* CBattleState_callOwnerObject();  //0xC
+        virtual const CfObjectActor* CBattleState_getOwner() const;  //0xC
         virtual void* CObjectParam_getParamPtr();  //0x10 (owner name pointer)
         virtual void CBattleState_setBattleParam(int val);  //0x14 - takes int 0x35 in CtrlObjectParam (retail li r4,0x35)
         virtual void CBattleState_enterStatusEntry(CBattleStateEntry* entry);  //0x18: full enter-status pipeline (state machine + slot scan + copy)
@@ -147,3 +147,29 @@ namespace cf {
 bool isBattleStatusKind0(int value);
 bool isBattleEventKind3(int value);
 int isArtsUsable(u32 id, u32 flag);
+
+// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+inline void* cf::CBattleState::CBattleState_getStagingRecord(unsigned long index) {
+    return &this->unk152C.entries[index];
+}
+inline cf::CBattleStateArtsTable* cf::CBattleState::CBattleState_getStatusBlock() { return &this->unk152C; }
+inline cf::CBattleStateEntryList* cf::CBattleState::CBattleState_getEntryArray() { return &this->mStatus; }
+// us-800b0404: retail copies 0x1520 bytes (0x2a4 * 8) from src to this->mStatus.entries
+// (offset 0x8) with a counted lwzu/stwu loop - full struct assignment of the
+// 0x1520-byte block at CBattleState+0x8.
+inline void cf::CBattleState::CBattleState_copyStatusEntries(const cf::CBattleStateEntryList* src) {
+    mStatus = *src;
+}
+inline cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusEntry(int index) {
+    return this->CBattleState_readStatusSlot(index);
+}
+inline cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEventEntry(int index) {
+    return this->CBattleState_getEventSlot(index);
+}
+inline cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusEntry(int index) {
+    return this->CBattleState_fetchStatusSlot(index);
+}
+// UVF13 is Fi; keep r4 live into the callee (0x10-byte bctr).
+inline cf::CBattleStateEntry* cf::CBattleState::CBattleState_getEntryByIndex(int index) {
+    return this->CBattleState_getStatusSlot(index);
+}

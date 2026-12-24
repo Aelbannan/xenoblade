@@ -859,4 +859,4 @@ int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
 
 void* cf::CBattleState::CObjectParam_getParamPtr() { return &sBattleStateParamBlock; }
 
-void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
+const cf::CfObjectActor* cf::CBattleState::CBattleState_getOwner() const { return 0; }

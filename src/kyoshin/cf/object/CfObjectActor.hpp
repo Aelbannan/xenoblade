@@ -73,13 +73,17 @@ namespace cf {
             return testActorStatus(this, &state, mask);
         }
 
+        // name-guess: number of the running action (1-based, 0 for none). Retail reads it through
+        // this accessor: dispatchPadAction has its registers only with the call.
+        s32 getActionNo() { return CActorParam_getBattleStats()->unk48; }
+
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
         int CharVoiceMan_TryPlayCharVoice();
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void* CObjectParam_getParamPtr();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
         virtual CfObjectActor* CBattleState_getOwner() { return this; } //0x9C
-        virtual void* CBattleState_callOwnerObject() { return this; }  //0xA0
+        virtual const CfObjectActor* CBattleState_getOwner() const { return this; } //0xA0
         virtual void CActorParam_UnkVirtualFunc6(int val);   //0xAC (resetActorState)
         virtual void CActorParam_setScale(float val);   //0xE8
         virtual float CActorParam_getScale();           //0xF0

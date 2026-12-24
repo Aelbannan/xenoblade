@@ -475,12 +475,12 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
 // 0x800956C0: store the action-setup fields, then dispatch: a zero action id
 // arms the movement sub-object (CtrlMoveNpc at +0x30), anything else runs
 // the generic action setup.
-void cf::CtrlNpc::setupAction(const ml::CVec3* vec, int val, f32 scale, f32 paramB) {
+void cf::CtrlNpc::setupAction(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) {
     this->field_C0 = 6;
-    this->mActC6.mAction = val;
+    this->mActC6.mAction = run;
     this->mEndHeading = paramB;
     this->mBusyState = 1;
-    if (val != 0)
+    if (run)
         this->setupMoveAction(vec, scale, paramB);
     else
         beginNpcMove(&this->mMove, vec, scale, paramB);

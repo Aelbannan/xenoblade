@@ -200,3 +200,9 @@ void CfModel_ReattachTrg(cf::CfObjectModel* model);
 // any of the +0x64 move-kind bits is set, else null.
 namespace cf { class CfObjectMove; }
 cf::CfObjectMove* func_800BBC0C(cf::CfObject* object);
+
+// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+inline u32 cf::CfObjectModel::CfObjectModel_getModelVisible() { return (this->mFlags68 >> 21) & 0x1u; }
+inline u32 cf::CfObjectModel::CfObjectModel_getBindSource() { return (u32)this->field_B4; }
+inline float cf::CfObjectModel::CfObjectModel_getModelRate() { return this->mMoveRates.z; }
+inline float cf::CfObjectModel::CfObjectModel_getModelFloatA8() { return this->mMoveRates.y; }

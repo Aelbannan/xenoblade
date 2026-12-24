@@ -314,36 +314,28 @@ static s32 sfadxt_GetFmt(SfdHandle* self, s32* numChan, s32* sfreq) {
     return 0;
 }
 
-/* Bytes of buf up to size before the end code */
-static s32 sfadxt_CountBlk(u8* buf, s32 size, s32* endcode) {
-    s32 pos;
-    s32 endSiz;
-
-    *endcode = 0;
-    for (pos = 0; pos < size; pos += SFADXT_BLK_SIZ) {
-        if (ADXT_IsEndcode(buf, SFADXT_BLK_SIZ, &endSiz)) {
-            *endcode = 1;
-            break;
-        }
-        buf += SFADXT_BLK_SIZ;
-    }
-    return pos;
-}
-
 /* Stream handler: cuts blocks or inserts silence until the audio starts at the
  * time the video does */
 void sfadxt_AdjustSync(SfdHandle* self, u8* buf, s32 size, s32* used) {
-    s32 audio;
-    SfdAdxtInf* w;
-    s32 sfreq;
+    s32 lim;
+    s32 frmSiz;
+    u8* p;
+    s32 num;
+    s32 rest;
+    s32 ins;
+    s32 numFrm;
     s32 cut;
+    s32 endcode;
     s32 endSiz;
+    s32 diff;
+    s32 sfreq;
+    SfdTim* tim = &self->tim;
     s32 video;
     s32 fixed;
     s32 numChan;
-    s32 diff;
-    SfdTim* tim = &self->tim;
-    s32 endcode;
+    s32 audio;
+    SfdAdxtInf* w;
+    s32 blkEnd;
 
     *used = 0;
     w = self->trn[3].hdr;
@@ -369,15 +361,26 @@ void sfadxt_AdjustSync(SfdHandle* self, u8* buf, s32 size, s32* used) {
     cut = 0;
     diff = video - audio - w->silenceSmpl;
     if (diff >= 0) {
-        s32 frmSiz = numChan * SFADXT_BLK_SIZ;
-        s32 rest = diff / SFADXT_BLK_SMPL * frmSiz;
+        frmSiz = numChan * SFADXT_BLK_SIZ;
+        rest = diff / SFADXT_BLK_SMPL * frmSiz;
 
         endcode = 0;
         if (rest > 0) {
-            s32 numFrm = size / frmSiz;
-            s32 lim = (numFrm * frmSiz < rest) ? numFrm * frmSiz : rest;
+            numFrm = size / frmSiz;
+            lim = rest;
+            if (numFrm * frmSiz < rest) {
+                lim = numFrm * frmSiz;
+            }
 
-            cut = sfadxt_CountBlk(buf, lim, &endcode);
+            p = buf;
+            endcode = 0;
+            for (cut = 0; cut < lim; cut += SFADXT_BLK_SIZ) {
+                if (ADXT_IsEndcode(p, SFADXT_BLK_SIZ, &blkEnd)) {
+                    endcode = 1;
+                    break;
+                }
+                p += SFADXT_BLK_SIZ;
+            }
             rest -= lim;
             w->silenceSmpl += cut / frmSiz * SFADXT_BLK_SMPL;
         }
@@ -389,10 +392,10 @@ void sfadxt_AdjustSync(SfdHandle* self, u8* buf, s32 size, s32* used) {
             SFSET_SetCond(self, 6, 0);
         }
     } else if (fixed != 0) {
-        s32 num = -diff / SFADXT_BLK_SMPL * SFADXT_BLK_SMPL;
+        num = -diff / SFADXT_BLK_SMPL * SFADXT_BLK_SMPL;
 
         if (num > 0) {
-            s32 ins = ADXT_InsertSilence(((SfdAdxtInf*)self->trn[3].hdr)->adxt, numChan, num);
+            ins = ADXT_InsertSilence(((SfdAdxtInf*)self->trn[3].hdr)->adxt, numChan, num);
 
             num -= ins;
             w->silenceSmpl -= ins;

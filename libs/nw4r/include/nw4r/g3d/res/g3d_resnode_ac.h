@@ -81,11 +81,7 @@ public:
 
 
         NW4R_ASSERT(IsValid());
-        if (IsValid()) {
-            return ptr()->mtxID;
-        }
-
-        return 0;
+        return IsValid() ? ptr()->mtxID : 0;
     }
 
     const char* GetName() const {

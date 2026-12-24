@@ -1524,17 +1524,6 @@ void cf::CtrlAct::aimNearestFoe() {
 // player position vs the 0x30 position block, then pick the facing-state
 // table (kind 6/5) for the 0x48 base angle, wrap both deltas into (-pi, pi]
 // and latch the chosen delta's sign into the 0x58 angle-state bits.
-static inline f32 absAngle(f32 x) {
-    if (x < 0.0f) {
-        x *= -1.0f;
-    }
-    return x;
-}
-static inline f32 wrapAngle(f32 x) {
-    while (ml::pi <= x) x -= ml::tau;
-    while (x < -ml::pi) x += ml::tau;
-    return x;
-}
 // Turns to whichever of the two candidate angles is nearer.
 void cf::CtrlAct::snapFacingAng() {
     ml::CVec3 d = *this->mPlayer->CfObject_getPosVector() - this->mPos30;
@@ -1548,13 +1537,25 @@ void cf::CtrlAct::snapFacingAng() {
         a = this->mField48 + gCtrlActFacingAngles[0];
         b = this->mField48 + gCtrlActFacingAngles[1];
     }
-    a = wrapAngle(a);
-    b = wrapAngle(b);
+    while (ml::pi <= a) a -= ml::tau;
+    while (a < -ml::pi) a += ml::tau;
+    while (ml::pi <= b) b -= ml::tau;
+    while (b < -ml::pi) b += ml::tau;
     a = heading - a;
-    a = wrapAngle(a);
+    while (ml::pi <= a) a -= ml::tau;
+    while (a < -ml::pi) a += ml::tau;
     b = heading - b;
-    b = wrapAngle(b);
-    f32 delta = absAngle(a) < absAngle(b) ? a : b;
+    while (ml::pi <= b) b -= ml::tau;
+    while (b < -ml::pi) b += ml::tau;
+    f32 absA = a;
+    if (absA < 0.0f) {
+        absA *= -1.0f;
+    }
+    f32 absB = b;
+    if (absB < 0.0f) {
+        absB *= -1.0f;
+    }
+    f32 delta = absA < absB ? a : b;
     if (delta >= 0.0f) {
         this->mFlags58.mAngleState = 0;
     } else {
@@ -1760,7 +1761,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         if (this->mField74 & 0x180) {
             this->mField7B++;
             if (this->mField7B >= 30 && (this->mField7B & 0xf) == 15) {
-                if (sEneColiProbe->sweepSegNodes(this->mPlayer->getColi(), &(this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f)), 0, 0) != 0) {
+                if (sEneColiProbe->sweepSegNodes(this->mPlayer->getColi(), this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
                     this->mField7B = 120;
                 }
             }
@@ -1796,7 +1797,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                 ml::CVec3 from(this->mPlayer->CfObject_getPosVector()->x, 1.0f + this->mPlayer->CfObject_getPosVector()->y,
                                this->mPlayer->CfObject_getPosVector()->z);
                 ml::CVec3 to = from + dir * 5.0f;
-                if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, &from, &to, 0, 0, 0) == 0 &&
+                if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, from, to, 0, 0, 0) == 0 &&
                     this->probeTargetReset(&to, 1) != 0) {
                     this->mField74 &= ~0x200;
                     this->mField74 |= 0x100;
@@ -1829,12 +1830,12 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         ml::CVec3 from(this->mPlayer->CfObject_getPosVector()->x, 1.0f + this->mPlayer->CfObject_getPosVector()->y,
                        this->mPlayer->CfObject_getPosVector()->z);
         bool blocked = false;
-        if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, &from, &(from + dir * 2.0f), 0, 0, 0) != 0) {
+        if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, 0) != 0) {
             blocked = true;
         } else {
             f32 length = (this->mField74 & 0x400) ? 1.2f : 1.6f;
             from.y += 0.5f;
-            if (sEneColiProbe->walkQuery(&this->mPlayer->mColi, &(from + dir * length), 0, 0, 0, 0.5f) != 0) {
+            if (sEneColiProbe->walkQuery(&this->mPlayer->mColi, from + dir * length, 0, 0, 0, 0.5f) != 0) {
                 blocked = true;
             } else if (this->mField74 & 0x400) {
                 this->mField74 &= ~0x400;

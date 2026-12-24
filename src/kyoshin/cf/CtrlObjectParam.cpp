@@ -1492,6 +1492,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     BdatValue enemyAp;
     int tmpIndex;
     int tmpType;
+    cf::CActorParamStatusTable* lookup;
     u32 result = mParam.CActorParam_getActorLevel();
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
@@ -1530,8 +1531,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     partySlots()->findTypeIndex(field_00, &tmpType, &tmpIndex);
     int levelA = (tmpType == 1) ? 100 : 90;
     int levelB = levelA;
-    cf::CActorParamStatusTable* lookup =
-        &spCtrlObjectParamWork->entries[field_00].mStatusTable;
+    lookup = &spCtrlObjectParamWork->entries[field_00].mStatusTable;
     if (lookup->TestBit(0x8B)) levelA = 100;
     if (lookup->TestBit(0x8E)) levelB = 100;
     *v1 = *v1 * levelA / 100;
@@ -1725,9 +1725,9 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     int row = mStatusTable.field_0x89C;
     BdatHeader* table = ::cf::CfBdat::spBtlPsvSkillFileData;
     for (int g = 0; g < 11; g++) {
-        CPcKizunaSlot* group = &mStatusTable.slots[g];
         for (int s = 0; s < 5; s++) {
-            if (group->getSkill(s).word == 0 && row == g) {
+            CPcKizunaSlot* group = &mStatusTable.slots[g];
+            if (group->entries[s + 1].word == 0 && row == g) {
                 int idx = s + row * 5 + (field_00 - 1) * 25 + 1;
                 int cost = getBdatStringColumnValue(table, "point_PP", idx).b * 100;
                 if (cost <= points) {
@@ -1738,8 +1738,8 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                     learned = 1;
                 }
                 break;
-            } else if (group->getSkill(s).word != 0 && group->getSkill(s).field04 == 0) {
-                mStatusTable.KizunagramStoreChartEntry(g, s + 1, group->getSkill(s).word);
+            } else if (group->entries[s + 1].word != 0 && group->entries[s + 1].field04 == 0) {
+                mStatusTable.KizunagramStoreChartEntry(g, s + 1, group->entries[s + 1].word);
             }
         }
     }

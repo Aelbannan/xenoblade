@@ -51,7 +51,7 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->unk15F0 = *obj->CActorParam_getArtsDataBlock();
     dst->unk1668 = *obj->CActorParam_getBattleParams();
     dst->unk16E0 = *obj->CBattleState_getEntryArray();
-    dst->mHateTable = *obj->CActorParam_UnkVirtualFunc147();
+    dst->mHateTable = *obj->CActorParam_getHateTable();
     dst->w_2CC0 = obj->CObjectParam_getSelfObjectId();
     dst->w_2CC4 = obj->CActorParam_UnkVirtualFunc139();
     dst->mArtsSet = *obj->CActorParam_getArtsSetBlock();
@@ -101,7 +101,7 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     obj->unk1650 = src->unk15F0;
     obj->unk17E4 = src->unk1668;
     obj->CBattleState_copyStatusEntries(&src->unk16E0);
-    obj->CActorParam_UnkVirtualFunc146(&src->mHateTable);
+    obj->CActorParam_setHateTable(&src->mHateTable);
     obj->CObjectParam_signalActionEnd(src->w_2CC0);
     obj->CActorParam_UnkVirtualFunc181(src->w_2CC4);
     obj->CActorParam_copyArtsSetBlock(&src->mArtsSet);

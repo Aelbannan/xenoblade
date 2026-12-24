@@ -1323,10 +1323,10 @@ void cf::CfObjectMove::CfObjectMove_refreshNpcState(int modeA, int modeB, int co
 namespace cf {
 
 // Forward the move-to request to the NPC movement target.
-void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle) {
+void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, float angle, bool run) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
-        target->setupAction(vec, flag, step, angle);
+        target->setupAction(vec, step, angle, run);
     }
 }
 } // namespace cf

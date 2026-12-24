@@ -475,12 +475,12 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
     UINT8         page_scan_per_mode = 0;
     UINT8         page_scan_rep_mode = 0;
     UINT8         num_resp;
-    tBTM_INQUIRY_VAR_ST  *p_inq = &btm_cb.btm_inq_vars;
+    tBTM_CB      *p_cb = &btm_cb;
     UINT8         xx;
     tINQ_DB_ENT  *p_i;
     tBTM_INQ_INFO *p_cur;
     BOOLEAN       is_new = TRUE;
-    tBTM_INQ_RESULTS_CB *p_inq_results_cb = p_inq->p_inq_results_cb;
+    tBTM_INQ_RESULTS_CB *p_inq_results_cb = p_cb->btm_inq_vars.p_inq_results_cb;
     UINT8         page_scan_mode = 0;
     UINT8         rssi = 0;
     UINT16        clock_offset;
@@ -488,7 +488,7 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
     DEV_CLASS     dc;
 
     /* Only process the results if the inquiry is still active */
-    if (p_inq->state == BTM_INQ_INACTIVE_STATE)
+    if (p_cb->btm_inq_vars.state == BTM_INQ_INACTIVE_STATE)
         return;
 
     num_resp = *p;
@@ -522,8 +522,8 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
             continue;
 
         /* Check the inquiry results filter, if set */
-        if (p_inq->p_inq_results_filter_cb &&
-            (p_inq->p_inq_results_filter_cb (bda, dc) == FALSE))
+        if (p_cb->btm_inq_vars.p_inq_results_filter_cb &&
+            (p_cb->btm_inq_vars.p_inq_results_filter_cb (bda, dc) == FALSE))
             continue;
 
         /* Find the entry for this device in the inquiry database */
@@ -535,7 +535,7 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
             p_i = btm_inq_db_new (bda);
             is_new = TRUE;
         }
-        else if (p_i->inq_count == p_inq->inq_counter)
+        else if (p_i->inq_count == p_cb->btm_inq_vars.inq_counter)
         {
             /* If the entry is from the same inquiry, it is a duplicate response */
             is_new = FALSE;
@@ -559,11 +559,11 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
                 p_cur->rssi = BTM_INQ_RES_IGNORE_RSSI;
 
             p_i->time_of_resp = GKI_get_tick_count ();
-            p_i->inq_count = p_inq->inq_counter;
+            p_i->inq_count = p_cb->btm_inq_vars.inq_counter;
 
-            p_inq->inq_cmpl_info.num_resp++;
-            if (!(p_inq->state & BTM_INQ_REMNAME_STATE) && p_inq->inqparms.max_resps &&
-                (p_inq->inq_cmpl_info.num_resp == p_inq->inqparms.max_resps))
+            p_cb->btm_inq_vars.inq_cmpl_info.num_resp++;
+            if (!(p_cb->btm_inq_vars.state & BTM_INQ_REMNAME_STATE) && p_cb->btm_inq_vars.inqparms.max_resps &&
+                (p_cb->btm_inq_vars.inq_cmpl_info.num_resp == p_cb->btm_inq_vars.inqparms.max_resps))
             {
                 btsnd_hcic_inq_cancel ();
             }
@@ -575,8 +575,8 @@ void btm_process_inq_results (UINT8 *p, BOOLEAN use_rssi)
                 (p_inq_results_cb)(p_cur);
 
             /* Notify the database change callback, if registered */
-            if (p_inq->p_inq_change_cb)
-                (p_inq->p_inq_change_cb)(&p_i->inq_info, TRUE);
+            if (p_cb->btm_inq_vars.p_inq_change_cb)
+                (p_cb->btm_inq_vars.p_inq_change_cb)(&p_i->inq_info, TRUE);
         }
     }
 }

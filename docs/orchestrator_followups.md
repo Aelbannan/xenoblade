@@ -8007,3 +8007,22 @@ Open:
 - CScn, CScnMem, CScnFrame, CSchedule, CLibCri::setStreamPanVolume and the scene item classes take real types (CMat44, CVec3, CScnItemCamera, ScnInitParam) in place of byte pointers. New names are marked as guesses.
 - CVec4, CQuat, CMat34 and CCol4 do not derive from nw4r types: their copies use words, and no function gains.
 - Lead: CTaskGameScnCreateParam is ScnInitParam (0 differences), PartyGaugeRecord has the same layout. Then CScnNw4r::create can drop its void*.
+## Batch 66 (2026-12-24, lane w5, fresh reading of library functions)
+
+- sfd_adxt and btm_inq finished. sfadxt_AdjustSync: the end-code loop stands in the function itself (an inlined helper gives its pointer the wrong number). btm_process_inq_results goes through `tBTM_CB *p_cb = &btm_cb`, as btm_sec.c does.
+- mpv_mcy OneRef1p, OneRefV2, OneRefH2 and mpv_mc OneRefV2 match: loaded words are shifted in place, a loop walks its own copy of the pointer, the halves of a row are finished one after the other. Declaration orders come from the retail registers. The names line, p and blkEnd are guesses.
+- Open: both OneRef4p functions. Proven from the retail schedule: pixels in named variables, sums computed downward, `+= 2` before each of the two stores.
+## Batch 67 (2026-12-24, lanes w6 fresh reading and w3 sweep)
+
+- CMdlDynamics finished: pushPole has two variables with the same value (radius, height: the second name is a guess), the solve helpers use `.add(push)`, and ResNode::GetMtxID returns one conditional expression as the ResMat accessors do.
+- MPFDrawDisplayList::buildDrawItem 29 -> 2 rows: the sum of the grid offsets is not a named local. The order of its terms was chosen by score.
+- CLibLayout and CKizunagram finished: the allocation is an inline member of the region (allocFromFrmHeap, name-guess), the marker code multiplies vectors with the operator.
+- CtrlPc::dispatchPadAction matches through CfObjectActor::getActionNo (name-guess), also used by CSuddenCommu and CfObjectImplPc.
+- Refuted: other forms of CVec3::operator+= lose 2 to 14 functions and gain none.
+## Batch 68 (2026-12-24, lane w10, fresh reading: actors and AI)
+
+- CtrlAct, ocUnit and CfObjectEne finished. Also matched: stepAnimState, adjustPartyArtsLevel, reapplyArtsSet.
+- The short virtuals of CActorParam and CBattleState are inline in the headers: retail emits them once, in the first object with the vtable (CfObjectEne). The order in which it emits them also shows which slots share a name (getOwner const, getHateTable: names are guesses).
+- CTaskColiManager's queries have overloads that take the points by reference; callers pass temporaries.
+- CActParamAnim::addMove is a reconstructed stripped function: retail emits CVec3's += and * right after setAnimOwner, so a function there used them first. updateStepLength was no function, both callers have the code written out.
+- Method: compare the order of the weak functions in retail's object and ours. A difference points to an overload, a stripped function or an inline body in the wrong place.

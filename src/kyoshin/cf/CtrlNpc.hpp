@@ -47,7 +47,7 @@ public:
     void settleSearchModel();
     void setAction(u32 param);
     void setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB);
-    void setupAction(const ml::CVec3* vec, int val, f32 scale, f32 paramB);
+    void setupAction(const ml::CVec3* vec, f32 scale, f32 paramB, bool run);
     int canAdvanceAction() const;
     void storeTargetActivate(const ml::CVec3* vec);
     void armMoveTarget4(u32 val);

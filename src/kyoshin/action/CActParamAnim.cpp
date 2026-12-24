@@ -233,6 +233,14 @@ void CActParamAnim::setAnimOwner(CActInput* val) {
     this->owner08 = val;
 }
 
+// Dead-stripped from retail: only stepAnimState calls it, inlined. Evidence:
+// retail emits CVec3's += and * float right after setAnimOwner, so a function
+// here was the first to use them.
+// name-guess
+void CActParamAnim::addMove(const ml::CVec3& dir) {
+    mVec3C0 += dir * framesToSeconds(getAnimPlayRate());
+}
+
 f32 CActParamAnim::getAnimPlayRate() {
     CActParamAnim* anim = this;
     return anim->field390;
@@ -426,15 +434,15 @@ void CActParamAnim::startAnimDual(u32 param) {
                 field0C.reset(0x200);
                 u32 ret = mData.evalParamBySlot(&localSmall, param, field4BD,
                                           mData.getModelId() == 1 &&
-                                              !mData.mSubA.mField00.test(0x10) &&
-                                              !mData.mSubA.mField00.test(0x8));
+                                              !mData.testAnimBit4() &&
+                                              !mData.testAnimBit3());
                 switchSubAnim(localSmall, ret, mData.getAnim(), 0);
                 field0C.reset(0x200);
             }
         } else {
             u32 ret = mData.evalParamChain(&localBig, reinterpret_cast<CActParamRec*>(param),
-                                     mData.mSubA.mField08 == 1 && !mData.mSubA.mField00.test(0x10) &&
-                                         !mData.mSubA.mField00.test(0x8),
+                                     mData.mSubA.mField08 == 1 && !mData.testAnimBit4() &&
+                                         !mData.testAnimBit3(),
                                      0);
             switchSubAnim(localBig, ret, mData.getAnim(), field0C.test(0x200));
         }
@@ -516,11 +524,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if (this->mData.mSubA.mField00.test(0x4)) {
         leafRate = this->getModelScale();
         f32 kmh = this->mData.mFloat14;
-        f32 rate = this->field390;
-        f32 step = rate * CDeviceVI::getSecPerFrame();
-        f32 dist = kmhToMps(kmh);
-        dist *= step;
-        leafRate = this->field448 / dist / leafRate;
+        leafRate = this->field448 / (kmhToMps(kmh) * framesToSeconds(this->field390)) / leafRate;
     }
     f32 rateScaled = leafRate * this->getAnimSpeedScale() * this->getLeafScale();
     if (this->mData.mSubA.mField00.test(0x1000)) rateScaled = -rateScaled;
@@ -538,11 +542,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         f32 leafRate2 = 1.0f;
         if (this->mData.mSubA.mField00.test(0x4)) {
             f32 kmh = this->mData.mFloat14;
-            f32 rate = this->field390;
-            f32 step = rate * CDeviceVI::getSecPerFrame();
-            f32 dist = kmhToMps(kmh);
-            dist *= step;
-            leafRate2 = this->field448 / dist / modelScale;
+            leafRate2 = this->field448 / (kmhToMps(kmh) * framesToSeconds(this->field390)) / modelScale;
         }
         if (this->mData.mSubA.mField00.test(0x1000)) leafRate2 = -leafRate2;
         this->mModel->setLeafDist7B0(leafRate2 * this->getAnimSpeedScale() * this->getLeafScale());
@@ -1058,31 +1058,21 @@ int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
     return 0;
 }
 
-// Per-frame
-// anim update: gates on the active/playing flags, starts the requested anim
-// (param) through the data dispatcher, then advances the anim axis state and
-// writes the per-frame delta to +0x48C.
-inline void CActParamAnim::updateStepLength() {
-    f32 len = mVec3C0.getLengthXZ();
-    f32 minLen = 0.45000002f * kmhToMps(field43C);
-    if (len < minLen) {
-        len = minLen;
-    }
-    field48C = len * framesToSeconds(getAnimPlayRate());
-    field498 = !(len > 1.1f * kmhToMps(field43C));
-}
-
 // [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
 // from the shared sdata2 constant by the TU's __sinit.
 float sAnimGateThreshold = ScnRes_slopeCos45;
 
+// Per-frame anim update: gates on the active/playing flags, starts the requested anim
+// (param) through the data dispatcher, then advances the anim axis state and
+// writes the per-frame delta to +0x48C.
 int CActParamAnim::stepAnimState(u32 param) {
     if (field0C.test(0x40)) return 0;
     if (!field0C.test(0x2) && field4D8 > 2) {
         // Movement gate: dropped far enough since the +0x47C mark, or falling
         // fast below the +0x3DC limit while the +0x488 gap is outside (0, 0.5).
         f32 gap = field488 - getAnimPos().y;
-        bool gate = mVec3A8.y - field47C >= 1.2f;
+        f32 startY = field47C;
+        bool gate = mVec3A8.y - startY >= 1.2f;
         bool stop = isFalling() && (gap <= 0.0f || gap >= 0.5f);
         if (gate || stop) {
             startAnimDual(param);
@@ -1097,17 +1087,25 @@ int CActParamAnim::stepAnimState(u32 param) {
                 vy = mVec3C0.y;
             }
             if (field45C < 10.0f) {
-                v.z = (10.0f - field45C) * kmhToMps(field43C) / 10.0f;
+                f32 kmh = field43C;
+                v.z = (10.0f - field45C) * (1000.0f * kmh / 3600.0f) / 10.0f;
             }
             ml::CMat33 m;
-            m.setRotY(field444);
+            f32 heading = field444;
+            m.setRotY(heading);
             ml::CVec3 r = m * v;
-            mVec3C0 += r * framesToSeconds(getAnimPlayRate());
+            addMove(r);
             mVec3C0.y = vy;
             mVec3C0 += mAnimOffset;
-            updateStepLength();
-            field0C.set(0x80000);
+            f32 len = mVec3C0.getLengthXZ();
+            f32 minLen = 0.45000002f * kmhToMps(field43C);
+            if (len < minLen) {
+                len = minLen;
+            }
+            field48C = len * framesToSeconds(getAnimPlayRate());
+            field498 = !(len > 1.1f * kmhToMps(field43C));
             mAnimOffset = ml::CVec3::zero;
+            field0C.set(0x80000);
             return 1;
         }
     }
@@ -1270,7 +1268,14 @@ void CActParamAnim::solveHeadRate() {
     mVec3C0 = m * v0;
     mVec3C0 += mAnimOffset;
     mAnimOffset = ml::CVec3::zero;
-    updateStepLength();
+    f32 lenSq = mVec3C0.x * mVec3C0.x + mVec3C0.z * mVec3C0.z;
+    f32 len = ml::math::sqrt(lenSq);
+    f32 minLen = 0.45000002f * kmhToMps(field43C);
+    if (len < minLen) {
+        len = minLen;
+    }
+    field48C = len * framesToSeconds(getAnimPlayRate());
+    field498 = !(len > 1.1f * kmhToMps(field43C));
 }
 
 // Random-walk the +0x3C4 rate toward the +0x480/+0x3AC gap: a random step

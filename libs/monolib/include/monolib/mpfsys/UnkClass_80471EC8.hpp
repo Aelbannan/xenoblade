@@ -143,9 +143,8 @@ public:
     // Round-robin display-list cell index advanced by MPFDrawDisplayList
     // (paintDrawNode / trackGridStep / buildDrawItem); retail reads it with lha.
     s16 mCellIndex;           // +0x2E12
-    // name-guess: retail numbers both reads like call results (writeDispList).
+    // name-guess: retail numbers this read like a call result (writeDispList).
     f32 getLayerScale() const { return mLayerScale; }
-    f32 getFoldedLayerScale() const { return mFoldedLayerScale; }
     static void bindTexture(int texIndex, f32 texScale);
     static void setupMapTexture(int texIndex, int texMap, f32 lodBias);
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/mem/mem_frameHeap.h>
 #include <revolution/mem/mem_heapCommon.h>
 #include "monolib/util/MemManager.hpp"
 
@@ -27,6 +28,15 @@ public:
     void deleteRegion();
     void clearFrmHeap();
     void validateHeap();
+
+    // name-guess: inlined in CLibLayout::layoutAllocCallback, which reads the region
+    // from the ring only once and has its registers only with a call here. The size is
+    // unused, as in validateHeap (a debug check, presumably).
+    void* allocFromFrmHeap(u32 size) {
+        void* pBlock = MEMAllocFromFrmHeapEx(unk4, size, 4);
+        MEMGetAllocatableSizeForFrmHeapEx(unk4, 4);
+        return pBlock;
+    }
 };
 
 class Class_8045F858{

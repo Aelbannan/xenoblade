@@ -109,15 +109,10 @@ bool CLibLayout::wkStandbyLogout() {
 void* CLibLayout::layoutAllocCallback(MEMAllocator* pAllocator, u32 size) {
     mtl::ALLOC_HANDLE handle = spInstance->mAllocHandle;
     if (!spInstance->mCurrentRegions.empty()) {
-        void* pBlock;
-        UnkClass_8045F564* region = spInstance->mCurrentRegions.back();
-        if (region->unk4 != nullptr) {
-            pBlock = MEMAllocFromFrmHeapEx(region->unk4, size, 4);
-            // The result is unused (a debug check, presumably).
-            MEMGetAllocatableSizeForFrmHeapEx(region->unk4, 4);
-            return pBlock;
+        if (spInstance->mCurrentRegions.back()->unk4 != nullptr) {
+            return spInstance->mCurrentRegions.back()->allocFromFrmHeap(size);
         }
-        handle = region->unk0;
+        handle = spInstance->mCurrentRegions.back()->unk0;
     }
     return mtl::MemManager::allocate_head(handle, size, pAllocator->heapParam1);
 }

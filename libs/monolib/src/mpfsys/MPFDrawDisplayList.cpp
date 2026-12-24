@@ -583,7 +583,6 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
 
     f32 interval = size / density;
     f32 offset = size - 0.5f * interval;
-    s32 gridSum = gridZ + gridX;
     s32 made = 0;
     for (s32 i = 0; i < squares; i++) {
         f32 squareX = i * size + baseX;
@@ -766,7 +765,6 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
         }
     }
 
-    s32 gridSum = gridZ + gridX;
     s32 made = 0;
     for (s32 i = 0; i < squares; i++) {
         f32 squareX = i * size + baseX;
@@ -834,7 +832,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     default:
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
-                            s32 spot = (j + (i + gridSum) + step * (k + first)) % count;
+                            s32 spot = (gridZ + i + gridX + j + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset;
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset;
                             if (walkDrawCells()) break;
@@ -843,7 +841,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     case MPFDrawItem::SCATTER_JITTER:
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
-                            s32 spot = (j + (i + gridSum) + step * (k + first)) % count;
+                            s32 spot = (gridZ + i + gridX + j + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset - 0.25f * interval +
@@ -1146,7 +1144,7 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
     f32 distSq;
     f32 minFadeEnd = sMpfsysDrawState->getLayerScale();
     MPFDrawSlot* slot = mSlotHead;
-    f32 minFadeStart = sMpfsysDrawState->getFoldedLayerScale();
+    f32 minFadeStart = sMpfsysDrawState->mFoldedLayerScale;
     BOOL canBeOpaque;
     while (slot != nullptr) {
         if (slot->checkProbeRange()) {

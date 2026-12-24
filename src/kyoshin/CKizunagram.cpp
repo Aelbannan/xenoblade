@@ -505,12 +505,12 @@ void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
         this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
     nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
-    f32 maxX = 0.5f * size.width;
-    f32 maxY = 0.5f * size.height;
     pos.x += arg.x;
     pos.y += arg.y;
-    f32 minX = -1.0f * maxX;
-    f32 minY = -1.0f * maxY;
+    f32 minX = -1.0f * (0.5f * size.width);
+    f32 minY = -1.0f * (0.5f * size.height);
+    f32 maxX = 0.5f * size.width;
+    f32 maxY = 0.5f * size.height;
     if (pos.x > maxX) pos.x = maxX;
     if (pos.x < minX) pos.x = minX;
     if (pos.y > maxY) pos.y = maxY;
@@ -543,9 +543,7 @@ int CKizunaLine::tickKizMarker() {
         f32 distSq = x * x + y * y;
         if (distSq <= limit) {
             cur->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
-            nw4r::math::VEC3 scaled;
-            nw4r::math::VEC3Scale(&scaled, &work, -1.0f);
-            field18 = scaled;
+            field18 = work * -1.0f;
             f32 snap = 4.0f;
             if (distSq <= (snap + snap) * (snap + snap)) {
                 field26 = findKizByName(cur->GetName());
@@ -568,9 +566,7 @@ int CKizunaLine::tickKizMarker() {
     f32 distSq2 = -pos.x * -pos.x + -pos.y * -pos.y;
     f32 r = 0.5f * (size.width - 96.0f);
     if (distSq2 <= (r + r) * (r + r)) {
-        nw4r::math::VEC3 scaled;
-        nw4r::math::VEC3Scale(&scaled, &pos, -1.0f);
-        field18 = scaled;
+        field18 = pos * -1.0f;
         field24 = 1;
         if (field3C == 0) {
             field3C = 1;

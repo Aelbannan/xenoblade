@@ -132,8 +132,8 @@ __declspec(noinline) int CSuddenCommu::canStart() {
             player->hasActorStatus(0xB) != 0) {
             // Commu armed: the current voice action must be in the 7..9 window
             // (anything else means the commu is blocked).
-            if ((s32)player->CActorParam_getBattleStats()->unk48 >= 7 &&
-                (s32)player->CActorParam_getBattleStats()->unk48 <= 9) return 0;
+            if (player->getActionNo() >= 7 &&
+                player->getActionNo() <= 9) return 0;
         }
     }
     return 1;
@@ -398,8 +398,8 @@ void CSuddenCommu::rearmTimer() {
                 if (sSuddenCommuSpecialPcId == pG->unk8C_3) {
                     if (pG->hasActorStatus(0xa) != 0 ||
                         pG->hasActorStatus(0xb) != 0) {
-                        if ((s32)pG->CActorParam_getBattleStats()->unk48 >= 7 &&
-                            (s32)pG->CActorParam_getBattleStats()->unk48 <= 9) return;
+                        if (pG->getActionNo() >= 7 &&
+                            pG->getActionNo() <= 9) return;
                     }
                 }
                 if (pG->CActorParam_getStatusCount() > 1) return;

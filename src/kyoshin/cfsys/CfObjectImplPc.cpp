@@ -583,10 +583,10 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 }
                 // State machine must sit in states 7..9 and no cancel flags set.
                 res = mActor->CActorParam_getBattleStats();
-                if ((s32)mActor->CActorParam_getBattleStats()->unk48 < 7) {
+                if (mActor->getActionNo() < 7) {
                     break;
                 }
-                if ((s32)mActor->CActorParam_getBattleStats()->unk48 > 9) {
+                if (mActor->getActionNo() > 9) {
                     break;
                 }
                 if ((res->mFlagsArray[0].flags & 0x62) != 0) {

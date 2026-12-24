@@ -32,6 +32,7 @@ void MPVMC16_Init(MpvMcPrm* prm) {
 /* Copy.  Every alignment of the reference has its own code. */
 void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
     u8* src = prm->ref0;
+    u8* line; /* walks the reference in the loops */
 
     mpv_Dcbt0(src);
     switch ((u32)src & 7) {
@@ -200,14 +201,15 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
         u32 w2;
         u32 w3;
 
+        line = src;
         pitch = prm->pitch / 2 * 2;
         dst = (u32*)prm->dst;
         for (i = 0; i < 16; i++) {
-            w1 = *(u32*)(src + 2);
-            w2 = *(u32*)(src + 6);
-            w3 = *(u32*)(src + 10);
-            w0 = *(u16*)src;
-            w4 = *(u16*)(src + 14);
+            w1 = *(u32*)(line + 2);
+            w2 = *(u32*)(line + 6);
+            w3 = *(u32*)(line + 10);
+            w0 = *(u16*)line;
+            w4 = *(u16*)(line + 14);
             a = w0 << 16 | w1 >> 16;
             b = w1 << 16 | w2 >> 16;
             c = w2 << 16 | w3 >> 16;
@@ -216,7 +218,7 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
             dst[1] = b;
             dst[16] = c;
             dst[17] = d;
-            src += pitch;
+            line += pitch;
             dst += 2;
             if (i == 7) {
                 dst += 16;
@@ -239,15 +241,16 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
         u32 w2;
         u32 w3;
 
+        line = src;
         dst = (u32*)prm->dst;
         pitch = prm->pitch;
         for (i = 0; i < 16; i++) {
-            mpv_Dcbt(src, pitch);
-            w1 = *(u32*)(src + 3);
-            w2 = *(u32*)(src + 7);
-            w3 = *(u32*)(src + 11);
-            w0 = *(u32*)(src - 1);
-            w4 = src[15];
+            mpv_Dcbt(line, pitch);
+            w1 = *(u32*)(line + 3);
+            w2 = *(u32*)(line + 7);
+            w3 = *(u32*)(line + 11);
+            w0 = *(u32*)(line - 1);
+            w4 = line[15];
             a = w0 << 8 | w1 >> 24;
             b = w1 << 8 | w2 >> 24;
             c = w2 << 8 | w3 >> 24;
@@ -256,7 +259,7 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
             dst[1] = b;
             dst[16] = c;
             dst[17] = d;
-            src += pitch;
+            line += pitch;
             dst += 2;
             if (i == 7) {
                 dst += 16;
@@ -279,15 +282,16 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
         u32 w3;
         u32 w4;
 
+        line = src;
         dst = (u32*)prm->dst;
         pitch = prm->pitch;
         for (i = 0; i < 16; i++) {
-            mpv_Dcbt(src, pitch);
-            w1 = *(u32*)(src + 1);
-            w2 = *(u32*)(src + 5);
-            w3 = *(u32*)(src + 9);
-            w0 = *(u32*)(src - 3);
-            w4 = *(u32*)(src + 13);
+            mpv_Dcbt(line, pitch);
+            w1 = *(u32*)(line + 1);
+            w2 = *(u32*)(line + 5);
+            w3 = *(u32*)(line + 9);
+            w0 = *(u32*)(line - 3);
+            w4 = *(u32*)(line + 13);
             a = w0 << 24 | w1 >> 8;
             b = w1 << 24 | w2 >> 8;
             c = w2 << 24 | w3 >> 8;
@@ -296,7 +300,7 @@ void MPVMC16_OneRef1p_TuneC(MpvMcPrm* prm) {
             dst[1] = b;
             dst[16] = c;
             dst[17] = d;
-            src += pitch;
+            line += pitch;
             dst += 2;
             if (i == 7) {
                 dst += 16;
@@ -314,9 +318,7 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
     u8* src0;
     u8* src1;
     s32 i;
-    u32 v0, w0, v1, w1, v2, w2, v3, w3, v4, w4;
-    u32 a0, a1, a2, a3;
-    u32 b0, b1, b2, b3;
+    u32 a0, b0, a1, b1, a2, b2, a3, b3, b4, a4;
 
     src1 = prm->ref1;
     src0 = prm->ref0;
@@ -327,18 +329,18 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
     case 0:
         for (i = 0; i < 16; i++) {
             __dcbt(src1, pitch);
-            v0 = ((u32*)src0)[0];
-            w0 = ((u32*)src1)[0];
-            v1 = ((u32*)src0)[1];
-            w1 = ((u32*)src1)[1];
-            v2 = ((u32*)src0)[2];
-            w2 = ((u32*)src1)[2];
-            v3 = ((u32*)src0)[3];
-            w3 = ((u32*)src1)[3];
-            ((u32*)dst)[0] = AVG4(v0, w0);
-            ((u32*)dst)[1] = AVG4(v1, w1);
-            ((u32*)dst)[16] = AVG4(v2, w2);
-            ((u32*)dst)[17] = AVG4(v3, w3);
+            a0 = ((u32*)src0)[0];
+            b0 = ((u32*)src1)[0];
+            a1 = ((u32*)src0)[1];
+            b1 = ((u32*)src1)[1];
+            a2 = ((u32*)src0)[2];
+            b2 = ((u32*)src1)[2];
+            a3 = ((u32*)src0)[3];
+            b3 = ((u32*)src1)[3];
+            ((u32*)dst)[0] = AVG4(a0, b0);
+            ((u32*)dst)[1] = AVG4(a1, b1);
+            ((u32*)dst)[16] = AVG4(a2, b2);
+            ((u32*)dst)[17] = AVG4(a3, b3);
             src0 += pitch;
             src1 += pitch;
             dst += 8;
@@ -352,28 +354,26 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
         src1 -= 1;
         for (i = 0; i < 16; i++) {
             __dcbt(src1, pitch);
-            v0 = ((u32*)src0)[0];
-            w0 = ((u32*)src1)[0];
-            v1 = ((u32*)src0)[1];
-            w1 = ((u32*)src1)[1];
-            v2 = ((u32*)src0)[2];
-            w2 = ((u32*)src1)[2];
-            v3 = ((u32*)src0)[3];
-            w3 = ((u32*)src1)[3];
-            v4 = src0[16];
-            w4 = src1[16];
-            a0 = v0 << 8 | v1 >> 24;
-            b0 = w0 << 8 | w1 >> 24;
-            a1 = v1 << 8 | v2 >> 24;
-            b1 = w1 << 8 | w2 >> 24;
-            a2 = v2 << 8 | v3 >> 24;
-            b2 = w2 << 8 | w3 >> 24;
-            a3 = v3 << 8 | v4;
-            b3 = w3 << 8 | w4;
+            a0 = ((u32*)src0)[0];
+            b0 = ((u32*)src1)[0];
+            a1 = ((u32*)src0)[1];
+            b1 = ((u32*)src1)[1];
+            a2 = ((u32*)src0)[2];
+            b2 = ((u32*)src1)[2];
+            a3 = ((u32*)src0)[3];
+            b3 = ((u32*)src1)[3];
+            a0 = a0 << 8 | a1 >> 24;
+            b0 = b0 << 8 | b1 >> 24;
+            a1 = a1 << 8 | a2 >> 24;
+            b1 = b1 << 8 | b2 >> 24;
+            a2 = a2 << 8 | a3 >> 24;
+            b2 = b2 << 8 | b3 >> 24;
+            a4 = a3 << 8 | src0[16];
+            b4 = b3 << 8 | src1[16];
             ((u32*)dst)[0] = AVG4(a0, b0);
             ((u32*)dst)[1] = AVG4(a1, b1);
             ((u32*)dst)[16] = AVG4(a2, b2);
-            ((u32*)dst)[17] = AVG4(a3, b3);
+            ((u32*)dst)[17] = AVG4(a4, b4);
             src0 += pitch;
             src1 += pitch;
             dst += 8;
@@ -387,28 +387,26 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
         src1 -= 2;
         for (i = 0; i < 16; i++) {
             __dcbt(src1, pitch);
-            v0 = ((u16*)src0)[1];
-            w0 = ((u16*)src1)[1];
-            v1 = ((u32*)src0)[1];
-            w1 = ((u32*)src1)[1];
-            v2 = ((u32*)src0)[2];
-            w2 = ((u32*)src1)[2];
-            v3 = ((u32*)src0)[3];
-            w3 = ((u32*)src1)[3];
-            v4 = ((u16*)src0)[8];
-            w4 = ((u16*)src1)[8];
-            a0 = v0 << 16 | v1 >> 16;
-            b0 = w0 << 16 | w1 >> 16;
-            a1 = v1 << 16 | v2 >> 16;
-            b1 = w1 << 16 | w2 >> 16;
-            a2 = v2 << 16 | v3 >> 16;
-            b2 = w2 << 16 | w3 >> 16;
-            a3 = v3 << 16 | v4;
-            b3 = w3 << 16 | w4;
+            a0 = ((u16*)src0)[1];
+            b0 = ((u16*)src1)[1];
+            a1 = ((u32*)src0)[1];
+            b1 = ((u32*)src1)[1];
+            a2 = ((u32*)src0)[2];
+            b2 = ((u32*)src1)[2];
+            a3 = ((u32*)src0)[3];
+            b3 = ((u32*)src1)[3];
+            a0 = a0 << 16 | a1 >> 16;
+            b0 = b0 << 16 | b1 >> 16;
+            a1 = a1 << 16 | a2 >> 16;
+            b1 = b1 << 16 | b2 >> 16;
+            a2 = a2 << 16 | a3 >> 16;
+            b2 = b2 << 16 | b3 >> 16;
+            a4 = a3 << 16 | ((u16*)src0)[8];
+            b4 = b3 << 16 | ((u16*)src1)[8];
             ((u32*)dst)[0] = AVG4(a0, b0);
             ((u32*)dst)[1] = AVG4(a1, b1);
             ((u32*)dst)[16] = AVG4(a2, b2);
-            ((u32*)dst)[17] = AVG4(a3, b3);
+            ((u32*)dst)[17] = AVG4(a4, b4);
             src0 += pitch;
             src1 += pitch;
             dst += 8;
@@ -422,28 +420,28 @@ void MPVMC16_OneRefV2_TuneC(MpvMcPrm* prm) {
         src1 -= 3;
         for (i = 0; i < 16; i++) {
             __dcbt(src1, pitch);
-            v0 = ((u32*)src0)[0];
-            w0 = ((u32*)src1)[0];
-            v1 = ((u32*)src0)[1];
-            w1 = ((u32*)src1)[1];
-            v2 = ((u32*)src0)[2];
-            w2 = ((u32*)src1)[2];
-            v3 = ((u32*)src0)[3];
-            w3 = ((u32*)src1)[3];
-            v4 = ((u32*)src0)[4];
-            w4 = ((u32*)src1)[4];
-            a0 = v0 << 24 | v1 >> 8;
-            b0 = w0 << 24 | w1 >> 8;
-            a1 = v1 << 24 | v2 >> 8;
-            b1 = w1 << 24 | w2 >> 8;
-            a2 = v2 << 24 | v3 >> 8;
-            b2 = w2 << 24 | w3 >> 8;
-            a3 = v3 << 24 | v4 >> 8;
-            b3 = w3 << 24 | w4 >> 8;
+            a0 = ((u32*)src0)[0];
+            b0 = ((u32*)src1)[0];
+            a1 = ((u32*)src0)[1];
+            b1 = ((u32*)src1)[1];
+            a2 = ((u32*)src0)[2];
+            b2 = ((u32*)src1)[2];
+            a3 = ((u32*)src0)[3];
+            b3 = ((u32*)src1)[3];
+            a4 = ((u32*)src0)[4];
+            b4 = ((u32*)src1)[4];
+            a0 = a0 << 24 | a1 >> 8;
+            b0 = b0 << 24 | b1 >> 8;
+            a1 = a1 << 24 | a2 >> 8;
+            b1 = b1 << 24 | b2 >> 8;
+            a2 = a2 << 24 | a3 >> 8;
+            b2 = b2 << 24 | b3 >> 8;
+            a4 = a3 << 24 | a4 >> 8;
+            b4 = b3 << 24 | b4 >> 8;
             ((u32*)dst)[0] = AVG4(a0, b0);
             ((u32*)dst)[1] = AVG4(a1, b1);
             ((u32*)dst)[16] = AVG4(a2, b2);
-            ((u32*)dst)[17] = AVG4(a3, b3);
+            ((u32*)dst)[17] = AVG4(a4, b4);
             src0 += pitch;
             src1 += pitch;
             dst += 8;
@@ -460,10 +458,9 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm) {
     u32 pitch;
     u8* dst;
     u8* src;
+    u32 w0, w1, w2, w3, w4, b3;
     s32 i;
-    u32 w0, w1, w2, w3, w4;
-    u32 a0, a1, a2, a3;
-    u32 b0, b1, b2, b3;
+    u32 a0, b0, a1, b1, a2, b2, a3;
 
     src = prm->ref0;
     dst = prm->dst;
@@ -472,19 +469,18 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm) {
     case 0:
         for (i = 0; i < 16; i++) {
             __dcbt(src, pitch);
-            w0 = ((u32*)src)[0];
-            w1 = ((u32*)src)[1];
-            w2 = ((u32*)src)[2];
-            w3 = ((u32*)src)[3];
-            w4 = src[16];
-            b0 = w0 << 8 | w1 >> 24;
-            b1 = w1 << 8 | w2 >> 24;
-            b2 = w2 << 8 | w3 >> 24;
-            b3 = w3 << 8 | w4;
-            ((u32*)dst)[0] = AVG4(w0, b0);
-            ((u32*)dst)[1] = AVG4(w1, b1);
-            ((u32*)dst)[16] = AVG4(w2, b2);
-            ((u32*)dst)[17] = AVG4(w3, b3);
+            a0 = ((u32*)src)[0];
+            a1 = ((u32*)src)[1];
+            a2 = ((u32*)src)[2];
+            a3 = ((u32*)src)[3];
+            b0 = a0 << 8 | a1 >> 24;
+            b1 = a1 << 8 | a2 >> 24;
+            b2 = a2 << 8 | a3 >> 24;
+            b3 = a3 << 8 | src[16];
+            ((u32*)dst)[0] = AVG4(a0, b0);
+            ((u32*)dst)[1] = AVG4(a1, b1);
+            ((u32*)dst)[16] = AVG4(a2, b2);
+            ((u32*)dst)[17] = AVG4(a3, b3);
             src += pitch;
             dst += 8;
             if (i == 7) {
@@ -505,12 +501,12 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm) {
             b0 = w0 << 16 | w1 >> 16;
             a1 = w1 << 8 | w2 >> 24;
             b1 = w1 << 16 | w2 >> 16;
+            ((u32*)dst)[0] = AVG4(a0, b0);
+            ((u32*)dst)[1] = AVG4(a1, b1);
             a2 = w2 << 8 | w3 >> 24;
             b2 = w2 << 16 | w3 >> 16;
             a3 = w3 << 8 | w4 >> 24;
             b3 = w3 << 16 | w4 >> 16;
-            ((u32*)dst)[0] = AVG4(a0, b0);
-            ((u32*)dst)[1] = AVG4(a1, b1);
             ((u32*)dst)[16] = AVG4(a2, b2);
             ((u32*)dst)[17] = AVG4(a3, b3);
             src += pitch;
@@ -533,12 +529,12 @@ void MPVMC16_OneRefH2_TuneC(MpvMcPrm* prm) {
             b0 = w0 << 24 | w1 >> 8;
             a1 = w1 << 16 | w2 >> 16;
             b1 = w1 << 24 | w2 >> 8;
+            ((u32*)dst)[0] = AVG4(a0, b0);
+            ((u32*)dst)[1] = AVG4(a1, b1);
             a2 = w2 << 16 | w3 >> 16;
             b2 = w2 << 24 | w3 >> 8;
             a3 = w3 << 16 | w4 >> 16;
             b3 = w3 << 24 | w4 >> 8;
-            ((u32*)dst)[0] = AVG4(a0, b0);
-            ((u32*)dst)[1] = AVG4(a1, b1);
             ((u32*)dst)[16] = AVG4(a2, b2);
             ((u32*)dst)[17] = AVG4(a3, b3);
             src += pitch;

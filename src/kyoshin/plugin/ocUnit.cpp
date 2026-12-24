@@ -577,8 +577,8 @@ int waitMoveEnd(VMThread* pThread, int handle) {
 // us-8003d914: moveTo
 // NPC move-to: an int frame count, three fixed-point coords, an optional
 // int angle (default 0x168) and an optional bool flag. The coords become a
-// position vector and frames*secPerFrame the time step; the vector, step,
-// booleanized flag and angle go to vtable slot 0x1E4
+// position vector and frames*secPerFrame the time step; the vector, step, angle
+// and flag go to vtable slot 0x1E4
 // (CfObjectMove_updateNpcTarget).
 int moveTo(VMThread* pThread, int handle) {
     int frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -602,7 +602,7 @@ int moveTo(VMThread* pThread, int handle) {
     pos.x = posX / 4096.0f;
     pos.y = posY / 4096.0f;
     pos.z = posZ / 4096.0f;
-    obj->CfObjectMove_updateNpcTarget(&pos, distance, flag != 0, angle);
+    obj->CfObjectMove_updateNpcTarget(&pos, distance, angle, flag);
     return 0;
 }
 

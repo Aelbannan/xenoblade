@@ -623,7 +623,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
     }
     cf::CActParamAnimGame* f60;
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(ctrl->mpDataPtr->mField28);
-    cf::CActorParam* actor = obj;
+    cf::CfObjectActor* actor = obj;
     f60 = obj->mTarget[0];
     if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
         if (f60 == 0) return;
@@ -1067,7 +1067,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = dist + (field_0x18A >> 1);
         ml::CVec3 offset = dir * len;
-        if (sEneColiProbe->checkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
+        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
             if (followRoute(&(*sub->CfObject_getPosVector() + offset), 1) != 0) {
                 mVec150 = *sub->CfObject_getPosVector() + offset;
                 mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
@@ -1085,7 +1085,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         if ((mStateFlags & 0x80000u) != 0) {
             // Stuck: sweep straight down from just above the position.
             if (sEneColiProbe->sweepSegNodes(&sub->mColi,
-                                             &(mPosition + ml::CVec3(0.0f, 0.5f, 0.0f)), 2, 1) != 0) {
+                                             mPosition + ml::CVec3(0.0f, 0.5f, 0.0f), 2, 1) != 0) {
                 mEscapeTimer = 600;
             }
             mStateFlags &= ~0x80000u;
@@ -1095,7 +1095,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             ml::CVec3 base(sub->CfObject_getPosVector()->x,
                            0.5f + sub->CfObject_getPosVector()->y,
                            sub->CfObject_getPosVector()->z);
-            if (sEneColiProbe->checkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+            if (sEneColiProbe->walkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
                 mStateFlags |= 0x20000;
                 field_0x18A = 9;
             } else {
@@ -1168,7 +1168,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = 1.5f + dist;
         ml::CVec3 offset = dir * len;
-        if (sEneColiProbe->checkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
+        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
             if (followRoute(&(*sub->CfObject_getPosVector() + offset), 1) != 0) {
                 mVec150 = *sub->CfObject_getPosVector() + offset;
                 mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
@@ -1185,7 +1185,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         ml::CVec3 base(sub->CfObject_getPosVector()->x,
                        0.5f + sub->CfObject_getPosVector()->y,
                        sub->CfObject_getPosVector()->z);
-        if (sEneColiProbe->checkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
             mStateFlags |= 0x20000;
             field_0x18A = 0;
         } else {

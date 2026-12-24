@@ -458,7 +458,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/ocMsg.cpp"),
             Object(Matching, "kyoshin/plugin/CBdat.cpp"),
             Object(Matching, "kyoshin/plugin/ocBdat.cpp"),
-            Object(NonMatching, "kyoshin/plugin/ocUnit.cpp"),
+            Object(Matching, "kyoshin/plugin/ocUnit.cpp"),
             Object(Matching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CTaskGameCf.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTaskGameEff.cpp",
@@ -508,7 +508,7 @@ config.libs = [
             Object(Matching, "kyoshin/code_800AA008.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectColl.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectEff.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectEne.cpp"),
             Object(NonMatching, "kyoshin/code_800B06A4.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectMap.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectModel.cpp"),
@@ -524,7 +524,7 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlAct.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlAct.cpp"),
             Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # RTTI on (2026-11-19): hand-declared CtrlAct/__RTTI__ arrays removed; compiler emits the RTTI.
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
@@ -701,7 +701,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i A/B after removing the two C++ dummy twins: default 70/83, +`-ipa off` 70/83, +`-inline noauto` 70/83 (all identical); no extra flag
+            Object(Matching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CPcKizunaChart.cpp"),
             Object(Matching, "kyoshin/code_8025FB10.cpp"),
@@ -1097,7 +1097,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # bte btm family: retail bte compiled with GC/3.0a5.2 (bta_dm_api/btm_devctl notes); -func_align 4 packs .text into the retail split budget
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family; -func_align 4 matches the bte btm family (btm_sec/discovery) and packs .text to the retail split budget; Wii/1.1 merges struct copies into lwz (see MWCC_CASES)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_discovery.c", extra_cflags=["-func_align 4"]),  # retail packed: -func_align 16 pads 0x78->0x80 and 0x130->0x140, .text 0x10 over slice (0x134)
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # GC/3.0a3.4 reproduces the BTM_StartInquiry retail constant-hoist (li r4,1 into the inqparms copy) byte-for-byte; a5.2 allocates r4 as the copy-pair reg and cannot hoist (MWCC_CASES constant-hoist note). -func_align 4 / -ipa off avoid the scheduling NOPs before mtctr-counted loops. wave-i forced A/B: -ipa off 20/25, default 14/25
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_inq.c", mw_version = "GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte family is packed (no 16-byte fn padding); -func_align 4 packs .text into the split budget (MWCC_CASES btm_devctl/btm_inq notes)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 removes the spurious ori nop before mtctr-counted loops and matches the bte btm family layout (MWCC_CASES btm_sco notes)
@@ -1589,7 +1589,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/code_803BFD20.c"),
@@ -1950,7 +1950,7 @@ config.libs = [
             Object(Matching, "monolib/src/lib/CLibG3d.cpp", extra_cflags=["-i libs/monolib/src/lib"]),
             Object(Matching, "monolib/src/lib/CLibHbm.cpp"),
             Object(Matching, "monolib/src/lib/CLibHbmControl.cpp"),
-            Object(NonMatching, "monolib/src/lib/CLibLayout.cpp"),
+            Object(Matching, "monolib/src/lib/CLibLayout.cpp"),
             Object(Matching, "monolib/src/lib/Class_8045F858.cpp"),
             Object(Matching, "monolib/src/lib/CLibStaticData.cpp"),
             Object(Matching, "monolib/src/lib/CLibVM.cpp"),
@@ -2078,7 +2078,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
-            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp"),
+            Object(Matching, "monolib/src/scn/CMdlDynamics.cpp"),
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(Matching, "monolib/src/core/code_804EE558.cpp"),
             Object(Matching, "monolib/src/core/code_804F0258.cpp"),

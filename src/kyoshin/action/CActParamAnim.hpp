@@ -161,6 +161,8 @@ public:
     void pushAnimNode(CScnItemAnim* anim, u8* mca);
     void tickAnimFrame();
     void setAnimOwner(CActInput* val);
+    // name-guess: adds one frame of movement along `dir` to mVec3C0.
+    void addMove(const ml::CVec3& dir);
     u32 getAnimModelId();
     void startAnimModeA();
     void startAnimModeA2();
@@ -316,9 +318,6 @@ public:
     f32 getLeafScale() const { return field38C; }
     // name-guess: scale of the attached model, 1 when bit 0x10000 of field0C says to ignore it.
     f32 getModelScale() const { return field0C.test(0x10000) ? 1.0f : mModel->mScale.x; }
-    // name-guess: movement of this frame at the current speed (field48C) and whether
-    // it stays below walking distance (field498).
-    void updateStepLength();
     // name-guess: attribute word of the ground contact.
     s32 getGroundAttr() const { return field4AC; }
     // name-guess: factor of the sideways swing in shiftAnimPos-style moves (field398).

@@ -111,7 +111,6 @@ namespace cf {
         virtual ~CfObjectMove();                                        //0x54
 
         // CObjectParam / CfObject / CfObjectModel overrides (slot order).
-        virtual void* CObjectParam_getParamPtr();                       //0x40
         virtual void CfObject_UnkVirtualFunc4();                        //0x60
         virtual void CfObject_updateMoveRate();                         //0x64
         virtual void CfObject_releaseMoveTargets();                     //0x68
@@ -184,15 +183,16 @@ namespace cf {
         virtual void CfObjectMove_recordMoveValue(float value);  //0x1D4
         virtual f32* CfObjectMove_getMovementRate();  //0x1D8 (&mField6E8)
         virtual void CfObjectMove_setTargetC4Arg(u32 arg);  //0x1DC
+        // Overrides CObjectParam slot 0x40. Retail emits its @16028@ thunk between those of
+        // hasActorScale and setTargetC4Arg, so it was declared among the class's own virtuals.
+        virtual void* CObjectParam_getParamPtr();
         // Retail ocUnit call sites leave args live into these bctrs (walkR
         // f1, CED0 mullw r4, CF48 stack vec r4, D060 r4-r7/f1, D570 r4,
         // D5DC r4-r6); the impls ignore them (CtrlNpc tails / direct
         // stores).
         virtual void CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle);  //0x1E0
-        // Retail ocUnit moveTo leaves r4/f1/r5 live into this bctr (vec,
-        // frames*secPerFrame step, booleanized flag, angle as float); forwarded
-        // unchanged to CtrlNpc::setupAction on the movement target.
-        virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle);  //0x1E4
+        // Forwarded unchanged to CtrlNpc::setupAction on the movement target.
+        virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4
         virtual int CfObjectMove_queryNpcAdvance() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
         virtual void CfObjectMove_setNpcMoveRange(float value); //0x1EC
         // Legacy Unk spelling (non-virtual inline alias): same-arity forwarder.
@@ -321,3 +321,6 @@ namespace cf {
 }
 int func_800BE8F4(cf::CfObjectMove* moveObj);
 
+// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+inline u8* cf::CfObjectMove::CfObjectModel_getAnimFlags() { return this->mField704; }
+inline u8* cf::CfObjectMove::CfObjectModel_getAnimState() { return this->mField708; }

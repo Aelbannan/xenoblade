@@ -235,7 +235,9 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/lib/CLibVM.hpp": {},
-  "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {},
+  "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {
+   "void_ptr": 2
+  },
   "libs/monolib/include/monolib/lib/UnkClass_80460308.hpp": {},
   "libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp": {
    "extern_c_nonlbl_decl": 6,
@@ -719,7 +721,7 @@
   "libs/monolib/src/lib/CLibLayout.cpp": {
    "ptr_to_int_cast": 5,
    "reinterpret_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibStaticData.cpp": {},
   "libs/monolib/src/lib/CLibVM.cpp": {
@@ -1955,8 +1957,7 @@
   "src/kyoshin/cf/CActParamAnimGame.hpp": {},
   "src/kyoshin/cf/CArtsParam.cpp": {
    "extern_cpp_decl": 1,
-   "memset_this": 1,
-   "void_ptr": 1
+   "memset_this": 1
   },
   "src/kyoshin/cf/CArtsParam.hpp": {},
   "src/kyoshin/cf/CArtsSet.hpp": {},
@@ -2520,13 +2521,13 @@
    "c_style_prim_ptr_cast": 1,
    "memset_this": 2,
    "ptr_pun_deref": 1,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "memset_this": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
    "memset_this": 1,
@@ -2549,7 +2550,7 @@
   },
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
    "extern_c_nonlbl_decl": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
    "extern_c_nonlbl_decl": 2
@@ -2566,8 +2567,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "void_ptr": 2
+   "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -7176,6 +7176,14 @@
    "to": 3,
    "date": "2026-12-24",
    "reason": "the block behind the walk nodes is typed u16*, was u32"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "allocFromFrmHeap is an allocator, it returns the raw block as MEMAllocFromFrmHeapEx does"
   }
  ]
 }

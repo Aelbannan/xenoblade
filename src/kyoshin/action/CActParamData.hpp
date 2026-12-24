@@ -171,6 +171,8 @@ public:
     float getParamFloatByName(int sel);
     // Flag-word bit tests on sub-object A (+0x260), called by CActParamAnim's
     // steerAnimHead / stepAnimFrame.
+    bool testAnimBit3() { bool on = mSubA.mField00.test(0x8); return on; }
+    bool testAnimBit4() { bool on = mSubA.mField00.test(0x10); return on; }
     bool testAnimBit5() { return mSubA.mField00.test(0x20); }
     // Takes a key and its stream out of the parallel arrays.
     void removeKey(CScnItemAnim* key) {

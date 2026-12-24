@@ -776,8 +776,8 @@ void cf::CtrlMovePC::func_8019A9C4() {
         ml::CVec3 spot;
         if (pose.ComputeSpawnPose(&spot) == 0) {
             if (sEneColiProbe->walkSegment(&mPlayer->mColi,
-                    &(mPos + ml::CVec3(0.0f, 2.0f, 0.0f)),
-                    &(mPos + ml::CVec3(0.0f, -2.0f, 0.0f)), 2, 1, 0) != 0) {
+                    mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
+                    mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
                 ml::CVec3 hit = sEneColiProbe->mHitPos;
                 spot.y = hit.y + 0.2f;
             } else {
@@ -837,7 +837,7 @@ int cf::CtrlMovePC::updateWalk() {
             mArr124[3]++;
             if (mArr124[3] >= 30 && (mArr124[3] & 0xF) == 15) {
                 if (sEneColiProbe->sweepSegNodes(mObject->getColi(),
-                        &(*goal + ml::CVec3(0.0f, 0.5f, 0.0f)), 0, 0) != 0) {
+                        *goal + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
                     mArr124[3] = 120;
                 }
             }
@@ -876,7 +876,7 @@ int cf::CtrlMovePC::updateWalk() {
                                0.5f + mObject->CfObject_getPosVector()->y,
                                mObject->CfObject_getPosVector()->z);
                 ml::CVec3 spot = from + dir * 5.0f;
-                if (sEneColiProbe->walkSegment(&mObject->mColi, &from, &spot, 0, 0,
+                if (sEneColiProbe->walkSegment(&mObject->mColi, from, spot, 0, 0,
                         &sEneColiProbeBuffer) == 0) {
                     if (this->followRoute(&spot, 1) != 0) {
                         mFlags4C &= ~0x08000000u;
@@ -910,8 +910,8 @@ int cf::CtrlMovePC::updateWalk() {
             ml::CVec3 from(mObject->CfObject_getPosVector()->x,
                            0.5f + mObject->CfObject_getPosVector()->y,
                            mObject->CfObject_getPosVector()->z);
-            if (sEneColiProbe->walkSegment(&mObject->mColi, &from,
-                    &(from + mVec90 * 2.0f), 0, 0, &sEneColiProbeBuffer) != 0) {
+            if (sEneColiProbe->walkSegment(&mObject->mColi, from,
+                    from + mVec90 * 2.0f, 0, 0, &sEneColiProbeBuffer) != 0) {
                 if (mArr124[3]++ >= 15) {
                     mArr124[3] = 0;
                     mFloat104 = ml::math::atan2Rad(mVec90.x, mVec90.z);
@@ -1665,8 +1665,8 @@ int cf::CtrlMovePC::updateReposition() {
             if (p2.ComputeSpawnPose(&goal) == 0) {
                 // No candidate: probe straight down/up for walkable floor.
                 if (sEneColiProbe->walkSegment(&mPlayer->mColi,
-                        &(mPos + ml::CVec3(0.0f, 2.0f, 0.0f)),
-                        &(mPos + ml::CVec3(0.0f, -2.0f, 0.0f)), 2, 1, 0) != 0) {
+                        mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
+                        mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
                     ml::CVec3 hit = sEneColiProbe->mHitPos;
                     goal.y = hit.y + 0.2f;
                 } else {

@@ -370,9 +370,9 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         return 0;
     }
 
-    cf::CAIActionEntry* e = ring.entries;
-    for (int i = 0; i < 160; i++, e++) {
+    for (int i = 0; i < 160; i++) {
         cf::CAIActionSlot slot;
+        cf::CAIActionEntry* e = &ring.entries[i];
         if (e->b0 == (int)ring.unk0 && judgeAction(e, &slot)) {
             if (pending <= 0 || (slot.entry.flags & 1)) {
                 if (slot.unk1C != 3 && slot.unk00 != 0 && slot.unk00 != mOwner->CObjectParam_getSelfObjectId() &&
@@ -1131,8 +1131,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     case cf::CAIActionEntry::AI_ACTION_TYPE_73: case cf::CAIActionEntry::AI_ACTION_TYPE_74: case cf::CAIActionEntry::AI_ACTION_TYPE_75: case cf::CAIActionEntry::AI_ACTION_TYPE_76:
     case cf::CAIActionEntry::AI_ACTION_TYPE_77: case cf::CAIActionEntry::AI_ACTION_TYPE_78: case cf::CAIActionEntry::AI_ACTION_TYPE_79: case cf::CAIActionEntry::AI_ACTION_TYPE_80: {
         int i;
-        in->unk12 = in->entry.b9 - 0x49;
-        int id = in->unk12;
+        int id = (s16)(in->entry.b9 - 0x49);
+        in->unk12 = id;
         if (!(in->entry.flags & 0x800)) {
             for (i = 0; i < 0x10; i++) {
                 if (getArtsSlotByFlatIdx(mOwner->CActorParam_getArtsSet(), (s16)i)
@@ -1457,7 +1457,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     }
 
     case cf::CAIActionEntry::AI_ACTION_TYPE_5: case cf::CAIActionEntry::AI_ACTION_TYPE_6: case cf::CAIActionEntry::AI_ACTION_TYPE_7: case cf::CAIActionEntry::AI_ACTION_TYPE_8: case cf::CAIActionEntry::AI_ACTION_TYPE_9: case cf::CAIActionEntry::AI_ACTION_TYPE_10: case cf::CAIActionEntry::AI_ACTION_TYPE_11: case cf::CAIActionEntry::AI_ACTION_TYPE_12: {
-        int col = in->entry.b9 - 5;
+        u32 col = in->entry.b9 - 5;
         if (!mOwner->CActorParam_getArtsSet()->getArtsSlotRC(2, col)) {
             in->unk1C = 9;
             return 0;

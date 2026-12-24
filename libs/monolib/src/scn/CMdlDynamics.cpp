@@ -601,21 +601,21 @@ void CMdlDynamics::clampToBounds(ml::CVec3& angles, CMdlDynElem* elem) {
 inline void CMdlDynamics::solveBall(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices) {
     ml::CVec3 push;
     if (pushSphere(elem->mPos, push, shape, matrices)) {
-        elem->mVelocity += push;
+        elem->mVelocity.add(push);
     }
 }
 
 inline void CMdlDynamics::solvePlane(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices) {
     ml::CVec3 push;
     if (pushPlane(elem->mPos, push, shape, matrices)) {
-        elem->mVelocity += push;
+        elem->mVelocity.add(push);
     }
 }
 
 inline void CMdlDynamics::solveCylinder(CMdlDynElem* elem, CMdlDynShape* shape, ml::CMat34* matrices) {
     ml::CVec3 push;
     if (pushPole(elem->mPos, push, shape, matrices)) {
-        elem->mVelocity += push;
+        elem->mVelocity.add(push);
     }
 }
 
@@ -682,11 +682,12 @@ bool CMdlDynamics::pushPole(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape*
     ml::CVec3 center(0.0f, 0.0f, 0.0f);
     ml::CVec3 local;
     f32 radius = 1.0f;
+    f32 height = 1.0f; // from the middle to either end
     local = shape->mInvParentMtx * pos;
     local = shape->mInvNodeMtx * local;
 
     for (int i = 0; i < 2; i++) {
-        center.y = i != 0 ? -radius : radius;
+        center.y = i != 0 ? -height : height;
         ml::CVec3 diff;
         diff = local - center;
         if (diff.x < radius && diff.y < radius && diff.z < radius) {
@@ -701,7 +702,7 @@ bool CMdlDynamics::pushPole(ml::CVec3& pos, ml::CVec3& push, const CMdlDynShape*
         }
     }
 
-    if (ml::math::abs(local.y) < radius) {
+    if (ml::math::abs(local.y) < height) {
         f32 lenSq = local.x * local.x + local.z * local.z;
         if (lenSq < radius * radius) {
             if (lenSq) {
@@ -729,10 +730,10 @@ inline void CMdlDynamics::solveBall(CMdlDynElem* elem, CMdlDynElem* other, CMdlD
     ml::CVec3 middle = (other->mPos + elem->mPos) * 0.5f;
     ml::CVec3 push;
     if (pushSphere(middle, push, shape, matrices)) {
-        elem->mPos += push;
-        elem->mVelocity += push;
-        other->mPos += push;
-        other->mVelocity += push;
+        elem->mPos.add(push);
+        elem->mVelocity.add(push);
+        other->mPos.add(push);
+        other->mVelocity.add(push);
     }
 }
 
@@ -740,10 +741,10 @@ inline void CMdlDynamics::solvePlane(CMdlDynElem* elem, CMdlDynElem* other, CMdl
     ml::CVec3 middle = (other->mPos + elem->mPos) * 0.5f;
     ml::CVec3 push;
     if (pushPlane(middle, push, shape, matrices)) {
-        elem->mPos += push;
-        elem->mVelocity += push;
-        other->mPos += push;
-        other->mVelocity += push;
+        elem->mPos.add(push);
+        elem->mVelocity.add(push);
+        other->mPos.add(push);
+        other->mVelocity.add(push);
     }
 }
 
@@ -751,10 +752,10 @@ inline void CMdlDynamics::solveCylinder(CMdlDynElem* elem, CMdlDynElem* other, C
     ml::CVec3 middle = (other->mPos + elem->mPos) * 0.5f;
     ml::CVec3 push;
     if (pushPole(middle, push, shape, matrices)) {
-        elem->mPos += push;
-        elem->mVelocity += push;
-        other->mPos += push;
-        other->mVelocity += push;
+        elem->mPos.add(push);
+        elem->mVelocity.add(push);
+        other->mPos.add(push);
+        other->mVelocity.add(push);
     }
 }
 

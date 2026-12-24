@@ -219,9 +219,9 @@ void cf::CtrlPc::handleMenuSelect() {
     // [7,10], the dispatch below is suppressed. Each probe re-issues the
     // slot-0x298 virtual (retail calls it three times).
     if (player()->unk8C_3 == 4) {
-        if (player()->CActorParam_getBattleStats()->unk48 != 0) {
-            if ((s32)player()->CActorParam_getBattleStats()->unk48 >= 7) {
-                if ((s32)player()->CActorParam_getBattleStats()->unk48 <= 0xA) {
+        if (player()->getActionNo() != 0) {
+            if (player()->getActionNo() >= 7) {
+                if (player()->getActionNo() <= 0xA) {
                     return;
                 }
             }
@@ -364,13 +364,13 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1000 : 4;
         if (this->player()->unk8C_3 == 4) {
-            if ((s32)this->player()->CActorParam_getBattleStats()->unk48 >= 7 &&
-                (s32)this->player()->CActorParam_getBattleStats()->unk48 <= 9) {
-                u32 stat = this->player()->CActorParam_getBattleStats()->unk48;
+            if (this->player()->getActionNo() >= 7 &&
+                this->player()->getActionNo() <= 9) {
+                s32 actionNo = this->player()->getActionNo();
                 if (this->player()->mTarget[0] != 0) {
                     this->player()->mTarget[0]->clrAnimEff();
                 }
-                slot.entry.b9 = stat - 1;
+                slot.entry.b9 = actionNo - 1;
                 slot.unk12 = 0;
                 slot.unk14 = 0.0f;
                 slot.entry.flags = mask;

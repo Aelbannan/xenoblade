@@ -1345,29 +1345,33 @@ void sfmpv_Pts2Tc(s64 pts, s32 rate, s32 drop, s32 tempRef, SfdTc* tc) {
     tc->rate = rate;
     tc->drop = drop;
     if (drop != 0 && (prate == 29970 || prate == 59940)) {
-        const SfdDropTbl* tbl = (prate == 29970) ? &sfmpv_conv_29_97 : &sfmpv_conv_59_94;
+        const SfdDropTbl* tbl;
         s32 min10;
-        s32 rem;
 
-        hour = frm / tbl->hour;
-        rem = frm % tbl->hour;
-        min10 = rem / tbl->min10;
-        rem %= tbl->min10;
-        if (rem < tbl->min1st) {
-            minute = 0;
-            second = rem / tbl->sec;
-            pict = rem % tbl->sec;
+        if (prate == 29970) {
+            tbl = &sfmpv_conv_29_97;
         } else {
-            rem -= tbl->min1st;
-            minute = rem / tbl->min + 1;
-            rem %= tbl->min;
-            if (rem < tbl->sec1st) {
+            tbl = &sfmpv_conv_59_94;
+        }
+        hour = frm / tbl->hour;
+        frm %= tbl->hour;
+        min10 = frm / tbl->min10;
+        frm %= tbl->min10;
+        if (frm < tbl->min1st) {
+            minute = 0;
+            second = frm / tbl->sec;
+            pict = frm % tbl->sec;
+        } else {
+            frm -= tbl->min1st;
+            minute = frm / tbl->min + 1;
+            frm %= tbl->min;
+            if (frm < tbl->sec1st) {
                 second = 0;
-                pict = rem + tbl->drop;
+                pict = frm + tbl->drop;
             } else {
-                rem -= tbl->sec1st;
-                second = rem / tbl->sec + 1;
-                pict = rem % tbl->sec;
+                frm -= tbl->sec1st;
+                second = frm / tbl->sec + 1;
+                pict = frm % tbl->sec;
             }
         }
         minute += tbl->minPer10 * min10;
@@ -1512,22 +1516,19 @@ static s32 sfmpv_CalcFrmSiz(s32 w, s32 h) {
     return h * ypitch + (h / 2) * cpitch * 2 + 32;
 }
 
-/* Reference planes of a width x height picture: the forward and backward pictures share
- * one layout */
+/* Reference planes of a w x h picture: the forward and backward pictures share one layout */
 static void sfmpv_CalcRefPlane(SfdYccPlane* fwdPlane, SfdYccPlane* bwdPlane, SfdFrame* fwd,
-                               SfdFrame* bwd, s32 width, s32 height) {
-    s32 w = SFMPV_ALIGN16(width);
-    s32 h = SFMPV_ALIGN16(height);
+                               SfdFrame* bwd, s32 w, s32 h) {
     s32 ypitch = SFMPV_ALIGN32(w);
     s32 cpitch = SFMPV_ALIGN32(w / 2);
 
     fwdPlane->ypitch = ypitch;
     fwdPlane->cpitch = cpitch;
     fwdPlane->y = fwd->picBuf;
-    bwdPlane->cpitch = cpitch;
-    bwdPlane->ypitch = ypitch;
     fwdPlane->cb = fwdPlane->y + h * ypitch;
     fwdPlane->cr = fwdPlane->cb + (h / 2) * cpitch;
+    bwdPlane->ypitch = ypitch;
+    bwdPlane->cpitch = cpitch;
     bwdPlane->y = bwd->picBuf;
     bwdPlane->cb = bwdPlane->y + h * ypitch;
     bwdPlane->cr = bwdPlane->cb + (h / 2) * cpitch;
@@ -1975,10 +1976,10 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
         (*out)->field_0xFC = 1;
     }
     if (self->codecId == 3) {
-        SfdFrame* fwd;
-        SfdFrame* bwd;
         s32 width;
         s32 height;
+        SfdFrame* fwd;
+        SfdFrame* bwd;
 
         if ((atr->type == 1 || atr->type == 2) && shc->cur == NULL) {
             if (shc->refTerm != NULL) {
@@ -1997,7 +1998,8 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
         if (fwd == NULL) {
             fwd = bwd;
         }
-        sfmpv_CalcRefPlane(&para->plane[0], &para->plane[1], fwd, bwd, width, height);
+        sfmpv_CalcRefPlane(&para->plane[0], &para->plane[1], fwd, bwd, SFMPV_ALIGN16(width),
+                           SFMPV_ALIGN16(height));
     } else {
         SfdYccPlane* plane;
         if (atr->type == 1 || atr->type == 2) {

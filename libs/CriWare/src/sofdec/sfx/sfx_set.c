@@ -62,15 +62,20 @@ s32 SFX_GetCnvBottomUp(SFXHandle* self) {
     return self->cnvBottomUp;
 }
 
+/* Moves the start of one plane by x bytes and y lines (guessed name) */
+static void sfx_ShiftPlane(SFXStmPlane* plane, s32 x, s32 y) {
+    s32 height = plane->height;
+
+    plane->ptr = plane->ptr + y * plane->pitch + x;
+    plane->height = height - y;
+}
+
 /* Moves the start of the frame by whole 2x2 pixel blocks */
 void SFX_ShiftYccPtrByPix(SFXStmInf* inf, s32 pixX, s32 pixY) {
     s32 y = pixY / 2 * 2;
     s32 x = pixX / 2 * 2;
 
-    inf->y.ptr = inf->y.ptr + x + y * inf->y.pitch;
-    inf->y.height -= y;
-    inf->cb.ptr = inf->cb.ptr + x / 2 + y / 2 * inf->cb.pitch;
-    inf->cb.height -= y / 2;
-    inf->cr.ptr = inf->cr.ptr + x / 2 + y / 2 * inf->cr.pitch;
-    inf->cr.height -= y / 2;
+    sfx_ShiftPlane(&inf->y, x, y);
+    sfx_ShiftPlane(&inf->cb, x / 2, y / 2);
+    sfx_ShiftPlane(&inf->cr, x / 2, y / 2);
 }

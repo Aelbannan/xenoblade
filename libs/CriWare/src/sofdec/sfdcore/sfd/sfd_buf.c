@@ -7,7 +7,7 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 // Absorbed from criware_data (retail bytes) - generated
-__attribute__((aligned(8))) const void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
+const void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
 const void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
 
 /* External function declarations */
@@ -486,6 +486,7 @@ s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id) {
     SfdRingBuf *ring = &b->u.ring;
     SJ sj = ring->sup.sj;
     SJCK ck;
+    s32 len;
 
     if (size == 0) {
         return 0;
@@ -494,12 +495,12 @@ s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id) {
         return 0;
     }
     sfbuf_MoveChunk(sj, id, size, &ck);
-    if (ck.len < size) {
+    len = ck.len;
+    if (len < size) {
         SJCK ck2;
-        s32 rest = size - ck.len;
 
-        sfbuf_MoveChunk(sj, id, rest, &ck2);
-        if (ck2.len < rest) {
+        sfbuf_MoveChunk(sj, id, size - len, &ck2);
+        if (ck2.len < size - len) {
             ret = SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x0B);
         }
     }

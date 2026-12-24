@@ -30,34 +30,30 @@ const s32 AdxQtbl[16] = {
  * decoded. */
 s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,
                     s16 c1, s16 c2, s16* key, s16 km, s16 ka) {
-    s32 j;
     s32 s1;
-    s8 smpl;
     s32 s2;
-    s16 scale;
-    s32 dlt;
     s32 i;
-    s16 k;
+    s32 smpl;
+    s16 scale;
+    s32 j;
+    s16 hdr;
 
     s1 = dly[0];
     s2 = dly[1];
     for (i = 0; i < nblk; i++) {
-        scale = *(s16*)data;
-        if (scale & ADX_SCALE_END) return i;
-        k = *key;
-        scale = ((scale ^ k) & 0x1FFF) + 1;
-        *key = (k * km + ka) & 0x7FFF;
+        hdr = *(s16*)data;
+        if (hdr & ADX_SCALE_END) return i;
+        scale = ((hdr ^ *key) & 0x1FFF) + 1;
+        *key = (*key * km + ka) & 0x7FFF;
         data += 2;
         for (j = 0; j < ADX_BLK_SMPL / 2; j++) {
-            smpl = *data++;
-            dlt = smpl >> 4;
-            dlt *= scale;
-            s2 = dlt + ((c1 * s1 + c2 * s2) >> 12);
+            smpl = data[0];
+            data++;
+            s2 = ((c1 * s1 + c2 * s2) >> 12) + (smpl >> 4) * scale;
             ADX_CLIP16(s2);
             out[0] = s2;
-            dlt = AdxQtbl[smpl & 0xF];
-            dlt *= scale;
-            s1 = dlt + ((c1 * s2 + c2 * s1) >> 12);
+            smpl = AdxQtbl[smpl & 0xF];
+            s1 = ((c1 * s2 + c2 * s1) >> 12) + smpl * scale;
             ADX_CLIP16(s1);
             out[1] = s1;
             out += 2;
@@ -71,22 +67,18 @@ s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,
 /* Decodes stereo data and writes the mix of both channels to both outputs. */
 s32 ADX_DecodeSte4AsMono(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16* dlyR,
                        s16 c1, s16 c2, s16* key, s16 km, s16 ka) {
-    s32 lR;
-    s32 mix;
     s32 r1;
     s32 l1;
     s32 l2;
     s32 r2;
     s32 i;
+    s32 mix;
     s32 smplL;
     s32 smplR;
     s16 scaleL;
     s16 scaleR;
     s32 num;
     s32 j;
-    s32 hL;
-    s32 hR;
-    s32 lL;
     s16 hdr;
 
     num = nblk / 2;
@@ -108,21 +100,19 @@ s32 ADX_DecodeSte4AsMono(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s1
             smplL = data[0];
             smplR = data[ADX_BLK_BYTE];
             data++;
-            hL = smplL >> 4;
-            l2 = ((c1 * l1 + c2 * l2) >> 12) + hL * scaleL;
+            l2 = ((c1 * l1 + c2 * l2) >> 12) + (smplL >> 4) * scaleL;
             ADX_CLIP16(l2);
-            hR = smplR >> 4;
-            r2 = ((c1 * r1 + c2 * r2) >> 12) + hR * scaleR;
+            r2 = ((c1 * r1 + c2 * r2) >> 12) + (smplR >> 4) * scaleR;
             ADX_CLIP16(r2);
             mix = (l2 + r2) * 7 / 10;
             ADX_CLIP16(mix);
             outR[0] = mix;
             outL[0] = mix;
-            lL = AdxQtbl[smplL & 0xF];
-            lR = AdxQtbl[smplR & 0xF];
-            l1 = ((c1 * l2 + c2 * l1) >> 12) + lL * scaleL;
+            smplL = AdxQtbl[smplL & 0xF];
+            smplR = AdxQtbl[smplR & 0xF];
+            l1 = ((c1 * l2 + c2 * l1) >> 12) + smplL * scaleL;
             ADX_CLIP16(l1);
-            r1 = ((c1 * r2 + c2 * r1) >> 12) + lR * scaleR;
+            r1 = ((c1 * r2 + c2 * r1) >> 12) + smplR * scaleR;
             ADX_CLIP16(r1);
             mix = (l1 + r1) * 7 / 10;
             ADX_CLIP16(mix);
@@ -154,10 +144,6 @@ s32 ADX_DecodeSte4AsSte(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16
     s16 scaleR;
     s32 num;
     s32 j;
-    s32 hL;
-    s32 hR;
-    s32 lL;
-    s32 lR;
     s16 hdr;
 
     num = nblk / 2;
@@ -179,19 +165,17 @@ s32 ADX_DecodeSte4AsSte(s8* data, s32 nblk, s16* outL, s16* dlyL, s16* outR, s16
             smplL = data[0];
             smplR = data[ADX_BLK_BYTE];
             data++;
-            hL = smplL >> 4;
-            l2 = ((c1 * l1 + c2 * l2) >> 12) + hL * scaleL;
+            l2 = ((c1 * l1 + c2 * l2) >> 12) + (smplL >> 4) * scaleL;
             ADX_CLIP16(l2);
-            hR = smplR >> 4;
-            r2 = ((c1 * r1 + c2 * r2) >> 12) + hR * scaleR;
+            r2 = ((c1 * r1 + c2 * r2) >> 12) + (smplR >> 4) * scaleR;
             ADX_CLIP16(r2);
             outL[0] = l2;
             outR[0] = r2;
-            lL = AdxQtbl[smplL & 0xF];
-            lR = AdxQtbl[smplR & 0xF];
-            l1 = ((c1 * l2 + c2 * l1) >> 12) + lL * scaleL;
+            smplL = AdxQtbl[smplL & 0xF];
+            smplR = AdxQtbl[smplR & 0xF];
+            l1 = ((c1 * l2 + c2 * l1) >> 12) + smplL * scaleL;
             ADX_CLIP16(l1);
-            r1 = ((c1 * r2 + c2 * r1) >> 12) + lR * scaleR;
+            r1 = ((c1 * r2 + c2 * r1) >> 12) + smplR * scaleR;
             ADX_CLIP16(r1);
             outL[1] = l1;
             outR[1] = r1;

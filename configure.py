@@ -1492,7 +1492,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/adx_bsc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bwav.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_crs.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_dcd5.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_dcd5.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_dcd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_errs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_ftbl.c", mw_version = "Wii/1.1"),
@@ -1587,13 +1587,13 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/code_803BFD20.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_con.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # criware_803C0D94 inlines SFLIB_CheckHn, which retail defines after it; 10/10 either way, only -ipa file keeps the retail order
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # SFD_Pause inlines SFPL2_Pause, which retail defines after it
@@ -1618,7 +1618,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldiv.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldivr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c", mw_version = "Wii/1.1"),  # retail: Wii/1.1 — materializes the p2 base (addi r3,r31,8) before both pair stores in UTY_InitTmr; GC/3.0a5.2 folds to 12(r31) displacement stores (MWCC_CASES "UTY_InitTmr p2 base")
-            Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_set.c"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_set.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_inf.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_lib.c", mw_version = "Wii/1.1"),

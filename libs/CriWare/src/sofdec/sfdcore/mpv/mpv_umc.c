@@ -102,33 +102,35 @@ void MPVUMC_EndOfFrame(MpvHn* hn) {}
 
 /* Offsets of the current macroblock in the chroma and luma planes of rfb */
 static inline void mpvumc_CalcOfst(MpvHn* hn, SfdYccPlane* rfb, s32* ofst) {
-    s32 cx = hn->mbX * 8;
     s32 cy = hn->mbY * 8;
-    s32 yx = hn->mbX * 16;
-    s32 yy = hn->mbY * 16;
+    s32 cx = hn->mbX * 8;
+    s32 yx = cx * 2;
+    s32 yy = cy * 2;
 
     ofst[0] = cx + cy * rfb->cpitch;
     ofst[1] = yx + yy * rfb->ypitch;
 }
 
-/* Points the six output blocks at the current macroblock */
-static inline void mpvumc_SetOutBlk(MpvHn* hn, s32* ofst) {
-    MpvMcBlk* blk = hn->mcOiRt.blk;
+/* Points the six output blocks at ofst in the planes of rfb */
+static inline void mpvumc_SetOutBlk(MpvMcOi* oi, SfdYccPlane* rfb, s32* ofst) {
+    MpvMcBlk* blk = oi->blk;
+    s32 ypitch = rfb->ypitch;
 
-    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
-    blk[0].dst = hn->outRfb.cb + ofst[0];
-    blk[1].dst = hn->outRfb.cr + ofst[0];
-    blk[2].dst = hn->outRfb.y + ofst[1];
+    blk[0].dst = rfb->cb + ofst[0];
+    blk[1].dst = rfb->cr + ofst[0];
+    blk[2].dst = rfb->y + ofst[1];
     blk[3].dst = blk[2].dst + 8;
-    blk[4].dst = blk[2].dst + hn->outRfb.ypitch * 8;
+    blk[4].dst = blk[2].dst + ypitch * 8;
     blk[5].dst = blk[4].dst + 8;
 }
 
 void MPVUMC_Intra(MpvHn* hn) {
+    MpvMcOi* oi = &hn->mcOiRt;
     s32 ofst[2];
 
-    mpvumc_SetOutBlk(hn, ofst);
-    mpvumc_OutputIntra6blk((s16*)hn->intraWork, &hn->mcOiRt, hn->clipTbl);
+    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
+    mpvumc_OutputIntra6blk((s16*)hn->intraWork, oi, hn->clipTbl);
 }
 
 void mpvumc_OutputIntra6blk(s16* coef, MpvMcOi* oi, u8* clip) {
@@ -204,31 +206,40 @@ void mpvumc_OutputIntra6blk(s16* coef, MpvMcOi* oi, u8* clip) {
 }
 
 void MPVUMC_Forward(MpvHn* hn) {
+    MpvMcOi* oi;
     s32 ofst[2];
 
     mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
-    mpvumc_SetOutBlk(hn, ofst);
-    mpvumc_OneMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
+    oi = &hn->mcOiRt;
+    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
+    mpvumc_OneMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
 
 void MPVUMC_Backward(MpvHn* hn) {
+    MpvMcOi* oi;
     s32 ofst[2];
 
     mpvumc_CalcOfst(hn, &hn->para.plane[1], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[1], &hn->backMv);
-    mpvumc_SetOutBlk(hn, ofst);
-    mpvumc_OneMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
+    oi = &hn->mcOiRt;
+    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
+    mpvumc_OneMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
 
 void MPVUMC_BiDirect(MpvHn* hn) {
+    MpvMcOi* oi;
     s32 ofst[2];
 
     mpvumc_CalcOfst(hn, &hn->para.plane[0], ofst);
     mpvumc_OneReadMb(hn, hn->mcKernel.src, ofst, &hn->para.plane[0], &hn->fwdMv);
     mpvumc_OneReadMb(hn, hn->mcKernel.src2, ofst, &hn->para.plane[1], &hn->backMv);
-    mpvumc_SetOutBlk(hn, ofst);
-    mpvumc_BiMakeMb(&hn->mcKernel, &hn->mcOiRt, hn->cbp);
+    oi = &hn->mcOiRt;
+    mpvumc_CalcOfst(hn, &hn->outRfb, ofst);
+    mpvumc_SetOutBlk(oi, &hn->outRfb, ofst);
+    mpvumc_BiMakeMb(&hn->mcKernel, oi, hn->cbp);
 }
 
 /* Reads the prediction of one macroblock at the place the vector points to */

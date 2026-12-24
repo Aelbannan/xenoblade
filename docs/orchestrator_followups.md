@@ -7808,3 +7808,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   first appearance although the store is removed.
 - Guessed names: IsKind9State1, ResInfoEntryTable::checkMask and clearMask. In doubt: `(u16)` on a u16 field in cbRenderBefore.
 - Leads: CPartsChange_RemoveListNode and unlinkNodesByKey are probably one non-inline list template. CfRes has every function equal, the position of a stripped CfResTask constructor blocks it.
+
+## 2026-12-24: CriWare round (w7 101-106)
+
+- Finished: sfx_set, adx_dcd5, sfd_buf, sfd_mps. mpv_umc has 12 of 16, sfd_mpv 49 of 51.
+- What helped in this library (Wii/1.1): use a variable again instead of adding a local; round or convert arguments at the call of an inlined helper; if/else instead of `?:` for pointers; one
+  exit through `ret`; a local for a struct field.
+- In doubt: sfd_mps has two nearly equal copy helpers, because retail lays out the two chunks the opposite way round in the two callers. `sfx_ShiftPlane` and both copy helpers are guessed names.
+- `aligned(8)` on sfbuf_sjrbf_uuid is gone; the address does not change.
+- Leads: `sfadxt_AdjustSync` 21 to 8 in an unproven form. WUD keeps a real local for the list pointer; writing the index out at each use makes it worse.

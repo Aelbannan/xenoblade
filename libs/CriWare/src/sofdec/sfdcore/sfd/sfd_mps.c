@@ -469,34 +469,38 @@ static void sfmps_CopyChunk(SJ sj, u8* buf, s32 size, SJCK* ck) {
     sj->vtbl->PutChunk(sj, SJ_DATA, ck);
 }
 
-/* Copies a packet to sj. Returns 0 while there is no room for it. */
-static s32 sfmps_CopySj(SJ sj, u8* buf, s32 size) {
-    SJCK ck;
+/* Copies a packet to the joint of its stream. Returns 0 while there is no room for it. */
+static s32 sfmps_CopyPketSj(SJ sj, u8* buf, s32 size) {
     SJCK ck2;
+    SJCK ck;
+    s32 ret;
 
     if (sj->vtbl->GetNumData(sj, SJ_FREE) < size) {
-        return 0;
-    }
-    sfmps_CopyChunk(sj, buf, size, &ck);
-    if (ck.len == 0) {
-        return 0;
-    }
-    buf += ck.len;
-    size -= ck.len;
-    if (size > 0) {
-        sfmps_CopyChunk(sj, buf, size, &ck2);
-        if (ck2.len != size) {
-            copy_sj_error++;
+        ret = 0;
+    } else {
+        sfmps_CopyChunk(sj, buf, size, &ck);
+        if (ck.len == 0) {
+            ret = 0;
+        } else {
+            buf += ck.len;
+            size -= ck.len;
+            if (size > 0) {
+                sfmps_CopyChunk(sj, buf, size, &ck2);
+                if (ck2.len != size) {
+                    copy_sj_error++;
+                }
+            }
+            ret = 1;
         }
     }
-    return 1;
+    return ret;
 }
 
 /* Copies a packet to the joint the application registered for its stream. */
 static s32 sfmps_CopyElementSj(SfdMps* mps, SJ sj, s32 stmId, u8* buf, s32 size) {
     void* arg = mps->notifyArg;
     void (*notify)(void* arg, s32 stmId) = mps->notify;
-    s32 ret = sfmps_CopySj(sj, buf, size);
+    s32 ret = sfmps_CopyPketSj(sj, buf, size);
 
     if (ret == 1 && notify != NULL) {
         notify(arg, stmId);
@@ -693,6 +697,30 @@ s32 sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size) {
     return sfmps_CopyUsrSj(self, kind, buf, size);
 }
 
+/* Copies a packet to the joint of the user data. Returns 0 while there is no room for
+ * it. Not sfmps_CopyPketSj(): retail lays out the two chunks the other way round here */
+static s32 sfmps_CopyUsrPket(SJ sj, u8* buf, s32 size) {
+    SJCK ck;
+    SJCK ck2;
+
+    if (sj->vtbl->GetNumData(sj, SJ_FREE) < size) {
+        return 0;
+    }
+    sfmps_CopyChunk(sj, buf, size, &ck);
+    if (ck.len == 0) {
+        return 0;
+    }
+    buf += ck.len;
+    size -= ck.len;
+    if (size > 0) {
+        sfmps_CopyChunk(sj, buf, size, &ck2);
+        if (ck2.len != size) {
+            copy_sj_error++;
+        }
+    }
+    return 1;
+}
+
 s32 sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size) {
     SfdUoch uoch;
     SJ sj;
@@ -712,7 +740,7 @@ s32 sfmps_CopyUsrSj(SfdHandle* self, s32 ch, u8* buf, s32 size) {
     if (sj == NULL)
         return 1;
 
-    ret = sfmps_CopySj(sj, buf, size);
+    ret = sfmps_CopyUsrPket(sj, buf, size);
     if (ret == 1) {
         if (fn != NULL)
             fn(self, ch);

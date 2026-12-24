@@ -59,6 +59,10 @@ public:
     int CView_UnkVirtualFunc8();
     ml::CRect16 getFrame2ViewRect(const ml::CRect16& frame) const;
 
+    const ml::CPnt16& getContent() const {
+        return mContent;
+    }
+
     // Screen offset of the client area inside the parent.
     ml::CPnt16 getFrame2ViewPos(const ml::CPnt16& framePos) const {
         return framePos + getFrame2ViewOffset();

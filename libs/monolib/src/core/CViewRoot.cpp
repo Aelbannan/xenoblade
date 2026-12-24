@@ -89,15 +89,14 @@ void CViewRoot::setCurrent(CView* view) {
     if ((view->mFlags & THREAD_FLAG_NO_EVENT) != 0) {
         return;
     }
-    if (view->mWorkIDList.size() == 0) {
+    if (view->getWorkIDList().size() == 0) {
         return;
     }
     if (getInstance()->mCurrentView == view) {
         return;
     }
 
-    const reslist<WORK_ID>& workIds = view->mWorkIDList;
-    CProc* proc = CProc::convertToProc(CWorkUtil::getWorkThread(*workIds.begin()));
+    CProc* proc = CProc::convertToProc(CWorkUtil::getWorkThread(*view->getWorkIDList().begin()));
     CProc* rootProc = CProc::pssGetRoot(proc);
     if (proc == nullptr) {
         return;
@@ -114,11 +113,7 @@ void CViewRoot::setCurrent(CView* view) {
     spInstance->mAttachedProc1 = rootProc;
     spInstance->mAttachedProc0 = proc;
 
-    WORK_ID id = view->mWorkID;
-    reslist<WORK_ID>::iterator last = spInstance->mViewHistory.end();
-    if (std::find(spInstance->mViewHistory.begin(), last, id) == last) {
-        spInstance->mViewHistory.push_back(id);
-    }
+    spInstance->addHistory(view->mWorkID);
 }
 
 // Takes the view out of the history; the view with the lowest unk460 in the rest becomes current.
@@ -212,12 +207,12 @@ CView* CViewRoot::getFullScreenView() {
 }
 
 // Queues the drawing area, the scissor area and the view area, and makes them current.
-void CViewRoot::pushScissorRects(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view) {
+void CViewRoot::pushScissorRects(const ml::CRect16& viewport, const ml::CRect16& scissor, const ml::CRect16& view) {
     if (spInstance != nullptr) {
-        spInstance->mPool0.push(*viewport);
-        spInstance->mPool1.push(*scissor);
-        spInstance->mPool2.push(*view);
-        CDeviceGX::getCacheInstance()->cacheScissor(viewport, scissor, view);
+        spInstance->mPool0.push(viewport);
+        spInstance->mPool1.push(scissor);
+        spInstance->mPool2.push(view);
+        CDeviceGX::getCacheInstance()->cacheScissor(&viewport, &scissor, &view);
     }
 }
 
@@ -300,7 +295,7 @@ bool CViewRoot::wkStandbyLogin() {
     if (CDevice::isAllReady() && CLib::isInitialized()) {
         ml::CRect16 screen(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight);
         ml::CRect16 view(0, 0, screen.mSize.x, screen.mSize.y);
-        pushScissorRects(&screen, &screen, &view);
+        pushScissorRects(screen, screen, view);
         return CWorkThread::wkStandbyLogin();
     }
 

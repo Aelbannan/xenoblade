@@ -134,6 +134,10 @@ public:
     static CWorkThread* getWorkThread(WORK_ID wid);
     CWorkThread* getWorkThread(const char* name);
 
+    reslist<CWorkThread*>& getChildren(){
+        return mChildren;
+    }
+
     CWorkThread* wkGetChild(){
         return mChildren.front();
     }

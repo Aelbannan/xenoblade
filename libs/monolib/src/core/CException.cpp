@@ -133,15 +133,10 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
     }
 
     if (CDesktop::getException() != nullptr) {
-        WORK_ID viewID = CDesktop::getView()->mWorkID;
-        CWorkThread* parent = CDesktop::getException();
-        CException* result = CException::create("CException", parent);
-        result->unk1E4 = viewID;
-        exception = result->validateExceptionType();
+        exception = convertToException(
+            CException::create("CException", CDesktop::getException(), CDesktop::getView()->mWorkID));
     } else {
-        CWorkThread* parent = CDevice::getException();
-        CException* result = CException::create("CException", parent);
-        exception = result->validateExceptionType();
+        exception = convertToException(CException::create("CException", CDevice::getException()));
         CWorkRoot::setException(exception);
     }
 
@@ -152,17 +147,6 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
         pThread->mMsgQueue.enqueue(CWorkThread::EVT_EXCEPTION, exception->mWorkID);
     }
     return exception;
-}
-
-// Type validation
-CException* CException::validateExceptionType() {
-    if (this == nullptr) {
-        return nullptr;
-    }
-    if (mType == THREAD_CEXCEPTION) {
-        return this;
-    }
-    return nullptr;
 }
 
 // Render function

@@ -164,7 +164,7 @@ bool CViewFrame::render(CView* pParent) {
 
     ml::CPnt16 pos(0, 0);
     ml::CRect16 screenRect = mOwner->getScreenFrameRect();
-    CViewRoot::pushScissorRects(&screenRect, &screenRect, &ml::CRect16(0, 0, screenRect.mSize.x, screenRect.mSize.y));
+    CViewRoot::pushScissorRects(screenRect, screenRect, ml::CRect16(0, 0, screenRect.mSize.x, screenRect.mSize.y));
 
     ml::CRect16 frame = mOwner->getFrameRect();
     s16 width = frame.mSize.x;

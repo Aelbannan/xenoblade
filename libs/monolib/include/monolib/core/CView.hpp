@@ -83,6 +83,10 @@ public:
     s16 getFrameWidth() const { return mFrame.getFrameRect().mSize.x; }
     s16 getFrameHeight() const { return mFrame.getFrameRect().mSize.y; }
 
+    bool checkState(u32 state) const {
+        return (unk278 & state) != 0;
+    }
+
     // The frame is drawn only while the view is not fitted to its parent.
     bool isFrameVisible() const {
         return (unk27C & STYLE_FRAME) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
@@ -133,8 +137,8 @@ public:
         mWorkIDList.remove(id);
     }
 
-    WORK_ID getFirstWorkID() const {
-        return mWorkIDList.front();
+    const reslist<WORK_ID>& getWorkIDList() const {
+        return mWorkIDList;
     }
 
     // Sets the view's own name, and the thread name while that is still empty.

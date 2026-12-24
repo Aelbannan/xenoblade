@@ -7740,3 +7740,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - One function short of finished: CMenuBattlePlayerState (Move), CfObjectPc (refreshGauge), CFloorMap (PlacePlayerMarker), CModelDispMakeCrystal (AppendItemSteps).
 - Leads: more weak-copy candidates (RoundHalfAway0, clearReslistLinks, CPartsChange_CountListNodes, testWordFlag, clearWordFlag, isGameFlagMaskSet, copyTagParam, isCrystalKindGem);
   CPassiveSkill reads a pool constant by label; mwsfdcre and targimpl do not define a symbol that retail has in them.
+
+## 2026-12-24: CView and CException finished (w6 201-203)
+
+- The message ring and reslist stay unchanged. The callers reach them differently, and the compiler does not merge loads made through different paths or constness: begin/end through
+  `getChildren()`, size/front through `getWorkIDList() const`, flags through `checkState() const`, two enqueues through one local reference.
+- pushScissorRects takes references. `validateExceptionType` was the in-class `convertToException`.
+- Wrong function order also shows as extabindex differences (CView, code_8046A530).
+- In doubt, supported by generated code only: `CException::create` with the view id, `hasHistory` and `addHistory` in CViewRoot, `getContent`, and the local `queue` reference (weakest).
+- encodeScrambleSub: git history, compiler version and about 1000 forms ruled out. Nearest is a carry loop (13 differences, 4 bytes too long).
+- Leads: STRIP::build 370 to 361 with pointer walks. LODMemMan is out of retail's function order.

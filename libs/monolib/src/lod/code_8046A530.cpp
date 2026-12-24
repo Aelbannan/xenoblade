@@ -25,28 +25,14 @@ extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity cons
 using LOD::LODElement_8046A530;
 using LOD::LODWalkElem_8046A530;
 
-/**
- * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
- * `addi r3, r3, 0xa44; b LODMemMan::initElementBuffers`).  Called from the
- * CTaskLOD factory with (handle, size); the LODMemMan is a member of the
- * enclosing manager, so this is a method of that class.
- */
-void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
-    mMemMan.initElementBuffers(handle, size);
-}
-
 // ---------------------------------------------------------------------------
-// checkLodFlagState: OR 0x20000 into the flag word at 0x00 and store it.  If bit
-// 0x40 was set in the result, stop; otherwise clear bit 0x40 and set bit
-// 0x100.
+// Constructor (retail 8046E500).  MWCC's implicit
+// member-array initialization of mElems[24] (whose elements hold ml::CVec3
+// v[7] with an empty ctor) produces the retail range check at +0x1d4..+0x1200,
+// followed by initLodState().
 // ---------------------------------------------------------------------------
-void LODElem20::checkLodFlagState() {
-    u32 v = field_0x0 | 0x20000;
-    field_0x0 = v;
-    if (!(v & 0x40)) {
-        return;
-    }
-    field_0x0 = (v & ~0x40) | 0x100;
+LOD::UnkClass_8046A530::UnkClass_8046A530() {
+    this->initLodState();
 }
 
 // ---------------------------------------------------------------------------
@@ -55,16 +41,6 @@ void LODElem20::checkLodFlagState() {
 // no-action extab record retail carries.
 // ---------------------------------------------------------------------------
 LOD::UnkClass_8046A530::~UnkClass_8046A530() {}
-
-// ---------------------------------------------------------------------------
-// Constructor (retail 8046E500, directly before the dtor).  MWCC's implicit
-// member-array initialization of mElems[24] (whose elements hold ml::CVec3
-// v[7] with an empty ctor) produces the retail range check at +0x1d4..+0x1200,
-// followed by initLodState().
-// ---------------------------------------------------------------------------
-LOD::UnkClass_8046A530::UnkClass_8046A530() {
-    this->initLodState();
-}
 
 
 // ---------------------------------------------------------------------------
@@ -503,6 +479,30 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     e->mMtxB.setRotQuat(quat);
 
     e->mVel[0].setZero();
+}
+
+// ---------------------------------------------------------------------------
+// checkLodFlagState: OR 0x20000 into the flag word at 0x00 and store it.  If bit
+// 0x40 was set in the result, stop; otherwise clear bit 0x40 and set bit
+// 0x100.
+// ---------------------------------------------------------------------------
+void LODElem20::checkLodFlagState() {
+    u32 v = field_0x0 | 0x20000;
+    field_0x0 = v;
+    if (!(v & 0x40)) {
+        return;
+    }
+    field_0x0 = (v & ~0x40) | 0x100;
+}
+
+/**
+ * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
+ * `addi r3, r3, 0xa44; b LODMemMan::initElementBuffers`).  Called from the
+ * CTaskLOD factory with (handle, size); the LODMemMan is a member of the
+ * enclosing manager, so this is a method of that class.
+ */
+void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
+    mMemMan.initElementBuffers(handle, size);
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====

@@ -57,8 +57,19 @@ public:
     static CView* getFullScreenView();
     static CView* getView(WORK_ID id);
     static CView* getRootView(CView* view);
-    static void pushScissorRects(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view);
+    static void pushScissorRects(const ml::CRect16& viewport, const ml::CRect16& scissor, const ml::CRect16& view);
     static void popScissorRects();
+
+    bool hasHistory(WORK_ID id) {
+        reslist<WORK_ID>::iterator last = mViewHistory.end();
+        return mViewHistory.find(id) != last;
+    }
+
+    void addHistory(const WORK_ID& id) {
+        if (!hasHistory(id)) {
+            mViewHistory.push_back(id);
+        }
+    }
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

@@ -1868,7 +1868,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CEvent1.cpp"),
             Object(Matching, "monolib/src/core/CSplitFrame.cpp"),
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
-            Object(NonMatching, "monolib/src/core/CView.cpp"),
+            Object(Matching, "monolib/src/core/CView.cpp"),
             Object(Matching, "monolib/src/core/CViewFrame.cpp"),
             Object(NonMatching, "monolib/src/core/CViewRoot.cpp"),
             Object(Matching, "monolib/src/work/CWorkControl.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1931,7 +1931,7 @@ config.libs = [
             # code residual: wkStandbyLogin + ctor vtable-store scheduling (see attempts.jsonl)
             Object(Matching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CDrawGX.cpp"),
-            Object(NonMatching, "monolib/src/core/CException.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "monolib/src/core/CException.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CViewRectDataCore.cpp"),
             Object(MatchingCodeOnly, "monolib/src/lib/CLib.cpp"),
             Object(Matching, "monolib/src/lib/CLibCri.cpp"),

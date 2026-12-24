@@ -31,9 +31,15 @@ public:
 
     DECL_WORKTHREAD_CREATE(CException);
 
+    // An exception thread that stands in for the view viewID.
+    static CException* create(const char* pName, CWorkThread* pParent, WORK_ID viewID){
+        CException* exception = create(pName, pParent);
+        exception->unk1E4 = viewID;
+        return exception;
+    }
+
     bool isFadedIn();
     static CException* createException(CWorkThread* pThread, const char* message, s32 value);
-    CException* validateExceptionType();
     virtual void wkRender();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

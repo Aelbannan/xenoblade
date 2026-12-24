@@ -1885,67 +1885,77 @@ void CModelDispMakeCrystal::PlaceCrystals() {
 // +0x58=vf58, +0x94=vf94. Call sites in AppendItemSteps use
 // ((CItemImpl*)CItem_initItemImplInstances(...))->vfXX directly.
 
+// name-guess: retail multiplies value first and constant second three times below, which a literal in the
+// expression never gives; the constant is an argument of an inline function.
+static inline f32 scaleValue(f32 value, f32 scale) {
+    return value * scale;
+}
+
 // Retail 0x80222230: cylinder-count finalize - resolve the item-source row
 // for the current char, build the item record, compute the display count
 // from the bdat columns, and append the step(s) to the step list.
 void CModelDispMakeCrystal::AppendItemSteps()
 {
+    u16 count;
     CMCCrystalParamTable* entries = mEntries;
     if (entries == nullptr) return;
-    u16 n = entries->mSlots[0].m0;
-    u16 count = entries->mSlots[0].m2;
-    u8 ch = entries->mItemId;
-    BdatHeader* g1 = ::cf::CfBdat::spItmItemListFileData;
-    // Walk the bdat enum rows backwards to find the row whose column 3
-    // value is 3 (the row key for this item source).
-    u16 idx = (u16)(Bdat_GetMaxRow_B1EC(g1) - 1);
-    while (idx != 0) {
-        if (getBdatStringColumnValue(g1, "itemType", (int)idx).h == 3) break;
-        idx--;
+    u16 skillId = entries->mSlots[0].m0;
+    count = entries->mSlots[0].m2;
+    u8 rank;
+    u8 itemRank = entries->mItemId;
+    BdatHeader* skillTable;
+    BdatHeader* itemTable = ::cf::CfBdat::spItmItemListFileData;
+    // The crystal's row in the item table: the last one with item type 3.
+    u16 itemRow = Bdat_GetMaxRow_B1EC(itemTable) - 1;
+    while (itemRow != 0) {
+        if (getBdatStringColumnValue(itemTable, "itemType", itemRow).h == 3) break;
+        itemRow--;
     }
-    if (count >= 0xc8) ch = (u8)(ch + 1);
+    if (count >= 0xc8) itemRank = itemRank + 1;
     CItemData item;
-    u8 tier = ch < 1 ? 1 : ch > 6 ? 6 : ch;
-    (&item)->initSlot(idx, n, tier);
-    (CItem_initItemImplInstances(&item))->setSkillId(&item, n);
-    BdatHeader* g2 = ::cf::CfBdat::spBtlSkillListFileData;
-    u8 value = 0;
+    rank = itemRank < 1 ? 1 : itemRank > 6 ? 6 : itemRank;
+    item.initSlot(itemRow, skillId, rank);
+    CItem_initItemImplInstances(&item)->setSkillId(&item, skillId);
+    skillTable = ::cf::CfBdat::spBtlSkillListFileData;
+    u8 lower = 0;
     u8 upper = 0;
-    switch (tier) {
-    case 1: 
-        value = BdatGetU8Direct(g2, "lower_E", n);
-        upper = BdatGetU8Direct(g2, "upper_E", n);
+    switch (rank) {
+    case 1:
+        lower = BdatGetU8Direct(skillTable, "lower_E", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_E", skillId);
         break;
-    case 2: 
-        value = BdatGetU8Direct(g2, "lower_D", n);
-        upper = BdatGetU8Direct(g2, "upper_D", n);
+    case 2:
+        lower = BdatGetU8Direct(skillTable, "lower_D", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_D", skillId);
         break;
-    case 3: 
-        value = BdatGetU8Direct(g2, "lower_C", n);
-        upper = BdatGetU8Direct(g2, "upper_C", n);
+    case 3:
+        lower = BdatGetU8Direct(skillTable, "lower_C", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_C", skillId);
         break;
-    case 4: 
-        value = BdatGetU8Direct(g2, "lower_B", n);
-        upper = BdatGetU8Direct(g2, "upper_B", n);
+    case 4:
+        lower = BdatGetU8Direct(skillTable, "lower_B", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_B", skillId);
         break;
-    case 5: 
-        value = BdatGetU8Direct(g2, "lower_A", n);
-        upper = BdatGetU8Direct(g2, "upper_A", n);
+    case 5:
+        lower = BdatGetU8Direct(skillTable, "lower_A", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_A", skillId);
         break;
-    case 6: 
-        value = BdatGetU8Direct(g2, "lower_S", n);
-        upper = BdatGetU8Direct(g2, "upper_S", n);
+    case 6:
+        lower = BdatGetU8Direct(skillTable, "lower_S", skillId);
+        upper = BdatGetU8Direct(skillTable, "upper_S", skillId);
         break;
     }
     u8 copies = 1;
+    u8 value;
     if (count >= 300) {
         value = upper;
         copies = 2;
     } else {
-        u8 range = upper - value;
-        u16 hundreds = count * 0.01f;
-        u16 rest = count - (int)(hundreds * 100.0f);
-        value += (int)(range * (rest * 0.01f));
+        u8 range = upper - lower;
+        u16 hundreds = scaleValue(count, 0.01f);
+        u16 rest = count - (int)scaleValue(hundreds, 100.0f);
+        range *= scaleValue(rest, 0.01f);
+        value = range + lower;
     }
     CItem_initItemImplInstances(&item)->setSkillValue(&item, value);
     for (u8 i = 0; i < copies; i++) {

@@ -1023,30 +1023,20 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
     if (param->boneName[0] != '\0' && drv->mSubObj98 != 0) {
         bone = (ml::CMat34*)drv->mSubObj98->vfunc3C(param->boneName);
     }
-    u32 linked;
-    switch ((u32)param->mode) {
-    default:
-        return;
-    case 2: {
+    if (param->mode == 2) {
         mDriver->relaySubB0Slot54(param->soundId, param->relayId, 0,
             0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
-        return;
-    }
-    case 1:
-        linked = 1;
-        break;
-    case 0:
-        linked = 0;
-        break;
-    }
-    if (bone != nullptr) {
-        ml::CVec3 pos = bone->getTranslation();
-        CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
-            0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
-    } else {
-        u32 handle = mDriver->field_0x74;
-        CfSoundMan_PlayActorParam(linked, param->soundId, handle,
-            0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
+    } else if (param->mode == 0 || param->mode == 1) {
+        u32 linked = param->mode == 1 ? 1 : 0;
+        if (bone != nullptr) {
+            ml::CVec3 pos = bone->getTranslation();
+            CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
+                0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
+        } else {
+            u32 handle = mDriver->field_0x74;
+            CfSoundMan_PlayActorParam(linked, param->soundId, handle,
+                0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
+        }
     }
 }
 

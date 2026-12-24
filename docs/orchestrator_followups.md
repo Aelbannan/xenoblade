@@ -7898,3 +7898,10 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Doubted: `CFileHandle* none = NULL` compared in two CfRes functions (retail compares with a variable that is zero). `&manager->unk94[0];` as a bare statement in CfGameManager (retail makes the operator call and drops the result).
 - CfGameManager has 352 of 352 functions and stays open: 46 extab bytes, a stripped function between createMapObjectInstance and createPlayerEffectInstance made an object with a CfObjectImplObj driver. No evidence for its body.
 - CriWare -ipa file, measured over 150 units by w7: 9 need it and have it, 21 would lose functions, so it stays a flag per file.
+
+## Batch 54 (2026-12-24, lane w8 round 1)
+
+- code_801862C0, cfsys/CfObjectImplMove, makecrystal/CModelDispMakeCrystal and CFloorMap finished. Each function was written anew from retail's code before comparing with our version; several had resisted hundreds of variants.
+- An impossible-looking switch order was an if / else-if with `||` and a ternary (driveMoveSounds). The same block in two sibling functions was an ordinary member whose own copy is dead-stripped (`isOnFloor`).
+- code_801A929C: mtl::fixed_array<CtrlState, 128> replaces our CtrlStateTable. Both are exact; the array type exists already and has the same constructor evidence in two other classes.
+- Doubted, names guessed: `scaleValue(value, scale)` in CModelDispMakeCrystal, three uses (retail multiplies the value first, a literal in the expression always goes left), `CtrlWork::clear`, `isOnFloor`.

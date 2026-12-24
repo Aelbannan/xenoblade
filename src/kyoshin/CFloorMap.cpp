@@ -1838,6 +1838,23 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     }
 }
 
+// True when `y` lies on the floor shown: the first floor row whose height is above it is field_0C.
+// name-guess: CFloorMapMarkerLayout::isOnFloor
+// Evidence: in PlacePlayerMarker retail numbers the row, the count and the result ahead of the variables of
+// FloorMap_CreateNamedPane and of the picture pane, as it does for the variables of an inlined call;
+// PlacePlayerMarkerScaled holds the same code. The out-of-line copy is dead-stripped.
+bool CFloorMapMarkerLayout::isOnFloor(f32 y) {
+    bool found = false;
+    u8 count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+    for (u8 i = 1; i <= count; i++) {
+        if (BdatGetS16Direct(spFloorDataTable, "height", i) > y) {
+            if (i == field_0C) found = true;
+            break;
+        }
+    }
+    return found;
+}
+
 // Build the current-position marker: find the floor row whose height is
 // above the player's y (and which is the current map row), project the
 // player position onto the map pane coordinates, then allocate a wrapper
@@ -1849,20 +1866,8 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     if (player == NULL) return;
 
     const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
-    u8 i;
-    u8 count;
     nw4r::math::VEC3 pos = *playerPos;
-    bool found = false;
-    f32 py = pos.y;
-
-    count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
-    for (i = 1; i <= count; i++) {
-        if (BdatGetS16Direct(spFloorDataTable, "height", i) > py) {
-            if (i == field_0C) found = true;
-            break;
-        }
-    }
-    if (!found) return;
+    if (!isOnFloor(pos.y)) return;
 
     // Project onto this map's pane coordinates.
     s16 x = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
@@ -1913,20 +1918,8 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     if (player == NULL) return;
 
     const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
-    u8 i;
-    u8 count;
     nw4r::math::VEC3 pos = *playerPos;
-    bool found = false;
-    f32 py = pos.y;
-
-    count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
-    for (i = 1; i <= count; i++) {
-        if (BdatGetS16Direct(spFloorDataTable, "height", i) > py) {
-            if (i == field_0C) found = true;
-            break;
-        }
-    }
-    if (!found) return;
+    if (!isOnFloor(pos.y)) return;
 
     // Project onto this map's pane coordinates.
     s16 x = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);

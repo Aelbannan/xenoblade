@@ -1,9 +1,8 @@
 #pragma once
 
 #include <types.h>
-#include <algorithm>
-#include <functional>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 // One 0x38-byte ambient-sound control entry, filled from one bdat row by
@@ -41,16 +40,6 @@ struct CtrlState {
     u8 mSeType;         // +0x37 se_TYPE (bit0: far-volume attenuation)
 };
 
-// The work entries (name-guess). Retail runs the element constructors and the clear loop of
-// CtrlWork's constructor one inline level below it, and shares the loop with CtrlWork::reset.
-struct CtrlStateTable {
-    CtrlState* begin() { return mStates; }
-    CtrlState* end() { return &mStates[128]; }
-    void clear() { std::for_each(begin(), end(), std::mem_fun_ref(&CtrlState::clearHandle)); }
-
-    CtrlState mStates[128];
-};
-
 // The 0x1C20 ambient-sound control work owned by CfGameManager (+0xA8).
 // The constructor publishes it as spInstance; the destructor clears it.
 class CtrlWork {
@@ -58,6 +47,7 @@ public:
     CtrlWork();
     ~CtrlWork();
 
+    void clear();
     void reset();
     void fill();
     void tick();
@@ -81,5 +71,5 @@ public:
     u8 mRestrict;             // +0x1B restrict-to-ids-1..6 flag
     s16 mCursor;              // +0x1C iteration cursor
     u8 pad1E[2];
-    CtrlStateTable mEntries;  // +0x20 .. +0x1C20
+    mtl::fixed_array<CtrlState, 128> mEntries;  // +0x20 .. +0x1C20
 };

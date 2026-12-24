@@ -249,6 +249,7 @@ public:
     // SYS_iconlist icon picture named paneName, placed at (x, y), shown at
     // 0.8 scale. Retail passes this even though the body never reads it.
     nw4r::lyt::Pane* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
+    bool isOnFloor(f32 y);
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (mpLayout) {
             mpLayout->GetRootPane()->SetTranslate(trans);

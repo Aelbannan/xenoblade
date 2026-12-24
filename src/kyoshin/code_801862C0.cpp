@@ -16,9 +16,7 @@ CArtsSelectContainer* ArtsSelect_GetContainer() {
 }
 
 /* Clears the whole arts-select container: all 16 hash buckets (46 slots of
-   (id, ptr) each) and the fast-path cache pair at 0x1700/0x1704. Returns no value.
-   Note: tbl/bucket declared before i/j pins register colors (bucket=r6,
-   counter=r7). */
+   (id, ptr) each) and the fast-path cache pair at 0x1700/0x1704. */
 void ArtsSelect_Clear(CArtsSelectContainer* tbl) {
     CArtsSelectBucket* bucket = tbl->buckets;
     int i;
@@ -34,15 +32,14 @@ void ArtsSelect_Clear(CArtsSelectContainer* tbl) {
     // Clears in place; there is no result to hand back.
 }
 
-// Insert (id, src) into the first free slot of bucket id % 16.
-// OPEN ITEM: retail colors off/bucket as r8/r6 (ours r6/r8); 98.9%.
+// Insert (id, obj) into the first free slot of bucket id % 16. The id is hashed as a signed number.
 u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
-    s32 id = obj->field_0x74;
-    CArtsSelectBucket* bucket = &tbl->buckets[id % 16];
+    u32 id = obj->getTargetId();
     for (int i = 0; i < 46; i++) {
-        if (bucket->slots[i].unk00 == 0) {
-            bucket->slots[i].unk00 = id;
-            tbl->buckets[id % 16].slots[i].unk04 = obj;
+        CArtsSelectSlot* slot = &tbl->buckets[(s32)id % 16].slots[i];
+        if (slot->unk00 == 0) {
+            tbl->buckets[(s32)id % 16].slots[i].unk00 = id;
+            tbl->buckets[(s32)id % 16].slots[i].unk04 = obj;
             return id;
         }
     }
@@ -50,7 +47,7 @@ u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
 }
 
 u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
-    u32 id = obj->field_0x74;
+    u32 id = obj->getTargetId();
     container->field_1700 = id;
     container->field_1704 = obj;
     return id;
@@ -58,7 +55,7 @@ u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
 
 // Remove the entry registered for obj (its id at +0x74) from bucket id % 16.
 void ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
-    s32 id = obj->field_0x74;
+    s32 id = obj->getTargetId();
     for (int i = 0; i < 46; i++) {
         CArtsSelectSlot* slot = &tbl->buckets[id % 16].slots[i];
         if (slot->unk00 == id) {

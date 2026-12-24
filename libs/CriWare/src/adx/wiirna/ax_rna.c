@@ -167,7 +167,7 @@ void AXRNA_EntryErrFunc(RnaErrFunc func, void* obj) { RNAERR_EntryErrFunc(func, 
 
 void axrna_voice_drop(void* voice);
 void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val);
-void criware_8039A8E0(AXRNA_OBJ* self, u32 flags);
+void criware_8039A8E0(AXRNA_OBJ* self, u8 flags);
 void axrna_update_play(AXRNA_OBJ* self);
 void axrna_start_trans(AXRNA_OBJ* self);
 void axrna_start_flash(AXRNA_OBJ* self);
@@ -412,17 +412,22 @@ void AXRNA_SetPlaySw(AXRNA_OBJ* self, s32 sw) {
         for (i = 0; i < self->chanNum; i++) {
             if (self->voice[i] != NULL) {
                 AXPBADDR addr;
-                u32 loop = (u32)OSCachedToPhysical(self->buf[i]);
-                u32 end = loop + self->bufSmpl * 2 - 2;
-                u32 cur = loop + ofst;
+                u32 loop, end, cur;
+                u32 bufSmpl = self->bufSmpl;
+                u32 base = (u32)OSCachedToPhysical(self->buf[i]);
+
                 addr.loopFlag = 1;
                 addr.format = AX_SAMPLE_FORMAT_PCM_S16;
-                addr.loopAddressHi = (loop >> 1) >> 16;
-                addr.loopAddressLo = (loop >> 1);
-                addr.endAddressHi = (end >> 1) >> 16;
-                addr.endAddressLo = (end >> 1);
-                addr.currentAddressHi = (cur >> 1) >> 16;
-                addr.currentAddressLo = (cur >> 1);
+                /* AX counts the addresses of a PCM16 voice in samples */
+                loop = base >> 1;
+                end = (base + bufSmpl * 2 - 2) >> 1;
+                cur = (base + ofst) >> 1;
+                addr.loopAddressHi = loop >> 16;
+                addr.loopAddressLo = loop;
+                addr.endAddressHi = end >> 16;
+                addr.endAddressLo = end;
+                addr.currentAddressHi = cur >> 16;
+                addr.currentAddressLo = cur;
                 AXSetVoiceAddr(self->voice[i], &addr);
                 AXSetVoiceState(self->voice[i], AX_VOICE_RUN);
             }
@@ -835,7 +840,7 @@ void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val) {
 
 /* Selects the outputs of the handle: bits 0-3 the speakers of the remotes,
  * bit 4 the main mix. */
-void criware_8039A8E0(AXRNA_OBJ* self, u32 flags) {
+void criware_8039A8E0(AXRNA_OBJ* self, u8 flags) {
     s32 i;
     s32 fader0 = -960;
     s32 fader1 = -960;
@@ -844,7 +849,8 @@ void criware_8039A8E0(AXRNA_OBJ* self, u32 flags) {
 
     if (self == NULL)
         return;
-    self->rmtSw = flags & 0x1f;
+    flags &= 0x1f;
+    self->rmtSw = flags;
     for (i = 0; i < self->numChan; i++) {
         GCRNA_LockCs();
         if (self->voice[i] != NULL) {

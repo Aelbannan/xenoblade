@@ -496,24 +496,31 @@ u8 __wudSyncTryConnect(void) {
 }
 
 
+static WUDDevInfo* __wudGetUnusedStdDevInfo(void) {
+    WUDDevInfo* pWork = NULL;
+    WUDCB* p = &_wcb;
+    int i;
+
+    for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
+        if (p->stdDevs[i].status == 0) {
+            DEBUGPrint("new entry index is %d\n", i);
+            pWork = &p->stdDevs[i];
+            break;
+        }
+    }
+
+    return pWork;
+}
+
 static __inline WUDDevInfo* __wudGetNewDevInfo(void) {
     WUDDevInfo* pWork;
-    int i;
-    BOOL enabled;
     WUDCB* p = &_wcb;
+    BOOL enabled;
 
     enabled = OSDisableInterrupts();
 
     if (p->syncType == WUD_SYNC_TYPE_STANDARD) {
-        pWork = NULL;
-
-        for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
-            if (p->stdDevs[i].status == 0) {
-                DEBUGPrint("new entry index is %d\n", i);
-                pWork = &p->stdDevs[i];
-                break;
-            }
-        }
+        pWork = __wudGetUnusedStdDevInfo();
     } else {
         pWork = p->smpListTail->devInfo;
     }
@@ -612,6 +619,32 @@ u8 __wudSyncVirginStandard(void) {
 
     _dev_handle_to_bda[pWork->devHandle] = pWork->devAddr;
     return WUD_STATE_SYNC_STORED_LINK_KEY_TO_EEPROM;
+}
+
+static __inline u8 __wudSyncVirginSimple(void) {
+    WUDCB* p = &_wcb;
+    WUDDevInfo* pWork;
+
+    if (WUDiGetDevSmpNumber() == WUD_MAX_DEV_ENTRY_FOR_SMP) {
+        WUDiRemoveDevice(p->smpListTail->devInfo->devAddr);
+    }
+
+    pWork = __wudGetNewDevInfo();
+
+    if (pWork == NULL) {
+        return WUD_STATE_SYNC_ERROR;
+    }
+
+    if (pWork->status != 0) {
+        return WUD_STATE_SYNC_ERROR;
+    }
+
+    memcpy(pWork, &_wudDiscWork, sizeof(WUDDevInfo));
+    WUDiRegisterDevice(pWork->devAddr);
+    WUDiMoveTopSmpDevInfoPtr(pWork);
+
+    _dev_handle_to_bda[pWork->devHandle] = pWork->devAddr;
+    return WUD_STATE_SYNC_COMPLETE;
 }
 
 u8 __wudSyncStoredDevInfoToNand(void) {
@@ -1007,33 +1040,7 @@ void __wudSyncHandler(void) {
     }
 
     case WUD_STATE_SYNC_VIRGIN_SIMPLE: {
-        WUDDevInfo* pWork;
-        u8 nextState;
-        u8 devNum;
-
-        enabled = OSDisableInterrupts();
-        devNum = p->devSmpNums;
-        OSRestoreInterrupts(enabled);
-
-        if (devNum == WUD_MAX_DEV_ENTRY_FOR_SMP) {
-            WUDiRemoveDevice(p->smpListTail->devInfo->devAddr);
-        }
-
-        pWork = __wudGetNewDevInfo();
-
-        if (pWork == NULL) {
-            nextState = WUD_STATE_SYNC_ERROR;
-        } else if (pWork->status != 0) {
-            nextState = WUD_STATE_SYNC_ERROR;
-        } else {
-            memcpy(pWork, &_wudDiscWork, sizeof(WUDDevInfo));
-            WUDiRegisterDevice(pWork->devAddr);
-            WUDiMoveTopSmpDevInfoPtr(pWork);
-            _dev_handle_to_bda[pWork->devHandle] = pWork->devAddr;
-            nextState = WUD_STATE_SYNC_COMPLETE;
-        }
-
-        p->syncState = nextState;
+        p->syncState = __wudSyncVirginSimple();
         break;
     }
 
@@ -1587,13 +1594,45 @@ void __wudInitFlushCallback(s32 result) {
     _wcb.initState = 5;
 }
 
+// The same choice as __wudGetNewDevInfo(), but retail takes the address of the
+// control block only after the interrupts are off here.
+// name-guess: this function, __wudGetUnusedStdDevInfo(), __wudIsStdDevice() and
+// __wudSyncVirginSimple().
+static __inline WUDDevInfo* __wudGetInitDevInfo(void) {
+    WUDDevInfo* pWork;
+    BOOL enabled;
+
+    enabled = OSDisableInterrupts();
+
+    if (_wcb.syncType == WUD_SYNC_TYPE_STANDARD) {
+        pWork = __wudGetUnusedStdDevInfo();
+    } else {
+        pWork = _wcb.smpListTail->devInfo;
+    }
+
+    OSRestoreInterrupts(enabled);
+    return pWork;
+}
+
+// Is the address one of the standard devices read from the settings?
+static BOOL __wudIsStdDevice(const void* devAddr) {
+    int i;
+
+    for (i = 0; i < _scArray.numRegist; i++) {
+        if (memcmp(&_scArray.regist[i].addr, devAddr, sizeof(BD_ADDR)) == 0) {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
 int __wudInitDevInfo(void) {
     WUDDevInfo* pDev;
     BD_ADDR zeroAddr;
-    BOOL found = FALSE;
-    int numStd;
     int i;
     int j;
+    int numStd;
     u8 count;
 
     memset(&_scArray, 0, sizeof(_scArray));
@@ -1639,7 +1678,7 @@ int __wudInitDevInfo(void) {
         continue;
 
     process:
-        pDev = __wudGetNewDevInfo();
+        pDev = __wudGetInitDevInfo();
 
         if (pDev != NULL) {
             memcpy(pDev->devAddr, &_scArray.regist[i].addr, sizeof(BD_ADDR));
@@ -1665,7 +1704,7 @@ int __wudInitDevInfo(void) {
     if (_linkedWBC != 0) {
         if (memcmp(&_scArray.active[4].info, "Nintendo RVL-WBC",
                    sizeof(LINK_KEY)) == 0) {
-            pDev = __wudGetNewDevInfo();
+            pDev = __wudGetInitDevInfo();
 
             if (pDev == NULL) {
                 pDev = WUDiGetDevInfoIndex(WUD_MAX_DEV_ENTRY_FOR_STD - 1);
@@ -1720,22 +1759,11 @@ int __wudInitDevInfo(void) {
                 continue;
             }
 
-            for (j = 0; j < _scArray.numRegist; j++) {
-                if (memcmp(&_scArray.regist[j].addr, &_spArray.regist[i].addr,
-                           sizeof(BD_ADDR)) == 0) {
-                    found = TRUE;
-                    goto dup_checked;
-                }
-            }
-
-            found = FALSE;
-
-        dup_checked:
-            if (found) {
+            if (__wudIsStdDevice(&_spArray.regist[i].addr)) {
                 continue;
             }
 
-            pDev = __wudGetNewDevInfo();
+            pDev = __wudGetInitDevInfo();
 
         if (pDev != NULL) {
             memcpy(pDev->devAddr, &_spArray.regist[i].addr, sizeof(BD_ADDR));

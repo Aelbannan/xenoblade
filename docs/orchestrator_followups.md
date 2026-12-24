@@ -8097,3 +8097,10 @@ Open:
 - ~MemRegion keeps the assignments inside its condition: retail does not read the handle again, and plain statements do.
 - Odd source that stays: CSchedule::Update walks the handles through s16*, CResEntry::findName walks by byte offset (other forms change registers).
 - The zlib state struct is inflate_state now, so fix_identical_residuals.py and its test look for the new relocation target name.
+
+## Batch 78 (2026-12-25, lane w1, SDK and CriWare leftovers)
+
+- ax_rna finished: AXRNA_SetPlaySw converts the buffer addresses to samples once, criware_8039A8E0 takes a u8 (its only caller passes a constant, so the type rests on the code alone).
+- KPADInitEx loops with do-while, as other loops of the SDK: a for hoists the loop constants in another order.
+- WUD: __wudSyncVirginStandard and __wudInitDevInfo match. The search for an unused device entry, the simple-sync case and the test for a known standard device are functions of their own (names are guesses). __wudGetInitDevInfo makes the same choice as __wudGetNewDevInfo, but retail takes the address of the control block after the interrupts are off there and before in the other. Whether the original had two functions is unknown.
+- Still open: read_kpad_ext, cvFsAddDev, lsc_StatWait, ConstructOpAnalyzeGLGRPacked, WUDiMoveTopOfDisconnectedSmpDevice and ...StdDevice. The Smp one matches only with optimization_level 3 and a cast, not applied.

@@ -1683,7 +1683,8 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     sens = WPADGetDpdSensitivity();
     kp_err_dist_max = 1.0f + (f32)sens;
 
-    for (i = 0; i < 4; i++) {
+    i = 0;
+    do {
         kp = &inside_kpads[i];
         kp->connect_cb = WPADSetConnectCallback(i, KPADiConnectCallback);
         kp->sampling_cb = WPADSetSamplingCallback(i, KPADiSamplingCallback);
@@ -1749,7 +1750,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
         for (k = 0; k < kp->kp_ex_count; k++) {
             kp->kp_ex_ptr[k].u.core.err = -1;
         }
-    }
+    } while (++i < 4);
 
     WPADSetCallbackByKPAD(1);
     KPADReset();

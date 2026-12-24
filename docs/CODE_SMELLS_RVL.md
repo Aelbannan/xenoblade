@@ -17,13 +17,13 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | extern "C" declarations (non-lbl_*) | 0 |
 | extern "C" definitions (forced names) | 0 |
 | `self`/register-style params | 0 |
-| `void*` (params + locals) | 526 |
+| `void*` (params + locals) | 527 |
 | `(void*)` casts | 92 |
 | raw pointer offset arithmetic | 42 |
 | deref-through-cast arithmetic | 0 |
 | inline asm / `register` (incl. asm kernels) | 205 |
 | rN-named params | 0 |
-| goto | 210 |
+| goto | 209 |
 | DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned) | 2 |
 | #pragma schedule once/twice | 0 |
 | assignment inside cast / init-list | 0 |
@@ -48,7 +48,7 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 | fs | 1 | 22 | 0 | 0 | 0 | 22 |
 | sc | 3 | 13 | 0 | 0 | 0 | 13 |
 | wpad | 5 | 12 | 0 | 0 | 0 | 12 |
-| wud | 3 | 6 | 0 | 0 | 0 | 6 |
+| wud | 3 | 7 | 0 | 0 | 0 | 7 |
 | axfx | 11 | 5 | 0 | 0 | 0 | 5 |
 | si | 2 | 5 | 0 | 0 | 0 | 5 |
 | ai | 1 | 4 | 0 | 0 | 0 | 4 |
@@ -80,7 +80,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/fs/fs.c | 36 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 35 |
 | libs/RVL_SDK/src/revolution/bte/hci/uusb_ppc.c | 31 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 29 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 30 |
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 26 |
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 25 |
 | libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames.c | 25 |
@@ -225,7 +225,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 11 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 7 | 1 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Notes
 
@@ -6284,7 +6284,7 @@ No files carry the `void* self` offset-deref pattern.
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_cpp_decl": 0,
-  "goto_count": 3,
+  "goto_count": 2,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -6300,7 +6300,7 @@ No files carry the `void* self` offset-deref pattern.
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 6
+  "void_ptr": 7
  },
  "libs/RVL_SDK/src/revolution/wud/WUDHidHost.c": {
   "asm_insn_shim": 0,

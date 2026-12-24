@@ -1534,7 +1534,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/adx_bau.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/wiirna/rna_crs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/wiirna/rna_err.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/wiirna/ax_rna.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # AXRNA_Create inlines AXRNA_SetOutPan and AXRNA_SetBitPerSmpl, which retail defines after it
+            Object(Matching, "CriWare/src/adx/wiirna/ax_rna.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # AXRNA_Create inlines AXRNA_SetOutPan and AXRNA_SetBitPerSmpl, which retail defines after it
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_mwii.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_suwii.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_rnawii.c", mw_version = "Wii/1.1"),

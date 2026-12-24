@@ -7905,3 +7905,9 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - An impossible-looking switch order was an if / else-if with `||` and a ternary (driveMoveSounds). The same block in two sibling functions was an ordinary member whose own copy is dead-stripped (`isOnFloor`).
 - code_801A929C: mtl::fixed_array<CtrlState, 128> replaces our CtrlStateTable. Both are exact; the array type exists already and has the same constructor evidence in two other classes.
 - Doubted, names guessed: `scaleValue(value, scale)` in CModelDispMakeCrystal, three uses (retail multiplies the value first, a literal in the expression always goes left), `CtrlWork::clear`, `isOnFloor`.
+## Batch 55 (2026-12-24, lane w6 round 5)
+
+- lod/code_8046A530 finished (updateLodBatch0/1/2), plus UnkClass_80471EC8::simulateLayer, LODMemMan updateLodFrame and MPFDrawDisplayList::testDrawEntry.
+- The random scales are statics inside the function that reads them, one per function: three equal 0.005f words next to each other are not one shared constant.
+- Doubted, names guessed: `LODOut48::getSpeed/getTime`, `velocityScale`, `wobbleScale`, `jitterScale`.
+- Doubted: 11 written-out casts from `ml::CVec3*` to `nw4r::math::VEC3*`, the same way CVec3's own members do it. Retail passes these operands without the inline call of our conversion operators. If CVec3 derives from nw4r::math::VEC3, all of them go away. This is tested as its own shared-header job.

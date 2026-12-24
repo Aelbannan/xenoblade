@@ -15,11 +15,6 @@
 // .sdata2 constants are written as source literals; MWCC emits the TU's own
 // literal pool in first-use order, matching the retail 0x68-byte pool.
 
-// .sdata constants (defined below in the data block).
-extern f32 sLodBatch0VelocityScale;    // 0.005f
-extern f32 sLodBatch1VelocityScale;    // 0.005f
-extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity constant)
-
 // Warning() file / format rodata strings (nw4r db assert).
 
 using LOD::LODElement_8046A530;
@@ -220,6 +215,7 @@ void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
 // positions, then the two orientation matrices against the Y axis.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
+    static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
     ml::CVec3 diff;
@@ -241,7 +237,9 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        // The operands are cast here like in CVec3's own members: retail passes them without
+        // the call that the conversion operator would add.
+        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
         nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
@@ -274,9 +272,9 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     // Push the end point along the random direction, and the middle one by a random part of it.
     nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
     nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
-    force.x *= sLodBatch0VelocityScale * (rand() % 100 + 100);
-    force.y *= sLodBatch0VelocityScale * (rand() % 100 + 100);
-    force.z *= sLodBatch0VelocityScale * (rand() % 100 + 100);
+    force.x *= velocityScale * (rand() % 100 + 100);
+    force.y *= velocityScale * (rand() % 100 + 100);
+    force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
     f32 damp = 1.0f - 0.02f * step;
@@ -309,6 +307,7 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
 // (elements 8-15); the push is random in all three axes.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
+    static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
     ml::CVec3 diff;
@@ -330,7 +329,9 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        // The operands are cast here like in CVec3's own members: retail passes them without
+        // the call that the conversion operator would add.
+        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
         nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
@@ -363,9 +364,9 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     // Push the end point along the random direction, and the middle one by a random part of it.
     nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
     nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
-    force.x *= sLodBatch1VelocityScale * (rand() % 100 + 100);
-    force.y *= sLodBatch1VelocityScale * (rand() % 100 + 100);
-    force.z *= sLodBatch1VelocityScale * (rand() % 100 + 100);
+    force.x *= velocityScale * (rand() % 100 + 100);
+    force.y *= velocityScale * (rand() % 100 + 100);
+    force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
     f32 damp = 1.0f - 0.02f * step;
@@ -397,6 +398,7 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
 // updateLodBatch2: the same chain lying along the X axis (elements 16-23).
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
+    static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
     ml::CVec3 diff;
@@ -418,7 +420,9 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        nw4r::math::VEC3Sub(diff, e->mPos[i], e->mPos[i + 1]);
+        // The operands are cast here like in CVec3's own members: retail passes them without
+        // the call that the conversion operator would add.
+        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
         nw4r::math::VEC3Sub(velDiff, e->mVel[i], e->mVel[i + 1]);
@@ -451,9 +455,9 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     // Push the end point along the random direction, and the middle one by a random part of it.
     nw4r::math::VEC3Scale(force, dir, 0.033333335f * step);
     nw4r::math::VEC3Add(e->mVel[2], e->mVel[2], force);
-    force.x *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
-    force.y *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
-    force.z *= sLodBatch2VelocityScales[0] * (rand() % 100 + 100);
+    force.x *= velocityScale * (rand() % 100 + 100);
+    force.y *= velocityScale * (rand() % 100 + 100);
+    force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
     f32 damp = 1.0f - 0.02f * step;
@@ -504,16 +508,3 @@ void LODElem20::checkLodFlagState() {
 void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
     mMemMan.initElementBuffers(handle, size);
 }
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sdata] 0x80663818-0x80663828 (16B): three 0.005f velocity constants +
-// trailing pad word (non-const so MWCC places them in .sdata, not .sdata2).
-// name-guess: .sdata 0x80663818, read only by updateLodBatch0 as its random
-// velocity scale.
-f32 sLodBatch0VelocityScale = 0.005f;
-// name-guess: .sdata 0x8066381C, read only by updateLodBatch1 as its random
-// velocity scale.
-f32 sLodBatch1VelocityScale = 0.005f;
-// name-guess: .sdata 0x80663820 (2 words), read only by updateLodBatch2 for
-// its random velocity scale; the trailing word is the retail slot tail.
-f32 sLodBatch2VelocityScales[2] = { 0.005f, 0.0f };

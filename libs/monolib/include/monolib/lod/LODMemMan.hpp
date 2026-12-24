@@ -71,6 +71,10 @@ struct LODOut48 {
     f32 field_0x3C;            // 0x3c speed factor of field_0x44 (random)
     f32 field_0x40;            // 0x40 time in the cycle (up to LODDesc74::field_0x44)
     f32 field_0x44;            // 0x44 rotation angle in degrees
+
+    // name-guesses. updateLodFrame reads both through calls that return the value.
+    f32 getSpeed() const { return field_0x3C; }
+    f32 getTime() const { return field_0x40; }
 };
 
 // 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).

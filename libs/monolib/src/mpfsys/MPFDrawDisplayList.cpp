@@ -214,6 +214,8 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
         const MPFDrawCol* col0 = &mCols[entry->color0];
         const MPFDrawCol* col1 = &mCols[entry->color1];
         const MPFDrawCol* col2 = &mCols[entry->color2];
+        // Its elements are cast for VEC3Scale like in CVec3's own members: retail passes them
+        // without the call that the conversion operator would add.
         ml::CVec3 crossColor[2];
         ml::CVec3 color0(col0->r, col0->g, col0->b);
         ml::CVec3 color1(col1->r, col1->g, col1->b);
@@ -246,7 +248,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 dist0 = ml::math::abs(x0);
             f32 dist1 = ml::math::abs(x1);
             f32 scale = 1.0f / (dist0 + dist1);
-            nw4r::math::VEC3Scale(crossColor[crossings], color0, 1.0f - dist0 * scale);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color0, 1.0f - dist0 * scale);
             nw4r::math::VEC3Scale(part, color1, 1.0f - dist1 * scale);
             nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
             crossZ[crossings] = dist0 * scale * (v1->z - v0->z) + v0->z;
@@ -272,7 +274,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 dist1 = ml::math::abs(x1);
             f32 dist2 = ml::math::abs(x2);
             f32 scale = 1.0f / (dist1 + dist2);
-            nw4r::math::VEC3Scale(crossColor[crossings], color1, 1.0f - dist1 * scale);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color1, 1.0f - dist1 * scale);
             nw4r::math::VEC3Scale(part, color2, 1.0f - dist2 * scale);
             nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
             crossZ[crossings] = dist1 * scale * (v2->z - v1->z) + v1->z;
@@ -298,7 +300,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 dist2 = ml::math::abs(x2);
             f32 dist0 = ml::math::abs(x0);
             f32 scale = 1.0f / (dist2 + dist0);
-            nw4r::math::VEC3Scale(crossColor[crossings], color2, 1.0f - dist2 * scale);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color2, 1.0f - dist2 * scale);
             nw4r::math::VEC3Scale(part, color0, 1.0f - dist0 * scale);
             nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
             crossZ[crossings] = dist2 * scale * (v0->z - v2->z) + v2->z;

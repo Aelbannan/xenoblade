@@ -2155,33 +2155,33 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
                 f32 v;
                 if (d48->field_0x44 & 2) {
                     // Byte parameter, scaled and folded into the element value.
-                    v = out->field_0x40 + d48->field_0x46 * 0.1f * field_0x80;
+                    v = out->getTime() + d48->field_0x46 * 0.1f * field_0x80;
                 } else {
-                    v = out->field_0x40 + field_0x80;
+                    v = out->getTime() + field_0x80;
                 }
                 if (desc->field_0x44 <= v) v -= desc->field_0x44;
                 out->field_0x40 = v;
                 static f32 scale = 1.0f / sLodScaleDivisor;
                 s32 idx = 0xff;
                 LODElem20* elem = &field_0x4[*group];
-                if (out->field_0x40 >= desc->field_0x44 - sLodScaleDivisor) {
+                if (out->getTime() >= desc->field_0x44 - sLodScaleDivisor) {
                     idx = (s32)(scale *
-                                (255.0f * (desc->field_0x44 - out->field_0x40)));
-                } else if (out->field_0x40 <= sLodScaleDivisor) {
-                    idx = (s32)(scale * (255.0f * out->field_0x40));
+                                (255.0f * (desc->field_0x44 - out->getTime())));
+                } else if (out->getTime() <= sLodScaleDivisor) {
+                    idx = (s32)(scale * (255.0f * out->getTime()));
                 }
                 elem->field_0xE = (s16)idx;
             }
             if (d48->field_0x44 & 0x40) {
                 nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps,
-                                      f3 * out->field_0x40);
+                                      f3 * out->getTime());
                 ps += 0xc;
             } else {
                 nw4r::math::VEC3Scale(&tmp, &desc->field_0x28,
-                                      f3 * out->field_0x40);
+                                      f3 * out->getTime());
             }
             out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
-            out->field_0x44 = f2 * out->field_0x40 * out->field_0x3C * 360.0f;
+            out->field_0x44 = f2 * out->getTime() * 360.0f * out->getSpeed();
         }
     }
 }

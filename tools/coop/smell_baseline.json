@@ -810,7 +810,6 @@
   "libs/monolib/src/lod/code_8046859C.cpp": {},
   "libs/monolib/src/lod/code_80468B54.cpp": {},
   "libs/monolib/src/lod/code_8046A530.cpp": {
-   "extern_cpp_decl": 3,
    "reg_local": 1
   },
   "libs/monolib/src/lod/code_80471450.cpp": {
@@ -856,7 +855,7 @@
   "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 4,
-   "extern_cpp_decl": 5
+   "extern_cpp_decl": 3
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
    "c_style_prim_ptr_cast": 14,

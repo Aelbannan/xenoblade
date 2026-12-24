@@ -1965,7 +1965,7 @@ config.libs = [
             Object(Matching, "monolib/src/lod/code_80468B54.cpp"),
             Object(Matching, "monolib/src/lod/code_804645CC.cpp"),
             Object(Matching, "monolib/src/lod/code_80468434.cpp"),
-            Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
+            Object(Matching, "monolib/src/lod/code_8046A530.cpp"),
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/lod/code_80471450.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/mpfsys/UnkClass_80471EC8.cpp"),

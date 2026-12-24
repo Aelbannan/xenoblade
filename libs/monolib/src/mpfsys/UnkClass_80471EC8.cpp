@@ -21,10 +21,6 @@ extern const s32 MpfBillboardCount = 32;
 extern const u32 MpfBillboardIndexMask = 0x1F;
 extern const f32 MpfBillboardInvCount = 0.03125f;
 
-// Random-scale constants (defined at the bottom of this TU).
-extern f32 sMpfWobbleScale;
-extern f32 sMpfJitterScale;
-
 mpfsys::UnkClass_80471EC8* sMpfsysDrawState;
 
 // Attaches a map: checks the descriptor, binds the ResFile embedded in it and keeps the
@@ -223,6 +219,8 @@ void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
 // targets, integrates positions, and re-derives both orientation quaternions
 // from the point chain.
 void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
+    static f32 wobbleScale = 0.002f;
+    static f32 jitterScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
     ml::CVec3 diff;
@@ -235,12 +233,12 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     f32 strength = step;
     // Half the force on a full-rate layer that is nearly at rest.
     if (mPushScale <= 0.3f && rate == 1.0f && ml::CVec3::dot(rec->mVel[2], rec->mVel[2]) <= 0.0001f) {
-        strength = step * 0.5f;
+        strength = step / 2.0f;
     }
-    f32 push = mPushScale * (sMpfWobbleScale * (rand() % 500));
-    rnd.set(mTimeStep * (0.4f * (sMpfWobbleScale * (rand() % 500) - 0.5f)),
+    f32 push = mPushScale * (wobbleScale * (rand() % 500));
+    rnd.set(mTimeStep * (0.4f * (wobbleScale * (rand() % 500) - 0.5f)),
             0.0f,
-            mTimeStep * (0.4f * (sMpfWobbleScale * (rand() % 500) - 0.5f)));
+            mTimeStep * (0.4f * (wobbleScale * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(rec->mDir, rec->mDir, rnd);
     rec->mDir.normalizeSub();
     dir.y = rec->mDir.y * push;
@@ -249,7 +247,9 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        nw4r::math::VEC3Sub(diff, rec->mPos[i], rec->mPos[i + 1]);
+        // The operands are cast here like in CVec3's own members: retail passes them without
+        // the call that the conversion operator would add.
+        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
         nw4r::math::VEC3Sub(velDiff, rec->mVel[i], rec->mVel[i + 1]);
@@ -282,9 +282,9 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     // Push the end point along the random direction, and the middle one by a random part of it.
     nw4r::math::VEC3Scale(force, dir, 0.033333335f * strength);
     nw4r::math::VEC3Add(rec->mVel[2], rec->mVel[2], force);
-    force.x *= sMpfJitterScale * (rand() % 100 + 100);
-    force.y *= sMpfJitterScale * (rand() % 100 + 100);
-    force.z *= sMpfJitterScale * (rand() % 100 + 100);
+    force.x *= jitterScale * (rand() % 100 + 100);
+    force.y *= jitterScale * (rand() % 100 + 100);
+    force.z *= jitterScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(rec->mVel[1], rec->mVel[1], force);
 
     f32 damp = 1.0f - 0.02f * step;
@@ -350,12 +350,3 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
 MpfsysLayerRec* mpfsys::UnkClass_80471EC8::getLayerRecord(u8 layerIndex) {
     return mLayers[layerIndex];
 }
-
-// [.sdata] 0x80663850-0x80663858. The word pair before it (0x80663848) is
-// LOD::LODMemMan's RTTI, owned by LODMemMan.o.
-// Float constants shared with initLayerRecords/simulateLayer. Retail bit
-// patterns are 0x3B03126F / 0x3BA3D70A; use decimal literals (which round to
-// exactly those bits) - writing the hex ints as f32 would int->float convert
-// them into entirely different values.
-f32 sMpfWobbleScale = 0.002f; // name-guess: 0.002f random wobble scale in simulateLayer
-f32 sMpfJitterScale = 0.005f; // name-guess: 0.005f random dx/dy/dz scale in updateLayerPositions

@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/code_801C2C14
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/code_801C2C14.hpp"
 

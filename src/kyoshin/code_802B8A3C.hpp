@@ -21,6 +21,3 @@ struct OrderConfigEntry {
 extern OrderConfigEntry sOrderConfigTable[];
 
 // C-ABI function imports (retail symbols are unmangled C -> extern "C").
-extern "C" {
-    int                 RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}

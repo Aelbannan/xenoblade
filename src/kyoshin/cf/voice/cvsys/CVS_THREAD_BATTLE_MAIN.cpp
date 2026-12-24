@@ -10,29 +10,8 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
-// C-linkage imports from sibling modules (no compatible declaring header in
-// scope; mirrors CVS_THREAD_CHAIN.hpp).
-extern "C" {
-    int  RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}
-
-// ── Shared views over the voice-owner object ─────────────────────────────
-
-// Voice-owner object is cf::CfObjectActor (CVS_THREAD.hpp): manager flags at
-// +0x3F00 (bit 2 gates battle-main playback), sub-state id at +0x3F28,
-// target chain at +0x3F60.
-// Retired owner-view struct -> cf::CfObjectActor (members field_0x3F00,
-// field_0x3F28, unkTarget all declared in the shared header).
-// (was: pad 0x3F00 / u32 field_0x3F00 / pad / u16 field_0x3F28 / pad /
-// cf::CActParamAnimGame* mTarget[0].)
-// (line-count padding: this comment occupies the 9-line struct footprint)
-// (padding)
-// (padding)
-// (padding)
-
-// One 60-byte entry of the battle-main voice-id table; the leading word is
-// the id (0 terminates the list) and the rest hold three halfword pools
-// consumed by the per-event voice-id selectors.
+// The voice ids of one battle event: its id (0 ends the table) and pools of voices to
+// draw from, each ended by a number below 1 or by its size.
 struct VoiceIdListEntry {
     s32 id;          // 0x00
     s16 valsA[4];    // 0x04: pool for BmVoice_FindPoolA
@@ -42,28 +21,14 @@ struct VoiceIdListEntry {
 extern VoiceIdListEntry bmVoiceIdTable[];
 
 // Sibling voice-id selectors implemented below.
-extern "C" int BmVoice_FindEquip(cf::CfObjectActor* owner);
-extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread, cf::CfObjectActor* handle, int id);
-// Retail exports this selector as an unmangled symbol, so it keeps C linkage
-// (callers' bl relocs target the plain name).
+int BmVoice_FindEquip(cf::CfObjectActor* owner);
+int BmVoice_FindGated(cf::CfObjectActor* thread, cf::CfObjectActor* handle, int id);
 int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg);
 
-// Import without a declaring header (compile-only scaffolding).
-extern "C" cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* handle);
+int BmVoice_FindPoolB(cf::CfObjectActor* owner);
+int BmVoice_FindPoolC(cf::CfObjectActor* owner);
 
-// BmHandleSubView retired -> cf::CfObjectActor::unk4 (declared in CVS_THREAD.hpp).
-// (was: address-view struct over handle+0x04; the member exists, untyped.)
-// (kept as 4 comment lines to preserve downstream line numbers.)
-//
-
-extern "C" int BmVoice_FindPoolA(cf::CfObjectActor* owner);
-extern "C" int BmVoice_FindPoolB(cf::CfObjectActor* owner);
-// C-linkage so the retail unmangled symbol BmVoice_FindPoolC is referenced.
-extern "C" int BmVoice_FindPoolC(cf::CfObjectActor* owner);
-extern "C" int BmVoice_HasEntry(cf::CfObjectActor* owner);
-
-// name-guess: 0x8053A4B8 table: 22 rows keyed by cf::CfObjectActor::field_0x3F28
-// (0 terminates), each with three voice-id pools; consumed by BmVoice_Find*.
+// name-guess: 22 events, ended by id 0.
 VoiceIdListEntry bmVoiceIdTable[24] = {
     { 268, { 211, 201, 202, 203 }, { -1, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
     { 416, { 211, 201, 202, 203 }, { -1, 206, -1, 207, -1, 205, -1, 208, -1, 209, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1, -1, 214 }, { -1, 0 } },
@@ -91,9 +56,7 @@ VoiceIdListEntry bmVoiceIdTable[24] = {
     { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
 };
 
-// Same-TU inline search helper (btm_bda_to_acl pattern): the inlined
-// `return p` lowers to retail's branch-over-branch `bne next; b found`
-// split, which every direct loop form folds into a single beq.
+// The entry for the event of an actor, or null.
 static __inline VoiceIdListEntry* bmFindEntry(cf::CfObjectActor* owner) {
     int cur;
     VoiceIdListEntry* p = bmVoiceIdTable;
@@ -105,13 +68,11 @@ static __inline VoiceIdListEntry* bmFindEntry(cf::CfObjectActor* owner) {
     return NULL;
 }
 
-// Scan the 60-stride list at bmVoiceIdTable for the entry whose id matches
-// the owner's +0x3F28 sub-state, then draw a random voice from pool A.
+// Draws a voice from pool A of the current event; -1 when there is none.
 int BmVoice_FindPoolA(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
-    // Count the leading positive run of pool A (one step max).
     int i;
     for (i = 0; i < 1 && e->valsA[i] > 0; i++) {
     }
@@ -120,15 +81,9 @@ int BmVoice_FindPoolA(cf::CfObjectActor* owner) {
 }
 
 
-// ── us-802b1828 (BmVoice_FindGated) ─────────────────────────────────────────────
-// Full retail signature (thread state, voice handle, sub-state id).
-// Scans the 60-stride id table for the thread's +0x3F28 sub-state; on a hit,
-// draws a random voice id from the pool selected by the handle's battle
-// state. When the handle gate (flag bit 1, state 1, work state 0x10-0x17)
-// passes it probes pool +0x36 (cap 1) and only accepts a positive draw,
-// otherwise it falls through to the id-based pools (+0xA cap 1 for nonzero
-// id, +6 cap 2 for zero id).
-extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
+// Draws a voice for the current event. The pool depends on the state of `handle` and
+// on `id`.
+int BmVoice_FindGated(cf::CfObjectActor* thread,
                              cf::CfObjectActor* handle, int id) {
     VoiceIdListEntry* e = bmFindEntry(thread);
     if (e == NULL)
@@ -149,8 +104,6 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
     }
 
     if (gated != 0) {
-        // Leading positive run of pool +0x36 (one step max); only a positive
-        // draw is accepted, otherwise fall through to the id pools.
         int i;
         for (i = 0; i < 1 && e->valsB[21 + i] > 0; i++) {
         }
@@ -161,7 +114,6 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
     }
 
     if (id != 0) {
-        // Leading positive run of pool +0xA (one step max).
         int i;
         for (i = 0; i < 1 && e->valsA[3 + i] > 0; i++) {
         }
@@ -169,7 +121,6 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
         return (&e->valsA[3])[ml::math::mtRand(n)];
     }
 
-    // Leading positive run of pool +6 (two steps max).
     int i;
     for (i = 0; i < 2 && e->valsA[1 + i] > 0; i++) {
     }
@@ -177,13 +128,11 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
     return (&e->valsA[1])[ml::math::mtRand(n)];
 }
 
-// Same scan as BmVoice_FindPoolA, drawing from pool B. Retail keeps the
-// selectors outlined (callers emit bl): the unit builds with -inline noauto.
+// Draws a voice from pool B of the current event.
 int BmVoice_FindPoolB(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
-    // Count the leading positive run of pool B (one step max).
     int i;
     for (i = 0; i < 1 && e->valsB[i] > 0; i++) {
     }
@@ -192,40 +141,25 @@ int BmVoice_FindPoolB(cf::CfObjectActor* owner) {
 }
 
 
-// ── us-802b1a9c (BmVoice_FindEquip) ─────────────────────────────────────────────
-// Scan the 60-stride list at bmVoiceIdTable for the entry matching the
-// owner's +0x3F28 sub-state, validate the 0x3F60 -> 0x08 -> 0x18 chain
-// (value must lie in [0x10,0x18]), fetch the equipment-data pool selected
-// by the work object's byte at +0x77, and draw a random halfword from the
-// leading run of positive entries (capped at 2).
+// Draws a voice from the pool that belongs to the weapon of the actor's current move;
+// -1 when its target is not in a fitting state (0x10..0x18).
 int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
         return -1;
 
-    // Guard chain: null target gets its own exit; the state range check
-    // shares one load across an || so retail emits blt/ble around one
-    // shared fail block.
     cf::CActParamAnimGame* target = owner->mTarget[0];
     if (target == NULL)
         return -1;
     CActInput* inner = target->owner08;
     int state = inner->mField18;
-    // Constant-first lower bound keeps retail's two cmpi tests (the
-    // `state >= 0x10` spelling folds to subi/cmpli).
     if (!(0x10 <= state && state <= 0x18))
         return -1;
 
-    // The move record (CActorParam +0x2A4) is the work object; its +0x50
-    // selects the pool byte.
     cf::CAttackParam* equip = owner->CActorParam_getMoveRecord()->unk50;
     if (equip == NULL)
         return -1;
 
-    // Pool base lands in the scan-variable register (r31 in retail) and a
-    // separate cursor walks it; the random pick indexes the pool base.
-    // Cursor copy of p advanced first; p then re-points via the cursor
-    // (retail add-into-temp / addi-into-base / mr chain).
     char* c = (char*)p;
     c += equip->unk77 * 4;
     p = (VoiceIdListEntry*)(c + 0xE);
@@ -237,13 +171,8 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     return ((s16*)p)[ml::math::mtRand(n)];
 }
 
-// ── us-802b1bac (BmVoice_FindRatio) ─────────────────────────────────────────────
-// Scan the table for the owner's sub-state like BmVoice_FindEquip, then compute
-// the ratio of the live pair of float virtuals (slots 0x12C/0x128) over an
-// argument-biased denominator, fetch a third float virtual (slot 0x130),
-// bucket the ratio against four descending float thresholds (each must also
-// exceed the third virtual's value), and return the halfword pooled at
-// entry+0x2E+bucket*2.
+// The voice for how much of the gauge is left after a change by `arg`: one per
+// threshold that is crossed.
 int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
@@ -252,19 +181,12 @@ int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
     cf::CActorParam* vtv = (cf::CActorParam*)owner;
     float num = vtv->CActorParam_getDamageScale();
     float den = vtv->CActorParam_getHp();
-    // Builtin int->float cast: MWCC lowers this to the 0x4330 trick whose
-    // final single-rounded fsubs both removes the bias and rounds. The
-    // thresholds are plain source literals; MWCC pools them in first-use
-    // order, matching the retail .sdata2 layout.
     float ratio = ((float)arg + den) / num;
     // Third virtual is fetched after the ratio; each threshold must also
     // exceed this value for its bucket to win.
     float c = vtv->CActorParam_UnkVirtualFunc39();
 
     int idx;
-    // Guard shape: test1 is a plain inverted `ratio < T` branch (bge);
-    // test2 must stay as negated `T <= c` - folding it to `T > c` loses
-    // the cror eq,lt,eq fusion MWCC emits for the le-test.
     if (ratio < 0.2f && 0.2f <= c)
         idx = 3;
     else if (ratio < 0.5f && 0.5f <= c)
@@ -276,7 +198,6 @@ int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
     else
         idx = -1;
 
-    // Commuted second bound blocks MWCC's unsigned range-check fusion.
     if (idx < 0)
         return -1;
     if (4 <= idx)
@@ -284,12 +205,11 @@ int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
     return (&p->valsB[17])[idx];
 }
 
-// Same scan as BmVoice_FindPoolA, drawing from pool C.
+// Draws a voice from pool C of the current event.
 int BmVoice_FindPoolC(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
-    // Count the leading positive run of pool C (one step max).
     int i;
     for (i = 0; i < 1 && e->valsC[i] > 0; i++) {
     }
@@ -297,8 +217,7 @@ int BmVoice_FindPoolC(cf::CfObjectActor* owner) {
     return e->valsC[ml::math::mtRand(n)];
 }
 
-// Bit-2 gate on +0x3F00, then scan the 60-stride list at bmVoiceIdTable for
-// an entry matching the +0x3F28 id; returns whether a match was found.
+// Whether the actor may speak and the table has an entry for its event.
 int BmVoice_HasEntry(cf::CfObjectActor* owner) {
     if (!(owner->unk64 & 4))
         return 0;
@@ -350,7 +269,6 @@ cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param) {
     if (!(owner->unk64 & 4))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
-    // Retail forwards the request parameter into the selector unchanged.
     int voiceId = BmVoice_FindRatio(owner, param);
     RequestVoicePlayback(voicePtr, voiceId, 0xB4);
     return NULL;
@@ -367,7 +285,6 @@ cf::CVS_THREAD* BmVoice_Play32(cf::CfObjectActor* owner) {
 
 namespace cf {
 
-// ── us-802b203c (__ct__802AF5CC) ────────────────────────────────────────────
 // Factory/constructor for the battle-main voice thread. Registers against
 // the player's voice handle (embedded voice at +0x3E9C), allocates the
 // priority slot (0x10E) and the 0x24-byte thread, constructs it with the
@@ -378,8 +295,6 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     if (handle == NULL)
         return NULL;
 
-    // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
-    // returns a node whose leading word is captured into the frame local.
     u32 captured =
         *handle->cf::CActorState::unk4->getStateData();
     if (testActorStatus(handle, &captured, 0x803) == 0)
@@ -403,7 +318,6 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     return self;
 }
 
-// ── us-802b2194 (BmVoice_RefreshBase) ─────────────────────────────────────────────
 // Periodic battle voice refresh: restore the init-state triple, and while
 // the player's voice handle reports idle, play a random line (range picked
 // by the thread's flag byte) through the embedded voice.
@@ -426,7 +340,6 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     }
 }
 
-// ── us-802b22b4 (BmVoice_RefreshRemap) ─────────────────────────────────────────────
 // Same refresh shape as BmVoice_RefreshBase but gated on the thread-blocked check
 // and an extra handle remap through HpVoice_PickIdleVoice before the idle probe.
 void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
@@ -461,7 +374,6 @@ void CVS_THREAD_BATTLE_MAIN::dispatchUpdate() {
     (this)->PlayThreadVoice();
 }
 
-// us-802b2348 (BmVoice_Cap270)
 int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 
 } // namespace cf

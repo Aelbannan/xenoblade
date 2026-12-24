@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/code_800C17DC
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <string.h>
 #include <stdlib.h>
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/extras.h"
@@ -148,7 +145,7 @@ int CmTextProc::ReadWord(char* out, int maxLen) {
 /// `key` (0-5). `name` is hashed via Tok_ParseFile; `value` (optional) is an
 /// atoi-able id.  `key==0` writes the single-entry base set.
 ///
-/// Known residual vs retail (us-800c2578): shape and size now match (per-arm
+/// Known residual vs retail: shape and size now match (per-arm
 /// `this->buf` reload, `stwux` key==0 arm); only register coloring differs
 /// (retail keeps `id` in r0 and the counter in r3/r4).
 void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {

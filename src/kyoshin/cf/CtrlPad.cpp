@@ -38,7 +38,7 @@ static u32 sPadMaskDefaults[30] = {
     0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
 };
 
-// Retail 0x80097274. The CtrlRemote base is built with arg 0 (CtrlPad's own
+// The CtrlRemote base is built with arg 0 (CtrlPad's own
 // arg is unused), then the pad is cached and the default masks installed.
 cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
     mPad = CfGameManager::getCurrentPad();
@@ -47,7 +47,7 @@ cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
     }
 }
 
-// Retail 0x8009734C (CtrlPc_UpdateLockOnAim): player auto-pad/aiming handler.
+// Player auto-pad/aiming handler.
 // Routes the pad state through the sub-objects, applies target-lock flags,
 // and computes the facing angle toward the locked target.
 void cf::CtrlPad::updateAim() {

@@ -20,13 +20,11 @@ cf::CfObjectSelectorData* spCfObjectSelectorDataInstance;
 
 cf::CfObjectSelectorObj::~CfObjectSelectorObj() {}
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorObj::runRequest (selector request worker).
 // Rebuilds the inner enum list for the pending request, then optionally
 // applies the distance/cone filter pass (mEnumFilter bit 0x4000), and finally
 // resolves the requested object id via the projected rebuild + search
 // helpers.  Result lands in mResult; status bits land in mFlags.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorObj::runRequest() {
     if (!(mFlags & 1)) {
         return;
@@ -100,22 +98,18 @@ void cf::CfObjectSelectorObj::runRequest() {
     }
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorObj::create (retail 0x800FE634, size 0xD0).
 // Singleton factory: allocate the 0xC188 selector block from MEM2; its ctor
 // builds the two candidate lists and both selector units.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorObj::create() {
     if (spCfObjectSelectorDataInstance == NULL) {
         spCfObjectSelectorDataInstance = new (mtl::MemManager::getHandleMEM2()) cf::CfObjectSelectorData;
     }
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorObj::destroy (retail 0x800FE704, size 0x230).
 // Singleton destroy: deleting destructor of the data block (four member
 // destructors inlined) then clear the singleton pointer.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorObj::destroy() {
     cf::CfObjectSelectorData* obj = spCfObjectSelectorDataInstance;
     if (obj != NULL) {
@@ -127,10 +121,8 @@ void cf::CfObjectSelectorObj::destroy() {
     }
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorData::reinitState (retail 0x800FE934, size 0xAC).
 // Re-initialises the selector state when the singleton exists.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == NULL) return;
 
@@ -167,11 +159,9 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mPrimary.mEnumFilter = v6094;
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorData::resetState (retail 0x800FE9E0, size 0x20C).
 // Non-deleting reset: re-initialise the scalar state and clear the four
 // resource lists (walk + free + reset capacity) when the singleton exists.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorData::resetState() {
     if (spCfObjectSelectorDataInstance != NULL) {
         mPrimary.reset();
@@ -186,13 +176,11 @@ void cf::CfObjectSelectorData::resetState() {
     }
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorData::frameUpdate: per-frame selector update. Refreshes both inner request
 // lists, honours pending clear flags on the 0xC174 / 0x9108 state words,
 // then rebuilds the candidate list (mList2) and either confirms the
 // current selection, scans for it, or resets the singleton's primary
 // request when no valid candidate survives.
-// ---------------------------------------------------------------------
 
 void cf::CfObjectSelectorData::frameUpdate() {
     if (mOwner == NULL || mOwner->mSubObj38 == NULL) return;
@@ -304,12 +292,10 @@ u32 cf::CfObjectSelectorData::fetchResult() {
     return mPrimary.takeResult();
 }
 
-// ---------------------------------------------------------------------
 // CfObjectSelectorData::setActive (retail 0x800FF348, size 0xB0).
 // Toggles the 0x40 "selected" bits on both selector-target states and the
 // 0x100 "active" bit, but only when the request direction matches the
 // current activation state.
-// ---------------------------------------------------------------------
 void cf::CfObjectSelectorData::setActive(u32 active) {
     // Proceed only when the request direction differs from the active state.
     u32 flag = isStepLocked();

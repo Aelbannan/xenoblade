@@ -108,9 +108,7 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     mFloatParam2 = param2;
 }
 
-// ============================================================================
 // moveBaseUpdate - main per-frame move update (0x734 bytes)
-// ============================================================================
 int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround) {
     mFlagsU16_1 &= ~0x2;
 
@@ -212,9 +210,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
     return result;
 }
 
-// ============================================================================
 // moveBaseSeekTo - move-toward-target with instance setup + fallback (0x2F0)
-// ============================================================================
 int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag) {
     if (walkToward(src, 1)) {
         *outFlag = 1;
@@ -260,9 +256,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
     return this->updateMove(out, src, flag, 0);
 }
 
-// ============================================================================
 // aimMoveTarget - horizontal direction toward a source point (0x210)
-// ============================================================================
 void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
     ml::CVec3* pos = this->mpDataPtr->mField28->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
@@ -404,9 +398,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f3
     return 0;
 }
 
-// ============================================================================
 // moveBaseSway - wobbly move update: timer re-roll + angle jitter (0x364)
-// ============================================================================
 int CtrlMoveBase::swayMove(ml::CVec3* out) {
     if ((s8)mByte2-- <= 0) {
         int r = ml::math::mtRand(0x20);

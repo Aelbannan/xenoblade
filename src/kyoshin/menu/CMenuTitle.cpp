@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuTitle
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <types.h>
 
 #include "monolib/util/MemManager.hpp"
@@ -33,11 +30,11 @@ CMenuTitle::CMenuTitle(CScn* scene, CTitleAction* action) : mScene(scene) {
     mTitle.field_0x20 = action;
 }
 
-// CMenuTitle::~CMenuTitle (us-802b8690) - the CTitle member and the CProcess
+// The CTitle member and the CProcess
 // base are destroyed implicitly.
 CMenuTitle::~CMenuTitle() {}
 
-// CMenuTitle::Init (us-802b8700) - attach the render callback, then start
+// Attach the render callback, then start
 // loading the title layouts.
 void CMenuTitle::Init() {
     IScnRender* render = this;
@@ -45,7 +42,7 @@ void CMenuTitle::Init() {
     mTitle.startLoad();
 }
 
-// CMenuTitle::Term (us-802b8750) - wait for draw completion, detach the render
+// Wait for draw completion, detach the render
 // callback, release the title and clear the singleton.
 void CMenuTitle::Term() {
     CDeviceVI::waitForDrawDone();
@@ -55,14 +52,14 @@ void CMenuTitle::Term() {
     sInstance = 0;
 }
 
-// CMenuTitle::Move (us-802b87a4) - dispatch the state handler table, then
+// Dispatch the state handler table, then
 // advance the title.
 void CMenuTitle::Move() {
     (this->*sStateFuncs[mState])();
     mTitle.update();
 }
 
-// CMenuTitle::cbRenderBefore (us-802b87f0) - when the input-enable byte is
+// When the input-enable byte is
 // set, disable Z testing and draw the title with a layout DrawInfo.
 
 void CMenuTitle::cbRenderBefore(CScn*) {

@@ -4,11 +4,11 @@
 
 namespace cf { class CfGameManager; }
 
-// Game-manager command ring (0x40C, owned at CfGameManager::unkAC). Records
-// are popped by pumpCommands and dispatched through its 0x29-entry
-// member-function table, so every table handler shares the
-// int (u16, u32, u32*, u32) signature (a cast entry would make MWCC
-// initialize the table at run time).
+// Game-manager command ring (0x40C, owned at CfGameManager::unkAC). pumpCommands takes the records out
+// and calls their handlers through a table of member functions, so all handlers
+// have the same parameters.
+struct CfResRingHeader;
+
 struct CfResBuffer {
     CfResBuffer();
     ~CfResBuffer();
@@ -18,6 +18,7 @@ struct CfResBuffer {
     int pushBackwards(u8 key, u32 cmd, u32 data, const u32* args, int count);
     bool markKey(u32 key);
     bool findKey(u32 key);
+    void popHeader(CfResRingHeader* header);
     int popRecord(u32* headerOut, u32* dataOut);
 
     int isLoadReady(u16, u32, u32*, u32);
@@ -68,8 +69,8 @@ struct CfResBuffer {
     int resolveSlot1E4(u16 arg1, u32 arg2, u32*, u32);
     int fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4);
 
-    u8 buffer[0x400]; // 0x400-byte ring (indexed as u32 words)
-    u32 field_400;    // ring read index (byte 0-255)
+    u32 buffer[0x100]; // ring
+    u32 field_400;    // ring read index
     int field_404;    // remaining word count
     cf::CfGameManager* mManager; // 0x408
 };

@@ -40,9 +40,7 @@ void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 
-// ---------------------------------------------------------------------------
 // Effect linkage / registry shapes (global scope members of this TU).
-// ---------------------------------------------------------------------------
 
 // Singleton chain manager returned by getReslistBE8.
 struct CChainManager {

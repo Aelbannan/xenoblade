@@ -26,11 +26,9 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
 
 CTaskGamePic::~CTaskGamePic() {}
 
-// ---------------------------------------------------------------------------
 // GamePicShiftTexParams - shifts the 8-word texture/palette parameter block
 // (0x90..0xC4). If the 3rd source word is non-zero the source block also
 // overwrites the "current" block at 0x90.
-// ---------------------------------------------------------------------------
 void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
     u32 sh = index << 8;
     pic->mColFrom = pic->mColCur;
@@ -42,11 +40,9 @@ void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // startFileLoad - kicks off an async file load for the scene's
 // resource, using the embedded file-event object at +0x54 as the callback.
 // Retail saves r29-r31 with stmw/lmw (size-opt frame shape).
-// ---------------------------------------------------------------------------
 void CTaskGamePic::startFileLoad(const char* path) {
     IWorkEvent* ev = this;
     u32 handle = mScene->getBaseHandle();
@@ -55,19 +51,15 @@ void CTaskGamePic::startFileLoad(const char* path) {
     CDeviceFile::tryUpdateJobPriority(fh, 0);
 }
 
-// ---------------------------------------------------------------------------
 // Init - registers the render callback subobject with the scene,
 // using priority 0xb (HUD layer).
-// ---------------------------------------------------------------------------
 void CTaskGamePic::Init() {
     IScnRender* rp = this;
     mScene->addRenderCB(rp, 0xb, 0);
 }
 
-// ---------------------------------------------------------------------------
 // Term - unregisters the render callback, cancels the async load,
 // waits for drawing to drain, and frees palette/texture memory.
-// ---------------------------------------------------------------------------
 void CTaskGamePic::Term() {
     IScnRender* rp = this;
     mScene->removeRenderCB(rp);
@@ -82,7 +74,6 @@ void CTaskGamePic::Term() {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Move - animates the colour fade between the "from" (0xA0) and "to"
 // (0xB0) RGBA vectors into the current colour (0x90). param_C0 is an 8.8
 // fixed-point countdown, param_C4 the fixed total. Each call steps 0x100 and
@@ -90,7 +81,6 @@ void CTaskGamePic::Term() {
 // colour is snapped in and the counter cleared. The counters are split into
 // high/low bytes (/256 and %256) before the int->f32 casts so the ratio is
 // computed from exact byte values.
-// ---------------------------------------------------------------------------
 // Size-opt: retail keeps both /256 computations per counter (no CSE) and
 // interleaves the sdata2 float loads, matching the -Os scheduler.
 void CTaskGamePic::Move() {
@@ -212,10 +202,8 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
 s16 GamePicRectBottom(const ml::CRect16* r) {
     return (s16)(r->mPos.y + r->mSize.y);
 }
-// ---------------------------------------------------------------------------
 // OnFileEvent - the file-event handler for the loaded texture.
 // Binds the palette, builds a GX texture object from it, then clears the load.
-// ---------------------------------------------------------------------------
 bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     // Retail loads pEvent->mFileHandle first and compares it against
     // this->mFileHandle (cmplw r0, r5), so the event side is the left operand.
@@ -236,10 +224,8 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     return false;
 }
 
-// ---------------------------------------------------------------------------
 // create - factory. Size-opt frame: stmw r29/lmw r29, ctor NOT inlined
 // (noinline on __ct__CTaskGamePic).
-// ---------------------------------------------------------------------------
 CTaskGamePic* CTaskGamePic::create(CProcess* pParent, CScn* scene) {
     CTaskGamePic* ths = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(scene);
     ths->Regist(pParent, false);

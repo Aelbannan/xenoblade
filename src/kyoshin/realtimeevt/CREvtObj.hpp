@@ -9,7 +9,7 @@ class CScnItemModel;
 
 namespace cf {
 
-// CREvtObj - base class for realtime event objects.
+// Base class for realtime event objects.
 // Total size 0x14.
 //
 // Layout:

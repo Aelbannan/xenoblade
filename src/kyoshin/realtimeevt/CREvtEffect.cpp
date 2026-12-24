@@ -9,8 +9,9 @@
 #include <nw4r/math/math_types.h>
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
+#include "kyoshin/realtimeevt/CREvtCamera.hpp"
 #include "kyoshin/code_801862C0.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
@@ -22,10 +23,8 @@ static const char* eff = "eff";
 // C-linkage imports relocated to CREvtEffect.hpp (see the "C-linkage imports"
 // section there). This TU still defines the CREvt* functions below.
 
-// ============================================================================
-// Constructor (0x80185F54): CREvtObj(1) (effect kind), then the effect fields.
+// Constructor: CREvtObj(1) (effect kind), then the effect fields.
 // mNodeB4/B8/BC and mEffects[] are left uninitialized (retail).
-// ============================================================================
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     : CREvtObj(1), mPtr18(0), mParam1C(param), mModel(0), mMaterial(0), mAnim28(0),
       mBind(0), mEffectCount(0), mNodeIdC0(-1), mNodeIdC4(-1), mNodeIdC8(-1) {
@@ -72,10 +71,8 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     }
 }
 
-// ============================================================================
-// Destructor (0x8018607C). The CREvtObj base dtor and class operator delete
+// Destructor. The CREvtObj base dtor and class operator delete
 // follow implicitly.
-// ============================================================================
 cf::CREvtEffect::~CREvtEffect() {
     vfunc_08();
 
@@ -98,10 +95,8 @@ cf::CREvtEffect::~CREvtEffect() {
     }
 }
 
-// ============================================================================
-// EvtFx_FreeAnim (0x80186158)
+// EvtFx_FreeAnim
 // Frees mAnim28 resource
-// ============================================================================
 void cf::CREvtEffect::vfunc_08() {
     if (mAnim28 != 0) {
         Scn_ReleaseItem((CScnItem*)mAnim28);
@@ -109,19 +104,15 @@ void cf::CREvtEffect::vfunc_08() {
     }
 }
 
-// ============================================================================
-// EvtFx_StepAnims (0x8018619C)
+// EvtFx_StepAnims
 // Calls EvtFx_RefreshChrAnim then EvtFx_UpdateEffects
-// ============================================================================
 void cf::CREvtEffect::vfunc_1C() {
     refreshChrAnim();
     updateEffects();
 }
 
-// ============================================================================
-// EvtFx_RefreshChrAnim (0x801861D0)
+// EvtFx_RefreshChrAnim
 // Updates animation from model's chr results
-// ============================================================================
 void cf::CREvtEffect::refreshChrAnim() {
     if (mMaterial == 0) {
         return;
@@ -178,10 +169,8 @@ void cf::CREvtEffect::refreshChrAnim() {
     }
 }
 
-// ============================================================================
-// EvtFx_SpawnEffect (0x801863D0)
+// EvtFx_SpawnEffect
 // Spawns an effect
-// ============================================================================
 bool cf::CREvtEffect::spawnEffect() {
     // Max 32 concurrent effects
     if (mEffectCount >= 32) {
@@ -264,10 +253,8 @@ bool cf::CREvtEffect::spawnEffect() {
     return 1;
 }
 
-// ============================================================================
-// EvtFx_UpdateEffects (0x801865E4)
+// EvtFx_UpdateEffects
 // Updates all effects
-// ============================================================================
 void cf::CREvtEffect::updateEffects() {
     if (mBind != 0) {
         // Resolve the entry's name object; used for parent binding below.
@@ -317,11 +304,9 @@ void cf::CREvtEffect::updateEffects() {
     }
 }
 
-// ============================================================================
-// EvtFx_InitModel (0x80186800)
+// EvtFx_InitModel
 // Initializes with model and bdat data
 // r3 = this, r4 = src, r5 = bind
-// ============================================================================
 void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
     if (mMaterial != 0) {
         // Release the previous animation resource (virtual, vtable[4]).
@@ -390,11 +375,9 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
     mBind = bind;
 }
 
-// ============================================================================
-// EvtFx_DetachEffect (0x80186A4C)
+// EvtFx_DetachEffect
 // Removes an effect by pointer from the array
 // r3 = this, r4 = effect pointer
-// ============================================================================
 void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
     for (int i = 0; i < mEffectCount; i++) {
         if (mEffects[i] == effect) {
@@ -411,18 +394,14 @@ void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
     }
 }
 
-// ============================================================================
-// EvtFx_GetModel (0x80186AFC)
+// EvtFx_GetModel
 // Returns mModel
-// ============================================================================
 CScnItemModel* cf::CREvtEffect::vfunc_0C() {
     return mModel;
 }
 
-// ============================================================================
-// EvtFx_Noop (0x80186B04)
+// EvtFx_Noop
 // Empty function
-// ============================================================================
 void cf::CREvtEffect::vfunc_04() {
 }
 

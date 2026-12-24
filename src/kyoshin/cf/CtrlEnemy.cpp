@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlEnemy
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -10,7 +7,7 @@
 #include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
@@ -20,7 +17,7 @@ class CBattleManager;
 class CActorParam;
 }
 
-// Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
+// Build the CtrlAct base, construct the +0x84 enemy
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
 cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
@@ -32,7 +29,7 @@ cf::CtrlEnemy::~CtrlEnemy() {
     mMove.releaseMoveNode();
 }
 
-// Retail CtrlEnemy_UnkFunc_8008772C (0x80088104): reset the +0x04 flag word,
+// Retail CtrlEnemy_UnkFunc_8008772C: reset the +0x04 flag word,
 // then, while the battle actor's embedded move sub-object reports a positive
 // +0x8C gauge, run the self vtable slots 0x8C then 0x58.
 void cf::CtrlEnemy::updateInput() {
@@ -43,7 +40,7 @@ void cf::CtrlEnemy::updateInput() {
     }
 }
 
-// Retail CtrlEnemy_UnkFunc_800877A8 (0x80088180): the enemy's main tick.
+// Retail CtrlEnemy_UnkFunc_800877A8: the enemy's main tick.
 // Early-exit gates (global flag / battle-cmd bits / arts slots) reset the
 // +0x14 counter via CtrlMoveEne_UpdateBattleMove; otherwise the battle actor's embedded
 // move sub-object and battle-cmd flags drive the follow-up work: swapping
@@ -276,7 +273,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     return 0;
 }
 
-// Retail CtrlEnemy_UnkFunc_80088620 (0x80088FF8): hunt the battle enum list
+// Retail CtrlEnemy_UnkFunc_80088620: hunt the battle enum list
 // for an enemy whose vtable-0xE0 id matches the battle actor's, and return
 // the enemy's vtable-0x2E8 action object if found. Gate: the battle actor
 // must report a nonzero +0x260 state and the battle manager must be idle
@@ -310,7 +307,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     return 0;
 }
 
-// Retail CtrlEnemy_UnkFunc_80088800 (0x800891D8): the gate arg (r8) routes
+// Retail CtrlEnemy_UnkFunc_80088800: the gate arg (r8) routes
 // to the +0x84 move-controller helpers. With a nonzero gate the out-flag
 // byte is zeroed, the horizontal direction is computed via aimMoveTarget
 // (which receives the flag arg) and 1 is returned; otherwise moveBaseSeekTo

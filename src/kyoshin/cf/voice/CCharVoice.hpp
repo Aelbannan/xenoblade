@@ -10,30 +10,8 @@ namespace cf {
 
 class CfObjectModel;  // voice owner: an actor's CfObjectMove base / an NPC or enemy driver
 
-/**
- * cf::CCharVoice -- single character voice playback instance.
- *
- * Each instance manages a voice file path and interacts with the sound
- * system to play/stop/update character voices.  The owner object decides
- * which voice profile (normal vs battle) is used.
- *
- * Retail: __vt__Q22cf10CCharVoice = {RTTI, 0, __dt__Q22cf10CCharVoiceFv, pad}
- * (one virtual, the dtor) and __RTTI__Q22cf10CCharVoice has no base list.
- * The dtor is inline: its only out-of-line copy is the weak one at
- * 0x80080EA0 in CfGameManager's weak-dtor cluster. The vptr follows the
- * data members (0x3C), as in retail.
- *
- * Field layout (total size 0x40 = 64 bytes):
- *   0x00  mOwner            owning object (its CfObjectMove base)
- *   0x04  mVoiceId          current voice ID
- *   0x08  mPriorityCheck    priority value for play-through gate
- *   0x0C  mSoundHandle      handle from archive-voice sound system
- *   0x10  mFileName[0x20]   voice file path buffer (32 bytes)
- *   0x30  mFileNameLen      strlen of mFileName
- *   0x34  mField34          offset into mFileName for digit formatting
- *   0x38  mBattleSndHandle  sound handle for battle-voice path
- *   0x3C  vptr              __vt__Q22cf10CCharVoice
- */
+// One voice of a character: builds the file name of a line, plays, stops and updates
+// it. The owner decides which profile (field or battle) applies.
 class CCharVoice {
 public:
     CfObjectModel* mOwner;     // 0x00

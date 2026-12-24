@@ -17,13 +17,11 @@
 // BDAT column result: the raw call result lives in a word frame slot and is
 // narrowed on use (lbz/lhz); the word union models that storage.
 
-// ---------------------------------------------------------------------------
 // Constructor / Destructor
-// ---------------------------------------------------------------------------
 
 enum {
     kItemFlagWork = 0x10,   // "working" flag set/cleared during the move step
-    kItemFlagBusy = 0x20,   // actor busy flag (spawned/attached)
+    kItemFlagBusy = 0x20,   // a message of this item is on screen
 };
 
 // Indexed by the current state (field_9E).
@@ -166,36 +164,24 @@ void cf::CfGimmickItem::workFrameUpdate() {
     }
 }
 
-void cf::CfGimmickItem::busyActivate() {
-    CfGimmick_SetGlobalFlagC0042();
-
-    // a busy actor only stays when CfGimmick_IsMessageSystemBusy still reports work, and an
-    // idle one is (re)spawned via CfGimmick_PostGimmickName + busy bit.  The two fail
-    // paths branch to the shared `zero` merge (single `li r3,0`); the ready
-    // paths set ok=1 and jump straight to the test.
-    u32 ok;
-    if ((ok = field_6A) == 0) {
-        goto st4;
-    }
+inline bool cf::CfGimmickItem::showMessage(u16 id) {
     if (field_74 & kItemFlagBusy) {
         if (CfGimmick_IsMessageSystemBusy() != 0) {
-            ok = 1;
-        } else {
-            field_74 &= ~kItemFlagBusy;
-            goto zero;
+            return true;
         }
+        field_74 &= ~kItemFlagBusy;
     } else {
-        CfGimmick_PostGimmickName(field_6A);
+        CfGimmick_PostGimmickName(id);
         field_74 |= kItemFlagBusy;
-        ok = 1;
+        return true;
     }
-    goto test;
+    return false;
+}
 
-zero:
-    ok = 0;
-test:
-    if (ok == 0) {
-st4:
+// State 1: posts the message of the item and waits until it has been read.
+void cf::CfGimmickItem::busyActivate() {
+    CfGimmick_SetGlobalFlagC0042();
+    if (field_6A == 0 || !showMessage(field_6A)) {
         field_9E = 4;
     }
 }
@@ -252,38 +238,13 @@ void cf::CfGimmickItem::lodFxUpdate() {
         }
     }
 
-    // Countdown: while field_A0 < field_98 just increment; once the window
-    // expires, keep the item alive only if a busy actor still reports work
-    // (same ok/zero merge as busyActivate), otherwise reset to state 3.
+    // After field_98 frames show the closing message, then go to state 3.
     if (field_A0 < field_98) {
         field_A0++;
-    } else {
-        int ok;
-        if (field_8C == 0) {
-            goto rst;
-        }
-        if (field_74 & kItemFlagBusy) {
-            if (CfGimmick_IsMessageSystemBusy() != 0) {
-                ok = 1;
-            } else {
-                field_74 &= ~kItemFlagBusy;
-                goto zero;
-            }
-        } else {
-            CfGimmick_PostGimmickName(field_8C);
-            field_74 |= kItemFlagBusy;
-            ok = 1;
-        }
-        goto test;
-    zero:
-        ok = 0;
-    test:
-        if (ok == 0) {
-    rst:
-            field_74 &= ~8;
-            field_A0 = 0;
-            field_9E = 3;
-        }
+    } else if (field_8C == 0 || !showMessage(field_8C)) {
+        field_74 &= ~8;
+        field_A0 = 0;
+        field_9E = 3;
     }
 }
 

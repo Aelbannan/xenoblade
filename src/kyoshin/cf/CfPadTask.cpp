@@ -10,7 +10,7 @@
 #include <revolution/KPAD.h>
 #include <revolution/PAD.h>
 #include <cstring>
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
 extern "C" {

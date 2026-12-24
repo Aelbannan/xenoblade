@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectMap
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -10,7 +7,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"  // real cf::IResInfo owner (getResourceBase/isInUse/cmpField4Eq)
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // IScnEnvCtl map controller + CScnEnvLgtCtrlResList (CScn::mLgtCtrl)
@@ -162,15 +159,15 @@ void cf::CfObjectMap::updateEvents() {
     if ((resB->field_0x00 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).
         if (resA->field_0x2C->isInUse(resA) != 0) {
-            void* iter = resA->field_0x2C->getResourceBase(resA, 0);
-            int count = CfRes_getNameRecCount(static_cast<CfResNameRec*>(iter));
+            CfResNameRec* archive = static_cast<CfResNameRec*>(resA->field_0x2C->getResourceBase(resA, 0));
+            int count = CfRes_getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
                 u32 type;
                 u32 fieldC;
                 u32 field10;
                 void* obj = 0;
                 u32 flag = 0;
-                char* delegate = CfRes_extType(static_cast<char*>(iter), (s16)i, &type, &fieldC, &field10);
+                char* delegate = CfRes_extType(archive, (s16)i, &type, &fieldC, &field10);
                 if (type == 1) {
                     KyoshinHeap::allocMapBuffer(field10);
                     obj = resB->field_0x2C->getResourceBase(resB, 0);
@@ -193,7 +190,7 @@ void cf::CfObjectMap::updateEvents() {
                     flag = 1;
                 }
                 if (obj != 0) {
-                    CfRes_delegateOp2(obj, delegate, (void*)fieldC);
+                    CfRes_delegateOp2(obj, reinterpret_cast<CtrlRemoteBuf*>(delegate), fieldC);
                     if (flag != 0) {
                         CBdat::setBdatEntry(1, obj);
                     }
@@ -204,15 +201,15 @@ void cf::CfObjectMap::updateEvents() {
                 CfRes_tryResolveSlotF4(field1, field2, 3);
             }
         }
-        goto done;
+        return;
     }
 
-    // Map re-entry / setup path.
+    // Wait until the map and its files have been read, then build the map.
     if (resB->field_0x2C->isInUse(resB) == 0) {
-        goto done;
+        return;
     }
     if (this->mIdData == 0 && resC->field_0x2C->isInUse(resC) == 0) {
-        goto done;
+        return;
     }
     int loadedFlag;
     if (this->mHasLod != 0) {
@@ -222,7 +219,7 @@ void cf::CfObjectMap::updateEvents() {
         loadedFlag = 1;
     }
     if (loadedFlag == 0) {
-        goto done;
+        return;
     }
     {
         this->field_0x8E++;
@@ -284,8 +281,6 @@ void cf::CfObjectMap::updateEvents() {
     }
     CfSoundMan_ClearFxEffect(0, 0);
     CfSoundMan_ClearFxEffect(1, 0);
-done:
-    ;
 }
 
 void cf::CfObjectMap::updateFrame() {

@@ -7,14 +7,12 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class IEffectAct;
 
-// ---------------------------------------------------------------------------
 // Opaque helper objects touched by this TU (only the fields used here are
 // declared; the rest of each object is unknown).
-// ---------------------------------------------------------------------------
 
 // Minimal view of the layout model object created by scnImN4BuildByIdx
 // (only the fields touched by this TU are declared).
@@ -40,7 +38,7 @@ struct ResFileData;
 
 namespace cf {
 
-// cf::CREvtEffect - realtime-event effect (kind 1, 0x144 bytes).
+// realtime-event effect (kind 1, 0x144 bytes).
 // Bases (retail vtable 0x805322D8 + RTTI base list 0x80532314): public
 // cf::CREvtObj at 0x00, private CScheduleChild at 0x14 (it registers itself
 // on the effects it spawns; ~CSchedule calls OnScheduleDelete). The direct
@@ -94,16 +92,13 @@ public:
 
 using cf::CREvtEffect;
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - do not "fix" the mangled forms).
 // Relocated from CREvtEffect.cpp so every TU that uses these symbols gets them
 // from this header instead of inline pseudo-import declarations.
-// ---------------------------------------------------------------------------
 
 
 // Bdat / data loading
 IEffectAct* EvtSeqFindEventByNameData(u32 nameId);
-extern "C" u32 REvtCam_GetFieldA5Flag();
 class CScnItemAnim;
 
 // Effect system

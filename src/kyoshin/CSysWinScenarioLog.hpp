@@ -62,11 +62,9 @@ public:
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;
 };
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - do not "fix" the mangled forms).
 // Relocated from CSysWinScenarioLog.cpp so every TU that uses these symbols
 // gets them from this header instead of inline pseudo-import declarations.
-// ---------------------------------------------------------------------------
 
 #include "kyoshin/cf/CBattleManager.hpp"
 

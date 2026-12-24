@@ -34,6 +34,9 @@ public:
     void placeDispatch();
     void noop();
 
+    // Posts message `id` once; true while it is on screen. name-guess
+    bool showMessage(u16 id);
+
     typedef void (CfGimmickItem::*StateFunc)();
     static StateFunc sStateFuncs[6];
 

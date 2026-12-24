@@ -68,4 +68,4 @@ void CfT_AdvanceFrameTimer();
 u32 CfT_FrameTimerGet();
 void CfT_FrameTimerSet(u32* value);
 void CfT_ResetEventState();
-extern "C" void CfT_FrameCounterStore(int val);
+void CfT_FrameCounterStore(int val);

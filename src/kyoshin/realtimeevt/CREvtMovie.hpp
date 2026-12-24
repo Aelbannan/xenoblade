@@ -41,7 +41,7 @@ struct CREvtMoviePathBuf {
 
 namespace cf {
 
-// CREvtMovie - realtime event movie playback (RTTI name "cf::CREvtMovie").
+// Realtime event movie playback (RTTI name "cf::CREvtMovie").
 // Vtable at 0x80538AA0. Size: 0x1A.
 class CREvtMovie : public CREvtObj {
 public:

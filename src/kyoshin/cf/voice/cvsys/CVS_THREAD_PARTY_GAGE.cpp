@@ -1,7 +1,4 @@
-// cf::CVS_THREAD_PARTY_GAGE - voice thread for party gauge change events.
-// Retail .text order: create, advanceA, advanceB, notifyDone,
-// DetachThreadVoice, GetPriority, PartyGage_InitVoiceId_8628. The vtable,
-// RTTI and state PMF constants are emitted by the compiler.
+// Voice thread for the lines about the party gauge.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -9,11 +6,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
-// C-linkage imports from sibling voice modules (retail-unmangled names).
-extern "C" {
-    int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-    cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
-}
 int           HpVoice_ValidIter(int iter);
 
 // name-guess: the two party-gauge voice IDs (0x659/0x65A) read by advanceA.
@@ -21,7 +13,6 @@ static u32 sPartyGageVoiceIds[2] = { 0x659, 0x65A };
 
 namespace cf {
 
-// us-802aa8a8
 // Factory.  Picks a gauge threshold level from the two owner counts, picks
 // the two idle voice owners, reserves the priority slot, then
 // placement-constructs the thread in the voice arena and installs the first
@@ -56,7 +47,6 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
 }
 
 
-// us-802aaa08 (PartyGage_AdvanceA_82D4)
 // Advance/play function.  Copies init data into the base fields, then if the
 // party-member handle is present and idle, plays a threshold-dependent voice;
 // otherwise fires the playback-start virtual (blank1).
@@ -80,15 +70,12 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
             break;
         }
 
-        // Retail re-reads self->partyMember here rather than reusing the
-        // cached `member` loaded at the top (both biased to embedded voice).
         cf::CfObjectMove* voicePtr = this->partyMember;
         if (TryRequestVoice(this, voicePtr, voiceId) != 0) return;
     }
     this->PlayThreadVoice();
 }
 
-// us-802aab00 (PartyGage_AdvanceB_83CC)
 // Advance/play function.  If the thread is free, copies init data into the
 // base fields, then (when both parties are present and the gauge is idle)
 // selects a threshold-dependent voice ID, applies correction clauses for
@@ -100,58 +87,40 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_PARTY_GAGE::notifyDone);
 
-    // Declarations hoisted above the gotos (MWCC forbids jumping past an
-    // initialized declaration).
-    int iter;
-    int voiceId;
+    if (this->partyMember != NULL && this->gaugeData != NULL &&
+        this->gaugeData->CActorParam_isBattleLocked() == 0) {
+        int iter = HpVoice_MapSubState((cf::CfObjectActor*)this->partyMember);
+        int voiceId = -1;
+        switch ((s32)this->thresholdLevel) {
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
+            if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x643;
+            break;
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
+            if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x64a;
+            break;
+        case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
+            voiceId = ml::math::mtRand(3) + 0x65b;
+            break;
+        }
 
-    if (this->partyMember == NULL) goto fire;
+        // Correction clauses: remap certain voice IDs based on companion state.
+        if (voiceId == 0x649) {
+            if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65b;
+        }
+        if (voiceId == 0x657) {
+            if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65d;
+        }
+        if (voiceId == 0x64d) {
+            if (HpVoice_CheckPair13(this->gaugeData, this->partyMember) != 0) voiceId = 0x5e8;
+        }
 
-    cf::CfObjectActor* gauge;
-    gauge = this->gaugeData;
-    if (gauge == NULL) goto fire;
-    // Virtual dispatch via the gauge vtable slot at 0x2BC (r12 chain).
-    if (gauge->CActorParam_isBattleLocked() != 0) goto fire;
-
-    // Measure the member's iterator and pick a voice ID by gauge threshold.
-    // Retail re-reads self->partyMember from memory (no long-lived cache).
-    iter = HpVoice_MapSubState((cf::CfObjectActor*)this->partyMember);
-    voiceId = -1;
-    switch ((s32)this->thresholdLevel) {
-    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
-        if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x643;
-        break;
-    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
-        if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x64a;
-        break;
-    case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
-        voiceId = ml::math::mtRand(3) + 0x65b;
-        break;
+        if (voiceId > 0) {
+            if (TryRequestVoice(this, this->gaugeData, voiceId) != 0) return;
+        }
     }
-
-    // Correction clauses: remap certain voice IDs based on companion state.
-    if (voiceId == 0x649) {
-        if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65b;
-    }
-    if (voiceId == 0x657) {
-        if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65d;
-    }
-    if (voiceId == 0x64d) {
-        if (HpVoice_CheckPair13(this->gaugeData, this->partyMember) != 0) voiceId = 0x5e8;
-    }
-
-    if (voiceId > 0) {
-        // Bias the gauge handle to its embedded CCharVoice (voice lives at +0x3E9C).
-        cf::CfObjectActor* g2 = this->gaugeData;
-        cf::CfObjectMove* vp = g2;
-        if (TryRequestVoice(this, vp, voiceId) != 0) return;
-    }
-
-fire:
     this->PlayThreadVoice();
 }
 
-// us-802aac94 (PartyGage_NotifyDone_8560)
 // Completion callback: if the thread is not currently busy, fire the
 // playback-start virtual (blank1 slot, vtable offset 0x08).
 void CVS_THREAD_PARTY_GAGE::notifyDone() {
@@ -160,7 +129,6 @@ void CVS_THREAD_PARTY_GAGE::notifyDone() {
     }
 }
 
-// us-802aacdc (PartyGage_RemoveVoice_85A8)
 // Detach a voice: run the base detach, then clear any slot (partyMember,
 // gaugeData) whose owner's embedded CCharVoice is that voice.
 void CVS_THREAD_PARTY_GAGE::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -179,7 +147,6 @@ void CVS_THREAD_PARTY_GAGE::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-// us-802aad54 (PartyGage_GetBufSize_8620)
 // Priority of a party-gauge thread (also the size reserved by create()).
 int CVS_THREAD_PARTY_GAGE::GetPriority() {
     return 0x8C;
@@ -188,7 +155,6 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 } // namespace cf
 
 
-// us-802aad5c (PartyGage_InitVoiceId_8628)
 // Voice-ID init helper.  If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.

@@ -15,14 +15,6 @@
 
 
 // External function declarations
-extern "C" {
-
-    u32 REvtCam_IsTaskListEmpty();
-    u32 REvtCam_GetFieldA5Flag();
-    u32 REvtCam_IsField98Set();
-    u32 REvtCam_IsMode2B0Eq1();
-    u32 REvtCam_IsMode2B0Eq2();
-}
 
 CREvtCamera* cf::CREvtCamera::sInstance;
 
@@ -31,9 +23,7 @@ const char* sCamAtrAnimName = "camAtr";
 // name-guess: retail .sdata pointer at 0x8066244C targets the "cam" name.
 const char* sCamAnimName = "cam";
 
-// ============================================================================
-// Constructor (0x80181374, size 0x110): base CREvtObj(0) (camera kind).
-// ============================================================================
+// Constructor: base CREvtObj(0) (camera kind).
 cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
     : CREvtObj(0), mField14(0), mField18(param), mField1C(0), mField20(0), mField24(0),
       mField88(0), mField8C(30.0f), mField90(0), mField94(0), mField98(0),
@@ -53,12 +43,10 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
     CREvtCamera::sInstance = this;
 }
 
-// ============================================================================
-// Destructor (0x80181484, size 0x188): clears the singleton, hands the
+// Destructor: clears the singleton, hands the
 // camera settings back to the game manager, releases the animation handle
 // and scene items; the CREvtObj base dtor and class operator delete follow
 // implicitly.
-// ============================================================================
 cf::CREvtCamera::~CREvtCamera() {
     // Declared up front (not in the nested block): block-scoped locals add
     // redundant destroy-base ranges to the retail exception table.
@@ -112,13 +100,11 @@ cf::CREvtCamera::~CREvtCamera() {
     }
 }
 
-// ============================================================================
-// REvtCam_ActivateTasks (0x8018160C, size 0x184)
+// REvtCam_ActivateTasks
 // Registers/activates tasks from the task-data camera into the global
 // camera, or (when taskData == 0) syncs the registered tasks' activity.
 // All reads go through the global singleton (CREvtCamera::sInstance) since the
 // CTaskLOD calls may modify it.
-// ============================================================================
 void REvtCam_ActivateTasks(int taskData) {
     if (!CREvtCamera::sInstance) return;
 
@@ -149,10 +135,8 @@ void REvtCam_ActivateTasks(int taskData) {
     }
 }
 
-// ============================================================================
-// REvtCam_ActivateLodTasks (0x80181790, size 0x80)
+// REvtCam_ActivateLodTasks
 // Activates every task in the global camera's mTaskArray1A6 list.
-// ============================================================================
 void REvtCam_ActivateLodTasks() {
     if (!CREvtCamera::sInstance) return;
     for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2AC; i++) {
@@ -162,11 +146,9 @@ void REvtCam_ActivateLodTasks() {
     }
 }
 
-// ============================================================================
-// REvtCam_SetupSceneModel (0x80181810, size 0xB8)
+// REvtCam_SetupSceneModel
 // Loads the camera scene model from static file data and grabs the two
 // animation handles ("Cam" matrices) from it.
-// ============================================================================
 void cf::CREvtCamera::vfunc_04() {
     StaticDataHandle handle;
     CLibStaticData::getStaticFileData("CAM", &handle, 0);
@@ -181,12 +163,10 @@ void cf::CREvtCamera::vfunc_04() {
     }
 }
 
-// ============================================================================
-// REvtCam_UpdateFromAnim (0x801818C8, size 0x154)
+// REvtCam_UpdateFromAnim
 // Updates the camera from the scene model's animation results: samples the
 // "Cam" matrices at the current time, mirrors the camera position into the
 // game manager, and applies the result to the active camera object.
-// ============================================================================
 void cf::CREvtCamera::vfunc_1C() {
     if (cf::CfGameManager::getCameraDataBlock()) {
         (cf::CfGameManager::getCameraDataBlock())->setFlag(0x04000000, 1);
@@ -218,9 +198,7 @@ void cf::CREvtCamera::vfunc_1C() {
     mFieldA4 = 1;
 }
 
-// ============================================================================
-// REvtCam_ClearAnimHandle (0x80181A1C, size 0x44)
-// ============================================================================
+// Chooses the battle voices for the actors that CCharVoiceMan asks for.
 void cf::CREvtCamera::vfunc_08() {
     if (mField24) {
         Scn_ReleaseItem(mField24);
@@ -228,9 +206,7 @@ void cf::CREvtCamera::vfunc_08() {
     }
 }
 
-// ============================================================================
-// CREvtCamera::setupEvent (0x80181A60, size 0x2DC)
-// ============================================================================
+// CREvtCamera::setupEvent
 void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind) {
     // Mirror the event-file descriptor's flag word into mFieldA5.
     if (mField88) {
@@ -298,47 +274,33 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
     mField88 = bind;
 }
 
-// ============================================================================
-// REvtCam_IsTaskListEmpty (0x80181D3C, size 0x14) - already implemented
-// ============================================================================
+// REvtCam_IsTaskListEmpty - already implemented
 u32 REvtCam_IsTaskListEmpty() {
     return CREvtCamera::sInstance->mFieldA0 ? 0 : 1;
 }
 
-// ============================================================================
-// REvtCam_GetFieldA5Flag (0x80181D50, size 0xC)
-// ============================================================================
+// REvtCam_GetFieldA5Flag
 u32 REvtCam_GetFieldA5Flag() {
     return CREvtCamera::sInstance->mFieldA5;
 }
 
-// ============================================================================
-// REvtCam_IsField98Set (0x80181D5C, size 0x18)
-// ============================================================================
+// REvtCam_IsField98Set
 u32 REvtCam_IsField98Set() {
     return CREvtCamera::sInstance->mField98 == 1 ? 1 : 0;
 }
 
-// ============================================================================
-// REvtCam_IsMode2B0Eq1 (0x80181D74, size 0x18)
-// ============================================================================
+// REvtCam_IsMode2B0Eq1
 u32 REvtCam_IsMode2B0Eq1() {
     return CREvtCamera::sInstance->mField2B0 == 1 ? 1 : 0;
 }
 
-// ============================================================================
-// REvtCam_IsMode2B0Eq2 (0x80181D8C, size 0x18)
-// ============================================================================
+// REvtCam_IsMode2B0Eq2
 u32 REvtCam_IsMode2B0Eq2() {
     return CREvtCamera::sInstance->mField2B0 == 2 ? 1 : 0;
 }
 
-// ============================================================================
 // vfunc_14 (CREvtObj, 0x80181DA4): always true.
-// ============================================================================
 int cf::CREvtObj::vfunc_14() { return 1; }
 
-// ============================================================================
-// vfunc_0C (0x80181DAC): the scene model pointer.
-// ============================================================================
+// vfunc_0C: the scene model pointer.
 CScnItemModel* cf::CREvtCamera::vfunc_0C() { return mField1C; }

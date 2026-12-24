@@ -418,9 +418,6 @@ int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
     return Tmr_ScanUsable(obj, 1);
 }
 
-// Battle-object usability check: chainable (vtable 0x2bc), owns the actor id
-// flags (testActorStatus), and in arts-select mode is not on cooldown
-// (vtable 0x158/0x15c timers).
 int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     if (obj->CActorParam_isBattleLocked() != 0) return 0;
     u32 id1 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();

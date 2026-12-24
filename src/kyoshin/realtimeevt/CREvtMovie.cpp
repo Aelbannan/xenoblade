@@ -12,26 +12,20 @@
 
 namespace cf {
 
-// ============================================================================
 // Constructor: base CREvtObj(4) (movie kind), then the movie fields.
-// ============================================================================
 CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
     mScriptData = scriptData;
     mFlag18 = 0;
     mFlag19 = 0;
 }
 
-// ============================================================================
 // Destructor (vtable slot 0): stop any running playback; the CREvtObj base
 // dtor and the class operator delete (CREvtMem arena) follow implicitly.
-// ============================================================================
 CREvtMovie::~CREvtMovie() {
     evtStopMoviePlayback();
 }
 
-// ============================================================================
 // vfunc_08: if scriptData->counter == currentTick + 1, stop playback.
-// ============================================================================
 void CREvtMovie::vfunc_08() {
     if (mScriptData->mCounter == EvtSeqGetWalkIndex() + 1) {
         evtStopMoviePlayback();
@@ -40,11 +34,9 @@ void CREvtMovie::vfunc_08() {
 
 } // namespace cf
 
-// ============================================================================
 // CREvtMovie::startPlayback: Build SFD path and start playback
 // If scriptData->counter == currentTick and not already playing,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
-// ============================================================================
 void cf::CREvtMovie::startPlayback() {
     if (this->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
 
@@ -74,10 +66,8 @@ void cf::CREvtMovie::startPlayback() {
     this->mFlag19 = 0;
 }
 
-// ============================================================================
 // CREvtMovie::vfunc_1C: Build SFD path and start playback (with timing checks)
 // Checks counter (currentTick + 1), timing, and memory availability
-// ============================================================================
 void cf::CREvtMovie::vfunc_1C() {
     if (this->mScriptData->mCounter != EvtSeqGetWalkIndex() + 1) return;
 
@@ -118,10 +108,8 @@ void cf::CREvtMovie::vfunc_1C() {
     this->mFlag19 = 0;
 }
 
-// ============================================================================
 // CREvtMovie::togglePlayback: Build SFD path and start/stop playback
 // If playing, stops. Otherwise, starts with flag 0.
-// ============================================================================
 void cf::CREvtMovie::togglePlayback() {
     if (this->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
 
@@ -154,13 +142,9 @@ void cf::CREvtMovie::togglePlayback() {
     this->mFlag19 = 1;
 }
 
-// ============================================================================
 // CREvtMovie::vfunc_04: empty override (blr)
-// ============================================================================
 void cf::CREvtMovie::vfunc_04() {}
 
-// ============================================================================
-// Retail data owned by this TU. The vtable (0x80538AA0) and its RTTI record /
+// Retail data owned by this TU. The vtable and its RTTI record /
 // "cf::CREvtMovie" name string are compiler-emitted for the class above.
-// ============================================================================
 

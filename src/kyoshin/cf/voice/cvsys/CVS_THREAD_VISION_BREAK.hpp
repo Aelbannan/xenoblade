@@ -8,14 +8,8 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_VISION_BREAK - voice thread for the vision-break event.
- *
- * Retail __vt__Q22cf23CVS_THREAD_VISION_BREAK = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x28. 0x20 holds the voice owner, 0x24 the phase counter.
- */
+// Voice thread for the lines when a vision is broken: 0x20 is the speaker, 0x24 the
+// step.
 class CVS_THREAD_VISION_BREAK : public CVS_THREAD {
 public:
     CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int param)
@@ -36,6 +30,5 @@ public:
 
 } // namespace cf
 
-// Direct-play request (defined after the thread class in this TU): plays a
-// line without creating a thread node, so it always returns NULL.
+// Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* VisBreak_AllocVoiceHandle();

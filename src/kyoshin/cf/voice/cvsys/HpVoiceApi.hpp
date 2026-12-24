@@ -17,8 +17,13 @@ int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int HpVoice_CheckIdleGate(cf::CfObjectActor* handle);
 int HpVoice_SeqBelow94();
 cf::CfObjectActor* HpVoice_FindBySubState(int match);
+cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
+
+// CVS_THREAD_BATTLE_MAIN.cpp
+int BmVoice_FindPoolA(cf::CfObjectActor* owner);
+int BmVoice_HasEntry(cf::CfObjectActor* owner);
 
 // Voice triggers that play a cue directly; they always return null, so the
-// callers' addVoiceThread gets nothing to queue. Retail keeps both names unmangled.
-extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* actor);                  // CTutorialList.cpp
-extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 cur, f32 prev);   // code_802B9064.cpp
+// callers' addVoiceThread gets nothing to queue.
+cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* actor);                  // CTutorialList.cpp
+cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 cur, f32 prev);   // code_802B9064.cpp

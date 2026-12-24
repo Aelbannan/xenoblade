@@ -98,7 +98,6 @@ void SysWinLog_PollBattleEnd() {
     sSysWinLogSequenceGate = 0;
 }
 
-// SysWinLog_ResetState (us-80281524)
 // Clears the "scenario log open / state" globals to their closed values.
 // ---------------------------------------------------------------------------
 void SysWinLog_ResetState() {
@@ -120,42 +119,27 @@ void SysWinLog_PollBattleStart() {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_CheckOpenGate (us-802815cc)
-// Scenario-log open gate: every actor in the manager list must report its
-// device usable (vtable 0x2bc) and pass the arts-state gate
-// (testActorStatus with the +0x4 sub-object's slot-0x30 state, mode 0x1d);
-// when all pass, bump/close the 0x3c counter (100-threshold close) and the
-// 0x57 counter (50-threshold close).
-// ---------------------------------------------------------------------------
-void SysWinLog_CheckOpenGate() {
-    int result;
-    u32 n;
+// Whether all actors of the list can act: none is locked in battle or has arts
+// state 0x1d. name-guess
+static inline bool areAllActorsFree() {
     reslist<cf::CfObject*>* list = getListB28();
-    // Declaration order drives MWCC callee-saved coloring (retail colors the
-    // walk pointer r29 and the actor r30).
-    cf::CfObjectActor* actor;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        // First usable-gate call takes the actor as a pure argument
-        // expression (retail keeps it in the caller-temp r3, not a
-        // callee-saved); only the arts-state half below materializes it.
         if (static_cast<cf::CfObjectActor*>(*it)->CActorParam_isBattleLocked() == 0) {
-            result = 0;
-            goto done;
+            return false;
         }
-        actor = static_cast<cf::CfObjectActor*>(*it);
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         u32 x = *actor->CActorState::unk4->getStateData();
         if (testActorStatus(actor, &x, 0x1d) != 0) {
-            result = 0;
-            goto done;
+            return false;
         }
     }
-    // All actors passed the gates: result = 1 on the loop fall-through only
-    // (the failure paths jump past this, matching retail's volatile r0).
-    result = 1;
-done:
-    if (result != 0) {
-        n = SysWinLog_BumpEventValue(0x3c, 1);
+    return true;
+}
+
+// Counts events 0x3c and 0x57 while all actors pass.
+void SysWinLog_CheckOpenGate() {
+    if (areAllActorsFree()) {
+        u32 n = SysWinLog_BumpEventValue(0x3c, 1);
         if (n >= 1) {
             SysWinLog_QueueEvent(0x3c);
         }
@@ -166,14 +150,12 @@ done:
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_AdvanceOwnerLadder (us-80281760)
+// SysWinLog_AdvanceOwnerLadder
 // Advance scenario-log counters based on the owner's sub-state. Guards against
 // two condition shapes (base==1 with sub value 7, base==5 with sub value in
 // [7,14]) that force an early return, bumps/closes the 0x3d/0x3e counters,
 // then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
 // marks the shown flag.
-// ---------------------------------------------------------------------------
 void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
     if ((owner->unk64 & 0x2) == 0) {
         return;
@@ -288,13 +270,11 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_PollSequenceProgress (us-80281ccc)
+// SysWinLog_PollSequenceProgress
 // Scenario-log sequence progress. Guarded by the owner flag word bit 1. Emits
 // one-shot sequence-close calls at several time/event gates, bumps and closes
 // the 0x26/0x38 counters, then marks the global flags and increments the
 // open-window counter.
-// ---------------------------------------------------------------------------
 void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CActorParam_UnkStruct1* arg) {
     if (owner->unk64 & 0x2) {
         if (value >= 0xBB8) {
@@ -355,12 +335,10 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CAc
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_DrivePair (us-80282088)
+// SysWinLog_DrivePair
 // When both the owner (bit 2) and the peer window (bit 1) gates are set,
 // resolve both device objects via their vtable-0x28c virtual and drive the
 // scenario-log counters for the pair.
-// ---------------------------------------------------------------------------
 void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other);
 
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
@@ -371,8 +349,7 @@ void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_DriveCounters (us-80282104)
+// SysWinLog_DriveCounters
 // Drive the scenario-log counters for a given device/window pair: bump 0x4
 // with its 50/200/1000/5000 gate ladder, then, unless the game mode is 0x16,
 // run state-dependent ladders: window state 1/2 bumps 0xd (and sets a guard
@@ -381,7 +358,6 @@ void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
 // 0x16/0x18/0x1a, and the 0x8000-flag case bumps 0x1c. Finally, when other's
 // embedded player matches the first slot, compare progress values (vtable
 // 0x224) and close 0x5d/0x5e once other trails device by 5 / 10.
-// ---------------------------------------------------------------------------
 void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
     u32 dev = device->CActorParam_getActorType();
     u32 guard = 0;
@@ -505,12 +481,10 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// SysWinLog_LatchOneShot (us-8028297c)
+// SysWinLog_LatchOneShot
 // Device-side one-shot latch: when the device's owner has scenario flag bit 2
 // live, store the device's usable result (vtable 0x2bc) into the one-shot
 // byte sSysWinLogDeviceLatches[0].
-// ---------------------------------------------------------------------------
 void SysWinLog_LatchOneShot(cf::CActorParam* device) {
     int flag = 0;
     if (device->CBattleState_getOwner() != 0 &&
@@ -523,13 +497,11 @@ void SysWinLog_LatchOneShot(cf::CActorParam* device) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_GateDevice (us-80282a0c)
+// SysWinLog_GateDevice
 // Device-side scenario-log gate: when the device's owner is set and its flag
 // word bit 1 is live, and the one-shot byte is still clear, ask the device
 // (vtable 0x2bc) whether it is usable; if so, drive the pair's counters via
 // SysWinLog_DriveCounters and latch the one-shot byte.
-// ---------------------------------------------------------------------------
 void SysWinLog_GateDevice(cf::CActorParam* device) {
     bool flag = false;
     if (device->CBattleState_getOwner() != 0 &&
@@ -545,8 +517,7 @@ void SysWinLog_GateDevice(cf::CActorParam* device) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_ScanDeviceOwners (us-80282ac4)
+// SysWinLog_ScanDeviceOwners
 // Device-side scenario-log gate (variant of SysWinLog_GateDevice): when the device's
 // owner is set with flag bit 2 live and the one-shot byte is clear, ask the
 // device (vtable 0x2bc) whether it is usable; if so, scan the actor list for
@@ -560,7 +531,28 @@ void SysWinLog_GateDevice(cf::CActorParam* device) {
 // owner web after the walk node, so MWCC colors node=r29 / owner+found=r30
 // exactly like retail (node declared first gives node=r30 / owner=r29).
 // BYTE-MATCH 100% via hexdiff.
-// ---------------------------------------------------------------------------
+
+// The first actor of the list that is character 1 with bit 0x4000 or 0x8000 set or
+// character 4 on row 1. Null when there is none. name-guess
+static inline cf::CfObjectActor* findDeviceOwner() {
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(*it);
+        u16 id = owner->unk8C_3;
+        int result;
+        if (id == 1) {
+            result = (owner->unk3374 & 0x4000) != 0 || (owner->unk3374 & 0x8000) != 0;
+        } else if (id == 4) {
+            result = CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1;
+        } else {
+            result = 0;
+        }
+        if (result) {
+            return owner;
+        }
+    }
+    return 0;
+}
 
 void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
     int flag = 0;
@@ -568,54 +560,18 @@ void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
         (static_cast<cf::CfObjectActor*>(device->CBattleState_getOwner())->unk64 & 4)) {
         flag = 1;
     }
-    // One || chain for all three guards: the flag recheck stays (mid-chain
-    // disjuncts can't be folded past the lbl byte read) and the final test
-    // renders as retail's branch-over-branch (bne body; b epilogue).
     if (flag == 0 || sSysWinLogDeviceLatches[0] != 0 ||
         device->CActorParam_isBattleLocked() == 0) {
         return;
     }
-    reslist<cf::CfObject*>* list = getListB28();
-    cf::CfObjectActor* found;
-    cf::CfObjectActor* owner;
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        owner = static_cast<cf::CfObjectActor*>(node->mItem);
-        int result;
-        u16 h = owner->unk8C_3;
-        if (h == 1) {
-            u32 flags = owner->unk3374;
-            result = 1;
-            if ((flags & 0x4000) == 0) {
-                if ((flags & 0x8000) == 0) {
-                    result = 0;
-                }
-            }
-        } else if (h == 4) {
-            result = (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1);
-        } else {
-            result = 0;
-        }
-        if (result != 0) {
-            found = owner;
-            goto emit;
-        }
-        node = node->mNext;
-    }
-    // Loop fell through with no matching owner: pass null. (The
-    // found-owner path jumps past this default, matching retail.)
-    found = 0;
-emit:
-    SysWinLog_DriveCounters(device, found);
+    SysWinLog_DriveCounters(device, findDeviceOwner());
     sSysWinLogDeviceLatches[0] = 1;
 }
 
-// ---------------------------------------------------------------------------
-// SysWinLog_GateOwner (us-80282c24)
+// SysWinLog_GateOwner
 // When the owner's scenario gate (flag bit 2) is set and the owner is a
 // member of the battle manager's list, resolve the owner's device object via
 // its vtable and drive the scenario-log counters for that device.
-// ---------------------------------------------------------------------------
 void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
     if ((owner->unk64 & 4) != 0) {
         if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
@@ -653,12 +609,10 @@ void SysWinLog_TickCounter2C(s32 value) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_TickCounter23 (us-80282e4c)
+// SysWinLog_TickCounter23
 // Bump/close the scenario-log sequence counters at three gates (10 / 100 /
 // 500). Retails only clamps once per open window and only closes each gate
 // when the scene is not booting and no subwindow is freezing the game.
-// ---------------------------------------------------------------------------
 void SysWinLog_TickCounter23() {
     u32 n = SysWinLog_BumpEventValue(0x23, 1);
     if (n >= 0xA) {

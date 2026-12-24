@@ -1,9 +1,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlAct
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
@@ -21,7 +18,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CArtsSet.hpp"  // real cf::CAttackParam (vptr at +0x84; slot +0x0C/+0x14)
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -46,7 +43,7 @@ f32 gCtrlActFacingAnglePair[2] = {
 // TU's absorbed split (CtrlAct.s @ 800D34CC), so its out-of-line definition
 // stays here and dispatches through the real base virtuals.
 
-// Target us-800d1bc4. CActInput/CtrlBase clear the input state and resolve
+// CActInput/CtrlBase clear the input state and resolve
 // the owner's move object (func_800BBC0C); CtrlAct zeroes the 0x2C position
 // block, resolves the player via MapFx_ResolveOwner and clears the tail.
 cf::CtrlAct::CtrlAct(CfObjectMove* owner) : CtrlBase(owner) {
@@ -61,7 +58,7 @@ cf::CtrlAct::CtrlAct(CfObjectMove* owner) : CtrlBase(owner) {
     mField70 = 1.0f;
 }
 
-// Target us-800d1c98. Player-facing action drive: gate on the battle-manager
+// Player-facing action drive: gate on the battle-manager
 // range and the voice-owner state, resolve the action source (the player
 // itself when the 0x10 control bit and the 0x3388 bit 4 latch are live),
 // scan the battle list for the lowest probe height, then blend the anchor
@@ -265,7 +262,7 @@ void cf::CtrlAct::updateActMain() {
     }
 }
 
-// Target us-800d27e4. Player-facing action dispatch: gate on the voice-owner
+// Player-facing action dispatch: gate on the voice-owner
 // state (v01) and the 0x1000 control word; when both pass, resolve the
 // action source from the voice handle, forward it to the voice-owner slot
 // 0x1AC, and re-aim the owner at the resolved source unless the battle
@@ -567,7 +564,7 @@ float cf::CAttackParam::getArtsGaugeMax() {
     return unk30 * (1.0f - (fprod / 100.0f));
 }
 
-// Target us-800d3544. Attack-action setup: gate on the player and source
+// Attack-action setup: gate on the player and source
 // state words, then fill the player's +0x2A4 action block from the argument
 // (attack index, actor id, kind flags 0x54/0x55 select the 0x78 flag bits).
 // (gate helper experiments reverted: direct calls reproduce retail's
@@ -654,7 +651,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     return ok == 1;
 }
 
-// Target us-800d384c. Attack-action request: gate on the arts-param record,
+// Attack-action request: gate on the arts-param record,
 // the action source and the battle-manager state, then fill the player's
 // +0x2A4 action block from the argument (count from the arts-param, kind bits
 // into the 0x78 flag word). The block is snapshotted to the stack while the
@@ -1015,7 +1012,7 @@ void cf::CtrlAct::setupActTimer() {
     }
 }
 
-// Target us-800d481c. Action-phase update: gate on the player state, resolve
+// Action-phase update: gate on the player state, resolve
 // the action source, then run the phase: phase 0 positions the action at the
 // source (voice position snapshot, timer from the attack param, aim at the
 // source, angle-state latch + phase+1); phase 1 decays the action timer and
@@ -1059,7 +1056,7 @@ void cf::CtrlAct::progressPhase() {
     }
 }
 
-// Target us-800d4ae4. Charge-action placement update: gate on the player
+// Charge-action placement update: gate on the player
 // state, resolve the action source, then phase 0 places the action at a spot
 // offset from the source toward the player by the mParam-scaled direction,
 // rotated by a mtRand-driven angle, and latches the timer/facing; phase 1
@@ -1146,7 +1143,7 @@ void cf::CtrlAct::rotateActPose() {
     }
 }
 
-// Target us-800d531c. Battle-facing action update: when the 0x807 control
+// Battle-facing action update: when the 0x807 control
 // gate passes and a voice source resolves, decay the action timer and, while
 // it is live, aim at the resolved source's position through the vf24/vf23
 // slots and store the facing angle. Falling out of the timer or failing the
@@ -1205,7 +1202,7 @@ int cf::CtrlAct::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) { return 0; }
 
 int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) { return 0; }
 
-// Target us-800d54dc. Looming-action update (kind 5): gate on the player
+// Looming-action update (kind 5): gate on the player
 // state, resolve the action source, then run the phase: phase 0 positions
 // the action at the source (voice position snapshot, fixed timer, aim at
 // the source, phase+1); phase 1 decays the timer and, while live, checks
@@ -1353,7 +1350,7 @@ void cf::CtrlAct::loadActionSrc() {
     this->mPlayer->requestItemLoad(0x40);
 }
 
-// Target us-800d61d8. Idle-facing update: when the 0x807 control gate is
+// Idle-facing update: when the 0x807 control gate is
 // clear, reset the 0x30 state block; otherwise decay the action timer and
 // re-aim at the current facing target while the timer is live (vf25 probe),
 // with the aim/fx state value written from either the success or failure
@@ -1401,7 +1398,7 @@ u32 cf::CtrlAct::vfunc14() {
     return !((v >> 15) & 1);
 }
 
-// Target us-800d635c. Action setup: clear the 0x30 state block, record the
+// Action setup: clear the 0x30 state block, record the
 // action kind + 0x8000 flag, snapshot the player position into 0x3C-0x44
 // (y offset by a constant), then apply the kind-specific parameter:
 // kind 3 stores the raw parameter, kinds 4/0xA set the timer constant, and
@@ -1464,7 +1461,7 @@ void cf::CtrlAct::updateData70() {
     mField74 = temp & 0x2000;
 }
 
-// Target us-800d6514. Facing picker: when the player's 0x3F00 bit 1 is set,
+// Facing picker: when the player's 0x3F00 bit 1 is set,
 // scan three enum-list candidates for the actors nearest to the player (via
 // the voice positions), aim at the nearer of the first two and latch the turn
 // direction into mAngleState (wrapped into (-pi, pi]); otherwise - or with no
@@ -1520,7 +1517,7 @@ void cf::CtrlAct::aimNearestFoe() {
     }
 }
 
-// Target us-800d6850. Facing-angle update: derive the facing delta from the
+// Facing-angle update: derive the facing delta from the
 // player position vs the 0x30 position block, then pick the facing-state
 // table (kind 6/5) for the 0x48 base angle, wrap both deltas into (-pi, pi]
 // and latch the chosen delta's sign into the 0x58 angle-state bits.
@@ -1634,7 +1631,7 @@ int cf::CtrlAct::checkBlockedProbe() { return 0; }
 
 int cf::CtrlAct::probeTargetReset(ml::CVec3* out, int flag) { return 0; }
 
-// Target us-800d6fd0. Facing-clearance probe: gate on the player's 0x3374
+// Facing-clearance probe: gate on the player's 0x3374
 // bit 15 and a live battle target, project a unit circle along mFieldC at the
 // player position, and scan the collision results for the highest point below
 // the probe - if the tallest hit leaves a gap wider than the threshold the
@@ -1679,7 +1676,7 @@ int cf::CtrlAct::isMoveBlocked() {
     return 1;
 }
 
-// Target us-800d7208. Height-clearance check for the facing direction:
+// Height-clearance check for the facing direction:
 // probe a unit circle along mFieldC at the player position, find the highest
 // collision hit; depending on its height vs the player, gate on 0x40000/0x20000
 // flags and the target's 0x4EC bit 8, and latch the result into mField74.
@@ -1741,7 +1738,7 @@ int cf::CtrlAct::testHeightGap(int flag) {
 
 // (stub removed: real tickTargetAct defined below)
 
-// Target us-800d74c0. Voice/battle-target action: when the caller flag is
+// Voice/battle-target action: when the caller flag is
 // set the action state is cleared; otherwise the 0x40/0x180 control bits run
 // the probe-countdown and distance checks, the 0x200 bit runs the two-step
 // facing loop (segment probe + vf26 walk), and the 0x40-clear branch

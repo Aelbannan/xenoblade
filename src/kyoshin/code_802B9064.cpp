@@ -8,11 +8,10 @@
 
 // C-ABI import from the CVS voice-thread family (retail .text:0x802A6488,
 // unmangled name; the CVS_THREAD_* classes declare the same parameter list).
-extern "C" int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 // C-ABI voice-event dispatch defined in CCharVoiceMan.cpp.
 int CCharVoiceMan_DispatchById(int a, int b);
 
-extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
+cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
     if (!(actor->unk64 & 2)) {
         return 0;

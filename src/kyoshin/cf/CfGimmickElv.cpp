@@ -11,9 +11,7 @@
 #include "nw4r/math/math_types.h"
 #include "monolib/scn/code_804BC9EC.hpp"
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
-// ---------------------------------------------------------------------------
 extern "C" {
 }
 void CfGimmick_SetGlobalFlagC0002();

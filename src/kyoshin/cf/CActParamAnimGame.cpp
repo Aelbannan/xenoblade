@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CActParamAnimGame
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -13,8 +10,8 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"  // real owner of the +0x4C/+0xAC/+0xC4 link slots
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -819,16 +816,10 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 bool cf::CActParamAnimGame::isActionReady(u32 type) {
     CActInput* owner = this->owner08;
     if (owner == 0) return false;
-    // Filter gate: retail folds the compare against 0x44a05 (too big for a
-    // cmpli immediate) into addis(-0x40000)+cmpli(0x4a05).
-    if ((u32)(this->field4A8 - 0x40000) == 0x4a05) {
-        if (isOverStepHeight()) goto fail;
-    }
-    if ((owner->mField4 & 4) != 0) {
+    if (!(this->field4A8 == 0x44a05 && isOverStepHeight()) && (owner->mField4 & 4) != 0) {
         startAnimDual(type);
         return true;
     }
-fail:
     return false;
 }
 

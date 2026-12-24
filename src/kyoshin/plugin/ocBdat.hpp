@@ -110,8 +110,8 @@ public:
 
 // Table-state helpers (defined in ocBdat.cpp). Retail emits the first two
 // unmangled and the row-base query with C++ mangling (Bdat_GetRowBase_B41C__FPv).
-extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
+void* Bdat_GetTable_AA34();
+u32 Bdat_GetMaxRow_B1EC(void* bdat);
 u32 Bdat_GetRowBase_B41C(void* bdat);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -119,7 +119,7 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 // CBdat.cpp). It returns the cell word as a BdatValue: callers spill r3 and
 // read the byte or halfword they want from the stack copy. The third
 // parameter MUST be spelled s32 (= signed long under MWCC), never int - the
-// two are distinct types and extern "C" names cannot be overloaded.
+// two are distinct types and names cannot be overloaded.
 extern "C" BdatValue getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 u32 func_8003B748(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type);

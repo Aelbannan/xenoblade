@@ -1,11 +1,8 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectTbox
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 namespace cf {}
@@ -13,7 +10,7 @@ using namespace cf;
 
 // Global presentation event/presentation bitfield shared across kyoshin.
 
-// us-801fa970 - ctor: the CfObjectObj base ctor runs first (it allocates a
+// ctor: the CfObjectObj base ctor runs first (it allocates a
 // CfResObjImpl at +0xB0), then the Tbox vtable is stored and the base
 // resource is replaced by a CfResTboxImpl.
 cf::CfObjectTbox::CfObjectTbox() {

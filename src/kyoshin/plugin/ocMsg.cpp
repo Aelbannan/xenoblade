@@ -5,9 +5,7 @@
 #include "kyoshin/plugin/ocMsg.hpp"
 #include <types.h>
 
-// ---------------------------------------------------------------------------
 // Two-value ring (values live at obj+0x64 / obj+0x68)
-// ---------------------------------------------------------------------------
 
 // OC constructor: returns the shared OcMsg list header as a VM object value.
 int msgYuka(VMThread* pThread, void*, s16 argType) {
@@ -58,9 +56,7 @@ s32 init(void*, OcMsgRingHdr* list) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
 // Fill-state queries; the result is a VM bool (1 true, 2 false)
-// ---------------------------------------------------------------------------
 // True once the ring holds 10 messages.
 int isFull(VMThread* pThread, OcMsgRingHdr* target) {
     VMArg args;
@@ -77,9 +73,7 @@ int isEmpty(VMThread* pThread, OcMsgRingHdr* target) {
     return 1;
 }
 
-// ---------------------------------------------------------------------------
 // Ring push/pop, two-value variant (8-byte slots)
-// ---------------------------------------------------------------------------
 
 // Push obj+0x64/0x68 into the next ring slot.
 s32 OcMsgRingPushTwo(s32 ret, OcMsgRingHdr* list) {
@@ -121,9 +115,7 @@ s32 OcMsgRingPopTwo(s32 ret, OcMsgRingHdr* list) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
 // Three-value ring (values live at obj+0x8c / obj+0x90 / obj+0x94)
-// ---------------------------------------------------------------------------
 
 // OC constructor: returns the shared OcLog list header as a VM object value.
 int msgNpc(VMThread* pThread, void*, s16 argType) {
@@ -218,9 +210,7 @@ s32 OcLogRingPopThree(s32 ret, OcMsgRingHdr* list) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
 // Plugin registration
-// ---------------------------------------------------------------------------
 
 // ----- Retail data tables (all defined by this TU) -----
 // name-guess: VM "OcMsg" property table registered by ocMsgRegist; retail

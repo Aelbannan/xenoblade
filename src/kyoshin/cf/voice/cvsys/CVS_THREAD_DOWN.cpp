@@ -1,21 +1,13 @@
-// cf::CVS_THREAD_DOWN: voice thread for the "Down" (knocked-down) status.
-// Retail .text order: create, advanceSlot1, advanceSlot2, onComplete,
-// DetachThreadVoice, GetPriority. The vtable, RTTI and state PMF constants
-// are emitted by the compiler.
+// Voice thread for the lines when a member is knocked down.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_DOWN.hpp).
-// vtable-access helper: exposes the cf::CfObjectActor vtable method at slot 175
-// (offset 0x2BC, the is-active check) as a real virtual so MWCC emits the
-// retail r12 dispatch (`lwz r12,0(rS); lwz r12,0x2bc(r12)`).  MWCC places
 #include "kyoshin/cf/object/CActorParam.hpp"
 namespace cf {
 
-// us-802a82bc
 // Factory for CVS_THREAD_DOWN. Both owners must have their factory-active
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
@@ -35,7 +27,6 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
     return self;
 }
 
-// us-802a83c4 (downVoiceAdvanceSlot1)
 // Advance/play function for voice slot 1 (slot1).
 // Copies init data from lbl_eu_80539A74 into the base state words 0x00-0x08,
 // checks if the voice is still active (vtable method at offset 0x2BC), and
@@ -46,8 +37,6 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     cf::CfObjectActor* handle20 = this->slot1;
 
     if (handle20 != NULL) {
-        // Call vtable method at offset 0x2BC (is-active check) as a real
-        // virtual so MWCC emits the r12 dispatch retail shows.
         if (handle20->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- try to play a random voice
             handle20 = this->slot1;
@@ -59,7 +48,6 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     }
 }
 
-// us-802a8480 (downVoiceAdvanceSlot2)
 // Advance/play function for voice slot 2 (slot2).
 // Copies init data from lbl_eu_80539A80 into the base state words 0x00-0x08,
 // checks if the voice is still active, and if inactive, plays a voice ID
@@ -74,12 +62,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
     cf::CfObjectActor* handle24 = this->slot2;
 
     if (handle24 != NULL) {
-        // Call vtable method at offset 0x2BC (is-active check) as a real
-        // virtual so MWCC emits the r12 dispatch retail shows.
         if (handle24->CActorParam_isBattleLocked() == 0) {
-            // Voice is not active -- play a weighted random voice.
-            // Retail computes the random voice ID first, then reloads the
-            // slot handle so it is NOT live across the mtRand call.
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = this->slot2;
             cf::CfObjectMove* embedded = handle24;
@@ -90,7 +73,6 @@ void CVS_THREAD_DOWN::advanceSlot2() {
     }
 }
 
-// us-802a8540 (downVoiceCompletionKick)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_DOWN::onComplete() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -98,7 +80,6 @@ void CVS_THREAD_DOWN::onComplete() {
     }
 }
 
-// us-802a8588
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -117,7 +98,6 @@ void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-// us-802a8600
 int CVS_THREAD_DOWN::GetPriority() {
     return 0xF0;
 }

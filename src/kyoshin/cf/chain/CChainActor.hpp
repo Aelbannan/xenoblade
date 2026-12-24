@@ -10,7 +10,7 @@ namespace cf {
 
     // Chain participant (size 0x74, vptr at +0x70). The player and enemy
     // participants (CChainActorPc / CChainActorEne) derive from it and add a
-    // CChainEffect at +0x74. The vtable (retail 0x80538290) is emitted by
+    // CChainEffect at +0x74. The vtable is emitted by
     // CChain.o, the key-function TU (attach is the first non-inline virtual).
     // The small inline virtuals are retail's weak copies: CChain.o emits
     // each one after the first function that calls it, the rest at its end.

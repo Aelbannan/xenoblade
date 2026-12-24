@@ -7,12 +7,10 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// ---------------------------------------------------------------------------
-// SysWinLog_AdvanceTiers (us-80283188)
+// SysWinLog_AdvanceTiers
 // Progress the scenario-log sequence through its tiers. Each gate closes an
 // earlier tier before later tiers can advance (1 / 100 / 1000, then, once
 // value reaches 5, a nested 1 / 20 / 50 ladder).
-// ---------------------------------------------------------------------------
 void SysWinLog_AdvanceTiers(s32 value) {
     u32 v = SysWinLog_BumpEventValue(0x1D, value);
     if (v >= 1) {
@@ -39,12 +37,10 @@ void SysWinLog_AdvanceTiers(s32 value) {
 }
 
 
-// ---------------------------------------------------------------------------
-// CtrlObjectParamArtsTable::checkLevelAwards (us-80283240)
+// CtrlObjectParamArtsTable::checkLevelAwards
 // Scan the first 16 arts levels of both arts rows (two 8-arts halves each)
 // and notify the scenario log at ascending severities; count how many levels
 // are >= 10 and emit a summary gate at 5 / 10 / 16.
-// ---------------------------------------------------------------------------
 void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
     // Declaration order drives MWCC callee-saved coloring (first -> r31);
     // this order reproduces retail's register assignment.
@@ -93,14 +89,12 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_ScanSegmentSlots (us-80283320)
+// SysWinLog_ScanSegmentSlots
 // Walk 2 segments of 3 runs; each run scans 5 slots (stride 0x20) for any
 // taken slot at +0x24. Returns early when a whole run is free; otherwise
 // closes the sequence for 0x4E once all segments have at least one taken
 // slot. The three run-scans are written out inline (retail unrolls them),
 // and the segment stride is +0x24C (3 * 0xC4).
-// ---------------------------------------------------------------------------
 void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
     CPcKizunaSlot* p;
     CPcKizunaSlotEntry* s;
@@ -124,13 +118,11 @@ void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_SweepSlotPressure (us-802833c8)
+// SysWinLog_SweepSlotPressure
 // Character-slot pressure sweep: for each character id 1..7 count how many of
 // the 5 party-slot entries are fully occupied, emit sequence gates at 1 / 3
 // (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
 // gate once 7 characters reached the >= 5 threshold.
-// ---------------------------------------------------------------------------
 void SysWinLog_SweepSlotPressure() {
     // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
     // the function entry, where each colors into a callee-saved register that

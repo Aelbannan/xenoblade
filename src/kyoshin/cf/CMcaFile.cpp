@@ -27,7 +27,7 @@ CMcaFile::~CMcaFile() {}
 // constructs a ResFile, and mDataAdj is the wrapped BRRES file.
 nw4r::g3d::ResFile CMcaFile::getResFile() const { return nw4r::g3d::ResFile(mDataAdj); }
 
-extern "C" CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
+CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
     s32 hasMagic = 0;
     u8* dataAdj = data;
 

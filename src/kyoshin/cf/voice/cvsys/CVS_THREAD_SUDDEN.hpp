@@ -5,14 +5,7 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_SUDDEN - voice thread for "sudden" audio events.
- *
- * Retail __vt__Q22cf17CVS_THREAD_SUDDEN = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override), IsReleasable,
- * PlayVoice (override)}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x24 (a single voice-handle slot at 0x20).
- */
+// Voice thread for the lines about sudden events.
 class CVS_THREAD_SUDDEN : public CVS_THREAD {
 public:
     CVS_THREAD_SUDDEN() : mVoiceHandle(NULL) {}

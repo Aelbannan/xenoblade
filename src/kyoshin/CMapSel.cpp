@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CMapSel
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/CMapSel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 

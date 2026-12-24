@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectModel
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "monolib/scn/CScn.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -754,11 +751,11 @@ void cf::CfObject::CfObject_setPosXZ(float a, float b) {
     mPos.y = c;
 }
 
-extern "C" int CfModel_UpdateBdat(const char* name) {
+int CfModel_UpdateBdat(const char* name) {
     return lookupExwpTag(name);
 }
 
-extern "C" const char* CfModel_GetBdatString(u16 index) {
+const char* CfModel_GetBdatString(u16 index) {
     return cf::CfBdat::getBdatStringEntry(index);
 }
 

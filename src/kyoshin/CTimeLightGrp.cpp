@@ -23,11 +23,11 @@ CTimeLightGrp::~CTimeLightGrp() {
 }
 
 // reslist<CVirtualLightObj *>::push_back, inlined.
-extern "C" void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light) {
+void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light) {
     grp->mList.push_back(light);
 }
 
-extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
+void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
     // Colour scale (rgb * mScale, alpha kept; same shape as Env_ScaleCol4,
     // inlined here). Declaration order matters: sw must be declared before
     // sy so MWCC assigns sw the register freed by the g multiply.

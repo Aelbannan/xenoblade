@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/code_801A929C
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/code_801A929C.hpp"
@@ -10,7 +7,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp" // owner of the +0xAC player slot (UVF23)
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include <math.h>
@@ -37,15 +34,13 @@ void CtrlState::clearHandle() {
     m2C = 0xFFFF;
 }
 
-// ----------------------------------------------------------------------------
 // BattleWork_ComputeAim - volume weight and stereo pan of a positioned sound.
 // The weight is 1 within innerRadius of the listener, falls linearly to 0 at
 // outerRadius and stays 0 beyond it. The pan is the sideways component of the
 // target direction: in camera space, or relative to the override pair's heading
 // when CtrlWork::setPair is active.
 // Retail exports it under a plain C symbol.
-// ----------------------------------------------------------------------------
-extern "C" void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
+void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
                    ml::CVec3* aimPoint, ml::CVec3* targetPos,
                    f32 innerRadius, f32 outerRadius) {
     // Listener: halfway between the camera and the aim point; during an event the
@@ -92,14 +87,12 @@ extern "C" void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamer
     }
 }
 
-// ----------------------------------------------------------------------------
 // CtrlState::tick - per-frame update of one ctrl-sound state object.
 // Picks the listener aim point (game-manager position, overridden by the
 // shared ctrl-state singleton when presentation bit 13 / camera gate allow),
 // optionally syncs the entry position from a map object, then either scans
 // bdat rows for the nearest matching position (mode 2), stops the entry sound
 // when close enough, or (re)starts it and applies distance/flag volume.
-// ----------------------------------------------------------------------------
 
 
 
@@ -263,11 +256,9 @@ inline void CtrlWork::clear() {
     std::for_each(mEntries.begin(), mEntries.end(), std::mem_fun_ref(&CtrlState::clearHandle));
 }
 
-// ----------------------------------------------------------------------------
 // CtrlWork::CtrlWork - set the listener override (pos (0,1,0), target zero),
 // clear the flags, default-construct the 128 entries, reset them and publish
 // the object as the singleton.
-// ----------------------------------------------------------------------------
 CtrlWork::CtrlWork()
     : mPos(0.0f, 1.0f, 0.0f), mTarget(0.0f, 0.0f, 0.0f), mPairValid(0), mGate(0),
       mDisabled(0), mRestrict(0), mCursor(1) {
@@ -279,18 +270,14 @@ CtrlWork::~CtrlWork() {
     spInstance = NULL;
 }
 
-// ----------------------------------------------------------------------------
 // CtrlWork::reset - stop every entry handle and rewind the cursor.
-// ----------------------------------------------------------------------------
 void CtrlWork::reset() {
     clear();
 }
 
-// ----------------------------------------------------------------------------
 // CtrlWork::fill - fill the ctrl-state work entries from the shared bdat table:
 // for every row of the table's row range, read the named columns into that
 // row's 0x38-byte entry. Positions and volume are scaled by 0.01f.
-// ----------------------------------------------------------------------------
 
 void CtrlWork::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
@@ -324,11 +311,9 @@ void CtrlWork::fill() {
     }
 }
 
-// ----------------------------------------------------------------------------
 // CtrlWork::tick - decide for each table row whether its sound plays (weather,
 // time of day, inside/outside, quest progress, story window) and start, update
 // or stop it. Small tables are visited a third per frame.
-// ----------------------------------------------------------------------------
 void CtrlWork::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) {
@@ -532,11 +517,9 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
 // reloc binds to the retail-unmangled name.
 
 
-// ----------------------------------------------------------------------------
 // CtrlWork::checkEffectTableReady - scan the shared ctrl-state singleton's entry table starting
 // at the bdat table's first-row index for the table's row count, returning
 // whether any entry's key (+0x2E) equals id.
-// ----------------------------------------------------------------------------
 bool CtrlWork::checkEffectTableReady(u32 id) {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return false;
@@ -556,14 +539,12 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     return false;
 }
 
-// ----------------------------------------------------------------------------
 // CtrlWork::applyVolume - apply a sound-volume update over the shared ctrl-state
 // singleton's entry range (bdat table rows). For every entry whose key (+0x30)
 // equals id (or when id == 0, all entries) and whose sound index (+0x2C) is
 // valid, play index scaled by the entry's volume (+0x24) times scale. When
 // store is set, persist scale and kind into the entry.
 // The singleton global is re-read before each access, matching retail.
-// ----------------------------------------------------------------------------
 void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;

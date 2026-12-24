@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CPcEffect07
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 
@@ -411,7 +408,7 @@ void freePcEffects(CPcEffect07* data) {
 // active flag is exactly 1).
 // Retail order matters: the global bank is loaded and null-checked FIRST,
 // then the argument defaults to it.
-extern "C" void dropPendingFx(CPcEffect07* data) {
+void dropPendingFx(CPcEffect07* data) {
     CPcEffect07* bank = gpPcEffectData;
     if (bank == 0)
         return;

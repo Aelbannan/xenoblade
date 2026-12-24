@@ -1,7 +1,4 @@
-// CVS_THREAD_FAINT: Voice thread for the "faint" status effect.
-// Retail .text order: create, advanceSlot1, advanceSlot2, onPlaybackComplete,
-// DetachThreadVoice, GetPriority, then the owner-level playFaintVoice. The
-// vtable, RTTI and state PMF constants are emitted by the compiler.
+// Voice thread for the lines when a member faints.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -11,7 +8,6 @@
 
 namespace cf {
 
-// us-802a91dc
 // Factory for CVS_THREAD_FAINT. Both owners must have their factory-active
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
@@ -31,7 +27,6 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObje
     return thread;
 }
 
-// us-802a92e4 (advanceFaintSlot1)
 // Advance/play function for voice slot 1 (field_0x20).
 // Installs advanceSlot2 as the next handler, checks if
 // the voice is still active (vtable method at offset 0x2BC), and if
@@ -55,7 +50,6 @@ void CVS_THREAD_FAINT::advanceSlot1() {
     }
 }
 
-// us-802a93a0 (advanceFaintSlot2)
 // Advance/play function for voice slot 2 (field_0x24).
 // Installs onPlaybackComplete as the next handler, checks if
 // the voice is still active, and if inactive, plays a voice ID chosen by
@@ -73,9 +67,6 @@ void CVS_THREAD_FAINT::advanceSlot2() {
         // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
         // the handle's actor.
         if (handle24->CActorParam_isBattleLocked() == 0) {
-            // Voice is not active -- play a weighted random voice.
-            // Retail computes the random voice ID first, then reloads the
-            // slot handle so it is NOT live across the mtRand call.
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
             handle24 = this->slot2;
             cf::CfObjectMove* voicePtr = handle24;
@@ -86,7 +77,6 @@ void CVS_THREAD_FAINT::advanceSlot2() {
     }
 }
 
-// us-802a9460 (triggerFaintPlayback)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_FAINT::onPlaybackComplete() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -94,7 +84,6 @@ void CVS_THREAD_FAINT::onPlaybackComplete() {
     }
 }
 
-// us-802a94a8 (removeFaintVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_FAINT::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
@@ -116,14 +105,12 @@ void CVS_THREAD_FAINT::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     }
 }
 
-// us-802a9520
 int CVS_THREAD_FAINT::GetPriority() {
     return 0xF0;
 }
 
 } // namespace cf
 
-// us-802a9528 (playFaintVoice)
 // Owner-level voice play: requires factory flags set, allocates a throwaway
 // handle, bails if the owner voice is already the current one (0xA), and
 // otherwise plays the 0x2BF line.

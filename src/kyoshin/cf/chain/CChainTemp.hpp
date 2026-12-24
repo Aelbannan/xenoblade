@@ -9,7 +9,7 @@ namespace cf {
     //size: 0x68
     // Arts slot table saved/restored around a chain (saveSlots / restoreSlots):
     // a 3x8 copy of the owner's arts-param tuning values plus an enable flag.
-    // Polymorphic: its vtable (retail 0x80538338) has no key function, so each
+    // Polymorphic: its vtable has no key function, so each
     // TU whose inline ctor stores it emits a weak copy and the first in link
     // order (CChainActorList.o) is kept.
     class CChainTemp {

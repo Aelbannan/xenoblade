@@ -8073,3 +8073,12 @@ Open:
 - Lane w10: CtrlObjectParam finished (rebuildArtsSet reads the arts table through getPaletteArt, a name-guess). applyArtsRankUp casts the found object to CfObjectPc: party members are of that class, and a call through CActorParam leaves a weak copy that retail does not have.
 - CActorParam::updateStatusEntries passes CMenuBattleDamage::DamageType values. applyDamage still takes int.
 - Weak-function order: 60 of 68 open units have retail's order. The other eight point to stripped functions (table in /tmp/xb/team/weak_order.md): CfCam has two of them (after initCamConsts and after recomputeEyeTarget), CfGameManager two, CTaskEnvironment, CActParamAnim, code_800B06A4 and CTagProcessor one each.
+
+## Batch 74 (2026-12-25, lane w7, types and control flow in kyoshin, first round)
+
+- Archives have one type per kind. The sound manager uses CfObject, CVec3 and CMat34 instead of invented view classes.
+- The control data of the remote is a class with a function-local static instance (CtrlRemoteData, name-guess): that is where retail's guard variable and its nine copies of the set-up come from.
+- CtrlMoveNpc::tickNpcMove is a member, its first state a real pointer-to-member constant. Its compiler name (@18710) is in the symbol files and changes if declarations before it change.
+- Gotos became switches, loops and returns. Left on purpose: CCharVoiceMan_Tick (every other form changes at least five registers), HpVoice_PickIdleVoice, HpVoice_CountActiveVoices, HpVoice_CheckIdleGate.
+- Five single-use helpers have retail evidence (two exits with a stored result, or a test made twice), see the allowances of the commit.
+- Open: voice table in CVS_THREAD_BATTLE_MAIN, casts that go when callers take the archive types.

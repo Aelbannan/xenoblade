@@ -2,7 +2,7 @@
 
 
 #include <types.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp" // MapFx_ResolveOwner owner declaration

@@ -82,7 +82,6 @@ static OCSelector sOcThreadSelectors[7] = {
 };
 
 // name-guess: root OCData registered by ocThreadRegist; retail .data object
-// 0x80524C60.
 static OCData sOcThreadData[1] = {
     { "thread", (OCCtorFunc)thread, 0, sOcThreadSelectors },
 };

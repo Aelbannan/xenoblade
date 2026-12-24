@@ -17,9 +17,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
-// ---------------------------------------------------------------------------
 extern "C" {
 }
 void CfGimmick_SetGlobalFlagC0002();

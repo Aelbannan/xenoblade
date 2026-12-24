@@ -29,13 +29,6 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-extern "C" {
-
-u32 REvtCam_IsField98Set();
-s32 REvtCam_IsMode2B0Eq1();
-s32 REvtCam_IsMode2B0Eq2();
-
-}
 u32 EvtSeqGetStateBit5();
 
 namespace cf {
@@ -80,7 +73,7 @@ CREvtModelMap::~CREvtModelMap()
     if (mIsGuest) {
         setVisible(0);
         if (cf::CfGameManager::getGameSubManager()) {
-            reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getGameSubManager())->setPointEnabled(1);
+            cf::CfGameManager::getGameSubManager()->setPointEnabled(1);
         }
         CTaskLOD::enableLOD();
         if (mCreatureCount > 0) {
@@ -330,78 +323,73 @@ void CREvtModelMap::onEvent(u32 visible)
             }
         }
     }
-    if (mVisible == visible) {
-        goto set_guest_flags;
-    }
-    if (mIsGuest) {
-        if (cf::CfGameManager::getGameSubManager()) {
-            reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getGameSubManager())->setPointEnabled(visible);
-        }
-        if (visible) {
-            CTaskLOD::restorePrimaryLOD();
-            sVisibleModel = this;
-        } else {
-            if (sVisibleModel == this) {
-                CTaskLOD::disableLOD();
-                sVisibleModel = 0;
+    if (mVisible != visible) {
+        if (mIsGuest) {
+            if (cf::CfGameManager::getGameSubManager()) {
+                cf::CfGameManager::getGameSubManager()->setPointEnabled(visible);
             }
-        }
-        if (cf::CfGameManager::getMapEffectManager()) {
-            cf::CfGameManager::getMapEffectManager();
-            cf::CfMapEffectManager::setPointEnabled(visible);
-        }
-        s32 i = 0;
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
-             it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
-            if (!visible) {
-                int v = (*it)->CfObject_checkSubReady();
-                mCreatureState[i] = (u8)v;
-                mCreatureCount++;
-                (*it)->setPointEnabled(0);
+            if (visible) {
+                CTaskLOD::restorePrimaryLOD();
+                sVisibleModel = this;
             } else {
-                (*it)->setPointEnabled(mCreatureState[i] != 0);
-            }
-            i++;
-        }
-        if (visible) {
-            mCreatureCount = 0;
-        }
-        goto visible_store;
-    }
-    if (mEmoteModel) {
-        if (visible) {
-            if (mFileData2) {
-                CTaskLOD::acquireLODResource(mFileData2, 1);
-            }
-            if (mFileData3) {
-                mLoadedModelData = gmScene->mLgtCtrl->scnLgtCreateEnvController(mFileData3, 7);
-                if (cf::CfGameManager::getGameSubManager() &&
-                    cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
-                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
-                    fx->scnLgtSetFlag31(0);
+                if (sVisibleModel == this) {
+                    CTaskLOD::disableLOD();
+                    sVisibleModel = 0;
                 }
             }
-            sVisibleModel = this;
-        } else {
-            if (sVisibleModel == this) {
-                CTaskLOD::disableLOD();
-                sVisibleModel = 0;
+            if (cf::CfGameManager::getMapEffectManager()) {
+                cf::CfGameManager::getMapEffectManager();
+                cf::CfMapEffectManager::setPointEnabled(visible);
             }
-            if (mLoadedModelData) {
-                gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
-                mLoadedModelData = 0;
-                if (cf::CfGameManager::getGameSubManager() &&
-                    cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
-                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
-                    fx->scnLgtSetFlag31(1);
+            s32 i = 0;
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
+                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+                if (!visible) {
+                    int v = (*it)->CfObject_checkSubReady();
+                    mCreatureState[i] = (u8)v;
+                    mCreatureCount++;
+                    (*it)->setPointEnabled(0);
+                } else {
+                    (*it)->setPointEnabled(mCreatureState[i] != 0);
+                }
+                i++;
+            }
+            if (visible) {
+                mCreatureCount = 0;
+            }
+        } else if (mEmoteModel) {
+            if (visible) {
+                if (mFileData2) {
+                    CTaskLOD::acquireLODResource(mFileData2, 1);
+                }
+                if (mFileData3) {
+                    mLoadedModelData = gmScene->mLgtCtrl->scnLgtCreateEnvController(mFileData3, 7);
+                    if (cf::CfGameManager::getGameSubManager() &&
+                        cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
+                        IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                        fx->scnLgtSetFlag31(0);
+                    }
+                }
+                sVisibleModel = this;
+            } else {
+                if (sVisibleModel == this) {
+                    CTaskLOD::disableLOD();
+                    sVisibleModel = 0;
+                }
+                if (mLoadedModelData) {
+                    gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
+                    mLoadedModelData = 0;
+                    if (cf::CfGameManager::getGameSubManager() &&
+                        cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
+                        IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                        fx->scnLgtSetFlag31(1);
+                    }
                 }
             }
+            mEmoteModel->setFlag2OnTree(visible);
         }
-        mEmoteModel->setFlag2OnTree(visible);
+        mVisible = (u8)visible;
     }
-visible_store:
-    mVisible = (u8)visible;
-set_guest_flags:
     if (mIsGuest) {
         s32 isZero = (REvtCam_IsMode2B0Eq2() == 0);
         cf::CfObjectMap* m3 = cf::CfGameManager::getGameSubManager();

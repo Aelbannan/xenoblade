@@ -26,4 +26,4 @@ public:
 
 // Wraps an MCA (or bare BRRES) buffer and creates the scene anim item named
 // after the file stem.
-extern "C" CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name);
+CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name);

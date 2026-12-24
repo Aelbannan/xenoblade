@@ -11,9 +11,27 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 struct ResInfoEntry;
 
-// Entry lookups (IResInfo.cpp, C linkage: retail names are unmangled).
-extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
-extern "C" u8* CfRes_findKypEntryA(ResInfoEntry* entry);
+// "KYP" archive: a header followed by one record per packed file.
+struct CfResNameEntry {
+    u32 field_00;   // 0x00 - offset of the file from the start of the archive
+    u32 field_04;   // 0x04 - size of the file
+    char name[8];   // 0x08 - resource name, e.g. "pc010203"; its prefix gives the kind
+};
+
+struct CfResNameTable {
+    char mKey[8];                  // 0x00 - "KYP"
+    u32 field_08;                  // 0x08 - number of entries
+    u8 _0C[4];                     // 0x0C
+    CfResNameEntry entries[1];     // 0x10 - field_08 of them
+};
+
+// Look an archive entry up by the kind its name prefix stands for
+// (0 model, 1 motion, 2 effect, 3 collision, 4 sound); *out is its size.
+u8* CfRes_lookupNameTable(void* archive, int type, u32* out);
+
+// Entry lookups (IResInfo.cpp).
+u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
+u8* CfRes_findKypEntryA(ResInfoEntry* entry);
 
 namespace cf {
 
@@ -392,4 +410,4 @@ bool testResInfoFlag(u32 flags);
 // Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
 // slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-extern "C" void CfSoundMan_CloseRecord(u32 idx);
+void CfSoundMan_CloseRecord(u32 idx);

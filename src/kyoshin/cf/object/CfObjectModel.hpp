@@ -177,9 +177,9 @@ extern "C" int TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* model, ml::CVec3* pos
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // EXwp attach-tag index for a model name (CfObjectModel.cpp; tail-calls
 // lookupExwpTag). Callers treat <= 0 as "no tag".
-extern "C" int CfModel_UpdateBdat(const char* name);
+int CfModel_UpdateBdat(const char* name);
 // Bdat string-table entry by index (defined in CfObjectModel.cpp).
-extern "C" const char* CfModel_GetBdatString(u16 index);
+const char* CfModel_GetBdatString(u16 index);
 
 // C-linkage import from libs/monolib/src/scn/CScnItemModel.cpp (retail uses
 // the unmangled name); tail-called by CfModel_SyncVisFlag with the model sub-object.

@@ -5,49 +5,50 @@
 #include <string.h>
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/IFlagEvent.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/UnkClass_80460C34.hpp" // zlib
 
-// Serialized control-data buffer parsed by CtrlRemote_DispatchBufOp:
-// [0x00 u32 kind][0x04 u32 payload size][0x08 payload bytes].
+// Packed data: an 8-byte header and the payload.
 struct CtrlRemoteBuf {
     u32 field_00;   // 0x00
     u32 mSize;      // 0x04
-    u8 mData[4];    // 0x08 (payload follows the 8-byte header)
+    u8 mData[4];    // 0x08
 };
 
-// Typed-parse helpers dispatched by CtrlRemote_DispatchBufOp (defined
-// below). C linkage keeps the retail unmangled reloc names.
-extern "C" u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg);
-
-// zlib heap alloc/free callbacks installed into the inflate z_stream (zalloc/
-// zfree); defined in this TU (C linkage so the address-of relocs match retail).
-extern "C" void* CtrlRemote_AllocZeroed(void* opaque, unsigned int items, unsigned int size);
-extern "C" void CtrlRemote_FreeBuffer(void* opaque, void* ptr);
-
-// Object stored in the shared control-data slots (buf + 0x1234 + 4*i);
-// vtable slot 3 (offset 0x0C) receives (index, clamped value, extracted bits)
-// when CtrlRemote_WriteBufBits writes a control-data field.
-class CtrlDataSlotObj {
+// The control data (class and member names are guesses). Indices address values
+// of four sizes: 32 words, 512 halfwords, 2048 bytes and 11440 bits.
+class CtrlRemoteData {
 public:
-    virtual void vf00();
-    virtual void vf03(u32 index, u32 value, u32 bits);
+    CtrlRemoteData() {
+        memset(mValues, 0, sizeof(mValues));
+        memset(mEvents, 0, sizeof(mEvents));
+        memset(field_1214, 0, sizeof(field_1214));
+    }
+
+    static CtrlRemoteData* getInstance() {
+        static CtrlRemoteData instance;
+        return &instance;
+    }
+
+    void clear() { memset(mValues, 0, sizeof(mValues)); }
+
+    u32* mapIndex(s32 index, s32* typeOut, s32* idxOut);
+    u32 getValue(s32 index);
+    void setValue(u32 index, u32 value);
+
+    u32 mValues[0x1214 / 4];       // 0x0000
+    u32 field_1214[8];             // 0x1214
+    cf::IFlagEvent* mEvents[8];    // 0x1234 told about every write
 };
 
-// Retail bit-setter over the control-data buffer; defined in this TU.
-extern "C" void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value);
-
-u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index);
-
-// Control-index -> (word pointer, type, sub-index) mapper; defined in this TU.
-extern "C" u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut);
-
-// Control data: 0x1214 bytes of values, then eight words and the eight
-// registered slot objects. Zeroed on first use.
-u8 sCtrlRemoteBufInitialized;
-u32 sCtrlRemoteSharedBuf[0x1254 / 4];
+// How the values of an index range are packed.
+enum CtrlRemoteValueType {
+    CTRL_VALUE_BIT = 1,
+    CTRL_VALUE_BYTE = 2,
+    CTRL_VALUE_HALF = 3,
+    CTRL_VALUE_WORD = 4
+};
 
 // Bits of a control-data value inside its word, by value size.
 u32 sCtrlRemoteHalfMasks[2] = { 0x0000FFFF, 0xFFFF0000 };
@@ -63,9 +64,7 @@ u32 sCtrlRemoteBitMasks[32] = {
     0x10000000, 0x20000000, 0x40000000, 0x80000000,
 };
 
-// Allocate a*b bytes (4-aligned) from the default heap, zero the first b
-// bytes, and fall back to the MEM2 heap if the first allocation fails.
-// zlib zalloc callback: `opaque` is unused.
+// zlib allocation callback.
 void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
 {
     u32 total = a * b;
@@ -79,9 +78,7 @@ void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
     return p;
 }
 
-// zlib zfree callback: free a heap buffer when non-null. The trailing
-// `opaque` guard is a no-op (the function returns anyway) but keeps it live
-// across the deallocate call, reproducing retail's r31 frame.
+// zlib release callback.
 void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
 {
     if (ptr != NULL) {
@@ -178,8 +175,6 @@ u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
 // Returns the number of output bytes produced.
 u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
-    // Declared so MWCC's stack layout matches retail:
-    // initTbl@0x228, tblMain@0x128, tblSub@0x28, queue@0x08.
     u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
     u8 tblSub[0x100];  // secondary dictionary (expansion prefixes)
@@ -262,196 +257,149 @@ u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
     return src->mSize;
 }
 
-// Clear the shared control-data buffer (initializing it first if needed).
+// Zero all values.
 void CtrlRemote_InitSharedBufVoid()
 {
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    memset(sCtrlRemoteSharedBuf, 0, 0x1214);
+    CtrlRemoteData::getInstance()->clear();
 }
 
-// Return a pointer to the shared control-data buffer, initializing it once.
 u32* CtrlRemote_GetSharedBufPtr()
 {
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    return sCtrlRemoteSharedBuf;
+    return CtrlRemoteData::getInstance()->mValues;
 }
 
 int CtrlRemote_GetFixedSize1214() { return 4628; }
 
-u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut);
-
 extern "C" u32 CtrlRemote_TouchBitByArg(int arg)
 {
-	s32 flag = (s8)sCtrlRemoteBufInitialized;
-	if (flag == 0) {
-		memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-		memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-		memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-		sCtrlRemoteBufInitialized = 1;
-	}
-	return CtrlRemote_TestSharedBit(sCtrlRemoteSharedBuf, arg);
+    return CtrlRemoteData::getInstance()->getValue(arg);
 }
 
-// Set a control-data bit: initialize the shared buffer if needed, then write
-// `value` at index `destination` via the retail bit-setter.
-void CtrlRemote_SetSharedBit(u32 destination, u32 value)
+extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value)
 {
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
-    }
-    CtrlRemote_WriteBufBits(sCtrlRemoteSharedBuf, destination, value);
+    CtrlRemoteData::getInstance()->setValue(destination, value);
 }
 
-// Return a pointer to the shared control-data buffer, initializing it once.
 u32* CtrlRemote_FetchSharedBufPtr()
 {
-    s32 flag = (s8)sCtrlRemoteBufInitialized;
-    if (flag == 0) {
-        memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-        memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-        memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-        sCtrlRemoteBufInitialized = 1;
+    return CtrlRemoteData::getInstance()->mValues;
+}
+
+// Word that holds value `index`, its type and its position within the type's
+// range. Null when the index is out of range.
+u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
+{
+    u32* word = mValues;
+    s32 v;
+
+    if ((u32)index <= 0x1F) {
+        *idxOut = 0;
+        word = &word[index];
+        *typeOut = CTRL_VALUE_WORD;
+        return word;
     }
-    return sCtrlRemoteSharedBuf;
+
+    v = index - 0x20;
+    if ((u32)v <= 0x1FF) {
+        *idxOut = v;
+        word = &word[v / 2 + 0x20];
+        *typeOut = CTRL_VALUE_HALF;
+        return word;
+    }
+
+    v = index - 0x220;
+    if ((u32)v <= 0x7FF) {
+        *idxOut = v;
+        word = &word[v / 4 + 0x120];
+        *typeOut = CTRL_VALUE_BYTE;
+        return word;
+    }
+
+    v = index - 0xA20;
+    if ((u32)v <= 0x2CAF) {
+        *idxOut = v;
+        word = &word[v / 32 + 0x320];
+        *typeOut = CTRL_VALUE_BIT;
+        return word;
+    }
+
+    *idxOut = 0;
+    *typeOut = 0;
+    return NULL;
 }
 
-// Control-index -> (word pointer, type, sub-index) mapper. The four ranges
-// (bits, nibbles, bytes, bit-planes) live in successive regions of the shared
-// buffer; each entry's sub-index and element size select the word and mask.
-// Each arm forms the word pointer before storing the type (retail colours the
-// address ahead of the type constant).
-u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut)
+u32 CtrlRemoteData::getValue(s32 index)
 {
-	s32 v;
+    s32 shift;
+    s32 type;
+    s32 idx;
+    u32 mask;
+    u32* ptr;
 
-	if ((u32)index <= 0x1F) {
-		*idxOut = 0;
-		buffer = &buffer[index];
-		*typeOut = 4;
-		return buffer;
-	}
+    shift = 0;
+    ptr = mapIndex(index, &type, &idx);
+    if (ptr == NULL) {
+        return 0;
+    }
 
-	v = index - 0x20;
-	if ((u32)v <= 0x1FF) {
-		*idxOut = v;
-		buffer = &buffer[v / 2 + 0x20];
-		*typeOut = 3;
-		return buffer;
-	}
+    switch (type) {
+    case CTRL_VALUE_WORD:
+        mask = 0xFFFFFFFF;
+        shift = 0;
+        break;
+    case CTRL_VALUE_HALF:
+        mask = sCtrlRemoteHalfMasks[idx & 1];
+        shift = (idx & 1) << 4;
+        break;
+    case CTRL_VALUE_BYTE:
+        mask = sCtrlRemoteByteMasks[idx & 3];
+        shift = (idx & 3) << 3;
+        break;
+    case CTRL_VALUE_BIT:
+        mask = sCtrlRemoteBitMasks[idx & 0x1F];
+        shift = idx & 0x1F;
+        break;
+    }
 
-	v = index - 0x220;
-	if ((u32)v <= 0x7FF) {
-		*idxOut = v;
-		buffer = &buffer[v / 4 + 0x120];
-		*typeOut = 2;
-		return buffer;
-	}
-
-	v = index - 0xA20;
-	if ((u32)v <= 0x2CAF) {
-		*idxOut = v;
-		buffer = &buffer[v / 32 + 0x320];
-		*typeOut = 1;
-		return buffer;
-	}
-
-	*idxOut = 0;
-	*typeOut = 0;
-	return NULL;
+    return (*ptr & mask) >> shift;
 }
 
-u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index)
-{
-	s32 shift;
-	s32 type;
-	s32 idx;
-	u32 mask;
-	u32* ptr;
-
-	shift = 0;
-	ptr = CtrlRemote_MapDataIndex(buffer, index, &type, &idx);
-	if (ptr == NULL) {
-		return 0;
-	}
-
-	switch (type) {
-	case 4:
-		mask = 0xFFFFFFFF;
-		shift = 0;
-		break;
-	case 3:
-		mask = sCtrlRemoteHalfMasks[idx & 1];
-		shift = (idx & 1) << 4;
-		break;
-	case 2:
-		mask = sCtrlRemoteByteMasks[idx & 3];
-		shift = (idx & 3) << 3;
-		break;
-	case 1:
-		mask = sCtrlRemoteBitMasks[idx & 0x1F];
-		shift = idx & 0x1F;
-		break;
-	}
-
-	return (*ptr & mask) >> shift;
-}
-
-// Set a control-data field: map `index` to a (word, mask, shift), splice
-// `value` into that word's bit range, then notify every registered callback
-// object with (index, clamped value, extracted old bits). The switch has no
-// default: on an out-of-range type the mask/shift keep their entry values and
-// the word write still happens (matching retail).
-void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
+// Store a value, limited to the range of its type, and tell the events.
+void CtrlRemoteData::setValue(u32 index, u32 value)
 {
     s32 type;
     s32 idx;
     s32 shift = 0;
     u32* ptr;
     u32 word;
-    u32 cleared; // name-guess: old word with the target bit field cleared
+    u32 cleared;
     u32 newBits;
     u32 mask;
-    u32 bits;
+    u32 oldValue;
     s32 i;
 
-    ptr = CtrlRemote_MapDataIndex(buffer, index, &type, &idx);
+    ptr = mapIndex(index, &type, &idx);
     if (ptr != NULL) {
         switch (type) {
-        case 4:
+        case CTRL_VALUE_WORD:
             mask = 0xFFFFFFFF;
             shift = 0;
             break;
-        case 3:
+        case CTRL_VALUE_HALF:
             if (value > 0xFFFF) {
                 value = 0xFFFF;
             }
             mask = sCtrlRemoteHalfMasks[idx & 1];
             shift = (idx & 1) << 4;
             break;
-        case 2:
+        case CTRL_VALUE_BYTE:
             if (value > 0xFF) {
                 value = 0xFF;
             }
             mask = sCtrlRemoteByteMasks[idx & 3];
             shift = (idx & 3) << 3;
             break;
-        case 1:
+        case CTRL_VALUE_BIT:
             if (value > 1) {
                 value = 1;
             }
@@ -460,83 +408,37 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
             break;
         }
 
-        // Splice the (masked, shifted) value into the target word.
         word = *ptr;
         cleared = word & ~mask;
         newBits = (value << shift) & mask;
-        bits = (word & mask) >> shift;
+        oldValue = (word & mask) >> shift;
         *ptr = cleared | newBits;
 
         for (i = 0; i < 8; i++) {
-            CtrlDataSlotObj* obj = (CtrlDataSlotObj*)buffer[0x1234 / 4 + i];
-            if (obj != NULL) {
-                obj->vf03(index, value, bits);
+            if (mEvents[i] != NULL) {
+                mEvents[i]->FlagEvent1(index, value, oldValue);
             }
         }
     }
 }
 
-// Register a control callback object into one of the 8 shared control-data
-// slots (buf + 0x1234 + 4*i). The shared buffer is lazily zero-initialized
-// once. NOTE: guard1 reads the global directly (not the local) - MWCC hoists
-// that loop-invariant load into the preheader and coalesces it with the
-// `flag` local, so the retail's pre-loop lbz + per-iteration extsb. + the
-// `li r0,1` after the first init all come out naturally. Removing the local
-// or reading it in the guard regresses the bytes.
+// Register an event in the first free slot.
 void CtrlRemote_ResetSlotArrayObj(void* obj)
 {
-    s8 flag = sCtrlRemoteBufInitialized;
     for (s32 i = 0; i < 8; i++) {
-        if ((s8)sCtrlRemoteBufInitialized == 0) {
-            memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-            memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-            memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-            sCtrlRemoteBufInitialized = 1;
-            flag = 1;
-        }
-        if (sCtrlRemoteSharedBuf[0x1234 / 4 + i] == 0) {
-            if ((s8)sCtrlRemoteBufInitialized == 0) {
-                memset(sCtrlRemoteSharedBuf, 0, 0x1214);
-                memset(&sCtrlRemoteSharedBuf[0x1234 / 4], 0, 0x20);
-                memset(&sCtrlRemoteSharedBuf[0x1214 / 4], 0, 0x20);
-                sCtrlRemoteBufInitialized = 1;
-                flag = 1;
-            }
-            sCtrlRemoteSharedBuf[0x1234 / 4 + i] = (u32)obj;
+        if (CtrlRemoteData::getInstance()->mEvents[i] == NULL) {
+            CtrlRemoteData::getInstance()->mEvents[i] = static_cast<cf::IFlagEvent*>(obj);
             break;
         }
     }
 }
 
-// Clear a control-data slot: ensure the shared buffer is initialized once
-// (the retail keeps the flag in a local across the whole loop, so both init
-// guards survive), then find the slot holding `index` and clear it.
-// Each lazy-init block re-reads the buffer base into its own local so the
-// allocator keeps one pointer copy per block, as in retail.
+// Remove an event.
 void CtrlRemote_ResetSlotArrayByIndex(u32 index)
 {
-    s32 flag = sCtrlRemoteBufInitialized;
-    u32* slot = sCtrlRemoteSharedBuf;
     for (s32 i = 0; i < 8; i++) {
-        if ((s8)sCtrlRemoteBufInitialized == 0) {
-            u32* b = sCtrlRemoteSharedBuf;
-            memset(b, 0, 0x1214);
-            memset(&b[0x1234 / 4], 0, 0x20);
-            memset(&b[0x1214 / 4], 0, 0x20);
-            sCtrlRemoteBufInitialized = 1;
-            flag = 1;
+        if (CtrlRemoteData::getInstance()->mEvents[i] == reinterpret_cast<cf::IFlagEvent*>(index)) {
+            CtrlRemoteData::getInstance()->mEvents[i] = NULL;
         }
-        if (slot[0x1234 / 4] == index) {
-            if ((s8)sCtrlRemoteBufInitialized == 0) {
-                u32* b = sCtrlRemoteSharedBuf;
-                memset(b, 0, 0x1214);
-                memset(&b[0x1234 / 4], 0, 0x20);
-                memset(&b[0x1214 / 4], 0, 0x20);
-                sCtrlRemoteBufInitialized = 1;
-                flag = 1;
-            }
-            slot[0x1234 / 4] = 0;
-        }
-        slot += 1;
     }
 }

@@ -8,6 +8,7 @@
 #include <revolution/MTX.h>
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
+#include "kyoshin/realtimeevt/CREvtCamera.hpp"
 #include "include/kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -20,22 +21,17 @@
 
 
 // Resource globals / imports (C ABI from external TUs).
-extern "C" u32   REvtCam_IsTaskListEmpty(void);
 
-// ============================================================================
 // Constructor: base CREvtObj(2) (light kind), then the light fields.
-// ============================================================================
 cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
     field_14 = 0;
     field_18 = arg;
     field_20 = nullptr;
 }
 
-// ============================================================================
 // Destructor (vtable slot 0): releases the light resource and notifies the
 // map-effect object; the CREvtObj base dtor and class operator delete
 // (CREvtMem arena) follow implicitly.
-// ============================================================================
 cf::CREvtLight::~CREvtLight() {
     // (No `oldResource` local: a local here adds redundant destroy-base
     // actions to the retail exception table.)
@@ -51,12 +47,10 @@ cf::CREvtLight::~CREvtLight() {
     }
 }
 
-// ============================================================================
 // CREvtLight::setResource
 // r3 = this, r4 = resource_name, r5 = bind
 // Releases old resource if present, loads new resource if name != null,
 // stores the bind entry at +0x1C.
-// ============================================================================
 void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Release old resource
     if (field_20 != nullptr) {
@@ -88,9 +82,7 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     field_1C = bind;
 }
 
-// ============================================================================
 // vfunc_1C / vfunc_04: empty overrides
-// ============================================================================
 void cf::CREvtLight::vfunc_1C() {}
 
 void cf::CREvtLight::vfunc_04() {}
@@ -111,12 +103,10 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
     return PSVECMag(pMag);
 }
 
-// ============================================================================
 // CfObject::getAngleState: Angle-based state check
 // r3 = this, r4 = target object
 // Computes horizontal angle from this to target, returns state (1, 2, or 4)
 // based on angle thresholds.
-// ============================================================================
 int cf::CfObject::getAngleState(cf::CfObject* target) {
     // Get target position via CfObject vtable slot 0xAC (CfObject_getPosVector)
     ml::CVec3* rawPos = target->CfObject_getPosVector();

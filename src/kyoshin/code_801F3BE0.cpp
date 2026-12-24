@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/code_801F3BE0
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -17,10 +14,8 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-// ---------------------------------------------------------------------------
 // Singleton gimmick container (the object getUnk80664658() returns; see
 // cf/CfGimmick.hpp for the shared CfGimmickGlobal subset used by other TUs).
-// ---------------------------------------------------------------------------
 
 // Singleton instance (retail .sbss). Global-scope name - no extern "C" needed
 // (MWCC does not mangle global variable names).
@@ -94,7 +89,7 @@ CGimmickGlobal::~CGimmickGlobal() {
     spGimmickGlobal = 0;
 }
 
-// spawnAll: (re)initialize the gimmick container. Tears down every stored
+// (re)initialize the gimmick container. Tears down every stored
 // gimmick (dispatch slot 0x08 with 1) and resets the counters/state, then
 // re-spawns the object/lock/elevator/warp/jump/item families from their bdat
 // tables in order, stopping at the first failure. The save-off family is
@@ -119,7 +114,7 @@ void CGimmickGlobal::spawnAll() {
     spawnEnemies();
 }
 
-// spawnObjects: spawn the object gimmicks from the object bdat table. The
+// Spawn the object gimmicks from the object bdat table. The
 // shared state reset runs first (0 on the empty-table path, row-1 otherwise)
 // and the ctor registers each object into the tail of the container via the
 // (row, &mGimmicks[count0], count-count0, column-buf) argument bundle.
@@ -154,7 +149,7 @@ bool CGimmickGlobal::spawnObjects() {
     return true;
 }
 
-// spawnLocks: spawn the lock gimmicks from the lock bdat table. Returns
+// Spawn the lock gimmicks from the lock bdat table. Returns
 // false if the 0x80-slot container fills up mid-spawn.
 bool CGimmickGlobal::spawnLocks() {
     u8* bdat = (u8*)::cf::CfBdat::spCurFieldLockFileData;
@@ -175,7 +170,7 @@ bool CGimmickGlobal::spawnLocks() {
     return true;
 }
 
-// spawnElevators: spawn the elevator gimmicks from the elevator bdat table;
+// Spawn the elevator gimmicks from the elevator bdat table;
 // same shape as spawnLocks with the 0x400 flag and 0x1d8-byte objects.
 bool CGimmickGlobal::spawnElevators() {
     u8* bdat = (u8*)::cf::CfBdat::spCurElvGmFileData;
@@ -196,7 +191,7 @@ bool CGimmickGlobal::spawnElevators() {
     return true;
 }
 
-// spawnWarps: spawn the warp gimmicks from the warp bdat table; same shape
+// Spawn the warp gimmicks from the warp bdat table; same shape
 // as spawnLocks with the 0x800 flag and 0x10c-byte objects.
 bool CGimmickGlobal::spawnWarps() {
     u8* bdat = (u8*)::cf::CfBdat::spCurWarpGmFileData;
@@ -217,7 +212,7 @@ bool CGimmickGlobal::spawnWarps() {
     return true;
 }
 
-// spawnJumps: spawn the jump gimmicks from the jump bdat table; same
+// Spawn the jump gimmicks from the jump bdat table; same
 // shape as spawnLocks with the 0x1000 flag and 0x170-byte objects.
 bool CGimmickGlobal::spawnJumps() {
     u8* bdat = (u8*)::cf::CfBdat::spCurJumpGmFileData;
@@ -238,7 +233,7 @@ bool CGimmickGlobal::spawnJumps() {
     return true;
 }
 
-// spawnItems: spawn the item gimmicks from the item bdat table; same shape
+// Spawn the item gimmicks from the item bdat table; same shape
 // as spawnLocks with the 0x2000 flag and 0xa4-byte objects.
 bool CGimmickGlobal::spawnItems() {
     u8* bdat = (u8*)::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
@@ -259,7 +254,7 @@ bool CGimmickGlobal::spawnItems() {
     return true;
 }
 
-// spawnSaveOffs: spawn the save-point gimmicks from the save-off bdat table.
+// Spawn the save-point gimmicks from the save-off bdat table.
 // Retail only has the copy inlined into spawnAll.
 inline bool CGimmickGlobal::spawnSaveOffs() {
     u8* bdat = (u8*)::cf::CfBdat::spCurGimSvOffFileData;
@@ -279,7 +274,7 @@ inline bool CGimmickGlobal::spawnSaveOffs() {
     return true;
 }
 
-// spawnEnemies: spawn the enemy gimmicks from the enemy bdat table. When the
+// Spawn the enemy gimmicks from the enemy bdat table. When the
 // table is non-empty the enemy run window [0x200, 0x204) is opened at the
 // current count; it is re-closed at the final count on both exit paths.
 bool CGimmickGlobal::spawnEnemies() {
@@ -309,7 +304,7 @@ bool CGimmickGlobal::spawnEnemies() {
     return true;
 }
 
-// teardownAll: teardown the gimmick container. Flags and the iteration
+// Teardown the gimmick container. Flags and the iteration
 // window are reset first, then every stored gimmick's teardown slot (retail
 // vtable + 0x08) is invoked with 1 and the slot cleared, then the shared
 // state reset helper runs.
@@ -443,7 +438,7 @@ void CGimmickGlobal::updateGlobal() {
 
 void cf::CfGimmick::CfGimmick_Update() {}
 
-// setVisionResumeDist: enable/disable the vision-fusion resume distance. Passing
+// enable/disable the vision-fusion resume distance. Passing
 // 0.0f sets the 0x20 flag; any other value clears it (and is a no-op when the
 // flag is already clear). While enabled, every gimmick-list battle object and
 // every player gets the value pushed into its vtable slot 0x5C4, gated on the

@@ -4,7 +4,7 @@
 #include <revolution/GX.h>
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/code_802B371C.hpp"
 
 class CScn;
@@ -41,5 +41,5 @@ void hikariSetFlagBit1(cf::CfHikariItemManager* manager);
 void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
 void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
 // C-linkage entry points (retail symbols are unmangled).
-extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
+CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
                                                u32 type);

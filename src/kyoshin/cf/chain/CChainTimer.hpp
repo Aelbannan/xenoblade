@@ -65,9 +65,7 @@ namespace cf {
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 extern "C" {
 
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)

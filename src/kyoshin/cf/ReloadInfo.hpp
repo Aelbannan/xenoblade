@@ -20,4 +20,4 @@ struct ReloadInfo {
 } // namespace cf
 
 void initReloadInfoStruct(cf::ReloadInfo* info);
-extern "C" void loadReloadInfo(const cf::ReloadInfo* info);
+void loadReloadInfo(const cf::ReloadInfo* info);

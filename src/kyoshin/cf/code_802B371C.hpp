@@ -67,7 +67,7 @@ extern int sHikariSparkleCount;
 extern int sHikariGradQuadCount;
 
 void hikariResetQuadCountsAndPublishAnchor(const ml::CVec3* anchor); // name-guess
-extern "C" void hikariInitRecordTimers(CfHikariItemRecord* record);
+void hikariInitRecordTimers(CfHikariItemRecord* record);
 BOOL hikariTickRecord(CfHikariItemRecord* record, f32 delta);
 void hikariUpdateRecord(CfHikariItemRecord* record);
 // corners: the four corner offsets of a camera-facing quad.

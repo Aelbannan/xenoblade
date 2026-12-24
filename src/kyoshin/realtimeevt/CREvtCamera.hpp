@@ -13,7 +13,7 @@
 
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
@@ -41,8 +41,8 @@ struct ResFileData;
 
 namespace cf {
 
-// CREvtCamera - realtime event camera (RTTI name "cf::CREvtCamera").
-// Derives from cf::CREvtObj (type 0); vtable at 0x80531CE8; size 0x448.
+// Realtime event camera (RTTI name "cf::CREvtCamera").
+// Derives from cf::CREvtObj (type 0); size 0x448.
 class CREvtCamera : public CREvtObj {
 public:
     CREvtCamera(CREvtCameraParam* param);
@@ -128,6 +128,13 @@ public:
 };
 
 } // namespace cf
+
+// State of the running event's camera (0 when no event runs).
+u32 REvtCam_IsTaskListEmpty();
+u32 REvtCam_GetFieldA5Flag();
+u32 REvtCam_IsField98Set();
+u32 REvtCam_IsMode2B0Eq1();
+u32 REvtCam_IsMode2B0Eq2();
 
 using cf::CREvtCamera;
 

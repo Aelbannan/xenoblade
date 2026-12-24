@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CfGimmickLock
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -9,7 +6,7 @@
 #include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/math.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // real static manager accessors
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // real battle-actor object type
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -160,62 +157,59 @@ void cf::CfGimmickLock::CfGimmick_Update() {
             }
         }
 
-        if (flag == 0) {
-            goto cleanup;
-        }
-
-        Refresh();
-        if ((field_66 & 1) != 0) {
-            int hit = jumptable_eu_80535830[mCollider.kind](
-                &mCollider, &gGimmickAnchorPoint, &field_04);
-            if (hit != 0) {
-                Activate();
-                if ((field_74 & 0x1E0) != 0) {
-                    MarkSlots(0);
-                    field_74 &= ~0x1E0;
-                }
-            } else {
-                unbind();
-                if ((field_74 & 0x10) != 0 &&
-                    ((field_74 & 0x20) == 0 || (field_74 & 0x40) == 0 ||
-                     (field_74 & 0x80) == 0 || (field_74 & 0x100) == 0)) {
-                    MarkSlots(1);
-                }
-            }
-        }
-
-        // Timed proximity probe: when the player stands inside the region long
-        // enough, consume the key resource and open the lock.
-        if ((field_66 & 0x4) == 0 && field_6A != 0) {
-            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-            if (player != 0) {
-                if ((field_74 & 0x4) != 0) {
-                    if (CfGimmick_IsMessageSystemBusy() == 0) {
-                        field_74 &= ~0x4;
-                    }
-                } else if (field_1F8 <= 0) {
-                    field_1F8 = 0;
-                    player = cf::CfGameManager::getPlayer(0);
-                    f32 radius = player->mColi.mExtent.x;
-                    ml::CVec3* target = player->CfObject_getPosVector();
-                    if (subA.CheckMoveRadius(*target, 0.01f + radius, 1, 0) != 0) {
-                        if ((field_74 & 0x8) == 0) {
-                            CfGimmick_PostGimmickName(field_6A);
-                            field_74 |= 0xc;
-                            field_1F8 = 0x3c;
-                        }
-                    } else {
-                        field_74 &= ~0x8;
+        if (flag != 0) {
+            Refresh();
+            if ((field_66 & 1) != 0) {
+                int hit = jumptable_eu_80535830[mCollider.kind](
+                    &mCollider, &gGimmickAnchorPoint, &field_04);
+                if (hit != 0) {
+                    Activate();
+                    if ((field_74 & 0x1E0) != 0) {
+                        MarkSlots(0);
+                        field_74 &= ~0x1E0;
                     }
                 } else {
-                    field_1F8 -= 1;
+                    unbind();
+                    if ((field_74 & 0x10) != 0 &&
+                        ((field_74 & 0x20) == 0 || (field_74 & 0x40) == 0 ||
+                         (field_74 & 0x80) == 0 || (field_74 & 0x100) == 0)) {
+                        MarkSlots(1);
+                    }
                 }
             }
+
+            // Timed proximity probe: when the player stands inside the region long
+            // enough, consume the key resource and open the lock.
+            if ((field_66 & 0x4) == 0 && field_6A != 0) {
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+                if (player != 0) {
+                    if ((field_74 & 0x4) != 0) {
+                        if (CfGimmick_IsMessageSystemBusy() == 0) {
+                            field_74 &= ~0x4;
+                        }
+                    } else if (field_1F8 <= 0) {
+                        field_1F8 = 0;
+                        player = cf::CfGameManager::getPlayer(0);
+                        f32 radius = player->mColi.mExtent.x;
+                        ml::CVec3* target = player->CfObject_getPosVector();
+                        if (subA.CheckMoveRadius(*target, 0.01f + radius, 1, 0) != 0) {
+                            if ((field_74 & 0x8) == 0) {
+                                CfGimmick_PostGimmickName(field_6A);
+                                field_74 |= 0xc;
+                                field_1F8 = 0x3c;
+                            }
+                        } else {
+                            field_74 &= ~0x8;
+                        }
+                    } else {
+                        field_1F8 -= 1;
+                    }
+                }
+            }
+            return;
         }
-        return;
     }
 
-cleanup:
     // Deactivation path: release the registered regions.
     releaseInnerRegion();
     releaseOuterRegion();

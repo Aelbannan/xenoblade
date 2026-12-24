@@ -7,14 +7,7 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_EHP - voice thread for EHP (enemy HP) gauge sequences.
- *
- * Retail __vt__Q22cf14CVS_THREAD_EHP = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0xB4), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size 0x48 (base CVS_THREAD occupies 0x00-0x1F, vptr at 0x1C).
- */
+// Voice thread for the lines about the HP of an enemy.
 class CVS_THREAD_EHP : public CVS_THREAD {
 public:
     CVS_THREAD_EHP(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp)
@@ -50,7 +43,6 @@ public:
 
 } // namespace cf
 
-// Direct-play request (defined after the thread class in this TU): plays a
-// line without creating a thread node, so it always returns NULL.
+// Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* selectEhpVoicePair(int a, int b);
 cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle);

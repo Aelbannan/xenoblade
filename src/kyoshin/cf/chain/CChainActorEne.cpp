@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/chain/CChainActorEne
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"

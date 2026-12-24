@@ -8,9 +8,7 @@ CTaskGameEffAfter* CTaskGameEffAfter::create(CProcess* parent) {
 }
 
 
-// ============================================================================
 // CTaskGameEffAfter methods.
-// ============================================================================
 
 void CTaskGameEffAfter::Draw() {}
 void CTaskGameEffAfter::Term() {}

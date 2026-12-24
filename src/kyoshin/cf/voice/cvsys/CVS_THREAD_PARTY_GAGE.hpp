@@ -5,14 +5,7 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_PARTY_GAGE - voice thread for party gauge change events.
- *
- * Retail __vt__Q22cf21CVS_THREAD_PARTY_GAGE = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0x8C), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x2C.
- */
+// Voice thread for the lines about the party gauge.
 class CVS_THREAD_PARTY_GAGE : public CVS_THREAD {
 public:
     CVS_THREAD_PARTY_GAGE(cf::CfObjectActor* member, cf::CfObjectActor* gauge, u32 level)
@@ -46,6 +39,5 @@ public:
 
 } // namespace cf
 
-// Direct-play request (defined after the thread class in this TU): plays a
-// line without creating a thread node, so it always returns NULL.
+// Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle);

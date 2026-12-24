@@ -1,12 +1,3 @@
-// Decompiled unit kyoshin/cf/CtrlMoveNpc.
-//
-// CtrlMoveNpc - NPC movement controller. Derived from CtrlMoveBase (base
-// occupies 0x00..0x4B; secondary vtable at 0x48 overwritten by the derived
-// ctor). Own fields begin at 0x4C; mStateFunc (0x4C) is a ptmf, null by
-// default and set to a real state function by beginNpcMove.
-//
-// Class layout lives in kyoshin/cf/CtrlMoveNpc.hpp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -15,7 +6,7 @@
 #include <monolib/math/CVec3.hpp>
 #include <revolution/MTX.h>
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
@@ -25,33 +16,14 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMoveNpc;
 
-// ---------------------------------------------------------------------------
-// Imports
-// ---------------------------------------------------------------------------
-
-// Retail symbols are unmangled (C linkage).
-extern "C" {
-
-// initial state-function ptmf triple (retail .data 0x80532DA8, 12 bytes).
-extern u32 sNpcMoveInitialStateFunc[3];
-
-// code_80135FDC.cpp scene-data forwarders.
-// Defined below.
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
 
-}
+extern void (CtrlMoveNpc::*const __ptmf_null)();
 
-// ptr member-function null constant (3 words).
-extern int (CtrlMoveNpc::*const __ptmf_null)();
-
-
-// Row bitmap (128 rows).
+// One bit per row of the map LOD list: set while the row is unusable.
 extern u32 sNpcRowUsableBitmap[];
 
-// ---------------------------------------------------------------------------
-// CtrlMoveNpc::CtrlMoveNpc - constructor
-// ---------------------------------------------------------------------------
 namespace cf {
 
 CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
@@ -60,10 +32,8 @@ CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
 
 }
 
-// ---------------------------------------------------------------------------
 // beginNpcMove - pick a movement target, initialise move fields and
 // set the state fn. Approached-fraction is clamped into [0, max].
-// ---------------------------------------------------------------------------
 namespace cf {
 
 void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
@@ -72,19 +42,16 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
     ths->mMoveScale = scale;
     ths->mHeadAngleDeg = paramB;
 
-    // The base data pointer is re-loaded for each access in the retail.
     ths->mMoveRateScale =
         *reinterpret_cast<float*>(ths->mpDataPtr->mField28->CfObject_getMoveRateScale());
     ths->mStartFrame = gCfTEventFrameCounter;
     ths->mApproachSpeed = 0.1f;
     ths->mpDataPtr->mField14 = 0.0f;
 
-    // PS vector subtraction: delta = target - current position.
     ml::CVec3* pos = ths->mpDataPtr->mField28->CfObject_getPosVector();
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
-    // Normalise the horizontal distance, guarding the epsilon case.
     float sq;
     sq = nw4r::math::FSqrt(len2);
 
@@ -97,14 +64,12 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
 
     ths->clearNodeFlags();
     ths->mVelocity = ml::CVec3::zero;
-    ths->mStateFunc = *reinterpret_cast<int (CtrlMoveNpc::*const*)()>(sNpcMoveInitialStateFunc);
+    ths->mStateFunc = &CtrlMoveNpc::tickNpcMove;
 }
 
 }
 
-// ---------------------------------------------------------------------------
-// NpcMove_DispatchState - dispatch the state ptmf if set; return "was set".
-// ---------------------------------------------------------------------------
+// Run the state function. 1 while the move goes on.
 namespace cf {
 
 int NpcMove_DispatchState(CtrlMoveNpc* ths) {
@@ -117,73 +82,60 @@ int NpcMove_DispatchState(CtrlMoveNpc* ths) {
 }
 
 
-// ---------------------------------------------------------------------------
-// tickNpcMove - approach-an Npc toward its movement target. Computes
-// the target delta, drives the move helpers, and returns to idle (empty state
-// fn) once the target is nearly reached or approach no longer applies.
-// ---------------------------------------------------------------------------
+// State function: one step toward the target.
 namespace cf {
-void tickNpcMove(CtrlMoveNpc* ths) {
+void CtrlMoveNpc::tickNpcMove() {
     const ml::CVec3* pos =
-        ths->mpDataPtr->mField28->CfObject_getPosVector();
+        mpDataPtr->mField28->CfObject_getPosVector();
 
-    // PS vector subtraction: delta = target - current position.
     ml::CVec3 v2;
-    ml::CVec3 v = ths->mTargetPos - *pos;
+    ml::CVec3 v = mTargetPos - *pos;
 
-    // Horizontal (XZ) distance squared to the target.
     const f32 len2 = v.x * v.x + v.z * v.z;
 
     if (len2 > 0.040000003f) {
-        f32 speed = ths->mApproachSpeed;
+        f32 speed = mApproachSpeed;
         if (len2 < 4.0f) {
-            // Norm the horizontal distance, guarding the epsilon case.
+            // Slow down on the last two units.
             f32 len;
             len = nw4r::math::FSqrt(len2);
-            speed = (ths->mApproachSpeed - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
+            speed = (mApproachSpeed - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
 
         v2.set(0.0f, 0.0f, 0.0f);
-        ths->updateMove(&v2, &ths->mTargetPos, 1, 0);
-        ths->setFacing(&v2, speed);
-        if (VecMath_CircleOverlapXZ(pos, &ths->mTargetPos, speed, 0.2f) == 0) {
+        updateMove(&v2, &mTargetPos, 1, 0);
+        setFacing(&v2, speed);
+        if (VecMath_CircleOverlapXZ(pos, &mTargetPos, speed, 0.2f) == 0) {
             return;
         }
     }
 
-    // Idle tail: clear the approach rate; when paramB allows it, also run the
-    // turn-rate helper before dropping back to the idle state function.
-    ths->mpDataPtr->mField14 = 0.0f;
-    if (ths->mHeadAngleDeg < 360.0f) {
-        ths->mpDataPtr->commitHeadAngle(
-                      ths->mHeadAngleDeg * ml::deg2rad);
-        ths->mStateFunc = __ptmf_null;
-        ths->releaseWalkNode();
+    // Arrived.
+    mpDataPtr->mField14 = 0.0f;
+    if (mHeadAngleDeg < 360.0f) {
+        mpDataPtr->commitHeadAngle(
+                      mHeadAngleDeg * ml::deg2rad);
+        mStateFunc = __ptmf_null;
+        releaseWalkNode();
     } else {
-        ths->mStateFunc = __ptmf_null;
-        ths->releaseWalkNode();
+        mStateFunc = __ptmf_null;
+        releaseWalkNode();
     }
 }
 }
 
 
-// NpcMove_ClearRowBmp - clear the 16-byte Npc row bitmap.
 void NpcMove_ClearRowBmp() {
     memset(sNpcRowUsableBitmap, 0, 0x10);
 }
 
 
 
-// ---------------------------------------------------------------------------
-// isNpcRowUsable - range check an Npc table row against row/value
-// columns. Returns whether the row is "usable" for the current situation.
-// C linkage inherited from the prototype above (retail symbol is unmangled).
-// ---------------------------------------------------------------------------
+// Whether a table row applies now: p1..p3 name the quest and its first and last flag,
+// p4..p7 two ranges of the story flag. Rows marked "erase" are off during events.
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
-    // Column values are BdatValue words (full-word stores after each call);
-    // the narrow reads at each use site lower to lbz/lhz +0.
     BdatValue v0 = getBdatStringColumnValue(bdat, "erase", idx);
     u32 f = gmGameFlags;
     int v0b = v0.b;
@@ -266,18 +218,4 @@ void refreshNpcRowFlags() {
     }
 }
 
-// ============================================================================
-// Retail data owned by this TU. Defined here at EOF so -ipa codegen for
-// the functions above is unaffected.
-// ============================================================================
-
-// [.data] 0x80532DA8-0x80532DB4 (12B): ptmf-shaped triple {0, -1, tickNpcMove}.
-// Named with the retail label: the word-typed declaration above round-trips
-// the 12-byte copy into mStateFunc with identical codegen.
-u32 sNpcMoveInitialStateFunc[3] = {
-    0x00000000, 0xFFFFFFFF, (u32)&cf::tickNpcMove,
-};
-
-// [.bss] 0x805757E0-0x805757F0 (16B). The bss that follows belongs to
-// COccCulling, CTaskCulling, CMenuVision and CSuddenCommu (JP splits).
 u32 sNpcRowUsableBitmap[4];

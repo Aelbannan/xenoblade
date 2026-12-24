@@ -8,7 +8,7 @@
 namespace cf {
     class CfObjectEne;
     struct CfPartyInfo;
-    // Enemy chain participant (size 0x80). Its vtable (retail 0x80538458) is
+    // Enemy chain participant (size 0x80). Its vtable is
     // emitted by CChainActorEne.o, the key-function TU; the ctor and dtor are
     // inline and are emitted by their first user, CChainActorList.o.
     class CChainActorEne : public CChainActor {

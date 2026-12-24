@@ -107,7 +107,7 @@ struct CMenuBattlePlayerStateSlot {
     nw4r::lyt::Pane* mLevelStarPane; // +0x6C: "N_Level_Star"
     nw4r::lyt::Pane* mAutoHealPane; // +0x70: "N_AutoHeal"
     // +0x74..+0x204: damage-number queue (sub-layout + digit slots); its
-    // inline ctor is the whole body of the implicit slot ctor (0x8010BE00).
+    // Inline ctor is the whole body of the implicit slot ctor.
     CMenuBattleDamageQueue mQueue;
     u8 mActorByteSnapshot; // +0x204: snapshot of actor+0x3f28 (low byte); HP-gauge table index
     cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (CActorParam_getStatusTable)
@@ -141,7 +141,7 @@ struct CMenuBattlePlayerStateSlot {
 // Selection cursor embedded at CMenuBattlePlayerState+0x7CC (vtable
 // 0x8052C42C / RTTI 0x80661E20 are this TU's data). The ctor is inline in the
 // BPS ctor (vptr, mMemRegion, then the field stores); the virtual dtor is the
-// first function of the retail TU (0x8010B170).
+// First function of the retail TU.
 class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()

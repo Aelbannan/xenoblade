@@ -11,7 +11,6 @@
 
 namespace cf {
 
-// us-802bb4ac (__ct__CVS_THREAD_ORDER)
 // Factory for CVS_THREAD_ORDER: reserves the priority slot (0x78, mode 0),
 // placement-constructs the 0x24-byte thread in the voice arena with its
 // voice-table slot, then installs the first state handler.
@@ -37,7 +36,6 @@ s32 OrderThreadVoiceIds[3] = { 0x9C5, 0x9C6, -1 };
 
 namespace cf {
 
-// us-802bb57c (startOrderThreadPlayback)
 // (Re)initialise the thread and start playback. If a battle is active, or
 // the player's voice is idle and the per-slot voice id allows it, plays the
 // configured voice for this thread's slot.
@@ -71,7 +69,6 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 }
 
-// us-802bb670 (dispatchOrderThreadPlayback)
 // Playback dispatcher. If the voice is already active or a battle is in
 // progress, completes early; otherwise copies the init triple, enumerates the
 // player's battle-voice list and plays a random voice (mtRand(2)+0x9C9) for
@@ -117,7 +114,6 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     }
 }
 
-// us-802bb76c (completeOrderThreadVoice)
 // Completion callback: if no active voice is playing, finish the thread.
 void CVS_THREAD_ORDER::completeOrderThreadVoice() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -125,7 +121,6 @@ void CVS_THREAD_ORDER::completeOrderThreadVoice() {
     }
 }
 
-// us-802bb7b4 (getOrderThreadBufferSize)
 int CVS_THREAD_ORDER::GetPriority() {
     return 0x78;
 }

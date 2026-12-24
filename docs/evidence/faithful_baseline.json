@@ -281,7 +281,7 @@
   "main/kyoshin/cf/CfRes": 6,
   "main/kyoshin/cf/CtrlNpc": 1,
   "main/kyoshin/cf/voice/CCharVoiceMan": 1,
-  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP": 4,
+  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP": 3,
   "main/kyoshin/cfsys/CfObjectImplMove": 2,
   "main/kyoshin/menu/CMenuArtsSelect": 1,
   "main/kyoshin/menu/CMenuArtsSet": 1,

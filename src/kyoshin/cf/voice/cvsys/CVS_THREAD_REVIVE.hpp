@@ -6,14 +6,8 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_REVIVE - voice thread variant for revival/healing audio.
- *
- * Retail __vt__Q22cf17CVS_THREAD_REVIVE = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0xE6), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x28. The two slots hold the voice owners.
- */
+// Voice thread for the lines when a member is revived: the owner speaks first, then
+// the other one.
 class CVS_THREAD_REVIVE : public CVS_THREAD {
 public:
     CVS_THREAD_REVIVE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
@@ -35,12 +29,6 @@ public:
 
 } // namespace cf
 
-// Direct-play request (defined after the thread class in this TU): plays a
-// line without creating a thread node, so it always returns NULL.
+// Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg);
 cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle);
-
-// C-linkage imports from sibling voice modules (retail-unmangled names).
-extern "C" {
-    int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}

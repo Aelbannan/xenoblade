@@ -47,53 +47,49 @@ void CChainActorPc::attach(CfObjectActor* obj) {
     mEffect.clearLink();
 }
 
-// Main per-frame update for chain actor PC.
-// Uses multi-exit guard pattern to match retail control flow.
+// Per-frame update of a party member in the chain.
 void CChainActorPc::update() {
     CChainActor::update();
-    if (!(unk6C & 1)) goto tail_check;
-    if (isPrimary() == 0) goto state5_check;
-    if (getRunKey() != 0) goto state5_check;
-    setRunKey(findChainBattleActor(this));
-state5_check:
-    if (getCharaId() != 5) goto state6_check;
-    if (unk0->CBattleState_isStatusActive(0xf0)) {
-        if (unk0->CBattleState_isStatusActive(0xf0)) {
-            unk0->CBattleState_clearStatusId(0xf0);
+    if (unk6C & 1) {
+        if (isPrimary() != 0 && getRunKey() == 0) {
+            setRunKey(findChainBattleActor(this));
+        }
+        if (getCharaId() == 5) {
+            if (unk0->CBattleState_isStatusActive(0xf0)) {
+                if (unk0->CBattleState_isStatusActive(0xf0)) {
+                    unk0->CBattleState_clearStatusId(0xf0);
+                }
+            }
+            if (unk0->CBattleState_isStatusActive(0xf1)) {
+                if (unk0->CBattleState_isStatusActive(0xf1)) {
+                    unk0->CBattleState_clearStatusId(0xf1);
+                }
+            }
+            if (isChainActorStatus(unk0, 0xb)) {
+                if (isChainActorStatus(unk0, 0xb)) {
+                    unk0->CActorState::unk4->clearStateFlags8(0xb);
+                }
+            }
+            CfObjectActor* obj = unk0;
+            f32 gauge = obj->CActorParam_getArtsGauge();
+            if (obj->CActorParam_UnkVirtualFunc50() <= gauge) {
+                obj = unk0;
+                obj->CActorParam_setTensionPoints(obj->CActorParam_UnkVirtualFunc50() - 1.0f);
+            }
+        }
+        if (getCharaId() == 6) {
+            if (unk0->CBattleState_isStatusActive(0xf8)) {
+                if (unk0->CBattleState_isStatusActive(0xf8)) {
+                    unk0->CBattleState_clearStatusId(0xf8);
+                }
+            }
+        }
+        if (isChainActorStatus(unk0, 6)) {
+            unk0->mColi.mLevel = 0xec;
+        } else {
+            unk0->mColi.mLevel = 0x64;
         }
     }
-    if (unk0->CBattleState_isStatusActive(0xf1)) {
-        if (unk0->CBattleState_isStatusActive(0xf1)) {
-            unk0->CBattleState_clearStatusId(0xf1);
-        }
-    }
-    if (isChainActorStatus(unk0, 0xb)) {
-        if (isChainActorStatus(unk0, 0xb)) {
-            unk0->CActorState::unk4->clearStateFlags8(0xb);
-        }
-    }
-    {
-        CfObjectActor* obj = unk0;
-        f32 gauge = obj->CActorParam_getArtsGauge();
-        if (obj->CActorParam_UnkVirtualFunc50() <= gauge) {
-            obj = unk0;
-            obj->CActorParam_setTensionPoints(obj->CActorParam_UnkVirtualFunc50() - 1.0f);
-        }
-    }
-state6_check:
-    if (getCharaId() != 6) goto store_6be;
-    if (unk0->CBattleState_isStatusActive(0xf8)) {
-        if (unk0->CBattleState_isStatusActive(0xf8)) {
-            unk0->CBattleState_clearStatusId(0xf8);
-        }
-    }
-store_6be:
-    if (isChainActorStatus(unk0, 6)) {
-        unk0->mColi.mLevel = 0xec;
-    } else {
-        unk0->mColi.mLevel = 0x64;
-    }
-tail_check:
     if ((unk6C & 1) || (unk6C & 2)) {
         if (0.0f < unk0->CfObject_getMoveSpeedRate()) {
             unk0->mColi.SetMoveEnable(1);

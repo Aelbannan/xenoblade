@@ -387,7 +387,7 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
     return (val & mask) >> shift;
 }
 
-// decodeValue: read one BDAT column element of the given type from data,
+// Read one BDAT column element of the given type from data,
 // widening to u32. Types 1-3 are u8/u16/u32, 4-6 s8/s16/s32, 7 a string offset
 // resolved against the BDAT base and 8 a raw word (VM_TYPE_FIXED in scripts).
 u32 CBdat::decodeValue(void* bdat, void* data, u32 elemType) {
@@ -477,7 +477,7 @@ static inline void unscramble(u8* data, int start, int end, u8 keyLo, u8 keyHi) 
     }
 }
 
-// decodeEntries: unscramble every table of a loaded bdat file that still has
+// Unscramble every table of a loaded bdat file that still has
 // the scrambled flag. The string block is unscrambled first, then the name/hash
 // block, each starting from the complemented scramble key.
 void CBdat::decodeEntries(void* tblVoid) {

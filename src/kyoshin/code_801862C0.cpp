@@ -66,7 +66,7 @@ void ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
     }
 }
 
-// ArtsSelect_Lookup: widget id lookup. Fast path: the last-hit id returns
+// Widget id lookup. Fast path: the last-hit id returns
 // its cached object; otherwise search bucket (id % 16); a miss falls back to
 // findObjectById(id).
 cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* tbl, int slot) {

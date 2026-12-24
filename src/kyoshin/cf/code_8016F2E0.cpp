@@ -16,8 +16,8 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // real owner of parent+0x98 (vfunc64/vfunc88)
 #include "kyoshin/cf/IResInfo.hpp"
 #include "monolib/math/Random.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 
 void* memset(void*, int, unsigned long);
 
@@ -322,24 +322,21 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
         locChanged = sReloadLocationChanged.test(1);
         sReloadLocationChanged.clear(1);
         u16 mrand = (u16)ml::math::mtRand(0x64);
-        *counter = 2;
-        while (*counter >= 1) {
-            int typeRet;
-            u16 mrand2;
+        for (*counter = 2; *counter >= 1; (*counter)--) {
             u16 spA;
             u16 spB;
             if (reloadInRange(pos, *counter, 1) == 0) {
-                goto dec;
+                continue;
             }
-            typeRet = isReloadReady(*counter);
+            int typeRet = isReloadReady(*counter);
             if (typeRet == 0) {
-                goto dec;
+                continue;
             }
-            mrand2 = (u16)ml::math::mtRand(0x64);
+            u16 mrand2 = (u16)ml::math::mtRand(0x64);
             u16 ret = calcReloadPrm(*counter, mrand, rnd, &spA, &spB);
             u16 spBv = spB;
             if (spBv == 0) {
-                goto dec;
+                continue;
             }
             if (ret == 0x64) {
                 mrand2 = mrand;
@@ -352,17 +349,15 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
                     sel = 0x64;
                 }
             } else if (*counter == initial) {
-                goto dec;
+                continue;
             }
             if (mrand2 >= sel) {
-                goto dec;
+                continue;
             }
             *out1 = spA;
             *out2 = mrand2;
             *out3 = sel;
             return spB;
-        dec:
-            (*counter)--;
         }
     }
     *counter = 0;

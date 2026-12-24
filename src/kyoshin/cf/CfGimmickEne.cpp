@@ -17,9 +17,7 @@
 #include <revolution/GX.h>
 #include "monolib/scn/code_804BC9EC.hpp"
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
-// ---------------------------------------------------------------------------
 extern "C" {
 }
 

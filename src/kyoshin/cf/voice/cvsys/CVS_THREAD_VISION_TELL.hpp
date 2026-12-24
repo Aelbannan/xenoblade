@@ -5,14 +5,7 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_VISION_TELL - voice thread for vision-tell audio events.
- *
- * Retail __vt__Q22cf22CVS_THREAD_VISION_TELL = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x28. Fields at 0x20/0x24 hold the two voice owners.
- */
+// Voice thread for the lines when a vision is told to another member.
 class CVS_THREAD_VISION_TELL : public CVS_THREAD {
 public:
     CVS_THREAD_VISION_TELL(cf::CfObjectActor* h1, cf::CfObjectActor* h2)

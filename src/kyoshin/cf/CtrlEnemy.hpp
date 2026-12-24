@@ -3,7 +3,7 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include <types.h>
 #include <nw4r/math/math_types.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 #include "kyoshin/cf/CtrlAct.hpp"

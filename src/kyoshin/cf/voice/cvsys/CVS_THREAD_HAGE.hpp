@@ -9,14 +9,7 @@ int HpVoice_ValidIter(int iter);
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_HAGE - voice thread variant for "Hage" (bald/bare) audio.
- *
- * Retail __vt__Q22cf15CVS_THREAD_HAGE = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Total object size: 0x28. The two slots hold the voice owners.
- */
+// Voice thread for the "Hage" lines. The two slots hold the speakers.
 class CVS_THREAD_HAGE : public CVS_THREAD {
 public:
     CVS_THREAD_HAGE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)

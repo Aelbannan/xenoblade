@@ -9,7 +9,7 @@
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/menu/CBattleChainMenuState.hpp"
 #include "kyoshin/CErrMesEntry.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 
 namespace cf {

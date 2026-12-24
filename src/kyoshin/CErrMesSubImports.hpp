@@ -7,12 +7,10 @@ class CfObjectMove;
 class CfObjectActor;
 }
 
+int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority);
+
 // C-ABI imports used by the error-window state machine (retail-unmangled
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).
-extern "C" {
-
-int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}
 class CScn;
 CScn* CfRes_getScene();
 int CCharVoiceMan_DispatchById(int priority, int mode);

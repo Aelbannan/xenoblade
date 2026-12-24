@@ -22,7 +22,7 @@ float gMapEffectFlashScale = 10.0f;
 // '0'+i to form the per-frame BDAT column name signal1..signal8.
 char* gMapEffectColumnName = "signal1";
 
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 using namespace cf;
 

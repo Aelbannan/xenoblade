@@ -16,10 +16,8 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
-// ---------------------------------------------------------------------------
 // CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
 // offset 0x2C of CPcKizunagram (3-word vtable: only the virtual dtor).
-// ---------------------------------------------------------------------------
 class CPcKizunaCur {
 public:
     CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
@@ -83,9 +81,7 @@ public:
 
 
 
-// ---------------------------------------------------------------------------
 // Support types for the free functions in this TU (not part of CPcKizunagram).
-// ---------------------------------------------------------------------------
 
 // Large object SetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
 
@@ -125,11 +121,9 @@ struct CPcKizunaTreeRoot {
     CPcKizunaTreeMid* field8;                 // 0x08
 };
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (relocated from the pseudo-import block in
 // CPcKizunagram.cpp). Names are the retail symbol names - do not rename or
 // "fix" the mangled forms, and keep extern "C" linkage.
-// ---------------------------------------------------------------------------
 
 
 

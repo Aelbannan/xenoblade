@@ -173,12 +173,10 @@ u32 cf::ICamControlClassic::isLongHold11(CfCam* cam) {
     return a;
 }
 
-// ---------------------------------------------------------------------------
 // Pad-type dispatcher: one instance per controller kind, constructed on first
 // use (function-local statics; the inlined ctor is the vptr store), selected
 // by the active pad's type. The camPad* helpers forward the controller id
 // (the querying camera) through the chosen instance's virtual slots.
-// ---------------------------------------------------------------------------
 cf::ICamControl* initCamControlInstances() {
     static cf::ICamControlRemote sDefault;
     static cf::ICamControlClassic sClassic;

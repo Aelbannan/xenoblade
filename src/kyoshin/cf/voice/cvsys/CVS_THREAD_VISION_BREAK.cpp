@@ -14,20 +14,12 @@
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
-
 // Voice-ID tables indexed by mtRand(3) (halfword entries).
 extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
 extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase
 
-// C-linkage imports from sibling voice TUs (retail-unmangled names).
-extern "C" {
-    int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}
-
 namespace cf {
 
-// us-802aba10
 // Factory for CVS_THREAD_VISION_BREAK. The phase must be positive, the
 // owner's factory-active flag (bit 1 of 0x3F00) set and its voice idle; the
 // priority slot is reserved first, then the object is placement-constructed
@@ -50,14 +42,11 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     return obj;
 }
 
-// us-802abb34 (VisBreak_DispatchPlayback)
 // Playback/iteration dispatcher. Resets the state triple, checks if the
 // handle is inactive, iterates the global object list to process active
 // voice handles, then selects a voice ID from one of two tables (based on
 // mPhase threshold) and plays it. Falls back to vtable[2] if play fails.
 void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
-    // Declared first so MWCC colours the object-list walk into r31/r30,
-    // leaving r29 for `self` (retail's allocation).
     reslist<cf::CfObject*>* list;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
@@ -102,7 +91,6 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
 }
 
 
-// us-802abc94 (VisBreak_TryRunSlotAction)
 // Completion callback: if no active voice is playing, invoke the playback
 // virtual (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
@@ -113,10 +101,7 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 
 
 
-// us-802abcdc (VisBreak_RemoveVoiceSlot)
-// Remove a voice from the mOwnerActor slot by matching its embedded CCharVoice.
-// A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
-// is biased by 0x3E9C before comparing against the incoming voice pointer.
+// Removes a voice that goes away.
 void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
@@ -128,17 +113,14 @@ void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
 }
 
 
-// us-802abd34
 int CVS_THREAD_VISION_BREAK::GetPriority() {
     return 0xF;
 }
 
 } // namespace cf
 
-// us-802abd3c (VisBreak_AllocVoiceHandle)
-// Standalone voice selector for vision-break. Finds a free voice handle via
-// HpVoice_FindBySubState(1), allocates a 0x32-byte buffer, and plays a voice ID chosen
-// based on the current game-manager frame count. Always returns NULL (no thread node).
+// Plays the line for a broken vision without a thread; always returns NULL. The line
+// depends on the story.
 cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
     cf::CfObjectActor* handle = HpVoice_FindBySubState(1);
     if (handle == NULL) {
@@ -150,9 +132,6 @@ cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
         return NULL;
     }
 
-    // Select a voice ID based on the game-manager frame counter.
-    // Retail calls getQueuedFileEventCount() for EACH branch condition (not once).
-    // Cast to u32 ensures unsigned compare (cmpli) matches retail.
     int voiceId;
     if (cf::CfGameManager::getQueuedFileEventCount() < 0x38u) {
         // Early phase: voice IDs 0x65-0x66.

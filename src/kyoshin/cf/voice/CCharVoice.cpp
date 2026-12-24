@@ -4,34 +4,16 @@
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include <string.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
-// ---------------------------------------------------------------------
-// Imported linker symbols (data).  At global scope MWCC does not mangle
-// variable names, so plain extern declarations emit the retail symbol.
-// ---------------------------------------------------------------------
 extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
 
-// ---------------------------------------------------------------
-// Imported functions from other TUs.  The retail symbol names are
-// unrecovered placeholders without C++ mangling, so these keep C
-// linkage to resolve against the existing objects.
-// ---------------------------------------------------------------
 extern "C" {
 
 }
 
-// cf::CCharVoice::CCharVoice (0x802A3230)
-// NOTE: the name pointer must live in a named `char*` local so MWCC fully
-// materializes it once (`lis r30,@ha; addi r30,r30,@l`, then `or`/mr copies);
-// inline uses at each call site keep only `lis @ha` in the reg with per-use
-// `addi rX,@l`. The zero likewise needs a named `int` local (used for both
-// mOwner and mField34) so it survives the calls in a saved reg. Decl order
-// zero-first/name-second gives zero->r31, name->r30 per Rule A
-// (first-declared -> highest saved reg). The named pointer local also flips
-// the strcpy arg order to retail's src-first (or r4 before addi r3).
 cf::CCharVoice::CCharVoice()
 {
     int zero = 0;
@@ -46,7 +28,6 @@ cf::CCharVoice::CCharVoice()
     mBattleSndHandle = 0xFFFF;
 }
 
-// attachOwner (0x802A32C0)
 void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 {
     if (owner == nullptr) return;
@@ -84,7 +65,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
     }
 }
 
-// formatVoiceFilePath (0x802A33EC) -- format voice file path into buffer
+// Format voice file path into buffer
 bool formatVoiceFilePath(char* buffer, int index, int value)
 {
     if (index < 1 || index > 13) return false;
@@ -122,7 +103,6 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
     return true;
 }
 
-// updatePosition (0x802A353C)
 void cf::CCharVoice::updatePosition()
 {
     if (mOwner == nullptr) return;
@@ -140,8 +120,6 @@ void cf::CCharVoice::updatePosition()
 
         CScnItemCamera* camera = gmScene->findCamera(-1);
 
-        // Model position fetch: the sub-object word (+0x128) is read twice by retail
-        // (once for the null test, once in the body) -- mirror that.
         ml::CVec3 pos;
         if (mOwner->CfObject_getSubPosWord() != 0) {
             ml::CMat34* mp = mOwner->CfObject_getSubPosWord();
@@ -186,7 +164,6 @@ void cf::CCharVoice::updatePosition()
     }
 }
 
-// stopVoiceA (0x802A371C)
 void cf::CCharVoice::stopVoiceA()
 {
     if (mOwner == nullptr) return;
@@ -210,15 +187,12 @@ void cf::CCharVoice::stopVoiceA()
     }
 }
 
-// playGated (0x802A37D0)
 bool cf::CCharVoice::playGated(float volume,
                                 int voiceId, int priority)
 {
     if (mOwner == nullptr) return false;
     if (mVoiceId < 0) mPriorityCheck = -1;
-    // Gate: reject if the stored check priority is <= the new one (higher
-    // priority = smaller number in this system).  Retail tests the > case
-    // and branches past the reject.
+    // Reject a line with a lower priority (a larger number) than the one being played.
     if (priority >= 0 && mPriorityCheck >= 0
         && mPriorityCheck <= priority)
         return false;
@@ -248,10 +222,8 @@ bool cf::CCharVoice::playGated(float volume,
     u32 flags2 = mOwner->unk64;
 
     if ((flags2 & 2) || (flags2 & 0x80000000)) {
-        // Format the voice id (0..9999) into the file name as four digits at
-        // indices mField34+{0,1,3,4} (skipping the separator at +2).  Retail
-        // reloads mField34 for each store, so reference the member raw, and
-        // hoists the MenuSnd_TryPlayGated_97A0 volume arg load to the top of the block.
+        // Write the voice id (0..9999) as four digits into the file name, around the
+        // separator at index 2.
         float sndLevel = 0.0f;
         int v100 = voiceId / 100;
         int rem  = voiceId % 100;
@@ -260,12 +232,6 @@ bool cf::CCharVoice::playGated(float volume,
         int c    = (u32)rem / 10;                        // tens
         int d    = (u32)rem % 10;                        // ones
         mFileName[mField34 + 0] = '0' + a;
-        // Stores b/c/d use integer-domain addressing: adding the loaded
-        // mField34 value to `this` as u32 (not pointer arithmetic) makes
-        // MWCC emit `add rD, r0, r30` (loaded value in rA) exactly like
-        // retail; the pointer+subscript form would emit `add rD, r30, r0`.
-        // The +0x11/+0x13/+0x14 constant is folded into the stb displacement
-        // (= mFileName offset 0x10 + index {1,3,4}).
         *((char*)((u32)mField34 + (u32)this) + 0x11) = '0' + b;
         *((char*)((u32)mField34 + (u32)this) + 0x13) = '0' + c;
         *((char*)((u32)mField34 + (u32)this) + 0x14) = '0' + d;
@@ -298,7 +264,6 @@ bool cf::CCharVoice::playGated(float volume,
     return false;
 }
 
-// stopVoiceB (0x802A3A38)
 void cf::CCharVoice::stopVoiceB()
 {
     if (mOwner == nullptr) return;
@@ -322,18 +287,11 @@ void cf::CCharVoice::stopVoiceB()
     }
 }
 
-// voiceNoop (0x802A3AEC) -- the voice threads' idle state handler
+// The voice threads' idle state handler
 void cf::CVS_THREAD::voiceNoop()
 {
 }
 
 
-// Retail tables owned by this unit.
-// .rodata: the default voice path, the "cf::CCharVoice" RTTI typestr and the
-// ctor's "" literal (both compiler-emitted).
-// .data/.sdata: the weak cf::CCharVoice vtable and RTTI, then the voice path
-// template pair {path, null} (no code reads the second word; retail emits a
-// zero).
-// .sdata2 (0x10): archive-voice coefficients (10.0, 40.0, 0.5) and the 0.0
-// silence level. Non-const decls (above) keep them as loads.
+// Path template of the first line, and a second entry that nothing reads.
 char* sVoicePathTemplates[2] = { "snd/ahx/pc01/pc01_01_01.ahx", 0 };

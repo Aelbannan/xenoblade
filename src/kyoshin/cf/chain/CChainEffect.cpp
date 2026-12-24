@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/chain/CChainEffect
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -10,8 +7,6 @@
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/cf/chain/CChainActor.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-
-namespace cf {}
 
 // Look up an effect linkage object by (class-id, actor): the effect binds to
 // the actor's CfObjectMove base (target 1).
@@ -24,50 +19,31 @@ void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
     return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->unk0));
 }
 
-// Scan the manager's circular object list and bind-remove every object matching
-// (id, p2). The scan repeats until a pass finds nothing; the return flags
-// whether any object was matched (target 7).
-int chainUnbindMatchingObjects(s32 id, u32 p2) {
-    CChainManager* mgr;
-    cf::CfObjectEff* item;
-    CChainNode* node;
-    int found = 0;
-    int matched;
-    goto scan;
-loopback:
-    found = 1;
-scan:
-    {
-        mgr = (CChainManager*)getReslistBE8();
-        node = mgr->field_04->field_00;
-        while (node != mgr->field_04) {
-            item = static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
-            if (item != 0 && id == item->unk8C_3) {
-                if (p2 != 0) {
-                    // Member pointer is stored rebased by 0x3E9C; the rebase
-                    // must stay after the p2==0 test (short-circuit order).
-                    u32 member = (u32)item->mField9C;
-                    if (member != 0) {
-                        member -= 0x3E9C;
-                    }
-                    if (p2 != member) {
-                        goto next_node;
-                    }
-                }
-                getInstance()->removeManagedObject(item);
-                matched = 1;
-                goto check;
-            }
-        next_node:
-            node = node->field_00;
+// Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
+// False when there is none. name-guess
+static inline bool unbindMatchingObject(s32 id, u32 actor) {
+    CChainManager* mgr = (CChainManager*)getReslistBE8();
+    for (CChainNode* node = mgr->field_04->field_00; node != mgr->field_04;
+         node = node->field_00) {
+        cf::CfObjectEff* item =
+            static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
+        if (item != 0 && id == item->unk8C_3 &&
+            (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mField9C))) {
+            getInstance()->removeManagedObject(item);
+            return true;
         }
-        matched = 0;
-    check:
-        if (matched) {
-            goto loopback;
-        }
-        return found;
     }
+    return false;
+}
+
+// Removes all effects with data index `id` that belong to `actor` (any actor when
+// 0). Returns whether there was one.
+int chainUnbindMatchingObjects(s32 id, u32 actor) {
+    int found = 0;
+    while (unbindMatchingObject(id, actor)) {
+        found = 1;
+    }
+    return found;
 }
 
 cf::CChainEffect::CChainEffect() : unk4(0), unk8(0) {}

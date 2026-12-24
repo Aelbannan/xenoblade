@@ -6,7 +6,7 @@
 #include "monolib/lib/CLibCri.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isSceneActive (owner)
 #include "kyoshin/CTagProcessor.hpp"
@@ -356,7 +356,7 @@ s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float fadeTime, float
 // "Stop/restart BGM": if no name is given, use the stored one; slot 1 holds
 // the previous BGM. If the requested name matches slot 1's live name, move
 // it back to slot 0 and return 1; otherwise stop slot 1 and start fresh.
-extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, float fadeTime, float vol, s32 flag) {
+s32 MenuSnd_RestartBGM_88D34(const char* name, float fadeTime, float vol, s32 flag) {
     if (name == nullptr) {
         if (sMenuSndBgmNameBuffer.empty()) {
             // No stored name either: just stop slot 1.
@@ -381,7 +381,7 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, float fadeTime, float 
 // "Set BGM": if the formatted name matches slot 0's live name, move the
 // current BGM to slot 1 (backup) and return 1; otherwise stop slot 0's
 // sound, record the new name and start it via MenuSnd_RequestPlay_88B80.
-extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float fadeTime, float vol) {
+s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float fadeTime, float vol) {
     if (isPlayingSound(MenuSndManager::getSlot(0), name)) {
         SoundSlot* sub = MenuSndManager::getSlot(1);
         SoundSlot* main = MenuSndManager::getSlot(0);
@@ -483,7 +483,7 @@ void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2) {
     }
 }
 
-extern "C" s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol) {
+s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol) {
     if (cf::CfGameManager::isSceneActive()) return 0;
     // Bit 22 (0x400000) set and bit 18 (0x40000) clear -> refuse.
     if (gmTestGameFlags(0x400000) && !gmTestGameFlags(0x40000)) return 0;
@@ -511,7 +511,7 @@ void MenuSnd_SilenceByName_8986C(const char* name, float vol) {
     }
 }
 
-extern "C" s32 MenuSnd_QuerySlotLive_89A04(const char* name) {
+s32 MenuSnd_QuerySlotLive_89A04(const char* name) {
     if (name == nullptr) {
         // Busy if any SE slot (2..4) still holds a voice.
         for (s32 i = 2; i <= 4; i++) {

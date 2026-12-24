@@ -1,7 +1,4 @@
-// Battle-voice selection for the actors CCharVoiceMan polls. SelectBattleVoice's
-// jump table follows CVS_THREAD's vtable in retail .data; MWCC emits a TU's
-// vtables last, so this is not part of the CVS_THREAD TU. Named after its JP
-// address.
+// Chooses the battle voices for the actors that CCharVoiceMan asks for.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -23,15 +20,13 @@
 // Actor handles are cf::CActorParam: idle check = CActorParam_isBattleLocked
 // (+0x2BC), target record = CActorParam_getMoveRecord (+0x2A4).
 
-// C++-mangled imports (MWCC emits findObjectById__Fi /
-// getCfObjectPc__FPQ22cf12CfObjectMove, matching the retail symbols).
 namespace cf { class CfObjectMove; class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
 extern cf::CCharVoiceMan* spCharVoiceMan;
-extern "C" int PickVoiceTarget(cf::CfObjectActor* actor);
-extern "C" int CheckEquipVoiceTarget(cf::CfObjectActor* actor);
-extern "C" int SelectBattleVoice(cf::CfObjectActor* actor);
+int PickVoiceTarget(cf::CfObjectActor* actor);
+int CheckEquipVoiceTarget(cf::CfObjectActor* actor);
+int SelectBattleVoice(cf::CfObjectActor* actor);
 
 // ── Battle-voice selection (actor-level helpers) ─────────────────────────────
 
@@ -185,7 +180,7 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     }
 }
 
-extern "C" int SelectBattleVoice(cf::CfObjectActor* actor) {
+int SelectBattleVoice(cf::CfObjectActor* actor) {
     bool loud = true;
     if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;

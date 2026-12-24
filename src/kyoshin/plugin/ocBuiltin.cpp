@@ -44,7 +44,6 @@ OCSelector sBuiltinSelectors[4] = {
 };
 
 // name-guess: root OCData registered by ocBuiltinRegist; retail .data object
-// 0x80524BF8.
 OCData sBuiltinData[1] = {
     { "builtin", 0, 0, sBuiltinSelectors },
 };

@@ -1,8 +1,5 @@
-// cf::CVS_THREAD_HP: voice thread for HP-change audio events, plus the
-// HpVoice_* voice-selection helpers.
-// Retail .text order: create, advancePlay, playChange, notifyComplete,
-// DetachThreadVoice, GetPriority, then the HpVoice_* helpers. The vtable,
-// RTTI and state PMF constants are emitted by the compiler.
+// Voice thread for the lines about a change of HP, and the helpers that choose
+// speakers and lines for all voice threads.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -10,42 +7,13 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_HP.hpp).
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// C-linkage imports from sibling voice modules (retail-unmangled names).
-extern "C" {
-    int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-}
-
-
-// Tail view of a cf::CfObjectActor covering the voice sub-state index at +0x3F28
-// (the actor's CfObject::unk8C_3 at +0x3F28; the base header's
-// cf::CfObjectActor reaches +0x3F60 only as opaque padding).
-
-
-// Randomly pick one idle voice handle from the voice-manager circular list,
-// excluding `exclude` (NULL when none available). Retail symbol is the plain
-// unmangled name, so keep C linkage.
-extern "C" cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
-
-
 namespace cf {
 
-// us-802a9988
-// Factory for CVS_THREAD_HP. Takes a source voice handle and an integer
-// value (negative -> refuse). Gates on the handle's manager flag (bit 1) and
-// idle state, then picks the HP-change voice ID (0x516 / 0x515) from two
-// HP-ratio thresholds computed via vtable slots 72/73, allocates a 0xD2-byte
-// priority slot, placement-constructs the 0x28-byte thread object in the
-// voice arena, then installs its advancePlay handler.
-
-// name-guess: selectHpVoice. HP-change voice selection, inlined into create
-// (no out-of-line copy survives). Retail reaches one shared `li r30,-1` from
-// both the idle gate and the final fall-through, i.e. a single trailing
-// `return -1`, which is this helper's shape.
+// name-guess. Chooses the line for a change of HP; -1 when there is none.
 static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
     if (handle->CActorParam_isBattleLocked() == 0) {
         f32 den = handle->CActorParam_getDamageScale();
@@ -62,6 +30,7 @@ static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
     return -1;
 }
 
+// Creates the thread when a loss of HP (`arg` < 0) crosses 50 or 10 percent.
 CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     if (arg >= 0) {
         return NULL;
@@ -91,7 +60,6 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     return self;
 }
 
-// us-802a9b98 (CVS_THREAD_HP::advancePlay)
 // Advance/play handler: install the playChange handler as a real member-function
 // pointer, then if the voice handle slot is present and idle, play the HP-change
 // voice ID; on failure fire the playback-start virtual (PlayThreadVoice).
@@ -99,7 +67,6 @@ void CVS_THREAD_HP::advancePlay() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HP::playChange);
 
-    // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
     cf::CfObjectActor* handle = this->mVoiceHandle;
     if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
@@ -110,7 +77,6 @@ void CVS_THREAD_HP::advancePlay() {
     }
 }
 
-// us-802a9c3c (CVS_THREAD_HP::playChange)
 // Advance/play: install the notifyComplete handler, then pick
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure fire the playback-start virtual (blank1).
@@ -134,7 +100,6 @@ void CVS_THREAD_HP::playChange() {
     }
 }
 
-// us-802a9d00 (CVS_THREAD_HP::notifyComplete)
 // Completion handler: if no active voice, invoke the playback-start virtual
 // (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_HP::notifyComplete() {
@@ -143,7 +108,6 @@ void CVS_THREAD_HP::notifyComplete() {
     }
 }
 
-// us-802a9d48 (HpVoice_RemoveVoice)
 // Detach a voice: run the base detach, then clear the slot if its owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -156,7 +120,6 @@ void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-// us-802a9da0 (HpVoice_GetBufSize)
 // Priority of an HP thread (also the size reserved by create()).
 int CVS_THREAD_HP::GetPriority() {
     return 0xD2;
@@ -164,7 +127,6 @@ int CVS_THREAD_HP::GetPriority() {
 
 } // namespace cf
 
-// us-802a9da8 (HpVoice_InitPlayerVoice)
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns 0.
@@ -188,7 +150,6 @@ int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
     return 0;
 }
 
-// us-802a9e78 (HpVoice_InitVoiceId)
 // Voice-ID init helper. If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // HP-change voice (base 0xC81) through the sound system. Always returns 0.
@@ -209,32 +170,29 @@ int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
     return 0;
 }
 
-// Map a voice handle's sub-state index (+0x3F28) to a voice-iterator value:
-// 8 -> 3, 9 -> 8, 0xA -> 9, 0xB -> 0xA, 0xC -> 0xB, 0xD -> 0xC; any other
-// value is returned unchanged.
+// The party member (1..7) that a character id stands for: 8 is another form of
+// member 3; the ids after it move down by one.
 int HpVoice_MapSubState(cf::CfObjectActor* handle) {
-    // Masking to 0xFFFF folds into the lhz but types the value as signed
-    // int, so MWCC emits signed cmpi like retail.
-    int subState = handle->unk8C_3 & 0xFFFF;
-    if (subState == 8) {
+    int id = handle->unk8C_3;
+    if (id == 8) {
         return 3;
     }
-    if (subState == 9) {
+    if (id == 9) {
         return 8;
     }
-    if (subState == 0xA) {
+    if (id == 0xA) {
         return 9;
     }
-    if (subState == 0xB) {
+    if (id == 0xB) {
         return 0xA;
     }
-    if (subState == 0xC) {
+    if (id == 0xC) {
         return 0xB;
     }
-    if (subState == 0xD) {
+    if (id == 0xD) {
         return 0xC;
     }
-    return subState;
+    return id;
 }
 
 // Validates the voice iterator: nonzero only for the state range [1, 7].
@@ -246,44 +204,32 @@ int HpVoice_ValidIter(int iter) {
     return result;
 }
 
-// us-802a9fa4 (HpVoice_CollectIdle)
-// Collect idle voice handles from the voice-manager circular list into an
-// output array (excluding one handle), returning how many were stored.
-// `capacity` is a caller-side hint and is not used by the retail body.
+// Collects the members that can speak, except `exclude`, and returns their number.
+// `capacity` is not used.
 int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
-    cf::CfObjectActor* handle;
-    reslist<cf::CfObject*>* mgr = getListB28();
-    _reslist_node<cf::CfObject*>* node;
-    int count;
-    for (count = 0, node = mgr->mStartNodePtr->mNext; node != mgr->mStartNodePtr;
-         node = node->mNext) {
-        handle = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(node->mItem));
-        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
-            out[count++] = handle;
+    reslist<cf::CfObject*>* list = getListB28();
+    int count = 0;
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+        if (actor->CActorParam_isBattleLocked() == 0 && actor != exclude) {
+            out[count++] = actor;
         }
     }
     return count;
 }
 
-// us-802aa040 (HpVoice_CountActiveVoices)
-// Count idle voice handles in the voice-manager circular list, excluding one
-// handle (used by the party-gauge factory to check the free-voice pool).
+// The number of members that can speak, except `exclude`.
 int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude) {
     int count;
     cf::CfObjectActor* handle;
     _reslist_node<cf::CfObject*>* node;
     reslist<cf::CfObject*>* mgr = getListB28();
-    // Sentinel is re-read from the manager every iteration (the idle-check
-    // virtual call may alias it, so MWCC cannot cache it in a register).
     for (count = 0, node = mgr->mStartNodePtr->mNext; node != mgr->mStartNodePtr;
          node = node->mNext) {
-        // mItem points at the embedded CfObjectMove; bias it back to the owning
-        // handle in place (retail keeps one register for both).
         handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
             handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
         if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
             count++;
         }
@@ -291,9 +237,7 @@ int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude) {
     return count;
 }
 
-// us-802aa0cc (HpVoice_PickIdleVoice)
-// Randomly pick one idle voice handle from the voice-manager circular list,
-// excluding `exclude`. Returns NULL when no idle handle is available.
+// A random member that can speak, other than `exclude`; NULL when there is none.
 cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* mgr = getListB28();
     int count = 0;
@@ -301,8 +245,6 @@ cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
     cf::CfObjectActor* out[3];  // one slot per active party member
     _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
     while (node != mgr->mStartNodePtr) {
-        // mItem points at the embedded CfObjectMove; bias it back to the owning
-        // handle in place (retail keeps one register for both).
         handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
         if (handle != NULL) {
             handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
@@ -313,48 +255,25 @@ cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
         node = node->mNext;
     }
     if (count != 0) {
-        // Random pick among the collected idle handles.
         int idx = ml::math::mtRand(count);
         return out[idx];
     }
     return NULL;
 }
 
-// us-802aa188 (HpVoice_FindBySubState)
-// Collect idle voice handles from the voice-manager circular list, then
-// return the first one whose sub-state maps to the given iterator value
-// `match` (NULL when none matches).
+// Party member `match` if it can speak, else NULL.
 cf::CfObjectActor* HpVoice_FindBySubState(int match) {
-    reslist<cf::CfObject*>* mgr = getListB28();
-    int count = 0;
-    cf::CfObjectActor* handle;
-    cf::CfObjectActor* out[3];  // one slot per active party member
-    _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
-    while (node != mgr->mStartNodePtr) {
-        // mItem points at the embedded CfObjectMove; bias it back to the owning
-        // handle in place (retail keeps one register for both).
-        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
-        if (handle != NULL) {
-            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
-        }
-        if (handle->CActorParam_isBattleLocked() == 0 && handle != NULL) {
-            out[count++] = handle;
-        }
-        node = node->mNext;
-    }
-
+    cf::CfObjectActor* members[3];
+    int count = HpVoice_CollectIdle(members, 3, NULL);
     for (int i = 0; i < count; i++) {
-        if (HpVoice_MapSubState(out[i]) == match) {
-            return out[i];
+        if (HpVoice_MapSubState(members[i]) == match) {
+            return members[i];
         }
     }
     return NULL;
 }
 
-// us-802aa2c4 (HpVoice_CheckPair26)
-// Battle-state gate: map both handles' sub-state indexes to voice-iterator
-// values; the HP-change voice may fire only when the pair is (2, 6) and the
-// cf sequence counter is below 0x91.
+// Whether the actors are members 2 and 6, before point 0x91 of the story.
 int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
@@ -362,56 +281,12 @@ int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (b == NULL) {
         return 0;
     }
-    // u16 -> int conversion: the lhz still loads, but the compares become
-    // signed cmpi like retail.
-    int iterA;
-    int subA = a->unk8C_3;
-    if (subA == 8) {
-        iterA = 3;
-    } else if (subA == 9) {
-        iterA = 8;
-    } else if (subA == 0xA) {
-        iterA = 9;
-    } else if (subA == 0xB) {
-        iterA = 0xA;
-    } else if (subA == 0xC) {
-        iterA = 0xB;
-    } else if (subA == 0xD) {
-        iterA = 0xC;
-    } else {
-        iterA = subA;
-    }
-    int iterB;
-    int subB = b->unk8C_3;
-    if (subB == 8) {
-        iterB = 3;
-    } else if (subB == 9) {
-        iterB = 8;
-    } else if (subB == 0xA) {
-        iterB = 9;
-    } else if (subB == 0xB) {
-        iterB = 0xA;
-    } else if (subB == 0xC) {
-        iterB = 0xB;
-    } else if (subB == 0xD) {
-        iterB = 0xC;
-    } else {
-        iterB = subB;
-    }
-
-    int result = 0;
-    if (iterA == 2) {
-        if (iterB == 6 && cf::CfGameManager::getQueuedFileEventCount() < 0x91u) {
-            result = 1;
-        }
-    }
-    return result;
+    int memberA = HpVoice_MapSubState(a);
+    int memberB = HpVoice_MapSubState(b);
+    return memberA == 2 && memberB == 6 && cf::CfGameManager::getQueuedFileEventCount() < 0x91u;
 }
 
-// us-802aa3f8 (HpVoice_CheckPair13)
-// Battle-state gate: same sub-state mapping as HpVoice_CheckPair26; the voice may
-// fire only when the pair is (1, 3) and the cf sequence counter is below
-// 0x24.
+// Whether the actors are members 1 and 3, before point 0x24 of the story.
 int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
@@ -419,87 +294,21 @@ int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (b == NULL) {
         return 0;
     }
-    int iterA;
-    int subA = a->unk8C_3;
-    if (subA == 8) {
-        iterA = 3;
-    } else if (subA == 9) {
-        iterA = 8;
-    } else if (subA == 0xA) {
-        iterA = 9;
-    } else if (subA == 0xB) {
-        iterA = 0xA;
-    } else if (subA == 0xC) {
-        iterA = 0xB;
-    } else if (subA == 0xD) {
-        iterA = 0xC;
-    } else {
-        iterA = subA;
-    }
-    int iterB;
-    int subB = b->unk8C_3;
-    if (subB == 8) {
-        iterB = 3;
-    } else if (subB == 9) {
-        iterB = 8;
-    } else if (subB == 0xA) {
-        iterB = 9;
-    } else if (subB == 0xB) {
-        iterB = 0xA;
-    } else if (subB == 0xC) {
-        iterB = 0xB;
-    } else if (subB == 0xD) {
-        iterB = 0xC;
-    } else {
-        iterB = subB;
-    }
-
-    int result = 0;
-    if (iterA == 1 && iterB == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
-        result = 1;
-    }
-    return result;
+    int memberA = HpVoice_MapSubState(a);
+    int memberB = HpVoice_MapSubState(b);
+    return memberA == 1 && memberB == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u;
 }
 
-// us-802aa52c (HpVoice_CheckHpBase)
-// Map a voice handle's sub-state index (+0x3F28) to a voice-iterator value
-// (same mapping as HpVoice_MapSubState); when the result is the HP base state (3),
-// also require the game-manager sequence counter to be below 0x24.
+// Whether the actor is member 3, before point 0x24 of the story.
 int HpVoice_CheckHpBase(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return 0;
     }
-    int iter;
-    // Masking to 0xFFFF folds into the lhz but types the value as signed
-    // int, so MWCC emits signed cmpi like retail.
-    int subState = handle->unk8C_3 & 0xFFFF;
-    if (subState == 8) {
-        iter = 3;
-    } else if (subState == 9) {
-        iter = 8;
-    } else if (subState == 0xA) {
-        iter = 9;
-    } else if (subState == 0xB) {
-        iter = 0xA;
-    } else if (subState == 0xC) {
-        iter = 0xB;
-    } else if (subState == 0xD) {
-        iter = 0xC;
-    } else {
-        iter = subState;
-    }
-
-    int result = 0;
-    if (iter == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u) {
-        result = 1;
-    }
-    return result;
+    int member = HpVoice_MapSubState(handle);
+    return member == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u;
 }
 
-// us-802aa5e4 (HpVoice_CheckPairGate)
-// Battle-state gate: map both handles' sub-state indexes to voice-iterator
-// values; the HP-change voice may fire only when the pair is (7, 1) and the
-// cf sequence counter is below 0x85.
+// Whether the actors are members 7 and 1, before point 0x85 of the story.
 int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == NULL) {
         return 0;
@@ -507,82 +316,23 @@ int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (b == NULL) {
         return 0;
     }
-    int iterA;
-    int subA = a->unk8C_3;
-    if (subA == 8) {
-        iterA = 3;
-    } else if (subA == 9) {
-        iterA = 8;
-    } else if (subA == 0xA) {
-        iterA = 9;
-    } else if (subA == 0xB) {
-        iterA = 0xA;
-    } else if (subA == 0xC) {
-        iterA = 0xB;
-    } else if (subA == 0xD) {
-        iterA = 0xC;
-    } else {
-        iterA = subA;
-    }
-    int iterB;
-    int subB = b->unk8C_3;
-    if (subB == 8) {
-        iterB = 3;
-    } else if (subB == 9) {
-        iterB = 8;
-    } else if (subB == 0xA) {
-        iterB = 9;
-    } else if (subB == 0xB) {
-        iterB = 0xA;
-    } else if (subB == 0xC) {
-        iterB = 0xB;
-    } else if (subB == 0xD) {
-        iterB = 0xC;
-    } else {
-        iterB = subB;
-    }
-
-    int result = 0;
-    if (iterA == 7 && iterB == 1 && cf::CfGameManager::getQueuedFileEventCount() < 0x85u) {
-        result = 1;
-    }
-    return result;
+    int memberA = HpVoice_MapSubState(a);
+    int memberB = HpVoice_MapSubState(b);
+    return memberA == 7 && memberB == 1 && cf::CfGameManager::getQueuedFileEventCount() < 0x85u;
 }
 
-// us-802aa718 (HpVoice_CheckIdleGate)
-// Count idle voice handles in the voice-manager circular list; when the
-// source handle's sub-state maps to one of the iterator values {1, 3, 7},
-// return whether at most one idle handle is available.
+// Whether the actor is member 1, 3 or 7 and at most one member can speak.
 int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return 0;
     }
-    int sub = handle->unk8C_3;
-    int iter;
-    if (sub == 8) {
-        iter = 3;
-    } else if (sub == 9) {
-        iter = 8;
-    } else if (sub == 0xA) {
-        iter = 9;
-    } else if (sub == 0xB) {
-        iter = 0xA;
-    } else if (sub == 0xC) {
-        iter = 0xB;
-    } else if (sub == 0xD) {
-        iter = 0xC;
-    } else {
-        iter = sub;
-    }
-
-    // {1, 3, 7} membership: each equality materialises as a cntlzw 0/1 and
-    // re-tests the previous result between them (retail shape).
-    int result = (iter == 1);
+    int member = HpVoice_MapSubState(handle);
+    int result = (member == 1);
     if (!result) {
-        result = (iter == 3);
+        result = (member == 3);
     }
     if (!result) {
-        result = (iter == 7);
+        result = (member == 7);
     }
     if (result) {
         reslist<cf::CfObject*>* mgr = getListB28();
@@ -606,8 +356,7 @@ int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
     return result;
 }
 
-// Returns whether the cf sequence counter is below the battle-end shutdown
-// threshold (0x94) (MWCC emits the branchless cntlzw/shift unsigned compare).
+// Whether the story is before point 0x94.
 int HpVoice_SeqBelow94() {
     return cf::CfGameManager::getQueuedFileEventCount() < 0x94;
 }

@@ -9,16 +9,14 @@
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CtrlMovePC; }
 // Declared fully in CtrlMovePC.hpp (not includable here - conflicting views);
 // retail C-ABI names for the CtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
 
-// ---------------------------------------------------------------------------
 // Small layout views shared by the pad-handler functions (defined before the
 // cf namespace so CtrlPc can use them as member/return types).
-// ---------------------------------------------------------------------------
 
 
 
@@ -42,8 +40,6 @@ class CtrlPad;
 
 namespace cf { class CAttackParam; }
 
-// ---------------------------------------------------------------------------
 // Helper views used by the pad-handler functions in this TU.
-// ---------------------------------------------------------------------------
 
 

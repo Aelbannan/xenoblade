@@ -3,25 +3,14 @@
 #include <types.h>
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_BATTLE_END_SP - voice thread for special battle-end sequences.
- *
- * Retail __vt__Q22cf24CVS_THREAD_BATTLE_END_SP = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0x46), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- *
- * Object layout (allocated 0x34 bytes):
- *   0x20..0x2B  slots[3]      array of active cf::CfObjectActor pointers
- *   0x2C        count         number of active voice slots
- *   0x30        cmdString     pointer to the current command string
- */
+// Voice thread for the special conversations after a battle.
 class CVS_THREAD_BATTLE_END_SP : public CVS_THREAD {
 public:
-    // Bias added to |command param| to obtain the voice ID passed to
-    // TryRequestVoice (retail plays IDs 0xCE4..).
+    // Added to the line number to get the voice id.
     enum { VOICE_ID_BIAS = 0xCE4 };
 
     CVS_THREAD_BATTLE_END_SP(int n, const char* cmd, cf::CfObjectActor** active)
@@ -39,6 +28,19 @@ public:
     // Voice-event state handlers installed into the inherited state member.
     void resetAndSweep();
     void resetState();
+
+    // The speaker with a sub state, or null. name-guess
+    cf::CfObjectActor* findSpeaker(int subState) const {
+        if (subState <= 0) {
+            return NULL;
+        }
+        for (int i = 0; i < count; i++) {
+            if (slots[i] != NULL && HpVoice_MapSubState(slots[i]) == subState) {
+                return slots[i];
+            }
+        }
+        return NULL;
+    }
 
     cf::CfObjectActor* slots[3];  // 0x20: active voice slots
     s32 count;               // 0x2C: number of active slots

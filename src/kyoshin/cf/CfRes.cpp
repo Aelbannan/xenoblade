@@ -1,12 +1,9 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CfRes
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
 
-#include <revolution/os/OSCache.h>  // DCFlushRange (C linkage)
+#include <revolution/os/OSCache.h>
 #include <new>
 
 #include "kyoshin/cf/CfRes.hpp"
@@ -14,19 +11,11 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/work/CEventFile.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/CfGameManager.hpp"  // real cf::CfGameManager::isSceneLoading declaration
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
-// Out-of-line cf::IResInfo virtual-call thunks (retail shares one dispatcher per slot).
-
-// Typed views retiring raw (u8 */char *)+offset arithmetic inside the
-// already-accepted helpers below. Offsets are exact by construction (array
-// indexing / explicit holes); every address computation still compiles to a
-// plain addi and every field access to a single d-form lwz/stw.
-
-// Two-word ring record built on the caller's frame; both members stay
-// memory-resident in retail (header at 0x8(sp), data at 0xC(sp)).
-
+// Header of a ring record: a word with key, argument count and command, then a
+// data word. The arguments follow.
 struct CfResRingHeader {
     union {
         struct {
@@ -45,15 +34,12 @@ struct CfResRingHeader {
     }
 };
 
-// Append a header/data record to the ring buffer. Each stored word lands at
-// ring offset (field_400 + field_404) words and advances field_404 by one.
-// Returns 0 when the record would overflow the 0x100-word budget.
+// Append a record behind the last one. 0 when the ring has no room for it.
 int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
     if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
 
-    u32* words = (u32*)buffer;
     CfResRingHeader rec;
     rec.data = dataVal;
     rec.key = byte1;
@@ -61,27 +47,25 @@ int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, in
     rec.marked = 0;
     rec.count = count;
 
-    words[(field_400 + field_404) & 0xFF] = rec.raw;
+    buffer[(field_400 + field_404) & 0xFF] = rec.raw;
     field_404 = field_404 + 1;
-    words[(field_400 + field_404) & 0xFF] = rec.data;
+    buffer[(field_400 + field_404) & 0xFF] = rec.data;
     field_404 = field_404 + 1;
 
     for (unsigned int j = 0; j < (unsigned int)count; j++) {
-        words[(field_400 + field_404) & 0xFF] = src[j];
+        buffer[(field_400 + field_404) & 0xFF] = src[j];
         field_404 = field_404 + 1;
     }
     return 1;
 }
 
-// Backward-write variant of CfRes_pushRec: the record ends at the current
-// field_400, so the write index walks backwards (field_400 - count - 2).
+// Put a record in front of the first one, so that it is read next.
 int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
     if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
     int total = count + 2;
 
-    u32* words = (u32*)buffer;
     field_400 = (field_400 - total) & 0xFF;
 
     CfResRingHeader rec;
@@ -92,13 +76,13 @@ int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* s
     rec.count = count;
 
     unsigned int off = 0;
-    words[(field_400 + off) & 0xFF] = rec.raw;
+    buffer[(field_400 + off) & 0xFF] = rec.raw;
     off++;
-    words[(field_400 + off) & 0xFF] = rec.data;
+    buffer[(field_400 + off) & 0xFF] = rec.data;
     off++;
 
     for (unsigned int i = 0; i < (unsigned int)count; i++) {
-        words[(field_400 + off) & 0xFF] = src[i];
+        buffer[(field_400 + off) & 0xFF] = src[i];
         off++;
     }
 
@@ -106,9 +90,7 @@ int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* s
     return 1;
 }
 
-// CfResBuf_popRecord: pop a header word pair plus `count` data words off the
-// CfResBuffer ring (mod-0x100 index); the popped header's bits 8-11 hold the
-// data-word count. 1 when the ring is non-empty, 0 otherwise.
+// Take the first record out. 0 when the ring is empty.
 int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
     headerOut[1] = 0;
     headerOut[0] = headerOut[0] & 0x000F0000;
@@ -116,15 +98,14 @@ int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
         return 0;
     }
     u32 i = 0;
-    u32* buf = (u32*)buffer;
-    headerOut[0] = buf[field_400];
+    headerOut[0] = buffer[field_400];
     field_400 = (field_400 + 1) & 0xFF;
     field_404 = field_404 - 1;
-    headerOut[1] = buf[field_400];
+    headerOut[1] = buffer[field_400];
     field_400 = (field_400 + 1) & 0xFF;
     field_404 = field_404 - 1;
     while (i < ((headerOut[0] >> 20) & 0xF)) {
-        dataOut[i] = buf[field_400];
+        dataOut[i] = buffer[field_400];
         field_400 = (field_400 + 1) & 0xFF;
         field_404 = field_404 - 1;
         i++;
@@ -132,20 +113,14 @@ int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
     return 1;
 }
 
-struct CfResRingPair {
-    u32 key : 8;
-    u32 count : 4;
-    u32 rest : 20;
-    u32 data;
-};
-
-static inline void CfRes_popPair(CfResBuffer* buffer, CfResRingPair* pr) {
-    *(u32*)pr = ((u32*)buffer->buffer)[buffer->field_400];
-    buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
-    buffer->field_404 = buffer->field_404 - 1;
-    pr->data = ((u32*)buffer->buffer)[buffer->field_400];
-    buffer->field_400 = (buffer->field_400 + 1) & 0xFF;
-    buffer->field_404 = buffer->field_404 - 1;
+// Take the two header words of the first record out.
+inline void CfResBuffer::popHeader(CfResRingHeader* header) {
+    header->raw = buffer[field_400];
+    field_400 = (field_400 + 1) & 0xFF;
+    field_404 = field_404 - 1;
+    header->data = buffer[field_400];
+    field_400 = (field_400 + 1) & 0xFF;
+    field_404 = field_404 - 1;
 }
 
 bool CfResBuffer::markKey(u32 mode) {
@@ -155,10 +130,10 @@ bool CfResBuffer::markKey(u32 mode) {
     u32 saved404 = field_404;
     while (field_404 != 0) {
         u32 oldIdx = field_400;
-        CfResRingPair pr;
-        CfRes_popPair(this, &pr);
+        CfResRingHeader pr;
+        popHeader(&pr);
         if (pr.key == mode) {
-            ((u32*)buffer)[oldIdx] |= 0x00080000;
+            buffer[oldIdx] |= 0x00080000;
             found = true;
         }
         count = pr.count;
@@ -178,8 +153,8 @@ bool CfResBuffer::findKey(u32 mode) {
     u32 saved400 = field_400;
     u32 saved404 = field_404;
     while (field_404 != 0) {
-        CfResRingPair pr;
-        CfRes_popPair(this, &pr);
+        CfResRingHeader pr;
+        popHeader(&pr);
         if (pr.key == mode) {
             found = true;
             break;
@@ -200,7 +175,6 @@ CScn* CfRes_getScene() { return gCfResScene; }
 
 CScn* CfRes_setScene(CScn* scene) { gCfResScene = scene; return scene; }
 
-// retail: lwz r3,lbl; cmpwi; beq; b CScn::getBaseHandle / b getHandleMEM1 (tail calls)
 mtl::ALLOC_HANDLE CfRes_getHeapHandle() {
     if (gCfResScene != 0) { return gCfResScene->getBaseHandle(); }
     return mtl::MemManager::getHandleMEM1();
@@ -223,90 +197,62 @@ ResInfoTable* CfRes_getInstanceField() {
 cf::CfRes* CfRes_getInstance() { return gCfResInstance; }
 
 void CfRes_callFunc_67E78() {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret) {
-        ret->updateHighGrid(true);
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->updateHighGrid(true);
     }
 }
 
 void CfRes_callFunc_67F10() {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret) {
-        ret->updateHighGridFiltered(true);
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->updateHighGridFiltered(true);
     }
 }
 
 void CfRes_callFunc_68078() {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret) {
-        ret->reloadLoadedEntries();
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->reloadLoadedEntries();
     }
 }
 
 void CfRes_callFunc_68110(bool param) {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret) {
-        ret->updateLowGrid(param);
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->updateLowGrid(param);
     }
 }
 
 void CfRes_callFunc_68254() {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret) {
-        ret->updateFlaggedGrid();
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->updateFlaggedGrid();
     }
 }
 
 void CfRes_callFunc_67FE0() {
-    cf::CfRes* val = gCfResInstance;
-    ResInfoTable* ret = 0;
-    if (val) {
-        ret = &val->mTable;
-    }
-    if (ret != 0) {
-        ret->updateHighGridFlagged();
+    ResInfoTable* table = CfRes_getInstanceField();
+    if (table) {
+        table->updateHighGridFlagged();
     }
 }
 
-// CfRes_lookupStrTable: when the key string at `table` matches the global name key
-// (gResKeyKyp), resolve the indexed table record: store the packed id
-// of its +0x18 string to *out and return the record's relative-offset target
-// (0 otherwise).
+// File `index` of a "KYP" archive; *out is the resource kind its name stands for.
 char* CfRes_lookupStrTable(char* table, int index, void** out) {
     char* result = 0;
     if (table != 0) {
         int same = strcmp(gResKeyKyp, table) == 0;
         if (same) {
-            CfResStrTableRec* rec = (CfResStrTableRec*)(table + index * 16);
-            *out = (void*)Tok_GetPrefix(rec->str);
-            result = table + rec->mRelOffset;
+            CfResNameEntry* entry = &reinterpret_cast<CfResNameTable*>(table)->entries[index];
+            *out = (void*)Tok_GetPrefix(entry->name);
+            result = table + entry->field_00;
         }
     }
     return result;
 }
 
-// CfRes_getNameRecCount: return the +4 count of a string-keyed record when its
-// inline key matches the global name key (gResKeyDap1), else 0.
+// Number of files in a "DAP1" archive.
 int CfRes_getNameRecCount(CfResNameRec* rec) {
     if (rec != 0) {
         int same = strcmp(gResKeyDap1, rec->mKey) == 0;
@@ -317,36 +263,32 @@ int CfRes_getNameRecCount(CfResNameRec* rec) {
     return 0;
 }
 
-// CfRes_extType: resolve the extension class of a resource record path.
-// The record lives at base + index*0x18 + 8; its +8 word is a relative path
-// offset from base, +0xC and +0x10 are output words. The resolved path is
-// matched against the shared extension table (lbl_eu_804FB214) and the
-// matched class id is stored to *outType. Returns the resolved path pointer
-// (null when base is missing or carries the manager key). Retail re-checks
-// the key condition redundantly before selecting the record.
-char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10) {
-    u32* rec;
+// File record `index` of a "DAP1" archive (null for anything else).
+static inline CfResExtRec* CfRes_getExtRec(CfResNameRec* archive, int index) {
+    CfResExtRec* rec = 0;
+    if (archive != 0) {
+        int same = strcmp(gResKeyDap1, archive->mKey) == 0;
+        if (same) {
+            rec = &archive->mRecs[index];
+        }
+    }
+    return rec;
+}
+
+// Path of file `index` in a "DAP1" archive. *outType is the kind its first
+// letters stand for (0 when unknown).
+char* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outFieldC, u32* outField10) {
     char* result = 0;
     *outType = 0;
     *outFieldC = 0;
     *outField10 = 0;
-    // Retail proceeds only when the key string equals base; the equality
-    // result is materialized as an int before branching (cntlzw codegen).
-    if (base != 0) {
-        int same = strcmp(gResKeyDap1, base) == 0;
+    if (archive != 0) {
+        int same = strcmp(gResKeyDap1, archive->mKey) == 0;
         if (same) {
-            rec = 0;
-            if (base != 0) {
-                int same2 = strcmp(gResKeyDap1, base) == 0;
-                if (same2) {
-                    rec = (u32*)((int)base + index * 0x18 + 8);
-                }
-            }
-            result = base + (int)rec[2];
-            *outFieldC = rec[3];
-            *outField10 = rec[4];
-            // Extension table walk: offsets 0x00/0x04/0x08/0x0B/0x0B(dup)/0x0F/
-            // 0x12/0x16 map to class ids 1/2/3/4/4/6/5/7.
+            CfResExtRec* rec = CfRes_getExtRec(archive, index);
+            result = reinterpret_cast<char*>(archive) + rec->field_08;
+            *outFieldC = rec->field_0C;
+            *outField10 = rec->field_10;
             if (strncmp(result, "map", 3) == 0) {
                 *outType = 1;
             } else if (strncmp(result, "mpf", 3) == 0) {
@@ -369,12 +311,12 @@ char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* ou
     return result;
 }
 
-void CfRes_delegateOp2(void* a, void* b, void* c) {
-    CtrlRemote_DispatchBufOp(a, (CtrlRemoteBuf*)b, 2, (u32)c);
+void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg) {
+    CtrlRemote_DispatchBufOp(dest, src, 2, arg);
 }
 
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
-// CfRes_getPackedFileSize: resolve a resource via the CfRes manager; returns the
+// Resolve a resource via the CfRes manager; returns the
 // resolved size/state or -1 when the manager is unavailable.
 int CfRes_getPackedFileSize(u32 packed) {
     int ret = -1;
@@ -385,19 +327,19 @@ int CfRes_getPackedFileSize(u32 packed) {
     return ret;
 }
 
-// CfRes_lookupNameTable: zero the output word, then resolve a resource through the
+// Zero the output word, then resolve a resource through the
 // manager's CfRes_lookupNameByType helper when the CfRes manager exists (0 otherwise).
-extern "C" u8* CfRes_lookupNameTable(u32* data, int index, u32* out) {
+u8* CfRes_lookupNameTable(void* archive, int type, u32* out) {
     u8* ret = 0;
     *out = 0;
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance();
-        ret = (u8*)CfRes_lookupNameByType((int)data, index, (int*)out);
+        ret = CfRes_lookupNameByType(archive, type, out);
     }
     return ret;
 }
 
-// CfRes_tryResolveLink: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveAndLinkB8) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryResolveLink(int a, int b, int c) {
     int ret = 0;
@@ -411,7 +353,7 @@ u32 CfRes_extractBits20_7(u32 packed){ return (packed >> 20) & 0x7F; }
 
 u32 CfRes_extractBits10_10(u32 packed){ return (packed >> 10) & 0x3FF; }
 
-// CfRes_tryResolvePackedAB: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveSlotB8) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryResolvePackedAB(u16 a, u16 b, int c) {
     int ret = 0;
@@ -421,7 +363,7 @@ int CfRes_tryResolvePackedAB(u16 a, u16 b, int c) {
     return ret;
 }
 
-// CfRes_resolveSelfPacked: pack the two index fields of `packed` as u16 halves and route
+// Pack the two index fields of `packed` as u16 halves and route
 // them (with arg2) into the resource-table walker CfRes_tryResolvePackedAB. The raw
 // results are held in locals so the u16 truncation happens at the call site.
 int CfRes_resolveSelfPacked(u32 packed, int arg2) {
@@ -430,11 +372,11 @@ int CfRes_resolveSelfPacked(u32 packed, int arg2) {
     return CfRes_tryResolvePackedAB((u16)a, (u16)b, arg2);
 }
 
-// CfRes_runUpdatePipeline: run the update pipeline only while neither busy flag is set
+// Run the update pipeline only while neither busy flag is set
 void CfRes_runUpdatePipeline() {
-    if (cf::CfGameManager::checkFlags_48000() == 0 && CfRes_checkFlags_2000400() == 0) goto run;
-    return;
-run:
+    if (cf::CfGameManager::checkFlags_48000() != 0 || CfRes_checkFlags_2000400() != 0) {
+        return;
+    }
     KyoshinHeap::hasPreloadWhole();
     CfRes_callFunc_67E78();
     CfRes_callFunc_67FE0();
@@ -449,7 +391,7 @@ int CfRes_checkFlags_2000400() {
     return (gmGameFlags.mBits & 0x02000400) != 0 ? 1 : 0;
 }
 
-// CfRes_tryResolveSlotF4: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveSlotF4) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryResolveSlotF4(int a, int b, int c) {
     int ret = 0;
@@ -459,7 +401,7 @@ int CfRes_tryResolveSlotF4(int a, int b, int c) {
     return ret;
 }
 
-// CfRes_tryResolveSlot130: forward (a, b, c, d) into the manager's resource resolver
+// Forward (a, b, c, d) into the manager's resource resolver
 // (CfRes_resolveSlot130) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryResolveSlot130(int a, int b, int c, int d) {
     int ret = 0;
@@ -469,7 +411,7 @@ int CfRes_tryResolveSlot130(int a, int b, int c, int d) {
     return ret;
 }
 
-// CfRes_tryResolveSlot1E4: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveSlot1E4) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryResolveSlot1E4(int a, int b, int c) {
     int ret = 0;
@@ -479,7 +421,7 @@ int CfRes_tryResolveSlot1E4(int a, int b, int c) {
     return ret;
 }
 
-// CfRes_tryRefreshSlot16C: forward (a, b) into the manager's resource resolver
+// Forward (a, b) into the manager's resource resolver
 // (CfRes_resolveSlot16C) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryRefreshSlot16C(int a, int b) {
     int ret = 0;
@@ -489,14 +431,14 @@ int CfRes_tryRefreshSlot16C(int a, int b) {
     return ret;
 }
 
-// CfRes_tryUpdateSlot16C: register the resource with the CfRes manager if it exists
+// Register the resource with the CfRes manager if it exists
 void CfRes_tryUpdateSlot16C(u32 size) {
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance()->updateSlot16C(size);
     }
 }
 
-// CfRes_tryRefreshSlot220: forward (a, b) into the manager's resource resolver
+// Forward (a, b) into the manager's resource resolver
 // (CfRes_resolveSlot220) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryRefreshSlot220(int a, int b) {
     int ret = 0;
@@ -506,7 +448,7 @@ int CfRes_tryRefreshSlot220(int a, int b) {
     return ret;
 }
 
-// CfRes_tryRefreshByBits: forward (a, b) into the manager's resource resolver
+// Forward (a, b) into the manager's resource resolver
 // (CfRes_resolveSlotByBits) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryRefreshByBits(int a, int b) {
     int ret = 0;
@@ -516,7 +458,7 @@ int CfRes_tryRefreshByBits(int a, int b) {
     return ret;
 }
 
-// CfRes_tryRefreshSlot298: forward (a, b) into the manager's resource resolver
+// Forward (a, b) into the manager's resource resolver
 // (CfRes_resolveSlot298) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryRefreshSlot298(int a, int b) {
     int ret = 0;
@@ -526,7 +468,7 @@ int CfRes_tryRefreshSlot298(int a, int b) {
     return ret;
 }
 
-// CfRes_tryResolveByBits: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveTokenByBits) when the CfRes manager exists; `b` otherwise.
 int CfRes_tryResolveByBits(s32 a, u32 b, u32 c) {
     int ret = b;
@@ -538,7 +480,7 @@ int CfRes_tryResolveByBits(s32 a, u32 b, u32 c) {
 
 u32 CfRes_getField18(const CfSpawnRecord* rec) { return rec->w18; }
 
-// CfRes_tryResolveType0: forward (a, b, c) into the manager's resource resolver
+// Forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveTokenType0) when the CfRes manager exists; `b` otherwise.
 int CfRes_tryResolveType0(int a, int b, int c) {
     int ret = b;
@@ -548,7 +490,7 @@ int CfRes_tryResolveType0(int a, int b, int c) {
     return ret;
 }
 
-// CfRes_tryReregisterSlot: forward a (index, ptr) pair into the manager's resolver
+// Forward a (index, ptr) pair into the manager's resolver
 // when the CfRes manager exists.
 void CfRes_tryReregisterSlot(int index, u32 packed) {
     if (CfRes_getInstance() != 0) {
@@ -556,7 +498,7 @@ void CfRes_tryReregisterSlot(int index, u32 packed) {
     }
 }
 
-// CfRes_isGridLoadIdle: scan the 7x6 resource grid (rows x columns) for an in-flight
+// Scan the 7x6 resource grid (rows x columns) for an in-flight
 // load request (CfRes_getPcGridEntry's +0x28 flag); 0 while any request is pending,
 // 1 when the grid is idle or the manager is unavailable.
 int CfRes_isGridLoadIdle() {
@@ -583,7 +525,7 @@ int CfRes_lookupLocalIndex(u32 handle) {
     return r;
 }
 
-// CfRes_tryResolveToken: forward (a, b) into the manager's resource resolver
+// Forward (a, b) into the manager's resource resolver
 // (resolveTokenEntry) when the CfRes manager exists; 0 otherwise.
 void* CfRes_tryResolveToken(u32 packed, int* out) {
     void* ret = 0;
@@ -593,7 +535,7 @@ void* CfRes_tryResolveToken(u32 packed, int* out) {
     return ret;
 }
 
-// CfRes_tryDelegateLoad1: forward (a, b) into the manager's delegate-op handler
+// Forward (a, b) into the manager's delegate-op handler
 // (delegateOp1) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryDelegateLoad1(u32 packed, int op) {
     int ret = 0;
@@ -603,7 +545,7 @@ int CfRes_tryDelegateLoad1(u32 packed, int op) {
     return ret;
 }
 
-// CfRes_tryDelegateLoad0: forward (a, b) into the manager's delegate-op handler
+// Forward (a, b) into the manager's delegate-op handler
 // (delegateOp0) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryDelegateLoad0(int a, int b) {
     int ret = 0;
@@ -613,8 +555,8 @@ int CfRes_tryDelegateLoad0(int a, int b) {
     return ret;
 }
 
-CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event) {
-    return CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(allocHandle), path, event, 0, 0);
+CFileHandle* CfRes_readCommonArchive(void* buffer, const char* path, IWorkEvent* event) {
+    return CDeviceFile::readCommonArchiveFile(buffer, path, event, 0, 0);
 }
 
 // Entry (id, a) of the high grid, null without a CfRes.
@@ -624,7 +566,7 @@ ResInfoEntry* CfRes_getPcGridEntry(int id, int a) {
     return CfRes_getInstance()->getPcGridEntryAt(id, a);
 }
 
-// CfRes_getArrayElem12Idx: return the manager's array-elem-12 slot if the manager exists
+// Return the manager's array-elem-12 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem12Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem12(arg);
@@ -632,7 +574,7 @@ ResInfoEntry* CfRes_getArrayElem12Idx(int arg) {
     return 0;
 }
 
-// CfRes_getArrayElem21Idx: return the manager's array-elem-21 slot if the manager exists
+// Return the manager's array-elem-21 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem21Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem21(arg);
@@ -640,7 +582,7 @@ ResInfoEntry* CfRes_getArrayElem21Idx(int arg) {
     return 0;
 }
 
-// CfRes_getArrayElem22Idx: return the manager's array-elem-22 slot if the manager exists
+// Return the manager's array-elem-22 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem22Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem22(arg);
@@ -648,7 +590,7 @@ ResInfoEntry* CfRes_getArrayElem22Idx(int arg) {
     return 0;
 }
 
-// CfRes_getArrayElem18Idx: return the manager's array-elem-18 slot if the manager exists
+// Return the manager's array-elem-18 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem18Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem18(arg);
@@ -656,7 +598,7 @@ ResInfoEntry* CfRes_getArrayElem18Idx(int arg) {
     return 0;
 }
 
-// CfRes_getArrayElem19Idx: return the manager's array-elem-19 slot if the manager exists
+// Return the manager's array-elem-19 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem19Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem19(arg);
@@ -664,7 +606,7 @@ ResInfoEntry* CfRes_getArrayElem19Idx(int arg) {
     return 0;
 }
 
-// CfRes_getArrayElem20Idx: return the manager's array-elem-20 slot if the manager exists
+// Return the manager's array-elem-20 slot if the manager exists
 ResInfoEntry* CfRes_getArrayElem20Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem20(arg);
@@ -672,7 +614,7 @@ ResInfoEntry* CfRes_getArrayElem20Idx(int arg) {
     return 0;
 }
 
-// CfRes_getEntryPtrCol0: return instance->getEntryPtrAt(arg, 0) if the manager exists
+// Return instance->getEntryPtrAt(arg, 0) if the manager exists
 ResInfoEntry* CfRes_getEntryPtrCol0(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntryPtrAt(arg, 0);
@@ -680,7 +622,7 @@ ResInfoEntry* CfRes_getEntryPtrCol0(int arg) {
     return 0;
 }
 
-// CfRes_getInstPtr80: return the manager's +0x80 region if the CfRes manager exists
+// Return the manager's +0x80 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr80() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry2();
@@ -690,7 +632,7 @@ ResInfoEntry* CfRes_getInstPtr80() {
 
 ResInfoEntry* ResInfoTable::getEntry2() { return &entries[2]; }
 
-// CfRes_getInstPtrBC: return the manager's +0xbc region if the CfRes manager exists
+// Return the manager's +0xbc region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtrBC() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry3();
@@ -700,7 +642,7 @@ ResInfoEntry* CfRes_getInstPtrBC() {
 
 ResInfoEntry* ResInfoTable::getEntry3() { return &entries[3]; }
 
-// CfRes_getInstPtrF8: return the manager's +0xf8 region if the CfRes manager exists
+// Return the manager's +0xf8 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtrF8() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry4();
@@ -710,7 +652,7 @@ ResInfoEntry* CfRes_getInstPtrF8() {
 
 ResInfoEntry* ResInfoTable::getEntry4() { return &entries[4]; }
 
-// CfRes_getInstPtr134: return the manager's +0x134 region if the CfRes manager exists
+// Return the manager's +0x134 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr134() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry5();
@@ -720,7 +662,7 @@ ResInfoEntry* CfRes_getInstPtr134() {
 
 ResInfoEntry* ResInfoTable::getEntry5() { return &entries[5]; }
 
-// CfRes_getInstPtr170: return the manager's +0x170 region if the CfRes manager exists
+// Return the manager's +0x170 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr170() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry6();
@@ -730,7 +672,7 @@ ResInfoEntry* CfRes_getInstPtr170() {
 
 ResInfoEntry* ResInfoTable::getEntry6() { return &entries[6]; }
 
-// CfRes_getInstPtr29C: return the manager's +0x29c region if the CfRes manager exists
+// Return the manager's +0x29c region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr29C() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry11();
@@ -740,7 +682,7 @@ ResInfoEntry* CfRes_getInstPtr29C() {
 
 ResInfoEntry* ResInfoTable::getEntry11() { return &entries[11]; }
 
-// CfRes_getInstPtr224: return the manager's +0x224 region if the CfRes manager exists
+// Return the manager's +0x224 region if the CfRes manager exists
 ResInfoEntry* CfRes_getInstPtr224() {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getEntry9();
@@ -754,7 +696,7 @@ ResInfoEntry* ResInfoTable::getEntry10() { return &entries[10]; }
 
 ResInfoEntry* ResInfoTable::getEntry7() { return &entries[7]; }
 
-// initArchiveTables: publish the owning scene, init the resource table, and
+// Publish the owning scene, init the resource table, and
 // reset every slot of both entry tables (-1 = all).
 void CfRes_initResEntries(u32 arg);
 void CfRes_initTblEntries(u32 arg);
@@ -767,7 +709,7 @@ void cf::CfRes::initArchiveTables(CScn* scene) {
 
 void cf::CfRes::destroyResList() { mTable.destroyResList(); }
 
-// CfRes_initResEntries: init the single manager entry table slot when the index is
+// Init the single manager entry table slot when the index is
 // in range (<= 6), otherwise init all 7 slots.
 void CfRes_initResEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
@@ -782,7 +724,7 @@ void CfRes_initResEntries(u32 arg) {
     }
 }
 
-// CfRes_initTblEntries: init the single manager table entry slot when the index is
+// Init the single manager table entry slot when the index is
 // in range (<= 2), otherwise init all 3 slots.
 void CfRes_initTblEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
@@ -799,13 +741,13 @@ void CfRes_initTblEntries(u32 arg) {
 
 u32 CfResSlot::getHandle() { return field_00; }
 
-// CfRes_findResByHandle: return the entry-table index (0-6) whose handle matches,
+// Return the entry-table index (0-6) whose handle matches,
 // or -1 when the manager is missing, the handle is null, or nothing matched.
 int CfRes_findResByHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0 && handle != 0) {
         for (u32 i = 0; i < 7; i++) {
-            if ((u32)handle == inst->mTable7[i].getHandle()) {
+            if (handle == inst->mTable7[i].getHandle()) {
                 return (int)i;
             }
         }
@@ -813,13 +755,13 @@ int CfRes_findResByHandle(int handle) {
     return -1;
 }
 
-// CfRes_hasTblHandle: 1 when a table entry (index 0-2) whose handle matches
+// 1 when a table entry (index 0-2) whose handle matches
 // exists, 0 otherwise.
 int CfRes_hasTblHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if (handle != 0 && (u32)handle == inst->mTable3[i].getHandle()) {
+            if (handle != 0 && handle == inst->mTable3[i].getHandle()) {
                 return 1;
             }
         }
@@ -827,7 +769,7 @@ int CfRes_hasTblHandle(int handle) {
     return 0;
 }
 
-// CfRes_registerTblHandle: register `handle` in the manager's 3-slot table: return the
+// Register `handle` in the manager's 3-slot table: return the
 // index of the slot that already carries it (refcount bumped), else claim the
 // first free slot (field_04 == 0) and bump its refcount; -1 when the manager
 // is missing or no slot is free.
@@ -839,14 +781,14 @@ int CfRes_registerTblHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 3; i++) {
-            if ((u32)handle == inst->mTable3[i].getHandle()) {
+            if (handle == inst->mTable3[i].getHandle()) {
                 inst->mTable3[i].incRefCount();
                 return (int)i;
             }
         }
         for (u32 i = 0; i < 3; i++) {
-            if ((int)inst->mTable3[i].getField4() == 0) {
-                inst->mTable3[i].setHandle((u32)handle);
+            if (inst->mTable3[i].getField4() == 0) {
+                inst->mTable3[i].setHandle(handle);
                 inst->mTable3[i].incRefCount();
                 result = (int)i;
                 break;
@@ -856,7 +798,7 @@ int CfRes_registerTblHandle(int handle) {
     return result;
 }
 
-// CfRes_rolloverResFields (0x80063C64): for each of the 7 resource-grid entries, move
+// For each of the 7 resource-grid entries, move
 // the leftover of (field_04 - field_08) into field_04 and clear field_08.
 void CfRes_rolloverResFields() {
     cf::CfRes* inst = CfRes_getInstance();
@@ -874,7 +816,7 @@ void CfRes_rolloverResFields() {
     }
 }
 
-// CfRes_acquireSlot: resolve a resource id to one of the 7 resource-table slots.
+// Resolve a resource id to one of the 7 resource-table slots.
 // If the handle lookup fails, special-case ids 3/8 re-check under the paired
 // id (3<->8) after a game-mode query; otherwise fall back to preferred slots
 // per id, then to a linear free-slot scan (field_04 == 0). Bumps refcounts
@@ -989,7 +931,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
     return idx;
 }
 
-// CfRes_decTblRefByIdx: decrement the refcount of the manager's table entry for a
+// Decrement the refcount of the manager's table entry for a
 // non-negative index (entry table lives at manager + 0x1ed8).
 void CfRes_decTblRefByIdx(int idx) {
     cf::CfRes* inst = CfRes_getInstance();
@@ -998,14 +940,14 @@ void CfRes_decTblRefByIdx(int idx) {
     }
 }
 
-// CfRes_decResRefByHandle: find the entry-table record whose handle matches and
+// Find the entry-table record whose handle matches and
 // decrement its reference count (no-op when the manager is missing).
 void CfRes_decResRefByHandle(int handle) {
     if (handle > 0) {
         cf::CfRes* inst = CfRes_getInstance();
         if (inst != 0) {
             for (u32 i = 0; i < 7; i++) {
-                if ((u32)handle == inst->mTable7[i].getHandle()) {
+                if (handle == inst->mTable7[i].getHandle()) {
                     inst->mTable7[i].decRefCount();
                     break;
                 }
@@ -1014,13 +956,12 @@ void CfRes_decResRefByHandle(int handle) {
     }
 }
 
-// cfResNopValueSink: retail signature takes a value (called with 0 by the
+// Retail signature takes a value (called with 0 by the
 // acquire path); body owned by its own matching target.
 void cfResNopValueSink(u32 value) { (void)value; CfRes_getInstance(); }
 
 void CfRes_stub_63990() {}
 
-// CfRes_setTblHandle
 // record at index `a`; when the handle already matches, bump its refcount
 // instead of re-registering.
 void CfRes_setTblHandle(int a, int b) {
@@ -1048,7 +989,7 @@ namespace ml {
 template <> FixStr<64>::FixStr();
 }
 
-// CfRes_getResFileSize: format the resource id into a path string and return the
+// Format the resource id into a path string and return the
 // file size (-1 when the path cannot be built or the file is missing).
 int CfRes_getResFileSize(u32 packed) {
     int ret = -1;
@@ -1059,7 +1000,7 @@ int CfRes_getResFileSize(u32 packed) {
     return ret;
 }
 
-// CfRes::tryLoadFromCache (0x8006429C): pre-open entry reservation/validation step in
+// pre-open entry reservation/validation step in
 // the archive-read pipeline. Scans the work-cache for the entry whose name
 // matches the file portion of `d`; on a hit the cached data is copied into
 // `b` (then flushed to memory), the entry `e` is initialized and 1 is
@@ -1092,7 +1033,7 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResI
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// CfRes_stripExtension: copy src into dest without the file extension; false when it has none.
+// Copy src into dest without the file extension; false when it has none.
 bool CfRes_stripExtension(ml::FixStr<64>& dest, const char* src) {
     dest = src;
     return ml::CPathUtil::removeExt(dest);
@@ -1124,7 +1065,7 @@ void* ResInfoEntry::getResourceBase(int arg) {
 u32 CfRes_extractBits27_5(u32 packed) { return (packed >> 27) & 0x1F; }
 
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
-// dispatchArchiveRead (0x800645FC): async archive-read pipeline. Resolves the file
+// Async archive-read pipeline. Resolves the file
 // size for the path, reserves the entry slot (tryLoadFromCache), then opens the
 // common archive and initializes the entry's fields. Returns 1 once the read
 // is dispatched, 0 on failure.
@@ -1151,7 +1092,6 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntr
     return result;
 }
 
-// buildPathAndRead
 // run the archive-read pipeline (dispatchArchiveRead); 0 when the path cannot be
 // built or the pipeline reports failure.
 int cf::CfRes::buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e) {
@@ -1163,7 +1103,7 @@ int cf::CfRes::buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e) {
     return ret;
 }
 
-// CfRes::scanTableById: scan the 0x3C-stride resource table for the first entry
+// Scan the 0x3C-stride resource table for the first entry
 // whose +0x0C id field matches `value` (0 = no match). `start`/`end` bound the
 // number of scanned slots, `offset` is the first table index and `stride`
 // advances the index each step. The record pointer is dereferenced without a
@@ -1196,7 +1136,7 @@ ResInfoEntry* cf::CfRes::scanTableById(int value, int start, int end, int stride
     return result;
 }
 
-// CfRes_onFileEventDone (0x800647E0): file-event completion handler. Walks the
+// CfRes_onFileEventDone: file-event completion handler. Walks the
 // 0x3C-stride resource-entry table from self+0xBC for the entry whose pending
 // file handle matches the event; clears its in-flight state and, on a
 // successful read, notifies the entry's lookup object. Returns 1 when an entry
@@ -1236,7 +1176,7 @@ int cf::CfRes::isLocalResReady(u32 b) {
     return result;
 }
 
-// CfRes_isPackedMarker: true when the packed resource tag has the marker shape
+// True when the packed resource tag has the marker shape
 // (field-27 bits == 8 and both low index fields zero).
 int CfRes_isPackedMarker(u32 packed) {
     u32 bits = CfRes_extractBits27_5(packed);
@@ -1247,7 +1187,7 @@ int CfRes_isPackedMarker(u32 packed) {
 
 u32 CfRes_getAddrLow10(u32 packed) { return packed & 0x3FF; }
 
-// resolveTokenEntry: resolve a packed resource token `a` through the manager's
+// Resolve a packed resource token `a` through the manager's
 // resource table. Special bit-27 fields (7/8) are normalized before the
 // scan; after a match, `out` receives whether the entry's load is complete
 // and, for the special types, the entry's +0x2C lookup object is finalized
@@ -1325,7 +1265,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     return result;
 }
 
-// dispatchLoad: resource-load dispatcher. `packed` is the packed resource
+// resource-load dispatcher. `packed` is the packed resource
 // token; a jump table keyed on its bits-27-31 field selects a pre-check
 // (already-loaded probe, pending-read poll, or token repack). Then the entry
 // is located/cleaned up, a buffer is allocated (archive cache first, then the
@@ -1525,7 +1465,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
 
 extern u32 gmQueuedEventCount;
 
-// CfRes::OnFileEvent - async file-read completion for the resource manager:
+// Async file-read completion for the resource manager:
 // pass the event and its owning-handle field into the per-event handler.
 u32 CfRes_getField4_64A6C(CEventFile* file);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {
@@ -1570,7 +1510,7 @@ int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
 
 inline u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
 
-// CfRes_resolveGridToken (0x8006533C): entry-state resolve helper. Looks up the grid
+// CfRes_resolveGridToken: entry-state resolve helper. Looks up the grid
 // entry for (a, d) and checks whether it still tracks the token `b`; on a hit
 // the vtable cleanup path runs for the special types (d == 9/10) and `b` is
 // returned. On a miss, the entry is detached, its pending handle cleared and
@@ -1691,7 +1631,7 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     return b;
 }
 
-// CfRes_resolveAndLinkB8 (0x80065748): resolve the packed id via CfRes_resolveSlotB8 and,
+// CfRes_resolveAndLinkB8: resolve the packed id via CfRes_resolveSlotB8 and,
 // when the target grid entries are valid, link them into the resolved record.
 int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     ResInfoEntry* p2;
@@ -1709,7 +1649,7 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     return v;
 }
 
-// CfRes_resolveSlotB8 (0x80065810): resolve a packed resource token through the
+// CfRes_resolveSlotB8: resolve a packed resource token through the
 // +0xB8 slot. Packs (a, b); when the slot already tracks the token, return it.
 // Otherwise clean the slot, obtain the lookup object (falling back to
 // KyoshinHeap::getPreloadBuffer) and dispatch the archive read (buildPathAndRead), zeroing the
@@ -1787,7 +1727,7 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     return (int)packed;
 }
 
-// CfRes_updateSlot16C (0x80065AEC): run the archive-update step for the manager's
+// CfRes_updateSlot16C: run the archive-update step for the manager's
 // +0x16c slot; when the slot's vtable probe returns an object, pack the
 // game-manager fields and store them into the slot.
 void cf::CfRes::updateSlot16C(u32 size) {
@@ -1827,7 +1767,7 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
     return a;
 }
 
-// CfRes_resolveSlot1E4 (0x80065C7C): EU-style resource load dispatch. Packs the
+// CfRes_resolveSlot1E4: EU-style resource load dispatch. Packs the
 // (a, b) indices into a token; if the +0x1E4 slot already tracks it, raise the
 // 0x2000 mask and return the token. Otherwise clean the slot, build the path
 // string (rodata base +0x23 formatted with the two indices) and run the
@@ -1901,7 +1841,7 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
     return a;
 }
 
-// CfRes_resolveSlot298 (0x80065F48): resolve a packed resource token through the
+// CfRes_resolveSlot298: resolve a packed resource token through the
 // +0x298 slot (twin of CfRes_resolveSlot16C over the +0x16C slot).
 int cf::CfRes::resolveSlot298(int a, int b) {
     ResInfoEntry* slot = mTable.getEntry11();
@@ -1922,55 +1862,50 @@ int cf::CfRes::resolveSlot298(int a, int b) {
     return a;
 }
 
-int CfRes_lookupNameByType(int a, int type, int* out) {
-    CfResNameTable* table = (CfResNameTable*)a;
-    CfResNameEntry* baseEntry = table->entries;
-    CfResNameEntry* e = baseEntry;
-    int result = 0;
+u8* CfRes_lookupNameByType(void* archive, int type, u32* out) {
+    CfResNameTable* table = static_cast<CfResNameTable*>(archive);
+    CfResNameEntry* entries = table->entries;
+    CfResNameEntry* entry = entries;
+    u8* result = 0;
     *out = 0;
-    for (u32 idx = 0; idx < table->field_08; e++, idx++) {
+    for (u32 i = 0; i < table->field_08; entry++, i++) {
         char name[0x20];
-        strncpy(name, e->name, 8);
+        strncpy(name, entry->name, 8);
         name[8] = '\0';
         u32 bits = CfRes_extractBits27_5(Tok_ParseFile(name));
         if (type == 0) {
             if (bits >= 2 && bits <= 6) {
-                u32 rel = baseEntry[idx].field_00;
-                u32 val = baseEntry[idx].field_04;
-                *out = (int)val;
-                result = (int)(a + rel);
+                u32 offset = entries[i].field_00;
+                *out = entries[i].field_04;
+                result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 1) {
             if (bits >= 7 && bits <= 11) {
-                u32 rel = baseEntry[idx].field_00;
-                u32 val = baseEntry[idx].field_04;
-                *out = (int)val;
-                result = (int)(a + rel);
+                u32 offset = entries[i].field_00;
+                *out = entries[i].field_04;
+                result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 2) {
             if (bits >= 0xc && bits <= 0x11) {
-                u32 rel = baseEntry[idx].field_00;
-                u32 val = baseEntry[idx].field_04;
-                *out = (int)val;
-                result = (int)(a + rel);
+                u32 offset = entries[i].field_00;
+                *out = entries[i].field_04;
+                result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 4) {
             if (bits >= 0x12 && bits <= 0x16) {
-                u32 rel = baseEntry[idx].field_00;
-                u32 val = baseEntry[idx].field_04;
-                *out = (int)val;
-                result = (int)(a + rel);
+                u32 offset = entries[i].field_00;
+                *out = entries[i].field_04;
+                result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 3) {
             if (bits == 0x1e) {
-                u32 rel = baseEntry[idx].field_00;
-                u32 val = baseEntry[idx].field_04;
-                *out = (int)val;
-                result = (int)(a + rel);
+                u32 offset = entries[i].field_00;
+                *out = entries[i].field_04;
+                result = static_cast<u8*>(archive) + offset;
                 break;
             }
         }

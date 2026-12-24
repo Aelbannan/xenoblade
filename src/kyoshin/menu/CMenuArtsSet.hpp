@@ -295,9 +295,7 @@ public:
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -333,9 +331,7 @@ struct SArts320C0Entry {
 // raw int (no clrlwi at the call site).
 #include <stdio.h>
 
-// ---------------------------------------------------------------------------
 // artsMenuInput (per-frame input dispatch) callees
-// ---------------------------------------------------------------------------
 // Party-change notice gate (CUICfManager.cpp).
 // Dispatch helpers (defined in code_80231950.cpp).
 // Scene/fade helpers (imports).
@@ -345,11 +341,9 @@ struct SArts320C0Entry {
 // Member thunks called through their retail unmangled free-symbol forms by
 // artsMenuInput (the member declarations mangle differently).
 
-// ---------------------------------------------------------------------------
 // Declarations shared by the two TUs the retail link keeps for this unit:
 // CMenuArtsSet.cpp (the menu class) and code_80231950.cpp (the CArtsList /
 // SArts* helper bodies). Kept here so neither .cpp duplicates them.
-// ---------------------------------------------------------------------------
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)

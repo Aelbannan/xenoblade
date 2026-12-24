@@ -9,17 +9,8 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_BATTLE_END - voice thread state machine for battle-end
- * sequences.
- *
- * Retail __vt__Q22cf21CVS_THREAD_BATTLE_END = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0x46), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size 0x3C. 0x20 is an array of voice-handle slots, 0x2C/0x30 are a
- * start-index / active-index pair, 0x34 the slot count, and 0x38-0x3A are
- * small state flags.
- */
+// Voice thread for the lines after a battle. The members speak one after the other,
+// starting with a random one, in a random direction.
 class CVS_THREAD_BATTLE_END : public CVS_THREAD {
 public:
     CVS_THREAD_BATTLE_END(int forced) : forced(forced) {

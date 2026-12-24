@@ -16,36 +16,18 @@ namespace cf {
 class CfObjectMove;  // forward decl (getCfObjectPc signature)
 class CActParamAnimGame;
 
-// ---------------------------------------------------------------------------
 // vtable dispatch views (never instantiated; no vtables emitted).
 // With -RTTI on, MWCC reserves two leading vtable slots (offset-to-top +
 // typeinfo), so the virtual at declared index N sits at vtable offset (N+2)*4.
-// ---------------------------------------------------------------------------
 
 
 } // namespace cf
 
-// ---------------------------------------------------------------------------
-// C-ABI imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-extern "C" {
-// Enum-list helper family: single canonical extern "C" void* forms
-// (CVision.hpp owner) so TUs including several of these headers see one
-// declaration per retail name (MWCC 10197). Opaque pointers - ABI unchanged.
+extern "C" void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 
+namespace cf { class CPcEffect07; }
+void dropPendingFx(cf::CPcEffect07* data);
 
-void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
-// CfObjectMove_setAnimModeArgs is TU-local in CfObjectImplPc.cpp (same (void*,u32,u32,s32,u32)
-// form as below): the shared CfObjectMove.hpp owner decl (u8*,int x4) is a
-// distinct overload here (MWCC 10197), and only this TU uses it.
-
-class CPcEffect07;
-void dropPendingFx(CPcEffect07* data);
-// (func_800F3970: single shared import lives on CBattleManager.hpp.)
-// startAnimSlot is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
-// the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
-
-}
 u32 CfRes_getHeapHandle();
 bool isBattleEventKind1(int id);
 

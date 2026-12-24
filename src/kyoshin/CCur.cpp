@@ -25,9 +25,7 @@ const char* sCurPaneNameTable[4] = {
 // The 1.0f operand loads CItemBoxGrid's 1.0f as extern (retail .text reloc
 // shape), so no local 1.0f pool is emitted.
 
-// ============================================================================
 // CBaseCur constructor
-// ============================================================================
 CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mArcResAcc = arcResAcc;
     mpLayout = nullptr;
@@ -39,45 +37,30 @@ CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
 
 CBaseCur::~CBaseCur() {}
 
-// ============================================================================
-// CBaseCur::Update: per-frame cursor update
-// The goto/switch shape is the one that reproduces retail's branch tree
-// (cmpi 0 -> zero block, cmpi 1 -> tail call, else straight to Animate);
-// an if/else-if chain folds the compares differently.
-// ============================================================================
+// Per-frame cursor update.
 void CBaseCur::Update() {
     if (mpLayout == nullptr) {
         return;
     }
     switch (mActive) {
     case 0:
-        goto zero;
+        advanceAnimTransform(mpAnimTrans0, 1.0f);
+        break;
     case 1:
-        goto one;
-    default:
-        goto animate;
+        checkDeactivate();
+        break;
     }
-zero:
-    advanceAnimTransform(mpAnimTrans0, 1.0f);
-    goto animate;
-one:
-    checkDeactivate();
-animate:
     mpLayout->Animate(0);
 }
 
-// ============================================================================
 // CBaseCur::DrawLayout: draw cursor layout
-// ============================================================================
 void CBaseCur::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpLayout == nullptr) return;
     if (mVisible == 0) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
 }
 
-// ============================================================================
 // CBaseCur::cleanup: deinitialize cursor
-// ============================================================================
 void CBaseCur::cleanup() {
     mVisible = 0;
     mpAnimTrans0 = nullptr;
@@ -88,31 +71,23 @@ void CBaseCur::cleanup() {
     }
 }
 
-// ============================================================================
 // CBaseCur::setRootPaneTranslate: forward translation to root pane
-// ============================================================================
 void CBaseCur::setRootPaneTranslate(const nw4r::math::VEC3* trans) {
     mpLayout->GetRootPane()->SetTranslate(*trans);
 }
 
-// ============================================================================
 // CBaseCur::SetVisible: set cursor visibility
-// ============================================================================
 void CBaseCur::SetVisible(u8 val) {
     mVisible = val;
 }
 
-// ============================================================================
 // CBaseCur::SetActive: activate cursor
-// ============================================================================
 void CBaseCur::SetActive() {
     mActive = 1;
     ActivateTail();
 }
 
-// ============================================================================
 // CBaseCur::checkDeactivate: check anim finish and deactivate
-// ============================================================================
 void CBaseCur::checkDeactivate() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
         mActive = 0;
@@ -120,11 +95,9 @@ void CBaseCur::checkDeactivate() {
     }
 }
 
-// ============================================================================
 // CBaseCur::DeactivateTail: deactivation tail handler
 // Unbinds the active anim transform, re-binds animTrans0, enables and resets
 // its frame, then re-animates. Retail reloads mpLayout before every call.
-// ============================================================================
 void CBaseCur::DeactivateTail() {
     mpLayout->UnbindAnimation(mpAnimTrans1);
     mpLayout->BindAnimation(mpAnimTrans0);
@@ -133,11 +106,9 @@ void CBaseCur::DeactivateTail() {
     mpLayout->Animate(0);
 }
 
-// ============================================================================
 // CBaseCur::ActivateTail: activation tail handler
 // Unbinds the active anim transform, re-binds animTrans1, enables and resets
 // its frame, then re-animates. Retail reloads mpLayout before every call.
-// ============================================================================
 void CBaseCur::ActivateTail() {
     mpLayout->UnbindAnimation(mpAnimTrans0);
     mpLayout->BindAnimation(mpAnimTrans1);
@@ -146,10 +117,8 @@ void CBaseCur::ActivateTail() {
     mpLayout->Animate(0);
 }
 
-// ============================================================================
 // CCur08: no code of it is in the retail image, only its three names in
 // this file's string pool (the linker keeps a pool whole).
-// ============================================================================
 CCur08::CCur08(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur08::~CCur08() {}
@@ -162,19 +131,13 @@ void CCur08::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur07 constructor
-// ============================================================================
 CCur07::CCur07(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur07 destructor
-// ============================================================================
 CCur07::~CCur07() {}
 
-// ============================================================================
 // CCur07::initLayout: load layout curs07 and two anim transforms
-// ============================================================================
 void CCur07::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
@@ -183,19 +146,13 @@ void CCur07::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur09 constructor
-// ============================================================================
 CCur09::CCur09(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur09 destructor
-// ============================================================================
 CCur09::~CCur09() {}
 
-// ============================================================================
 // CCur09::initLayout: load layout curs09 and one anim transform
-// ============================================================================
 void CCur09::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
@@ -203,10 +160,8 @@ void CCur09::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur09::SetTwoPanes: set two pane positions on the curs09 cursor
 // Uses named panes from the root pane's children.
-// ============================================================================
 // Retail reloads mpLayout/root pane for each lookup (no caching) - caching
 // the root pane changes MWCC's register allocation away from stmw r28-r31.
 void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
@@ -214,19 +169,13 @@ void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
     mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true)->SetTranslate(trans1);
 }
 
-// ============================================================================
 // CCur11 constructor
-// ============================================================================
 CCur11::CCur11(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur11 destructor
-// ============================================================================
 CCur11::~CCur11() {}
 
-// ============================================================================
 // CCur11::initLayout: load layout curs11 and two anim transforms
-// ============================================================================
 void CCur11::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs11.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs11_roop.brlan");
@@ -235,9 +184,7 @@ void CCur11::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur11::ShowTwoPanes: set visibility of two named panes
-// ============================================================================
 // Same no-caching shape as CCur09::SetTwoPanes (retail reloads root pane twice).
 void CCur11::ShowTwoPanes(bool visible) {
     if (mpLayout == nullptr) return;
@@ -245,19 +192,13 @@ void CCur11::ShowTwoPanes(bool visible) {
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow08_r00", true)->SetVisible(visible);
 }
 
-// ============================================================================
 // CCur14 constructor
-// ============================================================================
 CCur14::CCur14(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur14 destructor
-// ============================================================================
 CCur14::~CCur14() {}
 
-// ============================================================================
 // CCur14::initLayout: load layout curs14 and two anim transforms
-// ============================================================================
 void CCur14::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs14.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs14_roop.brlan");
@@ -266,19 +207,13 @@ void CCur14::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur15 constructor
-// ============================================================================
 CCur15::CCur15(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur15 destructor
-// ============================================================================
 CCur15::~CCur15() {}
 
-// ============================================================================
 // CCur15::initLayout: load layout curs15 and two anim transforms
-// ============================================================================
 void CCur15::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs15.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs15_roop.brlan");
@@ -287,19 +222,13 @@ void CCur15::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur16 constructor
-// ============================================================================
 CCur16::CCur16(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur16 destructor
-// ============================================================================
 CCur16::~CCur16() {}
 
-// ============================================================================
 // CCur16::initLayout: load layout curs16 and two anim transforms
-// ============================================================================
 void CCur16::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs16.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs16_roop.brlan");
@@ -308,10 +237,8 @@ void CCur16::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur17: no code of it is in the retail image, only its three names in
 // this file's string pool (the linker keeps a pool whole).
-// ============================================================================
 CCur17::CCur17(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur17::~CCur17() {}
@@ -324,19 +251,13 @@ void CCur17::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur18 constructor
-// ============================================================================
 CCur18::CCur18(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur18 destructor
-// ============================================================================
 CCur18::~CCur18() {}
 
-// ============================================================================
 // CCur18::initLayout: load layout curs18 and two anim transforms
-// ============================================================================
 void CCur18::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs18.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs18_roop.brlan");
@@ -345,10 +266,8 @@ void CCur18::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur21: no code of it is in the retail image, only its three names in
 // this file's string pool (the linker keeps a pool whole).
-// ============================================================================
 CCur21::CCur21(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur21::~CCur21() {}
@@ -361,19 +280,13 @@ void CCur21::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur22 constructor
-// ============================================================================
 CCur22::CCur22(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CCur22 destructor
-// ============================================================================
 CCur22::~CCur22() {}
 
-// ============================================================================
 // CCur22::initLayout: load layout curs22 and two anim transforms
-// ============================================================================
 void CCur22::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs22.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs22_roop.brlan");
@@ -382,9 +295,7 @@ void CCur22::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CCur22::HighlightPane: show the pane at `index` and hide the other three
-// ============================================================================
 void CCur22::HighlightPane(u8 index) {
     for (u8 i = 0; i < 4; i++) {
         // Branch form: retail emits li 0 / cmpl / bne / li 1, not select-arithmetic
@@ -397,10 +308,8 @@ void CCur22::HighlightPane(u8 index) {
     }
 }
 
-// ============================================================================
 // CCur22::PlacePaneByIndex: position a cursor pane by index
 // Index 4 targets the root pane directly; indices 0-3 look up named sub-panes.
-// ============================================================================
 void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     if (index == 4) {
         mpLayout->GetRootPane()->SetTranslate(*trans);
@@ -410,30 +319,22 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     }
 }
 
-// ============================================================================
 // CCur22::ShowPane: show pane by index (0-3 only)
 // Retail takes a second flag from every caller but the body always shows the
 // pane unconditionally (the emitted code stores a constant 1).
-// ============================================================================
 void CCur22::ShowPane(u8 index, u8) {
     if (index >= 4) return;
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
     pane->SetVisible(true);
 }
 
-// ============================================================================
 // CSubCur constructor
-// ============================================================================
 CSubCur::CSubCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// ============================================================================
 // CSubCur destructor
-// ============================================================================
 CSubCur::~CSubCur() {}
 
-// ============================================================================
 // CSubCur::initLayout: load layout subcur and two anim transforms
-// ============================================================================
 void CSubCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf01_main22_subcursor.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf01_main22_subcursor_roop.brlan");
@@ -442,20 +343,16 @@ void CSubCur::initLayout() {
     DeactivateTail();
 }
 
-// ============================================================================
 // CSubCur::ShowTwoSubPanes: set visibility of two named panes (subcur variant)
 // Retail reloads mpLayout + root pane for the second lookup (no caching).
-// ============================================================================
 void CSubCur::ShowTwoSubPanes(bool visible) {
     if (mpLayout == nullptr) return;
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->SetVisible(visible);
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->SetVisible(visible);
 }
 
-// ============================================================================
 // CSubCur::BothSubPanesOn: check if both subcur panes are visible/active
 // Returns 1 if both named panes are visible, 0 otherwise.
-// ============================================================================
 int CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return 0;
     u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();

@@ -1,9 +1,4 @@
-// cf::CVS_THREAD_EHP: voice thread for EHP gauge sequences.
-// Retail .text order: create, selectEhpVoiceByHp, startEhpVoice,
-// advanceEhpSlotIndex, playEhpSlot2, EhpVxOnComplete, DetachThreadVoice,
-// GetPriority, then the free selectEhpVoicePair and playEhpStartVoice. The
-// vtable, RTTI and state PMF constants are emitted by the compiler (their
-// .data order follows the first-use order below).
+// Voice thread for the lines about the HP of an enemy.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
@@ -14,10 +9,6 @@
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_EHP.hpp).
-// Manager-flag view over the voice-handle allocation: the flag word lives at
-// +0x3F08 (bit 15 = EHP playback enabled).
-
 // 4-byte-strided walk view over the rotating handle slots: each step lands
 // one cf::CfObjectActor* later, with the slot always seen at offset 0x2C.
 struct CVSlotWalk {
@@ -25,21 +16,11 @@ struct CVSlotWalk {
     cf::CfObjectActor* slot;
 };
 
-extern "C" {
-int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
-}
 
 namespace cf {
 
-// us-802a8608 (factory __ct__802A5ED4)
-// EHP thread factory. Gates on a negative third parameter and manager flag
-// bit 2 (word at handle +0x3F00), then on the owner's HP ratio: the gauge
-// fraction (max/cur) must be at most 0.0 (or 0.3 in the duplicated
-// re-check) while (max-hp)/cur exceeds it. Allocates the 0xB4 handle buffer and the
-// 0x48-byte object, placement-constructs it (the inline ctor zeroes the
-// rotating slots and randomizes the rotation direction) and installs the
-// first voice-event handler. Returns NULL on any gate failure.
+// Creates the thread when the HP of the target has just dropped below a threshold (all
+// of it, or 30 percent).
 CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp) {
     if (hp >= 0) {
         return NULL;
@@ -84,7 +65,6 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
     return thread;
 }
 
-// us-802a88b0 (selectEhpVoiceByHp)
 // EHP playback selector driven by the owner's HP gauge. Gates on both owner
 // slots being live, reads the HP ratio through the gauge object's float
 // getters (CActorParam +0x128/+0x12C), and either collects free rotating slots (low-gauge
@@ -93,9 +73,6 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     if (this->mGaugeActor != NULL && this->mOwnerActor != NULL &&
         this->mOwnerActor->CActorParam_isBattleLocked() == 0) {
-        // Gauge computation (textually duplicated in retail):
-        //   ratio = (max - hp) / cur, then cur is re-fetched and
-        //   frac = max / cur.
         float hp = (float)this->mHp;
         cf::CfObjectActor* gauge = this->mGaugeActor;
         float cur = gauge->CActorParam_getDamageScale();
@@ -103,7 +80,6 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
         cur = gauge->CActorParam_getDamageScale();
         float frac = gauge->CActorParam_getHp() / cur;
 
-        // Retail materializes the branch condition into a boolean.
         int lowGauge = frac <= 0.0f && 0.0f < ratio;
         if (lowGauge != 0) {
             // Low-gauge path: install the slot-state triple, collect free
@@ -148,7 +124,6 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     this->PlayThreadVoice();
 }
 
-// us-802a8b3c (startEhpVoice)
 // EHP start request: install advanceEhpSlotIndex as the next handler, then
 // if both the owner (mOwnerActor) and the current rotating slot are idle, pick
 // a voice ID from the owner's battle state and play it on the rotating slot's
@@ -179,7 +154,6 @@ void CVS_THREAD_EHP::startEhpVoice() {
                 voiceId = 0xAF5;
                 break;
             case 6:
-                // Ternary arm order matters: retail emits li 0x450; bne; li 0xAF6.
                 voiceId =
                     (HpVoice_CheckPair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
                 break;
@@ -201,8 +175,6 @@ void CVS_THREAD_EHP::startEhpVoice() {
             }
 
             if (voiceId > 0) {
-                // Retail re-reads the rotating slot here (calls above may have
-                // changed it); bias a non-null handle to its CCharVoice.
                 cf::CfObjectActor* handle = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
                 cf::CfObjectMove* voicePtr = handle;
                 if (TryRequestVoice(this, voicePtr, voiceId) != 0) {
@@ -216,7 +188,6 @@ void CVS_THREAD_EHP::startEhpVoice() {
     this->PlayThreadVoice();
 }
 
-// us-802a8cc0 (advanceEhpSlotIndex)
 // Advance the rotating index (mCurrentRotatingIndex) forward or backward depending on the
 // direction flag (mReverseDirection), wrapping at the bounds (0..mSlotCount). When the
 // index lands on the stop index (mStopSlotIndex), the playback-start virtual is
@@ -250,7 +221,6 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
     }
 }
 
-// us-802a8d84 (playEhpSlot2)
 // Play function for slot 2. Installs EhpVxOnComplete as the next handler,
 // finds a free voice handle (excluding slot 2's own handle), and if that handle
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
@@ -266,9 +236,6 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
         if (handle->CActorParam_isBattleLocked() == 0) {
-            // Voice is not active -- play a random voice ID. Bias the handle
-            // to its embedded CCharVoice in place (retail reuses the handle
-            // register for the biased pointer).
             cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
             if (TryRequestVoice(this, voicePtr, voiceId + 0x51D) != 0) {
@@ -281,7 +248,6 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     this->PlayThreadVoice();
 }
 
-// us-802a8e4c (EhpVxOnComplete)
 // Completion callback: if no active voice is playing, invoke the
 // playback-start virtual (CVS_THREAD::PlayThreadVoice, vtable slot 0).
 void CVS_THREAD_EHP::EhpVxOnComplete() {
@@ -290,10 +256,7 @@ void CVS_THREAD_EHP::EhpVxOnComplete() {
     }
 }
 
-// us-802a8e94 (removeEhpVoice)
-// Detach a voice: run the base detach, then clear it from all slots by matching its embedded CCharVoice pointer.
-// A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
-// is biased by 0x3E9C before comparing against the incoming voice pointer.
+// Removes a voice that goes away from the slots.
 void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
@@ -325,14 +288,12 @@ void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     }
 }
 
-// us-802a8f4c
 int CVS_THREAD_EHP::GetPriority() {
     return 0xB4;
 }
 
 } // namespace cf
 
-// us-802a8f54 (selectEhpVoicePair)
 // Standalone EHP voice selector. Given two party-slot indices (a, b), it picks
 // a voice ID based on their relationship, allocates a 0xAA-byte buffer, and
 // plays the voice on the currently free handle. Returns NULL in all paths
@@ -376,7 +337,6 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     return NULL;
 }
 
-// us-802a908c (playEhpStartVoice)
 // EHP thread start request. Gated on manager flag bit 15 (word at handle
 // +0x3F08) and on the handle itself being inactive. Scans the global voice
 // handle list for any active handle whose category passes the

@@ -21,21 +21,7 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_BUF - voice thread that plays a short scheduled queue of up
- * to three (handle, voice id) pairs.
- *
- * Retail __vt__Q22cf14CVS_THREAD_BUF = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0x104), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- *
- * Layout (object size 0x40):
- *   0x00-0x18  base CVS_THREAD fields, vptr at 0x1C
- *   0x20-0x2B  3 voice-handle slots (slotHandles[3])
- *   0x2C-0x37  3 voice-ID slots    (slotIds[3])
- *   0x38       voiceCount: number of scheduled voices (limit / count)
- *   0x3C       currentSlotIndex: current slot index
- */
+// Voice thread that plays a queue of up to three lines, each with its own speaker.
 class CVS_THREAD_BUF : public CVS_THREAD {
 public:
     CVS_THREAD_BUF(cf::CfObjectActor** handles, int* ids, int count) : currentSlotIndex(0) {

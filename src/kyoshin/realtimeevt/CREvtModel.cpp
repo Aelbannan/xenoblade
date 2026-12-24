@@ -2,7 +2,7 @@
 // Class: cf::CREvtModel (derives from cf::CREvtObj, kind 3) - base of the
 // realtime-event model objects (map / object / pc models).
 //
-// Emits the CREvtModel vtable (0x8053167C) and base list (0x805316C0), and,
+// Emits the CREvtModel vtable and base list, and,
 // through the dynamic_cast in setupShadow, the weak type_info of
 // CScnMaruShadowNw4r / IScnPolyShadow (base list 0x80531670). vfunc_0C and
 // vfunc_24 are defined in CTaskREvtSequence.cpp (retail text order).
@@ -18,13 +18,10 @@
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/g3d/res/g3d_resdict.h>
 #include <nw4r/g3d/res/g3d_resuser.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
-extern "C" {
-extern u32  REvtCam_IsField98Set(void);
-}
 
 namespace cf {
 

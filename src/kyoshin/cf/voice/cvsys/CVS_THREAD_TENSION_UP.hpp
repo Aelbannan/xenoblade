@@ -6,14 +6,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 namespace cf {
 
-/**
- * cf::CVS_THREAD_TENSION_UP - voice thread for tension-up audio events.
- *
- * Retail __vt__Q22cf21CVS_THREAD_TENSION_UP = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x2C.
- */
+// Voice thread for the lines when the tension rises.
 class CVS_THREAD_TENSION_UP : public CVS_THREAD {
 public:
     CVS_THREAD_TENSION_UP(cf::CfObjectActor* owner, int index)

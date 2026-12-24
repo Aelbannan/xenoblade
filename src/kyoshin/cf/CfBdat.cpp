@@ -242,7 +242,7 @@ cf::CfBdat* cf::CfBdat::spInstance;
 // initializer: the inline ctor records it in spInstance (no registered dtor).
 cf::CfBdat cf::CfBdat::sInstance;
 
-// us-80142524: drop the cached route table, then fetch name's file pointer.
+// Drop the cached route table, then fetch name's file pointer.
 void bdatFetchCache(const char* name) {
     void* fp;
     if (name != NULL) {
@@ -253,7 +253,7 @@ void bdatFetchCache(const char* name) {
     gpBdatFetchCache = fp;
 }
 
-// us-80142558: one past the last row id of the current map's route table.
+// One past the last row id of the current map's route table.
 u32 bdatTotalRows() {
     Bdat_GetTable_AA34();
     BdatHeader* table = ::cf::CfBdat::spCurRouteListFileData;
@@ -265,7 +265,7 @@ static inline void* getFldMapList() {
     return ::cf::CfBdat::spFldMapListFileData;
 }
 
-// us-801425a4: find the FLD_maplist row whose resource name is the token
+// Find the FLD_maplist row whose resource name is the token
 // packed from (a, b); 0 when the table is missing or no row matches.
 int bdatLookupRes(u32 a, u32 b) {
     void* table = getFldMapList();
@@ -283,7 +283,7 @@ int bdatLookupRes(u32 a, u32 b) {
     return 0;
 }
 
-// us-80142670: remember the previous FLD_maplist row, reset the blend, and
+// Remember the previous FLD_maplist row, reset the blend, and
 // select the row for (a, b).
 void bdatSetResRow(u32 a, u32 b) {
     gFldMapRowTimer = 0.0f;
@@ -291,8 +291,6 @@ void bdatSetResRow(u32 a, u32 b) {
     gCurFldMapRow = bdatLookupRes(a, b);
 }
 
-// us-8014274c: split a FLD_maplist row's resource token into its map and
-// area ids; true when the token is valid.
 bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
     Bdat_GetTable_AA34();
     u32 tok = Tok_ParseFile(getBdatStringColumnValue(
@@ -302,7 +300,7 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
     return tok != 0;
 }
 
-// us-801427c8: a landmark row's position (posX/posY/posZ are s16 columns).
+// A landmark row's position (posX/posY/posZ are s16 columns).
 void bdatGetPosXYZ(Vec* out, int row) {
     Bdat_GetTable_AA34();
     BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
@@ -317,7 +315,7 @@ void bdatGetPosXYZ(Vec* out, int row) {
     OSs16tof32(&z, &out->z);
 }
 
-// us-80142894: resource token of a party member's equipment model. Default
+// Resource token of a party member's equipment model. Default
 // parts (no index) pack a fixed token; otherwise ITM_equiplist gives the
 // part-table row (column "pc<owner>") and the slot when none is given.
 u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
@@ -361,7 +359,7 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     return result;
 }
 
-// us-801429e4: resource token of an ITM_wpnlist row (0 when out of range).
+// Resource token of an ITM_wpnlist row (0 when out of range).
 u32 bdatResByIndex(int row) {
     u32 result = 0;
     if (row != 0) {
@@ -374,7 +372,7 @@ u32 bdatResByIndex(int row) {
     return result;
 }
 
-// us-80142a78 - resolve a family/item id into an equip/resource handle.
+// Resolve a family/item id into an equip/resource handle.
 // Category 2 reads the ITM_wpnlist name column; 4..8 map onto bdatPcPartsRes slots.
 u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     if (itemId == 0) {
@@ -402,7 +400,7 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     return bdatPcPartsRes(owner, (s16)index, slot, flags);
 }
 
-// us-80142b58: a byte column of the current weapon table; `which` picks the
+// A byte column of the current weapon table; `which` picks the
 // battle or default mount column.
 u16 bdatMountValue(int row, int which) {
     u16 result = 0;
@@ -459,7 +457,7 @@ u32 cf::CfBdat::resolveWpnTok(u32 param1) {
     return 0;
 }
 
-// us-80142d60: the weapon-table kind byte in `column` for row, remapped by
+// The weapon-table kind byte in `column` for row, remapped by
 // the two-handed flag (kinds 3/8 shift by one when flag is clear; kinds 1/6
 // read as 0 when flag is clear).
 u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
@@ -485,8 +483,8 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
     return kind;
 }
 
-// us-80142e2c: index of an EXwp attach tag in sBdatExwpTags (0 = none).
-extern "C" int lookupExwpTag(const char* tag) {
+// Index of an EXwp attach tag in sBdatExwpTags (0 = none).
+int lookupExwpTag(const char* tag) {
     if (tag != NULL) {
         for (u32 i = 1; i < 9; i++) {
             if (strcmp(tag, sBdatExwpTags[i]) == 0) {

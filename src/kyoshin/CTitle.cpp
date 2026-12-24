@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CTitle
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CTitle.hpp"
@@ -49,9 +46,7 @@ void (CTitle::*CTitle::sStateFuncs[7])() = {
 // asynchronous file-event callback; no real name exists in any region's map.
 static CTitle* sCurrentTitle;
 
-// ---------------------------------------------------------------------------
 // CTitleLogo: vtable + six zero fields; field_0x19 starts at 1.
-// ---------------------------------------------------------------------------
 CTitleLogo::CTitleLogo() {
     mAccessor = 0;
     mLayout = 0;
@@ -191,9 +186,7 @@ void CTitleLogo::bindAnim2() {
     mLayout->Animate(0);
 }
 
-// ---------------------------------------------------------------------------
 // CTitleMenu: vtable + nine zero fields; field_0x25 starts at 1.
-// ---------------------------------------------------------------------------
 CTitleMenu::CTitleMenu() {
     mAccessor = 0;
     mLayout = 0;
@@ -426,10 +419,8 @@ void CTitleMenu::bindOutro() {
     mLayout->Animate(0);
 }
 
-// ---------------------------------------------------------------------------
 // CTitle: IWorkEvent vtable, mem region, flag fields, then the embedded
 // logo/menu/cursor sub-objects (retail order).
-// ---------------------------------------------------------------------------
 CTitle::CTitle()
     : mFileHandle(0), mAccessor(0), field_0x1C(1), field_0x20(0), field_0x24(0),
       field_0x25(-1), mCur(0) {}
@@ -575,7 +566,7 @@ int CTitle::confirmSelection() {
     return field_0x25 == 0;
 }
 
-// us-802ba270 - init the embedded +0x2C and +0x48 sub-objects.
+// Init the embedded +0x2C and +0x48 sub-objects.
 void CTitle::stepLogoMenu() {
     mLogo.stepState1();
     mMenu.stepState4();

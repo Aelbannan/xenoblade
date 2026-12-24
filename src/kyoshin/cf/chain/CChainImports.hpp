@@ -32,19 +32,9 @@ extern u8 visionSharedStateFlags;
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-extern "C" {
-
-    int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
-    // Voice helper (CChainVoice.cpp); C linkage keeps
-    // the call reloc from CChain_UpdatePerFrame verbatim.
-    void CChain_RetireVoiceId();
-    // Presentation/event flag-bit probe (code_800F42AC.cpp; retail symbol
-    // carries the Fi suffix) and battle-manager sub-check (CBattleManager).
-    bool func_8006EF04__Fi(int mask);
-    // Chain-voice reset (CChainVoice.cpp).
-    void CChain_ResetVoiceMgr();
-
-}
+int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
+void CChain_RetireVoiceId();
+void CChain_ResetVoiceMgr();
 void Chain_EmitThresholdEvents(cf::CfObjectActor* actor);
 void Chain_EmitCountEvents(cf::CfObjectActor* actor);
 void CCharVoiceMan_FlushAll();

@@ -1,7 +1,4 @@
-// cf::CVS_THREAD_REVIVE: voice thread variant for revival/healing audio.
-// Retail .text order: create, playSlot1, playSlot2, onComplete,
-// DetachThreadVoice, GetPriority, ReviveVxInitVoice6E, ReviveVxInitVoice3C.
-// The vtable, RTTI and state PMF constants are emitted by the compiler.
+// Voice thread for the lines when a member is revived.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -14,7 +11,6 @@ int HpVoice_ValidIter(int iter);
 
 namespace cf {
 
-// us-802aae00
 // Factory for CVS_THREAD_REVIVE. Both owners must have their factory-active
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
@@ -34,7 +30,6 @@ CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfOb
     return thread;
 }
 
-// us-802aaf08 (ReviveVxPlaySlot1)
 // Advance/play function. Copies init data from lbl_eu_80539CA4, then if both
 // voice slots are populated and slot 1 is inactive, plays a state-based voice
 // (slot-2 iterator + 0x204) or a fallback voice (0x21E) depending on iterator
@@ -74,7 +69,6 @@ void CVS_THREAD_REVIVE::playSlot1() {
     }
 }
 
-// us-802ab038 (ReviveVxPlaySlot2)
 // Advance/play function for voice slot 2 (field_0x24). Copies init data from
 // lbl_eu_80539CB0, checks the slot-2 status count (CActorParam +0x308);
 // if >= 3 plays 0x711, otherwise a random voice (0x714 when mtRand==0, else
@@ -110,7 +104,6 @@ void CVS_THREAD_REVIVE::playSlot2() {
     }
 }
 
-// us-802ab134 (ReviveVxOnComplete)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_REVIVE::onComplete() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -118,7 +111,6 @@ void CVS_THREAD_REVIVE::onComplete() {
     }
 }
 
-// us-802ab17c (ReviveVxRemoveVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_REVIVE::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -137,7 +129,6 @@ void CVS_THREAD_REVIVE::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-// us-802ab1f4 (blank1)
 // Priority of a revive thread (also the size reserved by create()).
 int CVS_THREAD_REVIVE::GetPriority() {
     return 0xE6;
@@ -145,7 +136,6 @@ int CVS_THREAD_REVIVE::GetPriority() {
 
 } // namespace cf
 
-// us-802ab1fc (ReviveVxInitVoice6E)
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x6E-byte
 // handle buffer, then play voice (arg + 0x1005) via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
@@ -163,7 +153,6 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     return NULL;
 }
 
-// us-802ab2a0 (ReviveVxInitVoice3C)
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x3C-byte
 // handle buffer, then play voice 0x100E via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {

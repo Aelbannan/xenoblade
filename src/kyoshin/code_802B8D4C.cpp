@@ -19,7 +19,6 @@ OrderConfigEntry sOrderConfigTable[8] = {
     { 0, 0, 0 },
 };
 
-// us-802bb7bc (requestOrderConfigVoice)
 // Resolve a config entry from the player's voice selector; failing that, walk
 // the gimmick list comparing each object's name against 0x803. Play the found
 // entry's voice. Returns 0 unconditionally.

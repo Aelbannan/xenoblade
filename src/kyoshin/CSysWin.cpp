@@ -17,26 +17,12 @@
 #include <new>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// ---------------------------------------------------------------------------
-// Unit-local external declarations (retail symbol names kept verbatim).
-// ---------------------------------------------------------------------------
-
-// C-linkage helpers defined in code_80135FDC.cpp (retail keeps them unmangled).
-
-
-// cf::CfGameManager helper. Retail's symbol carries the no-arg Fv suffix but
-// the call site passes an argument (the active window kind), so declare the
-// retail symbol verbatim under C linkage.
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// Five-entry window-label index table (bdat row key per window kind). Retail
-// keeps it as a function-local static and copies it by value, reading a word
-// plus a trailing byte from .sdata2.
+// The row of MNU_kyeassign with the button help of every window kind.
 struct SysWinLabelKeys {
     u8 key[5];
 };
-
-// ---------------------------------------------------------------------------
 
 CSysWin::CSysWin(u8 kind)
     : mFileHandle(nullptr),
@@ -57,7 +43,7 @@ CSysWin::CSysWin(u8 kind)
 CSysWin::~CSysWin() {}
 
 
-// us-8022d52c - load the System.arc file (IWorkEvent callback = this)
+// Load the System.arc file (IWorkEvent callback = this)
 // into the window's file-handle slot, mark the handle, and clear the ready flag.
 void CSysWin::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
@@ -66,32 +52,25 @@ void CSysWin::loadSystemArc() {
     field_28 = 0;
 }
 
-// us-8022d580 - per-frame update: run the phase handler for the
-// current animation phase, then advance the layout animation (open-flag gate).
-// Goto-chain dispatch (MWCC_CASES §7d2): switch/if-else shapes don't reproduce
-// retail's linear equality chain with bodies appended after the tests; the int
-// temp keeps the compares signed (cmpi) without an extsb.
+// Runs the handler of the current phase and advances the layout animation.
 void CSysWin::dispatchPhase() {
     if (field_34 != 0) {
-        int phase = field_35;
-        if (phase == 1) goto case1;
-        if (phase == 2) goto case2;
-        if (phase == 3) goto case3;
-        goto tail;
-    case1:
-        phase1To2Advance();
-        goto tail;
-    case2:
-        syncKindAdvance();
-        goto tail;
-    case3:
-        rewindToPhase0();
-    tail:
+        switch (field_35) {
+        case SYS_WIN_PHASE_OPENING:
+            phase1To2Advance();
+            break;
+        case SYS_WIN_PHASE_OPEN:
+            syncKindAdvance();
+            break;
+        case SYS_WIN_PHASE_CLOSING:
+            rewindToPhase0();
+            break;
+        }
         mLayout->Animate(0);
     }
 }
 
-// us-8022d600 - draw the system-window layout when it is open and
+// Draw the system-window layout when it is open and
 // animated (field_34/field_35 guards), passing through the caller's DrawInfo.
 void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (field_34 == 0) return;
@@ -99,9 +78,7 @@ void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     return ::drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// us-8022d62c - tear down the window layout and free its resources.
-// The `if (x != 0) { delete x; x = 0; }` shape reproduces retail's double-beq
-// prologue check (same as CBattery::releaseLayout).
+// Frees the layout and its resources.
 void CSysWin::termLayout() {
     closeFileHandle(&mFileHandle);
     nw4r::lyt::Layout* layout = mLayout;
@@ -126,7 +103,7 @@ int CSysWin::isOpened() { return field_34; }
 
 int CSysWin::isActive() { return field_36; }
 
-// us-8022d6f0 - open the window (only when idle): mark phase 1 and
+// Open the window (only when idle): mark phase 1 and
 // play the opening UI sound.
 void CSysWin::openPhase1() {
     if (field_35 != 0) return;
@@ -136,9 +113,7 @@ void CSysWin::openPhase1() {
     return playUISound(0xd);
 }
 
-// us-8022d71c - advance the close animation: mark phase 3, clear the
-// active flag and play the closing UI sound.
-// retail: if (field_35 == 2) { field_35 = 3; field_36 = 0; tail playUISound(0xE) }
+// Starts the closing animation.
 void CSysWin::advancePhase3() {
     if (field_35 == 2) {
         field_35 = 3;
@@ -147,9 +122,7 @@ void CSysWin::advancePhase3() {
     }
 }
 
-// us-8022d744 - switch the window's visible pane for the given kind:
-// hide both panes first, then re-show the one selected by the 4-way switch
-// (each case keeps its own call site in retail - no fall-through merging).
+// Shows the pane that belongs to a window kind.
 void CSysWin::switchKindPane(int kind) {
     field_2C->SetVisible(false);
     field_30->SetVisible(false);
@@ -170,7 +143,7 @@ void CSysWin::switchKindPane(int kind) {
     }
 }
 
-// us-8022d7ec - set the system-window content for one of the four
+// Set the system-window content for one of the four
 // window kinds. Finds the shared label pane once, then per kind: writes the
 // label texts (cases 0/2/3 use the incoming strings), binds the tag processor
 // into the label pane(s), sizes the icon pane from the label pane's height
@@ -178,27 +151,18 @@ void CSysWin::switchKindPane(int kind) {
 void CSysWin::setKindContent(char* textA, char* textB) {
     nw4r::lyt::Pane* pane0 =
         mLayout->GetRootPane()->FindPaneByName("win_main", true);
-    // Goto-chain dispatch (cf. dispatchPhase): retail's linear equality chain
-    // with case bodies appended after the tests; field_37 loads as an int so the
-    // compares stay plain cmpwi without an extsb.
-    int kind = field_37;
-    if (kind == CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE) goto case0;
-    if (kind == CSysWin::SYS_WIN_KIND_PANE_2C_DOUBLE) goto case1;
-    if (kind == CSysWin::SYS_WIN_KIND_PANE_30_SINGLE) goto case2;
-    if (kind == CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE) goto case3;
-    goto end;
-case0:
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
-    {
+    switch (field_37) {
+    case SYS_WIN_KIND_PANE_2C_SINGLE: {
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(pane),
                               pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
@@ -215,46 +179,44 @@ case0:
         } else {
             field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
         }
+        break;
     }
-    goto end;
-case1:
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", textA,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", textB,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
-    {
+    case SYS_WIN_KIND_PANE_2C_DOUBLE: {
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", textA,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", textB,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneA),
                               pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneB),
                               pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 90.0f;
         pane0->SetSize(pick);
         field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
+        break;
     }
-    goto end;
-case2:
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", textA,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
-    {
+    case SYS_WIN_KIND_PANE_30_SINGLE: {
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", textA,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(pane),
                               pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
@@ -267,48 +229,44 @@ case2:
         } else {
             field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         }
+        break;
     }
-    goto end;
-case3:
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", textA,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", textB,
-                             mTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-    {
+    case SYS_WIN_KIND_PANE_30_DOUBLE: {
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", textA,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", textB,
+                                 mTagProcessor);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneA),
                               pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true);
-        TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
+        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneB),
                               pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 70.0f;
         pane0->SetSize(pick);
         field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
+        break;
     }
-end:
-    ;
+    }
 }
 
-// us-8022de64 - set the two window label texts from the shared
-// string pool (offsets +0x77 / +0x82) into the layout.
+// Sets the two button labels.
 void CSysWin::setTwoTextValues(char* textA, char* textB) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", textA, 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", textB, 0);
 }
 
-// us-8022dec0 - window-kind advance: pick the label/message set for
-// the kind, set both window label texts, then bind the icon texture (from the
-// arc 'timg' resource) and size the two icon panes to the texture dims. The
-// 5-byte label index table is read from .sdata2 (word + trailing byte).
+// Sets the button help (text and button picture) for a window kind. The picture
+// depends on the controller in use.
 void CSysWin::applyKind(u8 kind) {
     if (kind >= 5) return;
     static const SysWinLabelKeys sLabelKeys = {{0x2b, 0x2c, 0x2d, 0x30, 0x31}};
@@ -324,8 +282,8 @@ void CSysWin::applyKind(u8 kind) {
         "MNU_kyeassign",
         ((u8)gm != 0) ? "fileID_2" : "fileID_1", idx);
     char* texName = MakeTplNameSysFile(keyVal);
-    TPLPalette* pal = (TPLPalette*)mArcAccessor->GetResource(
-        0x74696d67u, texName, 0);
+    TPLPalette* pal = static_cast<TPLPalette*>(mArcAccessor->GetResource(
+        'timg', texName, 0));
     if (pal != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", pal);
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
@@ -347,11 +305,7 @@ void CSysWin::applyKind(u8 kind) {
     }
 }
 
-// us-8022e0ac - format a pane name (idx+1), find two panes in the
-// second window's layout, and compute the second pane's absolute screen
-// position into out (ancestor translate sum via ScalePaneWorldPos). Same shape as
-// getShopWinPanePos / calcCurPos: each GetRootPane() is a fresh load (retail
-// reloads window->mLayout per use).
+// The screen position of the "txt_slct" pane with number idx + 1.
 nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", idx + 1);
@@ -361,7 +315,7 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
 
-// us-8022e150 - advance the window animation; mark it active (phase 2)
+// Advance the window animation; mark it active (phase 2)
 // when the anim transform consumed the step.
 void CSysWin::phase1To2Advance() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
@@ -370,7 +324,7 @@ void CSysWin::phase1To2Advance() {
     }
 }
 
-// us-8022e19c - advance the window when the game-manager's active
+// Advance the window when the game-manager's active
 // kind differs from the window's current kind (window kind must be < 5).
 void CSysWin::syncKindAdvance() {
     if (field_38 >= 5) return;
@@ -378,7 +332,7 @@ void CSysWin::syncKindAdvance() {
     applyKind(field_38);
 }
 
-// us-8022e1f0 - rewind the window animation; clear the open flag
+// Rewind the window animation; clear the open flag
 // (phase 0) once the reverse anim finishes.
 void CSysWin::rewindToPhase0() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
@@ -388,7 +342,7 @@ void CSysWin::rewindToPhase0() {
     }
 }
 
-// us-8022e240 - layout/kind setup after a file load (called by
+// Layout/kind setup after a file load (called by
 // OnFileEvent once the System window layout is built): find the two label
 // panes, write all six label texts, bind the tag processor into each label
 // pane, then re-apply the current kind's pane visibility via switchKindPane.
@@ -406,37 +360,37 @@ void CSysWin::setupAfterLoad() {
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true));
-        t->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+        t->SetTagProcessor(mTagProcessor);
     }
     switchKindPane(field_37);
 }
 
-// us-8022e43c - build the System window layout from the loaded arc
+// Build the System window layout from the loaded arc
 // file (the mFileHandle match gate). Mirrors the CSelShopWin load path: mem
 // region, tag processor, resource accessor, layout + anim transform, font
 // binding, then hand off to setupAfterLoad and release the handle/region. The

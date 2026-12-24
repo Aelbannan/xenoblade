@@ -17,12 +17,10 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
 
-// ---------------------------------------------------------------------------
 // UnkClass_80192BF4: PT-state FX/timer accumulator
-// ---------------------------------------------------------------------------
 
 
-// us-80194310 - FUNC_80192BF4 constructor.
+// FUNC_80192BF4 constructor.
 // Initializes the counter/timer/wealth block. Byte-identical (implicit float pool).
 cf::UnkClass_80192BF4::UnkClass_80192BF4() {
     field_0x00 = 0;
@@ -38,7 +36,6 @@ void cf::UnkClass_80192BF4::reset() {
     field_0x08 = 1.0f;
 }
 
-// us-80194348 - refreshAccum.
 // If the accumulator is still positive, bump the counter, then query the
 // passed actor (vtable slot 0x308) for a count and store (count*2+6) into both
 // the value and the timer fields.
@@ -54,9 +51,7 @@ void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
     field_0x04 = val;
 }
 
-// ---------------------------------------------------------------------------
 // updateTimer: continuous PT-state timer update
-// ---------------------------------------------------------------------------
 
 
 // Scan the battle object list for any actor carrying status 0x10 or 0xf.
@@ -84,7 +79,6 @@ static inline bool hasPtStateActor() {
     return false;
 }
 
-// us-801943cc - updateTimer.
 // If the timer is still running (>threshold), scan the battle object list for any
 // actor carrying status 0x10 or 0xf. If none is found, decay the timer by the
 // per-frame delta; when it crosses zero reset the whole block.

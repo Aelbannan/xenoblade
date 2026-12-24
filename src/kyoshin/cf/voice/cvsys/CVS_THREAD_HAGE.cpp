@@ -1,7 +1,4 @@
-// CVS_THREAD_HAGE: Voice thread variant for "Hage" (bald/bare) audio.
-// Retail .text order: create, advanceSlot1, advanceSlot2, onComplete,
-// DetachThreadVoice, GetPriority. The vtable, RTTI and state PMF constants
-// are emitted by the compiler.
+// Voice thread for the "Hage" lines.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -11,7 +8,6 @@
 
 namespace cf {
 
-// us-802a95b8
 // Factory for CVS_THREAD_HAGE. Both owners must have their factory-active
 // flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
 // object is placement-constructed in the voice arena and the first
@@ -31,7 +27,6 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
     return self;
 }
 
-// us-802a96c0 (HageAdvanceSlot1)
 // Advance/play function for voice slot 1 (slot1). Uses a weighted
 // random selection: mtRand(4) picks between three specific voice IDs
 // (0xC24, 0xC25, 0xC26) or a dynamic ID based on the slot 2 iterator
@@ -56,8 +51,6 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     // Loop until a voice ID is selected
     while (voiceId == -1) {
         int roll = ml::math::mtRand(4);
-        // Default listed first so MWCC lays it out inline after the compare
-        // chain, with the constant-ID cases as forward branches (retail).
         switch (roll) {
         default: // 0 -- dynamic selection: iterator must pass its check and
                  // the two slots must not conflict, otherwise retry.
@@ -88,7 +81,6 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     }
 }
 
-// us-802a97fc (HageAdvanceSlot2)
 // Advance/play function for voice slot 2 (slot2).
 // Installs onComplete as the next handler, checks if
 // the voice is still active (CActorParam slot 138 at 0x2BC), and if
@@ -102,8 +94,6 @@ void CVS_THREAD_HAGE::advanceSlot2() {
         if (handle != NULL) {
             // Voice idle check: real CActorParam slot 138 (vtable 0x2BC).
             if (handle->CActorParam_isBattleLocked() == 0) {
-                // Voice is not active -- try to play a random voice
-                // Use conditional bias pattern to match retail (no else branch)
                 cf::CfObjectActor* tmpHandle = this->slot2;
                 cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);
@@ -117,7 +107,6 @@ void CVS_THREAD_HAGE::advanceSlot2() {
     }
 }
 
-// us-802a98c0 (HageVxOnComplete)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_HAGE::onComplete() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -125,7 +114,6 @@ void CVS_THREAD_HAGE::onComplete() {
     }
 }
 
-// us-802a9908 (HageRemoveVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_HAGE::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
@@ -146,7 +134,6 @@ void CVS_THREAD_HAGE::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     }
 }
 
-// us-802a9980
 int CVS_THREAD_HAGE::GetPriority() {
     return 0xF0;
 }

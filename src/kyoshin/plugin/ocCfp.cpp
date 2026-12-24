@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/ocCfp
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/plugin/ocCfp.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 

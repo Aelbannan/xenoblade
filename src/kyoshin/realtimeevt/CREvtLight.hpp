@@ -10,8 +10,8 @@ class IScnEnvCtl;
 
 namespace cf {
 
-// CREvtLight - realtime event light (RTTI name "cf::CREvtLight").
-// Derives from cf::CREvtObj (type 2); vtable at 0x80533D90.
+// Realtime event light (RTTI name "cf::CREvtLight").
+// Derives from cf::CREvtObj (type 2).
 // Total size: 0x24 (allocated from the CREvtMem arena).
 class CREvtLight : public CREvtObj {
 public:

@@ -65,7 +65,7 @@ CfHikariItemRecord::~CfHikariItemRecord() {}
 
 // Start fading the record out; hikariTickRecord reports it finished ten
 // frames later.
-extern "C" void hikariInitRecordTimers(CfHikariItemRecord* record) {
+void hikariInitRecordTimers(CfHikariItemRecord* record) {
     record->mFlags |= 0x40;
     record->field_1C = 0.0f;
     record->field_14 = 0.0f;

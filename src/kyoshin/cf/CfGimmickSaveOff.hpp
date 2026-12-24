@@ -6,9 +6,7 @@
 
 class UnkClass_8003AA34;
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (unmangled retail symbols defined in other TUs).
-// ---------------------------------------------------------------------------
 
 // Gimmick work-area registration helpers (register three column blocks with
 // the bdat manager returned by Bdat_GetTable_AA34).
@@ -19,10 +17,8 @@ void CfGimmick_SetGlobalFlag8();
 
 // Poke the object registered at result+0x84 (save-point activation).
 
-// ---------------------------------------------------------------------------
 // External data (retail linker symbols; global-scope variables keep their
 // plain names without `extern "C"`).
-// ---------------------------------------------------------------------------
 
 // gGimmickBdatColumns is declared in CfGimmick.hpp (const char*[]).
 // Bdat file holder seed handed to the registration helpers (.sdata pointer).

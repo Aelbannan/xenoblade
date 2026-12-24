@@ -28,7 +28,7 @@ int CtrlRemote_GetFixedSize1214();
 u32* CtrlRemote_FetchSharedBufPtr();
 void CtrlRemote_ResetSlotArrayObj(void* obj);
 void CtrlRemote_ResetSlotArrayByIndex(u32 index);
-extern "C" void CtrlRemote_InitSharedBufVoid();
+void CtrlRemote_InitSharedBufVoid();
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 namespace cf {
 struct CtrlObjectParamWork;

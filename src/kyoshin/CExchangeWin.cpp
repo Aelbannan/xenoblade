@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CExchangeWin
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <types.h>
 #include <stdio.h>
 #include <revolution/tpl/TPL.h>
@@ -49,7 +46,7 @@ void CExchangeWin::ExWin_LoadFile() {
     field_25 = 0;
 }
 
-// ExWin_TickUpdate - update loop: drives animation state machine and calls
+// Update loop: drives animation state machine and calls
 // mLayout->Animate(0) when field_24 is set. Dispatches to ExWin_AdvanceEnter
 // for _26==1 (entering) and ExWin_AdvanceExit for _26==3 (exiting).
 void CExchangeWin::ExWin_TickUpdate() {
@@ -77,7 +74,7 @@ void CExchangeWin::ExWin_DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// ExWin_Teardown - teardown: releases file handle, destroys the layout,
+// Teardown: releases file handle, destroys the layout,
 // releases the arc resource accessor, and cleans up the memory region.
 void CExchangeWin::ExWin_Teardown() {
     closeFileHandle(&mFileHandle);
@@ -154,7 +151,7 @@ void CExchangeWin::ExWin_AdvanceExit() {
     }
 }
 
-// OnFileEvent - loads the layout from a file, sets up fonts, animations,
+// Loads the layout from a file, sets up fonts, animations,
 // text fields, and a texture resource with pane sizing from TPL dimensions.
 bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {

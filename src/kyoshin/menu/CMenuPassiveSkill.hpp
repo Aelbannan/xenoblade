@@ -86,10 +86,8 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 
 // Timer tick uses 1.0f / 10.0f literals around mIdleTimer.
 
-// ---------------------------------------------------------------------------
 // Retail-unmangled imports (US strips these member manglings; C linkage binds
 // the verbatim symbol names).
-// ---------------------------------------------------------------------------
 // CScn::removeRenderCB is declared in monolib/scn/CScn.hpp.
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // int (not u8): callers compare r3 directly with cmpi, no rlwinm mask.

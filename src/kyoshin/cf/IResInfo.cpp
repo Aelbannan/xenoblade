@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/IResInfo
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <string.h>
 #include <new>
 #include "kyoshin/harness_catalog.hpp"
@@ -11,41 +8,16 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-// ============================================================
-// External globals
-// ============================================================
-extern "C" {
-}
-
-// ============================================================
-// External function declarations
-// ============================================================
-extern "C" {
-
-
-
-
-
-    u8* CfRes_lookupNameTable(u32*, int, u32*);
-    u32 Tok_GetPrefix(const char* str);
-
-    void walkReslistBE8vt(void*);
-
-
-
-
-}
-u32 CfRes_getAllocHandle(void);
+extern "C" void walkReslistBE8vt(void*);
+u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outSize);
 s32 gflagGateMask8();
 u8* CfRes_findKypEntryB(ResInfoEntry*, u32*);
 
 
-// ============================================================
 // cf::IResInfo base: the out-of-line virtuals (key function isReading)
-// ============================================================
 namespace cf {
 
 int IResInfo::isReading(ResInfoEntry* entry) {
@@ -68,7 +40,7 @@ int IResInfo::cmpField4Eq(ResInfoEntry* entry, u32 val) {
     return 0;
 }
 
-// cancelPendingRead: cancel the entry's pending device-file handle (if any),
+// Cancel the entry's pending device-file handle (if any),
 // clear its state fields, then reset the cached resource base.
 void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
     if (entry->field_0x28 != 0) {
@@ -86,9 +58,7 @@ void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
 void* IResInfo::getLazyField20(ResInfoEntry* entry) { return KyoshinHeap::getIdBuffer(); }
 void* IResInfo::getLazyField10(ResInfoEntry* entry) { return KyoshinHeap::getMapBuffer(); }
 
-// ============================================================
 // IResInfoMap
-// ============================================================
 void* IResInfoMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getMapBuffer(); }
 
 // Bit-4/bit-3/bit-6 mask gates on the +0 flags word, then the +4 word must
@@ -112,25 +82,19 @@ int IResInfoMap::isInUse(ResInfoEntry* entry) {
 
 int IResInfoMap::isAvailable(ResInfoEntry* entry) { return isInUse(entry); }
 
-// ============================================================
 // IResInfoPreloadMap
-// ============================================================
 void* IResInfoPreloadMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getPreloadBuffer(); }
 
 void IResInfoPreloadMap::onRelease(ResInfoEntry* entry) {}
 
 void IResInfoPreloadMap::onLoaded(ResInfoEntry* entry) {}
 
-// ============================================================
 // IResInfoID / IResInfoLOD
-// ============================================================
 void* IResInfoID::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getIdBuffer(); }
 
 void* IResInfoLOD::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getLodBuffer(); }
 
-// ============================================================
 // IResInfoEffect
-// ============================================================
 void* IResInfoEffect::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getEffectBuffer(); }
 
 void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
@@ -152,9 +116,7 @@ void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
 
 u32 IResInfoEffect::lookupNameSlot2(ResInfoEntry* entry) { return entry->field_0x18; }
 
-// ============================================================
 // IResInfoSe
-// ============================================================
 void* IResInfoSe::getResourceBase(ResInfoEntry* entry, int arg) {
     u8 val = entry->field_0x32;
     if (val == 10) {
@@ -186,19 +148,17 @@ void IResInfoSe::onLoaded(ResInfoEntry* entry) {
             u8 type = entry->field_0x32;
             entry->field_0x14 = result;
             if (type == 10) {
-                CfSoundMan_BindRecordBuffer(0, (u32)result, entry->field_0x18, 0x106000);
+                CfSoundMan_BindRecordBuffer(0, result, entry->field_0x18, 0x106000);
                 CfSoundMan_OpenRecordPlayer(0, 7, 0, 0);
             } else if (type == 7) {
-                CfSoundMan_BindRecordBuffer(1, (u32)result, entry->field_0x18, 0x1A0000);
+                CfSoundMan_BindRecordBuffer(1, result, entry->field_0x18, 0x1A0000);
                 CfSoundMan_OpenRecordPlayer(1, 8, 0, 0);
             }
         }
     }
 }
 
-// ============================================================
 // IResInfoTBox / IResInfoObj
-// ============================================================
 void* IResInfoTBox::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getTBoxBuffer(); }
 
 void* IResInfoObj::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getObjBuffer(); }
@@ -227,9 +187,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     gmGameFlags |= 0x1000;
 }
 
-// ============================================================
 // IResInfoMapBdat
-// ============================================================
 void* IResInfoMapBdat::getResourceBase(ResInfoEntry* entry, int arg) {
     return KyoshinHeap::getMapBdatBuffer();
 }
@@ -243,9 +201,7 @@ void IResInfoMapBdat::onLoaded(ResInfoEntry* entry) {
     gmPauseFlags |= 0x2000;
 }
 
-// ============================================================
 // IResInfoPc
-// ============================================================
 // Dispatches on the entry type: types 1-5 add slot arg's offset for part
 // type - 1 to the subtype's table base, type 6 reads the subtype's base + 96k,
 // and types 0 and 7-10 map the entry index (guarded < 3) through per-type accessors.
@@ -344,14 +300,12 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     } else if (type == 9 && idx >= 0) {
         int slot = idx + 2;
         void* r = entry->field_0x2C->getResourceBase(entry, 0);
-        CfSoundMan_BindRecordBuffer(slot, (u32)r, entry->field_0x18, 0x62800);
+        CfSoundMan_BindRecordBuffer(slot, r, entry->field_0x18, 0x62800);
         CfSoundMan_OpenRecordPlayer(slot, 3, 0, 0);
     }
 }
 
-// ============================================================
 // IResInfoEneNpc: name-table lookups over the entry's data block
-// ============================================================
 void* IResInfoEneNpc::getResourceBase(ResInfoEntry* entry, int arg) {
     return (entry != 0) ? entry->data : 0;
 }
@@ -450,9 +404,9 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
     if (!(entry->field_0x00 & 0x800) && data != 0 && entry->field_0x32 < 8) {
         int idx = entry->field_0x32 + 5;
         CfSoundMan_CloseRecord(idx);
-        CfSoundMan_BindRecordBuffer(idx, (u32)data, out, out);
+        CfSoundMan_BindRecordBuffer(idx, data, out, out);
         void* base = entry->field_0x2C->getResourceBase(entry, 0);
-        CfSoundMan_OpenRecordPlayer(idx, 5, (int)((char*)base + entry->field_0x18),
+        CfSoundMan_OpenRecordPlayer(idx, 5, static_cast<u8*>(base) + entry->field_0x18,
                       entry->field_0x1C - entry->field_0x18);
         entry->field_0x00 |= 0x800;
     }
@@ -460,9 +414,7 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
 
 } // namespace cf
 
-// ============================================================
 // CfRes_releaseCachedBase (0x74)
-// ============================================================
 void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
     EffectRoot* fc18 = &gEffectSystem;
     if (fc18 != 0) {
@@ -476,9 +428,7 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
     }
 }
 
-// ============================================================
 // ResInfoEntry::update (0x4D4) - main update
-// ============================================================
 // Per-record state machine tick. Drives the fade counter at +0x36 through
 // its load/unload thresholds, cancels in-flight device I/O when the lookup
 // object reports it, and releases the record's data buffer once the fade
@@ -659,9 +609,7 @@ bool testResInfoFlag(u32 flags) {
     return gmPauseFlags.test(flags);
 }
 
-// ============================================================
 // CfRes_attachEntryData (0x84)
-// ============================================================
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) {
     if (entry->field_0x2C->getFlags() & 0x18E) {
         entry->update(0, 0, 0);
@@ -671,34 +619,21 @@ void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) {
     }
 }
 
-// ============================================================
 // CfRes_findKypEntryA (0xB4) - find entry by name
-// ============================================================
 u8* CfRes_findKypEntryA(ResInfoEntry* entry) {
-    u8* base;
-    u8* p;
+    void* base;
+    CfResNameEntry* file;
     u8* result = 0;
-    base = (u8*)entry->field_0x2C->getResourceBase(entry, 0);
+    base = entry->field_0x2C->getResourceBase(entry, 0);
     if (base != 0) {
-        if (strcmp("KYP", (const char*)base) == 0) {
-            // TU-local view of the resource blob header: entry count at
-            // +0x08, entry words at +0x10 (16 bytes each; word 0 is the
-            // base-relative offset, word 2 (+8) the tag).
-            struct KypHdrA {
-                u8 _pad08[0x08];
-                u32 count;        // +0x08
-                u8 _pad0C[0x04];
-                u32 entryWords[]; // +0x10
-            };
-            KypHdrA* kb = (KypHdrA*)base;
-            u32* eb = kb->entryWords;
-            p = (u8*)eb;
-            for (u32 i = 0; i < kb->count; p += 16, i++) {
-                // Entry stride is 16 bytes: word 0 is the offset, word 2 (+8) a tag
-                // whose value 0xC..0x11 marks a match (unsigned compare after -0xC).
-                int val = Tok_GetPrefix((const char*)(p + 8)) - 0xC;
-                if ((u32)val <= 5) {
-                    result = base + eb[i * 4];
+        CfResNameTable* table = static_cast<CfResNameTable*>(base);
+        if (strcmp("KYP", table->mKey) == 0) {
+            CfResNameEntry* entries = table->entries;
+            file = entries;
+            for (u32 i = 0; i < table->field_08; file++, i++) {
+                u32 kind = Tok_GetPrefix(file->name);
+                if (kind >= 0xC && kind <= 0x11) {
+                    result = static_cast<u8*>(base) + entries[i].field_00;
                     break;
                 }
             }
@@ -707,35 +642,23 @@ u8* CfRes_findKypEntryA(ResInfoEntry* entry) {
     return result;
 }
 
-// ============================================================
 // CfRes_findKypEntryB (0xD0) - find entry by name, return index
-// ============================================================
-u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
-    *outIdx = 0;
-    u8* base;
-    u8* p;
+u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outSize) {
+    *outSize = 0;
+    void* base;
+    CfResNameEntry* file;
     u8* result = 0;
-    base = (u8*)entry->field_0x2C->getResourceBase(entry, 0);
-    if (base != 0 && strcmp("KYP", (const char*)base) == 0) {
-        // TU-local view of the resource blob header: entry count at +0x08,
-        // entry words at +0x10 (16 bytes each; word 0 is the base-relative
-        // offset, word 1 the index, word 2 (+8) the tag).
-        struct KypHdrB {
-            u8 _pad08[0x08];
-            u32 count;        // +0x08
-            u8 _pad0C[0x04];
-            u32 entryWords[]; // +0x10
-        };
-        KypHdrB* kb = (KypHdrB*)base;
-        u32* eb = kb->entryWords;
-        p = (u8*)eb;
-        for (u32 i = 0; i < kb->count; p += 0x10, i++) {
-            // Entry stride is 16 bytes; word 2 (+8) is a tag whose value
-            // 0x12..0x16 marks a match (unsigned compare after -0x12).
-            if ((u32)(Tok_GetPrefix((const char*)(p + 8)) - 0x12) <= 4) {
-                u32 off = eb[i * 4];
-                *outIdx = eb[i * 4 + 1];
-                result = base + off;
+    base = entry->field_0x2C->getResourceBase(entry, 0);
+    if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
+        CfResNameTable* table = static_cast<CfResNameTable*>(base);
+        CfResNameEntry* entries = table->entries;
+        file = entries;
+        for (u32 i = 0; i < table->field_08; file++, i++) {
+            u32 kind = Tok_GetPrefix(file->name);
+            if (kind >= 0x12 && kind <= 0x16) {
+                u32 offset = entries[i].field_00;
+                *outSize = entries[i].field_04;
+                result = static_cast<u8*>(base) + offset;
                 break;
             }
         }
@@ -743,47 +666,30 @@ u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outIdx) {
     return result;
 }
 
-// ============================================================
 // CfRes_findEntryById (0x120) - find entry by ID
-// ============================================================
-// Resolves the resource base through the object's lookup and returns the
-// entry whose 8-byte name tag (at base+0x10 + i*0x10 + 8) matches the packed
-// token formatted by Tok_FormatStr. Categories 14/15 short-circuit on the
-// vtable+0x40 probe instead of the name table.
+// The archive entry with the name of packed token `id`. Kinds 14 and 15 are
+// not archives: the whole resource is returned.
 u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
-    u8* base;
-    char* p;
-    u32 cnt;
-    u8* result;
-    u32* eb;
-    u32 cat;
-    result = 0;
-    base = (u8*)entry->field_0x2C->getResourceBase(entry, 0);
-    cat = id >> 27;
+    void* base;
+    CfResNameEntry* file;
+    u32 count;
+    u8* result = 0;
+    base = entry->field_0x2C->getResourceBase(entry, 0);
+    u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
-        if (entry->field_0x2C->isInUse(entry) != 0) return base;
+        if (entry->field_0x2C->isInUse(entry) != 0) return static_cast<u8*>(base);
         return 0;
     }
-    if (base != 0 && strcmp("KYP", (const char*)base) == 0) {
+    if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
         ml::FixStr<64> buf(true);
-        // TU-local view of the resource blob header: entry count at +0x08,
-        // entry words at +0x10 (16 bytes each; word 0 is the base-relative
-        // offset, word 2 (+8) the name tag).
-        struct KypBase {
-            u8 _pad08[0x08];
-            u32 count;      // +0x08
-            u8 _pad0C[0x04];
-            u32 entryWords[]; // +0x10
-        };
-        KypBase* kb = (KypBase*)base;
-        eb = kb->entryWords;
+        CfResNameTable* table = static_cast<CfResNameTable*>(base);
+        CfResNameEntry* entries = table->entries;
         Tok_FormatStr(buf, id, 0, 0);
-        cnt = kb->count;
-        p = (char*)eb;
-        for (u32 i = 0; i < cnt; p += 0x10, i++) {
-            if (strncmp(buf.mString, p + 8, 8) == 0) {
-                u32 off = eb[i * 4];
-                result = base + off;
+        count = table->field_08;
+        file = entries;
+        for (u32 i = 0; i < count; file++, i++) {
+            if (strncmp(buf.mString, file->name, 8) == 0) {
+                result = static_cast<u8*>(base) + entries[i].field_00;
                 break;
             }
         }
@@ -791,11 +697,9 @@ u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
     return result;
 }
 
-// ============================================================
 // Constructor. The entry records clear themselves (the first one is peeled),
 // the 13 embedded policy objects get their vptrs, and the body allocates the
 // reload list's node pool (one node per record).
-// ============================================================
 inline ResInfoEntry::ResInfoEntry() :
     field_0x00(0),
     field_0x04(0),
@@ -814,16 +718,14 @@ inline ResInfoEntryTable::ResInfoEntryTable() : flags(0) {
 }
 
 ResInfoTable::ResInfoTable() {
-    mResList.reserve((mtl::ALLOC_HANDLE)CfRes_getAllocHandle(), 0x82);
+    mResList.reserve(CfRes_getAllocHandle(), 0x82);
 }
 
-// ============================================================
 // Destructor: destroyList() on the node pool (called directly: going through
 // destroy() adds an inline level and swaps clearList's node/cur registers),
 // then the reslist<unsigned short>
 // member's own (inline) teardown. The weak reslist/_reslist_base dtors and
 // vtables this TU owns in retail are compiler-emitted from the ctor.
-// ============================================================
 ResInfoTable::~ResInfoTable() {
     mResList.destroyList();
 }
@@ -905,9 +807,7 @@ void ResInfoTable::initWork() {
     }
 }
 
-// ============================================================
 // CfRes_resetAllEntries (0x7C) - reset entries
-// ============================================================
 void ResInfoTable::resetAllEntries() {
     // Cancel every pending device read and drop the cached base.
     for (int i = 0; i < 0x82; i++) {
@@ -924,9 +824,7 @@ void ResInfoTable::resetAllEntries() {
     }
 }
 
-// ============================================================
 // CfRes_initHighGrid, 80067E78, 80067F10, 80067FE0, 80068078, 80068110, 80068254 - loop over entries
-// ============================================================
 
 // CfRes_initHighGrid (0xC4) - init entries
 // Zeroes the overlapping s16 state words that trail every gridLow record
@@ -1060,9 +958,7 @@ void ResInfoTable::updateFlaggedGrid() {
 
 #pragma dont_inline on  // noinline-ok: retail calls the inline flag helpers of this stretch out of line
 
-// ============================================================
 // CfRes_tickIfFlagged (0xD4) - flag handling
-// ============================================================
 void ResInfoTable::tickIfFlagged() {
     bool f40, f10, flag2;
     flag2 = checkMask(2) != 0;
@@ -1080,9 +976,7 @@ void ResInfoTable::tickIfFlagged() {
     }
 }
 
-// ============================================================
 // Flag tests and grid index helpers
-// ============================================================
 
 ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {
     return &entries[a + b + 0x59];
@@ -1095,9 +989,7 @@ ResInfoEntry* ResInfoTable::getEntryPtrGrid(int a, int b) {
 }
 
 
-// ============================================================
 // CfRes_findGridEntry (0xD0) - search entry
-// ============================================================
 ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, int start, int end) {
     *outIdx = 0;
     *outVal = -1;
@@ -1124,25 +1016,19 @@ ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, i
     return 0;
 }
 
-// ============================================================
 // CfRes_findLowEntryOrMark (0x58)
-// ============================================================
 ResInfoEntry* ResInfoTable::findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal) {
     ResInfoEntry* r = findEntryInRange(id, outIdx, outVal, 0x59, 0x61);
     if (r == 0) orFlags(2);
     return r;
 }
 
-// ============================================================
 // CfRes_findHighEntry (0xC) - wrapper
-// ============================================================
 ResInfoEntry* ResInfoTable::findHighEntry(u32 id, u32* outIdx, u32* outVal) {
     return findEntryInRange(id, outIdx, outVal, 0x61, 0x81);
 }
 
-// ============================================================
 // CfRes_findMidEntry (0x54) - search entries at 0x2D0
-// ============================================================
 ResInfoEntry* ResInfoTable::findMidEntry(u32 id, u32* outIdx) {
     *outIdx = 0;
     if (id != 0) {
@@ -1156,9 +1042,7 @@ ResInfoEntry* ResInfoTable::findMidEntry(u32 id, u32* outIdx) {
     return 0;
 }
 
-// ============================================================
 // CfRes_findHighEntryById (0x64) - search entries at 0x16BC
-// ============================================================
 ResInfoEntry* ResInfoTable::findHighEntryById(u32 id, u32* outIdx, u32* outVal) {
     *outIdx = 0;
     *outVal = -1;
@@ -1195,9 +1079,7 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// ============================================================
 // CfRes_updateGrids (0x244) - update/resolve
-// ============================================================
 // Frame tick for the 0x59..0x80 resource grids. Depending on global flags it
 // either resets the 0x1ED0 counter (param ? 3.0 : 120.0) or decrements it
 // toward 0; then walks both grids, unloading/resetting entries whose state
@@ -1259,9 +1141,7 @@ bool ResInfoTable::updateGrids(bool param) {
     return any;
 }
 
-// ============================================================
 // CfRes_findIdInRange (0x68) - search id in [start, end)
-// ============================================================
 ResInfoEntry* ResInfoTable::findIdInRange(u32 id, int start, int end) {
     int i = findIdIndex(id, start, end);
     // -1 (not found) fails the unsigned <= 0x81 test; a found index must be

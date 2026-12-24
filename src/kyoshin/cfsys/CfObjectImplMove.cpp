@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplMove
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActInput.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -23,7 +20,7 @@
 #include <stdlib.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CQuat.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp" // canonical nw4r warning-string decls
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"

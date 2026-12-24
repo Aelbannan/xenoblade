@@ -14,9 +14,7 @@
 
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"  // canonical extern "C" evalBattleTarget
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 
 // Battle event dispatch table entry for sBattleEventTable (12 bytes each)
 struct BattleTableEntry {

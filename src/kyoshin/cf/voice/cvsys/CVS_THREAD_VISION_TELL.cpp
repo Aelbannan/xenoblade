@@ -8,10 +8,6 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_VISION_TELL.hpp).
-// The handle is-active check is cf::CActorParam::CActorParam_isBattleLocked
-// (vtable +0x2BC), dispatched through the real class.
-//
 #include "kyoshin/cf/object/CActorParam.hpp"
 // Voice-ID tables indexed by mtRand(4)/mtRand(3).
 extern s16 visionTellActiveVoiceIds[4];
@@ -21,7 +17,6 @@ int HpVoice_ValidIter(int iter);
 
 namespace cf {
 
-// us-802abdf8
 // Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,
 // then the object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
@@ -37,7 +32,6 @@ CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf
     return self;
 }
 
-// us-802abed8 (VisionTell_PlaySlot1)
 // Advance/play function for voice slot 1 (slot1).
 void CVS_THREAD_VISION_TELL::playSlot1() {
     mState = static_cast<void (CVS_THREAD::*)()>(
@@ -48,7 +42,6 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     if (handle20 == NULL) return;
     if (this->slot2 == NULL) return;
 
-    // Check if slot 1 voice is still active (virtual dispatch -> r12 chain)
     if (handle20->CActorParam_isBattleLocked() != 0) return;
 
     // Get iterator from slot 2 handle
@@ -67,7 +60,6 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCB;
         break;
     case 6:
-        // Ternary arm order matters: retail emits li 0x76F; bne; li 0xCC.
         voiceId = (HpVoice_CheckPair26(this->slot1, this->slot2) == 0) ? 0xCC : 0x76F;
         break;
     case 7:
@@ -84,8 +76,6 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         return;
     }
 
-    // Get voice pointer from slot 1 handle. Retail re-reads slot1 from
-    // memory here (does not reuse the init-time handle cache).
     cf::CfObjectMove* voicePtr = this->slot1;
 
     // Try to play the selected voice
@@ -94,9 +84,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     }
 }
 
-// us-802ac05c (VisionTell_PlaySlot2)
-// Advance/play function for voice slot 2 (slot2). Retail re-reads
-// self->slot2/slot1 from memory at each use (no long-lived caches).
+// Plays the answer of the second speaker.
 void CVS_THREAD_VISION_TELL::playSlot2() {
     if (IsThreadVoiceActive(this) != 0) {
         return;
@@ -129,10 +117,6 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         return;
     }
 
-    // Iterator inactive: allow only slot-2 states 8 or 10. Retail re-reads
-    // slot2 and re-calls HpVoice_MapSubState for EACH state test (two calls),
-    // so use a short-circuit || (not a cached local) to reproduce the second
-    // lwz + bl pair.
     if (HpVoice_MapSubState(this->slot2) == 8 ||
         HpVoice_MapSubState(this->slot2) == 10) {
         // Random slot-2 voice from the second table.
@@ -143,7 +127,6 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     }
 }
 
-// us-802ac1fc (VisionTell_NotifyComplete)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_VISION_TELL::notifyComplete() {
     if (IsThreadVoiceActive(this) == 0) {
@@ -151,7 +134,6 @@ void CVS_THREAD_VISION_TELL::notifyComplete() {
     }
 }
 
-// us-802ac244 (VisionTell_RemoveVoice)
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
@@ -172,7 +154,6 @@ void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     }
 }
 
-// us-802ac2bc
 int CVS_THREAD_VISION_TELL::GetPriority() {
     return 0x32;
 }

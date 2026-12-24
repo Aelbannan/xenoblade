@@ -107,9 +107,7 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     }
 }
 
-// ============================================================================
 // CtrlMovePC::CtrlMovePC - constructor
-// ============================================================================
 CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
     mStateFunc = 0;
@@ -153,16 +151,14 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 }
 
 
-// ============================================================================
 // resetState - restart the state machine at the approach state.
-// ============================================================================
 void cf::CtrlMovePC::resetState() {
     this->clearMoveFlags();
     mStateFunc = &cf::CtrlMovePC::enterApproach;
     this->releaseWalkNode();
 }
 
-// topTickDispatch - top-level tick: query object, gate on battle state, run the
+// top-level tick: query object, gate on battle state, run the
 // state-machine dispatch loop (0xAC).
 // ============================================================================
 void cf::CtrlMovePC::topTickDispatch() {
@@ -206,9 +202,7 @@ static inline void zeroArr(CtrlMovePC* s) {
 
 
 
-// ============================================================================
 // condFullReset - conditional full reset + task release (0x198)
-// ============================================================================
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
         this->resetState();
@@ -230,9 +224,7 @@ void cf::CtrlMovePC::condFullReset(int flag) {
     }
 }
 
-// ============================================================================
 // resetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
-// ============================================================================
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
     if (mFlags4C & 0x00800000u) {        // rlwinm. bit 8
         this->resetState();
@@ -591,11 +583,9 @@ int cf::CtrlMovePC::updateTop() {
     return 0;
 }
 
-// ============================================================================
 // Walk-stall checks (auto-inlined into updateApproach; dead-stripped).
 // Retail keeps their ptmf constants (tickCounterWrap, flagTransitionReset,
 // updateReposition) between updateTop's and enterApproach's in .data.
-// ============================================================================
 bool cf::CtrlMovePC::checkSlowStall() {
     if (mArr124[0] >= 10) {
         if (!(mFlags4C & 0x40000u) && !(mFlags50 & 0x100u)) {
@@ -1270,9 +1260,7 @@ int cf::CtrlMovePC::updateApproach() {
     return 0;
 }
 
-// ============================================================================
 // facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
-// ============================================================================
 int cf::CtrlMovePC::facingSinCosUpdate() {
     if (mFlags4C & 0x00040000u) {        // rlwinm. bit 13
         mVec90.y = 0.0f;      // 0x94 = 0.0
@@ -1494,11 +1482,9 @@ int cf::CtrlMovePC::steerToGoal() {
     mpDataPtr->setMoveRate(0.0f);
     return 0;
 }
-// ============================================================================
 // updateFollow - state update: scan the other party members for one inside
 // our personal space (within mDistFC of mPos), aim the goal at it, and run
 // the distance-gated flag transitions / steering helper.
-// ============================================================================
 int cf::CtrlMovePC::updateFollow() {
     if ((mFlags4C & 0x1000u) && !(mFlags50 & 0x2u)) {
         ml::CVec3 goal = mVec78;
@@ -1550,11 +1536,9 @@ int cf::CtrlMovePC::updateFollow() {
     mStateFunc = &cf::CtrlMovePC::enterApproach;
     return 0;
 }
-// ============================================================================
 // updateReposition - reposition state update: pick a spot beside the party
 // leader (or in front), steer the candidate toward it, and commit the move
 // (0x9BC bytes). Returns 0 on every path.
-// ============================================================================
 int cf::CtrlMovePC::updateReposition() {
     mFlags4C |= 0x8;
     mpDataPtr->setMoveRate(0.0f);
@@ -1846,9 +1830,7 @@ int cf::CtrlMovePC::tickState() {
     return 0;
 }
 
-// ============================================================================
 // tickCounterWrap - tick counter; on wrap set data flag + transition (0x5C)
-// ============================================================================
 int cf::CtrlMovePC::tickCounterWrap() {
     s16 v = mArr124[1];          // 0x126
     mArr124[1] = (s16)(v + 1);
@@ -1861,9 +1843,7 @@ int cf::CtrlMovePC::tickCounterWrap() {
     return 0;
 }
 
-// ============================================================================
 // flagTransitionReset - flag-driven state transition + counter reset (0xB0)
-// ============================================================================
 int cf::CtrlMovePC::flagTransitionReset() {
     u32 f = mFlags4C;
     if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
@@ -1886,9 +1866,7 @@ int cf::CtrlMovePC::flagTransitionReset() {
     return 0;
 }
 
-// ============================================================================
 // counterFacingUpdate
-// ============================================================================
 int cf::CtrlMovePC::counterFacingUpdate() {
     s16 old = mArr124[15];               // 0x142
     mArr124[15] = (s16)(old + 1);

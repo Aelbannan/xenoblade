@@ -65,14 +65,12 @@ public:
     // slot is loading (mWaitCount 0/1).
     void waitLoad();
     void update();
-    // Memberized from the former free CfScript_LoadScript.
-    // name-guess: LoadScript
     bool LoadScript(const char* name);
 };
 
 typedef void (cf::CfScript::*CfScriptPMF)();
 
-// CfScriptManager - manages an array of up to 3 CfScript objects.
+// Manages an array of up to 3 CfScript objects.
 // The array is embedded at offset 0. Singleton accessed via getInstance().
 class CfScriptManager {
 public:

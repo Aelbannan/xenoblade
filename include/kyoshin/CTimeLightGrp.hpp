@@ -38,5 +38,5 @@ public:
 };
 
 // Retail C-linkage entry points of the group (TU CTimeLightGrp.cpp).
-extern "C" void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light);
-extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp);
+void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light);
+void TimeLightApplyScaledColor(CTimeLightGrp* grp);

@@ -1,7 +1,4 @@
-// cf::CVS_THREAD_BUF: voice thread that plays a short scheduled queue.
-// Retail .text order: create, advanceSlot, advanceIndex, DetachThreadVoice,
-// BufVxFillSchedDesc, GetPriority. The vtable, RTTI and state PMF constants
-// are emitted by the compiler.
+// Voice thread that plays a short queue of lines.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -11,13 +8,6 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
-
-// TU-local helper declarations (moved from CVS_THREAD_BUF.hpp).
-// C-linkage imports (genuine retail C-ABI symbols from sibling voice modules).
-extern "C" {
-    int    RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
-
-}
 
 static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int voiceId) {
     if (handle == NULL) {
@@ -52,7 +42,6 @@ static bool hasNoState2Actor(cf::CActorParam_UnkStruct1* move) {
 
 namespace cf {
 
-// us-802a757c
 // Factory for CVS_THREAD_BUF: build the voice queue for the two owners; a
 // single entry is played directly, otherwise the priority slot is reserved,
 // the thread is placement-constructed in the voice arena with the queued
@@ -90,35 +79,21 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
     return self;
 }
 
-// us-802a76d8
-// Advance the current voice slot: install advanceIndex, then if the current
-// slot's voice is idle try to play the slot's recorded voice ID; otherwise
-// (no handle / still active / play rejected) restart via the playback virtual.
+// Plays the line of the current slot. Goes on without it when the slot is empty,
+// its actor cannot speak, or the request is refused.
 void CVS_THREAD_BUF::advanceSlot() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
 
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
-    if (handle == NULL) {
-        goto restart;
+    if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
+        cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
+        if (TryRequestVoice(this, vp, this->slotIds[this->currentSlotIndex]) != 0) {
+            return;
+        }
     }
-    // If the voice is still strongly active, do not push another line.
-    if (handle->CActorParam_isBattleLocked() != 0) {
-        goto restart;
-    }
-
-    // Voice not active -- try to play the slot's recorded voice ID.
-    handle = this->slotHandles[this->currentSlotIndex];
-    cf::CfObjectMove* vp = handle;
-    if (TryRequestVoice(this, vp, this->slotIds[this->currentSlotIndex]) == 0) {
-        goto restart;
-    }
-    return;
-
-restart:
     this->PlayThreadVoice();
 }
 
-// us-802a7794
 // Advance the slot index; when it passes the slot limit, restart the thread,
 // otherwise go back to advanceSlot.
 void CVS_THREAD_BUF::advanceIndex() {
@@ -135,7 +110,6 @@ void CVS_THREAD_BUF::advanceIndex() {
     }
 }
 
-// us-802a7814 (BufVxRemoveVoice)
 // Detach a voice: run the base detach, then clear each slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -151,17 +125,14 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
         if (vp == voice) {
             p->slotHandles[0] = NULL;
         }
-        // Walk one word per iteration (reproduces retail's cursor register).
         p = (CVS_THREAD_BUF*)((u8*)p + 4);
     }
 }
 
 } // namespace cf
 
-// us-802a78a8
-// Build the short scheduled voice queue from the two owner actors and the
-// battle-move record: gate on both owners being active, map their sub-states
-// to voice-iterator values, and append up to three (handle, voice-id) pairs.
+// Fills the queue with up to three lines of the two actors for a battle move. Fails
+// when one of them cannot speak.
 int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
                        UNKTYPE* arg) {
     if ((owner1->unk64 & 2) == 0) {
@@ -270,7 +241,6 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
 
 namespace cf {
 
-// us-802a7f5c (BufVxAllocSize)
 int CVS_THREAD_BUF::GetPriority() {
     return 0x104;
 }

@@ -69,7 +69,7 @@ void CTaskGameEff::Move() {
     }
 }
 
-// setEffectEnabled: toggle the effect singleton's visibility. Non-zero `enable`
+// Toggle the effect singleton's visibility. Non-zero `enable`
 // uses the default effect time constant (lbl_eu_80665D94) and sets bit 0x2 of
 // field_0x68; zero uses the per-instance field_0x6C time and clears the bit.
 void setEffectEnabled(u32 enable) {
@@ -107,7 +107,7 @@ void CTaskGameEff::cbRenderBefore(CScn* scene) {
 
 void noopGameEffTask() {}
 
-// createGameEffTask: allocate a CTaskGameEff (0x94) from work memory, construct it
+// Allocate a CTaskGameEff (0x94) from work memory, construct it
 // with `scene`, register it under `parent`, then spin up the after-task factory
 // under the scene root process. Returns the new task (or null if the allocation
 // failed; Regist still runs on the null pointer - retail behaviour, same as the
@@ -119,11 +119,11 @@ CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
     return task;
 }
 
-// attachEffectById: resolve an effect object by id and attach it to the battle
+// Resolve an effect object by id and attach it to the battle
 // host's +0x3E9C container. mode selects the resolver: 1 = the host
 // container's vtable slot 0x220, 2 = createBattleActor, otherwise createNpcActor.
 // The attach target is the caller's +0x3E9C container (or null itself).
-extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
+cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
         obj = host->CfObjectMove_loadResourceById(id);
@@ -139,7 +139,7 @@ extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfOb
     return obj;
 }
 
-// bindIndexedEffect: resolve an effect by table index off the game-manager instance,
+// Resolve an effect by table index off the game-manager instance,
 // dynamic-cast it to the base effect type, attach it to `manager`, and copy the
 // manager's 0x304 data block. Returns the resolved effect (or 0).
 void* bindIndexedEffect(int index, void* manager) {
@@ -175,7 +175,7 @@ void CTaskGameEff::CEffRenderHighPrio::cbRenderBefore(CScn* scene) {
     CViewRoot::updateViewRoot();
 }
 
-// registerEffScene: register `scene` with the effect task - push it onto the
+// Register `scene` with the effect task - push it onto the
 // scene list (inlined reslist push_back incl. setItem's guarded item store)
 // and attach the task's three render callbacks to the scene.
 // The inlined setItem try-block SP store targets 0x1c(r31).
@@ -189,7 +189,7 @@ void registerEffScene(CScn* scene) {
     }
 }
 
-// unregisterEffectScene: find the list entry for `scene`, detach the task's
+// Find the list entry for `scene`, detach the task's
 // render callbacks from it, then unlink the entry.
 void unregisterEffectScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;

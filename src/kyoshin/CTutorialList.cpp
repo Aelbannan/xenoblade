@@ -684,7 +684,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 // voice-idle virtual (CActorParam_isBattleLocked, +0x2BC), the battle-state mapping and a 0xA0
 // handle-buffer allocation, then play voice 0xDD2 through the embedded
 // +0x3E9C sub-object. Always returns 0.
-extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* handle) {
     if ((handle->unk64 & 0x2) == 0) return 0;
     if (handle->CActorParam_isBattleLocked() != 0) return 0;
     if (HpVoice_MapSubState(handle) != 5) return 0;

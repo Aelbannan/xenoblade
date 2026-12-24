@@ -5,14 +5,7 @@
 
 namespace cf {
 
-/**
- * cf::CVS_THREAD_HP - voice thread for HP-change audio events.
- *
- * Retail __vt__Q22cf13CVS_THREAD_HP = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0xD2), IsReleasable,
- * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
- * Object size: 0x28.
- */
+// Voice thread for the lines about a change of HP.
 class CVS_THREAD_HP : public CVS_THREAD {
 public:
     CVS_THREAD_HP(cf::CfObjectActor* handle, int voiceId)

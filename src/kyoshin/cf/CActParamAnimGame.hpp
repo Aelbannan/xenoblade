@@ -8,8 +8,8 @@
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 #include "monolib/coli/CColiNode.hpp"
 
 namespace cf {

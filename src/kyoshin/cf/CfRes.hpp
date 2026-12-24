@@ -14,10 +14,11 @@ ResInfoTable* CfRes_getInstanceField();
 class CFileHandle;
 class IWorkEvent;
 
-extern "C" CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event);
+CFileHandle* CfRes_readCommonArchive(void* buffer, const char* path, IWorkEvent* event);
 
 class CScn;
 u32 CfRes_getHeapHandle();
+u32 CfRes_getAllocHandle();
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
 
@@ -85,25 +86,6 @@ struct CfResSlot {
     int incRefCount();
     int decRefCount();
     int incField8();
-};
-
-// 0x10-byte name-keyed table record walked by CfRes_lookupNameByType: the +0x00 word
-// is a relative offset from the table base (the result pointer), +0x04 is
-// the value written to *out, and +0x08 is the 8-byte name string hashed by
-// Tok_ParseFile (bits 27-31 of the hash select the record).
-struct CfResNameEntry {
-    u32 field_00;   // 0x00 - relative offset
-    u32 field_04;   // 0x04 - value
-    char name[8];   // 0x08 - name string
-};
-
-// Table container read by CfRes_lookupNameByType: entry count at +0x08, the entry
-// array at +0x10.
-struct CfResNameTable {
-    u8 _00[0x8];
-    u32 field_08;                  // 0x08 - entry count
-    u8 _0C[4];                     // 0x0C
-    CfResNameEntry entries[1];     // 0x10 - entry array (count varies)
 };
 
 class CEventFile;
@@ -232,8 +214,9 @@ cf::CfRes* CfRes_getInstance();
 // Map-archive record helpers (defined in CfRes.cpp; used by CfObjectMap).
 struct CfResNameRec;
 int CfRes_getNameRecCount(CfResNameRec* rec);
-char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10);
-void CfRes_delegateOp2(void* a, void* b, void* c);
+char* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outFieldC, u32* outField10);
+struct CtrlRemoteBuf;
+void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg);
 int CfRes_tryResolveLink(int a, int b, int c);
 int CfRes_tryResolveSlotF4(int a, int b, int c);
 int CfRes_tryResolveSlot130(int a, int b, int c, int d);
@@ -252,31 +235,20 @@ ResInfoEntry* CfRes_getInstPtr170();
 ResInfoEntry* CfRes_getInstPtr224();
 ResInfoEntry* CfRes_getInstPtr29C();
 
-// String-keyed record: 4-byte key string at +0 (compared via strcmp against
-// gResKeyDap1, e.g. "DAP1") with a count word at +4.
-struct CfResNameRec {
-    char mKey[4];   // 0x00 - inline key string
-    int mCount;     // 0x04
-};
-
-// 16-byte records of the name-keyed table walked by CfRes_lookupStrTable: the +0x10
-// word is a relative offset from the table base, the +0x18 string resolves
-// through Tok_GetPrefix.
-struct CfResStrTableRec {
-    u8 _00[0x10];
-    u32 mRelOffset;   // 0x10 - relative offset from the table base
-    u8 _14[4];      // 0x14 - 0x17
-    char str[4];    // 0x18 - name string
-};
-
-// 0x18-stride record of the entry table walked by CfRes_extType: field_08 is
-// a path offset relative to the table base, +0xC/+0x10 are output words.
+// "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {
-    u8 _00[8];
-    u32 field_08;
+    u32 field_00;
+    u32 field_04;
+    u32 field_08;   // offset of the path from the start of the archive
     u32 field_0C;
     u32 field_10;
     u32 field_14;
+};
+
+struct CfResNameRec {
+    char mKey[4];          // 0x00 - "DAP1"
+    int mCount;            // 0x04
+    CfResExtRec mRecs[1];  // 0x08 - mCount of them
 };
 
 // Name-key string pointer (in .sdata; points at "DAP1" etc.).
@@ -304,10 +276,10 @@ extern "C" long __ptmf_test(void* ptmf);
 
 
 
-// CfRes_setTblHandle (0x8006415C): table-entry handle registration/refcount bump.
+// table-entry handle registration/refcount bump.
 void CfRes_setTblHandle(int a, int b);
 
-// CfRes_rolloverResFields (0x80063C64): per-entry field_04/field_08 leftover rollover.
+// per-entry field_04/field_08 leftover rollover.
 void CfRes_rolloverResFields();
 
 // C++ virtual thunk dispatching the +0x2C sub-object's m02 (retail returns
@@ -322,7 +294,7 @@ void CfRes_rolloverResFields();
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
 int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
-int CfRes_lookupNameByType(int a, int b, int* out);
+u8* CfRes_lookupNameByType(void* archive, int type, u32* out);
 
 
 // vtable +0x38 dispatch over the resource-entry lookup object (cf::IResInfo::onLoaded at +0x38).

@@ -26,36 +26,36 @@ CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript
 ml::FixStr<64> CfScriptManager::sPathBuffer(CfScriptManager::spDirPointer);
 
 #pragma dont_inline on  // noinline-ok: retail calls the slot members and the name assignment out of line up to CfScript_MakeName, and inlines them after it
-// CfScript_InitPath - initializer for path string
+// Initializer for path string
 void CfScript_InitPath(int) {
     CfScriptManager::sPathBuffer = CfScriptManager::spDirPointer;
 }
 
-// CfScript_InitMgr - get singleton and init
+// Get singleton and init
 void CfScript_InitMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->init();
 }
 
-// CfScript_UpdateMgr - get singleton and call func_800694B0
+// Get singleton and call func_800694B0
 void CfScript_UpdateMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->updateScript();
 }
 
-// CfScript_ResetMgr - get singleton and call func_8006953C
+// Get singleton and call func_8006953C
 void CfScript_ResetMgr() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->resetScripts();
 }
 
-// CfScript_LoadSlot0 - get singleton and load slot 0
+// Get singleton and load slot 0
 bool CfScript_LoadSlot0(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     return mgr->loadSlotZero(name);
 }
 
-// CfScript_LoadSlot1 - get singleton and call CfScript_PutSlot1 (free function: loads
+// Get singleton and call CfScript_PutSlot1 (free function: loads
 // slot 1 by offsetting the singleton base, mirroring the retail split where
 // slot 1 has no member thunk).
 bool CfScript_LoadSlot1(const char* name) {
@@ -63,60 +63,60 @@ bool CfScript_LoadSlot1(const char* name) {
     return mgr->CfScript_PutSlot1(name);
 }
 
-// CfScript_LoadSlot2 - get singleton and call CfScript_PutSlot2
+// Get singleton and call CfScript_PutSlot2
 bool CfScript_LoadSlot2(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     return mgr->CfScript_PutSlot2(name);
 }
 
-// CfScript_FlagSlot0 - get singleton and call CfScript_SetFlag0
+// Get singleton and call CfScript_SetFlag0
 void CfScript_FlagSlot0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag0();
 }
 
-// CfScript_FlagSlot1 - get singleton and call CfScript_SetFlag1
+// Get singleton and call CfScript_SetFlag1
 void CfScript_FlagSlot1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag1();
 }
 
-// CfScript_FlagSlot2 - get singleton and call CfScript_SetFlag2
+// Get singleton and call CfScript_SetFlag2
 void CfScript_FlagSlot2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SetFlag2();
 }
 
-// CfScript_SleepReq2 - get singleton and call CfScript_SleepSlot2
+// Get singleton and call CfScript_SleepSlot2
 void CfScript_SleepReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_SleepSlot2();
 }
 
-// CfScript_ClearReq0 - get singleton and call CfScript_ClearSlot0
+// Get singleton and call CfScript_ClearSlot0
 void CfScript_ClearReq0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot0();
 }
 
-// CfScript_ClearReq1 - get singleton and call CfScript_ClearSlot1
+// Get singleton and call CfScript_ClearSlot1
 void CfScript_ClearReq1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot1();
 }
 
-// CfScript_ClearReq2 - get singleton and call CfScript_ClearSlot2
+// Get singleton and call CfScript_ClearSlot2
 void CfScript_ClearReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     mgr->CfScript_ClearSlot2();
 }
 
-// CfScript_TestMask - get singleton and call CfScriptManager::TestFlags
+// Get singleton and call CfScriptManager::TestFlags
 u32 CfScript_TestMask(int mask) {
     return CfScriptManager::getInstance()->TestFlags(2, mask);
 }
 
-// CfScript_MakeName - format or copy string based on condition
+// Format or copy string based on condition
 void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* name) {
     if (name != nullptr) {
         *dest = name;
@@ -127,7 +127,7 @@ void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* 
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// CfScript::LoadScript - main script loading function
+// Main script loading function
 bool CfScript::LoadScript(const char* name) {
     ml::FixStr<128> path(false);
 
@@ -196,7 +196,7 @@ bool CfScript::LoadScript(const char* name) {
     this->mFlags = this->mFlags & ~0x3B;
     this->mFlags = this->mFlags & ~0x09;
 
-    CFileHandle* handle = CfRes_readCommonArchive((mtl::ALLOC_HANDLE)this->mVmContext, path.mString, this);
+    CFileHandle* handle = CfRes_readCommonArchive(this->mVmContext, path.mString, this);
     this->mFileHandle = handle;
     // Bool survives the name-store calls in a saved register (retail:
     // neg/or/srwi. r27, then `beq` on the same bits).
@@ -210,7 +210,6 @@ bool CfScript::LoadScript(const char* name) {
     return loaded;
 }
 
-// CfScript::waitLoad
 void CfScript::waitLoad() {
     if ((mFlags & 0x2) && (mFlags & 0x4)) {
         // If the VM thread is not yet running, link + start it.
@@ -224,12 +223,11 @@ void CfScript::waitLoad() {
     }
 }
 
-// CfScript::update
 void CfScript::update() {
     mFlags |= 0x20;
 }
 
-// CfScript::OnFileEvent - completion of an async file read.  This is the
+// Completion of an async file read.  This is the
 // IWorkEvent virtual override; MWCC emits the vtable slot and the RTTI for
 // the class from the real member declaration in CfScript.hpp.
 bool CfScript::OnFileEvent(::CEventFile* event) {
@@ -243,7 +241,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
             mNameLen = strlen(tmp.mString);
             strcpy(mName, tmp.mString);
         } else {
-            // Failed/other event: look for fallback names, mark "ready".
+            // Removes a voice that goes away from the slots.
             const char* path = event->mName;
             if (strstr(path, cf::CfScriptManager::spDirPointer) != nullptr &&
                 strstr(path, "am.sb") == nullptr) {

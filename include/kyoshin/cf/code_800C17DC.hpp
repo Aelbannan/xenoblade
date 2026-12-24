@@ -77,17 +77,10 @@ struct TextKeyword {
 // this six-entry table maps scenario keyword strings to CmTextTable set ids.
 extern TextKeyword sCmTextKeywords[6];
 
-// cf cue-script decoder routines (this TU).  Retail symbols are unmangled C
-// names, so the declarations use C linkage and the definitions in the TU
-// below are written without a redundant extern "C".
-// name-guess: the CmText_* names are behavioural names for flat symbols in
-// config/{us,eu,jp}/symbols.txt (0x800C2224/2460/2578/270C in US); no original
-// source spelling or C++ mangling survives, so the roles come from their bodies.
-extern "C" {
+// Cue-script parser (names are guesses).
 int CmText_DecodeSjisChar(const char* str, int* type, int* len);
-int CmText_SplitLineIntoWords(char* str, char** out, int maxLen);  // name-guess: splits a cue-script line into word-start pointers (see TU)
+int CmText_SplitLineIntoWords(char* str, char** out, int maxLen); // out: start of each word
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
-void CmText_RegisterCallback(void (*callback)(void), u8 flag);
-}
+extern "C" void CmText_RegisterCallback(void (*callback)(void), u8 flag);
 // Debug text print (x, y, format, ...), empty in retail.
 void CmText_VariadicNoop(...);

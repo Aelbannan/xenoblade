@@ -1,8 +1,5 @@
-// cf::CVS_THREAD_BATTLE_END: voice thread for battle-end audio sequences.
-// A voice-slot state machine that cycles through character-voice lines.
-// Retail .text order: create, initSlots, playVoice, advanceSlot,
-// DetachThreadVoice, GetPriority. The vtable, RTTI and state PMF constants
-// are emitted by the compiler.
+// Voice thread for the lines after a battle: the party members speak one after the
+// other.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
@@ -10,9 +7,6 @@
 #include "monolib/math/Random.hpp"
 #include <cstring>
 
-// TU-local helper declarations (moved from CVS_THREAD_BATTLE_END.hpp).
-// Voice-ID tables defined at the end of this TU (name-guess markers are
-// attached to the definitions).
 extern u32 BattleEndVoiceIds[];
 extern u32 BattleEndAltVoiceIds[];
 extern u32 BattleEndForcedVoiceIdsA[2];
@@ -24,11 +18,7 @@ extern u32 BattleEndForcedVoiceIdsB[2];
 
 namespace cf {
 
-// us-802a6fa4
-// Factory for CVS_THREAD_BATTLE_END: reserve the priority slot, then
-// placement-construct the thread in the voice arena (the inline ctor seeds
-// the slot array and picks a random scan direction) and install the first
-// voice-event handler.
+// Creates the thread unless a voice with a higher priority is playing.
 CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
     if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
         return NULL;
@@ -45,7 +35,17 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
     return self;
 }
 
-// us-802a70b0 (func_802A497C)
+// name-guess
+static inline bool isAnyActorLocked() {
+    reslist<cf::CfObject*>* list = getListB28();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        if (static_cast<cf::CfObjectActor*>(*it)->CActorParam_isBattleLocked() != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // (Re)initialise the thread: seed the slot array, pick a random starting
 // slot, and set the active flag based on whether any listed voice is live.
 void CVS_THREAD_BATTLE_END::initSlots() {
@@ -62,26 +62,13 @@ void CVS_THREAD_BATTLE_END::initSlots() {
     this->activeIndex = rnd;
     this->startIndex = rnd;
 
-    // Flag value never crosses a call site (constants assigned after the
-    // calls), so MWCC keeps it in r0 and converges both paths onto one stb.
-    // Scan written as the fall-through of a ==0 test to match retail layout.
     u8 live = this->forced;
     if (live == 0) {
-        // No forced direction: scan the manager's voice list for a live one.
-        reslist<cf::CfObject*>* list = getListB28();
-        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            if (static_cast<cf::CfObjectActor*>(*it)->CActorParam_isBattleLocked() != 0) {
-                live = 1;
-                goto store;
-            }
-        }
-        live = 0;
+        live = isAnyActorLocked();
     }
-store:
     this->activeVoice = live;
 }
 
-// us-802a71ac (func_802A4A78)
 // Play/advance the battle-end voice.  When the counter is not at the limit,
 // pick a random ending line; otherwise gate on the thread sub-state (via
 // HpVoice_MapSubState mode) and play the appropriate variant ID.
@@ -95,9 +82,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
 
     int voiceId;
     if (this->activeIndex == this->startIndex) {
-        // Counter at limit: choose a battle-end variant line by sub-state.
-        // Each side carries its own request tail (retail emits the
-        // slot-fetch/TryRequestVoice/PlayThreadVoice sequence twice).
+        // After the last member: a closing line that depends on the speaker.
         cf::CfObjectActor* h = this->slots[this->activeIndex];
         if (this->slotCount == 1 && HpVoice_MapSubState(h) == 1) {
             if (ml::math::mtRand(100) < 0x1e) {
@@ -138,7 +123,6 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     }
 }
 
-// us-802a7438 (EndVoice_AdvanceSlot)
 // Advance the active-slot counter (up or down depending on reverseDirection).
 // When the counter reaches startIndex, fire the end virtual; otherwise the
 // init triple is re-copied into the base fields.
@@ -158,9 +142,6 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
     }
 
     if (this->activeIndex != this->startIndex) {
-        // Pointer increment reproduces the lwzu/spread load-with-update.
-        // v0 declared first so MWCC colours the lwzu destination into r3
-        // and the base pointer into r4, matching retail.
         mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
     } else {
         // Advance/process virtual (vtable offset 8 = PlayThreadVoice), not the
@@ -169,7 +150,6 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
     }
 }
 
-// us-802a74fc (EndVoice_RemoveVoice)
 // Detach a voice: run the base detach, then clear every slot whose owner's
 // embedded CCharVoice matches the one being freed.
 void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
@@ -184,12 +164,10 @@ void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
         if (vp == voice) {
             p->slots[0] = NULL;
         }
-        // Walk one word per iteration (reproduces retail's cursor register).
         p = (CVS_THREAD_BATTLE_END*)((u8*)p + 4);
     }
 }
 
-// us-802a7574 (EndVoice_AllocSize)
 int CVS_THREAD_BATTLE_END::GetPriority() {
     return 0x46;
 }

@@ -8,7 +8,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 // dispatchItemLoad / testActorStatus: single unified decls on the owner header.
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
@@ -37,7 +37,7 @@ cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
 
 namespace cf {
 
-// us-800ae154. The CfResReloadImpl child is handed the CfObjectMove
+// The CfResReloadImpl child is handed the CfObjectMove
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : field_0x45c0(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
@@ -45,7 +45,7 @@ CfObjectEne::CfObjectEne()
 }
 
 
-// us-800ae320: releases the enemy-gimmick binding (retail calls the getter
+// Releases the enemy-gimmick binding (retail calls the getter
 // twice) and the move targets; the base destructors follow inline.
 CfObjectEne::~CfObjectEne() {
     if (getUnk80664658() != 0) {
@@ -57,7 +57,7 @@ CfObjectEne::~CfObjectEne() {
 } // namespace cf
 
 
-// us-800ae3f8: slot 0x58 (initialise). Runs the CfObjectModel step, enables
+// Slot 0x58 (initialise). Runs the CfObjectModel step, enables
 // the point, raises three actor flags and seeds the +0x44A8 collision region.
 int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
     CfObjectModel::CfObject_initialize(impl);
@@ -76,7 +76,7 @@ int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
 // Level-table column names; CObjectParam_UnkVirtualFunc4 patches the digit at
 // [3] of both with the enemy's level-set letter before the lookups.
 
-// us-800ae4a0: CfObjectEne::updateEnemyBattleState (retail Fv; this in r3). Probes
+// CfObjectEne::updateEnemyBattleState. Probes
 // the +0x4 sub-object's actor id (vtable +0x30 first word) against
 // testActorStatus masks 0x803/0xE; on the clean path runs the +0x8 CBattleState
 // subobject slot +0x14 when isBattleStatusActive(&+0x8, 0x35) is clear, else runs
@@ -124,7 +124,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
 
 
 
-// us-800ae674: CfObjectEne::loadEnemyParams (retail Fv; this in r3). Full
+// CfObjectEne::loadEnemyParams. Full
 // enemy-parameter setup from two bdat tables. The row id (+0x3F28) is
 // RE-LOADED before every column read (the bdat calls may modify it - retail
 // emits one lhz per call), so it is never cached in a local.
@@ -340,7 +340,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc98(const cf::CActorParam_UnkStru
 
 
 
-// us-800af534: CfObjectEne::initEnemyBdatParams (retail Fv; this in r3). Resets
+// CfObjectEne::initEnemyBdatParams. Resets
 // the bdat manager, reads the enemy bdat column value (getFP on the
 // +0x3F14 name, row id at +0x3F28), multiplies it by the vtable +0xF0
 // result and the 0x806669B0 scale, feeds the vtable +0xD4 slot, runs the
@@ -362,7 +362,7 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 
 
 
-// us-800af614: CfObjectEne::CActorParam_UnkVirtualFunc166 (retail Fv; this
+// CfObjectEne::CActorParam_UnkVirtualFunc166 (retail Fv; this
 // in r3). Arts-set loader: reloads the bdat manager, reads the enemy bdat
 // information table, writes the eight arts-slot ids (columns 0x1A7..0x1D1,
 // step 6) through the primary vtable slot +0x27C arts-set, then for each
@@ -453,7 +453,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
 }
 
 
-// us-800afd5c: CfObjectEne::CActorParam_UnkVirtualFunc167 (retail Fv; this
+// CfObjectEne::CActorParam_UnkVirtualFunc167 (retail Fv; this
 // in r3). Attack-set loader: reloads the bdat manager, reads the enemy bdat
 // table (getFP on +0x3F14 / row +0x3F28), writes the six attack-slot ids
 // (columns 0x2A7/0x2AC/0x2B1, the last three zeroed) through the primary
@@ -510,7 +510,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
 
 
 
-// us-800b00b0: bdat lookup helper. Reads the u16 row id at self+0x456C
+// Bdat lookup helper. Reads the u16 row id at self+0x456C
 // (shifted right 4) and looks up the column value in the BDAT table returned
 // by getGlobalPtr6409C. The cell is returned as a union by value: callers store
 // r3 to an expression temporary and read the narrow column from it.
@@ -522,7 +522,7 @@ BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
 
 
 
-// us-800b00f8: bdat lookup helper (`this` is unused; the table is the
+// Bdat lookup helper (`this` is unused; the table is the
 // getGlobalWord640A4 result).
 BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
     return getBdatStringColumnValue((u8*)cf::CfGameManager::getGlobalWord640A4(), col, index);
@@ -530,7 +530,7 @@ BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 
 
 
-// us-800b013c: enemy drop/reward application. Guard chain (flag bit
+// Enemy drop/reward application. Guard chain (flag bit
 // 0x100000, shared gmGameFlags bits 0xAFA40000, +0x3F60 target bit 8,
 // primary vtable +0x2BC, CBattleManager party-count range and mode words)
 // then scans the enemy bdat rows [Bdat_GetRowBase_B41C, +Bdat_GetMaxRow_B1EC) for the

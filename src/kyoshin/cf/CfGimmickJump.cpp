@@ -9,9 +9,7 @@
 #include "monolib/scn/CScn.hpp"
 #include <nw4r/math.h>
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
-// ---------------------------------------------------------------------------
 extern "C" {
 }
 void CfGimmick_SetGlobalFlagC0002();

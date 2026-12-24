@@ -139,9 +139,8 @@ void awardAffinity() {
 }
 
 
-// Count valid items/quests: iterates IDs 0-299, checks validity via
-// isCollepediaId and CtrlRemote_TouchBitByArg, returns the count of valid entries
-// Retail symbol is unmangled; declared extern "C" in CfGameManager.hpp
+// Write the voice id (0..9999) as four digits into the file name, around the separator
+// at index 2.
 s32 countCollepedia() {
     int count;
     int i;

@@ -179,9 +179,7 @@ struct CtrlActRotFrame {
 // getArtsGaugeMax, CArtsSet.hpp; no local pad.)
 
 
-// ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).

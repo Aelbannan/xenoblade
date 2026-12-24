@@ -66,4 +66,4 @@ public:
     void startFileLoad(const char* path);
 }; // size: 0xC8
 
-extern "C" void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src);
+void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src);

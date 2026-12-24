@@ -15,9 +15,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 
-// cf::CVS_THREAD::CVS_THREAD (0x802A61B4): vptr, clear the node link and
-// the voice target, then draw a fresh voice-event id. The id helper keeps
-// the low 16 bits of its argument; retail passes `this` straight through.
+// Clears the node link and the voice target and draws a new voice event id.
 cf::CVS_THREAD::CVS_THREAD() {
     mNext = 0;
     mTarget = 0;
@@ -116,8 +114,7 @@ void StopThreadVoice(cf::CVS_THREAD* thread) {
     stopVoice(thread);
 }
 
-// Stop the thread's voice handle via the sound system call (ported from the
-// ctx draft; gives this TU its .text anchor for the retail symbol).
+// Stops the voice of a thread.
 void releaseThreadVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
         ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();

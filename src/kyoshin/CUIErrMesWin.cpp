@@ -13,7 +13,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <revolution/gx/GXPixel.h>
 
-// us-802b7310 - reset an error-message record, then hand the embedded
+// Reset an error-message record, then hand the embedded
 // sub-object to ErrWin_ClearSubIfActive.
 void CErrMesEntry::clear() {
     field_0 = 0;
@@ -22,7 +22,7 @@ void CErrMesEntry::clear() {
     sub.clearSubIfActive();
 }
 
-// us-802b7328 - forward the record's sub-object to ErrWin_UpdateSub_515C,
+// Forward the record's sub-object to ErrWin_UpdateSub_515C,
 // passing 1 if the record is marked active (byte 8) in state 2 (word 4), else 0.
 void CErrMesEntry::refreshSub() {
     int flag = 0;
@@ -31,7 +31,7 @@ void CErrMesEntry::refreshSub() {
     }
     sub.Win_UpdateSub(flag);
 }
-// ErrWin_RegEntryS1_48E4 (us-802b7354) - (re)register an error-message entry against
+// (re)register an error-message entry against
 // `owner`: keep the record untouched when it is already registered for the
 // same owner word; otherwise store the owner word, mark the record active and
 // snapshot the battle-active bit. On a fresh registration dispatch 0x29 (or
@@ -55,7 +55,7 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
         }
     }
 }
-// ErrWin_RegEntryS2_4968 (us-802b73d8) - register an error-message entry against
+// Register an error-message entry against
 // `owner` in state 2 (mirror of ErrWin_RegEntryS1_48E4's state-1 logic). On a fresh
 // registration, snapshot the battle-active bit and dispatch 0x27 (or 0x11
 // when the actor's battle counter is below 4) with the owner's +0x3E9C
@@ -91,7 +91,7 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
         }
     }
 }
-// ErrWin_RegEntryS3_4A68 (us-802b74d8) - register an error-message entry against
+// Register an error-message entry against
 // `owner` in state 3 (mirror of ErrWin_RegEntryS1_48E4's state-1 logic). On a fresh
 // registration, snapshot the battle-active bit; when battle is active dispatch
 // 0x28 (or 0x12 when the actor's battle counter is below 4) with the owner's
@@ -130,7 +130,7 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     }
 }
 
-// ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then
+// Reset an error-message record, then
 // clear the embedded sub-object.
 void CErrMesEntry::resetRecord() {
     CErrMesEntry* entry = this;
@@ -144,7 +144,7 @@ void CErrMesEntry::resetRecord() {
 CUIErrMesWin::CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
     : mScene(scene), mSysWin(0), field_0x9C(0), field_0x9E(msgId), field_0xA0(kind) {}
 
-// CUIErrMesWin::~CUIErrMesWin (us-802b769c) - destroy the embedded CSysWin,
+// Destroy the embedded CSysWin,
 // then the CProcess base (CTTask's empty dtor inlines down to CProcess), then
 // conditional operator delete when the deleting flag is set.
 CUIErrMesWin::~CUIErrMesWin() {}
@@ -161,14 +161,14 @@ void (CUIErrMesWin::*CUIErrMesWin::sStateFuncs[7])() = {
     &CUIErrMesWin::close,
 };
 
-// CUIErrMesWin::Init (us-802b770c) - attach the render callback, then build
+// Attach the render callback, then build
 // the embedded system window layout via its vtable slot 34 (+0x88).
 void CUIErrMesWin::Init() {
     mScene->addRenderCB(this, 0xd, 1);
     mSysWin.loadSystemArc();
 }
 
-// CUIErrMesWin::Term (us-802b7768) - detach the render callback, release the
+// Detach the render callback, release the
 // system window, and clear the global active flag.
 void CUIErrMesWin::Term() {
     mScene->removeRenderCB(this);
@@ -183,7 +183,7 @@ void CUIErrMesWin::Move() {
     mSysWin.dispatchPhase();
 }
 
-// CUIErrMesWin::cbRenderBefore (us-802b7804) - disable Z testing and draw
+// Disable Z testing and draw
 // the embedded system window with a layout DrawInfo.
 
 void CUIErrMesWin::cbRenderBefore(CScn*) {
@@ -193,7 +193,7 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
     mSysWin.drawLayout(&drawInfo);
 }
 
-// ErrWin_Create (us-802b7864) - CUIErrMesWin singleton creator. Returns 0 when the window already
+// CUIErrMesWin singleton creator. Returns 0 when the window already
 // exists; otherwise allocates the 0xA4-byte window on the work heap, runs the
 // (inlined) constructor and registers it under `parent`. Regist is called even
 // when the allocation failed, matching retail.
@@ -210,7 +210,7 @@ CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
 
 void CUIErrMesWin::setState1() { field_0x9C = 1; }
 
-// ErrWin_MarkReady_4F00 (us-802b7970) - once the embedded CSysWin is ready, mark the
+// Once the embedded CSysWin is ready, mark the
 // window state byte as "ready" (2).
 void CUIErrMesWin::markReady() {
     CUIErrMesWin* win = this;
@@ -219,7 +219,7 @@ void CUIErrMesWin::markReady() {
     }
 }
 
-// ErrWin_LoadText_4F40 (us-802b79b0) - load the error message text for field_0x9E
+// Load the error message text for field_0x9E
 // from the string pool, hand it to the embedded CSysWin with the window kind
 // from field_0xA0, open it and advance the state byte to 3.
 void CUIErrMesWin::loadText() {
@@ -231,7 +231,7 @@ void CUIErrMesWin::loadText() {
     win->field_0x9C = 3;
 }
 
-// ErrWin_MarkActive4_4FA8 (us-802b7a18) - once the embedded CSysWin is active, mark the
+// Once the embedded CSysWin is active, mark the
 // window state byte as "active" (4).
 void CUIErrMesWin::markActive4() {
     CUIErrMesWin* win = this;
@@ -240,7 +240,7 @@ void CUIErrMesWin::markActive4() {
     }
 }
 
-// ErrWin_OnConfirm_4FE8 (us-802b7a58) - on a confirm press (A on Wii pads / X on the
+// On a confirm press (A on Wii pads / X on the
 // classic controller mask when isClassicController reports classic), close the
 // embedded CSysWin and advance the state byte to 5.
 void CUIErrMesWin::onConfirm() {

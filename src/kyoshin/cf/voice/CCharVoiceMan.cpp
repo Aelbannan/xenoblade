@@ -34,9 +34,8 @@
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
-// include chain; C++ linkage mangles to the retail names).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -72,10 +71,7 @@ namespace cf{
 }
 
 cf::CCharVoiceMan* spCharVoiceMan; // CCharVoiceMan singleton
-// typed .sbss second word (replaces the old sbss byte filler)
 u32 sVoiceEventIdCounter; // global character-voice counter
-
-// C++-mangled findObjectById__Fi (actor-id -> action source).
 
 // Allocate the 0x234-byte CCharVoiceMan and store it as the singleton.
 void CCharVoiceMan_CreateSingleton() {
@@ -117,8 +113,6 @@ void CCharVoiceMan_FlushAll() {
     spCharVoiceMan->mPendingActorId = 0;
     spCharVoiceMan->mPendingActionId = 0;
 }
-// Battle-gauge gate check (defined below); forward-declared for CCharVoiceMan_Tick.
-// Retail references this helper by its bare unmangled symbol (C linkage).
 int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man);
 
 // Link node at the tail of m's voice list (Tick's form: the manager is
@@ -133,8 +127,7 @@ static inline void appendVoiceNode(cf::CCharVoiceMan* m, cf::CVS_THREAD* node) {
     }
     m->mNodeTail = node;
 }
-// Append node to the manager's voice list; false when there is no node.
-// tail is declared ahead of m: that order gives retail's m=r4/tail=r5.
+// Appends a node to the voice list; false when there is no node.
 static inline bool addVoiceThread(cf::CVS_THREAD* node) {
     cf::CVS_THREAD* tail;
     cf::CCharVoiceMan* m = spCharVoiceMan;
@@ -245,7 +238,6 @@ void CCharVoiceMan_Tick(){
                 int i = 0;
                 cf::CfObjectActor** it = arr2;
                 while (i < n) {
-                    // Fail (result 0) when any top gauge reaches the limit.
                     if (limit <= (*it)->CActorParam_UnkVirtualFunc39()) {
                         iresult = 0;
                         goto interactStore;
@@ -264,8 +256,7 @@ interactStore:
                 appendVoiceNode(m, node);
         }
 
-        // Field-id window [0x109, 0x115]. The (const OP v) operand order keeps
-        // the two signed compares separate, as in retail.
+        // While the story is between 0x109 and 0x115.
         int phase = cf::CfGameManager::getQueuedFileEventCount();
         if (0x108 < phase && 0x116 > phase && ((1 << (gmGlobalFlag42 - 1)) & 0xFE00))
             m->mFieldFlag = 1;
@@ -293,8 +284,8 @@ interactStore:
         }
         m->mBattleActive = 0;
 
-        // Non-presentation: sweep level-thread handlers then pop leading
-        // non-matching nodes off the list.
+        // Run the handlers of all nodes, then drop finished nodes from the front of
+        // the list.
         if (m->mNodeHead != 0 && !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* cur = m->mNodeHead;
             while (cur != 0) {
@@ -302,16 +293,12 @@ interactStore:
                 cur = cur->mNext;
             }
             cf::CVS_THREAD* head;
-            // Reload the head from the manager every iteration like retail:
-            // the loop condition dereferences m->mNodeHead fresh each pass.
             while ((head = m->mNodeHead) != 0) {
                 bool match = false;
                 if (__ptmf_cmpr(head, &voiceNoopPmfEntry) != 0 && __ptmf_test(head) != 0)
                     match = true;
                 if (match)
                     break;
-                // Retail keeps an explicit re-read + null-guard here instead
-                // of reusing the loop-condition head pointer.
                 if (m->mNodeHead != 0) {
                     cf::CVS_THREAD* nxt = m->mNodeHead->mNext;
                     if (nxt != 0) {
@@ -371,9 +358,7 @@ void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* 
     }
 }
 void CCharVoiceMan_DestroySingleton() {
-    // Virtual-delete the singleton manager (vtable+8 dtor slot, deleting
-    // flag r4=1); delete's own null-check reuses the outer compare, giving
-    // retail's double beq. The manager field store is inside the guard.
+    // Deletes the manager.
     if (spCharVoiceMan != 0) {
         delete spCharVoiceMan;
         spCharVoiceMan = 0;
@@ -395,10 +380,8 @@ void CCharVoiceMan_ReleaseVoices(u8 flag) {
     }
 }
 bool cf::CVS_THREAD::IsReleasable() { return true; }
-// Character-voice play gate: if the actor is interact/battle-flagged and its
-// state checks pass, resolve the target's voice action and fire a battle/lvl
-// voice node.
-// Retail references this helper by its bare unmangled symbol (C linkage).
+// If the actor is in battle and its state checks pass, find the voice action of its
+// target and play a battle or level voice.
 int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
     if (!(this->unk64 & 0x2))
         return 0;
@@ -659,8 +642,6 @@ void CCharVoiceMan_FlagPendingVoice() {
         return;
     spCharVoiceMan->mPendingVoice = 1;
 }
-// Retail takes an actor argument that flows straight into playEhpStartVoice;
-// keeping r3 live across the singleton load makes MWCC color the manager r4.
 void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m;
     if (!(gmGameFlags & 0x00400000)) {
@@ -700,7 +681,6 @@ void CCharVoiceMan_FlagBattleActiveVoice() {
         spCharVoiceMan->mBattleActive = 1;
     }
 }
-// C++-mangled findObjectById__Fi (declared not extern "C" so MWCC mangles it).
 
 
 // Play a level-up-style character voice: resolve the actor id -> voice action,
@@ -774,12 +754,10 @@ int CCharVoiceMan_AllocCommuVoiceId() {
         return (int)node->mId;
     return -1;
 }
-// Battle/manual voice-hook: if the voice-enabled byte (mActive) is clear, bail
-// with 0. Otherwise scan the voice-event list three times, each loop probing
-// the +0x10 level slot of matching nodes: loop 1 bails if any probe is below
-// `a`; loop 2 resets the pending hook when a probe equals `a` (b==1 bails;
-// b==0 runs the +0x08 level-thread handler); loop 3 runs +0x08 on nodes whose
-// probe exceeds `a`. Returns 1 on success.
+// Asks for the voice channel for priority `a`. Fails (0) while voices are off or a
+// node with a higher priority is playing. On a node with the same priority, `b` == 1
+// fails and `b` == 0 ends that node. Nodes with a lower priority are ended. Returns 1
+// when the channel is free.
 int CCharVoiceMan_DispatchById(int a, int b) {
     if (spCharVoiceMan->mActive == 0)
         return 0;
@@ -855,10 +833,7 @@ u8* CCharVoiceMan_AllocVoiceArena(int size) {
     return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
 }
 unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value) { unsigned int counter = sVoiceEventIdCounter; sVoiceEventIdCounter = counter + 1; return (counter << 16) | (value & 0xFFFF); }
-// Same-TU inline search helper (MWCC_CASES 'bne next; b found' recipe): the
-// loop written directly folds `cmplw; bne latch; b found' into `beq found',
-// but a helper with `return node' inside the loop keeps retail's
-// branch-over-branch split after inlining.
+// The playing node with an id, or null.
 static __inline cf::CVS_THREAD* FindVoiceNodeById(u32 id) {
     bool match;
     cf::CVS_THREAD* node;
@@ -874,10 +849,7 @@ static __inline cf::CVS_THREAD* FindVoiceNodeById(u32 id) {
     return 0;
 }
 
-// Scan the voice-event list for the node whose type matches the reference pmf
-// AND whose +0x18 id matches `arg`, then run its level-thread handler (+0x08).
-// Uses the inline search helper so the id-compare keeps retail's
-// branch-over-branch split (`cmplw; bne latch; b found`).
+// Runs the handler of the playing node with an id.
 void CCharVoiceMan_PlayNodeById(u32 arg) {
     cf::CVS_THREAD* node;
     if (spCharVoiceMan == 0)
@@ -893,12 +865,7 @@ int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag)
     return node->PlayVoice(voice, flag);
 }
 int cf::CVS_THREAD::PlayVoice(cf::CfObjectMove* voice, int voiceId) { return 0; }
-// Scan for a node whose type matches the reference pmf and whose +0x18 id is
-// `arg`; if found, hand it to IsThreadVoiceActive (0 if not found). The pmf
-// reference is passed as a direct address-of-global expression so MWCC hoists
-// `lis r31, lbl@ha` before the loop and emits `addi @l` per iteration.
-// Uses the inline search helper so the id-compare keeps retail's
-// branch-over-branch split (`cmplw; bne latch; b found`).
+// Whether the node with an id is still playing.
 int CCharVoiceMan_IsNodeActive(u32 arg) {
     cf::CVS_THREAD* node = FindVoiceNodeById(arg);
     if (node == 0)
@@ -923,13 +890,8 @@ void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
         node = node->mNext;
     }
 }
-// Check battle-state voice gates: the current player and its target actor must
-// both be in the right state/level to allow a character-voice to fire. Returns
-// 1 when every candidate gauge passes, else 0.
-// Retail references this helper by its bare unmangled symbol (C linkage), so
-// the definition keeps C linkage to emit the exact call-site reloc name.
+// Whether the gauges of the current player and its target allow a character voice.
 int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
-    // Hoisted so MWCC colors this call-crossing local into r31 like retail.
     cf::CfObjectActor* actor;
     cf::CBattleManager* list = cf::CBattleManager::getInstance();
     if ((int)list->mActorList3.size() <= 0)
@@ -940,12 +902,8 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     actor = p;
     if (actor == 0)
         return 0;
-    // Dispatch the move base's +0x4C virtual; the unconditional this-adjust
-    // folds into an update-form vptr load (retail lwzu r12, 0x3e9c(r3)).
     u32 mv = p->CObjectParam_getSelfObjectId();
 
-    // Open-coded this-adjust kept: the static_cast form colours actor/other
-    // swapped (r30/r31) against retail.
     cf::CfObjectActor* other = reinterpret_cast<cf::CfObjectActor*>(findObjectById((BOOL)mv));
     if (other != 0)
         other = (cf::CfObjectActor*)((u8*)other - 0x3E9C);
@@ -965,8 +923,6 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     cf::CfObjectActor** it;
     int cnt;
     int i;
-    // Same compare-then-copy shape: retail interleaves the count copy
-    // between cmpwi r3,1 and bgt.
     if ((cnt = HpVoice_CollectIdle(arr, 3, 0)) <= 1)
         return 0;
     float limit = 0.5f;
@@ -979,6 +935,5 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     return 1;
 }
 
-// --- .data: the PMF reference entry compared by every node sweep ---
-// (retail 0x805398C0, right after CCharVoice.cpp's cf::CCharVoice vtable).
+// The idle state, compared against every node.
 VoiceManPmf voiceNoopPmfEntry = &cf::CVS_THREAD::voiceNoop;

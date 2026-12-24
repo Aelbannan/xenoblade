@@ -11,7 +11,7 @@ class CScnItemModel;
 
 namespace cf {
 
-// cf::CREvtModelPc - realtime-event party-character model (kind 2, 0xB4
+// realtime-event party-character model (kind 2, 0xB4
 // bytes). Bases (retail vtable 0x805321F0 + RTTI base list): public
 // cf::CREvtModel at 0x00, private IWorkEvent at 0x38. OnFileEvent overrides
 // only the IWorkEvent slot, so MWCC appends its direct entry after the

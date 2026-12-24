@@ -212,7 +212,7 @@ namespace ml {
         }
 
         void setRotXYZ(const CVec3& angle){
-            nw4r::math::MTX34RotXYZRad(*this, angle.x, angle.y, angle.z);
+            nw4r::math::MTX34RotXYZRad((nw4r::math::MTX34*)this, angle.x, angle.y, angle.z);
         }
 
         void setRotZXY(const CVec3& angle){

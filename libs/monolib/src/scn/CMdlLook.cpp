@@ -218,10 +218,9 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
             if (mHeadAngles.isZero()) {
                 return;
             }
-            f32 rate = 0.8f * delta;
+            mAxisAngles[0] += 0.8f * delta * -mAxisAngles[0];
+            mAxisAngles[1] += 0.8f * delta * -mAxisAngles[1];
             mHeadAngles *= 0.9f * delta;
-            mAxisAngles[0] += rate * -mAxisAngles[0];
-            mAxisAngles[1] += rate * -mAxisAngles[1];
             if (mBlendRate >= 0.1f) {
                 mBlendRate -= 0.1f;
             }

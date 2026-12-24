@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 49 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 98 |
 | `self`/register-style params | 14 |
-| `void*` (params + locals) | 1329 |
+| `void*` (params + locals) | 1328 |
 | raw pointer offset arithmetic | 18 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` | 117 |
@@ -24,12 +24,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN/fN-named locals | 16 |
 | goto | 259 |
 | member functions written as free `Owner_name(Owner*)` functions | 51 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 329 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 326 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 547 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 427 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 19 |
 | manual vtable / indirect fn-ptr call casts | 0 |
-| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 132 |
+| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 131 |
 | `const_cast` | 96 |
 | pre-`#include` `#define` toggles in `.cpp` (ODR hazard) | 8 |
 | `(char*)"..."` casts stripping const from string literals | 0 |
@@ -54,11 +54,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/nw4r/src/g3d/g3d_calcview.cpp | 74 |
 | src/kyoshin/cf/CfNandManager.cpp | 71 |
 | src/kyoshin/cf/CBattleManager.cpp | 70 |
-| libs/monolib/src/util/MemManager.cpp | 60 |
 | libs/monolib/include/monolib/vm/yvm2.h | 60 |
 | libs/nw4r/src/g3d/res/g3d_resfile.cpp | 55 |
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 55 |
 | src/kyoshin/cf/CfRes.cpp | 50 |
+| libs/monolib/src/util/MemManager.cpp | 50 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14688 | 3628892 |
+| accepted | 14690 | 3632052 |
 | **clean** | 5714 | 1469052 |
-| accepted but dirty | 845 | 406600 |
-| accepted, body unlocated | 8129 | 1753240 |
+| accepted but dirty | 846 | 407312 |
+| accepted, body unlocated | 8130 | 1755688 |
 
 - Clean TUs (every target clean): **81** / 717
 
@@ -77,10 +77,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 383 |
+| void* | 384 |
 | c-ptr-cast | 126 |
 | c-prim-ptr | 114 |
-| reint-cast | 100 |
+| reint-cast | 102 |
 | ptr-to-int | 47 |
 | const-cast | 45 |
 | extC-def | 41 |
@@ -124,12 +124,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 112  |  inside accepted functions: **37**  |  unmatched: 75
+- expression sites: 110  |  inside accepted functions: **37**  |  unmatched: 73
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 75 | 24 |
-| `reinterpret_arith` | 16 | 7 |
+| `reinterpret_arith` | 14 | 7 |
 | `ptr_offset_deref` | 7 | 3 |
 | `cast_int_arith` | 7 | 0 |
 | `subscript_on_cast` | 5 | 2 |
@@ -247,7 +247,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/scn/ScnIdFile.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/scn/code_804BC9EC.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/scn/code_804BD8E8.hpp | 14 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/util/MemManager.hpp | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/util/MemManager.hpp | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/util/RawArray.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/util/resvector.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/vm/yvm2.h | 54 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -364,7 +364,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/code_804BE62C.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/scn/code_804BF59C.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/CErrorWii.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/util/MemManager.cpp | 0 | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 8 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
+| libs/monolib/src/util/MemManager.cpp | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 | 8 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/work/CEvent1.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/work/CWorkSystem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/work/CWorkSystemPack.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -5900,7 +5900,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
+  "ptr_to_int_cast": 2,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 2,
@@ -11668,14 +11668,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_sites": 10,
-  "ptr_to_int_cast": 4,
+  "ptr_sites": 8,
+  "ptr_to_int_cast": 1,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 18,
+  "reinterpret_cast": 15,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 22
+  "void_ptr": 21
  },
  "libs/monolib/src/work/CEvent1.cpp": {
   "asm_insn_shim": 0,

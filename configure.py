@@ -1836,7 +1836,7 @@ config.libs = [
         "objects": [
             Object(Matching, "monolib/src/math/CAttrTransform.cpp"),
             Object(Matching, "monolib/src/math/CCamUtil.cpp"),
-            Object(NonMatching, "monolib/src/util/MemManager.cpp"),
+            Object(Matching, "monolib/src/util/MemManager.cpp"),
             Object(Matching, "monolib/src/util/CPathUtil.cpp"),
             Object(Matching, "monolib/src/math/MTRand.cpp"),
             Object(Matching, "monolib/src/math/CRect16.cpp", link_transform={
@@ -2077,7 +2077,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CMdlMouth.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),
-            Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
+            Object(Matching, "monolib/src/scn/CMdlLook.cpp"),
             Object(Matching, "monolib/src/scn/CMdlDynamics.cpp"),
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(Matching, "monolib/src/core/code_804EE558.cpp"),

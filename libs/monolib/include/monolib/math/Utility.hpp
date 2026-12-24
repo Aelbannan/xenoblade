@@ -80,8 +80,7 @@ namespace ml{
     }
 
     inline float acos(float x){
-        x = clamp(x, -1.0f, 1.0f);
-        return nw4r::math::AcosRad(x);
+        return nw4r::math::AcosRad(clamp(x, -1.0f, 1.0f));
     }
 
     inline float atan2(float y, float x){

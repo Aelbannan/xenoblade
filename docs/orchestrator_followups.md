@@ -8104,3 +8104,9 @@ Open:
 - KPADInitEx loops with do-while, as other loops of the SDK: a for hoists the loop constants in another order.
 - WUD: __wudSyncVirginStandard and __wudInitDevInfo match. The search for an unused device entry, the simple-sync case and the test for a known standard device are functions of their own (names are guesses). __wudGetInitDevInfo makes the same choice as __wudGetNewDevInfo, but retail takes the address of the control block after the interrupts are off there and before in the other. Whether the original had two functions is unknown.
 - Still open: read_kpad_ext, cvFsAddDev, lsc_StatWait, ConstructOpAnalyzeGLGRPacked, WUDiMoveTopOfDisconnectedSmpDevice and ...StdDevice. The Smp one matches only with optimization_level 3 and a cast, not applied.
+
+## Batch 79 (2026-12-25, lane w6)
+
+- MemManager finished: the buffer of allocateImpl, allocate and getTailBuffer is a u32 address, which is what makes retail's two stores to the block count as overlapping. MemBlock::getStartAddr and getEndAddr return addresses too (the return type is a guess from the names).
+- CMdlLook finished with the default flags. Its `-ipa off` came from the time of Wii/1.1. A per-unit flag of that age is the first thing to question in a stubborn unit.
+- Not applied: a single-use lerp helper in CETrail STRIP::build (54 to 48 rows) and an unexplained cast in ScnRes_ProjectTracked (39 to 10).

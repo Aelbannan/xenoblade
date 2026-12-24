@@ -102,22 +102,22 @@ Attempts to allocate memory from the specified block,
 of the specified size and alignment.
 
 Optionally a buffer can be passed in to specify where the allocation
-should reside.
+should reside. It is an address, not a pointer (0 for none).
 */
-void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 size, int align) {
+void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size, int align) {
     /* Validate the buffer before doing anything.
     If the user didn't specify a buffer, we try to use the block. */
-    if (buffer != nullptr) {
+    if (buffer != 0) {
         //Can't use buffer because it contains this block
         if (block->getStartAddr() > buffer ||
-            block->getEndAddr() < reinterpret_cast<u8*>(buffer) + size) {
+            block->getEndAddr() < buffer + size) {
             return nullptr;
         }
     } else {
         //Try to get a good address in block memory
-        u32 start = reinterpret_cast<u32>(block->getStartAddr());
+        u32 start = block->getStartAddr();
         u32 misalign = start % align;
-        u8* end = block->getEndAddr();
+        u32 end = block->getEndAddr();
 
         //Align address to specified amount
         if (misalign != 0) {
@@ -126,7 +126,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
         }
 
         //Block is too small
-        if (end < reinterpret_cast<u8*>(size + start)) {
+        if (end < size + start) {
             return nullptr;
         }
     }
@@ -136,18 +136,17 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
     /* If the user specifies a buffer, we will need to create a header.
     However, it's possible that the block contains the buffer,
     in which case we can skip creating the header structure. */
-    if (buffer != nullptr) {
+    if (buffer != 0) {
         MemBlock* targetBlock;
 
         //The block owns the user buffer
-        if (reinterpret_cast<u8*>(block) +
-            sizeof(MemBlock) + MemBlock::MIN_SIZE > buffer) {
+        if (block->getStartAddr() + MemBlock::MIN_SIZE > buffer) {
             targetBlock = block;
         } 
         /* The block does not own the user buffer.
         So, we need to split off a chunk of it to use as our own block. */
         else {
-            targetBlock = static_cast<MemBlock*>(buffer) - 1;
+            targetBlock = reinterpret_cast<MemBlock*>(buffer) - 1;
             std::memcpy(targetBlock, block, sizeof(MemBlock));
 
             //Input (host) block owns everything up to the buffer address
@@ -168,7 +167,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
     }
 
     //If the block address is misaligned, we must offset the data start
-    u32 misalign = reinterpret_cast<u32>(block->getStartAddr()) % align;
+    u32 misalign = block->getStartAddr() % align;
     u32 offset = misalign != 0 ? align - misalign : 0;
 
     u32 blockSize = offset + size;
@@ -176,7 +175,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
 
     /* If the size is specified to be zero, we will allocate
     everything in the block, assuming this is a block (not buffer) alloc. */
-    if (buffer != nullptr && size == 0) {
+    if (buffer != 0 && size == 0) {
         blockSize = block->size;
     }
     /* The block is too small to partition anything away.
@@ -224,7 +223,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
 
         /* If we created an orphan block to hold the user buffer,
         insert it into the block list right after the original input block. */
-        if (buffer != nullptr && inputBlock != block) {
+        if (buffer != 0 && inputBlock != block) {
             if (inputBlock->next != nullptr) {
                 afterBlock->next = inputBlock->next;
                 inputBlock->next->prev = afterBlock;
@@ -273,7 +272,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, void* buffer, u32 siz
         block->next = nullptr;
     }
     
-    return block->getStartAddr();
+    return reinterpret_cast<void*>(block->getStartAddr());
 }
 
 /*
@@ -390,7 +389,7 @@ Attempts to allocate memory of the specified size and alignment.
 Optionally a buffer can be passed in to specify where the allocation
 should reside.
 */
-void* MemManager::MemRegion::allocate(void* buffer, u32 size, int align) {
+void* MemManager::MemRegion::allocate(u32 buffer, u32 size, int align) {
     void* resultBuf;
     MemBlock* it = mHead;
 
@@ -411,7 +410,7 @@ void* MemManager::MemRegion::allocate(void* buffer, u32 size, int align) {
     May be MEM2 only for the purpose of assets? */
     if (MemManager::isOptimalAlloc()
         && mHandle == MemManager::getHandleMEM2()
-        && buffer == nullptr) {
+        && buffer == 0) {
 
         MemBlock* bestBlock = nullptr;
 
@@ -704,7 +703,7 @@ The buffer's size and alignment can be configured.
 */
 void* MemManager::allocate_head(ALLOC_HANDLE handle, u32 size, int align) {
     MemRegion* region = getRegion(handle);
-    return region->allocate(nullptr, size, align);
+    return region->allocate(0, size, align);
 }
 
 /*
@@ -712,7 +711,7 @@ Allocates memory from the tail (or end) of the region indicated by 'handle'.
 The buffer's size and alignment can be configured.
 */
 void* MemManager::allocate_tail(ALLOC_HANDLE handle, u32 size, int align) {
-    void* buffer = nullptr;
+    u32 buffer = 0;
 
     MemRegion* region = getRegion(handle);
     if (!getTailBuffer(region, size, align, &buffer)) {
@@ -828,7 +827,7 @@ Allocates a tail-aligned buffer from the specified memory region.
 Returns the memory block which owns the buffer, while 'buffer'
 will be set to the memory allocation.
 */
-MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, void** buffer) {
+MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, u32* buffer) {
     //Region is empty
     if (region->mHead == nullptr) {
         return nullptr;
@@ -845,10 +844,10 @@ MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, void
 
         /* Aligning from the tail now means we start from
         the back of the parent MemBlock. */
-        u8* blockData = reinterpret_cast<u8*>(it) + it->size - size;
+        u32 blockData = it->getEndAddr() - size;
 
         //Work backwards to align the address
-        u32 misalign = reinterpret_cast<u32>(blockData) % align;
+        u32 misalign = blockData % align;
         if (misalign > 0) {
             blockData -= misalign;
         }
@@ -856,7 +855,7 @@ MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, void
         *buffer = blockData;
 
         //Make sure we have enough room to create the MemBlock later
-        if (it <= MemBlock::getBlockAddr(blockData)) {
+        if (it <= reinterpret_cast<MemBlock*>(blockData) - 1) {
             return it;
         }
     }
@@ -909,7 +908,7 @@ void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
         }
     }
 
-    return maxBlock->getStartAddr();
+    return reinterpret_cast<void*>(maxBlock->getStartAddr());
 }
 
 /*

@@ -413,6 +413,7 @@
   "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
   "libs/monolib/include/monolib/util/FixStr.hpp": {},
   "libs/monolib/include/monolib/util/MemManager.hpp": {
+   "ptr_to_int_cast": 2,
    "reinterpret_cast": 2,
    "void_ptr": 17
   },
@@ -1005,9 +1006,9 @@
   "libs/monolib/src/util/MemManager.cpp": {
    "c_style_prim_ptr_cast": 8,
    "manual_dtor_call": 2,
-   "ptr_to_int_cast": 4,
-   "reinterpret_cast": 18,
-   "void_ptr": 22
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 15,
+   "void_ptr": 21
   },
   "libs/monolib/src/work/CEvent1.cpp": {
    "reinterpret_cast": 1,
@@ -7256,6 +7257,14 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "zlib's own cast of the zalloc result to inflate_state*, now that the state has its type"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/util/MemManager.hpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "getStartAddr and getEndAddr return addresses, as all their users compute with them"
   }
  ]
 }

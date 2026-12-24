@@ -38,11 +38,11 @@ namespace mtl {
         u16 region; //0x10
         u8 padding[32 - 0x12]; //0x12
 
-        u8* getStartAddr() {
-            return reinterpret_cast<u8*>(this + 1);
+        u32 getStartAddr() {
+            return reinterpret_cast<u32>(this + 1);
         }
-        u8* getEndAddr() {
-            return reinterpret_cast<u8*>(this) + size;
+        u32 getEndAddr() {
+            return reinterpret_cast<u32>(this) + size;
         }
 
         u32 getDataSize() const {
@@ -70,19 +70,19 @@ namespace mtl {
             static u32 getMEM1MaxSize();
             static u32 getMEM2MaxSize();
 
-            void* allocate(void* buffer, u32 size, int align);
+            void* allocate(u32 buffer, u32 size, int align);
 
             MemBlock* reallocate(MemBlock* block);
             MemBlock* coalesceRecursive(MemBlock* block);
 
-            MemBlock* getTailBuffer(u32 size, int align, void** buffer);
+            MemBlock* getTailBuffer(u32 size, int align, u32* buffer);
 
             static inline void initialize(){
                 setRegionMaxSize(MEM1_MAX_SIZE, MEM2_MAX_SIZE);
             }
 
         private:
-            void* allocateImpl(MemBlock* block, void* buffer, u32 size, int align);
+            void* allocateImpl(MemBlock* block, u32 buffer, u32 size, int align);
 
             MemBlock* mHead; //0x0
             MemBlock* mTail; //0x4
@@ -144,7 +144,7 @@ namespace mtl {
         static MemRegion* getRegion(ALLOC_HANDLE handle);
         static u32 getRegionSize(ALLOC_HANDLE handle);
         static u32 getBlockSize(ALLOC_HANDLE handle);
-        static MemBlock* getTailBuffer(MemRegion* region, u32 size, int align, void** buffer);
+        static MemBlock* getTailBuffer(MemRegion* region, u32 size, int align, u32* buffer);
         static MemBlock* getMaxBlock(ALLOC_HANDLE handle);
         static u32 getMaxAllocSize(ALLOC_HANDLE handle);
         static void* getMaxAllocData(ALLOC_HANDLE handle);

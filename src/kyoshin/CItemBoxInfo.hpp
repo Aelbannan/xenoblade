@@ -18,20 +18,16 @@ struct CItemData;
 namespace nw4r { namespace lyt { class DrawInfo; class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
 // French and German put a space before the percent sign. Shared by the item text
-// expanders (item info, item grid, get-item box); retail's register order shows
-// the result comes out of an inline.
+// expanders (item
+// info, item grid, get-item box).
 inline u8 IsPercentSpacedLanguage() {
     u8 spaced = 1;
     if (CDeviceSC::getLanguage() != SC_LANG_FR && CDeviceSC::getLanguage() != SC_LANG_DE) spaced = 0;
     return spaced;
 }
 
-/* The page's 0x80-byte text block at +0x0D9, copied as ONE 0x80-byte block by
- * the implicit page copy (retail __as__12CItemBoxInfoFRC12CItemBoxInfo copies
- * 0x15C bytes as 24 B / 0x90 / 48 B / byte / 0x80 and stops at +0x159): the
- * GetItemName output buffer, the twelve s16 values that
- * CItemBoxLine::RefreshPageList writes at page+0x140, and the trailing flag.
- * Packed because the s16 array starts at the odd offset +0x67. */
+// Texts of a page: the name GetItemName builds, the twelve values the item list
+// fills in and a flag. Packed: the values start at an odd offset.
 #pragma pack(push, 1)
 struct CItemBoxPageText {
     char mName[0x67];   // 0x00 GetItemName output buffer
@@ -40,11 +36,7 @@ struct CItemBoxPageText {
 };
 #pragma pack(pop)
 
-/* 0x15C-byte per-page item table embedded in CItemBoxInfo/CItemBoxInfo2
- * (+0xB0), CItemBoxLine (+0x4E0), CEquipItemBox and CMenuGetItemMulti. No
- * user ctor (CItemBoxLine constructs it without a call); the empty inline dtor
- * is kept weak in CMenuGetItemMulti. CItemBoxInfo/CItemBoxInfo2 call the empty
- * Reset() at the end of their ctors (retail 0x801D5ACC). */
+// One page of twelve item slots, shared by the item windows and item lists.
 class CItemBoxPage {
 public:
     ~CItemBoxPage() {}
@@ -53,8 +45,7 @@ public:
     char* GetItemName(u8 index);
     void Clear();
     void SetValue(u8 index, s16 value);
-    // name-guess: bounds-checked slot getters/setters (inlined in
-    // CMenuGetItemMulti; no out-of-line copies in retail).
+    // name-guess: bounds-checked slot getters and setters.
     u16 GetItemId(u8 index) {
         if (index < 12) {
             return mItemIds[index];
@@ -94,9 +85,6 @@ public:
         }
         return nw4r::math::VEC3();
     }
-    // The position is taken by value: callers copy the ScalePaneWorldPos
-    // result into a separate argument slot below the named locals before the
-    // bounds-checked store (CItemBoxInfo, CMenuGetItemMulti 0x801B933C).
     void SetPos(u8 index, nw4r::math::VEC3 pos) {
         if (index < 12) {
             static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
@@ -117,9 +105,8 @@ public:
     }
 
     u16 mItemIds[12];          // 0x000
-    // POD element: a VEC3 (user default ctor) would give CItemBoxPage an
-    // implicit ctor that the -O4,s CItemBoxInfo ctors call out of line;
-    // retail calls only Reset there.
+    // A plain struct: a VEC3 would give the page a constructor, and the owners
+    // only call Reset.
     nw4r::math::_VEC3 mPos[12]; // 0x018
     u8 mBytesA8[12];           // 0x0A8
     u8 mBytesB4[12];           // 0x0B4
@@ -128,7 +115,7 @@ public:
     CItemBoxPageText mText;    // 0x0D9 (0x80 bytes; the page ends at +0x159)
 };
 
-// Item detail popup (retail RTTI "CItemBoxInfo", base list IWorkEvent).
+// Item detail popup.
 class CItemBoxInfo : public IWorkEvent {
 public:
     CItemBoxInfo(u8 kind, u16 mode);
@@ -140,8 +127,7 @@ public:
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
     u32 GetState();
-    // name-guess: copies the filled slots of another page (inlined in
-    // CItemBoxLine::RefreshPageList and CEquipItemBox::refreshEIBItemList).
+    // name-guess: copies the filled slots of another page.
     void SetPage(CItemBoxPage& page) {
         for (u32 i = 0; i < 12; i++) {
             CItemBoxPage* own = &mPage;
@@ -234,8 +220,7 @@ public:
     CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
 
-// Shop/exchange item detail popup: same layout as CItemBoxInfo, separate
-// class (retail RTTI "CItemBoxInfo2", base list IWorkEvent only).
+// Item detail popup of shops and the exchange window; the item is given by id.
 class CItemBoxInfo2 : public IWorkEvent {
 public:
     CItemBoxInfo2(u8 kind, u16 mode);
@@ -247,8 +232,7 @@ public:
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
     u32 GetState();
-    // name-guess: copies the filled slots of another page (inlined in
-    // CItemBoxLine::RefreshPageList and CEquipItemBox::refreshEIBItemList).
+    // name-guess: copies the filled slots of another page.
     void SetPage(CItemBoxPage& page) {
         for (u32 i = 0; i < 12; i++) {
             CItemBoxPage* own = &mPage;
@@ -344,32 +328,8 @@ struct CItemBoxInfoEntry {
     u8 state;
 };
 
-// 8-byte color (4 s16 channels) used by the item-box layout renderer.
-// Colour quad used by the item-box layout renderer. The default ctor is
-// zero-initializing; stack locals are built member-wise at their use sites.
-struct CItemBoxQuadColor {
-    s16 r, g, b, a;
-    CItemBoxQuadColor() : r(0), g(0), b(0), a(0) {}
-    CItemBoxQuadColor(s16 _r, s16 _g, s16 _b, s16 _a) : r(_r), g(_g), b(_b), a(_a) {}
-};
-
-// 4 selection/vertex colours (0x20 bytes) built per-slot in renderItemBox2Kind2.
-struct CItemBoxQuad {
-    CItemBoxQuadColor col[4];
-};
-
-// POD views without ctors: renderItemBoxDetail builds its colour pair member-wise
-// at the use site (retail shows bare sth/stw sequences, no ctor calls).
-struct CItemBoxColorPOD {
-    s16 r, g, b, a;
-};
-struct CItemBoxQuadPOD {
-    CItemBoxColorPOD col[4];
-};
-
-// 0x1C-byte per-slot comparison record returned by buildItemBoxSlotFlags:
-// three s16 stat values (read sign-extended by lha) plus three 7-slot byte
-// banks (equipable flag, then the two stat-comparison results 0/1/2).
+// Armour for the comparison rows: defence, ether defence and agility, and per member whether he can
+// wear it and whether its two defences beat what he wears (1 better, 2 worse, 0 equal).
 struct CItemBoxSlotFlags {
     s16 v[3];        // 0x00
     u8 equipable[7]; // 0x06
@@ -378,83 +338,55 @@ struct CItemBoxSlotFlags {
     u8 _1B;          // 0x1B
 };
 
-// Word-array view: assigning the union copies the whole 0x1C-byte object as
-// one block, reproducing the retail mtctr 8-byte-pair copy loop.
-union CItemBoxSlotFlagsAny {
-    CItemBoxSlotFlags rec;
-    u32 w[7];
-};
-
-// 0x34-byte per-slot comparison record built by buildItemBoxCmpRecord / buildItemBox2CmpRecord
-// and copied out as one unit. The three flag banks at +0x1D/+0x24/+0x2B hold
-// per-slot {1,2,0} comparison results (candidate vs current item values); the
-// word0 float is the calcDamageRate result and word4 the name ratio.
+// Weapon for the comparison rows.
 struct CItemBoxCompRecord {
-    f32 blendScore;       // 0x00 (calcDamageRate result)
-    s16 s2C;       // 0x04
-    s16 s2E;       // 0x06
-    s16 s30;       // 0x08
-    s16 s32;       // 0x0A
-    s16 s34;       // 0x0C
-    f32 f38;       // 0x10
-    s16 s3C;       // 0x14
-    // 0x16: per-slot rows (7 slots): [0] slot-selected flag, [1..3] the
-    // {1,2,0} comparison results for f28 / s30 / s32.
+    f32 blendScore; // 0x00 damage per second (calcDamageRate)
+    s16 s2C;        // 0x04 lowest damage
+    s16 s2E;        // 0x06 highest damage
+    s16 s30;        // 0x08 defence
+    s16 s32;        // 0x0A ether defence
+    s16 s34;        // 0x0C "att_lev"
+    f32 f38;        // 0x10 attack interval
+    s16 s3C;        // 0x14 guard rate
+    // Per member: can equip it, then better (1), worse (2) or equal (0) for damage,
+    // defence and ether defence.
     u8 flags[4][7];
 };
 
-
-// 0xA4-byte item-name record written by buildItemBoxNameRec (copied out as one
-// unit): header word, count byte, label string pointer, 0x10-byte name
-// buffer, two state bytes, an equip-state colour and a 0x20-byte text buffer
-// used by the SJIS-aware width scan; the 0xA4 copy drags in the unused tail.
-
-
-// 0xA4-byte item-name record written by buildItemBox2NameRec (ItemBox2 twin of
-// buildItemBoxNameRec, copied out as one unit): unlike CItemBoxNameRecord the
-// count byte sits at +0 (no u32 prefix), so str is at +4 and the name buffer
-// at +8. The two state bytes at +0x18/+0x19 and the equip colour at +0x1C
-// sit inside the tail of the name buffer (retail overwrites them after the
-// name sprintf), and the text buffer is at +0x20. The remaining +0x40..0xA3
-// bytes are copied out but unused.
+// A crystal or gem: its rank, the text of its skill and how to show the value.
 struct CItemBoxNameRecord {
-    u8 count;        // 0x00
-    u8 _01[3];       // 0x01
-    char* str;         // 0x04
-    char name[0x10]; // 0x08..0x17
-    u8 e0;           // 0x18
-    u8 e1;           // 0x19
-    u8 _1A[2];       // 0x1A
+    u8 rank;         // 0x00
+    char* rankName;  // 0x04
+    char value[0x10]; // 0x08
+    u8 valueType;    // 0x18 ValueType
+    u8 element;      // 0x19 Element
     u32 color;       // 0x1C
-    char text[0x20]; // 0x20
-    u8 _40[0x60];    // 0x40..0x9F
+    char text[0x80]; // 0x20 caption with the value filled in
 
-    enum RvsType {
-        ITEM_RVS_TYPE_NONE = 0,
-        ITEM_RVS_TYPE_1 = 1,
-        ITEM_RVS_TYPE_2 = 2,
-        ITEM_RVS_TYPE_3 = 3,
-        ITEM_RVS_TYPE_4 = 4
+    enum ValueType {
+        VALUE_NONE = 0,
+        VALUE_NUMBER = 1,
+        VALUE_NUMBER_2 = 2,
+        VALUE_PERCENT = 3,
+        VALUE_PERCENT_2 = 4
     };
 
-    enum AttrType {
-        ITEM_ATR_TYPE_0 = 0,
-        ITEM_ATR_TYPE_4 = 4,
-        ITEM_ATR_TYPE_5 = 5,
-        ITEM_ATR_TYPE_6 = 6,
-        ITEM_ATR_TYPE_7 = 7,
-        ITEM_ATR_TYPE_8 = 8,
-        ITEM_ATR_TYPE_9 = 9
+    enum Element {
+        ELEMENT_NONE = 0,
+        ELEMENT_FIRE = 4,
+        ELEMENT_WATER = 5,
+        ELEMENT_ELECTRIC = 6,
+        ELEMENT_ICE = 7,
+        ELEMENT_WIND = 8,
+        ELEMENT_EARTH = 9
     };
 };
 
-// 9-byte selection record returned by buildItemBoxSelRec: sel[0] is the
-// category flag, sel[1..7] the per-slot "selected" flags; flag2 also selects
-// the item-box row-height label in refreshItemBoxSlotRows.
+// An art book: its kind, who can use it, and whether that member knows the art already.
 struct CItemBoxSelRec {
     u8 category;       // 0x00
-    bool selected[7];  // 0x01 per-slot "selected" flags
-    bool flag2;        // 0x08
+    bool selected[7];  // 0x01 per member
+    bool learned;      // 0x08
 
     enum Category {
         ITEM_SEL_CATEGORY_1 = 1,
@@ -463,81 +395,33 @@ struct CItemBoxSelRec {
     };
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Out-record built by getItemBoxLabelRec / getItemBox2LabelRec: {u8, ptr, u8, ptr}.
-// Returned by value (hidden result pointer in r3); the struct copy is the
-// retail four-word lwz/stw block.
+// A collectable: its kind and the area it is found in.
 struct CItemBoxLabelRec {
-    u8 a;
-    u8 pad0[3];
-    char* b;
-    u8 c;
-    u8 pad1[3];
-    char* d;
+    u8 type;
+    char* typeName;
+    u8 mapId;
+    char* mapName;
 };
 
-// 0xA4-byte body (offset 4..0xA7) is copied out whole by the callers (retail
-// mtctr 8-byte-pair copy loop over 20 iterations).
-struct CItemBoxDetailBody {
-    char* text;      // 0x00 - description text pointer
-    u8 kind;         // 0x04 - compared against 0x30
-    u8 _05[3];
-    u8 _08[0x10];
-    u8 flag18;       // 0x18 - caption selector (3/4 select the count label)
-    u8 _19[0x8B];    // pad to 0xA4
-};
-struct CItemBoxDetailRec {
-    u32 _00;
-    CItemBoxDetailBody body;
-};
-
-// POD (ctor-less) 8-byte colours used by refreshItemBox2SlotRows: the s16 view builds
-// the alpha-only defaults with individual halfword stores, the u32 view lets
-// the selected-item pair move as word loads/stores (retail stw/lwz shape).
-struct CItemBoxColorRaw {
-    s16 r, g, b, a;
-};
-struct CItemBoxColorBlock {
-    u32 w[2];
-};
-
-// 0x24-byte slot record built by the slot-list builders (consumed by the slot-list
-// renderers): count byte, string pointer, per-slot text pointers, a 4-byte
-// gap, per-slot byte values, and a tail whose byte 1 doubles as the build
-// counter. Whole-struct copies of this size compile to the retail mtctr
-// 8-byte-pair copy loop.
+// A crystal: its rank and up to four skills with their values.
 struct CItemBoxSlotRecord {
-    u8 count;      // 0x00
-    u8 _01[3];     // 0x01
-    char* str;       // 0x04
-    char* text[4]; // 0x08
-    u8 _18[4];     // 0x18
-    u8 vals[4];    // 0x1C
-    u8 tail[4];    // 0x20 (tail[1] = counter at 0x21)
+    u8 rank;         // 0x00
+    char* rankName;  // 0x04
+    char* names[4];  // 0x08
+    u8 _18[4];       // 0x18
+    u8 values[4];    // 0x1C
+    u8 _20;          // 0x20
+    u8 count;        // 0x21 number of skills
 };
 
-// 0x2C-byte item-box slot record with per-slot pair counts (built by
-// buildItemBoxSlotRec, copied out as one unit): count byte, string pointer,
-// per-slot text pointers, per-slot byte values, a counter byte at 0x21, and
-// two u16 pair counts at 0x22.
+// The same with the ids of the skills, as CItemBoxInfo keeps it.
 struct CItemBoxSlotRecord1 {
-    u8 count;      // 0x00
-    u8 _01[3];     // 0x01
-    char* str;       // 0x04
-    char* text[4]; // 0x08
-    u8 _18[4];     // 0x18
-    u8 vals[4];    // 0x1C
-    u8 _20;        // 0x20
-    u8 counter;    // 0x21 (build counter)
-    u16 counts[4]; // 0x22 (indexed up to counter-1)
-    u8 _26[2];     // 0x2A - pad to 0x2C
+    u8 rank;         // 0x00
+    char* rankName;  // 0x04
+    char* names[4];  // 0x08
+    u8 _18[4];       // 0x18
+    u8 values[4];    // 0x1C
+    u8 _20;          // 0x20
+    u8 count;        // 0x21 number of skills
+    u16 skillIds[4]; // 0x22
 };
-
-// Word-array view: assigning the union copies the whole object as one block
-// (reproduces the retail mtctr lwzu/stwu pair loop) instead of expanding
-// field-by-field.
-union CItemBoxSlotRecAny1 {
-    CItemBoxSlotRecord1 rec;
-    u32 w[11];
-};
-

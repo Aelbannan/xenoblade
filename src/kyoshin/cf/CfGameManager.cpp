@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
-#include "kyoshin/CMiniMap.hpp"  // MiniMapHasGlobalData
+#include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -34,6 +34,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 #include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
@@ -50,11 +51,7 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-// CtrlPc.cpp's object helpers. Include-only: owned elsewhere.
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
-// Full battle-manager class for resetBattlePresentation's real slot-0x1C call
-// (setPartyMaskFlag) and +0x94/+0x194 member access. Include-only: the class
-// and its TU are owned elsewhere; nothing here is redeclared.
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
@@ -67,10 +64,10 @@
 #include "monolib/util/fixed_ring.hpp"
 #include "monolib/util/flagword.hpp"
 #include <string.h>
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
-#include "kyoshin/cf/CfNandManager.hpp"  // gCfNandRestoredEventFlag (owner)
-#include "kyoshin/code_800AA008.hpp"  // Tok_ParseFile (owner)
+#include "kyoshin/cf/CfNandManager.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CMainMenu.hpp"
@@ -86,29 +83,18 @@
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 
 
-// No owner header yet for these unmangled helpers.
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
-
-// --- imports for the func_8007xxxx / func_8008xxxx target bodies ---
-// (retail C-linkage names; signature params are informational, the emitted
-// reloc symbol is the unmangled name)
 
 void CmText_DispatchCallbacks();
 void MenuSnd_CanPlayGate_9450();
 
 
-// Real cf::CfObjectColl tree for setEventRunning's enemy refresh (slot 0xB8)
-// call: Coll's no-arg override of that slot, shared with the main object tree.
-// Include-only: CfObjectColl.cpp / .hpp owned elsewhere; nothing redefined.
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 
-// --- imports for func_80080F48 / func_80085FB8 / func_800838F4 ---
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 class UnkClass_805764CC;
-
-// data globals referenced by the target bodies (defined in other TUs)
 
 
 // One queued BGM: the battle and field file names, volume and loop flag.
@@ -126,11 +112,6 @@ struct BdatTextEntry {
     }
 };
 
-struct Unk82FCCData {
-    u8 field_0x0[0x68];
-    u32 flags_0x68;
-};
-
 
 // First word of this TU's retail .sdata, an explicit zero; the compiler puts
 // every plain spelling of a zero in .sbss.
@@ -138,8 +119,6 @@ struct Unk82FCCData {
 f32 gObjectMoveRateScale = 0.0f;
 #pragma explicit_zero_data off
 
-// .bss and .sbss below are defined in retail order (the singleton's
-// registration/storage and its guard follow as getInstance's local static).
 s32 gmDeferredFileEventId = -1;
 u32 gmActivePadChannel = 0xFFFFFFFF;
 ml::CFlags<u32> gmEnabledPadFlags(0xFFFFFFFF);
@@ -191,30 +170,10 @@ BdatTextEntry gmBdatNameEntry;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// setEventRunning imports.
-// MiniMapResetLayoutAnims: declared (s32()) by CfGameManager.hpp - local void form conflicts (10505)
-// Retail C-linkage imports (signatures verbatim from the defining TUs /
-// CfGameManager.ctx.c; kept file-local so no shared header is pulled in).
 void refreshNpcRowFlags();
-// CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
-// calling RefreshCharEntry the same way); signatures match the defining TU.
 void mineResetAll();
 
-// The queueSceneEventA wrapper body is visible in UnityHelpers and -inline auto
-// would inline it at call sites, but retail calls it as a real function
-// (bl queueSceneEventA__Q22cf13CfGameManagerFv in resetBattlePresentation/
-// func_80085FB8), so rename the visible definition away and import the
-// retail symbol directly (declared in CfGameManager.hpp).
-// (func_8008064C's CfCamPosSource traffic goes through the unity-helpers
-// header's own forward decl + vtable-slot dispatch; no TU-local view needed.)
-
-// .sdata2 float constants used by func_8008064C in the unity-helpers header.
-
 #include "kyoshin/CPcKizunagram.hpp"
-// ---- former CfGameManagerUnityHelpers.hpp ----
-// Typed helpers recovered from the original CfGameManager unity translation unit.
-// Self-contained includes: the file has no other includes and is parsed
-// standalone by the label-centralization gate.
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -222,8 +181,8 @@ void mineResetAll();
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
-#include <monolib/util/FixStr.hpp>  // ml::FixStr<64>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include <monolib/util/FixStr.hpp>
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
@@ -239,120 +198,17 @@ inline FixStr<64>::FixStr() {
 }
 
 
-struct UnkLinkedNode {
-    UnkLinkedNode* next;
-};
-
-struct SceneStateCDA8 {
-    u32 flags_0x0;
-};
-
-struct SceneCDA8View {
-    u8 field_0x0[0x7C];
-    SceneStateCDA8* state_0x7C;
-};
-
-
 #include "kyoshin/code_801A929C.hpp"
 
 
-// The +0xC4 move target (a cf::CActParamAnimGame).
-// Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
-
-struct Unk866A0Data {
-    u32 field_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    u8 field_0xC[0x14];
-    u32 field_0x20;
-    u32 field_0x24;
-    u32 field_0x28;
-    Unk866A0Data* field_0x2C;
-};
-
-// Dispatch-only shim for the voice-action object returned by MapFx_ResolveOwner;
-// setVoiceActive is virtual at vtable +0xA8 (index 40).
-struct VoiceAction {
-    virtual void vf_00() = 0;
-    virtual void vf_01() = 0;
-    virtual void vf_02() = 0;
-    virtual void vf_03() = 0;
-    virtual void vf_04() = 0;
-    virtual void vf_05() = 0;
-    virtual void vf_06() = 0;
-    virtual void vf_07() = 0;
-    virtual void vf_08() = 0;
-    virtual void vf_09() = 0;
-    virtual void vf_0A() = 0;
-    virtual void vf_0B() = 0;
-    virtual void vf_0C() = 0;
-    virtual void vf_0D() = 0;
-    virtual void vf_0E() = 0;
-    virtual void vf_0F() = 0;
-    virtual void vf_10() = 0;
-    virtual void vf_11() = 0;
-    virtual void vf_12() = 0;
-    virtual void vf_13() = 0;
-    virtual void vf_14() = 0;
-    virtual void vf_15() = 0;
-    virtual void vf_16() = 0;
-    virtual void vf_17() = 0;
-    virtual void vf_18() = 0;
-    virtual void vf_19() = 0;
-    virtual void vf_1A() = 0;
-    virtual void vf_1B() = 0;
-    virtual void vf_1C() = 0;
-    virtual void vf_1D() = 0;
-    virtual void vf_1E() = 0;
-    virtual void vf_1F() = 0;
-    virtual void vf_20() = 0;
-    virtual void vf_21() = 0;
-    virtual void vf_22() = 0;
-    virtual void vf_23() = 0;
-    virtual void vf_24() = 0;
-    virtual void vf_25() = 0;
-    virtual void vf_26() = 0;
-    virtual void vf_27() = 0;
-    virtual void setVoiceActive(bool enable) = 0; // +0xA8
-};
-
-struct VoiceSource {
-    u8 field_0x0[0x64];
-    u32 flags_0x64;
-};
-
-struct VoiceListNode {
-    VoiceListNode* next;
-    VoiceListNode* previous;
-    VoiceSource* value;
-};
-
-struct VoiceList {
-    VoiceListNode* field_0x0;
-    VoiceListNode* end;
-};
-
-// Screen-tint color uses real ml::CCol4 (replaced former UnkFloat4 view).
 #include "monolib/math/CCol4.hpp"
 
 
-struct UnkDestructible {
-    u8 field_0x0;
-};
-
-
-// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CItem.hpp"
 
 
-
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-
-
-struct ResourceLookup81694 {
-    u32 value;
-};
 
 
 cf::CfObject* createEffectForResource(
@@ -361,21 +217,16 @@ cf::CfObject* createEffectForResource(
 const char* bdatGetItemName(u16 index);
 
 
-union ResourceDestination {
-    u32 id;
-    const void* pointer;
-};
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/ResourceIndexTable.hpp"
-
 
 
 cf::CfObject* gmSpawnMask8000();
 
 
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueFaintVoice
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuItemExchange.hpp"
@@ -386,23 +237,11 @@ cf::CfObject* gmSpawnMask8000();
 namespace cf { class CfObjectPc; }
 
 
-// syncFieldData must bl the retail symbol syncBdatDataCache, not the
-// anti-inline wrap alias used while this header is #included.
-
-
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
 
 
-// Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
-
-
-VoiceList* getGameMgr();
-
-
-// Party-change manager notifies (owner: include/kyoshin/code_800B06A4.hpp,
-// which this TU cannot include whole).
-// Animation-target position reset (owner: CActParamAnimGame.cpp).
+UnkClass_805764CC* getGameMgr();
 
 
 int CTaskGame_hasLoadScreen();
@@ -411,27 +250,15 @@ int CTaskGame_hasLoadScreen();
 extern u8 gFixedMapItemFlag;
 
 
-// === NOT_STARTED function implementations ===
-
-// Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
-// name-guess: retail keeps the branchy `li 2 / beq / li 1` select for
-// field_0x86 (MWCC only does that for enum-typed operands; plain literals are
-// if-converted to neg/or/srawi/addi).
+// name-guess
 enum CfPadSyncState {
     CF_PAD_SYNC_READY = 1,    // name-guess
     CF_PAD_SYNC_NOT_READY = 2 // name-guess
 };
 
 
-struct Unk82C48Table {
-    u8 pad_0x0[0x600];
-    void (*slot600)(void* object);
-    void (*slot604)(void* object);
-};
 class CScn;
 
-
-// ---- end ----
 
 // Small inline functions of this file. Retail's copies stand after the first function that uses each.
 inline u32 cf::CfGameManager::getVoiceFlag5D() { return gmVoiceFlag5D; }
@@ -463,34 +290,20 @@ namespace cf {
 }
  // namespace cf
 
-struct VoiceSource;
 
-// Retail .text:0x80142524, unmangled global (the CfBdat static of the same name
-// is a different, mangled symbol). Called with `this` in r3 at both retail call
-// sites; no definition exists in this tree yet, so it stays a link-frontier item.
-
-// cf::CfGameManager::func_8007C8C8 - per-frame scene/presentation tick and
-// the scene-load / object-queue dump. Returns the CfResBuffer::pumpCommands result.
-// Flag bits use the local convention (value bit = 31 - PPC bit): E24 0x80,
-// 0x1000, 0x400000, 0x40000|0x8000, 0x2000000|0x400; E28 0x1000000, 0x200,
-// 0x8000000.
+// The work of one frame: scenes, presentation and queued objects. Returns what
+// CfResBuffer::pumpCommands returns.
 void NpcMove_ClearRowBmp();
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*callback)(), u8 flag);
-// (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
 void MiniMapResetLayoutAnims();
 
-// lwz getters - return global vars
-
-// cf::CfGameManager::func_8007D84C - battle-exit / scene reset. Tears down
-// the mode subsystems, wipes the manager's per-mode state block, clears the
-// presentation globals and the E24/E28 flag masks.
+// Leaves the scene: tears down the subsystems of the current mode and clears the
+// presentation state and the game and pause flags.
 void gmCallInit1954();
 
-// Heap object allocated for the manager's unkAC slot; the manager back-
-// pointer lives at +0x408.
-// Battle BGM priority table: a running track whose 3-character stem ranks
-// higher is not interrupted by a lower-ranked battle theme.
+// Battle music by rank: a playing track whose 3-letter stem ranks higher is not interrupted
+// by a lower one.
 struct BattleBgmRank {
     const char* name;
     s32 rank;
@@ -503,14 +316,8 @@ u16 gmFieldBattleBgmTableB[4] = {10, 11, 12};
 
 s32 MenuSnd_IsSlotFree_9BF4(s32 slot);
 
-// cf::CfGameManager::func_8007F1FC - party roster refresh. Mirrors the 9
-// party-slot ids into a local u16 list, clears the three live object slots,
-// then reconciles the passed list against the roster (drop dead rows, insert
-// new rows into the slot object). Afterwards averages the per-row item counts
-// (rows 1..8, skipping 3) into a "leader" seed, then re-creates / re-slots
-// each input row through the item-instance factory.
-
-// Forward declarations of free functions defined below in retail order.
+// Brings the party in line with a list of character ids: drops members who left, adds new
+// ones and gives a new member the average level of the party.
 
 namespace cf {
 
@@ -671,10 +478,8 @@ void cf::CfGameManager::resetManagerState() {
 }
 
 
-// cf::CfGameManager::func_8007C6C0 - full init/reset of the singleton state:
-// stores the scene pointer, wipes the flag words / Bdat text entries / pad
-// slot, then allocates the per-player file streams, camera manager, map-
-// effect manager and the remaining subsystems.
+// Resets the whole state of the manager and creates the file streams, the camera manager,
+// the map effect manager and the other subsystems.
 void cf::CfGameManager::func_8007C6C0(CScn* scene) {
     gmScene = scene;
     resetManagerState();
@@ -739,10 +544,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     if (gmSubManager60 != 0) {
         gmSubManager60->rampMasterVol();
     }
-    // updateBattleManager takes cf::CBattleManager* (decl on CBattleManager.hpp);
-    // explicit cast - the singleton getter returns void* and MWCC rejects
-    // the implicit void* conversion.
-    ((cf::CBattleManager*)cf::CBattleManager::getInstance())->updateBattleManager();
+    cf::CBattleManager::getInstance()->updateBattleManager();
     if (gmGameFlags & 0x80) {
         cf::CHelpManager::sInstance->update();
     }
@@ -775,28 +577,26 @@ void* cf::CfGameManager::func_8007C8C8() {
             if (gmGameFlags & 0x1000) {
                 refreshNpcRowFlags();
             }
-            if ((gmGameFlags & 0x2000400) != 0 && (gmPauseFlags & 0x1000000) == 0) {
-                goto done;
-            }
-            updatePresentationTick();
-            CfT_PlayClockUpdate();
-            if (isSceneLoading() == 0 &&
-                cf::CfPadTask::isInputDisabled() == 0) {
-                if (isSceneReadyForInput() &&
-                    !gmTestGameFlags(0x400000) &&
-                    !gmTestGameFlags(0xAFA40000) &&
-                    !gmTestGameFlags(0x2000400) &&
-                    !gmTestGameFlags(0x48000) &&
-                    (gmPauseFlags & 0x200) == 0 &&
-                    BpsStateSingletonToInt() &&
-                    (gmPauseFlags & 0x8000000) == 0 &&
-                    (gmGameFlags & 0x80) != 0) {
-                    cf::CfGameManager::flushEventQueue();
+            if ((gmGameFlags & 0x2000400) == 0 || (gmPauseFlags & 0x1000000) != 0) {
+                updatePresentationTick();
+                CfT_PlayClockUpdate();
+                if (isSceneLoading() == 0 &&
+                    cf::CfPadTask::isInputDisabled() == 0) {
+                    if (isSceneReadyForInput() &&
+                        !gmTestGameFlags(0x400000) &&
+                        !gmTestGameFlags(0xAFA40000) &&
+                        !gmTestGameFlags(0x2000400) &&
+                        !gmTestGameFlags(0x48000) &&
+                        (gmPauseFlags & 0x200) == 0 &&
+                        BpsStateSingletonToInt() &&
+                        (gmPauseFlags & 0x8000000) == 0 &&
+                        (gmGameFlags & 0x80) != 0) {
+                        cf::CfGameManager::flushEventQueue();
+                    }
                 }
             }
         }
     }
-done:
     CTaskLOD::dispatchLODArgs(CfT_FrameCountA(), CfT_FrameCountB(), CfT_FrameCountC());
     cf::CfGameManager::func_8007CBEC();
     return ret;
@@ -899,18 +699,11 @@ void cf::CfGameManager::updateCameraState() {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         cf::CActParamAnimGame* state = player->mTarget[0];
         if (state != nullptr) {
-            if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46()) {
-                SceneStateCDA8* sceneState =
-                    reinterpret_cast<SceneCDA8View*>(gmScene)
-                        ->state_0x7C;
-                if (sceneState != nullptr) {
-                    gmGlobalFlag34 = (sceneState->flags_0x0 >> 2) & 1;
-                    goto stateUpdated;
-                }
+            if (((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46()) && gmScene->mLgtCtrl != nullptr) {
+                gmGlobalFlag34 = gmScene->mLgtCtrl->mFlags.test(4);
+            } else {
+                gmGlobalFlag34 = (state->field4EC >> 23) & 1;
             }
-            gmGlobalFlag34 = (state->field4EC >> 23) & 1;
-stateUpdated:
-            ;
         }
     }
     manager->unkA8->tick();
@@ -927,10 +720,8 @@ void cf::CfGameManager::updatePresentationTick() {
     }
 }
 
-// cf::CfGameManager::func_8007CF64 - per-frame text-display tick: when the
-// counted player side changes, releases (mid fade) or restarts the sound of the
-// pending text area of the active entry - gmBdatNameEntry while the 0x40 game
-// flag is up, else gmBdatTextEntries[0] - and finally clears the 0x8 flag.
+// Switches the field music between day and night: when the period of the day changes, or
+// game flag 8 asks for it, the matching theme of the current entry is started.
 void cf::CfGameManager::func_8007CF64() {
     if ((gmGameFlags & 0x4) != 0 || cf::CfGameManager::isSceneLoading()) {
         return;
@@ -951,19 +742,19 @@ void cf::CfGameManager::func_8007CF64() {
         return;
     }
 
-    // The day theme plays in frame-count periods 1..3, the night theme otherwise.
-    // Game flag 8 forces a restart.
+    // The day theme plays in periods 1 to 3, the night theme otherwise. Game flag 8 forces a
+    // restart.
     s32 flag3 = (gmGameFlags >> 3) & 1;
     u32 count = CfT_DispatchFrameCounts();
     bool direction = count - 1 <= 2;
     s32 updated = 0;
 
-    if ((u32)direction != (u32)gmLastDirection || flag3 != 0) {
+    if (direction != gmLastDirection || flag3 != 0) {
         float value = gmFloat68 - CfT_PlayRateGet();
         gmFloat68 = value;
         if (value <= 0.0f) {
             gmFloat68 = 0.0f;
-            gmLastDirection = static_cast<u8>(direction);
+            gmLastDirection = direction;
             float fade = getReloadDelay();
             if ((gmGameFlags & 0x40) != 0) {
                 BdatTextEntry* entry = &gmBdatNameEntry;
@@ -1019,8 +810,7 @@ BattleBgmRank gmBattleBgmRankTable[] = {
     {"b18", 0}, {"b19", 0}, {"b20", 0},
 };
 
-// Arts points granted to a party member when they join, indexed by character
-// id (func_8007F1FC).
+// Arts points a character brings along when joining, by character id.
 u32 gmJoinArtsPointTable[14] = {
     0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
 };
@@ -1062,12 +852,9 @@ static inline void playBattleBgm(const char* name) {
     }
 }
 
-// cf::CfGameManager::func_8007D1A0 - per-frame battle BGM selection: picks
-// the battle theme for the strongest enemy class in the fight (unique
-// monsters get their "e" event themes), falls back to the per-area field
-// battle theme, and switches tracks unless a higher-ranked one is playing.
-// After the fight it holds the battle theme for 45 frames, then restores
-// the field BGM.
+// Picks the battle music for the strongest enemy in the fight (unique monsters have their
+// own event themes), else the battle theme of the area. After the fight it is held for 45
+// frames before the field music returns.
 void cf::CfGameManager::func_8007D1A0() {
     if (gmTestGameFlags(0x4)) {
         return;
@@ -1325,9 +1112,7 @@ cf::CfGameManager* cf::CfGameManager::getInstance() {
 }
 
 
-// UnkClass_8007DAE0::init - boot-time construction of the CfGameManager
-// singleton and its process/subsystem graph. The lazy-ctor blocks are manual
-// expansions of getInstance() (retail inlines all occurrences).
+// Creates the game manager and its processes at boot.
 cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
                                            u16 arg) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
@@ -1346,8 +1131,6 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     if ((gmGameFlags & 0x10000) != 0) {
         return mgr;
     }
-    // First-boot path: tear down the battle manager, build the help manager
-    // and the layered CProcess graph, then run the full subsystem reset.
     cf::CBattleManager::getBattleStateA();
     cf::CHelpManager::create();
     CCharVoiceMan_CreateSingleton();
@@ -1365,7 +1148,6 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     CmText_InitCallbackTable();
     CmText_RegisterCallback(&cf::CfGameManager::tickGameManager, 0);
     gmInitArg = arg;
-    // Bare Fv-name call: retail leaves r3 untouched here.
     cf::CfGameManager::func_8007DCB8();
     CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
     s32 fallback = -1;
@@ -1380,8 +1162,8 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
 void cf::CfGameManager::func_8007DCB8() {
     static BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     for (s32 dataId = 1; dataId <= 13; ++dataId) {
-        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(static_cast<u16>(dataId));
-        data->field_00 = static_cast<u16>(dataId);
+        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(dataId);
+        data->field_00 = dataId;
         for (s32 col = 0; col <= 5; ++col) {
             u16 value = 0;
             if (col == 0) {
@@ -1416,34 +1198,31 @@ void cf::CfGameManager::func_8007DCB8() {
 }
 
 u32 cf::CfGameManager::getBdatEntryColumn(u32 index, u32 value) {
-    return CtrlObjectParam_GetCharEntry(static_cast<u16>(index))->getSlotRes(value);
+    return CtrlObjectParam_GetCharEntry(index)->getSlotRes(value);
 }
 
 
-// Retail-named definitions for the four unity-helpers wrappers above (whose
-// bodies compile under wrap names so -inline auto cannot pull them into
-// other unity-helper callers). Bodies match the wrappers exactly.
 bool cf::CfGameManager::syncBdatDataCache(s32 value, s32* current, u32 size) {
     bool changed = false;
     if (value > 0) {
-        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(static_cast<u16>(value));
+        cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(value);
         s32 destination = CfRes_acquireSlot(value, 0, 0);
         if (destination >= 0 && destination != *current) {
-            CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(0);
+            CtrlObjectParam_GetCharEntry(value)->getSlotRes(0);
             CfRes_tryResolveByBits(destination,
-                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(0),
+                          CtrlObjectParam_GetCharEntry(value)->getSlotRes(0),
                           size);
             CfRes_tryResolveByBits(destination,
-                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(1),
+                          CtrlObjectParam_GetCharEntry(value)->getSlotRes(1),
                           size);
             CfRes_tryResolveByBits(destination,
-                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(2),
+                          CtrlObjectParam_GetCharEntry(value)->getSlotRes(2),
                           size);
             CfRes_tryResolveByBits(destination,
-                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(3),
+                          CtrlObjectParam_GetCharEntry(value)->getSlotRes(3),
                           size);
             CfRes_tryResolveByBits(destination,
-                          CtrlObjectParam_GetCharEntry(static_cast<u16>(value))->getSlotRes(4),
+                          CtrlObjectParam_GetCharEntry(value)->getSlotRes(4),
                           size);
             CfRes_tryResolveByBits(destination,
                           cf::CfBdat::resolveWpnTok(data->getBaseRow5()), size);
@@ -1514,12 +1293,7 @@ bool cf::CfGameManager::isManagerInitialized() {
     return (gmGameFlags & 0x10000) != 0;
 }
 
-// cf::CfGameManager::teardownGameManager - full teardown of the CfGameManager
-// singleton: mirrors the destructor's subsystem detach/delete sequence, then
-// resets the global state and removes the layered CProcess hooks. The
-// vtable+0x08 dispatch with delete flag 1 is MWCC's delete-on-cast-dtor
-// shape (the if + delete-expansion null guards produce the paired beq; see
-// CfGameManager.hpp CfDtor08).
+// Destroys the game manager's subsystems, resets the global state and removes its processes.
 void cf::CfGameManager::teardownGameManager() {
     gmPauseFlags |= 0x200000;
     UIBattleRemoveAll(0);
@@ -1575,10 +1349,7 @@ void cf::CfGameManager::teardownGameManager() {
     Selector_GetInstance()->resetState();
     (manager)->resetManagerState();
     CtrlRemote_InitSharedBufVoid();
-    // Player-file slots at the top of the manager (offset 0x00): cancel the
-    // in-flight file read, then release the object through its vtable+0x08
-    // destructor and null the slot (retail's reload + paired null tests come
-    // from the library call potentially clearing the slot).
+    // Cancel a file still being read before the stream is deleted.
     for (u32 i = 0; i < 3; ++i) {
         if (manager->mFiles[i] != nullptr) {
             manager->mFiles[i]->cancelResetFull();
@@ -1852,7 +1623,7 @@ void cf::CfGameManager::resetItemGroupState(u16 dataId) {
         total += data->mStatusTable.getRowSp(i);
     }
     for (s32 i = 0; i <= 5; ++i) {
-        u32 value = data->getSlotRowId(static_cast<u16>(i));
+        u32 value = data->getSlotRowId(i);
         if (value == 0) {
             continue;
         }
@@ -1882,7 +1653,7 @@ void cf::CfGameManager::syncItemGroups() {
                     dataId, cf::CfGameManager::getBdatIndexMapping(index))) {
                 CItemData* packed = CItemBlock_getKindSlot(
                     cf::CfGameManager::getBdatIndexMapping(index), dataId, 0);
-                bdatGetItemName(static_cast<u16>(packed->getId()));
+                bdatGetItemName(packed->getId());
             }
         }
         for (s32 slot = 0; slot < 8; ++slot) {
@@ -1963,13 +1734,13 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     int leader = 0;
     for (int i = 1; i <= 8; ++i) {
         if (i != 3 && cf::CfGameManager::isResourceFlagSet(i)) {
-            u16 level = CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->getArtsDataWord();
+            u16 level = CtrlObjectParam_GetCharEntry(i)->getArtsDataWord();
             ++count;
             total += level;
         }
     }
     if (count != 0) {
-        leader = static_cast<int>(total / count + (total / static_cast<float>(count) > 0.0f ? 0.5 : -0.5));
+        leader = static_cast<int>(total / count + (total / count > 0.0f ? 0.5 : -0.5));
     }
 
     u32 bonus = CtrlRemote_TouchBitByArg(0x10a);
@@ -1978,7 +1749,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     for (int i = 0; i < ARRAY_SIZE(match); ++i) {
         u32 x = list[i];
         if (x != 0 && cf::CfGameManager::setResourceFlag(x, 1)) {
-            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(static_cast<u16>(x));
+            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(x);
             if (leader != 0 && x != 11 && !isSharedBitSet(0x3508)) {
                 obj->rampArtsLevel(leader);
                 obj->refreshCharEntry(0);
@@ -2011,7 +1782,6 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
 }
 
 
-  // CtrlObjectParam.cpp
 void cf::CfGameManager::setupBattleCamera(u32 charId, u32 itemId) {
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
@@ -2070,13 +1840,6 @@ void cf::CfGameManager::setEventCounterA(u16 value) {
 
 bool cf::CfGameManager::getGlobalFlag34() { return gmGlobalFlag34; }
 
-// cf::CfGameManager::func_8007F9C4 - per-frame field tick: runs the sound and
-// script managers, text callbacks, then tracks player 0 (frame displacement,
-// aim point and facing angle), the camera-event aim check, and the field
-// BGM/text-display ticks while the game sub-manager reports effect flags.
-// Publish how far the lead player moved this frame, plus its position and
-// heading. Inlined into func_8007F9C4: its locals sit at the bottom of that
-// frame in ascending order, the layout of an inlined function's locals.
 inline void cf::CfGameManager::trackPlayerMove() {
     CfObjectMove* player = getPlayer(0);
     ml::CVec3 prevPos(0.0f, 0.0f, 0.0f);
@@ -2168,12 +1931,12 @@ void* cf::CfGameManager::getNullPtrC(u32 mask) { return nullptr; }
 void cf::CfGameManager::processEffectList() {
     cf::CfGameManager::getInstance();
     gmPauseFlags |= 4;
-    VoiceSource* source = (VoiceSource*)firstReslistB68();
-    while (source != nullptr) {
-        if ((source->flags_0x64 & 0x80000000) != 0) {
-            ((cf::CfObjectMove*)source)->relaySubB0Slot40(true);
+    cf::CfObject* obj = firstReslistB68();
+    while (obj != nullptr) {
+        if ((obj->unk64 & 0x80000000) != 0) {
+            static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot40(true);
         }
-        source = (VoiceSource*)insertReslistB68((cf::CfObject*)source);
+        obj = insertReslistB68(obj);
     }
 }
 
@@ -2181,12 +1944,12 @@ void cf::CfGameManager::processEffectList() {
 void cf::CfGameManager::processEventList() {
     cf::CfGameManager::getInstance();
     gmPauseFlags &= ~4;
-    VoiceSource* source = (VoiceSource*)firstReslistB68();
-    while (source != nullptr) {
-        if ((source->flags_0x64 & 0x80000000) != 0) {
-            ((cf::CfObjectMove*)source)->relaySubB0Slot40(false);
+    cf::CfObject* obj = firstReslistB68();
+    while (obj != nullptr) {
+        if ((obj->unk64 & 0x80000000) != 0) {
+            static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot40(false);
         }
-        source = (VoiceSource*)insertReslistB68((cf::CfObject*)source);
+        obj = insertReslistB68(obj);
     }
 }
 
@@ -2230,7 +1993,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
         for (int i = 1; i < 3; ++i) {
             if (ids[i] != 0) {
                 cf::CfObjectMove* item = cf::CfGameManager::createItemFromBdatId(
-                    static_cast<u16>(ids[i]));
+                    ids[i]);
                 ml::CVec3 pos;
                 cf::CfGameManager::func_8008064C(result, i, &pos);
                 if (usePos) {
@@ -2438,11 +2201,11 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 value, CfSpawnRecord* rec, u32 mod
         rec->setW0C(entry->getSlotRes3());
         rec->setW14(entry->getSlotRes4());
     } else {
-        rec->setW04(bdatPcPartsRes(value, (s16)entry->getBaseRow0(), 1, 0));
-        rec->setW08(bdatPcPartsRes(value, (s16)entry->getBaseRow1(), 2, 0));
-        rec->setW10(bdatPcPartsRes(value, (s16)entry->getBaseRow2(), 3, 0));
-        rec->setW0C(bdatPcPartsRes(value, (s16)entry->getBaseRow3(), 4, 0));
-        rec->setW14(bdatPcPartsRes(value, (s16)entry->getBaseRow4(), 5, 0));
+        rec->setW04(bdatPcPartsRes(value, entry->getBaseRow0(), 1, 0));
+        rec->setW08(bdatPcPartsRes(value, entry->getBaseRow1(), 2, 0));
+        rec->setW10(bdatPcPartsRes(value, entry->getBaseRow2(), 3, 0));
+        rec->setW0C(bdatPcPartsRes(value, entry->getBaseRow3(), 4, 0));
+        rec->setW14(bdatPcPartsRes(value, entry->getBaseRow4(), 5, 0));
     }
 
     u32 handle = entry->getSlotRes5();
@@ -2508,28 +2271,20 @@ cf::CfObject* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
 cf::CfObject* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 secondKey) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     cf::CfObject* result = nullptr;
-    ResourceLookup81694* first;
-    ResourceLookup81694* second;
-    if (file->isFlag82C()) {
-        goto done;
-    }
-    first = (ResourceLookup81694*)file->findEntryByKey((int)firstKey);
-    second = (ResourceLookup81694*)file->findEntryByKey((int)secondKey);
-    if (first == nullptr || first->value == 0) {
-        goto done;
-    }
-    {
-        u32 secondValue = second != nullptr ? second->value : 0;
-        result = cf::CfGameManager::lookupResourceByKeys(
-            first->value, secondValue, 0);
-        if (result != nullptr) {
-            result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
+    if (!file->isFlag82C()) {
+        TextEntry* first = file->findEntryByKey(firstKey);
+        TextEntry* second = file->findEntryByKey(secondKey);
+        if (first != nullptr && first->hash != 0) {
+            u32 secondHash = second != nullptr ? second->hash : 0;
+            result = cf::CfGameManager::lookupResourceByKeys(first->hash, secondHash, 0);
+            if (result != nullptr) {
+                result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
+            }
+            if (result != nullptr) {
+                result->CObjectParam_UnkVirtualFunc4();
+            }
         }
     }
-    if (result != nullptr) {
-        result->CObjectParam_UnkVirtualFunc4();
-    }
-done:
     return result;
 }
 
@@ -2618,9 +2373,6 @@ cf::CfObject* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
 }
 
 
-// Static member (same mangled Fv symbol as retail): the body is a bare
-// tail-call to gmSpawnMask8000, so the returned object rides in r3.
-// Retail calls this out-of-line from spawnLandmarkColliders - keep it a real function.
 cf::CfObject* cf::CfGameManager::createBdatCollisionObj() { return gmSpawnMask8000(); }
 
 cf::CfObject* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value) {
@@ -2707,37 +2459,52 @@ bool cf::CfGameManager::isCameraReady() {
 }
 
 void cf::CfGameManager::getCamManagerData(u32 mode) {
-    if (mode >= 16 && mode <= 43) {
-        goto direct;
+    switch (mode) {
+    case 0:
+        break;
+    case 8:
+    case 9:
+    case 10:
+        cf::CfGameManager::maybeCreateCameraMember(true, 0);
+        cf::CfGameManager::getCameraDataBlock()->setType(mode);
+        return;
+    case 11:
+        cf::CfGameManager::maybeCreateCameraMember(true, 0);
+        cf::CfGameManager::getCameraDataBlock()->setType(mode);
+        return;
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 35:
+    case 36:
+    case 37:
+    case 38:
+    case 39:
+    case 40:
+    case 41:
+    case 42:
+    case 43:
+        cf::CfGameManager::getCameraDataBlock()->setType(mode);
+    default:
+        return;
     }
-    if (mode >= 8 && mode <= 10) {
-        goto enabled;
-    }
-    if (mode == 0) {
-        goto disabled;
-    }
-    if (mode == 11) {
-        goto enabledSingle;
-    }
-    return;
-
-enabled:
-    cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->setType(mode);
-    return;
-
-enabledSingle:
-    cf::CfGameManager::maybeCreateCameraMember(true, 0);
-    cf::CfGameManager::getCameraDataBlock()->setType(mode);
-    return;
-
-direct:
-    cf::CfGameManager::getCameraDataBlock()->setType(mode);
-    return;
-
-disabled:
     cf::CfGameManager::maybeCreateCameraMember(false, 0);
-    return;
 }
 
 
@@ -2882,11 +2649,11 @@ void cf::CfGameManager::setEventManagerValue(u32 id, u32 value) {
 
 void cf::CfGameManager::queueEventId(u32 value) {
     if (!cf::CfGameManager::isEventFlagActive(value)) {
-        if (static_cast<u32>(gmEventQueue.size()) >= 32) {
+        if (gmEventQueue.size() >= 32) {
             u16 removed = gmEventQueue.pop_front();
             cf::CfGameManager::setEventFlag(removed, true);
         }
-        u16 queued = static_cast<u16>(value);
+        u16 queued = value;
         gmEventQueue.push_back(queued);
     }
 }
@@ -2997,14 +2764,12 @@ void cf::CfGameManager::processFieldEffects() {
                 if (player != nullptr && requestedIds[destination] ==
                                              player->getDataIndex()) {
                     manager->unk94[destination] = oldPlayers[source];
-                    goto nextDestination;
+                    break;
                 }
             }
         } else {
             manager->unk94[destination] = nullptr;
         }
-nextDestination:
-        ;
     }
 }
 
@@ -3134,7 +2899,7 @@ bool cf::CfGameManager::func_80083118(int playerIndex) {
         if (state != nullptr) {
             if (state->hasFlag10000() || state->hasFlag100000()) {
                 float duration = actor->CActorParam_getDamageScale() *
-                                 static_cast<float>(state->getField532()) / 100.0f;
+                                 state->getField532() / 100.0f;
                 if (actor->CActorParam_getHp() - duration <= 0.0f) {
                     return false;
                 }
@@ -3183,10 +2948,10 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
     cf::CfGameManager::queueCameraRequest(0x28, first, second, 0, 0);
     cf::CfGameManager::queueCameraRequest(2, first, second, 0, 0);
     mMapName.format("ma%02d%02d", first, second);
-    s32 lower = static_cast<s32>(cf::CfGameManager::getGlobalWord64188());
-    s32 upper = static_cast<s32>(cf::CfGameManager::getGlobalWord64184());
+    s32 lower = cf::CfGameManager::getGlobalWord64188();
+    s32 upper = cf::CfGameManager::getGlobalWord64184();
     linkEffectObjects(first, second);
-    s32 value = static_cast<s32>(cf::CfGameManager::getGlobalWord64184());
+    s32 value = cf::CfGameManager::getGlobalWord64184();
     cf::CfGameManager::setGlobalByte64298(
         value == lower || value == upper);
     cf::CfGameManager::queueCameraRequest(10, 0, packed, 0, 0);
@@ -3257,8 +3022,6 @@ void cf::CfGameManager::func_8008360C() {
 
 
 void cf::CfGameManager::func_8008372C(const char* first, const char* second, u32 value) {
-    // OR-combined guard: reproduces retail's beq-over-b on the second disjunct
-    // (MWCC_CASES CTutorialList/rfc-port pattern; goto-gate form folds to bne).
     if (CfRes_checkFlags_2000400() || cf::CfGameManager::getE24Bit18()) {
         return;
     }
@@ -3310,9 +3073,8 @@ void cf::CfGameManager::notifyFieldChange(const char* text) {
 }
 
 
-// func_800838F4 - battle-start presentation driver. mode selects which screen
-// region gets the tint/color refresh (0 = none, 1/2 = the two sub-screens);
-// `value` is the fade factor stored back into the manager.
+// Starts the presentation of a battle. mode chooses the screens that get the tint (0 none, 1
+// and 2 the two sub screens), value is the fade.
 void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
                                       const ml::CVec3* pos, const char* name, float value) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
@@ -3486,12 +3248,9 @@ static inline void readLandmarkPose(u16 landmarkId, ml::CVec3* pos, f32* yaw, u1
                                                            "mapID", landmarkId).b);
 }
 
-// cf::CfGameManager::warpToLandmark - warps the party to a landmark row
-// (landmarklist posX/posY/posZ/angle, plus the row's map/area). `restart`
-// is the game-over continue path: it resets the game/pause flags and timers
-// instead of counting the warp. Warping inside the current map re-places the
-// leader and resets the camera, scripts and party move state in place; any
-// other target clears the warp scratch bits and queues a scene change.
+// Warps the party to a landmark. restart is the continue after a game over: flags and timers
+// are reset instead of counting the warp. Inside the current map the leader is moved in
+// place, any other target queues a scene change.
 void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
     ml::CVec3 pos;
     f32 yaw;
@@ -3573,12 +3332,8 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
     }
 }
 
-// cf::CfGameManager::beginGameOver - enters the party-wiped state. Skipped
-// while the game-over flag (0x200) or 0x400000 is already up. On scenario step
-// 0x164 every enemy of row 0x9C5 clears its event bit and flag window. Sets the
-// game-over/pause bits, masks the pad input, and (for a faint) drops the
-// leader into the faint animation with its voice. Then it tears down any
-// vision, fades to black and queues the game-over camera records.
+// The party has been wiped out: sets the game over flags, masks the input, lets the leader
+// faint, fades to black and queues the game over camera.
 void cf::CfGameManager::beginGameOver(u32 faint) {
     if (!gmTestGameFlags(0x200) && !gmTestGameFlags(0x400000)) {
         if (cf::CfGameManager::getQueuedFileEventCount() == 0x164) {
@@ -3644,18 +3399,16 @@ void cf::CfGameManager::handleFieldTransition() {
 }
 
 void cf::CfGameManager::processMapChange(u32 mask) {
-    VoiceList* list = getGameMgr();
-    VoiceListNode* node = list->end->next;
-    while (node != list->end) {
-        VoiceSource* source = node->value;
-        u32 flags = source->flags_0x64;
+    reslist<cf::CfObject*>& list = getGameMgr()->mObjList;
+    for (reslist<cf::CfObject*>::iterator it = list.begin(); it != list.end(); ++it) {
+        cf::CfObject* obj = *it;
+        u32 flags = obj->unk64;
         if ((flags & 0x18E) != 0 && (mask & flags) != 0) {
-            VoiceAction* action = (VoiceAction*)MapFx_ResolveOwner(source);
-            if (action != nullptr) {
-                action->setVoiceActive(true);
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(obj);
+            if (actor != nullptr) {
+                actor->CActorParam_commitArtsStatus(1);
             }
         }
-        node = node->next;
     }
 }
 
@@ -3694,12 +3447,8 @@ void cf::CfGameManager::clearFieldFlagsA() {
     }
 }
 
-// cf::CfGameManager::func_80084CA4 - requests an event-file load on one of the
-// two event streams (mFiles[1] when `alternate`, else mFiles[0]). The key is
-// either packed by Tok_PackE0 or built from the two ids. A file already loaded
-// under that key only re-queues record 10 (alternate stream); otherwise, unless
-// the same key is still loading, records 8 and 9 are queued, plus 10 when
-// `third` is zero.
+// Requests an event file on one of the two event streams. A file already loaded under that
+// key is only announced again.
 void cf::CfGameManager::func_80084CA4(u32 first, u32 second, u32 third, bool alternate) {
     CfGameManager* mgr = getInstance();
     u32 key;
@@ -3731,22 +3480,16 @@ void cf::CfGameManager::func_80084CA4(u32 first, u32 second, u32 third, bool alt
     }
 }
 
-// cf::CfGameManager::resetBattlePresentation - in-battle presentation reset: on the
-// E24 bit-16 "title/battle setup" flag, resets the battle manager
-// (party-gauge + 0x94 payload), clears the presentation masks, reloads the
-// bdat event table, then either kicks the event-video UI or re-populates the
-// file-event table through CtrlObjectParam_GetSlotTableBase / CtrlRemote_GetFileEventIds.
+// Resets the battle presentation while a battle is being set up.
 void cf::CfGameManager::resetBattlePresentation() {
     cf::CfGameManager::getInstance();
     if ((gmGameFlags & 0x10000) == 0) {
         return;
     }
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    // Only the last getInstance result is kept in a saved register (live
-    // across the memset); the first two are consumed in scratch.
     if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager::getInstance()->unk194.setClamped(0);
-        cf::CBattleManager* battle = (cf::CBattleManager*)cf::CBattleManager::getInstance();
+        cf::CBattleManager* battle = cf::CBattleManager::getInstance();
         memset(&battle->unk94, 0, 0x100);
         battle->setPartyMaskFlag(2, 0);
     }
@@ -3765,7 +3508,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         cf::CfGameManager::queueCameraRequest(0x1E, 0, 0, 0, 0);
     } else {
         for (s32 i = 1; i <= 13; ++i) {
-            CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
+            CtrlObjectParam_GetCharEntry(i)->activateCharRow();
         }
         NandApplyPendingImage();
         CItem_rerankAllKinds();
@@ -3780,7 +3523,7 @@ void cf::CfGameManager::resetBattlePresentation() {
             }
         }
         CfNandPartySnapshot* snap = NandPartySnap();
-        gmInitArg = (u16)CtrlObjectParam_GetSlotTableBase()->ids.arr1[0];
+        gmInitArg = CtrlObjectParam_GetSlotTableBase()->ids.arr1[0];
         CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
         cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
         cf::CfGameManager::queueSceneEventA(
@@ -3807,9 +3550,7 @@ void cf::CfGameManager::loadPartyResources(u32 value) {
     queueCameraRequest(6, static_cast<u16>(value), 0, 0, 0);
 }
 
-// Walks the party actors, re-committing each one's arts status and refreshing
-// its battle status (CActorParam slots 0xA8 and 0xB8). Retail expands this
-// walk inline in each caller.
+// Restores the party after a battle.
 static void refreshPartyBattleStatus() {
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -3821,12 +3562,8 @@ static void refreshPartyBattleStatus() {
     }
 }
 
-// cf::CfGameManager::func_800853C8 - scene-exit hook. With gmGameFlags
-// 0x40000 set it silences the sound slots, closes queued windows and fades to
-// black before queueing camera requests 6 and 0x12; otherwise it kicks the
-// event sequence when an event or cutscene flag is up. Either way it clears
-// the bdat text entries, restores the sound balance and refreshes the party's
-// battle status.
+// Leaves the scene: inside an event it silences the sound, closes the windows and fades to
+// black, otherwise it goes on with the next event.
 void cf::CfGameManager::func_800853C8() {
     if (gmTestGameFlags(0x40000)) {
         cf::CfGameManager* gm = cf::CfGameManager::getInstance();
@@ -3861,8 +3598,7 @@ void cf::CfGameManager::func_800853C8() {
 }
 
 
-// cf::CfGameManager::func_8008566C - screen-tint color update carrying hidden
-// (first, vector, mode) arguments under the retail Fv name.
+// Tints the screen.
 void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4& color, u32 mode) {
     if ((gmPauseFlags & 0x1000000) != 0) {
         return;
@@ -3879,14 +3615,12 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4& color, u32 mod
         gmScene->startFade(first, color);
         return;
     }
-    // Scale path: truncate the scaled RGBA floats to bytes and push them to
-    // the tint block on unkAC.
     float scale = 255.0f;
     u8 rgba[4];
-    rgba[0] = (u8)(s32)(scale * color.r);
-    rgba[1] = (u8)(s32)(scale * color.g);
-    rgba[2] = (u8)(s32)(scale * color.b);
-    rgba[3] = (u8)(s32)(scale * color.a);
+    rgba[0] = scale * color.r;
+    rgba[1] = scale * color.g;
+    rgba[2] = scale * color.b;
+    rgba[3] = scale * color.a;
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
     if (mgr->unkAC != nullptr) {
         mgr->unkAC->pushRec(0x10, first, *reinterpret_cast<const u32*>(rgba), 0, 0);
@@ -3929,14 +3663,9 @@ void cf::CfGameManager::updatePlayerContainers(u32 value) {
     }
 }
 
-// cf::CfGameManager::setEventRunning - the script's checkEvent result
-// (gmGameFlags 0x400000). Entering an event tears the field down: minimap layout
-// anims, battle UI, time scale, item managers, the queued camera keys 0x20
-// and 0x15, the game-over flags, every party character's row, each enemy's
-// battle status and the field sound slot. Leaving it brings the field back:
-// input lock, stick reset, minimap camera requests, item managers, any held
-// camera request 0x1F and each party member's model visibility. The
-// resource grid refresh runs whenever the flag actually changes.
+// Enters or leaves an event (game flag 0x400000). Entering hides the minimap and the battle
+// screen, stops the time scale and drops queued camera requests; leaving brings the field
+// back and shows the party again.
 void cf::CfGameManager::setEventRunning(int running) {
     bool wasRunning = (gmGameFlags & 0x400000) != 0;
     cf::CfGameManager::getInstance();
@@ -3964,11 +3693,9 @@ void cf::CfGameManager::setEventRunning(int running) {
             gmPauseFlags &= ~0x800;
         }
         for (s32 i = 1; i <= 13; ++i) {
-            CtrlObjectParam_GetCharEntry(static_cast<u16>(i))->activateCharRow();
+            CtrlObjectParam_GetCharEntry(i)->activateCharRow();
         }
 
-        // Refresh each enemy's battle status (CActorParam primary-vtable
-        // slot 0xB8).
         reslist<cf::CfObject*>* list = getReslistB48();
         _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
         while (node != list->mStartNodePtr) {
@@ -4011,7 +3738,6 @@ void cf::CfGameManager::setEventRunning(int running) {
         }
     }
 
-    // Shared tail: on gmGameFlags 0x80000 mark or queue camera key 0x1C.
     if ((gmGameFlags & 0x80000) != 0) {
         if (running != 0) {
             cf::CfGameManager::checkAvailableValue(0x1c);
@@ -4031,18 +3757,14 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     gmDispatchPair(player, 0);
     CfRes_callFunc_68110(false);
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
-    gm->field_0x88 = static_cast<u16>(first);
-    gm->field_0x8A = static_cast<u16>(second);
+    gm->field_0x88 = first;
+    gm->field_0x8A = second;
     updatePlayerContainers(0);
     cf::CfMapObjList::notifyAll(0);
 }
 
-// cf::CfGameManager::func_80085FB8 - hands control back to the field after a
-// scripted scene. Masks the enabled-input flags into every pad flagset, resets
-// the camera/event managers, re-enables the flagged party members' points,
-// retargets the camera on the leader and refreshes the party's battle status.
-// Callers pass a mode (the script's optional argument, 0 from the event
-// queue) that the body never reads.
+// Hands control back to the field after a scripted scene: input, camera and events are
+// reset, the camera goes back to the leader. The parameter is never read.
 void cf::CfGameManager::func_80085FB8(int mode) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
     enablePadFlags(0x600230, false);
@@ -4067,8 +3789,6 @@ void cf::CfGameManager::func_80085FB8(int mode) {
     }
     CfCam* cam = getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
-        // The field player's driver impl (mSubObj38) answers the 0x400 flag
-        // query; without it the camera-event mode is reset.
         if (player->mSubObj38->hasAnyFlags(0x400) == 0) {
             cam->setFlag(3, 1);
         }
@@ -4166,20 +3886,16 @@ void cf::CfGameManager::finalizeGameState() {
     CfRes_rolloverResFields();
 }
 
-// cf::CfGameManager::spawnLandmarkColliders - one-time landmark scan (guarded by
-// gmEventFlag35). Counts the landmarks of each kind, and for every landmark on
-// the current map spawns a collision object: a cylinder (radius, height) when
-// the radius column is set, otherwise a rotated box (width, height, depth,
-// angle). The object is tagged with its row and map, disabled, and flagged
-// with its landmark kind.
+// Creates, once per map, the trigger areas of its landmarks: a cylinder when the row has a
+// radius, otherwise a rotated box.
 void cf::CfGameManager::spawnLandmarkColliders() {
     if (gmEventFlag35 != 0) {
         return;
     }
     Bdat_GetTable_AA34();
     BdatHeader* bdat = ::cf::CfBdat::spLandmarkListFileData;
-    int rowStart = (int)Bdat_GetRowBase_B41C(bdat);
-    int rowCount = (int)Bdat_GetMaxRow_B1EC(bdat);
+    int rowStart = Bdat_GetRowBase_B41C(bdat);
+    int rowCount = Bdat_GetMaxRow_B1EC(bdat);
     gmEventFlag35 = 1;
     gmCounter36 = 0;
     gmCounter38 = 0;
@@ -4232,9 +3948,9 @@ void cf::CfGameManager::spawnLandmarkColliders() {
 }
 
 // Iteration helpers over the two gimmick-object lists (+0xB48 / +0xB68).
-cf::CfObject* firstObjB48() { return (cf::CfObject*)firstReslistB48(); }
+cf::CfObject* firstObjB48() { return firstReslistB48(); }
 
-cf::CfObject* firstObjB68() { return (cf::CfObject*)firstReslistB68(); }
+cf::CfObject* firstObjB68() { return firstReslistB68(); }
 
 cf::CfObject* nextObjB48(cf::CfObject* obj) { return nextReslistB48(obj); }
 
@@ -4286,11 +4002,7 @@ static void resetNpcMotion() {
     }
 }
 
-// cf::CfGameManager::func_80086B5C - battle-start pad/object reset. Refreshes
-// the party-slot pair, optionally (flag != 0) rotates the slot index into the
-// 0..0x17 ring and refreshes every gimmick object's 0x3E9C container, then
-// pumps the pad manager a fixed number of frames (5, or 8/16 depending on
-// arg1 % 3) before clearing the bit-26 presentation flag.
+// Resets the pads and objects at the start of a battle. Optionally moves the clock.
 void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
     CfT_DispatchFrameCounts();
     u16 outA;

@@ -1,9 +1,4 @@
-// Auto-scaffolded catalog TU for kyoshin/makecrystal/CMakeCrystalWin
-// Replace stubs with high-level C/C++ during decomp.
 
-// NOTE: do not include kyoshin/harness_catalog.hpp here - its CTaskGameEff ->
-// CfGameManager chain declares ::cf::CfBdat::spBtlPcListFileData as void*, which conflicts with
-// the char* declaration in CMCCrystalBox.hpp. Nothing in this TU needs it.
 #include "monolib.mch"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -32,8 +27,8 @@ CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
 
 CMakeCrystalWin::~CMakeCrystalWin() {}
 
-// Retail 0x80214464 (0x390): opens the window's view and scene, then builds the
-// title help, crystal box, model display and loading overlay.
+// Opens the window's view and scene, then builds the title help, crystal box, model
+// display and loading overlay.
 void CMakeCrystalWin::mkCrystalBuildWin() {
     mThread = static_cast<CProc*>(CTaskGame::getInstance()->getThread())->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
     mThread->setRect(cf::CfGameManager::getMainView()->getRect());
@@ -57,16 +52,13 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// Retail 0x802147F4: tear down the crystal window. Removes the render
-// callback from the owning scene, releases all four subobjects, flags the
-// scene bytes, detaches the child work thread's view and clears it.
+// Closes the crystal window: removes the render callback from the scene, releases the
+// four parts, and detaches and clears the child work thread's view.
 void CMakeCrystalWin::mkCrystalTeardown() {
     CDeviceVI::waitForDrawDone();
 
     CScn* scene = mScene;
     if (scene != 0) {
-        // The `if (this)` splits mr r4,r30 / beq / addi r4,+0x4 (MWCC idiom
-        // for the IScnRender subobject at +0x04).
         scene->removeRenderCB(this);
     }
 
@@ -78,8 +70,6 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     CScn* scene2 = mScene;
     if (scene2 != 0) {
         unregisterEffectScene(scene2);
-        // Retail re-reads mScene for every byte store (no CSE across the
-        // pointer writes).
         mScene->unk_3E4 = 1;
         mScene->SetRemove();
         mScene = 0;
@@ -98,9 +88,8 @@ void CMakeCrystalWin::mkCrystalTeardown() {
 }
 
 
-// Retail 0x802148C0: per-frame driver. Runs the state handler for the
-// current window state, keeps the child view's rect at the screen size,
-// then ticks the four subobjects.
+// Per-frame driver: runs the handler of the current window state, keeps the child
+// view's rect at the screen size, then moves the four parts.
 void CMakeCrystalWin::mkCrystalTick() {
     switch (field_4360) {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS: mkCrystalDismissToState1(); break;
@@ -127,8 +116,8 @@ void CMakeCrystalWin::mkCrystalTick() {
 
 u32 CMakeCrystalWin::mkCrystalGetFlag4361() { return field_4361; }
 
-// Retail 0x802149C8: returns 0 only when the game is not busy and the crystal
-// box is inactive and the window state is a non-zero value below 7.
+// Returns 0 only when the game is not busy, the crystal box is inactive and the window
+// state is between 1 and 6.
 int CMakeCrystalWin::mkCrystalIsBusyState() {
     if (CMenuTutorial::isCreated() != 0) {
         return 1;
@@ -147,8 +136,8 @@ int CMakeCrystalWin::mkCrystalIsBusyState() {
 
 CScn* CMakeCrystalWin::getScene() { return mScene; }
 
-// Retail 0x80212BE8: when the banner, crystal box and loading overlay are all
-// ready, dismiss them, mark the window state as 1 and play the crystal sound.
+// When the banner, crystal box and loading overlay are all ready, dismisses them, goes
+// to state 1 and plays the crystal sound.
 void CMakeCrystalWin::mkCrystalDismissToState1() {
     if (mTitleAHelp.isInitialized() != 0) {
         if (mCrystalBox.isCrystalBoxReady() != 0) {
@@ -162,8 +151,8 @@ void CMakeCrystalWin::mkCrystalDismissToState1() {
     }
 }
 
-// Retail 0x80214AB8: once the title-help banner is idle and the crystal box
-// is active, mark the window state as 2.
+// State 1: once the title help banner is idle and the crystal box is active, goes to
+// state 2.
 void CMakeCrystalWin::mkCrystalToState2Idle() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
@@ -172,9 +161,9 @@ void CMakeCrystalWin::mkCrystalToState2Idle() {
     }
 }
 
-// Retail 0x80214BE8: crystal box browsing. Confirm/cancel move the window
-// to state 4/3 once the box settles; the d-pad and page buttons drive the
-// box cursor. The banner always shows the box's current action.
+// Crystal box browsing. Confirm and cancel move the window to state 4 or 3 once the
+// box settles. The d-pad and page buttons drive the box cursor. The banner always
+// shows the box's current action.
 void CMakeCrystalWin::mkCrystalToState3Box() {
     if (CMenuTutorial::isCreated() == 0) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -214,17 +203,17 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
         if (confirm != 0) {
             mCrystalBox.handleCrystalBoxConfirm();
             if (mCrystalBox.getCrystalBoxActive() == 0) {
-                mCrystalBox.enterCrystalBoxState8();
+                mCrystalBox.openPairSelect();
                 field_4360 = 4;
             }
         } else if (cancel != 0) {
             if (mCrystalBox.isCrystalBoxBusy() != 0) {
-                mCrystalBox.advanceCrystalBoxSortMenu(1);
+                mCrystalBox.cancelCrystalBox(1);
             } else {
-                mCrystalBox.advanceCrystalBoxSortMenu(1);
+                mCrystalBox.cancelCrystalBox(1);
                 if (mCrystalBox.getCrystalBoxActive() == 0) {
                     mTitleAHelp.beginClose();
-                    mCrystalBox.enterCrystalBoxState4();
+                    mCrystalBox.closeCrystalBox();
                     field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_FLAG4361;
                 }
             }
@@ -239,7 +228,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
         } else if (sort != 0) {
             mCrystalBox.toggleCrystalSortMenu();
         } else if (sysWin != 0) {
-            mCrystalBox.updateCrystalBoxSysWin();
+            mCrystalBox.showSkillHelp();
         } else if (deselect != 0) {
             mCrystalBox.deselectCrystalBoxItem();
         }
@@ -248,8 +237,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
     }
 }
 
-// Retail 0x80214D2C: same gate as mkCrystalToState2Idle but flags the secondary
-// state byte (field_4361) instead.
+// Once the title help banner is idle and the crystal box is active, sets field_4361.
 void CMakeCrystalWin::mkCrystalSetFlag4361() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
@@ -258,8 +246,8 @@ void CMakeCrystalWin::mkCrystalSetFlag4361() {
     }
 }
 
-// Retail 0x80214D7C: when the crystal box is active, switch the title-help
-// banner to mode 0x37 and set the window state to 5.
+// When the crystal box is active, switches the title help banner to mode 0x37 and goes
+// to state 5.
 void CMakeCrystalWin::mkCrystalToState5Banner() {
     if (mCrystalBox.getCrystalBoxActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x37);
@@ -267,9 +255,9 @@ void CMakeCrystalWin::mkCrystalToState5Banner() {
     }
 }
 
-// Retail 0x80214EC8: crystal box browsing while choosing crystals to craft.
-// Confirm closes the banner and moves to state 7, cancel backs out to state
-// 6; the d-pad and page buttons drive the box cursor.
+// Crystal box browsing while choosing crystals to craft. Confirm closes the banner and
+// goes to state 7, cancel backs out to state 6. The d-pad and page buttons drive the
+// box cursor.
 void CMakeCrystalWin::mkCrystalToState6Box() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int cancel;
@@ -302,13 +290,13 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
         mCrystalBox.handleCrystalBoxConfirm();
         if (mCrystalBox.getCrystalBoxActive() == 0) {
             mTitleAHelp.layoutHelpRow(0);
-            mCrystalBox.enterCrystalBoxState6();
+            mCrystalBox.leaveCrystalBox();
             field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_SHOW;
         }
     } else if (cancel != 0) {
-        mCrystalBox.advanceCrystalBoxSortMenu(1);
+        mCrystalBox.cancelCrystalBox(1);
         if (mCrystalBox.getCrystalBoxActive() == 0) {
-            mCrystalBox.enterCrystalBoxState13();
+            mCrystalBox.closePairSelect();
             field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BANNER_REOPEN;
         }
     } else if (prev != 0) {
@@ -322,8 +310,8 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
     }
 }
 
-// Retail 0x80214F58: same gate as mkCrystalToState5Banner but with banner mode 0x34
-// and window state 2.
+// When the crystal box is active, switches the banner to mode 0x34 and goes to state
+// 2.
 void CMakeCrystalWin::mkCrystalToState2Banner() {
     if (mCrystalBox.getCrystalBoxActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x34);
@@ -331,17 +319,17 @@ void CMakeCrystalWin::mkCrystalToState2Banner() {
     }
 }
 
-// Retail 0x80214FA4: once the title-help banner is idle and the crystal box
-// is active, sync the crystal cursor, update the display selection, and show
-// the load overlay when either selection index reaches 3.
+// Once the title help banner is idle and the crystal box is active, syncs the crystal
+// cursor, updates the display selection, and shows the loading overlay when either
+// selection index reaches 3.
 void CMakeCrystalWin::mkCrystalToState8Box() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mCrystalBox.teardownCrystalBox();
             mModelDisp.setCrystalCursor(mCrystalBox.rebuildCrystalBoxSelTable());
 
-            u8 a = mCrystalBox.getCrystalBoxKindA();
-            u8 b = mCrystalBox.getCrystalBoxKindB();
+            u8 a = mCrystalBox.getMainMember();
+            u8 b = mCrystalBox.getPartner();
             mModelDisp.UnlinkFileSlot(a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
                 mLoad.startFadeInStep();
@@ -352,8 +340,8 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
 }
 
 
-// Retail 0x80215058: when the model display is ready, show it, advance the
-// loading overlay animation, and set the window state to 9.
+// When the model display is ready, shows it, advances the loading overlay animation
+// and goes to state 9.
 void CMakeCrystalWin::mkCrystalToState9Ready() {
     if (mModelDisp.CheckReady() != 0) {
         mModelDisp.StartCharge();
@@ -362,8 +350,7 @@ void CMakeCrystalWin::mkCrystalToState9Ready() {
     }
 }
 
-// Retail 0x802150A8: once the title-help banner is idle and the model
-// display is ready, mark the window state as 0xa.
+// Once the title help banner is idle and the model display is ready, goes to state 10.
 void CMakeCrystalWin::mkCrystalToStateAReady() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mModelDisp.getCrystalStateA() != 0) {
@@ -372,9 +359,8 @@ void CMakeCrystalWin::mkCrystalToStateAReady() {
     }
 }
 
-// Retail 0x802150F8: when the model display is charging (state B), flag the
-// window as 0xb and start the banner; always forward the display mode to the
-// banner afterwards.
+// When the model display is charging, goes to state 11 and starts the banner. The
+// banner always follows the display mode.
 void CMakeCrystalWin::mkCrystalToStateBCharge() {
     if (mModelDisp.getCrystalStateB() != 0) {
         field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B;
@@ -384,10 +370,9 @@ void CMakeCrystalWin::mkCrystalToStateBCharge() {
     mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
-// Retail 0x80215158: when the title-help banner is idle and the crystal
-// model display is charging (state C), rebuild the crystal box and model
-// display from stack temps and start the banner; otherwise flag the window
-// as not ready.
+// When the title help banner is idle and the model display has finished charging,
+// rebuilds the crystal box and the model display and starts the banner. Otherwise
+// marks the window as not ready.
 void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mModelDisp.getCrystalStateC() != 0) {

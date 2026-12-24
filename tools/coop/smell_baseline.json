@@ -1471,14 +1471,9 @@
   "src/kyoshin/CCol6CheckBat.hpp": {},
   "src/kyoshin/CCol6Invite.hpp": {},
   "src/kyoshin/CCol6System.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 6,
-   "ptr_arith": 1,
-   "reinterpret_cast": 20
+   "void_ptr": 2
   },
-  "src/kyoshin/CCol6System.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CCol6System.hpp": {},
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "c_style_prim_ptr_cast": 6,
@@ -1557,8 +1552,7 @@
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "reinterpret_cast": 4
+   "c_style_prim_ptr_cast": 6
   },
   "src/kyoshin/CItemBoxInfo.hpp": {},
   "src/kyoshin/CItemBoxLine.cpp": {
@@ -1831,9 +1825,6 @@
    "void_ptr": 6
   },
   "src/kyoshin/CUICfManager.cpp": {
-   "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 1,
-   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CUICfManager.hpp": {},
@@ -1841,9 +1832,7 @@
   "src/kyoshin/CUIErrMesWin.cpp": {},
   "src/kyoshin/CUIErrMesWin.hpp": {},
   "src/kyoshin/CUIWindowManager.cpp": {
-   "c_style_ptr_cast": 1,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 1
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/CUIWindowManager.hpp": {},
   "src/kyoshin/CfEnumListHolder.hpp": {},
@@ -1978,12 +1967,10 @@
   "src/kyoshin/cf/CTaskREvent.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 1,
-   "goto_count": 1,
    "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {
-   "extern_c_nonlbl_decl": 17,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 17
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -2029,13 +2016,12 @@
   },
   "src/kyoshin/cf/CfGameManager.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 8,
+   "c_style_ptr_cast": 1,
    "const_cast": 1,
    "extern_cpp_decl": 1,
-   "goto_count": 9,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 3,
-   "void_ptr": 10
+   "reinterpret_cast": 2,
+   "void_ptr": 7
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -2275,7 +2261,7 @@
   "src/kyoshin/cf/CtrlRemote.hpp": {},
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
    "extern_c_nonlbl_decl": 3,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/EvtSeqApi.hpp": {
    "void_ptr": 1
@@ -2348,9 +2334,8 @@
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
   "src/kyoshin/cf/code_8009D2CC.cpp": {
    "extern_c_nonlbl_decl": 2,
-   "pseudo_member": 7,
-   "reinterpret_cast": 1,
-   "void_ptr": 7
+   "pseudo_member": 6,
+   "void_ptr": 6
   },
   "src/kyoshin/cf/code_800C17DC.cpp": {},
   "src/kyoshin/cf/code_800F42AC.cpp": {
@@ -2552,8 +2537,7 @@
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 3,
    "extern_cpp_decl": 1,
    "void_ptr": 1
   },
@@ -2848,7 +2832,6 @@
    "void_ptr": 6
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
-   "c_style_prim_ptr_cast": 4,
    "void_ptr": 3
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {},
@@ -7265,6 +7248,14 @@
    "to": 2,
    "date": "2026-12-25",
    "reason": "getStartAddr and getEndAddr return addresses, as all their users compute with them"
+  },
+  {
+   "tu": "src/kyoshin/CCol6System.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "CFileHandle::getData() returns void* (raw archive bytes handed to ArcResourceAccessor::Attach), the two locals were u8* filled through the private fields of the handle before"
   }
  ]
 }

@@ -1,11 +1,3 @@
-// CTTask<cf::CTaskREvent>'s destructor and IWorkEvent's are inline-empty
-// here: retail ~CTaskREvent calls CProcess's dtor directly, and the weak
-// __dt__26CTTask<Q22cf11CTaskREvent>Fv copy is emitted after the ctor (its
-// first user, through the EH cleanup records).
-
-// Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvent
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
@@ -109,7 +101,7 @@ const char* sEvtCmdWordSuffixTable[32] = {
     "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100",
 };
 
-// name-guess: retail .rodata:0x80502F90 is a 32-entry event-id table walked by cf::CTaskREvent::FlagEvent1.
+// name-guess: the events FlagEvent1 looks through.
 extern const s16 sEventIdTable[0x20] = {
     4, 10, 14, 15, 35, 56, 98, 101, 102, 141, 213, 214, 253, 271, 338, 357,
     358, 116, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338
@@ -121,9 +113,9 @@ using namespace cf;
 
 class CEventFile;
 
-// Constructs the bases and members in retail order, publishes the task as
-// the event manager, registers the IFlagEvent and IScnRender subobjects, and
-// disables Wii Remote auto-sleep / dimming while the event runs.
+// Becomes the event manager, listens to flag events, joins the scene's render
+// callbacks and keeps the Wii Remote from sleeping and the screen from dimming while
+// the event runs.
 cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     : field_0x64(0), field_0x68(0), field_0x6C(0) {
     field_0xB0 = NULL;
@@ -145,7 +137,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     field_0x1F0 = 0;
     field_0x1F4 = 0;
     gEventMgr = this;
-    CtrlRemote_ResetSlotArrayObj(static_cast<cf::IFlagEvent*>(this));
+    CtrlRemote_AddFlagEvent(this);
     pScene->addRenderCB(this, 6, 0);
 
     WPADSetAutoSleepTime(5);
@@ -157,11 +149,10 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
 }
 
-// Unregisters the IScnRender and IFlagEvent subobjects, restores the Wii
-// Remote auto-sleep / dimming state and clears the event-manager global.
+// Undoes the constructor.
 cf::CTaskREvent::~CTaskREvent() {
     cf::CfGameManager::getScene()->removeRenderCB(this);
-    CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));
+    CtrlRemote_RemoveFlagEvent(this);
 
     WPADSetAutoSleepTime(5);
     VIEnableDimming(1);
@@ -170,8 +161,7 @@ cf::CTaskREvent::~CTaskREvent() {
     gEventMgr = 0;
 }
 
-// Returns 1 while an event sequence is active: manager present, sequence
-// index valid, the +0xB0 gate set, or the +0x6C bit0 flag raised.
+// Returns 1 while an event sequence is active: one is chosen, loaded or running.
 int evtIsActiveSeq() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
@@ -181,12 +171,7 @@ int evtIsActiveSeq() {
     return 0;
 }
 
-// Convert the .sdata u32 counter to float and scale it. MWCC lowers the
-// signed u32->float conversion through the 0x4330 double trick (xoris sign
-// flip + subtract 2^52+2^31), which is exactly what the retail body shows.
-// The magic constant (0x4330000080000000) pools to a TU-local @N label
-// whose value equals retail's shared .sdata2 blob lbl_eu_80667630 -
-// name-only reloc drift, accepted at EQUIVALENT_MATCH (MWCC_CASES §7i).
+// The stream volume setting as a factor.
 float evtCalcStreamVolume() {
     return 0.01f * (float)(s32)gStreamVolumeLevel;
 }
@@ -200,9 +185,8 @@ void setAutoSleep(u32 arg) {
     mgr->setAutoSleepFlag(arg);
 }
 
-// Walks the 32-entry event-id table; for each entry strictly above `lower`
-// and at most `upper`, forwards the index to evtFillCharEntry. Only runs when
-// `type` equals 0x20 (IFlagEvent handler).
+// Flag event 0x20: fills the character data of every event of the table above `lower`
+// and at most `upper`.
 void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
     if (type != 0x20) return;
     for (u32 i = 0; i < 0x20; i++) {
@@ -226,9 +210,8 @@ void CEventDataTable::init() {
     }
 }
 
-// Fills one event-table index's character data: 7 rows of 5 bytes (byte
-// extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
-// words, then the id halfword (getClockTime output) and a flag byte.
+// Fills the character data of one event: 7 rows of 5 bytes and a word for each
+// character slot, then the clock and a flag.
 void evtFillCharEntry(u32 index) {
     // Rows and columns are numbered from 1 in the table; column 5 is the word.
     for (s32 row = 1; row < 8; row++) {
@@ -245,10 +228,9 @@ void evtFillCharEntry(u32 index) {
     CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = getReloadParam0();
 }
 
-// Finds the character-table entry named "vs" + suffix == `key` and packs its
-// [type][slot] byte (1 when out of range) into an event command word:
-// slot | (value << 10) | (type << 20) | 0x10000000.
-// Called from CREvtModelPc.cpp with (name, entryId, slot).
+// Finds the character table entry named `key` and packs its byte for the type and
+// slot (1 when out of range) into an event command word:
+// slot, value << 10, type << 20, 0x10000000.
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
     int idx = -1;
     for (u32 i = 0; i < 0x20; i++) {
@@ -308,10 +290,8 @@ static inline void shuffleEvents() {
     }
 }
 
-// Shuffles the 0x26-byte gEventShuffleOrder table (swap with a random slot for
-// every odd index) and marks the event manager busy (+0x6C bit1). Returns 1
-// on success; 0 when the manager is missing, the sequence counter is
-// running, or the busy flag is already set.
+// Shuffles the event list and marks the event manager as busy. Returns 0 when there
+// is no manager, a sequence is running or the manager is already busy.
 int evtBeginShuffledSeq() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
@@ -329,8 +309,7 @@ int evtBeginShuffledSeq() {
     return 1;
 }
 
-// Fill the entry whose "vs" name is the file name of `path` without its extension.
-// Retail puts these strings where an inlined callee's locals go.
+// Fills the entry whose "vs" name is the file name of `path` without its extension.
 static inline void fillCharEntryFromPath(const char* path) {
     ml::FixStr<32> file(ml::CPathUtil::getFilePtrFromPath(path));
     int trim = 4;
@@ -349,13 +328,8 @@ static inline void fillCharEntryFromPath(const char* path) {
     }
 }
 
-// Event-load kick (returns 0 always): validates the manager/sequence state,
-// refreshes the CInfoCf settings, checks the file exists, then stores the
-// gate object returned by EvtSeqCreateTask and marks the manager busy. When the
-// optional arg2 is set the CRI controller is consulted first. Finally the
-// path's file extension is trimmed off and the resulting name is matched
-// against the 32-entry event-name table, forwarding the index to
-// evtFillCharEntry on a hit.
+// Starts the event file `path` when the manager is free and the file exists, and
+// fills its character data. Always returns 0.
 int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
@@ -373,8 +347,6 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     gEventMgr->field_0x1BC = 0;
     gEventMgr->field_0xB0 =
         EvtSeqCreateTask(gEventMgr, path);
-    // Remainder nested under the positive gate test: retail branches beq
-    // straight to the shared return-0 block when the spawn failed.
     if (gEventMgr->field_0xB0 != 0) {
         if (arg2 != 0) {
             EvtSeqSetStateBit9();
@@ -393,10 +365,8 @@ bool evtIsBusyBitSet() {
     return 0;
 }
 
-// Returns 1 while an event sequence is fully idle: manager present, game
-// manager running, no +0x74/+0x6C active flags, no +0xB0 gate, sequence
-// counter clean, and no event word pending. Each guard is materialized as a
-// 0/1 word (cntlzw/srwi) and AND-accumulated (retail shape).
+// Returns 1 while no event sequence is loaded, running or waiting and the game
+// manager is running.
 int evtIsFullyIdle() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
@@ -423,9 +393,8 @@ int evtIsFullyIdle() {
     return result;
 }
 
-// Tears down the active event sequence: clears the +0xB0 gate object, the
-// +0x1D0 word, the +0x6C bit0 flag, notifies the game manager, and clears
-// the global event bit when the +0x1BC byte flag is set.
+// Ends the active event sequence and tells the game manager. The global event bit is
+// cleared too when this event has set it.
 void evtTeardownActive() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return;
@@ -453,10 +422,8 @@ void evtTeardownActive() {
     }
 }
 
-// Event-update kick: when the manager is present and its +0xB0 gate is set,
-// poke the sequence processor, run the bit7-gated cleanup, then clear the
-// +0x1D0 word and the +0x6C bit4 flag (re-reading the global after the calls
-// because they may have replaced the manager).
+// Moves the running sequence on and cleans up after it. The manager is read again
+// after the calls, which may have replaced it.
 void evtUpdateSequenceKick() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return;
@@ -469,9 +436,7 @@ void evtUpdateSequenceKick() {
     gEventMgr->field_0x6C &= ~0x10;
 }
 
-// Builds the 0x1400-byte string table: 0xAE entries of 0x14 bytes, each
-// "vs" + suffix from sCTaskREventNameSuffixes. The entry index lives in
-// mIdx (reloaded per use - the calls may clobber memory).
+// Builds the names of all events: "vs" + suffix.
 void cf::CTaskREvent::Init() {
     this->mBuf = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1400, 4);
     for (u32 i = 0; i < 0xAE; i++) {
@@ -481,11 +446,8 @@ void cf::CTaskREvent::Init() {
     }
 }
 
-// Loads an SFD movie through the CRI player when the manager is idle
-// (mCri == (CLibCri*)-1). `handle` selects the buffer source: a fresh MEM2
-// handle vs the scene alloc handle (gmScene->getBaseHandle()). The
-// finished player is stored back through the global, re-read after the call
-// because it may have been replaced.
+// Plays an SFD movie when none is loaded. Its buffer comes from MEM2 or from the
+// scene's heap.
 void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0 && (u32)mgr->mCri == 0xFFFFFFFF) {
@@ -507,8 +469,7 @@ void evtStopMoviePlayback() {
     s32 cri = mgr->mCri;
     if ((u32)cri == 0xFFFFFFFF) return;
     CLibCri::stopMovie(cri);
-    // Store through the global again: the call above may have changed it,
-    // so retail re-reads gEventMgr instead of reusing the local.
+    // The calls above may have replaced the manager.
     gEventMgr->mCri = -1;
 }
 
@@ -541,14 +502,8 @@ void evtClearMoviePause() {
 
 void evtClearSeqStateBit9() { EvtSeqClearStateBit9(); }
 
-// Tears down the active event sequence. Runs only while the manager is
-// present and its +0x6C bit0 flag is raised (the `mgr &&` test materializes
-// the 0/1 word via the CR1 compare reused from the outer guard - evtIsActiveSeq
-// precedent): clears the +0xB0 gate object, the +0x6C bit0 flag and the
-// +0x1D0 word, notifies the game manager, then clears the global event bit
-// when the +0x1BC byte flag is set. Afterwards cancels the two file handles,
-// runs the bit7-gated cleanup, releases the CRI movie player and frees the
-// string-table buffer.
+// Ends the active event sequence as evtTeardownActive does, then cancels the two
+// files, releases the movie player and frees the name table.
 void cf::CTaskREvent::Term() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0) {
@@ -587,8 +542,7 @@ void cf::CTaskREvent::Term() {
     if ((gmPauseFlags & 0x01000000) == 0) {
         CTaskGame_resetStream();
     }
-    // Re-read the global (not the local) after the manager section: the calls
-    // above may have replaced the manager object.
+    // The calls above may have replaced the manager.
     if (gEventMgr != 0 && (u32)gEventMgr->mCri != 0xFFFFFFFF) {
         CLibCri::stopMovie(gEventMgr->mCri);
         gEventMgr->mCri = -1;
@@ -844,10 +798,9 @@ void cf::CTaskREvent::Draw() {
     syncBusyDimming(0);
 }
 
-// Event busy/dimming driver: recomputes the busy state from the global event
-// bitfields (and the task game state), syncs the task's +0x6C bit5 to it,
-// then runs the dimming/auto-sleep countdowns and refreshes the camera
-// object's position when the game manager is idle.
+// Keeps the screen bright and the Wii Remote awake while the game shows something the
+// player only watches. Otherwise counts down to dimming and auto-sleep. Outside events
+// the camera gets its usual near and far planes back.
 void cf::CTaskREvent::updateBusyDimming(int arg) {
     int busy = gmGameFlags.test(0x02440000);
     if (gmPauseFlags.test(0x00001000)) {
@@ -932,24 +885,17 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
     }
 }
 
-// Event-busy kick: while the game-manager state flag disagrees with the
-// task's +0x6C bit7, push bit7 to match, and when bit6 (auto-sleep) is clear
-// reset the frame target and bump the task manager (updateBusyDimming). The
-// manager-idle branch only bumps when bit6 is set. The two bit6-guarded
-// blocks share the flag re-test shape (see setAutoSleepFlag).
+// Takes over whether a scene is loading. When that changes, the countdowns to dimming
+// and auto-sleep start again.
 void cf::CTaskREvent::syncBusyDimming(int arg) {
     bool flag = cf::CfGameManager::isSceneLoading();
     u32 flags = this->field_0x6C;
-    // Retail tests with xor. (flag ^ bit7); branch when different.
     if ((flag ^ ((flags >> 7) & 1)) != 0 || arg != 0) {
         if (flag != 0) {
             this->field_0x6C |= 0x80;
         } else {
             this->field_0x6C &= ~0x80;
         }
-        // if/else-if with the shared bit6 condition reproduces the retail
-        // cross-jump: the then-branch's bit6 failure branches into the
-        // else-if's entry, whose flag re-test bails that path.
         if (flag != 0 && (this->field_0x6C & 0x40) == 0) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
@@ -966,13 +912,9 @@ void cf::CTaskREvent::syncBusyDimming(int arg) {
     }
 }
 
-// Sets the +0x6C bit6 auto-sleep flag to match `arg` and reconfigures the
-// dimming/frame-target state. When bit6 already equals `arg` nothing is done.
-// While `arg` is set, bit8 (0x100) gates the sleep/dimming reset; the two
-// bit8-guarded tails share the arg re-test shape (see syncBusyDimming).
+// Sets the auto-sleep flag to `arg`. When that is a change, dimming and the Wii
+// Remote's auto-sleep time are set to fit.
 void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
-    // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
-    // they are equal (retail `beq` to the epilogue).
     if ((arg ^ field_0x6C.test(0x40)) != 0) {
         if (arg != 0) {
             this->field_0x6C |= 0x40;
@@ -983,9 +925,6 @@ void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
         }
-        // if/else-if with the shared bit7 (0x80) condition reproduces the
-        // retail cross-jump (then-branch bit7 failure branches into the
-        // else-if entry).
         if (arg != 0 && (this->field_0x6C & 0x80) == 0) {
             WPADSetAutoSleepTime(5);
             if ((this->field_0x6C & 0x800) == 0) {
@@ -1001,16 +940,12 @@ void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
     }
 }
 
-// Render-before hook: if the event manager's CRI player is idle, copy the
-// current view's rect into our player. Skips when this task or the manager
-// holds a live CRI controller.
+// Draws the event's movie over the whole view, unless movies are paused.
 void cf::CTaskREvent::cbRenderBefore(CScn*) {
     if ((u32)this->mCri == 0xFFFFFFFF) return;
     CView* view = CView::getCurrentView();
     cf::CTaskREvent* mgr = gEventMgr;
     u32 result;
-    // if/else-if chain laid out zero-first: each failed guard falls through
-    // to its own li r3,0 block (retail shape).
     if (mgr == 0) {
         result = 0;
     } else if ((u32)mgr->mCri == 0xFFFFFFFF) {
@@ -1023,64 +958,46 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
     CLibCri::renderMovie(this->mCri, rect);
 }
 
-// CDeviceVICb begin-frame callback. Throttles the task-manager update count toward the PAL/NTSC
-// frame target while the event manager is idle.
+// Start of a video frame. While a sequence plays to a sound stream, the game is moved
+// as many frames (60 at most) as the sequence is behind the stream.
 void cf::CTaskREvent::viBeginFrame() {
     if (CGame::getInstance() == 0) return;
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame_playTimeGate() == 0) return;
     if (this->field_0xB0 == 0) return;
-    // The 800829B8 check and the global bit test form an && gate, laid out
-    // (beq body; b end) per the CSysWinSelect/CCol6Hint scheme. A plain
-    // if/else lets MWCC merge the return block, losing that branch.
-    if (cf::CfGameManager::isSceneLoading() == 0 &&
-        (gmPauseFlags & 0x01000000) == 0) {
-        goto body;
+    if (cf::CfGameManager::isSceneLoading() == 0 && (gmPauseFlags & 0x01000000) == 0) {
+    } else {
+        return;
     }
-    return;
-body:
-    {
-        int v = CTaskGame_getStreamPos();
-        if (CDeviceVI::isTvFormatPal()) v += 2;
-        if (EvtSeqGetCounter104() < v) {
-            if (EvtSeqCheckWalkGate(this->field_0xB0) != 0) {
-                int d = v - EvtSeqGetCounter104();
-                if (d > 0x3c) d = 0x3c;
-                CGame::setTaskManagerUpdateCount((u32)d);
-                this->field_0x6C |= 0x100;
-                return;
-            }
+    int v = CTaskGame_getStreamPos();
+    if (CDeviceVI::isTvFormatPal()) v += 2;
+    if (EvtSeqGetCounter104() < v) {
+        if (EvtSeqCheckWalkGate(this->field_0xB0) != 0) {
+            int d = v - EvtSeqGetCounter104();
+            if (d > 0x3c) d = 0x3c;
+            CGame::setTaskManagerUpdateCount((u32)d);
+            this->field_0x6C |= 0x100;
+            return;
         }
-        this->field_0x6C &= ~0x100;
     }
+    this->field_0x6C &= ~0x100;
 }
 
-// Async file-event handler (IWorkEvent callback):
-// only processes events for the handle stored in field_0x1C4. On a load
-// event walks the loaded data buffer's linked records for the id-3 record,
-// then scans its sub-entries for the event-id pair; a hit raises the global
-// event bit, a miss clears it and notifies the game manager. Non-load events
-// just build the base event-name string.
+// The event's data file has arrived: looks for the two ids of the event in its record
+// of kind 3. The global event bit is set when they are found, otherwise it is cleared
+// and the game manager is told. Any other file event only builds the event's name.
 bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     const char* s;
-    // Nested under the handle-equality check so MWCC sinks the single
-    // "return 0" to the function tail (matches retail layout).
-    // found is declared (zeroed) before the flag stores so its 0 constant
-    // is reused for field_0x1C4 / field_0x1D0 writes.
     if (pEventFile->mFileHandle == this->field_0x1C4) {
         this->field_0x1C4 = 0;
         if (pEventFile->unk0 == 1) {
             EvtSeqXorSeqBuffer(pEventFile->mName,
                                static_cast<EvtC450Buf*>(pEventFile->field_10), 0x8000);
             CTaskREventDataBuf* buf = static_cast<CTaskREventDataBuf*>(pEventFile->field_10);
-            // Zeroed here so MWCC re-emits the constant after the call
-            // (retail keeps the 0 live in the same register across the walk).
             CTaskREventDataEntry* found = 0;
             CTaskREventDataEntry* entry = reinterpret_cast<CTaskREventDataEntry*>(
                 reinterpret_cast<u8*>(buf) + buf->field_0x8);
-            // Walk the linked records until terminator (-1) or the id-3 record.
-            // while-form rotates the loop so the -1 test sits at the bottom
-            // (matches retail layout).
+            // Walks the records up to the one of kind 3 or the end (-1).
             while (entry->field_0x0 != -1) {
                 if (entry->field_0x0 == 3) {
                     found = entry;
@@ -1089,8 +1006,6 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                 entry = reinterpret_cast<CTaskREventDataEntry*>(
                     reinterpret_cast<u8*>(entry) + entry->field_0x4);
             }
-            // Retail nests the scan under "found != 0" and sinks the
-            // found==0 flag-set block below the loop.
             if (found != 0) {
                 u32 i = 0;
                 while (i < buf->field_0x20) {
@@ -1105,8 +1020,6 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                             gmGameFlags &= ~0x02000000;
                             f32 f = 0.0f;
                             ml::CVec3 v(f, f, f);
-                            // Retail zero-narrows both ids to 16 bits
-                            // (clrlwi) before the shared-header call.
                             cf::CfGameManager::queueSceneEventA(
                                 (u32)(u16)out1, (u32)(u16)out2,
                                 &v, "abcd", f);
@@ -1137,8 +1050,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// Allocates a CTaskREvent (size 0x1F8) from the work-thread heap and
-// registers it into pParent.
+// Creates the event manager task under pParent.
 cf::CTaskREvent* cf::CTaskREvent::create(CProcess* pParent, CScnNw4r* pScene, CView* pView) {
     CTaskREvent* task = new (CWorkThreadSystem::getWorkMem()) CTaskREvent(pScene, pView);
     task->Regist(pParent, false);

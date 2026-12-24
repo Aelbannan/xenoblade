@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CQuestWindow
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -15,8 +13,6 @@
 #include "kyoshin/CTagProcessor.hpp"              // CTagProcessor (tag alloc)
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
-// Implicit-r3 form: retail call sites that do NOT set r3 (the def in
-// ocBdat.cpp takes no args); header decl is the 1-arg caller-tuned form.
 #include "monolib/device/CDeviceFile.hpp"         // readFile / readCommonArchiveFile
 #include "monolib/device/CDeviceFont.hpp"         // CDeviceFont::getFontInfo
 #include "monolib/device/CDeviceVI.hpp"          // waitForDrawDone
@@ -100,16 +96,8 @@ const char* gQuestBdatTableNames[] = {
 u32 gQuestWindowRefCount;
 CQuestWindow* spQuestWindow;
 
-// ---------------------------------------------------------------------------
-// CQuestWindow ctor (us-80122c40): the CProcess base constructor runs first
-// (out of line - CProcess.hpp is novtable and its ctor lives in monolib), then
-// the inlined CTTask<IUIWindow> / IUIWindow constructors write the
-// __vt__18CTTask<9IUIWindow> vptr and the window state, and the compiler
-// installs the composite table (with the +0x24 IWorkEvent and +0xAC IScnRender
-// sub-vptrs) once the body starts. The body constructs the embedded
-// CLayoutRegion / CCur18, initialises the scalar fields, bumps the window
-// counter and finishes with the initial Move hook (gQuestWindowInitialMoveFunc).
-// ---------------------------------------------------------------------------
+// Counts the window, leaves only the window's own buttons enabled and waits in
+// installMoveHook until it may open.
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     : mpScn(scn), mMemRegion(), mpWindowArcFile(NULL), mpCommonArcFile(NULL), mpTagProcessor(NULL),
       mpArcAccessor(NULL), mAnimA(NULL), mAnimB(NULL), mCursor() {
@@ -146,32 +134,21 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::installMoveHook);
 }
 
-// ---------------------------------------------------------------------------
-// ~CQuestWindow (us-80122e8c): the compiler emits the composite vptr re-stores
-// (primary plus the +0x24 IWorkEvent and +0xAC IScnRender sub-vptrs), the
-// member destruction (mCursor, mMemRegion), the ~IUIWindow base call and the
-// conditional operator delete; the body only restores the input-disable time.
-// ---------------------------------------------------------------------------
+// Keeps the game's input off a little longer.
 CQuestWindow::~CQuestWindow() {
     cf::CfPadTask::setInputDisableTime(2.0f);
 }
-
-// completeWindowOpen calls enableAnimB, which is defined later in this TU.
-// extern "C": the retail symbol is unmangled, so both the definition and the
-// call reloc must carry C linkage (CCur.cpp precedent).
 
 u32 getQuestWindow(void) {
     return gQuestWindowRefCount;
 }
 
-// (gQuestWindowRefCount != 0) - retail lwz sda21; subic; subfe
 bool hasQuestWindow() { return gQuestWindowRefCount != 0; }
 
 extern u32 gQuestWindowRefCount;
 void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
-// Retail: lwz spQuestWindow@sda21; null-check; lbz +0xDA; addic/subfe
-// setnz (byte != 0). Returns 1 while the quest-window state byte is non-zero.
+// Whether the quest window's state byte is non-zero.
 bool isQuestWindowOpen() {
     CQuestWindow* p = spQuestWindow;
     if (p != 0) {
@@ -180,11 +157,7 @@ bool isQuestWindowOpen() {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// CQuestWindow::Init (us-80122f6c): request the common-archive quest-name arc
-// (name chosen by mQuestId through gQuestCommonArcNames) and the window arc file,
-// feeding the IWorkEvent subobject at +0x6C to both loaders.
-// ---------------------------------------------------------------------------
+// Starts reading the archive with the quest names and the window's own archive.
 void CQuestWindow::Init() {
     IWorkEvent* evt = this;
     mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
@@ -195,12 +168,7 @@ void CQuestWindow::Init() {
         mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, evt2, 0, 0);
 }
 
-// ---------------------------------------------------------------------------
-// CQuestWindow::Term (us-80123000): wait for the VI draw to complete, drop the
-// render callback and both file handles, release the layout / +0x90 object and
-// arc accessor, clear the singleton, then re-enable pad flags and run the
-// cf-side close bookkeeping.
-// ---------------------------------------------------------------------------
+// Waits for the frame in progress to be drawn, then gives everything back.
 void CQuestWindow::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
@@ -233,9 +201,8 @@ void CQuestWindow::Term() {
     gQuestWindowRefCount = gQuestWindowRefCount - 1;
 }
 
-// Install the retail Move-hook ptmf (+0x3C) only while no party / other menu
-// is active (CMenuPTChangeNotice::isCreated, CMenuPTState::isCreated) and the window's own idle gates
-// (0x88/0x8C) are both clear.
+// Installs the Move hook only while no party change notice or party state menu is open
+// and the window has nothing left to load.
 void CQuestWindow::installMoveHook() {
     if (CMenuPTChangeNotice::isCreated() == 0 && CMenuPTState::isCreated() == 0 &&
         mpWindowArcFile == 0 && mpCommonArcFile == 0) {
@@ -243,11 +210,8 @@ void CQuestWindow::installMoveHook() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// updateWindow (us-801231a4): quest-window state driver. Gate on the scene
-// being active, dispatch the window state byte (0..3), then always advance the
-// layout animation and run the cursor update.
-// ---------------------------------------------------------------------------
+// Runs the current window state, then advances the layout and the cursor.
+// Nothing moves while the menus are disabled.
 void CQuestWindow::updateWindow() {
     if (isMenuEnabled() == 0) return;
     switch (mWindowState) {
@@ -271,17 +235,9 @@ void CQuestWindow::updateWindow() {
     mCursor.Update();
 }
 
-// ---------------------------------------------------------------------------
-// OnFileEvent (us-80123268): quest-window file-event handler, dispatched by
-// CQuestWindow::OnFileEvent with this - 0x6C. The event's file handle picks
-// the branch: the window arc (mpWindowArcFile) builds the whole layout - scratch
-// region (RAII CLayoutRegionScope guard), tag processor, resource accessor,
-// layout + both anim transforms, font bind, tag-processor pane links, cursor
-// rebuild - then refreshes the content (refreshQuestContent). The common archive
-// (mpCommonArcFile) attaches the quest-name file pointer to +0xD0 and refreshes
-// too. Both branches clear the consumed handle; unmatched events return false.
-// ---------------------------------------------------------------------------
-// C linkage comes from the header's extern "C" block (retail name unmangled).
+// Files read for the window. The window archive builds the whole layout: resources,
+// both animations, fonts, pane tags and the cursor. The common archive holds the quest
+// names. Each of them refreshes the content afterwards.
 bool CQuestWindow::OnFileEvent(CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
     if (mpWindowArcFile == evt) {
@@ -352,11 +308,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
     return false;
 }
 
-// ---------------------------------------------------------------------------
-// CQuestWindow::cbRenderBefore (us-8012355c): gate on the task flags / scene
-// activity, then draw the layout through a stack DrawInfo, plus the cursor
-// when the +0xC0 gate is non-negative.
-// ---------------------------------------------------------------------------
+// Draws the window, and its cursor when a row is selected.
 void CQuestWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
@@ -370,12 +322,7 @@ void CQuestWindow::cbRenderBefore(CScn*) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// createQuestWindow (us-80123608): quest-window factory. The singleton guard
-// (spQuestWindow) returns 0 when the window already exists; otherwise the
-// 0xEC-byte object is allocated on the work heap, constructed and registered
-// under `parent`.
-// ---------------------------------------------------------------------------
+// Creates the quest window. Only one exists at a time.
 CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag) {
     if (spQuestWindow != 0) {
         return 0;
@@ -387,9 +334,8 @@ CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag)
     return spQuestWindow;
 }
 
-// Window open animation: wait until anim A (+0x98) reaches the completion
-// frame, then run the layout's anim switch (enableAnimB), show the cursor
-// at +0xA0 and mark the window running (state byte +0xBC = 2).
+// Window open animation: once animation A has ended, switches the layout to animation
+// B, shows the cursor and marks the window as running.
 void CQuestWindow::completeWindowOpen() {
     if (advanceAnimTransform(mAnimA, 1.0f) != 0) {
         enableAnimB();
@@ -398,15 +344,8 @@ void CQuestWindow::completeWindowOpen() {
     }
 }
 
-// Empty stubs are real calls in retail: their bodies are visible in this TU
-// but updateWindow's switch keeps the case-2/3 dispatch and the
-// placeQuestCursor call out of line.
-// ---------------------------------------------------------------------------
-// handleQuestInput (us-801236e4): quest-window input handling for the open
-// window. Confirm button closes it; the turbo/edge flags on the cf pad move
-// the cursor selection (mCursorIndex, clamped per state byte). Always advances
-// anim B at the tail.
-// ---------------------------------------------------------------------------
+// Input of the open window. A report closes with the back button, an offer lets the
+// cursor choose between its two rows. Animation B always advances.
 void CQuestWindow::handleQuestInput() {
     if (mReportOnly != 0) {
         // Report-only window: the back button closes it.
@@ -507,12 +446,9 @@ void CQuestWindow::handleQuestInput() {
     advanceAnimTransform(mAnimB, 1.0f);
 }
 
-// ---------------------------------------------------------------------------
-// closeQuestWindow (us-801239d4): quest-window close transition. Waits for the
-// open animation, releases the party member slot, runs the per-member sound
-// loop (indexed by mRewardExp), then plays the quest-complete jingle and the
-// close-sequence sounds for the window's quest id.
-// ---------------------------------------------------------------------------
+// Close transition: once the open animation has run back, the window asks to be
+// removed. A report also gives the experience, money and items, counts the quest
+// for the awards and passes Colony 6 progress on.
 void CQuestWindow::closeQuestWindow() {
     if (AnimRewindFrame(mAnimA, 1.0f) == 0) return;
     if ((s32)mCloseEffectIndex > 0) {
@@ -557,8 +493,8 @@ void CQuestWindow::closeQuestWindow() {
         u32 idx = mQuestId - 0x100;
         s += data[idx];
         CtrlRemote_SetSharedBit(0x7fc, s);
-        if (Col6_ScanItemSlots_D310() != 0) {
-            Col6_ReserveBoxSlot_D3A0();
+        if (Col6_IsBattleDue() != 0) {
+            Col6_ReserveBattle();
             CUIWindowManager::createCol6CheckBat();
         }
     }
@@ -567,13 +503,8 @@ void CQuestWindow::closeQuestWindow() {
 // Rows of the MNU_quest text table (names are guesses).
 enum { QUEST_TEXT_REPORT = 0x2f, QUEST_TEXT_YES = 0x30 };
 
-// ---------------------------------------------------------------------------
-// refreshQuestContent (us-80123ca0): quest-window content refresh. Reads the quest
-// row (gQuestBdatTables) for the pane values, toggles pane visibility from the
-// quest-type byte, binds the shared 'timg' resource to the cursor panes, runs
-// the per-slot name loops (C8==0 / C8!=0 variants with jump-table switches on
-// the slot type) and finally re-registers the render callback.
-// ---------------------------------------------------------------------------
+// Fills the window from the quest's Bdat row: texts, the panes the quest type shows,
+// the cursor's textures and the name of each target slot.
 void CQuestWindow::refreshQuestContent() {
     if (mpArcAccessor == 0 || mQuestFileDataPtr == 0) return;
     const void* questRow;
@@ -673,7 +604,6 @@ void CQuestWindow::refreshQuestContent() {
             routeB = CtrlRemote_TouchBitByArg(mQuestId + 0x220) & 1;
             char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
-                // Retail formats once per branch.
                 if (routeB) {
                     sprintf(buf, "reward_B%d", i + 1);
                 } else {
@@ -745,7 +675,7 @@ void CQuestWindow::refreshQuestContent() {
             setLayoutTextBoxNumber(mLayout, "txt_exp", mRewardExp);
             ml::FixStr<32> text(false);
             text.clear();
-            // Retail reads the route bit here too, but always shows the A rewards.
+            // The route bit is read here too, but the A rewards are always shown.
             CtrlRemote_TouchBitByArg(mQuestId + 0x220);
             char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
@@ -899,20 +829,14 @@ void CQuestWindow::enableAnimA() {
     mLayout->SetAnimationEnable(mAnimA, true);
 }
 
-// Bind anim A (+0x98) disabled then anim B (+0x9C) enabled onto the layout
-// (enableAnimB; mirror image of enableAnimA). extern "C" keeps the
-// unmangled retail symbol name (see the forward declaration above).
+// Switches the layout from animation A to animation B.
 void CQuestWindow::enableAnimB() {
     mLayout->SetAnimationEnable(mAnimA, false);
     mLayout->SetAnimationEnable(mAnimB, true);
 }
 
-// ---------------------------------------------------------------------------
-// placeQuestCursor (us-80124e38): position the quest-window cursor over the
-// selected pane. Reads two pane names per cursor slot from the float tables
-// (their 4 bytes spell the name), resolves them via FindPaneByName, derives a
-// point with ScalePaneWorldPos and moves the cursor there.
-// ---------------------------------------------------------------------------
+// Puts the cursor on the pane of the selected answer. Windows with a single answer
+// use nul_yes2.
 void CQuestWindow::placeQuestCursor() {
     if (mCursorIndex < 0) return;
     if (mReportOnly == 0) {

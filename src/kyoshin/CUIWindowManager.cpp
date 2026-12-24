@@ -44,7 +44,6 @@
 
 CUIWindowManager* CUIWindowManager::spInstance;
 u16 sSelectNum;
-void CtrlRemote_ResetSlotArrayObj(void* obj);
 void GetItemMulti_ClearDoneLatch();
 void TalkWin_ClearFlag_BDD0();
 
@@ -64,16 +63,13 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     mWindowList.reserve(pScene->getAllocHandle(), 8);
     mTalkWindowList.reserve(pScene->getAllocHandle(), 8);
 
-    Col6_ClearGlobals_D0B8();
+    Col6_ClearInstances();
     resetQuestWindow();
     GetItemMulti_ClearDoneLatch();
     TalkWin_ClearFlag_BDD0();
     sSelectNum = 0;
 }
 
-// Retail dtor: destroys the two reslist window queues (the reslist dtors
-// inline to the vtable-store + clear + free shape), then the CProcess base
-// and the delete-this guard driven by the r4 delete flag.
 CUIWindowManager::~CUIWindowManager() {}
 
 CUIWindowManager* CUIWindowManager::getInstance() {
@@ -87,15 +83,15 @@ void CUIWindowManager::Init() {
     CTest* inst = new (CWorkThreadSystem::getWorkMem()) CTest();
     mWindowParent = inst;
     inst->Regist(CUIWindowManager::spInstance, false);
-    cf::IFlagEvent* flagEvent = this; // implicit MI conversion -- do not static_cast / ternary / if
+    cf::IFlagEvent* flagEvent = this;
     CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_ResetSlotArrayObj(flagEvent);
+    CtrlRemote_AddFlagEvent(flagEvent);
 }
 
 void CUIWindowManager::Term() {
-    cf::IFlagEvent* flagEvent = this; // implicit MI conversion -- do not static_cast / ternary / if
+    cf::IFlagEvent* flagEvent = this;
     CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_ResetSlotArrayByIndex((u32)flagEvent);
+    CtrlRemote_RemoveFlagEvent(flagEvent);
 
     mWindowParent->SetRemove();
     CUIWindowManager::spInstance = NULL;
@@ -181,8 +177,6 @@ void CUIWindowManager::Move() {
 // gates on flag-memory resources, the talk-event bit and the player's
 // current target.
 void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
-    // Tested once up front and again inside the 0x20c9 case; MWCC keeps a
-    // single compare in cr1 and re-branches at both sites.
     if (arg2 == arg3) {
         return;
     }
@@ -200,8 +194,6 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
             if (locked) {
                 return;
             }
-            // Null-check the singleton, but do not keep it live across the
-            // flag-memory calls below (retail re-reads the global each phase).
             if (CUIWindowManager::spInstance == NULL) {
                 return;
             }
@@ -288,10 +280,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
     }
 }
 
-// Singleton accessor/creator: return the existing manager, or allocate a
-// 0xA4-byte instance from the work heap, construct it (falling back to the
-// MEM2 handle when the caller passes -1), register it under `pParent`, and
-// cache it in the global singleton slot.
+// Returns the existing manager, or creates it under pParent.
 CUIWindowManager* CUIWindowManager::create(CProcess* pParent, CScnNw4r* pScene,
                                            mtl::ALLOC_HANDLE mHandle) {
     if (spInstance != NULL) {
@@ -321,9 +310,6 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
     // only); the new window is then told whether it replaced one.
     bool found = false;
     {
-        // A node walk, not reslist iterators: through operator*'s reference
-        // MWCC emits the objectId compare with its operands swapped. n is defined
-        // before sentinel: that order puts the sentinel in r3 (retail alloc).
         WindowNode* n = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr->mNext;
         WindowNode* sentinel = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr;
         for (; n != sentinel; n = n->mNext) {
@@ -340,7 +326,6 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
         }
     }
 
-    // Retail queues the factory result without a null check.
     CTalkWindow* win = TalkWin_Create_CC78(CUIWindowManager::spInstance->mWindowParent,
                                            CUIWindowManager::spInstance->mScene, objectId, text,
                                            found, 0, voice);
@@ -402,8 +387,6 @@ IUIWindow* CUIWindowManager::createEveTalk(u32 objectId, const char* text) {
     if (CUICfManager_getArcResourceAccessor() == NULL) {
         return NULL;
     }
-    // Retail reloads the singleton for the factory args (its live range
-    // ends at the guard check) instead of keeping it in a saved register.
     CSimpleEveTalkWin* win = eveTalkWinCreateRegister(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, objectId, text, 0);
     if (win == NULL) {
         return NULL;
@@ -510,7 +493,6 @@ IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
     if (force == 0 && CUICfManager::requestQuest(questId, state) != 0) {
         return NULL;
     }
-    // Retail queues the factory result without a null check.
     CQuestWindow* win = createQuestWindow(CUIWindowManager::spInstance->mWindowParent,
                                           CUIWindowManager::spInstance->mScene, questId, state);
     reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
@@ -564,7 +546,7 @@ IUIWindow* CUIWindowManager::createCol6System() {
     if (inst == NULL) {
         return NULL;
     }
-    CCol6System* win = col6SysCreate(inst->mWindowParent, inst->mScene);
+    CCol6System* win = CCol6System::Create(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
@@ -579,7 +561,7 @@ IUIWindow* CUIWindowManager::createCol6Hint() {
     if (inst == NULL) {
         return NULL;
     }
-    CCol6Hint* win = col6HintAlloc(inst->mWindowParent, inst->mScene);
+    CCol6Hint* win = CCol6Hint::Create(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
@@ -654,8 +636,6 @@ IUIWindow* CUIWindowManager::createItemExchange(u32 id) {
 // Window for up to four items by id.
 IUIWindow* CUIWindowManager::createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
                                     bool a6, bool force, bool a8, bool a9) {
-    // Retail homes the stack byte arg into a callee-saved register with a
-    // single lbz at entry and forwards it unmasked.
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -759,8 +739,6 @@ IUIWindow* CUIWindowManager::createBattleEnd(u32 id) {
 
 // Notice that the party changed.
 IUIWindow* CUIWindowManager::createPTChangeNotice(u32 force) {
-    // No local caching of the singleton here: retail reloads the global
-    // around each call instead of keeping it in a saved register.
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
     }

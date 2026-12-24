@@ -1,7 +1,3 @@
-// Retail ~CUICfManager calls __dt__8CProcessFv directly and emits the weak
-// CTTask<CUICfManager> dtor after the ctor: the CTTask / IWorkEvent base
-// dtors are inline-empty in this TU.
-
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -21,23 +17,16 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDevice.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 
-
 int sQuestBdatRowOffset;
 CUICfManager* CUICfManager::spInstance;
 
-
-
-extern "C" {
 const char* sUICfArcPath = "menu/jp/common.arc";
-// CProcess's deleting destructor is declared by CProcess.hpp itself.
-// CProcess::Regist is declared by CProcess.hpp itself.
-}
+
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
@@ -72,10 +61,7 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/menu/CMenuCollepedia.hpp"
 
-extern "C" {
-// Kizuna-gram singleton factory (CMenuKizunagram.cpp, us-802594c8).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-}
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
@@ -109,9 +95,6 @@ inline int CUICfRequestList::isBusy() {
     return 0;
 }
 
-// Out-of-line empty destructor: auto-inlined at every use, but emitted as a
-// real function because the manager's exception-cleanup record destroys
-// mRequestList through it.
 CUICfRequestList::~CUICfRequestList() {}
 
 // A quest window is waiting.
@@ -132,9 +115,9 @@ void CUICfRequestList::openNext() {
     if (!gmTestGameFlags(0x01000000u) && gmTestGameFlags(0xafe40000u)) {
         return;
     }
-    f32 v = ((CScn*)gmScene)->getFadeColor()->a;
-    f32 d = 1.0f - v;
-    if (d < 1.0f) {
+    f32 alpha = gmScene->getFadeColor()->a;
+    f32 fade = 1.0f - alpha;
+    if (fade < 1.0f) {
         return;
     }
     if ((gmGameFlags & 0x00000200u) != 0) {
@@ -160,8 +143,7 @@ void CUICfRequestList::openNext() {
         if (CUICfManager::spInstance != NULL) {
             CMenuTutorial* menu = CMenuTutorial::create(CUICfManager::spInstance->mMenuParent, CUICfManager::spInstance->mScene, idx);
             if (menu != NULL) {
-                reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-                queue.insert(queue.end(), menu);
+                CUICfManager::spInstance->addMenu(menu);
             }
         }
         break;
@@ -193,38 +175,12 @@ void CUICfRequestList::openNext() {
 // A request is only queued when its window has to wait. The new one goes to
 // the first free slot, and the list is sorted again unless mKeepOrder is set.
 int CUICfRequestList::addPTChangeNotice() {
-    int flag;
-    if (CMenuPTChangeNotice::isCreated() != 0) {
-        flag = 1;
-    } else if (CMenuTutorial::isCreated() != 0) {
-        flag = 1;
-    } else if (GetItemMulti_IsActiveFlag() != 0) {
-        flag = 1;
-    } else if (hasQuestWindow() != 0) {
-        flag = 1;
-    } else {
-        flag = SysWinGetSingleton() != 0;
-    }
-    if (flag != 0) {
-        flag = 1;
-    } else {
-        // u8 counter: MWCC fully unrolls this scan keeping li/mulli/lbzx
-        // per site (an int counter folds to direct-offset lbz instead).
-        for (u8 i = 0; i < 8; i++) {
-            if (mRequests[i].mKind != CUICfRequest::KIND_NONE) {
-                flag = 1;
-                break;
-            }
-            flag = 0;
-        }
-    }
-    if (flag != 0) {
-        // Clear the first free (state 7) slot; u8 counter keeps this
-        // countable loop in mtctr/bdnz form with the mulli index inside.
+    if (isBusy()) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
-            if (mRequests[j].mKind == CUICfRequest::KIND_NONE) {
-                mRequests[j].mKind = CUICfRequest::KIND_PT_CHANGE_NOTICE;
+            CUICfRequest* slot = &mRequests[j];
+            if (slot->mKind == CUICfRequest::KIND_NONE) {
+                slot->mKind = CUICfRequest::KIND_PT_CHANGE_NOTICE;
                 changed = 1;
                 break;
             }
@@ -370,9 +326,6 @@ int CUICfRequestList::addMessage(const char* str1, const char* str2) {
     return 0;
 }
 
-// Copy constructor: the CItemFour member default-constructs first (records
-// cleared, count zeroed), then every field is copied over and the two
-// strings are re-printed through "%s".
 inline CUICfRequest::CUICfRequest(const CUICfRequest& other) {
     mKind = other.mKind;
     mTutorialId = other.mTutorialId;
@@ -430,7 +383,7 @@ void CUICfRequestList::moveFreeToEnd() {
 }
 
 CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
-    : mArcResourceAccessor(NULL), mFileHandle(NULL), mAllocHandle((int)mHandle), mScene(pScene),
+    : mArcResourceAccessor(NULL), mFileHandle(NULL), mAllocHandle(mHandle), mScene(pScene),
       mMapSelectWait(0), mMenuParent(NULL), mRemoveAll(0), mCloseAll(0) {
     mRequestList.mKeepOrder = 0;
     mFlags = 0;
@@ -438,15 +391,10 @@ CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
     mMoveFunc = &CUICfManager::MoveWaitFile;
 }
 
-// ---------------------------------------------------------------------------
-// CUICfManager::~CUICfManager (us-80132dc8)
-// ~CUICfManager: the reslist<IUICf*> member's dtor is inlined (clear, then
-// free the node pool), the PackedFonts are destroyed and the CTTask chain
-// collapses to a direct __dt__8CProcessFv call.
 CUICfManager::~CUICfManager() {}
 
 void CUICfManager::Init() {
-    mFileHandle = CDeviceFile::readFile(mAllocHandle, sUICfArcPath, static_cast<IWorkEvent*>(this), 0, 0);
+    mFileHandle = CDeviceFile::readFile(mAllocHandle, sUICfArcPath, this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFileHandle, 3);
 
     CTest* test = new (CWorkThreadSystem::getWorkMem()) CTest;
@@ -469,22 +417,12 @@ void CUICfManager::Term() {
 
     cf::IFlagEvent* flagEvent = this;
     CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_ResetSlotArrayByIndex((u32)flagEvent);
+    CtrlRemote_RemoveFlagEvent(flagEvent);
 
     mMenuParent->SetRemove();
     CUICfManager::spInstance = NULL;
 }
 
-// ---------------------------------------------------------------------------
-// CUICfManager::Move
-//
-// Early r4 is NOT a fake-Fv arg -- retail does `lhz r4, 0xc90(r3)` (mFlags).
-// Bitflag-driven create/teardown against CUICfManager::spInstance, then optional
-// enum-list proximity spawn, then mark/clear walks of the menu queue.
-// ---------------------------------------------------------------------------
-
-
-// Inlined into CUICfManager::Move (flag 0x8); no out-of-line copy survives.
 CMenuKeyAssign* CUICfManager::queueKeyAssignMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -501,12 +439,10 @@ CMenuKeyAssign* CUICfManager::queueKeyAssignMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
-// Inlined into CUICfManager::Move (flag 0x20); no out-of-line copy survives.
 CMenuSymbolMark* CUICfManager::queueSymbolMarkMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -523,12 +459,10 @@ CMenuSymbolMark* CUICfManager::queueSymbolMarkMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
-// Inlined into CUICfManager::Move (flag 0x40); no out-of-line copy survives.
 CMenuBattleMode* CUICfManager::queueBattleModeMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -545,12 +479,10 @@ CMenuBattleMode* CUICfManager::queueBattleModeMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
-// Inlined into CUICfManager::Move (flag 0x80); no out-of-line copy survives.
 CMenuLvUp* CUICfManager::queueLvUpMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -567,8 +499,7 @@ CMenuLvUp* CUICfManager::queueLvUpMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -658,8 +589,6 @@ void CUICfManager::Move() {
     }
 }
 
-// Initial move state installed by the ctor: once no file handle is pending,
-// switch to the idle (empty) move state.
 void CUICfManager::MoveWaitFile() {
     if (mFileHandle == 0) {
         mMoveFunc = &CUICfManager::MoveIdle;
@@ -668,35 +597,31 @@ void CUICfManager::MoveWaitFile() {
 
 void CUICfManager::MoveIdle() {}
 
-// ---------------------------------------------------------------------------
-// CUICfManager::OnFileEvent (us-80133c50): IWorkEvent override. Once the
-// layout archive arrives, attach it and build the three packed fonts.
-// ---------------------------------------------------------------------------
+// The layout archive has arrived: attaches it and builds the three fonts.
 bool CUICfManager::OnFileEvent(CEventFile* evt) {
-    CUICfManager* uiMgr = this;
-    CFileHandle* handle = uiMgr->mFileHandle;
+    CFileHandle* handle = mFileHandle;
     if (handle == evt->mFileHandle) {
         u8* fileData = static_cast<u8*>(handle->getData());
-        uiMgr->mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
-        uiMgr->mArcResourceAccessor->Attach(fileData, "arc");
+        mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
+        mArcResourceAccessor->Attach(fileData, "arc");
         u32 size1, size2, size3;
-        u8* fd1 = static_cast<u8*>(uiMgr->mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
+        u8* fd1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
         size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fd1, lbl_8066DCF8, 1.0f);
-        uiMgr->mBattleFont01.Construct(
+        mBattleFont01.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fd1, lbl_8066DCF8);
-        u8* fd2 = static_cast<u8*>(uiMgr->mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
+        u8* fd2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
         size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, lbl_8066DCF8, 1.0f);
-        uiMgr->mBattleFont02.Construct(
+        mBattleFont02.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fd2, lbl_8066DCF8);
-        u8* fd3 = static_cast<u8*>(uiMgr->mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
+        u8* fd3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
         size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, lbl_8066DCF8, 1.0f);
-        uiMgr->mBattleFont03.Construct(
+        mBattleFont03.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fd3, lbl_8066DCF8);
 
-        uiMgr->mFileHandle = NULL;
-        cf::IFlagEvent* ev = static_cast<cf::IFlagEvent*>(uiMgr);
+        mFileHandle = NULL;
+        cf::IFlagEvent* ev = this;
         CtrlRemote_FetchSharedBufPtr();
-        CtrlRemote_ResetSlotArrayObj(ev);
+        CtrlRemote_AddFlagEvent(ev);
         return true;
     }
     return false;
@@ -743,14 +668,13 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
             CMenuGetItem* menu =
                 CMenuGetItem::createMulti(CUICfManager::spInstance->mMenuParent, CUICfManager::spInstance->mScene, award, 1);
             if (menu != NULL) {
-                reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-                queue.insert(queue.end(), menu);
+                CUICfManager::spInstance->addMenu(menu);
             }
         }
         u16 exp = BdatGetU16ByTableKey("JNL_playaward", "exp", award);
         if (exp != 0) {
             for (int i = 1; i <= 8; i++) {
-                CtrlObjectParam_GetCharEntry((u16)i)->applyArtsRankUp(exp, 0, 0);
+                CtrlObjectParam_GetCharEntry(i)->applyArtsRankUp(exp, 0, 0);
             }
         }
         break;
@@ -800,13 +724,9 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
     }
 }
 
-// Singleton creator (us-801341b8): fall back to the MEM2 handle when the
-// caller passes -1, allocate the 0xC94-byte instance from the work heap,
-// construct it, cache it in the global singleton slot, register it under
-// pParent, and return the cached slot value.
-extern "C" CUICfManager* CUICfManager::create(CProcess* pParent, CScnNw4r* pScene,
-                                       mtl::ALLOC_HANDLE mHandle) {
-    if ((u32)mHandle == 0xFFFFFFFF) {
+// MEM2 is used when the caller gives no heap (-1).
+CUICfManager* CUICfManager::create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle) {
+    if (mHandle == 0xFFFFFFFF) {
         mHandle = mtl::MemManager::getHandleMEM2();
     }
     CUICfManager* mgr = new (CWorkThreadSystem::getWorkMem()) CUICfManager(pScene, mHandle);
@@ -838,8 +758,7 @@ CMainMenu* CUICfManager::queueMainMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -865,8 +784,7 @@ CMenuMiniMap2* CUICfManager::queueMiniMap() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -879,8 +797,7 @@ CMenuQuestLog* CUICfManager::queueQuestLogMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -918,8 +835,7 @@ CMenuEnemyState* CUICfManager::queueEnemyStateMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -931,8 +847,7 @@ CMenuSkipTimer* CUICfManager::queueSkipTimerMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -945,8 +860,7 @@ CMenuItem* CUICfManager::queueItemMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -955,12 +869,11 @@ CMenuItem* CUICfManager::queueItemMenu(u32 category, CScn* scene, u32 loadBdatFi
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuItem* menu = CMenuItem::create(CUICfManager::spInstance->mMenuParent, scene != NULL ? scene : CUICfManager::spInstance->mScene, (u8)category, loadBdatFiles);
+    CMenuItem* menu = CMenuItem::create(CUICfManager::spInstance->mMenuParent, scene != NULL ? scene : CUICfManager::spInstance->mScene, category, loadBdatFiles);
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -973,8 +886,7 @@ CMenuZeal* CUICfManager::queueZealMenu(u32 param, f32 value) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -987,16 +899,11 @@ CMenuShopBuy* CUICfManager::queueShopBuyMenu(u32 param) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
-// Selling side of the shop. Every queue function has
-// this shape: the factory returns the concrete menu, and binding it to
-// reslist<IUICf*>::insert's const IUICf*& materialises the converted pointer in
-// a stack temp (retail's stw r3,8(r31) right after the call, reloaded for the
-// node store and the return).
+// Selling side of the shop.
 CMenuShopSell* CUICfManager::queueShopSellMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -1005,8 +912,7 @@ CMenuShopSell* CUICfManager::queueShopSellMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1019,8 +925,7 @@ CMenuPTState* CUICfManager::queuePTStateMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1033,8 +938,7 @@ CMenuMakeCrystal* CUICfManager::queueMakeCrystalMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1047,8 +951,7 @@ CMenuArtsSet* CUICfManager::queueArtsSetMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1061,8 +964,7 @@ CMenuMapSelect* CUICfManager::queueMapSelectMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1078,8 +980,7 @@ CMenuMapSelectSC* CUICfManager::queueMapSelectSCMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1095,8 +996,7 @@ CMenuPause* CUICfManager::queuePauseMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1109,8 +1009,7 @@ CMenuCollepedia* CUICfManager::queueCollepediaMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1123,8 +1022,7 @@ CMenuKizunagram* CUICfManager::queueKizunagramMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1137,8 +1035,7 @@ CMenuPassiveSkill* CUICfManager::queuePassiveSkillMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1151,8 +1048,7 @@ CMenuPlayAward* CUICfManager::queuePlayAwardMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1165,8 +1061,7 @@ CMenuKizunaTalkList* CUICfManager::queueKizunaTalkListMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1179,8 +1074,7 @@ CMenuSave* CUICfManager::queueSaveMenu(bool arg0, bool arg1) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1193,8 +1087,7 @@ CMenuSave* CUICfManager::openSaveMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1204,13 +1097,7 @@ CMenuTutorial* CUICfManager::queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot
         return NULL;
     }
     if (keepSlot == 0) {
-        int busy;
-        if (CUICfManager::spInstance == NULL) {
-            busy = 0;
-        } else {
-            busy = CUICfManager::spInstance->mRequestList.addTutorial((u8)id);
-        }
-        if (busy != 0) {
+        if (requestTutorial(id) != 0) {
             return NULL;
         }
     }
@@ -1218,11 +1105,9 @@ CMenuTutorial* CUICfManager::queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
-
 
 // Option menu.
 CMenuOption* CUICfManager::queueOptionMenu(u32 arg) {
@@ -1233,8 +1118,7 @@ CMenuOption* CUICfManager::queueOptionMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1243,12 +1127,11 @@ CMenuTutorialList* CUICfManager::queueTutorialListMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuTutorialList* menu = CMenuTutorialList::create(CUICfManager::spInstance->mMenuParent, CUICfManager::spInstance->mScene, (u16)arg);
+    CMenuTutorialList* menu = CMenuTutorialList::create(CUICfManager::spInstance->mMenuParent, CUICfManager::spInstance->mScene, arg);
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1261,8 +1144,7 @@ CMenuGameClear* CUICfManager::queueGameClearMenu() {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1275,8 +1157,7 @@ CMenuGCItem* CUICfManager::queueGCItemMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1289,8 +1170,7 @@ CMenuGetItem* CUICfManager::queueGetItemMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1303,8 +1183,7 @@ CMenuGetItem* CUICfManager::queueGetItemTextMenu(const char* text) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1317,8 +1196,7 @@ CMenuGetItem* CUICfManager::queueGetItemMultiMenu(u32 arg) {
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1331,8 +1209,7 @@ CMenuFade* CUICfManager::queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn,
     if (menu == NULL) {
         return NULL;
     }
-    reslist<IUICf*>& queue = CUICfManager::spInstance->mMenuList;
-    queue.insert(queue.end(), menu);
+    CUICfManager::spInstance->addMenu(menu);
     return menu;
 }
 
@@ -1383,6 +1260,14 @@ int CUICfManager::requestPTChangeNotice() {
         return 0;
     }
     return m->mRequestList.addPTChangeNotice();
+}
+
+int CUICfManager::requestTutorial(u8 id) {
+    CUICfManager* m = CUICfManager::spInstance;
+    if (m == 0) {
+        return 0;
+    }
+    return m->mRequestList.addTutorial(id);
 }
 
 int CUICfManager::requestItems(CItemFour* src) {
@@ -1485,19 +1370,13 @@ int CUICfManager::checkMenuOpenGate() {
     if (CMenuArtsSelect_isCreated() != 0) return 1;
     if (hasQuestWindow() != 0) return 1;
     if ((getUnk80664658()->mFlags & (1 << 19)) != 0) return 2;
-    bool questSlot;
-    if (spInstance == NULL) {
-        questSlot = false;
-    } else {
-        questSlot = spInstance->mRequestList.hasQuest();
-    }
-    if (questSlot) return 2;
+    if (hasQuestRequest()) return 2;
     return 0;
 }
 
 // Whether the skip travel map has to stay closed.
 int CUICfManager::isWorldMapBusy() {
-    u8 mode = (u8)gCurFldMapRow;
+    u8 mode = gCurFldMapRow;
     if (mode == 0x1a || mode == 0x1c) {
         return 1;
     }
@@ -1534,10 +1413,7 @@ int CUICfManager::isWorldMapBusy() {
         playUISound(5);
         return 1;
     }
-    // Name the subtraction result: the delta is compared against 1.0f, and
-    // this expression shape gives MWCC the same FPR colors as retail without
-    // hoisting the constant across the CScn::getFadeColor call.
-    f32 v = ((CScn*)gmScene)->getFadeColor()->a;
-    f32 d = 1.0f - v;
-    return d < 1.0f;
+    f32 alpha = gmScene->getFadeColor()->a;
+    f32 fade = 1.0f - alpha;
+    return fade < 1.0f;
 }

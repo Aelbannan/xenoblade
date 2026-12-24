@@ -25,10 +25,8 @@ class CEventFile;
 
 namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
-
-// name-guess: (crystal id, quantity) pair of CMCCrystalSelTable::buildIdList. A different
-// type from CMCCrystalAggPair: retail copies it word by word there and never refers to
-// that class's assignment, which stands behind getCrystalSelTopCount.
+// name-guess: skill id and summed value, used to order the skill list of the placed
+// crystals.
 struct CMCCrystalIdCount {
     CMCCrystalIdCount(u16 id = 0, u16 count = 0) : id(id), count(count) {}
 
@@ -36,8 +34,8 @@ struct CMCCrystalIdCount {
     u16 count;  // +0x02
 };
 
-// (crystal id, quantity) pair of getCrystalSelTopCount. Its implicit assignment is
-// emitted out of line after that function (retail 0x8021BB68).
+// name-guess: skill id and summed value, used to find the best skill of the placed
+// crystals.
 class CMCCrystalAggPair {
 public:
     CMCCrystalAggPair(u16 id = 0, u16 count = 0) : id(id), count(count) {}
@@ -47,14 +45,12 @@ public:
     u16 count;  // +0x02
 };
 
-// {id, quantity, flag} record of the crystal-grid aggregation
-// (rebuildCrystalGridTable). Assignment and copy ctor are emitted out of line after
-// that function (retail 0x8021AE2C / 0x8021AE48).
+// Row of the skill list: skill id, summed value, and whether the crystal under the
+// cursor adds to it.
 class CMCCrystalGridRec {
 public:
     CMCCrystalGridRec(u16 id = 0, u16 count = 0, u8 flag = 0) : m0(id), m2(count), m4(flag) {}
     CMCCrystalGridRec(const CMCCrystalGridRec& other) : m0(other.m0), m2(other.m2), m4(other.m4) {}
-    // Written out: retail emits it before the copy ctor, an implicit one comes after.
     void operator=(const CMCCrystalGridRec& other) {
         m0 = other.m0;
         m2 = other.m2;
@@ -66,12 +62,8 @@ public:
     u8  m4;  // +0x04 selected-crystal flag
 };
 
-
-
-
-// Placed-item selection table at CMCCrystalBox+0x1480 (retail ctor
-// 0x80215CE4, dtor 0x80215D24): 8 item pointers, the placement order, and the
-// aggregated crystal-id list built from them.
+// The crystals placed for crafting: up to 8, the order they were placed in, and the
+// ids of their skills.
 class CMCCrystalSelTable {
 public:
     CMCCrystalSelTable() : mCount(0), mTop(0), mIdCount(0) {
@@ -151,11 +143,29 @@ public:
     u8  mIdCount;              // +0x6A
 };
 
-// Crystal-box list widget of the make-crystal window (retail vtable
-// lbl_eu_80535C60 -> __vt__13CMCCrystalBox: IWorkEvent with ~CMCCrystalBox and
-// OnFileEvent overridden; RTTI base list names only IWorkEvent).
+// Crystal box of the gem crafting menu: pick crystals of one rank, then the two
+// members who craft.
 class CMCCrystalBox : public IWorkEvent {
 public:
+    // name-guess
+    enum State {
+        STATE_CLOSED,
+        STATE_OPEN,
+        STATE_OPEN_INFO,
+        STATE_READY,
+        STATE_CLOSE_INFO,
+        STATE_CLOSE,
+        STATE_LEAVE_START,
+        STATE_LEAVE,
+        STATE_PAIR_OPEN,
+        STATE_PAIR_OPEN_INFO,
+        STATE_PARTNER_IN,
+        STATE_PARTNER_CHANGE,
+        STATE_PARTNER_OUT,
+        STATE_PAIR_CLOSE_INFO,
+        STATE_PAIR_CLOSE,
+    };
+
     CMCCrystalBox(u8 parentType);
     virtual ~CMCCrystalBox();
     virtual bool OnFileEvent(CEventFile* event);
@@ -172,61 +182,61 @@ public:
     int isCrystalBoxBusy();
     int getCrystalBoxSysWin();
     void openCrystalBox();
-    void enterCrystalBoxState4();
-    void enterCrystalBoxState6();
-    void enterCrystalBoxState8();
-    void enterCrystalBoxState13();
+    void closeCrystalBox();
+    void leaveCrystalBox();
+    void openPairSelect();
+    void closePairSelect();
     void stepCrystalBoxCursorPrev();
     void stepCrystalBoxCursorNext();
     void stepCrystalBoxPageBack();
     void pageCrystalBoxCursorFwd();
-    void confirmCrystalSelect();
-    void confirmCrystalUnselect();
+    void nextCrystalPage();
+    void prevCrystalPage();
     void toggleCrystalSortMenu();
-    void advanceCrystalBoxSortMenu(int a);
+    void cancelCrystalBox(int a);
     CMCCrystalParamTable* rebuildCrystalBoxSelTable();
-    u8 getCrystalBoxKindA();
-    u8 getCrystalBoxKindB();
-    void tickCrystalBoxPageFwd();
-    void tickCrystalBoxPageBack();
-    void refreshCrystalPagePair(int dir);
-    void initCrystalPageLabels();
-    void updateCrystalBoxSysWin();
+    u8 getMainMember();
+    u8 getPartner();
+    void nextRankTab();
+    void prevRankTab();
+    void updateRankTabs(int dir);
+    void initRankTabs();
+    void showSkillHelp();
     int getCrystalBoxAction();
     void deselectCrystalBoxItem();
-    void onCrystalAnimToState2();
-    void onCrystalAnimToState3();
-    void onCrystalAnimToState5();
-    void onCrystalAnimToIdle();
-    void onCrystalAnim14Idle();
-    void onCrystalAnimToState9();
-    void onCrystalAnim9ToState3();
-    void onCrystalAnim11State3();
-    void onCrystalAnim12State3();
-    void onCrystalAnim13State3();
-    void onCrystalAnimToState14();
-    void onCrystalAnimResetState3();
+    void stepOpen();
+    void stepOpenInfo();
+    void stepCloseInfo();
+    void stepClose();
+    void stepLeave();
+    void stepPairOpen();
+    void stepPairOpenInfo();
+    void stepPartnerIn();
+    void stepPartnerChange();
+    void stepPartnerOut();
+    void stepPairCloseInfo();
+    void stepPairClose();
     void loadCrystalBoxArchive();
-    void setCrystalSlotTexture(u16 id, CItemData* item, u8 i);
-    void setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i);
-    void setCrystalSlotCapacity(u16 id, CItemData* item, u8 i);
-    void setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i);
-    void updateCrystalBoxRows();
+    void setBoxSlotBase(u16 id, CItemData* item, u8 i);
+    void setPlacedSlotBase(u16 id, CItemData* item, u8 i);
+    void setBoxSlotIcon(u16 id, CItemData* item, u8 i);
+    void setPlacedSlotIcon(u16 id, CItemData* item, u8 i);
+    void updateBoxSlots();
     void rebuildCrystalSortMenu();
-    void placeCrystalBoxSlots();
+    void updatePlacedSlots();
     void refreshCrystalBoxCursors();
     void rebuildCrystalGridTable();
-    void playCrystalAnim6();
-    void playCrystalAnim7();
-    void playCrystalAnim8();
-    void playCrystalAnim9();
-    void playCrystalAnim10();
-    void playCrystalAnim11();
-    void playCrystalAnim12();
-    void playCrystalAnim13();
-    void playCrystalAnim14();
-    void showCrystalBoxStatus();
-    bool getCrystalSelTopCount();
+    void playInAnim();
+    void playInfoInAnim();
+    void playRecommendAnim();
+    void playBoxAnim();
+    void playBoxInfoAnim();
+    void playPartnerInAnim();
+    void playPartnerChangeAnim();
+    void playPartnerOutAnim();
+    void playOutAnim();
+    void showPairInfo();
+    bool hasFullSkill();
 
     CLayoutRegion mMemRegion1;      // +0x04
     CLayoutRegion mMemRegion2;      // +0x14
@@ -236,17 +246,17 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAcc0; // +0x30
     nw4r::lyt::ArcResourceAccessor* mArcAcc1; // +0x34
     nw4r::lyt::Layout* mLayout;         // +0x38
-    nw4r::lyt::AnimTransform* mAnim0;   // +0x3C
-    nw4r::lyt::AnimTransform* mAnim1;   // +0x40
-    nw4r::lyt::AnimTransform* mAnim2;   // +0x44
-    nw4r::lyt::AnimTransform* mAnim3;   // +0x48
-    nw4r::lyt::AnimTransform* mAnim4;   // +0x4C
-    nw4r::lyt::AnimTransform* mAnim5;   // +0x50
-    nw4r::lyt::AnimTransform* mAnim6;   // +0x54
-    nw4r::lyt::AnimTransform* mAnim7;   // +0x58
-    nw4r::lyt::AnimTransform* mAnim8;   // +0x5C
+    nw4r::lyt::AnimTransform* mAnimIn;   // +0x3C
+    nw4r::lyt::AnimTransform* mAnimInfoIn;   // +0x40
+    nw4r::lyt::AnimTransform* mAnimRecommend;   // +0x44
+    nw4r::lyt::AnimTransform* mAnimBox;   // +0x48
+    nw4r::lyt::AnimTransform* mAnimBoxInfo;   // +0x4C
+    nw4r::lyt::AnimTransform* mAnimPartnerIn;   // +0x50
+    nw4r::lyt::AnimTransform* mAnimPartnerChange;   // +0x54
+    nw4r::lyt::AnimTransform* mAnimPartnerOut;   // +0x58
+    nw4r::lyt::AnimTransform* mAnimOut;   // +0x5C
     u8 loaded;                           // +0x60: set by loadCrystalBoxArchive; gates update/draw
-    s32 state;                          // +0x64: anim state-machine state (0 idle, 1..14)
+    s32 state;                          // +0x64: State
     u8 ready;                           // +0x68: returned by isCrystalBoxReady (set when archive lands)
     u8 active;                           // +0x69: input-active flag (getCrystalBoxActive)
     CCur07 mCur07;                      // +0x6C
@@ -259,65 +269,35 @@ public:
     CMCCrystalInfo crystalInfo;         // +0x1EC
     CScrollBar mScrollBar;              // +0x250
     CSysWin sysWin;                     // +0x290
-    s8 cursorCol;                          // +0x2CC: item cursor column (idx % 10)
-    s8 cursorRow;                          // +0x2CD: item cursor row (idx / 10; -1/-2 sentinels)
+    s8 cursorCol;                        // +0x2CC
+    s8 cursorRow;                        // +0x2CD: -1 on the rank tabs, -2 on the craft button
     u8 sortMenuOpen;                          // +0x2CE: sort sub-menu open flag
     u8 unk2CF;                          // +0x2CF
     u8 parentType;                          // +0x2D0: parent type
-    u8 windowKindActive;                          // +0x2D1: window-kind selection active
+    u8 pairSelectOpen;                  // +0x2D1: choosing the two members who craft
     u8 unk2D2;                          // +0x2D2
-    s8 kindPhase;                          // +0x2D3: window-kind step (0..2; selects kindA/kindB)
-    s8 kindA;                          // +0x2D4: read by getCrystalBoxKindA
-    s8 kindB;                          // +0x2D5: read by getCrystalBoxKindB
+    s8 pairStep;                         // +0x2D3: 0 main member, 1 partner, 2 confirm
+    s8 mainMember;                       // +0x2D4: party position
+    s8 partner;                          // +0x2D5: party position
     CMCCrystalParamTable mParamTable;   // +0x2D6 selected-crystal table
     CMCCrystalData data;                // +0x3D8 crystal-state table
     CMCCrystalSelTable mSelTable;       // +0x1480 placed-item selection table
-    u8 field_14EC[5];                   // +0x14EC..0x14F0 (indexed by pageIndex)
-    u8 pageCount;                      // +0x14F1: page count (5)
-    s8 pageIndex;                      // +0x14F2: current page index/ticker
-    nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: size-pane translate (mirrored in showCrystalBoxStatus)
-    u8 gridActive;                         // +0x1500: crystal-grid cursor active
-    s8 gridCursorRow;                         // +0x1501: 8x8 grid cursor row
-    s8 gridCursorCol;                         // +0x1502: 8x8 grid cursor column / scroll offset
-    s8 gridCount;                         // +0x1503: grid table row count
-    u16 cursorCrystalId;                        // +0x1504: crystal id under the grid cursor row
+    u8 tabRanks[5];                   // +0x14EC: crystal rank of each tab (0: tab hidden)
+    u8 rankTabCount;                  // +0x14F1
+    s8 rankTab;                       // +0x14F2
+    nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: where the page dots end
+    u8 gridActive;                       // +0x1500: cursor is in the skill list
+    s8 gridCursorRow;                    // +0x1501: row inside the 8 shown
+    s8 gridCursorCol;                    // +0x1502: first row shown
+    s8 gridCount;                        // +0x1503: rows in the skill list
+    u16 cursorCrystalId;                 // +0x1504: skill under the cursor
     u8 sortCursor;                      // +0x1506: saved sort-menu cursor
     u8 sortTop;                      // +0x1507: saved sort-menu top
 };
 
-// C-linkage imports
-// -----------------
-// Retail symbols with C linkage (unmangled names, per retail relocs).
-// Previously declared inline in each TU as pseudo-imports; kept here as real
-// imports. The names ARE the retail symbol names - keep verbatim.
-// Returns the destination pointer (retail reuses it as a call argument).
-
 extern BdatHeader* gpCrystalBoxSkillBdat;
-// Selection-table helpers on the +0x1480 box-head scratch (not CMCCrystalBox).
-// Crystal-slot refresh callbacks (defined in this TU).
-// Message-resource / text helpers shared with the other kyoshin menu TUs.
 
-
-// comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.
 u16 CItemBlock_getFlag120EC(int);
-// OnFileEvent (code_80135FDC-unit) imports: unmangled retail symbols keep C
-// linkage; getBattleFont01 uses the plain C++ form that re-derives the retail
-// mangled name (cf::CfGameManager::isClassicController comes from its header).
 
-// State-machine anim-completion callbacks (defined in this TU; retail symbols
-// are unmangled). extern "C" first declaration keeps the switch call relocs
-// unmangled like retail.
-
-// retail masks the u16 crystal id into the argument register (clrlwi 16), so
-// this TU saw a u16 parameter. Literal mangled identifier links to the same
-// symbol as setLayoutTextBoxNumber.
-
-// Selection/refresh helpers for the update callbacks and the ctor copy-init.
-// Retail symbols are unmangled; declared here so the call relocs bind to the
-// retail names. copyCrystalParamRet returns its first argument (callers chain it as
-// the copy source for copyCrystalBoxParam); its definition lives in this TU under
-// the name copyCrystalParamRet (linked by address via symbols.txt).
-
-// initCrystalBoxResources (ctor-style copy-init) imports.
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"

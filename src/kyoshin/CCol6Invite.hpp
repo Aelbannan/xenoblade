@@ -4,19 +4,15 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
-/*
-  Collision-6 invite process. Singleton managed by CCol6System.
-  Real MI shape: IUIWindow at +0x00 (IWorkEvent at +0x6C).
-  Size 0x78 bytes.
-*/
+// Announces a person of FLD_npclist who moves to Colony 6. Size 0x78.
 class CCol6Invite : public IUIWindow, public IWorkEvent {
 public:
     static CCol6Invite* sInstance;
 
-    CCol6Invite(u16 arg2, u8 arg3, u8 arg4)
-        : mArg2(arg2), mArg3(arg3), mArg4(arg4), mField74(0) {}
+    CCol6Invite(u16 npcId, u8 points, u8 people)
+        : mNpcId(npcId), mPoints(points), mPeople(people), mField74(0) {}
 
-    static CCol6Invite* Create(CProcess* parent, u16 arg2, u8 arg3, u8 arg4);
+    static CCol6Invite* Create(CProcess* parent, u16 npcId, u8 points, u8 people);
 
     // CProcess overrides
     void Init() override;
@@ -25,11 +21,8 @@ public:
 
     virtual ~CCol6Invite();
 
-    /* 0x70 */ u16 mArg2;         // from r4
-    /* 0x72 */ u8 mArg3;          // from r5
-    /* 0x73 */ u8 mArg4;          // from r6
+    /* 0x70 */ u16 mNpcId;
+    /* 0x72 */ u8 mPoints;
+    /* 0x73 */ u8 mPeople;
     /* 0x74 */ u8 mField74;       // init 0
 };
-
-// Standalone string formatting helper (C++ linkage).
-void Col6FormatBufferString(char* buffer, const char* format, ...);

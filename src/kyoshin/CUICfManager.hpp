@@ -12,20 +12,14 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-
-
-int CMainMenu_IsOpen();  // matches CTaskGame.hpp
-u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.cpp def / CVision.hpp)
+int CMainMenu_IsOpen();
+u32 GetItemMulti_IsActiveFlag();
+bool hasQuestWindow();
+extern const char lbl_8066DCF8[4]; // empty string (CDeviceFontInfoExt.cpp)
 class CSysWinBuff;
-#include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
-bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
-extern const char lbl_8066DCF8[4];  // empty glyph-group string (CDeviceFontInfoExt.cpp)
-// C-library delete operators (flat retail symbols; shared runtime helpers).
-// Canonical void-return form - MUST match the ~100 other __dl__FPv decls
-// (mixed void*/void spellings trip MWCC 10505 when headers co-occur).
 #include <stdio.h>
-// Memory-handle getter for the ctor's node-pool allocation (CUIWindowManager.hpp).
 class CScn;
 
 // One UI request that has to wait until no other window is open.
@@ -142,8 +136,7 @@ class CMenuZeal;
 
 class CUICfManager : public CTTask<CUICfManager>, public IWorkEvent, public cf::IFlagEvent {
 public:
-    // Retail instantiates CTTask<CUICfManager::CTest> too (Move/Draw/dtor
-    // at the 30-char mangling); the bodies match CTTask<CUICfManager>.
+    // Empty task that the menus are children of.
     class CTest : public CTTask<CTest> {
     public:
         virtual void Init() {}
@@ -162,10 +155,13 @@ public:
     virtual void Init();
     virtual void Term();
     virtual void Move();
-    // Overrides of the secondary bases; retail appends their primary slots
-    // after the sub-vtables in this order.
     virtual bool OnFileEvent(CEventFile* pEventFile);
     virtual void FlagEvent1(int id, int a1, int a2);
+
+    void addMenu(IUICf* const& menu) {
+        reslist<IUICf*>& list = mMenuList;
+        list.insert(list.end(), menu);
+    }
 
     void MoveWaitFile();
     void MoveIdle();
@@ -216,6 +212,7 @@ public:
     static void startMapSelectWait();
     static void closeAll(int value);
     static int requestPTChangeNotice();
+    static int requestTutorial(u8 id);
     static int requestItems(CItemFour* src);
     static int requestItemIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
     static int requestQuest(u16 id, u32 state);

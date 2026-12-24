@@ -33,11 +33,14 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 
+// Hints for the reconstruction of Colony 6: a list of the rows of CL6_hintlist that
+// the current state of the colony has unlocked.
 class CCol6Hint : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     static CCol6Hint* sInstance;
 
     CCol6Hint(CScn* scene);
+    static CCol6Hint* Create(CProcess* parent, CScn* scene);
     void Init();
     void Term();
     void Move();
@@ -45,175 +48,183 @@ public:
     virtual bool OnFileEvent(CEventFile* event);
     virtual ~CCol6Hint();
 
-    /* 0x74 */ CLayoutRegion mMemRegion;
-    /* 0x84 */ CScn* mScene;               // owning scene (render-CB receiver)
-    /* 0x88 */ CFileHandle* mField88;      // loaded arc file handle
-    /* 0x8C */ u32 mField8C;               // ArcResourceAccessor*
-    /* 0x90 */ nw4r::lyt::AnimTransform* mField90;  // AnimTransform* (out anim)
-    /* 0x94 */ nw4r::lyt::AnimTransform* mField94;  // AnimTransform* (in anim)
-    /* 0x98 */ u8 mFlag98;                 // byte flag, init 0
-    /* 0x99 */ u8 mState;                  // state machine (0-5), init 0
-    /* 0x9C */ s32 mHintIds[0x20];         // hint-list rows shown in the six slots
-    /* 0x11C */ s32 mHintCount;            // init 0
-    /* 0x120 */ s8 mCursorRow;             // init 0
-    /* 0x121 */ s8 mTopRow;                // init 0
-    /* 0x122 */ u8 mPad122[2];             // retail pads to 0x124
-    /* 0x124 */ CCur18 mCur18;
-    /* 0x13C */ CScrollBar mScrollBar;
+    void setupLayout();
+    void input();
+    void selectLast();
+    void updateList();
+    void updateCursor();
 
     enum State {
-        COL6_HINT_STATE_START = 0,
-        COL6_HINT_STATE_SLIDE_IN = 1,
-        COL6_HINT_STATE_SHOW_LABEL = 2,
-        COL6_HINT_STATE_HANDOFF = 3,
-        COL6_HINT_STATE_SLIDE_OUT = 4,
-        COL6_HINT_STATE_PICK_TARGET = 5
+        STATE_START,
+        STATE_OPENING,
+        STATE_LIST_OPENING,
+        STATE_LIST,
+        STATE_LIST_CLOSING,
+        STATE_CLOSING
     };
+
+    static const int ROWS_PER_PAGE = 5;
+
+    /* 0x74 */ CLayoutRegion mMemRegion;
+    /* 0x84 */ CScn* mScene;
+    /* 0x88 */ CFileHandle* mFileHandle;
+    /* 0x8C */ nw4r::lyt::ArcResourceAccessor* mArcAccessor;
+    /* 0x90 */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x94 */ nw4r::lyt::AnimTransform* mAnimInfoIn;
+    /* 0x98 */ u8 mIsLoaded;
+    /* 0x99 */ u8 mState;
+    /* 0x9C */ s32 mHintIds[0x20];  // rows of CL6_hintlist, 0 at the end
+    /* 0x11C */ s32 mHintCount;     // with the closing entry at the end of the list
+    /* 0x120 */ s8 mCursorRow;      // row of the cursor on the page
+    /* 0x121 */ s8 mTopRow;         // entry shown in the first row
+    /* 0x124 */ CCur18 mCursor;
+    /* 0x13C */ CScrollBar mScrollBar;
 };
 
+struct CCol6CameraPoint {
+    CCol6CameraPoint();
 
+    /* 0x00 */ ml::CVec3 mPos;
+    /* 0x0C */ ml::CVec3 mRot;
+};
+
+// One camera move of the scene that shows what was rebuilt (name-guess): from the
+// start to the end in the given number of frames.
+struct CCol6CameraMove {
+    CCol6CameraMove();
+
+    /* 0x00 */ CCol6CameraPoint mStart;
+    /* 0x18 */ CCol6CameraPoint mEnd;
+    /* 0x30 */ f32 mFrames;
+    /* 0x34 */ u8 mKey;
+};
+
+struct CCol6Scene {
+    CCol6Scene() {}
+    void load(u32 row);
+    void loadMove1(u32 row);
+    void loadMove2(u32 row);
+
+    /* 0x00 */ CCol6CameraMove mMove1;
+    /* 0x38 */ CCol6CameraMove mMove2;
+};
+
+// Reconstruction of Colony 6. The player gives money and materials to raise one of four
+// categories by a level. The colony gains development points and room for people, a
+// scene shows the change, and rewards and battles follow.
 class CCol6System : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     static CCol6System* sInstance;
 
     CCol6System(CScn* scene);
+    static CCol6System* Create(CProcess* parent, CScn* scene);
     void Init();
     void Term();
     void Move();
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* event);
-    void SyncBoxSlot_0EE4(s32 arg);
-    int ValidateBox_1024();
-    void OpenBox_2DB4();
-    void Win2CountLadder_3614();
-    void Win2Interact_378C();
     virtual ~CCol6System();
+
+    void setupLayout();
+    void updateSummary();
+    void updateCategory(s32 category);
+    void clearMoney();
+    void payMaterials(s32 category);
+    int canPayMaterials();
 
     void placeCursor();
     void showCursor(CCur18& cursor);
-    void openJoinBanner();
+    void inputMenu();
+    void inputCategory();
+    void inputConfirm();
+
+    void rebuild();
+    void startLevelScene();
+    void playMoveStart(CCol6CameraMove& move);
+    void playMoveEnd(CCol6CameraMove& move);
+
+    void openMessage(char* text);
+    void closeMessageOnButton();
+    void fadeOut();
+    void showResult();
+    void checkLevel();
+    void showLevelMessage();
+    void checkLevelReward();
+    void giveLevelReward();
+    void checkCategoryReward();
+    void checkFinalReward();
     void finishRewards();
 
-    /* 0x74 */ CLayoutRegion mMemRegion;    // CLayoutRegion scratch region
-    /* 0x84 */ CScn* mScn;                      // owning scene (render-CB receiver)
-    /* 0x88 */ CFileHandle* mFileHandle;        // loaded arc file handle
-    /* 0x8C */ nw4r::lyt::ArcResourceAccessor* mArcAccessor; // arc accessor (Term release)
-    /* 0x90 */ nw4r::lyt::AnimTransform* mAnim90;  // layout anims (setAnim targets)
-    /* 0x94 */ nw4r::lyt::AnimTransform* mAnim94;
-    /* 0x98 */ nw4r::lyt::AnimTransform* mAnim98;
-    /* 0x9C */ nw4r::lyt::AnimTransform* mAnim9C;
-    /* 0xA0 */ u8 mFlagA0;                      // layout-2 ready flag (cleared in Term)
-    /* 0xA1 */ u8 mFlagA1;                      // draw-gate flag (cbRenderBefore)
-    /* 0xA2 */ u16 mFieldA2;                    // halfword (retail ctor: sth 0)
-    /* 0xA4 */ u8 mFieldA4;                      // state machine (0..0x28), state 0x22 set by Win2Interact_378C
-    /* 0xA5 */ s8 mCurPlayer;                      // init 0
-    /* 0xA6 */ u8 mPadA5_1;                      // init 0
-    /* 0xA7 */ u8 mPadA5_2;
-    /* 0xA8 */ CCur18 mCur1;
-    /* 0xC0 */ CCur18 mCur2;
-    /* 0xD8 */ CSysWin mSysWin1;                 // CSysWin window 1
-    /* 0x114 */ CSysWin mSysWin2;                // CSysWin window 2
-    /* 0x150 */ ml::CVec3 mCamPos;              // camera position (CfGameManager camera API)
-    /* 0x15C */ ml::CVec3 mCamLookAt;           // camera look-at
-    /* 0x168 */ ml::CVec3 mVec168;              // ctor init (f,f,f)
-    /* 0x174 */ ml::CVec3 mVec174;              // ctor init (f,f,f)
-    /* 0x180 */ f32 mField180;                  // ctor init 0.0f
-    /* 0x184 */ u8 mField184;                   // ctor init 0
-    /* 0x188 */ ml::CVec3 mVec188;              // ctor init (f,f,f)
-    /* 0x194 */ ml::CVec3 mVec194;              // ctor init (f,f,f)
-    /* 0x1A0 */ ml::CVec3 mVec1A0;              // ctor init (f,f,f)
-    /* 0x1AC */ ml::CVec3 mVec1AC;              // ctor init (f,f,f)
-    /* 0x1B8 */ f32 mField1B8;                  // ctor init 0.0f
-    /* 0x1BC */ u8 mField1BC;                   // ctor init 0
-    /* 0x1C0 */ u8 unk1C0[0x80];                // not touched by this TU; col6SysCreate allocates 0x240
-
     enum State {
-        COL6_SYS_STATE_0 = 0,
-        COL6_SYS_STATE_1 = 1,
-        COL6_SYS_STATE_2 = 2,
-        COL6_SYS_STATE_3 = 3,
-        COL6_SYS_STATE_4 = 4,
-        COL6_SYS_STATE_5 = 5,
-        COL6_SYS_STATE_6 = 6,
-        COL6_SYS_STATE_7 = 7,
-        COL6_SYS_STATE_8 = 8,
-        COL6_SYS_STATE_9 = 9,
-        COL6_SYS_STATE_10 = 10,
-        COL6_SYS_STATE_11 = 11,
-        COL6_SYS_STATE_12 = 12,
-        COL6_SYS_STATE_13 = 13,
-        COL6_SYS_STATE_14 = 14,
-        COL6_SYS_STATE_15 = 15,
-        COL6_SYS_STATE_16 = 16,
-        COL6_SYS_STATE_17 = 17,
-        COL6_SYS_STATE_18 = 18,
-        COL6_SYS_STATE_19 = 19,
-        COL6_SYS_STATE_20 = 20,
-        COL6_SYS_STATE_21 = 21,
-        COL6_SYS_STATE_22 = 22,
-        COL6_SYS_STATE_23 = 23,
-        COL6_SYS_STATE_24 = 24,
-        COL6_SYS_STATE_25 = 25,
-        COL6_SYS_STATE_26 = 26,
-        COL6_SYS_STATE_27 = 27,
-        COL6_SYS_STATE_28 = 28,
-        COL6_SYS_STATE_29 = 29,
-        COL6_SYS_STATE_32 = 32,
-        COL6_SYS_STATE_33 = 33,
-        COL6_SYS_STATE_34 = 34,
-        COL6_SYS_STATE_35 = 35,
-        COL6_SYS_STATE_36 = 36,
-        COL6_SYS_STATE_37 = 37,
-        COL6_SYS_STATE_38 = 38,
-        COL6_SYS_STATE_39 = 39,
-        COL6_SYS_STATE_40 = 40
+        STATE_START = 0,
+        STATE_OPENING = 1,
+        STATE_MENU_OPENING = 2,
+        STATE_MENU = 3,
+        STATE_MENU_CLOSING = 4,
+        STATE_CLOSING = 5,
+        STATE_CATEGORY_OPENING = 6,
+        STATE_CATEGORY = 7,
+        STATE_CATEGORY_END = 8,
+        STATE_CATEGORY_CLOSING = 9,
+        STATE_CONFIRM_OPENING = 10,
+        STATE_CONFIRM = 11,
+        STATE_CONFIRM_CLOSING = 12,
+        STATE_REBUILD = 13,
+        STATE_END = 14,
+        STATE_REBUILD_SOUND = 15,
+        STATE_REBUILD_MOVE1 = 16,
+        STATE_REBUILD_FADE = 17,
+        STATE_REBUILD_MOVE2 = 18,
+        STATE_REBUILD_MOVE2_END = 19,
+        STATE_REBUILD_RESULT = 20,
+        STATE_FADE_OUT = 21,
+        STATE_LEVEL_START = 22,
+        STATE_LEVEL_MOVE1 = 23,
+        STATE_LEVEL_FADE = 24,
+        STATE_LEVEL_MOVE2 = 25,
+        STATE_LEVEL_MOVE2_END = 26,
+        STATE_LEVEL_RESULT = 27,
+        STATE_REBUILD_MESSAGE = 28,
+        STATE_FULL_MESSAGE = 29,
+        STATE_LEVEL_MESSAGE = 32,
+        STATE_LEVEL_REWARD_MESSAGE = 33,
+        STATE_LEVEL_REWARD = 34,
+        STATE_CATEGORY_REWARD_MESSAGE = 35,
+        STATE_CATEGORY_REWARD = 36,
+        STATE_FINAL_REWARD_MESSAGE = 37,
+        STATE_FINAL_REWARD = 38,
+        STATE_39 = 39,
+        STATE_40 = 40
     };
-    void fillSlots(s32 playerIdx);
+
+    // The rows of the category list
+    static const int CATEGORY_COUNT = 4;
+    static const int MAX_LEVEL = 5;
+    static const int MATERIAL_COUNT = 5;
+
+    /* 0x74 */ CLayoutRegion mMemRegion;
+    /* 0x84 */ CScn* mScn;
+    /* 0x88 */ CFileHandle* mFileHandle;
+    /* 0x8C */ nw4r::lyt::ArcResourceAccessor* mArcAccessor;
+    /* 0x90 */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x94 */ nw4r::lyt::AnimTransform* mAnimInfoIn;
+    /* 0x98 */ nw4r::lyt::AnimTransform* mAnimNext;
+    /* 0x9C */ nw4r::lyt::AnimTransform* mAnimOut;
+    /* 0xA0 */ u8 mIsLoaded;
+    /* 0xA1 */ u8 mIsScene;         // only the message window is drawn
+    /* 0xA2 */ u16 mSoundId;        // sound of the rebuilding, the scene starts after it
+    /* 0xA4 */ u8 mState;
+    /* 0xA5 */ s8 mCursorRow;       // row of the menu or category under the cursor
+    /* 0xA6 */ s8 mConfirmRow;      // answer in the confirm window: 0 is yes
+    /* 0xA8 */ CCur18 mCursor;
+    /* 0xC0 */ CCur18 mConfirmCursor;
+    /* 0xD8 */ CSysWin mConfirmWin;
+    /* 0x114 */ CSysWin mMessageWin;
+    /* 0x150 */ CCol6Scene mScene;
+    /* 0x1C0 */ u8 unk1C0[0x80];
 };
-
-// CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).
-struct CItemData;  // CItemData: cf/CItem.hpp (findRec result below)
-
-// C++-linkage (mangled retail symbols) declared with the unmangled identifier
-// so MWCC derives the retail mangled name (moved from code_80135FDC.hpp, which
-// this unit no longer includes).
-
-// C-linkage imports (retail symbols are unmangled - keep linkage verbatim)
-extern "C" {
-// CCur.cpp
-
-void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
-
-// CItem_initItemImplInstances is declared extern "C" by
-// include/kyoshin/cf/CfGameManager.hpp (pulled in via harness_catalog); a
-// local redeclaration here would mangle and trip MWCC 10197.
-
-
-
-
-// CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
-
-// CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
-}
-void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
-u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)
-
-
-// C++-linkage (mangled retail symbols) anim/layout helpers - MUST stay
-// outside the extern "C" block so MWCC mangles them (retail reloc names
-// advanceAnimTransform__FPQ34nw4r3lyt13AnimTransformf / playUISound__FUl).
-// NOTE: AnimRewindFrame is NOT in this group - retail keeps the bare unmangled
-// symbol, so it is declared extern "C" below.
-
-// Data symbols for the check-bat/hint factories (defined in CCol6System.cpp /
-// CCol6Invite.cpp as common symbols; plain global-scope externs emit the same
-// unmangled symbols).
-extern char* sCol6ArcPath;   // .sdata arc-path pointer
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-
-void Col6_ClearGlobals_D0B8();
-int Col6_ScanItemSlots_D310();
-void Col6_ReserveBoxSlot_D3A0();
+#include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

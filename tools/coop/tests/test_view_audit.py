@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -72,11 +74,24 @@ class TestKlassMembers(unittest.TestCase):
 
 
 class TestScanSmoke(unittest.TestCase):
-    def test_scan_returns_classified_views(self):
-        views = va.scan_roots(("src/kyoshin",))
-        self.assertTrue(views)
-        allowed = {"opaque", "vendored", "debt", "duplicate", "unconfirmed", "unresolved", "reverted"}
-        self.assertTrue(all(v.klass in allowed for v in views))
+    ALLOWED = {"opaque", "vendored", "debt", "duplicate", "unconfirmed", "unresolved", "reverted"}
+
+    def test_scan_finds_and_classifies_a_view(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "src/kyoshin").mkdir(parents=True)
+            (root / "src/kyoshin/x.cpp").write_text(
+                "struct FooView {\n    u8 _00[0x10];\n    u32 field_10; // 0x10\n};\n"
+                "void f(void) {\n    ((FooView*)gRawBuf)->field_10 = 1;\n}\n"
+            )
+            with mock.patch.object(va, "ROOT", root):
+                views = va.scan_roots(("src/kyoshin",))
+        self.assertEqual([(v.name, v.file) for v in views], [("FooView", "src/kyoshin/x.cpp")])
+        self.assertIn(views[0].klass, self.ALLOWED)
+
+    def test_views_of_the_source_tree_are_classified(self):
+        # The tree may hold no view at all: that is the goal, not a failure.
+        self.assertTrue(all(v.klass in self.ALLOWED for v in va.scan_roots(("src/kyoshin",))))
 
 
 if __name__ == "__main__":

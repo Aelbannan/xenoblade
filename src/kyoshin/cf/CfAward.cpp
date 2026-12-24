@@ -7,7 +7,7 @@
 #include "kyoshin/code_8028130C.hpp"
 
 cf::CfAward::~CfAward() {
-    CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));
+    CtrlRemote_RemoveFlagEvent(this);
 }
 
 // Count valid entries (0-299) and award achievements based on thresholds.
@@ -96,12 +96,8 @@ void cf::CfAward::FlagEvent1(int val, int, int) {
 }
 
 
-
-// Despite Fv mangling, receives (self, val) with val in r4 -
-// the value is checked against the [0x28, 0x3e) window.
-// Check all pairs of values (1-7) and award achievements based on results.
-// allFlag is set if all pairs have result >= 2000.
-// allFlag2 is set if all pairs have result >= 5000.
+// Awards for the affinity between party members: every pair of the seven must reach
+// 2000 for the first and 5000 for the second.
 void awardAffinity() {
     int allFlag = 1;
     int allFlag2 = 1;
@@ -157,11 +153,7 @@ s32 countCollepedia() {
     return count;
 }
 
-// Collepedia ids are 0..299 minus sixteen unused slots. Retail's compare
-// tree has a node for every boundary of 0..0x12B (the valid runs are case
-// labels sharing the trailing return; the default body comes first), so the
-// switch lists the valid ids as ranges (an explicit list of every label
-// compiles identically).
+// Collepedia ids are 0 to 299 minus sixteen unused slots.
 int isCollepediaId(int v) {
     switch (v) {
     default:
@@ -192,9 +184,7 @@ int isCollepediaId(int v) {
     return 1;
 }
 
-// Check if a set of specific flags are all set.
-// Returns 1 if all flags are valid (non-zero), 0 otherwise.
-// Uses bool conversion to match MWCC's neg+or+srwi. pattern.
+// Returns 1 when all flags of the award are set.
 u32 chkAwardFlags98() {
     bool b;
     b = CtrlRemote_TouchBitByArg(0xa26);
@@ -594,7 +584,7 @@ u32 chkAwardFlags9D() {
 }
 
 cf::CfAward::CfAward() {
-    CtrlRemote_ResetSlotArrayObj(static_cast<cf::IFlagEvent*>(this));
+    CtrlRemote_AddFlagEvent(this);
 }
 
 cf::CfAward award;

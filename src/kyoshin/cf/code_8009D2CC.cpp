@@ -423,21 +423,21 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
 }
 
 // Register an event in the first free slot.
-void CtrlRemote_ResetSlotArrayObj(void* obj)
+void CtrlRemote_AddFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
         if (CtrlRemoteData::getInstance()->mEvents[i] == NULL) {
-            CtrlRemoteData::getInstance()->mEvents[i] = static_cast<cf::IFlagEvent*>(obj);
+            CtrlRemoteData::getInstance()->mEvents[i] = event;
             break;
         }
     }
 }
 
 // Remove an event.
-void CtrlRemote_ResetSlotArrayByIndex(u32 index)
+void CtrlRemote_RemoveFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
-        if (CtrlRemoteData::getInstance()->mEvents[i] == reinterpret_cast<cf::IFlagEvent*>(index)) {
+        if (CtrlRemoteData::getInstance()->mEvents[i] == event) {
             CtrlRemoteData::getInstance()->mEvents[i] = NULL;
         }
     }

@@ -120,7 +120,6 @@ extern "C" {
     // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
     //
 }
-void CtrlRemote_ResetSlotArrayObj(void* obj);
 u16 getReloadParam0();
 void CTaskGame_resetStream();
 int CTaskGame_playTimeGate();

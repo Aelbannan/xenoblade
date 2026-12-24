@@ -8110,3 +8110,12 @@ Open:
 - MemManager finished: the buffer of allocateImpl, allocate and getTailBuffer is a u32 address, which is what makes retail's two stores to the block count as overlapping. MemBlock::getStartAddr and getEndAddr return addresses too (the return type is a guess from the names).
 - CMdlLook finished with the default flags. Its `-ipa off` came from the time of Wii/1.1. A per-unit flag of that age is the first thing to question in a stubborn unit.
 - Not applied: a single-use lerp helper in CETrail STRIP::build (54 to 48 rows) and an unexplained cast in ScnRes_ProjectTracked (39 to 10).
+
+## Batch 80 (2026-12-25, lane w7 round 2, managers)
+
+- CCol6System, CUICfManager, CMCCrystalBox, CItemBoxInfo, CfGameManager and the battle voice table: real types and members instead of views, casts, offsets and gotos. All menus go through CUICfManager::addMenu. The two flag-event functions take cf::IFlagEvent*. New names are guesses.
+- Each row of the battle voice table is one event with named pools (start, attack, special, by weapon move, by HP ratio, gated).
+- CTaskREvent::viBeginFrame has an empty if with else return: the plain form is one instruction shorter than retail.
+- Repeated blocks in CMCCrystalBox and CItemBoxInfo stay: these units are compiled for size, where a shared helper becomes a call.
+- Open: CBattleManager (61 gotos), casts in callers of the archive functions, about 400 casts in CItemBoxInfo to look at.
+- Leads: isEffectReady seems to start the camera move, gmGlobalFlag34 seems to mean "under a roof".

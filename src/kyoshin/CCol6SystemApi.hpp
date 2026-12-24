@@ -1,16 +1,15 @@
 #pragma once
 
-#include <types.h>
+// Battles for Colony 6, see CCol6System.cpp. All three names are name-guess.
+void Col6_ClearInstances();
+int Col6_IsBattleDue();   // the development points reach the next battle
+void Col6_ReserveBattle(); // marks the battle as fought, CCol6CheckBat announces it
 
-// Thin owner-API header for kyoshin/CCol6System (declarations mirror the
-// canonical copies in CCol6System.hpp).
-void Col6_ClearGlobals_D0B8();
-int Col6_ScanItemSlots_D310();
-void Col6_ReserveBoxSlot_D3A0();
-
-class CProcess;
-class CScn;
-class CCol6Hint;
-class CCol6System;
-CCol6Hint* col6HintAlloc(CProcess* pParent, CScn* pScene);
-CCol6System* col6SysCreate(CProcess* pParent, CScn* pScene);
+// The state of the colony in the shared values of CtrlRemote (name-guess).
+enum Col6SharedValue {
+    COL6_POINTS = 0x7FC,      // development points
+    COL6_PEOPLE = 0x7FD,      // room for people
+    COL6_LEVEL = 0x7FE,       // levels of the four categories
+    COL6_TOTAL_LEVEL = 0x802, // level that every category has reached
+    COL6_BATTLE = 0x804       // state of the five battles: 0 not yet, 1 due, 2 won
+};

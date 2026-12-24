@@ -54,7 +54,7 @@ int cf::CfResReloadImpl::isModelLoaded() const {
     // lookup call.
     cf::CfObjectMove* p = mObject;
     if ((p->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
-        mState == 1 && (p->mLoadFlags & 0x20)) {
+        mState == 1 && (p->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes_getEneNpcEntry((s16)mEntryIndex);
         cf::CfObjectMove* q = mObject;
         if (e->field_0x04 == q->mResToken) {
@@ -154,7 +154,7 @@ void cf::CfResReloadImpl::countEntryUsers() {
             ResInfoEntry* e = inst->findIdInRange((u32)v, 0x59, 0x61);
             if (e != 0) {
                 e->field_0x38++;
-                if (mObject->mLoadFlags & 1) {
+                if (mObject->mLoadFlags & cf::CfObject::LOAD_REQUEST) {
                     e->field_0x3A++;
                 }
             }
@@ -168,7 +168,7 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
     int p = 5;
     if (gmPauseFlags & 0x20) {
         p = 3;
-    } else if (mObject->mFlags68 & 0x04000000) {
+    } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
     } else if (mObject->mKindFlags & 0x10000) {
         p = 4;
@@ -176,7 +176,7 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
     int ret = CfRes_tryResolveType0(v, id, p);
     int ok = ret != 0;
     if (ok) {
-        mObject->mLoadFlags |= 0x30;
+        mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
     }
     return ok;
 }
@@ -185,13 +185,13 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
 int cf::CfResReloadImpl::requestMotion(int id) {
     s16 v = mEntryIndex;
     int p = 5;
-    if (mObject->mFlags68 & 0x04000000) {
+    if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
     }
     int ret = CfRes_tryResolveType0(v, id, p);
     int ok = ret != 0;
     if (ok) {
-        mObject->mLoadFlags |= 0x10;
+        mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION;
     }
     return ok;
 }
@@ -207,17 +207,17 @@ void cf::CfResReloadImpl::runReloadDrive() {
     if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
-    if (!(mObject->mFlags68 & 0x00100000)) {
+    if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
         return;
     }
     // Const view: retail reloads mLoadFlags for the store instead of reusing
     // the tested copy (a const load is never CSE'd with a plain one).
     const u32& f6c = mObject->mLoadFlags;
-    if (f6c & 0x2) {
-        mObject->mLoadFlags &= ~0x3;
+    if (f6c & cf::CfObject::LOAD_UNLOAD) {
+        mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
         return;
     }
-    if (!(f6c & 0x1)) {
+    if (!(f6c & cf::CfObject::LOAD_REQUEST)) {
         return;
     }
     if (mReloadDelay > 0) {
@@ -238,7 +238,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     int p = 5;
     if (gmPauseFlags & 0x20) {
         p = 3;
-    } else if (mObject->mFlags68 & 0x04000000) {
+    } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
     } else if (altLoad != 0) {
         p = 4;
@@ -263,7 +263,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         if (found != 0) {
             mEntrySerial = (u16)spC;
             mEntryIndex = (u16)sp8;
-            mObject->mLoadFlags |= 0x30;
+            mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
             mState = 1;
             countEntryUsers();
             found->field_0x0C = 0;
@@ -293,21 +293,21 @@ void cf::CfResReloadImpl::advanceReload() {
     ResInfoEntry* entry = CfRes_getEneNpcEntry((s16)mEntryIndex);
     int ok = 1;
     u32 f6c = mObject->mLoadFlags;
-    if ((f6c & 0x2) != 0) {
+    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {
         release();
         return;
     }
     if (entry->field_0x04 != mObject->mResToken) {
         release();
         CfRes_stub_63990();
-        cf::CfObjectEff::notifyDetach_(mObject);
+        cf::CfObjectEff::detachFromAll(mObject);
         return;
     }
-    if ((f6c & 0x2) != 0) {  // redundant re-test, kept for byte-identity (cr1)
+    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {  // redundant re-test, kept for byte-identity (cr1)
         release();
         return;
     }
-    if (f6c & 0x20) {
+    if (f6c & cf::CfObject::LOAD_MODEL) {
         if (entry->field_0x2C->isInUse(entry) == 0) {
             ok = 0;
         }
@@ -342,7 +342,7 @@ void cf::CfResReloadImpl::advanceReload() {
     }
     mState++;
     mtl::MemManager::setMemInitFlag(false);
-    if (mObject->mLoadFlags & 0x20) {
+    if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
         if (mObject->mModel == 0) {
             u8* slot18 = entry->field_0x2C->lookupNameSlot0(entry);
             mObject->mModelData = slot18;
@@ -350,7 +350,7 @@ void cf::CfResReloadImpl::advanceReload() {
             mObject->setModel(h);
         }
     }
-    if (mObject->mLoadFlags & 0x10) {
+    if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
             Tok_FormatStr(name, entry->field_0x04, 1, 0);
@@ -371,7 +371,7 @@ void cf::CfResReloadImpl::advanceReload() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    int ok2 = (mObject->mFlags68 >> 20) & 1;
+    int ok2 = (mObject->mObjectFlags >> 20) & 1;
     if (ok2 != 0) {
         mObject->showModel(0);
 mObject->setTransparency(1.0f);
@@ -394,7 +394,7 @@ mObject->setTransparency(1.0f);
         }
     }
     if (ok2 != 0) {
-        mObject->mFlags68 |= 0x00100000;
+        mObject->mObjectFlags |= cf::CfObject::OBJ_VISIBLE;
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_NPC) {
         mObject->startAct(mObject->mActId, 0, -1, 1);
@@ -420,7 +420,7 @@ mObject->setTransparency(1.0f);
 
 // State 2: hold an enemy until mHoldTime has passed, then let it move.
 void cf::CfResReloadImpl::tickReloadState() {
-    if (mObject->mLoadFlags & 0x2) {
+    if (mObject->mLoadFlags & cf::CfObject::LOAD_UNLOAD) {
         release();
     }
     if (mState == 0) {
@@ -443,7 +443,7 @@ void cf::CfResReloadImpl::tickReloadState() {
         }
     }
     if (obj != 0) {
-        if (mObject->mFlags68 & 0x100000) {
+        if (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
             if (skipReload == 0) {
                 // Const accessor read: retail re-loads 45CA for the clear below
                 // (the const-path load is not CSE-merged with the RMW).
@@ -511,7 +511,7 @@ void cf::CfResReloadImpl::release() {
     mObject->mLoadFlags &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
     mReloadDelay = 3;
     mState = 0;
-    cf::CfObjectEff::notifyDetach_(mObject);
+    cf::CfObjectEff::detachFromAll(mObject);
     if (mEntrySerial != 0) {
         mEntrySerial = 0;
         mEntryIndex = -1;
@@ -529,7 +529,7 @@ void cf::CfResReloadImpl::forceReload() {
 }
 
 void cf::CfResReloadImpl::resetReloadIfFlagged() {
-    if (!(mObject->mLoadFlags & 0x2)) {
+    if (!(mObject->mLoadFlags & cf::CfObject::LOAD_UNLOAD)) {
         return;
     }
     release();

@@ -115,16 +115,16 @@ public:
     int resolveTokenType0(int a, int b, int c);
     void reregisterTableEntry(int index, u32 packed);
     int resolveTableToken(int a, int b, int d, int e);
-    int resolveAndLinkB8(int a, int b, int c);
-    int resolveSlotB8(int a, int b, int c);
-    int resolveSlotF4(int a, int b, int c);
-    int resolveSlot130(int a, int b, int c, int d);
-    void updateSlot16C(u32 size);
-    int resolveSlot16C(int a, int b);
-    int resolveSlot1E4(int a, int b, int c);
-    int resolveSlot220(int a, int b);
-    int resolveSlotByBits(int a, int b);
-    int resolveSlot298(int a, int b);
+    int loadMap(int a, int b, int c);
+    int loadPreloadMap(int a, int b, int c);
+    int loadMapId(int a, int b, int c);
+    int loadMapLod(int a, int b, int c, int d);
+    void setMapObjLoaded(u32 size);
+    int loadMapObj(int a, int b);
+    int loadMapBdat(int a, int b, int c);
+    int loadEffect(int a, int b);
+    int loadSe(int a, int b);
+    int loadTbox(int a, int b);
 
     // Entries of the resource table (ResInfoTable). Entries 2..11 hold one file
     // each; from 12 on every party character has a row of 11 entries: 0 motion,
@@ -217,10 +217,10 @@ int CfRes_getNameRecCount(CfResNameRec* rec);
 char* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outFieldC, u32* outField10);
 struct CtrlRemoteBuf;
 void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg);
-int CfRes_tryResolveLink(int a, int b, int c);
-int CfRes_tryResolveSlotF4(int a, int b, int c);
-int CfRes_tryResolveSlot130(int a, int b, int c, int d);
-void CfRes_tryUpdateSlot16C(u32 size);
+int CfRes_tryLoadMap(int a, int b, int c);
+int CfRes_tryLoadMapId(int a, int b, int c);
+int CfRes_tryLoadMapLod(int a, int b, int c, int d);
+void CfRes_trySetMapObjLoaded(u32 size);
 
 // The same entries of the singleton, null when no CfRes exists. slot: place in
 // the party's rows; index: 0..7 for the enemy and npc models of the field.
@@ -287,13 +287,13 @@ void CfRes_rolloverResFields();
 
 
 // Same-TU helpers (defined in CfRes.cpp; forward-declared so earlier callers
-// in the file can reference them). CfRes_resolveSlot130 is C linkage so the call
-// reloc from CfRes_tryResolveSlot130 carries the retail unmangled name.
+// in the file can reference them). CfRes::loadMapLod is C linkage so the call
+// reloc from CfRes_tryLoadMapLod carries the retail unmangled name.
 
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
-int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
+int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c);
 u8* CfRes_lookupNameByType(void* archive, int type, u32* out);
 
 
@@ -351,7 +351,7 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 void CfRes_callFunc_67E78();
 void CfRes_callFunc_68110(bool param);
-int CfRes_tryResolveSlot1E4(int a, int b, int c);
+int CfRes_tryLoadMapBdat(int a, int b, int c);
 inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
     u32 t0 = (c << 10) & 0xFFFFFC00;
     u32 t1 = (b << 20) & 0xFFF00000;
@@ -362,5 +362,5 @@ inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
 }
 u32 CfRes_getAddrLow10_64B70(u32 packed);
 void CfRes_callFunc_67F10();
-int CfRes_tryRefreshSlot220(int a, int b);
-int CfRes_tryRefreshByBits(int a, int b);
+int CfRes_tryLoadEffect(int a, int b);
+int CfRes_tryLoadSe(int a, int b);

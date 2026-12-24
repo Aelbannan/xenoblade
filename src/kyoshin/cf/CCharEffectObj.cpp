@@ -30,7 +30,7 @@ CfObjectEff* CCharEffectObj::getObj(u32 idx, s32 id) {
         obj = static_cast<CfObjectEff*>(CfGameManager::createMapEffect((u32)id, 0));
     }
     if (obj != nullptr) {
-        obj->bindPartnerO_(mManager, NULL);
+        obj->setCaster(mManager, NULL);
     }
     return obj;
 }

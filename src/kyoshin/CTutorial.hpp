@@ -59,7 +59,7 @@ public:
     void Tutorial_StartRewindAnim();
     // Advance-anim fully finished (retail Tutorial_AdvanceState3To4).
     void Tutorial_AdvanceState3To4();
-    // Set or clear the 0x3340..0x33BE tutorial-seen flag block, plus the 0x270 mask (code_8029DB60.cpp).
+    // Marks every tutorial as shown or not (code_8029DB60.cpp).
     static void Tutorial_ResetSharedFlags(bool enable);
     // Per-frame tick: drive the state machine's animation step, then animate.
     void Tutorial_Move();
@@ -118,9 +118,7 @@ public:
 // Fire a per-window sound/effect event by id (retail reloc
 // playUISound__FUl; declared with C++ linkage so MWCC mangles it).
 
-// Remaining helpers from the initMenuState translation unit (same signatures
-// as code_80135FDC.hpp so the mangled/unmangled reloc names are unchanged).
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // Unmangled retail callees - C ABI. The retail reloc names for these are the
 // literal unmangled identifiers, so they must be declared with C linkage.

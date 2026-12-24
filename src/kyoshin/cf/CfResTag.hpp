@@ -15,7 +15,7 @@ u32 CfRes_extractBits27_5(u32 packed);
 u32 CfRes_extractBits20_7(u32 packed);
 u32 CfRes_extractBits10_10(u32 packed);
 u32 CfRes_getAddrLow10(u32 packed);
-int CfRes_resolveSelfPacked(u32 packed, int arg2);
+int CfRes_tryLoadPreloadMapById(u32 packed, int arg2);
 int CfRes_lookupLocalIndex(u32 handle);
 int CfRes_tryDelegateLoad1(u32 packed, int op);
 u32 CfRes_getField18(const CfSpawnRecord* rec);

@@ -291,7 +291,7 @@ void CModelDisp::updateSlots() {
             h->actParam.field04 = reinterpret_cast<u32>(this);
             h->actParam.mData.mEvent = this;
             ResInfoEntry* e3 = CfRes_getPcWeaponEntry(idx2);
-            if (actor->mLoadFlags & 0x1000) {
+            if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
                 h->animModelPtrs[0] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
@@ -300,7 +300,7 @@ void CModelDisp::updateSlots() {
                         actor->getDefMountName(0), 0);
                 }
             }
-            if (actor->mLoadFlags & 0x2000) {
+            if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) {
                 h->animModelPtrs[1] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
@@ -309,7 +309,7 @@ void CModelDisp::updateSlots() {
                         actor->getDefMountName(1), 0);
                 }
             }
-            if (actor->mLoadFlags & 0x20000 &&
+            if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION &&
                 actor->getWeaponMotionData() != 0) {
                 CMcaFile mca(actor->getWeaponMotionData());
                 h->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");

@@ -270,14 +270,14 @@ u32* CtrlRemote_GetSharedBufPtr()
 
 int CtrlRemote_GetFixedSize1214() { return 4628; }
 
-extern "C" u32 CtrlRemote_TouchBitByArg(int arg)
+u32 getGameFlag(int id)
 {
-    return CtrlRemoteData::getInstance()->getValue(arg);
+    return CtrlRemoteData::getInstance()->getValue(id);
 }
 
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value)
+void setGameFlag(u32 id, u32 value)
 {
-    CtrlRemoteData::getInstance()->setValue(destination, value);
+    CtrlRemoteData::getInstance()->setValue(id, value);
 }
 
 u32* CtrlRemote_FetchSharedBufPtr()

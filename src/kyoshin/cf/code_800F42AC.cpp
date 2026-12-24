@@ -75,7 +75,7 @@ f32 cf::CVisionSub::getRatio() {
 void cf::CVisionSub::reset() {
     if (mFlags & 0x20000) {
         if (UIWin_QueryPageFlag(0x375) == 0) {
-            CtrlRemote_SetSharedBit(0x30e3, 0);
+            setGameFlag(0x30e3, 0);
             UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
         }
     }

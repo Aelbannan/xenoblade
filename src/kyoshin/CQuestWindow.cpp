@@ -484,15 +484,15 @@ void CQuestWindow::closeQuestWindow() {
         countPlayAward(0xb8);
     }
     if (mQuestId - 0x100 <= 4) {
-        CtrlRemote_SetSharedBit(mQuestId + 0x704, 2);
+        setGameFlag(mQuestId + (FLAG_COL6_BATTLE - 0x100), 2);
         char* msg = BdatTouchStringCell("MNU_col6", "name",
                                   0x81);
         CUIWindowManager::createSystemWindow(msg, 0, 0);
         const s8 data[5] = { 3, 6, 9, 12, 15 };
-        s16 s = (s16)CtrlRemote_TouchBitByArg(0x7fc);
+        s16 s = (s16)getGameFlag(FLAG_COL6_POINTS);
         u32 idx = mQuestId - 0x100;
         s += data[idx];
-        CtrlRemote_SetSharedBit(0x7fc, s);
+        setGameFlag(FLAG_COL6_POINTS, s);
         if (Col6_IsBattleDue() != 0) {
             Col6_ReserveBattle();
             CUIWindowManager::createCol6CheckBat();
@@ -549,8 +549,8 @@ void CQuestWindow::refreshQuestContent() {
         PaneSetTexPaletteByName(mLayout, "pic_tit", res);
     }
     if (mQuestId - 0x100 <= 4) {
-        if ((CtrlRemote_TouchBitByArg(mQuestId + 0x220) & 0xFF) == 0) {
-            CtrlRemote_SetSharedBit(mQuestId + 0x220, 1);
+        if ((getGameFlag(mQuestId + FLAG_QUEST) & 0xFF) == 0) {
+            setGameFlag(mQuestId + FLAG_QUEST, 1);
         }
     }
     mForce = BdatGetU8Direct(questRow, "force", questId);
@@ -569,7 +569,7 @@ void CQuestWindow::refreshQuestContent() {
     s = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "purpose", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_purpose", s, mpTagProcessor);
     if (mReportOnly != 0) {
-        if ((CtrlRemote_TouchBitByArg(mQuestId + 0x220) & 1) != 0) {
+        if ((getGameFlag(mQuestId + FLAG_QUEST) & 1) != 0) {
             cur = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "info_end_B", questId);
         } else {
             cur = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "info_end_A", questId);
@@ -601,7 +601,7 @@ void CQuestWindow::refreshQuestContent() {
             setLayoutTextBoxNumber(mLayout, "txt_exp", mRewardExp);
             ml::FixStr<32> text(false);
             text.clear();
-            routeB = CtrlRemote_TouchBitByArg(mQuestId + 0x220) & 1;
+            routeB = getGameFlag(mQuestId + FLAG_QUEST) & 1;
             char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
                 if (routeB) {
@@ -676,7 +676,7 @@ void CQuestWindow::refreshQuestContent() {
             ml::FixStr<32> text(false);
             text.clear();
             // The route bit is read here too, but the A rewards are always shown.
-            CtrlRemote_TouchBitByArg(mQuestId + 0x220);
+            getGameFlag(mQuestId + FLAG_QUEST);
             char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
                 sprintf(buf, "reward_A%d", i + 1);
@@ -758,7 +758,7 @@ void CQuestWindow::refreshQuestContent() {
         }
     }
     if (mReportOnly != 0) {
-        routeB = CtrlRemote_TouchBitByArg(mQuestId + 0x220) & 1;
+        routeB = getGameFlag(mQuestId + FLAG_QUEST) & 1;
         char buf[0x20];
         for (u8 i = 0; i < 4; i++) {
             if (routeB) {
@@ -774,7 +774,7 @@ void CQuestWindow::refreshQuestContent() {
             }
             u8 step = BdatGetU8Direct(questRow, buf, questId);
             if (relation != 0) {
-                CtrlRemote_SetSharedBit(relation + 0x608, step);
+                setGameFlag(relation + FLAG_RELATE, step);
             }
             if (i == 0) {
                 if (routeB) {
@@ -786,11 +786,11 @@ void CQuestWindow::refreshQuestContent() {
                 u32 town = getNpcTown(BdatGetU16Direct(questRow, "npc_id", questId));
                 if (fame != 0) {
                     int bit = (u8)town + 0x21;
-                    int total = CtrlRemote_TouchBitByArg(bit);
+                    int total = getGameFlag(bit);
                     total += fame;
                     if (total < 0) total = 0;
                     if (total > 10000) total = 10000;
-                    CtrlRemote_SetSharedBit(bit, total);
+                    setGameFlag(bit, total);
                     CUIWindowManager::createMenuUpdate(4, cf::CfGameManager::getPlayer(0)->mDataIndex, (u8)town, fame);
                     if (fame != 0) {
                         mCloseEffectIndex = 0xc6;

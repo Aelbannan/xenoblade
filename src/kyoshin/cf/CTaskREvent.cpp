@@ -188,7 +188,7 @@ void setAutoSleep(u32 arg) {
 // Flag event 0x20: fills the character data of every event of the table above `lower`
 // and at most `upper`.
 void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
-    if (type != 0x20) return;
+    if (type != FLAG_SCENARIO) return;
     for (u32 i = 0; i < 0x20; i++) {
         s16 v = sEventIdTable[i];
         if (v > lower && v <= upper) {

@@ -317,7 +317,7 @@ void CMenuTutorialList::PhaseTurnPage() {
             mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
-        CtrlRemote_SetSharedBit(0x33bf + mTutorialList.TutorialList_GetSelectedEntryId(), 1);
+        setGameFlag(FLAG_TUTORIAL_READ + mTutorialList.TutorialList_GetSelectedEntryId(), 1);
         mTutorialList.TutorialList_RefreshRowTexts();
     }
 }

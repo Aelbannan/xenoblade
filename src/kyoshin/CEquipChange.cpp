@@ -581,7 +581,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot5(-1);
@@ -595,7 +595,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot0(-1);
@@ -609,7 +609,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot1(-1);
@@ -623,7 +623,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot2(-1);
@@ -637,7 +637,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot3(-1);
@@ -651,7 +651,7 @@ int CEquipChange::RunMainFlow() {
         if (item != NULL && item->field_00 != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
-            if (isKeep && CtrlRemote_TouchBitByArg(0x3508) == 0)
+            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                 return 0;
         }
         obj->setEquipSlot4(-1);

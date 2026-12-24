@@ -47,8 +47,4 @@ public:
 
 } // namespace cf
 
-// C-linkage imports - retail symbols are unmangled (free functions), so no
-// C++ mangled declaration exists; C linkage is the repo-wide pattern for
-// these (see include/functions.hpp, CHelp_ArtsSet.hpp). Signatures match
-// the retail call sites verbatim.
-extern "C" void CtrlRemote_SetSharedBit(u32, u32);
+#include "kyoshin/cf/CfGameFlag.hpp"

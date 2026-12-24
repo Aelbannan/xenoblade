@@ -206,7 +206,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
         u16 markerId = mMarkerIds[0][j];
         if (markerId == 0) break;
         if (mMarkerPanes[0][j] == NULL) continue;
-        if (CtrlRemote_TouchBitByArg(markerId + 0x20c8) == 0) continue;
+        if (getGameFlag(markerId + FLAG_LANDMARK) == 0) continue;
 
         bool found = false;
         for (u8 k = 1; k <= count; k++) {
@@ -485,7 +485,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         case 5: {
             BdatHeader* valpop = getFP("FLD_valpoplist");
             BdatGetU16Direct(valpop, "itm1ID", id);
-            if (CtrlRemote_TouchBitByArg(id + 0x2b9c) != 0) break;
+            if (getGameFlag(id + FLAG_VAL_POP) != 0) break;
             s16 x = BdatGetS16Direct(valpop, "posX", id);
             s16 y = BdatGetS16Direct(valpop, "posY", id);
             s16 z = BdatGetS16Direct(valpop, "posZ", id);
@@ -541,7 +541,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             if (scene != NULL) scene->SetVisible(false);
         } else {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
-            if (relate != 0 && (u8)CtrlRemote_TouchBitByArg(relate + 0x220) == 0) icon = 10;
+            if (relate != 0 && (u8)getGameFlag(relate + FLAG_QUEST) == 0) icon = 10;
         }
 
         if (mMarkerParentPane->FindPaneByName(name, true) != NULL) continue;
@@ -686,14 +686,14 @@ static inline int MiniMapGetUnlockMode(int row) {
     u16 sflag = BdatGetU16Direct(spMiniMapBdat, "sflag", row);
     u16 qflag = BdatGetU16Direct(spMiniMapBdat, "qflag1", row);
     u8 val = BdatGetU8Direct(spMiniMapBdat, "val1", row);
-    if (sflag != 0 && CtrlRemote_TouchBitByArg(0x20) >= sflag) {
+    if (sflag != 0 && getGameFlag(FLAG_SCENARIO) >= sflag) {
         if (qflag != 0) {
-            if (CtrlRemote_TouchBitByArg(qflag + 0x220) >= val) return 2;
+            if (getGameFlag(qflag + FLAG_QUEST) >= val) return 2;
             return 1;
         }
         return 1;
     }
-    if (qflag != 0 && CtrlRemote_TouchBitByArg(qflag + 0x220) >= val) return 1;
+    if (qflag != 0 && getGameFlag(qflag + FLAG_QUEST) >= val) return 1;
     return 0;
 }
 
@@ -980,7 +980,7 @@ void CMiniMap::UpdateMapIcons() {
     CLayoutRegionScope guard(&m834);
 
     // Where the current scenario step wants the player to go.
-    u16 scenario = CtrlRemote_TouchBitByArg(0x20);
+    u16 scenario = getGameFlag(FLAG_SCENARIO);
     if (scenario != 0) {
         u8 mapRow = gCurFldMapRow;
         u8 goalMap = BdatGetU8Direct(mMarkerListTable, "map", scenario);
@@ -1110,7 +1110,7 @@ void CMiniMap::UpdateMapIcons() {
     u32 filled = mGimmickData.FillMarkerEntry();
 
     // Map-icon points, once unlocked.
-    bool locked = CtrlRemote_TouchBitByArg(0x3354) == 0;
+    bool locked = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
     if (!locked) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             u32 objId = holder.get()->getObjectIdAt(i);

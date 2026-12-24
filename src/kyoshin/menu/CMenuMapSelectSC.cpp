@@ -199,7 +199,7 @@ void MapSelectSCShowMapText(CMenuMapSelectSC* menu) {
         menu->mTitleAHelp.setTitleVisible(false);
         char* name = BdatTouchStringCell("MNU_map", "name", 3);
         menu->mTitleAHelp.setInfoText(name);
-        if (CtrlRemote_TouchBitByArg(0x3212) != 0) {
+        if (getGameFlag(0x3212) != 0) {
             menu->mTitleAHelp.setCautionVisible(true);
         }
         menu->mTitleAHelp.layoutHelpRow(0);

@@ -45,7 +45,7 @@ void QstData::Refresh() {
         if (id == 0) continue;
         u16 end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
-            u8 flag = CtrlRemote_TouchBitByArg(id + 0x220);
+            u8 flag = getGameFlag(id + FLAG_QUEST);
             if (flag == 0 || flag == 0xC8) continue;
             u32 kind;
             switch (flag) {
@@ -600,7 +600,7 @@ void CQstLogList::RefreshRows() {
         QstInfo* entry = mQstData.GetInfo((u16)cur);
         questId = entry->mId;
         u32 idx = getQuestMapId(questId);
-        u8 res = (u8)CtrlRemote_TouchBitByArg(questId + 0x220);
+        u8 res = (u8)getGameFlag(questId + FLAG_QUEST);
         DrawRow((const char*)gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);
         if (i == field_0x17D) {
@@ -793,7 +793,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
                 u8 id = BdatGetU8Direct(landmarkTable, "mapID", j);
                 if (id == mapId) {
                     u8 category = BdatGetU8Direct(landmarkTable, "category", j);
-                    if (category == 0 && CtrlRemote_TouchBitByArg(j + 0x20c8) != 0) {
+                    if (category == 0 && getGameFlag(j + FLAG_LANDMARK) != 0) {
                         maps[count++] = mapId;
                         break;
                     }

@@ -66,7 +66,7 @@ struct CfResBuffer {
     int cond338C8(u16, u32, u32*, u32);
     int fwd1BIfLocal(u16 p1, u32 p2, u32* p3, u32 p4);
     int fadeClear(u16, u32, u32*, u32);
-    int resolveSlot1E4(u16 arg1, u32 arg2, u32*, u32);
+    int loadMapBdat(u16 arg1, u32 arg2, u32*, u32);
     int fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4);
 
     u32 buffer[0x100]; // ring

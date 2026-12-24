@@ -16,7 +16,7 @@
 
 const float gMapEffectDefaultFlashScale = 10.0f;
 // name-guess: sdata float written by setGlobalFloat() and used as the clamped
-// first argument of setChildScl__() in pushFlash().
+// first argument of setStepIntervals() in pushFlash().
 float gMapEffectFlashScale = 10.0f;
 // name-guess: sdata pointer initialised to "signal1"; byte 6 is rewritten with
 // '0'+i to form the per-frame BDAT column name signal1..signal8.
@@ -49,7 +49,7 @@ CfMapEffectManager::~CfMapEffectManager() {
     field_0x130 = -1;
     if (obj != 0) {
         if (lookupWorkAtAddr(obj) != 0) {
-            field_0x134->mFieldB0 = 0;
+            field_0x134->mListener = 0;
             gmFileObject(field_0x134);
             field_0x134 = 0;
         }
@@ -67,7 +67,7 @@ void CfMapEffectManager::releaseHandle() {
     pSelf->field_0x130 = -1;
     if (obj != 0) {
         if (lookupWorkAtAddr(obj) != 0) {
-            pSelf->field_0x134->mFieldB0 = 0;
+            pSelf->field_0x134->mListener = 0;
             gmFileObject(pSelf->field_0x134);
             pSelf->field_0x134 = 0;
         }
@@ -83,7 +83,7 @@ void CfMapEffectManager::resetSlots() {
     for (int i = 0; i < 0x24; i++) {
         if (field_0x0C[i] != 0) {
             if (lookupWorkAtAddr(field_0x0C[i]) != 0) {
-                field_0x0C[i]->mFieldB0 = 0;
+                field_0x0C[i]->mListener = 0;
                 gmFileObject(field_0x0C[i]);
                 field_0x0C[i] = 0;
             }
@@ -164,7 +164,7 @@ void CfMapEffectManager::updateSceneFx() {
             field_0x130 = -1;
             if (obj != 0) {
                 if (lookupWorkAtAddr(obj) != 0) {
-                    field_0x134->mFieldB0 = 0;
+                    field_0x134->mListener = 0;
                     gmFileObject(field_0x134);
                     field_0x134 = 0;
                 }
@@ -172,7 +172,7 @@ void CfMapEffectManager::updateSceneFx() {
             }
             CfObjectEff* h = static_cast<CfObjectEff*>(cf::CfGameManager::createCommonEffect(type));
             field_0x134 = h;
-            h->mFieldB0 = this;
+            h->mListener = this;
         }
         field_0x12E = cur0;
         field_0x130 = cur1;
@@ -219,10 +219,10 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     }
 
     BdatValue flag = getBdatStringColumnValue(bdat, "flg_eff", index);
-    if (flag.h == 0 ? false : CtrlRemote_TouchBitByArg(flag.h + 0x278a) == 0) {
+    if (flag.h == 0 ? false : getGameFlag(flag.h + FLAG_MAP_EFFECT) == 0) {
         // Gated off: force idle state (1) unless already applied.
         if (*slot != 0 && field_0xE4[index] != 1) {
-            (*slot)->setChildB59__(1);
+            (*slot)->setSignal(1);
             field_0xE4[index] = 1;
             field_0x9C[index] = 0;
         }
@@ -259,7 +259,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     }
     if (spawn == 0) {
         if (*slot != 0 && field_0xE4[index] != 1) {
-            (*slot)->setChildB59__(1);
+            (*slot)->setSignal(1);
             field_0xE4[index] = 1;
             field_0x9C[index] = 0;
         }
@@ -271,7 +271,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
 
     // Active path: bounce a live object to state 2, then (re)create it.
     if (*slot != 0 && field_0xE4[index] == 1) {
-        (*slot)->setChildB59__(2);
+        (*slot)->setSignal(2);
         field_0xE4[index] = 2;
     }
     if (loop == 0 && field_0x9C[index] != 0) {
@@ -298,7 +298,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             } else {
                 field_0x9C[index] = 1;
             }
-            newObj->mFieldB0 = this;
+            newObj->mListener = this;
 
             ml::CVec3 pos;
             pos.x = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posX", index).w;
@@ -317,17 +317,17 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             newObj->setPos(&pos);
             newObj->setRot(&rot);
             if (extra != 0) {
-                newObj->bindPartnerO_(static_cast<cf::CfObjectModel*>(extra), NULL);
+                newObj->setCaster(static_cast<cf::CfObjectModel*>(extra), NULL);
             }
             int camFlag = cf::CfGameManager::getMap()->isMono();
-            newObj->setChild5CFl_(camFlag);
+            newObj->setMono(camFlag);
             newObj->setVisible(field_0x138);
 
             if (progFrame.h != 0) {
                 if (getBdatStringColumnValue(bdat, "skip", index).b != 0) {
                     flashArg = (float)getBdatStringColumnValue(bdat, "calc_frame", index).h;
                 }
-                newObj->setChildScl__((float)progFrame.h, flashArg);
+                newObj->setStepIntervals((float)progFrame.h, flashArg);
             }
         }
     }
@@ -346,7 +346,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
                 r = matchKind((int)phase, (int)area, kind);
             }
             if (r != 0 && i != field_0xE4[index]) {
-                field_0x0C[index]->setChildB59__(i);
+                field_0x0C[index]->setSignal(i);
                 field_0xE4[index] = i;
             }
         }
@@ -407,7 +407,7 @@ void CfMapEffectManager::setSlotFlag(int flag) {
     for (int i = 0; i < 0x24; i++) {
         CfObjectEff* obj = pSelf->field_0x0C[i];
         if (obj != 0) {
-            obj->setChild5CFl_(flag);
+            obj->setMono(flag);
         }
     }
 }
@@ -427,12 +427,12 @@ void CfMapEffectManager::setVisible(int arg) {
 // pointer identity.
 void CfMapEffectManager::releaseEffect(CfObjectEff* target) {
     if (target == field_0x134) {
-        field_0x134->mFieldB0 = 0;
+        field_0x134->mListener = 0;
         field_0x134 = 0;
     }
     for (int i = 0; i < 0x24; i++) {
         if (field_0x0C[i] == target) {
-            field_0x0C[i]->mFieldB0 = 0;
+            field_0x0C[i]->mListener = 0;
             field_0x0C[i] = 0;
         }
     }
@@ -445,7 +445,7 @@ void CfMapEffectManager::pushFlash(float first, float second) {
         for (int i = 0; i < 0x24; i++) {
             CfObjectEff* obj = sInstance->field_0x0C[i];
             if (obj != 0) {
-                obj->setChildScl__(scl, second);
+                obj->setStepIntervals(scl, second);
             }
         }
     }

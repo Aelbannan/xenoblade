@@ -47,7 +47,7 @@ cf::CfObjectModel::CfObjectModel() {
 
 int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
     this->setImpl(impl);  // vtable +0x70
-    this->mFlags68 |= 0x00400000;
+    this->mObjectFlags |= OBJ_DRAW_ENABLED;
     return 1;
 }
 
@@ -57,7 +57,7 @@ int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
 // ~CfObject (vptr restore + slot-0x68 again) and the delete-flag wrapper
 // are MWCC's.
 cf::CfObjectModel::~CfObjectModel() {
-    if (mFlags68 & 0x40000000) {
+    if (mObjectFlags & OBJ_IN_SCRIPT) {
         ArtsSelect_Remove(ArtsSelect_GetContainer(), this);
     }
     release();
@@ -74,7 +74,7 @@ cf::CfObjectModel::~CfObjectModel() {
 // run the model-specific cleanup pair (vtable 0x17C then 0x178) and reset
 // the +0x70/+0x90/+0x94 words plus the +0x68 flag mask.
 void cf::CfObjectModel::release() {
-    cf::CfObjectEff::notifyDetach_(this);
+    cf::CfObjectEff::detachFromAll(this);
     if (mImpl != 0) {
         mImpl->resetFull();
         if (mImpl != 0) {
@@ -84,12 +84,12 @@ void cf::CfObjectModel::release() {
     }
     releaseMotion();  // vtable +0x17C
     releaseModel();  // vtable +0x178
-    u32 flags = mFlags68;
+    u32 flags = mObjectFlags;
     mModelData = 0;
-    flags &= 0x40100000;
+    flags &= OBJ_IN_SCRIPT | OBJ_VISIBLE;
     mMotionData = 0;
     this->mResToken = 0;
-    mFlags68 = flags;
+    mObjectFlags = flags;
 }
 
 // Vtable +0x178 (Move calls it qualified as its base step).
@@ -193,25 +193,25 @@ u32 cf::CfObjectModel::getKindFlags() {
 
 // Call the cf-chain vtable slot +0x14C (retail getKindFlags
 // returns a flag word) and return bit 1 of it.
-u32 cf::CfObject::kindBit1() {
+u32 cf::CfObject::hasPcKind() {
     cf::CfObject* obj = this;
     return (obj->getKindFlags() >> 1) & 1;
 }
 
 // Same as CfObj_KindBit1 but returns bit 2 of the flag word.
-u32 cf::CfObject::kindBit2() {
+u32 cf::CfObject::hasEneKind() {
     cf::CfObject* obj = this;
     return (obj->getKindFlags() >> 2) & 1;
 }
 
 // Same as CfObj_KindBit1 but returns bit 3 of the flag word.
-u32 cf::CfObject::kindBit3() {
+u32 cf::CfObject::hasNpcKind() {
     cf::CfObject* obj = this;
     return (obj->getKindFlags() >> 3) & 1;
 }
 
 // Call the cf-chain vtable slot +0x14C and return bit 7 of the flag word.
-u32 cf::CfObject::kindBit7() {
+u32 cf::CfObject::hasObjKind() {
     cf::CfObject* obj = this;
     return (obj->getKindFlags() >> 7) & 1;
 }
@@ -502,9 +502,9 @@ void cf::CfObjectModel::showModel(u32 flag) {
 // flag differs (retail symbol is Fv even though the body reads r4).
 void cf::CfObjectModel::setVisible(int flag) {
     if (flag != 0) {
-        this->mFlags68 |= 0x00100000;
+        this->mObjectFlags |= OBJ_VISIBLE;
     } else {
-        this->mFlags68 &= ~0x00100000;
+        this->mObjectFlags &= ~OBJ_VISIBLE;
     }
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
@@ -523,11 +523,11 @@ void cf::CfObjectModel::setVisible(int flag) {
 // cond is materialized twice (once for the compare, once for the call arg).
 void cf::CfObjectModel::setDrawEnabled(int flag) {
     if (flag != 0) {
-        this->mFlags68 |= 0x00400000;
+        this->mObjectFlags |= OBJ_DRAW_ENABLED;
     } else {
-        this->mFlags68 &= ~0x00400000;
+        this->mObjectFlags &= ~OBJ_DRAW_ENABLED;
     }
-    int bit20 = (this->mFlags68 >> 20) & 1;
+    int bit20 = (this->mObjectFlags >> 20) & 1;
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
         u32 shown = sub->getFlag2();
@@ -713,7 +713,7 @@ void cf::CfObjectModel::setModel(CScnItemModelNw4r* arg) {
     model->mModel = arg;
     if (arg != 0 && model->mSavedEffectActs != 0) {
         IEffectAct* v = (arg != 0) ? arg->getEffectActOwner() : 0;
-        cf::CfObjectEff::reattachTrg__(model->mSavedEffectActs, v);
+        cf::CfObjectEff::restoreEffectAct(model->mSavedEffectActs, v);
     }
     model->mSavedEffectActs = 0;
 }
@@ -730,7 +730,7 @@ void cf::CfObjectModel::detachEffects() {
             CScnItemModelNw4r* sub2 = mModel;
             IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectActOwner() : 0;
             mSavedEffectActs = v2;
-            cf::CfObjectEff::detachTrgPrt_(v2);
+            cf::CfObjectEff::parkEffectAct(v2);
         }
     }
 }

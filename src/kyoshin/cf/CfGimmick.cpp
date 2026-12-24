@@ -85,7 +85,7 @@ CfGimmick::~CfGimmick() {}
 void CfGimmick::releaseEffect(CfObjectEff* eff) {
     CfObjectEff* cur = field_78;
     if (cur != eff) return;
-    cur->mFieldB0 = 0;
+    cur->mListener = 0;
     field_78 = 0;
 }
 
@@ -229,7 +229,7 @@ void CfGimmick_SetGlobalB8Value(u32 value) { gGimmickSelectedRow = value; }
 
 void CfGimmick::clearManagerBinding() {
     if (field_78) {
-        field_78->mFieldB0 = 0;
+        field_78->mListener = 0;
         CfGameManager::releaseObject(field_78);
         field_78 = 0;
     }
@@ -343,19 +343,19 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatHeader** holder
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-int CfGimmick_CheckStateFlag1D44(u16 flag) {
-    int v = CtrlRemote_TouchBitByArg(flag + 0x1d44);
+int CfGimmick_IsNamedDefeated(u16 flag) {
+    int v = getGameFlag(flag + FLAG_NAMED);
     return (v == 1) ? 1 : 0;
 }
 
-int CfGimmick_CheckStateFlag2CC8(u16 flag) {
-    int v = CtrlRemote_TouchBitByArg(flag + 0x2cc8);
+int CfGimmick_IsFlagSet(u16 flag) {
+    int v = getGameFlag(flag + FLAG_GIMMICK);
     return (v == 1) ? 1 : 0;
 }
 
 
 // `id` is the gimmick's resource-id base; the sound trigger lives at +0x2CC8.
-void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id + 0x2CC8, value); }
+void CfGimmick_SetFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
 
 // Party/rotation-gated checker dispatch: when mask has the party bits (0x21)
 // the loaded-party flag and matching party id must hold; when mask has the

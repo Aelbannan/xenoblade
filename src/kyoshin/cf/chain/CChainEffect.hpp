@@ -27,7 +27,7 @@ namespace cf {
 
         //0x0: vtable
         //0x0-4: IObjectInfo
-        CfObjectEff* unk4;   // bound effect (its mFieldB0 points back here)
+        CfObjectEff* unk4;   // bound effect (its mListener points back here)
         CChainActor* unk8;   // linked chain actor (owner of the bound effect)
     };
 }

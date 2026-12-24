@@ -125,7 +125,7 @@ void CMenuMapSelect::Move() {
         if (mFloorMap.GetField42Gated() == 0) break;
         mTitleAHelp.setTitleVisible(false);
         mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
-        if (CtrlRemote_TouchBitByArg((u32)0x3212) != 0) {
+        if (getGameFlag((u32)0x3212) != 0) {
             mTitleAHelp.setCautionVisible(true);
         }
         mTitleAHelp.layoutHelpRow(0);

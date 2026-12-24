@@ -330,7 +330,7 @@ void CLPCatalog::buildPages() {
             u8 map = BdatGetU8Direct(landmarks, "mapID", i);
             if (map == cat &&
                 BdatGetU8Direct(landmarks, "category", i) == 0 &&
-                CtrlRemote_TouchBitByArg(i + 0x20c8) != 0) {
+                getGameFlag(i + FLAG_LANDMARK) != 0) {
                 mPageTable.mPages[mCount++].mCategory = cat;
                 break;
             }

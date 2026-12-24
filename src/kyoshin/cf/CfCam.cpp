@@ -363,11 +363,11 @@ void cf::CfCamFollow::resetCamConsts() {
 // 0x80661BA4 state routine.
 void cf::CfCamFollow::setTarget(cf::CfObject* arg) {
     unk164 = arg;
-    if (arg != 0 && arg->getBit1_64() != 0) {
+    if (arg != 0 && arg->isPcKind() != 0) {
         cfCam_reloadDefaults(cfCamVar_1, 0);
     }
 }
-int cf::CfObject::getBit1_64() {
+int cf::CfObject::isPcKind() {
     return (mKindFlags >> 1) & 1;
 }
 // Store the follow distance into both the shared global and the object field.
@@ -958,7 +958,7 @@ void cf::CfCamFollow::updateFollowCam(ml::CVec3* arg) {
     cf::CfObjectActor* target = 0;
     // Retail re-reads the +0x164 handle from memory at each probe.
     if (unk164 != 0) {
-        if (unk164->getBit1_64() || unk164->getBit2_64()) {
+        if (unk164->isPcKind() || unk164->isEneKind()) {
             target = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(unk164));
         }
     }
@@ -993,7 +993,7 @@ void cf::CfCamFollow::updateFollowCam(ml::CVec3* arg) {
                     } else {
                         flag = 0;
                     }
-                    if (actor->getBit27_64()) {
+                    if (actor->testKindBit27()) {
                         offset.y += 0.5f;
                     }
                     setClear1D4(0x20000000, flag);
@@ -1269,8 +1269,8 @@ void cf::CfCamFollow::frameDriver() {
     andcUnk1D4(0x8000000);
     syncSelFlags();
     nopC1C8();
-    if (unk164 != 0 && unk164->getBit1_64() == 0) {
-        unk164->getBit2_64();
+    if (unk164 != 0 && unk164->isPcKind() == 0) {
+        unk164->isEneKind();
     }
 
     ml::CVec3 pos;

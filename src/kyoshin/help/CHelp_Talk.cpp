@@ -54,9 +54,9 @@ int CHelp_Talk::isTriggered() {
             mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->mDataIndex;
         }
 
-        // If the condition is still met and mCheckTouchBit7D0 is set, check a global flag.
-        if (mConditionMet && mCheckTouchBit7D0 != 0) {
-            mConditionMet = CtrlRemote_TouchBitByArg(0x7D0) != 0;
+        // If the condition is still met and mCheckSelectFlag is set, check a global flag.
+        if (mConditionMet && mCheckSelectFlag != 0) {
+            mConditionMet = getGameFlag(FLAG_SELECT + 56) != 0;
         }
 
         // If the condition is still met and mCheckActorState is set, check the talk NPC's icon type.

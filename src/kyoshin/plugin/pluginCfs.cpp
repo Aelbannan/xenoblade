@@ -51,13 +51,6 @@ extern "C" {
     // CItem_initItemImplInstances now uses its definition's
     // CItemImpl*signature from CfGameManager.hpp; item pointers
     // are cast at the call sites.
-
-
-    // CtrlRemote_SetSharedBit: declared (u32,u32) by CfGameManager.hpp:767 - local
-    // (int,int) form conflicts (10197). The header decl was removed by a
-    // concurrent rename, so spell the (u32,u32) form locally (identical
-    // redeclaration is harmless even if a header provides it again).
-    void CtrlRemote_SetSharedBit(u32, u32);
 }
 void gmWalkByName(const char*);
 void CTaskGame_callCGameInit();
@@ -872,7 +865,7 @@ int equipItem(VMThread* vmThread) {
     int id3 = getOptInt(vmThread, idx, -1);
     int id4 = vmArgOmitChk(vmThread, idx) ? -1 : vmArgIntGet(idx, vmArgPtrGet(vmThread, idx++));
 
-    if (CtrlRemote_TouchBitByArg(0x3508)) {
+    if (getGameFlag(FLAG_GAME_CLEAR)) {
         return 0;
     }
 
@@ -967,7 +960,7 @@ int equipWeapon(VMThread* pThread) {
     int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int weaponId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
-    if (CtrlRemote_TouchBitByArg(0x3508)) {
+    if (getGameFlag(FLAG_GAME_CLEAR)) {
         return 0;
     }
 
@@ -1149,7 +1142,7 @@ int applyPcPrm(VMThread* vmThread) {
         dstCharId = vmArgIntGet(3, arg);
     }
 
-    if (CtrlRemote_TouchBitByArg(0x3508)) {
+    if (getGameFlag(FLAG_GAME_CLEAR)) {
         return 0;
     }
 
@@ -1529,9 +1522,9 @@ int setFieldVision(VMThread* pThread) {
 
 // --- saveNamedCount (us-8004b4fc) ---
 int saveNamedCount(VMThread* vmThread) {
-    int count = countCollepedia();
-    int total = count + CtrlRemote_TouchBitByArg(0x10A);
-    CtrlRemote_SetSharedBit(0x10A, total < 0 ? 0 : (total > 0x3E7 ? 0x3E7 : total));
+    int count = countNamedDefeated();
+    int total = count + getGameFlag(FLAG_NAMED_COUNT);
+    setGameFlag(FLAG_NAMED_COUNT, total < 0 ? 0 : (total > 0x3E7 ? 0x3E7 : total));
     return 0;
 }
 

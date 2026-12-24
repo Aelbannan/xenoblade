@@ -2,11 +2,6 @@
 
 #include <types.h>
 
-// C-ABI retail symbols. functions.hpp (pulled in via monolib/scn.hpp if
-// CTaskGame.hpp is included) declares the C++-mangled bool f(int) for
-// CtrlRemote_TouchBitByArg, which would win the C-name resolution and emit a byte-masked
-// return; CTaskGame.hpp is therefore not included here and the two CTaskGame
-// statics are addressed by their literal retail names instead.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 class CTaskGame;
 

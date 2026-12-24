@@ -30,7 +30,7 @@
 #include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658
 #include "monolib/math/FloatUtils.hpp"  // ml::epsilon
 #include "kyoshin/action/CActParamAnim.hpp"
-#include "kyoshin/cf/CfCam.hpp"  // cfCam_getBit27_64
+#include "kyoshin/cf/CfCam.hpp"
 #include "kyoshin/cf/CItem.hpp"  // Bdat_GetRowBase_B41C / Bdat_GetMaxRow_B1EC
 #include "kyoshin/code_800AA008.hpp"  // Tok_ParseFile
 #include "kyoshin/cf/CfResReloadImpl.hpp"  // CfRes_getResFileSize
@@ -516,11 +516,11 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
             }
         }
         if (elem->mFlags24 & 4) {
-            ene->mFlags68 |= 0x08000000;
+            ene->mObjectFlags |= 0x08000000;
             ene->mKindFlags |= 0x02000000;
         }
         if (!shown) {
-            ene->mFlags68 |= 0x04000000;
+            ene->mObjectFlags |= cf::CfObject::OBJ_LOAD_FIRST;
         }
         ene->setRotYDeg(angle);
         ene->mGroupId = (row << 4) + group;
@@ -611,11 +611,11 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
         }
         u16 windowRow = group;
         if (!inScenarioWindow(bdat, windowRow)) {
-            obj->mFlags68 |= 0x40;
-        } else if ((obj->mFlags68 & 0x20) == 0) {
+            obj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+        } else if ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0) {
             cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
             if (!owner->hasActorStatus(0x803) && !owner->isDead()) {
-                obj->mFlags68 |= 0x60;
+                obj->mObjectFlags |= cf::CfObject::OBJ_FADE_REMOVE | cf::CfObject::OBJ_REMOVE;
             }
         }
         changed = 1;
@@ -731,21 +731,20 @@ void cf::CPartsChangeMan::UpdateElemSpeeds() {
 
 // True when the record's sub-state bit (flag id offset into the 0x1D44 bit
 // range) has not been touched yet; flag 0 means no sub-state.
-int CPartsChange_IsSubStateClear(u32 flag) {
+int CPartsChange_IsNamedAlive(u32 flag) {
     if (flag == 0) return 0;
-    return CtrlRemote_TouchBitByArg(flag + 0x1D44) == 0;
+    return getGameFlag(flag + FLAG_NAMED) == 0;
 }
 
-// 0xB8: one-shot collection bookkeeping when the 0x400000 gate is clear:
-// set the shared bit, award the collect count, then (when the id is a
-// collepedia id) flip every set resource flag and fire the player level-up
-// callback for the first three players.
-void CPartsChange_UpdateCollectionState(u32 id) {
+// A named enemy was beaten for the first time: set its flag and count it for the
+// awards, then (when the id is one of the listed enemies) flip every set resource
+// flag and fire the player level-up callback for the first three players.
+void CPartsChange_SetNamedDefeated(u32 id) {
     if (id == 0) return;
     if ((gmGameFlags & 0x400000u) != 0) return;
-    CtrlRemote_SetSharedBit(id + 0x1D44, 1);
-    awardCollectCount(id);
-    if (isCollepediaId(id) == 0) return;
+    setGameFlag(id + FLAG_NAMED, 1);
+    awardNamedCount(id);
+    if (isNamedId(id) == 0) return;
     for (s32 i = 1; i <= 8; i++) {
         if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
             CtrlObjectParam_GetCharEntry((u16)i)->bumpArtsCounter(1);
@@ -845,7 +844,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                         BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = fv.b;
                         if (flag != 0) {
-                            if (CPartsChange_IsSubStateClear(flag)) {
+                            if (CPartsChange_IsNamedAlive(flag)) {
                                 dropFlag = flag;
                                 percent = 100;
                             } else {
@@ -886,12 +885,12 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                     CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                      level, ene->GetField45C6(), scale,
                                      ene->getColi()->GetExtent()->x + ene->getColi()->GetExtent()->x);
-                    if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
+                    if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
                         info.SetField2D(0);
                     }
                     ml::CVec3 out;
                     if (info.ComputeSpawnPose(&out)) {
-                        if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
+                        if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
                             ene->setPos(&out);
                         } else {
                             ene->warpToGround(&out, 50.0f);
@@ -933,7 +932,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                         BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = fv.b;
                         if (flag != 0) {
-                            if (CPartsChange_IsSubStateClear(flag)) {
+                            if (CPartsChange_IsNamedAlive(flag)) {
                                 dropFlag = flag;
                                 percent = 100;
                             } else {
@@ -1235,7 +1234,7 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                 dropFlag = fv.b;
                 if (dropFlag != 0) {
-                    bool unset = CtrlRemote_TouchBitByArg(dropFlag + 0x1D44) == 0;
+                    bool unset = getGameFlag(dropFlag + FLAG_NAMED) == 0;
                     if (!unset) {
                         dropFlag = 0;
                     }
@@ -1388,7 +1387,7 @@ void cf::CPartsChangeMan::RemoveBattleEntry(cf::CfObjectActor* obj) {
                     if (elem != 0) {
                         elem->releaseMember(member, memberEngaged);
                     }
-                    member->mFlags68 |= 0x40;
+                    member->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                     if (member != obj) {
                         slot->UnregisterEntry(member);
                     }
@@ -1470,7 +1469,7 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
     if (flag) {
         u16 v = ene->field_0x45c8;
         if (v != 0) {
-            CPartsChange_UpdateCollectionState(v);
+            CPartsChange_SetNamedDefeated(v);
             ene->field_0x45c8 = 0;
         }
     }

@@ -90,7 +90,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         CTaskLOD::removeLODEntry(this->mLod[0], 0.0f);
     }
 
-    if (CfGimmick_CheckStateFlag2CC8(this->field_64) != 0 && this->field_9C == 3) {
+    if (CfGimmick_IsFlagSet(this->field_64) != 0 && this->field_9C == 3) {
         this->field_9E = 5;
     }
 }
@@ -229,7 +229,7 @@ void cf::CfGimmickItem::lodFxUpdate() {
                 static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(field_9B, 0));
             field_78 = obj;
             if (obj != 0) {
-                obj->mFieldB0 = this;
+                obj->mListener = this;
             }
         }
 
@@ -268,7 +268,7 @@ void cf::CfGimmickItem::collectScan() {
     }
 
     if (field_64 != 0) {
-        CfGimmick_TriggerSound2CC8(field_64, 1);
+        CfGimmick_SetFlag(field_64, 1);
     }
 }
 

@@ -38,9 +38,6 @@ char sMapItemPerScratchKey[] = "itm?Per";
 
 
 
-extern "C" {
-void CtrlRemote_SetSharedBit(u32 v, u32 w);
-}
 int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -324,7 +321,7 @@ void CfValueItemManager::collectItems() {
 
     while (row < end) {
         int mapId = getBdatStringColumnValue(table, "mapID", row).b;
-        if (mapId == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
+        if (mapId == gCurFldMapRow && getGameFlag((u32)(row + FLAG_VAL_POP)) == 0) {
             u32 count = getBdatStringColumnValue(table, "popNum", row).b;
             CfMapItem buf;
             for (u16 i = 0; i < count; i++) {
@@ -431,7 +428,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 
         if (!isEventActive()) {
             BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
-            if (gimmickId.h != 0 && CfGimmick_CheckStateFlag2CC8(gimmickId.h) == 0) {
+            if (gimmickId.h != 0 && CfGimmick_IsFlagSet(gimmickId.h) == 0) {
                 expireItem(&mItems[i]);
                 continue;
             }
@@ -510,7 +507,7 @@ void CfMapItemManager::tryPickupMapItem() {
     if (isEventActive()) {
         // Value items are taken for good.
         CUICfManager::queueGetItemMenu(itemId);
-        CtrlRemote_SetSharedBit(item->mRow + 0x2b9c, 1);
+        setGameFlag(item->mRow + FLAG_VAL_POP, 1);
         item->clear();
     } else {
         CUICfManager::queueGetItemMenu(itemId);

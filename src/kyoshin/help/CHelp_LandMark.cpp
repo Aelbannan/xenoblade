@@ -20,7 +20,7 @@ void CHelp_LandMark::reset() {
 }
 
 void CHelp_LandMark::FlagEvent1(int eventId, int arg2, int arg3) {
-    bool touched = CtrlRemote_TouchBitByArg(mSeenFlag) != 0;
+    bool touched = getGameFlag(mSeenFlag) != 0;
     if (touched) return;
     if (mLandmarkId + 0x20C8 != eventId) return;
     if (arg2 == 0) return;

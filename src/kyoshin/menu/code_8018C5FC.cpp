@@ -13,7 +13,7 @@
 
 // Flag-memory bit 0x3357 unlocks the party gauge.
 static inline bool PartyGaugeLocked() {
-    return CtrlRemote_TouchBitByArg(0x3357) == 0;
+    return getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
 }
 
 // Global-scope lbl_* (data imports); declaring them outside namespace cf keeps

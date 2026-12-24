@@ -456,7 +456,7 @@ void cf::CfObjectImplWalker::noopDC() {
         holder.get()->startEnumObjects(0x300, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectMove* src = getMoveObject(findObjectById(holder.get()->getObjectIdAt(i)));
-            if (src->mFlags68 & 0x100000) {
+            if (src->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
                 src->fadeIn(20.0f);
             }
         }
@@ -494,7 +494,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
                     static_cast<cf::CfObjectMove*>(actor)->getNpc());
                 if (npc->getRltMeet() != 0) {
-                    CtrlRemote_SetSharedBit(npc->getRltMeet() + 0xa20, 1);
+                    setGameFlag(npc->getRltMeet() + FLAG_NPC_MEET, 1);
                     awardQuestFlags();
                 }
                 if (!(gmGameFlags & 0x08000000)) {
@@ -535,7 +535,7 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4
             break;
         case 0x7:
             mActor->setStateBitFlag(0x400);
-            mActor->mFlags68 &= ~0x800;
+            mActor->mObjectFlags &= ~cf::CfObject::OBJ_FADE_OUT;
             Selector_GetInstance()->setRequestParams( 0x80000004, 0x4002, 0);
             break;
         case 0x2: {
@@ -596,7 +596,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     if (bm->mActorList3.size() == 0) {
         if (!(mActor->getSelectedMove()->mFlags[1].flags & 0xC00)) {
             {
-                bool off = CtrlRemote_TouchBitByArg(0x335F) == 0;
+                bool off = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
                 if (!off) {
                     CUICfManager::queueZealMenu(1, 1.0f);
                     bindIndexedEffect(0xC3, 0);
@@ -679,7 +679,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         cf::CfObjectNpc* mgr = static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(actor)->getNpc());
         if (mgr->getIconType() == 9) return;
         if (mgr->getAppearAlpha() < 1.0f) return;
-        if (!(mgr->mFlags68 & 0x100000) || (mgr->mFlags68 & 0x6000)) return;
+        if (!(mgr->mObjectFlags & cf::CfObject::OBJ_VISIBLE) || (mgr->mObjectFlags & (cf::CfObject::OBJ_APPEAR | cf::CfObject::OBJ_DISAPPEAR))) return;
         if (gmScene->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isEventActive() != 0) return;
         if (static_cast<cf::CtrlNpc*>(mgr->getController())->isActive() != 0) return;
@@ -871,8 +871,8 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
                         if ((u8)pTime[0xb] == ':') {
                             digit = digit * 10 + ((s8)pTime[0xa] - '0');
                         }
-                        int hit = CtrlRemote_TouchBitByArg(
-                            UIWin_PackHiLo(0x280016, digit + 1));
+                        int hit = getGameFlag(
+                            getFlagInRange(FLAG_RANGE_PC_RELATE, digit + 1));
                         mField390 = 0;
                         if (rand() % 100 < hit * 0.02f * 0.6f + 20.0f) {
                             mField390 = 1;
@@ -956,7 +956,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         cf::CfObjectNpc* mgr = static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(actor)->getNpc());
         if ((s32)mgr->getIconType() != 2) return;
         if (mgr->getAppearAlpha() < 1.0f) return;
-        if (!(mgr->mFlags68 & 0x100000) || (mgr->mFlags68 & 0x6000)) return;
+        if (!(mgr->mObjectFlags & cf::CfObject::OBJ_VISIBLE) || (mgr->mObjectFlags & (cf::CfObject::OBJ_APPEAR | cf::CfObject::OBJ_DISAPPEAR))) return;
         if (mgr->checkStateFlags8(0x1000) != 0) return;
         CUIWindowManager::closeAll(1, 1);
         if (CMenuQuestLog::isCreated() != 0 ||

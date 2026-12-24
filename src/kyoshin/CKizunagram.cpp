@@ -236,7 +236,7 @@ void CKizunaLine::buildKizLineLayout() {
         scrollPos += iconPos;
         rootP->FindPaneByName("nul_scroll", true)->SetTranslate(scrollPos);
 
-        if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet", id) + 0xa20) != 0) {
+        if (getGameFlag(BdatGetU16Direct(mgr, "rlt_meet", id) + FLAG_NPC_MEET) != 0) {
             char* face = BdatGetPtrDirect(mgr, "rlt_face", id);
             if (strcmp(face, "") != 0) {
                 char* texName = MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
@@ -280,7 +280,7 @@ void CKizunaLine::buildKizLineLayout() {
     refreshKizEntryPanes();
 
     // Pick the progress message tag from the game-progress byte at 0x20.
-    u16 progress = CtrlRemote_TouchBitByArg(0x20);
+    u16 progress = getGameFlag(FLAG_SCENARIO);
     const char* msg;
     if (progress >= 275) {
         msg = "mf40_kiz_pc06.tpl";
@@ -344,7 +344,7 @@ void CKizunaLine::buildKizLineLayout() {
     LayoutSetTextBoxFmtValue(field0C, "txt_area05_00l", "", 0);
 
     for (u16 row = 1; row <= rowCount; row++) {
-        if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet", row) + 0xa20) == 0) {
+        if (getGameFlag(BdatGetU16Direct(mgr, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
             continue;
         }
         if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", row), "") == 0) {
@@ -377,7 +377,7 @@ void CKizunaLine::buildKizLineLayout() {
             (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
         if (visPane->IsVisible()) {
             const char* texTag = NULL;
-            u16 prog = CtrlRemote_TouchBitByArg((u8)k + 0x21);
+            u16 prog = getGameFlag((u8)k + FLAG_POPULAR);
             if (prog < 2000) {
                 texTag = "mf40_kiz_pclin_e.tpl";
             } else if (prog < 4000) {
@@ -618,7 +618,7 @@ void CKizunaLine::refreshKizEntryPanes() {
         if (resA == NULL || resB == NULL) {
             continue;
         }
-        u8 state = (u8)CtrlRemote_TouchBitByArg(i + 0x608);
+        u8 state = (u8)getGameFlag(i + FLAG_RELATE);
         if (!state) {
             continue;
         }
@@ -704,7 +704,7 @@ void CKizunaLine::lineCountDown() {
 bool CKizunaLine::buildKizEntryPanes() {
     BdatHeader* table = ::cf::CfBdat::getFldNpcList();
     u16 count = Bdat_GetMaxRow_B1EC(table) - 100;
-    bool late = CtrlRemote_TouchBitByArg(0x20) >= 0x155;
+    bool late = getGameFlag(FLAG_SCENARIO) >= 0x155;
 
     for (u32 i = 0; i < 16; i++, sKizRowCursor++) {
         u16 row = sKizRowCursor;
@@ -719,9 +719,9 @@ bool CKizunaLine::buildKizEntryPanes() {
 
         bool darken = false;
         if (late && id == 778) {
-            darken = CtrlRemote_TouchBitByArg(0x54b) < 0xfe;
+            darken = getGameFlag(FLAG_QUEST + 811) < 0xfe;
         }
-        if (CtrlRemote_TouchBitByArg(BdatGetU16Direct(table, "rlt_meet", id) + 0xa20) == 0) {
+        if (getGameFlag(BdatGetU16Direct(table, "rlt_meet", id) + FLAG_NPC_MEET) == 0) {
             continue;
         }
         char* face = BdatGetPtrDirect(table, "rlt_face", id);
@@ -748,7 +748,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         field0C->GetRootPane()->FindPaneByName("face_icon", true)->AppendChild(pic);
         if (darken) {
             PaneSetVtxColorAll(pic, 0x777777ff);
-        } else if (CtrlRemote_TouchBitByArg(0x20) >= 0x167) {
+        } else if (getGameFlag(FLAG_SCENARIO) >= 0x167) {
             u8 sex = getNpcSex(id);
             if (sex == 2 || sex == 3) {
                 PaneSetVtxColorAll(pic, 0x777777ff);
@@ -775,7 +775,7 @@ bool CKizunaLine::revealKizEntries() {
         u16 id = row + 1;
         char* rowName = BdatGetPtrDirect(table, "pain1", id);
         nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
-        u8 state = CtrlRemote_TouchBitByArg(id + 0x608);
+        u8 state = getGameFlag(id + FLAG_RELATE);
         if (linePane != NULL) {
             linePane->SetVisible(state != 0);
         }
@@ -928,8 +928,8 @@ u16 CKizunaLine::findKizByName(const char* name) {
     for (u16 id = 1; (u32)id <= count; id++) {
         if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", id),
                    name) == 0 &&
-            CtrlRemote_TouchBitByArg(BdatGetU16Direct(mgr, "rlt_meet",
-                                                       id) + 0xa20) != 0) {
+            getGameFlag(BdatGetU16Direct(mgr, "rlt_meet",
+                                                       id) + FLAG_NPC_MEET) != 0) {
             return id;
         }
     }
@@ -1011,7 +1011,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         if (curPane == NULL || linePane == NULL) {
             continue;
         }
-        u8 state = CtrlRemote_TouchBitByArg(i + 0x608);
+        u8 state = getGameFlag(i + FLAG_RELATE);
         if (state == 0) {
             continue;
         }

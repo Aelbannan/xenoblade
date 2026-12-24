@@ -374,7 +374,7 @@ static inline u16 NandPackFlags(u8* dst) {
 static inline u16 NandPackWeather(CfNandSaveImage* image) {
     cf::CfNandWeatherBlock* dst = &image->wthrBlock;
     CfWeather_save(dst);
-    dst->landmarkId = CtrlRemote_TouchBitByArg(0x3F);
+    dst->landmarkId = getGameFlag(FLAG_LAST_LANDMARK);
     if (dst->landmarkId == 0) {
         dst->landmarkId = cf::CfGameManager::getLastLandmarkId();
     }
@@ -682,7 +682,7 @@ int NandApplySave(CfNandSaveImage* image) {
         if (valid != 0) {
             updateConfig(image->optdBlob, true);
         }
-        u16 count = CtrlRemote_TouchBitByArg(0x3F);
+        u16 count = getGameFlag(FLAG_LAST_LANDMARK);
         if (count == 0) {
             count = wthr->landmarkId;
         }
@@ -1261,7 +1261,7 @@ u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
     buf->mSecond = time.sec;
     buf->mMinute = time.min;
     buf->mHour = time.hour;
-    buf->mMessageCount = (u8)CtrlRemote_TouchBitByArg(0x3508);
+    buf->mMessageCount = (u8)getGameFlag(FLAG_GAME_CLEAR);
     buf->field10 = 0;
     u32 timer = CfT_FrameTimerGet();
     buf->mPlayHours = timer >> 12;

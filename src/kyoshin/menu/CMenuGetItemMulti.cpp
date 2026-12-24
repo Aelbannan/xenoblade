@@ -656,7 +656,7 @@ void CMenuGetItemMulti::Term() {
             if (srcObj != 0 && (srcObj->mKindFlags & cf::CfObject::KIND_TBOX) != 0) {
                 cf::CfGameManager::getInstance()->mOpenTboxId = 0;
                 removeTboxById(srcObj);
-                srcObj->mFlags68 |= 0x60;
+                srcObj->mObjectFlags |= cf::CfObject::OBJ_FADE_REMOVE | cf::CfObject::OBJ_REMOVE;
             }
         }
     }

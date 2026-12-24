@@ -54,12 +54,7 @@ void pluginUiRegist();
 
 class IUIWindow;
 
-// Imports with unmangled retail symbols (owning TUs: CCol6System, CtrlRemote,
-// CUICfManager, ocBdat).
-extern "C" {
-void CtrlRemote_SetSharedBit(u32 index, u32 value);
-// Character-table row count (setLastTalkNpc).
-}
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // VM plugin commands (registered through pluginCommandTable).
 int winTalkNoName(VMThread* pThread);

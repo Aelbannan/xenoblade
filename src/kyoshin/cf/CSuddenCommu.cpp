@@ -18,7 +18,7 @@
 #include "monolib/math/Random.hpp"
 // NOTE: CVision.hpp omitted - its extern "C" __ct__16CfEnumListHolderFv(void*) clashes
 // with the typed decl reachable via harness_catalog.hpp -> CfObjectImplMove.hpp.
-#include "kyoshin/cf/CCharEffect.hpp" // setChildB59__ (cue release)
+#include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
@@ -114,7 +114,7 @@ unsigned long CSuddenCommu::isStateActive() {
 // commu may start. Read-only - no side effects on self.
 __declspec(noinline) int CSuddenCommu::canStart() {
     if (field_14 != 0) return 0;
-    bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
+    bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
     if (voiceRes) return 0;
     if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
@@ -387,7 +387,7 @@ void CSuddenCommu::rearmTimer() {
             if (flag29 != 0 && count28 >= 2) {
                 field_24 |= 1;
             } else if (field_14 == 0) {
-                bool voiceRes = (CtrlRemote_TouchBitByArg(0x335F) == 0);
+                bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
                 if (voiceRes) return;
                 if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return;
                 if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return;
@@ -549,7 +549,7 @@ void CSuddenCommu::enterBattle() {
             // Typed re-read through field_20p (see header note): the typed
             // access path lets MWCC order the float-arg load before this
             // store, matching retail.
-            field_20p->mFieldB0 = this;
+            field_20p->mListener = this;
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
         }
     }
@@ -675,7 +675,7 @@ void CSuddenCommu::initResetState() {
 // zeal window (-> 0x8), and bit 0x8 polls the commu button and raises the
 // follow-up move flags. Returns 1 (skipping the state handler) when the commu
 // was reset this frame, after releasing the live cue (CfGameManager::
-// releaseObject when it ended, else setChildB59__); 0 otherwise.
+// releaseObject when it ended, else setSignal); 0 otherwise.
 int CSuddenCommu::tickActive() {
     // camRun mirrors retail r31 (camera/pad path taken), ended retail r30.
     int camRun;
@@ -756,8 +756,8 @@ int CSuddenCommu::tickActive() {
                     moveSel = winState->getZealResult();
                 }
                 if (field_20p != 0) {
-                    field_20p->mFieldB0 = 0;
-                    field_20p->setChildB59__(1);
+                    field_20p->mListener = 0;
+                    field_20p->setSignal(1);
                     field_20p->setActSpeed(1.0f);
                     field_20p = 0;
                 }
@@ -783,11 +783,11 @@ int CSuddenCommu::tickActive() {
             // just ended (ended set by the camera reset), stop it through
             // CfGameManager; otherwise release it through the char-effect API.
             if (field_20p != 0) {
-                field_20p->mFieldB0 = 0;
+                field_20p->mListener = 0;
                 if (ended != 0) {
                     cf::CfGameManager::releaseObject(field_20p);
                 } else {
-                    field_20p->setChildB59__(1);
+                    field_20p->setSignal(1);
                 }
                 field_20p = 0;
             }
@@ -800,8 +800,8 @@ int CSuddenCommu::tickActive() {
             if (field_18 < 90.0f) field_18 = 90.0f;
         }
         if (field_20p != 0) {
-            field_20p->mFieldB0 = 0;
-            field_20p->setChildB59__(1);
+            field_20p->mListener = 0;
+            field_20p->setSignal(1);
             field_20p = 0;
         }
     }

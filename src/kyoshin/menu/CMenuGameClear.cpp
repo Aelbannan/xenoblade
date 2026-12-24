@@ -79,7 +79,7 @@ void CMenuGameClear::Init() {
     CTaskGame_deleteLoad();
     cf::CfGameManager::setPresentationFlag(1);
     cf::CfGameManager::enablePadFlags(-1, true);
-    CtrlRemote_SetSharedBit(0x3508, 1);
+    setGameFlag(FLAG_GAME_CLEAR, 1);
     CtrlObjectParam_ClearItemSlotsBitmap();
 
     BdatHeader* fp = getFP("JNL_playaward");
@@ -88,8 +88,8 @@ void CMenuGameClear::Init() {
         bool cleared = BdatGetU8Direct(fp, "clear_flg", i) != 0;
         if (cleared) {
             u8 bit = i % 200;
-            CtrlRemote_SetSharedBit(bit + 0x312C, 0);
-            CtrlRemote_SetSharedBit(bit + 0x40, 0);
+            setGameFlag(bit + FLAG_AWARD, 0);
+            setGameFlag(bit + FLAG_AWARD_COUNT, 0);
         }
     }
 

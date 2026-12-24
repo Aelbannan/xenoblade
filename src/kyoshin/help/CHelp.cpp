@@ -14,7 +14,7 @@ void CHelp::dispatchHelp() {
     int force = isForced();
     CScn* scene = getScene();
     CUICfManager::queueTutorialMenu(static_cast<u8>(mTutorialId), scene, force);
-    CtrlRemote_SetSharedBit(mSeenFlag, 1);
+    setGameFlag(mSeenFlag, 1);
 }
 
 u32 CHelp::isTutorialOpen() {
@@ -23,7 +23,7 @@ u32 CHelp::isTutorialOpen() {
 
 void CHelp::showTips() {
     CUIWindowManager::createMenuUpdate(3, mTutorialId, 0, 0);
-    CtrlRemote_SetSharedBit(mSeenFlag, 1);
+    setGameFlag(mSeenFlag, 1);
 }
 
 void CHelpSwitch::reset() {

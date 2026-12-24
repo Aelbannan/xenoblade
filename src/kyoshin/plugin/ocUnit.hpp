@@ -32,7 +32,7 @@
 
 // Flag words of the objects returned by the OC spawn/lookup plugin
 // unit (bdat-name dispatch): CfObject::mKindFlags (0x64) and
-// CfObject::mFlags68 (0x68), spelled through the real class now.
+// CfObject::mObjectFlags (0x68), spelled through the real class now.
 
 
 

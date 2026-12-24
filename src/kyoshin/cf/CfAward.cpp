@@ -12,18 +12,18 @@ cf::CfAward::~CfAward() {
 
 // Count valid entries (0-299) and award achievements based on thresholds.
 // Returns immediately if the initial parameter check fails.
-void awardCollectCount(int val) {
+void awardNamedCount(int val) {
     int i;
     int count;
 
     // Check if the input parameter is valid first
-    if (isCollepediaId(val) == 0) return;
+    if (isNamedId(val) == 0) return;
 
     count = 0;
     i = 0;
     while (i < 300) {
-        if (isCollepediaId(i) != 0) {
-            if (CtrlRemote_TouchBitByArg(i + 0x1d44) != 0) {
+        if (isNamedId(i) != 0) {
+            if (getGameFlag(i + FLAG_NAMED) != 0) {
                 count++;
             }
         }
@@ -71,7 +71,7 @@ void awardQuestFlags() {
     int i;
     u32 count = 0;
     for (i = 0; i < 300; i++) {
-        bool b = CtrlRemote_TouchBitByArg(i + 0xa20);
+        bool b = getGameFlag(i + FLAG_NPC_MEET);
         if (b) count++;
     }
     
@@ -90,8 +90,8 @@ void awardQuestFlags() {
 
 // IFlagEvent handler: flag events 0x28..0x3d re-check the affinity awards.
 void cf::CfAward::FlagEvent1(int val, int, int) {
-    if (val < 0x28) return;
-    if (val >= 0x3e) return;
+    if (val < FLAG_PC_RELATE) return;
+    if (val >= FLAG_PC_RELATE + 22) return;
     awardAffinity();
 }
 
@@ -137,14 +137,14 @@ void awardAffinity() {
 
 // Write the voice id (0..9999) as four digits into the file name, around the separator
 // at index 2.
-s32 countCollepedia() {
+s32 countNamedDefeated() {
     int count;
     int i;
     count = 0;
     i = 0;
     while (i < 300) {
-        if (isCollepediaId(i) != 0) {
-            if (CtrlRemote_TouchBitByArg(i + 0x1d44) != 0) {
+        if (isNamedId(i) != 0) {
+            if (getGameFlag(i + FLAG_NAMED) != 0) {
                 count++;
             }
         }
@@ -154,7 +154,7 @@ s32 countCollepedia() {
 }
 
 // Collepedia ids are 0 to 299 minus sixteen unused slots.
-int isCollepediaId(int v) {
+int isNamedId(int v) {
     switch (v) {
     default:
         return 0;
@@ -187,25 +187,25 @@ int isCollepediaId(int v) {
 // Returns 1 when all flags of the award are set.
 u32 chkAwardFlags98() {
     bool b;
-    b = CtrlRemote_TouchBitByArg(0xa26);
+    b = getGameFlag(FLAG_NPC_MEET + 6);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa2c);
+    b = getGameFlag(FLAG_NPC_MEET + 12);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa2d);
+    b = getGameFlag(FLAG_NPC_MEET + 13);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa2e);
+    b = getGameFlag(FLAG_NPC_MEET + 14);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa2f);
+    b = getGameFlag(FLAG_NPC_MEET + 15);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa30);
+    b = getGameFlag(FLAG_NPC_MEET + 16);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa32);
+    b = getGameFlag(FLAG_NPC_MEET + 18);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa34);
+    b = getGameFlag(FLAG_NPC_MEET + 20);
     if (!b) return 0;
-    b = CtrlRemote_TouchBitByArg(0xa4b);
+    b = getGameFlag(FLAG_NPC_MEET + 43);
     if (!b) {
-        b = CtrlRemote_TouchBitByArg(0xac5);
+        b = getGameFlag(FLAG_NPC_MEET + 165);
         if (!b) return 0;
     }
     return 1;
@@ -213,21 +213,21 @@ u32 chkAwardFlags98() {
 
 // Check if all save/load related resources are available
 u32 chkAwardFlags99() {
-    bool b = CtrlRemote_TouchBitByArg(0xa61);
+    bool b = getGameFlag(FLAG_NPC_MEET + 65);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa7a);
+    b = getGameFlag(FLAG_NPC_MEET + 90);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa60);
+    b = getGameFlag(FLAG_NPC_MEET + 64);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa62);
+    b = getGameFlag(FLAG_NPC_MEET + 66);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa63);
+    b = getGameFlag(FLAG_NPC_MEET + 67);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa64);
+    b = getGameFlag(FLAG_NPC_MEET + 68);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa65);
+    b = getGameFlag(FLAG_NPC_MEET + 69);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaee);
+    b = getGameFlag(FLAG_NPC_MEET + 206);
     return b;
 }
 
@@ -235,74 +235,74 @@ u32 chkAwardFlags99() {
 // 0xacd/0xace, 0xacf-0xad3, 0xad4/0xad5, 0xad6, 0xad7 are all set.
 // Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9A() {
-    bool b = CtrlRemote_TouchBitByArg(0xa71);
+    bool b = getGameFlag(FLAG_NPC_MEET + 81);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa72);
+    b = getGameFlag(FLAG_NPC_MEET + 82);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa73);
+    b = getGameFlag(FLAG_NPC_MEET + 83);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa74);
+    b = getGameFlag(FLAG_NPC_MEET + 84);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa75);
+    b = getGameFlag(FLAG_NPC_MEET + 85);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa76);
+    b = getGameFlag(FLAG_NPC_MEET + 86);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa77);
+    b = getGameFlag(FLAG_NPC_MEET + 87);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa78);
+    b = getGameFlag(FLAG_NPC_MEET + 88);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa79);
+    b = getGameFlag(FLAG_NPC_MEET + 89);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa70);
+    b = getGameFlag(FLAG_NPC_MEET + 80);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac1);
+    b = getGameFlag(FLAG_NPC_MEET + 161);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac2);
+    b = getGameFlag(FLAG_NPC_MEET + 162);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac3);
+    b = getGameFlag(FLAG_NPC_MEET + 163);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac4);
+    b = getGameFlag(FLAG_NPC_MEET + 164);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac5);
+    b = getGameFlag(FLAG_NPC_MEET + 165);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac6);
+    b = getGameFlag(FLAG_NPC_MEET + 166);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xac7);
+        b = getGameFlag(FLAG_NPC_MEET + 167);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xac8);
+    b = getGameFlag(FLAG_NPC_MEET + 168);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xac9);
+    b = getGameFlag(FLAG_NPC_MEET + 169);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaca);
+    b = getGameFlag(FLAG_NPC_MEET + 170);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xacb);
+    b = getGameFlag(FLAG_NPC_MEET + 171);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xacc);
+    b = getGameFlag(FLAG_NPC_MEET + 172);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xacd);
+    b = getGameFlag(FLAG_NPC_MEET + 173);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xace);
+        b = getGameFlag(FLAG_NPC_MEET + 174);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xacf);
+    b = getGameFlag(FLAG_NPC_MEET + 175);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad0);
+    b = getGameFlag(FLAG_NPC_MEET + 176);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad1);
+    b = getGameFlag(FLAG_NPC_MEET + 177);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad2);
+    b = getGameFlag(FLAG_NPC_MEET + 178);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad3);
+    b = getGameFlag(FLAG_NPC_MEET + 179);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad4);
+    b = getGameFlag(FLAG_NPC_MEET + 180);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xad5);
+        b = getGameFlag(FLAG_NPC_MEET + 181);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xad6);
+    b = getGameFlag(FLAG_NPC_MEET + 182);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xad7);
+    b = getGameFlag(FLAG_NPC_MEET + 183);
     return b;
 }
 
@@ -310,109 +310,109 @@ u32 chkAwardFlags9A() {
 // Some checks have fallback flags if the primary is not set.
 // Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9B() {
-    bool b = CtrlRemote_TouchBitByArg(0xa85);
+    bool b = getGameFlag(FLAG_NPC_MEET + 101);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa86);
+    b = getGameFlag(FLAG_NPC_MEET + 102);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa87);
+    b = getGameFlag(FLAG_NPC_MEET + 103);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa88);
+    b = getGameFlag(FLAG_NPC_MEET + 104);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xad8);
+        b = getGameFlag(FLAG_NPC_MEET + 184);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xa89);
+    b = getGameFlag(FLAG_NPC_MEET + 105);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xac9);
+        b = getGameFlag(FLAG_NPC_MEET + 169);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xa8a);
+    b = getGameFlag(FLAG_NPC_MEET + 106);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa8b);
+    b = getGameFlag(FLAG_NPC_MEET + 107);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa8c);
+    b = getGameFlag(FLAG_NPC_MEET + 108);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa8d);
+    b = getGameFlag(FLAG_NPC_MEET + 109);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa8e);
+    b = getGameFlag(FLAG_NPC_MEET + 110);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa8f);
+    b = getGameFlag(FLAG_NPC_MEET + 111);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xa7e);
+        b = getGameFlag(FLAG_NPC_MEET + 94);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xa90);
+    b = getGameFlag(FLAG_NPC_MEET + 112);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa91);
+    b = getGameFlag(FLAG_NPC_MEET + 113);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa92);
+    b = getGameFlag(FLAG_NPC_MEET + 114);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa93);
+    b = getGameFlag(FLAG_NPC_MEET + 115);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xacc);
+        b = getGameFlag(FLAG_NPC_MEET + 172);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xa94);
+    b = getGameFlag(FLAG_NPC_MEET + 116);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa95);
+    b = getGameFlag(FLAG_NPC_MEET + 117);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa96);
+    b = getGameFlag(FLAG_NPC_MEET + 118);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa97);
+    b = getGameFlag(FLAG_NPC_MEET + 119);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa98);
+    b = getGameFlag(FLAG_NPC_MEET + 120);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa99);
+    b = getGameFlag(FLAG_NPC_MEET + 121);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa9a);
+    b = getGameFlag(FLAG_NPC_MEET + 122);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xace);
+        b = getGameFlag(FLAG_NPC_MEET + 174);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xa9b);
+    b = getGameFlag(FLAG_NPC_MEET + 123);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa9c);
+    b = getGameFlag(FLAG_NPC_MEET + 124);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa9d);
+    b = getGameFlag(FLAG_NPC_MEET + 125);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa9e);
+    b = getGameFlag(FLAG_NPC_MEET + 126);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa9f);
+    b = getGameFlag(FLAG_NPC_MEET + 127);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa0);
+    b = getGameFlag(FLAG_NPC_MEET + 128);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa1);
+    b = getGameFlag(FLAG_NPC_MEET + 129);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xacd);
+        b = getGameFlag(FLAG_NPC_MEET + 173);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xaa2);
+    b = getGameFlag(FLAG_NPC_MEET + 130);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa3);
+    b = getGameFlag(FLAG_NPC_MEET + 131);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa4);
+    b = getGameFlag(FLAG_NPC_MEET + 132);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xa80);
+        b = getGameFlag(FLAG_NPC_MEET + 96);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xa81);
+            b = getGameFlag(FLAG_NPC_MEET + 97);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xaa5);
+    b = getGameFlag(FLAG_NPC_MEET + 133);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa6);
+    b = getGameFlag(FLAG_NPC_MEET + 134);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa7);
+    b = getGameFlag(FLAG_NPC_MEET + 135);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xaca);
+        b = getGameFlag(FLAG_NPC_MEET + 170);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xaa8);
+    b = getGameFlag(FLAG_NPC_MEET + 136);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xac8);
+        b = getGameFlag(FLAG_NPC_MEET + 168);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xab1);
+    b = getGameFlag(FLAG_NPC_MEET + 145);
     if (b) {} else return 0;
     return 1;
 }
@@ -424,119 +424,119 @@ u32 chkAwardFlags9B() {
 // 0xae4/0xb13, 0xae5/0xb14, 0xae6/0xb18) are set.
 // Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9C() {
-    bool b = CtrlRemote_TouchBitByArg(0xa66);
+    bool b = getGameFlag(FLAG_NPC_MEET + 70);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa67);
+    b = getGameFlag(FLAG_NPC_MEET + 71);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaa9);
+    b = getGameFlag(FLAG_NPC_MEET + 137);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb05);
+        b = getGameFlag(FLAG_NPC_MEET + 229);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xaaa);
+    b = getGameFlag(FLAG_NPC_MEET + 138);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb07);
+        b = getGameFlag(FLAG_NPC_MEET + 231);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xaab);
+    b = getGameFlag(FLAG_NPC_MEET + 139);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xad0);
+        b = getGameFlag(FLAG_NPC_MEET + 176);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb1f);
+            b = getGameFlag(FLAG_NPC_MEET + 255);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xacf);
+    b = getGameFlag(FLAG_NPC_MEET + 175);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xae7);
+        b = getGameFlag(FLAG_NPC_MEET + 199);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb1b);
+            b = getGameFlag(FLAG_NPC_MEET + 251);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xad1);
+    b = getGameFlag(FLAG_NPC_MEET + 177);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xae8);
+        b = getGameFlag(FLAG_NPC_MEET + 200);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb1c);
+            b = getGameFlag(FLAG_NPC_MEET + 252);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xad2);
+    b = getGameFlag(FLAG_NPC_MEET + 178);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xaea);
+        b = getGameFlag(FLAG_NPC_MEET + 202);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb1e);
+            b = getGameFlag(FLAG_NPC_MEET + 254);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xad3);
+    b = getGameFlag(FLAG_NPC_MEET + 179);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xae9);
+        b = getGameFlag(FLAG_NPC_MEET + 201);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb1d);
+            b = getGameFlag(FLAG_NPC_MEET + 253);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xad4);
+    b = getGameFlag(FLAG_NPC_MEET + 180);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xaeb);
+        b = getGameFlag(FLAG_NPC_MEET + 203);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb20);
+            b = getGameFlag(FLAG_NPC_MEET + 256);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xad5);
+    b = getGameFlag(FLAG_NPC_MEET + 181);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xaec);
+        b = getGameFlag(FLAG_NPC_MEET + 204);
         if (b) {} else {
-            b = CtrlRemote_TouchBitByArg(0xb21);
+            b = getGameFlag(FLAG_NPC_MEET + 257);
             if (b) {} else return 0;
         }
     }
-    b = CtrlRemote_TouchBitByArg(0xaed);
+    b = getGameFlag(FLAG_NPC_MEET + 205);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb23);
+        b = getGameFlag(FLAG_NPC_MEET + 259);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xadf);
+    b = getGameFlag(FLAG_NPC_MEET + 191);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xafe);
+        b = getGameFlag(FLAG_NPC_MEET + 222);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae0);
+    b = getGameFlag(FLAG_NPC_MEET + 192);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb00);
+        b = getGameFlag(FLAG_NPC_MEET + 224);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae1);
+    b = getGameFlag(FLAG_NPC_MEET + 193);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb04);
+        b = getGameFlag(FLAG_NPC_MEET + 228);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae2);
+    b = getGameFlag(FLAG_NPC_MEET + 194);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb0d);
+        b = getGameFlag(FLAG_NPC_MEET + 237);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae3);
+    b = getGameFlag(FLAG_NPC_MEET + 195);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb11);
+        b = getGameFlag(FLAG_NPC_MEET + 241);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae4);
+    b = getGameFlag(FLAG_NPC_MEET + 196);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb13);
+        b = getGameFlag(FLAG_NPC_MEET + 243);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae5);
+    b = getGameFlag(FLAG_NPC_MEET + 197);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb14);
+        b = getGameFlag(FLAG_NPC_MEET + 244);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xae6);
+    b = getGameFlag(FLAG_NPC_MEET + 198);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb18);
+        b = getGameFlag(FLAG_NPC_MEET + 248);
         if (b) {} else return 0;
     }
     return 1;
@@ -545,41 +545,41 @@ u32 chkAwardFlags9C() {
 // Check if flags 0xad6/0xb48, 0xad7/0xb47, 0xb38-0xb41, 0xb44-0xb46 are all set.
 // Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9D() {
-    bool b = CtrlRemote_TouchBitByArg(0xad6);
+    bool b = getGameFlag(FLAG_NPC_MEET + 182);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb48);
+        b = getGameFlag(FLAG_NPC_MEET + 296);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xad7);
+    b = getGameFlag(FLAG_NPC_MEET + 183);
     if (b) {} else {
-        b = CtrlRemote_TouchBitByArg(0xb47);
+        b = getGameFlag(FLAG_NPC_MEET + 295);
         if (b) {} else return 0;
     }
-    b = CtrlRemote_TouchBitByArg(0xb38);
+    b = getGameFlag(FLAG_NPC_MEET + 280);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb39);
+    b = getGameFlag(FLAG_NPC_MEET + 281);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3a);
+    b = getGameFlag(FLAG_NPC_MEET + 282);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3b);
+    b = getGameFlag(FLAG_NPC_MEET + 283);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3c);
+    b = getGameFlag(FLAG_NPC_MEET + 284);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3d);
+    b = getGameFlag(FLAG_NPC_MEET + 285);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3e);
+    b = getGameFlag(FLAG_NPC_MEET + 286);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb3f);
+    b = getGameFlag(FLAG_NPC_MEET + 287);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb40);
+    b = getGameFlag(FLAG_NPC_MEET + 288);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb41);
+    b = getGameFlag(FLAG_NPC_MEET + 289);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb44);
+    b = getGameFlag(FLAG_NPC_MEET + 292);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb45);
+    b = getGameFlag(FLAG_NPC_MEET + 293);
     if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xb46);
+    b = getGameFlag(FLAG_NPC_MEET + 294);
     return b;
 }
 

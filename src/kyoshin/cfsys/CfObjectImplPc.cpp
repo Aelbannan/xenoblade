@@ -467,7 +467,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
     IEffectAct* partner = 0;
     cf::CfObjectActor* actor = mActor;
     u8 type = moveParam->field_0xE & 0x7F;    // effect type
-    u8 lock = (moveParam->field_0xE >> 7) & 1; // passed to setEffLockFg_
+    u8 lock = (moveParam->field_0xE >> 7) & 1; // passed to setScaleLocked
 
     bool left = type == 2 || type == 5 || type == 0x85;
     bool right = type == 3 || type == 6 || type == 0x86;
@@ -484,19 +484,19 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
     if (moveParam->field_0xA == 0) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->field_0xC));
         if (eff != 0) {
-            eff->bindPartnerO_(actor, partner);
-            eff->setEffLockFg_(lock);
+            eff->setCaster(actor, partner);
+            eff->setScaleLocked(lock);
             if (mDriver->mModel != 0) {
-                eff->setChild34Sc_(&mDriver->mModel->mScale);
+                eff->setScale(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->field_0xA == 2) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->field_0xC, 0));
         if (eff != 0) {
-            eff->bindPartnerO_(actor, partner);
-            eff->setEffLockFg_(lock);
+            eff->setCaster(actor, partner);
+            eff->setScaleLocked(lock);
             if (mDriver->mModel != 0) {
-                eff->setChild34Sc_(&mDriver->mModel->mScale);
+                eff->setScale(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->field_0xA == 1) {
@@ -507,20 +507,20 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
                 (stats == 0 && actor->mDataIndex == 6 && moveParam->field_0xC == 0x6B)) {
                 eff = actor->createEffect(moveParam->field_0xC);
                 if (eff != 0) {
-                    eff->bindPartnerO_(actor, partner);
-                    eff->setEffLockFg_(lock);
+                    eff->setCaster(actor, partner);
+                    eff->setScaleLocked(lock);
                     if (mDriver->mModel != 0) {
-                        eff->setChild34Sc_(&mDriver->mModel->mScale);
+                        eff->setScale(&mDriver->mModel->mScale);
                     }
                 }
             }
         } else {
             eff = actor->createEffect(moveParam->field_0xC);
             if (eff != 0) {
-                eff->bindPartnerO_(actor, partner);
-                eff->setEffLockFg_(lock);
+                eff->setCaster(actor, partner);
+                eff->setScaleLocked(lock);
                 if (mDriver->mModel != 0) {
-                    eff->setChild34Sc_(&mDriver->mModel->mScale);
+                    eff->setScale(&mDriver->mModel->mScale);
                 }
             }
         }
@@ -542,12 +542,12 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
                 target = 0;
             }
             if (target != 0) {
-                eff->setTargetObj_(target);
+                eff->setTargetObject(target);
                 if (target->mModel != 0) {
-                    eff->setChild34Sc_(&target->mModel->mScale);
+                    eff->setScale(&target->mModel->mScale);
                 }
             }
-            eff->setEffLockFg_(lock);
+            eff->setScaleLocked(lock);
         }
     }
 }

@@ -237,7 +237,7 @@ namespace cf{
         f32 field_261A0; //0x261A0
         u8 field_261A4; //0x261A4
         u8 unk261A5[3]; //0x261A5
-        CfObjectEff* effectArray[4]; //0x261A8 (four vision effects; their mFieldB0 points back here)
+        CfObjectEff* effectArray[4]; //0x261A8 (four vision effects; their mListener points back here)
         StateFunc mState; //0x261B8
         mtl::fixed_ring<CVisionU32F32U32, 8> unk261C4; //0x261C4 (size 0x70)
         u16 unk26234; //0x26234 (battle-move serial)

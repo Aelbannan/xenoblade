@@ -42,9 +42,7 @@
    "asm_insn_shim": 2,
    "extern_c_nonlbl_decl": 1
   },
-  "include/functions.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "include/functions.hpp": {},
   "include/harness_catalog.h": {},
   "include/kyoshin/CCur.hpp": {},
   "include/kyoshin/CTimeLightGrp.hpp": {},
@@ -1662,9 +1660,7 @@
    "extern_cpp_decl": 1,
    "void_ptr": 1
   },
-  "src/kyoshin/CQuestWindow.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CQuestWindow.hpp": {},
   "src/kyoshin/CQuestWindowApi.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
    "void_ptr": 1
@@ -1733,9 +1729,7 @@
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
-  "src/kyoshin/CTagProcessor.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CTagProcessor.hpp": {},
   "src/kyoshin/CTagProcessorApi.hpp": {
    "void_ptr": 1
   },
@@ -1797,9 +1791,7 @@
    "reinterpret_cast": 3,
    "void_ptr": 3
   },
-  "src/kyoshin/CTutorial.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CTutorial.hpp": {},
   "src/kyoshin/CTutorialList.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
@@ -1970,7 +1962,6 @@
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {},
   "src/kyoshin/cf/CVision.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1
   },
   "src/kyoshin/cf/CVision.hpp": {},
@@ -2003,6 +1994,7 @@
   "src/kyoshin/cf/CfChainPick.hpp": {
    "extern_c_nonlbl_decl": 1
   },
+  "src/kyoshin/cf/CfGameFlag.hpp": {},
   "src/kyoshin/cf/CfGameManager.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
@@ -2082,9 +2074,7 @@
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfMapItemManager.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/cf/CfMapItemManager.cpp": {},
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {
    "void_ptr": 1
@@ -2240,7 +2230,7 @@
   "src/kyoshin/cf/CtrlRemote.cpp": {},
   "src/kyoshin/cf/CtrlRemote.hpp": {},
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/EvtSeqApi.hpp": {
@@ -2306,7 +2296,6 @@
   "src/kyoshin/cf/chain/UnkClass_8027AD70.cpp": {},
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
   "src/kyoshin/cf/code_8009D2CC.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "pseudo_member": 6,
    "void_ptr": 6
   },
@@ -2379,7 +2368,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/object/CfObjectColl.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -2603,7 +2592,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {
    "void_ptr": 3
@@ -2711,9 +2700,7 @@
   "src/kyoshin/code_802B9064.cpp": {},
   "src/kyoshin/harness_catalog.hpp": {},
   "src/kyoshin/help/CHelp.cpp": {},
-  "src/kyoshin/help/CHelp.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/help/CHelp.hpp": {},
   "src/kyoshin/help/CHelp_Always.hpp": {},
   "src/kyoshin/help/CHelp_ArtsAttack.cpp": {},
   "src/kyoshin/help/CHelp_ArtsAttack.hpp": {},
@@ -2816,7 +2803,7 @@
   "src/kyoshin/makecrystal/CMenuMakeCrystal.hpp": {},
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
    "c_style_prim_ptr_cast": 3,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
@@ -2994,7 +2981,7 @@
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {},
   "src/kyoshin/menu/CMenuUpdate.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/menu/CMenuVision.cpp": {},
   "src/kyoshin/menu/CMenuVision.hpp": {},
@@ -3077,7 +3064,7 @@
   },
   "src/kyoshin/plugin/pluginCam.hpp": {},
   "src/kyoshin/plugin/pluginCfs.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1
   },
   "src/kyoshin/plugin/pluginCfs.hpp": {},
@@ -3088,9 +3075,7 @@
   },
   "src/kyoshin/plugin/pluginGame.cpp": {},
   "src/kyoshin/plugin/pluginGame.hpp": {},
-  "src/kyoshin/plugin/pluginHelp.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/plugin/pluginHelp.cpp": {},
   "src/kyoshin/plugin/pluginHelp.hpp": {},
   "src/kyoshin/plugin/pluginMain.cpp": {},
   "src/kyoshin/plugin/pluginMain.hpp": {},
@@ -3108,7 +3093,6 @@
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUi.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginUnit.cpp": {

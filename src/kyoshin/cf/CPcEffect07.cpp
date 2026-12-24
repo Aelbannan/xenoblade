@@ -84,8 +84,8 @@ s32 spawnPcEffect(u32 type, s32 slot) {
     CfObjectEff* obj = data->createEffect(id, -1, 0, 0);
     // Stash the bank as the effect's owner; the C-style cast performs the
     // (zero) conversion to the private IObjectInfo base.
-    obj->mFieldB0 = (IObjectInfo*)gpPcEffectData;
-    obj->bindPartnerO_(gpPcEffectData->mField0C, NULL);
+    obj->mListener = (IObjectInfo*)gpPcEffectData;
+    obj->setCaster(gpPcEffectData->mField0C, NULL);
 
     // Store the object into the entry, then point the entry's transform at
     // the actor's sample matrix for this slot.
@@ -199,7 +199,7 @@ u32 countPcEffectSlots(u32 index) {
 // whose active flag is exactly 1; otherwise index addresses the slot directly
 // (no bounds check, matching retail). The entry must be active; its object is
 // attached to the handle, the active flag becomes 2, and the per-args state
-// is stored. When amount <= 0 the object also gets a setChildB59__ poke with
+// is stored. When amount <= 0 the object also gets a setSignal poke with
 // the sign-folded flag (retail's neg/or/srwi idiom always yields 1).
 s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     CPcEffect07* data = gpPcEffectData;
@@ -227,7 +227,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     if (e->mActive != 1)
         return 0;
 
-    e->mObj->setTargetObj_((cf::CfObjectModel*)handle);
+    e->mObj->setTargetObject((cf::CfObjectModel*)handle);
     e->mActive = 2;
     f32 lim = 2.0f;
     e->_10 = amount;
@@ -235,7 +235,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     gpPcEffectData->mField60 = lim;
     if (amount <= 0) {
         // Retail folds the byte into a constant via (-v | v) >> 31 + 1.
-        e->mObj->setChildB59__((s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
+        e->mObj->setSignal((s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
     }
     return e->mId;
 }
@@ -292,8 +292,8 @@ CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
         s32 tblIdx = id - 0x700;
         result = mField0C->createEffect(sEffectResIds[tblIdx]);
     }
-    if (amount > 0 && result != NULL && result->mChildEff != NULL) {
-        result->mChildEff->SetStepIntervals((f32)amount, 1.0f);
+    if (amount > 0 && result != NULL && result->mSchedule != NULL) {
+        result->mSchedule->SetStepIntervals((f32)amount, 1.0f);
     }
     return result;
 }
@@ -303,7 +303,7 @@ CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
 void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
     if (gpPcEffectData == 0)
         return;
-    pEffect->mFieldB0 = 0;
+    pEffect->mListener = 0;
     CPcEffect07* g = gpPcEffectData;
     for (int i = 0; i < 3; i++) {
         PcEffectEntry* e = &g->mEntries[i];
@@ -319,7 +319,7 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
 
 // Per-frame tick: while the game manager allows updates, every running slot
 // (active flag == 2) counts up its aux timer and decrements its duration;
-// when the duration hits zero the object gets a setChildB59__ poke with a
+// when the duration hits zero the object gets a setSignal poke with a
 // sign-folded constant. Afterwards the two timers at +0x5C/+0x60 are stepped
 // down by an sdata2 epsilon and clamped to it.
 void CPcEffect07::tick() {
@@ -339,7 +339,7 @@ void CPcEffect07::tick() {
                 if (e->_10 == 0) {
                     u8 flag = e->_14;
                     // (-v | v) >> 31 + 1 folds any nonzero byte to 1.
-                    e->mObj->setChildB59__((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
+                    e->mObj->setSignal((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
                 }
             }
         }
@@ -395,8 +395,8 @@ void freePcEffects(CPcEffect07* data) {
     // Retail fully unrolls this 3-slot loop.
     for (int i = 0; i < 3; i++) {
         if (data->mEntries[i].mActive != 0) {
-            data->mEntries[i].mObj->mFieldB0 = 0;
-            data->mEntries[i].mObj->mFlags68 |= 0x40;
+            data->mEntries[i].mObj->mListener = 0;
+            data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = NULL;
             data->mEntries[i].mActive = 0;
             data->mEntries[i].mField06 = 0;
@@ -418,8 +418,8 @@ void dropPendingFx(CPcEffect07* data) {
         return;
     for (s16 i = 0; i < 3; i++) {
         if (data->mEntries[i].mActive == 1) {
-            data->mEntries[i].mObj->mFieldB0 = 0;
-            data->mEntries[i].mObj->mFlags68 |= 0x40;
+            data->mEntries[i].mObj->mListener = 0;
+            data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = NULL;
             data->mEntries[i].mActive = 0;
             data->mEntries[i].mField06 = 0;

@@ -23,7 +23,7 @@
 
 class CScn;
 
-// createCommonEffect/setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: declared in
+// createCommonEffect/setColor/setCaster/CfSoundMan_PlayLinkedParam: declared in
 // CfObjectImplTbox.hpp with retail-accurate linkage.
 
 // (No vtable helper structs: the position slots are real CfObject virtuals
@@ -39,7 +39,7 @@ cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
 void cf::CfObjectImplTbox::syncChildState(s16 state) {
     if (mChild != nullptr) {
         if (mChildState != state) {
-            mChild->setChildB59__((s8)state);
+            mChild->setSignal((s8)state);
             mChildState = state;
         }
     }
@@ -65,7 +65,7 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
             ml::CCol4 color;
             eff->setPos(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
             impl->mDriver->getAmbientColor(color);
-            eff->setChildV40__(&color);
+            eff->setColor(&color);
         }
 
         CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos,
@@ -90,15 +90,15 @@ static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
     }
 
     // The effect's owner is the impl's IObjectInfo base.
-    eff->mFieldB0 = impl;
+    eff->mListener = impl;
     impl->mChild = eff;
-    eff->bindPartnerO_(impl->mDriver, NULL);
+    eff->setCaster(impl->mDriver, NULL);
     eff->setObjScale(impl->mDriver->getObjScale());
     impl->syncChildState(2);
 
     ml::CCol4 color;
     impl->mDriver->getAmbientColor(color);
-    eff->setChildV40__(&color);
+    eff->setColor(&color);
 }
 
 // State 0 handler: waits for the box to open (spawning the opening effect),
@@ -146,8 +146,8 @@ void cf::CfObjectImplTbox::initFields() {
 // Detach the child effect (clear its owner, flag it for removal).
 void cf::CfObjectImplTbox::resetFull() {
     if (mChild == 0) return;
-    mChild->mFieldB0 = 0;
-    mChild->mFlags68 |= 0x40;
+    mChild->mListener = 0;
+    mChild->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
     mChild = 0;
 }
 
@@ -165,9 +165,9 @@ void cf::CfObjectImplTbox::updateState() {
         return;
     }
 
-    u32 moveFlags = obj->mFlags68;
+    u32 moveFlags = obj->mObjectFlags;
     // Bit 25 set means effect already cleaned up - skip
-    if (moveFlags & 0x40) {
+    if (moveFlags & cf::CfObject::OBJ_REMOVE) {
         return;
     }
 
@@ -181,9 +181,9 @@ void cf::CfObjectImplTbox::updateState() {
     // below (retail: extrwi. + cmpwi r3,0).
     s32 bit = (moveFlags >> 20) & 1;
     if (bit) {
-        eff->mFlags68 |= 0x00100000;
+        eff->mObjectFlags |= cf::CfObject::OBJ_VISIBLE;
     } else {
-        eff->mFlags68 &= ~0x00100000;
+        eff->mObjectFlags &= ~cf::CfObject::OBJ_VISIBLE;
     }
 
     // If bit 20 was set, query game manager and update child effect state
@@ -192,12 +192,12 @@ void cf::CfObjectImplTbox::updateState() {
         // call, as retail does.
         if (cf::CfGameManager::isInBattle()) {
             if (mChild != nullptr && mChildState != 1) {
-                mChild->setChildB59__(1);
+                mChild->setSignal(1);
                 mChildState = 1;
             }
         } else {
             if (mChild != nullptr && mChildState != 2) {
-                mChild->setChildB59__(2);
+                mChild->setSignal(2);
                 mChildState = 2;
             }
         }
@@ -208,7 +208,7 @@ void cf::CfObjectImplTbox::updateState() {
 // release its own link.
 void cf::CfObjectImplTbox::releaseEffect(cf::CfObjectEff* eff) {
     if (eff == mChild) {
-        eff->mFieldB0 = 0;
+        eff->mListener = 0;
         mChild = 0;
     }
     CfObjectImplMove::releaseEffect(eff);

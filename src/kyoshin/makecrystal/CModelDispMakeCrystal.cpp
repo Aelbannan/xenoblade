@@ -80,10 +80,9 @@ extern "C" {
 
 int sprintf(char*, const char*, ...);
 
-// CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 }
 namespace cf { class CfObjectMove; }
+#include "kyoshin/cf/CfGameFlag.hpp"
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 
 void CTaskGame_stopVision(void);
@@ -2392,8 +2391,8 @@ void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
     mSlots[1].field_5c8 = 0;
     getPartyPcId(slotA);
     getPartyPcId(slotB);
-    CtrlRemote_SetSharedBit(0xbd, 0);
-    CtrlRemote_SetSharedBit(0xbf, 0);
+    setGameFlag(FLAG_AWARD_COUNT + 125, 0);
+    setGameFlag(FLAG_AWARD_COUNT + 127, 0);
 }
 
 void CModelDispMakeCrystal::setCrystalCursor(CMCCrystalParamTable* table) { mEntries = table; }

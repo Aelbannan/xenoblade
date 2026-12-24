@@ -184,8 +184,8 @@ void CTaskGameCf::setPooledMove(){
             mScriptName.mString[0] ? mScriptName.c_str() : nullptr, mScriptNameIndex, NandImageLive());
         Env_CreateTask(pTaskGame, pTaskGame->getScene());
         CTaskCulling::create(pTaskGame, pTaskGame->getScene());
-        if(CtrlRemote_TouchBitByArg((u32)0x20) == 0){
-            CtrlRemote_SetSharedBit(0x20, 1);
+        if(getGameFlag(FLAG_SCENARIO) == 0){
+            setGameFlag(FLAG_SCENARIO, 1);
         }
         CTaskGame_setLoadScreen(1, 0);
         mMoveFunc = &CTaskGameCf::tickExitCheck;

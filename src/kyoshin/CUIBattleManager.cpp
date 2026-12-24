@@ -192,7 +192,7 @@ void CUIBattleManager::Move() {
     if ((unk82 & 0x10) != 0 && getBattleFont01() != 0) {
         unk82 &= 0xef;
         if (CUIBattleManager::spInstance != NULL) {
-            bool locked = CtrlRemote_TouchBitByArg(0x3357) == 0;
+            bool locked = getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
             if (locked) {
                 CUIBattleManager::spInstance->unk82 |= 0x10;
             } else if (CUICfManager_getArcResourceAccessor() == NULL) {
@@ -242,8 +242,8 @@ void CUIBattleManager::Move() {
                         u8 faceId = partyId;
                         // Party slot 4 remaps to slot 12 while the 0x20
                         // system flag is under 0x21 and 0x3508 is unset.
-                        if (faceId == 4 && CtrlRemote_TouchBitByArg(0x20) < 0x21 &&
-                            CtrlRemote_TouchBitByArg(0x3508) == 0) {
+                        if (faceId == 4 && getGameFlag(FLAG_SCENARIO) < 0x21 &&
+                            getGameFlag(FLAG_GAME_CLEAR) == 0) {
                             faceId = 0xC;
                         }
                         char pathBuf178[0x80];

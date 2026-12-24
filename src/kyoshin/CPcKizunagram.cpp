@@ -239,7 +239,7 @@ void CPcKizunagram::refreshRows() {
     char buf[0x20];
     BdatHeader* table = getFP("JNL_PCrelatelist");
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
-    CtrlRemote_TouchBitByArg(0x20);
+    getGameFlag(FLAG_SCENARIO);
 
     for (u8 n = 1; n <= count; n++) {
         char* paneName = BdatGetPtrDirect(table, "pain1", (u8)n);
@@ -253,7 +253,7 @@ void CPcKizunagram::refreshRows() {
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
-                CtrlRemote_TouchBitByArg(e8 + 0x29);
+                getGameFlag(e8 + (FLAG_PC_RELATE + 1));
                 bool visible = false;
                 u8 lb9 = 0;
                 u8 lb8 = 0;
@@ -279,7 +279,7 @@ void CPcKizunagram::refreshRows() {
             // --- deselected row ---
             if (pane != 0) pane->SetVisible(false);
             if ((u8)n == 5) {
-                if (CtrlRemote_TouchBitByArg(0x20) <
+                if (getGameFlag(FLAG_SCENARIO) <
                     (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
                     continue;
                 }
@@ -322,7 +322,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
         sprintf(buf, "on_pain%d", (u8)k);
         u8 e8 = BdatGetU8Direct(table, (const char*)buf, (s8)pKizunagram->mField28 + 1);
         int id;
-        u16 val = (u16)CtrlRemote_TouchBitByArg(e8 + 0x29);
+        u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
@@ -463,7 +463,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         // (keeping raw e8 live across it), then the row id is derived.
         int id;
         u16 val;
-        val = (u16)CtrlRemote_TouchBitByArg((e8 & 0xff) + 0x29);
+        val = (u16)getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
         id = (u8)e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
@@ -538,7 +538,7 @@ int CPcKizunagram::checkMappedRowValid(const void* table, int val) {
 int CPcKizunagram::checkRowAvailable(const void* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
-    u16 check = (u16)CtrlRemote_TouchBitByArg(0x20);
+    u16 check = (u16)getGameFlag(FLAG_SCENARIO);
     int result = 0;
     if ((u32)v1 <= (u32)check && (u32)check <= (u32)v2) result = 1;
     return result;
@@ -547,7 +547,7 @@ int CPcKizunagram::checkRowAvailable(const void* table, int id) {
 int CPcKizunagram::checkRowHighlight(const void* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s2", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e2", id);
-    u16 check = (u16)CtrlRemote_TouchBitByArg(0x20);
+    u16 check = (u16)getGameFlag(FLAG_SCENARIO);
     int result = 0;
     if ((u32)v1 <= (u32)check && (u32)check <= (u32)v2) result = 1;
     return result;

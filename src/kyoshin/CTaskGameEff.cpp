@@ -134,7 +134,7 @@ cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* 
     }
     if (obj != nullptr) {
         // Null-checked CfObjectActor -> CfObjectMove base conversion (+0x3E9C).
-        obj->bindPartnerO_(target, NULL);
+        obj->setCaster(target, NULL);
     }
     return obj;
 }
@@ -152,11 +152,11 @@ void* bindIndexedEffect(int index, void* manager) {
     cf::CfObject* eff = cf::CfGameManager::createCommonEffect(index);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && manager != nullptr) {
-        obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);
+        obj->setCaster((cf::CfObjectModel*)manager, NULL);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
         CScnItemModelNw4r* data = move->mModel;
         if (data != nullptr) {
-            obj->setChild34Sc_(&data->mScale);
+            obj->setScale(&data->mScale);
         }
     }
     return obj;

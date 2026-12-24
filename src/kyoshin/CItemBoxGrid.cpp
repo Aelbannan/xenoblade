@@ -89,7 +89,7 @@ void CQuestItem::Rebuild() {
         if (id == 0) continue;
         end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
-            tp = CtrlRemote_TouchBitByArg(id + 0x220);
+            tp = getGameFlag(id + FLAG_QUEST);
             if (tp >= 0xFE || tp == 0 || tp == 0xC8) continue;
             tbl = gQuestBdatTables[getQuestMapId(id)];
             if (BdatGetU8Direct(tbl, "type_succ_B1", id)) {
@@ -186,18 +186,18 @@ void CVisionItem::Rebuild() {
     u16 count = (u16)Bdat_GetMaxRow_B1EC(bdat);
     u16 i;
     for (i = 1; i <= count; i++) {
-        if (!CtrlRemote_TouchBitByArg((u32)(i + 0x2596))) continue;
+        if (!getGameFlag((u32)(i + FLAG_QUEST_EVENT))) continue;
 
         u16 quest = BdatGetU16Direct(bdat, "questID", i);
         if (quest) {
-            u8 val = CtrlRemote_TouchBitByArg(quest + 0x220);
+            u8 val = getGameFlag(quest + FLAG_QUEST);
             if (val >= 0xFE) continue;
             if (val > BdatGetU8Direct(bdat, "questval", i)) continue;
         } else {
             u8 col6 = BdatGetU8Direct(bdat, "col6ID", i);
             if (col6) {
                 u8 need = BdatGetU8Direct(bdat, "col6val", i);
-                if (need <= CtrlRemote_TouchBitByArg(col6 + 0x7fc)) continue;
+                if (need <= getGameFlag(col6 + FLAG_COL6_POINTS)) continue;
             }
         }
 

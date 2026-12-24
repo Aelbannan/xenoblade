@@ -229,7 +229,7 @@ void CfCamEvent::frameDriver() {
              it != CfGameManager::getNpcList()->end(); ++it) {
             CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
             if (payload->mModel != 0) {
-                if ((payload->mFlags68 & 0x8000) == 0) {
+                if ((payload->mObjectFlags & cf::CfObject::OBJ_DYNAMICS_RESET_OFF) == 0) {
                     scnImN4DynStart(payload->mModel);
                 }
                 payload->mModel->setValue7E8(1);

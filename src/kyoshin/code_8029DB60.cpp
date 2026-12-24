@@ -3,11 +3,10 @@
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Set or clear the tutorial-seen flag block (0x3340..0x33BE) and the 0x270
-// entry's 0xFE mask.
+// Marks every tutorial as shown or not, and quest 80 as finished or not started.
 void CTutorial::Tutorial_ResetSharedFlags(bool enable) {
-    for (s16 i = 0x3340; i < 0x33bf; i++) {
-        CtrlRemote_SetSharedBit(i, enable);
+    for (s16 i = FLAG_TUTORIAL + 1; i < FLAG_TUTORIAL_READ; i++) {
+        setGameFlag(i, enable);
     }
-    CtrlRemote_SetSharedBit(0x270, enable ? 0xfe : 0);
+    setGameFlag(FLAG_QUEST + 80, enable ? 0xfe : 0);
 }

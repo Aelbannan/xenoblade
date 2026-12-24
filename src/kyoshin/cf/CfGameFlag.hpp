@@ -1,0 +1,80 @@
+#pragma once
+
+#include <types.h>
+
+// The game flags: numbered values kept in the save data (CtrlRemote). Scripts read and
+// write them with getFlag and setFlag (plugin/pluginEve.cpp), bdat rows name them in
+// their flag columns.
+
+// First number of each group. A comment gives the size of the group where a bdat column,
+// a script command or a loop shows it, and what the number within the group is.
+enum GameFlag {
+    FLAG_SCENARIO = 0x20,         // progress of the story (bdat scenario_s, scenario_e)
+    FLAG_POPULAR = 0x21,          // 7, affinity with a town (popular_no, flg_famous)
+    FLAG_PC_RELATE = 0x28,        // 22, affinity between two party members (JNL_PCrelatelist)
+    FLAG_LAST_LANDMARK = 0x3F,    // name-guess: landmark to return to
+    FLAG_AWARD_COUNT = 0x40,      // 200, progress of a play award
+    FLAG_JOINED_CHARS = 0x108,    // one bit for each character
+    FLAG_NAMED_COUNT = 0x10A,     // named enemies beaten before (script saveNamedCount)
+    FLAG_QUEST = 0x220,           // 1000, state of a quest (quest_no)
+    FLAG_RELATE = 0x608,          // 400, affinity between two people (relate_no, flg_relate)
+    FLAG_SELECT = 0x798,          // 100, answers given (select_no)
+    FLAG_COL6_POINTS = 0x7FC,     // Colony 6 (col6_h_no): development points
+    FLAG_COL6_PEOPLE = 0x7FD,     // room for people
+    FLAG_COL6_LEVEL = 0x7FE,      // 4, levels of the categories
+    FLAG_COL6_TOTAL_LEVEL = 0x802, // level that every category has reached
+    FLAG_COL6_BATTLE = 0x804,     // 5, battles: 0 not yet, 1 due, 2 won
+    FLAG_NPC_MEET = 0xA20,        // 300, person met (npcmeet_no, rlt_meet)
+    FLAG_NAMED = 0x1D44,          // named enemy beaten (NAMED_FLG)
+    FLAG_LANDMARK = 0x20C8,       // 1000, landmark found (landmarklist)
+    FLAG_KIZUNA_TALK_DONE = 0x24B0, // name-guess: heart-to-heart seen
+    FLAG_COL6_K = 0x2578,         // 30, (col6_k_no)
+    FLAG_QUEST_EVENT = 0x2596,    // vision of a quest seen (MMU_questeve)
+    FLAG_MAP_EFFECT = 0x278A,     // effect on the map (flg_eff)
+    FLAG_VAL_POP = 0x2B9C,        // row of FLD_valpoplist taken
+    FLAG_GIMMICK = 0x2CC8,        // state of a gimmick
+    FLAG_AWARD = 0x312C,          // 200, play award earned (JNL_playaward)
+    FLAG_BUFF_HELP = 0x3214,      // help of a buff shown
+    FLAG_TUTORIAL = 0x333F,       // 128, tutorial shown, see below
+    FLAG_TUTORIAL_READ = 0x33BF,  // tutorial read in the list
+    FLAG_KIZUNA_TALK = 0x3440,    // name-guess: set for the character of a heart-to-heart
+    FLAG_GAME_CLEAR = 0x3508,     // times the game was finished
+    FLAG_PASSIVE_SKILL = 0x3509,  // passive skill line opened ("flag")
+
+    // Tutorials by their number: CHelpManager.cpp lists each with its flag. The
+    // names are name-guesses from the feature that stays locked until it was shown.
+    FLAG_TUTORIAL_GAME_START = FLAG_TUTORIAL + 0x01,
+    FLAG_TUTORIAL_MENU = FLAG_TUTORIAL + 0x0C,
+    FLAG_TUTORIAL_MAP = FLAG_TUTORIAL + 0x15,
+    FLAG_TUTORIAL_ARTS_SET = FLAG_TUTORIAL + 0x16,
+    FLAG_TUTORIAL_PASSIVE_SKILL = FLAG_TUTORIAL + 0x17,
+    FLAG_TUTORIAL_CHAIN = FLAG_TUTORIAL + 0x18,
+    FLAG_TUTORIAL_PARTY = FLAG_TUTORIAL + 0x19,
+    FLAG_TUTORIAL_VISION = FLAG_TUTORIAL + 0x1F,
+    FLAG_TUTORIAL_SUDDEN_COMMU = FLAG_TUTORIAL + 0x20,
+    FLAG_TUTORIAL_KIZUNAGRAM = FLAG_TUTORIAL + 0x3B,
+    FLAG_TUTORIAL_COLLEPEDIA = FLAG_TUTORIAL + 0x3D,
+    FLAG_TUTORIAL_ITEM_VISION = FLAG_TUTORIAL + 0x3E,
+    FLAG_TUTORIAL_QUEST_LOG = FLAG_TUTORIAL + 0x40,
+    FLAG_TUTORIAL_KIZUNA_TALK = FLAG_TUTORIAL + 0x41,
+    FLAG_TUTORIAL_ETHER_MAKE = FLAG_TUTORIAL + 0x47
+};
+
+// Groups for getFlagInRange (CFlagBuffer.hpp): the first flag and how many there are.
+enum GameFlagRange {
+    FLAG_RANGE_SCENARIO = FLAG_SCENARIO << 16 | 1,
+    FLAG_RANGE_POPULAR = FLAG_POPULAR << 16 | 7,
+    FLAG_RANGE_PC_RELATE = FLAG_PC_RELATE << 16 | 22,
+    FLAG_RANGE_QUEST = FLAG_QUEST << 16 | 1000,
+    FLAG_RANGE_RELATE = FLAG_RELATE << 16 | 400,
+    FLAG_RANGE_SELECT = FLAG_SELECT << 16 | 100,
+    FLAG_RANGE_COL6 = FLAG_COL6_POINTS << 16 | 8,
+    FLAG_RANGE_NPC_MEET = FLAG_NPC_MEET << 16 | 300,
+    FLAG_RANGE_COL6_K = FLAG_COL6_K << 16 | 30
+};
+
+u32 getGameFlag(int id);
+void setGameFlag(u32 id, u32 value);
+
+// name-guess: whether a flag is not zero.
+inline bool isGameFlagSet(int id) { return getGameFlag(id) != 0; }

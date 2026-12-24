@@ -321,11 +321,11 @@ void advancePassiveSkillState(CMenuPassiveSkill* menu) {
 // unlocked, its flag set, collection count reached), then kicks the
 // passive-skill sub-object's open thunk.
 void tryOpenPassiveSkill(CMenuPassiveSkill* menu) {
-    bool locked = CtrlRemote_TouchBitByArg(0x3372) == 0;
+    bool locked = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
     // the second gate is an OR - a zeroed 0x3508 flag bypasses the count
     // check entirely.
     if (!locked &&
-        (CtrlRemote_TouchBitByArg(0x3508) == 0 || CtrlRemote_TouchBitByArg(0x20) >= 0x38)) {
+        (getGameFlag(FLAG_GAME_CLEAR) == 0 || getGameFlag(FLAG_SCENARIO) >= 0x38)) {
         menu->mPassiveSkill.thunk28_68518();
     }
 }

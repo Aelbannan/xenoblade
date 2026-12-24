@@ -206,7 +206,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
         item->mCrystal.mCrystalType = 1;
     }
 
-    u16 areaRank = CtrlRemote_TouchBitByArg(0x800);
+    u16 areaRank = getGameFlag(FLAG_COL6_LEVEL + 2);
     if (areaRank > rank && gmMapId == 4) {
         rank = areaRank;
     }
@@ -368,7 +368,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                 f32 distSq = diff.x * diff.x + diff.z * diff.z;
                 if (height > 50.0f || distSq > 40000.0f) {
                     if (it->mObj0 != NULL) {
-                        it->mObj0->mFlags68 |= 0x40;
+                        it->mObj0->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                         it->mObj0 = NULL;
                     }
                 } else {
@@ -385,7 +385,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                     }
                 }
             } else if (it->mObj0 != NULL) {
-                it->mObj0->setChildB59__(1);
+                it->mObj0->setSignal(1);
                 it->mObj0 = NULL;
             }
         }
@@ -572,7 +572,7 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
     cf::CfObjectEff* obj =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(sfx));
     if (obj == 0) return;
-    obj->bindPartnerO_(player, NULL);
+    obj->setCaster(player, NULL);
     obj->setPos((const ml::CVec3*)pos);
 }
 

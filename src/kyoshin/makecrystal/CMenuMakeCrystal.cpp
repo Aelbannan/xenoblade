@@ -144,7 +144,7 @@ void CMenuMakeCrystal::Init() {
     mScene->addRenderCB(static_cast<IScnRender*>(render), 0xD, 1);
     mScene->setPauseFlag(0);
 
-    reinterpret_cast<MCTailState*>(this)->gate = (CtrlRemote_TouchBitByArg(0x3386) != 0);
+    reinterpret_cast<MCTailState*>(this)->gate = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
     MiniMapSetActiveFlag();
 }
 

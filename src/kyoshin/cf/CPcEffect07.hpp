@@ -51,7 +51,7 @@ public:
 };
 
 // Primary base: cf::IObjectInfo ({dtor, releaseEffect}); every spawned
-// effect keeps the bank in CfObjectEff::mFieldB0 and calls releaseEffect when
+// effect keeps the bank in CfObjectEff::mListener and calls releaseEffect when
 // it is torn down. Private: retail RTTI lists only cf::IPcEffect.
 class CPcEffect07 : private IObjectInfo, public IPcEffect {
 public:

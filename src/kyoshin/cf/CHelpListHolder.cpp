@@ -34,7 +34,7 @@ void cf::CHelpListHolder::update() {
         // virtual calls block CSE), so each access re-indexes (r29/r30/r31
         // coloring with no extra saved reg).
         // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
-        bool isActive = CtrlRemote_TouchBitByArg(mHelps[i]->mSeenFlag) != 0;
+        bool isActive = getGameFlag(mHelps[i]->mSeenFlag) != 0;
         if (!isActive) {
             if (mHelps[i]->isTriggered() != 0) {
                 mHelps[i]->dispatchHelp();

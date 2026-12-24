@@ -35,41 +35,78 @@ namespace cf {
             KIND_ATTR = 0x8000   // CfObjectColl
         };
 
-        int getBit1_64();  // mKindFlags bit 1 (out of line in CfCam.cpp)
-        int getBit2_64() { return (mKindFlags >> 2) & 1; }
-        int getBit27_64() { return (mKindFlags >> 27) & 1; }
-        // mKindFlags / mFlags68 / mLoadFlags flag accessors. Retail emits the copy of the mask
-        // function right after testObj6Cbit27 and setObj6Cbit1, which go through it.
-        int testObj64bit5() { return (mKindFlags >> 5) & 1; }
-        int testObj64bit6() { return (mKindFlags >> 6) & 1; }
-        u32 testObj64bit7() { return (mKindFlags >> 7) & 1; }
-        int testObj64bit8() { return (mKindFlags >> 8) & 1; }
-        int testObj64bit9() { return (mKindFlags >> 9) & 1; }
-        int testObj64bit14() { return (mKindFlags >> 14) & 1; }
-        int testObj64bit15() { return (mKindFlags >> 15) & 1; }
-        int testObj64bit16() { return (mKindFlags & 0x10000) != 0; }
-        int testObj64bit26() { return (mKindFlags >> 26) & 1; }
-        u32 testObj64bit31() { return (mKindFlags >> 31) & 1; }
-        int testFlag64b3() { return (mKindFlags >> 3) & 1; }
-        int testObj6Cmask(u32 mask) { return (mLoadFlags & mask) != 0; }
-        u32 testObj6Cbit27() { return testObj6Cmask(0x08000000); }
-        int testObj68bit6() { return (mFlags68 >> 6) & 1; }
-        int testObj68mask(u32 mask) { return (mFlags68 & mask) != 0; }
-        u32 andObj6Cmask(u32 mask) { return mask & mLoadFlags; }
-        void setObj6Cbit0() {
-            mLoadFlags &= ~2u;
-            orObj6Cmask(1);
+        // Bits of mObjectFlags. Where a script command sets the bit, the comment names it.
+        enum ObjectFlag {
+            OBJ_ANIM_READY = 0x4,             // name-guess: model and motion are set up
+            OBJ_KEEP_POS = 0x10,              // name-guess: the setup leaves the position alone
+            OBJ_FADE_REMOVE = 0x20,           // fades out before it is removed
+            OBJ_REMOVE = 0x40,                // is removed with the next update of the list
+            OBJ_PUT_ON_GROUND = 0x100,        // the setup puts it on the ground
+            OBJ_FADE_IN = 0x400,
+            OBJ_FADE_OUT = 0x800,
+            OBJ_APPEAR = 0x2000,              // setAppearAlpha rises to 1
+            OBJ_DISAPPEAR = 0x4000,           // setAppearAlpha falls to 0
+            OBJ_DYNAMICS_RESET_OFF = 0x8000,  // setDyRstOff
+            OBJ_SHADOW = 0x20000,             // dispShadow
+            OBJ_VISIBLE = 0x100000,           // dispOn, dispOff
+            OBJ_WEAPON_VISIBLE = 0x200000,    // dispWeapon
+            OBJ_DRAW_ENABLED = 0x400000,      // setDrawEnabled
+            OBJ_GRAVITY_OFF = 0x1000000,      // setGravity
+            OBJ_POS_LOCKED = 0x2000000,       // setPosLocked
+            OBJ_LOAD_FIRST = 0x4000000,       // name-guess: its files are read before others
+            OBJ_FADE_IN_LOCKED = 0x10000000,  // fadeIn does nothing
+            OBJ_IN_SCRIPT = 0x40000000        // name-guess: a script object holds it; survives release
+        };
+
+        // Bits of mLoadFlags: a request, then the parts that are asked for.
+        enum LoadFlag {
+            LOAD_REQUEST = 0x1,
+            LOAD_UNLOAD = 0x2,
+            LOAD_MOTION = 0x10,
+            LOAD_MODEL = 0x20,
+            LOAD_WEAPON0 = 0x1000,
+            LOAD_WEAPON1 = 0x2000,
+            LOAD_BATTLE_MOTION = 0x10000,
+            LOAD_WEAPON_MOTION = 0x20000,
+            LOAD_EFFECT = 0x40000,
+            LOAD_SOUND = 0x200000
+        };
+
+        int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
+        int isEneKind() { return (mKindFlags >> 2) & 1; }
+        int testKindBit27() { return (mKindFlags >> 27) & 1; }
+        // mKindFlags / mObjectFlags / mLoadFlags flag accessors. Retail emits the copy of the mask
+        // function right after testLoadBit27 and requestUnload, which go through it.
+        int isEffectKind() { return (mKindFlags >> 5) & 1; }
+        int testKindBit6() { return (mKindFlags >> 6) & 1; }
+        u32 isObjKind() { return (mKindFlags >> 7) & 1; }
+        int isTboxKind() { return (mKindFlags >> 8) & 1; }
+        int isMapKind() { return (mKindFlags >> 9) & 1; }
+        int isPointKind() { return (mKindFlags >> 14) & 1; }
+        int isAttrKind() { return (mKindFlags >> 15) & 1; }
+        int testKindBit16() { return (mKindFlags & 0x10000) != 0; }
+        int testKindBit26() { return (mKindFlags >> 26) & 1; }
+        u32 testKindBit31() { return (mKindFlags >> 31) & 1; }
+        int isNpcKind() { return (mKindFlags >> 3) & 1; }
+        int testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
+        u32 testLoadBit27() { return testLoadFlags(0x08000000); }
+        int isRemoveRequested() { return (mObjectFlags >> 6) & 1; }
+        int testObjectFlags(u32 mask) { return (mObjectFlags & mask) != 0; }
+        u32 getLoadFlags(u32 mask) { return mask & mLoadFlags; }
+        void requestLoad() {
+            mLoadFlags &= ~LOAD_UNLOAD;
+            addLoadFlags(LOAD_REQUEST);
         }
-        void setObj6Cbit1() {
-            mLoadFlags &= ~1u;
-            orObj6Cmask(2);
+        void requestUnload() {
+            mLoadFlags &= ~LOAD_REQUEST;
+            addLoadFlags(LOAD_UNLOAD);
         }
-        void orObj68bit6() { mFlags68 |= 0x40; }
-        void orObj68bits5_6() { mFlags68 |= 0x60; }
-        void orObj6Cmask(u32 mask) { mLoadFlags |= mask; }
-        // Speed-lock bit (mFlags68 bit 28). A const read: retail reloads +0x68
+        void requestRemove() { mObjectFlags |= OBJ_REMOVE; }
+        void requestFadeRemove() { mObjectFlags |= OBJ_FADE_REMOVE | OBJ_REMOVE; }
+        void addLoadFlags(u32 mask) { mLoadFlags |= mask; }
+        // A const read: retail reloads +0x68
         // for the later read-modify-write (fadeIn).
-        bool isFadeInLocked() const { return (mFlags68 & 0x10000000) != 0; }
+        bool isFadeInLocked() const { return (mObjectFlags & OBJ_FADE_IN_LOCKED) != 0; }
         // Inline ctor: retail inlines it into every direct subclass ctor
         // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
         // fills, then the slot-0x5C hook dispatched through the just-stored
@@ -86,7 +123,7 @@ namespace cf {
             mMoveDelta.y = 0.0f;
             mMoveDelta.z = 0.0f;
             mObjScale = 1.0f;
-            mFlags68 = 0;
+            mObjectFlags = 0;
             mLoadFlags = 0;
             mResToken = 0;
             mObjectId = 0;
@@ -95,7 +132,7 @@ namespace cf {
             mDataIndex = 0;
             field_0x8E = 0;
             resetState();
-            mFlags68 |= 0x00100000;
+            mObjectFlags |= OBJ_VISIBLE;
         }
 
         //vtable 1 (CfObject)
@@ -121,7 +158,7 @@ namespace cf {
         // State of the object's resources (CfResImpl).
         virtual int isReady() { return true; } //0x74
         virtual int isModelLoaded() { return isReady(); } //0x78
-        virtual int isLoadRequested() { return mLoadFlags & 1; } //0x7C
+        virtual int isLoadRequested() { return mLoadFlags & LOAD_REQUEST; } //0x7C
         virtual void updateResource() {} //0x80
         // Animation: whether the current motion is over, its speed (0 holds
         // the object, script setActSpd) and a second factor on the speed.
@@ -148,7 +185,7 @@ namespace cf {
         virtual void warpToGround(const ml::CVec3* pos, float height) { //0xB8
             (void)height;
             setPos(pos);
-            mFlags68 |= 0x100;
+            mObjectFlags |= OBJ_PUT_ON_GROUND;
         }
         // Rotation in radians; Y is the heading. snapRotY turns at once, setRotY
         // lets a character turn to the new heading.
@@ -203,30 +240,30 @@ namespace cf {
         virtual u32 getKindFlags();     //0x14C
         virtual void setGravityOff(int off) { //0x150 (script setGravity)
             if (off) {
-                mFlags68 |= 0x01000000;
+                mObjectFlags |= OBJ_GRAVITY_OFF;
             } else {
-                mFlags68 &= ~0x01000000;
+                mObjectFlags &= ~OBJ_GRAVITY_OFF;
             }
         }
         virtual void setPosLocked(int locked) { //0x154 (the animation no longer moves the object)
             if (locked != 0) {
-                mFlags68 |= 0x02000000;
+                mObjectFlags |= OBJ_POS_LOCKED;
             } else {
-                mFlags68 &= ~0x02000000;
+                mObjectFlags &= ~OBJ_POS_LOCKED;
             }
         }
         // Shown at all (script dispOn / dispOff). The model is drawn when
         // setDrawEnabled allows it too.
         virtual void setVisible(int visible) = 0; //0x158
-        u32 kindBit1();
-        u32 kindBit2();
-        u32 kindBit3();
-        u32 kindBit7();
+        u32 hasPcKind();
+        u32 hasEneKind();
+        u32 hasNpcKind();
+        u32 hasObjKind();
         virtual void setDrawEnabled(int enabled) { //0x15C
             if (enabled != 0) {
-                mFlags68 |= 0x00400000;
+                mObjectFlags |= OBJ_DRAW_ENABLED;
             } else {
-                mFlags68 &= ~0x00400000;
+                mObjectFlags &= ~OBJ_DRAW_ENABLED;
             }
         }
         virtual int isVisible() = 0; //0x160
@@ -238,15 +275,11 @@ namespace cf {
         virtual void setAppearAlpha(float alpha) {} //0x170
         virtual float getAppearAlpha() { return 1.0f; } //0x174
 
-        // CBattleManager casts a CfObjectImpl to CfObject to reach slot 0x100
-        // of the impl with it.
-        void notifyActiveMember() { equipWeapon1(); }
-
         // Retail requestVoice__Q22cf8CfObjectFiUlff returns the voice
         // dispatch result (0 when no sub-object); callers ignore it.
         bool requestVoice(int, u32, float, float);
-        // mFlags68 helpers; clearFlags never clears bit 30.
-        void clearFlags(u32 mask) { mFlags68 &= ~(mask & ~0x40000000); }
+        // mObjectFlags helpers; clearFlags never clears OBJ_IN_SCRIPT.
+        void clearFlags(u32 mask) { mObjectFlags &= ~(mask & ~OBJ_IN_SCRIPT); }
         // name-guess: writes the whole mKindFlags word.
         void setObj64(u32 value) { mKindFlags = value; }
         // name-guess: the bdat name and row the object was made from.
@@ -263,13 +296,13 @@ namespace cf {
         f32 getPosZ() { return getPosVector()->z; }
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
-        bool testFlags(u32 mask) const { return (mFlags68 & mask) != 0; }
+        bool testFlags(u32 mask) const { return (mObjectFlags & mask) != 0; }
         // name-guess: inline kind-mask test (mKindFlags).
         bool isKind(u32 mask) const { return mKindFlags & mask; }
         // name-guess: the position by reference (what the virtual getter points at).
         const ml::CVec3& getPos() { return *getPosVector(); }
-        // name-guess: inline mFlags68 test.
-        bool isFlagSet(u32 mask) const { return mFlags68 & mask; }
+        // name-guess: inline mObjectFlags test.
+        bool isFlagSet(u32 mask) const { return mObjectFlags & mask; }
         void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
 
 
@@ -281,10 +314,8 @@ namespace cf {
         ml::CVec3 mMoveDelta;       // 0x54 way of the last update (position minus the one before)
         float mObjScale;            // 0x60
         u32 mKindFlags;             // 0x64 what the object is: ObjectKind and state bits above it
-        u32 mFlags68;               // 0x68-0x6B
-        u32 mLoadFlags;             // 0x6C 1 load, 2 unload; the parts asked for: 0x10 motion, 0x20 model,
-                                    // 0x1000/0x2000 weapons, 0x10000 battle motion, 0x20000 weapon motion,
-                                    // 0x40000 effects, 0x200000 sound
+        u32 mObjectFlags;           // 0x68 ObjectFlag
+        u32 mLoadFlags;             // 0x6C LoadFlag
         u16 getDataIndex() { return mDataIndex; }
         void setDataIndex(u16 value) { mDataIndex = value; } // name-guess
 

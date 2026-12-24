@@ -820,7 +820,7 @@ void CSaveLoad::execOp() {
     } else {
         // Save path
         if (mField12B != 0) {
-            CtrlRemote_SetSharedBit(0x3213, 1);
+            setGameFlag(0x3213, 1);
         }
 
         CWorkSystem::setSaveLoadInvalidReset(true);
@@ -939,7 +939,7 @@ void CSaveLoad::tickWindow() {
     }
 
     if (mField12B != 0) {
-        CtrlRemote_SetSharedBit(0x3213, 0);
+        setGameFlag(0x3213, 0);
     }
 
     CWorkSystem::setSaveLoadInvalidReset(false);

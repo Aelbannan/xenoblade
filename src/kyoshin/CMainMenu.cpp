@@ -651,7 +651,7 @@ void CMainMenu::advanceIdle() {
                 cond = 1;
             } else {
             math:
-                cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
+                cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
             }
         }
         if (cond != 0) idx = 0x16;
@@ -855,7 +855,7 @@ tail:
                     cond = 1;
                 } else {
                 math:
-                    cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
+                    cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
                 }
             }
             if (cond != 0) idx = 0x16;
@@ -965,7 +965,7 @@ void CMainMenu::refreshFlags() {
     // entry; the 0xFE case consults the shared save flag byte. The boolean is
     // materialized arithmetically (subfic/subi/or/srwi) and both branches
     // feed one store at the merge.
-    u32 saveOk = CtrlRemote_TouchBitByArg(0x270) != 0xFE;
+    u32 saveOk = getGameFlag(FLAG_QUEST + 80) != 0xFE;
     u32 d0;
     if (saveOk != 0) {
         d0 = 1;
@@ -975,12 +975,12 @@ void CMainMenu::refreshFlags() {
     }
     menu->mSubItemLocked[1] = d0;
 
-    menu->mSubItemLocked[2] = CtrlRemote_TouchBitByArg(0x337c) == 0 ? 1 : 0;
-    menu->mSubItemLocked[3] = CtrlRemote_TouchBitByArg(0x3355) == 0 ? 1 : 0;
-    menu->mSubItemLocked[4] = CtrlRemote_TouchBitByArg(0x3356) == 0 ? 1 : 0;
-    menu->mSubItemLocked[5] = CtrlRemote_TouchBitByArg(0x337f) == 0 ? 1 : 0;
-    menu->mSubItemLocked[6] = CtrlRemote_TouchBitByArg(0x337a) == 0 ? 1 : 0;
-    menu->mSubItemLocked[7] = CtrlRemote_TouchBitByArg(0x3380) == 0 ? 1 : 0;
+    menu->mSubItemLocked[2] = getGameFlag(FLAG_TUTORIAL_COLLEPEDIA) == 0 ? 1 : 0;
+    menu->mSubItemLocked[3] = getGameFlag(FLAG_TUTORIAL_ARTS_SET) == 0 ? 1 : 0;
+    menu->mSubItemLocked[4] = getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL) == 0 ? 1 : 0;
+    menu->mSubItemLocked[5] = getGameFlag(FLAG_TUTORIAL_QUEST_LOG) == 0 ? 1 : 0;
+    menu->mSubItemLocked[6] = getGameFlag(FLAG_TUTORIAL_KIZUNAGRAM) == 0 ? 1 : 0;
+    menu->mSubItemLocked[7] = getGameFlag(FLAG_TUTORIAL_KIZUNA_TALK) == 0 ? 1 : 0;
     menu->mSubItemLocked[8] = 0;
     menu->mSubItemLocked[9] = 0;
     menu->mSubItemLocked[10] = 0;
@@ -1000,7 +1000,7 @@ void CMainMenu::refreshFlags() {
             cond = 1;
         } else {
         math:
-            cond = (CtrlRemote_TouchBitByArg(0x20) >= 0x18E);
+            cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
         }
     }
     menu->mSubItemLocked[11] = cond;

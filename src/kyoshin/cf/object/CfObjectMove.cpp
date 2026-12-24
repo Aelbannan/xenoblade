@@ -214,7 +214,7 @@ void cf::CfObjectMove::releaseModel() {
         }
     }
     this->CfObjectModel::releaseModel();
-    this->mFlags68 &= ~0x4;
+    this->mObjectFlags &= ~OBJ_ANIM_READY;
     this->mColi.ReleaseBuffer();
     if (this->mTarget[0] != 0) {
         // Same owning-class slot as above (CActParamAnim +0xE0).
@@ -295,19 +295,19 @@ void cf::CfObjectMove::fadeIn(float frames) {
         return;
     }
     mFadeTime = frames;
-    mFlags68 = (mFlags68 & ~0x800u) | 0x100400u;
+    mObjectFlags = (mObjectFlags & ~OBJ_FADE_OUT) | (OBJ_FADE_IN | OBJ_VISIBLE);
 }
 
 
 void cf::CfObjectMove::fadeOut(float frames) {
     mFadeTime = frames;
-    mFlags68 = (mFlags68 & ~0x400u) | 0x800u;
+    mObjectFlags = (mObjectFlags & ~OBJ_FADE_IN) | OBJ_FADE_OUT;
 }
 
 void cf::CfObjectMove::appear() {
-    // 0x2000 raises mAppearAlpha, 0x4000 lowers it (updateFade).
-    u32 flags = mFlags68;
-    mFlags68 = (flags & ~0x4000u) | 0x00102000u;
+    // updateFade raises and lowers mAppearAlpha.
+    u32 flags = mObjectFlags;
+    mObjectFlags = (flags & ~OBJ_DISAPPEAR) | (OBJ_VISIBLE | OBJ_APPEAR);
     if (mModel != 0) {
         mModel->setFlag2OnTree(1);
     }
@@ -318,14 +318,14 @@ void cf::CfObjectMove::appear() {
 
 void cf::CfObjectMove::disappear() {
     // With bit 0x04000000 of gmPauseFlags it is gone at once.
-    u32 flags = mFlags68;
-    flags = (flags & ~0x2000u) | 0x4000u;
-    mFlags68 = flags;
+    u32 flags = mObjectFlags;
+    flags = (flags & ~OBJ_APPEAR) | OBJ_DISAPPEAR;
+    mObjectFlags = flags;
     if (gmPauseFlags & 0x04000000u) {
         // const-declared SDA global: MWCC hoists the lfs above the flag
         // store and keeps the stw/stfs order, matching retail exactly.
         float v = 0.0f;
-        mFlags68 = flags & ~0x4000u;
+        mObjectFlags = flags & ~OBJ_DISAPPEAR;
         mAppearAlpha = v;
     }
     if (sEneColiProbe != 0) {
@@ -338,10 +338,10 @@ namespace cf {
 
 
 void cf::CfObjectMove::stopFade() {
-    u32 flags = mFlags68;
+    u32 flags = mObjectFlags;
     f32 value = 0.0f;
     mFadeTime = value;
-    mFlags68 = flags & ~0xC00;
+    mObjectFlags = flags & ~(OBJ_FADE_IN | OBJ_FADE_OUT);
 }
 } // namespace cf
 
@@ -353,7 +353,7 @@ void cf::CfObjectMove::setLoadDelay(float seconds) {
 
 int cf::CfObjectMove::isNearCamera() {
     // Distance/state check for the movement update (called by updateTransparency):
-    // resolves the scene object, then depending on the mFlags68 bits either
+    // resolves the scene object, then depending on the mObjectFlags bits either
     // attaches the position region to the scene's target vector (bit 2), or
     // compares the squared distance between the position-query result and the
     // scene target against a threshold (bit 8), or attaches with a fallback
@@ -396,7 +396,7 @@ int cf::CfObjectMove::isNearCamera() {
 
 
 // Fade mCameraAlpha: to 0 while `arg` says the object blocks the view, to 0.7
-// under bit 0x800000 of mFlags68, else back to 1.
+// under bit 0x800000 of mObjectFlags, else back to 1.
 void cf::CfObjectMove::updateCameraAlpha(u32 arg) {
     if (arg != 0) {
         mCameraAlpha -= 0.1f;
@@ -405,7 +405,7 @@ void cf::CfObjectMove::updateCameraAlpha(u32 arg) {
         }
         return;
     }
-    if ((mFlags68 & 0x00800000) != 0) {
+    if ((mObjectFlags & 0x00800000) != 0) {
         if (ml::math::abs(mCameraAlpha - 0.7f) <= ml::epsilon) {
             mCameraAlpha = 0.7f;
         }
@@ -438,28 +438,28 @@ void cf::CfObjectMove::updateFade() {
     float v = gmScene->getFrameDelta();
 
     // while the clamp-path clears re-read the member - retail reloads
-    // mFlags68 (lwz r0,0x68) at each clear, so keep the test value separate.
+    // mObjectFlags (lwz r0,0x68) at each clear, so keep the test value separate.
     // :: on the constants avoids the namespace-cf copy (mangled
     // 0.0f__2cf) so the SDA relocs keep the retail names.
-    if (isFlagSet(0x4000)) {
+    if (isFlagSet(OBJ_DISAPPEAR)) {
         // Decreasing state: step the +0xA4 rate down toward the low clamp.
-        // mFlags68 is reloaded at each clamp path, matching retail.
+        // mObjectFlags is reloaded at each clamp path, matching retail.
         float f = this->mAppearAlpha - 0.05f * v;
         this->mAppearAlpha = f;
         if (f <= 0.0f) {
             this->mAppearAlpha = 0.0f;
-            this->mFlags68 &= ~0x4000;
+            this->mObjectFlags &= ~OBJ_DISAPPEAR;
             if (sEneColiProbe != 0) {
                 sEneColiProbe->RemoveNode(&this->mColi);
             }
         }
-    } else if (isFlagSet(0x2000)) {
+    } else if (isFlagSet(OBJ_APPEAR)) {
         // Increasing state: step the +0xA4 rate up toward the high clamp.
         float f = this->mAppearAlpha + 0.05f * v;
         this->mAppearAlpha = f;
         if (f >= 1.0f) {
             this->mAppearAlpha = 1.0f;
-            this->mFlags68 &= ~0x2000;
+            this->mObjectFlags &= ~OBJ_APPEAR;
             if (sEneColiProbe != 0) {
                 sEneColiProbe->AppendNode(&this->mColi);
             }
@@ -471,21 +471,21 @@ void cf::CfObjectMove::updateFade() {
             spd = 1.0f;
         }
         float factor = 1.0f / spd;
-        if (isFlagSet(0x800)) {
+        if (isFlagSet(OBJ_FADE_OUT)) {
             // Move the +0xA0 position toward the high clamp.
             float f = factor * v + this->mTransparency;
             this->mTransparency = f;
             if (f >= 1.0f) {
                 this->mTransparency = 1.0f;
-                this->mFlags68 &= ~0x800;
+                this->mObjectFlags &= ~OBJ_FADE_OUT;
             }
-        } else if (isFlagSet(0x400)) {
+        } else if (isFlagSet(OBJ_FADE_IN)) {
             // Move the +0xA0 position toward the low clamp.
             float f = this->mTransparency - factor * v;
             this->mTransparency = f;
             if (f <= 0.0f) {
                 this->mTransparency = 0.0f;
-                this->mFlags68 &= ~0x400;
+                this->mObjectFlags &= ~OBJ_FADE_IN;
             }
         }
         this->updateTransparency();
@@ -511,7 +511,7 @@ void cf::CfObjectMove::updateTransparency() {
     float v = 1.0f - this->mRangeAlpha * (this->mCameraAlpha *
               ((1.0f - this->mTransparency) * this->mAppearAlpha));
     if (v > 0.0f) {
-        if ((this->mFlags68 & 0x100000) != 0) {
+        if ((this->mObjectFlags & OBJ_VISIBLE) != 0) {
             this->showModel(1);
         }
     }
@@ -579,7 +579,7 @@ void cf::CfObjectMove::moveByController() {
 }
 
 void cf::CfObjectMove::updatePosition() {
-    if (mModel != 0 && mMotion != 0 && (mFlags68 & 0x4) != 0) {
+    if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         // The animation drives the object, unless an NPC's model asks for the
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
@@ -599,9 +599,9 @@ void cf::CfObjectMove::updatePosition() {
         }
         if (isFlagSet(0x80000000)) {
             mTarget[0]->setFlag40(1);
-            mFlags68 &= ~0x80000000;
+            mObjectFlags &= ~0x80000000;
         } else {
-            mTarget[0]->setFlag40(isFlagSet(0x01000000));
+            mTarget[0]->setFlag40(isFlagSet(OBJ_GRAVITY_OFF));
         }
     } else if (mController != 0) {
         ml::CVec3 oldPos = mPos;
@@ -647,8 +647,8 @@ void cf::CfObjectMove::setupModel() {
     }
     if (mTarget[0] != 0) {
         u32 w6C = mLoadFlags;
-        mFlags68 |= 0x4;
-        if ((w6C & 0x10000) != 0 && (mKindFlags & KIND_PC) != 0) {
+        mObjectFlags |= OBJ_ANIM_READY;
+        if ((w6C & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
             // Both model pointers are loaded before the virtual dispatch and
             // stay live across it (retail colours them into r28/r29).
             CScnItemAnim* field6D4 = mBattleMotion;
@@ -660,11 +660,11 @@ void cf::CfObjectMove::setupModel() {
             mTarget[0]->attachAnimObj(mModel, mMotion, mMotionData);
         }
     }
-    if (isFlagSet(0x10)) {
-        mFlags68 &= ~0x110;
+    if (isFlagSet(OBJ_KEEP_POS)) {
+        mObjectFlags &= ~(OBJ_KEEP_POS | OBJ_PUT_ON_GROUND);
         warp(&mPos);
-    } else if (isFlagSet(0x100)) {
-        mFlags68 &= ~0x100;
+    } else if (isFlagSet(OBJ_PUT_ON_GROUND)) {
+        mObjectFlags &= ~OBJ_PUT_ON_GROUND;
         warpToGround(&mPos, (mKindFlags & KIND_PC) != 0 ? 10.0f : 10000.0f);
     } else {
         warp(&mPos);
@@ -695,10 +695,10 @@ void cf::CfObjectMove::setupModel() {
             mActBits.mNoBlend = 0;
         }
     }
-    if ((mFlags68 & 0x1000000) != 0) {
+    if ((mObjectFlags & OBJ_GRAVITY_OFF) != 0) {
         setGravityOff(1);
     }
-    if ((mFlags68 & 0x2000000) != 0) {
+    if ((mObjectFlags & OBJ_POS_LOCKED) != 0) {
         setPosLocked(1);
     }
     mModel->setLeafDist7B0(1.0f);
@@ -706,10 +706,10 @@ void cf::CfObjectMove::setupModel() {
     // identical virtual dispatch to setTransparency).
     setTransparency(mTransparency);
     setRangeAlpha(1.0f);
-    if (isFlagSet(0x100000)) {
-        setShadowVisible(isFlagSet(0x20000));
+    if (isFlagSet(OBJ_VISIBLE)) {
+        setShadowVisible(isFlagSet(OBJ_SHADOW));
     }
-    if (!isFlagSet(0x20000) && mModel->vfunc54() != 0) {
+    if (!isFlagSet(OBJ_SHADOW) && mModel->vfunc54() != 0) {
         setShadowVisible(1);
     }
     if ((mKindFlags & KIND_ENE) != 0) {
@@ -723,12 +723,12 @@ void cf::CfObjectMove::setupModel() {
     if (moveMode != 5) {
         mModel->vfunc64(moveMode);
     }
-    setVisible((mFlags68 & 0x100000) != 0);
-    if (kindBit1() != 0 || kindBit3() != 0) {
+    setVisible((mObjectFlags & OBJ_VISIBLE) != 0);
+    if (hasPcKind() != 0 || hasNpcKind() != 0) {
         mModel->vfunc9C(0, 0);
-    } else if (kindBit2() != 0) {
+    } else if (hasEneKind() != 0) {
         mModel->vfunc9C(1, 0);
-    } else if (kindBit7() != 0) {
+    } else if (hasObjKind() != 0) {
         mModel->vfunc9C(2, 0);
         u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow).b;
         if ((lightFlags & 0x2) != 0) {
@@ -915,9 +915,9 @@ namespace cf {
 
 void cf::CfObjectMove::setGravityOff(int flag) {
     if (flag != 0) {
-        mFlags68 |= 0x01000000;
+        mObjectFlags |= OBJ_GRAVITY_OFF;
     } else {
-        mFlags68 &= ~0x01000000u;
+        mObjectFlags &= ~OBJ_GRAVITY_OFF;
     }
     if (mTarget[0] != 0) {
         mTarget[0]->setFlag40(flag);
@@ -930,9 +930,9 @@ namespace cf {
 // Slot 0x154.
 void cf::CfObjectMove::setPosLocked(int flag) {
     if (flag != 0) {
-        this->mFlags68 |= 0x02000000;
+        this->mObjectFlags |= OBJ_POS_LOCKED;
     } else {
-        this->mFlags68 &= ~0x02000000;
+        this->mObjectFlags &= ~OBJ_POS_LOCKED;
     }
     ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
     if (view != 0) {
@@ -1005,7 +1005,7 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
             CfObject::setPosOnGround(vec, amount);
         }
         // Both dispatch paths raise busy bit 8.
-        this->mFlags68 |= 0x100;
+        this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
@@ -1034,7 +1034,7 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         }
         // Both dispatch paths raise busy bit 8 (retail converges here from
         // the base-call branch target before falling into the tail).
-        this->mFlags68 |= 0x100;
+        this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
@@ -1051,9 +1051,9 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
 namespace cf {
 
 ml::CVec3* cf::CfObjectMove::getPosVector() {
-    // Both sub-objects present + busy flag bit 2 (mFlags68 & 4) -> return a
+    // Both sub-objects present + busy flag bit 2 (mObjectFlags & 4) -> return a
     // pointer into the C4 target; otherwise defer to the base implementation.
-    if (mModel != 0 && mMotion != 0 && (mFlags68 & 0x4) != 0) {
+    if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         ::CActParamAnim* target = mTarget[0];
         return &target->mVec3A8;
     }
@@ -1078,7 +1078,7 @@ void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
         }
     }
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0 && (this->mFlags68 & 0x4) != 0) {
+    if (target != 0 && (this->mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->setTurnAngle(vec->y);
     }
     this->CfObjectModel::setRot(vec);
@@ -1092,7 +1092,7 @@ void cf::CfObjectMove::setRotY(float value) {
     cf::CfObjectMove* moveObj = this;
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
-    if (target != 0 && ((moveObj->mFlags68 & 0x4) != 0)) {
+    if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
         target->setTurnAngle(value);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
@@ -1111,7 +1111,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     cf::CfObjectMove* moveObj = this;
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
-    if (target != 0 && ((moveObj->mFlags68 & 0x4) != 0)) {
+    if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
         setTurnScale(target, value);
         ((::CActParamAnim*)moveObj->mTarget[0])->field0C.set(0x400);
     }
@@ -1373,12 +1373,12 @@ void cf::CfObjectMove::corpMotion(int a, int b, int c) {
 }
 } // namespace cf
 
-// Script dispShadow; bit 0x20000 of mFlags68 remembers it for the next model.
+// Script dispShadow; bit 0x20000 of mObjectFlags remembers it for the next model.
 void cf::CfObjectMove::setShadowVisible(int flag) {
     if (flag != 0) {
-        mFlags68 |= 0x00020000;
+        mObjectFlags |= OBJ_SHADOW;
     } else {
-        mFlags68 &= ~0x00020000;
+        mObjectFlags &= ~OBJ_SHADOW;
     }
     if (mModel != 0) {
         if (flag != 0) {
@@ -1399,7 +1399,7 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
 // Load the motions for the drawn weapon, or drop them.
 void cf::CfObjectMove::useBattleMotion(int flag) {
     if (flag != 0) {
-        mLoadFlags |= 0x10000;
+        mLoadFlags |= LOAD_BATTLE_MOTION;
         requestBattleMotion();
     } else {
         if (mBattleMotion != 0) {
@@ -1409,7 +1409,7 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
             Scn_ReleaseItem(mBattleMotion);
             mBattleMotion = 0;
         }
-        mLoadFlags &= ~0x10000;
+        mLoadFlags &= ~LOAD_BATTLE_MOTION;
     }
 }
 
@@ -1710,9 +1710,9 @@ void cf::CfObjectMove::releaseWeapon(int index) {
             moveObj->mWeaponModels[index] = 0;
         }
         if (index == 1) {
-            moveObj->mLoadFlags &= ~0x00002000;
+            moveObj->mLoadFlags &= ~LOAD_WEAPON1;
         } else {
-            moveObj->mLoadFlags &= ~0x00001000;
+            moveObj->mLoadFlags &= ~LOAD_WEAPON0;
         }
     }
 }
@@ -1739,14 +1739,14 @@ void cf::CfObjectMove::setVisible(int flag) {
 
 namespace cf {
 
-// Slot 0x1C0. Raises bit 21 of mFlags68 (or
+// Slot 0x1C0. Raises bit 21 of mObjectFlags (or
 // clears bit 21 when the flag is 0), then walks the two +0x6F8 slots,
 // forwarding the flag to each whose +0x7A4 bit 1 differs.
 void cf::CfObjectMove::setWeaponVisible(int flag) {
     if (flag != 0) {
-        this->mFlags68 |= 0x00200000;
+        this->mObjectFlags |= OBJ_WEAPON_VISIBLE;
     } else {
-        this->mFlags68 &= ~0x00200000;
+        this->mObjectFlags &= ~OBJ_WEAPON_VISIBLE;
     }
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mWeaponModels[i]);

@@ -136,7 +136,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         f32 progress = mActor->getTransparency();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0 && progress == 1.0f &&
             mActor->hasEffect(2) == 0) {
-            mActor->mFlags68 |= 0x40;
+            mActor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
     } else if (mActor->hasActorStatus(0x1c)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;

@@ -33,7 +33,7 @@ int CfObjectPoint::initialize(CfObjectImpl* impl) {
 }
 
 CfObjectPoint::~CfObjectPoint() {
-    if (mFlags68 & 0x40000000) {
+    if (mObjectFlags & OBJ_IN_SCRIPT) {
         ArtsSelect_Remove(ArtsSelect_GetContainer(), this);
     }
     release();
@@ -74,7 +74,7 @@ void CfObjectPoint::release() {
         }
     }
     mResToken = 0;
-    mFlags68 &= 0x40000000;
+    mObjectFlags &= OBJ_IN_SCRIPT;
 }
 
 void CfObjectPoint::update() {
@@ -128,9 +128,9 @@ void CfObjectPoint::setImpl(CfObjectImpl* impl) {
 
 void CfObjectPoint::setVisible(int enable) {
     if (enable != 0) {
-        mFlags68 |= 0x00100000;
+        mObjectFlags |= OBJ_VISIBLE;
     } else {
-        mFlags68 &= ~0x00100000;
+        mObjectFlags &= ~OBJ_VISIBLE;
     }
 }
 

@@ -182,15 +182,15 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
     }
 
     switch (id) {
-    case 0x221 ... 0x607: {
+    case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
         // Quest window: gated on two flag-memory resources, the manager
         // singleton, and the quest-entry text lookup not returning 2.
         if (arg2 != 0 && arg2 != 0xc8 && arg2 != 0xfe && arg2 != 0xff) {
-            bool locked = CtrlRemote_TouchBitByArg(0x334b) == 0;
+            bool locked = getGameFlag(FLAG_TUTORIAL_MENU) == 0;
             if (locked) {
                 return;
             }
-            locked = CtrlRemote_TouchBitByArg(0x337f) == 0;
+            locked = getGameFlag(FLAG_TUTORIAL_QUEST_LOG) == 0;
             if (locked) {
                 return;
             }
@@ -198,12 +198,12 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 return;
             }
             if (BdatGetU8Direct(
-                    gQuestBdatTables[getQuestMapId(id - 0x220)],
-                    "qst_genre", id - 0x220) == 2) {
+                    gQuestBdatTables[getQuestMapId(id - FLAG_QUEST)],
+                    "qst_genre", id - FLAG_QUEST) == 2) {
                 return;
             }
             CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(CUIWindowManager::spInstance->mWindowParent,
-                                            CUIWindowManager::spInstance->mScene, 1, id - 0x220, 0, 0);
+                                            CUIWindowManager::spInstance->mScene, 1, id - FLAG_QUEST, 0, 0);
             if (win == NULL) {
                 return;
             }
@@ -212,7 +212,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         }
         break;
     }
-    case 0xa21 ... 0xb4b: {
+    case FLAG_NPC_MEET + 1 ... FLAG_NPC_MEET + 299: {
         // Plain update window.
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst == NULL) {
@@ -227,7 +227,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         list.insert(list.end(), win);
         break;
     }
-    case 0x609 ... 0x797: {
+    case FLAG_RELATE + 1 ... FLAG_RELATE + 399: {
         // Talk-target update window: only while a talk event is active
         // and the player has a live, flagged talk target.
         if ((gmGameFlags & 0x01000000) != 0) {
@@ -255,7 +255,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         list.insert(list.end(), win);
         break;
     }
-    case 0x20c9 ... 0x24af: {
+    case FLAG_LANDMARK + 1 ... FLAG_LANDMARK + 999: {
         if (arg2 == arg3) {
             return;
         }

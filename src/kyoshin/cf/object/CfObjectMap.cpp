@@ -96,10 +96,10 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         Scn_ReleaseItem(this->mIdItem);
         this->mIdItem = 0;
     }
-    int handle = CfRes_tryResolveLink(a, b, 3);
+    int handle = CfRes_tryLoadMap(a, b, 3);
     if (handle != 0) {
         this->mMapId = Tok_Pack08(a, b);
-        this->mFlags68 &= 0x40000000;
+        this->mObjectFlags &= OBJ_IN_SCRIPT;
         this->field_0x8E = 1;
         this->mResToken = handle;
     }
@@ -126,7 +126,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
                 res->field_0x24 = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
-                if (CfRes_tryResolveSlot130((u32)this->mLodData, field1, field2, 4) != 0) {
+                if (CfRes_tryLoadMapLod((u32)this->mLodData, field1, field2, 4) != 0) {
                     this->mHasLod = 1;
                 }
             }
@@ -181,7 +181,7 @@ void cf::CfObjectMap::updateEvents() {
                     this->mLgtEnvData = obj;
                 } else if (type == 6) {
                     obj = KyoshinHeap::allocObjBuffer(field10);
-                    CfRes_tryUpdateSlot16C(field10);
+                    CfRes_trySetMapObjLoaded(field10);
                 } else if (type == 5) {
                     obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
@@ -197,7 +197,7 @@ void cf::CfObjectMap::updateEvents() {
             }
             resB->field_0x00 &= ~0x10;
             if (this->mIdData == 0) {
-                CfRes_tryResolveSlotF4(field1, field2, 3);
+                CfRes_tryLoadMapId(field1, field2, 3);
             }
         }
         return;
@@ -381,9 +381,9 @@ void cf::CfObjectMap::setMono(u32 enable) {
 // this TU's .text).
 void cf::CfObjectModel::setWeaponVisible(int arg) {
     if (arg != 0)
-        mFlags68 |= 0x200000;
+        mObjectFlags |= OBJ_WEAPON_VISIBLE;
     else
-        mFlags68 &= ~0x200000;
+        mObjectFlags &= ~OBJ_WEAPON_VISIBLE;
 }
 
 u8* cf::CfObjectModel::getWeaponMotionData() { return 0; }

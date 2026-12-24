@@ -184,7 +184,7 @@ void cf::CtrlPc::handleMenuSelect() {
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = player();
-                hand->bindPartnerO_(tgt, NULL);
+                hand->setCaster(tgt, NULL);
             }
             break;
         }
@@ -193,7 +193,7 @@ void cf::CtrlPc::handleMenuSelect() {
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = player();
-                hand->bindPartnerO_(tgt, NULL);
+                hand->setCaster(tgt, NULL);
             }
             break;
         }

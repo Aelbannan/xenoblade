@@ -69,7 +69,7 @@ extern u8 gMenuDepth[8];
 extern const wchar_t* gSjisTablePtr;
 // Defined in cf/CfBdat.cpp.
 
-// (Bdat_GetMaxRow_B1EC / CtrlRemote_SetSharedBit stay inline in
+// (Bdat_GetMaxRow_B1EC stays inline in
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
 //  declare them with different signatures and are co-included by callers)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

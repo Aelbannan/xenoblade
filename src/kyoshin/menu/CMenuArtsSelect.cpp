@@ -350,8 +350,8 @@ void CMenuArtsSelect::Init() {
 
 void CMenuArtsSelect::Term() {
     if (CMenuArtsSelect::spGaugeEffect != NULL) {
-        CMenuArtsSelect::spGaugeEffect->mFieldB0 = NULL;
-        CMenuArtsSelect::spGaugeEffect->mFlags68 |= 0x40u;
+        CMenuArtsSelect::spGaugeEffect->mListener = NULL;
+        CMenuArtsSelect::spGaugeEffect->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         CMenuArtsSelect::spGaugeEffect = NULL;
     }
 
@@ -874,7 +874,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
 
 void CMenuArtsSelect::releaseEffect(cf::CfObjectEff* eff) {
     if (CMenuArtsSelect::spGaugeEffect == eff) {
-        eff->mFieldB0 = NULL;
+        eff->mListener = NULL;
         CMenuArtsSelect::spGaugeEffect = 0;
     }
 }
@@ -920,7 +920,7 @@ void CMenuArtsSelect_CreateArtsRef() {
         CMenuArtsSelect::spGaugeEffect = ref;
         if (ref != NULL) {
             // Owner-interface link: the menu's cf::IObjectInfo base (+0x60).
-            ref->mFieldB0 = CMenuArtsSelect::spInstance;
+            ref->mListener = CMenuArtsSelect::spInstance;
         }
     }
 }
@@ -2118,11 +2118,11 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                     }
                 }
                 if (unk328 == 2) {
-                    bool locked = !CtrlRemote_TouchBitByArg(0x3359);
+                    bool locked = !getGameFlag(FLAG_TUTORIAL + 0x1A);
                     if (locked) return 1;
                 }
                 if (unk328 == 3) {
-                    bool locked = !CtrlRemote_TouchBitByArg(0x3357);
+                    bool locked = !getGameFlag(FLAG_TUTORIAL_CHAIN);
                     if (locked) return 1;
                     if (actor->hasActorStatus(0xb)) return 1;
                 }

@@ -140,18 +140,18 @@ void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
 
 inline void CfGimmickWarp::releaseEffects() {
     if (field_78 != 0) {
-        field_78->setChildB59__(1);
-        field_78->mFieldB0 = 0;
+        field_78->setSignal(1);
+        field_78->mListener = 0;
         field_78 = 0;
     }
     if (mEffect1 != 0) {
-        mEffect1->setChildB59__(1);
-        mEffect1->mFieldB0 = 0;
+        mEffect1->setSignal(1);
+        mEffect1->mListener = 0;
         mEffect1 = 0;
     }
     if (mEffect2 != 0) {
-        mEffect2->setChildB59__(1);
-        mEffect2->mFieldB0 = 0;
+        mEffect2->setSignal(1);
+        mEffect2->mListener = 0;
         mEffect2 = 0;
     }
 }
@@ -168,25 +168,25 @@ inline void CfGimmickWarp::spawnEffects() {
 
         field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (field_78 != 0) {
-            field_78->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
+            field_78->setCaster(CfGameManager::getPlayer(0), NULL);
         }
         mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffect1 != 0) {
-            mEffect1->bindPartnerO_(CfGameManager::getPlayer(1), NULL);
+            mEffect1->setCaster(CfGameManager::getPlayer(1), NULL);
         }
         mEffect2 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffect2 != 0) {
-            mEffect2->bindPartnerO_(CfGameManager::getPlayer(2), NULL);
+            mEffect2->setCaster(CfGameManager::getPlayer(2), NULL);
         }
 
         if (field_78 != 0) {
-            field_78->mFieldB0 = this;
+            field_78->mListener = this;
         }
         if (mEffect1 != 0) {
-            mEffect1->mFieldB0 = this;
+            mEffect1->mListener = this;
         }
         if (mEffect2 != 0) {
-            mEffect2->mFieldB0 = this;
+            mEffect2->mListener = this;
         }
         if (mWarpSe != 0) {
             field_80 = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickAnchorPoint);
@@ -254,7 +254,7 @@ void CfGimmickWarp::tryFire() {
     if (mItemId != 0 && cf::CfGameManager::getQuestProgress(mItemId) < mItemCount) {
         return;
     }
-    if (mEventFlag != 0 && CfGimmick_CheckStateFlag2CC8(mEventFlag) == 0) {
+    if (mEventFlag != 0 && CfGimmick_IsFlagSet(mEventFlag) == 0) {
         return;
     }
     if (first) {

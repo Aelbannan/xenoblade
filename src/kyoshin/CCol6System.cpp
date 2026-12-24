@@ -85,11 +85,11 @@ CCol6CheckBat::CCol6CheckBat() {
 int Col6_IsBattleDue() {
     u8 need[5] = {15, 35, 55, 75, 95};
 
-    u8 points = CtrlRemote_TouchBitByArg(COL6_POINTS);
+    u8 points = getGameFlag(FLAG_COL6_POINTS);
 
     for (u32 i = 0; i < 5; i++) {
         u8 idx = i;
-        if (points >= need[idx] && CtrlRemote_TouchBitByArg(COL6_BATTLE + idx) == 0) {
+        if (points >= need[idx] && getGameFlag(FLAG_COL6_BATTLE + idx) == 0) {
             return 1;
         }
     }
@@ -101,13 +101,13 @@ void Col6_ReserveBattle() {
     u8 need[5] = {15, 35, 55, 75, 95};
     s8 cost[5] = {-3, -6, -9, -12, -15};
 
-    s16 points = CtrlRemote_TouchBitByArg(COL6_POINTS);
+    s16 points = getGameFlag(FLAG_COL6_POINTS);
     for (s32 i = 0; i < 5; i++) {
-        if (points >= need[i] && CtrlRemote_TouchBitByArg(COL6_BATTLE + i) == 0) {
+        if (points >= need[i] && getGameFlag(FLAG_COL6_BATTLE + i) == 0) {
             sCol6DueBattle = i;
-            CtrlRemote_SetSharedBit(COL6_BATTLE + i, 1);
+            setGameFlag(FLAG_COL6_BATTLE + i, 1);
             points += cost[i];
-            CtrlRemote_SetSharedBit(COL6_POINTS, points);
+            setGameFlag(FLAG_COL6_POINTS, points);
         }
     }
 }
@@ -289,13 +289,13 @@ void CCol6Hint::setupLayout() {
 
     mHintCount = 0;
     for (u32 i = 0; i < 7; i++) {
-        u32 value = COL6_POINTS + (u8)i;
+        u32 value = FLAG_COL6_POINTS + (u8)i;
         u8 lowest;
         u8 row = last[(u8)i];
         lowest = first[(u8)i];
         while (row >= lowest) {
             u8 need = BdatGetU8Direct(hintList, "flag", row);
-            if (need <= CtrlRemote_TouchBitByArg(value)) {
+            if (need <= getGameFlag(value)) {
                 mHintIds[mHintCount++] = row;
                 break;
             }
@@ -305,7 +305,7 @@ void CCol6Hint::setupLayout() {
 
     // One hint for every battle that is due.
     for (u32 i = 0; i < 5; i++) {
-        if (CtrlRemote_TouchBitByArg(COL6_BATTLE + (u8)i) == 1) {
+        if (getGameFlag(FLAG_COL6_BATTLE + (u8)i) == 1) {
             mHintIds[mHintCount++] = (u8)i + 0x2e;
         }
     }
@@ -526,7 +526,7 @@ inline void CCol6System::playMoveEnd(CCol6CameraMove& move) {
 void CCol6System::showLevelMessage() {
     if (cf::CfGameManager::isCameraKeyMoving() != 0) return;
     mState = STATE_LEVEL_MESSAGE;
-    u8 level = CtrlRemote_TouchBitByArg(COL6_TOTAL_LEVEL);
+    u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
     char* line1 = BdatTouchStringCell("MNU_col6", "name", level + 0x67);
     char* line2 = BdatTouchStringCell("MNU_col6", "name", level + 0x6c);
     ml::FixStr<128> text;
@@ -979,7 +979,7 @@ void CCol6System::setupLayout() {
 
     for (s32 i = 0; i < 4; i++) {
         u8 idx = (u8)(i + 1);
-        u32 c = CtrlRemote_TouchBitByArg(COL6_LEVEL + i);
+        u32 c = getGameFlag(FLAG_COL6_LEVEL + i);
         char buf[0x20];
         sprintf(buf, "txt_num%02d", idx);
         setLayoutTextBoxNumber(mLayout, buf, c);
@@ -1003,13 +1003,13 @@ void CCol6System::setupLayout() {
 
 // Points and room for people, and whether a battle is due.
 void CCol6System::updateSummary() {
-    setLayoutTextBoxNumber(mLayout, "txt_now_val01", CtrlRemote_TouchBitByArg(COL6_POINTS));
-    setLayoutTextBoxNumber(mLayout, "txt_now_val02", CtrlRemote_TouchBitByArg(COL6_PEOPLE));
+    setLayoutTextBoxNumber(mLayout, "txt_now_val01", getGameFlag(FLAG_COL6_POINTS));
+    setLayoutTextBoxNumber(mLayout, "txt_now_val02", getGameFlag(FLAG_COL6_PEOPLE));
 
     s32 row = 0x1a;
     for (u32 i = 0; i < 5; i++) {
         u8 idx = i;
-        if ((s32)CtrlRemote_TouchBitByArg(COL6_BATTLE + idx) == 1) {
+        if ((s32)getGameFlag(FLAG_COL6_BATTLE + idx) == 1) {
             row = 0x19;
             break;
         }
@@ -1022,14 +1022,14 @@ void CCol6System::updateSummary() {
 void CCol6System::updateCategory(s32 category) {
     char* name;
     for (s32 i = 0; i < CATEGORY_COUNT; i++) {
-        u32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + i);
+        u32 level = getGameFlag(FLAG_COL6_LEVEL + i);
         char paneName[0x20];
         sprintf(paneName, "txt_num%02d", i + 1);
         setLayoutTextBoxNumber(mLayout, paneName, level);
     }
 
     if (category < CATEGORY_COUNT) {
-        s32 row = CtrlRemote_TouchBitByArg(COL6_LEVEL + category);
+        s32 row = getGameFlag(FLAG_COL6_LEVEL + category);
         char* comment = BdatTouchStringCell("MNU_col6", "help", row + category * 6 + 0x1f);
         LayoutSetTextBoxFmtValue(mLayout, "txt_comment", comment, 0);
 
@@ -1112,7 +1112,7 @@ void CCol6System::clearMoney() {
 // Takes the money and the materials for the next level of `category`.
 void CCol6System::payMaterials(s32 category) {
     if (category >= CATEGORY_COUNT) return;
-    s32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + category);
+    s32 level = getGameFlag(FLAG_COL6_LEVEL + category);
     if (level >= MAX_LEVEL) return;
     s32 row = category * 5;
     row = level + row + 1;
@@ -1141,7 +1141,7 @@ void CCol6System::payMaterials(s32 category) {
 
 // Whether the player has everything for the next level of the category under the cursor.
 int CCol6System::canPayMaterials() {
-    u8 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow);
+    u8 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     u16 money = BdatGetU16ByTableKey("CL6_materiallist", "money", level + mCursorRow * 5 + 1);
     if (CItemBlock_getMoney() < money * 100) {
         return 0;
@@ -1245,7 +1245,7 @@ void CCol6System::inputCategory() {
             mLayout->SetAnimationEnable(mAnimNext, 1);
             mCursor.SetVisible(0);
             playUISound(3);
-        } else if (CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow) < MAX_LEVEL) {
+        } else if (getGameFlag(FLAG_COL6_LEVEL + mCursorRow) < MAX_LEVEL) {
             if (canPayMaterials() != 0) {
                 char* text = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x48);
                 char* yes = BdatTouchStringCell("MNU_col6", "name", 7);
@@ -1351,17 +1351,17 @@ void CCol6System::rebuild() {
     if (fade == 0) return;
     if (isFadeActive(fade) != 0) return;
 
-    u32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow);
-    CtrlRemote_SetSharedBit(COL6_LEVEL + mCursorRow, level + 1);
+    u32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
+    setGameFlag(FLAG_COL6_LEVEL + mCursorRow, level + 1);
     u32 row = level + mCursorRow * 5 + 1;
     u32 points = BdatGetU8ByTableKey("CL6_uplist", "rev_LV", row);
-    u32 total = CtrlRemote_TouchBitByArg(COL6_POINTS);
+    u32 total = getGameFlag(FLAG_COL6_POINTS);
     total += points;
-    CtrlRemote_SetSharedBit(COL6_POINTS, total);
+    setGameFlag(FLAG_COL6_POINTS, total);
     people = BdatGetU8ByTableKey("CL6_uplist", "rev_people", row);
-    u32 totalPeople = CtrlRemote_TouchBitByArg(COL6_PEOPLE);
+    u32 totalPeople = getGameFlag(FLAG_COL6_PEOPLE);
     totalPeople += people;
-    CtrlRemote_SetSharedBit(COL6_PEOPLE, totalPeople);
+    setGameFlag(FLAG_COL6_PEOPLE, totalPeople);
 
     // The new level of the category, and the parts that come and go with it.
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
@@ -1385,7 +1385,7 @@ void CCol6System::rebuild() {
         if (levelPart == 0x3d) {
             showColonyPart(map, 0x58);
         }
-        if (CtrlRemote_TouchBitByArg(0x20) >= 0x16e) {
+        if (getGameFlag(FLAG_SCENARIO) >= 0x16e) {
             showColonyPart(map, 0x59);
             if (part == 0xe) {
                 showColonyPart(map, 0x5a);
@@ -1471,10 +1471,10 @@ void CCol6System::rebuild() {
 
     u8 effectFlag = BdatGetU8ByTableKey("CL6_uplist", "rev_effflag1", row);
     u8 selectFlag = BdatGetU8ByTableKey("CL6_uplist", "rev_selflag", row);
-    if (effectFlag != 0) CtrlRemote_SetSharedBit(effectFlag + 0x278a, 1);
-    if (selectFlag != 0) CtrlRemote_SetSharedBit(selectFlag + 0x798, 1);
+    if (effectFlag != 0) setGameFlag(effectFlag + FLAG_MAP_EFFECT, 1);
+    if (selectFlag != 0) setGameFlag(selectFlag + FLAG_SELECT, 1);
     u16 questFlag = BdatGetU16ByTableKey("CL6_uplist", "rev_qstflag", row);
-    if (questFlag != 0) CtrlRemote_SetSharedBit(questFlag + 0x220, 0xc8);
+    if (questFlag != 0) setGameFlag(questFlag + FLAG_QUEST, 0xc8);
     u16 sound = BdatGetU16ByTableKey("CL6_uplist", "rev_sound", row);
     mSoundId = cf::CfSoundMan::playActorSound(1, sound, 0, 0, 1.0f);
 
@@ -1528,7 +1528,7 @@ void CCol6System::showResult() {
     }
 
     mState = STATE_REBUILD_MESSAGE;
-    u32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow);
+    u32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     u32 firstRow = mCursorRow * 5;
     u32 row = firstRow + level;
     u32 points = BdatGetU8ByTableKey("CL6_uplist", "rev_LV", row);
@@ -1561,7 +1561,7 @@ void CCol6System::startLevelScene() {
     CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
     playMoveStart(mScene.mMove1);
 
-    u8 level = CtrlRemote_TouchBitByArg(COL6_TOTAL_LEVEL);
+    u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
     s32 row = level + 0x14;
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
     if (map != 0) {
@@ -1572,10 +1572,10 @@ void CCol6System::startLevelScene() {
     u8 effectFlag = BdatGetU8ByTableKey("CL6_uplist", "rev_effflag1", row);
     u8 selectFlag = BdatGetU8ByTableKey("CL6_uplist", "rev_selflag", row);
     if (effectFlag != 0) {
-        CtrlRemote_SetSharedBit(effectFlag + 0x278a, 1);
+        setGameFlag(effectFlag + FLAG_MAP_EFFECT, 1);
     }
     if (selectFlag != 0) {
-        CtrlRemote_SetSharedBit(selectFlag + 0x798, 1);
+        setGameFlag(selectFlag + FLAG_SELECT, 1);
     }
 }
 
@@ -1585,21 +1585,21 @@ void CCol6System::checkLevel() {
     if (mMessageWin.isOpened() != 0) {
         closeMessageOnButton();
     } else {
-        s32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow);
+        s32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
         s32 isNewLevel = 1;
         s32 isFinished = 0;
-        u8 total = CtrlRemote_TouchBitByArg(COL6_TOTAL_LEVEL);
+        u8 total = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
         total++;
 
         for (u32 i = 0; i < CATEGORY_COUNT; i++) {
-            if (CtrlRemote_TouchBitByArg(COL6_LEVEL + (u8)i) < total) {
+            if (getGameFlag(FLAG_COL6_LEVEL + (u8)i) < total) {
                 isNewLevel = 0;
                 break;
             }
         }
 
         if (isNewLevel != 0) {
-            CtrlRemote_SetSharedBit(COL6_TOTAL_LEVEL, total);
+            setGameFlag(FLAG_COL6_TOTAL_LEVEL, total);
             u32 row = total + 0x14;
             mScene.load(row);
         }
@@ -1640,7 +1640,7 @@ void CCol6System::checkLevelReward() {
             s32 level = (s8)i;
             s32 ok = 1;
             for (u32 j = 0; j < CATEGORY_COUNT; j++) {
-                if (CtrlRemote_TouchBitByArg(COL6_LEVEL + (u8)j) < level) {
+                if (getGameFlag(FLAG_COL6_LEVEL + (u8)j) < level) {
                     ok = 0;
                     break;
                 }
@@ -1673,7 +1673,7 @@ void CCol6System::giveLevelReward() {
             s32 level = (s8)i;
             s32 ok = 1;
             for (u32 j = 0; j < CATEGORY_COUNT; j++) {
-                if (CtrlRemote_TouchBitByArg(COL6_LEVEL + (u8)j) < level) {
+                if (getGameFlag(FLAG_COL6_LEVEL + (u8)j) < level) {
                     ok = 0;
                     break;
                 }
@@ -1697,7 +1697,7 @@ void CCol6System::checkCategoryReward() {
         return;
     }
 
-    s32 level = CtrlRemote_TouchBitByArg(COL6_LEVEL + mCursorRow);
+    s32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     s32 isFinished = 0;
     if (level >= MAX_LEVEL) isFinished = 1;
 
@@ -1725,7 +1725,7 @@ void CCol6System::checkFinalReward() {
         return;
     }
 
-    if ((s32)CtrlRemote_TouchBitByArg(COL6_TOTAL_LEVEL) >= MAX_LEVEL) {
+    if ((s32)getGameFlag(FLAG_COL6_TOTAL_LEVEL) >= MAX_LEVEL) {
         mState = STATE_FINAL_REWARD_MESSAGE;
         char* line1 = BdatTouchStringCell("MNU_col6", "name", 0x76);
         char* line2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
@@ -1749,14 +1749,14 @@ CCol6Invite::~CCol6Invite() {}
 void CCol6Invite::Init() {
     char* name = BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
 
-    u32 val = CtrlRemote_TouchBitByArg(COL6_POINTS);
+    u32 val = getGameFlag(FLAG_COL6_POINTS);
     val &= 0xFF;
     val += mPoints;
-    CtrlRemote_SetSharedBit(COL6_POINTS, (u8)val);
-    val = CtrlRemote_TouchBitByArg(COL6_PEOPLE);
+    setGameFlag(FLAG_COL6_POINTS, (u8)val);
+    val = getGameFlag(FLAG_COL6_PEOPLE);
     val &= 0xFF;
     val += mPeople;
-    CtrlRemote_SetSharedBit(COL6_PEOPLE, (u8)val);
+    setGameFlag(FLAG_COL6_PEOPLE, (u8)val);
 
     char* moved = BdatTouchStringCell("MNU_col6", "name", 0x7e);
     char* pointsLabel = BdatTouchStringCell("MNU_col6", "name", 0x78);

@@ -55,7 +55,7 @@ struct CSchedule {
     ml::CVec3 mPos;          // 0x1c translation (CfObjectEff setMoveTargetVec)
     ml::CVec3 mRot;          // 0x28 Euler rotation (CfObjectEff setRotVec)
     ml::CVec3 mScale;        // 0x34 scale (CfObjectEff setObjScale)
-    ml::CCol4 mColor;        // 0x40 RGBA tint (setChildV40__)
+    ml::CCol4 mColor;        // 0x40 RGBA tint (setColor)
     float field_0x50;        // 0x50
     float field_0x54;        // 0x54
     u8 field_0x58;           // 0x58

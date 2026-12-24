@@ -17,7 +17,7 @@ public:
     // Inline: the factory (code_800B06A4) inlines it after the CfObject
     // part; the base's "constructed" flag (0x100000) is cleared again.
     CfObjectPoint() : mFlag90(0) {
-        mFlags68 &= ~0x00100000;
+        mObjectFlags &= ~0x00100000;
     }
 
     virtual ~CfObjectPoint();
@@ -31,7 +31,7 @@ public:
     virtual void setPos(const ml::CVec3* vec); //0x9C (defined in pluginCfs.cpp)
     virtual void setPosXZ(float x, float z);            //0xA0
     virtual void setVisible(int flag);                      //0x158
-    virtual int isVisible() { return (mFlags68 >> 20) & 1; } //0x160
+    virtual int isVisible() { return (mObjectFlags >> 20) & 1; } //0x160
 
     // Object kind (0x91), widened to int for comparisons.
     int getKind() const { return mFlag91; }

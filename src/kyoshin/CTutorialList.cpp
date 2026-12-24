@@ -67,7 +67,7 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     int total = Bdat_GetMaxRow_B1EC(table);
     int cat = filter - 1;
     for (id = 1; id <= total; id++) {
-        if (CtrlRemote_TouchBitByArg(id + 0x333f) == 0) continue;
+        if (getGameFlag(id + FLAG_TUTORIAL) == 0) continue;
         if (filter != 0 &&
             cat != BdatGetU8Direct(table, "type_cat", id))
             continue;
@@ -544,7 +544,7 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
             char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
             LayoutSetTextBoxFmtValue(mLayout, buf, txt, 0);
             if (BdatGetU8Direct(sTutorialListBdatData, (const char*)("type"), sel) == 0) {
-                if (CtrlRemote_TouchBitByArg(sel + 0x33bf) == 0) {
+                if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
                     text->SetVisible(true);
                 }
             }

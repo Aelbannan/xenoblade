@@ -194,7 +194,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
             }
         }
         cell->unk5 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->field_00 >> 20) == 1 ? 1 : 0;
-        if (CtrlRemote_TouchBitByArg(0x3508)) cell->unk5 = 0;
+        if (getGameFlag(FLAG_GAME_CLEAR)) cell->unk5 = 0;
     }
     // Page count = items / 30 rounded up, at least one page.
     if (cat != v) {
@@ -2052,7 +2052,7 @@ void CEquipItemBox::handleEIBConfirm() {
         }
         unk_1fe = 1;
     }
-    if (CtrlRemote_TouchBitByArg(0x31A4) == 0) {
+    if (getGameFlag(FLAG_AWARD + 120) == 0) {
         // Count the filled equipment and gem slots of the current member.
         u8 cats[6] = {2, 4, 5, 6, 7, 8};
         s16 ids[6] = {entry->equip.items[5], entry->equip.items[0], entry->equip.items[1],
@@ -2259,7 +2259,7 @@ int CEquipItemBox::isEIBSelectBlocked() {
         if (item != 0 && item->field_00 != 0) {
             bool keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                         "item_keep", item->field_00 >> 20) == 1;
-            if (keep && CtrlRemote_TouchBitByArg(0x3508) == 0) {
+            if (keep && getGameFlag(FLAG_GAME_CLEAR) == 0) {
                 unk_37c = 1;
                 return 0;
             }

@@ -354,12 +354,12 @@ void UI::CPassiveSkillInfo::init() {
     mInit = UI_PassiveSkillInit(mArcResAcc);
     mInit.initLayout();
     bool flag = false;
-    u32 isZero = (CtrlRemote_TouchBitByArg(0x3372) == 0);
+    u32 isZero = (getGameFlag(FLAG_TUTORIAL + 0x33) == 0);
     if (isZero) {
         // flag stays 0
     } else {
         u8 tmp = 0;
-        if (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) < 0x38) {
+        if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) < 0x38) {
             tmp = 1;
         }
         if (tmp == 0) {
@@ -1102,8 +1102,8 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
     mCur = CCur18(CUICfManager_getArcResourceAccessor());
     mCur.initLayout();
 
-    u16 level = CtrlRemote_TouchBitByArg(0x20);
-    if (CtrlRemote_TouchBitByArg(0x3508) != 0) {
+    u16 level = getGameFlag(FLAG_SCENARIO);
+    if (getGameFlag(FLAG_GAME_CLEAR) != 0) {
         field_EA[0] = 1; field_EA[1] = 2; field_EA[2] = 5; field_EA[3] = 4;
         field_EA[4] = 7; field_EA[5] = 6; field_EA[6] = 8; field_EA[7] = 0;
         field_F2 = 7;
@@ -2434,7 +2434,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 idxA = t16 * 5 + 4;
     u8 idxB = id * 5;
     u8 v = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxA);
-    if (CtrlRemote_TouchBitByArg(v + 0x3509) != 0) {
+    if (getGameFlag(v + FLAG_PASSIVE_SKILL) != 0) {
         field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
         if (res != 0) {
@@ -2455,7 +2455,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         }
     }
     u8 v2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxB);
-    if (CtrlRemote_TouchBitByArg(v2 + 0x3509) != 0) {
+    if (getGameFlag(v2 + FLAG_PASSIVE_SKILL) != 0) {
         field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
         if (res != 0) {
@@ -2641,7 +2641,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     u8 flagRow = (entry2 - 1) * 5 + 4;
     u8 nextRow = entry2 * 5;
     u8 vv = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", flagRow);
-    if (CtrlRemote_TouchBitByArg(vv + 0x3509) != 0) {
+    if (getGameFlag(vv + FLAG_PASSIVE_SKILL) != 0) {
         field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
         if (res3 != 0) {
@@ -2656,7 +2656,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
         }
     }
     u8 vv2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", nextRow);
-    if (CtrlRemote_TouchBitByArg(vv2 + 0x3509) != 0) {
+    if (getGameFlag(vv2 + FLAG_PASSIVE_SKILL) != 0) {
         field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
         if (res3 != 0) {
@@ -3352,7 +3352,7 @@ void UI::CPassiveSkill::loadSkillData() {
     obj->mSysWin.loadSystemArc();
     for (u8 i = 1; i <= 0x15; i++) {
         u8 ch = (u8)(i + 0x28);
-        u16 v = CtrlRemote_TouchBitByArg(ch);
+        u16 v = getGameFlag(ch);
         u8 b1 = 0;
         u8 b0 = 0;
         FetchRelatePair(&b1, &b0, ch);
@@ -3573,9 +3573,9 @@ u8 UI::CPassiveSkill::pickOpenState() {
     u8 b = getPartyCount();
     int flag = (int)((u32)(1 - b) >> 31);
     {
-        bool off = CtrlRemote_TouchBitByArg(0x3372) == 0;
+        bool off = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
         if (off ||
-            (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) < 0x38)) {
+            (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) < 0x38)) {
             u8 cell = skill->mLine.field_E8;
             if (cell == 0xf) {
                 return 0x62;
@@ -3644,7 +3644,7 @@ void UI::CPassiveSkill::learnAllSkills() {
     field_24 = 1;
     for (u8 i = 1; i <= 0x15; i++) {
             u8 ch = (u8)(i + 0x28);
-            CtrlRemote_TouchBitByArg(ch);
+            getGameFlag(ch);
             u8 b1 = 0;
             u8 b0 = 0;
             FetchRelatePair(&b1, &b0, ch);

@@ -176,7 +176,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 }
                 if (!rejected && flags == 0x200 &&
                     (object->getAppearAlpha() < 1.0f ||
-                     (object->mFlags68 & 0x4800))) {
+                     (object->mObjectFlags & (cf::CfObject::OBJ_FADE_OUT | cf::CfObject::OBJ_DISAPPEAR)))) {
                     rejected = true;
                 }
             }
@@ -491,7 +491,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected) {
-                bool unavailable = CtrlRemote_TouchBitByArg(0x3354) == 0;
+                bool unavailable = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
                 if (unavailable) {
                     cf::CfObjectColl* coll = CollObjHasFlag64Bit15(object);
                     if (coll != 0 && coll->getKind() == 6) {
@@ -936,7 +936,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
             p->field_14 -= radius;
         }
         bool rejected = p->field_14 > threshold;
-        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
             rejected = aux->mColi.CheckMoveGate(*spot, threshold) == 0;
         }
         if (!rejected && (options & 8)) {
@@ -984,7 +984,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
-        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
             rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
@@ -1032,7 +1032,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             rejected = !isInCone(*obj->getPosVector(), targetDist,
                                  cone2, angleMax, *spot);
         }
-        if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
             // Both cone pairs must miss for the entry to stay rejected.
             rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0 &&
                        aux->mColi.CheckMoveScaled(*spot, range, cone2, angleMax) == 0;
@@ -1108,7 +1108,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         }
         bool hit = dist <= threshold;
         bool rejected = !hit;
-        if ((obj->mFlags68 & 0x20000000) && rejected) {
+        if ((obj->mObjectFlags & 0x20000000) && rejected) {
             cf::CfObjectMove* aux2 = getMoveObject(obj);
             if (aux2 != NULL) {
                 rejected = aux2->mColi.CheckStateGate(pa, pb, threshold) == 0;

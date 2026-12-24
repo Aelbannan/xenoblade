@@ -131,7 +131,7 @@ void cf::CtrlNpc::updateAction() {
         this->mField14 = 0.0f;
         return;
     }
-    if ((this->mField28->mFlags68 & 0x00100000) == 0 &&
+    if ((this->mField28->mObjectFlags & cf::CfObject::OBJ_VISIBLE) == 0 &&
         this->mField28->checkStateFlags(1) != 0) {
         this->mField28->setStateBitFlag(1);
         this->mField28->lookAtNode(nullptr, "JUhead");
@@ -166,7 +166,7 @@ void cf::CtrlNpc::updateAction() {
             // actions 1..2: movement/walk handlers.
             if (this->mField28 != 0 &&
                 (this->mField28->isVisible() != 0 ||
-                 (this->mField28->mFlags68 & 0x2000) != 0)) {
+                 (this->mField28->mObjectFlags & cf::CfObject::OBJ_APPEAR) != 0)) {
                 int be = this->mBusyState;
                 if (be >= 0) {
                     if (be < sizeof(gNpcActionState1Handlers) / sizeof(gNpcActionState1Handlers[0]))
@@ -320,7 +320,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u16 scenarioS = getBdatStringColumnValue(talkList, "scenario_s", row).h;
                 int scenarioE = getBdatStringColumnValue(talkList, "scenario_e", row).h;
-                int cur = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x200001, 0));
+                int cur = getGameFlag(getFlagInRange(FLAG_RANGE_SCENARIO, 0));
                 if (cur < scenarioS) {
                     continue;
                 }
@@ -336,7 +336,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u16 questNo = getBdatStringColumnValue(talkList, "quest_no", row).h;
                 if (questNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x022003E8, questNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_QUEST, questNo));
                     if (value != 0xFE && value != 0xFF) {
                         continue;
                     }
@@ -344,7 +344,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u16 relateNo = getBdatStringColumnValue(talkList, "relate_no", row).h;
                 if (relateNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x06080190, relateNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_RELATE, relateNo));
                     u8 relate = getBdatStringColumnValue(talkList, "relate", row).b;
                     if (value != relate) {
                         continue;
@@ -353,7 +353,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u8 selectNo = getBdatStringColumnValue(talkList, "select_no", row).b;
                 if (selectNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x07980064, selectNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_SELECT, selectNo));
                     u8 select = getBdatStringColumnValue(talkList, "select", row).b;
                     if (value != select) {
                         continue;
@@ -362,7 +362,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u8 popularNo = getBdatStringColumnValue(talkList, "popular_no", row).b;
                 if (popularNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x210007, popularNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_POPULAR, popularNo));
                     u16 popular = getBdatStringColumnValue(talkList, "popular", row).h;
                     if (value < popular) {
                         continue;
@@ -371,7 +371,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u16 npcmeetNo = getBdatStringColumnValue(talkList, "npcmeet_no", row).h;
                 if (npcmeetNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x0A20012C, npcmeetNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_NPC_MEET, npcmeetNo));
                     if (value == 0) {
                         continue;
                     }
@@ -379,7 +379,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u8 col6HNo = getBdatStringColumnValue(talkList, "col6_h_no", row).b;
                 if (col6HNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x07FC0008, col6HNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_COL6, col6HNo));
                     u16 col6H = getBdatStringColumnValue(talkList, "col6_h", row).h;
                     if (value < col6H) {
                         continue;
@@ -388,7 +388,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u8 col6KNo = getBdatStringColumnValue(talkList, "col6_k_no", row).b;
                 if (col6KNo != 0) {
-                    int value = CtrlRemote_TouchBitByArg(UIWin_PackHiLo(0x2578001E, col6KNo));
+                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_COL6_K, col6KNo));
                     u8 col6K = getBdatStringColumnValue(talkList, "col6_k", row).b;
                     if (value != col6K) {
                         continue;

@@ -58,7 +58,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // --- helpers ---
 
 
-// void CtrlRemote_SetSharedBit(int, int) - a move into code_80135FDC.hpp would clash in
+// void setGameFlag(int, int) - a move into code_80135FDC.hpp would clash in
 // CGame / CMenu* units that pull functions.hpp via monolib/scn.hpp.
 
 
@@ -773,7 +773,7 @@ static inline u8 readBdatU8(void* bdat, const char* col, u32 id) {
 }
 
 u32 canTakeQuest(void* bdat, u32 id) {
-    if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
+    if (getGameFlag(id + FLAG_QUEST) != 0) return 0;
 
     const char* c1 = "flg_s";
     u16 v1 = readBdatU16(bdat, c1, id);
@@ -796,18 +796,18 @@ u32 canTakeQuest(void* bdat, u32 id) {
     if (((u32)(v5 + v4) + (u32)(v8 + v2)) + ((u32)(v6 + v3) + (u32)(v7 + v1)) == 0) {
         return 0;
     }
-    if ((u16)CtrlRemote_TouchBitByArg(0x20) < v1) return 0;
+    if ((u16)getGameFlag(FLAG_SCENARIO) < v1) return 0;
     {
-        u8 bit = (u8)CtrlRemote_TouchBitByArg(v2 + 0x220);
+        u8 bit = (u8)getGameFlag(v2 + FLAG_QUEST);
         if (v2 != 0 && bit < 0xFE) return 0;
     }
-    if ((u16)CtrlRemote_TouchBitByArg(v3 + 0x21) < v4) return 0;
+    if ((u16)getGameFlag(v3 + FLAG_POPULAR) < v4) return 0;
 
     u32 flag = 0;
     if (v5 != 0) {
         BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v5);
         u16 val = result.h;
-        if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
+        if (getGameFlag(val + FLAG_NPC_MEET) == 0) {
             flag = 1;
         }
     }
@@ -818,14 +818,14 @@ u32 canTakeQuest(void* bdat, u32 id) {
         if (v6 != 0) {
             BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v6);
             u16 val = result.h;
-            if (CtrlRemote_TouchBitByArg(val + 0xA20) == 0) {
+            if (getGameFlag(val + FLAG_NPC_MEET) == 0) {
                 flag2 = 1;
             }
         }
         if (flag2 != 0) return 0;
     }
 
-    u16 cur = (u16)CtrlRemote_TouchBitByArg(v7 + 0x608);
+    u16 cur = (u16)getGameFlag(v7 + FLAG_RELATE);
     return (v8 - cur) == 0;
 }
 
@@ -839,7 +839,7 @@ u32 isMapMarkShown(void* bdat, u32 id) {
     u16 v2 = BdatGetU16Direct(bdat, "scenario_s", id);
     u16 v3 = BdatGetU16Direct(bdat, "scenario_e", id);
 
-    u32 check = CtrlRemote_TouchBitByArg(0x20) & 0xFFFF;
+    u32 check = getGameFlag(FLAG_SCENARIO) & 0xFFFF;
     if (v2 > check || check > v3) return 0;
 
     u8 v4 = BdatGetU8Direct(bdat, "type", id);
@@ -877,33 +877,33 @@ u32 isMapMarkShown(void* bdat, u32 id) {
     u16 v7 = BdatGetU16Direct(bdat, "quest_no", id);
     if (v7 != 0) {
         u8 v8 = BdatGetU8Direct(bdat, "quest", id);
-        u8 have = CtrlRemote_TouchBitByArg(v7 + 0x220);
+        u8 have = getGameFlag(v7 + FLAG_QUEST);
         if (have != v8) return 0;
     }
     u8 v9 = BdatGetU8Direct(bdat, "select_no", id);
     if (v9 != 0) {
         u8 v10 = BdatGetU8Direct(bdat, "select", id);
-        u8 have = CtrlRemote_TouchBitByArg(v9 + 0x798);
+        u8 have = getGameFlag(v9 + FLAG_SELECT);
         if (have != v10) return 0;
     }
     u8 v11 = BdatGetU8Direct(bdat, "popular_no", id);
     if (v11 != 0) {
         u16 v12 = BdatGetU16Direct(bdat, "popular", id);
-        if ((u16)CtrlRemote_TouchBitByArg(v11 + 0x21) < v12) return 0;
+        if ((u16)getGameFlag(v11 + FLAG_POPULAR) < v12) return 0;
     }
     u16 v13 = BdatGetU16Direct(bdat, "npcmeet_no", id);
     if (v13 != 0) {
-        if (CtrlRemote_TouchBitByArg(v13 + 0xA20) == 0) return 0;
+        if (getGameFlag(v13 + FLAG_NPC_MEET) == 0) return 0;
     }
     u8 v14 = BdatGetU8Direct(bdat, "col6_h_no", id);
     if (v14 != 0) {
         u16 v15 = BdatGetU16Direct(bdat, "col6_h", id);
-        if ((u16)CtrlRemote_TouchBitByArg(v14 + 0x7FC) < v15) return 0;
+        if ((u16)getGameFlag(v14 + FLAG_COL6_POINTS) < v15) return 0;
     }
     u8 v16 = BdatGetU8Direct(bdat, "col6_k_no", id);
     if (v16 != 0) {
         BdatGetU8Direct(bdat, "col6_k", id);
-        if (CtrlRemote_TouchBitByArg(v16 + 0x2578) == 0) return 0;
+        if (getGameFlag(v16 + FLAG_COL6_K) == 0) return 0;
     }
     return 1;
 }
@@ -1293,7 +1293,7 @@ void InitCol6LodTables() {
         j++;
     }
 
-    if (CtrlRemote_TouchBitByArg(0x7D0) == 1) {
+    if (getGameFlag(FLAG_SELECT + 56) == 1) {
         CTaskLOD::activateLOD(0x50);
         CScnColiHandle* snd = getScnHandle();
         snd->clrSeenBit(0x50);
@@ -1309,7 +1309,7 @@ void InitCol6LodTables() {
     }
 
     for (u8 i = 0; i < 4; i++) {
-        u8 n = (u8)CtrlRemote_TouchBitByArg(i + 0x7FE);
+        u8 n = (u8)getGameFlag(i + FLAG_COL6_LEVEL);
         int base = (i + 1) * 10;
         for (u8 k = 1; k <= n; k++) {
             u8 v1 = (u8)(base + k);
@@ -1354,7 +1354,7 @@ void InitCol6LodTables() {
                 snd->clrSeenBit(0x58);
                 gm->mMpf.forwardMpfCallB(0x58);
             }
-            if (CtrlRemote_TouchBitByArg(0x20) >= 0x16E) {
+            if (getGameFlag(FLAG_SCENARIO) >= 0x16E) {
                 CTaskLOD::activateLOD(0x59);
                 snd = getScnHandle();
                 snd->clrSeenBit(0x59);
@@ -1520,7 +1520,7 @@ void InitCol6LodTables() {
         }
     }
 
-    u8 n2 = (u8)CtrlRemote_TouchBitByArg(0x802);
+    u8 n2 = (u8)getGameFlag(FLAG_COL6_TOTAL_LEVEL);
     for (u8 k = 1; k <= n2; k++) {
         u8 v = (u8)(k + 0x32);
         CTaskLOD::activateLOD(v);
@@ -1556,7 +1556,7 @@ int CheckViewAngle60(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c)
 
 u16 LookupRelateValue(int arg1, int arg2) {
     int flag = 0;
-    if (CtrlRemote_TouchBitByArg(0x20) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
@@ -1568,7 +1568,7 @@ u16 LookupRelateValue(int arg1, int arg2) {
         a += -0x6F;
         b += -0x6F;
         if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
-            result = CtrlRemote_TouchBitByArg(i + 0x28);
+            result = getGameFlag(i + FLAG_PC_RELATE);
             break;
         }
     }
@@ -1578,7 +1578,7 @@ u16 LookupRelateValue(int arg1, int arg2) {
 
 void AdjustRelateValue(int arg1, int arg2, s8 delta) {
     int flag = 0;
-    if (CtrlRemote_TouchBitByArg(0x20) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
@@ -1589,11 +1589,11 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
         a += -0x6F;
         b += -0x6F;
         if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
-            s16 v = CtrlRemote_TouchBitByArg(i + 0x28);
+            s16 v = getGameFlag(i + FLAG_PC_RELATE);
             v += delta;
             if (v < 0) v = 0;
             if (v > 0x1388) v = 0x1388;
-            CtrlRemote_SetSharedBit(i + 0x28, v);
+            setGameFlag(i + FLAG_PC_RELATE, v);
             break;
         }
     }
@@ -1602,7 +1602,7 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
 void FetchRelatePair(u8* out1, u8* out2, int idx) {
     int row = idx - 0x28;
     int flag = 0;
-    if (CtrlRemote_TouchBitByArg(0x20) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
@@ -1662,7 +1662,7 @@ int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
 }
 
 void RevealMinimapArea() {
-    if (CtrlRemote_TouchBitByArg(0x20) <= 4) return;
+    if (getGameFlag(FLAG_SCENARIO) <= 4) return;
     if ((gmGameFlags & 0x80) == 0) return;
     f32 alpha = 1.0f - gmScene->getFadeColor()->a;
     if (alpha < 1.0f) return;
@@ -1804,29 +1804,29 @@ f32 getAttackInterval(u32 pcId) {
 }
 
 void countPlayAward(u32 award) {
-    if (CtrlRemote_TouchBitByArg(0x20) <= 3) return;
+    if (getGameFlag(FLAG_SCENARIO) <= 3) return;
     // retail divides the param as SIGNED (mulhw + srawi + sign-adjust), so
     // cast to int before the modulo even though the ABI type is unsigned.
     u8 m = (u8)((int)award % 200);
     // bool temp: forces the retail neg/or/srwi. booleanize idiom for the
     // nonzero test (a plain != 0 would compile to cmpwi/bne)
-    bool busy = (CtrlRemote_TouchBitByArg(m + 0x312C) != 0);
+    bool busy = (getGameFlag(m + FLAG_AWARD) != 0);
     if (busy) return;
 
     // u16 arithmetic: the ++ keeps the value's upper bits "dirty" so every
     // use re-masks it (clrlwi) exactly like retail (call arg + each case body)
-    u16 n = (u16)CtrlRemote_TouchBitByArg(m + 0x40);
+    u16 n = (u16)getGameFlag(m + FLAG_AWARD_COUNT);
     n++;
-    CtrlRemote_SetSharedBit(m + 0x40, n);
+    setGameFlag(m + FLAG_AWARD_COUNT, n);
 
     int flag = 0;
     switch (m) {
     case 0:
-        if (CtrlRemote_TouchBitByArg(0x320) < 0xFE) break;
-        if (CtrlRemote_TouchBitByArg(0x321) < 0xFE) break;
-        if (CtrlRemote_TouchBitByArg(0x322) < 0xFE) break;
-        if (CtrlRemote_TouchBitByArg(0x323) < 0xFE) break;
-        if (CtrlRemote_TouchBitByArg(0x324) >= 0xFE) flag = 1;
+        if (getGameFlag(FLAG_QUEST + 256) < 0xFE) break;
+        if (getGameFlag(FLAG_QUEST + 257) < 0xFE) break;
+        if (getGameFlag(FLAG_QUEST + 258) < 0xFE) break;
+        if (getGameFlag(FLAG_QUEST + 259) < 0xFE) break;
+        if (getGameFlag(FLAG_QUEST + 260) >= 0xFE) flag = 1;
         break;
     case 0x79: if (n == 0x1) flag = 1; break;
     case 0x7A: if (n == 0xFA) flag = 1; break;
@@ -1851,7 +1851,7 @@ void countPlayAward(u32 award) {
         // and calls queueAward with the ORIGINAL m afterwards
         u8 i;
         for (i = 1; i <= 5; i++) {
-            if (CtrlRemote_TouchBitByArg(i + 0x21) < 0x1F40) return;
+            if (getGameFlag(i + FLAG_POPULAR) < 0x1F40) return;
         }
         flag = 1;
         break;
@@ -1885,7 +1885,7 @@ void TryRevealMapArea(u8 v) {
         u8 map = BdatGetU8Direct(fp, "mapID", i);
         if (map == v) {
             count++;
-            if (CtrlRemote_TouchBitByArg(i + 0x20C8) != 0) {
+            if (getGameFlag(i + FLAG_LANDMARK) != 0) {
                 good++;
             }
         }
@@ -2087,7 +2087,7 @@ int isSymbolMarkShown() {
 }
 
 int isGimmickMarkDone(u32 id) {
-    int v = (int)CtrlRemote_TouchBitByArg(id + 0x2CC8);
+    int v = (int)getGameFlag(id + FLAG_GIMMICK);
     return (v == 1) ? 1 : 0;
 }
 

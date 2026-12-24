@@ -9,20 +9,13 @@
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
-extern "C" {
 
-    extern void CtrlRemote_SetSharedBit(u32 destination, u32 value);
-
-
-}
-
-
-/// Script command: show the game-start tutorial (menu 1) once; bit 0x3340
+/// Script command: show the game-start tutorial (menu 1) once; FLAG_TUTORIAL_GAME_START
 /// records that it was shown. Waits while a tutorial is open.
 int gameStart(VMThread* pThread) {
-    if (CtrlRemote_TouchBitByArg(0x3340) == 0) {
+    if (getGameFlag(FLAG_TUTORIAL_GAME_START) == 0) {
         CUICfManager::queueTutorialMenu(1, 0, 0);
-        CtrlRemote_SetSharedBit(0x3340, 1);
+        setGameFlag(FLAG_TUTORIAL_GAME_START, 1);
     }
 
     if (CMenuTutorial::isCreated() != 0) {
@@ -35,9 +28,9 @@ int gameStart(VMThread* pThread) {
 /// Script command: show the item-vision tutorial (menu 0x3E) once; bit 0x337D
 /// records that it was shown. Waits while a tutorial is open.
 int itemVision(VMThread* pThread) {
-    if (CtrlRemote_TouchBitByArg(0x337D) == 0) {
+    if (getGameFlag(FLAG_TUTORIAL_ITEM_VISION) == 0) {
         CUICfManager::queueTutorialMenu(0x3E, 0, 0);
-        CtrlRemote_SetSharedBit(0x337D, 1);
+        setGameFlag(FLAG_TUTORIAL_ITEM_VISION, 1);
     }
 
     if (CMenuTutorial::isCreated() != 0) {

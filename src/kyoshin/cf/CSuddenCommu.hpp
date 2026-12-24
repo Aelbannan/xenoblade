@@ -30,7 +30,7 @@ namespace cf{
         /* 0x20 */ union {
             u32 field_20;
             // Voice-cue effect (bindIndexedEffect 0xC0). Accessing it through
-            // the typed pointer lets MWCC's alias analysis prove the mFieldB0
+            // the typed pointer lets MWCC's alias analysis prove the mListener
             // store cannot touch the sdata2 float pool (retail issue order).
             CfObjectEff* field_20p;
         };

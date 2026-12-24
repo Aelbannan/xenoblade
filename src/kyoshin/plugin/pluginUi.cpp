@@ -206,7 +206,7 @@ int setTrust(VMThread* pThread) {
 
     // Clamp the new trust value into [0, 5000]; remember the original delta.
     int saved = 0;
-    int cur = CtrlRemote_TouchBitByArg(arg3 + 0x28);
+    int cur = getGameFlag(arg3 + FLAG_PC_RELATE);
     int val = cur + arg4;
     if (val < 0) val = 0;
     if (val > 0x1388) {
@@ -215,7 +215,7 @@ int setTrust(VMThread* pThread) {
         if (arg4 < 0) arg4 = 0;
         val = 0x1388;
     }
-    CtrlRemote_SetSharedBit(arg3 + 0x28, val);
+    setGameFlag(arg3 + FLAG_PC_RELATE, val);
     if (saved != 0) arg4 = saved;
 
     if (arg4 != 0) {

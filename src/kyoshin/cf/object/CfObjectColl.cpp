@@ -289,7 +289,7 @@ void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
 int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1) {
     if (obj == NULL)
         return 0;
-    u32 flags = mFlags68;
+    u32 flags = mObjectFlags;
     // IBM bits 13/15 of the shared flag word.
     if (flags & 0x00040000)
         return 0;
@@ -641,16 +641,14 @@ void cf::CfObjectColl::packResIdWords(u32 a, u32 b) {
     field_0x9C = (a << 16) + b;
 }
 
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 void cf::CfObjectColl::setResIdReady(u32 value) {
     unsigned long v = field_0x9C;
-    CtrlRemote_SetSharedBit((v >> 16) + 0x20c8, value);
+    setGameFlag((v >> 16) + FLAG_LANDMARK, value);
 }
 
-// Sign test on a call through the u16 index at +0x9C (offset 0x20C8 table).
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 bool cf::CfObjectColl::testResIdReady() {
-    return CtrlRemote_TouchBitByArg((field_0x9C >> 16) + 0x20C8) != 0;
+    return getGameFlag((field_0x9C >> 16) + FLAG_LANDMARK) != 0;
 }
 
 void cf::CfObjectColl::storeResIdRaw(u32 val) { field_0x9C = val; }

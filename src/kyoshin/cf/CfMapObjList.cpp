@@ -235,7 +235,7 @@ void cf::CfMapObjList::syncRows() {
         if (entry == NULL && avail != 0) {
             spawnRow(row);
         } else if (entry != NULL && avail == 0) {
-            entry->mFlags68 |= 0x40;
+            entry->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             mObjects[row] = NULL;
             mStates[row] = 0;
         }

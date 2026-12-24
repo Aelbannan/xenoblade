@@ -157,7 +157,7 @@ extern "C" const void* gGimmickFallbackName[2];
 
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
-void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
+void CfGimmick_SetFlag(u32 id, u32 value);
 // Play a positional gimmick sound (falloff 30 / `distance`); returns the
 // sound handle.
 
@@ -188,7 +188,7 @@ void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flag
 int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
 cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
-int CfGimmick_CheckStateFlag2CC8(u16 flag);
-int CfGimmick_CheckStateFlag1D44(u16 flag);
+int CfGimmick_IsFlagSet(u16 flag);
+int CfGimmick_IsNamedDefeated(u16 flag);
 u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
 u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);

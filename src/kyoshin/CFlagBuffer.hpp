@@ -87,4 +87,4 @@ CFlagBuffer* UIWin_BuildFlagBufCanShow(int target);
 void UIWin_BuildFlagBufRec(int type, int value, int count);
 int UIWin_QueryPageFlag(s32 page);
 CFlagBuffer* UIWin_BuildFlagBuf(int target);
-int UIWin_PackHiLo(unsigned int arg0, int arg1);
+int getFlagInRange(unsigned int arg0, int arg1);

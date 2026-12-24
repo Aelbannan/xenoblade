@@ -16,7 +16,7 @@
 
 #include <string.h>
 
-// name-guess: per-slot setChildB59__ value used when a slot's release bit is
+// name-guess: per-slot setSignal value used when a slot's release bit is
 // processed (0: kill the effect instead).
 static const s8 sReleaseFade[44] = {
     0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -24,7 +24,7 @@ static const s8 sReleaseFade[44] = {
     1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1,
 };
 
-// name-guess: per-slot setChildB59__ value used when a loaded slot's effect
+// name-guess: per-slot setSignal value used when a loaded slot's effect
 // is restarted (0: detach the effect instead).
 static const s8 sRestartFade[44] = {
     0, 0, 0, 2, 2, 2, 2, 2, 2, 2,
@@ -125,16 +125,16 @@ void CCharEffect::setVisible(u32 enable) {
 void CCharEffect::detachAllSlots() {
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] != NULL) {
-            mEffects[i]->mFieldB0 = NULL;
-            mEffects[i]->mFlags68 |= 0x40;
+            mEffects[i]->mListener = NULL;
+            mEffects[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             mEffects[i] = NULL;
             mTargets[i] = NULL;
         }
     }
     for (u32 i = 0; i < 8; i++) {
         if (mExtraEffects[i] != NULL) {
-            mExtraEffects[i]->mFieldB0 = NULL;
-            mExtraEffects[i]->mFlags68 |= 0x40;
+            mExtraEffects[i]->mListener = NULL;
+            mExtraEffects[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             mExtraEffects[i] = NULL;
         }
     }
@@ -144,7 +144,7 @@ void CCharEffect::detachAllSlots() {
 // drops it from the slot tables; unless the effect is bound or the slot is
 // above 9, the slot is marked blocked.
 void CCharEffect::releaseEffect(CfObjectEff* eff) {
-    eff->mFieldB0 = NULL;
+    eff->mListener = NULL;
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] == eff) {
             u32 bit = 1u << i;
@@ -155,7 +155,7 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
             }
             mEffects[i] = NULL;
             mTargets[i] = NULL;
-            if (eff->mFieldB4 != 0) return;
+            if (eff->mIsCreated != 0) return;
             if (i > 9) return;
             *blocked |= bit;
             return;
@@ -243,8 +243,8 @@ void CCharEffect::releaseSlots0A10() {
             release = &mSlotBits[1].mRelease;
         }
         if (mEffects[idx] != NULL) {
-            mEffects[idx]->mFieldB0 = NULL;
-            mEffects[idx]->mFlags68 |= 0x40;
+            mEffects[idx]->mListener = NULL;
+            mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             mEffects[idx] = NULL;
         }
         mTargets[idx] = NULL;
@@ -263,8 +263,8 @@ void CCharEffect::releaseSlots0A10() {
 // Sets the colour alpha of every loaded effect's schedule.
 void CCharEffect::setSlotAlpha(f32 alpha) {
     for (u32 i = 0; i < 44; i++) {
-        if (mEffects[i] != NULL && mEffects[i]->mChildEff != NULL) {
-            mEffects[i]->mChildEff->mColor.a = alpha;
+        if (mEffects[i] != NULL && mEffects[i]->mSchedule != NULL) {
+            mEffects[i]->mSchedule->mColor.a = alpha;
         }
     }
 }
@@ -302,17 +302,17 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
         lock = 1;
     }
 
-    eff->bindPartnerO_(mManager, NULL);
-    eff->setEffLockFg_(lock);
+    eff->setCaster(mManager, NULL);
+    eff->setScaleLocked(lock);
 
     s8 action = sCharEffTypeAction[type];
     if (action == 1) {
-        eff->setChild34Sc_(&mManager->mModel->mScale);
+        eff->setScale(&mManager->mModel->mScale);
     } else if (action == 2) {
         eff->setObjScale(0.25f * mManager->mModel->mBoundRadius);
     }
 
-    eff->setChildF50G_(mManager->mModel->getLeafDist7B0());
+    eff->setPlaySpeed(mManager->mModel->getLeafDist7B0());
 }
 
 // Runs one slot's state machine: predicate -> request/release bits; a request
@@ -347,8 +347,8 @@ void CCharEffect::updateSlot(u32 idx) {
     if ((*request & bit) && mManager->mTarget[0] != NULL) {
         if (mEffects[idx] != NULL) {
             if (mEffectIds[idx] >= 0 && mLoadedIds[idx] != mEffectIds[idx]) {
-                mEffects[idx]->mFieldB0 = NULL;
-                mEffects[idx]->mFlags68 |= 0x40;
+                mEffects[idx]->mListener = NULL;
+                mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                 mEffects[idx] = NULL;
                 mTargets[idx] = NULL;
                 mLoadedIds[idx] = -1;
@@ -356,18 +356,18 @@ void CCharEffect::updateSlot(u32 idx) {
                 if (!(*active & bit)) {
                     s8 fade = sRestartFade[idx];
                     if (fade > 0) {
-                        mEffects[idx]->setChildB59__(fade);
+                        mEffects[idx]->setSignal(fade);
                         *active |= bit;
                     } else {
-                        mEffects[idx]->mFieldB0 = NULL;
-                        mEffects[idx]->mFlags68 |= 0x40;
+                        mEffects[idx]->mListener = NULL;
+                        mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                         mEffects[idx] = NULL;
                         mTargets[idx] = NULL;
                         mLoadedIds[idx] = -1;
                     }
                 }
                 if (mEffects[idx] != NULL && mTargets[idx] != NULL) {
-                    mEffects[idx]->setTargetObj_(mTargets[idx]);
+                    mEffects[idx]->setTargetObject(mTargets[idx]);
                 }
             }
         }
@@ -389,11 +389,11 @@ void CCharEffect::updateSlot(u32 idx) {
                 mEffects[idx] = eff;
                 *active |= bit;
                 applyEffect(eff, idx, mApplyFlags[idx]);
-                eff->setTargetObj_(mTargets[idx]);
+                eff->setTargetObject(mTargets[idx]);
                 eff->setActSpeed(mManager->getActSpeed());
-                eff->mFieldB0 = this;
-                if (mIntervals[idx] != 0 && eff->mChildEff != NULL) {
-                    eff->mChildEff->SetStepIntervals((f32)mIntervals[idx], 1.0f);
+                eff->mListener = this;
+                if (mIntervals[idx] != 0 && eff->mSchedule != NULL) {
+                    eff->mSchedule->SetStepIntervals((f32)mIntervals[idx], 1.0f);
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;
@@ -413,7 +413,7 @@ void CCharEffect::updateSlot(u32 idx) {
                         }
                         if (found != NULL) {
                             mTargets[idx] = found;
-                            eff->setTargetObj_(found);
+                            eff->setTargetObject(found);
                         }
                     }
                 }
@@ -426,8 +426,8 @@ void CCharEffect::updateSlot(u32 idx) {
         if (mEffects[idx] != NULL && (*active & bit)) {
             s8 fade = sReleaseFade[idx];
             if (fade > 0) {
-                mEffects[idx]->mFieldB0 = NULL;
-                mEffects[idx]->setChildB59__(fade);
+                mEffects[idx]->mListener = NULL;
+                mEffects[idx]->setSignal(fade);
                 mEffects[idx] = NULL;
                 *active &= ~bit;
             } else {
@@ -439,8 +439,8 @@ void CCharEffect::updateSlot(u32 idx) {
 
     if (*kill & bit) {
         if (mEffects[idx] != NULL) {
-            mEffects[idx]->mFieldB0 = NULL;
-            mEffects[idx]->mFlags68 |= 0x40;
+            mEffects[idx]->mListener = NULL;
+            mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             mEffects[idx] = NULL;
             mTargets[idx] = NULL;
             mLoadedIds[idx] = -1;
@@ -458,13 +458,13 @@ void CCharEffect::detachBySubId(CScnItemModel* model) {
     for (u32 i = 0; i < 44; i++, slot++) {
         CfObjectEff* eff = slot[1];
         if (eff != NULL) {
-            CSchedule* sched = eff->mChildEff;
+            CSchedule* sched = eff->mSchedule;
             if (sched != NULL) {
                 act = sched->field_0x14;
                 if (act == model->getEffectActOwner()) {
-                    slot[1]->mFieldB0 = NULL;
-                    slot[1]->mChildEff->field_0x14 = NULL;
-                    slot[1]->mFlags68 |= 0x40;
+                    slot[1]->mListener = NULL;
+                    slot[1]->mSchedule->field_0x14 = NULL;
+                    slot[1]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                     slot[1] = NULL;
                 }
             }

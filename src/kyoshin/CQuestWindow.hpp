@@ -137,10 +137,6 @@ struct CTagProcessor;
 // cf::CfGameManager::getCfPadData is declared in CfGameManager.hpp.
 // cf::CfGameManager::getPlayer is declared in CfGameManager.hpp.
 
-// C-ABI UI / misc imports used by Term, closeQuestWindow, handleQuestInput.
-
-void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
-
 
 
 // CUICfManager font helpers (OnFileEvent binds the font and rebuilds the

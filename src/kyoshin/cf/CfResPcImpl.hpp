@@ -105,7 +105,7 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
-int CfRes_tryRefreshSlot16C(int a, int b);
+int CfRes_tryLoadMapObj(int a, int b);
 
 // C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
@@ -127,7 +127,7 @@ extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSe
 // CfTFile.cpp / CfRes.cpp / CfScript.cpp / CfCamEvent_1.cpp / the model
 // layer). extern "C" keeps the call-site relocs at the plain retail names.
 void CfRes_runUpdatePipeline();
-int CfRes_tryRefreshByBits(int a, int b);
+int CfRes_tryLoadSe(int a, int b);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 

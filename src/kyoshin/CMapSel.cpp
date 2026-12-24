@@ -54,7 +54,7 @@ CMapSel::CMapSel()
         for (int j = 1; j <= mapCount; j++) {
             u8 id = BdatGetU8Direct(mapTable, "mapID", j);
             if (id == mapId) {
-                if (CtrlRemote_TouchBitByArg(j + 0x20c8) != 0) {
+                if (getGameFlag(j + FLAG_LANDMARK) != 0) {
                     mGrid[mCount++] = mapId;
                     break;
                 }

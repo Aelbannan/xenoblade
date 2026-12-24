@@ -57,7 +57,7 @@ void TalkListEntryArray::Build() {
 
     // Pass A: collect IDs of characters that have a talk flag set.
     for (u16 c = 1; (u32)c <= (u32)charCount; c++) {
-        if (CtrlRemote_TouchBitByArg((u32)(c + 0x3440)) != 0)
+        if (getGameFlag((u32)(c + FLAG_KIZUNA_TALK)) != 0)
             collect[ccount++] = c;
     }
 
@@ -65,15 +65,15 @@ void TalkListEntryArray::Build() {
     for (u16 k = 0; (u32)k < (u32)ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) != 0) continue;
+        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
 
         u16 a = BdatGetU16Direct(fp, "flag", id);
-        if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
+        if ((u32)a > getGameFlag(FLAG_SCENARIO)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
         } else if ((u32)v >= 0x113) {
@@ -97,15 +97,15 @@ void TalkListEntryArray::Build() {
     for (u16 k = 0; (u32)k < (u32)ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) != 0) continue;
+        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
 
         u16 a = BdatGetU16Direct(fp, "flag", id);
-        if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
+        if ((u32)a > getGameFlag(FLAG_SCENARIO)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
         } else if ((u32)v >= 0x113) {
@@ -129,11 +129,11 @@ void TalkListEntryArray::Build() {
     for (u16 k = 0; (u32)k < (u32)ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) != 0) continue;
+        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
 
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
         }
@@ -153,13 +153,13 @@ void TalkListEntryArray::Build() {
     for (u16 k = 0; (u32)k < (u32)ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) == 0) continue;
+        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) == 0) continue;
 
         char* name0 = BdatGetPtrDirect(fp, "title", id);
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
         if ((u32)v >= 0x113) {
             if ((u32)m1 == 3) m1 = 8;
             if ((u32)m2 == 3) m2 = 8;

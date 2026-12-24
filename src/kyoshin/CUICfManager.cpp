@@ -634,8 +634,8 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
 
     switch (id) {
     // Quest state.
-    case 0x221 ... 0x607: {
-        int row = id - 0x220;
+    case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
+        int row = id - FLAG_QUEST;
         sQuestBdatRowOffset = row;
         if (a1 < 0xfe || a1 > 0xff) return;
         const void* table = gQuestBdatTables[getQuestMapId(row)];
@@ -658,10 +658,10 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         break;
     }
     // Play award earned.
-    case 0x312c ... 0x31f3: {
+    case FLAG_AWARD ... FLAG_AWARD + 199: {
         if (a1 == 0) return;
         if (a2 != 0) return;
-        u8 no = id - 0x312c;
+        u8 no = id - FLAG_AWARD;
         u8 award = no != 0 ? no : 200;
         setLastPlayAward(award);
         if (CUICfManager::spInstance != NULL) {
@@ -679,7 +679,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         }
         break;
     }
-    case 0x7fc ... 0x804:
+    case FLAG_COL6_POINTS ... FLAG_COL6_BATTLE:
         switch (id - 0x7fc) {
         case 0:
             if (a1 == 100) {
@@ -710,7 +710,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
             }
         }
         break;
-    case 0x609 ... 0x797:
+    case FLAG_RELATE + 1 ... FLAG_RELATE + 399:
         if (a2 == 0 && a1 > 0) {
             countPlayAward(0x9f);
             countPlayAward(0xa0);
@@ -748,7 +748,7 @@ CMainMenu* CUICfManager::queueMainMenu() {
     int st = CUICfManager::spInstance->checkMenuOpenGate();
     if (st != 0) {
         if ((gmGameFlags & 0x40000000u) == 0) {
-            if (CtrlRemote_TouchBitByArg(0x20) > 4 && st == 2) {
+            if (getGameFlag(FLAG_SCENARIO) > 4 && st == 2) {
                 playUISound(5);
             }
         }
@@ -1341,7 +1341,7 @@ void CUICfManager::setKeepRequestOrder(u8 value) {
 // Whether a menu may open: 0 yes, 1 no, 2 no and the caller plays the refusal sound.
 int CUICfManager::checkMenuOpenGate() {
     if (cf::CfGameManager::isSceneActive() != 0) return 1;
-    if (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) <= 4) return 1;
+    if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) <= 4) return 1;
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 2;
     {
         // Somebody of the party has to be on the field.
@@ -1363,7 +1363,7 @@ int CUICfManager::checkMenuOpenGate() {
         }
     }
     if ((gmGameFlags & 0x200) != 0) return 1;
-    bool locked = !CtrlRemote_TouchBitByArg(0x334b);
+    bool locked = !getGameFlag(FLAG_TUTORIAL_MENU);
     if (locked) return 1;
     if (CMenuTutorial::isCreated() != 0) return 1;
     if (CMenuQuestLog::isCreated() != 0) return 1;

@@ -47,7 +47,7 @@ void CfResTboxImpl::load() {
     if (!ok) return;
     mState = mState + 1;
     mtl::MemManager::setMemInitFlag(false);
-    if ((mObject->mLoadFlags & 0x20) && mObject->mModel == 0) {
+    if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == 0) {
         u32 handle1 = getResId(1);
         mObject->mModelData = CfRes_findEntryById(entry, handle1);
         mObject->mModelData =
@@ -57,7 +57,7 @@ void CfResTboxImpl::load() {
         mObject->setModel(obj);
         mObject->setObjScale(anim);
     }
-    if (mObject->mLoadFlags & 0x10) {
+    if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         ((ml::FixStr<64>*)buf64)->mString[0] = 0;
         ((ml::FixStr<64>*)buf64)->mLength = 0;
         if (mObject->mMotion == 0) {

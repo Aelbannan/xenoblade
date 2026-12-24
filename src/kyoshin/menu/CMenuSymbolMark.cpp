@@ -143,7 +143,7 @@ public:
         if (hidden) {
             return;
         }
-        if (CtrlRemote_TouchBitByArg(0x20) <= 4) {
+        if (getGameFlag(FLAG_SCENARIO) <= 4) {
             return;
         }
         if (isMenuEnabled() == 0) {
@@ -422,7 +422,7 @@ int CSymbolMarkLayout::isNew() {
         }
         u16 end = getFirstQuestId((u16)(rank + 1));
         for (u16 id = start; id < end; id++) {
-            u32 kind = (u8)CtrlRemote_TouchBitByArg(id + 0x220);
+            u32 kind = (u8)getGameFlag(id + FLAG_QUEST);
             if ((kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) != 0 &&
                 BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == 1) {
                 return 1;
@@ -642,7 +642,7 @@ void CMenuSymbolMark::Move() {
         mTimer = 0.0f;
         clearEntries();
         SymMark_AddTouchMark();
-        bool mapIconsOff = CtrlRemote_TouchBitByArg(0x3354) == 0;
+        bool mapIconsOff = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
         if (!mapIconsOff) {
             addMapIconMarks();
         }
@@ -872,11 +872,11 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
     }
 }
 
-// The current touch-mark target of this map (scmarkerlist row = touch bit 0x20).
+// The current touch-mark target of this map (scmarkerlist row = FLAG_SCENARIO).
 void CMenuSymbolMark::SymMark_AddTouchMark() {
     mRenderItem->clearTarget();
 
-    int row = CtrlRemote_TouchBitByArg(0x20);
+    int row = getGameFlag(FLAG_SCENARIO);
     if (row <= 0) {
         return;
     }
@@ -1027,7 +1027,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             quest = BdatGetU16Direct(fp, "relate_no", row);
             if (quest != 0) {
                 isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == 1;
-                if ((u8)CtrlRemote_TouchBitByArg(quest + 0x220) == 0) {
+                if ((u8)getGameFlag(quest + FLAG_QUEST) == 0) {
                     isRelateNew = true;
                 }
             }
@@ -1130,7 +1130,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (isNewMark(row)) {
                 BdatHeader* popFP = getFP("FLD_valpoplist");
                 BdatGetU16Direct(popFP, "itm1ID", marker);
-                if (CtrlRemote_TouchBitByArg(marker + 0x2B9C) == 0) {
+                if (getGameFlag(marker + FLAG_VAL_POP) == 0) {
                     nw4r::math::VEC3 rec;
                     rec.x = BdatGetS16Direct(popFP, "posX", marker);
                     rec.y = BdatGetS16Direct(popFP, "posY", marker);

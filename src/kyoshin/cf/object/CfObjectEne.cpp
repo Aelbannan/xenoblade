@@ -284,7 +284,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     loadArtsSet();
     this->initEnemyBdatParams();
     if (this->mActorFlags & 0x80000) {
-        this->mFlags68 |= 0x20000000;
+        this->mObjectFlags |= 0x20000000;
     }
     // retail calls the getter twice (test + argument)
     if (getUnk80664658() != 0) {

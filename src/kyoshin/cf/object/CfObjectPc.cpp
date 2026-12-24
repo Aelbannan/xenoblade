@@ -93,7 +93,7 @@ int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     // Retail tests this with a record-form mask keeping only bit 0 (msb):
     // source shape (x & 0x80000000).
     if (!(mKindFlags & 0x80000000)) {
-        mLoadFlags |= 1;
+        mLoadFlags |= LOAD_REQUEST;
     }
     this->setVisible(1);
     (*(&static_cast<cf::CfObjectMove&>(*this))).setShadowVisible(1);

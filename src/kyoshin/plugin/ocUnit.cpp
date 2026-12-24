@@ -11,7 +11,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/plugin/ocUnit.hpp"
-#include "kyoshin/cf/object/CfObjectEff.hpp"  // bindPartnerO_/setTargetObj_ (real owners)
+#include "kyoshin/cf/object/CfObjectEff.hpp"  // setCaster/setTargetObject (real owners)
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -131,7 +131,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     } else {
         oc = ArtsSelect_Insert(ArtsSelect_GetContainer(), found);
     }
-    found->mFlags68 |= 0x40000000;
+    found->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = 9;
     retVal.unk2 = unk;
@@ -1204,9 +1204,9 @@ int setDyRstOff(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (obj) {
         if (enable) {
-            obj->mFlags68 |= 0x8000;
+            obj->mObjectFlags |= cf::CfObject::OBJ_DYNAMICS_RESET_OFF;
         } else {
-            obj->mFlags68 &= ~0x8000;
+            obj->mObjectFlags &= ~cf::CfObject::OBJ_DYNAMICS_RESET_OFF;
         }
         CScnItemModelNw4r* model = ((cf::CfObjectModel*)obj)->mModel;
         if (model) {
@@ -1347,7 +1347,7 @@ int obj(VMThread* pThread, int handle, int retType) {
         return 0;
     }
     u32 ctx = ArtsSelect_Insert(ArtsSelect_GetContainer(), obj);
-    obj->mFlags68 |= 0x40000000;
+    obj->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = 9;
     retVal.unk2 = (u16)retType;
@@ -1448,7 +1448,7 @@ int point(VMThread* pThread, int handle, int retType) {
     // Retail chains these: the ctx flowing into the retval is the return
     // value of ArtsSelect_Insert (kept in r3 across the call).
     u32 ctx = ArtsSelect_Insert(ArtsSelect_GetContainer(), result);
-    result->mFlags68 |= 0x40000000;
+    result->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     u8 type = 9;
     VMArg retVal;
     retVal.type = type;
@@ -1550,7 +1550,7 @@ int effect(VMThread* pThread, int handle, int retType) {
     // Retail chains these: the ctx flowing into the retval is the return
     // value of ArtsSelect_Insert (kept in r3 across the call).
     u32 ctx = ArtsSelect_Insert(ArtsSelect_GetContainer(), result);
-    result->mFlags68 |= 0x40000000;
+    result->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = 9;
     retVal.unk2 = (u16)retType;
@@ -1597,7 +1597,7 @@ int signal(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectEff* obj = (cf::CfObjectEff*)ArtsSelect_Lookup(ctx, handle);
-    obj->setChildB59__((s8)value);
+    obj->setSignal((s8)value);
     return 0;
 }
 
@@ -1618,7 +1618,7 @@ int setCas(VMThread* pThread, int handle) {
         ctx = ArtsSelect_GetContainer();
         target = ArtsSelect_Lookup(ctx, targetOC->value.uintVal);
     }
-    ((cf::CfObjectEff*)obj)->bindPartnerO_(static_cast<cf::CfObjectModel*>(target), NULL);
+    ((cf::CfObjectEff*)obj)->setCaster(static_cast<cf::CfObjectModel*>(target), NULL);
     return 0;
 }
 
@@ -1652,7 +1652,7 @@ int setWeaponCas(VMThread* pThread, int handle) {
             }
         }
     }
-    ((cf::CfObjectEff*)obj)->bindPartnerO_((cf::CfObjectModel*)parent, child);
+    ((cf::CfObjectEff*)obj)->setCaster((cf::CfObjectModel*)parent, child);
     return 0;
 }
 
@@ -1673,7 +1673,7 @@ int setTgt(VMThread* pThread, int handle) {
         ctx = ArtsSelect_GetContainer();
         target = ArtsSelect_Lookup(ctx, targetOC->value.uintVal);
     }
-    ((cf::CfObjectEff*)obj)->setTargetObj_(static_cast<cf::CfObjectModel*>(target));
+    ((cf::CfObjectEff*)obj)->setTargetObject(static_cast<cf::CfObjectModel*>(target));
     return 0;
 }
 
@@ -1720,7 +1720,7 @@ int attr(VMThread* pThread, int handle, int retType) {
     }
     ctx = ArtsSelect_GetContainer();
     u32 entry = ArtsSelect_Insert(ctx, battleMgr);
-    battleMgr->mFlags68 |= 0x40000000;
+    battleMgr->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     u8 type = 9;
     VMArg retVal;
     retVal.type = type;

@@ -142,7 +142,7 @@ namespace cf { class CfObjectMove; }
 cf::CfObjectMove* getMoveObject(cf::CfObject* object);
 
 // Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
-inline u32 cf::CfObjectModel::isWeaponVisible() { return (this->mFlags68 >> 21) & 0x1u; }
+inline u32 cf::CfObjectModel::isWeaponVisible() { return (this->mObjectFlags >> 21) & 0x1u; }
 inline cf::CfObjectModel* cf::CfObjectModel::getLookAtObject() { return this->mLookAtObject; }
 inline float cf::CfObjectModel::getRangeAlpha() { return this->mRangeAlpha; }
 inline float cf::CfObjectModel::getCameraAlpha() { return this->mCameraAlpha; }

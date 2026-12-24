@@ -14,7 +14,7 @@ struct CFlagOffsets {
 
 // Save flag that holds a quest's state, or -1.
 static inline int getQuestFlag(int quest) {
-    return quest < 1000 ? quest + 0x220 : -1;
+    return quest < 1000 ? quest + FLAG_QUEST : -1;
 }
 
 // First quest id of each quest-journal table.
@@ -44,9 +44,9 @@ CFlagBuffer sWindowFlagBuffer;
 // Forget a quest: clear its state and the progress of its conditions.
 void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
     u16 page = flagBuf->mQuestId;
-    int idx = ((s32)page < 1000) ? page + 544 : -1;
+    int idx = ((s32)page < 1000) ? page + FLAG_QUEST : -1;
     if (idx != -1) {
-        CtrlRemote_SetSharedBit(idx, 0);
+        setGameFlag(idx, 0);
         memset(flagBuf->mItemByteTable, 0, 8);
     }
 }
@@ -58,7 +58,7 @@ void CFlagBuffer::reset() {
     if (id == -1) {
         return;
     }
-    CtrlRemote_SetSharedBit(id, 1);
+    setGameFlag(id, 1);
     memset(mItemByteTable, 0, 8);
 
     int v68 = mNextQuestId1;
@@ -67,7 +67,7 @@ void CFlagBuffer::reset() {
         if (id == -1) {
             return;
         }
-        CtrlRemote_SetSharedBit(id, 0xC8);
+        setGameFlag(id, 0xC8);
     }
 
     int v6A = mNextQuestId2;
@@ -76,7 +76,7 @@ void CFlagBuffer::reset() {
         if (id == -1) {
             return;
         }
-        CtrlRemote_SetSharedBit(id, 0xC8);
+        setGameFlag(id, 0xC8);
     }
 }
 
@@ -90,10 +90,10 @@ void CFlagBuffer::commit() {
         return;
     }
     if (mFlagMemoryState == 0xFC) {
-        CtrlRemote_SetSharedBit(id, 0xFE);
+        setGameFlag(id, 0xFE);
         mFlagMemoryState = 0xFE;
     } else if (mFlagMemoryState == 0xFD) {
-        CtrlRemote_SetSharedBit(id, 0xFF);
+        setGameFlag(id, 0xFF);
         mFlagMemoryState = 0xFF;
     }
 }
@@ -111,7 +111,7 @@ int CFlagBuffer::canShow() {
     if (id == -1) {
         return 0;
     }
-    int res = (int)CtrlRemote_TouchBitByArg((u32)id);
+    int res = (int)getGameFlag((u32)id);
     if (res == 1) {
         return 0;
     }
@@ -132,7 +132,7 @@ int CFlagBuffer::canShow() {
         mRelateFlag == 0) {
         return 0;
     }
-    if (v58 != 0 && (int)CtrlRemote_TouchBitByArg(0x20) < mScenarioFlag) {
+    if (v58 != 0 && (int)getGameFlag(FLAG_SCENARIO) < mScenarioFlag) {
         return 0;
     }
 
@@ -142,7 +142,7 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        int res = (int)CtrlRemote_TouchBitByArg((u32)id);
+        int res = (int)getGameFlag((u32)id);
         if (res != 0xFE && res != 0xFF) {
             return 0;
         }
@@ -152,12 +152,12 @@ int CFlagBuffer::canShow() {
     if (v5c != 0) {
         id = -1;
         if (v5c < 7) {
-            id = v5c + 0x21;
+            id = v5c + FLAG_POPULAR;
         }
         if (id == -1) {
             return 0;
         }
-        int res = (int)CtrlRemote_TouchBitByArg((u32)id);
+        int res = (int)getGameFlag((u32)id);
         if (res < (int)mReqFamous) {
             return 0;
         }
@@ -174,12 +174,12 @@ int CFlagBuffer::canShow() {
                                           v60);
         id = -1;
         if ((int)colA.h < 0x12C) {
-            id = colA.h + 0xA20;
+            id = colA.h + FLAG_NPC_MEET;
         }
         if (id == -1) {
             return 0;
         }
-        if ((int)CtrlRemote_TouchBitByArg((u32)id) == 0) {
+        if ((int)getGameFlag((u32)id) == 0) {
             return 0;
         }
     }
@@ -190,12 +190,12 @@ int CFlagBuffer::canShow() {
                                           v62);
         id = -1;
         if ((int)colB.h < 0x12C) {
-            id = colB.h + 0xA20;
+            id = colB.h + FLAG_NPC_MEET;
         }
         if (id == -1) {
             return 0;
         }
-        if ((int)CtrlRemote_TouchBitByArg((u32)id) == 0) {
+        if ((int)getGameFlag((u32)id) == 0) {
             return 0;
         }
     }
@@ -204,12 +204,12 @@ int CFlagBuffer::canShow() {
     if (v64 != 0) {
         id = -1;
         if (v64 < 0x190) {
-            id = v64 + 0x608;
+            id = v64 + FLAG_RELATE;
         }
         if (id == -1) {
             return 0;
         }
-        int res = (int)CtrlRemote_TouchBitByArg((u32)id);
+        int res = (int)getGameFlag((u32)id);
         if (res != (int)mReqRelate) {
             return 0;
         }
@@ -554,7 +554,7 @@ void CFlagBuffer::load(BdatHeader* table, int row) {
         mItemRows[1].mPopulated = 1;
     }
 
-    mFlagMemoryState = CtrlRemote_TouchBitByArg(row < 0x3E8 ? row + 0x220 : -1);
+    mFlagMemoryState = getGameFlag(row < 0x3E8 ? row + FLAG_QUEST : -1);
     mItemByteTable = CtrlObjectParam_GetItemSlotEntry(mQuestId);
     mActiveFlag &= ~1;
 }
@@ -619,7 +619,7 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
         if (flagId == -1) {
             return 0;
         }
-        u32 res = CtrlRemote_TouchBitByArg((u32)flagId);
+        u32 res = getGameFlag((u32)flagId);
         return res - 0xFE <= 1;
     }
     return mItemByteTable[route][index] >= row->mEntryLimits[index];
@@ -643,7 +643,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
             if (flag == -1) {
                 return NULL;
             }
-            int state = CtrlRemote_TouchBitByArg(flag);
+            int state = getGameFlag(flag);
             sWindowFlagBuffer.mFlagMemoryState = state;
             if (state == 1) return &sWindowFlagBuffer;
             if (state == 2) return &sWindowFlagBuffer;
@@ -694,7 +694,7 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
                 if (flag == -1) {
                     return;
                 }
-                switch (CtrlRemote_TouchBitByArg(flag)) {
+                switch (getGameFlag(flag)) {
                 case 1:
                 case 0x6F:
                 case 0x70:
@@ -709,24 +709,24 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
                     if (sWindowFlagBuffer.updateItemAvail(type, value, count, 0) != 0) {
                         if (sWindowFlagBuffer.mItemRows[sWindowFlagBuffer.getActiveRow()].mFlagTableEnabled == 0 &&
                             sWindowFlagBuffer.mNoReport == 0) {
-                            CtrlRemote_SetSharedBit(flag, sWindowFlagBuffer.mFlagMemoryState);
+                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
                             changed = true;
                         } else if (type != QUEST_GOAL_TALK && type != QUEST_GOAL_TALK_ENEMY &&
                                    sWindowFlagBuffer.mItemRows[sWindowFlagBuffer.getActiveRow()].mFlagTableEnabled != 0) {
-                            CtrlRemote_SetSharedBit(flag, sWindowFlagBuffer.mFlagMemoryState);
+                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
                             changed = true;
                         } else {
-                            sWindowFlagBuffer.mFlagMemoryState = CtrlRemote_TouchBitByArg(flag);
+                            sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
                         }
                     } else {
-                        sWindowFlagBuffer.mFlagMemoryState = CtrlRemote_TouchBitByArg(flag);
+                        sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
                     }
                     if (type == QUEST_GOAL_TALK || type == QUEST_GOAL_TALK_ENEMY) {
                         if (sWindowFlagBuffer.updateItemAvail(QUEST_GOAL_ITEM, 0, 3, value) != 0) {
-                            CtrlRemote_SetSharedBit(flag, sWindowFlagBuffer.mFlagMemoryState);
+                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
                             changed = true;
                         } else {
-                            sWindowFlagBuffer.mFlagMemoryState = CtrlRemote_TouchBitByArg(flag);
+                            sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
                         }
                     }
                     if (sWindowFlagBuffer.mFlagMemoryState == 0xFE || sWindowFlagBuffer.mFlagMemoryState == 0xFF) {
@@ -751,7 +751,7 @@ int UIWin_QueryPageFlag(s32 page) {
     if (id == -1) {
         return 0;
     }
-    u32 res = CtrlRemote_TouchBitByArg((u32)id);
+    u32 res = getGameFlag((u32)id);
     return ((res - 0xFE) <= 1);
 }
 
@@ -775,7 +775,7 @@ CFlagBuffer* UIWin_BuildFlagBuf(int target) {
 }
 
 // The arg1-th id of a range packed as first id (high half) and count (low half), or -1.
-int UIWin_PackHiLo(unsigned int arg0, int arg1) {
+int getFlagInRange(unsigned int arg0, int arg1) {
     unsigned int low = arg0 & 0xffff;
     unsigned int high = arg0 >> 16;
     if (arg1 >= (int)low) return -1;

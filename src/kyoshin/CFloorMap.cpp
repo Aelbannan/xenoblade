@@ -529,7 +529,7 @@ static inline bool IsLandmarkInScenario(const void* fp, u16 row) {
         return true;
     u16 left = BdatGetU16Direct(fp, "S_FLG_MIN1", row);
     u16 right = BdatGetU16Direct(fp, "S_FLG_MAX1", row);
-    u16 scenario = CtrlRemote_TouchBitByArg(0x20);
+    u16 scenario = getGameFlag(FLAG_SCENARIO);
     return left <= scenario && scenario <= right;
 }
 
@@ -556,7 +556,7 @@ void CFloorMapCursor::RebuildMarkers() {
 
     u16 n = 0;
     for (u16 i = 1; i <= count; i++) {
-        if (CtrlRemote_TouchBitByArg(0x20C8 + i) == 0) continue;
+        if (getGameFlag(FLAG_LANDMARK + i) == 0) continue;
         u8 mapId = BdatGetU8Direct(fp, "mapID", i);
         if (mapId != sCurrentMapId) continue;
         if (BdatGetU8Direct(fp, "category", i) == 2) continue;
@@ -626,7 +626,7 @@ void CFloorMapCursor::RefreshCursorRows() {
             CFloorMapMarkerEntry* rec = &floor->mRows[row];
             LayoutSetTextBoxFmtValue(mData, buf, rec->name, 0);
             u32 color = -1;
-            if (rec->flag != 0 || CtrlRemote_TouchBitByArg(0x3212) != 0)
+            if (rec->flag != 0 || getGameFlag(0x3212) != 0)
                 color = 0xC85050FF;
             PaneSetVtxColorByName(mData, buf, color);
         }
@@ -697,7 +697,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
 
     // One area label per discovered area landmark of this map.
     for (u16 i = 1; i <= count; i++) {
-        if (CtrlRemote_TouchBitByArg(i + 0x20C8) == 0)
+        if (getGameFlag(i + FLAG_LANDMARK) == 0)
             continue;
         u8 mapId = BdatGetU8Direct(fp, "mapID", i);
         if (mapId != sCurrentMapId)
@@ -715,7 +715,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
 
         // Dimmed label while the area's scenario range is not reached yet.
         u32 color = 0xFFFFFFFF;
-        if (IsLandmarkInScenario(fp, i) || CtrlRemote_TouchBitByArg(0x3212) != 0)
+        if (IsLandmarkInScenario(fp, i) || getGameFlag(0x3212) != 0)
             color = 0xC85050FF;
         PaneSetVtxColorByName(e->layout, "txt_area01", color);
 
@@ -914,7 +914,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     BdatHeader* fp = getFP("landmarklist");
     u8 mapId = BdatGetU8Direct(fp, "mapID", idx);
     if (mapId != sCurrentMapId) return;
-    if (CtrlRemote_TouchBitByArg(idx + 0x20C8) == 0) return;
+    if (getGameFlag(idx + FLAG_LANDMARK) == 0) return;
 
     bdatGetPosXYZ(tmp, idx);
     pos = tmp;
@@ -1093,24 +1093,24 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
         u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
         u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
+        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
+        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
+        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
 
         u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
+        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1170,24 +1170,24 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
         u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
         u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
+        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
+        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
+        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
 
         u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
+        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1247,24 +1247,24 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
         u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
         u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
+        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
+        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
+        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
 
         u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
+        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1326,24 +1326,24 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
         u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
         u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (CtrlRemote_TouchBitByArg((u32)c1 + 0x7FC) < c2) continue;
+        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (CtrlRemote_TouchBitByArg((u32)c3 + 0x7FC) < c4) continue;
+        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && CtrlRemote_TouchBitByArg((u32)v365 + 0x2578) == 0) continue;
+        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
 
         u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && CtrlRemote_TouchBitByArg((u32)(u16)v373 + 0x220) != 0xFE) continue;
+        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1416,7 +1416,7 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
         u16 land = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", npc);
-        if (CtrlRemote_TouchBitByArg(land + 0x20C8) == 0) continue;
+        if (getGameFlag(land + FLAG_LANDMARK) == 0) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1512,7 +1512,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", rowId);
             u8 mapId = BdatGetU8Direct(fp2, "mapID", id2);
             if (mapId != world) break;
-            if (CtrlRemote_TouchBitByArg(id2 + 0x20C8) == 0) break;
+            if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
 
             if (IsLandmarkInScenario(fp2, id2)) break;
 
@@ -1562,7 +1562,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             // casts into a scratch vector.
             BdatHeader* fp2 = getFP("FLD_valpoplist");
             BdatGetU16Direct(fp2, "itm1ID", rowId);
-            if (CtrlRemote_TouchBitByArg(rowId + 0x2B9C) != 0) break;
+            if (getGameFlag(rowId + FLAG_VAL_POP) != 0) break;
             getValPopPos(foundPos, fp2, rowId);
             placed = 1;
             sprintf(buf, "pic_val%d", i + 1);
@@ -1630,7 +1630,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 // row whose height exceeds the object's y) must equal the current map row, and
 // the projected position is appended under the formatted marker pane name.
 void CFloorMapMarkerLayout::PlaceLandmarks() {
-    bool off = CtrlRemote_TouchBitByArg(0x3354) == 0;
+    bool off = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
     if (off) return;
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
@@ -1687,7 +1687,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     u8 worldId = gCurFldMapRow;
     if (worldId != sCurrentMapId) return;
 
-    u32 rnd = CtrlRemote_TouchBitByArg(0x20);
+    u32 rnd = getGameFlag(FLAG_SCENARIO);
     if ((s32)rnd <= 0) return;
     u8 map = BdatGetU8ByTableKey("scmarkerlist", "map", rnd);
     if (map != worldId) return;
@@ -1771,7 +1771,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;
-                if (CtrlRemote_TouchBitByArg(id2 + 0x20C8) == 0) break;
+                if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
 
                 if (IsLandmarkInScenario(fp, id2)) break;
 
@@ -1797,7 +1797,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;
-                if (CtrlRemote_TouchBitByArg(id2 + 0x20C8) == 0) break;
+                if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
 
                 if (IsLandmarkInScenario(fp, id2)) break;
 
@@ -1982,13 +1982,13 @@ void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
-            pane->SetVisible(CtrlRemote_TouchBitByArg(0x20) < 0x166);
+            pane->SetVisible(getGameFlag(FLAG_SCENARIO) < 0x166);
         }
     } else if (arg5 == 5) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
-            pane->SetVisible(CtrlRemote_TouchBitByArg(0x20) >= 0x171);
+            pane->SetVisible(getGameFlag(FLAG_SCENARIO) >= 0x171);
         }
     }
 }
@@ -2048,9 +2048,9 @@ static inline u16 GetFloorMapTplId(u8 row) {
     u8 val = BdatGetU8Direct(spFloorDataTable, "val1", row);
 
     int mode;
-    if (sflag != 0 && CtrlRemote_TouchBitByArg(0x20) >= sflag) {
+    if (sflag != 0 && getGameFlag(FLAG_SCENARIO) >= sflag) {
         if (qflag != 0) {
-            if (CtrlRemote_TouchBitByArg((u32)qflag + 0x220) >= val) {
+            if (getGameFlag((u32)qflag + FLAG_QUEST) >= val) {
                 mode = 2;
             } else {
                 mode = 1;
@@ -2059,7 +2059,7 @@ static inline u16 GetFloorMapTplId(u8 row) {
             mode = 1;
         }
     } else {
-        if (qflag != 0 && CtrlRemote_TouchBitByArg((u32)qflag + 0x220) >= val) {
+        if (qflag != 0 && getGameFlag((u32)qflag + FLAG_QUEST) >= val) {
             mode = 1;
         } else {
             mode = 0;
@@ -2814,13 +2814,13 @@ void CFloorMap::OpenRowWindow() {
         // shorter one.
         u16 nameIdx = 0x16;
         if (sCurrentMapId == 0xD) {
-            u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+            u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
             if (0x171 <= rnd && rnd <= 0x194) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x17) {
-            u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+            u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
             if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x18) {
-            u16 rnd = (u16)CtrlRemote_TouchBitByArg(0x20);
+            u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
             if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         }
         if (getUnk80664658()->mFlags & 0x48000) nameIdx = 0x15;
@@ -2833,7 +2833,7 @@ void CFloorMap::OpenRowWindow() {
         return;
     }
 
-    if (CtrlRemote_TouchBitByArg(0x3212)) {
+    if (getGameFlag(0x3212)) {
         // Out-of-range row on a seen map: show the "no data" text.
         char* name = BdatTouchStringCell("MNU_sysmes", "name", 0x15);
         mSysWinF4.setKindContent(name, 0);

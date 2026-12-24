@@ -57,7 +57,7 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
-extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
+#include "kyoshin/cf/CfGameFlag.hpp"
 u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
@@ -939,13 +939,13 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* mov
 
     int engage = 0;
     if (CBattleManager::getInstance()->CheckUnk84Flag(0x100) == 0) {
-        // Movie/dialogue mode gates: shared bit 0x335e must be set and the
+        // Movie/dialogue mode gates: the vision tutorial was shown and the
         // current event must be an accepted type (or the damage preview failed).
-        bool bitClear = CtrlRemote_TouchBitByArg(0x335e) == 0;
+        bool bitClear = getGameFlag(FLAG_TUTORIAL_VISION) == 0;
         if (bitClear) {
             return 0;
         }
-        u32 mode = CtrlRemote_TouchBitByArg(0x20);
+        u32 mode = getGameFlag(FLAG_SCENARIO);
         int type;
         int index;
         s32 ok = CtrlObjectParam_GetSlotTableBase()->findTypeIndex(1, &type, &index);
@@ -1051,7 +1051,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     sub->mArts = eff;
     if (eff->mFlags & 0x8000) {
         sub->mFlags |= 0x20000;
-        CtrlRemote_SetSharedBit(0x30e3, 0);
+        setGameFlag(0x30e3, 0);
         UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
     }
     if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
@@ -1119,7 +1119,7 @@ void CVision::checkVisionCallbackState() {
     gmGameFlags = e24 & 0xFBFFFFFF;
     CVisionSub* sub = getActiveSub();
     if (sub->mFlags & 0x20000) {
-        CtrlRemote_SetSharedBit(0x30e3, 1);
+        setGameFlag(0x30e3, 1);
     }
     // Per-player: refill the arts gauge from the status-table sum.
     int i = 0;
@@ -1203,10 +1203,10 @@ void CVision::driveVisionFxUpdates() {
             this->teardownVisionFx(1);
             return;
         }
-        if (obj->testFlagA4___(2)) {
+        if (obj->testEffectFlags(2)) {
             int id = obj->mDataIndex;
             if ((id < 0xa1 || 0xa4 < id) && (id < 0xb8 || 0xb8 < id)) {
-                obj->mFlags68 |= 0x40;
+                obj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             }
         }
     }
@@ -1295,7 +1295,7 @@ void CVision::createVisionEffect(int index) {
         static_cast<CfObjectEff*>(bindIndexedEffect(visionEffectClassTable[index].field_00, 0));
     *slot = eff;
     if (eff != 0) {
-        eff->mFieldB0 = this;
+        eff->mListener = this;
     }
 }
 
@@ -1306,8 +1306,8 @@ void CVision::createVisionEffect(int index) {
 // ---------------------------------------------------------------------------
 void CVision::clearVisionEffect(int index) {
     if (this->effectArray[index] != 0) {
-        this->effectArray[index]->mFieldB0 = 0;
-        this->effectArray[index]->mFlags68 |= 0x40;
+        this->effectArray[index]->mListener = 0;
+        this->effectArray[index]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
     }
     this->effectArray[index] = 0;
 }
@@ -1320,8 +1320,8 @@ void CVision::clearVisionEffect(int index) {
 void CVision::clearAllVisionEffects() {
     for (int i = 0; i < 4; i++) {
         if (this->effectArray[i] != 0) {
-            this->effectArray[i]->mFieldB0 = 0;
-            this->effectArray[i]->mFlags68 |= 0x40;
+            this->effectArray[i]->mListener = 0;
+            this->effectArray[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
         this->effectArray[i] = 0;
     }
@@ -1610,7 +1610,7 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStat
                         resetVisionSlots(0);
                         p->mFlags |= 0x10000;
                         if (p->mFlags & 0x20000) {
-                            CtrlRemote_SetSharedBit(0x30e3, 0);
+                            setGameFlag(0x30e3, 0);
                             UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
                         }
                     }
@@ -1698,7 +1698,7 @@ void CVision::releaseEffect(CfObjectEff* eff) {
     for (int i = 0; i < 4; i++) {
         if (this->effectArray[i] == eff) {
             CfObjectEff* e = this->effectArray[i];
-            e->mFieldB0 = 0;
+            e->mListener = 0;
             this->effectArray[i] = 0;
             return;
         }
@@ -1711,9 +1711,9 @@ void cf::CVision::setEffectScale(u32 active) {
     f32 scl = (active != 0) ? 0.0f : 1.0f;
     for (int i = 0; i < 4; i++) {
         if (effectArray[i] != 0) {
-            effectArray[i]->setChildF50G_(scl);
-            if (effectArray[i]->mChildEff != 0) {
-                (effectArray[i]->mChildEff)->Update(1.0f);
+            effectArray[i]->setPlaySpeed(scl);
+            if (effectArray[i]->mSchedule != 0) {
+                (effectArray[i]->mSchedule)->Update(1.0f);
             }
         }
     }

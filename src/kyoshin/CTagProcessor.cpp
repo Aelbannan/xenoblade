@@ -770,7 +770,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             endQuestAffinity();
                         }
                     } else {
-                        total = CtrlRemote_TouchBitByArg(target + 0x29);
+                        total = getGameFlag(target + (FLAG_PC_RELATE + 1));
                         total += amount;
                         if (total < 0) {
                             total = 0;
@@ -793,9 +793,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 bool skip = false;
                 switch (kind) {
                 case 1:
-                    if (value != CtrlRemote_TouchBitByArg(flag + 0x608)) {
+                    if (value != getGameFlag(flag + FLAG_RELATE)) {
                         id = target + 0x21;
-                        total = CtrlRemote_TouchBitByArg(id);
+                        total = getGameFlag(id);
                         total += amount;
                         if (total < 0) {
                             total = 0;
@@ -803,14 +803,14 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         if (total > 10000) {
                             total = 10000;
                         }
-                        CtrlRemote_SetSharedBit(id, total);
+                        setGameFlag(id, total);
                     } else {
                         skip = true;
                     }
                     break;
                 case 2: {
                     id = target + 0x29;
-                    total = CtrlRemote_TouchBitByArg(id);
+                    total = getGameFlag(id);
                     total += amount;
                     if (total < 0) {
                         total = 0;
@@ -823,7 +823,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         }
                         total = 5000;
                     }
-                    CtrlRemote_SetSharedBit(id, total);
+                    setGameFlag(id, total);
                     break;
                 }
                 }

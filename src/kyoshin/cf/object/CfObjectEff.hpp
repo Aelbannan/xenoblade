@@ -49,27 +49,27 @@ public:
     // mObjectNameLen (effect name), mDataIndex (effect count; createEffect_
     // passes count-1), field_0x8E (ptmf-table dispatch counter).
     // 0x90: CScheduleChild sub-object (vptr only).
-    CSchedule* mChildEff;    // 0x94 effect schedule (EffRoot_AddSchedReq)
-    u8* mField98;            // 0x98 - object (cleared with mField9C in detachBoundO_)
-    CfObjectModel* mField9C; // 0x9C - object (bindPartnerO_)
-    CfObjectModel* mFieldA0; // 0xA0 - target (setTargetObj_)
-    u16 mFlagsA4;
-    u16 mCountA6;
-    ResInfoEntry* mFieldA8;  // 0xA8 - source object (createEffect_)
-    IEffectAct* mFieldAC;    // 0xAC - partner effect act (bindPartnerO_)
-    IObjectInfo* mFieldB0;   // 0xB0 - owner told by OnScheduleDelete / releaseMoveTargets (IObjectInfo::releaseEffect)
-    u8 mFieldB4;             // 0xB4 - effect bound flag (createEffect_)
+    CSchedule* mSchedule;    // 0x94 effect schedule (EffRoot_AddSchedReq)
+    u8* mResData;            // 0x98 - object (cleared with mCaster in detachResource)
+    CfObjectModel* mCaster; // 0x9C - object (setCaster)
+    CfObjectModel* mTargetObject; // 0xA0 - target (setTargetObject)
+    u16 mEffectFlags;
+    u16 mCountDown;
+    ResInfoEntry* mResEntry;  // 0xA8 - source object (createEffect_)
+    IEffectAct* mCasterAct;    // 0xAC - partner effect act (setCaster)
+    IObjectInfo* mListener;   // 0xB0 - owner told by OnScheduleDelete / releaseMoveTargets (IObjectInfo::releaseEffect)
+    u8 mIsCreated;             // 0xB4 - effect bound flag (createEffect_)
     u8 _padB5[0xB8 - 0xB5];
-    IEffectAct* mFieldB8;    // 0xB8 - parked partner (detachTrgPrt_)
-    CScn* mFieldBC;          // 0xBC - effect scene override (createEffect_)
+    IEffectAct* mParkedAct;    // 0xB8 - parked partner (parkEffectAct)
+    CScn* mSceneOverride;          // 0xBC - effect scene override (createEffect_)
 
-    void setFieldA8(ResInfoEntry* source) { mFieldA8 = source; } // name-guess
+    void setResEntry(ResInfoEntry* source) { mResEntry = source; } // name-guess
 
     // Per-frame update steps, dispatched through sUpdateFuncs[field_0x8E]
     // while the counter is below 2 (retail ptmf entries {0, -1, fn}: plain
     // non-virtual members).
     void createEffect();
-    void decCounterA6();
+    void countDown();
     static void (CfObjectEff::*sUpdateFuncs[2])();
 
     CfObjectEff();
@@ -101,29 +101,29 @@ public:
     virtual void snapRotY(float value);                  // 0xC8
 
     // Appended virtuals (retail vtable +0x188..+0x1A4, declaration order).
-    virtual u32 hasChildEffs_();               // +0x188
+    virtual u32 hasSchedule();               // +0x188
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x18C (also the CScheduleChild slot via @144@)
-    virtual void detachChildEf();              // +0x190
-    virtual void setEffLockFg_(u32 flag);     // +0x194: retail passes the raw u32 bit (Ene CF90 leaves r4 live); a bool param inserts neg/or/srwi +0xC at callers
-    virtual bool detachPrtnrA_(CfObjectModel* obj);       // +0x198
-    virtual bool detachBoundO_(u8* arg);       // +0x19C
-    virtual void setChildFlag_(int flag);      // +0x1A0
-    virtual bool testFlagA4___(u16 flags);     // +0x1A4
+    virtual void detachSchedule();              // +0x190
+    virtual void setScaleLocked(u32 flag);     // +0x194: retail passes the raw u32 bit (Ene CF90 leaves r4 live); a bool param inserts neg/or/srwi +0xC at callers
+    virtual bool detachObject(CfObjectModel* obj);       // +0x198
+    virtual bool detachResource(u8* arg);       // +0x19C
+    virtual void setDestroyFlag(int flag);      // +0x1A0
+    virtual bool testEffectFlags(u16 flags);     // +0x1A4
 
     // Child-schedule setters (retail names are 13-char truncations).
-    void setChildB59__(s8 val);
-    void setChildScl__(float first, float second);
-    void setChildF50G_(float v);
-    void setChildV40__(const ml::CCol4* src);
-    void setChild5CFl_(int flag);
-    void setChild34Sc_(const ml::CVec3* scale);
-    void bindPartnerO_(CfObjectModel* object, IEffectAct* partner);
-    void setTargetObj_(CfObjectModel* target);
+    void setSignal(s8 val);
+    void setStepIntervals(float first, float second);
+    void setPlaySpeed(float v);
+    void setColor(const ml::CCol4* src);
+    void setMono(int flag);
+    void setScale(const ml::CVec3* scale);
+    void setCaster(CfObjectModel* object, IEffectAct* partner);
+    void setTargetObject(CfObjectModel* target);
 
     // Effect-chain walkers (static; retail names are 13-char truncations).
-    static void notifyDetach_(CfObjectModel* target);
-    static void detachTrgPrt_(IEffectAct* act);
-    static void reattachTrg__(IEffectAct* parked, IEffectAct* act);
+    static void detachFromAll(CfObjectModel* target);
+    static void parkEffectAct(IEffectAct* act);
+    static void restoreEffectAct(IEffectAct* parked, IEffectAct* act);
 };
 
 } // namespace cf

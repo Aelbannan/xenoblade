@@ -175,7 +175,7 @@ inline int cf::CChainActor::isTalentReady(int slot) {
 
 // Whether this actor can join a chain against the target.
 int cf::CChainActor::checkReady(int target) {
-    bool gated = !CtrlRemote_TouchBitByArg(0x3357);
+    bool gated = !getGameFlag(FLAG_TUTORIAL_CHAIN);
     if (gated) return 0;
     if (isBusy() != 0) return 0;
     if (unk0->hasActorStatus(0x1A)) return 0;

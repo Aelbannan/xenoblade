@@ -19,7 +19,7 @@ struct UnkFloat4 {
 
 
 // (Fake vtable proxies removed: player slots now dispatch through real
-// cf::CfObject virtuals - UVF22/30/31/33/9; flag word is CfObject::mFlags68.
+// cf::CfObject virtuals - UVF22/30/31/33/9; flag word is CfObject::mObjectFlags.
 // See code_8018F8D8.cpp.)
 
 // (Fake actor/pos vtable proxies removed: slots now dispatch through real
@@ -58,12 +58,12 @@ typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 // CfGameManager.cpp / code_800B06A4.cpp).
 namespace cf { struct CtrlObjectParamWork; }
 extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
-int CfRes_tryRefreshSlot16C(int a, int b);
+int CfRes_tryLoadMapObj(int a, int b);
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
 extern u16 gmMapId;  // current area id (reloadMapSection)
 extern u16 gmAreaId;  // current area sub-id (reloadMapSection)
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
-int CfRes_tryRefreshByBits(int a, int b);
+int CfRes_tryLoadSe(int a, int b);
 void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)

@@ -159,12 +159,12 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
     if (mode == 6) {
         u16 result = BdatGetU16Direct(getGlobal0E0(), "help", arg1);
         if (!result) return 0;
-        if (CtrlRemote_TouchBitByArg(arg1 + 0x3214)) {
+        if (getGameFlag(arg1 + FLAG_BUFF_HELP)) {
             if (isBuffHelpOnce()) {
                 return 0;
             }
         } else {
-            CtrlRemote_SetSharedBit(arg1 + 0x3214, 1);
+            setGameFlag(arg1 + FLAG_BUFF_HELP, 1);
         }
     }
     if (gpMenuUpdate != NULL) {
@@ -364,7 +364,7 @@ void CMenuUpdate::RebindLayout() {
         u32 wideFlag = 0;
         u32 len = BdatGetU16ByTableKey("JNL_PCrelatelist",
                                 "flg_s1", 5);
-        if ((u32)CtrlRemote_TouchBitByArg(0x20) >= (u32)(u16)len) {
+        if ((u32)getGameFlag(FLAG_SCENARIO) >= (u32)(u16)len) {
             wideFlag = 1;
         }
 

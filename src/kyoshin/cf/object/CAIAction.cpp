@@ -224,8 +224,8 @@ static inline int aiStatusActive(cf::CfObjectActor* obj, u32 id) {
 }
 
 // True when the remote touch bit `id` is clear.
-static inline bool aiTouchBitClear(int id) {
-    return !CtrlRemote_TouchBitByArg(id);
+static inline bool aiGameFlagClear(int id) {
+    return !getGameFlag(id);
 }
 
 // Picks the next AI action for the owning actor into `out`; returns 1 when an
@@ -651,7 +651,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
         if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 100)
             return 0;
-        return !aiTouchBitClear(0x335f);
+        return !aiGameFlagClear(FLAG_TUTORIAL_SUDDEN_COMMU);
     } else if (out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_54 ||
                out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_55) {
         cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)out->mTargetId));
@@ -661,7 +661,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
         if (obj->hasActorStatus(0x1A))
             return 0;
-        return !aiTouchBitClear(0x335f);
+        return !aiGameFlagClear(FLAG_TUTORIAL_SUDDEN_COMMU);
     } else if (out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_61 ||
                out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_62) {
         if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
@@ -684,7 +684,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)out->mTargetId));
             if (obj != 0 && obj->hasActorStatus(0x1A))
                 return 0;
-            if (aiTouchBitClear(0x335f))
+            if (aiGameFlagClear(FLAG_TUTORIAL_SUDDEN_COMMU))
                 return 0;
         }
         return 1;
@@ -1187,7 +1187,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         f32 radius = obj->mColi.mExtent.x;
         if (dist > radius + *mOwner->getHitRangeNear()) {
             int far = 1;
-            if ((obj->mFlags68 & 0x20000000)
+            if ((obj->mObjectFlags & 0x20000000)
                 && obj->mColi.CheckMoveGate((const nw4r::math::VEC3*)mOwner->getPosVector(),
                                      *mOwner->getHitRangeNear()))
                 far = 0;

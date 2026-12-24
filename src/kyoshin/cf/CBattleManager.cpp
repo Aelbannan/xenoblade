@@ -5155,14 +5155,14 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                 for (u32 j = 0; j < h2.get()->mObjList.mCount; j++) {
                     cf::CfObject* o2 = (cf::CfObject*)h2.get()->getObjectAt(j);
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(o2);
-                    if (typeObj->mField9C == actorObj)
+                    if (typeObj->mCaster == actorObj)
                         ((cf::CfObject*)typeObj)->setActSpeed((float)value);
                     cf::CfObjectActor* a = MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
                     if (a != nullptr) {
                         u32 b = a->mPartnerId;
                         if (b != 0) {
                             cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
-                            if (typeObj->mField9C == c)
+                            if (typeObj->mCaster == c)
                                 ((cf::CfObject*)typeObj)->setActSpeed((float)value);
                         }
                     }
@@ -5230,14 +5230,14 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(h2.get()->getObjectAt(i)));
                     // Match the cast object's +0x9C pointer against either vision
                     // actor (or its embedded move sub-object at +0x3E9C).
-                    if (typeObj->mField9C == static_cast<cf::CfObjectMove*>(ownerA) ||
-                        typeObj->mField9C == static_cast<cf::CfObjectMove*>(ownerB))
+                    if (typeObj->mCaster == static_cast<cf::CfObjectMove*>(ownerA) ||
+                        typeObj->mCaster == static_cast<cf::CfObjectMove*>(ownerB))
                         ((cf::CfObject*)typeObj)->setActSpeed((float)value);
                     if (ownerA != nullptr) {
                         u32 b = ownerA->mPartnerId;
                         if (b != 0) {
                             cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
-                            if (typeObj->mField9C == c)
+                            if (typeObj->mCaster == c)
                                 ((cf::CfObject*)typeObj)->setActSpeed((float)value);
                         }
                     }
@@ -8581,7 +8581,7 @@ void cf::CBattleManager::dropBattleFlag10() {
 void cf::CBattleManager::markList3ActorsFlag40() {
     _reslist_node<CfObjectActor*>* node = mActorList3.mStartNodePtr->mNext;
     while (node != mActorList3.mStartNodePtr) {
-        node->mItem->mFlags68 |= 0x40;
+        node->mItem->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         node = node->mNext;
     }
 }
@@ -8622,7 +8622,7 @@ void cf::CBattleManager::refreshChainEnum() {
             cf::CfObjectActor* actor = cur->mItem;
             // Retail: store flags first, then the null-checked
             // CfObjectActor -> CfObjectMove base conversion.
-            actor->mFlags68 |= 0x40;
+            actor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
 
             {
                 cf::CfObjectEne* result = getEffOwner__(actor);

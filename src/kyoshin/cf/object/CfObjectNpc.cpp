@@ -62,7 +62,7 @@ CfObjectNpc::~CfObjectNpc() {
 // 0x800BFE74
 int CfObjectNpc::initialize(CfObjectImpl* impl) {
     this->CfObjectModel::initialize(impl);
-    mFlags68 |= 0x100000;
+    mObjectFlags |= OBJ_VISIBLE;
     ((cf::CfObjectMove*)this)->setShadowVisible(1);
     setColiEnabled(1);
     mColi.SetMoveVec2(0, 0.6f, 1.8f);

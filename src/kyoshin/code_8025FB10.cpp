@@ -367,7 +367,7 @@ int cf::CActorParamStatusTable::TestBit(u32 index) {
 }
 
 // Gated counter add: when the script flag at slot
-// 0x3356 is set, add value to mValues888[index], clamped to [0, 999999].
+// FLAG_TUTORIAL_PASSIVE_SKILL is set, add value to mValues888[index], clamped to [0, 999999].
 void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
     int locked = isSkillLocked();
     if (locked) {

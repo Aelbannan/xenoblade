@@ -77,8 +77,8 @@ void cf::CfObjectImplMove::resetFull() {
     }
     mVoice.stopVoiceA();
     if (mLinkEff != 0) {
-        mLinkEff->mFieldB0 = 0;
-        mLinkEff->mFlags68 |= 0x40;
+        mLinkEff->mListener = 0;
+        mLinkEff->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         mLinkEff = 0;
     }
 }
@@ -595,7 +595,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 if (mLinkEff == nullptr) {
                     mLinkEff = static_cast<CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x16));
                     if (mLinkEff != nullptr) {
-                        mLinkEff->mFieldB0 = this;
+                        mLinkEff->mListener = this;
                     }
                 }
                 if (mLinkEff != nullptr) {
@@ -606,8 +606,8 @@ void cf::CfObjectImplMove::repositionEffect() {
         }
     }
     if (release && mLinkEff != nullptr) {
-        mLinkEff->mFieldB0 = 0;
-        mLinkEff->mFlags68 |= 0x40;
+        mLinkEff->mListener = 0;
+        mLinkEff->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         mLinkEff = 0;
     }
     if ((evt->field4EC & 0x10000) != 0) {
@@ -672,7 +672,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             mField24 = 0.0f;
         }
     }
-    if ((mDriver->mLoadFlags & 0x10000) != 0 && sMoveImplEffectCooldown > 0) {
+    if ((mDriver->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0 && sMoveImplEffectCooldown > 0) {
         sMoveImplEffectCooldown--;
     }
 }
@@ -706,7 +706,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     cf::CfObjectEff* obj = nullptr;    // saved r30 (2nd)
     u8 bit7;                        // saved r27 (3rd)
     type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
-    bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to setEffLockFg_
+    bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to setScaleLocked
     if (mode == 0) {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(param->field_0xC));
     } else if (mode == 2) {
@@ -735,27 +735,27 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (MWCC folds the == chain into a bit test + range check).
-    obj->bindPartnerO_(mDriver, NULL);
-    obj->setEffLockFg_(bit7);
+    obj->setCaster(mDriver, NULL);
+    obj->setScaleLocked(bit7);
     if (mDriver->mModel != 0) {
-        obj->setChild34Sc_(&mDriver->mModel->mScale);
+        obj->setScale(&mDriver->mModel->mScale);
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
-        obj->setTargetObj_((cf::CfObjectModel*)findObjectById((int)mActor->getMove()->mTargetId));
+        obj->setTargetObject((cf::CfObjectModel*)findObjectById((int)mActor->getMove()->mTargetId));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (getAttachModel(0) != 0) {
-            obj->bindPartnerO_(NULL, getAttachModel(0)->vfuncA8());
+            obj->setCaster(NULL, getAttachModel(0)->vfuncA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
         if (getAttachModel(1) != 0) {
-            obj->bindPartnerO_(NULL, getAttachModel(1)->vfuncA8());
+            obj->setCaster(NULL, getAttachModel(1)->vfuncA8());
         }
     }
-    if (param->field_0xF != 0 && obj != 0 && obj->mChildEff != 0) {
+    if (param->field_0xF != 0 && obj != 0 && obj->mSchedule != 0) {
         // u8 count -> f32: MWCC emits the int->float conversion sequence.
-        obj->mChildEff->SetStepIntervals((f32)param->field_0xF, 1.0f);
+        obj->mSchedule->SetStepIntervals((f32)param->field_0xF, 1.0f);
     }
 }
 
@@ -1611,7 +1611,7 @@ void cf::CfObjectImplMove::presentEffect() {
         if (sMoveImplEffectCooldown > 0) {
             flag = 1;
         }
-    } else if ((sub->mLoadFlags & 0x10000) != 0) {
+    } else if ((sub->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0) {
         sMoveImplEffectCooldown = 0x3c;
     }
     cf::CfObjectEff* mgr =
@@ -1619,7 +1619,7 @@ void cf::CfObjectImplMove::presentEffect() {
     mgr->setPos(&vec);
     ml::CCol4 color;
     mDriver->getAmbientColor(color);
-    mgr->setChildV40__(&color);
+    mgr->setColor(&color);
     if (flag == 0) {
         f32 vol = gmScene->getFadeColor()->a;
         CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
@@ -1691,7 +1691,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
-        eff->setChildV40__(&color);
+        eff->setColor(&color);
         playContactSound(0xce);
         return;
     }
@@ -1756,7 +1756,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         eff->setRot(&rot);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
-        eff->setChildV40__(&color);
+        eff->setColor(&color);
     }
 
     if (sndId >= 0) {
@@ -1810,9 +1810,9 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
-        eff->setChildV40__(&color);
+        eff->setColor(&color);
         if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-            eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
+            eff->setScale(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
         }
         int sndId = 0x19a;
         if (radius > 12.0f) {
@@ -1855,9 +1855,9 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         eff->setRot(&rot);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
-        eff->setChildV40__(&color);
+        eff->setColor(&color);
         if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-            eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
+            eff->setScale(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
         }
     }
 
@@ -1874,7 +1874,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
 
 void cf::CfObjectImplMove::releaseEffect(CfObjectEff* eff) {
     if (eff == mLinkEff) {
-        eff->mFieldB0 = 0;
+        eff->mListener = 0;
         mLinkEff = 0;
     }
 }

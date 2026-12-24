@@ -47,7 +47,6 @@ void MenuUpdate_SignalGlobalField64(void);
 // cf::CfGameManager::isEventActive (retail mangled C++ name).
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 bool TalkWin_IsActive_CD24(void);
-void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 
 // Enum-list constructors (decompiler placeholder addresses; same pattern as
 // __dt__16CfEnumListHolderFv).

@@ -13,7 +13,7 @@ namespace cf {
     public:
         virtual ~IObjectInfo(){}
         // name-guess: slot 1 (+0x0C). An effect object keeps its owner
-        // interface at +0xB0 (CfObjectEff::mFieldB0) and calls this when it
+        // interface at +0xB0 (CfObjectEff::mListener) and calls this when it
         // is torn down; owners drop their link to it (CVision, CChainEffect,
         // CfGimmick, CSuddenCommu, cf::CfObjectImplMove at its +0x10 base,
         // whose secondary table holds the -0x10 thunk).

@@ -226,7 +226,7 @@ void CfGimmickJump::tryFire() {
     }
 
     field_74 |= 0x400;
-    if (mEventFlag == 0 || CfGimmick_CheckStateFlag2CC8(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick_IsFlagSet(mEventFlag) != 0) {
         mState = 1;
         mTimer = 0.0f;
     }
@@ -268,7 +268,7 @@ void CfGimmickJump::startLift() {
         mTimer = mWait * 30;
         field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
         if (field_78 != 0) {
-            field_78->mFieldB0 = this;
+            field_78->mListener = this;
             if ((mEffectAttr & 0x10) != 0) {
                 field_78->setPos(&field_04);
                 field_78->setRotY(field_10.y);

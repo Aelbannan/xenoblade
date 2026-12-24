@@ -315,7 +315,7 @@ void CPartyStateWin::StatePartyInput() {
         // Sort dialog opens only in the non-default party config with more
         // than one member. Same cfgIsZero idiom as CPartyStateWin::RefreshTitleHelp: the
         // == 0 normalization's srwi. flag feeds the branch directly.
-        u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
+        u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
         if (cfgIsZero || getPartyCount() <= 1) {
         } else {
             confirmPartySelect(&mPartyState);
@@ -866,7 +866,7 @@ void CPartyStateWin::StateMarkEquipActive() {
 void CPartyStateWin::RefreshTitleHelp() {
     u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
     u8 val = func_801FD5C4(&mPartyState);
-    u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
+    u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
     if (cfgIsZero || getPartyCount() <= 1) {
         if (val == 0) {
             val = 3;

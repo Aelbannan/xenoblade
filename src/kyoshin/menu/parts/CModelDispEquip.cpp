@@ -399,7 +399,7 @@ if (actor->getResId(idx) != 0) {
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getPcWeaponEntry(be);
-                if ((actor->mLoadFlags & 0x1000) != 0) {
+                if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         holder->mModel->vfuncC4(
@@ -407,7 +407,7 @@ if (actor->getResId(idx) != 0) {
                             actor->getDefMountName(0), 0);
                     }
                 }
-                if ((actor->mLoadFlags & 0x2000) != 0) {
+                if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) != 0) {
                     holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         holder->mModel->vfuncC4(
@@ -417,7 +417,7 @@ if (actor->getResId(idx) != 0) {
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
                 // getAnimFlags() so the two beqs skip the loop as well.
-                if ((actor->mLoadFlags & 0x20000) != 0) {
+                if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) != 0) {
                     if (actor->getWeaponMotionData() != 0) {
                         CMcaFile mca(actor->getWeaponMotionData());
                         holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");

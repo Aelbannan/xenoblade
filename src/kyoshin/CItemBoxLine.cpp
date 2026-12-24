@@ -174,7 +174,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         u8 map = (u8)gCurFldMapRow;
         Bdat_GetTable_AA34();
         BdatHeader* fp = getFP(lists[map - 1]);
-        u16 affinity = CtrlRemote_TouchBitByArg((u8)getMapTown(map) + 0x21);
+        u16 affinity = getGameFlag((u8)getMapTown(map) + FLAG_POPULAR);
         u16 listRow;
         if (affinity >= 8000) {
             listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id5", row);

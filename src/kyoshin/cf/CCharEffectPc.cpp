@@ -27,7 +27,7 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
             if (entry < 0x200) {
                 obj = static_cast<CfObjectEff*>(CfGameManager::createCommonEffect(entry));
                 if (obj != nullptr) {
-                    obj->bindPartnerO_(mManager, NULL);
+                    obj->setCaster(mManager, NULL);
                 }
             } else {
                 obj = mManager->createEffect(entry - 0x200);
@@ -62,10 +62,10 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (model != nullptr) {
         act = model->vfuncA8();
     }
-    eff->bindPartnerO_(mManager, act);
-    eff->setEffLockFg_(lock);
-    eff->setChild34Sc_(&mManager->mModel->mScale);
-    eff->setChildF50G_(mManager->mModel->getLeafDist7B0());
+    eff->setCaster(mManager, act);
+    eff->setScaleLocked(lock);
+    eff->setScale(&mManager->mModel->mScale);
+    eff->setPlaySpeed(mManager->mModel->getLeafDist7B0());
 }
 
 } // namespace cf

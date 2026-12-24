@@ -40,7 +40,7 @@ const char* sPtChangeNoticeArcPath = "menu/jp/PtChangeNotice.arc";
 CMenuPTChangeNotice* CMenuPTChangeNotice::sInstance;
 
 // The party menu unlocks with flag 0x334b.
-static inline bool isPartyMenuLocked() { return CtrlRemote_TouchBitByArg(0x334b) == 0; }
+static inline bool isPartyMenuLocked() { return getGameFlag(FLAG_TUTORIAL_MENU) == 0; }
 
 /*
  * CProcess base, then the inlined CTTask<IUIWindow> / IUIWindow base

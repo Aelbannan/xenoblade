@@ -251,10 +251,8 @@ void CSysWinScenarioLog::openContent() {
     }
     mState = 1;
     playUISound(0xd);
-    // (u32) cast pins the extern "C" decl (pluginUi.hpp's C++ int overload
-    // would otherwise mangle the reloc to CtrlRemote_TouchBitByArg__Fi).
     void* tex;
-    u16 maxId = (u16)CtrlRemote_TouchBitByArg((u32)0x20);
+    u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);
     int chosen = 1;
     u16 count = (u16)Bdat_GetMaxRow_B1EC(sSysWinScenarioLogBdat);
     int i = 1;

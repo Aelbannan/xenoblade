@@ -347,7 +347,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     reslist<cf::CfObject*>* list;
     played = 0;
 
-    if ((voiceHandle->mLoadFlags & 0x10000) == 0) {
+    if ((voiceHandle->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) == 0) {
         return NULL;
     }
     if (voiceHandle->isDead() != 0) {

@@ -27,7 +27,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-#include "kyoshin/cf/CfGameManager.hpp"  // CtrlRemote_SetSharedBit
+#include "kyoshin/cf/CfGameManager.hpp"  // setGameFlag
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Defined later in this TU (retail symbol is unmangled).
@@ -62,7 +62,7 @@ void CMenuKizunaTalk::Init() {
     IWorkEvent* evt = this;
     mFile2 = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", evt, 0, 0);
-    CtrlRemote_SetSharedBit(mCharId + 0x3440, 1);
+    setGameFlag(mCharId + FLAG_KIZUNA_TALK, 1);
 }
 
 // Tear the talk screen down: release the file handles and the layout archive,
@@ -408,13 +408,13 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window) {
 // Retail symbol is the unmangled checkKizunaGate.
 void checkKizunaGate(CMenuKizunaTalk* window) {
     u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", window->mCharId);
-    if ((u32)(u16)total <= CtrlRemote_TouchBitByArg((u32)0x20)) {
+    if ((u32)(u16)total <= getGameFlag(FLAG_SCENARIO)) {
         u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
         u8 talk = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_01", window->mCharId);
         u8 talk2 = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_02", window->mCharId);
         u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", window->mCharId);
         u8 rank = BdatGetU8Direct((const void*)sKizunaBdatTable, "time", window->mCharId);
-        if (CtrlRemote_TouchBitByArg((u32)0x20) >= 0x113) {
+        if (getGameFlag(FLAG_SCENARIO) >= 0x113) {
             if ((u8)talk == 3) talk = 8;
             if ((u8)talk2 == 3) talk2 = 8;
         }

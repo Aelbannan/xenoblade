@@ -32,9 +32,7 @@ struct TagVec3 {
 // The tag-writer family's free functions are declared once in
 // kyoshin/CTagProcessorApi.hpp (included above).
 
-// Shared-bit write (cf/CtrlRemote.cpp; C linkage there). startAnimSlot comes
-// from kyoshin/action/CActParamAnim.hpp.
-extern "C" void CtrlRemote_SetSharedBit(u32 owner, u32 value);
+// startAnimSlot comes from kyoshin/action/CActParamAnim.hpp.
 
 // The tag-code singleton instances (retail .sbss:0x80663FE0..0x80664038)
 // are real file-local objects defined in CTagProcessor.cpp; no extern

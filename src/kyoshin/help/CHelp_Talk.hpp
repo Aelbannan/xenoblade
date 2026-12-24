@@ -12,9 +12,9 @@ namespace cf {
 // CHelp_Talk inherits CHelpSwitch (mFlag at +0xC). Extra fields at +0x10..+0x16.
 class CHelp_Talk : public CHelpSwitch {
 public:
-    CHelp_Talk(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkTouchBit, u8 checkActorState) : CHelpSwitch(seenFlag, tutorialId) {
+    CHelp_Talk(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkSelectFlag, u8 checkActorState) : CHelpSwitch(seenFlag, tutorialId) {
         mTalkTargetId = talkTargetId;
-        mCheckTouchBit7D0 = checkTouchBit;
+        mCheckSelectFlag = checkSelectFlag;
         mCheckActorState = checkActorState;
         mConditionMet = false;
     }
@@ -23,7 +23,7 @@ public:
     virtual int isTriggered();
 
     s32 mTalkTargetId;     // 0x10 - 0 = any talk target; else must equal the NPC's object id (CfObject +0x8C)
-    u8 mCheckTouchBit7D0;  // 0x14 - if set, also require CtrlRemote_TouchBitByArg(0x7D0) != 0
+    u8 mCheckSelectFlag;  // 0x14 - if set, also require getGameFlag(FLAG_SELECT + 56) != 0
     u8 mCheckActorState;   // 0x15 - if set, also require the talk NPC's icon type == 3
     bool mConditionMet; // 0x16 - latched trigger result: cleared by reset(), narrowed by each enabled check in isTriggered()
 };
@@ -32,8 +32,8 @@ public:
 // CHelpManager.o, the TU that constructs it.
 class CHelp_TalkTIPS : public CHelp_Talk {
 public:
-    CHelp_TalkTIPS(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkTouchBit, u8 checkActorState)
-        : CHelp_Talk(seenFlag, tutorialId, talkTargetId, checkTouchBit, checkActorState) {}
+    CHelp_TalkTIPS(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkSelectFlag, u8 checkActorState)
+        : CHelp_Talk(seenFlag, tutorialId, talkTargetId, checkSelectFlag, checkActorState) {}
 
     virtual void dispatchHelp() { showTips(); }
 };

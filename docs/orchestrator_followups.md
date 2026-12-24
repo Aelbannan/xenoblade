@@ -8206,3 +8206,9 @@ Open:
 ## Batch 92 (2026-12-25, lane w3, action records)
 
 - CActParamData is finished. The records are read through const pointers, and CActParamRec has its head as first member instead of a base class. Evidence: with the base class evalParamRecord keeps 3 rows, because the compiler moves a load over a store only when it goes through a const pointer to a plain struct. This rules out the base class, not a flat list of the same fields.
+
+## Batch 93 (2026-12-25, lane w2, game flags)
+
+- getGameFlag and setGameFlag are declared once, in kyoshin/cf/CfGameFlag.hpp, with C++ linkage. Evidence for the words: the script commands getFlag and setFlag. The spelling of the symbols is ours.
+- GameFlag groups follow the bdat columns and the packed ranges in CtrlNpc.cpp. Tutorial flags follow the table in CHelpManager.cpp, where tutorial n has flag 0x333F + n in every row. The names of single tutorials are guesses and marked so.
+- The flags called Collepedia before belong to the named enemies. Ids and object flag bits without evidence stay numeric.

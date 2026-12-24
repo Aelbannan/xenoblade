@@ -369,7 +369,7 @@ void cf::CfGimmickLock::Activate() {
         // field_78 is re-read around every opaque call so MWCC keeps the
         // retail reload sequence instead of caching the pointer.
         if (field_78 != 0) {
-            field_78->mFieldB0 = this;
+            field_78->mListener = this;
             field_78->setRotY(field_10.y);
             if (mCollider.kind - 3 <= 1) {
                 ml::CVec3 vec(
@@ -377,7 +377,7 @@ void cf::CfGimmickLock::Activate() {
                     (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
                     mCollider.extents[3] / 30.0f);
                 field_78->setPos(&field_04);
-                field_78->setChild34Sc_(&vec);
+                field_78->setScale(&vec);
             } else {
                 field_78->setPos(&field_04);
                 field_78->setObjScale(mCollider.extents[0] / 30.0f);
@@ -400,7 +400,7 @@ void cf::CfGimmickLock::Activate() {
                     mCollider.extents[0] / 30.0f,
                     (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
                     mCollider.extents[3] / 30.0f);
-                mgr->setChild34Sc_(&vec);
+                mgr->setScale(&vec);
             } else {
                 mgr->setObjScale(mCollider.extents[0] / 30.0f);
             }

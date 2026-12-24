@@ -28,7 +28,7 @@ static inline bool unbindMatchingObject(s32 id, u32 actor) {
         cf::CfObjectEff* item =
             static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
         if (item != 0 && id == item->mDataIndex &&
-            (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mField9C))) {
+            (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
             getInstance()->removeManagedObject(item);
             return true;
         }
@@ -79,10 +79,10 @@ void cf::CChainEffect::bindLink(int a, int b, CChainActor* c, CChainActor* d, in
             bindIndexedEffect(b, static_cast<cf::CfObjectMove*>(owner)));
         unk4 = obj;
         if (obj != 0) {
-            obj->mFieldB0 = this;
+            obj->mListener = this;
         }
         if (d != 0) {
-            unk4->setTargetObj_(static_cast<cf::CfObjectMove*>(d->unk0));
+            unk4->setTargetObject(static_cast<cf::CfObjectMove*>(d->unk0));
         }
         unk8 = d;
         if (e != 0) {
@@ -93,10 +93,10 @@ void cf::CChainEffect::bindLink(int a, int b, CChainActor* c, CChainActor* d, in
 
     // Release: unbind the linked object and clear the effect fields.
     if (unk4 != 0) {
-        unk4->mFieldB0 = 0;
-        if (unk4->mField98 != 0) {
-            unk4->setTargetObj_(NULL);
-            unk4->setChildB59__(1);
+        unk4->mListener = 0;
+        if (unk4->mResData != 0) {
+            unk4->setTargetObject(NULL);
+            unk4->setSignal(1);
         } else {
             getInstance()->removeManagedObject(unk4);
         }

@@ -68,7 +68,7 @@ void CPlayAwardEntryArray::buildEntries() {
     // Count the award types present in the BDAT award table (row 0x312c +
     // (i % 200)); the total goes into field_1000.
     for (u8 i = 1; i <= field_1001; i++) {
-        if (CtrlRemote_TouchBitByArg(0x312c + (u8)(i % 200)) != 0) {
+        if (getGameFlag(FLAG_AWARD + (u8)(i % 200)) != 0) {
             field_1000++;
         }
     }
@@ -106,11 +106,11 @@ void CPlayAwardEntryArray::buildEntries() {
     for (u8 k = 0; k < field_1001; k++) {
         u8 val = buf[k];
         u8 page = (u8)(BdatGetU8Direct((const void*)bdat, "genre", val) - 1);
-        int has = CtrlRemote_TouchBitByArg(0x312c + val % 200) != 0;
+        int has = getGameFlag(FLAG_AWARD + val % 200) != 0;
 
         u8 key2 = BdatGetU8Direct((const void*)bdat, "com1_terms1", val);
         u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
-        bool flag = key2 <= field_1000 && key3 <= CtrlRemote_TouchBitByArg(0x20);
+        bool flag = key2 <= field_1000 && key3 <= getGameFlag(FLAG_SCENARIO);
 
         char* s1;
         char* s2;

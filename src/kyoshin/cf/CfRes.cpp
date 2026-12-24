@@ -340,11 +340,11 @@ u8* CfRes_lookupNameTable(void* archive, int type, u32* out) {
 }
 
 // Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveAndLinkB8) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryResolveLink(int a, int b, int c) {
+// (CfRes::loadMap) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadMap(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveAndLinkB8(a, b, c);
+        ret = CfRes_getInstance()->loadMap(a, b, c);
     }
     return ret;
 }
@@ -354,22 +354,22 @@ u32 CfRes_extractBits20_7(u32 packed){ return (packed >> 20) & 0x7F; }
 u32 CfRes_extractBits10_10(u32 packed){ return (packed >> 10) & 0x3FF; }
 
 // Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveSlotB8) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryResolvePackedAB(u16 a, u16 b, int c) {
+// (CfRes::loadPreloadMap) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlotB8(a, b, c);
+        ret = CfRes_getInstance()->loadPreloadMap(a, b, c);
     }
     return ret;
 }
 
 // Pack the two index fields of `packed` as u16 halves and route
-// them (with arg2) into the resource-table walker CfRes_tryResolvePackedAB. The raw
+// them (with arg2) into the resource-table walker CfRes_tryLoadPreloadMap. The raw
 // results are held in locals so the u16 truncation happens at the call site.
-int CfRes_resolveSelfPacked(u32 packed, int arg2) {
+int CfRes_tryLoadPreloadMapById(u32 packed, int arg2) {
     u32 a = CfRes_extractBits20_7(packed);
     u32 b = CfRes_extractBits10_10(packed);
-    return CfRes_tryResolvePackedAB((u16)a, (u16)b, arg2);
+    return CfRes_tryLoadPreloadMap((u16)a, (u16)b, arg2);
 }
 
 // Run the update pipeline only while neither busy flag is set
@@ -392,78 +392,78 @@ int CfRes_checkFlags_2000400() {
 }
 
 // Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveSlotF4) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryResolveSlotF4(int a, int b, int c) {
+// (CfRes::loadMapId) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadMapId(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlotF4(a, b, c);
+        ret = CfRes_getInstance()->loadMapId(a, b, c);
     }
     return ret;
 }
 
 // Forward (a, b, c, d) into the manager's resource resolver
-// (CfRes_resolveSlot130) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryResolveSlot130(int a, int b, int c, int d) {
+// (CfRes::loadMapLod) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadMapLod(int a, int b, int c, int d) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlot130(a, b, c, d);
+        ret = CfRes_getInstance()->loadMapLod(a, b, c, d);
     }
     return ret;
 }
 
 // Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveSlot1E4) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryResolveSlot1E4(int a, int b, int c) {
+// (CfRes::loadMapBdat) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadMapBdat(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlot1E4(a, b, c);
+        ret = CfRes_getInstance()->loadMapBdat(a, b, c);
     }
     return ret;
 }
 
 // Forward (a, b) into the manager's resource resolver
-// (CfRes_resolveSlot16C) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryRefreshSlot16C(int a, int b) {
+// (CfRes::loadMapObj) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadMapObj(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlot16C(a, b);
+        ret = CfRes_getInstance()->loadMapObj(a, b);
     }
     return ret;
 }
 
 // Register the resource with the CfRes manager if it exists
-void CfRes_tryUpdateSlot16C(u32 size) {
+void CfRes_trySetMapObjLoaded(u32 size) {
     if (CfRes_getInstance() != 0) {
-        CfRes_getInstance()->updateSlot16C(size);
+        CfRes_getInstance()->setMapObjLoaded(size);
     }
 }
 
 // Forward (a, b) into the manager's resource resolver
-// (CfRes_resolveSlot220) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryRefreshSlot220(int a, int b) {
+// (CfRes::loadEffect) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadEffect(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlot220(a, b);
-    }
-    return ret;
-}
-
-// Forward (a, b) into the manager's resource resolver
-// (CfRes_resolveSlotByBits) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryRefreshByBits(int a, int b) {
-    int ret = 0;
-    if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlotByBits(a, b);
+        ret = CfRes_getInstance()->loadEffect(a, b);
     }
     return ret;
 }
 
 // Forward (a, b) into the manager's resource resolver
-// (CfRes_resolveSlot298) when the CfRes manager exists; 0 otherwise.
-int CfRes_tryRefreshSlot298(int a, int b) {
+// (CfRes::loadSe) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadSe(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_getInstance()->resolveSlot298(a, b);
+        ret = CfRes_getInstance()->loadSe(a, b);
+    }
+    return ret;
+}
+
+// Forward (a, b) into the manager's resource resolver
+// (CfRes::loadTbox) when the CfRes manager exists; 0 otherwise.
+int CfRes_tryLoadTbox(int a, int b) {
+    int ret = 0;
+    if (CfRes_getInstance() != 0) {
+        ret = CfRes_getInstance()->loadTbox(a, b);
     }
     return ret;
 }
@@ -1617,13 +1617,13 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     return b;
 }
 
-// CfRes_resolveAndLinkB8: resolve the packed id via CfRes_resolveSlotB8 and,
-// when the target grid entries are valid, link them into the resolved record.
-int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
+// Read the preload archive of a map and link it into the record of the
+// resource table.
+int cf::CfRes::loadMap(int a, int b, int c) {
     ResInfoEntry* p2;
     int v;
     ResInfoEntry* p1;
-    v = resolveSlotB8(a, b, c);
+    v = loadPreloadMap(a, b, c);
     p1 = mTable.getMapEntry();
     p2 = mTable.getPreloadMapEntry();
     if (v != 0 && p2->getField18() != 0) {
@@ -1635,12 +1635,9 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     return v;
 }
 
-// CfRes_resolveSlotB8: resolve a packed resource token through the
-// +0xB8 slot. Packs (a, b); when the slot already tracks the token, return it.
-// Otherwise clean the slot, obtain the lookup object (falling back to
-// KyoshinHeap::getPreloadBuffer) and dispatch the archive read (buildPathAndRead), zeroing the
-// token on failure.
-int cf::CfRes::resolveSlotB8(int a, int b, int c) {
+// Read the preload archive of a map, into KyoshinHeap's preload buffer when
+// that is free. Returns the packed id, 0 when nothing could be read.
+int cf::CfRes::loadPreloadMap(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
     ResInfoEntry* slot = mTable.getPreloadMapEntry();
     if (result == 0) {
@@ -1661,11 +1658,8 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
     return result;
 }
 
-// CfRes_resolveSlotF4: resolve a packed resource token through the +0xf8 slot.
-// When the slot does not already track the token, clean it, format the token
-// into a path (packed-name + rodata suffix) and run the archive-read
-// pipeline (dispatchArchiveRead), zeroing the token on failure.
-int cf::CfRes::resolveSlotF4(int a, int b, int c) {
+// Read the id file of a map. Returns the packed id, 0 on failure.
+int cf::CfRes::loadMapId(int a, int b, int c) {
     u32 packed = Tok_Pack08((u32)a, (u32)b);
     ResInfoEntry* slot = mTable.getMapIdEntry();
     if (slot->cmpField4Eq(packed) != 0) {
@@ -1687,11 +1681,8 @@ int cf::CfRes::resolveSlotF4(int a, int b, int c) {
     return (int)packed;
 }
 
-// CfRes_resolveSlot130: resolve a packed resource token through the +0x130 slot.
-// When the slot does not already track the token, clean it, format the token
-// into a path (packed-name + rodata suffix) and run the archive-read
-// pipeline (dispatchArchiveRead), zeroing the token on failure.
-int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
+// Read the distant view of a map. Returns the packed id, 0 on failure.
+int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
     u32 packed = Tok_Pack08((u32)b, (u32)c);
     ResInfoEntry* slot = mTable.getMapLodEntry();
     if (slot->cmpField4Eq(packed) != 0) {
@@ -1713,10 +1704,9 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     return (int)packed;
 }
 
-// CfRes_updateSlot16C: run the archive-update step for the manager's
-// +0x16c slot; when the slot's vtable probe returns an object, pack the
-// game-manager fields and store them into the slot.
-void cf::CfRes::updateSlot16C(u32 size) {
+// The objects of the map have been read: store the current map as the id of
+// their entry.
+void cf::CfRes::setMapObjLoaded(u32 size) {
     ResInfoEntry* p = mTable.getMapObjEntry();
     p->update(false, false, false);
     void* vc = p->getResourceBase(0);
@@ -1730,11 +1720,9 @@ void cf::CfRes::updateSlot16C(u32 size) {
     }
 }
 
-// CfRes_resolveSlot16C: resolve/refresh a resource slot. When the lookup object
-// reports the entry still in use, run its vtable cleanup path and return the
-// request id unchanged; otherwise detach it, rebuild the path and dispatch
-// the archive read (buildPathAndRead), zeroing the request id on failure.
-int cf::CfRes::resolveSlot16C(int a, int b) {
+// Read the objects of a map unless the entry holds them already.
+// Returns the packed id, 0 on failure.
+int cf::CfRes::loadMapObj(int a, int b) {
     ResInfoEntry* slot = mTable.getMapObjEntry();
     if (a == 0) {
         return a;
@@ -1753,12 +1741,8 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
     return a;
 }
 
-// CfRes_resolveSlot1E4: EU-style resource load dispatch. Packs the
-// (a, b) indices into a token; if the +0x1E4 slot already tracks it, raise the
-// 0x2000 mask and return the token. Otherwise clean the slot, build the path
-// string (rodata base +0x23 formatted with the two indices) and run the
-// archive-read pipeline (dispatchArchiveRead), zeroing the token on failure.
-int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
+// Read the bdat file of a map. Returns the packed id, 0 on failure.
+int cf::CfRes::loadMapBdat(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
     ResInfoEntry* slot = mTable.getMapBdatEntry();
     if (slot->cmpField4Eq(result) != 0) {
@@ -1777,8 +1761,8 @@ int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
 
 ResInfoEntry* ResInfoTable::getMapBdatEntry() { return &entries[8]; }
 
-// CfRes_resolveSlot220: twin of CfRes_resolveSlot16C over the +0x220 slot (see there).
-int cf::CfRes::resolveSlot220(int a, int b) {
+// Read an effect file, like loadMapObj.
+int cf::CfRes::loadEffect(int a, int b) {
     ResInfoEntry* slot = mTable.getEffectEntry();
     if (a == 0) {
         return a;
@@ -1797,11 +1781,9 @@ int cf::CfRes::resolveSlot220(int a, int b) {
     return a;
 }
 
-// CfRes_resolveSlotByBits: resolve a packed resource token through one of two slots
-// chosen by the token's bits-27 field (0x12 -> +0x25c slot, 0x13 -> +0x1a8
-// slot). When the slot does not already track the token, detach it, clean it
-// and dispatch the archive read (buildPathAndRead), zeroing the token on failure.
-int cf::CfRes::resolveSlotByBits(int a, int b) {
+// Read a sound effect archive: kind 0x12 the common one, kind 0x13 that of
+// the map. Returns the packed id, 0 on failure.
+int cf::CfRes::loadSe(int a, int b) {
     u32 bits = CfRes_extractBits27_5(a);
     ResInfoEntry* slot = 0;
     if (bits == 0x12) {
@@ -1827,9 +1809,8 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
     return a;
 }
 
-// CfRes_resolveSlot298: resolve a packed resource token through the
-// +0x298 slot (twin of CfRes_resolveSlot16C over the +0x16C slot).
-int cf::CfRes::resolveSlot298(int a, int b) {
+// Read the treasure box model, like loadMapObj.
+int cf::CfRes::loadTbox(int a, int b) {
     ResInfoEntry* slot = mTable.getTboxEntry();
     if (a == 0) {
         return a;

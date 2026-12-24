@@ -89,7 +89,7 @@ bool hasQuestWindow();
 class CScn;
 
 CScn* CfRes_getGameScene();
-extern "C" void CtrlRemote_SetSharedBit(u32, u32);
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // C-linkage helpers for thunks
 extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);

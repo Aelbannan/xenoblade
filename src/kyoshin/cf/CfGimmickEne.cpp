@@ -176,7 +176,7 @@ void CfGimmickEne::start() {
         CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
         field_78 = work;
         if (work != 0) {
-            work->mFieldB0 = this;
+            work->mListener = this;
         }
     }
     if (mSe != 0) {

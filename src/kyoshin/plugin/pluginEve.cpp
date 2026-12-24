@@ -31,7 +31,7 @@ int getFlag(VMThread* pThread) {
     VMArg ret;
     if (idx < (int)low) {
         ret.type = VM_TYPE_INT;
-        ret.value.uintVal = CtrlRemote_TouchBitByArg(high + (u32)idx);
+        ret.value.uintVal = getGameFlag(high + (u32)idx);
     } else {
         ret.type = VM_TYPE_INT;
         ret.value.uintVal = 0;
@@ -68,7 +68,7 @@ int setFlag(VMThread* pThread) {
             }
         }
         if (valid != 0) {
-            CtrlRemote_SetSharedBit(addr, value);
+            setGameFlag(addr, value);
             // Special flags: 0x22:03E8 (sequence) expects a 16-bit value near
             // 0xFF, and 0x0A:212C needs a camera/event reset. Compared via
             // split high/low halves to match retail codegen.

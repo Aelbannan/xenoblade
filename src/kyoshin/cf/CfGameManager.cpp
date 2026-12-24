@@ -1147,8 +1147,8 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     CtrlObjectParam_GetSlotTableBase()->moveToHead(gmLeaderId);
     s32 fallback = -1;
     cf::CfGameManager::loadCharResources(gmLeaderId, &fallback, 4);
-    CfRes_tryRefreshSlot220(packResourceId(14, 1), 4);
-    CfRes_tryRefreshByBits(packResourceId(18, 1), 5);
+    CfRes_tryLoadEffect(packResourceId(14, 1), 4);
+    CfRes_tryLoadSe(packResourceId(18, 1), 5);
     cf::CfScript_InitPath(1);
     return mgr;
 }
@@ -1740,14 +1740,14 @@ void cf::CfGameManager::setParty(void* inList, s32 mode) {
         leader = static_cast<int>(total / count + (total / count > 0.0f ? 0.5 : -0.5));
     }
 
-    u32 bonus = CtrlRemote_TouchBitByArg(0x10a);
-    u32 collepedia = countCollepedia();
+    u32 bonus = getGameFlag(FLAG_NAMED_COUNT);
+    u32 collepedia = countNamedDefeated();
 
     for (int i = 0; i < ARRAY_SIZE(match); ++i) {
         u32 x = list[i];
         if (x != 0 && cf::CfGameManager::setCharJoined(x, 1)) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(x);
-            if (leader != 0 && x != 11 && !isSharedBitSet(0x3508)) {
+            if (leader != 0 && x != 11 && !isGameFlagSet(FLAG_GAME_CLEAR)) {
                 obj->rampArtsLevel(leader);
                 obj->refreshCharEntry(0);
                 obj->applyArtsRankUp(0, gmJoinArtsPointTable[x], 0);
@@ -2138,7 +2138,7 @@ cf::CfObjectMove* cf::CfGameManager::changeLeader(u16 id, u32 reset) {
             if (present[i] != 0) {
                 member->warp(&pos[i]);
                 member->snapRotYDeg(yaw[i]);
-                member->clearFlags(0x100);
+                member->clearFlags(cf::CfObject::OBJ_PUT_ON_GROUND);
             }
         }
     }
@@ -2332,7 +2332,7 @@ cf::CfObjectEff* cf::CfGameManager::createEffectFromRes(u32 effectRes, ResInfoEn
         cf::CfGameManager::getInstance();
         result = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createObjectFromRes(fileRes, effectRes, 0));
         if (result != nullptr) {
-            result->setFieldA8(info);
+            result->setResEntry(info);
         }
     }
     return result;
@@ -2540,24 +2540,24 @@ void cf::CfGameManager::setMapPopSheet(u32 mapId, u32 areaId) {
 }
 
 
-u32 cf::CfGameManager::getStoryProgress() { return CtrlRemote_TouchBitByArg(0x20); }
+u32 cf::CfGameManager::getStoryProgress() { return getGameFlag(FLAG_SCENARIO); }
 
 void cf::CfGameManager::setStoryProgress(u32 value, bool makeCurrent) {
-    CtrlRemote_SetSharedBit(0x20, value);
+    setGameFlag(FLAG_SCENARIO, value);
     if (!isManagerInitialized() || makeCurrent) gmPendingStoryProgress = value;
 }
 
 u32 cf::CfGameManager::getQuestProgress(u32 questId) {
-    return CtrlRemote_TouchBitByArg(questId + 0x220);
+    return getGameFlag(questId + FLAG_QUEST);
 }
 
 
 bool cf::CfGameManager::isCharJoined(u32 charId) {
-    return (CtrlRemote_TouchBitByArg(0x108) & (1U << charId)) != 0;
+    return (getGameFlag(FLAG_JOINED_CHARS) & (1U << charId)) != 0;
 }
 
 bool cf::CfGameManager::setCharJoined(u32 charId, bool joined) {
-    u32 flags = CtrlRemote_TouchBitByArg(0x108);
+    u32 flags = getGameFlag(FLAG_JOINED_CHARS);
     u32 mask = 1U << charId;
     bool changed = false;
     if (joined) {
@@ -2566,7 +2566,7 @@ bool cf::CfGameManager::setCharJoined(u32 charId, bool joined) {
     } else {
         flags &= ~mask;
     }
-    CtrlRemote_SetSharedBit(0x108, flags);
+    setGameFlag(FLAG_JOINED_CHARS, flags);
     return changed;
 }
 
@@ -2601,7 +2601,7 @@ s32 cf::CfGameManager::getAffinity(s32 charA, s32 charB) {
     if (index >= 22) {
         return -1;
     }
-    return CtrlRemote_TouchBitByArg(index + 40);
+    return getGameFlag(index + FLAG_PC_RELATE);
 }
 
 
@@ -2627,29 +2627,29 @@ void cf::CfGameManager::addAffinity(s32 charA, s32 charB, s32 amount) {
     }
     value += amount;
     cf::CfGameManager::clampValueToRange(0, &value, 5000);
-    CtrlRemote_SetSharedBit(index + 0x28, value);
+    setGameFlag(index + FLAG_PC_RELATE, value);
     CUIWindowManager::createMenuUpdate(5, 0, index, amount);
 }
 
 
-u32 cf::CfGameManager::isAwardEarned(u32 awardId) { return CtrlRemote_TouchBitByArg(awardId + 0x312C); }
+u32 cf::CfGameManager::isAwardEarned(u32 awardId) { return getGameFlag(awardId + FLAG_AWARD); }
 
 void cf::CfGameManager::setAwardEarned(u32 awardId, bool earned) {
     if (cf::CfGameManager::getStoryProgress() > 3 ||
         cf::CfGameManager::isNewGamePlus()) {
         if (!isAllEventsDone()) {
-            CtrlRemote_SetSharedBit(awardId + 0x312C, earned);
+            setGameFlag(awardId + FLAG_AWARD, earned);
         }
     }
 }
 
 
-u32 cf::CfGameManager::getAwardCount(u32 awardId) { return CtrlRemote_TouchBitByArg(awardId + 0x40); }
+u32 cf::CfGameManager::getAwardCount(u32 awardId) { return getGameFlag(awardId + FLAG_AWARD_COUNT); }
 
 
 void cf::CfGameManager::setAwardCount(u32 awardId, u32 count) {
     if (count <= 0xFFFF && !isAllEventsDone()) {
-        CtrlRemote_SetSharedBit(awardId + 0x40, count);
+        setGameFlag(awardId + FLAG_AWARD_COUNT, count);
     }
 }
 
@@ -2854,7 +2854,7 @@ bool cf::CfGameManager::isPlayerReadyForEvent(int playerIndex, bool requireFlag)
     cf::CfObjectMove* player = getPlayer(playerIndex);
     if (player != nullptr && player->isReady()) {
         if (requireFlag &&
-            !player->testFlags(0x100000)) {
+            !player->testFlags(cf::CfObject::OBJ_VISIBLE)) {
             return false;
         }
         if (player->getAnimTarget()) {
@@ -2874,7 +2874,7 @@ bool cf::CfGameManager::isLeaderFree(int) {
     }
     if (actor != nullptr &&
         static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::isReady() &&
-        static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
+        static_cast<cf::CfObjectMove&>(*actor).testFlags(cf::CfObject::OBJ_VISIBLE)) {
         cf::CActParamAnimGame* state =
             static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
@@ -2899,7 +2899,7 @@ bool cf::CfGameManager::isPlayerFree(int playerIndex) {
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(playerIndex));
     if (actor != nullptr &&
         static_cast<cf::CfObjectMove&>(*actor).cf::CfObjectMove::isReady() &&
-        static_cast<cf::CfObjectMove&>(*actor).testFlags(0x100000)) {
+        static_cast<cf::CfObjectMove&>(*actor).testFlags(cf::CfObject::OBJ_VISIBLE)) {
         cf::CActParamAnimGame* state =
             static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
@@ -3165,7 +3165,7 @@ void cf::CfGameManager::clearGimmickJump() {
     for (s32 i = 0; i < 3; ++i) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != nullptr) {
-            player->clearFlags(0x10000000);
+            player->clearFlags(cf::CfObject::OBJ_FADE_IN_LOCKED);
             player->setTransparency(1.0f);
             player->fadeIn(20.0f);
         }
@@ -3184,7 +3184,7 @@ void cf::CfGameManager::playJumpOutEffects(u32 effectId,
                 cf::CfObjectEff* effect =
                     static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(effectId, 0));
                 if (effect != nullptr) {
-                    effect->bindPartnerO_(player, NULL);
+                    effect->setCaster(player, NULL);
                 }
             }
             if (soundId && i == 0) {
@@ -3206,8 +3206,8 @@ void cf::CfGameManager::playJumpInEffects(u32 effectId, u32 soundId, float speed
                 cf::CfObjectEff* effect =
                     static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(effectId, 0));
                 if (effect != nullptr) {
-                    effect->setChildScl__(9.0f, 1.0f);
-                    effect->bindPartnerO_(player, NULL);
+                    effect->setStepIntervals(9.0f, 1.0f);
+                    effect->setCaster(player, NULL);
                 }
             }
             if (soundId && i == 0) {
@@ -3279,7 +3279,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         }
         cf::CfGameManager::setAwardCount(0x69, warps);
         gmLastLandmarkId = landmarkId;
-        CtrlRemote_SetSharedBit(0x3F, landmarkId);
+        setGameFlag(FLAG_LAST_LANDMARK, landmarkId);
     }
     cfCam_syncFollowD();
     gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
@@ -3324,7 +3324,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         }
     } else {
         for (int i = 0; i < 30; i++) {
-            CtrlRemote_SetSharedBit(0x31F4 + i, 0);
+            setGameFlag(0x31F4 + i, 0);
         }
         cf::CfScript_ClearReq0();
         cf::CfScript_ClearReq1();
@@ -3347,14 +3347,14 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
             _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
             while (node != list->mStartNodePtr) {
                 if (getEffOwner__(node->mItem)->getDataIndex() == 0x9C5) {
-                    CtrlRemote_SetSharedBit(0x30E3, 0);
+                    setGameFlag(0x30E3, 0);
                     UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
                 }
                 node = node->mNext;
             }
         }
 
-        u16 retries = CtrlRemote_TouchBitByArg(0x3F);
+        u16 retries = getGameFlag(FLAG_LAST_LANDMARK);
         if (retries == 0) {
             retries = gmLastLandmarkId;
             if (retries == 0) {
@@ -3519,7 +3519,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         NandApplyPendingImage();
         CItem_rerankAllKinds();
         if (gCfNandRestoredEventFlag != 0) {
-            if (isSharedBitSet(0x3508) && cf::CfGameManager::getStoryProgress() == 0) {
+            if (isGameFlagSet(FLAG_GAME_CLEAR) && cf::CfGameManager::getStoryProgress() == 0) {
                 u16 buffer[9];
                 memset(buffer, 0, sizeof(buffer));
                 buffer[0] = 4;
@@ -3740,7 +3740,7 @@ void cf::CfGameManager::setEventRunning(int running) {
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* member = getPlayer(i);
             if (member != nullptr && lookupWorkAtAddr(member)) {
-                member->setShadowVisible((member->mFlags68 >> 17) & 1);
+                member->setShadowVisible((member->mObjectFlags >> 17) & 1);
             }
         }
     }
@@ -4194,7 +4194,7 @@ bool cf::CfGameManager::isLeavingMap() {
 
 
 bool cf::CfGameManager::isNewGamePlus() {
-    return isSharedBitSet(0x3508);
+    return isGameFlagSet(FLAG_GAME_CLEAR);
 }
 
 void cf::CfGameManager::restoreBattleUi() {

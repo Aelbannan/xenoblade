@@ -983,7 +983,7 @@ static inline u32 slotFlag08(u32 v) {
 CItemData* CItemBlock_getKindList(u32 arg, s32* out1, s32* out2) {
     CItemData* result = 0;
 
-    CtrlRemote_TouchBitByArg(0x80c);
+    getGameFlag(0x80c);
 
     *out1 = 0;
 

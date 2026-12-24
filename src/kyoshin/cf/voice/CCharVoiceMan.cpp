@@ -37,7 +37,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
@@ -321,7 +320,7 @@ interactStore:
 // Battle-voice state probe: only for an interact/battle-flagged actor in
 // state id 1 whose +0x3F60 chain selects a voice id in [0x10, 0x17]. When the
 // source is dead (or luck holds on a 15/100 roll) flag byte 0x223, then always
-// set shared bit (0x3508 + voice id) to 1.
+// set game flag 0x3508 + voice id.
 void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC))
@@ -335,9 +334,9 @@ void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
         return;
     {
         int bit = v + 0x3508;
-        if (CtrlRemote_TouchBitByArg(bit) == 0 || ml::math::mtRand(0x64) < 0xF)
+        if (getGameFlag(bit) == 0 || ml::math::mtRand(0x64) < 0xF)
             m->mAutoTalkPending = 1;
-        CtrlRemote_SetSharedBit(bit, 1);
+        setGameFlag(bit, 1);
     }
 }
 // Battle-slot voice hook: if the battle slot manager reports a slot whose id
@@ -473,7 +472,7 @@ void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor) {
             return;
         int useBattle = 0;
         if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 0x64 &&
-            (actor->mLoadFlags & 0x10000))
+            (actor->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION))
             useBattle = 1;
         cf::CVS_THREAD* node = chainVoiceActorTrigger(actor, useBattle);
         addVoiceThread(node);

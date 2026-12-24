@@ -33,7 +33,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     if (actor->hasActorStatus(0x802)) return 0;
     if (actor->hasActorStatus(1)) return 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) return 0;
-    bool remoteIdle = CtrlRemote_TouchBitByArg(0x335f) == 0;
+    bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
     if (remoteIdle) return 0;
     if (GetZealObjPtr() != 0) return 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;

@@ -236,14 +236,14 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     if ((field_66 & 0x20) != 0) {
         // Collision-gated: run the availability chain and jump straight to
         // step 3 when the map object and both checks pass.
-        if (CfGimmick_CheckStateFlag2CC8(field_64) != 0 &&
+        if (CfGimmick_IsFlagSet(field_64) != 0 &&
             GimObjGateOnStateFlags() != 0 && GimObjGateStepAvailability() != 0) {
             GimObjActivateStepRange(0, 3);
             field_188 = 3;
         }
     } else if (field_15E == 3) {
         field_74 |= 0x200;
-        if (CfGimmick_CheckStateFlag2CC8(field_64) != 0) {
+        if (CfGimmick_IsFlagSet(field_64) != 0) {
             field_74 &= ~0x8200u;
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
@@ -442,7 +442,7 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mgrId, 0));
         this->field_78 = eff;
         if (eff != 0)
-            eff->mFieldB0 = this;
+            eff->mListener = this;
         if ((effFlags & 0x10) != 0) {
             // Attach position basis (+0x04) and the reference height so the
             // area manager tracks the gimmick.
@@ -788,7 +788,7 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(step->field_07, 0));
         this->field_78 = eff;
         if (eff != 0) {
-            eff->mFieldB0 = this;
+            eff->mListener = this;
             if (step->field_08 & 0x10) {
                 this->field_78->setPos(&this->field_04);
                 this->field_78->setRotY(this->field_10.y);
@@ -1174,7 +1174,7 @@ void cf::CfGimmickObject::GimObjCleanupStepMachine() {
                 this->field_180 = 0.0f;
                 this->clearManagerBinding();
             } else {
-                this->field_78->setChildV40__(&ml::CCol4(1.0f, 1.0f, 1.0f, this->field_180 / 30.0f));
+                this->field_78->setColor(&ml::CCol4(1.0f, 1.0f, 1.0f, this->field_180 / 30.0f));
             }
         } else {
             this->field_180 = 0.0f;
@@ -1263,9 +1263,9 @@ int cf::CfGimmickObject::GimObjGateOnStateFlags() {
     }
     if (field_13C != 0 && field_13E != cf::CfGameManager::getQuestProgress(field_13C))
         return 0;
-    if (field_140 != 0 && CfGimmick_CheckStateFlag2CC8(field_140) == 0)
+    if (field_140 != 0 && CfGimmick_IsFlagSet(field_140) == 0)
         return 0;
-    if (field_142 != 0 && CfGimmick_CheckStateFlag1D44(field_142) == 0)
+    if (field_142 != 0 && CfGimmick_IsNamedDefeated(field_142) == 0)
         return 0;
     if (field_15F != 0 || field_160 != 0) {
         u16 t = CfT_ClockHour();
@@ -1301,9 +1301,9 @@ int cf::CfGimmickObject::GimObjGateStepAvailability() {
         }
         if (area->field_00 != 0 && area->field_02 != cf::CfGameManager::getQuestProgress(area->field_00))
             return 0;
-        if (area->field_08 != 0 && CfGimmick_CheckStateFlag2CC8(area->field_08) == 0)
+        if (area->field_08 != 0 && CfGimmick_IsFlagSet(area->field_08) == 0)
             return 0;
-        if (area->field_0A != 0 && CfGimmick_CheckStateFlag1D44(area->field_0A) == 0)
+        if (area->field_0A != 0 && CfGimmick_IsNamedDefeated(area->field_0A) == 0)
             return 0;
         if (area->field_0C != 0 && CItem_findRecByFamily(area->field_0C) == 0)
             return 0;
@@ -1314,7 +1314,7 @@ int cf::CfGimmickObject::GimObjGateStepAvailability() {
         if (isFlag(0x10000) && !(gGimmickPartyFlags & 0x4)) {
             GimObjActivateStepRange(0, 5);
             clrFlag(0x18000);
-            CfGimmick_TriggerSound2CC8(field_64, 1);
+            CfGimmick_SetFlag(field_64, 1);
         }
         return 0;
     }
@@ -1361,7 +1361,7 @@ int cf::CfGimmickObject::GimObjTickStepGate() {
         if (field_161 & 0x8)
             clrFlag(0xC0000);
         if (field_66 & 0x20)
-            CfGimmick_TriggerSound2CC8(field_64, 1);
+            CfGimmick_SetFlag(field_64, 1);
         return 1;
     }
     if (field_66 & 0x4) {
@@ -1386,7 +1386,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
         if (CfGimmick_QueryTrigger(mode, &mCollider, &field_04, &field_10.x,
                                    field_7C.field_00) != 0) {
             result = 1;
-            CfGimmick_TriggerSound2CC8(field_64, 0);
+            CfGimmick_SetFlag(field_64, 0);
         } else {
             result = 0;
         }
@@ -1515,7 +1515,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                     }
                     for (int j = 0; j < count; j++) {
                         cf::CfObjectActor* base = found[j];
-                        base->mFlags68 |= 0x40;
+                        base->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                         base->mLoadFlags |= 0x08000000;
                         cf::CfGameManager::releaseObject(base);
                     }
@@ -1703,12 +1703,12 @@ int cf::CfGimmickObject::GimObjTickSpawnSteps() {
             return 0;
         }
     }
-    if (CfGimmick_CheckStateFlag2CC8(field_64) == 0) {
+    if (CfGimmick_IsFlagSet(field_64) == 0) {
         UIWin_BuildFlagBufRec(6, field_64, 0);
         CItem_createBoxContents(field_64);
     }
     if (field_64 != 0 && !(field_66 & 0x20))
-        CfGimmick_TriggerSound2CC8(field_64, 1);
+        CfGimmick_SetFlag(field_64, 1);
     GimObjUpdateStep();
     int result = 0;
     if (isFlag(0x1000)) {

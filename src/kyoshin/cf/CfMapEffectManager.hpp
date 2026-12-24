@@ -12,7 +12,7 @@ class CfObjectEff; // effect object array elements
 
 // Map-effect manager. The game manager owns the single instance
 // (CfGameManager +0xA0); the static accessors work on sInstance. It owns the
-// effects it spawns (CfObjectEff::mFieldB0), which call releaseEffect when they
+// effects it spawns (CfObjectEff::mListener), which call releaseEffect when they
 // go away. The base is private: retail's destructor record destroys an
 // IObjectInfo at +0 while the class's RTTI lists no base, and MWCC leaves only
 // non-public bases out of that list.

@@ -260,7 +260,7 @@ void CfGimmickElv::waitArmed() {
             }
         }
     }
-    if (mEventFlag == 0 || CfGimmick_CheckStateFlag2CC8(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick_IsFlagSet(mEventFlag) != 0) {
         mState = 1;
     }
 }
@@ -270,7 +270,7 @@ inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
         clearManagerBinding();
         switchEffect() = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mSwitchEffect, 0));
         if (switchEffect() != 0) {
-            switchEffect()->mFieldB0 = this;
+            switchEffect()->mListener = this;
             switchEffect()->setPos(pos);
             switchEffect()->setRotY(angle);
         }

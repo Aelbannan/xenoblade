@@ -254,7 +254,7 @@ void CQstLogInfo::SwapAnimEnableDual() {
 // name / description / pane-color / icon chain of sub-updates.
 void CQstLogInfo::RefreshQuestDisplay() {
     ClearAllLogPanes();
-    u8 v = (u8)CtrlRemote_TouchBitByArg(mQuestIdSlot + 0x220);
+    u8 v = (u8)getGameFlag(mQuestIdSlot + FLAG_QUEST);
     u32 idx = getQuestMapId(mQuestIdSlot);
     UpdateNameIconPane((const char*)gQuestBdatTables[idx], mQuestIdSlot, v);
     UpdateClearReasonPane((const char*)gQuestBdatTables[idx], mQuestIdSlot);

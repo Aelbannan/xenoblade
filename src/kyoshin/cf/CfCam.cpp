@@ -78,7 +78,7 @@ ml::CVec3 sCameraDefaults(0.0f, 1.1f, 0.0f); // default look-at offset
 float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
 float cfCamTuneScratch1 = ml::math::degToRad(20.0f);
 float cfCamTuneScratch2 = 1.0f / cfCamVar_1p25f;
-float cfCamTuneScratch3 = ml::math::degToRad(70.0f);
+const float cfCamTuneScratch3 = ml::math::degToRad(70.0f);
 float cfCamTuneScratch4 = ml::math::degToRad(-80.0f);
 float cfCamTuneScratch5 = 0;
 u8 cfCamInitGate = 0;
@@ -196,6 +196,17 @@ void cfCam_initCamConsts(int arg1, int arg2) {
     cfCam_loadTuneTbl();
     cfCam_refreshBA8();
     cfCam_reloadDefaults(arg1, arg2);
+}
+// Dead-stripped from retail: its callees isZero, abs, length and `*= float` stand here, between
+// initCamConsts and sineBlend, though nothing before updateFollowCam calls them. What it did with
+// them is a guess: shorten a vector that is longer than the limit.
+void cfCam_limitLength(ml::CVec3& vec, f32 limit) {
+    if (!vec.isZero()) {
+        f32 length = vec.length();
+        if (length > limit) {
+            vec *= limit / length;
+        }
+    }
 }
 // cfCam_sineBlend: ease-out blend factor. Past 0.75 the input is mapped to
 // 1 - (x - 0.75) / 0.25, clamped into [0,1] and fed through sin(pi/2 * phase);
@@ -790,6 +801,11 @@ void cf::CfCamFollow::recomputeEyeTarget(const ml::CVec3* argA, const ml::CVec3*
     unk200 = 0.0f;
     unk238 = 0.0f;
     this->setFlag(0x800, 1);
+}
+// Dead-stripped from retail: `CMat34 * CVec3` and CScnItemCamera::getLocalMtx stand here, before
+// their first surviving callers. name-guess: a point of camera space in the world.
+ml::CVec3 cf::CfCamFollow::localToWorld(const ml::CVec3& pos) {
+    return mScnCamera->getLocalMtx() * pos;
 }
 // cfCam_padAbsent: remote-pad availability query; forwards the controller id to
 // the pad-state check and returns whether it reported "not present" (== 0).

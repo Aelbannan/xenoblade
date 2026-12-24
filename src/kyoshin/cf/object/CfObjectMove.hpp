@@ -148,7 +148,10 @@ namespace cf {
         virtual void CfObject_rearmAnimSlot(const char* name, u32 index);      //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
         virtual void CfObject_createMoveTarget(int kind);               //0x10C
-        virtual CActInput* CfObject_getCurrentTarget();                      //0x110
+        virtual CActInput* CfObject_getCurrentTarget() {                     //0x110
+            if (mTarget[0] != NULL) return mTarget[0]->owner08;
+            return mTarget6C0;
+        }
         virtual void CfObject_forwardNpcAction(int action);             //0x114
         virtual int CfObject_getNpcActionState() { return field_6CE; }  //0x118
         virtual int CfObject_getNpcTargetAction() { return field_6CF; } //0x11C

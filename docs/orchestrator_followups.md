@@ -8082,3 +8082,9 @@ Open:
 - Gotos became switches, loops and returns. Left on purpose: CCharVoiceMan_Tick (every other form changes at least five registers), HpVoice_PickIdleVoice, HpVoice_CountActiveVoices, HpVoice_CheckIdleGate.
 - Five single-use helpers have retail evidence (two exits with a stored result, or a test made twice), see the allowances of the commit.
 - Open: voice table in CVS_THREAD_BATTLE_MAIN, casts that go when callers take the archive types.
+
+## Batch 76 (2026-12-25, lane w9)
+
+- CfCam finished. selectDistance matches when cfCamTuneScratch3 is const: its load may then pass other stores. The five neighbouring tuning values are not const, so this is a doubt, the only sign is the order of that load.
+- Two stripped functions of CfCam are written back (cfCam_limitLength, CfCamFollow::localToWorld). Evidence: retail's weak functions isZero, abs, length, *= float and CMat34 * CVec3, getLocalMtx stand after initCamConsts and after recomputeEyeTarget, before their first surviving callers. The bodies and names are guesses.
+- ItemImpl::getSlotNum, setSlotNum and CfObjectMove::CfObject_getCurrentTarget are inline class members, as their place in pluginCfs's object shows.

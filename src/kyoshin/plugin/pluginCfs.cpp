@@ -1072,11 +1072,6 @@ int getWeaponSlot(VMThread* vmThread) {
     return 1;
 }
 
-// cf::ItemImpl's default body for the gem-slot count (slot 0x30).
-u16 cf::ItemImpl::getSlotNum(CItemData* item) {
-    return 0;
-}
-
 // --- setWeaponSlot (us-8004a8d8) ---
 // Writes a weapon id into the character's weapon slot (or the inventory
 // fallback for guest characters 1-11 without a slot record).
@@ -1113,9 +1108,6 @@ int setWeaponSlot(VMThread* vmThread) {
     vmRetValSet(vmThread, &ret);
     return 1;
 }
-
-// cf::ItemImpl's default body for setting the gem-slot count (slot 0x34).
-void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
 // --- waitEventRes (us-8004a9ec) ---
 int waitEventRes(VMThread* vmThread) {
@@ -1418,14 +1410,6 @@ int partyWarp(VMThread* vmThread) {
         }
     }
     return 0;
-}
-
-CActInput* cf::CfObjectMove::CfObject_getCurrentTarget() {
-    ::CActParamAnim* ptr = static_cast< ::CActParamAnim*>(mTarget[0]);
-    if (ptr != NULL) {
-        return ptr->owner08;
-    }
-    return mTarget6C0;
 }
 
 // --- setMoney (us-8004b1dc) ---

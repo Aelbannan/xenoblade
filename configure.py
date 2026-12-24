@@ -485,7 +485,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfTFile.cpp"),
             Object(Matching, "kyoshin/cf/CfTime.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfCam.cpp"),
+            Object(Matching, "kyoshin/cf/CfCam.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent_1.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp"),
             Object(Matching, "kyoshin/cf/CtrlEnemy.cpp"),

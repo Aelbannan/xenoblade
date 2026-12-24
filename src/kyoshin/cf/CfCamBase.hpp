@@ -226,6 +226,7 @@ public:
     void updateFrame();
     void zero1D4Word() { unk1D4.mBits = 0; }
     void zeroUnk04() { mFlags.mBits = 0; }
+    ml::CVec3 localToWorld(const ml::CVec3& pos);
     void recomputeEyeTarget(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
     void syncCamFlags(CfObjectMove* arg);
     int aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3);
